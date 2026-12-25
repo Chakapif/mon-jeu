@@ -25,10 +25,10 @@ albedo_color = Color(0.38, 0.66, 0.35, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_1"]
 material = SubResource("StandardMaterial3D_1")
-size = Vector3(200, 1, 200)
+size = Vector3(300, 1, 300)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
-size = Vector3(200, 1, 200)
+size = Vector3(300, 1, 300)
 
 [node name="Main" type="Node3D" unique_id=622799755]
 
