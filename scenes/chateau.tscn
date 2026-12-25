@@ -1,0 +1,166 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://juokb1tahlns" path="res://assets/kaykit/medieval/Models/objects/gltf/wall_straight.gltf.glb" id="1_straight"]
+[ext_resource type="PackedScene" uid="uid://b8md7fckae0at" path="res://assets/kaykit/medieval/Models/objects/gltf/wall_corner.gltf.glb" id="2_corner"]
+[ext_resource type="PackedScene" uid="uid://rra4boaftwid" path="res://assets/kaykit/medieval/Models/objects/gltf/wall_gate.gltf.glb" id="3_gate"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mur"]
+size = Vector3(2, 1.152435, 0.534314)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_coin_pilier"]
+size = Vector3(0.755649, 1.152435, 0.755648)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_coin_bras_x"]
+size = Vector3(1.008611, 0.526918, 0.18722)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_coin_bras_z"]
+size = Vector3(0.18722, 0.526918, 1.00861)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_porte_cote"]
+size = Vector3(0.45, 1.152435, 0.534314)
+
+[node name="Chateau" type="Node3D"]
+
+[node name="Corner_NW" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 52, 0, -3)
+
+[node name="Mesh" parent="Corner_NW" instance=ExtResource("2_corner")]
+
+[node name="CollisionPilier" type="CollisionShape3D" parent="Corner_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_coin_pilier")
+
+[node name="CollisionBrasX" type="CollisionShape3D" parent="Corner_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4957, 0.2643, 0)
+shape = SubResource("BoxShape3D_coin_bras_x")
+
+[node name="CollisionBrasZ" type="CollisionShape3D" parent="Corner_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2643, -0.4957)
+shape = SubResource("BoxShape3D_coin_bras_z")
+
+[node name="Corner_NE" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 58, 0, -3)
+
+[node name="Mesh" parent="Corner_NE" instance=ExtResource("2_corner")]
+
+[node name="CollisionPilier" type="CollisionShape3D" parent="Corner_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_coin_pilier")
+
+[node name="CollisionBrasX" type="CollisionShape3D" parent="Corner_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4957, 0.2643, 0)
+shape = SubResource("BoxShape3D_coin_bras_x")
+
+[node name="CollisionBrasZ" type="CollisionShape3D" parent="Corner_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2643, -0.4957)
+shape = SubResource("BoxShape3D_coin_bras_z")
+
+[node name="Corner_SW" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 52, 0, 3)
+
+[node name="Mesh" parent="Corner_SW" instance=ExtResource("2_corner")]
+
+[node name="CollisionPilier" type="CollisionShape3D" parent="Corner_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_coin_pilier")
+
+[node name="CollisionBrasX" type="CollisionShape3D" parent="Corner_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4957, 0.2643, 0)
+shape = SubResource("BoxShape3D_coin_bras_x")
+
+[node name="CollisionBrasZ" type="CollisionShape3D" parent="Corner_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2643, -0.4957)
+shape = SubResource("BoxShape3D_coin_bras_z")
+
+[node name="Corner_SE" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0, 3)
+
+[node name="Mesh" parent="Corner_SE" instance=ExtResource("2_corner")]
+
+[node name="CollisionPilier" type="CollisionShape3D" parent="Corner_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_coin_pilier")
+
+[node name="CollisionBrasX" type="CollisionShape3D" parent="Corner_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4957, 0.2643, 0)
+shape = SubResource("BoxShape3D_coin_bras_x")
+
+[node name="CollisionBrasZ" type="CollisionShape3D" parent="Corner_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2643, -0.4957)
+shape = SubResource("BoxShape3D_coin_bras_z")
+
+[node name="Mur_Nord_1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, -3)
+
+[node name="Mesh" parent="Mur_Nord_1" instance=ExtResource("1_straight")]
+
+[node name="Collision" type="CollisionShape3D" parent="Mur_Nord_1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_mur")
+
+[node name="Mur_Nord_2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0, -3)
+
+[node name="Mesh" parent="Mur_Nord_2" instance=ExtResource("1_straight")]
+
+[node name="Collision" type="CollisionShape3D" parent="Mur_Nord_2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_mur")
+
+[node name="Mur_Sud_1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, 3)
+
+[node name="Mesh" parent="Mur_Sud_1" instance=ExtResource("1_straight")]
+
+[node name="Collision" type="CollisionShape3D" parent="Mur_Sud_1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_mur")
+
+[node name="Mur_Sud_2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0, 3)
+
+[node name="Mesh" parent="Mur_Sud_2" instance=ExtResource("1_straight")]
+
+[node name="Collision" type="CollisionShape3D" parent="Mur_Sud_2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_mur")
+
+[node name="Mur_Est_1" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 58, 0, -1)
+
+[node name="Mesh" parent="Mur_Est_1" instance=ExtResource("1_straight")]
+
+[node name="Collision" type="CollisionShape3D" parent="Mur_Est_1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_mur")
+
+[node name="Mur_Est_2" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 58, 0, 1)
+
+[node name="Mesh" parent="Mur_Est_2" instance=ExtResource("1_straight")]
+
+[node name="Collision" type="CollisionShape3D" parent="Mur_Est_2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_mur")
+
+[node name="Mur_Ouest" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 52, 0, 1)
+
+[node name="Mesh" parent="Mur_Ouest" instance=ExtResource("1_straight")]
+
+[node name="Collision" type="CollisionShape3D" parent="Mur_Ouest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5762175, 0)
+shape = SubResource("BoxShape3D_mur")
+
+[node name="Porte_Ouest" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 52, 0, -1)
+
+[node name="Mesh" parent="Porte_Ouest" instance=ExtResource("3_gate")]
+
+[node name="CollisionCoteDroite" type="CollisionShape3D" parent="Porte_Ouest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.775, 0.5762175, 0)
+shape = SubResource("BoxShape3D_porte_cote")
+
+[node name="CollisionCoteGauche" type="CollisionShape3D" parent="Porte_Ouest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.775, 0.5762175, 0)
+shape = SubResource("BoxShape3D_porte_cote")
