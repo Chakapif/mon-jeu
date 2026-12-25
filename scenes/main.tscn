@@ -4,7 +4,6 @@
 [ext_resource type="PackedScene" path="res://scenes/decors.tscn" id="2_decors"]
 [ext_resource type="PackedScene" path="res://scenes/decors_forest.tscn" id="3_forest"]
 [ext_resource type="PackedScene" path="res://scenes/chateau.tscn" id="4_chateau"]
-[ext_resource type="PackedScene" path="res://scenes/chemin.tscn" id="5_chemin"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
@@ -62,5 +61,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 [node name="DecorsForest" parent="." unique_id=394813671 instance=ExtResource("3_forest")]
 
 [node name="Chateau" parent="." unique_id=464211944 instance=ExtResource("4_chateau")]
-
-[node name="Chemin" parent="." unique_id=1875432956 instance=ExtResource("5_chemin")]
