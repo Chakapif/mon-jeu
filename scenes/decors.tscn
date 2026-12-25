@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://dltxdk28l47kq" path="res://assets/kaykit/forest/Assets/gltf/Tree_1_A_Color1.gltf" id="1_tree1"]
+[ext_resource type="PackedScene" uid="uid://bqbm75he73tjg" path="res://assets/kaykit/forest/Assets/gltf/Tree_3_A_Color1.gltf" id="2_tree3"]
+[ext_resource type="PackedScene" uid="uid://dnh3r0eqy00ia" path="res://assets/kaykit/forest/Assets/gltf/Rock_1_A_Color1.gltf" id="3_rock1"]
+[ext_resource type="PackedScene" uid="uid://dj06kgyoqdrt2" path="res://assets/kaykit/forest/Assets/gltf/Rock_2_A_Color1.gltf" id="4_rock2"]
+[ext_resource type="PackedScene" uid="uid://cvt3pybm0d07q" path="res://assets/kaykit/forest/Assets/gltf/Bush_1_A_Color1.gltf" id="5_bush1"]
+[ext_resource type="PackedScene" uid="uid://bthripxmgb3a2" path="res://assets/kaykit/forest/Assets/gltf/Bush_3_A_Color1.gltf" id="6_bush3"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_tree1"]
+radius = 0.4
+height = 4.0
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_tree3"]
+radius = 0.4
+height = 3.4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rock1"]
+size = Vector3(0.58, 0.54, 0.61)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_rock2"]
+radius = 0.32
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bush1"]
+size = Vector3(0.67, 0.57, 0.59)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bush3"]
+size = Vector3(1.03, 0.49, 1.03)
+
+[node name="Decors" type="Node3D"]
+
+[node name="Tree_1_A" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -4)
+
+[node name="Mesh" parent="Tree_1_A" instance=ExtResource("1_tree1")]
+
+[node name="Collision" type="CollisionShape3D" parent="Tree_1_A"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CapsuleShape3D_tree1")
+
+[node name="Tree_3_A" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -6)
+
+[node name="Mesh" parent="Tree_3_A" instance=ExtResource("2_tree3")]
+
+[node name="Collision" type="CollisionShape3D" parent="Tree_3_A"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+shape = SubResource("CapsuleShape3D_tree3")
+
+[node name="Rock_1_A" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 3.5)
+
+[node name="Mesh" parent="Rock_1_A" instance=ExtResource("3_rock1")]
+
+[node name="Collision" type="CollisionShape3D" parent="Rock_1_A"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0)
+shape = SubResource("BoxShape3D_rock1")
+
+[node name="Rock_2_A" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 4)
+
+[node name="Mesh" parent="Rock_2_A" instance=ExtResource("4_rock2")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Rock_2_A"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0)
+shape = SubResource("SphereShape3D_rock2")
+
+[node name="Bush_1_A" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -4.5)
+
+[node name="Mesh" parent="Bush_1_A" instance=ExtResource("5_bush1")]
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Bush_1_A"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.285, 0)
+shape = SubResource("BoxShape3D_bush1")
+
+[node name="Bush_3_A" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0, 1)
+
+[node name="Mesh" parent="Bush_3_A" instance=ExtResource("6_bush3")]
+
+[node name="Collision" type="CollisionShape3D" parent="Bush_3_A"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+shape = SubResource("BoxShape3D_bush3")

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bki8v1xy2j8f1"]
 
 [ext_resource type="PackedScene" uid="uid://qwu5vy2eocu4" path="res://scenes/player.tscn" id="1_o5qli"]
+[ext_resource type="PackedScene" path="res://scenes/decors.tscn" id="2_decors"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
@@ -52,3 +53,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="Player" parent="." unique_id=1602178369 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="Decors" parent="." unique_id=1043343964 instance=ExtResource("2_decors")]
