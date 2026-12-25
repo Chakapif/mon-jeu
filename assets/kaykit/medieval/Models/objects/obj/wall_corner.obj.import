@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cjt1ac1wy16n2"
+path="res://.godot/imported/wall_corner.obj-d2c06da8fb8a59b438c5c357057b4232.mesh"
+
+[deps]
+
+files=["res://.godot/imported/wall_corner.obj-d2c06da8fb8a59b438c5c357057b4232.mesh"]
+
+source_file="res://assets/kaykit/medieval/Models/objects/obj/wall_corner.obj"
+dest_files=["res://.godot/imported/wall_corner.obj-d2c06da8fb8a59b438c5c357057b4232.mesh", "res://.godot/imported/wall_corner.obj-d2c06da8fb8a59b438c5c357057b4232.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

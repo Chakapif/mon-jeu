@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://b3k6fw2t1pufy"
+path="res://.godot/imported/hex_rock_roadD.obj-9b0f6345a4bb6d31f41f9d3685710955.mesh"
+
+[deps]
+
+files=["res://.godot/imported/hex_rock_roadD.obj-9b0f6345a4bb6d31f41f9d3685710955.mesh"]
+
+source_file="res://assets/kaykit/medieval/Models/tiles/hex/obj/hex_rock_roadD.obj"
+dest_files=["res://.godot/imported/hex_rock_roadD.obj-9b0f6345a4bb6d31f41f9d3685710955.mesh", "res://.godot/imported/hex_rock_roadD.obj-9b0f6345a4bb6d31f41f9d3685710955.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

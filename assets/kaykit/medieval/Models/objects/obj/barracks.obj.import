@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://c8rt0uykb3xlk"
+path="res://.godot/imported/barracks.obj-ef056e9889e68d18a51a48b4887d9cf3.mesh"
+
+[deps]
+
+files=["res://.godot/imported/barracks.obj-ef056e9889e68d18a51a48b4887d9cf3.mesh"]
+
+source_file="res://assets/kaykit/medieval/Models/objects/obj/barracks.obj"
+dest_files=["res://.godot/imported/barracks.obj-ef056e9889e68d18a51a48b4887d9cf3.mesh", "res://.godot/imported/barracks.obj-ef056e9889e68d18a51a48b4887d9cf3.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

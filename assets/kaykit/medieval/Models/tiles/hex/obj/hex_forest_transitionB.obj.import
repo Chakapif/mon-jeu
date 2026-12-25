@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dbvvwo2gp5lll"
+path="res://.godot/imported/hex_forest_transitionB.obj-2d374c18b3fd717df7ce4a7c43162515.mesh"
+
+[deps]
+
+files=["res://.godot/imported/hex_forest_transitionB.obj-2d374c18b3fd717df7ce4a7c43162515.mesh"]
+
+source_file="res://assets/kaykit/medieval/Models/tiles/hex/obj/hex_forest_transitionB.obj"
+dest_files=["res://.godot/imported/hex_forest_transitionB.obj-2d374c18b3fd717df7ce4a7c43162515.mesh", "res://.godot/imported/hex_forest_transitionB.obj-2d374c18b3fd717df7ce4a7c43162515.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
