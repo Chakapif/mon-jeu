@@ -3,6 +3,9 @@
 [ext_resource type="PackedScene" uid="uid://juokb1tahlns" path="res://assets/kaykit/medieval/Models/objects/gltf/wall_straight.gltf.glb" id="1_straight"]
 [ext_resource type="PackedScene" uid="uid://b8md7fckae0at" path="res://assets/kaykit/medieval/Models/objects/gltf/wall_corner.gltf.glb" id="2_corner"]
 [ext_resource type="PackedScene" uid="uid://rra4boaftwid" path="res://assets/kaykit/medieval/Models/objects/gltf/wall_gate.gltf.glb" id="3_gate"]
+[ext_resource type="PackedScene" path="res://assets/kaykit/medieval/Models/objects/gltf/castle.gltf.glb" id="4_castle"]
+[ext_resource type="PackedScene" path="res://assets/kaykit/medieval/Models/objects/gltf/watchtower.gltf.glb" id="5_watchtower"]
+[ext_resource type="PackedScene" path="res://assets/kaykit/medieval/Models/objects/gltf/well.gltf.glb" id="6_well"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_mur"]
 size = Vector3(20, 11.52435, 5.34314)
@@ -18,6 +21,16 @@ size = Vector3(1.8722, 5.26918, 10.0861)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_porte_cote"]
 size = Vector3(8.3, 11.52435, 5.34314)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_donjon"]
+size = Vector3(18.04838, 25.32763, 18.52347)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tour"]
+size = Vector3(9.70687, 19.78486, 17.13094)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_puits"]
+height = 7.36628
+radius = 5.08979
 
 [node name="Chateau" type="Node3D"]
 
@@ -176,3 +189,33 @@ shape = SubResource("BoxShape3D_porte_cote")
 [node name="CollisionCoteGauche" type="CollisionShape3D" parent="Porte_Ouest"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 5.762175, 0)
 shape = SubResource("BoxShape3D_porte_cote")
+
+[node name="Donjon" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, 0)
+
+[node name="Mesh" parent="Donjon" instance=ExtResource("4_castle")]
+transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0.25685, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.663815, -0.23755)
+shape = SubResource("BoxShape3D_donjon")
+
+[node name="Tour_Guet" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, 16)
+
+[node name="Mesh" parent="Tour_Guet" instance=ExtResource("5_watchtower")]
+transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0.25685, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Tour_Guet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.083815, 9.89243, -0.23435)
+shape = SubResource("BoxShape3D_tour")
+
+[node name="Puits" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, -20)
+
+[node name="Mesh" parent="Puits" instance=ExtResource("6_well")]
+transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0.01796, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Puits"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.68314, 0)
+shape = SubResource("CylinderShape3D_puits")

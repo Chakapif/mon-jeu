@@ -77,7 +77,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="Tree_08" type="StaticBody3D" parent="."]
-transform = Transform3D(-0.2923717, 0, -0.9563048, 0, 1, 0, 0.9563048, 0, -0.2923717, 9.29, 0, -0.24)
+transform = Transform3D(-0.2923717, 0, -0.9563048, 0, 1, 0, 0.9563048, 0, -0.2923717, 8.29, 0, -5.74)
 
 [node name="Mesh" parent="Tree_08" instance=ExtResource("2_tree2")]
 
@@ -194,7 +194,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="Tree_21" type="StaticBody3D" parent="."]
-transform = Transform3D(0.87, 0, 0, 0, 0.87, 0, 0, 0, 0.87, 17.48, 0, -2.56)
+transform = Transform3D(0.87, 0, 0, 0, 0.87, 0, 0, 0, 0.87, 25.98, 0, -0.06)
 
 [node name="Mesh" parent="Tree_21" instance=ExtResource("3_tree3")]
 
@@ -203,7 +203,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="Tree_22" type="StaticBody3D" parent="."]
-transform = Transform3D(0.742731, 0, 0.559688, 0, 0.93, 0, -0.559688, 0, 0.742731, 14.27, 0, -3.79)
+transform = Transform3D(0.742731, 0, 0.559688, 0, 0.93, 0, -0.559688, 0, 0.742731, 10.77, 0, -11.29)
 
 [node name="Mesh" parent="Tree_22" instance=ExtResource("4_tree4")]
 
@@ -311,7 +311,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="Tree_34" type="StaticBody3D" parent="."]
-transform = Transform3D(-0.8195312, 0, -0.6402879, 0, 1.04, 0, 0.6402879, 0, -0.8195312, 24.35, 0, -3.94)
+transform = Transform3D(-0.8195312, 0, -0.6402879, 0, 1.04, 0, 0.6402879, 0, -0.8195312, 27.85, 0, -8.94)
 
 [node name="Mesh" parent="Tree_34" instance=ExtResource("4_tree4")]
 
