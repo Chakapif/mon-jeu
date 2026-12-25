@@ -1,0 +1,13 @@
+; Configuration du projet — Mon Jeu 3D (étape 1.1 : sol plat)
+; Pas de clé config/features : Godot l'ajoutera à l'enregistrement avec la version installée.
+config_version=5
+
+[application]
+
+config/name="Mon Jeu 3D"
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720

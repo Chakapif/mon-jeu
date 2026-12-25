@@ -1,0 +1,5 @@
+# Cache de l'éditeur Godot 4
+.godot/
+
+# Dossiers d'export / builds
+build/
