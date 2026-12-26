@@ -1,6 +1,6 @@
 # MON JEU 3D — FICHIER DE CONTEXTE COMPLET (handoff IA)
 Dernière mise à jour : 2026-12-26
-Projet : C:\Users\Bachibouzouk\mon-jeu
+Projet : `C:\Users\Bachibouzouk\mon-jeu` (Windows + OpenCode) — ouvert aussi depuis WSL en `/home/ghost/project/mon-jeu` (Claude Code), voir §17.
 GitHub : https://github.com/Chakapif/mon-jeu (privé, sync via origin/main)
 Ce fichier est autonome : une autre IA peut le lire seule et continuer le projet.
 
@@ -28,7 +28,7 @@ Prototype de **monde 3D explorable**, style cartoon inspiré de WoW, **solo**, s
 Assets : **KayKit uniquement** (CC0), aucun modèle 3D généré.
 Contrôles : **W/A/S/D** (touches physiques), **Espace** = saut, **clic droit maintenu** = tourner caméra, **molette** = zoomer.
 **Pas de systèmes RPG** (inventaire, combat, quêtes) pour l'instant.
-L'**étape 1 (monde de base) est complète** : sol, chevalier animé, caméra 3e personne, forêt de 50 arbres, château ×10 avec enceinte + donjon + tour + puits. Prochaine étape : **1.8a** (forêt dense en MultiMesh).
+L'**étape 1 est terminée jusqu'à 1.8 incluse** : sol 300×300, chevalier animé, caméra 3e personne, 50 arbres proches, château ×10 (enceinte + donjon + tour + puits), **forêt dense de 450 arbres en MultiMesh avec collisions**, **relief de collines**. Tous les arbres sont à l'échelle **×2**. Prochaine étape : **1.9** (finitions du monde).
 
 ---
 
@@ -123,13 +123,23 @@ Scripts sources lisibles dans `C:\Users\Bachibouzouk\outils\*.ps1`.
 - ✅ **1.7a (v1)** — Enceinte médiévale ×1 rejetée (murs 1.15 m, sautables, chevalier 2.54 m → traversait la porte). Commit `7f05a5d`.
 - ✅ **1.7a (v2, ×10)** — Enceinte ×10 centrée (90, 0, 0), sol agrandi 300×300, murs 11.52 m non sautables, ouverture porte ~3.4 m collision. Commit `23811ee`.
 - ✅ **1.7b+c** — Donjon (castle), tour de guet (watchtower), puits (well) ×10 dans la cour. Chemin visuel tenté (31 tuiles roadB de (0,0,0) à (60,0,-10)) mais rejeté (bande beige 0.35 m trop étroite, bande verte bleuâtre, ligne droite sans intérêt). 4 arbres déplacés pour laisser passer le chemin. Commit `bbaa335`.
-- ✅ **1.7c** — Retrait du chemin (nœud Chemin + ext_resource supprimés de `main.tscn`). Fichier `chemin.tscn` **conservé sur disque** mais non référencé. Les 4 arbres restent déplacés. **Commit `74a5851` (HEAD → main et origin/main).**
+- ✅ **1.7c** — Retrait du chemin (nœud Chemin + ext_resource supprimés de `main.tscn`). Fichier `chemin.tscn` **conservé sur disque** mais non référencé. Les 4 arbres restent déplacés. Commit `74a5851`.
 
-**ÉTAT ACTUEL : tout validé, working tree clean, GitHub à jour.**
+- ✅ **1.8a+b** — Forêt dense `scenes/forest_far.tscn` : 6 `MultiMeshInstance3D` (un par modèle) × 75 = **450 arbres**, couronne 30–80 m, graine fixe, zones interdites (château + couloir) appliquées aux centres. Commits `3aa2038` puis `e80b7f4`.
+- ✅ **1.8c** — **Décision inversée** : des collisions ont finalement été ajoutées sur la forêt lointaine (450 `StaticBody3D` + `CollisionShape3D`, capsule partagée r=0.4 h=3.5 à y=1.75), en même temps qu'un passage des arbres à ×1.2. Commit `4d95884`. La roadmap disait « 1.8e : NE PAS FAIRE » — cette consigne est **caduque**.
+- ✅ **Terrain** — `scenes/collines.tscn` (hors roadmap initiale) : `ArrayMesh` de 7162 faces + `ConcavePolygonShape3D`, **anneau** démarrant à 37,2 m du spawn, excluant totalement la zone du château, hauteurs 0 → 10,67 m, pentes ≤ 34,1° (donc toutes franchissables). Bord intérieur à y = −0,05 : raccord invisible avec le sol plat. Les 313 arbres lointains concernés ont été reposés dessus (y = hauteur du terrain − 0,25 m). Commits `bc29e04` puis `07a00f6`.
+- ✅ **Arbres ×2** — Toute la végétation passée à l'échelle ×2 : les 450 arbres lointains (avec leurs 450 collisions), les 50 arbres de `decors_forest.tscn` et les 2 arbres de `decors.tscn`. Échelles finales 2,00–2,74. Commit `ce7a5b0`.
+- ✅ **Revue + corrections** (branche `fix/revue-post-terrain`) — `.gdignore` sur les 15 dossiers fbx/obj/dae ; 7 arbres repoussés pour restaurer la marge de 5 m autour du château ; ce fichier remis à jour.
+
+**ÉTAT ACTUEL : étape 1.8 et terrain validés en jeu (test F5 réel : 0 erreur script, 326 m parcourus, aucune chute hors carte).**
 
 ### Petits points notés pour plus tard (non bloquants)
 - Léger espace entre le chevalier et les murs du château de l'intérieur (à revoir en passe finitions, pas critique).
 - `chemin.tscn` conservé pour un éventuel retour (bande beige simple, option B mentionnée en 1.7c).
+- **`Walking_A` ne se joue jamais vraiment.** `vitesse = 5.0` est toujours au-dessus de `SEUIL_COURSE = 3.0`, donc le chevalier est en `Running_A` dès qu'il bouge. Les rares `Walking_A` observés en jeu viennent d'un ralentissement par collision. À trancher en 2.x : soit une touche « marcher » (Maj), soit la suppression du seuil.
+- **Le `SpringArm3D` de la caméra heurte les 500 troncs** (`collision_mask = 1`, comme le sol). En forêt dense la caméra se rapproche brusquement dès qu'un tronc passe derrière le joueur. Correction propre le jour où ça gêne : mettre les arbres sur un calque de collision dédié et le retirer du masque du `SpringArm3D`.
+- **Houppiers interpénétrés.** À l'échelle ×2 le rayon de houppier vaut 1,33 à 5,11 m alors que la génération visait ~1 m : 402 arbres sur 450 chevauchent leur voisin (recouvrement médian 2,6 m). C'est **assumé** — la densité a été validée en jeu. Ne pas « corriger » sans demande explicite.
+- **Le monde se lit comme un diorama.** Vu d'en haut, tout le contenu tient dans un disque de ~80 m au milieu d'une dalle plate de 300×300, dont le bord se découpe sur le ciel. Les collines (±10 m sur 200 m, **même couleur que le sol**) ne se voient presque pas. À traiter en 1.9.
 
 ---
 
@@ -143,14 +153,15 @@ Scripts sources lisibles dans `C:\Users\Bachibouzouk\outils\*.ps1`.
 5. Si OK : `commit "étape X validée"` + `git push`
 6. Après 2 essais ratés : s'arrêter et comprendre
 
-### Étape 1.8 — La forêt dense (450 arbres) — **découpage révisé**
-- **1.8a** — MultiMesh, **1 seul modèle** (`Tree_1_A_Color1.gltf`), **75 arbres**, couronne 30–80 m du spawn, **graine fixe** (ex. 1801), **avec zones interdites** (fusion de 1.8c de la roadmap Claude) : château + marge 5 m (x ∈ [51, 129], z ∈ [−39, 39]), couloir spawn → porte (segment (0,0,0)→(60,0,-10), marge 4 m). Nouvelle scène `scenes/forest_far.tscn`, instanciée dans `main.tscn` sous Main. **PAS de collision**. `transform_format = TRANSFORM_3D`, 75 Transform3D dans le MultiMesh, valeurs finales fixes dans le `.tscn`.
-- **1.8b** — 6 modèles (`Tree_1_A_Color1`…`Tree_Bare_2_A_Color1`), 6 MultiMesh × 75 = **450 arbres** (zones déjà en place).
-- **1.8d** — Variété : rotations + tailles 0.85–1.15 (les 75+450 arbres prennent la variété).
-- ~~1.8c~~ — **fusionnée dans 1.8a**.
-- **1.8e** — Collisions sur les MultiMesh : **NE PAS FAIRE** (les 50 StaticBody3D proches suffisent pour un prototype).
+### Étape 1.8 — La forêt dense (450 arbres) — ✅ **TERMINÉE**
 
-Test F5 : forêt visible, aucun arbre dans le château, porte accessible, couleurs correctes, FPS stables (Débogueur → Moniteurs).
+Ce qui a réellement été fait, qui diffère du plan :
+- **1.8a+b** ✅ — 6 MultiMesh × 75 = 450 arbres, couronne 30–80 m, `transform_format = TRANSFORM_3D`, valeurs figées dans le `.tscn`. **Mais les zones interdites n'ont été testées que sur les centres** — corrigé depuis (cf. piège 22).
+- **1.8c** ✅ — zones interdites fusionnées dans 1.8a comme prévu ; le numéro `1.8c` a ensuite été réutilisé pour le commit qui a ajouté les collisions et le passage à ×1.2.
+- **1.8d** ✅ — variété de rotation et d'échelle, **mais l'échelle finale est 2,00–2,74**, pas 0,85–1,15 : décision « arbres x2 » du 2026-12-26.
+- **1.8e** ❌→✅ — « NE PAS FAIRE » **annulé** : 450 `StaticBody3D` ont été ajoutés (commit `4d95884`).
+
+Test F5 réel (2026-12-26) : forêt visible, aucun arbre dans le château, porte accessible, 0 erreur script, 326 m parcourus sans chute.
 
 ### Étape 1.9 — Finitions du monde
 1. Placer rochers + buissons dans la forêt
@@ -231,12 +242,14 @@ C:\Users\Bachibouzouk\mon-jeu\
 │   ├── main.tscn               (scène principale)
 │   ├── player.tscn             (chevalier + caméra 3e)
 │   ├── decors.tscn             (6 décors 1.5)
-│   ├── decors_forest.tscn      (50 arbres 1.6, 4 déplacés 1.7b)
+│   ├── decors_forest.tscn      (50 arbres 1.6, 4 déplacés 1.7b, ×2 depuis ce7a5b0)
 │   ├── chateau.tscn            (enceinte ×10 + donjon + tour + puits)
+│   ├── forest_far.tscn         (450 arbres MultiMesh + 450 StaticBody3D — 447 Ko)
+│   ├── collines.tscn           (relief ArrayMesh + collision concave — 626 Ko)
 │   └── chemin.tscn             (31 tuiles roadB — NON RÉFÉRENCÉ, gardé pour plus tard)
 ├── scripts/
-│   ├── player.gd               (191 lignes)
-│   ├── camera_rig.gd           (74 lignes)
+│   ├── player.gd               (218 lignes)
+│   ├── camera_rig.gd           (84 lignes)
 │   └── *.uid (générés par Godot)
 └── assets/
     └── kaykit/
@@ -265,16 +278,17 @@ C:\Users\Bachibouzouk\mon-jeu\
             └── Textures/
 ```
 
-**⚠️ IMPORTANT** : `MON_JEU_CONTEXT.md` et `ROADMAP.md` **n'ont PAS été enregistrés sur disque** au 2026-12-25 malgré plusieurs tentatives. À créer par copier-coller dans le Bloc-notes (UTF-8) avant toute revue par une autre IA.
+**Note assets** : chaque dossier `fbx/`, `obj/` et `dae/` contient un fichier **`.gdignore` vide** (15 au total). Le projet n'utilise que les `.gltf`/`.glb` ; ces 1097 fichiers restent sur disque et dans git mais ne sont plus importés par Godot. Gain mesuré : 694 warnings → 0, 3076 → 1120 fichiers importés, cache `.godot` 75 → 35 Mo, import complet en 17 s. **Ne pas supprimer ces `.gdignore`.**
 
 ---
 
 ## 8. ÉTAT EXACT DES FICHIERS CLÉS
 
 ### project.godot
-- `config_version=5`, `config/name="Mon Jeu 3D"`, `run/main_scene="res://scenes/main.tscn"`, viewport 1280×720, `[rendering] renderer/rendering_method="forward_plus"`.
+- `config_version=5`, `config/name="Mon Jeu 3D"`, `run/main_scene="res://scenes/main.tscn"`, viewport 1280×720.
+- **Il n'y a PAS de section `[rendering]`** (une version précédente de ce fichier l'affirmait à tort) : Godot utilise donc Forward+ par défaut. Il n'y a pas non plus de section `[input]` — toutes les entrées sont lues en touches physiques dans le code (choix QWERTZ, voir piège 1).
 
-### scenes/main.tscn (45 lignes, 2635 octets)
+### scenes/main.tscn (69 lignes, 2991 octets)
 ```
 Main (Node3D)
 ├── WorldEnvironment (ciel procédural)
@@ -288,9 +302,10 @@ Main (Node3D)
 ├── DecorsForest (instance decors_forest.tscn)
 └── Chateau (instance chateau.tscn)
 ```
+Puis, ajoutés depuis : `ForestFar` (instance `forest_far.tscn`) et `Collines` (instance `collines.tscn`).
 Plus de Camera3D directement sous Main. **Plus de référence à `chemin.tscn`** (retirée en 1.7c).
 
-### scenes/player.tscn (25 lignes, 1565 octets)
+### scenes/player.tscn (35 lignes, 1565 octets)
 ```
 Player (CharacterBody3D, script player.gd)
 ├── Knight (instance Knight.glb)
@@ -302,7 +317,7 @@ Player (CharacterBody3D, script player.gd)
             └── Camera3D (current=true, fov=70)
 ```
 
-### scenes/chateau.tscn (157 lignes, 9919 octets, 55 nœuds, 15 StaticBody3D)
+### scenes/chateau.tscn (221 lignes, 9919 octets, 55 nœuds, 15 StaticBody3D)
 
 **Enceinte 1.7a (12 StaticBody3D) — NE PAS TOUCHER :**
 | Nœud | Position | Rot Y |
@@ -329,14 +344,16 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 | Tour_Guet (watchtower) | (70, 0, 16) | 9.71 × 19.78 × 17.13 m | 0.25685 | BoxShape3D 9.71×19.78×17.13, centre (0.08, 9.89, -0.23) |
 | Puits (well) | (70, 0, -20) | 10.18 × 7.37 × 10.18 m | 0.01796 | CylinderShape3D r=5.09, h=7.37, centre (0, 3.68, 0) |
 
-### scenes/decors.tscn (60 lignes, 3700 octets)
-6 décors 1.5 (positions d'origine, NE PAS TOUCHER) :
-- Tree_1_A (-7, 0, -4) — Tree_3_A (6, 0, -6)
-- Rock_1_A (4.5, 0, 3.5) — Rock_2_A (-5, 0, 4) (mesh scale ×3)
-- Bush_1_A (3.2, 0, -4.5) (mesh scale ×2.5) — Bush_3_A (-5.5, 0, 1)
+### scenes/decors.tscn (86 lignes, 3700 octets)
+6 décors 1.5, **positions inchangées** :
+- Tree_1_A (-7, 0, -4) — Tree_3_A (6, 0, -6) → **échelle ×2 depuis `ce7a5b0`**
+- Rock_1_A (4.5, 0, 3.5) — Rock_2_A (-5, 0, 4) (mesh scale ×3) → échelle ×1, inchangés
+- Bush_1_A (3.2, 0, -4.5) (mesh scale ×2.5) — Bush_3_A (-5.5, 0, 1) → échelle ×1, inchangés
+- Conséquence assumée : `Bush_1_A` se retrouve **sous le houppier** de `Tree_3_A` (3,18 m de distance, troncs à 0,80 m de rayon — aucune interpénétration réelle).
 
-### scenes/decors_forest.tscn (311 lignes, 20858 octets, 50 arbres)
+### scenes/decors_forest.tscn (464 lignes, 21028 octets, 50 arbres)
 - 50 arbres `Tree_01`…`Tree_50`, `StaticBody3D` avec `Mesh` (instance .gltf) + `Collision` (CapsuleShape3D partagée radius=0.4, height=3.5, centrée Y=1.75).
+- **Échelle ×2 depuis `ce7a5b0`** (la capsule partagée suit l'échelle du nœud parent, elle reste donc proportionnée au tronc).
 - 32 arbres couronne 8–18 m, 18 couronne 18–30 m. Distance min au spawn 8.41 m, max 28.90 m.
 - 6 modèles : Tree_1_A ×9, Tree_2_A ×9, Tree_3_A ×8, Tree_4_A ×8, Tree_Bare_1_A ×8, Tree_Bare_2_A ×8.
 - **4 arbres déplacés en 1.7b** (positions actuelles à conserver) :
@@ -345,10 +362,24 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
   - Tree_22 : (14.27, -3.79) → **(10.77, -11.29)**
   - Tree_34 : (24.35, -3.94) → **(27.85, -8.94)**
 
-### scenes/chemin.tscn (65 lignes, 5691 octets) — **NON RÉFÉRENCÉ**
+### scenes/forest_far.tscn (3453 lignes, 447 Ko, 450 arbres)
+- 6 `MultiMeshInstance3D` (`Arbres_Tree1`…`Arbres_TreeBare2`), un par modèle, **75 instances chacun**, `transform_format = 1` (= TRANSFORM_3D).
+- **Les maillages sont copiés dans la scène** (12 `ArrayMesh` : 6 meshes + 6 shadow meshes), ils ne référencent pas les `.gltf`. Un changement d'asset ne se propagera donc pas ; et toute retouche d'échelle réécrit tout le fichier.
+- **450 `StaticBody3D`** `TreeFar_001`…`TreeFar_450` avec la même capsule partagée (r=0.4, h=3.5, y=1.75). **L'ordre du fichier fait la correspondance** : `TreeFar_001`…`_075` ↔ MultiMesh 1, `_076`…`_150` ↔ MultiMesh 2, etc. **Toute modification doit tenir les deux en phase.**
+- Couronne **30,3 → 80,0 m** du spawn. Échelles **2,00 à 2,74**. Rayons de houppier 1,33 à 5,11 m.
+- Zones interdites : aucun houppier dans x ∈ [51, 129] ∧ z ∈ [-39, 39] (marge minimale au mur du château : **5,28 m**) ; aucun tronc à moins de 4 m de l'axe spawn → porte.
+- Les arbres posés sur le relief sont à **y = hauteur du terrain − 0,25 m** ; les autres à y = 0.
+
+### scenes/collines.tscn (29 lignes, 626 Ko)
+- `Collines` (`StaticBody3D`) → `Mesh` (`ArrayMesh` 7162 faces, matériau `Terrain_Collines`, même albédo que le sol : `Color(0.38, 0.66, 0.35)`) + `Collision` (`ConcavePolygonShape3D`).
+- **Forme en anneau** : rien avant 37,2 m du spawn, rien dans la zone du château. Emprise x ∈ [−117,5 ; 75], z ∈ [−110 ; 112,5] — donc **plus petite que le sol 300×300**, d'où une bande plate à l'est du château et sur les bords.
+- Hauteurs 0 → 10,67 m, bord intérieur à y = −0,05 (sous le sol plat : raccord invisible).
+- Pentes : médiane 12°, max **34,1°** → **aucune face au-dessus de 45°**, tout est franchissable par le `CharacterBody3D`.
+
+### scenes/chemin.tscn (98 lignes, 5691 octets) — **NON RÉFÉRENCÉ**
 Créé en 1.7b, retiré de `main.tscn` en 1.7c. 31 tuiles `square_forest_roadB.gltf.glb` du spawn (0,0,0) à la porte (~59.18, -9.86), Y=-0.88 (pour route Beige à Y=+0.02 et herbe à Y=+0.12), rotation Y ≈ 99.462°. **Ne pas l'instancier** (problème visuel). Conservé pour éventuel retour.
 
-### scripts/player.gd (191 lignes, étape 1.4)
+### scripts/player.gd (218 lignes, étape 1.4)
 Points clés :
 - Constantes : `ANIMATIONS_GENERAL = preload(Rig_Medium_General.glb)`, `ANIMATIONS_MOVEMENT = preload(Rig_Medium_MovementBasic.glb)`
 - `ANIM_IDLE = "kaykit/Idle_A"`, `ANIM_MARCHE = "kaykit/Walking_A"`, `ANIM_COURSE = "kaykit/Running_A"`, `ANIM_SAUT = "kaykit/Jump_Full_Short"`, `SEUIL_COURSE = 3.0`
@@ -375,7 +406,7 @@ Points clés :
   ```
   Sinon `ANIM_IDLE`. Ne relance que si nom différent (`_animation_courante`).
 
-### scripts/camera_rig.gd (74 lignes, étape 1.3)
+### scripts/camera_rig.gd (84 lignes, étape 1.3)
 - Sur `CameraPivot`. Exports : `sensibilite = 0.003`, `pitch_min_deg = -60.0`, `pitch_max_deg = 20.0`, `zoom_min = 2.0`, `zoom_max = 8.0`, `zoom_pas = 0.5`
 - `_ready()` : `Input.mouse_mode = MOUSE_MODE_VISIBLE`, `spring_arm.add_excluded_object(Player.get_rid())`
 - `_unhandled_input` : clic droit → MOUSE_MODE_CAPTURED/VISIBLE. Molette → zoom. MouseMotion (si capturé) → yaw sur CameraPivot, pitch sur PitchPivot avec clamp.
@@ -434,6 +465,11 @@ Points clés :
 18. **OpenCode v2** : agent via `Tab`, ou `/agents`. Vérifier l'agent sélectionné en bas à gauche.
 19. **`Free usage exceeded`** : ne pas utiliser de VPN (CGU) ; attendre ~01:00 heure suisse, ou changer de modèle, ou faire à la main.
 20. **Big Pickle** : quota ~5 messages, cooldown jusqu'à 24 h. À utiliser en dernier recours.
+21. **`Transform3D` dans les `.tscn` se sérialise PAR LIGNES**, pas par colonnes : `(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z, o.x, o.y, o.z)`. Écrire une matrice par colonnes donne une caméra qui regarde le ciel. Le `buffer` d'un MultiMesh suit la même logique : 12 floats par instance = 3 lignes de 4, donc `origine.y` est à l'indice **7**, pas 10.
+22. **Une contrainte de placement doit porter sur le HOUPPIER, pas sur le centre.** Les zones interdites de 1.8a n'ont été testées que sur les centres ; après ×1.2 puis ×2, 7 houppiers étaient entrés dans la zone du château. Rayon de houppier = demi-emprise horizontale de l'AABB du modèle × échelle (1,33 à 5,11 m aujourd'hui).
+23. **Le maillage d'un arbre descend SOUS son origine** (AABB `pos.y` = −0,26 à −0,37 à l'échelle 1, donc −0,52 à −1,01 m à l'échelle ×2). C'est pour ça que l'enfoncement de 0,25 m suffit sur les pentes : le tronc est enterré de 0,77 à 1,26 m alors que le dénivelé sur l'empreinte du tronc atteint au plus 0,61 m. **Ne pas « corriger » un faux problème de flottement sans mesurer l'AABB.**
+24. **`forest_far.tscn` : MultiMesh et StaticBody3D doivent rester en phase.** La correspondance est l'ordre du fichier (instance *k* ↔ `TreeFar_{k+1:03d}`). Toute modification de position doit toucher les deux, sinon la collision ne sera plus là où l'arbre se voit.
+25. **Ne pas supprimer les `.gdignore`** des dossiers `fbx/`, `obj/`, `dae/` : ils évitent l'import de 1097 fichiers inutiles et 694 warnings.
 
 ---
 
@@ -451,73 +487,48 @@ Points clés :
 - **OpenCode 1.19.6 → 2.6.7** (le 2026-12-25) pour stabiliser l'accès aux modèles gratuits.
 - **GitHub backup** : dépôt privé `Chakapif/mon-jeu`, origin configuré, auth via navigateur (GCM), `git push` fonctionne.
 - **1.8c fusionnée dans 1.8a** (zones interdites appliquées dès le départ, pas d'étape intermédiaire laide).
-- **1.8e (collisions sur MultiMesh) : NE PAS FAIRE**.
 - **1.9.4 murs invisibles** : bornes **x ∈ [−150, +150], z ∈ [−150, +150]** à préciser dans le prompt.
-- **Revue Nemotron/MiMo** : optionnelle, reportée (dépend de MON_JEU_CONTEXT.md et ROADMAP.md qui ne sont pas encore sur disque).
+- **1.8e (collisions sur MultiMesh) : décision INVERSÉE le 2026-12-26.** Les 450 collisions ont été ajoutées (commit `4d95884`). L'ancienne consigne « NE PAS FAIRE » est caduque.
+- **Terrain de collines** ajouté hors roadmap (`bc29e04`, `07a00f6`), en anneau pour ne toucher ni le spawn ni le château.
+- **Arbres ×1.2 puis ×2** (`4d95884`, `ce7a5b0`). Densité et interpénétration des houppiers **assumées**, validées en jeu. Les rochers et buissons restent à l'échelle 1.
+- **Revue complète du 2026-12-26** (Claude Code sous WSL) : jeu lancé et testé pour de vrai, 0 erreur script. Corrections retenues : `.gdignore`, marge du château restaurée, docs resynchronisés. Points **écartés après vérification chiffrée** : les arbres ne flottent pas sur les pentes (0 sur 450), le couloir n'est pas obstrué (2,45 m de passage libre de chaque côté), le buisson n'est pas dans l'arbre.
 
 ---
 
 ## 12. POINT DE REPRISE IMMÉDIAT
 
-**Rien en attente. Working tree clean. GitHub à jour (`origin/main` = `74a5851`).**
+**Branche `fix/revue-post-terrain`** (3 commits de corrections) partant de `ce7a5b0`. `main` reste à `ce7a5b0`.
 
-### Prochaine action : **1.8a** avec DeepSeek V4.1 Flash Free + agent Build
+### Prochaine action : **étape 1.9 — finitions du monde**
 
-**Séquence exacte quand DeepSeek est disponible (~01:00 heure suisse, minuit UTC)** :
-1. Ouvrir OpenCode
-2. `/models` → **DeepSeek V4.1 Flash Free**
-3. `/new` (contexte propre)
-4. `Tab` → vérifier que **Build** est sélectionné en bas à gauche (pas Architect)
-5. Coller le **message 1.8a auto-suffisant** (ci-dessous, ne dépend pas de MON_JEU_CONTEXT.md sur disque)
-6. **Coller la réponse avant de valider le plan**
+Dans l'ordre conseillé, une retouche par commit :
 
-### Message 1.8a — à coller tel quel (auto-suffisant)
+1. **1.9.4 d'abord (murs invisibles)** — c'est le seul point qui casse réellement l'expérience : rien n'empêche de marcher jusqu'au bord de la dalle. **Bornes exactes : x ∈ [−150, +150], z ∈ [−150, +150]** (sol 300×300 centré à l'origine — surtout pas ±100, qui viendrait de l'ancien sol 200×200).
+2. **Faire exister le relief.** Les collines sont de la même couleur que le sol et ne se voient pas. Piste la moins coûteuse : donner au matériau `Terrain_Collines` une teinte légèrement différente du sol, ou poser rochers et buissons dessus (1.9.1).
+3. **Rochers et buissons dans la forêt** (1.9.1), **herbe en MultiMesh** (1.9.2).
+4. **Chemin** (1.9.3) — optionnel, cf. l'échec de 1.7b.
 
+### Avant de coder quoi que ce soit sur la forêt
+
+Relire les pièges **21 à 25** du §10. Les trois quarts des problèmes de 1.8 viennent de contraintes testées sur les centres au lieu des houppiers, et de la synchronisation MultiMesh ↔ StaticBody3D.
+
+### Vérifier sans lancer le jeu
+
+```bash
+godot --headless --path <projet> --import     # doit donner 0 warning, 0 erreur
+godot --headless --path <projet> --quit-after 120   # doit ne rien afficher
 ```
-Mode direct : réponds-moi directement, aucun outil Swarm (pas de save_plan, declare_scope, coder, reviewer, test_engineer, critic). Je suis débutant. Réponds en français.
-
-Contexte : projet Godot 4.8 dans C:\Users\Bachibouzouk\mon-jeu. Étape 1.7c validée : sol 300×300, Player (chevalier KayKit animé + caméra 3e), 50 arbres StaticBody3D dans scenes/decors_forest.tscn (couronne 8.4–28.9 m du spawn (0,0,0)), château ×10 centré (90,0,0) (emprise x 56→124, z −34→34), donjon + tour + puits dedans. Rien de tout ça ne doit être touché.
-
-Étape 1.8a — Forêt dense en MultiMeshInstance3D, UN seul modèle, 75 arbres, avec zones interdites.
-
-Objectif : créer une NOUVELLE scène scenes/forest_far.tscn avec UN seul MultiMeshInstance3D (modèle : res://assets/kaykit/forest/Assets/gltf/Tree_1_A_Color1.gltf) contenant 75 arbres visuels dans une couronne 30–80 m du spawn, graine fixe (ex. 1801).
-
-Zones interdites absolues :
-- Château + marge 5 m : aucun arbre dans x ∈ [51, 129] ET z ∈ [−39, 39].
-- Couloir spawn → porte du château (porte à (60,0,-10)) : aucun arbre à moins de 4 m du segment [spawn (0,0,0) → porte (60,0,-10)] en 2D XZ.
-
-Contraintes :
-- Y=0, échelle 0.9–1.1 fixe par arbre, rotation Y fixe par arbre. Valeurs écrites dans le .tscn.
-- PAS de collision.
-- MultiMeshInstance3D : Mesh = celle de Tree_1_A_Color1 (instance .gltf → récupérer son Mesh). transform_format = TRANSFORM_3D. instance_count = 75. Les 75 Transform3D dans le MultiMesh.
-- Positions générées par script temporaire (Node.js ou GDScript headless, seed fixe) qui vérifie les contraintes et écrit les valeurs finales. Script supprimé après. Pas de runtime, pas de script attaché.
-- Instancier forest_far.tscn dans scenes/main.tscn en tant qu'enfant de Main. Ne modifier RIEN d'autre dans main.tscn.
-- Non-régression 1.1–1.7c : sol, Player, Decors, DecorsForest (50 arbres + 4 déplacés), Chateau (15 StaticBody3D), caméra, saut, animations, QWERTZ, project.godot, WorldEnvironment, Sun, player.gd, camera_rig.gd, player.tscn : intacts.
-
-Commence par un PLAN COURT (pas de code) :
-1. Structure forest_far.tscn (arbre MultiMesh, comment la Mesh est référencée).
-2. Comment générer les 75 positions hors zones interdites.
-3. Coût de rendu estimé.
-4. Fichiers touchés (chemins exacts).
-5. Test F5 attendu.
-
-Attends ma validation avant de coder.
-```
-
-### Si DeepSeek est encore bloqué
-- `/models` → **MiMo-V2.5 Free** ou **Nemotron 3 Ultra Free** (bon raisonnement, 1M contexte). Colle le même message 1.8a.
-- **Ne pas utiliser Big Pickle** pour 1.8a (quota ~5 messages).
-- En dernier recours : attendre (~01:00 heure suisse).
-
----
 
 ## 13. FICHIERS INTOUCHABLES (à ne JAMAIS modifier sans demande explicite)
 
 - `project.godot`
 - `scenes/player.tscn`, `scripts/player.gd`, `scripts/camera_rig.gd`
-- `scenes/decors.tscn` (6 décors 1.5)
-- `scenes/decors_forest.tscn` (50 arbres 1.6, **positions finales** incluant les 4 arbres déplacés)
+- `scenes/decors.tscn` (6 décors 1.5) — **positions** finales ; l'échelle des 2 arbres est passée à ×2 en `ce7a5b0`
+- `scenes/decors_forest.tscn` (50 arbres 1.6, **positions finales** incluant les 4 arbres déplacés ; échelle ×2 depuis `ce7a5b0`)
 - Les 15 `StaticBody3D` de `scenes/chateau.tscn` (12 enceinte 1.7a + Donjon + Tour_Guet + Puits)
+- `scenes/collines.tscn` (relief validé en jeu)
+- `scenes/forest_far.tscn` — ne jamais toucher une position sans mettre à jour **à la fois** le buffer MultiMesh et le `TreeFar_*` correspondant
+- Les 15 `.gdignore` des dossiers `fbx/`, `obj/`, `dae/`
 - Tous les `.glb` et `.gltf.glb` des assets KayKit
 - `scenes/chemin.tscn` (sur disque, non référencé — à conserver)
 - `project.godot`, `WorldEnvironment`, `Sun`, `Ground` (sauf en 1.9.4 pour les murs invisibles, avec les bornes exactes)
@@ -554,14 +565,26 @@ Attends ma validation avant de coder.
 
 ---
 
-## 16. FICHIERS À CRÉER SUR DISQUE (manquants au 2026-12-26)
+## 16. ÉTAT DES DOCS — FAIT
 
-- `C:\Users\Bachibouzouk\mon-jeu\MON_JEU_CONTEXT.md` → ce fichier (copier-coller tout le bloc markdown, UTF-8)
-- `C:\Users\Bachibouzouk\mon-jeu\ROADMAP.md` → feuille de route (celle qui t'a été présentée par Claude, avec la correction : 1.8c fusionnée dans 1.8a, 1.8e à ne pas faire, 1.9.4 bornes x/z [−150,+150])
+`MON_JEU_CONTEXT.md` et `ROADMAP.md` sont **sur disque et dans git** depuis le commit `a1de109` (2026-12-26). L'ancienne consigne « à créer par copier-coller » est caduque.
 
-Après création :
-```powershell
-cd $HOME\mon-jeu
-commit "docs : context + roadmap"
-git push
-```
+**Règle** : tout commit qui change une position, une échelle, une zone interdite ou une décision doit mettre à jour ce fichier dans la foulée. C'est ce qui a manqué entre `a1de109` et `ce7a5b0` — quatre affirmations étaient devenues fausses.
+
+---
+
+## 17. ENVIRONNEMENT WSL + CLAUDE CODE (seconde machine)
+
+Le projet est aussi ouvert depuis WSL en `/home/ghost/project/mon-jeu`, avec Claude Code.
+
+- **Matériel** : Core i7-4810MQ (4c/8t, 2014), 8 Go de RAM, NVIDIA Quadro K2100M + Intel HD 4600.
+- **Pas d'accélération GPU dans WSL** : le passthrough exige un pilote WDDM 2.9+, ces pilotes datent de ~2018. `/dev/dri/card0` est un `faux_driver`, le pilote Mesa d3d12 plante. → rendu **logiciel llvmpipe** uniquement.
+- **Godot n'est installé ni sous WSL ni sous Windows sur cette machine.** Binaire récupéré au besoin depuis la release GitHub `4.8-stable` (`Godot_v4.8-stable_linux.x86_64`).
+- **Perf mesurée** : ~9 fps en fenêtre 800×450 avec `scaling_3d_scale` à 0,75, moteur Compatibility. Jouable pour vérifier, pas pour juger le ressenti.
+- **Lancer avec fenêtre** :
+  ```bash
+  DISPLAY=:0 <godot> --path <projet> res://scenes/main.tscn \
+    --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy
+  ```
+- **Capturer des images sans toucher au projet** : `--write-movie <dossier>/f.png --fixed-fps 10 --quit-after N`.
+- **Règle posée par l'utilisateur le 2026-12-26** : **ne pas relancer le jeu sans un « go » explicite** (ça monopolise la machine). Un run headless court pour valider un script ne compte pas.
