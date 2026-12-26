@@ -51,6 +51,8 @@ func _charger() -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_ennemis.assign(_scene.get_node("Ennemis").get_children())
+	for e in _ennemis:
+		e.reapparition = 0.0  # ces tests gardent les corps sous la main
 	await _attendre(1.0)
 	_combat.stats.pv_change.connect(func(pv, _max): _morts += 1 if pv <= 0 else 0)
 
@@ -127,7 +129,7 @@ func _isoler(ennemi: Node) -> void:
 
 func _tester_detection_et_degats_recus() -> void:
 	await _charger()
-	var e: Node3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: Node3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 	var depart := e.global_position
 
@@ -183,7 +185,7 @@ func _cliquer(position := Vector2(640, 360)) -> void:
 
 func _tester_attaque_et_mort() -> void:
 	await _charger()
-	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 
 	await _teleporter(e.global_position + Vector3(0.0, 0.0, 5.0))
@@ -233,7 +235,7 @@ func _tester_attaque_et_mort() -> void:
 
 func _tester_mana() -> void:
 	await _charger()
-	var e: Node3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: Node3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	await _teleporter(e.global_position + Vector3(0.0, 0.0, 1.5))
@@ -299,7 +301,7 @@ func _tester_clics_interface() -> void:
 func _tester_mort_du_joueur() -> void:
 	await _charger()
 	var spawn: Vector3 = _scene.get_node("SpawnPoint").global_position
-	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 	_personnage().definir_pv(6)
 	_personnage().definir_mana(500)
@@ -331,18 +333,33 @@ func _tester_mort_du_joueur() -> void:
 		pv, e.personnage.obtenir_pv(), _personnage().obtenir_mana()])
 
 
-## Mesure d'équilibrage : le joueur reste sur place et clique sans arrêt.
+## Mesure d'équilibrage : le joueur marche vers l'ennemi le plus proche (les
+## tireurs reculent, il faut aller les chercher) et clique sans arrêt.
 func _tester_quatre_contre_un() -> void:
 	await _charger()
-	await _teleporter(Vector3(44.0, 1.0, -7.0))
+	await _teleporter(Vector3(34.0, 1.0, -8.0))
 	_morts = 0
 	var temps := 0.0
-	while temps < 40.0 and _morts == 0 \
-			and _ennemis.any(func(e): return e.est_vivant()):
-		await _cliquer()
-		await _attendre(0.1)
-		temps += 0.12
-	var vivants := _ennemis.filter(func(e): return e.est_vivant()).size()
-	_verifier(vivants == 0 and _morts == 0,
-		"quatre à la fois, sans bouger : %d survivant(s) après ~%.0f s, PV joueur %d / %d" % [
-		vivants, temps, _combat.stats.pv_courants, _combat.stats.pv_max])
+	var depuis_clic := 1.0
+	# Un corps disparaît au bout de quelques secondes : on teste sa présence.
+	var en_vie := func(e): return is_instance_valid(e) and e.est_vivant()
+	var restants := _ennemis.filter(en_vie)
+	while temps < 60.0 and _morts == 0 and not restants.is_empty():
+		var cible: Node3D = restants[0]
+		for e in restants:
+			if _distance(e, _joueur) < _distance(cible, _joueur):
+				cible = e
+		var vers: Vector3 = cible.global_position - _joueur.global_position
+		vers.y = 0.0
+		if vers.length() > 2.0:
+			_joueur.global_position += vers.normalized() * 5.0 / 60.0
+		await physics_frame
+		temps += 1.0 / 60.0
+		depuis_clic += 1.0 / 60.0
+		if depuis_clic >= 0.12:
+			depuis_clic = 0.0
+			await _cliquer()
+		restants = _ennemis.filter(en_vie)
+	_verifier(restants.is_empty() and _morts == 0,
+		"quatre à la fois : %d survivant(s) après %.1f s, PV joueur %d / %d" % [
+		restants.size(), temps, _combat.stats.pv_courants, _combat.stats.pv_max])
