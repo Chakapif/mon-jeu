@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/gestionnaire_themes.gd" id="1_gestion"]
+[ext_resource type="Script" path="res://scripts/bouton_theme.gd" id="2_bouton"]
+
+[node name="Themes" type="Node"]
+script = ExtResource("1_gestion")
+
+[node name="Couche" type="CanvasLayer" parent="."]
+
+[node name="BoutonTheme" type="Button" parent="Couche"]
+custom_minimum_size = Vector2(188, 28)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -204.0
+offset_top = 212.0
+offset_right = -16.0
+offset_bottom = 240.0
+grow_horizontal = 0
+focus_mode = 0
+button_mask = 3
+theme_override_font_sizes/font_size = 13
+clip_text = true
+text = "Thème"
+script = ExtResource("2_bouton")
+
+[node name="Minuterie" type="Timer" parent="Couche/BoutonTheme"]
+one_shot = true
