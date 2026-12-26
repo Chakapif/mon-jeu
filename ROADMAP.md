@@ -1,7 +1,8 @@
 # Feuille de route — Mon Jeu 3D
 
 Préparée avec Claude le 25 décembre 2026.
-Mise à jour le 2026-12-26 : 1.8c fusionnée dans 1.8a, 1.8e abandonnée, 1.9.4 bornes exactes.
+Mise à jour le 2026-12-26 : **étape 1.8 terminée**, terrain de collines ajouté, 1.8e finalement faite (collisions sur la forêt lointaine), 1.9.4 bornes exactes.
+État détaillé et mesures dans `MON_JEU_CONTEXT.md`.
 
 ## La routine à suivre à chaque étape
 
@@ -21,32 +22,37 @@ Message à coller au début de chaque demande :
 Dépôt privé : https://github.com/Chakapif/mon-jeu
 Branche `main` synchronisée avec `origin/main`. `git push` fonctionne (auth via Git Credential Manager, mémorisée).
 
-## Étape 1.8 — La forêt dense (450 arbres)
+## Étape 1.8 — La forêt dense (450 arbres) — ✅ TERMINÉE
 
-But : une grande forêt autour du spawn, qui reste fluide.
+`scenes/forest_far.tscn` : 6 `MultiMeshInstance3D` × 75 = **450 arbres**, couronne 30-80 m, `transform_format = TRANSFORM_3D`, valeurs figées dans le `.tscn`, instancié sous `Main`.
 
-Attention : la couronne 30-80 m traverse le château (x de 56 à 124, z de -34 à 34). Il faut interdire cette zone aux arbres, ainsi que le passage entre le spawn et la porte.
+Écarts par rapport au plan, actés :
 
-1. **1.8a - MultiMesh, 1 seul modèle, 75 arbres, avec zones interdites (fusion de 1.8c)** :
-   - Créer `scenes/forest_far.tscn` avec **un seul** `MultiMeshInstance3D` (modèle `Tree_1_A_Color1.gltf`).
-   - 75 arbres dans une couronne **30-80 m** du spawn (0,0,0), graine fixe (ex. 1801).
-   - Zones interdites : château + marge 5 m (x ∈ [51, 129] ET z ∈ [-39, 39]), couloir spawn → porte (segment (0,0,0)→(60,0,-10), marge 4 m en 2D XZ).
-   - PAS de collision. `transform_format = TRANSFORM_3D`. Valeurs finales fixes dans le `.tscn` (pas de runtime, pas de script attaché à la scène).
-   - Instancier `forest_far.tscn` dans `main.tscn` sous `Main`. Ne rien toucher d'autre dans `main.tscn`.
-2. **1.8b - 6 modèles, 6x75 = 450 arbres** : un MultiMesh par modèle (`Tree_1_A_Color1`, `Tree_2_A_Color1`, `Tree_3_A_Color1`, `Tree_4_A_Color1`, `Tree_Bare_1_A_Color1`, `Tree_Bare_2_A_Color1`). Zones interdites déjà en place.
-3. ~~1.8c - zones interdites~~ : **fusionnée dans 1.8a**.
-4. **1.8d - Variété** : rotation et taille entre 0,85 et 1,15 pour les 75 + 450 arbres.
+| Prévu | Fait |
+| --- | --- |
+| Pas de collision (1.8e : « NE PAS FAIRE ») | **450 `StaticBody3D`** ajoutés (`4d95884`). Consigne annulée. |
+| Taille 0,85 à 1,15 | **2,00 à 2,74** (×1,2 puis ×2, décision du 2026-12-26) |
+| Zones interdites respectées | appliquées aux **centres** seulement → 7 houppiers étaient entrés dans la zone du château, corrigé sur `fix/revue-post-terrain` |
 
-Tests F5 : forêt visible, aucun arbre dans le château, porte accessible, couleurs correctes, FPS stables (Débogueur → Moniteurs).
+Test F5 réel du 2026-12-26 : forêt visible, aucun arbre dans le château (marge au mur : 5,28 m), porte accessible, 0 erreur script.
 
-**1.8e - Collisions sur les MultiMesh : NE PAS FAIRE.** Les 50 `StaticBody3D` proches suffisent pour un prototype. À revoir en 2.x si gênant.
+## Étape « terrain » — ✅ FAITE (hors roadmap initiale)
 
-## Étape 1.9 — Finitions du monde
+`scenes/collines.tscn` : relief en **anneau** (rien avant 37,2 m du spawn, rien dans la zone du château), 7162 faces, hauteurs 0 à 10,67 m, pentes max 34,1° — tout est franchissable. Les 313 arbres lointains concernés ont été reposés dessus.
 
-1. Placer des rochers et des buissons dans la forêt.
+**Limite connue** : le relief a la même couleur que le sol, il ne se voit presque pas. À traiter en 1.9.
+
+## Étape 1.9 — Finitions du monde — ⬅️ PROCHAINE
+
+**Commencer par le point 4** : c'est le seul qui casse vraiment l'expérience, aujourd'hui rien n'empêche de marcher jusqu'au bord de la dalle.
+
+1. Placer des rochers et des buissons dans la forêt — et **sur les collines**, pour que le relief se voie enfin.
 2. Ajouter de l'herbe décorative en MultiMesh.
 3. Refaire éventuellement le chemin avec des bandes plates beiges de 3 m de large (`BoxMesh` 3x0.05x3, Y=0.01, sans collision).
-4. Empêcher de sortir de la carte avec des murs invisibles aux bords du sol. **Bornes exactes : x ∈ [-150, +150], z ∈ [-150, +150]** (le sol fait 300x300 centré à l'origine - ne pas utiliser l'ancien 200x200 qui donnerait des bornes à ±100).
+4. **Empêcher de sortir de la carte** avec des murs invisibles aux bords du sol. **Bornes exactes : x ∈ [-150, +150], z ∈ [-150, +150]** (le sol fait 300x300 centré à l'origine - ne pas utiliser l'ancien 200x200 qui donnerait des bornes à ±100).
+5. Donner au matériau du terrain une teinte légèrement différente du sol plat (les deux sont aujourd'hui en `Color(0.38, 0.66, 0.35)`).
+
+**Avant toute retouche de la forêt** : lire les pièges 21 à 25 de `MON_JEU_CONTEXT.md` (sérialisation `Transform3D` par lignes, contraintes à tester sur le houppier et non sur le centre, synchronisation MultiMesh ↔ StaticBody3D).
 
 Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut gênant. Une retouche par commit.
 
