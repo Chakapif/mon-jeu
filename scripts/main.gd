@@ -5,6 +5,7 @@ extends Node3D
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+const Prechauffage := preload("res://scripts/prechauffage.gd")
 
 func _ready() -> void:
 	$Hud.definir_stats_vitales($Player/StatsVitales)
@@ -13,6 +14,9 @@ func _ready() -> void:
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
 	_raccorder_cartes()
+	var prechauffage := Prechauffage.new()
+	prechauffage.pivot = $Player/CameraPivot
+	add_child(prechauffage)
 
 
 ## Minimap et grande carte.

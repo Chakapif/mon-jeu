@@ -41,13 +41,17 @@ const ANIM_SAUT := "kaykit/Jump_Full_Short"
 const ANIM_RECUL := "recul/Walking_Backwards"  # rangée dans les squelettes
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
+# Running_A est à sa cadence normale à cette vitesse (m/s) ; au-delà elle
+# accélère pour limiter le glissement des pieds, sans dépasser CADENCE_MAX.
+const ALLURE_COURSE := 5.0
+const CADENCE_MAX := 2.0
 
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 5.0            # vitesse de course (m/s), par défaut
+@export var vitesse: float = 10.0           # vitesse de course (m/s), par défaut
 ## Vitesse tant que "marcher" est maintenue (m/s). Valeur provisoire (issue #2).
 @export var vitesse_marche: float = 2.5
 @export var part_recul: float = 0.65        # vitesse en reculant (1.0 = comme en avant)
-## Vitesse de l'animation de marche arrière quand on recule à l'allure de course.
+## Vitesse de l'animation de marche arrière à un recul de 3,25 m/s.
 @export var cadence_recul: float = 2.0
 @export var gravite: float = 18.0           # gravité (m/s²)
 @export var force_saut: float = 7.5         # vitesse verticale initiale du saut
@@ -255,7 +259,10 @@ func _mettre_a_jour_animation() -> void:
 	# La marche arrière suit l'allure : elle ralentit avec Maj.
 	var cadence := 1.0
 	if anim_voulue == ANIM_RECUL:
-		cadence = cadence_recul * vitesse_horizontale / (vitesse * part_recul)
+		cadence = minf(cadence_recul * vitesse_horizontale / (ALLURE_COURSE * part_recul),
+			CADENCE_MAX)
+	elif anim_voulue == ANIM_COURSE:
+		cadence = minf(vitesse / ALLURE_COURSE, CADENCE_MAX)
 
 	if (anim_voulue != _animation_courante or not is_equal_approx(cadence, _cadence)) \
 			and animation_player.has_animation(anim_voulue):

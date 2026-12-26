@@ -19,8 +19,9 @@ extends SceneTree
 ##
 ## TOLÉRANCE AUX ABSENCES : si scenes/main.tscn ou un nœud attendu n'existe
 ## pas (scène renommée, pas encore créée...), le contrôle concerné est
-## annoncé "IGNORE" (ce n'est pas un échec) et le script continue avec les
-## suivants. Le but est de ne jamais planter, même sur un projet en chantier.
+## annoncé "IGNORE" et le script continue avec les suivants. Le but est de ne
+## jamais planter, même sur un projet en chantier. Lancé seul, un IGNORE ne
+## change pas le code de sortie ; outils/verifier.sh, lui, exige 0 ignoré.
 ##
 ## OBJETS DE DÉCOR : les invariants 1 et 2 ne listent aucune scène. Ils
 ## découvrent tout ce qui a un maillage dans main.tscn, sauf le terrain et le

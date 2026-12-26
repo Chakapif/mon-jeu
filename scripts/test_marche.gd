@@ -48,7 +48,7 @@ func _lancer() -> void:
 	await _verifier_allure("Maj + S : recul au pas", _joueur.vitesse_marche * _joueur.part_recul,
 		"recul/Walking_Backwards")
 	var cadence: float = _joueur.get_node("AnimationPlayer").get_playing_speed()
-	var attendue: float = _joueur.cadence_recul * _joueur.vitesse_marche / _joueur.vitesse
+	var attendue: float = _joueur.cadence_recul * _joueur.vitesse_marche / 5.0
 	_nb_tests += 1
 	_nb_echecs += int(absf(cadence - attendue) > 0.01)
 	print("  [%s] cadence du recul au pas : %.2f" % ["OK" if absf(cadence - attendue) <= 0.01 else "ECHEC", cadence])
