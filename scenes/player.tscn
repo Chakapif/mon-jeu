@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scripts/retour_au_spawn.gd" id="6_retour"]
 [ext_resource type="Script" path="res://scripts/combat_joueur.gd" id="7_combat"]
 [ext_resource type="Script" path="res://scripts/progression_joueur.gd" id="8_progression"]
+[ext_resource type="Script" path="res://scripts/effet_niveau_joueur.gd" id="9_effetniveau"]
+[ext_resource type="PackedScene" path="res://scenes/effets/montee_niveau.tscn" id="10_montee"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sgp6g"]
 radius = 0.35
@@ -55,3 +57,7 @@ script = ExtResource("7_combat")
 
 [node name="Progression" type="Node" parent="."]
 script = ExtResource("8_progression")
+
+[node name="EffetNiveau" type="Node" parent="."]
+script = ExtResource("9_effetniveau")
+scene_effet = ExtResource("10_montee")
