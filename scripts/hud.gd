@@ -35,9 +35,13 @@ signal sort_demande(index: int)
 ## connaît pas, et sans abonné il ne se passe rien.
 signal carte_demandee
 
+## Émis au clic droit sur un objet du sac (clé d'objet, voir butin.gd).
+signal objet_utilise(cle: String)
+
 ## Émis quand un panneau (journal, sac, profil) s'ouvre : la carte peut se fermer.
 signal panneau_ouvert_change
 
+const CaseObjet := preload("res://scripts/case_objet.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 const TAILLE_ICONE_SAC := Vector2(48, 48)
@@ -252,11 +256,33 @@ func _ligne_journal(texte: String, taille := 0) -> void:
 	liste_quetes.add_child(etiquette)
 
 
+## À appeler quand le sac change : un sac ouvert se met à jour tout seul.
+func rafraichir_sac() -> void:
+	if panneau_ouvert == panneau_sac:
+		_peupler_sac()
+	elif panneau_ouvert == panneau_profil:
+		_peupler_profil()
+
+
 func _peupler_sac() -> void:
 	for enfant in grille_objets.get_children():
+		grille_objets.remove_child(enfant)
 		enfant.queue_free()
 	for objet in fournisseur_donnees.obtenir_inventaire():
 		grille_objets.add_child(_creer_case_objet(objet))
+	if not fournisseur_donnees.has_method("obtenir_bourse"):
+		return
+	var bourse: Dictionary = fournisseur_donnees.obtenir_bourse()
+	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d pièce(s)" % bourse["pieces"]
+	grille_objets.columns = 6
+	grille_objets.add_theme_constant_override("h_separation", 6)
+	# Les cases libres, pour voir la place qui reste.
+	while grille_objets.get_child_count() < bourse["cases"]:
+		var libre := ColorRect.new()
+		libre.name = "Libre%d" % grille_objets.get_child_count()
+		libre.color = Color(1.0, 1.0, 1.0, 0.07)
+		libre.custom_minimum_size = TAILLE_ICONE_SAC
+		grille_objets.add_child(libre)
 
 
 ## L'icône de l'objet, quantité en surimpression et nom en info-bulle ; sans
@@ -273,13 +299,19 @@ func _creer_case_objet(objet: Dictionary) -> Control:
 		etiquette.text = "%s  x%d" % [nom, quantite]
 		return etiquette
 
-	var icone := TextureRect.new()
+	var icone := CaseObjet.new()
+	icone.cle = String(objet.get("cle", ""))
+	icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
+	icone.self_modulate = icone.couleur
+	icone.utilise.connect(objet_utilise.emit)
 	icone.texture = texture
 	icone.custom_minimum_size = TAILLE_ICONE_SAC
 	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icone.tooltip_text = "%s  x%d" % [nom, quantite]
+	if String(objet.get("detail", "")) != "":
+		icone.tooltip_text += "\n" + String(objet["detail"])
 	icone.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var etiquette_quantite := Label.new()

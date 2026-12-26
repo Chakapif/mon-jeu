@@ -525,12 +525,12 @@ func _tester_noms_affiches() -> void:
 	await process_frame
 	var cases: Array = hud.grille_objets.get_children()
 	_verifier(
-		cases.size() == 1 and cases[0] is TextureRect and cases[0].size == Vector2(48, 48)
+		cases.size() == 24 and cases[0] is TextureRect and cases[0].size == Vector2(48, 48)
 		and cases[0].texture.resource_path == Catalogue.obtenir_objet("obj_0001")["icone"],
 		"sac : icône 48×48 de l'objet"
 	)
 	_verifier(
-		cases[0].tooltip_text == casque + "  x1" and cases[0].get_child(0).text == "x1",
+		cases[0].tooltip_text.begins_with(casque + "  x1") and cases[0].get_child(0).text == "x1",
 		"sac : info-bulle « %s », quantité affichée" % cases[0].tooltip_text
 	)
 

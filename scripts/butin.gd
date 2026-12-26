@@ -61,6 +61,25 @@ static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = 
 	return {"id": id, "rarete": rarete, "quantite": quantite}
 
 
+## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par
+## catégorie puis dans la catégorie (data/butin.json). "sienne" : ce qu'il tient.
+static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var reglages := Catalogue.reglages_butin()
+	var siennes: Array = []
+	for porte in pnj.get("equipement", []):
+		var id := str(reglages.get("objets_des_modeles", {}).get(str(porte["modele"]).get_file().get_basename(), ""))
+		if id != "":
+			siennes.append({"objet": id, "poids": 1})
+	var tables := {
+		"sienne": siennes, "armure": reglages.get("armures", []),
+		"potion": reglages.get("potions", []), "pieces": reglages.get("pieces", []),
+	}
+	var categories: Array = reglages.get("categories", []).filter(
+		func(c: Dictionary) -> bool: return not tables[c["categorie"]].is_empty())
+	var choisie := _choisir(rng, categories)
+	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
+
+
 # Ligne choisie selon son "poids".
 static func _choisir(rng: RandomNumberGenerator, lignes: Array) -> Dictionary:
 	var total := 0.0
