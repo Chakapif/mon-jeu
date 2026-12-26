@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/stats_vitales.gd" id="2_stats"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/icones/interface/sac.svg" id="5_sac"]
 [ext_resource type="Texture2D" path="res://assets/icones/interface/equipement.svg" id="6_profil"]
 [ext_resource type="Script" path="res://scripts/barre_experience.gd" id="7_xp"]
+[ext_resource type="Texture2D" path="res://assets/icones/interface/carte.svg" id="8_carte"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pv_fond"]
 bg_color = Color(0.15, 0.1, 0.1, 0.7)
@@ -194,6 +195,7 @@ focus_mode = 0
 layout_mode = 2
 theme_override_constants/icon_max_width = 32
 text = "Carte"
+icon = ExtResource("8_carte")
 expand_icon = true
 
 [node name="BarreSorts" type="HBoxContainer" parent="Racine"]
