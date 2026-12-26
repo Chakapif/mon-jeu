@@ -6,7 +6,7 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 
 | Étape | Contenu |
 |---|---|
-| Monde (1.1 à 1.8) | terrain 500 × 500 m, lac et rivière, forêts, château, rochers et buissons, murs invisibles aux bords |
+| Monde (1.1 à 1.8, 1.9.4) | terrain 500 × 500 m, lac et rivière, forêts, château, rochers et buissons, murs invisibles aux bords |
 | PNJ, dialogue, quête (2.2 à 2.4) | Maëlle, et la quête « Trop de squelettes » (dix à abattre, un niveau, répétable), avec journal |
 | Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, mort et retour au départ |
 | Sons (partie de 3) | musique, ambiance, bruitages |
@@ -27,21 +27,107 @@ Rien de ce tableau n'est encore dans le jeu.
 
 Les autres corrections en attente sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
 
-## Prévu
+Le texte des étapes ci-dessous est celui d'origine ; seuls les états ont été mis à jour. Les étapes 0 à 1.8, finies, sont résumées dans le tableau du haut.
 
-### Finitions du monde (1.9)
+## Étape 1.9 — Finitions du monde — pas finie
 
-1. Des rochers et des buissons dans la forêt.
-2. De l'herbe décorative.
-3. Peut-être un chemin, fait de bandes plates beiges de 3 m de large.
-4. Vérifier en jouant que le relief se voit bien (issue #4).
+Entamé : 200 rochers et buissons sont posés sur les collines (`scenes/decors_collines.tscn`) ; la forêt n'en a pas reçu de nouveaux.
 
-Avant toute retouche de la forêt, lire les pièges de [`MON_JEU_CONTEXT.md`](./MON_JEU_CONTEXT.md).
+**Le point 4 (murs invisibles) est déjà fait** — voir le tableau du haut, bornes mesurées ±245 m. Ne pas le refaire.
 
-### Menu (3)
+1. Placer des rochers et des buissons dans la forêt — et sur le terrain, si besoin d'accentuer le relief.
+2. Ajouter de l'herbe décorative en MultiMesh.
+3. Refaire éventuellement le chemin avec des bandes plates beiges de 3 m de large (`BoxMesh` 3x0.05x3, Y=0.01, sans collision).
+4. ~~Empêcher de sortir de la carte avec des murs invisibles aux bords du sol~~ — ✅ **FAIT** (`636a1e3`), bornes mesurées **x, z ∈ [-245, +245]** (hauteur 120 m).
+5. ~~Donner au matériau du terrain une teinte légèrement différente du sol plat~~ — **probablement caduc** : le terrain 500×500 a déjà une couleur par sommet selon la pente/hauteur (herbe/terre/roche, 3588 couleurs distinctes mesurées), ce n'est plus une teinte unique. **À confirmer visuellement en jeu** ❓ (issue #4 ouverte).
 
-Menu principal (Jouer, Quitter), menu pause, réglage du volume.
+**Avant toute retouche de la forêt** : lire les pièges 14 à 18 de `MON_JEU_CONTEXT.md` (sérialisation `Transform3D` par lignes, contraintes à tester sur le houppier et non sur le centre, synchronisation MultiMesh ↔ StaticBody3D).
 
-### Version jouable (4)
+Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut gênant (déjà vrai pour la chute, grâce aux murs invisibles). Une retouche par commit.
 
-Exporter pour Windows dans `build/`, tester sans ouvrir Godot, faire essayer à un proche et noter ses difficultés.
+## Étape 2.1 — Inventaire simple
+
+> **État :** pas encore dans le jeu. La liste d'objets et le panneau « Sac » existent (touche **B** au lieu de **I**) ; le ramassage est en cours avec le butin.
+
+1. Créer une liste d'objets dans un script séparé (nom et quantité).
+2. Afficher un panneau ouvert et fermé avec la touche **I**.
+3. Poser un objet dans le monde et le ramasser avec la touche **E**.
+4. Jouer l'animation `PickUp`.
+
+Test : ramasser l'objet, il disparaît et apparaît dans l'inventaire.
+
+## Étape 2.2 — Premier PNJ
+
+> **État :** fait autrement que prévu : le PNJ est Maëlle, près du départ, et on lui parle au clic droit (**E** sert au pas de côté).
+
+1. Créer `npc.tscn` avec le modèle `Mage.glb`.
+2. Ajouter l'animation `Idle_A` et une collision.
+3. Le placer près de la porte du château.
+4. Ajouter une zone qui affiche « E : parler » quand on est proche.
+
+Test : le message apparaît de près et disparaît de loin.
+
+## Étape 2.3 — Dialogue
+
+> **État :** fait en partie : on parle à Maëlle au clic droit et on peut répondre (accepter ou refuser) ; le déplacement n'est pas bloqué.
+
+1. Afficher une boîte de texte quand on appuie sur E.
+2. Passer à la phrase suivante avec E, puis fermer.
+3. Bloquer le déplacement pendant le dialogue.
+4. Plus tard seulement : proposer deux réponses au joueur.
+
+Test : on peut parler plusieurs fois de suite sans rester bloqué.
+
+## Étape 2.4 — Première quête
+
+> **État :** une autre quête est dans le jeu (abattre dix squelettes, un niveau, répétable). La quête des 3 objets n'est pas faite.
+
+1. Le Mage demande de trouver 3 objets.
+2. Compter les objets grâce à l'inventaire.
+3. Afficher la progression à l'écran.
+4. Retourner voir le Mage pour recevoir une récompense.
+
+Test : la quête se fait du début à la fin, et la récompense n'est donnée qu'une fois.
+
+## Étape 2.5 — Combat de base — ✅ FAITE
+
+> **État :** dans le jeu.
+
+À découper absolument, une partie à la fois.
+
+1. ✅ Points de vie du joueur et barre à l'écran.
+2. ✅ Un ennemi immobile avec des points de vie.
+3. ✅ Attaque au clic gauche (vérifier d'abord quelle animation d'attaque est disponible).
+4. ✅ Dégâts, animations `Hit_A` et `Death_A`. *(Fait avec `Hit_B` et `Death_A`, sur les ennemis.)*
+5. ✅ L'ennemi poursuit puis attaque le joueur.
+6. ✅ Mort du joueur et retour au spawn.
+
+Test : on peut gagner et perdre, sans erreur.
+
+## Étape 2.6 — Sauvegarde de la partie
+
+> **État :** en cours, pas encore dans le jeu.
+
+1. Enregistrer la position, les points de vie, l'inventaire et l'état de la quête dans `user://`.
+2. Charger au démarrage.
+3. Prévoir le cas où aucune sauvegarde n'existe.
+
+Test : fermer le jeu, relancer, retrouver sa progression.
+
+## Étape 3 — Menu et sons
+
+> **État :** musique, ambiance et bruitages sont dans le jeu ; pas de menu.
+
+1. Menu principal : Jouer, Quitter.
+2. Menu pause avec la touche Échap.
+3. Sons de pas, de ramassage et d'attaque, avec licence vérifiée.
+4. Une musique d'ambiance et un réglage du volume.
+
+## Étape 4 — Créer la version jouable
+
+> **État :** pas commencée.
+
+1. Installer les modèles d'exportation de Godot 4.8.
+2. Exporter pour Windows dans le dossier `build/`.
+3. Tester le fichier sans ouvrir Godot.
+4. Faire essayer le jeu à un proche et noter ses difficultés.
