@@ -126,11 +126,11 @@ func erreur(categorie: String, message: String) -> void     # journal("erreur", 
 | `reculer <duree_s>`                    | Maintient KEY_S pendant `duree_s` secondes.                                    |
 | `gauche <duree_s>`                     | Maintient KEY_Q (pas chassé gauche) pendant `duree_s` secondes.                |
 | `droite <duree_s>`                     | Maintient KEY_E (pas chassé droite) pendant `duree_s` secondes.                |
-| `pivoter_gauche <duree_s>`             | Maintient KEY_A (pivot caméra) pendant `duree_s` secondes.                     |
-| `pivoter_droite <duree_s>`             | Maintient KEY_D (pivot caméra) pendant `duree_s` secondes.                     |
+| `pivoter_gauche <duree_s>`             | Maintient KEY_A (tourne le héros et la caméra) pendant `duree_s` secondes.     |
+| `pivoter_droite <duree_s>`             | Maintient KEY_D (tourne le héros et la caméra) pendant `duree_s` secondes.     |
 | `blesser <pv>` / `soigner <pv>`        | Retire / rend des points de vie au joueur.                                     |
 | `etat`                                 | Position, vitesse, orientations du chevalier et de la caméra, PV.              |
-| `tourner <degres>`                     | Fait pivoter la caméra (yaw) de l'angle donné, en degrés (+ = vers la droite). |
+| `tourner <degres>`                     | Tourne le héros et la caméra de l'angle donné, en degrés (+ = vers la droite). |
 | `sauter`                               | Simule une pression ponctuelle de KEY_SPACE.                                   |
 | `attendre <duree_s>`                   | Ne fait rien pendant `duree_s` secondes (laisse la simulation tourner).        |
 | `aller_vers <x> <y> <z> [duree_max_s]` | Avance en orientant le déplacement vers ce point monde, jusqu'à être à moins d'1 m de la cible ou expiration de `duree_max_s` (défaut 15 s). |
