@@ -14,6 +14,9 @@
 [ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="9_minimap"]
 [ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="10_carte"]
 
+[ext_resource type="PackedScene" path="res://scenes/pnj_amical.tscn" id="9_pnj_amical"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue.tscn" id="10_dialogue"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
 sky_horizon_color = Color(0.67, 0.83, 0.96, 1)
@@ -87,3 +90,11 @@ id_pnj = "squelette_guerrier"
 
 [node name="BulleEnnemis" type="Node3D" parent="."]
 script = ExtResource("9_bulle")
+
+[node name="Pnjs" type="Node3D" parent="."]
+
+[node name="Maelle" parent="Pnjs" instance=ExtResource("9_pnj_amical")]
+transform = Transform3D(0.958, 0, -0.287, 0, 1, 0, 0.287, 0, 0.958, 1.8, 0, -6)
+id_pnj = "pnj_villageoise"
+
+[node name="Dialogue" parent="." instance=ExtResource("10_dialogue")]

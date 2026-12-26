@@ -11,6 +11,7 @@ func _ready() -> void:
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
+	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
 	_raccorder_cartes()
 
 
