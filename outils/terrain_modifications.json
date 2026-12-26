@@ -1,0 +1,59 @@
+{
+  "_lisez_moi": "Fichier de donnees edite par le game designer. Chaque entree de 'modifications' decrit une retouche du terrain (lac, riviere, zone plate) SANS toucher au code. Voir outils/README_terrain.md pour la liste des champs de chaque type.",
+
+  "eau": {
+    "niveau": -0.6,
+    "shader": "res://scripts/eau.gdshader",
+    "parametres_shader": {
+      "eau_claire": [0.20, 0.56, 0.58, 0.62],
+      "eau_profonde": [0.07, 0.32, 0.45, 0.78],
+      "amplitude_vague": 0.04,
+      "vitesse_vague": 0.55
+    },
+    "palette_berges": {
+      "plage_sable_clair": [0.67, 0.60, 0.43],
+      "plage_sable_fonce": [0.56, 0.50, 0.36],
+      "berge_terre": [0.47, 0.35, 0.22],
+      "berge_terre_clair": [0.56, 0.43, 0.28],
+      "fond_sable_eau": [0.57, 0.52, 0.38],
+      "fond_profond": [0.30, 0.37, 0.34]
+    }
+  },
+
+  "modifications": [
+    {
+      "type": "lac_irregulier",
+      "nom": "lac_central",
+      "centre": [100.0, -105.0],
+      "demi_axe_x": 27.5,
+      "demi_axe_z": 22.5,
+      "harmoniques": [
+        {"freq": 3.0, "amp": 0.055, "phase": 0.7},
+        {"freq": 5.0, "amp": 0.032, "phase": -0.4},
+        {"freq": 7.0, "amp": 0.018, "phase": 1.9},
+        {"freq": 2.0, "amp": 0.012, "phase": 0.2}
+      ],
+      "fond_y": -3.0,
+      "largeur_interieure": 6.5,
+      "berge_min": 7.0,
+      "berge_facteur": 2.5
+    },
+    {
+      "type": "riviere",
+      "nom": "riviere_est",
+      "points_controle": [[100.0, -105.0], [130.0, -145.0], [150.0, -190.0], [190.0, -250.0]],
+      "demi_largeur_eau": 4.0,
+      "demi_largeur_fond": 2.0,
+      "fond_y": -1.5,
+      "berge_min": 6.0,
+      "berge_facteur": 3.0,
+      "berge_gorge": 36.0,
+      "_berge_gorge_note": "berge_gorge d'origine (game designer) = 14.0, cf. README_terrain.md : avec 14, la pente a la traversee des montagnes montait a 67 deg (> seuil 45 deg), juste a l'interieur du mur nord. Passe a 36.0 pour revenir a 43,95 deg, verifie par outils/verifier_terrain.gd.",
+      "seuil_gorge_bord": 55.0,
+      "meandre_facteur": 0.11,
+      "meandre_min": 4.5,
+      "meandre_max": 8.0,
+      "pas_courbe": 24
+    }
+  ]
+}
