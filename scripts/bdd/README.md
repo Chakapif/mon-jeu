@@ -15,7 +15,11 @@ connaître son nom, son poids, etc.).
 
 - `catalogue.gd` — classe `Catalogue` à l'API statique (`Catalogue.obtenir_objet(id)`,
   pas d'autoload, donc aucune modification de `project.godot`).
-- `data/*.json` — le jeu de données (500 objets, 100 sorts, 50 gabarits de
+- `data/objets.json` — les 12 objets du jeu ; `data/raretes.json` — chances et
+  multiplicateurs.
+- `data/objets_essai.json` — 500 objets générés, réservés aux tests et à l'étude
+  d'échelle.
+- `data/*.json` — le jeu d'essai des mesures (500 objets, 100 sorts, 50 gabarits de
   PNJ, 200 lignes de dialogue — le même jeu que celui utilisé pour les
   mesures ci-dessous).
 - `test_catalogue.gd` — test headless qui vérifie le chargement, les

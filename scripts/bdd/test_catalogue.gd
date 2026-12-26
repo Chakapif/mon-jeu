@@ -12,6 +12,11 @@ var _nb_total := 0
 func _init() -> void:
 	print("--- Test du catalogue (scripts/bdd) ---")
 
+	_tester_vrais_objets()
+	# La suite porte sur le jeu d'essai (500 objets).
+	Catalogue.chemin_objets = Catalogue.CHEMIN_OBJETS_ESSAI
+	Catalogue.recharger()
+
 	_verifier("500 objets charges", Catalogue.lister_objets().size() == 500)
 	_verifier("100 sorts charges", Catalogue.lister_sorts().size() == 100)
 	_verifier("50 pnjs charges", Catalogue.lister_pnjs().size() == 50)
@@ -82,6 +87,25 @@ func _init() -> void:
 	else:
 		printerr("ECHEC : %d test(s) en echec" % (_nb_total - _nb_ok))
 		quit(1)
+
+
+func _tester_vrais_objets() -> void:
+	var objets := Catalogue.lister_objets()
+	_verifier("12 vrais objets", objets.size() == 12)
+	var defauts: Array = []
+	for o in objets:
+		var complet: bool = _icone_se_charge(o.icone) and o.valeur > 0 and not Catalogue.obtenir_rarete(o.rarete).is_empty()
+		if o.modele != "":
+			complet = complet and ResourceLoader.exists(o.modele) and load(o.modele) is PackedScene
+		if o.emplacement != "":
+			complet = complet and Equipement.EMPLACEMENTS.has(o.emplacement) and o.degats + o.armure > 0
+		if not complet:
+			defauts.append(o.id)
+	_verifier("chaque vrai objet a icône, modèle, emplacement, effet et prix %s" % [defauts], defauts.is_empty())
+	var chances := 0
+	for r in Catalogue.lister_raretes():
+		chances += int(r.chance)
+	_verifier("4 raretés, 100 %% au total", Catalogue.lister_raretes().size() == 4 and chances == 100)
 
 
 func _icone_se_charge(chemin: String) -> bool:

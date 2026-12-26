@@ -29,6 +29,8 @@ var _nb_echecs := 0
 
 func _initialize() -> void:
 	print("=== Tests du socle de données ===")
+	Catalogue.chemin_objets = Catalogue.CHEMIN_OBJETS_ESSAI
+	Catalogue.recharger()
 
 	_tester_inventaire()
 	_tester_equipement_generique()
@@ -329,10 +331,10 @@ func _tester_sauvegarde() -> void:
 	joueur.personnage.definir_mana(15)
 	joueur.personnage.modifier_mana(-3)    # 15 -> 12
 
-	joueur.inventaire.ajouter("champignon", 3)
-	joueur.inventaire.ajouter("potion", 1)
-	joueur.inventaire.ajouter("epee_rouillee", 1)
-	joueur.equiper("arme", "epee_rouillee")
+	joueur.inventaire.ajouter("obj_0004", 3)
+	joueur.inventaire.ajouter("obj_0002", 1)
+	joueur.inventaire.ajouter("obj_0003", 1)
+	joueur.equiper("arme", "obj_0003")
 
 	var quete := joueur.quetes.enregistrer_quete("trouver_champignons", 3)
 	quete.commencer()
@@ -361,9 +363,9 @@ func _tester_sauvegarde() -> void:
 		joueur_relu.personnage.obtenir_mana() == 12 and joueur_relu.personnage.obtenir_mana_max() == 15,
 		"la mana est bien relue"
 	)
-	_verifier(joueur_relu.inventaire.compter("champignon") == 3, "l'inventaire (champignons) est bien relu")
-	_verifier(joueur_relu.inventaire.compter("epee_rouillee") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
-	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "epee_rouillee", "l'équipement (arme) est bien relu")
+	_verifier(joueur_relu.inventaire.compter("obj_0004") == 3, "l'inventaire (champignons) est bien relu")
+	_verifier(joueur_relu.inventaire.compter("obj_0003") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
+	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "obj_0003", "l'équipement (arme) est bien relu")
 	_verifier(joueur_relu.personnage.sorts.connait("coup_rapide"), "la capacité connue est bien relue")
 	_verifier(
 		joueur_relu.personnage.sorts.obtenir_barre() == joueur.personnage.sorts.obtenir_barre(),

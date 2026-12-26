@@ -35,6 +35,9 @@ extends RefCounted
 ## qui traîneraient jusque dans l'interface.
 
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
+## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
+const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
@@ -51,6 +54,9 @@ static var _capacites: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _experience_par_ennemi: int = 0
 static var _charge: bool = false
+static var _raretes: Dictionary = {}
+## Seuls les tests le changent (puis appellent recharger()).
+static var chemin_objets: String = CHEMIN_OBJETS
 
 
 static func _assurer_chargement() -> void:
@@ -63,6 +69,9 @@ static func _assurer_chargement() -> void:
 	_classes = _charger_classes()
 	_capacites = _charger_capacites()
 	_charger_niveaux()
+	_raretes = {}
+	for r in _lire_json(CHEMIN_RARETES):
+		_raretes[r.id] = r
 	_charge = true
 
 
@@ -92,6 +101,17 @@ static func filtrer_objets(predicat: Callable) -> Array:
 		if predicat.call(objet):
 			resultat.append(objet)
 	return resultat
+
+
+## {id, nom, chance (en %), multiplicateur (des dégâts et de l'armure)}
+static func obtenir_rarete(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _raretes.get(id, {})
+
+
+static func lister_raretes() -> Array:
+	_assurer_chargement()
+	return _raretes.values()
 
 
 # ---------------------------------------------------------------------------
@@ -227,7 +247,7 @@ static func _lire_json(chemin: String) -> Array:
 
 static func _charger_objets() -> Dictionary:
 	var dict := {}
-	for o in _lire_json(CHEMIN_OBJETS):
+	for o in _lire_json(chemin_objets):
 		dict[o.id] = {
 			"id": o.id,
 			"nom": o.nom,
@@ -240,6 +260,11 @@ static func _charger_objets() -> Dictionary:
 			"description": o.description,
 			"tags": o.tags,
 			"icone": o.get("icone", ""),
+			"modele": o.get("modele", ""),
+			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
+			"pile_max": int(o.get("pile_max", 1)),
+			"rend_pv": int(o.get("rend_pv", 0)),
+			"rend_mana": int(o.get("rend_mana", 0)),
 		}
 	return dict
 

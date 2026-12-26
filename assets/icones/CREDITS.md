@@ -36,6 +36,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/masse.svg` | [flanged-mace](https://game-icons.net/1x1/delapouite/flanged-mace.html) | Delapouite |
 | `objets/minerai.svg` | [ore](https://game-icons.net/1x1/faithtoken/ore.html) | Faithtoken |
 | `objets/parchemin.svg` | [tied-scroll](https://game-icons.net/1x1/lorc/tied-scroll.html) | Lorc |
+| `objets/piece.svg` | dessin original du projet | mon-jeu |
 | `objets/potion.svg` | [health-potion](https://game-icons.net/1x1/delapouite/health-potion.html) | Delapouite |
 | `capacites/coup_rapide.svg` | [quick-slash](https://game-icons.net/1x1/lorc/quick-slash.html) | Lorc |
 | `capacites/coup_puissant.svg` | [sword-brandish](https://game-icons.net/1x1/delapouite/sword-brandish.html) | Delapouite |
