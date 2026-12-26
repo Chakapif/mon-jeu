@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/decors_collines.tscn" id="7_collines"]
 [ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="7_ennemi"]
 [ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="9_minimap"]
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="10_carte"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
@@ -60,6 +61,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 [node name="Hud" parent="." instance=ExtResource("7_hud")]
 
 [node name="Minimap" parent="." instance=ExtResource("9_minimap")]
+
+[node name="Carte" parent="." instance=ExtResource("10_carte")]
 
 [node name="DecorsCollines" parent="." unique_id=905614238 instance=ExtResource("7_collines")]
 
