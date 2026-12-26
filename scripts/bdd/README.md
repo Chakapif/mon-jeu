@@ -15,9 +15,10 @@ connaître son nom, son poids, etc.).
 
 - `catalogue.gd` — classe `Catalogue` à l'API statique (`Catalogue.obtenir_objet(id)`,
   pas d'autoload, donc aucune modification de `project.godot`).
-- `data/*.json` — le jeu de données (500 objets, 100 sorts, 50 gabarits de
-  PNJ, 200 lignes de dialogue — le même jeu que celui utilisé pour les
-  mesures ci-dessous).
+- `data/*.json` — le contenu. Les objets (500), les sorts (100), les
+  dialogues (200) et `pnjs_essai.json` (50 PNJ) sont des données d'essai
+  générées pour les mesures ci-dessous. Le **vrai contenu** des PNJ est dans
+  `data/pnjs.json`.
 - `test_catalogue.gd` — test headless qui vérifie le chargement, les
   recherches par identifiant, les filtres et l'intégrité croisée
   (butin → objets, PNJ → dialogue).
@@ -30,6 +31,18 @@ godot --headless --script res://scripts/bdd/test_catalogue.gd
   les capacités qu'elles donnent (voir `scripts/README_donnees.md`). Elles
   sont ici et non dans `sorts.json`, qui contient 100 sorts d'essai générés
   pour les mesures.
+
+## Ajouter un monstre
+
+Un ennemi est un PNJ dont l'`attitude` est `"hostile"`. Aucun code à écrire :
+
+1. Dans `data/pnjs.json`, copier le bloc `squelette_guerrier`, lui donner un
+   nouvel `id`, puis changer le nom, le modèle et les valeurs.
+2. Dans Godot, poser une instance de `scenes/ennemi.tscn` dans le monde et
+   écrire cet `id` dans son champ **Id Pnj**.
+
+Un PNJ sans combat (marchand) : `"attitude": "neutre"` ou `"amical"`, sans
+aucune valeur de combat, avec la scène `scenes/pnj.tscn`.
 
 ## Pourquoi : les chiffres
 
