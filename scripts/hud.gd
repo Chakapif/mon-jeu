@@ -1,0 +1,262 @@
+extends CanvasLayer
+## =========================================================================
+## hud.gd — Interface de jeu : barres de vie/mana, barre de sorts,
+##          boutons + panneaux (journal de quête, sac, profil du personnage)
+## =========================================================================
+## INTÉGRATION dans scenes/main.tscn (fait par quelqu'un d'autre) :
+##   1) Ajouter un ext_resource PackedScene vers "res://scenes/hud.tscn"
+##   2) Instancier un nœud enfant de Main avec cette scène (un CanvasLayer
+##      s'affiche par-dessus la vue 3D tout seul, peu importe où il est
+##      placé dans l'arbre).
+##   3) Quand le joueur aura un composant StatsVitales (scripts/stats_vitales.gd) :
+##          $Hud.definir_stats_vitales(joueur.get_node("StatsVitales"))
+##      Sans cet appel, le HUD garde son StatsVitales interne par défaut
+##      (PV/mana pleins), ce qui ne gêne en rien le reste du jeu.
+##   4) Quand le vrai modèle de personnage existera :
+##          $Hud.definir_fournisseur_donnees(MonVraiFournisseur.new())
+##      (contrat détaillé dans fournisseur_donnees_personnage.gd)
+##
+## CLAVIER (codes PHYSIQUES, donc indépendants du clavier QWERTZ suisse) :
+##   B      -> ouvre/ferme le sac
+##   J      -> ouvre/ferme le journal de quête
+##   C      -> ouvre/ferme le profil du personnage
+##   Échap  -> ferme tout
+##   1 à 4  -> déclenchent les emplacements de la barre de sorts
+## Le projet n'a pas encore de table d'actions nommées (InputMap). Dès
+## qu'elle existera, remplacer dans _unhandled_key_input() les comparaisons
+## sur `physical_keycode` par des `Input.is_action_just_pressed("...")`,
+## en gardant bien les actions mappées sur les codes physiques ci-dessus.
+
+## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
+## touche 1-4) ET qu'il contient un sort. `index` va de 0 à 3. Un futur
+## système de sorts n'a qu'à se connecter à ce signal.
+signal sort_demande(index: int)
+
+const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
+
+const NOMS_EMPLACEMENTS_EQUIPEMENT := ["arme", "bouclier", "casque", "torse"]
+const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
+	"arme": "Arme",
+	"bouclier": "Bouclier",
+	"casque": "Casque",
+	"torse": "Torse",
+}
+
+@onready var stats_vitales: StatsVitales = $Racine/StatsVitalesParDefaut
+
+@onready var barre_pv: ProgressBar = $Racine/ZoneVitales/BarrePV
+@onready var etiquette_pv: Label = $Racine/ZoneVitales/BarrePV/EtiquettePV
+@onready var barre_mana: ProgressBar = $Racine/ZoneVitales/BarreMana
+@onready var etiquette_mana: Label = $Racine/ZoneVitales/BarreMana/EtiquetteMana
+
+@onready var bouton_journal: Button = $Racine/BarreActions/BoutonJournal
+@onready var bouton_sac: Button = $Racine/BarreActions/BoutonSac
+@onready var bouton_profil: Button = $Racine/BarreActions/BoutonProfil
+
+@onready var panneau_journal: Panel = $Racine/PanneauJournal
+@onready var panneau_sac: Panel = $Racine/PanneauSac
+@onready var panneau_profil: Panel = $Racine/PanneauProfil
+
+@onready var liste_quetes: VBoxContainer = $Racine/PanneauJournal/Marge/Contenu/ListeQuetes
+@onready var grille_objets: GridContainer = $Racine/PanneauSac/Marge/Contenu/GrilleObjets
+
+@onready var etiquette_identite_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteIdentite
+@onready var etiquette_stats_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteStatsVitales
+@onready var liste_equipement_profil: VBoxContainer = $Racine/PanneauProfil/Marge/Contenu/ListeEquipement
+
+@onready var emplacements_sorts: Array[EmplacementSort] = [
+	$Racine/BarreSorts/EmplacementSort1,
+	$Racine/BarreSorts/EmplacementSort2,
+	$Racine/BarreSorts/EmplacementSort3,
+	$Racine/BarreSorts/EmplacementSort4,
+]
+
+## Source des données "personnage complet" (identité, inventaire, équipement,
+## sorts, quêtes - les stats vitales des barres passent par stats_vitales,
+## pas par ici). Voir fournisseur_donnees_personnage.gd pour le contrat.
+var fournisseur_donnees: FournisseurDonneesPersonnage
+
+## Panneau actuellement ouvert, ou null si aucun.
+var panneau_ouvert: Panel = null
+
+
+func _ready() -> void:
+	fournisseur_donnees = BouchonDonnees.new()
+
+	stats_vitales.pv_change.connect(_sur_pv_change)
+	stats_vitales.mana_change.connect(_sur_mana_change)
+	_sur_pv_change(stats_vitales.pv_courants, stats_vitales.pv_max)
+	_sur_mana_change(stats_vitales.mana_courante, stats_vitales.mana_max)
+
+	bouton_journal.pressed.connect(_basculer_panneau.bind(panneau_journal))
+	bouton_sac.pressed.connect(_basculer_panneau.bind(panneau_sac))
+	bouton_profil.pressed.connect(_basculer_panneau.bind(panneau_profil))
+
+	for emplacement in emplacements_sorts:
+		emplacement.sort_declenche.connect(_sur_sort_declenche)
+
+	_fermer_tous_les_panneaux()
+	_peupler_barre_sorts()
+
+
+## --- Point de raccord 1/2 : les PV/mana ---------------------------------
+
+## Remplace le composant StatsVitales par défaut par celui d'un vrai
+## personnage (ex. le joueur). À appeler une seule fois, dès que ce
+## composant existe ailleurs dans la scène. Rien d'autre à changer ici.
+func definir_stats_vitales(nouvelles_stats: StatsVitales) -> void:
+	if stats_vitales != null:
+		if stats_vitales.pv_change.is_connected(_sur_pv_change):
+			stats_vitales.pv_change.disconnect(_sur_pv_change)
+		if stats_vitales.mana_change.is_connected(_sur_mana_change):
+			stats_vitales.mana_change.disconnect(_sur_mana_change)
+	stats_vitales = nouvelles_stats
+	stats_vitales.pv_change.connect(_sur_pv_change)
+	stats_vitales.mana_change.connect(_sur_mana_change)
+	_sur_pv_change(stats_vitales.pv_courants, stats_vitales.pv_max)
+	_sur_mana_change(stats_vitales.mana_courante, stats_vitales.mana_max)
+
+
+## --- Point de raccord 2/2 : inventaire, équipement, sorts, quêtes --------
+
+## Remplace le bouchon de données factices par le vrai modèle de personnage.
+## À appeler une seule fois quand ce modèle existe (voir
+## fournisseur_donnees_personnage.gd pour le contrat exact).
+func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
+	fournisseur_donnees = nouveau
+	_peupler_barre_sorts()
+	if panneau_ouvert != null:
+		_rafraichir_panneau(panneau_ouvert)
+
+
+func _sur_pv_change(pv_courants: int, pv_max: int) -> void:
+	barre_pv.max_value = pv_max
+	barre_pv.value = pv_courants
+	etiquette_pv.text = "%d / %d" % [pv_courants, pv_max]
+
+
+func _sur_mana_change(mana_courante: int, mana_max: int) -> void:
+	barre_mana.max_value = mana_max
+	barre_mana.value = mana_courante
+	etiquette_mana.text = "%d / %d" % [mana_courante, mana_max]
+
+
+## --- Panneaux : ouverture/fermeture, un seul à la fois --------------------
+
+func _basculer_panneau(panneau: Panel) -> void:
+	var etait_ouvert := panneau.visible
+	_fermer_tous_les_panneaux()
+	if not etait_ouvert:
+		_ouvrir_panneau(panneau)
+
+
+func _ouvrir_panneau(panneau: Panel) -> void:
+	panneau.visible = true
+	panneau_ouvert = panneau
+	_rafraichir_panneau(panneau)
+
+
+func _fermer_tous_les_panneaux() -> void:
+	panneau_journal.visible = false
+	panneau_sac.visible = false
+	panneau_profil.visible = false
+	panneau_ouvert = null
+
+
+func _rafraichir_panneau(panneau: Panel) -> void:
+	if panneau == panneau_journal:
+		_peupler_journal()
+	elif panneau == panneau_sac:
+		_peupler_sac()
+	elif panneau == panneau_profil:
+		_peupler_profil()
+
+
+func _peupler_journal() -> void:
+	for enfant in liste_quetes.get_children():
+		enfant.queue_free()
+	for quete in fournisseur_donnees.obtenir_quetes():
+		var etiquette := Label.new()
+		etiquette.text = "%s — %s" % [quete.get("titre", "?"), quete.get("etat", "?")]
+		liste_quetes.add_child(etiquette)
+
+
+func _peupler_sac() -> void:
+	for enfant in grille_objets.get_children():
+		enfant.queue_free()
+	for objet in fournisseur_donnees.obtenir_inventaire():
+		var etiquette := Label.new()
+		etiquette.text = "%s  x%d" % [objet.get("nom", "?"), int(objet.get("quantite", 0))]
+		grille_objets.add_child(etiquette)
+
+
+## Vue "personnage" : identité + stats vitales + équipement, rassemblées
+## dans un seul panneau (demande explicite : pas un panneau équipement isolé).
+func _peupler_profil() -> void:
+	var identite := fournisseur_donnees.obtenir_identite()
+	etiquette_identite_profil.text = "%s — Niveau %d" % [
+		identite.get("nom", "?"), int(identite.get("niveau", 1))
+	]
+
+	# Instantané de lecture ; les barres en haut à gauche restent, elles,
+	# branchées en direct sur stats_vitales (voir le haut de ce fichier).
+	var stats := fournisseur_donnees.obtenir_stats_vitales()
+	etiquette_stats_profil.text = "PV : %d / %d    Mana : %d / %d" % [
+		int(stats.get("pv_courants", 0)), int(stats.get("pv_max", 0)),
+		int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0)),
+	]
+
+	for enfant in liste_equipement_profil.get_children():
+		enfant.queue_free()
+	var equip := fournisseur_donnees.obtenir_equipement()
+	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
+		var valeur := String(equip.get(cle, ""))
+		var texte := valeur if valeur != "" else "(vide)"
+		var etiquette := Label.new()
+		etiquette.text = "%s : %s" % [LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], texte]
+		liste_equipement_profil.add_child(etiquette)
+
+
+## --- Barre de sorts --------------------------------------------------------
+
+func _peupler_barre_sorts() -> void:
+	var sorts := fournisseur_donnees.obtenir_sorts()
+	for i in emplacements_sorts.size():
+		var donnees: Dictionary = sorts[i] if i < sorts.size() else {}
+		emplacements_sorts[i].definir_sort(donnees)
+
+
+func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
+	sort_demande.emit(emplacement.index_emplacement)
+
+
+func _declencher_emplacement_sort(index: int) -> void:
+	if index >= 0 and index < emplacements_sorts.size():
+		emplacements_sorts[index].declencher()
+
+
+## --- Clavier (codes physiques, voir note en tête de fichier) --------------
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var touche := event as InputEventKey
+	if not touche.pressed or touche.echo:
+		return
+
+	match touche.physical_keycode:
+		KEY_B:
+			_basculer_panneau(panneau_sac)
+			get_viewport().set_input_as_handled()
+		KEY_J:
+			_basculer_panneau(panneau_journal)
+			get_viewport().set_input_as_handled()
+		KEY_C:
+			_basculer_panneau(panneau_profil)
+			get_viewport().set_input_as_handled()
+		KEY_ESCAPE:
+			_fermer_tous_les_panneaux()
+			get_viewport().set_input_as_handled()
+		KEY_1, KEY_2, KEY_3, KEY_4:
+			_declencher_emplacement_sort(touche.physical_keycode - KEY_1)
+			get_viewport().set_input_as_handled()
