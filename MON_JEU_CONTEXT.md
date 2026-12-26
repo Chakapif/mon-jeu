@@ -225,14 +225,15 @@ Les animations de combat sont copiées par `animations_kaykit.gd` depuis les `.g
 
 ### Interface (`hud.tscn`, `hud.gd`)
 - En haut à gauche : barres de vie et de mana, branchées sur le joueur.
+- Au-dessus de chaque ennemi : sa barre de vie (`barre_vie_ennemi.gd`), cachée à 0 PV.
 - En bas au centre : 4 cases de capacités (numéro, icône, coût en mana ou recharge ; le nom est en info-bulle). Dessous, la barre d'expérience et le niveau (`barre_experience.gd`), pleine au niveau 60. Une montée de niveau affiche « Niveau N » pendant 2 s.
-- En bas à droite : boutons Journal, Sac, Profil et Carte, avec leur icône. Carte et la touche M ferment le panneau ouvert et émettent `hud.carte_demandee` ; un panneau qui s'ouvre émet `hud.panneau_ouvert_change`. Sac et journal sont vides, l'équipement aussi.
+- En bas à droite : boutons Journal, Sac, Profil et Carte, avec leur icône. Carte et la touche M ferment le panneau ouvert et émettent `hud.carte_demandee` ; un panneau qui s'ouvre émet `hud.panneau_ouvert_change`. Sac et journal sont vides, l'équipement aussi. Le sac affichera l'icône de chaque objet, le nom en info-bulle.
 - Les panneaux lisent l'autoload `Joueur` via `fournisseur_donnees_personnage_joueur.gd`.
 
 ### Données (`scripts/README_donnees.md`, `scripts/bdd/README.md`)
 - **Catalogue** (`catalogue.gd`, JSON dans `scripts/bdd/data/`) : `classes.json`, `capacites.json` et `niveaux.json` servent au jeu ; `objets`, `sorts`, `pnjs`, `dialogues` (500, 100, 50, 200 entrées) sont des **données d'essai générées**, pas du contenu de jeu.
 - **Modèle** : `personnage.gd` (PV, mana, classe, équipement, sorts), `joueur.gd` (+ inventaire et quêtes), `inventaire.gd`, `equipement.gd`, `carnet_sorts.gd`, `gestionnaire_quetes.gd`.
-- **Sauvegarde** (`sauvegarde.gd`, `user://sauvegarde.json`, version 3) : testée, mais **le jeu ne l'appelle jamais**.
+- **Sauvegarde** (`sauvegarde.gd`, `user://sauvegarde.json`, version 4, identifiants seulement) : testée, mais **le jeu ne l'appelle jamais**.
 
 ### scenes/terrain.tscn
 `Sol` (maillage + collision, grille 201×201 tous les 2,5 m, x et z de −250 à +250), `Eau` (shader `scripts/eau.gdshader`, niveau −0,6 m, sans collision), `MursInvisibles` (4 murs à ±245 m, 120 m de haut). Lac autour de (100, −105), rivière vers le bord nord près de (190, −250). Montagnes sur les bords.
