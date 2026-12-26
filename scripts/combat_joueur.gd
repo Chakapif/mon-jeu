@@ -37,6 +37,8 @@ const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 @export var capacite_clic: String = "coup_rapide"
 
 var stats: StatsVitales
+## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
+var bonus_degats := 0
 
 var _joueur: CharacterBody3D
 var _lecteur: AnimationPlayer
@@ -153,7 +155,7 @@ func _appliquer_effet() -> void:
 	match _en_cours.get("effet", ""):
 		"frappe":
 			if is_instance_valid(_cible) and _a_portee(_cible, _en_cours["portee"]):
-				_cible.subir_degats(_en_cours["degats"])
+				_cible.subir_degats(_en_cours["degats"] + bonus_degats)
 		"dash":
 			var duree: float = _en_cours["duree"]
 			_dash_restant = duree
@@ -173,7 +175,7 @@ func _tirer() -> void:
 	projectile.direction = direction
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
-	projectile.degats = _en_cours["degats"]
+	projectile.degats = _en_cours["degats"] + bonus_degats
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.tireur = _joueur.get_rid()
 	projectile.add_to_group("projectiles_joueur")

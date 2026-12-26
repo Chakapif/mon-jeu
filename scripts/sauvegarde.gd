@@ -31,9 +31,11 @@ const CHEMIN_TEMPORAIRE := "user://" + NOM_FICHIER_TEMPORAIRE
 ## sauvegardes au lieu de les lire à l'aveugle.
 ##   1 : format d'origine
 ##   2 : ajout de la classe du personnage et du type des capacités
-const VERSION_SAUVEGARDE := 2
-## La version 1 se lit encore : les champs absents prennent une valeur sûre
-## (voir Personnage.charger_dictionnaire et Sort.depuis_dictionnaire).
+##   3 : ajout de l'expérience
+const VERSION_SAUVEGARDE := 3
+## Les versions 1 et 2 se lisent encore : les champs absents prennent une valeur
+## sûre (voir Personnage.charger_dictionnaire, Sort.depuis_dictionnaire et
+## _convertir ci-dessous).
 const VERSION_MINIMALE := 1
 
 
@@ -137,7 +139,15 @@ func charger(joueur: Joueur) -> Dictionary:
 		float(position_brute.get("z", 0.0))
 	)
 
-	joueur.charger_dictionnaire(donnees["joueur"])
+	joueur.charger_dictionnaire(_convertir(donnees["joueur"], version))
 
 	resultat["reussite"] = true
 	return resultat
+
+
+## Met la section joueur d'une ancienne sauvegarde au format actuel.
+func _convertir(joueur: Dictionary, version: int) -> Dictionary:
+	# Avant la 3 : pas d'expérience. Le niveau est gardé, l'expérience part de 0.
+	if version < 3 and typeof(joueur.get("personnage")) == TYPE_DICTIONARY:
+		joueur["personnage"]["experience"] = 0
+	return joueur
