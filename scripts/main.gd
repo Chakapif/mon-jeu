@@ -12,6 +12,7 @@ func _ready() -> void:
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
+	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_profil)
 	_raccorder_cartes()
 
 

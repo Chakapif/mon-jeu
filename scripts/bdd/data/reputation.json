@@ -1,0 +1,13 @@
+[
+	{"nom": "Étranger"},
+	{"nom": "Inconnu"},
+	{"nom": "Passant"},
+	{"nom": "Visiteur"},
+	{"nom": "Connaissance"},
+	{"nom": "Habitant"},
+	{"nom": "Allié"},
+	{"nom": "Ami"},
+	{"nom": "Protecteur"},
+	{"nom": "Champion"},
+	{"nom": "Héros"}
+]

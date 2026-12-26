@@ -47,6 +47,7 @@ const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
 const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
+const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -253,6 +254,14 @@ static func obtenir_quete(id: String) -> Dictionary:
 static func lister_quetes() -> Array:
 	_assurer_chargement()
 	return _quetes.values()
+
+
+# ---------------------------------------------------------------------------
+# Réputation
+# ---------------------------------------------------------------------------
+## Les noms des paliers, du palier 0 au dernier : leur nombre fixe le maximum.
+static func paliers_reputation() -> Array:
+	return _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 
 
 # ---------------------------------------------------------------------------

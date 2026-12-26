@@ -30,6 +30,7 @@ const COUCHE_CLIC := 128        # zones de clic des PNJ amicaux, plus larges
 const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := 6.0      # pixels
 const DUREE_TROP_LOIN := 1.5    # s
+const DUREE_ANNONCE := 3.0      # s
 
 @onready var invite: Label = $Invite
 @onready var panneau: PanelContainer = $Panneau
@@ -57,6 +58,18 @@ func _ready() -> void:
 	bouton_refuser.pressed.connect(fermer)
 	bouton_rendre.pressed.connect(_sur_rendre)
 	bouton_fermer.pressed.connect(fermer)
+	$AnnonceReputation.visible = false
+	$MinuterieAnnonce.timeout.connect($AnnonceReputation.hide)
+	_donnees_joueur().quetes.quete_rendue.connect(_annoncer_reputation)
+
+
+func _annoncer_reputation(_id_quete: String, _nombre: int) -> void:
+	var quetes: GestionnaireQuetes = _donnees_joueur().quetes
+	if not quetes.reputation_vient_de_monter():
+		return
+	$AnnonceReputation.text = "Réputation : %s" % quetes.texte_reputation()
+	$AnnonceReputation.show()
+	$MinuterieAnnonce.start(DUREE_ANNONCE)
 
 
 func est_ouvert() -> bool:
