@@ -49,6 +49,32 @@ func _init() -> void:
 				butin_valide = false
 	_verifier("toutes les tables de butin pointent vers des objets existants", butin_valide)
 
+	# Icones : un objet peut ne pas en avoir, mais une icone declaree doit exister.
+	var icones_ko: Array = []
+	for o in Catalogue.lister_objets():
+		if o.icone != "" and not _icone_se_charge(o.icone) and not icones_ko.has(o.icone):
+			icones_ko.append(o.icone)
+	_verifier("chaque icone declaree par un objet se charge %s" % [icones_ko], icones_ko.is_empty())
+	_verifier("obtenir_icone_par_nom() retrouve l'icone d'un objet",
+		Catalogue.obtenir_icone_par_nom(objet.nom) == objet.icone)
+	_verifier("obtenir_icone_par_nom() sur nom inconnu renvoie une chaine vide",
+		Catalogue.obtenir_icone_par_nom("objet inexistant") == "")
+
+	# Interface et capacites n'ont pas de table : on controle le dossier entier.
+	# La licence CC BY impose que chaque icone soit creditee.
+	var credits := FileAccess.get_file_as_string("res://assets/icones/CREDITS.md")
+	var fichiers_ko: Array = []
+	for dossier in ["interface", "objets", "capacites"]:
+		var fichiers := DirAccess.get_files_at("res://assets/icones/%s" % dossier)
+		if fichiers.is_empty():
+			fichiers_ko.append(dossier)
+		for fichier in fichiers:
+			if fichier.ends_with(".svg"):
+				var relatif := "%s/%s" % [dossier, fichier]
+				if not _icone_se_charge("res://assets/icones/" + relatif) or not credits.contains("`%s`" % relatif):
+					fichiers_ko.append(relatif)
+	_verifier("chaque icone du dossier se charge et est creditee %s" % [fichiers_ko], fichiers_ko.is_empty())
+
 	# recharger() doit redonner un catalogue identique (pas de fuite d'état).
 	Catalogue.recharger()
 	_verifier("recharger() conserve 500 objets", Catalogue.lister_objets().size() == 500)
@@ -60,6 +86,10 @@ func _init() -> void:
 	else:
 		printerr("ECHEC : %d test(s) en echec" % (_nb_total - _nb_ok))
 		quit(1)
+
+
+func _icone_se_charge(chemin: String) -> bool:
+	return ResourceLoader.exists(chemin) and load(chemin) is Texture2D
 
 
 func _verifier(intitule: String, condition: bool) -> void:
