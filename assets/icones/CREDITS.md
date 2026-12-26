@@ -41,3 +41,5 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `capacites/coup_puissant.svg` | [sword-brandish](https://game-icons.net/1x1/delapouite/sword-brandish.html) | Delapouite |
 | `capacites/dash.svg` | [sprint](https://game-icons.net/1x1/lorc/sprint.html) | Lorc |
 | `capacites/lancer_poignards.svg` | [daggers](https://game-icons.net/1x1/lorc/daggers.html) | Lorc |
+| `capacites/boule_de_feu.svg` | [fireball](https://game-icons.net/1x1/lorc/fireball.html) | Lorc |
+| `capacites/foudre.svg` | [lightning-storm](https://game-icons.net/1x1/lorc/lightning-storm.html) | Lorc |
