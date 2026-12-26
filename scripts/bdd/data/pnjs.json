@@ -23,7 +23,8 @@
 		"distance_detection": 15.0,
 		"vitesse": 3.5,
 		"duree_reaction": 0.25,
-		"experience_donnee": 50,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
 		"butin_table": [],
 		"dialogue_id": ""
 	}

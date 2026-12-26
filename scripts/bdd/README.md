@@ -41,6 +41,9 @@ Un ennemi est un PNJ dont l'`attitude` est `"hostile"`. Aucun code à écrire :
 2. Dans Godot, poser une instance de `scenes/ennemi.tscn` dans le monde et
    écrire cet `id` dans son champ **Id Pnj**.
 
+Dans l'entrée : `niveaux_donnes` et `experience_donnee` sont ce que le joueur
+gagne en le tuant.
+
 Un PNJ sans combat (marchand) : `"attitude": "neutre"` ou `"amical"`, sans
 aucune valeur de combat, avec la scène `scenes/pnj.tscn`.
 

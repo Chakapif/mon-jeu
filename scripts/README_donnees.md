@@ -70,8 +70,12 @@ le niveau (0 pour l'instant). Courbe et expérience donnée par les ennemis : **
   `niveau_monte(niveau)`.
 
 `progression_joueur.gd` (nœud `Progression` de `player.tscn`) donne, à la mort
-d'un ennemi, l'`experience_donnee` de son entrée de PNJ, et ajoute le cumul des `gain_degats` à
-`CombatJoueur.bonus_degats` (frappes et poignards). Mourir ne fait rien perdre.
+d'un ennemi, les `niveaux_donnes` et l'`experience_donnee` de son entrée de PNJ,
+et ajoute le cumul des `gain_degats` à `CombatJoueur.bonus_degats` (frappes et
+poignards). Mourir ne fait rien perdre.
+
+`gagner_niveaux(nombre)` monte directement de niveaux, avec les mêmes signaux et
+gains que l'expérience. **Provisoire** : un squelette donne 1 niveau.
 
 ## Régénération (`regeneration.gd`)
 

@@ -37,7 +37,8 @@ var portee_attaque: float       # mètres, de centre à centre
 var distance_detection: float   # mètres
 var vitesse: float              # m/s (le joueur fait 5 : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
-var experience_donnee: int      # donnée au joueur quand il meurt
+var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
+var experience_donnee: int      # expérience gagnée par le joueur quand il meurt
 var gravite: float = 18.0
 
 var etat: Etat = Etat.REPOS
@@ -74,6 +75,7 @@ func _ready() -> void:
 	distance_detection = donnees["distance_detection"]
 	vitesse = donnees["vitesse"]
 	duree_reaction = donnees["duree_reaction"]
+	niveaux_donnes = donnees["niveaux_donnes"]
 	experience_donnee = donnees["experience_donnee"]
 	_navigation = Navigation.pour(self)
 
