@@ -24,6 +24,8 @@ Tout a été testé sans fenêtre. Personne n'a encore regardé :
 - [ ] Remplir le sac, le journal et l'équipement : les panneaux s'ouvrent, vides
 - [ ] Menu pause, et une touche pour « interagir » (E sert au pas chassé)
 - [ ] Ennemis : abandon de la poursuite, retour au poste, coup dans le vide (issue #11)
+- [ ] Équilibrage : le coup d'un squelette part au bout de 0,6 s et un coup reçu l'annule.
+      En frappant toutes les 0,7 s, un ennemi seul n'arrive sans doute plus à toucher (issue #11)
 - [ ] Ennemis : contourner les obstacles, un mur les arrête aujourd'hui
 - [ ] Vraies classes (guerrier, mage, elfe, orque), avec énergie et mana séparées.
       Pour l'instant : une seule barre appelée « mana », et la classe de test MJ (issue #7)
@@ -41,6 +43,9 @@ Tout a été testé sans fenêtre. Personne n'a encore regardé :
 - [ ] `scenarios/` utilise `tourner` et `aller_vers`, que `debug_agent.gd` ne connaît pas
 - [ ] Mesurer les performances sur une machine avec carte graphique : les deux essais ont
       échoué, le gain des ombres réduites n'est pas prouvé (`scenes/bench.tscn`)
+- [ ] Renommer les nœuds `Barbare*` de `main.tscn` : ce sont maintenant des squelettes
+- [ ] Données : les dictionnaires JSON suffisent. À revoir si une table dépasse 10 000 entrées,
+      un chargement 250 ms ou une sauvegarde 100 ms (`scripts/bdd/ECHELLE.md`)
 - [ ] Mettre à jour `MON_JEU_CONTEXT.md` et `ROADMAP.md`, écrits avant le lac, le combat
       et l'interface
 - [ ] Supprimer `scripts/MIGRATION_entrees.md` et `.patch`, déjà appliqués
@@ -48,5 +53,5 @@ Tout a été testé sans fenêtre. Personne n'a encore regardé :
 
 ## Branches à ne pas fusionner
 
-`chantier-integration` et `integration-test` sont d'anciens essais de fusion, gardés pour
+`chantier-integration`, `integration-test` et `chantier-squelettes-wip` sont d'anciens essais de fusion, gardés pour
 l'historique. Tout leur contenu utile est déjà dans `main`.
