@@ -4,6 +4,7 @@ extends Node3D
 ## =========================================================================
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
+const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
@@ -16,6 +17,9 @@ func _ready() -> void:
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_profil)
 	_raccorder_cartes()
 	_raccorder_boutique()
+	var butin := ButinJoueur.new()
+	add_child(butin)
+	butin.configurer($Player, $Hud, get_node_or_null("Dialogue"))
 	get_node("/root/Sauvegarde").suivre($Player)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))

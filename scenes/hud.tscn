@@ -1,6 +1,7 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/grille_sac.gd" id="9_grille"]
 [ext_resource type="Script" path="res://scripts/stats_vitales.gd" id="2_stats"]
 [ext_resource type="Script" path="res://scripts/emplacement_sort.gd" id="3_sort"]
 [ext_resource type="Texture2D" path="res://assets/icones/interface/journal.svg" id="4_journal"]
@@ -625,9 +626,7 @@ text = "Sac"
 
 [node name="GrilleObjets" type="GridContainer" parent="Racine/PanneauSac/Marge/Contenu"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 6
-columns = 3
+script = ExtResource("9_grille")
 
 [node name="PanneauProfil" type="Panel" parent="Racine"]
 visible = false

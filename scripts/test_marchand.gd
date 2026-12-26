@@ -76,7 +76,7 @@ func _tester_renouvellement_et_sauvegarde() -> void:
 	joueur.marchand.renouveler_si_besoin(joueur.quetes, rng)
 	_verifier(joueur.marchand.stock == premier, "sans quête rendue, le stock ne change pas")
 
-	joueur.inventaire.gagner_pieces(500)
+	joueur.inventaire.gagner_pieces(100000)
 	joueur.marchand.acheter(premier.keys()[0], joueur.inventaire)
 	var sauvegarde := Sauvegarde.new()
 	sauvegarde.chemin = "user://test_marchand.json"
@@ -135,7 +135,7 @@ func _tester_en_jeu() -> void:
 	await _clic(point, MOUSE_BUTTON_RIGHT)
 	_verifier(boutique.est_ouvert() and not dialogue.est_ouvert(), "clic droit bref : la boutique s'ouvre")
 
-	donnees.inventaire.gagner_pieces(2000)
+	donnees.inventaire.gagner_pieces(100000)
 	await _images(2)
 	_verifier(root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
 		"la fenêtre tient dans l'écran")
@@ -154,14 +154,27 @@ func _tester_en_jeu() -> void:
 		and donnees.inventaire.pieces == pieces - (1 + reste) * Marchand.prix_achat(cle),
 		"clics en rafale : ni doublon ni perte, puis « %s »" % boutique.message.text)
 
-	var ligne: Button = boutique.liste_sac.get_child(0)
+	_verifier(boutique.grille_sac.get_child_count() == 24, "les 24 cases du sac sont montrées")
+	var occupee: Control = boutique.grille_sac.get_child(0)
 	pieces = donnees.inventaire.pieces
 	var tenus: int = donnees.inventaire.compter(cle)
-	await _clic(ligne.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	await _clic(occupee.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	_verifier(donnees.inventaire.compter(cle) == tenus - 1
 		and donnees.inventaire.pieces == pieces + Marchand.prix_rachat(cle),
 		"vente à la souris : « %s »" % boutique.message.text)
-
+	# La place d'un objet vendu reste vide : le clic suivant ne vend pas le voisin.
+	donnees.inventaire.ajouter("dague", 1)
+	donnees.inventaire.ajouter("hache", 1)
+	await _images(2)
+	var rang := -1
+	for i in boutique.grille_sac.get_child_count():
+		if boutique.grille_sac.get_child(i).get("cle") == "dague":
+			rang = i
+	var ou: Vector2 = boutique.grille_sac.get_child(rang).get_global_rect().get_center()
+	await _clic(ou, MOUSE_BUTTON_RIGHT)
+	await _clic(ou, MOUSE_BUTTON_RIGHT)
+	_verifier(donnees.inventaire.compter("dague") == 0 and donnees.inventaire.compter("hache") == 1,
+		"double clic sur une case : un seul objet vendu")
 	await _touche(KEY_ESCAPE)
 	_verifier(not boutique.est_ouvert(), "Échap ferme")
 	await _clic(point, MOUSE_BUTTON_RIGHT)

@@ -29,10 +29,17 @@ func obtenir_inventaire() -> Array[Dictionary]:
 	var objets: Array[Dictionary] = []
 	var contenu: Dictionary = _joueur.inventaire.vers_dictionnaire()
 	for id_objet in contenu:
-		objets.append({
-			"nom": _nom_objet(id_objet), "quantite": contenu[id_objet],
-			"icone": Catalogue.obtenir_objet(id_objet).get("icone", ""),
-		})
+		var objet := Catalogue.obtenir_objet(id_objet)
+		var pile := maxi(int(objet.get("pile_max", 1)), 1)
+		var restant: int = contenu[id_objet]
+		while restant > 0:  # une entrée par case du sac
+			objets.append({
+				"nom": _nom_objet(id_objet), "quantite": mini(restant, pile),
+				"icone": objet.get("icone", ""), "cle": id_objet,
+				"couleur": Catalogue.obtenir_rarete(str(objet.get("rarete", ""))).get("couleur", "#ffffff"),
+				"detail": _detail(objet),
+			})
+			restant -= pile
 	return objets
 
 func obtenir_equipement() -> Dictionary:
@@ -55,6 +62,25 @@ func obtenir_sorts() -> Array[Dictionary]:
 				"icone": Catalogue.obtenir_capacite(id_sort).get("icone", ""),
 			})
 	return emplacements
+
+# La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
+func _detail(objet: Dictionary) -> String:
+	var lignes: Array = []
+	if int(objet.get("degats", 0)) > 0:
+		lignes.append("Dégâts +%d" % objet["degats"])
+	if int(objet.get("armure", 0)) > 0:
+		lignes.append("Armure %d" % objet["armure"])
+	if str(objet.get("emplacement", "")) != "":
+		lignes.append("Clic droit : équiper")
+	elif int(objet.get("rend_pv", 0)) + int(objet.get("rend_mana", 0)) > 0:
+		lignes.append("Clic droit : boire")
+	return "\n".join(lignes)
+
+
+## La bourse, en cuivre.
+func obtenir_bourse() -> int:
+	return _joueur.inventaire.pieces
+
 
 ## Le sac et l'équipement gardent des identifiants. Un identifiant absent du
 ## catalogue est affiché tel quel, pour ne pas faire disparaître l'objet.

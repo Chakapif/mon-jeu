@@ -127,7 +127,7 @@ func _tester_fautes() -> void:
 		Catalogue.obtenir_capacite("coup_rapide").nom == "Coup rapide" and _message_cite(["coup_rapide", "double"])
 		and _message_cite(["classes.json", "dash", "absent"]))
 
-	_avec_faute("objets.json", "\"valeur\": 40", "\"valeur\": \"quarante\", \"prix\": 1")
+	_avec_faute("objets.json", "\"valeur\": 400", "\"valeur\": \"quarante\", \"prix\": 1")
 	_verifier("mauvais type et champ inconnu : signalés",
 		Catalogue.obtenir_objet("epee").is_empty() and Catalogue.table_abimee("objets")
 		and _message_cite(["objets.json", "epee", "valeur", "nombre entier"]) and _message_cite(["epee", "prix"]))

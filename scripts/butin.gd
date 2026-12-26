@@ -28,9 +28,29 @@ static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
 	}
 
 
-## Prix d'un exemplaire, en pièces (0 pour un objet inconnu).
+## Prix d'un exemplaire, en cuivre (0 pour un objet inconnu).
 static func prix(cle_objet: String) -> int:
 	return int(Catalogue.obtenir_objet(cle_objet).get("valeur", 0))
+
+
+## Découpe un montant en cuivre : {"or", "argent", "cuivre"} (taux dans
+## data/butin.json). La bourse, elle, reste un seul nombre.
+static func monnaie(montant: int) -> Dictionary:
+	var reglages := Catalogue.reglages_butin()
+	var par_argent := maxi(int(reglages.get("cuivre_par_argent", 100)), 1)
+	var par_or := par_argent * maxi(int(reglages.get("argent_par_or", 100)), 1)
+	var reste := maxi(montant, 0)
+	return {"or": reste / par_or, "argent": reste % par_or / par_argent, "cuivre": reste % par_argent}
+
+
+## "1 argent 25 cuivre", pour les messages (les parts nulles sont tues).
+static func texte_monnaie(montant: int) -> String:
+	var parts := monnaie(montant)
+	var morceaux: Array = []
+	for sorte in parts:
+		if parts[sorte] > 0:
+			morceaux.append("%d %s" % [parts[sorte], sorte])
+	return "0 cuivre" if morceaux.is_empty() else " ".join(morceaux)
 
 
 ## Rareté tirée au sort. [param parts] : {id de rareté: poids} ; vide = les
@@ -59,6 +79,25 @@ static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = 
 	if str(Catalogue.obtenir_objet(id).get("emplacement", "")) != "":
 		rarete = tirer_rarete(rng, parts)
 	return {"id": id, "rarete": rarete, "quantite": quantite}
+
+
+## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par
+## catégorie puis dans la catégorie (data/butin.json). "sienne" : ce qu'il tient.
+static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var reglages := Catalogue.reglages_butin()
+	var siennes: Array = []
+	for porte in pnj.get("equipement", []):
+		var id := str(reglages.get("objets_des_modeles", {}).get(str(porte["modele"]).get_file().get_basename(), ""))
+		if id != "":
+			siennes.append({"objet": id, "poids": 1})
+	var tables := {
+		"sienne": siennes, "armure": reglages.get("armures", []),
+		"potion": reglages.get("potions", []), "pieces": reglages.get("pieces", []),
+	}
+	var categories: Array = reglages.get("categories", []).filter(
+		func(c: Dictionary) -> bool: return not tables[c["categorie"]].is_empty())
+	var choisie := _choisir(rng, categories)
+	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
 
 
 # Ligne choisie selon son "poids".

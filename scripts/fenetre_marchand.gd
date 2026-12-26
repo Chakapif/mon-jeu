@@ -2,23 +2,30 @@ extends CanvasLayer
 ## =============================================================================
 ## fenetre_marchand.gd — La boutique : stock à gauche, sac du joueur à droite
 ## =============================================================================
-## Un clic sur une ligne achète ou vend UN exemplaire. Une ligne épuisée reste à
-## sa place, grisée : un double clic ne tombe jamais sur l'article voisin.
+## Un clic sur une ligne du stock achète UN exemplaire ; un clic droit sur une
+## case du sac en vend un. Ce qui est épuisé garde sa place (ligne grisée, case
+## vide) : un double clic ne tombe jamais sur l'article voisin.
 ## Échap, l'éloignement ou l'ouverture d'un autre panneau ferment la fenêtre.
+
+const Butin := preload("res://scripts/butin.gd")
+const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
+const GrilleSac := preload("res://scripts/grille_sac.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
 const TAILLE_ICONE := 28
 
 var panneau: PanelContainer
 var titre: Label
-var bourse: Label
+var bourse: HBoxContainer  # affichage_monnaie.gd
+var place: Label
 var message: Label
 var liste_stock: VBoxContainer
-var liste_sac: VBoxContainer
+var grille_sac: GridContainer  # grille_sac.gd
 var bouton_fermer: Button
 
 var _pnj: Node3D
 var _ordre_sac: Array = []  # clés montrées côté joueur, dans l'ordre
+var _cases := {}  # clé -> nombre de cases qu'elle a occupées depuis l'ouverture
 var _rng := RandomNumberGenerator.new()
 
 
@@ -41,6 +48,7 @@ func ouvrir(pnj: Node3D) -> void:
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
 	message.text = ""
 	_ordre_sac.clear()
+	_cases.clear()
 	panneau.visible = true
 	_rafraichir()
 
@@ -84,25 +92,45 @@ func _rafraichir() -> void:
 	if not est_ouvert():
 		return
 	var donnees := _joueur()
-	bourse.text = "Vos pièces : %d    Sac : %d / %d" % [donnees.inventaire.pieces,
-		donnees.inventaire.places_prises(), int(Catalogue.reglages_butin().get("cases_sac", 0))]
+	bourse.afficher(donnees.inventaire.pieces)
+	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	place.text = "Sac : %d / %d" % [donnees.inventaire.places_prises(), cases]
 	_vider(liste_stock)
 	for cle in donnees.marchand.stock:
 		_ligne(liste_stock, cle, donnees.marchand.stock[cle], Marchand.prix_achat(cle), _acheter)
-	_vider(liste_sac)
-	var sac: Dictionary = donnees.inventaire.vers_dictionnaire()
+	grille_sac.afficher(_objets_du_sac(donnees.inventaire.vers_dictionnaire()), cases)
+
+
+# Une entrée par case ; {} pour la place laissée par ce qui vient d'être vendu.
+func _objets_du_sac(sac: Dictionary) -> Array:
 	for cle in sac:
 		if not _ordre_sac.has(cle):
 			_ordre_sac.append(cle)
+	var objets: Array = []
 	for cle in _ordre_sac:
-		_ligne(liste_sac, cle, int(sac.get(cle, 0)), Marchand.prix_rachat(cle), _vendre)
+		var objet := Catalogue.obtenir_objet(cle)
+		var pile := maxi(int(objet.get("pile_max", 1)), 1)
+		var restant := int(sac.get(cle, 0))
+		_cases[cle] = maxi(int(_cases.get(cle, 0)), ceili(float(restant) / pile))
+		for i in _cases[cle]:
+			if restant <= 0:
+				objets.append({})
+				continue
+			var rarete := Catalogue.obtenir_rarete(objet.get("rarete", "commun"))
+			objets.append({
+				"nom": _nom(cle), "quantite": mini(restant, pile), "cle": cle,
+				"icone": objet.get("icone", ""), "couleur": rarete.get("couleur", "#ffffff"),
+				"detail": "Clic droit : vendre pour %s" % Butin.texte_monnaie(Marchand.prix_rachat(cle)),
+			})
+			restant -= pile
+	return objets
 
 
 func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action: Callable) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var bouton := Button.new()
 	bouton.set_meta("cle", cle)
-	bouton.text = "%s ×%d — %d pièces" % [_nom(cle), quantite, prix]
+	bouton.text = "%s ×%d — %s" % [_nom(cle), quantite, Butin.texte_monnaie(prix)]
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bouton.focus_mode = Control.FOCUS_NONE
 	bouton.disabled = quantite <= 0
@@ -171,15 +199,22 @@ func _construire() -> void:
 	bouton_fermer.focus_mode = Control.FOCUS_NONE
 	bouton_fermer.pressed.connect(fermer)
 	entete.add_child(bouton_fermer)
-	bourse = Label.new()
-	contenu.add_child(bourse)
+	var finances := HBoxContainer.new()
+	finances.add_theme_constant_override("separation", 24)
+	contenu.add_child(finances)
+	bourse = AffichageMonnaie.new()
+	finances.add_child(bourse)
+	place = Label.new()
+	finances.add_child(place)
 
 	var colonnes := HBoxContainer.new()
 	colonnes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	colonnes.add_theme_constant_override("separation", 16)
 	contenu.add_child(colonnes)
 	liste_stock = _colonne(colonnes, "Acheter")
-	liste_sac = _colonne(colonnes, "Vendre (votre sac)")
+	grille_sac = GrilleSac.new()
+	grille_sac.utilise.connect(_vendre)
+	_colonne(colonnes, "Vendre (clic droit sur une case)").add_child(grille_sac)
 	message = Label.new()
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenu.add_child(message)
