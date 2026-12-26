@@ -42,6 +42,7 @@ func _lancer() -> void:
 	await _tester_interface()
 	await _tester_musique()
 	await _tester_ambiance()
+	await _tester_squelettes_en_jeu()
 	await _tester_coupure_et_reglages()
 	await _tester_nombre_de_lecteurs()
 	_mesurer_le_cout()
@@ -264,6 +265,51 @@ func _tester_interface() -> void:
 	hud._fermer_tous_les_panneaux()
 	await process_frame
 	_verifier(_entendus().is_empty(), "rien à fermer : aucun bruit")
+
+
+## Les squelettes tels que le jeu les crée, laissés à leur propre comportement :
+## ils approchent, frappent ou tirent, sont frappés et meurent.
+func _tester_squelettes_en_jeu() -> void:
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	_joueur.global_position = Vector3(0, 1, 0)
+	for autre in get_nodes_in_group("ennemis"):
+		autre.free()
+	await _attendre(0.5)
+	var coups := {
+		"squelette_guerrier": "ennemi_coup",
+		"squelette_hache": "ennemi_coup",
+		"squelette_bretteur": "ennemi_coup",
+		"squelette_hache_bouclier": "ennemi_coup",
+		"squelette_arbaletrier": "arbalete",
+		"squelette_mage_feu": "boule_de_feu",
+		"squelette_mage_foudre": "foudre",
+	}
+	for id in coups:
+		personnage.restaurer_tout()
+		var squelette: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
+		squelette.id_pnj = id
+		# Assez loin pour qu'il marche, tireurs compris.
+		squelette.position = _joueur.global_position + Vector3(14, 0.5, 0)
+		_scene.add_child(squelette)
+		_entendus()
+		var entendus := {}
+		for i in 600:  # jusqu'à son premier coup
+			await physics_frame
+			for nom in _entendus():
+				entendus[nom] = true
+			if entendus.has(coups[id]):
+				break
+		_verifier(entendus.has("ennemi_pas") and entendus.has(coups[id]),
+			"%s : pas et %s %s" % [id, coups[id], entendus.keys()])
+		squelette.subir_degats(1)
+		var touche := _entendus()
+		squelette.subir_degats(1000)
+		var mort := _entendus()
+		_verifier("ennemi_touche" in touche and "ennemi_mort" in mort,
+			"%s : touché et mort" % id)
+		squelette.free()
+		get_nodes_in_group("projectiles_ennemis").map(func(p): p.free())
+	personnage.restaurer_tout()
 
 
 func _tester_musique() -> void:

@@ -7,7 +7,8 @@ extends Node
 ##   - pas et saut : le mouvement du nœud du groupe "joueur" ;
 ##   - capacités et refus de mana : signaux de combat_joueur.gd ;
 ##   - blessure, mort, niveau : signaux du Personnage du joueur ;
-##   - ennemis (groupe "ennemis") : leurs points de vie ;
+##   - ennemis (groupe "ennemis") : leurs points de vie, leur signal
+##     coup_donne et, pour les pas, leur déplacement ;
 ##   - tout bouton fait "clic", tout Control nommé "Panneau…" fait un bruit
 ##     d'ouverture et de fermeture ;
 ##   - musique de combat et bruit de l'eau : vérifiés 4 fois par seconde.
@@ -22,6 +23,7 @@ var _personnage: Personnage
 var _joueur: CharacterBody3D
 var _pv := 0
 var _pv_ennemis := {}  # identifiant d'instance -> derniers points de vie vus
+var _pas_ennemis := {}  # identifiant d'instance -> temps avant le prochain pas
 var _au_sol := true
 var _avant_pas := 0.0
 var _avant_surveillance := 0.0
@@ -71,6 +73,9 @@ func _observer(noeud) -> void:
 		var modele: Personnage = noeud.personnage
 		_pv_ennemis[id] = modele.obtenir_pv()
 		modele.pv_change.connect(_sur_pv_ennemi.bind(id))
+		if noeud.has_signal("coup_donne"):
+			noeud.connect("coup_donne", _sur_coup_ennemi.bind(id))
+		noeud.tree_exited.connect(_oublier_ennemi.bind(id))
 
 
 # --- Joueur ------------------------------------------------------------------
@@ -84,6 +89,7 @@ func _trouver_joueur() -> CharacterBody3D:
 
 func _physics_process(delta: float) -> void:
 	_suivre_les_pas(delta)
+	_suivre_les_pas_ennemis(delta)
 	_avant_surveillance -= delta
 	if _avant_surveillance <= 0.0:
 		_avant_surveillance = INTERVALLE_SURVEILLANCE
@@ -145,6 +151,42 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id: int) -> void:
 	_sons.jouer("ennemi_mort" if pv <= 0 else "ennemi_touche", position)
 
 
+func _oublier_ennemi(id: int) -> void:
+	_pv_ennemis.erase(id)
+	_pas_ennemis.erase(id)
+
+
+## Le tir d'un squelette a son propre son (réglage "tirs" de sons.json) ; les
+## autres coups sont des coups d'arme.
+func _sur_coup_ennemi(id: int) -> void:
+	var ennemi := instance_from_id(id) as Node3D
+	if ennemi == null or not ennemi.is_inside_tree():
+		return
+	_sons.jouer(_sons.reglages.get("tirs", {}).get(ennemi.id_pnj, "ennemi_coup"),
+		ennemi.global_position + Vector3.UP)
+
+
+# Seuls les pas des ennemis proches comptent : les autres seraient inaudibles
+# et prendraient la place d'autres sons.
+func _suivre_les_pas_ennemis(delta: float) -> void:
+	var joueur := _trouver_joueur()
+	if joueur == null:
+		return
+	var intervalle := float(_sons.reglages.get("intervalle_pas", 0.4))
+	var portee := float(_sons.evenements.get("ennemi_pas", {}).get("portee", 0.0))
+	for ennemi: CharacterBody3D in get_tree().get_nodes_in_group("ennemis"):
+		var id := ennemi.get_instance_id()
+		if not ennemi.est_vivant() or Vector2(ennemi.velocity.x, ennemi.velocity.z).length() < 0.5 \
+				or ennemi.global_position.distance_to(joueur.global_position) > portee:
+			_pas_ennemis.erase(id)
+			continue
+		var reste: float = _pas_ennemis.get(id, intervalle * 0.5) - delta
+		if reste <= 0.0:
+			reste = intervalle
+			_sons.jouer("ennemi_pas", ennemi.global_position)
+		_pas_ennemis[id] = reste
+
+
 # --- Panneaux ----------------------------------------------------------------
 
 func _sur_panneau(panneau: Control) -> void:
@@ -192,7 +234,9 @@ func surveiller(duree: float) -> void:
 func _est_poursuivi(position: Vector3) -> bool:
 	var portee := float(_sons.reglages.get("distance_combat", 25.0))
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+		# Un ennemi qui rentre à son poste ne poursuit plus.
 		if ennemi.est_vivant() and ennemi.etat != ennemi.Etat.REPOS \
+				and ennemi.etat != ennemi.Etat.RETOUR \
 				and ennemi.global_position.distance_to(position) <= portee:
 			return true
 	return false
