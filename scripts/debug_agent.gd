@@ -457,6 +457,7 @@ func _teleporter(x: float, y: float, z: float) -> Dictionary:
 		return {"ok": false, "erreur": "joueur introuvable dans la scène"}
 	_joueur.velocity = Vector3.ZERO
 	_joueur.global_position = Vector3(x, y, z)
+	_joueur.reset_physics_interpolation()
 	return {"ok": true, "position": _position_dict()}
 
 ## Attend "duree" secondes (temps simulé du moteur) sans toucher aux entrées.

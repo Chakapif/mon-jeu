@@ -26,6 +26,8 @@ func _ready() -> void:
 		var modele := (load(chemin_modele) as PackedScene).instantiate() as Node3D
 		modele.rotation.x = -PI / 2.0  # lame du modèle vers +Y -> vers l'avant
 		add_child(modele)
+	# Orienté après son entrée dans la scène : ne pas glisser depuis avant.
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:
