@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/minimap.gd" id="1_minimap"]
+
+[node name="Minimap" type="CanvasLayer"]
+
+[node name="ZoneMinimap" type="VBoxContainer" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 16.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Cadre" type="PanelContainer" parent="ZoneMinimap"]
+layout_mode = 2
+size_flags_horizontal = 8
+
+[node name="Bord" type="MarginContainer" parent="ZoneMinimap/Cadre"]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="Vue" type="Control" parent="ZoneMinimap/Cadre/Bord"]
+layout_mode = 2
+script = ExtResource("1_minimap")
