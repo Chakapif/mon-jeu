@@ -227,14 +227,10 @@ Si tu retouches un jour cette rivière (tracé, profondeur), relance d'abord
 `verifier_terrain.gd` : les coins de la carte sont déjà tout près de 45°
 naturellement, il y a peu de marge dans ce coin précis.
 
-## Dépendance pas encore là : le shader d'eau
+## Le shader d'eau
 
-`terrain_modifications.json` référence `res://scripts/eau.gdshader`, qui
-vient de la branche `lac-riviere` (pas encore fusionnée ici). Tant qu'il
-n'est pas là, `generer_terrain.gd` écrit quand même l'eau (géométrie
-correcte), juste avec un avertissement et sans le matériau animé. Une fois
-`lac-riviere` fusionnée, aucune action : le shader sera trouvé
-automatiquement au prochain `generer_terrain.gd`.
+L'eau utilise `scripts/eau.gdshader`. `generer_terrain.gd` le retrouve tout
+seul à chaque génération.
 
 ## Les fichiers de ce dossier
 

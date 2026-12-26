@@ -1,8 +1,13 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/stats_vitales.gd" id="2_stats"]
 [ext_resource type="Script" path="res://scripts/emplacement_sort.gd" id="3_sort"]
+[ext_resource type="Texture2D" path="res://assets/icones/interface/journal.svg" id="4_journal"]
+[ext_resource type="Texture2D" path="res://assets/icones/interface/sac.svg" id="5_sac"]
+[ext_resource type="Texture2D" path="res://assets/icones/interface/equipement.svg" id="6_profil"]
+[ext_resource type="Script" path="res://scripts/barre_experience.gd" id="7_xp"]
+[ext_resource type="Texture2D" path="res://assets/icones/interface/carte.svg" id="8_carte"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pv_fond"]
 bg_color = Color(0.15, 0.1, 0.1, 0.7)
@@ -27,6 +32,20 @@ corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana_remplissage"]
 bg_color = Color(0.18, 0.42, 0.85, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fond"]
+bg_color = Color(0.12, 0.1, 0.15, 0.7)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_remplissage"]
+bg_color = Color(0.52, 0.28, 0.72, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
@@ -131,7 +150,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -370.0
+offset_left = -490.0
 offset_top = -64.0
 offset_right = -20.0
 offset_bottom = -20.0
@@ -140,22 +159,44 @@ grow_vertical = 0
 theme_override_constants/separation = 10
 
 [node name="BoutonJournal" type="Button" parent="Racine/BarreActions"]
+texture_filter = 4
 custom_minimum_size = Vector2(110, 44)
 focus_mode = 0
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 text = "Journal"
+icon = ExtResource("4_journal")
+expand_icon = true
 
 [node name="BoutonSac" type="Button" parent="Racine/BarreActions"]
+texture_filter = 4
 custom_minimum_size = Vector2(110, 44)
 focus_mode = 0
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 text = "Sac"
+icon = ExtResource("5_sac")
+expand_icon = true
 
 [node name="BoutonProfil" type="Button" parent="Racine/BarreActions"]
+texture_filter = 4
 custom_minimum_size = Vector2(110, 44)
 focus_mode = 0
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 text = "Profil"
+icon = ExtResource("6_profil")
+expand_icon = true
+
+[node name="BoutonCarte" type="Button" parent="Racine/BarreActions"]
+texture_filter = 4
+custom_minimum_size = Vector2(110, 44)
+focus_mode = 0
+layout_mode = 2
+theme_override_constants/icon_max_width = 32
+text = "Carte"
+icon = ExtResource("8_carte")
+expand_icon = true
 
 [node name="BarreSorts" type="HBoxContainer" parent="Racine"]
 layout_mode = 0
@@ -177,6 +218,32 @@ focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 0
+
+[node name="Icone" type="TextureRect" parent="Racine/BarreSorts/EmplacementSort1"]
+texture_filter = 4
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 4.0
+offset_right = -9.0
+offset_bottom = -15.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EtiquetteNumero" type="Label" parent="Racine/BarreSorts/EmplacementSort1"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 14.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
+text = "1"
 
 [node name="EtiquetteNom" type="Label" parent="Racine/BarreSorts/EmplacementSort1"]
 layout_mode = 0
@@ -200,7 +267,9 @@ anchor_bottom = 1.0
 grow_horizontal = 1
 grow_vertical = 1
 mouse_filter = 2
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
@@ -211,6 +280,32 @@ focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 1
+
+[node name="Icone" type="TextureRect" parent="Racine/BarreSorts/EmplacementSort2"]
+texture_filter = 4
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 4.0
+offset_right = -9.0
+offset_bottom = -15.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EtiquetteNumero" type="Label" parent="Racine/BarreSorts/EmplacementSort2"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 14.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
+text = "2"
 
 [node name="EtiquetteNom" type="Label" parent="Racine/BarreSorts/EmplacementSort2"]
 layout_mode = 0
@@ -234,7 +329,9 @@ anchor_bottom = 1.0
 grow_horizontal = 1
 grow_vertical = 1
 mouse_filter = 2
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
@@ -245,6 +342,32 @@ focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 2
+
+[node name="Icone" type="TextureRect" parent="Racine/BarreSorts/EmplacementSort3"]
+texture_filter = 4
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 4.0
+offset_right = -9.0
+offset_bottom = -15.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EtiquetteNumero" type="Label" parent="Racine/BarreSorts/EmplacementSort3"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 14.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
+text = "3"
 
 [node name="EtiquetteNom" type="Label" parent="Racine/BarreSorts/EmplacementSort3"]
 layout_mode = 0
@@ -268,7 +391,9 @@ anchor_bottom = 1.0
 grow_horizontal = 1
 grow_vertical = 1
 mouse_filter = 2
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
@@ -279,6 +404,32 @@ focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 3
+
+[node name="Icone" type="TextureRect" parent="Racine/BarreSorts/EmplacementSort4"]
+texture_filter = 4
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 4.0
+offset_right = -9.0
+offset_bottom = -15.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EtiquetteNumero" type="Label" parent="Racine/BarreSorts/EmplacementSort4"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 14.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
+text = "4"
 
 [node name="EtiquetteNom" type="Label" parent="Racine/BarreSorts/EmplacementSort4"]
 layout_mode = 0
@@ -302,10 +453,71 @@ anchor_bottom = 1.0
 grow_horizontal = 1
 grow_vertical = 1
 mouse_filter = 2
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 11
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
+
+[node name="BarreExperience" type="ProgressBar" parent="Racine"]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -124.0
+offset_top = -16.0
+offset_right = 124.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 1
+theme_override_styles/background = SubResource("StyleBoxFlat_xp_fond")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xp_remplissage")
+show_percentage = false
+script = ExtResource("7_xp")
+
+[node name="EtiquetteNiveau" type="Label" parent="Racine/BarreExperience"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 10
+text = "Niveau 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Minuterie" type="Timer" parent="Racine/BarreExperience"]
+one_shot = true
+
+[node name="MessageNiveau" type="Label" parent="Racine"]
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.25
+anchor_right = 0.5
+anchor_bottom = 0.25
+offset_left = -200.0
+offset_top = -30.0
+offset_right = 200.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 36
+text = "Niveau 2"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PanneauJournal" type="Panel" parent="Racine"]
 visible = false
