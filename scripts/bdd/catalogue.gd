@@ -1,0 +1,213 @@
+class_name Catalogue
+extends RefCounted
+## Couche de stockage du CATALOGUE (contenu écrit par l'auteur du jeu,
+## lu en masse, jamais modifié en cours de partie : objets, sorts, gabarits
+## de PNJ, dialogues).
+##
+## Ne contient PAS l'état courant de la partie (inventaire, PV, avancement
+## des quêtes...) : ce modèle est construit séparément. Cette classe est
+## l'endroit où il vient résoudre les identifiants qu'il stocke
+## (ex: un slot d'inventaire qui référence "obj_0001" appelle
+## Catalogue.obtenir_objet("obj_0001") pour en connaître le nom, le poids...).
+##
+## Choix : dictionnaires GDScript chargés depuis du JSON. Voir README.md
+## dans ce dossier pour les mesures et la comparaison avec les Resources
+## .tres et SQLite (godot-sqlite).
+##
+## API stable (à utiliser depuis le reste du jeu) :
+##   Catalogue.obtenir_objet(id) / obtenir_sort(id) / obtenir_pnj(id) / obtenir_dialogue(id)
+##       -> Dictionary, ou {} si l'identifiant est inconnu.
+##   Catalogue.lister_objets() / lister_sorts() / lister_pnjs() / lister_dialogues()
+##       -> Array de Dictionary (toutes les entrées, lecture seule).
+##   Catalogue.filtrer_objets(predicat) / filtrer_sorts(predicat) / filtrer_pnjs(predicat)
+##       -> Array de Dictionary dont predicat.call(entree) == true.
+##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
+##
+## Remarque JSON : JSON ne distingue pas entier/décimal, donc Godot décode
+## tous les nombres en float. Les champs destinés à rester entiers (valeur,
+## degats, armure, points_de_vie, cout_mana...) sont donc explicitement
+## recastés en int au chargement ci-dessous, pour éviter des "498.0"
+## qui traîneraient jusque dans l'interface.
+
+const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
+const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
+const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"
+const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
+
+static var _objets: Dictionary = {}
+static var _sorts: Dictionary = {}
+static var _pnjs: Dictionary = {}
+static var _dialogues: Dictionary = {}
+static var _charge: bool = false
+
+
+static func _assurer_chargement() -> void:
+	if _charge:
+		return
+	_objets = _charger_objets()
+	_sorts = _charger_sorts()
+	_pnjs = _charger_pnjs()
+	_dialogues = _charger_dialogues()
+	_charge = true
+
+
+static func recharger() -> void:
+	_charge = false
+	_assurer_chargement()
+
+
+# ---------------------------------------------------------------------------
+# Objets
+# ---------------------------------------------------------------------------
+
+static func obtenir_objet(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _objets.get(id, {})
+
+
+static func lister_objets() -> Array:
+	_assurer_chargement()
+	return _objets.values()
+
+
+static func filtrer_objets(predicat: Callable) -> Array:
+	_assurer_chargement()
+	var resultat: Array = []
+	for objet in _objets.values():
+		if predicat.call(objet):
+			resultat.append(objet)
+	return resultat
+
+
+# ---------------------------------------------------------------------------
+# Sorts
+# ---------------------------------------------------------------------------
+
+static func obtenir_sort(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _sorts.get(id, {})
+
+
+static func lister_sorts() -> Array:
+	_assurer_chargement()
+	return _sorts.values()
+
+
+static func filtrer_sorts(predicat: Callable) -> Array:
+	_assurer_chargement()
+	var resultat: Array = []
+	for sort in _sorts.values():
+		if predicat.call(sort):
+			resultat.append(sort)
+	return resultat
+
+
+# ---------------------------------------------------------------------------
+# Gabarits de PNJ
+# ---------------------------------------------------------------------------
+
+static func obtenir_pnj(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _pnjs.get(id, {})
+
+
+static func lister_pnjs() -> Array:
+	_assurer_chargement()
+	return _pnjs.values()
+
+
+static func filtrer_pnjs(predicat: Callable) -> Array:
+	_assurer_chargement()
+	var resultat: Array = []
+	for pnj in _pnjs.values():
+		if predicat.call(pnj):
+			resultat.append(pnj)
+	return resultat
+
+
+# ---------------------------------------------------------------------------
+# Dialogues
+# ---------------------------------------------------------------------------
+
+static func obtenir_dialogue(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _dialogues.get(id, {})
+
+
+static func lister_dialogues() -> Array:
+	_assurer_chargement()
+	return _dialogues.values()
+
+
+# ---------------------------------------------------------------------------
+# Chargement interne
+# ---------------------------------------------------------------------------
+
+static func _lire_json(chemin: String) -> Array:
+	var texte := FileAccess.get_file_as_string(chemin)
+	var analyse = JSON.parse_string(texte)
+	if analyse == null:
+		push_error("Catalogue : impossible de lire ou d'analyser %s" % chemin)
+		return []
+	return analyse
+
+
+static func _charger_objets() -> Dictionary:
+	var dict := {}
+	for o in _lire_json(CHEMIN_OBJETS):
+		dict[o.id] = {
+			"id": o.id,
+			"nom": o.nom,
+			"type": o.type,
+			"valeur": int(o.valeur),
+			"poids": float(o.poids),
+			"rarete": o.rarete,
+			"degats": int(o.degats),
+			"armure": int(o.armure),
+			"description": o.description,
+			"tags": o.tags,
+		}
+	return dict
+
+
+static func _charger_sorts() -> Dictionary:
+	var dict := {}
+	for s in _lire_json(CHEMIN_SORTS):
+		dict[s.id] = {
+			"id": s.id,
+			"nom": s.nom,
+			"ecole": s.ecole,
+			"cout_mana": int(s.cout_mana),
+			"degats": int(s.degats),
+			"portee": float(s.portee),
+			"cooldown": float(s.cooldown),
+			"description": s.description,
+		}
+	return dict
+
+
+static func _charger_pnjs() -> Dictionary:
+	var dict := {}
+	for p in _lire_json(CHEMIN_PNJS):
+		dict[p.id] = {
+			"id": p.id,
+			"nom": p.nom,
+			"points_de_vie": int(p.points_de_vie),
+			"degats": int(p.degats),
+			"butin_table": p.butin_table,
+			"dialogue_id": p.dialogue_id,
+			"description": p.description,
+		}
+	return dict
+
+
+static func _charger_dialogues() -> Dictionary:
+	var dict := {}
+	for d in _lire_json(CHEMIN_DIALOGUES):
+		dict[d.id] = {
+			"id": d.id,
+			"pnj_id": d.pnj_id,
+			"texte": d.texte,
+			"suivant": d.suivant,
+		}
+	return dict
