@@ -34,6 +34,7 @@ func _lancer() -> void:
 	await _tester_mort()
 	await _tester_deplacement()
 	await _tester_panneau()
+	await _tester_sauvegarde()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -218,6 +219,23 @@ func _tester_panneau() -> void:
 	await _jusqu_a(func(): return not _vol.actif(), 30.0)
 	_verifier(not _vol.actif(), "panneau ou carte ouverts en vol : le vol se termine normalement")
 	await _verifier_au_sol("panneau")
+
+
+# La sauvegarde automatique tombe en plein vol.
+func _tester_sauvegarde() -> void:
+	await _decoller(40.0)
+	await _attendre(2.0)
+	var sauvegarde := root.get_node("Sauvegarde")
+	sauvegarde.chemin = "user://test_vol_plane.json"
+	sauvegarde.actif = true
+	sauvegarde._corps = _joueur
+	sauvegarde._sauvegarder_partie()
+	var position: Vector3 = sauvegarde.charger(root.get_node("Joueur"))["position"]
+	_verifier(position.distance_to(_vol.point_de_depart) < 0.1,
+		"sauvegarde en vol : on reprendra au départ du vol (%s)" % position)
+	sauvegarde.actif = false
+	sauvegarde._corps = null
+	DirAccess.remove_absolute(sauvegarde.chemin)
 
 
 func _verifier_au_sol(nom: String) -> void:

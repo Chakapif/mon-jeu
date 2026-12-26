@@ -28,6 +28,8 @@ const DEPLACEMENT_MINIMAL := 0.5
 
 var reglages: Dictionary
 var etat := Etat.SOL
+## Où le vol a commencé : c'est ce point que la sauvegarde garde en vol.
+var point_de_depart: Vector3
 
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
 var _vitesse := 0.0    # vitesse horizontale en vol plané
@@ -69,6 +71,7 @@ func decoller() -> void:
 	var devant := -_camera().global_basis.z
 	_cap = atan2(devant.x, devant.z)
 	_derniere_position = _joueur.global_position
+	point_de_depart = _joueur.global_position
 	_jouer_clip()
 	vol_change.emit(true)
 
