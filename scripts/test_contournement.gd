@@ -91,7 +91,7 @@ func _distance(a: Node3D, b: Node3D) -> float:
 func _tester_poursuite(nom: String, depart: Vector3, cible: Vector3, delai: float,
 		preparer := Callable()) -> void:
 	await _charger(preparer)
-	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	for autre in _ennemis:
 		if autre != e:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
