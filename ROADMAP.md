@@ -1,7 +1,7 @@
 # Feuille de route — Mon Jeu 3D
 
 Préparée avec Claude le 25 décembre 2026.
-Mise à jour le 2026-12-26 : **étape 1.8 terminée**, terrain de collines ajouté, 1.8e finalement faite (collisions sur la forêt lointaine), 1.9.4 bornes exactes.
+Mise à jour le 2026-12-26 : **étape 1.8 terminée**, terrain remplacé par un terrain unique 500×500 (`636a1e3` — l'ancien terrain de collines et le sol plat sont caducs), 1.8e finalement faite (collisions sur la forêt lointaine), **1.9.4 déjà faite** (murs invisibles à ±245, en avance, par effet de bord du terrain 500×500).
 État détaillé et mesures dans `MON_JEU_CONTEXT.md`.
 
 ## La routine à suivre à chaque étape
@@ -38,23 +38,25 @@ Test F5 réel du 2026-12-26 : forêt visible, aucun arbre dans le château (marg
 
 ## Étape « terrain » — ✅ FAITE (hors roadmap initiale)
 
-`scenes/collines.tscn` : relief en **anneau** (rien avant 37,2 m du spawn, rien dans la zone du château), 7162 faces, hauteurs 0 à 10,67 m, pentes max 34,1° — tout est franchissable. Les 313 arbres lointains concernés ont été reposés dessus.
+**v1** (`bc29e04`, `07a00f6`) : `scenes/collines.tscn`, relief en anneau (rien avant 37,2 m du spawn, rien dans la zone du château), 7162 faces, hauteurs 0 à 10,67 m, pentes max 34,1° — tout est franchissable. Les 313 arbres lointains concernés ont été reposés dessus. Limite connue à l'époque : même couleur que le sol, relief peu visible.
 
-**Limite connue** : le relief a la même couleur que le sol, il ne se voit presque pas. À traiter en 1.9.
+**v2 — remplacement complet** (`636a1e3`, « terrain 500x500 ») : un `scenes/terrain.tscn` unique remplace **à la fois** `collines.tscn` **et** l'ancien sol plat 300×300. Mesuré : maillage de 40 401 sommets / **80 000 triangles**, emprise x,z ∈ [−250, 250], hauteurs de −1,60 à 27,46 m, couleur par sommet selon la pente/hauteur (**3588 couleurs distinctes mesurées** — la limite « même couleur que le sol » ci-dessus ne s'applique donc plus, à reconfirmer visuellement). Zones plates mesurées à y=0 au spawn, au château et dans le couloir vers la porte. Le commit a aussi posé **4 murs invisibles à ±245 m** (hauteur 120 m), ce qui **réalise l'étape 1.9.4** ci-dessous.
+
+**`collines.tscn` devient orphelin** (plus référencé nulle part) : conservé sur disque, décision de le garder documenté ou de le supprimer renvoyée à l'utilisateur. Un script générateur temporaire, `_tmp_terrain_A_gen.gd` (541 lignes, à la racine du dépôt), a produit ce terrain v2 ; il n'est pas rejouable tel quel car il dépend d'un fichier `_tmp_old_heights.json` non versionné. Décision de le garder ou de le supprimer également renvoyée à l'utilisateur.
 
 ## Étape 1.9 — Finitions du monde — ⬅️ PROCHAINE
 
-**Commencer par le point 4** : c'est le seul qui casse vraiment l'expérience, aujourd'hui rien n'empêche de marcher jusqu'au bord de la dalle.
+**Le point 4 (murs invisibles) est déjà fait** — voir « Étape terrain » ci-dessus, bornes mesurées ±245 m. Ne pas le refaire.
 
-1. Placer des rochers et des buissons dans la forêt — et **sur les collines**, pour que le relief se voie enfin.
+1. Placer des rochers et des buissons dans la forêt — et sur le terrain, si besoin d'accentuer le relief.
 2. Ajouter de l'herbe décorative en MultiMesh.
 3. Refaire éventuellement le chemin avec des bandes plates beiges de 3 m de large (`BoxMesh` 3x0.05x3, Y=0.01, sans collision).
-4. **Empêcher de sortir de la carte** avec des murs invisibles aux bords du sol. **Bornes exactes : x ∈ [-150, +150], z ∈ [-150, +150]** (le sol fait 300x300 centré à l'origine - ne pas utiliser l'ancien 200x200 qui donnerait des bornes à ±100).
-5. Donner au matériau du terrain une teinte légèrement différente du sol plat (les deux sont aujourd'hui en `Color(0.38, 0.66, 0.35)`).
+4. ~~Empêcher de sortir de la carte avec des murs invisibles aux bords du sol~~ — ✅ **FAIT** (`636a1e3`), bornes mesurées **x, z ∈ [-245, +245]** (hauteur 120 m).
+5. ~~Donner au matériau du terrain une teinte légèrement différente du sol plat~~ — **probablement caduc** : le terrain 500×500 a déjà une couleur par sommet selon la pente/hauteur (herbe/terre/roche, 3588 couleurs distinctes mesurées), ce n'est plus une teinte unique. **À confirmer visuellement en jeu** (non revérifié dans cette revue).
 
 **Avant toute retouche de la forêt** : lire les pièges 21 à 25 de `MON_JEU_CONTEXT.md` (sérialisation `Transform3D` par lignes, contraintes à tester sur le houppier et non sur le centre, synchronisation MultiMesh ↔ StaticBody3D).
 
-Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut gênant. Une retouche par commit.
+Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut gênant (déjà vrai pour la chute, grâce aux murs invisibles). Une retouche par commit.
 
 ## Étape 2.1 — Inventaire simple
 
