@@ -48,5 +48,8 @@ assets CC0 n'impose rien sur le code.
 
 Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
 
-Déplacement : W/S pour avancer et reculer, Q/E pour les pas de côté, A/D pour faire pivoter la caméra, Espace pour sauter, clic droit maintenu pour tourner la caméra, molette pour zoomer.
+Déplacement, comme dans WoW : W/S pour avancer et reculer, A/D pour tourner le héros, Q/E pour les pas de côté, Espace pour sauter.
+Souris : clic gauche maintenu pour tourner la caméra autour du héros, clic droit maintenu pour tourner le héros avec la caméra, les deux boutons pour avancer, molette pour zoomer.
+Avec le clic droit maintenu, A/D font des pas de côté.
+Le clic gauche n'attaque pas : les attaques passent par les touches 1 à 4, ou par un clic sur les cases.
 Interface : B (sac), C (profil), J (journal), 1 à 4 (sorts), Échap (fermer).

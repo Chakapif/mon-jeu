@@ -28,7 +28,7 @@ Modèles : **KayKit uniquement** (CC0), aucun modèle 3D généré. Icônes : [g
 
 **Ce qui existe dans `main` :**
 - Monde : terrain unique 500×500 avec **lac et rivière**, murs invisibles à ±245 m, chevalier animé, caméra 3e personne, forêts (50 arbres proches, 450 lointains), rochers et buissons sur les collines, château ×10.
-- **Combat** : attaque au clic gauche, 4 capacités, 4 ennemis **squelettes** près du château (ils contournent les obstacles), expérience et niveaux (60 au maximum), points de vie, mana, régénération, mort et retour au spawn.
+- **Combat** : 4 capacités (touches 1 à 4 ou clic sur la case), 4 ennemis **squelettes** près du château (ils contournent les obstacles), expérience et niveaux (60 au maximum), points de vie, mana, régénération, mort et retour au spawn.
 - **Interface** : barres de vie et de mana, barre de 4 capacités avec icônes, barre d'expérience, panneaux Journal, Sac et Profil.
 - **Données** : catalogue JSON, modèle de personnage, inventaire, équipement, quêtes, sauvegarde (écrits, mais en partie pas encore utilisés par le jeu).
 
@@ -40,19 +40,20 @@ Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise
 
 | Touche | Effet |
 |---|---|
-| W / S | avancer / reculer |
+| W / S | avancer dans le cap du héros / reculer sans se retourner, à 65 % de la vitesse |
 | Q / E | pas chassé gauche / droite |
-| A / D | pivoter la caméra |
+| A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas chassé |
 | Espace | sauter |
-| Clic gauche | attaquer (coup rapide) |
-| Clic droit maintenu | tourner la caméra |
+| Clic gauche maintenu | tourner la caméra autour du héros, qui garde son cap (n'attaque plus, issue #95) |
+| Clic droit maintenu | tourner la caméra et le héros ensemble |
+| Les deux boutons maintenus | avancer |
 | Molette | zoom |
 | B / C / J | sac / profil / journal |
 | M | carte (bouton et signal prêts, la carte reste à faire) |
 | 1 à 4 (ou clic sur la case) | lancer la capacité |
 | Échap | fermer les panneaux |
 
-`J`, `M` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**.
+`J`, `M` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**. L'action `attaquer` (clic gauche) reste déclarée, mais plus rien ne la lit (issue #95).
 
 ---
 
@@ -188,8 +189,8 @@ Player (CharacterBody3D, player.gd, capsule r=0.35 h=1.7)
 ├── CombatJoueur (combat_joueur.gd)
 └── Progression (progression_joueur.gd)
 ```
-- `player.gd` : vitesse 5 m/s, saut 7.5, gravité 18. Animations `Idle_A`, `Walking_A`, `Running_A`, `Jump_Full_Short`. Seul le nœud `Knight` tourne ; le pas chassé ne l'oriente pas.
-- `camera_rig.gd` : pivot A/D (2,5 rad/s), clic droit, zoom de 2 à 8 m, pitch de −60° à +20°.
+- `player.gd` : vitesse 5 m/s, saut 7.5, gravité 18. Animations `Idle_A`, `Walking_A`, `Running_A`, `Jump_Full_Short`. `Walking_Backwards` (marche arrière) vient des squelettes. Le héros a un **cap** (`cap`, `devant()`, `tourner()`) indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. Le pas chassé ne l'oriente pas.
+- `camera_rig.gd` : caméra et souris comme dans WoW. Pivot A/D (2,5 rad/s), zoom de 2 à 8 m, pitch de −60° à +20°, retour derrière le héros quand il se déplace (`vitesse_retour`, `douceur_retour`). L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. Tests : `scripts/test_camera_wow.gd`.
 
 ### Combat
 - **Ressource : une seule, la « mana »** (issue #7), pas d'énergie pour l'instant.
@@ -317,7 +318,7 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 2. **KayKit orienté +Z** : `atan2(direction.x, direction.z)` OK. Si marche à reculons → `decalage_orientation = PI`.
 3. **Animations séparées** : pas dans `Knight.glb` ; chargées depuis d'autres `.glb` et redirigées vers son `Skeleton3D`. Depuis les squelettes, retirer les pistes des os absents.
 4. **SpringArm3D** : le joueur doit rester exclu (`add_excluded_object`, déjà fait).
-5. **`Player` ne tourne jamais** : seul `Knight.rotation.y`.
+5. **`Player` ne tourne jamais** : seul `Knight.rotation.y`. La direction de marche est `cap` dans `player.gd`, ni la caméra ni `Knight`.
 6. **Godot fermé pendant que l'IA écrit** : sinon Ctrl+S sur onglet périmé écrase.
 7. **Swarm / OpenCode v2** : le plugin ne charge plus, utiliser l'agent Build.
 8. **Double dossier ZIP** : vérifier après extraction (Adventurers, Forest ; Medieval à plat).
