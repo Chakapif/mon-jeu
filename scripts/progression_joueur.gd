@@ -1,0 +1,81 @@
+extends Node
+## =============================================================================
+## progression_joueur.gd — Expérience du joueur en jeu
+## =============================================================================
+## Nœud "Progression" de scenes/player.tscn. Il ne stocke ni niveau ni
+## expérience (tout est dans Joueur.personnage), il fait les raccords :
+##   - un ennemi (groupe "ennemis") qui tombe à 0 PV donne de l'expérience,
+##     une seule fois ;
+##   - le bonus de dégâts du niveau est ajouté à l'attaque du joueur ;
+##   - les gains et les montées de niveau vont dans le journal de débogage.
+##
+## Il observe le signal pv_change du Personnage de chaque ennemi : ennemi.gd
+## n'a rien à savoir de l'expérience.
+
+# Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
+@onready var _personnage: Personnage = get_node("/root/Joueur").personnage
+@onready var _combat: Node = get_node_or_null("../CombatJoueur")
+
+var _degats_de_base := 0
+var _ennemis_comptes := {}  # identifiant d'instance -> true
+
+
+func _ready() -> void:
+	_personnage.experience_gagnee.connect(_sur_experience_gagnee)
+	_personnage.niveau_monte.connect(_sur_niveau_monte)
+	if _combat != null:
+		_degats_de_base = _combat.degats
+		_personnage.niveau_change.connect(_appliquer_degats)
+		_appliquer_degats(_personnage.obtenir_niveau())
+	get_tree().node_added.connect(_sur_noeud_ajoute)
+	# Différé : les ennemis placés après le joueur dans la scène ne sont pas prêts.
+	_observer_les_ennemis.call_deferred()
+
+
+func _observer_les_ennemis() -> void:
+	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+		_observer(ennemi)
+
+
+# Un ennemi apparu en cours de partie n'est dans son groupe qu'une fois prêt.
+func _sur_noeud_ajoute(noeud: Node) -> void:
+	if not noeud.is_node_ready():
+		noeud.ready.connect(_observer.bind(noeud), CONNECT_ONE_SHOT)
+
+
+func _observer(noeud: Node) -> void:
+	if not noeud.is_in_group("ennemis"):
+		return
+	var modele: Personnage = noeud.personnage
+	var rappel := _sur_pv_ennemi.bind(noeud.get_instance_id())
+	if modele.est_vivant() and not modele.pv_change.is_connected(rappel):
+		modele.pv_change.connect(rappel)
+
+
+func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int) -> void:
+	if pv > 0 or _ennemis_comptes.has(id_ennemi):
+		return
+	_ennemis_comptes[id_ennemi] = true
+	_personnage.ajouter_experience(Catalogue.experience_par_ennemi())
+
+
+func _appliquer_degats(niveau: int) -> void:
+	var bonus := 0
+	for palier in Catalogue.lister_niveaux().slice(0, niveau):
+		bonus += palier["gain_degats"]
+	_combat.degats = _degats_de_base + bonus
+
+
+func _sur_experience_gagnee(montant: int) -> void:
+	_journaliser("+%d expérience (niveau %d)" % [montant, _personnage.obtenir_niveau()])
+
+
+func _sur_niveau_monte(niveau: int) -> void:
+	_journaliser("niveau %d atteint" % niveau)
+
+
+func _journaliser(message: String) -> void:
+	# Le journal n'existe qu'avec --debug.
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null and debug.module("log") != null:
+		debug.module("log").info("progression", message)
