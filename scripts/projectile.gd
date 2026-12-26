@@ -2,12 +2,15 @@ extends Node3D
 ## =========================================================================
 ## projectile.gd — Projectile en ligne droite (poignard lancé...)
 ## =========================================================================
-## Créé par combat_joueur.gd, qui remplit les variables ci-dessous avec les
-## données de la capacité. Il s'arrête au premier obstacle, blesse celui-ci
-## s'il sait encaisser (subir_degats), et disparaît au bout de sa portée.
+## Créé par combat_joueur.gd (joueur) ou ennemi.gd (tireur), qui remplit les
+## variables ci-dessous avec les données de l'attaque. Il s'arrête au premier
+## obstacle, blesse celui-ci (ennemi ou joueur), et disparaît au bout de sa
+## portée.
 
-## Décor (couche 1) et ennemis (couche 2).
+## Tir du joueur : décor (couche 1) et ennemis (couche 2).
 const MASQUE := 3
+## Tir d'un ennemi : décor et joueur (couche 1). Il traverse les ennemis.
+const MASQUE_ENNEMI := 1
 const Explosion := preload("res://scripts/explosion.gd")
 
 var direction := Vector3.FORWARD
@@ -15,6 +18,7 @@ var vitesse := 0.0
 var portee := 0.0
 var degats := 0
 var chemin_modele := ""
+var masque := MASQUE
 var tireur := RID()  # ne se touche pas lui-même
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
@@ -56,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	var pas := clampf(vitesse * delta, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
-		global_position, arrivee, MASQUE, [tireur] + _traverses)
+		global_position, arrivee, masque, [tireur] + _traverses)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
 		if is_instance_valid(cible) and touche.collider != cible \
