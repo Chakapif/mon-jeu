@@ -1,0 +1,285 @@
+# Socle de données (inventaire, personnage, équipement, sorts, quêtes, sauvegarde)
+
+Ce document décrit les scripts posés AVANT l'inventaire (2.1), les PNJ (2.2), le
+dialogue (2.3), la première quête (2.4) et le combat (2.5), pour que la
+sauvegarde (2.6) n'oblige personne à tout reprendre. Il sert aussi de
+**contrat** pour l'interface graphique (lue par un autre agent en parallèle) :
+ce que chaque script expose ici est l'API à utiliser depuis l'UI.
+
+Aucun fichier existant n'a été modifié. Rien n'est encore enregistré en
+autoload : voir la section [Enregistrement en autoload](#enregistrement-en-autoload-à-faire-plus-tard).
+
+## Vue d'ensemble
+
+```
+Joueur (joueur.gd, à autoloader sous le nom "Joueur")
+├── personnage : Personnage ─────────┐
+│                                    │  Personnage est GÉNÉRIQUE : un futur
+├── inventaire : Inventaire          │  PNJ en aura un aussi (section PNJ).
+└── quetes : GestionnaireQuetes      │
+                                     │
+Personnage (personnage.gd)          │
+├── identité : nom, niveau          ◄┘
+├── stats vitales : PV, mana (avec signaux de changement)
+├── equipement : Equipement
+└── sorts : CarnetSorts
+
+Sauvegarde (sauvegarde.gd, à autoloader sous le nom "Sauvegarde")
+└── sauvegarder(position, Joueur) / charger(Joueur) → user://sauvegarde.json
+```
+
+**Pourquoi Personnage et Joueur sont séparés, sans héritage :** l'identité,
+les PV/mana, l'équipement et les sorts sont communs à n'importe quel
+personnage (joueur ou PNJ). L'inventaire (sac à objets) et la progression
+de quêtes n'ont de sens que pour le joueur. Plutôt que de faire hériter
+Joueur de Personnage (hiérarchie), `joueur.gd` **compose** un `Personnage`
+(accessible via `joueur.personnage`) et y ajoute ses deux champs propres.
+Un futur PNJ fera exactement pareil dans son propre script, sans toucher
+à `personnage.gd`.
+
+## Les scripts, un par un
+
+### `inventaire.gd` → classe globale `Inventaire` (`extends RefCounted`)
+
+Sac d'objets générique (nom → quantité).
+
+- `ajouter(nom: String, quantite: int = 1) -> bool` — refuse (et renvoie
+  `false`) si `quantite <= 0`.
+- `retirer(nom: String, quantite: int = 1) -> bool` — refuse si
+  `quantite <= 0` OU s'il n'y a pas assez en stock.
+- `compter(nom: String) -> int` — 0 si l'objet n'existe pas.
+- `possede(nom: String, quantite: int = 1) -> bool` — la question qu'une
+  quête doit poser (« as-tu 3 champignons ? »), sans connaître le stockage.
+- `vider() -> void`
+- `vers_dictionnaire() -> Dictionary` / `charger_dictionnaire(donnees) -> void`
+  — pour la sauvegarde.
+
+### `equipement.gd` → classe globale `Equipement` (`extends RefCounted`)
+
+Mémorise ce qui est équipé dans chaque emplacement. **Ne connaît aucun
+inventaire** (un PNJ n'en a pas forcément) : c'est du pur rangement.
+
+- `const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]`
+- `equiper_objet(emplacement: String, nom_objet: String) -> bool` — écrase
+  l'ancien contenu de l'emplacement s'il y en avait un (il est perdu si on
+  ne l'a pas récupéré avant avec `retirer_objet`).
+- `retirer_objet(emplacement: String) -> String` — vide l'emplacement et
+  renvoie ce qui y était équipé (`""` si vide).
+- `obtenir(emplacement: String) -> String`
+- `vers_dictionnaire()` / `charger_dictionnaire(donnees)`
+
+### `sort.gd` → classe globale `Sort` (`extends RefCounted`)
+
+Un sort : `id`, `nom`, `cout_mana`, `delai_recharge`. Ne se lance pas tout
+seul (ça viendra avec le combat, 2.5) ; c'est juste la donnée.
+
+- `Sort.new(id, nom, cout_mana, delai_recharge)`
+- `vers_dictionnaire()` / `Sort.depuis_dictionnaire(donnees)` (méthode
+  statique).
+
+### `carnet_sorts.gd` → classe globale `CarnetSorts` (`extends RefCounted`)
+
+Sorts connus + barre de 4 emplacements.
+
+- `apprendre_sort(sort: Sort) -> void`
+- `connait(id_sort: String) -> bool`
+- `obtenir_sort(id_sort: String) -> Sort` (ou `null`)
+- `obtenir_sorts_connus() -> Array` (des `Sort`, pour un futur menu)
+- `placer_dans_barre(emplacement: int, id_sort: String) -> bool` — refuse
+  si l'emplacement est hors de `[0, 3]`, si le sort n'est pas connu, ou
+  **si ce sort occupe déjà un autre emplacement** (jamais deux fois dans
+  la barre).
+- `retirer_de_la_barre(emplacement: int) -> void`
+- `obtenir_barre() -> Array` — 4 entrées, `""` = case vide.
+- `vers_dictionnaire()` / `charger_dictionnaire(donnees)`
+
+### `etat_quete.gd` → classe globale `EtatQuete` (`extends RefCounted`)
+
+L'avancement d'UNE quête : `id`, `nombre_etapes`, `etape_actuelle`,
+`statut` (`EtatQuete.Statut.NON_COMMENCEE / EN_COURS / TERMINEE`) et
+**`recompense_donnee: bool`**, un champ séparé exprès.
+
+- `commencer() -> void`, `avancer_etape() -> void` (passe automatiquement
+  à `TERMINEE` sur la dernière étape), `est_terminee() -> bool`.
+- `donner_recompense() -> bool` — **seule porte d'entrée** pour donner la
+  récompense : renvoie `true` la première fois (c'est à l'appelant de
+  donner la récompense à ce moment-là), `false` ensuite (déjà donnée, ou
+  quête pas terminée). Aucune autre vérification à faire ailleurs dans le
+  jeu : si cette méthode a renvoyé `true` une fois, elle ne le fera plus.
+- `vers_dictionnaire()` / `EtatQuete.depuis_dictionnaire(donnees)`.
+
+### `gestionnaire_quetes.gd` → classe globale `GestionnaireQuetes` (`extends RefCounted`)
+
+Range toutes les quêtes du joueur par identifiant.
+
+- `enregistrer_quete(id_quete: String, nombre_etapes: int = 1) -> EtatQuete`
+- `obtenir_quete(id_quete: String) -> EtatQuete` (ou `null` si jamais
+  enregistrée)
+- `vers_dictionnaire()` / `charger_dictionnaire(donnees)`
+
+### `personnage.gd` → classe globale `Personnage` (`extends RefCounted`)
+
+**Modèle générique**, réutilisable pour le joueur ET un futur PNJ.
+Plusieurs `Personnage` existeront en même temps (un par PNJ) : ce n'est
+**pas** un singleton/autoload.
+
+- `Personnage.new(nom := "Personnage", niveau := 1, pv_max := 20, mana_max := 10)`
+- Identité : `obtenir_nom() / definir_nom(nom)`,
+  `obtenir_niveau() / definir_niveau(niveau)`.
+- PV : `obtenir_pv()`, `obtenir_pv_max()`, `definir_pv(valeur)` (absolu,
+  borné à `[0, pv_max]`), `modifier_pv(delta)` (relatif — dégâts si
+  négatif, soin si positif), `definir_pv_max(valeur)`, `est_vivant()`.
+- Mana : les mêmes méthodes (`obtenir_mana`, `definir_mana`,
+  `modifier_mana`, `definir_mana_max`), bornée à `[0, mana_max]`.
+- Signaux, émis à chaque changement (pour que l'interface s'abonne au lieu
+  d'interroger le modèle à chaque frame) :
+  `nom_change(nom)`, `niveau_change(niveau)`, `pv_change(pv, pv_max)`,
+  `mana_change(mana, mana_max)`.
+- `equipement : Equipement` et `sorts : CarnetSorts` — accès direct,
+  déjà créés par `_init()`.
+- `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
+
+**Important pour l'interface** : ne modifiez jamais `_points_de_vie` *etc.*
+de l'extérieur (ils sont privés, préfixés `_`). Passez toujours par
+`modifier_pv()` / `definir_pv()` *etc.*, qui garantissent les bornes
+`[0, max]` et émettent le signal correspondant.
+
+### `joueur.gd` (`extends Node`, PAS de `class_name`, candidat autoload "Joueur")
+
+Le joueur = un `Personnage` + ce qui lui est propre.
+
+- `personnage : Personnage`, `inventaire : Inventaire`,
+  `quetes : GestionnaireQuetes` — accès direct.
+- `equiper(emplacement: String, nom_objet: String) -> bool` — **c'est ici**
+  qu'est garantie la règle « équiper sort l'objet de l'inventaire » :
+  refuse si l'objet n'est pas dans l'inventaire ; si l'emplacement était
+  déjà occupé, l'ancien objet retourne dans l'inventaire avant.
+- `desequiper(emplacement: String) -> bool` — rend l'objet à l'inventaire.
+- `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
+
+Pas de `class_name` **volontairement** : ce script est destiné à devenir
+l'autoload "Joueur". Si on lui donnait aussi un `class_name Joueur`, Godot
+aurait deux symboles globaux nommés "Joueur" en conflit dès que l'autoload
+serait enregistré. En attendant l'autoload, on l'utilise via :
+
+```gdscript
+const Joueur := preload("res://scripts/joueur.gd")
+var joueur := Joueur.new()
+```
+
+### `sauvegarde.gd` (`extends Node`, PAS de `class_name`, candidat autoload "Sauvegarde")
+
+- `sauvegarder(position: Vector3, joueur: Joueur) -> bool`
+- `charger(joueur: Joueur) -> Dictionary` — remplit `joueur` et renvoie
+  `{"existe": bool, "reussite": bool, "raison": String, "position": Vector3}`.
+  `raison` vaut `"aucune_sauvegarde"`, `"fichier_illisible"`,
+  `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
+  quand `reussite` est faux — jamais de plantage, quel que soit l'état du
+  fichier.
+- `const VERSION_SAUVEGARDE := 1`, `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+
+Écriture **atomique** : `sauvegarder()` écrit d'abord dans
+`user://sauvegarde.json.tmp`, puis renomme ce fichier en
+`sauvegarde.json`. Une coupure de courant pendant l'écriture laisse soit
+l'ancienne sauvegarde intacte, soit le `.tmp` à moitié écrit — jamais la
+sauvegarde finale corrompue.
+
+#### Format du fichier
+
+```json
+{
+	"version": 1,
+	"position": { "x": 12.5, "y": 0.0, "z": -8.25 },
+	"joueur": {
+		"personnage": {
+			"nom": "Alaric",
+			"niveau": 4,
+			"points_de_vie": 25,
+			"points_de_vie_max": 30,
+			"mana": 12,
+			"mana_max": 15,
+			"equipement": { "arme": "epee_rouillee" },
+			"sorts": {
+				"connus": { "boule_de_feu": { "id": "boule_de_feu", "nom": "Boule de feu", "cout_mana": 10, "delai_recharge": 2.0 } },
+				"barre": ["boule_de_feu", "", "", ""]
+			}
+		},
+		"inventaire": { "champignon": 3, "potion": 1 },
+		"quetes": {
+			"trouver_champignons": { "id": "trouver_champignons", "nombre_etapes": 3, "etape_actuelle": 3, "statut": 2, "recompense_donnee": true }
+		}
+	}
+}
+```
+
+`version` est vérifié en premier au chargement : si elle ne correspond pas
+exactement à `VERSION_SAUVEGARDE`, la sauvegarde est refusée proprement
+(`raison = "version_incompatible"`) plutôt que lue à l'aveugle. Le jour où
+le format change, incrémenter `VERSION_SAUVEGARDE` et écrire la migration
+à cet endroit précis de `charger()`.
+
+## Enregistrement en autoload (à faire plus tard)
+
+Ce chantier ne touche pas à `project.godot` (deux autres agents y
+travaillent). Quand ce sera le moment, ajouter ces deux lignes dans sa
+section `[autoload]` (la créer si elle n'existe pas) :
+
+```
+[autoload]
+
+Joueur="*res://scripts/joueur.gd"
+Sauvegarde="*res://scripts/sauvegarde.gd"
+```
+
+Rien d'autre ne doit être autoloadé : `Inventaire`, `Equipement`, `Sort`,
+`CarnetSorts`, `EtatQuete`, `GestionnaireQuetes` et `Personnage` sont des
+**types** (ils ont un `class_name`), utilisables partout dans le projet
+sans import ni autoload, avec `NomDeLaClasse.new(...)`. Une fois les
+autoloads posés, le code du jeu accède aux données via `Joueur.personnage.obtenir_pv()`,
+`Joueur.inventaire.ajouter(...)`, `Sauvegarde.sauvegarder(position_du_joueur, Joueur)`, etc.,
+depuis n'importe quel script, sans `preload`.
+
+## Étendre à un PNJ plus tard (étape 2.2)
+
+Un PNJ se construit sur le **même principe** que `joueur.gd`, sans toucher
+à `personnage.gd` :
+
+```gdscript
+# scripts/pnj.gd (n'existe pas encore)
+extends Node
+var personnage : Personnage        # identité, PV, mana, équipement, sorts : déjà là
+var hostilite : bool = false        # à ajouter le jour venu
+var butin : Inventaire              # son propre "sac" lâché à la mort — PAS celui du joueur
+var lignes_dialogue : Array[String] # ses répliques (étape 2.3)
+```
+
+`hostilite`, `butin` et `lignes_dialogue` n'existent nulle part aujourd'hui :
+rien à faire tant que l'étape 2.2 n'est pas commencée. Ils se greffent sur
+un nouveau script PNJ, exactement comme `inventaire` et `quetes` se
+greffent sur `Personnage` dans `joueur.gd` — jamais dans `personnage.gd`
+lui-même, qui doit rester commun aux deux.
+
+**Ce que la sauvegarde ne garde pas** : `sauvegarde.gd` ne sérialise que
+le `Joueur`, pas les PNJ. Un PNJ repart de son gabarit (ses stats de
+départ définies dans sa scène) à chaque lancement du jeu, il n'est pas
+persisté. Si un jour il faut mémoriser qu'un PNJ précis est mort, ou
+qu'un dialogue a déjà été vu, ce sera une entrée simple ajoutée au JSON
+de sauvegarde (ex. `"monde": {"pnj_morts": ["gobelin_pont"]}`), pas une
+sérialisation complète de chaque PNJ.
+
+## Lancer les tests
+
+```bash
+godot --headless -s res://scripts/test_donnees.gd
+```
+
+(remplacer `godot` par le chemin du binaire si besoin). Affiche `[OK]`/`[ECHEC]`
+pour chaque vérification et un bilan `X / Y tests réussis` à la fin ; sort
+avec le code 1 si un test a échoué, 0 sinon. Les lignes `WARNING`/`ERROR`
+qui apparaissent au milieu de la sortie sont **attendues** : ce sont les
+cas volontairement invalides testés (quantité négative, emplacement
+inconnu, JSON corrompu...), qui doivent être refusés proprement — pas des
+échecs.
+
+Ce fichier reste dans le dépôt : c'est le seul moyen de vérifier ce socle
+sans interface graphique.
