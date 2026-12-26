@@ -1,19 +1,27 @@
 extends CanvasLayer
 ## =============================================================================
-## dialogue.gd — Parler à un PNJ amical : message de touche, panneau, quêtes
+## dialogue.gd — Parler à un PNJ amical : clic droit, panneau, quêtes
 ## =============================================================================
-## Scène scenes/dialogue.tscn, instanciée dans main.tscn. Cherche les nœuds du
-## groupe "pnj_amicaux" près du joueur. Ce qu'on attend d'un tel nœud :
+## Scène scenes/dialogue.tscn, instanciée dans main.tscn. Ce qu'on attend d'un
+## nœud du groupe "pnj_amicaux" :
 ##   id_pnj : String            identifiant dans pnjs.json
 ##   tourner_vers(Vector3)      se tourner vers le joueur
+##   une Area3D "ZoneClic" sur la couche COUCHE_CLIC
 ## Les textes viennent des données (quetes.json, pnjs.json). Aucune branche :
 ## une réplique, et au plus deux boutons.
 ##
-## Touche "interagir" : ouvre et ferme. "pause" (Échap) : ferme. Le panneau
-## arrête la souris, un clic dedans n'attaque donc pas. Les boutons ne prennent
-## pas le focus clavier, sinon la barre d'espace (saut) les presserait.
+## Le clic droit sert aussi à tourner la caméra (camera_rig.gd, qui reçoit les
+## mêmes évènements) : on ne parle que si l'appui est bref et la souris presque
+## immobile. "pause" (Échap) ferme. Le panneau arrête la souris, un clic dedans
+## n'attaque donc pas. Les boutons ne prennent pas le focus clavier, sinon la
+## barre d'espace (saut) les presserait.
 
-const PORTEE := 3.0  # m, à l'horizontale
+const PORTEE := 4.0             # m, à l'horizontale
+const COUCHE_DECOR := 1         # murs, arbres, terrain
+const COUCHE_CLIC := 128        # zones de clic des PNJ
+const APPUI_BREF := 250         # ms
+const MOUVEMENT_MAX := 6.0      # pixels
+const DUREE_TROP_LOIN := 1.5    # s
 
 @onready var invite: Label = $Invite
 @onready var panneau: PanelContainer = $Panneau
@@ -26,6 +34,11 @@ const PORTEE := 3.0  # m, à l'horizontale
 
 var _interlocuteur: Node3D  # PNJ du panneau ouvert, sinon null
 var _quete := ""
+var _souris := Vector2(-1.0, -1.0)  # dernière position connue
+var _vise: Node3D                   # PNJ sous le curseur à l'appui du clic droit
+var _appui := 0                     # instant de cet appui, en ms
+var _mouvement := 0.0               # chemin parcouru par la souris depuis
+var _trop_loin := 0.0               # temps d'affichage restant du message
 
 
 func _ready() -> void:
@@ -46,29 +59,74 @@ func fermer() -> void:
 	_interlocuteur = null
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Le joueur peut marcher pendant le dialogue : trop loin, il se ferme.
 	if est_ouvert() and not _a_portee(_interlocuteur):
 		fermer()
-	var proche := _pnj_proche()
-	invite.visible = proche != null and not est_ouvert()
-	if invite.visible:
-		invite.text = "%s : parler à %s" % [_nom_touche(), _donnees(proche).get("nom", "?")]
+	_trop_loin = maxf(_trop_loin - delta, 0.0)
+	var survole: Node3D = null
+	# Pas de survol pendant qu'on tourne la caméra, ni à travers l'interface.
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and get_viewport().gui_get_hovered_control() == null:
+		survole = _pnj_sous(_souris)
+	invite.visible = _trop_loin > 0.0 or (survole != null and not est_ouvert())
+	if _trop_loin > 0.0:
+		invite.text = "Trop loin"
+	elif invite.visible:
+		invite.text = "%s — Clic droit : parler" % _donnees(survole).get("nom", "?")
+
+
+# _input : voit la souris même au-dessus de l'interface.
+func _input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouseMotion:
+		# Souris capturée (la caméra tourne) : sa position ne veut rien dire.
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			_souris = evenement.position
+		_mouvement += evenement.relative.length()
+
+
+# Un clic droit sur l'interface n'arrive pas ici. Il n'est jamais marqué comme
+# traité : la caméra doit le recevoir aussi.
+func _unhandled_input(evenement: InputEvent) -> void:
+	var clic := evenement as InputEventMouseButton
+	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	if clic.pressed:
+		_vise = _pnj_sous(clic.position)
+		_appui = Time.get_ticks_msec()
+		_mouvement = 0.0
+		return
+	var bref := Time.get_ticks_msec() - _appui < APPUI_BREF and _mouvement <= MOUVEMENT_MAX
+	if bref and is_instance_valid(_vise):
+		if _a_portee(_vise):
+			_ouvrir(_vise)
+		else:
+			_trop_loin = DUREE_TROP_LOIN
+	_vise = null
 
 
 func _unhandled_key_input(evenement: InputEvent) -> void:
-	if evenement.is_action_pressed("interagir") and not evenement.is_echo():
-		if est_ouvert():
-			fermer()
-		else:
-			var proche := _pnj_proche()
-			if proche == null:
-				return
-			_ouvrir(proche)
-		get_viewport().set_input_as_handled()
-	elif evenement.is_action_pressed("pause") and est_ouvert():
+	if evenement.is_action_pressed("pause") and est_ouvert():
 		fermer()
 		get_viewport().set_input_as_handled()
+
+
+# Le PNJ sous ce point de l'écran, ou null. Les murs arrêtent le rayon.
+func _pnj_sous(point: Vector2) -> Node3D:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or point.x < 0.0:
+		return null
+	var depart := camera.project_ray_origin(point)
+	var requete := PhysicsRayQueryParameters3D.create(
+		depart, depart + camera.project_ray_normal(point) * 100.0, COUCHE_DECOR | COUCHE_CLIC)
+	requete.collide_with_areas = true
+	var joueur := _joueur() as CollisionObject3D
+	if joueur != null:
+		requete.exclude = [joueur.get_rid()]
+	var touche := camera.get_world_3d().direct_space_state.intersect_ray(requete)
+	if touche.is_empty():
+		return null
+	var parent: Node = touche.collider.get_parent()
+	return parent as Node3D if parent.is_in_group("pnj_amicaux") else null
 
 
 func _ouvrir(pnj: Node3D) -> void:
@@ -108,14 +166,6 @@ func _sur_rendre() -> void:
 	_afficher()
 
 
-func _pnj_proche() -> Node3D:
-	var meilleur: Node3D = null
-	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
-		if _a_portee(pnj) and (meilleur == null or _distance(pnj) < _distance(meilleur)):
-			meilleur = pnj
-	return meilleur
-
-
 func _a_portee(pnj: Node3D) -> bool:
 	return is_instance_valid(pnj) and _distance(pnj) <= PORTEE
 
@@ -139,13 +189,3 @@ func _donnees_joueur() -> Node:
 
 func _donnees(pnj: Node3D) -> Dictionary:
 	return Catalogue.obtenir_pnj(pnj.id_pnj)
-
-
-# La lettre réellement imprimée sur le clavier pour la touche physique.
-func _nom_touche() -> String:
-	for evenement in InputMap.action_get_events("interagir"):
-		if evenement is InputEventKey:
-			var code: int = evenement.physical_keycode
-			var lettre := DisplayServer.keyboard_get_keycode_from_physical(code)
-			return OS.get_keycode_string(lettre if lettre != KEY_NONE else code)
-	return "?"
