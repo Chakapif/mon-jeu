@@ -117,6 +117,12 @@ func _ready() -> void:
 	for emplacement in emplacements_sorts:
 		emplacement.sort_declenche.connect(_sur_sort_declenche)
 
+	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
+	# cases et les boutons : elle se décale alors vers la gauche.
+	$Racine.resized.connect(_placer_barre_sorts)
+	barre_actions.resized.connect(_placer_barre_sorts)
+
+	_rendre_journal_defilable()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -200,13 +206,55 @@ func _rafraichir_panneau(panneau: Panel) -> void:
 		_peupler_profil()
 
 
+## À appeler quand une quête change (voir main.gd) : un journal ouvert se met
+## à jour tout seul.
+func rafraichir_journal() -> void:
+	if panneau_ouvert == panneau_journal:
+		_peupler_journal()
+
+
+# Plusieurs quêtes ne doivent pas déborder du panneau : la liste défile.
+func _rendre_journal_defilable() -> void:
+	var defilement := ScrollContainer.new()
+	defilement.name = "Defilement"
+	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	liste_quetes.get_parent().add_child(defilement)
+	liste_quetes.reparent(defilement)
+	liste_quetes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
 func _peupler_journal() -> void:
 	for enfant in liste_quetes.get_children():
+		liste_quetes.remove_child(enfant)
 		enfant.queue_free()
-	for quete in fournisseur_donnees.obtenir_quetes():
-		var etiquette := Label.new()
-		etiquette.text = "%s — %s" % [quete.get("titre", "?"), quete.get("etat", "?")]
-		liste_quetes.add_child(etiquette)
+	var terminees: Array[Dictionary] = []
+	var actives := 0
+	var quetes := fournisseur_donnees.obtenir_quetes()
+	for quete in quetes:
+		if quete.get("etat", "") == "terminée":
+			terminees.append(quete)
+			continue
+		actives += 1
+		_ligne_journal(String(quete.get("titre", "?")), 18)
+		for cle in ["description", "donneur", "objectif", "recompense", "consigne"]:
+			if String(quete.get(cle, "")) != "":
+				_ligne_journal(String(quete[cle]))
+	if quetes.is_empty():
+		_ligne_journal("Aucune quête pour le moment.")
+	if not terminees.is_empty():
+		_ligne_journal("Terminées", 18)
+		for quete in terminees:
+			_ligne_journal(String(quete.get("titre", "?")))
+
+
+func _ligne_journal(texte: String, taille := 0) -> void:
+	var etiquette := Label.new()
+	etiquette.text = texte
+	etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if taille > 0:
+		etiquette.add_theme_font_size_override("font_size", taille)
+	liste_quetes.add_child(etiquette)
 
 
 func _peupler_sac() -> void:

@@ -46,6 +46,7 @@
 	},
 	{
 		"id": "lancer_poignards",
+		"guide": true,
 		"nom": "Lancer de poignards",
 		"icone": "res://assets/icones/capacites/lancer_poignards.svg",
 		"type": "physique",
@@ -64,6 +65,7 @@
 	{
 		"_provisoire": "dégâts, coût, recharge, portée et rayon à régler en jouant",
 		"id": "boule_de_feu",
+		"guide": true,
 		"nom": "Boule de feu",
 		"type": "magique",
 		"cout_mana": 30,

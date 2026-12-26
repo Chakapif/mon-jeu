@@ -6,6 +6,7 @@ extends Node
 ## expérience (tout est dans Joueur.personnage), il fait les raccords :
 ##   - un ennemi (groupe "ennemis") qui tombe à 0 PV donne les niveaux et
 ##     l'expérience écrits dans son entrée de PNJ, une seule fois ;
+##   - sa mort compte pour les quêtes en cours, d'après sa famille ;
 ##   - le bonus de dégâts du niveau est ajouté à l'attaque du joueur ;
 ##   - les gains et les montées de niveau vont dans le journal de débogage.
 ##
@@ -45,19 +46,20 @@ func _observer(noeud: Node) -> void:
 	if not noeud.is_in_group("ennemis"):
 		return
 	var modele: Personnage = noeud.personnage
-	var rappel := _sur_pv_ennemi.bind(noeud.get_instance_id(),
-		noeud.niveaux_donnes, noeud.experience_donnee)
+	var rappel := _sur_pv_ennemi.bind(noeud.get_instance_id(), noeud.niveaux_donnes,
+		noeud.experience_donnee, noeud.donnees["famille"])
 	if modele.est_vivant() and not modele.pv_change.is_connected(rappel):
 		modele.pv_change.connect(rappel)
 
 
 func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
-		experience: int) -> void:
+		experience: int, famille: String) -> void:
 	if pv > 0 or _ennemis_comptes.has(id_ennemi):
 		return
 	_ennemis_comptes[id_ennemi] = true
 	_personnage.gagner_niveaux(niveaux)
 	_personnage.ajouter_experience(experience)
+	get_node("/root/Joueur").quetes.noter_mort(famille)
 
 
 func _appliquer_degats(niveau: int) -> void:
