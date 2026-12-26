@@ -21,10 +21,7 @@ extends Node
 
 const Joueur := preload("res://scripts/joueur.gd")
 
-const NOM_FICHIER := "sauvegarde.json"
-const NOM_FICHIER_TEMPORAIRE := "sauvegarde.json.tmp"
-const CHEMIN_SAUVEGARDE := "user://" + NOM_FICHIER
-const CHEMIN_TEMPORAIRE := "user://" + NOM_FICHIER_TEMPORAIRE
+const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
 ## Version du format de sauvegarde. À incrémenter dès que la structure du
 ## fichier change, pour pouvoir détecter (et migrer, un jour) les anciennes
@@ -32,11 +29,17 @@ const CHEMIN_TEMPORAIRE := "user://" + NOM_FICHIER_TEMPORAIRE
 ##   1 : format d'origine
 ##   2 : ajout de la classe du personnage et du type des capacités
 ##   3 : ajout de l'expérience
-const VERSION_SAUVEGARDE := 3
-## Les versions 1 et 2 se lisent encore : les champs absents prennent une valeur
-## sûre (voir Personnage.charger_dictionnaire, Sort.depuis_dictionnaire et
-## _convertir ci-dessous).
+##   4 : les capacités ne sont plus que des identifiants ; le sac et
+##       l'équipement contiennent des identifiants d'objets, plus des noms
+const VERSION_SAUVEGARDE := 4
+## Les versions 1 à 3 se lisent encore : les champs absents prennent une valeur
+## sûre (voir Personnage.charger_dictionnaire) et le reste est converti par
+## _convertir ci-dessous.
 const VERSION_MINIMALE := 1
+
+## Fichier lu et écrit. Les tests le changent AVANT tout accès, pour ne jamais
+## toucher à la partie du joueur.
+var chemin: String = CHEMIN_SAUVEGARDE
 
 
 ## Écrit la sauvegarde. Écrit d'abord dans un fichier temporaire, puis le
@@ -49,23 +52,19 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		"joueur": joueur.vers_dictionnaire(),
 	}
 
-	var fichier := FileAccess.open(CHEMIN_TEMPORAIRE, FileAccess.WRITE)
+	var chemin_temporaire := chemin + ".tmp"
+	var fichier := FileAccess.open(chemin_temporaire, FileAccess.WRITE)
 	if fichier == null:
 		push_error(
 			"sauvegarde.gd : impossible de créer %s (erreur %d)"
-			% [CHEMIN_TEMPORAIRE, FileAccess.get_open_error()]
+			% [chemin_temporaire, FileAccess.get_open_error()]
 		)
 		return false
 
 	fichier.store_string(JSON.stringify(donnees, "\t"))
 	fichier.close()
 
-	var dossier := DirAccess.open("user://")
-	if dossier == null:
-		push_error("sauvegarde.gd : impossible d'accéder à user://")
-		return false
-
-	var erreur := dossier.rename(NOM_FICHIER_TEMPORAIRE, NOM_FICHIER)
+	var erreur := DirAccess.rename_absolute(chemin_temporaire, chemin)
 	if erreur != OK:
 		push_error("sauvegarde.gd : impossible de finaliser la sauvegarde (erreur %d)" % erreur)
 		return false
@@ -90,17 +89,17 @@ func charger(joueur: Joueur) -> Dictionary:
 		"position": Vector3.ZERO,
 	}
 
-	if not FileAccess.file_exists(CHEMIN_SAUVEGARDE):
+	if not FileAccess.file_exists(chemin):
 		resultat["raison"] = "aucune_sauvegarde"
 		return resultat
 
 	resultat["existe"] = true
 
-	var fichier := FileAccess.open(CHEMIN_SAUVEGARDE, FileAccess.READ)
+	var fichier := FileAccess.open(chemin, FileAccess.READ)
 	if fichier == null:
 		push_warning(
 			"sauvegarde.gd : impossible d'ouvrir %s (erreur %d)"
-			% [CHEMIN_SAUVEGARDE, FileAccess.get_open_error()]
+			% [chemin, FileAccess.get_open_error()]
 		)
 		resultat["raison"] = "fichier_illisible"
 		return resultat
@@ -150,4 +149,55 @@ func _convertir(joueur: Dictionary, version: int) -> Dictionary:
 	# Avant la 3 : pas d'expérience. Le niveau est gardé, l'expérience part de 0.
 	if version < 3 and typeof(joueur.get("personnage")) == TYPE_DICTIONARY:
 		joueur["personnage"]["experience"] = 0
+	if version < 4:
+		_convertir_capacites(joueur)
+		_convertir_objets(joueur)
 	return joueur
+
+
+## Avant la 4 : "connus" recopiait toutes les données de chaque capacité. On n'en
+## garde que les identifiants (les clés).
+func _convertir_capacites(joueur: Dictionary) -> void:
+	var personnage = joueur.get("personnage")
+	if typeof(personnage) != TYPE_DICTIONARY:
+		return
+	var sorts = personnage.get("sorts")
+	if typeof(sorts) == TYPE_DICTIONARY and typeof(sorts.get("connus")) == TYPE_DICTIONARY:
+		sorts["connus"] = sorts["connus"].keys()
+
+
+## Avant la 4 : le sac et l'équipement contenaient des noms d'objets. Un nom
+## introuvable ne peut pas être gardé : il est retiré et écrit dans les journaux.
+func _convertir_objets(joueur: Dictionary) -> void:
+	var inventaire = joueur.get("inventaire")
+	if typeof(inventaire) == TYPE_DICTIONARY:
+		var converti := {}
+		for nom in inventaire:
+			var id_objet := _id_objet(nom)
+			if id_objet == "":
+				push_warning("sauvegarde.gd : objet introuvable '%s' (quantité %d), retiré du sac" % [nom, int(inventaire[nom])])
+				continue
+			converti[id_objet] = int(converti.get(id_objet, 0)) + int(inventaire[nom])
+		joueur["inventaire"] = converti
+
+	var personnage = joueur.get("personnage")
+	if typeof(personnage) != TYPE_DICTIONARY or typeof(personnage.get("equipement")) != TYPE_DICTIONARY:
+		return
+	var equipement: Dictionary = personnage["equipement"]
+	for emplacement in equipement.keys():
+		var nom := String(equipement[emplacement])
+		var id_objet := _id_objet(nom)
+		if id_objet == "":
+			push_warning("sauvegarde.gd : objet introuvable '%s', retiré de l'emplacement '%s'" % [nom, emplacement])
+			equipement.erase(emplacement)
+		else:
+			equipement[emplacement] = id_objet
+
+
+## Identifiant correspondant à [param nom] (déjà un identifiant, ou le nom d'un
+## objet : le premier du catalogue s'ils sont plusieurs à le porter), sinon "".
+func _id_objet(nom: String) -> String:
+	if not Catalogue.obtenir_objet(nom).is_empty():
+		return nom
+	var trouves := Catalogue.filtrer_objets(func(objet): return objet["nom"] == nom)
+	return "" if trouves.is_empty() else trouves[0]["id"]

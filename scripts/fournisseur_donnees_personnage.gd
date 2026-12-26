@@ -40,7 +40,8 @@ extends RefCounted
 ##      les deux affichages seront alors automatiquement synchronisés.
 ##
 ## 3) obtenir_inventaire() -> Array[Dictionary]
-##      [ { "nom": String, "quantite": int }, ... ]
+##      [ { "nom": String, "quantite": int, "icone": String }, ... ]
+##      "icone" est un chemin res:// ; absent ou vide, le sac affiche le nom.
 ##
 ## 4) obtenir_equipement() -> Dictionary
 ##      { "arme": String, "bouclier": String, "casque": String, "torse": String }
