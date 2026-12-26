@@ -25,15 +25,20 @@ func _lancer() -> void:
 	_verifier(_barre.value == 0 and _barre.etiquette_niveau.text == "Niveau 1"
 		and not message.visible, "au départ : " + _etat())
 
+	# Un squelette donne 1 niveau : l'expérience en cours est gardée.
+	p.ajouter_experience(40)
+	_verifier(_barre.value == 40 and _barre.max_value == p.obtenir_experience_requise()
+		and not message.visible, "après 40 d'expérience : " + _etat())
+
 	ennemis[0].subir_degats(ennemis[0].pv_max)
-	_verifier(_barre.value == p.obtenir_experience() and _barre.value > 0
-		and _barre.max_value == p.obtenir_experience_requise() and not message.visible,
-		"après la mort d'un ennemi : " + _etat())
+	_verifier(_barre.value == 40 and _barre.max_value == p.obtenir_experience_requise()
+		and _barre.etiquette_niveau.text == "Niveau 2" and message.visible,
+		"après la mort d'un squelette : " + _etat())
 
 	p.ajouter_experience(p.obtenir_experience_requise() - p.obtenir_experience() + 7)
 	_verifier(_barre.value == 7 and _barre.max_value == p.obtenir_experience_requise()
-		and _barre.etiquette_niveau.text == "Niveau 2"
-		and message.visible and message.text == "Niveau 2"
+		and _barre.etiquette_niveau.text == "Niveau 3"
+		and message.visible and message.text == "Niveau 3"
 		and message.mouse_filter == Control.MOUSE_FILTER_IGNORE and not paused,
 		"après une montée : %s, message « %s »" % [_etat(), message.text])
 	await create_timer(_barre.DUREE_MESSAGE + 0.3).timeout
