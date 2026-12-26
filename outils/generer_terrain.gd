@@ -24,6 +24,34 @@ extends SceneTree
 const TerrainLib = preload("res://outils/terrain_lib.gd")
 const TerrainModifs = preload("res://outils/terrain_modifs.gd")
 
+## Identifiants ecrits dans terrain.tscn. Godot les tire au hasard a chaque
+## enregistrement : on les fixe (aux valeurs de la scene versionnee) pour que
+## regenerer sans rien changer redonne le meme fichier. Un nouveau noeud ou une
+## nouvelle ressource doit recevoir son entree ici.
+const ID_NOEUDS := {
+	"Terrain": 344760072,
+	"Sol": 745020327,
+	"Mesh": 364599558,
+	"Collision": 1504699599,
+	"Eau": 65907644,
+	"MursInvisibles": 641303014,
+	"Mur_Nord": 488500728,
+	"Mur_Sud": 1549217279,
+	"Mur_Ouest": 149882203,
+	"Mur_Est": 509366552,
+}
+const ID_RESSOURCES := {
+	"Mesh": "1_a0ket",
+	"Collision": "2_tw12r",
+	"Shader": "3_xqm8g",
+	"Eau": "4_l86fn",
+	"Materiau_Eau": "ShaderMaterial_0abrf",
+	"Mur_Nord": "BoxShape3D_23udb",
+	"Mur_Sud": "BoxShape3D_t5u1y",
+	"Mur_Ouest": "BoxShape3D_4h6kj",
+	"Mur_Est": "BoxShape3D_e80jd",
+}
+
 func _get_arg(args: PackedStringArray, cle: String, defaut: String) -> String:
 	for a in args:
 		if a.begins_with(cle + "="):
@@ -156,6 +184,13 @@ func _init() -> void:
 	}
 	if eau_mesh != null:
 		checksum["eau_sha256"] = TerrainLib.empreinte(chemin_eau_res)
+	# Si rien n'a change, on garde la date precedente : le fichier reste identique.
+	var inchange := true
+	for cle in checksum:
+		if cle != "genere_le" and checksum[cle] != checksum_existant.get(cle):
+			inchange = false
+	if inchange:
+		checksum["genere_le"] = checksum_existant.get("genere_le", checksum["genere_le"])
 	var cf2 := FileAccess.open(chemin_checksum, FileAccess.WRITE)
 	cf2.store_string(JSON.stringify(checksum, "  "))
 	cf2.close()
@@ -163,6 +198,28 @@ func _init() -> void:
 	print("=== GENERATION TERMINEE ===")
 	print("mesh=", chemin_mesh, " collision=", chemin_collision, (" eau=" + chemin_eau_res if eau_mesh != null else " (pas d'eau)"), " scene=", chemin_scene)
 	quit()
+
+## Fixe l'identifiant sous lequel une ressource externe sera citee dans la scene.
+func _fixer_id_externe(res: Resource, chemin_scene: String, nom: String) -> void:
+	res.set_id_for_path(ProjectSettings.localize_path(chemin_scene), ID_RESSOURCES[nom])
+
+## Remplace les unique_id des noeuds dans le texte de la scene enregistree :
+## Godot ne permet pas de les choisir avant l'enregistrement.
+func _fixer_ids_noeuds(chemin_scene: String) -> void:
+	var texte := FileAccess.get_file_as_string(chemin_scene)
+	var motif := RegEx.create_from_string("(\\[node name=\"([^\"]+)\"[^\\n]*unique_id=)\\d+")
+	var resultat := ""
+	var fin := 0
+	for m in motif.search_all(texte):
+		var nom := m.get_string(2)
+		if not ID_NOEUDS.has(nom):
+			push_warning("noeud sans identifiant fixe dans ID_NOEUDS : " + nom)
+			continue
+		resultat += texte.substr(fin, m.get_start() - fin) + m.get_string(1) + str(ID_NOEUDS[nom])
+		fin = m.get_end()
+	var fichier := FileAccess.open(chemin_scene, FileAccess.WRITE)
+	fichier.store_string(resultat + texte.substr(fin))
+	fichier.close()
 
 func _ecrire_scene(chemin_scene: String, chemin_mesh: String, chemin_collision: String, chemin_eau_res: String, eau_cfg: Dictionary) -> void:
 	var root := Node3D.new()
@@ -174,11 +231,13 @@ func _ecrire_scene(chemin_scene: String, chemin_mesh: String, chemin_collision: 
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
 	mi.mesh = load(chemin_mesh)
+	_fixer_id_externe(mi.mesh, chemin_scene, "Mesh")
 	body.add_child(mi)
 	mi.owner = root
 	var col := CollisionShape3D.new()
 	col.name = "Collision"
 	col.shape = load(chemin_collision)
+	_fixer_id_externe(col.shape, chemin_scene, "Collision")
 	body.add_child(col)
 	col.owner = root
 
@@ -186,11 +245,14 @@ func _ecrire_scene(chemin_scene: String, chemin_mesh: String, chemin_collision: 
 		var eau := MeshInstance3D.new()
 		eau.name = "Eau"
 		eau.mesh = load(chemin_eau_res)
+		_fixer_id_externe(eau.mesh, chemin_scene, "Eau")
 		var mat := ShaderMaterial.new()
 		mat.resource_name = "Materiau_Eau"
+		mat.resource_scene_unique_id = ID_RESSOURCES["Materiau_Eau"]
 		var chemin_shader: String = eau_cfg.get("shader", "res://scripts/eau.gdshader")
 		if ResourceLoader.exists(chemin_shader):
 			mat.shader = load(chemin_shader)
+			_fixer_id_externe(mat.shader, chemin_scene, "Shader")
 		else:
 			push_error("shader d'eau introuvable : " + chemin_shader)
 		var params: Dictionary = eau_cfg.get("parametres_shader", {})
@@ -222,6 +284,7 @@ func _ecrire_scene(chemin_scene: String, chemin_mesh: String, chemin_collision: 
 		cs.name = wd[0]
 		var bs := BoxShape3D.new()
 		bs.size = wd[2]
+		bs.resource_scene_unique_id = ID_RESSOURCES[wd[0]]
 		cs.shape = bs
 		cs.position = wd[1]
 		walls.add_child(cs)
@@ -230,4 +293,5 @@ func _ecrire_scene(chemin_scene: String, chemin_mesh: String, chemin_collision: 
 	var packed := PackedScene.new()
 	packed.pack(root)
 	ResourceSaver.save(packed, chemin_scene)
+	_fixer_ids_noeuds(chemin_scene)
 	root.free()
