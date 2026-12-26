@@ -31,6 +31,8 @@ signal sort_demande(index: int)
 
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
+const TAILLE_ICONE_SAC := Vector2(48, 48)
+
 const NOMS_EMPLACEMENTS_EQUIPEMENT := ["arme", "bouclier", "casque", "torse"]
 const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 	"arme": "Arme",
@@ -182,9 +184,41 @@ func _peupler_sac() -> void:
 	for enfant in grille_objets.get_children():
 		enfant.queue_free()
 	for objet in fournisseur_donnees.obtenir_inventaire():
+		grille_objets.add_child(_creer_case_objet(objet))
+
+
+## L'icône de l'objet, quantité en surimpression et nom en info-bulle ; sans
+## icône utilisable, le nom en texte.
+func _creer_case_objet(objet: Dictionary) -> Control:
+	var nom := String(objet.get("nom", "?"))
+	var quantite := int(objet.get("quantite", 0))
+	var chemin := String(objet.get("icone", ""))
+	var texture: Texture2D = null
+	if chemin != "" and ResourceLoader.exists(chemin):
+		texture = load(chemin) as Texture2D
+	if texture == null:
 		var etiquette := Label.new()
-		etiquette.text = "%s  x%d" % [objet.get("nom", "?"), int(objet.get("quantite", 0))]
-		grille_objets.add_child(etiquette)
+		etiquette.text = "%s  x%d" % [nom, quantite]
+		return etiquette
+
+	var icone := TextureRect.new()
+	icone.texture = texture
+	icone.custom_minimum_size = TAILLE_ICONE_SAC
+	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icone.tooltip_text = "%s  x%d" % [nom, quantite]
+	icone.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var etiquette_quantite := Label.new()
+	etiquette_quantite.text = "x%d" % quantite
+	etiquette_quantite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	etiquette_quantite.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	etiquette_quantite.add_theme_constant_override("outline_size", 4)
+	etiquette_quantite.add_theme_color_override("font_outline_color", Color.BLACK)
+	icone.add_child(etiquette_quantite)
+	etiquette_quantite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return icone
 
 
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées
