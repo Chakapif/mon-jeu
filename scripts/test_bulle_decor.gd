@@ -183,9 +183,22 @@ func _tester_course_en_foret() -> void:
 	_verifier(heurts >= 6, "course en forêt : le test atteint bien des troncs (%d)" % heurts)
 
 
+## Les squelettes apparaissent et disparaissent selon la distance : on ne compte
+## que le décor (enfants internes compris).
+func _noeuds_decor() -> int:
+	var total := 0
+	for nom in ["Decors", "DecorsForest", "ForestFar", "DecorsCollines"]:
+		var pile: Array[Node] = [_scene.get_node(nom)]
+		while not pile.is_empty():
+			var noeud: Node = pile.pop_back()
+			total += 1
+			pile.append_array(noeud.get_children(true))
+	return total
+
+
 func _tester_tour_de_carte() -> void:
 	_joueur.set_physics_process(false)
-	var avant := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	var avant := _noeuds_decor()
 	var pire_script := 0.0
 	var pire_physique := 0.0
 	for i in 144:
@@ -196,8 +209,8 @@ func _tester_tour_de_carte() -> void:
 		await physics_frame
 		pire_script = maxf(pire_script, Performance.get_monitor(Performance.TIME_PROCESS))
 		pire_physique = maxf(pire_physique, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS))
-	var apres := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
-	_verifier(avant == apres, "tour de la carte : nombre de nœuds stable (%d puis %d)" % [avant, apres])
+	var apres := _noeuds_decor()
+	_verifier(avant == apres, "tour de la carte : nombre de nœuds du décor stable (%d puis %d)" % [avant, apres])
 	print("pire image du tour : scripts %.2f ms, physique %.2f ms (indicatif)" % [pire_script * 1000.0, pire_physique * 1000.0])
 	_verifier(not _bulle.is_processing() and not _bulle.is_physics_processing(),
 		"bulle_decor.gd n'exécute rien à chaque image")
