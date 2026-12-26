@@ -1,0 +1,7 @@
+- Réponds en français, simplement : je suis débutant.
+- Lis MON_JEU_CONTEXT.md avant une nouvelle étape.
+- Commence par git status.
+- Une petite étape : plan court, attends mon accord, puis code.
+- Ne modifie pas ce qui est validé sans ma demande.
+- Après 2 échecs, arrête-toi et explique.
+- Ne fais jamais de commit avant que j'aie testé.
