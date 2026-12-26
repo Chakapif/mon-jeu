@@ -364,6 +364,8 @@ static func _charger_classes() -> Dictionary:
 			"points_de_vie": int(c.points_de_vie),
 			"mana": int(c.mana),
 			"capacites": c.capacites,
+			# Nombre de cases de la barre d'action.
+			"emplacements_barre": int(c.get("emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)),
 		}
 	return dict
 
@@ -375,8 +377,9 @@ static func _charger_capacites() -> Dictionary:
 		# combat_joueur.gd). Seuls les entiers sont recastés.
 		var entree: Dictionary = c.duplicate()
 		entree["cout_mana"] = int(c.cout_mana)
-		if entree.has("degats"):
-			entree["degats"] = int(c.degats)
+		for champ in ["degats", "degats_explosion"]:
+			if entree.has(champ):
+				entree[champ] = int(c[champ])
 		dict[c.id] = entree
 	return dict
 

@@ -34,6 +34,8 @@ extends "res://scripts/pnj.gd"
 
 ## Émis une fois, à la mort.
 signal mort
+## Émis quand un coup s'abat ou qu'un tir part, qu'il touche ou non.
+signal coup_donne
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
@@ -269,6 +271,8 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 	if _impact_dans >= 0.0:
 		# Un coup est parti : on attend le moment de l'impact.
 		_impact_dans -= delta
+		if _impact_dans < 0.0:
+			coup_donne.emit()
 		if _impact_dans < 0.0 and a_portee:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
@@ -288,6 +292,7 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	if _impact_dans >= 0.0:
 		_impact_dans -= delta
 		if _impact_dans < 0.0 and _voit_joueur():
+			coup_donne.emit()
 			_tirer()
 	elif not a_portee:
 		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.
