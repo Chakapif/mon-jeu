@@ -1,0 +1,29 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "raretes",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "nom": {
+    "type": "string"
+   },
+   "chance": {
+    "type": "integer"
+   },
+   "multiplicateur": {
+    "type": "number"
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id",
+   "nom",
+   "chance",
+   "multiplicateur"
+  ]
+ }
+}

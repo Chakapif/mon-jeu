@@ -1,0 +1,26 @@
+[
+ {
+  "id": "commun",
+  "nom": "Commun",
+  "chance": 60,
+  "multiplicateur": 1.0
+ },
+ {
+  "id": "peu_commun",
+  "nom": "Peu commun",
+  "chance": 28,
+  "multiplicateur": 1.25
+ },
+ {
+  "id": "rare",
+  "nom": "Rare",
+  "chance": 10,
+  "multiplicateur": 1.6
+ },
+ {
+  "id": "epique",
+  "nom": "Épique",
+  "chance": 2,
+  "multiplicateur": 2.2
+ }
+]
