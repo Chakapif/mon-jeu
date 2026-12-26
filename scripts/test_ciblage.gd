@@ -31,6 +31,7 @@ func _lancer() -> void:
 	await _tester_obstacles()
 	await _tester_refus()
 	await _tester_perte()
+	await _tester_retrait()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -192,6 +193,46 @@ func _tester_perte() -> void:
 		"gardée à 30 m, perdue à 45 m")
 
 
+## La bulle retire un ennemi en le libérant (free) : ni erreur, ni cible fantôme.
+func _tester_retrait() -> void:
+	for id in ["coup_rapide", "lancer_poignards", "boule_de_feu", "foudre"]:
+		# Pendant le geste, puis, pour les projectiles, pendant le vol.
+		var moments := [0.1]
+		if id in ["lancer_poignards", "boule_de_feu"]:
+			moments.append(Catalogue.obtenir_capacite(id)["delai_impact"] + 0.1)
+		for moment in moments:
+			await _charger()
+			var vise := _placer(0, Vector3(0.0, 0.0, -1.5 if id == "coup_rapide" else -10.0))
+			await _attendre(0.1)
+			_ciblage.choisir(vise)
+			var parti: bool = _combat.lancer(id)
+			await _attendre(moment)
+			vise.free()
+			await _attendre(2.0)
+			_verifier(parti and _ciblage.cible_actuelle() == null and _perdues == 1
+				and not _ciblage._anneau.visible and not _ciblage._cadre.cadre.visible
+				and get_nodes_in_group("projectiles_joueur").is_empty(),
+				"%s, cible retirée après %.1f s : cible perdue, rien ne reste en vol" % [id, moment])
+			var autre := _placer(1, Vector3(0.0, 0.0, -1.5))
+			await _attendre(3.0)
+			_ciblage.choisir(autre)
+			_verifier(_ciblage.cible_actuelle() == autre, "on peut ensuite en désigner une autre")
+
+	# Retirée entre l'appui et le relâchement du clic droit.
+	await _charger()
+	var fantome := _placer(0, Vector3(0.0, 0.0, -7.0))
+	await _attendre(0.2)
+	var ou := _point(fantome)
+	_bouton_droit(ou, true)
+	await process_frame
+	fantome.free()
+	await process_frame
+	_bouton_droit(ou, false)
+	await process_frame
+	_verifier(_ciblage.cible_actuelle() == null and _changees == 0,
+		"ennemi retiré pendant le clic : aucune cible")
+
+
 ## Scène neuve : le joueur sur la plateforme, les ennemis immobiles et au loin.
 func _charger() -> void:
 	if _scene != null:
@@ -199,6 +240,8 @@ func _charger() -> void:
 	_personnage().restaurer_tout()
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
+	# Sans la bulle : les squelettes écartés au loin doivent rester en scène.
+	_scene.get_node("BulleEnnemis").set_physics_process(false)
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_ciblage = _joueur.get_node("Ciblage")
