@@ -51,7 +51,8 @@ func _lancer() -> void:
 		"second monstre : ennemi, avec ses animations")
 	var avant := p.obtenir_experience()
 	sbire.subir_degats(30)
-	_verifier(not sbire.est_vivant() and p.obtenir_experience() == avant + 20,
+	_verifier(not sbire.est_vivant() and p.obtenir_experience() == avant + 20
+		and p.obtenir_niveau() == 1,
 		"expérience du PNJ tué : %d -> %d" % [avant, p.obtenir_experience()])
 
 	var marchand: Node = load("res://scenes/pnj.tscn").instantiate()

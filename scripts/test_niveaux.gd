@@ -23,6 +23,7 @@ func _lancer() -> void:
 	_tester_table()
 	_tester_experience()
 	_tester_gains()
+	_tester_niveaux_donnes()
 	_tester_sauvegarde()
 	await _tester_en_jeu()
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
@@ -48,14 +49,9 @@ func _tester_table() -> void:
 	_verifier(table[0]["seuil"] == 0 and croissants, "seuils partant de 0, strictement croissants")
 	_verifier(table.all(func(p): return p.gain_pv == 0 and p.gain_mana == 0 and p.gain_degats == 0),
 		"gains de PV, mana et dégâts à zéro partout")
-	_verifier(_xp_squelette() > 0, "expérience du squelette : %d" % _xp_squelette())
-	for niveau in [2, 10, 30, 60]:
-		print("     niveau %d : %d squelettes" % [niveau,
-			ceili(float(Catalogue.obtenir_palier(niveau)["seuil"]) / _xp_squelette())])
-
-
-func _xp_squelette() -> int:
-	return Catalogue.obtenir_pnj("squelette_guerrier")["experience_donnee"]
+	var squelette := Catalogue.obtenir_pnj("squelette_guerrier")
+	_verifier(squelette["niveaux_donnes"] == 1 and squelette["experience_donnee"] == 0,
+		"squelette : 1 niveau par mort, pas d'expérience")
 
 
 func _etat(p: Personnage) -> String:
@@ -97,6 +93,25 @@ func _tester_experience() -> void:
 	mort.restaurer_tout()
 	_verifier(mort.obtenir_niveau() == 2 and mort.obtenir_experience() == 50,
 		"mort puis retour, rien de perdu : " + _etat(mort))
+
+
+func _tester_niveaux_donnes() -> void:
+	var p := Personnage.new()
+	var montees: Array[int] = []
+	p.niveau_monte.connect(func(n): montees.append(n))
+	p.ajouter_experience(60)
+	p.gagner_niveaux(3)
+	_verifier(p.obtenir_niveau() == 4 and p.obtenir_experience() == 60 and montees == [2, 3, 4],
+		"3 niveaux donnés : %s, montées %s" % [_etat(p), montees])
+	p.definir_niveau(59)
+	p.ajouter_experience(40)
+	montees.clear()
+	p.gagner_niveaux(5)
+	_verifier(p.obtenir_niveau() == 60 and p.obtenir_experience() == 0
+		and p.obtenir_experience_requise() == 0 and montees == [60],
+		"5 niveaux depuis le 59 : " + _etat(p))
+	p.gagner_niveaux(1)
+	_verifier(p.obtenir_niveau() == 60 and montees == [60], "au niveau 60, rien ne bouge")
 
 
 ## Change la table en mémoire seulement, puis la relit.
@@ -156,23 +171,19 @@ func _tester_en_jeu() -> void:
 
 	var e: Node = ennemis[0]
 	e.subir_degats(1)
-	_verifier(p.obtenir_experience() == 0, "ennemi blessé : " + _etat(p))
-	var avant := _etat(p)
+	_verifier(p.obtenir_niveau() == 1, "ennemi blessé : " + _etat(p))
 	e.subir_degats(e.pv_max)
-	_verifier(not e.est_vivant() and p.obtenir_niveau() == 1
-		and p.obtenir_experience() == _xp_squelette(),
-		"ennemi tué : %s -> %s" % [avant, _etat(p)])
+	_verifier(not e.est_vivant() and p.obtenir_niveau() == 2,
+		"1 squelette tué : " + _etat(p))
 	e.subir_degats(100)
 	e.personnage.modifier_pv(-1)  # le modèle réémet 0 PV
-	_verifier(p.obtenir_experience() == _xp_squelette(), "le même corps ne redonne rien")
+	_verifier(p.obtenir_niveau() == 2, "le même corps ne redonne rien")
 
 	# Un ennemi apparu en cours de partie compte aussi.
 	var nouveau: Node = load("res://scenes/ennemi.tscn").instantiate()
 	scene.get_node("Ennemis").add_child(nouveau)
-	avant = _etat(p)
 	nouveau.subir_degats(nouveau.pv_max)
-	_verifier(p.obtenir_niveau() == 2 and p.obtenir_experience() == 0,
-		"ennemi apparu ensuite, tué : %s -> %s" % [avant, _etat(p)])
+	_verifier(p.obtenir_niveau() == 3, "ennemi apparu ensuite, tué : " + _etat(p))
 
 	await _tester_capacites(scene, p, ennemis)
 	Catalogue.recharger()
@@ -185,19 +196,23 @@ func _tester_capacites(scene: Node, p: Personnage, ennemis: Array) -> void:
 	for ennemi in scene.get_node("Ennemis").get_children():
 		ennemi.set_physics_process(false)  # ils ne bougent plus, mais restent touchables
 	var gains: Array[int] = []
-	p.experience_gagnee.connect(func(n): gains.append(n))
+	p.niveau_monte.connect(func(n): gains.append(n))
 	var essais := [["coup_puissant", 1.5, ennemis[1]], ["lancer_poignards", 6.0, ennemis[2]]]
 
 	for essai in essais:
 		var cible: Node = essai[2]
 		cible.personnage.definir_pv(10)
 		gains.clear()
+		var attendu := p.obtenir_niveau() + 1
 		await _lancer_sur(scene, essai[0], cible, essai[1])
 		var tue: bool = not cible.est_vivant()
 		cible.subir_degats(100)
 		await _lancer_sur(scene, essai[0], cible, essai[1])
-		_verifier(tue and gains == [_xp_squelette()],
-			"tué par %s : gains %s (une seule fois)" % [essai[0], gains])
+		_verifier(tue and gains == [attendu],
+			"tué par %s : niveaux gagnés %s (une seule fois)" % [essai[0], gains])
+
+	# Le quatrième squelette : 1 ennemi apparu + 4 posés, à partir du niveau 1.
+	_verifier(p.obtenir_niveau() == 5, "3 squelettes posés + 1 apparu tués : " + _etat(p))
 
 	# Une valeur non nulle, au niveau 2 de la table, pour la frappe et le projectile.
 	Catalogue.obtenir_palier(2)["gain_degats"] = 4
