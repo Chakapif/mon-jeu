@@ -12,3 +12,29 @@ func _ready() -> void:
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
+	_raccorder_cartes()
+
+
+## Minimap et grande carte.
+func _raccorder_cartes() -> void:
+	var depart := Vector2($SpawnPoint.position.x, $SpawnPoint.position.z)
+	# Le centre du château : le milieu de ses éléments.
+	var emprise := AABB($Chateau.get_child(0).global_position, Vector3.ZERO)
+	for element in $Chateau.get_children():
+		emprise = emprise.expand(element.global_position)
+	var chateau := Vector2(emprise.get_center().x, emprise.get_center().z)
+	$Minimap/ZoneMinimap/Cadre/Bord/Vue.configurer($Player, depart, chateau)
+	$Carte.configurer($Player, depart, chateau)
+
+	# Le bouton et la touche de la carte sont dans le HUD.
+	if $Hud.has_signal("carte_demandee"):
+		$Hud.connect("carte_demandee", $Carte.basculer)
+	# Un seul panneau à la fois, carte comprise.
+	$Carte.ouverte.connect(func() -> void:
+		if $Hud.has_method("_fermer_tous_les_panneaux"):
+			$Hud._fermer_tous_les_panneaux())
+	for panneau in $Hud/Racine.get_children():
+		if panneau is Panel:
+			panneau.visibility_changed.connect(func() -> void:
+				if panneau.visible:
+					$Carte.fermer())
