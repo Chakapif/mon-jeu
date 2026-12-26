@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ennemi.gd" id="1_ennemi"]
+[ext_resource type="PackedScene" path="res://scenes/barre_vie_ennemi.tscn" id="2_barre"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ennemi"]
 radius = 0.4
@@ -10,6 +11,7 @@ height = 1.7
 collision_layer = 2
 collision_mask = 3
 script = ExtResource("1_ennemi")
+id_pnj = "squelette_guerrier"
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
@@ -18,3 +20,5 @@ shape = SubResource("CapsuleShape3D_ennemi")
 [node name="Modele" type="Node3D" parent="."]
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="BarreVie" parent="." instance=ExtResource("2_barre")]

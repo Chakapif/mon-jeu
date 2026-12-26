@@ -27,6 +27,7 @@ func _lancer() -> void:
 	await _charger()
 	for clip in IDS.map(func(id): return Catalogue.obtenir_capacite(id)["animation"]):
 		_verifier(_lecteur.has_animation("combat/" + clip), "clip chargé sur le chevalier : %s" % clip)
+	_tester_cases()
 	await _tester_frappe(0, "coup_rapide")
 	await _tester_frappe(1, "coup_puissant")
 	await _tester_dash()
@@ -41,10 +42,23 @@ func _lancer() -> void:
 
 
 func _tester_donnees() -> void:
-	var barre: Array = _personnage().sorts.obtenir_barre()
+	# Les cases suivantes (boule de feu, foudre) : test_sorts_joueur.gd.
+	var barre: Array = _personnage().sorts.obtenir_barre().slice(0, IDS.size())
 	_verifier(barre == IDS, "ordre des cases : %s" % [barre])
 	var couts := IDS.map(func(id): return Catalogue.obtenir_capacite(id)["cout_mana"])
 	_verifier(couts == [10, 25, 15, 20], "coûts par case : %s" % [couts])
+
+
+## Chaque case montre l'icône de sa capacité, le nom passant en info-bulle.
+func _tester_cases() -> void:
+	for index in IDS.size():
+		var capacite := Catalogue.obtenir_capacite(IDS[index])
+		var case := _case(index)
+		var texture: Texture2D = case.image_icone.texture
+		_verifier(texture != null and texture.resource_path == capacite.get("icone", "?")
+			and case.tooltip_text == capacite["nom"] and not case.etiquette_nom.visible
+			and case.etiquette_numero.text == str(index + 1),
+			"case %d : icône et info-bulle « %s »" % [index + 1, case.tooltip_text])
 
 
 ## Scène neuve : un seul ennemi, immobile, à [param distance] m devant le joueur.
@@ -61,7 +75,7 @@ func _charger(distance := 30.0) -> void:
 	# corps de la physique : dash et poignard le traverseraient.
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
-	_ennemi = _scene.get_node("Ennemis/BarbareDroite2")
+	_ennemi = _scene.get_node("Ennemis/SqueletteDroite2")
 	await _attendre(1.0)
 	# Le chevalier regarde vers -Z au départ.
 	_ennemi.global_position = _joueur.global_position + Vector3(0.0, 0.0, -distance)

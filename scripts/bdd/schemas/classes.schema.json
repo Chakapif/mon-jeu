@@ -1,0 +1,44 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "classes",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "nom": {
+    "type": "string"
+   },
+   "description": {
+    "type": "string"
+   },
+   "points_de_vie": {
+    "type": "integer"
+   },
+   "mana": {
+    "type": "integer"
+   },
+   "capacites": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "x-reference": "capacites"
+    }
+   },
+   "emplacements_barre": {
+    "type": "integer"
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id",
+   "nom",
+   "description",
+   "points_de_vie",
+   "mana",
+   "capacites"
+  ]
+ }
+}

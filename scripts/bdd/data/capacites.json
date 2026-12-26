@@ -2,6 +2,7 @@
 	{
 		"id": "coup_rapide",
 		"nom": "Coup rapide",
+		"icone": "res://assets/icones/capacites/coup_rapide.svg",
 		"type": "physique",
 		"cout_mana": 10,
 		"delai_recharge": 0.8,
@@ -16,6 +17,7 @@
 	{
 		"id": "coup_puissant",
 		"nom": "Coup puissant",
+		"icone": "res://assets/icones/capacites/coup_puissant.svg",
 		"type": "physique",
 		"cout_mana": 25,
 		"delai_recharge": 4.0,
@@ -30,6 +32,7 @@
 	{
 		"id": "dash",
 		"nom": "Dash",
+		"icone": "res://assets/icones/capacites/dash.svg",
 		"type": "physique",
 		"cout_mana": 15,
 		"delai_recharge": 3.0,
@@ -39,11 +42,13 @@
 		"delai_impact": 0.0,
 		"duree_action": 0.4,
 		"distance": 4.0,
-		"duree": 0.4
+		"duree": 0.2
 	},
 	{
 		"id": "lancer_poignards",
+		"guide": true,
 		"nom": "Lancer de poignards",
+		"icone": "res://assets/icones/capacites/lancer_poignards.svg",
 		"type": "physique",
 		"cout_mana": 20,
 		"delai_recharge": 2.0,
@@ -56,5 +61,43 @@
 		"degats": 15,
 		"vitesse_projectile": 18.0,
 		"modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf"
+	},
+	{
+		"_provisoire": "dégâts, coût, recharge, portée et rayon à régler en jouant",
+		"id": "boule_de_feu",
+		"guide": true,
+		"nom": "Boule de feu",
+		"type": "magique",
+		"cout_mana": 30,
+		"delai_recharge": 5.0,
+		"animation": "Spellcast_Shoot",
+		"effet": "projectile",
+		"visee": "ennemi_proche",
+		"delai_impact": 0.5,
+		"duree_action": 0.8,
+		"portee": 14.0,
+		"degats": 30,
+		"vitesse_projectile": 14.0,
+		"rayon_explosion": 2.5,
+		"degats_explosion": 20,
+		"effet_visuel": "res://scenes/effets/feu.tscn",
+		"icone": "res://assets/icones/capacites/boule_de_feu.svg"
+	},
+	{
+		"_provisoire": "dégâts, coût, recharge et portée à régler en jouant",
+		"id": "foudre",
+		"nom": "Foudre",
+		"type": "magique",
+		"cout_mana": 35,
+		"delai_recharge": 6.0,
+		"animation": "Spellcast_Raise",
+		"effet": "eclair",
+		"visee": "ennemi_proche",
+		"delai_impact": 0.5,
+		"duree_action": 0.8,
+		"portee": 10.0,
+		"degats": 40,
+		"effet_visuel": "res://scenes/effets/foudre.tscn",
+		"icone": "res://assets/icones/capacites/foudre.svg"
 	}
 ]

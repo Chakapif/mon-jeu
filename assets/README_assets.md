@@ -74,6 +74,50 @@ Ajouter une icône :
    `scripts/bdd/data/objets.json`.
 6. Lancer `scripts/bdd/test_catalogue.gd` : il refuse une icône introuvable ou non créditée.
 
+## Sons, musiques, effets, interface, polices
+
+Ajoutés le 2026-12-26. Chaque dossier contient sa licence. Rien n'est branché dans les scènes.
+Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res://scripts/test_assets.gd`.
+
+| Dossier | Source | Auteur | Licence |
+|---|---|---|---|
+| `sons/rpg` | https://opengameart.org/content/80-cc0-rpg-sfx | rubberduck | CC0 |
+| `sons/sifflements` | https://opengameart.org/content/swishes-sound-pack | artisticdude | CC0 |
+| `sons/os` | https://opengameart.org/content/bones-rattle | congusbongus | CC0 |
+| `sons/niveau` | https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | wobbleboxx | CC0 |
+| `sons/kenney_rpg` | https://opengameart.org/content/50-rpg-sound-effects | Kenney | CC0 |
+| `sons/kenney_interface` | https://opengameart.org/content/interface-sounds | Kenney | CC0 |
+| `musiques/exploration` | https://opengameart.org/content/exploration-theme | CleytonKauffman | CC0 |
+| `musiques/combat` | https://opengameart.org/content/cynic-battle-loop | Ferk, d'après cynicmusic | CC0 |
+| `musiques/foret` | https://opengameart.org/content/forest-ambience | TinyWorlds | CC0 |
+| `musiques/riviere` | https://opengameart.org/content/sea-and-river-wave-sounds | RandomMind | CC0 |
+| `effets/particules` | https://opengameart.org/content/particle-pack-80-sprites | Kenney | CC0 |
+| `interface/cadres` | https://opengameart.org/content/fantasy-ui-borders | Kenney | CC0 |
+| `interface/rpg` | https://opengameart.org/content/ui-pack-rpg-extension | Kenney | CC0 |
+| `interface/curseurs` | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
+| `effets/pyrolux_fx`, `glacilux_fx`, `arcflux_fx` | https://github.com/kai777123/godot-4-free-vfx (commit `7549d83`) | gennai | MIT |
+| `effets/reeboo_vfx` | https://github.com/reeboolabs/reeboo-stylized-vfx-free (commit `fddedf6`) | REEBOO Labs | MIT |
+| `effets/buff_pickup_vfx_lite` | https://github.com/seloc0des/godot-pickup-buff-vfx-lite (commit `209f0ce`) | Sean Elovirta | MIT |
+| `polices/alegreya`, `polices/cinzel` | https://github.com/google/fonts (`ofl/`, commit `d50d12f`) | voir `OFL.txt` | OFL 1.1 |
+
+Les effets ont été retouchés : lignes `@tool` et boutons d'éditeur retirés (pas d'aperçu dans
+l'éditeur), plugins non copiés, chemins `res://addons/` devenus `res://assets/effets/`.
+La traînée d'arme ne demande aucun pack : Godot 4.8 a un nœud `Trail3D`.
+
+## À télécharger à la main (le navigateur est nécessaire)
+
+| Page | Fichier à prendre | Dossier |
+|---|---|---|
+| https://binbun3d.itch.io/flame-fx | Flame FX Free (964 kB) | `assets/effets/binbun_flame/` |
+| https://binbun3d.itch.io/electric-fx | fichier Free (2 MB) | `assets/effets/binbun_electric/` |
+| https://binbun3d.itch.io/hit-fx | Hit FX Free (39 kB) | `assets/effets/binbun_hit/` |
+| https://binbun3d.itch.io/explosion-fx | fichier Free (976 kB) | `assets/effets/binbun_explosion/` |
+| https://binbun3d.itch.io/magic-area-vfx | Magic Area VFX (1,6 MB), pas la démo | `assets/effets/binbun_magic_area/` |
+| https://kenney.nl/assets/impact-sounds | « Download » | `assets/sons/kenney_impacts/` |
+
+Décompresser, ne garder que les effets (pas de projet d'exemple ni de plugin), et ajouter un
+`License.txt` indiquant la page, l'auteur et « CC0 » : `test_assets.gd` échoue sans lui.
+
 ## Modèles ajoutés (chantier modèles, 2026-12-26)
 
 Uniquement le glTF. Tout est CC0 ; chaque dossier a son `License.txt`.

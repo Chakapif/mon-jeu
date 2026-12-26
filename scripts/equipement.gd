@@ -19,34 +19,39 @@ extends RefCounted
 ## on ajoute des bottes, des gants, etc.
 const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]
 
-## String (emplacement) -> String (nom de l'objet équipé). Un emplacement
+## String (emplacement) -> String (identifiant de l'objet équipé). Un emplacement
 ## absent du dictionnaire est considéré vide.
 var _objets_equipes: Dictionary = {}
 
+## Émis quand un emplacement change.
+signal change
 
-## Place [param nom_objet] dans [param emplacement], en écrasant l'objet
+
+## Place [param id_objet] dans [param emplacement], en écrasant l'objet
 ## précédent s'il y en avait un (il est perdu : c'est à l'appelant de le
 ## récupérer AVANT, via retirer_objet(), s'il doit être conservé).
 ## Refuse si l'emplacement n'existe pas.
-func equiper_objet(emplacement: String, nom_objet: String) -> bool:
+func equiper_objet(emplacement: String, id_objet: String) -> bool:
 	if not EMPLACEMENTS.has(emplacement):
 		push_warning("equipement.gd : emplacement inconnu '%s'" % emplacement)
 		return false
-	_objets_equipes[emplacement] = nom_objet
+	_objets_equipes[emplacement] = id_objet
+	change.emit()
 	return true
 
 
-## Vide [param emplacement] et renvoie le nom de l'objet qui y était équipé
+## Vide [param emplacement] et renvoie l'identifiant de l'objet qui y était équipé
 ## (chaîne vide "" si l'emplacement était déjà vide ou n'existe pas).
 func retirer_objet(emplacement: String) -> String:
 	if not _objets_equipes.has(emplacement):
 		return ""
-	var nom_objet: String = _objets_equipes[emplacement]
+	var id_objet: String = _objets_equipes[emplacement]
 	_objets_equipes.erase(emplacement)
-	return nom_objet
+	change.emit()
+	return id_objet
 
 
-## Nom de l'objet équipé dans [param emplacement] ("" si vide).
+## Identifiant de l'objet équipé dans [param emplacement] ("" si vide).
 func obtenir(emplacement: String) -> String:
 	return _objets_equipes.get(emplacement, "")
 
@@ -63,3 +68,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	for emplacement in donnees:
 		if EMPLACEMENTS.has(emplacement):
 			_objets_equipes[emplacement] = String(donnees[emplacement])
+	change.emit()

@@ -16,12 +16,21 @@ extends SceneTree
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
+const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+
+const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
+
+## Fichier à part : les tests ne touchent jamais à la partie du joueur.
+const CHEMIN_TEST := "user://test_donnees_sauvegarde.json"
+
 var _nb_tests := 0
 var _nb_echecs := 0
 
 
 func _initialize() -> void:
 	print("=== Tests du socle de données ===")
+	Catalogue.chemin_objets = Catalogue.CHEMIN_OBJETS_ESSAI
+	Catalogue.recharger()
 
 	_tester_inventaire()
 	_tester_equipement_generique()
@@ -30,8 +39,19 @@ func _initialize() -> void:
 	_tester_personnage_generique()
 	_tester_joueur()
 	_tester_classes_et_mana()
+	var partie_du_joueur := _empreinte(Sauvegarde.CHEMIN_SAUVEGARDE)
 	_tester_sauvegarde()
 	_tester_ancienne_sauvegarde()
+	# Les copies des fichiers refusés exprès.
+	for fichier in DirAccess.get_files_at("user://"):
+		if fichier.begins_with("test_donnees_sauvegarde.json"):
+			DirAccess.remove_absolute("user://" + fichier)
+	_verifier(
+		_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie_du_joueur,
+		"sauvegarde.json du joueur identique après les tests (%s)" % partie_du_joueur
+	)
+	_tester_objets_anciens()
+	await _tester_noms_affiches()
 	_tester_regeneration()
 	await _tester_retour_au_spawn()
 
@@ -51,8 +71,17 @@ func _verifier(condition: bool, intitule: String) -> void:
 
 func _supprimer_si_present(chemin: String) -> void:
 	if FileAccess.file_exists(chemin):
-		var dossier := DirAccess.open("user://")
-		dossier.remove(chemin.trim_prefix("user://"))
+		DirAccess.remove_absolute(chemin)
+
+
+func _empreinte(chemin: String) -> String:
+	return FileAccess.get_md5(chemin) if FileAccess.file_exists(chemin) else "absente"
+
+
+func _nouvelle_sauvegarde() -> Sauvegarde:
+	var sauvegarde := Sauvegarde.new()
+	sauvegarde.chemin = CHEMIN_TEST
+	return sauvegarde
 
 
 # -----------------------------------------------------------------------
@@ -247,8 +276,8 @@ func _tester_classes_et_mana() -> void:
 	_verifier(mj.obtenir_pv() == 100 and mj.obtenir_pv_max() == 100, "MJ : 100 points de vie")
 	_verifier(mj.obtenir_mana() == 1000 and mj.obtenir_mana_max() == 1000, "MJ : 1000 de mana")
 	_verifier(
-		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
-		"MJ : les 4 capacités remplissent la barre"
+		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+		"MJ : les 6 capacités remplissent la barre"
 	)
 	var coup := mj.sorts.obtenir_sort("coup_rapide")
 	_verifier(coup.cout_mana == 10, "le coup rapide coûte 10 de mana")
@@ -279,11 +308,11 @@ func _tester_classes_et_mana() -> void:
 # -----------------------------------------------------------------------
 func _tester_sauvegarde() -> void:
 	print("\n-- Sauvegarde --")
-	var sauvegarde := Sauvegarde.new()
+	var sauvegarde := _nouvelle_sauvegarde()
 
 	# Nettoyage préalable : on part d'un état propre, sans fichier existant.
-	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
-	_supprimer_si_present(Sauvegarde.CHEMIN_TEMPORAIRE)
+	_supprimer_si_present(CHEMIN_TEST)
+	_supprimer_si_present(CHEMIN_TEST + ".tmp")
 
 	# --- Cas 1 : aucune sauvegarde n'existe (premier lancement) -----------
 	var joueur_vierge := Joueur.new()
@@ -306,14 +335,10 @@ func _tester_sauvegarde() -> void:
 	joueur.personnage.definir_mana(15)
 	joueur.personnage.modifier_mana(-3)    # 15 -> 12
 
-	joueur.inventaire.ajouter("champignon", 3)
-	joueur.inventaire.ajouter("potion", 1)
-	joueur.inventaire.ajouter("epee_rouillee", 1)
-	joueur.equiper("arme", "epee_rouillee")
-
-	var boule_de_feu := Sort.new("boule_de_feu", "Boule de feu", 10, 2.0)
-	joueur.personnage.sorts.apprendre_sort(boule_de_feu)
-	joueur.personnage.sorts.placer_dans_barre(0, "boule_de_feu")
+	joueur.inventaire.ajouter("obj_0004", 3)
+	joueur.inventaire.ajouter("obj_0002", 1)
+	joueur.inventaire.ajouter("obj_0003", 1)
+	joueur.equiper("arme", "obj_0003")
 
 	var quete := joueur.quetes.enregistrer_quete("trouver_champignons", 3)
 	quete.commencer()
@@ -342,11 +367,14 @@ func _tester_sauvegarde() -> void:
 		joueur_relu.personnage.obtenir_mana() == 12 and joueur_relu.personnage.obtenir_mana_max() == 15,
 		"la mana est bien relue"
 	)
-	_verifier(joueur_relu.inventaire.compter("champignon") == 3, "l'inventaire (champignons) est bien relu")
-	_verifier(joueur_relu.inventaire.compter("epee_rouillee") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
-	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "epee_rouillee", "l'équipement (arme) est bien relu")
-	_verifier(joueur_relu.personnage.sorts.connait("boule_de_feu"), "le sort connu est bien relu")
-	_verifier(joueur_relu.personnage.sorts.obtenir_barre()[0] == "boule_de_feu", "la barre de sorts est bien relue")
+	_verifier(joueur_relu.inventaire.compter("obj_0004") == 3, "l'inventaire (champignons) est bien relu")
+	_verifier(joueur_relu.inventaire.compter("obj_0003") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
+	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "obj_0003", "l'équipement (arme) est bien relu")
+	_verifier(joueur_relu.personnage.sorts.connait("coup_rapide"), "la capacité connue est bien relue")
+	_verifier(
+		joueur_relu.personnage.sorts.obtenir_barre() == joueur.personnage.sorts.obtenir_barre(),
+		"la barre de sorts est bien relue"
+	)
 
 	var quete_relue := joueur_relu.quetes.obtenir_quete("trouver_champignons")
 	_verifier(quete_relue != null and quete_relue.est_terminee(), "la quête relue est bien terminée")
@@ -354,7 +382,7 @@ func _tester_sauvegarde() -> void:
 	_verifier(not quete_relue.donner_recompense(), "la récompense relue ne peut toujours pas être redonnée")
 
 	# --- Cas 3 : fichier corrompu -------------------------------------------
-	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+	var fichier := FileAccess.open(CHEMIN_TEST, FileAccess.WRITE)
 	fichier.store_string("ceci n'est pas du JSON valide du tout")
 	fichier.close()
 
@@ -365,8 +393,8 @@ func _tester_sauvegarde() -> void:
 	_verifier(joueur_corrompu.personnage.obtenir_nom() == "Héros", "le joueur reste intact après un échec de lecture")
 
 	# Nettoyage final : on ne laisse pas de fichier de test derrière soi.
-	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
-	_supprimer_si_present(Sauvegarde.CHEMIN_TEMPORAIRE)
+	_supprimer_si_present(CHEMIN_TEST)
+	_supprimer_si_present(CHEMIN_TEST + ".tmp")
 
 	# Joueur et Sauvegarde héritent de Node : à libérer explicitement
 	# (contrairement à Inventaire, EtatQuete... qui sont des RefCounted).
@@ -382,14 +410,17 @@ func _tester_sauvegarde() -> void:
 # -----------------------------------------------------------------------
 func _tester_ancienne_sauvegarde() -> void:
 	print("\n-- Ancienne sauvegarde (version 1) --")
-	var sauvegarde := Sauvegarde.new()
+	var sauvegarde := _nouvelle_sauvegarde()
 	_ecrire_sauvegarde({
 		"version": 1,
 		"position": {"x": 1, "y": 2, "z": 3},
 		"joueur": {"personnage": {
 			"nom": "Vétéran", "niveau": 2,
 			"points_de_vie": 15, "points_de_vie_max": 20, "mana": 7, "mana_max": 10,
-			"sorts": {"connus": {"vieux": {"id": "vieux", "nom": "Vieux sort", "cout_mana": 3, "delai_recharge": 1.0}}, "barre": ["vieux", "", "", ""]},
+			"sorts": {"connus": {
+				"disparu": {"id": "disparu", "nom": "Vieux sort", "cout_mana": 3, "delai_recharge": 1.0},
+				"coup_rapide": {"id": "coup_rapide", "nom": "Ancien nom", "cout_mana": 5, "delai_recharge": 9.0},
+			}, "barre": ["disparu", "coup_rapide", "", ""]},
 		}},
 	})
 	var joueur := Joueur.new()
@@ -398,22 +429,127 @@ func _tester_ancienne_sauvegarde() -> void:
 	_verifier(perso.obtenir_nom() == "Vétéran" and perso.obtenir_pv() == 15, "ses valeurs sont conservées")
 	_verifier(perso.obtenir_mana() == 7, "sa mana est conservée")
 	_verifier(perso.obtenir_classe() == "mj", "il reçoit la classe par défaut")
-	_verifier(perso.sorts.obtenir_sort("vieux").type == Sort.TYPE_PHYSIQUE, "un ancien sort devient physique")
+	_verifier(not perso.sorts.connait("disparu"), "une capacité absente du catalogue est ignorée")
+	var coup := perso.sorts.obtenir_sort("coup_rapide")
+	var attendu := Catalogue.obtenir_capacite("coup_rapide")
 	_verifier(
-		perso.sorts.obtenir_barre() == ["vieux", "coup_rapide", "coup_puissant", "dash"],
-		"son ancien sort reste en place, les capacités prennent les cases libres"
+		coup.cout_mana == attendu["cout_mana"] and coup.nom == attendu["nom"],
+		"coût et nom viennent du catalogue (%d, pas 5)" % coup.cout_mana
 	)
+	_verifier(
+		perso.sorts.obtenir_barre() == ["coup_puissant", "coup_rapide", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+		"la barre garde son ordre, les capacités de classe prennent les cases libres"
+	)
+
+	_tester_reequilibrage(sauvegarde)
 
 	_ecrire_sauvegarde({"version": 99, "joueur": {}})
 	_verifier(sauvegarde.charger(joueur)["raison"] == "version_incompatible", "une version inconnue est refusée")
 
-	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
+	_supprimer_si_present(CHEMIN_TEST)
 	joueur.free()
 	sauvegarde.free()
 
 
+# Un coût changé dans le catalogue (ici en mémoire) doit s'appliquer à une
+# partie déjà enregistrée : affiché dans le carnet ET prélevé au combat.
+func _tester_reequilibrage(sauvegarde: Sauvegarde) -> void:
+	var joueur := Joueur.new()
+	sauvegarde.sauvegarder(Vector3.ZERO, joueur)
+	var ecrit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_TEST))
+	var sorts: Dictionary = ecrit["partie"]["joueur"]["personnage"]["sorts"]
+	_verifier(
+		sorts["connus"] == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+		"la sauvegarde ne contient que les identifiants des capacités"
+	)
+
+	Catalogue.obtenir_capacite("coup_rapide")["cout_mana"] = 17
+	var relu := Joueur.new()
+	sauvegarde.charger(relu)
+	var fournisseur := FournisseurJoueur.new(relu)
+	var affiche: int = fournisseur.obtenir_sorts()[0]["cout_mana"]
+	_verifier(affiche == 17, "coût changé après la sauvegarde : %d affiché" % affiche)
+	Catalogue.recharger()
+	joueur.free()
+	relu.free()
+
+
+# -----------------------------------------------------------------------
+# Avant la version 4 : noms d'objets convertis en identifiants
+# -----------------------------------------------------------------------
+func _tester_objets_anciens() -> void:
+	print("\n-- Ancienne sauvegarde : noms d'objets --")
+	var sauvegarde := _nouvelle_sauvegarde()
+	var casque: Dictionary = Catalogue.obtenir_objet("obj_0001")
+	var dague: Dictionary = Catalogue.obtenir_objet("obj_0002")
+	for version in [1, 2, 3]:
+		_ecrire_sauvegarde({"version": version, "joueur": {
+			"personnage": {"equipement": {"casque": casque["nom"], "arme": "epee fantome"}},
+			"inventaire": {dague["nom"]: 2, "obj_0002": 1, "truc disparu": 4},
+		}})
+		var joueur := Joueur.new()
+		sauvegarde.charger(joueur)
+		_verifier(
+			joueur.inventaire.vers_dictionnaire() == {"obj_0002": 3},
+			"version %d, sac : %s" % [version, joueur.inventaire.vers_dictionnaire()]
+		)
+		_verifier(
+			joueur.personnage.equipement.vers_dictionnaire() == {"casque": "obj_0001"},
+			"version %d, équipement : %s" % [version, joueur.personnage.equipement.vers_dictionnaire()]
+		)
+		joueur.free()
+	_supprimer_si_present(CHEMIN_TEST)
+	sauvegarde.free()
+
+
+# -----------------------------------------------------------------------
+# Le sac et le profil du vrai HUD affichent le nom, pas l'identifiant
+# -----------------------------------------------------------------------
+func _tester_noms_affiches() -> void:
+	print("\n-- Noms affichés dans le sac et le profil --")
+	var joueur := Joueur.new()
+	var casque: String = Catalogue.obtenir_objet("obj_0001")["nom"]
+	joueur.inventaire.ajouter("obj_0001", 2)
+	joueur.equiper("casque", "obj_0001")
+
+	var hud: CanvasLayer = load("res://scenes/hud.tscn").instantiate()
+	root.add_child(hud)
+	await process_frame
+	hud.definir_fournisseur_donnees(FournisseurJoueur.new(joueur))
+
+	var fournisseur: FournisseurDonneesPersonnage = hud.fournisseur_donnees
+	var sac := fournisseur.obtenir_inventaire()
+	_verifier(sac.size() == 1 and sac[0]["nom"] == casque, "sac : %s" % [sac])
+
+	hud._ouvrir_panneau(hud.panneau_sac)
+	await process_frame
+	var cases: Array = hud.grille_objets.get_children()
+	_verifier(
+		cases.size() == 24 and cases[0] is TextureRect and cases[0].size == Vector2(48, 48)
+		and cases[0].texture.resource_path == Catalogue.obtenir_objet("obj_0001")["icone"],
+		"sac : icône 48×48 de l'objet"
+	)
+	_verifier(
+		cases[0].tooltip_text.begins_with(casque + "  x1") and cases[0].get_child(0).text == "x1",
+		"sac : info-bulle « %s », quantité affichée" % cases[0].tooltip_text
+	)
+
+	hud.definir_fournisseur_donnees(BouchonDonnees.new())
+	await process_frame
+	cases = hud.grille_objets.get_children()
+	_verifier(cases[0] is Label and cases[0].text == "Potion de soin  x3", "sans icône : le nom en texte")
+	hud.definir_fournisseur_donnees(FournisseurJoueur.new(joueur))
+
+	hud._ouvrir_panneau(hud.panneau_profil)
+	await process_frame
+	var lignes: Array = hud.liste_equipement_profil.get_children().map(func(e): return e.text)
+	_verifier(lignes.has("Casque : " + casque), "profil : %s" % [lignes])
+	hud.free()
+	joueur.free()
+
+
 func _ecrire_sauvegarde(donnees: Dictionary) -> void:
-	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+	var fichier := FileAccess.open(CHEMIN_TEST, FileAccess.WRITE)
 	fichier.store_string(JSON.stringify(donnees))
 	fichier.close()
 

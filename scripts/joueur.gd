@@ -22,42 +22,44 @@ extends Node
 var personnage: Personnage
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
+var marchand: Marchand
 
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
+	marchand = Marchand.new()
 
 
-## Équipe [param nom_objet] dans [param emplacement]. L'objet doit être
+## Équipe [param id_objet] dans [param emplacement]. L'objet doit être
 ## présent dans l'inventaire : il en est retiré au profit de l'équipement.
 ## Si l'emplacement contenait déjà un autre objet, celui-ci retourne
 ## d'abord dans l'inventaire (rien n'est jamais perdu).
-func equiper(emplacement: String, nom_objet: String) -> bool:
+func equiper(emplacement: String, id_objet: String) -> bool:
 	if not Equipement.EMPLACEMENTS.has(emplacement):
 		push_warning("joueur.gd : emplacement inconnu '%s'" % emplacement)
 		return false
 
-	if personnage.equipement.obtenir(emplacement) == nom_objet:
+	if personnage.equipement.obtenir(emplacement) == id_objet:
 		return true  # déjà équipé : rien à faire
 
-	if not inventaire.possede(nom_objet, 1):
+	if not inventaire.possede(id_objet, 1):
 		return false
 
 	desequiper(emplacement)
-	personnage.equipement.equiper_objet(emplacement, nom_objet)
-	inventaire.retirer(nom_objet, 1)
+	personnage.equipement.equiper_objet(emplacement, id_objet)
+	inventaire.retirer(id_objet, 1)
 	return true
 
 
 ## Déséquipe [param emplacement] et rend l'objet à l'inventaire.
 ## Renvoie false si l'emplacement était déjà vide.
 func desequiper(emplacement: String) -> bool:
-	var nom_objet := personnage.equipement.retirer_objet(emplacement)
-	if nom_objet == "":
+	var id_objet := personnage.equipement.retirer_objet(emplacement)
+	if id_objet == "":
 		return false
-	inventaire.ajouter(nom_objet, 1)
+	inventaire.ajouter(id_objet, 1)
 	return true
 
 
@@ -66,7 +68,9 @@ func vers_dictionnaire() -> Dictionary:
 	return {
 		"personnage": personnage.vers_dictionnaire(),
 		"inventaire": inventaire.vers_dictionnaire(),
+		"pieces": inventaire.pieces,
 		"quetes": quetes.vers_dictionnaire(),
+		"marchand": marchand.vers_dictionnaire(),
 	}
 
 
@@ -78,7 +82,11 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:
 		inventaire.charger_dictionnaire(donnees_inventaire)
+	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
 		quetes.charger_dictionnaire(donnees_quetes)
+
+	var donnees_marchand = donnees.get("marchand", {})
+	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})

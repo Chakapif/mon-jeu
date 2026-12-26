@@ -227,14 +227,10 @@ Si tu retouches un jour cette rivière (tracé, profondeur), relance d'abord
 `verifier_terrain.gd` : les coins de la carte sont déjà tout près de 45°
 naturellement, il y a peu de marge dans ce coin précis.
 
-## Dépendance pas encore là : le shader d'eau
+## Le shader d'eau
 
-`terrain_modifications.json` référence `res://scripts/eau.gdshader`, qui
-vient de la branche `lac-riviere` (pas encore fusionnée ici). Tant qu'il
-n'est pas là, `generer_terrain.gd` écrit quand même l'eau (géométrie
-correcte), juste avec un avertissement et sans le matériau animé. Une fois
-`lac-riviere` fusionnée, aucune action : le shader sera trouvé
-automatiquement au prochain `generer_terrain.gd`.
+L'eau utilise `scripts/eau.gdshader`. `generer_terrain.gd` le retrouve tout
+seul à chaque génération.
 
 ## Les fichiers de ce dossier
 
@@ -248,3 +244,26 @@ automatiquement au prochain `generer_terrain.gd`.
 | `extraire_terrain.gd` | Extrait un `.res` existant vers `terrain_source.csv`. Sert à l'extraction initiale ET à la réintégration d'un travail manuel. |
 | `generer_terrain.gd` | Génère les `.res` + la scène à partir de la source + des modifications, avec les deux garde-fous. |
 | `verifier_terrain.gd` | Vérifie sans rien écrire : compare ce que donnerait une régénération à ce qui est actuellement sur le disque. |
+
+## La carte du monde (minimap et grande carte)
+
+`assets/carte/carte_monde.png` (1500 × 1500, 3 pixels par mètre, nord en haut)
+est dessinée à partir des données du monde, puis versionnée. **Après avoir
+changé le terrain, le château ou les forêts**, régénère-la :
+
+```
+Godot_v4.8... --headless --path . --script res://outils/generer_carte.gd
+Godot_v4.8... --headless --path . --import
+```
+
+`scripts/test_minimap.gd` (lancé par `verifier.sh`) échoue si la carte est
+périmée. Pour ce seul contrôle :
+
+```
+Godot_v4.8... --headless --path . --script res://outils/generer_carte.gd -- --verifier
+```
+
+La liste des fichiers surveillés est `ENTREES` dans `outils/carte_lib.gd` ; leurs
+empreintes sont dans `outils/carte_checksum.json` (écrit par le générateur, à ne
+pas éditer). Après un conflit git sur ces fichiers ou sur l'image, ne les
+fusionne pas à la main : régénère.

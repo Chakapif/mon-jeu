@@ -16,23 +16,28 @@ extends Button
 ## été demandé.
 signal sort_declenche(emplacement: EmplacementSort)
 
-## Index de 0 à 3 dans la barre de sorts (0 = touche 1, ... 3 = touche 4).
+## Index dans la barre de sorts, à partir de 0 (0 = touche 1).
 @export var index_emplacement: int = 0
 
 ## Dernières données reçues via definir_sort() ; voir le format documenté
 ## dans obtenir_sorts(). Dictionnaire vide = emplacement vide.
 var sort_actuel: Dictionary = {}
 
+@onready var image_icone: TextureRect = $Icone
+@onready var etiquette_numero: Label = $EtiquetteNumero
 @onready var etiquette_nom: Label = $EtiquetteNom
 @onready var etiquette_info: Label = $EtiquetteInfo
 
 func _ready() -> void:
 	pressed.connect(declencher)
+	etiquette_numero.text = str(index_emplacement + 1)
 	_rafraichir_affichage()
 
 ## Assigne (ou vide) le sort affiché par cet emplacement.
 ## `donnees` suit le format de obtenir_sorts() : {} pour un emplacement vide,
-## sinon { "nom", "cout_mana", "temps_recharge", "temps_recharge_restant" }.
+## sinon { "nom", "cout_mana", "temps_recharge", "temps_recharge_restant" },
+## plus "icone" (chemin d'une image) si le sort en a une. Avec une icône, le
+## nom passe en info-bulle : il ne tient pas avec elle dans la case.
 func definir_sort(donnees: Dictionary) -> void:
 	sort_actuel = donnees
 	_rafraichir_affichage()
@@ -47,19 +52,26 @@ func definir_recharge(restant: float) -> void:
 func _rafraichir_affichage() -> void:
 	if etiquette_nom == null:
 		return
+	var chemin := String(sort_actuel.get("icone", ""))
+	image_icone.texture = load(chemin) if chemin != "" else null
+	disabled = sort_actuel.is_empty()
 	if sort_actuel.is_empty():
+		etiquette_nom.visible = true
 		etiquette_nom.text = "Vide"
 		etiquette_info.text = ""
-		disabled = true
+		tooltip_text = ""
+		return
+	etiquette_nom.text = String(sort_actuel.get("nom", "?"))
+	etiquette_nom.visible = image_icone.texture == null
+	tooltip_text = etiquette_nom.text
+	var recharge_restante := float(sort_actuel.get("temps_recharge_restant", 0.0))
+	# Icône assombrie tant que la case n'est pas prête.
+	image_icone.modulate = Color(1, 1, 1, 0.35) if recharge_restante > 0.0 else Color.WHITE
+	if recharge_restante > 0.0:
+		# Arrondi au-dessus : jamais « 0s » tant que la case n'est pas prête.
+		etiquette_info.text = "%ds" % ceili(recharge_restante)
 	else:
-		etiquette_nom.text = String(sort_actuel.get("nom", "?"))
-		var recharge_restante := float(sort_actuel.get("temps_recharge_restant", 0.0))
-		if recharge_restante > 0.0:
-			# Arrondi au-dessus : jamais « 0s » tant que la case n'est pas prête.
-			etiquette_info.text = "%ds" % ceili(recharge_restante)
-		else:
-			etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
-		disabled = false
+		etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
 
 ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
 ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,
