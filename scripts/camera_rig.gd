@@ -91,14 +91,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		_appuyer(event)
 
-# Rotation en cours : la souris est à nous, avant l'interface.
+# Rotation en cours : la souris est à nous, avant l'interface. Mouvement et
+# relâchement ne sont pas marqués comme traités : d'autres scripts s'en servent
+# pour reconnaître un clic droit bref (parler, désigner un ennemi).
 func _input(event: InputEvent) -> void:
 	if not en_rotation():
 		return
 	if event is InputEventMouseMotion:
 		_cacher_curseur()
 		tourner(-event.relative.x * sensibilite, -event.relative.y * sensibilite, clic_droit)
-		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		if event.pressed:
 			_appuyer(event)

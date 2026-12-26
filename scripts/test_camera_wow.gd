@@ -24,6 +24,20 @@ var _hud: Node
 var _echecs := 0
 
 
+## Un autre script qui lit la souris, comme celui des dialogues.
+class Ecouteur extends Node:
+	var boutons: Array[InputEventMouseButton] = []
+	var chemin := 0.0
+
+	func _input(evenement: InputEvent) -> void:
+		if evenement is InputEventMouseMotion:
+			chemin += evenement.relative.length()
+
+	func _unhandled_input(evenement: InputEvent) -> void:
+		if evenement is InputEventMouseButton:
+			boutons.append(evenement)
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -40,6 +54,7 @@ func _lancer() -> void:
 	await _tester_retour_de_la_camera()
 	await _tester_souris_toujours_rendue()
 	await _tester_interface()
+	await _tester_clic_droit_bref()
 	await _tester_attaque()
 	await _tester_dash()
 	await _tester_retour_au_spawn()
@@ -393,6 +408,28 @@ func _tester_interface() -> void:
 	await _bouton(DROIT, false, sur_le_bouton)
 	_verifier(_hud.panneau_ouvert == null and trajet.length() > 1.0,
 		"curseur caché au-dessus d'un bouton : le second clic fait avancer, sans ouvrir de panneau")
+
+
+## Un clic droit bref doit rester lisible par les autres scripts (parler à un
+## PNJ, désigner un ennemi) : appui, petit mouvement et relâchement.
+func _tester_clic_droit_bref() -> void:
+	await _charger()
+	var ecouteur := Ecouteur.new()
+	_scene.add_child(ecouteur)
+	_scene.move_child(ecouteur, 0)  # avant Player : il reçoit _input après la caméra
+	for pixels in [0.0, 5.0]:
+		ecouteur.boutons.clear()
+		ecouteur.chemin = 0.0
+		await _bouton(DROIT, true)
+		if pixels > 0.0:
+			await _bouger(Vector2(pixels, 0.0))
+		await _bouton(DROIT, false)
+		var recus := ecouteur.boutons
+		_verifier(recus.size() == 2 and recus[0].pressed and not recus[1].pressed
+			and recus[0].position.distance_to(MONDE) < 0.5
+			and absf(ecouteur.chemin - pixels) < 0.1 and not _rig.curseur_cache,
+			"clic droit bref, %.0f pixels : les autres scripts voient %d évènements de bouton et %.1f pixels" % [
+			pixels, recus.size(), ecouteur.chemin])
 
 
 func _tester_attaque() -> void:
