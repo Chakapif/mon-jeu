@@ -24,13 +24,12 @@ enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT }
 
 # --- Apparence (changer ces valeurs suffit pour mettre un autre monstre) ---
 @export_file("*.glb", "*.gltf", "*.tscn") var chemin_modele: String = \
-	"res://assets/kaykit/adventurers/Characters/gltf/Barbarian.glb"
+	"res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb"
 ## Rotation en radians si le modèle regarde du mauvais côté (PI = demi-tour).
 @export var decalage_orientation: float = 0.0
-@export var anim_repos: String = "Idle_A"
+@export var anim_repos: String = "Idle"
 @export var anim_poursuite: String = "Running_A"
-## Aucune vraie animation de coup n'existe dans le dépôt : Hit_A sert d'attaque.
-@export var anim_attaque: String = "Hit_A"
+@export var anim_attaque: String = "1H_Melee_Attack_Chop"
 @export var anim_touche: String = "Hit_B"
 @export var anim_mort: String = "Death_A"
 
@@ -38,7 +37,7 @@ enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT }
 @export var pv_max: int = 75
 @export var degats: int = 6                   # PV retirés au joueur par coup
 @export var cadence_attaque: float = 1.6      # secondes entre deux coups
-@export var delai_impact: float = 0.35        # entre le début du geste et le coup
+@export var delai_impact: float = 0.6         # la lame du clip arrive à 0,6 s
 @export var portee_attaque: float = 1.6       # mètres, de centre à centre
 @export var distance_detection: float = 15.0  # mètres
 @export var vitesse: float = 3.5              # m/s (le joueur fait 5 : on peut fuir)
@@ -63,7 +62,7 @@ var _detour_restant := 0.0
 
 func _ready() -> void:
 	add_to_group("ennemis")
-	personnage = Personnage.new("Barbare", 1, pv_max, 0)
+	personnage = Personnage.new("Squelette", 1, pv_max, 0)
 	_installer_modele()
 	_jouer(anim_repos)
 
@@ -84,7 +83,11 @@ func _installer_modele() -> void:
 			var bibliotheque := AnimationLibrary.new()
 			for nom in noms:
 				if autre.has_animation(nom) and not bibliotheque.has_animation(nom):
-					bibliotheque.add_animation(nom, autre.get_animation(nom))
+					# Copie : l'import ne met aucune boucle, on la règle ici.
+					var anim := autre.get_animation(nom).duplicate() as Animation
+					var boucle: bool = nom == anim_repos or nom == anim_poursuite
+					anim.loop_mode = Animation.LOOP_LINEAR if boucle else Animation.LOOP_NONE
+					bibliotheque.add_animation(nom, anim)
 			lecteur.add_animation_library("ennemi", bibliotheque)
 			return
 

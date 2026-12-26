@@ -188,15 +188,15 @@ func _tester_attaque_et_mort() -> void:
 
 	await _teleporter(e.global_position + Vector3(0.0, 0.0, 5.0))
 	await _cliquer()
-	await _attendre(0.3)
+	await _attendre(0.7)
 	_verifier(e.personnage.obtenir_pv() == e.pv_max,
 		"clic à %.2f m, hors portée : PV ennemi %d" % [_distance(e, _joueur), e.personnage.obtenir_pv()])
 	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
 	await _attendre(0.8)
 	await _cliquer()
 	var pendant := lecteur.current_animation
-	await _attendre(1.0)
-	_verifier(pendant == "combat/Hit_A" and lecteur.current_animation == "kaykit/Idle_A",
+	await _attendre(1.3)
+	_verifier(pendant == "combat/1H_Melee_Attack_Chop" and lecteur.current_animation == "kaykit/Idle_A",
 		"animation du joueur : %s pendant le coup, %s ensuite" % [pendant, lecteur.current_animation])
 	await _attendre(1.5)  # l'ennemi arrive au contact
 
@@ -210,11 +210,11 @@ func _tester_attaque_et_mort() -> void:
 			"mana %d -> %d, barre %d" % [
 			mana_avant, _personnage().obtenir_mana(), _interface().barre_mana.value])
 		clics += 1
-		await _attendre(0.3)
+		await _attendre(0.7)
 		_verifier(e.personnage.obtenir_pv() == maxi(avant - _combat.degats, 0),
 			"clic gauche n°%d : PV ennemi %d -> %d (anim %s)" % [
 			clics, avant, e.personnage.obtenir_pv(), e.lecteur.current_animation])
-		await _attendre(0.5)
+		await _attendre(0.1)
 	_verifier(not e.est_vivant() and e.etat == e.Etat.MORT and e.collision.disabled,
 		"mort après %d clics : état MORT, collision désactivée=%s, anim %s" % [
 		clics, e.collision.disabled, e.lecteur.assigned_animation])
@@ -242,14 +242,14 @@ func _tester_mana() -> void:
 	_personnage().definir_mana(9)
 	await _cliquer()
 	var animation := lecteur.current_animation
-	await _attendre(0.4)
+	await _attendre(0.7)
 	_verifier(_personnage().obtenir_mana() == 9 and e.personnage.obtenir_pv() == e.pv_max
 		and not animation.begins_with("combat/"),
 		"9 de mana, attaque refusée : mana %d, PV ennemi %d, animation %s" % [
 		_personnage().obtenir_mana(), e.personnage.obtenir_pv(), animation])
 	_personnage().definir_mana(10)
 	await _cliquer()
-	await _attendre(0.4)
+	await _attendre(0.7)
 	_verifier(_personnage().obtenir_mana() == 0 and e.personnage.obtenir_pv() == e.pv_max - 25,
 		"10 de mana, attaque acceptée : mana %d, PV ennemi %d" % [
 		_personnage().obtenir_mana(), e.personnage.obtenir_pv()])
@@ -260,7 +260,7 @@ func _tester_mana() -> void:
 	_verifier(a_4s == 0 and absi(_personnage().obtenir_mana() - 10) <= 1,
 		"régénération : mana %d à 4 s, %d à 7 s" % [a_4s, _personnage().obtenir_mana()])
 	await _cliquer()
-	await _attendre(0.4)
+	await _attendre(0.7)
 	var apres_coup := _personnage().obtenir_mana()
 	await _attendre(3.0)
 	_verifier(_personnage().obtenir_mana() == apres_coup,
@@ -320,7 +320,7 @@ func _tester_mort_du_joueur() -> void:
 	await _teleporter(e.global_position + Vector3(0.0, 0.2, 1.4))
 	var pv: int = e.personnage.obtenir_pv()
 	await _cliquer()
-	await _attendre(0.4)
+	await _attendre(0.7)
 	_verifier(e.personnage.obtenir_pv() == pv - 25 and _personnage().obtenir_mana() == 990,
 		"après le retour, nouvelle attaque : PV ennemi %d -> %d, mana %d" % [
 		pv, e.personnage.obtenir_pv(), _personnage().obtenir_mana()])
