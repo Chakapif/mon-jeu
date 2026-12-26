@@ -18,6 +18,9 @@ func _initialize() -> void:
 		if argument.begins_with("--ecrivain="):
 			_ecrire_sans_fin(argument.substr("--ecrivain=".length()))
 			return
+		if argument.begins_with("--disque-plein="):
+			_ecrire_sur_disque_plein(argument.substr("--disque-plein=".length()))
+			return
 	_lancer()
 
 
@@ -30,6 +33,11 @@ func _lancer() -> void:
 	_tester_copie_de_secours()
 	_tester_fichier_abime()
 	_tester_objets_inconnus()
+	_tester_disque_plein()
+	_tester_version_refusee()
+	_tester_valeurs_abimees()
+	await _tester_zero_pv()
+	_tester_compte_et_capacites()
 	await _tester_arret_brutal()
 	_tester_garde_fou()
 	_verifier(_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie, "partie du joueur intacte (%s)" % partie)
@@ -55,9 +63,20 @@ func _nettoyer() -> void:
 			DirAccess.remove_absolute("user://" + fichier)
 
 
+## La partie en cours enregistrée ({position, joueur}), ou {}.
 func _lire() -> Dictionary:
 	var analyse = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
-	return analyse if typeof(analyse) == TYPE_DICTIONARY else {}
+	return analyse.get("partie", {}) if typeof(analyse) == TYPE_DICTIONARY else {}
+
+
+func _ecrire(donnees: Dictionary) -> void:
+	var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
+	fichier.store_string(JSON.stringify(donnees))
+	fichier.close()
+
+
+func _relire_tout() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 
 
 func _images(n: int) -> void:
@@ -153,11 +172,9 @@ func _tester_position_invalide() -> void:
 	print("\n-- Position invalide --")
 	var auto: Node = root.get_node("Sauvegarde")
 	for position in [Vector3(3, -40, 3), Vector3(5000, 0, 5000)]:
-		var donnees := _lire()
-		donnees["position"] = {"x": position.x, "y": position.y, "z": position.z}
-		var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
-		fichier.store_string(JSON.stringify(donnees))
-		fichier.close()
+		var donnees := _relire_tout()
+		donnees["partie"]["position"] = {"x": position.x, "y": position.y, "z": position.z}
+		_ecrire(donnees)
 		auto.demarrer()
 		var scene := await _ouvrir_scene()
 		var ecart: Vector3 = scene.get_node("Player").global_position - scene.get_node("SpawnPoint").global_position
@@ -184,6 +201,9 @@ func _tester_copie_de_secours() -> void:
 
 func _tester_fichier_abime() -> void:
 	print("\n-- Fichier abîmé --")
+	for fichier_ancien in DirAccess.get_files_at("user://"):
+		if fichier_ancien.begins_with("test_auto.json.abime-"):
+			DirAccess.remove_absolute("user://" + fichier_ancien)
 	var auto: Node = root.get_node("Sauvegarde")
 	DirAccess.remove_absolute(CHEMIN)
 	var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
@@ -211,6 +231,143 @@ func _tester_objets_inconnus() -> void:
 		"anciens identifiants ignorés, le reste est gardé"
 	)
 	ancien.free()
+	relu.free()
+
+
+# Issue #77, cas 1 : un processus limité à des fichiers de 1 Ko (ulimit) voit
+# son écriture échouer comme sur un disque plein.
+func _tester_disque_plein() -> void:
+	print("\n-- Disque plein --")
+	if not OS.has_feature("linux"):
+		print("(test propre à Linux)")
+		return
+	var auto := Sauvegarde.new()
+	auto.chemin = CHEMIN
+	var joueur := Joueur.new()
+	auto.sauvegarder(Vector3.ZERO, joueur)
+	var avant := _empreinte(CHEMIN)
+	# Par un fichier : OS.execute abîme les "$" passés en argument.
+	var script := FileAccess.open("user://test_auto.sh", FileAccess.WRITE)
+	script.store_string("trap '' XFSZ\nulimit -f 1\nexec \"$@\"\n")
+	script.close()
+	var code := OS.execute("/bin/bash", [
+		ProjectSettings.globalize_path("user://test_auto.sh"),
+		OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", "res://scripts/test_sauvegarde_auto.gd",
+		"--", "--disque-plein=" + ProjectSettings.globalize_path(CHEMIN),
+	])
+	_verifier(
+		code == 3 and _empreinte(CHEMIN) == avant and not FileAccess.file_exists(CHEMIN + ".tmp"),
+		"écriture impossible : sauvegarder() renvoie false, ancienne sauvegarde intacte (code %d)" % code
+	)
+	auto.free()
+	joueur.free()
+
+
+func _ecrire_sur_disque_plein(chemin: String) -> void:
+	var auto := Sauvegarde.new()
+	auto.chemin = chemin
+	var joueur := Joueur.new()
+	for i in 500:
+		joueur.inventaire.ajouter("objet_%05d" % i)
+	quit(0 if auto.sauvegarder(Vector3.ZERO, joueur) else 3)
+
+
+# Issue #77, cas 2.
+func _tester_version_refusee() -> void:
+	print("\n-- Version plus récente --")
+	var auto := Sauvegarde.new()
+	auto.chemin = CHEMIN
+	_ecrire({"version": 99, "partie": {"joueur": {"personnage": {"niveau": 12}}}})
+	var ancienne := _empreinte(CHEMIN)
+	var joueur := Joueur.new()
+	var resultat := auto.charger(joueur)
+	auto.sauvegarder(Vector3.ZERO, joueur)
+	auto.sauvegarder(Vector3.ZERO, joueur)
+	var gardee := Array(DirAccess.get_files_at("user://")).any(
+		func(f: String) -> bool: return _empreinte("user://" + f) == ancienne)
+	_verifier(resultat["raison"] == "version_incompatible" and gardee, "refusée, puis toujours là après deux écritures")
+	auto.free()
+	joueur.free()
+
+
+# Issue #77, cas 3 : une seule valeur abîmée ne coûte qu'elle-même.
+func _tester_valeurs_abimees() -> void:
+	print("\n-- Valeurs abîmées --")
+	var auto := Sauvegarde.new()
+	auto.chemin = CHEMIN
+	var source := Joueur.new()
+	source.personnage.definir_niveau(12)
+	source.personnage.definir_nom("Alaric")
+	source.inventaire.ajouter("epee", 1)
+	source.inventaire.ajouter("potion_vie", 3)
+	auto.sauvegarder(Vector3(1, 0, 1), source)
+	var saine := _relire_tout()
+	for cas in ["nom", "quantite", "position", "version"]:
+		var donnees := saine.duplicate(true)
+		match cas:
+			"nom": donnees["partie"]["joueur"]["personnage"]["nom"] = 42
+			"quantite": donnees["partie"]["joueur"]["inventaire"]["epee"] = null
+			"position": donnees["partie"]["position"]["x"] = null
+			"version": donnees["version"] = null
+		_ecrire(donnees)
+		var joueur := Joueur.new()
+		var resultat := auto.charger(joueur)
+		var bien: bool
+		if cas == "version":
+			bien = resultat.get("raison") == "version_incompatible"
+		else:
+			bien = (resultat.get("reussite", false) and joueur.personnage.obtenir_niveau() == 12
+				and joueur.inventaire.compter("potion_vie") == 3
+				and joueur.inventaire.compter("epee") == (0 if cas == "quantite" else 1)
+				and joueur.personnage.obtenir_nom() == ("Héros" if cas == "nom" else "Alaric")
+				and resultat["position"].is_finite() == (cas != "position"))
+		_verifier(bien, "%s abîmé : %s" % [cas, "refusée avec sa raison" if cas == "version" else "seule cette valeur est perdue"])
+		joueur.free()
+	source.free()
+	auto.free()
+
+
+# Issue #77, cas 4.
+func _tester_zero_pv() -> void:
+	print("\n-- Partie enregistrée à 0 PV --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var joueur: Node = root.get_node("Joueur")
+	var mort := Joueur.new()
+	mort.personnage.definir_pv(0)
+	auto.sauvegarder(ICI, mort)
+	mort.free()
+	auto.demarrer()
+	var scene := await _ouvrir_scene()
+	var ecart: Vector3 = scene.get_node("Player").global_position - scene.get_node("SpawnPoint").global_position
+	_verifier(
+		joueur.personnage.obtenir_pv() == joueur.personnage.obtenir_pv_max() and Vector2(ecart.x, ecart.z).length() < 0.1,
+		"debout au départ, tous les PV"
+	)
+	scene.free()
+	auto.actif = false
+
+
+func _tester_compte_et_capacites() -> void:
+	print("\n-- Compte, et capacité ajoutée à la classe --")
+	var auto := Sauvegarde.new()
+	auto.chemin = CHEMIN
+	auto.compte = {"essai": 1.0}
+	var joueur := Joueur.new()
+	auto.sauvegarder(Vector3.ZERO, joueur)
+	var donnees := _relire_tout()
+	donnees["partie"]["joueur"]["personnage"]["sorts"] = {"connus": ["dash"], "barre": ["dash", "", "", ""]}
+	_ecrire(donnees)
+	auto.compte = {}
+	var relu := Joueur.new()
+	auto.charger(relu)
+	_verifier(auto.compte == {"essai": 1.0}, "le compte est rangé à part et relu")
+	_verifier(
+		relu.personnage.sorts.connait("coup_rapide") and relu.personnage.sorts.obtenir_barre()[0] == "dash",
+		"les capacités manquantes de la classe sont apprises, la barre garde sa place"
+	)
+	auto.free()
+	joueur.free()
 	relu.free()
 
 

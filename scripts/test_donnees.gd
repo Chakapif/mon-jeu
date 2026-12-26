@@ -42,6 +42,10 @@ func _initialize() -> void:
 	var partie_du_joueur := _empreinte(Sauvegarde.CHEMIN_SAUVEGARDE)
 	_tester_sauvegarde()
 	_tester_ancienne_sauvegarde()
+	# Les copies des fichiers refusés exprès.
+	for fichier in DirAccess.get_files_at("user://"):
+		if fichier.begins_with("test_donnees_sauvegarde.json"):
+			DirAccess.remove_absolute("user://" + fichier)
 	_verifier(
 		_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie_du_joueur,
 		"sauvegarde.json du joueur identique après les tests (%s)" % partie_du_joueur
@@ -453,7 +457,7 @@ func _tester_reequilibrage(sauvegarde: Sauvegarde) -> void:
 	var joueur := Joueur.new()
 	sauvegarde.sauvegarder(Vector3.ZERO, joueur)
 	var ecrit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_TEST))
-	var sorts: Dictionary = ecrit["joueur"]["personnage"]["sorts"]
+	var sorts: Dictionary = ecrit["partie"]["joueur"]["personnage"]["sorts"]
 	_verifier(
 		sorts["connus"] == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
 		"la sauvegarde ne contient que les identifiants des capacités"

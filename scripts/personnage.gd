@@ -280,8 +280,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		sorts.charger_dictionnaire(donnees_sorts)
 
 	# Une sauvegarde d'avant les classes n'a pas ce champ : on garde la classe
-	# actuelle et on lui redonne ses capacités.
-	if donnees.has("classe"):
-		_classe = String(donnees["classe"])
-	else:
-		apprendre_capacites_de_classe()
+	# actuelle. Dans tous les cas, une capacité ajoutée depuis à la classe
+	# est apprise.
+	_classe = String(donnees.get("classe", _classe))
+	apprendre_capacites_de_classe()

@@ -28,13 +28,19 @@ designer tranche dans les issues #9, #10, #12, #62 et #65.
 - L'arme et le bouclier se voient sur le chevalier.
 
 ### Étape 3 : marchand et réputation
+Choix de l'utilisateur, en essai ; à revoir avec #68.
+
 - **Un** marchand dans le château, qui achète et vend de tout.
 - Réputation de 0 à 10, +1 par quête rendue (pour l'instant la même quête, répétée).
 - Le stock se renouvelle à chaque quête rendue.
 - La part d'objets « peu commun » chez le marchand augmente de 10 % par palier.
 
 ## Mort
-Mourir ne fait rien perdre.
+Mourir ne fait rien perdre. (#68 prévoit qu'elle termine la partie : à revoir, rien n'est codé.)
+
+## Sauvegarde
+Le fichier sépare la partie en cours (`partie`) de ce qui restera d'une partie à l'autre
+(`compte`, vide pour l'instant).
 
 ## Plus tard
 Quatre marchands spécialisés (forgeron, armurier, alchimiste, enchanteur), offre spéciale,
