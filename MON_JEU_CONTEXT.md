@@ -150,7 +150,7 @@ mon-jeu/
 ├── outils/                (terrain et vérifications)
 ├── scenarios/             (scénarios de pilotage, voir TODO.md)
 ├── docs/                  (compte rendu de mesure de performance)
-└── assets/                (kaykit/ : adventurers, forest, medieval, skeletons, dungeon ; icones/)
+└── assets/                (kaykit/ : adventurers, character-animations, forest, medieval, skeletons, dungeon ; icones/)
 ```
 
 Supprimés, ne pas les chercher : `scenes/collines.tscn`, `scenes/chemin.tscn`, `_tmp_terrain_A_gen.gd` (et sa copie `outils/terrain_A_gen.gd`), `_tmp_terrain_B_gen.gd`.
@@ -289,7 +289,7 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 ### Skeletons et Dungeon
 - `kaykit/skeletons` : 4 squelettes et leurs animations (dont les attaques), utilisables sur le chevalier (voir `assets/README_assets.md`).
 - `kaykit/dungeon` : modèles d'intérieur et de donjon, pas encore utilisés.
-- Pack « KayKit Character Animations » : pas dans le dépôt (issue #8).
+- `kaykit/character-animations` : 131 animations pour les personnages `Rig_Medium`, pas encore branchées (voir `assets/README_assets.md`).
 
 ### Forest Nature Pack (`res://assets/kaykit/forest/Assets/gltf/`)
 - Arbres : `Tree_1_A_Color1`, `Tree_2_A_Color1`, `Tree_3_A_Color1`, `Tree_4_A_Color1`, `Tree_Bare_1_A_Color1`, `Tree_Bare_2_A_Color1`

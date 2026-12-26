@@ -15,8 +15,8 @@ Tout a été testé sans fenêtre. Personne n'a encore regardé :
 
 ## Jeu
 
-- [ ] Récupérer le pack KayKit Character Animations (téléchargement au navigateur,
-      marche à suivre dans `assets/README_assets.md`) et chercher `Dash Front`
+- [ ] Brancher les clips utiles du pack KayKit Character Animations (dans le dépôt,
+      voir `assets/README_assets.md`). Il n'a pas de clip « Dash », seulement `Dodge_*`
 - [ ] Sauvegarde : le code existe, le jeu ne l'utilise pas encore
 - [ ] Remplir le sac, le journal et l'équipement : les panneaux s'ouvrent, vides
 - [ ] Menu pause, et une touche pour « interagir » (E sert au pas chassé)
