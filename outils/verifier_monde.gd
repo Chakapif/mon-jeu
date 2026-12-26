@@ -64,7 +64,9 @@ const COULOIR_B := Vector3(60.0, 0.0, -10.0)  # fin du couloir (la porte du châ
 const COULOIR_MARGE := 4.0                    # m — distance minimale tolérée au segment
 
 # --- Découverte des décors (invariants 1 et 2) ---------------------------
-const SCENES_HORS_DECOR := ["res://scenes/terrain.tscn", "res://scenes/player.tscn"]
+# Les îles volantes flottent exprès : leurs règles sont dans test_iles.gd.
+const SCENES_HORS_DECOR := ["res://scenes/terrain.tscn", "res://scenes/player.tscn",
+	"res://scenes/iles_volantes.tscn"]
 const SCENES_EXEMPTES_ZONES := ["res://scenes/chateau.tscn"]  # le château définit sa propre zone
 
 # --- 2. Assise sur le terrain --------------------------------------------

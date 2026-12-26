@@ -1,0 +1,366 @@
+extends Node3D
+## =============================================================================
+## iles_volantes.gd — Îles volantes autour du lac, avec ponts et escalier
+## =============================================================================
+## Tout est fabriqué au lancement à partir des tableaux ci-dessous : déplacer,
+## agrandir ou monter une île se fait ici, les ponts suivent tout seuls.
+##
+## Un seul accès depuis le sol : l'escalier, au bord du lac, vers la première île.
+## Les îles se suivent ensuite de pont en pont, jusqu'au sommet.
+##
+## Les collisions sont ajoutées APRÈS le calcul de la carte des chemins : les
+## squelettes, qui marchent sur une carte à plat, ne montent pas.
+##
+## Le dragon lit le groupe "obstacles_volants" (métas "rayon" et "sommet").
+
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+
+## [centre x, centre z, hauteur du sol de l'île, rayon], dans l'ordre du
+## parcours. Le dessous de chaque île doit rester à 10 m au moins du terrain.
+const ILES := [
+	[106.0, -104.0, 16.0, 10.0],
+	[138.0, -80.0, 21.0, 7.0],
+	[150.0, -125.0, 25.0, 8.0],
+	[132.0, -152.0, 28.0, 13.0],
+	[96.0, -142.0, 31.0, 7.0],
+	[64.0, -140.0, 34.0, 8.0],
+	[10.0, -160.0, 47.0, 14.0],  # le sommet
+]
+const PENTE_ESCALIER := 24.0  # degrés
+const BAS_ESCALIER := -2.0    # l'escalier s'enfonce jusque-là : pas de marche au pied
+const LARGEUR := 4.0          # largeur des ponts et de l'escalier (m)
+const HAUTEUR_GARDE_CORPS := 1.2
+## Le repère du tremplin regarde vers le château.
+const VUE := Vector3(90.0, 0.0, 0.0)
+const COTES := 16             # côtés du contour d'une île
+
+const HERBE := Color(0.33, 0.6, 0.3)
+const ROCHE := Color(0.45, 0.4, 0.36)
+const ROCHE_SOMBRE := Color(0.33, 0.29, 0.28)
+const BOIS := Color(0.55, 0.38, 0.22)
+const BOIS_SOMBRE := Color(0.36, 0.24, 0.15)
+const PIERRE := Color(0.66, 0.63, 0.57)
+const ROUGE := Color(0.8, 0.18, 0.15)
+
+const DOSSIER := "res://assets/kaykit/forest/Assets/gltf/"
+const ARBRES := ["Tree_1_A", "Tree_2_A", "Tree_3_A", "Tree_4_A"]
+const ROCHERS := ["Rock_1_A", "Rock_3_A"]
+
+## Les trajets à pied : [départ, bord de départ, bord d'arrivée, arrivée], au
+## niveau du plancher. Le premier est l'escalier. Lu aussi par les tests.
+var trajets: Array = []
+
+var _matiere := StandardMaterial3D.new()
+var _corps: Array[StaticBody3D] = []  # ajoutés après la carte des chemins
+
+
+func _ready() -> void:
+	_matiere.vertex_color_use_as_albedo = true
+	_matiere.roughness = 0.9
+	trajets = _calculer_trajets()
+	for i in ILES.size():
+		_construire_ile(i)
+	_construire_ponts()
+	_placer_vegetation()
+	_placer_repere()
+	Navigation.pour(self)
+	_ajouter_collisions.call_deferred()
+
+
+func _ajouter_collisions() -> void:
+	for corps in _corps:
+		add_child(corps)
+	_corps.clear()
+
+
+func _exit_tree() -> void:
+	for corps in _corps:
+		corps.free()
+
+
+func centre(i: int) -> Vector3:
+	return Vector3(ILES[i][0], ILES[i][2], ILES[i][1])
+
+
+## Point du contour (un polygone) de l'île i dans la direction donnée.
+func bord(i: int, direction: Vector3) -> Vector3:
+	var secteur := TAU / COTES
+	var angle := fposmod(atan2(direction.z, direction.x), secteur)
+	var distance: float = ILES[i][3] * cos(secteur / 2.0) / cos(angle - secteur / 2.0)
+	return centre(i) + Vector3(direction.x, 0.0, direction.z).normalized() * distance
+
+
+func _calculer_trajets() -> Array:
+	var liste := []
+	# L'escalier arrive par l'ouest sur la première île.
+	var haut := bord(0, Vector3.LEFT)
+	var longueur := (haut.y - BAS_ESCALIER) / tan(deg_to_rad(PENTE_ESCALIER))
+	var bas := Vector3(haut.x - longueur, BAS_ESCALIER, haut.z)
+	liste.append([bas, bas, haut, haut + Vector3.RIGHT * 1.5])
+	for i in ILES.size() - 1:
+		var direction := (centre(i + 1) - centre(i)) * Vector3(1, 0, 1)
+		direction = direction.normalized()
+		var a := bord(i, direction)
+		var b := bord(i + 1, -direction)
+		liste.append([a - direction * 1.5, a, b, b + direction * 1.5])
+	return liste
+
+
+# --- Fabrication des maillages ------------------------------------------------
+
+## Triangle dont la face visible regarde vers "dehors".
+func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, dehors: Vector3, couleur: Color) -> void:
+	var normale := (a - c).cross(a - b)
+	if normale.dot(dehors) < 0.0:
+		var echange := b
+		b = c
+		c = echange
+		normale = -normale
+	st.set_color(couleur)
+	st.set_normal(normale.normalized())
+	for p: Vector3 in [a, b, c]:
+		st.add_vertex(p)
+
+
+func _boite(st: SurfaceTool, place: Transform3D, taille: Vector3, couleur: Color) -> void:
+	for axe in 3:
+		for sens in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[axe] = sens
+			var u := Vector3.ZERO
+			var v := Vector3.ZERO
+			u[(axe + 1) % 3] = 1.0
+			v[(axe + 2) % 3] = 1.0
+			var coins: Array[Vector3] = []
+			for c in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+				coins.append(place * ((n + u * c[0] + v * c[1]) * taille * 0.5))
+			var dehors := place.basis * n
+			_triangle(st, coins[0], coins[1], coins[2], dehors, couleur)
+			_triangle(st, coins[0], coins[2], coins[3], dehors, couleur)
+
+
+func _maillage(nom: String, st: SurfaceTool) -> MeshInstance3D:
+	var noeud := MeshInstance3D.new()
+	noeud.name = nom
+	noeud.mesh = st.commit()
+	noeud.material_override = _matiere
+	add_child(noeud)
+	return noeud
+
+
+func _construire_ile(i: int) -> void:
+	var alea := RandomNumberGenerator.new()
+	alea.seed = 100 + i
+	var haut := centre(i)
+	var rayon: float = ILES[i][3]
+	var fond := minf(rayon * 0.7, 7.0)
+	# [part du rayon, profondeur] : la roche s'amincit vers le bas.
+	var niveaux := [[1.0, 0.0], [0.93, 1.0], [0.62, fond * 0.5], [0.3, fond * 0.8]]
+	var anneaux: Array = []
+	for n in niveaux.size():
+		var anneau: Array[Vector3] = []
+		for k in COTES:
+			var angle := TAU * k / COTES
+			# Le contour du haut reste exact : les ponts s'y raccordent.
+			var bruit := 1.0 if n == 0 else alea.randf_range(0.82, 1.08)
+			anneau.append(haut + Vector3(cos(angle) * rayon * niveaux[n][0] * bruit,
+				-niveaux[n][1] * bruit, sin(angle) * rayon * niveaux[n][0] * bruit))
+		anneaux.append(anneau)
+	var pointe := haut + Vector3.DOWN * fond
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in COTES:
+		var s := (k + 1) % COTES
+		_triangle(st, haut, anneaux[0][k], anneaux[0][s], Vector3.UP, HERBE)
+		for n in niveaux.size() - 1:
+			var dehors: Vector3 = (anneaux[n][k] + anneaux[n][s]) * 0.5 - haut
+			dehors.y = -1.0 * n
+			var couleur := HERBE.darkened(0.3) if n == 0 else (ROCHE if (k + n) % 3 else ROCHE_SOMBRE)
+			_triangle(st, anneaux[n][k], anneaux[n][s], anneaux[n + 1][s], dehors, couleur)
+			_triangle(st, anneaux[n][k], anneaux[n + 1][s], anneaux[n + 1][k], dehors, couleur)
+		var dernier: Array = anneaux[-1]
+		_triangle(st, dernier[k], dernier[s], pointe,
+			(dernier[k] + dernier[s]) * 0.5 - haut, ROCHE_SOMBRE)
+
+	var noeud := _maillage("Ile%d" % (i + 1), st)
+	# Ce que l'on voit est ce que l'on touche, dessus comme dessous.
+	var forme := ConcavePolygonShape3D.new()
+	forme.set_faces(noeud.mesh.get_faces())
+	_corps_fixe(forme, Transform3D.IDENTITY)
+
+	var repere := Node3D.new()
+	repere.name = "Obstacle%d" % (i + 1)
+	repere.position = Vector3(haut.x, 0.0, haut.z)
+	repere.set_meta("rayon", rayon * 1.1)
+	repere.set_meta("sommet", haut.y + 12.0)  # arbres compris
+	repere.add_to_group("obstacles_volants")
+	add_child(repere)
+
+
+func _corps_fixe(forme: Shape3D, place: Transform3D) -> void:
+	var corps := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	collision.shape = forme
+	corps.add_child(collision)
+	corps.transform = place
+	_corps.append(corps)
+
+
+## Un seul maillage pour tous les ponts et l'escalier.
+func _construire_ponts() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in trajets.size():
+		var points: Array = trajets[t]
+		for s in 3:
+			var a: Vector3 = points[s]
+			var b: Vector3 = points[s + 1]
+			if a.is_equal_approx(b):
+				continue
+			var avant := (b - a).normalized()
+			var cote := avant.cross(Vector3.UP).normalized()
+			var dessus := cote.cross(avant).normalized()
+			_plancher(a, b, cote)
+			# Les extrémités posées sur une île n'ont ni planches ni garde-corps.
+			if s != 1:
+				continue
+			var base := Basis(cote, dessus, -avant)
+			var longueur := a.distance_to(b)
+			var pas := 0.7 if t > 0 else 0.6
+			for k in int(longueur / pas):
+				var milieu := a + avant * (k + 0.5) * pas
+				if t == 0:
+					# Marches de pierre à plat, posées sur la rampe.
+					_boite(st, Transform3D(Basis.IDENTITY, milieu - Vector3(0, 0.2, 0)),
+						Vector3(pas * cos(deg_to_rad(PENTE_ESCALIER)), 0.45, LARGEUR), PIERRE)
+				else:
+					_boite(st, Transform3D(base, milieu - dessus * 0.08),
+						Vector3(LARGEUR, 0.2, pas * 0.85), BOIS if k % 2 else BOIS.lightened(0.1))
+			for signe in [-1.0, 1.0]:
+				var decalage: Vector3 = cote * signe * (LARGEUR * 0.5 + 0.15)
+				var milieu := (a + b) * 0.5 + decalage
+				# Main courante, poutre du bas et poteaux.
+				_boite(st, Transform3D(base, milieu + Vector3.UP * HAUTEUR_GARDE_CORPS),
+					Vector3(0.2, 0.2, longueur), BOIS_SOMBRE)
+				_boite(st, Transform3D(base, milieu - dessus * 0.35),
+					Vector3(0.35, 0.4, longueur), BOIS_SOMBRE)
+				for k in int(longueur / 3.0) + 1:
+					var pied := a + avant * minf(k * 3.0, longueur) + decalage
+					_boite(st, Transform3D(Basis.IDENTITY, pied + Vector3.UP * HAUTEUR_GARDE_CORPS * 0.5),
+						Vector3(0.25, HAUTEUR_GARDE_CORPS, 0.25), BOIS_SOMBRE)
+				var garde := BoxShape3D.new()
+				garde.size = Vector3(0.3, HAUTEUR_GARDE_CORPS, longueur)
+				_corps_fixe(garde, Transform3D(base, milieu + Vector3.UP * HAUTEUR_GARDE_CORPS * 0.5))
+	# Deux grands mâts à fanion au pied de l'escalier : on le trouve de loin.
+	var bas: Vector3 = trajets[0][0]
+	var pente := tan(deg_to_rad(PENTE_ESCALIER))
+	for signe in [-1.0, 1.0]:
+		var x := -BAS_ESCALIER / pente
+		var pied := Vector3(bas.x + x, 0.0, bas.z + signe * (LARGEUR * 0.5 + 0.8))
+		_boite(st, Transform3D(Basis.IDENTITY, pied + Vector3.UP * 4.0), Vector3(0.4, 10.0, 0.4), BOIS_SOMBRE)
+		_boite(st, Transform3D(Basis.IDENTITY, pied + Vector3(1.3, 8.0, 0)), Vector3(2.4, 1.6, 0.1), ROUGE)
+	_maillage("Ponts", st)
+
+
+## Sol d'un tronçon : une dalle dont le dessus va de a à b.
+func _plancher(a: Vector3, b: Vector3, cote: Vector3) -> void:
+	var points := PackedVector3Array()
+	for p: Vector3 in [a, b]:
+		for signe in [-1.0, 1.0]:
+			var bordure: Vector3 = p + cote * signe * LARGEUR * 0.5
+			points.append(bordure)
+			points.append(bordure + Vector3.DOWN * 0.5)
+	var forme := ConvexPolygonShape3D.new()
+	forme.points = points
+	_corps_fixe(forme, Transform3D.IDENTITY)
+
+
+# --- Arbres et rochers ----------------------------------------------------------
+
+func _mesh_de(nom: String) -> Mesh:
+	var modele := (load(DOSSIER + nom + "_Color1.gltf") as PackedScene).instantiate()
+	var trouves := modele.find_children("*", "MeshInstance3D", true, false)
+	var mesh: Mesh = (modele as MeshInstance3D).mesh if trouves.is_empty() else (trouves[0] as MeshInstance3D).mesh
+	modele.free()
+	return mesh
+
+
+## Vrai si l'on peut poser quelque chose en p sans gêner un passage.
+func _place_libre(i: int, p: Vector3, poses: Array) -> bool:
+	var milieu := centre(i)
+	for t in [i, i + 1]:
+		if t >= trajets.size():
+			continue
+		var entree: Vector3 = trajets[t][3] if t == i else trajets[t][0]
+		var proche := Geometry3D.get_closest_point_to_segment(p, milieu, Vector3(entree.x, milieu.y, entree.z))
+		if p.distance_to(proche) < 4.0:
+			return false
+	if i == ILES.size() - 1 and p.distance_to(_point_tremplin()) < 7.0:
+		return false
+	return poses.all(func(autre: Vector3): return p.distance_to(autre) > 3.5)
+
+
+func _placer_vegetation() -> void:
+	var alea := RandomNumberGenerator.new()
+	alea.seed = 7
+	var places := {}  # nom du modèle -> transformations
+	for i in ILES.size():
+		var rayon: float = ILES[i][3]
+		var poses: Array = []
+		var voulus := int(rayon * 0.8)
+		for essai in 200:
+			if poses.size() >= voulus:
+				break
+			var angle := alea.randf() * TAU
+			var p := centre(i) + Vector3(cos(angle), 0, sin(angle)) * alea.randf_range(rayon * 0.3, rayon - 1.5)
+			if not _place_libre(i, p, poses):
+				continue
+			var rocher := poses.size() % 3 == 2
+			var noms: Array = ROCHERS if rocher else ARBRES
+			var nom: String = noms[alea.randi() % noms.size()]
+			var taille := alea.randf_range(2.0, 3.5) if rocher else alea.randf_range(1.4, 2.0)
+			var place := Transform3D(Basis(Vector3.UP, alea.randf() * TAU).scaled(Vector3.ONE * taille), p)
+			if not places.has(nom):
+				places[nom] = []
+			places[nom].append(place)
+			poses.append(p)
+			if rocher:
+				var bloc := SphereShape3D.new()
+				bloc.radius = 0.3 * taille
+				_corps_fixe(bloc, Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.15 * taille))
+			else:
+				var tronc := CapsuleShape3D.new()
+				tronc.radius = 0.4 * taille
+				tronc.height = 3.5 * taille
+				_corps_fixe(tronc, Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.75 * taille))
+
+	for nom: String in places:
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = _mesh_de(nom)
+		multimesh.instance_count = places[nom].size()
+		for k in places[nom].size():
+			multimesh.set_instance_transform(k, places[nom][k])
+		var noeud := MultiMeshInstance3D.new()
+		noeud.name = "Iles_" + nom
+		noeud.multimesh = multimesh
+		add_child(noeud)
+
+
+# --- Sommet ----------------------------------------------------------------------
+
+func _point_tremplin() -> Vector3:
+	var i := ILES.size() - 1
+	var vers := ((VUE - centre(i)) * Vector3(1, 0, 1)).normalized()
+	return centre(i) + vers * (ILES[i][3] - 5.0)
+
+
+## Repère où le tremplin sera posé ; son avant (-Z) regarde la vue.
+func _placer_repere() -> void:
+	var repere := Marker3D.new()
+	repere.name = "EmplacementTremplin"
+	var p := _point_tremplin()
+	repere.transform = Transform3D(Basis.looking_at((Vector3(VUE.x, p.y, VUE.z) - p).normalized()), p)
+	repere.add_to_group("emplacement_tremplin")
+	add_child(repere)
