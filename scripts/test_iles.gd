@@ -68,9 +68,9 @@ func _sol(p: Vector3) -> float:
 
 func _tester_hauteurs() -> void:
 	var pire := INF
-	for i in _iles.ILES.size():
+	for i in _iles.positions.size():
 		var c: Vector3 = _iles.centre(i)
-		var rayon: float = _iles.ILES[i][3]
+		var rayon: float = _iles.positions[i].w
 		for k in 8:
 			var p := c + Vector3(cos(k * TAU / 8), 0, sin(k * TAU / 8)) * rayon * 0.6
 			pire = minf(pire, c.y - minf(rayon * 0.7, 7.0) - _sol(p))
@@ -83,7 +83,7 @@ func _tester_hauteurs() -> void:
 		var p: Vector3 = poste["position"]
 		return p.x > bas.x - 4.0 and p.x < haut.x and absf(p.z - bas.z) < 8.0)
 	_verifier(genants.is_empty(), "aucun squelette sous l'escalier ni à son pied (%d)" % genants.size())
-	_verifier(get_nodes_in_group("obstacles_volants").size() == _iles.ILES.size()
+	_verifier(get_nodes_in_group("obstacles_volants").size() == _iles.positions.size()
 		and get_nodes_in_group("obstacles_volants").all(func(n): return n.has_meta("rayon") and n.has_meta("sommet")),
 		"chaque île est annoncée au dragon (groupe obstacles_volants)")
 
@@ -125,7 +125,7 @@ func _tester_parcours(vitesse: float) -> void:
 			rate = "aller, étape %d, position %s" % [k, _joueur.global_position]
 			break
 	if rate == "":
-		_verifier(absf(_joueur.global_position.y - _iles.centre(_iles.ILES.size() - 1).y) < 0.5,
+		_verifier(absf(_joueur.global_position.y - _iles.centre(_iles.positions.size() - 1).y) < 0.5,
 			"à %.0f m/s : sommet atteint en %.0f s sans sauter" % [vitesse, (Engine.get_physics_frames() - images) / 60.0])
 		etapes.reverse()
 		for k in etapes.size():
@@ -167,7 +167,7 @@ func _tester_chutes() -> void:
 	_joueur.vitesse = 5.0
 	var coinces: Array = []
 	var total := 0
-	for i in _iles.ILES.size():
+	for i in _iles.positions.size():
 		for k in 4:
 			var d := Vector3(cos(k * TAU / 4 + 0.3), 0, sin(k * TAU / 4 + 0.3))
 			total += 1

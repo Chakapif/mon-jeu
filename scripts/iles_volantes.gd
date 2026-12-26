@@ -1,12 +1,11 @@
 extends Node3D
 ## =============================================================================
-## iles_volantes.gd — Îles volantes autour du lac, avec ponts et escalier
+## iles_volantes.gd — Îles volantes reliées par des ponts, avec un escalier
 ## =============================================================================
-## Tout est fabriqué au lancement à partir des tableaux ci-dessous : déplacer,
-## agrandir ou monter une île se fait ici, les ponts suivent tout seuls.
-##
-## Un seul accès depuis le sol : l'escalier, au bord du lac, vers la première île.
-## Les îles se suivent ensuite de pont en pont, jusqu'au sommet.
+## Mécanisme commun : il fabrique au lancement ce que décrit la disposition
+## réglée dans la scène qui l'emploie (positions, liaisons, tremplin). Les ponts
+## et l'escalier suivent les positions tout seuls.
+## Exemple : scenes/essais/iles_volantes.tscn (autour du lac).
 ##
 ## Les collisions sont ajoutées APRÈS le calcul de la carte des chemins : les
 ## squelettes, qui marchent sur une carte à plat, ne montent pas.
@@ -15,23 +14,21 @@ extends Node3D
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
-## [centre x, centre z, hauteur du sol de l'île, rayon], dans l'ordre du
-## parcours. Le dessous de chaque île doit rester à 10 m au moins du terrain.
-const ILES := [
-	[106.0, -104.0, 16.0, 10.0],
-	[138.0, -80.0, 21.0, 7.0],
-	[150.0, -125.0, 25.0, 8.0],
-	[132.0, -152.0, 28.0, 13.0],
-	[96.0, -142.0, 31.0, 7.0],
-	[64.0, -140.0, 34.0, 8.0],
-	[10.0, -160.0, 47.0, 14.0],  # le sommet
-]
+## Une île par ligne : (centre x, centre z, hauteur du sol, rayon).
+## La dernière est le sommet. Le dessous d'une île descend jusqu'à 7 m plus bas.
+@export var positions: Array[Vector4] = []
+## Ponts entre deux îles (rangs dans "positions"). Vide : de l'une à la suivante.
+@export var liaisons: Array[Vector2i] = []
+## Île où mène l'unique escalier (il arrive par l'ouest). -1 : pas d'escalier.
+@export var ile_escalier: int = 0
+## Le tremplin posé au sommet (facultatif) et le point qu'il regarde.
+@export var tremplin: PackedScene
+@export var vue := Vector3.ZERO
+
 const PENTE_ESCALIER := 24.0  # degrés
 const BAS_ESCALIER := -2.0    # l'escalier s'enfonce jusque-là : pas de marche au pied
 const LARGEUR := 4.0          # largeur des ponts et de l'escalier (m)
 const HAUTEUR_GARDE_CORPS := 1.2
-## Le repère du tremplin regarde vers le château.
-const VUE := Vector3(90.0, 0.0, 0.0)
 const COTES := 16             # côtés du contour d'une île
 
 const HERBE := Color(0.33, 0.6, 0.3)
@@ -45,9 +42,6 @@ const ROUGE := Color(0.8, 0.18, 0.15)
 const DOSSIER := "res://assets/kaykit/forest/Assets/gltf/"
 const ARBRES := ["Tree_1_A", "Tree_2_A", "Tree_3_A", "Tree_4_A"]
 const ROCHERS := ["Rock_1_A", "Rock_3_A"]
-## Le tremplin du sommet, posé sur le repère dès que la scène existe (#124).
-const TREMPLIN := "res://scenes/tremplin.tscn"
-
 ## Les trajets à pied : [départ, bord de départ, bord d'arrivée, arrivée], au
 ## niveau du plancher. Le premier est l'escalier. Lu aussi par les tests.
 var trajets: Array = []
@@ -60,11 +54,12 @@ func _ready() -> void:
 	_matiere.vertex_color_use_as_albedo = true
 	_matiere.roughness = 0.9
 	trajets = _calculer_trajets()
-	for i in ILES.size():
+	for i in positions.size():
 		_construire_ile(i)
 	_construire_ponts()
 	_placer_vegetation()
-	_placer_repere()
+	if not positions.is_empty():
+		_placer_repere()
 	Navigation.pour(self)
 	_ajouter_collisions.call_deferred()
 
@@ -73,10 +68,10 @@ func _ajouter_collisions() -> void:
 	for corps in _corps:
 		add_child(corps)
 	_corps.clear()
-	if ResourceLoader.exists(TREMPLIN):
-		var tremplin: Node3D = load(TREMPLIN).instantiate()
-		tremplin.transform = get_node("EmplacementTremplin").transform
-		add_child(tremplin)
+	if tremplin != null:
+		var noeud: Node3D = tremplin.instantiate()
+		noeud.transform = get_node("EmplacementTremplin").transform
+		add_child(noeud)
 
 
 func _exit_tree() -> void:
@@ -85,29 +80,33 @@ func _exit_tree() -> void:
 
 
 func centre(i: int) -> Vector3:
-	return Vector3(ILES[i][0], ILES[i][2], ILES[i][1])
+	return Vector3(positions[i].x, positions[i].z, positions[i].y)
 
 
 ## Point du contour (un polygone) de l'île i dans la direction donnée.
 func bord(i: int, direction: Vector3) -> Vector3:
 	var secteur := TAU / COTES
 	var angle := fposmod(atan2(direction.z, direction.x), secteur)
-	var distance: float = ILES[i][3] * cos(secteur / 2.0) / cos(angle - secteur / 2.0)
+	var distance: float = positions[i].w * cos(secteur / 2.0) / cos(angle - secteur / 2.0)
 	return centre(i) + Vector3(direction.x, 0.0, direction.z).normalized() * distance
 
 
 func _calculer_trajets() -> Array:
 	var liste := []
-	# L'escalier arrive par l'ouest sur la première île.
-	var haut := bord(0, Vector3.LEFT)
-	var longueur := (haut.y - BAS_ESCALIER) / tan(deg_to_rad(PENTE_ESCALIER))
-	var bas := Vector3(haut.x - longueur, BAS_ESCALIER, haut.z)
-	liste.append([bas, bas, haut, haut + Vector3.RIGHT * 1.5])
-	for i in ILES.size() - 1:
-		var direction := (centre(i + 1) - centre(i)) * Vector3(1, 0, 1)
+	if ile_escalier >= 0:
+		var haut := bord(ile_escalier, Vector3.LEFT)
+		var longueur := (haut.y - BAS_ESCALIER) / tan(deg_to_rad(PENTE_ESCALIER))
+		var bas := Vector3(haut.x - longueur, BAS_ESCALIER, haut.z)
+		liste.append([bas, bas, haut, haut + Vector3.RIGHT * 1.5])
+	var ponts := liaisons.duplicate()
+	if ponts.is_empty():
+		for i in positions.size() - 1:
+			ponts.append(Vector2i(i, i + 1))
+	for pont in ponts:
+		var direction := (centre(pont.y) - centre(pont.x)) * Vector3(1, 0, 1)
 		direction = direction.normalized()
-		var a := bord(i, direction)
-		var b := bord(i + 1, -direction)
+		var a := bord(pont.x, direction)
+		var b := bord(pont.y, -direction)
 		liste.append([a - direction * 1.5, a, b, b + direction * 1.5])
 	return liste
 
@@ -158,7 +157,7 @@ func _construire_ile(i: int) -> void:
 	var alea := RandomNumberGenerator.new()
 	alea.seed = 100 + i
 	var haut := centre(i)
-	var rayon: float = ILES[i][3]
+	var rayon: float = positions[i].w
 	var fond := minf(rayon * 0.7, 7.0)
 	# [part du rayon, profondeur] : la roche s'amincit vers le bas.
 	var niveaux := [[1.0, 0.0], [0.93, 1.0], [0.62, fond * 0.5], [0.3, fond * 0.8]]
@@ -218,6 +217,7 @@ func _construire_ponts() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in trajets.size():
+		var escalier := t == 0 and ile_escalier >= 0
 		var points: Array = trajets[t]
 		for s in 3:
 			var a: Vector3 = points[s]
@@ -233,10 +233,10 @@ func _construire_ponts() -> void:
 				continue
 			var base := Basis(cote, dessus, -avant)
 			var longueur := a.distance_to(b)
-			var pas := 0.7 if t > 0 else 0.6
+			var pas := 0.6 if escalier else 0.7
 			for k in int(longueur / pas):
 				var milieu := a + avant * (k + 0.5) * pas
-				if t == 0:
+				if escalier:
 					# Marches de pierre à plat, posées sur la rampe.
 					_boite(st, Transform3D(Basis.IDENTITY, milieu - Vector3(0, 0.2, 0)),
 						Vector3(pas * cos(deg_to_rad(PENTE_ESCALIER)), 0.45, LARGEUR), PIERRE)
@@ -258,15 +258,18 @@ func _construire_ponts() -> void:
 				var garde := BoxShape3D.new()
 				garde.size = Vector3(0.3, HAUTEUR_GARDE_CORPS, longueur)
 				_corps_fixe(garde, Transform3D(base, milieu + Vector3.UP * HAUTEUR_GARDE_CORPS * 0.5))
-	# Deux grands mâts à fanion au pied de l'escalier : on le trouve de loin.
-	var bas: Vector3 = trajets[0][0]
-	var pente := tan(deg_to_rad(PENTE_ESCALIER))
+	if ile_escalier >= 0:
+		_mats(st, trajets[0][0])
+	_maillage("Ponts", st)
+
+
+## Deux grands mâts à fanion au pied de l'escalier : on le trouve de loin.
+func _mats(st: SurfaceTool, bas: Vector3) -> void:
+	var x := bas.x - BAS_ESCALIER / tan(deg_to_rad(PENTE_ESCALIER))
 	for signe in [-1.0, 1.0]:
-		var x := -BAS_ESCALIER / pente
-		var pied := Vector3(bas.x + x, 0.0, bas.z + signe * (LARGEUR * 0.5 + 0.8))
+		var pied := Vector3(x, 0.0, bas.z + signe * (LARGEUR * 0.5 + 0.8))
 		_boite(st, Transform3D(Basis.IDENTITY, pied + Vector3.UP * 4.0), Vector3(0.4, 10.0, 0.4), BOIS_SOMBRE)
 		_boite(st, Transform3D(Basis.IDENTITY, pied + Vector3(1.3, 8.0, 0)), Vector3(2.4, 1.6, 0.1), ROUGE)
-	_maillage("Ponts", st)
 
 
 ## Sol d'un tronçon : une dalle dont le dessus va de a à b.
@@ -295,14 +298,14 @@ func _mesh_de(nom: String) -> Mesh:
 ## Vrai si l'on peut poser quelque chose en p sans gêner un passage.
 func _place_libre(i: int, p: Vector3, poses: Array) -> bool:
 	var milieu := centre(i)
-	for t in [i, i + 1]:
-		if t >= trajets.size():
-			continue
-		var entree: Vector3 = trajets[t][3] if t == i else trajets[t][0]
-		var proche := Geometry3D.get_closest_point_to_segment(p, milieu, Vector3(entree.x, milieu.y, entree.z))
-		if p.distance_to(proche) < 4.0:
-			return false
-	if i == ILES.size() - 1 and p.distance_to(_point_tremplin()) < 7.0:
+	for trajet in trajets:
+		for entree: Vector3 in [trajet[1], trajet[2]]:
+			if Vector2(entree.x - milieu.x, entree.z - milieu.z).length() > positions[i].w + 0.1:
+				continue
+			var proche := Geometry3D.get_closest_point_to_segment(p, milieu, Vector3(entree.x, milieu.y, entree.z))
+			if p.distance_to(proche) < 4.0:
+				return false
+	if i == positions.size() - 1 and p.distance_to(_point_tremplin()) < 7.0:
 		return false
 	return poses.all(func(autre: Vector3): return p.distance_to(autre) > 3.5)
 
@@ -311,8 +314,8 @@ func _placer_vegetation() -> void:
 	var alea := RandomNumberGenerator.new()
 	alea.seed = 7
 	var places := {}  # nom du modèle -> transformations
-	for i in ILES.size():
-		var rayon: float = ILES[i][3]
+	for i in positions.size():
+		var rayon: float = positions[i].w
 		var poses: Array = []
 		var voulus := int(rayon * 0.8)
 		for essai in 200:
@@ -357,9 +360,9 @@ func _placer_vegetation() -> void:
 # --- Sommet ----------------------------------------------------------------------
 
 func _point_tremplin() -> Vector3:
-	var i := ILES.size() - 1
-	var vers := ((VUE - centre(i)) * Vector3(1, 0, 1)).normalized()
-	return centre(i) + vers * (ILES[i][3] - 5.0)
+	var i := positions.size() - 1
+	var vers := ((vue - centre(i)) * Vector3(1, 0, 1)).normalized()
+	return centre(i) + vers * (positions[i].w - 5.0)
 
 
 ## Repère où le tremplin sera posé ; son avant (-Z) regarde la vue.
@@ -367,6 +370,6 @@ func _placer_repere() -> void:
 	var repere := Marker3D.new()
 	repere.name = "EmplacementTremplin"
 	var p := _point_tremplin()
-	repere.transform = Transform3D(Basis.looking_at((Vector3(VUE.x, p.y, VUE.z) - p).normalized()), p)
+	repere.transform = Transform3D(Basis.looking_at((Vector3(vue.x, p.y, vue.z) - p).normalized()), p)
 	repere.add_to_group("emplacement_tremplin")
 	add_child(repere)
