@@ -270,8 +270,8 @@ func _tester_classes_et_mana() -> void:
 	_verifier(mj.obtenir_pv() == 100 and mj.obtenir_pv_max() == 100, "MJ : 100 points de vie")
 	_verifier(mj.obtenir_mana() == 1000 and mj.obtenir_mana_max() == 1000, "MJ : 1000 de mana")
 	_verifier(
-		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
-		"MJ : les 4 capacités remplissent la barre"
+		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+		"MJ : les 6 capacités remplissent la barre"
 	)
 	var coup := mj.sorts.obtenir_sort("coup_rapide")
 	_verifier(coup.cout_mana == 10, "le coup rapide coûte 10 de mana")
@@ -431,7 +431,7 @@ func _tester_ancienne_sauvegarde() -> void:
 		"coût et nom viennent du catalogue (%d, pas 5)" % coup.cout_mana
 	)
 	_verifier(
-		perso.sorts.obtenir_barre() == ["coup_puissant", "coup_rapide", "dash", "lancer_poignards"],
+		perso.sorts.obtenir_barre() == ["coup_puissant", "coup_rapide", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
 		"la barre garde son ordre, les capacités de classe prennent les cases libres"
 	)
 
@@ -453,7 +453,7 @@ func _tester_reequilibrage(sauvegarde: Sauvegarde) -> void:
 	var ecrit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_TEST))
 	var sorts: Dictionary = ecrit["joueur"]["personnage"]["sorts"]
 	_verifier(
-		sorts["connus"] == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
+		sorts["connus"] == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
 		"la sauvegarde ne contient que les identifiants des capacités"
 	)
 
