@@ -37,6 +37,9 @@ signal mort
 ## Émis quand le corps vient d'être fouillé.
 signal butin_pris
 
+## Émis quand un coup s'abat ou qu'un tir part, qu'il touche ou non.
+signal coup_donne
+
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -48,6 +51,11 @@ const Butin := preload("res://scripts/butin.gd")
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
+# Même règle que le joueur (player.gd) : course et recul sont à leur cadence
+# normale à ces vitesses (m/s), accélèrent au-delà, sans dépasser CADENCE_MAX.
+const ALLURE_COURSE := 3.5
+const ALLURE_RECUL := 2.1
+const CADENCE_MAX := 2.0
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
@@ -57,7 +65,7 @@ var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
 var distance_detection: float   # mètres
 var distance_abandon: float     # mètres depuis son poste (0 = n'abandonne jamais)
-var vitesse: float              # m/s (le joueur fait 5 : on peut fuir)
+var vitesse: float              # m/s (le joueur fait 10 : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
 var experience_donnee: int      # expérience gagnée par le joueur quand il meurt
@@ -117,6 +125,19 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+
+
+## Course et recul suivent la vitesse ; les autres gestes gardent leur durée.
+func _jouer(nom: String, depuis_le_debut := false) -> void:
+	super(nom, depuis_le_debut)
+	var cadence := 1.0
+	if donnees["attitude"] == "hostile":
+		if nom == anim_poursuite:
+			cadence = vitesse / ALLURE_COURSE
+		elif nom == donnees["animations"]["recul"]:
+			cadence = vitesse * 0.6 / ALLURE_RECUL
+	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
+	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -268,6 +289,8 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 	if _impact_dans >= 0.0:
 		# Un coup est parti : on attend le moment de l'impact.
 		_impact_dans -= delta
+		if _impact_dans < 0.0:
+			coup_donne.emit()
 		if _impact_dans < 0.0 and a_portee:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
@@ -287,6 +310,7 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	if _impact_dans >= 0.0:
 		_impact_dans -= delta
 		if _impact_dans < 0.0 and _voit_joueur():
+			coup_donne.emit()
 			_tirer()
 	elif not a_portee:
 		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.

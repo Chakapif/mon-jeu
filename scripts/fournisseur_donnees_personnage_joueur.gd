@@ -15,6 +15,7 @@ func obtenir_identite() -> Dictionary:
 	return {
 		"nom": _joueur.personnage.obtenir_nom(),
 		"niveau": _joueur.personnage.obtenir_niveau(),
+		"reputation": _joueur.quetes.texte_reputation(),
 	}
 
 func obtenir_stats_vitales() -> Dictionary:

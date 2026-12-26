@@ -1,0 +1,13 @@
+[
+	{"id": "0", "nom": "Étranger"},
+	{"id": "1", "nom": "Inconnu"},
+	{"id": "2", "nom": "Passant"},
+	{"id": "3", "nom": "Visiteur"},
+	{"id": "4", "nom": "Connaissance"},
+	{"id": "5", "nom": "Habitant"},
+	{"id": "6", "nom": "Allié"},
+	{"id": "7", "nom": "Ami"},
+	{"id": "8", "nom": "Protecteur"},
+	{"id": "9", "nom": "Champion"},
+	{"id": "10", "nom": "Héros"}
+]

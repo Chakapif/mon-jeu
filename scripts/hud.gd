@@ -225,6 +225,12 @@ func _rendre_journal_defilable() -> void:
 	liste_quetes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
+## Le profil affiche la réputation : à jour s'il est ouvert.
+func rafraichir_profil() -> void:
+	if panneau_ouvert == panneau_profil:
+		_peupler_profil()
+
+
 func _peupler_journal() -> void:
 	for enfant in liste_quetes.get_children():
 		liste_quetes.remove_child(enfant)
@@ -289,6 +295,8 @@ func _peupler_profil() -> void:
 	etiquette_identite_profil.text = "%s — Niveau %d" % [
 		identite.get("nom", "?"), int(identite.get("niveau", 1))
 	]
+	if identite.has("reputation"):
+		etiquette_identite_profil.text += "\nRéputation : %s" % identite["reputation"]
 
 	# Instantané de lecture ; les barres en haut à gauche restent, elles,
 	# branchées en direct sur stats_vitales (voir le haut de ce fichier).

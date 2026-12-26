@@ -42,7 +42,7 @@
 		"delai_impact": 0.0,
 		"duree_action": 0.4,
 		"distance": 4.0,
-		"duree": 0.4
+		"duree": 0.2
 	},
 	{
 		"id": "lancer_poignards",
