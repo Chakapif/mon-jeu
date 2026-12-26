@@ -25,7 +25,6 @@ func _lancer() -> void:
 	_tester_rendu()
 	await _tester_hauteur()
 	_tester_degats()
-	_tester_mort()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -92,25 +91,22 @@ func _tester_hauteur() -> void:
 	e.process_mode = Node.PROCESS_MODE_INHERIT
 
 
+## Trois coups d'un tiers : 75, 50, 25 puis 0 PV, et la barre disparaît.
 func _tester_degats() -> void:
 	var cible := _ennemis[1]
-	for degats in [25, 7]:
-		cible.subir_degats(degats)
-		var attendu: float = float(cible.personnage.obtenir_pv()) / cible.personnage.obtenir_pv_max()
-		_verifier(is_equal_approx(_barre(cible).obtenir_ratio(), attendu) and attendu < 1.0
-			and _barre(cible).visible,
-			"-%d PV : %d / %d, ratio affiché %.4f" % [degats, cible.personnage.obtenir_pv(),
-			cible.personnage.obtenir_pv_max(), _barre(cible).obtenir_ratio()])
-	_verifier(cible.personnage.obtenir_pv() == cible.pv_max - 32, "32 PV retirés en tout")
-	_verifier_autres(cible)
-
-
-func _tester_mort() -> void:
-	var cible := _ennemis[1]
-	cible.subir_degats(cible.pv_max)
-	_verifier(not cible.est_vivant() and not _barre(cible).visible,
-		"mort : barre visible=%s" % _barre(cible).visible)
-	_verifier_autres(cible)
+	var perso: Personnage = cible.personnage
+	var coup := ceili(perso.obtenir_pv_max() / 3.0)
+	print("départ : %d PV, ratio affiché %.3f" % [perso.obtenir_pv(), _barre(cible).obtenir_ratio()])
+	for i in 3:
+		cible.subir_degats(coup)
+		var attendu := float(perso.obtenir_pv()) / perso.obtenir_pv_max()
+		var vivant: bool = cible.est_vivant()
+		_verifier(is_equal_approx(_barre(cible).obtenir_ratio(), attendu)
+			and _barre(cible).visible == vivant,
+			"-%d PV : %d / %d, ratio affiché %.3f, barre visible=%s" % [coup, perso.obtenir_pv(),
+			perso.obtenir_pv_max(), _barre(cible).obtenir_ratio(), _barre(cible).visible])
+		_verifier_autres(cible)
+	_verifier(not cible.est_vivant() and not _barre(cible).visible, "mort : barre absente")
 
 
 func _verifier_autres(cible: Node) -> void:

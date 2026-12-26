@@ -5,8 +5,8 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled, cull_disabled;
 
 uniform float ratio : hint_range(0.0, 1.0) = 1.0;
-uniform vec3 couleur_fond : source_color = vec3(0.08, 0.08, 0.08);
-uniform vec3 couleur_vie : source_color = vec3(0.8, 0.1, 0.1);
+uniform vec3 couleur_fond : source_color = vec3(0.15, 0.1, 0.1);
+uniform vec3 couleur_vie : source_color = vec3(0.78, 0.16, 0.16);
 
 void vertex() {
 	// Garde la position du nœud, mais prend l'orientation de la caméra.
