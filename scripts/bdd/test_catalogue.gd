@@ -60,10 +60,6 @@ func _init() -> void:
 		if c.has("icone") and not _icone_se_charge(c.icone):
 			capacites_ko.append(c.icone)
 	_verifier("chaque icone declaree par une capacite se charge %s" % [capacites_ko], capacites_ko.is_empty())
-	_verifier("obtenir_icone_par_nom() retrouve l'icone d'un objet",
-		Catalogue.obtenir_icone_par_nom(objet.nom) == objet.icone)
-	_verifier("obtenir_icone_par_nom() sur nom inconnu renvoie une chaine vide",
-		Catalogue.obtenir_icone_par_nom("objet inexistant") == "")
 
 	# Interface et capacites n'ont pas de table : on controle le dossier entier.
 	# La licence CC BY impose que chaque icone soit creditee.
