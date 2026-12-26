@@ -47,6 +47,9 @@ func _lancer() -> void:
 		and _scene.get_node("Ennemis").get_child_count() == 4,
 		"à son poste, au repos, %d PV, 4 à la porte" % nouveau.personnage.obtenir_pv())
 
+	var barre: BarreVieEnnemi = nouveau.get_node("BarreVie")
+	_verifier(barre.visible and barre.obtenir_ratio() == 1.0, "sa barre de vie est pleine")
+
 	var navigation: Node = _scene.get_node("NavigationEnnemis")
 	var debut := Time.get_ticks_msec()
 	while not navigation.est_prete() and Time.get_ticks_msec() - debut < 60000:
@@ -59,12 +62,13 @@ func _lancer() -> void:
 		"il poursuit avec un chemin (%.1f m parcourus)" % nouveau.global_position.distance_to(depart))
 
 	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
-	await _attendre(0.5)
+	await _attendre(5.0)
 	var noeuds := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	var niveau := p.obtenir_niveau()
 	for i in 20:
 		_tuer(_scene.get_node(CHEMIN))
 		await _attendre(0.6)
+	await _attendre(5.0)  # laisse finir l'effet de la dernière montée de niveau
 	var apres := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	_verifier(p.obtenir_niveau() == niveau + 20,
 		"20 retours, chacun redonne 1 niveau : %d -> %d" % [niveau, p.obtenir_niveau()])
