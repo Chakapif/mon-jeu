@@ -22,11 +22,17 @@ extends SceneTree
 ## annoncé "IGNORE" (ce n'est pas un échec) et le script continue avec les
 ## suivants. Le but est de ne jamais planter, même sur un projet en chantier.
 ##
+## OBJETS DE DÉCOR : les invariants 1 et 2 ne listent aucune scène. Ils
+## découvrent tout ce qui a un maillage dans main.tscn, sauf le terrain et le
+## joueur : ajouter une scène de décor à main.tscn suffit pour qu'elle soit
+## contrôlée. Le détail par scène est affiché à chaque lancement.
+##
 ## LES 7 INVARIANTS CONTRÔLÉS (un par fonction `verifier_...`, dans l'ordre) :
 ##   1. Zones interdites autour du château et du couloir d'accès, mesurées
 ##      sur l'emprise réelle (AABB du maillage × échelle), pas sur le centre.
 ##   2. Assise sur le terrain : rien ne doit flotter au-dessus du sol ni s'y
-##      enfoncer anormalement, mesuré sous toute l'empreinte de l'objet.
+##      enfoncer anormalement (flottement mesuré au point d'appui de la base,
+##      enfoncement sous toute l'empreinte).
 ##   3. Synchronisation entre les arbres visuels en MultiMesh (forest_far.tscn)
 ##      et leurs StaticBody3D de collision, appariés par l'ordre du fichier.
 ##   4. Pentes du terrain : aucune face à plus de 45° (seuil de marche par
@@ -57,9 +63,15 @@ const COULOIR_A := Vector3(0.0, 0.0, 0.0)     # début du couloir (le spawn)
 const COULOIR_B := Vector3(60.0, 0.0, -10.0)  # fin du couloir (la porte du château)
 const COULOIR_MARGE := 4.0                    # m — distance minimale tolérée au segment
 
+# --- Découverte des décors (invariants 1 et 2) ---------------------------
+const SCENES_HORS_DECOR := ["res://scenes/terrain.tscn", "res://scenes/player.tscn"]
+const SCENES_EXEMPTES_ZONES := ["res://scenes/chateau.tscn"]  # le château définit sa propre zone
+
 # --- 2. Assise sur le terrain --------------------------------------------
 const FLOTTEMENT_MAX := 0.15     # m — au-delà, l'objet "flotte" au-dessus du terrain
 const ENFONCEMENT_MAX := 3.0     # m — au-delà, l'objet est anormalement enterré
+const APPUI_TOLERANCE := 0.01    # m — coins considérés à la même hauteur que le plus bas
+const NB_FAUTIFS_AFFICHES := 15  # nombre maximal d'objets fautifs listés
 const GRILLE_TERRAIN_PAS := 5.0  # m — taille de cellule de l'index spatial (perf, pas une règle de jeu)
 
 # --- 3. Synchronisation MultiMesh / collisions ---------------------------
@@ -120,8 +132,9 @@ func _initialize() -> void:
 	await physics_frame
 	await physics_frame
 
-	verifier_zones_interdites(main)
-	verifier_assise_sol(main)
+	var decors := _collecter_decors(main)
+	verifier_zones_interdites(decors)
+	verifier_assise_sol(decors)
 	verifier_sync_multimesh(main)
 	verifier_pentes_terrain()
 	verifier_camera_depart(main)
@@ -235,26 +248,61 @@ func _collecter_mesh_instances(n: Node, resultat: Array) -> void:
 		_collecter_mesh_instances(enfant, resultat)
 
 
-## Empreinte mondiale (AABB + centre + rayon horizontal) d'un objet de décor
-## (StaticBody3D), à partir de l'union des AABB de tous ses MeshInstance3D.
-## Rayon = demi-emprise horizontale réelle (et non un rayon "théorique" tiré
-## d'une échelle seule) : c'est "l'AABB du maillage multipliée par
-## l'échelle" demandée, obtenue en transformant l'AABB plutôt qu'en
-## recalculant l'échelle à la main.
-func _empreinte_objet(corps: Node) -> Dictionary:
-	var meshes: Array = []
-	_collecter_mesh_instances(corps, meshes)
-	if meshes.is_empty():
-		return {}
+## Découvre tous les objets de décor de la scène principale. Un "objet" est une
+## instance de MultiMesh, ou un StaticBody3D / modèle importé / MeshInstance3D
+## avec tous ses maillages. Chaque objet : {nom, exempt_zones, pieces},
+## une pièce étant un couple {aabb (locale), transfo (monde)}.
+func _collecter_decors(main: Node) -> Array:
+	var objets: Array = []
+	for groupe in main.get_children():
+		if groupe.scene_file_path in SCENES_HORS_DECOR:
+			continue
+		var avant := objets.size()
+		_collecter_objets(groupe, str(groupe.name), groupe.scene_file_path in SCENES_EXEMPTES_ZONES, objets)
+		if objets.size() > avant:
+			print("Décor découvert : %s (%d objets)" % [groupe.name, objets.size() - avant])
+	return objets
+
+
+func _collecter_objets(n: Node, groupe: String, exempt_zones: bool, objets: Array) -> void:
+	var nom := groupe if str(n.name) == groupe else "%s/%s" % [groupe, n.name]
+	if n is MultiMeshInstance3D:
+		var mm: MultiMesh = (n as MultiMeshInstance3D).multimesh
+		if mm == null or mm.mesh == null:
+			return
+		var gt_racine := (n as Node3D).global_transform
+		var buffer := mm.buffer
+		for i in range(mm.instance_count):
+			var piece := {"aabb": mm.mesh.get_aabb(), "transfo": gt_racine * _transform_depuis_buffer(buffer, i, mm.instance_count)}
+			objets.append({"nom": "%s[%d]" % [nom, i], "exempt_zones": exempt_zones, "pieces": [piece]})
+		return
+	var chemin := n.scene_file_path
+	if n is StaticBody3D or n is MeshInstance3D or chemin.ends_with(".gltf") or chemin.ends_with(".glb"):
+		var meshes: Array = []
+		_collecter_mesh_instances(n, meshes)
+		var pieces: Array = []
+		for m in meshes:
+			var mi := m as MeshInstance3D
+			pieces.append({"aabb": mi.mesh.get_aabb(), "transfo": mi.global_transform})
+		# Un corps sans maillage (collisions seules de ForestFar) n'est pas un décor.
+		if not pieces.is_empty():
+			objets.append({"nom": nom, "exempt_zones": exempt_zones, "pieces": pieces})
+		return
+	for enfant in n.get_children():
+		_collecter_objets(enfant, groupe, exempt_zones, objets)
+
+
+## Empreinte mondiale (AABB + centre + rayon horizontal) d'un objet, union des
+## AABB de toutes ses pièces.
+func _empreinte_objet(objet: Dictionary) -> Dictionary:
 	var xmin := INF
 	var xmax := -INF
 	var ymin := INF
 	var ymax := -INF
 	var zmin := INF
 	var zmax := -INF
-	for m in meshes:
-		var mi := m as MeshInstance3D
-		var env := _enveloppe_mondiale(mi.mesh.get_aabb(), mi.global_transform)
+	for piece in objet.pieces:
+		var env := _enveloppe_mondiale(piece.aabb, piece.transfo)
 		xmin = min(xmin, env.xmin)
 		xmax = max(xmax, env.xmax)
 		ymin = min(ymin, env.ymin)
@@ -279,8 +327,10 @@ func _empreinte_objet(corps: Node) -> Dictionary:
 ## est aux index 3, 7 et 11 de chaque bloc de 12, PAS une simple suite de
 ## 9 flottants de base + 3 d'origine comme dans un Transform3D écrit en
 ## texte dans un .tscn.
-func _transform_depuis_buffer(buffer: PackedFloat32Array, instance_index: int) -> Transform3D:
-	var o := instance_index * 12
+func _transform_depuis_buffer(buffer: PackedFloat32Array, instance_index: int, nb_instances: int) -> Transform3D:
+	# 12 flottants de transformation, suivis de 4 ou 8 de plus si le MultiMesh
+	# porte des couleurs ou des données personnalisées.
+	var o := instance_index * (buffer.size() / nb_instances)
 	var basis := Basis(
 		Vector3(buffer[o + 0], buffer[o + 4], buffer[o + 8]),
 		Vector3(buffer[o + 1], buffer[o + 5], buffer[o + 9]),
@@ -321,7 +371,7 @@ func _marge_couloir(centre: Vector3, rayon: float) -> float:
 # =============================================================================
 # 1. ZONES INTERDITES (château + couloir), sur l'emprise réelle
 # =============================================================================
-func verifier_zones_interdites(main: Node) -> void:
+func verifier_zones_interdites(decors: Array) -> void:
 	print("")
 	print("--- 1. Zones interdites (château + couloir d'accès) ---")
 
@@ -331,59 +381,19 @@ func verifier_zones_interdites(main: Node) -> void:
 	var objet_couloir_pire := ""
 	var nb_objets := 0
 
-	# Decors.tscn et decors_forest.tscn : un StaticBody3D par objet, avec un
-	# maillage directement présent dans l'arbre (pas de MultiMesh).
-	for nom_groupe in ["Decors", "DecorsForest"]:
-		var groupe := main.get_node_or_null(nom_groupe)
-		if groupe == null:
-			_ignorer("Zones interdites — %s" % nom_groupe, "nœud introuvable (scène absente ou renommée)")
+	for objet in decors:
+		if objet.exempt_zones:
 			continue
-		for enfant in groupe.get_children():
-			if not (enfant is StaticBody3D):
-				continue
-			var empreinte := _empreinte_objet(enfant)
-			if empreinte.is_empty():
-				continue
-			nb_objets += 1
-			var mc := _marge_rectangle(empreinte.centre, empreinte.rayon, CHATEAU_X_MIN, CHATEAU_X_MAX, CHATEAU_Z_MIN, CHATEAU_Z_MAX)
-			if mc < marge_chateau_min:
-				marge_chateau_min = mc
-				objet_chateau_pire = "%s/%s" % [nom_groupe, enfant.name]
-			var mco := _marge_couloir(empreinte.centre, empreinte.rayon)
-			if mco < marge_couloir_min:
-				marge_couloir_min = mco
-				objet_couloir_pire = "%s/%s" % [nom_groupe, enfant.name]
-
-	# forest_far.tscn : 450 arbres en MultiMesh, pas de nœud par arbre — on
-	# relit chaque instance depuis le buffer (voir invariant 3).
-	var forest_far := main.get_node_or_null("ForestFar")
-	if forest_far == null:
-		_ignorer("Zones interdites — ForestFar", "nœud introuvable (scène absente ou renommée)")
-	else:
-		var trouve_multimesh := false
-		for mm_node in forest_far.get_children():
-			if not (mm_node is MultiMeshInstance3D):
-				continue
-			var mm: MultiMesh = (mm_node as MultiMeshInstance3D).multimesh
-			if mm == null or mm.mesh == null:
-				continue
-			trouve_multimesh = true
-			var aabb_locale := mm.mesh.get_aabb()
-			var gt_racine := (mm_node as Node3D).global_transform
-			for i in range(mm.instance_count):
-				var gt := gt_racine * _transform_depuis_buffer(mm.buffer, i)
-				var env := _enveloppe_mondiale(aabb_locale, gt)
-				nb_objets += 1
-				var mc := _marge_rectangle(env.centre, env.rayon, CHATEAU_X_MIN, CHATEAU_X_MAX, CHATEAU_Z_MIN, CHATEAU_Z_MAX)
-				if mc < marge_chateau_min:
-					marge_chateau_min = mc
-					objet_chateau_pire = "ForestFar/%s[%d]" % [mm_node.name, i]
-				var mco := _marge_couloir(env.centre, env.rayon)
-				if mco < marge_couloir_min:
-					marge_couloir_min = mco
-					objet_couloir_pire = "ForestFar/%s[%d]" % [mm_node.name, i]
-		if not trouve_multimesh:
-			_ignorer("Zones interdites — ForestFar", "aucun MultiMeshInstance3D avec un multimesh assigné")
+		var empreinte := _empreinte_objet(objet)
+		nb_objets += 1
+		var mc := _marge_rectangle(empreinte.centre, empreinte.rayon, CHATEAU_X_MIN, CHATEAU_X_MAX, CHATEAU_Z_MIN, CHATEAU_Z_MAX)
+		if mc < marge_chateau_min:
+			marge_chateau_min = mc
+			objet_chateau_pire = objet.nom
+		var mco := _marge_couloir(empreinte.centre, empreinte.rayon)
+		if mco < marge_couloir_min:
+			marge_couloir_min = mco
+			objet_couloir_pire = objet.nom
 
 	if nb_objets == 0:
 		_ignorer("Zones interdites", "aucun objet de décor trouvé à contrôler")
@@ -462,10 +472,36 @@ func _hauteur_terrain(terrain_idx: Dictionary, x: float, z: float):
 	return null
 
 
-## Pour un objet donné (son empreinte mondiale), renvoie [flottement,
-## enfoncement] par rapport au terrain sous son emprise (pas seulement son
-## centre : les 4 coins + le centre sont échantillonnés).
-func _mesurer_assise(terrain_idx: Dictionary, empreinte: Dictionary):
+## Hauteur au-dessus du sol du point d'appui d'un objet : le coin le plus bas
+## de sa base, comparé au terrain SOUS CE COIN. Un objet incliné sur une pente
+## n'a qu'un coin le plus bas : c'est lui qui doit toucher le sol (le comparer
+## au point le plus haut du terrain laisserait passer un rocher en l'air). Un
+## objet droit a plusieurs coins au même niveau : on mesure alors le centre de
+## sa base (le tronc d'un arbre), pas les coins, qui sont au bout du feuillage.
+## Renvoie null si l'objet est hors du terrain.
+func _mesurer_appui(terrain_idx: Dictionary, objet: Dictionary, ymin: float):
+	var points: Array = []
+	var somme := Vector3.ZERO
+	for piece in objet.pieces:
+		var aabb: AABB = piece.aabb
+		for i in range(8):
+			var coin: Vector3 = piece.transfo * aabb.get_endpoint(i)
+			if coin.y <= ymin + APPUI_TOLERANCE:
+				points.append(coin)
+				somme += coin
+	if points.size() > 1:
+		points = [somme / points.size()]
+	var appui = null
+	for p in points:
+		var h = _hauteur_terrain(terrain_idx, p.x, p.z)
+		if h != null and (appui == null or p.y - h < appui):
+			appui = p.y - h
+	return appui
+
+
+## Enfoncement : base de l'objet comparée au point le plus bas du terrain sous
+## son emprise (4 coins + centre). Renvoie null si l'objet est hors du terrain.
+func _mesurer_enfoncement(terrain_idx: Dictionary, empreinte: Dictionary):
 	var hauteurs: Array = []
 	var points := [
 		Vector2(empreinte.xmin, empreinte.zmin), Vector2(empreinte.xmax, empreinte.zmin),
@@ -478,16 +514,10 @@ func _mesurer_assise(terrain_idx: Dictionary, empreinte: Dictionary):
 			hauteurs.append(h)
 	if hauteurs.is_empty():
 		return null
-	# Flottement : comparé au point le PLUS HAUT du terrain sous l'empreinte
-	# (si l'objet flotte même au-dessus du point le plus haut, c'est sûr).
-	# Enfoncement : comparé au point le PLUS BAS (même logique, dans l'autre
-	# sens). Ça évite les faux positifs sur un terrain en pente.
-	var flottement: float = empreinte.ymin - _max_tableau(hauteurs)
-	var enfoncement: float = empreinte.ymin - _min_tableau(hauteurs)
-	return [flottement, enfoncement]
+	return empreinte.ymin - _min_tableau(hauteurs)
 
 
-func verifier_assise_sol(main: Node) -> void:
+func verifier_assise_sol(decors: Array) -> void:
 	print("")
 	print("--- 2. Assise sur le terrain (flottement / enfoncement) ---")
 
@@ -500,68 +530,42 @@ func verifier_assise_sol(main: Node) -> void:
 	var objet_flottement := ""
 	var pire_enfoncement := INF
 	var objet_enfoncement := ""
+	var flottants: Array = []  # [hauteur, nom]
 	var hors_terrain := 0
-	var nb := 0
 
-	for nom_groupe in ["Decors", "DecorsForest"]:
-		var groupe := main.get_node_or_null(nom_groupe)
-		if groupe == null:
+	for objet in decors:
+		var empreinte := _empreinte_objet(objet)
+		var appui = _mesurer_appui(terrain_idx, objet, empreinte.ymin)
+		var enfoncement = _mesurer_enfoncement(terrain_idx, empreinte)
+		if appui == null or enfoncement == null:
+			hors_terrain += 1
 			continue
-		for enfant in groupe.get_children():
-			if not (enfant is StaticBody3D):
-				continue
-			var empreinte := _empreinte_objet(enfant)
-			if empreinte.is_empty():
-				continue
-			nb += 1
-			var mesure = _mesurer_assise(terrain_idx, empreinte)
-			if mesure == null:
-				hors_terrain += 1
-				continue
-			if mesure[0] > pire_flottement:
-				pire_flottement = mesure[0]
-				objet_flottement = "%s/%s" % [nom_groupe, enfant.name]
-			if mesure[1] < pire_enfoncement:
-				pire_enfoncement = mesure[1]
-				objet_enfoncement = "%s/%s" % [nom_groupe, enfant.name]
+		if appui > pire_flottement:
+			pire_flottement = appui
+			objet_flottement = objet.nom
+		if appui > FLOTTEMENT_MAX:
+			flottants.append([appui, objet.nom])
+		if enfoncement < pire_enfoncement:
+			pire_enfoncement = enfoncement
+			objet_enfoncement = objet.nom
 
-	var forest_far := main.get_node_or_null("ForestFar")
-	if forest_far != null:
-		for mm_node in forest_far.get_children():
-			if not (mm_node is MultiMeshInstance3D):
-				continue
-			var mm: MultiMesh = (mm_node as MultiMeshInstance3D).multimesh
-			if mm == null or mm.mesh == null:
-				continue
-			var aabb_locale := mm.mesh.get_aabb()
-			var gt_racine := (mm_node as Node3D).global_transform
-			for i in range(mm.instance_count):
-				var gt := gt_racine * _transform_depuis_buffer(mm.buffer, i)
-				var env := _enveloppe_mondiale(aabb_locale, gt)
-				nb += 1
-				var mesure = _mesurer_assise(terrain_idx, env)
-				if mesure == null:
-					hors_terrain += 1
-					continue
-				if mesure[0] > pire_flottement:
-					pire_flottement = mesure[0]
-					objet_flottement = "ForestFar/%s[%d]" % [mm_node.name, i]
-				if mesure[1] < pire_enfoncement:
-					pire_enfoncement = mesure[1]
-					objet_enfoncement = "ForestFar/%s[%d]" % [mm_node.name, i]
-
-	if nb == 0:
+	if decors.is_empty():
 		_ignorer("Assise sur le terrain", "aucun objet de décor trouvé à contrôler")
 		return
 	if hors_terrain > 0:
 		_avertir("Assise sur le terrain", "%d objet(s) hors de l'emprise du maillage de terrain (non mesurés)" % hors_terrain)
 
 	_rapporter(
-		pire_flottement <= FLOTTEMENT_MAX,
-		"Flottement au-dessus du sol (%d objets testés sur toute leur empreinte)" % nb,
-		"pire cas %.3f m (%s)" % [pire_flottement, objet_flottement],
+		flottants.is_empty(),
+		"Flottement au-dessus du sol (%d objets testés au point d'appui)" % decors.size(),
+		"%d objet(s) en l'air, pire cas %.3f m (%s)" % [flottants.size(), pire_flottement, objet_flottement],
 		"<= %.2f m" % FLOTTEMENT_MAX
 	)
+	flottants.sort_custom(func(a, b): return a[0] > b[0])
+	for f in flottants.slice(0, NB_FAUTIFS_AFFICHES):
+		print("         -> %s flotte de %.2f m" % [f[1], f[0]])
+	if flottants.size() > NB_FAUTIFS_AFFICHES:
+		print("         -> ... et %d autre(s)" % (flottants.size() - NB_FAUTIFS_AFFICHES))
 	_rapporter(
 		pire_enfoncement >= -ENFONCEMENT_MAX,
 		"Enfoncement dans le sol",
@@ -618,7 +622,7 @@ func verifier_sync_multimesh(main: Node) -> void:
 		for i in range(mm.instance_count):
 			if k >= n_pairs:
 				break
-			var pos_visuel := (gt_racine * _transform_depuis_buffer(mm.buffer, i)).origin
+			var pos_visuel := (gt_racine * _transform_depuis_buffer(mm.buffer, i, mm.instance_count)).origin
 			var pos_collision: Vector3 = (corps[k] as Node3D).global_transform.origin
 			var ecart := pos_visuel.distance_to(pos_collision)
 			if ecart > ecart_max:
