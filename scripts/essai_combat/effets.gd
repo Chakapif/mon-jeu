@@ -4,6 +4,7 @@ extends Node3D
 
 const MAX_ECLATS := 120
 const MAX_MORCEAUX := 70
+const MAX_TRAINEES := 16
 const GRAVITE := 16.0
 
 var reglages: RefCounted
@@ -21,9 +22,14 @@ var _eclats: MultiMesh
 var _os := []          # {"p", "v", "axe", "angle", "tour", "vie", "sol", "taille"}
 var _suivant := 0
 var _morceaux := []    # {"n", "v", "axe", "tour", "vie", "sol"}
+var _trainees := []    # {"noeud", "matiere", "fondu"}
+var _prochaine_trainee := 0
+var _formes := {}      # Vector2(arc, rayon) -> Mesh
+var _gardes: Array[Resource] = []
 
 
 func _ready() -> void:
+	_creer_trainees()
 	_eclats = MultiMesh.new()
 	_eclats.transform_format = MultiMesh.TRANSFORM_3D
 	var os := CapsuleMesh.new()
@@ -165,6 +171,48 @@ func poussiere(pied: Vector3) -> void:
 
 ## Croissant à hauteur de taille, qui s'efface. [param arc] en degrés, 360 = anneau.
 func balayage(centre: Vector3, angle: float, arc: float, rayon: float, couleur: Color, duree: float) -> void:
+	var trainee: Dictionary = _trainees[_prochaine_trainee]
+	_prochaine_trainee = (_prochaine_trainee + 1) % MAX_TRAINEES
+	if trainee["fondu"] != null:
+		trainee["fondu"].kill()
+	var trace: MeshInstance3D = trainee["noeud"]
+	var matiere: StandardMaterial3D = trainee["matiere"]
+	trace.mesh = _forme(arc, rayon)
+	matiere.albedo_color = couleur
+	trace.global_position = centre + Vector3.UP
+	trace.rotation.y = angle
+	trace.scale = Vector3.ONE * 0.6
+	trace.visible = true
+	var fondu := trace.create_tween().set_parallel()
+	trainee["fondu"] = fondu
+	fondu.tween_property(trace, "scale", Vector3.ONE * 1.05, duree).set_ease(Tween.EASE_OUT) \
+		.set_trans(Tween.TRANS_CUBIC)
+	fondu.tween_property(matiere, "albedo_color:a", 0.0, duree).set_ease(Tween.EASE_IN)
+	fondu.chain().tween_callback(trace.hide)
+
+
+## Les traînées sont créées une fois pour toutes, puis resservies : créer leur
+## matière à chaque coup oblige la carte graphique à la préparer à nouveau.
+func _creer_trainees() -> void:
+	for i in MAX_TRAINEES:
+		var matiere := StandardMaterial3D.new()
+		matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+		matiere.vertex_color_use_as_albedo = true
+		var trace := MeshInstance3D.new()
+		trace.material_override = matiere
+		trace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		trace.visible = false
+		add_child(trace)
+		_trainees.append({"noeud": trace, "matiere": matiere, "fondu": null})
+
+
+func _forme(arc: float, rayon: float) -> Mesh:
+	var cle := Vector2(arc, rayon)
+	if _formes.has(cle):
+		return _formes[cle]
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var pas := int(arc / 10.0)
@@ -177,26 +225,44 @@ func balayage(centre: Vector3, angle: float, arc: float, rayon: float, couleur: 
 		outil.add_vertex(sens * rayon)
 		outil.set_color(Color(1, 1, 1, 0))
 		outil.add_vertex(sens * (rayon - epaisseur))
-	var matiere := StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	matiere.vertex_color_use_as_albedo = true
-	matiere.albedo_color = couleur
-	var trace := MeshInstance3D.new()
-	trace.mesh = outil.commit()
-	trace.material_override = matiere
-	trace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(trace)
-	trace.global_position = centre + Vector3.UP
-	trace.rotation.y = angle
-	trace.scale = Vector3.ONE * 0.6
-	var fondu := trace.create_tween().set_parallel()
-	fondu.tween_property(trace, "scale", Vector3.ONE * 1.05, duree).set_ease(Tween.EASE_OUT) \
-		.set_trans(Tween.TRANS_CUBIC)
-	fondu.tween_property(matiere, "albedo_color:a", 0.0, duree).set_ease(Tween.EASE_IN)
-	fondu.chain().tween_callback(trace.queue_free)
+	_formes[cle] = outil.commit()
+	return _formes[cle]
+
+
+# --- Préparation au chargement --------------------------------------------------
+
+## Garde en mémoire les modèles de [param chemins] et affiche une fois, minuscule
+## devant la caméra, tout ce qui servira en combat : le disque et la carte
+## graphique font leur travail ici, plus au milieu d'une vague.
+func prechauffer(chemins: Array, ou: Vector3) -> void:
+	var essai := Node3D.new()
+	add_child(essai)
+	essai.global_position = ou
+	essai.scale = Vector3.ONE * 0.001
+	var voile := creer_voile()
+	voile.albedo_color = Color(1, 1, 1, 0.02)
+	for chemin in chemins:
+		var modele := load(chemin) as PackedScene
+		_gardes.append(modele)
+		var exemplaire := modele.instantiate()
+		essai.add_child(exemplaire)
+		for piece: MeshInstance3D in exemplaire.find_children("*", "MeshInstance3D", true, false):
+			var morceau := MeshInstance3D.new()  # sans squelette, comme à l'explosion
+			morceau.mesh = piece.mesh
+			essai.add_child(morceau)
+			piece.material_overlay = voile
+	for mots in [["CONTRE !", 130], ["Esquivé", 48], ["Sonné", 48], ["À bout de souffle", 44]]:
+		essai.add_child(_etiquette(mots[0], Color.WHITE, mots[1]))
+	var trainee: MeshInstance3D = _trainees[0]["noeud"]
+	trainee.mesh = _forme(120.0, 2.4)
+	trainee.global_position = ou
+	trainee.scale = essai.scale
+	trainee.visible = true
+	for i in 10:
+		await get_tree().process_frame
+	essai.queue_free()
+	if _trainees[0]["fondu"] == null:
+		trainee.visible = false
 
 
 # --- Impacts ------------------------------------------------------------------
@@ -242,14 +308,7 @@ func _arreter_le_temps(duree: float) -> void:
 
 
 func texte(ou: Vector3, mots: String, couleur: Color, taille: int, duree := 0.6) -> void:
-	var etiquette := Label3D.new()
-	etiquette.text = mots
-	etiquette.modulate = couleur
-	etiquette.font_size = taille
-	etiquette.outline_size = taille / 4
-	etiquette.pixel_size = 0.006
-	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiquette.no_depth_test = true
+	var etiquette := _etiquette(mots, couleur, taille)
 	add_child(etiquette)
 	etiquette.global_position = ou
 	var fondu := etiquette.create_tween().set_parallel()
@@ -258,6 +317,18 @@ func texte(ou: Vector3, mots: String, couleur: Color, taille: int, duree := 0.6)
 	fondu.tween_property(etiquette, "modulate:a", 0.0, duree * 0.4).set_delay(duree * 0.6)
 	fondu.tween_property(etiquette, "outline_modulate:a", 0.0, duree * 0.4).set_delay(duree * 0.6)
 	fondu.chain().tween_callback(etiquette.queue_free)
+
+
+func _etiquette(mots: String, couleur: Color, taille: int) -> Label3D:
+	var etiquette := Label3D.new()
+	etiquette.text = mots
+	etiquette.modulate = couleur
+	etiquette.font_size = taille
+	etiquette.outline_size = taille / 4
+	etiquette.pixel_size = 0.006
+	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiquette.no_depth_test = true
+	return etiquette
 
 
 # --- Voile de couleur sur un personnage ------------------------------------------

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Sonde du brouillon, sans fenêtre :
-##   godot --headless --fixed-fps 60 --path . -s res://scripts/essai_combat/sonde.gd -- MODE [ESSAIS]
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/essai_combat/sonde.gd -- MODE [ESSAIS] [GRAINE] [REGLAGE=VALEUR...]
 ## MODE : immobile | esquive | complet | coureur
 ##   immobile : ne touche à rien. Il doit mourir.
 ##   esquive  : avance vers l'ennemi, esquive quand le coup annoncé va partir.
@@ -15,6 +15,7 @@ var _scene: Node
 var _tenues := {}
 var _reaction := 0.0
 var _cote := 1
+var _essayes := []
 
 
 func _initialize() -> void:
@@ -26,6 +27,8 @@ func _lancer() -> void:
 	_mode = arguments[0] if arguments.size() > 0 else "immobile"
 	var essais := int(arguments[1]) if arguments.size() > 1 else 5
 	seed(int(arguments[2]) if arguments.size() > 2 else 1)
+	for argument in arguments.slice(3):
+		_essayes.append(argument.split("="))
 	_scene = load("res://scenes/essai_combat.tscn").instantiate()
 	root.add_child(_scene)
 	for essai in essais:
@@ -43,6 +46,8 @@ func _jouer(essai: int) -> void:
 	var temps_vague_1 := 0.0
 	while not _scene.fini and Engine.get_physics_frames() - debut < 60 * 180:
 		await physics_frame
+		for essaye in _essayes:
+			_scene.reglages.set(essaye[0], float(essaye[1]))
 		_piloter(combat)
 		if pv_vague_1 < 0 and _scene.vague == 1 and _scene._suite_dans > 0.0:
 			pv_vague_1 = combat.stats.pv_courants - _scene.reglages.soin_entre_vagues
@@ -51,7 +56,7 @@ func _jouer(essai: int) -> void:
 				pv_vague_1 = 100 - 15 * (combat.coups_recus - recus)
 	if not _scene.fini:
 		print("toujours en vie, joueur en ", _scene.joueur.global_position)
-		for e in _scene.ennemis:
+		for e in _scene.ennemis.filter(func(x): return is_instance_valid(x)):
 			print("  ", e.id_pnj, " ", e.global_position, " phase ", e.phase, " vitesse ", e.velocity)
 	print("%s %d : vague %d, %s en %.1f s, %d coups reçus, %d esquivés, %d contres | vague 1 : %s" % [
 		_mode, essai + 1, _scene.vague, "mort" if _scene.fini else "VIVANT",

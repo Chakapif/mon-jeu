@@ -68,7 +68,7 @@ var souffle_pause := 0.6            # attente avant que le souffle remonte
 var souffle_remontee := 50.0        # points par seconde
 
 # --- Sensations -----------------------------------------------------------
-var tampon := 0.25                  # un appui un peu trop tôt compte quand même
+var tampon := 0.3                   # un appui un peu trop tôt compte quand même
 var arret_epee := 0.04              # micro-arrêt à l'impact
 var arret_puissant := 0.05
 var arret_contre := 0.06

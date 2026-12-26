@@ -231,6 +231,12 @@ func _executer_commande(cmd: Variant) -> Dictionary:
 	if typeof(commande) != TYPE_STRING or String(commande) == "":
 		return {"ok": false, "erreur": "champ 'commande' manquant ou invalide"}
 
+	# Une scène peut créer son joueur après nous (essai_combat.tscn).
+	if not is_instance_valid(_joueur):
+		_joueur = _trouver_joueur(get_tree().root)
+		if _joueur != null:
+			_bras_camera = _joueur.get_node_or_null("CameraPivot")
+
 	match String(commande):
 		"etat":
 			return _etat()

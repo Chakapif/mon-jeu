@@ -71,6 +71,22 @@ func _ready() -> void:
 	hud = monde.get_node("Hud")
 	_preparer_interface()
 	recommencer()
+	_prechauffer()
+
+
+# Sans personne pour garder les modèles, ils étaient relus sur le disque au début
+# de chaque vague et à chaque poignard (40 ms de trop).
+func _prechauffer() -> void:
+	var chemins := ["res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf"]
+	for id_pnj in LENTS + [RAPIDE]:
+		var donnees := Catalogue.obtenir_pnj(id_pnj)
+		chemins.append(donnees["modele"])
+		for objet in donnees["equipement"]:
+			chemins.append(objet["modele"])
+	var uniques := {}
+	for chemin in chemins:
+		uniques[chemin] = true
+	effets.prechauffer(uniques.keys(), joueur.global_position + Vector3.UP * 1.5)
 
 
 ## Relance immédiate : on ne recharge rien, on remet tout en place.

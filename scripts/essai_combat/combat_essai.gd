@@ -46,8 +46,7 @@ var _invulnerable := 0.0
 var _esquive_direction := Vector3.ZERO
 var _esquive_temps := 0.0
 var _pause_souffle := 0.0
-var _demande := -1            # action demandée un peu trop tôt
-var _demande_reste := 0.0
+var _demandes := [0.0, 0.0, 0.0]  # appuis un peu trop tôt : temps restant pour les honorer
 var _voile: StandardMaterial3D
 var _pieces: Array[Node] = []
 
@@ -86,7 +85,7 @@ func recommencer() -> void:
 		recharge_change.emit(i, 0.0)
 	_epee_dans = 0.0
 	_invulnerable = 0.0
-	_demande = -1
+	_demandes = [0.0, 0.0, 0.0]
 	geste.arreter()
 
 
@@ -103,18 +102,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func lancer_case(index: int) -> bool:
 	if not est_vivant() or index > 2:
 		return false
-	if index == 2 and souffle < reglages.souffle_minimum:
+	if index == 2 and _souffle_dans() > reglages.tampon:
 		effets.refuser_esquive()
 		return false
 	if _peut(index):
-		_demande = -1
+		_demandes[index] = 0.0
 		match index:
 			0: _frapper_fort()
 			1: _lancer_poignard()
 			2: _esquiver()
 		return true
-	_demande = index
-	_demande_reste = reglages.tampon
+	_demandes[index] = reglages.tampon
 	return false
 
 
@@ -124,7 +122,27 @@ func _peut(index: int) -> bool:
 	match index:
 		0: return action != Action.PUISSANT
 		1: return action == Action.AUCUNE
-	return true
+	return souffle >= reglages.souffle_minimum
+
+
+## Secondes avant d'avoir assez de souffle pour esquiver.
+func _souffle_dans() -> float:
+	if souffle >= reglages.souffle_minimum:
+		return 0.0
+	return maxf(_pause_souffle, 0.0) + (reglages.souffle_minimum - souffle) / reglages.souffle_remontee
+
+
+## Un appui un peu en avance n'est pas perdu. Chaque action a sa mémoire : un
+## appui sur 1 n'efface plus une esquive demandée. Pendant un autre geste, le coup
+## puissant et les poignards attendent la fin du geste.
+func _honorer_les_demandes(delta: float) -> void:
+	for index in [2, 0, 1]:
+		if _demandes[index] <= 0.0:
+			continue
+		if _peut(index):
+			lancer_case(index)
+		elif index == 2 or action == Action.AUCUNE:
+			_demandes[index] -= delta
 
 
 func _annuler() -> void:
@@ -300,12 +318,7 @@ func _physics_process(delta: float) -> void:
 		if _reste <= 0.0:
 			_annuler()
 			_epee_dans = minf(_epee_dans, 0.05)  # l'épée reprend aussitôt
-	if _demande >= 0:
-		_demande_reste -= delta
-		if _peut(_demande):
-			lancer_case(_demande)
-		elif _demande_reste <= 0.0:
-			_demande = -1
+	_honorer_les_demandes(delta)
 
 	if action != Action.POIGNARDS:
 		_cible = _plus_proche(reglages.epee_portee)
