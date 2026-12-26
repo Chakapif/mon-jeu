@@ -85,6 +85,21 @@ func _tester_parcours() -> void:
 	await _images(2)
 	var case_objet: Control = hud.grille_objets.get_child(0)
 	_verifier(hud.grille_objets.get_child_count() == 24, "le sac montre 24 cases")
+	# Vide, à 5, plein : 24 cases, et la grille ne bouge pas.
+	var avant: Dictionary = joueur.inventaire.vers_dictionnaire()
+	var places: Array = []
+	for nombre in [0, 5, 24]:
+		joueur.inventaire.vider()
+		joueur.inventaire.charger_dictionnaire({} if nombre == 0 else {"epee": nombre})
+		await _images(2)
+		var titre: String = hud.get_node("Racine/PanneauSac/Marge/Contenu/Titre").text
+		_verifier(hud.grille_objets.get_child_count() == 24 and titre == "Sac — %d / 24" % nombre, "%d objet(s) : 24 cases, « %s »" % [nombre, titre])
+		places.append(hud.grille_objets.get_global_rect())
+	var dans_panneau: bool = hud.panneau_sac.get_global_rect().encloses(places[2])
+	_verifier(places[0] == places[1] and places[1] == places[2] and dans_panneau, "la grille garde sa place : %s" % places[2])
+	joueur.inventaire.charger_dictionnaire(avant)
+	await _images(2)
+	case_objet = hud.grille_objets.get_child(0)
 	var clic := InputEventMouseButton.new()
 	clic.button_index = MOUSE_BUTTON_RIGHT
 	clic.pressed = true

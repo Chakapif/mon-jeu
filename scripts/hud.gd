@@ -41,10 +41,7 @@ signal objet_utilise(cle: String)
 ## Émis quand un panneau (journal, sac, profil) s'ouvre : la carte peut se fermer.
 signal panneau_ouvert_change
 
-const CaseObjet := preload("res://scripts/case_objet.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
-
-const TAILLE_ICONE_SAC := Vector2(48, 48)
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
 const MARGE_BARRE_SORTS := 12.0
@@ -121,6 +118,7 @@ func _ready() -> void:
 	$Racine.resized.connect(_placer_barre_sorts)
 	barre_actions.resized.connect(_placer_barre_sorts)
 
+	grille_objets.utilise.connect(objet_utilise.emit)
 	_rendre_journal_defilable()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
@@ -265,64 +263,10 @@ func rafraichir_sac() -> void:
 
 
 func _peupler_sac() -> void:
-	for enfant in grille_objets.get_children():
-		grille_objets.remove_child(enfant)
-		enfant.queue_free()
-	for objet in fournisseur_donnees.obtenir_inventaire():
-		grille_objets.add_child(_creer_case_objet(objet))
-	if not fournisseur_donnees.has_method("obtenir_bourse"):
-		return
-	var bourse: Dictionary = fournisseur_donnees.obtenir_bourse()
-	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d pièce(s)" % bourse["pieces"]
-	grille_objets.columns = 6
-	grille_objets.add_theme_constant_override("h_separation", 6)
-	# Les cases libres, pour voir la place qui reste.
-	while grille_objets.get_child_count() < bourse["cases"]:
-		var libre := ColorRect.new()
-		libre.name = "Libre%d" % grille_objets.get_child_count()
-		libre.color = Color(1.0, 1.0, 1.0, 0.07)
-		libre.custom_minimum_size = TAILLE_ICONE_SAC
-		grille_objets.add_child(libre)
-
-
-## L'icône de l'objet, quantité en surimpression et nom en info-bulle ; sans
-## icône utilisable, le nom en texte.
-func _creer_case_objet(objet: Dictionary) -> Control:
-	var nom := String(objet.get("nom", "?"))
-	var quantite := int(objet.get("quantite", 0))
-	var chemin := String(objet.get("icone", ""))
-	var texture: Texture2D = null
-	if chemin != "" and ResourceLoader.exists(chemin):
-		texture = load(chemin) as Texture2D
-	if texture == null:
-		var etiquette := Label.new()
-		etiquette.text = "%s  x%d" % [nom, quantite]
-		return etiquette
-
-	var icone := CaseObjet.new()
-	icone.cle = String(objet.get("cle", ""))
-	icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
-	icone.self_modulate = icone.couleur
-	icone.utilise.connect(objet_utilise.emit)
-	icone.texture = texture
-	icone.custom_minimum_size = TAILLE_ICONE_SAC
-	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icone.tooltip_text = "%s  x%d" % [nom, quantite]
-	if String(objet.get("detail", "")) != "":
-		icone.tooltip_text += "\n" + String(objet["detail"])
-	icone.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var etiquette_quantite := Label.new()
-	etiquette_quantite.text = "x%d" % quantite
-	etiquette_quantite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	etiquette_quantite.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	etiquette_quantite.add_theme_constant_override("outline_size", 4)
-	etiquette_quantite.add_theme_color_override("font_outline_color", Color.BLACK)
-	icone.add_child(etiquette_quantite)
-	etiquette_quantite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return icone
+	var objets := fournisseur_donnees.obtenir_inventaire()
+	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	grille_objets.afficher(objets, cases)
+	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [objets.size(), cases]
 
 
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées
