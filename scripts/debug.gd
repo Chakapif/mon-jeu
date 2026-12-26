@@ -1,0 +1,124 @@
+extends Node
+## =========================================================================
+## debug.gd — Autoload "Debug" : bootstrap des outils de mise au point
+## =========================================================================
+## CONTRAT (voir scripts/README_debug.md pour le détail complet) :
+##
+## - SANS l'argument --debug sur la ligne de commande utilisateur, ce nœud
+##   est totalement inerte : _ready() retourne immédiatement, aucun enfant
+##   n'est instancié, aucun fichier n'est ouvert, aucun traitement par
+##   frame n'est enregistré. Le jeu normal (lancé sans argument) est
+##   rigoureusement inchangé.
+## - AVEC --debug, il instancie dans l'ordre les modules disponibles :
+##     1. scripts/debug_log.gd   (journalisation — toujours en premier,
+##        pour que les modules suivants puissent s'en servir)
+##     2. scripts/bench.gd       (seulement si --bench est aussi présent)
+##     3. scripts/debug_agent.gd (seulement si --agent-port=... ou
+##        --scenario=... est présent)
+##   Chargement tolérant : ResourceLoader.exists() est vérifié avant tout
+##   load(). Un module absent est simplement signalé (stdout + journal si
+##   disponible) puis ignoré — le bootstrap ne plante jamais, qu'il y ait
+##   0, 1, 2 ou 3 modules présents.
+##
+## Arguments reconnus (OS.get_cmdline_user_args : après "-- " en lancement
+## depuis l'éditeur, ou en arguments directs d'un export / binaire headless) :
+##   --debug                 active ce bootstrap (sinon : rien ne se passe)
+##   --bench                 instancie scripts/bench.gd
+##   --agent-port=NNNN       instancie scripts/debug_agent.gd (le module lit
+##                            lui-même ce port ; défaut 7777 s'il est absent)
+##   --scenario=<chemin>     instancie scripts/debug_agent.gd (le module lit
+##                            lui-même ce chemin de fichier de commandes)
+##
+## Chaque module lit ses propres arguments via OS.get_cmdline_user_args() ;
+## debug.gd ne fait que décider QUI instancier et QUAND, jamais comment les
+## arguments sont interprétés par un module donné.
+##
+## Les modules se trouvent entre eux via Debug.module("log"),
+## Debug.module("bench"), Debug.module("agent") (renvoie null si absent).
+
+const CHEMIN_LOG := "res://scripts/debug_log.gd"
+const CHEMIN_BENCH := "res://scripts/bench.gd"
+const CHEMIN_AGENT := "res://scripts/debug_agent.gd"
+
+var _actif := false
+var _modules: Dictionary = {}
+
+
+func _ready() -> void:
+	var arguments := OS.get_cmdline_user_args()
+	if not arguments.has("--debug"):
+		# Inerte par défaut : aucun autre traitement, aucun coût.
+		return
+
+	_actif = true
+	print("[Debug] --debug détecté : démarrage du bootstrap de mise au point.")
+
+	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
+	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
+
+	# 2) Banc d'essai, uniquement si demandé.
+	if arguments.has("--bench"):
+		_charger_module(CHEMIN_BENCH, "bench", "DebugBench", "banc d'essai (bench.gd)")
+
+	# 3) Pilotage externe, uniquement si demandé.
+	if _contient_option_prefixe(arguments, "--agent-port=") \
+			or _contient_option_prefixe(arguments, "--scenario="):
+		_charger_module(CHEMIN_AGENT, "agent", "DebugAgent", "pilotage externe (debug_agent.gd)")
+
+
+## Accès aux modules chargés, pour le reste du jeu comme pour les modules
+## entre eux. nom attendu : "log", "bench" ou "agent". Renvoie null si le
+## module n'a pas été demandé ou n'a pas pu être chargé.
+func module(nom: String) -> Node:
+	return _modules.get(nom)
+
+
+## True uniquement si --debug était présent au lancement.
+func est_actif() -> bool:
+	return _actif
+
+
+# --- Chargement tolérant d'un module ---------------------------------------
+
+func _charger_module(chemin: String, cle: String, nom_noeud: String, etiquette: String) -> void:
+	if not ResourceLoader.exists(chemin):
+		_signaler("[Debug] module absent : %s — ignoré." % etiquette, true)
+		return
+
+	var script: Script = load(chemin)
+	if script == null:
+		_signaler("[Debug] module illisible : %s — ignoré." % etiquette, true)
+		return
+
+	var instance: Object = script.new()
+	if not (instance is Node):
+		_signaler(
+			"[Debug] module invalide (n'étend pas Node) : %s — ignoré." % etiquette, true
+		)
+		return
+
+	var noeud := instance as Node
+	noeud.name = nom_noeud
+	add_child(noeud)
+	_modules[cle] = noeud
+	_signaler("[Debug] module chargé : %s." % etiquette, false)
+
+
+## Affiche toujours sur stdout, et relaie en plus vers le module "log"
+## s'il est déjà disponible (utile pour les modules chargés après lui).
+func _signaler(message: String, est_une_alerte: bool) -> void:
+	print(message)
+	var log := module("log")
+	if log == null:
+		return
+	if est_une_alerte and log.has_method("attention"):
+		log.attention("debug", message)
+	elif log.has_method("info"):
+		log.info("debug", message)
+
+
+func _contient_option_prefixe(arguments: PackedStringArray, prefixe: String) -> bool:
+	for argument in arguments:
+		if String(argument).begins_with(prefixe):
+			return true
+	return false

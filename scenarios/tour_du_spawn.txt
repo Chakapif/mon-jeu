@@ -1,0 +1,19 @@
+# Scénario : tour du spawn
+#
+# Le joueur avance, tourne, saute, puis revient au point de départ en
+# bouclant sur un carré de quatre côtés égaux. Sert à valider que
+# debug_agent.gd sait injecter des entrées clavier/souris et enchaîner
+# plusieurs commandes sans planter.
+#
+# Format : une commande par ligne ; lignes vides et lignes commençant par
+# "#" ignorées. Voir scripts/README_debug.md pour le détail des commandes.
+
+avancer 2.0
+tourner 90
+avancer 2.0
+sauter
+tourner 90
+avancer 2.0
+tourner 90
+avancer 2.0
+tourner 90

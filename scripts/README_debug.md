@@ -1,0 +1,191 @@
+# Outils de debug — contrat du bootstrap
+
+Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`,
+déjà en place) et les trois modules que d'autres agents écrivent en
+parallèle :
+
+- `scripts/debug_log.gd` — journalisation
+- `scripts/debug_agent.gd` — pilotage externe du jeu
+- `scripts/bench.gd` — banc d'essai de performance
+
+**Chacun de ces trois fichiers reste la propriété exclusive de son agent.**
+Ce document ne doit jamais être utilisé comme prétexte pour écrire à leur
+place — il sert de référence commune.
+
+## Règle n°1 : le jeu normal ne doit jamais changer
+
+Sans l'argument `--debug`, l'autoload `Debug` ne fait **rien** : pas
+d'enfant instancié, pas de fichier ouvert, pas de traitement par frame.
+Un module ne doit donc jamais supposer qu'il sera chargé par défaut, et ne
+doit rien faire au chargement du script lui-même (pas de code au niveau
+fichier, pas de `static` qui s'exécute à l'import) — tout doit passer par
+`_ready()`, appelé seulement si `Debug` décide de l'instancier.
+
+## Comment `Debug` charge un module
+
+Pour chaque module, dans l'ordre : journalisation, puis banc d'essai (si
+`--bench`), puis pilotage (si `--agent-port=` ou `--scenario=`) :
+
+1. `ResourceLoader.exists(chemin)` — si faux, le module est signalé absent
+   et ignoré. **Un module qui n'existe pas encore ne doit jamais faire
+   planter le bootstrap.**
+2. `load(chemin)` puis `script.new()` — **sans argument au constructeur**.
+   Un module ne doit donc rien exiger dans `_init()` ; toute initialisation
+   réelle (lecture d'arguments, ouverture de fichiers, démarrage d'un
+   serveur TCP, etc.) doit se faire dans `_ready()`, qui est appelé
+   automatiquement par Godot une fois le nœud ajouté à l'arbre.
+3. Le script chargé **doit étendre `Node`** (ou une classe qui en dérive).
+   Sinon le module est signalé invalide et ignoré.
+4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
+   - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
+   - `bench.gd` → nœud nommé `DebugBench`, clé `"bench"`
+   - `debug_agent.gd` → nœud nommé `DebugAgent`, clé `"agent"`
+
+## Comment les modules se trouvent entre eux
+
+Pas de chemin de nœud en dur. Un module récupère un autre module via :
+
+```gdscript
+var log := Debug.module("log")     # Node ou null
+var bench := Debug.module("bench")
+var agent := Debug.module("agent")
+```
+
+`Debug.module(nom)` renvoie `null` si ce module n'a pas été demandé sur la
+ligne de commande ou n'a pas pu être chargé. **Toujours tester `!= null`
+et idéalement `has_method(...)` avant d'appeler quoi que ce soit dessus** —
+un module ne doit jamais supposer qu'un autre est présent.
+
+```gdscript
+var log := Debug.module("log")
+if log != null and log.has_method("info"):
+    log.info("agent", "serveur TCP démarré sur le port 7777")
+```
+
+## Arguments de ligne de commande reconnus
+
+Lus via `OS.get_cmdline_user_args()` (arguments utilisateur, après `--`
+quand on lance depuis l'éditeur, ou arguments directs d'un export /
+binaire `--headless`).
+
+| Argument              | Effet                                                        |
+|------------------------|--------------------------------------------------------------|
+| `--debug`              | Active le bootstrap. **Sans lui, rien ne se passe, jamais.** |
+| `--bench`              | En plus de `--debug` : charge `bench.gd`.                    |
+| `--agent-port=NNNN`    | En plus de `--debug` : charge `debug_agent.gd`.              |
+| `--scenario=<chemin>`  | En plus de `--debug` : charge `debug_agent.gd`.              |
+
+Important : **`debug.gd` ne fait que décider quel module instancier**. Il
+ne parse ni ne transmet la valeur de `--agent-port=` ou `--scenario=` au
+module — **chaque module relit lui-même `OS.get_cmdline_user_args()` dans
+son propre `_ready()`** pour extraire ses propres options. Ça évite de
+dupliquer un parseur d'arguments dans le bootstrap et ça laisse chaque
+module libre d'ajouter ses propres options futures sans toucher à
+`debug.gd`.
+
+### Contrat détaillé par module
+
+#### `scripts/debug_log.gd` (clé `"log"`)
+
+Doit exposer au minimum :
+
+```gdscript
+func journal(niveau: String, categorie: String, message: String) -> void
+func info(categorie: String, message: String) -> void       # journal("info", ...)
+func attention(categorie: String, message: String) -> void  # journal("attention", ...)
+func erreur(categorie: String, message: String) -> void     # journal("erreur", ...)
+```
+
+- Écrit chaque entrée à la fois sur `stdout` (`print`) et dans un fichier
+  sous `user://logs/` (un fichier par session est raisonnable, le format
+  exact est laissé à l'agent qui l'écrit).
+- Doit tolérer d'être appelé avant que `user://logs/` existe (le créer si
+  besoin, via `DirAccess`).
+- `debug.gd` l'appelle uniquement via `attention()` / `info()` avec la
+  signature `(categorie: String, message: String)` ci-dessus — c'est le
+  point de couplage le plus strict du contrat : si la signature change,
+  `debug.gd` (fonction `_signaler`) doit être mis à jour en conséquence.
+
+#### `scripts/debug_agent.gd` (clé `"agent"`)
+
+- Lit lui-même `--agent-port=NNNN` (entier, port TCP, **défaut 7777** si
+  l'argument est absent alors que c'est `--scenario=` seul qui a déclenché
+  le chargement) et `--scenario=<chemin>` (chemin vers un fichier de
+  commandes, voir `scenarios/`).
+- Démarre un serveur TCP (`TCPServer` / `StreamPeerTCP`) dans `_ready()`
+  pour le pilotage externe (injection d'entrées clavier/souris, lecture de
+  l'état du joueur). Le protocole exact sur ce port appartient à l'agent
+  qui écrit ce module ; ce document ne l'impose pas.
+- Si `--scenario=<chemin>` est fourni, lit le fichier ligne par ligne et
+  exécute les commandes ci-dessous (format attendu par les fichiers de
+  `scenarios/`) :
+
+| Commande                              | Effet attendu                                                                 |
+|-----------------------------------------|--------------------------------------------------------------------------------|
+| `avancer <duree_s>`                    | Maintient la touche "avancer" (KEY_W) pendant `duree_s` secondes.              |
+| `reculer <duree_s>`                    | Maintient KEY_S pendant `duree_s` secondes.                                    |
+| `gauche <duree_s>`                     | Maintient KEY_A (strafe gauche) pendant `duree_s` secondes.                    |
+| `droite <duree_s>`                     | Maintient KEY_D (strafe droite) pendant `duree_s` secondes.                    |
+| `tourner <degres>`                     | Fait pivoter la caméra (yaw) de l'angle donné, en degrés (+ = vers la droite). |
+| `sauter`                               | Simule une pression ponctuelle de KEY_SPACE.                                   |
+| `attendre <duree_s>`                   | Ne fait rien pendant `duree_s` secondes (laisse la simulation tourner).        |
+| `aller_vers <x> <y> <z> [duree_max_s]` | Avance en orientant le déplacement vers ce point monde, jusqu'à être à moins d'1 m de la cible ou expiration de `duree_max_s` (défaut 15 s). |
+
+Lignes vides et lignes dont le premier caractère non-blanc est `#` sont
+ignorées (commentaires). Un paramètre manquant ou mal formé doit être
+signalé via `Debug.module("log")` (si présent) puis la ligne ignorée —
+jamais de crash sur un scénario mal écrit.
+
+#### `scripts/bench.gd` (clé `"bench"`)
+
+- Chargé uniquement si `--bench` est présent.
+- Enchaîne des variantes de réglages (ex. densité de décor, distance
+  d'affichage, qualité d'ombres) dans un seul processus, et journalise ses
+  résultats via `Debug.module("log")` si disponible.
+- Le format exact des variantes (fichier de config, constantes internes,
+  argument `--bench-variantes=`, etc.) est laissé à l'agent qui l'écrit ;
+  ce document n'impose que le point d'entrée (`_ready()`, chargé par
+  `Debug` si `--bench` est présent).
+
+## Exemples de lancement (headless, jamais de fenêtre)
+
+Le `--` sépare les arguments de Godot des arguments utilisateur lus par
+`OS.get_cmdline_user_args()` — c'est ce qui suit `--` que `Debug` regarde.
+Pour un essai manuel qui ne se ferme pas tout seul, on borne la durée avec
+`timeout` (le process reste headless, rien d'autre ne l'arrête) :
+
+```bash
+# Jeu normal : Debug totalement inerte, aucun message.
+timeout 5 godot --headless --path .
+
+# Bootstrap debug seul (journalisation si debug_log.gd existe) :
+timeout 5 godot --headless --path . -- --debug
+
+# Debug + banc d'essai :
+timeout 5 godot --headless --path . -- --debug --bench
+
+# Debug + pilotage externe sur le port 8001 :
+timeout 5 godot --headless --path . -- --debug --agent-port=8001
+
+# Debug + pilotage externe rejouant un scénario :
+timeout 5 godot --headless --path . -- --debug --scenario=res://scenarios/tour_du_spawn.txt
+```
+
+En usage réel (CI, agents automatisés), c'est `debug_agent.gd` qui décide
+quand appeler `get_tree().quit()` (fin de scénario, fin de session TCP),
+plutôt que de dépendre d'un `timeout` externe.
+
+## Points de rupture possibles avec ce contrat
+
+- Si un module exige des arguments dans `_init()` plutôt que dans
+  `_ready()`, `script.new()` plantera ou ignorera ces arguments :
+  **tout doit s'initialiser dans `_ready()`**.
+- Si un module n'étend pas `Node`, `debug.gd` refuse de l'ajouter à
+  l'arbre (vérification `instance is Node`).
+- Si `debug_log.gd` n'expose pas exactement `info(categorie, message)` /
+  `attention(categorie, message)` avec cette arité, les appels de
+  `debug.gd._signaler()` échoueront silencieusement (protégés par
+  `has_method`, donc pas de crash, mais pas de journalisation non plus).
+- Si `debug_agent.gd` ne relit pas lui-même `--agent-port=` / `--scenario=`
+  depuis `OS.get_cmdline_user_args()`, il ne saura pas sur quel port
+  écouter ni quel scénario jouer : `debug.gd` ne lui transmet rien.

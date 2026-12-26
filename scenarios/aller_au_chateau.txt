@@ -1,0 +1,13 @@
+# Scénario : rejoindre la porte du château
+#
+# Depuis le spawn (0, 0, 0), le joueur rejoint la porte du château en
+# (60, 0, -10), puis saute sur place devant la porte. Sert à valider le
+# pilotage de haut niveau (déplacement vers un point monde) de
+# debug_agent.gd sur une plus longue distance que tour_du_spawn.txt.
+#
+# Format : une commande par ligne ; lignes vides et lignes commençant par
+# "#" ignorées. Voir scripts/README_debug.md pour le détail des commandes.
+
+aller_vers 60 0 -10 20
+sauter
+attendre 1.0
