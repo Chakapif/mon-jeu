@@ -12,8 +12,8 @@
 	"rayon_depart": 25.0,
 	"largeur_couloir": 6.0,
 	"variantes_par_zone": [
-		["squelette_guerrier"],
-		["squelette_guerrier", "squelette_hache", "squelette_arbaletrier"],
-		["squelette_hache", "squelette_mage_feu", "squelette_arbaletrier", "squelette_mage_foudre"]
+		["squelette_guerrier", "squelette_bretteur"],
+		["squelette_guerrier", "squelette_bretteur", "squelette_hache"],
+		["squelette_hache", "squelette_hache_bouclier", "squelette_guerrier", "squelette_bretteur"]
 	]
 }
