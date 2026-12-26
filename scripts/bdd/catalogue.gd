@@ -56,6 +56,7 @@ const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
 const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
+const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -67,6 +68,8 @@ static var _quetes: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _charge: bool = false
 static var _butin: Dictionary = {}
+static var _marchand: Dictionary = {}
+static var _reputation: Array = []
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
 static var _ids: Dictionary = {}      # table -> {id: true}
@@ -98,6 +101,8 @@ static func _assurer_chargement() -> void:
 	for r in _lire_json(CHEMIN_RARETES):
 		_raretes[r.id] = r
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
+	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
+	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_verifier_references()
 	_charge = true
 	# Seuils de ECHELLE.md : au-delà, revoir le stockage.
@@ -245,6 +250,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"famille": p.get("famille", ""),
 		"attitude": attitude,
 		"essai": bool(p.get("essai", false)),
+		"marchand": bool(p.get("marchand", false)),
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"modele": p.get("modele", ""),
@@ -339,7 +345,14 @@ static func lister_quetes() -> Array:
 # ---------------------------------------------------------------------------
 ## Les noms des paliers, du palier 0 au dernier : leur nombre fixe le maximum.
 static func paliers_reputation() -> Array:
-	return _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
+	_assurer_chargement()
+	return _reputation
+
+
+## Réglages du marchand (data/marchand.json).
+static func reglages_marchand() -> Dictionary:
+	_assurer_chargement()
+	return _marchand
 
 
 # ---------------------------------------------------------------------------

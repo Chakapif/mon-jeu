@@ -322,5 +322,14 @@
 		"description": "Villageoise qui attend près du point de départ.",
 		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue_Hooded.glb",
 		"animations": {"repos": "Idle_A"}
+	},
+	{
+		"id": "pnj_marchand",
+		"nom": "Gaspard le marchand",
+		"attitude": "amical",
+		"marchand": true,
+		"description": "Tient boutique dans la cour du château, près de la porte.",
+		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue.glb",
+		"animations": {"repos": "Idle_A"}
 	}
 ]

@@ -22,6 +22,9 @@
      "hostile"
     ]
    },
+   "marchand": {
+    "type": "boolean"
+   },
    "niveau": {
     "type": "integer"
    },

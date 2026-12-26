@@ -22,12 +22,14 @@ extends Node
 var personnage: Personnage
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
+var marchand: Marchand
 
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
+	marchand = Marchand.new()
 
 
 ## Équipe [param id_objet] dans [param emplacement]. L'objet doit être
@@ -68,6 +70,7 @@ func vers_dictionnaire() -> Dictionary:
 		"inventaire": inventaire.vers_dictionnaire(),
 		"pieces": inventaire.pieces,
 		"quetes": quetes.vers_dictionnaire(),
+		"marchand": marchand.vers_dictionnaire(),
 	}
 
 
@@ -84,3 +87,6 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
 		quetes.charger_dictionnaire(donnees_quetes)
+
+	var donnees_marchand = donnees.get("marchand", {})
+	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})

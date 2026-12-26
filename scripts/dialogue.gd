@@ -19,6 +19,8 @@ extends CanvasLayer
 ## Point d'entrée des autres systèmes (ciblage des sorts...) : un clic droit bref
 ## vient de viser ce personnage, amical ou non, à n'importe quelle distance.
 signal personnage_clique(personnage: Node3D)
+## Clic droit bref à portée sur un marchand : la boutique s'ouvre, pas le dialogue.
+signal commerce_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
@@ -162,8 +164,14 @@ func _personnage_sous(point: Vector2) -> Node3D:
 
 
 func _ouvrir(pnj: Node3D) -> void:
-	_interlocuteur = pnj
 	var joueur := _joueur()
+	if _donnees(pnj).get("marchand", false):
+		fermer()
+		if joueur != null:
+			pnj.tourner_vers(joueur.global_position)
+		commerce_demande.emit(pnj)
+		return
+	_interlocuteur = pnj
 	if joueur != null:
 		pnj.tourner_vers(joueur.global_position)
 	_afficher()

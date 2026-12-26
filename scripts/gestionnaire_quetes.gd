@@ -68,7 +68,7 @@ func nombre_rendues(id_quete: String) -> int:
 ## Le palier de réputation : une quête rendue en vaut un, jusqu'au dernier.
 ## Calculé à partir des fois rendues, sans compteur à part.
 func reputation() -> int:
-	return mini(_total_rendues(), Catalogue.paliers_reputation().size() - 1)
+	return mini(total_rendues(), Catalogue.paliers_reputation().size() - 1)
 
 
 ## "Inconnu (1 / 10)"
@@ -79,11 +79,12 @@ func texte_reputation() -> String:
 
 ## Vrai si la dernière quête rendue a fait monter la réputation.
 func reputation_vient_de_monter() -> bool:
-	var total := _total_rendues()
+	var total := total_rendues()
 	return total > 0 and total < Catalogue.paliers_reputation().size()
 
 
-func _total_rendues() -> int:
+## Toutes quêtes confondues.
+func total_rendues() -> int:
 	var total := 0
 	for id_quete in _quetes:
 		total += _quetes[id_quete].fois_rendue
