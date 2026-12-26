@@ -27,12 +27,18 @@ func obtenir_stats_vitales() -> Dictionary:
 func obtenir_inventaire() -> Array[Dictionary]:
 	var objets: Array[Dictionary] = []
 	var contenu: Dictionary = _joueur.inventaire.vers_dictionnaire()
-	for nom in contenu:
-		objets.append({"nom": nom, "quantite": contenu[nom]})
+	for id_objet in contenu:
+		objets.append({
+			"nom": _nom_objet(id_objet), "quantite": contenu[id_objet],
+			"icone": Catalogue.obtenir_objet(id_objet).get("icone", ""),
+		})
 	return objets
 
 func obtenir_equipement() -> Dictionary:
-	return _joueur.personnage.equipement.vers_dictionnaire()
+	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
+	for emplacement in noms:
+		noms[emplacement] = _nom_objet(noms[emplacement])
+	return noms
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -47,6 +53,11 @@ func obtenir_sorts() -> Array[Dictionary]:
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
 			})
 	return emplacements
+
+## Le sac et l'équipement gardent des identifiants. Un identifiant absent du
+## catalogue est affiché tel quel, pour ne pas faire disparaître l'objet.
+func _nom_objet(id_objet: String) -> String:
+	return Catalogue.obtenir_objet(id_objet).get("nom", id_objet)
 
 ## Les quêtes acceptées. Chaque entrée : "titre", "etat" ("en cours",
 ## "à rendre" ou "terminée") et les lignes à afficher "description", "donneur",

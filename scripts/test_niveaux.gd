@@ -7,6 +7,9 @@ extends SceneTree
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
+## Fichier à part : les tests ne touchent jamais à la partie du joueur.
+const CHEMIN_TEST := "user://test_niveaux_sauvegarde.json"
+
 var _nb_tests := 0
 var _nb_echecs := 0
 
@@ -114,6 +117,7 @@ func _tester_gains() -> void:
 
 func _tester_sauvegarde() -> void:
 	var sauvegarde := Sauvegarde.new()
+	sauvegarde.chemin = CHEMIN_TEST
 	var joueur := Joueur.new()
 	joueur.personnage.ajouter_experience(370)  # niveau 3, 70
 	_verifier(sauvegarde.sauvegarder(Vector3.ZERO, joueur), "sauvegarde écrite")
@@ -124,7 +128,7 @@ func _tester_sauvegarde() -> void:
 		"aller-retour : %s -> %s" % [_etat(joueur.personnage), _etat(relu.personnage)])
 
 	for version in [1, 2]:
-		var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+		var fichier := FileAccess.open(CHEMIN_TEST, FileAccess.WRITE)
 		fichier.store_string(JSON.stringify({"version": version,
 			"joueur": {"personnage": {"nom": "Vétéran", "niveau": 4}}}))
 		fichier.close()
@@ -136,7 +140,7 @@ func _tester_sauvegarde() -> void:
 			"version %d convertie : %s" % [version, _etat(ancien.personnage)])
 		ancien.free()
 
-	DirAccess.remove_absolute(Sauvegarde.CHEMIN_SAUVEGARDE)
+	DirAccess.remove_absolute(CHEMIN_TEST)
 	joueur.free()
 	relu.free()
 	sauvegarde.free()
