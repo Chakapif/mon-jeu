@@ -45,6 +45,8 @@ const ROUGE := Color(0.8, 0.18, 0.15)
 const DOSSIER := "res://assets/kaykit/forest/Assets/gltf/"
 const ARBRES := ["Tree_1_A", "Tree_2_A", "Tree_3_A", "Tree_4_A"]
 const ROCHERS := ["Rock_1_A", "Rock_3_A"]
+## Le tremplin du sommet, posé sur le repère dès que la scène existe (#124).
+const TREMPLIN := "res://scenes/tremplin.tscn"
 
 ## Les trajets à pied : [départ, bord de départ, bord d'arrivée, arrivée], au
 ## niveau du plancher. Le premier est l'escalier. Lu aussi par les tests.
@@ -71,6 +73,10 @@ func _ajouter_collisions() -> void:
 	for corps in _corps:
 		add_child(corps)
 	_corps.clear()
+	if ResourceLoader.exists(TREMPLIN):
+		var tremplin: Node3D = load(TREMPLIN).instantiate()
+		tremplin.transform = get_node("EmplacementTremplin").transform
+		add_child(tremplin)
 
 
 func _exit_tree() -> void:
