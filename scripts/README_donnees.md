@@ -1,10 +1,8 @@
 # Socle de données (inventaire, personnage, équipement, sorts, quêtes, sauvegarde)
 
-Ce document décrit les scripts posés AVANT l'inventaire (2.1), les PNJ (2.2), le
-dialogue (2.3), la première quête (2.4) et le combat (2.5), pour que la
-sauvegarde (2.6) n'oblige personne à tout reprendre. Il sert aussi de
-**contrat** pour l'interface graphique (lue par un autre agent en parallèle) :
-ce que chaque script expose ici est l'API à utiliser depuis l'UI.
+Ce document décrit les scripts qui portent les données du jeu : personnage,
+inventaire, équipement, capacités, quêtes et sauvegarde. Ce que chaque script
+expose ici est l'API à utiliser, y compris par l'interface.
 
 `Joueur` et `Sauvegarde` sont enregistrés en autoload : voir la section
 [Enregistrement en autoload](#enregistrement-en-autoload-fait).
@@ -48,12 +46,13 @@ piochent, guerrier compris. Il n'y a volontairement pas de barre ni de champ
 Une classe est une **entrée de données**, dans
 `scripts/bdd/data/classes.json` : `id`, `nom`, `description`,
 `points_de_vie`, `mana`, `capacites` (identifiants de
-`scripts/bdd/data/capacites.json`, 4 au plus tiennent dans la barre). Pour
+`scripts/bdd/data/capacites.json`), `emplacements_barre` (nombre de cases de la
+barre). Pour
 ajouter « guerrier » ou « mage », ajouter une entrée : aucun code à changer.
 
 La seule classe aujourd'hui est **`mj`** (maître du jeu). C'est une classe de
 mise au point pour le développeur, pas un équilibrage : 100 PV, 1000 de mana,
-les quatre capacités.
+six capacités et six cases.
 
 ## Niveaux et expérience
 
@@ -77,6 +76,30 @@ poignards). Mourir ne fait rien perdre.
 `gagner_niveaux(nombre)` monte directement de niveaux, avec les mêmes signaux et
 gains que l'expérience. **Provisoire** : un squelette donne 1 niveau et revient
 après 60 s, pour tester vite.
+
+## Quêtes et dialogue
+
+Une quête est une **entrée de données** dans `scripts/bdd/data/quetes.json` :
+`titre`, `description`, `donneur` (identifiant d'un PNJ amical), `objectif`
+(`type` : seul `"tuer"` existe ; `cible` : la `famille` des victimes dans
+`pnjs.json` ; `quantite` ; `libelle`), `recompense` (`niveaux`, `experience`) et
+les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
+quête de plus du même genre ne demande aucune ligne de code.
+
+- Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
+  (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
+  comptent. L'avancement est dans les quêtes déjà sauvegardées.
+- `repetable` : une fois rendue, la quête revient aussitôt à `a_donner` et
+  repart de zéro (texte `proposition_suivante` s'il existe).
+  `nombre_rendues(id)` et le signal `quete_rendue(id, nombre)` servent à ce qui
+  dépendra des quêtes rendues (réputation, plus tard).
+- PNJ à qui parler : `scenes/pnj_amical.tscn` + son `id_pnj` (`attitude`
+  `"amical"`). Groupe `pnj_amicaux`, `etat_quete()` renvoie `"a_donner"`,
+  `"a_rendre"` ou `""` (« ! » et « ? » au-dessus de sa tête).
+- `scenes/dialogue.tscn` : **clic droit bref** sur le PNJ, à moins de 4 m
+  (maintenu ou avec mouvement, le clic droit reste celui de la caméra).
+
+Nom, textes, position et récompense de la première quête : **provisoires**.
 
 ## Régénération (`regeneration.gd`)
 
@@ -127,7 +150,7 @@ inventaire** (un PNJ n'en a pas forcément) : c'est du pur rangement.
 
 Un sort, ou « capacité » : `id`, `nom`, `cout_mana`, `delai_recharge`, `type`
 (`"physique"` par défaut, ou `"magique"`). Ne se lance pas tout
-seul (ça viendra avec le combat, 2.5) ; c'est juste la donnée.
+seul (c'est `combat_joueur.gd` qui le fait) ; c'est juste la donnée.
 
 - `Sort.new(id, nom, cout_mana, delai_recharge, type)`
 - `vers_dictionnaire()` / `Sort.depuis_dictionnaire(donnees)` (méthode
@@ -135,18 +158,18 @@ seul (ça viendra avec le combat, 2.5) ; c'est juste la donnée.
 
 ### `carnet_sorts.gd` → classe globale `CarnetSorts` (`extends RefCounted`)
 
-Sorts connus + barre de 4 emplacements.
+Sorts connus + barre d'emplacements (4 par défaut ; la classe `mj` en a 6).
 
 - `apprendre_sort(sort: Sort) -> void`
 - `connait(id_sort: String) -> bool`
 - `obtenir_sort(id_sort: String) -> Sort` (ou `null`)
 - `obtenir_sorts_connus() -> Array` (des `Sort`, pour un futur menu)
 - `placer_dans_barre(emplacement: int, id_sort: String) -> bool` — refuse
-  si l'emplacement est hors de `[0, 3]`, si le sort n'est pas connu, ou
+  si l'emplacement est hors de la barre, si le sort n'est pas connu, ou
   **si ce sort occupe déjà un autre emplacement** (jamais deux fois dans
   la barre).
 - `retirer_de_la_barre(emplacement: int) -> void`
-- `obtenir_barre() -> Array` — 4 entrées, `""` = case vide.
+- `obtenir_barre() -> Array` — une entrée par case, `""` = case vide.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)` — seuls les
   identifiants et la barre sont gardés ; au chargement, le reste est relu dans
   `Catalogue`. Un identifiant disparu est ignoré avec un avertissement.
@@ -206,7 +229,7 @@ de l'extérieur (ils sont privés, préfixés `_`). Passez toujours par
 `modifier_pv()` / `definir_pv()` *etc.*, qui garantissent les bornes
 `[0, max]` et émettent le signal correspondant.
 
-### `joueur.gd` (`extends Node`, PAS de `class_name`, candidat autoload "Joueur")
+### `joueur.gd` (`extends Node`, PAS de `class_name`, autoload "Joueur")
 
 Le joueur = un `Personnage` + ce qui lui est propre.
 
@@ -219,17 +242,18 @@ Le joueur = un `Personnage` + ce qui lui est propre.
 - `desequiper(emplacement: String) -> bool` — rend l'objet à l'inventaire.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
 
-Pas de `class_name` **volontairement** : ce script est destiné à devenir
-l'autoload "Joueur". Si on lui donnait aussi un `class_name Joueur`, Godot
-aurait deux symboles globaux nommés "Joueur" en conflit dès que l'autoload
-serait enregistré. En attendant l'autoload, on l'utilise via :
+Pas de `class_name` **volontairement** : ce script est l'autoload "Joueur".
+Si on lui donnait aussi un `class_name Joueur`, Godot aurait deux symboles
+globaux nommés "Joueur" en conflit. Un test crée le sien avec :
 
 ```gdscript
 const Joueur := preload("res://scripts/joueur.gd")
 var joueur := Joueur.new()
 ```
 
-### `sauvegarde.gd` (`extends Node`, PAS de `class_name`, candidat autoload "Sauvegarde")
+### `sauvegarde.gd` (`extends Node`, PAS de `class_name`, autoload "Sauvegarde")
+
+Le jeu l'appelle tout seul (voir l'en-tête du script).
 
 - `sauvegarder(position: Vector3, joueur: Joueur) -> bool`
 - `charger(joueur: Joueur) -> Dictionary` — remplit `joueur` et renvoie
@@ -238,7 +262,7 @@ var joueur := Joueur.new()
   `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 4` (les versions 1 à 3 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+- `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
 - `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
   le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
@@ -252,37 +276,14 @@ sauvegarde finale corrompue.
 
 ```json
 {
-	"version": 4,
-	"position": { "x": 12.5, "y": 0.0, "z": -8.25 },
-	"joueur": {
-		"personnage": {
-			"nom": "Alaric",
-			"niveau": 4,
-			"experience": 120,
-			"classe": "mj",
-			"points_de_vie": 25,
-			"points_de_vie_max": 30,
-			"mana": 12,
-			"mana_max": 15,
-			"equipement": { "casque": "obj_0001" },
-			"sorts": {
-				"connus": ["coup_rapide", "dash"],
-				"barre": ["coup_rapide", "dash", "", ""]
-			}
-		},
-		"inventaire": { "obj_0002": 3 },
-		"quetes": {
-			"trouver_champignons": { "id": "trouver_champignons", "nombre_etapes": 3, "etape_actuelle": 3, "statut": 2, "recompense_donnee": true }
-		}
-	}
+	"version": 5,
+	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { } },
+	"compte": { }
 }
 ```
 
-`version` est vérifié en premier au chargement : si elle n'est pas comprise
-entre `VERSION_MINIMALE` et `VERSION_SAUVEGARDE`, la sauvegarde est refusée proprement
-(`raison = "version_incompatible"`) plutôt que lue à l'aveugle. Le jour où
-le format change, incrémenter `VERSION_SAUVEGARDE` et écrire la migration
-à cet endroit précis de `charger()`.
+`joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. Un fichier refusé ou en
+partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
 
@@ -344,3 +345,11 @@ inconnu, JSON corrompu...), qui doivent être refusés proprement — pas des
 
 Ce fichier reste dans le dépôt : c'est le seul moyen de vérifier ce socle
 sans interface graphique.
+
+## Squelettes variés et bulle (`ennemi.gd`, `bulle_ennemis.gd`)
+
+Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
+(`attaque`, mêmes clés qu'une capacité « projectile », plus `distance_min`).
+Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
+`outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
+ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.

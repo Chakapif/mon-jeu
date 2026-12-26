@@ -1,0 +1,18 @@
+[
+	{
+		"id": "quete_squelettes",
+		"titre": "Trop de squelettes",
+		"description": "Les squelettes envahissent les abords du château. Abats-en dix.",
+		"donneur": "pnj_villageoise",
+		"repetable": true,
+		"objectif": {"type": "tuer", "cible": "squelette", "quantite": 10, "libelle": "Squelettes tués"},
+		"recompense": {"niveaux": 1},
+		"textes": {
+			"proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre dix ?",
+			"en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix.",
+			"a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.",
+			"terminee": "Merci encore pour ton aide.",
+			"proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?"
+		}
+	}
+]
