@@ -108,8 +108,20 @@ fichier et la ligne en cause — pas besoin de lire le reste du GDScript pour
 comprendre quel fichier est fautif. Dès qu'un seul contrôle échoue, le
 script se termine avec le code de sortie 1 (0 si tout est vert).
 
-Après un échec, les journaux complets sont gardés : leur dossier temporaire
-s'affiche à la fin. Si tout est vert, il est supprimé.
+Les journaux des dix dernières passes sont gardés, vertes ou non, dans
+`~/.cache/mon-jeu-tests/journaux/<commit>-<heure>/` (`VERIF_JOURNAUX` pour
+changer). Le dossier s'affiche à la fin.
+
+## Réutiliser une passe comme preuve
+
+`resume.txt` donne le résultat, le commit, son arbre git, l'état de la copie,
+la durée et le bilan de chaque contrôle. Une passe dispense d'en refaire une
+quand les trois sont réunis :
+
+- `resultat : VERT` ;
+- `copie : propre` (au début comme à la fin, sans fichier non suivi) ;
+- `arbre :` égal à `git rev-parse <commit à vérifier>^{tree}` : le contenu est
+  le même, même si le commit diffère.
 
 ## Avant de committer
 

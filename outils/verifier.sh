@@ -28,6 +28,9 @@
 #                                    lancement de Godot (machine lente : monter).
 #   VERIF_MEMOIRE_MIN_MO=1536     -> avec N > 1, memoire libre en dessous de
 #                                    laquelle on attend avant de lancer le suivant.
+#   VERIF_JOURNAUX=...            -> ou garder les journaux et le resume des
+#                                    dix dernieres passes
+#                                    (~/.cache/mon-jeu-tests/journaux).
 # =============================================================================
 
 set -uo pipefail
@@ -154,17 +157,79 @@ raison_code() {
 
 # --- Journaux ---------------------------------------------------------------
 
-# Supprimes seulement si tout est vert : apres un echec (ou une interruption),
-# les chemins affiches doivent encore pouvoir s'ouvrir.
-DOSSIER_TMP="$(mktemp -d)"
-nettoyer() {
-	if [[ $? -eq 0 ]]; then
-		rm -rf "$DOSSIER_TMP"
-	else
-		echo "Journaux conserves dans : $DOSSIER_TMP"
-	fi
+# Les journaux sont gardes, verts ou non, avec un resume : une passe verte sur
+# un contenu identique (meme "arbre", copie propre) peut servir de preuve. Pas
+# sous /tmp, souvent en memoire vive.
+NB_PASSES_GARDEES=10
+BASE_JOURNAUX="${VERIF_JOURNAUX:-${XDG_CACHE_HOME:-$HOME/.cache}/mon-jeu-tests/journaux}"
+
+etat_git() {
+	COMMIT="$(git -C "$RACINE" rev-parse HEAD 2>/dev/null)" || COMMIT=""
+	ARBRE="$(git -C "$RACINE" rev-parse 'HEAD^{tree}' 2>/dev/null)" || ARBRE=""
+	MODIFS="$(git -C "$RACINE" status --porcelain 2>/dev/null)"
 }
-trap nettoyer EXIT
+etat_git
+COMMIT_DEBUT="$COMMIT"
+ARBRE_DEBUT="$ARBRE"
+MODIFS_DEBUT="$MODIFS"
+HEURE_DEBUT="$(date '+%Y-%m-%d %H:%M:%S')"
+
+NOM_PASSE="${COMMIT_DEBUT:0:12}"
+NOM_PASSE="${NOM_PASSE:-sans-git}-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BASE_JOURNAUX" || exit 1
+DOSSIER_TMP="$BASE_JOURNAUX/$NOM_PASSE"
+mkdir "$DOSSIER_TMP" 2>/dev/null || {
+	DOSSIER_TMP="$DOSSIER_TMP-$$"
+	mkdir "$DOSSIER_TMP" || exit 1
+}
+RESULTAT_PASSE="INTERROMPUE"
+
+# La copie n'est "propre" que si elle l'etait du debut a la fin, au meme commit.
+ecrire_resume() {
+	local copie="propre"
+	etat_git
+	if [[ -z "$COMMIT_DEBUT" ]]; then
+		copie="inconnue (pas un depot git)"
+	elif [[ -n "$MODIFS_DEBUT$MODIFS" || "$COMMIT" != "$COMMIT_DEBUT" ]]; then
+		copie="MODIFIEE (ne prouve rien pour ce commit)"
+	fi
+	{
+		echo "resultat : $RESULTAT_PASSE"
+		echo "commit : ${COMMIT_DEBUT:-inconnu}"
+		echo "arbre : ${ARBRE_DEBUT:-inconnu}"
+		echo "copie : $copie"
+		echo "debut : $HEURE_DEBUT"
+		echo "duree : $((SECONDS - DEBUT_GLOBAL))s"
+		echo "paralleles : $PARALLELES"
+		echo "godot : $GODOT"
+		if [[ -n "$MODIFS_DEBUT$MODIFS" ]]; then
+			echo ""
+			echo "--- fichiers modifies ou non suivis ---"
+			printf '%s\n' "$MODIFS_DEBUT" "$MODIFS" | grep . | sort -u
+		fi
+		echo ""
+		echo "--- bilan ---"
+		cat "$DOSSIER_TMP/bilan.txt"
+	} >"$DOSSIER_TMP/resume.txt"
+}
+
+terminer() {
+	# Rend la sortie normale et attend que tee ait tout ecrit.
+	exec >&3 3>&-
+	wait "$PID_TEE" 2>/dev/null
+	ecrire_resume
+	# Les dossiers user:// pesent lourd et ne prouvent rien.
+	[[ "$RESULTAT_PASSE" != "VERT" ]] || rm -rf "$DOSSIER_TMP"/*.xdg
+	ls -1dt "$BASE_JOURNAUX"/*-????????-??????* 2>/dev/null |
+		tail -n +$((NB_PASSES_GARDEES + 1)) |
+		while IFS= read -r vieux; do rm -rf -- "$vieux"; done
+	echo "Journaux et resume : $DOSSIER_TMP"
+}
+exec 3>&1
+# tee survit a Ctrl-C : le script finit d'ecrire son resume.
+exec > >(trap '' INT; exec tee "$DOSSIER_TMP/bilan.txt" >&3)
+PID_TEE=$!
+trap terminer EXIT
 
 # --- File d'attente des lancements de Godot ---------------------------------
 # Chaque travail ecrit son journal, puis "code duree" dans <journal>.fin. Les
@@ -172,7 +237,7 @@ trap nettoyer EXIT
 # ne depend pas de l'ordre de fin.
 
 MEMOIRE_MIN_MO="${VERIF_MEMOIRE_MIN_MO:-1536}"
-ATTENTE_MEMOIRE_MAX=600
+ATTENTE_MEMOIRE_MAX="${VERIF_ATTENTE_MEMOIRE:-600}"
 TRAVAUX=()   # journaux, dans l'ordre de lancement
 declare -A ARGS_TRAVAIL=() SEUL=() PID=()
 SUIVANT=0
@@ -193,7 +258,8 @@ executer() {
 	export XDG_DATA_HOME="$log.xdg"
 	export SCENE_PRINCIPALE
 	mkdir -p "$XDG_DATA_HOME"
-	godot_limite "${args[@]}" >"$log" 2>&1 </dev/null &
+	# Pas godot_limite : $! doit etre timeout lui-meme, pas un shell autour.
+	timeout --foreground --kill-after=10 "$DELAI" "$GODOT" "${args[@]}" >"$log" 2>&1 </dev/null &
 	enfant=$!
 	# timeout retransmet le signal a Godot.
 	trap 'kill "$enfant" 2>/dev/null' TERM
@@ -240,9 +306,10 @@ file_avancer() {
 				# Si rien de nous ne tourne et que la memoire ne revient pas,
 				# on continue un par un plutot que de ne jamais finir.
 				[[ $NB_EN_COURS -eq 0 && $((SECONDS - DEBUT_ATTENTE)) -ge $ATTENTE_MEMOIRE_MAX ]] || return 0
+			else
+				DEBUT_ATTENTE=""
 			fi
 		fi
-		DEBUT_ATTENTE=""
 		executer "$log" &
 		PID["$log"]=$!
 		SUIVANT=$((SUIVANT + 1))
@@ -265,7 +332,7 @@ attendre() {
 
 interrompre() {
 	kill "${PID[@]}" 2>/dev/null
-	wait 2>/dev/null
+	wait "${PID[@]}" 2>/dev/null  # pas "wait" seul : tee attend la fin du script
 	exit 130
 }
 trap interrompre INT TERM
@@ -344,15 +411,22 @@ file_ajouter "$LOG_SCENE" --headless --path "$RACINE" --script res://outils/veri
 file_ajouter "$LOG_JEU" --headless --path "$RACINE" --quit-after "$NB_IMAGES"
 # Un test qui mesure des durees porte la ligne "# verification: seul" : il
 # tourne sans rien a cote, pour que la charge ne le fasse pas echouer.
-for f in "${FICHIERS_TEST[@]}"; do
-	log="$(journal_test "$f")"
-	file_ajouter "$log" --headless --path "$RACINE" --script "res://${f#./}"
-	grep -q "^# verification: seul" "$f" && SEUL["$log"]=1
-done
+ajouter_tests() {  # $1 = 1 : les tests "seul", 0 : les autres
+	local f seul
+	for f in "${FICHIERS_TEST[@]}"; do
+		seul=0
+		grep -q "^# verification: seul" "$f" && seul=1
+		[[ $seul -eq $1 ]] || continue
+		[[ $seul -eq 0 ]] || SEUL["$(journal_test "$f")"]=1
+		file_ajouter "$(journal_test "$f")" --headless --path "$RACINE" --script "res://${f#./}"
+	done
+}
+ajouter_tests 0
 for f in "${FICHIERS_GD[@]}"; do
 	file_ajouter "$(journal_syntaxe "$f")" --headless --path "$RACINE" --check-only --script "res://${f#./}"
 done
 file_ajouter "$LOG_MONDE" --headless --path "$RACINE" --script res://outils/verifier_monde.gd
+ajouter_tests 1  # en dernier : attendre leur tour ne retient personne
 
 # =============================================================================
 # 2. Chargement de la scene principale
@@ -486,6 +560,7 @@ echo "------------------------------------------------------------"
 if [[ $NB_ECHECS -eq 0 ]]; then
 	echo "RESULTAT : TOUT EST VERT ($NB_CONTROLES/$NB_CONTROLES controles, 0 echec, ${DUREE_TOTALE}s)"
 	echo "------------------------------------------------------------"
+	RESULTAT_PASSE="VERT"
 	exit 0
 else
 	echo "RESULTAT : ECHEC ($((NB_CONTROLES - NB_ECHECS))/$NB_CONTROLES controles OK, $NB_ECHECS echec(s), ${DUREE_TOTALE}s)"
@@ -495,5 +570,6 @@ else
 		[[ -n "$d" ]] && echo "  - $d"
 	done
 	echo "------------------------------------------------------------"
+	RESULTAT_PASSE="ECHEC"
 	exit 1
 fi
