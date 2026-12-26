@@ -1,0 +1,1202 @@
+[
+ {
+  "id": "dial_0001",
+  "pnj_id": "pnj_01",
+  "texte": "Ligne 1 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0002"
+ },
+ {
+  "id": "dial_0002",
+  "pnj_id": "pnj_01",
+  "texte": "Ligne 2 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0003"
+ },
+ {
+  "id": "dial_0003",
+  "pnj_id": "pnj_01",
+  "texte": "Ligne 3 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0004"
+ },
+ {
+  "id": "dial_0004",
+  "pnj_id": "pnj_01",
+  "texte": "Ligne 4 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0005",
+  "pnj_id": "pnj_02",
+  "texte": "Ligne 5 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0006"
+ },
+ {
+  "id": "dial_0006",
+  "pnj_id": "pnj_02",
+  "texte": "Ligne 6 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0007"
+ },
+ {
+  "id": "dial_0007",
+  "pnj_id": "pnj_02",
+  "texte": "Ligne 7 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0008"
+ },
+ {
+  "id": "dial_0008",
+  "pnj_id": "pnj_02",
+  "texte": "Ligne 8 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0009",
+  "pnj_id": "pnj_03",
+  "texte": "Ligne 9 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0010"
+ },
+ {
+  "id": "dial_0010",
+  "pnj_id": "pnj_03",
+  "texte": "Ligne 10 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0011"
+ },
+ {
+  "id": "dial_0011",
+  "pnj_id": "pnj_03",
+  "texte": "Ligne 11 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0012"
+ },
+ {
+  "id": "dial_0012",
+  "pnj_id": "pnj_03",
+  "texte": "Ligne 12 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0013",
+  "pnj_id": "pnj_04",
+  "texte": "Ligne 13 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0014"
+ },
+ {
+  "id": "dial_0014",
+  "pnj_id": "pnj_04",
+  "texte": "Ligne 14 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0015"
+ },
+ {
+  "id": "dial_0015",
+  "pnj_id": "pnj_04",
+  "texte": "Ligne 15 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0016"
+ },
+ {
+  "id": "dial_0016",
+  "pnj_id": "pnj_04",
+  "texte": "Ligne 16 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0017",
+  "pnj_id": "pnj_05",
+  "texte": "Ligne 17 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0018"
+ },
+ {
+  "id": "dial_0018",
+  "pnj_id": "pnj_05",
+  "texte": "Ligne 18 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0019"
+ },
+ {
+  "id": "dial_0019",
+  "pnj_id": "pnj_05",
+  "texte": "Ligne 19 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0020"
+ },
+ {
+  "id": "dial_0020",
+  "pnj_id": "pnj_05",
+  "texte": "Ligne 20 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0021",
+  "pnj_id": "pnj_06",
+  "texte": "Ligne 21 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0022"
+ },
+ {
+  "id": "dial_0022",
+  "pnj_id": "pnj_06",
+  "texte": "Ligne 22 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0023"
+ },
+ {
+  "id": "dial_0023",
+  "pnj_id": "pnj_06",
+  "texte": "Ligne 23 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0024"
+ },
+ {
+  "id": "dial_0024",
+  "pnj_id": "pnj_06",
+  "texte": "Ligne 24 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0025",
+  "pnj_id": "pnj_07",
+  "texte": "Ligne 25 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0026"
+ },
+ {
+  "id": "dial_0026",
+  "pnj_id": "pnj_07",
+  "texte": "Ligne 26 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0027"
+ },
+ {
+  "id": "dial_0027",
+  "pnj_id": "pnj_07",
+  "texte": "Ligne 27 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0028"
+ },
+ {
+  "id": "dial_0028",
+  "pnj_id": "pnj_07",
+  "texte": "Ligne 28 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0029",
+  "pnj_id": "pnj_08",
+  "texte": "Ligne 29 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0030"
+ },
+ {
+  "id": "dial_0030",
+  "pnj_id": "pnj_08",
+  "texte": "Ligne 30 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0031"
+ },
+ {
+  "id": "dial_0031",
+  "pnj_id": "pnj_08",
+  "texte": "Ligne 31 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0032"
+ },
+ {
+  "id": "dial_0032",
+  "pnj_id": "pnj_08",
+  "texte": "Ligne 32 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0033",
+  "pnj_id": "pnj_09",
+  "texte": "Ligne 33 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0034"
+ },
+ {
+  "id": "dial_0034",
+  "pnj_id": "pnj_09",
+  "texte": "Ligne 34 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0035"
+ },
+ {
+  "id": "dial_0035",
+  "pnj_id": "pnj_09",
+  "texte": "Ligne 35 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0036"
+ },
+ {
+  "id": "dial_0036",
+  "pnj_id": "pnj_09",
+  "texte": "Ligne 36 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0037",
+  "pnj_id": "pnj_10",
+  "texte": "Ligne 37 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0038"
+ },
+ {
+  "id": "dial_0038",
+  "pnj_id": "pnj_10",
+  "texte": "Ligne 38 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0039"
+ },
+ {
+  "id": "dial_0039",
+  "pnj_id": "pnj_10",
+  "texte": "Ligne 39 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0040"
+ },
+ {
+  "id": "dial_0040",
+  "pnj_id": "pnj_10",
+  "texte": "Ligne 40 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0041",
+  "pnj_id": "pnj_11",
+  "texte": "Ligne 41 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0042"
+ },
+ {
+  "id": "dial_0042",
+  "pnj_id": "pnj_11",
+  "texte": "Ligne 42 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0043"
+ },
+ {
+  "id": "dial_0043",
+  "pnj_id": "pnj_11",
+  "texte": "Ligne 43 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0044"
+ },
+ {
+  "id": "dial_0044",
+  "pnj_id": "pnj_11",
+  "texte": "Ligne 44 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0045",
+  "pnj_id": "pnj_12",
+  "texte": "Ligne 45 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0046"
+ },
+ {
+  "id": "dial_0046",
+  "pnj_id": "pnj_12",
+  "texte": "Ligne 46 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0047"
+ },
+ {
+  "id": "dial_0047",
+  "pnj_id": "pnj_12",
+  "texte": "Ligne 47 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0048"
+ },
+ {
+  "id": "dial_0048",
+  "pnj_id": "pnj_12",
+  "texte": "Ligne 48 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0049",
+  "pnj_id": "pnj_13",
+  "texte": "Ligne 49 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0050"
+ },
+ {
+  "id": "dial_0050",
+  "pnj_id": "pnj_13",
+  "texte": "Ligne 50 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0051"
+ },
+ {
+  "id": "dial_0051",
+  "pnj_id": "pnj_13",
+  "texte": "Ligne 51 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0052"
+ },
+ {
+  "id": "dial_0052",
+  "pnj_id": "pnj_13",
+  "texte": "Ligne 52 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0053",
+  "pnj_id": "pnj_14",
+  "texte": "Ligne 53 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0054"
+ },
+ {
+  "id": "dial_0054",
+  "pnj_id": "pnj_14",
+  "texte": "Ligne 54 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0055"
+ },
+ {
+  "id": "dial_0055",
+  "pnj_id": "pnj_14",
+  "texte": "Ligne 55 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0056"
+ },
+ {
+  "id": "dial_0056",
+  "pnj_id": "pnj_14",
+  "texte": "Ligne 56 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0057",
+  "pnj_id": "pnj_15",
+  "texte": "Ligne 57 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0058"
+ },
+ {
+  "id": "dial_0058",
+  "pnj_id": "pnj_15",
+  "texte": "Ligne 58 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0059"
+ },
+ {
+  "id": "dial_0059",
+  "pnj_id": "pnj_15",
+  "texte": "Ligne 59 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0060"
+ },
+ {
+  "id": "dial_0060",
+  "pnj_id": "pnj_15",
+  "texte": "Ligne 60 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0061",
+  "pnj_id": "pnj_16",
+  "texte": "Ligne 61 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0062"
+ },
+ {
+  "id": "dial_0062",
+  "pnj_id": "pnj_16",
+  "texte": "Ligne 62 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0063"
+ },
+ {
+  "id": "dial_0063",
+  "pnj_id": "pnj_16",
+  "texte": "Ligne 63 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0064"
+ },
+ {
+  "id": "dial_0064",
+  "pnj_id": "pnj_16",
+  "texte": "Ligne 64 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0065",
+  "pnj_id": "pnj_17",
+  "texte": "Ligne 65 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0066"
+ },
+ {
+  "id": "dial_0066",
+  "pnj_id": "pnj_17",
+  "texte": "Ligne 66 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0067"
+ },
+ {
+  "id": "dial_0067",
+  "pnj_id": "pnj_17",
+  "texte": "Ligne 67 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0068"
+ },
+ {
+  "id": "dial_0068",
+  "pnj_id": "pnj_17",
+  "texte": "Ligne 68 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0069",
+  "pnj_id": "pnj_18",
+  "texte": "Ligne 69 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0070"
+ },
+ {
+  "id": "dial_0070",
+  "pnj_id": "pnj_18",
+  "texte": "Ligne 70 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0071"
+ },
+ {
+  "id": "dial_0071",
+  "pnj_id": "pnj_18",
+  "texte": "Ligne 71 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0072"
+ },
+ {
+  "id": "dial_0072",
+  "pnj_id": "pnj_18",
+  "texte": "Ligne 72 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0073",
+  "pnj_id": "pnj_19",
+  "texte": "Ligne 73 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0074"
+ },
+ {
+  "id": "dial_0074",
+  "pnj_id": "pnj_19",
+  "texte": "Ligne 74 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0075"
+ },
+ {
+  "id": "dial_0075",
+  "pnj_id": "pnj_19",
+  "texte": "Ligne 75 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0076"
+ },
+ {
+  "id": "dial_0076",
+  "pnj_id": "pnj_19",
+  "texte": "Ligne 76 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0077",
+  "pnj_id": "pnj_20",
+  "texte": "Ligne 77 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0078"
+ },
+ {
+  "id": "dial_0078",
+  "pnj_id": "pnj_20",
+  "texte": "Ligne 78 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0079"
+ },
+ {
+  "id": "dial_0079",
+  "pnj_id": "pnj_20",
+  "texte": "Ligne 79 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0080"
+ },
+ {
+  "id": "dial_0080",
+  "pnj_id": "pnj_20",
+  "texte": "Ligne 80 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0081",
+  "pnj_id": "pnj_21",
+  "texte": "Ligne 81 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0082"
+ },
+ {
+  "id": "dial_0082",
+  "pnj_id": "pnj_21",
+  "texte": "Ligne 82 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0083"
+ },
+ {
+  "id": "dial_0083",
+  "pnj_id": "pnj_21",
+  "texte": "Ligne 83 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0084"
+ },
+ {
+  "id": "dial_0084",
+  "pnj_id": "pnj_21",
+  "texte": "Ligne 84 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0085",
+  "pnj_id": "pnj_22",
+  "texte": "Ligne 85 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0086"
+ },
+ {
+  "id": "dial_0086",
+  "pnj_id": "pnj_22",
+  "texte": "Ligne 86 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0087"
+ },
+ {
+  "id": "dial_0087",
+  "pnj_id": "pnj_22",
+  "texte": "Ligne 87 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0088"
+ },
+ {
+  "id": "dial_0088",
+  "pnj_id": "pnj_22",
+  "texte": "Ligne 88 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0089",
+  "pnj_id": "pnj_23",
+  "texte": "Ligne 89 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0090"
+ },
+ {
+  "id": "dial_0090",
+  "pnj_id": "pnj_23",
+  "texte": "Ligne 90 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0091"
+ },
+ {
+  "id": "dial_0091",
+  "pnj_id": "pnj_23",
+  "texte": "Ligne 91 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0092"
+ },
+ {
+  "id": "dial_0092",
+  "pnj_id": "pnj_23",
+  "texte": "Ligne 92 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0093",
+  "pnj_id": "pnj_24",
+  "texte": "Ligne 93 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0094"
+ },
+ {
+  "id": "dial_0094",
+  "pnj_id": "pnj_24",
+  "texte": "Ligne 94 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0095"
+ },
+ {
+  "id": "dial_0095",
+  "pnj_id": "pnj_24",
+  "texte": "Ligne 95 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0096"
+ },
+ {
+  "id": "dial_0096",
+  "pnj_id": "pnj_24",
+  "texte": "Ligne 96 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0097",
+  "pnj_id": "pnj_25",
+  "texte": "Ligne 97 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0098"
+ },
+ {
+  "id": "dial_0098",
+  "pnj_id": "pnj_25",
+  "texte": "Ligne 98 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0099"
+ },
+ {
+  "id": "dial_0099",
+  "pnj_id": "pnj_25",
+  "texte": "Ligne 99 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0100"
+ },
+ {
+  "id": "dial_0100",
+  "pnj_id": "pnj_25",
+  "texte": "Ligne 100 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0101",
+  "pnj_id": "pnj_26",
+  "texte": "Ligne 101 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0102"
+ },
+ {
+  "id": "dial_0102",
+  "pnj_id": "pnj_26",
+  "texte": "Ligne 102 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0103"
+ },
+ {
+  "id": "dial_0103",
+  "pnj_id": "pnj_26",
+  "texte": "Ligne 103 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0104"
+ },
+ {
+  "id": "dial_0104",
+  "pnj_id": "pnj_26",
+  "texte": "Ligne 104 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0105",
+  "pnj_id": "pnj_27",
+  "texte": "Ligne 105 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0106"
+ },
+ {
+  "id": "dial_0106",
+  "pnj_id": "pnj_27",
+  "texte": "Ligne 106 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0107"
+ },
+ {
+  "id": "dial_0107",
+  "pnj_id": "pnj_27",
+  "texte": "Ligne 107 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0108"
+ },
+ {
+  "id": "dial_0108",
+  "pnj_id": "pnj_27",
+  "texte": "Ligne 108 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0109",
+  "pnj_id": "pnj_28",
+  "texte": "Ligne 109 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0110"
+ },
+ {
+  "id": "dial_0110",
+  "pnj_id": "pnj_28",
+  "texte": "Ligne 110 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0111"
+ },
+ {
+  "id": "dial_0111",
+  "pnj_id": "pnj_28",
+  "texte": "Ligne 111 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0112"
+ },
+ {
+  "id": "dial_0112",
+  "pnj_id": "pnj_28",
+  "texte": "Ligne 112 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0113",
+  "pnj_id": "pnj_29",
+  "texte": "Ligne 113 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0114"
+ },
+ {
+  "id": "dial_0114",
+  "pnj_id": "pnj_29",
+  "texte": "Ligne 114 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0115"
+ },
+ {
+  "id": "dial_0115",
+  "pnj_id": "pnj_29",
+  "texte": "Ligne 115 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0116"
+ },
+ {
+  "id": "dial_0116",
+  "pnj_id": "pnj_29",
+  "texte": "Ligne 116 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0117",
+  "pnj_id": "pnj_30",
+  "texte": "Ligne 117 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0118"
+ },
+ {
+  "id": "dial_0118",
+  "pnj_id": "pnj_30",
+  "texte": "Ligne 118 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0119"
+ },
+ {
+  "id": "dial_0119",
+  "pnj_id": "pnj_30",
+  "texte": "Ligne 119 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0120"
+ },
+ {
+  "id": "dial_0120",
+  "pnj_id": "pnj_30",
+  "texte": "Ligne 120 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0121",
+  "pnj_id": "pnj_31",
+  "texte": "Ligne 121 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0122"
+ },
+ {
+  "id": "dial_0122",
+  "pnj_id": "pnj_31",
+  "texte": "Ligne 122 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0123"
+ },
+ {
+  "id": "dial_0123",
+  "pnj_id": "pnj_31",
+  "texte": "Ligne 123 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0124"
+ },
+ {
+  "id": "dial_0124",
+  "pnj_id": "pnj_31",
+  "texte": "Ligne 124 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0125",
+  "pnj_id": "pnj_32",
+  "texte": "Ligne 125 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0126"
+ },
+ {
+  "id": "dial_0126",
+  "pnj_id": "pnj_32",
+  "texte": "Ligne 126 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0127"
+ },
+ {
+  "id": "dial_0127",
+  "pnj_id": "pnj_32",
+  "texte": "Ligne 127 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0128"
+ },
+ {
+  "id": "dial_0128",
+  "pnj_id": "pnj_32",
+  "texte": "Ligne 128 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0129",
+  "pnj_id": "pnj_33",
+  "texte": "Ligne 129 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0130"
+ },
+ {
+  "id": "dial_0130",
+  "pnj_id": "pnj_33",
+  "texte": "Ligne 130 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0131"
+ },
+ {
+  "id": "dial_0131",
+  "pnj_id": "pnj_33",
+  "texte": "Ligne 131 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0132"
+ },
+ {
+  "id": "dial_0132",
+  "pnj_id": "pnj_33",
+  "texte": "Ligne 132 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0133",
+  "pnj_id": "pnj_34",
+  "texte": "Ligne 133 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0134"
+ },
+ {
+  "id": "dial_0134",
+  "pnj_id": "pnj_34",
+  "texte": "Ligne 134 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0135"
+ },
+ {
+  "id": "dial_0135",
+  "pnj_id": "pnj_34",
+  "texte": "Ligne 135 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0136"
+ },
+ {
+  "id": "dial_0136",
+  "pnj_id": "pnj_34",
+  "texte": "Ligne 136 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0137",
+  "pnj_id": "pnj_35",
+  "texte": "Ligne 137 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0138"
+ },
+ {
+  "id": "dial_0138",
+  "pnj_id": "pnj_35",
+  "texte": "Ligne 138 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0139"
+ },
+ {
+  "id": "dial_0139",
+  "pnj_id": "pnj_35",
+  "texte": "Ligne 139 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0140"
+ },
+ {
+  "id": "dial_0140",
+  "pnj_id": "pnj_35",
+  "texte": "Ligne 140 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0141",
+  "pnj_id": "pnj_36",
+  "texte": "Ligne 141 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0142"
+ },
+ {
+  "id": "dial_0142",
+  "pnj_id": "pnj_36",
+  "texte": "Ligne 142 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0143"
+ },
+ {
+  "id": "dial_0143",
+  "pnj_id": "pnj_36",
+  "texte": "Ligne 143 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0144"
+ },
+ {
+  "id": "dial_0144",
+  "pnj_id": "pnj_36",
+  "texte": "Ligne 144 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0145",
+  "pnj_id": "pnj_37",
+  "texte": "Ligne 145 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0146"
+ },
+ {
+  "id": "dial_0146",
+  "pnj_id": "pnj_37",
+  "texte": "Ligne 146 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0147"
+ },
+ {
+  "id": "dial_0147",
+  "pnj_id": "pnj_37",
+  "texte": "Ligne 147 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0148"
+ },
+ {
+  "id": "dial_0148",
+  "pnj_id": "pnj_37",
+  "texte": "Ligne 148 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0149",
+  "pnj_id": "pnj_38",
+  "texte": "Ligne 149 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0150"
+ },
+ {
+  "id": "dial_0150",
+  "pnj_id": "pnj_38",
+  "texte": "Ligne 150 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0151"
+ },
+ {
+  "id": "dial_0151",
+  "pnj_id": "pnj_38",
+  "texte": "Ligne 151 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0152"
+ },
+ {
+  "id": "dial_0152",
+  "pnj_id": "pnj_38",
+  "texte": "Ligne 152 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0153",
+  "pnj_id": "pnj_39",
+  "texte": "Ligne 153 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0154"
+ },
+ {
+  "id": "dial_0154",
+  "pnj_id": "pnj_39",
+  "texte": "Ligne 154 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0155"
+ },
+ {
+  "id": "dial_0155",
+  "pnj_id": "pnj_39",
+  "texte": "Ligne 155 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0156"
+ },
+ {
+  "id": "dial_0156",
+  "pnj_id": "pnj_39",
+  "texte": "Ligne 156 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0157",
+  "pnj_id": "pnj_40",
+  "texte": "Ligne 157 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0158"
+ },
+ {
+  "id": "dial_0158",
+  "pnj_id": "pnj_40",
+  "texte": "Ligne 158 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0159"
+ },
+ {
+  "id": "dial_0159",
+  "pnj_id": "pnj_40",
+  "texte": "Ligne 159 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0160"
+ },
+ {
+  "id": "dial_0160",
+  "pnj_id": "pnj_40",
+  "texte": "Ligne 160 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0161",
+  "pnj_id": "pnj_41",
+  "texte": "Ligne 161 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0162"
+ },
+ {
+  "id": "dial_0162",
+  "pnj_id": "pnj_41",
+  "texte": "Ligne 162 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0163"
+ },
+ {
+  "id": "dial_0163",
+  "pnj_id": "pnj_41",
+  "texte": "Ligne 163 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0164"
+ },
+ {
+  "id": "dial_0164",
+  "pnj_id": "pnj_41",
+  "texte": "Ligne 164 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0165",
+  "pnj_id": "pnj_42",
+  "texte": "Ligne 165 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0166"
+ },
+ {
+  "id": "dial_0166",
+  "pnj_id": "pnj_42",
+  "texte": "Ligne 166 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0167"
+ },
+ {
+  "id": "dial_0167",
+  "pnj_id": "pnj_42",
+  "texte": "Ligne 167 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0168"
+ },
+ {
+  "id": "dial_0168",
+  "pnj_id": "pnj_42",
+  "texte": "Ligne 168 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0169",
+  "pnj_id": "pnj_43",
+  "texte": "Ligne 169 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0170"
+ },
+ {
+  "id": "dial_0170",
+  "pnj_id": "pnj_43",
+  "texte": "Ligne 170 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0171"
+ },
+ {
+  "id": "dial_0171",
+  "pnj_id": "pnj_43",
+  "texte": "Ligne 171 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0172"
+ },
+ {
+  "id": "dial_0172",
+  "pnj_id": "pnj_43",
+  "texte": "Ligne 172 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0173",
+  "pnj_id": "pnj_44",
+  "texte": "Ligne 173 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0174"
+ },
+ {
+  "id": "dial_0174",
+  "pnj_id": "pnj_44",
+  "texte": "Ligne 174 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0175"
+ },
+ {
+  "id": "dial_0175",
+  "pnj_id": "pnj_44",
+  "texte": "Ligne 175 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0176"
+ },
+ {
+  "id": "dial_0176",
+  "pnj_id": "pnj_44",
+  "texte": "Ligne 176 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0177",
+  "pnj_id": "pnj_45",
+  "texte": "Ligne 177 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0178"
+ },
+ {
+  "id": "dial_0178",
+  "pnj_id": "pnj_45",
+  "texte": "Ligne 178 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0179"
+ },
+ {
+  "id": "dial_0179",
+  "pnj_id": "pnj_45",
+  "texte": "Ligne 179 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0180"
+ },
+ {
+  "id": "dial_0180",
+  "pnj_id": "pnj_45",
+  "texte": "Ligne 180 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0181",
+  "pnj_id": "pnj_46",
+  "texte": "Ligne 181 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0182"
+ },
+ {
+  "id": "dial_0182",
+  "pnj_id": "pnj_46",
+  "texte": "Ligne 182 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0183"
+ },
+ {
+  "id": "dial_0183",
+  "pnj_id": "pnj_46",
+  "texte": "Ligne 183 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0184"
+ },
+ {
+  "id": "dial_0184",
+  "pnj_id": "pnj_46",
+  "texte": "Ligne 184 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0185",
+  "pnj_id": "pnj_47",
+  "texte": "Ligne 185 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0186"
+ },
+ {
+  "id": "dial_0186",
+  "pnj_id": "pnj_47",
+  "texte": "Ligne 186 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0187"
+ },
+ {
+  "id": "dial_0187",
+  "pnj_id": "pnj_47",
+  "texte": "Ligne 187 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0188"
+ },
+ {
+  "id": "dial_0188",
+  "pnj_id": "pnj_47",
+  "texte": "Ligne 188 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0189",
+  "pnj_id": "pnj_48",
+  "texte": "Ligne 189 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0190"
+ },
+ {
+  "id": "dial_0190",
+  "pnj_id": "pnj_48",
+  "texte": "Ligne 190 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0191"
+ },
+ {
+  "id": "dial_0191",
+  "pnj_id": "pnj_48",
+  "texte": "Ligne 191 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0192"
+ },
+ {
+  "id": "dial_0192",
+  "pnj_id": "pnj_48",
+  "texte": "Ligne 192 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0193",
+  "pnj_id": "pnj_49",
+  "texte": "Ligne 193 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0194"
+ },
+ {
+  "id": "dial_0194",
+  "pnj_id": "pnj_49",
+  "texte": "Ligne 194 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0195"
+ },
+ {
+  "id": "dial_0195",
+  "pnj_id": "pnj_49",
+  "texte": "Ligne 195 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0196"
+ },
+ {
+  "id": "dial_0196",
+  "pnj_id": "pnj_49",
+  "texte": "Ligne 196 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ },
+ {
+  "id": "dial_0197",
+  "pnj_id": "pnj_50",
+  "texte": "Ligne 197 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0198"
+ },
+ {
+  "id": "dial_0198",
+  "pnj_id": "pnj_50",
+  "texte": "Ligne 198 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0199"
+ },
+ {
+  "id": "dial_0199",
+  "pnj_id": "pnj_50",
+  "texte": "Ligne 199 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": "dial_0200"
+ },
+ {
+  "id": "dial_0200",
+  "pnj_id": "pnj_50",
+  "texte": "Ligne 200 : bienvenue, voyageur, prends garde aux ombres de la foret.",
+  "suivant": null
+ }
+]

@@ -1,0 +1,1002 @@
+[
+ {
+  "id": "sort_001",
+  "nom": "benediction J",
+  "ecole": "glace",
+  "cout_mana": 30,
+  "degats": 88,
+  "portee": 18.5,
+  "cooldown": 14.6,
+  "description": "Benediction j invoque les forces de glace."
+ },
+ {
+  "id": "sort_002",
+  "nom": "boule de feu K",
+  "ecole": "nature",
+  "cout_mana": 58,
+  "degats": 172,
+  "portee": 8.3,
+  "cooldown": 13.5,
+  "description": "Boule de feu k invoque les forces de nature."
+ },
+ {
+  "id": "sort_003",
+  "nom": "invocation I",
+  "ecole": "arcane",
+  "cout_mana": 32,
+  "degats": 181,
+  "portee": 8.6,
+  "cooldown": 20.1,
+  "description": "Invocation i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_004",
+  "nom": "benediction J",
+  "ecole": "sacre",
+  "cout_mana": 82,
+  "degats": 100,
+  "portee": 15.4,
+  "cooldown": 19.4,
+  "description": "Benediction j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_005",
+  "nom": "armure de pierre K",
+  "ecole": "ombre",
+  "cout_mana": 86,
+  "degats": 118,
+  "portee": 24.1,
+  "cooldown": 27.1,
+  "description": "Armure de pierre k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_006",
+  "nom": "voile d'ombre I",
+  "ecole": "feu",
+  "cout_mana": 17,
+  "degats": 152,
+  "portee": 27.9,
+  "cooldown": 1.7,
+  "description": "Voile d'ombre i invoque les forces de feu."
+ },
+ {
+  "id": "sort_007",
+  "nom": "tempete J",
+  "ecole": "glace",
+  "cout_mana": 94,
+  "degats": 70,
+  "portee": 29.9,
+  "cooldown": 13.6,
+  "description": "Tempete j invoque les forces de glace."
+ },
+ {
+  "id": "sort_008",
+  "nom": "invocation K",
+  "ecole": "nature",
+  "cout_mana": 67,
+  "degats": 142,
+  "portee": 6.3,
+  "cooldown": 23.9,
+  "description": "Invocation k invoque les forces de nature."
+ },
+ {
+  "id": "sort_009",
+  "nom": "voile d'ombre I",
+  "ecole": "arcane",
+  "cout_mana": 70,
+  "degats": 171,
+  "portee": 13.4,
+  "cooldown": 24.3,
+  "description": "Voile d'ombre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_010",
+  "nom": "armure de pierre J",
+  "ecole": "sacre",
+  "cout_mana": 10,
+  "degats": 79,
+  "portee": 7.5,
+  "cooldown": 21.6,
+  "description": "Armure de pierre j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_011",
+  "nom": "boule de feu K",
+  "ecole": "ombre",
+  "cout_mana": 80,
+  "degats": 96,
+  "portee": 23.4,
+  "cooldown": 16.8,
+  "description": "Boule de feu k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_012",
+  "nom": "racine entravante I",
+  "ecole": "feu",
+  "cout_mana": 89,
+  "degats": 121,
+  "portee": 26.1,
+  "cooldown": 20.8,
+  "description": "Racine entravante i invoque les forces de feu."
+ },
+ {
+  "id": "sort_013",
+  "nom": "soin mineur J",
+  "ecole": "glace",
+  "cout_mana": 20,
+  "degats": 6,
+  "portee": 5.7,
+  "cooldown": 19.8,
+  "description": "Soin mineur j invoque les forces de glace."
+ },
+ {
+  "id": "sort_014",
+  "nom": "armure de pierre K",
+  "ecole": "nature",
+  "cout_mana": 32,
+  "degats": 198,
+  "portee": 6.5,
+  "cooldown": 4.2,
+  "description": "Armure de pierre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_015",
+  "nom": "tempete I",
+  "ecole": "arcane",
+  "cout_mana": 32,
+  "degats": 77,
+  "portee": 21.9,
+  "cooldown": 7.7,
+  "description": "Tempete i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_016",
+  "nom": "soin mineur J",
+  "ecole": "sacre",
+  "cout_mana": 53,
+  "degats": 79,
+  "portee": 7.7,
+  "cooldown": 18.7,
+  "description": "Soin mineur j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_017",
+  "nom": "boule de feu K",
+  "ecole": "ombre",
+  "cout_mana": 51,
+  "degats": 60,
+  "portee": 2.6,
+  "cooldown": 18.8,
+  "description": "Boule de feu k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_018",
+  "nom": "tempete I",
+  "ecole": "feu",
+  "cout_mana": 39,
+  "degats": 9,
+  "portee": 13.6,
+  "cooldown": 4.4,
+  "description": "Tempete i invoque les forces de feu."
+ },
+ {
+  "id": "sort_019",
+  "nom": "invocation J",
+  "ecole": "glace",
+  "cout_mana": 84,
+  "degats": 165,
+  "portee": 15.1,
+  "cooldown": 5.9,
+  "description": "Invocation j invoque les forces de glace."
+ },
+ {
+  "id": "sort_020",
+  "nom": "benediction K",
+  "ecole": "nature",
+  "cout_mana": 36,
+  "degats": 67,
+  "portee": 17.3,
+  "cooldown": 10.4,
+  "description": "Benediction k invoque les forces de nature."
+ },
+ {
+  "id": "sort_021",
+  "nom": "invocation I",
+  "ecole": "arcane",
+  "cout_mana": 25,
+  "degats": 133,
+  "portee": 18.9,
+  "cooldown": 7.8,
+  "description": "Invocation i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_022",
+  "nom": "soin mineur J",
+  "ecole": "sacre",
+  "cout_mana": 28,
+  "degats": 32,
+  "portee": 4.3,
+  "cooldown": 24.6,
+  "description": "Soin mineur j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_023",
+  "nom": "boule de feu K",
+  "ecole": "ombre",
+  "cout_mana": 35,
+  "degats": 17,
+  "portee": 15.2,
+  "cooldown": 29.5,
+  "description": "Boule de feu k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_024",
+  "nom": "voile d'ombre I",
+  "ecole": "feu",
+  "cout_mana": 69,
+  "degats": 61,
+  "portee": 17.9,
+  "cooldown": 13.9,
+  "description": "Voile d'ombre i invoque les forces de feu."
+ },
+ {
+  "id": "sort_025",
+  "nom": "lame de givre J",
+  "ecole": "glace",
+  "cout_mana": 92,
+  "degats": 145,
+  "portee": 17.2,
+  "cooldown": 20.0,
+  "description": "Lame de givre j invoque les forces de glace."
+ },
+ {
+  "id": "sort_026",
+  "nom": "armure de pierre K",
+  "ecole": "nature",
+  "cout_mana": 99,
+  "degats": 61,
+  "portee": 4.5,
+  "cooldown": 14.7,
+  "description": "Armure de pierre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_027",
+  "nom": "soin mineur I",
+  "ecole": "arcane",
+  "cout_mana": 54,
+  "degats": 184,
+  "portee": 12.9,
+  "cooldown": 19.2,
+  "description": "Soin mineur i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_028",
+  "nom": "soin mineur J",
+  "ecole": "sacre",
+  "cout_mana": 18,
+  "degats": 2,
+  "portee": 19.2,
+  "cooldown": 14.0,
+  "description": "Soin mineur j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_029",
+  "nom": "lame de givre K",
+  "ecole": "ombre",
+  "cout_mana": 64,
+  "degats": 63,
+  "portee": 24.3,
+  "cooldown": 13.3,
+  "description": "Lame de givre k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_030",
+  "nom": "lame de givre I",
+  "ecole": "feu",
+  "cout_mana": 44,
+  "degats": 80,
+  "portee": 28.0,
+  "cooldown": 2.0,
+  "description": "Lame de givre i invoque les forces de feu."
+ },
+ {
+  "id": "sort_031",
+  "nom": "soin mineur J",
+  "ecole": "glace",
+  "cout_mana": 91,
+  "degats": 115,
+  "portee": 12.7,
+  "cooldown": 5.6,
+  "description": "Soin mineur j invoque les forces de glace."
+ },
+ {
+  "id": "sort_032",
+  "nom": "armure de pierre K",
+  "ecole": "nature",
+  "cout_mana": 69,
+  "degats": 196,
+  "portee": 20.6,
+  "cooldown": 14.0,
+  "description": "Armure de pierre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_033",
+  "nom": "armure de pierre I",
+  "ecole": "arcane",
+  "cout_mana": 7,
+  "degats": 10,
+  "portee": 18.9,
+  "cooldown": 11.5,
+  "description": "Armure de pierre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_034",
+  "nom": "lame de givre J",
+  "ecole": "sacre",
+  "cout_mana": 43,
+  "degats": 9,
+  "portee": 18.4,
+  "cooldown": 28.0,
+  "description": "Lame de givre j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_035",
+  "nom": "eclair arcanique K",
+  "ecole": "ombre",
+  "cout_mana": 85,
+  "degats": 112,
+  "portee": 2.3,
+  "cooldown": 26.2,
+  "description": "Eclair arcanique k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_036",
+  "nom": "tempete I",
+  "ecole": "feu",
+  "cout_mana": 70,
+  "degats": 198,
+  "portee": 2.6,
+  "cooldown": 8.6,
+  "description": "Tempete i invoque les forces de feu."
+ },
+ {
+  "id": "sort_037",
+  "nom": "tempete J",
+  "ecole": "glace",
+  "cout_mana": 70,
+  "degats": 118,
+  "portee": 5.0,
+  "cooldown": 28.4,
+  "description": "Tempete j invoque les forces de glace."
+ },
+ {
+  "id": "sort_038",
+  "nom": "voile d'ombre K",
+  "ecole": "nature",
+  "cout_mana": 91,
+  "degats": 194,
+  "portee": 16.0,
+  "cooldown": 28.9,
+  "description": "Voile d'ombre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_039",
+  "nom": "voile d'ombre I",
+  "ecole": "arcane",
+  "cout_mana": 99,
+  "degats": 42,
+  "portee": 23.6,
+  "cooldown": 23.9,
+  "description": "Voile d'ombre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_040",
+  "nom": "invocation J",
+  "ecole": "sacre",
+  "cout_mana": 45,
+  "degats": 119,
+  "portee": 19.0,
+  "cooldown": 15.1,
+  "description": "Invocation j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_041",
+  "nom": "boule de feu K",
+  "ecole": "ombre",
+  "cout_mana": 82,
+  "degats": 61,
+  "portee": 26.7,
+  "cooldown": 25.6,
+  "description": "Boule de feu k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_042",
+  "nom": "eclair arcanique I",
+  "ecole": "feu",
+  "cout_mana": 99,
+  "degats": 124,
+  "portee": 24.9,
+  "cooldown": 5.7,
+  "description": "Eclair arcanique i invoque les forces de feu."
+ },
+ {
+  "id": "sort_043",
+  "nom": "voile d'ombre J",
+  "ecole": "glace",
+  "cout_mana": 96,
+  "degats": 51,
+  "portee": 28.9,
+  "cooldown": 19.8,
+  "description": "Voile d'ombre j invoque les forces de glace."
+ },
+ {
+  "id": "sort_044",
+  "nom": "voile d'ombre K",
+  "ecole": "nature",
+  "cout_mana": 32,
+  "degats": 169,
+  "portee": 15.0,
+  "cooldown": 16.8,
+  "description": "Voile d'ombre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_045",
+  "nom": "soin mineur I",
+  "ecole": "arcane",
+  "cout_mana": 72,
+  "degats": 35,
+  "portee": 26.3,
+  "cooldown": 15.4,
+  "description": "Soin mineur i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_046",
+  "nom": "armure de pierre J",
+  "ecole": "sacre",
+  "cout_mana": 71,
+  "degats": 68,
+  "portee": 4.9,
+  "cooldown": 12.8,
+  "description": "Armure de pierre j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_047",
+  "nom": "racine entravante K",
+  "ecole": "ombre",
+  "cout_mana": 28,
+  "degats": 127,
+  "portee": 10.6,
+  "cooldown": 4.3,
+  "description": "Racine entravante k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_048",
+  "nom": "boule de feu I",
+  "ecole": "feu",
+  "cout_mana": 65,
+  "degats": 105,
+  "portee": 29.0,
+  "cooldown": 0.9,
+  "description": "Boule de feu i invoque les forces de feu."
+ },
+ {
+  "id": "sort_049",
+  "nom": "armure de pierre J",
+  "ecole": "glace",
+  "cout_mana": 33,
+  "degats": 60,
+  "portee": 18.4,
+  "cooldown": 26.5,
+  "description": "Armure de pierre j invoque les forces de glace."
+ },
+ {
+  "id": "sort_050",
+  "nom": "lame de givre K",
+  "ecole": "nature",
+  "cout_mana": 43,
+  "degats": 4,
+  "portee": 26.4,
+  "cooldown": 27.5,
+  "description": "Lame de givre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_051",
+  "nom": "armure de pierre I",
+  "ecole": "arcane",
+  "cout_mana": 67,
+  "degats": 102,
+  "portee": 28.4,
+  "cooldown": 3.2,
+  "description": "Armure de pierre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_052",
+  "nom": "racine entravante J",
+  "ecole": "sacre",
+  "cout_mana": 85,
+  "degats": 134,
+  "portee": 6.4,
+  "cooldown": 26.8,
+  "description": "Racine entravante j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_053",
+  "nom": "armure de pierre K",
+  "ecole": "ombre",
+  "cout_mana": 30,
+  "degats": 133,
+  "portee": 20.0,
+  "cooldown": 19.0,
+  "description": "Armure de pierre k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_054",
+  "nom": "eclair arcanique I",
+  "ecole": "feu",
+  "cout_mana": 26,
+  "degats": 122,
+  "portee": 13.2,
+  "cooldown": 27.7,
+  "description": "Eclair arcanique i invoque les forces de feu."
+ },
+ {
+  "id": "sort_055",
+  "nom": "racine entravante J",
+  "ecole": "glace",
+  "cout_mana": 81,
+  "degats": 156,
+  "portee": 11.0,
+  "cooldown": 24.5,
+  "description": "Racine entravante j invoque les forces de glace."
+ },
+ {
+  "id": "sort_056",
+  "nom": "benediction K",
+  "ecole": "nature",
+  "cout_mana": 61,
+  "degats": 110,
+  "portee": 28.7,
+  "cooldown": 19.8,
+  "description": "Benediction k invoque les forces de nature."
+ },
+ {
+  "id": "sort_057",
+  "nom": "soin mineur I",
+  "ecole": "arcane",
+  "cout_mana": 7,
+  "degats": 86,
+  "portee": 9.1,
+  "cooldown": 3.7,
+  "description": "Soin mineur i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_058",
+  "nom": "armure de pierre J",
+  "ecole": "sacre",
+  "cout_mana": 41,
+  "degats": 26,
+  "portee": 4.3,
+  "cooldown": 1.3,
+  "description": "Armure de pierre j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_059",
+  "nom": "lame de givre K",
+  "ecole": "ombre",
+  "cout_mana": 20,
+  "degats": 74,
+  "portee": 5.7,
+  "cooldown": 28.4,
+  "description": "Lame de givre k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_060",
+  "nom": "racine entravante I",
+  "ecole": "feu",
+  "cout_mana": 92,
+  "degats": 163,
+  "portee": 2.2,
+  "cooldown": 25.7,
+  "description": "Racine entravante i invoque les forces de feu."
+ },
+ {
+  "id": "sort_061",
+  "nom": "armure de pierre J",
+  "ecole": "glace",
+  "cout_mana": 51,
+  "degats": 184,
+  "portee": 4.4,
+  "cooldown": 21.2,
+  "description": "Armure de pierre j invoque les forces de glace."
+ },
+ {
+  "id": "sort_062",
+  "nom": "armure de pierre K",
+  "ecole": "nature",
+  "cout_mana": 44,
+  "degats": 93,
+  "portee": 3.1,
+  "cooldown": 19.1,
+  "description": "Armure de pierre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_063",
+  "nom": "eclair arcanique I",
+  "ecole": "arcane",
+  "cout_mana": 38,
+  "degats": 3,
+  "portee": 13.4,
+  "cooldown": 14.6,
+  "description": "Eclair arcanique i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_064",
+  "nom": "voile d'ombre J",
+  "ecole": "sacre",
+  "cout_mana": 90,
+  "degats": 29,
+  "portee": 7.3,
+  "cooldown": 0.5,
+  "description": "Voile d'ombre j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_065",
+  "nom": "invocation K",
+  "ecole": "ombre",
+  "cout_mana": 91,
+  "degats": 113,
+  "portee": 26.6,
+  "cooldown": 29.5,
+  "description": "Invocation k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_066",
+  "nom": "benediction I",
+  "ecole": "feu",
+  "cout_mana": 56,
+  "degats": 103,
+  "portee": 7.8,
+  "cooldown": 9.1,
+  "description": "Benediction i invoque les forces de feu."
+ },
+ {
+  "id": "sort_067",
+  "nom": "voile d'ombre J",
+  "ecole": "glace",
+  "cout_mana": 33,
+  "degats": 69,
+  "portee": 1.4,
+  "cooldown": 4.5,
+  "description": "Voile d'ombre j invoque les forces de glace."
+ },
+ {
+  "id": "sort_068",
+  "nom": "lame de givre K",
+  "ecole": "nature",
+  "cout_mana": 89,
+  "degats": 77,
+  "portee": 13.5,
+  "cooldown": 24.0,
+  "description": "Lame de givre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_069",
+  "nom": "voile d'ombre I",
+  "ecole": "arcane",
+  "cout_mana": 91,
+  "degats": 18,
+  "portee": 19.3,
+  "cooldown": 1.5,
+  "description": "Voile d'ombre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_070",
+  "nom": "eclair arcanique J",
+  "ecole": "sacre",
+  "cout_mana": 49,
+  "degats": 12,
+  "portee": 26.7,
+  "cooldown": 25.9,
+  "description": "Eclair arcanique j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_071",
+  "nom": "racine entravante K",
+  "ecole": "ombre",
+  "cout_mana": 30,
+  "degats": 43,
+  "portee": 27.4,
+  "cooldown": 20.6,
+  "description": "Racine entravante k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_072",
+  "nom": "eclair arcanique I",
+  "ecole": "feu",
+  "cout_mana": 79,
+  "degats": 112,
+  "portee": 13.5,
+  "cooldown": 25.2,
+  "description": "Eclair arcanique i invoque les forces de feu."
+ },
+ {
+  "id": "sort_073",
+  "nom": "invocation J",
+  "ecole": "glace",
+  "cout_mana": 82,
+  "degats": 40,
+  "portee": 7.3,
+  "cooldown": 18.4,
+  "description": "Invocation j invoque les forces de glace."
+ },
+ {
+  "id": "sort_074",
+  "nom": "voile d'ombre K",
+  "ecole": "nature",
+  "cout_mana": 86,
+  "degats": 12,
+  "portee": 23.0,
+  "cooldown": 1.2,
+  "description": "Voile d'ombre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_075",
+  "nom": "voile d'ombre I",
+  "ecole": "arcane",
+  "cout_mana": 91,
+  "degats": 192,
+  "portee": 29.1,
+  "cooldown": 1.0,
+  "description": "Voile d'ombre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_076",
+  "nom": "lame de givre J",
+  "ecole": "sacre",
+  "cout_mana": 75,
+  "degats": 86,
+  "portee": 3.4,
+  "cooldown": 4.3,
+  "description": "Lame de givre j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_077",
+  "nom": "voile d'ombre K",
+  "ecole": "ombre",
+  "cout_mana": 41,
+  "degats": 68,
+  "portee": 23.5,
+  "cooldown": 25.5,
+  "description": "Voile d'ombre k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_078",
+  "nom": "lame de givre I",
+  "ecole": "feu",
+  "cout_mana": 38,
+  "degats": 187,
+  "portee": 2.6,
+  "cooldown": 6.3,
+  "description": "Lame de givre i invoque les forces de feu."
+ },
+ {
+  "id": "sort_079",
+  "nom": "racine entravante J",
+  "ecole": "glace",
+  "cout_mana": 74,
+  "degats": 116,
+  "portee": 17.4,
+  "cooldown": 10.7,
+  "description": "Racine entravante j invoque les forces de glace."
+ },
+ {
+  "id": "sort_080",
+  "nom": "benediction K",
+  "ecole": "nature",
+  "cout_mana": 59,
+  "degats": 138,
+  "portee": 10.2,
+  "cooldown": 16.1,
+  "description": "Benediction k invoque les forces de nature."
+ },
+ {
+  "id": "sort_081",
+  "nom": "lame de givre I",
+  "ecole": "arcane",
+  "cout_mana": 70,
+  "degats": 198,
+  "portee": 21.1,
+  "cooldown": 14.9,
+  "description": "Lame de givre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_082",
+  "nom": "racine entravante J",
+  "ecole": "sacre",
+  "cout_mana": 22,
+  "degats": 11,
+  "portee": 18.3,
+  "cooldown": 4.6,
+  "description": "Racine entravante j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_083",
+  "nom": "boule de feu K",
+  "ecole": "ombre",
+  "cout_mana": 60,
+  "degats": 86,
+  "portee": 6.1,
+  "cooldown": 18.3,
+  "description": "Boule de feu k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_084",
+  "nom": "racine entravante I",
+  "ecole": "feu",
+  "cout_mana": 48,
+  "degats": 105,
+  "portee": 2.3,
+  "cooldown": 11.8,
+  "description": "Racine entravante i invoque les forces de feu."
+ },
+ {
+  "id": "sort_085",
+  "nom": "invocation J",
+  "ecole": "glace",
+  "cout_mana": 72,
+  "degats": 191,
+  "portee": 18.0,
+  "cooldown": 28.3,
+  "description": "Invocation j invoque les forces de glace."
+ },
+ {
+  "id": "sort_086",
+  "nom": "armure de pierre K",
+  "ecole": "nature",
+  "cout_mana": 64,
+  "degats": 126,
+  "portee": 7.1,
+  "cooldown": 1.0,
+  "description": "Armure de pierre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_087",
+  "nom": "eclair arcanique I",
+  "ecole": "arcane",
+  "cout_mana": 18,
+  "degats": 101,
+  "portee": 17.3,
+  "cooldown": 21.9,
+  "description": "Eclair arcanique i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_088",
+  "nom": "eclair arcanique J",
+  "ecole": "sacre",
+  "cout_mana": 75,
+  "degats": 90,
+  "portee": 25.5,
+  "cooldown": 5.9,
+  "description": "Eclair arcanique j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_089",
+  "nom": "soin mineur K",
+  "ecole": "ombre",
+  "cout_mana": 88,
+  "degats": 150,
+  "portee": 7.3,
+  "cooldown": 16.8,
+  "description": "Soin mineur k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_090",
+  "nom": "eclair arcanique I",
+  "ecole": "feu",
+  "cout_mana": 78,
+  "degats": 70,
+  "portee": 2.8,
+  "cooldown": 13.7,
+  "description": "Eclair arcanique i invoque les forces de feu."
+ },
+ {
+  "id": "sort_091",
+  "nom": "voile d'ombre J",
+  "ecole": "glace",
+  "cout_mana": 28,
+  "degats": 22,
+  "portee": 3.9,
+  "cooldown": 24.5,
+  "description": "Voile d'ombre j invoque les forces de glace."
+ },
+ {
+  "id": "sort_092",
+  "nom": "voile d'ombre K",
+  "ecole": "nature",
+  "cout_mana": 89,
+  "degats": 24,
+  "portee": 6.8,
+  "cooldown": 17.9,
+  "description": "Voile d'ombre k invoque les forces de nature."
+ },
+ {
+  "id": "sort_093",
+  "nom": "voile d'ombre I",
+  "ecole": "arcane",
+  "cout_mana": 38,
+  "degats": 38,
+  "portee": 8.7,
+  "cooldown": 24.8,
+  "description": "Voile d'ombre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_094",
+  "nom": "voile d'ombre J",
+  "ecole": "sacre",
+  "cout_mana": 67,
+  "degats": 174,
+  "portee": 13.7,
+  "cooldown": 3.5,
+  "description": "Voile d'ombre j invoque les forces de sacre."
+ },
+ {
+  "id": "sort_095",
+  "nom": "benediction K",
+  "ecole": "ombre",
+  "cout_mana": 98,
+  "degats": 83,
+  "portee": 10.7,
+  "cooldown": 18.1,
+  "description": "Benediction k invoque les forces de ombre."
+ },
+ {
+  "id": "sort_096",
+  "nom": "benediction I",
+  "ecole": "feu",
+  "cout_mana": 98,
+  "degats": 31,
+  "portee": 11.3,
+  "cooldown": 20.3,
+  "description": "Benediction i invoque les forces de feu."
+ },
+ {
+  "id": "sort_097",
+  "nom": "racine entravante J",
+  "ecole": "glace",
+  "cout_mana": 29,
+  "degats": 164,
+  "portee": 11.9,
+  "cooldown": 21.6,
+  "description": "Racine entravante j invoque les forces de glace."
+ },
+ {
+  "id": "sort_098",
+  "nom": "soin mineur K",
+  "ecole": "nature",
+  "cout_mana": 65,
+  "degats": 154,
+  "portee": 19.5,
+  "cooldown": 20.7,
+  "description": "Soin mineur k invoque les forces de nature."
+ },
+ {
+  "id": "sort_099",
+  "nom": "lame de givre I",
+  "ecole": "arcane",
+  "cout_mana": 83,
+  "degats": 64,
+  "portee": 24.4,
+  "cooldown": 19.1,
+  "description": "Lame de givre i invoque les forces de arcane."
+ },
+ {
+  "id": "sort_100",
+  "nom": "eclair arcanique J",
+  "ecole": "sacre",
+  "cout_mana": 98,
+  "degats": 177,
+  "portee": 20.1,
+  "cooldown": 27.8,
+  "description": "Eclair arcanique j invoque les forces de sacre."
+ }
+]
