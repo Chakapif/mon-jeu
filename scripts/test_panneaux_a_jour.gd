@@ -68,6 +68,9 @@ func _lancer() -> void:
 	await _images()
 	var noms: Array = _hud.emplacements_sorts.map(func(c): return c.sort_actuel.get("nom", ""))
 	var attendus: Array = donnees["barre"].map(func(id): return Catalogue.obtenir_capacite(id)["nom"])
+	# Les cases au-delà de cette liste sont vides.
+	while attendus.size() < noms.size():
+		attendus.append("")
 	_verifier(noms == attendus, "barre rechargée : %s" % [noms])
 	p.sorts.retirer_de_la_barre(0)
 	await _images()
