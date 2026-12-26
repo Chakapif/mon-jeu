@@ -194,6 +194,12 @@ func subir_degats(montant: int) -> void:
 	_jouer(anim_touche, true)
 
 
+## Appelé à la mort du joueur : retour au repos, sur place.
+func oublier_joueur() -> void:
+	if etat != Etat.MORT:
+		_changer_etat(Etat.REPOS)
+
+
 func est_vivant() -> bool:
 	return etat != Etat.MORT
 

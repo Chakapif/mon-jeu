@@ -35,6 +35,7 @@ func _ready() -> void:
 	_joueur.add_to_group("joueur")
 
 	stats = _joueur.get_node("StatsVitales")
+	stats.pv_change.connect(_sur_pv_change)
 
 	# Différé : le reste de la scène (Knight) doit être prêt.
 	_preparer_animation.call_deferred()
@@ -83,6 +84,17 @@ func _physics_process(delta: float) -> void:
 ## Coût d'un coup : l'attaque au clic est la capacité "coup rapide".
 func cout_mana() -> int:
 	return int(Catalogue.obtenir_capacite("coup_rapide")["cout_mana"])
+
+
+# À 0 PV, le coup en cours est annulé et les ennemis lâchent le joueur : il
+# revient au spawn dans la même image (retour_au_spawn.gd), ils ne le verraient
+# donc jamais mort et le poursuivraient jusque-là.
+func _sur_pv_change(pv: int, _pv_max: int) -> void:
+	if pv > 0:
+		return
+	_impact_dans = -1.0
+	_cible = null
+	get_tree().call_group("ennemis", "oublier_joueur")
 
 
 func recevoir_degats(montant: int) -> void:
