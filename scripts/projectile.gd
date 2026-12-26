@@ -6,8 +6,8 @@ extends Node3D
 ## données de la capacité. Il s'arrête au premier obstacle, blesse celui-ci
 ## s'il sait encaisser (subir_degats), et disparaît au bout de sa portée.
 
-## Décor (couche 1) et ennemis (couche 2).
-const MASQUE := 3
+## Décor (couche 1), ennemis (couche 2) et arbres (couche 3).
+const MASQUE := 7
 
 var direction := Vector3.FORWARD
 var vitesse := 0.0

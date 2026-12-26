@@ -54,7 +54,7 @@ func _ready() -> void:
 	_maillage.agent_max_climb = 0.5
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	_maillage.geometry_collision_mask = 1  # décors et terrain, pas les ennemis
+	_maillage.geometry_collision_mask = 5  # décors, terrain et arbres, pas les ennemis
 
 	# Une carte à part : ses cases n'ont pas à suivre les réglages du projet.
 	_carte = NavigationServer3D.map_create()
