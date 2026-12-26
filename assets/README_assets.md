@@ -9,6 +9,7 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | `kaykit/character-animations` | 131 animations pour les personnages `Rig_Medium`, voir plus bas. Source : [itch.io](https://kaylousberg.itch.io/kaykit-character-animations), version Free 1.1 |
 | `kaykit/forest` | végétation et rochers |
 | `kaykit/medieval` | tuiles et bâtiments |
+| `kaykit/medieval-hexagon` | 161 modèles : bâtiments de village en 4 couleurs, murs, nature, accessoires, voir plus bas. Source : [KayKit-Medieval-Hexagon-Pack-1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0), commit `84fa4e9` |
 | `kaykit/skeletons` | 4 squelettes (95 animations chacun, dont les attaques), armes et boucliers |
 | `kaykit/dungeon` | 203 modèles d'intérieur et de donjon |
 
@@ -59,6 +60,23 @@ Chaque fichier contient en plus une `T-Pose`, qui sert de référence.
   Il faut donc retirer la piste de position de `root` au chargement.
 - 73 de ces clips existaient déjà dans `skeletons` et `adventurers`, parfois sous un autre
   nom : `Melee_Block` s'appelle `Block` chez les squelettes, `Skeletons_Taunt` s'appelle `Taunt`.
+
+## Le village (`kaykit/medieval-hexagon`)
+
+Copie du glTF de `buildings` et `decoration`. Les tuiles hexagonales (jeu de plateau), les
+FBX et les OBJ sont restés dehors. Rien n'est encore placé dans les scènes.
+
+| Dossier (`Assets/gltf/`) | Modèles | Contenu |
+|---|---|---|
+| `buildings/blue`, `green`, `red`, `yellow` | 18 chacun | château, maisons, taverne, forge, église, marché, moulins, tours, puits |
+| `buildings/neutral` | 21 | murs, clôtures, ponts, chantier, ruine |
+| `decoration/nature` | 42 | arbres, rochers, collines, montagnes, nuages, plantes d'eau |
+| `decoration/props` | 26 | tonneaux, caisses, drapeaux, tente, charrette, échelle |
+
+- Les bâtiments sont tout petits : il faut les agrandir **10 fois**, comme le château actuel.
+  Une porte de maison mesure alors 2,8 m, et le chevalier 2,54 m.
+- Les accessoires de `props` seraient trop gros à cette échelle : un tonneau y ferait 2,1 m.
+- Les modèles n'ont pas de collision : elle est à ajouter au placement.
 
 ## Icônes (`assets/icones/`)
 
