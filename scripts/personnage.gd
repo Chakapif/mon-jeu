@@ -82,6 +82,7 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 		return Personnage.new(nom, niveau)
 	var perso := Personnage.new(nom, niveau, classe["points_de_vie"], classe["mana"])
 	perso._classe = id_classe
+	perso._dimensionner_barre()
 	perso.apprendre_capacites_de_classe()
 	return perso
 
@@ -90,6 +91,12 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 
 func obtenir_classe() -> String:
 	return _classe
+
+
+# Le nombre de cases de la barre vient de la classe.
+func _dimensionner_barre() -> void:
+	sorts.definir_nombre_emplacements(int(Catalogue.obtenir_classe(_classe).get(
+		"emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)))
 
 
 ## Apprend les capacités de la classe qui manquent encore et les range dans
@@ -152,6 +159,17 @@ func ajouter_experience(montant: int) -> void:
 		_experience -= obtenir_experience_requise()
 		_monter_de_niveau()
 	_definir_experience(_experience)
+
+
+## Fait monter de [param nombre] niveaux (récompense de quête), avec les gains de
+## chaque palier. L'expérience déjà acquise est gardée, dans la limite du
+## nouveau palier. Sans effet au niveau maximum.
+func gagner_niveaux(nombre: int) -> void:
+	for i in nombre:
+		if _niveau >= Catalogue.niveau_max():
+			break
+		_monter_de_niveau()
+		_definir_experience(_experience)
 
 
 func _monter_de_niveau() -> void:
@@ -275,13 +293,15 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(donnees_equipement) == TYPE_DICTIONARY:
 		equipement.charger_dictionnaire(donnees_equipement)
 
+	# Avant les sorts : la classe fixe le nombre de cases à remplir.
+	_classe = String(donnees.get("classe", _classe))
+	_dimensionner_barre()
+
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
 		sorts.charger_dictionnaire(donnees_sorts)
 
-	# Une sauvegarde d'avant les classes n'a pas ce champ : on garde la classe
-	# actuelle et on lui redonne ses capacités.
-	if donnees.has("classe"):
-		_classe = String(donnees["classe"])
-	else:
-		apprendre_capacites_de_classe()
+	# Une partie enregistrée avant un ajout à la classe (ou avant les classes,
+	# auquel cas la classe actuelle est gardée) reçoit ce qui lui manque, dans
+	# ses cases vides.
+	apprendre_capacites_de_classe()
