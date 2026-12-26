@@ -38,6 +38,8 @@ func _lancer() -> void:
 	_tester_valeurs_abimees()
 	await _tester_zero_pv()
 	_tester_compte_et_capacites()
+	await _tester_quete()
+	await _tester_alerte_en_jeu()
 	await _tester_arret_brutal()
 	_tester_garde_fou()
 	_verifier(_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie, "partie du joueur intacte (%s)" % partie)
@@ -368,6 +370,76 @@ func _tester_compte_et_capacites() -> void:
 	)
 	auto.free()
 	joueur.free()
+	relu.free()
+
+
+# La quête (#69) : avancement sauvegardé, écriture demandée quand on la rend.
+func _tester_quete() -> void:
+	print("\n-- Quête --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var joueur: Node = root.get_node("Joueur")
+	var quetes: GestionnaireQuetes = joueur.quetes
+	if not quetes.has_method("rendre"):
+		print("(quête #69 pas encore dans cette branche : non testé)")
+		return
+	DirAccess.remove_absolute(CHEMIN)
+	joueur.charger_dictionnaire(Joueur.new().vers_dictionnaire())
+	auto.demarrer()
+	var scene := await _ouvrir_scene()
+	var id := "quete_squelettes"
+	quetes.accepter(id)
+	for i in 10:
+		quetes.noter_mort("squelette")
+	_verifier(quetes.rendre(id, joueur.personnage), "la quête se rend")
+	await _images(2)
+	var ecrite: Dictionary = _lire().get("joueur", {}).get("quetes", {}).get(id, {})
+	_verifier(int(ecrite.get("fois_rendue", 0)) == 1, "écrite dès que la quête est rendue")
+	quetes.accepter(id)
+	quetes.noter_mort("squelette")
+	scene.free()
+	quetes.charger_dictionnaire({})
+	auto.demarrer()
+	_verifier(
+		quetes.nombre_rendues(id) == 1 and quetes.situation(id) == "en_cours" and quetes.progres(id) == 1,
+		"relue : rendue 1 fois, en cours à 1 squelette"
+	)
+	auto.actif = false
+
+
+func _tester_alerte_en_jeu() -> void:
+	print("\n-- Faute de données visible en jeu --")
+	var copie := "user://test_auto_fautes"
+	DirAccess.make_dir_recursive_absolute(copie)
+	for nom in DirAccess.get_files_at("res://scripts/bdd/data"):
+		if not nom.ends_with(".json"):
+			continue
+		var texte := FileAccess.get_file_as_string("res://scripts/bdd/data/" + nom)
+		if nom == "objets.json":
+			texte = texte.replace("\"valeur\": 40", "\"valeur\": \"quarante\"")
+		var fichier := FileAccess.open(copie.path_join(nom), FileAccess.WRITE)
+		fichier.store_string(texte)
+		fichier.close()
+	Catalogue.dossier = copie
+	Catalogue.recharger()
+	var scene := await _ouvrir_scene()
+	var texte_affiche: Node = scene.find_child("Texte", true, false) if scene.has_node("AlerteDonnees") else null
+	_verifier(
+		texte_affiche != null and texte_affiche.text.contains("objets.json") and texte_affiche.text.contains("epee"),
+		"bandeau en jeu avec le fichier et l'entrée"
+	)
+	scene.free()
+	var sac := Joueur.new()
+	sac.inventaire.ajouter("epee")
+	var auto := Sauvegarde.new()
+	auto.chemin = CHEMIN
+	auto.sauvegarder(Vector3.ZERO, sac)
+	var relu := Joueur.new()
+	auto.charger(relu)
+	_verifier(relu.inventaire.compter("epee") == 1, "l'objet à l'entrée fautive reste dans le sac")
+	Catalogue.dossier = ""
+	Catalogue.recharger()
+	auto.free()
+	sac.free()
 	relu.free()
 
 

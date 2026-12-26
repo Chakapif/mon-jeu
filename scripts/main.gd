@@ -4,6 +4,7 @@ extends Node3D
 ## =========================================================================
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
+const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 func _ready() -> void:
@@ -13,6 +14,8 @@ func _ready() -> void:
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	_raccorder_cartes()
 	get_node("/root/Sauvegarde").suivre($Player)
+	if not Catalogue.lister_erreurs().is_empty():
+		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 
 
 ## Minimap et grande carte.

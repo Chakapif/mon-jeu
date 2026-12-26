@@ -20,6 +20,10 @@ connaître son nom, son poids, etc.).
 - `data/objets_essai.json` (500 objets), `data/pnjs_essai.json` (50 PNJ),
   `data/sorts.json` (100) et `data/dialogues.json` (200) — données d'essai
   générées pour les mesures ci-dessous et les tests.
+- `schemas/*.schema.json` — les règles de chaque table, au format JSON Schema :
+  seule source, lue par `validateur.gd` en jeu et par l'éditeur de texte (voir
+  `.vscode/settings.json`). `x-reference` (propre au projet) nomme la table visée.
+  Une entrée fautive est ignorée seule, et la faute s'affiche en jeu.
 - `test_catalogue.gd` — test headless qui vérifie le chargement, les
   recherches par identifiant, les filtres et l'intégrité croisée
   (butin → objets, PNJ → dialogue).

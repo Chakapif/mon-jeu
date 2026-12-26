@@ -73,10 +73,11 @@ const FORME_JOUEUR := {
 	"inventaire": {"*": TYPE_FLOAT},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
-		"statut": TYPE_FLOAT, "recompense_donnee": TYPE_BOOL,
+		"statut": TYPE_FLOAT, "recompense_donnee": TYPE_BOOL, "fois_rendue": TYPE_FLOAT,
 	}},
 }
 const SUFFIXE_SECOURS := ".precedent"
+const SAUVEGARDE_MAX_MS := 100
 
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
@@ -147,6 +148,10 @@ func suivre(corps: CharacterBody3D) -> void:
 	if not personnage.niveau_monte.is_connected(_sur_niveau_monte):
 		personnage.niveau_monte.connect(_sur_niveau_monte)
 		personnage.pv_change.connect(_sur_pv_change)
+	var quetes: GestionnaireQuetes = get_node("/root/Joueur").quetes
+	# Signal ajouté avec la première quête (#69).
+	if quetes.has_signal("quete_rendue") and not quetes.is_connected("quete_rendue", _sur_quete_rendue):
+		quetes.connect("quete_rendue", _sur_quete_rendue)
 	_minuterie.start()
 
 
@@ -200,6 +205,10 @@ func _notification(quoi: int) -> void:
 		_sauvegarder_partie()
 
 
+func _sur_quete_rendue(_id_quete: String, _nombre: int) -> void:
+	demander_sauvegarde()
+
+
 func _sur_niveau_monte(_niveau: int) -> void:
 	demander_sauvegarde()
 
@@ -232,6 +241,7 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		},
 	}
 
+	var debut := Time.get_ticks_msec()
 	var chemin_temporaire := chemin + ".tmp"
 	var fichier := FileAccess.open(chemin_temporaire, FileAccess.WRITE)
 	if fichier == null:
@@ -261,6 +271,9 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		push_error("sauvegarde.gd : impossible de finaliser la sauvegarde (erreur %d)" % erreur)
 		return false
 
+	var duree := Time.get_ticks_msec() - debut
+	if duree > SAUVEGARDE_MAX_MS:  # seuil de scripts/bdd/ECHELLE.md
+		push_warning("sauvegarde.gd : écriture en %d ms (seuil %d ms)" % [duree, SAUVEGARDE_MAX_MS])
 	return true
 
 
@@ -380,6 +393,7 @@ func _filtrer(valeur, forme, chemin_champ: String, abimes: Array):
 		for cle in valeur:
 			var attendu = forme.get(cle, forme.get("*"))
 			if attendu == null:
+				propre[cle] = valeur[cle]  # champ d'un autre système : gardé
 				continue
 			var lu = _filtrer(valeur[cle], attendu, "%s.%s" % [chemin_champ, cle], abimes)
 			if lu != null:
@@ -405,6 +419,9 @@ func _filtrer(valeur, forme, chemin_champ: String, abimes: Array):
 
 ## Un objet retiré du catalogue ne reste ni dans le sac ni sur le joueur.
 func _retirer_objets_inconnus(joueur: Joueur) -> void:
+	# Une faute dans objets.json ne doit pas coûter les objets du joueur.
+	if Catalogue.table_abimee("objets"):
+		return
 	var sac := joueur.inventaire.vers_dictionnaire()
 	for id_objet in sac:
 		if Catalogue.obtenir_objet(id_objet).is_empty():
