@@ -7,9 +7,8 @@ extends RefCounted
 ## blesserait donc pas les siens. Dégâts seulement, aucun effet durable.
 
 const Effets := preload("res://scripts/effets_sorts.gd")
+const Calques := preload("res://scripts/calques.gd")
 
-## Décor (couche 1). Le joueur y est aussi : il est retiré des obstacles.
-const MASQUE_DECOR := 1
 ## Hauteur, au-dessus des pieds, du point visé sur une cible.
 const HAUTEUR_CORPS := Vector3(0.0, 1.0, 0.0)
 
@@ -29,20 +28,21 @@ static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int
 			blesser(cible, degats)
 
 
-## Vrai si aucun mur ne sépare les deux points. [param cible] ne compte pas
+## Vrai si aucun mur ni arbre ne sépare les deux points. [param cible] ne compte pas
 ## comme obstacle.
 static func voit(monde: Node3D, depuis: Vector3, vers: Vector3, cible: Node = null) -> bool:
 	return obstacle(monde, depuis, vers, cible).is_empty()
 
 
-## Premier mur entre les deux points ({} s'il n'y en a pas).
+## Premier mur ou arbre entre les deux points ({} s'il n'y en a pas).
 static func obstacle(monde: Node3D, depuis: Vector3, vers: Vector3, cible: Node = null) -> Dictionary:
+	# Le joueur est sur le calque du décor : il est retiré des obstacles.
 	var exclus: Array[RID] = []
 	for joueur in monde.get_tree().get_nodes_in_group("joueur"):
 		exclus.append(joueur.get_rid())
 	if cible is CollisionObject3D:
 		exclus.append(cible.get_rid())
-	var requete := PhysicsRayQueryParameters3D.create(depuis, vers, MASQUE_DECOR, exclus)
+	var requete := PhysicsRayQueryParameters3D.create(depuis, vers, Calques.OBSTACLES, exclus)
 	return monde.get_world_3d().direct_space_state.intersect_ray(requete)
 
 
