@@ -20,6 +20,9 @@ extends RefCounted
 ##   Catalogue.obtenir_icone_par_nom(nom) -> chemin de l'icone, ou "".
 ##   Catalogue.obtenir_classe(id) / obtenir_capacite(id) -> pareil.
 ##   Catalogue.lister_classes() -> Array de Dictionary.
+##   Catalogue.niveau_max() / lister_niveaux() / obtenir_palier(niveau)
+##   Catalogue.experience_requise(niveau) / experience_par_ennemi()
+##       -> table des niveaux (data/niveaux.json).
 ##   Catalogue.lister_objets() / lister_sorts() / lister_pnjs() / lister_dialogues()
 ##       -> Array de Dictionary (toutes les entrées, lecture seule).
 ##   Catalogue.filtrer_objets(predicat) / filtrer_sorts(predicat) / filtrer_pnjs(predicat)
@@ -38,6 +41,7 @@ const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
 const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
+const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -45,6 +49,8 @@ static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
 static var _classes: Dictionary = {}
 static var _capacites: Dictionary = {}
+static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
+static var _experience_par_ennemi: int = 0
 static var _charge: bool = false
 
 
@@ -57,6 +63,7 @@ static func _assurer_chargement() -> void:
 	_dialogues = _charger_dialogues()
 	_classes = _charger_classes()
 	_capacites = _charger_capacites()
+	_charger_niveaux()
 	_charge = true
 
 
@@ -178,6 +185,40 @@ static func obtenir_capacite(id: String) -> Dictionary:
 
 
 # ---------------------------------------------------------------------------
+# Niveaux et expérience
+# ---------------------------------------------------------------------------
+
+## Le niveau maximum est le nombre de lignes de la table : nulle part ailleurs.
+static func niveau_max() -> int:
+	_assurer_chargement()
+	return _niveaux.size()
+
+
+static func lister_niveaux() -> Array:
+	_assurer_chargement()
+	return _niveaux
+
+
+static func obtenir_palier(niveau: int) -> Dictionary:
+	_assurer_chargement()
+	if niveau < 1 or niveau > _niveaux.size():
+		return {}
+	return _niveaux[niveau - 1]
+
+
+## Expérience à gagner pour passer de [param niveau] au suivant ; 0 au maximum.
+static func experience_requise(niveau: int) -> int:
+	if niveau < 1 or niveau >= niveau_max():
+		return 0
+	return obtenir_palier(niveau + 1)["seuil"] - obtenir_palier(niveau)["seuil"]
+
+
+static func experience_par_ennemi() -> int:
+	_assurer_chargement()
+	return _experience_par_ennemi
+
+
+# ---------------------------------------------------------------------------
 # Chargement interne
 # ---------------------------------------------------------------------------
 
@@ -277,3 +318,21 @@ static func _charger_capacites() -> Dictionary:
 			"delai_recharge": float(c.delai_recharge),
 		}
 	return dict
+
+
+static func _charger_niveaux() -> void:
+	_niveaux = []
+	_experience_par_ennemi = 0
+	var analyse = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_NIVEAUX))
+	if typeof(analyse) != TYPE_DICTIONARY:
+		push_error("Catalogue : impossible de lire ou d'analyser %s" % CHEMIN_NIVEAUX)
+		return
+	_experience_par_ennemi = int(analyse.experience_par_ennemi)
+	for n in analyse.niveaux:
+		_niveaux.append({
+			"niveau": int(n.niveau),
+			"seuil": int(n.seuil),
+			"gain_pv": int(n.gain_pv),
+			"gain_mana": int(n.gain_mana),
+			"gain_degats": int(n.gain_degats),
+		})
