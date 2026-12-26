@@ -135,6 +135,7 @@ func _tester_tous_les_themes() -> void:
 		var hud := _scene.get_node("Hud")
 		_verifier(hud.get_node("Racine").theme == load(_themes.theme_actuel()["theme"]),
 			"%s : posé à la racine de l'interface" % nom)
+		_tester_barres(nom, hud)
 		var defauts: Array[String] = []
 		for panneau in [null, hud.panneau_journal, hud.panneau_sac, hud.panneau_profil]:
 			if panneau != null:
@@ -152,6 +153,20 @@ func _tester_tous_les_themes() -> void:
 				_chercher_debordements(root, defauts)
 				couche.get_node("Panneau").visible = false
 		_verifier(defauts.is_empty(), "%s : rien ne déborde %s" % [nom, defauts])
+
+
+## Les styles posés par hud.tscn (theme_override) ne masquent pas le thème.
+func _tester_barres(nom: String, hud: Node) -> void:
+	var theme: Theme = load(_themes.theme_actuel()["theme"])
+	var barres := {"BarrePV": "BarreVie", "BarreMana": "BarreMana",
+		"BarreExperience": "BarreExperience"}
+	for noeud in barres:
+		var barre := hud.find_child(noeud, true, false) as ProgressBar
+		_verifier(barre != null
+			and barre.get_theme_stylebox("fill") == theme.get_stylebox("fill", barres[noeud])
+			and barre.get_theme_stylebox("background")
+				== theme.get_stylebox("background", barres[noeud]),
+			"%s : %s suit le thème" % [nom, noeud])
 
 
 func _tester_contrastes(nom: String, theme: Theme) -> void:
