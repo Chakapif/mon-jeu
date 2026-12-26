@@ -55,6 +55,24 @@ La seule classe aujourd'hui est **`mj`** (maître du jeu). C'est une classe de
 mise au point pour le développeur, pas un équilibrage : 100 PV, 1000 de mana,
 les quatre capacités.
 
+## Niveaux et expérience
+
+La table `scripts/bdd/data/niveaux.json` a une ligne par niveau ; **le niveau
+maximum est le nombre de lignes**. `seuil` est l'expérience totale depuis le
+niveau 1, `gain_pv` / `gain_mana` / `gain_degats` ce qu'on reçoit en atteignant
+le niveau (0 pour l'instant). Courbe et `experience_par_ennemi` : **provisoires**.
+
+`Personnage` garde l'expérience acquise dans le niveau en cours :
+
+- `ajouter_experience(montant)`, `obtenir_experience()`,
+  `obtenir_experience_requise()` (0 au maximum).
+- Signaux `experience_change(experience, requise)`, `experience_gagnee(montant)`,
+  `niveau_monte(niveau)`.
+
+`progression_joueur.gd` (nœud `Progression` de `player.tscn`) donne l'expérience
+à la mort d'un ennemi, et ajoute le cumul des `gain_degats` à
+`CombatJoueur.bonus_degats` (frappes et poignards). Mourir ne fait rien perdre.
+
 ## Régénération (`regeneration.gd`)
 
 Nœud `Regeneration` de `scenes/player.tscn`. Après **5 secondes** sans
@@ -211,7 +229,7 @@ var joueur := Joueur.new()
   `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 2` (la version 1 se relit encore), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+- `const VERSION_SAUVEGARDE := 3` (les versions 1 et 2 se relisent encore : niveau gardé, expérience à 0), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
 
 Écriture **atomique** : `sauvegarder()` écrit d'abord dans
 `user://sauvegarde.json.tmp`, puis renomme ce fichier en
@@ -223,12 +241,13 @@ sauvegarde finale corrompue.
 
 ```json
 {
-	"version": 2,
+	"version": 3,
 	"position": { "x": 12.5, "y": 0.0, "z": -8.25 },
 	"joueur": {
 		"personnage": {
 			"nom": "Alaric",
 			"niveau": 4,
+			"experience": 120,
 			"classe": "mj",
 			"points_de_vie": 25,
 			"points_de_vie_max": 30,

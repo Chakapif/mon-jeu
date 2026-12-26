@@ -5,6 +5,7 @@
 ## Ce script ne sait pas s'il représente le joueur ou un PNJ, et c'est fait
 ## exprès : il ne contient QUE ce que tout personnage a en commun.
 ##   - identité : nom, niveau, classe (voir scripts/bdd/data/classes.json)
+##   - expérience : montée de niveau d'après scripts/bdd/data/niveaux.json
 ##   - statistiques vitales : points de vie, mana (avec signaux de
 ##     changement, pour qu'une interface puisse s'abonner sans interroger
 ##     le modèle à chaque frame)
@@ -30,6 +31,13 @@ extends RefCounted
 signal nom_change(nom: String)
 ## Émis à chaque changement de niveau.
 signal niveau_change(niveau: int)
+## Émis quand l'expérience ou le niveau change. [param requise] est ce qu'il
+## faut pour passer au niveau suivant (0 au niveau maximum).
+signal experience_change(experience: int, requise: int)
+## Émis pour chaque gain d'expérience réellement pris en compte.
+signal experience_gagnee(montant: int)
+## Émis une fois par niveau gagné grâce à l'expérience (pas au chargement).
+signal niveau_monte(niveau: int)
 ## Émis à chaque changement des points de vie (valeur courante ET maximum).
 signal pv_change(pv: int, pv_max: int)
 ## Émis à chaque changement de mana (valeur courante ET maximum).
@@ -43,6 +51,7 @@ var sorts: CarnetSorts
 
 var _nom: String
 var _niveau: int
+var _experience: int = 0  # acquise depuis le début du niveau actuel
 var _classe: String = ""  # "" = sans classe (ex. un PNJ simple)
 var _points_de_vie: int
 var _points_de_vie_max: int
@@ -56,7 +65,7 @@ func _init(nom: String = "Personnage", niveau: int = 1, pv_max: int = 20, mana_m
 	equipement = Equipement.new()
 	sorts = CarnetSorts.new()
 	_nom = nom
-	_niveau = maxi(niveau, 1)
+	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
 	_points_de_vie_max = maxi(pv_max, 1)
 	_points_de_vie = _points_de_vie_max
 	_mana_max = maxi(mana_max, 0)
@@ -114,9 +123,52 @@ func obtenir_niveau() -> int:
 	return _niveau
 
 
+## Fixe le niveau directement (chargement, mise au point) : borné à la table,
+## sans appliquer les gains de montée de niveau.
 func definir_niveau(niveau: int) -> void:
-	_niveau = maxi(niveau, 1)
+	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
 	niveau_change.emit(_niveau)
+	_definir_experience(_experience)
+
+
+# --- Expérience --------------------------------------------------------
+
+func obtenir_experience() -> int:
+	return _experience
+
+
+func obtenir_experience_requise() -> int:
+	return Catalogue.experience_requise(_niveau)
+
+
+## Ajoute de l'expérience. Un gros gain fait monter de plusieurs niveaux et le
+## reste est conservé. Au niveau maximum, plus rien n'est compté.
+func ajouter_experience(montant: int) -> void:
+	if montant <= 0 or _niveau >= Catalogue.niveau_max():
+		return
+	_experience += montant
+	experience_gagnee.emit(montant)
+	while _niveau < Catalogue.niveau_max() and _experience >= obtenir_experience_requise():
+		_experience -= obtenir_experience_requise()
+		_monter_de_niveau()
+	_definir_experience(_experience)
+
+
+func _monter_de_niveau() -> void:
+	_niveau += 1
+	var palier := Catalogue.obtenir_palier(_niveau)
+	if palier["gain_pv"] != 0:
+		definir_pv_max(_points_de_vie_max + palier["gain_pv"])
+	if palier["gain_mana"] != 0:
+		definir_mana_max(_mana_max + palier["gain_mana"])
+	niveau_change.emit(_niveau)
+	niveau_monte.emit(_niveau)
+
+
+# Toujours entre 0 et le seuil suivant (exclu), et 0 au niveau maximum.
+func _definir_experience(valeur: int) -> void:
+	_experience = clampi(valeur, 0, maxi(obtenir_experience_requise() - 1, 0))
+	experience_change.emit(_experience, obtenir_experience_requise())
 
 
 # --- Points de vie -------------------------------------------------------
@@ -199,6 +251,7 @@ func vers_dictionnaire() -> Dictionary:
 	return {
 		"nom": _nom,
 		"niveau": _niveau,
+		"experience": _experience,
 		"classe": _classe,
 		"points_de_vie": _points_de_vie,
 		"points_de_vie_max": _points_de_vie_max,
@@ -212,6 +265,7 @@ func vers_dictionnaire() -> Dictionary:
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))
+	_definir_experience(int(donnees.get("experience", 0)))
 	definir_pv_max(int(donnees.get("points_de_vie_max", _points_de_vie_max)))
 	definir_pv(int(donnees.get("points_de_vie", _points_de_vie)))
 	definir_mana_max(int(donnees.get("mana_max", _mana_max)))
