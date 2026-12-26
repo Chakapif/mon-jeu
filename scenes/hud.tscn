@@ -141,16 +141,19 @@ theme_override_constants/separation = 10
 
 [node name="BoutonJournal" type="Button" parent="Racine/BarreActions"]
 custom_minimum_size = Vector2(110, 44)
+focus_mode = 0
 layout_mode = 2
 text = "Journal"
 
 [node name="BoutonSac" type="Button" parent="Racine/BarreActions"]
 custom_minimum_size = Vector2(110, 44)
+focus_mode = 0
 layout_mode = 2
 text = "Sac"
 
 [node name="BoutonProfil" type="Button" parent="Racine/BarreActions"]
 custom_minimum_size = Vector2(110, 44)
+focus_mode = 0
 layout_mode = 2
 text = "Profil"
 
@@ -170,6 +173,7 @@ theme_override_constants/separation = 8
 
 [node name="EmplacementSort1" type="Button" parent="Racine/BarreSorts"]
 custom_minimum_size = Vector2(56, 56)
+focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 0
@@ -203,6 +207,7 @@ clip_text = true
 
 [node name="EmplacementSort2" type="Button" parent="Racine/BarreSorts"]
 custom_minimum_size = Vector2(56, 56)
+focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 1
@@ -236,6 +241,7 @@ clip_text = true
 
 [node name="EmplacementSort3" type="Button" parent="Racine/BarreSorts"]
 custom_minimum_size = Vector2(56, 56)
+focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 2
@@ -269,6 +275,7 @@ clip_text = true
 
 [node name="EmplacementSort4" type="Button" parent="Racine/BarreSorts"]
 custom_minimum_size = Vector2(56, 56)
+focus_mode = 0
 layout_mode = 2
 script = ExtResource("3_sort")
 index_emplacement = 3
