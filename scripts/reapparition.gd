@@ -50,7 +50,8 @@ func _physics_process(delta: float) -> void:
 	if _attente_cadavre > 0.0:
 		return
 	if is_instance_valid(_cadavre):
-		_cadavre.free()
+		_cadavre.queue_free()  # le nouveau attend l'image suivante : même nom
+		return
 	if not is_instance_valid(_parent):
 		queue_free()
 		return

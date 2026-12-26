@@ -51,6 +51,8 @@ func _charger() -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_ennemis.assign(_scene.get_node("Ennemis").get_children())
+	for e in _ennemis:
+		e.reapparition = 0.0  # ces tests gardent les corps sous la main
 	await _attendre(1.0)
 	_combat.stats.pv_change.connect(func(pv, _max): _morts += 1 if pv <= 0 else 0)
 
