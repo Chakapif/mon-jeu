@@ -4,7 +4,8 @@ extends Node
 ## =========================================================================
 ## Nœud "Ciblage" de scenes/player.tscn. Le clic droit lui-même est reconnu par
 ## dialogue.gd (le même sert à parler aux PNJ et, maintenu, à tourner la
-## caméra) : il appelle ennemi_sous() à l'appui puis choisir() au relâchement.
+## caméra) : on s'abonne à ses signaux. Un clic à côté d'un ennemi mais tout
+## près le prend quand même (ennemi_sous), car les ennemis bougent.
 ## combat_joueur.gd lit cible_actuelle() au lancer d'une capacité.
 ##
 ## La cible est perdue si elle meurt, au clic droit bref dans le vide, avec
@@ -35,6 +36,26 @@ func _ready() -> void:
 	add_child(_cadre)
 	_anneau = _creer_anneau()
 	add_child(_anneau)
+	# Différé : le nœud Dialogue vient après le joueur dans la scène.
+	_ecouter_les_clics.call_deferred()
+
+
+func _ecouter_les_clics() -> void:
+	var dialogue := _joueur.get_parent().get_node_or_null("Dialogue")
+	if dialogue == null:
+		return
+	dialogue.personnage_clique.connect(_sur_personnage_clique)
+	dialogue.clic_dans_le_vide.connect(_sur_clic_dans_le_vide)
+
+
+# Un PNJ amical ne devient pas une cible, et n'enlève pas celle qu'on a.
+func _sur_personnage_clique(personnage: Node3D) -> void:
+	if personnage.is_in_group("ennemis"):
+		choisir(personnage)
+
+
+func _sur_clic_dans_le_vide(point: Vector2) -> void:
+	choisir(ennemi_sous(point))
 
 
 ## La cible désignée, vivante, ou null.
