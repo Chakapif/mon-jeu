@@ -44,9 +44,18 @@ rien aux droits accordés par leurs auteurs. Ne pas mélanger les deux :
 réutiliser le code sous AGPLv3 n'impose rien sur ces assets, et réutiliser les
 assets CC0 n'impose rien sur le code.
 
+**Les icônes, elles, demandent de citer leurs auteurs.** Celles du dossier
+[`assets/icones/`](./assets/icones/) viennent de
+[game-icons.net](https://game-icons.net), sous licence
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) : quiconque les
+réutilise ou distribue le jeu doit citer **Lorc, Delapouite, Faithtoken,
+Willdabeast et Carl Olsen**. Le détail icône par icône, avec la modification
+apportée, est dans [`assets/icones/CREDITS.md`](./assets/icones/CREDITS.md).
+
 ## Lancer le jeu
 
 Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
 
 Déplacement : W/S pour avancer et reculer, Q/E pour les pas de côté, A/D pour faire pivoter la caméra, Espace pour sauter, clic droit maintenu pour tourner la caméra, molette pour zoomer.
-Interface : B (sac), C (profil), J (journal), 1 à 4 (sorts), Échap (fermer).
+Combat : clic gauche pour attaquer, 1 à 4 pour lancer les capacités.
+Interface : B (sac), C (profil), J (journal), M (carte), Échap (fermer).

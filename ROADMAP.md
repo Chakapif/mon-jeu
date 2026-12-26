@@ -47,7 +47,7 @@ Test F5 réel du 2026-12-26 : forêt visible, aucun arbre dans le château (marg
 
 ## Étape « lac et interface » — ✅ FAITE (hors roadmap initiale)
 
-Lac et rivière creusés dans le terrain (berges de la gorge adoucies ensuite, issue #34 ouverte). Barres de vie et de mana, barre de 4 capacités (encore sans effet), panneaux Journal, Sac et Profil.
+Lac et rivière creusés dans le terrain (berges de la gorge adoucies ensuite, issue #34 ouverte). Barres de vie et de mana, barre de 4 capacités (les 4 cases fonctionnent), panneaux Journal, Sac et Profil.
 
 ## Étape 1.9 — Finitions du monde — ⬅️ PROCHAINE
 
@@ -81,14 +81,14 @@ Test : ramasser l'objet, il disparaît et apparaît dans l'inventaire.
 1. Créer `npc.tscn` avec le modèle `Mage.glb`.
 2. Ajouter l'animation `Idle_A` et une collision.
 3. Le placer près de la porte du château.
-4. Ajouter une zone qui affiche « E : parler » quand on est proche.
+4. On lui parle par un clic droit sur le personnage (**chantier en pause**). La touche E sert déjà au pas de côté.
 
 Test : le message apparaît de près et disparaît de loin.
 
 ## Étape 2.3 — Dialogue
 
-1. Afficher une boîte de texte quand on appuie sur E.
-2. Passer à la phrase suivante avec E, puis fermer.
+1. Afficher une boîte de texte quand on fait un clic droit sur le personnage.
+2. Passer à la phrase suivante avec un clic, puis fermer.
 3. Bloquer le déplacement pendant le dialogue.
 4. Plus tard seulement : proposer deux réponses au joueur.
 
