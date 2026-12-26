@@ -297,6 +297,8 @@ static func _charger_classes() -> Dictionary:
 			"points_de_vie": int(c.points_de_vie),
 			"mana": int(c.mana),
 			"capacites": c.capacites,
+			# Nombre de cases de la barre d'action.
+			"emplacements_barre": int(c.get("emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)),
 		}
 	return dict
 
