@@ -7,8 +7,9 @@ extends Node
 ##
 ## - Clic gauche (action "attaquer") : frappe l'ennemi vivant le plus proche
 ##   à portée, et tourne le chevalier vers lui.
-## - Les points de vie sont ceux du composant StatsVitales du joueur, que
-##   l'interface (barre de vie) écoute.
+## - Points de vie et mana passent par le composant StatsVitales du joueur
+##   (stats_vitales_joueur.gd). L'interface est celle de main.tscn, branchée
+##   par main.gd : ce script n'en crée pas.
 
 @export var degats: int = 25             # 3 coups pour un ennemi à 75 PV
 @export var cadence_attaque: float = 0.7 # secondes entre deux coups
@@ -16,8 +17,6 @@ extends Node
 @export var portee_attaque: float = 2.4  # mètres, de centre à centre
 ## Aucune vraie animation de coup n'existe dans le dépôt : Hit_A en tient lieu.
 @export var anim_attaque: String = "Hit_A"
-## Ajoute l'interface (hud.tscn) si la scène n'en contient pas déjà une.
-@export var ajouter_interface_si_absente: bool = true
 
 var stats: StatsVitales
 
@@ -33,18 +32,10 @@ func _ready() -> void:
 	_joueur = get_parent() as CharacterBody3D
 	_joueur.add_to_group("joueur")
 
-	# On réutilise le StatsVitales du joueur s'il existe, sinon on en crée un.
-	for enfant in _joueur.get_children():
-		if enfant is StatsVitales:
-			stats = enfant
-	if stats == null:
-		stats = StatsVitales.new()
-		stats.name = "StatsVitales"
-		_joueur.add_child.call_deferred(stats)
+	stats = _joueur.get_node("StatsVitales")
 
-	# Différé : le reste de la scène (Knight, interface) doit être prêt.
+	# Différé : le reste de la scène (Knight) doit être prêt.
 	_preparer_animation.call_deferred()
-	_brancher_interface.call_deferred()
 
 
 func _preparer_animation() -> void:
@@ -54,17 +45,6 @@ func _preparer_animation() -> void:
 		return
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", [anim_attaque], [])
 	_lecteur.animation_finished.connect(_sur_animation_finie)
-
-
-func _brancher_interface() -> void:
-	for noeud in get_tree().root.find_children("*", "CanvasLayer", true, false):
-		if noeud.has_method("definir_stats_vitales"):
-			noeud.definir_stats_vitales(stats)
-			return
-	if ajouter_interface_si_absente:
-		var interface: Node = (load("res://scenes/hud.tscn") as PackedScene).instantiate()
-		add_child(interface)
-		interface.definir_stats_vitales(stats)
 
 
 # "_unhandled_input" : un clic sur un bouton de l'interface n'attaque pas.
