@@ -19,6 +19,50 @@ extends RefCounted
 ## un objet à quantité 0 est retiré du dictionnaire, jamais laissé à 0).
 var _objets: Dictionary = {}
 
+## Émis quand le contenu du sac ou de la bourse change.
+signal change
+
+## La bourse : les pièces ne prennent pas de case.
+var pieces: int = 0
+
+
+## Cases prises : les objets identiques partagent une case jusqu'à leur
+## "pile_max" (20 pour les potions, 1 pour une arme).
+func places_prises(contenu: Dictionary = _objets) -> int:
+	var total := 0
+	for cle_objet in contenu:
+		var pile := maxi(int(Catalogue.obtenir_objet(cle_objet).get("pile_max", 1)), 1)
+		total += ceili(float(contenu[cle_objet]) / pile)
+	return total
+
+
+func peut_recevoir(cle_objet: String, quantite: int = 1) -> bool:
+	var apres := _objets.duplicate()
+	apres[cle_objet] = int(apres.get(cle_objet, 0)) + quantite
+	return places_prises(apres) <= int(Catalogue.reglages_butin().get("cases_sac", 0))
+
+
+## Comme ajouter(), mais refuse si le sac n'a pas la place. C'est la porte
+## d'entrée du butin et des achats ; ajouter() ne refuse jamais (rien ne se
+## perd quand on déséquipe).
+func ramasser(cle_objet: String, quantite: int = 1) -> bool:
+	return peut_recevoir(cle_objet, quantite) and ajouter(cle_objet, quantite)
+
+
+func gagner_pieces(montant: int) -> void:
+	if montant > 0:
+		pieces += montant
+		change.emit()
+
+
+## Renvoie false, sans rien retirer, si la bourse ne suffit pas.
+func payer(montant: int) -> bool:
+	if montant < 0 or montant > pieces:
+		return false
+	pieces -= montant
+	change.emit()
+	return true
+
 
 ## Ajoute [param quantite] exemplaires de [param id_objet]. Refuse (et ne change
 ## rien) si la quantité n'est pas strictement positive.
@@ -27,6 +71,7 @@ func ajouter(id_objet: String, quantite: int = 1) -> bool:
 		push_warning("inventaire.gd : quantité invalide pour ajouter '%s' (%d)" % [id_objet, quantite])
 		return false
 	_objets[id_objet] = compter(id_objet) + quantite
+	change.emit()
 	return true
 
 
@@ -47,6 +92,7 @@ func retirer(id_objet: String, quantite: int = 1) -> bool:
 		_objets[id_objet] = quantite_restante
 	else:
 		_objets.erase(id_objet)
+	change.emit()
 	return true
 
 
@@ -81,3 +127,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		var quantite := int(donnees[id_objet])
 		if quantite > 0:
 			_objets[id_objet] = quantite
+	change.emit()

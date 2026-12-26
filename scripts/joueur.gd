@@ -66,6 +66,7 @@ func vers_dictionnaire() -> Dictionary:
 	return {
 		"personnage": personnage.vers_dictionnaire(),
 		"inventaire": inventaire.vers_dictionnaire(),
+		"pieces": inventaire.pieces,
 		"quetes": quetes.vers_dictionnaire(),
 	}
 
@@ -78,6 +79,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:
 		inventaire.charger_dictionnaire(donnees_inventaire)
+	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:

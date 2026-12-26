@@ -1,0 +1,165 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "pnjs",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "nom": {
+    "type": "string"
+   },
+   "famille": {
+    "type": "string"
+   },
+   "attitude": {
+    "type": "string",
+    "enum": [
+     "amical",
+     "neutre",
+     "hostile"
+    ]
+   },
+   "niveau": {
+    "type": "integer"
+   },
+   "description": {
+    "type": "string"
+   },
+   "modele": {
+    "type": "string"
+   },
+   "orientation": {
+    "type": "number"
+   },
+   "animations": {
+    "type": "object",
+    "properties": {
+     "repos": {
+      "type": "string"
+     },
+     "poursuite": {
+      "type": "string"
+     },
+     "attaque": {
+      "type": "string"
+     },
+     "touche": {
+      "type": "string"
+     },
+     "mort": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "points_de_vie": {
+    "type": "integer"
+   },
+   "degats": {
+    "type": "integer"
+   },
+   "cadence_attaque": {
+    "type": "number"
+   },
+   "delai_impact": {
+    "type": "number"
+   },
+   "portee_attaque": {
+    "type": "number"
+   },
+   "distance_detection": {
+    "type": "number"
+   },
+   "distance_abandon": {
+    "type": "number"
+   },
+   "vitesse": {
+    "type": "number"
+   },
+   "duree_reaction": {
+    "type": "number"
+   },
+   "niveaux_donnes": {
+    "type": "integer"
+   },
+   "experience_donnee": {
+    "type": "integer"
+   },
+   "reapparition": {
+    "type": "number"
+   },
+   "duree_cadavre": {
+    "type": "number"
+   },
+   "butin_table": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "x-reference": "objets"
+    }
+   },
+   "dialogue_id": {
+    "type": "string",
+    "x-reference": "dialogues"
+   },
+   "equipement": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "modele": {
+       "type": "string"
+      },
+      "os": {
+       "type": "string"
+      },
+      "position": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "rotation_degres": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "distance_min": {
+    "type": "number"
+   },
+   "attaque": {
+    "type": "object",
+    "properties": {
+     "effet": {
+      "type": "string"
+     },
+     "vitesse_projectile": {
+      "type": "number"
+     },
+     "portee": {
+      "type": "number"
+     },
+     "modele": {
+      "type": "string"
+     },
+     "effet_visuel": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id"
+  ]
+ }
+}
