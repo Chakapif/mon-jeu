@@ -25,6 +25,25 @@ Une fois les idées validées ici, la V1 sera réécrite depuis zéro en C++ ave
 - [`ROADMAP.md`](./ROADMAP.md) : les prochaines étapes.
 - Les [issues](https://github.com/Chakapif/mon-jeu/issues) du dépôt : questions de game design ouvertes.
 
+## Licence
+
+Le code de ce dépôt est sous licence **AGPLv3** (GNU Affero General Public
+License version 3) — voir [`LICENSE`](./LICENSE). En résumé : il reste libre
+d'être copié, modifié et redistribué, mais si une version modifiée de ce code
+est exposée via un réseau (par exemple un serveur de jeu en ligne), le code
+source de cette version doit être mis à disposition des utilisateurs — c'est
+la clause propre à l'AGPL qui la distingue de la GPL classique.
+
+**Ça ne couvre pas les assets.** Les modèles, textures et animations du
+dossier [`assets/kaykit/`](./assets/kaykit/) sont des créations tierces de
+Kay Lousberg (KayKit), sous licence **CC0** (domaine public, aucune attribution
+requise), avec leur propre fichier `License.txt` dans chaque pack. Les deux
+licences coexistent sans conflit : l'AGPLv3 du dépôt ne s'étend pas à des
+fichiers qui portent déjà leur propre licence plus permissive, et ne change
+rien aux droits accordés par leurs auteurs. Ne pas mélanger les deux :
+réutiliser le code sous AGPLv3 n'impose rien sur ces assets, et réutiliser les
+assets CC0 n'impose rien sur le code.
+
 ## Lancer le jeu
 
 Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
