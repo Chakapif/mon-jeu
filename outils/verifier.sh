@@ -180,10 +180,22 @@ fi
 # 4. Tests automatiques decouverts par convention de nommage (test_*.gd)
 # =============================================================================
 # N'importe quel fichier "test_*.gd", ou qu'il soit dans le depot (hors
-# .git et .godot), est considere comme un test et execute. Rien a modifier
-# ici pour en ajouter : il suffit de fusionner la branche qui l'apporte.
-mapfile -t FICHIERS_TEST < <(find "$RACINE" -type f -name "test_*.gd" \
-	-not -path "*/.godot/*" -not -path "*/.git/*" | sort)
+# .git, .godot et tout autre dossier cache), est considere comme un test et
+# execute. Rien a modifier ici pour en ajouter : il suffit de fusionner la
+# branche qui l'apporte.
+#
+# On cherche depuis "." (le script a deja fait "cd $RACINE" plus haut), pour
+# que l'exclusion "*/.*" ne porte que sur les segments caches a l'interieur
+# du depot. Chercher depuis "$RACINE" en absolu serait dangereux : si le
+# depot lui-meme est checkout sous un chemin contenant un segment cache
+# (ex. un worktree Claude Code dans .claude/worktrees/...), ce meme motif
+# exclurait alors tout le projet. L'exclusion "*/.*" couvre d'un coup .git/,
+# .godot/, et tout dossier de travail isole comme .claude/worktrees/, qui
+# contient des copies entieres du depot declarant les memes class_name et
+# faisait auparavant croire a des conflits de classes qui n'existent pas
+# dans le vrai projet.
+mapfile -t FICHIERS_TEST < <(find . -type f -name "test_*.gd" \
+	-not -path "*/.*" | sort)
 
 ligne_controle 4 "$TOTAL_CONTROLES" "Tests automatiques (test_*.gd)"
 if [[ ${#FICHIERS_TEST[@]} -eq 0 ]]; then
@@ -193,7 +205,7 @@ else
 	echo ""
 	NB_TESTS_ECHOUES=0
 	for f in "${FICHIERS_TEST[@]}"; do
-		CHEMIN_RES="res://${f#"$RACINE"/}"
+		CHEMIN_RES="res://${f#./}"
 		LOG_TEST="$DOSSIER_TMP/$(basename "$f").log"
 		DEBUT=$SECONDS
 		"$GODOT" --headless --path "$RACINE" --script "$CHEMIN_RES" >"$LOG_TEST" 2>&1
@@ -217,15 +229,17 @@ fi
 # =============================================================================
 # 5. Verification de syntaxe de tous les .gd du projet
 # =============================================================================
-mapfile -t FICHIERS_GD < <(find "$RACINE" -type f -name "*.gd" \
-	-not -path "*/.godot/*" -not -path "*/.git/*" | sort)
+# Meme logique d'exclusion que pour les tests juste au-dessus : on cherche
+# depuis "." pour n'exclure que les segments caches internes au depot.
+mapfile -t FICHIERS_GD < <(find . -type f -name "*.gd" \
+	-not -path "*/.*" | sort)
 
 ligne_controle 5 "$TOTAL_CONTROLES" "Syntaxe de tous les .gd (${#FICHIERS_GD[@]} fichiers)"
 NB_SYNTAXE_ECHOUEE=0
 DETAIL_SYNTAXE=""
 DEBUT=$SECONDS
 for f in "${FICHIERS_GD[@]}"; do
-	CHEMIN_RES="res://${f#"$RACINE"/}"
+	CHEMIN_RES="res://${f#./}"
 	LOG_SYNTAXE="$DOSSIER_TMP/syntaxe_$(basename "$f").log"
 	"$GODOT" --headless --path "$RACINE" --check-only --script "$CHEMIN_RES" >"$LOG_SYNTAXE" 2>&1
 	if [[ $? -ne 0 ]]; then
