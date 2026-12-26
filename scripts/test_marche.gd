@@ -41,6 +41,19 @@ func _lancer() -> void:
 	await _verifier_allure("Maj + pas de côté : marche", _joueur.vitesse_marche, "kaykit/Walking_A")
 	_touche(KEY_Q, false)
 	_touche(KEY_SHIFT, false)
+	# Marche arrière (#95) : plus lente, et Maj la ralentit aussi.
+	_touche(KEY_S, true)
+	await _verifier_allure("S : recul", _joueur.vitesse * _joueur.part_recul, "recul/Walking_Backwards")
+	_touche(KEY_SHIFT, true)
+	await _verifier_allure("Maj + S : recul au pas", _joueur.vitesse_marche * _joueur.part_recul,
+		"recul/Walking_Backwards")
+	var cadence: float = _joueur.get_node("AnimationPlayer").get_playing_speed()
+	var attendue: float = _joueur.cadence_recul * _joueur.vitesse_marche / _joueur.vitesse
+	_nb_tests += 1
+	_nb_echecs += int(absf(cadence - attendue) > 0.01)
+	print("  [%s] cadence du recul au pas : %.2f" % ["OK" if absf(cadence - attendue) <= 0.01 else "ECHEC", cadence])
+	_touche(KEY_SHIFT, false)
+	_touche(KEY_S, false)
 
 	print("RESUME : %d tests, %d échecs" % [_nb_tests, _nb_echecs])
 	quit(1 if _nb_echecs > 0 else 0)
