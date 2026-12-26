@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/progression_joueur.gd" id="8_progression"]
 [ext_resource type="Script" path="res://scripts/effet_niveau_joueur.gd" id="9_effetniveau"]
 [ext_resource type="PackedScene" path="res://scenes/effets/montee_niveau.tscn" id="10_montee"]
+[ext_resource type="Script" path="res://scripts/fondu_arbres.gd" id="12_fondu"]
 [ext_resource type="Script" path="res://scripts/ciblage.gd" id="11_ciblage"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sgp6g"]
@@ -68,6 +69,9 @@ script = ExtResource("8_progression")
 [node name="EffetNiveau" type="Node" parent="."]
 script = ExtResource("9_effetniveau")
 scene_effet = ExtResource("10_montee")
+
+[node name="FonduArbres" type="Node" parent="."]
+script = ExtResource("12_fondu")
 
 [node name="Ciblage" type="Node" parent="."]
 script = ExtResource("11_ciblage")
