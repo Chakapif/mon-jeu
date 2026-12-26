@@ -16,6 +16,9 @@ extends SceneTree
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
+## Fichier à part : les tests ne touchent jamais à la partie du joueur.
+const CHEMIN_TEST := "user://test_donnees_sauvegarde.json"
+
 var _nb_tests := 0
 var _nb_echecs := 0
 
@@ -30,8 +33,13 @@ func _initialize() -> void:
 	_tester_personnage_generique()
 	_tester_joueur()
 	_tester_classes_et_mana()
+	var partie_du_joueur := _empreinte(Sauvegarde.CHEMIN_SAUVEGARDE)
 	_tester_sauvegarde()
 	_tester_ancienne_sauvegarde()
+	_verifier(
+		_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie_du_joueur,
+		"sauvegarde.json du joueur identique après les tests (%s)" % partie_du_joueur
+	)
 	_tester_regeneration()
 	await _tester_retour_au_spawn()
 
@@ -51,8 +59,17 @@ func _verifier(condition: bool, intitule: String) -> void:
 
 func _supprimer_si_present(chemin: String) -> void:
 	if FileAccess.file_exists(chemin):
-		var dossier := DirAccess.open("user://")
-		dossier.remove(chemin.trim_prefix("user://"))
+		DirAccess.remove_absolute(chemin)
+
+
+func _empreinte(chemin: String) -> String:
+	return FileAccess.get_md5(chemin) if FileAccess.file_exists(chemin) else "absente"
+
+
+func _nouvelle_sauvegarde() -> Sauvegarde:
+	var sauvegarde := Sauvegarde.new()
+	sauvegarde.chemin = CHEMIN_TEST
+	return sauvegarde
 
 
 # -----------------------------------------------------------------------
@@ -279,11 +296,11 @@ func _tester_classes_et_mana() -> void:
 # -----------------------------------------------------------------------
 func _tester_sauvegarde() -> void:
 	print("\n-- Sauvegarde --")
-	var sauvegarde := Sauvegarde.new()
+	var sauvegarde := _nouvelle_sauvegarde()
 
 	# Nettoyage préalable : on part d'un état propre, sans fichier existant.
-	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
-	_supprimer_si_present(Sauvegarde.CHEMIN_TEMPORAIRE)
+	_supprimer_si_present(CHEMIN_TEST)
+	_supprimer_si_present(CHEMIN_TEST + ".tmp")
 
 	# --- Cas 1 : aucune sauvegarde n'existe (premier lancement) -----------
 	var joueur_vierge := Joueur.new()
@@ -354,7 +371,7 @@ func _tester_sauvegarde() -> void:
 	_verifier(not quete_relue.donner_recompense(), "la récompense relue ne peut toujours pas être redonnée")
 
 	# --- Cas 3 : fichier corrompu -------------------------------------------
-	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+	var fichier := FileAccess.open(CHEMIN_TEST, FileAccess.WRITE)
 	fichier.store_string("ceci n'est pas du JSON valide du tout")
 	fichier.close()
 
@@ -365,8 +382,8 @@ func _tester_sauvegarde() -> void:
 	_verifier(joueur_corrompu.personnage.obtenir_nom() == "Héros", "le joueur reste intact après un échec de lecture")
 
 	# Nettoyage final : on ne laisse pas de fichier de test derrière soi.
-	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
-	_supprimer_si_present(Sauvegarde.CHEMIN_TEMPORAIRE)
+	_supprimer_si_present(CHEMIN_TEST)
+	_supprimer_si_present(CHEMIN_TEST + ".tmp")
 
 	# Joueur et Sauvegarde héritent de Node : à libérer explicitement
 	# (contrairement à Inventaire, EtatQuete... qui sont des RefCounted).
@@ -382,7 +399,7 @@ func _tester_sauvegarde() -> void:
 # -----------------------------------------------------------------------
 func _tester_ancienne_sauvegarde() -> void:
 	print("\n-- Ancienne sauvegarde (version 1) --")
-	var sauvegarde := Sauvegarde.new()
+	var sauvegarde := _nouvelle_sauvegarde()
 	_ecrire_sauvegarde({
 		"version": 1,
 		"position": {"x": 1, "y": 2, "z": 3},
@@ -407,13 +424,13 @@ func _tester_ancienne_sauvegarde() -> void:
 	_ecrire_sauvegarde({"version": 99, "joueur": {}})
 	_verifier(sauvegarde.charger(joueur)["raison"] == "version_incompatible", "une version inconnue est refusée")
 
-	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
+	_supprimer_si_present(CHEMIN_TEST)
 	joueur.free()
 	sauvegarde.free()
 
 
 func _ecrire_sauvegarde(donnees: Dictionary) -> void:
-	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+	var fichier := FileAccess.open(CHEMIN_TEST, FileAccess.WRITE)
 	fichier.store_string(JSON.stringify(donnees))
 	fichier.close()
 

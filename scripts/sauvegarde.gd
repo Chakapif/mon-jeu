@@ -21,10 +21,7 @@ extends Node
 
 const Joueur := preload("res://scripts/joueur.gd")
 
-const NOM_FICHIER := "sauvegarde.json"
-const NOM_FICHIER_TEMPORAIRE := "sauvegarde.json.tmp"
-const CHEMIN_SAUVEGARDE := "user://" + NOM_FICHIER
-const CHEMIN_TEMPORAIRE := "user://" + NOM_FICHIER_TEMPORAIRE
+const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
 ## Version du format de sauvegarde. À incrémenter dès que la structure du
 ## fichier change, pour pouvoir détecter (et migrer, un jour) les anciennes
@@ -38,6 +35,10 @@ const VERSION_SAUVEGARDE := 3
 ## _convertir ci-dessous).
 const VERSION_MINIMALE := 1
 
+## Fichier lu et écrit. Les tests le changent AVANT tout accès, pour ne jamais
+## toucher à la partie du joueur.
+var chemin: String = CHEMIN_SAUVEGARDE
+
 
 ## Écrit la sauvegarde. Écrit d'abord dans un fichier temporaire, puis le
 ## renomme en fichier final : si le jeu s'arrête pendant l'écriture,
@@ -49,23 +50,19 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		"joueur": joueur.vers_dictionnaire(),
 	}
 
-	var fichier := FileAccess.open(CHEMIN_TEMPORAIRE, FileAccess.WRITE)
+	var chemin_temporaire := chemin + ".tmp"
+	var fichier := FileAccess.open(chemin_temporaire, FileAccess.WRITE)
 	if fichier == null:
 		push_error(
 			"sauvegarde.gd : impossible de créer %s (erreur %d)"
-			% [CHEMIN_TEMPORAIRE, FileAccess.get_open_error()]
+			% [chemin_temporaire, FileAccess.get_open_error()]
 		)
 		return false
 
 	fichier.store_string(JSON.stringify(donnees, "\t"))
 	fichier.close()
 
-	var dossier := DirAccess.open("user://")
-	if dossier == null:
-		push_error("sauvegarde.gd : impossible d'accéder à user://")
-		return false
-
-	var erreur := dossier.rename(NOM_FICHIER_TEMPORAIRE, NOM_FICHIER)
+	var erreur := DirAccess.rename_absolute(chemin_temporaire, chemin)
 	if erreur != OK:
 		push_error("sauvegarde.gd : impossible de finaliser la sauvegarde (erreur %d)" % erreur)
 		return false
@@ -90,17 +87,17 @@ func charger(joueur: Joueur) -> Dictionary:
 		"position": Vector3.ZERO,
 	}
 
-	if not FileAccess.file_exists(CHEMIN_SAUVEGARDE):
+	if not FileAccess.file_exists(chemin):
 		resultat["raison"] = "aucune_sauvegarde"
 		return resultat
 
 	resultat["existe"] = true
 
-	var fichier := FileAccess.open(CHEMIN_SAUVEGARDE, FileAccess.READ)
+	var fichier := FileAccess.open(chemin, FileAccess.READ)
 	if fichier == null:
 		push_warning(
 			"sauvegarde.gd : impossible d'ouvrir %s (erreur %d)"
-			% [CHEMIN_SAUVEGARDE, FileAccess.get_open_error()]
+			% [chemin, FileAccess.get_open_error()]
 		)
 		resultat["raison"] = "fichier_illisible"
 		return resultat

@@ -229,9 +229,11 @@ var joueur := Joueur.new()
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
 - `const VERSION_SAUVEGARDE := 3` (les versions 1 et 2 se relisent encore : niveau gardé, expérience à 0), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+- `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
+  le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
 Écriture **atomique** : `sauvegarder()` écrit d'abord dans
-`user://sauvegarde.json.tmp`, puis renomme ce fichier en
+`<chemin>.tmp`, puis renomme ce fichier en
 `sauvegarde.json`. Une coupure de courant pendant l'écriture laisse soit
 l'ancienne sauvegarde intacte, soit le `.tmp` à moitié écrit — jamais la
 sauvegarde finale corrompue.
