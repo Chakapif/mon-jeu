@@ -14,6 +14,9 @@ extends RefCounted
 const RAYON_ENTREE := 100.0
 ## Au-delà, on retire. L'écart avec l'entrée évite les va-et-vient à la limite.
 const RAYON_SORTIE := 115.0
+## Au-delà, ce qui est chargé mais tranquille ne calcule plus rien : ni
+## déplacement, ni animation. La distance seule compte, jamais la caméra.
+const RAYON_ACTIF := 40.0
 
 
 ## Faut-il que l'élément soit chargé, à cette distance du joueur, sachant
