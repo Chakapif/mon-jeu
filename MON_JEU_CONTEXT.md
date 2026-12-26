@@ -43,6 +43,7 @@ Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise
 | W / S | avancer dans le cap du héros / reculer sans se retourner, à 65 % de la vitesse |
 | Q / E | pas chassé gauche / droite |
 | A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas chassé |
+| Maj (maintenue) | marcher au lieu de courir (2,5 m/s, provisoire, `vitesse_marche` du nœud Player) |
 | Espace | sauter |
 | Clic gauche maintenu | tourner la caméra autour du héros, qui garde son cap (n'attaque plus, issue #95) |
 | Clic droit maintenu | tourner la caméra et le héros ensemble |
