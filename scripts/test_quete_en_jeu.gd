@@ -154,7 +154,7 @@ func _tester_clic_droit() -> void:
 	_dialogue.fermer()
 	var ennemi: Node3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	var poste := ennemi.global_position
-	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	ennemi.set_physics_process(false)  # "process_mode" retirerait son corps
 	# À l'opposé du PNJ, pour qu'il ne soit pas devant.
 	var oppose := _joueur.global_position - _pnj.global_position
 	ennemi.global_position = _joueur.global_position \
@@ -166,7 +166,7 @@ func _tester_clic_droit() -> void:
 	_verifier(cliques == [ennemi] and not _dialogue.est_ouvert(),
 		"personnage_clique : un ennemi, sans dialogue %s" % [cliques])
 	ennemi.global_position = poste
-	ennemi.process_mode = Node.PROCESS_MODE_INHERIT
+	ennemi.set_physics_process(true)
 	_dialogue.personnage_clique.disconnect(noter)
 
 
@@ -213,10 +213,10 @@ func _tester_chasse() -> void:
 	autre.position = Vector3(20.0, 0.0, -5.0)
 	_scene.get_node("Ennemis").add_child(autre)
 
-	var victimes := {}  # nom du nœud -> nombre de morts
+	var reapparu_tue := false
 	var identifiants := {}
 	var mort_faite := false
-	var premier := ""
+	var premier_poste := Vector3.INF  # poste du premier squelette du monde abattu
 	while _quetes.progres(QUETE) < 10:
 		if _quetes.progres(QUETE) == 3 and not mort_faite:
 			mort_faite = true
@@ -227,26 +227,34 @@ func _tester_chasse() -> void:
 		if _quetes.progres(QUETE) == 9 and _hud.panneau_ouvert == null:
 			await _appuyer(KEY_J)
 		var cible: Node3D
-		if _quetes.progres(QUETE) == 2 and premier != "":
+		var second_tour: bool = _quetes.progres(QUETE) == 2 and premier_poste != Vector3.INF
+		if second_tour:
 			# Le premier squelette du monde abattu, une fois revenu, une seconde fois.
-			cible = await _attendre_retour(premier)
+			cible = await _attendre_retour(premier_poste)
 		else:
 			cible = await _prochain_squelette()
 		if cible == null:
+			print("     aucune cible à %d / 10, joueur en %s" % [_quetes.progres(QUETE), _joueur.global_position])
 			break
 		var avant := _quetes.progres(QUETE)
+		var poste := cible.global_position
+		var nom_cible := String(cible.name)
+		var id_cible: String = cible.id_pnj
 		if not await _tuer(cible):
+			print("     pas tué : %s en %s, joueur en %s" % [nom_cible,
+				cible.global_position if is_instance_valid(cible) else "?", _joueur.global_position])
 			break
-		victimes[cible.name] = victimes.get(cible.name, 0) + 1
-		if premier == "" and cible.id_pnj != "test_squelette_mage":
-			premier = cible.name
-		identifiants[cible.id_pnj] = true
-		print("     %s (%s) tué : %d / 10, niveau %d" % [cible.name, cible.id_pnj,
+		if second_tour:
+			reapparu_tue = true
+		if premier_poste == Vector3.INF and id_cible != "test_squelette_mage":
+			premier_poste = poste
+		identifiants[id_cible] = true
+		print("     %s (%s) tué : %d / 10, niveau %d" % [nom_cible, id_cible,
 			_quetes.progres(QUETE), _personnage.obtenir_niveau()])
 		if _quetes.progres(QUETE) == avant:
 			break
 	_verifier(_quetes.progres(QUETE) == 10, "10 squelettes tués au combat")
-	_verifier(victimes.values().any(func(n): return n > 1), "dont au moins un réapparu, tué une seconde fois")
+	_verifier(reapparu_tue, "dont au moins un réapparu, tué une seconde fois")
 	_verifier(identifiants.size() >= 2, "identifiants différents comptés : %s" % [identifiants.keys()])
 	_verifier(_personnage.obtenir_niveau() == 11, "niveau après les 10 squelettes : %d" % _personnage.obtenir_niveau())
 	var ouvert := _textes_journal()
@@ -261,12 +269,7 @@ func _tester_retour() -> void:
 	# Les squelettes ne gênent plus le retour.
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.set_physics_process(false)
-	# Par le couloir dégagé : en ligne droite, un arbre barre le chemin.
-	var etape := Node3D.new()
-	_scene.add_child(etape)
-	etape.global_position = Vector3(4.0, 0.0, -0.7)
-	await _aller_vers(etape, 1.0)
-	etape.free()
+	await _teleporter(_scene.get_node("SpawnPoint").global_position)
 	_verifier(await _aller_vers(_pnj, 2.5), "revenu près du PNJ : %.1f m" % _distance(_pnj))
 	var niveau := _personnage.obtenir_niveau()
 	await _parler()
@@ -396,33 +399,49 @@ func _prochain_squelette() -> Node3D:
 			return meilleur
 		if essai == 0:
 			# Ils ne reviennent pas tant qu'on reste près de leur poste.
-			await _aller_vers(_pnj, 3.0)
+			await _teleporter(_scene.get_node("SpawnPoint").global_position)
 		await _attendre(1.0)  # réapparition
 	return null
 
 
-## Le squelette [param nom_noeud] revenu à son poste, ou null. Il faut s'en
-## éloigner pour qu'il revienne.
-func _attendre_retour(nom_noeud: String) -> Node3D:
-	await _aller_vers(_pnj, 3.0)
+## Le squelette revenu à [param poste], ou null. Il faut s'en éloigner (10 m)
+## pour qu'il revienne, sans aller si loin qu'il ne soit plus chargé.
+func _attendre_retour(poste: Vector3) -> Node3D:
+	await _teleporter(poste + Vector3(0.0, 0.0, 20.0))
 	for essai in 120:
-		var ennemi := _scene.get_node_or_null("Ennemis/" + nom_noeud) as Node3D
-		if ennemi != null and ennemi.est_vivant():
-			return ennemi
+		for ennemi in get_nodes_in_group("ennemis"):
+			var ecart: Vector3 = ennemi.global_position - poste
+			if ennemi.est_vivant() and Vector2(ecart.x, ecart.z).length() < 3.0:
+				return ennemi
+		_personnage.restaurer_tout()
 		await _attendre(1.0)
 	return null
 
 
+## Les squelettes sont n'importe où et les arbres barrent les lignes droites :
+## on arrive à côté par téléportation, puis on frappe comme un joueur. Si un
+## décor gêne, on essaie par un autre côté.
 func _tuer(cible: Node3D) -> bool:
-	var limite := 40
-	while cible.est_vivant() and limite > 0:
-		limite -= 1
-		if _distance(cible) > 1.5:
-			await _aller_vers(cible, 1.4, 20.0)
-		_personnage.restaurer_tout()  # ce n'est pas le combat qu'on teste
-		await _appuyer(KEY_1)
-		await _attendre(0.6)
-	return not cible.est_vivant()
+	for essai in 8:
+		if not is_instance_valid(cible) or not cible.est_vivant():
+			break
+		var cote := Vector3(0.0, 0.0, 2.5).rotated(Vector3.UP, essai * TAU / 8.0)
+		await _teleporter(cible.global_position + cote)
+		for coup in 8:
+			if not is_instance_valid(cible) or not cible.est_vivant():
+				break
+			await _viser(cible)
+			await _aller_vers(cible, 1.4, 2.0)
+			_personnage.restaurer_tout()  # ce n'est pas le combat qu'on teste
+			await _appuyer(KEY_1)
+			await _attendre(0.6)
+	return not is_instance_valid(cible) or not cible.est_vivant()
+
+
+func _teleporter(ou: Vector3) -> void:
+	_joueur.global_position = ou + Vector3(0.0, 0.3, 0.0)
+	_joueur.velocity = Vector3.ZERO
+	await _attendre(0.3)
 
 
 func _attendre(secondes: float) -> void:
