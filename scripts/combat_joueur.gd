@@ -201,6 +201,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_dash_restant = 0.0
 	_cible = null
 	get_tree().call_group("projectiles_joueur", "queue_free")
+	get_tree().call_group("projectiles_ennemis", "queue_free")
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
