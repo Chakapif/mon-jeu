@@ -57,6 +57,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			emplacements.append({
 				"nom": sort.nom, "cout_mana": sort.cout_mana,
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
+				"icone": Catalogue.obtenir_capacite(id_sort).get("icone", ""),
 			})
 	return emplacements
 

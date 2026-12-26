@@ -1,5 +1,5 @@
 # MON JEU 3D — FICHIER DE CONTEXTE COMPLET (handoff IA)
-Dernière mise à jour : 2026-12-26 (remis en accord avec `main` après le lac, le combat et l'interface)
+Dernière mise à jour : 2026-12-26 (remis en accord avec `main` après les capacités, le contournement, les niveaux et les icônes)
 Projet : `C:\Users\Bachibouzouk\mon-jeu` (Windows) — ouvert aussi depuis WSL en `/home/ghost/project/mon-jeu` (Claude Code), voir §17.
 GitHub : https://github.com/Chakapif/mon-jeu (dépôt **public**, branche `main`)
 Ce fichier est autonome : une autre IA peut le lire seule et continuer le projet.
@@ -24,15 +24,15 @@ Un ❓ signale un point qu'on n'a pas pu vérifier dans le dépôt.
 ## 1. RÉSUMÉ DU PROJET
 
 Prototype de **monde 3D explorable**, style cartoon inspiré de WoW, **solo**, sous **Godot 4.8** avec **GDScript**. C'est un prototype pour trancher des questions de game design : la V1 sera réécrite en C++ avec Unreal Engine (voir `README.md`).
-Assets : **KayKit uniquement** (CC0), aucun modèle 3D généré. Code sous licence AGPLv3.
+Modèles : **KayKit uniquement** (CC0), aucun modèle 3D généré. Icônes : [game-icons.net](https://game-icons.net) (CC BY 3.0, auteurs à citer, voir `assets/icones/CREDITS.md`). Code sous licence AGPLv3.
 
 **Ce qui existe dans `main` :**
 - Monde : terrain unique 500×500 avec **lac et rivière**, murs invisibles à ±245 m, chevalier animé, caméra 3e personne, forêts (50 arbres proches, 450 lointains), rochers et buissons sur les collines, château ×10.
-- **Combat** : attaque au clic gauche, 4 ennemis **squelettes** près du château, points de vie, mana, régénération, mort et retour au spawn.
-- **Interface** : barres de vie et de mana, barre de 4 capacités (affichage seulement), panneaux Journal, Sac et Profil.
+- **Combat** : attaque au clic gauche, 4 capacités, 4 ennemis **squelettes** près du château (ils contournent les obstacles), expérience et niveaux (60 au maximum), points de vie, mana, régénération, mort et retour au spawn.
+- **Interface** : barres de vie et de mana, barre de 4 capacités avec icônes, barre d'expérience, panneaux Journal, Sac et Profil.
 - **Données** : catalogue JSON, modèle de personnage, inventaire, équipement, quêtes, sauvegarde (écrits, mais en partie pas encore utilisés par le jeu).
 
-**Ce qui n'existe pas encore en jeu :** ramassage d'objets, PNJ, dialogue, quêtes jouables, sauvegarde automatique, les 4 capacités de la barre, menu, sons, export.
+**Ce qui n'existe pas encore en jeu :** ramassage d'objets, PNJ, dialogue, quêtes jouables, sauvegarde automatique, menu, écran de crédits, sons, export.
 
 Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise à jour). D’après `TODO.md`, personne n'a encore **regardé** en jeu le combat, l'interface ni les ombres réduites.
 
@@ -48,10 +48,11 @@ Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise
 | Clic droit maintenu | tourner la caméra |
 | Molette | zoom |
 | B / C / J | sac / profil / journal |
-| 1 à 4 | cases de la barre de capacités (sans effet aujourd'hui) |
+| M | carte (bouton et signal prêts, la carte reste à faire) |
+| 1 à 4 (ou clic sur la case) | lancer la capacité |
 | Échap | fermer les panneaux |
 
-`J` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**.
+`J`, `M` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**.
 
 ---
 
@@ -136,7 +137,6 @@ La feuille de route est dans **`ROADMAP.md`** (l'ancienne copie qui était ici a
 mon-jeu/
 ├── project.godot          (table d'entrées, autoloads Debug, Joueur, Sauvegarde)
 ├── README.md, ROADMAP.md, TODO.md, AGENTS.md, MON_JEU_CONTEXT.md, LICENSE
-├── _tmp_terrain_B_gen.gd  (ancien générateur du lac : NE PAS LANCER, voir §10)
 ├── scenes/
 │   ├── main.tscn          (scène principale)
 │   ├── player.tscn        (chevalier, caméra, composants de combat)
@@ -150,10 +150,10 @@ mon-jeu/
 ├── outils/                (terrain et vérifications)
 ├── scenarios/             (scénarios de pilotage, voir TODO.md)
 ├── docs/                  (compte rendu de mesure de performance)
-└── assets/kaykit/         (adventurers, forest, medieval, skeletons, dungeon)
+└── assets/                (kaykit/ : adventurers, forest, medieval, skeletons, dungeon ; icones/)
 ```
 
-Supprimés, ne pas les chercher : `scenes/collines.tscn`, `scenes/chemin.tscn`, `_tmp_terrain_A_gen.gd` (et sa copie `outils/terrain_A_gen.gd`).
+Supprimés, ne pas les chercher : `scenes/collines.tscn`, `scenes/chemin.tscn`, `_tmp_terrain_A_gen.gd` (et sa copie `outils/terrain_A_gen.gd`), `_tmp_terrain_B_gen.gd`.
 
 **Ne pas supprimer les fichiers `.gdignore`** des dossiers `fbx/`, `obj/`, `dae/` : sans eux Godot importe des centaines de fichiers inutiles.
 
@@ -185,7 +185,8 @@ Player (CharacterBody3D, player.gd, capsule r=0.35 h=1.7)
 ├── StatsVitales (stats_vitales_joueur.gd)
 ├── Regeneration (regeneration.gd)
 ├── RetourAuSpawn (retour_au_spawn.gd)
-└── CombatJoueur (combat_joueur.gd)
+├── CombatJoueur (combat_joueur.gd)
+└── Progression (progression_joueur.gd)
 ```
 - `player.gd` : vitesse 5 m/s, saut 7.5, gravité 18. Animations `Idle_A`, `Walking_A`, `Running_A`, `Jump_Full_Short`. Seul le nœud `Knight` tourne ; le pas chassé ne l'oriente pas.
 - `camera_rig.gd` : pivot A/D (2,5 rad/s), clic droit, zoom de 2 à 8 m, pitch de −60° à +20°.
@@ -194,9 +195,19 @@ Player (CharacterBody3D, player.gd, capsule r=0.35 h=1.7)
 - **Ressource : une seule, la « mana »** (issue #7), pas d'énergie pour l'instant.
 - **Classe du joueur : « MJ »**, classe de test pour développeur : 100 PV, 1000 de mana (`scripts/bdd/data/classes.json`). Pas équilibrée.
 - Clic gauche : frappe l'ennemi vivant le plus proche à portée et tourne le chevalier vers lui. Le coup coûte **10 de mana, même dans le vide** (`capacites.json`, « coup rapide »). Animation `1H_Melee_Attack_Chop`.
+- **4 capacités** (touches 1 à 4 ou clic sur la case), aux valeurs **provisoires** (issue #8) :
+
+| Capacité | Mana | Recharge | Effet |
+|---|---|---|---|
+| Coup rapide | 10 | 0,8 s | 25 de dégâts, portée 2,4 m |
+| Coup puissant | 25 | 4 s | 50 de dégâts, portée 2,4 m |
+| Dash | 15 | 3 s | avance de 4 m (`Dodge_Forward`) |
+| Lancer de poignards | 20 | 2 s | 15 de dégâts, portée 12 m, un poignard |
+
+- **Niveaux** (`niveaux.json`, **provisoire**, issue #47) : 60 au maximum, 50 d'expérience par ennemi tué, niveau 2 à 100. Les gains de PV, mana et dégâts sont à 0. Les 4 squelettes ne réapparaissent pas : en jeu on atteint au mieux le niveau 2.
 - Régénération : après 5 s sans perdre de PV ni de mana, +5 PV et +5 mana par seconde.
 - À 0 PV : retour au `SpawnPoint`, tout au maximum, rien de perdu. Les ennemis s'arrêtent sur place et gardent leurs PV.
-- Ennemis (`ennemi.gd`, modèle `Skeleton_Warrior.glb`) : repos → poursuite → attaque, plus « touché » et « mort ». Un coup reçu annule leur coup en cours. Ils n'abandonnent jamais la poursuite. Pas de recherche de chemin : ils longent un instant l'obstacle qui les freine, un grand mur peut les arrêter.
+- Ennemis (`ennemi.gd`, modèle `Skeleton_Warrior.glb`) : repos → poursuite → attaque, plus « touché » et « mort ». Un coup reçu annule leur coup en cours. Ils n'abandonnent jamais la poursuite. Ils contournent murs, arbres et décors grâce à une carte des chemins calculée à chaque lancement (`navigation_ennemis.gd`) ; l'eau n'est pas un obstacle.
 
 Réglages provisoires (variables `@export`, issue #11) :
 
@@ -204,7 +215,7 @@ Réglages provisoires (variables `@export`, issue #11) :
 |---|---|---|
 | PV | 75 | 100 |
 | Dégâts par coup | 6 | 25 |
-| Temps entre deux coups | 1,6 s | 0,7 s |
+| Temps entre deux coups | 1,6 s | 0,8 s |
 | Délai avant l'impact | 0,6 s | 0,6 s |
 | Portée | 1,6 m | 2,4 m |
 | Vitesse | 3,5 m/s | 5 m/s |
@@ -214,19 +225,19 @@ Les animations de combat sont copiées par `animations_kaykit.gd` depuis les `.g
 
 ### Interface (`hud.tscn`, `hud.gd`)
 - En haut à gauche : barres de vie et de mana, branchées sur le joueur.
-- En bas au centre : 4 cases de capacités (Coup rapide, Coup puissant, Dash, Lancer de poignards) avec leur coût. **Elles ne déclenchent rien** : le signal `sort_demande` n'a aucun abonné. Le coup rapide passe seulement par le clic gauche.
-- En bas à droite : boutons Journal, Sac, Profil. Sac et journal sont vides, l'équipement aussi.
+- En bas au centre : 4 cases de capacités (numéro, icône, coût en mana ou recharge ; le nom est en info-bulle). Dessous, la barre d'expérience et le niveau (`barre_experience.gd`), pleine au niveau 60. Une montée de niveau affiche « Niveau N » pendant 2 s.
+- En bas à droite : boutons Journal, Sac, Profil et Carte, avec leur icône. Carte et la touche M ferment le panneau ouvert et émettent `hud.carte_demandee` ; un panneau qui s'ouvre émet `hud.panneau_ouvert_change`. Sac et journal sont vides, l'équipement aussi.
 - Les panneaux lisent l'autoload `Joueur` via `fournisseur_donnees_personnage_joueur.gd`.
 
 ### Données (`scripts/README_donnees.md`, `scripts/bdd/README.md`)
-- **Catalogue** (`catalogue.gd`, JSON dans `scripts/bdd/data/`) : `classes.json` et `capacites.json` servent au jeu ; `objets`, `sorts`, `pnjs`, `dialogues` (500, 100, 50, 200 entrées) sont des **données d'essai générées**, pas du contenu de jeu.
+- **Catalogue** (`catalogue.gd`, JSON dans `scripts/bdd/data/`) : `classes.json`, `capacites.json` et `niveaux.json` servent au jeu ; `objets`, `sorts`, `pnjs`, `dialogues` (500, 100, 50, 200 entrées) sont des **données d'essai générées**, pas du contenu de jeu.
 - **Modèle** : `personnage.gd` (PV, mana, classe, équipement, sorts), `joueur.gd` (+ inventaire et quêtes), `inventaire.gd`, `equipement.gd`, `carnet_sorts.gd`, `gestionnaire_quetes.gd`.
-- **Sauvegarde** (`sauvegarde.gd`, `user://sauvegarde.json`, version 2) : testée, mais **le jeu ne l'appelle jamais**.
+- **Sauvegarde** (`sauvegarde.gd`, `user://sauvegarde.json`, version 3) : testée, mais **le jeu ne l'appelle jamais**.
 
 ### scenes/terrain.tscn
 `Sol` (maillage + collision, grille 201×201 tous les 2,5 m, x et z de −250 à +250), `Eau` (shader `scripts/eau.gdshader`, niveau −0,6 m, sans collision), `MursInvisibles` (4 murs à ±245 m, 120 m de haut). Lac autour de (100, −105), rivière vers le bord nord près de (190, −250). Montagnes sur les bords.
 
-**Pour changer le terrain** : éditer `outils/terrain_modifications.json`, puis régénérer. La source de vérité est `outils/terrain_source.csv` + ce JSON. Mode d'emploi : `outils/README_terrain.md` (son paragraphe « shader d'eau pas encore là » est périmé, le shader est là).
+**Pour changer le terrain** : éditer `outils/terrain_modifications.json`, puis régénérer. La source de vérité est `outils/terrain_source.csv` + ce JSON. Mode d'emploi : `outils/README_terrain.md`.
 
 ### scenes/chateau.tscn (15 StaticBody3D)
 
@@ -317,7 +328,7 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 14. **Tuiles Medieval = 2×2 m, pas 4×4** : bande beige 0.35 m → pas un chemin.
 15. **Échelle KayKit** : Adventurers et Medieval à échelles natives incompatibles (chevalier 2.54 m vs mur 1.15 m) → château scalé ×10.
 16. **Il n'y a plus de sol 300×300** : le terrain fait 500×500 et les murs de 1.9.4 sont **déjà posés** à ±245.
-17. **Ne jamais lancer `_tmp_terrain_B_gen.gd`** : il écraserait le terrain actuel. Utiliser `outils/` (voir §8).
+17. **Ne pas ressortir les anciens générateurs `_tmp_terrain_*` de l'historique** : ils écraseraient le terrain actuel. Utiliser `outils/` (voir §8).
 18. **OpenCode v2** : agent via `Tab`, ou `/agents`. Vérifier l'agent sélectionné en bas à gauche.
 19. **`Free usage exceeded`** (OpenCode) : attendre ~01:00 heure suisse, changer de modèle ou faire à la main. Pas de VPN.
 20. **Big Pickle** : quota ~5 messages, cooldown jusqu'à 24 h. À utiliser en dernier recours.
@@ -327,14 +338,14 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 24. **`forest_far.tscn` : MultiMesh et StaticBody3D doivent rester en phase.** La correspondance est l'ordre du fichier (instance *k* ↔ `TreeFar_{k+1:03d}`). Toute modification de position doit toucher les deux, sinon la collision ne sera plus là où l'arbre se voit.
 25. **Ne pas supprimer les `.gdignore`** des dossiers `fbx/`, `obj/`, `dae/` : ils évitent l'import de 1097 fichiers inutiles et 694 warnings.
 26. **Worktree neuf** : lancer `godot --headless --import --path .` avant toute mesure, sinon des scènes manquent au chargement.
-27. **Godot réécrit des choses à la génération** : `generer_terrain.gd` change les `unique_id` de `terrain.tscn` à chaque lancement.
+27. **Génération du terrain stable** : deux lancements de `generer_terrain.gd` donnent des fichiers identiques. Un `git diff` après génération signale un vrai changement.
 28. **Pente maximale 45°** : au-delà le joueur ne peut plus marcher. La rivière est déjà près de cette limite au coin nord.
 
 ---
 
 ## 11. HISTORIQUE DES DÉCISIONS
 
-- **KayKit uniquement** (CC0) pour cohérence visuelle.
+- **KayKit uniquement** (CC0) pour les modèles, par cohérence visuelle.
 - **Clavier QWERTZ suisse** → touches physiques, aujourd'hui dans la table d'entrées : W/S, Q/E, A/D, B/C/J.
 - **Pas de RPG** avant que le monde de base soit prêt (levé : le combat et l'interface sont là).
 - **Swarm abandonné** (quota épuisé, plugin v1 incompatible v2) → Build + mode direct.
@@ -356,9 +367,11 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 - **Terrain** : source de vérité versionnée dans `outils/`, plus de script qui régénère tout.
 - **Une seule ressource, la « mana »**, jusqu'aux vraies classes ; classe de test « MJ » (issue #7). La magie existera un jour.
 - **4 cases de capacités** quel que soit le personnage (issues #7 et #8).
+- **Icônes toutes faites** (game-icons.net) plutôt que dessinées.
+- **Niveau maximum : 60.**
 - **Ennemis** : des squelettes, avec l'attaque `1H_Melee_Attack_Chop`.
 - **Données** : dictionnaires chargés depuis du JSON (`scripts/bdd/README.md`, `ECHELLE.md`).
-- **Code sous AGPLv3** ; les assets restent en CC0.
+- **Code sous AGPLv3** ; les modèles KayKit restent en CC0, les icônes en CC BY 3.0.
 
 ---
 
@@ -368,11 +381,11 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 
 ### Vérifier sans lancer le jeu
 ```bash
-outils/verifier.sh                                                  # import, scène, démarrage, tests, syntaxe
-godot --headless --path . --script res://outils/verifier_monde.gd    # géométrie (pas lancé par verifier.sh)
+outils/verifier.sh                                                  # import, scène, démarrage, tests, syntaxe, géométrie
+godot --headless --path . --script res://outils/verifier_monde.gd    # géométrie seule, avec le détail
 godot --headless --path . --script res://outils/verifier_terrain.gd  # terrain, avant toute régénération
 ```
-`verifier.sh` lance tous les `test_*.gd` : `scripts/test_combat.gd` (combat, interface, mort), `scripts/test_donnees.gd` (modèle et sauvegarde), `scripts/bdd/test_catalogue.gd` (catalogue). `GODOT_BIN=...` indique le binaire. Détails : `outils/README_verification.md`.
+`verifier.sh` lance tous les `test_*.gd` (dans `scripts/` et `scripts/bdd/` : combat, capacités, contournement, niveaux, barre d'expérience, données, catalogue). `GODOT_BIN=...` indique le binaire. Détails : `outils/README_verification.md`.
 
 ### Outils de debug
 Inactifs sans `--debug` : journal, pilotage du jeu (`--agent-port=`, `--scenario=`) et banc d'essai (`--bench`). Voir `scripts/README_debug.md`. Les performances avec fenêtre n'ont jamais pu être mesurées (`docs/`).
