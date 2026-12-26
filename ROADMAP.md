@@ -2,7 +2,8 @@
 
 Préparée avec Claude le 25 décembre 2026.
 Mise à jour le 2026-12-26 : **étape 1.8 terminée**, terrain remplacé par un terrain unique 500×500 (`636a1e3` — l'ancien terrain de collines et le sol plat sont caducs), 1.8e finalement faite (collisions sur la forêt lointaine), **1.9.4 déjà faite** (murs invisibles à ±245, en avance, par effet de bord du terrain 500×500).
-État détaillé et mesures dans `MON_JEU_CONTEXT.md`.
+Mise à jour après le combat : **étape 2.5 faite** (avant son tour), 1.9, 2.1 et 2.6 entamées. Lac, rivière et interface ajoutés hors roadmap. Légende : ✅ fait.
+État détaillé dans `MON_JEU_CONTEXT.md`.
 
 ## La routine à suivre à chaque étape
 
@@ -19,7 +20,7 @@ Message à coller au début de chaque demande :
 
 ## Étape 0 — Sauvegarder en ligne — TERMINÉE
 
-Dépôt privé : https://github.com/Chakapif/mon-jeu
+Dépôt (aujourd'hui public) : https://github.com/Chakapif/mon-jeu
 Branche `main` synchronisée avec `origin/main`. `git push` fonctionne (auth via Git Credential Manager, mémorisée).
 
 ## Étape 1.8 — La forêt dense (450 arbres) — ✅ TERMINÉE
@@ -44,7 +45,13 @@ Test F5 réel du 2026-12-26 : forêt visible, aucun arbre dans le château (marg
 
 **`collines.tscn` et `chemin.tscn` ont été supprimés** le 2026-12-26 (branche `chantier-nettoyage`, décision utilisateur « on ne garde que ce qui sert »). Le script générateur temporaire qui a produit ce terrain v2, `_tmp_terrain_A_gen.gd` (541 lignes), a d'abord été déplacé vers `outils/terrain_A_gen.gd`, puis supprimé définitivement une fois confirmé qu'il dépendait d'un fichier `_tmp_old_heights.json` n'ayant jamais existé dans l'historique git — le garder aurait fait croire à une reproductibilité qui n'existe pas. Détails et numéros de commit dans `MON_JEU_CONTEXT.md` §8/§11.
 
+## Étape « lac et interface » — ✅ FAITE (hors roadmap initiale)
+
+Lac et rivière creusés dans le terrain (berges de la gorge adoucies ensuite, issue #34 ouverte). Barres de vie et de mana, barre de 4 capacités (encore sans effet), panneaux Journal, Sac et Profil.
+
 ## Étape 1.9 — Finitions du monde — ⬅️ PROCHAINE
+
+Entamé : 200 rochers et buissons sont posés sur les collines (`scenes/decors_collines.tscn`) ; la forêt n'en a pas reçu de nouveaux.
 
 **Le point 4 (murs invisibles) est déjà fait** — voir « Étape terrain » ci-dessus, bornes mesurées ±245 m. Ne pas le refaire.
 
@@ -52,13 +59,15 @@ Test F5 réel du 2026-12-26 : forêt visible, aucun arbre dans le château (marg
 2. Ajouter de l'herbe décorative en MultiMesh.
 3. Refaire éventuellement le chemin avec des bandes plates beiges de 3 m de large (`BoxMesh` 3x0.05x3, Y=0.01, sans collision).
 4. ~~Empêcher de sortir de la carte avec des murs invisibles aux bords du sol~~ — ✅ **FAIT** (`636a1e3`), bornes mesurées **x, z ∈ [-245, +245]** (hauteur 120 m).
-5. ~~Donner au matériau du terrain une teinte légèrement différente du sol plat~~ — **probablement caduc** : le terrain 500×500 a déjà une couleur par sommet selon la pente/hauteur (herbe/terre/roche, 3588 couleurs distinctes mesurées), ce n'est plus une teinte unique. **À confirmer visuellement en jeu** (non revérifié dans cette revue).
+5. ~~Donner au matériau du terrain une teinte légèrement différente du sol plat~~ — **probablement caduc** : le terrain 500×500 a déjà une couleur par sommet selon la pente/hauteur (herbe/terre/roche, 3588 couleurs distinctes mesurées), ce n'est plus une teinte unique. **À confirmer visuellement en jeu** ❓ (issue #4 ouverte).
 
 **Avant toute retouche de la forêt** : lire les pièges 21 à 25 de `MON_JEU_CONTEXT.md` (sérialisation `Transform3D` par lignes, contraintes à tester sur le houppier et non sur le centre, synchronisation MultiMesh ↔ StaticBody3D).
 
 Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut gênant (déjà vrai pour la chute, grâce aux murs invisibles). Une retouche par commit.
 
 ## Étape 2.1 — Inventaire simple
+
+Entamé : la liste d'objets (`scripts/inventaire.gd`) et un panneau « Sac » existent (touche **B**, qui remplace **I** ; **E** sert désormais au pas chassé). Pas encore d'objet à ramasser.
 
 1. Créer une liste d'objets dans un script séparé (nom et quantité).
 2. Afficher un panneau ouvert et fermé avec la touche **I**.
@@ -94,20 +103,24 @@ Test : on peut parler plusieurs fois de suite sans rester bloqué.
 
 Test : la quête se fait du début à la fin, et la récompense n'est donnée qu'une fois.
 
-## Étape 2.5 — Combat de base
+## Étape 2.5 — Combat de base — ✅ FAITE
+
+Testée sans fenêtre ; reste à essayer en jouant (`TODO.md`).
 
 À découper absolument, une partie à la fois.
 
-1. Points de vie du joueur et barre à l'écran.
-2. Un ennemi immobile avec des points de vie.
-3. Attaque au clic gauche (vérifier d'abord quelle animation d'attaque est disponible).
-4. Dégâts, animations `Hit_A` et `Death_A`.
-5. L'ennemi poursuit puis attaque le joueur.
-6. Mort du joueur et retour au spawn.
+1. ✅ Points de vie du joueur et barre à l'écran.
+2. ✅ Un ennemi immobile avec des points de vie.
+3. ✅ Attaque au clic gauche (vérifier d'abord quelle animation d'attaque est disponible).
+4. ✅ Dégâts, animations `Hit_A` et `Death_A`. *(Fait avec `Hit_B` et `Death_A`, sur les ennemis.)*
+5. ✅ L'ennemi poursuit puis attaque le joueur.
+6. ✅ Mort du joueur et retour au spawn.
 
 Test : on peut gagner et perdre, sans erreur.
 
 ## Étape 2.6 — Sauvegarde de la partie
+
+Entamé : `scripts/sauvegarde.gd` existe et il est testé, mais le jeu ne sauvegarde et ne charge encore rien.
 
 1. Enregistrer la position, les points de vie, l'inventaire et l'état de la quête dans `user://`.
 2. Charger au démarrage.
