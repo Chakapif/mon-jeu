@@ -138,6 +138,7 @@ func suivre(corps: CharacterBody3D) -> void:
 			return
 		if position_valide(corps, _position_relue):
 			corps.global_position = _position_relue
+			corps.reset_physics_interpolation()  # pas de glissade depuis le départ
 		else:
 			push_warning("sauvegarde.gd : position enregistrée invalide %s, retour au départ" % _position_relue)
 		_position_relue = null
