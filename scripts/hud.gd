@@ -99,11 +99,6 @@ var panneau_ouvert: Panel = null
 func _ready() -> void:
 	fournisseur_donnees = BouchonDonnees.new()
 
-	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
-	# cases et les boutons : elle se décale alors vers la gauche.
-	$Racine.resized.connect(_placer_barre_sorts)
-	barre_actions.resized.connect(_placer_barre_sorts)
-
 	stats_vitales.pv_change.connect(_sur_pv_change)
 	stats_vitales.mana_change.connect(_sur_mana_change)
 	_sur_pv_change(stats_vitales.pv_courants, stats_vitales.pv_max)
