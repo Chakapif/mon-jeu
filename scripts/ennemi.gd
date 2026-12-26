@@ -17,7 +17,8 @@ extends "res://scripts/pnj.gd"
 ##   ATTAQUE    frappe toutes les "cadence_attaque" -'
 ##
 ##   TOUCHE     courte réaction quand il est frappé, puis POURSUITE
-##   MORT       à 0 point de vie : tombe, reste au sol, ne bloque plus
+##   MORT       à 0 point de vie : tombe, ne bloque plus ; s'il réapparaît, le
+##              corps disparaît et un nouveau revient (voir reapparition.gd)
 ##
 ## Pour contourner murs et arbres, l'ennemi suit le
 ## chemin donné par navigation_ennemis.gd. Sans chemin, il va tout droit ; et
@@ -26,6 +27,7 @@ extends "res://scripts/pnj.gd"
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT }
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Reapparition := preload("res://scripts/reapparition.gd")
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
@@ -39,11 +41,14 @@ var vitesse: float              # m/s (le joueur fait 5 : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
 var experience_donnee: int      # expérience gagnée par le joueur quand il meurt
+var reapparition: float         # secondes avant le retour (0 = jamais)
+var duree_cadavre: float        # secondes avant que le corps disparaisse
 var gravite: float = 18.0
 
 var etat: Etat = Etat.REPOS
 
 var _joueur: Node3D
+var _poste: Transform3D   # là où il a été posé, et où il reviendra
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
 var _impact_dans := -1.0  # temps restant avant que le coup parti touche (-1 = aucun)
 var _reaction := 0.0
@@ -77,6 +82,9 @@ func _ready() -> void:
 	duree_reaction = donnees["duree_reaction"]
 	niveaux_donnes = donnees["niveaux_donnes"]
 	experience_donnee = donnees["experience_donnee"]
+	reapparition = donnees["reapparition"]
+	duree_cadavre = donnees["duree_cadavre"]
+	_poste = transform
 	_navigation = Navigation.pour(self)
 
 
@@ -216,6 +224,8 @@ func _mourir() -> void:
 	# Plus de physique, plus de collision : le corps reste là sans bloquer.
 	set_physics_process(false)
 	collision.set_deferred("disabled", true)
+	if reapparition > 0.0:
+		Reapparition.prevoir(self, _poste)
 
 
 func _changer_etat(nouvel_etat: Etat) -> void:

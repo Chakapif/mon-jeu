@@ -25,6 +25,8 @@
 		"duree_reaction": 0.25,
 		"niveaux_donnes": 1,
 		"experience_donnee": 0,
+		"reapparition": 60.0,
+		"duree_cadavre": 8.0,
 		"butin_table": [],
 		"dialogue_id": ""
 	}

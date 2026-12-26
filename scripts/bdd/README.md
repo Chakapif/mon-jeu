@@ -42,7 +42,8 @@ Un ennemi est un PNJ dont l'`attitude` est `"hostile"`. Aucun code à écrire :
    écrire cet `id` dans son champ **Id Pnj**.
 
 Dans l'entrée : `niveaux_donnes` et `experience_donnee` sont ce que le joueur
-gagne en le tuant.
+gagne en le tuant ; `reapparition` est le délai de retour en secondes (0 =
+jamais), `duree_cadavre` le temps avant que le corps disparaisse.
 
 Un PNJ sans combat (marchand) : `"attitude": "neutre"` ou `"amical"`, sans
 aucune valeur de combat, avec la scène `scenes/pnj.tscn`.
