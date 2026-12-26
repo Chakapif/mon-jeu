@@ -91,12 +91,13 @@ func _distance(a: Node3D, b: Node3D) -> float:
 func _tester_poursuite(nom: String, depart: Vector3, cible: Vector3, delai: float,
 		preparer := Callable()) -> void:
 	await _charger(preparer)
-	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	for autre in _ennemis:
 		if autre != e:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
 	_joueur.global_position = _sol(cible)
 	e.global_position = _sol(depart)
+	e.poste = e.global_position  # posé ici : sinon il abandonne, loin de chez lui
 	var temps := 0.0
 	while _distance(e, _joueur) > e.portee_attaque and temps < delai:
 		await physics_frame
@@ -130,6 +131,7 @@ func _mesurer_cout() -> void:
 	var departs := [Vector3(80, 0, -36), Vector3(75, 0, -37), Vector3(85, 0, -36), Vector3(90, 0, -37)]
 	for i in 4:
 		_ennemis[i].global_position = _sol(departs[i])
+		_ennemis[i].poste = _ennemis[i].global_position
 		_ennemis[i].set_physics_process(false)
 	var total := 0
 	var pire := 0
