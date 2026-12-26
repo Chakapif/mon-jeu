@@ -55,6 +55,13 @@ La seule classe aujourd'hui est **`mj`** (maître du jeu). C'est une classe de
 mise au point pour le développeur, pas un équilibrage : 100 PV, 1000 de mana,
 les quatre capacités.
 
+## Régénération (`regeneration.gd`)
+
+Nœud `Regeneration` de `scenes/player.tscn`. Après **5 secondes** sans
+attaquer ni subir de dégâts, PV et mana remontent de **5 par seconde**. Toute
+baisse des PV ou de la mana relance l'attente (dash compris, puisqu'il coûte de
+la mana). Une attaque gratuite doit appeler `signaler_combat()`.
+
 ## Les scripts, un par un
 
 ### `inventaire.gd` → classe globale `Inventaire` (`extends RefCounted`)

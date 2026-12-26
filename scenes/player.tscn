@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://daabf4ys52m3f" path="res://scripts/player.gd" id="1_g2els"]
 [ext_resource type="PackedScene" uid="uid://b0jn3qnhuiuxi" path="res://assets/kaykit/adventurers/Characters/gltf/Knight.glb" id="2_qhqgy"]
 [ext_resource type="Script" uid="uid://bh6ixhgvd55wd" path="res://scripts/camera_rig.gd" id="3_camrig"]
+[ext_resource type="Script" path="res://scripts/regeneration.gd" id="5_regen"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sgp6g"]
 radius = 0.35
@@ -34,3 +35,6 @@ spring_length = 5.0
 [node name="Camera3D" type="Camera3D" parent="CameraPivot/PitchPivot/SpringArm3D" unique_id=1957236918]
 current = true
 fov = 70.0
+
+[node name="Regeneration" type="Node" parent="."]
+script = ExtResource("5_regen")

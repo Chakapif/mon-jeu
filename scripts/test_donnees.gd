@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_tester_classes_et_mana()
 	_tester_sauvegarde()
 	_tester_ancienne_sauvegarde()
+	_tester_regeneration()
 
 	print("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
@@ -414,3 +415,49 @@ func _ecrire_sauvegarde(donnees: Dictionary) -> void:
 	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
 	fichier.store_string(JSON.stringify(donnees))
 	fichier.close()
+
+
+# -----------------------------------------------------------------------
+# Régénération : 5 s sans combat, puis 5 points par seconde
+# -----------------------------------------------------------------------
+func _tester_regeneration() -> void:
+	print("\n-- Régénération --")
+	var perso := Personnage.depuis_classe("Testeur", "mj")
+	var regen := Regeneration.new()
+	regen.personnage = perso
+	root.add_child(regen)
+	# add_child n'appelle pas encore _ready pendant _initialize.
+	if not regen.is_node_ready():
+		regen._ready()
+
+	perso.modifier_pv(-50)
+	perso.depenser_mana(100)
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_pv() == 50 and perso.obtenir_mana() == 900, "rien avant 5 secondes")
+	regen.avancer_temps(0.1)
+	_verifier(perso.obtenir_pv() == 50, "rien à 5 secondes pile")
+	regen.avancer_temps(1.0)
+	_verifier(perso.obtenir_pv() == 55 and perso.obtenir_mana() == 905, "+5 PV et +5 mana en 1 seconde")
+	for i in 120:
+		regen.avancer_temps(1.0 / 60.0)
+	_verifier(perso.obtenir_pv() == 65 and perso.obtenir_mana() == 915, "+10 en 120 images de 1/60 s")
+
+	perso.modifier_pv(-5)
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_pv() == 60 and perso.obtenir_mana() == 915, "des dégâts interrompent la remontée")
+	regen.avancer_temps(1.1)
+	_verifier(perso.obtenir_pv() == 65, "elle reprend 5 secondes après les dégâts")
+
+	perso.depenser_mana(10)
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_mana() == 910, "payer une capacité interrompt aussi la remontée")
+
+	regen.avancer_temps(1.0)
+	regen.signaler_combat()
+	var pv_avant := perso.obtenir_pv()
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_pv() == pv_avant, "signaler_combat() relance l'attente")
+
+	regen.avancer_temps(1000.0)
+	_verifier(perso.obtenir_pv() == 100 and perso.obtenir_mana() == 1000, "jamais au-dessus du maximum")
+	regen.free()
