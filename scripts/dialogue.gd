@@ -161,11 +161,13 @@ func _afficher() -> void:
 
 func _sur_accepter() -> void:
 	_donnees_joueur().quetes.accepter(_quete)
+	_jouer_son("quete_acceptee")
 	_afficher()  # l'objectif est peut-être déjà atteint : on peut rendre aussitôt
 
 
 func _sur_rendre() -> void:
 	_donnees_joueur().quetes.rendre(_quete, _donnees_joueur().personnage)
+	_jouer_son("quete_rendue")
 	_afficher()
 
 
@@ -192,3 +194,10 @@ func _donnees_joueur() -> Node:
 
 func _donnees(pnj: Node3D) -> Dictionary:
 	return Catalogue.obtenir_pnj(pnj.id_pnj)
+
+
+## Les sons sont facultatifs : sans l'autoload Sons, le dialogue reste muet.
+func _jouer_son(evenement: String) -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer(evenement)
