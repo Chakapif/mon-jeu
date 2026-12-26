@@ -37,6 +37,8 @@ static func prevoir(ennemi: Node, poste: Transform3D) -> void:
 	moi._poste = poste
 	moi._attente_retour = ennemi.reapparition
 	moi._attente_cadavre = minf(ennemi.duree_cadavre, ennemi.reapparition)
+	ennemi.butin_pris.connect(func() -> void:
+		moi._attente_cadavre = minf(moi._attente_cadavre, ennemi.duree_cadavre))
 	# Rangé hors du dossier des ennemis, qui ne doit contenir qu'eux.
 	var racine: Node = ennemi
 	while racine.get_parent() != ennemi.get_tree().root:

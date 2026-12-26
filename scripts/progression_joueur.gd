@@ -26,6 +26,8 @@ func _ready() -> void:
 	if _combat != null:
 		_personnage.niveau_change.connect(_appliquer_degats)
 		_appliquer_degats(_personnage.obtenir_niveau())
+		_personnage.equipement.change.connect(
+			func() -> void: _appliquer_degats(_personnage.obtenir_niveau()))
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	# Différé : les ennemis placés après le joueur dans la scène ne sont pas prêts.
 	_observer_les_ennemis.call_deferred()
@@ -66,6 +68,7 @@ func _appliquer_degats(niveau: int) -> void:
 	var bonus := 0
 	for palier in Catalogue.lister_niveaux().slice(0, niveau):
 		bonus += palier["gain_degats"]
+	bonus += int(Catalogue.obtenir_objet(_personnage.equipement.obtenir("arme")).get("degats", 0))
 	_combat.bonus_degats = bonus
 
 
