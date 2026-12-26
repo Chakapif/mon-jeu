@@ -166,20 +166,27 @@ func _sur_coup_ennemi(id: int) -> void:
 		ennemi.global_position + Vector3.UP)
 
 
-# Seuls les pas des ennemis proches comptent : les autres seraient inaudibles
-# et prendraient la place d'autres sons.
+# Seuls les pas des ennemis en mouvement les plus proches comptent
+# ("pas_ennemis_max") : les autres prendraient la place des coups et des morts.
 func _suivre_les_pas_ennemis(delta: float) -> void:
 	var joueur := _trouver_joueur()
 	if joueur == null:
 		return
 	var intervalle := float(_sons.reglages.get("intervalle_pas", 0.4))
 	var portee := float(_sons.evenements.get("ennemi_pas", {}).get("portee", 0.0))
+	var ici := joueur.global_position
+	var marcheurs := []  # [distance au carré, ennemi]
 	for ennemi: CharacterBody3D in get_tree().get_nodes_in_group("ennemis"):
+		var carre := ennemi.global_position.distance_squared_to(ici)
+		if carre <= portee * portee and ennemi.est_vivant() \
+				and Vector2(ennemi.velocity.x, ennemi.velocity.z).length() >= 0.5:
+			marcheurs.append([carre, ennemi])
+		else:
+			_pas_ennemis.erase(ennemi.get_instance_id())
+	marcheurs.sort_custom(func(a, b): return a[0] < b[0])
+	for marcheur in marcheurs.slice(0, int(_sons.reglages.get("pas_ennemis_max", 4))):
+		var ennemi: CharacterBody3D = marcheur[1]
 		var id := ennemi.get_instance_id()
-		if not ennemi.est_vivant() or Vector2(ennemi.velocity.x, ennemi.velocity.z).length() < 0.5 \
-				or ennemi.global_position.distance_to(joueur.global_position) > portee:
-			_pas_ennemis.erase(id)
-			continue
 		var reste: float = _pas_ennemis.get(id, intervalle * 0.5) - delta
 		if reste <= 0.0:
 			reste = intervalle

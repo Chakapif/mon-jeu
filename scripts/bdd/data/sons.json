@@ -8,6 +8,7 @@
 		"eau_pres": 4.0,
 		"eau_loin": 28.0,
 		"intervalle_pas": 0.4,
+		"pas_ennemis_max": 4,
 		"tirs": {"squelette_arbaletrier": "arbalete", "squelette_mage_feu": "boule_de_feu", "squelette_mage_foudre": "foudre"}
 	},
 	"evenements": {
