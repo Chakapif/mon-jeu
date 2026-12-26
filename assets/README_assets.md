@@ -54,9 +54,9 @@ Source : [game-icons/icons](https://github.com/game-icons/icons), commit `82d948
 
 | Dossier | Contenu |
 |---|---|
-| `icones/interface` | boutons sac, journal, équipement |
+| `icones/interface` | boutons sac, journal, équipement, carte |
 | `icones/objets` | une icône par sorte d'objet |
-| `icones/capacites` | les 4 capacités, pas encore branchées |
+| `icones/capacites` | les 6 capacités de la barre |
 
 Ajouter une icône :
 
@@ -76,7 +76,8 @@ Ajouter une icône :
 
 ## Sons, musiques, effets, interface, polices
 
-Ajoutés le 2026-12-26. Chaque dossier contient sa licence. Rien n'est branché dans les scènes.
+Ajoutés le 2026-12-26. Chaque dossier contient sa licence. Le jeu utilise les sons et les musiques
+(table `scripts/bdd/data/sons.json`), pas encore les effets, les images d'interface ni les polices.
 Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res://scripts/test_assets.gd`.
 
 | Dossier | Source | Auteur | Licence |
