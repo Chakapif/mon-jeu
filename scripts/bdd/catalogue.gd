@@ -190,8 +190,16 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"poursuite": animations.get("poursuite", "Running_A"),
 			"attaque": animations.get("attaque", "1H_Melee_Attack_Chop"),
 			"touche": animations.get("touche", "Hit_B"),
+			"recul": animations.get("recul", "Walking_Backwards"),
 			"mort": animations.get("mort", "Death_A"),
 		},
+		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
+		# "position" (mètres) et "rotation_degres" par rapport à l'os.
+		"equipement": p.get("equipement", []),
+		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
+		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
+		"attaque": p.get("attaque", {}),
+		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		"degats": int(p.get("degats", 0)),
 		"cadence_attaque": float(p.get("cadence_attaque", 1.6)),
