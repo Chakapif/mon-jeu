@@ -29,7 +29,8 @@ const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 ##   1 : format d'origine
 ##   2 : ajout de la classe du personnage et du type des capacités
 ##   3 : ajout de l'expérience
-##   4 : les capacités ne sont plus que des identifiants
+##   4 : les capacités ne sont plus que des identifiants ; le sac et
+##       l'équipement contiennent des identifiants d'objets, plus des noms
 const VERSION_SAUVEGARDE := 4
 ## Les versions 1 à 3 se lisent encore : les champs absents prennent une valeur
 ## sûre (voir Personnage.charger_dictionnaire) et le reste est converti par
@@ -150,6 +151,7 @@ func _convertir(joueur: Dictionary, version: int) -> Dictionary:
 		joueur["personnage"]["experience"] = 0
 	if version < 4:
 		_convertir_capacites(joueur)
+		_convertir_objets(joueur)
 	return joueur
 
 
@@ -162,3 +164,40 @@ func _convertir_capacites(joueur: Dictionary) -> void:
 	var sorts = personnage.get("sorts")
 	if typeof(sorts) == TYPE_DICTIONARY and typeof(sorts.get("connus")) == TYPE_DICTIONARY:
 		sorts["connus"] = sorts["connus"].keys()
+
+
+## Avant la 4 : le sac et l'équipement contenaient des noms d'objets. Un nom
+## introuvable ne peut pas être gardé : il est retiré et écrit dans les journaux.
+func _convertir_objets(joueur: Dictionary) -> void:
+	var inventaire = joueur.get("inventaire")
+	if typeof(inventaire) == TYPE_DICTIONARY:
+		var converti := {}
+		for nom in inventaire:
+			var id_objet := _id_objet(nom)
+			if id_objet == "":
+				push_warning("sauvegarde.gd : objet introuvable '%s' (quantité %d), retiré du sac" % [nom, int(inventaire[nom])])
+				continue
+			converti[id_objet] = int(converti.get(id_objet, 0)) + int(inventaire[nom])
+		joueur["inventaire"] = converti
+
+	var personnage = joueur.get("personnage")
+	if typeof(personnage) != TYPE_DICTIONARY or typeof(personnage.get("equipement")) != TYPE_DICTIONARY:
+		return
+	var equipement: Dictionary = personnage["equipement"]
+	for emplacement in equipement.keys():
+		var nom := String(equipement[emplacement])
+		var id_objet := _id_objet(nom)
+		if id_objet == "":
+			push_warning("sauvegarde.gd : objet introuvable '%s', retiré de l'emplacement '%s'" % [nom, emplacement])
+			equipement.erase(emplacement)
+		else:
+			equipement[emplacement] = id_objet
+
+
+## Identifiant correspondant à [param nom] (déjà un identifiant, ou le nom d'un
+## objet : le premier du catalogue s'ils sont plusieurs à le porter), sinon "".
+func _id_objet(nom: String) -> String:
+	if not Catalogue.obtenir_objet(nom).is_empty():
+		return nom
+	var trouves := Catalogue.filtrer_objets(func(objet): return objet["nom"] == nom)
+	return "" if trouves.is_empty() else trouves[0]["id"]

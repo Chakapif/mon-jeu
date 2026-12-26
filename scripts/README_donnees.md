@@ -88,14 +88,16 @@ Nœud `RetourAuSpawn` de `scenes/player.tscn`. À 0 PV, le joueur revient au
 
 ### `inventaire.gd` → classe globale `Inventaire` (`extends RefCounted`)
 
-Sac d'objets générique (nom → quantité).
+Sac d'objets générique (identifiant → quantité). On range des identifiants du
+catalogue (`obj_0001`), jamais des noms : le nom se demande à
+`Catalogue.obtenir_objet(id)` au moment de l'affichage.
 
-- `ajouter(nom: String, quantite: int = 1) -> bool` — refuse (et renvoie
+- `ajouter(id_objet: String, quantite: int = 1) -> bool` — refuse (et renvoie
   `false`) si `quantite <= 0`.
-- `retirer(nom: String, quantite: int = 1) -> bool` — refuse si
+- `retirer(id_objet: String, quantite: int = 1) -> bool` — refuse si
   `quantite <= 0` OU s'il n'y a pas assez en stock.
-- `compter(nom: String) -> int` — 0 si l'objet n'existe pas.
-- `possede(nom: String, quantite: int = 1) -> bool` — la question qu'une
+- `compter(id_objet: String) -> int` — 0 si l'objet n'existe pas.
+- `possede(id_objet: String, quantite: int = 1) -> bool` — la question qu'une
   quête doit poser (« as-tu 3 champignons ? »), sans connaître le stockage.
 - `vider() -> void`
 - `vers_dictionnaire() -> Dictionary` / `charger_dictionnaire(donnees) -> void`
@@ -107,7 +109,7 @@ Mémorise ce qui est équipé dans chaque emplacement. **Ne connaît aucun
 inventaire** (un PNJ n'en a pas forcément) : c'est du pur rangement.
 
 - `const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]`
-- `equiper_objet(emplacement: String, nom_objet: String) -> bool` — écrase
+- `equiper_objet(emplacement: String, id_objet: String) -> bool` — écrase
   l'ancien contenu de l'emplacement s'il y en avait un (il est perdu si on
   ne l'a pas récupéré avant avec `retirer_objet`).
 - `retirer_objet(emplacement: String) -> String` — vide l'emplacement et
@@ -204,7 +206,7 @@ Le joueur = un `Personnage` + ce qui lui est propre.
 
 - `personnage : Personnage`, `inventaire : Inventaire`,
   `quetes : GestionnaireQuetes` — accès direct.
-- `equiper(emplacement: String, nom_objet: String) -> bool` — **c'est ici**
+- `equiper(emplacement: String, id_objet: String) -> bool` — **c'est ici**
   qu'est garantie la règle « équiper sort l'objet de l'inventaire » :
   refuse si l'objet n'est pas dans l'inventaire ; si l'emplacement était
   déjà occupé, l'ancien objet retourne dans l'inventaire avant.
@@ -230,7 +232,7 @@ var joueur := Joueur.new()
   `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 4` (les versions 1 à 3 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+- `const VERSION_SAUVEGARDE := 4` (les versions 1 à 3 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
 - `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
   le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
@@ -256,13 +258,13 @@ sauvegarde finale corrompue.
 			"points_de_vie_max": 30,
 			"mana": 12,
 			"mana_max": 15,
-			"equipement": { "arme": "epee_rouillee" },
+			"equipement": { "casque": "obj_0001" },
 			"sorts": {
 				"connus": ["coup_rapide", "dash"],
 				"barre": ["coup_rapide", "dash", "", ""]
 			}
 		},
-		"inventaire": { "champignon": 3, "potion": 1 },
+		"inventaire": { "obj_0002": 3 },
 		"quetes": {
 			"trouver_champignons": { "id": "trouver_champignons", "nombre_etapes": 3, "etape_actuelle": 3, "statut": 2, "recompense_donnee": true }
 		}

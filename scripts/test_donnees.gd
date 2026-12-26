@@ -42,6 +42,8 @@ func _initialize() -> void:
 		_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie_du_joueur,
 		"sauvegarde.json du joueur identique après les tests (%s)" % partie_du_joueur
 	)
+	_tester_objets_anciens()
+	await _tester_noms_affiches()
 	_tester_regeneration()
 	await _tester_retour_au_spawn()
 
@@ -462,6 +464,61 @@ func _tester_reequilibrage(sauvegarde: Sauvegarde) -> void:
 	Catalogue.recharger()
 	joueur.free()
 	relu.free()
+
+
+# -----------------------------------------------------------------------
+# Avant la version 4 : noms d'objets convertis en identifiants
+# -----------------------------------------------------------------------
+func _tester_objets_anciens() -> void:
+	print("\n-- Ancienne sauvegarde : noms d'objets --")
+	var sauvegarde := _nouvelle_sauvegarde()
+	var casque: Dictionary = Catalogue.obtenir_objet("obj_0001")
+	var dague: Dictionary = Catalogue.obtenir_objet("obj_0002")
+	for version in [1, 2, 3]:
+		_ecrire_sauvegarde({"version": version, "joueur": {
+			"personnage": {"equipement": {"casque": casque["nom"], "arme": "epee fantome"}},
+			"inventaire": {dague["nom"]: 2, "obj_0002": 1, "truc disparu": 4},
+		}})
+		var joueur := Joueur.new()
+		sauvegarde.charger(joueur)
+		_verifier(
+			joueur.inventaire.vers_dictionnaire() == {"obj_0002": 3},
+			"version %d, sac : %s" % [version, joueur.inventaire.vers_dictionnaire()]
+		)
+		_verifier(
+			joueur.personnage.equipement.vers_dictionnaire() == {"casque": "obj_0001"},
+			"version %d, équipement : %s" % [version, joueur.personnage.equipement.vers_dictionnaire()]
+		)
+		joueur.free()
+	_supprimer_si_present(CHEMIN_TEST)
+	sauvegarde.free()
+
+
+# -----------------------------------------------------------------------
+# Le sac et le profil du vrai HUD affichent le nom, pas l'identifiant
+# -----------------------------------------------------------------------
+func _tester_noms_affiches() -> void:
+	print("\n-- Noms affichés dans le sac et le profil --")
+	var joueur := Joueur.new()
+	var casque: String = Catalogue.obtenir_objet("obj_0001")["nom"]
+	joueur.inventaire.ajouter("obj_0001", 2)
+	joueur.equiper("casque", "obj_0001")
+
+	var hud: CanvasLayer = load("res://scenes/hud.tscn").instantiate()
+	root.add_child(hud)
+	await process_frame
+	hud.definir_fournisseur_donnees(FournisseurJoueur.new(joueur))
+
+	var fournisseur: FournisseurDonneesPersonnage = hud.fournisseur_donnees
+	var sac := fournisseur.obtenir_inventaire()
+	_verifier(sac.size() == 1 and sac[0]["nom"] == casque, "sac : %s" % [sac])
+
+	hud._ouvrir_panneau(hud.panneau_profil)
+	await process_frame
+	var lignes: Array = hud.liste_equipement_profil.get_children().map(func(e): return e.text)
+	_verifier(lignes.has("Casque : " + casque), "profil : %s" % [lignes])
+	hud.free()
+	joueur.free()
 
 
 func _ecrire_sauvegarde(donnees: Dictionary) -> void:
