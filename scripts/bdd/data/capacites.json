@@ -2,6 +2,7 @@
 	{
 		"id": "coup_rapide",
 		"nom": "Coup rapide",
+		"icone": "res://assets/icones/capacites/coup_rapide.svg",
 		"type": "physique",
 		"cout_mana": 10,
 		"delai_recharge": 0.8,
@@ -16,6 +17,7 @@
 	{
 		"id": "coup_puissant",
 		"nom": "Coup puissant",
+		"icone": "res://assets/icones/capacites/coup_puissant.svg",
 		"type": "physique",
 		"cout_mana": 25,
 		"delai_recharge": 4.0,
@@ -30,6 +32,7 @@
 	{
 		"id": "dash",
 		"nom": "Dash",
+		"icone": "res://assets/icones/capacites/dash.svg",
 		"type": "physique",
 		"cout_mana": 15,
 		"delai_recharge": 3.0,
@@ -44,6 +47,7 @@
 	{
 		"id": "lancer_poignards",
 		"nom": "Lancer de poignards",
+		"icone": "res://assets/icones/capacites/lancer_poignards.svg",
 		"type": "physique",
 		"cout_mana": 20,
 		"delai_recharge": 2.0,
