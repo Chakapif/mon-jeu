@@ -35,12 +35,14 @@ signal sort_demande(index: int)
 ## connaît pas, et sans abonné il ne se passe rien.
 signal carte_demandee
 
+## Émis au clic droit sur un objet du sac (clé d'objet, voir butin.gd).
+signal objet_utilise(cle: String)
+
 ## Émis quand un panneau (journal, sac, profil) s'ouvre : la carte peut se fermer.
 signal panneau_ouvert_change
 
+const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
-
-const TAILLE_ICONE_SAC := Vector2(48, 48)
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
 const MARGE_BARRE_SORTS := 12.0
@@ -92,6 +94,8 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 ## pas par ici). Voir fournisseur_donnees_personnage.gd pour le contrat.
 var fournisseur_donnees: FournisseurDonneesPersonnage
 
+var _bourse: Control  # en bas à gauche du sac
+
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
 
@@ -117,7 +121,9 @@ func _ready() -> void:
 	$Racine.resized.connect(_placer_barre_sorts)
 	barre_actions.resized.connect(_placer_barre_sorts)
 
+	grille_objets.utilise.connect(objet_utilise.emit)
 	_rendre_journal_defilable()
+	_ajouter_bourse()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -219,6 +225,12 @@ func _rendre_journal_defilable() -> void:
 	liste_quetes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
+## Le profil affiche la réputation : à jour s'il est ouvert.
+func rafraichir_profil() -> void:
+	if panneau_ouvert == panneau_profil:
+		_peupler_profil()
+
+
 func _peupler_journal() -> void:
 	for enfant in liste_quetes.get_children():
 		liste_quetes.remove_child(enfant)
@@ -252,45 +264,28 @@ func _ligne_journal(texte: String, taille := 0) -> void:
 	liste_quetes.add_child(etiquette)
 
 
+## À appeler quand le sac change : un sac ouvert se met à jour tout seul.
+func rafraichir_sac() -> void:
+	if panneau_ouvert == panneau_sac:
+		_peupler_sac()
+	elif panneau_ouvert == panneau_profil:
+		_peupler_profil()
+
+
+func _ajouter_bourse() -> void:
+	_bourse = AffichageMonnaie.new()
+	_bourse.name = "Bourse"
+	_bourse.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	_bourse.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	grille_objets.get_parent().add_child(_bourse)
+
+
 func _peupler_sac() -> void:
-	for enfant in grille_objets.get_children():
-		enfant.queue_free()
-	for objet in fournisseur_donnees.obtenir_inventaire():
-		grille_objets.add_child(_creer_case_objet(objet))
-
-
-## L'icône de l'objet, quantité en surimpression et nom en info-bulle ; sans
-## icône utilisable, le nom en texte.
-func _creer_case_objet(objet: Dictionary) -> Control:
-	var nom := String(objet.get("nom", "?"))
-	var quantite := int(objet.get("quantite", 0))
-	var chemin := String(objet.get("icone", ""))
-	var texture: Texture2D = null
-	if chemin != "" and ResourceLoader.exists(chemin):
-		texture = load(chemin) as Texture2D
-	if texture == null:
-		var etiquette := Label.new()
-		etiquette.text = "%s  x%d" % [nom, quantite]
-		return etiquette
-
-	var icone := TextureRect.new()
-	icone.texture = texture
-	icone.custom_minimum_size = TAILLE_ICONE_SAC
-	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icone.tooltip_text = "%s  x%d" % [nom, quantite]
-	icone.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var etiquette_quantite := Label.new()
-	etiquette_quantite.text = "x%d" % quantite
-	etiquette_quantite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	etiquette_quantite.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	etiquette_quantite.add_theme_constant_override("outline_size", 4)
-	etiquette_quantite.add_theme_color_override("font_outline_color", Color.BLACK)
-	icone.add_child(etiquette_quantite)
-	etiquette_quantite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return icone
+	var objets := fournisseur_donnees.obtenir_inventaire()
+	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	grille_objets.afficher(objets, cases)
+	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
+	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [objets.size(), cases]
 
 
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées
@@ -300,6 +295,8 @@ func _peupler_profil() -> void:
 	etiquette_identite_profil.text = "%s — Niveau %d" % [
 		identite.get("nom", "?"), int(identite.get("niveau", 1))
 	]
+	if identite.has("reputation"):
+		etiquette_identite_profil.text += "\nRéputation : %s" % identite["reputation"]
 
 	# Instantané de lecture ; les barres en haut à gauche restent, elles,
 	# branchées en direct sur stats_vitales (voir le haut de ce fichier).

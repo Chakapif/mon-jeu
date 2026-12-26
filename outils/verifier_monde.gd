@@ -259,7 +259,9 @@ func _collecter_decors(main: Node) -> Array:
 		if groupe.scene_file_path in SCENES_HORS_DECOR:
 			continue
 		var avant := objets.size()
-		_collecter_objets(groupe, str(groupe.name), groupe.scene_file_path in SCENES_EXEMPTES_ZONES, objets)
+		# Les PNJ ne sont pas du décor : ils peuvent se tenir dans le château.
+		var exempt: bool = groupe.scene_file_path in SCENES_EXEMPTES_ZONES or groupe.name == "Pnjs"
+		_collecter_objets(groupe, str(groupe.name), exempt, objets)
 		if objets.size() > avant:
 			print("Décor découvert : %s (%d objets)" % [groupe.name, objets.size() - avant])
 	return objets

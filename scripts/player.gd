@@ -38,9 +38,13 @@ const ANIM_SAUT := "kaykit/Jump_Full_Short"
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
 const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
+# Running_A est à sa cadence normale à cette vitesse (m/s) ; au-delà elle
+# accélère pour limiter le glissement des pieds, sans dépasser CADENCE_MAX.
+const ALLURE_COURSE := 5.0
+const CADENCE_MAX := 2.0
 
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 5.0            # vitesse horizontale (m/s)
+@export var vitesse: float = 10.0           # vitesse horizontale (m/s)
 @export var gravite: float = 18.0           # gravité (m/s²)
 @export var force_saut: float = 7.5         # vitesse verticale initiale du saut
 @export var vitesse_rotation: float = 12.0  # vitesse d'orientation du chevalier
@@ -234,5 +238,8 @@ func _mettre_a_jour_animation() -> void:
 		anim_voulue = ANIM_COURSE if vitesse_horizontale > SEUIL_COURSE else ANIM_MARCHE
 
 	if anim_voulue != _animation_courante and animation_player.has_animation(anim_voulue):
-		animation_player.play(anim_voulue)
+		var cadence := 1.0
+		if anim_voulue == ANIM_COURSE:
+			cadence = minf(vitesse / ALLURE_COURSE, CADENCE_MAX)
+		animation_player.play(anim_voulue, -1.0, cadence)
 		_animation_courante = anim_voulue

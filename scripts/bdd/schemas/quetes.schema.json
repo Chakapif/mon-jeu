@@ -1,0 +1,90 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "quetes",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "titre": {
+    "type": "string"
+   },
+   "description": {
+    "type": "string"
+   },
+   "donneur": {
+    "type": "string",
+    "x-reference": "pnjs"
+   },
+   "repetable": {
+    "type": "boolean"
+   },
+   "objectif": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string"
+     },
+     "cible": {
+      "type": "string"
+     },
+     "quantite": {
+      "type": "integer"
+     },
+     "libelle": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "type",
+     "cible",
+     "quantite",
+     "libelle"
+    ]
+   },
+   "recompense": {
+    "type": "object",
+    "properties": {
+     "niveaux": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   },
+   "textes": {
+    "type": "object",
+    "properties": {
+     "proposition": {
+      "type": "string"
+     },
+     "en_cours": {
+      "type": "string"
+     },
+     "a_rendre": {
+      "type": "string"
+     },
+     "terminee": {
+      "type": "string"
+     },
+     "proposition_suivante": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id",
+   "titre",
+   "description",
+   "donneur",
+   "objectif",
+   "recompense",
+   "textes"
+  ]
+ }
+}
