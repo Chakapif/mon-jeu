@@ -7,6 +7,8 @@ extends Node
 ##
 ## - Clic gauche (action "attaquer") : frappe l'ennemi vivant le plus proche
 ##   à portée, et tourne le chevalier vers lui.
+## - Chaque coup coûte la mana du "coup rapide" (capacites.json) ; sans assez
+##   de mana, il est refusé. La dépense relance l'attente de la régénération.
 ## - Points de vie et mana passent par le composant StatsVitales du joueur
 ##   (stats_vitales_joueur.gd). L'interface est celle de main.tscn, branchée
 ##   par main.gd : ce script n'en crée pas.
@@ -56,6 +58,8 @@ func _unhandled_input(evenement: InputEvent) -> void:
 func attaquer() -> void:
 	if _recharge > 0.0 or not est_vivant():
 		return
+	if not stats.consommer_mana(cout_mana()):
+		return
 	_recharge = cadence_attaque
 	_impact_dans = delai_impact
 	_cible = _ennemi_le_plus_proche()
@@ -74,6 +78,11 @@ func _physics_process(delta: float) -> void:
 	_impact_dans -= delta
 	if _impact_dans < 0.0 and est_vivant() and _cible != null and _a_portee(_cible):
 		_cible.subir_degats(degats)
+
+
+## Coût d'un coup : l'attaque au clic est la capacité "coup rapide".
+func cout_mana() -> int:
+	return int(Catalogue.obtenir_capacite("coup_rapide")["cout_mana"])
 
 
 func recevoir_degats(montant: int) -> void:
