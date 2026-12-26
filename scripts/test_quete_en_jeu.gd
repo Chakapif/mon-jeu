@@ -144,6 +144,31 @@ func _tester_clic_droit() -> void:
 	await process_frame
 	_verifier(not _dialogue.est_ouvert(), "maintien immobile : aucun dialogue")
 
+	# Point d'entrée commun : le clic bref désigne aussi un ennemi.
+	var cliques: Array = []
+	var noter := func(p: Node3D) -> void: cliques.append(p)
+	_dialogue.personnage_clique.connect(noter)
+	await _viser(_pnj)
+	await _clic_droit(_point(_pnj))
+	_verifier(cliques == [_pnj], "personnage_clique : le PNJ amical")
+	_dialogue.fermer()
+	var ennemi: Node3D = _scene.get_node("Ennemis/SqueletteDroite2")
+	var poste := ennemi.global_position
+	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	# À l'opposé du PNJ, pour qu'il ne soit pas devant.
+	var oppose := _joueur.global_position - _pnj.global_position
+	ennemi.global_position = _joueur.global_position \
+		+ Vector3(oppose.x, 0.0, oppose.z).normalized() * 6.0
+	await _viser(ennemi)
+	cliques.clear()
+	await _attendre(0.1)
+	await _clic_droit(_point(ennemi))
+	_verifier(cliques == [ennemi] and not _dialogue.est_ouvert(),
+		"personnage_clique : un ennemi, sans dialogue %s" % [cliques])
+	ennemi.global_position = poste
+	ennemi.process_mode = Node.PROCESS_MODE_INHERIT
+	_dialogue.personnage_clique.disconnect(noter)
+
 
 func _tester_refus_puis_acceptation() -> void:
 	await _parler()

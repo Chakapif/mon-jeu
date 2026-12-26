@@ -16,9 +16,14 @@ extends CanvasLayer
 ## n'attaque donc pas. Les boutons ne prennent pas le focus clavier, sinon la
 ## barre d'espace (saut) les presserait.
 
+## Point d'entrée des autres systèmes (ciblage des sorts...) : un clic droit bref
+## vient de viser ce personnage, amical ou non, à n'importe quelle distance.
+signal personnage_clique(personnage: Node3D)
+
 const PORTEE := 4.0             # m, à l'horizontale
 const COUCHE_DECOR := 1         # murs, arbres, terrain
-const COUCHE_CLIC := 128        # zones de clic des PNJ
+const COUCHE_PERSONNAGES := 2   # corps des PNJ, ennemis compris
+const COUCHE_CLIC := 128        # zones de clic des PNJ amicaux, plus larges
 const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := 6.0      # pixels
 const DUREE_TROP_LOIN := 1.5    # s
@@ -35,7 +40,7 @@ const DUREE_TROP_LOIN := 1.5    # s
 var _interlocuteur: Node3D  # PNJ du panneau ouvert, sinon null
 var _quete := ""
 var _souris := Vector2(-1.0, -1.0)  # dernière position connue
-var _vise: Node3D                   # PNJ sous le curseur à l'appui du clic droit
+var _vise: Node3D                   # personnage sous le curseur à l'appui du clic droit
 var _appui := 0                     # instant de cet appui, en ms
 var _mouvement := 0.0               # chemin parcouru par la souris depuis
 var _trop_loin := 0.0               # temps d'affichage restant du message
@@ -67,7 +72,9 @@ func _process(delta: float) -> void:
 	var survole: Node3D = null
 	# Pas de survol pendant qu'on tourne la caméra, ni à travers l'interface.
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and get_viewport().gui_get_hovered_control() == null:
-		survole = _pnj_sous(_souris)
+		survole = _personnage_sous(_souris)
+		if survole != null and not survole.is_in_group("pnj_amicaux"):
+			survole = null
 	invite.visible = _trop_loin > 0.0 or (survole != null and not est_ouvert())
 	if _trop_loin > 0.0:
 		invite.text = "Trop loin"
@@ -91,16 +98,18 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if clic.pressed:
-		_vise = _pnj_sous(clic.position)
+		_vise = _personnage_sous(clic.position)
 		_appui = Time.get_ticks_msec()
 		_mouvement = 0.0
 		return
 	var bref := Time.get_ticks_msec() - _appui < APPUI_BREF and _mouvement <= MOUVEMENT_MAX
 	if bref and is_instance_valid(_vise):
-		if _a_portee(_vise):
-			_ouvrir(_vise)
-		else:
-			_trop_loin = DUREE_TROP_LOIN
+		personnage_clique.emit(_vise)
+		if _vise.is_in_group("pnj_amicaux"):
+			if _a_portee(_vise):
+				_ouvrir(_vise)
+			else:
+				_trop_loin = DUREE_TROP_LOIN
 	_vise = null
 
 
@@ -110,14 +119,15 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# Le PNJ sous ce point de l'écran, ou null. Les murs arrêtent le rayon.
-func _pnj_sous(point: Vector2) -> Node3D:
+# Le personnage sous ce point de l'écran, ou null. Les murs arrêtent le rayon.
+func _personnage_sous(point: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or point.x < 0.0:
 		return null
 	var depart := camera.project_ray_origin(point)
 	var requete := PhysicsRayQueryParameters3D.create(
-		depart, depart + camera.project_ray_normal(point) * 100.0, COUCHE_DECOR | COUCHE_CLIC)
+		depart, depart + camera.project_ray_normal(point) * 100.0, 
+		COUCHE_DECOR | COUCHE_PERSONNAGES | COUCHE_CLIC)
 	requete.collide_with_areas = true
 	var joueur := _joueur() as CollisionObject3D
 	if joueur != null:
@@ -125,8 +135,10 @@ func _pnj_sous(point: Vector2) -> Node3D:
 	var touche := camera.get_world_3d().direct_space_state.intersect_ray(requete)
 	if touche.is_empty():
 		return null
-	var parent: Node = touche.collider.get_parent()
-	return parent as Node3D if parent.is_in_group("pnj_amicaux") else null
+	# Une zone de clic désigne son parent ; un corps, lui-même. Seuls les
+	# personnages (PNJ et ennemis) ont un "id_pnj".
+	var vise: Node = touche.collider.get_parent() if touche.collider is Area3D else touche.collider
+	return vise as Node3D if "id_pnj" in vise else null
 
 
 func _ouvrir(pnj: Node3D) -> void:
