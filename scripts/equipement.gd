@@ -15,6 +15,9 @@
 class_name Equipement
 extends RefCounted
 
+## Émis quand le contenu change.
+signal contenu_change
+
 ## Emplacements valides. À étendre ici (et nulle part ailleurs) si un jour
 ## on ajoute des bottes, des gants, etc.
 const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]
@@ -33,6 +36,7 @@ func equiper_objet(emplacement: String, id_objet: String) -> bool:
 		push_warning("equipement.gd : emplacement inconnu '%s'" % emplacement)
 		return false
 	_objets_equipes[emplacement] = id_objet
+	contenu_change.emit()
 	return true
 
 
@@ -43,6 +47,7 @@ func retirer_objet(emplacement: String) -> String:
 		return ""
 	var id_objet: String = _objets_equipes[emplacement]
 	_objets_equipes.erase(emplacement)
+	contenu_change.emit()
 	return id_objet
 
 
@@ -63,3 +68,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	for emplacement in donnees:
 		if EMPLACEMENTS.has(emplacement):
 			_objets_equipes[emplacement] = String(donnees[emplacement])
+	contenu_change.emit()

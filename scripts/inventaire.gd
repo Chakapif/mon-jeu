@@ -15,6 +15,9 @@
 class_name Inventaire
 extends RefCounted
 
+## Émis quand le contenu change.
+signal contenu_change
+
 ## String (identifiant de l'objet) -> int (quantité, toujours strictement positive ;
 ## un objet à quantité 0 est retiré du dictionnaire, jamais laissé à 0).
 var _objets: Dictionary = {}
@@ -27,6 +30,7 @@ func ajouter(id_objet: String, quantite: int = 1) -> bool:
 		push_warning("inventaire.gd : quantité invalide pour ajouter '%s' (%d)" % [id_objet, quantite])
 		return false
 	_objets[id_objet] = compter(id_objet) + quantite
+	contenu_change.emit()
 	return true
 
 
@@ -47,6 +51,7 @@ func retirer(id_objet: String, quantite: int = 1) -> bool:
 		_objets[id_objet] = quantite_restante
 	else:
 		_objets.erase(id_objet)
+	contenu_change.emit()
 	return true
 
 
@@ -65,6 +70,7 @@ func possede(id_objet: String, quantite: int = 1) -> bool:
 ## Vide complètement l'inventaire.
 func vider() -> void:
 	_objets.clear()
+	contenu_change.emit()
 
 
 ## Copie du contenu, prête à être sérialisée (ex. par sauvegarde.gd).
@@ -81,3 +87,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		var quantite := int(donnees[id_objet])
 		if quantite > 0:
 			_objets[id_objet] = quantite
+	contenu_change.emit()

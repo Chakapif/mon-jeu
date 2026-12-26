@@ -228,7 +228,7 @@ Les animations de combat sont copiées par `animations_kaykit.gd` depuis les `.g
 - Au-dessus de chaque ennemi : sa barre de vie (`barre_vie_ennemi.gd`), cachée à 0 PV.
 - En bas au centre : 4 cases de capacités (numéro, icône, coût en mana ou recharge ; le nom est en info-bulle). Dessous, la barre d'expérience et le niveau (`barre_experience.gd`), pleine au niveau 60. Une montée de niveau affiche « Niveau N » pendant 2 s.
 - En bas à droite : boutons Journal, Sac, Profil et Carte, avec leur icône. Carte et la touche M ferment le panneau ouvert et émettent `hud.carte_demandee` ; un panneau qui s'ouvre émet `hud.panneau_ouvert_change`. Sac et journal sont vides, l'équipement aussi. Le sac affichera l'icône de chaque objet, le nom en info-bulle.
-- Les panneaux lisent l'autoload `Joueur` via `fournisseur_donnees_personnage_joueur.gd`.
+- Les panneaux lisent l'autoload `Joueur` via `fournisseur_donnees_personnage_joueur.gd`. Un panneau ouvert et la barre de capacités suivent les changements (signaux `contenu_change` des modèles).
 
 ### Données (`scripts/README_donnees.md`, `scripts/bdd/README.md`)
 - **Catalogue** (`catalogue.gd`, JSON dans `scripts/bdd/data/`) : `classes.json`, `capacites.json` et `niveaux.json` servent au jeu ; `objets`, `sorts`, `pnjs`, `dialogues` (500, 100, 50, 200 entrées) sont des **données d'essai générées**, pas du contenu de jeu.

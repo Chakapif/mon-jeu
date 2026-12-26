@@ -9,6 +9,9 @@
 class_name GestionnaireQuetes
 extends RefCounted
 
+## Émis quand une quête est ajoutée ou avance.
+signal contenu_change
+
 ## String (id de la quête) -> EtatQuete
 var _quetes: Dictionary = {}
 
@@ -18,6 +21,8 @@ var _quetes: Dictionary = {}
 func enregistrer_quete(id_quete: String, nombre_etapes: int = 1) -> EtatQuete:
 	var quete := EtatQuete.new(id_quete, nombre_etapes)
 	_quetes[id_quete] = quete
+	quete.contenu_change.connect(contenu_change.emit)
+	contenu_change.emit()
 	return quete
 
 
@@ -41,3 +46,5 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		var brut = donnees[id_quete]
 		if typeof(brut) == TYPE_DICTIONARY:
 			_quetes[id_quete] = EtatQuete.depuis_dictionnaire(brut)
+			_quetes[id_quete].contenu_change.connect(contenu_change.emit)
+	contenu_change.emit()

@@ -63,6 +63,13 @@ extends RefCounted
 ## signalent une erreur si on les appelle telles quelles (pour repérer vite
 ## un oubli d'implémentation), plutôt que de renvoyer silencieusement du vide.
 
+## Le fournisseur émet ces signaux quand les données changent ; le HUD relit
+## alors ce qui est affiché. Un fournisseur aux données fixes n'émet rien.
+signal profil_change
+signal inventaire_change
+signal quetes_change
+signal sorts_change
+
 func obtenir_identite() -> Dictionary:
 	push_error("FournisseurDonneesPersonnage.obtenir_identite() non implémenté")
 	return {}

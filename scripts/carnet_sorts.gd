@@ -12,6 +12,9 @@ extends RefCounted
 
 const NOMBRE_EMPLACEMENTS_BARRE := 4
 
+## Émis quand les sorts connus ou la barre changent.
+signal contenu_change
+
 ## String (id du sort) -> Sort
 var _sorts_connus: Dictionary = {}
 
@@ -22,6 +25,7 @@ var _barre: Array = ["", "", "", ""]
 ## Apprend [param sort] (ou le remplace si son id était déjà connu).
 func apprendre_sort(sort: Sort) -> void:
 	_sorts_connus[sort.id] = sort
+	contenu_change.emit()
 
 
 func connait(id_sort: String) -> bool:
@@ -54,6 +58,7 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 			return false
 
 	_barre[emplacement] = id_sort
+	contenu_change.emit()
 	return true
 
 
@@ -62,6 +67,7 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 func retirer_de_la_barre(emplacement: int) -> void:
 	if emplacement >= 0 and emplacement < NOMBRE_EMPLACEMENTS_BARRE:
 		_barre[emplacement] = ""
+		contenu_change.emit()
 
 
 ## Copie des 4 cases, dans l'ordre (ex. pour affichage).
@@ -98,3 +104,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(barre_brute) == TYPE_ARRAY:
 		for i in range(mini(barre_brute.size(), NOMBRE_EMPLACEMENTS_BARRE)):
 			placer_dans_barre(i, String(barre_brute[i]))
+	contenu_change.emit()

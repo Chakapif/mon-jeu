@@ -87,6 +87,10 @@ var fournisseur_donnees: FournisseurDonneesPersonnage
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
 
+## Relectures déjà prévues pour la fin de l'image : plusieurs changements
+## d'affilée n'en font qu'une.
+var _relectures := {}
+
 
 func _ready() -> void:
 	fournisseur_donnees = BouchonDonnees.new()
@@ -133,9 +137,30 @@ func definir_stats_vitales(nouvelles_stats: StatsVitales) -> void:
 ## fournisseur_donnees_personnage.gd pour le contrat exact).
 func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
 	fournisseur_donnees = nouveau
+	nouveau.profil_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_profil)))
+	nouveau.inventaire_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_sac)))
+	nouveau.quetes_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_journal)))
+	nouveau.sorts_change.connect(_prevoir.bind(_peupler_barre_sorts))
 	_peupler_barre_sorts()
 	if panneau_ouvert != null:
 		_rafraichir_panneau(panneau_ouvert)
+
+
+func _prevoir(relecture: Callable) -> void:
+	if _relectures.has(relecture):
+		return
+	_relectures[relecture] = true
+	_relire.call_deferred(relecture)
+
+
+func _relire(relecture: Callable) -> void:
+	_relectures.erase(relecture)
+	relecture.call()
+
+
+func _relire_panneau(panneau: Panel) -> void:
+	if panneau_ouvert == panneau:
+		_rafraichir_panneau(panneau)
 
 
 func _sur_pv_change(pv_courants: int, pv_max: int) -> void:

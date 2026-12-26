@@ -14,6 +14,9 @@ extends RefCounted
 
 enum Statut { NON_COMMENCEE, EN_COURS, TERMINEE }
 
+## Émis quand le statut ou l'étape change.
+signal contenu_change
+
 var id: String
 var nombre_etapes: int
 var etape_actuelle: int = 0
@@ -33,6 +36,7 @@ func _init(id_quete: String, nombre_etapes_quete: int = 1) -> void:
 func commencer() -> void:
 	if statut == Statut.NON_COMMENCEE:
 		statut = Statut.EN_COURS
+		contenu_change.emit()
 
 
 ## Fait progresser la quête d'une étape. Passe automatiquement à TERMINEE
@@ -44,6 +48,7 @@ func avancer_etape() -> void:
 	etape_actuelle = mini(etape_actuelle + 1, nombre_etapes)
 	if etape_actuelle >= nombre_etapes:
 		statut = Statut.TERMINEE
+	contenu_change.emit()
 
 
 func est_terminee() -> bool:
