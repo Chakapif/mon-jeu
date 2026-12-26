@@ -185,7 +185,9 @@ func _vers_prochain_point(delta: float, cible: Vector3) -> Vector3:
 		# Un peu de hasard : les ennemis ne cherchent pas tous à la même image.
 		_chemin_perime_dans = RECALCUL_CHEMIN + randf() * 0.1
 		_chemin = _navigation.chemin(global_position, cible)
-		_point = 0
+		# Le premier point est sa propre position, projetée sur la carte : en
+		# pente elle tombe derrière lui, et il ferait demi-tour à chaque calcul.
+		_point = 1
 	while _point < _chemin.size():
 		var ecart := _chemin[_point] - global_position
 		ecart.y = 0.0
@@ -205,8 +207,14 @@ func _contourner(delta: float, cible: Vector3) -> void:
 	_bloque += delta
 	if _bloque < 0.2:
 		return
+	# Une collision peut avoir plusieurs contacts, et le premier est souvent le
+	# sol : on les regarde tous.
+	var normales: Array[Vector3] = []
 	for i in get_slide_collision_count():
-		var normale := get_slide_collision(i).get_normal()
+		var choc := get_slide_collision(i)
+		for c in choc.get_collision_count():
+			normales.append(choc.get_normal(c))
+	for normale in normales:
 		if absf(normale.y) > 0.7:
 			continue  # c'est le sol
 		var longer := Vector3(-normale.z, 0.0, normale.x).normalized()
@@ -281,8 +289,8 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 	_impact_dans = -1.0  # changer d'état annule le coup en cours
 	_chemin_perime_dans = 0.0
 	match etat:
-		Etat.REPOS:
-			_jouer(anim_repos)
+		Etat.REPOS, Etat.ATTAQUE:
+			_jouer(anim_repos)  # en attaque : le coup remplace le repos
 		Etat.POURSUITE, Etat.RETOUR:
 			_jouer(anim_poursuite)
 
