@@ -68,7 +68,7 @@ func _observer(noeud) -> void:
 		return
 	if noeud is Control:
 		noeud.visibility_changed.connect(_sur_panneau.bind(noeud))
-	elif noeud.is_in_group("ennemis"):
+	elif noeud.is_in_group("ennemis") and _est_un_ennemi(noeud):
 		var id: int = noeud.get_instance_id()
 		var modele: Personnage = noeud.personnage
 		_pv_ennemis[id] = modele.obtenir_pv()
@@ -176,8 +176,10 @@ func _suivre_les_pas_ennemis(delta: float) -> void:
 	var portee := float(_sons.evenements.get("ennemi_pas", {}).get("portee", 0.0))
 	var ici := joueur.global_position
 	var marcheurs := []  # [distance au carré, ennemi]
-	for ennemi: CharacterBody3D in get_tree().get_nodes_in_group("ennemis"):
-		var carre := ennemi.global_position.distance_squared_to(ici)
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		if not _est_un_ennemi(ennemi):
+			continue
+		var carre: float = ennemi.global_position.distance_squared_to(ici)
 		if carre <= portee * portee and ennemi.est_vivant() \
 				and Vector2(ennemi.velocity.x, ennemi.velocity.z).length() >= 0.5:
 			marcheurs.append([carre, ennemi])
@@ -192,6 +194,11 @@ func _suivre_les_pas_ennemis(delta: float) -> void:
 			reste = intervalle
 			_sons.jouer("ennemi_pas", ennemi.global_position)
 		_pas_ennemis[id] = reste
+
+
+# Le groupe peut contenir de simples repères (ceux des tests, par exemple).
+func _est_un_ennemi(noeud: Node) -> bool:
+	return noeud is CharacterBody3D and noeud.has_method("est_vivant")
 
 
 # --- Panneaux ----------------------------------------------------------------
@@ -240,9 +247,9 @@ func surveiller(duree: float) -> void:
 # La distance compte : un ennemi semé continue de poursuivre sans fin.
 func _est_poursuivi(position: Vector3) -> bool:
 	var portee := float(_sons.reglages.get("distance_combat", 25.0))
-	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
 		# Un ennemi qui rentre à son poste ne poursuit plus.
-		if ennemi.est_vivant() and ennemi.etat != ennemi.Etat.REPOS \
+		if _est_un_ennemi(ennemi) and ennemi.est_vivant() and ennemi.etat != ennemi.Etat.REPOS \
 				and ennemi.etat != ennemi.Etat.RETOUR \
 				and ennemi.global_position.distance_to(position) <= portee:
 			return true

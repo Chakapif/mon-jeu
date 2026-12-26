@@ -320,7 +320,7 @@ func _tester_musique() -> void:
 		and calme.stream.resource_name == "musique_exploration"
 		and calme.stream.loop_mode != AudioStreamWAV.LOOP_DISABLED,
 		"exploration : musique en boucle")
-	_verifier(_sons.lecteur_boucle("musique_combat") == null, "pas de musique de combat au calme")
+	_verifier(not _sons.lecteur_boucle("musique_combat").playing, "pas de musique de combat au calme")
 
 	_joueur.global_position = _ennemi.global_position + Vector3(8, 1, 0)
 	_ennemi.etat = _ennemi.Etat.POURSUITE

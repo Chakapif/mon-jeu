@@ -28,6 +28,7 @@ const BUS := {
 }
 ## Lecteurs réutilisés : leur nombre ne change jamais.
 const NB_LECTEURS := 12
+const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]
 const SILENCE_DB := -60.0
 
 var chemin_reglages := "user://reglages.cfg"
@@ -97,6 +98,10 @@ func charger_table(table: Dictionary) -> void:
 	_dernier.clear()
 	evenements = table.get("evenements", {})
 	reglages = table.get("reglages", {})
+	# Créés tout de suite : le nombre de nœuds ne change pas en cours de jeu.
+	for evenement in BOUCLES:
+		if evenements.has(evenement):
+			_creer_boucle(evenement)
 
 
 # --- Réglages gardés d'une partie à l'autre ----------------------------------
