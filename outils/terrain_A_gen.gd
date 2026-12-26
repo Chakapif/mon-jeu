@@ -1,13 +1,33 @@
 extends SceneTree
-## Generateur temporaire — Etape A : terrain 500x500 seul.
+## Generateur du terrain — Etape A : terrain 500x500 seul.
+## Deplace depuis la racine (_tmp_terrain_A_gen.gd) vers outils/ lors du
+## chantier de nettoyage post-terrain : script de dev versionne par megarde,
+## garde ici car utile pour l'etape B et comme reference de l'algorithme.
+##
+## ATTENTION — reproductibilite partielle :
+## - Le bruit procedural (_hash01/_vnoise/_fbm) est deterministe (seeds en dur,
+##   pas de RandomNumberGenerator) : a entrees egales, le resultat est identique.
+## - MAIS ce script depend de res://_tmp_old_heights.json pour recopier a
+##   l'identique les anciennes collines (zone diagonale AD). Ce fichier n'a
+##   JAMAIS ete commite dans le depot (verifie : aucun historique git) et
+##   n'existe plus sur ce poste. Sans lui, OLD_VALID reste a 0 partout : le
+##   relancer aujourd'hui NE reproduit PAS scenes/terrain_mesh.res /
+##   terrain_collision.res a l'identique, la zone normalement recopiee recoit
+##   un relief procedural different (plus plat, cf. masque m_old dans _relief).
+## - Donc : la capacite de regeneration bit-a-bit du terrain actuel est deja
+##   perdue, independamment de la conservation de ce script. Ce qui reste
+##   utile ici, c'est l'algorithme (grille, zones plates, montagnes de bord,
+##   capping de pente, couleurs par pente, murs invisibles) pour l'etape B.
+##
 ## - grille 201x201 (pas 2,5 m, -250..+250), maillage + collision complets
 ## - collines actuelles conservees a l'identique (_tmp_old_heights.json, meme diagonale AD)
 ## - zones plates a y=0 (spawn, chateau + marge, couloir vers la porte)
 ## - montagnes ~25 m sur les bords, pente max 35 deg hors montagnes
 ## - couleurs de sommets selon la pente (herbe -> terre -> roche)
 ## - murs invisibles a +/-245 (hauteur 120 m, dessus a +100)
-## Conserve pour l'etape B (lac / riviere) : il suffira de creuser H puis de relancer.
-## Utilisation : Godot console --headless --path . --script res://_tmp_terrain_A_gen.gd
+## Conserve pour l'etape B (lac / riviere) : il suffira de creuser H puis de relancer
+## (en gardant a l'esprit la limite de reproductibilite ci-dessus).
+## Utilisation : Godot console --headless --path . --script res://outils/terrain_A_gen.gd
 
 const HALF := 250.0
 const STEP := 2.5
