@@ -198,7 +198,8 @@ impose pas : garde-les en tête quand tu ajoutes une retouche.
 
 - **Zones laissées plates (y = 0)** : un disque de 32 m autour du spawn
   `(0, 0)`, le rectangle du château x ∈ [51, 129], z ∈ [-39, 39], et un
-  couloir de 4 m de part et d'autre du segment `(0, 0)` → `(60, -10)`.
+  couloir de 4 m de part et d'autre du segment `(0, 0)` → `(60, -10)`. Chacune
+  déborde encore d'une marge de 4 m, puis le relief remonte sur 12 m.
 - **Forêt lointaine** (`scenes/forest_far.tscn`) : ses arbres sont posés à la
   hauteur du terrain moins 0,25 m et ne suivent pas le relief. Modifier le
   terrain sous eux les fait flotter ou s'enfoncer
