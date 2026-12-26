@@ -19,6 +19,8 @@ extends CanvasLayer
 ## Point d'entrée des autres systèmes (ciblage des sorts...) : un clic droit bref
 ## vient de viser ce personnage, amical ou non, à n'importe quelle distance.
 signal personnage_clique(personnage: Node3D)
+## Clic droit bref à portée sur un marchand : la boutique s'ouvre, pas le dialogue.
+signal commerce_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
@@ -30,6 +32,7 @@ const COUCHE_CLIC := 128        # zones de clic des PNJ amicaux, plus larges
 const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := 6.0      # pixels
 const DUREE_TROP_LOIN := 1.5    # s
+const DUREE_ANNONCE := 3.0      # s
 
 @onready var invite: Label = $Invite
 @onready var panneau: PanelContainer = $Panneau
@@ -57,6 +60,18 @@ func _ready() -> void:
 	bouton_refuser.pressed.connect(fermer)
 	bouton_rendre.pressed.connect(_sur_rendre)
 	bouton_fermer.pressed.connect(fermer)
+	$AnnonceReputation.visible = false
+	$MinuterieAnnonce.timeout.connect($AnnonceReputation.hide)
+	_donnees_joueur().quetes.quete_rendue.connect(_annoncer_reputation)
+
+
+func _annoncer_reputation(_id_quete: String, _nombre: int) -> void:
+	var quetes: GestionnaireQuetes = _donnees_joueur().quetes
+	if not quetes.reputation_vient_de_monter():
+		return
+	$AnnonceReputation.text = "Réputation : %s" % quetes.texte_reputation()
+	$AnnonceReputation.show()
+	$MinuterieAnnonce.start(DUREE_ANNONCE)
 
 
 func est_ouvert() -> bool:
@@ -149,8 +164,14 @@ func _personnage_sous(point: Vector2) -> Node3D:
 
 
 func _ouvrir(pnj: Node3D) -> void:
-	_interlocuteur = pnj
 	var joueur := _joueur()
+	if _donnees(pnj).get("marchand", false):
+		fermer()
+		if joueur != null:
+			pnj.tourner_vers(joueur.global_position)
+		commerce_demande.emit(pnj)
+		return
+	_interlocuteur = pnj
 	if joueur != null:
 		pnj.tourner_vers(joueur.global_position)
 	_afficher()
