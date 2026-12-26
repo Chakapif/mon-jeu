@@ -1,0 +1,75 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "objets",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "nom": {
+    "type": "string"
+   },
+   "type": {
+    "type": "string"
+   },
+   "emplacement": {
+    "type": "string"
+   },
+   "valeur": {
+    "type": "integer"
+   },
+   "poids": {
+    "type": "number"
+   },
+   "rarete": {
+    "type": "string",
+    "x-reference": "raretes"
+   },
+   "degats": {
+    "type": "integer"
+   },
+   "armure": {
+    "type": "integer"
+   },
+   "description": {
+    "type": "string"
+   },
+   "tags": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "icone": {
+    "type": "string"
+   },
+   "modele": {
+    "type": "string"
+   },
+   "pile_max": {
+    "type": "integer"
+   },
+   "rend_pv": {
+    "type": "integer"
+   },
+   "rend_mana": {
+    "type": "integer"
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id",
+   "nom",
+   "type",
+   "valeur",
+   "poids",
+   "rarete",
+   "degats",
+   "armure",
+   "description",
+   "tags"
+  ]
+ }
+}
