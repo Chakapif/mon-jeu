@@ -225,7 +225,7 @@ func _tester_recharges() -> void:
 		await _charger()
 		var delai: float = Catalogue.obtenir_capacite(IDS[index])["delai_recharge"]
 		await _touche(index)
-		var texte: String = _case(index).etiquette_info.text
+		var texte: String = _case(index).etiquette_recharge.text
 		var autres := IDS.filter(func(id): return _combat.recharge_restante(id) > 0.0)
 		await _attendre(delai - 0.15)
 		var avant := _personnage().obtenir_mana()
@@ -234,11 +234,12 @@ func _tester_recharges() -> void:
 		await _attendre(0.25)
 		var cout: int = Catalogue.obtenir_capacite(IDS[index])["cout_mana"]
 		var texte_pret: String = _case(index).etiquette_info.text
+		var voile_parti: bool = not _case(index).voile.visible
 		var mana := _personnage().obtenir_mana()
 		var a_temps: bool = _combat.lancer(IDS[index])
 		_verifier(texte == "%ds" % ceili(delai) and autres == [IDS[index]]
 			and not trop_tot and apres_refus == avant and texte_pret == "%d mana" % cout
-			and a_temps and _personnage().obtenir_mana() == mana - cout,
+			and voile_parti and a_temps and _personnage().obtenir_mana() == mana - cout,
 			"%s, recharge %.1f s : case « %s » puis « %s », refusé à %.2f s, accepté ensuite (mana %d -> %d)" % [
 			IDS[index], delai, texte, texte_pret, delai - 0.15, mana, _personnage().obtenir_mana()])
 
@@ -265,7 +266,7 @@ func _tester_clic_gauche() -> void:
 	var mana := _personnage().obtenir_mana()
 	var pv: int = _ennemi.personnage.obtenir_pv()
 	await _cliquer()
-	var texte: String = _case(0).etiquette_info.text
+	var texte: String = _case(0).etiquette_recharge.text
 	await _touche(0)
 	await _attendre(0.7)
 	_verifier(_personnage().obtenir_mana() == mana - 10 and _ennemi.personnage.obtenir_pv() == pv - 25
