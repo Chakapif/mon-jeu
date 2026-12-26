@@ -17,6 +17,8 @@ config/features=PackedStringArray("4.8")
 [autoload]
 
 Debug="*res://scripts/debug.gd"
+Joueur="*res://scripts/joueur.gd"
+Sauvegarde="*res://scripts/sauvegarde.gd"
 
 [display]
 

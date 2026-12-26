@@ -124,8 +124,12 @@ func erreur(categorie: String, message: String) -> void     # journal("erreur", 
 |-----------------------------------------|--------------------------------------------------------------------------------|
 | `avancer <duree_s>`                    | Maintient la touche "avancer" (KEY_W) pendant `duree_s` secondes.              |
 | `reculer <duree_s>`                    | Maintient KEY_S pendant `duree_s` secondes.                                    |
-| `gauche <duree_s>`                     | Maintient KEY_A (strafe gauche) pendant `duree_s` secondes.                    |
-| `droite <duree_s>`                     | Maintient KEY_D (strafe droite) pendant `duree_s` secondes.                    |
+| `gauche <duree_s>`                     | Maintient KEY_Q (pas chassé gauche) pendant `duree_s` secondes.                |
+| `droite <duree_s>`                     | Maintient KEY_E (pas chassé droite) pendant `duree_s` secondes.                |
+| `pivoter_gauche <duree_s>`             | Maintient KEY_A (pivot caméra) pendant `duree_s` secondes.                     |
+| `pivoter_droite <duree_s>`             | Maintient KEY_D (pivot caméra) pendant `duree_s` secondes.                     |
+| `blesser <pv>` / `soigner <pv>`        | Retire / rend des points de vie au joueur.                                     |
+| `etat`                                 | Position, vitesse, orientations du chevalier et de la caméra, PV.              |
 | `tourner <degres>`                     | Fait pivoter la caméra (yaw) de l'angle donné, en degrés (+ = vers la droite). |
 | `sauter`                               | Simule une pression ponctuelle de KEY_SPACE.                                   |
 | `attendre <duree_s>`                   | Ne fait rien pendant `duree_s` secondes (laisse la simulation tourner).        |

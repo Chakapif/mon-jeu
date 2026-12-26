@@ -6,8 +6,8 @@ sauvegarde (2.6) n'oblige personne à tout reprendre. Il sert aussi de
 **contrat** pour l'interface graphique (lue par un autre agent en parallèle) :
 ce que chaque script expose ici est l'API à utiliser depuis l'UI.
 
-Aucun fichier existant n'a été modifié. Rien n'est encore enregistré en
-autoload : voir la section [Enregistrement en autoload](#enregistrement-en-autoload-à-faire-plus-tard).
+`Joueur` et `Sauvegarde` sont enregistrés en autoload : voir la section
+[Enregistrement en autoload](#enregistrement-en-autoload-fait).
 
 ## Vue d'ensemble
 
@@ -218,11 +218,9 @@ exactement à `VERSION_SAUVEGARDE`, la sauvegarde est refusée proprement
 le format change, incrémenter `VERSION_SAUVEGARDE` et écrire la migration
 à cet endroit précis de `charger()`.
 
-## Enregistrement en autoload (à faire plus tard)
+## Enregistrement en autoload (fait)
 
-Ce chantier ne touche pas à `project.godot` (deux autres agents y
-travaillent). Quand ce sera le moment, ajouter ces deux lignes dans sa
-section `[autoload]` (la créer si elle n'existe pas) :
+Ces deux lignes sont dans la section `[autoload]` de `project.godot` :
 
 ```
 [autoload]

@@ -14,12 +14,13 @@ extends Node
 ##      Le jeu se quitte à la fin, avec un code de sortie non nul si une
 ##      commande a échoué.
 ##
-## Point technique central : le joueur (player.gd) lit l'état du clavier
-## directement via Input.is_physical_key_pressed(), et la caméra
+## Point technique central : le joueur (player.gd) lit les actions de la table
+## d'entrées (project.godot), liées aux touches physiques, et la caméra
 ## (camera_rig.gd) ne traite la souris que si mouse_mode == CAPTURED.
 ## On pilote donc le jeu en injectant de VRAIS évènements via
 ## Input.parse_input_event() (InputEventKey / InputEventMouseMotion), et non
-## en appelant Input.is_physical_key_pressed() nous-mêmes (impossible).
+## en appelant Input.action_press(), qui court-circuiterait la liaison
+## touche -> action qu'on veut justement tester.
 ##
 ## IMPORTANT (vérifié expérimentalement) : Input.parse_input_event() met la
 ## touche en file d'attente, l'effet n'est visible sur
@@ -176,7 +177,7 @@ func _analyser_ligne(ligne: String) -> Variant:
 	var nom := jetons[0].to_lower()
 
 	match nom:
-		"avancer", "reculer", "gauche", "droite", "attendre":
+		"avancer", "reculer", "gauche", "droite", "pivoter_gauche", "pivoter_droite", "attendre":
 			return {"commande": nom, "duree": (float(jetons[1]) if jetons.size() > 1 else 1.0)}
 		"regarder":
 			return {
@@ -196,6 +197,8 @@ func _analyser_ligne(ligne: String) -> Variant:
 				"commande": nom,
 				"chemin": (jetons[1] if jetons.size() > 1 else CHEMIN_CAPTURE_PAR_DEFAUT),
 			}
+		"blesser", "soigner":
+			return {"commande": nom, "montant": (float(jetons[1]) if jetons.size() > 1 else 1.0)}
 		"etat", "sauter", "scene", "quitter":
 			return {"commande": nom}
 		_:
@@ -221,9 +224,15 @@ func _executer_commande(cmd: Variant) -> Dictionary:
 		"reculer":
 			return await _deplacer(KEY_S, cmd)
 		"gauche":
-			return await _deplacer(KEY_A, cmd)
+			return await _deplacer(KEY_Q, cmd)
 		"droite":
+			return await _deplacer(KEY_E, cmd)
+		"pivoter_gauche":
+			return await _deplacer(KEY_A, cmd)
+		"pivoter_droite":
 			return await _deplacer(KEY_D, cmd)
+		"blesser", "soigner":
+			return _changer_pv(String(commande), int(_nombre(cmd, "montant", 1.0)))
 		"sauter":
 			return await _sauter()
 		"regarder":
@@ -243,7 +252,8 @@ func _executer_commande(cmd: Variant) -> Dictionary:
 
 ## --- Implémentation des commandes ------------------------------------------
 
-## État courant du joueur : position, vitesse, sol, animation, fps, horloge.
+## État courant du joueur : position, vitesse, orientations (chevalier et
+## caméra), PV (modèle et barre du HUD), sol, animation, fps, horloge.
 func _etat() -> Dictionary:
 	if _joueur == null:
 		return {"ok": false, "erreur": "joueur introuvable dans la scène"}
@@ -251,11 +261,49 @@ func _etat() -> Dictionary:
 		"ok": true,
 		"position": _position_dict(),
 		"vitesse": _vitesse_dict(),
+		"chevalier_yaw_deg": _chevalier_yaw_deg(),
+		"camera": _orientation_dict(),
+		"pv": _pv_dict(),
 		"au_sol": _joueur.is_on_floor(),
 		"animation": _animation_courante(),
 		"fps": Engine.get_frames_per_second(),
 		"temps_ecoule": (Time.get_ticks_msec() / 1000.0) - _temps_debut,
 	}
+
+## Inflige des dégâts ou soigne le joueur via son composant StatsVitales.
+func _changer_pv(commande: String, montant: int) -> Dictionary:
+	var stats := _stats_vitales()
+	if stats == null:
+		return {"ok": false, "erreur": "composant StatsVitales introuvable sur le joueur"}
+	if commande == "blesser":
+		stats.blesser(montant)
+	else:
+		stats.soigner(montant)
+	return {"ok": true, "pv": _pv_dict()}
+
+func _stats_vitales() -> StatsVitales:
+	if _joueur == null:
+		return null
+	return _joueur.get_node_or_null("StatsVitales") as StatsVitales
+
+## PV du composant du joueur, et ce qu'affiche réellement la barre du HUD.
+func _pv_dict() -> Dictionary:
+	var stats := _stats_vitales()
+	if stats == null:
+		return {}
+	var resultat := {"courants": stats.pv_courants, "max": stats.pv_max}
+	var scene := get_tree().current_scene
+	var barre: ProgressBar = null
+	if scene != null:
+		barre = scene.get_node_or_null("Hud/Racine/ZoneVitales/BarrePV") as ProgressBar
+	if barre != null:
+		resultat["barre"] = barre.value
+		resultat["barre_max"] = barre.max_value
+	return resultat
+
+func _chevalier_yaw_deg() -> float:
+	var chevalier: Node3D = _joueur.get_node_or_null("Knight")
+	return rad_to_deg(chevalier.rotation.y) if chevalier != null else 0.0
 
 ## Maintient une touche directionnelle pendant "duree" secondes puis la
 ## relâche. Asynchrone (await) : ne bloque jamais la boucle de jeu.

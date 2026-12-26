@@ -26,7 +26,7 @@ Ce fichier est autonome : une autre IA peut le lire seule et continuer le projet
 
 Prototype de **monde 3D explorable**, style cartoon inspiré de WoW, **solo**, sous **Godot 4.8** avec **GDScript**.
 Assets : **KayKit uniquement** (CC0), aucun modèle 3D généré.
-Contrôles : **W/A/S/D** (touches physiques), **Espace** = saut, **clic droit maintenu** = tourner caméra, **molette** = zoomer.
+Contrôles (touches physiques, table d'entrées de `project.godot`) : **W/S** = avancer/reculer, **Q/E** = pas chassé, **A/D** = pivot caméra, **Espace** = saut, **B/C/J** = sac/profil/journal, **clic droit maintenu** = tourner caméra, **molette** = zoomer.
 **Pas de systèmes RPG** (inventaire, combat, quêtes) pour l'instant.
 L'**étape 1 est terminée jusqu'à 1.8 incluse**, et l'étape **1.9.4 est faite en avance** : **terrain unique 500×500** (maillage + collision générés, remplace à la fois l'ancien sol plat 300×300 et l'ancien relief en anneau `collines.tscn`), chevalier animé, caméra 3e personne, 50 arbres proches, château ×10 (enceinte + donjon + tour + puits), **forêt dense de 450 arbres en MultiMesh avec collisions**, **4 murs invisibles aux bords du terrain (bornes mesurées x,z ∈ [−245, +245])**. Tous les arbres sont à l'échelle **×2**. Prochaine étape : **1.9** (finitions du monde — les murs invisibles du point 4 sont déjà posés).
 
