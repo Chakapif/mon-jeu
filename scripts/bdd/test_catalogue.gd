@@ -14,7 +14,8 @@ func _init() -> void:
 
 	_verifier("500 objets charges", Catalogue.lister_objets().size() == 500)
 	_verifier("100 sorts charges", Catalogue.lister_sorts().size() == 100)
-	_verifier("50 pnjs charges", Catalogue.lister_pnjs().size() == 50)
+	_verifier("50 pnjs d'essai charges",
+		Catalogue.filtrer_pnjs(func(p): return p.essai).size() == 50)
 	_verifier("200 dialogues charges", Catalogue.lister_dialogues().size() == 200)
 
 	var objet := Catalogue.obtenir_objet("obj_0001")
@@ -32,6 +33,13 @@ func _init() -> void:
 	_verifier("obtenir_pnj('pnj_01') trouve une entree", not pnj.is_empty())
 	_verifier("le gabarit pnj reference un dialogue existant",
 		not Catalogue.obtenir_dialogue(pnj.get("dialogue_id", "")).is_empty())
+
+	var squelette := Catalogue.obtenir_pnj("squelette_guerrier")
+	_verifier("le squelette guerrier est un PNJ hostile, pas un essai",
+		squelette.get("attitude") == "hostile" and squelette.get("famille") == "squelette" and not squelette.get("essai"))
+	var vrais := Catalogue.filtrer_pnjs(func(p): return not p.essai)
+	_verifier("chaque vrai PNJ a un modele qui existe",
+		vrais.all(func(p): return ResourceLoader.exists(p.modele)))
 
 	var armes := Catalogue.filtrer_objets(func(o): return o.type == "arme")
 	_verifier("filtrer_objets('arme') ne renvoie que des armes",
