@@ -7,6 +7,7 @@ extends Node3D
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+const Prechauffage := preload("res://scripts/prechauffage.gd")
 
 func _ready() -> void:
 	$Hud.definir_stats_vitales($Player/StatsVitales)
@@ -23,6 +24,9 @@ func _ready() -> void:
 	get_node("/root/Sauvegarde").suivre($Player)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
+	var prechauffage := Prechauffage.new()
+	prechauffage.pivot = $Player/CameraPivot
+	add_child(prechauffage)
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.
