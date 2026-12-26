@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/effet_montee_niveau.gd" id="1_effet"]
+
+[sub_resource type="Shader" id="Shader_colonne"]
+code = "shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform vec4 couleur : source_color = vec4(1.0, 0.8, 0.2, 1.0);
+uniform float intensite = 1.0;
+varying float hauteur;
+
+void vertex() {
+	hauteur = VERTEX.y / 3.8 + 0.5;
+}
+
+void fragment() {
+	// Plus dense sur les bords qu'au centre : le chevalier reste visible.
+	float bord = 1.0 - abs(dot(NORMAL, VIEW));
+	ALBEDO = couleur.rgb;
+	ALPHA = intensite * (1.0 - hauteur * hauteur) * mix(0.2, 0.85, bord * bord);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Matiere_colonne"]
+resource_local_to_scene = true
+shader = SubResource("Shader_colonne")
+shader_parameter/couleur = Color(1, 0.8, 0.2, 1)
+shader_parameter/intensite = 1.0
+
+[sub_resource type="CylinderMesh" id="Maille_colonne"]
+top_radius = 0.55
+bottom_radius = 0.65
+height = 3.8
+radial_segments = 24
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="Shader" id="Shader_anneau"]
+code = "shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform vec4 couleur : source_color = vec4(1.0, 0.78, 0.15, 1.0);
+uniform float intensite = 1.0;
+
+void fragment() {
+	float d = length(UV - vec2(0.5)) * 2.0;
+	float bande = smoothstep(0.7, 0.85, d) * (1.0 - smoothstep(0.92, 1.0, d));
+	ALBEDO = couleur.rgb;
+	ALPHA = intensite * bande * 0.9;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Matiere_anneau"]
+resource_local_to_scene = true
+shader = SubResource("Shader_anneau")
+shader_parameter/couleur = Color(1, 0.78, 0.15, 1)
+shader_parameter/intensite = 1.0
+
+[sub_resource type="PlaneMesh" id="Maille_anneau"]
+size = Vector2(2, 2)
+
+[sub_resource type="Gradient" id="Degrade_point"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_point"]
+gradient = SubResource("Degrade_point")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Matiere_point"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Texture_point")
+billboard_mode = 1
+billboard_keep_scale = true
+disable_fog = true
+
+[sub_resource type="QuadMesh" id="Maille_point"]
+material = SubResource("Matiere_point")
+size = Vector2(0.19, 0.19)
+
+[sub_resource type="MultiMesh" id="Grappe"]
+transform_format = 1
+use_colors = true
+instance_count = 24
+mesh = SubResource("Maille_point")
+
+[node name="MonteeNiveau" type="Node3D"]
+script = ExtResource("1_effet")
+
+[node name="Colonne" type="MeshInstance3D" parent="."]
+material_override = SubResource("Matiere_colonne")
+cast_shadow = 0
+mesh = SubResource("Maille_colonne")
+
+[node name="Anneau" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+material_override = SubResource("Matiere_anneau")
+cast_shadow = 0
+mesh = SubResource("Maille_anneau")
+
+[node name="Particules" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+multimesh = SubResource("Grappe")
