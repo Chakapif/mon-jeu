@@ -116,7 +116,17 @@
 			},
 			{
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Quiver.gltf",
-				"os": "chest"
+				"os": "chest",
+				"position": [
+					0.12,
+					0.1,
+					-0.42
+				],
+				"rotation_degres": [
+					-10,
+					0,
+					-30
+				]
 			}
 		],
 		"distance_abandon": 50.0,

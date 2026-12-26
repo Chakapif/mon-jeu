@@ -350,7 +350,7 @@ func _tester_quatre_contre_un() -> void:
 		var vers: Vector3 = cible.global_position - _joueur.global_position
 		vers.y = 0.0
 		if vers.length() > 2.0:
-			_joueur.move_and_collide(vers.normalized() * 5.0 / 60.0)
+			_joueur.global_position += vers.normalized() * 5.0 / 60.0
 		await physics_frame
 		temps += 1.0 / 60.0
 		depuis_clic += 1.0 / 60.0

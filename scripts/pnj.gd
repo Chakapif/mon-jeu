@@ -104,7 +104,13 @@ func _equiper(modele: Node) -> void:
 		var attache := BoneAttachment3D.new()
 		attache.bone_name = objet["os"]
 		squelettes[0].add_child(attache)
-		attache.add_child(scene.instantiate())
+		var piece: Node3D = scene.instantiate()
+		# Décalage facultatif, pour un objet porté ailleurs que dans la main.
+		var place: Array = objet.get("position", [0, 0, 0])
+		var angles: Array = objet.get("rotation_degres", [0, 0, 0])
+		piece.position = Vector3(place[0], place[1], place[2])
+		piece.rotation_degrees = Vector3(angles[0], angles[1], angles[2])
+		attache.add_child(piece)
 
 
 func _jouer(nom: String, depuis_le_debut := false) -> void:

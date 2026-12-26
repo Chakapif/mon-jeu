@@ -11,9 +11,9 @@ extends RefCounted
 ##     charge = Bulle.doit_charger(distance, charge)
 
 ## Mètres (à plat) : en deçà, on charge.
-const RAYON_ENTREE := 100.0
+const RAYON_ENTREE := 50.0
 ## Au-delà, on retire. L'écart avec l'entrée évite les va-et-vient à la limite.
-const RAYON_SORTIE := 115.0
+const RAYON_SORTIE := 60.0
 ## Au-delà, ce qui est chargé mais tranquille ne calcule plus rien : ni
 ## déplacement, ni animation. La distance seule compte, jamais la caméra.
 const RAYON_ACTIF := 50.0

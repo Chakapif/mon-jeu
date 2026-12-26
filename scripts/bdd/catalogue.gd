@@ -173,7 +173,8 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"recul": animations.get("recul", "Walking_Backwards"),
 			"mort": animations.get("mort", "Death_A"),
 		},
-		# Objets tenus : [{"modele": chemin, "os": nom de l'os}].
+		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
+		# "position" (mètres) et "rotation_degres" par rapport à l'os.
 		"equipement": p.get("equipement", []),
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.

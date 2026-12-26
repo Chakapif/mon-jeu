@@ -344,3 +344,11 @@ inconnu, JSON corrompu...), qui doivent être refusés proprement — pas des
 
 Ce fichier reste dans le dépôt : c'est le seul moyen de vérifier ce socle
 sans interface graphique.
+
+## Squelettes variés et bulle (`ennemi.gd`, `bulle_ennemis.gd`)
+
+Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
+(`attaque`, mêmes clés qu'une capacité « projectile », plus `distance_min`).
+Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
+`outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
+ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
