@@ -12,11 +12,14 @@ extends "res://scripts/pnj.gd"
 ##      | joueur à moins de "distance_detection"
 ##      v
 ##   POURSUITE  court vers le joueur <---------------.
-##      | joueur à moins de "portee_attaque"         | joueur trop loin
+##      | joueur à moins de "portee_attaque"         | joueur hors de portée
 ##      v                                            |
 ##   ATTAQUE    frappe toutes les "cadence_attaque" -'
 ##
 ##   TOUCHE     courte réaction quand il est frappé, puis POURSUITE
+##   RETOUR     à plus de "distance_abandon" de son poste, ou joueur mort : il
+##              rentre. Il ignore le joueur tant qu'il n'est pas à moins de 5 m
+##              de son poste ; arrivé là, il retrouve tous ses PV (provisoire)
 ##   MORT       à 0 point de vie : tombe, ne bloque plus ; s'il réapparaît, le
 ##              corps disparaît et un nouveau revient (voir reapparition.gd)
 ##
@@ -32,7 +35,7 @@ extends "res://scripts/pnj.gd"
 ## Émis une fois, à la mort.
 signal mort
 
-enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT }
+enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
@@ -41,6 +44,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
+const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
@@ -49,6 +53,7 @@ var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
 var distance_detection: float   # mètres
+var distance_abandon: float     # mètres depuis son poste (0 = n'abandonne jamais)
 var vitesse: float              # m/s (le joueur fait 5 : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
@@ -60,9 +65,10 @@ var distance_min: float         # un tireur recule quand le joueur est plus prè
 var gravite: float = 18.0
 
 var etat: Etat = Etat.REPOS
+var poste: Vector3       # là où il a été posé (position dans le monde)
 
 var _joueur: Node3D
-var _poste: Transform3D   # là où il a été posé, et où il reviendra
+var _depart: Transform3D  # posture du départ, reprise à la réapparition
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
 var _impact_dans := -1.0  # temps restant avant que le coup parti touche (-1 = aucun)
 var _reaction := 0.0
@@ -94,13 +100,15 @@ func _ready() -> void:
 	distance_detection = donnees["distance_detection"]
 	vitesse = donnees["vitesse"]
 	duree_reaction = donnees["duree_reaction"]
+	distance_abandon = donnees["distance_abandon"]
 	niveaux_donnes = donnees["niveaux_donnes"]
 	experience_donnee = donnees["experience_donnee"]
 	reapparition = donnees["reapparition"]
 	duree_cadavre = donnees["duree_cadavre"]
 	attaque = donnees["attaque"]
 	distance_min = donnees["distance_min"]
-	_poste = transform
+	_depart = transform
+	poste = global_position
 	_navigation = Navigation.pour(self)
 
 
@@ -124,8 +132,22 @@ func _physics_process(delta: float) -> void:
 	if endormi:
 		return
 
+	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
+	if distance_abandon > 0.0 and du_poste > distance_abandon:
+		_changer_etat(Etat.RETOUR)
+
 	if _joueur == null or not _joueur_vivant():
-		_changer_etat(Etat.REPOS)
+		if etat != Etat.REPOS:
+			_changer_etat(Etat.RETOUR)
+		if etat == Etat.RETOUR:
+			_rentrer(delta, du_poste)
+	elif etat == Etat.RETOUR:
+		var ecart := _joueur.global_position - global_position
+		if du_poste <= RAYON_REPRISE and Vector2(ecart.x, ecart.z).length() <= distance_detection:
+			_soigner()
+			_changer_etat(Etat.POURSUITE)
+		else:
+			_rentrer(delta, du_poste)
 	else:
 		var vers_joueur := _joueur.global_position - global_position
 		var distance := Vector2(vers_joueur.x, vers_joueur.z).length()
@@ -142,13 +164,7 @@ func _physics_process(delta: float) -> void:
 				if a_portee:
 					_changer_etat(Etat.ATTAQUE)
 				else:
-					var direction := _vers_prochain_point(delta, vers_joueur)
-					if _detour_restant > 0.0:
-						_detour_restant -= delta
-						direction = _detour
-					velocity.x = direction.x * vitesse
-					velocity.z = direction.z * vitesse
-					_regarder(direction)
+					_avancer(delta, _joueur.global_position)
 			Etat.ATTAQUE:
 				if attaque.is_empty():
 					_attaquer(delta, vers_joueur, a_portee)
@@ -161,16 +177,43 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	if etat == Etat.POURSUITE:
-		_contourner(delta)
+		_contourner(delta, _joueur.global_position)
+	elif etat == Etat.RETOUR:
+		_contourner(delta, poste)
+
+
+func _avancer(delta: float, cible: Vector3) -> void:
+	var direction := _vers_prochain_point(delta, cible)
+	if _detour_restant > 0.0:
+		_detour_restant -= delta
+		direction = _detour
+	velocity.x = direction.x * vitesse
+	velocity.z = direction.z * vitesse
+	_regarder(direction)
+
+
+func _rentrer(delta: float, du_poste: float) -> void:
+	if du_poste <= RAYON_REPRISE:
+		_soigner()
+	if du_poste > 0.5:
+		_avancer(delta, poste)
+		return
+	_changer_etat(Etat.REPOS)
+	_regarder(_depart.basis.z)
+
+
+func _soigner() -> void:
+	if personnage.obtenir_pv() < pv_max:
+		personnage.definir_pv(pv_max)
 
 
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.
-func _vers_prochain_point(delta: float, vers_joueur: Vector3) -> Vector3:
+func _vers_prochain_point(delta: float, cible: Vector3) -> Vector3:
 	_chemin_perime_dans -= delta
 	if _chemin_perime_dans <= 0.0:
 		# Un peu de hasard : les ennemis ne cherchent pas tous à la même image.
 		_chemin_perime_dans = RECALCUL_CHEMIN + randf() * 0.1
-		_chemin = _navigation.chemin(global_position, _joueur.global_position)
+		_chemin = _navigation.chemin(global_position, cible)
 		_point = 0
 	while _point < _chemin.size():
 		var ecart := _chemin[_point] - global_position
@@ -178,11 +221,12 @@ func _vers_prochain_point(delta: float, vers_joueur: Vector3) -> Vector3:
 		if ecart.length() > 0.3:
 			return ecart.normalized()
 		_point += 1
-	return Vector3(vers_joueur.x, 0.0, vers_joueur.z).normalized()
+	var tout_droit := cible - global_position
+	return Vector3(tout_droit.x, 0.0, tout_droit.z).normalized()
 
 
 ## Si un obstacle le freine, repart un court instant le long de celui-ci.
-func _contourner(delta: float) -> void:
+func _contourner(delta: float, cible: Vector3) -> void:
 	var reelle := get_real_velocity()
 	if Vector2(reelle.x, reelle.z).length() > vitesse * 0.5:
 		_bloque = 0.0
@@ -195,7 +239,7 @@ func _contourner(delta: float) -> void:
 		if absf(normale.y) > 0.7:
 			continue  # c'est le sol
 		var longer := Vector3(-normale.z, 0.0, normale.x).normalized()
-		var vers := _joueur.global_position - global_position
+		var vers := cible - global_position
 		if longer.dot(vers) < 0.0:
 			longer = -longer
 		_detour = longer
@@ -282,15 +326,17 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
+	if etat == Etat.RETOUR:
+		return  # il encaisse sans répondre (provisoire)
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction
 	_jouer(anim_touche, true)
 
 
-## Appelé à la mort du joueur : retour au repos, sur place.
+## Appelé à la mort du joueur : retour au poste.
 func oublier_joueur() -> void:
-	if etat != Etat.MORT:
-		_changer_etat(Etat.REPOS)
+	if etat != Etat.MORT and etat != Etat.REPOS:
+		_changer_etat(Etat.RETOUR)
 
 
 func est_vivant() -> bool:
@@ -307,7 +353,7 @@ func _mourir() -> void:
 	mort.emit()
 	# Un poste de la bulle (bulle_ennemis.gd) gère lui-même le retour.
 	if reapparition > 0.0 and not has_meta("poste_bulle"):
-		Reapparition.prevoir(self, _poste)
+		Reapparition.prevoir(self, _depart)
 
 
 func _changer_etat(nouvel_etat: Etat) -> void:
@@ -319,7 +365,7 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 	match etat:
 		Etat.REPOS:
 			_jouer(anim_repos)
-		Etat.POURSUITE:
+		Etat.POURSUITE, Etat.RETOUR:
 			_jouer(anim_poursuite)
 
 

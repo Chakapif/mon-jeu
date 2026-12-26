@@ -162,7 +162,9 @@ func _suivre(poste: Poste) -> void:
 
 
 func _retirer(poste: Poste) -> void:
-	poste.pv = poste.noeud.personnage.obtenir_pv()
+	# Un ennemi qui rentrait à son poste l'a, loin des yeux, déjà rejoint.
+	var rentrait: bool = poste.noeud.etat == poste.noeud.Etat.RETOUR
+	poste.pv = -1 if rentrait else poste.noeud.personnage.obtenir_pv()
 	poste.noeud.free()
 	poste.noeud = null
 

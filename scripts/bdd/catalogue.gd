@@ -179,13 +179,13 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
-		"distance_abandon": float(p.get("distance_abandon", 0.0)),
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		"degats": int(p.get("degats", 0)),
 		"cadence_attaque": float(p.get("cadence_attaque", 1.6)),
 		"delai_impact": float(p.get("delai_impact", 0.6)),
 		"portee_attaque": float(p.get("portee_attaque", 1.6)),
 		"distance_detection": float(p.get("distance_detection", 15.0)),
+		"distance_abandon": float(p.get("distance_abandon", 50.0)),  # depuis son poste
 		"vitesse": float(p.get("vitesse", 3.5)),
 		"duree_reaction": float(p.get("duree_reaction", 0.25)),
 		"niveaux_donnes": int(p.get("niveaux_donnes", 0)),

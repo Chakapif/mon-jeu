@@ -21,6 +21,7 @@
 		"delai_impact": 0.6,
 		"portee_attaque": 1.6,
 		"distance_detection": 15.0,
+		"distance_abandon": 50.0,
 		"vitesse": 3.5,
 		"duree_reaction": 0.25,
 		"niveaux_donnes": 1,
@@ -38,8 +39,7 @@
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Shield_Large_A.gltf",
 				"os": "handslot.l"
 			}
-		],
-		"distance_abandon": 50.0
+		]
 	},
 	{
 		"id": "squelette_hache",
