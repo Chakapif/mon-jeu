@@ -65,6 +65,10 @@ func _ready() -> void:
 	_charger_animations_kaykit()
 
 func _physics_process(delta: float) -> void:
+	# En vol (tremplin), vol_plane.gd fait tout le déplacement.
+	if $VolPlane.actif():
+		$VolPlane.avancer(delta)
+		return
 	# --- 1) Saut + gravité ------------------------------------------------
 	# IMPORTANT : si le saut démarre, on ne remet PAS velocity.y à 0 dans la
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
