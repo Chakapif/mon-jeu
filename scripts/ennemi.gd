@@ -16,11 +16,14 @@ extends CharacterBody3D
 ##   MORT       à 0 point de vie : tombe, reste au sol, ne bloque plus
 ##
 ## Les points de vie viennent du modèle commun personnage.gd (voir
-## scripts/README_donnees.md). Il n'y a pas de recherche de chemin : l'ennemi
-## va tout droit vers le joueur et, s'il bute sur un tronc, le longe un instant.
-## Un grand mur peut encore l'arrêter.
+## scripts/README_donnees.md). Pour contourner murs et arbres, l'ennemi suit le
+## chemin donné par navigation_ennemis.gd. Sans chemin, il va tout droit ; et
+## s'il bute quand même sur un obstacle, il le longe un instant.
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT }
+
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 
 # --- Apparence (changer ces valeurs suffit pour mettre un autre monstre) ---
 @export_file("*.glb", "*.gltf", "*.tscn") var chemin_modele: String = \
@@ -54,6 +57,10 @@ var _reaction := 0.0
 var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
+var _navigation: Node
+var _chemin := PackedVector3Array()
+var _point := 0                 # prochain point du chemin à atteindre
+var _chemin_perime_dans := 0.0
 
 @onready var modele_racine: Node3D = $Modele
 @onready var lecteur: AnimationPlayer = $AnimationPlayer
@@ -65,6 +72,7 @@ func _ready() -> void:
 	personnage = Personnage.new("Squelette", 1, pv_max, 0)
 	_installer_modele()
 	_jouer(anim_repos)
+	_navigation = Navigation.pour(self)
 
 
 func _installer_modele() -> void:
@@ -123,13 +131,13 @@ func _physics_process(delta: float) -> void:
 				if a_portee:
 					_changer_etat(Etat.ATTAQUE)
 				else:
-					var direction := Vector3(vers_joueur.x, 0.0, vers_joueur.z).normalized()
+					var direction := _vers_prochain_point(delta, vers_joueur)
 					if _detour_restant > 0.0:
 						_detour_restant -= delta
 						direction = _detour
 					velocity.x = direction.x * vitesse
 					velocity.z = direction.z * vitesse
-					_regarder(vers_joueur)
+					_regarder(direction)
 			Etat.ATTAQUE:
 				_attaquer(delta, vers_joueur, a_portee)
 			Etat.TOUCHE:
@@ -140,6 +148,23 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta)
+
+
+## Direction à suivre : le prochain point du chemin, sinon tout droit.
+func _vers_prochain_point(delta: float, vers_joueur: Vector3) -> Vector3:
+	_chemin_perime_dans -= delta
+	if _chemin_perime_dans <= 0.0:
+		# Un peu de hasard : les ennemis ne cherchent pas tous à la même image.
+		_chemin_perime_dans = RECALCUL_CHEMIN + randf() * 0.1
+		_chemin = _navigation.chemin(global_position, _joueur.global_position)
+		_point = 0
+	while _point < _chemin.size():
+		var ecart := _chemin[_point] - global_position
+		ecart.y = 0.0
+		if ecart.length() > 0.3:
+			return ecart.normalized()
+		_point += 1
+	return Vector3(vers_joueur.x, 0.0, vers_joueur.z).normalized()
 
 
 ## Si un obstacle le freine, repart un court instant le long de celui-ci.
@@ -221,6 +246,7 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 		return
 	etat = nouvel_etat
 	_impact_dans = -1.0  # changer d'état annule le coup en cours
+	_chemin_perime_dans = 0.0
 	match etat:
 		Etat.REPOS:
 			_jouer(anim_repos)

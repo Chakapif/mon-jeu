@@ -1,0 +1,146 @@
+extends SceneTree
+## Vérifie que les squelettes contournent les obstacles, dans la vraie scène.
+##   godot --headless --path . -s res://scripts/test_contournement.gd
+## Code de sortie 1 si un test échoue. Affiche aussi des mesures.
+
+const IMAGE := 1.0 / 60.0
+
+var _scene: Node
+var _joueur: CharacterBody3D
+var _ennemis: Array[Node] = []
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Tests du contournement ===")
+	# Mur nord du château : l'ennemi dehors, le joueur dans la cour.
+	await _tester_poursuite("derrière le mur nord", Vector3(80, 0, -36), Vector3(80, 0, -24), 45.0)
+	await _tester_arbre()
+	# Un mur ajouté en plein champ, sans rien régénérer : la carte doit le voir.
+	await _tester_poursuite("derrière un mur ajouté au décor", Vector3(30, 0, -20),
+		Vector3(30, 0, -10), 20.0, _ajouter_mur.bind(Vector3(30, 0, -15)))
+	await _mesurer_cout()
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _ajouter_mur(scene: Node, position: Vector3) -> void:
+	var mur := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(14, 6, 2)
+	forme.shape = boite
+	mur.add_child(forme)
+	mur.position = position + Vector3(0, 3, 0)
+	scene.add_child(mur)
+
+
+## "preparer" modifie la scène avant qu'elle démarre.
+func _charger(preparer := Callable()) -> void:
+	if _scene != null:
+		_scene.free()
+	root.get_node("Joueur").personnage.restaurer_tout()
+	_scene = load("res://scenes/main.tscn").instantiate()
+	if preparer.is_valid():
+		preparer.call(_scene)
+	root.add_child(_scene)
+	_joueur = _scene.get_node("Player")
+	_ennemis.assign(_scene.get_node("Ennemis").get_children())
+	for i in 30:
+		await physics_frame
+	# Attend la fin du calcul des chemins (absent sur l'ancien code).
+	var navigation: Node = _scene.get_node_or_null("NavigationEnnemis")
+	if navigation != null:
+		var debut := Time.get_ticks_msec()
+		while not navigation.est_prete() and Time.get_ticks_msec() - debut < 60000:
+			await physics_frame
+		_verifier(navigation.est_prete(), "carte des chemins prête : lecture %d ms, calcul %d ms (en tâche de fond), %d polygones" % [
+			navigation.duree_lecture_ms, navigation.duree_calcul_ms, navigation.nombre_polygones])
+
+
+func _verifier(ok: bool, texte: String) -> void:
+	print("[OK] " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _sol(point: Vector3) -> Vector3:
+	var requete := PhysicsRayQueryParameters3D.create(
+		Vector3(point.x, 100.0, point.z), Vector3(point.x, -50.0, point.z), 1)
+	var exclus: Array[RID] = []
+	for i in 20:
+		requete.exclude = exclus
+		var touche := root.world_3d.direct_space_state.intersect_ray(requete)
+		if touche.is_empty():
+			break
+		if _scene.get_node("Terrain").is_ancestor_of(touche.collider):
+			return touche.position + Vector3(0, 0.05, 0)
+		exclus.append(touche.rid)
+	return point
+
+
+func _distance(a: Node3D, b: Node3D) -> float:
+	return Vector2(a.global_position.x - b.global_position.x,
+		a.global_position.z - b.global_position.z).length()
+
+
+func _tester_poursuite(nom: String, depart: Vector3, cible: Vector3, delai: float,
+		preparer := Callable()) -> void:
+	await _charger(preparer)
+	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	for autre in _ennemis:
+		if autre != e:
+			autre.process_mode = Node.PROCESS_MODE_DISABLED
+	_joueur.global_position = _sol(cible)
+	e.global_position = _sol(depart)
+	var temps := 0.0
+	while _distance(e, _joueur) > e.portee_attaque and temps < delai:
+		await physics_frame
+		temps += IMAGE
+	var atteint: bool = _distance(e, _joueur) <= e.portee_attaque
+	_verifier(atteint, "%s : %s (distance finale %.2f m, position %.1f / %.1f)" % [
+		nom, "atteint en %.1f s" % temps if atteint else "pas atteint en %.0f s" % delai,
+		_distance(e, _joueur), e.global_position.x, e.global_position.z])
+
+
+## Prend des troncs de la forêt sur terrain plat et place l'ennemi juste derrière.
+func _tester_arbre() -> void:
+	await _charger()
+	var troncs: Array[Vector3] = []
+	for forme: CollisionShape3D in _scene.get_node("ForestFar").find_children("*", "CollisionShape3D", true, false):
+		var p := forme.global_position
+		if absf(_sol(p).y) < 0.2 and p.length() < 70.0:
+			troncs.append(Vector3(p.x, 0.0, p.z))
+	troncs.sort_custom(func(a, b): return a.length() < b.length())
+	for i in [0, 10, 20]:
+		var tronc := troncs[i]
+		var axe := tronc.normalized()
+		await _tester_poursuite("derrière l'arbre (%.1f / %.1f)" % [tronc.x, tronc.z],
+			tronc + axe * 3.0, tronc - axe * 3.0, 20.0)
+
+
+## Temps passé dans le script des 4 ennemis, image par image.
+func _mesurer_cout() -> void:
+	await _charger()
+	_joueur.global_position = _sol(Vector3(80, 0, -24))
+	var departs := [Vector3(80, 0, -36), Vector3(75, 0, -37), Vector3(85, 0, -36), Vector3(90, 0, -37)]
+	for i in 4:
+		_ennemis[i].global_position = _sol(departs[i])
+		_ennemis[i].set_physics_process(false)
+	var total := 0
+	var pire := 0
+	var images := 600
+	for n in images:
+		await physics_frame
+		var debut := Time.get_ticks_usec()
+		for e in _ennemis:
+			e._physics_process(IMAGE)
+		var duree := Time.get_ticks_usec() - debut
+		total += duree
+		pire = maxi(pire, duree)
+	print("     coût des 4 ennemis en poursuite : moyenne %.3f ms par image, pire %.3f ms (%d images)" % [
+		total / 1000.0 / images, pire / 1000.0, images])
