@@ -12,7 +12,7 @@ extends Node
 ## paquets MultiMesh « Arbres_* ». Leurs matériaux sont propres aux arbres :
 ## buissons et rochers ne s'effacent pas.
 
-const CALQUE_ARBRES := 4   # valeur binaire du calque 3
+const Calques := preload("res://scripts/calques.gd")
 ## L'effacement s'arrête à cette distance devant le joueur (m)...
 const MARGE := 0.3
 ## ...et se fait progressivement sur cette longueur (m).
@@ -51,7 +51,7 @@ func _est_un_arbre(noeud: Node) -> bool:
 	while noeud != null:
 		var corps := noeud as CollisionObject3D
 		if corps != null:
-			return corps.collision_layer & CALQUE_ARBRES != 0
+			return corps.collision_layer & Calques.ARBRES != 0
 		noeud = noeud.get_parent()
 	return false
 

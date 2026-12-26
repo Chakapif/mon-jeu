@@ -96,12 +96,12 @@ func _tester_obstacles() -> void:
 	var joueur: CharacterBody3D = scene.get_node("Player")
 	var arbres := scene.find_children("Tree*", "StaticBody3D", true, false)
 	var ennemi: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
-	var projectile: int = load("res://scripts/projectile.gd").MASQUE
+	var tirs := load("res://scripts/projectile.gd")
 	var oublis := 0
 	for arbre: StaticBody3D in arbres:
 		var calque := arbre.collision_layer
 		if calque & joueur.collision_mask == 0 or calque & ennemi.collision_mask == 0 \
-				or calque & projectile == 0:
+				or calque & tirs.MASQUE_JOUEUR == 0 or calque & tirs.MASQUE_ENNEMI == 0:
 			oublis += 1
 	ennemi.free()
 	_verifier(arbres.size() >= 500 and oublis == 0,

@@ -60,7 +60,7 @@ les quatre capacités.
 La table `scripts/bdd/data/niveaux.json` a une ligne par niveau ; **le niveau
 maximum est le nombre de lignes**. `seuil` est l'expérience totale depuis le
 niveau 1, `gain_pv` / `gain_mana` / `gain_degats` ce qu'on reçoit en atteignant
-le niveau (0 pour l'instant). Courbe et `experience_par_ennemi` : **provisoires**.
+le niveau (0 pour l'instant). Courbe et expérience donnée par les ennemis : **provisoires**.
 
 `Personnage` garde l'expérience acquise dans le niveau en cours :
 
@@ -69,9 +69,38 @@ le niveau (0 pour l'instant). Courbe et `experience_par_ennemi` : **provisoires*
 - Signaux `experience_change(experience, requise)`, `experience_gagnee(montant)`,
   `niveau_monte(niveau)`.
 
-`progression_joueur.gd` (nœud `Progression` de `player.tscn`) donne l'expérience
-à la mort d'un ennemi, et ajoute le cumul des `gain_degats` à
-`CombatJoueur.bonus_degats` (frappes et poignards). Mourir ne fait rien perdre.
+`progression_joueur.gd` (nœud `Progression` de `player.tscn`) donne, à la mort
+d'un ennemi, les `niveaux_donnes` et l'`experience_donnee` de son entrée de PNJ,
+et ajoute le cumul des `gain_degats` à `CombatJoueur.bonus_degats` (frappes et
+poignards). Mourir ne fait rien perdre.
+
+`gagner_niveaux(nombre)` monte directement de niveaux, avec les mêmes signaux et
+gains que l'expérience. **Provisoire** : un squelette donne 1 niveau et revient
+après 60 s, pour tester vite.
+
+## Quêtes et dialogue
+
+Une quête est une **entrée de données** dans `scripts/bdd/data/quetes.json` :
+`titre`, `description`, `donneur` (identifiant d'un PNJ amical), `objectif`
+(`type` : seul `"tuer"` existe ; `cible` : la `famille` des victimes dans
+`pnjs.json` ; `quantite` ; `libelle`), `recompense` (`niveaux`, `experience`) et
+les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
+quête de plus du même genre ne demande aucune ligne de code.
+
+- Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
+  (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
+  comptent. L'avancement est dans les quêtes déjà sauvegardées.
+- `repetable` : une fois rendue, la quête revient aussitôt à `a_donner` et
+  repart de zéro (texte `proposition_suivante` s'il existe).
+  `nombre_rendues(id)` et le signal `quete_rendue(id, nombre)` servent à ce qui
+  dépendra des quêtes rendues (réputation, plus tard).
+- PNJ à qui parler : `scenes/pnj_amical.tscn` + son `id_pnj` (`attitude`
+  `"amical"`). Groupe `pnj_amicaux`, `etat_quete()` renvoie `"a_donner"`,
+  `"a_rendre"` ou `""` (« ! » et « ? » au-dessus de sa tête).
+- `scenes/dialogue.tscn` : **clic droit bref** sur le PNJ, à moins de 4 m
+  (maintenu ou avec mouvement, le clic droit reste celui de la caméra).
+
+Nom, textes, position et récompense de la première quête : **provisoires**.
 
 ## Régénération (`regeneration.gd`)
 
@@ -298,29 +327,26 @@ autoloads posés, le code du jeu accède aux données via `Joueur.personnage.obt
 `Joueur.inventaire.ajouter(...)`, `Sauvegarde.sauvegarder(position_du_joueur, Joueur)`, etc.,
 depuis n'importe quel script, sans `preload`.
 
-## Étendre à un PNJ plus tard (étape 2.2)
+## Les PNJ (`pnj.gd`, `ennemi.gd`)
 
-Un PNJ se construit sur le **même principe** que `joueur.gd`, sans toucher
-à `personnage.gd` :
+Un PNJ est décrit par une entrée de `scripts/bdd/data/pnjs.json` (voir
+`scripts/bdd/README.md`, « Ajouter un monstre »). Sa scène ne reçoit que son
+identifiant.
 
-```gdscript
-# scripts/pnj.gd (n'existe pas encore)
-extends Node
-var personnage : Personnage        # identité, PV, mana, équipement, sorts : déjà là
-var hostilite : bool = false        # à ajouter le jour venu
-var butin : Inventaire              # son propre "sac" lâché à la mort — PAS celui du joueur
-var lignes_dialogue : Array[String] # ses répliques (étape 2.3)
-```
+- `pnj.gd` (`scenes/pnj.tscn`) : base commune — modèle, animations,
+  `Personnage`. Groupe `pnj`.
+- `ennemi.gd` (`scenes/ennemi.tscn`) : ajoute le combat. Groupe `ennemis`.
+  À plus de `distance_abandon` mètres de son poste (50 pour le squelette), ou
+  quand le joueur meurt, il rentre ; frappé pendant le retour, il ne répond pas
+  et retrouve ses PV à 5 m du poste (**provisoire**).
+- `reapparition.gd` : fait disparaître le corps puis revenir un nouvel ennemi au
+  poste de départ, quand le joueur est à 10 m ou plus.
 
-`hostilite`, `butin` et `lignes_dialogue` n'existent nulle part aujourd'hui :
-rien à faire tant que l'étape 2.2 n'est pas commencée. Ils se greffent sur
-un nouveau script PNJ, exactement comme `inventaire` et `quetes` se
-greffent sur `Personnage` dans `joueur.gd` — jamais dans `personnage.gd`
-lui-même, qui doit rester commun aux deux.
+Comme `joueur.gd`, ils **composent** un `Personnage` au lieu d'en hériter.
 
 **Ce que la sauvegarde ne garde pas** : `sauvegarde.gd` ne sérialise que
 le `Joueur`, pas les PNJ. Un PNJ repart de son gabarit (ses stats de
-départ définies dans sa scène) à chaque lancement du jeu, il n'est pas
+départ écrites dans `pnjs.json`) à chaque lancement du jeu, il n'est pas
 persisté. Si un jour il faut mémoriser qu'un PNJ précis est mort, ou
 qu'un dialogue a déjà été vu, ce sera une entrée simple ajoutée au JSON
 de sauvegarde (ex. `"monde": {"pnj_morts": ["gobelin_pont"]}`), pas une
@@ -342,3 +368,11 @@ inconnu, JSON corrompu...), qui doivent être refusés proprement — pas des
 
 Ce fichier reste dans le dépôt : c'est le seul moyen de vérifier ce socle
 sans interface graphique.
+
+## Squelettes variés et bulle (`ennemi.gd`, `bulle_ennemis.gd`)
+
+Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
+(`attaque`, mêmes clés qu'une capacité « projectile », plus `distance_min`).
+Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
+`outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
+ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.

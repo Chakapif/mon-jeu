@@ -20,12 +20,15 @@ extends RefCounted
 ##   Catalogue.obtenir_classe(id) / obtenir_capacite(id) -> pareil.
 ##   Catalogue.lister_classes() / lister_capacites() -> Array de Dictionary.
 ##   Catalogue.niveau_max() / lister_niveaux() / obtenir_palier(niveau)
-##   Catalogue.experience_requise(niveau) / experience_par_ennemi()
-##       -> table des niveaux (data/niveaux.json).
+##   Catalogue.experience_requise(niveau) -> table des niveaux (data/niveaux.json).
+##   Catalogue.obtenir_quete(id) / lister_quetes() -> définitions des quêtes
+##       (data/quetes.json ; l'avancement est dans gestionnaire_quetes.gd).
 ##   Catalogue.lister_objets() / lister_sorts() / lister_pnjs() / lister_dialogues()
 ##       -> Array de Dictionary (toutes les entrées, lecture seule).
 ##   Catalogue.filtrer_objets(predicat) / filtrer_sorts(predicat) / filtrer_pnjs(predicat)
 ##       -> Array de Dictionary dont predicat.call(entree) == true.
+##   Catalogue.ajouter_pnjs(chemin) -> ajoute les PNJ d'un autre fichier (tests).
+##   Catalogue.completer_pnj(entree) -> un PNJ avec toutes ses cles.
 ##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
 ##
 ## Remarque JSON : JSON ne distingue pas entier/décimal, donc Godot décode
@@ -36,11 +39,14 @@ extends RefCounted
 
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
-const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"
+const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
+const CHEMIN_PNJS_ESSAI := "res://scripts/bdd/data/pnjs_essai.json"  # entrées générées
+const ATTITUDES := ["hostile", "neutre", "amical"]
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
 const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
 const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
+const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -48,8 +54,8 @@ static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
 static var _classes: Dictionary = {}
 static var _capacites: Dictionary = {}
+static var _quetes: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
-static var _experience_par_ennemi: int = 0
 static var _charge: bool = false
 
 
@@ -62,6 +68,7 @@ static func _assurer_chargement() -> void:
 	_dialogues = _charger_dialogues()
 	_classes = _charger_classes()
 	_capacites = _charger_capacites()
+	_quetes = _charger_quetes()
 	_charger_niveaux()
 	_charge = true
 
@@ -118,7 +125,7 @@ static func filtrer_sorts(predicat: Callable) -> Array:
 
 
 # ---------------------------------------------------------------------------
-# Gabarits de PNJ
+# Gabarits de PNJ (un ennemi est un PNJ dont l'attitude est "hostile")
 # ---------------------------------------------------------------------------
 
 static func obtenir_pnj(id: String) -> Dictionary:
@@ -138,6 +145,62 @@ static func filtrer_pnjs(predicat: Callable) -> Array:
 		if predicat.call(pnj):
 			resultat.append(pnj)
 	return resultat
+
+
+static func ajouter_pnjs(chemin: String) -> void:
+	_assurer_chargement()
+	for p in _lire_json(chemin):
+		_pnjs[p.id] = completer_pnj(p)
+
+
+## Rend une entrée complète : toute clé absente prend sa valeur par défaut
+## (un marchand n'écrit donc aucune valeur de combat).
+static func completer_pnj(p: Dictionary) -> Dictionary:
+	var animations: Dictionary = p.get("animations", {})
+	var attitude: String = p.get("attitude", "neutre")
+	if attitude not in ATTITUDES:
+		push_error("Catalogue : attitude inconnue '%s' pour %s" % [attitude, p.get("id", "?")])
+	return {
+		"id": p.get("id", ""),
+		"nom": p.get("nom", "PNJ"),
+		"famille": p.get("famille", ""),
+		"attitude": attitude,
+		"essai": bool(p.get("essai", false)),
+		"niveau": int(p.get("niveau", 1)),
+		"description": p.get("description", ""),
+		"modele": p.get("modele", ""),
+		"orientation": float(p.get("orientation", 0.0)),  # radians
+		"animations": {
+			"repos": animations.get("repos", "Idle"),
+			"poursuite": animations.get("poursuite", "Running_A"),
+			"attaque": animations.get("attaque", "1H_Melee_Attack_Chop"),
+			"touche": animations.get("touche", "Hit_B"),
+			"recul": animations.get("recul", "Walking_Backwards"),
+			"mort": animations.get("mort", "Death_A"),
+		},
+		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
+		# "position" (mètres) et "rotation_degres" par rapport à l'os.
+		"equipement": p.get("equipement", []),
+		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
+		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
+		"attaque": p.get("attaque", {}),
+		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
+		"points_de_vie": int(p.get("points_de_vie", 20)),
+		"degats": int(p.get("degats", 0)),
+		"cadence_attaque": float(p.get("cadence_attaque", 1.6)),
+		"delai_impact": float(p.get("delai_impact", 0.6)),
+		"portee_attaque": float(p.get("portee_attaque", 1.6)),
+		"distance_detection": float(p.get("distance_detection", 15.0)),
+		"distance_abandon": float(p.get("distance_abandon", 50.0)),  # depuis son poste
+		"vitesse": float(p.get("vitesse", 3.5)),
+		"duree_reaction": float(p.get("duree_reaction", 0.25)),
+		"niveaux_donnes": int(p.get("niveaux_donnes", 0)),
+		"experience_donnee": int(p.get("experience_donnee", 0)),
+		"reapparition": float(p.get("reapparition", 0.0)),  # secondes, 0 = jamais
+		"duree_cadavre": float(p.get("duree_cadavre", 8.0)),
+		"butin_table": p.get("butin_table", []),
+		"dialogue_id": p.get("dialogue_id", ""),
+	}
 
 
 # ---------------------------------------------------------------------------
@@ -179,6 +242,20 @@ static func lister_capacites() -> Array:
 
 
 # ---------------------------------------------------------------------------
+# Quêtes
+# ---------------------------------------------------------------------------
+
+static func obtenir_quete(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _quetes.get(id, {})
+
+
+static func lister_quetes() -> Array:
+	_assurer_chargement()
+	return _quetes.values()
+
+
+# ---------------------------------------------------------------------------
 # Niveaux et expérience
 # ---------------------------------------------------------------------------
 
@@ -205,11 +282,6 @@ static func experience_requise(niveau: int) -> int:
 	if niveau < 1 or niveau >= niveau_max():
 		return 0
 	return obtenir_palier(niveau + 1)["seuil"] - obtenir_palier(niveau)["seuil"]
-
-
-static func experience_par_ennemi() -> int:
-	_assurer_chargement()
-	return _experience_par_ennemi
 
 
 # ---------------------------------------------------------------------------
@@ -262,16 +334,11 @@ static func _charger_sorts() -> Dictionary:
 
 static func _charger_pnjs() -> Dictionary:
 	var dict := {}
+	for p in _lire_json(CHEMIN_PNJS_ESSAI):
+		p["essai"] = true
+		dict[p.id] = completer_pnj(p)
 	for p in _lire_json(CHEMIN_PNJS):
-		dict[p.id] = {
-			"id": p.id,
-			"nom": p.nom,
-			"points_de_vie": int(p.points_de_vie),
-			"degats": int(p.degats),
-			"butin_table": p.butin_table,
-			"dialogue_id": p.dialogue_id,
-			"description": p.description,
-		}
+		dict[p.id] = completer_pnj(p)
 	return dict
 
 
@@ -297,6 +364,8 @@ static func _charger_classes() -> Dictionary:
 			"points_de_vie": int(c.points_de_vie),
 			"mana": int(c.mana),
 			"capacites": c.capacites,
+			# Nombre de cases de la barre d'action.
+			"emplacements_barre": int(c.get("emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)),
 		}
 	return dict
 
@@ -308,20 +377,43 @@ static func _charger_capacites() -> Dictionary:
 		# combat_joueur.gd). Seuls les entiers sont recastés.
 		var entree: Dictionary = c.duplicate()
 		entree["cout_mana"] = int(c.cout_mana)
-		if entree.has("degats"):
-			entree["degats"] = int(c.degats)
+		for champ in ["degats", "degats_explosion"]:
+			if entree.has(champ):
+				entree[champ] = int(c[champ])
 		dict[c.id] = entree
+	return dict
+
+
+static func _charger_quetes() -> Dictionary:
+	var dict := {}
+	for q in _lire_json(CHEMIN_QUETES):
+		dict[q.id] = {
+			"id": q.id,
+			"titre": q.titre,
+			"description": q.description,
+			"donneur": q.donneur,
+			"repetable": bool(q.get("repetable", false)),
+			"objectif": {
+				"type": q.objectif.type,
+				"cible": q.objectif.cible,
+				"quantite": int(q.objectif.quantite),
+				"libelle": q.objectif.libelle,
+			},
+			"recompense": {
+				"niveaux": int(q.recompense.get("niveaux", 0)),
+				"experience": int(q.recompense.get("experience", 0)),
+			},
+			"textes": q.textes,
+		}
 	return dict
 
 
 static func _charger_niveaux() -> void:
 	_niveaux = []
-	_experience_par_ennemi = 0
 	var analyse = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_NIVEAUX))
 	if typeof(analyse) != TYPE_DICTIONARY:
 		push_error("Catalogue : impossible de lire ou d'analyser %s" % CHEMIN_NIVEAUX)
 		return
-	_experience_par_ennemi = int(analyse.experience_par_ennemi)
 	for n in analyse.niveaux:
 		_niveaux.append({
 			"niveau": int(n.niveau),

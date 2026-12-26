@@ -22,11 +22,12 @@ extends CanvasLayer
 ##   action "pause" (Échap)  -> ferme tout
 ##   J                       -> ouvre/ferme le journal de quête
 ##   M                       -> demande la carte (signal carte_demandee)
-##   1 à 4                   -> déclenchent les emplacements de la barre de sorts
-## J, M et 1 à 4 n'ont pas d'action dans la table d'entrées (project.godot).
+##   1 à 6                   -> déclenchent les emplacements de la barre de sorts
+##                              (autant que la classe a de cases)
+## J, M et 1 à 6 n'ont pas d'action dans la table d'entrées (project.godot).
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
-## touche 1-4) ET qu'il contient un sort. `index` va de 0 à 3. main.gd le
+## chiffre) ET qu'il contient un sort. `index` commence à 0. main.gd le
 ## relie aux capacités du joueur (combat_joueur.gd).
 signal sort_demande(index: int)
 
@@ -40,6 +41,9 @@ signal panneau_ouvert_change
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 const TAILLE_ICONE_SAC := Vector2(48, 48)
+
+## Espace minimal, en pixels, entre la barre de sorts et les boutons.
+const MARGE_BARRE_SORTS := 12.0
 
 const NOMS_EMPLACEMENTS_EQUIPEMENT := ["arme", "bouclier", "casque", "torse"]
 const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
@@ -71,6 +75,10 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 @onready var etiquette_identite_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteIdentite
 @onready var etiquette_stats_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteStatsVitales
 @onready var liste_equipement_profil: VBoxContainer = $Racine/PanneauProfil/Marge/Contenu/ListeEquipement
+
+@onready var barre_sorts: HBoxContainer = $Racine/BarreSorts
+@onready var barre_actions: HBoxContainer = $Racine/BarreActions
+@onready var barre_experience: Control = $Racine/BarreExperience
 
 @onready var emplacements_sorts: Array[EmplacementSort] = [
 	$Racine/BarreSorts/EmplacementSort1,
@@ -104,6 +112,12 @@ func _ready() -> void:
 	for emplacement in emplacements_sorts:
 		emplacement.sort_declenche.connect(_sur_sort_declenche)
 
+	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
+	# cases et les boutons : elle se décale alors vers la gauche.
+	$Racine.resized.connect(_placer_barre_sorts)
+	barre_actions.resized.connect(_placer_barre_sorts)
+
+	_rendre_journal_defilable()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -187,13 +201,55 @@ func _rafraichir_panneau(panneau: Panel) -> void:
 		_peupler_profil()
 
 
+## À appeler quand une quête change (voir main.gd) : un journal ouvert se met
+## à jour tout seul.
+func rafraichir_journal() -> void:
+	if panneau_ouvert == panneau_journal:
+		_peupler_journal()
+
+
+# Plusieurs quêtes ne doivent pas déborder du panneau : la liste défile.
+func _rendre_journal_defilable() -> void:
+	var defilement := ScrollContainer.new()
+	defilement.name = "Defilement"
+	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	liste_quetes.get_parent().add_child(defilement)
+	liste_quetes.reparent(defilement)
+	liste_quetes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
 func _peupler_journal() -> void:
 	for enfant in liste_quetes.get_children():
+		liste_quetes.remove_child(enfant)
 		enfant.queue_free()
-	for quete in fournisseur_donnees.obtenir_quetes():
-		var etiquette := Label.new()
-		etiquette.text = "%s — %s" % [quete.get("titre", "?"), quete.get("etat", "?")]
-		liste_quetes.add_child(etiquette)
+	var terminees: Array[Dictionary] = []
+	var actives := 0
+	var quetes := fournisseur_donnees.obtenir_quetes()
+	for quete in quetes:
+		if quete.get("etat", "") == "terminée":
+			terminees.append(quete)
+			continue
+		actives += 1
+		_ligne_journal(String(quete.get("titre", "?")), 18)
+		for cle in ["description", "donneur", "objectif", "recompense", "consigne"]:
+			if String(quete.get(cle, "")) != "":
+				_ligne_journal(String(quete[cle]))
+	if quetes.is_empty():
+		_ligne_journal("Aucune quête pour le moment.")
+	if not terminees.is_empty():
+		_ligne_journal("Terminées", 18)
+		for quete in terminees:
+			_ligne_journal(String(quete.get("titre", "?")))
+
+
+func _ligne_journal(texte: String, taille := 0) -> void:
+	var etiquette := Label.new()
+	etiquette.text = texte
+	etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if taille > 0:
+		etiquette.add_theme_font_size_override("font_size", taille)
+	liste_quetes.add_child(etiquette)
 
 
 func _peupler_sac() -> void:
@@ -268,9 +324,36 @@ func _peupler_profil() -> void:
 
 func _peupler_barre_sorts() -> void:
 	var sorts := fournisseur_donnees.obtenir_sorts()
+	_ajuster_nombre_cases(sorts.size())
 	for i in emplacements_sorts.size():
 		var donnees: Dictionary = sorts[i] if i < sorts.size() else {}
 		emplacements_sorts[i].definir_sort(donnees)
+
+
+# La scène contient 4 cases ; la classe peut en demander plus ou moins.
+func _ajuster_nombre_cases(nombre: int) -> void:
+	while emplacements_sorts.size() > maxi(nombre, 1):
+		var en_trop: EmplacementSort = emplacements_sorts.pop_back()
+		barre_sorts.remove_child(en_trop)
+		en_trop.queue_free()
+	while emplacements_sorts.size() < nombre:
+		var emplacement := emplacements_sorts[0].duplicate() as EmplacementSort
+		emplacement.index_emplacement = emplacements_sorts.size()
+		emplacement.name = "EmplacementSort%d" % (emplacements_sorts.size() + 1)
+		emplacement.sort_declenche.connect(_sur_sort_declenche)
+		barre_sorts.add_child(emplacement)
+		emplacements_sorts.append(emplacement)
+	_placer_barre_sorts.call_deferred()
+
+
+func _placer_barre_sorts() -> void:
+	var largeur := barre_sorts.get_combined_minimum_size().x
+	var gauche: float = ($Racine.size.x - largeur) / 2.0
+	gauche = minf(gauche, barre_actions.position.x - MARGE_BARRE_SORTS - largeur)
+	barre_sorts.size.x = largeur
+	barre_sorts.position.x = maxf(gauche, 0.0)
+	# La barre d'expérience reste centrée sous les cases.
+	barre_experience.position.x = barre_sorts.position.x + (largeur - barre_experience.size.x) / 2.0
 
 
 ## Affiche le temps de recharge restant sur la case [param index].
@@ -307,7 +390,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_basculer_panneau(panneau_journal)
 	elif touche.physical_keycode == KEY_M:
 		_demander_carte()
-	elif touche.physical_keycode >= KEY_1 and touche.physical_keycode <= KEY_4:
+	elif touche.physical_keycode >= KEY_1 \
+			and touche.physical_keycode < KEY_1 + mini(emplacements_sorts.size(), 9):
 		_declencher_emplacement_sort(touche.physical_keycode - KEY_1)
 	else:
 		return
