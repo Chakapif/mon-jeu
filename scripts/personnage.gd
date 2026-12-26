@@ -161,6 +161,17 @@ func ajouter_experience(montant: int) -> void:
 	_definir_experience(_experience)
 
 
+## Fait monter de [param nombre] niveaux (récompense de quête), avec les gains de
+## chaque palier. L'expérience déjà acquise est gardée, dans la limite du
+## nouveau palier. Sans effet au niveau maximum.
+func gagner_niveaux(nombre: int) -> void:
+	for i in nombre:
+		if _niveau >= Catalogue.niveau_max():
+			break
+		_monter_de_niveau()
+		_definir_experience(_experience)
+
+
 func _monter_de_niveau() -> void:
 	_niveau += 1
 	var palier := Catalogue.obtenir_palier(_niveau)

@@ -75,7 +75,7 @@ func _charger(distance := 30.0) -> void:
 	# corps de la physique : dash et poignard le traverseraient.
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
-	_ennemi = _scene.get_node("Ennemis/BarbareDroite2")
+	_ennemi = _scene.get_node("Ennemis/SqueletteDroite2")
 	await _attendre(1.0)
 	# Le chevalier regarde vers -Z au départ.
 	_ennemi.global_position = _joueur.global_position + Vector3(0.0, 0.0, -distance)
