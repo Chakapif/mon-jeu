@@ -62,12 +62,13 @@ func _lancer() -> void:
 		"il poursuit avec un chemin (%.1f m parcourus)" % nouveau.global_position.distance_to(depart))
 
 	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
-	await _attendre(0.5)
+	await _attendre(5.0)
 	var noeuds := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	var niveau := p.obtenir_niveau()
 	for i in 20:
 		_tuer(_scene.get_node(CHEMIN))
 		await _attendre(0.6)
+	await _attendre(5.0)  # laisse finir l'effet de la dernière montée de niveau
 	var apres := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	_verifier(p.obtenir_niveau() == niveau + 20,
 		"20 retours, chacun redonne 1 niveau : %d -> %d" % [niveau, p.obtenir_niveau()])
