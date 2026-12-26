@@ -16,7 +16,8 @@ extends Node
 ##     qu'une coupure en cours d'écriture ne détruise pas l'ancienne
 ##     sauvegarde.
 ##
-## PAS ENCORE enregistré en autoload (voir scripts/README_donnees.md).
+## Enregistré en autoload sous le nom "Sauvegarde" (voir project.godot). Rien
+## ne l'appelle encore : le jeu ne sauvegarde et ne charge pas tout seul.
 
 const Joueur := preload("res://scripts/joueur.gd")
 

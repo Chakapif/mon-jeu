@@ -15,8 +15,8 @@ extends Node
 ## pas forcément), donc cette cohérence ne peut vivre que dans le modèle
 ## qui connaît les deux à la fois : celui-ci.
 ##
-## PAS ENCORE enregistré en autoload (ce sera fait par quelqu'un d'autre,
-## voir scripts/README_donnees.md). En attendant, s'utilise directement :
+## Enregistré en autoload sous le nom "Joueur" (voir project.godot). Les
+## tests en créent aussi des exemplaires séparés avec
 ## `preload("res://scripts/joueur.gd").new()`.
 
 var personnage: Personnage

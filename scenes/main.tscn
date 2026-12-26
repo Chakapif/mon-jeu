@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/forest_far.tscn" id="5_forest_far"]
 [ext_resource type="PackedScene" path="res://scenes/terrain.tscn" id="6_terrain"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="8_main"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
@@ -24,6 +25,7 @@ ambient_light_source = 3
 ambient_light_energy = 0.7
 
 [node name="Main" type="Node3D" unique_id=622799755]
+script = ExtResource("8_main")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=448113079]
 environment = SubResource("Environment_1")
