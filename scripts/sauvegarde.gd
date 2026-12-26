@@ -29,10 +29,11 @@ const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 ##   1 : format d'origine
 ##   2 : ajout de la classe du personnage et du type des capacités
 ##   3 : ajout de l'expérience
-const VERSION_SAUVEGARDE := 3
-## Les versions 1 et 2 se lisent encore : les champs absents prennent une valeur
-## sûre (voir Personnage.charger_dictionnaire, Sort.depuis_dictionnaire et
-## _convertir ci-dessous).
+##   4 : les capacités ne sont plus que des identifiants
+const VERSION_SAUVEGARDE := 4
+## Les versions 1 à 3 se lisent encore : les champs absents prennent une valeur
+## sûre (voir Personnage.charger_dictionnaire) et le reste est converti par
+## _convertir ci-dessous.
 const VERSION_MINIMALE := 1
 
 ## Fichier lu et écrit. Les tests le changent AVANT tout accès, pour ne jamais
@@ -147,4 +148,17 @@ func _convertir(joueur: Dictionary, version: int) -> Dictionary:
 	# Avant la 3 : pas d'expérience. Le niveau est gardé, l'expérience part de 0.
 	if version < 3 and typeof(joueur.get("personnage")) == TYPE_DICTIONARY:
 		joueur["personnage"]["experience"] = 0
+	if version < 4:
+		_convertir_capacites(joueur)
 	return joueur
+
+
+## Avant la 4 : "connus" recopiait toutes les données de chaque capacité. On n'en
+## garde que les identifiants (les clés).
+func _convertir_capacites(joueur: Dictionary) -> void:
+	var personnage = joueur.get("personnage")
+	if typeof(personnage) != TYPE_DICTIONARY:
+		return
+	var sorts = personnage.get("sorts")
+	if typeof(sorts) == TYPE_DICTIONARY and typeof(sorts.get("connus")) == TYPE_DICTIONARY:
+		sorts["connus"] = sorts["connus"].keys()

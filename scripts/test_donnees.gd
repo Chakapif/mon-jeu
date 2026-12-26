@@ -16,6 +16,8 @@ extends SceneTree
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
+const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+
 ## Fichier à part : les tests ne touchent jamais à la partie du joueur.
 const CHEMIN_TEST := "user://test_donnees_sauvegarde.json"
 
@@ -328,10 +330,6 @@ func _tester_sauvegarde() -> void:
 	joueur.inventaire.ajouter("epee_rouillee", 1)
 	joueur.equiper("arme", "epee_rouillee")
 
-	var boule_de_feu := Sort.new("boule_de_feu", "Boule de feu", 10, 2.0)
-	joueur.personnage.sorts.apprendre_sort(boule_de_feu)
-	joueur.personnage.sorts.placer_dans_barre(0, "boule_de_feu")
-
 	var quete := joueur.quetes.enregistrer_quete("trouver_champignons", 3)
 	quete.commencer()
 	quete.avancer_etape()
@@ -362,8 +360,11 @@ func _tester_sauvegarde() -> void:
 	_verifier(joueur_relu.inventaire.compter("champignon") == 3, "l'inventaire (champignons) est bien relu")
 	_verifier(joueur_relu.inventaire.compter("epee_rouillee") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
 	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "epee_rouillee", "l'équipement (arme) est bien relu")
-	_verifier(joueur_relu.personnage.sorts.connait("boule_de_feu"), "le sort connu est bien relu")
-	_verifier(joueur_relu.personnage.sorts.obtenir_barre()[0] == "boule_de_feu", "la barre de sorts est bien relue")
+	_verifier(joueur_relu.personnage.sorts.connait("coup_rapide"), "la capacité connue est bien relue")
+	_verifier(
+		joueur_relu.personnage.sorts.obtenir_barre() == joueur.personnage.sorts.obtenir_barre(),
+		"la barre de sorts est bien relue"
+	)
 
 	var quete_relue := joueur_relu.quetes.obtenir_quete("trouver_champignons")
 	_verifier(quete_relue != null and quete_relue.est_terminee(), "la quête relue est bien terminée")
@@ -406,7 +407,10 @@ func _tester_ancienne_sauvegarde() -> void:
 		"joueur": {"personnage": {
 			"nom": "Vétéran", "niveau": 2,
 			"points_de_vie": 15, "points_de_vie_max": 20, "mana": 7, "mana_max": 10,
-			"sorts": {"connus": {"vieux": {"id": "vieux", "nom": "Vieux sort", "cout_mana": 3, "delai_recharge": 1.0}}, "barre": ["vieux", "", "", ""]},
+			"sorts": {"connus": {
+				"disparu": {"id": "disparu", "nom": "Vieux sort", "cout_mana": 3, "delai_recharge": 1.0},
+				"coup_rapide": {"id": "coup_rapide", "nom": "Ancien nom", "cout_mana": 5, "delai_recharge": 9.0},
+			}, "barre": ["disparu", "coup_rapide", "", ""]},
 		}},
 	})
 	var joueur := Joueur.new()
@@ -415,11 +419,19 @@ func _tester_ancienne_sauvegarde() -> void:
 	_verifier(perso.obtenir_nom() == "Vétéran" and perso.obtenir_pv() == 15, "ses valeurs sont conservées")
 	_verifier(perso.obtenir_mana() == 7, "sa mana est conservée")
 	_verifier(perso.obtenir_classe() == "mj", "il reçoit la classe par défaut")
-	_verifier(perso.sorts.obtenir_sort("vieux").type == Sort.TYPE_PHYSIQUE, "un ancien sort devient physique")
+	_verifier(not perso.sorts.connait("disparu"), "une capacité absente du catalogue est ignorée")
+	var coup := perso.sorts.obtenir_sort("coup_rapide")
+	var attendu := Catalogue.obtenir_capacite("coup_rapide")
 	_verifier(
-		perso.sorts.obtenir_barre() == ["vieux", "coup_rapide", "coup_puissant", "dash"],
-		"son ancien sort reste en place, les capacités prennent les cases libres"
+		coup.cout_mana == attendu["cout_mana"] and coup.nom == attendu["nom"],
+		"coût et nom viennent du catalogue (%d, pas 5)" % coup.cout_mana
 	)
+	_verifier(
+		perso.sorts.obtenir_barre() == ["coup_puissant", "coup_rapide", "dash", "lancer_poignards"],
+		"la barre garde son ordre, les capacités de classe prennent les cases libres"
+	)
+
+	_tester_reequilibrage(sauvegarde)
 
 	_ecrire_sauvegarde({"version": 99, "joueur": {}})
 	_verifier(sauvegarde.charger(joueur)["raison"] == "version_incompatible", "une version inconnue est refusée")
@@ -427,6 +439,29 @@ func _tester_ancienne_sauvegarde() -> void:
 	_supprimer_si_present(CHEMIN_TEST)
 	joueur.free()
 	sauvegarde.free()
+
+
+# Un coût changé dans le catalogue (ici en mémoire) doit s'appliquer à une
+# partie déjà enregistrée : affiché dans le carnet ET prélevé au combat.
+func _tester_reequilibrage(sauvegarde: Sauvegarde) -> void:
+	var joueur := Joueur.new()
+	sauvegarde.sauvegarder(Vector3.ZERO, joueur)
+	var ecrit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_TEST))
+	var sorts: Dictionary = ecrit["joueur"]["personnage"]["sorts"]
+	_verifier(
+		sorts["connus"] == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
+		"la sauvegarde ne contient que les identifiants des capacités"
+	)
+
+	Catalogue.obtenir_capacite("coup_rapide")["cout_mana"] = 17
+	var relu := Joueur.new()
+	sauvegarde.charger(relu)
+	var fournisseur := FournisseurJoueur.new(relu)
+	var affiche: int = fournisseur.obtenir_sorts()[0]["cout_mana"]
+	_verifier(affiche == 17, "coût changé après la sauvegarde : %d affiché" % affiche)
+	Catalogue.recharger()
+	joueur.free()
+	relu.free()
 
 
 func _ecrire_sauvegarde(donnees: Dictionary) -> void:

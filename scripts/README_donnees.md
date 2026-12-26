@@ -139,7 +139,9 @@ Sorts connus + barre de 4 emplacements.
   la barre).
 - `retirer_de_la_barre(emplacement: int) -> void`
 - `obtenir_barre() -> Array` — 4 entrées, `""` = case vide.
-- `vers_dictionnaire()` / `charger_dictionnaire(donnees)`
+- `vers_dictionnaire()` / `charger_dictionnaire(donnees)` — seuls les
+  identifiants et la barre sont gardés ; au chargement, le reste est relu dans
+  `Catalogue`. Un identifiant disparu est ignoré avec un avertissement.
 
 ### `etat_quete.gd` → classe globale `EtatQuete` (`extends RefCounted`)
 
@@ -228,7 +230,7 @@ var joueur := Joueur.new()
   `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 3` (les versions 1 et 2 se relisent encore : niveau gardé, expérience à 0), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+- `const VERSION_SAUVEGARDE := 4` (les versions 1 à 3 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
 - `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
   le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
@@ -242,7 +244,7 @@ sauvegarde finale corrompue.
 
 ```json
 {
-	"version": 3,
+	"version": 4,
 	"position": { "x": 12.5, "y": 0.0, "z": -8.25 },
 	"joueur": {
 		"personnage": {
@@ -256,8 +258,8 @@ sauvegarde finale corrompue.
 			"mana_max": 15,
 			"equipement": { "arme": "epee_rouillee" },
 			"sorts": {
-				"connus": { "boule_de_feu": { "id": "boule_de_feu", "nom": "Boule de feu", "cout_mana": 10, "delai_recharge": 2.0, "type": "magique" } },
-				"barre": ["boule_de_feu", "", "", ""]
+				"connus": ["coup_rapide", "dash"],
+				"barre": ["coup_rapide", "dash", "", ""]
 			}
 		},
 		"inventaire": { "champignon": 3, "potion": 1 },
