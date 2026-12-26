@@ -1,44 +1,60 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://scenes/terrain_mesh.res" id="1_oqplg"]
-[ext_resource type="Shape3D" path="res://scenes/terrain_collision.res" id="2_vjhlg"]
+[ext_resource type="ArrayMesh" path="res://scenes/terrain_mesh.res" id="1_a0ket"]
+[ext_resource type="Shape3D" path="res://scenes/terrain_collision.res" id="2_tw12r"]
+[ext_resource type="Shader" path="res://scripts/eau.gdshader" id="3_xqm8g"]
+[ext_resource type="ArrayMesh" path="res://scenes/terrain_eau.res" id="4_l86fn"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_a0ket"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0abrf"]
+resource_name = "Materiau_Eau"
+render_priority = 0
+shader = ExtResource("3_xqm8g")
+shader_parameter/eau_claire = Color(0.2, 0.56, 0.58, 0.62)
+shader_parameter/eau_profonde = Color(0.07, 0.32, 0.45, 0.78)
+shader_parameter/amplitude_vague = 0.04
+shader_parameter/vitesse_vague = 0.55
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_23udb"]
 size = Vector3(500, 120, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_tw12r"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_t5u1y"]
 size = Vector3(500, 120, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_xqm8g"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_4h6kj"]
 size = Vector3(2, 120, 500)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_l86fn"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_e80jd"]
 size = Vector3(2, 120, 500)
 
-[node name="Terrain" type="Node3D" unique_id=764991157]
+[node name="Terrain" type="Node3D" unique_id=344760072]
 
-[node name="Sol" type="StaticBody3D" parent="." unique_id=1448235746]
+[node name="Sol" type="StaticBody3D" parent="." unique_id=745020327]
 
-[node name="Mesh" type="MeshInstance3D" parent="Sol" unique_id=682716602]
-mesh = ExtResource("1_oqplg")
+[node name="Mesh" type="MeshInstance3D" parent="Sol" unique_id=364599558]
+mesh = ExtResource("1_a0ket")
 
-[node name="Collision" type="CollisionShape3D" parent="Sol" unique_id=1997713880]
-shape = ExtResource("2_vjhlg")
+[node name="Collision" type="CollisionShape3D" parent="Sol" unique_id=1504699599]
+shape = ExtResource("2_tw12r")
 
-[node name="MursInvisibles" type="StaticBody3D" parent="." unique_id=1840883925]
+[node name="Eau" type="MeshInstance3D" parent="." unique_id=65907644]
+material_override = SubResource("ShaderMaterial_0abrf")
+cast_shadow = 0
+mesh = ExtResource("4_l86fn")
 
-[node name="Mur_Nord" type="CollisionShape3D" parent="MursInvisibles" unique_id=1926008725]
+[node name="MursInvisibles" type="StaticBody3D" parent="." unique_id=641303014]
+
+[node name="Mur_Nord" type="CollisionShape3D" parent="MursInvisibles" unique_id=488500728]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, -245)
-shape = SubResource("BoxShape3D_a0ket")
+shape = SubResource("BoxShape3D_23udb")
 
-[node name="Mur_Sud" type="CollisionShape3D" parent="MursInvisibles" unique_id=1542230421]
+[node name="Mur_Sud" type="CollisionShape3D" parent="MursInvisibles" unique_id=1549217279]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 245)
-shape = SubResource("BoxShape3D_tw12r")
+shape = SubResource("BoxShape3D_t5u1y")
 
-[node name="Mur_Ouest" type="CollisionShape3D" parent="MursInvisibles" unique_id=744626533]
+[node name="Mur_Ouest" type="CollisionShape3D" parent="MursInvisibles" unique_id=149882203]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 40, 0)
-shape = SubResource("BoxShape3D_xqm8g")
+shape = SubResource("BoxShape3D_4h6kj")
 
-[node name="Mur_Est" type="CollisionShape3D" parent="MursInvisibles" unique_id=1754304461]
+[node name="Mur_Est" type="CollisionShape3D" parent="MursInvisibles" unique_id=509366552]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 40, 0)
-shape = SubResource("BoxShape3D_l86fn")
+shape = SubResource("BoxShape3D_e80jd")
