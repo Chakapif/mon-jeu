@@ -100,6 +100,7 @@ func _vise_un_ennemi() -> bool:
 func _physics_process(delta: float) -> void:
 	# En vol (tremplin), vol_plane.gd fait tout le déplacement.
 	if $VolPlane.actif():
+		en_deplacement = false  # la caméra guide le vol : elle ne revient pas seule
 		$VolPlane.avancer(delta)
 		return
 	# --- 1) Saut + gravité ------------------------------------------------

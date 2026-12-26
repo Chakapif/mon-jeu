@@ -104,6 +104,8 @@ func couper(arbre: StaticBody3D) -> bool:
 	_coups = 0
 	var chevalier := _joueur.get_node("Knight") as Node3D
 	chevalier.rotation.y = atan2(ecart.x, ecart.z)
+	# Le cap aussi, sinon player.gd y ramène le chevalier pendant la coupe.
+	_joueur.cap = chevalier.rotation.y - _joueur.decalage_orientation
 	_montrer_hache(chevalier)
 	_commencer_coup()
 	return true
