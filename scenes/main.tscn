@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://scripts/main.gd" id="8_main"]
 [ext_resource type="PackedScene" path="res://scenes/decors_collines.tscn" id="7_collines"]
 [ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="7_ennemi"]
-[ext_resource type="Script" path="res://scripts/bulle_decor.gd" id="9_bulle"]
+[ext_resource type="Script" path="res://scripts/bulle_decor.gd" id="11_bulle_decor"]
 [ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="9_minimap"]
 [ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="10_carte"]
 
@@ -82,4 +82,4 @@ transform = Transform3D(0.1644, 0, -0.98639, 0, 1, 0, 0.98639, 0, 0.1644, 41.65,
 transform = Transform3D(0.1644, 0, -0.98639, 0, 1, 0, 0.98639, 0, 0.1644, 48.38, 0, 6.27)
 
 [node name="BulleDecor" type="Node" parent="."]
-script = ExtResource("9_bulle")
+script = ExtResource("11_bulle_decor")

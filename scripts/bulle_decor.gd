@@ -16,13 +16,13 @@ extends Node
 ## augmente les appels de dessin ; elle sert surtout aux forêts plus grandes.
 ##
 ## Deux distances (Godot fait le tri lui-même, sans code à chaque image) :
-##   - les détails (buissons, petits rochers) : le rayon de la bulle, réglé
-##     dans bulle_monde.gd ;
+##   - les détails (buissons, petits rochers) : RAYON_DETAILS, propre au décor
+##     (les ennemis ont le leur dans bulle_monde.gd) ;
 ##   - les arbres : DISTANCE_ARBRES, plus loin, pour ne pas voir le monde surgir.
 ## Le terrain, l'eau et le château ne sont pas concernés : visibles de loin.
 
-const CHEMIN_BULLE := "res://scripts/bulle_monde.gd"
-const RAYON_PAR_DEFAUT := 100.0
+## Au-delà, les buissons et petits rochers disparaissent en fondu. Provisoire.
+const RAYON_DETAILS := 100.0
 
 ## Côté d'une case, en mètres : le seul réglage de la découpe. Choisi par la
 ## mesure (outils/mesurer_decor.gd) entre 15, 25 et 40 : plus petit = moins de
@@ -45,7 +45,7 @@ const SCENES_EXCLUES := [
 const NOM_CASES := "CasesBulle"
 
 var taille_case := TAILLE_CASE
-var rayon_details := RAYON_PAR_DEFAUT
+var rayon_details := RAYON_DETAILS
 var distance_arbres := DISTANCE_ARBRES
 
 var _conteneurs: Array[Node] = []
@@ -54,15 +54,7 @@ var _objets_bornes: Array[GeometryInstance3D] = []
 
 
 func _ready() -> void:
-	rayon_details = _lire_rayon()
 	construire()
-
-
-static func _lire_rayon() -> float:
-	if not ResourceLoader.exists(CHEMIN_BULLE):
-		return RAYON_PAR_DEFAUT
-	var constantes := (load(CHEMIN_BULLE) as Script).get_script_constant_map()
-	return constantes.get("RAYON_ENTREE", RAYON_PAR_DEFAUT)
 
 
 ## Découpe et borne le décor avec les réglages courants (rejouable).
