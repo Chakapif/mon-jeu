@@ -110,12 +110,22 @@ func _utiliser_les_sons_factices() -> void:
 func _charger() -> void:
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
+	# Sans la bulle : les squelettes écartés au loin doivent rester en scène.
+	_scene.get_node("BulleEnnemis").set_physics_process(false)
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
-	_ennemi = _scene.get_node("Ennemis/BarbareDroite2")
+	_ennemi = _ennemi_vivant()
 	await _attendre(1.0)
+
+
+## N'importe quel ennemi vivant de la scène : leurs noms peuvent changer.
+func _ennemi_vivant() -> CharacterBody3D:
+	for ennemi in get_nodes_in_group("ennemis"):
+		if ennemi.est_vivant():
+			return ennemi
+	return null
 
 
 ## Noms des bruitages en cours, puis silence.
@@ -226,7 +236,7 @@ func _tester_ennemis_et_joueur() -> void:
 	_ennemi.subir_degats(1000)
 	var entendus := _entendus()
 	_verifier("ennemi_mort" in entendus and "impact" in entendus, "mort de l'ennemi : %s" % [entendus])
-	_ennemi = _scene.get_node("Ennemis/BarbareDroite1")
+	_ennemi = _ennemi_vivant()
 	_combat.recevoir_degats(5)
 	_verifier(_entendus() == ["joueur_blesse"], "blessure du joueur")
 	_combat.recevoir_degats(10000)
