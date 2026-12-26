@@ -8,8 +8,7 @@ choix est gardé dans `user://reglages.cfg`, section `[interface]`.
 1. Faire une ressource `themes/<nom>.tres` (dans l'éditeur, ou en ajoutant une palette à
    `scripts/generer_themes.gd`).
 2. Ajouter une entrée dans `scripts/bdd/data/themes.json` : `id`, `nom`, `theme`, `police`
-   (facultative) et `curseurs` (`normal`, `main`, `epee`, `bulle`, chacun avec `image` et
-   `point`, le pixel qui clique).
+   (facultative).
 3. Lancer `scripts/test_themes.gd` : il vérifie le chargement, les contrastes (4,5 pour 1) et
    les débordements.
 

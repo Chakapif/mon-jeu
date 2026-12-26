@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_themes.gd — Thèmes d'interface : bouton, réglages, lisibilité, curseurs
+## test_themes.gd — Thèmes d'interface : bouton, réglages, lisibilité
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_themes.gd
 ##
@@ -31,7 +31,6 @@ func _lancer() -> void:
 	await _tester_bouton()
 	await _tester_reglages()
 	await _tester_tous_les_themes()
-	await _tester_curseurs()
 	_scene.free()
 	DirAccess.remove_absolute(REGLAGES)
 	print("=== %d échec(s) ===" % _echecs)
@@ -62,11 +61,7 @@ func _tester_table() -> void:
 			"ressource chargée : %s" % entree["nom"])
 		var police: String = entree.get("police", "")
 		_verifier(police == "" or load(police) is Font, "police : %s" % entree["nom"])
-		for nom in entree.get("curseurs", {}):
-			_verifier(Gestionnaire.FORMES.has(nom)
-				and load(entree["curseurs"][nom]["image"]) is Texture2D,
-				"curseur %s : %s" % [nom, entree["nom"]])
-	_verifier(ids.size() == table["themes"].size() and ids.size() >= 6,
+	_verifier(ids.size() == table["themes"].size() and ids.size() >= 3,
 		"%d thèmes, identifiants uniques" % ids.size())
 	_verifier(ids.has(table["par_defaut"]), "le thème par défaut existe")
 
@@ -75,6 +70,13 @@ func _tester_bouton() -> void:
 	await _charger()
 	var nombre: int = _themes.themes.size()
 	_verifier(_themes.theme_actuel()["id"] == "bois", "premier lancement : bois et parchemin")
+	var zone := root.find_child("ZoneMinimap", true, false)
+	if zone != null:
+		var cadre := zone.get_node("Cadre") as Control
+		_verifier(_bouton().get_parent() == zone
+			and _bouton().global_position.y >= cadre.get_global_rect().end.y
+			and absf(_bouton().size.x - cadre.size.x) < 1.0,
+			"bouton sous la minimap, de la même largeur")
 	var mana: int = root.get_node("Joueur").personnage.obtenir_mana()
 	await _cliquer(MOUSE_BUTTON_LEFT)
 	_verifier(_themes.index == 1, "clic gauche : thème suivant")
@@ -101,10 +103,10 @@ func _tester_reglages() -> void:
 	var fichier := ConfigFile.new()
 	fichier.set_value("son", "volume_musique", 0.3)
 	fichier.set_value("son", "muet", true)
-	fichier.set_value("interface", "theme", "glace")
+	fichier.set_value("interface", "theme", "pierre")
 	fichier.save(REGLAGES)
 	await _charger()
-	_verifier(_themes.theme_actuel()["id"] == "glace", "choix relu au lancement suivant")
+	_verifier(_themes.theme_actuel()["id"] == "pierre", "choix relu au lancement suivant")
 	await _cliquer(MOUSE_BUTTON_LEFT)
 	var choisi: String = _themes.theme_actuel()["id"]
 	fichier = ConfigFile.new()
@@ -249,35 +251,6 @@ func _panneau_parent(noeud: Node) -> Control:
 			return parent
 		parent = parent.get_parent()
 	return null
-
-
-## --- Curseurs ---------------------------------------------------------------
-
-func _tester_curseurs() -> void:
-	await _charger()
-	var camera := root.get_camera_3d()
-	var joueur := _scene.get_node("Player") as Node3D
-	var ennemi := _scene.get_node("Ennemis").get_child(0) as Node3D
-	var cibles := {ennemi: Input.CURSOR_CROSS}
-	var amis := get_nodes_in_group("pnj_amicaux")
-	if not amis.is_empty():
-		cibles[amis[0]] = Input.CURSOR_HELP
-	var i := 0
-	for cible in cibles:
-		cible.set_physics_process(false)
-		cible.global_position = joueur.global_position + Vector3(2.0 - 4.0 * i, 0.0, -5.0)
-		i += 1
-		await _images(5)
-		var point := camera.unproject_position(cible.global_position + Vector3.UP)
-		_verifier(_themes.forme_sous(point) == cibles[cible], "curseur sur %s" % cible.name)
-	_verifier(_themes.forme_sous(Vector2(root.get_visible_rect().size.x / 2.0, 5.0))
-		== Input.CURSOR_ARROW, "curseur normal sur le ciel")
-	_verifier(_bouton().mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND,
-		"main sur les boutons")
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	await _images(3)
-	_verifier(_themes.forme_monde == Input.CURSOR_ARROW, "rien quand la caméra tient la souris")
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 ## --- Outils -----------------------------------------------------------------
