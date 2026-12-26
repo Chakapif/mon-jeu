@@ -48,10 +48,11 @@ Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise
 | Clic droit maintenu | tourner la caméra |
 | Molette | zoom |
 | B / C / J | sac / profil / journal |
+| M | carte (bouton et signal prêts, la carte reste à faire) |
 | 1 à 4 (ou clic sur la case) | lancer la capacité |
 | Échap | fermer les panneaux |
 
-`J` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**.
+`J`, `M` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**.
 
 ---
 
@@ -225,7 +226,7 @@ Les animations de combat sont copiées par `animations_kaykit.gd` depuis les `.g
 ### Interface (`hud.tscn`, `hud.gd`)
 - En haut à gauche : barres de vie et de mana, branchées sur le joueur.
 - En bas au centre : 4 cases de capacités (numéro, icône, coût en mana ou recharge ; le nom est en info-bulle). Dessous, la barre d'expérience et le niveau (`barre_experience.gd`), pleine au niveau 60. Une montée de niveau affiche « Niveau N » pendant 2 s.
-- En bas à droite : boutons Journal, Sac, Profil, avec leur icône. Sac et journal sont vides, l'équipement aussi.
+- En bas à droite : boutons Journal, Sac, Profil (avec leur icône) et Carte (texte seul). Carte et la touche M ferment le panneau ouvert et émettent `hud.carte_demandee` ; un panneau qui s'ouvre émet `hud.panneau_ouvert_change`. Sac et journal sont vides, l'équipement aussi.
 - Les panneaux lisent l'autoload `Joueur` via `fournisseur_donnees_personnage_joueur.gd`.
 
 ### Données (`scripts/README_donnees.md`, `scripts/bdd/README.md`)

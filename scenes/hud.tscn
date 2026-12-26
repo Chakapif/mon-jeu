@@ -149,7 +149,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -370.0
+offset_left = -490.0
 offset_top = -64.0
 offset_right = -20.0
 offset_bottom = -20.0
@@ -185,6 +185,15 @@ layout_mode = 2
 theme_override_constants/icon_max_width = 32
 text = "Profil"
 icon = ExtResource("6_profil")
+expand_icon = true
+
+[node name="BoutonCarte" type="Button" parent="Racine/BarreActions"]
+texture_filter = 4
+custom_minimum_size = Vector2(110, 44)
+focus_mode = 0
+layout_mode = 2
+theme_override_constants/icon_max_width = 32
+text = "Carte"
 expand_icon = true
 
 [node name="BarreSorts" type="HBoxContainer" parent="Racine"]
