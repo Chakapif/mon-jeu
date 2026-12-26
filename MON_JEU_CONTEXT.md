@@ -53,7 +53,7 @@ Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise
 | 1 à 4 (ou clic sur la case) | lancer la capacité |
 | Échap | fermer les panneaux |
 
-`J`, `M` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**.
+`J`, `M` et `1`-`4` sont lus directement dans `scripts/hud.gd` (pas d'action dans la table). L'action `interagir` est déclarée **sans touche**. L'action `attaquer` (clic gauche) reste déclarée, mais plus rien ne la lit (issue #95).
 
 ---
 
