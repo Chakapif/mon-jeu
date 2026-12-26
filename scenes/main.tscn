@@ -66,5 +66,4 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="ForestFar" parent="." unique_id=316001820 instance=ExtResource("5_forest_far")]
 
-[node name="Collines" parent="." instance=ExtResource("6_collines")]
-
+[node name="Collines" parent="." unique_id=1475917247 instance=ExtResource("6_collines")]
