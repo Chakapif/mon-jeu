@@ -64,6 +64,9 @@
    },
    "effet_visuel": {
     "type": "string"
+   },
+   "guide": {
+    "type": "boolean"
    }
   },
   "additionalProperties": false,
