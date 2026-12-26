@@ -37,6 +37,13 @@ func definir_sort(donnees: Dictionary) -> void:
 	sort_actuel = donnees
 	_rafraichir_affichage()
 
+## Temps de recharge restant, en secondes (0 = prête).
+func definir_recharge(restant: float) -> void:
+	if sort_actuel.is_empty():
+		return
+	sort_actuel["temps_recharge_restant"] = restant
+	_rafraichir_affichage()
+
 func _rafraichir_affichage() -> void:
 	if etiquette_nom == null:
 		return
@@ -48,8 +55,8 @@ func _rafraichir_affichage() -> void:
 		etiquette_nom.text = String(sort_actuel.get("nom", "?"))
 		var recharge_restante := float(sort_actuel.get("temps_recharge_restant", 0.0))
 		if recharge_restante > 0.0:
-			# Préparé pour plus tard : affichage du temps de recharge restant.
-			etiquette_info.text = "%.0fs" % recharge_restante
+			# Arrondi au-dessus : jamais « 0s » tant que la case n'est pas prête.
+			etiquette_info.text = "%ds" % ceili(recharge_restante)
 		else:
 			etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
 		disabled = false

@@ -1,33 +1,52 @@
 extends Node
 ## =========================================================================
-## combat_joueur.gd — Attaque au clic gauche et dégâts reçus par le joueur
+## combat_joueur.gd — Capacités du joueur et dégâts reçus
 ## =========================================================================
-## Composant posé sous le nœud Player (scenes/player.tscn), pour ne rien
-## toucher à player.gd.
+## Composant posé sous le nœud Player (scenes/player.tscn).
 ##
-## - Clic gauche (action "attaquer") : frappe l'ennemi vivant le plus proche
-##   à portée, et tourne le chevalier vers lui.
-## - Chaque coup coûte la mana du "coup rapide" (capacites.json) ; sans assez
-##   de mana, il est refusé. La dépense relance l'attente de la régénération.
+## Tout ce qui distingue une capacité d'une autre vient de capacites.json :
+## coût, recharge, geste, effet, délai, portée, dégâts... Ce script ne suppose
+## pas qu'une capacité est au corps à corps ni instantanée. Il connaît des
+## EFFETS ("frappe", "dash", "projectile") ; une capacité de plus avec un effet
+## existant ne demande que des données, un nouvel effet demande une branche
+## dans _appliquer_effet().
+##
+## Champs lus :
+##   animation      clip joué sur le chevalier
+##   effet          "frappe" | "dash" | "projectile"
+##   visee          "ennemi_proche" (se tourne vers lui) | "devant"
+##   delai_impact   secondes entre le lancement et l'effet
+##   duree_action   secondes pendant lesquelles aucune autre capacité ne part
+##   portee, degats (frappe, projectile)
+##   distance, duree (dash)
+##   vitesse_projectile, modele (projectile)
+##
+## - La barre d'action (cases 1 à 4) appelle lancer_case(), le clic gauche
+##   (action "attaquer") lance la capacité "capacite_clic".
+## - Refus sans rien dépenser : mort, action en cours, recharge, mana.
 ## - Points de vie et mana passent par le composant StatsVitales du joueur
-##   (stats_vitales_joueur.gd). L'interface est celle de main.tscn, branchée
-##   par main.gd : ce script n'en crée pas.
+##   (stats_vitales_joueur.gd). L'interface est branchée par main.gd.
 
-@export var degats: int = 25             # 3 coups pour un ennemi à 75 PV
-@export var cadence_attaque: float = 0.7 # secondes entre deux coups
-@export var delai_impact: float = 0.6    # la lame du clip arrive à 0,6 s
-@export var portee_attaque: float = 2.4  # mètres, de centre à centre
-## Geste choisi par le game designer (issue #8).
-@export var anim_attaque: String = "1H_Melee_Attack_Chop"
+## Temps de recharge restant de la case [param index] (0 à 3), en secondes.
+signal recharge_change(index: int, restant: float)
+
+const Projectile := preload("res://scripts/projectile.gd")
+## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
+const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+
+@export var capacite_clic: String = "coup_rapide"
 
 var stats: StatsVitales
 
 var _joueur: CharacterBody3D
-var _recharge := 0.0
-var _impact_dans := -1.0
-var _cible: Node3D
 var _lecteur: AnimationPlayer
-var _anim_avant_coup := ""
+var _recharges := {}       # id de capacité -> secondes restantes
+var _occupe := 0.0         # temps restant de l'action en cours
+var _en_cours := {}        # capacité dont l'effet n'est pas encore parti
+var _effet_dans := -1.0    # temps restant avant l'effet (-1 = aucun)
+var _cible: Node3D
+var _dash_restant := 0.0
+var _dash_vitesse := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -46,54 +65,134 @@ func _preparer_animation() -> void:
 	var chevalier := _joueur.get_node_or_null("Knight")
 	if _lecteur == null or chevalier == null:
 		return
-	AnimationsKayKit.charger(_lecteur, chevalier, "combat", [anim_attaque], [])
+	var clips: Array = []
+	for capacite in Catalogue.lister_capacites():
+		var clip: String = capacite.get("animation", "")
+		if clip != "" and not clip in clips:
+			clips.append(clip)
+	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
 	_lecteur.animation_finished.connect(_sur_animation_finie)
 
 
 # "_unhandled_input" : un clic sur un bouton de l'interface n'attaque pas.
 func _unhandled_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("attaquer"):
-		attaquer()
+		lancer(capacite_clic)
 
 
-func attaquer() -> void:
-	if _recharge > 0.0 or not est_vivant():
-		return
-	if not stats.consommer_mana(cout_mana()):
-		return
-	_recharge = cadence_attaque
-	_impact_dans = delai_impact
-	_cible = _ennemi_le_plus_proche()
+## Lance la capacité rangée dans la case [param index] de la barre.
+func lancer_case(index: int) -> bool:
+	var barre := _barre()
+	if index < 0 or index >= barre.size():
+		return false
+	return lancer(barre[index])
 
-	var chevalier := _joueur.get_node_or_null("Knight") as Node3D
-	if _cible != null and chevalier != null:
-		var vers := _cible.global_position - _joueur.global_position
-		chevalier.rotation.y = atan2(vers.x, vers.z)
-	_jouer_coup()
+
+## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
+## est refusée.
+func lancer(id: String) -> bool:
+	var capacite := Catalogue.obtenir_capacite(id)
+	if capacite.is_empty() or not est_vivant():
+		return false
+	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
+		return false
+	if not stats.consommer_mana(capacite["cout_mana"]):
+		return false
+
+	_recharges[id] = capacite["delai_recharge"]
+	_occupe = capacite.get("duree_action", 0.0)
+	_en_cours = capacite
+	_cible = null
+	if capacite.get("visee", "devant") == "ennemi_proche":
+		_cible = _ennemi_le_plus_proche(capacite.get("portee", 0.0))
+		if _cible != null:
+			_tourner_vers(_cible.global_position - _joueur.global_position)
+	_jouer(capacite.get("animation", ""))
+	_signaler_recharge(id)
+
+	_effet_dans = capacite.get("delai_impact", 0.0)
+	if _effet_dans <= 0.0:
+		_appliquer_effet()
+	return true
+
+
+func recharge_restante(id: String) -> float:
+	return _recharges.get(id, 0.0)
+
+
+## Vitesse horizontale que la capacité en cours impose au joueur pendant
+## cette image (Vector3.ZERO : aucune). Appelée par player.gd.
+func vitesse_imposee(delta: float) -> Vector3:
+	if _dash_restant <= 0.0:
+		return Vector3.ZERO
+	# La dernière image est raccourcie, pour parcourir exactement la distance.
+	var part := minf(delta, _dash_restant) / delta
+	_dash_restant -= delta
+	if _dash_restant < 0.0001:
+		_dash_restant = 0.0
+	return _dash_vitesse * part
 
 
 func _physics_process(delta: float) -> void:
-	_recharge = maxf(_recharge - delta, 0.0)
-	if _impact_dans < 0.0:
+	for id in _recharges.keys():
+		if _recharges[id] > 0.0:
+			_recharges[id] = maxf(_recharges[id] - delta, 0.0)
+			_signaler_recharge(id)
+	_occupe = maxf(_occupe - delta, 0.0)
+	if _effet_dans < 0.0:
 		return
-	_impact_dans -= delta
-	if _impact_dans < 0.0 and est_vivant() and _cible != null and _a_portee(_cible):
-		_cible.subir_degats(degats)
+	_effet_dans -= delta
+	if _effet_dans < 0.0:
+		_appliquer_effet()
 
 
-## Coût d'un coup : l'attaque au clic est la capacité "coup rapide".
-func cout_mana() -> int:
-	return int(Catalogue.obtenir_capacite("coup_rapide")["cout_mana"])
+func _appliquer_effet() -> void:
+	_effet_dans = -1.0
+	if not est_vivant():
+		return
+	match _en_cours.get("effet", ""):
+		"frappe":
+			if is_instance_valid(_cible) and _a_portee(_cible, _en_cours["portee"]):
+				_cible.subir_degats(_en_cours["degats"])
+		"dash":
+			var duree: float = _en_cours["duree"]
+			_dash_restant = duree
+			_dash_vitesse = _devant() * (float(_en_cours["distance"]) / duree)
+		"projectile":
+			_tirer()
+		_:
+			push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
 
 
-# À 0 PV, le coup en cours est annulé et les ennemis lâchent le joueur : il
+func _tirer() -> void:
+	var depart := _joueur.global_position + HAUTEUR_TIR
+	var direction := _devant()
+	if is_instance_valid(_cible) and _cible.est_vivant():
+		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
+	var projectile := Projectile.new()
+	projectile.direction = direction
+	projectile.vitesse = _en_cours["vitesse_projectile"]
+	projectile.portee = _en_cours["portee"]
+	projectile.degats = _en_cours["degats"]
+	projectile.chemin_modele = _en_cours.get("modele", "")
+	projectile.tireur = _joueur.get_rid()
+	projectile.add_to_group("projectiles_joueur")
+	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
+	projectile.position = depart
+	_joueur.get_parent().add_child(projectile)
+
+
+# À 0 PV, l'action en cours est annulée et les ennemis lâchent le joueur : il
 # revient au spawn dans la même image (retour_au_spawn.gd), ils ne le verraient
 # donc jamais mort et le poursuivraient jusque-là.
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
-	_impact_dans = -1.0
+	_effet_dans = -1.0
+	_occupe = 0.0
+	_dash_restant = 0.0
 	_cible = null
+	get_tree().call_group("projectiles_joueur", "queue_free")
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
@@ -105,36 +204,58 @@ func est_vivant() -> bool:
 	return stats != null and not stats.est_mort()
 
 
+func _barre() -> Array:
+	# Par son chemin : voir stats_vitales_joueur.gd.
+	return get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+
+
+func _signaler_recharge(id: String) -> void:
+	var index := _barre().find(id)
+	if index >= 0:
+		recharge_change.emit(index, _recharges[id])
+
+
+## Direction horizontale dans laquelle le chevalier regarde.
+func _devant() -> Vector3:
+	var chevalier := _joueur.get_node_or_null("Knight") as Node3D
+	var devant := chevalier.global_basis.z if chevalier != null else _joueur.global_basis.z
+	return Vector3(devant.x, 0.0, devant.z).normalized()
+
+
+func _tourner_vers(direction: Vector3) -> void:
+	var chevalier := _joueur.get_node_or_null("Knight") as Node3D
+	if chevalier != null:
+		chevalier.rotation.y = atan2(direction.x, direction.z)
+
+
 func _distance(ennemi: Node3D) -> float:
 	var vers := ennemi.global_position - _joueur.global_position
 	return Vector2(vers.x, vers.z).length()
 
 
-func _a_portee(ennemi: Node3D) -> bool:
-	return _distance(ennemi) <= portee_attaque \
+func _a_portee(ennemi: Node3D, portee: float) -> bool:
+	return _distance(ennemi) <= portee \
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < 2.0
 
 
-func _ennemi_le_plus_proche() -> Node3D:
+func _ennemi_le_plus_proche(portee: float) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.est_vivant() and _a_portee(ennemi):
+		if ennemi.est_vivant() and _a_portee(ennemi, portee):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
 
 
-func _jouer_coup() -> void:
-	if _lecteur == null or not _lecteur.has_animation("combat/" + anim_attaque):
+func _jouer(clip: String) -> void:
+	if _lecteur == null or not _lecteur.has_animation("combat/" + clip):
 		return
-	if not String(_lecteur.assigned_animation).begins_with("combat/"):
-		_anim_avant_coup = _lecteur.assigned_animation
 	_lecteur.stop()
-	_lecteur.play("combat/" + anim_attaque)
+	_lecteur.play("combat/" + clip)
 
 
 # player.gd ne relance une animation que quand son état change : après le
-# coup, on remet donc nous-mêmes celle qui tournait avant.
+# geste, on lui demande de rejouer celle de son état.
 func _sur_animation_finie(nom: StringName) -> void:
-	if String(nom).begins_with("combat/") and _lecteur.has_animation(_anim_avant_coup):
-		_lecteur.play(_anim_avant_coup)
+	if String(nom).begins_with("combat/"):
+		_joueur.reprendre_animation()
