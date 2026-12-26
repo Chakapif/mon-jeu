@@ -4,12 +4,16 @@
 ## =============================================================================
 ## Ce script ne sait pas s'il représente le joueur ou un PNJ, et c'est fait
 ## exprès : il ne contient QUE ce que tout personnage a en commun.
-##   - identité : nom, niveau
+##   - identité : nom, niveau, classe (voir scripts/bdd/data/classes.json)
 ##   - statistiques vitales : points de vie, mana (avec signaux de
 ##     changement, pour qu'une interface puisse s'abonner sans interroger
 ##     le modèle à chaque frame)
 ##   - équipement (voir equipement.gd)
 ##   - sorts connus + barre de sorts (voir carnet_sorts.gd)
+##
+## UNE SEULE RESSOURCE en plus des points de vie : la mana. Tout le monde y
+## pioche, le guerrier aussi. Il n'y a volontairement pas d'« énergie » :
+## ne pas en ajouter.
 ##
 ## Ce qui N'EST PAS ici, volontairement : l'inventaire (sac à objets) et la
 ## progression des quêtes. Ça n'a de sens QUE pour le joueur, et ça se
@@ -31,11 +35,15 @@ signal pv_change(pv: int, pv_max: int)
 ## Émis à chaque changement de mana (valeur courante ET maximum).
 signal mana_change(mana: int, mana_max: int)
 
+## Classe donnée au joueur tant qu'on n'en a pas d'autre.
+const CLASSE_PAR_DEFAUT := "mj"
+
 var equipement: Equipement
 var sorts: CarnetSorts
 
 var _nom: String
 var _niveau: int
+var _classe: String = ""  # "" = sans classe (ex. un PNJ simple)
 var _points_de_vie: int
 var _points_de_vie_max: int
 var _mana: int
@@ -53,6 +61,42 @@ func _init(nom: String = "Personnage", niveau: int = 1, pv_max: int = 20, mana_m
 	_points_de_vie = _points_de_vie_max
 	_mana_max = maxi(mana_max, 0)
 	_mana = _mana_max
+
+
+## Crée un personnage d'après une classe du catalogue : points de vie, mana
+## et capacités viennent des données. Ajouter une classe = ajouter une entrée
+## dans classes.json, rien à changer ici.
+static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Personnage:
+	var classe := Catalogue.obtenir_classe(id_classe)
+	if classe.is_empty():
+		push_warning("personnage.gd : classe inconnue '%s'" % id_classe)
+		return Personnage.new(nom, niveau)
+	var perso := Personnage.new(nom, niveau, classe["points_de_vie"], classe["mana"])
+	perso._classe = id_classe
+	perso.apprendre_capacites_de_classe()
+	return perso
+
+
+# --- Classe --------------------------------------------------------------
+
+func obtenir_classe() -> String:
+	return _classe
+
+
+## Apprend les capacités de la classe qui manquent encore et les range dans
+## les cases vides de la barre, sans déplacer ce qui y est déjà.
+func apprendre_capacites_de_classe() -> void:
+	for id_capacite in Catalogue.obtenir_classe(_classe).get("capacites", []):
+		if sorts.connait(id_capacite):
+			continue
+		var donnees := Catalogue.obtenir_capacite(id_capacite)
+		if donnees.is_empty():
+			push_warning("personnage.gd : capacité inconnue '%s'" % id_capacite)
+			continue
+		sorts.apprendre_sort(Sort.depuis_dictionnaire(donnees))
+		var case_vide := sorts.obtenir_barre().find("")
+		if case_vide >= 0:
+			sorts.placer_dans_barre(case_vide, id_capacite)
 
 
 # --- Identité ----------------------------------------------------------
@@ -129,9 +173,24 @@ func modifier_mana(delta: int) -> void:
 	definir_mana(_mana + delta)
 
 
+## Paie le coût d'une capacité. Renvoie false, sans rien retirer, s'il n'y a
+## pas assez de mana.
+func depenser_mana(cout: int) -> bool:
+	if cout < 0 or cout > _mana:
+		return false
+	definir_mana(_mana - cout)
+	return true
+
+
 func definir_mana_max(valeur: int) -> void:
 	_mana_max = maxi(valeur, 0)
 	definir_mana(_mana)
+
+
+## Remet points de vie et mana au maximum (retour après une mort).
+func restaurer_tout() -> void:
+	definir_pv(_points_de_vie_max)
+	definir_mana(_mana_max)
 
 
 # --- Sérialisation -----------------------------------------------------
@@ -140,6 +199,7 @@ func vers_dictionnaire() -> Dictionary:
 	return {
 		"nom": _nom,
 		"niveau": _niveau,
+		"classe": _classe,
 		"points_de_vie": _points_de_vie,
 		"points_de_vie_max": _points_de_vie_max,
 		"mana": _mana,
@@ -164,3 +224,10 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
 		sorts.charger_dictionnaire(donnees_sorts)
+
+	# Une sauvegarde d'avant les classes n'a pas ce champ : on garde la classe
+	# actuelle et on lui redonne ses capacités.
+	if donnees.has("classe"):
+		_classe = String(donnees["classe"])
+	else:
+		apprendre_capacites_de_classe()

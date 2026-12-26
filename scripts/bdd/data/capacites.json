@@ -1,0 +1,30 @@
+[
+	{
+		"id": "coup_rapide",
+		"nom": "Coup rapide",
+		"type": "physique",
+		"cout_mana": 10,
+		"delai_recharge": 0.8
+	},
+	{
+		"id": "coup_puissant",
+		"nom": "Coup puissant",
+		"type": "physique",
+		"cout_mana": 25,
+		"delai_recharge": 4.0
+	},
+	{
+		"id": "dash",
+		"nom": "Dash",
+		"type": "physique",
+		"cout_mana": 15,
+		"delai_recharge": 3.0
+	},
+	{
+		"id": "lancer_poignards",
+		"nom": "Lancer de poignards",
+		"type": "physique",
+		"cout_mana": 20,
+		"delai_recharge": 2.0
+	}
+]

@@ -25,7 +25,7 @@ var quetes: GestionnaireQuetes
 
 
 func _init() -> void:
-	personnage = Personnage.new("Héros")
+	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
 
