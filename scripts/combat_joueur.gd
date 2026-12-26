@@ -7,31 +7,43 @@ extends Node
 ## Tout ce qui distingue une capacité d'une autre vient de capacites.json :
 ## coût, recharge, geste, effet, délai, portée, dégâts... Ce script ne suppose
 ## pas qu'une capacité est au corps à corps ni instantanée. Il connaît des
-## EFFETS ("frappe", "dash", "projectile") ; une capacité de plus avec un effet
+## EFFETS ("frappe", "dash", "projectile", "eclair") ; une capacité de plus avec un effet
 ## existant ne demande que des données, un nouvel effet demande une branche
 ## dans _appliquer_effet().
 ##
 ## Champs lus :
 ##   animation      clip joué sur le chevalier
-##   effet          "frappe" | "dash" | "projectile"
+##   effet          "frappe" | "dash" | "projectile" | "eclair"
 ##   visee          "ennemi_proche" (se tourne vers lui) | "devant"
 ##   delai_impact   secondes entre le lancement et l'effet
 ##   duree_action   secondes pendant lesquelles aucune autre capacité ne part
-##   portee, degats (frappe, projectile)
+##   portee, degats (frappe, projectile, eclair) ; la portée d'un projectile ou
+##                  d'un éclair se mesure en 3D, sans viser ce qu'un décor masque
 ##   distance, duree (dash)
 ##   vitesse_projectile, modele (projectile)
+##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
+##   effet_visuel   scène d'effet (projectile, eclair), facultative
+##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
-## - La barre d'action (cases 1 à 4) appelle lancer_case(). Le clic gauche dans
-##   le monde n'attaque pas : il tourne la caméra (camera_rig.gd).
+## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
+## une cible trop loin ou masquée ne part pas et ne coûte rien.
+##
+## Un mur arrête le projectile, son explosion et l'éclair.
+##
+## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle
+##   lancer_case(). Le clic gauche dans le monde n'attaque pas : il tourne la
+##   caméra (camera_rig.gd).
 ## - Une attaque tourne le chevalier vers l'ennemi, jamais le cap du héros.
 ## - Refus sans rien dépenser : mort, action en cours, recharge, mana.
 ## - Points de vie et mana passent par le composant StatsVitales du joueur
 ##   (stats_vitales_joueur.gd). L'interface est branchée par main.gd.
 
-## Temps de recharge restant de la case [param index] (0 à 3), en secondes.
+## Temps de recharge restant de la case [param index] (à partir de 0), en secondes.
 signal recharge_change(index: int, restant: float)
 
 const Projectile := preload("res://scripts/projectile.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 
@@ -46,6 +58,7 @@ var _occupe := 0.0         # temps restant de l'action en cours
 var _en_cours := {}        # capacité dont l'effet n'est pas encore parti
 var _effet_dans := -1.0    # temps restant avant l'effet (-1 = aucun)
 var _cible: Node3D
+var _cible_designee := false  # _cible vient du clic droit
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 
@@ -91,6 +104,12 @@ func lancer(id: String) -> bool:
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
 		return false
+	var designee := _cible_du_clic()
+	if designee != null and _a_distance(capacite):
+		var refus := _refus_de_visee(designee, capacite)
+		if refus != "":
+			_joueur.get_node("Ciblage").message(refus)
+			return false
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		return false
 
@@ -98,8 +117,11 @@ func lancer(id: String) -> bool:
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = capacite
 	_cible = null
+	_cible_designee = false
 	if capacite.get("visee", "devant") == "ennemi_proche":
-		_cible = _ennemi_le_plus_proche(capacite.get("portee", 0.0))
+		_cible_designee = designee != null \
+			and (_a_distance(capacite) or _a_portee(designee, capacite.get("portee", 0.0)))
+		_cible = designee if _cible_designee else _ennemi_le_plus_proche(capacite)
 		if _cible != null:
 			_tourner_vers(_cible.global_position - _joueur.global_position)
 	_jouer(capacite.get("animation", ""))
@@ -163,6 +185,10 @@ func _appliquer_effet() -> void:
 			_dash_vitesse = _devant() * (float(_en_cours["distance"]) / duree)
 		"projectile":
 			_tirer()
+			_jouer_son()
+		"eclair":
+			_foudroyer()
+			_jouer_son()
 		_:
 			push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
 
@@ -171,18 +197,58 @@ func _tirer() -> void:
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var direction := _devant()
 	if is_instance_valid(_cible) and _cible.est_vivant():
+		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	var projectile := Projectile.new()
 	projectile.direction = direction
+	if _cible_designee and _en_cours.get("guide", false) and is_instance_valid(_cible):
+		projectile.cible = _cible
+		projectile.distance_guidee = _joueur.get_node("Ciblage").reglages["distance_vol_guide"]
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
 	projectile.degats = _en_cours["degats"] + bonus_degats
 	projectile.chemin_modele = _en_cours.get("modele", "")
+	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
+	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
+	if projectile.rayon_explosion > 0.0:
+		projectile.degats_explosion = _en_cours["degats_explosion"] + bonus_degats
 	projectile.tireur = _joueur.get_rid()
 	projectile.add_to_group("projectiles_joueur")
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
 	projectile.position = depart
 	_joueur.get_parent().add_child(projectile)
+
+
+# Dégâts immédiats sur l'ennemi visé, s'il est encore à portée et en vue.
+# Sinon l'éclair part devant, jusqu'au premier mur.
+func _foudroyer() -> void:
+	var monde: Node3D = _joueur.get_parent()
+	var depart := _joueur.global_position + HAUTEUR_TIR
+	var portee: float = _en_cours["portee"]
+	var arrivee := depart + _devant() * portee
+	var touche: Node3D = null
+	# Une cible désignée était à portée au lancer : la foudre la suit, seul un
+	# mur l'en protège.
+	if is_instance_valid(_cible) and _cible.est_vivant() \
+			and (_peut_viser(_cible, _en_cours) or _cible_designee and _en_vue(_cible)):
+		touche = _cible
+		arrivee = touche.global_position + HAUTEUR_TIR
+	else:
+		var mur := Explosion.obstacle(monde, depart, arrivee)
+		if not mur.is_empty():
+			arrivee = mur.position
+	Effets.eclair(monde, depart, arrivee, _en_cours.get("effet_visuel", ""))
+	if touche != null:
+		touche.subir_degats(_en_cours["degats"] + bonus_degats)
+
+
+# Évènement sonore du sort, au moment où il part. Avec la table de sons complète
+# (signal "capacite_lancee"), c'est elle qui le joue : rien à faire ici.
+func _jouer_son() -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null and _en_cours.get("type", "") == "magique" \
+			and not has_signal("capacite_lancee"):
+		sons.jouer(_en_cours["id"], _joueur.global_position)
 
 
 # À 0 PV, l'action en cours est annulée et les ennemis lâchent le joueur : il
@@ -240,10 +306,42 @@ func _a_portee(ennemi: Node3D, portee: float) -> bool:
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < 2.0
 
 
-func _ennemi_le_plus_proche(portee: float) -> Node3D:
+func _cible_du_clic() -> Node3D:
+	var ciblage := _joueur.get_node_or_null("Ciblage")
+	return ciblage.cible_actuelle() if ciblage != null else null
+
+
+func _a_distance(capacite: Dictionary) -> bool:
+	return capacite.get("effet", "") in ["projectile", "eclair"]
+
+
+func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
+	var ecart := ennemi.global_position.distance_to(_joueur.global_position)
+	if ecart > capacite.get("portee", 0.0):
+		return "Trop loin"
+	return "" if _en_vue(ennemi) else "Pas de vue"
+
+
+func _en_vue(ennemi: Node3D) -> bool:
+	return Explosion.voit(_joueur.get_parent(), _joueur.global_position + HAUTEUR_TIR,
+		ennemi.global_position + HAUTEUR_TIR, ennemi)
+
+
+# Un sort à distance monte et descend, mais ne traverse pas le décor ; la mêlée,
+# elle, reste limitée en hauteur.
+func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
+	var portee: float = capacite.get("portee", 0.0)
+	if not capacite.get("effet", "") in ["projectile", "eclair"]:
+		return _a_portee(ennemi, portee)
+	var depart := _joueur.global_position + HAUTEUR_TIR
+	var but := ennemi.global_position + HAUTEUR_TIR
+	return depart.distance_to(but) <= portee and _en_vue(ennemi)
+
+
+func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.est_vivant() and _a_portee(ennemi, portee):
+		if ennemi.est_vivant() and _peut_viser(ennemi, capacite):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur

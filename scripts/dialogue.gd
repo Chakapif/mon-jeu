@@ -19,6 +19,9 @@ extends CanvasLayer
 ## Point d'entrée des autres systèmes (ciblage des sorts...) : un clic droit bref
 ## vient de viser ce personnage, amical ou non, à n'importe quelle distance.
 signal personnage_clique(personnage: Node3D)
+## Le même clic bref quand il ne vise aucun personnage ; [param point] est
+## l'endroit de l'écran où le bouton a été enfoncé.
+signal clic_dans_le_vide(point: Vector2)
 
 const PORTEE := 4.0             # m, à l'horizontale
 const COUCHE_DECOR := 1         # murs, arbres, terrain
@@ -41,6 +44,7 @@ var _interlocuteur: Node3D  # PNJ du panneau ouvert, sinon null
 var _quete := ""
 var _souris := Vector2(-1.0, -1.0)  # dernière position connue
 var _vise: Node3D                   # personnage sous le curseur à l'appui du clic droit
+var _point_appui := Vector2.ZERO    # endroit de cet appui
 var _appui := 0                     # instant de cet appui, en ms
 var _mouvement := 0.0               # chemin parcouru par la souris depuis
 var _trop_loin := 0.0               # temps d'affichage restant du message
@@ -99,6 +103,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		return
 	if clic.pressed:
 		_vise = _personnage_sous(clic.position)
+		_point_appui = clic.position
 		_appui = Time.get_ticks_msec()
 		_mouvement = 0.0
 		return
@@ -110,6 +115,8 @@ func _unhandled_input(evenement: InputEvent) -> void:
 				_ouvrir(_vise)
 			else:
 				_trop_loin = DUREE_TROP_LOIN
+	elif bref:
+		clic_dans_le_vide.emit(_point_appui)
 	_vise = null
 
 

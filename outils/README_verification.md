@@ -41,7 +41,24 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
    chargé par aucune scène et qu'aucun test ne touche.
 6. **Invariants du monde** — `outils/verifier_monde.gd` contrôle la
    géométrie : zones interdites, objets qui flottent ou s'enfoncent,
-   arbres et collisions, pentes, caméra au démarrage.
+   arbres et collisions, pentes, caméra au démarrage. Aucun contrôle ne doit
+   être « IGNORE » : un nœud renommé ou un fichier absent fait échouer.
+
+## Ce qui fait échouer un test
+
+- un code de sortie différent de 0 ;
+- une ligne `SCRIPT ERROR:` dans son journal, même si le code de sortie est 0
+  (une erreur de script saute des contrôles sans les compter) ;
+- une limite de temps dépassée (le test n'a jamais appelé `quit()`).
+
+Une ligne `ERROR:` seule ne fait pas échouer un test : certains en provoquent
+exprès (`test_donnees.gd` lit un JSON volontairement cassé).
+
+Chaque lancement de Godot est limité à 600 s. Sur une machine lente :
+
+```
+VERIF_DELAI=1200 outils/verifier.sh
+```
 
 ## Ajouter un test
 

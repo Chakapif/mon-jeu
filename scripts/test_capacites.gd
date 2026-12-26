@@ -42,7 +42,8 @@ func _lancer() -> void:
 
 
 func _tester_donnees() -> void:
-	var barre: Array = _personnage().sorts.obtenir_barre()
+	# Les cases suivantes (boule de feu, foudre) : test_sorts_joueur.gd.
+	var barre: Array = _personnage().sorts.obtenir_barre().slice(0, IDS.size())
 	_verifier(barre == IDS, "ordre des cases : %s" % [barre])
 	var couts := IDS.map(func(id): return Catalogue.obtenir_capacite(id)["cout_mana"])
 	_verifier(couts == [10, 25, 15, 20], "coûts par case : %s" % [couts])
