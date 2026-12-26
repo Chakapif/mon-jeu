@@ -159,9 +159,9 @@ func _tester_barre() -> void:
 func _tester_boule_de_feu() -> void:
 	await _charger()
 	var capacite := Catalogue.obtenir_capacite("boule_de_feu")
-	var cible := _placer(0, 0.0, -8.0)
-	var voisin := _placer(1, 1.6, -8.0)
-	var loin := _placer(2, 5.0, -8.0)
+	var cible := _placer(0, 0.0, -7.0)
+	var voisin := _placer(1, 1.6, -7.0)
+	var loin := _placer(2, 5.0, -7.0)
 	await _attendre(0.1)
 	var mana := _personnage().obtenir_mana()
 	var avant := [_pv(cible), _pv(voisin), _pv(loin)]
@@ -170,7 +170,7 @@ func _tester_boule_de_feu() -> void:
 	await _attendre(capacite["delai_impact"] + 0.1)
 	var en_vol := get_nodes_in_group("projectiles_joueur").size()
 	var intact: bool = _pv(cible) == avant[0]
-	await _attendre(8.0 / capacite["vitesse_projectile"] + 0.2)
+	await _attendre(7.0 / capacite["vitesse_projectile"] + 0.2)
 	_verifier(animation == "combat/" + capacite["animation"] and en_vol == 1 and intact
 		and _personnage().obtenir_mana() == mana - capacite["cout_mana"],
 		"touche 5 : mana %d -> %d, %d boule en vol (%s)" % [
@@ -219,8 +219,8 @@ func _tester_murs() -> void:
 
 	# Le voisin est tout près du point d'impact, mais derrière une cloison.
 	await _charger()
-	var cible := _placer(0, 0.0, -8.0)
-	var voisin := _placer(1, 1.6, -8.0)
+	var cible := _placer(0, 0.0, -7.0)
+	var voisin := _placer(1, 1.6, -7.0)
 	var cloison := StaticBody3D.new()
 	var forme := CollisionShape3D.new()
 	var boite := BoxShape3D.new()
@@ -228,7 +228,7 @@ func _tester_murs() -> void:
 	forme.shape = boite
 	cloison.add_child(forme)
 	_scene.add_child(cloison)
-	cloison.global_position = _joueur.global_position + Vector3(0.9, 2.0, -8.0)
+	cloison.global_position = _joueur.global_position + Vector3(0.9, 2.0, -7.0)
 	await _attendre(0.1)
 	var avant := [_pv(cible), _pv(voisin)]
 	await _touche(KEY_5)
