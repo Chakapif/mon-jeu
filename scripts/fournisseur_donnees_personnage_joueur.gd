@@ -34,7 +34,10 @@ func obtenir_inventaire() -> Array[Dictionary]:
 	var objets: Array[Dictionary] = []
 	var contenu: Dictionary = _joueur.inventaire.vers_dictionnaire()
 	for id_objet in contenu:
-		objets.append({"nom": _nom_objet(id_objet), "quantite": contenu[id_objet]})
+		objets.append({
+			"nom": _nom_objet(id_objet), "quantite": contenu[id_objet],
+			"icone": Catalogue.obtenir_objet(id_objet).get("icone", ""),
+		})
 	return objets
 
 func obtenir_equipement() -> Dictionary:

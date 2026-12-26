@@ -18,6 +18,8 @@ const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
+const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
+
 ## Fichier à part : les tests ne touchent jamais à la partie du joueur.
 const CHEMIN_TEST := "user://test_donnees_sauvegarde.json"
 
@@ -512,6 +514,25 @@ func _tester_noms_affiches() -> void:
 	var fournisseur: FournisseurDonneesPersonnage = hud.fournisseur_donnees
 	var sac := fournisseur.obtenir_inventaire()
 	_verifier(sac.size() == 1 and sac[0]["nom"] == casque, "sac : %s" % [sac])
+
+	hud._ouvrir_panneau(hud.panneau_sac)
+	await process_frame
+	var cases: Array = hud.grille_objets.get_children()
+	_verifier(
+		cases.size() == 1 and cases[0] is TextureRect and cases[0].size == Vector2(48, 48)
+		and cases[0].texture.resource_path == Catalogue.obtenir_objet("obj_0001")["icone"],
+		"sac : icône 48×48 de l'objet"
+	)
+	_verifier(
+		cases[0].tooltip_text == casque + "  x1" and cases[0].get_child(0).text == "x1",
+		"sac : info-bulle « %s », quantité affichée" % cases[0].tooltip_text
+	)
+
+	hud.definir_fournisseur_donnees(BouchonDonnees.new())
+	await process_frame
+	cases = hud.grille_objets.get_children()
+	_verifier(cases[0] is Label and cases[0].text == "Potion de soin  x3", "sans icône : le nom en texte")
+	hud.definir_fournisseur_donnees(FournisseurJoueur.new(joueur))
 
 	hud._ouvrir_panneau(hud.panneau_profil)
 	await process_frame
