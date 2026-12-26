@@ -14,6 +14,7 @@
 ##   "en_cours"  acceptée, objectif pas atteint
 ##   "a_rendre"  objectif atteint, récompense pas encore prise
 ##   "terminee"  rendue
+## Une quête "repetable" revient à "a_donner" dès qu'elle est rendue.
 ##
 ## Pas encore enregistré en autoload (c'est joueur.gd qui en possède un).
 class_name GestionnaireQuetes
@@ -21,6 +22,8 @@ extends RefCounted
 
 ## Émis quand une quête est acceptée, avance, est rendue ou est rechargée.
 signal change
+## Émis à chaque récompense donnée. [param nombre] : fois rendue en tout.
+signal quete_rendue(id_quete: String, nombre: int)
 
 ## String (id de la quête) -> EtatQuete
 var _quetes: Dictionary = {}
@@ -56,6 +59,12 @@ func progres(id_quete: String) -> int:
 	return 0 if quete == null else quete.etape_actuelle
 
 
+## Combien de fois [param id_quete] a été rendue.
+func nombre_rendues(id_quete: String) -> int:
+	var quete := obtenir_quete(id_quete)
+	return 0 if quete == null else quete.fois_rendue
+
+
 func accepter(id_quete: String) -> bool:
 	if Catalogue.obtenir_quete(id_quete).is_empty() or situation(id_quete) != "a_donner":
 		return false
@@ -85,8 +94,13 @@ func rendre(id_quete: String, personnage: Personnage) -> bool:
 	var quete := obtenir_quete(id_quete)
 	if definition.is_empty() or quete == null or not quete.donner_recompense():
 		return false
+	quete.fois_rendue += 1
+	var nombre := quete.fois_rendue
+	if definition["repetable"]:
+		quete.recommencer()
 	personnage.gagner_niveaux(definition["recompense"]["niveaux"])
 	personnage.ajouter_experience(definition["recompense"]["experience"])
+	quete_rendue.emit(id_quete, nombre)
 	change.emit()
 	return true
 

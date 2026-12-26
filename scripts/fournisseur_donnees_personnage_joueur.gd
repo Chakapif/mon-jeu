@@ -66,6 +66,10 @@ func obtenir_quetes() -> Array[Dictionary]:
 	var quetes: Array[Dictionary] = []
 	for definition in Catalogue.lister_quetes():
 		var situation: String = _joueur.quetes.situation(definition["id"])
+		var rendues: int = _joueur.quetes.nombre_rendues(definition["id"])
+		# Les cycles rendus d'une quête répétable : une seule ligne, avec leur nombre.
+		if definition["repetable"] and rendues > 0:
+			quetes.append({"titre": "%s × %d" % [definition["titre"], rendues], "etat": "terminée"})
 		if situation == "a_donner":
 			continue
 		var donneur: String = Catalogue.obtenir_pnj(definition["donneur"]).get("nom", definition["donneur"])

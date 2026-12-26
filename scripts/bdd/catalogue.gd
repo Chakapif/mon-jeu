@@ -380,6 +380,7 @@ static func _charger_quetes() -> Dictionary:
 			"titre": q.titre,
 			"description": q.description,
 			"donneur": q.donneur,
+			"repetable": bool(q.get("repetable", false)),
 			"objectif": {
 				"type": q.objectif.type,
 				"cible": q.objectif.cible,

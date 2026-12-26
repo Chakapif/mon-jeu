@@ -191,6 +191,7 @@ func _tester_chasse() -> void:
 	var victimes := {}  # nom du nœud -> nombre de morts
 	var identifiants := {}
 	var mort_faite := false
+	var premier := ""
 	while _quetes.progres(QUETE) < 10:
 		if _quetes.progres(QUETE) == 3 and not mort_faite:
 			mort_faite = true
@@ -200,13 +201,20 @@ func _tester_chasse() -> void:
 				"mort du joueur : le décompte reste à 3 / 10")
 		if _quetes.progres(QUETE) == 9 and _hud.panneau_ouvert == null:
 			await _appuyer(KEY_J)
-		var cible := await _prochain_squelette()
+		var cible: Node3D
+		if _quetes.progres(QUETE) == 2 and premier != "":
+			# Le premier squelette du monde abattu, une fois revenu, une seconde fois.
+			cible = await _attendre_retour(premier)
+		else:
+			cible = await _prochain_squelette()
 		if cible == null:
 			break
 		var avant := _quetes.progres(QUETE)
 		if not await _tuer(cible):
 			break
 		victimes[cible.name] = victimes.get(cible.name, 0) + 1
+		if premier == "" and cible.id_pnj != "test_squelette_mage":
+			premier = cible.name
 		identifiants[cible.id_pnj] = true
 		print("     %s (%s) tué : %d / 10, niveau %d" % [cible.name, cible.id_pnj,
 			_quetes.progres(QUETE), _personnage.obtenir_niveau()])
@@ -228,23 +236,35 @@ func _tester_retour() -> void:
 	# Les squelettes ne gênent plus le retour.
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.set_physics_process(false)
-	_verifier(await _aller_vers(_pnj, 2.5), "revenu près du PNJ")
+	# Par le couloir dégagé : en ligne droite, un arbre barre le chemin.
+	var etape := Node3D.new()
+	_scene.add_child(etape)
+	etape.global_position = Vector3(4.0, 0.0, -0.7)
+	await _aller_vers(etape, 1.0)
+	etape.free()
+	_verifier(await _aller_vers(_pnj, 2.5), "revenu près du PNJ : %.1f m" % _distance(_pnj))
 	var niveau := _personnage.obtenir_niveau()
 	await _parler()
 	_verifier(_dialogue.bouton_rendre.visible, "« %s » [Rendre la quête]" % _dialogue.texte.text)
 	await _cliquer(_dialogue.bouton_rendre)
-	_verifier(_personnage.obtenir_niveau() == niveau + 1 and _quetes.situation(QUETE) == "terminee",
+	_verifier(_personnage.obtenir_niveau() == niveau + 1 and _quetes.nombre_rendues(QUETE) == 1,
 		"rendue : niveau %d -> %d" % [niveau, _personnage.obtenir_niveau()])
 	await _appuyer(KEY_ESCAPE)
 	var journal := await _lire_journal("quête rendue")
-	_verifier(journal == ["Terminées", "Trop de squelettes"], "journal : partie « Terminées »")
+	_verifier(journal == ["Terminées", "Trop de squelettes × 1"], "journal : partie « Terminées »")
+	_verifier(_pnj.etat_quete() == "a_donner" and _pnj.get_node("Marque").text == "!",
+		"répétable : « ! » aussitôt")
 	await _parler()
 	_verifier(_dialogue.est_ouvert() and not _dialogue.bouton_rendre.visible
-		and not _dialogue.bouton_accepter.visible and _pnj.etat_quete() == ""
-		and _personnage.obtenir_niveau() == niveau + 1,
+		and _dialogue.bouton_accepter.visible and _personnage.obtenir_niveau() == niveau + 1,
 		"reparler : « %s », pas de seconde récompense" % _dialogue.texte.text)
+	await _cliquer(_dialogue.bouton_accepter)
+	_verifier(_quetes.situation(QUETE) == "en_cours" and _quetes.progres(QUETE) == 0, "nouveau cycle : 0 / 10")
 	await _cliquer(_dialogue.bouton_fermer)
 	_verifier(not _dialogue.est_ouvert(), "Fermer")
+	journal = await _lire_journal("deuxième cycle")
+	_verifier("Squelettes tués : 0 / 10" in journal and "Trop de squelettes × 1" in journal,
+		"journal : quête en cours et une ligne « × 1 »")
 	DirAccess.remove_absolute(AUTRE_SQUELETTE)
 
 
@@ -349,7 +369,22 @@ func _prochain_squelette() -> Node3D:
 				meilleur = ennemi
 		if meilleur != null:
 			return meilleur
+		if essai == 0:
+			# Ils ne reviennent pas tant qu'on reste près de leur poste.
+			await _aller_vers(_pnj, 3.0)
 		await _attendre(1.0)  # réapparition
+	return null
+
+
+## Le squelette [param nom_noeud] revenu à son poste, ou null. Il faut s'en
+## éloigner pour qu'il revienne.
+func _attendre_retour(nom_noeud: String) -> Node3D:
+	await _aller_vers(_pnj, 3.0)
+	for essai in 120:
+		var ennemi := _scene.get_node_or_null("Ennemis/" + nom_noeud) as Node3D
+		if ennemi != null and ennemi.est_vivant():
+			return ennemi
+		await _attendre(1.0)
 	return null
 
 

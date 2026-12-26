@@ -20,6 +20,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Tests des quêtes ===")
 	_tester_donnees()
+	_tester_repetable()
 	_tester_deroule()
 	_tester_recompense_aux_bords()
 	_tester_seconde_quete()
@@ -56,7 +57,45 @@ func _tester_donnees() -> void:
 			func(cle): return String(textes.get(cle, "")) != ""), "%s : les 4 textes" % quete["id"])
 
 
+## La quête du jeu se répète : trois cycles, avec une sauvegarde au milieu du
+## deuxième.
+func _tester_repetable() -> void:
+	_verifier(Catalogue.obtenir_quete(QUETE)["repetable"], "la quête des squelettes est répétable")
+	var sauvegarde := Sauvegarde.new()
+	sauvegarde.chemin = "user://test_quetes.json"
+	var joueur := Joueur.new()
+	var signaux := []
+	var noter := func(id, nombre): signaux.append([id, nombre])
+	joueur.quetes.quete_rendue.connect(noter)
+	for cycle in [1, 2, 3]:
+		_verifier(joueur.quetes.situation(QUETE) == "a_donner" and joueur.quetes.accepter(QUETE)
+			and joueur.quetes.progres(QUETE) == 0, "cycle %d : proposée, repart à 0 / 10" % cycle)
+		_tuer(joueur.quetes, 4)
+		if cycle == 2:
+			sauvegarde.sauvegarder(Vector3.ZERO, joueur)
+			joueur.free()
+			joueur = Joueur.new()
+			joueur.quetes.quete_rendue.connect(noter)
+			_verifier(sauvegarde.charger(joueur)["reussite"] and joueur.quetes.progres(QUETE) == 4
+				and joueur.quetes.nombre_rendues(QUETE) == 1 and joueur.quetes.situation(QUETE) == "en_cours",
+				"sauvegarde au milieu du cycle 2 : 4 / 10, rendue 1 fois")
+		_tuer(joueur.quetes, 6)
+		var niveau: int = joueur.personnage.obtenir_niveau()
+		var rendue: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
+		var encore: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
+		_verifier(rendue and not encore and joueur.personnage.obtenir_niveau() == niveau + 1
+			and joueur.quetes.nombre_rendues(QUETE) == cycle,
+			"cycle %d rendu : niveau %d -> %d, une seule récompense" % [
+			cycle, niveau, joueur.personnage.obtenir_niveau()])
+	_verifier(signaux == [[QUETE, 1], [QUETE, 2], [QUETE, 3]], "signal quete_rendue : %s" % [signaux])
+	DirAccess.remove_absolute(sauvegarde.chemin)
+	sauvegarde.free()
+	joueur.free()
+
+
+## Une quête qui ne se répète pas reste terminée.
 func _tester_deroule() -> void:
+	Catalogue.obtenir_quete(QUETE)["repetable"] = false
 	var joueur := Joueur.new()
 	var p: Personnage = joueur.personnage
 	var quetes: GestionnaireQuetes = joueur.quetes
@@ -81,8 +120,10 @@ func _tester_deroule() -> void:
 		and p.obtenir_experience() == experience,
 		"rendue : %s -> %s (expérience gardée)" % [avant, _etat(p)])
 	_verifier(not quetes.rendre(QUETE, p) and not quetes.accepter(QUETE) and p.obtenir_niveau() == niveau + 1
-		and quetes.situation(QUETE) == "terminee", "une seule récompense")
+		and quetes.situation(QUETE) == "terminee" and quetes.nombre_rendues(QUETE) == 1,
+		"non répétable : terminée, une seule récompense")
 	joueur.free()
+	Catalogue.recharger()
 
 
 func _tester_recompense_aux_bords() -> void:
@@ -94,7 +135,7 @@ func _tester_recompense_aux_bords() -> void:
 		_tuer(joueur.quetes, 10)
 		var rendue: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
 		_verifier(rendue and joueur.personnage.obtenir_niveau() == maximum
-			and joueur.personnage.obtenir_experience() == 0 and joueur.quetes.situation(QUETE) == "terminee",
+			and joueur.personnage.obtenir_experience() == 0 and joueur.quetes.nombre_rendues(QUETE) == 1,
 			"depuis le niveau %d : terminée, %s" % [niveau, _etat(joueur.personnage)])
 		joueur.free()
 
@@ -116,6 +157,7 @@ func _tester_seconde_quete() -> void:
 	var entrees: Array = JSON.parse_string(FileAccess.get_file_as_string(Catalogue.CHEMIN_QUETES))
 	var seconde: Dictionary = entrees[0].duplicate(true)
 	seconde["id"] = "quete_essai"
+	seconde["repetable"] = false
 	seconde["titre"] = "Chasse au troll"
 	seconde["objectif"] = {"type": "tuer", "cible": "troll", "quantite": 3, "libelle": "Trolls tués"}
 	seconde["recompense"] = {"niveaux": 2, "experience": 30}
@@ -139,10 +181,9 @@ func _tester_seconde_quete() -> void:
 
 
 func _tester_sauvegarde() -> void:
-	# La partie du joueur, s'il y en a une, est remise en place après.
-	var chemin := Sauvegarde.CHEMIN_SAUVEGARDE
-	var partie := FileAccess.get_file_as_bytes(chemin) if FileAccess.file_exists(chemin) else PackedByteArray()
 	var sauvegarde := Sauvegarde.new()
+	sauvegarde.chemin = "user://test_quetes.json"  # jamais la partie du joueur
+	Catalogue.obtenir_quete(QUETE)["repetable"] = false
 	for cas in [["a_donner", 0], ["en_cours", 3], ["a_rendre", 10], ["terminee", 10]]:
 		var joueur := Joueur.new()
 		if cas[0] != "a_donner":
@@ -164,8 +205,6 @@ func _tester_sauvegarde() -> void:
 				"pas de seconde récompense après chargement")
 		joueur.free()
 		relu.free()
+	DirAccess.remove_absolute(sauvegarde.chemin)
 	sauvegarde.free()
-	if partie.is_empty():
-		DirAccess.remove_absolute(chemin)
-	else:
-		FileAccess.open(chemin, FileAccess.WRITE).store_buffer(partie)
+	Catalogue.recharger()

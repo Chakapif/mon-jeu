@@ -148,8 +148,11 @@ func _afficher() -> void:
 		texte.text = Catalogue.obtenir_dialogue(donnees.get("dialogue_id", "")).get("texte", "…")
 	else:
 		situation = quetes.situation(_quete)
+		var textes: Dictionary = Catalogue.obtenir_quete(_quete)["textes"]
 		var cle := "proposition" if situation == "a_donner" else situation
-		texte.text = Catalogue.obtenir_quete(_quete)["textes"][cle]
+		if cle == "proposition" and quetes.nombre_rendues(_quete) > 0:
+			cle = "proposition_suivante" if textes.has("proposition_suivante") else cle
+		texte.text = textes[cle]
 	bouton_accepter.visible = situation == "a_donner"
 	bouton_refuser.visible = situation == "a_donner"
 	bouton_rendre.visible = situation == "a_rendre"

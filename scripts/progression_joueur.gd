@@ -4,8 +4,9 @@ extends Node
 ## =============================================================================
 ## Nœud "Progression" de scenes/player.tscn. Il ne stocke ni niveau ni
 ## expérience (tout est dans Joueur.personnage), il fait les raccords :
-	var rappel := _sur_pv_ennemi.bind(noeud.get_instance_id(), noeud.niveaux_donnes,
-		noeud.experience_donnee, noeud.donnees["famille"])
+##   - un ennemi (groupe "ennemis") qui tombe à 0 PV donne les niveaux et
+##     l'expérience écrits dans son entrée de PNJ, une seule fois ;
+##   - sa mort compte pour les quêtes en cours, d'après sa famille ;
 ##   - le bonus de dégâts du niveau est ajouté à l'attaque du joueur ;
 ##   - les gains et les montées de niveau vont dans le journal de débogage.
 ##
@@ -45,18 +46,14 @@ func _observer(noeud: Node) -> void:
 	if not noeud.is_in_group("ennemis"):
 		return
 	var modele: Personnage = noeud.personnage
-func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
-		experience: int, famille: String) -> void:
+	var rappel := _sur_pv_ennemi.bind(noeud.get_instance_id(), noeud.niveaux_donnes,
+		noeud.experience_donnee, noeud.donnees["famille"])
 	if modele.est_vivant() and not modele.pv_change.is_connected(rappel):
 		modele.pv_change.connect(rappel)
 
 
-<<<<<<< HEAD
-func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, experience: int, famille: String) -> void:
-=======
 func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
-		experience: int) -> void:
->>>>>>> origin/chantier-ennemis-pnj
+		experience: int, famille: String) -> void:
 	if pv > 0 or _ennemis_comptes.has(id_ennemi):
 		return
 	_ennemis_comptes[id_ennemi] = true
