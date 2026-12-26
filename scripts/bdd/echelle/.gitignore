@@ -1,0 +1,8 @@
+# Jeux de données générés (régénérables via generer_donnees.py / gen_tres.gd) :
+# potentiellement plusieurs centaines de Mo à 1 000 000 d'entrées, pas de
+# raison de les committer.
+bench/data/
+bench/.godot/
+bench/addons/
+resultats/*.log
+data/
