@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/terrain.tscn" id="6_terrain"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://scripts/main.gd" id="8_main"]
+[ext_resource type="PackedScene" path="res://scenes/decors_collines.tscn" id="7_collines"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
@@ -55,3 +56,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 [node name="Terrain" parent="." unique_id=1475917247 instance=ExtResource("6_terrain")]
 
 [node name="Hud" parent="." instance=ExtResource("7_hud")]
+
+[node name="DecorsCollines" parent="." unique_id=905614238 instance=ExtResource("7_collines")]
