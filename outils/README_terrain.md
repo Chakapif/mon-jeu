@@ -175,10 +175,11 @@ Après ça, le sculptage à la main devient la nouvelle base, et
 
 ## Ce qu'il ne faut surtout jamais faire
 
-- **Ne jamais relancer `_tmp_terrain_A_gen.gd` ou `_tmp_terrain_B_gen.gd`**
-  (ou tout futur script "C", "D"...) : ils régénèrent tout depuis zéro par
-  du bruit procédural et écrasent les `.res` sans lire l'existant. C'est le
-  problème que ce dossier résout — ne reviens pas en arrière.
+- **Ne jamais ressortir les anciens scripts `_tmp_terrain_*_gen.gd` de
+  l'historique git** pour les relancer (ni écrire un script "C", "D"... sur
+  le même modèle) : ils régénèrent tout depuis zéro par du bruit procédural
+  et écrasent les `.res` sans lire l'existant. C'est le problème que ce
+  dossier résout — ne reviens pas en arrière.
 - **Ne jamais éditer `terrain_source.csv` à la main ligne par ligne.** C'est
   un fichier généré ; s'il faut le changer, c'est via
   `extraire_terrain.gd` (en repartant d'un `.res` à jour), jamais à la
@@ -189,6 +190,19 @@ Après ça, le sculptage à la main devient la nouvelle base, et
   manuel d'abord, voir ci-dessus).
 - **Ne jamais ignorer un échec du VERDICT PENTE.** Un pan de terrain à plus
   de 45° est infranchissable pour de vrai en jeu, pas juste "en théorie".
+
+## Contraintes héritées de l'ancien générateur
+
+La grille de base a été construite avec ces règles. Le pipeline actuel ne les
+impose pas : garde-les en tête quand tu ajoutes une retouche.
+
+- **Zones laissées plates (y = 0)** : un disque de 32 m autour du spawn
+  `(0, 0)`, le rectangle du château x ∈ [51, 129], z ∈ [-39, 39], et un
+  couloir de 4 m de part et d'autre du segment `(0, 0)` → `(60, -10)`.
+- **Forêt lointaine** (`scenes/forest_far.tscn`) : ses arbres sont posés à la
+  hauteur du terrain moins 0,25 m et ne suivent pas le relief. Modifier le
+  terrain sous eux les fait flotter ou s'enfoncer
+  (`verifier_monde.gd` le signale).
 
 ## Un point fragile à connaître : la traversée des montagnes par la rivière
 
