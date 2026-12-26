@@ -303,6 +303,7 @@ multimesh = SubResource("MultiMesh_ejj2d")
 multimesh = SubResource("MultiMesh_5y68w")
 
 [node name="TreeFar_001" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.40292906,  0,  1.87534248,  0,  2.3420332,  0,  -1.87534248,  0,  1.40292906,  28.511341, 0.0,  -31.787704)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_001"]
@@ -310,6 +311,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_002" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.174394,  0,  0.06863217,  0,  2.1754768,  0,  -0.06863217,  0,  2.174394,  37.43591, 0.0,  22.04618)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_002"]
@@ -317,6 +319,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_003" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.172956,  0,  -0.21784642,  0,  2.1838486,  0,  0.21784642,  0,  2.172956,  -53.35799, 5.234736,  -48.46624)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_003"]
@@ -324,6 +327,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_004" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0101314,  0,  -1.6005491,  0,  2.5695106,  0,  1.6005491,  0,  2.0101314,  -46.978188, 0.444904,  17.093796)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_004"]
@@ -331,6 +335,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_005" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8814344,  0,  -1.4154938,  0,  2.3544464,  0,  1.4154938,  0,  -1.8814344,  15.611922, 3.39292,  67.0044)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_005"]
@@ -338,6 +343,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_006" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2250042,  0,  -1.36683894,  0,  2.611301,  0,  1.36683894,  0,  2.2250042,  36.624336, 0.0,  48.028584)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_006"]
@@ -345,6 +351,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_007" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8331938,  0,  -1.5912506,  0,  2.4274838,  0,  1.5912506,  0,  1.8331938,  -31.311356, 0.0,  25.608707)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_007"]
@@ -352,6 +359,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_008" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9235248,  0,  -1.187683,  0,  2.26065,  0,  1.187683,  0,  -1.9235248,  -3.1396987, 3.215293,  53.45937)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_008"]
@@ -359,6 +367,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_009" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.0968154,  0,  -1.53821992,  0,  2.6005296,  0,  1.53821992,  0,  -2.0968154,  10.961655, 0.0,  42.727936)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_009"]
@@ -366,6 +375,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_010" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5544238,  0,  -1.90704334,  0,  2.460294,  0,  1.90704334,  0,  -1.5544238,  9.000483, 0.448899,  -45.54428)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_010"]
@@ -373,6 +383,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_011" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.92642594,  0,  -1.5950158,  0,  2.501038,  0,  1.5950158,  0,  1.92642594,  -26.759626, 0.0,  15.876592)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_011"]
@@ -380,6 +391,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_012" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.1711184,  0,  -2.4319716,  0,  2.4379844,  0,  2.4319716,  0,  0.1711184,  -74.651405, 1.438614,  -25.647207)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_012"]
@@ -387,6 +399,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_013" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.00442266,  0,  2.105465,  0,  2.3327768,  0,  -2.105465,  0,  1.00442266,  -38.381927, 0.0,  3.296023)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_013"]
@@ -394,6 +407,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_014" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.355798,  0,  1.8553398,  0,  2.297928,  0,  -1.8553398,  0,  -1.355798,  -25.253056, 0.035317,  -38.28765)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_014"]
@@ -401,6 +415,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_015" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5667908,  0,  -1.823737,  0,  2.4043398,  0,  1.823737,  0,  -1.5667908,  -9.624102, 5.647467,  61.67217)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_015"]
@@ -408,6 +423,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_016" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.87862288,  0,  -1.0814204,  0,  2.1676472,  0,  1.0814204,  0,  1.87862288,  -34.709442, 0.735614,  -31.890654)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_016"]
@@ -415,6 +431,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_017" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.85545992,  0,  -1.77942728,  0,  2.5708156,  0,  1.77942728,  0,  1.85545992,  -66.27092, 7.387615,  -4.664786)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_017"]
@@ -422,6 +439,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_018" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.71589852,  0,  1.885113,  0,  2.5491094,  0,  -1.885113,  0,  1.71589852,  -16.538746, 5.445633,  -71.1257)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_018"]
@@ -429,6 +447,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_019" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.51119614,  0,  1.7404674,  0,  2.3049818,  0,  -1.7404674,  0,  -1.51119614,  -30.365496, 1.621754,  -49.753193)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_019"]
@@ -436,6 +455,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_020" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.26450754,  0,  -2.6123388,  0,  2.6256958,  0,  2.6123388,  0,  0.26450754,  37.85025, 0.252482,  52.40862)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_020"]
@@ -443,6 +463,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_021" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.59829116,  0,  -2.4631238,  0,  2.534745,  0,  2.4631238,  0,  0.59829116,  4.1636887, 6.993742,  -67.44274)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_021"]
@@ -450,6 +471,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_022" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.72610074,  0,  2.483999,  0,  2.5879478,  0,  -2.483999,  0,  -0.72610074,  -50.888092, 1.117907,  -19.98768)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_022"]
@@ -457,6 +479,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_023" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.3662152,  0,  -2.4961082,  0,  2.5228298,  0,  2.4961082,  0,  -0.3662152,  -14.349928, 3.40966,  64.29447)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_023"]
@@ -464,6 +487,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_024" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2299278,  0,  -0.25084258,  0,  2.243992,  0,  0.25084258,  0,  -2.2299278,  33.352203, 0.0,  10.886385)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_024"]
@@ -471,6 +495,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_025" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.3235762,  0,  1.8691676,  0,  2.2903364,  0,  -1.8691676,  0,  -1.3235762,  45.390974, 0.0,  0.96969)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_025"]
@@ -478,6 +503,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_026" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.72253716,  0,  2.085046,  0,  2.2066894,  0,  -2.085046,  0,  -0.72253716,  -27.957033, 0.098383,  -33.163425)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_026"]
@@ -485,6 +511,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_027" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3780322,  0,  -0.048983392,  0,  2.3785368,  0,  0.048983392,  0,  2.3780322,  38.42388, 0.0,  -23.180468)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_027"]
@@ -492,6 +519,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_028" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.008826,  0,  -1.9168844,  0,  2.1661432,  0,  1.9168844,  0,  1.008826,  25.613157, 0.0,  -25.181324)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_028"]
@@ -499,6 +527,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_029" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8146608,  0,  1.5248922,  0,  2.3702932,  0,  -1.5248922,  0,  1.8146608,  -38.54512, 3.506344,  -56.9449)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_029"]
@@ -506,6 +535,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_030" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.35087798,  0,  -2.3467134,  0,  2.3727998,  0,  2.3467134,  0,  0.35087798,  -54.132824, 1.539711,  -23.976059)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_030"]
@@ -513,6 +543,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_031" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.8934684,  0,  2.0207124,  0,  2.2094262,  0,  -2.0207124,  0,  0.8934684,  -70.28674, 1.878702,  27.173748)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_031"]
@@ -520,6 +551,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_032" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.7301028,  0,  1.8960162,  0,  2.5667358,  0,  -1.8960162,  0,  -1.7301028,  26.25191, 0.0,  -41.6597)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_032"]
@@ -527,6 +559,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_033" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.96307468,  0,  1.67670608,  0,  2.5816672,  0,  -1.67670608,  0,  1.96307468,  -34.481674, 2.957289,  60.128887)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_033"]
@@ -534,6 +567,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_034" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.693099,  0,  1.855683,  0,  2.5119998,  0,  -1.855683,  0,  1.693099,  -56.551945, 4.818468,  -0.22745147)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_034"]
@@ -541,6 +575,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_035" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4834474,  0,  1.77198732,  0,  2.310964,  0,  -1.77198732,  0,  1.4834474,  -23.69377, 0.022046,  38.073364)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_035"]
@@ -548,6 +583,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_036" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.059128,  0,  -0.81287944,  0,  2.2137708,  0,  0.81287944,  0,  -2.059128,  -20.060009, 0.0,  31.791876)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_036"]
@@ -555,6 +591,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_037" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.07136,  0,  -1.63543928,  0,  2.6391654,  0,  1.63543928,  0,  -2.07136,  -75.45484, 5.132724,  -16.249214)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_037"]
@@ -562,6 +599,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_038" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.77989954,  0,  2.391365,  0,  2.515327,  0,  -2.391365,  0,  0.77989954,  -22.274414, 0.915482,  64.970795)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_038"]
@@ -569,6 +607,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_039" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6646284,  0,  -1.61292828,  0,  2.3178708,  0,  1.61292828,  0,  1.6646284,  1.3084657, 6.155894,  66.18023)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_039"]
@@ -576,6 +615,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_040" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3734706,  0,  1.088396,  0,  2.611124,  0,  -1.088396,  0,  2.3734706,  -26.979042, 0.51274,  38.318047)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_040"]
@@ -583,6 +623,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_041" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.37537932,  0,  2.173834,  0,  2.2060062,  0,  -2.173834,  0,  0.37537932,  33.165684, 0.0,  -11.005501)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_041"]
@@ -590,6 +631,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_042" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.0070032,  0,  -2.1967046,  0,  2.4165196,  0,  2.1967046,  0,  -1.0070032,  -79.06832, 6.128127,  -11.261236)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_042"]
@@ -597,6 +639,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_043" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.7089584,  0,  1.7561791,  0,  2.45045,  0,  -1.7561791,  0,  1.7089584,  29.505129, 0.0,  41.713562)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_043"]
@@ -604,6 +647,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_044" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.09070675,  0,  -2.4602736,  0,  2.461945,  0,  2.4602736,  0,  -0.09070675,  -31.454441, 0.793409,  35.337914)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_044"]
@@ -611,6 +655,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_045" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.3735378,  0,  1.8594308,  0,  2.3117284,  0,  -1.8594308,  0,  -1.3735378,  66.228734, 0.0,  -44.85705)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_045"]
@@ -618,6 +663,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_046" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2514274,  0,  -0.34194786,  0,  2.277247,  0,  0.34194786,  0,  2.2514274,  -27.414553, 1.100115,  48.29976)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_046"]
@@ -625,6 +671,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_047" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.3476746,  0,  1.9749188,  0,  2.3909266,  0,  -1.9749188,  0,  1.3476746,  -74.74195, 2.808078,  23.278591)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_047"]
@@ -632,6 +679,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_048" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.83093834,  0,  -2.2218036,  0,  2.3721024,  0,  2.2218036,  0,  -0.83093834,  10.26254, 6.730183,  -78.2526)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_048"]
@@ -639,6 +687,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_049" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4704756,  0,  2.1901668,  0,  2.638016,  0,  -2.1901668,  0,  1.4704756,  -8.847617, 3.931244,  56.32359)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_049"]
@@ -646,6 +695,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_050" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5392306,  0,  -0.13214666,  0,  2.5426666,  0,  0.13214666,  0,  2.5392306,  23.699007, 0.77625,  -57.259144)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_050"]
@@ -653,6 +703,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_051" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.165988312,  0,  -2.3881414,  0,  2.393903,  0,  2.3881414,  0,  -0.165988312,  1.3199447, 5.423093,  79.12171)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_051"]
@@ -660,6 +711,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_052" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.70858812,  0,  1.4231584,  0,  2.2236576,  0,  -1.4231584,  0,  1.70858812,  -42.640503, 4.267575,  62.653145)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_052"]
@@ -667,6 +719,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_053" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.271923,  0,  -0.22061748,  0,  2.2826098,  0,  0.22061748,  0,  2.271923,  -40.13842, 4.548494,  -52.878223)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_053"]
@@ -674,6 +727,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_054" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.7351541,  0,  -2.268853,  0,  2.384983,  0,  2.268853,  0,  -0.7351541,  -12.831122, 0.0,  -35.616352)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_054"]
@@ -681,6 +735,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_055" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2935838,  0,  -1.2161552,  0,  2.5960664,  0,  1.2161552,  0,  2.2935838,  -26.062807, 0.0,  24.83159)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_055"]
@@ -688,6 +743,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_056" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.95966644,  0,  -1.9974575,  0,  2.2160316,  0,  1.9974575,  0,  0.95966644,  -55.21715, 0.925123,  28.925404)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_056"]
@@ -695,6 +751,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_057" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.0851484,  0,  1.2125082,  0,  2.4120572,  0,  -1.2125082,  0,  -2.0851484,  55.376064, 1.912964,  -57.41949)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_057"]
@@ -702,6 +759,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_058" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1598782,  0,  -0.44939908,  0,  2.2061358,  0,  0.44939908,  0,  -2.1598782,  -5.4743, 7.344011,  74.10982)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_058"]
@@ -709,6 +767,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_059" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.9858934,  0,  -2.3537674,  0,  2.5519026,  0,  2.3537674,  0,  0.9858934,  31.402609, 0.0,  18.413055)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_059"]
@@ -716,6 +775,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_060" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2241096,  0,  0.16408324,  0,  2.230154,  0,  -0.16408324,  0,  2.2241096,  -4.2361064, 0.0,  34.01274)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_060"]
@@ -723,6 +783,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_061" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.7209968,  0,  -1.98782968,  0,  2.6293148,  0,  1.98782968,  0,  -1.7209968,  10.37618, 4.865703,  75.935455)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_061"]
@@ -730,6 +791,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_062" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.561477,  0,  0.3595304,  0,  2.586586,  0,  -0.3595304,  0,  2.561477,  -11.106482, 6.232027,  -74.07087)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_062"]
@@ -737,6 +799,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_063" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3868052,  0,  0.007493887,  0,  2.3868172,  0,  -0.007493887,  0,  2.3868052,  -67.96398, 10.391017,  4.849007)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_063"]
@@ -744,6 +807,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_064" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3949342,  0,  0.3445391,  0,  2.4195902,  0,  -0.3445391,  0,  -2.3949342,  42.39215, 0.0,  -34.02277)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_064"]
@@ -751,6 +815,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_065" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4868686,  0,  -0.009393826,  0,  2.4868866,  0,  0.009393826,  0,  -2.4868686,  51.99429, 0.609781,  -52.4209)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_065"]
@@ -758,6 +823,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_066" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.93007826,  0,  -1.688828,  0,  2.5646328,  0,  1.688828,  0,  1.93007826,  15.941625, 3.951483,  71.45329)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_066"]
@@ -765,6 +831,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_067" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0325784,  0,  1.2909988,  0,  2.4079146,  0,  -1.2909988,  0,  2.0325784,  -12.961849, 6.430786,  -70.23905)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_067"]
@@ -772,6 +839,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_068" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.7889706,  0,  -1.4939668,  0,  2.3307406,  0,  1.4939668,  0,  1.7889706,  -66.5535, 0.735982,  -35.718384)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_068"]
@@ -779,6 +847,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_069" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.244222,  0,  -1.03343368,  0,  2.4707322,  0,  1.03343368,  0,  -2.244222,  29.471794, 0.0,  27.704367)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_069"]
@@ -786,6 +855,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_070" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.9163754,  0,  1.38026988,  0,  2.3617026,  0,  -1.38026988,  0,  1.9163754,  12.052363, 1.64562,  51.895542)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_070"]
@@ -793,6 +863,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_071" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2101376,  0,  0.73641306,  0,  2.3295948,  0,  -0.73641306,  0,  2.2101376,  20.361624, 0.0,  26.302643)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_071"]
@@ -800,6 +871,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_072" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.396724,  0,  0.75147616,  0,  2.5117726,  0,  -0.75147616,  0,  -2.396724,  -10.143806, 0.0,  -30.468649)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_072"]
@@ -807,6 +879,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_073" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.312113,  0,  0.7086261,  0,  2.4182678,  0,  -0.7086261,  0,  -2.312113,  -27.490074, 0.0,  -18.864883)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_073"]
@@ -814,6 +887,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_074" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.499172,  0,  0.18510516,  0,  2.5060174,  0,  -0.18510516,  0,  -2.499172,  29.58371, 0.0,  7.840264)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_074"]
@@ -821,6 +895,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_075" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.269262,  0,  -0.44622872,  0,  2.3127192,  0,  0.44622872,  0,  2.269262,  -56.788483, 2.60938,  16.308426)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_075"]
@@ -828,6 +903,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_076" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.6253766,  0,  2.386621,  0,  2.467196,  0,  -2.386621,  0,  -0.6253766,  37.866978, 0.0,  18.073387)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_076"]
@@ -835,6 +911,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_077" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5204708,  0,  -0.56652588,  0,  2.5833552,  0,  0.56652588,  0,  2.5204708,  33.457558, 0.0,  -53.563778)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_077"]
@@ -842,6 +919,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_078" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.594759,  0,  1.52554632,  0,  2.2069318,  0,  -1.52554632,  0,  -1.594759,  6.8653154, 7.40174,  -72.39344)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_078"]
@@ -849,6 +927,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_079" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4757776,  0,  -0.70247132,  0,  2.5735076,  0,  0.70247132,  0,  -2.4757776,  -78.010155, 7.930704,  2.7734454)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_079"]
@@ -856,6 +935,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_080" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.35072082,  0,  2.3743454,  0,  2.4001084,  0,  -2.3743454,  0,  0.35072082,  -45.94385, 1.067963,  30.421967)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_080"]
@@ -863,6 +943,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_081" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.26407892,  0,  2.2254408,  0,  2.2410546,  0,  -2.2254408,  0,  0.26407892,  -22.215458, 0.0,  27.559013)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_081"]
@@ -870,6 +951,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_082" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0304528,  0,  -1.200229,  0,  2.3586622,  0,  1.200229,  0,  2.0304528,  -40.1232, 2.06672,  -39.547108)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_082"]
@@ -877,6 +959,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_083" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4200552,  0,  -1.6780888,  0,  2.1983036,  0,  1.6780888,  0,  1.4200552,  61.798637, 0.0,  -46.2748)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_083"]
@@ -884,6 +967,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_084" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.1192232,  0,  2.0725692,  0,  2.3554626,  0,  -2.0725692,  0,  -1.1192232,  5.1618376, 5.754721,  -61.75445)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_084"]
@@ -891,6 +975,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_085" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8581216,  0,  1.6332134,  0,  2.4738638,  0,  -1.6332134,  0,  -1.8581216,  -70.33645, 9.79548,  1.4822863)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_085"]
@@ -898,6 +983,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_086" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.080295414,  0,  -2.3312126,  0,  2.3325952,  0,  2.3312126,  0,  -0.080295414,  -42.24049, 0.0,  -13.519378)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_086"]
@@ -905,6 +991,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_087" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1256488,  0,  -1.515841,  0,  2.610777,  0,  1.515841,  0,  -2.1256488,  -21.461077, 0.0,  -41.305164)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_087"]
@@ -912,6 +999,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_088" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.7730694,  0,  1.2523514,  0,  2.1707506,  0,  -1.2523514,  0,  -1.7730694,  20.961267, 2.747999,  72.055504)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_088"]
@@ -919,6 +1007,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_089" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.79593944,  0,  2.5071774,  0,  2.6304862,  0,  -2.5071774,  0,  0.79593944,  -12.761352, 5.851238,  71.352036)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_089"]
@@ -926,6 +1015,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_090" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.4045754,  0,  2.0067028,  0,  2.4494262,  0,  -2.0067028,  0,  -1.4045754,  -31.625776, 0.0,  -15.689228)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_090"]
@@ -933,6 +1023,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_091" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.054158,  0,  0.78181792,  0,  2.1979092,  0,  -0.78181792,  0,  2.054158,  23.444395, 0.584227,  56.16179)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_091"]
@@ -940,6 +1031,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_092" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4018106,  0,  0.096902296,  0,  2.4037648,  0,  -0.096902296,  0,  -2.4018106,  -2.7772207, 5.856717,  79.658875)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_092"]
@@ -947,6 +1039,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_093" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3684938,  0,  -0.8076728,  0,  2.5024186,  0,  0.8076728,  0,  -2.3684938,  -21.501844, 0.192256,  50.192535)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_093"]
@@ -954,6 +1047,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_094" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.344611,  0,  -0.4653399,  0,  2.3903434,  0,  0.4653399,  0,  2.344611,  53.111115, 0.655305,  53.302807)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_094"]
@@ -961,6 +1055,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_095" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.9250266,  0,  1.01288128,  0,  2.175237,  0,  -1.01288128,  0,  1.9250266,  20.375874, 3.442398,  -71.183525)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_095"]
@@ -968,6 +1063,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_096" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.10494054,  0,  2.171491,  0,  2.4364454,  0,  -2.171491,  0,  -1.10494054,  -44.322575, 4.270208,  -58.491474)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_096"]
@@ -975,6 +1071,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_097" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4386468,  0,  -0.36579322,  0,  2.4659284,  0,  0.36579322,  0,  -2.4386468,  -62.294415, 1.389767,  26.200073)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_097"]
@@ -982,6 +1079,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_098" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.71822608,  0,  1.7191722,  0,  2.4306078,  0,  -1.7191722,  0,  1.71822608,  -48.302937, 5.078668,  -48.87316)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_098"]
@@ -989,6 +1087,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_099" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.385676,  0,  0.51955634,  0,  2.4415956,  0,  -0.51955634,  0,  -2.385676,  2.589697, 0.0,  -33.442356)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_099"]
@@ -996,6 +1095,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_100" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4102636,  0,  -1.0157119,  0,  2.6155384,  0,  1.0157119,  0,  2.4102636,  -28.23676, 0.261656,  69.40057)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_100"]
@@ -1003,6 +1103,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_101" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3394184,  0,  -0.27915072,  0,  2.3560142,  0,  0.27915072,  0,  -2.3394184,  44.09944, 0.0,  -28.928656)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_101"]
@@ -1010,6 +1111,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_102" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5819188,  0,  -0.35101822,  0,  2.6056704,  0,  0.35101822,  0,  2.5819188,  33.536892, 0.0,  -19.723179)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_102"]
@@ -1017,6 +1119,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_103" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.1006682,  0,  -1.96364808,  0,  2.2510852,  0,  1.96364808,  0,  -1.1006682,  -61.96917, 2.159375,  22.833862)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_103"]
@@ -1024,6 +1127,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_104" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.60424632,  0,  2.0897432,  0,  2.1753482,  0,  -2.0897432,  0,  -0.60424632,  -8.5742855, 6.548279,  -63.063)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_104"]
@@ -1031,6 +1135,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_105" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.28460788,  0,  2.1435682,  0,  2.4990204,  0,  -2.1435682,  0,  1.28460788,  -30.522226, 0.0,  6.1062965)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_105"]
@@ -1038,6 +1143,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_106" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.08278697,  0,  2.2438876,  0,  2.2454142,  0,  -2.2438876,  0,  0.08278697,  -57.933784, 5.462683,  -51.985508)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_106"]
@@ -1045,6 +1151,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_107" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.0686375,  0,  -2.2554536,  0,  2.495808,  0,  2.2554536,  0,  1.0686375,  -48.321316, 0.081297,  23.086847)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_107"]
@@ -1052,6 +1159,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_108" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.76304626,  0,  1.7390322,  0,  2.4764016,  0,  -1.7390322,  0,  1.76304626,  28.900255, 2.405888,  74.41203)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_108"]
@@ -1059,6 +1167,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_109" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.11076426,  0,  -2.0242632,  0,  2.308991,  0,  2.0242632,  0,  -1.11076426,  -57.197517, 1.551678,  -33.412148)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_109"]
@@ -1066,6 +1175,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_110" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.71112692,  0,  -2.1128244,  0,  2.2292888,  0,  2.1128244,  0,  0.71112692,  -4.717865, 2.038587,  49.780796)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_110"]
@@ -1073,6 +1183,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_111" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.16629764,  0,  2.4290698,  0,  2.4347554,  0,  -2.4290698,  0,  0.16629764,  -58.379307, 4.694644,  10.625324)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_111"]
@@ -1080,6 +1191,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_112" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.73379052,  0,  -1.468676,  0,  2.272232,  0,  1.468676,  0,  1.73379052,  -69.47197, 6.660251,  -8.946896)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_112"]
@@ -1087,6 +1199,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_113" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.90523816,  0,  2.0090824,  0,  2.2036036,  0,  -2.0090824,  0,  0.90523816,  48.722751, 0.0,  -41.989043)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_113"]
@@ -1094,6 +1207,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_114" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.50676632,  0,  2.0548336,  0,  2.5480748,  0,  -2.0548336,  0,  -1.50676632,  -54.481495, 4.907027,  -56.031128)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_114"]
@@ -1101,6 +1215,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_115" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8722986,  0,  1.1283009,  0,  2.185993,  0,  -1.1283009,  0,  1.8722986,  25.238474, 0.0,  28.032566)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_115"]
@@ -1108,6 +1223,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_116" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.15438498,  0,  2.3026838,  0,  2.3078534,  0,  -2.3026838,  0,  -0.15438498,  16.65207, 0.0,  25.963085)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_116"]
@@ -1115,6 +1231,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_117" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.194493,  0,  -1.9806156,  0,  2.3129316,  0,  1.9806156,  0,  -1.194493,  -59.29869, 1.552664,  -24.492834)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_117"]
@@ -1122,6 +1239,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_118" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.157043,  0,  1.3200295,  0,  2.5288954,  0,  -1.3200295,  0,  2.157043,  48.996872, 1.114651,  53.78182)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_118"]
@@ -1129,6 +1247,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_119" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6387968,  0,  1.7847146,  0,  2.422986,  0,  -1.7847146,  0,  1.6387968,  4.7887974, 0.0,  38.00334)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_119"]
@@ -1136,6 +1255,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_120" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5116816,  0,  -1.7908724,  0,  2.343588,  0,  1.7908724,  0,  -1.5116816,  25.36814, 0.0,  20.27578)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_120"]
@@ -1143,6 +1263,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_121" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.75211608,  0,  1.95566308,  0,  2.6257436,  0,  -1.95566308,  0,  -1.75211608,  -48.15901, 1.451878,  -0.13678968)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_121"]
@@ -1150,6 +1271,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_122" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9302034,  0,  1.32386268,  0,  2.3405764,  0,  -1.32386268,  0,  -1.9302034,  -17.763966, 0.470121,  50.007023)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_122"]
@@ -1157,6 +1279,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_123" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5255436,  0,  -0.2609696,  0,  2.5389914,  0,  0.2609696,  0,  2.5255436,  40.333652, 0.0,  14.747439)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_123"]
@@ -1164,6 +1287,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_124" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2010024,  0,  1.35573446,  0,  2.585039,  0,  -1.35573446,  0,  2.2010024,  -26.372171, 0.0,  -23.123138)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_124"]
@@ -1171,6 +1295,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_125" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.42394912,  0,  -2.1962848,  0,  2.6174984,  0,  2.1962848,  0,  1.42394912,  7.3582087, 6.598981,  -79.56313)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_125"]
@@ -1178,6 +1303,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_126" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.3754471,  0,  -2.5902942,  0,  2.617362,  0,  2.5902942,  0,  -0.3754471,  -30.40425, 0.0,  -10.484475)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_126"]
@@ -1185,6 +1311,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_127" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.103981792,  0,  2.2979348,  0,  2.3002862,  0,  -2.2979348,  0,  0.103981792,  26.974455, 0.032341,  55.18776)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_127"]
@@ -1192,6 +1319,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_128" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8957024,  0,  1.3481332,  0,  2.326188,  0,  -1.3481332,  0,  -1.8957024,  14.253298, 5.268553,  -67.29051)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_128"]
@@ -1199,6 +1327,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_129" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.91747486,  0,  2.0527172,  0,  2.2484236,  0,  -2.0527172,  0,  0.91747486,  -15.646804, 0.0,  44.31755)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_129"]
@@ -1206,6 +1335,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_130" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4392148,  0,  -0.30386152,  0,  2.4580682,  0,  0.30386152,  0,  2.4392148,  -8.205674, 7.180298,  75.56752)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_130"]
@@ -1213,6 +1343,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_131" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.5078158,  0,  2.2386348,  0,  2.2955094,  0,  -2.2386348,  0,  -0.5078158,  37.2803, 2.782208,  -68.3811)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_131"]
@@ -1220,6 +1351,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_132" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.77169144,  0,  2.4317188,  0,  2.551228,  0,  -2.4317188,  0,  0.77169144,  -66.11449, 1.379273,  33.118576)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_132"]
@@ -1227,6 +1359,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_133" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.6164832,  0,  0.34209806,  0,  2.6387526,  0,  -0.34209806,  0,  -2.6164832,  20.07916, 0.858174,  52.328266)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_133"]
@@ -1234,6 +1367,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_134" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.219297112,  0,  -2.420095,  0,  2.4300104,  0,  2.420095,  0,  0.219297112,  37.848373, 0.0,  -47.719975)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_134"]
@@ -1241,6 +1375,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_135" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.69490766,  0,  -1.7866342,  0,  2.462676,  0,  1.7866342,  0,  -1.69490766,  -40.00701, 3.435047,  44.012646)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_135"]
@@ -1248,6 +1383,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_136" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2059302,  0,  0.79696954,  0,  2.3454826,  0,  -0.79696954,  0,  -2.2059302,  49.671297, 0.0,  42.701631)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_136"]
@@ -1255,6 +1391,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_137" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.094237172,  0,  -2.3413198,  0,  2.3432154,  0,  2.3413198,  0,  -0.094237172,  46.716484, 0.0,  -12.074875)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_137"]
@@ -1262,6 +1399,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_138" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.1780004,  0,  1.8618816,  0,  2.203245,  0,  -1.8618816,  0,  -1.1780004,  -63.71515, 7.92947,  -1.4565021)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_138"]
@@ -1269,6 +1407,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_139" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.5110498,  0,  0.29033846,  0,  2.5277792,  0,  -0.29033846,  0,  -2.5110498,  -67.28826, 4.883906,  16.994272)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_139"]
@@ -1276,6 +1415,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_140" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.07913232,  0,  1.9063346,  0,  2.1905794,  0,  -1.9063346,  0,  1.07913232,  41.417404, 0.0,  45.16901)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_140"]
@@ -1283,6 +1423,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_141" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.527477,  0,  -1.84594632,  0,  2.3959766,  0,  1.84594632,  0,  1.527477,  -12.9814005, 5.626239,  -63.957405)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_141"]
@@ -1290,6 +1431,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_142" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.13080698,  0,  2.3473706,  0,  2.3510124,  0,  -2.3473706,  0,  -0.13080698,  -23.237045, 0.0,  -26.394932)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_142"]
@@ -1297,6 +1439,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_143" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.5543964,  0,  2.5370864,  0,  2.5969524,  0,  -2.5370864,  0,  0.5543964,  -65.78859, 6.226662,  13.84365)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_143"]
@@ -1304,6 +1447,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_144" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.42287228,  0,  2.313167,  0,  2.3515022,  0,  -2.313167,  0,  0.42287228,  -20.719816, 0.0,  41.54421)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_144"]
@@ -1311,6 +1455,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_145" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.53007668,  0,  2.4787442,  0,  2.5347888,  0,  -2.4787442,  0,  -0.53007668,  42.48276, 0.0,  33.993298)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_145"]
@@ -1318,6 +1463,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_146" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6167382,  0,  -1.9081657,  0,  2.5009876,  0,  1.9081657,  0,  1.6167382,  -54.036938, 4.808653,  52.92207)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_146"]
@@ -1325,6 +1471,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_147" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.7310258,  0,  2.3795814,  0,  2.4893386,  0,  -2.3795814,  0,  0.7310258,  9.089923, 0.0,  39.383064)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_147"]
@@ -1332,6 +1479,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_148" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.3547296,  0,  -2.2419808,  0,  2.619498,  0,  2.2419808,  0,  1.3547296,  -31.884674, 0.0,  17.276663)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_148"]
@@ -1339,6 +1487,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_149" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5512958,  0,  -0.32586476,  0,  2.5720222,  0,  0.32586476,  0,  2.5512958,  -1.7391423, 6.647982,  68.53115)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_149"]
@@ -1346,6 +1495,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_150" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.77368068,  0,  2.1611998,  0,  2.29551,  0,  -2.1611998,  0,  -0.77368068,  -4.5693264, 3.748843,  -53.890602)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_150"]
@@ -1353,6 +1503,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_151" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1227072,  0,  -0.78281474,  0,  2.262451,  0,  0.78281474,  0,  2.1227072,  -74.55749, 8.945389,  1.4597405)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_151"]
@@ -1360,6 +1511,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_152" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.0707808,  0,  2.5833082,  0,  2.5842778,  0,  -2.5833082,  0,  -0.0707808,  15.983255, 3.099636,  -59.202602)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_152"]
@@ -1367,6 +1519,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_153" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1797908,  0,  -0.42939836,  0,  2.2216818,  0,  0.42939836,  0,  2.1797908,  44.525314, 0.0,  10.976935)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_153"]
@@ -1374,6 +1527,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_154" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5805686,  0,  -0.16307794,  0,  2.5857162,  0,  0.16307794,  0,  2.5805686,  -30.256998, 0.674333,  -73.63216)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_154"]
@@ -1381,6 +1535,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_155" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.22025566,  0,  2.467486,  0,  2.4772966,  0,  -2.467486,  0,  0.22025566,  -20.415485, 2.860443,  -62.858997)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_155"]
@@ -1388,6 +1543,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_156" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.728623,  0,  -1.62145174,  0,  2.3700724,  0,  1.62145174,  0,  -1.728623,  15.52385, 2.573599,  61.955334)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_156"]
@@ -1395,6 +1551,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_157" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.36052104,  0,  -2.2799544,  0,  2.3082824,  0,  2.2799544,  0,  -0.36052104,  -17.016687, 1.663282,  -54.916412)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_157"]
@@ -1402,6 +1559,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_158" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4639504,  0,  0.7827556,  0,  2.5852964,  0,  -0.7827556,  0,  -2.4639504,  -45.143307, 1.952452,  33.96347)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_158"]
@@ -1409,6 +1567,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_159" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4562202,  0,  2.0180796,  0,  2.4886184,  0,  -2.0180796,  0,  1.4562202,  10.070891, 0.0,  31.061592)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_159"]
@@ -1416,6 +1575,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_160" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2056692,  0,  0.45004996,  0,  2.2511156,  0,  -0.45004996,  0,  2.2056692,  34.67121, 2.730711,  63.27775)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_160"]
@@ -1423,6 +1583,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_161" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.6435169,  0,  2.0305386,  0,  2.6123238,  0,  -2.0305386,  0,  -1.6435169,  27.873419, 0.369196,  59.240772)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_161"]
@@ -1430,6 +1591,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_162" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.41572732,  0,  2.5593384,  0,  2.5928832,  0,  -2.5593384,  0,  -0.41572732,  -58.635952, 4.840546,  43.52953)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_162"]
@@ -1437,6 +1599,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_163" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4461584,  0,  -0.52050316,  0,  2.5009226,  0,  0.52050316,  0,  -2.4461584,  29.868425, 1.459124,  -63.133045)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_163"]
@@ -1444,6 +1607,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_164" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.572476,  0,  0.25295162,  0,  2.5848824,  0,  -0.25295162,  0,  2.572476,  15.37651, 0.160328,  -45.987957)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_164"]
@@ -1451,6 +1615,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_165" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.90907454,  0,  -2.0964444,  0,  2.2850592,  0,  2.0964444,  0,  0.90907454,  16.600355, 0.219162,  46.357357)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_165"]
@@ -1458,6 +1623,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_166" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8304582,  0,  -1.466888,  0,  2.345706,  0,  1.466888,  0,  -1.8304582,  -24.728828, 1.470805,  -63.713707)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_166"]
@@ -1465,6 +1631,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_167" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.55405592,  0,  1.63487,  0,  2.255635,  0,  -1.63487,  0,  -1.55405592,  -55.786926, 4.146581,  -4.729838)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_167"]
@@ -1472,6 +1639,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_168" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.4392214,  0,  2.2772096,  0,  2.3191808,  0,  -2.2772096,  0,  -0.4392214,  -16.699112, 0.0,  -40.024586)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_168"]
@@ -1479,6 +1647,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_169" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.27231466,  0,  2.3043754,  0,  2.632286,  0,  -2.3043754,  0,  1.27231466,  3.3531318, 2.844496,  53.983078)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_169"]
@@ -1486,6 +1655,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_170" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6663906,  0,  -1.4405344,  0,  2.202725,  0,  1.4405344,  0,  1.6663906,  -6.89838, 0.0,  36.845528)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_170"]
@@ -1493,6 +1663,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_171" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.07601558,  0,  -2.3029322,  0,  2.3041864,  0,  2.3029322,  0,  0.07601558,  34.100777, 0.0,  -47.219505)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_171"]
@@ -1500,6 +1671,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_172" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.27314806,  0,  2.0538642,  0,  2.416457,  0,  -2.0538642,  0,  1.27314806,  -11.286726, 1.346275,  -48.17288)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_172"]
@@ -1507,6 +1679,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_173" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.72576356,  0,  2.0370822,  0,  2.1625068,  0,  -2.0370822,  0,  0.72576356,  -13.187625, 0.0,  27.463108)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_173"]
@@ -1514,6 +1687,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_174" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.4108748,  0,  -1.8948564,  0,  2.3624244,  0,  1.8948564,  0,  -1.4108748,  -24.486834, 0.758935,  71.99223)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_174"]
@@ -1521,6 +1695,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_175" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.016421614,  0,  2.4375506,  0,  2.4376058,  0,  -2.4375506,  0,  0.016421614,  -11.193478, 0.151805,  43.46413)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_175"]
@@ -1528,6 +1703,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_176" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4544134,  0,  -0.6259962,  0,  2.5329856,  0,  0.6259962,  0,  2.4544134,  -40.273975, 4.930398,  -46.34919)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_176"]
@@ -1535,6 +1711,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_177" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6956148,  0,  -1.43117952,  0,  2.2188702,  0,  1.43117952,  0,  1.6956148,  29.03215, 0.0,  -39.793148)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_177"]
@@ -1542,6 +1719,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_178" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.67654788,  0,  -1.6927502,  0,  2.382481,  0,  1.6927502,  0,  -1.67654788,  47.926357, 0.0,  48.411938)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_178"]
@@ -1549,6 +1727,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_179" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.095335,  0,  1.8992827,  0,  2.1924946,  0,  -1.8992827,  0,  1.095335,  16.207943, 0.0,  -42.114716)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_179"]
@@ -1556,6 +1735,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_180" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1472738,  0,  0.42920756,  0,  2.1897498,  0,  -0.42920756,  0,  -2.1472738,  -36.88679, 2.02789,  39.07919)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_180"]
@@ -1563,6 +1743,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_181" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4561482,  0,  -0.070140914,  0,  2.4571496,  0,  0.070140914,  0,  -2.4561482,  30.125786, 0.0,  -28.43139)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_181"]
@@ -1570,6 +1751,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_182" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.9597132,  0,  2.2018108,  0,  2.4018786,  0,  -2.2018108,  0,  0.9597132,  34.054848, 0.0,  7.7978907)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_182"]
@@ -1577,6 +1759,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_183" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4811358,  0,  0.06129583,  0,  2.4818928,  0,  -0.06129583,  0,  2.4811358,  -26.831848, 0.812721,  41.9116)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_183"]
@@ -1584,6 +1767,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_184" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.76495672,  0,  1.277855,  0,  2.1789872,  0,  -1.277855,  0,  -1.76495672,  -36.012894, 0.837019,  31.965467)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_184"]
@@ -1591,6 +1775,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_185" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8830376,  0,  -1.0583058,  0,  2.160056,  0,  1.0583058,  0,  1.8830376,  26.494434, 2.024456,  -66.00138)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_185"]
@@ -1598,6 +1783,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_186" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9335184,  0,  -1.16079748,  0,  2.2552038,  0,  1.16079748,  0,  -1.9335184,  -50.114735, 4.794261,  -46.09901)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_186"]
@@ -1605,6 +1791,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_187" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4704864,  0,  -0.34249756,  0,  2.4941144,  0,  0.34249756,  0,  2.4704864,  20.20791, 0.097491,  47.217148)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_187"]
@@ -1612,6 +1799,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_188" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.26035574,  0,  2.3057974,  0,  2.3204496,  0,  -2.3057974,  0,  0.26035574,  17.271187, 2.393475,  64.4144)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_188"]
@@ -1619,6 +1807,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_189" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.49884892,  0,  -1.6780586,  0,  2.249984,  0,  1.6780586,  0,  1.49884892,  -16.002619, 0.192781,  -46.304848)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_189"]
@@ -1626,6 +1815,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_190" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.6653298,  0,  1.417639,  0,  2.1870124,  0,  -1.417639,  0,  -1.6653298,  -2.3882644, 0.0,  30.628897)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_190"]
@@ -1633,6 +1823,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_191" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.36165392,  0,  -1.881416,  0,  2.3224614,  0,  1.881416,  0,  1.36165392,  -61.279373, 5.845669,  -7.159465)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_191"]
@@ -1640,6 +1831,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_192" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.94465434,  0,  2.349282,  0,  2.5320938,  0,  -2.349282,  0,  0.94465434,  12.9547205, 0.046543,  -43.95895)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_192"]
@@ -1647,6 +1839,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_193" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.49990212,  0,  1.5559692,  0,  2.161191,  0,  -1.5559692,  0,  1.49990212,  -35.849804, 2.764391,  -59.691715)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_193"]
@@ -1654,6 +1847,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_194" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.7057984,  0,  1.8012526,  0,  2.4807778,  0,  -1.8012526,  0,  1.7057984,  -4.906974, 0.00186,  -41.383568)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_194"]
@@ -1661,6 +1855,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_195" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.5748332,  0,  2.4881,  0,  2.5536394,  0,  -2.4881,  0,  -0.5748332,  22.26291, 1.948402,  68.020836)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_195"]
@@ -1668,6 +1863,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_196" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.545966,  0,  0.124101892,  0,  2.5489888,  0,  -0.124101892,  0,  -2.545966,  31.367891, 0.0,  25.261213)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_196"]
@@ -1675,6 +1871,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_197" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.187384,  0,  1.11210228,  0,  2.4538582,  0,  -1.11210228,  0,  2.187384,  15.060509, 5.38601,  -72.10433)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_197"]
@@ -1682,6 +1879,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_198" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.114532,  0,  2.2262372,  0,  2.4896412,  0,  -2.2262372,  0,  -1.114532,  45.817019, 0.0,  23.321207)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_198"]
@@ -1689,6 +1887,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_199" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.13750146,  0,  2.516079,  0,  2.5198334,  0,  -2.516079,  0,  -0.13750146,  -22.422478, 0.0,  -22.721956)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_199"]
@@ -1696,6 +1895,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_200" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3797442,  0,  -0.20646686,  0,  2.388684,  0,  0.20646686,  0,  2.3797442,  -4.530723, 6.889637,  -73.2029)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_200"]
@@ -1703,6 +1903,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_201" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.63642812,  0,  -2.0568958,  0,  2.6284438,  0,  2.0568958,  0,  -1.63642812,  -35.98124, 0.180667,  28.459679)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_201"]
@@ -1710,6 +1911,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_202" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.7371558,  0,  -1.4508046,  0,  2.2633038,  0,  1.4508046,  0,  -1.7371558,  -62.98061, 2.271889,  -20.059698)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_202"]
@@ -1717,6 +1919,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_203" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8818537,  0,  1.82940268,  0,  2.6245168,  0,  -1.82940268,  0,  -1.8818537,  -14.433581, 2.942233,  59.941357)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_203"]
@@ -1724,6 +1927,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_204" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.921244,  0,  -2.2678842,  0,  2.447854,  0,  2.2678842,  0,  -0.921244,  24.477793, 1.841595,  -62.613113)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_204"]
@@ -1731,6 +1935,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_205" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.3134962,  0,  -2.126425,  0,  2.499391,  0,  2.126425,  0,  1.3134962,  -28.613247, 0.799335,  -43.893963)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_205"]
@@ -1738,6 +1943,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_206" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.9303274,  0,  1.27394366,  0,  2.3128114,  0,  -1.27394366,  0,  1.9303274,  43.942707, 0.0,  -15.828655)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_206"]
@@ -1745,6 +1951,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_207" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2005656,  0,  -0.32833382,  0,  2.2249252,  0,  0.32833382,  0,  2.2005656,  23.100986, 2.842191,  -68.48274)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_207"]
@@ -1752,6 +1959,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_208" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0004018,  0,  -1.25572014,  0,  2.3618722,  0,  1.25572014,  0,  2.0004018,  17.347672, 0.0,  34.60712)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_208"]
@@ -1759,6 +1967,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_209" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4733058,  0,  -0.64102352,  0,  2.5550248,  0,  0.64102352,  0,  -2.4733058,  -77.78211, 7.310769,  -3.6139247)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_209"]
@@ -1766,6 +1975,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_210" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3186786,  0,  -1.0394654,  0,  2.5410152,  0,  1.0394654,  0,  2.3186786,  2.4446049, 0.0,  30.368952)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_210"]
@@ -1773,6 +1983,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_211" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2796568,  0,  -0.36747634,  0,  2.3090848,  0,  0.36747634,  0,  2.2796568,  41.207523, 0.856463,  -56.497265)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_211"]
@@ -1780,6 +1991,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_212" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.4244887,  0,  2.2158904,  0,  2.256183,  0,  -2.2158904,  0,  -0.4244887,  32.813725, 0.0,  43.333824)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_212"]
@@ -1787,6 +1999,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_213" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.57387484,  0,  -2.3148152,  0,  2.3848904,  0,  2.3148152,  0,  -0.57387484,  28.213116, 0.0,  51.762398)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_213"]
@@ -1794,6 +2007,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_214" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.7711726,  0,  1.9447881,  0,  2.6304474,  0,  -1.9447881,  0,  -1.7711726,  -13.995416, 1.705482,  -51.273857)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_214"]
@@ -1801,6 +2015,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_215" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.4793642,  0,  1.93749774,  0,  2.4377072,  0,  -1.93749774,  0,  -1.4793642,  -32.41689, 0.0,  -0.007515217)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_215"]
@@ -1808,6 +2023,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_216" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4159222,  0,  0.88304924,  0,  2.5722472,  0,  -0.88304924,  0,  -2.4159222,  -46.514927, 2.691908,  -38.861855)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_216"]
@@ -1815,6 +2031,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_217" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4097828,  0,  2.1311168,  0,  2.5552194,  0,  -2.1311168,  0,  1.4097828,  -20.708176, 1.093264,  62.352833)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_217"]
@@ -1822,6 +2039,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_218" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.8201363,  0,  2.4080878,  0,  2.5439162,  0,  -2.4080878,  0,  0.8201363,  -26.94994, 0.0,  20.080576)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_218"]
@@ -1829,6 +2047,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_219" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.77641046,  0,  -1.40011548,  0,  2.2618482,  0,  1.40011548,  0,  1.77641046,  -21.218811, 0.0,  22.250713)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_219"]
@@ -1836,6 +2055,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_220" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1792622,  0,  -1.21553468,  0,  2.4953372,  0,  1.21553468,  0,  2.1792622,  28.079834, 0.0,  -54.621113)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_220"]
@@ -1843,6 +2063,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_221" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.0859356,  0,  -2.1896022,  0,  2.1912878,  0,  2.1896022,  0,  -0.0859356,  -13.490998, 3.930401,  -59.05014)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_221"]
@@ -1850,6 +2071,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_222" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4979694,  0,  -1.865499,  0,  2.392488,  0,  1.865499,  0,  1.4979694,  -15.567439, 0.0,  30.681438)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_222"]
@@ -1857,6 +2079,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_223" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.5435472,  0,  -0.5487262,  0,  2.6020632,  0,  0.5487262,  0,  -2.5435472,  -40.39355, 4.97347,  59.896206)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_223"]
@@ -1864,6 +2087,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_224" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3737514,  0,  -0.37237128,  0,  2.402781,  0,  0.37237128,  0,  2.3737514,  -42.65156, 0.782596,  28.780954)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_224"]
@@ -1871,6 +2095,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_225" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5561738,  0,  0.57769674,  0,  2.6206408,  0,  -0.57769674,  0,  2.5561738,  -38.66501, 0.0,  -6.405628)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_225"]
@@ -1878,6 +2103,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_226" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.199348,  0,  -1.44635808,  0,  2.6323152,  0,  1.44635808,  0,  2.199348,  -37.598957, 0.0,  -1.7568557)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_226"]
@@ -1885,6 +2111,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_227" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.0213024,  0,  -1.1837448,  0,  2.3424166,  0,  1.1837448,  0,  -2.0213024,  -67.247086, 5.972638,  -11.280359)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_227"]
@@ -1892,6 +2119,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_228" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0801652,  0,  -1.555934,  0,  2.5976946,  0,  1.555934,  0,  2.0801652,  -45.69868, 5.280193,  49.0243)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_228"]
@@ -1899,6 +2127,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_229" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.1196344,  0,  1.87708652,  0,  2.185643,  0,  -1.87708652,  0,  1.1196344,  -25.867739, 0.805031,  51.082874)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_229"]
@@ -1906,6 +2135,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_230" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.41542324,  0,  2.20652,  0,  2.2452856,  0,  -2.20652,  0,  0.41542324,  30.894054, 0.0,  45.7359)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_230"]
@@ -1913,6 +2143,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_231" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2179206,  0,  0.084122628,  0,  2.2195154,  0,  -0.084122628,  0,  2.2179206,  11.2752285, 0.0,  -40.15381)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_231"]
@@ -1920,6 +2151,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_232" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1899414,  0,  0.05233056,  0,  2.1905666,  0,  -0.05233056,  0,  2.1899414,  20.853886, 0.669486,  -53.85048)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_232"]
@@ -1927,6 +2159,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_233" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.0238156,  0,  -0.87213426,  0,  2.2037352,  0,  0.87213426,  0,  -2.0238156,  9.678454, 2.381486,  57.636215)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_233"]
@@ -1934,6 +2167,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_234" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.88599908,  0,  -2.176674,  0,  2.350086,  0,  2.176674,  0,  0.88599908,  40.519203, 0.0,  -15.833437)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_234"]
@@ -1941,6 +2175,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_235" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4243512,  0,  -1.7622444,  0,  2.2658954,  0,  1.7622444,  0,  1.4243512,  47.700786, 0.0,  -33.176155)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_235"]
@@ -1948,6 +2183,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_236" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9886508,  0,  0.90485864,  0,  2.1848342,  0,  -0.90485864,  0,  -1.9886508,  -62.230305, 5.064078,  14.466022)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_236"]
@@ -1955,6 +2191,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_237" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.55177188,  0,  -1.8863449,  0,  2.4425998,  0,  1.8863449,  0,  1.55177188,  -48.398693, 4.185143,  41.70712)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_237"]
@@ -1962,6 +2199,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_238" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.73612714,  0,  -1.47712826,  0,  2.2794836,  0,  1.47712826,  0,  -1.73612714,  -61.07964, 7.632571,  2.5912588)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_238"]
@@ -1969,6 +2207,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_239" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.74121344,  0,  2.186183,  0,  2.3084178,  0,  -2.186183,  0,  -0.74121344,  29.310253, 0.0,  20.992817)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_239"]
@@ -1976,6 +2215,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_240" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.119128,  0,  -0.72598952,  0,  2.2400368,  0,  0.72598952,  0,  -2.119128,  -66.13815, 2.083748,  -21.710072)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_240"]
@@ -1983,6 +2223,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_241" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.784088,  0,  -1.42124248,  0,  2.2809866,  0,  1.42124248,  0,  1.784088,  -70.53603, 0.86776,  33.56978)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_241"]
@@ -1990,6 +2231,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_242" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.3363228,  0,  1.87416052,  0,  2.3017898,  0,  -1.87416052,  0,  1.3363228,  -60.99587, 5.040034,  -51.3113)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_242"]
@@ -1997,6 +2239,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_243" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.80806208,  0,  1.6694576,  0,  2.46093,  0,  -1.6694576,  0,  1.80806208,  -46.98892, 3.573411,  38.728924)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_243"]
@@ -2004,6 +2247,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_244" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9134066,  0,  1.7066666,  0,  2.5639492,  0,  -1.7066666,  0,  -1.9134066,  12.623893, 4.511031,  70.351685)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_244"]
@@ -2011,6 +2255,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_245" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3973934,  0,  -1.0309256,  0,  2.6096558,  0,  1.0309256,  0,  2.3973934,  -6.4397254, 6.974206,  64.4605)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_245"]
@@ -2018,6 +2263,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_246" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2883282,  0,  0.819607,  0,  2.4306794,  0,  -0.819607,  0,  -2.2883282,  -32.95358, 0.517343,  69.24706)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_246"]
@@ -2025,6 +2271,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_247" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.9360454,  0,  1.7068772,  0,  2.5810272,  0,  -1.7068772,  0,  1.9360454,  -41.557568, 0.0,  4.2075505)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_247"]
@@ -2032,6 +2279,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_248" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.98688776,  0,  -2.381744,  0,  2.5781102,  0,  2.381744,  0,  -0.98688776,  -22.351389, 1.101069,  -56.890102)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_248"]
@@ -2039,6 +2287,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_249" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.06100452,  0,  -2.0781176,  0,  2.3333032,  0,  2.0781176,  0,  -1.06100452,  14.215941, 4.262494,  76.650085)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_249"]
@@ -2046,6 +2295,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_250" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.0083404,  0,  1.6481974,  0,  2.5980734,  0,  -1.6481974,  0,  -2.0083404,  31.964642, 0.0,  49.09393)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_250"]
@@ -2053,6 +2303,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_251" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1360526,  0,  1.3054828,  0,  2.5033988,  0,  -1.3054828,  0,  -2.1360526,  46.826122, 0.0,  44.415703)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_251"]
@@ -2060,6 +2311,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_252" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.536187,  0,  -0.08621816,  0,  2.537652,  0,  0.08621816,  0,  2.536187,  -37.073357, 4.663128,  57.673546)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_252"]
@@ -2067,6 +2319,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_253" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.51330804,  0,  2.4007072,  0,  2.4549706,  0,  -2.4007072,  0,  -0.51330804,  -19.10447, 2.716627,  74.92276)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_253"]
@@ -2074,6 +2327,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_254" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.8686695,  0,  -2.4717222,  0,  2.6199232,  0,  2.4717222,  0,  0.8686695,  -56.58808, 1.42209,  -29.613768)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_254"]
@@ -2081,6 +2335,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_255" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.034262,  0,  -1.15238452,  0,  2.3379932,  0,  1.15238452,  0,  -2.034262,  -4.3455653, 0.292281,  43.330746)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_255"]
@@ -2088,6 +2343,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_256" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.4260684,  0,  1.8069656,  0,  2.3019114,  0,  -1.8069656,  0,  -1.4260684,  -27.082668, 0.0,  30.758234)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_256"]
@@ -2095,6 +2351,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_257" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.89404904,  0,  2.404651,  0,  2.5654764,  0,  -2.404651,  0,  -0.89404904,  22.665686, 2.712086,  -73.57293)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_257"]
@@ -2102,6 +2359,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_258" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.9269392,  0,  -1.477756,  0,  2.4283448,  0,  1.477756,  0,  1.9269392,  28.043844, 0.679097,  62.472374)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_258"]
@@ -2109,6 +2367,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_259" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2657302,  0,  0.44452566,  0,  2.3089252,  0,  -0.44452566,  0,  -2.2657302,  -45.00076, 3.67881,  66.08236)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_259"]
@@ -2116,6 +2375,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_260" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.276105,  0,  0.945608,  0,  2.4647166,  0,  -0.945608,  0,  2.276105,  -18.65659, 0.0,  25.184761)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_260"]
@@ -2123,6 +2383,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_261" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0386044,  0,  -0.8943984,  0,  2.2261756,  0,  0.8943984,  0,  2.0386044,  -35.0285, 1.58143,  66.10295)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_261"]
@@ -2130,6 +2391,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_262" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.2515814,  0,  2.2473634,  0,  2.2614014,  0,  -2.2473634,  0,  -0.2515814,  36.143227, 0.0,  34.94263)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_262"]
@@ -2137,6 +2399,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_263" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.40272722,  0,  2.5398814,  0,  2.571612,  0,  -2.5398814,  0,  0.40272722,  24.247778, 0.0,  -31.356028)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_263"]
@@ -2144,6 +2407,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_264" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5076996,  0,  1.9497992,  0,  2.464726,  0,  -1.9497992,  0,  -1.5076996,  42.421803, 0.0,  -39.341267)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_264"]
@@ -2151,6 +2415,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_265" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0075466,  0,  -0.945379,  0,  2.2190054,  0,  0.945379,  0,  2.0075466,  45.827065, 0.0,  19.00775)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_265"]
@@ -2158,6 +2423,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_266" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.1400885,  0,  -2.5215024,  0,  2.5253908,  0,  2.5215024,  0,  -0.1400885,  -59.5085, 4.235094,  53.062668)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_266"]
@@ -2165,6 +2431,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_267" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.0808026,  0,  -2.2737778,  0,  2.5175782,  0,  2.2737778,  0,  1.0808026,  -65.98246, 1.099242,  -25.245546)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_267"]
@@ -2172,6 +2439,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_268" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.3135562,  0,  -1.7184092,  0,  2.1629518,  0,  1.7184092,  0,  1.3135562,  20.090778, 3.001003,  -63.417015)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_268"]
@@ -2179,6 +2447,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_269" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.41138384,  0,  2.2717948,  0,  2.3087418,  0,  -2.2717948,  0,  -0.41138384,  -21.765755, 3.315117,  -71.64203)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_269"]
@@ -2186,6 +2455,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_270" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2389094,  0,  1.3639328,  0,  2.621646,  0,  -1.3639328,  0,  2.2389094,  -64.82123, 0.801981,  -29.041721)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_270"]
@@ -2193,6 +2463,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_271" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9808806,  0,  1.1910282,  0,  2.311371,  0,  -1.1910282,  0,  -1.9808806,  34.39373, 2.027933,  -63.981255)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_271"]
@@ -2200,6 +2471,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_272" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.0437886,  0,  -2.171476,  0,  2.4093156,  0,  2.171476,  0,  -1.0437886,  -61.805107, 7.150124,  8.243729)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_272"]
@@ -2207,6 +2479,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_273" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.3368266,  0,  2.0001388,  0,  2.4057558,  0,  -2.0001388,  0,  1.3368266,  -55.116264, 2.802648,  35.802505)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_273"]
@@ -2214,6 +2487,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_274" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4827556,  0,  0.8349238,  0,  2.619384,  0,  -0.8349238,  0,  -2.4827556,  2.2792847, 1.155374,  -46.845158)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_274"]
@@ -2221,6 +2495,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_275" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5442056,  0,  1.53139568,  0,  2.1747972,  0,  -1.53139568,  0,  -1.5442056,  -43.11477, 0.20535,  8.927782)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_275"]
@@ -2228,6 +2503,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_276" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.116323,  0,  -0.52875394,  0,  2.1813764,  0,  0.52875394,  0,  -2.116323,  -51.2696, 4.896866,  60.23141)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_276"]
@@ -2235,6 +2511,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_277" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.9626671,  0,  -2.1586058,  0,  2.363537,  0,  2.1586058,  0,  -0.9626671,  -38.738415, 0.0,  -14.457281)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_277"]
@@ -2242,6 +2519,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_278" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.2812578,  0,  1.96429194,  0,  2.3452218,  0,  -1.96429194,  0,  -1.2812578,  -55.451916, 5.022211,  44.72175)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_278"]
@@ -2249,6 +2527,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_279" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4327574,  0,  1.9422706,  0,  2.413547,  0,  -1.9422706,  0,  1.4327574,  16.983807, 0.922743,  -51.16863)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_279"]
@@ -2256,6 +2535,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_280" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0463858,  0,  1.0529256,  0,  2.3013792,  0,  -1.0529256,  0,  2.0463858,  -43.305405, 2.406009,  -39.381577)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_280"]
@@ -2263,6 +2543,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_281" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5780616,  0,  0.5173245,  0,  2.6294534,  0,  -0.5173245,  0,  2.5780616,  32.79189, 0.0,  14.038826)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_281"]
@@ -2270,6 +2551,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_282" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.17530454,  0,  -2.0638434,  0,  2.375035,  0,  2.0638434,  0,  1.17530454,  23.5996, 0.0,  -50.125183)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_282"]
@@ -2277,6 +2559,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_283" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.0374506,  0,  1.28360366,  0,  2.4080786,  0,  -1.28360366,  0,  -2.0374506,  19.625092, 0.0,  -38.064648)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_283"]
@@ -2284,6 +2567,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_284" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1251996,  0,  -1.4803464,  0,  2.589961,  0,  1.4803464,  0,  -2.1251996,  8.279398, 6.296192,  -65.86496)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_284"]
@@ -2291,6 +2575,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_285" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.25613428,  0,  -1.8993206,  0,  2.2771236,  0,  1.8993206,  0,  1.25613428,  42.753307, 0.0,  3.2236865)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_285"]
@@ -2298,6 +2583,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_286" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1938592,  0,  -0.80188996,  0,  2.3358178,  0,  0.80188996,  0,  2.1938592,  -50.65129, 4.498558,  -57.66365)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_286"]
@@ -2305,6 +2591,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_287" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.058036,  0,  0.71209514,  0,  2.1777494,  0,  -0.71209514,  0,  2.058036,  42.665546, 1.79604,  58.292625)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_287"]
@@ -2312,6 +2599,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_288" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.65914314,  0,  -2.3171144,  0,  2.409043,  0,  2.3171144,  0,  0.65914314,  -40.441677, 3.449576,  65.0147)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_288"]
@@ -2319,6 +2607,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_289" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.9208472,  0,  1.258878,  0,  2.2966122,  0,  -1.258878,  0,  1.9208472,  -65.087204, 2.915197,  21.213898)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_289"]
@@ -2326,6 +2615,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_290" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9801002,  0,  0.9575316,  0,  2.1994688,  0,  -0.9575316,  0,  -1.9801002,  -0.33164236, 3.599485,  -54.14957)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_290"]
@@ -2333,6 +2623,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_291" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.79028248,  0,  -1.536621,  0,  2.359304,  0,  1.536621,  0,  1.79028248,  -72.409195, 5.636092,  15.647394)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_291"]
@@ -2340,6 +2631,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_292" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.579668,  0,  1.7653262,  0,  2.3689086,  0,  -1.7653262,  0,  1.579668,  -63.19921, 1.814527,  34.457317)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_292"]
@@ -2347,6 +2639,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_293" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.581952,  0,  1.5617222,  0,  2.2229592,  0,  -1.5617222,  0,  1.581952,  -45.679382, 0.0,  20.484896)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_293"]
@@ -2354,6 +2647,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_294" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1993458,  0,  -1.2424978,  0,  2.5260488,  0,  1.2424978,  0,  -2.1993458,  -30.3553, 1.296127,  61.427853)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_294"]
@@ -2361,6 +2655,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_295" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.4832164,  0,  2.3792068,  0,  2.4277816,  0,  -2.3792068,  0,  0.4832164,  -46.758568, 0.204808,  -20.216705)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_295"]
@@ -2368,6 +2663,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_296" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.272099,  0,  -0.044482976,  0,  2.2725344,  0,  0.044482976,  0,  2.272099,  -34.799507, 0.0,  21.266363)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_296"]
@@ -2375,6 +2671,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_297" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4702006,  0,  0.90045906,  0,  2.6292048,  0,  -0.90045906,  0,  2.4702006,  41.01254, 0.0,  -44.584457)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_297"]
@@ -2382,6 +2679,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_298" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.4369894,  0,  1.73750854,  0,  2.2547448,  0,  -1.73750854,  0,  -1.4369894,  31.157925, 0.0,  -15.124839)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_298"]
@@ -2389,6 +2687,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_299" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4868236,  0,  -0.67510564,  0,  2.5768308,  0,  0.67510564,  0,  -2.4868236,  -11.75621, 0.671883,  47.605854)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_299"]
@@ -2396,6 +2695,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_300" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.94715726,  0,  1.00995112,  0,  2.1934956,  0,  -1.00995112,  0,  -1.94715726,  -52.467922, 2.185524,  -12.652342)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_300"]
@@ -2403,6 +2703,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_301" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.79997432,  0,  2.097932,  0,  2.245279,  0,  -2.097932,  0,  -0.79997432,  7.4872394, 0.094324,  -42.786682)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_301"]
@@ -2410,6 +2711,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_302" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.5011214,  0,  1.5914368,  0,  2.187701,  0,  -1.5914368,  0,  1.5011214,  5.63294, 4.587978,  -57.952)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_302"]
@@ -2417,6 +2719,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_303" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3250768,  0,  1.02273988,  0,  2.5400746,  0,  -1.02273988,  0,  2.3250768,  -33.054737, 0.0,  -22.486639)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_303"]
@@ -2424,6 +2727,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_304" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2223036,  0,  -1.39293348,  0,  2.6227654,  0,  1.39293348,  0,  2.2223036,  -60.29159, 2.077066,  -38.157604)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_304"]
@@ -2431,6 +2735,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_305" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4440786,  0,  -0.58507412,  0,  2.513132,  0,  0.58507412,  0,  2.4440786,  -53.048416, 3.476128,  -41.543118)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_305"]
@@ -2438,6 +2743,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_306" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.194503,  0,  0.223899,  0,  2.2058954,  0,  -0.223899,  0,  2.194503,  35.62222, 0.0,  -12.736747)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_306"]
@@ -2445,6 +2751,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_307" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.64166654,  0,  1.6773156,  0,  2.3470102,  0,  -1.6773156,  0,  1.64166654,  -45.187916, 4.346613,  -44.758408)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_307"]
@@ -2452,6 +2759,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_308" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2622582,  0,  -1.0162626,  0,  2.4800408,  0,  1.0162626,  0,  -2.2622582,  -19.589836, 0.0,  -28.337244)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_308"]
@@ -2459,6 +2767,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_309" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9387691,  0,  1.52676368,  0,  2.4677586,  0,  -1.52676368,  0,  -1.9387691,  -12.979013, 5.361946,  78.69844)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_309"]
@@ -2466,6 +2775,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_310" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3067672,  0,  0.88667964,  0,  2.4713106,  0,  -0.88667964,  0,  -2.3067672,  -3.0210788, 5.183196,  59.543873)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_310"]
@@ -2473,6 +2783,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_311" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.6438821,  0,  -2.1852966,  0,  2.2781802,  0,  2.1852966,  0,  -0.6438821,  -34.073273, 2.73698,  -55.543686)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_311"]
@@ -2480,6 +2791,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_312" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.58317846,  0,  -2.5197606,  0,  2.5863664,  0,  2.5197606,  0,  -0.58317846,  -31.644585, 1.905219,  45.51468)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_312"]
@@ -2487,6 +2799,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_313" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.6171054,  0,  -0.106109486,  0,  2.619256,  0,  0.106109486,  0,  2.6171054,  21.05595, 0.0,  37.967777)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_313"]
@@ -2494,6 +2807,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_314" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.07725966,  0,  2.371747,  0,  2.6049324,  0,  -2.371747,  0,  -1.07725966,  49.061058, 2.529525,  59.05971)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_314"]
@@ -2501,6 +2815,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_315" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.30102468,  0,  2.021971,  0,  2.4043776,  0,  -2.021971,  0,  -1.30102468,  -71.93563, 4.770999,  -17.40125)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_315"]
@@ -2508,6 +2823,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_316" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1996634,  0,  1.2522374,  0,  2.5311298,  0,  -1.2522374,  0,  -2.1996634,  -40.09568, 0.505547,  -28.642029)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_316"]
@@ -2515,6 +2831,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_317" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8637792,  0,  1.7139974,  0,  2.532086,  0,  -1.7139974,  0,  -1.8637792,  34.818153, 0.0,  18.393456)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_317"]
@@ -2522,6 +2839,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_318" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1882922,  0,  1.382976,  0,  2.5886764,  0,  -1.382976,  0,  2.1882922,  45.380085, 0.0,  -1.3406311)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_318"]
@@ -2529,6 +2847,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_319" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4791656,  0,  -0.41414296,  0,  2.5135188,  0,  0.41414296,  0,  2.4791656,  -20.954107, 0.0,  45.681526)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_319"]
@@ -2536,6 +2855,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_320" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1205654,  0,  -1.23162186,  0,  2.4522826,  0,  1.23162186,  0,  -2.1205654,  -44.17084, 3.872508,  -64.14146)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_320"]
@@ -2543,6 +2863,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_321" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.8498255,  0,  2.2525018,  0,  2.4074816,  0,  -2.2525018,  0,  -0.8498255,  37.97367, 0.0,  6.336332)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_321"]
@@ -2550,6 +2871,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_322" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.3467106,  0,  -1.7627662,  0,  2.2183268,  0,  1.7627662,  0,  -1.3467106,  45.93232, 1.93607,  57.481308)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_322"]
@@ -2557,6 +2879,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_323" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.79872292,  0,  2.0212424,  0,  2.1733336,  0,  -2.0212424,  0,  -0.79872292,  -19.289001, 1.505216,  -56.99668)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_323"]
@@ -2564,6 +2887,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_324" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.6243282,  0,  -2.1225454,  0,  2.2124612,  0,  2.1225454,  0,  -0.6243282,  56.123356, 0.0,  -48.900314)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_324"]
@@ -2571,6 +2895,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_325" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.69230628,  0,  -1.6992056,  0,  2.398166,  0,  1.6992056,  0,  1.69230628,  -57.609245, 2.851354,  -41.226185)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_325"]
@@ -2578,6 +2903,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_326" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.072401,  0,  1.55784,  0,  2.5926264,  0,  -1.55784,  0,  -2.072401,  -52.407314, 2.343701,  10.679173)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_326"]
@@ -2585,6 +2911,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_327" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1278856,  0,  1.1271294,  0,  2.4079698,  0,  -1.1271294,  0,  2.1278856,  -4.765937, 6.025488,  -61.000587)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_327"]
@@ -2592,6 +2919,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_328" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.640951,  0,  1.9023148,  0,  2.5122742,  0,  -1.9023148,  0,  1.640951,  -54.980324, 2.318711,  -37.721134)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_328"]
@@ -2599,6 +2927,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_329" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4283992,  0,  -1.6703273,  0,  2.1977982,  0,  1.6703273,  0,  1.4283992,  -18.56276, 4.329002,  -65.9863)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_329"]
@@ -2606,6 +2935,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_330" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.0286016,  0,  1.9279678,  0,  2.185196,  0,  -1.9279678,  0,  1.0286016,  -41.562084, 0.021352,  -0.6789415)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_330"]
@@ -2613,6 +2943,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_331" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0169272,  0,  -1.12323392,  0,  2.3086032,  0,  1.12323392,  0,  2.0169272,  -17.807156, 1.653737,  58.412247)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_331"]
@@ -2620,6 +2951,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_332" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8842882,  0,  -1.27436054,  0,  2.2747608,  0,  1.27436054,  0,  1.8842882,  46.36048, 0.0,  -37.067482)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_332"]
@@ -2627,6 +2959,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_333" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.3847814,  0,  -2.0480012,  0,  2.4722314,  0,  2.0480012,  0,  -1.3847814,  29.530731, 2.421997,  70.55512)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_333"]
@@ -2634,6 +2967,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_334" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.791989,  0,  1.5369638,  0,  2.3608224,  0,  -1.5369638,  0,  1.791989,  44.016174, 0.0,  28.561745)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_334"]
@@ -2641,6 +2975,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_335" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.855229,  0,  -1.5038904,  0,  2.388213,  0,  1.5038904,  0,  -1.855229,  46.228706, 0.0,  3.6894858)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_335"]
@@ -2648,6 +2983,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_336" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.5282672,  0,  -0.53404164,  0,  2.584054,  0,  0.53404164,  0,  -2.5282672,  -51.700565, 2.511893,  -8.747146)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_336"]
@@ -2655,6 +2991,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_337" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.49471188,  0,  -1.7877872,  0,  2.3303104,  0,  1.7877872,  0,  1.49471188,  -50.41361, 3.716953,  38.304474)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_337"]
@@ -2662,6 +2999,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_338" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.4259342,  0,  2.1601112,  0,  2.201704,  0,  -2.1601112,  0,  0.4259342,  32.271782, 0.535103,  58.71896)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_338"]
@@ -2669,6 +3007,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_339" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.14451082,  0,  2.2092902,  0,  2.2140114,  0,  -2.2092902,  0,  0.14451082,  36.877758, 0.0,  -29.43085)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_339"]
@@ -2676,6 +3015,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_340" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2794964,  0,  0.27528042,  0,  2.2960582,  0,  -0.27528042,  0,  -2.2794964,  -5.986343, 0.0,  -36.708916)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_340"]
@@ -2683,6 +3023,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_341" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8338234,  0,  1.8939576,  0,  2.6362822,  0,  -1.8939576,  0,  1.8338234,  4.9881253, 5.653011,  67.640015)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_341"]
@@ -2690,6 +3031,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_342" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.64363348,  0,  -1.99943852,  0,  2.5882976,  0,  1.99943852,  0,  -1.64363348,  1.9929148, 7.07783,  -74.98223)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_342"]
@@ -2697,6 +3039,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_343" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.399491,  0,  0.021405808,  0,  2.3995866,  0,  -0.021405808,  0,  2.399491,  44.072544, 2.361486,  -59.784115)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_343"]
@@ -2704,6 +3047,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_344" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.0887836,  0,  -2.016546,  0,  2.291704,  0,  2.016546,  0,  -1.0887836,  -37.95649, 0.0,  6.945412)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_344"]
@@ -2711,6 +3055,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_345" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8768694,  0,  1.5711788,  0,  2.4477012,  0,  -1.5711788,  0,  -1.8768694,  29.680553, 0.0,  12.741338)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_345"]
@@ -2718,6 +3063,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_346" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.83360488,  0,  -2.0868678,  0,  2.2472014,  0,  2.0868678,  0,  0.83360488,  -3.491681, 6.89545,  -65.88564)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_346"]
@@ -2725,6 +3071,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_347" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6860382,  0,  -1.373281,  0,  2.1745406,  0,  1.373281,  0,  1.6860382,  37.450436, 3.918968,  64.51996)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_347"]
@@ -2732,6 +3079,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_348" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.34274736,  0,  -2.296798,  0,  2.322231,  0,  2.296798,  0,  0.34274736,  -10.461094, 0.0,  -41.739853)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_348"]
@@ -2739,6 +3087,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_349" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.04456,  0,  -1.33228266,  0,  2.4403284,  0,  1.33228266,  0,  -2.04456,  10.163524, 0.0,  -31.587463)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_349"]
@@ -2746,6 +3095,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_350" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.0728024,  0,  1.10343028,  0,  2.348205,  0,  -1.10343028,  0,  -2.0728024,  -42.481857, 0.0,  19.868876)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_350"]
@@ -2753,6 +3103,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_351" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.08854472,  0,  1.9463799,  0,  2.2300952,  0,  -1.9463799,  0,  1.08854472,  19.306782, 0.0,  -26.749802)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_351"]
@@ -2760,6 +3111,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_352" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4030916,  0,  0.5598951,  0,  2.4674544,  0,  -0.5598951,  0,  -2.4030916,  -21.6867, 0.0,  -32.986546)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_352"]
@@ -2767,6 +3119,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_353" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5296466,  0,  0.21841584,  0,  2.5390586,  0,  -0.21841584,  0,  2.5296466,  -12.754371, 0.0,  35.138386)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_353"]
@@ -2774,6 +3127,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_354" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2410262,  0,  0.825277,  0,  2.3881542,  0,  -0.825277,  0,  -2.2410262,  -39.675423, 4.978438,  49.513252)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_354"]
@@ -2781,6 +3135,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_355" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1712566,  0,  -1.0953614,  0,  2.431907,  0,  1.0953614,  0,  -2.1712566,  53.80713, 0.0,  45.08427)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_355"]
@@ -2788,6 +3143,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_356" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.7348246,  0,  1.81295812,  0,  2.5092698,  0,  -1.81295812,  0,  -1.7348246,  -44.650837, 0.4524,  -3.7445061)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_356"]
@@ -2795,6 +3151,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_357" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2748726,  0,  -0.8351772,  0,  2.4233376,  0,  0.8351772,  0,  -2.2748726,  -45.921345, 4.377573,  44.218666)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_357"]
@@ -2802,6 +3159,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_358" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.7537218,  0,  -2.0972562,  0,  2.2285826,  0,  2.0972562,  0,  0.7537218,  -48.020714, 4.370324,  -59.636612)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_358"]
@@ -2809,6 +3167,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_359" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.76394212,  0,  -1.4442052,  0,  2.2797412,  0,  1.4442052,  0,  -1.76394212,  11.302234, 0.966313,  48.743702)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_359"]
@@ -2816,6 +3175,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_360" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.6619491,  0,  2.0874262,  0,  2.1898686,  0,  -2.0874262,  0,  0.6619491,  -69.54687, 2.56809,  23.699772)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_360"]
@@ -2823,6 +3183,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_361" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.1159044,  0,  0.96881306,  0,  2.3271552,  0,  -0.96881306,  0,  -2.1159044,  2.1449525, 0.206181,  -42.317375)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_361"]
@@ -2830,6 +3191,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_362" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3737672,  0,  0.84734774,  0,  2.52047,  0,  -0.84734774,  0,  -2.3737672,  -35.6445, 0.0,  -6.574827)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_362"]
@@ -2837,6 +3199,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_363" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.6017139,  0,  1.8285482,  0,  2.430859,  0,  -1.8285482,  0,  -1.6017139,  -42.607475, 0.060604,  -9.807355)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_363"]
@@ -2844,6 +3207,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_364" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.2111712,  0,  2.049339,  0,  2.3804886,  0,  -2.049339,  0,  -1.2111712,  33.79392, 0.0,  -27.531075)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_364"]
@@ -2851,6 +3215,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_365" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.203772,  0,  0.8037562,  0,  2.3457696,  0,  -0.8037562,  0,  -2.203772,  6.9928207, 0.0,  -36.50045)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_365"]
@@ -2858,6 +3223,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_366" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.86212676,  0,  2.0176642,  0,  2.1941356,  0,  -2.0176642,  0,  -0.86212676,  46.06697, 3.677654,  63.415974)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_366"]
@@ -2865,6 +3231,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_367" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.93090326,  0,  -2.1579958,  0,  2.3502182,  0,  2.1579958,  0,  -0.93090326,  27.373005, 0.0,  15.863723)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_367"]
@@ -2872,6 +3239,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_368" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.6581114,  0,  -1.7236247,  0,  2.3916974,  0,  1.7236247,  0,  -1.6581114,  -46.942844, 0.971078,  -28.751762)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_368"]
@@ -2879,6 +3247,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_369" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.40943814,  0,  1.915456,  0,  2.3781268,  0,  -1.915456,  0,  1.40943814,  26.00764, 0.0,  48.45373)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_369"]
@@ -2886,6 +3255,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_370" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.6964779,  0,  2.1416808,  0,  2.252083,  0,  -2.1416808,  0,  -0.6964779,  -47.497795, 2.087413,  -34.619457)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_370"]
@@ -2893,6 +3263,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_371" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.027641748,  0,  2.2048312,  0,  2.2050044,  0,  -2.2048312,  0,  0.027641748,  38.52231, 0.0,  1.4196334)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_371"]
@@ -2900,6 +3271,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_372" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.40491,  0,  -0.46904588,  0,  2.450224,  0,  0.46904588,  0,  -2.40491,  2.8724976, 2.921088,  -52.292366)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_372"]
@@ -2907,6 +3279,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_373" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.5375076,  0,  -0.5739638,  0,  2.6016108,  0,  0.5739638,  0,  -2.5375076,  -69.9532, 8.998813,  9.418165)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_373"]
@@ -2914,6 +3287,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_374" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1827364,  0,  0.36035,  0,  2.2122818,  0,  -0.36035,  0,  2.1827364,  17.04518, 0.0,  -35.129295)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_374"]
@@ -2921,6 +3295,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_375" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.5919633,  0,  -1.4682324,  0,  2.165653,  0,  1.4682324,  0,  1.5919633,  -68.10017, 2.206011,  41.282036)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_375"]
@@ -2928,6 +3303,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_376" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.036276658,  0,  2.5995632,  0,  2.599816,  0,  -2.5995632,  0,  0.036276658,  26.917063, 0.0,  -15.015795)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_376"]
@@ -2935,6 +3311,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_377" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2002358,  0,  0.47252524,  0,  2.250404,  0,  -0.47252524,  0,  2.2002358,  -25.236547, 0.629997,  58.31321)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_377"]
@@ -2942,6 +3319,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_378" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.21264348,  0,  2.450651,  0,  2.4598592,  0,  -2.450651,  0,  0.21264348,  -32.218327, 0.0,  28.803608)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_378"]
@@ -2949,6 +3327,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_379" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.6320086,  0,  0.061955568,  0,  2.6327376,  0,  -0.061955568,  0,  -2.6320086,  -41.45588, 3.230212,  -67.475204)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_379"]
@@ -2956,6 +3335,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_380" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.46100416,  0,  -2.3954626,  0,  2.4394188,  0,  2.3954626,  0,  -0.46100416,  -35.51037, 0.0,  -12.212311)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_380"]
@@ -2963,6 +3343,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_381" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.38174272,  0,  2.2359436,  0,  2.6284322,  0,  -2.2359436,  0,  1.38174272,  34.397717, 0.358723,  56.134293)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_381"]
@@ -2970,6 +3351,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_382" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.096552,  0,  2.1824972,  0,  2.4424824,  0,  -2.1824972,  0,  -1.096552,  -33.663025, 1.528146,  37.496902)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_382"]
@@ -2977,6 +3359,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_383" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0584754,  0,  -0.74818624,  0,  2.1902292,  0,  0.74818624,  0,  2.0584754,  -77.198006, 3.597909,  20.34246)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_383"]
@@ -2984,6 +3367,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_384" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.0488944,  0,  2.0743544,  0,  2.3244624,  0,  -2.0743544,  0,  1.0488944,  -59.169582, 3.751112,  -45.928738)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_384"]
@@ -2991,6 +3375,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_385" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.85617446,  0,  1.64895212,  0,  2.4828262,  0,  -1.64895212,  0,  1.85617446,  35.496834, 0.0,  -37.458122)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_385"]
@@ -2998,6 +3383,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_386" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.208986,  0,  -1.38955308,  0,  2.6096892,  0,  1.38955308,  0,  2.208986,  43.53327, 0.0,  -48.353172)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_386"]
@@ -3005,6 +3391,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_387" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3607902,  0,  0.054037646,  0,  2.3614084,  0,  -0.054037646,  0,  2.3607902,  24.316408, 0.0,  44.23258)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_387"]
@@ -3012,6 +3399,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_388" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.0712252,  0,  2.2495554,  0,  2.4915904,  0,  -2.2495554,  0,  1.0712252,  30.107689, 0.0,  -44.116505)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_388"]
@@ -3019,6 +3407,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_389" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.2402518,  0,  -1.943294,  0,  2.305345,  0,  1.943294,  0,  -1.2402518,  45.89842, 0.0,  39.3606)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_389"]
@@ -3026,6 +3415,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_390" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.1462018,  0,  2.0776346,  0,  2.3728346,  0,  -2.0776346,  0,  -1.1462018,  -38.082024, 1.462654,  69.79639)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_390"]
@@ -3033,6 +3423,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_391" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1964176,  0,  -0.6272488,  0,  2.2842266,  0,  0.6272488,  0,  2.1964176,  -48.60595, 5.349458,  55.737003)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_391"]
@@ -3040,6 +3431,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_392" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.207572,  0,  -1.3277376,  0,  2.5760942,  0,  1.3277376,  0,  2.207572,  49.28814, 2.569327,  -58.365986)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_392"]
@@ -3047,6 +3439,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_393" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6654658,  0,  1.9516642,  0,  2.565691,  0,  -1.9516642,  0,  1.6654658,  61.99604, 0.0,  -41.012164)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_393"]
@@ -3054,6 +3447,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_394" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.38448286,  0,  2.040412,  0,  2.4657808,  0,  -2.040412,  0,  -1.38448286,  43.6211, 0.0,  21.064962)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_394"]
@@ -3061,6 +3455,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_395" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.5030504,  0,  0.71508444,  0,  2.6031916,  0,  -0.71508444,  0,  -2.5030504,  1.7222283, 0.0,  33.681015)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_395"]
@@ -3068,6 +3463,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_396" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.0024150378,  0,  -2.5122208,  0,  2.5122218,  0,  2.5122208,  0,  0.0024150378,  -60.533985, 3.570037,  38.542313)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_396"]
@@ -3075,6 +3471,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_397" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.070789286,  0,  -2.1705262,  0,  2.1716804,  0,  2.1705262,  0,  0.070789286,  -10.139504, 0.0,  29.36956)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_397"]
@@ -3082,6 +3479,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_398" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.050066,  0,  1.9306592,  0,  2.197745,  0,  -1.9306592,  0,  -1.050066,  -59.997185, 1.235481,  -29.313961)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_398"]
@@ -3089,6 +3487,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_399" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.2392668,  0,  -1.2892808,  0,  2.5839042,  0,  1.2892808,  0,  2.2392668,  29.531183, 0.0,  -50.626125)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_399"]
@@ -3096,6 +3495,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_400" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.83728976,  0,  2.3240538,  0,  2.4702792,  0,  -2.3240538,  0,  -0.83728976,  -31.03707, 1.217357,  -41.60476)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_400"]
@@ -3103,6 +3503,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_401" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.5976872,  0,  -0.43296158,  0,  2.6335214,  0,  0.43296158,  0,  2.5976872,  -1.275692, 0.0,  -32.63473)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_401"]
@@ -3110,6 +3511,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_402" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8662462,  0,  -1.1257674,  0,  2.1795016,  0,  1.1257674,  0,  1.8662462,  -36.621395, 3.877497,  -44.815266)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_402"]
@@ -3117,6 +3519,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_403" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9499292,  0,  1.5910386,  0,  2.51667,  0,  -1.5910386,  0,  -1.9499292,  -54.46989, 5.35114,  -52.610806)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_403"]
@@ -3124,6 +3527,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_404" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.0728526,  0,  1.28043,  0,  2.4364356,  0,  -1.28043,  0,  2.0728526,  -31.665285, 0.0,  3.240303)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_404"]
@@ -3131,6 +3535,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_405" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.35491816,  0,  2.6029584,  0,  2.627044,  0,  -2.6029584,  0,  0.35491816,  -38.489975, 0.0,  12.851571)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_405"]
@@ -3138,6 +3543,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_406" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.9126826,  0,  1.12431968,  0,  2.2186594,  0,  -1.12431968,  0,  -1.9126826,  -23.960001, 0.706988,  67.72344)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_406"]
@@ -3145,6 +3551,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_407" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.899667,  0,  -1.3658508,  0,  2.3397186,  0,  1.3658508,  0,  -1.899667,  -10.806004, 4.372022,  -57.510418)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_407"]
@@ -3152,6 +3559,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_408" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.4131806,  0,  -1.9370126,  0,  2.3977274,  0,  1.9370126,  0,  1.4131806,  -30.693243, 1.383778,  40.749798)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_408"]
@@ -3159,6 +3567,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_409" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.138406,  0,  -1.0980372,  0,  2.403844,  0,  1.0980372,  0,  2.138406,  -61.76445, 5.016386,  -11.30968)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_409"]
@@ -3166,6 +3575,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_410" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.62253,  0,  0.0043288586,  0,  2.6225338,  0,  -0.0043288586,  0,  2.62253,  0.9516416, 6.983917,  -70.93504)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_410"]
@@ -3173,6 +3583,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_411" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.110038512,  0,  2.4463926,  0,  2.4488664,  0,  -2.4463926,  0,  0.110038512,  46.990376, 0.0,  -16.187946)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_411"]
@@ -3180,6 +3591,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_412" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.2472468,  0,  -1.9420271,  0,  2.3080496,  0,  1.9420271,  0,  -1.2472468,  -57.09277, 2.867481,  -16.544138)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_412"]
@@ -3187,6 +3599,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_413" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.4326764,  0,  0.83185792,  0,  2.5709726,  0,  -0.83185792,  0,  2.4326764,  -73.65739, 3.231444,  -21.036343)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_413"]
@@ -3194,6 +3607,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_414" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8165543,  0,  -1.816839,  0,  2.569197,  0,  1.816839,  0,  1.8165543,  -15.900781, 0.0,  -34.94883)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_414"]
@@ -3201,6 +3615,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_415" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.6022366,  0,  -2.1827752,  0,  2.2643314,  0,  2.1827752,  0,  -0.6022366,  3.8627598, 0.328358,  44.129585)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_415"]
@@ -3208,6 +3623,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_416" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.2577478,  0,  -2.2298372,  0,  2.5600982,  0,  2.2298372,  0,  1.2577478,  -49.715694, 1.093099,  15.783219)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_416"]
@@ -3215,6 +3631,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_417" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4458018,  0,  0.2332285,  0,  2.4568968,  0,  -0.2332285,  0,  -2.4458018,  46.90537, 0.0,  35.187576)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_417"]
@@ -3222,6 +3639,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_418" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.8700382,  0,  1.854001,  0,  2.633318,  0,  -1.854001,  0,  -1.8700382,  -78.2714, 4.746256,  16.360289)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_418"]
@@ -3229,6 +3647,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_419" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3712966,  0,  -0.75637192,  0,  2.489005,  0,  0.75637192,  0,  -2.3712966,  -12.63592, 0.0,  -27.500902)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_419"]
@@ -3236,6 +3655,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_420" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4130688,  0,  0.63264286,  0,  2.494622,  0,  -0.63264286,  0,  -2.4130688,  48.3115, 0.0,  26.216919)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_420"]
@@ -3243,6 +3663,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_421" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.6713254,  0,  -2.5140598,  0,  2.602148,  0,  2.5140598,  0,  -0.6713254,  -67.417336, 1.273584,  -40.89734)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_421"]
@@ -3250,6 +3671,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_422" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5589078,  0,  -1.95059848,  0,  2.4970038,  0,  1.95059848,  0,  -1.5589078,  -36.11623, 3.836049,  49.189945)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_422"]
@@ -3257,6 +3679,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_423" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.8515318,  0,  1.323731,  0,  2.2760566,  0,  -1.323731,  0,  1.8515318,  21.04818, 0.0,  -23.387373)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_423"]
@@ -3264,6 +3687,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_424" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3486254,  0,  -0.057730406,  0,  2.3493348,  0,  0.057730406,  0,  -2.3486254,  30.49221, 0.0,  -9.176933)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_424"]
@@ -3271,6 +3695,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_425" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.2933104,  0,  0.59907264,  0,  2.3702662,  0,  -0.59907264,  0,  -2.2933104,  56.713676, 0.0,  46.947685)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_425"]
@@ -3278,6 +3703,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_426" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.2798302,  0,  2.215015,  0,  2.5581746,  0,  -2.215015,  0,  1.2798302,  56.878124, 0.191682,  52.759586)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_426"]
@@ -3285,6 +3711,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_427" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.22428846,  0,  2.1705148,  0,  2.4919906,  0,  -2.1705148,  0,  -1.22428846,  -58.463596, 1.179247,  26.13285)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_427"]
@@ -3292,6 +3719,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_428" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.3022688,  0,  -0.82207704,  0,  2.4446372,  0,  0.82207704,  0,  2.3022688,  -71.64694, 0.0,  -33.958763)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_428"]
@@ -3299,6 +3727,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_429" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.10130498,  0,  -2.270003,  0,  2.2722626,  0,  2.270003,  0,  -0.10130498,  -46.30967, 0.651356,  -13.151702)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_429"]
@@ -3306,6 +3735,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_430" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.83950972,  0,  -1.13591492,  0,  2.1619664,  0,  1.13591492,  0,  1.83950972,  -45.57803, 5.442046,  58.166233)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_430"]
@@ -3313,6 +3743,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_431" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5255524,  0,  2.0653784,  0,  2.5677028,  0,  -2.0653784,  0,  -1.5255524,  14.933084, 0.0,  -32.030884)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_431"]
@@ -3320,6 +3751,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_432" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4350948,  0,  0.76726568,  0,  2.5531126,  0,  -0.76726568,  0,  -2.4350948,  39.18103, 0.859438,  56.274506)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_432"]
@@ -3327,6 +3759,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_433" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.2748467,  0,  2.3431004,  0,  2.359165,  0,  -2.3431004,  0,  -0.2748467,  11.078211, 0.0,  34.568764)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_433"]
@@ -3334,6 +3767,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_434" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.69172812,  0,  -1.5158056,  0,  2.2714776,  0,  1.5158056,  0,  -1.69172812,  -48.774086, 0.72114,  -26.193472)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_434"]
@@ -3341,6 +3775,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_435" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.6780765,  0,  -1.802038,  0,  2.4623732,  0,  1.802038,  0,  -1.6780765,  -2.254715, 5.84504,  -79.81537)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_435"]
@@ -3348,6 +3783,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_436" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.5869565,  0,  1.783647,  0,  2.3874312,  0,  -1.783647,  0,  -1.5869565,  -48.43219, 5.418198,  51.58007)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_436"]
@@ -3355,6 +3791,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_437" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(0.70773048,  0,  2.1435124,  0,  2.2573276,  0,  -2.1435124,  0,  0.70773048,  48.098476, 0.0,  10.386076)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_437"]
@@ -3362,6 +3799,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_438" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3863832,  0,  -1.00701892,  0,  2.5901568,  0,  1.00701892,  0,  -2.3863832,  -57.050488, 4.935289,  -49.09042)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_438"]
@@ -3369,6 +3807,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_439" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.6022682,  0,  1.82672334,  0,  2.4298522,  0,  -1.82672334,  0,  1.6022682,  -38.188934, 2.976202,  -65.016304)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_439"]
@@ -3376,6 +3815,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_440" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.481649,  0,  0.32580376,  0,  2.5029442,  0,  -0.32580376,  0,  -2.481649,  8.682321, 1.939502,  -51.546566)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_440"]
@@ -3383,6 +3823,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_441" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.3565146,  0,  -1.1809788,  0,  2.6358816,  0,  1.1809788,  0,  -2.3565146,  43.66978, 0.0,  -25.665281)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_441"]
@@ -3390,6 +3831,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_442" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.596396,  0,  0.33399116,  0,  2.6177898,  0,  -0.33399116,  0,  2.596396,  24.880978, 0.08082,  -53.94257)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_442"]
@@ -3397,6 +3839,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_443" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.1385948,  0,  1.20806754,  0,  2.4562196,  0,  -1.20806754,  0,  2.1385948,  -40.35064, 5.80427,  52.816795)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_443"]
@@ -3404,6 +3847,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_444" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.11111426,  0,  -2.082086,  0,  2.3600122,  0,  2.082086,  0,  1.11111426,  -73.564835, 7.092329,  11.876622)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_444"]
@@ -3411,6 +3855,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_445" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(2.390514,  0,  0.5013122,  0,  2.442513,  0,  -0.5013122,  0,  2.390514,  -21.468279, 0.0,  -46.147938)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_445"]
@@ -3418,6 +3863,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_446" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-0.301388,  0,  -2.3086836,  0,  2.328273,  0,  2.3086836,  0,  -0.301388,  -35.462547, 2.209306,  42.956806)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_446"]
@@ -3425,6 +3871,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_447" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.4827544,  0,  -0.046438184,  0,  2.4831888,  0,  0.046438184,  0,  -2.4827544,  6.1263614, 3.957861,  62.505085)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_447"]
@@ -3432,6 +3879,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_448" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-2.5756732,  0,  0.49692286,  0,  2.6231706,  0,  -0.49692286,  0,  -2.5756732,  3.4631624, 3.916713,  60.427227)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_448"]
@@ -3439,6 +3887,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_449" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(1.9834162,  0,  0.9369116,  0,  2.1935684,  0,  -0.9369116,  0,  1.9834162,  -52.74019, 5.067418,  42.70959)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_449"]
@@ -3446,6 +3895,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("CapsuleShape3D_trunk")
 
 [node name="TreeFar_450" type="StaticBody3D" parent="."]
+collision_layer = 4
 transform = Transform3D(-1.1644176,  0,  1.83168912,  0,  2.170473,  0,  -1.83168912,  0,  -1.1644176,  -1.0572203, 0.255925,  -42.66904)
 
 [node name="Collision" type="CollisionShape3D" parent="TreeFar_450"]
