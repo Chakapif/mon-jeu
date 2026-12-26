@@ -1,0 +1,40 @@
+{
+	"reglages": {
+		"volumes": {"general": 1.0, "musique": 0.4, "bruitages": 0.8, "ambiance": 0.5},
+		"anti_doublon_ms": 40,
+		"fondu": 1.5,
+		"calme_avant_retour": 4.0,
+		"distance_combat": 25.0,
+		"eau_pres": 4.0,
+		"eau_loin": 28.0,
+		"intervalle_pas": 0.4
+	},
+	"evenements": {
+		"pas": {"fichiers": [], "volume_db": -12, "hauteur": 0.1},
+		"saut": {"fichiers": [], "volume_db": -8, "hauteur": 0.05},
+		"coup_rapide": {"fichiers": [], "volume_db": -6, "hauteur": 0.08},
+		"coup_puissant": {"fichiers": [], "volume_db": -4, "hauteur": 0.05},
+		"dash": {"fichiers": [], "volume_db": -6, "hauteur": 0.05},
+		"lancer_poignards": {"fichiers": [], "volume_db": -6, "hauteur": 0.08},
+		"impact": {"fichiers": [], "volume_db": -6, "hauteur": 0.1, "portee": 30},
+		"joueur_blesse": {"fichiers": [], "volume_db": -4, "hauteur": 0.08},
+		"joueur_mort": {"fichiers": [], "volume_db": -3, "hauteur": 0},
+		"ennemi_touche": {"fichiers": [], "volume_db": -6, "hauteur": 0.1, "portee": 30},
+		"ennemi_mort": {"fichiers": [], "volume_db": -3, "hauteur": 0.05, "portee": 35},
+		"montee_niveau": {"fichiers": [], "volume_db": -4, "hauteur": 0},
+		"panneau_ouverture": {"fichiers": [], "volume_db": -10, "hauteur": 0},
+		"panneau_fermeture": {"fichiers": [], "volume_db": -10, "hauteur": 0},
+		"clic": {"fichiers": [], "volume_db": -10, "hauteur": 0.03},
+		"refus_mana": {"fichiers": [], "volume_db": -8, "hauteur": 0},
+		"quete_acceptee": {"fichiers": [], "volume_db": -6, "hauteur": 0},
+		"quete_rendue": {"fichiers": [], "volume_db": -4, "hauteur": 0},
+		"boule_de_feu": {"fichiers": [], "volume_db": -4, "hauteur": 0.05},
+		"foudre": {"fichiers": [], "volume_db": -4, "hauteur": 0.05},
+		"glace": {"fichiers": [], "volume_db": -4, "hauteur": 0.05},
+		"arbalete": {"fichiers": [], "volume_db": -6, "hauteur": 0.08},
+		"musique_exploration": {"fichiers": [], "bus": "Musique", "volume_db": -6, "continue": true},
+		"musique_combat": {"fichiers": [], "bus": "Musique", "volume_db": -6},
+		"ambiance_foret": {"fichiers": [], "bus": "Ambiance", "volume_db": -10},
+		"ambiance_eau": {"fichiers": [], "bus": "Ambiance", "volume_db": -6}
+	}
+}
