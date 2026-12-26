@@ -1,0 +1,87 @@
+extends CharacterBody3D
+## =========================================================================
+## pnj.gd — Base commune à tous les PNJ
+## =========================================================================
+## La scène ne donne qu'un identifiant ("id_pnj") : nom, niveau, points de vie,
+## modèle et animations sont lus dans le catalogue (scripts/bdd/data/pnjs.json).
+##
+## scenes/pnj.tscn   : PNJ sans combat (marchand...), qui reste sur place.
+## scenes/ennemi.tscn : PNJ hostile, ennemi.gd ajoute le combat par-dessus.
+
+## Identifiant de l'entrée dans pnjs.json.
+@export var id_pnj: String = ""
+
+var donnees: Dictionary      # l'entrée du catalogue, lecture seule
+var personnage: Personnage
+
+var chemin_modele: String
+var decalage_orientation: float  # radians, si le modèle regarde du mauvais côté
+var anim_repos: String
+var anim_poursuite: String
+var anim_attaque: String
+var anim_touche: String
+var anim_mort: String
+var bibliotheque_animations := "pnj"
+
+@onready var modele_racine: Node3D = $Modele
+@onready var lecteur: AnimationPlayer = $AnimationPlayer
+
+
+func _ready() -> void:
+	add_to_group("pnj")
+	donnees = Catalogue.obtenir_pnj(id_pnj)
+	if donnees.is_empty():
+		push_error("pnj.gd : PNJ inconnu '%s' (voir pnjs.json)" % id_pnj)
+		donnees = Catalogue.completer_pnj({"id": id_pnj})
+	chemin_modele = donnees["modele"]
+	decalage_orientation = donnees["orientation"]
+	var animations: Dictionary = donnees["animations"]
+	anim_repos = animations["repos"]
+	anim_poursuite = animations["poursuite"]
+	anim_attaque = animations["attaque"]
+	anim_touche = animations["touche"]
+	anim_mort = animations["mort"]
+	personnage = Personnage.new(donnees["nom"], donnees["niveau"], donnees["points_de_vie"], 0)
+	_installer_modele()
+	_jouer(anim_repos)
+
+
+func _installer_modele() -> void:
+	var scene := load(chemin_modele) as PackedScene if chemin_modele != "" else null
+	if scene == null:
+		push_warning("pnj.gd : modèle introuvable pour '%s' : %s" % [id_pnj, chemin_modele])
+		return
+	var modele := scene.instantiate()
+	modele_racine.add_child(modele)
+	var noms := [anim_repos]
+	# Un PNJ sans combat n'a besoin que de son animation de repos.
+	if donnees["attitude"] == "hostile":
+		noms += [anim_poursuite, anim_attaque, anim_touche, anim_mort]
+
+	# Un modèle qui apporte ses propres animations garde les siennes.
+	for autre: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
+		if autre.has_animation(anim_repos):
+			lecteur.root_node = lecteur.get_path_to(autre.get_node(autre.root_node))
+			var bibliotheque := AnimationLibrary.new()
+			for nom in noms:
+				if autre.has_animation(nom) and not bibliotheque.has_animation(nom):
+					# Copie : l'import ne met aucune boucle, on la règle ici.
+					var anim := autre.get_animation(nom).duplicate() as Animation
+					var boucle: bool = nom == anim_repos or nom == anim_poursuite
+					anim.loop_mode = Animation.LOOP_LINEAR if boucle else Animation.LOOP_NONE
+					bibliotheque.add_animation(nom, anim)
+			lecteur.add_animation_library(bibliotheque_animations, bibliotheque)
+			return
+
+	lecteur.root_node = lecteur.get_path_to(modele)
+	AnimationsKayKit.charger(lecteur, modele, bibliotheque_animations, noms,
+		[anim_repos, anim_poursuite])
+
+
+func _jouer(nom: String, depuis_le_debut := false) -> void:
+	var complet := bibliotheque_animations + "/" + nom
+	if not lecteur.has_animation(complet):
+		return
+	if depuis_le_debut:
+		lecteur.stop()
+	lecteur.play(complet)

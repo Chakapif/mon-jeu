@@ -79,7 +79,7 @@ func _charger(distance := 30.0, lieu := Vector2.INF) -> void:
 	# corps de la physique : dash et poignard le traverseraient.
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
-	_ennemi = _scene.get_node("Ennemis/BarbareDroite2")
+	_ennemi = _scene.get_node("Ennemis/SqueletteDroite2")
 	if lieu.is_finite():
 		# Lâché d'un peu haut : la gravité le pose sur le sol.
 		_joueur.global_position = Vector3(lieu.x, _joueur.global_position.y + 3.0, lieu.y)

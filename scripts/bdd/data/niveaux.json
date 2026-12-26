@@ -1,6 +1,5 @@
 {
-	"_note": "PROVISOIRE : courbe, experience par ennemi et gains a decider par le game designer. seuil = experience totale depuis le niveau 1. gain_* = ajoute en atteignant ce niveau.",
-	"experience_par_ennemi": 50,
+	"_note": "PROVISOIRE : courbe et gains a decider par le game designer. seuil = experience totale depuis le niveau 1. gain_* = ajoute en atteignant ce niveau.",
 	"niveaux": [
 		{"niveau": 1, "seuil": 0, "gain_pv": 0, "gain_mana": 0, "gain_degats": 0},
 		{"niveau": 2, "seuil": 100, "gain_pv": 0, "gain_mana": 0, "gain_degats": 0},

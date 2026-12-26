@@ -51,6 +51,8 @@ func _charger() -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_ennemis.assign(_scene.get_node("Ennemis").get_children())
+	for e in _ennemis:
+		e.reapparition = 0.0  # ces tests gardent les corps sous la main
 	await _attendre(1.0)
 	_combat.stats.pv_change.connect(func(pv, _max): _morts += 1 if pv <= 0 else 0)
 
@@ -127,7 +129,7 @@ func _isoler(ennemi: Node) -> void:
 
 func _tester_detection_et_degats_recus() -> void:
 	await _charger()
-	var e: Node3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: Node3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 	var depart := e.global_position
 
@@ -183,7 +185,7 @@ func _cliquer(position := Vector2(640, 360)) -> void:
 
 func _tester_attaque_et_mort() -> void:
 	await _charger()
-	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 
 	await _teleporter(e.global_position + Vector3(0.0, 0.0, 5.0))
@@ -233,7 +235,7 @@ func _tester_attaque_et_mort() -> void:
 
 func _tester_mana() -> void:
 	await _charger()
-	var e: Node3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: Node3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	await _teleporter(e.global_position + Vector3(0.0, 0.0, 1.5))
@@ -299,7 +301,7 @@ func _tester_clics_interface() -> void:
 func _tester_mort_du_joueur() -> void:
 	await _charger()
 	var spawn: Vector3 = _scene.get_node("SpawnPoint").global_position
-	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 	_personnage().definir_pv(6)
 	_personnage().definir_mana(500)
