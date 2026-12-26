@@ -357,7 +357,7 @@ func _cliquer(cible: Control) -> void:
 	await process_frame
 
 
-## Tourne la caméra pour avoir la cible devant soi.
+## Tourne le héros et la caméra pour avoir la cible devant soi.
 func _viser(cible: Node3D) -> void:
 	var vers := cible.global_position - _joueur.global_position
 	_pivot.rotation.y = atan2(-vers.x, -vers.z)
@@ -376,7 +376,7 @@ func _parler() -> void:
 	await _clic_droit(_point(_pnj))
 
 
-## Avance avec W, la caméra tournée vers la destination.
+## Avance avec W, le héros et la caméra tournés vers la destination.
 func _aller_vers(cible: Node3D, distance: float, limite := 60.0) -> bool:
 	var ecoule := 0.0
 	_touche(KEY_W, true)

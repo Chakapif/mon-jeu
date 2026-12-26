@@ -14,7 +14,7 @@ const DROIT := MOUSE_BUTTON_RIGHT
 const MONDE := Vector2(300, 300)  # un point de l'écran sans interface
 ## Une erreur de script interrompt un test sans le faire échouer : on compte
 ## les contrôles. À mettre à jour quand on en ajoute.
-const NB_CONTROLES := 50
+const NB_CONTROLES := 56
 
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -59,6 +59,8 @@ func _lancer() -> void:
 	await _tester_souris_toujours_rendue()
 	await _tester_interface()
 	await _tester_clic_droit_bref()
+	await _tester_parler_au_pnj()
+	await _tester_designer_un_ennemi()
 	await _tester_attaque()
 	await _tester_dash()
 	await _tester_retour_au_spawn()
@@ -114,12 +116,12 @@ func _bouton(bouton: MouseButton, appuye: bool, position := MONDE) -> void:
 	await process_frame
 
 
-## Déplace la souris de [param pixels], en dix évènements.
-func _bouger(pixels: Vector2, position := MONDE) -> void:
-	for i in 10:
+## Déplace la souris de [param pixels], en [param nombre] évènements.
+func _bouger(pixels: Vector2, position := MONDE, nombre := 10) -> void:
+	for i in nombre:
 		var mouvement := InputEventMouseMotion.new()
 		mouvement.position = root.get_final_transform() * position
-		mouvement.relative = root.get_final_transform().basis_xform(pixels / 10.0)
+		mouvement.relative = root.get_final_transform().basis_xform(pixels / nombre)
 		Input.parse_input_event(mouvement)
 		await process_frame
 
@@ -438,6 +440,67 @@ func _tester_clic_droit_bref() -> void:
 			and absf(ecouteur.chemin - pixels) < 0.1 and not _rig.curseur_cache,
 			"clic droit bref, %.0f pixels : les autres scripts voient %d évènements de bouton et %.1f pixels" % [
 			pixels, recus.size(), ecouteur.chemin])
+
+
+## Clic bref pendant lequel la souris glisse de [param pixels]. Tout part dans la
+## même image : la durée du geste ne dépend pas de la vitesse de la machine.
+func _clic_bref(bouton: MouseButton, position: Vector2, pixels: float) -> void:
+	_bouton(bouton, true, position)
+	_bouger(Vector2(pixels, 0.0), position, 1)
+	await _bouton(bouton, false, position)
+	await process_frame
+
+
+## Le vrai geste sur Maëlle : glisser tourne la caméra, un clic bref (la main
+## tremble de 4 pixels) ouvre le dialogue.
+func _tester_parler_au_pnj() -> void:
+	await _charger()
+	var pnj: Node3D = _scene.get_node("Pnjs/Maelle")
+	var dialogue: CanvasLayer = _scene.get_node("Dialogue")
+	_joueur.global_position = pnj.global_position + Vector3(0.0, 0.0, 2.5)
+	await _attendre(0.3)
+	for glisse in [40.0, 4.0]:
+		var vue := _regard_camera()
+		var sur_elle := root.get_camera_3d().unproject_position(
+			pnj.global_position + Vector3(0.0, 1.2, 0.0))
+		await _clic_bref(DROIT, sur_elle, glisse)
+		var tourne := _ecart(vue, _regard_camera())
+		var attendu := rad_to_deg(glisse * _rig.sensibilite)
+		_verifier(dialogue.est_ouvert() == (glisse < 6.0) and absf(tourne - attendu) < 0.1
+			and not _rig.en_rotation() and not _rig.curseur_cache,
+			"clic droit sur Maëlle, souris déplacée de %.0f pixels : dialogue ouvert=%s, caméra tournée de %.1f°, curseur rendu" % [
+			glisse, dialogue.est_ouvert(), tourne])
+
+
+## Le même geste sur un ennemi le prend pour cible (ciblage.gd), et tourner la
+## caméra ensuite ne la fait pas perdre.
+func _tester_designer_un_ennemi() -> void:
+	await _charger()
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	_ennemi.global_position = _joueur.global_position + Vector3(-1.5, 0.0, -5.0)
+	await _attendre(0.2)
+	for glisse in [40.0, 4.0]:
+		var vue := _regard_camera()
+		var sur_lui := root.get_camera_3d().unproject_position(
+			_ennemi.global_position + Vector3(0.0, 1.2, 0.0))
+		await _clic_bref(DROIT, sur_lui, glisse)
+		var tourne := _ecart(vue, _regard_camera())
+		_verifier((ciblage.cible_actuelle() == _ennemi) == (glisse < 6.0)
+			and absf(tourne - rad_to_deg(glisse * _rig.sensibilite)) < 0.1
+			and _ecart(_cap(), _regard_camera()) < 0.1
+			and not _rig.en_rotation() and not _rig.curseur_cache,
+			"clic droit sur un ennemi, souris déplacée de %.0f pixels : cible=%s, caméra tournée de %.1f°, curseur rendu" % [
+			glisse, ciblage.cible_actuelle() != null, tourne])
+	for bouton in [GAUCHE, DROIT]:
+		await _bouton(bouton, true)
+		await _bouger(_pixels(60.0))
+		await _bouton(bouton, false)
+	await _bouton(GAUCHE, true)
+	await _bouton(GAUCHE, false)
+	_verifier(ciblage.cible_actuelle() == _ennemi,
+		"tourner la caméra à gauche, à droite, puis un clic gauche court : la cible reste")
+	await _clic_bref(DROIT, MONDE, 0.0)
+	_verifier(ciblage.cible_actuelle() == null, "clic droit bref dans le vide : cible perdue")
 
 
 func _tester_attaque() -> void:
