@@ -10,6 +10,9 @@ extends CanvasLayer
 ## Les textes viennent des données (quetes.json, pnjs.json). Aucune branche :
 ## une réplique, et au plus deux boutons.
 ##
+## Le même clic bref sur un ennemi le prend pour cible (ciblage.gd), et dans le
+## vide retire la cible.
+##
 ## Le clic droit sert aussi à tourner la caméra (camera_rig.gd, qui reçoit les
 ## mêmes évènements) : on ne parle que si l'appui est bref et la souris presque
 ## immobile. "pause" (Échap) ferme. Le panneau arrête la souris, un clic dedans
@@ -36,6 +39,7 @@ var _interlocuteur: Node3D  # PNJ du panneau ouvert, sinon null
 var _quete := ""
 var _souris := Vector2(-1.0, -1.0)  # dernière position connue
 var _vise: Node3D                   # PNJ sous le curseur à l'appui du clic droit
+var _ennemi_vise                    # ennemi sous le curseur à cet appui
 var _appui := 0                     # instant de cet appui, en ms
 var _mouvement := 0.0               # chemin parcouru par la souris depuis
 var _trop_loin := 0.0               # temps d'affichage restant du message
@@ -92,6 +96,8 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		return
 	if clic.pressed:
 		_vise = _pnj_sous(clic.position)
+		var ciblage := get_tree().get_first_node_in_group("ciblage")
+		_ennemi_vise = ciblage.ennemi_sous(clic.position) if ciblage != null else null
 		_appui = Time.get_ticks_msec()
 		_mouvement = 0.0
 		return
@@ -101,7 +107,12 @@ func _unhandled_input(evenement: InputEvent) -> void:
 			_ouvrir(_vise)
 		else:
 			_trop_loin = DUREE_TROP_LOIN
+	elif bref:
+		var ciblage := get_tree().get_first_node_in_group("ciblage")
+		if ciblage != null:
+			ciblage.choisir(_ennemi_vise)
 	_vise = null
+	_ennemi_vise = null
 
 
 func _unhandled_key_input(evenement: InputEvent) -> void:

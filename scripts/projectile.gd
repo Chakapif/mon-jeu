@@ -22,12 +22,17 @@ var rayon_explosion := 0.0
 var degats_explosion := 0
 var groupe_explosion := "ennemis"
 
+# Ennemi suivi jusqu'à le toucher (null : tout droit, esquivable). Les autres
+# personnages sont traversés ; le décor arrête toujours.
+var cible: Node3D
+var distance_guidee := 0.0  # vol maximal en suivant la cible
+
 var parcouru := 0.0
+var _traverses: Array[RID] = []
 
 
 func _ready() -> void:
-	look_at(global_position + direction,
-		Vector3.UP if absf(direction.y) < 0.99 else Vector3.RIGHT)
+	_orienter()
 	if chemin_modele != "":
 		var modele := (load(chemin_modele) as PackedScene).instantiate() as Node3D
 		modele.rotation.x = -PI / 2.0  # lame du modèle vers +Y -> vers l'avant
@@ -39,25 +44,50 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var pas := minf(vitesse * delta, portee - parcouru)
+	var limite := portee
+	var reste := INF  # distance à la cible suivie
+	if is_instance_valid(cible) and cible.est_vivant():
+		var but := cible.global_position + Explosion.HAUTEUR_CORPS
+		reste = global_position.distance_to(but)
+		if reste > 0.01:
+			direction = (but - global_position) / reste
+			_orienter()
+		limite = maxf(portee, distance_guidee)
+	var pas := clampf(vitesse * delta, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
-		global_position, arrivee, MASQUE, [tireur])
+		global_position, arrivee, MASQUE, [tireur] + _traverses)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
-		Explosion.blesser(touche.collider, degats)
-		if rayon_explosion > 0.0:
-			# Un peu en retrait de la surface : le mur touché doit abriter
-			# ce qui est derrière lui.
-			Explosion.declencher(get_parent(), touche.position + touche.normal * 0.1,
-				rayon_explosion, degats_explosion, groupe_explosion, touche.collider,
-				chemin_effet)
-		queue_free()
+		if is_instance_valid(cible) and touche.collider != cible \
+				and touche.collider is CharacterBody3D:
+			_traverses.append(touche.collider.get_rid())
+			return
+		# Un peu en retrait de la surface : le mur touché doit abriter ce qui
+		# est derrière lui.
+		_frapper(touche.collider, touche.position + touche.normal * 0.1)
+		return
+	# Déjà contre la cible : le rayon, parti de son intérieur, ne la verrait pas.
+	if reste <= maxf(pas, 0.4):
+		_frapper(cible, global_position)
 		return
 	global_position = arrivee
 	parcouru += pas
-	if parcouru >= portee:
+	if parcouru >= limite:
 		queue_free()
+
+
+func _frapper(touche: Node, point: Vector3) -> void:
+	Explosion.blesser(touche, degats)
+	if rayon_explosion > 0.0:
+		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
+			groupe_explosion, touche, chemin_effet)
+	queue_free()
+
+
+func _orienter() -> void:
+	look_at(global_position + direction,
+		Vector3.UP if absf(direction.y) < 0.99 else Vector3.RIGHT)
 
 
 # Sans scène d'effet : une boule orange et sa traînée de particules.
