@@ -13,7 +13,8 @@
 	"largeur_couloir": 6.0,
 	"variantes_par_zone": [
 		["squelette_guerrier", "squelette_bretteur"],
-		["squelette_guerrier", "squelette_bretteur", "squelette_hache"],
-		["squelette_hache", "squelette_hache_bouclier", "squelette_guerrier", "squelette_bretteur"]
+		["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_arbaletrier"],
+		["squelette_hache", "squelette_hache_bouclier", "squelette_guerrier", "squelette_bretteur",
+			"squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre"]
 	]
 }

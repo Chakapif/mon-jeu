@@ -243,8 +243,8 @@ func _tester_placement() -> void:
 	_verifier(postes.size() > 30 and fautes.values().all(func(n): return n == 0),
 		"%d postes, fautes : %s" % [postes.size(), fautes])
 	_verifier(familles.size() >= 4, "variantes présentes dans le monde : %d" % familles.size())
-	_verifier(familles.keys().all(func(id): return Catalogue.obtenir_pnj(id)["attaque"].is_empty()),
-		"aucun tireur ni mage dans le monde (#68)")
+	_verifier(["squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre"].all(
+		func(id): return familles.has(id)), "archer et mages présents dans le monde")
 
 
 ## Rang des postes actuellement dans la scène.
