@@ -65,9 +65,8 @@ const COULOIR_B := Vector3(60.0, 0.0, -10.0)  # fin du couloir (la porte du châ
 const COULOIR_MARGE := 4.0                    # m — distance minimale tolérée au segment
 
 # --- Découverte des décors (invariants 1 et 2) ---------------------------
-# Les îles volantes flottent exprès : leurs règles sont dans test_iles.gd.
-const SCENES_HORS_DECOR := ["res://scenes/terrain.tscn", "res://scenes/player.tscn",
-	"res://scenes/iles_volantes.tscn"]
+const SCENES_HORS_DECOR := ["res://scenes/terrain.tscn", "res://scenes/player.tscn"]
+# Les nœuds du groupe "decor_volant" flottent exprès (îles) : non contrôlés ici.
 const SCENES_EXEMPTES_ZONES := ["res://scenes/chateau.tscn"]  # le château définit sa propre zone
 
 # --- 2. Assise sur le terrain --------------------------------------------
@@ -258,7 +257,7 @@ func _collecter_mesh_instances(n: Node, resultat: Array) -> void:
 func _collecter_decors(main: Node) -> Array:
 	var objets: Array = []
 	for groupe in main.get_children():
-		if groupe.scene_file_path in SCENES_HORS_DECOR:
+		if groupe.scene_file_path in SCENES_HORS_DECOR or groupe.is_in_group("decor_volant"):
 			continue
 		var avant := objets.size()
 		# Les PNJ ne sont pas du décor : ils peuvent se tenir dans le château.

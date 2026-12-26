@@ -1,5 +1,5 @@
 extends SceneTree
-## Vérifie les îles volantes (iles_volantes.gd) dans la vraie scène.
+## Vérifie les îles volantes (scenes/essais/iles_volantes.tscn) posées sur main.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_iles.gd
 ## Code de sortie 1 si un test échoue.
 
@@ -18,6 +18,8 @@ func _lancer() -> void:
 	print("=== Tests des îles volantes ===")
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
+	# Les îles vont dans la carte d'essai : on les pose ici sur la carte de jeu.
+	_scene.add_child(load("res://scenes/essais/iles_volantes.tscn").instantiate())
 	_joueur = _scene.get_node("Player")
 	_iles = _scene.get_node("IlesVolantes")
 	_pivot = _joueur.get_node("CameraPivot")
@@ -75,6 +77,12 @@ func _tester_hauteurs() -> void:
 	_verifier(pire >= 7.0, "dessous des îles : au moins %.1f m au-dessus du terrain" % pire)
 	var bas: Vector3 = _iles.trajets[0][0]
 	_verifier(bas.y < _sol(bas), "le bas de l'escalier s'enfonce dans le sol (%.1f sous %.1f)" % [bas.y, _sol(bas)])
+	# Aucun squelette posté sous l'escalier ni à son pied.
+	var haut: Vector3 = _iles.trajets[0][2]
+	var genants: Array = _scene.get_node("BulleEnnemis").obtenir_postes().filter(func(poste):
+		var p: Vector3 = poste["position"]
+		return p.x > bas.x - 4.0 and p.x < haut.x and absf(p.z - bas.z) < 8.0)
+	_verifier(genants.is_empty(), "aucun squelette sous l'escalier ni à son pied (%d)" % genants.size())
 	_verifier(get_nodes_in_group("obstacles_volants").size() == _iles.ILES.size()
 		and get_nodes_in_group("obstacles_volants").all(func(n): return n.has_meta("rayon") and n.has_meta("sommet")),
 		"chaque île est annoncée au dragon (groupe obstacles_volants)")
