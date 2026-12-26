@@ -152,16 +152,40 @@ func _tester_tous_les_themes() -> void:
 				await _images(3)
 				_chercher_debordements(root, defauts)
 				couche.get_node("Panneau").visible = false
+		await _tester_nouveautes(nom, defauts)
 		_verifier(defauts.is_empty(), "%s : rien ne déborde %s" % [nom, defauts])
+
+
+## Boutique, cadre de cible, cases du sac et bourse.
+func _tester_nouveautes(nom: String, defauts: Array[String]) -> void:
+	var boutique := _scene.get_node("Boutique")
+	var cible := _scene.find_child("CadreCible", true, false)
+	root.get_node("Joueur").inventaire.gagner_pieces(1234567)
+	boutique.ouvrir(_scene.get_node("Pnjs/Gaspard"))
+	boutique.set_process(false)  # le joueur est loin du marchand
+	if cible != null:
+		cible.montrer("Squelette guerrier", 50, 100)
+	await _images(3)
+	_verifier(boutique.est_ouvert() and boutique.liste_stock.get_child_count() > 0,
+		"%s : boutique ouverte" % nom)
+	_chercher_debordements(root, defauts)
+	var case_sac: Control = boutique.grille_sac.get_child(0)
+	_verifier(case_sac.get_child_count(true) > case_sac.get_child_count(),
+		"%s : les cases du sac ont un fond" % nom)
+	boutique.set_process(true)
+	boutique.fermer()
+	if cible != null:
+		cible.cacher()
 
 
 ## Les styles posés par hud.tscn (theme_override) ne masquent pas le thème.
 func _tester_barres(nom: String, hud: Node) -> void:
 	var theme: Theme = load(_themes.theme_actuel()["theme"])
 	var barres := {"BarrePV": "BarreVie", "BarreMana": "BarreMana",
-		"BarreExperience": "BarreExperience"}
+		"BarreExperience": "BarreExperience", "BarreReputation": "BarreReputation",
+		"PV": "BarreVie"}
 	for noeud in barres:
-		var barre := hud.find_child(noeud, true, false) as ProgressBar
+		var barre := _scene.find_child(noeud, true, false) as ProgressBar
 		_verifier(barre != null
 			and barre.get_theme_stylebox("fill") == theme.get_stylebox("fill", barres[noeud])
 			and barre.get_theme_stylebox("background")
@@ -180,7 +204,7 @@ func _tester_contrastes(nom: String, theme: Theme) -> void:
 		var boite := theme.get_stylebox(etat, "Button")
 		_contraste(nom, "bouton " + etat, theme.get_color(etats[etat], "Button"), boite)
 		_contraste(nom, "case " + etat, theme.get_color("font_color", "TexteBouton"), boite)
-	for type in ["BarreVie", "BarreMana", "BarreExperience"]:
+	for type in ["BarreVie", "BarreMana", "BarreExperience", "BarreReputation"]:
 		for partie in ["fill", "background"]:
 			_contraste(nom, "%s %s" % [type, partie], Color.WHITE, theme.get_stylebox(partie, type))
 	var vie := _couleur_de(theme.get_stylebox("fill", "BarreVie"))
@@ -223,6 +247,8 @@ func _luminance(c: Color) -> float:
 
 func _chercher_debordements(noeud: Node, defauts: Array[String]) -> void:
 	var controle := noeud as Control
+	if controle is ScrollContainer:
+		return
 	if controle != null and controle.is_visible_in_tree():
 		var ecran := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
 		if (controle is Button or controle is Label or controle is Panel

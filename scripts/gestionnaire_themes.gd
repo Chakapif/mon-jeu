@@ -15,6 +15,7 @@ signal theme_change(identifiant: String)
 const CHEMIN_TABLE := "res://scripts/bdd/data/themes.json"
 const SECTION := "interface"
 const CLE := "theme"
+const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 ## Statique : les tests la redirigent avant de charger la scène.
 static var chemin_reglages := "user://reglages.cfg"
 
@@ -25,6 +26,7 @@ var _variantes := {}  # motif de nom de nœud -> variation de type
 var _theme: Theme
 var _racines: Array[Control] = []
 var _icones: Array[TextureRect] = []
+var _plaques: Array[Panel] = []
 
 
 # _enter_tree et non _ready : le bouton, prêt avant son parent, lit la table.
@@ -64,6 +66,11 @@ func choisir(nouvel_index: int) -> void:
 			_teinter(icone)
 		else:
 			_icones.erase(icone)
+	for plaque in _plaques.duplicate():
+		if is_instance_valid(plaque):
+			_habiller_plaque(plaque)
+		else:
+			_plaques.erase(plaque)
 	_enregistrer_choix()
 	theme_change.emit(theme_actuel()["id"])
 
@@ -113,8 +120,15 @@ func _habiller(noeud: Node) -> void:
 		if not _racines.has(controle):
 			_racines.append(controle)
 		controle.theme = _theme
+	# Les cases du sac et la bourse ont des couleurs choisies pour un fond
+	# foncé (rareté, or, argent) : le thème en glisse un derrière elles.
+	if controle is TextureRect and controle.has_signal("utilise"):
+		_poser_plaque(controle, 0.0)
+	elif controle.get_script() == AffichageMonnaie:
+		_poser_plaque(controle, 4.0)
 	var image := controle as TextureRect
-	if image != null and not parent is BaseButton and image.texture != null \
+	if image != null and not parent is BaseButton and not image.has_signal("utilise") \
+			and image.self_modulate == Color.WHITE and image.texture != null \
 			and image.texture.resource_path.begins_with("res://assets/icones/"):
 		if not _icones.has(image):
 			_icones.append(image)
@@ -127,17 +141,45 @@ func _habiller(noeud: Node) -> void:
 			controle.remove_theme_stylebox_override("background")
 			controle.remove_theme_stylebox_override("fill")
 			return
+	if controle is Button and controle.has_theme_color_override("font_color"):
+		_contourer(controle)  # couleur de rareté du marchand
 	if controle is Label:
-		if est_racine:
+		if est_racine or (parent is ProgressBar
+				and not controle.has_theme_color_override("font_color")):
 			controle.theme_type_variation = &"TexteSurMonde"
-		elif parent is BaseButton and not controle.has_theme_color_override("font_color"):
+		elif not controle.has_theme_color_override("font_color") and (parent is BaseButton
+				or parent is TextureRect or parent.get_script() == AffichageMonnaie):
 			controle.theme_type_variation = &"TexteBouton"
-		elif controle.has_theme_color_override("font_color") \
-				and not controle.has_theme_constant_override("outline_size"):
-			# Couleur choisie par la scène (légende de la carte) : un contour
-			# sombre la garde lisible sur un panneau clair.
-			controle.add_theme_color_override("font_outline_color", Color.BLACK)
-			controle.add_theme_constant_override("outline_size", 4)
+		elif controle.has_theme_color_override("font_color"):
+			_contourer(controle)  # légende de la carte
+
+
+## Couleur choisie par une scène : un contour sombre la garde lisible partout.
+func _contourer(controle: Control) -> void:
+	if not controle.has_theme_constant_override("outline_size"):
+		controle.add_theme_color_override("font_outline_color", Color.BLACK)
+		controle.add_theme_constant_override("outline_size", 4)
+
+
+## Fond foncé, celui des boutons, derrière un contrôle qui n'est pas un panneau.
+## Enfant interne : get_child() et les conteneurs ne le voient pas.
+func _poser_plaque(controle: Control, debord: float) -> void:
+	if controle.has_meta("plaque"):
+		return
+	controle.set_meta("plaque", true)
+	var plaque := Panel.new()
+	plaque.show_behind_parent = true
+	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	controle.add_child(plaque, false, Node.INTERNAL_MODE_FRONT)
+	plaque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plaque.offset_left = -debord
+	plaque.offset_right = debord
+	_plaques.append(plaque)
+	_habiller_plaque(plaque)
+
+
+func _habiller_plaque(plaque: Panel) -> void:
+	plaque.add_theme_stylebox_override("panel", _theme.get_stylebox("normal", "Button"))
 
 
 ## Les icônes sont blanches : sur un panneau, elles prennent la couleur du texte.

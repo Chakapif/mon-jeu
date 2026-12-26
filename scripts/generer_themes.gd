@@ -11,6 +11,7 @@ const DOSSIER := "res://themes"
 const VIE := Color(0.72, 0.12, 0.12)
 const MANA := Color(0.14, 0.36, 0.78)
 const EXPERIENCE := Color(0.48, 0.24, 0.68)
+const REPUTATION := Color(0.08, 0.42, 0.38)
 
 # panneau / bouton : [fond, bord, épaisseur, arrondi]
 const PALETTES := {
@@ -45,10 +46,15 @@ func _composer(p: Dictionary) -> Theme:
 	var panneau := _boite(p["panneau"], 8)
 	for type in ["Panel", "PanelContainer"]:
 		theme.set_stylebox("panel", type, panneau)
-	var bulle := _boite(p["panneau"], 8)
-	theme.set_stylebox("panel", "TooltipPanel", bulle)
-	theme.set_color("font_color", "TooltipLabel", p["texte"])
+	# Info-bulles foncées dans tous les thèmes : les objets y sont écrits à la
+	# couleur de leur rareté, dont le blanc.
+	theme.set_stylebox("panel", "TooltipPanel", _boite(p["bouton"], 8))
+	theme.set_color("font_color", "TooltipLabel", p["texte_bouton"])
 	theme.set_color("font_shadow_color", "TooltipLabel", Color(0, 0, 0, 0))
+	for axe in ["VScrollBar", "HScrollBar"]:
+		theme.set_stylebox("scroll", axe, _boite([Color(0, 0, 0, 0.3), p["bouton"][1], 0, 3], 4))
+		for partie in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			theme.set_stylebox(partie, axe, _boite([p["bouton"][0], p["bouton"][1], 1, 3], 4))
 	theme.set_color("font_color", "Label", p["texte"])
 
 	var fond: Array = p["bouton"]
@@ -78,7 +84,7 @@ func _composer(p: Dictionary) -> Theme:
 	var cadre: Color = p["panneau"][1]
 	var rayon: int = mini(p["panneau"][3], 6)
 	var barres := {"ProgressBar": EXPERIENCE, "BarreVie": VIE, "BarreMana": MANA,
-		"BarreExperience": EXPERIENCE}
+		"BarreExperience": EXPERIENCE, "BarreReputation": REPUTATION}
 	for type in barres:
 		if type != "ProgressBar":
 			_variante(theme, type, "ProgressBar")

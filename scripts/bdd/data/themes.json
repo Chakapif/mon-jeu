@@ -4,7 +4,9 @@
 	"variantes": {
 		"BarrePV": "BarreVie",
 		"BarreMana": "BarreMana",
-		"BarreExperience": "BarreExperience"
+		"BarreExperience": "BarreExperience",
+		"BarreReputation": "BarreReputation",
+		"PV": "BarreVie"
 	},
 	"themes": [
 		{
