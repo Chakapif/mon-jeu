@@ -13,6 +13,7 @@ extends Node3D
 ## Le dragon lit le groupe "obstacles_volants" (métas "rayon" et "sommet").
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Cascades := preload("res://scripts/cascades.gd")
 
 ## Une île par ligne : (centre x, centre z, hauteur du sol, rayon).
 ## La dernière est le sommet. Le dessous d'une île descend jusqu'à 7 m plus bas.
@@ -24,6 +25,8 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 ## Le tremplin posé au sommet (facultatif) et le point qu'il regarde.
 @export var tremplin: PackedScene
 @export var vue := Vector3.ZERO
+## Une cascade par ligne : (île, direction x, direction z, hauteur d'arrivée).
+@export var cascades: Array[Vector4] = []
 
 const PENTE_ESCALIER := 24.0  # degrés
 const BAS_ESCALIER := -2.0    # l'escalier s'enfonce jusque-là : pas de marche au pied
@@ -60,6 +63,11 @@ func _ready() -> void:
 	_placer_vegetation()
 	if not positions.is_empty():
 		_placer_repere()
+	if not cascades.is_empty():
+		var eau := Cascades.new()
+		eau.name = "Cascades"
+		add_child(eau)
+		eau.construire(self, cascades)
 	Navigation.pour(self)
 	_ajouter_collisions.call_deferred()
 

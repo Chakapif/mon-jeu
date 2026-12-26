@@ -40,6 +40,7 @@ func _lancer() -> void:
 	_tester_sommet()
 	await _tester_chemins()
 	await _tester_squelette_dessous()
+	_tester_cascades()
 	_compter()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -272,6 +273,22 @@ func _tester_squelette_dessous() -> void:
 		await physics_frame
 	var du_poste := Vector2(e.global_position.x - e.poste.x, e.global_position.z - e.poste.z).length()
 	_verifier(du_poste < 2.0, "joueur perché : le squelette dessous rentre à son poste (%.1f m)" % du_poste)
+
+
+## Chaque cascade part d'un bord et arrive sur l'eau ou la rive, hors des passages.
+func _tester_cascades() -> void:
+	var genees: Array = []
+	for c in _iles.cascades:
+		var direction := Vector3(c.y, 0, c.z).normalized()
+		var haut: Vector3 = _iles.bord(int(c.x), direction)
+		var arrivee: Vector3 = haut + direction * _iles.Cascades.AVANCEE
+		if absf(_sol(arrivee) - c.w) > 3.5 or _sol(arrivee) > c.w + 0.3:
+			genees.append("arrivée %s, sol %.1f" % [c, _sol(arrivee)])
+		for trajet in _iles.trajets:
+			for entree: Vector3 in [trajet[1], trajet[2]]:
+				if entree.distance_to(haut) < 4.0:
+					genees.append("passage %s" % c)
+	_verifier(_iles.cascades.size() > 0 and genees.is_empty(), "%d cascades bien placées %s" % [_iles.cascades.size(), genees])
 
 
 func _compter() -> void:
