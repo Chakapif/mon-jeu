@@ -44,6 +44,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
+const HAUTEUR_HORS_D_ATTEINTE := 5.0  # mètres (un saut monte de 1,6 m)
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
@@ -136,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	if distance_abandon > 0.0 and du_poste > distance_abandon:
 		_changer_etat(Etat.RETOUR)
 
-	if _joueur == null or not _joueur_vivant():
+	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
 		if etat != Etat.REPOS:
 			_changer_etat(Etat.RETOUR)
 		if etat == Etat.RETOUR:
@@ -180,6 +181,13 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, _joueur.global_position)
 	elif etat == Etat.RETOUR:
 		_contourner(delta, poste)
+
+
+## Joueur perché sur une île volante : plus haut que loin, aucun chemin n'y
+## mène. Sans cela, le squelette courrait sur place en dessous.
+func _hors_d_atteinte() -> bool:
+	var ecart := _joueur.global_position - global_position
+	return ecart.y > HAUTEUR_HORS_D_ATTEINTE and ecart.y > Vector2(ecart.x, ecart.z).length()
 
 
 func _avancer(delta: float, cible: Vector3) -> void:
