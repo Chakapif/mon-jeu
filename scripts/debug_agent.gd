@@ -39,6 +39,8 @@ const SCENE_PROFONDEUR_MAX := 6
 const SCENE_NOEUDS_MAX := 400
 
 ## --- État interne -----------------------------------------------------
+## À mettre à false avant add_child() pour piloter le joueur sans ouvrir de port.
+var ecouter_tcp := true
 var _serveur: TCPServer                      # serveur TCP (non bloquant)
 var _clients: Array[Dictionary] = []          # {"pair":StreamPeerTCP,"tampon":String,"occupe":bool}
 var _joueur: CharacterBody3D                  # trouvé dynamiquement dans la scène
@@ -63,10 +65,11 @@ func _ready() -> void:
 		elif argument.begins_with("--scenario="):
 			chemin_scenario = argument.substr("--scenario=".length())
 
-	_serveur = TCPServer.new()
-	var erreur := _serveur.listen(port, "127.0.0.1")
-	if erreur != OK:
-		push_error("debug_agent.gd : échec de l'écoute TCP sur le port %d (code %d)" % [port, erreur])
+	if ecouter_tcp:
+		_serveur = TCPServer.new()
+		var erreur := _serveur.listen(port, "127.0.0.1")
+		if erreur != OK:
+			push_error("debug_agent.gd : échec de l'écoute TCP sur le port %d (code %d)" % [port, erreur])
 
 	if chemin_scenario != "":
 		_executer_scenario(chemin_scenario)  # asynchrone, ne bloque pas _ready()

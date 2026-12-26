@@ -16,6 +16,7 @@ var _joueur: CharacterBody3D
 var _combat: Node
 var _ennemis: Array[Node] = []
 var _echecs := 0
+var _morts := 0
 
 
 func _initialize() -> void:
@@ -28,6 +29,9 @@ func _lancer() -> void:
 	_tester_placement()
 	await _tester_detection_et_degats_recus()
 	await _tester_attaque_et_mort()
+	await _tester_mana()
+	await _tester_clics_interface()
+	await _tester_mort_du_joueur()
 	await _tester_quatre_contre_un()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -37,14 +41,26 @@ func _charger() -> void:
 	if _scene != null:
 		_scene.free()
 		_agent.free()
+	# L'autoload "Joueur" survit au rechargement de la scène : on le remet à neuf.
+	_personnage().restaurer_tout()
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
 	_agent = AGENT.new()
+	_agent.ecouter_tcp = false
 	root.add_child(_agent)
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_ennemis.assign(_scene.get_node("Ennemis").get_children())
 	await _attendre(1.0)
+	_combat.stats.pv_change.connect(func(pv, _max): _morts += 1 if pv <= 0 else 0)
+
+
+func _personnage() -> Personnage:
+	return root.get_node("Joueur").personnage
+
+
+func _interface() -> Node:
+	return _scene.get_node("Hud")
 
 
 func _verifier(ok: bool, texte: String) -> void:
@@ -132,7 +148,13 @@ func _tester_detection_et_degats_recus() -> void:
 		derniere_au_repos, _distance(e, _joueur)])
 	await _attendre(0.8)
 
+	var composants := _joueur.get_children().filter(func(n): return n is StatsVitales)
+	_verifier(composants.size() == 1 and composants[0].name == "StatsVitales",
+		"StatsVitales sur le joueur : %d (%s)" % [
+		composants.size(), composants[0].get_script().resource_path.get_file()])
 	var pv_avant: int = _combat.stats.pv_courants
+	print("     avant le coup : modèle %d, composant %d, barre %d" % [
+		_personnage().obtenir_pv(), pv_avant, _interface().barre_pv.value])
 	var temps := 0.0
 	while _combat.stats.pv_courants == pv_avant and temps < 10.0:
 		await physics_frame
@@ -145,16 +167,16 @@ func _tester_detection_et_degats_recus() -> void:
 		func(n): return n.has_method("definir_stats_vitales"))
 	_verifier(interfaces.size() == 1
 		and int(interfaces[0].barre_pv.value) == _combat.stats.pv_courants,
-		"barre de vie : %d / %d (%d interface)" % [interfaces[0].barre_pv.value,
-		interfaces[0].barre_pv.max_value, interfaces.size()])
+		"après le coup : modèle %d, barre %d / %d (%d interface)" % [_personnage().obtenir_pv(),
+		interfaces[0].barre_pv.value, interfaces[0].barre_pv.max_value, interfaces.size()])
 
 
-func _cliquer() -> void:
+func _cliquer(position := Vector2(640, 360)) -> void:
 	for appuye in [true, false]:
 		var clic := InputEventMouseButton.new()
 		clic.button_index = MOUSE_BUTTON_LEFT
 		clic.pressed = appuye
-		clic.position = Vector2(640, 360)
+		clic.position = root.get_final_transform() * position
 		Input.parse_input_event(clic)
 		await process_frame
 
@@ -181,7 +203,12 @@ func _tester_attaque_et_mort() -> void:
 	var clics := 1  # le clic du test d'animation compte déjà
 	while e.est_vivant() and clics < 10:
 		var avant: int = e.personnage.obtenir_pv()
+		var mana_avant := _personnage().obtenir_mana()
 		await _cliquer()
+		_verifier(_personnage().obtenir_mana() == mana_avant - 10
+			and int(_interface().barre_mana.value) == mana_avant - 10,
+			"mana %d -> %d, barre %d" % [
+			mana_avant, _personnage().obtenir_mana(), _interface().barre_mana.value])
 		clics += 1
 		await _attendre(0.3)
 		_verifier(e.personnage.obtenir_pv() == maxi(avant - _combat.degats, 0),
@@ -204,17 +231,113 @@ func _tester_attaque_et_mort() -> void:
 		"le joueur traverse le corps : z corps=%.2f, z joueur=%.2f" % [corps.z, _joueur.global_position.z])
 
 
+func _tester_mana() -> void:
+	await _charger()
+	var e: Node3D = _scene.get_node("Ennemis/BarbareDroite2")
+	_isoler(e)
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	await _teleporter(e.global_position + Vector3(0.0, 0.0, 1.5))
+	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
+
+	_personnage().definir_mana(9)
+	await _cliquer()
+	var animation := lecteur.current_animation
+	await _attendre(0.4)
+	_verifier(_personnage().obtenir_mana() == 9 and e.personnage.obtenir_pv() == e.pv_max
+		and not animation.begins_with("combat/"),
+		"9 de mana, attaque refusée : mana %d, PV ennemi %d, animation %s" % [
+		_personnage().obtenir_mana(), e.personnage.obtenir_pv(), animation])
+	_personnage().definir_mana(10)
+	await _cliquer()
+	await _attendre(0.4)
+	_verifier(_personnage().obtenir_mana() == 0 and e.personnage.obtenir_pv() == e.pv_max - 25,
+		"10 de mana, attaque acceptée : mana %d, PV ennemi %d" % [
+		_personnage().obtenir_mana(), e.personnage.obtenir_pv()])
+
+	await _attendre(3.6)  # 4 s après le coup payé
+	var a_4s := _personnage().obtenir_mana()
+	await _attendre(3.0)  # 7 s après
+	_verifier(a_4s == 0 and absi(_personnage().obtenir_mana() - 10) <= 1,
+		"régénération : mana %d à 4 s, %d à 7 s" % [a_4s, _personnage().obtenir_mana()])
+	await _cliquer()
+	await _attendre(0.4)
+	var apres_coup := _personnage().obtenir_mana()
+	await _attendre(3.0)
+	_verifier(_personnage().obtenir_mana() == apres_coup,
+		"un coup relance l'attente : mana %d, toujours %d 3 s plus tard" % [
+		apres_coup, _personnage().obtenir_mana()])
+
+
+func _tester_clics_interface() -> void:
+	await _charger()
+	var hud := _interface()
+	var cibles: Array[Control] = [hud.bouton_journal, hud.bouton_sac, hud.bouton_profil,
+		hud.barre_pv, hud.barre_mana]
+	cibles.append_array(hud.emplacements_sorts)
+	for cible in cibles:
+		var mana := _personnage().obtenir_mana()
+		var ouvert_avant: Panel = hud.panneau_ouvert
+		await _cliquer(cible.get_global_rect().get_center())
+		await _attendre(0.8)
+		var detail := ""
+		if cible in [hud.bouton_journal, hud.bouton_sac, hud.bouton_profil]:
+			detail = ", panneau ouvert=%s" % (hud.panneau_ouvert != ouvert_avant)
+		_verifier(_personnage().obtenir_mana() == mana and not detail.ends_with("false"),
+			"clic sur %s : mana %d -> %d%s" % [
+			cible.name, mana, _personnage().obtenir_mana(), detail])
+	var avant := _personnage().obtenir_mana()
+	await _cliquer(Vector2(200, 360))
+	_verifier(_personnage().obtenir_mana() == avant - 10,
+		"témoin, clic hors interface : mana %d -> %d" % [avant, _personnage().obtenir_mana()])
+
+
+func _tester_mort_du_joueur() -> void:
+	await _charger()
+	var spawn: Vector3 = _scene.get_node("SpawnPoint").global_position
+	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	_isoler(e)
+	_personnage().definir_pv(6)
+	_personnage().definir_mana(500)
+	_morts = 0
+	await _teleporter(e.global_position + Vector3(0.0, 0.2, 1.4))
+	var temps := 0.0
+	while _morts == 0 and temps < 6.0:
+		await physics_frame
+		temps += 1.0 / 60.0
+	await _attendre(0.5)
+	var ecart := Vector2(_joueur.global_position.x - spawn.x, _joueur.global_position.z - spawn.z).length()
+	_verifier(_morts == 1 and ecart < 0.1 and _personnage().obtenir_pv() == 100
+		and _personnage().obtenir_mana() == 1000 and int(_interface().barre_pv.value) == 100,
+		"mort à 6 PV : retour en (%.2f, %.2f, %.2f), PV %d, mana %d, barre %d" % [
+		_joueur.global_position.x, _joueur.global_position.y, _joueur.global_position.z,
+		_personnage().obtenir_pv(), _personnage().obtenir_mana(), _interface().barre_pv.value])
+	var poste := e.global_position
+	await _attendre(3.0)
+	_verifier(e.etat == e.Etat.REPOS and e.global_position.distance_to(poste) < 0.05,
+		"le barbare ne le suit pas jusqu'au spawn : déplacement %.2f m en 3 s, état %s" % [
+		e.global_position.distance_to(poste), e.Etat.keys()[e.etat]])
+
+	await _teleporter(e.global_position + Vector3(0.0, 0.2, 1.4))
+	var pv: int = e.personnage.obtenir_pv()
+	await _cliquer()
+	await _attendre(0.4)
+	_verifier(e.personnage.obtenir_pv() == pv - 25 and _personnage().obtenir_mana() == 990,
+		"après le retour, nouvelle attaque : PV ennemi %d -> %d, mana %d" % [
+		pv, e.personnage.obtenir_pv(), _personnage().obtenir_mana()])
+
+
 ## Mesure d'équilibrage : le joueur reste sur place et clique sans arrêt.
 func _tester_quatre_contre_un() -> void:
 	await _charger()
 	await _teleporter(Vector3(44.0, 1.0, -7.0))
+	_morts = 0
 	var temps := 0.0
-	while temps < 40.0 and _combat.est_vivant() \
+	while temps < 40.0 and _morts == 0 \
 			and _ennemis.any(func(e): return e.est_vivant()):
 		await _cliquer()
 		await _attendre(0.1)
 		temps += 0.12
 	var vivants := _ennemis.filter(func(e): return e.est_vivant()).size()
-	_verifier(vivants == 0 and _combat.est_vivant(),
+	_verifier(vivants == 0 and _morts == 0,
 		"quatre à la fois, sans bouger : %d survivant(s) après ~%.0f s, PV joueur %d / %d" % [
 		vivants, temps, _combat.stats.pv_courants, _combat.stats.pv_max])
