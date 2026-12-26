@@ -1,6 +1,7 @@
 # Assets
 
-Tout est KayKit (Kay Lousberg), en CC0. Chaque dossier de pack contient son `License.txt`.
+Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack contient son
+`License.txt`. Les icônes viennent d'ailleurs et demandent un crédit : voir plus bas.
 
 | Dossier | Contenu |
 |---|---|
@@ -44,3 +45,31 @@ passe par le navigateur (itch.io), il n'est donc pas dans le dépôt.
 Les noms de clips y sont différents : `Melee_1H_Attack_Chop`,
 `Melee_2H_Attack_Chop`, `Ranged_1H_Shoot`, `Dodge_Forward`, `Throw`.
 Il n'y a pas de clip nommé « Dash ».
+
+## Icônes (`assets/icones/`)
+
+Source : [game-icons/icons](https://github.com/game-icons/icons), commit `82d9488`
+(23 avril 2026). Licence **CC BY 3.0** (`icones/License.txt`) : les auteurs, listés dans
+`icones/CREDITS.md`, doivent être cités dans le jeu distribué.
+
+| Dossier | Contenu |
+|---|---|
+| `icones/interface` | boutons sac, journal, équipement |
+| `icones/objets` | une icône par sorte d'objet |
+| `icones/capacites` | les 4 capacités, pas encore branchées |
+
+Ajouter une icône :
+
+1. Choisir un dessin sur https://game-icons.net et cloner le dépôt source **hors du projet**.
+2. Le copier sans son carré noir de fond (depuis la racine du projet) :
+
+   ```bash
+   sed 's|<path d="M0 0h512v512H0z"/>||' <depot>/<auteur>/<nom>.svg > assets/icones/objets/<objet>.svg
+   ```
+
+3. Importer (`godot --headless --path . --import`), puis mettre `svg/scale=0.25` et
+   `mipmaps/generate=true` dans le `.svg.import` créé, et importer à nouveau.
+4. Ajouter la ligne dans `icones/CREDITS.md`.
+5. Pour un objet : `"icone": "res://assets/icones/objets/<objet>.svg"` dans
+   `scripts/bdd/data/objets.json`.
+6. Lancer `scripts/bdd/test_catalogue.gd` : il refuse une icône introuvable ou non créditée.

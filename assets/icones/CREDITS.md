@@ -1,0 +1,43 @@
+# Crédits des icônes
+
+Icônes de [game-icons.net](https://game-icons.net), sous licence
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) : chaque auteur doit être cité,
+y compris dans le jeu distribué.
+
+**Icons made by Lorc, Delapouite, Faithtoken, Willdabeast and Carl Olsen.**
+
+Modification apportée : le carré noir de fond a été retiré (dessin blanc sur fond transparent).
+
+| Fichier | Icône d'origine | Auteur |
+|---|---|---|
+| `interface/sac.svg` | [knapsack](https://game-icons.net/1x1/lorc/knapsack.html) | Lorc |
+| `interface/journal.svg` | [scroll-quill](https://game-icons.net/1x1/delapouite/scroll-quill.html) | Delapouite |
+| `interface/equipement.svg` | [visored-helm](https://game-icons.net/1x1/lorc/visored-helm.html) | Lorc |
+| `objets/amulette.svg` | [gem-pendant](https://game-icons.net/1x1/lorc/gem-pendant.html) | Lorc |
+| `objets/anneau.svg` | [ring](https://game-icons.net/1x1/delapouite/ring.html) | Delapouite |
+| `objets/arbalete.svg` | [crossbow](https://game-icons.net/1x1/carl-olsen/crossbow.html) | Carl Olsen |
+| `objets/arc.svg` | [bow-arrow](https://game-icons.net/1x1/delapouite/bow-arrow.html) | Delapouite |
+| `objets/baguette.svg` | [fairy-wand](https://game-icons.net/1x1/lorc/fairy-wand.html) | Lorc |
+| `objets/baton.svg` | [wizard-staff](https://game-icons.net/1x1/lorc/wizard-staff.html) | Lorc |
+| `objets/botte.svg` | [leather-boot](https://game-icons.net/1x1/lorc/leather-boot.html) | Lorc |
+| `objets/bouclier.svg` | [round-shield](https://game-icons.net/1x1/willdabeast/round-shield.html) | Willdabeast |
+| `objets/cape.svg` | [cape](https://game-icons.net/1x1/delapouite/cape.html) | Delapouite |
+| `objets/casque.svg` | [light-helm](https://game-icons.net/1x1/delapouite/light-helm.html) | Delapouite |
+| `objets/cuirasse.svg` | [breastplate](https://game-icons.net/1x1/lorc/breastplate.html) | Lorc |
+| `objets/dague.svg` | [plain-dagger](https://game-icons.net/1x1/lorc/plain-dagger.html) | Lorc |
+| `objets/epee.svg` | [broadsword](https://game-icons.net/1x1/lorc/broadsword.html) | Lorc |
+| `objets/fiole.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) | Lorc |
+| `objets/gant.svg` | [gauntlet](https://game-icons.net/1x1/delapouite/gauntlet.html) | Delapouite |
+| `objets/gemme.svg` | [emerald](https://game-icons.net/1x1/lorc/emerald.html) | Lorc |
+| `objets/grimoire.svg` | [spell-book](https://game-icons.net/1x1/delapouite/spell-book.html) | Delapouite |
+| `objets/hache.svg` | [battle-axe](https://game-icons.net/1x1/lorc/battle-axe.html) | Lorc |
+| `objets/herbe.svg` | [herbs-bundle](https://game-icons.net/1x1/delapouite/herbs-bundle.html) | Delapouite |
+| `objets/lance.svg` | [spear-hook](https://game-icons.net/1x1/lorc/spear-hook.html) | Lorc |
+| `objets/masse.svg` | [flanged-mace](https://game-icons.net/1x1/delapouite/flanged-mace.html) | Delapouite |
+| `objets/minerai.svg` | [ore](https://game-icons.net/1x1/faithtoken/ore.html) | Faithtoken |
+| `objets/parchemin.svg` | [tied-scroll](https://game-icons.net/1x1/lorc/tied-scroll.html) | Lorc |
+| `objets/potion.svg` | [health-potion](https://game-icons.net/1x1/delapouite/health-potion.html) | Delapouite |
+| `capacites/coup_rapide.svg` | [quick-slash](https://game-icons.net/1x1/lorc/quick-slash.html) | Lorc |
+| `capacites/coup_puissant.svg` | [sword-brandish](https://game-icons.net/1x1/delapouite/sword-brandish.html) | Delapouite |
+| `capacites/dash.svg` | [sprint](https://game-icons.net/1x1/lorc/sprint.html) | Lorc |
+| `capacites/lancer_poignards.svg` | [daggers](https://game-icons.net/1x1/lorc/daggers.html) | Lorc |
