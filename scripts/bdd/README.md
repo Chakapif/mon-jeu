@@ -41,7 +41,8 @@ Un ennemi est un PNJ dont l'`attitude` est `"hostile"`. Aucun code à écrire :
 2. Dans Godot, poser une instance de `scenes/ennemi.tscn` dans le monde et
    écrire cet `id` dans son champ **Id Pnj**.
 
-Dans l'entrée : `niveaux_donnes` et `experience_donnee` sont ce que le joueur
+Dans l'entrée : `distance_abandon` est la distance à son poste au-delà de
+laquelle il renonce et rentre ; `niveaux_donnes` et `experience_donnee` sont ce que le joueur
 gagne en le tuant ; `reapparition` est le délai de retour en secondes (0 =
 jamais), `duree_cadavre` le temps avant que le corps disparaisse.
 
