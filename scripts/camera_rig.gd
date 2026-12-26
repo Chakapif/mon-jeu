@@ -42,7 +42,7 @@ extends Node3D
 
 @onready var pitch_pivot: Node3D = $PitchPivot
 @onready var spring_arm: SpringArm3D = $PitchPivot/SpringArm3D
-@onready var _joueur: Node3D = get_parent()
+@onready var _joueur := get_parent() as CharacterBody3D
 
 ## Boutons tenus dont l'appui a commencé dans le monde.
 var clic_gauche := false
@@ -58,9 +58,13 @@ func _ready() -> void:
 
 	# Exclut le Player (capsule de collision) du rayon du SpringArm3D :
 	# sinon le bras s'arrêterait sur le joueur lui-même.
-	var parent := get_parent()
-	if parent is CollisionObject3D:
-		spring_arm.add_excluded_object((parent as CollisionObject3D).get_rid())
+	if _joueur != null:
+		spring_arm.add_excluded_object(_joueur.get_rid())
+	else:
+		# Posée sans héros (un test, par exemple) : rien à piloter.
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
 
 func _exit_tree() -> void:
 	_tout_lacher()

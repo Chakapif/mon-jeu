@@ -12,6 +12,9 @@ const AGENT := preload("res://scripts/debug_agent.gd")
 const GAUCHE := MOUSE_BUTTON_LEFT
 const DROIT := MOUSE_BUTTON_RIGHT
 const MONDE := Vector2(300, 300)  # un point de l'écran sans interface
+## Une erreur de script interrompt un test sans le faire échouer : on compte
+## les contrôles. À mettre à jour quand on en ajoute.
+const NB_CONTROLES := 50
 
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -22,6 +25,7 @@ var _lecteur: AnimationPlayer
 var _ennemi: CharacterBody3D
 var _hud: Node
 var _echecs := 0
+var _controles := 0
 
 
 ## Un autre script qui lit la souris, comme celui des dialogues.
@@ -59,7 +63,10 @@ func _lancer() -> void:
 	await _tester_dash()
 	await _tester_retour_au_spawn()
 	await _tester_agent()
-	print("=== %d échec(s) ===" % _echecs)
+	if _controles != NB_CONTROLES:
+		_echecs += 1
+		print("[ECHEC] %d contrôles faits sur %d : un test s'est arrêté en route" % [_controles, NB_CONTROLES])
+	print("=== %d échec(s) sur %d contrôles ===" % [_echecs, _controles])
 	quit(1 if _echecs > 0 else 0)
 
 
@@ -80,11 +87,12 @@ func _charger() -> void:
 	_hud = _scene.get_node("Hud")
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
-	_ennemi = _scene.get_node("Ennemis/BarbareDroite2")
+	_ennemi = _scene.get_node("Ennemis").get_child(0)  # n'importe lequel
 	await _attendre(0.5)
 
 
 func _verifier(ok: bool, texte: String) -> void:
+	_controles += 1
 	print("[OK] " if ok else "[ECHEC] ", texte)
 	if not ok:
 		_echecs += 1
