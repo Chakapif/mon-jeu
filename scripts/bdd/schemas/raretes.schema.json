@@ -16,6 +16,9 @@
    },
    "multiplicateur": {
     "type": "number"
+   },
+   "couleur": {
+    "type": "string"
    }
   },
   "additionalProperties": false,
@@ -23,7 +26,8 @@
    "id",
    "nom",
    "chance",
-   "multiplicateur"
+   "multiplicateur",
+   "couleur"
   ]
  }
 }

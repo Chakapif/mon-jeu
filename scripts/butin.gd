@@ -1,0 +1,76 @@
+extends RefCounted
+## =============================================================================
+## butin.gd — Objets possédés, tirage au sort et prix (base commune butin/marchand)
+## =============================================================================
+## Un objet possédé se désigne par sa CLÉ : "epee" (commun) ou "epee:rare".
+## C'est elle que rangent le sac et l'équipement, et
+## Catalogue.obtenir_objet(clé) en donne nom, dégâts, armure et prix, rareté
+## comprise. Sous forme détaillée : {"id", "rarete", "quantite"}.
+## Réglages : scripts/bdd/data/butin.json et raretes.json.
+##
+##     const Butin := preload("res://scripts/butin.gd")
+
+const RARETE_COMMUNE := "commun"
+const SEPARATEUR := ":"
+const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
+
+
+static func cle(id: String, rarete: String = RARETE_COMMUNE) -> String:
+	return id if rarete == RARETE_COMMUNE or rarete == "" else id + SEPARATEUR + rarete
+
+
+static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
+	var morceaux := cle_objet.split(SEPARATEUR)
+	return {
+		"id": morceaux[0],
+		"rarete": morceaux[1] if morceaux.size() > 1 else RARETE_COMMUNE,
+		"quantite": quantite,
+	}
+
+
+## Prix d'un exemplaire, en pièces (0 pour un objet inconnu).
+static func prix(cle_objet: String) -> int:
+	return int(Catalogue.obtenir_objet(cle_objet).get("valeur", 0))
+
+
+## Rareté tirée au sort. [param parts] : {id de rareté: poids} ; vide = les
+## chances de raretes.json.
+static func tirer_rarete(rng: RandomNumberGenerator, parts: Dictionary = {}) -> String:
+	if parts.is_empty():
+		for rarete in Catalogue.lister_raretes():
+			parts[rarete["id"]] = rarete["chance"]
+	var lignes: Array = []
+	for id_rarete in parts:
+		lignes.append({"id": id_rarete, "poids": parts[id_rarete]})
+	return str(_choisir(rng, lignes).get("id", RARETE_COMMUNE))
+
+
+## Un objet tiré dans [param table] : [{"objet": id, "poids": p, "quantite":
+## [min, max] (facultatif)}]. Seul ce qui s'équipe peut être mieux que commun.
+## Renvoie un objet possédé, ou {} si la table est vide.
+static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = {}) -> Dictionary:
+	var ligne := _choisir(rng, table)
+	if ligne.is_empty():
+		return {}
+	var id := str(ligne["objet"])
+	var intervalle: Array = ligne.get("quantite", [1, 1])
+	var quantite := rng.randi_range(int(intervalle[0]), int(intervalle[1]))
+	var rarete := RARETE_COMMUNE
+	if str(Catalogue.obtenir_objet(id).get("emplacement", "")) != "":
+		rarete = tirer_rarete(rng, parts)
+	return {"id": id, "rarete": rarete, "quantite": quantite}
+
+
+# Ligne choisie selon son "poids".
+static func _choisir(rng: RandomNumberGenerator, lignes: Array) -> Dictionary:
+	var total := 0.0
+	for ligne in lignes:
+		total += maxf(float(ligne.get("poids", 0.0)), 0.0)
+	if total <= 0.0:
+		return {}
+	var tirage := rng.randf() * total
+	for ligne in lignes:
+		tirage -= maxf(float(ligne.get("poids", 0.0)), 0.0)
+		if tirage < 0.0:
+			return ligne
+	return lignes.back()

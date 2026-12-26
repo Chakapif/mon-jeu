@@ -44,6 +44,7 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
@@ -64,6 +65,7 @@ static var _capacites: Dictionary = {}
 static var _quetes: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _charge: bool = false
+static var _butin: Dictionary = {}
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
 static var _ids: Dictionary = {}      # table -> {id: true}
@@ -94,6 +96,7 @@ static func _assurer_chargement() -> void:
 	_raretes = {}
 	for r in _lire_json(CHEMIN_RARETES):
 		_raretes[r.id] = r
+	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_verifier_references()
 	_charge = true
 	# Seuils de ECHELLE.md : au-delà, revoir le stockage.
@@ -127,9 +130,28 @@ static func recharger() -> void:
 # Objets
 # ---------------------------------------------------------------------------
 
+## [param id] : un identifiant ("epee") ou la clé d'un objet possédé
+## ("epee:rare", voir butin.gd), qui donne ses dégâts, son armure et son prix.
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
-	return _objets.get(id, {})
+	if _objets.has(id):
+		return _objets[id]
+	var morceaux := id.split(":")
+	if morceaux.size() != 2 or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+		return {}
+	var objet: Dictionary = _objets[morceaux[0]].duplicate()
+	var facteur := float(_raretes[morceaux[1]]["multiplicateur"])
+	objet["id"] = id
+	objet["rarete"] = morceaux[1]
+	for champ in ["degats", "armure", "valeur"]:
+		objet[champ] = roundi(objet[champ] * facteur)
+	return objet
+
+
+## Réglages du butin et du sac (data/butin.json).
+static func reglages_butin() -> Dictionary:
+	_assurer_chargement()
+	return _butin
 
 
 static func lister_objets() -> Array:
@@ -373,6 +395,19 @@ static func _lire_json(chemin: String) -> Array:
 		if not fichier.get_basename().ends_with("_essai"):
 			_a_verifier.append([table, fichier, entree])
 	return resultat
+
+
+# Un fichier de réglages : un seul objet { }, contrôlé par son schéma.
+static func _lire_reglages(chemin: String, table: String) -> Dictionary:
+	var analyseur := JSON.new()
+	if analyseur.parse(FileAccess.get_file_as_string(_chemin(chemin))) != OK or typeof(analyseur.data) != TYPE_DICTIONARY:
+		_noter(table, "%s, ligne %d : écriture JSON incorrecte" % [chemin.get_file(), analyseur.get_error_line() + 1], true)
+		return {}
+	var messages: Array = []
+	Validateur.controler(analyseur.data, _schema(table), "", messages)
+	for message in messages:
+		_noter(table, "%s : %s" % [chemin.get_file(), message], true)
+	return analyseur.data
 
 
 ## La liste lue dans [param chemin] (sous la clé [param cle] si le fichier est un
