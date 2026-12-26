@@ -7,30 +7,36 @@ extends Node
 ## Tout ce qui distingue une capacité d'une autre vient de capacites.json :
 ## coût, recharge, geste, effet, délai, portée, dégâts... Ce script ne suppose
 ## pas qu'une capacité est au corps à corps ni instantanée. Il connaît des
-## EFFETS ("frappe", "dash", "projectile") ; une capacité de plus avec un effet
+## EFFETS ("frappe", "dash", "projectile", "eclair") ; une capacité de plus avec un effet
 ## existant ne demande que des données, un nouvel effet demande une branche
 ## dans _appliquer_effet().
 ##
 ## Champs lus :
 ##   animation      clip joué sur le chevalier
-##   effet          "frappe" | "dash" | "projectile"
+##   effet          "frappe" | "dash" | "projectile" | "eclair"
 ##   visee          "ennemi_proche" (se tourne vers lui) | "devant"
 ##   delai_impact   secondes entre le lancement et l'effet
 ##   duree_action   secondes pendant lesquelles aucune autre capacité ne part
-##   portee, degats (frappe, projectile)
+##   portee, degats (frappe, projectile, eclair)
 ##   distance, duree (dash)
 ##   vitesse_projectile, modele (projectile)
+##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
+##   effet_visuel   scène d'effet (projectile, eclair), facultative
 ##
-## - La barre d'action (cases 1 à 4) appelle lancer_case(), le clic gauche
+## Un mur arrête le projectile, son explosion et l'éclair.
+##
+## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle lancer_case(), le clic gauche
 ##   (action "attaquer") lance la capacité "capacite_clic".
 ## - Refus sans rien dépenser : mort, action en cours, recharge, mana.
 ## - Points de vie et mana passent par le composant StatsVitales du joueur
 ##   (stats_vitales_joueur.gd). L'interface est branchée par main.gd.
 
-## Temps de recharge restant de la case [param index] (0 à 3), en secondes.
+## Temps de recharge restant de la case [param index] (à partir de 0), en secondes.
 signal recharge_change(index: int, restant: float)
 
 const Projectile := preload("res://scripts/projectile.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 
@@ -106,7 +112,9 @@ func lancer(id: String) -> bool:
 	_en_cours = capacite
 	_cible = null
 	if capacite.get("visee", "devant") == "ennemi_proche":
-		_cible = _ennemi_le_plus_proche(capacite.get("portee", 0.0))
+		# L'éclair ne choisit pas un ennemi caché derrière un mur.
+		_cible = _ennemi_le_plus_proche(capacite.get("portee", 0.0),
+			capacite.get("effet", "") == "eclair")
 		if _cible != null:
 			_tourner_vers(_cible.global_position - _joueur.global_position)
 	_jouer(capacite.get("animation", ""))
@@ -162,6 +170,10 @@ func _appliquer_effet() -> void:
 			_dash_vitesse = _devant() * (float(_en_cours["distance"]) / duree)
 		"projectile":
 			_tirer()
+			_jouer_son()
+		"eclair":
+			_foudroyer()
+			_jouer_son()
 		_:
 			push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
 
@@ -182,6 +194,41 @@ func _tirer() -> void:
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
 	projectile.position = depart
 	_joueur.get_parent().add_child(projectile)
+
+
+# Dégâts immédiats sur l'ennemi visé, s'il est encore à portée et en vue.
+# Sinon l'éclair part devant, jusqu'au premier mur.
+func _foudroyer() -> void:
+	var monde: Node3D = _joueur.get_parent()
+	var depart := _joueur.global_position + HAUTEUR_TIR
+	var portee: float = _en_cours["portee"]
+	var arrivee := depart + _devant() * portee
+	var touche: Node3D = null
+	if is_instance_valid(_cible) and _cible.est_vivant() and _a_portee(_cible, portee) \
+			and _en_vue(_cible):
+		touche = _cible
+		arrivee = touche.global_position + HAUTEUR_TIR
+	else:
+		var mur := Explosion.obstacle(monde, depart, arrivee)
+		if not mur.is_empty():
+			arrivee = mur.position
+	Effets.eclair(monde, depart, arrivee, _en_cours.get("effet_visuel", ""))
+	if touche != null:
+		touche.subir_degats(_en_cours["degats"] + bonus_degats)
+
+
+func _en_vue(ennemi: Node3D) -> bool:
+	return Explosion.voit(_joueur.get_parent(), _joueur.global_position + HAUTEUR_TIR,
+		ennemi.global_position + HAUTEUR_TIR, ennemi)
+
+
+# Évènement sonore du sort, au moment où il part. Avec la table de sons complète
+# (signal "capacite_lancee"), c'est elle qui le joue : rien à faire ici.
+func _jouer_son() -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null and _en_cours.get("type", "") == "magique" \
+			and not has_signal("capacite_lancee"):
+		sons.jouer(_en_cours["id"], _joueur.global_position)
 
 
 # À 0 PV, l'action en cours est annulée et les ennemis lâchent le joueur : il
@@ -240,10 +287,11 @@ func _a_portee(ennemi: Node3D, portee: float) -> bool:
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < 2.0
 
 
-func _ennemi_le_plus_proche(portee: float) -> Node3D:
+func _ennemi_le_plus_proche(portee: float, en_vue := false) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.est_vivant() and _a_portee(ennemi, portee):
+		if ennemi.est_vivant() and _a_portee(ennemi, portee) \
+				and (not en_vue or _en_vue(ennemi)):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
