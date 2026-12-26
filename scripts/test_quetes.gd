@@ -1,0 +1,171 @@
+extends SceneTree
+## =============================================================================
+## test_quetes.gd — Quêtes pilotées par les données, récompense, sauvegarde
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_quetes.gd
+
+const Joueur := preload("res://scripts/joueur.gd")
+const Sauvegarde := preload("res://scripts/sauvegarde.gd")
+
+const QUETE := "quete_squelettes"
+
+var _nb_tests := 0
+var _nb_echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Tests des quêtes ===")
+	_tester_donnees()
+	_tester_deroule()
+	_tester_recompense_aux_bords()
+	_tester_seconde_quete()
+	_tester_sauvegarde()
+	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
+	quit(1 if _nb_echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb_tests += 1
+	if not condition:
+		_nb_echecs += 1
+	print("[OK]    " if condition else "[ECHEC] ", intitule)
+
+
+func _etat(p: Personnage) -> String:
+	return "niveau %d, expérience %d / %d" % [
+		p.obtenir_niveau(), p.obtenir_experience(), p.obtenir_experience_requise()]
+
+
+func _tuer(quetes: GestionnaireQuetes, nombre: int, famille := "squelette") -> void:
+	for i in nombre:
+		quetes.noter_mort(famille)
+
+
+func _tester_donnees() -> void:
+	var definition := Catalogue.obtenir_quete(QUETE)
+	_verifier(definition["objectif"]["type"] == "tuer" and definition["objectif"]["cible"] == "squelette"
+		and definition["objectif"]["quantite"] == 10, "objectif lu dans les données : tuer 10 squelettes")
+	_verifier(definition["recompense"] == {"niveaux": 1, "experience": 0}, "récompense : 1 niveau")
+	for quete in Catalogue.lister_quetes():
+		var textes: Dictionary = quete["textes"]
+		_verifier(["proposition", "en_cours", "a_rendre", "terminee"].all(
+			func(cle): return String(textes.get(cle, "")) != ""), "%s : les 4 textes" % quete["id"])
+
+
+func _tester_deroule() -> void:
+	var joueur := Joueur.new()
+	var p: Personnage = joueur.personnage
+	var quetes: GestionnaireQuetes = joueur.quetes
+	_verifier(quetes.situation(QUETE) == "a_donner", "au départ : à donner")
+	_verifier(not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1, "rien à rendre : pas de récompense")
+	_tuer(quetes, 3)
+	_verifier(quetes.accepter(QUETE) and quetes.situation(QUETE) == "en_cours"
+		and quetes.progres(QUETE) == 0, "tués avant d'accepter : ne comptent pas (0 / 10)")
+	_verifier(not quetes.accepter(QUETE), "pas acceptée deux fois")
+	_tuer(quetes, 2, "troll")
+	_verifier(quetes.progres(QUETE) == 0, "une autre famille ne compte pas")
+	_tuer(quetes, 9)
+	_verifier(quetes.progres(QUETE) == 9 and not quetes.rendre(QUETE, p) and p.obtenir_niveau() == 1,
+		"9 / 10 : pas de récompense")
+	p.ajouter_experience(500)  # ce que donnent les 10 squelettes
+	_tuer(quetes, 3)
+	_verifier(quetes.situation(QUETE) == "a_rendre" and quetes.progres(QUETE) == 10, "objectif atteint : 10 / 10")
+	var avant := _etat(p)
+	var niveau := p.obtenir_niveau()
+	var experience := p.obtenir_experience()
+	_verifier(quetes.rendre(QUETE, p) and p.obtenir_niveau() == niveau + 1
+		and p.obtenir_experience() == experience,
+		"rendue : %s -> %s (expérience gardée)" % [avant, _etat(p)])
+	_verifier(not quetes.rendre(QUETE, p) and not quetes.accepter(QUETE) and p.obtenir_niveau() == niveau + 1
+		and quetes.situation(QUETE) == "terminee", "une seule récompense")
+	joueur.free()
+
+
+func _tester_recompense_aux_bords() -> void:
+	var maximum := Catalogue.niveau_max()
+	for niveau in [maximum - 1, maximum]:
+		var joueur := Joueur.new()
+		joueur.personnage.definir_niveau(niveau)
+		joueur.quetes.accepter(QUETE)
+		_tuer(joueur.quetes, 10)
+		var rendue: bool = joueur.quetes.rendre(QUETE, joueur.personnage)
+		_verifier(rendue and joueur.personnage.obtenir_niveau() == maximum
+			and joueur.personnage.obtenir_experience() == 0 and joueur.quetes.situation(QUETE) == "terminee",
+			"depuis le niveau %d : terminée, %s" % [niveau, _etat(joueur.personnage)])
+		joueur.free()
+
+	var p := Personnage.new("Essai", 3)
+	p.ajouter_experience(299)
+	p.gagner_niveaux(1)
+	_verifier(p.obtenir_niveau() == 4 and p.obtenir_experience() == 299,
+		"299 / 300 puis un niveau offert : " + _etat(p))
+	# Un palier plus petit que le précédent : l'expérience reste dans la limite.
+	Catalogue.obtenir_palier(6)["seuil"] = Catalogue.obtenir_palier(5)["seuil"] + 100
+	p.gagner_niveaux(1)
+	_verifier(p.obtenir_niveau() == 5 and p.obtenir_experience() == 99,
+		"nouveau palier de 100 : " + _etat(p))
+	Catalogue.recharger()
+
+
+## Une seconde quête du même genre : une entrée de données, aucune ligne de code.
+func _tester_seconde_quete() -> void:
+	var entrees: Array = JSON.parse_string(FileAccess.get_file_as_string(Catalogue.CHEMIN_QUETES))
+	var seconde: Dictionary = entrees[0].duplicate(true)
+	seconde["id"] = "quete_essai"
+	seconde["titre"] = "Chasse au troll"
+	seconde["objectif"] = {"type": "tuer", "cible": "troll", "quantite": 3, "libelle": "Trolls tués"}
+	seconde["recompense"] = {"niveaux": 2, "experience": 30}
+	Catalogue._quetes["quete_essai"] = seconde
+
+	var joueur := Joueur.new()
+	var quetes: GestionnaireQuetes = joueur.quetes
+	quetes.accepter(QUETE)
+	quetes.accepter("quete_essai")
+	quetes.noter_mort("troll")
+	_tuer(quetes, 10)
+	_verifier(quetes.situation(QUETE) == "a_rendre" and quetes.situation("quete_essai") == "en_cours"
+		and quetes.progres("quete_essai") == 1, "deux quêtes à la fois, chacune sa cible : 1 / 3")
+	_tuer(quetes, 2, "troll")
+	_verifier(quetes.rendre("quete_essai", joueur.personnage) and joueur.personnage.obtenir_niveau() == 3
+		and joueur.personnage.obtenir_experience() == 30,
+		"seconde quête rendue : " + _etat(joueur.personnage))
+	_verifier(quetes.quete_du_donneur(seconde["donneur"]) == QUETE, "le donneur parle d'abord de celle à rendre")
+	joueur.free()
+	Catalogue.recharger()
+
+
+func _tester_sauvegarde() -> void:
+	# La partie du joueur, s'il y en a une, est remise en place après.
+	var chemin := Sauvegarde.CHEMIN_SAUVEGARDE
+	var partie := FileAccess.get_file_as_bytes(chemin) if FileAccess.file_exists(chemin) else PackedByteArray()
+	var sauvegarde := Sauvegarde.new()
+	for cas in [["a_donner", 0], ["en_cours", 3], ["a_rendre", 10], ["terminee", 10]]:
+		var joueur := Joueur.new()
+		if cas[0] != "a_donner":
+			joueur.quetes.accepter(QUETE)
+			_tuer(joueur.quetes, cas[1])
+		if cas[0] == "terminee":
+			joueur.quetes.rendre(QUETE, joueur.personnage)
+		sauvegarde.sauvegarder(Vector3.ZERO, joueur)
+		var relu := Joueur.new()
+		var reussite: bool = sauvegarde.charger(relu)["reussite"]
+		var niveau: int = relu.personnage.obtenir_niveau()
+		_verifier(reussite and relu.quetes.situation(QUETE) == cas[0] and relu.quetes.progres(QUETE) == cas[1],
+			"aller-retour %s : %s, %d / 10" % [cas[0], relu.quetes.situation(QUETE), relu.quetes.progres(QUETE)])
+		if cas[0] == "en_cours":
+			_tuer(relu.quetes, 7)
+			_verifier(relu.quetes.situation(QUETE) == "a_rendre", "le décompte reprend après chargement")
+		if cas[0] == "terminee":
+			_verifier(not relu.quetes.rendre(QUETE, relu.personnage) and relu.personnage.obtenir_niveau() == niveau,
+				"pas de seconde récompense après chargement")
+		joueur.free()
+		relu.free()
+	sauvegarde.free()
+	if partie.is_empty():
+		DirAccess.remove_absolute(chemin)
+	else:
+		FileAccess.open(chemin, FileAccess.WRITE).store_buffer(partie)

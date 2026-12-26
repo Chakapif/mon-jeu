@@ -23,6 +23,8 @@ extends RefCounted
 ##   Catalogue.niveau_max() / lister_niveaux() / obtenir_palier(niveau)
 ##   Catalogue.experience_requise(niveau) / experience_par_ennemi()
 ##       -> table des niveaux (data/niveaux.json).
+##   Catalogue.obtenir_quete(id) / lister_quetes() -> définitions des quêtes
+##       (data/quetes.json ; l'avancement est dans gestionnaire_quetes.gd).
 ##   Catalogue.lister_objets() / lister_sorts() / lister_pnjs() / lister_dialogues()
 ##       -> Array de Dictionary (toutes les entrées, lecture seule).
 ##   Catalogue.filtrer_objets(predicat) / filtrer_sorts(predicat) / filtrer_pnjs(predicat)
@@ -42,6 +44,7 @@ const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
 const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
 const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
+const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -49,6 +52,7 @@ static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
 static var _classes: Dictionary = {}
 static var _capacites: Dictionary = {}
+static var _quetes: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _experience_par_ennemi: int = 0
 static var _charge: bool = false
@@ -63,6 +67,7 @@ static func _assurer_chargement() -> void:
 	_dialogues = _charger_dialogues()
 	_classes = _charger_classes()
 	_capacites = _charger_capacites()
+	_quetes = _charger_quetes()
 	_charger_niveaux()
 	_charge = true
 
@@ -187,6 +192,20 @@ static func obtenir_capacite(id: String) -> Dictionary:
 static func lister_capacites() -> Array:
 	_assurer_chargement()
 	return _capacites.values()
+
+
+# ---------------------------------------------------------------------------
+# Quêtes
+# ---------------------------------------------------------------------------
+
+static func obtenir_quete(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _quetes.get(id, {})
+
+
+static func lister_quetes() -> Array:
+	_assurer_chargement()
+	return _quetes.values()
 
 
 # ---------------------------------------------------------------------------
@@ -322,6 +341,29 @@ static func _charger_capacites() -> Dictionary:
 		if entree.has("degats"):
 			entree["degats"] = int(c.degats)
 		dict[c.id] = entree
+	return dict
+
+
+static func _charger_quetes() -> Dictionary:
+	var dict := {}
+	for q in _lire_json(CHEMIN_QUETES):
+		dict[q.id] = {
+			"id": q.id,
+			"titre": q.titre,
+			"description": q.description,
+			"donneur": q.donneur,
+			"objectif": {
+				"type": q.objectif.type,
+				"cible": q.objectif.cible,
+				"quantite": int(q.objectif.quantite),
+				"libelle": q.objectif.libelle,
+			},
+			"recompense": {
+				"niveaux": int(q.recompense.get("niveaux", 0)),
+				"experience": int(q.recompense.get("experience", 0)),
+			},
+			"textes": q.textes,
+		}
 	return dict
 
 
