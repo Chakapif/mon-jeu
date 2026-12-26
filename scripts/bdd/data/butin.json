@@ -1,6 +1,8 @@
 {
 	"_note": "PROVISOIRE : a regler par le game designer (issues #9, #10, #12).",
 	"cases_sac": 24,
+	"cuivre_par_argent": 100,
+	"argent_par_or": 100,
 	"portee_fouille": 2.5,
 	"duree_cadavre_butin": 45,
 	"duree_cadavre_fouille": 8,
@@ -21,7 +23,7 @@
 		{"objet": "potion_mana", "poids": 1}
 	],
 	"pieces": [
-		{"objet": "piece", "poids": 1, "quantite": [3, 12]}
+		{"objet": "piece", "poids": 1, "quantite": [30, 120]}
 	],
 	"objets_des_modeles": {
 		"Skeleton_Blade": "epee",

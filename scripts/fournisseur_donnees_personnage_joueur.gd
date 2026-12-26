@@ -76,8 +76,9 @@ func _detail(objet: Dictionary) -> String:
 	return "\n".join(lignes)
 
 
-func obtenir_bourse() -> Dictionary:
-	return {"pieces": _joueur.inventaire.pieces, "cases": int(Catalogue.reglages_butin().get("cases_sac", 0))}
+## La bourse, en cuivre.
+func obtenir_bourse() -> int:
+	return _joueur.inventaire.pieces
 
 
 ## Le sac et l'équipement gardent des identifiants. Un identifiant absent du

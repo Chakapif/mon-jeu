@@ -123,6 +123,12 @@
   },
   "objets_des_modeles": {
    "type": "object"
+  },
+  "cuivre_par_argent": {
+   "type": "integer"
+  },
+  "argent_par_or": {
+   "type": "integer"
   }
  },
  "required": [
@@ -136,7 +142,9 @@
   "armures",
   "potions",
   "pieces",
-  "objets_des_modeles"
+  "objets_des_modeles",
+  "cuivre_par_argent",
+  "argent_par_or"
  ],
  "additionalProperties": false
 }

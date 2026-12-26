@@ -41,6 +41,7 @@ signal objet_utilise(cle: String)
 ## Émis quand un panneau (journal, sac, profil) s'ouvre : la carte peut se fermer.
 signal panneau_ouvert_change
 
+const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
@@ -93,6 +94,8 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 ## pas par ici). Voir fournisseur_donnees_personnage.gd pour le contrat.
 var fournisseur_donnees: FournisseurDonneesPersonnage
 
+var _bourse: Control  # en bas à gauche du sac
+
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
 
@@ -120,6 +123,7 @@ func _ready() -> void:
 
 	grille_objets.utilise.connect(objet_utilise.emit)
 	_rendre_journal_defilable()
+	_ajouter_bourse()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -262,10 +266,19 @@ func rafraichir_sac() -> void:
 		_peupler_profil()
 
 
+func _ajouter_bourse() -> void:
+	_bourse = AffichageMonnaie.new()
+	_bourse.name = "Bourse"
+	_bourse.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	_bourse.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	grille_objets.get_parent().add_child(_bourse)
+
+
 func _peupler_sac() -> void:
 	var objets := fournisseur_donnees.obtenir_inventaire()
 	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
 	grille_objets.afficher(objets, cases)
+	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
 	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [objets.size(), cases]
 
 

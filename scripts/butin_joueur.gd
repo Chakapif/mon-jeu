@@ -103,7 +103,7 @@ func fouiller(corps: Node3D) -> bool:
 	var quantite: int = trouve["quantite"]
 	if trouve["id"] == Butin.MONNAIE:
 		_donnees.inventaire.gagner_pieces(quantite)
-		message("+%d pièce(s)" % quantite, Color(1.0, 0.85, 0.3))
+		message("+ " + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
 	else:
 		if not _donnees.inventaire.ramasser(cle, quantite):
 			message("Sac plein : %s reste sur le corps" % objet["nom"], Color(1.0, 0.5, 0.4))

@@ -4,6 +4,7 @@ extends SceneTree
 
 const Butin := preload("res://scripts/butin.gd")
 const Joueur := preload("res://scripts/joueur.gd")
+const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 
 var _nb := 0
 var _echecs := 0
@@ -156,9 +157,18 @@ func _tester_base() -> void:
 
 	var rare := Catalogue.obtenir_objet(Butin.cle("epee", "rare"))
 	_verifier(rare["degats"] == 16 and rare["nom"] == "Épée" and rare["rarete"] == "rare", "épée rare : 10 dégâts + 60 %")
-	_verifier(Butin.prix("epee") == 40 and Butin.prix("epee:epique") == 88, "prix selon la rareté")
+	_verifier(Butin.prix("epee") == 400 and Butin.prix("epee:epique") == 880, "prix selon la rareté")
 	_verifier(Butin.objet_possede("hache:rare", 2) == {"id": "hache", "rarete": "rare", "quantite": 2}, "forme d'un objet possédé")
 	_verifier(Butin.tirer([{"objet": "potion_vie", "poids": 1}], rng)["rarete"] == "commun", "une potion est toujours commune")
+
+	for cas in [[0, 0, 0, 0], [99, 0, 0, 99], [100, 0, 1, 0], [10000, 1, 0, 0], [12345, 1, 23, 45]]:
+		var parts := Butin.monnaie(cas[0])
+		var affichage := AffichageMonnaie.new()
+		affichage.afficher(cas[0])
+		var lus: Array = ["or", "argent", "cuivre"].map(func(s: String) -> int: return int(affichage.get_node(s).text))
+		_verifier(parts == {"or": cas[1], "argent": cas[2], "cuivre": cas[3]} and lus == cas.slice(1),
+			"%d cuivre : %d or, %d argent, %d cuivre" % [cas[0], lus[0], lus[1], lus[2]])
+		affichage.free()
 
 	var joueur := Joueur.new()
 	var sac: Inventaire = joueur.inventaire

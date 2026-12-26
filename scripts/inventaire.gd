@@ -22,7 +22,7 @@ var _objets: Dictionary = {}
 ## Émis quand le contenu du sac ou de la bourse change.
 signal change
 
-## La bourse : les pièces ne prennent pas de case.
+## La bourse, en cuivre (voir Butin.monnaie) : elle ne prend pas de case.
 var pieces: int = 0
 
 
