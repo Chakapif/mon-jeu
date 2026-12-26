@@ -3,29 +3,41 @@
 ## =============================================================================
 ## Deux choses séparées :
 ##   - les sorts CONNUS (appris un jour, pour toujours) ;
-##   - la BARRE (4 emplacements), qui ne fait que pointer vers des sorts
+##   - la BARRE (4 emplacements par défaut, la classe peut en donner plus : voir
+##     classes.json), qui ne fait que pointer vers des sorts
 ##     déjà connus. Un sort ne peut occuper qu'UN SEUL emplacement à la fois.
 ##
 ## Générique (joueur ou PNJ) : réutilisable tel quel.
 class_name CarnetSorts
 extends RefCounted
 
-const NOMBRE_EMPLACEMENTS_BARRE := 4
+const EMPLACEMENTS_PAR_DEFAUT := 4
 
 ## Émis quand les sorts connus ou la barre changent.
-signal contenu_change
+signal change
 
 ## String (id du sort) -> Sort
 var _sorts_connus: Dictionary = {}
 
-## 4 cases ; chacune contient l'id d'un sort connu, ou "" si vide.
+## Chaque case contient l'id d'un sort connu, ou "" si vide.
 var _barre: Array = ["", "", "", ""]
+
+
+## Fixe le nombre de cases. Les cases gardées ne bougent pas ; en réduisant,
+## celles de la fin disparaissent (les sorts restent connus).
+func definir_nombre_emplacements(nombre: int) -> void:
+	var avant := _barre.size()
+	_barre.resize(maxi(nombre, 0))
+	for i in range(avant, _barre.size()):
+		_barre[i] = ""
+	if _barre.size() != avant:
+		change.emit()
 
 
 ## Apprend [param sort] (ou le remplace si son id était déjà connu).
 func apprendre_sort(sort: Sort) -> void:
 	_sorts_connus[sort.id] = sort
-	contenu_change.emit()
+	change.emit()
 
 
 func connait(id_sort: String) -> bool:
@@ -42,35 +54,35 @@ func obtenir_sorts_connus() -> Array:
 	return _sorts_connus.values()
 
 
-## Place [param id_sort] dans [param emplacement] (0 à 3). Refuse si :
+## Place [param id_sort] dans [param emplacement] (à partir de 0). Refuse si :
 ## l'emplacement est hors limites, le sort n'est pas connu, ou le sort est
 ## déjà placé dans un AUTRE emplacement de la barre (jamais deux fois).
 func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
-	if emplacement < 0 or emplacement >= NOMBRE_EMPLACEMENTS_BARRE:
+	if emplacement < 0 or emplacement >= _barre.size():
 		push_warning("carnet_sorts.gd : emplacement de barre invalide (%d)" % emplacement)
 		return false
 
 	if not connait(id_sort):
 		return false
 
-	for i in range(NOMBRE_EMPLACEMENTS_BARRE):
+	for i in range(_barre.size()):
 		if i != emplacement and _barre[i] == id_sort:
 			return false
 
 	_barre[emplacement] = id_sort
-	contenu_change.emit()
+	change.emit()
 	return true
 
 
 ## Vide un emplacement de la barre (sans effet s'il l'était déjà, ou si
 ## l'emplacement est hors limites).
 func retirer_de_la_barre(emplacement: int) -> void:
-	if emplacement >= 0 and emplacement < NOMBRE_EMPLACEMENTS_BARRE:
+	if emplacement >= 0 and emplacement < _barre.size():
 		_barre[emplacement] = ""
-		contenu_change.emit()
+		change.emit()
 
 
-## Copie des 4 cases, dans l'ordre (ex. pour affichage).
+## Copie des cases, dans l'ordre (ex. pour affichage).
 func obtenir_barre() -> Array:
 	return _barre.duplicate()
 
@@ -99,9 +111,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 				continue
 			apprendre_sort(Sort.depuis_dictionnaire(capacite))
 
-	_barre = ["", "", "", ""]
+	_barre.fill("")
 	var barre_brute = donnees.get("barre", [])
 	if typeof(barre_brute) == TYPE_ARRAY:
-		for i in range(mini(barre_brute.size(), NOMBRE_EMPLACEMENTS_BARRE)):
+		for i in range(mini(barre_brute.size(), _barre.size())):
 			placer_dans_barre(i, String(barre_brute[i]))
-	contenu_change.emit()
+	change.emit()

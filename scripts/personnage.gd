@@ -65,7 +65,7 @@ func _init(nom: String = "Personnage", niveau: int = 1, pv_max: int = 20, mana_m
 	equipement = Equipement.new()
 	sorts = CarnetSorts.new()
 	_nom = nom
-	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
+	_niveau = _borner_niveau(niveau)
 	_points_de_vie_max = maxi(pv_max, 1)
 	_points_de_vie = _points_de_vie_max
 	_mana_max = maxi(mana_max, 0)
@@ -82,6 +82,7 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 		return Personnage.new(nom, niveau)
 	var perso := Personnage.new(nom, niveau, classe["points_de_vie"], classe["mana"])
 	perso._classe = id_classe
+	perso._dimensionner_barre()
 	perso.apprendre_capacites_de_classe()
 	return perso
 
@@ -90,6 +91,12 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 
 func obtenir_classe() -> String:
 	return _classe
+
+
+# Le nombre de cases de la barre vient de la classe.
+func _dimensionner_barre() -> void:
+	sorts.definir_nombre_emplacements(int(Catalogue.obtenir_classe(_classe).get(
+		"emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)))
 
 
 ## Apprend les capacités de la classe qui manquent encore et les range dans
@@ -126,9 +133,17 @@ func obtenir_niveau() -> int:
 ## Fixe le niveau directement (chargement, mise au point) : borné à la table,
 ## sans appliquer les gains de montée de niveau.
 func definir_niveau(niveau: int) -> void:
-	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
+	_niveau = _borner_niveau(niveau)
 	niveau_change.emit(_niveau)
 	_definir_experience(_experience)
+
+
+# Table des niveaux illisible : ne jamais faire perdre de niveau.
+static func _borner_niveau(niveau: int) -> int:
+	var plafond := Catalogue.niveau_max()
+	if Catalogue.table_abimee("niveaux"):
+		plafond = maxi(plafond, niveau)
+	return clampi(niveau, 1, maxi(plafond, 1))
 
 
 # --- Expérience --------------------------------------------------------
@@ -154,6 +169,17 @@ func ajouter_experience(montant: int) -> void:
 	_definir_experience(_experience)
 
 
+## Fait monter de [param nombre] niveaux (récompense de quête), avec les gains de
+## chaque palier. L'expérience déjà acquise est gardée, dans la limite du
+## nouveau palier. Sans effet au niveau maximum.
+func gagner_niveaux(nombre: int) -> void:
+	for i in nombre:
+		if _niveau >= Catalogue.niveau_max():
+			break
+		_monter_de_niveau()
+		_definir_experience(_experience)
+
+
 func _monter_de_niveau() -> void:
 	_niveau += 1
 	var palier := Catalogue.obtenir_palier(_niveau)
@@ -167,7 +193,10 @@ func _monter_de_niveau() -> void:
 
 # Toujours entre 0 et le seuil suivant (exclu), et 0 au niveau maximum.
 func _definir_experience(valeur: int) -> void:
-	_experience = clampi(valeur, 0, maxi(obtenir_experience_requise() - 1, 0))
+	if Catalogue.table_abimee("niveaux") and obtenir_experience_requise() == 0:
+		_experience = maxi(valeur, 0)
+	else:
+		_experience = clampi(valeur, 0, maxi(obtenir_experience_requise() - 1, 0))
 	experience_change.emit(_experience, obtenir_experience_requise())
 
 
@@ -275,13 +304,15 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(donnees_equipement) == TYPE_DICTIONARY:
 		equipement.charger_dictionnaire(donnees_equipement)
 
+	# Avant les sorts : la classe fixe le nombre de cases à remplir.
+	_classe = String(donnees.get("classe", _classe))
+	_dimensionner_barre()
+
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
 		sorts.charger_dictionnaire(donnees_sorts)
 
-	# Une sauvegarde d'avant les classes n'a pas ce champ : on garde la classe
-	# actuelle et on lui redonne ses capacités.
-	if donnees.has("classe"):
-		_classe = String(donnees["classe"])
-	else:
-		apprendre_capacites_de_classe()
+	# Une partie enregistrée avant un ajout à la classe (ou avant les classes,
+	# auquel cas la classe actuelle est gardée) reçoit ce qui lui manque, dans
+	# ses cases vides.
+	apprendre_capacites_de_classe()

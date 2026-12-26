@@ -65,9 +65,8 @@ extends RefCounted
 
 ## Le fournisseur émet ces signaux quand les données changent ; le HUD relit
 ## alors ce qui est affiché. Un fournisseur aux données fixes n'émet rien.
+## (Le sac et le journal sont raccordés ailleurs : butin_joueur.gd et main.gd.)
 signal profil_change
-signal inventaire_change
-signal quetes_change
 signal sorts_change
 
 func obtenir_identite() -> Dictionary:

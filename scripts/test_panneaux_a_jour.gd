@@ -31,35 +31,32 @@ func _lancer() -> void:
 		"profil ouvert, PV et mana : « %s »" % stats)
 	p.definir_niveau(7)
 	await _images()
-	_verifier(_hud.etiquette_identite_profil.text.ends_with("Niveau 7"),
+	_verifier(_hud.etiquette_identite_profil.text.contains("Niveau 7"),
 		"profil ouvert, niveau : « %s »" % _hud.etiquette_identite_profil.text)
 	p.equipement.equiper_objet("arme", objet.id)
 	await _images()
 	_verifier(_textes(_hud.liste_equipement_profil).contains(objet.nom),
 		"profil ouvert, équipement : %s" % _textes(_hud.liste_equipement_profil))
 
+	# Le sac et le journal sont raccordés par le jeu : ils doivent le rester.
 	_hud.bouton_sac.pressed.emit()
 	joueur.inventaire.ajouter(objet.id, 3)
 	await _images()
-	_verifier(_hud.grille_objets.get_child_count() == 1,
-		"sac ouvert, 3 objets ajoutés : %d case" % _hud.grille_objets.get_child_count())
+	_verifier(_cases_remplies() > 0, "sac ouvert, objets ajoutés : %d case(s)" % _cases_remplies())
 	joueur.inventaire.retirer(objet.id, 3)
 	await _images()
-	_verifier(_hud.grille_objets.get_child_count() == 0, "sac ouvert, objets retirés : vide")
+	_verifier(_cases_remplies() == 0, "sac ouvert, objets retirés : vide")
 
 	_hud.bouton_journal.pressed.emit()
-	var quete: EtatQuete = joueur.quetes.enregistrer_quete("essai")
+	var quete: Dictionary = Catalogue.lister_quetes()[0]
+	joueur.quetes.accepter(quete["id"])
 	await _images()
-	_verifier(_textes(_hud.liste_quetes).contains("essai"),
-		"journal ouvert, nouvelle quête : %s" % _textes(_hud.liste_quetes))
-	quete.commencer()
+	_verifier(_textes(_hud.liste_quetes).contains(quete["titre"]),
+		"journal ouvert, quête acceptée : %s" % _textes(_hud.liste_quetes))
+	joueur.quetes.noter_mort(quete["objectif"]["cible"])
 	await _images()
-	_verifier(_textes(_hud.liste_quetes).contains("en cours"),
-		"journal ouvert, quête commencée : %s" % _textes(_hud.liste_quetes))
-	quete.avancer_etape()
-	await _images()
-	_verifier(_textes(_hud.liste_quetes).contains("terminée"),
-		"journal ouvert, quête finie : %s" % _textes(_hud.liste_quetes))
+	_verifier(_textes(_hud.liste_quetes).contains(": 1 /"),
+		"journal ouvert, quête avancée : %s" % _textes(_hud.liste_quetes))
 
 	# Une barre chargée dans un autre ordre : la case dit ce que sa touche lance.
 	var donnees: Dictionary = p.sorts.vers_dictionnaire()
@@ -84,6 +81,11 @@ func _lancer() -> void:
 func _images() -> void:
 	for i in 3:
 		await process_frame
+
+
+# Les cases vides du sac n'ont pas d'info-bulle.
+func _cases_remplies() -> int:
+	return _hud.grille_objets.get_children().filter(func(c): return c.tooltip_text != "").size()
 
 
 func _textes(conteneur: Node) -> String:

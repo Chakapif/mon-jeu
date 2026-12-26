@@ -6,6 +6,9 @@
 ## pas d'affichage) : juste les données, et la règle qui doit rester vraie
 ## quoi qu'il arrive : la récompense ne peut être donnée qu'UNE SEULE FOIS.
 ##
+## Une quête répétable recommence une fois rendue (recommencer) : la règle vaut
+## alors pour chaque cycle, et fois_rendue les compte.
+##
 ## C'est pour ça que recompense_donnee est un champ à part de statut : on
 ## ne devine jamais "récompense déjà donnée" en comparant autre chose, on le
 ## LIT directement.
@@ -14,14 +17,12 @@ extends RefCounted
 
 enum Statut { NON_COMMENCEE, EN_COURS, TERMINEE }
 
-## Émis quand le statut ou l'étape change.
-signal contenu_change
-
 var id: String
 var nombre_etapes: int
 var etape_actuelle: int = 0
 var statut: Statut = Statut.NON_COMMENCEE
 var recompense_donnee: bool = false
+var fois_rendue: int = 0
 
 
 ## [param id_quete] : identifiant unique (ex. "trouver_champignons").
@@ -36,7 +37,6 @@ func _init(id_quete: String, nombre_etapes_quete: int = 1) -> void:
 func commencer() -> void:
 	if statut == Statut.NON_COMMENCEE:
 		statut = Statut.EN_COURS
-		contenu_change.emit()
 
 
 ## Fait progresser la quête d'une étape. Passe automatiquement à TERMINEE
@@ -48,7 +48,6 @@ func avancer_etape() -> void:
 	etape_actuelle = mini(etape_actuelle + 1, nombre_etapes)
 	if etape_actuelle >= nombre_etapes:
 		statut = Statut.TERMINEE
-	contenu_change.emit()
 
 
 func est_terminee() -> bool:
@@ -68,6 +67,13 @@ func donner_recompense() -> bool:
 	return true
 
 
+## Remet l'avancement à zéro pour un nouveau cycle. fois_rendue est gardé.
+func recommencer() -> void:
+	statut = Statut.NON_COMMENCEE
+	etape_actuelle = 0
+	recompense_donnee = false
+
+
 func vers_dictionnaire() -> Dictionary:
 	return {
 		"id": id,
@@ -75,6 +81,7 @@ func vers_dictionnaire() -> Dictionary:
 		"etape_actuelle": etape_actuelle,
 		"statut": statut,
 		"recompense_donnee": recompense_donnee,
+		"fois_rendue": fois_rendue,
 	}
 
 
@@ -87,4 +94,6 @@ static func depuis_dictionnaire(donnees: Dictionary) -> EtatQuete:
 	quete.etape_actuelle = int(donnees.get("etape_actuelle", 0))
 	quete.statut = int(donnees.get("statut", Statut.NON_COMMENCEE)) as Statut
 	quete.recompense_donnee = bool(donnees.get("recompense_donnee", false))
+	# Une sauvegarde d'avant ce champ : une récompense donnée vaut une fois rendue.
+	quete.fois_rendue = int(donnees.get("fois_rendue", 1 if quete.recompense_donnee else 0))
 	return quete

@@ -118,7 +118,7 @@ Les contrôles versionnés dans le dépôt sont décrits au §12.
 
 ### Petits points notés pour plus tard (non bloquants)
 - Léger espace entre le chevalier et les murs du château, à l'intérieur.
-- `Walking_A` ne se joue presque jamais : `vitesse = 5.0` dépasse toujours `SEUIL_COURSE = 3.0` (issue #2).
+- `Walking_A` ne se joue presque jamais : `vitesse = 10.0` dépasse toujours `SEUIL_COURSE = 3.0` (issue #2).
 - La caméra se rapproche brusquement quand un tronc passe derrière le joueur (issue #3). Piste : mettre les arbres sur un calque de collision à part.
 - Houppiers des 450 arbres interpénétrés à l'échelle ×2 : **assumé**, ne pas « corriger » sans demande.
 - Le relief se voit-il bien ? ❓ (issue #4 toujours ouverte).
@@ -188,7 +188,7 @@ Player (CharacterBody3D, player.gd, capsule r=0.35 h=1.7)
 ├── CombatJoueur (combat_joueur.gd)
 └── Progression (progression_joueur.gd)
 ```
-- `player.gd` : vitesse 5 m/s, saut 7.5, gravité 18. Animations `Idle_A`, `Walking_A`, `Running_A`, `Jump_Full_Short`. Seul le nœud `Knight` tourne ; le pas chassé ne l'oriente pas.
+- `player.gd` : vitesse 10 m/s, saut 7.5, gravité 18. Animations `Idle_A`, `Walking_A`, `Running_A`, `Jump_Full_Short`. Seul le nœud `Knight` tourne ; le pas chassé ne l'oriente pas.
 - `camera_rig.gd` : pivot A/D (2,5 rad/s), clic droit, zoom de 2 à 8 m, pitch de −60° à +20°.
 
 ### Combat
@@ -218,7 +218,7 @@ Réglages provisoires (variables `@export`, issue #11) :
 | Temps entre deux coups | 1,6 s | 0,8 s |
 | Délai avant l'impact | 0,6 s | 0,6 s |
 | Portée | 1,6 m | 2,4 m |
-| Vitesse | 3,5 m/s | 5 m/s |
+| Vitesse | 7 m/s | 10 m/s |
 | Repérage | 15 m | — |
 
 Les animations de combat sont copiées par `animations_kaykit.gd` depuis les `.glb` du chevalier et de `Skeleton_Warrior.glb`.
