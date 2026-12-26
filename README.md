@@ -48,4 +48,5 @@ assets CC0 n'impose rien sur le code.
 
 Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
 
-Déplacement : W/A/S/D, Espace pour sauter, clic droit maintenu pour tourner la caméra, molette pour zoomer.
+Déplacement : W/S pour avancer et reculer, Q/E pour les pas de côté, A/D pour faire pivoter la caméra, Espace pour sauter, clic droit maintenu pour tourner la caméra, molette pour zoomer.
+Interface : B (sac), C (profil), J (journal), 1 à 4 (sorts), Échap (fermer).

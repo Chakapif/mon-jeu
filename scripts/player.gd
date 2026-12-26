@@ -3,18 +3,21 @@ extends CharacterBody3D
 ## player.gd — Étape 1.4 : saut + animations KayKit
 ## =========================================================================
 ## - Déplacement horizontal relatif à la caméra (étape 1.3, inchangé)
-## - Gravité simple + saut avec Espace (touche physique KEY_SPACE),
-##   uniquement au sol et sur appui (front montant), pas de double saut
-## - Le corps Player ne tourne JAMAIS ; seul Knight.rotation.y s'oriente
+## - Gravité simple + saut avec l'action "sauter", uniquement au sol et sur
+##   appui (front montant via Input.is_action_just_pressed), pas de double saut
+## - Le corps Player ne tourne JAMAIS ; seul Knight.rotation.y s'oriente,
+##   et UNIQUEMENT sous l'effet de "avancer"/"reculer" (pas chassé exclu,
+##   voir point 6 de _physics_process)
 ## - Animations KayKit chargées depuis les .glb séparés et appliquées au
 ##   Skeleton3D de Knight (Idle_A, Walking_A, Running_A, Jump_Full_Short)
 ##
-## Touches physiques (clavier suisse QWERTZ) :
-##   KEY_W = position W (touche Z du QWERTZ)  -> avancer
-##   KEY_S = position S                        -> reculer
-##   KEY_A = position A                        -> gauche
-##   KEY_D = position D                        -> droite
-##   KEY_SPACE = barre espace                  -> sauter
+## Actions de la table d'entrées (project.godot [input], codes physiques,
+## donc indépendantes de la disposition clavier QWERTZ/QWERTY) :
+##   "avancer" / "reculer"                -> axe avant/arrière (W/S), oriente le chevalier
+##   "pas_gauche" / "pas_droite"          -> pas chassé latéral (Q/E), N'oriente PAS le chevalier
+##   "sauter"                              -> barre espace
+## Le pivot clavier (A/D, "pivoter_gauche"/"pivoter_droite") ne concerne pas
+## ce script : il tourne la caméra, voir camera_rig.gd.
 
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
@@ -49,7 +52,6 @@ const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
 @onready var camera: Camera3D = $CameraPivot/PitchPivot/SpringArm3D/Camera3D
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 
-var _espace_precedent := false      # pour détecter le front montant de KEY_SPACE
 var _animation_courante := ""       # évite de relancer la même animation
 
 func _ready() -> void:
@@ -62,28 +64,19 @@ func _physics_process(delta: float) -> void:
 	# --- 1) Saut + gravité ------------------------------------------------
 	# IMPORTANT : si le saut démarre, on ne remet PAS velocity.y à 0 dans la
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
-	var espace := Input.is_physical_key_pressed(KEY_SPACE)
 	if is_on_floor():
-		if espace and not _espace_precedent:
+		if Input.is_action_just_pressed("sauter"):
 			velocity.y = force_saut
 		else:
 			velocity.y = 0.0
 	else:
 		velocity.y -= gravite * delta
-	_espace_precedent = espace
 
-	# --- 2) Lecture des touches ZQSD (positions physiques) ----------------
-	var input_x := 0.0
-	if Input.is_physical_key_pressed(KEY_D):
-		input_x += 1.0
-	if Input.is_physical_key_pressed(KEY_A):
-		input_x -= 1.0
-
-	var input_y := 0.0
-	if Input.is_physical_key_pressed(KEY_W):
-		input_y += 1.0
-	if Input.is_physical_key_pressed(KEY_S):
-		input_y -= 1.0
+	# --- 2) Lecture des actions de déplacement (table d'entrées) ----------
+	# input_avant : axe avant/arrière (W/S) -> oriente le chevalier.
+	# input_lateral : pas chassé (Q/E) -> déplace SANS orienter le chevalier.
+	var input_avant := Input.get_axis("reculer", "avancer")
+	var input_lateral := Input.get_axis("pas_gauche", "pas_droite")
 
 	# --- 3) Base horizontale de la caméra en espace GLOBAL ----------------
 	var cam_basis := camera.global_basis
@@ -99,7 +92,15 @@ func _physics_process(delta: float) -> void:
 		right = right.normalized()
 
 	# --- 4) Direction de déplacement relative à la caméra -----------------
-	var direction := right * input_x + forward * input_y
+	# direction_face : composante avant/arrière SEULE, sert uniquement à
+	# orienter le chevalier (point 6). Le pas chassé n'y participe jamais.
+	var direction_face := forward * input_avant
+	if direction_face.length_squared() > 0.0:
+		direction_face = direction_face.normalized()
+
+	# direction : mouvement complet (avant/arrière + latéral), normalisé
+	# pour ne pas aller plus vite en diagonale.
+	var direction := forward * input_avant + right * input_lateral
 	if direction.length_squared() > 0.0:
 		direction = direction.normalized()
 
@@ -108,8 +109,10 @@ func _physics_process(delta: float) -> void:
 	velocity.z = direction.z * vitesse
 
 	# --- 6) Orientation du chevalier (Knight uniquement) ------------------
-	if direction.length_squared() > 0.0:
-		var cible := atan2(direction.x, direction.z) + decalage_orientation
+	# Pilotée UNIQUEMENT par direction_face : un pas chassé pur (Q ou E
+	# seul) laisse knight.rotation.y strictement inchangé.
+	if direction_face.length_squared() > 0.0:
+		var cible := atan2(direction_face.x, direction_face.z) + decalage_orientation
 		knight.rotation.y = lerp_angle(
 			knight.rotation.y, cible, clampf(vitesse_rotation * delta, 0.0, 1.0)
 		)

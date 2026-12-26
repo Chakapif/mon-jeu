@@ -13,6 +13,9 @@ extends Node3D
 ##   - Clic droit MAINTENU   : capture la souris + rotation yaw/pitch
 ##   - Clic droit RELÂCHÉ    : libère la souris (MOUSE_MODE_VISIBLE)
 ##   - Molette HAUT / BAS    : zoom (spring_length borné entre 2.0 et 8.0)
+##   - A / D ("pivoter_gauche"/"pivoter_droite") : pivot yaw au clavier,
+##     continu tant que la touche est maintenue, actif EN MÊME TEMPS que
+##     le clic droit (les deux pilotent rotation.y, voir _process)
 ##
 ## Le Player (CharacterBody3D) ne tourne JAMAIS : seule CameraPivot tourne
 ## en yaw autour du joueur.
@@ -24,6 +27,7 @@ extends Node3D
 @export var zoom_min: float = 2.0               # longueur minimale du bras
 @export var zoom_max: float = 8.0               # longueur maximale du bras
 @export var zoom_pas: float = 0.5               # pas de zoom par cran de molette
+@export var vitesse_pivot_clavier: float = 2.5  # radians/s, pivot A/D ("pivoter_*")
 
 @onready var pitch_pivot: Node3D = $PitchPivot
 @onready var spring_arm: SpringArm3D = $PitchPivot/SpringArm3D
@@ -46,6 +50,14 @@ func _notification(what: int) -> void:
 	# Sécurité : si la fenêtre perd le focus (Alt+Tab, etc.), on libère la souris.
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _process(delta: float) -> void:
+	# Pivot clavier (A/D) : fait tourner tout le rig en yaw, comme un
+	# glissement de souris en continu. Indépendant du clic droit : les
+	# deux s'additionnent sur rotation.y s'ils sont utilisés ensemble.
+	var pivot := Input.get_axis("pivoter_gauche", "pivoter_droite")
+	if pivot != 0.0:
+		rotation.y -= pivot * vitesse_pivot_clavier * delta
 
 func _unhandled_input(event: InputEvent) -> void:
 	# --- 1) Boutons de la souris : clic droit (capture) + molette (zoom) ---

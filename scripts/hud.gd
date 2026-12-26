@@ -16,16 +16,13 @@ extends CanvasLayer
 ##          $Hud.definir_fournisseur_donnees(MonVraiFournisseur.new())
 ##      (contrat détaillé dans fournisseur_donnees_personnage.gd)
 ##
-## CLAVIER (codes PHYSIQUES, donc indépendants du clavier QWERTZ suisse) :
-##   B      -> ouvre/ferme le sac
-##   J      -> ouvre/ferme le journal de quête
-##   C      -> ouvre/ferme le profil du personnage
-##   Échap  -> ferme tout
-##   1 à 4  -> déclenchent les emplacements de la barre de sorts
-## Le projet n'a pas encore de table d'actions nommées (InputMap). Dès
-## qu'elle existera, remplacer dans _unhandled_key_input() les comparaisons
-## sur `physical_keycode` par des `Input.is_action_just_pressed("...")`,
-## en gardant bien les actions mappées sur les codes physiques ci-dessus.
+## CLAVIER (touches PHYSIQUES, donc indépendantes du clavier QWERTZ suisse) :
+##   action "inventaire" (B) -> ouvre/ferme le sac
+##   action "profil" (C)     -> ouvre/ferme le profil du personnage
+##   action "pause" (Échap)  -> ferme tout
+##   J                       -> ouvre/ferme le journal de quête
+##   1 à 4                   -> déclenchent les emplacements de la barre de sorts
+## J et 1 à 4 n'ont pas d'action dans la table d'entrées (project.godot).
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
 ## touche 1-4) ET qu'il contient un sort. `index` va de 0 à 3. Un futur
@@ -235,7 +232,7 @@ func _declencher_emplacement_sort(index: int) -> void:
 		emplacements_sorts[index].declencher()
 
 
-## --- Clavier (codes physiques, voir note en tête de fichier) --------------
+## --- Clavier (voir note en tête de fichier) -------------------------------
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
@@ -244,19 +241,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not touche.pressed or touche.echo:
 		return
 
-	match touche.physical_keycode:
-		KEY_B:
-			_basculer_panneau(panneau_sac)
-			get_viewport().set_input_as_handled()
-		KEY_J:
-			_basculer_panneau(panneau_journal)
-			get_viewport().set_input_as_handled()
-		KEY_C:
-			_basculer_panneau(panneau_profil)
-			get_viewport().set_input_as_handled()
-		KEY_ESCAPE:
-			_fermer_tous_les_panneaux()
-			get_viewport().set_input_as_handled()
-		KEY_1, KEY_2, KEY_3, KEY_4:
-			_declencher_emplacement_sort(touche.physical_keycode - KEY_1)
-			get_viewport().set_input_as_handled()
+	if touche.is_action_pressed("inventaire"):
+		_basculer_panneau(panneau_sac)
+	elif touche.is_action_pressed("profil"):
+		_basculer_panneau(panneau_profil)
+	elif touche.is_action_pressed("pause"):
+		_fermer_tous_les_panneaux()
+	elif touche.physical_keycode == KEY_J:
+		_basculer_panneau(panneau_journal)
+	elif touche.physical_keycode >= KEY_1 and touche.physical_keycode <= KEY_4:
+		_declencher_emplacement_sort(touche.physical_keycode - KEY_1)
+	else:
+		return
+	get_viewport().set_input_as_handled()
