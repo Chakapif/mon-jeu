@@ -338,11 +338,11 @@ func _tester_quatre_contre_un() -> void:
 	_morts = 0
 	var temps := 0.0
 	while temps < 40.0 and _morts == 0 \
-			and _ennemis.any(func(e): return e.est_vivant()):
+			and _ennemis.any(func(e): return is_instance_valid(e) and e.est_vivant()):
 		await _cliquer()
 		await _attendre(0.1)
 		temps += 0.12
-	var vivants := _ennemis.filter(func(e): return e.est_vivant()).size()
+	var vivants := _ennemis.filter(func(e): return is_instance_valid(e) and e.est_vivant()).size()
 	_verifier(vivants == 0 and _morts == 0,
 		"quatre à la fois, sans bouger : %d survivant(s) après ~%.0f s, PV joueur %d / %d" % [
 		vivants, temps, _combat.stats.pv_courants, _combat.stats.pv_max])
