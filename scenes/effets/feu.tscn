@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="matiere"]
+shading_mode = 0
+albedo_color = Color(1.0, 0.45, 0.05, 1)
+
+[sub_resource type="SphereMesh" id="coeur"]
+material = SubResource("matiere")
+radius = 0.18
+height = 0.36
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="eclat"]
+material = SubResource("matiere")
+size = Vector3(0.108, 0.108, 0.108)
+
+[node name="EffetFeu" type="Node3D"]
+
+[node name="Coeur" type="MeshInstance3D" parent="."]
+mesh = SubResource("coeur")
+cast_shadow = 0
+
+[node name="Particules" type="CPUParticles3D" parent="."]
+amount = 24
+lifetime = 0.35
+local_coords = false
+cast_shadow = 0
+mesh = SubResource("eclat")
+emission_shape = 1
+emission_sphere_radius = 0.12
+spread = 180.0
+initial_velocity_min = 0.4
+initial_velocity_max = 0.8
+gravity = Vector3(0, 2.0, 0)
+scale_amount_min = 0.4
