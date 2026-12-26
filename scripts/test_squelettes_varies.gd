@@ -243,8 +243,8 @@ func _tester_placement() -> void:
 	_verifier(postes.size() > 30 and fautes.values().all(func(n): return n == 0),
 		"%d postes, fautes : %s" % [postes.size(), fautes])
 	_verifier(familles.size() >= 4, "variantes présentes dans le monde : %d" % familles.size())
-	_verifier(familles.keys().all(func(id): return Catalogue.obtenir_pnj(id)["attaque"].is_empty()),
-		"aucun tireur ni mage dans le monde (#68)")
+	_verifier(["squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre"].all(
+		func(id): return familles.has(id)), "archer et mages présents dans le monde")
 
 
 ## Rang des postes actuellement dans la scène.
@@ -306,7 +306,46 @@ func _tester_bulle() -> void:
 	_joueur.global_position = loin
 	await _images(200)
 	_verifier(lointain.vivant, "il revit après son délai, même joueur loin")
+	await _tester_engage(lointain, pres, loin)
 	_joueur.set_physics_process(true)
+
+
+## Bulle active : qui est ciblé, poursuit ou est suivi par un tir reste en
+## scène au-delà du rayon de sortie, puis repart une fois lâché. Le ciblage
+## lâche de lui-même à 40 m : son suivi est figé pour ce test.
+func _tester_engage(poste: RefCounted, pres: Vector3, loin: Vector3) -> void:
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	ciblage.set_process(false)
+	for cas in ["ciblé", "en poursuite", "visé par un tir"]:
+		_joueur.global_position = pres
+		await _images(90)
+		var noeud: Node3D = poste.noeud
+		noeud.set_physics_process(false)
+		var tir: Node3D = null
+		match cas:
+			"ciblé":
+				ciblage.choisir(noeud)
+			"en poursuite":
+				noeud._changer_etat(noeud.Etat.POURSUITE)
+			"visé par un tir":
+				tir = load("res://scripts/projectile.gd").new()
+				tir.cible = noeud
+				tir.add_to_group("projectiles_joueur")
+				_scene.add_child(tir)
+				tir.set_physics_process(false)
+		_joueur.global_position = loin
+		await _images(10)
+		_verifier(is_instance_valid(poste.noeud), "à 140 m, %s : il reste en scène" % cas)
+		match cas:
+			"ciblé":
+				ciblage.perdre()
+			"en poursuite":
+				noeud._changer_etat(noeud.Etat.REPOS)
+			"visé par un tir":
+				tir.free()
+		await _images(10)
+		_verifier(not is_instance_valid(poste.noeud), "à 140 m, plus %s : il est retiré" % cas)
+	ciblage.set_process(true)
 
 
 ## Raccord avec la grande carte (vue_carte.gd), si elle est là.

@@ -14,6 +14,10 @@
 [ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="9_minimap"]
 [ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="10_carte"]
 
+[ext_resource type="PackedScene" path="res://scenes/pnj_amical.tscn" id="9_pnj_amical"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue.tscn" id="10_dialogue"]
+[ext_resource type="Script" path="res://scripts/fenetre_marchand.gd" id="11_boutique"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
 sky_horizon_color = Color(0.67, 0.83, 0.96, 1)
@@ -71,11 +75,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="SqueletteGauche1" parent="Ennemis" instance=ExtResource("7_ennemi")]
 transform = Transform3D(0.1644, 0, -0.98639, 0, 1, 0, 0.98639, 0, 0.1644, 40.06, 0, -11.58)
-id_pnj = "squelette_bretteur"
+id_pnj = "squelette_arbaletrier"
 
 [node name="SqueletteGauche2" parent="Ennemis" instance=ExtResource("7_ennemi")]
 transform = Transform3D(0.1644, 0, -0.98639, 0, 1, 0, 0.98639, 0, 0.1644, 43.73, 0, -21.62)
-id_pnj = "squelette_hache_bouclier"
+id_pnj = "squelette_mage_feu"
 
 [node name="SqueletteDroite1" parent="Ennemis" instance=ExtResource("7_ennemi")]
 transform = Transform3D(0.1644, 0, -0.98639, 0, 1, 0, 0.98639, 0, 0.1644, 41.65, 0, -2.04)
@@ -87,3 +91,18 @@ id_pnj = "squelette_guerrier"
 
 [node name="BulleEnnemis" type="Node3D" parent="."]
 script = ExtResource("9_bulle")
+
+[node name="Pnjs" type="Node3D" parent="."]
+
+[node name="Maelle" parent="Pnjs" instance=ExtResource("9_pnj_amical")]
+transform = Transform3D(0.958, 0, -0.287, 0, 1, 0, 0.287, 0, 0.958, 1.8, 0, -6)
+id_pnj = "pnj_villageoise"
+
+[node name="Gaspard" parent="Pnjs" instance=ExtResource("9_pnj_amical")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 65, 0, -6)
+id_pnj = "pnj_marchand"
+
+[node name="Boutique" type="CanvasLayer" parent="."]
+script = ExtResource("11_boutique")
+
+[node name="Dialogue" parent="." instance=ExtResource("10_dialogue")]

@@ -78,6 +78,30 @@ poignards). Mourir ne fait rien perdre.
 gains que l'expérience. **Provisoire** : un squelette donne 1 niveau et revient
 après 60 s, pour tester vite.
 
+## Quêtes et dialogue
+
+Une quête est une **entrée de données** dans `scripts/bdd/data/quetes.json` :
+`titre`, `description`, `donneur` (identifiant d'un PNJ amical), `objectif`
+(`type` : seul `"tuer"` existe ; `cible` : la `famille` des victimes dans
+`pnjs.json` ; `quantite` ; `libelle`), `recompense` (`niveaux`, `experience`) et
+les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
+quête de plus du même genre ne demande aucune ligne de code.
+
+- Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
+  (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
+  comptent. L'avancement est dans les quêtes déjà sauvegardées.
+- `repetable` : une fois rendue, la quête revient aussitôt à `a_donner` et
+  repart de zéro (texte `proposition_suivante` s'il existe).
+  `nombre_rendues(id)` et le signal `quete_rendue(id, nombre)` servent à ce qui
+  dépendra des quêtes rendues (réputation, plus tard).
+- PNJ à qui parler : `scenes/pnj_amical.tscn` + son `id_pnj` (`attitude`
+  `"amical"`). Groupe `pnj_amicaux`, `etat_quete()` renvoie `"a_donner"`,
+  `"a_rendre"` ou `""` (« ! » et « ? » au-dessus de sa tête).
+- `scenes/dialogue.tscn` : **clic droit bref** sur le PNJ, à moins de 4 m
+  (maintenu ou avec mouvement, le clic droit reste celui de la caméra).
+
+Nom, textes, position et récompense de la première quête : **provisoires**.
+
 ## Régénération (`regeneration.gd`)
 
 Nœud `Regeneration` de `scenes/player.tscn`. Après **5 secondes** sans
@@ -352,3 +376,11 @@ Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
 Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
+
+## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
+
+Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
+nombre de coups, bûches selon la hauteur, chute, fumée et repousse se règlent
+dans `data/bois.json` ; le prix de la bûche (en cuivre) est sa `valeur` dans
+`objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
+ne sont pas sauvegardés (le bois, si). Valeurs provisoires.
