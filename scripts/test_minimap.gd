@@ -4,6 +4,9 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_minimap.gd
 
+# Lu par outils/verifier.sh (le dessin de la carte est chronométré) :
+# verification: seul
+
 const CarteLib := preload("res://outils/carte_lib.gd")
 const FAUX_PNJ := "extends Node3D\nvar etat := \"\"\nfunc etat_quete() -> String:\n\treturn etat\n"
 const FAUX_POSTES := "extends Node\nvar postes: Array = []\nfunc obtenir_postes() -> Array:\n\treturn postes\n"

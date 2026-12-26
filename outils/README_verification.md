@@ -44,6 +44,25 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
    arbres et collisions, pentes, caméra au démarrage. Aucun contrôle ne doit
    être « IGNORE » : un nœud renommé ou un fichier absent fait échouer.
 
+## Plusieurs lancements à la fois
+
+Après l'import, les contrôles sont indépendants. Trois Godot tournent en même
+temps par défaut :
+
+```
+outils/verifier.sh --paralleles 1   # l'un après l'autre
+outils/verifier.sh --paralleles 4
+```
+
+Le bilan s'affiche dans le même ordre quel que soit ce nombre. Les durées sont
+celles de chaque lancement ; celle de la syntaxe en est la somme.
+
+- Chaque lancement a son propre dossier `user://` (`XDG_DATA_HOME`, sous
+  Linux) : aucun test ne lit la sauvegarde d'un autre, ni la tienne.
+- Sous 1,5 Go de mémoire libre, le suivant attend (`VERIF_MEMOIRE_MIN_MO`).
+- Un test qui chronomètre quelque chose porte la ligne `# verification: seul` :
+  il tourne sans rien à côté.
+
 ## Ce qui fait échouer un test
 
 - un code de sortie différent de 0 ;

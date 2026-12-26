@@ -4,7 +4,11 @@
 # est en bon etat.
 #
 # Usage :
-#   outils/verifier.sh
+#   outils/verifier.sh [--paralleles N]
+#
+# Apres l'import, les controles sont independants : N lancements de Godot
+# tournent en meme temps (3 par defaut ; 1 = l'un apres l'autre). Le bilan est
+# affiche dans le meme ordre quel que soit N.
 #
 # Elle enchaine 6 controles et s'arrete avec un code de sortie non nul des
 # qu'un controle echoue :
@@ -22,9 +26,25 @@
 #   GODOT_BIN=/chemin/vers/godot  -> force le binaire Godot a utiliser.
 #   VERIF_DELAI=600               -> limite de temps, en secondes, de CHAQUE
 #                                    lancement de Godot (machine lente : monter).
+#   VERIF_MEMOIRE_MIN_MO=1536     -> avec N > 1, memoire libre en dessous de
+#                                    laquelle on attend avant de lancer le suivant.
 # =============================================================================
 
 set -uo pipefail
+
+# --- Options -----------------------------------------------------------------
+
+usage() { echo "Usage : outils/verifier.sh [--paralleles N]  (N >= 1, 3 par defaut)" >&2; exit 2; }
+
+PARALLELES=3
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--paralleles) [[ $# -ge 2 ]] || usage; PARALLELES="$2"; shift 2 ;;
+	--paralleles=*) PARALLELES="${1#*=}"; shift ;;
+	*) usage ;;
+	esac
+done
+[[ "$PARALLELES" =~ ^[1-9][0-9]*$ ]] || usage
 
 # --- Localisation --------------------------------------------------------
 
@@ -146,6 +166,110 @@ nettoyer() {
 }
 trap nettoyer EXIT
 
+# --- File d'attente des lancements de Godot ---------------------------------
+# Chaque travail ecrit son journal, puis "code duree" dans <journal>.fin. Les
+# lancer (file_lancer) et les lire (attendre) sont separes : l'ordre du bilan
+# ne depend pas de l'ordre de fin.
+
+MEMOIRE_MIN_MO="${VERIF_MEMOIRE_MIN_MO:-1536}"
+ATTENTE_MEMOIRE_MAX=600
+TRAVAUX=()   # journaux, dans l'ordre de lancement
+declare -A ARGS_TRAVAIL=() SEUL=() PID=()
+SUIVANT=0
+
+# $1 = journal, puis les arguments de Godot (un par ligne : aucun n'en contient).
+file_ajouter() {
+	local log="$1"
+	shift
+	TRAVAUX+=("$log")
+	ARGS_TRAVAIL["$log"]="$(printf '%s\n' "$@")"
+}
+
+# Un travail a son propre user:// : deux tests en meme temps ne doivent pas
+# lire la sauvegarde l'un de l'autre (ni celle du joueur).
+executer() {
+	local log="$1" args debut=$SECONDS code enfant
+	mapfile -t args <<<"${ARGS_TRAVAIL[$log]}"
+	export XDG_DATA_HOME="$log.xdg"
+	export SCENE_PRINCIPALE
+	mkdir -p "$XDG_DATA_HOME"
+	godot_limite "${args[@]}" >"$log" 2>&1 </dev/null &
+	enfant=$!
+	# timeout retransmet le signal a Godot.
+	trap 'kill "$enfant" 2>/dev/null' TERM
+	wait "$enfant"
+	code=$?
+	echo "$code $((SECONDS - debut))" >"$log.fin"
+}
+
+memoire_libre_mo() {
+	awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo 2>/dev/null
+}
+
+en_cours() {
+	local log n=0
+	for log in "${!PID[@]}"; do
+		if [[ -e "$log.fin" ]] || ! kill -0 "${PID[$log]}" 2>/dev/null; then
+			unset "PID[$log]"
+		else
+			n=$((n + 1))
+		fi
+	done
+	NB_EN_COURS=$n
+}
+
+# Lance autant de travaux que la place et la memoire le permettent.
+file_avancer() {
+	local log libre autre
+	while [[ $SUIVANT -lt ${#TRAVAUX[@]} ]]; do
+		log="${TRAVAUX[$SUIVANT]}"
+		en_cours
+		[[ $NB_EN_COURS -lt $PARALLELES ]] || return 0
+		# Un travail "seul" (il mesure des durees) ne partage pas la machine.
+		for autre in "${!PID[@]}"; do
+			[[ -z "${SEUL[$autre]:-}" ]] || return 0
+		done
+		[[ -z "${SEUL[$log]:-}" || $NB_EN_COURS -eq 0 ]] || return 0
+		if [[ $PARALLELES -gt 1 ]]; then
+			libre="$(memoire_libre_mo)"
+			if [[ -n "$libre" && $libre -lt $MEMOIRE_MIN_MO ]]; then
+				[[ -n "$DEBUT_ATTENTE" ]] || {
+					DEBUT_ATTENTE=$SECONDS
+					echo "(memoire libre ${libre} Mo < ${MEMOIRE_MIN_MO} Mo : attente)" >&2
+				}
+				# Si rien de nous ne tourne et que la memoire ne revient pas,
+				# on continue un par un plutot que de ne jamais finir.
+				[[ $NB_EN_COURS -eq 0 && $((SECONDS - DEBUT_ATTENTE)) -ge $ATTENTE_MEMOIRE_MAX ]] || return 0
+			fi
+		fi
+		DEBUT_ATTENTE=""
+		executer "$log" &
+		PID["$log"]=$!
+		SUIVANT=$((SUIVANT + 1))
+	done
+}
+DEBUT_ATTENTE=""
+
+# Attend la fin du travail $1, puis donne CODE et DUREE.
+attendre() {
+	file_avancer
+	while [[ ! -s "$1.fin" ]]; do
+		file_avancer
+		if [[ -n "${PID[$1]:-}" ]] && ! kill -0 "${PID[$1]}" 2>/dev/null && [[ ! -s "$1.fin" ]]; then
+			echo "1 0" >"$1.fin"  # tue de l'exterieur : un echec, pas une attente sans fin
+		fi
+		[[ -s "$1.fin" ]] || sleep 0.2
+	done
+	read -r CODE DUREE <"$1.fin"
+}
+
+interrompre() {
+	kill "${PID[@]}" 2>/dev/null
+	wait 2>/dev/null
+	exit 130
+}
+trap interrompre INT TERM
+
 # --- Scene principale, lue depuis project.godot (jamais modifie) -----------
 
 SCENE_PRINCIPALE="$(grep -oE 'run/main_scene="res://[^"]+"' project.godot | sed -E 's/.*="(res:\/\/[^"]+)"/\1/')"
@@ -185,46 +309,7 @@ else
 fi
 
 # =============================================================================
-# 2. Chargement de la scene principale
-# =============================================================================
-ligne_controle 2 "$TOTAL_CONTROLES" "Chargement de ${SCENE_PRINCIPALE#res://}"
-DEBUT=$SECONDS
-LOG_SCENE="$DOSSIER_TMP/scene.log"
-SCENE_PRINCIPALE="$SCENE_PRINCIPALE" godot_limite --headless --path "$RACINE" --script res://outils/verif_chargement_scene.gd >"$LOG_SCENE" 2>&1
-CODE_SCENE=$?
-DUREE=$((SECONDS - DEBUT))
-if [[ $CODE_SCENE -eq 0 ]] && ! grep -q "SCRIPT ERROR:" "$LOG_SCENE"; then
-	verdict OK "${DUREE}s"
-	enregistrer_resultat 0 ""
-else
-	verdict ECHEC "${DUREE}s, $(raison_code "$CODE_SCENE" "$DUREE")"
-	sans_ansi <"$LOG_SCENE" | sed 's/^/      -> /'
-	enregistrer_resultat 1 "Chargement de ${SCENE_PRINCIPALE#res://} (voir $LOG_SCENE)"
-fi
-
-# =============================================================================
-# 3. Demarrage reel du jeu pendant quelques centaines d'images
-# =============================================================================
-NB_IMAGES=300
-ligne_controle 3 "$TOTAL_CONTROLES" "Demarrage du jeu (${NB_IMAGES} images)"
-DEBUT=$SECONDS
-LOG_JEU="$DOSSIER_TMP/jeu.log"
-godot_limite --headless --path "$RACINE" --quit-after "$NB_IMAGES" >"$LOG_JEU" 2>&1
-CODE_JEU=$?
-sans_ansi <"$LOG_JEU" >"$LOG_JEU.clean"
-NB_ERREURS_JEU=$(grep -cE "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" || true)
-DUREE=$((SECONDS - DEBUT))
-if [[ $CODE_JEU -eq 0 && $NB_ERREURS_JEU -eq 0 ]]; then
-	verdict OK "${DUREE}s, 0 erreur de script"
-	enregistrer_resultat 0 ""
-else
-	verdict ECHEC "${DUREE}s, ${NB_ERREURS_JEU} erreur(s) de script, $(raison_code "$CODE_JEU" "$DUREE")"
-	grep -E "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" | sed 's/^/      -> /' | head -10
-	enregistrer_resultat 1 "Demarrage du jeu (voir $LOG_JEU)"
-fi
-
-# =============================================================================
-# 4. Tests automatiques decouverts par convention de nommage (test_*.gd)
+# Preparation des controles 2 a 6
 # =============================================================================
 # N'importe quel fichier "test_*.gd", ou qu'il soit dans le depot (hors
 # .git, .godot et tout autre dossier cache), est considere comme un test et
@@ -243,7 +328,67 @@ fi
 # dans le vrai projet.
 mapfile -t FICHIERS_TEST < <(find . -type f -name "test_*.gd" \
 	-not -path "*/.*" | sort)
+# Meme logique d'exclusion pour la verification de syntaxe.
+mapfile -t FICHIERS_GD < <(find . -type f -name "*.gd" \
+	-not -path "*/.*" | sort)
 
+NB_IMAGES=300
+LOG_SCENE="$DOSSIER_TMP/scene.log"
+LOG_JEU="$DOSSIER_TMP/jeu.log"
+LOG_MONDE="$DOSSIER_TMP/monde.log"
+
+journal_test() { echo "$DOSSIER_TMP/$(basename "$1").log"; }
+journal_syntaxe() { local f="${1#./}"; echo "$DOSSIER_TMP/syntaxe_${f//\//_}.log"; }
+
+file_ajouter "$LOG_SCENE" --headless --path "$RACINE" --script res://outils/verif_chargement_scene.gd
+file_ajouter "$LOG_JEU" --headless --path "$RACINE" --quit-after "$NB_IMAGES"
+# Un test qui mesure des durees porte la ligne "# verification: seul" : il
+# tourne sans rien a cote, pour que la charge ne le fasse pas echouer.
+for f in "${FICHIERS_TEST[@]}"; do
+	log="$(journal_test "$f")"
+	file_ajouter "$log" --headless --path "$RACINE" --script "res://${f#./}"
+	grep -q "^# verification: seul" "$f" && SEUL["$log"]=1
+done
+for f in "${FICHIERS_GD[@]}"; do
+	file_ajouter "$(journal_syntaxe "$f")" --headless --path "$RACINE" --check-only --script "res://${f#./}"
+done
+file_ajouter "$LOG_MONDE" --headless --path "$RACINE" --script res://outils/verifier_monde.gd
+
+# =============================================================================
+# 2. Chargement de la scene principale
+# =============================================================================
+ligne_controle 2 "$TOTAL_CONTROLES" "Chargement de ${SCENE_PRINCIPALE#res://}"
+attendre "$LOG_SCENE"
+CODE_SCENE=$CODE
+if [[ $CODE_SCENE -eq 0 ]] && ! grep -q "SCRIPT ERROR:" "$LOG_SCENE"; then
+	verdict OK "${DUREE}s"
+	enregistrer_resultat 0 ""
+else
+	verdict ECHEC "${DUREE}s, $(raison_code "$CODE_SCENE" "$DUREE")"
+	sans_ansi <"$LOG_SCENE" | sed 's/^/      -> /'
+	enregistrer_resultat 1 "Chargement de ${SCENE_PRINCIPALE#res://} (voir $LOG_SCENE)"
+fi
+
+# =============================================================================
+# 3. Demarrage reel du jeu pendant quelques centaines d'images
+# =============================================================================
+ligne_controle 3 "$TOTAL_CONTROLES" "Demarrage du jeu (${NB_IMAGES} images)"
+attendre "$LOG_JEU"
+CODE_JEU=$CODE
+sans_ansi <"$LOG_JEU" >"$LOG_JEU.clean"
+NB_ERREURS_JEU=$(grep -cE "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" || true)
+if [[ $CODE_JEU -eq 0 && $NB_ERREURS_JEU -eq 0 ]]; then
+	verdict OK "${DUREE}s, 0 erreur de script"
+	enregistrer_resultat 0 ""
+else
+	verdict ECHEC "${DUREE}s, ${NB_ERREURS_JEU} erreur(s) de script, $(raison_code "$CODE_JEU" "$DUREE")"
+	grep -E "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" | sed 's/^/      -> /' | head -10
+	enregistrer_resultat 1 "Demarrage du jeu (voir $LOG_JEU)"
+fi
+
+# =============================================================================
+# 4. Tests automatiques decouverts par convention de nommage (test_*.gd)
+# =============================================================================
 ligne_controle 4 "$TOTAL_CONTROLES" "Tests automatiques (test_*.gd)"
 if [[ ${#FICHIERS_TEST[@]} -eq 0 ]]; then
 	verdict OK "0 fichier trouve — rien a lancer pour l'instant"
@@ -254,13 +399,11 @@ else
 	TESTS_ECHOUES=()
 	for f in "${FICHIERS_TEST[@]}"; do
 		CHEMIN_RES="res://${f#./}"
-		LOG_TEST="$DOSSIER_TMP/$(basename "$f").log"
-		DEBUT=$SECONDS
+		LOG_TEST="$(journal_test "$f")"
 		# Le nom est ecrit avant le lancement : on voit quel test bloque.
 		printf "         %-45s " "$CHEMIN_RES"
-		godot_limite --headless --path "$RACINE" --script "$CHEMIN_RES" >"$LOG_TEST" 2>&1
-		CODE_TEST=$?
-		DUREE=$((SECONDS - DEBUT))
+		attendre "$LOG_TEST"
+		CODE_TEST=$CODE
 		sans_ansi <"$LOG_TEST" >"$LOG_TEST.clean"
 		# Une erreur de script arrete la fonction en cours sans compter les
 		# controles sautes : le test peut sortir en code 0. On ne cherche pas
@@ -288,28 +431,23 @@ fi
 # =============================================================================
 # 5. Verification de syntaxe de tous les .gd du projet
 # =============================================================================
-# Meme logique d'exclusion que pour les tests juste au-dessus : on cherche
-# depuis "." pour n'exclure que les segments caches internes au depot.
-mapfile -t FICHIERS_GD < <(find . -type f -name "*.gd" \
-	-not -path "*/.*" | sort)
-
 ligne_controle 5 "$TOTAL_CONTROLES" "Syntaxe de tous les .gd (${#FICHIERS_GD[@]} fichiers)"
 NB_SYNTAXE_ECHOUEE=0
 DETAIL_SYNTAXE=""
-DEBUT=$SECONDS
+DUREE_SYNTAXE=0
 for f in "${FICHIERS_GD[@]}"; do
 	CHEMIN_RES="res://${f#./}"
-	LOG_SYNTAXE="$DOSSIER_TMP/syntaxe_$(basename "$f").log"
-	DEBUT_FICHIER=$SECONDS
-	godot_limite --headless --path "$RACINE" --check-only --script "$CHEMIN_RES" >"$LOG_SYNTAXE" 2>&1
-	CODE_SYNTAXE=$?
+	LOG_SYNTAXE="$(journal_syntaxe "$f")"
+	attendre "$LOG_SYNTAXE"
+	CODE_SYNTAXE=$CODE
+	DUREE_SYNTAXE=$((DUREE_SYNTAXE + DUREE))
 	if [[ $CODE_SYNTAXE -ne 0 ]]; then
 		NB_SYNTAXE_ECHOUEE=$((NB_SYNTAXE_ECHOUEE + 1))
-		DETAIL_SYNTAXE+="$(printf "\n      -> %s (%s) :\n" "$CHEMIN_RES" "$(raison_code "$CODE_SYNTAXE" $((SECONDS - DEBUT_FICHIER)))")"
+		DETAIL_SYNTAXE+="$(printf "\n      -> %s (%s) :\n" "$CHEMIN_RES" "$(raison_code "$CODE_SYNTAXE" "$DUREE")")"
 		DETAIL_SYNTAXE+="$(sans_ansi <"$LOG_SYNTAXE" | grep -E "ERROR:|SCRIPT ERROR:" | sed 's/^/         /')"
 	fi
 done
-DUREE=$((SECONDS - DEBUT))
+DUREE=$DUREE_SYNTAXE
 if [[ $NB_SYNTAXE_ECHOUEE -eq 0 ]]; then
 	verdict OK "${DUREE}s"
 	enregistrer_resultat 0 ""
@@ -326,12 +464,9 @@ fi
 # succes, et 0 controle ignore : un controle qui n'a pas pu se faire (noeud
 # renomme, fichier absent) n'est pas un controle reussi.
 ligne_controle 6 "$TOTAL_CONTROLES" "Invariants du monde (verifier_monde.gd)"
-DEBUT=$SECONDS
-LOG_MONDE="$DOSSIER_TMP/monde.log"
-godot_limite --headless --path "$RACINE" --script res://outils/verifier_monde.gd >"$LOG_MONDE" 2>&1
-CODE_MONDE=$?
+attendre "$LOG_MONDE"
+CODE_MONDE=$CODE
 sans_ansi <"$LOG_MONDE" >"$LOG_MONDE.clean"
-DUREE=$((SECONDS - DEBUT))
 RESUME_MONDE="$(grep -E "^RESUME :" "$LOG_MONDE.clean" | sed 's/^RESUME : //')"
 if [[ $CODE_MONDE -eq 0 && "$RESUME_MONDE" == *" 0 controle(s) ignore(s)" ]] && ! grep -q "SCRIPT ERROR:" "$LOG_MONDE.clean"; then
 	verdict OK "${DUREE}s, ${RESUME_MONDE}"
