@@ -30,7 +30,7 @@ size = Vector3(1.03, 0.49, 1.03)
 [node name="Decors" type="Node3D"]
 
 [node name="Tree_1_A" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -4)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -7, 0, -4)
 
 [node name="Mesh" parent="Tree_1_A" instance=ExtResource("1_tree1")]
 
@@ -39,7 +39,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("CapsuleShape3D_tree1")
 
 [node name="Tree_3_A" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -6)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 6, 0, -6)
 
 [node name="Mesh" parent="Tree_3_A" instance=ExtResource("2_tree3")]
 
