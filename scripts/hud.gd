@@ -65,8 +65,8 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 @onready var panneau_sac: Panel = $Racine/PanneauSac
 @onready var panneau_profil: Panel = $Racine/PanneauProfil
 
-@onready var liste_quetes: VBoxContainer = $Racine/PanneauJournal/Marge/Contenu/ListeQuetes
-@onready var grille_objets: GridContainer = $Racine/PanneauSac/Marge/Contenu/GrilleObjets
+@onready var liste_quetes: VBoxContainer = $Racine/PanneauJournal/Marge/Contenu/Defilement/ListeQuetes
+@onready var grille_objets: GridContainer = $Racine/PanneauSac/Marge/Contenu/Defilement/GrilleObjets
 
 @onready var etiquette_identite_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteIdentite
 @onready var etiquette_stats_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteStatsVitales

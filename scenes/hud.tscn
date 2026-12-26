@@ -157,6 +157,7 @@ offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 10
+mouse_filter = 0
 
 [node name="BoutonJournal" type="Button" parent="Racine/BarreActions"]
 texture_filter = 4
@@ -211,6 +212,7 @@ offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 8
+mouse_filter = 0
 
 [node name="EmplacementSort1" type="Button" parent="Racine/BarreSorts"]
 custom_minimum_size = Vector2(56, 56)
@@ -521,6 +523,7 @@ vertical_alignment = 1
 
 [node name="PanneauJournal" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -554,12 +557,19 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Journal de quête"
 
-[node name="ListeQuetes" type="VBoxContainer" parent="Racine/PanneauJournal/Marge/Contenu"]
+[node name="Defilement" type="ScrollContainer" parent="Racine/PanneauJournal/Marge/Contenu"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ListeQuetes" type="VBoxContainer" parent="Racine/PanneauJournal/Marge/Contenu/Defilement"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
 [node name="PanneauSac" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -593,14 +603,21 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Sac"
 
-[node name="GrilleObjets" type="GridContainer" parent="Racine/PanneauSac/Marge/Contenu"]
+[node name="Defilement" type="ScrollContainer" parent="Racine/PanneauSac/Marge/Contenu"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="GrilleObjets" type="GridContainer" parent="Racine/PanneauSac/Marge/Contenu/Defilement"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 6
 columns = 3
 
 [node name="PanneauProfil" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
