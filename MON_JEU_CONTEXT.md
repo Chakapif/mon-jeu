@@ -28,7 +28,7 @@ Prototype de **monde 3D explorable**, style cartoon inspiré de WoW, **solo**, s
 Assets : **KayKit uniquement** (CC0), aucun modèle 3D généré.
 Contrôles : **W/A/S/D** (touches physiques), **Espace** = saut, **clic droit maintenu** = tourner caméra, **molette** = zoomer.
 **Pas de systèmes RPG** (inventaire, combat, quêtes) pour l'instant.
-L'**étape 1 est terminée jusqu'à 1.8 incluse** : sol 300×300, chevalier animé, caméra 3e personne, 50 arbres proches, château ×10 (enceinte + donjon + tour + puits), **forêt dense de 450 arbres en MultiMesh avec collisions**, **relief de collines**. Tous les arbres sont à l'échelle **×2**. Prochaine étape : **1.9** (finitions du monde).
+L'**étape 1 est terminée jusqu'à 1.8 incluse**, et l'étape **1.9.4 est faite en avance** : **terrain unique 500×500** (maillage + collision générés, remplace à la fois l'ancien sol plat 300×300 et l'ancien relief en anneau `collines.tscn`), chevalier animé, caméra 3e personne, 50 arbres proches, château ×10 (enceinte + donjon + tour + puits), **forêt dense de 450 arbres en MultiMesh avec collisions**, **4 murs invisibles aux bords du terrain (bornes mesurées x,z ∈ [−245, +245])**. Tous les arbres sont à l'échelle **×2**. Prochaine étape : **1.9** (finitions du monde — les murs invisibles du point 4 sont déjà posés).
 
 ---
 
@@ -127,19 +127,20 @@ Scripts sources lisibles dans `C:\Users\Bachibouzouk\outils\*.ps1`.
 
 - ✅ **1.8a+b** — Forêt dense `scenes/forest_far.tscn` : 6 `MultiMeshInstance3D` (un par modèle) × 75 = **450 arbres**, couronne 30–80 m, graine fixe, zones interdites (château + couloir) appliquées aux centres. Commits `3aa2038` puis `e80b7f4`.
 - ✅ **1.8c** — **Décision inversée** : des collisions ont finalement été ajoutées sur la forêt lointaine (450 `StaticBody3D` + `CollisionShape3D`, capsule partagée r=0.4 h=3.5 à y=1.75), en même temps qu'un passage des arbres à ×1.2. Commit `4d95884`. La roadmap disait « 1.8e : NE PAS FAIRE » — cette consigne est **caduque**.
-- ✅ **Terrain** — `scenes/collines.tscn` (hors roadmap initiale) : `ArrayMesh` de 7162 faces + `ConcavePolygonShape3D`, **anneau** démarrant à 37,2 m du spawn, excluant totalement la zone du château, hauteurs 0 → 10,67 m, pentes ≤ 34,1° (donc toutes franchissables). Bord intérieur à y = −0,05 : raccord invisible avec le sol plat. Les 313 arbres lointains concernés ont été reposés dessus (y = hauteur du terrain − 0,25 m). Commits `bc29e04` puis `07a00f6`.
+- ✅ **Terrain v1 (anneau de collines)** — `scenes/collines.tscn` (hors roadmap initiale) : `ArrayMesh` de 7162 faces + `ConcavePolygonShape3D`, **anneau** démarrant à 37,2 m du spawn, excluant totalement la zone du château, hauteurs 0 → 10,67 m, pentes ≤ 34,1° (donc toutes franchissables). Bord intérieur à y = −0,05 : raccord invisible avec le sol plat 300×300 d'alors. Les 313 arbres lointains concernés ont été reposés dessus (y = hauteur du terrain − 0,25 m). Commits `bc29e04` puis `07a00f6`. **Remplacé par le terrain v2 ci-dessous** — fichier supprimé depuis (voir §8).
+- ✅ **Terrain v2 — 500×500 + murs invisibles, réalise l'étape 1.9.4 en avance** — Commit `636a1e3` (« terrain 500x500 ») a remplacé **à la fois** `scenes/collines.tscn` **et** le sol plat 300×300 (nœud `Ground` de `main.tscn`, supprimé) par un `scenes/terrain.tscn` unique : un seul maillage (`terrain_mesh.res`, **40 401 sommets, 80 000 triangles**, mesuré via Godot headless) + sa collision concave (`terrain_collision.res`, mêmes 80 000 triangles). Emprise du maillage mesurée x,z ∈ [−250, +250], hauteurs mesurées de −1,60 à +27,46 m. Zones plates à y=0 mesurées au spawn, au centre du château, au donjon, à la tour, au puits et dans le couloir vers la porte ; montagnes de 23,8 à 26,8 m mesurées sur les 4 bords. Couleur par sommet selon la pente/hauteur (herbe → terre → roche, **3588 couleurs de sommet distinctes** mesurées) — ce n'est plus une teinte unique comme l'ancien sol/collines. Le commit a aussi ajouté 4 murs invisibles (`BoxShape3D`), ce qui **réalise l'étape 1.9.4** : bornes mesurées directement dans `terrain.tscn` **x, z ∈ [−245, +245]** (ni ±250 comme le bord du maillage, ni ±150 comme le prévoyait l'ancien plan sur sol 300×300), hauteur 120 m (y de −20 à +100). Généré par un script temporaire, `_tmp_terrain_A_gen.gd` — **supprimé depuis** (voir §8). **`scenes/collines.tscn` a été supprimé** le 2026-12-26 (branche `chantier-nettoyage`, commit `2ec2390`, décision utilisateur « on ne garde que ce qui sert ») : il n'existe plus sur disque, voir §8.
 - ✅ **Arbres ×2** — Toute la végétation passée à l'échelle ×2 : les 450 arbres lointains (avec leurs 450 collisions), les 50 arbres de `decors_forest.tscn` et les 2 arbres de `decors.tscn`. Échelles finales 2,00–2,74. Commit `ce7a5b0`.
 - ✅ **Revue + corrections** (branche `fix/revue-post-terrain`) — `.gdignore` sur les 15 dossiers fbx/obj/dae ; 7 arbres repoussés pour restaurer la marge de 5 m autour du château ; ce fichier remis à jour.
 
-**ÉTAT ACTUEL : étape 1.8 et terrain validés en jeu (test F5 réel : 0 erreur script, 326 m parcourus, aucune chute hors carte).**
+**ÉTAT ACTUEL : étape 1.8 et terrain validés en jeu (test F5 réel : 0 erreur script, 326 m parcourus, aucune chute hors carte — cohérent avec les murs invisibles déjà présents à ±245 m depuis `636a1e3`).**
 
 ### Petits points notés pour plus tard (non bloquants)
 - Léger espace entre le chevalier et les murs du château de l'intérieur (à revoir en passe finitions, pas critique).
-- `chemin.tscn` conservé pour un éventuel retour (bande beige simple, option B mentionnée en 1.7c).
+- `chemin.tscn` a été **supprimé** le 2026-12-26 (branche `chantier-nettoyage`, commit `cef2c7e`) : plus sur disque. Le concept de chemin visuel (bande beige, option B de 1.7c) reste noté en 1.9.3, à recréer si besoin.
 - **`Walking_A` ne se joue jamais vraiment.** `vitesse = 5.0` est toujours au-dessus de `SEUIL_COURSE = 3.0`, donc le chevalier est en `Running_A` dès qu'il bouge. Les rares `Walking_A` observés en jeu viennent d'un ralentissement par collision. À trancher en 2.x : soit une touche « marcher » (Maj), soit la suppression du seuil.
 - **Le `SpringArm3D` de la caméra heurte les 500 troncs** (`collision_mask = 1`, comme le sol). En forêt dense la caméra se rapproche brusquement dès qu'un tronc passe derrière le joueur. Correction propre le jour où ça gêne : mettre les arbres sur un calque de collision dédié et le retirer du masque du `SpringArm3D`.
 - **Houppiers interpénétrés.** À l'échelle ×2 le rayon de houppier vaut 1,33 à 5,11 m alors que la génération visait ~1 m : 402 arbres sur 450 chevauchent leur voisin (recouvrement médian 2,6 m). C'est **assumé** — la densité a été validée en jeu. Ne pas « corriger » sans demande explicite.
-- **Le monde se lit comme un diorama.** Vu d'en haut, tout le contenu tient dans un disque de ~80 m au milieu d'une dalle plate de 300×300, dont le bord se découpe sur le ciel. Les collines (±10 m sur 200 m, **même couleur que le sol**) ne se voient presque pas. À traiter en 1.9.
+- **Diorama : point périmé depuis le terrain 500×500 (`636a1e3`).** Il n'y a plus de « dalle plate de 300×300 » (sol supprimé) ni de collines à la même couleur que le sol (`collines.tscn` a été supprimé). Le nouveau terrain a des couleurs de sommet variables mesurées (herbe/terre/roche, 3588 couleurs distinctes) et des hauteurs mesurées jusqu'à 27,46 m sur les bords. Le diorama au sens strict n'existe donc probablement plus, **mais ce n'a pas été re-vérifié visuellement en jeu** dans cette revue (pas de F5 relancé) — à confirmer à la prochaine partie.
 
 ---
 
@@ -167,7 +168,7 @@ Test F5 réel (2026-12-26) : forêt visible, aucun arbre dans le château, porte
 1. Placer rochers + buissons dans la forêt
 2. Ajouter de l'herbe décorative en MultiMesh
 3. Refaire éventuellement le chemin en bandes plates beiges (BoxMesh 3×0.05×3 m, Y=0.01, sans collision)
-4. **Murs invisibles aux bords du sol** — **bornes exactes : x ∈ [−150, +150], z ∈ [−150, +150]** (sol 300×300 centré origine). À préciser dans le prompt sinon Build risque d'utiliser les bornes de l'ancien sol 200×200 (−100/+100) et on tomberait à 110 m.
+4. ~~Murs invisibles aux bords du sol~~ — ✅ **FAITE**, en avance et par effet de bord du commit terrain 500×500 (`636a1e3`) : 4 `BoxShape3D` dans `scenes/terrain.tscn`, **bornes mesurées x, z ∈ [−245, +245]** (hauteur 120 m, y de −20 à +100). Ce n'est ni ±250 (bord du maillage) ni ±150 (ancien plan pensé pour le sol 300×300) : ne pas les reposer une seconde fois.
 
 Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut gênant. Une retouche par commit.
 
@@ -236,6 +237,7 @@ Animations disponibles dans `Rig_Medium_General.glb` : `Hit_A`, `Hit_B`, `Death_
 C:\Users\Bachibouzouk\mon-jeu\
 ├── project.godot
 ├── .gitignore                  (ignore .godot/ et build/)
+├── AGENTS.md                   (7 lignes, 350 octets — consignes IA génériques, ajouté en `636a1e3`)
 ├── MON_JEU_CONTEXT.md          (ce fichier — à créer s'il n'existe pas)
 ├── ROADMAP.md                  (feuille de route de Claude — à créer s'il n'existe pas)
 ├── scenes/
@@ -245,8 +247,9 @@ C:\Users\Bachibouzouk\mon-jeu\
 │   ├── decors_forest.tscn      (50 arbres 1.6, 4 déplacés 1.7b, ×2 depuis ce7a5b0)
 │   ├── chateau.tscn            (enceinte ×10 + donjon + tour + puits)
 │   ├── forest_far.tscn         (450 arbres MultiMesh + 450 StaticBody3D — 447 Ko)
-│   ├── collines.tscn           (relief ArrayMesh + collision concave — 626 Ko)
-│   └── chemin.tscn             (31 tuiles roadB — NON RÉFÉRENCÉ, gardé pour plus tard)
+│   ├── terrain.tscn            (sol 500×500 + 4 murs invisibles — remplace collines.tscn et l'ancien sol depuis `636a1e3`)
+│   ├── terrain_mesh.res        (maillage du terrain — 1,45 Mo)
+│   └── terrain_collision.res   (collision concave du terrain — 2,88 Mo)
 ├── scripts/
 │   ├── player.gd               (218 lignes)
 │   ├── camera_rig.gd           (84 lignes)
@@ -278,6 +281,8 @@ C:\Users\Bachibouzouk\mon-jeu\
             └── Textures/
 ```
 
+**Fichiers supprimés le 2026-12-26** (branche `chantier-nettoyage`, décision utilisateur « on ne garde que ce qui sert ») — à ne plus chercher sur disque, détails en §8 : `scenes/collines.tscn` (`2ec2390`), `scenes/chemin.tscn` (`cef2c7e`), `_tmp_terrain_A_gen.gd`/`.uid` (déplacé vers `outils/terrain_A_gen.gd` par `d42ef4b` puis supprimé définitivement par `4c4cea9`).
+
 **Note assets** : chaque dossier `fbx/`, `obj/` et `dae/` contient un fichier **`.gdignore` vide** (15 au total). Le projet n'utilise que les `.gltf`/`.glb` ; ces 1097 fichiers restent sur disque et dans git mais ne sont plus importés par Godot. Gain mesuré : 694 warnings → 0, 3076 → 1120 fichiers importés, cache `.godot` 75 → 35 Mo, import complet en 17 s. **Ne pas supprimer ces `.gdignore`.**
 
 ---
@@ -288,22 +293,24 @@ C:\Users\Bachibouzouk\mon-jeu\
 - `config_version=5`, `config/name="Mon Jeu 3D"`, `run/main_scene="res://scenes/main.tscn"`, viewport 1280×720.
 - **Il n'y a PAS de section `[rendering]`** (une version précédente de ce fichier l'affirmait à tort) : Godot utilise donc Forward+ par défaut. Il n'y a pas non plus de section `[input]` — toutes les entrées sont lues en touches physiques dans le code (choix QWERTZ, voir piège 1).
 
-### scenes/main.tscn (69 lignes, 2991 octets)
+### scenes/main.tscn (49 lignes, 2233 octets — mesuré le 2026-12-26 ; était 69 lignes/2991 octets avant `636a1e3`, confirmé par `git show ce7a5b0:scenes/main.tscn`)
 ```
 Main (Node3D)
 ├── WorldEnvironment (ciel procédural)
 ├── Sun (DirectionalLight3D, ombres)
-├── Ground (StaticBody3D)
-│   ├── GroundMesh (BoxMesh 300×1×300, y=-0.5)     ← agrandi de 200 à 300 en 1.7a
-│   └── GroundCollision (BoxShape3D 300×1×300, y=-0.5)
 ├── SpawnPoint (Marker3D, (0,1,0))
 ├── Player (instance player.tscn, (0,1,0))
 ├── Decors (instance decors.tscn)
 ├── DecorsForest (instance decors_forest.tscn)
-└── Chateau (instance chateau.tscn)
+├── Chateau (instance chateau.tscn)
+├── ForestFar (instance forest_far.tscn)
+└── Terrain (instance terrain.tscn)
 ```
-Puis, ajoutés depuis : `ForestFar` (instance `forest_far.tscn`) et `Collines` (instance `collines.tscn`).
-Plus de Camera3D directement sous Main. **Plus de référence à `chemin.tscn`** (retirée en 1.7c).
+**Plus de nœud `Ground`** : le sol plat (`BoxMesh`/`BoxShape3D` 300×1×300) a été supprimé par le commit `636a1e3` (« terrain 500x500 »), en même temps que le nœud `Collines` (qui référençait `collines.tscn`) a été remplacé par `Terrain` (qui référence `terrain.tscn`) — confirmé par `git show 636a1e3 -- scenes/main.tscn`.
+Plus de Camera3D directement sous Main. **Plus de référence à `chemin.tscn`** (retirée en 1.7c) ni à `collines.tscn` (retirée en `636a1e3`).
+
+### AGENTS.md (7 lignes, 350 octets, racine du dépôt) — nouveau depuis `636a1e3`
+Consignes génériques pour un agent IA (répondre en français à un débutant, lire `MON_JEU_CONTEXT.md` avant une étape, commencer par `git status`, petites étapes validées, ne committer qu'après test) — recoupe la section 0 de ce fichier en plus court. Rien sur le terrain.
 
 ### scenes/player.tscn (35 lignes, 1565 octets)
 ```
@@ -370,14 +377,47 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 - Zones interdites : aucun houppier dans x ∈ [51, 129] ∧ z ∈ [-39, 39] (marge minimale au mur du château : **5,28 m**) ; aucun tronc à moins de 4 m de l'axe spawn → porte.
 - Les arbres posés sur le relief sont à **y = hauteur du terrain − 0,25 m** ; les autres à y = 0.
 
-### scenes/collines.tscn (29 lignes, 626 Ko)
-- `Collines` (`StaticBody3D`) → `Mesh` (`ArrayMesh` 7162 faces, matériau `Terrain_Collines`, même albédo que le sol : `Color(0.38, 0.66, 0.35)`) + `Collision` (`ConcavePolygonShape3D`).
-- **Forme en anneau** : rien avant 37,2 m du spawn, rien dans la zone du château. Emprise x ∈ [−117,5 ; 75], z ∈ [−110 ; 112,5] — donc **plus petite que le sol 300×300**, d'où une bande plate à l'est du château et sur les bords.
-- Hauteurs 0 → 10,67 m, bord intérieur à y = −0,05 (sous le sol plat : raccord invisible).
-- Pentes : médiane 12°, max **34,1°** → **aucune face au-dessus de 45°**, tout est franchissable par le `CharacterBody3D`.
+### scenes/terrain.tscn (44 lignes, 1737 octets) — scène active, référencée par `main.tscn`
+Remplace depuis le commit `636a1e3` à la fois l'ancien sol plat 300×300 (nœud `Ground`) et l'ancien relief `collines.tscn` (supprimé depuis). Généré par un script aujourd'hui supprimé, `_tmp_terrain_A_gen.gd` (voir plus bas).
+```
+Terrain (Node3D)
+├── Sol (StaticBody3D)
+│   ├── Mesh (MeshInstance3D, mesh = terrain_mesh.res)
+│   └── Collision (CollisionShape3D, shape = terrain_collision.res)
+└── MursInvisibles (StaticBody3D)
+    ├── Mur_Nord  (BoxShape3D 500×120×2, position (0, 40, −245))
+    ├── Mur_Sud   (BoxShape3D 500×120×2, position (0, 40, 245))
+    ├── Mur_Ouest (BoxShape3D 2×120×500, position (−245, 40, 0))
+    └── Mur_Est   (BoxShape3D 2×120×500, position (245, 40, 0))
+```
+**Mesures faites avec Godot en mode headless** (chargement direct des `.res` via un script temporaire, supprimé après usage) :
+- `terrain_mesh.res` : 1 453 189 octets (≈1,45 Mo). 1 surface, **40 401 sommets** (grille 201×201, pas 2,5 m), **80 000 triangles** (240 000 indices). AABB mesurée x,z ∈ [−250, 250], y ∈ [−1,60 ; 27,46].
+- `terrain_collision.res` : 2 880 351 octets (≈2,88 Mo). `ConcavePolygonShape3D`, **80 000 triangles** (cohérent avec le maillage visuel), même emprise x,z ∈ [−250, 250].
+- Matériau : `StandardMaterial3D`, `vertex_color_use_as_albedo = true` (mesuré) — couleur par sommet selon la pente et la hauteur (herbe → terre → roche), **3588 couleurs de sommet distinctes** mesurées sur les 40 401. Ce n'est donc plus une teinte unique comme l'ancien sol/collines (`Color(0.38, 0.66, 0.35)` partout).
+- Hauteurs mesurées à des points précis : spawn (0,0) = 0 ; centre château (90,0) = 0 ; donjon (105,0) = 0 ; tour (70,16) = 0 ; puits (70,−20) = 0 ; couloir vers la porte (30,−5) = 0. Sur les bords (0,±250), (±250,0), (250,−250) : de 23,8 à 26,8 m (montagnes).
+- **4 murs invisibles**, lus directement dans le texte du `.tscn` : positions à **x, z = ±245** (ni ±250, ni ±150), hauteur 120 m (`y` de −20 à +100, centré à y=40). **Ceci réalise l'étape 1.9.4 de la roadmap**, avec des bornes différentes de celles prévues (±150, pensées pour l'ancien sol 300×300) et différentes aussi d'une lecture naïve de l'emprise du maillage (±250).
 
-### scenes/chemin.tscn (98 lignes, 5691 octets) — **NON RÉFÉRENCÉ**
-Créé en 1.7b, retiré de `main.tscn` en 1.7c. 31 tuiles `square_forest_roadB.gltf.glb` du spawn (0,0,0) à la porte (~59.18, -9.86), Y=-0.88 (pour route Beige à Y=+0.02 et herbe à Y=+0.12), rotation Y ≈ 99.462°. **Ne pas l'instancier** (problème visuel). Conservé pour éventuel retour.
+### scenes/collines.tscn — ⚠️ **SUPPRIMÉ** (était 29 lignes, 626 Ko)
+Supprimé le 2026-12-26, commit `2ec2390` sur la branche `chantier-nettoyage` : décision utilisateur « on ne garde que ce qui sert ». N'existe plus sur disque ni dans la dernière version du dépôt — ce qui suit est un historique, pas l'état actuel.
+Il avait été rendu orphelin par le commit `636a1e3` (plus aucune référence depuis que `main.tscn` pointe sur `terrain.tscn`, vérifié à l'époque par recherche dans tous les `.tscn` du dépôt), ce qui a motivé sa suppression.
+- `Collines` (`StaticBody3D`) → `Mesh` (`ArrayMesh` 7162 faces, matériau `Terrain_Collines`, même albédo que l'ancien sol : `Color(0.38, 0.66, 0.35)`) + `Collision` (`ConcavePolygonShape3D`).
+- Forme en anneau : rien avant 37,2 m du spawn, rien dans la zone du château. Emprise mesurée x ∈ [−117,5 ; 75], z ∈ [−110 ; 112,5], hauteurs −0,05 → 10,67 m.
+- Pentes : médiane 12°, max 34,1°.
+
+### _tmp_terrain_A_gen.gd — ⚠️ **SUPPRIMÉ** (était 541 lignes, 18 587 octets, à la racine du dépôt)
+Lu en entier lors de la revue du 2026-12-26 (branche `chantier-docs`). Script `SceneTree` GDScript qui a produit `terrain_mesh.res`, `terrain_collision.res` et `terrain.tscn` du commit `636a1e3`. Ce qu'il faisait réellement :
+1. Chargeait les anciennes hauteurs du relief (`collines.tscn`) depuis un fichier `res://_tmp_old_heights.json` (grille 78×90), pour les reproduire à l'identique sur la nouvelle grille (zone « verrouillée »).
+2. Construisait une grille de 201×201 sommets (pas 2,5 m, de −250 à +250) : zones plates forcées à y=0 au spawn, autour du château et dans le couloir vers la porte ; relief doux ailleurs ; montagnes jusqu'à ~25 m sur une bande de 55 m aux 4 bords.
+3. Plafonnait les pentes à 35° hors montagnes, calculait les normales et une couleur par sommet (herbe/terre/roche).
+4. Écrivait les 2 fichiers `.res` et empaquetait `terrain.tscn`, **avec les 4 murs invisibles à ±245 m codés en dur** (constante `WALL_POS := 245.0`).
+
+**Devenir du fichier, en 2 temps le 2026-12-26 sur la branche `chantier-nettoyage`** :
+1. Commit `d42ef4b` : déplacé vers `outils/terrain_A_gen.gd` (plutôt que supprimé), avec une note ajoutée sur sa non-reproductibilité (`_tmp_old_heights.json` jamais commité).
+2. Commit `4c4cea9`, quelques minutes plus tard : **supprimé définitivement**, retour sur la décision précédente. Vérification approfondie : `_tmp_old_heights.json` n'a **jamais existé dans l'historique git sous aucune forme**, même comme blob orphelin (`git rev-list --objects --all`). Le script n'a surtout aucun chemin de code qui recharge les `.res` existants — il ne fait que les écraser. Le garder dans `outils/` comme « outil réutilisable » aurait fait croire à une reproductibilité qui n'existe pas.
+- **Ni `_tmp_terrain_A_gen.gd` (racine) ni `outils/terrain_A_gen.gd` n'existent donc plus** dans la dernière version du dépôt.
+
+### scenes/chemin.tscn — **SUPPRIMÉ** (était 98 lignes, 5691 octets)
+Créé en 1.7b, retiré de `main.tscn` en 1.7c (31 tuiles `square_forest_roadB.gltf.glb`, bande beige jugée trop étroite). Resté non référencé sur disque jusqu'au 2026-12-26, où il a été supprimé (commit `cef2c7e`, branche `chantier-nettoyage`, décision utilisateur) : plus de 10 commits après son retrait, toujours orphelin, inutile de le garder. Le concept de chemin visuel (bandes beiges plates) reste une piste pour 1.9.3 — à recréer si besoin, plus simplement qu'en remaniant l'ancien fichier.
 
 ### scripts/player.gd (218 lignes, étape 1.4)
 Points clés :
@@ -460,7 +500,7 @@ Points clés :
 13. **Scènes `.tscn`** : pas de rechargement auto dans Godot ; fermer/relancer après modification externe.
 14. **Tuiles Medieval = 2×2 m, pas 4×4** : bande beige 0.35 m → pas un chemin.
 15. **Échelle KayKit** : Adventurers et Medieval à échelles natives incompatibles (chevalier 2.54 m vs mur 1.15 m) → château scalé ×10.
-16. **Sol 300×300** : couvre le château à x=90. **Bornes exactes : x ∈ [−150, +150], z ∈ [−150, +150].**
+16. **Il n'y a plus de « sol 300×300 »** depuis `636a1e3` : le terrain fait 500×500 (maillage x,z ∈ [−250, 250]), et les murs invisibles de 1.9.4 sont **déjà posés, à ±245** (pas ±150, pas ±250). Ne pas recréer de sol plat ni de seconds murs en croyant que 1.9.4 reste à faire.
 17. **MON_JEU_CONTEXT.md et ROADMAP.md ne sont pas encore sur disque** — à créer avant toute revue externe.
 18. **OpenCode v2** : agent via `Tab`, ou `/agents`. Vérifier l'agent sélectionné en bas à gauche.
 19. **`Free usage exceeded`** : ne pas utiliser de VPN (CGU) ; attendre ~01:00 heure suisse, ou changer de modèle, ou faire à la main.
@@ -481,32 +521,37 @@ Points clés :
 - **Swarm abandonné** (quota épuisé, plugin v1 incompatible v2) → Build + mode direct.
 - **Forêt** : 50 StaticBody3D (fait). ×10 MultiMesh en 1.8 (à venir).
 - **Château** : enceinte modulaire walkable ×10 à x=90. **Donjon (105,0,0), Tour (70,0,16), Puits (70,0,-20)**.
-- **Chemin visuel** : tenté puis retiré (bande beige 0.35 m trop fine, bande verte bleuâtre). `chemin.tscn` gardé non référencé.
+- **Chemin visuel** : tenté puis retiré (bande beige 0.35 m trop fine, bande verte bleuâtre). `chemin.tscn` gardé non référencé, puis **supprimé le 2026-12-26** (`cef2c7e`, branche `chantier-nettoyage`).
 - **4 arbres déplacés** en 1.7b (restent aux nouvelles positions).
 - **Godot fermé** pendant écriture IA ; commits avant/après ; **git push après chaque commit validé**.
 - **OpenCode 1.19.6 → 2.6.7** (le 2026-12-25) pour stabiliser l'accès aux modèles gratuits.
 - **GitHub backup** : dépôt privé `Chakapif/mon-jeu`, origin configuré, auth via navigateur (GCM), `git push` fonctionne.
 - **1.8c fusionnée dans 1.8a** (zones interdites appliquées dès le départ, pas d'étape intermédiaire laide).
-- **1.9.4 murs invisibles** : bornes **x ∈ [−150, +150], z ∈ [−150, +150]** à préciser dans le prompt.
+- **1.9.4 murs invisibles : FAITE.** Réalisée par effet de bord du commit `636a1e3` (terrain 500×500) plutôt que par un prompt dédié. Bornes **mesurées x, z ∈ [−245, +245]**, pas ±150 comme prévu initialement, pas ±250 (bord du maillage) non plus.
 - **1.8e (collisions sur MultiMesh) : décision INVERSÉE le 2026-12-26.** Les 450 collisions ont été ajoutées (commit `4d95884`). L'ancienne consigne « NE PAS FAIRE » est caduque.
-- **Terrain de collines** ajouté hors roadmap (`bc29e04`, `07a00f6`), en anneau pour ne toucher ni le spawn ni le château.
+- **Terrain de collines** ajouté hors roadmap (`bc29e04`, `07a00f6`), en anneau pour ne toucher ni le spawn ni le château. **Remplacé par un terrain unique 500×500** (`636a1e3`) qui reprend ses hauteurs (via un fichier non versionné `_tmp_old_heights.json`) ; `collines.tscn` devenu orphelin puis **supprimé le 2026-12-26** (`2ec2390`, branche `chantier-nettoyage`, voir §8).
 - **Arbres ×1.2 puis ×2** (`4d95884`, `ce7a5b0`). Densité et interpénétration des houppiers **assumées**, validées en jeu. Les rochers et buissons restent à l'échelle 1.
 - **Revue complète du 2026-12-26** (Claude Code sous WSL) : jeu lancé et testé pour de vrai, 0 erreur script. Corrections retenues : `.gdignore`, marge du château restaurée, docs resynchronisés. Points **écartés après vérification chiffrée** : les arbres ne flottent pas sur les pentes (0 sur 450), le couloir n'est pas obstrué (2,45 m de passage libre de chaque côté), le buisson n'est pas dans l'arbre.
+- **Correction du 2026-12-26 (branche `chantier-docs`)** : la resynchronisation précédente (commit `9d0c8d1`) n'avait pas pris en compte le commit `636a1e3` (« terrain 500x500 »), pourtant antérieur. Affirmations fausses corrigées : sol plat 300×300 toujours actif (faux, supprimé), nœud `Ground` toujours présent (faux), `collines.tscn` toujours référencé (faux, orphelin), 1.9.4 encore à faire avec bornes ±150 (faux : déjà faite, à ±245), taille/lignes de `scenes/main.tscn` (faux : 49 lignes/2233 octets, pas 69/2991). `AGENTS.md` et `_tmp_terrain_A_gen.gd` (541 lignes, non rejouable sans `_tmp_old_heights.json`) signalés mais non traités (décisions renvoyées à l'utilisateur, voir §12).
+- **Suite, le même jour (branche `chantier-nettoyage`)** : les deux décisions ci-dessus ont été tranchées. `collines.tscn` et `chemin.tscn` **supprimés** (`2ec2390`, `cef2c7e`). Le générateur de terrain a d'abord été déplacé vers `outils/terrain_A_gen.gd` (`d42ef4b`), puis **supprimé définitivement quelques minutes plus tard** (`4c4cea9`) une fois confirmé que `_tmp_old_heights.json` n'avait jamais existé dans l'historique git sous aucune forme, même comme blob orphelin. **Pour une future IA** : si on te dit que ce script a été « déplacé vers `outils/`, pas supprimé », vérifie `git log --all -- outils/terrain_A_gen.gd` avant de l'écrire — cette affirmation a été vraie pendant environ 5 minutes puis est devenue fausse.
 
 ---
 
 ## 12. POINT DE REPRISE IMMÉDIAT
 
-**Branche `fix/revue-post-terrain`** (3 commits de corrections) partant de `ce7a5b0`. `main` reste à `ce7a5b0`.
+**Branche `fix/revue-post-terrain`** : partait de `ce7a5b0`, contient aussi le terrain 500×500 (`636a1e3`) et 3 commits de corrections/docs (`c923280`, `cc54e21`, `9d0c8d1`). `main` reste à `ce7a5b0` — donc **`main` n'a ni le terrain 500×500, ni ces corrections**, à vérifier avant toute fusion.
 
 ### Prochaine action : **étape 1.9 — finitions du monde**
 
-Dans l'ordre conseillé, une retouche par commit :
+**1.9.4 (murs invisibles) est déjà faite** (voir §5/§8, bornes mesurées ±245) : ne pas la refaire. Dans l'ordre conseillé pour la suite, une retouche par commit :
 
-1. **1.9.4 d'abord (murs invisibles)** — c'est le seul point qui casse réellement l'expérience : rien n'empêche de marcher jusqu'au bord de la dalle. **Bornes exactes : x ∈ [−150, +150], z ∈ [−150, +150]** (sol 300×300 centré à l'origine — surtout pas ±100, qui viendrait de l'ancien sol 200×200).
-2. **Faire exister le relief.** Les collines sont de la même couleur que le sol et ne se voient pas. Piste la moins coûteuse : donner au matériau `Terrain_Collines` une teinte légèrement différente du sol, ou poser rochers et buissons dessus (1.9.1).
-3. **Rochers et buissons dans la forêt** (1.9.1), **herbe en MultiMesh** (1.9.2).
+1. **Vérifier en jeu (F5) si le relief se voit désormais.** Le terrain v2 a des couleurs de sommet variées (herbe/terre/roche, mesuré : 3588 couleurs distinctes) et des montagnes jusqu'à ~27 m sur les bords, contrairement à l'ancien relief `collines.tscn` — mais ceci n'a pas été revérifié visuellement dans cette revue. Si le relief se voit déjà, le point « teinte différente » de la roadmap est caduc.
+2. **Rochers et buissons dans la forêt** (1.9.1), éventuellement sur le terrain aussi.
+3. **Herbe en MultiMesh** (1.9.2).
 4. **Chemin** (1.9.3) — optionnel, cf. l'échec de 1.7b.
+
+### Décisions prises depuis (branche `chantier-nettoyage`, même jour)
+Les deux décisions posées par le chantier docs ont été tranchées : `scenes/collines.tscn` et `scenes/chemin.tscn` supprimés, `_tmp_terrain_A_gen.gd` supprimé après un détour par `outils/terrain_A_gen.gd`. Détails et commits en §8 et §11. Plus rien en attente de ce côté.
 
 ### Avant de coder quoi que ce soit sur la forêt
 
@@ -526,12 +571,13 @@ godot --headless --path <projet> --quit-after 120   # doit ne rien afficher
 - `scenes/decors.tscn` (6 décors 1.5) — **positions** finales ; l'échelle des 2 arbres est passée à ×2 en `ce7a5b0`
 - `scenes/decors_forest.tscn` (50 arbres 1.6, **positions finales** incluant les 4 arbres déplacés ; échelle ×2 depuis `ce7a5b0`)
 - Les 15 `StaticBody3D` de `scenes/chateau.tscn` (12 enceinte 1.7a + Donjon + Tour_Guet + Puits)
-- `scenes/collines.tscn` (relief validé en jeu)
+- `scenes/terrain.tscn`, `scenes/terrain_mesh.res`, `scenes/terrain_collision.res` (terrain actif, murs invisibles de 1.9.4 compris — ne pas reposer de seconds murs)
 - `scenes/forest_far.tscn` — ne jamais toucher une position sans mettre à jour **à la fois** le buffer MultiMesh et le `TreeFar_*` correspondant
 - Les 15 `.gdignore` des dossiers `fbx/`, `obj/`, `dae/`
 - Tous les `.glb` et `.gltf.glb` des assets KayKit
-- `scenes/chemin.tscn` (sur disque, non référencé — à conserver)
-- `project.godot`, `WorldEnvironment`, `Sun`, `Ground` (sauf en 1.9.4 pour les murs invisibles, avec les bornes exactes)
+- `project.godot`, `WorldEnvironment`, `Sun` — **le nœud `Ground` n'existe plus** (supprimé par `636a1e3`, remplacé par `Terrain`/`terrain.tscn`, 1.9.4 déjà faite)
+
+**Fichiers qui n'existent plus** (ne pas les chercher, ne rien y toucher) : `scenes/collines.tscn`, `scenes/chemin.tscn`, `_tmp_terrain_A_gen.gd` / `outils/terrain_A_gen.gd` — tous supprimés le 2026-12-26 (branche `chantier-nettoyage`, voir §8).
 
 ---
 
@@ -548,7 +594,7 @@ godot --headless --path <projet> --quit-after 120   # doit ne rien afficher
 - [ ] Est-ce que j'utilise les **touches physiques QWERTZ** ?
 - [ ] Est-ce que j'ai précisé « mode direct, aucun outil Swarm » dans mon plan si je vais coder ?
 - [ ] Si je propose un plan : est-ce que je précise qu'il faut valider avant que je code ?
-- [ ] Pour 1.9.4 (murs invisibles) : ai-je précisé les bornes x ∈ [−150, +150], z ∈ [−150, +150] ?
+- [ ] 1.9.4 (murs invisibles) est **déjà faite** (bornes réelles ±245, voir §5/§8) : est-ce que j'évite de la refaire ou de la présenter comme restant à faire ?
 - [ ] Pour 1.8a : ai-je bien fusionné les zones interdites (1.8c) et **PAS** ajouté de collision MultiMesh ?
 - [ ] Pour 1.8e : ai-je bien noté de **NE PAS LA FAIRE** ?
 
@@ -570,6 +616,8 @@ godot --headless --path <projet> --quit-after 120   # doit ne rien afficher
 `MON_JEU_CONTEXT.md` et `ROADMAP.md` sont **sur disque et dans git** depuis le commit `a1de109` (2026-12-26). L'ancienne consigne « à créer par copier-coller » est caduque.
 
 **Règle** : tout commit qui change une position, une échelle, une zone interdite ou une décision doit mettre à jour ce fichier dans la foulée. C'est ce qui a manqué entre `a1de109` et `ce7a5b0` — quatre affirmations étaient devenues fausses.
+
+**Rappel (2026-12-26, branche `chantier-docs`)** : la resynchronisation `9d0c8d1` a elle-même raté le commit `636a1e3` (terrain 500×500), pourtant antérieur. Preuve que relire la roadmap ne suffit pas : il faut relire les `.tscn` eux-mêmes avant d'écrire une affirmation chiffrée.
 
 ---
 
