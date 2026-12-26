@@ -113,13 +113,24 @@ func _physics_process(delta: float) -> void:
 			continue
 		var distance := Bulle.distance_a_plat(_position(poste), ici)
 		if charge:
-			if not Bulle.doit_charger(distance, true):
+			if not Bulle.doit_charger(distance, true) and not _engage(poste.noeud):
 				_retirer(poste)
 		elif Bulle.doit_charger(distance, false) and distance < plus_proche:
 			plus_proche = distance
 			a_creer = poste
 	if a_creer != null:
 		_creer(a_creer)
+
+
+# Celui qui se bat, poursuit, est désigné ou qu'un tir suit reste, même loin.
+func _engage(noeud: Node3D) -> bool:
+	if noeud.etat in [noeud.Etat.POURSUITE, noeud.Etat.ATTAQUE, noeud.Etat.TOUCHE]:
+		return true
+	var ciblage := get_tree().get_first_node_in_group("ciblage")
+	if ciblage != null and ciblage.cible_actuelle() == noeud:
+		return true
+	return get_tree().get_nodes_in_group("projectiles_joueur").any(
+		func(tir): return is_instance_valid(tir.cible) and tir.cible == noeud)
 
 
 func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
