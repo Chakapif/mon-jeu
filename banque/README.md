@@ -15,3 +15,7 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/animaux` | ferme, forêt, mer, dinosaures |
 | `quaternius/personnages` | héros et villageois animés |
 | `polypizza/creatures` | dragons, ours, sanglier, golem, ogre… d'auteurs divers, surtout CC-BY |
+| `quaternius/donjon-village` | bâtiments, ponts, quais, bateaux, ruines, mobilier de village |
+| `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
+| `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
+| `opengameart/vent` | boucle de vent |
