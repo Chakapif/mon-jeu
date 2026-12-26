@@ -43,6 +43,7 @@ Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise
 | W / S | avancer / reculer |
 | Q / E | pas chassé gauche / droite |
 | A / D | pivoter la caméra |
+| Maj (maintenue) | marcher au lieu de courir (2,5 m/s, provisoire, `vitesse_marche` du nœud Player) |
 | Espace | sauter |
 | Clic gauche | attaquer (coup rapide) |
 | Clic droit maintenu | tourner la caméra |

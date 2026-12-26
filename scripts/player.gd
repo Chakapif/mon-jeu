@@ -16,6 +16,7 @@ extends CharacterBody3D
 ##   "avancer" / "reculer"                -> axe avant/arrière (W/S), oriente le chevalier
 ##   "pas_gauche" / "pas_droite"          -> pas chassé latéral (Q/E), N'oriente PAS le chevalier
 ##   "sauter"                              -> barre espace
+##   "marcher" (maintenue)                 -> Maj : marche au lieu de courir
 ## Le pivot clavier (A/D, "pivoter_gauche"/"pivoter_droite") ne concerne pas
 ## ce script : il tourne la caméra, voir camera_rig.gd.
 
@@ -37,10 +38,11 @@ const ANIM_COURSE := "kaykit/Running_A"
 const ANIM_SAUT := "kaykit/Jump_Full_Short"
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
-const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
 
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 5.0            # vitesse horizontale (m/s)
+@export var vitesse: float = 5.0            # vitesse de course (m/s), par défaut
+## Vitesse tant que "marcher" est maintenue (m/s). Valeur provisoire (issue #2).
+@export var vitesse_marche: float = 2.5
 @export var gravite: float = 18.0           # gravité (m/s²)
 @export var force_saut: float = 7.5         # vitesse verticale initiale du saut
 @export var vitesse_rotation: float = 12.0  # vitesse d'orientation du chevalier
@@ -105,8 +107,9 @@ func _physics_process(delta: float) -> void:
 		direction = direction.normalized()
 
 	# --- 5) Vitesse horizontale constante ---------------------------------
-	velocity.x = direction.x * vitesse
-	velocity.z = direction.z * vitesse
+	var allure := vitesse_marche if Input.is_action_pressed("marcher") else vitesse
+	velocity.x = direction.x * allure
+	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.
 	var imposee := Vector3.ZERO
 	var combat := get_node_or_null("CombatJoueur")
@@ -226,8 +229,10 @@ func _mettre_a_jour_animation() -> void:
 		# En l'air (montée, retombée ou tout juste décollé) : animation de saut.
 		anim_voulue = ANIM_SAUT
 	elif vitesse_horizontale > 0.1:
-		# Au sol et en mouvement : course si rapide, sinon marche.
-		anim_voulue = ANIM_COURSE if vitesse_horizontale > SEUIL_COURSE else ANIM_MARCHE
+		# Au sol et en mouvement : course si rapide, sinon marche. Le seuil est à
+		# mi-chemin des deux allures : il suit les réglages.
+		var seuil := (vitesse_marche + vitesse) / 2.0
+		anim_voulue = ANIM_COURSE if vitesse_horizontale > seuil else ANIM_MARCHE
 
 	if anim_voulue != _animation_courante and animation_player.has_animation(anim_voulue):
 		animation_player.play(anim_voulue)
