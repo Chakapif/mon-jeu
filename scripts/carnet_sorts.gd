@@ -69,28 +69,32 @@ func obtenir_barre() -> Array:
 	return _barre.duplicate()
 
 
+## Seuls les identifiants sont gardés : le reste (nom, coût, recharge, type)
+## est relu dans le catalogue, pour qu'un rééquilibrage touche aussi les
+## anciennes parties.
 func vers_dictionnaire() -> Dictionary:
-	var connus: Dictionary = {}
-	for id_sort in _sorts_connus:
-		connus[id_sort] = _sorts_connus[id_sort].vers_dictionnaire()
 	return {
-		"connus": connus,
+		"connus": _sorts_connus.keys(),
 		"barre": _barre.duplicate(),
 	}
 
 
-## Remplace le contenu actuel par celui lu dans [param donnees]. Ignore les
-## entrées invalides plutôt que de planter sur un fichier corrompu.
+## Remplace le contenu actuel par celui lu dans [param donnees]. Un identifiant
+## absent du catalogue est ignoré avec un avertissement, et sa case de barre
+## reste vide. Ignore les entrées invalides plutôt que de planter.
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	_sorts_connus.clear()
-	var connus = donnees.get("connus", {})
-	if typeof(connus) == TYPE_DICTIONARY:
+	var connus = donnees.get("connus", [])
+	if typeof(connus) == TYPE_ARRAY:
 		for id_sort in connus:
-			if typeof(connus[id_sort]) == TYPE_DICTIONARY:
-				apprendre_sort(Sort.depuis_dictionnaire(connus[id_sort]))
+			var capacite := Catalogue.obtenir_capacite(String(id_sort))
+			if capacite.is_empty():
+				push_warning("carnet_sorts.gd : capacité '%s' absente du catalogue, ignorée" % id_sort)
+				continue
+			apprendre_sort(Sort.depuis_dictionnaire(capacite))
 
 	_barre = ["", "", "", ""]
 	var barre_brute = donnees.get("barre", [])
 	if typeof(barre_brute) == TYPE_ARRAY:
 		for i in range(mini(barre_brute.size(), NOMBRE_EMPLACEMENTS_BARRE)):
-			_barre[i] = String(barre_brute[i])
+			placer_dans_barre(i, String(barre_brute[i]))
