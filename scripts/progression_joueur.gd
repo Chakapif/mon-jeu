@@ -16,7 +16,6 @@ extends Node
 @onready var _personnage: Personnage = get_node("/root/Joueur").personnage
 @onready var _combat: Node = get_node_or_null("../CombatJoueur")
 
-var _degats_de_base := 0
 var _ennemis_comptes := {}  # identifiant d'instance -> true
 
 
@@ -24,7 +23,6 @@ func _ready() -> void:
 	_personnage.experience_gagnee.connect(_sur_experience_gagnee)
 	_personnage.niveau_monte.connect(_sur_niveau_monte)
 	if _combat != null:
-		_degats_de_base = _combat.degats
 		_personnage.niveau_change.connect(_appliquer_degats)
 		_appliquer_degats(_personnage.obtenir_niveau())
 	get_tree().node_added.connect(_sur_noeud_ajoute)
@@ -63,7 +61,7 @@ func _appliquer_degats(niveau: int) -> void:
 	var bonus := 0
 	for palier in Catalogue.lister_niveaux().slice(0, niveau):
 		bonus += palier["gain_degats"]
-	_combat.degats = _degats_de_base + bonus
+	_combat.bonus_degats = bonus
 
 
 func _sur_experience_gagnee(montant: int) -> void:
