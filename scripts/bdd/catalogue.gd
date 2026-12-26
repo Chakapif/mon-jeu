@@ -17,6 +17,7 @@ extends RefCounted
 ## API stable (à utiliser depuis le reste du jeu) :
 ##   Catalogue.obtenir_objet(id) / obtenir_sort(id) / obtenir_pnj(id) / obtenir_dialogue(id)
 ##       -> Dictionary, ou {} si l'identifiant est inconnu.
+##   Catalogue.obtenir_icone_par_nom(nom) -> chemin de l'icone, ou "".
 ##   Catalogue.obtenir_classe(id) / obtenir_capacite(id) -> pareil.
 ##   Catalogue.lister_classes() -> Array de Dictionary.
 ##   Catalogue.lister_objets() / lister_sorts() / lister_pnjs() / lister_dialogues()
@@ -71,6 +72,16 @@ static func recharger() -> void:
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
 	return _objets.get(id, {})
+
+
+## Chemin de l'icone du premier objet portant ce nom, ou "" : l'inventaire range
+## les objets par nom, pas par identifiant.
+static func obtenir_icone_par_nom(nom: String) -> String:
+	_assurer_chargement()
+	for objet in _objets.values():
+		if objet.nom == nom:
+			return objet.icone
+	return ""
 
 
 static func lister_objets() -> Array:
@@ -193,6 +204,7 @@ static func _charger_objets() -> Dictionary:
 			"armure": int(o.armure),
 			"description": o.description,
 			"tags": o.tags,
+			"icone": o.get("icone", ""),
 		}
 	return dict
 

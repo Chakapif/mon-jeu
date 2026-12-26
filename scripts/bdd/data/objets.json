@@ -11,7 +11,8 @@
   "description": "Scintillant casque trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0002",
@@ -25,7 +26,8 @@
   "description": "Rouille dague trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0003",
@@ -41,7 +43,8 @@
    "butin",
    "magique",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0004",
@@ -57,7 +60,8 @@
    "vente",
    "rare",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0005",
@@ -71,7 +75,8 @@
   "description": "Use potion trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0006",
@@ -86,7 +91,8 @@
   "tags": [
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0007",
@@ -102,7 +108,8 @@
    "fragile",
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0008",
@@ -116,7 +123,8 @@
   "description": "Robuste parchemin trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0009",
@@ -131,7 +139,8 @@
   "tags": [
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0010",
@@ -145,7 +154,8 @@
   "description": "Ancien arc trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0011",
@@ -160,7 +170,8 @@
   "tags": [
    "quete",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0012",
@@ -175,7 +186,8 @@
   "tags": [
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0013",
@@ -189,7 +201,8 @@
   "description": "Grossier gant trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0014",
@@ -205,7 +218,8 @@
    "ancien",
    "magique",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0015",
@@ -219,7 +233,8 @@
   "description": "Raffine parchemin trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0016",
@@ -234,7 +249,8 @@
   "tags": [
    "rare",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0017",
@@ -250,7 +266,8 @@
    "craft",
    "magique",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0018",
@@ -264,7 +281,8 @@
   "description": "Fragile parchemin trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0019",
@@ -278,7 +296,8 @@
   "description": "Rouille casque trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0020",
@@ -293,7 +312,8 @@
   "tags": [
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0021",
@@ -308,7 +328,8 @@
   "tags": [
    "craft",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0022",
@@ -324,7 +345,8 @@
    "fragile",
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0023",
@@ -340,7 +362,8 @@
    "fragile",
    "magique",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0024",
@@ -356,7 +379,8 @@
    "craft",
    "fragile",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0025",
@@ -370,7 +394,8 @@
   "description": "Rouille gemme trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0026",
@@ -384,7 +409,8 @@
   "description": "Raffine gemme trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0027",
@@ -400,7 +426,8 @@
    "ancien",
    "vente",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0028",
@@ -416,7 +443,8 @@
    "magique",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0029",
@@ -432,7 +460,8 @@
    "rare",
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0030",
@@ -447,7 +476,8 @@
   "tags": [
    "fragile",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0031",
@@ -461,7 +491,8 @@
   "description": "Use botte trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0032",
@@ -476,7 +507,8 @@
   "tags": [
    "quete",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0033",
@@ -491,7 +523,8 @@
   "tags": [
    "quete",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0034",
@@ -507,7 +540,8 @@
    "ancien",
    "quete",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0035",
@@ -522,7 +556,8 @@
   "tags": [
    "butin",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0036",
@@ -537,7 +572,8 @@
   "tags": [
    "fragile",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0037",
@@ -553,7 +589,8 @@
    "vente",
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0038",
@@ -568,7 +605,8 @@
   "tags": [
    "fragile",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0039",
@@ -583,7 +621,8 @@
   "tags": [
    "butin",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0040",
@@ -598,7 +637,8 @@
   "tags": [
    "rare",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0041",
@@ -613,7 +653,8 @@
   "tags": [
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0042",
@@ -627,7 +668,8 @@
   "description": "Ancien casque trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0043",
@@ -643,7 +685,8 @@
    "butin",
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0044",
@@ -659,7 +702,8 @@
    "ancien",
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0045",
@@ -675,7 +719,8 @@
    "butin",
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0046",
@@ -691,7 +736,8 @@
    "ancien",
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0047",
@@ -705,7 +751,8 @@
   "description": "Ancien botte trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0048",
@@ -720,7 +767,8 @@
   "tags": [
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0049",
@@ -736,7 +784,8 @@
    "quete",
    "craft",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0050",
@@ -750,7 +799,8 @@
   "description": "Rouille arc trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0051",
@@ -766,7 +816,8 @@
    "craft",
    "butin",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0052",
@@ -781,7 +832,8 @@
   "tags": [
    "butin",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0053",
@@ -795,7 +847,8 @@
   "description": "Use gemme trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0054",
@@ -809,7 +862,8 @@
   "description": "Ancien dague trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0055",
@@ -823,7 +877,8 @@
   "description": "Robuste dague trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0056",
@@ -837,7 +892,8 @@
   "description": "Scintillant bouclier trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0057",
@@ -852,7 +908,8 @@
   "tags": [
    "ancien",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0058",
@@ -867,7 +924,8 @@
   "tags": [
    "vente",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0059",
@@ -881,7 +939,8 @@
   "description": "Raffine botte trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0060",
@@ -896,7 +955,8 @@
   "tags": [
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0061",
@@ -912,7 +972,8 @@
    "fragile",
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0062",
@@ -926,7 +987,8 @@
   "description": "Scintillant potion trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0063",
@@ -940,7 +1002,8 @@
   "description": "Raffine amulette trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0064",
@@ -955,7 +1018,8 @@
   "tags": [
    "rare",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0065",
@@ -970,7 +1034,8 @@
   "tags": [
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0066",
@@ -984,7 +1049,8 @@
   "description": "Use bouclier trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0067",
@@ -998,7 +1064,8 @@
   "description": "Fragile masse trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0068",
@@ -1014,7 +1081,8 @@
    "ancien",
    "quete",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0069",
@@ -1029,7 +1097,8 @@
   "tags": [
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0070",
@@ -1045,7 +1114,8 @@
    "rare",
    "fragile",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0071",
@@ -1061,7 +1131,8 @@
    "ancien",
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0072",
@@ -1077,7 +1148,8 @@
    "butin",
    "fragile",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0073",
@@ -1093,7 +1165,8 @@
    "rare",
    "fragile",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0074",
@@ -1109,7 +1182,8 @@
    "craft",
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0075",
@@ -1125,7 +1199,8 @@
    "craft",
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0076",
@@ -1139,7 +1214,8 @@
   "description": "Rouille arc trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0077",
@@ -1153,7 +1229,8 @@
   "description": "Fragile gemme trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0078",
@@ -1168,7 +1245,8 @@
   "tags": [
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0079",
@@ -1183,7 +1261,8 @@
   "tags": [
    "quete",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0080",
@@ -1197,7 +1276,8 @@
   "description": "Grossier gant trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0081",
@@ -1212,7 +1292,8 @@
   "tags": [
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0082",
@@ -1226,7 +1307,8 @@
   "description": "Ancien bouclier trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0083",
@@ -1242,7 +1324,8 @@
    "fragile",
    "ancien",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0084",
@@ -1257,7 +1340,8 @@
   "tags": [
    "rare",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0085",
@@ -1273,7 +1357,8 @@
    "fragile",
    "magique",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0086",
@@ -1289,7 +1374,8 @@
    "quete",
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0087",
@@ -1305,7 +1391,8 @@
    "vente",
    "ancien",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0088",
@@ -1321,7 +1408,8 @@
    "magique",
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0089",
@@ -1336,7 +1424,8 @@
   "tags": [
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0090",
@@ -1352,7 +1441,8 @@
    "vente",
    "butin",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0091",
@@ -1368,7 +1458,8 @@
    "butin",
    "vente",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0092",
@@ -1384,7 +1475,8 @@
    "butin",
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0093",
@@ -1398,7 +1490,8 @@
   "description": "Robuste fiole trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0094",
@@ -1414,7 +1507,8 @@
    "fragile",
    "vente",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0095",
@@ -1430,7 +1524,8 @@
    "quete",
    "craft",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0096",
@@ -1446,7 +1541,8 @@
    "fragile",
    "vente",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0097",
@@ -1462,7 +1558,8 @@
    "fragile",
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0098",
@@ -1477,7 +1574,8 @@
   "tags": [
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0099",
@@ -1491,7 +1589,8 @@
   "description": "Robuste fiole trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0100",
@@ -1505,7 +1604,8 @@
   "description": "Grossier gant trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0101",
@@ -1521,7 +1621,8 @@
    "butin",
    "fragile",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0102",
@@ -1535,7 +1636,8 @@
   "description": "Scintillant arc trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0103",
@@ -1549,7 +1651,8 @@
   "description": "Fragile anneau trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0104",
@@ -1564,7 +1667,8 @@
   "tags": [
    "fragile",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0105",
@@ -1579,7 +1683,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0106",
@@ -1593,7 +1698,8 @@
   "description": "Ancien cape trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0107",
@@ -1607,7 +1713,8 @@
   "description": "Ancien lance trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0108",
@@ -1621,7 +1728,8 @@
   "description": "Rouille botte trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0109",
@@ -1636,7 +1744,8 @@
   "tags": [
    "fragile",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0110",
@@ -1652,7 +1761,8 @@
    "quete",
    "vente",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0111",
@@ -1667,7 +1777,8 @@
   "tags": [
    "ancien",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0112",
@@ -1681,7 +1792,8 @@
   "description": "Grossier botte trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0113",
@@ -1696,7 +1808,8 @@
   "tags": [
    "quete",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0114",
@@ -1712,7 +1825,8 @@
    "craft",
    "magique",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0115",
@@ -1727,7 +1841,8 @@
   "tags": [
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0116",
@@ -1742,7 +1857,8 @@
   "tags": [
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0117",
@@ -1757,7 +1873,8 @@
   "tags": [
    "magique",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0118",
@@ -1773,7 +1890,8 @@
    "craft",
    "vente",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0119",
@@ -1788,7 +1906,8 @@
   "tags": [
    "vente",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0120",
@@ -1804,7 +1923,8 @@
    "fragile",
    "magique",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0121",
@@ -1818,7 +1938,8 @@
   "description": "Grossier anneau trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0122",
@@ -1833,7 +1954,8 @@
   "tags": [
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0123",
@@ -1849,7 +1971,8 @@
    "craft",
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0124",
@@ -1865,7 +1988,8 @@
    "butin",
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0125",
@@ -1880,7 +2004,8 @@
   "tags": [
    "quete",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0126",
@@ -1894,7 +2019,8 @@
   "description": "Raffine anneau trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0127",
@@ -1908,7 +2034,8 @@
   "description": "Raffine fiole trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0128",
@@ -1923,7 +2050,8 @@
   "tags": [
    "rare",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0129",
@@ -1939,7 +2067,8 @@
    "fragile",
    "vente",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0130",
@@ -1954,7 +2083,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0131",
@@ -1970,7 +2100,8 @@
    "quete",
    "ancien",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0132",
@@ -1985,7 +2116,8 @@
   "tags": [
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0133",
@@ -2001,7 +2133,8 @@
    "quete",
    "vente",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0134",
@@ -2016,7 +2149,8 @@
   "tags": [
    "craft",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0135",
@@ -2031,7 +2165,8 @@
   "tags": [
    "craft",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0136",
@@ -2045,7 +2180,8 @@
   "description": "Fragile fiole trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0137",
@@ -2060,7 +2196,8 @@
   "tags": [
    "rare",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0138",
@@ -2074,7 +2211,8 @@
   "description": "Robuste arc trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0139",
@@ -2090,7 +2228,8 @@
    "butin",
    "rare",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0140",
@@ -2106,7 +2245,8 @@
    "magique",
    "rare",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0141",
@@ -2122,7 +2262,8 @@
    "fragile",
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0142",
@@ -2136,7 +2277,8 @@
   "description": "Use botte trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0143",
@@ -2151,7 +2293,8 @@
   "tags": [
    "rare",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0144",
@@ -2166,7 +2309,8 @@
   "tags": [
    "quete",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0145",
@@ -2181,7 +2325,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0146",
@@ -2195,7 +2340,8 @@
   "description": "Robuste potion trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0147",
@@ -2209,7 +2355,8 @@
   "description": "Ancien epee trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0148",
@@ -2225,7 +2372,8 @@
    "quete",
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0149",
@@ -2240,7 +2388,8 @@
   "tags": [
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0150",
@@ -2254,7 +2403,8 @@
   "description": "Grossier bouclier trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0151",
@@ -2269,7 +2419,8 @@
   "tags": [
    "rare",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0152",
@@ -2284,7 +2435,8 @@
   "tags": [
    "fragile",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0153",
@@ -2299,7 +2451,8 @@
   "tags": [
    "ancien",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0154",
@@ -2314,7 +2467,8 @@
   "tags": [
    "vente",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0155",
@@ -2328,7 +2482,8 @@
   "description": "Rouille lance trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0156",
@@ -2342,7 +2497,8 @@
   "description": "Fragile masse trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0157",
@@ -2356,7 +2512,8 @@
   "description": "Grossier bouclier trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0158",
@@ -2372,7 +2529,8 @@
    "fragile",
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0159",
@@ -2386,7 +2544,8 @@
   "description": "Fragile gemme trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0160",
@@ -2402,7 +2561,8 @@
    "vente",
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0161",
@@ -2417,7 +2577,8 @@
   "tags": [
    "fragile",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0162",
@@ -2432,7 +2593,8 @@
   "tags": [
    "butin",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0163",
@@ -2448,7 +2610,8 @@
    "vente",
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0164",
@@ -2463,7 +2626,8 @@
   "tags": [
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0165",
@@ -2478,7 +2642,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0166",
@@ -2492,7 +2657,8 @@
   "description": "Use anneau trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0167",
@@ -2507,7 +2673,8 @@
   "tags": [
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0168",
@@ -2521,7 +2688,8 @@
   "description": "Use dague trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0169",
@@ -2535,7 +2703,8 @@
   "description": "Scintillant botte trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0170",
@@ -2549,7 +2718,8 @@
   "description": "Grossier gant trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0171",
@@ -2563,7 +2733,8 @@
   "description": "Use botte trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0172",
@@ -2578,7 +2749,8 @@
   "tags": [
    "fragile",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0173",
@@ -2592,7 +2764,8 @@
   "description": "Use parchemin trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0174",
@@ -2608,7 +2781,8 @@
    "quete",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0175",
@@ -2623,7 +2797,8 @@
   "tags": [
    "magique",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0176",
@@ -2639,7 +2814,8 @@
    "quete",
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0177",
@@ -2653,7 +2829,8 @@
   "description": "Ancien potion trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0178",
@@ -2669,7 +2846,8 @@
    "rare",
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0179",
@@ -2683,7 +2861,8 @@
   "description": "Robuste botte trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0180",
@@ -2698,7 +2877,8 @@
   "tags": [
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0181",
@@ -2712,7 +2892,8 @@
   "description": "Robuste amulette trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0182",
@@ -2726,7 +2907,8 @@
   "description": "Ancien amulette trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0183",
@@ -2742,7 +2924,8 @@
    "butin",
    "quete",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0184",
@@ -2758,7 +2941,8 @@
    "quete",
    "butin",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0185",
@@ -2772,7 +2956,8 @@
   "description": "Grossier potion trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0186",
@@ -2787,7 +2972,8 @@
   "tags": [
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0187",
@@ -2801,7 +2987,8 @@
   "description": "Scintillant cape trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0188",
@@ -2815,7 +3002,8 @@
   "description": "Use masse trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0189",
@@ -2830,7 +3018,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0190",
@@ -2845,7 +3034,8 @@
   "tags": [
    "fragile",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0191",
@@ -2861,7 +3051,8 @@
    "vente",
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0192",
@@ -2877,7 +3068,8 @@
    "vente",
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0193",
@@ -2892,7 +3084,8 @@
   "tags": [
    "vente",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0194",
@@ -2906,7 +3099,8 @@
   "description": "Rouille gemme trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0195",
@@ -2920,7 +3114,8 @@
   "description": "Use hache trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0196",
@@ -2935,7 +3130,8 @@
   "tags": [
    "rare",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0197",
@@ -2950,7 +3146,8 @@
   "tags": [
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0198",
@@ -2965,7 +3162,8 @@
   "tags": [
    "craft",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0199",
@@ -2981,7 +3179,8 @@
    "rare",
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0200",
@@ -2995,7 +3194,8 @@
   "description": "Rouille epee trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0201",
@@ -3009,7 +3209,8 @@
   "description": "Use fiole trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0202",
@@ -3024,7 +3225,8 @@
   "tags": [
    "quete",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0203",
@@ -3039,7 +3241,8 @@
   "tags": [
    "fragile",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0204",
@@ -3055,7 +3258,8 @@
    "magique",
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0205",
@@ -3071,7 +3275,8 @@
    "craft",
    "fragile",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0206",
@@ -3086,7 +3291,8 @@
   "tags": [
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0207",
@@ -3100,7 +3306,8 @@
   "description": "Scintillant anneau trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0208",
@@ -3116,7 +3323,8 @@
    "ancien",
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0209",
@@ -3132,7 +3340,8 @@
    "rare",
    "fragile",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0210",
@@ -3147,7 +3356,8 @@
   "tags": [
    "ancien",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0211",
@@ -3163,7 +3373,8 @@
    "vente",
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0212",
@@ -3179,7 +3390,8 @@
    "quete",
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0213",
@@ -3194,7 +3406,8 @@
   "tags": [
    "vente",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0214",
@@ -3208,7 +3421,8 @@
   "description": "Ancien fiole trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0215",
@@ -3224,7 +3438,8 @@
    "vente",
    "fragile",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0216",
@@ -3240,7 +3455,8 @@
    "butin",
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0217",
@@ -3255,7 +3471,8 @@
   "tags": [
    "magique",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0218",
@@ -3270,7 +3487,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0219",
@@ -3285,7 +3503,8 @@
   "tags": [
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0220",
@@ -3300,7 +3519,8 @@
   "tags": [
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0221",
@@ -3316,7 +3536,8 @@
    "ancien",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0222",
@@ -3331,7 +3552,8 @@
   "tags": [
    "magique",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0223",
@@ -3345,7 +3567,8 @@
   "description": "Scintillant bouclier trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0224",
@@ -3361,7 +3584,8 @@
    "fragile",
    "rare",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0225",
@@ -3375,7 +3599,8 @@
   "description": "Use cuirasse trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0226",
@@ -3389,7 +3614,8 @@
   "description": "Ancien herbe trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0227",
@@ -3405,7 +3631,8 @@
    "rare",
    "fragile",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0228",
@@ -3421,7 +3648,8 @@
    "ancien",
    "vente",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0229",
@@ -3435,7 +3663,8 @@
   "description": "Scintillant fiole trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0230",
@@ -3451,7 +3680,8 @@
    "fragile",
    "quete",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0231",
@@ -3467,7 +3697,8 @@
    "magique",
    "quete",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0232",
@@ -3483,7 +3714,8 @@
    "ancien",
    "vente",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0233",
@@ -3499,7 +3731,8 @@
    "vente",
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0234",
@@ -3515,7 +3748,8 @@
    "quete",
    "butin",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0235",
@@ -3529,7 +3763,8 @@
   "description": "Rouille parchemin trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0236",
@@ -3543,7 +3778,8 @@
   "description": "Rouille botte trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0237",
@@ -3557,7 +3793,8 @@
   "description": "Ancien anneau trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0238",
@@ -3573,7 +3810,8 @@
    "fragile",
    "rare",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0239",
@@ -3587,7 +3825,8 @@
   "description": "Robuste gemme trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0240",
@@ -3602,7 +3841,8 @@
   "tags": [
    "butin",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0241",
@@ -3616,7 +3856,8 @@
   "description": "Use hache trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0242",
@@ -3630,7 +3871,8 @@
   "description": "Robuste cuirasse trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0243",
@@ -3645,7 +3887,8 @@
   "tags": [
    "ancien",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0244",
@@ -3660,7 +3903,8 @@
   "tags": [
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0245",
@@ -3675,7 +3919,8 @@
   "tags": [
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0246",
@@ -3690,7 +3935,8 @@
   "tags": [
    "butin",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0247",
@@ -3704,7 +3950,8 @@
   "description": "Grossier arc trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0248",
@@ -3719,7 +3966,8 @@
   "tags": [
    "ancien",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0249",
@@ -3733,7 +3981,8 @@
   "description": "Use cuirasse trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0250",
@@ -3749,7 +3998,8 @@
    "rare",
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0251",
@@ -3764,7 +4014,8 @@
   "tags": [
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0252",
@@ -3778,7 +4029,8 @@
   "description": "Raffine potion trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0253",
@@ -3792,7 +4044,8 @@
   "description": "Rouille cape trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0254",
@@ -3806,7 +4059,8 @@
   "description": "Ancien masse trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0255",
@@ -3821,7 +4075,8 @@
   "tags": [
    "rare",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0256",
@@ -3835,7 +4090,8 @@
   "description": "Grossier amulette trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0257",
@@ -3851,7 +4107,8 @@
    "vente",
    "rare",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0258",
@@ -3867,7 +4124,8 @@
    "magique",
    "butin",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0259",
@@ -3883,7 +4141,8 @@
    "craft",
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0260",
@@ -3897,7 +4156,8 @@
   "description": "Scintillant fiole trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0261",
@@ -3911,7 +4171,8 @@
   "description": "Raffine gant trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0262",
@@ -3927,7 +4188,8 @@
    "quete",
    "butin",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0263",
@@ -3942,7 +4204,8 @@
   "tags": [
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0264",
@@ -3956,7 +4219,8 @@
   "description": "Rouille botte trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0265",
@@ -3971,7 +4235,8 @@
   "tags": [
    "butin",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0266",
@@ -3986,7 +4251,8 @@
   "tags": [
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0267",
@@ -4000,7 +4266,8 @@
   "description": "Raffine hache trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0268",
@@ -4016,7 +4283,8 @@
    "quete",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0269",
@@ -4031,7 +4299,8 @@
   "tags": [
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0270",
@@ -4047,7 +4316,8 @@
    "ancien",
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0271",
@@ -4062,7 +4332,8 @@
   "tags": [
    "magique",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0272",
@@ -4076,7 +4347,8 @@
   "description": "Scintillant bouclier trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0273",
@@ -4091,7 +4363,8 @@
   "tags": [
    "quete",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0274",
@@ -4105,7 +4378,8 @@
   "description": "Grossier cape trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0275",
@@ -4121,7 +4395,8 @@
    "craft",
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0276",
@@ -4135,7 +4410,8 @@
   "description": "Scintillant bouclier trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0277",
@@ -4151,7 +4427,8 @@
    "magique",
    "ancien",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0278",
@@ -4166,7 +4443,8 @@
   "tags": [
    "magique",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0279",
@@ -4182,7 +4460,8 @@
    "butin",
    "quete",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0280",
@@ -4196,7 +4475,8 @@
   "description": "Robuste dague trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0281",
@@ -4212,7 +4492,8 @@
    "quete",
    "magique",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0282",
@@ -4226,7 +4507,8 @@
   "description": "Ancien gant trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0283",
@@ -4241,7 +4523,8 @@
   "tags": [
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0284",
@@ -4257,7 +4540,8 @@
    "rare",
    "vente",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0285",
@@ -4271,7 +4555,8 @@
   "description": "Ancien epee trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0286",
@@ -4286,7 +4571,8 @@
   "tags": [
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0287",
@@ -4302,7 +4588,8 @@
    "fragile",
    "craft",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0288",
@@ -4317,7 +4604,8 @@
   "tags": [
    "quete",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0289",
@@ -4333,7 +4621,8 @@
    "quete",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0290",
@@ -4348,7 +4637,8 @@
   "tags": [
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0291",
@@ -4364,7 +4654,8 @@
    "fragile",
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0292",
@@ -4379,7 +4670,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0293",
@@ -4395,7 +4687,8 @@
    "butin",
    "fragile",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0294",
@@ -4411,7 +4704,8 @@
    "butin",
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0295",
@@ -4425,7 +4719,8 @@
   "description": "Ancien cape trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0296",
@@ -4440,7 +4735,8 @@
   "tags": [
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0297",
@@ -4454,7 +4750,8 @@
   "description": "Grossier dague trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0298",
@@ -4468,7 +4765,8 @@
   "description": "Rouille potion trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0299",
@@ -4483,7 +4781,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0300",
@@ -4498,7 +4797,8 @@
   "tags": [
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0301",
@@ -4513,7 +4813,8 @@
   "tags": [
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0302",
@@ -4528,7 +4829,8 @@
   "tags": [
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0303",
@@ -4542,7 +4844,8 @@
   "description": "Robuste botte trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0304",
@@ -4556,7 +4859,8 @@
   "description": "Grossier parchemin trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0305",
@@ -4571,7 +4875,8 @@
   "tags": [
    "butin",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0306",
@@ -4586,7 +4891,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0307",
@@ -4601,7 +4907,8 @@
   "tags": [
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0308",
@@ -4616,7 +4923,8 @@
   "tags": [
    "magique",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0309",
@@ -4631,7 +4939,8 @@
   "tags": [
    "butin",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0310",
@@ -4645,7 +4954,8 @@
   "description": "Scintillant cape trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0311",
@@ -4660,7 +4970,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0312",
@@ -4675,7 +4986,8 @@
   "tags": [
    "quete",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0313",
@@ -4689,7 +5001,8 @@
   "description": "Grossier anneau trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0314",
@@ -4704,7 +5017,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0315",
@@ -4719,7 +5033,8 @@
   "tags": [
    "fragile",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0316",
@@ -4735,7 +5050,8 @@
    "fragile",
    "quete",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0317",
@@ -4750,7 +5066,8 @@
   "tags": [
    "fragile",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0318",
@@ -4766,7 +5083,8 @@
    "fragile",
    "quete",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0319",
@@ -4781,7 +5099,8 @@
   "tags": [
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0320",
@@ -4795,7 +5114,8 @@
   "description": "Fragile potion trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0321",
@@ -4811,7 +5131,8 @@
    "ancien",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0322",
@@ -4825,7 +5146,8 @@
   "description": "Robuste arc trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0323",
@@ -4840,7 +5162,8 @@
   "tags": [
    "craft",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0324",
@@ -4854,7 +5177,8 @@
   "description": "Ancien minerai trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0325",
@@ -4870,7 +5194,8 @@
    "quete",
    "fragile",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0326",
@@ -4885,7 +5210,8 @@
   "tags": [
    "vente",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0327",
@@ -4900,7 +5226,8 @@
   "tags": [
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0328",
@@ -4914,7 +5241,8 @@
   "description": "Fragile arc trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0329",
@@ -4930,7 +5258,8 @@
    "fragile",
    "craft",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0330",
@@ -4944,7 +5273,8 @@
   "description": "Raffine bouclier trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0331",
@@ -4958,7 +5288,8 @@
   "description": "Grossier casque trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0332",
@@ -4974,7 +5305,8 @@
    "butin",
    "rare",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0333",
@@ -4989,7 +5321,8 @@
   "tags": [
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0334",
@@ -5003,7 +5336,8 @@
   "description": "Rouille amulette trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0335",
@@ -5018,7 +5352,8 @@
   "tags": [
    "ancien",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0336",
@@ -5032,7 +5367,8 @@
   "description": "Scintillant arc trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0337",
@@ -5048,7 +5384,8 @@
    "rare",
    "butin",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0338",
@@ -5063,7 +5400,8 @@
   "tags": [
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0339",
@@ -5077,7 +5415,8 @@
   "description": "Scintillant gemme trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0340",
@@ -5091,7 +5430,8 @@
   "description": "Grossier gemme trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0341",
@@ -5107,7 +5447,8 @@
    "ancien",
    "rare",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0342",
@@ -5122,7 +5463,8 @@
   "tags": [
    "fragile",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0343",
@@ -5137,7 +5479,8 @@
   "tags": [
    "ancien",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0344",
@@ -5151,7 +5494,8 @@
   "description": "Raffine amulette trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0345",
@@ -5167,7 +5511,8 @@
    "butin",
    "rare",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0346",
@@ -5182,7 +5527,8 @@
   "tags": [
    "vente",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0347",
@@ -5198,7 +5544,8 @@
    "fragile",
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0348",
@@ -5213,7 +5560,8 @@
   "tags": [
    "magique",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0349",
@@ -5227,7 +5575,8 @@
   "description": "Fragile botte trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0350",
@@ -5242,7 +5591,8 @@
   "tags": [
    "rare",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0351",
@@ -5256,7 +5606,8 @@
   "description": "Ancien anneau trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0352",
@@ -5271,7 +5622,8 @@
   "tags": [
    "vente",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0353",
@@ -5286,7 +5638,8 @@
   "tags": [
    "fragile",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0354",
@@ -5300,7 +5653,8 @@
   "description": "Ancien arc trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0355",
@@ -5316,7 +5670,8 @@
    "rare",
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0356",
@@ -5330,7 +5685,8 @@
   "description": "Fragile lance trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0357",
@@ -5344,7 +5700,8 @@
   "description": "Grossier dague trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0358",
@@ -5358,7 +5715,8 @@
   "description": "Scintillant cape trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0359",
@@ -5374,7 +5732,8 @@
    "magique",
    "butin",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0360",
@@ -5389,7 +5748,8 @@
   "tags": [
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0361",
@@ -5403,7 +5763,8 @@
   "description": "Use epee trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0362",
@@ -5419,7 +5780,8 @@
    "quete",
    "rare",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0363",
@@ -5435,7 +5797,8 @@
    "butin",
    "vente",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0364",
@@ -5450,7 +5813,8 @@
   "tags": [
    "butin",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0365",
@@ -5466,7 +5830,8 @@
    "ancien",
    "fragile",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0366",
@@ -5480,7 +5845,8 @@
   "description": "Fragile botte trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0367",
@@ -5496,7 +5862,8 @@
    "vente",
    "fragile",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0368",
@@ -5510,7 +5877,8 @@
   "description": "Use gemme trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0369",
@@ -5526,7 +5894,8 @@
    "fragile",
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0370",
@@ -5540,7 +5909,8 @@
   "description": "Robuste masse trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0371",
@@ -5555,7 +5925,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0372",
@@ -5570,7 +5941,8 @@
   "tags": [
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0373",
@@ -5584,7 +5956,8 @@
   "description": "Fragile botte trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0374",
@@ -5598,7 +5971,8 @@
   "description": "Grossier casque trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0375",
@@ -5614,7 +5988,8 @@
    "magique",
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0376",
@@ -5629,7 +6004,8 @@
   "tags": [
    "quete",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0377",
@@ -5643,7 +6019,8 @@
   "description": "Robuste parchemin trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0378",
@@ -5658,7 +6035,8 @@
   "tags": [
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0379",
@@ -5672,7 +6050,8 @@
   "description": "Robuste fiole trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0380",
@@ -5687,7 +6066,8 @@
   "tags": [
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0381",
@@ -5701,7 +6081,8 @@
   "description": "Grossier lance trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0382",
@@ -5715,7 +6096,8 @@
   "description": "Use gant trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0383",
@@ -5729,7 +6111,8 @@
   "description": "Scintillant dague trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0384",
@@ -5744,7 +6127,8 @@
   "tags": [
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0385",
@@ -5759,7 +6143,8 @@
   "tags": [
    "ancien",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0386",
@@ -5774,7 +6159,8 @@
   "tags": [
    "butin",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0387",
@@ -5790,7 +6176,8 @@
    "ancien",
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cuirasse.svg"
  },
  {
   "id": "obj_0388",
@@ -5805,7 +6192,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0389",
@@ -5821,7 +6209,8 @@
    "quete",
    "vente",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0390",
@@ -5837,7 +6226,8 @@
    "quete",
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0391",
@@ -5852,7 +6242,8 @@
   "tags": [
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0392",
@@ -5866,7 +6257,8 @@
   "description": "Rouille arc trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0393",
@@ -5882,7 +6274,8 @@
    "magique",
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0394",
@@ -5897,7 +6290,8 @@
   "tags": [
    "magique",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0395",
@@ -5911,7 +6305,8 @@
   "description": "Raffine parchemin trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0396",
@@ -5927,7 +6322,8 @@
    "magique",
    "rare",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0397",
@@ -5943,7 +6339,8 @@
    "craft",
    "magique",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0398",
@@ -5957,7 +6354,8 @@
   "description": "Fragile gant trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0399",
@@ -5972,7 +6370,8 @@
   "tags": [
    "ancien",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0400",
@@ -5987,7 +6386,8 @@
   "tags": [
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0401",
@@ -6002,7 +6402,8 @@
   "tags": [
    "ancien",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0402",
@@ -6017,7 +6418,8 @@
   "tags": [
    "fragile",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0403",
@@ -6031,7 +6433,8 @@
   "description": "Ancien casque trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0404",
@@ -6046,7 +6449,8 @@
   "tags": [
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0405",
@@ -6062,7 +6466,8 @@
    "craft",
    "quete",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0406",
@@ -6078,7 +6483,8 @@
    "butin",
    "quete",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0407",
@@ -6093,7 +6499,8 @@
   "tags": [
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0408",
@@ -6109,7 +6516,8 @@
    "magique",
    "butin",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0409",
@@ -6125,7 +6533,8 @@
    "craft",
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0410",
@@ -6139,7 +6548,8 @@
   "description": "Robuste amulette trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0411",
@@ -6155,7 +6565,8 @@
    "magique",
    "ancien",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0412",
@@ -6169,7 +6580,8 @@
   "description": "Scintillant gant trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0413",
@@ -6184,7 +6596,8 @@
   "tags": [
    "rare",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0414",
@@ -6198,7 +6611,8 @@
   "description": "Ancien potion trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0415",
@@ -6213,7 +6627,8 @@
   "tags": [
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0416",
@@ -6227,7 +6642,8 @@
   "description": "Use minerai trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0417",
@@ -6242,7 +6658,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0418",
@@ -6257,7 +6674,8 @@
   "tags": [
    "vente",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0419",
@@ -6271,7 +6689,8 @@
   "description": "Fragile masse trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0420",
@@ -6287,7 +6706,8 @@
    "vente",
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0421",
@@ -6302,7 +6722,8 @@
   "tags": [
    "ancien",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0422",
@@ -6317,7 +6738,8 @@
   "tags": [
    "craft",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0423",
@@ -6332,7 +6754,8 @@
   "tags": [
    "vente",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0424",
@@ -6346,7 +6769,8 @@
   "description": "Ancien parchemin trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0425",
@@ -6361,7 +6785,8 @@
   "tags": [
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0426",
@@ -6377,7 +6802,8 @@
    "ancien",
    "quete",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0427",
@@ -6393,7 +6819,8 @@
    "butin",
    "magique",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0428",
@@ -6408,7 +6835,8 @@
   "tags": [
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0429",
@@ -6422,7 +6850,8 @@
   "description": "Rouille bouclier trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0430",
@@ -6437,7 +6866,8 @@
   "tags": [
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0431",
@@ -6452,7 +6882,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0432",
@@ -6467,7 +6898,8 @@
   "tags": [
    "quete",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0433",
@@ -6482,7 +6914,8 @@
   "tags": [
    "vente",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0434",
@@ -6497,7 +6930,8 @@
   "tags": [
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0435",
@@ -6511,7 +6945,8 @@
   "description": "Use parchemin trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0436",
@@ -6525,7 +6960,8 @@
   "description": "Rouille gemme trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0437",
@@ -6540,7 +6976,8 @@
   "tags": [
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0438",
@@ -6554,7 +6991,8 @@
   "description": "Rouille herbe trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0439",
@@ -6570,7 +7008,8 @@
    "magique",
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0440",
@@ -6586,7 +7025,8 @@
    "fragile",
    "craft",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0441",
@@ -6601,7 +7041,8 @@
   "tags": [
    "craft",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0442",
@@ -6615,7 +7056,8 @@
   "description": "Scintillant minerai trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0443",
@@ -6630,7 +7072,8 @@
   "tags": [
    "vente",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0444",
@@ -6644,7 +7087,8 @@
   "description": "Scintillant botte trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0445",
@@ -6659,7 +7103,8 @@
   "tags": [
    "rare",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0446",
@@ -6675,7 +7120,8 @@
    "ancien",
    "rare",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0447",
@@ -6689,7 +7135,8 @@
   "description": "Grossier parchemin trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0448",
@@ -6704,7 +7151,8 @@
   "tags": [
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0449",
@@ -6718,7 +7166,8 @@
   "description": "Robuste masse trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0450",
@@ -6733,7 +7182,8 @@
   "tags": [
    "fragile",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/epee.svg"
  },
  {
   "id": "obj_0451",
@@ -6747,7 +7197,8 @@
   "description": "Use parchemin trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0452",
@@ -6762,7 +7213,8 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0453",
@@ -6777,7 +7229,8 @@
   "tags": [
    "magique",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0454",
@@ -6793,7 +7246,8 @@
    "ancien",
    "magique",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0455",
@@ -6808,7 +7262,8 @@
   "tags": [
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0456",
@@ -6824,7 +7279,8 @@
    "craft",
    "rare",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0457",
@@ -6839,7 +7295,8 @@
   "tags": [
    "craft",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0458",
@@ -6855,7 +7312,8 @@
    "vente",
    "quete",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gant.svg"
  },
  {
   "id": "obj_0459",
@@ -6870,7 +7328,8 @@
   "tags": [
    "fragile",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0460",
@@ -6885,7 +7344,8 @@
   "tags": [
    "magique",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/fiole.svg"
  },
  {
   "id": "obj_0461",
@@ -6901,7 +7361,8 @@
    "rare",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0462",
@@ -6915,7 +7376,8 @@
   "description": "Ancien bouclier trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0463",
@@ -6930,7 +7392,8 @@
   "tags": [
    "ancien",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0464",
@@ -6946,7 +7409,8 @@
    "magique",
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/masse.svg"
  },
  {
   "id": "obj_0465",
@@ -6960,7 +7424,8 @@
   "description": "Ancien minerai trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0466",
@@ -6975,7 +7440,8 @@
   "tags": [
    "craft",
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/cape.svg"
  },
  {
   "id": "obj_0467",
@@ -6991,7 +7457,8 @@
    "butin",
    "fragile",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0468",
@@ -7005,7 +7472,8 @@
   "description": "Fragile minerai trouve dans les donjons du royaume.",
   "tags": [
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0469",
@@ -7020,7 +7488,8 @@
   "tags": [
    "craft",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0470",
@@ -7034,7 +7503,8 @@
   "description": "Fragile arc trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/arc.svg"
  },
  {
   "id": "obj_0471",
@@ -7048,7 +7518,8 @@
   "description": "Grossier minerai trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0472",
@@ -7063,7 +7534,8 @@
   "tags": [
    "craft",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/casque.svg"
  },
  {
   "id": "obj_0473",
@@ -7079,7 +7551,8 @@
    "butin",
    "quete",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0474",
@@ -7095,7 +7568,8 @@
    "fragile",
    "magique",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0475",
@@ -7109,7 +7583,8 @@
   "description": "Scintillant amulette trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/amulette.svg"
  },
  {
   "id": "obj_0476",
@@ -7124,7 +7599,8 @@
   "tags": [
    "butin",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0477",
@@ -7138,7 +7614,8 @@
   "description": "Fragile bouclier trouve dans les donjons du royaume.",
   "tags": [
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0478",
@@ -7154,7 +7631,8 @@
    "butin",
    "rare",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/bouclier.svg"
  },
  {
   "id": "obj_0479",
@@ -7170,7 +7648,8 @@
    "magique",
    "craft",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0480",
@@ -7185,7 +7664,8 @@
   "tags": [
    "vente",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0481",
@@ -7200,7 +7680,8 @@
   "tags": [
    "craft",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0482",
@@ -7215,7 +7696,8 @@
   "tags": [
    "magique",
    "fragile"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0483",
@@ -7231,7 +7713,8 @@
    "quete",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0484",
@@ -7245,7 +7728,8 @@
   "description": "Robuste dague trouve dans les donjons du royaume.",
   "tags": [
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/dague.svg"
  },
  {
   "id": "obj_0485",
@@ -7261,7 +7745,8 @@
    "craft",
    "vente",
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/anneau.svg"
  },
  {
   "id": "obj_0486",
@@ -7275,7 +7760,8 @@
   "description": "Raffine potion trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0487",
@@ -7289,7 +7775,8 @@
   "description": "Use gemme trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0488",
@@ -7303,7 +7790,8 @@
   "description": "Rouille lance trouve dans les donjons du royaume.",
   "tags": [
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0489",
@@ -7318,7 +7806,8 @@
   "tags": [
    "ancien",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0490",
@@ -7332,7 +7821,8 @@
   "description": "Use gemme trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0491",
@@ -7347,7 +7837,8 @@
   "tags": [
    "ancien",
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0492",
@@ -7361,7 +7852,8 @@
   "description": "Ancien herbe trouve dans les donjons du royaume.",
   "tags": [
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/herbe.svg"
  },
  {
   "id": "obj_0493",
@@ -7377,7 +7869,8 @@
    "fragile",
    "craft",
    "butin"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/lance.svg"
  },
  {
   "id": "obj_0494",
@@ -7391,7 +7884,8 @@
   "description": "Scintillant botte trouve dans les donjons du royaume.",
   "tags": [
    "vente"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/botte.svg"
  },
  {
   "id": "obj_0495",
@@ -7407,7 +7901,8 @@
    "rare",
    "magique",
    "quete"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/minerai.svg"
  },
  {
   "id": "obj_0496",
@@ -7421,7 +7916,8 @@
   "description": "Raffine gemme trouve dans les donjons du royaume.",
   "tags": [
    "ancien"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/gemme.svg"
  },
  {
   "id": "obj_0497",
@@ -7436,7 +7932,8 @@
   "tags": [
    "butin",
    "craft"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/potion.svg"
  },
  {
   "id": "obj_0498",
@@ -7451,7 +7948,8 @@
   "tags": [
    "vente",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/hache.svg"
  },
  {
   "id": "obj_0499",
@@ -7465,7 +7963,8 @@
   "description": "Rouille parchemin trouve dans les donjons du royaume.",
   "tags": [
    "magique"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  },
  {
   "id": "obj_0500",
@@ -7480,6 +7979,7 @@
   "tags": [
    "butin",
    "rare"
-  ]
+  ],
+  "icone": "res://assets/icones/objets/parchemin.svg"
  }
 ]
