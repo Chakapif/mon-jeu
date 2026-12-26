@@ -8,6 +8,16 @@ const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
+const MenuPause := preload("res://scripts/menu_pause.gd")
+
+## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
+@export var carte := "jeu"
+
+
+# Avant tout _ready : les nœuds de la carte lisent un Joueur déjà chargé.
+func _enter_tree() -> void:
+	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+
 
 func _ready() -> void:
 	$Hud.definir_stats_vitales($Player/StatsVitales)
@@ -27,6 +37,8 @@ func _ready() -> void:
 	var prechauffage := Prechauffage.new()
 	prechauffage.pivot = $Player/CameraPivot
 	add_child(prechauffage)
+	# En dernier : son Échap passe avant celui des autres.
+	add_child(MenuPause.new(carte))
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

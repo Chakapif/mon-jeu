@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bki8v1xy2j8f1" path="res://scenes/main.tscn" id="1_main"]
+
+[node name="Main" instance=ExtResource("1_main")]
+carte = "essai"
+
+[node name="Essais" type="Node3D" parent="."]
