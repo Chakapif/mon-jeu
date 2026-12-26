@@ -62,6 +62,11 @@ attaquer ni subir de dégâts, PV et mana remontent de **5 par seconde**. Toute
 baisse des PV ou de la mana relance l'attente (dash compris, puisqu'il coûte de
 la mana). Une attaque gratuite doit appeler `signaler_combat()`.
 
+## Mort et retour (`retour_au_spawn.gd`)
+
+Nœud `RetourAuSpawn` de `scenes/player.tscn`. À 0 PV, le joueur revient au
+`SpawnPoint`, PV et mana au maximum, sans rien perdre et sans écran de fin.
+
 ## Les scripts, un par un
 
 ### `inventaire.gd` → classe globale `Inventaire` (`extends RefCounted`)

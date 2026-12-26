@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://b0jn3qnhuiuxi" path="res://assets/kaykit/adventurers/Characters/gltf/Knight.glb" id="2_qhqgy"]
 [ext_resource type="Script" uid="uid://bh6ixhgvd55wd" path="res://scripts/camera_rig.gd" id="3_camrig"]
 [ext_resource type="Script" path="res://scripts/regeneration.gd" id="5_regen"]
+[ext_resource type="Script" path="res://scripts/retour_au_spawn.gd" id="6_retour"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sgp6g"]
 radius = 0.35
@@ -38,3 +39,6 @@ fov = 70.0
 
 [node name="Regeneration" type="Node" parent="."]
 script = ExtResource("5_regen")
+
+[node name="RetourAuSpawn" type="Node" parent="."]
+script = ExtResource("6_retour")

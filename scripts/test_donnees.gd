@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_tester_sauvegarde()
 	_tester_ancienne_sauvegarde()
 	_tester_regeneration()
+	await _tester_retour_au_spawn()
 
 	print("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
@@ -461,3 +462,34 @@ func _tester_regeneration() -> void:
 	regen.avancer_temps(1000.0)
 	_verifier(perso.obtenir_pv() == 100 and perso.obtenir_mana() == 1000, "jamais au-dessus du maximum")
 	regen.free()
+
+
+# -----------------------------------------------------------------------
+# Mort : retour au SpawnPoint de la vraie scène principale
+# -----------------------------------------------------------------------
+func _tester_retour_au_spawn() -> void:
+	print("\n-- Retour au spawn (scenes/main.tscn) --")
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	await process_frame
+
+	var corps: CharacterBody3D = scene.get_node("Player")
+	var spawn: Node3D = scene.get_node("SpawnPoint")
+	var perso: Personnage = corps.get_node("Regeneration").personnage
+
+	corps.global_position = Vector3(40, 10, -30)
+	perso.depenser_mana(300)
+	perso.modifier_pv(-99)
+	await process_frame
+	_verifier(corps.global_position.distance_to(spawn.global_position) > 10.0, "à 1 PV, le joueur ne bouge pas")
+
+	var pv_annonces: Array = []
+	perso.pv_change.connect(func(pv: int, _max: int) -> void: pv_annonces.append(pv))
+	perso.modifier_pv(-500)
+	await process_frame
+	await process_frame
+	var ecart: Vector3 = corps.global_position - spawn.global_position
+	_verifier(Vector2(ecart.x, ecart.z).length() < 0.01 and absf(ecart.y) < 0.5, "à 0 PV, retour au SpawnPoint")
+	_verifier(perso.obtenir_pv() == 100 and perso.obtenir_mana() == 1000, "PV et mana au maximum")
+	_verifier(pv_annonces == [0, 100], "les abonnés reçoivent 0 puis 100, dans cet ordre")
+	scene.free()
