@@ -189,6 +189,10 @@ func _tirer() -> void:
 	projectile.portee = _en_cours["portee"]
 	projectile.degats = _en_cours["degats"] + bonus_degats
 	projectile.chemin_modele = _en_cours.get("modele", "")
+	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
+	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
+	if projectile.rayon_explosion > 0.0:
+		projectile.degats_explosion = _en_cours["degats_explosion"] + bonus_degats
 	projectile.tireur = _joueur.get_rid()
 	projectile.add_to_group("projectiles_joueur")
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.

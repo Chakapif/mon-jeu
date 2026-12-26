@@ -31,6 +31,7 @@ static func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin_effe
 		segment.look_at_from_position((avant + point) / 2.0, point,
 			Vector3.UP if absf((point - avant).normalized().y) < 0.99 else Vector3.RIGHT)
 		avant = point
+	_eclats(racine, arrivee, COULEUR_ECLAIR)
 	_poser_effet(racine, arrivee, chemin_effet, 1.5)
 
 
@@ -51,6 +52,7 @@ static func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin_effet
 	var animation := racine.create_tween().set_parallel()
 	animation.tween_property(boule, "scale", Vector3.ONE, DUREE_EXPLOSION)
 	animation.tween_property(matiere, "albedo_color:a", 0.0, DUREE_EXPLOSION)
+	_eclats(racine, centre, Color(COULEUR_EXPLOSION, 1.0))
 	_poser_effet(racine, centre, chemin_effet, 2.5)
 
 
@@ -62,6 +64,25 @@ static func _racine(monde: Node3D, nom: String, duree: float) -> Node3D:
 	monde.add_child(racine, true)
 	monde.get_tree().create_timer(duree, false, true).timeout.connect(racine.queue_free)
 	return racine
+
+
+static func _eclats(racine: Node3D, point: Vector3, couleur: Color) -> void:
+	var boite := BoxMesh.new()
+	boite.size = Vector3.ONE * 0.14
+	boite.material = _matiere(couleur)
+	var particules := CPUParticles3D.new()
+	particules.mesh = boite
+	particules.one_shot = true
+	particules.explosiveness = 1.0
+	particules.amount = 30
+	particules.lifetime = 0.3
+	particules.spread = 180.0
+	particules.initial_velocity_min = 3.0
+	particules.initial_velocity_max = 7.0
+	particules.scale_amount_min = 0.3
+	racine.add_child(particules)
+	particules.global_position = point
+	particules.emitting = true
 
 
 static func _matiere(couleur: Color) -> StandardMaterial3D:
