@@ -30,10 +30,6 @@ OUTILS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RACINE="$(cd "$OUTILS_DIR/.." && pwd)"
 cd "$RACINE" || exit 1
 
-DOSSIER_TMP="$(mktemp -d)"
-nettoyer() { rm -rf "$DOSSIER_TMP"; }
-trap nettoyer EXIT
-
 DEBUT_GLOBAL=$SECONDS
 NB_CONTROLES=0
 NB_ECHECS=0
@@ -99,6 +95,20 @@ EOF
 }
 
 GODOT="$(trouver_godot)" || exit 1
+
+# --- Journaux ---------------------------------------------------------------
+
+# Supprimes seulement si tout est vert : apres un echec (ou une interruption),
+# les chemins affiches doivent encore pouvoir s'ouvrir.
+DOSSIER_TMP="$(mktemp -d)"
+nettoyer() {
+	if [[ $? -eq 0 ]]; then
+		rm -rf "$DOSSIER_TMP"
+	else
+		echo "Journaux conserves dans : $DOSSIER_TMP"
+	fi
+}
+trap nettoyer EXIT
 
 # --- Scene principale, lue depuis project.godot (jamais modifie) -----------
 
@@ -217,6 +227,7 @@ else
 		else
 			printf "         [ECHEC] %-45s (%ss, code=%s)\n" "$CHEMIN_RES" "$DUREE" "$CODE_TEST"
 			sans_ansi <"$LOG_TEST" | tail -15 | sed 's/^/                 -> /'
+			echo "                 -> log complet : $LOG_TEST"
 			NB_TESTS_ECHOUES=$((NB_TESTS_ECHOUES + 1))
 		fi
 	done

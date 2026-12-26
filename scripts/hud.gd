@@ -21,13 +21,21 @@ extends CanvasLayer
 ##   action "profil" (C)     -> ouvre/ferme le profil du personnage
 ##   action "pause" (Échap)  -> ferme tout
 ##   J                       -> ouvre/ferme le journal de quête
+##   M                       -> demande la carte (signal carte_demandee)
 ##   1 à 4                   -> déclenchent les emplacements de la barre de sorts
-## J et 1 à 4 n'ont pas d'action dans la table d'entrées (project.godot).
+## J, M et 1 à 4 n'ont pas d'action dans la table d'entrées (project.godot).
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
 ## touche 1-4) ET qu'il contient un sort. `index` va de 0 à 3. main.gd le
 ## relie aux capacités du joueur (combat_joueur.gd).
 signal sort_demande(index: int)
+
+## Émis par le bouton Carte et la touche M. La carte s'y abonne ; le HUD ne la
+## connaît pas, et sans abonné il ne se passe rien.
+signal carte_demandee
+
+## Émis quand un panneau (journal, sac, profil) s'ouvre : la carte peut se fermer.
+signal panneau_ouvert_change
 
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
@@ -51,6 +59,7 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 @onready var bouton_journal: Button = $Racine/BarreActions/BoutonJournal
 @onready var bouton_sac: Button = $Racine/BarreActions/BoutonSac
 @onready var bouton_profil: Button = $Racine/BarreActions/BoutonProfil
+@onready var bouton_carte: Button = $Racine/BarreActions/BoutonCarte
 
 @onready var panneau_journal: Panel = $Racine/PanneauJournal
 @onready var panneau_sac: Panel = $Racine/PanneauSac
@@ -90,6 +99,7 @@ func _ready() -> void:
 	bouton_journal.pressed.connect(_basculer_panneau.bind(panneau_journal))
 	bouton_sac.pressed.connect(_basculer_panneau.bind(panneau_sac))
 	bouton_profil.pressed.connect(_basculer_panneau.bind(panneau_profil))
+	bouton_carte.pressed.connect(_demander_carte)
 
 	for emplacement in emplacements_sorts:
 		emplacement.sort_declenche.connect(_sur_sort_declenche)
@@ -154,6 +164,12 @@ func _ouvrir_panneau(panneau: Panel) -> void:
 	panneau.visible = true
 	panneau_ouvert = panneau
 	_rafraichir_panneau(panneau)
+	panneau_ouvert_change.emit()
+
+
+func _demander_carte() -> void:
+	_fermer_tous_les_panneaux()
+	carte_demandee.emit()
 
 
 func _fermer_tous_les_panneaux() -> void:
@@ -332,6 +348,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_fermer_tous_les_panneaux()
 	elif touche.physical_keycode == KEY_J:
 		_basculer_panneau(panneau_journal)
+	elif touche.physical_keycode == KEY_M:
+		_demander_carte()
 	elif touche.physical_keycode >= KEY_1 and touche.physical_keycode <= KEY_4:
 		_declencher_emplacement_sort(touche.physical_keycode - KEY_1)
 	else:

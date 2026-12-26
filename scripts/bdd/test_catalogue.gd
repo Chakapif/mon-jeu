@@ -63,6 +63,11 @@ func _init() -> void:
 		if o.icone != "" and not _icone_se_charge(o.icone) and not icones_ko.has(o.icone):
 			icones_ko.append(o.icone)
 	_verifier("chaque icone declaree par un objet se charge %s" % [icones_ko], icones_ko.is_empty())
+	var capacites_ko: Array = []
+	for c in Catalogue.lister_capacites():
+		if c.has("icone") and not _icone_se_charge(c.icone):
+			capacites_ko.append(c.icone)
+	_verifier("chaque icone declaree par une capacite se charge %s" % [capacites_ko], capacites_ko.is_empty())
 
 	# Interface et capacites n'ont pas de table : on controle le dossier entier.
 	# La licence CC BY impose que chaque icone soit creditee.
