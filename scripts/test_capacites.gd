@@ -9,6 +9,10 @@ extends SceneTree
 
 const IDS := ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"]
 
+## Point (x, z) devant le château : sol plat, sans arbre (zone interdite au
+## décor, voir verifier_monde.gd) sur plus de 20 m vers -Z.
+const TERRAIN_DEGAGE := Vector2(54.0, 30.0)
+
 var _scene: Node
 var _joueur: CharacterBody3D
 var _combat: Node
@@ -61,7 +65,8 @@ func _tester_cases() -> void:
 
 
 ## Scène neuve : un seul ennemi, immobile, à [param distance] m devant le joueur.
-func _charger(distance := 30.0) -> void:
+## [param lieu] (x, z) déplace le joueur ailleurs qu'au départ.
+func _charger(distance := 30.0, lieu := Vector2.INF) -> void:
 	if _scene != null:
 		_scene.free()
 	_personnage().restaurer_tout()
@@ -75,6 +80,9 @@ func _charger(distance := 30.0) -> void:
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
 	_ennemi = _scene.get_node("Ennemis/BarbareDroite2")
+	if lieu.is_finite():
+		# Lâché d'un peu haut : la gravité le pose sur le sol.
+		_joueur.global_position = Vector3(lieu.x, _joueur.global_position.y + 3.0, lieu.y)
 	await _attendre(1.0)
 	# Le chevalier regarde vers -Z au départ.
 	_ennemi.global_position = _joueur.global_position + Vector3(0.0, 0.0, -distance)
@@ -189,14 +197,30 @@ func _tester_poignards() -> void:
 		"touche 4, poignard à 8 m : mana %d -> %d, %d en vol, PV ennemi %d en vol puis %d" % [
 		mana, _personnage().obtenir_mana(), en_vol, pv_en_vol, _ennemi.personnage.obtenir_pv()])
 
-	await _charger(20.0)
-	pv = _ennemi.personnage.obtenir_pv()
-	await _touche(3)
-	await _attendre(capacite["delai_impact"] + capacite["portee"] / capacite["vitesse_projectile"] + 0.3)
+	# Hors de portée, sur un terrain dégagé : au départ, un arbre arrête le
+	# poignard à 7,5 m et le contrôle passerait quelle que soit la portée.
+	await _lancer_a_distance(20.0, TERRAIN_DEGAGE)
+	pv = _ennemi.personnage.obtenir_pv_max()
 	_verifier(_ennemi.personnage.obtenir_pv() == pv
 		and get_nodes_in_group("projectiles_joueur").is_empty(),
 		"ennemi à 20 m, portée %.0f m : PV %d -> %d, poignard disparu" % [
 		capacite["portee"], pv, _ennemi.personnage.obtenir_pv()])
+
+	# Témoin : avec une portée assez longue, le même lancer touche. Sinon,
+	# quelque chose barre la route et le contrôle précédent ne prouve rien.
+	capacite["portee"] = 30.0
+	await _lancer_a_distance(20.0, TERRAIN_DEGAGE)
+	_verifier(_ennemi.personnage.obtenir_pv() < pv,
+		"témoin, portée forcée à 30 m : PV %d -> %d, rien ne barre les 20 m" % [
+		pv, _ennemi.personnage.obtenir_pv()])
+	Catalogue.recharger()
+
+
+func _lancer_a_distance(distance: float, lieu: Vector2) -> void:
+	await _charger(distance, lieu)
+	var capacite := Catalogue.obtenir_capacite("lancer_poignards")
+	await _touche(3)
+	await _attendre(capacite["delai_impact"] + capacite["portee"] / capacite["vitesse_projectile"] + 0.3)
 
 
 func _tester_refus_mana() -> void:
