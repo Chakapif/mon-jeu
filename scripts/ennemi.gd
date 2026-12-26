@@ -23,14 +23,26 @@ extends "res://scripts/pnj.gd"
 ##   MORT       à 0 point de vie : tombe, ne bloque plus ; s'il réapparaît, le
 ##              corps disparaît et un nouveau revient (voir reapparition.gd)
 ##
+## Un tireur (clé "attaque" dans pnjs.json) lance un projectile depuis
+## "portee_attaque", s'il voit le joueur, et recule sous "distance_min".
+##
+## Loin du joueur (bulle_monde.gd), un ennemi tranquille ne calcule plus rien.
+##
 ## Pour contourner murs et arbres, l'ennemi suit le
 ## chemin donné par navigation_ennemis.gd. Sans chemin, il va tout droit ; et
 ## s'il bute quand même sur un obstacle, il le longe un instant.
+
+## Émis une fois, à la mort.
+signal mort
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
+const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 
@@ -48,6 +60,8 @@ var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
 var experience_donnee: int      # expérience gagnée par le joueur quand il meurt
 var reapparition: float         # secondes avant le retour (0 = jamais)
 var duree_cadavre: float        # secondes avant que le corps disparaisse
+var attaque: Dictionary         # tir : voir pnjs.json ; vide au corps à corps
+var distance_min: float         # un tireur recule quand le joueur est plus près
 var gravite: float = 18.0
 
 var etat: Etat = Etat.REPOS
@@ -91,6 +105,8 @@ func _ready() -> void:
 	experience_donnee = donnees["experience_donnee"]
 	reapparition = donnees["reapparition"]
 	duree_cadavre = donnees["duree_cadavre"]
+	attaque = donnees["attaque"]
+	distance_min = donnees["distance_min"]
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
@@ -108,6 +124,13 @@ func _physics_process(delta: float) -> void:
 
 	if _joueur == null or not is_instance_valid(_joueur):
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
+
+	# La distance seule décide, jamais ce que voit la caméra.
+	var endormi := etat == Etat.REPOS and is_on_floor() and _joueur != null \
+		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
+	lecteur.active = not endormi
+	if endormi:
+		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
 	if distance_abandon > 0.0 and du_poste > distance_abandon:
@@ -129,6 +152,9 @@ func _physics_process(delta: float) -> void:
 		var vers_joueur := _joueur.global_position - global_position
 		var distance := Vector2(vers_joueur.x, vers_joueur.z).length()
 		var a_portee := distance <= portee_attaque and absf(vers_joueur.y) < 2.0
+		if not attaque.is_empty():
+			# Un tireur a aussi besoin de voir sa cible.
+			a_portee = distance <= portee_attaque and etat != Etat.REPOS and _voit_joueur()
 
 		match etat:
 			Etat.REPOS:
@@ -140,7 +166,10 @@ func _physics_process(delta: float) -> void:
 				else:
 					_avancer(delta, _joueur.global_position)
 			Etat.ATTAQUE:
-				_attaquer(delta, vers_joueur, a_portee)
+				if attaque.is_empty():
+					_attaquer(delta, vers_joueur, a_portee)
+				else:
+					_tirer_et_garder_ses_distances(delta, vers_joueur, a_portee)
 			Etat.TOUCHE:
 				_reaction -= delta
 				if _reaction <= 0.0:
@@ -246,6 +275,57 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		_jouer(anim_repos)
 
 
+func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
+	_regarder(vers_joueur)
+	if _impact_dans >= 0.0:
+		_impact_dans -= delta
+		if _impact_dans < 0.0 and _voit_joueur():
+			_tirer()
+	elif not a_portee:
+		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.
+		_changer_etat(Etat.POURSUITE)
+	elif _recharge <= 0.0:
+		_recharge = cadence_attaque
+		_impact_dans = delai_impact
+		_jouer(anim_attaque, true)
+	elif _recharge < cadence_attaque - delai_impact - 0.4 \
+			and Vector2(vers_joueur.x, vers_joueur.z).length() < distance_min:
+		# Recule entre deux tirs, moins vite que le joueur : on le rattrape.
+		var recul := -Vector3(vers_joueur.x, 0.0, vers_joueur.z).normalized()
+		velocity.x = recul.x * vitesse * 0.6
+		velocity.z = recul.z * vitesse * 0.6
+		_jouer(donnees["animations"]["recul"])
+	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(donnees["animations"]["recul"]):
+		_jouer(anim_repos)
+
+
+func _voit_joueur() -> bool:
+	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TIR,
+		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	return touche.is_empty() or touche.collider == _joueur
+
+
+## Vise là où se trouve le joueur à cet instant : en bougeant, il esquive.
+func _tirer() -> void:
+	var depart := global_position + HAUTEUR_TIR
+	var projectile := Projectile.new()
+	projectile.direction = (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
+	projectile.vitesse = attaque["vitesse_projectile"]
+	projectile.portee = attaque["portee"]
+	projectile.degats = degats
+	projectile.chemin_modele = attaque.get("modele", "")
+	projectile.chemin_effet = attaque.get("effet_visuel", "")
+	projectile.masque = Projectile.MASQUE_ENNEMI
+	projectile.tireur = get_rid()
+	projectile.add_to_group("projectiles_ennemis")
+	var monde := get_tree().current_scene if get_tree().current_scene != null else owner
+	if monde == null:
+		monde = get_tree().root
+	projectile.position = depart
+	monde.add_child(projectile)
+
+
 ## Appelé par l'attaque du joueur.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
@@ -278,7 +358,9 @@ func _mourir() -> void:
 	# Plus de physique, plus de collision : le corps reste là sans bloquer.
 	set_physics_process(false)
 	collision.set_deferred("disabled", true)
-	if reapparition > 0.0:
+	mort.emit()
+	# Un poste de la bulle (bulle_ennemis.gd) gère lui-même le retour.
+	if reapparition > 0.0 and not has_meta("poste_bulle"):
 		Reapparition.prevoir(self, _depart)
 
 
