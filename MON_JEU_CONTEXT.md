@@ -46,6 +46,8 @@ Des tests automatiques sans fenêtre existent (❓ pas relancés pour cette mise
 | Espace | sauter |
 | Clic gauche | attaquer (coup rapide) |
 | Clic droit maintenu | tourner la caméra |
+| Clic droit bref | cibler un ennemi |
+| Tab / Maj+Tab | cibler l'ennemi suivant / précédent |
 | Molette | zoom |
 | B / C / J | sac / profil / journal |
 | M | carte (bouton et signal prêts, la carte reste à faire) |

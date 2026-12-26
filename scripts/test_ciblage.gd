@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_ciblage.gd — Cible au clic droit et sorts guidés
+## test_ciblage.gd — Cible au clic droit ou avec Tab, et sorts guidés
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_ciblage.gd
 ##
@@ -32,6 +32,8 @@ func _lancer() -> void:
 	await _tester_refus()
 	await _tester_perte()
 	await _tester_retrait()
+	await _tester_tab()
+	await _tester_tab_panneaux()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -231,6 +233,113 @@ func _tester_retrait() -> void:
 	await process_frame
 	_verifier(_ciblage.cible_actuelle() == null and _changees == 0,
 		"ennemi retiré pendant le clic : aucune cible")
+
+
+func _tester_tab() -> void:
+	await _charger()
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == null
+		and _ciblage._cadre.etiquette_message.text == "Aucun ennemi en vue",
+		"Tab sans ennemi : un message, pas de cible")
+
+	var seul := _placer(0, Vector3(0.0, 0.0, -8.0))
+	await _attendre(0.2)
+	await _tab()
+	var premier: Node3D = _ciblage.cible_actuelle()
+	await _tab()
+	_verifier(premier == seul and _ciblage.cible_actuelle() == seul and _changees == 1,
+		"un seul ennemi : Tab le prend et le garde")
+
+	# Cinq ennemis visibles, placés dans le désordre.
+	await _charger()
+	var places := [Vector3(0.5, 0.0, -12.0), Vector3(-1.0, 0.0, -4.0), Vector3(2.0, 0.0, -16.0),
+		Vector3(-2.0, 0.0, -8.0), Vector3(1.5, 0.0, -10.0)]
+	var poses: Array = []
+	for i in places.size():
+		poses.append(_placer(i, places[i]))
+	await _attendre(0.2)
+	var attendus := [poses[1], poses[3], poses[4], poses[0], poses[2]]
+	var tour: Array = []
+	for i in 6:
+		await _tab()
+		tour.append(_ciblage.cible_actuelle())
+	_verifier(tour.slice(0, 5) == attendus, "cinq appuis rapides : du plus proche au plus lointain")
+	_verifier(tour[5] == attendus[0], "le sixième recommence au plus proche")
+	await _tab(true)
+	_verifier(_ciblage.cible_actuelle() == attendus[4], "Maj+Tab revient en arrière")
+
+	# Ils se croisent entre deux appuis rapides : l'ordre ne change pas.
+	await _tab()
+	poses[2].global_position = _joueur.global_position + Vector3(0.0, 0.0, -2.0)
+	await _attendre(0.1)
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == attendus[1], "appuis rapides : ordre gardé")
+	await _attendre(2.2)
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == attendus[2],
+		"après 2 s, ordre recalculé : on passe au suivant du nouvel ordre")
+
+	attendus[2].subir_degats(1000)
+	await _attendre(0.2)
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == poses[2], "cible morte : Tab repart du plus proche")
+
+	await _attendre(2.2)
+	poses[0].etat = poses[0].Etat.POURSUITE
+	_ciblage.choisir(null)
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == poses[0], "celui qui attaque passe avant les autres")
+	poses[0].etat = poses[0].Etat.REPOS
+
+	# Neutre, derrière un mur, hors de l'écran, hors de portée : jamais pris.
+	await _charger()
+	var neutre := _placer(0, Vector3(0.0, 0.0, -3.0))
+	neutre.add_to_group("neutres")
+	var cache := _placer(1, Vector3(3.0, 0.0, -8.0))
+	_bloc(Vector3(1.0, 6.0, 0.5), _joueur.global_position + Vector3(1.5, 2.0, -4.0))
+	_placer(2, Vector3(0.0, 0.0, 12.0))   # dans le dos, derrière la caméra
+	_placer(3, Vector3(0.0, 0.0, -34.0))  # au-delà de distance_tab
+	var bon := _placer(4, Vector3(-2.0, 0.0, -10.0))
+	var amie: Node3D = _scene.get_node("Pnjs/Maelle")
+	amie.set_physics_process(false)
+	amie.global_position = _joueur.global_position + Vector3(-0.5, 0.0, -4.0)
+	await _attendre(0.2)
+	var pris: Array = []
+	for i in 4:
+		await _tab()
+		pris.append(_ciblage.cible_actuelle())
+	_verifier(pris == [bon, bon, bon, bon],
+		"ni neutre, ni caché, ni hors champ, ni trop loin, ni PNJ : un seul ennemi pris")
+	_verifier(cache.est_vivant(), "le squelette caché est bien là")
+	await _clic_droit(_point(neutre))
+	_verifier(_ciblage.cible_actuelle() == neutre, "le neutre se prend au clic droit")
+
+
+func _tester_tab_panneaux() -> void:
+	await _charger()
+	var ennemi := _placer(0, Vector3(0.0, 0.0, -8.0))
+	await _attendre(0.2)
+	var hud: CanvasLayer = _scene.get_node("Hud")
+	for nom in ["PanneauSac", "PanneauProfil", "PanneauJournal"]:
+		var panneau: Panel = hud.get_node("Racine/" + nom)
+		hud._basculer_panneau(panneau)
+		await process_frame
+		_ciblage.choisir(null)
+		await _tab()
+		_verifier(_ciblage.cible_actuelle() == ennemi and panneau.visible
+			and root.gui_get_focus_owner() == null,
+			"%s ouvert : Tab cible, le panneau ne bouge pas" % nom)
+		hud._fermer_tous_les_panneaux()
+
+
+func _tab(maj := false) -> void:
+	for appuye in [true, false]:
+		var touche := InputEventKey.new()
+		touche.physical_keycode = KEY_TAB
+		touche.shift_pressed = maj
+		touche.pressed = appuye
+		root.push_input(touche, true)
+		await process_frame
 
 
 ## Scène neuve : le joueur sur la plateforme, les ennemis immobiles et au loin.
