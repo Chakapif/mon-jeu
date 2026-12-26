@@ -5,6 +5,7 @@ extends Node3D
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const Bucheron := preload("res://scripts/bucheron.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
@@ -14,6 +15,7 @@ func _ready() -> void:
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
+	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_profil)
 	_raccorder_cartes()
@@ -21,6 +23,9 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud, get_node_or_null("Dialogue"))
+	var bucheron := Bucheron.new()
+	add_child(bucheron)
+	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
 	get_node("/root/Sauvegarde").suivre($Player)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))

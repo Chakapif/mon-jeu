@@ -353,6 +353,11 @@ func _placer_barre_sorts() -> void:
 	barre_experience.position.x = barre_sorts.position.x + (largeur - barre_experience.size.x) / 2.0
 
 
+## Voile les cases quand aucun sort ne peut partir (vol plané).
+func bloquer_sorts(bloques: bool) -> void:
+	barre_sorts.modulate = Color(1, 1, 1, 0.35) if bloques else Color.WHITE
+
+
 ## Affiche le temps de recharge restant sur la case [param index].
 func definir_recharge(index: int, restant: float) -> void:
 	if index >= 0 and index < emplacements_sorts.size():
