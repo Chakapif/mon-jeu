@@ -1,0 +1,336 @@
+extends SceneTree
+## =============================================================================
+## test_donnees.gd — Tests headless du socle de données
+## =============================================================================
+## Exerce inventaire.gd, equipement.gd, sort.gd / carnet_sorts.gd,
+## etat_quete.gd / gestionnaire_quetes.gd, personnage.gd, joueur.gd et
+## sauvegarde.gd, sans aucune scène ni fenêtre.
+##
+## Lancement :
+##   godot --headless -s res://scripts/test_donnees.gd
+##
+## Affiche un [OK] ou [ECHEC] par vérification, un bilan à la fin, et sort
+## avec le code 1 si au moins un test a échoué (0 sinon). Ce fichier reste
+## dans le dépôt : c'est le seul moyen de vérifier ce socle sans interface.
+
+const Joueur := preload("res://scripts/joueur.gd")
+const Sauvegarde := preload("res://scripts/sauvegarde.gd")
+
+var _nb_tests := 0
+var _nb_echecs := 0
+
+
+func _initialize() -> void:
+	print("=== Tests du socle de données ===")
+
+	_tester_inventaire()
+	_tester_equipement_generique()
+	_tester_sorts()
+	_tester_quetes()
+	_tester_personnage_generique()
+	_tester_joueur()
+	_tester_sauvegarde()
+
+	print("")
+	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
+	quit(1 if _nb_echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb_tests += 1
+	if condition:
+		print("[OK]    " + intitule)
+	else:
+		_nb_echecs += 1
+		print("[ECHEC] " + intitule)
+
+
+func _supprimer_si_present(chemin: String) -> void:
+	if FileAccess.file_exists(chemin):
+		var dossier := DirAccess.open("user://")
+		dossier.remove(chemin.trim_prefix("user://"))
+
+
+# -----------------------------------------------------------------------
+# Inventaire
+# -----------------------------------------------------------------------
+func _tester_inventaire() -> void:
+	print("\n-- Inventaire --")
+	var inv := Inventaire.new()
+
+	_verifier(inv.ajouter("champignon", 3), "ajouter 3 champignons réussit")
+	_verifier(inv.compter("champignon") == 3, "compter renvoie 3 champignons")
+	_verifier(inv.possede("champignon", 3), "possede(3) vrai avec 3 en stock")
+	_verifier(not inv.possede("champignon", 4), "possede(4) faux avec seulement 3 en stock")
+
+	_verifier(inv.ajouter("champignon", 2), "ajouter 2 champignons supplémentaires")
+	_verifier(inv.compter("champignon") == 5, "le stock cumule bien (5 au total)")
+
+	_verifier(not inv.ajouter("potion", -1), "ajouter une quantité négative est refusé")
+	_verifier(inv.compter("potion") == 0, "aucune potion ajoutée après le refus")
+
+	_verifier(inv.retirer("champignon", 2), "retirer 2 champignons réussit")
+	_verifier(inv.compter("champignon") == 3, "il reste 3 champignons après retrait")
+
+	_verifier(not inv.retirer("champignon", -1), "retirer une quantité négative est refusé")
+	_verifier(inv.compter("champignon") == 3, "le stock n'a pas bougé après ce refus")
+
+	_verifier(not inv.retirer("champignon", 100), "retirer plus que le stock est refusé")
+	_verifier(inv.compter("champignon") == 3, "le stock n'a pas bougé après ce refus")
+
+	_verifier(not inv.possede("epee"), "possede faux pour un objet jamais ajouté")
+
+	inv.vider()
+	_verifier(inv.compter("champignon") == 0, "vider remet le stock à 0")
+
+
+# -----------------------------------------------------------------------
+# Équipement générique (sans inventaire : usage possible pour un PNJ)
+# -----------------------------------------------------------------------
+func _tester_equipement_generique() -> void:
+	print("\n-- Équipement (bookkeeping générique, sans inventaire) --")
+	var equ := Equipement.new()
+
+	_verifier(equ.equiper_objet("arme", "epee_rouillee"), "équiper dans un emplacement connu réussit")
+	_verifier(equ.obtenir("arme") == "epee_rouillee", "l'objet équipé est le bon")
+	_verifier(not equ.equiper_objet("tete", "casque"), "équiper dans un emplacement inconnu échoue")
+	_verifier(equ.retirer_objet("arme") == "epee_rouillee", "retirer_objet renvoie l'objet qui était équipé")
+	_verifier(equ.retirer_objet("arme") == "", "retirer_objet sur un emplacement déjà vide renvoie une chaîne vide")
+	_verifier(equ.obtenir("casque") == "", "un emplacement jamais touché est vide")
+
+
+# -----------------------------------------------------------------------
+# Sorts
+# -----------------------------------------------------------------------
+func _tester_sorts() -> void:
+	print("\n-- Sorts --")
+	var carnet := CarnetSorts.new()
+	var boule_de_feu := Sort.new("boule_de_feu", "Boule de feu", 10, 2.0)
+	var soin := Sort.new("soin", "Soin", 8, 5.0)
+
+	carnet.apprendre_sort(boule_de_feu)
+	carnet.apprendre_sort(soin)
+
+	_verifier(carnet.connait("boule_de_feu"), "le sort appris est bien connu")
+	_verifier(not carnet.connait("meteore"), "un sort jamais appris n'est pas connu")
+
+	_verifier(carnet.placer_dans_barre(0, "boule_de_feu"), "placer boule de feu en case 0 réussit")
+	_verifier(not carnet.placer_dans_barre(1, "boule_de_feu"), "placer le MÊME sort en case 1 est refusé")
+	_verifier(carnet.obtenir_barre()[1] == "", "la case 1 est restée vide après ce refus")
+
+	_verifier(carnet.placer_dans_barre(1, "soin"), "placer un autre sort en case 1 réussit")
+	_verifier(not carnet.placer_dans_barre(4, "soin"), "placer dans une case hors limites (4) est refusé")
+	_verifier(not carnet.placer_dans_barre(0, "meteore"), "placer un sort inconnu est refusé")
+
+	carnet.retirer_de_la_barre(0)
+	_verifier(carnet.obtenir_barre()[0] == "", "retirer de la barre vide la case")
+	_verifier(carnet.placer_dans_barre(0, "boule_de_feu"), "le sort libéré peut être replacé ailleurs")
+
+
+# -----------------------------------------------------------------------
+# Quêtes
+# -----------------------------------------------------------------------
+func _tester_quetes() -> void:
+	print("\n-- Quêtes --")
+	var gestionnaire := GestionnaireQuetes.new()
+	var quete := gestionnaire.enregistrer_quete("trouver_champignons", 3)
+
+	_verifier(quete.statut == EtatQuete.Statut.NON_COMMENCEE, "une quête neuve n'est pas commencée")
+	_verifier(not quete.donner_recompense(), "la récompense ne peut pas être donnée avant la fin")
+
+	quete.commencer()
+	_verifier(quete.statut == EtatQuete.Statut.EN_COURS, "commencer passe la quête en cours")
+
+	quete.avancer_etape()
+	quete.avancer_etape()
+	_verifier(not quete.est_terminee(), "la quête n'est pas finie après 2 étapes sur 3")
+
+	quete.avancer_etape()
+	_verifier(quete.est_terminee(), "la quête est finie après la 3e étape")
+
+	_verifier(quete.donner_recompense(), "la récompense est donnée la première fois")
+	_verifier(not quete.donner_recompense(), "la récompense n'est PAS redonnée une deuxième fois")
+	_verifier(quete.recompense_donnee, "le drapeau recompense_donnee reste vrai")
+
+	_verifier(gestionnaire.obtenir_quete("inexistante") == null, "une quête jamais enregistrée renvoie null")
+
+
+# -----------------------------------------------------------------------
+# Personnage générique (identité, PV, mana, équipement, sorts — sans
+# aucun inventaire : exactement ce qu'un futur PNJ réutilisera)
+# -----------------------------------------------------------------------
+func _tester_personnage_generique() -> void:
+	print("\n-- Personnage (générique, pour joueur ET futurs PNJ) --")
+	var perso := Personnage.new("Gardien", 5, 40, 20)
+
+	_verifier(perso.obtenir_nom() == "Gardien", "le nom initial est pris en compte")
+	_verifier(perso.obtenir_pv() == 40 and perso.obtenir_pv_max() == 40, "les PV démarrent au maximum")
+	_verifier(perso.est_vivant(), "un personnage neuf est vivant")
+
+	# Un Array sert de "boîte" mutable pour le test : une lambda GDScript
+	# capture les variables locales PAR VALEUR (figées à sa création), donc
+	# affecter dernier_pv directement ne serait jamais vu ici. Le contenu
+	# d'un Array, lui, reste partagé.
+	var pv_recus := [-1, -1]
+	perso.pv_change.connect(func(pv: int, pv_max: int) -> void:
+		pv_recus[0] = pv
+		pv_recus[1] = pv_max
+	)
+
+	perso.modifier_pv(-15)
+	_verifier(perso.obtenir_pv() == 25, "les dégâts réduisent bien les PV")
+	_verifier(pv_recus[0] == 25 and pv_recus[1] == 40, "le signal pv_change transmet les bonnes valeurs")
+
+	perso.modifier_pv(-1000)
+	_verifier(perso.obtenir_pv() == 0, "les PV ne descendent jamais sous 0")
+	_verifier(not perso.est_vivant(), "un personnage à 0 PV n'est plus vivant")
+
+	perso.modifier_pv(1000)
+	_verifier(perso.obtenir_pv() == perso.obtenir_pv_max(), "les PV ne dépassent jamais le maximum")
+
+	perso.modifier_mana(-5)
+	_verifier(perso.obtenir_mana() == 15, "la mana diminue correctement")
+	perso.modifier_mana(-1000)
+	_verifier(perso.obtenir_mana() == 0, "la mana ne descend jamais sous 0")
+	perso.modifier_mana(1000)
+	_verifier(perso.obtenir_mana() == perso.obtenir_mana_max(), "la mana ne dépasse jamais le maximum")
+
+	# Un Personnage générique s'équipe et apprend des sorts directement,
+	# sans AUCUN inventaire : c'est ce dont un futur PNJ a besoin.
+	_verifier(perso.equipement.equiper_objet("arme", "hache_de_garde"), "un Personnage générique s'équipe sans inventaire")
+	_verifier(perso.equipement.retirer_objet("arme") == "hache_de_garde", "retirer_objet confirme l'objet équipé")
+
+	var sort := Sort.new("coup_puissant", "Coup puissant", 5, 3.0)
+	perso.sorts.apprendre_sort(sort)
+	_verifier(perso.sorts.connait("coup_puissant"), "un Personnage générique connaît ses sorts")
+
+
+# -----------------------------------------------------------------------
+# Joueur (inventaire + équipement synchronisés)
+# -----------------------------------------------------------------------
+func _tester_joueur() -> void:
+	print("\n-- Joueur (inventaire et équipement synchronisés) --")
+	var joueur := Joueur.new()
+
+	_verifier(not joueur.equiper("arme", "epee_rouillee"), "équiper un objet absent de l'inventaire échoue")
+
+	joueur.inventaire.ajouter("epee_rouillee", 1)
+	_verifier(joueur.equiper("arme", "epee_rouillee"), "équiper un objet présent dans l'inventaire réussit")
+	_verifier(joueur.inventaire.compter("epee_rouillee") == 0, "l'objet équipé a quitté l'inventaire")
+	_verifier(joueur.personnage.equipement.obtenir("arme") == "epee_rouillee", "l'équipement du joueur reflète l'objet équipé")
+
+	joueur.inventaire.ajouter("hache_de_guerre", 1)
+	_verifier(joueur.equiper("arme", "hache_de_guerre"), "remplacer l'arme équipée réussit")
+	_verifier(joueur.inventaire.compter("epee_rouillee") == 1, "l'ancienne arme revient dans l'inventaire au remplacement")
+	_verifier(joueur.inventaire.compter("hache_de_guerre") == 0, "la nouvelle arme quitte l'inventaire")
+
+	_verifier(joueur.desequiper("arme"), "déséquiper l'arme réussit")
+	_verifier(joueur.inventaire.compter("hache_de_guerre") == 1, "l'arme déséquipée revient dans l'inventaire")
+	_verifier(not joueur.desequiper("arme"), "déséquiper un emplacement déjà vide échoue")
+
+	_verifier(not joueur.equiper("tete", "x"), "équiper dans un emplacement inconnu échoue aussi via Joueur")
+
+	joueur.free()  # Joueur hérite de Node : pas libéré tout seul comme un RefCounted.
+
+
+# -----------------------------------------------------------------------
+# Sauvegarde : absence, aller-retour complet, fichier corrompu
+# -----------------------------------------------------------------------
+func _tester_sauvegarde() -> void:
+	print("\n-- Sauvegarde --")
+	var sauvegarde := Sauvegarde.new()
+
+	# Nettoyage préalable : on part d'un état propre, sans fichier existant.
+	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
+	_supprimer_si_present(Sauvegarde.CHEMIN_TEMPORAIRE)
+
+	# --- Cas 1 : aucune sauvegarde n'existe (premier lancement) -----------
+	var joueur_vierge := Joueur.new()
+	var resultat_absent := sauvegarde.charger(joueur_vierge)
+	_verifier(not resultat_absent["existe"], "aucun fichier détecté au premier lancement")
+	_verifier(not resultat_absent["reussite"], "charger échoue proprement si rien n'existe")
+	_verifier(resultat_absent["raison"] == "aucune_sauvegarde", "la raison de l'échec est explicite")
+
+	# --- Cas 2 : aller-retour complet --------------------------------------
+	var joueur := Joueur.new()
+	joueur.personnage.definir_nom("Alaric")
+	joueur.personnage.definir_niveau(4)
+	# definir_pv_max() ne remonte jamais les PV courants tout seul (monter
+	# de niveau n'est pas censé soigner automatiquement) : on fixe donc les
+	# PV courants explicitement avant de leur appliquer des dégâts.
+	joueur.personnage.definir_pv_max(30)
+	joueur.personnage.definir_pv(30)
+	joueur.personnage.modifier_pv(-5)      # 30 -> 25
+	joueur.personnage.definir_mana_max(15)
+	joueur.personnage.definir_mana(15)
+	joueur.personnage.modifier_mana(-3)    # 15 -> 12
+
+	joueur.inventaire.ajouter("champignon", 3)
+	joueur.inventaire.ajouter("potion", 1)
+	joueur.inventaire.ajouter("epee_rouillee", 1)
+	joueur.equiper("arme", "epee_rouillee")
+
+	var boule_de_feu := Sort.new("boule_de_feu", "Boule de feu", 10, 2.0)
+	joueur.personnage.sorts.apprendre_sort(boule_de_feu)
+	joueur.personnage.sorts.placer_dans_barre(0, "boule_de_feu")
+
+	var quete := joueur.quetes.enregistrer_quete("trouver_champignons", 3)
+	quete.commencer()
+	quete.avancer_etape()
+	quete.avancer_etape()
+	quete.avancer_etape()
+	quete.donner_recompense()
+
+	var position_depart := Vector3(12.5, 0.0, -8.25)
+	_verifier(sauvegarde.sauvegarder(position_depart, joueur), "sauvegarder() réussit")
+
+	var joueur_relu := Joueur.new()
+	var resultat_relu := sauvegarde.charger(joueur_relu)
+
+	_verifier(resultat_relu["existe"], "le fichier existe après une sauvegarde")
+	_verifier(resultat_relu["reussite"], "charger() réussit après une sauvegarde valide")
+	_verifier(resultat_relu["position"].is_equal_approx(position_depart), "la position relue correspond")
+
+	_verifier(joueur_relu.personnage.obtenir_nom() == "Alaric", "le nom est bien relu")
+	_verifier(joueur_relu.personnage.obtenir_niveau() == 4, "le niveau est bien relu")
+	_verifier(
+		joueur_relu.personnage.obtenir_pv() == 25 and joueur_relu.personnage.obtenir_pv_max() == 30,
+		"les PV sont bien relus"
+	)
+	_verifier(
+		joueur_relu.personnage.obtenir_mana() == 12 and joueur_relu.personnage.obtenir_mana_max() == 15,
+		"la mana est bien relue"
+	)
+	_verifier(joueur_relu.inventaire.compter("champignon") == 3, "l'inventaire (champignons) est bien relu")
+	_verifier(joueur_relu.inventaire.compter("epee_rouillee") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
+	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "epee_rouillee", "l'équipement (arme) est bien relu")
+	_verifier(joueur_relu.personnage.sorts.connait("boule_de_feu"), "le sort connu est bien relu")
+	_verifier(joueur_relu.personnage.sorts.obtenir_barre()[0] == "boule_de_feu", "la barre de sorts est bien relue")
+
+	var quete_relue := joueur_relu.quetes.obtenir_quete("trouver_champignons")
+	_verifier(quete_relue != null and quete_relue.est_terminee(), "la quête relue est bien terminée")
+	_verifier(quete_relue.recompense_donnee, "le drapeau récompense survit à la sauvegarde")
+	_verifier(not quete_relue.donner_recompense(), "la récompense relue ne peut toujours pas être redonnée")
+
+	# --- Cas 3 : fichier corrompu -------------------------------------------
+	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+	fichier.store_string("ceci n'est pas du JSON valide du tout")
+	fichier.close()
+
+	var joueur_corrompu := Joueur.new()
+	var resultat_corrompu := sauvegarde.charger(joueur_corrompu)
+	_verifier(resultat_corrompu["existe"], "le fichier corrompu est détecté comme existant")
+	_verifier(not resultat_corrompu["reussite"], "charger() refuse un fichier corrompu sans planter")
+	_verifier(joueur_corrompu.personnage.obtenir_nom() == "Héros", "le joueur reste intact après un échec de lecture")
+
+	# Nettoyage final : on ne laisse pas de fichier de test derrière soi.
+	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
+	_supprimer_si_present(Sauvegarde.CHEMIN_TEMPORAIRE)
+
+	# Joueur et Sauvegarde héritent de Node : à libérer explicitement
+	# (contrairement à Inventaire, EtatQuete... qui sont des RefCounted).
+	joueur_vierge.free()
+	joueur.free()
+	joueur_relu.free()
+	joueur_corrompu.free()
+	sauvegarde.free()

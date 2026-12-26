@@ -1,0 +1,136 @@
+extends Node
+## =============================================================================
+## sauvegarde.gd — Lecture et écriture de la sauvegarde (user://sauvegarde.json)
+## =============================================================================
+## Sérialise la position du joueur et TOUT son Joueur (joueur.gd, qui
+## contient lui-même son Personnage, son inventaire et ses quêtes). Ne
+## connaît rien du nœud Player ni de la scène 3D : juste une position
+## (Vector3) et un Joueur.
+##
+## Gère proprement :
+##   - l'absence de sauvegarde (premier lancement) ;
+##   - un fichier corrompu ou illisible (jamais de plantage) ;
+##   - un numéro de version, pour refuser (ou migrer un jour) une
+##     sauvegarde d'un ancien format ;
+##   - une écriture atomique (fichier temporaire puis renommage), pour
+##     qu'une coupure en cours d'écriture ne détruise pas l'ancienne
+##     sauvegarde.
+##
+## PAS ENCORE enregistré en autoload (voir scripts/README_donnees.md).
+
+const Joueur := preload("res://scripts/joueur.gd")
+
+const NOM_FICHIER := "sauvegarde.json"
+const NOM_FICHIER_TEMPORAIRE := "sauvegarde.json.tmp"
+const CHEMIN_SAUVEGARDE := "user://" + NOM_FICHIER
+const CHEMIN_TEMPORAIRE := "user://" + NOM_FICHIER_TEMPORAIRE
+
+## Version du format de sauvegarde. À incrémenter dès que la structure du
+## fichier change, pour pouvoir détecter (et migrer, un jour) les anciennes
+## sauvegardes au lieu de les lire à l'aveugle.
+const VERSION_SAUVEGARDE := 1
+
+
+## Écrit la sauvegarde. Écrit d'abord dans un fichier temporaire, puis le
+## renomme en fichier final : si le jeu s'arrête pendant l'écriture,
+## l'ancienne sauvegarde reste intacte (jamais de fichier à moitié écrit).
+func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
+	var donnees := {
+		"version": VERSION_SAUVEGARDE,
+		"position": {"x": position.x, "y": position.y, "z": position.z},
+		"joueur": joueur.vers_dictionnaire(),
+	}
+
+	var fichier := FileAccess.open(CHEMIN_TEMPORAIRE, FileAccess.WRITE)
+	if fichier == null:
+		push_error(
+			"sauvegarde.gd : impossible de créer %s (erreur %d)"
+			% [CHEMIN_TEMPORAIRE, FileAccess.get_open_error()]
+		)
+		return false
+
+	fichier.store_string(JSON.stringify(donnees, "\t"))
+	fichier.close()
+
+	var dossier := DirAccess.open("user://")
+	if dossier == null:
+		push_error("sauvegarde.gd : impossible d'accéder à user://")
+		return false
+
+	var erreur := dossier.rename(NOM_FICHIER_TEMPORAIRE, NOM_FICHIER)
+	if erreur != OK:
+		push_error("sauvegarde.gd : impossible de finaliser la sauvegarde (erreur %d)" % erreur)
+		return false
+
+	return true
+
+
+## Relit la sauvegarde et applique son contenu à [param joueur].
+## Renvoie un dictionnaire :
+##   - "existe"   : un fichier de sauvegarde a été trouvé sur le disque
+##   - "reussite" : la lecture a réussi et joueur a été mis à jour
+##   - "raison"   : "" si reussite, sinon une courte explication (ex.
+##     "aucune_sauvegarde", "json_invalide", "version_incompatible"...)
+##   - "position" : Vector3 du joueur (Vector3.ZERO si pas de réussite)
+## Ne plante JAMAIS, quel que soit l'état du fichier : fichier absent,
+## illisible ou corrompu renvoient juste reussite = false.
+func charger(joueur: Joueur) -> Dictionary:
+	var resultat := {
+		"existe": false,
+		"reussite": false,
+		"raison": "",
+		"position": Vector3.ZERO,
+	}
+
+	if not FileAccess.file_exists(CHEMIN_SAUVEGARDE):
+		resultat["raison"] = "aucune_sauvegarde"
+		return resultat
+
+	resultat["existe"] = true
+
+	var fichier := FileAccess.open(CHEMIN_SAUVEGARDE, FileAccess.READ)
+	if fichier == null:
+		push_warning(
+			"sauvegarde.gd : impossible d'ouvrir %s (erreur %d)"
+			% [CHEMIN_SAUVEGARDE, FileAccess.get_open_error()]
+		)
+		resultat["raison"] = "fichier_illisible"
+		return resultat
+
+	var texte := fichier.get_as_text()
+	fichier.close()
+
+	var contenu = JSON.parse_string(texte)
+	if typeof(contenu) != TYPE_DICTIONARY:
+		push_warning("sauvegarde.gd : fichier corrompu (JSON invalide)")
+		resultat["raison"] = "json_invalide"
+		return resultat
+
+	var donnees: Dictionary = contenu
+
+	if int(donnees.get("version", -1)) != VERSION_SAUVEGARDE:
+		push_warning(
+			"sauvegarde.gd : version de sauvegarde incompatible (%s, attendu %d)"
+			% [donnees.get("version"), VERSION_SAUVEGARDE]
+		)
+		resultat["raison"] = "version_incompatible"
+		return resultat
+
+	if typeof(donnees.get("joueur")) != TYPE_DICTIONARY:
+		push_warning("sauvegarde.gd : fichier corrompu (section joueur manquante)")
+		resultat["raison"] = "structure_invalide"
+		return resultat
+
+	var position_brute = donnees.get("position", {})
+	if typeof(position_brute) != TYPE_DICTIONARY:
+		position_brute = {}
+	resultat["position"] = Vector3(
+		float(position_brute.get("x", 0.0)),
+		float(position_brute.get("y", 0.0)),
+		float(position_brute.get("z", 0.0))
+	)
+
+	joueur.charger_dictionnaire(donnees["joueur"])
+
+	resultat["reussite"] = true
+	return resultat
