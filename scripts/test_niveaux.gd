@@ -166,12 +166,52 @@ func _tester_en_jeu() -> void:
 	_verifier(p.obtenir_niveau() == 2 and p.obtenir_experience() == 0,
 		"ennemi apparu ensuite, tué : %s -> %s" % [avant, _etat(p)])
 
-	# Le bonus de dégâts non nul arrive bien sur l'attaque du joueur.
-	var combat: Node = scene.get_node("Player/CombatJoueur")
-	var base: int = combat.degats
-	Catalogue.obtenir_palier(3)["gain_degats"] = 4
-	p.ajouter_experience(p.obtenir_experience_requise())
-	_verifier(p.obtenir_niveau() == 3 and combat.degats == base + 4,
-		"gain de dégâts non nul au niveau 3 : attaque %d -> %d" % [base, combat.degats])
+	await _tester_capacites(scene, p, ennemis)
 	Catalogue.recharger()
 	scene.free()
+
+
+## Kills au coup puissant et aux poignards, puis bonus de dégâts sur les deux.
+func _tester_capacites(scene: Node, p: Personnage, ennemis: Array) -> void:
+	var combat: Node = scene.get_node("Player/CombatJoueur")
+	for ennemi in scene.get_node("Ennemis").get_children():
+		ennemi.set_physics_process(false)  # ils ne bougent plus, mais restent touchables
+	var gains: Array[int] = []
+	p.experience_gagnee.connect(func(n): gains.append(n))
+	var essais := [["coup_puissant", 1.5, ennemis[1]], ["lancer_poignards", 6.0, ennemis[2]]]
+
+	for essai in essais:
+		var cible: Node = essai[2]
+		cible.personnage.definir_pv(10)
+		gains.clear()
+		await _lancer_sur(scene, essai[0], cible, essai[1])
+		var tue: bool = not cible.est_vivant()
+		cible.subir_degats(100)
+		await _lancer_sur(scene, essai[0], cible, essai[1])
+		_verifier(tue and gains == [Catalogue.experience_par_ennemi()],
+			"tué par %s : gains %s (une seule fois)" % [essai[0], gains])
+
+	# Une valeur non nulle, au niveau 2 de la table, pour la frappe et le projectile.
+	Catalogue.obtenir_palier(2)["gain_degats"] = 4
+	p.definir_niveau(2)
+	var survivant: Node = ennemis[3]
+	for essai in essais:
+		survivant.personnage.definir_pv(survivant.pv_max)
+		await _lancer_sur(scene, essai[0], survivant, essai[1])
+		var base: int = Catalogue.obtenir_capacite(essai[0])["degats"]
+		var retire: int = survivant.pv_max - survivant.personnage.obtenir_pv()
+		_verifier(combat.bonus_degats == 4 and retire == base + 4,
+			"gain de dégâts +4, %s : %d au lieu de %d" % [essai[0], retire, base])
+
+
+func _lancer_sur(scene: Node, id: String, cible: Node3D, distance: float) -> void:
+	var joueur: Node3D = scene.get_node("Player")
+	var combat: Node = joueur.get_node("CombatJoueur")
+	root.get_node("Joueur").personnage.restaurer_tout()
+	cible.global_position = joueur.global_position + Vector3(0.0, 0.0, -distance)
+	for i in 10:
+		await physics_frame
+	combat._recharges.clear()
+	_verifier(combat.lancer(id), "%s lancé" % id)
+	for i in 2 * Engine.physics_ticks_per_second:
+		await physics_frame

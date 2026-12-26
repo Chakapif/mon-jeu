@@ -70,7 +70,8 @@ le niveau (0 pour l'instant). Courbe et `experience_par_ennemi` : **provisoires*
   `niveau_monte(niveau)`.
 
 `progression_joueur.gd` (nœud `Progression` de `player.tscn`) donne l'expérience
-à la mort d'un ennemi. Mourir ne fait rien perdre.
+à la mort d'un ennemi, et ajoute le cumul des `gain_degats` à
+`CombatJoueur.bonus_degats` (frappes et poignards). Mourir ne fait rien perdre.
 
 ## Régénération (`regeneration.gd`)
 
