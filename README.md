@@ -10,19 +10,21 @@ Ce dépôt sert à tester des idées (déplacement, combat, quêtes, décor) et 
 
 Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
 
-La partie **n'est pas encore sauvegardée** : niveaux et quêtes repartent de zéro à chaque lancement.
+La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaque niveau, après un butin, un achat ou une quête, et en quittant. Pour jouer sans lire ni écrire la sauvegarde, lancer avec `-- --nouvelle-partie`.
 
 ## Ce qu'on peut faire
 
 - Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château.
-- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes, contre un niveau. Elle peut être refaite.
+- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes, contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
 - Combattre **80 squelettes** répartis sur la carte : au corps à corps, arbalétriers, mages de feu et de foudre. Leurs tirs s'esquivent en bougeant.
 - Utiliser six capacités : coup rapide, coup puissant, dash, lancer de poignards, boule de feu, foudre.
 - Monter de niveau (60 au maximum). Les niveaux ne donnent pas encore de bonus.
+- Fouiller les corps : armes, boucliers, armures, potions et pièces, de commun à épique. L'arme et le bouclier équipés se voient sur le chevalier.
+- Acheter et vendre chez **Gaspard**, dans la cour du château, près de la porte ouest.
 - Se repérer avec la minimap (en haut à droite) et la grande carte.
 - Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
 
-Le sac et l'équipement s'affichent mais restent vides : il n'y a encore rien à ramasser. Il n'y a pas de menu. La suite est dans la [feuille de route](./ROADMAP.md).
+Il n'y a pas de menu. La suite est dans la [feuille de route](./ROADMAP.md).
 
 ## Commandes
 
@@ -38,6 +40,9 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit maintenu | tourner la caméra |
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
+| Clic droit bref sur un corps (tout près) | le fouiller |
+| Clic droit bref sur Gaspard | commercer |
+| Clic droit dans le sac | équiper ou boire |
 | Clic droit bref dans le vide | lâcher la cible |
 | Clic gauche | coup rapide |
 | 1 à 6, ou clic sur la case | lancer une capacité |

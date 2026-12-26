@@ -9,6 +9,9 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 | Monde (1.1 à 1.8, 1.9.4) | terrain 500 × 500 m, lac et rivière, forêts, château, rochers et buissons, murs invisibles aux bords |
 | PNJ, dialogue, quête (2.2 à 2.4) | Maëlle, et la quête « Trop de squelettes » (dix à abattre, un niveau, répétable), avec journal |
 | Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, mort et retour au départ |
+| Inventaire et butin (2.1) | corps à fouiller, sac de 24 cases, rareté, équipement visible |
+| Sauvegarde (2.6) | automatique |
+| Marchand | Gaspard, au château ; réputation |
 | Sons (partie de 3) | musique, ambiance, bruitages |
 | Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
 
@@ -18,9 +21,6 @@ Rien de ce tableau n'est encore dans le jeu.
 
 | Sujet | Pull request |
 |---|---|
-| Sauvegarde automatique et premiers vrais objets (2.6) | [#85](https://github.com/Chakapif/mon-jeu/pull/85) |
-| Butin : fouiller les corps, sac, rareté, équipement visible (2.1) | [#118](https://github.com/Chakapif/mon-jeu/pull/118) |
-| Marchand au château et réputation | [#117](https://github.com/Chakapif/mon-jeu/pull/117) |
 | Caméra et souris comme dans WoW | [#114](https://github.com/Chakapif/mon-jeu/pull/114) |
 | Interface : thèmes, voile de recharge, panneaux | [#92](https://github.com/Chakapif/mon-jeu/pull/92), [#87](https://github.com/Chakapif/mon-jeu/pull/87), [#102](https://github.com/Chakapif/mon-jeu/pull/102), [#107](https://github.com/Chakapif/mon-jeu/pull/107) |
 | Dragon en vol, îles volantes, vol plané, hache et bois | chantiers ouverts |
@@ -47,7 +47,7 @@ Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut g
 
 ## Étape 2.1 — Inventaire simple
 
-> **État :** pas encore dans le jeu. La liste d'objets et le panneau « Sac » existent (touche **B** au lieu de **I**) ; le ramassage est en cours avec le butin.
+> **État :** dans le jeu, autrement que prévu : on fouille les corps (clic droit), et le sac s'ouvre avec **B**.
 
 1. Créer une liste d'objets dans un script séparé (nom et quantité).
 2. Afficher un panneau ouvert et fermé avec la touche **I**.
@@ -106,7 +106,7 @@ Test : on peut gagner et perdre, sans erreur.
 
 ## Étape 2.6 — Sauvegarde de la partie
 
-> **État :** en cours, pas encore dans le jeu.
+> **État :** dans le jeu.
 
 1. Enregistrer la position, les points de vie, l'inventaire et l'état de la quête dans `user://`.
 2. Charger au démarrage.

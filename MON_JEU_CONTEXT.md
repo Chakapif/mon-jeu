@@ -29,7 +29,7 @@ scripts/             jeu, interface, données, sons, debug ; test_*.gd = tests
   bdd/               catalogue.gd, data/*.json, études de stockage
 outils/              terrain, carte du monde, placement des ennemis, vérifications
 scenarios/           suites de commandes pour piloter le jeu
-docs/                compte rendu de mesure de performance
+docs/                conception, mesure de performance
 assets/              modèles, icônes, sons, musiques, effets, polices
 ```
 
@@ -43,7 +43,7 @@ Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les
 
 ### Joueur
 
-`player.gd` (vitesse 5 m/s, saut 7,5, gravité 18) ; seul le nœud `Knight` tourne. `camera_rig.gd` : pivot, clic droit, zoom de 2 à 8 m. Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
+`player.gd` (vitesse 10 m/s, saut 7,5, gravité 18 ; squelettes 7 m/s) ; seul le nœud `Knight` tourne. `camera_rig.gd` : pivot, clic droit, zoom de 2 à 8 m. Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
 
 La classe est « MJ », une classe de test : 100 PV, 1000 de mana, six capacités. La seule ressource est la mana.
 
@@ -60,9 +60,16 @@ L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scr
 
 ### Données et interface
 
-Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`. Les tables `objets`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
+Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 
-La sauvegarde est écrite et testée, mais **le jeu ne l'appelle pas encore**.
+Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles dans `scripts/bdd/schemas/`).
+
+### Sauvegarde, butin, marchand
+
+- `sauvegarde.gd` écrit `user://sauvegarde.json` tout seul ; coupée en `--headless` et avec `--scenario=`.
+- Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`.
+- Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
+- Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).
 
 ### Terrain et carte
 

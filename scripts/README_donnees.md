@@ -253,7 +253,7 @@ var joueur := Joueur.new()
 
 ### `sauvegarde.gd` (`extends Node`, PAS de `class_name`, autoload "Sauvegarde")
 
-**Le jeu ne l'appelle pas encore** : rien n'est sauvegardé en jouant.
+Le jeu l'appelle tout seul (voir l'en-tête du script).
 
 - `sauvegarder(position: Vector3, joueur: Joueur) -> bool`
 - `charger(joueur: Joueur) -> Dictionary` — remplit `joueur` et renvoie
@@ -262,7 +262,7 @@ var joueur := Joueur.new()
   `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 4` (les versions 1 à 3 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+- `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
 - `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
   le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
@@ -276,37 +276,14 @@ sauvegarde finale corrompue.
 
 ```json
 {
-	"version": 4,
-	"position": { "x": 12.5, "y": 0.0, "z": -8.25 },
-	"joueur": {
-		"personnage": {
-			"nom": "Alaric",
-			"niveau": 4,
-			"experience": 120,
-			"classe": "mj",
-			"points_de_vie": 25,
-			"points_de_vie_max": 30,
-			"mana": 12,
-			"mana_max": 15,
-			"equipement": { "casque": "obj_0001" },
-			"sorts": {
-				"connus": ["coup_rapide", "dash"],
-				"barre": ["coup_rapide", "dash", "", ""]
-			}
-		},
-		"inventaire": { "obj_0002": 3 },
-		"quetes": {
-			"trouver_champignons": { "id": "trouver_champignons", "nombre_etapes": 3, "etape_actuelle": 3, "statut": 2, "recompense_donnee": true }
-		}
-	}
+	"version": 5,
+	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { } },
+	"compte": { }
 }
 ```
 
-`version` est vérifié en premier au chargement : si elle n'est pas comprise
-entre `VERSION_MINIMALE` et `VERSION_SAUVEGARDE`, la sauvegarde est refusée proprement
-(`raison = "version_incompatible"`) plutôt que lue à l'aveugle. Le jour où
-le format change, incrémenter `VERSION_SAUVEGARDE` et écrire la migration
-à cet endroit précis de `charger()`.
+`joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. Un fichier refusé ou en
+partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
 

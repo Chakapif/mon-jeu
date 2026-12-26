@@ -8,6 +8,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
+- [ ] Butin, sac et marchand : lisibilité, prix, gains
+- [ ] Vitesse doublée : trop rapide ? (issue #2)
 - [ ] Sons : niveau de la musique face aux bruitages, rythme des pas, points de boucle
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
 - [ ] Squelettes : plus de demi-tour en pente ni de blocage contre un tronc (issue #70)
