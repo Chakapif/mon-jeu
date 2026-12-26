@@ -11,8 +11,6 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const HACHE := "hache_bucheron"
 const BUCHE := "buche"
 const ANIMATION := "1H_Melee_Attack_Chop"
-const SON_COUP := preload("res://assets/sons/kenney_rpg/chop.ogg")
-const SON_CHUTE := preload("res://assets/sons/kenney_rpg/creak1.ogg")
 const FUMEES := [
 	preload("res://assets/effets/particules/smoke_01.png"),
 	preload("res://assets/effets/particules/smoke_02.png"),
@@ -173,7 +171,7 @@ func _frapper() -> void:
 	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
 	vers = vers.normalized()
 	_copeaux(_arbre.global_position - vers * Arbres.rayon_tronc(_arbre) * 0.6 + Vector3.UP * 0.9)
-	_son(SON_COUP, _arbre.global_position)
+	_son("coupe_bois", _arbre.global_position)
 	if _coups >= int(reglages["coups"]):
 		_abattre(vers)
 		return
@@ -196,7 +194,7 @@ func _abattre(vers: Vector3) -> void:
 		"caches": _caches, "souche": _souche(arbre)}
 	_finir()
 	_ouvrir_chemin.call_deferred(arbre, rayon)
-	_son(SON_CHUTE, arbre.global_position)
+	_son("arbre_tombe", arbre.global_position)
 
 	# Couché sur le sol, même en pente : on vise le terrain sous sa cime.
 	var cime := arbre.global_position + vers * taille * 0.7
@@ -222,7 +220,7 @@ func _abattre(vers: Vector3) -> void:
 
 
 func _au_sol(arbre: StaticBody3D, buches: int) -> void:
-	_son(SON_COUP, arbre.global_position)
+	_son("coupe_bois", arbre.global_position)
 	_donner(buches)
 
 
@@ -411,13 +409,8 @@ func _effet(forme: Mesh, nombre: int, duree: float, position: Vector3) -> CPUPar
 	return effet
 
 
-func _son(flux: AudioStream, position: Vector3) -> void:
-	var son := AudioStreamPlayer3D.new()
-	son.stream = flux
-	son.volume_db = -6.0
-	son.add_to_group("effets_bois")
-	_joueur.get_parent().add_child(son)
-	son.global_position = position
-	son.play()
-	# Retiré à la durée du son : « finished » ne vient pas toujours (sans carte son).
-	get_tree().create_timer(flux.get_length() + 0.2).timeout.connect(son.queue_free)
+# Les sons sont facultatifs : sans l'autoload Sons, la coupe reste muette.
+func _son(evenement: String, position: Vector3) -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer(evenement, position)

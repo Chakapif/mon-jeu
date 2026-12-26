@@ -19,6 +19,8 @@
 		"dash": {"fichiers": ["res://assets/sons/sifflements/swish-12.wav", "res://assets/sons/sifflements/swish-13.wav"], "volume_db": -6, "hauteur": 0.05},
 		"lancer_poignards": {"fichiers": ["res://assets/sons/kenney_rpg/knifeSlice.ogg", "res://assets/sons/kenney_rpg/knifeSlice2.ogg"], "volume_db": -6, "hauteur": 0.08},
 		"impact": {"fichiers": ["res://assets/sons/kenney_rpg/chop.ogg", "res://assets/sons/rpg/blade_01.ogg", "res://assets/sons/rpg/blade_02.ogg"], "volume_db": -6, "hauteur": 0.1, "portee": 30},
+		"coupe_bois": {"fichiers": ["res://assets/sons/kenney_rpg/chop.ogg"], "volume_db": -4, "hauteur": 0.1, "portee": 30},
+		"arbre_tombe": {"fichiers": ["res://assets/sons/kenney_rpg/creak1.ogg"], "volume_db": -4, "hauteur": 0.05, "portee": 35},
 		"joueur_blesse": {"fichiers": ["res://assets/sons/rpg/metal_01.ogg", "res://assets/sons/rpg/metal_02.ogg", "res://assets/sons/rpg/metal_03.ogg"], "volume_db": -4, "hauteur": 0.08},
 		"joueur_mort": {"fichiers": ["res://assets/sons/rpg/creature_die_01.ogg"], "volume_db": -3, "hauteur": 0},
 		"ennemi_pas": {"fichiers": ["res://assets/sons/kenney_rpg/footstep00.ogg", "res://assets/sons/kenney_rpg/footstep01.ogg", "res://assets/sons/kenney_rpg/footstep02.ogg", "res://assets/sons/kenney_rpg/footstep03.ogg", "res://assets/sons/kenney_rpg/footstep04.ogg", "res://assets/sons/kenney_rpg/footstep05.ogg", "res://assets/sons/kenney_rpg/footstep06.ogg", "res://assets/sons/kenney_rpg/footstep07.ogg", "res://assets/sons/kenney_rpg/footstep08.ogg", "res://assets/sons/kenney_rpg/footstep09.ogg"], "volume_db": -14, "hauteur": 0.15, "portee": 20},

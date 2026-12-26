@@ -33,6 +33,7 @@ func _lancer() -> void:
 	await _tester_coupe(_scene.get_node("ForestFar/TreeFar_001"), false)
 	await _tester_refus_et_interruption()
 	await _tester_priorite()
+	await _tester_marchand_et_vitesse()
 	await _tester_sauvegarde()
 	auto.actif = false
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -180,6 +181,48 @@ func _tester_priorite() -> void:
 	_scene.get_node("Dialogue").clic_dans_le_vide.emit(point)
 	_verifier(not _bucheron.coupe_en_cours()
 		and _joueur.get_node("Ciblage").cible_actuelle() == ennemi, "l'ennemi devient la cible, pas de coupe")
+
+
+func _tester_marchand_et_vitesse() -> void:
+	print("\n-- Gaspard, les PNJ et la course --")
+	var donnees: Node = root.get_node("Joueur")
+	_verifier(donnees.marchand.vendre("hache_bucheron", _sac) != "" and _sac.compter("hache_bucheron") == 1,
+		"Gaspard n'achète pas la hache")
+	var pieces := _sac.pieces
+	var buches := _sac.compter("buche")
+	_verifier(donnees.marchand.vendre("buche", _sac) == "" and _sac.compter("buche") == buches - 1
+		and _sac.pieces - pieces == 16, "une bûche vendue %d cuivre" % (_sac.pieces - pieces))
+
+	# Un PNJ devant un arbre : le clic lui parle, il ne coupe pas.
+	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_02")
+	await _devant(arbre)
+	var gaspard: Node3D = _scene.get_node("Pnjs/Gaspard")
+	var poste := gaspard.global_position
+	var camera := root.get_camera_3d()
+	var visee := arbre.global_position + Vector3.UP * 1.5
+	camera.look_at(visee)
+	gaspard.global_position = camera.global_position.lerp(visee, 0.7) + Vector3.DOWN
+	await _images(2)
+	camera.look_at(visee)
+	for appuye in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_RIGHT
+		clic.pressed = appuye
+		clic.position = camera.unproject_position(visee)
+		_scene.get_node("Dialogue")._unhandled_input(clic)
+	_verifier(not _bucheron.coupe_en_cours(), "un PNJ sous le clic passe avant l'arbre")
+	gaspard.global_position = poste
+
+	# À la vitesse de course, au clavier : partir arrête la coupe tout de suite.
+	await _devant(arbre)
+	_verifier(_bucheron.couper(arbre), "la coupe reprend")
+	await _secondes(1.2)
+	var depart := _joueur.global_position
+	Input.action_press("reculer")
+	await _secondes(0.2)
+	Input.action_release("reculer")
+	_verifier(not _bucheron.coupe_en_cours() and Arbres.est_debout(arbre)
+		and depart.distance_to(_joueur.global_position) > 1.0, "courir (%.0f m/s) interrompt" % _joueur.vitesse)
 
 
 func _tester_sauvegarde() -> void:
