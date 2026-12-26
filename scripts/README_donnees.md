@@ -306,6 +306,9 @@ identifiant.
 - `pnj.gd` (`scenes/pnj.tscn`) : base commune — modèle, animations,
   `Personnage`. Groupe `pnj`.
 - `ennemi.gd` (`scenes/ennemi.tscn`) : ajoute le combat. Groupe `ennemis`.
+  À plus de `distance_abandon` mètres de son poste (50 pour le squelette), ou
+  quand le joueur meurt, il rentre ; frappé pendant le retour, il ne répond pas
+  et retrouve ses PV à 5 m du poste (**provisoire**).
 - `reapparition.gd` : fait disparaître le corps puis revenir un nouvel ennemi au
   poste de départ, quand le joueur est à 10 m ou plus.
 

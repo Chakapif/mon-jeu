@@ -189,6 +189,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"delai_impact": float(p.get("delai_impact", 0.6)),
 		"portee_attaque": float(p.get("portee_attaque", 1.6)),
 		"distance_detection": float(p.get("distance_detection", 15.0)),
+		"distance_abandon": float(p.get("distance_abandon", 50.0)),  # depuis son poste
 		"vitesse": float(p.get("vitesse", 3.5)),
 		"duree_reaction": float(p.get("duree_reaction", 0.25)),
 		"niveaux_donnes": int(p.get("niveaux_donnes", 0)),
