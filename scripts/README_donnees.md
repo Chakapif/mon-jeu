@@ -19,7 +19,7 @@ Joueur (joueur.gd, à autoloader sous le nom "Joueur")
 └── quetes : GestionnaireQuetes      │
                                      │
 Personnage (personnage.gd)          │
-├── identité : nom, niveau          ◄┘
+├── identité : nom, niveau, classe  ◄┘
 ├── stats vitales : PV, mana (avec signaux de changement)
 ├── equipement : Equipement
 └── sorts : CarnetSorts
@@ -36,6 +36,24 @@ Joueur de Personnage (hiérarchie), `joueur.gd` **compose** un `Personnage`
 (accessible via `joueur.personnage`) et y ajoute ses deux champs propres.
 Un futur PNJ fera exactement pareil dans son propre script, sans toucher
 à `personnage.gd`.
+
+## Une seule ressource : la mana
+
+En dehors des points de vie, il n'y a **que la mana**. Toutes les classes y
+piochent, guerrier compris. Il n'y a volontairement pas de barre ni de champ
+« énergie » : ne pas en ajouter.
+
+## Classes de personnage
+
+Une classe est une **entrée de données**, dans
+`scripts/bdd/data/classes.json` : `id`, `nom`, `description`,
+`points_de_vie`, `mana`, `capacites` (identifiants de
+`scripts/bdd/data/capacites.json`, 4 au plus tiennent dans la barre). Pour
+ajouter « guerrier » ou « mage », ajouter une entrée : aucun code à changer.
+
+La seule classe aujourd'hui est **`mj`** (maître du jeu). C'est une classe de
+mise au point pour le développeur, pas un équilibrage : 100 PV, 1000 de mana,
+les quatre capacités.
 
 ## Les scripts, un par un
 
@@ -70,10 +88,11 @@ inventaire** (un PNJ n'en a pas forcément) : c'est du pur rangement.
 
 ### `sort.gd` → classe globale `Sort` (`extends RefCounted`)
 
-Un sort : `id`, `nom`, `cout_mana`, `delai_recharge`. Ne se lance pas tout
+Un sort, ou « capacité » : `id`, `nom`, `cout_mana`, `delai_recharge`, `type`
+(`"physique"` par défaut, ou `"magique"`). Ne se lance pas tout
 seul (ça viendra avec le combat, 2.5) ; c'est juste la donnée.
 
-- `Sort.new(id, nom, cout_mana, delai_recharge)`
+- `Sort.new(id, nom, cout_mana, delai_recharge, type)`
 - `vers_dictionnaire()` / `Sort.depuis_dictionnaire(donnees)` (méthode
   statique).
 
@@ -129,6 +148,10 @@ Plusieurs `Personnage` existeront en même temps (un par PNJ) : ce n'est
 - PV : `obtenir_pv()`, `obtenir_pv_max()`, `definir_pv(valeur)` (absolu,
   borné à `[0, pv_max]`), `modifier_pv(delta)` (relatif — dégâts si
   négatif, soin si positif), `definir_pv_max(valeur)`, `est_vivant()`.
+- `Personnage.depuis_classe(nom, id_classe)` : valeurs et capacités de la
+  classe. `obtenir_classe()`, `restaurer_tout()`.
+- `depenser_mana(cout) -> bool` : ce qu'une attaque doit appeler ; refuse s'il
+  n'y a pas assez de mana.
 - Mana : les mêmes méthodes (`obtenir_mana`, `definir_mana`,
   `modifier_mana`, `definir_mana_max`), bornée à `[0, mana_max]`.
 - Signaux, émis à chaque changement (pour que l'interface s'abonne au lieu
@@ -176,7 +199,7 @@ var joueur := Joueur.new()
   `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 1`, `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
+- `const VERSION_SAUVEGARDE := 2` (la version 1 se relit encore), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`.
 
 Écriture **atomique** : `sauvegarder()` écrit d'abord dans
 `user://sauvegarde.json.tmp`, puis renomme ce fichier en
@@ -188,19 +211,20 @@ sauvegarde finale corrompue.
 
 ```json
 {
-	"version": 1,
+	"version": 2,
 	"position": { "x": 12.5, "y": 0.0, "z": -8.25 },
 	"joueur": {
 		"personnage": {
 			"nom": "Alaric",
 			"niveau": 4,
+			"classe": "mj",
 			"points_de_vie": 25,
 			"points_de_vie_max": 30,
 			"mana": 12,
 			"mana_max": 15,
 			"equipement": { "arme": "epee_rouillee" },
 			"sorts": {
-				"connus": { "boule_de_feu": { "id": "boule_de_feu", "nom": "Boule de feu", "cout_mana": 10, "delai_recharge": 2.0 } },
+				"connus": { "boule_de_feu": { "id": "boule_de_feu", "nom": "Boule de feu", "cout_mana": 10, "delai_recharge": 2.0, "type": "magique" } },
 				"barre": ["boule_de_feu", "", "", ""]
 			}
 		},
@@ -212,8 +236,8 @@ sauvegarde finale corrompue.
 }
 ```
 
-`version` est vérifié en premier au chargement : si elle ne correspond pas
-exactement à `VERSION_SAUVEGARDE`, la sauvegarde est refusée proprement
+`version` est vérifié en premier au chargement : si elle n'est pas comprise
+entre `VERSION_MINIMALE` et `VERSION_SAUVEGARDE`, la sauvegarde est refusée proprement
 (`raison = "version_incompatible"`) plutôt que lue à l'aveugle. Le jour où
 le format change, incrémenter `VERSION_SAUVEGARDE` et écrire la migration
 à cet endroit précis de `charger()`.

@@ -28,7 +28,12 @@ const CHEMIN_TEMPORAIRE := "user://" + NOM_FICHIER_TEMPORAIRE
 ## Version du format de sauvegarde. À incrémenter dès que la structure du
 ## fichier change, pour pouvoir détecter (et migrer, un jour) les anciennes
 ## sauvegardes au lieu de les lire à l'aveugle.
-const VERSION_SAUVEGARDE := 1
+##   1 : format d'origine
+##   2 : ajout de la classe du personnage et du type des capacités
+const VERSION_SAUVEGARDE := 2
+## La version 1 se lit encore : les champs absents prennent une valeur sûre
+## (voir Personnage.charger_dictionnaire et Sort.depuis_dictionnaire).
+const VERSION_MINIMALE := 1
 
 
 ## Écrit la sauvegarde. Écrit d'abord dans un fichier temporaire, puis le
@@ -108,7 +113,8 @@ func charger(joueur: Joueur) -> Dictionary:
 
 	var donnees: Dictionary = contenu
 
-	if int(donnees.get("version", -1)) != VERSION_SAUVEGARDE:
+	var version := int(donnees.get("version", -1))
+	if version < VERSION_MINIMALE or version > VERSION_SAUVEGARDE:
 		push_warning(
 			"sauvegarde.gd : version de sauvegarde incompatible (%s, attendu %d)"
 			% [donnees.get("version"), VERSION_SAUVEGARDE]

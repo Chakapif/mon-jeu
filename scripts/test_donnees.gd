@@ -29,7 +29,9 @@ func _initialize() -> void:
 	_tester_quetes()
 	_tester_personnage_generique()
 	_tester_joueur()
+	_tester_classes_et_mana()
 	_tester_sauvegarde()
+	_tester_ancienne_sauvegarde()
 
 	print("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
@@ -234,6 +236,43 @@ func _tester_joueur() -> void:
 
 
 # -----------------------------------------------------------------------
+# Classes, type des capacités et dépense de mana
+# -----------------------------------------------------------------------
+func _tester_classes_et_mana() -> void:
+	print("\n-- Classes et mana --")
+	var mj := Personnage.depuis_classe("Testeur", "mj")
+	_verifier(mj.obtenir_classe() == "mj", "le personnage a la classe MJ")
+	_verifier(mj.obtenir_pv() == 100 and mj.obtenir_pv_max() == 100, "MJ : 100 points de vie")
+	_verifier(mj.obtenir_mana() == 1000 and mj.obtenir_mana_max() == 1000, "MJ : 1000 de mana")
+	_verifier(
+		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
+		"MJ : les 4 capacités remplissent la barre"
+	)
+	var coup := mj.sorts.obtenir_sort("coup_rapide")
+	_verifier(coup.cout_mana == 10, "le coup rapide coûte 10 de mana")
+	_verifier(coup.type == Sort.TYPE_PHYSIQUE, "le coup rapide est physique")
+	_verifier(
+		Sort.depuis_dictionnaire(Sort.new("eclair", "Éclair", 1, 1.0, Sort.TYPE_MAGIQUE).vers_dictionnaire()).type
+		== Sort.TYPE_MAGIQUE,
+		"le type magique survit à un aller-retour"
+	)
+
+	_verifier(mj.depenser_mana(coup.cout_mana) and mj.obtenir_mana() == 990, "attaquer retire 10 de mana")
+	mj.definir_mana(5)
+	_verifier(not mj.depenser_mana(10) and mj.obtenir_mana() == 5, "attaque refusée sans assez de mana")
+	mj.modifier_mana(-1000)
+	_verifier(mj.obtenir_mana() == 0, "la mana ne passe jamais sous zéro")
+
+	mj.definir_pv(1)
+	mj.restaurer_tout()
+	_verifier(mj.obtenir_pv() == 100 and mj.obtenir_mana() == 1000, "restaurer_tout remet tout au maximum")
+
+	var joueur := Joueur.new()
+	_verifier(joueur.personnage.obtenir_classe() == "mj", "le joueur démarre en MJ")
+	joueur.free()
+
+
+# -----------------------------------------------------------------------
 # Sauvegarde : absence, aller-retour complet, fichier corrompu
 # -----------------------------------------------------------------------
 func _tester_sauvegarde() -> void:
@@ -334,3 +373,44 @@ func _tester_sauvegarde() -> void:
 	joueur_relu.free()
 	joueur_corrompu.free()
 	sauvegarde.free()
+
+
+# -----------------------------------------------------------------------
+# Sauvegarde au format 1 (avant les classes et le type des capacités)
+# -----------------------------------------------------------------------
+func _tester_ancienne_sauvegarde() -> void:
+	print("\n-- Ancienne sauvegarde (version 1) --")
+	var sauvegarde := Sauvegarde.new()
+	_ecrire_sauvegarde({
+		"version": 1,
+		"position": {"x": 1, "y": 2, "z": 3},
+		"joueur": {"personnage": {
+			"nom": "Vétéran", "niveau": 2,
+			"points_de_vie": 15, "points_de_vie_max": 20, "mana": 7, "mana_max": 10,
+			"sorts": {"connus": {"vieux": {"id": "vieux", "nom": "Vieux sort", "cout_mana": 3, "delai_recharge": 1.0}}, "barre": ["vieux", "", "", ""]},
+		}},
+	})
+	var joueur := Joueur.new()
+	_verifier(sauvegarde.charger(joueur)["reussite"], "une sauvegarde version 1 se relit")
+	var perso := joueur.personnage
+	_verifier(perso.obtenir_nom() == "Vétéran" and perso.obtenir_pv() == 15, "ses valeurs sont conservées")
+	_verifier(perso.obtenir_mana() == 7, "sa mana est conservée")
+	_verifier(perso.obtenir_classe() == "mj", "il reçoit la classe par défaut")
+	_verifier(perso.sorts.obtenir_sort("vieux").type == Sort.TYPE_PHYSIQUE, "un ancien sort devient physique")
+	_verifier(
+		perso.sorts.obtenir_barre() == ["vieux", "coup_rapide", "coup_puissant", "dash"],
+		"son ancien sort reste en place, les capacités prennent les cases libres"
+	)
+
+	_ecrire_sauvegarde({"version": 99, "joueur": {}})
+	_verifier(sauvegarde.charger(joueur)["raison"] == "version_incompatible", "une version inconnue est refusée")
+
+	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
+	joueur.free()
+	sauvegarde.free()
+
+
+func _ecrire_sauvegarde(donnees: Dictionary) -> void:
+	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+	fichier.store_string(JSON.stringify(donnees))
+	fichier.close()

@@ -2,7 +2,7 @@ class_name Catalogue
 extends RefCounted
 ## Couche de stockage du CATALOGUE (contenu écrit par l'auteur du jeu,
 ## lu en masse, jamais modifié en cours de partie : objets, sorts, gabarits
-## de PNJ, dialogues).
+## de PNJ, dialogues, classes de personnage et leurs capacités).
 ##
 ## Ne contient PAS l'état courant de la partie (inventaire, PV, avancement
 ## des quêtes...) : ce modèle est construit séparément. Cette classe est
@@ -17,6 +17,8 @@ extends RefCounted
 ## API stable (à utiliser depuis le reste du jeu) :
 ##   Catalogue.obtenir_objet(id) / obtenir_sort(id) / obtenir_pnj(id) / obtenir_dialogue(id)
 ##       -> Dictionary, ou {} si l'identifiant est inconnu.
+##   Catalogue.obtenir_classe(id) / obtenir_capacite(id) -> pareil.
+##   Catalogue.lister_classes() -> Array de Dictionary.
 ##   Catalogue.lister_objets() / lister_sorts() / lister_pnjs() / lister_dialogues()
 ##       -> Array de Dictionary (toutes les entrées, lecture seule).
 ##   Catalogue.filtrer_objets(predicat) / filtrer_sorts(predicat) / filtrer_pnjs(predicat)
@@ -33,11 +35,15 @@ const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
+const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
+const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
 static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
+static var _classes: Dictionary = {}
+static var _capacites: Dictionary = {}
 static var _charge: bool = false
 
 
@@ -48,6 +54,8 @@ static func _assurer_chargement() -> void:
 	_sorts = _charger_sorts()
 	_pnjs = _charger_pnjs()
 	_dialogues = _charger_dialogues()
+	_classes = _charger_classes()
+	_capacites = _charger_capacites()
 	_charge = true
 
 
@@ -140,6 +148,25 @@ static func lister_dialogues() -> Array:
 
 
 # ---------------------------------------------------------------------------
+# Classes de personnage et capacités
+# ---------------------------------------------------------------------------
+
+static func obtenir_classe(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _classes.get(id, {})
+
+
+static func lister_classes() -> Array:
+	_assurer_chargement()
+	return _classes.values()
+
+
+static func obtenir_capacite(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _capacites.get(id, {})
+
+
+# ---------------------------------------------------------------------------
 # Chargement interne
 # ---------------------------------------------------------------------------
 
@@ -209,5 +236,32 @@ static func _charger_dialogues() -> Dictionary:
 			"pnj_id": d.pnj_id,
 			"texte": d.texte,
 			"suivant": d.suivant,
+		}
+	return dict
+
+
+static func _charger_classes() -> Dictionary:
+	var dict := {}
+	for c in _lire_json(CHEMIN_CLASSES):
+		dict[c.id] = {
+			"id": c.id,
+			"nom": c.nom,
+			"description": c.description,
+			"points_de_vie": int(c.points_de_vie),
+			"mana": int(c.mana),
+			"capacites": c.capacites,
+		}
+	return dict
+
+
+static func _charger_capacites() -> Dictionary:
+	var dict := {}
+	for c in _lire_json(CHEMIN_CAPACITES):
+		dict[c.id] = {
+			"id": c.id,
+			"nom": c.nom,
+			"type": c.type,
+			"cout_mana": int(c.cout_mana),
+			"delai_recharge": float(c.delai_recharge),
 		}
 	return dict
