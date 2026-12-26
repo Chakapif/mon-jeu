@@ -1,0 +1,177 @@
+extends SceneTree
+## =============================================================================
+## test_niveaux.gd — Table des niveaux, expérience, ennemis, sauvegarde
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_niveaux.gd
+
+const Joueur := preload("res://scripts/joueur.gd")
+const Sauvegarde := preload("res://scripts/sauvegarde.gd")
+
+var _nb_tests := 0
+var _nb_echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Tests des niveaux ===")
+	_tester_table()
+	_tester_experience()
+	_tester_gains()
+	_tester_sauvegarde()
+	await _tester_en_jeu()
+	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
+	quit(1 if _nb_echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb_tests += 1
+	if not condition:
+		_nb_echecs += 1
+	print("[OK]    " if condition else "[ECHEC] ", intitule)
+
+
+func _tester_table() -> void:
+	var table := Catalogue.lister_niveaux()
+	_verifier(table.size() == 60 and Catalogue.niveau_max() == 60, "table : %d lignes" % table.size())
+	var sans_trou := true
+	var croissants := true
+	for i in table.size():
+		sans_trou = sans_trou and table[i]["niveau"] == i + 1
+		croissants = croissants and (i == 0 or table[i]["seuil"] > table[i - 1]["seuil"])
+	_verifier(sans_trou, "niveaux 1 à %d sans trou" % table.size())
+	_verifier(table[0]["seuil"] == 0 and croissants, "seuils partant de 0, strictement croissants")
+	_verifier(table.all(func(p): return p.gain_pv == 0 and p.gain_mana == 0 and p.gain_degats == 0),
+		"gains de PV, mana et dégâts à zéro partout")
+	_verifier(Catalogue.experience_par_ennemi() > 0, "expérience par ennemi : %d" % Catalogue.experience_par_ennemi())
+	for niveau in [2, 10, 30, 60]:
+		print("     niveau %d : %d squelettes" % [niveau,
+			ceili(float(Catalogue.obtenir_palier(niveau)["seuil"]) / Catalogue.experience_par_ennemi())])
+
+
+func _etat(p: Personnage) -> String:
+	return "niveau %d, expérience %d / %d" % [
+		p.obtenir_niveau(), p.obtenir_experience(), p.obtenir_experience_requise()]
+
+
+func _tester_experience() -> void:
+	var p := Personnage.new()
+	var montees: Array[int] = []
+	p.niveau_monte.connect(func(n): montees.append(n))
+	p.ajouter_experience(99)
+	_verifier(p.obtenir_niveau() == 1 and p.obtenir_experience() == 99 and montees.is_empty(),
+		"99 gagnés : " + _etat(p))
+	p.ajouter_experience(1)
+	_verifier(p.obtenir_niveau() == 2 and p.obtenir_experience() == 0, "seuil atteint pile : " + _etat(p))
+	p.ajouter_experience(550)  # 200 (niveau 2) + 300 (niveau 3) + 50
+	_verifier(p.obtenir_niveau() == 4 and p.obtenir_experience() == 50 and montees == [2, 3, 4],
+		"550 d'un coup : %s, montées %s" % [_etat(p), montees])
+	p.ajouter_experience(-10)
+	p.ajouter_experience(0)
+	_verifier(p.obtenir_experience() == 50, "gain nul ou négatif ignoré")
+
+	var maxi_niveau := Catalogue.niveau_max()
+	p.ajouter_experience(10000000)
+	_verifier(p.obtenir_niveau() == maxi_niveau and p.obtenir_experience() == 0
+		and p.obtenir_experience_requise() == 0 and montees.back() == maxi_niveau,
+		"gain énorme : arrêt à " + _etat(p))
+	var nb := montees.size()
+	p.ajouter_experience(500)
+	_verifier(p.obtenir_niveau() == maxi_niveau and p.obtenir_experience() == 0 and montees.size() == nb,
+		"au maximum, 500 de plus : " + _etat(p))
+	p.definir_niveau(999)
+	_verifier(p.obtenir_niveau() == maxi_niveau, "definir_niveau(999) borné à %d" % p.obtenir_niveau())
+
+	var mort := Personnage.new()
+	mort.ajouter_experience(150)
+	mort.definir_pv(0)
+	mort.restaurer_tout()
+	_verifier(mort.obtenir_niveau() == 2 and mort.obtenir_experience() == 50,
+		"mort puis retour, rien de perdu : " + _etat(mort))
+
+
+## Change la table en mémoire seulement, puis la relit.
+func _tester_gains() -> void:
+	for niveau in [2, 3]:
+		var palier := Catalogue.obtenir_palier(niveau)
+		palier["gain_pv"] = 7
+		palier["gain_mana"] = 3
+		palier["gain_degats"] = 2
+	var p := Personnage.new("Essai", 1, 100, 50)
+	p.ajouter_experience(300)
+	_verifier(p.obtenir_niveau() == 3 and p.obtenir_pv_max() == 114 and p.obtenir_mana_max() == 56,
+		"gains non nuls, 2 niveaux : PV max 100 -> %d, mana max 50 -> %d" % [
+		p.obtenir_pv_max(), p.obtenir_mana_max()])
+	Catalogue.recharger()
+	_verifier(Catalogue.obtenir_palier(2)["gain_pv"] == 0, "table d'origine rechargée")
+
+
+func _tester_sauvegarde() -> void:
+	var sauvegarde := Sauvegarde.new()
+	var joueur := Joueur.new()
+	joueur.personnage.ajouter_experience(370)  # niveau 3, 70
+	_verifier(sauvegarde.sauvegarder(Vector3.ZERO, joueur), "sauvegarde écrite")
+	var relu := Joueur.new()
+	var resultat := sauvegarde.charger(relu)
+	_verifier(resultat["reussite"] and relu.personnage.obtenir_niveau() == 3
+		and relu.personnage.obtenir_experience() == 70,
+		"aller-retour : %s -> %s" % [_etat(joueur.personnage), _etat(relu.personnage)])
+
+	for version in [1, 2]:
+		var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+		fichier.store_string(JSON.stringify({"version": version,
+			"joueur": {"personnage": {"nom": "Vétéran", "niveau": 4}}}))
+		fichier.close()
+		# Le joueur a déjà de l'expérience : elle ne doit pas rester.
+		var ancien := Joueur.new()
+		ancien.personnage.ajouter_experience(60)
+		_verifier(sauvegarde.charger(ancien)["reussite"] and ancien.personnage.obtenir_niveau() == 4
+			and ancien.personnage.obtenir_experience() == 0,
+			"version %d convertie : %s" % [version, _etat(ancien.personnage)])
+		ancien.free()
+
+	DirAccess.remove_absolute(Sauvegarde.CHEMIN_SAUVEGARDE)
+	joueur.free()
+	relu.free()
+	sauvegarde.free()
+
+
+func _tester_en_jeu() -> void:
+	var p: Personnage = root.get_node("Joueur").personnage
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	await process_frame
+	await process_frame
+	var ennemis := scene.get_node("Ennemis").get_children()
+
+	var e: Node = ennemis[0]
+	e.subir_degats(1)
+	_verifier(p.obtenir_experience() == 0, "ennemi blessé : " + _etat(p))
+	var avant := _etat(p)
+	e.subir_degats(e.pv_max)
+	_verifier(not e.est_vivant() and p.obtenir_niveau() == 1
+		and p.obtenir_experience() == Catalogue.experience_par_ennemi(),
+		"ennemi tué : %s -> %s" % [avant, _etat(p)])
+	e.subir_degats(100)
+	e.personnage.modifier_pv(-1)  # le modèle réémet 0 PV
+	_verifier(p.obtenir_experience() == Catalogue.experience_par_ennemi(), "le même corps ne redonne rien")
+
+	# Un ennemi apparu en cours de partie compte aussi.
+	var nouveau: Node = load("res://scenes/ennemi.tscn").instantiate()
+	scene.get_node("Ennemis").add_child(nouveau)
+	avant = _etat(p)
+	nouveau.subir_degats(nouveau.pv_max)
+	_verifier(p.obtenir_niveau() == 2 and p.obtenir_experience() == 0,
+		"ennemi apparu ensuite, tué : %s -> %s" % [avant, _etat(p)])
+
+	# Le bonus de dégâts non nul arrive bien sur l'attaque du joueur.
+	var combat: Node = scene.get_node("Player/CombatJoueur")
+	var base: int = combat.degats
+	Catalogue.obtenir_palier(3)["gain_degats"] = 4
+	p.ajouter_experience(p.obtenir_experience_requise())
+	_verifier(p.obtenir_niveau() == 3 and combat.degats == base + 4,
+		"gain de dégâts non nul au niveau 3 : attaque %d -> %d" % [base, combat.degats])
+	Catalogue.recharger()
+	scene.free()
