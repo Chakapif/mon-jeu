@@ -13,6 +13,8 @@ extends RefCounted
 const FICHIERS_ANIMATIONS := [
 	"res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_General.glb",
 	"res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb",
+	# Les attaques (1H_Melee_Attack_Chop...) sont rangées dans les squelettes.
+	"res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb",
 ]
 
 
@@ -38,9 +40,14 @@ static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: St
 				if bibliotheque.has_animation(nom) or not source.has_animation(nom):
 					continue
 				var anim := source.get_animation(nom).duplicate(true) as Animation
-				for i in anim.get_track_count():
+				# À l'envers, car on retire des pistes en cours de route.
+				for i in range(anim.get_track_count() - 1, -1, -1):
 					var os := anim.track_get_path(i).get_concatenated_subnames()
 					if os != "":
+						# Les squelettes ont des os de contrôle (IK) en plus.
+						if (squelettes[0] as Skeleton3D).find_bone(os) < 0:
+							anim.remove_track(i)
+							continue
 						anim.track_set_path(i, NodePath(chemin_squelette + ":" + String(os)))
 				anim.loop_mode = Animation.LOOP_LINEAR if nom in en_boucle else Animation.LOOP_NONE
 				bibliotheque.add_animation(nom, anim)

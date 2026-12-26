@@ -15,10 +15,10 @@ extends Node
 
 @export var degats: int = 25             # 3 coups pour un ennemi à 75 PV
 @export var cadence_attaque: float = 0.7 # secondes entre deux coups
-@export var delai_impact: float = 0.2    # entre le clic et le coup
+@export var delai_impact: float = 0.6    # la lame du clip arrive à 0,6 s
 @export var portee_attaque: float = 2.4  # mètres, de centre à centre
-## Aucune vraie animation de coup n'existe dans le dépôt : Hit_A en tient lieu.
-@export var anim_attaque: String = "Hit_A"
+## Geste choisi par le game designer (issue #8).
+@export var anim_attaque: String = "1H_Melee_Attack_Chop"
 
 var stats: StatsVitales
 
