@@ -29,7 +29,11 @@ func _initialize() -> void:
 	_tester_quetes()
 	_tester_personnage_generique()
 	_tester_joueur()
+	_tester_classes_et_mana()
 	_tester_sauvegarde()
+	_tester_ancienne_sauvegarde()
+	_tester_regeneration()
+	await _tester_retour_au_spawn()
 
 	print("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
@@ -234,6 +238,43 @@ func _tester_joueur() -> void:
 
 
 # -----------------------------------------------------------------------
+# Classes, type des capacités et dépense de mana
+# -----------------------------------------------------------------------
+func _tester_classes_et_mana() -> void:
+	print("\n-- Classes et mana --")
+	var mj := Personnage.depuis_classe("Testeur", "mj")
+	_verifier(mj.obtenir_classe() == "mj", "le personnage a la classe MJ")
+	_verifier(mj.obtenir_pv() == 100 and mj.obtenir_pv_max() == 100, "MJ : 100 points de vie")
+	_verifier(mj.obtenir_mana() == 1000 and mj.obtenir_mana_max() == 1000, "MJ : 1000 de mana")
+	_verifier(
+		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
+		"MJ : les 4 capacités remplissent la barre"
+	)
+	var coup := mj.sorts.obtenir_sort("coup_rapide")
+	_verifier(coup.cout_mana == 10, "le coup rapide coûte 10 de mana")
+	_verifier(coup.type == Sort.TYPE_PHYSIQUE, "le coup rapide est physique")
+	_verifier(
+		Sort.depuis_dictionnaire(Sort.new("eclair", "Éclair", 1, 1.0, Sort.TYPE_MAGIQUE).vers_dictionnaire()).type
+		== Sort.TYPE_MAGIQUE,
+		"le type magique survit à un aller-retour"
+	)
+
+	_verifier(mj.depenser_mana(coup.cout_mana) and mj.obtenir_mana() == 990, "attaquer retire 10 de mana")
+	mj.definir_mana(5)
+	_verifier(not mj.depenser_mana(10) and mj.obtenir_mana() == 5, "attaque refusée sans assez de mana")
+	mj.modifier_mana(-1000)
+	_verifier(mj.obtenir_mana() == 0, "la mana ne passe jamais sous zéro")
+
+	mj.definir_pv(1)
+	mj.restaurer_tout()
+	_verifier(mj.obtenir_pv() == 100 and mj.obtenir_mana() == 1000, "restaurer_tout remet tout au maximum")
+
+	var joueur := Joueur.new()
+	_verifier(joueur.personnage.obtenir_classe() == "mj", "le joueur démarre en MJ")
+	joueur.free()
+
+
+# -----------------------------------------------------------------------
 # Sauvegarde : absence, aller-retour complet, fichier corrompu
 # -----------------------------------------------------------------------
 func _tester_sauvegarde() -> void:
@@ -334,3 +375,121 @@ func _tester_sauvegarde() -> void:
 	joueur_relu.free()
 	joueur_corrompu.free()
 	sauvegarde.free()
+
+
+# -----------------------------------------------------------------------
+# Sauvegarde au format 1 (avant les classes et le type des capacités)
+# -----------------------------------------------------------------------
+func _tester_ancienne_sauvegarde() -> void:
+	print("\n-- Ancienne sauvegarde (version 1) --")
+	var sauvegarde := Sauvegarde.new()
+	_ecrire_sauvegarde({
+		"version": 1,
+		"position": {"x": 1, "y": 2, "z": 3},
+		"joueur": {"personnage": {
+			"nom": "Vétéran", "niveau": 2,
+			"points_de_vie": 15, "points_de_vie_max": 20, "mana": 7, "mana_max": 10,
+			"sorts": {"connus": {"vieux": {"id": "vieux", "nom": "Vieux sort", "cout_mana": 3, "delai_recharge": 1.0}}, "barre": ["vieux", "", "", ""]},
+		}},
+	})
+	var joueur := Joueur.new()
+	_verifier(sauvegarde.charger(joueur)["reussite"], "une sauvegarde version 1 se relit")
+	var perso := joueur.personnage
+	_verifier(perso.obtenir_nom() == "Vétéran" and perso.obtenir_pv() == 15, "ses valeurs sont conservées")
+	_verifier(perso.obtenir_mana() == 7, "sa mana est conservée")
+	_verifier(perso.obtenir_classe() == "mj", "il reçoit la classe par défaut")
+	_verifier(perso.sorts.obtenir_sort("vieux").type == Sort.TYPE_PHYSIQUE, "un ancien sort devient physique")
+	_verifier(
+		perso.sorts.obtenir_barre() == ["vieux", "coup_rapide", "coup_puissant", "dash"],
+		"son ancien sort reste en place, les capacités prennent les cases libres"
+	)
+
+	_ecrire_sauvegarde({"version": 99, "joueur": {}})
+	_verifier(sauvegarde.charger(joueur)["raison"] == "version_incompatible", "une version inconnue est refusée")
+
+	_supprimer_si_present(Sauvegarde.CHEMIN_SAUVEGARDE)
+	joueur.free()
+	sauvegarde.free()
+
+
+func _ecrire_sauvegarde(donnees: Dictionary) -> void:
+	var fichier := FileAccess.open(Sauvegarde.CHEMIN_SAUVEGARDE, FileAccess.WRITE)
+	fichier.store_string(JSON.stringify(donnees))
+	fichier.close()
+
+
+# -----------------------------------------------------------------------
+# Régénération : 5 s sans combat, puis 5 points par seconde
+# -----------------------------------------------------------------------
+func _tester_regeneration() -> void:
+	print("\n-- Régénération --")
+	var perso := Personnage.depuis_classe("Testeur", "mj")
+	var regen := Regeneration.new()
+	regen.personnage = perso
+	root.add_child(regen)
+	# add_child n'appelle pas encore _ready pendant _initialize.
+	if not regen.is_node_ready():
+		regen._ready()
+
+	perso.modifier_pv(-50)
+	perso.depenser_mana(100)
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_pv() == 50 and perso.obtenir_mana() == 900, "rien avant 5 secondes")
+	regen.avancer_temps(0.1)
+	_verifier(perso.obtenir_pv() == 50, "rien à 5 secondes pile")
+	regen.avancer_temps(1.0)
+	_verifier(perso.obtenir_pv() == 55 and perso.obtenir_mana() == 905, "+5 PV et +5 mana en 1 seconde")
+	for i in 120:
+		regen.avancer_temps(1.0 / 60.0)
+	_verifier(perso.obtenir_pv() == 65 and perso.obtenir_mana() == 915, "+10 en 120 images de 1/60 s")
+
+	perso.modifier_pv(-5)
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_pv() == 60 and perso.obtenir_mana() == 915, "des dégâts interrompent la remontée")
+	regen.avancer_temps(1.1)
+	_verifier(perso.obtenir_pv() == 65, "elle reprend 5 secondes après les dégâts")
+
+	perso.depenser_mana(10)
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_mana() == 910, "payer une capacité interrompt aussi la remontée")
+
+	regen.avancer_temps(1.0)
+	regen.signaler_combat()
+	var pv_avant := perso.obtenir_pv()
+	regen.avancer_temps(4.9)
+	_verifier(perso.obtenir_pv() == pv_avant, "signaler_combat() relance l'attente")
+
+	regen.avancer_temps(1000.0)
+	_verifier(perso.obtenir_pv() == 100 and perso.obtenir_mana() == 1000, "jamais au-dessus du maximum")
+	regen.free()
+
+
+# -----------------------------------------------------------------------
+# Mort : retour au SpawnPoint de la vraie scène principale
+# -----------------------------------------------------------------------
+func _tester_retour_au_spawn() -> void:
+	print("\n-- Retour au spawn (scenes/main.tscn) --")
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	await process_frame
+
+	var corps: CharacterBody3D = scene.get_node("Player")
+	var spawn: Node3D = scene.get_node("SpawnPoint")
+	var perso: Personnage = corps.get_node("Regeneration").personnage
+
+	corps.global_position = Vector3(40, 10, -30)
+	perso.depenser_mana(300)
+	perso.modifier_pv(-99)
+	await process_frame
+	_verifier(corps.global_position.distance_to(spawn.global_position) > 10.0, "à 1 PV, le joueur ne bouge pas")
+
+	var pv_annonces: Array = []
+	perso.pv_change.connect(func(pv: int, _max: int) -> void: pv_annonces.append(pv))
+	perso.modifier_pv(-500)
+	await process_frame
+	await process_frame
+	var ecart: Vector3 = corps.global_position - spawn.global_position
+	_verifier(Vector2(ecart.x, ecart.z).length() < 0.01 and absf(ecart.y) < 0.5, "à 0 PV, retour au SpawnPoint")
+	_verifier(perso.obtenir_pv() == 100 and perso.obtenir_mana() == 1000, "PV et mana au maximum")
+	_verifier(pv_annonces == [0, 100], "les abonnés reçoivent 0 puis 100, dans cet ordre")
+	scene.free()

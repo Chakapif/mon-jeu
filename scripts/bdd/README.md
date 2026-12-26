@@ -26,6 +26,11 @@ connaître son nom, son poids, etc.).
 godot --headless --script res://scripts/bdd/test_catalogue.gd
 ```
 
+- `data/classes.json` et `data/capacites.json` — les classes de personnage et
+  les capacités qu'elles donnent (voir `scripts/README_donnees.md`). Elles
+  sont ici et non dans `sorts.json`, qui contient 100 sorts d'essai générés
+  pour les mesures.
+
 ## Pourquoi : les chiffres
 
 ### Méthode
