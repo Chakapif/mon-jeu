@@ -1,7 +1,11 @@
-extends CharacterBody3D
+extends "res://scripts/pnj.gd"
 ## =========================================================================
-## ennemi.gd — Ennemi de corps à corps (étape 2.5)
+## ennemi.gd — PNJ hostile de corps à corps (étape 2.5)
 ## =========================================================================
+## Le modèle, les animations et le Personnage viennent de pnj.gd ; ici, il n'y a
+## que le comportement de combat. Ses réglages sont lus dans le catalogue
+## (scripts/bdd/data/pnjs.json) d'après "id_pnj".
+##
 ## Machine à états, un seul état à la fois :
 ##
 ##   REPOS      immobile, attend que le joueur approche
@@ -15,8 +19,7 @@ extends CharacterBody3D
 ##   TOUCHE     courte réaction quand il est frappé, puis POURSUITE
 ##   MORT       à 0 point de vie : tombe, reste au sol, ne bloque plus
 ##
-## Les points de vie viennent du modèle commun personnage.gd (voir
-## scripts/README_donnees.md). Pour contourner murs et arbres, l'ennemi suit le
+## Pour contourner murs et arbres, l'ennemi suit le
 ## chemin donné par navigation_ennemis.gd. Sans chemin, il va tout droit ; et
 ## s'il bute quand même sur un obstacle, il le longe un instant.
 
@@ -25,29 +28,18 @@ enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT }
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 
-# --- Apparence (changer ces valeurs suffit pour mettre un autre monstre) ---
-@export_file("*.glb", "*.gltf", "*.tscn") var chemin_modele: String = \
-	"res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb"
-## Rotation en radians si le modèle regarde du mauvais côté (PI = demi-tour).
-@export var decalage_orientation: float = 0.0
-@export var anim_repos: String = "Idle"
-@export var anim_poursuite: String = "Running_A"
-@export var anim_attaque: String = "1H_Melee_Attack_Chop"
-@export var anim_touche: String = "Hit_B"
-@export var anim_mort: String = "Death_A"
+# Recopiés du catalogue au démarrage (voir pnjs.json).
+var pv_max: int
+var degats: int                 # PV retirés au joueur par coup
+var cadence_attaque: float      # secondes entre deux coups
+var delai_impact: float         # secondes avant que le coup parti touche
+var portee_attaque: float       # mètres, de centre à centre
+var distance_detection: float   # mètres
+var vitesse: float              # m/s (le joueur fait 5 : on peut fuir)
+var duree_reaction: float       # immobilisation quand il est touché
+var experience_donnee: int      # donnée au joueur quand il meurt
+var gravite: float = 18.0
 
-# --- Réglages de jeu (provisoires, à ajuster en jouant) ----------------------
-@export var pv_max: int = 75
-@export var degats: int = 6                   # PV retirés au joueur par coup
-@export var cadence_attaque: float = 1.6      # secondes entre deux coups
-@export var delai_impact: float = 0.6         # la lame du clip arrive à 0,6 s
-@export var portee_attaque: float = 1.6       # mètres, de centre à centre
-@export var distance_detection: float = 15.0  # mètres
-@export var vitesse: float = 3.5              # m/s (le joueur fait 5 : on peut fuir)
-@export var duree_reaction: float = 0.25      # immobilisation quand il est touché
-@export var gravite: float = 18.0
-
-var personnage: Personnage
 var etat: Etat = Etat.REPOS
 
 var _joueur: Node3D
@@ -62,45 +54,28 @@ var _chemin := PackedVector3Array()
 var _point := 0                 # prochain point du chemin à atteindre
 var _chemin_perime_dans := 0.0
 
-@onready var modele_racine: Node3D = $Modele
-@onready var lecteur: AnimationPlayer = $AnimationPlayer
 @onready var collision: CollisionShape3D = $Collision
+
+
+func _init() -> void:
+	bibliotheque_animations = "ennemi"
 
 
 func _ready() -> void:
 	add_to_group("ennemis")
-	personnage = Personnage.new("Squelette", 1, pv_max, 0)
-	_installer_modele()
-	_jouer(anim_repos)
+	super()
+	if donnees["attitude"] != "hostile":
+		push_warning("ennemi.gd : '%s' n'est pas hostile dans le catalogue" % id_pnj)
+	pv_max = donnees["points_de_vie"]
+	degats = donnees["degats"]
+	cadence_attaque = donnees["cadence_attaque"]
+	delai_impact = donnees["delai_impact"]
+	portee_attaque = donnees["portee_attaque"]
+	distance_detection = donnees["distance_detection"]
+	vitesse = donnees["vitesse"]
+	duree_reaction = donnees["duree_reaction"]
+	experience_donnee = donnees["experience_donnee"]
 	_navigation = Navigation.pour(self)
-
-
-func _installer_modele() -> void:
-	var scene := load(chemin_modele) as PackedScene
-	if scene == null:
-		push_warning("ennemi.gd : modèle introuvable : " + chemin_modele)
-		return
-	var modele := scene.instantiate()
-	modele_racine.add_child(modele)
-	var noms := [anim_repos, anim_poursuite, anim_attaque, anim_touche, anim_mort]
-
-	# Un modèle qui apporte ses propres animations garde les siennes.
-	for autre: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
-		if autre.has_animation(anim_repos):
-			lecteur.root_node = lecteur.get_path_to(autre.get_node(autre.root_node))
-			var bibliotheque := AnimationLibrary.new()
-			for nom in noms:
-				if autre.has_animation(nom) and not bibliotheque.has_animation(nom):
-					# Copie : l'import ne met aucune boucle, on la règle ici.
-					var anim := autre.get_animation(nom).duplicate() as Animation
-					var boucle: bool = nom == anim_repos or nom == anim_poursuite
-					anim.loop_mode = Animation.LOOP_LINEAR if boucle else Animation.LOOP_NONE
-					bibliotheque.add_animation(nom, anim)
-			lecteur.add_animation_library("ennemi", bibliotheque)
-			return
-
-	lecteur.root_node = lecteur.get_path_to(modele)
-	AnimationsKayKit.charger(lecteur, modele, "ennemi", noms, [anim_repos, anim_poursuite])
 
 
 func _physics_process(delta: float) -> void:
@@ -261,12 +236,3 @@ func _joueur_vivant() -> bool:
 
 func _regarder(direction: Vector3) -> void:
 	modele_racine.global_rotation.y = atan2(direction.x, direction.z) + decalage_orientation
-
-
-func _jouer(nom: String, depuis_le_debut := false) -> void:
-	var complet := "ennemi/" + nom
-	if not lecteur.has_animation(complet):
-		return
-	if depuis_le_debut:
-		lecteur.stop()
-	lecteur.play(complet)

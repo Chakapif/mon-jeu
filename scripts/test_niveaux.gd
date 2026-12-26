@@ -45,10 +45,14 @@ func _tester_table() -> void:
 	_verifier(table[0]["seuil"] == 0 and croissants, "seuils partant de 0, strictement croissants")
 	_verifier(table.all(func(p): return p.gain_pv == 0 and p.gain_mana == 0 and p.gain_degats == 0),
 		"gains de PV, mana et dégâts à zéro partout")
-	_verifier(Catalogue.experience_par_ennemi() > 0, "expérience par ennemi : %d" % Catalogue.experience_par_ennemi())
+	_verifier(_xp_squelette() > 0, "expérience du squelette : %d" % _xp_squelette())
 	for niveau in [2, 10, 30, 60]:
 		print("     niveau %d : %d squelettes" % [niveau,
-			ceili(float(Catalogue.obtenir_palier(niveau)["seuil"]) / Catalogue.experience_par_ennemi())])
+			ceili(float(Catalogue.obtenir_palier(niveau)["seuil"]) / _xp_squelette())])
+
+
+func _xp_squelette() -> int:
+	return Catalogue.obtenir_pnj("squelette_guerrier")["experience_donnee"]
 
 
 func _etat(p: Personnage) -> String:
@@ -152,11 +156,11 @@ func _tester_en_jeu() -> void:
 	var avant := _etat(p)
 	e.subir_degats(e.pv_max)
 	_verifier(not e.est_vivant() and p.obtenir_niveau() == 1
-		and p.obtenir_experience() == Catalogue.experience_par_ennemi(),
+		and p.obtenir_experience() == _xp_squelette(),
 		"ennemi tué : %s -> %s" % [avant, _etat(p)])
 	e.subir_degats(100)
 	e.personnage.modifier_pv(-1)  # le modèle réémet 0 PV
-	_verifier(p.obtenir_experience() == Catalogue.experience_par_ennemi(), "le même corps ne redonne rien")
+	_verifier(p.obtenir_experience() == _xp_squelette(), "le même corps ne redonne rien")
 
 	# Un ennemi apparu en cours de partie compte aussi.
 	var nouveau: Node = load("res://scenes/ennemi.tscn").instantiate()
@@ -188,7 +192,7 @@ func _tester_capacites(scene: Node, p: Personnage, ennemis: Array) -> void:
 		var tue: bool = not cible.est_vivant()
 		cible.subir_degats(100)
 		await _lancer_sur(scene, essai[0], cible, essai[1])
-		_verifier(tue and gains == [Catalogue.experience_par_ennemi()],
+		_verifier(tue and gains == [_xp_squelette()],
 			"tué par %s : gains %s (une seule fois)" % [essai[0], gains])
 
 	# Une valeur non nulle, au niveau 2 de la table, pour la frappe et le projectile.
