@@ -30,5 +30,13 @@
 		"duree_cadavre": 8.0,
 		"butin_table": [],
 		"dialogue_id": ""
+	},
+	{
+		"id": "pnj_villageoise",
+		"nom": "Maëlle",
+		"attitude": "amical",
+		"description": "Villageoise qui attend près du point de départ.",
+		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue_Hooded.glb",
+		"animations": {"repos": "Idle_A"}
 	}
 ]

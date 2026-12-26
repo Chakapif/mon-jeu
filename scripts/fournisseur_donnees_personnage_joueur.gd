@@ -5,12 +5,6 @@ extends FournisseurDonneesPersonnage
 ## Remplace le bouchon (données factices) : les panneaux Profil, Sac et
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
-const LIBELLES_STATUT := {
-	EtatQuete.Statut.NON_COMMENCEE: "non commencée",
-	EtatQuete.Statut.EN_COURS: "en cours",
-	EtatQuete.Statut.TERMINEE: "terminée",
-}
-
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
 
@@ -66,10 +60,38 @@ func obtenir_sorts() -> Array[Dictionary]:
 func _nom_objet(id_objet: String) -> String:
 	return Catalogue.obtenir_objet(id_objet).get("nom", id_objet)
 
-## Les quêtes n'ont pas encore de titre : on affiche leur identifiant.
+## Les quêtes acceptées. Chaque entrée : "titre", "etat" ("en cours",
+## "à rendre" ou "terminée") et les lignes à afficher "description", "donneur",
+## "objectif", "recompense", "consigne".
 func obtenir_quetes() -> Array[Dictionary]:
 	var quetes: Array[Dictionary] = []
-	var contenu: Dictionary = _joueur.quetes.vers_dictionnaire()
-	for id_quete in contenu:
-		quetes.append({"titre": id_quete, "etat": LIBELLES_STATUT[int(contenu[id_quete]["statut"])]})
+	for definition in Catalogue.lister_quetes():
+		var situation: String = _joueur.quetes.situation(definition["id"])
+		var rendues: int = _joueur.quetes.nombre_rendues(definition["id"])
+		# Les cycles rendus d'une quête répétable : une seule ligne, avec leur nombre.
+		if definition["repetable"] and rendues > 0:
+			quetes.append({"titre": "%s × %d" % [definition["titre"], rendues], "etat": "terminée"})
+		if situation == "a_donner":
+			continue
+		var donneur: String = Catalogue.obtenir_pnj(definition["donneur"]).get("nom", definition["donneur"])
+		var objectif: Dictionary = definition["objectif"]
+		quetes.append({
+			"titre": definition["titre"],
+			"etat": {"en_cours": "en cours", "a_rendre": "à rendre", "terminee": "terminée"}[situation],
+			"description": definition["description"],
+			"donneur": "Donnée par : %s" % donneur,
+			"objectif": "%s : %d / %d" % [
+				objectif["libelle"], _joueur.quetes.progres(definition["id"]), objectif["quantite"]],
+			"recompense": "Récompense : %s" % _texte_recompense(definition["recompense"]),
+			"consigne": "Retourne voir %s." % donneur if situation == "a_rendre" else "",
+		})
 	return quetes
+
+func _texte_recompense(recompense: Dictionary) -> String:
+	var parties: PackedStringArray = []
+	var niveaux: int = recompense["niveaux"]
+	if niveaux > 0:
+		parties.append("%d niveau%s" % [niveaux, "x" if niveaux > 1 else ""])
+	if recompense["experience"] > 0:
+		parties.append("%d points d'expérience" % recompense["experience"])
+	return ", ".join(parties)
