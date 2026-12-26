@@ -11,6 +11,9 @@
 [ext_resource type="PackedScene" path="res://scenes/decors_collines.tscn" id="7_collines"]
 [ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="7_ennemi"]
 
+[ext_resource type="PackedScene" path="res://scenes/pnj_amical.tscn" id="9_pnj_amical"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue.tscn" id="10_dialogue"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.23, 0.47, 0.85, 1)
 sky_horizon_color = Color(0.67, 0.83, 0.96, 1)
@@ -73,3 +76,11 @@ transform = Transform3D(0.1644, 0, -0.98639, 0, 1, 0, 0.98639, 0, 0.1644, 41.65,
 
 [node name="SqueletteDroite2" parent="Ennemis" instance=ExtResource("7_ennemi")]
 transform = Transform3D(0.1644, 0, -0.98639, 0, 1, 0, 0.98639, 0, 0.1644, 48.38, 0, 6.27)
+
+[node name="Pnjs" type="Node3D" parent="."]
+
+[node name="Maelle" parent="Pnjs" instance=ExtResource("9_pnj_amical")]
+transform = Transform3D(0.958, 0, -0.287, 0, 1, 0, 0.287, 0, 0.958, 1.8, 0, -6)
+id_pnj = "pnj_villageoise"
+
+[node name="Dialogue" parent="." instance=ExtResource("10_dialogue")]
