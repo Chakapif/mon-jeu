@@ -1,0 +1,266 @@
+#!/usr/bin/env bash
+# =============================================================================
+# outils/verifier.sh — la seule commande a lancer pour savoir si le projet
+# est en bon etat.
+#
+# Usage :
+#   outils/verifier.sh
+#
+# Elle enchaine 5 controles et s'arrete avec un code de sortie non nul des
+# qu'un controle echoue :
+#   1. Import du projet par Godot (erreurs/avertissements comptes)
+#   2. Chargement de la scene principale (scenes/main.tscn)
+#   3. Demarrage reel du jeu pendant quelques centaines d'images
+#   4. Tous les fichiers de test "test_*.gd" trouves dans le depot
+#   5. Verification de syntaxe de tous les .gd du projet
+#
+# Voir outils/README_verification.md pour le detail de chaque controle et
+# comment en ajouter un.
+#
+# Variable d'environnement optionnelle :
+#   GODOT_BIN=/chemin/vers/godot  -> force le binaire Godot a utiliser.
+# =============================================================================
+
+set -uo pipefail
+
+# --- Localisation --------------------------------------------------------
+
+OUTILS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RACINE="$(cd "$OUTILS_DIR/.." && pwd)"
+cd "$RACINE" || exit 1
+
+DOSSIER_TMP="$(mktemp -d)"
+nettoyer() { rm -rf "$DOSSIER_TMP"; }
+trap nettoyer EXIT
+
+DEBUT_GLOBAL=$SECONDS
+NB_CONTROLES=0
+NB_ECHECS=0
+DETAILS_ECHECS=()
+
+# --- Petits outils d'affichage --------------------------------------------
+
+# Enleve les codes couleur ANSI que Godot ecrit dans ses logs, pour que nos
+# grep/affichages restent lisibles.
+sans_ansi() {
+	sed -E 's/\x1b\[[0-9;]*m//g'
+}
+
+ligne_controle() {
+	# $1 = numero, $2 = total, $3 = intitule -> affiche l'entete avant de lancer
+	printf "[%s/%s] %-55s" "$1" "$2" "$3"
+}
+
+verdict() {
+	# $1 = "OK" ou "ECHEC", $2 = details courts
+	if [[ "$1" == "OK" ]]; then
+		printf "OK    (%s)\n" "$2"
+	else
+		printf "ECHEC (%s)\n" "$2"
+	fi
+}
+
+enregistrer_resultat() {
+	# $1 = ok (0/1 au sens shell, 0 = succes), $2 = intitule pour le resume en cas d'echec
+	NB_CONTROLES=$((NB_CONTROLES + 1))
+	if [[ "$1" -ne 0 ]]; then
+		NB_ECHECS=$((NB_ECHECS + 1))
+		DETAILS_ECHECS+=("$2")
+	fi
+}
+
+# --- Localisation de Godot --------------------------------------------------
+
+trouver_godot() {
+	if [[ -n "${GODOT_BIN:-}" ]]; then
+		if [[ -x "$GODOT_BIN" ]]; then
+			echo "$GODOT_BIN"
+			return 0
+		fi
+		echo "ERREUR : GODOT_BIN='$GODOT_BIN' n'est pas un executable valide." >&2
+		return 1
+	fi
+	for nom in godot4 godot Godot godot4.8 "Godot_v4.8-stable_linux.x86_64"; do
+		if command -v "$nom" >/dev/null 2>&1; then
+			command -v "$nom"
+			return 0
+		fi
+	done
+	cat >&2 <<'EOF'
+ERREUR : impossible de trouver Godot.
+
+Ce script a besoin d'un Godot 4.8 executable. Deux solutions :
+  - installe Godot 4.8 et assure-toi que la commande "godot" est dans le PATH ;
+  - ou indique le chemin exact avec la variable d'environnement GODOT_BIN :
+      GODOT_BIN=/chemin/vers/Godot_v4.8-stable_linux.x86_64 outils/verifier.sh
+EOF
+	return 1
+}
+
+GODOT="$(trouver_godot)" || exit 1
+
+# --- Scene principale, lue depuis project.godot (jamais modifie) -----------
+
+SCENE_PRINCIPALE="$(grep -oE 'run/main_scene="res://[^"]+"' project.godot | sed -E 's/.*="(res:\/\/[^"]+)"/\1/')"
+if [[ -z "$SCENE_PRINCIPALE" ]]; then
+	SCENE_PRINCIPALE="res://scenes/main.tscn"
+fi
+
+echo "============================================================"
+echo " VERIFICATION DU PROJET — mon-jeu"
+echo "============================================================"
+echo "Godot utilise : $GODOT"
+echo "Scene principale : $SCENE_PRINCIPALE"
+echo ""
+
+TOTAL_CONTROLES=5
+
+# =============================================================================
+# 1. Import du projet
+# =============================================================================
+ligne_controle 1 "$TOTAL_CONTROLES" "Import du projet"
+DEBUT=$SECONDS
+LOG_IMPORT="$DOSSIER_TMP/import.log"
+"$GODOT" --headless --path "$RACINE" --import >"$LOG_IMPORT" 2>&1
+CODE_IMPORT=$?
+sans_ansi <"$LOG_IMPORT" >"$LOG_IMPORT.clean"
+NB_ERREURS_IMPORT=$(grep -cE "ERROR:|SCRIPT ERROR:" "$LOG_IMPORT.clean" || true)
+NB_AVERT_IMPORT=$(grep -cE "WARNING:" "$LOG_IMPORT.clean" || true)
+DUREE=$((SECONDS - DEBUT))
+if [[ $CODE_IMPORT -eq 0 && $NB_ERREURS_IMPORT -eq 0 ]]; then
+	verdict OK "${DUREE}s, ${NB_ERREURS_IMPORT} erreur(s), ${NB_AVERT_IMPORT} avertissement(s)"
+	enregistrer_resultat 0 ""
+else
+	verdict ECHEC "${DUREE}s, ${NB_ERREURS_IMPORT} erreur(s), ${NB_AVERT_IMPORT} avertissement(s), code=$CODE_IMPORT"
+	echo "      -> log complet : $LOG_IMPORT"
+	grep -E "ERROR:|SCRIPT ERROR:" "$LOG_IMPORT.clean" | sed 's/^/      -> /' | head -10
+	enregistrer_resultat 1 "Import du projet (voir $LOG_IMPORT)"
+fi
+
+# =============================================================================
+# 2. Chargement de la scene principale
+# =============================================================================
+ligne_controle 2 "$TOTAL_CONTROLES" "Chargement de ${SCENE_PRINCIPALE#res://}"
+DEBUT=$SECONDS
+LOG_SCENE="$DOSSIER_TMP/scene.log"
+SCENE_PRINCIPALE="$SCENE_PRINCIPALE" "$GODOT" --headless --path "$RACINE" --script res://outils/verif_chargement_scene.gd >"$LOG_SCENE" 2>&1
+CODE_SCENE=$?
+DUREE=$((SECONDS - DEBUT))
+if [[ $CODE_SCENE -eq 0 ]]; then
+	verdict OK "${DUREE}s"
+	enregistrer_resultat 0 ""
+else
+	verdict ECHEC "${DUREE}s, code=$CODE_SCENE"
+	sans_ansi <"$LOG_SCENE" | sed 's/^/      -> /'
+	enregistrer_resultat 1 "Chargement de ${SCENE_PRINCIPALE#res://} (voir $LOG_SCENE)"
+fi
+
+# =============================================================================
+# 3. Demarrage reel du jeu pendant quelques centaines d'images
+# =============================================================================
+NB_IMAGES=300
+ligne_controle 3 "$TOTAL_CONTROLES" "Demarrage du jeu (${NB_IMAGES} images)"
+DEBUT=$SECONDS
+LOG_JEU="$DOSSIER_TMP/jeu.log"
+"$GODOT" --headless --path "$RACINE" --quit-after "$NB_IMAGES" >"$LOG_JEU" 2>&1
+CODE_JEU=$?
+sans_ansi <"$LOG_JEU" >"$LOG_JEU.clean"
+NB_ERREURS_JEU=$(grep -cE "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" || true)
+DUREE=$((SECONDS - DEBUT))
+if [[ $CODE_JEU -eq 0 && $NB_ERREURS_JEU -eq 0 ]]; then
+	verdict OK "${DUREE}s, 0 erreur de script"
+	enregistrer_resultat 0 ""
+else
+	verdict ECHEC "${DUREE}s, ${NB_ERREURS_JEU} erreur(s) de script, code=$CODE_JEU"
+	grep -E "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" | sed 's/^/      -> /' | head -10
+	enregistrer_resultat 1 "Demarrage du jeu (voir $LOG_JEU)"
+fi
+
+# =============================================================================
+# 4. Tests automatiques decouverts par convention de nommage (test_*.gd)
+# =============================================================================
+# N'importe quel fichier "test_*.gd", ou qu'il soit dans le depot (hors
+# .git et .godot), est considere comme un test et execute. Rien a modifier
+# ici pour en ajouter : il suffit de fusionner la branche qui l'apporte.
+mapfile -t FICHIERS_TEST < <(find "$RACINE" -type f -name "test_*.gd" \
+	-not -path "*/.godot/*" -not -path "*/.git/*" | sort)
+
+ligne_controle 4 "$TOTAL_CONTROLES" "Tests automatiques (test_*.gd)"
+if [[ ${#FICHIERS_TEST[@]} -eq 0 ]]; then
+	verdict OK "0 fichier trouve — rien a lancer pour l'instant"
+	enregistrer_resultat 0 ""
+else
+	echo ""
+	NB_TESTS_ECHOUES=0
+	for f in "${FICHIERS_TEST[@]}"; do
+		CHEMIN_RES="res://${f#"$RACINE"/}"
+		LOG_TEST="$DOSSIER_TMP/$(basename "$f").log"
+		DEBUT=$SECONDS
+		"$GODOT" --headless --path "$RACINE" --script "$CHEMIN_RES" >"$LOG_TEST" 2>&1
+		CODE_TEST=$?
+		DUREE=$((SECONDS - DEBUT))
+		if [[ $CODE_TEST -eq 0 ]]; then
+			printf "         [OK]    %-45s (%ss)\n" "$CHEMIN_RES" "$DUREE"
+		else
+			printf "         [ECHEC] %-45s (%ss, code=%s)\n" "$CHEMIN_RES" "$DUREE" "$CODE_TEST"
+			sans_ansi <"$LOG_TEST" | tail -15 | sed 's/^/                 -> /'
+			NB_TESTS_ECHOUES=$((NB_TESTS_ECHOUES + 1))
+		fi
+	done
+	if [[ $NB_TESTS_ECHOUES -eq 0 ]]; then
+		enregistrer_resultat 0 ""
+	else
+		enregistrer_resultat 1 "$NB_TESTS_ECHOUES test(s) sur ${#FICHIERS_TEST[@]} en echec"
+	fi
+fi
+
+# =============================================================================
+# 5. Verification de syntaxe de tous les .gd du projet
+# =============================================================================
+mapfile -t FICHIERS_GD < <(find "$RACINE" -type f -name "*.gd" \
+	-not -path "*/.godot/*" -not -path "*/.git/*" | sort)
+
+ligne_controle 5 "$TOTAL_CONTROLES" "Syntaxe de tous les .gd (${#FICHIERS_GD[@]} fichiers)"
+NB_SYNTAXE_ECHOUEE=0
+DETAIL_SYNTAXE=""
+DEBUT=$SECONDS
+for f in "${FICHIERS_GD[@]}"; do
+	CHEMIN_RES="res://${f#"$RACINE"/}"
+	LOG_SYNTAXE="$DOSSIER_TMP/syntaxe_$(basename "$f").log"
+	"$GODOT" --headless --path "$RACINE" --check-only --script "$CHEMIN_RES" >"$LOG_SYNTAXE" 2>&1
+	if [[ $? -ne 0 ]]; then
+		NB_SYNTAXE_ECHOUEE=$((NB_SYNTAXE_ECHOUEE + 1))
+		DETAIL_SYNTAXE+="$(printf "\n      -> %s :\n" "$CHEMIN_RES")"
+		DETAIL_SYNTAXE+="$(sans_ansi <"$LOG_SYNTAXE" | grep -E "ERROR:|SCRIPT ERROR:" | sed 's/^/         /')"
+	fi
+done
+DUREE=$((SECONDS - DEBUT))
+if [[ $NB_SYNTAXE_ECHOUEE -eq 0 ]]; then
+	verdict OK "${DUREE}s"
+	enregistrer_resultat 0 ""
+else
+	verdict ECHEC "${DUREE}s, $NB_SYNTAXE_ECHOUEE fichier(s) en erreur sur ${#FICHIERS_GD[@]}"
+	echo -e "$DETAIL_SYNTAXE"
+	enregistrer_resultat 1 "$NB_SYNTAXE_ECHOUEE fichier(s) .gd en erreur de syntaxe"
+fi
+
+# =============================================================================
+# Verdict final
+# =============================================================================
+DUREE_TOTALE=$((SECONDS - DEBUT_GLOBAL))
+echo ""
+echo "------------------------------------------------------------"
+if [[ $NB_ECHECS -eq 0 ]]; then
+	echo "RESULTAT : TOUT EST VERT ($NB_CONTROLES/$NB_CONTROLES controles, 0 echec, ${DUREE_TOTALE}s)"
+	echo "------------------------------------------------------------"
+	exit 0
+else
+	echo "RESULTAT : ECHEC ($((NB_CONTROLES - NB_ECHECS))/$NB_CONTROLES controles OK, $NB_ECHECS echec(s), ${DUREE_TOTALE}s)"
+	echo ""
+	echo "Controles en echec :"
+	for d in "${DETAILS_ECHECS[@]}"; do
+		[[ -n "$d" ]] && echo "  - $d"
+	done
+	echo "------------------------------------------------------------"
+	exit 1
+fi

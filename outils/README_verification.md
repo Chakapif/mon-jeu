@@ -1,0 +1,76 @@
+# Vérification du projet
+
+`outils/verifier.sh` est la seule commande à lancer pour savoir si le projet
+est en bon état. Elle ne modifie rien, elle répond juste "oui" (code de
+sortie 0) ou "non" (code de sortie 1).
+
+## Lancer
+
+```
+outils/verifier.sh
+```
+
+Il faut une commande `godot` (Godot 4.8) trouvable dans le PATH. Si ce n'est
+pas le cas, indique le chemin exact :
+
+```
+GODOT_BIN=/chemin/vers/Godot_v4.8-stable_linux.x86_64 outils/verifier.sh
+```
+
+Premier lancement un peu plus long (Godot importe tout, ~20 s). Les suivants
+sont rapides (import incrémental) si rien n'a changé côté assets.
+
+## Ce qu'elle vérifie, dans l'ordre
+
+1. **Import du projet** — Godot importe tous les fichiers (modèles,
+   textures, scènes...) ; on compte les erreurs et les avertissements. Une
+   erreur ici veut dire qu'un asset est cassé ou mal configuré.
+2. **Chargement de `scenes/main.tscn`** — la scène principale doit pouvoir se
+   charger et s'instancier (pas de ressource manquante, pas de structure
+   cassée).
+3. **Démarrage du jeu (300 images)** — le jeu tourne réellement, sans
+   fenêtre, pendant 300 images. Une erreur ici est presque toujours un bug
+   dans un script qui ne se déclenche qu'en jouant (`_ready`, `_process`,
+   une référence à un nœud qui n'existe pas, etc.).
+4. **Tests automatiques** — tous les fichiers nommés `test_*.gd` trouvés
+   n'importe où dans le dépôt sont exécutés un par un. Chacun affiche ses
+   propres `[OK]` / `[ECHEC]` et se termine par un code de sortie (0 = tout
+   est passé, 1 = au moins un échec).
+5. **Syntaxe de tous les `.gd`** — chaque script du projet est relu par
+   Godot pour détecter une erreur de syntaxe, même dans un fichier qui n'est
+   chargé par aucune scène et qu'aucun test ne touche.
+
+## Ajouter un test
+
+Pas besoin de toucher à `verifier.sh`. Il suffit de créer un fichier nommé
+`test_quelque_chose.gd`, où tu veux dans le dépôt, sur ce modèle :
+
+```gdscript
+extends SceneTree
+
+func _initialize() -> void:
+	var ok := (1 + 1 == 2)  # ta vérification ici
+	if ok:
+		print("[OK] 1 + 1 == 2")
+		quit(0)
+	else:
+		printerr("[ECHEC] 1 + 1 != 2")
+		quit(1)
+```
+
+Le fichier sera trouvé et lancé automatiquement au prochain `verifier.sh`.
+
+## Lire un échec
+
+Chaque contrôle affiche `OK` ou `ECHEC` sur sa ligne, avec un résumé chiffré.
+En cas d'échec, des lignes `->` juste en dessous montrent le message
+d'erreur de Godot (souvent `SCRIPT ERROR: ...` ou `ERROR: ...`), avec le
+fichier et la ligne en cause — pas besoin de lire le reste du GDScript pour
+comprendre quel fichier est fautif. Dès qu'un seul contrôle échoue, le
+script se termine avec le code de sortie 1 (0 si tout est vert).
+
+## Avant de committer
+
+Il n'y a pas de hook pré-commit automatique (volontairement : on ne veut
+rien imposer). Lance `outils/verifier.sh` à la main quand tu veux vérifier
+ton travail avant un commit ou un push.
