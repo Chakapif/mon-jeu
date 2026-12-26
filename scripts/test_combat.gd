@@ -211,7 +211,7 @@ func _tester_attaque_et_mort() -> void:
 			mana_avant, _personnage().obtenir_mana(), _interface().barre_mana.value])
 		clics += 1
 		await _attendre(0.7)
-		_verifier(e.personnage.obtenir_pv() == maxi(avant - _combat.degats, 0),
+		_verifier(e.personnage.obtenir_pv() == maxi(avant - Catalogue.obtenir_capacite("coup_rapide")["degats"], 0),
 			"clic gauche n°%d : PV ennemi %d -> %d (anim %s)" % [
 			clics, avant, e.personnage.obtenir_pv(), e.lecteur.current_animation])
 		await _attendre(0.1)
@@ -279,10 +279,15 @@ func _tester_clics_interface() -> void:
 		var ouvert_avant: Panel = hud.panneau_ouvert
 		await _cliquer(cible.get_global_rect().get_center())
 		await _attendre(0.8)
+		# Une case de la barre paie sa capacité, le reste ne coûte rien.
+		var cout := 0
+		if cible is EmplacementSort:
+			var id: String = _personnage().sorts.obtenir_barre()[cible.index_emplacement]
+			cout = Catalogue.obtenir_capacite(id)["cout_mana"]
 		var detail := ""
 		if cible in [hud.bouton_journal, hud.bouton_sac, hud.bouton_profil]:
 			detail = ", panneau ouvert=%s" % (hud.panneau_ouvert != ouvert_avant)
-		_verifier(_personnage().obtenir_mana() == mana and not detail.ends_with("false"),
+		_verifier(_personnage().obtenir_mana() == mana - cout and not detail.ends_with("false"),
 			"clic sur %s : mana %d -> %d%s" % [
 			cible.name, mana, _personnage().obtenir_mana(), detail])
 	var avant := _personnage().obtenir_mana()

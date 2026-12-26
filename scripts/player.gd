@@ -107,11 +107,19 @@ func _physics_process(delta: float) -> void:
 	# --- 5) Vitesse horizontale constante ---------------------------------
 	velocity.x = direction.x * vitesse
 	velocity.z = direction.z * vitesse
+	# Une capacité (dash) peut imposer son propre déplacement.
+	var imposee := Vector3.ZERO
+	var combat := get_node_or_null("CombatJoueur")
+	if combat != null:
+		imposee = combat.vitesse_imposee(delta)
+	if imposee != Vector3.ZERO:
+		velocity.x = imposee.x
+		velocity.z = imposee.z
 
 	# --- 6) Orientation du chevalier (Knight uniquement) ------------------
 	# Pilotée UNIQUEMENT par direction_face : un pas chassé pur (Q ou E
 	# seul) laisse knight.rotation.y strictement inchangé.
-	if direction_face.length_squared() > 0.0:
+	if direction_face.length_squared() > 0.0 and imposee == Vector3.ZERO:
 		var cible := atan2(direction_face.x, direction_face.z) + decalage_orientation
 		knight.rotation.y = lerp_angle(
 			knight.rotation.y, cible, clampf(vitesse_rotation * delta, 0.0, 1.0)
@@ -121,7 +129,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	# --- 8) Machine d'état des animations ---------------------------------
-	_mettre_a_jour_animation()
+	if imposee == Vector3.ZERO:
+		_mettre_a_jour_animation()
+
+## Fait rejouer l'animation de l'état courant (après un geste de combat).
+func reprendre_animation() -> void:
+	_animation_courante = ""
 
 ## Charge les animations des .glb Rig_Medium et les copie dans une
 ## AnimationLibrary sur l'AnimationPlayer, avec les pistes redirigées vers

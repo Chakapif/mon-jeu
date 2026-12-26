@@ -25,8 +25,8 @@ extends CanvasLayer
 ## J et 1 à 4 n'ont pas d'action dans la table d'entrées (project.godot).
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
-## touche 1-4) ET qu'il contient un sort. `index` va de 0 à 3. Un futur
-## système de sorts n'a qu'à se connecter à ce signal.
+## touche 1-4) ET qu'il contient un sort. `index` va de 0 à 3. main.gd le
+## relie aux capacités du joueur (combat_joueur.gd).
 signal sort_demande(index: int)
 
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
@@ -221,6 +221,12 @@ func _peupler_barre_sorts() -> void:
 	for i in emplacements_sorts.size():
 		var donnees: Dictionary = sorts[i] if i < sorts.size() else {}
 		emplacements_sorts[i].definir_sort(donnees)
+
+
+## Affiche le temps de recharge restant sur la case [param index].
+func definir_recharge(index: int, restant: float) -> void:
+	if index >= 0 and index < emplacements_sorts.size():
+		emplacements_sorts[index].definir_recharge(restant)
 
 
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:

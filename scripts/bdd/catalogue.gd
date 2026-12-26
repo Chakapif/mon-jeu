@@ -19,7 +19,7 @@ extends RefCounted
 ##       -> Dictionary, ou {} si l'identifiant est inconnu.
 ##   Catalogue.obtenir_icone_par_nom(nom) -> chemin de l'icone, ou "".
 ##   Catalogue.obtenir_classe(id) / obtenir_capacite(id) -> pareil.
-##   Catalogue.lister_classes() -> Array de Dictionary.
+##   Catalogue.lister_classes() / lister_capacites() -> Array de Dictionary.
 ##   Catalogue.niveau_max() / lister_niveaux() / obtenir_palier(niveau)
 ##   Catalogue.experience_requise(niveau) / experience_par_ennemi()
 ##       -> table des niveaux (data/niveaux.json).
@@ -184,6 +184,11 @@ static func obtenir_capacite(id: String) -> Dictionary:
 	return _capacites.get(id, {})
 
 
+static func lister_capacites() -> Array:
+	_assurer_chargement()
+	return _capacites.values()
+
+
 # ---------------------------------------------------------------------------
 # Niveaux et expérience
 # ---------------------------------------------------------------------------
@@ -310,13 +315,13 @@ static func _charger_classes() -> Dictionary:
 static func _charger_capacites() -> Dictionary:
 	var dict := {}
 	for c in _lire_json(CHEMIN_CAPACITES):
-		dict[c.id] = {
-			"id": c.id,
-			"nom": c.nom,
-			"type": c.type,
-			"cout_mana": int(c.cout_mana),
-			"delai_recharge": float(c.delai_recharge),
-		}
+		# Tous les champs sont gardés : chaque effet a les siens (voir
+		# combat_joueur.gd). Seuls les entiers sont recastés.
+		var entree: Dictionary = c.duplicate()
+		entree["cout_mana"] = int(c.cout_mana)
+		if entree.has("degats"):
+			entree["degats"] = int(c.degats)
+		dict[c.id] = entree
 	return dict
 
 
