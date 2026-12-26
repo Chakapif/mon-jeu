@@ -45,6 +45,10 @@ const Projectile := preload("res://scripts/projectile.gd")
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
+# Faire le tour des voisins qui barrent la route du joueur (mètres).
+const DISTANCE_TOUR := 6.0     # plus loin, inutile de s'en soucier
+const RAYON_TOUR := 2.5        # cercle suivi, derrière ceux qui frappent à 1,6 m
+const PASSAGE := 0.9           # un voisin plus près de sa ligne la barre
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
@@ -75,6 +79,9 @@ var _reaction := 0.0
 var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
+var _sens := 0.0             # côté par lequel il fait le tour (0 = aucun)
+var _sens_restant := 0.0     # temps pendant lequel il s'en souvient
+var _tourne := false         # fait-il le tour en ce moment ?
 var _navigation: Node
 var _chemin := PackedVector3Array()
 var _point := 0                 # prochain point du chemin à atteindre
@@ -187,9 +194,50 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	if _detour_restant > 0.0:
 		_detour_restant -= delta
 		direction = _detour
+	_tourne = false
+	if etat == Etat.POURSUITE and attaque.is_empty():
+		direction = _faire_le_tour(delta, cible, direction)
 	velocity.x = direction.x * vitesse
 	velocity.z = direction.z * vitesse
 	_regarder(direction)
+
+
+## Si un voisin se tient entre lui et le joueur, tourne autour du joueur,
+## toujours du même côté, jusqu'à trouver le passage libre. Sans cela, ceux de
+## derrière poussent contre les premiers et n'attaquent jamais.
+func _faire_le_tour(delta: float, cible: Vector3, direction: Vector3) -> Vector3:
+	_sens_restant -= delta
+	if _sens_restant <= 0.0:
+		_sens = 0.0
+	var vers := cible - global_position
+	vers.y = 0.0
+	var distance := vers.length()
+	if distance > DISTANCE_TOUR:
+		return direction
+	var devant := vers / distance
+	var travers := Vector3(-devant.z, 0.0, devant.x)
+	var genant := Vector3.ZERO
+	var plus_pres := distance
+	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if voisin == self or not voisin.est_vivant():
+			continue
+		var ecart := voisin.global_position - global_position
+		ecart.y = 0.0
+		var le_long := ecart.dot(devant)
+		if le_long > 0.0 and le_long < plus_pres and absf(ecart.dot(travers)) < PASSAGE:
+			plus_pres = le_long
+			genant = ecart
+	if genant == Vector3.ZERO:
+		return direction
+	if _sens == 0.0:
+		var cote := travers.dot(genant)  # on part à l'opposé du gêneur
+		if absf(cote) < 0.2:
+			cote = 1.0 if get_index() % 2 == 0 else -1.0
+		_sens = -signf(cote)
+	_sens_restant = 1.5
+	_tourne = true
+	_detour_restant = 0.0
+	return (travers * _sens + devant * clampf(distance - RAYON_TOUR, -1.0, 1.0) * 0.6).normalized()
 
 
 func _rentrer(delta: float, du_poste: float) -> void:
@@ -235,6 +283,10 @@ func _contourner(delta: float, cible: Vector3) -> void:
 		return
 	_bloque += delta
 	if _bloque < 0.2:
+		return
+	if _tourne:
+		_sens = -_sens  # bloqué aussi en tournant : de l'autre côté
+		_bloque = 0.0
 		return
 	# Une collision peut avoir plusieurs contacts, et le premier est souvent le
 	# sol : on les regarde tous.
