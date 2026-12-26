@@ -271,7 +271,19 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
+	if montant > 0:
+		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
 	stats.blesser(montant)
+
+
+## Part des dégâts arrêtée par ce qui est porté (data/butin.json).
+func reduction_armure() -> float:
+	var equipement: Equipement = get_node("/root/Joueur").personnage.equipement
+	var armure := 0
+	for emplacement in Equipement.EMPLACEMENTS:
+		armure += int(Catalogue.obtenir_objet(equipement.obtenir(emplacement)).get("armure", 0))
+	var reglages := Catalogue.reglages_butin()
+	return minf(armure * float(reglages["reduction_par_point_armure"]), float(reglages["reduction_armure_max"]))
 
 
 func est_vivant() -> bool:

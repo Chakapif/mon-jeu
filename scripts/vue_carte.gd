@@ -114,7 +114,8 @@ func reperes() -> Array[Dictionary]:
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if pnj is Node3D:
 			var etat: String = pnj.etat_quete() if pnj.has_method("etat_quete") else ""
-			_ajouter(liste, zone, "pnj", au_sol(pnj), SYMBOLES_QUETE.get(etat, ""))
+			var genre := "marchand" if pnj.has_method("est_marchand") and pnj.est_marchand() else "pnj"
+			_ajouter(liste, zone, genre, au_sol(pnj), SYMBOLES_QUETE.get(etat, ""))
 	if is_instance_valid(joueur):
 		_ajouter(liste, zone, "joueur", au_sol(joueur))
 	return liste
@@ -165,6 +166,11 @@ func _draw() -> void:
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":
 					_ecrire(p - Vector2(0.0, rayon_point + 4.0), repere["symbole"], 20, COULEUR_QUETE)
+			"marchand":
+				_dessiner_point(p, COULEUR_PNJ)
+				_ecrire(p - Vector2(0.0, rayon_point + 4.0), "$", 20, COULEUR_QUETE)
+				if noms_des_lieux:
+					_ecrire_nom(p, "Marchand")
 			"joueur":
 				_dessiner_joueur(p)
 	cout_dessin_us = Time.get_ticks_usec() - debut

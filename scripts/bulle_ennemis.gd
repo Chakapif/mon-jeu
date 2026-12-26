@@ -170,6 +170,7 @@ func _creer(poste: Poste) -> void:
 func _suivre(poste: Poste) -> void:
 	poste.noeud.set_meta("poste_bulle", true)
 	poste.noeud.mort.connect(_sur_mort.bind(poste))
+	poste.noeud.butin_pris.connect(_sur_butin_pris.bind(poste))
 
 
 func _retirer(poste: Poste) -> void:
@@ -178,6 +179,10 @@ func _retirer(poste: Poste) -> void:
 	poste.pv = -1 if rentrait else poste.noeud.personnage.obtenir_pv()
 	poste.noeud.free()
 	poste.noeud = null
+
+
+func _sur_butin_pris(poste: Poste) -> void:
+	poste.cadavre_dans = minf(poste.cadavre_dans, poste.noeud.duree_cadavre)
 
 
 func _sur_mort(poste: Poste) -> void:
