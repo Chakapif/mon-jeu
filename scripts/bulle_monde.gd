@@ -14,15 +14,18 @@ extends RefCounted
 const RAYON_ENTREE := 50.0
 ## Au-delà, on retire. L'écart avec l'entrée évite les va-et-vient à la limite.
 const RAYON_SORTIE := 60.0
+## Les ennemis, eux, arrivent de plus loin : à 50 m, on les voit apparaître.
+const RAYON_ENTREE_ENNEMIS := 80.0
+const RAYON_SORTIE_ENNEMIS := 95.0
 ## Au-delà, ce qui est chargé mais tranquille ne calcule plus rien : ni
 ## déplacement, ni animation. La distance seule compte, jamais la caméra.
 const RAYON_ACTIF := 50.0
 
 
-## Faut-il que l'élément soit chargé, à cette distance du joueur, sachant
+## Faut-il que l'ennemi soit chargé, à cette distance du joueur, sachant
 ## qu'il l'est déjà ou non ?
 static func doit_charger(distance: float, charge: bool) -> bool:
-	return distance <= (RAYON_SORTIE if charge else RAYON_ENTREE)
+	return distance <= (RAYON_SORTIE_ENNEMIS if charge else RAYON_ENTREE_ENNEMIS)
 
 
 ## Distance à plat entre deux positions : la hauteur ne compte pas.
