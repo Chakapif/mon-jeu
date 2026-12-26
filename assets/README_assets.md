@@ -73,3 +73,36 @@ Ajouter une icône :
 5. Pour un objet : `"icone": "res://assets/icones/objets/<objet>.svg"` dans
    `scripts/bdd/data/objets.json`.
 6. Lancer `scripts/bdd/test_catalogue.gd` : il refuse une icône introuvable ou non créditée.
+
+## Modèles ajoutés (chantier modèles, 2026-12-26)
+
+Uniquement le glTF. Tout est CC0 ; chaque dossier a son `License.txt`.
+Aucun n'est encore placé dans les scènes du jeu. `scripts/test_modeles.gd` les charge tous.
+
+| Dossier | Contenu | Source |
+|---|---|---|
+| `kaykit/halloween` | 63 modèles : cimetière, tombes, arbres morts, clôtures | [KayKit-Halloween-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0), commit `6dc69bf` |
+| `kaykit/restaurant` | 144 modèles : nourriture, cuisine | [KayKit-Restaurant-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0), commit `153c8a7` |
+| `kaykit/furniture` | 53 modèles : meubles d'intérieur | [KayKit-Furniture-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0), commit `96d5930` |
+| `quaternius/creatures` | 11 créatures animées : gobelin, loup, orcs, dragons, démon, yéti, champignon, fantôme, blob | Quaternius, via poly.pizza (pages listées dans son `License.txt`) |
+
+Les créatures ne sont pas du KayKit : KayKit n'a pas d'équivalent gratuit. Elles ont leur
+propre squelette (aucun os commun avec `Rig_Medium`) et leurs propres animations, et ne
+peuvent donc pas jouer celles des héros. Elles sont grandes à côté du chevalier (2,54) :
+gobelin 2,95 et loup 2,70, à réduire au placement.
+
+### À télécharger à la main (itch.io, navigateur)
+
+« Download Now », puis « No thanks, just take me to the downloads », prendre le fichier
+**Free**, vérifier que son `License.txt` dit CC0, copier seulement le glTF et la licence.
+
+| Page | Contenu | Dossier |
+|---|---|---|
+| https://kaylousberg.itch.io/kaykit-character-animations | animations de combat et de magie (voir plus haut) | `assets/kaykit/character-animations/` |
+| https://kaylousberg.itch.io/fantasy-weapons-bits | 25+ armes et boucliers | `assets/kaykit/weapons/` |
+| https://kaylousberg.itch.io/rpg-tools-bits | 45+ outils | `assets/kaykit/tools/` |
+| https://kaylousberg.itch.io/resource-bits | 75+ ressources (minerais, bois) | `assets/kaykit/resources/` |
+
+`Dash Front` : il n'existe que dans la version 1.2 de l'ancien pack
+(https://kaylousberg.itch.io/kaykit-animations), prévu pour les anciens personnages sans
+jambes, pas pour `Rig_Medium`.
