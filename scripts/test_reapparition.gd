@@ -17,6 +17,13 @@ func _initialize() -> void:
 	_lancer.call_deferred()
 
 
+# Les 4 de la porte vivants, chargés ou non : la bulle retire les plus loin.
+func _postes_a_la_porte() -> int:
+	var porte := _scene.get_node("Ennemis")
+	return _scene.get_node("BulleEnnemis")._postes.filter(
+		func(p): return p.parent == porte and p.vivant).size()
+
+
 func _lancer() -> void:
 	print("=== Tests de la réapparition ===")
 	var p: Personnage = root.get_node("Joueur").personnage
@@ -44,7 +51,7 @@ func _lancer() -> void:
 	_verifier(nouveau != null and nouveau.get_instance_id() != ancien_id, "un nouveau revient")
 	_verifier(nouveau.position.distance_to(poste) < 0.2 and nouveau.etat == nouveau.Etat.REPOS
 		and nouveau.personnage.obtenir_pv() == nouveau.pv_max and nouveau.is_in_group("ennemis")
-		and _scene.get_node("Ennemis").get_child_count() == 4,
+		and _postes_a_la_porte() == 4,
 		"à son poste, au repos, %d PV, 4 à la porte" % nouveau.personnage.obtenir_pv())
 
 	var barre: BarreVieEnnemi = nouveau.get_node("BarreVie")
