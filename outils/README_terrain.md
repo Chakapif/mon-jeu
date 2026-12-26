@@ -244,3 +244,26 @@ seul à chaque génération.
 | `extraire_terrain.gd` | Extrait un `.res` existant vers `terrain_source.csv`. Sert à l'extraction initiale ET à la réintégration d'un travail manuel. |
 | `generer_terrain.gd` | Génère les `.res` + la scène à partir de la source + des modifications, avec les deux garde-fous. |
 | `verifier_terrain.gd` | Vérifie sans rien écrire : compare ce que donnerait une régénération à ce qui est actuellement sur le disque. |
+
+## La carte du monde (minimap et grande carte)
+
+`assets/carte/carte_monde.png` (1500 × 1500, 3 pixels par mètre, nord en haut)
+est dessinée à partir des données du monde, puis versionnée. **Après avoir
+changé le terrain, le château ou les forêts**, régénère-la :
+
+```
+Godot_v4.8... --headless --path . --script res://outils/generer_carte.gd
+Godot_v4.8... --headless --path . --import
+```
+
+`scripts/test_minimap.gd` (lancé par `verifier.sh`) échoue si la carte est
+périmée. Pour ce seul contrôle :
+
+```
+Godot_v4.8... --headless --path . --script res://outils/generer_carte.gd -- --verifier
+```
+
+La liste des fichiers surveillés est `ENTREES` dans `outils/carte_lib.gd` ; leurs
+empreintes sont dans `outils/carte_checksum.json` (écrit par le générateur, à ne
+pas éditer). Après un conflit git sur ces fichiers ou sur l'image, ne les
+fusionne pas à la main : régénère.
