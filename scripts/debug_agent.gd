@@ -31,6 +31,8 @@ extends Node
 
 ## --- Réglages -------------------------------------------------------------
 const PORT_PAR_DEFAUT := 7777
+const ALLER_VERS_DUREE_MAX_PAR_DEFAUT := 15.0  # secondes
+const ALLER_VERS_DISTANCE_ARRIVEE := 1.0       # m, mesurée à l'horizontale
 const CHEMIN_CAPTURE_PAR_DEFAUT := "res://capture.png"
 
 ## Limites de prudence pour la commande "scene" (évite un arbre géant avec
@@ -188,6 +190,17 @@ func _analyser_ligne(ligne: String) -> Variant:
 				"yaw": (float(jetons[1]) if jetons.size() > 1 else 0.0),
 				"pitch": (float(jetons[2]) if jetons.size() > 2 else 0.0),
 			}
+		"tourner":
+			return {"commande": nom, "yaw": (float(jetons[1]) if jetons.size() > 1 else 0.0)}
+		"aller_vers":
+			# Pas de valeur par défaut pour la cible : un champ absent ou mal
+			# formé est laissé de côté, et la commande échoue à l'exécution.
+			var commande := {"commande": nom}
+			var cles := ["x", "y", "z", "duree_max"]
+			for i in range(mini(cles.size(), jetons.size() - 1)):
+				if jetons[i + 1].is_valid_float():
+					commande[cles[i]] = float(jetons[i + 1])
+			return commande
 		"teleporter":
 			return {
 				"commande": nom,
@@ -240,6 +253,10 @@ func _executer_commande(cmd: Variant) -> Dictionary:
 			return await _sauter()
 		"regarder":
 			return await _regarder(_nombre(cmd, "yaw", 0.0), _nombre(cmd, "pitch", 0.0))
+		"tourner":
+			return await _regarder(_nombre(cmd, "yaw", 0.0), 0.0)
+		"aller_vers":
+			return await _aller_vers(cmd)
 		"teleporter":
 			return _teleporter(_nombre(cmd, "x", 0.0), _nombre(cmd, "y", 0.0), _nombre(cmd, "z", 0.0))
 		"attendre":
@@ -386,6 +403,51 @@ func _regarder(yaw_deg: float, pitch_deg: float) -> Dictionary:
 		"pitch_delta": pitch_deg,
 		"orientation": _orientation_dict(),
 	}
+
+## Avance (touche W) jusqu'à moins d'un mètre du point monde visé, en
+## réorientant la caméra vers lui à chaque frame physique. Seuls x et z
+## comptent : la hauteur suit le terrain. Échoue si la cible n'est pas
+## atteinte en "duree_max" secondes (obstacle sur la ligne droite, par ex.).
+func _aller_vers(cmd: Dictionary) -> Dictionary:
+	if _joueur == null or _bras_camera == null:
+		return {"ok": false, "erreur": "joueur ou caméra introuvable dans la scène"}
+	var camera: Node3D = _bras_camera.get_node_or_null("PitchPivot/SpringArm3D/Camera3D")
+	if camera == null:
+		return {"ok": false, "erreur": "Camera3D introuvable sous CameraPivot"}
+	if not (cmd.has("x") and cmd.has("z")):
+		return {"ok": false, "erreur": "usage : aller_vers <x> <y> <z> [duree_max_s]"}
+
+	var cible := Vector2(_nombre(cmd, "x", 0.0), _nombre(cmd, "z", 0.0))
+	var duree_max := _nombre(cmd, "duree_max", ALLER_VERS_DUREE_MAX_PAR_DEFAUT)
+	var duree := 0.0
+	var touche_tenue := false
+	var distance := 0.0
+	while true:
+		var vers := cible - Vector2(_joueur.global_position.x, _joueur.global_position.z)
+		distance = vers.length()
+		if distance < ALLER_VERS_DISTANCE_ARRIVEE or duree >= duree_max:
+			break
+		# Même "avant" horizontal que player.gd : le -Z de la caméra.
+		var avant := -camera.global_basis.z
+		avant.y = 0.0
+		_bras_camera.rotation.y += avant.signed_angle_to(Vector3(vers.x, 0.0, vers.y), Vector3.UP)
+		if not touche_tenue:
+			_envoyer_touche(KEY_W, true)
+			touche_tenue = true
+		await get_tree().physics_frame
+		duree += get_physics_process_delta_time()
+	if touche_tenue:
+		_envoyer_touche(KEY_W, false)
+
+	var resultat := {
+		"ok": distance < ALLER_VERS_DISTANCE_ARRIVEE,
+		"duree": duree,
+		"distance_restante": distance,
+		"position": _position_dict(),
+	}
+	if not resultat["ok"]:
+		resultat["erreur"] = "cible non atteinte en %.1f s" % duree_max
+	return resultat
 
 ## Téléporte directement le joueur (pas d'évènement : simple affectation
 ## d'état). Remet la vitesse à zéro pour éviter un comportement physique
