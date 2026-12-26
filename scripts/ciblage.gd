@@ -71,7 +71,7 @@ func choisir(ennemi) -> void:
 	if not is_instance_valid(ennemi) or not ennemi.est_vivant():
 		perdre()
 		return
-	if ennemi == _cible:
+	if is_instance_valid(_cible) and ennemi == _cible:
 		return
 	_cible = ennemi
 	_suivre()

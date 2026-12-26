@@ -70,6 +70,8 @@ func _charger() -> void:
 	_personnage().restaurer_tout()
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
+	# Sans la bulle : les squelettes écartés au loin doivent rester en scène.
+	_scene.get_node("BulleEnnemis").set_physics_process(false)
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	await _attendre(0.5)
