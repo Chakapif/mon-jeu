@@ -81,7 +81,9 @@ func _courir(touches: Array, images: int) -> float:
 ## Tourne la caméra pour que "avancer" mène vers le point.
 func _viser(point: Vector3) -> void:
 	var vers := point - _joueur.global_position
-	_joueur.get_node("CameraPivot").rotation.y = atan2(-vers.x, -vers.z)
+	var pivot := _joueur.get_node("CameraPivot")
+	pivot.rotation.y = atan2(-vers.x, -vers.z)
+	pivot.aligner_le_heros()
 
 
 func _boite(position: Vector3, taille: Vector3) -> StaticBody3D:
@@ -123,7 +125,9 @@ func _tester_joueur() -> void:
 		var cadence := anim.get_playing_speed()
 		for t in essai[1]:
 			Input.action_release(t)
-		_verifier(absf(allure - COURSE_JOUEUR) < 0.3 and is_equal_approx(cadence, 2.0),
+		# On recule moins vite qu'on n'avance.
+		var attendue := COURSE_JOUEUR * (float(_joueur.part_recul) if essai[0] == "recul" else 1.0)
+		_verifier(absf(allure - attendue) < 0.3 and is_equal_approx(cadence, 2.0),
 			"joueur, %s : %.2f m/s, animation x%.2f" % [essai[0], allure, cadence])
 	var dash := Catalogue.obtenir_capacite("dash")
 	var vitesse_dash: float = dash["distance"] / dash["duree"]

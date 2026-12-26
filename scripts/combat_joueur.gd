@@ -40,6 +40,10 @@ extends Node
 
 ## Temps de recharge restant de la case [param index] (à partir de 0), en secondes.
 signal recharge_change(index: int, restant: float)
+## Une capacité vient de partir.
+signal capacite_lancee(capacite: Dictionary)
+## Une capacité est refusée faute de mana.
+signal mana_insuffisant(capacite: Dictionary)
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -111,6 +115,7 @@ func lancer(id: String) -> bool:
 			_joueur.get_node("Ciblage").message(refus)
 			return false
 	if not stats.consommer_mana(capacite["cout_mana"]):
+		mana_insuffisant.emit(capacite)
 		return false
 
 	_recharges[id] = capacite["delai_recharge"]
@@ -126,6 +131,7 @@ func lancer(id: String) -> bool:
 			_tourner_vers(_cible.global_position - _joueur.global_position)
 	_jouer(capacite.get("animation", ""))
 	_signaler_recharge(id)
+	capacite_lancee.emit(capacite)
 
 	_effet_dans = capacite.get("delai_impact", 0.0)
 	if _effet_dans <= 0.0:
