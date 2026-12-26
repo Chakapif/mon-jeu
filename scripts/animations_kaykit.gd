@@ -1,0 +1,53 @@
+class_name AnimationsKayKit
+extends RefCounted
+## =========================================================================
+## animations_kaykit.gd — Copie des animations KayKit sur un personnage
+## =========================================================================
+## Les modèles KayKit (Knight, Barbarian...) ne contiennent AUCUNE animation :
+## elles sont dans les deux fichiers .glb du pack "Rig_Medium", qui utilisent
+## le même squelette. On les copie donc sur l'AnimationPlayer du personnage,
+## en redirigeant chaque piste vers SON squelette.
+##
+## Même principe que dans player.gd, mais réutilisable (ennemis, attaque).
+
+const FICHIERS_ANIMATIONS := [
+	"res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_General.glb",
+	"res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb",
+]
+
+
+## Ajoute à [param lecteur] une bibliothèque [param nom_bibliotheque] contenant
+## les animations [param noms], pour le squelette trouvé sous [param modele].
+## Les animations listées dans [param en_boucle] tournent sans fin, les autres
+## sont jouées une seule fois. Renvoie false si le modèle n'a pas de squelette.
+static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: String,
+		noms: Array, en_boucle: Array) -> bool:
+	var squelettes := modele.find_children("*", "Skeleton3D", true, false)
+	if squelettes.is_empty():
+		return false
+	var racine_anim := lecteur.get_node(lecteur.root_node)
+	var chemin_squelette := str(racine_anim.get_path_to(squelettes[0]))
+
+	var bibliotheque := AnimationLibrary.new()
+	for chemin in FICHIERS_ANIMATIONS:
+		var temporaire: Node = (load(chemin) as PackedScene).instantiate()
+		var sources := temporaire.find_children("*", "AnimationPlayer", true, false)
+		if not sources.is_empty():
+			var source := sources[0] as AnimationPlayer
+			for nom in noms:
+				if bibliotheque.has_animation(nom) or not source.has_animation(nom):
+					continue
+				var anim := source.get_animation(nom).duplicate(true) as Animation
+				for i in anim.get_track_count():
+					var os := anim.track_get_path(i).get_concatenated_subnames()
+					if os != "":
+						anim.track_set_path(i, NodePath(chemin_squelette + ":" + String(os)))
+				anim.loop_mode = Animation.LOOP_LINEAR if nom in en_boucle else Animation.LOOP_NONE
+				bibliotheque.add_animation(nom, anim)
+		temporaire.free()
+
+	for nom in noms:
+		if not bibliotheque.has_animation(nom):
+			push_warning("animations_kaykit.gd : animation '%s' introuvable" % nom)
+	lecteur.add_animation_library(nom_bibliotheque, bibliotheque)
+	return true
