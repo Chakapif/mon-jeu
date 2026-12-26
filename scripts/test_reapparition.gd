@@ -47,6 +47,9 @@ func _lancer() -> void:
 		and get_nodes_in_group("ennemis").size() == 4,
 		"à son poste, au repos, %d PV, 4 ennemis" % nouveau.personnage.obtenir_pv())
 
+	var barre: BarreVieEnnemi = nouveau.get_node("BarreVie")
+	_verifier(barre.visible and barre.obtenir_ratio() == 1.0, "sa barre de vie est pleine")
+
 	var navigation: Node = _scene.get_node("NavigationEnnemis")
 	var debut := Time.get_ticks_msec()
 	while not navigation.est_prete() and Time.get_ticks_msec() - debut < 60000:
