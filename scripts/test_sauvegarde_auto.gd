@@ -1,0 +1,261 @@
+extends SceneTree
+## Tests headless de la sauvegarde automatique :
+##   godot --headless --path . --script res://scripts/test_sauvegarde_auto.gd
+## Ne travaille que sur des fichiers à part, jamais sur la partie du joueur.
+
+const Joueur := preload("res://scripts/joueur.gd")
+const Sauvegarde := preload("res://scripts/sauvegarde.gd")
+
+const CHEMIN := "user://test_auto.json"
+const ICI := Vector3(3.0, 0.0, 3.0)
+
+var _nb := 0
+var _echecs := 0
+
+
+func _initialize() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--ecrivain="):
+			_ecrire_sans_fin(argument.substr("--ecrivain=".length()))
+			return
+	_lancer()
+
+
+func _lancer() -> void:
+	var partie := _empreinte(Sauvegarde.CHEMIN_SAUVEGARDE)
+	_nettoyer()
+	await process_frame
+	await _tester_quitter_et_relancer()
+	await _tester_position_invalide()
+	_tester_copie_de_secours()
+	_tester_fichier_abime()
+	_tester_objets_inconnus()
+	await _tester_arret_brutal()
+	_tester_garde_fou()
+	_verifier(_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie, "partie du joueur intacte (%s)" % partie)
+	_nettoyer()
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _empreinte(chemin: String) -> String:
+	return FileAccess.get_md5(chemin) if FileAccess.file_exists(chemin) else "absente"
+
+
+func _nettoyer() -> void:
+	for fichier in DirAccess.get_files_at("user://"):
+		if fichier.begins_with("test_auto"):
+			DirAccess.remove_absolute("user://" + fichier)
+
+
+func _lire() -> Dictionary:
+	var analyse = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return analyse if typeof(analyse) == TYPE_DICTIONARY else {}
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+	await process_frame
+
+
+func _ouvrir_scene() -> Node:
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	await _images(5)
+	return scene
+
+
+func _tester_quitter_et_relancer() -> void:
+	print("\n-- Quitter puis relancer --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var joueur: Node = root.get_node("Joueur")
+	_verifier(not auto.actif, "en --headless, la sauvegarde automatique est coupée")
+
+	auto.chemin = CHEMIN
+	auto.demarrer()
+	var scene := await _ouvrir_scene()
+	var corps: CharacterBody3D = scene.get_node("Player")
+	var perso: Personnage = joueur.personnage
+
+	perso.ajouter_experience(Catalogue.experience_requise(1) + 7)
+	await _images(2)
+	_verifier(int(_lire().get("joueur", {}).get("personnage", {}).get("niveau", 0)) == 2, "écrite à la montée de niveau")
+
+	joueur.inventaire.ajouter("epee")
+	joueur.inventaire.ajouter("potion_vie", 4)
+	joueur.equiper("arme", "epee")
+	var quete: EtatQuete = joueur.quetes.enregistrer_quete("essai", 3)
+	quete.commencer()
+	quete.avancer_etape()
+	perso.modifier_pv(-30)
+	perso.depenser_mana(120)
+	corps.global_position = ICI
+	await _images(30)
+	var attendu: Dictionary = joueur.vers_dictionnaire()
+	var position := corps.global_position
+	scene.free()  # quitter : le joueur sort de l'arbre
+	_verifier(_lire().has("joueur"), "écrite en quittant")
+
+	joueur.charger_dictionnaire(Joueur.new().vers_dictionnaire())
+	auto.demarrer()
+	scene = await _ouvrir_scene()
+	corps = scene.get_node("Player")
+	var relu: Dictionary = joueur.vers_dictionnaire()
+	for cle in ["niveau", "experience", "points_de_vie", "mana", "equipement"]:
+		_verifier(relu["personnage"][cle] == attendu["personnage"][cle], "%s : %s" % [cle, relu["personnage"][cle]])
+	_verifier(relu["inventaire"] == attendu["inventaire"], "sac : %s" % [relu["inventaire"]])
+	_verifier(relu["quetes"] == attendu["quetes"], "quête à l'étape 1")
+	_verifier(corps.global_position.distance_to(position) < 0.1, "position : %s (quittée en %s)" % [corps.global_position, position])
+
+	auto.demander_sauvegarde()
+	perso.modifier_pv(-5000)
+	await _images(3)
+	var ecrit: Dictionary = _lire()["joueur"]["personnage"]
+	var depart: Vector3 = scene.get_node("SpawnPoint").global_position
+	var x := float(_lire()["position"]["x"])
+	_verifier(int(ecrit["points_de_vie"]) == perso.obtenir_pv_max() and absf(x - depart.x) < 0.1, "à la mort : écrite après le retour au départ, rien de perdu")
+	_verifier(_lire()["joueur"]["inventaire"].size() == 1, "le sac survit à la mort")
+
+	DirAccess.remove_absolute(CHEMIN)
+	auto._minuterie.timeout.emit()
+	await _images(2)
+	_verifier(_lire().has("joueur") and auto._minuterie.wait_time == 60.0, "écrite par la minuterie (60 s)")
+	DirAccess.remove_absolute(CHEMIN)
+	auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_verifier(_lire().has("joueur"), "écrite à la fermeture de la fenêtre")
+	scene.free()
+
+	# Un vrai second processus relit la même partie et la réécrit en quittant.
+	var avant: Dictionary = _lire()["joueur"]
+	var sortie: Array = []
+	var code := OS.execute(OS.get_executable_path(), [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"), "--quit-after", "120",
+		"--", "--sauvegarde=" + ProjectSettings.globalize_path(CHEMIN),
+	], sortie, true)
+	var apres: Dictionary = _lire().get("joueur", {})
+	_verifier(
+		code == 0 and apres.get("inventaire") == avant["inventaire"]
+		and apres["personnage"]["niveau"] == avant["personnage"]["niveau"]
+		and apres["personnage"]["equipement"] == avant["personnage"]["equipement"],
+		"relancé dans un autre processus : mêmes niveau, sac, équipement"
+	)
+
+
+func _tester_position_invalide() -> void:
+	print("\n-- Position invalide --")
+	var auto: Node = root.get_node("Sauvegarde")
+	for position in [Vector3(3, -40, 3), Vector3(5000, 0, 5000)]:
+		var donnees := _lire()
+		donnees["position"] = {"x": position.x, "y": position.y, "z": position.z}
+		var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
+		fichier.store_string(JSON.stringify(donnees))
+		fichier.close()
+		auto.demarrer()
+		var scene := await _ouvrir_scene()
+		var ecart: Vector3 = scene.get_node("Player").global_position - scene.get_node("SpawnPoint").global_position
+		_verifier(Vector2(ecart.x, ecart.z).length() < 0.1, "%s renvoie au départ" % position)
+		scene.free()
+	auto.actif = false
+
+
+func _tester_copie_de_secours() -> void:
+	print("\n-- Copie de secours --")
+	var auto := Sauvegarde.new()
+	auto.chemin = CHEMIN
+	var joueur := Joueur.new()
+	auto.sauvegarder(Vector3(1, 0, 0), joueur)
+	var premiere := _empreinte(CHEMIN)
+	auto.sauvegarder(Vector3(2, 0, 0), joueur)
+	_verifier(
+		_empreinte(CHEMIN + Sauvegarde.SUFFIXE_SECOURS) == premiere and _empreinte(CHEMIN) != premiere,
+		"la sauvegarde précédente est gardée à côté"
+	)
+	auto.free()
+	joueur.free()
+
+
+func _tester_fichier_abime() -> void:
+	print("\n-- Fichier abîmé --")
+	var auto: Node = root.get_node("Sauvegarde")
+	DirAccess.remove_absolute(CHEMIN)
+	var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
+	fichier.store_string('{"version": 4, "joueur": {"person')
+	fichier.close()
+	auto.demarrer()
+	var mis_de_cote := Array(DirAccess.get_files_at("user://")).filter(
+		func(f: String) -> bool: return f.begins_with("test_auto.json.abime-") and not f.ends_with(".precedent"))
+	_verifier(auto.actif and not FileAccess.file_exists(CHEMIN) and mis_de_cote.size() == 1, "mis de côté : %s" % [mis_de_cote])
+	auto.actif = false
+
+
+func _tester_objets_inconnus() -> void:
+	print("\n-- Objets qui n'existent plus --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var ancien := Joueur.new()
+	ancien.inventaire.ajouter("obj_0001", 2)
+	ancien.inventaire.ajouter("epee")
+	ancien.personnage.equipement.equiper_objet("casque", "obj_0002")
+	auto.sauvegarder(Vector3.ZERO, ancien)
+	var relu := Joueur.new()
+	_verifier(
+		auto.charger(relu)["reussite"] and relu.inventaire.vers_dictionnaire() == {"epee": 1}
+		and relu.personnage.equipement.obtenir("casque") == "",
+		"anciens identifiants ignorés, le reste est gardé"
+	)
+	ancien.free()
+	relu.free()
+
+
+# Processus fils : réécrit sans arrêt une grosse partie, jusqu'à être tué.
+func _ecrire_sans_fin(chemin: String) -> void:
+	var auto := Sauvegarde.new()
+	auto.chemin = chemin
+	var joueur := Joueur.new()
+	for i in 20000:
+		joueur.inventaire.ajouter("objet_%05d" % i)
+	while true:
+		auto.sauvegarder(Vector3.ZERO, joueur)
+
+
+func _tester_arret_brutal() -> void:
+	print("\n-- Arrêt brutal pendant une écriture --")
+	var intactes := 0
+	var coupees := 0
+	for essai in 5:
+		DirAccess.remove_absolute(CHEMIN)
+		var fils := OS.create_process(OS.get_executable_path(), [
+			"--headless", "--path", ProjectSettings.globalize_path("res://"),
+			"--script", "res://scripts/test_sauvegarde_auto.gd",
+			"--", "--ecrivain=" + ProjectSettings.globalize_path(CHEMIN),
+		])
+		var limite := Time.get_ticks_msec() + 60000
+		while not FileAccess.file_exists(CHEMIN) and Time.get_ticks_msec() < limite:
+			await create_timer(0.05).timeout
+		# On attend qu'un fichier temporaire soit en cours, puis on tue.
+		while not FileAccess.file_exists(CHEMIN + ".tmp") and Time.get_ticks_msec() < limite:
+			OS.delay_usec(100)
+		OS.kill(fils)
+		await create_timer(0.3).timeout
+		if FileAccess.file_exists(CHEMIN + ".tmp"):
+			coupees += 1
+		if _lire().get("joueur", {}).get("inventaire", {}).size() == 20000:
+			intactes += 1
+		DirAccess.remove_absolute(CHEMIN + ".tmp")
+	_verifier(intactes == 5, "%d/5 sauvegardes entières après arrêt brutal (%d coupées en pleine écriture)" % [intactes, coupees])
+
+
+func _tester_garde_fou() -> void:
+	print("\n-- Garde-fou --")
+	var auto := Sauvegarde.new()
+	var joueur := Joueur.new()
+	_verifier(not auto.sauvegarder(Vector3.ZERO, joueur), "en --headless, la partie du joueur est refusée à l'écriture")
+	auto.free()
+	joueur.free()
