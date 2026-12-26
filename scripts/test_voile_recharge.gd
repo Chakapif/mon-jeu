@@ -52,6 +52,16 @@ func _lancer() -> void:
 			and case.voile.get_index() < case.etiquette_info.get_index(),
 			"case %d : le voile couvre la case, sous les textes, sans prendre les clics" % [i + 1])
 
+	# Une case copiée pendant une recharge ne garde pas le voile de son modèle.
+	cases[0].definir_recharge(DUREE)
+	var double: EmplacementSort = cases[0].duplicate()
+	rangee.add_child(double)
+	await process_frame
+	var voiles := double.get_children().filter(func(n): return n is TextureProgressBar)
+	var comptes := double.get_children().filter(func(n): return n is Label and n.text == "4s")
+	_verifier(voiles == [double.voile] and not double.voile.visible and comptes.is_empty(),
+		"copie d'une case en recharge : %d voile, %d compte restant" % [voiles.size(), comptes.size()])
+
 	hud.free()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)

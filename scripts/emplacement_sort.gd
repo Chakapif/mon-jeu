@@ -40,6 +40,13 @@ func _ready() -> void:
 	_rafraichir_affichage()
 
 func _creer_voile() -> void:
+	# Une case obtenue par duplicate() arrive avec les nœuds de son modèle.
+	for nom in ["Voile", "EtiquetteRecharge"]:
+		var copie := get_node_or_null(nom)
+		if copie != null:
+			remove_child(copie)
+			copie.free()
+
 	var noir := GradientTexture2D.new()
 	noir.gradient = Gradient.new()
 	noir.gradient.colors = PackedColorArray([Color.WHITE, Color.WHITE])
