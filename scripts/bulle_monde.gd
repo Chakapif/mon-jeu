@@ -16,7 +16,7 @@ const RAYON_ENTREE := 100.0
 const RAYON_SORTIE := 115.0
 ## Au-delà, ce qui est chargé mais tranquille ne calcule plus rien : ni
 ## déplacement, ni animation. La distance seule compte, jamais la caméra.
-const RAYON_ACTIF := 40.0
+const RAYON_ACTIF := 50.0
 
 
 ## Faut-il que l'élément soit chargé, à cette distance du joueur, sachant

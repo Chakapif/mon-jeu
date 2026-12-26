@@ -44,8 +44,8 @@ func _lancer() -> void:
 	_verifier(nouveau != null and nouveau.get_instance_id() != ancien_id, "un nouveau revient")
 	_verifier(nouveau.position.distance_to(poste) < 0.2 and nouveau.etat == nouveau.Etat.REPOS
 		and nouveau.personnage.obtenir_pv() == nouveau.pv_max and nouveau.is_in_group("ennemis")
-		and get_nodes_in_group("ennemis").size() == 4,
-		"à son poste, au repos, %d PV, 4 ennemis" % nouveau.personnage.obtenir_pv())
+		and _scene.get_node("Ennemis").get_child_count() == 4,
+		"à son poste, au repos, %d PV, 4 à la porte" % nouveau.personnage.obtenir_pv())
 
 	var navigation: Node = _scene.get_node("NavigationEnnemis")
 	var debut := Time.get_ticks_msec()

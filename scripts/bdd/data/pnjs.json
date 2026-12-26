@@ -1,11 +1,11 @@
 [
 	{
 		"id": "squelette_guerrier",
-		"nom": "Squelette",
+		"nom": "Squelette guerrier",
 		"famille": "squelette",
 		"attitude": "hostile",
 		"niveau": 1,
-		"description": "Squelette armé qui garde les abords du château.",
+		"description": "Lame et grand bouclier.",
 		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb",
 		"orientation": 0.0,
 		"animations": {
@@ -28,6 +28,197 @@
 		"reapparition": 60.0,
 		"duree_cadavre": 8.0,
 		"butin_table": [],
-		"dialogue_id": ""
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"os": "handslot.r"
+			},
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Shield_Large_A.gltf",
+				"os": "handslot.l"
+			}
+		],
+		"distance_abandon": 50.0
+	},
+	{
+		"id": "squelette_hache",
+		"nom": "Squelette à la hache",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Grande hache tenue à deux mains.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb",
+		"orientation": 0.0,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "2H_Melee_Attack_Chop",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 75,
+		"degats": 7,
+		"cadence_attaque": 1.8,
+		"delai_impact": 0.8,
+		"portee_attaque": 1.6,
+		"distance_detection": 15.0,
+		"vitesse": 3.5,
+		"duree_reaction": 0.25,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 60.0,
+		"duree_cadavre": 8.0,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Axe.gltf",
+				"os": "handslot.r"
+			}
+		],
+		"distance_abandon": 50.0
+	},
+	{
+		"id": "squelette_arbaletrier",
+		"nom": "Squelette arbalétrier",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Tire des carreaux et garde ses distances.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Rogue.glb",
+		"orientation": 0.0,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "2H_Ranged_Shoot",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 50,
+		"degats": 5,
+		"cadence_attaque": 2.4,
+		"delai_impact": 0.35,
+		"portee_attaque": 12.0,
+		"distance_detection": 15.0,
+		"vitesse": 3.5,
+		"duree_reaction": 0.25,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 60.0,
+		"duree_cadavre": 8.0,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Crossbow.gltf",
+				"os": "handslot.r"
+			},
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Quiver.gltf",
+				"os": "chest"
+			}
+		],
+		"distance_abandon": 50.0,
+		"distance_min": 6.0,
+		"attaque": {
+			"effet": "projectile",
+			"vitesse_projectile": 16.0,
+			"portee": 15.0,
+			"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf",
+			"effet_visuel": ""
+		}
+	},
+	{
+		"id": "squelette_mage_feu",
+		"nom": "Squelette mage de feu",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Lance des boules de feu.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Mage.glb",
+		"orientation": 0.0,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "Spellcast_Shoot",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 50,
+		"degats": 5,
+		"cadence_attaque": 2.4,
+		"delai_impact": 0.5,
+		"portee_attaque": 12.0,
+		"distance_detection": 15.0,
+		"vitesse": 3.5,
+		"duree_reaction": 0.25,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 60.0,
+		"duree_cadavre": 8.0,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Staff.gltf",
+				"os": "handslot.r"
+			}
+		],
+		"distance_abandon": 50.0,
+		"distance_min": 6.0,
+		"attaque": {
+			"effet": "projectile",
+			"vitesse_projectile": 12.0,
+			"portee": 15.0,
+			"modele": "",
+			"effet_visuel": "res://scenes/effets/feu.tscn"
+		}
+	},
+	{
+		"id": "squelette_mage_foudre",
+		"nom": "Squelette mage de foudre",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Lance des traits de foudre, rapides.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Mage.glb",
+		"orientation": 0.0,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "Spellcast_Shoot",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 50,
+		"degats": 5,
+		"cadence_attaque": 2.4,
+		"delai_impact": 0.5,
+		"portee_attaque": 12.0,
+		"distance_detection": 15.0,
+		"vitesse": 3.5,
+		"duree_reaction": 0.25,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 60.0,
+		"duree_cadavre": 8.0,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Staff.gltf",
+				"os": "handslot.r"
+			}
+		],
+		"distance_abandon": 50.0,
+		"distance_min": 6.0,
+		"attaque": {
+			"effet": "projectile",
+			"vitesse_projectile": 18.0,
+			"portee": 15.0,
+			"modele": "",
+			"effet_visuel": "res://scenes/effets/foudre.tscn"
+		}
 	}
 ]
