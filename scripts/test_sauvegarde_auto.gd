@@ -422,7 +422,7 @@ func _tester_alerte_en_jeu() -> void:
 	Catalogue.dossier = copie
 	Catalogue.recharger()
 	var scene := await _ouvrir_scene()
-	var texte_affiche: Node = scene.find_child("Texte", true, false) if scene.has_node("AlerteDonnees") else null
+	var texte_affiche: Node = scene.get_node("AlerteDonnees").find_child("Texte", true, false) if scene.has_node("AlerteDonnees") else null
 	_verifier(
 		texte_affiche != null and texte_affiche.text.contains("objets.json") and texte_affiche.text.contains("epee"),
 		"bandeau en jeu avec le fichier et l'entrée"
