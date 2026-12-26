@@ -4,27 +4,57 @@
 		"nom": "Coup rapide",
 		"type": "physique",
 		"cout_mana": 10,
-		"delai_recharge": 0.8
+		"delai_recharge": 0.8,
+		"animation": "1H_Melee_Attack_Chop",
+		"effet": "frappe",
+		"visee": "ennemi_proche",
+		"delai_impact": 0.6,
+		"duree_action": 0.6,
+		"portee": 2.4,
+		"degats": 25
 	},
 	{
 		"id": "coup_puissant",
 		"nom": "Coup puissant",
 		"type": "physique",
 		"cout_mana": 25,
-		"delai_recharge": 4.0
+		"delai_recharge": 4.0,
+		"animation": "2H_Melee_Attack_Chop",
+		"effet": "frappe",
+		"visee": "ennemi_proche",
+		"delai_impact": 0.8,
+		"duree_action": 0.8,
+		"portee": 2.4,
+		"degats": 50
 	},
 	{
 		"id": "dash",
 		"nom": "Dash",
 		"type": "physique",
 		"cout_mana": 15,
-		"delai_recharge": 3.0
+		"delai_recharge": 3.0,
+		"animation": "Dodge_Forward",
+		"effet": "dash",
+		"visee": "devant",
+		"delai_impact": 0.0,
+		"duree_action": 0.4,
+		"distance": 4.0,
+		"duree": 0.4
 	},
 	{
 		"id": "lancer_poignards",
 		"nom": "Lancer de poignards",
 		"type": "physique",
 		"cout_mana": 20,
-		"delai_recharge": 2.0
+		"delai_recharge": 2.0,
+		"animation": "Throw",
+		"effet": "projectile",
+		"visee": "ennemi_proche",
+		"delai_impact": 0.7,
+		"duree_action": 0.7,
+		"portee": 12.0,
+		"degats": 15,
+		"vitesse_projectile": 18.0,
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf"
 	}
 ]
