@@ -70,8 +70,13 @@ le niveau (0 pour l'instant). Courbe et expérience donnée par les ennemis : **
   `niveau_monte(niveau)`.
 
 `progression_joueur.gd` (nœud `Progression` de `player.tscn`) donne, à la mort
-d'un ennemi, l'`experience_donnee` de son entrée de PNJ, et ajoute le cumul des `gain_degats` à
-`CombatJoueur.bonus_degats` (frappes et poignards). Mourir ne fait rien perdre.
+d'un ennemi, les `niveaux_donnes` et l'`experience_donnee` de son entrée de PNJ,
+et ajoute le cumul des `gain_degats` à `CombatJoueur.bonus_degats` (frappes et
+poignards). Mourir ne fait rien perdre.
+
+`gagner_niveaux(nombre)` monte directement de niveaux, avec les mêmes signaux et
+gains que l'expérience. **Provisoire** : un squelette donne 1 niveau et revient
+après 60 s, pour tester vite.
 
 ## Régénération (`regeneration.gd`)
 
@@ -307,6 +312,8 @@ identifiant.
 - `pnj.gd` (`scenes/pnj.tscn`) : base commune — modèle, animations,
   `Personnage`. Groupe `pnj`.
 - `ennemi.gd` (`scenes/ennemi.tscn`) : ajoute le combat. Groupe `ennemis`.
+- `reapparition.gd` : fait disparaître le corps puis revenir un nouvel ennemi au
+  poste de départ, quand le joueur est à 10 m ou plus.
 
 Comme `joueur.gd`, ils **composent** un `Personnage` au lieu d'en hériter.
 

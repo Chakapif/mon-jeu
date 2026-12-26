@@ -185,7 +185,10 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"distance_detection": float(p.get("distance_detection", 15.0)),
 		"vitesse": float(p.get("vitesse", 3.5)),
 		"duree_reaction": float(p.get("duree_reaction", 0.25)),
+		"niveaux_donnes": int(p.get("niveaux_donnes", 0)),
 		"experience_donnee": int(p.get("experience_donnee", 0)),
+		"reapparition": float(p.get("reapparition", 0.0)),  # secondes, 0 = jamais
+		"duree_cadavre": float(p.get("duree_cadavre", 8.0)),
 		"butin_table": p.get("butin_table", []),
 		"dialogue_id": p.get("dialogue_id", ""),
 	}
