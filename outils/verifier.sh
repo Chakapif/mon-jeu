@@ -6,13 +6,14 @@
 # Usage :
 #   outils/verifier.sh
 #
-# Elle enchaine 5 controles et s'arrete avec un code de sortie non nul des
+# Elle enchaine 6 controles et s'arrete avec un code de sortie non nul des
 # qu'un controle echoue :
 #   1. Import du projet par Godot (erreurs/avertissements comptes)
 #   2. Chargement de la scene principale (scenes/main.tscn)
 #   3. Demarrage reel du jeu pendant quelques centaines d'images
 #   4. Tous les fichiers de test "test_*.gd" trouves dans le depot
 #   5. Verification de syntaxe de tous les .gd du projet
+#   6. Invariants geometriques du monde (outils/verifier_monde.gd)
 #
 # Voir outils/README_verification.md pour le detail de chaque controle et
 # comment en ajouter un.
@@ -113,7 +114,7 @@ echo "Godot utilise : $GODOT"
 echo "Scene principale : $SCENE_PRINCIPALE"
 echo ""
 
-TOTAL_CONTROLES=5
+TOTAL_CONTROLES=6
 
 # =============================================================================
 # 1. Import du projet
@@ -256,6 +257,29 @@ else
 	verdict ECHEC "${DUREE}s, $NB_SYNTAXE_ECHOUEE fichier(s) en erreur sur ${#FICHIERS_GD[@]}"
 	echo -e "$DETAIL_SYNTAXE"
 	enregistrer_resultat 1 "$NB_SYNTAXE_ECHOUEE fichier(s) .gd en erreur de syntaxe"
+fi
+
+# =============================================================================
+# 6. Invariants geometriques du monde
+# =============================================================================
+# En cas d'erreur d'execution, le script peut ne jamais appeler quit() : d'ou
+# la limite de temps. On exige aussi sa ligne "RESUME", pour qu'un arret
+# premature ne passe pas pour un succes.
+ligne_controle 6 "$TOTAL_CONTROLES" "Invariants du monde (verifier_monde.gd)"
+DEBUT=$SECONDS
+LOG_MONDE="$DOSSIER_TMP/monde.log"
+timeout 300 "$GODOT" --headless --path "$RACINE" --script res://outils/verifier_monde.gd >"$LOG_MONDE" 2>&1
+CODE_MONDE=$?
+sans_ansi <"$LOG_MONDE" >"$LOG_MONDE.clean"
+DUREE=$((SECONDS - DEBUT))
+RESUME_MONDE="$(grep -E "^RESUME :" "$LOG_MONDE.clean" | sed 's/^RESUME : //')"
+if [[ $CODE_MONDE -eq 0 && -n "$RESUME_MONDE" ]] && ! grep -q "SCRIPT ERROR:" "$LOG_MONDE.clean"; then
+	verdict OK "${DUREE}s, ${RESUME_MONDE}"
+	enregistrer_resultat 0 ""
+else
+	verdict ECHEC "${DUREE}s, code=$CODE_MONDE, ${RESUME_MONDE:-pas de resume}"
+	grep -E -A1 "^\[ECHEC\]|SCRIPT ERROR:" "$LOG_MONDE.clean" | sed 's/^/      -> /' | head -20
+	enregistrer_resultat 1 "Invariants du monde (relancer outils/verifier_monde.gd pour le detail)"
 fi
 
 # =============================================================================
