@@ -17,7 +17,8 @@ extends Node
 ##   visee          "ennemi_proche" (se tourne vers lui) | "devant"
 ##   delai_impact   secondes entre le lancement et l'effet
 ##   duree_action   secondes pendant lesquelles aucune autre capacité ne part
-##   portee, degats (frappe, projectile)
+##   portee, degats (frappe, projectile) ; la portée d'un projectile se mesure
+##                  en 3D, il ne vise que les ennemis qu'aucun décor ne masque
 ##   distance, duree (dash)
 ##   vitesse_projectile, modele (projectile)
 ##
@@ -33,6 +34,8 @@ signal recharge_change(index: int, restant: float)
 const Projectile := preload("res://scripts/projectile.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+## Décor (couche 1) : ce qui masque un ennemi à la visée d'un projectile.
+const MASQUE_DECOR := 1
 
 @export var capacite_clic: String = "coup_rapide"
 
@@ -106,7 +109,7 @@ func lancer(id: String) -> bool:
 	_en_cours = capacite
 	_cible = null
 	if capacite.get("visee", "devant") == "ennemi_proche":
-		_cible = _ennemi_le_plus_proche(capacite.get("portee", 0.0))
+		_cible = _ennemi_le_plus_proche(capacite)
 		if _cible != null:
 			_tourner_vers(_cible.global_position - _joueur.global_position)
 	_jouer(capacite.get("animation", ""))
@@ -240,10 +243,25 @@ func _a_portee(ennemi: Node3D, portee: float) -> bool:
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < 2.0
 
 
-func _ennemi_le_plus_proche(portee: float) -> Node3D:
+# Un projectile monte et descend, mais ne traverse pas le décor ; la mêlée,
+# elle, reste limitée en hauteur.
+func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
+	var portee: float = capacite.get("portee", 0.0)
+	if capacite.get("effet", "") != "projectile":
+		return _a_portee(ennemi, portee)
+	var depart := _joueur.global_position + HAUTEUR_TIR
+	var but := ennemi.global_position + HAUTEUR_TIR
+	if depart.distance_to(but) > portee:
+		return false
+	var requete := PhysicsRayQueryParameters3D.create(
+		depart, but, MASQUE_DECOR, [_joueur.get_rid()])
+	return _joueur.get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
+
+
+func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.est_vivant() and _a_portee(ennemi, portee):
+		if ennemi.est_vivant() and _peut_viser(ennemi, capacite):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
