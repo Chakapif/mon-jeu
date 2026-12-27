@@ -23,6 +23,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
+- [ ] Souris, sur les deux cartes : fouiller ou cibler ne déplace plus le curseur ; après une rotation, il revient où il était (aussi en plein écran, avec Alt+Tab ou une fenêtre ouverte pendant l'appui)
 - [ ] Squelettes en groupe : allure quand ils se traversent (#146)
 - [ ] Sons : niveau de la musique face aux bruitages, rythme des pas, points de boucle
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
