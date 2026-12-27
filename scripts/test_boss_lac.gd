@@ -16,6 +16,7 @@ const BLOCAGE_MAX_S := 3.0
 const CONTACT := 2.0      # m entre le bord de son corps et le joueur
 const HAUTEUR_MAX := 1.5  # m au-dessus du terrain
 const Barriere := preload("res://scripts/barriere_foudre.gd")
+const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 
 ## [joueur, boss] : x et z. L'escalier va de x = 60 à la rive (x = 74), z = -104.
@@ -94,6 +95,9 @@ func _fermer_l_escalier() -> void:
 	var haut: Vector3 = _iles.to_global(_iles.trajets[0][2])
 	var vers := ((haut - bas) * Vector3(1, 0, 1)).normalized()
 	var barriere := Barriere.new()
+	barriere.largeur_passage = _iles.LARGEUR
+	barriere.profondeur = 4.0
+	barriere.calque = Calques.FEU  # elle ne retient que le joueur
 	_scene.add_child(barriere)
 	barriere.global_position = bas.lerp(haut, -bas.y / (haut.y - bas.y)) - vers
 	barriere.rotation.y = atan2(-vers.x, -vers.z)
