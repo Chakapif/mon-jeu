@@ -7,6 +7,15 @@ extends SceneTree
 var _echecs := 0
 
 
+class Espion extends Node:
+	var recus := 0
+
+	func _unhandled_input(evenement: InputEvent) -> void:
+		var clic := evenement as InputEventMouseButton
+		if clic != null and clic.pressed and clic.button_index == MOUSE_BUTTON_LEFT:
+			recus += 1
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -14,7 +23,6 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Tests du défilement des panneaux ===")
 	var joueur: Node = root.get_node("Joueur")
-	var p: Personnage = joueur.personnage
 	for i in 24:
 		joueur.inventaire.ajouter(Catalogue.lister_objets()[i % Catalogue.lister_objets().size()].id)
 	var scene: Node = load("res://scenes/main.tscn").instantiate()
@@ -80,24 +88,23 @@ func _lancer() -> void:
 	_verifier(not is_equal_approx(bras.spring_length, avant_zoom),
 		"sans panneau, la molette zoome (%.2f -> %.2f)" % [avant_zoom, bras.spring_length])
 
+	# Un clic entre deux cases ne doit pas traverser vers le monde (caméra,
+	# ciblage) : l'espion ne voit que ce que l'interface n'a pas pris.
+	var espion := Espion.new()
+	root.add_child(espion)
 	for paire in [[hud.emplacements_sorts[0], hud.emplacements_sorts[1]], [hud.bouton_journal, hud.bouton_sac]]:
 		var gauche: Rect2 = paire[0].get_global_rect()
 		var droite: Rect2 = paire[1].get_global_rect()
 		var entre := Vector2((gauche.end.x + droite.position.x) / 2.0, gauche.get_center().y)
-		for i in 90:
-			await physics_frame
-		var mana := p.obtenir_mana()
+		espion.recus = 0
 		await _cliquer(entre, MOUSE_BUTTON_LEFT)
-		for i in 10:
-			await physics_frame
-		_verifier(p.obtenir_mana() == mana,
-			"clic entre %s et %s : mana %d -> %d" % [paire[0].name, paire[1].name, mana, p.obtenir_mana()])
-	for i in 90:
-		await physics_frame
-	var mana_libre := p.obtenir_mana()
+		await _images()
+		_verifier(espion.recus == 0, "clic entre %s et %s : retenu" % [paire[0].name, paire[1].name])
+	espion.recus = 0
 	await _cliquer(Vector2(640, 300), MOUSE_BUTTON_LEFT)
 	await _images()
-	_verifier(p.obtenir_mana() < mana_libre, "clic dans le monde : attaque toujours")
+	_verifier(espion.recus == 1, "clic dans le monde : il passe toujours")
+	espion.free()
 
 	scene.free()
 	print("=== %d échec(s) ===" % _echecs)
