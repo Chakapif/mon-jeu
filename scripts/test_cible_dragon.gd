@@ -31,12 +31,12 @@ func _lancer() -> void:
 	_ciblage = _joueur.get_node("Ciblage")
 	_scene.add_child(_camera)
 	await _attendre(1.0)
-	_dragon = get_first_node_in_group("dragon_combat")
 	_attaques = get_first_node_in_group("dragon_attaques")
 	# Sur la carte d'essai il n'est pas là avant la manche 10 : on le présente.
 	await get_first_node_in_group("evenement_manche")._presenter("dragon_volant", true)
 	await _attendre(1.0)
 	_attaques.reprendre(100000.0)
+	_dragon = get_first_node_in_group("evenement_manche")._acteur("dragon_volant").get_node("Combat")
 	# La portée de la boule de feu vient des données (40 m avec les réglages de
 	# classe) ; on la pose ici tant qu'ils ne sont pas fusionnés.
 	Catalogue.obtenir_capacite("boule_de_feu")["portee"] = 40.0
