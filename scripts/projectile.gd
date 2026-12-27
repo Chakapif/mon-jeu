@@ -109,13 +109,14 @@ func _frapper(touche: Node, point: Vector3) -> void:
 ## Une ligne de journal par sort. [param touches] : [nœud, dégâts, distance au
 ## point d'impact].
 static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
-	var journal := arbre.root.get_node_or_null("Debug")
+	var debug := arbre.root.get_node_or_null("Debug")
+	var journal: Node = debug.module("log") if debug != null else null
 	if nom == "" or journal == null:
 		return
 	var liste := PackedStringArray()
 	for t in touches:
 		liste.append("%s %d à %.1f m" % [t[0].name, t[1], t[2]])
-	journal.info("SORT", "%s : cible %s ; touchés : %s" % [nom,
+	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
 		vise.name if is_instance_valid(vise) else "aucune",
 		", ".join(liste) if not liste.is_empty() else "personne"])
 
