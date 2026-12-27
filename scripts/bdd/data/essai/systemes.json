@@ -1,5 +1,6 @@
 {
 	"bois": true,
+	"auto_attaque_joueur": true,
 	"clic_gauche_cible": true,
 	"niveaux_perdus_a_la_mort": true,
 	"terminal": true,

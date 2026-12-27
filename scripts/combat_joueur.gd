@@ -68,6 +68,7 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
+const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -103,6 +104,10 @@ func _ready() -> void:
 
 	# Différé : le reste de la scène (Knight) doit être prêt.
 	_preparer_animation.call_deferred()
+	if Catalogue.systeme_actif("auto_attaque_joueur"):
+		var automatique := CoupAutomatique.new()
+		automatique.name = "CoupAutomatique"
+		add_child(automatique)
 
 
 func _preparer_animation() -> void:
