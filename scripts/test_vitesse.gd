@@ -4,10 +4,10 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue.
 
 const IMAGE := 1.0 / 60.0
-## [scène, course du joueur, course des squelettes, cadence des animations]
+## [scène, course du joueur, course des squelettes, cadence des animations, dash]
 const CARTES := [
-	["res://scenes/main.tscn", 5.0, 3.5, 1.0],
-	["res://scenes/essai.tscn", 10.0, 7.0, 2.0],
+	["res://scenes/main.tscn", 5.0, 3.5, 1.0, 4.0],
+	["res://scenes/essai.tscn", 10.0, 7.0, 2.0, 6.0],
 ]
 const PLAINE := Vector3(30, 0, -20)
 
@@ -144,6 +144,14 @@ func _tester_joueur() -> void:
 	_verifier(vitesse_dash >= _joueur.vitesse * 1.5,
 		"dash : %.1f m en %.2f s, %.1f m/s contre %.1f m/s en courant" % [
 			dash["distance"], dash["duree"], vitesse_dash, _joueur.vitesse])
+	_joueur.global_position = _sol(PLAINE)
+	await _images(20)
+	var avant_dash := _joueur.global_position
+	_joueur.get_node("CombatJoueur").lancer("dash")
+	await _images(50)
+	var longueur := _plat(_joueur.global_position - avant_dash)
+	_verifier(absf(longueur - float(_carte[4])) < 0.1,
+		"dash mesuré : %.2f m, attendu %.1f" % [longueur, _carte[4]])
 	await _images(20)
 	var haut := _joueur.global_position.y
 	var sommet := haut

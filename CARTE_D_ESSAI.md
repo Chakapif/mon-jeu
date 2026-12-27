@@ -60,10 +60,10 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#157](https://github.com/Chakapif/mon-jeu/issues/157))
 
-Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
+Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
 
 - **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac.
-- **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis prendre un squelette pour cible ; 1 pour le tir puissant.
+- **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
 - **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -80,16 +80,17 @@ Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le 
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-L'arme du héros frappe seule la cible à portée et devant lui.
+Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et devant lui : toutes les secondes à l'épée, toutes les 2 secondes à l'arc et à l'arbalète. Choisir une cible (clic gauche ou Tab) ne lance pas l'attaque.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : S'approcher d'un squelette et le prendre pour cible.
+- **Comment l'essayer** : S'approcher d'un squelette et faire un clic droit dessus, ou lui lancer un coup, un tir ou des poignards. Échap, ou un clic dans le vide, arrête l'attaque.
 - **Pour le mettre dans le jeu** : Mettre "auto_attaque_joueur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Dégâts du coup au niveau 1 | 50 | 50 | `scripts/bdd/data/reglages.json` |
-| Secondes entre deux coups | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
 
 ## Barre d'objets
 
@@ -128,7 +129,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
 
 - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
-- **Comment l'essayer** : Clic droit sur le dragon pour le désigner, puis touches 1 à 6 pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
+- **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -179,7 +180,7 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
 
-Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.
+Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic droit choisit et attaque.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se placer face à des squelettes et appuyer sur Tab.
@@ -203,7 +204,7 @@ La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon ve
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
 
-Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâche.
+Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le vide, il la lâche.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
@@ -446,15 +447,18 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Plus de squelettes devant la porte, le long des murs ni près du départ.
+Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur vers l'ouest, où ils sont.
 
 - **Où** : Autour du château.
-- **Comment l'essayer** : Sortir du château par la porte.
-- **Pour le mettre dans le jeu** : Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json.
+- **Comment l'essayer** : Sortir du château par la porte ; parler à Maëlle, près du départ.
+- **Pour le mettre dans le jeu** : Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json, et les phrases de essai/quetes.json dans scripts/bdd/data/quetes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ? | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Reviens quand tu en auras abattu dix. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -593,16 +597,17 @@ La vie des boss et des monstres suit le niveau et l'arme, pour que les combats g
 
 **État** : jouable (suivi : [#2](https://github.com/Chakapif/mon-jeu/issues/2))
 
-Le joueur et les squelettes vont deux fois plus vite, le dash suit.
+Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plus loin.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Courir, puis se faire poursuivre par un squelette.
+- **Comment l'essayer** : Courir, faire un dash, puis se faire poursuivre par un squelette.
 - **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ dans les fichiers communs, puis les enlever de essai/.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Vitesse du joueur (m/s) | 5 | 10 | `scripts/bdd/data/reglages.json` |
-| Durée du dash (s) | 0.4 | 0.2 | `scripts/bdd/data/capacites.json` |
+| Longueur du dash (m) | 4 | 6 | `scripts/bdd/data/capacites.json` |
+| Durée du dash (s) | 0.4 | 0.3 | `scripts/bdd/data/capacites.json` |
 | Vitesse du squelette guerrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette à hache (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette bretteur (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
@@ -615,7 +620,7 @@ Le joueur et les squelettes vont deux fois plus vite, le dash suit.
 
 **État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
-Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Pas d'attaque ni de sort en vol.
+Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol.
 
 - **Où** : Près du départ : l'anneau bleu.
 - **Comment l'essayer** : Marcher dans l'anneau ; touches de course ou caméra pour tourner ; Espace pour lâcher.
@@ -623,6 +628,7 @@ Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'alti
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Hauteur du saut (m) | 12 | 12 | `scripts/bdd/data/vol.json` |
+| Hauteur du saut au départ : 36 m (reglages_propres du nœud) | voir le fichier | voir le fichier | `scenes/essais/tremplin.tscn` |
+| Hauteur du saut des autres tremplins (m) | 12 | 12 | `scripts/bdd/data/vol.json` |
 | Vitesse en vol (m/s) | 20 | 20 | `scripts/bdd/data/vol.json` |
 | Descente (m par seconde) | 4 | 4 | `scripts/bdd/data/vol.json` |
