@@ -46,6 +46,7 @@ func _lancer() -> void:
 	await _tester_squelette_dessous(5.0)
 	_compter()
 	await _tester_carte_essai()
+	await _tester_apparition()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -406,6 +407,53 @@ func _tester_carte_essai() -> void:
 	Input.action_release("avancer")
 	_verifier(_joueur.global_position.y > sommet + 8.0 and vol.actif(),
 		"carte d'essai : le tremplin lance le vol (%.0f m au-dessus du sommet)" % (_joueur.global_position.y - sommet))
+
+
+## Les îles surgissent pendant la partie, sans figer l'image ni coincer un
+## joueur qui se trouve là où l'escalier apparaît.
+func _tester_apparition() -> void:
+	_scene.free()
+	_scene = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_scene)
+	_joueur = _scene.get_node("Player")
+	_pivot = _joueur.get_node("CameraPivot")
+	for nom in ["Ennemis", "BulleEnnemis"]:
+		_scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
+	_iles = load("res://scenes/essais/iles_volantes.tscn").instantiate()
+	_iles.au_chargement = false
+	_scene.add_child(_iles)
+	for i in 30:
+		await physics_frame
+	_verifier(_iles.find_children("*", "GeometryInstance3D", true, false).is_empty()
+		and get_nodes_in_group("obstacles_volants").is_empty(), "avant l'appel : aucune île")
+	var coinces: Array = []
+	for x in [62.0, 68.0, 76.0]:
+		if x > 62.0:
+			_iles.free()
+			_iles = load("res://scenes/essais/iles_volantes.tscn").instantiate()
+			_iles.au_chargement = false
+			_scene.add_child(_iles)
+		_joueur.global_position = Vector3(x, _sol(Vector3(x, 0, -104)) + 0.1, -104)
+		_joueur.velocity = Vector3.ZERO
+		for i in 10:
+			await physics_frame
+		var pire := 0
+		var etapes := 0
+		var total := Time.get_ticks_usec()
+		var avant := total
+		_iles.faire_surgir()
+		pire = Time.get_ticks_usec() - avant
+		while not _iles.presentes:
+			avant = Time.get_ticks_usec()
+			await process_frame
+			pire = maxi(pire, Time.get_ticks_usec() - avant)
+			etapes += 1
+		print("apparition : %d images, %.0f ms en tout, image la plus longue %.1f ms" % [
+			etapes, (Time.get_ticks_usec() - total) / 1000.0, pire / 1000.0])
+		if not await _peut_repartir(_joueur.global_position):
+			coinces.append(x)
+	_verifier(coinces.is_empty(), "joueur à l'emplacement de l'escalier quand il surgit : jamais coincé %s" % [coinces])
+	_verifier(get_nodes_in_group("obstacles_volants").size() == _iles.positions.size(), "après l'appel : toutes les îles sont là")
 
 
 func _compter() -> void:

@@ -15,6 +15,15 @@ extends Node3D
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
+## Les îles sont entièrement là.
+signal surgies
+
+var presentes := false
+var _lance := false
+var _modeles := {}  # nom -> maillage
+
+## Faux : les îles n'apparaissent qu'à l'appel de faire_surgir().
+@export var au_chargement := true
 ## Une île par ligne : (centre x, centre z, hauteur du sol, rayon).
 ## La dernière est le sommet. Le dessous d'une île descend jusqu'à 7 m plus bas.
 @export var positions: Array[Vector4] = []
@@ -58,25 +67,63 @@ var _corps: Array[StaticBody3D] = []  # ajoutés après la carte des chemins
 func _ready() -> void:
 	_matiere.vertex_color_use_as_albedo = true
 	_matiere.roughness = 0.9
+	# Les modèles sont lus tout de suite, pour ne rien charger à l'apparition.
+	for nom: String in ARBRES + ROCHERS + BUISSONS:
+		_modeles[nom] = _lire_mesh(nom)
+	if au_chargement:
+		_lance = true
+		_construire(false)
+
+
+## Fait apparaître les îles pendant la partie (scène réglée avec
+## "au_chargement" à faux) : une étape par image, pour ne pas figer le jeu.
+## Le signal "surgies" annonce la fin. Sans effet si elles sont déjà là.
+func faire_surgir() -> void:
+	if _lance:
+		return
+	_lance = true
+	_construire(true)
+
+
+func _construire(par_etapes: bool) -> void:
+	# La carte des chemins doit avoir lu la scène avant les collisions.
+	Navigation.pour(self)
 	trajets = _calculer_trajets()
 	for i in positions.size():
+		if par_etapes:
+			_ajouter_collisions()
+			await get_tree().process_frame
 		_construire_ile(i)
+	if par_etapes:
+		_ajouter_collisions()
+		await get_tree().process_frame
 	_construire_ponts()
+	if par_etapes:
+		_ajouter_collisions()
+		await get_tree().process_frame
 	_placer_vegetation()
 	if not positions.is_empty():
 		_placer_repere()
-	Navigation.pour(self)
-	_ajouter_collisions.call_deferred()
+	if par_etapes:
+		_terminer()
+	else:
+		_terminer.call_deferred()
+
+
+func _terminer() -> void:
+	_ajouter_collisions()
+	if tremplin != null:
+		var noeud: Node3D = tremplin.instantiate()
+		noeud.transform = get_node("EmplacementTremplin").transform
+		add_child(noeud)
+	presentes = true
+	surgies.emit()
 
 
 func _ajouter_collisions() -> void:
 	for corps in _corps:
 		add_child(corps)
 	_corps.clear()
-	if tremplin != null:
-		var noeud: Node3D = tremplin.instantiate()
-		noeud.transform = get_node("EmplacementTremplin").transform
-		add_child(noeud)
 
 
 func _exit_tree() -> void:
@@ -302,7 +349,7 @@ func _plancher(a: Vector3, b: Vector3, cote: Vector3) -> void:
 
 # --- Arbres et rochers ----------------------------------------------------------
 
-func _mesh_de(nom: String) -> Mesh:
+func _lire_mesh(nom: String) -> Mesh:
 	var modele := (load(DOSSIER + nom + "_Color1.gltf") as PackedScene).instantiate()
 	var trouves := modele.find_children("*", "MeshInstance3D", true, false)
 	var mesh: Mesh = (modele as MeshInstance3D).mesh if trouves.is_empty() else (trouves[0] as MeshInstance3D).mesh
@@ -370,7 +417,7 @@ func _placer_vegetation() -> void:
 	for nom: String in plantations:
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = _mesh_de(nom)
+		multimesh.mesh = _modeles[nom]
 		multimesh.instance_count = plantations[nom].size()
 		for k in plantations[nom].size():
 			multimesh.set_instance_transform(k, plantations[nom][k])
