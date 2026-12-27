@@ -1,0 +1,5 @@
+[
+	{ "id": "depart", "nom": "Départ", "x": 0.0, "z": 0.0 },
+	{ "id": "gaspard", "nom": "Gaspard, le marchand", "x": 62.0, "z": -6.0 },
+	{ "id": "lac", "nom": "Au bord du lac", "x": 58.0, "z": -104.0 }
+]

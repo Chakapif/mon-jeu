@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="1_ennemi"]
+[ext_resource type="Script" path="res://scripts/mannequin.gd" id="2_mannequin"]
+
+[node name="Mannequin" instance=ExtResource("1_ennemi")]
+script = ExtResource("2_mannequin")
+id_pnj = "mannequin"
