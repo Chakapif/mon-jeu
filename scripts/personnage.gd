@@ -224,9 +224,15 @@ func definir_pv(valeur: int) -> void:
 	pv_change.emit(_points_de_vie, _points_de_vie_max)
 
 
+## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
+var invulnerable := false
+
+
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
+	if delta < 0 and invulnerable:
+		return
 	definir_pv(_points_de_vie + delta)
 
 

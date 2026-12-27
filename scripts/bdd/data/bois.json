@@ -1,0 +1,16 @@
+{
+	"_provisoire": "coupe des arbres, à ajuster en jouant (choix du game designer)",
+	"portee": 1.6,
+	"coups": 5,
+	"duree_coup": 0.9,
+	"delai_impact": 0.45,
+	"buches_par_metre": 0.4,
+	"buches_min": 2,
+	"buches_max": 6,
+	"duree_chute": 1.5,
+	"duree_au_sol": 2.5,
+	"duree_fumee": 1.6,
+	"repousse": 180.0,
+	"rayon_souche_par_echelle": 0.22,
+	"hauteur_souche": 0.6
+}

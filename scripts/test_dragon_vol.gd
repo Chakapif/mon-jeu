@@ -34,6 +34,8 @@ func _lancer() -> void:
 	var haut := suiveur.global_position.y - joueur.global_position.y
 	_verifier(haut >= 25.0, "à %.1f m au-dessus du joueur après 10 s" % haut)
 
+	await _ailes(dragon, lecteur)
+
 	# Le joueur va devant le château : le cercle le suit et passe par-dessus.
 	joueur.global_position = Vector3(60.0, 1.0, -10.0)
 	var au_dessus := 0.0
@@ -57,6 +59,39 @@ func _lancer() -> void:
 			"il passe au-dessus du château sans le toucher (à %.1f m)" % au_dessus)
 	print("=== %d vérifications, %d échec(s) ===" % [_nb_tests, _nb_echecs])
 	quit(1 if _nb_echecs > 0 else 0)
+
+
+# Sur 60 s : l'os le plus loin sur le côté (le bout d'une aile) par rapport au corps.
+func _ailes(dragon: Path3D, lecteur: AnimationPlayer) -> void:
+	var os: Skeleton3D = dragon.find_children("*", "Skeleton3D", true, false)[0]
+	var bout := 0
+	for i in os.get_bone_count():
+		if absf(os.get_bone_global_rest(i).origin.x) > absf(os.get_bone_global_rest(bout).origin.x):
+			bout = i
+	var suiveur: Node3D = dragon.get_child(0)
+	var vitesses := PackedFloat32Array()
+	var clips := {}
+	var avant := Vector3.INF
+	for i in 60 * 60:
+		await physics_frame
+		await process_frame
+		var ici := suiveur.to_local(os.to_global(os.get_bone_global_pose(bout).origin))
+		if avant.is_finite():
+			vitesses.append(ici.distance_to(avant) * 60.0)
+		avant = ici
+		clips[lecteur.current_animation] = true
+	var rapide := 0.0
+	for v in vitesses:
+		rapide = maxf(rapide, v)
+	var lent := 0
+	var plus_long := 0
+	for v in vitesses:
+		lent = lent + 1 if v < rapide * 0.25 else 0
+		plus_long = maxi(plus_long, lent)
+	print("     bout d'aile : %.1f m/s au plus ; presque immobile %.2f s d'affilée au plus"
+			% [rapide, plus_long / 60.0])
+	_verifier(clips.size() == 1 and clips.has("vol"), "60 s sans quitter le battement %s" % [clips.keys()])
+	_verifier(plus_long / 60.0 < 0.5, "les ailes ne s'arrêtent jamais")
 
 
 func _secondes(duree: float) -> void:

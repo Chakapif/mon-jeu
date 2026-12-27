@@ -4,17 +4,19 @@ extends Node3D
 ## =========================================================================
 ## Créé par combat_joueur.gd (joueur) ou ennemi.gd (tireur), qui remplit les
 ## variables ci-dessous avec les données de l'attaque. Il s'arrête au premier
-## obstacle, blesse celui-ci (ennemi ou joueur), et disparaît au bout de sa
-## portée.
+## obstacle, blesse celui-ci s'il sait encaisser (ennemi ou joueur), et
+## disparaît au bout de sa portée. Il file droit : on l'esquive en bougeant.
 
-## Tir du joueur : décor (couche 1) et ennemis (couche 2).
-const MASQUE := 3
-## Tir d'un ennemi : décor et joueur (couche 1). Il traverse les ennemis.
-const MASQUE_ENNEMI := 1
+const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
 signal arrive(point: Vector3)
+
+## Tir du joueur : décor, arbres et personnages.
+const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
+## Tir d'un ennemi : décor (le joueur y est) et arbres. Il traverse les ennemis.
+const MASQUE_ENNEMI := Calques.OBSTACLES
 
 var direction := Vector3.FORWARD
 var vitesse := 0.0
@@ -22,9 +24,9 @@ var portee := 0.0
 var degats := 0
 var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
-var masque := MASQUE
+var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
-var chemin_effet := ""  # scène d'effet qui suit le projectile (feu...)
+var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
 var rayon_explosion := 0.0
 var degats_explosion := 0
@@ -45,6 +47,8 @@ func _ready() -> void:
 		var modele := (load(chemin_modele) as PackedScene).instantiate() as Node3D
 		modele.rotation.x = -PI / 2.0  # lame du modèle vers +Y -> vers l'avant
 		add_child(modele)
+	# Orienté après son entrée dans la scène : ne pas glisser depuis avant.
+	reset_physics_interpolation()
 	if chemin_effet != "" and ResourceLoader.exists(chemin_effet):
 		add_child((load(chemin_effet) as PackedScene).instantiate())
 	elif rayon_explosion > 0.0:

@@ -21,6 +21,7 @@ const COULEUR_ENNEMI := Color(0.95, 0.08, 0.08)
 const COULEUR_PNJ := Color(0.10, 1.00, 0.25)
 const COULEUR_JOUEUR := Color(1.00, 0.88, 0.15)
 const COULEUR_QUETE := Color(1.00, 0.85, 0.10)
+const COULEUR_BOSS_NEUTRE := Color(0.95, 0.90, 0.70)
 const COULEUR_SOMBRE := Color(0.05, 0.05, 0.06)
 const COULEUR_HORS_MONDE := Color(0.08, 0.10, 0.12)
 const SYMBOLES_QUETE := {"a_donner": "!", "a_rendre": "?"}
@@ -108,7 +109,12 @@ func reperes() -> Array[Dictionary]:
 		return liste
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi is Node3D and not (ennemi.has_method("est_vivant") and not ennemi.est_vivant()):
-			_ajouter(liste, zone, "ennemi", au_sol(ennemi))
+			if ennemi.is_in_group("hors_carte"):
+				continue
+			if ennemi.is_in_group("boss"):
+				_ajouter(liste, zone, "boss", au_sol(ennemi), "neutre" if ennemi.est_neutre() else "")
+			else:
+				_ajouter(liste, zone, "ennemi", au_sol(ennemi))
 	if montrer_postes:
 		_ajouter_postes(liste, zone)
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
@@ -162,6 +168,10 @@ func _draw() -> void:
 				_ecrire_nom(p - Vector2(0.0, 18.0), "Lac")
 			"ennemi":
 				_dessiner_point(p, COULEUR_ENNEMI)
+			"boss":
+				_dessiner_crane(p, COULEUR_BOSS_NEUTRE if repere["symbole"] == "neutre" else COULEUR_ENNEMI)
+				if noms_des_lieux:
+					_ecrire_nom(p, "Dragon")
 			"pnj":
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":
@@ -231,6 +241,17 @@ func _dessiner_chateau(p: Vector2) -> void:
 			Vector2(7, -6), Vector2(7, 6)]:
 		tour.append(p + q)
 	_forme(tour, Color.WHITE)
+
+
+## Un crâne : la tête, la mâchoire, deux orbites.
+func _dessiner_crane(p: Vector2, couleur: Color) -> void:
+	draw_circle(p + Vector2(0, -1), 8.0, COULEUR_SOMBRE)
+	draw_rect(Rect2(p + Vector2(-5.5, 2), Vector2(11, 8)), COULEUR_SOMBRE)
+	draw_circle(p + Vector2(0, -1), 6.5, couleur)
+	draw_rect(Rect2(p + Vector2(-4, 3), Vector2(8, 5.5)), couleur)
+	for x in [-2.8, 2.8]:
+		draw_circle(p + Vector2(x, -0.5), 2.0, COULEUR_SOMBRE)
+	draw_line(p + Vector2(0, 5), p + Vector2(0, 8.5), COULEUR_SOMBRE, 1.2)
 
 
 ## Un losange clair.

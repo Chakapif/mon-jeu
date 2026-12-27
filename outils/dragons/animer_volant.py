@@ -79,7 +79,7 @@ def soulever(g, pose, metres):
 def phase_lourde(t):
     """Angle du battement : la descente (la poussee) est plus rapide."""
     u = 2 * np.pi * t / BATTEMENT
-    return u + 0.35 * np.sin(u)
+    return u + 0.15 * np.sin(u)
 
 
 def fabriquer(source, sortie):
