@@ -165,6 +165,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]
 	noeud.position = to_local(lieu)
+	noeud.set_meta("origine", "île %d" % ile)  # fichier de partie
 	add_child(noeud)
 	# La vie suit ce que le joueur peut faire : un combat dure toujours autant.
 	if Catalogue.systeme_actif("vie_selon_niveau"):

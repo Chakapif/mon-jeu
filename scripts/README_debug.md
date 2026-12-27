@@ -1,9 +1,10 @@
 # Outils de debug — contrat du bootstrap
 
 Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
-et ses trois modules :
+et ses quatre modules :
 
 - `scripts/debug_log.gd` — journalisation
+- `scripts/debug_ennemis.gd` — qui apparaît, qui meurt
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
@@ -18,7 +19,7 @@ fichier, pas de `static` qui s'exécute à l'import) — tout doit passer par
 
 ## Comment `Debug` charge un module
 
-Pour chaque module, dans l'ordre : journalisation, puis banc d'essai (si
+Pour chaque module, dans l'ordre : journalisation et ennemis, puis banc d'essai (si
 `--bench`), puis pilotage (si `--agent-port=` ou `--scenario=`) :
 
 1. `ResourceLoader.exists(chemin)` — si faux, le module est signalé absent
@@ -33,6 +34,7 @@ Pour chaque module, dans l'ordre : journalisation, puis banc d'essai (si
    Sinon le module est signalé invalide et ignoré.
 4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
    - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
+   - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
    - `bench.gd` → nœud nommé `DebugBench`, clé `"bench"`
    - `debug_agent.gd` → nœud nommé `DebugAgent`, clé `"agent"`
 
@@ -206,17 +208,41 @@ get_node("/root/Debug").noter_objet("rangé", cle, quantite, "dans le coffre per
 get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
 ```
 
-La première donne `[INFO] [butin] jeté : Épée (rare, niveau 1) ×1`. Sans
-`--debug`, ces appels ne font rien.
+La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`. Sans `--debug`,
+ces appels ne font rien.
 
 | Catégorie | Lignes |
 |---|---|
-| `[butin]` | ramassé (avec sa provenance), reçu, coupé (bois), bu, équipé, retiré, perdu |
-| `[marchand]` | acheté, vendu, racheté, avec le prix total |
+| `[ennemi]` | apparu (vie, arme, position, d'où il vient), mort (position, ce qui l'a tué) |
+| `[butin]` | ramassé (sur qui, où), reçu, coupé (bois), bu, équipé, retiré, perdu |
+| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
-| `[combat]` | boss vaincu, mort du joueur (et le détail des combats) |
+| `[combat]` | mort du joueur (et le détail des combats) |
 | `[vagues]` | vague finie |
+
+### Un seul identifiant pour suivre un ennemi
+
+`Debug.id_de(noeud)` dit lequel exactement : l'identifiant de la table, puis un
+numéro qui ne sert qu'une fois par lancement du jeu. `Debug.id_et_lieu(noeud)`
+ajoute sa position. Chercher `#37` suffit à retrouver toute son histoire :
+
+```
+[ennemi] apparu : squelette_guerrier#37, vie 75, arme Skeleton_Blade + Skeleton_Shield_Large_A, en (12.0, 0.0, -30.5), vague 3
+[combat] sort coup_rapide : cible squelette_guerrier#37 ; touchés : squelette_guerrier#37 20 à 1.4 m
+[ennemi] mort : squelette_guerrier#37 en (12.4, 0.0, -31.0), par coup_rapide
+[butin] ramassé : epee:rare (Épée) ×1, sur squelette_guerrier#37 en (12.4, 0.0, -31.0)
+```
+
+- Un ennemi qui réapparaît est un nouvel ennemi : nouveau numéro. Sorti de la
+  bulle puis revenu, c'est le même.
+- Un boss relevé par le sorcier garde son numéro : sa mort n'est écrite qu'à la
+  vraie fin.
+- Les coffres ont aussi un numéro (`coffre#4`), pas les PNJ amicaux (`pnj_marchand`).
+- Qui crée un ennemi peut dire d'où il vient, avant `add_child` :
+  `ennemi.set_meta("origine", "vague 3")`. Sinon : « poste » et son nom.
+- Un nouveau coup du joueur s'annonce juste avant de blesser :
+  `Debug.annoncer_coup("boule_de_feu")`, pour que la mort dise ce qui a tué.
 
 Test : `scripts/test_fichier_de_partie.gd`.
 

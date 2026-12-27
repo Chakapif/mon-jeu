@@ -118,6 +118,7 @@ func _ready() -> void:
 
 func _creer_la_cible() -> void:
 	cible = Cible.new(reglages)
+	cible.set_meta("origine", "en vol")  # fichier de partie
 	cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 	cible.mort.connect(_mourir)
 	cible.coup_dans_le_vide.connect(_dire_qu_il_faut_voler)
@@ -535,7 +536,7 @@ func _regler_la_vie() -> void:
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
 func _noter(quoi: String) -> void:
-	_attaques._journal("dragon vert %s ; vie %d/%d, joueur %s" % [quoi,
+	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [get_node("/root/Debug").id_de(cible), quoi,
 			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),
 			"en vol" if en_vol_de_combat() else "au sol"])
 
@@ -627,7 +628,7 @@ func _s_ecraser() -> void:
 	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
 	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
 	get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
-		Butin.texte_monnaie(montant), cible.personnage.obtenir_nom()])
+		Butin.texte_monnaie(montant), get_node("/root/Debug").id_et_lieu(cible)])
 	var messages := get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [cible.personnage.obtenir_nom(),

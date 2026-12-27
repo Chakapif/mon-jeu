@@ -253,6 +253,7 @@ func appeler(id_pnj: String) -> Node3D:
 	var ennemi: Node3D = (load(ENNEMI) as PackedScene).instantiate()
 	ennemi.id_pnj = id_pnj
 	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
+	ennemi.set_meta("origine", "panneau F1")
 	var corps := _corps()
 	var devant: Vector3 = -corps.get_node("Knight").global_basis.z
 	var point := corps.global_position - devant.normalized() * 8.0

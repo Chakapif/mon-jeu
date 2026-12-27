@@ -205,6 +205,7 @@ func _creer_le_suivant() -> void:
 	var rapide: bool = _rapides.pop_front()
 	ennemi.position = lieu
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0

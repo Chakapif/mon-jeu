@@ -177,8 +177,8 @@ func fouiller(corps: Node3D) -> bool:
 	var cle := Butin.cle(trouve["id"], trouve["rarete"])
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
-	var source: String = "dans un coffre" if corps.is_in_group("coffres") \
-		else "sur " + corps.personnage.obtenir_nom()
+	var source: String = ("dans " if corps.is_in_group("coffres") else "sur ") \
+		+ get_node("/root/Debug").id_et_lieu(corps)
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
 		_donnees.inventaire.gagner_pieces(quantite)
 		var quoi := "Lingot d'or : + " if trouve["id"] == Butin.LINGOT else "+ "

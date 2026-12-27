@@ -103,7 +103,7 @@ func _reprendre(cle: String, rang: int) -> void:
 # Fichier de partie : rien à l'écran.
 func _noter(quoi: String, cle: String, quantite: int, prix: int) -> void:
 	get_node("/root/Debug").noter_objet(quoi, cle, quantite,
-		"pour " + Butin.texte_monnaie(prix), "marchand")
+		"chez %s, pour %s" % [get_node("/root/Debug").id_de(_pnj), Butin.texte_monnaie(prix)], "marchand")
 
 
 # Renvoie vrai si l'échange a eu lieu.

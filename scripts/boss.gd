@@ -869,9 +869,8 @@ func _journal(message: String) -> void:
 		return
 	var debug := get_node_or_null("/root/Debug")
 	if debug != null and debug.module("log") != null:
-		debug.module("log").info("combat", "Boss %s : %s, en (%.1f, %.1f, %.1f)" % [
-			personnage.obtenir_nom(), message,
-			global_position.x, global_position.y, global_position.z])
+		debug.module("log").info("combat", "Boss %s : %s, en %s" % [
+			debug.id_de(self), message, debug.lieu(global_position)])
 
 
 func _noter_attaque(type: String, touche: bool) -> void:
@@ -903,7 +902,7 @@ func _recompenser() -> void:
 	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
 	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
 	get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
-		Butin.texte_monnaie(montant), personnage.obtenir_nom()])
+		Butin.texte_monnaie(montant), get_node("/root/Debug").id_et_lieu(self)])
 	var messages := get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [personnage.obtenir_nom(),

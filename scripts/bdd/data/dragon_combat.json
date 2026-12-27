@@ -1,5 +1,6 @@
 {
 	"_lisez_moi": "Vie et butin du dragon volant. Valeurs provisoires (issue 131) : le game designer tranche.",
+	"id": "dragon_volant",
 	"nom": "Dragon vert",
 	"famille": "dragon",
 	"niveau": 10,

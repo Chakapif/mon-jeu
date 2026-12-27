@@ -9,7 +9,7 @@ extends Node
 ##   - sa mort compte pour les quêtes en cours, d'après sa famille ;
 ##   - le bonus de dégâts du niveau est ajouté à l'attaque du joueur ;
 ##   - le fichier de partie (debug.gd) reçoit les gains, les montées de niveau, les
-##     quêtes rendues, les boss vaincus, les morts du joueur et ce qu'elles coûtent.
+##     quêtes rendues, les morts du joueur et ce qu'elles coûtent.
 ##
 ## Il observe le signal pv_change du Personnage de chaque ennemi : ennemi.gd
 ## ne distribue rien lui-même.
@@ -67,8 +67,6 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
 	if ennemi != null and ennemi.get("retenir_mort") == true:
 		return  # mort en sursis : rien n'est donné avant achever()
 	_ennemis_comptes[id_ennemi] = true
-	if ennemi != null and (ennemi.is_in_group("boss") or ennemi.is_in_group("dragons_volants")):
-		_journaliser("boss vaincu : %s" % ennemi.personnage.obtenir_nom(), "combat")
 	_personnage.gagner_niveaux(niveaux)
 	_personnage.ajouter_experience(experience)
 	get_node("/root/Joueur").quetes.noter_mort(famille)

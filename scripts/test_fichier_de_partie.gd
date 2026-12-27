@@ -6,13 +6,15 @@ extends SceneTree
 ## Le vrai module de journal écrit un vrai fichier, relu après chaque geste.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 ## Du reste du journal (combat, images...), seules ces lignes sont comparées.
 const SUIVIES := ["[butin] ", "[marchand] ", "[quete] ", "[vagues] ",
-	"[progression] niveau", "[combat] mort du joueur", "[combat] boss vaincu"]
+	"[ennemi] ", "[progression] niveau", "[combat] mort du joueur"]
 
 var _nb := 0
 var _echecs := 0
 var _journal: Node
+var _debug: Node
 var _lues := 0  # lignes du fichier déjà comparées
 var _joueur: Node
 var _sac: Inventaire
@@ -29,13 +31,19 @@ func _lancer() -> void:
 	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
 	_journal.verbosite = "minimal"
 	root.add_child(_journal)
-	root.get_node("Debug")._modules["log"] = _journal
+	_debug = root.get_node("Debug")
+	_debug._modules["log"] = _journal
+	var ennemis: Node = load("res://scripts/debug_ennemis.gd").new()
+	root.add_child(ennemis)
+	_debug._modules["ennemis"] = ennemis
 	for carte in ["jeu", "essai"]:
 		print("\n-- Carte : %s --" % carte)
 		_joueur.reinitialiser()
 		await _ouvrir(carte)
 		_tester_depart(carte)
 		_tester_fouille()
+		await _tester_suivi()
+		await _tester_reapparition()
 		_tester_equipement()
 		_tester_marchand(carte)
 		_tester_quetes(carte)
@@ -47,7 +55,8 @@ func _lancer() -> void:
 		await _tester_boss()
 		await _tester_mort()
 	var fichier: String = _journal._chemin_fichier
-	root.get_node("Debug")._modules.erase("log")
+	_debug._modules.clear()
+	ennemis.free()
 	_journal.free()
 	DirAccess.remove_absolute(fichier)
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -91,11 +100,17 @@ func _ouvrir(carte: String) -> void:
 
 
 func _tester_depart(carte: String) -> void:
-	_attendre([] if carte == "jeu" else [
-		"[butin] reçu : Arbalète (commun, niveau 1) ×1, donné au départ",
-		"[butin] reçu : Arc (commun, niveau 1) ×1, donné au départ",
-		"[butin] reçu : Hache de bûcheron (commun) ×1, donné au départ",
-	], "partie neuve : ce qui est donné au départ")
+	var vues := _nouvelles()
+	var la: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return not Coulisses.y_est(e))
+	_verifier(not la.is_empty() and la.all(func(e: Node) -> bool: return vues.filter(
+		func(l: String) -> bool: return l.begins_with("[ennemi] apparu : %s, " % _debug.id_de(e))).size() == 1),
+		"chaque ennemi de la carte est annoncé une fois (%d)" % la.size())
+	vues = vues.filter(func(l: String) -> bool: return not l.begins_with("[ennemi]"))
+	_verifier(vues == ([] if carte == "jeu" else [
+		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
+		"[butin] reçu : arc (Arc) ×1, donné au départ",
+		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
+	]), "partie neuve, ce qui est donné au départ : %s" % [vues])
 
 
 func _tester_fouille() -> void:
@@ -103,25 +118,27 @@ func _tester_fouille() -> void:
 	var moi: Node3D = current_scene.get_node("Player")
 	var corps: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.donnees.get("famille", "") == "squelette")[0]
-	var nom: String = corps.personnage.obtenir_nom()
+	# Le corps suit le joueur : sa position se lit au moment de la fouille.
+	var ou := func() -> String: return "%s en %s" % [_debug.id_de(corps), _debug.lieu(corps.global_position)]
+	var tombe: String = ou.call()
 	var niveau: int = _joueur.personnage.obtenir_niveau()
 	corps.subir_degats(1000000)
 	var montees: Array = range(niveau + 1, _joueur.personnage.obtenir_niveau() + 1).map(
 		func(n: int) -> String: return "[progression] niveau %d atteint" % n)
-	_attendre(montees, "ennemi tué : une ligne par niveau gagné (%d)" % montees.size())
+	_attendre(["[ennemi] mort : %s, par ?" % tombe] + montees, "ennemi tué : sa mort, et une ligne par niveau gagné (%d)" % montees.size())
 
 	var prendre := func(id: String, rarete: String, quantite: int) -> bool:
 		corps.global_position = moi.global_position + Vector3(1.0, 0.0, 0.0)
 		corps.butin = {"id": id, "rarete": rarete, "quantite": quantite}
 		return fouille.fouiller(corps)
 	prendre.call("epee", "rare", 1)
-	_attendre(["[butin] ramassé : Épée (rare, niveau 1) ×1, sur %s" % nom], "arme ramassée")
+	_attendre(["[butin] ramassé : epee:rare (Épée) ×1, sur %s" % ou.call()], "arme ramassée")
 	prendre.call("potion_vie", "commun", 2)
-	_attendre(["[butin] ramassé : %s (commun) ×2, sur %s" % [_nom("potion_vie"), nom]], "potions ramassées")
+	_attendre(["[butin] ramassé : potion_vie (%s) ×2, sur %s" % [_nom("potion_vie"), ou.call()]], "potions ramassées")
 	prendre.call("piece", "commun", 125)
-	_attendre(["[butin] ramassé : 1 argent 25 cuivre, sur %s" % nom], "pièces ramassées")
+	_attendre(["[butin] ramassé : 1 argent 25 cuivre, sur %s" % ou.call()], "pièces ramassées")
 	prendre.call("lingot_or", "commun", 300)
-	_attendre(["[butin] ramassé : 3 argent (lingot d'or), sur %s" % nom], "lingot ramassé")
+	_attendre(["[butin] ramassé : 3 argent (lingot d'or), sur %s" % ou.call()], "lingot ramassé")
 
 	var place := int(Catalogue.reglages_butin()["cases_sac"]) - _sac.places_prises()
 	_sac.ajouter("dague", place)
@@ -135,27 +152,128 @@ func _tester_fouille() -> void:
 	coffre.global_position = moi.global_position
 	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
 	fouille.fouiller(coffre)
-	_attendre(["[butin] ramassé : Hache (légendaire, niveau 1) ×1, dans un coffre"], "coffre ouvert")
+	_attendre(["[butin] ramassé : hache:legendaire (Hache) ×1, dans %s en %s"
+		% [_debug.id_de(coffre), _debug.lieu(coffre.global_position)]], "coffre ouvert")
+	_verifier(RegEx.create_from_string("^coffre#\\d+$").search(_debug.id_de(coffre)) != null, _debug.id_de(coffre))
 	coffre.free()
+
+
+# Un squelette, du premier coup jusqu'au butin, retrouvé par son seul numéro.
+func _tester_suivi() -> void:
+	var ennemi := _faire_venir("squelette_guerrier", "vague 7")
+	var autre := _faire_venir("squelette_guerrier", "")
+	await process_frame
+	await process_frame
+	_verifier(_debug.id_de(ennemi) != _debug.id_de(autre),
+		"deux de même sorte, deux numéros : %s, %s" % [_debug.id_de(ennemi), _debug.id_de(autre)])
+	var combat: Node = current_scene.get_node("Player/CombatJoueur")
+	combat._en_cours = Catalogue.obtenir_capacite("coup_rapide")
+	combat._frapper(ennemi)
+	ennemi.personnage.definir_pv(1)
+	combat._frapper(ennemi)
+	combat._en_cours = {}
+	ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	current_scene.get_node("ButinJoueur").fouiller(ennemi)
+	var id: String = _debug.id_de(ennemi)
+	var ici: String = _debug.lieu(ennemi.global_position)
+	var numero := RegEx.create_from_string("#%s\\b" % id.get_slice("#", 1))
+	var lignes: Array = []
+	for ligne in FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false):
+		if numero.search(ligne) != null:
+			lignes.append(ligne.get_slice("[INFO] ", 1))
+	_verifier(lignes.size() == 5 and lignes.all(func(l: String) -> bool: return id in l),
+		"suivi de %s : %d lignes" % [id, lignes.size()])
+	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A, en %s, vague 7"
+			% [id, ennemi.pv_max, ici], "[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
+		"[ennemi] mort : %s en %s, par coup_rapide" % [id, ici], "[combat] sort coup_rapide : cible %s" % id,
+		"[butin] ramassé : epee:rare (Épée) ×1, sur %s en %s" % [id, ici]]
+	for i in attendus.size():
+		_verifier(i < lignes.size() and lignes[i].begins_with(attendus[i]), attendus[i])
+	print("        ", "\n        ".join(lignes))
+	_sac.retirer("epee:rare")
+
+	_nouvelles()
+	autre.retenir_mort = true
+	autre.personnage.definir_pv(1)
+	combat._en_cours = Catalogue.obtenir_capacite("coup_rapide")
+	combat._frapper(autre)
+	combat._en_cours = {}
+	_attendre([], "mort en sursis : rien, il peut être relevé")
+	await physics_frame
+	await physics_frame
+	autre.achever()
+	var fin := _nouvelles().filter(func(l: String) -> bool: return l.begins_with("[ennemi]"))
+	_verifier(fin == ["[ennemi] mort : %s, par coup_rapide" % _debug.id_et_lieu(autre)],
+		"mort devenue définitive : %s" % [fin])
+	ennemi.queue_free()
+	autre.queue_free()
+	_nouvelles()
+
+
+func _faire_venir(id: String, origine: String) -> Node3D:
+	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	ennemi.id_pnj = id
+	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	ennemi.set_meta("poste_bulle", true)
+	if origine != "":
+		ennemi.set_meta("origine", origine)
+	current_scene.add_child(ennemi)
+	ennemi.global_position = current_scene.get_node("Player").global_position + Vector3(1.0, 0.0, 0.0)
+	return ennemi
+
+
+# Sorti de la bulle et revenu : le même. Mort et réapparu : un nouveau numéro.
+func _tester_reapparition() -> void:
+	var bulle := get_first_node_in_group("postes_ennemis")
+	bulle.set_physics_process(false)
+	var libres: Array = bulle._postes.filter(func(p) -> bool: return p.vivant and p.noeud == null)
+	var poste = libres[0]
+	bulle._creer(poste)
+	await process_frame
+	await process_frame
+	var premier: String = _debug.id_de(poste.noeud)
+	var vues := _nouvelles()
+	_verifier(vues.size() == 1 and vues[0].begins_with("[ennemi] apparu : %s, vie " % premier)
+		and vues[0].ends_with(", poste %s" % poste.nom), "apparu : %s" % [vues])
+	bulle._retirer(poste)
+	bulle._creer(poste)
+	await process_frame
+	await process_frame
+	_attendre([], "sorti de la bulle puis revenu : rien de neuf")
+	_verifier(_debug.id_de(poste.noeud) == premier, "c'est toujours %s" % premier)
+	poste.noeud.subir_degats(1000000)
+	poste.noeud.free()
+	poste.retour_dans = 0.0
+	bulle._attendre_le_retour(poste, 0.0, poste.transforme.origin + Vector3(1000.0, 0.0, 0.0))
+	bulle._creer(poste)
+	await process_frame
+	await process_frame
+	var second: String = _debug.id_de(poste.noeud)
+	_verifier(second != premier and second.get_slice("#", 0) == premier.get_slice("#", 0),
+		"réapparu : %s devient %s" % [premier, second])
+	_verifier(_nouvelles().filter(func(l: String) -> bool: return second in l).size() == 1,
+		"et il est annoncé une fois")
+	bulle._retirer(poste)
+	bulle.set_physics_process(true)
 
 
 func _tester_equipement() -> void:
 	var fouille: Node = current_scene.get_node("ButinJoueur")
 	fouille.utiliser("epee:rare")
-	_attendre(["[butin] équipé : Épée (rare, niveau 1) ×1"], "arme équipée")
+	_attendre(["[butin] équipé : epee:rare (Épée) ×1"], "arme équipée")
 	fouille.utiliser("hache:legendaire")
-	_attendre(["[butin] retiré : Épée (rare, niveau 1) ×1",
-		"[butin] équipé : Hache (légendaire, niveau 1) ×1"], "arme remplacée")
+	_attendre(["[butin] retiré : epee:rare (Épée) ×1",
+		"[butin] équipé : hache:legendaire (Hache) ×1"], "arme remplacée")
 	_joueur.equiper("arme", "hache:legendaire")
 	_attendre([], "déjà équipée : rien")
 	_joueur.desequiper("arme")
-	_attendre(["[butin] retiré : Hache (légendaire, niveau 1) ×1"], "arme retirée")
+	_attendre(["[butin] retiré : hache:legendaire (Hache) ×1"], "arme retirée")
 	_joueur.personnage.restaurer_tout()
 	fouille.utiliser("potion_vie")
 	_attendre([], "potion refusée, vie pleine : rien")
 	_joueur.personnage.definir_pv(1)
 	fouille.utiliser("potion_vie")
-	_attendre(["[butin] bu : %s (commun) ×1" % _nom("potion_vie")], "potion bue")
+	_attendre(["[butin] bu : potion_vie (%s) ×1" % _nom("potion_vie")], "potion bue")
 
 
 func _tester_marchand(carte: String) -> void:
@@ -167,14 +285,14 @@ func _tester_marchand(carte: String) -> void:
 	_attendre([], "achat refusé, bourse vide : rien")
 	_sac.gagner_pieces(100000)
 	boutique._acheter("casque")
-	_attendre(["[marchand] acheté : Casque (commun, niveau 1) ×1, pour %s"
+	_attendre(["[marchand] acheté : casque (Casque) ×1, chez pnj_marchand, pour %s"
 		% _prix(Marchand.prix_achat("casque"))], "objet acheté")
 	boutique._vendre("casque")
 	var recu := _prix(Marchand.prix_rachat("casque"))
-	_attendre(["[marchand] vendu : Casque (commun, niveau 1) ×1, pour %s" % recu], "objet vendu")
+	_attendre(["[marchand] vendu : casque (Casque) ×1, chez pnj_marchand, pour %s" % recu], "objet vendu")
 	if carte == "essai":
 		boutique._reprendre("casque", 0)
-		_attendre(["[marchand] racheté : Casque (commun, niveau 1) ×1, pour %s" % recu], "objet racheté")
+		_attendre(["[marchand] racheté : casque (Casque) ×1, chez pnj_marchand, pour %s" % recu], "objet racheté")
 	boutique.fermer()
 
 
@@ -208,15 +326,15 @@ func _tester_pertes() -> void:
 	_sac.ajouter("casque")
 	_nouvelles()
 	_joueur.perdre_l_equipement()
-	_attendre(["[butin] perdu : Épée (rare, niveau 1) ×1", "[butin] perdu : Casque (commun, niveau 1) ×1"],
+	_attendre(["[butin] perdu : epee:rare (Épée) ×1", "[butin] perdu : casque (Casque) ×1"],
 		"équipement perdu : porté et dans le sac, pas les potions")
 	_sac.ajouter("ecu")
 	_joueur.equiper("bouclier", "ecu")
 	_sac.gagner_pieces(42)
 	_nouvelles()
 	root.get_node("Sauvegarde").manche_commencee.emit(2)
-	_attendre(["[butin] perdu : %s (commun, niveau 1) ×1" % _nom("ecu"),
-		"[butin] perdu : %s (commun) ×3" % _nom("potion_vie"), "[butin] perdu : 42 cuivre"],
+	_attendre(["[butin] perdu : ecu (%s) ×1" % _nom("ecu"),
+		"[butin] perdu : potion_vie (%s) ×3" % _nom("potion_vie"), "[butin] perdu : 42 cuivre"],
 		"partie perdue : tout ce qu'il avait")
 	_vider()
 
@@ -224,7 +342,7 @@ func _tester_pertes() -> void:
 func _tester_bois() -> void:
 	var bucheron: Node = current_scene.get_node("Bucheron")
 	bucheron._donner(3)
-	_attendre(["[butin] coupé : Bûche (commun) ×3"], "bois coupé")
+	_attendre(["[butin] coupé : buche (Bûche) ×3"], "bois coupé")
 	var place := int(Catalogue.reglages_butin()["cases_sac"])
 	_vider()
 	_sac.ajouter("dague", place)
@@ -233,7 +351,7 @@ func _tester_bois() -> void:
 	_sac.retirer("dague", place)
 	for i in 5:
 		await physics_frame
-	_attendre(["[butin] coupé : Bûche (commun) ×2"], "place libérée : le bois est noté")
+	_attendre(["[butin] coupé : buche (Bûche) ×2"], "place libérée : le bois est noté")
 
 
 func _tester_vagues() -> void:
@@ -258,7 +376,7 @@ func _tester_panneau_f1() -> void:
 
 func _tester_boss() -> void:
 	for boss in get_nodes_in_group("boss") + get_nodes_in_group("dragons_volants"):
-		var nom: String = boss.personnage.obtenir_nom()
+		var id: String = _debug.id_de(boss)
 		boss.process_mode = Node.PROCESS_MODE_INHERIT
 		if boss.is_in_group("dragons_volants"):
 			boss.touchable = true
@@ -273,8 +391,9 @@ func _tester_boss() -> void:
 			await physics_frame
 		var vues := _nouvelles()
 		vues = vues.filter(func(l: String) -> bool: return not l.begins_with("[progression]"))
-		_verifier(vues.size() == 2 and vues[0] == "[combat] boss vaincu : %s" % nom
-			and vues[1].begins_with("[butin] reçu : ") and vues[1].ends_with(", de %s" % nom),
+		vues = vues.filter(func(l: String) -> bool: return not "] apparu : " in l)
+		_verifier(vues.size() == 2 and vues[0].begins_with("[ennemi] mort : %s en (" % id)
+			and vues[1].begins_with("[butin] reçu : ") and ", de %s en (" % id in vues[1],
 			"boss vaincu, puis ses pièces : %s" % [vues])
 
 
