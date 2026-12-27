@@ -8,7 +8,9 @@ extends Node3D
 ## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
 ## partie, ses effets durables sont rejoués d'un coup.
 
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
@@ -64,9 +66,12 @@ var _victoire := false # gagné au moins une fois dans cette partie
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
+var _voix := []     # lecteurs de la voix en cours
+var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
 
 
 func _ready() -> void:
+	add_to_group("evenement_manche")
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
@@ -294,6 +299,7 @@ func _remettre_a_neuf(nom: String) -> void:
 
 
 func _commencer() -> void:
+	_taire_la_voix()
 	_oublier_la_barriere()
 	_tour += 1
 	_en_place = true
@@ -366,6 +372,8 @@ func _rendre(nom: String) -> void:
 	if corps != null and "retenir_mort" in corps:
 		corps.retenir_mort = false
 	var attaques := get_tree().get_first_node_in_group("dragon_attaques")
+	if attaques != null:
+		attaques.set("en_evenement", false)
 	if attaques != null and _attaques_suspendues:
 		_attaques_suspendues = false
 		attaques.reprendre()
@@ -418,6 +426,7 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 				if action[0] == "viser":
 					attaques.choisir_cible(StringName(action[1]), action[2])
 				elif action[1] == "reprendre":
+					attaques.set("en_evenement", true)
 					attaques.reprendre(action[2] if action.size() > 2 else -1.0)
 				else:
 					attaques.suspendre()
@@ -718,6 +727,11 @@ func _centre_du_lac() -> Vector2:
 	return Vector2(centre[0], centre[1])
 
 
+## Vrai pendant une mise en scène (le sorcier) : le dragon volant ne se blesse pas.
+func scene_en_cours() -> bool:
+	return _en_cours
+
+
 func _fin_de_protection(tour: int) -> void:
 	if tour == _tour:
 		_proteger(false)
@@ -818,6 +832,7 @@ func _proteger(oui: bool) -> void:
 func _sur_pv(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
+	_taire_la_voix()
 	if not _reprise():
 		_tour += 1
 		_proteger(false)
@@ -913,6 +928,9 @@ func _avancer_le_cycle() -> void:
 		return
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
+	var arrive := _corps_du_boss()
+	if arrive != null and not _est_mort(boss) and not arrive.has_meta("vie_reglee"):
+		_regler_la_vie(arrive)
 	# À chaque image : la barrière peut avoir été posée par la scène, et le
 	# tremplin n'apparaître qu'après les îles.
 	_preparer_le_tremplin(true)
@@ -1021,6 +1039,13 @@ func _corps_du_boss() -> Node3D:
 func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 	if not _cycle_ouvert() or _en_cours or memoire.etat.get("phase", "combat") != "montee":
 		return
+	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle
+	# conclut sur la victoire.
+	if Catalogue.systeme_actif("vie_selon_niveau") \
+			and _est_mort(_cycle().get("dragon", "dragon_volant")):
+		memoire.etat["phase"] = "combat"
+		memoire.enregistrer()
+		return
 	var tour := _tour
 	_en_cours = true
 	_proteger(true)
@@ -1075,6 +1100,10 @@ func _relever_le_boss(lieu: Vector3) -> void:
 		return
 	var part := float(_cycle().get("vie_relevee", 0.5))
 	var allure_boss := pow(float(_cycle().get("vitesse_relevee", 1.15)), releves)
+	# La vie calculée va avec une résurrection entière.
+	if Catalogue.systeme_actif("vie_selon_niveau"):
+		part = 1.0
+	_regler_la_vie(corps)
 	if corps.relever(part, allure_boss):
 		return
 	# Après une reprise, le corps n'est plus là : il revient à sa place.
@@ -1087,6 +1116,25 @@ func _relever_le_boss(lieu: Vector3) -> void:
 	corps._mourir()
 	_sans_compter = false
 	corps.relever(part, allure_boss)
+
+
+## Cethiel dure « cethiel_duree_s » pour un joueur moyen de ce niveau, à son
+## arrivée comme à chaque résurrection. Ni minuteur, ni invincibilité.
+func _regler_la_vie(corps: Node3D) -> void:
+	if not Catalogue.systeme_actif("vie_selon_niveau") or not "pv_max" in corps:
+		return
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null:
+		return
+	var pv := VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"))
+	corps.set_meta("vie_reglee", true)
+	corps.pv_max = pv
+	corps.personnage.definir_pv_max(pv)
+	corps.personnage.definir_pv(pv)
+	var barre = corps.get("_barre")
+	if barre != null:
+		barre.definir(corps.personnage.obtenir_nom(), pv)
+	_noter("vie de %s : %d" % [corps.personnage.obtenir_nom(), pv])
 
 
 ## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.
@@ -1147,6 +1195,7 @@ func _sauter_le_vide(premier: AudioStreamPlayer, flux: AudioStream, coupe: Dicti
 	var volume := float(_fiche.get("voix_db", 3.0))
 	var second := _lecteur_de_voix(flux)
 	var animation := second.create_tween()
+	_voix_tweens.append(animation)
 	animation.tween_interval(maxf(debut * allure, 0.001))
 	animation.tween_callback(second.play.bind(debut + float(coupe.get("saut_s", 0.0))))
 	animation.tween_method(func(part: float):
@@ -1167,7 +1216,31 @@ func _lecteur_de_voix(flux: AudioStream) -> AudioStreamPlayer:
 	lecteur.volume_db = float(_fiche.get("voix_db", 3.0))
 	lecteur.finished.connect(lecteur.queue_free)
 	add_child(lecteur)
+	_voix.append(lecteur)
 	return lecteur
+
+
+## Mort ou remise à zéro : la voix s'éteint vite et le reste retrouve son
+## volume. (En quittant la carte, ses lecteurs partent avec elle.)
+func _taire_la_voix() -> void:
+	for animation in _voix_tweens:
+		if animation.is_valid():
+			animation.kill()
+	_voix_tweens.clear()
+	for lecteur in _voix:
+		if not is_instance_valid(lecteur):
+			continue
+		if not lecteur.playing:
+			lecteur.queue_free()
+			continue
+		var fondu: Tween = lecteur.create_tween()
+		fondu.tween_property(lecteur, "volume_db", -60.0, EXTINCTION_S)
+		fondu.tween_callback(lecteur.queue_free)
+	_voix.clear()
+	for baisse in _baisses:
+		var retour := create_tween()
+		retour.tween_property(baisse[1], "volume_db", 0.0, EXTINCTION_S)
+		retour.tween_callback(_retirer_l_effet.bind(baisse[0], baisse[1]))
 
 
 ## Pendant chaque phrase, le reste se tait presque. Un effet ajouté à chaque
@@ -1181,6 +1254,7 @@ func _baisser_le_reste() -> void:
 		var effet := AudioEffectAmplify.new()
 		AudioServer.add_bus_effect(bus, effet)
 		var animation := create_tween()
+		_voix_tweens.append(animation)
 		var passe := 0.0
 		for phrase: Array in phrases:
 			animation.tween_interval(maxf((phrase[0] - 0.3 - passe) * allure, 0.001))

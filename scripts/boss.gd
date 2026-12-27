@@ -34,9 +34,13 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Griffes := preload("res://scripts/boss_griffes.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
+## Distance gardée entre son corps et le centre d'un autre ennemi.
+const MARGE_VOISINS := 0.4
+const VITESSE_DEGAGEMENT := 8.0
 
 ## Sa ronde (positions dans le monde), donnée par la scène qui le pose. Vide :
 ## il reste à sa place.
@@ -80,6 +84,9 @@ func _ready() -> void:
 	_barre = BarreBoss.new()
 	add_child(_barre)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
+	var griffes := Griffes.new()
+	griffes.name = "Griffes"
+	add_child(griffes)
 	_orienter_le_corps()
 	_indice = 1 % maxi(circuit.size(), 1)
 
@@ -178,6 +185,30 @@ func _physics_process(delta: float) -> void:
 		_regagner(delta, distance)
 	else:
 		_se_balader(delta, distance)
+	_degager(delta)
+
+
+# Les autres ennemis le traversent (ennemi.gd) : ceux qui sont dans son corps en
+# sont sortis, sans que lui bouge.
+func _degager(delta: float) -> void:
+	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
+		var corps := autre as CharacterBody3D
+		if corps == null or corps == self or not corps.est_vivant() \
+				or Bulle.distance_a_plat(global_position, corps.global_position) > 10.0 \
+				or absf(corps.global_position.y - global_position.y) > hauteur_visee:  # il vole
+			continue
+		var profondeur := MARGE_VOISINS - distance_bord(corps.global_position)
+		if profondeur <= 0.0:
+			continue
+		var axe := axe_visee()
+		var ici := Vector2(corps.global_position.x, corps.global_position.z)
+		var proche := Geometry2D.get_closest_point_to_segment(ici,
+			Vector2(axe[0].x, axe[0].z), Vector2(axe[1].x, axe[1].z))
+		var dehors := ici - proche
+		if dehors.length() < 0.01:  # sur l'axe : par le côté
+			dehors = Vector2(avant().z, -avant().x)
+		dehors = dehors.normalized() * minf(profondeur, VITESSE_DEGAGEMENT * delta)
+		corps.move_and_collide(Vector3(dehors.x, 0.0, dehors.y))
 
 
 # --- Calme : le tour du lac ---------------------------------------------------

@@ -3,8 +3,13 @@
 	"niveaux_perdus_a_la_mort": true,
 	"equipement_perdu_a_la_mort": true,
 	"clic_gauche_cible": true,
+	"auto_attaque_joueur": true,
 	"terminal": true,
 	"vagues": true,
 	"ciblage_tab": true,
-	"mort_animee": true
+	"vie_selon_niveau": true,
+	"cible_libre": true,
+	"dragon_toujours_ciblable": true,
+	"mort_animee": true,
+	"eclats_os": true
 }

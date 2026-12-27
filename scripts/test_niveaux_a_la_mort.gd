@@ -76,7 +76,9 @@ func _lancer() -> void:
 		var garde := [joueur.inventaire.pieces, joueur.inventaire.vers_dictionnaire(),
 			p.equipement.vers_dictionnaire(), joueur.quetes.vers_dictionnaire()]
 		var haut := [p.obtenir_niveau(), p.obtenir_pv_max()]
-		_verifier(haut[0] == 5 and avec_arme > degats, "monté au niveau 5 avec une arme %s" % [[haut, neuf, avec_arme, degats]])
+		# La carte de jeu ne donne plus de vie par niveau (niveaux.json).
+		_verifier(haut[0] == 5 and (haut[1] > neuf[1]) == (carte == "essai") and avec_arme > degats,
+			"monté au niveau 5 avec une arme")
 		var remises: Array = []
 		var noter := func(niveau: int) -> void:
 			var retour: Node = get_first_node_in_group("retour_au_spawn")
