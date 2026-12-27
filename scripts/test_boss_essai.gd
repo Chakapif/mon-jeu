@@ -22,7 +22,11 @@ func _lancer() -> void:
 	for i in 20:
 		await physics_frame
 	# La carte s'ouvre sans lui (évènement de manche) : on le pose en liberté.
-	scene.get_node("Essais/EvenementManche")._rendre("boss")
+	# S'il tue le joueur, la carte ne doit pas se remettre à neuf : le boss mesuré
+	# serait remplacé (voir test_carte_vierge).
+	var evenement: Node = scene.find_child("EvenementManche", true, false)
+	evenement.reprise_imposee = true
+	evenement._rendre("boss")
 	for i in 5:
 		await physics_frame
 	var poses := get_nodes_in_group("boss")

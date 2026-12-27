@@ -38,6 +38,9 @@ func _lancer() -> void:
 			if n.has_method("est_la_manche"):
 				evenement = n
 	evenement.set_process(false)
+	# Les morts provoquées ici ne doivent pas remettre la carte à neuf : les
+	# îles seraient remplacées en pleine mesure (voir test_carte_vierge).
+	evenement.reprise_imposee = true
 	evenement._presenter("iles", true)
 	for i in 10:
 		await physics_frame
@@ -73,6 +76,10 @@ func _repartir(point: Vector3) -> void:
 		_a._physics_process(PAS)
 	for arc in _a.arcs:
 		arc.retirer()
+	# Mort à la mesure d'avant : pendant la scène de la mort, rien ne le touche.
+	var retour: Node = _joueur.get_node("RetourAuSpawn")
+	if retour.en_cours():
+		retour.terminer_maintenant()
 	_joueur.get_node("StatsVitales").soigner(100000)
 	_joueur.global_position = point
 	_a._ancienne_position = point
