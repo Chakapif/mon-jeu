@@ -1,9 +1,13 @@
 ## =============================================================================
 ## equipement.gd — Modèle de données : emplacements d'équipement
 ## =============================================================================
-## Mémorise simplement ce qui est équipé dans chaque emplacement (arme,
-## bouclier, casque, torse). C'est du pur rangement : ce script ne sait pas
-## d'où vient l'objet équipé ni où va l'objet retiré.
+## Mémorise simplement ce qui est équipé dans chaque emplacement. C'est du pur
+## rangement : ce script ne sait pas d'où vient l'objet équipé ni où va l'objet
+## retiré.
+##
+## Les emplacements sont dans data/emplacements.json : 4 sur la carte de jeu, 16
+## avec le système "equipement_16". Un objet désigne une sorte ("anneau"), qui
+## peut avoir plusieurs emplacements ("anneau_1", "anneau_2").
 ##
 ## Important : un PNJ n'a pas forcément d'inventaire (butin), mais aura un
 ## équipement (étape 2.2 et suivantes). C'est pour ça que ce script ne
@@ -15,10 +19,6 @@
 class_name Equipement
 extends RefCounted
 
-## Emplacements valides. À étendre ici (et nulle part ailleurs) si un jour
-## on ajoute des bottes, des gants, etc.
-const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]
-
 ## String (emplacement) -> String (identifiant de l'objet équipé). Un emplacement
 ## absent du dictionnaire est considéré vide.
 var _objets_equipes: Dictionary = {}
@@ -27,12 +27,25 @@ var _objets_equipes: Dictionary = {}
 signal change
 
 
+## Les emplacements de cette carte.
+static func emplacements() -> Array:
+	return Catalogue.lister_emplacements().map(func(e: Dictionary) -> String: return e["id"])
+
+
+## Ceux qui reçoivent les objets de la sorte [param sorte] (leur champ
+## "emplacement" dans objets.json) ; aucun si cette carte n'en a pas.
+static func emplacements_pour(sorte: String) -> Array:
+	return Catalogue.lister_emplacements().filter(
+		func(e: Dictionary) -> bool: return e["accepte"] == sorte).map(
+		func(e: Dictionary) -> String: return e["id"])
+
+
 ## Place [param id_objet] dans [param emplacement], en écrasant l'objet
 ## précédent s'il y en avait un (il est perdu : c'est à l'appelant de le
 ## récupérer AVANT, via retirer_objet(), s'il doit être conservé).
 ## Refuse si l'emplacement n'existe pas.
 func equiper_objet(emplacement: String, id_objet: String) -> bool:
-	if not EMPLACEMENTS.has(emplacement):
+	if not emplacements().has(emplacement):
 		push_warning("equipement.gd : emplacement inconnu '%s'" % emplacement)
 		return false
 	_objets_equipes[emplacement] = id_objet
@@ -56,6 +69,13 @@ func obtenir(emplacement: String) -> String:
 	return _objets_equipes.get(emplacement, "")
 
 
+## Les objets portés qui comptent : un emplacement éteint sur cette carte garde
+## le sien, sans effet.
+func objets_actifs() -> Array:
+	return emplacements().filter(
+		func(e: String) -> bool: return _objets_equipes.has(e)).map(obtenir)
+
+
 ## Copie du contenu, prête à être sérialisée.
 func vers_dictionnaire() -> Dictionary:
 	return _objets_equipes.duplicate()
@@ -66,6 +86,6 @@ func vers_dictionnaire() -> Dictionary:
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	_objets_equipes.clear()
 	for emplacement in donnees:
-		if EMPLACEMENTS.has(emplacement):
+		if Catalogue.emplacement_connu(emplacement):
 			_objets_equipes[emplacement] = String(donnees[emplacement])
 	change.emit()

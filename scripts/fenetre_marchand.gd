@@ -82,25 +82,37 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 
 
 func _acheter(cle: String) -> void:
-	_conclure(_joueur().marchand.acheter(cle, _joueur().inventaire), "Acheté : %s" % _nom(cle))
+	if _conclure(_joueur().marchand.acheter(cle, _joueur().inventaire), "Acheté : %s" % _nom(cle)):
+		_noter("acheté", cle, 1, Marchand.prix_achat(cle))
 
 
 func _vendre(cle: String) -> void:
-	_conclure(_joueur().marchand.vendre(cle, _joueur().inventaire), "Vendu : %s" % _nom(cle))
+	if _conclure(_joueur().marchand.vendre(cle, _joueur().inventaire), "Vendu : %s" % _nom(cle)):
+		_noter("vendu", cle, 1, Marchand.prix_rachat(cle))
 
 
 # Le second clic d'un double clic tomberait sur la vente qui a pris la place.
 func _reprendre(cle: String, rang: int) -> void:
 	if liste_rachat.get_child(rang).get_meta("double", false):
 		return
-	_conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle))
+	var vente: Dictionary = _joueur().marchand.rachats[rang]
+	if _conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle)):
+		_noter("racheté", vente["cle"], vente["quantite"], vente["prix"])
 
 
-func _conclure(refus: String, reussite: String) -> void:
+# Fichier de partie : rien à l'écran.
+func _noter(quoi: String, cle: String, quantite: int, prix: int) -> void:
+	get_node("/root/Debug").noter_objet(quoi, cle, quantite,
+		"chez %s, pour %s" % [get_node("/root/Debug").id_de(_pnj), Butin.texte_monnaie(prix)], "marchand")
+
+
+# Renvoie vrai si l'échange a eu lieu.
+func _conclure(refus: String, reussite: String) -> bool:
 	message.text = refus if refus != "" else reussite
 	if refus == "":
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 	_rafraichir()
+	return refus == ""
 
 
 func _rafraichir() -> void:

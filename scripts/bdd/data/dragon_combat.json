@@ -1,5 +1,6 @@
 {
 	"_lisez_moi": "Vie et butin du dragon volant. duree_cadavre_s à 0 : le corps reste jusqu'à la fouille. Valeurs provisoires (issue 131) : le game designer tranche.",
+	"id": "dragon_volant",
 	"nom": "Dragon vert",
 	"famille": "dragon",
 	"niveau": 10,
