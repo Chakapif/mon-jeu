@@ -37,9 +37,8 @@ func _lancer() -> void:
 	var boss: Node3D = poses[0]
 	var joueur: CharacterBody3D = get_first_node_in_group("joueur")
 	# Les tireurs portent à 25 m : leurs coups feraient croire que le boss attaque.
-	for ennemi in get_nodes_in_group("ennemis"):
-		if ennemi != boss:
-			ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	for nom in ["Ennemis", "BulleEnnemis"]:
+		scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
 
 	var depart: Vector3 = boss.global_position
 	await _attendre(3.0)
