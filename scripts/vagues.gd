@@ -265,9 +265,9 @@ func _ramener_les_perdus() -> void:
 	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
 	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
 		return
-	var donjon := get_tree().get_first_node_in_group("donjon_ouvert")
-	if donjon != null and donjon.porte(_joueur.global_position):
-		return
+	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:
