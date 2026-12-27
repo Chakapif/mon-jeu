@@ -2,7 +2,7 @@ extends Node
 ## =============================================================================
 ## salve_meteores.gd — Des boules de feu crachées en l'air qui retombent
 ## =============================================================================
-## Enfant du boss. Réglages : clé "boss.meteores" de sa fiche ; système
+## Enfant du boss. Réglages : data/boss_meteores.json ; système
 ## "meteores_boss". Une attaque sur "une_sur" est remplacée par la salve :
 ##  1. le boss s'arrête, lève la gueule et crache "nombre" boules de feu ;
 ##  2. autant de zones rouges apparaissent : une sous le joueur, les autres à
@@ -15,6 +15,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CHEMIN := "res://scripts/bdd/data/boss_meteores.json"
 const BOULE := "res://scenes/effets/feu.tscn"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 const RECHERCHE_SOL := 7.0
@@ -46,7 +47,7 @@ var _incline := false
 func _ready() -> void:
 	name = "SalveMeteores"
 	_boss = get_parent()
-	_reglages = _boss.reglages.get("meteores", {})
+	_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 	tirage.randomize()
 
 
@@ -60,7 +61,7 @@ func prendre_la_place() -> bool:
 	if en_cours():
 		_boss.temps = 0.2
 		return true
-	if _reglages.is_empty() or not Catalogue.systeme_actif("meteores_boss"):
+	if not Catalogue.systeme_actif("meteores_boss"):
 		return false
 	_attaques += 1
 	if _attaques < int(_reglages["une_sur"]) or not lancer():
