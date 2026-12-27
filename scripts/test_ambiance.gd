@@ -1,0 +1,206 @@
+extends SceneTree
+## =============================================================================
+## test_ambiance.gd — L'ambiance spatiale, et la carte de jeu intacte
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_ambiance.gd
+## Il ouvre scenes/main.tscn et scenes/essai.tscn (nœud Essais/Ambiance).
+## Sans écran, on ne juge pas l'image : on vérifie ce qui est réglé, ce qui
+## revient comme avant, et que le dôme ne gêne rien.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const SYSTEMES := ["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"]
+const COTES := ["Nord", "Est", "Sud", "Ouest"]
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _ouvrir(carte: String) -> Node:
+	var avant := current_scene
+	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	for i in 600:
+		await process_frame
+		if current_scene != null and current_scene != avant \
+				and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"]:
+			break
+	for i in 10:
+		await physics_frame
+	return current_scene
+
+
+# Tout ce que l'ambiance pourrait changer, lisible et comparable.
+func _etat(carte: Node) -> Dictionary:
+	var e: Environment = carte.get_node("WorldEnvironment").environment
+	var etat := {}
+	for p in e.get_property_list():
+		if p["usage"] & PROPERTY_USAGE_STORAGE and p["type"] != TYPE_OBJECT:
+			etat["env." + p["name"]] = e.get(p["name"])
+	etat["ciel"] = e.sky.sky_material.get_class()
+	var soleil: DirectionalLight3D = carte.get_node("Sun")
+	etat["soleil"] = [soleil.light_color, soleil.light_energy, soleil.transform]
+	etat["sol"] = carte.get_node("Terrain/Sol/Mesh").get_surface_override_material(0) == null
+	var eau: ShaderMaterial = carte.get_node("Terrain/Eau").material_override
+	etat["eau"] = [eau.get_shader_parameter("eau_claire"), eau.get_shader_parameter("eau_profonde")]
+	for nom in ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Chateau"]:
+		var maillages: Array = carte.get_node(nom).find_children("*", "MeshInstance3D", true, false).map(
+			func(m): return m.mesh)
+		maillages.append_array(carte.get_node(nom).find_children("*", "MultiMeshInstance3D", true, false).map(
+			func(m): return m.multimesh.mesh))
+		for maillage: Mesh in maillages:
+			for s in maillage.get_surface_count():
+				var m := maillage.surface_get_material(s) as BaseMaterial3D
+				if m == null:
+					continue
+				var image: Texture2D = m.albedo_texture
+				etat["%s %s %d" % [nom, maillage.resource_path, s]] = [m.albedo_color, m.roughness,
+					"" if image == null else image.resource_path, m.normal_enabled, m.uv1_triplanar, m.uv1_scale]
+	return etat
+
+
+func _differences(a: Dictionary, b: Dictionary) -> Array:
+	return a.keys().filter(func(cle) -> bool: return not b.has(cle) or a[cle] != b[cle])
+
+
+func _lancer() -> void:
+	print("\n-- La carte de jeu ne change pas --")
+	var jeu := _etat(await _ouvrir("jeu"))
+	_verifier(jeu.size() > 60, "%d valeurs relevées sur la carte de jeu" % jeu.size())
+	_verifier(jeu["ciel"] == "ProceduralSkyMaterial", "elle a son ciel bleu")
+	var essai := await _ouvrir("essai")
+	var tout := _etat(essai)
+	var changes := _differences(jeu, tout)
+	_verifier(changes.size() > 20, "la carte d'essai, elle, change (%d valeurs)" % changes.size())
+	await _controler_essai(essai)
+	var retour := _etat(await _ouvrir("jeu"))
+	_verifier(_differences(jeu, retour).is_empty() and jeu.size() == retour.size(),
+		"après l'essai, la carte de jeu est comme avant %s" % [_differences(jeu, retour).slice(0, 4)])
+	_verifier(get_nodes_in_group("dome_magique").is_empty(), "elle n'a pas de dôme")
+	_verifier(current_scene.get_node("Player").collision_mask & Calques.DOME == 0, "rien n'y arrête le héros en l'air")
+
+	print("\n-- Chaque partie s'éteint seule --")
+	Catalogue.choisir_reglages("essai")
+	# Le donjon ouvert change le maillage du château : la comparaison s'en passe.
+	Catalogue.forcer_systeme("donjon_ouvert", false)
+	for systeme in SYSTEMES:
+		Catalogue.forcer_systeme(systeme, false)
+	var rien := _etat(await _ouvrir("essai"))
+	_verifier(_differences(jeu, rien).is_empty(), "tout éteint : comme la carte de jeu %s" % [_differences(jeu, rien).slice(0, 4)])
+	for systeme in SYSTEMES:
+		Catalogue.forcer_systeme(systeme, true)
+		var carte := await _ouvrir("essai")
+		var seul := _differences(jeu, _etat(carte))
+		var ciel := seul.has("ciel")
+		var soleil := seul.has("soleil")
+		var sol := seul.has("sol") and seul.any(func(cle: String) -> bool: return cle.begins_with("Chateau"))
+		var dome := not get_nodes_in_group("dome_magique").is_empty()
+		_verifier([ciel, soleil, sol, dome] == SYSTEMES.map(func(s) -> bool: return s == systeme),
+			"« %s » allumé seul ne change que sa partie" % systeme)
+		Catalogue.forcer_systeme(systeme, false)
+	Catalogue.revenir_aux_differences()
+
+	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _controler_essai(carte: Node) -> void:
+	print("\n-- Ciel et lumière --")
+	var ambiance: Node = carte.get_node("Essais/Ambiance")
+	var soleil: DirectionalLight3D = carte.get_node("Sun")
+	var ciel: ShaderMaterial = carte.get_node("WorldEnvironment").environment.sky.sky_material
+	_verifier(ciel.get_shader_parameter("vers_soleil").distance_to(soleil.global_basis.z) < 0.001,
+		"le soleil dessiné est là d'où vient la lumière")
+	for nom in ["etoiles", "nebuleuse", "geante", "lune"]:
+		_verifier(ciel.get_shader_parameter(nom) is Texture2D, "image du ciel : %s" % nom)
+	var env: Environment = carte.get_node("WorldEnvironment").environment
+	var portee := 0.0
+	for id in Catalogue.lister_capacites():
+		portee = maxf(portee, float(id.get("portee", 0.0)))
+	_verifier(env.fog_depth_begin >= portee + 8.0,
+		"le brouillard commence après la plus longue portée (%.0f m + 8 m de caméra)" % portee)
+
+	print("\n-- Tours --")
+	var dome: Node3D = ambiance.get_node("Dome")
+	var espace: PhysicsDirectSpaceState3D = dome.get_world_3d().direct_space_state
+	var joueur: CharacterBody3D = carte.get_node("Player")
+	var depart: Vector3 = carte.get_node("SpawnPoint").global_position
+	var navigation := Navigation.pour(carte)
+	for i in 1200:
+		if navigation.est_prete():
+			break
+		await physics_frame
+	for nom in COTES:
+		var tour: StaticBody3D = dome.get_node("Tour" + nom)
+		var place := tour.global_position
+		var bas := INF
+		var haut := -INF
+		var gene: Array = []
+		# Le sol tout autour, du pied de la tour à 15 m de ses murs.
+		for k in 32:
+			for rayon in [10.0, 15.0, 20.0, 24.0]:
+				var ou := place + Vector3(rayon, 0, 0).rotated(Vector3.UP, TAU * k / 32.0)
+				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+					ou + Vector3.UP * 60.0, ou + Vector3.DOWN * 30.0, Calques.OBSTACLES, [joueur.get_rid()]))
+				if touche.is_empty() or touche["collider"] != carte.get_node("Terrain/Sol"):
+					gene.append(touche.get("collider"))
+					continue
+				bas = minf(bas, touche["position"].y)
+				haut = maxf(haut, touche["position"].y)
+		_verifier(gene.is_empty() and haut - bas < 2.0 and bas > -0.55,
+			"%s : sol dégagé et presque plat à 15 m autour (%.1f m d'écart), à %.0f m du départ %s" % [
+				nom, haut - bas, Vector2(place.x - depart.x, place.z - depart.z).length(), gene.slice(0, 2)])
+		var pied := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+			place + Vector3.UP * 60.0, place + Vector3.DOWN * 5.0, Calques.DECOR))
+		var chemin := NavigationServer3D.map_get_path(navigation._carte, depart, place, true)
+		_verifier(not chemin.is_empty() and Vector2(chemin[-1].x - place.x, chemin[-1].z - place.z).length() < 14.0,
+			"%s : on y va à pied depuis le départ" % nom)
+		_verifier(pied.get("collider") == tour and pied["position"].y > 25.0, "%s : la tour est solide et haute" % nom)
+
+	print("\n-- Dôme --")
+	_verifier(espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+		Vector3(0, 150, 0), Vector3(400, 150, 0), 0xFFFFFFFF & ~Calques.DOME)).is_empty(),
+		"ni tir, ni clic, ni caméra ne le touchent")
+	_verifier(not espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+		Vector3(0, 150, 0), Vector3(400, 150, 0), Calques.DOME)).is_empty(), "sa limite est bien là, en hauteur")
+	_verifier(joueur.test_move(Transform3D(Basis(), Vector3(200, 120, 0)), Vector3(80, 0, 0)),
+		"le héros en vol est arrêté au bord, à 120 m de haut")
+	_verifier(not joueur.test_move(Transform3D(Basis(), Vector3(-150, 60, 150)), Vector3(50, 40, -50)),
+		"il vole librement à l'intérieur")
+	var masques: Array = get_nodes_in_group("ennemis").filter(
+		func(e) -> bool: return e is CollisionObject3D and e.collision_mask & Calques.DOME != 0)
+	_verifier(masques.is_empty(), "aucun ennemi n'est arrêté par le dôme")
+	var plus_haut := 0.0
+	for ile: Vector4 in carte.get_node("Essais/IlesVolantes").positions:
+		plus_haut = maxf(plus_haut, ile.z)
+	var vol: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/vol.json"))
+	plus_haut += float(vol["hauteur_saut"]) + float(vol["duree_combat"]) * float(vol["vitesse_verticale_combat"])
+	_verifier(not joueur.test_move(Transform3D(Basis(), Vector3(10, 60, -160)), Vector3(0, plus_haut - 60.0, 0)),
+		"depuis l'île la plus haute, le vol de combat (%.0f m) passe dessous" % plus_haut)
+	var dragon: Node = carte.get_node("Essais/DragonVolant")
+	_verifier(dragon.sommet_sous(Vector3(100, 0, 130), 5.0) < 60.0, "le dragon ne prend pas le dôme pour un relief")
+	_verifier(dragon.sommet_sous(dome.get_node("TourSud").global_position, 5.0) > 30.0, "mais il survole les tours")
+
+	print("\n-- Pans --")
+	var recus: Array = []
+	dome.pan_change.connect(func(nom: String, allume: bool) -> void: recus.append([nom, allume]))
+	dome.eteindre_pan("Est")
+	_verifier(not dome.pan_allume("Est") and COTES.filter(dome.pan_allume).size() == 3, "un pan s'éteint, les trois autres restent")
+	dome.eteindre_pan("Est")
+	await create_timer(float(dome.reglages["duree_extinction_s"]) + 0.5).timeout
+	_verifier(not dome.get_node("PanEst").visible and dome.get_node("PanNord").visible, "il a disparu à la fin de l'effet")
+	_verifier(dome.get_node("TourEst/Cristal").material_override.emission_energy_multiplier < 0.01, "son cristal est éteint")
+	dome.rallumer_pan("Est")
+	await create_timer(float(dome.reglages["duree_extinction_s"]) + 0.5).timeout
+	_verifier(dome.get_node("PanEst").visible and dome.pan_allume("Est")
+		and is_equal_approx(dome.get_node("PanEst").material_override.get_shader_parameter("allume"), 1.0), "il se rallume")
+	_verifier(recus == [["Est", false], ["Est", true]], "le signal part une fois par changement %s" % [recus])
