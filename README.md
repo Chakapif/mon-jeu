@@ -61,6 +61,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | F | fouiller tout ce qui est à portée ; ouvrir ton coffre, dans la cour du château (carte d'essai) |
 | Clic droit dans le sac | équiper ou boire |
 | Glisser un objet dans le sac | le changer de case, l'échanger ou compléter une pile (carte d'essai) |
+| Glisser un objet hors du sac, dans le décor | le jeter au sol ; `F` ou clic droit pour le reprendre (carte d'essai) |
 | (arc ou arbalète en main) | l'arme tire seule et `1` donne le tir puissant, à 40 m (carte d'essai) |
 | Clic droit bref dans le vide | lâcher la cible |
 | 1 à 6, ou clic sur la case | lancer une capacité |

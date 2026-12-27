@@ -32,6 +32,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Niveaux perdus à la mort | jouable |
+| Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
@@ -410,6 +411,22 @@ La mort ramène au niveau 1.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Monter d'un niveau, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "niveaux_perdus_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Jeter un objet
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, avec sa rareté et sa quantité. Il se reprend comme du butin. Lâché sur une fenêtre, il revient dans le sac. Un objet légendaire demande une confirmation. La mort efface ce qui est au sol ; quitter le jeu ne l'efface pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, F ou un clic droit dessus le reprend.
+- **Pour le mettre dans le jeu** : Poser scenes/objets_au_sol.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance du jet (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
+| Chute la plus haute avant de choisir un autre endroit (m) | 3 | 3 | `scripts/bdd/data/reglages.json` |
+| Attente avant de pouvoir le reprendre (s) | 1 | 1 | `scripts/bdd/data/reglages.json` |
 
 ## Rien d'invisible ne bloque
 

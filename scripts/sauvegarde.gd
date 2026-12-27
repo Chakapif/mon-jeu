@@ -110,6 +110,9 @@ const SUFFIXE_ABRI := ".abri"
 ## Le coffre personnel (scenes/coffre_personnel.tscn) : gardé d'une partie à
 ## l'autre, même quand la mort efface tout le reste.
 var coffre := Inventaire.new("coffre_personnel_cases")
+## Les objets jetés (objets_au_sol.gd) : {"cle", "quantite", "position": [x, y, z]}.
+## Ils font partie de la partie, comme le sac, et s'écrivent avec lui.
+var au_sol: Array = []
 ## Ce qui reste d'autre entre deux parties. Rien ne l'utilise encore.
 var compte: Dictionary = {}
 
@@ -264,6 +267,7 @@ func recharger_carte() -> bool:
 func _recharger(joueur_neuf := true) -> void:
 	if joueur_neuf:
 		get_node("/root/Joueur").reinitialiser()
+		au_sol = []
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		get_tree().reload_current_scene.call_deferred()
@@ -352,6 +356,7 @@ func fermer_carte() -> void:
 	_corps = null
 	_minuterie.stop()
 	_lire_compte({})
+	au_sol = []
 	get_node("/root/Joueur").reinitialiser()
 
 
@@ -361,6 +366,7 @@ func demarrer() -> void:
 	actif = true
 	_position_relue = null
 	_lire_compte({})
+	au_sol = []
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
 	if resultat["reussite"]:
@@ -497,6 +503,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 	}
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
+	if not au_sol.is_empty():
+		partie["au_sol"] = au_sol
 	return _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie})
 
 
@@ -639,6 +647,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	_retirer_objets_inconnus(joueur)
 	if typeof(partie.get("places_sac")) == TYPE_ARRAY:  # absent d'une ancienne sauvegarde
 		joueur.inventaire.ranger_comme(partie["places_sac"])
+	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -647,6 +656,23 @@ func charger(joueur: Joueur) -> Dictionary:
 
 	resultat["reussite"] = true
 	return resultat
+
+
+# Un objet abîmé est ignoré et noté dans [param abimes].
+func _lire_au_sol(lu, abimes: Array) -> Array:
+	var bons: Array = (lu if lu is Array else []).filter(_est_au_sol)
+	if not lu is Array or bons.size() < lu.size():
+		abimes.append("au_sol")
+	return bons.map(func(fiche: Dictionary) -> Dictionary:
+		return {"cle": fiche["cle"], "quantite": int(fiche["quantite"]), "position": fiche["position"]})
+
+
+func _est_au_sol(fiche) -> bool:
+	if not fiche is Dictionary or not fiche.get("cle") is String or fiche["cle"] == "" \
+			or not fiche.get("quantite") is float or fiche["quantite"] < 1.0 or fiche["quantite"] > 1 << 30 \
+			or not fiche.get("position") is Array or fiche["position"].size() != 3:
+		return false
+	return fiche["position"].all(func(v) -> bool: return v is float and absf(v) < 10000.0)
 
 
 # Des valeurs abîmées ont été ignorées : le fichier d'origine est gardé.
