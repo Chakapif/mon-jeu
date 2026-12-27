@@ -180,7 +180,8 @@ func redescente(point: Vector3) -> Vector3:
 	if ile_escalier < 0 or not presentes or not is_visible_in_tree():
 		return Vector3.ZERO
 	var bas: Vector3 = trajets[0][0]
-	var axe := ((trajets[0][2] - bas) * Vector3(1, 0, 1)).normalized()
+	var haut: Vector3 = trajets[0][2]
+	var axe := ((haut - bas) * Vector3(1, 0, 1)).normalized()
 	var pied := Vector3(bas.x - BAS_ESCALIER / tan(deg_to_rad(PENTE_ESCALIER)) - 2.5, 0.0, bas.z)
 	var p := to_local(point)
 	var ecart := (p - pied) * Vector3(1, 0, 1)
