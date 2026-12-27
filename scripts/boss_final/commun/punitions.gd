@@ -1,0 +1,126 @@
+class_name Punitions
+extends Node
+## =============================================================================
+## punitions.gd — Ce que coûte une erreur, et l'esprit qui l'explique
+## =============================================================================
+##     Punitions.pour(self).appliquer(joueur, "air", "chute")
+##
+## Esprit déjà acquis : MINEURE (15 % de vie, rattrapable). Pas encore acquis :
+## MAJEURE (25 %, 5 s sans agir). Les nombres sont dans commun.json. L'esprit parle
+## (voix_esprits.gd) : un indice de plus en plus clair à chaque fois.
+##
+## Jamais deux punitions à la fois. Après chacune, « protection_s » secondes sans
+## aucune autre. appliquer() renvoie alors faux : rien n'est perdu.
+##
+## Ce script ne DÉPLACE personne : remonter, reposer ou porter le joueur est au
+## module, sur le signal commencee. Même quand appliquer() a renvoyé faux, un
+## joueur tombé doit être reposé quelque part.
+
+signal commencee(joueur: Node3D, esprit: String, erreur: String, majeure: bool)
+signal terminee(joueur: Node3D)
+
+const GROUPE := &"punitions_boss_final"
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+
+## Les éléments posés dans le Néant.
+var acquis: Array = []:
+	set(valeur):
+		acquis = valeur
+		if voix != null:
+			voix.acquis = valeur
+var voix: VoixEsprits
+
+var _etats := {}          # joueur -> {"reste": s, "protection": s}
+var _fois := {}           # "air.chute" -> nombre d'erreurs
+var _particulieres := {}  # "eau.touche" -> réglages qui remplacent les communs
+
+
+## Celles du combat en cours ; sinon de nouvelles, posées sous [param noeud].
+static func pour(noeud: Node) -> Punitions:
+	var trouvees := noeud.get_tree().get_first_node_in_group(GROUPE) as Punitions
+	if trouvees == null:
+		trouvees = Punitions.new()
+		trouvees.name = "Punitions"
+		noeud.add_child(trouvees)
+	return trouvees
+
+
+func _init() -> void:
+	add_to_group(GROUPE)
+	voix = VoixEsprits.new()
+	voix.name = "Voix"
+	add_child(voix)
+
+
+## Une erreur qui ne coûte pas comme les autres : regler("eau", "touche",
+## {"etourdi_s": 2.0}). Les réglages non cités restent les communs.
+func regler(esprit: String, erreur: String, reglages: Dictionary) -> void:
+	_particulieres[esprit + "." + erreur] = reglages
+
+
+## Punit [param joueur]. Faux, sans rien faire, s'il est mort, déjà puni ou
+## encore protégé.
+func appliquer(joueur: Node3D, esprit: String, erreur: String) -> bool:
+	if not esprit in ReglagesBossFinal.ELEMENTS:
+		push_error("punitions.gd : esprit inconnu « %s »" % esprit)
+		return false
+	var combat := joueur.get_node("CombatJoueur")
+	if not combat.est_vivant() or en_cours(joueur) or protege(joueur):
+		return false
+	var majeure := not esprit in acquis
+	var fiche := _fiche(esprit, erreur, majeure)
+	var cle := esprit + "." + erreur
+	_fois[cle] = _fois.get(cle, 0) + 1
+	voix.dire(esprit, erreur, _fois[cle])
+	# La vie d'abord : si elle le tue, c'est la mort normale du jeu. Ni armure ni
+	# bouclier : c'est un prix, pas un coup.
+	combat.stats.blesser(ceili(combat.stats.pv_max * float(fiche["part_vie"])))
+	if not combat.est_vivant():
+		return true
+	_etats[joueur] = {"reste": float(fiche["duree_s"]), "protection": 0.0}
+	if float(fiche["etourdi_s"]) > 0.0:
+		combat.interrompre()  # bouclier baissé, sinon l'étourdissement ne prend pas
+		Etourdissement.appliquer(joueur, float(fiche["etourdi_s"]))
+	commencee.emit(joueur, esprit, erreur, majeure)
+	return true
+
+
+func en_cours(joueur: Node3D) -> bool:
+	return _etats.has(joueur) and _etats[joueur]["reste"] > 0.0
+
+
+func protege(joueur: Node3D) -> bool:
+	return _etats.has(joueur) and _etats[joueur]["protection"] > 0.0
+
+
+## Tout s'arrête (fin d'un passage, mort) : personne n'est plus puni ni protégé.
+## Les erreurs déjà faites restent comptées, pour les indices.
+func tout_lever() -> void:
+	for joueur in _etats.keys():
+		var puni: bool = _etats[joueur]["reste"] > 0.0
+		_etats.erase(joueur)
+		if puni and is_instance_valid(joueur):
+			terminee.emit(joueur)
+
+
+func _fiche(esprit: String, erreur: String, majeure: bool) -> Dictionary:
+	var communes: Dictionary = ReglagesBossFinal.lire("commun")["punitions"]
+	return communes["majeure" if majeure else "mineure"].merged(
+		_particulieres.get(esprit + "." + erreur, {}), true)
+
+
+func _physics_process(delta: float) -> void:
+	for joueur in _etats.keys():
+		if not is_instance_valid(joueur):
+			_etats.erase(joueur)
+			continue
+		var etat: Dictionary = _etats[joueur]
+		if etat["reste"] > 0.0:
+			etat["reste"] = maxf(etat["reste"] - delta, 0.0)
+			if etat["reste"] <= 0.0:
+				etat["protection"] = float(ReglagesBossFinal.lire("commun")["punitions"]["protection_s"])
+				terminee.emit(joueur)
+		else:
+			etat["protection"] -= delta
+			if etat["protection"] <= 0.0:
+				_etats.erase(joueur)

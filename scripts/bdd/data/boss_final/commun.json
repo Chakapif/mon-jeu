@@ -1,0 +1,27 @@
+{
+	"_lisez_moi": "Règles communes aux combats du boss final (carte d'essai, système « boss_final »). Punitions, examen des dégâts et voix des esprits : une seule valeur pour toutes les plateformes et pour le Sorcier. Une « part » est une part de 1 (0.15 : 15 %). Valeurs provisoires : le game designer tranche.",
+	"punitions": {
+		"_": "Esprit déjà acquis : mineure. Pas encore acquis : majeure. « etourdi_s » : secondes sans pouvoir agir. « protection_s » : après une punition, aucune autre ne peut tomber.",
+		"mineure": { "part_vie": 0.15, "duree_s": 2.0, "etourdi_s": 0.0 },
+		"majeure": { "part_vie": 0.25, "duree_s": 5.0, "etourdi_s": 5.0 },
+		"protection_s": 2.5
+	},
+	"examen": {
+		"_": "« part » : ce qu'il faut atteindre des dégâts d'un joueur parfait, avec une arme de cette rareté à son niveau. On calcule l'enchaînement parfait de chaque style et on garde le plus petit : la même référence pour tous.",
+		"part": 0.8,
+		"rarete": "epique",
+		"styles": [
+			{ "arme": "epee", "automatique": "", "attaques": ["coup_puissant", "lancer_poignards", "boule_de_feu", "foudre"] },
+			{ "arme": "arc", "automatique": "_distance", "attaques": ["tir_puissant", "lancer_poignards", "boule_de_feu", "foudre"] }
+		],
+		"fissures": { "couleur": "#ffd27a", "force": 3.0, "par_corps": 7.0 }
+	},
+	"fantome": { "annonce_s": 2.5 },
+	"voix": {
+		"_": "Un fichier par phrase : <dossier>/<esprit>/<erreur>_<1, 2 ou 3>.ogg (ou .wav, .mp3). Absent : silence.",
+		"dossier": "res://assets/voix/boss_final",
+		"volume_db": 3.0,
+		"baisse_db": -11.0,
+		"fondu_s": 0.3
+	}
+}
