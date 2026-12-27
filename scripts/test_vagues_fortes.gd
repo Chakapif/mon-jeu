@@ -110,7 +110,7 @@ func _squelettes(n: int) -> void:
 
 
 ## La même hausse à tout niveau : à la vague 11, un guerrier a deux fois plus de
-## vie qu'un autre arrivé hors des vagues.
+## vie qu'un autre arrivé hors des vagues, et la garde quand le héros progresse.
 func _a_tout_niveau() -> void:
 	var perso = root.get_node("Joueur").personnage
 	var depart: int = perso.obtenir_niveau()
@@ -121,6 +121,12 @@ func _a_tout_niveau() -> void:
 		await _attendre(func(): return _guerrier() != null, 1200)
 		var guerrier := _guerrier()
 		_verifier(guerrier.pv_max == 2 * _a_la_vague_1(guerrier), "niveau %d, vague 11 : un guerrier a deux fois sa vie (%d PV)" % [niveau, guerrier.pv_max])
+		if niveau == 1:
+			perso.gagner_niveaux(1)
+			await _images(3)
+			_verifier(perso.obtenir_niveau() == 2 and absi(guerrier.pv_max - 2 * _a_la_vague_1(guerrier)) <= 1 \
+				and guerrier.personnage.obtenir_pv_max() == guerrier.pv_max,
+				"vague 11, le héros monte d'un niveau : le guerrier garde deux fois sa vie (%d PV)" % guerrier.pv_max)
 		_vagues.arreter()
 		await _images(10)
 	perso.definir_niveau(depart)
@@ -215,6 +221,14 @@ func _boss(n: int) -> Dictionary:
 		_joueur().global_position = boss.global_position + boss.avant() * (boss.rayon_corps + 1.0) + Vector3.UP * 0.2
 		return not coups.is_empty(), 1500)
 	griffes.a_griffe.disconnect(noter)
+	# Le héros monte d'un niveau : le boss garde sa vie renforcée.
+	var perso = root.get_node("Joueur").personnage
+	var niveau: int = perso.obtenir_niveau()
+	perso.gagner_niveaux(1)
+	await _images(3)
+	_verifier(perso.obtenir_niveau() == niveau + 1 and boss.personnage.obtenir_pv_max() == trouve["Cethiel, vie"] \
+		and boss.pv_max == trouve["Cethiel, vie"], "vague %d, le héros monte d'un niveau : Cethiel garde sa vie" % n)
+	perso.definir_niveau(niveau)
 	trouve["Cethiel, griffes"] = coups[0] if not coups.is_empty() else 0
 	# Relevé, il garde la même force.
 	await _images(200)
