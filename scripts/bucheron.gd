@@ -78,7 +78,7 @@ func buches_de(arbre: StaticBody3D) -> int:
 func _sur_clic(point: Vector2) -> void:
 	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
-	if _messages.corps_sous(point) != null:
+	if _messages.clic_pour_un_corps(point):
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:

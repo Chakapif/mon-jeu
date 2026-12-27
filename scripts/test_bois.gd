@@ -230,6 +230,18 @@ func _tester_priorite() -> void:
 	_verifier(not _bucheron.coupe_en_cours()
 		and _joueur.get_node("Ciblage").cible_actuelle() == ennemi, "l'ennemi devient la cible, pas de coupe")
 
+	# Un corps à portée passe avant l'arbre ; trop loin, il ne gêne pas.
+	ennemi.subir_degats(100000)
+	ennemi.butin = {"id": "potion_vie", "rarete": "commun", "quantite": 1}
+	ennemi.global_position = _joueur.global_position + Vector3(0.0, -0.3, 1.5)
+	await _images(2)
+	_scene.get_node("Dialogue").clic_dans_le_vide.emit(camera.unproject_position(ennemi.global_position + Vector3.UP * 0.5))
+	_verifier(not _bucheron.coupe_en_cours(), "un corps à portée passe avant l'arbre")
+	var butin: Node = _scene.get_node("ButinJoueur")
+	ennemi.global_position = _joueur.global_position + Vector3(0.0, 0.0, 12.0)
+	await _images(2)
+	_verifier(not butin.clic_pour_un_corps(camera.unproject_position(visee)), "un corps au loin ne gêne pas la coupe")
+
 
 func _tester_marchand_et_vitesse() -> void:
 	print("\n-- Gaspard, les PNJ et la course --")
