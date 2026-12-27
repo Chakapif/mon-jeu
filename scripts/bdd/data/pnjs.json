@@ -368,6 +368,7 @@
 			"souffle": {"annonce": 3.0, "portee": 14.0, "demi_angle": 45, "duree": 0.8},
 			"charge": {"annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5},
 			"animations": {},
+			"pas_marche_m_s": 2.4,
 			"sons": {"pied": "impact", "souffle": "boule_de_feu", "charge": "coup_puissant"},
 			"butin": {
 				"objets": [{"objet": "epee", "poids": 2}, {"objet": "hache", "poids": 2}, {"objet": "ecu", "poids": 1}, {"objet": "cuirasse", "poids": 1}, {"objet": "casque", "poids": 1}],

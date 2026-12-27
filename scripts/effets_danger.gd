@@ -9,22 +9,25 @@ extends RefCounted
 ## l'attaque ; rien ne touche au jeu.
 
 const HAUTEUR_AU_SOL := 0.15
+const RECHERCHE_SOL := 3.0
 
 
 ## Cercle plein au sol, centré sur le nœud.
-static func disque(boss: Node3D, rayon: float, couleur: Color) -> Node3D:
-	return _secteur(boss, Vector3.FORWARD, rayon, 180.0, couleur, false)
+static func disque(boss: Node3D, rayon: float, couleur: Color,
+		recherche := RECHERCHE_SOL) -> Node3D:
+	return _secteur(boss, Vector3.FORWARD, rayon, 180.0, couleur, false, recherche)
 
 
 ## Anneau de poussière rond, d'un rayon à l'autre.
-static func poussiere_ronde(boss: Node3D, depuis: float, jusqu: float) -> Node3D:
+static func poussiere_ronde(boss: Node3D, depuis: float, jusqu: float,
+		taille := 1.0) -> Node3D:
 	var debut := PackedVector3Array()
 	var fin := PackedVector3Array()
 	for i in 28:
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 28.0)
 		debut.append(direction * depuis)
 		fin.append(direction * jusqu)
-	return poussiere(boss, debut, fin)
+	return poussiere(boss, debut, fin, taille)
 
 
 ## Surface pleine dont "points" (par rapport au boss) font le tour.
@@ -43,17 +46,18 @@ static func cone(boss: Node3D, devant: Vector3, portee: float, demi_angle: float
 	return _secteur(boss, devant, portee, demi_angle, couleur, true)
 
 
-static func couloir(boss: Node3D, devant: Vector3, longueur: float, demi_largeur: float, couleur: Color) -> Node3D:
+static func couloir(boss: Node3D, devant: Vector3, longueur: float, demi_largeur: float,
+		couleur: Color, recherche := RECHERCHE_SOL) -> Node3D:
 	var cote := devant.cross(Vector3.UP).normalized() * demi_largeur
 	var lignes: Array[PackedVector3Array] = []
 	for i in int(ceil(longueur / 2.0)) + 1:
 		var milieu := boss.global_position + devant * minf(i * 2.0, longueur)
 		lignes.append(PackedVector3Array([milieu - cote, milieu, milieu + cote]))
-	return _maillage(boss, lignes, couleur)
+	return _maillage(boss, lignes, couleur, recherche)
 
 
 static func _secteur(boss: Node3D, devant: Vector3, rayon: float, demi_angle: float,
-		couleur: Color, arrete_par_les_murs: bool) -> Node3D:
+		couleur: Color, arrete_par_les_murs: bool, recherche := RECHERCHE_SOL) -> Node3D:
 	var centre := boss.global_position
 	var tranches := maxi(int(demi_angle / 6.0) * 2, 8)
 	var lignes: Array[PackedVector3Array] = []
@@ -71,7 +75,7 @@ static func _secteur(boss: Node3D, devant: Vector3, rayon: float, demi_angle: fl
 		for k in pas + 1:
 			ligne.append(centre + direction * longueur * k / pas)
 		lignes.append(ligne)
-	return _maillage(boss, lignes, couleur)
+	return _maillage(boss, lignes, couleur, recherche)
 
 
 static func _rayon(boss: Node3D, depuis: Vector3, vers: Vector3) -> Dictionary:
@@ -82,17 +86,20 @@ static func _rayon(boss: Node3D, depuis: Vector3, vers: Vector3) -> Dictionary:
 		PhysicsRayQueryParameters3D.create(depuis, vers, 1, exclus))
 
 
-static func _au_sol(boss: Node3D, point: Vector3) -> Vector3:
-	var touche := _rayon(boss, point + Vector3.UP * 3.0, point + Vector3.DOWN * 10.0)
+## "recherche" : écart de relief toléré au-dessus de "point".
+static func _au_sol(boss: Node3D, point: Vector3, recherche := RECHERCHE_SOL) -> Vector3:
+	var touche := _rayon(boss, point + Vector3.UP * recherche,
+			point + Vector3.DOWN * (recherche + 7.0))
 	var y: float = touche.position.y if not touche.is_empty() else point.y
 	return Vector3(point.x, y + HAUTEUR_AU_SOL, point.z)
 
 
 # Relie des lignes de points voisines par des triangles.
-static func _maillage(boss: Node3D, lignes: Array[PackedVector3Array], couleur: Color) -> Node3D:
+static func _maillage(boss: Node3D, lignes: Array[PackedVector3Array], couleur: Color,
+		recherche := RECHERCHE_SOL) -> Node3D:
 	for ligne in lignes:
 		for i in ligne.size():
-			ligne[i] = _au_sol(boss, ligne[i])
+			ligne[i] = _au_sol(boss, ligne[i], recherche)
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in lignes.size() - 1:
@@ -120,7 +127,8 @@ static func _maillage(boss: Node3D, lignes: Array[PackedVector3Array], couleur: 
 
 ## Un anneau de poussière brune qui jaillit et s'étend jusqu'à la limite exacte
 ## de l'étourdissement.
-static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVector3Array) -> Node3D:
+static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVector3Array,
+		taille := 1.0) -> Node3D:
 	var nuage := Node3D.new()
 	nuage.name = "Poussiere"
 	nuage.top_level = true
@@ -128,8 +136,8 @@ static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVec
 	nuage.global_position = boss.global_position
 	var matiere := _matiere(Color(0.52, 0.38, 0.22, 0.85))
 	var bouffee := SphereMesh.new()
-	bouffee.radius = 0.35
-	bouffee.height = 0.7
+	bouffee.radius = 0.35 * taille
+	bouffee.height = 0.7 * taille
 	bouffee.radial_segments = 8
 	bouffee.rings = 4
 	var trajet := nuage.create_tween().set_parallel()
@@ -149,7 +157,7 @@ static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVec
 
 
 static func flammes(boss: Node3D, gueule: Vector3, devant: Vector3, portee: float,
-		demi_angle: float, duree: float) -> void:
+		demi_angle: float, duree: float) -> CPUParticles3D:
 	var matiere := _matiere(Color(1.0, 0.45, 0.05, 0.85))
 	var eclat := SphereMesh.new()
 	eclat.radius = 0.5
@@ -180,6 +188,7 @@ static func flammes(boss: Node3D, gueule: Vector3, devant: Vector3, portee: floa
 	arret.tween_callback(func() -> void: feu.emitting = false)
 	arret.tween_interval(feu.lifetime)
 	arret.tween_callback(feu.queue_free)
+	return feu
 
 
 static func _matiere(couleur: Color) -> StandardMaterial3D:
@@ -188,3 +197,30 @@ static func _matiere(couleur: Color) -> StandardMaterial3D:
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	matiere.albedo_color = couleur
 	return matiere
+
+
+## Liseré vertical au bord d'une zone : il la garde visible dans l'herbe.
+## "points" : le contour fermé, en coordonnées du monde.
+static func lisere(boss: Node3D, points: PackedVector3Array, hauteur: float,
+		couleur: Color, recherche := RECHERCHE_SOL) -> Node3D:
+	var bas := PackedVector3Array()
+	for i in points.size() + 1:
+		bas.append(_au_sol(boss, points[i % points.size()], recherche))
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var haut := Vector3.UP * hauteur
+	for i in points.size():
+		for sommet in [bas[i], bas[i + 1], bas[i + 1] + haut,
+				bas[i], bas[i + 1] + haut, bas[i] + haut]:
+			outil.add_vertex(sommet)
+	var matiere := _matiere(couleur)
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bord := MeshInstance3D.new()
+	bord.name = "Lisere"
+	bord.mesh = outil.commit()
+	bord.material_override = matiere
+	bord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bord.top_level = true
+	boss.add_child(bord)
+	bord.global_transform = Transform3D.IDENTITY
+	return bord

@@ -66,6 +66,8 @@ var _barre: CanvasLayer
 var _forme: Node3D
 var _meta := {}           # instants d'impact donnés par le modèle
 var _geste_courant := ""
+## Pendant un évènement : il poursuit le joueur où qu'il soit, sans abandonner.
+var traque := false
 
 
 func _ready() -> void:
@@ -119,7 +121,29 @@ func _geste(nom: String, duree := 0.0) -> void:
 	if duree > 0.0 and not nom in GESTES_EN_BOUCLE:
 		# Le coup de pied : c'est l'impact qui doit tomber au bout de "duree".
 		cadence = _meta.get("impact_" + nom, animation.length) / duree
+	elif nom == "marche" and traque:
+		# Les pattes suivent sa vitesse : elles ne glissent pas.
+		cadence = vitesse / pas_marche()
 	lecteur.play(clip, 0.3, cadence)
+
+
+## Ce que le clip de marche parcourt au sol à sa cadence normale (m/s).
+func pas_marche() -> float:
+	return float(reglages.get("pas_marche_m_s", 2.4))
+
+
+## Prend le joueur pour cible, quelle que soit la distance ; la première
+## attaque est annoncée dans la demi-seconde.
+func traquer() -> void:
+	if etat == Etat.MORT:
+		return
+	if etat != Etat.ATTAQUE:
+		_se_facher()
+	traque = true
+	_annuler_attaque()
+	_entrer(Phase.PAUSE, 0.5)
+	_geste_courant = ""
+	_geste("attente")
 
 
 # Les appels d'ennemi.gd (repos, mort) passent par les mêmes gestes.
@@ -150,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	var distance := INF
 	if _joueur != null:
 		distance = Bulle.distance_a_plat(global_position, _joueur.global_position)
-	lecteur.active = distance <= Bulle.RAYON_ENTREE_ENNEMIS
+	lecteur.active = traque or distance <= Bulle.RAYON_ENTREE_ENNEMIS
 	if etat == Etat.ATTAQUE:
 		_combattre(delta, distance)
 	elif etat == Etat.RETOUR:
@@ -341,6 +365,7 @@ func oublier_joueur() -> void:
 		return
 	_annuler_attaque()
 	_soigner()
+	traque = false
 	vitesse = donnees["vitesse"]
 	enerve = false
 	_barre.visible = false
@@ -430,7 +455,7 @@ func _combattre(delta: float, distance: float) -> void:
 		oublier_joueur()
 		return
 	# En pleine charge, on le laisse finir avant de juger de la fuite.
-	if phase != Phase.CHARGE and (distance > float(reglages["distance_fuite"])
+	if not traque and phase != Phase.CHARGE and (distance > float(reglages["distance_fuite"])
 			or Bulle.distance_a_plat(global_position, poste) > distance_abandon):
 		oublier_joueur()
 		return
@@ -620,7 +645,9 @@ func _foncer(delta: float) -> void:
 func _finir_charge() -> void:
 	_noter_attaque("charge", false)
 	_annuler_attaque()
-	_entrer(Phase.ESSOUFFLE, reglages["charge"]["essoufflement"])
+	var souffle_court := float(reglages["charge"]["essoufflement"])
+	# En traque, jamais immobile plus de 2 s.
+	_entrer(Phase.ESSOUFFLE, minf(souffle_court, 1.8) if traque else souffle_court)
 	_geste("essouffle")
 
 

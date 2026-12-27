@@ -45,6 +45,13 @@ func _ready() -> void:
 	add_child(_anneau)
 	# Différé : le nœud Dialogue vient après le joueur dans la scène.
 	_ecouter_les_clics.call_deferred()
+	_ecouter_le_vol.call_deferred()
+
+
+func _ecouter_le_vol() -> void:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	if vol != null:
+		vol.vol_combat_commence.connect(func(_duree: float) -> void: _viser_le_dragon())
 
 
 func _ecouter_les_clics() -> void:
@@ -89,9 +96,7 @@ func changer_de_cible(sens := 1) -> void:
 
 # Les ennemis que Tab peut prendre, dans l'ordre.
 func _candidats() -> Array:
-	# Avec les armes à distance, Tab va aussi loin qu'elles.
-	var portee: float = reglages["distance_tab_tir" \
-		if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+	var portee := _portee_tab()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return []
@@ -108,6 +113,37 @@ func _candidats() -> Array:
 		return _joueur.global_position.distance_squared_to(a.global_position) \
 			< _joueur.global_position.distance_squared_to(b.global_position))
 	return liste
+
+
+# En vol de combat on vise plus loin (vol.json).
+func _vol_de_combat() -> Node:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol if vol != null and vol.en_vol_de_combat() else null
+
+
+func _portee_tab() -> float:
+	var vol := _vol_de_combat()
+	if vol != null:
+		return vol.reglages["portee_ciblage_combat"]
+	# Avec les armes à distance, Tab va aussi loin qu'elles.
+	return reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+
+
+func _portee_de_perte() -> float:
+	var vol := _vol_de_combat()
+	return reglages["distance_perte"] if vol == null else vol.reglages["portee_ciblage_combat"]
+
+
+# Au décollage d'un vol de combat, le dragon le plus proche à portée devient la cible.
+func _viser_le_dragon() -> void:
+	var meilleur: Node3D = null
+	for dragon in get_tree().get_nodes_in_group("dragons_volants"):
+		var ecart := _joueur.global_position.distance_to(dragon.global_position)
+		if dragon.est_vivant() and ecart <= _portee_tab() and (meilleur == null
+				or ecart < _joueur.global_position.distance_to(meilleur.global_position)):
+			meilleur = dragon
+	if meilleur != null:
+		choisir(meilleur)
 
 
 func _attaque(ennemi: Node3D) -> bool:
@@ -187,7 +223,7 @@ func _process(delta: float) -> void:
 	if typeof(_cible) == TYPE_NIL:
 		return
 	if cible_actuelle() == null or _joueur.global_position.distance_to(
-			_cible.global_position) > reglages["distance_perte"]:
+			_cible.global_position) > _portee_de_perte():
 		perdre()
 		return
 	_suivre()

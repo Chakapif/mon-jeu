@@ -92,6 +92,9 @@ const TAILLE_SIGNE_PROCHE := 104
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
 
+## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
+var hauteur_abandon := 0.0
+
 var etat: Etat = Etat.REPOS
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
@@ -119,6 +122,7 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("ennemis")
 	super()
+	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
 	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
 	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
 		if autre != self and autre is PhysicsBody3D:
@@ -192,7 +196,7 @@ func _physics_process(delta: float) -> void:
 		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
-	if _joueur == null or not _joueur_vivant():
+	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
 		if etat != Etat.REPOS:
 			_changer_etat(Etat.RETOUR)
 		if etat == Etat.RETOUR:
@@ -240,6 +244,14 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, _joueur.global_position)
 	elif etat == Etat.RETOUR:
 		_contourner(delta, poste)
+
+
+## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
+## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
+## réglage "hauteur_abandon" de la carte.
+func _hors_d_atteinte() -> bool:
+	var ecart := _joueur.global_position - global_position
+	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
 
 func _avancer(delta: float, cible: Vector3) -> void:

@@ -109,6 +109,8 @@ func reperes() -> Array[Dictionary]:
 		return liste
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi is Node3D and not (ennemi.has_method("est_vivant") and not ennemi.est_vivant()):
+			if ennemi.is_in_group("hors_carte"):
+				continue
 			if ennemi.is_in_group("boss"):
 				_ajouter(liste, zone, "boss", au_sol(ennemi), "neutre" if ennemi.est_neutre() else "")
 			else:

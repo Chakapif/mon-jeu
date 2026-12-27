@@ -40,16 +40,12 @@ func _lancer() -> void:
 		lecteur.advance(PAS)
 		dragon._process(PAS)
 		clips[lecteur.current_animation] = true
-	_verifier(clips.size() == 1 and clips.has("vol"), "bat des ailes sans jamais planer %s" % [clips.keys()])
-	_verifier(dragon.find_children("*", "CollisionObject3D", true, false).is_empty()
-			and dragon.find_children("*", "CollisionShape3D", true, false).is_empty(),
-			"aucune collision")
-	var groupes: Array = []
-	for noeud in [dragon] + dragon.find_children("*", "", true, false):
-		for g in noeud.get_groups():
-			if not String(g).begins_with("_"):
-				groupes.append(g)
-	_verifier(groupes.is_empty(), "dans aucun groupe %s" % [groupes])
+	_verifier(clips.keys() == ["vol"], "bat des ailes sans jamais planer %s" % [clips.keys()])
+	# Le modèle n'a ni collision ni groupe : ce qu'on frappe est dans "Combat".
+	var modele: Node = dragon.get_child(0)
+	_verifier(modele.find_children("*", "CollisionObject3D", true, false).is_empty()
+			and modele.find_children("*", "CollisionShape3D", true, false).is_empty(),
+			"le modèle n'a aucune collision")
 
 	var suiveur: PathFollow3D = dragon.get_child(0)
 	var penche: Node3D = suiveur.get_child(0)
