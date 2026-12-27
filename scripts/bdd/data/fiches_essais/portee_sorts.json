@@ -1,0 +1,30 @@
+{
+	"id": "portee_sorts",
+	"nom": "Sorts à 20 m",
+	"description": "La boule de feu, la foudre et les poignards portent à 20 m au lieu de 14, 10 et 12 m.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Cibler un ennemi de loin (clic droit), puis les touches 4, 5 ou 6.",
+	"reglages": [
+		{
+			"nom": "Portée de la boule de feu (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.portee"
+		},
+		{
+			"nom": "Portée de la foudre (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.portee"
+		},
+		{
+			"nom": "Portée des poignards (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "lancer_poignards.portee"
+		}
+	],
+	"etat": "jouable",
+	"issue": 8,
+	"passer_au_jeu": "Mettre les trois portées dans scripts/bdd/data/capacites.json et les enlever de scripts/bdd/data/essai/capacites.json.",
+	"noeud": "",
+	"systeme": ""
+}

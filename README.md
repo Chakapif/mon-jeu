@@ -11,7 +11,7 @@ Ce dépôt sert à tester des idées (déplacement, combat, quêtes, décor) et 
 Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5. L'écran d'accueil propose deux cartes :
 
 - **Carte de jeu** : celle du game designer. Rien n'y entre sans son accord.
-- **Carte d'essai** : le même monde, avec en plus les idées qu'on essaie ([ajouter un essai](./scenes/essais/LISEZMOI.md)).
+- **Carte d'essai** : le même monde, avec en plus les idées qu'on essaie ([ce qu'on y essaie](./CARTE_D_ESSAI.md), [ajouter un essai](./scenes/essais/LISEZMOI.md)).
 
 Chaque carte a sa propre partie. `-- --carte=jeu` ou `-- --carte=essai` sautent l'écran d'accueil.
 

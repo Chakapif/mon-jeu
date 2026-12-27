@@ -1,0 +1,14 @@
+{
+	"id": "bois",
+	"nom": "Hache et bois",
+	"description": "Couper des arbres avec une hache pour récolter du bois.",
+	"ou": "Près d'un arbre.",
+	"lieu": null,
+	"comment": "À préciser quand l'essai sera jouable.",
+	"reglages": [],
+	"etat": "en préparation",
+	"issue": 121,
+	"passer_au_jeu": "Mettre \"bois\" à true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "bois"
+}
