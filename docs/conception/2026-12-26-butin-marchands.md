@@ -41,8 +41,8 @@ Choix de l'utilisateur, en essai ; à revoir avec #68.
 Mourir ne fait rien perdre. (#68 prévoit qu'elle termine la partie : à revoir, rien n'est codé.)
 
 ## Sauvegarde
-Le fichier sépare la partie en cours (`partie`) de ce qui restera d'une partie à l'autre
-(`compte`, vide pour l'instant).
+Le fichier sépare la partie en cours (`partie`) de ce qui reste d'une partie à l'autre
+(`compte` : le coffre personnel, #244).
 
 ## Plus tard
 Quatre marchands spécialisés (forgeron, armurier, alchimiste, enchanteur), offre spéciale,

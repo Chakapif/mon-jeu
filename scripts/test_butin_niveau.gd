@@ -231,12 +231,14 @@ func _mesurer_les_chances() -> void:
 	var postes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/postes_ennemis.json"))
 	var cethiel: Dictionary = Catalogue.obtenir_pnj("dragon_boss")["boss"]["butin"]
 	var dragon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/dragon_combat.json"))["butin"]
+	var gardiens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/gardiens_iles.json"))["butin"]
 	var sources := {
 		"Squelettes": func() -> Dictionary:
 			return Butin.butin_de(Catalogue.obtenir_pnj(postes[rng.randi_range(0, postes.size() - 1)]["pnj"]), rng),
 		"Coffres": func() -> Dictionary: return Butin.butin_de_coffre(rng),
 		"Cethiel": func() -> Dictionary: return Butin.tirer(cethiel["objets"], rng, cethiel["raretes"].duplicate()),
 		"Dragon vert": func() -> Dictionary: return Butin.tirer(dragon["objets"], rng, dragon["raretes"].duplicate()),
+		"Gardiens des îles": func() -> Dictionary: return Butin.tirer(gardiens["objets"], rng, gardiens["raretes"].duplicate()),
 	}
 	print("| Source | Arme | Protection | Potion | Pièces, lingot | Commun | Peu commun | Rare | Épique | Légendaire |")
 	print("|---|---|---|---|---|---|---|---|---|---|")
@@ -263,6 +265,8 @@ func _mesurer_les_chances() -> void:
 		var noms: Array = armes[cas].keys()
 		noms.sort()
 		print("armes, %s : %s" % [cas, ", ".join(noms.map(func(id): return "%s %.0f %%" % [id, 100.0 * armes[cas][id] / total]))])
+		_verifier(noms.size() == 6 and noms.all(func(id): return absf(float(armes[cas][id]) / total - 1.0 / 6.0) < 0.025),
+			"%s : les six armes, autant de chaque" % cas)
 	var proche := func(source: String, sorte: String, voulu: float) -> bool:
 		return absf(100.0 * mesures[source].get(sorte, 0) / TIRAGES - voulu) < 1.5
 	_verifier(proche.call("Coffres", "legendaire", 5.0) and proche.call("Coffres", "Arme", 17.5)
