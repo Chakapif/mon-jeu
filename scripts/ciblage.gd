@@ -160,7 +160,8 @@ func _portee_de_perte() -> float:
 	if vol != null:
 		return vol.reglages["portee_ciblage_combat"]
 	# Toujours au-delà des sorts : trop loin, un tir est refusé, pas envoyé droit.
-	return maxf(reglages["distance_perte"], _portee_des_sorts() + reglages["marge_perte"])
+	var perte: float = reglages["distance_perte_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_perte"]
+	return maxf(perte, _portee_des_sorts() + reglages["marge_perte"])
 
 
 # La plus longue portée des sorts à distance de la barre.
