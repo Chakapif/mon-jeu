@@ -73,6 +73,7 @@ func _lancer() -> void:
 		"rien ne passe sur la carte de jeu : %s" % [_maximums(retour)])
 
 	await _tester_barres()
+	_tester_degats()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
@@ -81,6 +82,7 @@ func _tester_barres() -> void:
 	root.size = Vector2i(1280, 720)
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(scene)
+	current_scene = scene
 	for i in 20:
 		await physics_frame
 	var perso: Personnage = root.get_node("Joueur").personnage
@@ -94,3 +96,47 @@ func _tester_barres() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, texte.get_theme_font_size("font_size")).x
 		_verifier(texte.text == "6900 / 6900" and largeur < barre.size.x,
 			"barre %s : « %s », %.0f px sur %.0f" % [nom, texte.text, largeur, barre.size.x])
+
+
+# Sur la carte d'essai déjà ouverte : ce que chaque capacité inflige vraiment.
+func _tester_degats() -> void:
+	print("\n-- Dégâts par niveau --")
+	var joueur: CharacterBody3D = current_scene.get_node("Player")
+	var combat: Node = joueur.get_node("CombatJoueur")
+	var perso: Personnage = root.get_node("Joueur").personnage
+	var cible: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
+	cible.id_pnj = "squelette_guerrier"
+	current_scene.add_child(cible)
+	cible.set_physics_process(false)
+	cible.global_position = joueur.global_position + joueur.devant() * 1.5
+	cible.personnage.definir_pv_max(100000)
+	for niveau in [1, 2, 10, 60, 1]:
+		if niveau == 1:
+			perso.perdre_les_niveaux()  # au dernier tour : comme après la mort
+		else:
+			perso.gagner_niveaux(niveau - perso.obtenir_niveau())
+		var facteur: float = 1.0 + 0.1 * (niveau - 1)
+		var fautes := []
+		var vus := 0
+		for id in Catalogue.obtenir_classe(Personnage.CLASSE_PAR_DEFAUT)["capacites"]:
+			var capacite := Catalogue.obtenir_capacite(id)
+			if not capacite.has("degats"):
+				continue
+			vus += 1
+			var attendu := roundi(int(capacite["degats"]) * facteur) + int(combat.bonus_degats)
+			combat._en_cours = capacite
+			combat._cible = cible
+			combat._cible_designee = true
+			cible.personnage.restaurer_tout()
+			get_nodes_in_group("projectiles_joueur").map(func(p): p.free())
+			combat._appliquer_effet()
+			var inflige: int = cible.personnage.obtenir_pv_max() - cible.personnage.obtenir_pv()
+			var tirs := get_nodes_in_group("projectiles_joueur")
+			if not tirs.is_empty():
+				inflige = tirs[0].degats
+				if capacite.has("degats_explosion") and tirs[0].degats_explosion \
+						!= roundi(int(capacite["degats_explosion"]) * facteur) + int(combat.bonus_degats):
+					fautes.append([id, "explosion", tirs[0].degats_explosion])
+			if inflige != attendu:
+				fautes.append([id, inflige, attendu])
+		_verifier(vus == 5 and fautes.is_empty(), "niveau %d : %d capacités, fautes %s" % [niveau, vus, fautes])

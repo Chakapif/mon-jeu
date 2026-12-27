@@ -684,6 +684,8 @@ static func _charger_classes() -> Dictionary:
 		for champ in ["gain_pv_par_niveau", "gain_mana_par_niveau"]:
 			if c.has(champ):
 				dict[c.id][champ] = int(c[champ])
+		if c.has("gain_degats_par_niveau"):
+			dict[c.id]["gain_degats_par_niveau"] = float(c["gain_degats_par_niveau"])
 	return dict
 
 

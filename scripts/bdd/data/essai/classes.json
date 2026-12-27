@@ -1,4 +1,5 @@
 [
 	{ "id": "mj", "points_de_vie": 1000, "mana": 1000,
-		"gain_pv_par_niveau": 100, "gain_mana_par_niveau": 100 }
+		"gain_pv_par_niveau": 100, "gain_mana_par_niveau": 100,
+		"gain_degats_par_niveau": 0.1 }
 ]

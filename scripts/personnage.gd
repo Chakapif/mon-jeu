@@ -329,6 +329,23 @@ func _gain(niveau: int, sorte: String) -> int:
 	return Catalogue.obtenir_palier(niveau)["gain_" + sorte]
 
 
+## Dégâts d'une capacité au niveau actuel, à partir de ceux du niveau 1 : la part
+## "gain_degats_par_niveau" de la classe s'ajoute à chaque niveau, sans cumul.
+func degats_au_niveau(base: int) -> int:
+	var part := float(Catalogue.obtenir_classe(_classe).get("gain_degats_par_niveau", 0.0))
+	return roundi(base * (1.0 + part * (_niveau - 1)))
+
+
+## Ce qui s'ajoute aux dégâts : l'arme, et les gains des paliers quand la classe
+## n'a pas sa propre part par niveau.
+func bonus_de_degats() -> int:
+	var bonus := int(Catalogue.obtenir_objet(equipement.obtenir("arme")).get("degats", 0))
+	if not Catalogue.obtenir_classe(_classe).has("gain_degats_par_niveau"):
+		for palier in Catalogue.lister_niveaux().slice(0, _niveau):
+			bonus += palier["gain_degats"]
+	return bonus
+
+
 # Vrai si la classe fixe ses propres gains par niveau (carte d'essai).
 func _gains_de_classe() -> bool:
 	return Catalogue.obtenir_classe(_classe).has("gain_pv_par_niveau")

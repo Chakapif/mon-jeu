@@ -60,8 +60,20 @@ func obtenir_sorts() -> Array[Dictionary]:
 				"nom": sort.nom, "cout_mana": sort.cout_mana,
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_capacite(id_sort).get("icone", ""),
+				"detail": _detail_du_sort.bind(id_sort),
 			})
 	return emplacements
+
+# Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
+func _detail_du_sort(id: String) -> String:
+	var capacite := Catalogue.obtenir_capacite(id)
+	var lignes: Array = []
+	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
+		if capacite.has(champ[0]):
+			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_au_niveau(
+				int(capacite[champ[0]])) + _joueur.personnage.bonus_de_degats()])
+	return "\n".join(lignes)
+
 
 # La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
 func _detail(objet: Dictionary) -> String:
