@@ -413,15 +413,18 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Plus de squelettes devant la porte, le long des murs ni près du départ.
+Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur vers l'ouest, où ils sont.
 
 - **Où** : Autour du château.
-- **Comment l'essayer** : Sortir du château par la porte.
-- **Pour le mettre dans le jeu** : Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json.
+- **Comment l'essayer** : Sortir du château par la porte ; parler à Maëlle, près du départ.
+- **Pour le mettre dans le jeu** : Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json, et les phrases de essai/quetes.json dans scripts/bdd/data/quetes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ? | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Reviens quand tu en auras abattu dix. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
