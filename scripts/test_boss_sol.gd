@@ -31,7 +31,7 @@ func _lancer() -> void:
 	Sorcier.chemin_modele = "res://assets/quaternius/sorcier/sorcier.glb"
 	Evenement.manche_imposee = 0
 	_scene = load("res://scenes/essai.tscn").instantiate()
-	_ev = _scene.get_node("EvenementManche")
+	_ev = _scene.find_child("EvenementManche", true, false)
 	_ev.fichier_memoire = FICHIER
 	_ev.allure = 0.05
 	_ev.reprise_imposee = true
