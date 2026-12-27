@@ -13,7 +13,8 @@ extends Node
 ## Tab (action "cible_suivante") passe d'un ennemi à l'autre, Maj+Tab revient en
 ## arrière : ceux qui sont à l'écran, à portée et sans décor devant, les
 ## attaquants d'abord, puis du plus proche au plus lointain. Un ennemi du groupe
-## "neutres" ne se prend qu'au clic droit.
+## "neutres" ne se prend qu'au clic droit, et un ennemi hors d'atteinte (dragon
+## en vol) non plus.
 ## Réglages : scripts/bdd/data/ciblage.json. Tab ne marche que si le système
 ## "ciblage_tab" est actif (data/systemes.json) ; le clic droit, partout.
 
@@ -115,6 +116,7 @@ func _candidats() -> Array:
 	var buste := Vector3(0.0, 1.0, 0.0)
 	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
 		return e.est_vivant() and not e.is_in_group("neutres") \
+			and not (e.has_method("hors_d_atteinte") and e.hors_d_atteinte()) \
 			and _joueur.global_position.distance_to(e.global_position) <= portee \
 			and camera.is_position_in_frustum(e.global_position + buste) \
 			and Explosion.voit(_joueur.get_parent(), _joueur.global_position + buste,

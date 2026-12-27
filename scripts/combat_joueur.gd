@@ -432,6 +432,8 @@ func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
 		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
 			continue
+		if ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
+			continue
 		if ennemi.est_vivant() and _peut_viser(ennemi, capacite):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi

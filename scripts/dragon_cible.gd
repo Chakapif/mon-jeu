@@ -51,6 +51,11 @@ func est_vivant() -> bool:
 	return etat != Etat.MORT
 
 
+## Tab et la visée automatique l'ignorent tant qu'on ne peut pas le blesser.
+func hors_d_atteinte() -> bool:
+	return not touchable
+
+
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
