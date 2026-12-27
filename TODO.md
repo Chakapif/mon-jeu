@@ -58,7 +58,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Animations du héros et des squelettes (fondus, course sans glisse, coup en courant), sur les deux cartes (#181)
 
-<!-- todo-impact -->
+- [ ] Sensation d'impact (arrêt bref, secousse, traînée, éclat, recul), sur les deux cartes
 
 <!-- todo-arc -->
 

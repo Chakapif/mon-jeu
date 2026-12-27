@@ -67,7 +67,7 @@ Carte d'essai : `F1` (ou `/systeme` dans le terminal) allume et éteint chaque s
 
 Animations : `AnimationTree` de Godot sur le héros, réglages dans `animations.json` (les deux cartes).
 
-<!-- ctx-impact -->
+Sensation d'impact : bloc `impact` de `animations.json`, chaque effet a son `actif`.
 
 Trois cascades tombent des îles (`scripts/cascades.gd`, réglées dans `scenes/essais/iles_volantes.tscn`).
 
