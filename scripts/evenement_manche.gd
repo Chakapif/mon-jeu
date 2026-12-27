@@ -50,6 +50,7 @@ var _mise := MiseEnScene.new()
 var _scene: Dictionary = {}
 var journal: Array[String] = []
 var _en_place := false
+var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
 
@@ -164,6 +165,8 @@ func signaler_mort(nom: String) -> void:
 
 
 func _process(_delta: float) -> void:
+	if memoire != null:
+		_suivre_le_dragon()
 	if memoire == null or _en_cours or not est_la_manche():
 		return
 	_avancer_le_cycle()
@@ -182,7 +185,10 @@ func _commencer() -> void:
 	_tour += 1
 	_en_place = true
 	_en_cours = false
+	_vie_reprise = false
 	_proteger(false)
+	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
+	_preparer_le_tremplin(false)
 	_retirer_le_sorcier()
 	_ciel.eclaircir(0.0)
 	var reglages: Dictionary = _fiche.get("acteurs", {})
@@ -733,8 +739,10 @@ func _avancer_le_cycle() -> void:
 		return
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
+	# À chaque image : la barrière peut avoir été posée par la scène, et le
+	# tremplin n'apparaître qu'après les îles.
+	_preparer_le_tremplin(true)
 	if _barriere == null and memoire.etat.get("phase", "combat") == "combat":
-		_preparer_le_tremplin(true)
 		_fermer_le_chemin()
 	if memoire.etat.get("phase", "combat") != "combat" or not _est_mort(boss):
 		return
@@ -786,6 +794,32 @@ func _oublier_la_barriere() -> void:
 	if is_instance_valid(_barriere):
 		_barriere.queue_free()
 	_barriere = null
+
+
+## La vie du dragon volant tient toute la manche : pas de soin, et elle est
+## gardée avec la partie. Une mort du joueur la rend entière.
+func _suivre_le_dragon() -> void:
+	var acteur := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := acteur.get_node_or_null("Combat") if acteur != null else null
+	if combat == null or not combat.has_method("vie_gardee"):
+		return
+	var tenue: bool = est_la_manche() and not memoire.etat.get("cycle_fini", false)
+	combat.sans_soin = tenue
+	if not tenue:
+		return
+	var actuelle: Array = combat.vie_gardee()
+	if actuelle.is_empty():
+		return
+	var gardee: Array = memoire.etat.get("vie_dragon", [])
+	if not _vie_reprise:
+		_vie_reprise = true
+		if gardee.size() == 2:
+			combat.reprendre_vie(int(gardee[0]), int(gardee[1]))
+		else:
+			combat.reprendre_vie()
+	elif gardee.size() != 2 or int(gardee[0]) != actuelle[0] or int(gardee[1]) != actuelle[1]:
+		memoire.etat["vie_dragon"] = actuelle
+		memoire.enregistrer()
 
 
 ## Le tremplin des îles donne le vol de combat pendant l'évènement seulement.
