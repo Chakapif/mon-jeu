@@ -39,6 +39,8 @@ var _immobile := 0.0
 var _rang := 0          # place dans l'enchaînement de coups
 var _depuis_coup := 100.0
 var _pv := 0
+var _combat: Node
+var _geste_seul := []   # [clip, durée] joué sans capacité (coup automatique)
 
 
 func _ready() -> void:
@@ -104,7 +106,12 @@ func _construire() -> void:
 		arbre.connect_node(nom, 0, dessous)
 		arbre.connect_node(nom, 1, "vitesse_" + nom)
 		dessous = nom
-	arbre.connect_node("output", 0, dessous)
+	# Le bouclier levé se tient par-dessus tout, les jambes restant libres.
+	arbre.add_node("garde", AnimationNodeBlend2.new())
+	arbre.add_node("clip_garde", _clip(reglages["garde"]))
+	arbre.connect_node("garde", 0, dessous)
+	arbre.connect_node("garde", 1, "clip_garde")
+	arbre.connect_node("output", 0, "garde")
 
 	# Coups : "action" ne prend que le haut du corps, "jambes" que le bas.
 	# En courant, "jambes" est retiré : la course continue dessous.
@@ -117,9 +124,10 @@ func _construire() -> void:
 			arbre.get_node("action").set_filter_path(piste, true)
 			arbre.get_node("recu").set_filter_path(piste, true)
 			arbre.get_node("tenue").set_filter_path(piste, true)
+			arbre.get_node("garde").set_filter_path(piste, true)
 		else:
 			arbre.get_node("jambes").set_filter_path(piste, true)
-	for nom in ["tenue", "action", "recu", "jambes"]:
+	for nom in ["tenue", "action", "recu", "jambes", "garde"]:
 		arbre.get_node(nom).filter_enabled = true
 
 	root_node = get_path_to(_chevalier)
@@ -127,14 +135,16 @@ func _construire() -> void:
 	tree_root = arbre
 	process_priority = 1  # après l'AnimationPlayer : c'est sa pose qu'on recouvre
 	active = true
-	_joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite)
+	_combat = _joueur.get_node("CombatJoueur")
+	_combat.capacite_lancee.connect(_sur_capacite)
+	_combat.geste_joue.connect(_sur_geste)
 	var personnage: Personnage = get_node("/root/Joueur").personnage
 	_pv = personnage.obtenir_pv()
 	personnage.pv_change.connect(_sur_pv)
 
 
 func _charger_les_clips() -> void:
-	var boucles := [reglages["repos"]]
+	var boucles := [reglages["repos"], reglages["garde"]]
 	boucles.append_array(reglages["marche"].values())
 	for suite in reglages["course"].values():
 		boucles.append_array(suite)
@@ -188,12 +198,14 @@ func _un_coup(entree: float, sortie: float) -> AnimationNodeOneShot:
 func _process(delta: float) -> void:
 	if tree_root == null:
 		return
-	# En vol plané, étourdi ou mort, un autre script a sa propre pose sur
-	# l'AnimationPlayer : l'arbre s'efface, sinon il la masque.
+	# En vol plané, étourdi, mort, en incantation ou la hache à la main, un
+	# autre script a sa propre pose sur l'AnimationPlayer : l'arbre s'efface,
+	# sinon il la masque.
 	var vol := _joueur.get_node_or_null("VolPlane")
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
 	var efface: bool = (vol != null and vol.actif()) or (retour != null and retour.en_cours()) \
-		or Etourdissement.est_etourdi(_joueur)
+		or Etourdissement.est_etourdi(_joueur) or _combat.incante() \
+		or _lecteur.current_animation.begins_with("bois/")
 	if active == efface:
 		active = not efface
 		if efface:
@@ -203,6 +215,8 @@ func _process(delta: float) -> void:
 			allure = Vector2.ZERO
 	if efface:
 		return
+	var garde: bool = _combat.has_method("bouclier_leve") and _combat.bouclier_leve()
+	set("parameters/garde/blend_amount", 1.0 if garde else 0.0)
 	var v := _joueur.velocity
 	var avant := _chevalier.global_basis.z.normalized()
 	var droite := -_chevalier.global_basis.x.normalized()
@@ -305,9 +319,40 @@ func choisir_le_geste(clip: String) -> String:
 	return suite[_rang]
 
 
+# Un geste sans capacité : attendre la fin de l'appel pour le savoir.
+func _sur_geste(clip: String, duree: float) -> void:
+	if duree > 0.0 and not _combat.incante():
+		_geste_seul = [clip, duree]
+		_montrer_le_geste_seul.call_deferred()
+
+
+func _montrer_le_geste_seul() -> void:
+	if _geste_seul.is_empty():
+		return
+	var clip: String = _geste_seul[0]
+	var duree: float = _geste_seul[1]
+	_geste_seul = []
+	var nom := BIBLIOTHEQUE + "/" + clip
+	if not _lecteur.has_animation(nom):
+		return
+	_geste.animation = nom
+	(tree_root as AnimationNodeBlendTree).get_node("clip_jambes").animation = nom
+	_fin_geste = duree
+	_esquive = false
+	_jambes_prises = Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
+	for couche in ["action", "jambes"]:
+		set("parameters/vitesse_%s/scale" % couche, _lecteur.get_animation(nom).length / duree)
+	_demander("action", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE if _jambes_prises
+		else AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+
+
 func _sur_capacite(capacite: Dictionary) -> void:
+	_geste_seul = []
 	var clip: String = capacite.get("animation", "")
-	if clip == "":
+	# Après une incantation le geste est déjà fait ; la garde a sa couche.
+	if clip == "" or float(capacite.get("incantation_s", 0.0)) > 0.0 \
+			or capacite.get("effet", "") == "blocage":
 		return
 	clip = choisir_le_geste(clip)
 	_depuis_coup = 0.0

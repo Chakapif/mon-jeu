@@ -6,6 +6,7 @@
 		"actif": true,
 		"repos": "Idle_A",
 		"repos_varie": "Idle_B",
+		"garde": "Blocking",
 		"attente_repos_varie": 7.0,
 		"marche": {"avant": "Walking_A", "arriere": "Walking_Backwards", "gauche": "Running_Strafe_Left", "droite": "Running_Strafe_Right"},
 		"course": {"avant": ["Running_C", "Running_B"], "arriere": ["Running_C", "Running_B"], "gauche": ["Running_Strafe_Left"], "droite": ["Running_Strafe_Right"]},
