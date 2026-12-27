@@ -446,6 +446,9 @@ func _charger() -> void:
 	_joueur.global_position.y = ALTITUDE + 0.05
 	await _attendre(0.5)
 	# La scène n'en pose que quelques-uns : il en faut six pour le tour de Tab.
+	# Le boss de la carte d'essai est à part (test_boss_voisins.gd) : il part loin.
+	for boss: Node3D in get_nodes_in_group("boss"):
+		boss.free()
 	for i in 6 - get_nodes_in_group("ennemis").size():
 		var renfort: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 		renfort.id_pnj = "squelette_guerrier"
