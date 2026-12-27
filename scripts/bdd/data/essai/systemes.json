@@ -4,6 +4,7 @@
 	"auto_attaque_joueur": true,
 	"coffres": true,
 	"rachat_marchand": true,
+	"suivi_quetes": true,
 	"butin_a_niveau": true,
 	"clic_gauche_cible": true,
 	"niveaux_perdus_a_la_mort": true,
@@ -20,5 +21,6 @@
 	"eclats_os": true,
 	"barre_objets": true,
 	"animations_vivantes": true,
-	"impact": true
+	"impact": true,
+	"curseur": true
 }

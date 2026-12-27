@@ -86,6 +86,12 @@ Une quête est une **entrée de données** dans `scripts/bdd/data/quetes.json` :
 les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
 quête de plus du même genre ne demande aucune ligne de code.
 
+`recompense` peut avoir un bloc `choix` : `phrase` (dite par le donneur),
+`rarete` et `objets` (identifiants). « Rendre la quête » montre alors ces objets,
+et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
+qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
+choix et la place dans le sac, puis donne tout d'un coup.
+
 - Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
   (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
   comptent. L'avancement est dans les quêtes déjà sauvegardées.
@@ -93,9 +99,16 @@ quête de plus du même genre ne demande aucune ligne de code.
   repart de zéro (texte `proposition_suivante` s'il existe).
   `nombre_rendues(id)` et le signal `quete_rendue(id, nombre)` servent à ce qui
   dépendra des quêtes rendues (réputation, plus tard).
+- Suivi à gauche de l'écran (`suivi_quetes.gd`, système `suivi_quetes`) : il
+  montre ce que renvoie `Joueur.quetes.suivis()`. Une autre source (les primes)
+  s'ajoute avec `ajouter_source(objet)` ; la forme attendue est en tête du script.
 - PNJ à qui parler : `scenes/pnj_amical.tscn` + son `id_pnj` (`attitude`
   `"amical"`). Groupe `pnj_amicaux`, `etat_quete()` renvoie `"a_donner"`,
   `"a_rendre"` ou `""` (« ! » et « ? » au-dessus de sa tête).
+- Un PNJ amical dont l'entrée a un bloc `rejoint` (vitesse et distances, voir
+  `accompagnement.gd`) court vers le joueur dès que `donneur_attend(id_pnj)` est
+  vrai : une quête à rendre, ou juste rendue. Il rentre quand on accepte ou refuse
+  la suivante. Sans ce bloc, il reste à sa place.
 - `scenes/dialogue.tscn` : **clic droit bref** sur le PNJ, à moins de 4 m
   (maintenu ou avec mouvement, le clic droit reste celui de la caméra).
 
@@ -183,7 +196,8 @@ Sorts connus + barre d'emplacements (4 par défaut ; la classe `mj` en a 6).
 
 L'avancement d'UNE quête : `id`, `nombre_etapes`, `etape_actuelle`,
 `statut` (`EtatQuete.Statut.NON_COMMENCEE / EN_COURS / TERMINEE`) et
-**`recompense_donnee: bool`**, un champ séparé exprès.
+**`recompense_donnee: bool`**, un champ séparé exprès. `attend_reponse` : rendue,
+et le donneur attend qu'on accepte ou refuse le cycle suivant.
 
 - `commencer() -> void`, `avancer_etape() -> void` (passe automatiquement
   à `TERMINEE` sur la dernière étape), `est_terminee() -> bool`.

@@ -49,9 +49,11 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
 - Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du sommet des îles à 12 m (`vol.json`).
 - Dash : 6 m en 0,3 s. Maëlle envoie vers l'ouest, là où sont les squelettes (`essai/quetes.json`).
+- Dix squelettes abattus : Maëlle rejoint le joueur et le suit (`accompagnement.gd`, bloc `rejoint` de `essai/pnjs.json`), à 10 m tant qu'il se bat. On rend la quête en choisissant un objet légendaire parmi dix. Elle rentre quand on accepte ou refuse la suivante.
 - Héros : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau.
 - Combat : coup puissant sur `1`, bouclier sur `2`, boule de feu et foudre à 40 m avec incantation. Attaque automatique comme dans WoW : le clic droit, ou une attaque physique (coup, tir, poignards), la lance ; choisir une cible ou lui jeter un sort magique, non. L'arme frappe alors seule la cible à portée et devant le héros (50 toutes les 1 s au niveau 1, 2 s à l'arc et à l'arbalète, `reglages.json`).
 - Arc et arbalète : l'attaque automatique devient un tir et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète est redressée par `essai/objets.json`.
+- Squelettes tireurs (arbalétrier, mages) : ils tirent à 20 m et reculent sous 5 m (`essai/pnjs.json`). Dans les vagues, un squelette sur cinq est un arbalétrier dès la troisième (`essai/vagues.json`).
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
 - Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé a un niveau, celui du joueur, monté juste assez pour battre ce qu'il a de mieux. Squelettes, coffres et boss donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
 - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
@@ -61,7 +63,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
 - Des cascades tombent de trois îles dans le lac et la rivière.
-- Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
+- Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure ; en planant depuis le tremplin du départ, on peut se poser sur l'escalier des îles, derrière la barrière de Cethiel ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
 
@@ -73,7 +75,7 @@ Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les
 
 ### Joueur
 
-`player.gd` (saut 7,5, gravité 18 ; vitesses par carte : joueur 5 m/s et squelettes 3,5 m/s sur la carte de jeu, 10 et 7 sur la carte d'essai ; 2,5 m/s avec Maj, recul à 65 %). Le héros a un **cap** (`cap`, `devant()`, `tourner()`), indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. `camera_rig.gd` : caméra et souris comme dans WoW, zoom de 2 à 8 m, retour derrière le héros quand il se déplace. L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. L'interpolation physique est activée : un nœud déplacé hors de la physique doit la couper, et toute téléportation appelle `reset_physics_interpolation()`.
+`player.gd` (saut 7,5, gravité 18 ; vitesses par carte : joueur 5 m/s et squelettes 3,5 m/s sur la carte de jeu, 10 et 7 sur la carte d'essai ; 2,5 m/s avec Maj, recul à 65 %). Le héros a un **cap** (`cap`, `devant()`, `tourner()`), indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. `camera_rig.gd` : caméra et souris comme dans WoW, zoom de 2 à 8 m, retour derrière le héros quand il se déplace. L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. Sous `souris_seuil_rotation_px` pixels (`reglages.json`), c'est un clic : le curseur ne bouge pas. Au-delà, la vue tourne et le curseur revient à l'endroit de l'appui. L'interpolation physique est activée : un nœud déplacé hors de la physique doit la couper, et toute téléportation appelle `reset_physics_interpolation()`.
 
 Les calques de collision sont nommés dans `scripts/calques.gd` : décor, personnages, arbres, zones de clic. La caméra ne bute que sur le décor ; les tirs, les vues et les corps butent aussi sur les arbres. `fondu_arbres.gd` efface ce qui, d'un arbre, cache le joueur.
 
@@ -95,6 +97,8 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scripts/bdd/data/sons.json` : changer un son, c'est changer une ligne. F9 coupe le son ; les réglages vont dans `user://reglages.cfg`.
 
 ### Données et interface
+
+Suivi des quêtes (système `suivi_quetes`, carte d'essai) : à gauche, sous la mana, trois au plus, avec le compte de chaque objectif (`suivi_quetes.gd`).
 
 Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
 
