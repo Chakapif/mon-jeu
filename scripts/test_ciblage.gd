@@ -34,6 +34,15 @@ func _lancer() -> void:
 	await _tester_retrait()
 	await _tester_tab()
 	await _tester_tab_panneaux()
+	# Portées de la carte d'essai : les données communes ne changent pas.
+	var communes := {}
+	for id in ["lancer_poignards", "boule_de_feu", "foudre"]:
+		communes[id] = Catalogue.obtenir_capacite(id)["portee"]
+		Catalogue.obtenir_capacite(id)["portee"] = 20.0
+	await _tester_portee()
+	await _tester_reaction_de_loin()
+	for id in communes:
+		Catalogue.obtenir_capacite(id)["portee"] = communes[id]
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -235,6 +244,55 @@ func _tester_retrait() -> void:
 		"ennemi retiré pendant le clic : aucune cible")
 
 
+func _tester_portee() -> void:
+	for id in ["lancer_poignards", "boule_de_feu", "foudre"]:
+		for distance in [19.0, 20.0, 21.0]:
+			await _charger()
+			var ennemi := _placer(0, Vector3(0.0, 0.0, -distance))
+			await _attendre(0.1)
+			_ciblage.choisir(ennemi)
+			var avant := _pv(ennemi)
+			var parti: bool = _combat.lancer(id)
+			await _attendre(3.0)
+			var touche: bool = _pv(ennemi) < avant
+			_verifier(parti == (distance <= 20.0) and touche == parti,
+				"%s à %.0f m : parti %s, touché %s" % [id, distance, parti, touche])
+		# Une cible qui s'éloigne à 7 m/s au moment du lancer est rattrapée.
+		await _charger()
+		var fuyard := _placer(0, Vector3(0.0, 0.0, -19.8))
+		await _attendre(0.1)
+		_ciblage.choisir(fuyard)
+		var avant := _pv(fuyard)
+		_combat.lancer(id)
+		await _fuir(fuyard, Vector3(0.0, 0.0, -7.0), 5.0)
+		_verifier(_pv(fuyard) < avant, "%s : cible à 20 m qui fuit à 7 m/s, touchée" % id)
+
+
+## Touché de plus loin qu'il ne voit (15 m), un squelette vient au combat.
+func _tester_reaction_de_loin() -> void:
+	for id_pnj in ["squelette_guerrier", "squelette_arbaletrier", "squelette_mage_feu",
+			"squelette_mage_foudre"]:
+		for au_retour in [false, true]:
+			await _charger()
+			_bloc(Vector3(8.0, 1.0, 26.0),
+				Vector3(_joueur.global_position.x, ALTITUDE - 0.5, _joueur.global_position.z - 15.0))
+			var e: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
+			e.id_pnj = id_pnj
+			e.position = _joueur.global_position + Vector3(0.0, 0.0, -19.9)
+			_scene.add_child(e)
+			await _attendre(0.5)
+			var au_repos: bool = e.etat == e.Etat.REPOS
+			if au_retour:
+				e.etat = e.Etat.RETOUR
+			_ciblage.choisir(e)
+			_combat.lancer("foudre")
+			await _attendre(1.5)
+			var distance := e.global_position.distance_to(_joueur.global_position)
+			_verifier(au_repos and e.etat in [e.Etat.POURSUITE, e.Etat.ATTAQUE] and distance < 19.0,
+				"%s touché à 20 m %s : il accourt (%.1f m, état %d)" % [
+				id_pnj, "au retour" if au_retour else "au repos", distance, e.etat])
+
+
 func _tester_tab() -> void:
 	await _charger()
 	await _tab()
@@ -363,6 +421,11 @@ func _charger() -> void:
 		_joueur.global_position.z))
 	_joueur.global_position.y = ALTITUDE + 0.05
 	await _attendre(0.5)
+	# La scène n'en pose que quelques-uns : il en faut six pour le tour de Tab.
+	for i in 6 - get_nodes_in_group("ennemis").size():
+		var renfort: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+		renfort.id_pnj = "squelette_guerrier"
+		_scene.add_child(renfort)
 	_ennemis = get_nodes_in_group("ennemis")
 	for i in _ennemis.size():
 		_ennemis[i].set_physics_process(false)
