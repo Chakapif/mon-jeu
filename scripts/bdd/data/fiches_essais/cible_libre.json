@@ -1,0 +1,20 @@
+{
+	"id": "cible_libre",
+	"nom": "Cible gardée à distance, dragon ciblable",
+	"description": "La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon vert reste ciblable à portée de sort.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Cibler le dragon pendant un vol de combat, puis s'éloigner.",
+	"reglages": [
+		{
+			"nom": "Portée de Tab (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "ciblage_tab_libre_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 137,
+	"passer_au_jeu": "Mettre \"cible_libre\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "cible_libre"
+}
