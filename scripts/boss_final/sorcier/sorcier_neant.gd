@@ -70,6 +70,10 @@ func _ready() -> void:
 
 func preparer(les_joueurs: Array, vie: int, les_punitions: Punitions) -> void:
 	super(les_joueurs, vie, les_punitions)
+	# On passe au travers de lui : il ne pousse personne dans un trou, et qui se tient
+	# sur lui n'est pas lancé en l'air quand il change de place.
+	for joueur in joueurs:
+		add_collision_exception_with(joueur)
 	terrain = Terrain.new(reglages_du_geste("bascule"))
 	terrain.name = "Terrain"
 	terrain.joueurs = joueurs
