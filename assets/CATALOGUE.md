@@ -338,6 +338,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
+| `assets/sons/gong` | sons | 2 | 0 | CC0 |
 | `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 22 | 29 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
