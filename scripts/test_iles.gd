@@ -381,6 +381,13 @@ func _tester_carte_essai() -> void:
 			noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in 30:
 		await physics_frame
+	# L'évènement de manche tient les îles sous terre : on les met en place.
+	_scene.find_child("EvenementManche", true, false).process_mode = Node.PROCESS_MODE_DISABLED
+	_iles.position.y = 0.0
+	_iles.visible = true
+	_iles.process_mode = Node.PROCESS_MODE_INHERIT
+	for i in 3:
+		await physics_frame
 	_joueur.vitesse = 10.0
 	var pied: Node3D = get_first_node_in_group("pied_escalier_iles")
 	_joueur.global_position = pied.global_position + Vector3.UP * 0.2
