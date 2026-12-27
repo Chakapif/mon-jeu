@@ -12,7 +12,8 @@ extends Node
 ## - AVEC --debug, il instancie dans l'ordre les modules disponibles :
 ##     1. scripts/debug_log.gd   (journalisation — toujours en premier,
 ##        pour que les modules suivants puissent s'en servir), puis
-##        scripts/debug_ennemis.gd (qui apparaît, qui meurt)
+##        scripts/debug_ennemis.gd (qui apparaît, qui meurt) et
+##        scripts/debug_deplacements.gd (où ils vont, où ils se coincent)
 ##     2. scripts/bench.gd       (seulement si --bench est aussi présent)
 ##     3. scripts/debug_agent.gd (seulement si --agent-port=... ou
 ##        --scenario=... est présent)
@@ -42,6 +43,7 @@ extends Node
 
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
+const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
 const CHEMIN_AGENT := "res://scripts/debug_agent.gd"
 const CHEMIN_TERMINAL := "res://scripts/terminal_test.gd"
@@ -67,6 +69,8 @@ func _ready() -> void:
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
 	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
+	_charger_module(CHEMIN_DEPLACEMENTS, "deplacements", "DebugDeplacements",
+		"déplacements (debug_deplacements.gd)")
 
 	# 2) Banc d'essai, uniquement si demandé.
 	if arguments.has("--bench"):

@@ -189,6 +189,7 @@ func en_combat() -> bool:
 func _physics_process(delta: float) -> void:
 	if etat == Etat.MORT:
 		return
+	vitesse_voulue = Vector3.ZERO
 	if _joueur == null or not is_instance_valid(_joueur):
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
 		if _joueur is PhysicsBody3D:
@@ -394,6 +395,7 @@ func _regagner(delta: float, distance: float) -> void:
 
 # Un pas avec collisions et gravité, sans jamais entrer dans l'eau.
 func _glisser(delta: float, horizontale: Vector3) -> void:
+	vitesse_voulue = horizontale  # l'eau l'arrête aussi
 	velocity.x = horizontale.x
 	velocity.z = horizontale.z
 	velocity.y = 0.0 if is_on_floor() else minf(velocity.y, 0.0) - gravite * delta
@@ -817,6 +819,7 @@ func _foncer(delta: float) -> void:
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	velocity.y = 0.0 if is_on_floor() else minf(velocity.y, 0.0) - gravite * delta
+	vitesse_voulue = velocity
 	move_and_slide()
 	var avance := Bulle.distance_a_plat(depart, global_position)
 	_parcouru += avance

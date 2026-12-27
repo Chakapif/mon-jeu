@@ -146,6 +146,7 @@ func chemin_de(carte: String) -> String:
 ## sauvegarde automatique (tests, --headless), ne fait rien.
 func ouvrir_carte(nom: String) -> void:
 	carte = nom
+	get_node("/root/Debug").noter("carte", "ouverte : %s" % nom)
 	if not _automatique:
 		return
 	chemin = chemin_de(nom)
