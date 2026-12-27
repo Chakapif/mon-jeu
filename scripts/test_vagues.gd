@@ -28,6 +28,7 @@ func _ouvrir(carte: String) -> void:
 			break
 	for i in 5:
 		await physics_frame
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 
 
 func _secondes(s: float) -> void:
@@ -136,7 +137,7 @@ func _lancer() -> void:
 	joueur.personnage.definir_pv(0)
 	await _fin_de_la_mort()
 	_verifier(not vagues.en_cours() and vagues.restants() == 0 and _signaux == ["arret 2"], "mort : les vagues s'arrêtent")
-	_verifier(joueur.inventaire.pieces >= 77, "la partie d'essai n'est pas effacée")
+	_verifier(joueur.inventaire.pieces >= 77, "rien d'autre n'est perdu")
 
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
