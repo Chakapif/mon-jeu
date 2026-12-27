@@ -33,7 +33,7 @@ func _frapper(_joueur: Node3D) -> void:
 	EffetsSorts.explosion(get_parent(), _repere.global_position, rayon)
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if joueur.global_position.distance_to(_repere.global_position) <= rayon:
-			Punitions.pour(self).appliquer(joueur, element, "fantome")
+			Punitions.pour(self).appliquer(joueur, element, "fantome", self)
 
 
 func _effacer() -> void:

@@ -7,6 +7,7 @@ extends Node
 ## et l'on voit son ombre frapper d'où il était. L'ombre n'en laisse pas d'autre.
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const Projectile := preload("res://scripts/projectile.gd")
 const OMBRE := Color(0.08, 0.0, 0.16, 0.8)
 
 var _reglages: Dictionary = ReglagesBossFinal.lire("ossature")["recompense"]
@@ -36,7 +37,10 @@ func _sur_coup(cible: Node3D, degats: int, joueur: Node3D) -> void:
 		_montrer(ombre)
 	if is_instance_valid(cible) and cible.is_inside_tree() and cible.est_vivant():
 		get_node("/root/Debug").annoncer_coup("ombre_neant")
-		cible.subir_degats(maxi(roundi(degats * float(_reglages["ombre_part"])), 1))
+		var de_l_ombre := maxi(roundi(degats * float(_reglages["ombre_part"])), 1)
+		cible.subir_degats(de_l_ombre)
+		var ecart := joueur.global_position.distance_to(cible.global_position) if is_instance_valid(joueur) else 0.0
+		Projectile.journaliser(get_tree(), "ombre_neant", cible, [[cible, de_l_ombre, ecart]])
 
 
 # Le chevalier tel qu'il est à cet instant, en noir ; cachée jusqu'à son tour.

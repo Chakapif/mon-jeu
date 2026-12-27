@@ -494,7 +494,6 @@ func _carte_d_essai() -> void:
 		if FileAccess.file_exists(SAUVEGARDE + suffixe):
 			DirAccess.remove_absolute(SAUVEGARDE + suffixe)
 	auto.chemin_carnet = "user://test_manches.cfg"
-	root.get_node("Joueur").reinitialiser()
 	await _ouvrir_la_carte()
 	_verifier(_boss != null, "le système allumé, le combat est sur la carte")
 	if _boss == null:
@@ -626,9 +625,11 @@ func _carte_d_essai() -> void:
 
 func _ouvrir_la_carte() -> void:
 	var auto := root.get_node("Sauvegarde")
-	# Chaque fois : l'accueil remet les systèmes d'origine.
+	# Les réglages d'abord : l'accueil en change, et en changer éteint ce qu'on force.
+	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("boss_final", true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	root.get_node("Joueur").reinitialiser()
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame
