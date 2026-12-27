@@ -32,6 +32,9 @@ var _sans_chemin := SansChemin.new()
 
 ## Sur la plateforme, la carte des chemins est celle du sol, 300 m plus bas.
 class SansChemin extends Node:
+	func est_prete() -> bool:
+		return false
+
 	func chemin(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
 		return PackedVector3Array()
 
