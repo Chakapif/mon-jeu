@@ -18,7 +18,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
 - [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
-- [ ] Carte d'essai : Cethiel (griffes, étourdissement, reste-t-il au sol sans se coincer ?)
+- [ ] Carte d'essai : Cethiel (griffes, étourdissement) ; il contourne le lac et l'escalier des îles : naturel à l'écran ?
 - [ ] Qualité des objets sur le profil et dans le sac : lisible ?
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
@@ -77,7 +77,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ## Limites connues
 
-- Cethiel ne rejoint pas le joueur passé de l'autre côté du lac (#224).
+- Joueur perché sur l'escalier ou les îles : aucune attaque de Cethiel ne l'atteint, il attend au sol (#224).
 - La durée de 2 minutes contre Cethiel est un calcul, pas une mesure.
 
 ## Technique
