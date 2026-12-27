@@ -1,14 +1,22 @@
 {
 	"id": "bois",
-	"nom": "Hache et bois",
-	"description": "Couper des arbres avec une hache pour récolter du bois.",
-	"ou": "Près d'un arbre.",
-	"lieu": null,
-	"comment": "À préciser quand l'essai sera jouable.",
-	"reglages": [],
-	"etat": "en préparation",
+	"nom": "Couper du bois à la hache",
+	"description": "Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse.",
+	"ou": "Partout où il y a un arbre ; le plus proche est à quelques pas du départ.",
+	"lieu": [8.3, 0.5, 12.9],
+	"comment": "La hache est déjà dans le sac. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups.",
+	"reglages": [
+		{"nom": "Portée de la hache (m)", "fichier": "bois.json", "cle": "portee"},
+		{"nom": "Coups pour abattre un arbre", "fichier": "bois.json", "cle": "coups"},
+		{"nom": "Durée d'un coup (s)", "fichier": "bois.json", "cle": "duree_coup"},
+		{"nom": "Bûches par mètre de hauteur", "fichier": "bois.json", "cle": "buches_par_metre"},
+		{"nom": "Bûches au minimum", "fichier": "bois.json", "cle": "buches_min"},
+		{"nom": "Bûches au maximum", "fichier": "bois.json", "cle": "buches_max"},
+		{"nom": "Repousse d'un arbre (s)", "fichier": "bois.json", "cle": "repousse"}
+	],
+	"etat": "jouable",
 	"issue": 121,
-	"passer_au_jeu": "Mettre \"bois\" à true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"passer_au_jeu": "Mettre \"bois\": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Le prix de la bûche est sa valeur dans objets.json.",
 	"noeud": "",
 	"systeme": "bois"
 }

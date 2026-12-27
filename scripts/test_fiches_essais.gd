@@ -45,7 +45,7 @@ func _lancer() -> void:
 		_verifier(fiche["etat"] in Fiches.ETATS and int(fiche["issue"]) > 0, "%s : état et issue" % fiche["id"])
 		for r in fiche["reglages"]:
 			var cle: String = r.get("cle", "")
-			var fichier: String = r["fichier"]
+			var fichier: String = Fiches.chemin(r["fichier"])
 			_verifier(FileAccess.file_exists("res://" + fichier)
 				and (cle == "" or (Fiches.valeur(fichier, cle, "jeu") != null if fichier.ends_with(".json")
 					else FileAccess.get_file_as_string("res://" + fichier).contains("var " + cle))),

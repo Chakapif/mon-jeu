@@ -34,12 +34,18 @@ static func lire() -> Array:
 	return fiches
 
 
+## Le chemin d'un fichier cité par une fiche : un nom seul est dans les données.
+static func chemin(fichier: String) -> String:
+	return fichier if "/" in fichier else DONNEES.trim_prefix("res://") + fichier
+
+
 ## La valeur d'un réglage sur une carte : [param cle] vaut "id.champ" dans une
 ## liste, "nom" dans un fichier de réglages. null si elle n'est pas lisible (les
 ## réglages écrits dans un script ne le sont pas).
 static func valeur(fichier: String, cle: String, carte: String):
 	if fichier.get_extension() != "json" or cle == "":
 		return null
+	fichier = chemin(fichier)
 	var sous: String = Cartes.CARTES[carte]["reglages"]
 	if sous != "":
 		var ici = _chercher(_json(fichier.get_base_dir().path_join(sous).path_join(fichier.get_file())), cle)
@@ -100,5 +106,5 @@ static func document(fiches: Array = lire()) -> String:
 			for r in fiche["reglages"]:
 				var cle: String = r.get("cle", "")
 				lignes.append("| %s | %s | %s | `%s` |" % [r["nom"], _texte(valeur(r["fichier"], cle, "jeu")),
-					_texte(valeur(r["fichier"], cle, "essai")), r["fichier"]])
+					_texte(valeur(r["fichier"], cle, "essai")), chemin(r["fichier"])])
 	return "\n".join(lignes) + "\n"
