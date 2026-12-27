@@ -52,7 +52,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 
-<!-- todo-cascades -->
+- [ ] Carte d'essai : trois cascades tombent des îles (#135) : rendu et fluidité
 
 <!-- todo-f1 -->
 

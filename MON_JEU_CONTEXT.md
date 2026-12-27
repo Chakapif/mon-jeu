@@ -69,7 +69,7 @@ Souffle de Cethiel : 22 m, touché seulement dans la zone annoncée. La charge v
 
 <!-- ctx-impact -->
 
-<!-- ctx-cascades -->
+Trois cascades tombent des îles (`scripts/cascades.gd`, réglées dans `scenes/essais/iles_volantes.tscn`).
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
