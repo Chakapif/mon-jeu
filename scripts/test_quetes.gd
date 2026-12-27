@@ -22,6 +22,7 @@ func _lancer() -> void:
 	_tester_donnees()
 	_tester_textes_d_essai()
 	_tester_objet_au_choix()
+	_tester_attente_du_donneur()
 	_tester_repetable()
 	_tester_reputation()
 	_tester_deroule()
@@ -111,6 +112,36 @@ func _tester_objet_au_choix() -> void:
 		and sac.compter("ecu:legendaire") == 1, "rendre deux fois : un seul objet")
 	joueur.free()
 	Catalogue.choisir_reglages("")
+
+
+## Le donneur attend le joueur de l'objectif atteint jusqu'à la réponse suivante.
+func _tester_attente_du_donneur() -> void:
+	const DONNEUR := "pnj_villageoise"
+	var joueur := Joueur.new()
+	var quetes: GestionnaireQuetes = joueur.quetes
+	var attentes: Array = [quetes.donneur_attend(DONNEUR)]
+	quetes.accepter(QUETE)
+	attentes.append(quetes.donneur_attend(DONNEUR))
+	_tuer(quetes, 10)
+	attentes.append(quetes.donneur_attend(DONNEUR))
+	quetes.rendre(QUETE, joueur.personnage)
+	attentes.append(quetes.donneur_attend(DONNEUR))
+	_verifier(attentes == [false, false, true, true] and not quetes.donneur_attend("pnj_marchand"),
+		"le donneur attend dès l'objectif atteint, et encore une fois la quête rendue")
+	var copie := Joueur.new()
+	copie.charger_dictionnaire(JSON.parse_string(JSON.stringify(joueur.vers_dictionnaire())))
+	_verifier(copie.quetes.donneur_attend(DONNEUR), "son attente survit à la sauvegarde")
+	copie.quetes.refuser(QUETE)
+	_verifier(not copie.quetes.donneur_attend(DONNEUR) and copie.quetes.situation(QUETE) == "a_donner",
+		"refuser : il n'attend plus, la quête reste proposée")
+	quetes.accepter(QUETE)
+	_verifier(not quetes.donneur_attend(DONNEUR), "accepter : il n'attend plus")
+	var ancienne: Dictionary = joueur.vers_dictionnaire()
+	ancienne["quetes"][QUETE].erase("attend_reponse")
+	copie.charger_dictionnaire(ancienne)
+	_verifier(not copie.quetes.donneur_attend(DONNEUR), "ancienne sauvegarde, sans ce champ : lue")
+	copie.free()
+	joueur.free()
 
 
 ## La quête du jeu se répète : trois cycles, avec une sauvegarde au milieu du

@@ -102,6 +102,10 @@ choix et la place dans le sac, puis donne tout d'un coup.
 - PNJ à qui parler : `scenes/pnj_amical.tscn` + son `id_pnj` (`attitude`
   `"amical"`). Groupe `pnj_amicaux`, `etat_quete()` renvoie `"a_donner"`,
   `"a_rendre"` ou `""` (« ! » et « ? » au-dessus de sa tête).
+- Un PNJ amical dont l'entrée a un bloc `rejoint` (vitesse et distances, voir
+  `accompagnement.gd`) court vers le joueur dès que `donneur_attend(id_pnj)` est
+  vrai : une quête à rendre, ou juste rendue. Il rentre quand on accepte ou refuse
+  la suivante. Sans ce bloc, il reste à sa place.
 - `scenes/dialogue.tscn` : **clic droit bref** sur le PNJ, à moins de 4 m
   (maintenu ou avec mouvement, le clic droit reste celui de la caméra).
 
@@ -189,7 +193,8 @@ Sorts connus + barre d'emplacements (4 par défaut ; la classe `mj` en a 6).
 
 L'avancement d'UNE quête : `id`, `nombre_etapes`, `etape_actuelle`,
 `statut` (`EtatQuete.Statut.NON_COMMENCEE / EN_COURS / TERMINEE`) et
-**`recompense_donnee: bool`**, un champ séparé exprès.
+**`recompense_donnee: bool`**, un champ séparé exprès. `attend_reponse` : rendue,
+et le donneur attend qu'on accepte ou refuse le cycle suivant.
 
 - `commencer() -> void`, `avancer_etape() -> void` (passe automatiquement
   à `TERMINEE` sur la dernière étape), `est_terminee() -> bool`.

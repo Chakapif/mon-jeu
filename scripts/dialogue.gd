@@ -7,6 +7,7 @@ extends CanvasLayer
 ##   id_pnj : String            identifiant dans pnjs.json
 ##   tourner_vers(Vector3)      se tourner vers le joueur
 ##   une Area3D "ZoneClic" sur le calque Calques.CLIC_PNJ
+##   en_dialogue : bool         (facultatif) mis à vrai tant que le panneau est ouvert
 ## Les textes viennent des données (quetes.json, pnjs.json). Aucune branche :
 ## une réplique, et au plus deux boutons. Si la récompense est au choix, « Rendre »
 ## montre d'abord les objets ; rien n'est rendu avant « Prendre ».
@@ -69,7 +70,7 @@ func _ready() -> void:
 	panneau.visible = false
 	invite.visible = false
 	bouton_accepter.pressed.connect(_sur_accepter)
-	bouton_refuser.pressed.connect(fermer)
+	bouton_refuser.pressed.connect(_sur_refuser)
 	bouton_rendre.pressed.connect(_sur_rendre)
 	bouton_prendre.pressed.connect(_sur_prendre)
 	bouton_fermer.pressed.connect(fermer)
@@ -93,7 +94,13 @@ func est_ouvert() -> bool:
 
 func fermer() -> void:
 	panneau.visible = false
+	_signaler_dialogue(false)
 	_interlocuteur = null
+
+
+func _signaler_dialogue(ouvert: bool) -> void:
+	if is_instance_valid(_interlocuteur) and "en_dialogue" in _interlocuteur:
+		_interlocuteur.en_dialogue = ouvert
 
 
 func _process(delta: float) -> void:
@@ -205,7 +212,9 @@ func _ouvrir(pnj: Node3D) -> void:
 			pnj.tourner_vers(joueur.global_position)
 		commerce_demande.emit(pnj)
 		return
+	_signaler_dialogue(false)  # au précédent, si on change de personnage
 	_interlocuteur = pnj
+	_signaler_dialogue(true)
 	if joueur != null:
 		pnj.tourner_vers(joueur.global_position)
 	_afficher()
@@ -239,6 +248,11 @@ func _sur_accepter() -> void:
 	_donnees_joueur().quetes.accepter(_quete)
 	_jouer_son("quete_acceptee")
 	_afficher()  # l'objectif est peut-être déjà atteint : on peut rendre aussitôt
+
+
+func _sur_refuser() -> void:
+	_donnees_joueur().quetes.refuser(_quete)
+	fermer()
 
 
 func _sur_rendre() -> void:

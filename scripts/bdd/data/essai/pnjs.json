@@ -1,4 +1,6 @@
 [
+	{ "id": "pnj_villageoise",
+	  "rejoint": {"vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0} },
 	{ "id": "squelette_guerrier", "vitesse": 7.0 },
 	{ "id": "squelette_hache", "vitesse": 7.0 },
 	{ "id": "squelette_bretteur", "vitesse": 7.0 },

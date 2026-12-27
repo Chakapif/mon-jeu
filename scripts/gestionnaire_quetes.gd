@@ -22,7 +22,7 @@ extends RefCounted
 
 const Butin := preload("res://scripts/butin.gd")
 
-## Émis quand une quête est acceptée, avance, est rendue ou est rechargée.
+## Émis quand une quête est acceptée, refusée, avance, est rendue ou rechargée.
 signal change
 ## Émis à chaque récompense donnée. [param nombre] : fois rendue en tout.
 signal quete_rendue(id_quete: String, nombre: int)
@@ -99,6 +99,25 @@ func accepter(id_quete: String) -> bool:
 	_suivre(id_quete).commencer()
 	change.emit()
 	return true
+
+
+## Le joueur ne veut pas (encore) de la quête : elle reste proposée.
+func refuser(id_quete: String) -> void:
+	var quete := obtenir_quete(id_quete)
+	if quete != null and quete.attend_reponse:
+		quete.attend_reponse = false
+		change.emit()
+
+
+## Vrai si [param id_pnj] attend le joueur : une quête à rendre, ou qu'on vient de
+## lui rendre et qu'il propose de refaire.
+func donneur_attend(id_pnj: String) -> bool:
+	for definition in Catalogue.lister_quetes():
+		if definition["donneur"] == id_pnj:
+			var quete := obtenir_quete(definition["id"])
+			if quete != null and (quete.attend_reponse or situation(definition["id"]) == "a_rendre"):
+				return true
+	return false
 
 
 ## À appeler à chaque mort, avec la famille de la victime ("squelette"). Seules

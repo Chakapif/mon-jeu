@@ -509,6 +509,9 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"duree_cadavre": float(p.get("duree_cadavre", 8.0)),
 		"butin_table": p.get("butin_table", []),
 		"dialogue_id": p.get("dialogue_id", ""),
+		# Un PNJ amical qui rejoint le joueur pour sa quête (accompagnement.gd) ;
+		# vide : il reste à sa place.
+		"rejoint": p.get("rejoint", {}),
 	}
 
 
