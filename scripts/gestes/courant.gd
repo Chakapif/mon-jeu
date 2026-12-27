@@ -14,6 +14,8 @@ extends Node3D
 ## automatique est arrêtée ; arreter() lui rend tout ce qu'il avait.
 
 signal fini(reussi: bool)
+## La phrase du départ ; la commande /geste l'affiche.
+signal message(texte: String)
 
 const Reseau := preload("res://scripts/boss_final/eau/reseau_courants.gd")
 const Conduite := preload("res://scripts/boss_final/eau/conduite.gd")
@@ -39,7 +41,6 @@ var _chute := -1.0          # secondes de chute restantes
 var _fin := -1.0
 var _lampes: Array[MeshInstance3D] = []
 var _eau: Environment
-var _phrase: CanvasLayer
 var _hasard := RandomNumberGenerator.new()
 
 
@@ -80,7 +81,7 @@ func demarrer(joueur: Node3D) -> void:
 	conduite.prendre(_joueur, reseau, reglages["conduite"])
 	conduite.ejecte.connect(_sur_ejection)
 	_au_depart()
-	_montrer_phrase()
+	message.emit(reglages["phrase"])
 	set_physics_process(true)
 
 
@@ -94,6 +95,11 @@ func arreter() -> void:
 	_rendre()
 	_joueur = null
 	visible = false
+
+
+## Après une chute ou une mort, si la commande /geste le demande.
+func revenir(_qui: Node3D) -> void:
+	_au_depart()
 
 
 func _physics_process(delta: float) -> void:
@@ -264,31 +270,3 @@ func _lumiere(couleur: Color, energie: float) -> StandardMaterial3D:
 	m.emission = couleur
 	m.emission_energy_multiplier = energie
 	return m
-
-
-func _montrer_phrase() -> void:
-	_phrase = CanvasLayer.new()
-	var texte := Label.new()
-	texte.text = reglages["phrase"] % ["pas_gauche", "pas_droite", "sauter", "descendre"].map(_touche)
-	texte.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	texte.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	texte.offset_top = 90.0
-	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texte.add_theme_font_size_override("font_size", 22)
-	texte.add_theme_constant_override("outline_size", 8)
-	texte.add_theme_color_override("font_outline_color", Color.BLACK)
-	texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_phrase.add_child(texte)
-	add_child(_phrase)
-	get_tree().create_timer(float(reglages["phrase_s"]), false).timeout.connect(_phrase.queue_free)
-
-
-# Le nom de la touche sur le clavier du joueur, quelle que soit sa disposition.
-func _touche(action: String) -> String:
-	for evenement in InputMap.action_get_events(action):
-		if evenement is InputEventKey:
-			var code: int = evenement.physical_keycode
-			if DisplayServer.get_name() != "headless":
-				code = DisplayServer.keyboard_get_keycode_from_physical(code)
-			return "Espace" if code == KEY_SPACE else OS.get_keycode_string(code)
-	return "?"

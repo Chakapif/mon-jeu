@@ -14,6 +14,8 @@ extends Node3D
 ## automatique est arrêtée ; arreter() lui rend tout ce qu'il avait.
 
 signal fini(reussi: bool)
+## La phrase du départ ; la commande /geste l'affiche.
+signal message(texte: String)
 
 const Lac := preload("res://scripts/boss_final/feu/lac_de_lave.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/gestes/lave.json"
@@ -68,7 +70,7 @@ func demarrer(joueur: Node3D) -> void:
 	_creer_lueur()
 	_creer_lampes()
 	_au_depart()
-	_montrer_phrase()
+	message.emit(reglages["phrase"])
 	set_physics_process(true)
 
 
@@ -82,6 +84,11 @@ func arreter() -> void:
 	_rendre()
 	_joueur = null
 	visible = false
+
+
+## Après une chute ou une mort, si la commande /geste le demande.
+func revenir(_qui: Node3D) -> void:
+	_au_depart()
 
 
 func _physics_process(delta: float) -> void:
@@ -261,20 +268,3 @@ func _creer_lampes() -> void:
 		visuel.position = Vector3((n - (total - 1) / 2.0) * 4.0, 2.5, -32.0)
 		lac.add_child(visuel)
 		_lampes.append(m)
-
-
-func _montrer_phrase() -> void:
-	var calque := CanvasLayer.new()
-	var texte := Label.new()
-	texte.text = reglages["phrase"]
-	texte.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	texte.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	texte.offset_top = 90.0
-	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texte.add_theme_font_size_override("font_size", 22)
-	texte.add_theme_constant_override("outline_size", 8)
-	texte.add_theme_color_override("font_outline_color", Color.BLACK)
-	texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	calque.add_child(texte)
-	add_child(calque)
-	get_tree().create_timer(float(reglages["phrase_s"]), false).timeout.connect(calque.queue_free)

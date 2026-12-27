@@ -17,6 +17,11 @@
 			"cle": "lac.tolerance_m"
 		},
 		{
+			"nom": "Temps pour fermer une boucle (s)",
+			"fichier": "scripts/bdd/data/gestes/lave.json",
+			"cle": "lac.trace_s"
+		},
+		{
 			"nom": "Une île tient (s)",
 			"fichier": "scripts/bdd/data/gestes/lave.json",
 			"cle": "lac.ile_s"

@@ -188,8 +188,10 @@ func _boucles_courues() -> void:
 		_verifier(not trouvee.is_empty(), "à %d m/s, en tournant à %.2f rad/s : une île" % [cas[0], cas[1]])
 		if trouvee.is_empty():
 			continue
-		print("  MESURE : %.2f s pour fermer (la pierre tient 2,5 s, marge %.2f s), %.0f m courus, île de %.0f m²" % [
-			t, 2.5 - t, t * cas[0], Lac.aire(trouvee[0])])
+		var permis: float = _geste.lac.reglages["trace_s"]
+		print("  MESURE : %.2f s pour fermer (marge %.2f s sur %.1f s), %.0f m courus, île de %.0f m²" % [
+			t, permis - t, permis, t * cas[0], Lac.aire(trouvee[0])])
+		_verifier(permis - t > 0.4, "avec au moins 0,4 s de marge")
 	# Un carré, avec les pas de côté : sans tourner du tout.
 	_ouvrir()
 	_poser(Vector2(6.0, 4.0))
