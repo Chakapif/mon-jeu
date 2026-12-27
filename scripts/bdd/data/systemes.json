@@ -18,7 +18,6 @@
 	"vie_selon_niveau": false,
 	"cible_libre": false,
 	"dragon_toujours_ciblable": false,
-	"mort_animee": false,
 	"eclats_os": false,
 	"barre_objets": false,
 	"animations_vivantes": false,
