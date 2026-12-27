@@ -89,6 +89,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 - 80 au total : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.
+- Sur la carte d'essai (système `chemins_ennemis`, `route_ennemi.gd`) : route refaite seulement si le joueur a bougé, devancée quand il court, et abandonnée quand aucune ne mène à lui (tour, toit, rocher haut). `outils/balayer_chemins.gd` dit où ils se coincent : à relancer après un changement de décor.
 
 ### Sons
 
