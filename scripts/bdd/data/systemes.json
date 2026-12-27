@@ -1,6 +1,7 @@
 {
 	"_": "Systèmes activables. Ici : la carte de jeu. essai/systemes.json ne liste que ce qui diffère.",
 	"bois": false,
+	"clic_gauche_cible": false,
 	"tout_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": false,
 	"equipement_perdu_a_la_mort": false,
