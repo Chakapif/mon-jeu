@@ -57,6 +57,7 @@ func _decor() -> void:
 		n.set_process(false)
 		n.set_physics_process(false)
 	cible.touchable = true
+	var plancher_avant: int = cible.plancher  # la suite du test s'en sert
 	cible.plancher = 0
 	var depart := Vector3(0.0, 300.0, 0.0)  # en plein ciel : rien d'autre autour
 	cible.global_position = depart + Vector3(0.0, 0.0, -20.0)
@@ -85,6 +86,8 @@ func _decor() -> void:
 				"posé derrière un rocher : le sort est arrêté" if pose
 				else "en vol derrière un rocher : le sort passe")
 	rocher.queue_free()
+	cible.plancher = plancher_avant
+	cible.au_sol = false
 	for n in figes:
 		n.set_process(true)
 		n.set_physics_process(true)
