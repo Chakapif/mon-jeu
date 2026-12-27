@@ -162,6 +162,7 @@ func _tester_le_sol() -> void:
 
 func _tester_reussi() -> void:
 	print("\n-- Réussi --")
+	_geste.reussites = 0  # l'essai s'arrête à la deuxième
 	for fois in 2:
 		await _debut_d_incantation()
 		var depart: float = _geste.cible.global_position.y

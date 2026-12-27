@@ -10,6 +10,7 @@ extends Node3D
 
 signal fini(reussi: bool)
 signal message(texte: String)
+signal note(texte: String)
 
 const DeuxDalles := preload("res://scripts/gestes/deux_dalles.gd")
 const REGLAGES := "res://scripts/bdd/data/gestes/bascule.json"
@@ -71,6 +72,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if etat == Etat.RETOMBEE and _joueur.is_on_floor():
 		etat = Etat.CALME
+		note.emit("bascule %d passée, debout" % dalles.fois)
 	if _tombe():
 		return
 	_suivre_le_rayon(delta)
@@ -99,6 +101,7 @@ func _suivre_le_rayon(delta: float) -> void:
 		_rayon_dans -= delta
 		if _rayon_dans <= 0.0:
 			dalles.effacer_le_rayon()
+			note.emit("rayon esquivé" if dalles.porte(_joueur.global_position) else "rayon : plus de sol sous le joueur")
 			_sonner("son_rayon")
 		return
 	# Jamais en même temps qu'une bascule : il attend qu'elle soit passée.

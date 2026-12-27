@@ -2,7 +2,8 @@ extends CanvasLayer
 ## =============================================================================
 ## ecran_fin.gd — La partie est perdue : ce qu'on a accompli, puis recommencer
 ## =============================================================================
-## Montré par retour_au_spawn.gd, le jeu en pause.
+## Montré par retour_au_spawn.gd, le jeu en pause, quand la carte n'a pas la scène
+## de la mort (système "mort_animee") : avec elle, tout repart sans bouton.
 
 const Butin := preload("res://scripts/butin.gd")
 

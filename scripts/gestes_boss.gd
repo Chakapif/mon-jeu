@@ -11,7 +11,8 @@ extends Node3D
 ##   arreter()                  coupe ce qui sort de la scène (sons, caméra) ;
 ##   signal fini(reussi: bool)  l'essai s'arrête et le joueur rentre.
 ## Et, si elle veut :
-##   signal message(texte: String)  une phrase courte à l'écran ;
+##   signal message(texte: String)  une phrase courte à l'écran (et au journal) ;
+##   signal note(texte: String)     une ligne pour le journal de partie seulement ;
 ##   revenir(joueur: Node3D)        remet le joueur debout après une chute ou une
 ##                                  mort (sinon il revient là où demarrer() l'a mis) ;
 ##   dans data/gestes/<nom>.json : "chute_m" (chute au-delà de laquelle on
@@ -93,6 +94,7 @@ func lancer(choix: String) -> String:
 	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	var refus := _refus(joueur)
 	if refus != "":
+		get_node("/root/Debug").noter("gestes", "%s refusé : %s" % [choix, refus])
 		return refus
 	_joueur = joueur
 	_sauvegarde.suspendre()
@@ -107,8 +109,12 @@ func lancer(choix: String) -> String:
 	_geste = (load(SCENES + choix + ".tscn") as PackedScene).instantiate()
 	add_child(_geste)
 	_geste.connect("fini", _sur_fini, CONNECT_DEFERRED)
+	noter("lancé")
 	if _geste.has_signal("message"):
 		_geste.connect("message", dire)
+		_geste.connect("message", noter)
+	if _geste.has_signal("note"):
+		_geste.connect("note", noter)
 	if reglages.get("vide") is Dictionary:
 		_ouvrir_le_vide(reglages["vide"])
 	_geste.call("demarrer", _joueur)
@@ -122,6 +128,7 @@ func lancer(choix: String) -> String:
 func arreter() -> void:
 	if not en_cours():
 		return
+	noter("fini, retour sur la carte")
 	var geste := _geste
 	_geste = null
 	nom = ""
@@ -130,6 +137,11 @@ func arreter() -> void:
 	_donnees.personnage.filet = Callable()
 	_rendre()
 	_sauvegarde.reprendre()
+
+
+## Une ligne dans le journal de partie : « [gestes] bascule : ... ».
+func noter(texte: String) -> void:
+	get_node("/root/Debug").noter("gestes", "%s : %s" % [nom, texte])
 
 
 func dire(texte: String, duree := DUREE_MESSAGE) -> void:
@@ -162,6 +174,7 @@ func _apres_une_mort() -> void:
 
 
 func _revenir(phrase: String) -> void:
+	noter(phrase)
 	_donnees.personnage.restaurer_tout()
 	_joueur.get_node("CombatJoueur").interrompre()
 	dire(phrase)

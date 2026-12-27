@@ -1,0 +1,18 @@
+[
+	{ "id": "casque", "nom": "Casque", "accepte": "casque", "colonne": "gauche", "pieces_du_modele": ["Knight_Helmet", "Knight_HelmetVisor"] },
+	{ "id": "cou", "nom": "Cou", "accepte": "cou", "colonne": "gauche", "systeme": "equipement_16" },
+	{ "id": "epaules", "nom": "Épaules", "accepte": "epaules", "colonne": "gauche", "systeme": "equipement_16" },
+	{ "id": "cape", "nom": "Cape", "accepte": "cape", "colonne": "gauche", "systeme": "equipement_16", "pieces_du_modele": ["Knight_Cape"] },
+	{ "id": "torse", "nom": "Torse", "accepte": "torse", "colonne": "gauche" },
+	{ "id": "poignets", "nom": "Poignets", "accepte": "poignets", "colonne": "gauche", "systeme": "equipement_16" },
+	{ "id": "mains", "nom": "Mains", "accepte": "mains", "colonne": "gauche", "systeme": "equipement_16" },
+	{ "id": "ceinture", "nom": "Ceinture", "accepte": "ceinture", "colonne": "droite", "systeme": "equipement_16" },
+	{ "id": "jambes", "nom": "Jambes", "accepte": "jambes", "colonne": "droite", "systeme": "equipement_16" },
+	{ "id": "pieds", "nom": "Pieds", "accepte": "pieds", "colonne": "droite", "systeme": "equipement_16" },
+	{ "id": "anneau_1", "nom": "Anneau", "accepte": "anneau", "colonne": "droite", "systeme": "equipement_16" },
+	{ "id": "anneau_2", "nom": "Anneau", "accepte": "anneau", "colonne": "droite", "systeme": "equipement_16" },
+	{ "id": "bijou_1", "nom": "Bijou", "accepte": "bijou", "colonne": "droite", "systeme": "equipement_16" },
+	{ "id": "bijou_2", "nom": "Bijou", "accepte": "bijou", "colonne": "droite", "systeme": "equipement_16" },
+	{ "id": "arme", "nom": "Arme", "accepte": "arme", "colonne": "bas" },
+	{ "id": "bouclier", "nom": "Bouclier", "accepte": "bouclier", "colonne": "bas" }
+]
