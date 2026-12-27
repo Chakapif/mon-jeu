@@ -176,14 +176,19 @@ func fouiller(corps: Node3D) -> bool:
 	var cle := Butin.cle(trouve["id"], trouve["rarete"])
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
+	var source: String = "dans un coffre" if corps.is_in_group("coffres") \
+		else "sur " + corps.personnage.obtenir_nom()
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
 		_donnees.inventaire.gagner_pieces(quantite)
 		var quoi := "Lingot d'or : + " if trouve["id"] == Butin.LINGOT else "+ "
 		message(quoi + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
+		get_node("/root/Debug").noter("butin", "ramassé : %s%s, %s" % [Butin.texte_monnaie(quantite),
+			" (lingot d'or)" if trouve["id"] == Butin.LINGOT else "", source])
 	else:
 		if not _donnees.inventaire.ramasser(cle, quantite):
 			message("Sac plein : %s reste sur le corps" % objet["nom"], Color(1.0, 0.5, 0.4))
 			return false
+		get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 		message("Trouvé : %s (%s)" % [objet["nom"], rarete["nom"].to_lower()], Color(rarete["couleur"]))
 	corps.prendre_butin()
@@ -207,6 +212,7 @@ func utiliser(cle: String) -> void:
 			message("Déjà au maximum")
 			return
 		_donnees.inventaire.retirer(cle)
+		get_node("/root/Debug").noter_objet("bu", cle)
 		personnage.modifier_pv(objet["rend_pv"])
 		personnage.modifier_mana(objet["rend_mana"])
 	else:
@@ -221,8 +227,8 @@ func _fournir() -> void:
 		if not Catalogue.systeme_actif(systeme):
 			continue
 		for id in fournis[systeme]:
-			if not _possede(id):
-				_donnees.inventaire.ramasser(id)
+			if not _possede(id) and _donnees.inventaire.ramasser(id):
+				get_node("/root/Debug").noter_objet("reçu", id, 1, "donné au départ")
 
 
 # Dans le sac ou en main, quelle que soit sa rareté.

@@ -59,8 +59,8 @@ func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_sur_clic)
 	# La hache est dans le sac dès le début, pour essayer tout de suite.
-	if not _donnees.inventaire.possede(HACHE):
-		_donnees.inventaire.ramasser(HACHE)
+	if not _donnees.inventaire.possede(HACHE) and _donnees.inventaire.ramasser(HACHE):
+		get_node("/root/Debug").noter_objet("reçu", HACHE, 1, "donné au départ")
 
 
 ## Vrai pendant qu'on frappe un arbre.
@@ -246,6 +246,7 @@ func _donner(buches: int) -> void:
 	else:
 		_messages.message("+%d bûche(s)" % pris, Color(0.85, 0.65, 0.4))
 	if pris > 0:
+		get_node("/root/Debug").noter_objet("coupé", BUCHE, pris)
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 

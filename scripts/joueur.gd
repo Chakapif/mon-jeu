@@ -19,6 +19,8 @@ extends Node
 ## tests en créent aussi des exemplaires séparés avec
 ## `preload("res://scripts/joueur.gd").new()`.
 
+const Butin := preload("res://scripts/butin.gd")
+
 var personnage: Personnage
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
@@ -62,6 +64,7 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	desequiper(emplacement)
 	personnage.equipement.equiper_objet(emplacement, id_objet)
 	inventaire.retirer(id_objet, 1)
+	_noter("équipé", id_objet)
 	return true
 
 
@@ -72,6 +75,7 @@ func desequiper(emplacement: String) -> bool:
 	if id_objet == "":
 		return false
 	inventaire.ajouter(id_objet, 1)
+	_noter("retiré", id_objet)
 	return true
 
 
@@ -79,11 +83,12 @@ func desequiper(emplacement: String) -> bool:
 ## joueur neuf. Or, consommables et quêtes restent.
 func perdre_l_equipement() -> void:
 	for emplacement in Equipement.EMPLACEMENTS:
-		personnage.equipement.retirer_objet(emplacement)
+		_noter("perdu", personnage.equipement.retirer_objet(emplacement))
 	var sac := inventaire.vers_dictionnaire()
 	for id_objet: String in sac:
 		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
 			inventaire.retirer(id_objet, sac[id_objet])
+			_noter("perdu", id_objet, sac[id_objet])
 	var neuf: Node = (get_script() as GDScript).new()
 	for emplacement: String in neuf.personnage.equipement.vers_dictionnaire():
 		personnage.equipement.equiper_objet(emplacement, neuf.personnage.equipement.obtenir(emplacement))
@@ -92,6 +97,23 @@ func perdre_l_equipement() -> void:
 		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
 			inventaire.ajouter(id_objet, depart[id_objet])
 	neuf.free()
+
+
+# Fichier de partie. Les exemplaires des tests, hors de l'arbre, n'y écrivent pas.
+func _noter(quoi: String, cle: String, quantite := 1) -> void:
+	if cle != "" and is_inside_tree():
+		get_node("/root/Debug").noter_objet(quoi, cle, quantite)
+
+
+## Écrit dans le fichier de partie tout ce qu'il a, juste avant qu'il le perde.
+func noter_tout_perdu() -> void:
+	for cle: String in personnage.equipement.vers_dictionnaire().values():
+		_noter("perdu", cle)
+	var sac := inventaire.vers_dictionnaire()
+	for cle: String in sac:
+		_noter("perdu", cle, sac[cle])
+	if inventaire.pieces > 0:
+		get_node("/root/Debug").noter("butin", "perdu : " + Butin.texte_monnaie(inventaire.pieces))
 
 
 ## Met [param cle] dans la case (""  la vide). Un objet n'y est qu'une fois : s'il
