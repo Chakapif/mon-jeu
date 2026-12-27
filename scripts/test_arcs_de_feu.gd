@@ -45,6 +45,9 @@ func _lancer() -> void:
 		await physics_frame
 	_verifier(_navigation.est_prete(), "carte de navigation prête")
 	_attaques.set_physics_process(false)
+	# La chasse seule : la carte d'essai a maintenant un boss, qui changerait d'étape.
+	for boss in get_nodes_in_group("boss"):
+		boss.remove_from_group("boss")
 	_attaques.attaque_annoncee.connect(func(g: String) -> void:
 		_annonces.append([g, _temps_course]))
 	_dragon.set_process(false)
@@ -121,6 +124,7 @@ func _course(depart: Vector3, vitesse: float, arret_a: float) -> Dictionary:
 	_attaques.attente = 0.0       # le cycle démarre : piqué, puis mur
 	_attaques._suivante = "pique"
 	_attaques.suspendu = false
+	_attaques.etape = 0
 	_noter_le_cycle()
 	_stats.soigner(100000)
 	_joueur.global_position = depart
