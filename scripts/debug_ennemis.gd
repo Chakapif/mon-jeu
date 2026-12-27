@@ -32,6 +32,8 @@ func _sur_noeud_ajoute(noeud: Node) -> void:
 func _suivre(noeud: Node) -> void:
 	if not noeud.is_in_group("ennemis"):
 		return
+	if _debug.module("combat") != null:
+		_debug.module("combat").suivre(noeud)
 	noeud.personnage.pv_change.connect(_sur_pv.bind(noeud))
 	# Qui le crée règle souvent sa place et sa vie juste après.
 	await get_tree().process_frame

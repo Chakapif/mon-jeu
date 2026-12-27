@@ -432,6 +432,7 @@ func _rentrer(delta: float, du_poste: float) -> void:
 
 func _soigner() -> void:
 	if personnage.obtenir_pv() < pv_max:
+		get_node("/root/Debug").annoncer_soin(personnage, "retour au calme")
 		personnage.definir_pv(pv_max)
 
 
@@ -609,11 +610,15 @@ func _appeler_les_voisins() -> void:
 	_trouver_le_joueur()
 	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
 		return
+	var debug := get_node("/root/Debug")
+	var venus := PackedStringArray()
 	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
 		if voisin != self and voisin.has_method("rejoindre") \
 				and global_position.distance_to(voisin.global_position) <= rayon \
-				and _se_fait_entendre(voisin.global_position):
-			voisin.rejoindre(_acharne)
+				and _se_fait_entendre(voisin.global_position) and voisin.rejoindre(_acharne):
+			venus.append("%s à %.1f m" % [debug.id_de(voisin), global_position.distance_to(voisin.global_position)])
+	if not venus.is_empty():
+		debug.noter("ennemi", "entraide : %s appelle, viennent %s" % [debug.id_et_lieu(self), ", ".join(venus)])
 
 
 ## Ni à travers un mur, ni entre une île et le sol. Les arbres n'arrêtent rien.
@@ -629,12 +634,14 @@ func _se_fait_entendre(point: Vector3) -> bool:
 
 ## Un voisin blessé l'appelle : il poursuit le joueur, au moins [param duree]
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
-func rejoindre(duree: float) -> void:
+## Vrai s'il vient.
+func rejoindre(duree: float) -> bool:
 	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0:
-		return
+		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
+	return true
 
 
 ## Appelé à la mort du joueur : retour au poste.

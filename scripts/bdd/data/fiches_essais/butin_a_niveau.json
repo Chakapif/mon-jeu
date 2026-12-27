@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.",
 	"lieu": null,
 	"comment": "Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.",
+	"trace": "\\[butin\\] (ramassé|équipé) : \\w+:\\w+:\\d+",
 	"reglages": [
 		{"nom": "Force ajoutée par niveau (0,1 : 10 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "gain_par_niveau_objet"},
 		{"nom": "Dégâts de la hache", "fichier": "scripts/bdd/data/objets.json", "cle": "hache.degats"},

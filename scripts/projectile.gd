@@ -29,7 +29,7 @@ var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
-var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour son histoire
+var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour le journal
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
 var rayon_explosion := 0.0
@@ -143,6 +143,8 @@ func _annoncer_l_attaque() -> void:
 ## point d'impact].
 static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
 	var debug := arbre.root.get_node_or_null("Debug")
+	if nom != "" and debug != null:
+		debug.noter_touches(nom, touches)
 	var journal: Node = debug.module("log") if debug != null else null
 	if nom == "" or journal == null:
 		return

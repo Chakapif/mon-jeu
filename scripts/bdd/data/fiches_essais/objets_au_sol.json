@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, F ou un clic droit dessus le reprend.",
+	"trace": "\\[butin\\] (jeté|ramassé .*au sol)",
 	"reglages": [
 		{
 			"nom": "Distance du jet (m)",

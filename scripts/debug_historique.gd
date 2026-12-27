@@ -235,7 +235,8 @@ func annoncer_attaque(qui, nom: String) -> void:
 		joueur.pv_change.connect(_sur_pv_du_joueur)
 
 
-func parer() -> void:
+## Voir Debug.noter_parade().
+func noter_parade() -> void:
 	if _image_de_l_attaque == Engine.get_physics_frames():
 		_completer(_attaquant, "attaque", {"joueur": "paré"})
 

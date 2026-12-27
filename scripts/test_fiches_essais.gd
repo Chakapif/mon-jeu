@@ -49,6 +49,9 @@ func _lancer() -> void:
 	_verifier(fiches.size() == fichiers.size(), "toutes les fiches sont lisibles et complètes")
 	for fiche in fiches:
 		_verifier(fiche["etat"] in Fiches.ETATS and int(fiche["issue"]) > 0, "%s : état et issue" % fiche["id"])
+		if fiche.has("trace"):  # cherchée par outils/lire_partie.py essais
+			_verifier(fiche["trace"] != "" and RegEx.create_from_string(fiche["trace"]).is_valid(),
+				"%s : la trace se lit" % fiche["id"])
 		for r in fiche["reglages"]:
 			var cle: String = r.get("cle", "")
 			var fichier: String = Fiches.chemin(r["fichier"])

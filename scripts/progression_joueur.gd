@@ -91,7 +91,7 @@ func _sur_quete_rendue(id_quete: String, nombre: int) -> void:
 # Le signal peut revenir à 0 PV : une seule ligne par mort.
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	if pv <= 0 and not _mort:
-		_journaliser("mort du joueur", "combat")
+		_journaliser("mort du joueur, %s" % get_node("/root/Debug").possessions(), "combat")
 	_mort = pv <= 0
 
 
