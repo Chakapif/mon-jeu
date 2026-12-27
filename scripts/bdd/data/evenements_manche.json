@@ -53,7 +53,7 @@
 				},
 				{
 					"quand": {
-						"pres_du_lac_m": 50.0
+						"pres_du_lac_m": 50.0, "delai_ideal_s": 2.0
 					},
 					"protege": true,
 					"actions": [

@@ -55,6 +55,7 @@ var _en_place := false
 var reprise_imposee := false
 var _poses := {}       # nom : [fichier de scène, pose de départ]
 var _servis := {}      # acteurs entrés en scène depuis leur dernière remise à neuf
+var _attente_lac := 0.0        # temps passé près du lac sans que la scène parte
 var _victoire := false # gagné au moins une fois dans cette partie
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
@@ -115,7 +116,9 @@ func _brancher_declencheur() -> void:
 	if source != null and source.has_signal("vague_commencee"):
 		source.connect("vague_commencee", demarrer)
 	if source != null and source.has_signal("serie_arretee"):
-		source.connect("serie_arretee", func(_derniere): demarrer(0))
+		# Différé : une mort arrête la série au beau milieu du coup porté, et
+		# la remise à neuf retirerait celui qui est encore en train de le porter.
+		source.connect("serie_arretee", func(_derniere): demarrer(0), CONNECT_DEFERRED)
 	if source != null and source.has_signal("vague_preparee"):
 		source.connect("vague_preparee", _sur_vague_preparee)
 
@@ -161,9 +164,13 @@ func _retenir(oui: bool) -> void:
 
 ## Vrai si la manche en cours est une manche de l'évènement.
 func est_la_manche() -> bool:
+	return _est_manche(memoire.manche)
+
+
+func _est_manche(numero: int) -> bool:
 	var premiere := int(_fiche.get("premiere_manche", 10))
 	var pas := maxi(int(_fiche.get("tous_les", 10)), 1)
-	return memoire.manche >= premiere and (memoire.manche - premiere) % pas == 0
+	return numero >= premiere and (numero - premiere) % pas == 0
 
 
 ## Un acteur vient de mourir (branché tout seul sur son signal « mort »).
@@ -177,7 +184,7 @@ func signaler_mort(nom: String) -> void:
 	memoire.enregistrer()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if memoire != null:
 		_suivre_le_dragon()
 	if memoire == null or _en_cours or not est_la_manche():
@@ -185,15 +192,57 @@ func _process(_delta: float) -> void:
 	_avancer_le_cycle()
 	var etapes: Array = _fiche.get("etapes", [])
 	var numero := int(memoire.etat.get("etape", 0))
-	if numero < etapes.size() and _condition(etapes[numero].get("quand", {})):
-		_jouer_etape(numero)
+	if numero >= etapes.size():
+		return
+	var quand: Dictionary = etapes[numero].get("quand", {})
+	if quand.has("pres_du_lac_m"):
+		if not _scene_prete(quand, delta):
+			return
+		_tourner_vers_la_scene()
+	elif not _condition(quand):
+		return
+	_jouer_etape(numero)
+
+
+## Près du lac, la scène part toujours : au mieux cadrée tout de suite, sinon
+## après « delai_ideal_s » à la meilleure place autour du joueur.
+func _scene_prete(quand: Dictionary, delta: float) -> bool:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+		_attente_lac = 0.0
+		return false
+	_attente_lac += delta
+	if _condition(quand):
+		return true
+	if _attente_lac < float(quand.get("delai_ideal_s", 2.0)) * allure:
+		return false
+	_scene = _mise.place_forcee(joueur.global_position, _centre_du_lac(), float(_lac.get("rayon", 25.0)))
+	return true
+
+
+## La caméra se tourne en douceur vers la scène, si elle ne la regarde pas.
+func _tourner_vers_la_scene() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null or _scene.is_empty() or not "camera_rig" in joueur:
+		return
+	var rig: Node3D = joueur.camera_rig
+	var vers: Vector3 = (_scene["sorcier"] + _scene["boss"]) / 2.0 - joueur.global_position
+	var ecart := angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z))
+	if absf(ecart) < deg_to_rad(20.0):
+		return
+	var fait := [0.0]
+	rig.create_tween().tween_method(func(part: float):
+		rig.tourner(ecart * (part - fait[0]), 0.0, true)
+		fait[0] = part,
+		0.0, 1.0, maxf(1.0 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
 
 
 func _premier_depart() -> void:
-	# Une série de vagues gardée avec le personnage relancerait la scène seule.
+	# Une série gardée avec le personnage sur une manche de l'évènement le
+	# relancerait seule. Les autres séries se reprennent comme avant.
 	var source := get_tree().get_first_node_in_group("vagues")
 	if not _reprise() and manche_imposee == 0 and source != null \
-			and source.has_method("arreter") and int(source.get("numero")) > 0:
+			and source.has_method("arreter") and _est_manche(int(source.get("numero"))):
 		source.arreter()
 	demarrer(numero_de_manche())
 
@@ -241,6 +290,7 @@ func _commencer() -> void:
 	_tour += 1
 	_en_place = true
 	_en_cours = false
+	_attente_lac = 0.0
 	_vie_reprise = false
 	_proteger(false)
 	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
