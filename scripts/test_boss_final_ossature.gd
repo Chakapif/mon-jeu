@@ -158,6 +158,7 @@ func _petit_monde() -> void:
 	_joueur.global_position = Vector3(3, 0.1, 4)
 	_combat = _joueur.get_node("CombatJoueur")
 	_boss = CombatFinal.new()
+	_boss.mannequins = true  # les vraies plateformes ont leurs propres tests
 	_monde.add_child(_boss)
 	await _secondes(0.3)
 

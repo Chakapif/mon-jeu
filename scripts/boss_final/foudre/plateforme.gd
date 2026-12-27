@@ -169,6 +169,11 @@ func _sur_phase_finie() -> void:
 	elementaire.montrer(true)
 	elementaire.tomber(point)
 	elementaire.plancher = roundi(elementaire.personnage.obtenir_pv_max() * (3 - rang) / 3.0)
+	# Bouclier levé, on ne peut pas attaquer : il retombe, sinon la parade qui vient
+	# de le mettre à terre coûterait deux des huit secondes.
+	for joueur: Node3D in joueurs_debout():
+		if joueur.get_node("CombatJoueur").bouclier_leve():
+			joueur.get_node("CombatJoueur").interrompre()
 	examen.ouvrir(elementaire, float(_r["examen_s"]))
 	examen_ouvert.emit(rang)
 

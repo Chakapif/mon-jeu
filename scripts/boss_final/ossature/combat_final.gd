@@ -51,6 +51,8 @@ var etape := Etape.DEHORS
 var regles := Regles.new()
 var joueurs: Array = []
 var chrono := 0.0
+## Vrai : toujours des mannequins, même si la vraie plateforme existe (tests).
+var mannequins := false
 ## Commande /chrono : le temps ne passe plus.
 var chrono_arrete := false
 
@@ -268,7 +270,7 @@ func _aller_a_la_plateforme() -> void:
 	_passer_a(Etape.PLATEFORME)
 	_fermer_le_passage()
 	_rendre_le_ciel()
-	if ResourceLoader.exists(SCENE_PLATEFORME % element):
+	if not mannequins and ResourceLoader.exists(SCENE_PLATEFORME % element):
 		plateforme = (load(SCENE_PLATEFORME % element) as PackedScene).instantiate()
 	else:
 		plateforme = PlateformeSimple.new()

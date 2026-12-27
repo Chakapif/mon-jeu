@@ -12,10 +12,11 @@ extends SceneTree
 
 const Butin := preload("res://scripts/butin.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const SCENE := "res://scenes/boss_final/foudre/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/foudre/fantome.tscn"
 const PARTIES := ["donnees", "cases", "aimant", "boule", "pylones", "plongeon", "moities",
-	"circuit", "examens", "mort", "fantome", "arret", "combat"]
+	"circuit", "examens", "mort", "fantome", "arret", "combat", "branchement"]
 const TOUS := ["air", "eau", "feu", "terre"]
 const ALLURE := 4
 const LIEU := Vector3(0, 600, 0)
@@ -85,6 +86,9 @@ func _tracer() -> void:
 		_danger(_joueur.global_position),
 		_boules().map(func(b: Node3D) -> float: return snappedf(b.global_position.distance_to(_joueur.global_position), 0.1)),
 		_p.rang, _p.pylones.map(func(py: Node3D) -> int: return int(py.allume())), _punitions.size()])
+	if _p.elementaire.touchable:
+		print("          examen %.0f %%, à %.1f m, incante=%s occupé=%s" % [_p.examen.avance() * 100.0,
+			_p.elementaire.distance_bord(_joueur.global_position), _combat.incante(), _combat.en_action()])
 
 
 func _secondes(duree: float) -> void:
@@ -480,6 +484,7 @@ func _tester_plongeon() -> void:
 	_verifier(ouvert[0] == 1, "paré, il se vide dans le sol : l'examen s'ouvre")
 	_verifier(_p.elementaire.touchable and absf(_p.elementaire.global_position.y - LIEU.y) < 0.1, "à terre et touchable")
 	_verifier(_aimant().couleur != couleur, "cette parade change aussi la charge")
+	_verifier(not _combat.bouclier_leve(), "le bouclier retombe : on peut frapper tout de suite")
 	await _secondes(1.0)
 	_verifier(_joueur.is_on_floor() and _joueur.global_position.y > LIEU.y - 0.1,
 		"il tombe à côté du joueur, sans l'enfoncer dans le sol")
@@ -1009,3 +1014,44 @@ func _un_pas_d_examen() -> void:
 	for sort: String in ["coup_puissant", "lancer_poignards", "foudre"]:
 		if _combat.lancer(sort):
 			return
+
+
+# --- Dans le vrai combat final ------------------------------------------------------
+
+## L'ossature doit trouver la plateforme et le fantôme toute seule.
+func _tester_branchement() -> void:
+	Catalogue.forcer_systeme("boss_final", true)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	await _preparer()
+	_p.queue_free()
+	_p = null
+	var boss := CombatFinal.new()
+	_monde.add_child(boss)
+	await _secondes(0.3)
+	boss.entrer()
+	await _secondes(0.3)
+	boss.aller_a_la_plateforme("foudre")
+	await _secondes(0.5)
+	_p = boss.plateforme
+	_verifier(_p != null and _p.scene_file_path == SCENE, "le portail de la foudre mène à cette plateforme")
+	if _p == null:
+		return
+	_verifier(_joueur.is_on_floor() and _p.arene.morceau_sous(_joueur.global_position) >= 0, "le joueur est debout sur l'arène")
+	await _secondes(2.5)
+	_verifier(_p.rang == 1, "le combat commence tout seul")
+	_p.commencer_phase(3)
+	await _secondes(3.0)
+	_p._sur_phase_finie()
+	_p.elementaire.subir_degats(roundi(_p.examen.seuil * 3.1))
+	await _secondes(12.0)
+	_verifier(_p.autel != null, "vaincu, l'autel apparaît")
+	_poser(_en(0, 2.5))
+	await _secondes(0.2)
+	_verifier(_p.autel.toucher(_joueur), "l'autel répond")
+	await _secondes(0.5)
+	_verifier(boss.plateforme == null and boss.regles.complet(), "la foudre est rapportée, les cinq éléments sont là")
+	_verifier(_joueur.is_physics_processing(), "le joueur est libre")
+	_p = null
+	await _secondes(4.0)
+	var fantome: Node3D = boss.fantomes.de("foudre")
+	_verifier(fantome == null or fantome.scene_file_path == FANTOME, "le fantôme est celui de la foudre")
