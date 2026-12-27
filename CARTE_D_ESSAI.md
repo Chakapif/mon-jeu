@@ -550,16 +550,17 @@ La vie des boss et des monstres suit le niveau et l'arme, pour que les combats g
 
 **État** : jouable (suivi : [#2](https://github.com/Chakapif/mon-jeu/issues/2))
 
-Le joueur et les squelettes vont deux fois plus vite, le dash suit.
+Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plus loin.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Courir, puis se faire poursuivre par un squelette.
+- **Comment l'essayer** : Courir, faire un dash, puis se faire poursuivre par un squelette.
 - **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ dans les fichiers communs, puis les enlever de essai/.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Vitesse du joueur (m/s) | 5 | 10 | `scripts/bdd/data/reglages.json` |
-| Durée du dash (s) | 0.4 | 0.2 | `scripts/bdd/data/capacites.json` |
+| Longueur du dash (m) | 4 | 6 | `scripts/bdd/data/capacites.json` |
+| Durée du dash (s) | 0.4 | 0.3 | `scripts/bdd/data/capacites.json` |
 | Vitesse du squelette guerrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette à hache (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette bretteur (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
