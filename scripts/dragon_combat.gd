@@ -493,6 +493,10 @@ func _suivre_le_corps() -> void:
 	var corps: Vector3 = _dragon.corps().global_position
 	if _duel:
 		var tete: Vector3 = _dragon.corps().global_transform * _tete_locale
+		# Le point visé ne suit pas le recul de la morsure : l'épée reste à
+		# portée pendant tout le geste, sans toucher à l'animation.
+		tete += Vector3(sin(_cap), 0.0, cos(_cap)) \
+				* float(reglages["vol"]["attaques"]["morsure"]["recul_m"]) * _recul
 		cible.global_position = corps.lerp(tete, smoothstep(0.0, 1.0, _transit)) + Vector3.DOWN
 		return
 	var sol: Vector3 = _attaques._sol(corps)
