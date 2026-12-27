@@ -522,6 +522,9 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"geste_annonce": p.get("geste_annonce", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
+		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
+		# regle_degats.gd) ; 0 : sa vie est "points_de_vie".
+		"tient_s": float(p.get("tient_s", 0.0)),
 		"degats": int(p.get("degats", 0)),
 		"cadence_attaque": float(p.get("cadence_attaque", 1.6)),
 		"delai_impact": float(p.get("delai_impact", 0.6)),

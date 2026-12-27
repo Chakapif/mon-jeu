@@ -25,5 +25,7 @@
 	"animations_vivantes": false,
 	"impact": false,
 	"controles": false,
-	"curseur": false
+	"curseur": false,
+	"regle_degats": false,
+	"vie_en_secondes": false
 }
