@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/dragon_volant.tscn" id="essai_dragon_volant"]
 [ext_resource type="PackedScene" path="res://scenes/essais/boss_dragon.tscn" id="essai_boss_dragon"]
 [ext_resource type="Script" path="res://scripts/evenement_manche.gd" id="evenement_manche"]
+[ext_resource type="PackedScene" path="res://scenes/essais/mannequins.tscn" id="essai_mannequins"]
+[ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="essai_outils"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -22,3 +24,7 @@ script = ExtResource("evenement_manche")
 environnement = NodePath("../../WorldEnvironment")
 soleil = NodePath("../../Sun")
 acteurs = {"boss": NodePath("../BossDragon"), "dragon_volant": NodePath("../DragonVolant"), "iles": NodePath("../IlesVolantes")}
+
+[node name="Mannequins" parent="Essais" instance=ExtResource("essai_mannequins")]
+
+[node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]
