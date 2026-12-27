@@ -8,6 +8,7 @@ extends Node3D
 ## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
 ## partie, ses effets durables sont rejoués d'un coup.
 
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Memoire := preload("res://scripts/memoire_evenement.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
@@ -728,15 +729,19 @@ func _sur_pv(pv: int, _pv_max: int) -> void:
 		_tour += 1
 		_proteger(false)
 		# Différé : les vagues ont alors fini de s'arrêter.
-		_tout_oublier.call_deferred()
+		RetourAuSpawn.quand_sombre(self, _tout_oublier, true)
 		return
 	if not est_la_manche():
 		return
 	_noter("mort du joueur")
 	_tour += 1
 	_proteger(false)
+	RetourAuSpawn.quand_sombre(self, _recommencer_la_manche, true)
+
+
+func _recommencer_la_manche() -> void:
 	memoire.oublier_la_manche(memoire.manche)
-	_commencer.call_deferred()
+	_commencer()
 
 
 func _chemin_memoire() -> String:
