@@ -100,6 +100,7 @@ static var tirage := RandomNumberGenerator.new()
 
 ## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
 var hauteur_abandon := 0.0
+var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
 
 var etat: Etat = Etat.REPOS
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
@@ -129,6 +130,7 @@ func _ready() -> void:
 	add_to_group("ennemis")
 	super()
 	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
+	degagement_escalier = Catalogue.reglage("degagement_escalier")
 	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
 	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
 		if autre != self and autre is PhysicsBody3D:
@@ -334,7 +336,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
-	elif etat == Etat.RETOUR:
+	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
 
 
@@ -342,6 +344,11 @@ func _physics_process(delta: float) -> void:
 ## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
 ## réglage "hauteur_abandon" de la carte.
 func _hors_d_atteinte() -> bool:
+	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
+	if degagement_escalier > 0.0:
+		var iles := get_tree().get_first_node_in_group("iles_volantes")
+		if iles != null and iles.porte(_joueur.global_position):
+			return true
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
@@ -381,6 +388,12 @@ func _s_ecarter(vers_joueur: Vector3) -> void:
 func _rentrer(delta: float, du_poste: float) -> void:
 	if du_poste <= RAYON_REPRISE:
 		_soigner()
+	var sortie := _sortie_de_l_escalier()
+	if sortie != Vector3.ZERO:
+		velocity.x = sortie.x * vitesse
+		velocity.z = sortie.z * vitesse
+		_regarder(sortie)
+		return
 	if du_poste > 0.5:
 		_avancer(delta, poste)
 		return
@@ -391,6 +404,15 @@ func _rentrer(delta: float, du_poste: float) -> void:
 func _soigner() -> void:
 	if personnage.obtenir_pv() < pv_max:
 		personnage.definir_pv(pv_max)
+
+
+# La carte des chemins ne connaît pas l'escalier : en rentrant, il en sort dans
+# son axe. Vector3.ZERO ailleurs.
+func _sortie_de_l_escalier() -> Vector3:
+	if degagement_escalier <= 0.0:
+		return Vector3.ZERO
+	var iles := get_tree().get_first_node_in_group("iles_volantes")
+	return iles.redescente(global_position) if iles != null else Vector3.ZERO
 
 
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.

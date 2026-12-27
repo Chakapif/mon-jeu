@@ -13,7 +13,9 @@ extends Node
 ##
 ## Champs lus :
 ##   animation      clip joué sur le chevalier
-##   effet          "frappe" | "dash" | "projectile" | "eclair"
+##   effet          "frappe" | "dash" | "projectile" | "eclair" | "blocage"
+##   duree_blocage  (blocage) secondes pendant lesquelles tous les dégâts sont
+##                  arrêtés ; la recharge commence à la fin
 ##   visee          "ennemi_proche" (se tourne vers lui) | "devant"
 ##   cible_obligatoire  sans ennemi désigné (et à portée), la capacité ne part
 ##                  pas : ni geste, ni recharge, ni mana
@@ -42,6 +44,9 @@ extends Node
 ## une cible trop loin ou masquée ne part pas et ne coûte rien.
 ##
 ## Un mur ou un arbre arrête le projectile, son explosion et l'éclair.
+##
+## Tout ce qui blesse ou tue le joueur passe par recevoir_degats() ou tuer() :
+## le bouclier levé s'y vérifie (bloque_le_coup()), et nulle part ailleurs.
 ##
 ## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle
 ##   lancer_case(). Le clic gauche dans le monde n'attaque pas : il tourne la
@@ -92,6 +97,9 @@ var _dash_vitesse := Vector3.ZERO
 var _incantation := {}     # capacité en préparation
 var _incante := 0.0        # secondes de préparation écoulées
 var _barre_incantation: CanvasLayer
+var _bouclier := 0.0       # temps de bouclier levé restant
+var _blocage := {}         # la capacité qui l'a levé
+var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
 
 
 func _ready() -> void:
@@ -119,6 +127,11 @@ func _preparer_animation() -> void:
 			clips.append(clip)
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
 	_lecteur.animation_finished.connect(_sur_animation_finie)
+	# La garde se tient : son clip tourne en boucle.
+	for capacite in Catalogue.lister_capacites():
+		var garde: String = "combat/" + capacite.get("animation", "")
+		if capacite.get("effet", "") == "blocage" and _lecteur.has_animation(garde):
+			_lecteur.get_animation(garde).loop_mode = Animation.LOOP_LINEAR
 
 
 ## Lance la capacité rangée dans la case [param index] de la barre.
@@ -136,6 +149,10 @@ func lancer(id: String) -> bool:
 	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
 			or Etourdissement.est_etourdi(_joueur):
 		return false
+	if capacite.get("effet", "") == "blocage":
+		return _lever_le_bouclier(capacite)
+	if bouclier_leve() and capacite.get("effet", "") != "dash":
+		return false  # on se déplace, on n'attaque pas
 	if incante() and capacite.get("effet", "") == "dash" and recharge_restante(id) == 0.0:
 		_annuler_incantation()  # l'esquive passe avant
 	if en_action() or recharge_restante(id) > 0.0:
@@ -176,6 +193,83 @@ func lancer(id: String) -> bool:
 	_jouer(capacite.get("animation", ""))
 	_partir(capacite)
 	return true
+
+
+# Le bouclier passe avant tout : il coupe l'attaque ou l'incantation en cours.
+func _lever_le_bouclier(capacite: Dictionary) -> bool:
+	if bouclier_leve():
+		return false
+	if recharge_restante(capacite["id"]) > 0.0:
+		capacite_refusee.emit(capacite)
+		return false
+	if not stats.consommer_mana(capacite["cout_mana"]):
+		mana_insuffisant.emit(capacite)
+		return false
+	interrompre()
+	_blocage = capacite
+	_bouclier = capacite["duree_blocage"]
+	_montrer_bouclier(capacite)
+	_jouer(capacite.get("animation", ""))
+	_signaler_case(capacite["id"], _bouclier)
+	capacite_lancee.emit(capacite)
+	return true
+
+
+func bouclier_leve() -> bool:
+	return _bouclier > 0.0
+
+
+## Vrai si le bouclier arrête ce coup (étincelle et choc). Le seul contrôle.
+func bloque_le_coup() -> bool:
+	if not bouclier_leve():
+		return false
+	var point := _joueur.global_position + HAUTEUR_TIR + _devant() * 0.5
+	Effets.etincelle(_joueur.get_parent(), point)
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("blocage", point)
+	return true
+
+
+func _tenir_le_bouclier(delta: float) -> void:
+	_bouclier = maxf(_bouclier - delta, 0.0)
+	if _bouclier <= 0.0:
+		_baisser_le_bouclier()
+		return
+	_signaler_case(_blocage["id"], _bouclier)
+	# player.gd relance sa marche dès qu'on bouge : la garde reprend la main.
+	if _lecteur != null and _lecteur.current_animation != "combat/" + _blocage.get("animation", ""):
+		_jouer(_blocage.get("animation", ""))
+
+
+func _baisser_le_bouclier() -> void:
+	_bouclier = 0.0
+	if is_instance_valid(_bouclier_montre):
+		_bouclier_montre.free()
+	var id: String = _blocage["id"]
+	_recharges[id] = _blocage["delai_recharge"]
+	_signaler_recharge(id)
+	_joueur.reprendre_animation()
+
+
+# Sans bouclier équipé (perdu à la mort), un bouclier simple le temps de la garde.
+func _montrer_bouclier(capacite: Dictionary) -> void:
+	if get_node("/root/Joueur").personnage.equipement.obtenir("bouclier") != "":
+		return
+	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
+	if squelettes.is_empty():
+		return
+	_bouclier_montre = BoneAttachment3D.new()
+	_bouclier_montre.name = "BouclierDeGarde"
+	_bouclier_montre.bone_name = "handslot.l"
+	squelettes[0].add_child(_bouclier_montre)
+	_bouclier_montre.add_child((load(capacite["modele"]) as PackedScene).instantiate())
+
+
+func _signaler_case(id: String, restant: float) -> void:
+	var index := _barre().find(id)
+	if index >= 0:
+		recharge_change.emit(index, restant)
 
 
 # Retient la cible de la capacité et tourne le chevalier vers elle.
@@ -267,15 +361,19 @@ func recharge_restante(id: String) -> float:
 ## Annule l'action en cours : effet pas encore parti et dash.
 func interrompre() -> void:
 	_annuler_incantation()
+	if bouclier_leve():
+		_baisser_le_bouclier()
 	_effet_dans = -1.0
 	_occupe = 0.0
 	_dash_restant = 0.0
 
 
-## Mort immédiate, quels que soient le niveau et l'armure.
-func tuer() -> void:
-	if not _en_mort():
-		stats.blesser(stats.pv_courants)
+## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
+## le bouclier n'y peut rien.
+func tuer(imparable := false) -> void:
+	if _en_mort() or not imparable and bloque_le_coup():
+		return
+	stats.blesser(stats.pv_courants)
 
 
 ## Vrai tant que le geste de la dernière capacité n'est pas fini.
@@ -292,6 +390,8 @@ func _en_mort() -> bool:
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat,
 # tout marche sauf le dash.
 func _vol_interdit(capacite: Dictionary) -> bool:
+	if capacite.get("effet", "") == "blocage":
+		return false
 	var vol := _joueur.get_node_or_null("VolPlane")
 	if vol == null or not vol.actif():
 		return false
@@ -328,6 +428,8 @@ func _physics_process(delta: float) -> void:
 			_recharges[id] = maxf(_recharges[id] - delta, 0.0)
 			_signaler_recharge(id)
 	_occupe = maxf(_occupe - delta, 0.0)
+	if bouclier_leve():
+		_tenir_le_bouclier(delta)
 	if vise_un_ennemi():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 	if incante():
@@ -446,6 +548,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
 	_annuler_incantation()
+	if bouclier_leve():
+		_baisser_le_bouclier()
 	_effet_dans = -1.0
 	_occupe = 0.0
 	_dash_restant = 0.0
@@ -456,7 +560,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
-	if _en_mort():
+	if _en_mort() or montant > 0 and bloque_le_coup():
 		return
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
