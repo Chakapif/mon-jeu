@@ -22,7 +22,7 @@ func _lancer() -> void:
 			DirAccess.remove_absolute(fichier)
 	auto.chemin = CHEMIN
 	auto.demarrer()
-	await _ouvrir_scene()
+	await _ouvrir_scene("res://scenes/essai.tscn")
 	_mineur = _scene.get_node("Mineur")
 	_verifier(_sac.compter("pioche") == 1 and _sac.compter("hache_bucheron") == 1,
 		"la pioche et la hache sont dans le sac dès le début")
@@ -54,9 +54,7 @@ func _tester_les_places() -> void:
 	var rochers := _rochers()
 	var postes: Array = _scene.get_node("BulleEnnemis").obtenir_postes().map(
 		func(p: Dictionary) -> Vector2: return _a_plat(p["position"]))
-	var ronde: Array = Array(_scene.get_node("Essais/BossDragon").find_child("BossDragon").circuit) \
-		if _scene.get_node("Essais/BossDragon").get("circuit") == null \
-		else Array(_scene.get_node("Essais/BossDragon").circuit)
+	var ronde := Array(_scene.get_node("Essais/BossDragon/BossDragon").circuit)
 	var genes := {"tunnel": [], "Cethiel": [], "postes": [], "nom": [], "petits": [], "calque": []}
 	var abris := 0
 	var plus_haut := 0.0

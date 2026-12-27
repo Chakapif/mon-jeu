@@ -5,6 +5,7 @@
 	"multiplicateur_vente": 1.0,
 	"multiplicateur_rachat": 0.4,
 	"rachats_max": 12,
+	"toujours": {"bois": ["hache_bucheron"], "pierre": ["pioche"]},
 	"stock": [
 		{"objet": "epee", "poids": 2},
 		{"objet": "hache", "poids": 2},

@@ -330,6 +330,12 @@ ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
 et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
+**Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
+bûcheron, pioche) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
+été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
+donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
+nulle part : sac, équipement, sol ou coffre.
+
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
@@ -465,6 +471,10 @@ Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` don
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier.
 
+`toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
+nommé est allumé. C'est là qu'on retrouve une hache de
+bûcheron ou une pioche perdue.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
@@ -492,8 +502,6 @@ dans la scène ; `test_pioche.gd` vérifie qu'il ne gêne rien (passage du futur
 train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
 décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
 minés ne sont pas sauvegardés (les pierres, si).
-
-La hache et la pioche sont données par `fournis` (`butin.json`).
 
 Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 (vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte

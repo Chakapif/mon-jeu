@@ -87,9 +87,12 @@ func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void
 	_messages = messages
 	_donnees = get_node("/root/Joueur")
 	if not Catalogue.systeme_actif(systeme):
-		# Une partie qui a déjà l'outil : il est donné, rien n'est perdu.
+		# Une partie qui a déjà l'outil : il est donné, rien n'est perdu. Le
+		# système rallumé, butin_joueur.gd le redonnera.
 		if _donnees.inventaire.possede(outil):
 			_donnees.inventaire.retirer(outil, _donnees.inventaire.compter(outil))
+			if _donnees.cadeaux != null:
+				_donnees.cadeaux.erase(outil)
 		queue_free()
 		return
 	_ciblage = joueur.get_node_or_null("Ciblage")
