@@ -19,6 +19,7 @@ extends CharacterBody3D
 ##   "pivoter_gauche" / "pivoter_droite" -> A/D, tournent le héros (camera_rig.gd),
 ##                                     ou pas de côté si le clic droit est maintenu
 ##   "sauter"                       -> barre espace
+##   "marcher" (maintenue)          -> Maj : marche au lieu de courir
 ##   les deux boutons de la souris  -> avancer
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -42,16 +43,21 @@ const ANIM_SAUT := "kaykit/Jump_Full_Short"
 const ANIM_RECUL := "recul/Walking_Backwards"  # rangée dans les squelettes
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
-const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
 # Running_A est à sa cadence normale à cette vitesse (m/s) ; au-delà elle
 # accélère pour limiter le glissement des pieds, sans dépasser CADENCE_MAX.
 const ALLURE_COURSE := 5.0
 const CADENCE_MAX := 2.0
 
+## Vitesse horizontale (m/s) : "vitesse_joueur" de data/reglages.json, qui peut
+## différer d'une carte à l'autre.
+var vitesse := 0.0
+
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 10.0           # vitesse horizontale (m/s)
+## Vitesse tant que "marcher" est maintenue (m/s). Valeur provisoire (issue #2).
+@export var vitesse_marche: float = 2.5
 @export var part_recul: float = 0.65        # vitesse en reculant (1.0 = comme en avant)
-@export var cadence_recul: float = 2.0      # vitesse de l'animation de marche arrière
+## Vitesse de l'animation de marche arrière à un recul de 3,25 m/s.
+@export var cadence_recul: float = 2.0
 @export var gravite: float = 18.0           # gravité (m/s²)
 @export var force_saut: float = 7.5         # vitesse verticale initiale du saut
 @export var vitesse_rotation: float = 12.0  # vitesse d'orientation du chevalier
@@ -70,8 +76,10 @@ var en_deplacement := false
 
 var _recule := false
 var _animation_courante := ""       # évite de relancer la même animation
+var _cadence := 1.0                 # et sa vitesse
 
 func _ready() -> void:
+	vitesse = Catalogue.reglage("vitesse_joueur")
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
 	animation_player.root_node = animation_player.get_path_to(knight)
@@ -132,7 +140,9 @@ func _physics_process(delta: float) -> void:
 	_recule = direction.dot(devant()) < -0.01
 
 	# --- 3) Vitesse horizontale constante, réduite en reculant ------------
-	var allure := vitesse * (part_recul if _recule else 1.0)
+	var allure := vitesse_marche if Input.is_action_pressed("marcher") else vitesse
+	if _recule:
+		allure *= part_recul
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.
@@ -253,16 +263,24 @@ func _mettre_a_jour_animation() -> void:
 		# En l'air (montée, retombée ou tout juste décollé) : animation de saut.
 		anim_voulue = ANIM_SAUT
 	elif vitesse_horizontale > 0.1:
-		# Au sol et en mouvement : course si rapide, sinon marche.
-		anim_voulue = ANIM_COURSE if vitesse_horizontale > SEUIL_COURSE else ANIM_MARCHE
+		# Au sol et en mouvement : course si rapide, sinon marche. Le seuil est à
+		# mi-chemin des deux allures : il suit les réglages.
+		var seuil := (vitesse_marche + vitesse) / 2.0
+		anim_voulue = ANIM_COURSE if vitesse_horizontale > seuil else ANIM_MARCHE
 		if _recule:
 			anim_voulue = ANIM_RECUL
 
-	if anim_voulue != _animation_courante and animation_player.has_animation(anim_voulue):
-		var cadence := 1.0
-		if anim_voulue == ANIM_COURSE:
-			cadence = minf(vitesse / ALLURE_COURSE, CADENCE_MAX)
-		elif anim_voulue == ANIM_RECUL:
-			cadence = cadence_recul
+	# La marche arrière suit l'allure : elle ralentit avec Maj.
+	var cadence := 1.0
+	if anim_voulue == ANIM_RECUL:
+		cadence = minf(cadence_recul * vitesse_horizontale / (ALLURE_COURSE * part_recul),
+			CADENCE_MAX)
+	elif anim_voulue == ANIM_COURSE:
+		cadence = minf(vitesse / ALLURE_COURSE, CADENCE_MAX)
+
+	if (anim_voulue != _animation_courante or not is_equal_approx(cadence, _cadence)) \
+			and animation_player.has_animation(anim_voulue):
+		# Rejouer l'animation en cours change sa vitesse sans la reprendre au début.
 		animation_player.play(anim_voulue, -1.0, cadence)
 		_animation_courante = anim_voulue
+		_cadence = cadence

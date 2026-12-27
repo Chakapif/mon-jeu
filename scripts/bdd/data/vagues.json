@@ -1,0 +1,17 @@
+{
+	"_": "Vagues de squelettes (/vague). Nombres repris du brouillon « combat auto ». Durées en secondes, distances en mètres. maximum_vivants : les suivants attendent qu'un tombe.",
+	"premiere_vague": 3,
+	"par_vague": 1,
+	"ennemis": ["squelette_guerrier", "squelette_hache", "squelette_hache_bouclier"],
+	"ennemi_rapide": "squelette_bretteur",
+	"vague_des_rapides": 2,
+	"part_rapides": 0.34,
+	"facteur_rapide": 1.57,
+	"delai_premiere": 1.0,
+	"delai_vagues": 3.0,
+	"soin_entre_vagues": 5,
+	"distance_arrivee": 10.0,
+	"distance_semee": 35.0,
+	"delai_retour": 4.0,
+	"maximum_vivants": 20
+}
