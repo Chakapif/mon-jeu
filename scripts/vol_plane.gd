@@ -89,6 +89,7 @@ var _au_canon := false    # ce vol, ou la chute qui le suit, vient d'un tir
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
 var _vitesse := 0.0    # vitesse horizontale en vol plané
 var _allure := 0.0     # celle qu'il doit avoir : elle garde ce que donne un piqué
+var _bilan := {}       # mètres piqués et remontés, pour le journal : voir _echanger()
 var _elargi := 0.0     # degrés ajoutés à la vue par la vitesse
 var _derniere_position: Vector3
 var _repere: Vector3
@@ -246,6 +247,8 @@ func arreter() -> void:
 		return
 	if etat == Etat.COMBAT:
 		_finir_combat()
+	elif etat == Etat.PLANE and Catalogue.systeme_actif("pique"):
+		_noter_le_vol()
 	etat = Etat.SOL
 	_chute_surveillee = true
 	_repere = _joueur.global_position
@@ -383,12 +386,24 @@ func _echanger(montee: float, delta: float) -> void:
 	var carre := _allure * _allure
 	var en_plus := -montee - float(reglages["chute_par_seconde"]) * delta
 	if montee > 0.0:
+		_bilan["remonte"] += montee
 		carre -= 2.0 * _joueur.gravite * montee / float(reglages["part_regagnee"])
 	elif en_plus > 0.0 and Catalogue.systeme_actif("pique"):
+		_bilan["pique"] += maxf(-montee, 0.0)
 		carre += 2.0 * _joueur.gravite * en_plus
 	_allure = clampf(sqrt(maxf(carre, 0.0)), normale, maxf(normale, reglages["vitesse_pique"]))
 	if en_plus <= 0.001:
 		_allure = move_toward(_allure, normale, float(reglages["ralentissement_plane"]) * delta)
+	_bilan["jauge"] = maxf(_bilan["jauge"], jauge())
+	_bilan["duree"] += delta
+
+
+# Une ligne par vol plané dans le fichier de partie : a-t-il piqué, remonté ?
+func _noter_le_vol() -> void:
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null:
+		debug.noter("vol", "vol plané de %.1f s : piqué %.0f m, remonté %.0f m, jauge jusqu'à %.0f %%, fini en %s" % [
+			_bilan["duree"], _bilan["pique"], _bilan["remonte"], _bilan["jauge"] * 100.0, _joueur.global_position.snappedf(0.1)])
 
 
 func _commencer_descente() -> void:
@@ -532,6 +547,7 @@ func _planer() -> void:
 	etat = Etat.PLANE
 	_vitesse = Vector2(_joueur.velocity.x, _joueur.velocity.z).length()
 	_allure = reglages["vitesse_plane"]
+	_bilan = {"duree": 0.0, "pique": 0.0, "remonte": 0.0, "jauge": 0.0}
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
 	_voile.visible = true
