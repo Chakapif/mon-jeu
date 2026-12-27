@@ -42,10 +42,15 @@ func _ready() -> void:
 
 
 func _charger_postes() -> void:
+	# Une carte peut poser certains ennemis ailleurs (Catalogue).
+	var ailleurs := Catalogue.deplacements_ennemis()
 	# Les ennemis posés à la main dans la scène sont des postes comme les autres.
 	var poses := get_node_or_null("../Ennemis")
 	if poses != null:
 		for noeud: Node3D in poses.get_children():
+			var nouvelle := _position_voulue(ailleurs, noeud.name)
+			if nouvelle != Vector3.INF:
+				noeud.deplacer_poste(nouvelle)
 			var poste := _nouveau_poste(noeud.id_pnj, noeud.name, noeud.transform, poses)
 			poste.noeud = noeud
 			_suivre(poste)
@@ -55,9 +60,18 @@ func _charger_postes() -> void:
 		return
 	for i in liste.size():
 		var p: Dictionary = liste[i]
-		_nouveau_poste(p["pnj"], "Poste%03d" % i, Transform3D(
-			Basis(Vector3.UP, p["angle"]), Vector3(p["x"], p["y"] + 0.05, p["z"])), self)
+		var nom := "Poste%03d" % i
+		var ici := _position_voulue(ailleurs, nom)
+		if ici == Vector3.INF:
+			ici = Vector3(p["x"], p["y"] + 0.05, p["z"])
+		_nouveau_poste(p["pnj"], nom, Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
 	_precharger()
+
+
+# La position de remplacement du poste, ou Vector3.INF s'il n'en a pas.
+func _position_voulue(ailleurs: Dictionary, nom: StringName) -> Vector3:
+	var p: Array = ailleurs.get(String(nom), [])
+	return Vector3(p[0], p[1] + 0.05, p[2]) if p.size() == 3 else Vector3.INF
 
 
 func _nouveau_poste(id_pnj: String, nom: StringName, transforme: Transform3D,
@@ -170,6 +184,7 @@ func _creer(poste: Poste) -> void:
 func _suivre(poste: Poste) -> void:
 	poste.noeud.set_meta("poste_bulle", true)
 	poste.noeud.mort.connect(_sur_mort.bind(poste))
+	poste.noeud.butin_pris.connect(_sur_butin_pris.bind(poste))
 
 
 func _retirer(poste: Poste) -> void:
@@ -178,6 +193,10 @@ func _retirer(poste: Poste) -> void:
 	poste.pv = -1 if rentrait else poste.noeud.personnage.obtenir_pv()
 	poste.noeud.free()
 	poste.noeud = null
+
+
+func _sur_butin_pris(poste: Poste) -> void:
+	poste.cadavre_dans = minf(poste.cadavre_dans, poste.noeud.duree_cadavre)
 
 
 func _sur_mort(poste: Poste) -> void:

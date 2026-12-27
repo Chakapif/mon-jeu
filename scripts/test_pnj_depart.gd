@@ -7,6 +7,8 @@ extends SceneTree
 ## Sans fenêtre, on ne regarde pas l'image : on vérifie la géométrie vue par la
 ## caméra de départ (champ, distance, décors sur la ligne de vue) et la minimap.
 
+const Calques := preload("res://scripts/calques.gd")
+
 var _echecs := 0
 
 
@@ -71,7 +73,7 @@ func _lancer() -> void:
 
 	# Et le relief ou un mur : rayon de physique.
 	for nom in points:
-		var rayon := PhysicsRayQueryParameters3D.create(camera.global_position, points[nom], 1,
+		var rayon := PhysicsRayQueryParameters3D.create(camera.global_position, points[nom], Calques.OBSTACLES,
 			[joueur.get_rid(), pnj.get_rid()] if pnj is CollisionObject3D else [joueur.get_rid()])
 		var touche := camera.get_world_3d().direct_space_state.intersect_ray(rayon)
 		_verifier(touche.is_empty() or touche.collider == pnj or pnj.is_ancestor_of(touche.collider),

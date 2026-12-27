@@ -34,6 +34,11 @@ func etat_quete() -> String:
 	return situation if situation in ["a_donner", "a_rendre"] else ""
 
 
+## Les cartes lui donnent son propre repère.
+func est_marchand() -> bool:
+	return donnees.get("marchand", false)
+
+
 func tourner_vers(position_visee: Vector3) -> void:
 	var direction := position_visee - global_position
 	modele_racine.global_rotation.y = atan2(direction.x, direction.z) + decalage_orientation

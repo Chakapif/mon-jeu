@@ -23,6 +23,9 @@ const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]
 ## absent du dictionnaire est considéré vide.
 var _objets_equipes: Dictionary = {}
 
+## Émis quand un emplacement change.
+signal change
+
 
 ## Place [param id_objet] dans [param emplacement], en écrasant l'objet
 ## précédent s'il y en avait un (il est perdu : c'est à l'appelant de le
@@ -33,6 +36,7 @@ func equiper_objet(emplacement: String, id_objet: String) -> bool:
 		push_warning("equipement.gd : emplacement inconnu '%s'" % emplacement)
 		return false
 	_objets_equipes[emplacement] = id_objet
+	change.emit()
 	return true
 
 
@@ -43,6 +47,7 @@ func retirer_objet(emplacement: String) -> String:
 		return ""
 	var id_objet: String = _objets_equipes[emplacement]
 	_objets_equipes.erase(emplacement)
+	change.emit()
 	return id_objet
 
 
@@ -63,3 +68,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	for emplacement in donnees:
 		if EMPLACEMENTS.has(emplacement):
 			_objets_equipes[emplacement] = String(donnees[emplacement])
+	change.emit()

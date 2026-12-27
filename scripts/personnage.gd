@@ -57,6 +57,7 @@ var _points_de_vie: int
 var _points_de_vie_max: int
 var _mana: int
 var _mana_max: int
+var _mana_de_classe := 0  # mana de la classe comprise dans _mana_max
 
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
@@ -65,7 +66,7 @@ func _init(nom: String = "Personnage", niveau: int = 1, pv_max: int = 20, mana_m
 	equipement = Equipement.new()
 	sorts = CarnetSorts.new()
 	_nom = nom
-	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
+	_niveau = _borner_niveau(niveau)
 	_points_de_vie_max = maxi(pv_max, 1)
 	_points_de_vie = _points_de_vie_max
 	_mana_max = maxi(mana_max, 0)
@@ -82,6 +83,7 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 		return Personnage.new(nom, niveau)
 	var perso := Personnage.new(nom, niveau, classe["points_de_vie"], classe["mana"])
 	perso._classe = id_classe
+	perso._mana_de_classe = classe["mana"]
 	perso._dimensionner_barre()
 	perso.apprendre_capacites_de_classe()
 	return perso
@@ -100,19 +102,50 @@ func _dimensionner_barre() -> void:
 
 
 ## Apprend les capacités de la classe qui manquent encore et les range dans
-## les cases vides de la barre, sans déplacer ce qui y est déjà.
+## les cases vides de la barre, sans déplacer ce qui y est déjà. La classe peut
+## aussi remplacer des capacités ("remplacements") et donner la disposition
+## d'une partie neuve ("barre", "" : case laissée vide).
 func apprendre_capacites_de_classe() -> void:
-	for id_capacite in Catalogue.obtenir_classe(_classe).get("capacites", []):
-		if sorts.connait(id_capacite):
+	var classe := Catalogue.obtenir_classe(_classe)
+	var neuf := sorts.obtenir_sorts_connus().is_empty()
+	_remplacer_capacites(classe.get("remplacements", {}))
+	if neuf:
+		var disposition: Array = classe.get("barre", [])
+		for i in disposition.size():
+			if disposition[i] != "" and _apprendre(disposition[i]):
+				sorts.placer_dans_barre(i, disposition[i])
+	for id_capacite in classe.get("capacites", []):
+		if sorts.connait(id_capacite) or not _apprendre(id_capacite):
 			continue
-		var donnees := Catalogue.obtenir_capacite(id_capacite)
-		if donnees.is_empty():
-			push_warning("personnage.gd : capacité inconnue '%s'" % id_capacite)
-			continue
-		sorts.apprendre_sort(Sort.depuis_dictionnaire(donnees))
 		var case_vide := sorts.obtenir_barre().find("")
 		if case_vide >= 0:
 			sorts.placer_dans_barre(case_vide, id_capacite)
+
+
+func _apprendre(id_capacite: String) -> bool:
+	var donnees := Catalogue.obtenir_capacite(id_capacite)
+	if donnees.is_empty():
+		push_warning("personnage.gd : capacité inconnue '%s'" % id_capacite)
+		return false
+	sorts.apprendre_sort(Sort.depuis_dictionnaire(donnees))
+	return true
+
+
+# Une capacité remplacée est oubliée et sa remplaçante prend sa case. Ne fait
+# rien la fois suivante : l'ancienne n'est plus connue.
+func _remplacer_capacites(remplacements: Dictionary) -> void:
+	for ancienne in remplacements:
+		var nouvelle: String = remplacements[ancienne]
+		if not sorts.connait(ancienne) or not _apprendre(nouvelle):
+			continue
+		var place := sorts.obtenir_barre().find(ancienne)
+		sorts.oublier_sort(ancienne)
+		# La remplaçante prend la première des deux cases ; sinon elle reste.
+		var deja := sorts.obtenir_barre().find(nouvelle)
+		if place < 0 or (deja >= 0 and deja < place):
+			continue
+		sorts.retirer_de_la_barre(deja)
+		sorts.placer_dans_barre(place, nouvelle)
 
 
 # --- Identité ----------------------------------------------------------
@@ -133,9 +166,17 @@ func obtenir_niveau() -> int:
 ## Fixe le niveau directement (chargement, mise au point) : borné à la table,
 ## sans appliquer les gains de montée de niveau.
 func definir_niveau(niveau: int) -> void:
-	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
+	_niveau = _borner_niveau(niveau)
 	niveau_change.emit(_niveau)
 	_definir_experience(_experience)
+
+
+# Table des niveaux illisible : ne jamais faire perdre de niveau.
+static func _borner_niveau(niveau: int) -> int:
+	var plafond := Catalogue.niveau_max()
+	if Catalogue.table_abimee("niveaux"):
+		plafond = maxi(plafond, niveau)
+	return clampi(niveau, 1, maxi(plafond, 1))
 
 
 # --- Expérience --------------------------------------------------------
@@ -185,7 +226,10 @@ func _monter_de_niveau() -> void:
 
 # Toujours entre 0 et le seuil suivant (exclu), et 0 au niveau maximum.
 func _definir_experience(valeur: int) -> void:
-	_experience = clampi(valeur, 0, maxi(obtenir_experience_requise() - 1, 0))
+	if Catalogue.table_abimee("niveaux") and obtenir_experience_requise() == 0:
+		_experience = maxi(valeur, 0)
+	else:
+		_experience = clampi(valeur, 0, maxi(obtenir_experience_requise() - 1, 0))
 	experience_change.emit(_experience, obtenir_experience_requise())
 
 
@@ -211,9 +255,15 @@ func definir_pv(valeur: int) -> void:
 	pv_change.emit(_points_de_vie, _points_de_vie_max)
 
 
+## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
+var invulnerable := false
+
+
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
+	if delta < 0 and invulnerable:
+		return
 	definir_pv(_points_de_vie + delta)
 
 
@@ -275,9 +325,24 @@ func vers_dictionnaire() -> Dictionary:
 		"points_de_vie_max": _points_de_vie_max,
 		"mana": _mana,
 		"mana_max": _mana_max,
+		"mana_de_classe": _mana_de_classe,
 		"equipement": equipement.vers_dictionnaire(),
 		"sorts": sorts.vers_dictionnaire(),
 	}
+
+
+# La classe a changé de mana depuis l'enregistrement (données modifiées, ou autre
+# carte) : le maximum suit, sans toucher aux gains de niveaux. S'il monte, la
+# barre est remplie. Les parties d'avant "mana_de_classe" n'avaient que la mana
+# de la classe dans leur maximum.
+func _suivre_mana_de_classe(donnees: Dictionary) -> void:
+	_mana_de_classe = int(Catalogue.obtenir_classe(_classe).get("mana", 0))
+	var ecart := _mana_de_classe - int(donnees.get("mana_de_classe", donnees.get("mana_max", _mana_de_classe)))
+	if _mana_de_classe == 0 or ecart == 0:
+		return
+	definir_mana_max(_mana_max + ecart)
+	if ecart > 0:
+		definir_mana(_mana_max)
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -296,6 +361,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	# Avant les sorts : la classe fixe le nombre de cases à remplir.
 	_classe = String(donnees.get("classe", _classe))
 	_dimensionner_barre()
+	if donnees.has("classe"):
+		_suivre_mana_de_classe(donnees)
 
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
