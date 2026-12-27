@@ -14,11 +14,13 @@ extends PlateformeElement
 ##
 ## Erreurs annoncées aux esprits (voix) : terre.trou, terre.dos, terre.acide ;
 ## air.jaillissement, air.queue, air.epines ; eau.sable, eau.onde ; feu.racines,
-## feu.onde.
+## feu.onde. Sans punition : terre.colonne (longtemps sans l'assommer), terre.examen.
 
 ## Une phase commence : 0 le sol, 1 le dos, 2 le ventre.
 signal phase_commencee(rang: int)
 signal autel_ouvert
+## L'Esprit de la terre explique, sans punir.
+signal conseil_donne(erreur: String)
 
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Cible := preload("res://scripts/boss_final/terre/cible_ver.gd")
@@ -41,6 +43,7 @@ var _portes := {}   # héros -> {depart, place, temps, duree, ensuite, colonne}
 var _masques := {}  # héros -> son masque de collision d'avant
 var _continus := {} # nom -> son qui dure
 var _change := false
+var _conseils := {} # erreur -> combien de fois
 
 @onready var _phases: Array = [$Sol, $Dos, $Ventre]
 
@@ -131,8 +134,11 @@ func ouvrir_examen(corps: Node3D) -> void:
 
 
 func _sur_examen_fini(reussi: bool) -> void:
-	if en_cours:
-		phase.examen_fini(reussi)
+	if not en_cours:
+		return
+	if not reussi:
+		conseiller("examen")
+	phase.examen_fini(reussi)
 
 
 func _sur_phase_finie() -> void:
@@ -206,6 +212,13 @@ func punir(joueur: Node3D, esprit: String, erreur: String) -> bool:
 	if esprit == "air" and Gestes.vivant(joueur):
 		lancer(joueur, float(reglages["punitions"]["lancer_vitesse"]))
 	return true
+
+
+## Le temps perdu n'est pas une faute : l'esprit le dit, sans rien prendre.
+func conseiller(erreur: String) -> void:
+	_conseils[erreur] = _conseils.get(erreur, 0) + 1
+	punitions.voix.dire(element, erreur, _conseils[erreur])
+	conseil_donne.emit(erreur)
 
 
 ## Puni ou porté en ce moment : aucune attaque ne le vise.

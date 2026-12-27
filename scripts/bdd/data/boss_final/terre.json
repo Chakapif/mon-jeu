@@ -48,6 +48,8 @@
 		"colonne_rayon": 1.1,
 		"colonne_hauteur": 6.0,
 		"colonnes_reviennent_sous": 2,
+		"_conseil": "Après tant de tours sans l'assommer, l'Esprit de la terre parle de la colonne (sans punir).",
+		"conseil_apres_tours": 4,
 		"_assomme": "Il fonce dans une colonne. « noeuds » : un nombre par assommage, ses racines à brûler en faisant le tour ; l'assommage d'après, c'est l'examen.",
 		"assomme_s": 10.0,
 		"noeuds": [3, 3],

@@ -21,6 +21,7 @@ var _combat: Node
 var _plateforme: Node3D
 var _punitions: Array = []  # "esprit.erreur" dans l'ordre
 var _instants: Array = []   # quand chacune a commencé
+var _conseils: Array = []
 var _temps := 0.0
 var _appui := 0.0           # quand la touche de saut a été enfoncée
 var _echecs := 0
@@ -83,6 +84,7 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	_joueur.vitesse = 10.0
 	_punitions = []
 	_instants = []
+	_conseils = []
 	if not avec_plateforme:
 		return
 	_plateforme = load(SCENE).instantiate()
@@ -93,6 +95,7 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	await _images(3)
 	_plateforme.demarrer([_joueur], ACQUIS)
 	_noter(_plateforme.punitions)
+	_plateforme.conseil_donne.connect(func(erreur: String) -> void: _conseils.append(erreur))
 	if rang > 0:
 		_plateforme.phase.arreter()
 		_plateforme._phases[0].montrer_l_ile(false)
@@ -349,8 +352,10 @@ func _tester_le_sol() -> void:
 	_verifier(assommes == [3, 3, 0] and _plateforme.examen.ouvert(), "assommé encore deux fois : l'examen des dégâts (%s)" % [assommes])
 	# Raté, puis réussi.
 	_lacher()
+	_conseils.clear()
 	await _attendre(func() -> bool: return _sol().etape != E.EXAMEN, 9.0)
 	_verifier(_sol().etape == E.GRONDE and _plateforme.rang == 0, "examen raté : il repart, rien n'est rendu")
+	_verifier(_conseils == ["examen"], "l'Esprit de la terre explique, sans punir (%s)" % [_conseils])
 	await _attendre(func() -> bool: return _plateforme.examen.ouvert(), 60.0, _bien_jouer_le_sol)
 	_plateforme.ver.subir_degats(100000)
 	await _attendre(func() -> bool: return _plateforme.rang == 1, 3.0)
@@ -736,6 +741,8 @@ func _tester_sans_rien_faire() -> void:
 			repit = minf(repit, _instants[i] - fins[i - 1])
 		_verifier(_punitions.size() >= 2 and repit >= 2.5,
 			"phase %d, immobile 40 s : au moins %.1f s de répit après chaque punition (%s)" % [rang + 1, repit, _punitions])
+		if rang == 0:
+			_verifier("colonne" in _conseils, "longtemps sans l'assommer : on lui parle de la colonne (%s)" % [_conseils])
 
 
 # --- Le combat entier ------------------------------------------------------------------------------------

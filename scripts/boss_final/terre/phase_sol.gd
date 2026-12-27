@@ -44,6 +44,7 @@ var noeuds_restants := 0
 
 var _temps := 0.0
 var _tour := -1
+var _sans_assommage := 0         # tours depuis le dernier
 var _manche := 0                 # assommages déjà payés de ses racines
 var _attaque := "rien"
 var _vise: Node3D
@@ -155,6 +156,10 @@ func _passer(suivante: Etape) -> void:
 
 func _gronder() -> void:
 	_tour += 1
+	_sans_assommage += 1
+	if _sans_assommage > int(reglages["conseil_apres_tours"]):
+		_sans_assommage = 0
+		plateforme.conseiller("colonne")
 	_attaque = str(reglages["attaques"][_tour % reglages["attaques"].size()])
 	var presents := joueurs()
 	_vise = presents[_tour % presents.size()] if not presents.is_empty() else null
@@ -481,6 +486,7 @@ func _colonne_pres(point: Vector3, rayon: float) -> Dictionary:
 
 func _s_assommer(colonne: Dictionary) -> void:
 	var pied: Vector3 = to_global(colonne["place"])
+	_sans_assommage = 0
 	colonne["debout"] = false
 	colonne["noeud"].queue_free()
 	colonne["noeud"] = null
