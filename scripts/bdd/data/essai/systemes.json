@@ -26,7 +26,7 @@
 	"impact": true,
 	"controles": true,
 	"curseur": true,
+	"donjon_ouvert": true,
 	"regle_degats": true,
-	"vie_en_secondes": true,
-	"donjon_ouvert": true
+	"vie_en_secondes": true
 }
