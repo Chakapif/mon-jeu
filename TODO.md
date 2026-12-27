@@ -8,6 +8,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
+- [ ] Rachat chez les marchands (carte d'essai) : largeur de la fenêtre, lisibilité
 - [ ] Butin, sac et marchand : lisibilité, prix, gains
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
