@@ -3,5 +3,6 @@
 	"clic_gauche_cible": true,
 	"terminal": true,
 	"vagues": true,
-	"ciblage_tab": true
+	"ciblage_tab": true,
+	"eclats_os": true
 }

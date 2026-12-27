@@ -6,5 +6,6 @@
 	"terminal": false,
 	"vagues": false,
 	"armes_a_distance": false,
-	"ciblage_tab": false
+	"ciblage_tab": false,
+	"eclats_os": false
 }
