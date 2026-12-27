@@ -839,18 +839,16 @@ func _tester_mort() -> void:
 	_verifier(_p.autel != null and _p.arene.ecart < 0.01, "l'arène est refermée, l'autel au milieu")
 	_verifier(_joueur.is_on_floor() and _joueur.is_physics_processing(), "le joueur est debout et libre")
 	_verifier(_p.punir(_joueur, "eau", "touche") == false, "plus rien ne le punit")
-	_p.autel.toucher(_joueur)
-	_verifier(autel[0] == "", "trop loin, l'autel ne répond pas")
+	_verifier(not _p.autel.toucher(_joueur) and autel[0] == "", "trop loin, l'autel ne répond pas")
 	_poser(_en(0, 2.5))
 	await _secondes(0.2)
-	Input.action_press("fouiller")
-	var f := InputEventAction.new()
-	f.action = "fouiller"
-	f.pressed = true
-	Input.parse_input_event(f)
-	await _secondes(0.3)
-	Input.action_release("fouiller")
-	_verifier(autel[0] == "foudre", "tout près, il donne l'élément")
+	for appuye in [true, false]:
+		var f := InputEventKey.new()
+		f.physical_keycode = KEY_F
+		f.pressed = appuye
+		Input.parse_input_event(f)
+		await process_frame
+	_verifier(autel[0] == "foudre", "tout près, F donne l'élément")
 	_verifier(_joueur.has_node("EtincelleDeFoudre"), "l'étincelle est dans le joueur")
 
 

@@ -23,7 +23,8 @@ const Attaques := preload("res://scripts/boss_final/foudre/attaques.gd")
 const Pylone := preload("res://scripts/boss_final/foudre/pylone.gd")
 const Elementaire := preload("res://scripts/boss_final/foudre/elementaire.gd")
 const Tonnerre := preload("res://scripts/boss_final/foudre/tonnerre.gd")
-const Autel := preload("res://scripts/boss_final/foudre/autel.gd")
+const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
+const Etincelle := preload("res://scripts/boss_final/foudre/etincelle.gd")
 const PHASES := [
 	preload("res://scripts/boss_final/foudre/phase_pylones.gd"),
 	preload("res://scripts/boss_final/foudre/phase_moities.gd"),
@@ -61,6 +62,7 @@ func _ready() -> void:
 		pylone.aimants = aimants
 		pylone.fige = true
 		pylone.electrocute.connect(punir.bind("feu", "etincelles"))
+		pylone.eteint.connect(func() -> void: _noter("pylône %s éteint" % pylone.couleur))
 		arene.morceaux[i].add_child(pylone)
 		pylones.append(pylone)
 	elementaire = Elementaire.new()
@@ -95,6 +97,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		aimant.poles = pylones
 		aimant.accroche.connect(_sur_accroche.bind(joueur))
 		aimant.repousse.connect(func(_pole: Node3D) -> void: punir(joueur, "air", "meme_couleur"))
+		aimant.couleur_changee.connect(func(couleur: String) -> void: _noter("charge " + couleur))
 		add_child(aimant)
 		aimants[joueur] = aimant
 		# De l'énergie : on passe au travers. Solide, il tombe sur le joueur et
@@ -144,6 +147,7 @@ func commencer_phase(nouveau: int, rappel := false) -> void:
 	elif rang == 3:
 		phase.morceau_commence.connect(func(morceau: int) -> void:
 			punitions.voix.dire(ESPRITS_DU_CIRCUIT[morceau], "circuit", 1))
+	_noter("commence" + (", après un examen raté" if rappel else ""))
 	phase.commencer(rappel)
 	phase_commencee.emit(rang, rappel)
 
@@ -196,6 +200,7 @@ func _sur_examen(reussi: bool) -> void:
 	if not en_cours or vaincu:
 		return
 	reussi = reussi or elementaire.au_plancher()
+	_noter("examen %s, %d %% du seuil" % ["réussi" if reussi else "raté", roundi(examen.avance() * 100.0)])
 	elementaire.se_relever()
 	if not reussi:
 		expliquer("examen")
@@ -231,13 +236,28 @@ func _montrer_l_autel() -> void:
 	elementaire.montrer(false)
 	arene.reunir(0.0)
 	autel = Autel.new()
-	autel.joueurs = joueurs
-	autel.touche.connect(func(_joueur: Node3D) -> void: autel_touche.emit(element))
+	autel.couleur = Formes.couleur("case")
+	autel.touche.connect(_sur_autel)
 	add_child(autel)
 	autel.global_position = arene.global_position
+	autel.ouvrir()
 	for i in joueurs.size():
 		if is_instance_valid(joueurs[i]) and Conduite.vivant(joueurs[i]):
 			Conduite.poser(joueurs[i], arrivee().origin + Vector3.RIGHT * 1.5 * i)
+
+
+# Son énergie n'est pas perdue : elle passe dans le joueur.
+func _sur_autel(joueur: Node3D) -> void:
+	Formes.eclair(self, autel.global_position + Vector3.UP * 1.8, joueur.global_position + Vector3.UP)
+	Formes.son(self, "change", joueur.global_position)
+	Etincelle.donner(joueur)
+	_noter("autel touché")
+	autel_touche.emit(element)
+
+
+## Une ligne dans le journal de partie : « [boss foudre] phase 2 : examen réussi ».
+func _noter(texte: String) -> void:
+	get_node("/root/Debug").noter("boss foudre", "phase %d : %s" % [rang, texte])
 
 
 # --- Les joueurs --------------------------------------------------------------------
@@ -293,7 +313,8 @@ func _sur_accroche(pole: Node3D, joueur: Node3D) -> void:
 		ciblage.choisir(pole)
 
 
-func _sur_punition(joueur: Node3D, _esprit: String, _erreur: String, majeure: bool) -> void:
+func _sur_punition(joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
+	_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur])
 	if majeure:
 		_ramener(joueur)
 	arene.laisser_au_repos(joueur.global_position)
