@@ -17,12 +17,38 @@ func _init(joueur: Node) -> void:
 	p.pv_change.connect(profil.unbind(2))
 	p.mana_change.connect(profil.unbind(2))
 	p.sorts.change.connect(_signaler_sorts)
+	joueur.barre_change.connect(_signaler_barre)
+	joueur.inventaire.change.connect(_signaler_barre)
 
 func _signaler_profil() -> void:
 	profil_change.emit()
 
 func _signaler_sorts() -> void:
 	sorts_change.emit()
+
+func _signaler_barre() -> void:
+	barre_change.emit()
+
+## Une entrée par case : {} si vide, sinon {cle, nom, icone, couleur, rarete,
+## detail, quantite}. La quantité, 0 compris, est celle du sac.
+func obtenir_barre_objets() -> Array[Dictionary]:
+	var cases: Array[Dictionary] = []
+	for cle in _joueur.barre_objets:
+		var objet := Catalogue.obtenir_objet(cle)
+		if objet.is_empty():
+			cases.append({})
+			continue
+		var case := _apparence(cle)
+		case.merge({"cle": cle, "quantite": _joueur.inventaire.compter(cle),
+			"detail": "\n".join(_effets(objet))})
+		cases.append(case)
+	return cases
+
+func poser_dans_barre(case: int, cle: String) -> void:
+	_joueur.poser_dans_barre(case, cle)
+
+func echanger_cases_barre(une: int, autre: int) -> void:
+	_joueur.echanger_cases_barre(une, autre)
 
 func obtenir_identite() -> Dictionary:
 	return {
@@ -98,6 +124,10 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Dégâts +%d" % objet["degats"])
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if int(objet.get("rend_pv", 0)) > 0:
+		lignes.append("Rend %d PV" % objet["rend_pv"])
+	if int(objet.get("rend_mana", 0)) > 0:
+		lignes.append("Rend %d de mana" % objet["rend_mana"])
 	return lignes
 
 # La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
