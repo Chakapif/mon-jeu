@@ -122,7 +122,7 @@ func _poser_au_lac(ev: Node) -> bool:
 ## l'allume pour la garder vérifiée, sauf dans _sans_reprise().
 func _carte(manche: int, reprise := true) -> Array:
 	var carte: Node = load("res://scenes/essai.tscn").instantiate()
-	var evenement: Node = carte.get_node("EvenementManche")
+	var evenement: Node = carte.get_node("Essais/EvenementManche")
 	# Les vrais acteurs sont remplacés par des doublures.
 	for nom in ["Essais/DragonVolant", "Essais/IlesVolantes", "Essais/BossDragon"]:
 		carte.get_node(nom).free()
@@ -130,8 +130,8 @@ func _carte(manche: int, reprise := true) -> Array:
 		var noeud: Node3D = FauxDragon.new() if nom != "Iles" else Node3D.new()
 		noeud.name = nom
 		carte.add_child(noeud)
-	evenement.acteurs = {"iles": NodePath("../Iles"), "dragon_volant": NodePath("../Volant"),
-		"boss": NodePath("../Boss")}
+	evenement.acteurs = {"iles": NodePath("../../Iles"), "dragon_volant": NodePath("../../Volant"),
+		"boss": NodePath("../../Boss")}
 	evenement.fichier_memoire = FICHIER
 	evenement.reprise_imposee = reprise
 	evenement.allure = 0.05
@@ -223,7 +223,9 @@ func _tout() -> void:
 	_verifier(carte.get_node("Boss").visible, "le boss est invoqué")
 	_verifier(not personnage.invulnerable, "de nouveau mortel")
 	_verifier("pied_escalier_iles" in attaques.journal, "murs vers l'escalier")
-	_verifier(ev.find_children("*", "OmniLight3D", true, false).is_empty(), "portail et sorcier partis")
+	# Il repart pendant le rugissement et finit à la même seconde : un peu de marge.
+	_verifier(await _attendre(func(): return ev.find_children("*", "OmniLight3D", true, false).is_empty(), 60),
+		"portail et sorcier partis")
 	_verifier(carte.get_node("Sun").light_energy < 1.0, "le ciel reste sombre")
 
 	# Quitter et reprendre.
@@ -405,7 +407,7 @@ func _vrais_acteurs() -> void:
 	Sorcier.chemin_modele = "res://assets/quaternius/sorcier/sorcier.glb"
 	Evenement.manche_imposee = 0
 	var carte: Node = load("res://scenes/essai.tscn").instantiate()
-	var ev: Node = carte.get_node("EvenementManche")
+	var ev: Node = carte.get_node("Essais/EvenementManche")
 	ev.fichier_memoire = FICHIER
 	ev.allure = 0.05
 	root.add_child(carte)
