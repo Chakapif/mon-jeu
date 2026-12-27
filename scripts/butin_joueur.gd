@@ -7,6 +7,7 @@ extends Node
 ## équipe ou boit.
 
 const Butin := preload("res://scripts/butin.gd")
+const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -276,13 +277,8 @@ func _tenir_l_arme() -> void:
 		arbre.changer_de_tenue(_tenue())
 
 
-# La "tenue" de l'arme équipée (objets.json), {} pour la tenue ordinaire, et pour
-# une arme à distance là où son système est éteint.
 func _tenue() -> Dictionary:
-	var objet := Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
-	if objet.get("combat", "") == "distance" and not Catalogue.systeme_actif("armes_a_distance"):
-		return {}
-	return objet.get("tenue", {})
+	return ArmeEnMain.tenue(Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")))
 
 
 # Le casque et la cape font partie du modèle : montrés s'ils sont portés, là où
@@ -319,12 +315,8 @@ func _montrer_equipement() -> void:
 		attache.name = "Equipement_" + emplacement
 		attache.bone_name = os
 		squelettes[0].add_child(attache)
-		var modele := (load(chemin) as PackedScene).instantiate() as Node3D
+		var modele := ArmeEnMain.modele(objet)
 		if au_dos:
 			modele.transform = BOUCLIER_AU_DOS
-		elif emplacement == "arme" and objet.has("rotation_degres"):
-			var r: Array = objet["rotation_degres"]  # redresse le modèle dans la main
-			if r.size() == 3:
-				modele.rotation_degrees = Vector3(r[0], r[1], r[2])
 		attache.add_child(modele)
 		_attaches[emplacement] = attache

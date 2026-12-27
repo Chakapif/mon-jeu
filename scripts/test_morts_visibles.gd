@@ -21,7 +21,7 @@ const MORT_MIN_S := 0.7   # plus court, on ne voit pas la chute
 
 var _echecs := 0
 var _scene: Node
-var _gardiens: Dictionary
+var _gardiens: Dictionary  # data/gardiens_iles.json
 
 
 func _initialize() -> void:
@@ -30,7 +30,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Les monstres bougent, et leur mort se voit ===")
-	_gardiens = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES_GARDIENS))["monstres"]
+	_gardiens = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES_GARDIENS))
 	for carte in ["jeu", "essai"]:
 		await _ouvrir(carte)
 		var monstres := Catalogue.filtrer_pnjs(func(p) -> bool:
@@ -69,7 +69,8 @@ func _poser(id: String, p: Dictionary) -> Node3D:
 	var monstre: Node3D = load(chemin).instantiate()
 	if p["famille"] == "gardien":
 		monstre.set_script(load("res://scripts/gardien.gd"))
-		monstre.reglage = _gardiens[id]
+		monstre.reglage = _gardiens["monstres"][id]
+		monstre.gains = _gardiens["butin"]
 		monstre.centre_ile = ICI
 	monstre.id_pnj = id
 	monstre.position = ICI
