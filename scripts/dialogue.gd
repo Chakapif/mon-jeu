@@ -154,8 +154,10 @@ func _suivre_clic_gauche(clic: InputEventMouseButton) -> void:
 		_gauche_appui = Time.get_ticks_msec()
 		_gauche_mouvement = 0.0
 		return
+	# Les deux boutons ensemble font avancer : ce n'est pas un choix de cible.
 	if _gauche_appui >= 0 and Time.get_ticks_msec() - _gauche_appui < APPUI_BREF \
-			and _gauche_mouvement <= MOUVEMENT_MAX:
+			and _gauche_mouvement <= MOUVEMENT_MAX \
+			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		clic_gauche_bref.emit(_gauche_vise if is_instance_valid(_gauche_vise) else null,
 			_gauche_point)
 	_gauche_appui = -1
