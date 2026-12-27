@@ -89,13 +89,16 @@ func changer_de_cible(sens := 1) -> void:
 
 # Les ennemis que Tab peut prendre, dans l'ordre.
 func _candidats() -> Array:
+	# Avec les armes à distance, Tab va aussi loin qu'elles.
+	var portee: float = reglages["distance_tab_tir" \
+		if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return []
 	var buste := Vector3(0.0, 1.0, 0.0)
 	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
 		return e.est_vivant() and not e.is_in_group("neutres") \
-			and _joueur.global_position.distance_to(e.global_position) <= reglages["distance_tab"] \
+			and _joueur.global_position.distance_to(e.global_position) <= portee \
 			and camera.is_position_in_frustum(e.global_position + buste) \
 			and Explosion.voit(_joueur.get_parent(), _joueur.global_position + buste,
 				e.global_position + buste, e))
