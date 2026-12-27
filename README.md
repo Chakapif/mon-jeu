@@ -57,6 +57,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur un corps (tout près) | le fouiller |
 | Clic droit bref sur Gaspard | commercer |
 | Clic droit dans le sac | équiper ou boire |
+| (arc ou arbalète en main) | les attaques d'arme tirent à 40 m (carte d'essai) |
 | Clic droit bref dans le vide | lâcher la cible |
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | (sans touche) | l'arme frappe seule la cible à portée (carte d'essai) |

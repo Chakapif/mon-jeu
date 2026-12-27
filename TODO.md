@@ -60,7 +60,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Sensation d'impact (arrêt bref, secousse, traînée, éclat, recul), sur les deux cartes
 
-<!-- todo-arc -->
+- [ ] Carte d'essai : arc et arbalète, tirs à 40 m (#183, issue #157) : tenue de l'arme, visée, portée
 
 ## Carte de jeu (Chakapif)
 
