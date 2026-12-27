@@ -17,9 +17,10 @@
 					-88.0
 				]
 			},
+			"reprise": false,
 			"acteurs": {
 				"dragon_volant": {
-					"rendre": true
+					"rendre": false
 				},
 				"iles": {
 					"reste": true,
@@ -29,7 +30,7 @@
 				},
 				"boss": {
 					"par_le_portail": true,
-					"rendre": true
+					"rendre": false
 				}
 			},
 			"etapes": [
@@ -52,7 +53,7 @@
 				},
 				{
 					"quand": {
-						"pres_du_lac_m": 50.0
+						"pres_du_lac_m": 50.0, "delai_ideal_s": 2.0
 					},
 					"protege": true,
 					"actions": [
