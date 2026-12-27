@@ -11,6 +11,7 @@ extends Node3D
 
 signal fini(reussi: bool)
 signal message(texte: String)
+signal note(texte: String)
 ## Pour qui veut suivre une incantation : "reussi", "trop_tot", "trop_tard",
 ## "coup_d_oeil" ou "hors_ecran".
 signal issue(nom: String)
@@ -21,12 +22,14 @@ const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
 const SCENE_CIBLE := preload("res://scenes/mannequin.tscn")
 const REGLAGES := "res://scripts/bdd/data/gestes/regard.json"
 const HAUTEUR_OEIL := 4.5
+const RETARD_S := 1.0      # après, c'est la chute qui lui cache la cible
 
 enum Phase { REPOS, INCANTATION, CIBLE_TOMBE, JOUEUR_TOMBE }
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES))
 var phase := Phase.REPOS
 var reussites := 0
+var comptes := {}          # issue -> combien de fois, pour le journal
 var cible: CharacterBody3D
 var sol := Dalle.new()
 var incantation := Incantation.new(reglages)
@@ -34,6 +37,7 @@ var incantation := Incantation.new(reglages)
 var _joueur: CharacterBody3D
 var _temps := 0.0          # depuis le début de la phase
 var _repos := 0.0          # durée du repos en cours
+var _retard := false       # trop tard : on guette son demi-tour, pour le journal
 var _socle := StaticBody3D.new()
 
 
@@ -82,6 +86,9 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.REPOS and _temps >= _repos:
 		_changer(Phase.INCANTATION)
 		incantation.commencer(_joueur, points_de_la_cible)
+	elif phase == Phase.JOUEUR_TOMBE and _retard and _temps < RETARD_S and not incantation.vu():
+		_retard = false
+		note.emit("demi-tour %.2f s trop tard" % _temps)
 	elif phase == Phase.CIBLE_TOMBE and _temps >= float(reglages["chute_cible_s"]):
 		_apres_la_reussite()
 	if _joueur != null and _joueur.global_position.y < global_position.y - float(reglages["chute_du_geste_m"]):
@@ -110,6 +117,7 @@ func _juger(nom: String) -> void:
 			sol.cacher_autour(cible.global_position, reglages["trou_sous_la_cible_m"])
 		_:
 			_changer(Phase.JOUEUR_TOMBE)
+			_retard = nom == "trop_tard"
 			# Assez large pour qu'un saut ou un dash ne sauve pas.
 			sol.cacher_autour(_joueur.global_position, reglages["trou_sous_le_joueur_m"])
 	_dire(nom)
@@ -136,8 +144,17 @@ func _changer(nouvelle: Phase) -> void:
 
 
 func _dire(nom: String) -> void:
+	comptes[nom] = int(comptes.get(nom, 0)) + 1
 	message.emit(reglages["phrase_" + nom])
+	if nom != "hors_ecran":
+		note.emit("%s : %s" % [nom, incantation.marge])
 	issue.emit(nom)
+
+
+func bilan() -> String:
+	return "réussi %d fois sur %d ; trop tôt %d, trop tard %d, coup d'œil %d, sorti du sol %d" % [
+		reussites, reglages["reussites_pour_finir"], comptes.get("trop_tot", 0),
+		comptes.get("trop_tard", 0), comptes.get("coup_d_oeil", 0), comptes.get("hors_ecran", 0)]
 
 
 ## La cible, son socle et l'œil, bien en face de la caméra.

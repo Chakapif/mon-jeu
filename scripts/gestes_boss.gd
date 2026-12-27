@@ -13,6 +13,8 @@ extends Node3D
 ## Et, si elle veut :
 ##   signal message(texte: String)  une phrase courte à l'écran (et au journal) ;
 ##   signal note(texte: String)     une ligne pour le journal de partie seulement ;
+##   bilan() -> String              le résumé écrit au journal à la fin de l'essai,
+##                                  même arrêté en route (réussites, erreurs, marges) ;
 ##   revenir(joueur: Node3D)        remet le joueur debout après une chute ou une
 ##                                  mort (sinon il revient là où demarrer() l'a mis) ;
 ##   dans data/gestes/<nom>.json : "chute_m" (chute au-delà de laquelle on
@@ -34,6 +36,9 @@ const TOMBE := "Tu es tombé : retour au départ."
 var nom := ""
 
 var _geste: Node3D
+var _essais := {}              # geste -> combien de fois, depuis l'ouverture du jeu
+var _duree := 0.0
+var _retours := 0              # chutes et morts de cet essai
 var _joueur: CharacterBody3D
 var _depart := Vector3.ZERO
 var _chute_m := CHUTE_M
@@ -48,7 +53,7 @@ var _efface_dans := 0.0
 func _ready() -> void:
 	add_to_group("gestes_boss")
 	process_physics_priority = 100  # après le joueur et le geste
-	_sauvegarde.bientot_fermee.connect(arreter)
+	_sauvegarde.bientot_fermee.connect(arreter.bind("jeu fermé"))
 	_creer_texte()
 	if ResourceLoader.exists(Commandes):
 		(load(Commandes) as GDScript).ajouter("geste",
@@ -58,7 +63,7 @@ func _ready() -> void:
 # La carte se ferme : ce nœud part avant le joueur, qui est donc déjà rentré quand
 # la sauvegarde écrit sa position.
 func _exit_tree() -> void:
-	arreter()
+	arreter("carte fermée")
 
 
 func en_cours() -> bool:
@@ -80,7 +85,7 @@ func commande(arguments: PackedStringArray) -> String:
 	if choix == "stop":
 		if not en_cours():
 			return "Aucun geste en cours."
-		arreter()
+		arreter("/geste stop")
 		return "Geste arrêté : tu es revenu où tu étais."
 	if choix not in disponibles():
 		return "Usage : /geste nom, ou /geste stop. Gestes : %s." % ", ".join(disponibles())
@@ -90,7 +95,7 @@ func commande(arguments: PackedStringArray) -> String:
 
 ## Lance le geste, à la place de celui en cours. Renvoie "", ou pourquoi c'est refusé.
 func lancer(choix: String) -> String:
-	arreter()
+	arreter("remplacé par /geste %s" % choix)
 	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	var refus := _refus(joueur)
 	if refus != "":
@@ -109,7 +114,10 @@ func lancer(choix: String) -> String:
 	_geste = (load(SCENES + choix + ".tscn") as PackedScene).instantiate()
 	add_child(_geste)
 	_geste.connect("fini", _sur_fini, CONNECT_DEFERRED)
-	noter("lancé")
+	_duree = 0.0
+	_retours = 0
+	_essais[nom] = int(_essais.get(nom, 0)) + 1
+	noter("essai %d lancé" % _essais[nom])
 	if _geste.has_signal("message"):
 		_geste.connect("message", dire)
 		_geste.connect("message", noter)
@@ -125,10 +133,13 @@ func lancer(choix: String) -> String:
 
 
 ## Arrête l'essai et rend au joueur tout ce qu'il avait. Sans effet hors essai.
-func arreter() -> void:
+## [param raison] : pour le journal.
+func arreter(raison := "arrêté") -> void:
 	if not en_cours():
 		return
-	noter("fini, retour sur la carte")
+	if _geste.has_method("bilan"):
+		noter("bilan : %s" % _geste.call("bilan"))
+	noter("essai %d fini après %d s, %s ; %d retours au départ" % [_essais[nom], _duree, raison, _retours])
 	var geste := _geste
 	_geste = null
 	nom = ""
@@ -164,7 +175,10 @@ func _physics_process(delta: float) -> void:
 		_efface_dans -= delta
 		if _efface_dans <= 0.0:
 			_texte.text = ""
-	if en_cours() and _joueur.global_position.y < _depart.y - _chute_m:
+	if not en_cours():
+		return
+	_duree += delta
+	if _joueur.global_position.y < _depart.y - _chute_m:
 		_revenir(TOMBE)
 
 
@@ -174,6 +188,7 @@ func _apres_une_mort() -> void:
 
 
 func _revenir(phrase: String) -> void:
+	_retours += 1
 	noter(phrase)
 	_donnees.personnage.restaurer_tout()
 	_joueur.get_node("CombatJoueur").interrompre()
@@ -189,7 +204,7 @@ func _revenir(phrase: String) -> void:
 func _sur_fini(reussi: bool) -> void:
 	if en_cours():
 		var fait := nom
-		arreter()
+		arreter("réussi" if reussi else "raté")
 		dire("Geste « %s » %s. /geste %s pour recommencer." % [fait, "réussi" if reussi else "raté", fait])
 
 

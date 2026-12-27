@@ -27,6 +27,13 @@ var _avant_bascule: float = reglages["bascule_toutes_les_s"]
 var _avant_rayon: float = reglages["rayon_toutes_les_s"]
 var _rayon_dans := 0.0
 var _depuis := 0.0            # depuis le début de l'essai
+# Pour le journal : de quoi juger si le geste est trop dur.
+var _abri := 0.0              # depuis combien de temps il a une dalle au-dessus de lui
+var _marges := []             # le même temps, à chaque bascule (0 : rien au-dessus)
+var _debout := 0
+var _rayons := 0
+var _touches := 0
+var _trous := 0               # chutes hors d'une bascule
 
 
 func _ready() -> void:
@@ -66,12 +73,14 @@ func _physics_process(delta: float) -> void:
 		fini.emit(true)
 		set_physics_process(false)
 		return
+	_abri = _abri + delta if dalles.couvert(_joueur.global_position) else 0.0
 	_avant_bascule -= delta
 	_avant_rayon -= delta
 	if etat == Etat.RETOURNEMENT:
 		return
 	if etat == Etat.RETOMBEE and _joueur.is_on_floor():
 		etat = Etat.CALME
+		_debout += 1
 		note.emit("bascule %d passée, debout" % dalles.fois)
 	if _tombe():
 		return
@@ -83,12 +92,17 @@ func _physics_process(delta: float) -> void:
 		etat = Etat.RETOURNEMENT
 		_avant_bascule = reglages["bascule_toutes_les_s"]
 		_sonner("son_bascule")
+		_marges.append(_abri)
+		note.emit("bascule %d : %s" % [_marges.size(), "sous une dalle depuis %.1f s" % _abri
+			if _abri > 0.0 else "rien au-dessus de lui"])
 		dalles.basculer([_joueur], -_joueur.camera_rig.global_basis.z)
 
 
 func _tombe() -> bool:
 	if _joueur.global_position.y > global_position.y - float(reglages["chute_du_geste_m"]):
 		return false
+	if etat != Etat.RETOMBEE:
+		_trous += 1
 	message.emit(reglages["phrase_chute"] if etat == Etat.RETOMBEE else reglages["phrase_trou"])
 	revenir(_joueur)
 	_joueur.velocity = Vector3.ZERO
@@ -101,7 +115,10 @@ func _suivre_le_rayon(delta: float) -> void:
 		_rayon_dans -= delta
 		if _rayon_dans <= 0.0:
 			dalles.effacer_le_rayon()
-			note.emit("rayon esquivé" if dalles.porte(_joueur.global_position) else "rayon : plus de sol sous le joueur")
+			var esquive := dalles.porte(_joueur.global_position)
+			_rayons += 1
+			_touches += 0 if esquive else 1
+			note.emit("rayon esquivé" if esquive else "rayon : plus de sol sous le joueur")
 			_sonner("son_rayon")
 		return
 	# Jamais en même temps qu'une bascule : il attend qu'elle soit passée.
@@ -113,6 +130,12 @@ func _suivre_le_rayon(delta: float) -> void:
 		var sens := (_joueur.global_position - global_position) * Vector3(1, 0, 1)
 		dalles.annoncer_le_rayon(_joueur.global_position, sens if sens.length() > 1.0 else _joueur.devant())
 		_sonner("son_annonce")
+
+
+func bilan() -> String:
+	return "bascules : %d, dont %d debout%s ; rayons : %d, dont %d sous ses pieds ; tombé %d fois dans un trou" % [
+		_marges.size(), _debout, "" if _marges.is_empty()
+		else " (sous une dalle depuis %.1f s au plus juste)" % _marges.min(), _rayons, _touches, _trous]
 
 
 func _sonner(cle: String) -> void:
