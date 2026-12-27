@@ -243,15 +243,12 @@ func _tout() -> void:
 		await physics_frame
 	await _sans_soin("partie reprise", vie)
 
-	# Victoire : le dragon tombe en vol, un dernier boss, puis lui.
+	# Victoire : le dragon tombe au troisième vol, sans dernière résurrection.
 	await _tuer_et_decoller("fin")
 	await _attendre(func(): return false, 240)
 	_combat_dragon().cible.subir_degats(100000)
 	_verifier(await _attendre(func(): return "dragon_volant" in _ev.memoire.etat.get("morts", [])), "fin : le dragon volant meurt en vol")
-	await _atterrir("fin")
-	await _attendre(func(): return false, 200)
-	_ev._corps_du_boss().subir_degats(100000)
-	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 1500), "victoire")
+	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 3000), "victoire")
 
 	# Le joueur meurt, puis nouveau "/vague 10" : tout repart, le retour marche.
 	await _fermer(_carte)

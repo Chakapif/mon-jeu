@@ -67,12 +67,8 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
 	get_node("/root/Joueur").quetes.noter_mort(famille)
 
 
-func _appliquer_degats(niveau: int) -> void:
-	var bonus := 0
-	for palier in Catalogue.lister_niveaux().slice(0, niveau):
-		bonus += palier["gain_degats"]
-	bonus += int(Catalogue.obtenir_objet(_personnage.equipement.obtenir("arme")).get("degats", 0))
-	_combat.bonus_degats = bonus
+func _appliquer_degats(_niveau: int) -> void:
+	_combat.bonus_degats = _personnage.bonus_de_degats()
 
 
 func _sur_experience_gagnee(montant: int) -> void:

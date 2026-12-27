@@ -292,11 +292,9 @@ func _tout() -> void:
 			await physics_frame
 	carte.get_node("Volant").mort.emit()
 	ev._sur_atterrissage()
-	_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "combat" and not ev._en_cours),
-		"dragon mort en vol : un dernier boss")
-	_verifier(int(ev.memoire.etat.get("etape", 0)) == 2, "pas encore gagné")
-	carte.get_node("Boss").mort.emit()
-	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "manche 10 gagnée")
+	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3),
+		"dragon mort en vol : victoire à l'atterrissage, manche 10 gagnée")
+	_verifier(int(ev.memoire.etat.get("releves", 0)) == 2, "sans dernière résurrection")
 	_verifier(not vagues.retenue, "gagnée : la manche peut finir")
 	personnage.modifier_pv(-10000)
 	await _fin_de_la_mort()
