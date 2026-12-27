@@ -25,6 +25,23 @@ var _place: Vector3
 var _debut: Dictionary  # une partie toute neuve
 
 
+## Les vrais chemins, mais celui qui va vers le joueur s'arrête à 3,2 m de lui.
+class CheminsCourts extends Node:
+	var vrais: Node
+	var joueur: Node3D
+
+	func _init(navigation: Node, corps: Node3D) -> void:
+		vrais = navigation
+		joueur = corps
+
+	func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
+		if arrivee != joueur.global_position:
+			return vrais.chemin(depart, arrivee)
+		var recul := depart - arrivee
+		recul.y = 0.0
+		return vrais.chemin(depart, arrivee + recul.normalized() * minf(3.2, recul.length()))
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -51,6 +68,7 @@ func _lancer() -> void:
 	await _refuser()
 	await _recharger()
 	await _joueur_perche()
+	await _hors_des_chemins()
 	await _tout_perdre()
 	await _carte_de_jeu()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -239,7 +257,7 @@ func _recharger() -> void:
 	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	_donnees.charger_dictionnaire(partie)
 	await _ouvrir("res://scenes/essai.tscn")
-	await physics_frame
+	await _chemins_prets()
 	await _poser(CHAMP + Vector3(-15.0, 0.0, 0.0))
 	_verifier(await _jusqu_a(func() -> bool: return _loin() < 3.0, 15.0),
 		"partie relue loin d'elle : elle est là, à %.1f m" % _loin())
@@ -268,6 +286,27 @@ func _joueur_perche() -> void:
 	socle.free()
 	_verifier(await _jusqu_a(func() -> bool: return _loin() < 3.0 and _joueur.is_on_floor(), 15.0),
 		"redescendu : elle arrive")
+
+
+## Le joueur est là où aucun chemin ne mène : elle s'arrête au plus près, sans
+## disparaître et réapparaître sans fin.
+func _hors_des_chemins() -> void:
+	print("-- Hors des chemins --")
+	await _poser(CHAMP)
+	await _jusqu_a(func() -> bool: return _loin() < 3.0, 9.0)
+	var vraie: Node = _suite._navigation
+	_suite._navigation = CheminsCourts.new(vraie, _joueur)
+	await _poser(CHAMP + Vector3(0.0, 0.0, 12.0))
+	_verifier(await _jusqu_a(func() -> bool: return _loin() < 4.0, 6.0), "arrêtée au plus près, à %.1f m" % _loin())
+	var avant := _maelle.global_position
+	var saut := 0.0
+	for i in 60 * 6:
+		await physics_frame
+		saut = maxf(saut, _ecart(avant, _maelle.global_position))
+		avant = _maelle.global_position
+	_verifier(saut < 1.0 and _loin() < 4.0, "elle y reste, sans réapparaître (%.1f m)" % _loin())
+	_suite._navigation.free()
+	_suite._navigation = vraie
 
 
 ## La mort de la carte d'essai fera repartir les quêtes de zéro et rouvrira la
