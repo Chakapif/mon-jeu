@@ -13,6 +13,8 @@ extends RefCounted
 const RARETE_COMMUNE := "commun"
 const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
+const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
+const LEGENDAIRE := "legendaire"  # rareté qu'on ne trouve que dans les coffres
 
 
 static func cle(id: String, rarete: String = RARETE_COMMUNE) -> String:
@@ -100,6 +102,26 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
 
 
+## Ce que contient un coffre (data/coffres.json) : une arme légendaire, très
+## rare, un lingot d'or, des pièces ou une potion.
+static func butin_de_coffre(rng: RandomNumberGenerator) -> Dictionary:
+	var reglages := Catalogue.reglages_coffres()
+	var butin := Catalogue.reglages_butin()
+	match str(_choisir(rng, reglages.get("contenu", [])).get("categorie", "")):
+		"legendaire":
+			var armes: Array = reglages["armes_legendaires"]
+			return {"id": armes[rng.randi_range(0, armes.size() - 1)], "rarete": LEGENDAIRE, "quantite": 1}
+		"lingot":
+			var trouvaille := tirer(butin.get("pieces", []), rng)
+			return {"id": LINGOT, "rarete": RARETE_COMMUNE,
+				"quantite": int(trouvaille.get("quantite", 0)) * int(reglages["lingot_facteur"])}
+		"pieces":
+			return tirer(butin.get("pieces", []), rng)
+		"potion":
+			return tirer(butin.get("potions", []), rng)
+	return {}
+
+
 # Ligne choisie selon son "poids".
 static func _choisir(rng: RandomNumberGenerator, lignes: Array) -> Dictionary:
 	var total := 0.0
@@ -108,8 +130,9 @@ static func _choisir(rng: RandomNumberGenerator, lignes: Array) -> Dictionary:
 	if total <= 0.0:
 		return {}
 	var tirage := rng.randf() * total
-	for ligne in lignes:
+	var possibles := lignes.filter(func(l: Dictionary) -> bool: return float(l.get("poids", 0.0)) > 0.0)
+	for ligne in possibles:
 		tirage -= maxf(float(ligne.get("poids", 0.0)), 0.0)
 		if tirage < 0.0:
 			return ligne
-	return lignes.back()
+	return possibles.back()
