@@ -1,0 +1,12 @@
+{
+	"_note": "PROVISOIRE : a regler par le game designer (issue #9).",
+	"remplissage_s": 600,
+	"lingot_facteur": 4,
+	"armes_legendaires": ["epee", "hache", "dague"],
+	"contenu": [
+		{"categorie": "legendaire", "poids": 2},
+		{"categorie": "lingot", "poids": 28},
+		{"categorie": "pieces", "poids": 40},
+		{"categorie": "potion", "poids": 30}
+	]
+}
