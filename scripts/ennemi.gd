@@ -186,9 +186,14 @@ func accorder_sa_vie() -> void:
 		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
 	var vie := float(donnees["points_de_vie"])
 	if _tient() > 0.0:
-		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
+		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.obtenir_niveau(), rarete_de_reference())
 	pv_max = roundi(vie * renfort_vie)
 	personnage.etirer_pv_max(pv_max)
+
+
+## L'équipement pour lequel il est réglé (regle_degats.json).
+func rarete_de_reference() -> String:
+	return RegleDegats.rarete_de_reference(id_pnj, donnees["famille"])
 
 
 func _tient() -> float:
@@ -557,7 +562,9 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 
 
 func _degats_du_coup() -> int:
-	return get_node("/root/Joueur").personnage.degats_subis(degats)
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var vie := heros.pv_max_sans_equipement()
+	return roundi(vie * RegleDegats.avant_armure(float(heros.degats_subis(degats)) / vie, rarete_de_reference()))
 
 
 func _voit_joueur() -> bool:

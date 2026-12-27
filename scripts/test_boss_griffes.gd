@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_griffes.gd
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var _echecs := 0
 var _nb := 0
@@ -64,9 +65,9 @@ func _tout() -> void:
 	personnage.definir_pv(personnage.obtenir_pv_max())
 	var pv: int = personnage.obtenir_pv()
 	var devant := await _compter(_devant(2.0), "PAUSE", 6.1)
-	var attendu := maxi(roundi(personnage.obtenir_pv_max() * 0.02), 1)
+	var attendu := maxi(roundi(personnage.obtenir_pv_max() * RegleDegats.avant_armure(0.02, "rare")), 1)
 	_verifier(devant == 4, "devant : un coup toutes les 2 s (%d en 6,1 s)" % devant)
-	_verifier(_coups.all(func(d): return d == attendu), "2 %% de la vie maximale (%d)" % attendu)
+	_verifier(_coups.all(func(d): return d == attendu), "2 %% de la vie maximale sous une armure rare, %d sans armure" % attendu)
 	_verifier(personnage.obtenir_pv() < pv, "la vie baisse")
 	_verifier(not Etourdissement.est_etourdi(_joueur), "sans étourdir")
 	_verifier(await _compter(_devant(3.8, 40.0), "PAUSE", 4.0) > 0, "devant à 40 degrés, 3,8 m : touché")

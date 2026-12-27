@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens.gd
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const Butin := preload("res://scripts/butin.gd")
 
 var _echecs := 0
 var _scene: Node
@@ -250,11 +251,12 @@ func _attaques() -> void:
 		_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "%s : touché, pas tué" % id)
 
 
-# Chaque monstre dure une dizaine de secondes, à tout niveau.
+# Chaque monstre dure une dizaine de secondes, à tout niveau, avec une arme rare.
 func _duree_par_niveau() -> void:
 	var tous: Dictionary = _gardiens.reglages["monstres"].duplicate()
 	for niveau: int in [1, 10, 30, 60]:
 		_perso.gagner_niveaux(niveau - _perso.obtenir_niveau())
+		_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau))
 		for id: String in tous:
 			_gardiens.reinitialiser()
 			_gardiens.reglages["monstres"] = {id: tous[id]}

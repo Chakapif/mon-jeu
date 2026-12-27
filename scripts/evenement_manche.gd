@@ -1250,7 +1250,7 @@ func _regler_la_vie(corps: Node3D) -> void:
 	if joueur == null:
 		return
 	corps.force = _renfort("degats_par_vague")
-	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s")) \
+	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
 	corps.set_meta("vie_reglee", true)
@@ -1260,7 +1260,8 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var barre = corps.get("_barre")
 	if barre != null:
 		barre.definir(corps.personnage.obtenir_nom(), pv)
-	_noter("vie de %s : %d" % [get_node("/root/Debug").id_de(corps), pv])
+	_noter("vie de %s : %d, réglée pour un équipement %s" % [
+		get_node("/root/Debug").id_de(corps), pv, corps.rarete_de_reference()])
 
 
 ## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.
