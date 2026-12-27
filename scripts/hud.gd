@@ -175,6 +175,7 @@ func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
 	nouveau.profil_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_profil)))
 	nouveau.sorts_change.connect(_prevoir.bind(_peupler_barre_sorts))
 	nouveau.barre_change.connect(_prevoir.bind(_peupler_barre_objets))
+	grille_objets.relier(nouveau.obtenir_sac() if nouveau.has_method("obtenir_sac") else null)
 	_peupler_barre_objets()
 	_peupler_barre_sorts()
 	if panneau_ouvert != null:
@@ -325,7 +326,8 @@ func _peupler_sac() -> void:
 	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
 	grille_objets.afficher(objets, cases)
 	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
-	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [objets.size(), cases]
+	var pris := objets.filter(func(o: Dictionary) -> bool: return not o.is_empty()).size()
+	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [pris, cases]
 
 
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées

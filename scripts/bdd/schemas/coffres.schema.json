@@ -18,6 +18,25 @@
     "type": "string"
    }
   },
+  "equipements": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "objet",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
   "contenu": {
    "type": "array",
    "items": {
@@ -27,6 +46,7 @@
       "type": "string",
       "enum": [
        "legendaire",
+       "equipement",
        "lingot",
        "pieces",
        "potion"

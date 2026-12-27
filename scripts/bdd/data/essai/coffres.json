@@ -1,7 +1,9 @@
 {
 	"remplissage_s": 30,
+	"armes_legendaires": ["epee", "hache", "dague", "baton", "arc", "arbalete"],
 	"contenu": [
-		{"categorie": "legendaire", "poids": 30},
+		{"categorie": "legendaire", "poids": 5},
+		{"categorie": "equipement", "poids": 25},
 		{"categorie": "lingot", "poids": 30},
 		{"categorie": "pieces", "poids": 20},
 		{"categorie": "potion", "poids": 20}

@@ -26,3 +26,16 @@ static func executer(ligne: String) -> String:
 		return "Commande indisponible : %s" % ligne
 	mots.remove_at(0)
 	return str(fonction.call(mots))
+
+
+## Le commentaire si la ligne demande une capture, null si c'est autre chose.
+## "/p" et "/print", avec les fautes de frappe faites en plein combat : un mot
+## qui commence par "/print", ou "print" précédé d'un seul signe ("-print").
+static func commentaire_de_capture(ligne: String) -> Variant:
+	var mot := ligne.get_slice(" ", 0).to_lower()
+	var signe := mot.left(1)
+	# Une lettre change en majuscule ; un signe, non.
+	var faute := mot.substr(1) == "print" and signe == signe.to_upper() and not signe.is_valid_int()
+	if mot == "/p" or mot.begins_with("/print") or faute:
+		return ligne.substr(mot.length()).strip_edges()
+	return null

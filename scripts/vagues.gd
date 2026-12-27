@@ -135,13 +135,20 @@ func _demarrer_la_vague() -> void:
 	var rapides := 0
 	if numero >= int(reglages["vague_des_rapides"]):
 		rapides = roundi(nombre * float(reglages["part_rapides"]))
+	var tireurs := 0
+	if numero >= int(reglages["vague_des_tireurs"]):
+		tireurs = roundi(nombre * float(reglages["part_tireurs"]))
 	var marques: Array[bool] = []
 	for i in nombre:
 		var rapide := i % 3 == 1 and rapides > 0
 		if rapide:
 			rapides -= 1
 		marques.append(rapide)
-		composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
+		if i % 3 == 2 and tireurs > 0:
+			tireurs -= 1
+			composition.append(reglages["ennemi_tireur"])
+		else:
+			composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
 	var prevue := composition.duplicate()
 	vague_preparee.emit(numero, composition)
 	_rapides.clear()
@@ -258,6 +265,9 @@ func _ramener_les_perdus() -> void:
 	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
 	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
 		return
+	var donjon := get_tree().get_first_node_in_group("donjon_ouvert")
+	if donjon != null and donjon.porte(_joueur.global_position):
+		return
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:
@@ -325,6 +335,7 @@ func _preparer_annonce() -> void:
 	_titre.anchor_top = 0.18
 	_titre.anchor_bottom = 0.18
 	_titre.visible = false
+	_titre.add_to_group("sous_les_barres_boss")  # barre_boss.gd le tient dessous
 	couche.add_child(_titre)
 
 
