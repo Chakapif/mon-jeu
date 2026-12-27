@@ -36,7 +36,7 @@ acteurs = {"boss": NodePath("../BossDragon"), "dragon_volant": NodePath("../Drag
 [node name="Mannequins" parent="Essais" instance=ExtResource("essai_mannequins")]
 
 [node name="CoffrePersonnel" parent="Essais" instance=ExtResource("coffre_personnel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100.5, 0, 11.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 109.7, 0.97, 0)
 
 [node name="ObjetsAuSol" parent="Essais" instance=ExtResource("objets_au_sol")]
 

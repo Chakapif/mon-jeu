@@ -88,6 +88,7 @@ const FORME_JOUEUR := {
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
 		"statut": TYPE_FLOAT, "recompense_donnee": TYPE_BOOL, "fois_rendue": TYPE_FLOAT,
+		"attend_reponse": TYPE_BOOL,
 	}},
 }
 const SUFFIXE_SECOURS := ".precedent"
