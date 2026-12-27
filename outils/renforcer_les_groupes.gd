@@ -6,8 +6,8 @@ extends "res://outils/deplacer_ennemis.gd"
 ##
 ## Pour la carte Jeanzantest (#239) : ajoute des squelettes à chaque groupe, avec
 ## les règles de terrain de placer_ennemis.gd et de deplacer_ennemis.gd, et loin de
-## l'escalier des îles. Personne ne bouge, sauf un squelette de la porte, qui part
-## avec le groupe voisin : le premier groupe qu'on rencontre reste petit. Réglages :
+## l'escalier des îles. Personne ne bouge, sauf le mage de feu de la porte, qui part
+## avec un groupe lointain : le premier groupe qu'on rencontre reste facile. Réglages :
 ## placement_ennemis.json ("renforts"). Les deux autres cartes ne changent pas.
 
 const SCENE := "res://scenes/jeanzantest.tscn"
@@ -67,13 +67,13 @@ func _lancer() -> void:
 	print("Renforts : %d, soit %d squelettes au lieu de %d" % [renforts.size(), liste.size() + 4 + renforts.size(), liste.size() + 4])
 	print("Groupes plus petits que voulu : ", trop_petits)
 
-	var voisin: Array = groupes[int(voulu["groupe_du_partant"])]
-	var place := _places_autour(voisin, voisin.size() + 1, alea)
+	var accueil: Array = groupes[int(voulu["groupe_du_partant"])]
+	var place := _places_autour(accueil, accueil.size() + 1, alea)
 	if place.is_empty():
 		push_error("Aucune place pour le squelette de la porte")
 	else:
 		var p: Vector2 = place[0]
-		_ecrire(DOSSIER + "deplacements_ennemis.json", "Le quatrième squelette de la porte part avec le groupe voisin. Écrit par outils/renforcer_les_groupes.gd.",
+		_ecrire(DOSSIER + "deplacements_ennemis.json", "Le mage de feu de la porte part avec un groupe lointain. Écrit par outils/renforcer_les_groupes.gd.",
 			{voulu["partant"]: [snappedf(p.x, 0.01), snappedf(_sol(p), 0.01), snappedf(p.y, 0.01)]})
 	_ecrire_les_renforts(COMMUN_RENFORTS, "Squelettes ajoutés aux groupes de postes_ennemis.json. Vide : la carte de jeu. Écrit par outils/renforcer_les_groupes.gd.", [])
 	_ecrire_les_renforts(DOSSIER + "renforts_ennemis.json", "PROVISOIRE : des groupes de trois à cinq. Écrit par outils/renforcer_les_groupes.gd.", renforts)

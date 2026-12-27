@@ -20,8 +20,8 @@
 		"taille_min": 3,
 		"taille_max": 5,
 		"petits_groupes": [1],
-		"partant": "SqueletteDroite2",
-		"groupe_du_partant": 2,
+		"partant": "SqueletteGauche2",
+		"groupe_du_partant": 29,
 		"loin_de_l_escalier": 26.0
 	},
 	"variantes_par_zone": [

@@ -107,6 +107,8 @@ func _controler_les_groupes() -> void:
 	# Le premier qu'on rencontre : celui de la porte, puis le groupe 1.
 	var porte: Array = _bulle._postes.filter(func(p) -> bool: return String(p.nom).begins_with("Squelette") and Vector2(p.transforme.origin.x + 35.0, p.transforme.origin.z + 28.0).length() < 12.0)
 	_verifier(porte.size() == 3 and groupes[1].size() <= 3, "les deux premiers groupes : %d et %d" % [porte.size(), groupes[1].size()])
+	var premiers: Array = porte.map(func(p) -> String: return p.id_pnj)
+	_verifier("squelette_guerrier" in premiers and not "squelette_mage_feu" in premiers, "le premier garde le guerrier, le mage de feu est parti %s" % [premiers])
 	tailles.sort()
 	_verifier(groupes.keys().all(func(g: int) -> bool: return g == 1 or groupes[g].size() >= 3 and groupes[g].size() <= 5), "tous les autres : 3 à 5 (%s)" % [tailles])
 
