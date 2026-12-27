@@ -25,6 +25,8 @@ const PART_BOUGE := 0.25
 const ATTEINT := 0.3
 ## Dernier mètre hors de la carte des chemins (contre un mur) : tout droit.
 const HORS_CARTE := 1.5
+## Plus loin que ça de la carte des chemins, il commence par y revenir.
+const HORS_MAILLE := 0.8
 ## Plus haut que ça au-dessus du bout de la route, ses coups ne portent plus.
 const HAUTEUR_COUP := 2.0
 ## Secondes : un saut ou un passage sur un rocher ne le fait pas renoncer.
@@ -82,8 +84,8 @@ func direction(delta: float, vers: Vector3) -> Vector3:
 	_deplace = _deplace or ici.distance_squared_to(_ici) > 9.0
 	_ici = ici
 	if _a_refaire(vers) and _mon_tour():
-		_ennemi._chemin = _navigation.chemin(_ennemi.global_position, vers)
-		_ennemi._point = 1  # le premier est sa propre position
+		_ennemi._chemin = _navigation.chemin(ici, vers)
+		_ennemi._point = _premier_point(_ennemi._chemin, ici)
 		_but_de_la_route = vers
 		_age = 0.0
 		_deplace = false
@@ -139,6 +141,13 @@ func _peut_frapper(la: Vector3) -> bool:
 		route[-1] + Vector3.DOWN * 5.0, Calques.OBSTACLES)
 	var sol := _ennemi.get_world_3d().direct_space_state.intersect_ray(rayon)
 	return sol.is_empty() or la.y - sol["position"].y < HAUTEUR_COUP
+
+
+# Le premier point est sa propre position, ramenée sur la carte des chemins : en
+# pente, il tombe un peu derrière lui. S'il en est vraiment sorti (sur les
+# marches, contre un mur), il y revient d'abord.
+static func _premier_point(route: PackedVector3Array, ici: Vector3) -> int:
+	return 1 if route.is_empty() or _a_plat(route[0] - ici).length() < HORS_MAILLE else 0
 
 
 func _a_refaire(vers: Vector3) -> bool:

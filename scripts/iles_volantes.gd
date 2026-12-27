@@ -193,7 +193,9 @@ func distance_escalier(point: Vector3) -> float:
 
 ## Direction à plat pour sortir de l'escalier par son pied, dans son axe
 ## (Vector3.ZERO : le point n'est ni sur les marches ni contre les premières).
-func redescente(point: Vector3) -> Vector3:
+## [param contourne] : il sait passer à côté (route_ennemi.gd), on ne le ramène
+## que de là où il ne peut pas descendre d'un pas.
+func redescente(point: Vector3, contourne := false) -> Vector3:
 	if ile_escalier < 0 or not presentes or not is_visible_in_tree():
 		return Vector3.ZERO
 	var bas: Vector3 = trajets[0][0]
@@ -208,6 +210,8 @@ func redescente(point: Vector3) -> Vector3:
 		return Vector3.ZERO
 	var sur_les_marches := p.y > 0.15 and travers.length() <= LARGEUR * 0.5
 	var contre_le_cote := travers.length() <= LARGEUR * 0.5 + 1.0 and avance < 10.0
+	if contourne and (not sur_les_marches or p.y < 0.5):
+		return Vector3.ZERO
 	if not sur_les_marches and not contre_le_cote:
 		return Vector3.ZERO
 	# Sur les marches, il revient au milieu ; à côté, il s'en écarte un peu.

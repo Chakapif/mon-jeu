@@ -444,12 +444,13 @@ func _soigner() -> void:
 
 
 # La carte des chemins ne connaît pas l'escalier : en rentrant, il en sort dans
-# son axe. Vector3.ZERO ailleurs.
+# son axe. Vector3.ZERO ailleurs. Avec "chemins_ennemis", elle connaît les
+# premières marches : le repousser d'à côté le ferait aller et venir sans fin.
 func _sortie_de_l_escalier() -> Vector3:
 	if degagement_escalier <= 0.0:
 		return Vector3.ZERO
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
-	return iles.redescente(global_position) if iles != null else Vector3.ZERO
+	return iles.redescente(global_position, route != null) if iles != null else Vector3.ZERO
 
 
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.

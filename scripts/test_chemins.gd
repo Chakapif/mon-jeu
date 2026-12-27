@@ -3,6 +3,7 @@ extends SceneTree
 ## test_chemins.gd — Les ennemis arrivent au joueur, sans se coincer ni s'empiler
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_chemins.gd
+## Avec « -- --sans » à la fin : la conduite d'origine, pour comparer.
 ##
 ## Sur la vraie carte d'essai. Le balayage complet, plus long, est à part :
 ## outils/balayer_chemins.gd.
@@ -26,6 +27,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Chemins des ennemis ===")
+	var sans := "--sans" in OS.get_cmdline_user_args()
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	for nom: String in ["EvenementManche", "DragonVolant", "BossDragon", "BulleEnnemis", "Ennemis"]:
 		var noeud := _scene.find_child(nom, true, false)
@@ -34,6 +36,8 @@ func _lancer() -> void:
 	_bloc(CAISSE + Vector3.UP * 1.5, Vector3(4.0, 3.0, 4.0))
 	root.add_child(_scene)
 	current_scene = _scene
+	if sans:  # après l'entrée dans la carte, qui relit les données
+		Catalogue.forcer_systeme("chemins_ennemis", false)
 	await _images(10)
 	_joueur = _scene.get_node("Player")
 	_joueur.set_physics_process(false)  # c'est le test qui le déplace
@@ -47,8 +51,10 @@ func _lancer() -> void:
 	await _encercler()
 	await _suivre_un_joueur_qui_court()
 	await _joueur_perche()
-	await _demander_une_place()
-	await _mesurer_le_cout()
+	await _rentrer_par_l_escalier()
+	if not sans:
+		await _demander_une_place()
+		await _mesurer_le_cout()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -180,6 +186,38 @@ func _joueur_perche() -> void:
 				break
 		_verifier(arrives == groupe.size(), "il redescend : %d sur %d reviennent le frapper" % [arrives, groupe.size()])
 		_liberer(groupe)
+
+
+# Vingt-quatre retours depuis le pied de l'escalier des îles, vers des postes
+# tout autour : l'escalier est sorti du lac après le calcul des chemins.
+func _rentrer_par_l_escalier() -> void:
+	var iles: Node3D = get_first_node_in_group("iles_volantes")
+	if not iles.presentes:
+		iles.faire_surgir()
+	while not iles.presentes:
+		await physics_frame
+	await _images(10)
+	var pied: Vector3 = get_first_node_in_group("pied_escalier_iles").global_position
+	_poser_le_joueur(PRE)
+	var restes := []
+	var plus_long := 0.0
+	seed(1)
+	for i in 24:
+		var poste := _sol(pied + Vector3(28.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 24.0))
+		var e := _ennemi(_sol(pied + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))))
+		e.distance_detection = 0.0
+		e.poste = poste
+		e._changer_etat(e.Etat.RETOUR)
+		var images := 0
+		while e.etat == e.Etat.RETOUR and images < 60 * 15:
+			await physics_frame
+			images += 1
+		plus_long = maxf(plus_long, images / 60.0)
+		if e.etat != e.Etat.REPOS:
+			restes.append(e.global_position.snappedf(0.1))
+		e.free()
+	_verifier(restes.is_empty(), "retours depuis le pied de l'escalier : %d bloqués sur 24 %s, %.1f s au plus" % [
+		restes.size(), restes, plus_long])
 
 
 # Pour les rôles à venir : derrière un allié, ou à distance.
