@@ -54,9 +54,9 @@ Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les
 
 Les calques de collision sont nommés dans `scripts/calques.gd` : décor, personnages, arbres, zones de clic. La caméra ne bute que sur le décor ; les tirs, les vues et les corps butent aussi sur les arbres. `fondu_arbres.gd` efface ce qui, d'un arbre, cache le joueur.
 
-Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
+Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde ; sur la carte d'essai, barre de mana pleine en 20 s, et en 100 s pendant le combat ; vitesses dans `reglages.json`), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
 
-La classe est « MJ », une classe de test : 100 PV, 1000 de mana, six capacités. La seule ressource est la mana.
+La classe est « MJ », une classe de test : 100 PV, 1000 de mana (3000 sur la carte d'essai), six capacités. La seule ressource est la mana.
 
 ### Ennemis
 

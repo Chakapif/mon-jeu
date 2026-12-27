@@ -1,4 +1,6 @@
 {
 	"hauteur_abandon": 5.0,
-	"vitesse_joueur": 10.0
+	"vitesse_joueur": 10.0,
+	"mana_barre_pleine_s": 20.0,
+	"mana_barre_pleine_en_combat_s": 100.0
 }
