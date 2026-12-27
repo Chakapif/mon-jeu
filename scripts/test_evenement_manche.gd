@@ -139,6 +139,7 @@ func _carte(manche: int, reprise := true) -> Array:
 	var attaques := FauxAttaques.new()
 	carte.add_child(attaques)
 	root.add_child(carte)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 10:
 		await physics_frame
 	return [carte, evenement, attaques]
@@ -409,6 +410,7 @@ func _vrais_acteurs() -> void:
 	ev.fichier_memoire = FICHIER
 	ev.allure = 0.05
 	root.add_child(carte)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 30:
 		await physics_frame
 	var personnage = root.get_node("Joueur").personnage

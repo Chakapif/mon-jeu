@@ -43,6 +43,7 @@ func _lancer() -> void:
 		await _images(5)
 		_verifier(Catalogue.systeme_actif("meteores_boss") == (carte == "essai"),
 				"carte %s : météorites %s" % [carte, "allumées" if carte == "essai" else "éteintes"])
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	_scene = current_scene
 	_perso = root.get_node("Joueur").personnage
 	_joueur = _scene.get_node("Player")

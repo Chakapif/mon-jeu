@@ -210,6 +210,7 @@ func en_combat() -> bool:
 func _physics_process(delta: float) -> void:
 	if etat == Etat.MORT:
 		return
+	vitesse_voulue = Vector3.ZERO
 	if _joueur == null or not is_instance_valid(_joueur):
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
 		if _joueur is PhysicsBody3D:
@@ -349,6 +350,7 @@ func _suivre_la_route(delta: float) -> void:
 		return
 	# Son long corps accroche un décor : il passe outre. Son chemin, lui, est libre.
 	velocity = Vector3.ZERO
+	vitesse_voulue = pas
 	global_position += (pas * delta).limit_length(vers.length())
 	global_position.y = move_toward(global_position.y, _terrain_sous(global_position + Vector3.UP * 2.0),
 		vitesse * 2.0 * delta)
@@ -512,6 +514,7 @@ func _regagner(delta: float, distance: float) -> void:
 
 # Un pas avec collisions et gravité, sans jamais entrer dans l'eau.
 func _glisser(delta: float, horizontale: Vector3, verifier_l_eau := true) -> void:
+	vitesse_voulue = horizontale  # l'eau l'arrête aussi
 	velocity.x = horizontale.x
 	velocity.z = horizontale.z
 	velocity.y = 0.0 if is_on_floor() else minf(velocity.y, 0.0) - gravite * delta
@@ -946,6 +949,7 @@ func _foncer(delta: float) -> void:
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	velocity.y = 0.0 if is_on_floor() else minf(velocity.y, 0.0) - gravite * delta
+	vitesse_voulue = velocity
 	move_and_slide()
 	var avance := Bulle.distance_a_plat(depart, global_position)
 	_parcouru += avance
@@ -998,9 +1002,8 @@ func _journal(message: String) -> void:
 		return
 	var debug := get_node_or_null("/root/Debug")
 	if debug != null and debug.module("log") != null:
-		debug.module("log").info("combat", "Boss %s : %s, en (%.1f, %.1f, %.1f)" % [
-			personnage.obtenir_nom(), message,
-			global_position.x, global_position.y, global_position.z])
+		debug.module("log").info("combat", "Boss %s : %s, en %s" % [
+			debug.id_de(self), message, debug.lieu(global_position)])
 
 
 func _noter_attaque(type: String, touche: bool) -> void:

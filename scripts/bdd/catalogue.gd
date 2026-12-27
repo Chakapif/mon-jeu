@@ -50,6 +50,7 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
@@ -71,6 +72,8 @@ const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
+static var _emplacements: Array = []  # tous, dans l'ordre du fichier
+static var _emplacements_actifs: Array = []  # ceux de cette carte
 static var _sorts: Dictionary = {}
 static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
@@ -112,6 +115,7 @@ static func _assurer_chargement() -> void:
 	_ids = {}
 	_a_verifier = []
 	_objets = _charger_objets()
+	_emplacements = _lire_json(CHEMIN_EMPLACEMENTS)
 	_sorts = _charger_sorts()
 	_pnjs = _charger_pnjs()
 	_dialogues = _charger_dialogues()
@@ -130,6 +134,8 @@ static func _assurer_chargement() -> void:
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_systemes.merge(_forces, true)
+	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
+		return not e.has("systeme") or _systemes.get(e["systeme"], false))
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
 	_verifier_references()
@@ -330,7 +336,8 @@ static func _appliquer_liste(entrees: Array, chemin: String, table: String) -> A
 
 ## [param id] : un identifiant ("epee") ou la clé d'un objet possédé
 ## ("epee:rare", "epee:rare:25", voir butin.gd), qui donne ses dégâts, son armure
-## et son prix. Le niveau de l'objet augmente les deux premiers, pas le prix.
+## et son prix, et ce qu'il ajoute aux maximums. Le niveau de l'objet augmente tout
+## sauf le prix.
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
 	if _objets.has(id):
@@ -347,7 +354,7 @@ static func obtenir_objet(id: String) -> Dictionary:
 	objet["rarete"] = morceaux[1]
 	objet["niveau"] = niveau
 	objet["valeur"] = roundi(objet["valeur"] * facteur)
-	for champ in ["degats", "armure"]:
+	for champ in ["degats", "armure", "pv_max", "mana_max"]:
 		objet[champ] = roundi(objet[champ] * facteur * facteur_de_niveau(niveau))
 	return objet
 
@@ -360,6 +367,21 @@ static func gain_par_niveau_objet() -> float:
 ## Par combien le niveau multiplie les dégâts ou l'armure d'un objet.
 static func facteur_de_niveau(niveau: int) -> float:
 	return 1.0 + gain_par_niveau_objet() * (niveau - 1)
+
+
+## Les emplacements d'équipement de cette carte, dans l'ordre du profil
+## (data/emplacements.json) : {id, nom, accepte, colonne}, et au besoin
+## "pieces_du_modele" (parties du chevalier à montrer quand il est occupé).
+static func lister_emplacements() -> Array:
+	_assurer_chargement()
+	return _emplacements_actifs
+
+
+## Vrai aussi pour un emplacement éteint sur cette carte. Table abîmée : tout est
+## gardé, une faute de données ne coûte pas son équipement au joueur.
+static func emplacement_connu(id: String) -> bool:
+	return table_abimee("emplacements") \
+		or _emplacements.any(func(e: Dictionary) -> bool: return e["id"] == id)
 
 
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
@@ -769,6 +791,8 @@ static func _charger_objets() -> Dictionary:
 			"rarete": o.rarete,
 			"degats": int(o.degats),
 			"armure": int(o.armure),
+			"pv_max": int(o.get("pv_max", 0)),      # s'ajoutent aux maximums
+			"mana_max": int(o.get("mana_max", 0)),  # de qui porte l'objet
 			"description": o.description,
 			"tags": o.tags,
 			"icone": o.get("icone", ""),

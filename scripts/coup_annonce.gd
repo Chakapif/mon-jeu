@@ -119,12 +119,13 @@ func _abattre() -> void:
 	_repos = fiche["repos_s"]
 	_ennemi._recharge = _ennemi.cadence_attaque
 	_ennemi.coup_donne.emit()
+	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var touches: Array = []
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
-		var degats := roundi(combat.stats.pv_max * float(fiche["degats_part"]))
+		var degats := roundi(maximum * float(fiche["degats_part"]))
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 		touches.append([joueur, degats, joueur.global_position.distance_to(centre)])
