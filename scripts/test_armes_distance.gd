@@ -82,6 +82,9 @@ func _ouvrir(chemin: String) -> void:
 	var nav := Navigation.pour(_scene)
 	while not nav.est_prete():
 		await _images(10)
+	# Un coffre posé sur un point d'essai arrêterait la flèche.
+	for coffre in get_nodes_in_group("coffres"):
+		coffre.queue_free()
 	# Un seul ennemi, immobile : les autres ne doivent pas s'en mêler.
 	for noeud in _scene.find_children("*", "", true, false):
 		if noeud.is_in_group("postes_ennemis"):
