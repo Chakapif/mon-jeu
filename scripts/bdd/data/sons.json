@@ -58,6 +58,8 @@
 		"boule_de_feu": {"fichiers": ["res://assets/sons/rpg/spell_fire_06.ogg"], "volume_db": 10, "hauteur": 0.05, "portee": 40},
 		"boule_de_feu_vol": {"fichiers": ["res://assets/sons/rpg/spell_fire_03.ogg"], "volume_db": 12, "hauteur": 0, "portee": 40},
 		"boule_de_feu_impact": {"fichiers": ["res://assets/sons/rpg/spell_fire_05.ogg"], "volume_db": 14, "hauteur": 0.05, "ton": 0.7, "portee": 40},
+		"porte_ouvre": {"fichiers": ["res://assets/sons/kenney_rpg/doorOpen_1.ogg", "res://assets/sons/kenney_rpg/doorOpen_2.ogg"], "volume_db": -2, "hauteur": 0.05, "portee": 30},
+		"porte_ferme": {"fichiers": ["res://assets/sons/kenney_rpg/doorClose_1.ogg", "res://assets/sons/kenney_rpg/doorClose_2.ogg", "res://assets/sons/kenney_rpg/doorClose_3.ogg"], "volume_db": -2, "hauteur": 0.05, "portee": 30},
 		"foudre": {"fichiers": ["res://assets/sons/rpg/spell_02.ogg"], "volume_db": -4, "hauteur": 0.05, "portee": 40},
 		"foudre_effet": {"fichiers": ["res://assets/sons/rpg/spell_01.ogg"], "volume_db": 0, "hauteur": 0.05, "ton": 1.4, "portee": 40},
 		"foudre_echo": {"fichiers": ["res://assets/sons/rpg/stones_03.ogg"], "volume_db": 2, "hauteur": 0.08, "ton": 0.35, "delai": 0.2, "portee": 50},

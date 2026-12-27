@@ -34,6 +34,8 @@ func _lancer() -> void:
 			noeud.free()
 	root.add_child(_scene)
 	current_scene = _scene
+	# La charge tue le joueur : la carte reste, on y regarde la suite.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	await _images(30)
 	_joueur = get_first_node_in_group("joueur")
 	_boss = get_first_node_in_group("boss")

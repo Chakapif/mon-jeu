@@ -124,6 +124,7 @@ func _ready() -> void:
 
 func _creer_la_cible() -> void:
 	cible = Cible.new(reglages)
+	cible.set_meta("origine", "en vol")  # fichier de partie
 	cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 	cible.mort.connect(_mourir)
 	cible.coup_dans_le_vide.connect(_dire_qu_il_faut_voler)
@@ -542,7 +543,7 @@ func _regler_la_vie() -> void:
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
 func _noter(quoi: String) -> void:
-	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [cible.personnage.obtenir_nom(), quoi,
+	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [get_node("/root/Debug").id_de(cible), quoi,
 			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),
 			"en vol" if en_vol_de_combat() else "au sol"])
 
@@ -642,7 +643,7 @@ func _s_ecraser() -> void:
 	cible.butin_pris.connect(_sur_fouille)
 	if cible.butin.is_empty():
 		_sur_fouille()
-	CorpsBoss.recompenser(self, cible.personnage.obtenir_nom(), gains["argent"], tirage)
+	CorpsBoss.recompenser(cible, cible.personnage.obtenir_nom(), gains["argent"], tirage)
 
 
 # Vide, il part sans tarder.

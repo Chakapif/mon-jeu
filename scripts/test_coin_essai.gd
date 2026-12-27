@@ -68,7 +68,7 @@ func _echap() -> void:
 
 
 func _effacer() -> void:
-	for fichier in [CHEMIN, CHEMIN + ".precedent", CHEMIN + ".abri", CARNET]:
+	for fichier in [CHEMIN, CHEMIN + ".precedent", CARNET]:
 		if FileAccess.file_exists(fichier):
 			DirAccess.remove_absolute(fichier)
 	if DirAccess.dir_exists_absolute(MESSAGES):
@@ -252,13 +252,11 @@ func _lancer() -> void:
 	_verifier(portee.call() == de_l_essai and Catalogue.systeme_actif("bois"), "« comme sur la carte d'essai »")
 
 	print("\n-- Tout perdre à la mort --")
-	panneau.regler_systeme("tout_perdu_a_la_mort", true)
-	_verifier(sauvegarde.tout_perdu() and FileAccess.file_exists(sauvegarde.chemin + ".abri"),
-		"allumé, partie à l'abri")
+	_verifier(sauvegarde.tout_perdu(), "allumé sur la carte d'essai")
 	panneau.regler_systeme("tout_perdu_a_la_mort", false)
 	essai = await _recharge(essai)
 	panneau = essai.get_node("Essais/PanneauF1")
-	_verifier(not sauvegarde.tout_perdu() and joueur.inventaire.pieces == 321, "éteint, partie rendue")
+	_verifier(not sauvegarde.tout_perdu() and joueur.inventaire.pieces == 321, "éteint dans F1, partie gardée")
 
 	print("\n-- Remise à zéro --")
 	panneau.tout_effacer()

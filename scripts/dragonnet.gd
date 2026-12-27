@@ -43,7 +43,7 @@ func _ready() -> void:
 		personnage.definir_pv_max(pv_max)
 		personnage.definir_pv(pv_max)
 	# Une part de la vie du joueur, comme l'auto-attaque des boss (auto_attaque.gd).
-	degats = maxi(roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * float(reglage["degats_part"])), 1)
+	degats = maxi(roundi(get_node("/root/Joueur").personnage.pv_max_sans_equipement() * float(reglage["degats_part"])), 1)
 
 
 func _physics_process(delta: float) -> void:

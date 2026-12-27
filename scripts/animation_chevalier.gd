@@ -432,6 +432,6 @@ func _sur_capacite(capacite: Dictionary) -> void:
 
 
 func _sur_pv(pv: int, _pv_max: int) -> void:
-	if pv < _pv and pv > 0:
+	if pv < _pv and pv > 0 and not get_node("/root/Joueur").personnage.change_d_equipement:
 		_demander("recu", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	_pv = pv

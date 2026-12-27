@@ -2,8 +2,9 @@ extends RefCounted
 ## =========================================================================
 ## auto_attaque.gd — Le petit coup régulier d'un gros monstre
 ## =========================================================================
-## Une part de la vie maximale du joueur, armure déduite : jamais mortelle d'un
-## coup à pleine vie. La valeur commune est dans bdd/data/auto_attaque.json ;
+## Une part de la vie maximale du joueur (sans celle de l'équipement, qui fait
+## donc tenir plus longtemps), armure déduite : jamais mortelle d'un coup à
+## pleine vie. La valeur commune est dans bdd/data/auto_attaque.json ;
 ## une attaque peut donner la sienne ("degats_part").
 ##
 ##   const AutoAttaque := preload("res://scripts/auto_attaque.gd")
@@ -30,6 +31,6 @@ static func part() -> float:
 ## dégâts envoyés, avant armure.
 static func frapper(joueur: Node, sa_part := -1.0) -> int:
 	var personnage = joueur.get_node("/root/Joueur").personnage
-	var degats := maxi(roundi(personnage.obtenir_pv_max() * (sa_part if sa_part >= 0.0 else part())), 1)
+	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * (sa_part if sa_part >= 0.0 else part())), 1)
 	joueur.get_node("CombatJoueur").recevoir_degats(degats)
 	return degats

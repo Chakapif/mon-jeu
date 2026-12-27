@@ -1,0 +1,23 @@
+{
+	"id": "equipement_16",
+	"nom": "Seize emplacements d'équipement",
+	"description": "Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier.",
+	"ou": "Partout sur la carte d'essai ; les seize cases sont dans le profil.",
+	"lieu": null,
+	"comment": "Fouiller des corps et des coffres (F), clic droit dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.",
+	"reglages": [
+		{"nom": "Dégâts arrêtés par point d'armure (0,002 : 0,2 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "reduction_par_point_armure"},
+		{"nom": "Armure du casque", "fichier": "scripts/bdd/data/objets.json", "cle": "casque.armure"},
+		{"nom": "Armure de la cuirasse", "fichier": "scripts/bdd/data/objets.json", "cle": "cuirasse.armure"},
+		{"nom": "Armure de l'écu", "fichier": "scripts/bdd/data/objets.json", "cle": "ecu.armure"},
+		{"nom": "Vie du collier", "fichier": "scripts/bdd/data/objets.json", "cle": "collier.pv_max"},
+		{"nom": "Vie d'un anneau", "fichier": "scripts/bdd/data/objets.json", "cle": "anneau_vie.pv_max"},
+		{"nom": "Vie d'un bijou", "fichier": "scripts/bdd/data/objets.json", "cle": "gemme.pv_max"},
+		{"nom": "Nom de l'emplacement du casque", "fichier": "scripts/bdd/data/emplacements.json", "cle": "casque.nom"}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Mettre \"equipement_16\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Reporter essai/butin.json, essai/emplacements.json, les \"equipements\" de essai/coffres.json et l'armure de essai/objets.json dans les fichiers du même nom de scripts/bdd/data/ : sans la nouvelle armure, seize pièces protégeraient beaucoup trop.",
+	"noeud": "",
+	"systeme": "equipement_16"
+}
