@@ -46,7 +46,7 @@ func _lancer() -> void:
 		and sbire.distance_detection == 8.0,
 		"second monstre : valeurs lues dans les données")
 	_verifier(sbire.is_in_group("ennemis") and sbire.is_in_group("pnj")
-		and sbire.lecteur.current_animation == "ennemi/Idle"
+		and sbire.lecteur.current_animation == "ennemi/" + sbire.anim_repos
 		and sbire.lecteur.has_animation("ennemi/1H_Melee_Attack_Chop"),
 		"second monstre : ennemi, avec ses animations")
 	var avant := p.obtenir_experience()
