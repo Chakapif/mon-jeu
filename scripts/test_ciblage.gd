@@ -380,7 +380,7 @@ func _tester_tab() -> void:
 	var cache := _placer(1, Vector3(3.0, 0.0, -8.0))
 	_bloc(Vector3(1.0, 6.0, 0.5), _joueur.global_position + Vector3(1.5, 2.0, -4.0))
 	_placer(2, Vector3(0.0, 0.0, 12.0))   # dans le dos, derrière la caméra
-	_placer(3, Vector3(0.0, 0.0, -34.0))  # au-delà de distance_tab
+	_placer(3, Vector3(0.0, 0.0, -_ciblage._portee_tab() - 4.0))  # au-delà de la portée de Tab
 	var bon := _placer(4, Vector3(-2.0, 0.0, -10.0))
 	var amie: Node3D = _scene.get_node("Pnjs/Maelle")
 	amie.set_physics_process(false)
