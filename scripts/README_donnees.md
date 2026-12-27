@@ -359,6 +359,28 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## Boss, créatures neutres, étourdissement
+
+- **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
+  blesse, et redevient calme en rentrant. `est_neutre()` dit s'il l'est encore.
+- **Boss** (`"rang": "boss"`, réglages sous la clé `"boss"`) : `scripts/boss.gd`,
+  scène `scenes/boss.tscn`. Sa ronde est la propriété `circuit` de la scène qui
+  le pose (vide : il reste sur place). `scenes/essais/boss_dragon.tscn` le pose
+  autour du lac ; elle est écrite par `outils/tracer_circuit_boss.gd`.
+- **Étourdissement** : `Etourdissement.appliquer(joueur, secondes)`
+  (`scripts/etourdissement.gd`), pour toute attaque ou sort.
+- **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
+  flammes) et `CombatJoueur.tuer()` (mort en un coup).
+
+## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
+
+Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
+nombre de coups, bûches selon la hauteur, chute, fumée et repousse se règlent
+dans `data/bois.json` ; le prix de la bûche (en cuivre) est sa `valeur` dans
+`objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
+ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
+allumé sur la seule carte d’essai (`data/essai/systemes.json`).
+
 Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 (vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte
 et les murs du château. Les deux fichiers sont écrits par

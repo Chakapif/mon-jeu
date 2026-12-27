@@ -9,6 +9,10 @@ extends Node3D
 ##           └── SpringArm3D          <- longueur = zoom, collision_mask = 1
 ##               └── Camera3D         <- current = true
 ##
+## Le bras voit le terrain et les murs (calque 1), pas les arbres (calque 3).
+## Sa forme sphérique évite qu'il rate le terrain. CameraPivot n'est pas
+## interpolé (il tourne à chaque image) ; la caméra, elle, l'est.
+##
 ## Commandes :
 ##   - Clic gauche MAINTENU : la caméra tourne autour du héros, qui garde son cap
 ##   - Clic droit MAINTENU  : la caméra et le héros tournent ensemble

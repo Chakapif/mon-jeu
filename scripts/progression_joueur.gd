@@ -58,6 +58,9 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
 		experience: int, famille: String) -> void:
 	if pv > 0 or _ennemis_comptes.has(id_ennemi):
 		return
+	var ennemi := instance_from_id(id_ennemi)
+	if ennemi != null and ennemi.get("retenir_mort") == true:
+		return  # mort en sursis : rien n'est donné avant achever()
 	_ennemis_comptes[id_ennemi] = true
 	_personnage.gagner_niveaux(niveaux)
 	_personnage.ajouter_experience(experience)
