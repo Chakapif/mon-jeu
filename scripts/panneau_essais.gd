@@ -1,9 +1,10 @@
 extends CanvasLayer
 ## =============================================================================
-## panneau_essais.gd — F2 : la liste des essais, « Y aller », et les pancartes
+## panneau_essais.gd — F2 : la liste des essais et « Y aller »
 ## =============================================================================
 ## Posé sur la carte d'essai (scenes/essais/panneau.tscn). Tout vient des fiches
-## (fiches_essais.gd) : une fiche avec un "lieu" donne un bouton et une pancarte.
+## (fiches_essais.gd) : une fiche avec un "lieu" donne un bouton. Aucun nom de
+## lieu n'est écrit dans le décor.
 
 const Fiches := preload("res://scripts/fiches_essais.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
@@ -16,12 +17,13 @@ var _liste: VBoxContainer
 func _ready() -> void:
 	layer = 40
 	var bouton := Button.new()
+	bouton.name = "BoutonEssais"
 	bouton.text = "Essais (F2)"
 	bouton.focus_mode = Control.FOCUS_NONE
-	bouton.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 26)
-	bouton.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bouton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bouton.pressed.connect(basculer)
-	add_child(bouton)
+	var zone := get_tree().get_first_node_in_group("zone_minimap")
+	(zone if zone != null else self).add_child(bouton)
 
 	_fenetre = CenterContainer.new()
 	_fenetre.name = "PanneauEssais"
@@ -58,15 +60,6 @@ func _ajouter(fiche: Dictionary) -> void:
 		aller.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		aller.pressed.connect(y_aller.bind(point))
 		_liste.add_child(aller)
-		var pancarte := Label3D.new()
-		pancarte.name = "Pancarte_" + fiche["id"]
-		pancarte.text = fiche["nom"]
-		pancarte.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		pancarte.pixel_size = 0.01
-		pancarte.font_size = 48
-		pancarte.outline_size = 12
-		pancarte.position = point + Vector3.UP * 3.0
-		add_child(pancarte)
 	_liste.add_child(HSeparator.new())
 
 
