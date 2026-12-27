@@ -47,7 +47,7 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
 ## Plusieurs Godot à la fois
 
 Sans rien demander, les lancements se font l'un après l'autre. Pour aller plus
-vite, si l'ordinateur a assez de mémoire (jusqu’à 900 Mo par Godot) :
+vite, si l'ordinateur a assez de mémoire (jusqu'à 900 Mo par Godot) :
 
 ```
 outils/verifier.sh --paralleles 3
