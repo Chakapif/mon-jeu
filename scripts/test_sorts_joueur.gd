@@ -273,7 +273,7 @@ func _tester_refus_et_recharge() -> void:
 		var delai: float = capacite["delai_recharge"]
 		await _touche(essai[0])
 		var index: int = essai[0] - KEY_1
-		var texte: String = _case(index).etiquette_info.text
+		var texte: String = _case(index).etiquette_recharge.text
 		await _attendre(delai - 0.15)
 		var mana := _personnage().obtenir_mana()
 		var trop_tot: bool = _combat.lancer(essai[1])

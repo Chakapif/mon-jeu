@@ -371,6 +371,8 @@ func _rendre(nom: String) -> void:
 	if corps != null and "retenir_mort" in corps:
 		corps.retenir_mort = false
 	var attaques := get_tree().get_first_node_in_group("dragon_attaques")
+	if attaques != null:
+		attaques.set("en_evenement", false)
 	if attaques != null and _attaques_suspendues:
 		_attaques_suspendues = false
 		attaques.reprendre()
@@ -423,6 +425,7 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 				if action[0] == "viser":
 					attaques.choisir_cible(StringName(action[1]), action[2])
 				elif action[1] == "reprendre":
+					attaques.set("en_evenement", true)
 					attaques.reprendre(action[2] if action.size() > 2 else -1.0)
 				else:
 					attaques.suspendre()
