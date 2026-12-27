@@ -414,7 +414,7 @@ func _tester_partie_perdue() -> void:
 	Catalogue.choisir_reglages("")
 	Catalogue.systeme_actif("ranger_sac")  # charge les données avant de les changer
 	Catalogue._systemes["tout_perdu_a_la_mort"] = true
-	_auto.carte = "jeu"  # sans copie à l'abri
+	_auto.carte = "jeu"
 	_auto.chemin = CHEMIN
 	_joueur.reinitialiser()
 	_auto.demarrer()
@@ -422,11 +422,11 @@ func _tester_partie_perdue() -> void:
 	_auto.coffre.ajouter("casque:rare")
 	_auto.coffre.deplacer(0, _auto.coffre, 42)
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
-	_verifier(_auto.perdre_la_partie(), "la partie est perdue")
-	_verifier(_lire().keys() == ["compte", "version"] and not FileAccess.get_file_as_string(CHEMIN).contains("epee")
-		and not FileAccess.file_exists(CHEMIN + ".precedent"), "le fichier ne garde que le compte")
-	var Accueil: GDScript = load("res://scripts/accueil.gd")
-	_verifier(Accueil.etat_sauvegarde(CHEMIN) == "Nouvelle partie", "l'accueil annonce une nouvelle partie")
+	_auto.au_sol = [{"cle": "epee", "quantite": 1, "position": [1.0, 0.0, 1.0]}]
+	_verifier(_auto.perdre_la_partie(Vector3.UP), "la partie est perdue")
+	_verifier(_lire()["compte"]["coffre"].size() == 43 and not FileAccess.get_file_as_string(CHEMIN).contains("epee")
+		and not FileAccess.get_file_as_string(CHEMIN + ".precedent").contains("epee"),
+		"le fichier garde le compte, et une partie neuve : ni sac, ni objets jetés")
 	_joueur.reinitialiser()
 	_auto.demarrer()
 	_verifier(_auto.actif and _joueur.inventaire.places_prises() == 0
@@ -627,44 +627,75 @@ func _tester_place() -> void:
 	_verifier(visible.encloses(_fenetre.grille_coffre.get_child(99).get_global_rect()), "la centième case se voit sans défiler")
 
 
-# La mort ordinaire de cette carte, puis celle qui efface la partie.
+# La mort de cette carte efface la partie et recharge tout, sauf le coffre.
 func _tester_mort_en_jeu() -> void:
 	print("\n-- Mourir --")
-	var coffre: Inventaire = _auto.coffre
-	coffre.vider()
-	coffre.ajouter("epee:rare")
-	coffre.ajouter(POTION, 7)
-	coffre.deplacer(0, coffre, 64)
-	var attendu := _voir(coffre)
+	_auto._automatique = true  # la carte relit et écrit sa partie seule, comme en jeu
+	_auto._autre_chemin = CHEMIN
+	_auto.coffre.vider()
+	_auto.coffre.ajouter("epee:rare")
+	_auto.coffre.ajouter(POTION, 7)
+	_auto.coffre.deplacer(0, _auto.coffre, 64)
+	var attendu := _voir(_auto.coffre)
 	_joueur.inventaire.ajouter("casque:rare")
 	await _aller(_coffre.global_transform * Vector3(0, 0.2, 3.0))
 	await _touche(KEY_F)
 	_verifier(_fenetre.est_ouverte(), "le coffre est ouvert")
+	await _jeter_une_dague()
 	_joueur.personnage.definir_pv(0)
 	await _images()
 	_verifier(not _fenetre.est_ouverte(), "mort : il se ferme")
-	await _attendre_le_retour()
-	_verifier(not _joueur.inventaire.possede("casque:rare") and _voir(coffre) == attendu,
-		"l'équipement du sac est perdu, le coffre est intact")
-	_auto.demarrer()
-	_verifier(_voir(coffre) == attendu, "relu : %s" % attendu.right(24))
+	await _revenir_de_la_mort()
+	_verifier(not _joueur.inventaire.possede("casque:rare") and _voir(_auto.coffre) == attendu,
+		"carte rechargée : le sac est reparti de zéro, le coffre est intact")
+	_verifier(_rien_au_sol(), "l'objet jeté a disparu avec la partie")
 
-	_auto.essayer_tout_perdu(true)
-	_verifier(_auto.tout_perdu(), "essai « tout perdu » allumé")
-	_joueur.inventaire.ajouter(MANA, 3)
-	for manche in 2:
+	for moment in ["la chute", "le noir", "le noir, carte rechargée"]:
+		_joueur.inventaire.ajouter("casque:rare")
+		await _jeter_une_dague()
+		_verifier(_lire()["partie"]["joueur"]["inventaire"].has("casque:rare"), "la partie en cours est écrite")
 		_joueur.personnage.definir_pv(0)
-		await _attendre_le_retour()
-		(_scene.get_node("Player/RetourAuSpawn/EcranFin").find_child("Recommencer", true, false) as Button).pressed.emit()
-		await _attendre_la_carte()
-		_verifier(_joueur.inventaire.compter(MANA) == 0 and _voir(_auto.coffre) == attendu,
-			"mort %d : le sac est reparti de zéro, le coffre est intact" % (manche + 1))
-		_joueur.inventaire.ajouter(MANA, 3)
-		_auto.demander_sauvegarde()
 		await _images()
-	_auto.essayer_tout_perdu(false)
-	await _attendre_la_carte()
-	_verifier(_voir(_auto.coffre) == attendu, "essai coupé : la partie d'avant revient avec son coffre")
+		var retour: Node = _scene.get_node("Player/RetourAuSpawn")
+		while moment != "la chute" and is_instance_valid(retour) \
+				and (retour._voile == null or retour._voile.color.a < 1.0):
+			await process_frame
+		while moment == "le noir, carte rechargée" and (is_instance_valid(retour)
+				or current_scene == null or not current_scene.is_node_ready()):
+			await process_frame
+		_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+		var lu := _lire()
+		_verifier(not lu["partie"]["joueur"]["inventaire"].has("casque:rare") and lu["compte"]["coffre"].size() == 65
+			and not lu["partie"].has("au_sol"), "jeu fermé pendant %s : le coffre est dans le fichier, pas l'objet jeté" % moment)
+		await _images()
+		change_scene_to_file(Cartes.ACCUEIL)
+		for i in 20:
+			await process_frame
+		_verifier(_auto.coffre.cases().is_empty(), "sur l'accueil, le coffre n'est plus en mémoire")
+		change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+		await _attendre_la_carte(false)
+		_verifier(not _joueur.inventaire.possede("casque:rare") and _voir(_auto.coffre) == attendu,
+			"rouvert : sac neuf, coffre intact")
+		_verifier(_rien_au_sol(), "rouvert : rien au sol")
+	_auto._automatique = false
+	_auto._autre_chemin = ""
+
+
+func _jeter_une_dague() -> void:
+	_joueur.inventaire.ajouter("dague")
+	var sol: Node = _scene.get_node("Essais/ObjetsAuSol")
+	for i in 120:  # il attend un sol sûr sous le héros
+		await physics_frame
+		var rang: int = _joueur.inventaire.cases().find_custom(func(c: Dictionary) -> bool: return c.get("cle") == "dague")
+		if rang >= 0 and sol.jeter(rang, "dague"):
+			break
+	_auto.demander_sauvegarde()
+	await _images()
+	_verifier(_lire()["partie"].get("au_sol", []).size() == 1 and sol._objets().size() == 1, "une dague jetée, au sol et dans le fichier")
+
+
+func _rien_au_sol() -> bool:
+	return _auto.au_sol.is_empty() and current_scene.get_node("Essais/ObjetsAuSol")._objets().is_empty()
 
 
 func _attendre_le_retour() -> void:
@@ -674,6 +705,13 @@ func _attendre_le_retour() -> void:
 		if not retour.en_cours():
 			break
 	await _images()
+
+
+func _revenir_de_la_mort() -> void:
+	while get_first_node_in_group("ecran_mort") != null or current_scene == null \
+			or not current_scene.is_node_ready() or current_scene.get_node("Player/RetourAuSpawn").en_cours():
+		await process_frame
+	await _attendre_la_carte(false)
 
 
 func _tester_vraie_carte_de_jeu() -> void:

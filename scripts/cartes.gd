@@ -17,7 +17,6 @@ const CARTES := {
 		"sauvegarde": "user://sauvegarde_jeu.json",
 		"suffixe": "_jeu",  # ajouté au fichier de --sauvegarde=
 		"reglages": "",     # sous-dossier de scripts/bdd/data/ appliqué par-dessus
-		"abri": false,      # true : sa partie ne peut pas être perdue (voir sauvegarde.gd)
 	},
 	"essai": {
 		"nom": "Carte d'essai",
@@ -26,6 +25,5 @@ const CARTES := {
 		"sauvegarde": "user://sauvegarde.json",
 		"suffixe": "",
 		"reglages": "essai",
-		"abri": true,
 	},
 }

@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "emplacements",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "nom": {
+    "type": "string"
+   },
+   "accepte": {
+    "type": "string"
+   },
+   "colonne": {
+    "type": "string",
+    "enum": [
+     "gauche",
+     "droite",
+     "bas"
+    ]
+   },
+   "systeme": {
+    "type": "string"
+   },
+   "pieces_du_modele": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id",
+   "nom",
+   "accepte",
+   "colonne"
+  ]
+ }
+}
