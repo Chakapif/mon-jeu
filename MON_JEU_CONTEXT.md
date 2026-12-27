@@ -65,7 +65,7 @@ Souffle de Cethiel : 22 m, touché seulement dans la zone annoncée. La charge v
 
 Carte d'essai : `F1` (ou `/systeme` dans le terminal) allume et éteint chaque système et donne des outils d'essai ; la carte se recharge, la partie est gardée.
 
-<!-- ctx-animations -->
+Animations : `AnimationTree` de Godot sur le héros, réglages dans `animations.json` (les deux cartes).
 
 <!-- ctx-impact -->
 

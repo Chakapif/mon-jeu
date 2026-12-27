@@ -56,7 +56,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : `F1` ouvre un interrupteur par système, des outils d'essai et trois mannequins au départ (#187)
 
-<!-- todo-animations -->
+- [ ] Animations du héros et des squelettes (fondus, course sans glisse, coup en courant), sur les deux cartes (#181)
 
 <!-- todo-impact -->
 
