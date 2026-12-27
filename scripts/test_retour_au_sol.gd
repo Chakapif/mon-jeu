@@ -93,6 +93,9 @@ func _ouvrir_la_carte() -> void:
 	current_scene = _carte
 	for i in 60:
 		await physics_frame
+	# Les vies se comparent à l'unité près : l'arme ne frappe pas toute seule.
+	for auto in root.find_children("CoupAutomatique", "", true, false):
+		auto.free()
 
 
 func _joueur() -> CharacterBody3D:
