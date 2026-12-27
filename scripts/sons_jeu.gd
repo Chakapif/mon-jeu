@@ -148,7 +148,9 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id: int) -> void:
 		return
 	var position := ennemi.global_position + Vector3.UP
 	_sons.jouer("impact", position)
-	_sons.jouer("ennemi_mort" if pv <= 0 else "ennemi_touche", position)
+	# Les bruits d'os sont pour les squelettes, pas pour un boss.
+	if not ennemi.is_in_group("boss"):
+		_sons.jouer("ennemi_mort" if pv <= 0 else "ennemi_touche", position)
 
 
 func _oublier_ennemi(id: int) -> void:

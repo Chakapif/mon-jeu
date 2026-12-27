@@ -158,6 +158,259 @@
      }
     },
     "additionalProperties": false
+   },
+   "rang": {
+    "type": "string",
+    "enum": [
+     "",
+     "boss"
+    ]
+   },
+   "boss": {
+    "type": "object",
+    "properties": {
+     "rayon_corps": {
+      "type": "number"
+     },
+     "hauteur": {
+      "type": "number"
+     },
+     "niveau_eau": {
+      "type": "number"
+     },
+     "rotation_degres_s": {
+      "type": "number"
+     },
+     "halte_tous_les": {
+      "type": "number"
+     },
+     "duree_halte": {
+      "type": "number"
+     },
+     "delai_colere": {
+      "type": "number"
+     },
+     "pause": {
+      "type": "number"
+     },
+     "pause_enerve": {
+      "type": "number"
+     },
+     "seuil_enervement": {
+      "type": "number"
+     },
+     "distance_fuite": {
+      "type": "number"
+     },
+     "enchainements_avant_charge": {
+      "type": "integer"
+     },
+     "duree_cadavre": {
+      "type": "number"
+     },
+     "pied": {
+      "type": "object",
+      "properties": {
+       "annonce": {
+        "type": "number"
+       },
+       "rayon": {
+        "type": "number"
+       },
+       "duree_etourdi": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce",
+       "rayon",
+       "duree_etourdi"
+      ]
+     },
+     "souffle": {
+      "type": "object",
+      "properties": {
+       "annonce": {
+        "type": "number"
+       },
+       "portee": {
+        "type": "number"
+       },
+       "demi_angle": {
+        "type": "number"
+       },
+       "duree": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce",
+       "portee",
+       "demi_angle",
+       "duree"
+      ]
+     },
+     "charge": {
+      "type": "object",
+      "properties": {
+       "annonce": {
+        "type": "number"
+       },
+       "verrou_avant": {
+        "type": "number"
+       },
+       "multiple_vitesse": {
+        "type": "number"
+       },
+       "distance": {
+        "type": "number"
+       },
+       "marge_contact": {
+        "type": "number"
+       },
+       "essoufflement": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce",
+       "verrou_avant",
+       "multiple_vitesse",
+       "distance",
+       "marge_contact",
+       "essoufflement"
+      ]
+     },
+     "animations": {
+      "type": "object",
+      "properties": {
+       "attente": {
+        "type": "string"
+       },
+       "marche": {
+        "type": "string"
+       },
+       "mort": {
+        "type": "string"
+       },
+       "coup_de_pied": {
+        "type": "string"
+       },
+       "recul_tete": {
+        "type": "string"
+       },
+       "crache": {
+        "type": "string"
+       },
+       "balance_tete": {
+        "type": "string"
+       },
+       "charge": {
+        "type": "string"
+       },
+       "essouffle": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "sons": {
+      "type": "object",
+      "properties": {
+       "pied": {
+        "type": "string"
+       },
+       "souffle": {
+        "type": "string"
+       },
+       "charge": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "butin": {
+      "type": "object",
+      "properties": {
+       "objets": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "objet": {
+           "type": "string"
+          },
+          "poids": {
+           "type": "number"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "objet",
+          "poids"
+         ]
+        }
+       },
+       "raretes": {
+        "type": "object",
+        "properties": {
+         "rare": {
+          "type": "number"
+         },
+         "epique": {
+          "type": "number"
+         }
+        },
+        "additionalProperties": false
+       },
+       "argent": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "objets",
+       "raretes",
+       "argent"
+      ]
+     },
+     "corps_avant": {
+      "type": "number"
+     },
+     "corps_arriere": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "rayon_corps",
+     "hauteur",
+     "niveau_eau",
+     "rotation_degres_s",
+     "halte_tous_les",
+     "duree_halte",
+     "delai_colere",
+     "pause",
+     "pause_enerve",
+     "seuil_enervement",
+     "distance_fuite",
+     "enchainements_avant_charge",
+     "duree_cadavre",
+     "pied",
+     "souffle",
+     "charge",
+     "animations",
+     "sons",
+     "butin",
+     "corps_avant",
+     "corps_arriere"
+    ]
    }
   },
   "additionalProperties": false,
