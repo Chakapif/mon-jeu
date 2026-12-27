@@ -54,6 +54,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Mort du héros : une courte scène, puis retour au niveau 1 sans équipement ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
 - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
+- Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
@@ -92,6 +93,8 @@ L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scr
 ### Données et interface
 
 Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
+
+Barres de boss (`barre_boss.gd`) : à plusieurs, elles se rangent l'une sous l'autre. Un texte du haut de l'écran reste dessous s'il est dans le groupe `sous_les_barres_boss`.
 
 Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur sa case, avec le temps restant par-dessus ; le coût reste affiché.
 
