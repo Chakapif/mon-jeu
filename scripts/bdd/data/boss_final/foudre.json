@@ -136,7 +136,8 @@
 		"force_du_blanc": 0.85,
 		"vers_le_noir_s": 0.6,
 		"noir_s": 3.0,
-		"retour_s": 1.5
+		"retour_s": 1.5,
+		"etincelle_s": 2.0
 	},
 	"fantome": { "hauteur_m": 3.0 },
 	"sons": {

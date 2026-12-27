@@ -3,7 +3,7 @@ extends RefCounted
 ## etincelle.gd — Ce que le joueur emporte : l'énergie de l'Élémentaire
 ## =============================================================================
 ## Elle brûlait sur l'autel, elle passe en lui : il crépite, quelques éclats sous
-## ses pas, jusqu'à ce qu'on appelle retirer().
+## ses pas, le temps de revenir la poser sur la dalle. Elle part toute seule.
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const NOM := "EtincelleDeFoudre"
@@ -26,9 +26,9 @@ static func donner(joueur: Node3D) -> void:
 	eclats.initial_velocity_min = 1.0
 	eclats.initial_velocity_max = 2.5
 	eclats.position.y = 0.1
+	var duree := Timer.new()
+	duree.wait_time = float(Formes.reglages()["mort"]["etincelle_s"])
+	duree.autostart = true
+	duree.timeout.connect(eclats.queue_free)
+	eclats.add_child(duree)
 	joueur.add_child(eclats)
-
-
-static func retirer(joueur: Node3D) -> void:
-	if joueur.has_node(NOM):
-		joueur.get_node(NOM).queue_free()

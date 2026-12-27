@@ -855,6 +855,8 @@ func _tester_mort() -> void:
 		await process_frame
 	_verifier(autel[0] == "foudre", "tout près, F donne l'élément")
 	_verifier(_joueur.has_node("EtincelleDeFoudre"), "l'étincelle est dans le joueur")
+	await _secondes(2.3)
+	_verifier(not _joueur.has_node("EtincelleDeFoudre"), "elle ne reste pas pour toujours")
 
 
 func _tester_fantome() -> void:
@@ -994,6 +996,22 @@ func _parer_le_plongeon(derniere: float) -> float:
 	return derniere
 
 
+# Un socle sur le chemin : passer à côté, comme le ferait un joueur.
+func _contourner(but: Vector3) -> Vector3:
+	var ici := Vector2(_joueur.global_position.x, _joueur.global_position.z)
+	var la := Vector2(but.x, but.z)
+	for pylone: Node3D in _p.pylones:
+		var pied := Vector2(pylone.global_position.x, pylone.global_position.z)
+		var pres := Geometry2D.get_closest_point_to_segment(pied, ici, la)
+		if pres.distance_to(pied) < 3.2:
+			var cote := (la - ici).orthogonal().normalized()
+			if cote.dot(pres - pied) < 0.0:
+				cote = -cote
+			var detour := pied + cote * 4.5
+			return Vector3(detour.x, but.y, detour.y)
+	return but
+
+
 # Au contact, ce qui rend le plus par seconde d'abord, comme dans examen_degats.gd.
 func _un_pas_d_examen() -> void:
 	_relacher_le_saut()
@@ -1004,7 +1022,7 @@ func _un_pas_d_examen() -> void:
 		ciblage.attaquer(_p.elementaire)
 	if _p.elementaire.distance_bord(_joueur.global_position) > 1.8:
 		if not _combat.incante():
-			_vers(_p.elementaire.global_position)
+			_vers(_contourner(_p.elementaire.global_position))
 		return
 	_tenir("avancer", false)
 	var vers: Vector3 = _p.elementaire.global_position - _joueur.global_position
@@ -1049,9 +1067,12 @@ func _tester_branchement() -> void:
 	await _secondes(0.2)
 	_verifier(_p.autel.toucher(_joueur), "l'autel répond")
 	await _secondes(0.5)
-	_verifier(boss.plateforme == null and boss.regles.complet(), "la foudre est rapportée, les cinq éléments sont là")
+	_verifier(boss.plateforme == null, "on quitte la plateforme")
 	_verifier(_joueur.is_physics_processing(), "le joueur est libre")
 	_p = null
-	await _secondes(4.0)
+	# L'élément est posé après le retour, le fantôme arrive avec l'explosion.
+	await _secondes(1.0)
+	_verifier(boss.regles.complet(), "la foudre est rapportée, les cinq éléments sont là")
+	await _secondes(4.5)
 	var fantome: Node3D = boss.fantomes.de("foudre")
-	_verifier(fantome == null or fantome.scene_file_path == FANTOME, "le fantôme est celui de la foudre")
+	_verifier(fantome != null and fantome.scene_file_path == FANTOME, "le fantôme est celui de la foudre")
