@@ -125,7 +125,8 @@ func ouvrir() -> void:
 func fermer() -> void:
 	if not est_ouvert():
 		return
-	_ligne.release_focus()
+	if _ligne.is_inside_tree():  # pas quand le terminal quitte l'arbre
+		_ligne.release_focus()
 	_ligne.visible = false
 	Input.mouse_mode = _souris
 	for action in _touches:

@@ -34,6 +34,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Griffes := preload("res://scripts/boss_griffes.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
@@ -80,6 +81,9 @@ func _ready() -> void:
 	_barre = BarreBoss.new()
 	add_child(_barre)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
+	var griffes := Griffes.new()
+	griffes.name = "Griffes"
+	add_child(griffes)
 	_orienter_le_corps()
 	_indice = 1 % maxi(circuit.size(), 1)
 

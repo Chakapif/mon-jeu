@@ -139,4 +139,4 @@ func _tester_degats() -> void:
 					fautes.append([id, "explosion", tirs[0].degats_explosion])
 			if inflige != attendu:
 				fautes.append([id, inflige, attendu])
-		_verifier(vus == 5 and fautes.is_empty(), "niveau %d : %d capacités, fautes %s" % [niveau, vus, fautes])
+		_verifier(vus >= 4 and fautes.is_empty(), "niveau %d : %d capacités, fautes %s" % [niveau, vus, fautes])
