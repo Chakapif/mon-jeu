@@ -16,6 +16,13 @@ extends Button
 ## été demandé.
 signal sort_declenche(emplacement: EmplacementSort)
 
+## Émis quand le sort d'une autre case vient d'être lâché sur celle-ci.
+signal sort_pose(id_sort: String, emplacement: EmplacementSort)
+
+const GrilleSac := preload("res://scripts/grille_sac.gd")
+## Opacité de la case dont le sort est au bout de la souris.
+const PALE := 0.35
+
 ## Index dans la barre de sorts, à partir de 0 (0 = touche 1).
 @export var index_emplacement: int = 0
 
@@ -81,8 +88,9 @@ func _creer_voile() -> void:
 ## Assigne (ou vide) le sort affiché par cet emplacement.
 ## `donnees` suit le format de obtenir_sorts() : {} pour un emplacement vide,
 ## sinon { "nom", "cout_mana", "temps_recharge", "temps_recharge_restant" },
-## plus "icone" (chemin d'une image) si le sort en a une. Avec une icône, le
-## nom passe en info-bulle : il ne tient pas avec elle dans la case.
+## plus "id" si le sort peut changer de case à la souris, et "icone" (chemin
+## d'une image) si le sort en a une. Avec une icône, le nom passe en info-bulle :
+## il ne tient pas avec elle dans la case.
 func definir_sort(donnees: Dictionary) -> void:
 	sort_actuel = donnees
 	_rafraichir_affichage()
@@ -124,6 +132,29 @@ func declencher() -> void:
 	if sort_actuel.is_empty():
 		return
 	sort_declenche.emit(self)
+
+
+# Glisser-déposer de Godot, même geste que dans le sac. Dès qu'il commence,
+# Godot annule l'appui sur le bouton : un glisser ne lance jamais le sort.
+func _get_drag_data(_position: Vector2) -> Variant:
+	if not sort_actuel.has("id") or not Catalogue.systeme_actif("deplacer_sorts"):
+		return null
+	set_drag_preview(GrilleSac.case_icone(sort_actuel))
+	modulate.a = PALE
+	return {"sort": sort_actuel["id"]}
+
+
+func _can_drop_data(_position: Vector2, donnees: Variant) -> bool:
+	return donnees is Dictionary and donnees.has("sort")
+
+
+func _drop_data(_position: Vector2, donnees: Variant) -> void:
+	sort_pose.emit(String(donnees["sort"]), self)
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_DRAG_END:
+		modulate.a = 1.0
 
 
 func _get_tooltip(_position: Vector2) -> String:

@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler au clic gauche | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Ranger sa barre de sorts | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
@@ -230,6 +231,16 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Ranger sa barre de sorts
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est prise, les deux sorts s'échangent. La touche reste à la case : le sort posé en 4 se lance avec 4. L'ordre est gardé en quittant le jeu.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
+- **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Dragon vert toujours ciblable
 

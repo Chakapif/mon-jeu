@@ -173,6 +173,8 @@ Sorts connus + barre d'emplacements (4 par défaut ; la classe `mj` en a 6).
   si l'emplacement est hors de la barre, si le sort n'est pas connu, ou
   **si ce sort occupe déjà un autre emplacement** (jamais deux fois dans
   la barre).
+- `deplacer_dans_barre(emplacement: int, id_sort: String) -> bool` — un sort déjà
+  dans la barre change de case ; il échange sa place avec celui qui s'y trouve.
 - `retirer_de_la_barre(emplacement: int) -> void`
 - `obtenir_barre() -> Array` — une entrée par case, `""` = case vide.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)` — seuls les
