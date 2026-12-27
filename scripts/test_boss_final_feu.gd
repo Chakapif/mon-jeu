@@ -89,6 +89,7 @@ func _ouvrir(calme := true, vie := 0) -> void:
 	if calme:
 		_p._attaque_dans = 100000.0
 	_p.punitions.commencee.connect(func(_j: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
+		print("    (punition %s/%s en %s, t = %.2f)" % [esprit, erreur, _joueur.global_position - LIEU, _p.lac.temps])
 		_punitions.append([esprit, erreur, majeure]))
 	await _images(10)
 
@@ -200,7 +201,8 @@ func _examens() -> void:
 	oeuf.cible.subir_degats(1)
 	await _images(2)
 	_verifier(_p.vie == 1 and _p.etat == _p.Etat.VOL and _pv() == _p.cible.personnage.obtenir_pv_max(),
-		"au troisième il se brise : vie suivante, barre pleine")
+		"au troisième il se brise : vie suivante, barre pleine (vie %d, état %d, %d sur %d)" % [
+			_p.vie + 1, _p.etat, _pv(), _p.cible.personnage.obtenir_pv_max()])
 	_verifier(_p.lac.dalles.size() == 2, "il reste moins de dalles")
 	# Vie 2 : l'œuf dérive, une boucle l'arrête.
 	_boucler(_a_plat(_boss()))
@@ -245,7 +247,7 @@ func _attaques() -> void:
 	_verifier((await _subir("traversee", 2.0, cote)).is_empty(), "un écart de 4 m l'évite")
 	await _images(60 * 5)
 	recues = await _subir("aile", 3.0)
-	_verifier(recues == [["air", "aile", false]], "coup d'aile sans bouclier : petite erreur du vent")
+	_verifier(recues == [["air", "aile", false]], "coup d'aile sans bouclier : petite erreur du vent %s" % [recues])
 	await _ouvrir()
 	_p.attaques.lancer("aile", _joueur, _boss())
 	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 4.0)
@@ -257,9 +259,10 @@ func _attaques() -> void:
 		await _images(110)
 		_joueur.get_node("CombatJoueur")._recharges.clear()
 		_joueur.get_node("CombatJoueur").lancer("blocage")
-	_verifier((await _subir("aile", 1.5, parer)).is_empty(), "le bouclier l'arrête")
+	recues = await _subir("aile", 1.5, parer)
+	_verifier(recues.is_empty(), "le bouclier l'arrête %s" % [recues])
 	recues = await _subir("plumes", 3.0)
-	_verifier(recues == [["feu", "plumes", true]], "plumes, sans bouger : en feu, grosse erreur")
+	_verifier(recues == [["feu", "plumes", true]], "plumes, sans bouger : en feu, grosse erreur %s" % [recues])
 	var pv: int = _joueur.get_node("StatsVitales").pv_courants
 	await _images(60 * 5)
 	var stats := _joueur.get_node("StatsVitales")
@@ -267,7 +270,7 @@ func _attaques() -> void:
 		100 - 100 * pv / stats.pv_max, 100 - 100 * stats.pv_courants / stats.pv_max])
 	_verifier(absf(1.0 - float(stats.pv_courants) / stats.pv_max - 0.25) < 0.03, "25 % brûlés en 5 s")
 	recues = await _subir("geyser", 3.0)
-	_verifier(recues == [["eau", "geyser", false]], "geyser, sans bouger : petite erreur de l'eau")
+	_verifier(recues == [["eau", "geyser", false]], "geyser, sans bouger : petite erreur de l'eau %s" % [recues])
 	recues = await _subir("vague", 8.0)
 	print("  MESURE : la vague sur un joueur immobile : %s" % [recues])
 	_verifier(recues.is_empty() or recues[0] == ["feu", "vague", true], "la vague brûle, sauf dans son passage")
@@ -303,7 +306,7 @@ func _vies() -> void:
 	print("\n-- Les trois vies --")
 	await _ouvrir()
 	for vie in 3:
-		_verifier(_p.vie == vie, "vie %d" % (vie + 1))
+		_verifier(_p.vie == vie and _p.etat == _p.Etat.VOL, "vie %d (état %d)" % [vie + 1, _p.etat])
 		_p.oiseaux[0].corps.position = Vector3(-15.0, 4.0, 0.0)
 		for n in range(1, _p.oiseaux.size()):
 			_p.oiseaux[n].corps.position = Vector3(12.0, 4.0, 10.0 * n - 15.0)

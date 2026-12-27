@@ -58,6 +58,7 @@ var _tour := 0            # quel oiseau attaque
 var _restant := 0.0       # avant que l'œuf éclose
 var _geyser := 0.0
 var _depuis_boucle := 0.0
+var _envol := 0.0         # quand il a repris son vol : les îles d'avant ne comptent pas
 var _rates := {}          # erreurs sans prix : combien de fois
 
 
@@ -142,6 +143,7 @@ func _accueillir(joueur: Node3D) -> void:
 	rig.zoom_max += float(fiche["camera"]["recul_m"])
 	bras.spring_length += float(fiche["camera"]["recul_m"])
 	rig.get_node("PitchPivot").rotation.x = deg_to_rad(float(fiche["camera"]["plongee_deg"]))
+	joueur.add_collision_exception_with(cible)  # il frappe, il ne pousse pas dans la lave
 	lac.remettre(joueur)
 
 
@@ -151,6 +153,7 @@ func _laisser(joueur) -> void:
 	_brulures.erase(joueur)
 	lac.oublier(joueur)
 	if is_instance_valid(joueur) and joueur.is_inside_tree():
+		joueur.remove_collision_exception_with(cible)
 		var rig: Node3D = joueur.get_node("CameraPivot")
 		rig.zoom_max = avant[0]
 		rig.get_node("PitchPivot/SpringArm3D").spring_length = avant[1]
@@ -172,14 +175,19 @@ func _joueur_au_hasard() -> Node3D:
 func _sur_touche(joueur: Node3D, quoi: String) -> void:
 	match quoi:
 		"aile":
-			if punitions.appliquer(joueur, "air", "aile"):
+			if _punir(joueur, "air", "aile"):
 				# Projeté : il dirige sa chute, et retombe sur une pierre neuve.
-				_lancer_en_l_air(joueur, float(fiche["attaques"]["aile"]["projette"]))
+				Attaques.projeter(joueur, float(fiche["attaques"]["aile"]["projette"]))
 		"traversee", "geyser":
-			if punitions.appliquer(joueur, "eau", quoi):
+			if _punir(joueur, "eau", quoi):
 				lac.remettre(joueur)
 		_:
 			_enflammer(joueur, quoi)
+
+
+# Vrai s'il est puni et encore vivant : sans assez de vie pour payer, il meurt.
+func _punir(joueur: Node3D, esprit: String, erreur: String) -> bool:
+	return punitions.appliquer(joueur, esprit, erreur) and joueur.get_node("CombatJoueur").est_vivant()
 
 
 # La lave ne porte pas : elle recrache. Très haut, en feu ; il choisit où il
@@ -190,15 +198,11 @@ func _sur_chute(joueur: Node3D) -> void:
 	joueur.global_position = lac.to_global(Vector3(ici.x, 0.1, ici.y))
 	joueur.reset_physics_interpolation()
 	lac.remettre(joueur)
-	_lancer_en_l_air(joueur, float(fiche["feu"]["recrache"]))
-
-
-func _lancer_en_l_air(joueur: Node3D, vitesse: float) -> void:
-	joueur.velocity.y = vitesse
+	Attaques.projeter(joueur, float(fiche["feu"]["recrache"]))
 
 
 func _enflammer(joueur: Node3D, erreur: String) -> void:
-	if punitions.appliquer(joueur, "feu", erreur):
+	if _punir(joueur, "feu", erreur):
 		_brulures[joueur] = [float(fiche["feu"]["duree_s"]), 0.0]
 
 
@@ -261,6 +265,7 @@ func _commencer_vie() -> void:
 
 func _s_envoler() -> void:
 	etat = Etat.VOL
+	_envol = lac.temps
 	cible.touchable = true
 	cible.facteur = float(fiche["phenix"]["facteur_en_vol"])
 	_attaque_dans = 2.0
@@ -359,7 +364,7 @@ func _sur_boucle(joueur: Node3D, polygone: PackedVector2Array) -> void:
 		attaques.tout_effacer()
 		o.corps.queue_free()
 		oiseaux.erase(o)
-		if punitions.appliquer(joueur, "eau", "mirage"):
+		if _punir(joueur, "eau", "mirage"):
 			lac.remettre(joueur)
 
 
@@ -368,7 +373,7 @@ func _piege_par_une_ile_fraiche() -> void:
 	if oiseaux.is_empty():
 		return
 	var ile := lac.ile_sous(_a_plat(oiseaux[0].corps))
-	if ile != null and lac.temps - ile.nee < float(fiche["phenix"]["ile_fraiche_s"]):
+	if ile != null and ile.nee > _envol and lac.temps - ile.nee < float(fiche["phenix"]["ile_fraiche_s"]):
 		_pieger()
 
 
@@ -382,6 +387,7 @@ func _pieger() -> void:
 	corps.sous_la_lave = false
 	corps.pose = Phenix.Pose.A_TERRE
 	corps.position.y = 0.6
+	cible.touchable = true
 	cible.facteur = 1.0
 	_geyser = float(fiche["piege"]["geyser_toutes_les_s"])
 	examen.ouvrir(cible, float(fiche["piege"]["duree_s"]))

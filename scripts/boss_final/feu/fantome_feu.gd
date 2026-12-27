@@ -7,6 +7,7 @@ extends Fantome
 ## projeté en l'air.
 
 const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
+const Attaques := preload("res://scripts/boss_final/feu/attaques_feu.gd")
 
 var _reglages: Dictionary
 var _oiseau: Phenix
@@ -73,7 +74,7 @@ func _frapper(joueur: Node3D) -> void:
 	_anneau.visible = false
 	if not joueur.get_node("CombatJoueur").bloque_le_coup() \
 			and Punitions.pour(self).appliquer(joueur, "eau", "fantome_phenix"):
-		joueur.velocity.y = float(_reglages["fantome"]["projette"])
+		Attaques.projeter(joueur, float(_reglages["fantome"]["projette"]))
 	# Il repart vers le ciel.
 	_oiseau.pose = Phenix.Pose.PLANE
 	var part := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)

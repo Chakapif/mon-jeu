@@ -84,6 +84,13 @@ func tout_effacer() -> void:
 	murs.clear()
 
 
+## Projette [param joueur] vers le haut. Posé au sol, player.gd remettrait sa
+## vitesse à zéro : on le décolle tout de suite.
+static func projeter(joueur: Node3D, vitesse: float) -> void:
+	joueur.velocity = Vector3.UP * vitesse
+	joueur.move_and_slide()
+
+
 ## Vrai si cet oiseau est occupé par une attaque qui le déplace.
 func occupe(oiseau: Node3D) -> bool:
 	return en_cours.any(func(a: Attaque) -> bool:
