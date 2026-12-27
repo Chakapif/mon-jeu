@@ -142,7 +142,9 @@ catalogue (`obj_0001`), jamais des noms : le nom se demande à
 Mémorise ce qui est équipé dans chaque emplacement. **Ne connaît aucun
 inventaire** (un PNJ n'en a pas forcément) : c'est du pur rangement.
 
-- `const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]`
+- `Equipement.emplacements()` — ceux de la carte (`data/emplacements.json`) :
+  arme, bouclier, casque et torse, ou seize avec `equipement_16`.
+- `Equipement.emplacements_pour(sorte)` — ceux qui acceptent cette sorte d'objet.
 - `equiper_objet(emplacement: String, id_objet: String) -> bool` — écrase
   l'ancien contenu de l'emplacement s'il y en avait un (il est perdu si on
   ne l'a pas récupéré avant avec `retirer_objet`).
@@ -411,6 +413,30 @@ L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
 `id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
+
+## Seize emplacements d'équipement (système `equipement_16`)
+
+Les emplacements sont dans `data/emplacements.json` : nom, sorte d'objet acceptée
+(`accepte`), colonne du profil, et au besoin `systeme` (les douze nouveaux n'existent
+que si `equipement_16` est allumé) et `pieces_du_modele` (parties du chevalier
+montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"emplacement":
+"anneau"`) ; deux emplacements l'acceptent, `anneau_1` et `anneau_2`.
+
+- `Joueur.equiper("anneau", cle)` remplit l'emplacement libre, sinon remplace le moins
+  bon. `Joueur.equiper("anneau_2", cle)` vise celui-là.
+- `pv_max` et `mana_max` (`objets.json`) s'ajoutent aux maximums, avec la rareté et le
+  niveau de l'objet. Ils ne sont pas sauvegardés : `personnage.gd` les recompte. En
+  mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
+- Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
+  bijou de vie ne protégerait de rien.
+- Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
+- Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng)` :
+  tant qu'un emplacement est vide, la protection trouvée est pour lui.
+- Système éteint, ce qui est porté aux emplacements en plus reste dans la sauvegarde,
+  sans effet.
+
+Sur la carte d'essai, un point d'armure vaut 0,2 % et non 2 % : l'armure des trois
+pièces d'avant (36 % en commun) est répartie entre dix.
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
