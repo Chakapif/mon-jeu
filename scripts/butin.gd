@@ -21,6 +21,7 @@ const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
 const LEGENDAIRE := "legendaire"  # rareté qu'on ne trouve que dans les coffres
 ## Système (data/systemes.json) : le niveau du joueur fait celui des trouvailles.
 const SYSTEME_NIVEAU := "butin_a_niveau"
+const SYSTEME_16 := "equipement_16"  # seize emplacements au lieu de quatre
 
 
 static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1) -> String:
@@ -55,12 +56,15 @@ static func nom(cle_objet: String) -> String:
 
 
 ## Ce qu'on compare entre deux objets d'un même emplacement : les dégâts d'une
-## arme, l'armure du reste. 0 pour ce qui ne s'équipe pas.
+## arme, l'armure d'une protection, la vie ou la mana d'un bijou (1 point de l'un
+## vaut 1 point de l'autre). Un même emplacement ne mélange pas armure et vie.
+## 0 pour ce qui ne s'équipe pas.
 static func force(cle_objet: String) -> int:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	if str(objet.get("emplacement", "")) == "":
 		return 0
-	return objet["degats"] if objet["emplacement"] == "arme" else objet["armure"]
+	return objet["degats"] if objet["emplacement"] == "arme" \
+		else objet["armure"] + objet["pv_max"] + objet["mana_max"]
 
 
 ## LA fonction qui crée un équipement trouvé ou reçu par [param joueur]
@@ -88,6 +92,18 @@ static func niveau_pour_battre(id: String, rarete: String, force_a_battre: int, 
 	while force(cle(id, rarete, niveau)) <= force_a_battre:
 		niveau += 1
 	return niveau
+
+
+## La protection ou le bijou à donner à la place de [param id] : tant qu'il reste
+## un emplacement pour lequel le joueur n'a rien, ce qu'il trouve est pour un de
+## ceux-là ("armures" de butin.json). Le reste passe sans changer.
+static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator) -> String:
+	var sorte := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
+	if sorte in ["", "arme"] or not Catalogue.systeme_actif(SYSTEME_16) or joueur.meilleure_force(sorte) == 0:
+		return id
+	var manquants: Array = Catalogue.reglages_butin().get("armures", []).filter(func(ligne: Dictionary) -> bool:
+		return _existe(ligne) and joueur.meilleure_force(Catalogue.obtenir_objet(ligne["objet"])["emplacement"]) == 0)
+	return str(_choisir(rng, manquants).get("objet", id))
 
 
 ## Prix d'un exemplaire, en cuivre (0 pour un objet inconnu).
