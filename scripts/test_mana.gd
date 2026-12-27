@@ -84,15 +84,14 @@ func _lancer() -> void:
 		_regen().avancer_temps(1.0 / 60.0)
 	_verifier(_perso().obtenir_mana() == 100, "rien en combat")
 	_verifier(Catalogue.obtenir_objet("potion_mana")["rend_mana"] == 200, "potion : 200")
-	# La partie enregistrée avant ce changement : 1000 au maximum, barre presque vide.
+	# Une partie d'essai enregistrée avec 3000 de mana, barre presque vide.
 	var ancienne: Dictionary = root.get_node("Joueur").vers_dictionnaire()
-	ancienne["personnage"].erase("mana_de_classe")
+	ancienne["personnage"]["mana_max"] = 3000
 	ancienne["personnage"]["mana"] = 15
 
 	print("\n-- Carte d'essai --")
 	await _ouvrir("essai")
-	_verifier(_perso().obtenir_mana_max() == 3000 and _perso().obtenir_mana() == 3000,
-		"3000 au maximum, barre pleine (%d / %d)" % [_perso().obtenir_mana(), _perso().obtenir_mana_max()])
+	_verifier(_perso().obtenir_mana_max() == 1000, "1000 au maximum (%d)" % _perso().obtenir_mana_max())
 	duree = _duree_remplissage(false)
 	_verifier(absf(duree - 20.0) < 0.1, "barre pleine hors combat en 20 s (%.2f)" % duree)
 	duree = _duree_remplissage(true)
@@ -104,8 +103,8 @@ func _lancer() -> void:
 
 	print("\n-- Partie existante --")
 	_perso().charger_dictionnaire(ancienne["personnage"])
-	_verifier(_perso().obtenir_mana_max() == 3000 and _perso().obtenir_mana() == 3000,
-		"passe à 3000, barre pleine (%d / %d)" % [_perso().obtenir_mana(), _perso().obtenir_mana_max()])
+	_verifier(_perso().obtenir_mana_max() == 1000 and _perso().obtenir_mana() == 15,
+		"maximum recalculé à 1000, 15 gardés (%d / %d)" % [_perso().obtenir_mana(), _perso().obtenir_mana_max()])
 	var reste: Dictionary = _perso().vers_dictionnaire()
 	# La classe de la carte peut remplacer un sort (« remplacements ») ; rien d'autre ne se perd.
 	var remplaces: Dictionary = Catalogue.obtenir_classe(Personnage.CLASSE_PAR_DEFAUT).get("remplacements", {})
@@ -115,7 +114,7 @@ func _lancer() -> void:
 		"niveau gardé, aucun sort perdu %s" % [perdus])
 	_perso().definir_mana(42)
 	_perso().charger_dictionnaire(_perso().vers_dictionnaire())
-	_verifier(_perso().obtenir_mana() == 42 and _perso().obtenir_mana_max() == 3000,
+	_verifier(_perso().obtenir_mana() == 42 and _perso().obtenir_mana_max() == 1000,
 		"rechargée ensuite : la mana reste ce qu'elle était")
 
 	await _ouvrir("jeu")

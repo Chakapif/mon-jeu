@@ -173,9 +173,6 @@ func _morts_a_chaque_etape() -> void:
 			_combat_dragon().cible.subir_degats(100000)
 			await _images(30)
 			_ev._sur_atterrissage()
-			await _attendre(func(): return _ev.memoire.etat.get("phase") == "combat" and not _ev._en_cours, 3000)
-			await _images(200)
-			_ev._corps_du_boss().subir_degats(100000)
 			_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 1500), quoi + " : gagnée")
 		await _mourir(quoi)
 		_au_loin()
@@ -323,10 +320,8 @@ func _tout() -> void:
 	_combat_dragon().cible.plancher = 0
 	_combat_dragon().cible.subir_degats(100000)
 	await _images(30)
+	# Le dragon vert est mort en vol : pas de dernier boss, on gagne en se posant.
 	_ev._sur_atterrissage()
-	_verifier(await _attendre(func(): return _ev.memoire.etat.get("phase") == "combat" and not _ev._en_cours, 3000), "dernier boss relevé")
-	await _images(200)
-	_ev._corps_du_boss().subir_degats(100000)
 	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 1500), "victoire")
 	await _commande("/vague stop")
 	_verifier(_acteur("IlesVolantes").is_visible_in_tree(), "après la victoire : les îles restent")
