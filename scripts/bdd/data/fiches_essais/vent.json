@@ -9,7 +9,7 @@
 		{
 			"nom": "Volume (dB)",
 			"fichier": "scripts/bdd/data/sons.json",
-			"cle": "sons.vent_vol.volume_db"
+			"cle": "evenements.vent_vol.volume_db"
 		},
 		{
 			"nom": "Activé (1) ou non (0)",

@@ -6,24 +6,96 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 
 | Essai | État |
 |---|---|
+| Animations | jouable |
+| Arc et arbalète | jouable |
+| L'arme frappe seule | jouable |
+| Barre d'objets | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Bouclier sur la touche 2 | jouable |
 | Cibler avec Tab | jouable |
+| Cible gardée à distance, dragon ciblable | jouable |
 | Cibler au clic gauche | jouable |
+| Coffres | jouable |
+| Coin d'essai | jouable |
+| Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Équipement perdu à la mort | jouable |
+| Gardiens des îles | jouable |
 | Îles volantes | jouable |
-| Mana : 3000 et remontée rapide | jouable |
+| Sensation d'impact | jouable |
+| Mana : remontée rapide | jouable |
+| Météorites de Cethiel | jouable |
+| 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
+| Niveaux perdus à la mort | jouable |
+| Rien d'invisible ne bloque | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Rachat chez les marchands | jouable |
 | Squelettes et joueur perché | en préparation |
 | Terminal de test | jouable |
 | Vagues de squelettes | jouable |
+| Vent en vol | jouable |
+| Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
+
+## Animations
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Fondus, course sans glisse, attaque en courant, gestes variés.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Courir, attaquer en courant, regarder les squelettes.
+- **Pour le mettre dans le jeu** : Mettre "animations_vivantes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Arc et arbalète
+
+**État** : jouable (suivi : [#157](https://github.com/Chakapif/mon-jeu/issues/157))
+
+Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
+
+- **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac.
+- **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis prendre un squelette pour cible ; 1 pour le tir puissant.
+- **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée du tir rapide (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Portée du tir puissant (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Dégâts du tir rapide | 25 | 25 | `scripts/bdd/data/capacites.json` |
+| Dégâts du tir puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Tirs au but avant le tir puissant (0 = éteint) | 0 | 0 | `scripts/bdd/data/capacites.json` |
+| Recharge du tir puissant (s) | 4 | 2 | `scripts/bdd/data/capacites.json` |
+| Arbalète redressée (rotation en degrés) | — | [0.0, 90.0, 0.0] | `scripts/bdd/data/objets.json` |
+
+## L'arme frappe seule
+
+**État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
+
+L'arme du héros frappe seule la cible à portée et devant lui.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : S'approcher d'un squelette et le prendre pour cible.
+- **Pour le mettre dans le jeu** : Mettre "auto_attaque_joueur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dégâts du coup au niveau 1 | 50 | 50 | `scripts/bdd/data/reglages.json` |
+| Secondes entre deux coups | 1 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Barre d'objets
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sans l'ouvrir.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.
+- **Pour le mettre dans le jeu** : Mettre "barre_objets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Couper du bois à la hache
 
@@ -49,7 +121,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup.
+Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
 
 - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
 - **Comment l'essayer** : Clic droit sur le dragon pour le désigner, puis touches 1 à 6 pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
@@ -60,8 +132,9 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 | Points de vie | 1500 | 1500 | `scripts/bdd/data/pnjs.json` |
 | Niveaux gagnés | 3 | 3 | `scripts/bdd/data/pnjs.json` |
 | Étourdissement | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | `scripts/bdd/data/pnjs.json` |
-| Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | `scripts/bdd/data/pnjs.json` |
-| Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
+| Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 3.0, "portee": 22.0, "demi_angle": 45.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
+| Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
+| Météorites | voir le fichier | voir le fichier | `scripts/bdd/data/boss_meteores.json` |
 | Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
 | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
 
@@ -94,6 +167,20 @@ Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.
 - **Comment l'essayer** : Se placer face à des squelettes et appuyer sur Tab.
 - **Pour le mettre dans le jeu** : Mettre "ciblage_tab": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Cible gardée à distance, dragon ciblable
+
+**État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
+
+La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon vert reste ciblable à portée de sort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Cibler le dragon pendant un vol de combat, puis s'éloigner.
+- **Pour le mettre dans le jeu** : Mettre "cible_libre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de Tab (m) | 0 | 60 | `scripts/bdd/data/reglages.json` |
+
 ## Cibler au clic gauche
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
@@ -104,11 +191,46 @@ Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâc
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
 - **Pour le mettre dans le jeu** : Mettre "clic_gauche_cible": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Coffres
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+Trois coffres (départ, plaine, château) : arme légendaire, lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.
+
+- **Où** : Près du départ, dans la plaine et dans la cour du château.
+- **Comment l'essayer** : S'approcher d'un coffre, puis F ou clic droit.
+- **Pour le mettre dans le jeu** : Mettre "coffres": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps de remplissage (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
+| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 30.0 }, { "categorie": "lingot", "poids": 30.0 }, { "categorie": "pieces", "poids": 20.0 }, { "categorie": "potion", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
+
+## Coin d'essai
+
+**État** : jouable (suivi : [#127](https://github.com/Chakapif/mon-jeu/issues/127))
+
+Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 pour se donner des niveaux, des objets, appeler un squelette ou allumer et éteindre chaque système (aussi avec /systeme dans le terminal).
+
+- **Où** : À quelques pas du départ, pour les mannequins.
+- **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
+- **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Dragon vert toujours ciblable
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Le dragon vert se cible et se blesse dès qu'il est à portée.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Pendant un vol de combat, viser le dragon vert.
+- **Pour le mettre dans le jeu** : Mettre "dragon_toujours_ciblable": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
 ## Dragon volant
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur.
+Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. À la manche 10 (/vague 10), il prend part à l'évènement du lac, avec le sorcier.
 
 - **Où** : Dans le ciel, partout sur la carte.
 - **Comment l'essayer** : Lever la caméra : il passe au-dessus du joueur et le suit.
@@ -131,6 +253,31 @@ Les os volent quand un squelette meurt.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Équipement perdu à la mort
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+La mort coûte l'équipement porté et celui du sac ; l'or, les potions et les quêtes restent.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Équiper un objet, puis se laisser battre.
+- **Pour le mettre dans le jeu** : Mettre "equipement_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Gardiens des îles
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont.
+
+- **Où** : Sur les îles volantes.
+- **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île.
+- **Pour le mettre dans le jeu** : Mettre "gardiens_iles": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
+| Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
 ## Îles volantes
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -146,11 +293,26 @@ Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour 
 | Hauteur à partir de laquelle un squelette renonce (m) | 0 | 5 | `scripts/bdd/data/reglages.json` |
 | Distance des squelettes à l'escalier (m, 0 = aucune) | 0 | 25 | `scripts/bdd/data/reglages.json` |
 
-## Mana : 3000 et remontée rapide
+## Sensation d'impact
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Frapper un squelette.
+- **Pour le mettre dans le jeu** : Mettre "impact": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
+| Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
+
+## Mana : remontée rapide
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
-Plus de mana, qui remonte bien plus vite, même en combat.
+Le mana remonte bien plus vite, même en combat, et la potion en rend davantage.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Lancer des sorts et regarder la barre de mana remonter.
@@ -158,11 +320,45 @@ Plus de mana, qui remonte bien plus vite, même en combat.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Mana au maximum | 1000 | 3000 | `scripts/bdd/data/classes.json` |
+| Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
 | Mana rendue par la potion | 200 | 600 | `scripts/bdd/data/objets.json` |
 | Texte de la potion | Rend 200 points de mana. | Rend 600 points de mana. | `scripts/bdd/data/objets.json` |
+
+## Météorites de Cethiel
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.
+
+- **Où** : Contre Cethiel, au bord du lac.
+- **Comment l'essayer** : Attaquer Cethiel et sortir des zones rouges.
+- **Pour le mettre dans le jeu** : Mettre "meteores_boss": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Une attaque sur | 4 | 4 | `scripts/bdd/data/boss_meteores.json` |
+| Météorites | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
+| Rayon d'une zone (m) | 3 | 3 | `scripts/bdd/data/boss_meteores.json` |
+| Temps pour s'écarter (s) | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
+
+## 1000 points de vie et de mana
+
+**État** : jouable (suivi : [#47](https://github.com/Chakapif/mon-jeu/issues/47))
+
+1000 de vie et de mana au niveau 1, +100 à chaque niveau, et des dégâts +10 % par niveau.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Gagner un niveau et regarder les barres et les dégâts.
+- **Pour le mettre dans le jeu** : Reporter les champs de la classe mj de scripts/bdd/data/essai/classes.json dans scripts/bdd/data/classes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Points de vie au niveau 1 | 100 | 1000 | `scripts/bdd/data/classes.json` |
+| Vie gagnée par niveau | — | 100 | `scripts/bdd/data/classes.json` |
+| Mana gagné par niveau | — | 100 | `scripts/bdd/data/classes.json` |
+| Dégâts gagnés par niveau | — | 0.1 | `scripts/bdd/data/classes.json` |
 
 ## Mort du héros
 
@@ -173,6 +369,30 @@ Le héros tombe, l'écran s'assombrit, puis il revient.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se laisser battre par des squelettes.
 - **Pour le mettre dans le jeu** : Mettre "mort_animee": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Niveaux perdus à la mort
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+La mort ramène au niveau 1.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Monter d'un niveau, puis se laisser battre.
+- **Pour le mettre dans le jeu** : Mettre "niveaux_perdus_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Rien d'invisible ne bloque
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Les troncs bloquent à leur taille affichée, le petit décor se franchit et le héros glisse au lieu de se figer.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Courir en forêt et sur les pentes.
+- **Pour le mettre dans le jeu** : Mettre obstacles_visibles à 1 dans scripts/bdd/data/reglages.json et l'enlever de essai/reglages.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
 
 ## Porte du château dégagée
 
@@ -281,6 +501,35 @@ Des vagues de plus en plus grosses, à la demande.
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
+
+## Vent en vol
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+Le bruit du vent accompagne le vol plané.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Prendre un tremplin.
+- **Pour le mettre dans le jeu** : Mettre vent_vol à 1 dans scripts/bdd/data/reglages.json et l'enlever de essai/reglages.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Volume (dB) | -6 | -6 | `scripts/bdd/data/sons.json` |
+| Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Vie des boss selon le niveau
+
+**État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
+
+La vie des boss et des monstres suit le niveau et l'arme, pour que les combats gardent leur durée.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents.
+- **Pour le mettre dans le jeu** : Mettre "vie_selon_niveau": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durée visée contre Cethiel (s) | 120 | 120 | `scripts/bdd/data/vie_selon_niveau.json` |
 
 ## Déplacement plus rapide
 

@@ -1,10 +1,10 @@
 {
 	"id": "armes_a_distance",
 	"nom": "Arc et arbalète",
-	"description": "Avec un arc ou une arbalète en main, les touches 1 et 2 tirent jusqu'à 40 m au lieu de frapper. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.",
+	"description": "Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.",
 	"ou": "Partout sur la carte d'essai. Les deux armes sont dans le sac.",
 	"lieu": null,
-	"comment": "Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis viser un squelette et appuyer sur 1 ou 2.",
+	"comment": "Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis prendre un squelette pour cible ; 1 pour le tir puissant.",
 	"reglages": [
 		{
 			"nom": "Portée du tir rapide (m)",
