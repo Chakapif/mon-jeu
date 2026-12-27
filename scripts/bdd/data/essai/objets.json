@@ -1,4 +1,10 @@
 [
-	{ "id": "potion_mana", "rend_mana": 600, "description": "Rend 600 points de mana." },
-	{ "id": "arbalete", "rotation_degres": [0, 90, 0] }
+	{ "id": "potion_mana", "rend_mana_part": 0.3, "icone": "res://assets/icones/objets/potion_mana.svg", "description": "Rend 30 % du mana maximum." },
+	{ "id": "arbalete", "rotation_degres": [0, 90, 0], "degats": 10 },
+	{ "id": "potion_vie", "rend_pv_part": 0.3, "icone": "res://assets/icones/objets/potion_vie.svg", "description": "Rend 30 % des points de vie maximum." },
+	{ "id": "hache", "degats": 10 },
+	{ "id": "dague", "degats": 10 },
+	{ "id": "arc", "degats": 10 },
+	{ "id": "baton", "degats": 10 },
+	{ "id": "bouclier_rond", "armure": 7 }
 ]

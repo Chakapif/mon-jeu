@@ -177,9 +177,9 @@ static func reglages_animation() -> Dictionary:
 	return _reglages_animation
 
 
-# Les squelettes seulement : un boss ou une créature neutre garde ses gestes.
+# Les squelettes seulement : ces clips n'ont aucun sens sur un autre corps.
 func _variete() -> Dictionary:
-	if donnees.get("attitude", "") != "hostile" \
+	if donnees.get("famille", "") != "squelette" \
 			or not Catalogue.systeme_actif("animations_vivantes"):
 		return {}
 	var reglages: Dictionary = reglages_animation().get("squelettes", {})
