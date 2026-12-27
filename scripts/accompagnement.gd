@@ -18,6 +18,7 @@ extends Node
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Dialogue := preload("res://scripts/dialogue.gd")
 
 enum Etat { A_SA_PLACE, REJOINT, RENTRE }
 
@@ -139,7 +140,14 @@ func _rejoindre(joueur: CharacterBody3D, delta: float) -> Vector3:
 		_se_tourner(ecart, delta)
 		return Vector3.ZERO
 	_marche = true
-	return _vers(joueur.global_position, delta)
+	var direction := _vers(joueur.global_position, delta)
+	# Le joueur est hors des chemins (rocher, buisson) : assez près pour se parler,
+	# il n'ira pas plus loin et il n'est pas bloqué.
+	if direction == Vector3.ZERO and not _chemin.is_empty() and distance < Dialogue.PORTEE:
+		_cherche_a_avancer = false
+		_au_chargement = false
+		_se_tourner(ecart, delta)
+	return direction
 
 
 func _rentrer(joueur: CharacterBody3D, delta: float) -> Vector3:
@@ -206,7 +214,8 @@ func _reapparaitre(joueur: CharacterBody3D) -> void:
 # Le sol au bout du chemin qui va du joueur vers [param souhait], ou null.
 func _place_libre(joueur: CharacterBody3D, souhait: Vector3, distance: float):
 	var trajet: PackedVector3Array = _navigation.chemin(joueur.global_position, souhait)
-	if trajet.size() < 2 or absf(trajet[0].y - joueur.global_position.y) > ECART_HAUTEUR:
+	if trajet.size() < 2 or absf(trajet[0].y - joueur.global_position.y) > ECART_HAUTEUR \
+			or _a_plat(trajet[0] - joueur.global_position).length() > Dialogue.PORTEE:
 		return null
 	var longueur := 0.0
 	for i in trajet.size() - 1:
