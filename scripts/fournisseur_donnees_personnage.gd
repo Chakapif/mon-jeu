@@ -59,6 +59,10 @@ extends RefCounted
 ##      "etat" est une chaîne libre pour l'instant (ex. "en cours",
 ##      "terminée", "échouée").
 ##
+## Facultatif : obtenir_totaux() -> Dictionary, une ligne de plus dans le Profil
+##      { "facteur_degats": float, "bonus_degats": int,
+##        "armure": int, "reduction": float (0 à 1) }
+##
 ## Les implémentations ci-dessous ne font qu'affirmer le contrat : elles
 ## signalent une erreur si on les appelle telles quelles (pour repérer vite
 ## un oubli d'implémentation), plutôt que de renvoyer silencieusement du vide.
