@@ -42,6 +42,10 @@ extends Node
 ## Les modules se trouvent entre eux via Debug.module("log"),
 ## Debug.module("bench"), Debug.module("agent") (renvoie null si absent).
 
+## Émis une fois par ligne « [categorie] message » du fichier de partie, sans le bruit
+## (touches, contacts, images par seconde). noter() l'émet même sans --debug.
+signal ligne_notee(texte: String)
+
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_COMBAT := "res://scripts/debug_combat.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
@@ -113,19 +117,19 @@ func est_actif() -> bool:
 # --- Fichier de partie -------------------------------------------------------
 
 ## Écrit une ligne [INFO] dans le fichier de partie (partie_*.log). Sans --debug,
-## ne fait rien.
+## rien ne s'écrit ; le signal ligne_notee part quand même.
 ##     get_node("/root/Debug").noter("vagues", "vague 3 finie")
 func noter(categorie: String, message: String) -> void:
 	if module("log") != null:
-		module("log").info(categorie, message)
+		module("log").info(categorie, message)  # il émet aussi
+	else:
+		ligne_notee.emit("[%s] %s" % [categorie, message])
 
 
 ## Un objet qui entre, sort ou change de place. [param cle] : voir butin.gd.
 ##     get_node("/root/Debug").noter_objet("jeté", cle, quantite)
 ##     -> [INFO] [butin] jeté : epee:rare (Épée) ×1
 func noter_objet(quoi: String, cle: String, quantite := 1, suite := "", categorie := "butin") -> void:
-	if module("log") == null:
-		return
 	noter(categorie, "%s : %s (%s) ×%d%s" % [quoi, cle, Catalogue.obtenir_objet(cle).get("nom", "?"),
 		quantite, "" if suite == "" else ", " + suite])
 
