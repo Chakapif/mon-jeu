@@ -90,7 +90,7 @@ Grille de 201 × 201 sommets tous les 2,5 m, eau à −0,6 m, lac autour de (100
 
 ### scenes/chateau.tscn (15 StaticBody3D)
 
-**Enceinte 1.7a (12 StaticBody3D) — NE PAS TOUCHER :**
+**Enceinte 1.7a (12 StaticBody3D) — positions à ne pas toucher :**
 | Nœud | Position | Rot Y |
 |---|---|---|
 | Corner_NW | (60, 0, -30) | 180° |
@@ -106,14 +106,14 @@ Grille de 201 × 201 sommets tous les 2,5 m, eau à −0,6 m, lac autour de (100
 | Mur_Ouest | (60, 0, 10) | 90° |
 | Porte_Ouest | (60, 0, -10) | 90° |
 
-Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 20×11.52×5.34 m. Ouverture collision porte : **3.4 m** (z ∈ [−11.7, −8.3]). Emprise extérieure : **67.56 × 67.56 m** (x 56.22→123.78, z −33.78→33.78). Cour intérieure ≈ x ∈ [62.67, 117.33], z ∈ [−27.33, 27.33].
+Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakapif`) : formes simples de Godot (boîtes et cylindres), pas la taille totale du modèle, qui déborde en haut. Courtines : 1,88 m d'épaisseur (z ±0,94), contreforts 3,25 m de côté. Ouverture de la porte : **3,0 m** (z ∈ [−11,5, −8,5]). Cour intérieure : x ∈ [60,94, 119,06], z ∈ [−29,06, 29,06], hors contreforts.
 
-**Objets 1.7b (3 StaticBody3D) — NE PAS TOUCHER :**
-| Nœud | Position | Dimensions | Mesh offset Y | Collision |
-|---|---|---|---|---|
-| Donjon (castle) | (105, 0, 0) | 18.05 × 25.33 × 18.52 m | 0.25685 | BoxShape3D 18.05×25.33×18.52, centre (0, 12.66, -0.24) |
-| Tour_Guet (watchtower) | (70, 0, 16) | 9.71 × 19.78 × 17.13 m | 0.25685 | BoxShape3D 9.71×19.78×17.13, centre (0.08, 9.89, -0.23) |
-| Puits (well) | (70, 0, -20) | 10.18 × 7.37 × 10.18 m | 0.01796 | CylinderShape3D r=5.09, h=7.37, centre (0, 3.68, 0) |
+**Objets 1.7b (3 StaticBody3D) — positions à ne pas toucher :**
+| Nœud | Position | Mesh offset Y | Collisions |
+|---|---|---|---|
+| Donjon (castle) | (105, 0, 0) | 0.25685 | socle 13,14 m, corps 12,2 m, 4 tourelles, perron, entrée, parties hautes en surplomb |
+| Tour_Guet (watchtower) | (70, 0, 16) | 0.25685 | 2 cylindres (rayons 4,3 et 4,77, centre à z −4,03), porche, entrée |
+| Puits (well) | (70, 0, -20) | 0.01796 | 2 cylindres (rayons 2,22 et 3,03), 2 montants |
 
 ### Décors et forêts
 - `decors.tscn` : 6 décors autour du spawn (2 arbres à l'échelle ×2, 2 rochers et 2 buissons).
