@@ -11,6 +11,7 @@ extends Node
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const HACHE := "hache_bucheron"
 const BUCHE := "buche"
 const ANIMATION := "1H_Melee_Attack_Chop"
@@ -318,7 +319,7 @@ func _montrer_hache(chevalier: Node3D) -> void:
 	attache.name = "HacheBucheron"
 	attache.bone_name = "handslot.r"
 	squelettes[0].add_child(attache)
-	attache.add_child((load(Catalogue.obtenir_objet(HACHE)["modele"]) as PackedScene).instantiate())
+	attache.add_child(ArmeEnMain.modele(Catalogue.obtenir_objet(HACHE)))
 	_hache = attache
 
 
