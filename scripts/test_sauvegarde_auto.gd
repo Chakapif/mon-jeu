@@ -163,8 +163,10 @@ func _tester_quitter_et_relancer() -> void:
 		"--", "--carte=essai", "--sauvegarde=" + ProjectSettings.globalize_path(CHEMIN),
 	], sortie, true)
 	var apres: Dictionary = _lire().get("joueur", {})
+	var sac: Dictionary = apres.get("inventaire", {}).duplicate()
+	sac.erase("hache_bucheron")  # la carte d'essai, relancée ici, la donne
 	_verifier(
-		code == 0 and apres.get("inventaire") == avant["inventaire"]
+		code == 0 and sac == avant["inventaire"]
 		and apres["personnage"]["niveau"] == avant["personnage"]["niveau"]
 		and apres["personnage"]["equipement"] == avant["personnage"]["equipement"],
 		"relancé dans un autre processus : mêmes niveau, sac, équipement"

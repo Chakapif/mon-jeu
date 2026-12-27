@@ -360,4 +360,5 @@ Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
 nombre de coups, bûches selon la hauteur, chute, fumée et repousse se règlent
 dans `data/bois.json` ; le prix de la bûche (en cuivre) est sa `valeur` dans
 `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
-ne sont pas sauvegardés (le bois, si). Valeurs provisoires.
+ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
+allumé sur la seule carte d’essai (`data/essai/systemes.json`).
