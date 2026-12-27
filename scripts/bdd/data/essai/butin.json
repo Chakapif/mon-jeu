@@ -9,6 +9,8 @@
 	"armures": [
 		{"objet": "casque", "poids": 1},
 		{"objet": "cuirasse", "poids": 1},
+		{"objet": "cape_elfe", "poids": 1},
+		{"objet": "robe_magicien", "poids": 1},
 		{"objet": "bouclier_rond", "poids": 0.5},
 		{"objet": "ecu", "poids": 0.5}
 	]
