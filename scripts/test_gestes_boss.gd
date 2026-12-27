@@ -8,7 +8,16 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CHEMIN := "user://test_gestes_boss.json"
 const POTION := "potion_vie"
 
+
+class Journal extends Node:
+	var lignes: Array = []
+
+	func info(categorie: String, message: String) -> void:
+		lignes.append("[%s] %s" % [categorie, message])
+
+
 var _echecs := 0
+var _journal := Journal.new()
 var _donnees: Node
 var _sauvegarde: Node
 var _joueur: CharacterBody3D
@@ -60,6 +69,7 @@ func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
 	_sauvegarde = root.get_node("Sauvegarde")
 	_nettoyer()
+	root.add_child(_journal)
 
 	print("\n-- Carte de jeu : éteint --")
 	await _ouvrir("jeu")
@@ -78,8 +88,11 @@ func _lancer() -> void:
 	_verifier(_geste("bascule").contains("/vague stop") and not _gestes.en_cours(), "refusé pendant les vagues")
 	_donnees.vague = 0
 
+	root.get_node("Debug")._modules["log"] = _journal
 	for nom in _gestes.disponibles():
 		await _essayer(nom)
+	root.get_node("Debug")._modules.erase("log")
+	_journal.free()
 	await _fermer_en_plein_essai()
 	_sauvegarde.actif = false
 	_nettoyer()
@@ -164,6 +177,9 @@ func _essayer(nom: String) -> void:
 	_sauvegarde.demander_sauvegarde()
 	await _images(3)
 	_verifier(_position_ecrite().distance_to(ici) < 0.3, "la sauvegarde remarche, au sol")
+	var lignes: Array = _journal.lignes.filter(func(l: String) -> bool: return l.begins_with("[gestes] %s : " % nom))
+	_verifier(lignes[0].ends_with("lancé") and lignes[-1].contains("fini")
+		and lignes.any(func(l: String) -> bool: return l.contains("Tu es mort")), "le journal raconte l'essai (%d lignes)" % lignes.size())
 
 
 func _fermer_en_plein_essai() -> void:
