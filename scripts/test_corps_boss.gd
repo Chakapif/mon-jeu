@@ -34,6 +34,7 @@ func _lancer() -> void:
 	_ev.fichier_memoire = FICHIER
 	root.add_child(_carte)
 	current_scene = _carte
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	await _images(60)
 	_joueur = get_first_node_in_group("joueur")
 	_butin = _carte.find_child("ButinJoueur", true, false)

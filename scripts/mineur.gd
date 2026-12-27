@@ -32,6 +32,7 @@ func _init() -> void:
 	debut_du_nom = Arbres.ROCHER
 	nom_en_main = "Pioche"
 	recolte = "pierre(s)"
+	verbe = "miné"
 	bruits = {"coup": "coup_de_pioche", "fin": "rocher_casse"}
 	refus = {
 		"outil": "Il faut une pioche pour miner un rocher",

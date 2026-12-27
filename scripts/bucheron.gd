@@ -37,6 +37,7 @@ var ressource := BUCHE
 var debut_du_nom := Arbres.ARBRE  # ce qu'il sait travailler
 var nom_en_main := "HacheBucheron"
 var recolte := "bûche(s)"
+var verbe := "coupé"  # dans le fichier de partie
 var bruits := {"coup": "coupe_bois", "fin": "arbre_tombe"}
 var refus := {
 	"outil": "Il faut une hache pour couper un arbre",
@@ -340,6 +341,7 @@ func _donner(buches: int) -> void:
 	else:
 		_messages.message("+%d %s" % [pris, recolte], couleurs["message"])
 	if pris > 0:
+		get_node("/root/Debug").noter_objet(verbe, ressource, pris)
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 

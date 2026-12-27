@@ -4,7 +4,7 @@ Icônes de [game-icons.net](https://game-icons.net), sous licence
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) : chaque auteur doit être cité,
 y compris dans le jeu distribué.
 
-**Icons made by Lorc, Delapouite, Faithtoken, Willdabeast and Carl Olsen.**
+**Icons made by Lorc, Delapouite, Faithtoken, Willdabeast, Carl Olsen, Skoll, Lucas and Irongamer.**
 
 Modification apportée : le carré noir de fond a été retiré (dessin blanc sur fond transparent).
 
@@ -23,10 +23,13 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/bois.svg` | [wood-pile](https://game-icons.net/1x1/delapouite/wood-pile.html) | Delapouite |
 | `objets/botte.svg` | [leather-boot](https://game-icons.net/1x1/lorc/leather-boot.html) | Lorc |
 | `objets/bouclier.svg` | [round-shield](https://game-icons.net/1x1/willdabeast/round-shield.html) | Willdabeast |
+| `objets/brassards.svg` | [bracer](https://game-icons.net/1x1/delapouite/bracer.html) | Delapouite |
 | `objets/cape.svg` | [cape](https://game-icons.net/1x1/delapouite/cape.html) | Delapouite |
 | `objets/casque.svg` | [light-helm](https://game-icons.net/1x1/delapouite/light-helm.html) | Delapouite |
+| `objets/ceinture.svg` | [belt](https://game-icons.net/1x1/lucasms/belt.html) | Lucas |
 | `objets/cuirasse.svg` | [breastplate](https://game-icons.net/1x1/lorc/breastplate.html) | Lorc |
 | `objets/dague.svg` | [plain-dagger](https://game-icons.net/1x1/lorc/plain-dagger.html) | Lorc |
+| `objets/epaulieres.svg` | [pauldrons](https://game-icons.net/1x1/skoll/pauldrons.html) | Skoll |
 | `objets/epee.svg` | [broadsword](https://game-icons.net/1x1/lorc/broadsword.html) | Lorc |
 | `objets/fiole.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) | Lorc |
 | `objets/gant.svg` | [gauntlet](https://game-icons.net/1x1/delapouite/gauntlet.html) | Delapouite |
@@ -37,6 +40,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/pierre.svg` | [stone-pile](https://game-icons.net/1x1/delapouite/stone-pile.html) | Delapouite |
 | `objets/pioche.svg` | [mining](https://game-icons.net/1x1/lorc/mining.html) | Lorc |
 | `objets/herbe.svg` | [herbs-bundle](https://game-icons.net/1x1/delapouite/herbs-bundle.html) | Delapouite |
+| `objets/jambieres.svg` | [armored-pants](https://game-icons.net/1x1/irongamer/armored-pants.html) | Irongamer |
 | `objets/lance.svg` | [spear-hook](https://game-icons.net/1x1/lorc/spear-hook.html) | Lorc |
 | `objets/masse.svg` | [flanged-mace](https://game-icons.net/1x1/delapouite/flanged-mace.html) | Delapouite |
 | `objets/minerai.svg` | [ore](https://game-icons.net/1x1/faithtoken/ore.html) | Faithtoken |

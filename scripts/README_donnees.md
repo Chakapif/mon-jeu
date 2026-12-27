@@ -173,7 +173,9 @@ type `quete` n'y entre pas ; un objet absent du catalogue y reste sans se perdre
 Mémorise ce qui est équipé dans chaque emplacement. **Ne connaît aucun
 inventaire** (un PNJ n'en a pas forcément) : c'est du pur rangement.
 
-- `const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]`
+- `Equipement.emplacements()` — ceux de la carte (`data/emplacements.json`) :
+  arme, bouclier, casque et torse, ou seize avec `equipement_16`.
+- `Equipement.emplacements_pour(sorte)` — ceux qui acceptent cette sorte d'objet.
 - `equiper_objet(emplacement: String, id_objet: String) -> bool` — écrase
   l'ancien contenu de l'emplacement s'il y en avait un (il est perdu si on
   ne l'a pas récupéré avant avec `retirer_objet`).
@@ -445,8 +447,18 @@ effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
 communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
 au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
-liste survit à une partie perdue ; là où la mort coûte l'équipement, elle perd
-le sien (`perdre_l_equipement`). Allumé sur la seule carte d'essai.
+liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'essai.
+
+## La mort (systèmes `mort_animee` et `tout_perdu_a_la_mort`)
+
+`retour_au_spawn.gd` joue la scène : chute, noir, « Tu es mort », retour au
+départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
+`Sauvegarde.perdre_la_partie(depart)` écrit une partie neuve dès la mort, puis
+`recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
+jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
+restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
+mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
+plus doux, sont éteints partout.
 
 ## Niveau du butin (système `butin_a_niveau`)
 
@@ -474,6 +486,30 @@ même liste : les six armes, autant de chaque, sans la recopier.
 `toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
 nommé est allumé. C'est là qu'on retrouve une hache de
 bûcheron ou une pioche perdue.
+
+## Seize emplacements d'équipement (système `equipement_16`)
+
+Les emplacements sont dans `data/emplacements.json` : nom, sorte d'objet acceptée
+(`accepte`), colonne du profil, et au besoin `systeme` (les douze nouveaux n'existent
+que si `equipement_16` est allumé) et `pieces_du_modele` (parties du chevalier
+montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"emplacement":
+"anneau"`) ; deux emplacements l'acceptent, `anneau_1` et `anneau_2`.
+
+- `Joueur.equiper("anneau", cle)` remplit l'emplacement libre, sinon remplace le moins
+  bon. `Joueur.equiper("anneau_2", cle)` vise celui-là.
+- `pv_max` et `mana_max` (`objets.json`) s'ajoutent aux maximums, avec la rareté et le
+  niveau de l'objet. Ils ne sont pas sauvegardés : `personnage.gd` les recompte. En
+  mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
+- Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
+  bijou de vie ne protégerait de rien.
+- Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
+- Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng)` :
+  tant qu'un emplacement est vide, la protection trouvée est pour lui.
+- Système éteint, ce qui est porté aux emplacements en plus reste dans la sauvegarde,
+  sans effet.
+
+Sur la carte d'essai, un point d'armure vaut 0,2 % et non 2 % : l'armure des trois
+pièces d'avant (36 % en commun) est répartie entre dix.
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 

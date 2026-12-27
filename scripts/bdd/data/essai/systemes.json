@@ -7,9 +7,9 @@
 	"rachat_marchand": true,
 	"suivi_quetes": true,
 	"butin_a_niveau": true,
+	"equipement_16": true,
 	"clic_gauche_cible": true,
-	"niveaux_perdus_a_la_mort": true,
-	"equipement_perdu_a_la_mort": true,
+	"tout_perdu_a_la_mort": true,
 	"terminal": true,
 	"vagues": true,
 	"ciblage_tab": true,
@@ -26,5 +26,6 @@
 	"animations_vivantes": true,
 	"impact": true,
 	"curseur": true,
-	"donjon_ouvert": true
+	"donjon_ouvert": true,
+	"tour_ouverte": true
 }

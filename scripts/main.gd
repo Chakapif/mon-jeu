@@ -51,6 +51,8 @@ func _ready() -> void:
 		add_child(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
+	if Catalogue.systeme_actif("tour_ouverte"):
+		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()
@@ -83,9 +85,11 @@ func _ready() -> void:
 	add_child(MenuPause.new(carte))
 
 
-# Le terminal est posé à la racine : il part avec la carte.
+# Le terminal est posé à la racine : il part avec la carte. Pas quand elle se
+# recharge : une phrase en train d'être écrite serait perdue.
 func _exit_tree() -> void:
-	get_node("/root/Debug").regler_terminal(false)
+	if not get_node("/root/Sauvegarde").rechargement:
+		get_node("/root/Debug").regler_terminal(false)
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

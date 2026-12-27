@@ -1,0 +1,14 @@
+{
+	"id": "tout_perdu",
+	"nom": "Tout perdu à la mort",
+	"description": "La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'objets, de quêtes ni de réputation, marchand remis à neuf. La carte aussi repart de zéro. Seul reste le contenu du coffre personnel.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Monter d'un niveau, ramasser de l'or, puis se laisser battre.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Mettre \"tout_perdu_a_la_mort\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "tout_perdu_a_la_mort"
+}
