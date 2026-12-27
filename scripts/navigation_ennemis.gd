@@ -10,6 +10,7 @@ extends Node
 ## fait en tâche de fond ; tant qu'il n'est pas fini, chemin() renvoie un tableau
 ## vide et l'ennemi va tout droit.
 
+const Calques := preload("res://scripts/calques.gd")
 const NOM := "NavigationEnnemis"
 ## Taille des cases du calcul, en mètres. Plus petit = plus précis mais plus long.
 const CASE := 0.5
@@ -57,7 +58,7 @@ func _ready() -> void:
 	_maillage.agent_max_climb = 0.5
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	_maillage.geometry_collision_mask = 1  # décors et terrain, pas les ennemis
+	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
 
 	# Une carte à part : ses cases n'ont pas à suivre les réglages du projet.
 	_carte = NavigationServer3D.map_create()

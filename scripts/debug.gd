@@ -23,6 +23,7 @@ extends Node
 ## Arguments reconnus (OS.get_cmdline_user_args : après "-- " en lancement
 ## depuis l'éditeur, ou en arguments directs d'un export / binaire headless) :
 ##   --debug                 active ce bootstrap (sinon : rien ne se passe)
+##   --terminal              terminal de test en jeu (terminal_test.gd)
 ##   --bench                 instancie scripts/bench.gd
 ##   --agent-port=NNNN       instancie scripts/debug_agent.gd (le module lit
 ##                            lui-même ce port ; défaut 7777 s'il est absent)
@@ -39,6 +40,7 @@ extends Node
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
 const CHEMIN_AGENT := "res://scripts/debug_agent.gd"
+const CHEMIN_TERMINAL := "res://scripts/terminal_test.gd"
 
 var _actif := false
 var _modules: Dictionary = {}
@@ -46,6 +48,9 @@ var _modules: Dictionary = {}
 
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
+	# Indépendant de --debug. Posé à la racine : voir terminal_test.gd.
+	if arguments.has("--terminal"):
+		get_tree().root.add_child.call_deferred(load(CHEMIN_TERMINAL).new())
 	if not arguments.has("--debug"):
 		# Inerte par défaut : aucun autre traitement, aucun coût.
 		return
