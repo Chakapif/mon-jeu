@@ -37,7 +37,6 @@ func _lancer() -> void:
 	await _tester_chemins_vers([_au(270, 2.0, 0.0), _au(300, 2.0, SOMMET - SOL_TOUR)])
 	await _tester_ennemi_dehors([["dans la salle", _au(270, 2.0, 0.1)], ["dans l'escalier", _sur_marche(500, 2.4)]], Vector3(8, 0.1, 7), Vector3(24, 0.1, -4))
 	await _tester_places(6, 0.7, [30.0, 17.5, 11.0, 6.0, 3.3], AXE)
-	await _tester_envol(ouvert.get_node("Haut/Tremplin"), _au(150, 2.0, SOMMET - SOL_TOUR))
 	_finir()
 
 
@@ -79,7 +78,7 @@ func _tester_montee() -> void:
 	_verifier(lu["arrive"] and _local().y < 0.5, "du sommet à la cour en %.1f s" % (lu["images"] / 60.0))
 	_verifier(lu["en_l_air"] <= 10, "il garde les pieds sur les marches (%d image(s) en l'air sur %d)" % [lu["en_l_air"], lu["images"]])
 	_noter_camera("en descendant", lu)
-	# Le sommet : un sol plat, assez grand pour un canon et le héros.
+	# Le sommet : un sol plat, où le héros a sa place autour du canon.
 	var espace := _joueur.get_world_3d().direct_space_state
 	var libres := 0
 	for angle in range(150, 400, 10):
@@ -88,4 +87,4 @@ func _tester_montee() -> void:
 			var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 2.0, ou + Vector3.DOWN, 1))
 			if not touche.is_empty() and absf(touche["position"].y - ou.y) < 0.05:
 				libres += 1
-	_verifier(libres >= 85, "sommet plat : %d points sur 125 à la même hauteur" % libres)
+	_verifier(libres >= 55, "sommet plat : %d points sur 125 restent libres autour du canon" % libres)

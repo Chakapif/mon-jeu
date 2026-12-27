@@ -1,14 +1,14 @@
 {
 	"id": "tour_ouverte",
 	"nom": "Tour de guet ouverte, on monte au sommet",
-	"description": "La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part en vol plané.",
+	"description": "La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.",
 	"ou": "Au sud-ouest de la cour du château, la tour ronde.",
 	"lieu": [
 		70,
 		0.5,
 		26
 	],
-	"comment": "F devant la porte, entrer, prendre l'escalier par la droite. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.",
+	"comment": "F devant la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.",
 	"reglages": [
 		{
 			"nom": "Ouverture de la porte (degrés)",
