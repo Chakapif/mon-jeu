@@ -1,0 +1,25 @@
+{
+	"id": "gardiens_iles",
+	"nom": "Gardiens des îles",
+	"description": "Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont.",
+	"ou": "Sur les îles volantes.",
+	"lieu": null,
+	"comment": "Monter l'escalier des îles et avancer d'île en île.",
+	"reglages": [
+		{
+			"nom": "Arrivée du monstre (s)",
+			"fichier": "scripts/bdd/data/gardiens_iles.json",
+			"cle": "arrivee_s"
+		},
+		{
+			"nom": "Durée visée d'un combat (s)",
+			"fichier": "scripts/bdd/data/gardiens_iles.json",
+			"cle": "combat_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Mettre \"gardiens_iles\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "gardiens_iles"
+}
