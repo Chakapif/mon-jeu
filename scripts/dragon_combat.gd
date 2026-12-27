@@ -349,7 +349,7 @@ func _attaquer(delta: float) -> void:
 		_mordre(face, fiche)
 	else:
 		_cracher(face, fiche)
-	_attente_geste = float(fiche["intervalle_s"]) - annonce
+	_attente_geste = AutoAttaque.intervalle(fiche) - annonce
 	_geste = ""
 	_lueur.visible = false
 
