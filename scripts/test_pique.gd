@@ -7,6 +7,7 @@ extends "res://scripts/test_donjon_ouvert.gd"
 const CIEL := Vector3(-60.0, 90.0, 60.0)
 const PLEIN_PIQUE := -55.0  # degrés du regard
 const PLEINE_REMONTEE := 20.0
+const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 
 var _vol: Node3D
 var _barre: ProgressBar
@@ -77,6 +78,9 @@ func _tester_pique() -> void:
 	await _images(60)
 	_verifier(is_equal_approx(_joueur.velocity.y, -4.0) and _vol.jauge() == 0.0, "regarder vers le bas sans avancer ne pique pas")
 	_verifier(_barre.visible and _barre.value == 0.0, "en vol : la jauge se voit, vide")
+	var mana: Control = _barre.get_node("../BarreMana")
+	_verifier(_barre.get_global_rect().position.y >= mana.get_global_rect().end.y
+		and _barre.get_global_rect().end.y <= SuiviQuetes.PLACE.y, "elle tient entre la mana et le suivi des quêtes (%s)" % _barre.get_global_rect())
 	var vents := _vol.get_children().filter(func(n: Node) -> bool: return n is AudioStreamPlayer3D)
 	var souffle: float = vents[0].volume_db if vents.size() == 1 else INF
 	await _en_vol(CIEL, -20.0)
