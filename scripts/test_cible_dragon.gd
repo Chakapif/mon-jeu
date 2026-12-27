@@ -51,6 +51,9 @@ func _lancer() -> void:
 func _cycle() -> void:
 	_ciblage.choisir(_dragon.cible)
 	_attaques.lancer_pique()
+	await _attendre(1.5)
+	# Hors de la zone rouge : mourir rechargerait la carte.
+	_joueur.global_position = _attaques._sol(_joueur.global_position + Vector3(14.0, 20.0, 0.0))
 	var perdue := 0
 	var au_sol := false
 	for i in 40:

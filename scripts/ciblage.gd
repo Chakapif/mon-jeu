@@ -126,7 +126,8 @@ func _candidats() -> Array:
 				e.global_position + buste, e))
 	liste.sort_custom(func(a, b):
 		# Le dragon volant passe après les ennemis au sol.
-		if a.is_in_group("dragons_volants") != b.is_in_group("dragons_volants"):
+		if Catalogue.systeme_actif("cible_libre") \
+				and a.is_in_group("dragons_volants") != b.is_in_group("dragons_volants"):
 			return b.is_in_group("dragons_volants")
 		if _attaque(a) != _attaque(b):
 			return _attaque(a)
