@@ -405,3 +405,7 @@ Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 et les murs du château. Les deux fichiers sont écrits par
 `outils/deplacer_ennemis.gd`, à relancer après `placer_ennemis.gd` (les noms
 `PosteNNN` suivent l'ordre de `postes_ennemis.json`).
+
+Une carte peut aussi grossir les groupes : `renforts_ennemis.json` (vide) et sa
+différence dans `jeanzantest/`, écrits par `outils/renforcer_les_groupes.gd`, à
+relancer en dernier.

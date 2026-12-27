@@ -20,6 +20,7 @@ scenes/
   accueil.tscn       démarrage : choix de la carte
   main.tscn          carte de jeu
   essai.tscn         carte d'essai, héritée de main.tscn
+  jeanzantest.tscn   les styles du game designer, héritée de essai.tscn
   essais/            les essais, un par scène (LISEZMOI.md)
   player.tscn        chevalier, caméra, combat, cible
   ennemi.tscn, pnj.tscn, pnj_amical.tscn
@@ -40,7 +41,7 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 
 ### Cartes
 
-`accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) ou la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil.
+`accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`) ou Jeanzantest (`jeanzantest.tscn`, qui hérite de la carte d'essai). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil.
 
 ### Carte d'essai : ce qu'elle a en plus
 
@@ -59,6 +60,21 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
+
+### Jeanzantest : chevalier, elfe et magicien ([#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes : `styles` et `ameliorations`. Ses réglages sont dans `scripts/bdd/data/jeanzantest/`, appliqués par-dessus ceux de l'essai (`"reglages": "essai+jeanzantest"` dans `cartes.gd`). Chiffres provisoires dans `styles.json`, `ameliorations.json` et `capacites.json`.
+
+- `styles.gd` : la tenue du torse fait le style, l'arme fait les coups. Tout se déduit de ce qu'on porte ; `valeur()` donne un chiffre avec tenue et cartes, `barre()` les six touches.
+- `pouvoirs.gd`, `ultimes.gd`, `hache_volante.gd` : coups en éventail, charge, téléportation, bouclier magique, jauge et coups ultimes. Posés sous `CombatJoueur` seulement si `styles` est allumé.
+- La charge fait 14 m en 0,5 s, montées comprises, et passe devant un coup en cours ; `elan_charge.gd` en donne l'allure (corps penché, poussière, image qui s'ouvre).
+- Sauter évite les zones au sol des dragons : au-dessus de 2,5 m (un double saut), ni le piqué du dragon vert, ni ses flaques, ni les météorites de Cethiel ne touchent (`hauteur_des_zones_m` dans `styles.json`). Le mur de feu, la foudre et les autres attaques, si.
+- Squelettes plus nombreux : groupes de 3 à 5, 165 au lieu de 80 (`renforts_ennemis.json`, écrit par `outils/renforcer_les_groupes.gd`). Plus durs : vie et dégâts suivent le niveau du héros, jamais son arme, et sont fixés à l'apparition (`ennemis` dans `styles.json`).
+- `ameliorations.gd`, `ecran_choix.gd` : une carte tous les `niveaux_par_choix` niveaux. Une carte d'un autre style dort, elle n'est pas perdue.
+- `tenues.gd`, `recompense_quete.gd` : trouver sa tenue, récompense de Maëlle.
+- `apparence_heros.gd` : le héros prend l'allure de sa tenue ; le squelette et les animations restent ceux de `Knight.glb`.
+- Seul l'arc tire sans appuyer (`armes_automatiques`). La vie du dragon ne suit plus l'arme : bien s'équiper raccourcit le combat.
+- Pour essayer, dans le terminal : `/style guerrier`, `/style elfe legendaire`, `/style mage`, `/ulti`, `/vague 10`.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
@@ -81,7 +97,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 ### Ennemis
 
 - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
-- 80 au total : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
+- 80 au total (165 sur Jeanzantest) : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.
 
@@ -103,7 +119,7 @@ Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles 
 
 ### Sauvegarde, butin, marchand
 
-- `sauvegarde.gd` écrit tout seul un fichier par carte : `user://sauvegarde_jeu.json` (jeu) et `user://sauvegarde.json` (essai, la partie d'avant les deux cartes) ; coupée en `--headless` et avec `--scenario=`.
+- `sauvegarde.gd` écrit tout seul un fichier par carte : `user://sauvegarde_jeu.json` (jeu), `user://sauvegarde.json` (essai, la partie d'avant les deux cartes) et `user://sauvegarde_jeanzantest.json` ; coupée en `--headless` et avec `--scenario=`.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`.
 - Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).
@@ -215,6 +231,8 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 ## Outils de debug
 
 Inactifs sans `--debug` : journal, pilotage du jeu et banc d'essai. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
+
+Toujours écrites au journal normal de Godot, les lignes `[partie]` : les étapes du dragon, et chaque objet gagné ou perdu avec d'où il vient (`journal_objets.gd`).
 
 ## Tenir ce fichier à jour
 
