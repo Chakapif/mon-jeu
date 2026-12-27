@@ -96,6 +96,9 @@ const SAUVEGARDE_MAX_MS := 100
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
 
+## Émis quand la partie vient d'être écrite (exemplaires.gd s'écrit avec elle).
+signal partie_ecrite
+
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
 
@@ -507,7 +510,10 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
 		partie["au_sol"] = au_sol
-	return _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie})
+	if not _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie}):
+		return false
+	partie_ecrite.emit()
+	return true
 
 
 func _compte_a_ecrire() -> Dictionary:

@@ -17,6 +17,7 @@ var _echecs := 0
 var _journal: Node
 var _debug: Node
 var _lues := 0  # lignes du fichier déjà comparées
+var _numero_d_objet := RegEx.create_from_string("(#\\d+)+(?= \\()")
 var _joueur: Node
 var _sac: Inventaire
 var _epee := ""
@@ -75,14 +76,15 @@ func _verifier(condition: bool, intitule: String) -> void:
 	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
 
 
-# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure.
+# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure, ni
+# le numéro des objets (carte d'essai : « epee:rare#104 (Épée) ») : test_exemplaires.gd.
 func _nouvelles() -> Array:
 	var toutes := FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false)
 	var suivies: Array = []
 	for ligne in toutes.slice(_lues):
 		var texte := ligne.get_slice("[INFO] ", 1) if "[INFO] " in ligne else ""
 		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)):
-			suivies.append(texte)
+			suivies.append(_numero_d_objet.sub(texte, "", true))
 	_lues = toutes.size()
 	return suivies
 

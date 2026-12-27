@@ -27,6 +27,7 @@ func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	get_node("/root/Exemplaires").ouvrir(carte)
 
 
 func _ready() -> void:
@@ -85,6 +86,7 @@ func _ready() -> void:
 # Le terminal est posé à la racine : il part avec la carte.
 func _exit_tree() -> void:
 	get_node("/root/Debug").regler_terminal(false)
+	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

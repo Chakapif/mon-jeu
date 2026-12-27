@@ -125,7 +125,11 @@ func meilleure_force(sorte: String) -> int:
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
 ## et repart avec ce qu'a un joueur neuf. Or, consommables et quêtes restent.
 func perdre_l_equipement() -> void:
+	var ventes := marchand.rachats
 	marchand.oublier_l_equipement()
+	for vente: Dictionary in ventes:
+		if not marchand.rachats.has(vente):
+			_noter("perdu", vente["cle"], vente["quantite"], "n'est plus à racheter")
 	for emplacement in personnage.equipement.vers_dictionnaire():
 		_noter("perdu", personnage.equipement.retirer_objet(emplacement))
 	var sac := inventaire.vers_dictionnaire()
@@ -136,17 +140,19 @@ func perdre_l_equipement() -> void:
 	var neuf: Node = (get_script() as GDScript).new()
 	for emplacement: String in neuf.personnage.equipement.vers_dictionnaire():
 		personnage.equipement.equiper_objet(emplacement, neuf.personnage.equipement.obtenir(emplacement))
+		_noter("reçu", personnage.equipement.obtenir(emplacement), 1, "équipement de départ")
 	var depart: Dictionary = neuf.inventaire.vers_dictionnaire()
 	for id_objet: String in depart:
 		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
 			inventaire.ajouter(id_objet, depart[id_objet])
+			_noter("reçu", id_objet, depart[id_objet], "équipement de départ")
 	neuf.free()
 
 
 # Fichier de partie. Les exemplaires des tests, hors de l'arbre, n'y écrivent pas.
-func _noter(quoi: String, cle: String, quantite := 1) -> void:
+func _noter(quoi: String, cle: String, quantite := 1, suite := "") -> void:
 	if cle != "" and is_inside_tree():
-		get_node("/root/Debug").noter_objet(quoi, cle, quantite)
+		get_node("/root/Debug").noter_objet(quoi, cle, quantite, suite)
 
 
 ## Écrit dans le fichier de partie tout ce qu'il a, juste avant qu'il le perde.

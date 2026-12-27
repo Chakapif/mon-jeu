@@ -15,7 +15,7 @@ Ce fichier décrit la branche `main`.
 ## Arborescence
 
 ```
-project.godot        table d'entrées ; autoloads Debug, Joueur, Sauvegarde, Sons
+project.godot        table d'entrées ; autoloads Debug, Joueur, Sauvegarde, Sons, Exemplaires
 scenes/
   accueil.tscn       démarrage : choix de la carte
   main.tscn          carte de jeu
@@ -126,6 +126,7 @@ Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles 
 - Sac et coffre personnel : deux `Inventaire`, montrés par `grille_sac.gd` (glisser-déposer de Godot). Le coffre (`coffre_personnel.gd`, `fenetre_coffre.gd`) vit dans la partie `compte` de la sauvegarde : il survit à une partie effacée ([détail](./scripts/README_donnees.md)).
 - Objets jetés : `Sauvegarde.au_sol`, dans la partie, écrite avec le sac. `objets_au_sol.gd` hérite de `butin_joueur.gd` pour le ramassage.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`. Un objet se note `epee`, `epee:rare` ou `epee:rare:25` (niveau 25). Pour donner un équipement au joueur : `Butin.creer_objet(joueur, id, rarete)`.
+- Un numéro par objet (carte d'essai, `numeros_d_objets`) : `exemplaires.gd` suit chaque objet qui ne s'empile pas, dans un registre à côté de la sauvegarde. Il lit les quantités, ne les change jamais. Tout nouveau mouvement d'objet appelle `Debug.noter_objet` ([détail](./scripts/README_donnees.md)).
 - Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).
 
