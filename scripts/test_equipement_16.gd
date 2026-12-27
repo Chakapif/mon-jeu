@@ -206,7 +206,9 @@ func _tester_butin() -> void:
 			var avant: int = joueur.meilleure_force(sorte)
 			joueur.inventaire.ajouter(cle)
 			joueur.equiper(sorte, cle)
-			if Butin.force(cle) <= avant or joueur.inventaire.possede(cle):
+			# Pas mieux n'est permis que si seul un légendaire le serait (voir butin.gd).
+			var epique := Butin.cle(Butin.objet_possede(cle)["id"], "epique", p.obtenir_niveau())
+			if Butin.force(cle) <= avant and Butin.force(epique) > avant or Butin.force(cle) > avant and joueur.inventaire.possede(cle):
 				pires += 1
 		combats.append(n)
 		plafonds.append(p.reduction_armure())
@@ -219,7 +221,7 @@ func _tester_butin() -> void:
 	print("        armure alors : −%d %% en médiane, −%d %% au plus" % [
 		roundi(plafonds[PARTIES / 2] * 100), roundi(plafonds[-1] * 100)])
 	_verifier(moyenne <= COMBATS_MAX, "16 emplacements remplis en %.0f combats en moyenne" % moyenne)
-	_verifier(pires == 0, "chaque trouvaille est meilleure que ce qu'elle remplace")
+	_verifier(pires == 0, "chaque trouvaille est meilleure que ce qu'elle remplace, sauf si seul un légendaire le peut")
 	_verifier(plafonds[0] > 0.0 and plafonds[PARTIES / 2] < 0.7, "le plafond d'armure n'est pas atteint d'emblée")
 
 	# Les coffres aussi.

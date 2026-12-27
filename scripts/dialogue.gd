@@ -294,7 +294,7 @@ func _montrer_le_choix() -> void:
 	for cle: String in joueur.quetes.objets_au_choix(_quete):
 		# Au niveau du joueur, comme tout ce qu'il trouve : il voit ce qu'il aura.
 		var objet := Butin.objet_possede(cle)
-		var bouton := _bouton_objet(Butin.creer_objet(joueur, objet["id"], objet["rarete"]))
+		var bouton := _bouton_objet(Butin.au_niveau(joueur, objet["id"], objet["rarete"]))
 		bouton.button_group = groupe
 		bouton.toggled.connect(func(_enfonce: bool) -> void: _actualiser_prendre())
 		grille_choix.add_child(bouton)
