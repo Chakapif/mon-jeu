@@ -1,10 +1,10 @@
 {
 	"id": "armes_a_distance",
 	"nom": "Arc et arbalète",
-	"description": "Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.",
+	"description": "Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.",
 	"ou": "Partout sur la carte d'essai. Les deux armes sont dans le sac.",
 	"lieu": null,
-	"comment": "Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis prendre un squelette pour cible ; 1 pour le tir puissant.",
+	"comment": "Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.",
 	"reglages": [
 		{
 			"nom": "Portée du tir rapide (m)",

@@ -383,7 +383,8 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée
 d'une case est remplacée par celle qui la « remplace » (`tir_rapide`,
 `tir_puissant`) ; sur la carte d'essai, `1` donne le tir puissant et l'attaque
-automatique devient le tir simple. Sa `tenue` passe par `changer_de_tenue` de
+automatique devient le tir simple (rythme : `auto_attaque_intervalle_distance_s`
+dans `reglages.json`). Sa `tenue` passe par `changer_de_tenue` de
 `animation_chevalier.gd`, seul endroit qui choisit l'animation selon l'arme.
 `repos` et `haut` sont la pose basse, sans combat ; `visee` la remplace pendant
 un `tir` et `duree_visee` secondes après (`animations.json`). Un PNJ, lui, reste
