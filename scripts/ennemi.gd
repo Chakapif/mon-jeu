@@ -51,6 +51,9 @@ const Butin := preload("res://scripts/butin.gd")
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
+# Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
+const ECART_VOISINS := 1.0
+
 # Même règle que le joueur (player.gd) : course et recul sont à leur cadence
 # normale à ces vitesses (m/s), accélèrent au-delà, sans dépasser CADENCE_MAX.
 const ALLURE_COURSE := 3.5
@@ -108,6 +111,11 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("ennemis")
 	super()
+	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
+	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
+		if autre != self and autre is PhysicsBody3D:
+			add_collision_exception_with(autre)
+			(autre as PhysicsBody3D).add_collision_exception_with(self)
 	if donnees["attitude"] != "hostile":
 		push_warning("ennemi.gd : '%s' n'est pas hostile dans le catalogue" % id_pnj)
 	pv_max = donnees["points_de_vie"]
@@ -207,6 +215,8 @@ func _physics_process(delta: float) -> void:
 				if _reaction <= 0.0:
 					_changer_etat(Etat.POURSUITE)
 
+	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
+		_s_ecarter(_joueur.global_position - global_position)
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
@@ -222,6 +232,28 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	velocity.x = direction.x * vitesse
 	velocity.z = direction.z * vitesse
 	_regarder(direction)
+
+
+## Les ennemis se traversent : ceux de derrière atteignent toujours le joueur.
+## Pour ne pas s'empiler, chacun glisse à côté de ses voisins, autour du joueur,
+## sans s'en éloigner.
+func _s_ecarter(vers_joueur: Vector3) -> void:
+	var poussee := Vector3.ZERO
+	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if voisin == self or not voisin.est_vivant():
+			continue
+		var ecart := global_position - voisin.global_position
+		ecart.y = 0.0
+		var distance := ecart.length()
+		if distance >= ECART_VOISINS:
+			continue
+		if distance < 0.01:  # exactement l'un sur l'autre
+			ecart = Vector3.RIGHT.rotated(Vector3.UP, float(get_instance_id() % 628) / 100.0)
+		poussee += ecart.normalized() * (1.0 - distance / ECART_VOISINS)
+	var travers := Vector3(-vers_joueur.z, 0.0, vers_joueur.x).normalized()
+	var glisse := travers * clampf(poussee.dot(travers), -1.0, 1.0) * vitesse * 0.4
+	velocity.x += glisse.x
+	velocity.z += glisse.z
 
 
 func _rentrer(delta: float, du_poste: float) -> void:
