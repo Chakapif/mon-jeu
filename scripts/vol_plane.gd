@@ -6,8 +6,9 @@ extends Node3D
 ## actif() est vrai, player.gd lui laisse tout le déplacement (avancer()).
 ##
 ## Montée droite vers le haut, puis vol plané : vitesse constante, perte
-## d'altitude régulière. La direction suit les touches de course, ou la caméra
-## si aucune n'est tenue. Le vol finit en touchant le sol, un toit, l'eau ou un
+## d'altitude régulière. La direction suit les touches de course, ou le cap du
+## héros si aucune n'est tenue : on dirige avec le clic droit ou A/D, et le clic
+## gauche regarde autour sans dévier, comme à pied. Le vol finit en touchant le sol, un toit, l'eau ou un
 ## obstacle de face, avec la touche de saut, à la mort, ou si le joueur est
 ## déplacé (partie chargée, retour au départ). Ensuite la chute est normale.
 ##
@@ -68,8 +69,7 @@ func decoller() -> void:
 	_chute_surveillee = false
 	_joueur.velocity = Vector3(0.0,
 		sqrt(2.0 * _joueur.gravite * reglages["hauteur_saut"]), 0.0)
-	var devant := -_camera().global_basis.z
-	_cap = atan2(devant.x, devant.z)
+	_cap = _joueur.cap
 	_derniere_position = _joueur.global_position
 	point_de_depart = _joueur.global_position
 	_jouer_clip()
@@ -106,7 +106,7 @@ func avancer(delta: float) -> void:
 	var devant := Vector3(sin(_cap), 0.0, cos(_cap))
 
 	if etat == Etat.MONTEE:
-		var touches := _direction_des_touches() * float(reglages["vitesse_montee"])
+		var touches: Vector3 = _joueur.direction_demandee() * float(reglages["vitesse_montee"])
 		_joueur.velocity = Vector3(touches.x,
 			_joueur.velocity.y - _joueur.gravite * delta, touches.z)
 		if _joueur.velocity.y <= 0.0:
@@ -164,25 +164,9 @@ func _process(delta: float) -> void:
 	_recul = recul
 
 
-func _camera() -> Camera3D:
-	return _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D/Camera3D")
-
-
-# Les touches de course, rapportées à la caméra ; nulle si aucune n'est tenue.
-func _direction_des_touches() -> Vector3:
-	var base := _camera().global_basis
-	var devant := Vector3(-base.z.x, 0.0, -base.z.z).normalized()
-	var droite := Vector3(base.x.x, 0.0, base.x.z).normalized()
-	return (devant * Input.get_axis("reculer", "avancer")
-		+ droite * Input.get_axis("pas_gauche", "pas_droite")).normalized()
-
-
 func _direction_voulue() -> Vector3:
-	var touches := _direction_des_touches()
-	if touches != Vector3.ZERO:
-		return touches
-	var devant := -_camera().global_basis.z
-	return Vector3(devant.x, 0.0, devant.z).normalized()
+	var touches: Vector3 = _joueur.direction_demandee()
+	return touches if touches != Vector3.ZERO else _joueur.devant()
 
 
 func _dans_l_eau() -> bool:
