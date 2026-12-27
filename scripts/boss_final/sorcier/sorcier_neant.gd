@@ -389,7 +389,7 @@ func se_coucher() -> void:
 	_temps = reglages["a_terre"]["duree_s"]
 	_cap_couche = apparence.rotation.y
 	jouer("Death")
-	examen.ouvrir(self, _temps)
+	examen.ouvrir(self, _temps, ReglagesBossFinal.SORCIER)
 	noter("à terre")
 	a_terre.emit()
 
