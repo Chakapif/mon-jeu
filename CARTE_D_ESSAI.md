@@ -13,6 +13,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Bouclier sur la touche 2 | jouable |
+| Butin à ton niveau | jouable |
 | Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
@@ -35,6 +36,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rien d'invisible ne bloque | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
+| Potions | jouable |
 | Rachat chez les marchands | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Squelettes et joueur perché | en préparation |
@@ -163,6 +165,29 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 | Coût en mana | 10 | 10 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) | 5 | 5 | `scripts/bdd/data/capacites.json` |
 
+## Butin à ton niveau
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+
+- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
+- **Comment l'essayer** : Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.
+- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts de l'arc | 9 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts de l'arbalète | 11 | 10 | `scripts/bdd/data/objets.json` |
+| Armure du bouclier rond | 4 | 7 | `scripts/bdd/data/objets.json` |
+| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
+| Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+| Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 0.5 }, { "objet": "ecu", "poids": 0.5 }] | `scripts/bdd/data/butin.json` |
+
 ## Cascades
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -215,7 +240,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Trois coffres (départ, plaine, château) : arme légendaire, lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.
+Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement de rareté tirée au sort (25 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.
 
 - **Où** : Près du départ, dans la plaine et dans la cour du château.
 - **Comment l'essayer** : S'approcher d'un coffre, puis F ou clic droit.
@@ -224,7 +249,9 @@ Trois coffres (départ, plaine, château) : arme légendaire, lingot d'or, pièc
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Temps de remplissage (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
-| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 30.0 }, { "categorie": "lingot", "poids": 30.0 }, { "categorie": "pieces", "poids": 20.0 }, { "categorie": "potion", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
+| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 25.0 }, { "categorie": "lingot", "poids": 30.0 }, { "categorie": "pieces", "poids": 20.0 }, { "categorie": "potion", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
+| Armes légendaires possibles | ["epee", "hache", "dague"] | ["epee", "hache", "dague", "baton", "arc", "arbalete"] | `scripts/bdd/data/coffres.json` |
+| Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | `scripts/bdd/data/coffres.json` |
 
 ## Coin d'essai
 
@@ -291,7 +318,7 @@ Les os volent quand un squelette meurt.
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
-La mort coûte l'équipement porté et celui du sac ; l'or, les potions et les quêtes restent.
+La mort coûte l'équipement porté, celui du sac et celui à racheter chez le marchand ; l'or, les potions et les quêtes restent.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Équiper un objet, puis se laisser battre.
@@ -346,19 +373,17 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
-Le mana remonte bien plus vite, même en combat, et la potion en rend davantage.
+Le mana remonte bien plus vite, même en combat.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Lancer des sorts et regarder la barre de mana remonter.
-- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ (classes.json, reglages.json, objets.json) dans les fichiers communs, puis les enlever de essai/.
+- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ (classes.json, reglages.json) dans les fichiers communs, puis les enlever de essai/.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
-| Mana rendue par la potion | 200 | 600 | `scripts/bdd/data/objets.json` |
-| Texte de la potion | Rend 200 points de mana. | Rend 600 points de mana. | `scripts/bdd/data/objets.json` |
 
 ## Météorites de Cethiel
 
@@ -484,6 +509,26 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Délai avant l'impact (s) : foudre | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
 | Durée du geste (s) : foudre | 0.8 | 0.2 | `scripts/bdd/data/capacites.json` |
 | Annulée en bougeant : foudre | — | true | `scripts/bdd/data/capacites.json` |
+
+## Potions
+
+**État** : jouable (suivi : [#188](https://github.com/Chakapif/mon-jeu/issues/188))
+
+La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximum. Après une potion, il faut attendre 10 secondes avant la suivante, quelle qu'elle soit.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Perdre de la vie, puis boire depuis le sac (clic droit) ou la barre d'objets : le voile montre l'attente.
+- **Pour le mettre dans le jeu** : Reporter les lignes des deux potions de scripts/bdd/data/essai/objets.json dans objets.json, et attente_potion_s de essai/butin.json dans butin.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Attente entre deux potions (s, 0 : aucune) | 0 | 10 | `scripts/bdd/data/butin.json` |
+| Vie rendue (part du maximum) | — | 0.3 | `scripts/bdd/data/objets.json` |
+| Mana rendue (part du maximum) | — | 0.3 | `scripts/bdd/data/objets.json` |
+| Texte de la potion de vie | Rend 50 points de vie. | Rend 30 % des points de vie maximum. | `scripts/bdd/data/objets.json` |
+| Texte de la potion de mana | Rend 200 points de mana. | Rend 30 % du mana maximum. | `scripts/bdd/data/objets.json` |
+| Image de la potion de vie | res://assets/icones/objets/potion.svg | res://assets/icones/objets/potion_vie.svg | `scripts/bdd/data/objets.json` |
+| Image de la potion de mana | res://assets/icones/objets/fiole.svg | res://assets/icones/objets/potion_mana.svg | `scripts/bdd/data/objets.json` |
 
 ## Rachat chez les marchands
 

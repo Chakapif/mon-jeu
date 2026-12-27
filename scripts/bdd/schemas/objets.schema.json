@@ -54,6 +54,12 @@
    "rend_pv": {
     "type": "integer"
    },
+   "rend_pv_part": {
+    "type": "number"
+   },
+   "rend_mana_part": {
+    "type": "number"
+   },
    "rend_mana": {
     "type": "integer"
    },
