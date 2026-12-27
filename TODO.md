@@ -19,7 +19,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
 - [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
 - [ ] Carte d'essai : Cethiel (griffes, étourdissement, reste-t-il au sol sans se coincer ?)
-- [ ] Qualité des objets sur le profil et dans le sac : lisible ?
+- [ ] Profil (`C`) : la qualité et les effets de chaque objet, la ligne du total (dégâts, armure) : lisible ? Pareil pour la qualité dans le sac
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
@@ -39,6 +39,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
+- [ ] Carte d'essai : clic gauche pour choisir, clic droit pour attaquer, tir automatique toutes les 2 s : naturel ? (#157, #213)
 - [ ] Carte d'essai : mort : retour au niveau 1 sans équipement, trop dur ?
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? Plus aucun monstre une fois le dragon volant vaincu ?
 - [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
