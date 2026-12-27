@@ -381,11 +381,14 @@ func _tester_carte_essai() -> void:
 			noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in 30:
 		await physics_frame
-	# Sur cette carte, elles attendent l'évènement, loin sous le sol.
-	if not _iles.presentes:
-		_iles.faire_surgir()
-		while not _iles.presentes:
-			await physics_frame
+	# Sur cette carte, elles attendent l'évènement, loin sous le sol : on les
+	# construit, puis on les met à leur place comme lui.
+	_iles.faire_surgir()
+	while not _iles.presentes:
+		await physics_frame
+	var evenement := _scene.find_child("EvenementManche", true, false)
+	evenement.set_process(false)
+	evenement._presenter("iles", true)
 	# On mesure le chemin, pas les combats : sans les gardiens, les ponts sont ouverts.
 	var gardiens := get_first_node_in_group("gardiens_iles")
 	if gardiens != null:
