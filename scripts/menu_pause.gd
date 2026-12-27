@@ -99,8 +99,7 @@ func _libre() -> bool:
 	var grande_carte := monde.get_node_or_null("Carte")
 	var boutique := monde.get_node_or_null("Boutique")
 	var ciblage := monde.get_node_or_null("Player/Ciblage")
-	return not (get_tree().get_node_count_in_group(&"fenetres_ouvertes") > 0
-		or (hud != null and hud.panneau_ouvert != null)
+	return not ((hud != null and hud.panneau_ouvert != null)
 		or (dialogue != null and dialogue.est_ouvert())
 		or (grande_carte != null and grande_carte.est_ouverte())
 		or (boutique != null and boutique.est_ouvert())
