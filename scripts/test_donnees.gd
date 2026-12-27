@@ -542,7 +542,8 @@ func _tester_noms_affiches() -> void:
 
 	hud._ouvrir_panneau(hud.panneau_profil)
 	await process_frame
-	var lignes: Array = hud.liste_equipement_profil.get_children().map(func(e): return e.text)
+	var lignes: Array = hud.liste_equipement_profil.get_children().map(
+		func(e): return e.get_child(1).text.get_slice("\n", 0))
 	_verifier(lignes.has("Casque : " + casque), "profil : %s" % [lignes])
 	hud.free()
 	joueur.free()

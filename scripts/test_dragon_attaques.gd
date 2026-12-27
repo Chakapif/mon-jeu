@@ -154,7 +154,7 @@ func _pique() -> void:
 	var corps: Vector3 = _dragon.corps().global_position
 	var vise: Vector3 = _attaques.zone_centre + Vector3.UP * _dragon.hauteur_posee()
 	_verifier(corps.distance_to(vise) < 0.1, "le corps est posé au centre de la zone")
-	_pas(1.5)
+	_pas(_attaques.reglages["pique"]["au_sol_s"])
 	_verifier(not _attaques.est_au_sol(), "il redécolle après %.1f s au sol"
 			% _attaques.reglages["pique"]["au_sol_s"])
 	_pas(2.2)
