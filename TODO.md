@@ -34,6 +34,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
+- [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
 - [ ] Carte d'essai : mort : retour au niveau 1 sans équipement, trop dur ?
