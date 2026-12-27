@@ -229,21 +229,36 @@ func utiliser(cle: String) -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-# Les objets d'un système à essayer sont donnés d'emblée (data/butin.json).
+# Les objets d'un système à essayer sont donnés d'emblée (data/butin.json), une
+# fois par partie : vendus, jetés ou rangés, ils ne reviennent pas.
 func _fournir() -> void:
 	var fournis: Dictionary = Catalogue.reglages_butin().get("fournis", {})
+	var ancienne: bool = _donnees.cadeaux == null
 	for systeme in fournis:
 		if not Catalogue.systeme_actif(systeme):
 			continue
-		for id in fournis[systeme]:
-			if not _possede(id) and _donnees.inventaire.ramasser(id):
+		if _donnees.cadeaux == null:
+			_donnees.cadeaux = []
+		for id: String in fournis[systeme]:
+			if _donnees.cadeaux.has(id):
+				continue
+			# Sac plein : rien n'est noté, il viendra au prochain chargement.
+			if not _est_quelque_part(id, ancienne):
+				if not _donnees.inventaire.ramasser(id):
+					continue
 				get_node("/root/Debug").noter_objet("reçu", id, 1, "donné au départ")
+			_donnees.cadeaux.append(id)
 
 
-# Dans le sac ou en main, quelle que soit sa rareté.
-func _possede(id: String) -> bool:
+# Dans le sac, porté ou au sol, quels que soient sa rareté et son niveau. Au coffre
+# seulement pour une sauvegarde d'avant la note : sinon il vient d'une autre partie.
+func _est_quelque_part(id: String, coffre_aussi: bool) -> bool:
+	var sauvegarde := get_node("/root/Sauvegarde")
 	var cles: Array = _donnees.inventaire.vers_dictionnaire().keys()
-	cles.append(_donnees.personnage.equipement.obtenir("arme"))
+	cles.append_array(_donnees.personnage.equipement.vers_dictionnaire().values())
+	cles.append_array(sauvegarde.au_sol.map(func(fiche: Dictionary) -> String: return fiche["cle"]))
+	if coffre_aussi:
+		cles.append_array(sauvegarde.coffre.vers_dictionnaire().keys())
 	return cles.any(func(c: String) -> bool: return c.get_slice(":", 0) == id)
 
 

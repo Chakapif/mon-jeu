@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/Assets/gltf/torch_mounted.gltf.glb" id="12_torch_mounted"]
 [ext_resource type="PackedScene" path="res://scenes/effets/flamme_torche.tscn" id="13_flamme_torche"]
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/Assets/gltf/banner_patternA_blue.gltf.glb" id="14_banner_patternA_blue"]
+[ext_resource type="PackedScene" path="res://scenes/porte_battante.tscn" id="15_porte_battante"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_Sol"]
 size = Vector3(12, 0.77, 12)
@@ -45,12 +46,6 @@ size = Vector3(0.4, 4.04, 0.42)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_EmbrasureDroite"]
 size = Vector3(0.4, 4.04, 0.42)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_BattantGauche"]
-size = Vector3(1.47, 4.04, 0.39)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_BattantDroit"]
-size = Vector3(1.47, 4.04, 0.39)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_Plafond"]
 size = Vector3(9.48, 0.3, 11.78)
@@ -108,6 +103,7 @@ points = PackedVector3Array(-5.84, 11.96, -3.2, -5.84, 13.26, -3.2, -5.84, 11.96
 
 [node name="DonjonOuvert" type="Node3D"]
 script = ExtResource("script")
+orientation_degres = -90.0
 ouvertures = Array[AABB]([AABB(-6, -0.5, -6, 12, 12.65, 12), AABB(-1.47, 0.97, 5.9, 2.94, 4.03, 0.3), AABB(-1.5, 0.97, 6.2, 3, 4.33, 0.19), AABB(-5.84, 12.1, -3.2, 2.25, 0.2, 5.2)])
 poteaux = Array[AABB]([AABB(-1.7, -0.1, 0.35, 0.4, 3.05, 0.4), AABB(1.3, -0.1, 0.35, 0.4, 3.05, 0.4), AABB(-1.7, -0.1, 2.35, 0.4, 1.68, 0.4), AABB(1.3, -0.1, 2.35, 0.4, 1.68, 0.4), AABB(-1.7, -0.1, 4.35, 0.4, 0.3, 0.4), AABB(1.3, -0.1, 4.35, 0.4, 0.3, 0.4)])
 abris = Array[AABB]([AABB(-6.1, 0.5, -6.1, 12.2, 11.5, 12.2), AABB(-8.6, 12, -8.6, 17.2, 14, 17.2)])
@@ -184,12 +180,6 @@ transform = Transform3D(1.575, 0, 0, 0, 1.47, 0, 0, 0, 0.2, -6.09, 0.96, 5.99)
 
 [node name="SudDroite" parent="Salle/Murs" instance=ExtResource("4_wall_half")]
 transform = Transform3D(1.575, 0, 0, 0, 1.47, 0, 0, 0, 0.2, 2.94, 0.96, 5.99)
-
-[node name="BattantDroit" type="MeshInstance3D" parent="Salle/Murs"]
-transform = Transform3D(0.731, 0, -0.0523, 0, 1.47, 0, 0.0768, 0, 0.4973, 1.63, 0.96, 5.42)
-
-[node name="BattantGauche" type="MeshInstance3D" parent="Salle/Murs"]
-transform = Transform3D(-0.731, 0, -0.0523, 0, 1.47, 0, 0.0768, 0, -0.4973, -1.63, 0.96, 5.42)
 
 [node name="Embrasure1" parent="Salle/Murs" instance=ExtResource("1_floor_foundation_allsides")]
 transform = Transform3D(0.1818, 0, 0, 0, 1.4256, 0, 0, 0, 0.2, 1.67, 0.8544, 6.2)
@@ -374,6 +364,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.75, 0.76, -6.27)
 [node name="Banniere2" parent="Salle/Decor" instance=ExtResource("14_banner_patternA_blue")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 0.76, -6.27)
 
+[node name="PorteBattante" parent="." instance=ExtResource("15_porte_battante")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 5.58)
+ouverture = Vector2(2.94, 4.04)
+deux_battants = true
+ouverte = true
+angle_degres = 172.0
+epaisseur = 0.5
+
 [node name="PlaceCoffrePersonnel" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, -4.7)
 gizmo_extents = 1.0
@@ -419,14 +417,6 @@ shape = SubResource("BoxShape3D_EmbrasureGauche")
 [node name="EmbrasureDroite" type="CollisionShape3D" parent="Corps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.67, 2.98, 6.21)
 shape = SubResource("BoxShape3D_EmbrasureDroite")
-
-[node name="BattantGauche" type="CollisionShape3D" parent="Corps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.235, 2.98, 5.495)
-shape = SubResource("BoxShape3D_BattantGauche")
-
-[node name="BattantDroit" type="CollisionShape3D" parent="Corps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.235, 2.98, 5.495)
-shape = SubResource("BoxShape3D_BattantDroit")
 
 [node name="Plafond" type="CollisionShape3D" parent="Corps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 12.01, 0)

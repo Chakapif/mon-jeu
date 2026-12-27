@@ -30,14 +30,14 @@ func _verifier(condition: bool, texte: String) -> void:
 	print(("[OK]    " if condition else "[ECHEC] ") + texte)
 
 
-func _ouvrir(carte: String) -> void:
+func _ouvrir(carte: String, batiment := "Donjon") -> void:
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"] and i > 10:
 			break
 	_joueur = current_scene.get_node("Player")
-	_donjon = current_scene.get_node("Chateau/Donjon")
+	_donjon = current_scene.get_node("Chateau/" + batiment)
 	_bras = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D")
 	root.get_node("Joueur").personnage.invulnerable = true
 	for i in 10:
@@ -59,25 +59,85 @@ func _lancer() -> void:
 	if ouvert == null:
 		quit(1)
 		return
-	# Rien ne doit attaquer ni pousser le joueur pendant les mesures.
+	_calmer()
+	var vers_l_entree := _donjon.global_basis.z
+	_verifier(vers_l_entree.dot(Vector3.LEFT) > 0.99, "la porte regarde l'entrée du château")
+
+	await _tester_porte(ouvert.get_node("PorteBattante"), 3.5)
+	await _tester_trajets()
+	await _tester_coffre(ouvert)
+	_tester_reprise([["salle", _monde(0, SOL, 0)], ["volée", _monde(0, 7.05, -4.74)], ["estrade", _monde(-1, ESTRADE, 4.8)]])
+	await _tester_chemins_vers([_monde(0, SOL, 0), _monde(-1, ESTRADE, 4.8)])
+	await _tester_ennemi_dehors([["dans la salle", _monde(0, SOL + 0.05, 0)], ["sur la première volée", _monde(4.74, 3.4, 0)]],
+		Vector3(0, 0.1, 16), Vector3(0, 0.1, 27))
+	await _tester_places(7, 0.8, [30.0, 11.8, 4.5])
+	await _tester_envol(ouvert.get_node("Haut/Tremplin"), _monde(-1.5, ESTRADE + 0.05, 4.8))
+	_finir()
+
+
+# Rien ne doit attaquer ni pousser le joueur pendant les mesures.
+func _calmer() -> void:
 	for noeud: String in ["BulleEnnemis", "Vagues"]:
 		current_scene.get_node(noeud).process_mode = Node.PROCESS_MODE_DISABLED
 	current_scene.get_node("Essais/EvenementManche").process_mode = Node.PROCESS_MODE_DISABLED
 	current_scene.get_node("Essais/DragonVolant").process_mode = Node.PROCESS_MODE_DISABLED
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
-	var vers_l_entree := _donjon.global_basis.z
-	_verifier(vers_l_entree.dot(Vector3.LEFT) > 0.99, "la porte regarde l'entrée du château")
 
-	await _tester_trajets()
-	await _tester_coffre(ouvert)
-	_tester_sauvegarde()
-	await _tester_chemins()
-	await _tester_squelette()
-	await _tester_coince()
-	await _tester_tremplin(ouvert)
+
+func _finir() -> void:
 	print("\n=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
+
+
+## F ouvre et referme ; fermée, on ne passe pas ; sur le seuil, elle ne se ferme pas.
+func _tester_porte(porte: Node3D, devant: float) -> void:
+	print("\n-- La porte --")
+	var dehors: Vector3 = porte.global_transform * Vector3(0, 0.05, 2.0)
+	var essai := func(texte: String, passe: bool) -> void:
+		_poser(dehors)
+		_joueur.cap = porte.global_rotation.y + PI
+		Input.action_press("avancer")
+		for i in 45:
+			await physics_frame
+		Input.action_release("avancer")
+		var z: float = porte.to_local(_joueur.global_position).z
+		_verifier((z < -1.0) == passe, "%s (à %.1f m du seuil)" % [texte, z])
+	if porte.ouverte:
+		_poser(dehors)
+		await _appuyer_f(porte)
+	_verifier(not porte.ouverte, "la porte est fermée")
+	await essai.call("fermée, on ne passe pas", false)
+	_poser(dehors)
+	for i in 3:
+		await process_frame
+	_verifier(porte.get_node("Invite").visible, "devant : « %s »" % porte.get_node("Invite").text)
+	await _appuyer_f(porte)
+	_verifier(porte.ouverte, "F l'ouvre")
+	await essai.call("ouverte, on passe", true)
+	_poser(porte.global_transform * Vector3(0, 0.05, 0))
+	await _appuyer_f(porte)
+	_verifier(porte.ouverte, "sur le seuil, elle ne se referme pas sur le héros")
+	_poser(porte.global_transform * Vector3(0, 0.05, -devant + 1.0))
+	await _appuyer_f(porte)
+	_verifier(not porte.ouverte, "F la referme de l'intérieur")
+	await _appuyer_f(porte)
+	_poser(porte.global_transform * Vector3(0, 0.1, 6))
+	await _appuyer_f(porte)
+	_verifier(porte.ouverte, "de loin, F ne fait rien")
+
+
+func _appuyer_f(porte: Node3D) -> void:
+	for i in 3:
+		await physics_frame
+	for appui: bool in [true, false]:
+		var touche := InputEventKey.new()
+		touche.physical_keycode = KEY_F
+		touche.keycode = KEY_F
+		touche.pressed = appui
+		root.push_input(touche)
+	for i in int(porte.duree * 60.0) + 15:
+		await physics_frame
 
 
 func _monde(x: float, y: float, z: float) -> Vector3:
@@ -126,13 +186,13 @@ func _suivre(points: Array, souris := false) -> Dictionary:
 			immobile = immobile + 1 if (_joueur.global_position - avant).length() < 0.02 else 0
 			lu["blocage"] = maxi(lu["blocage"], immobile)
 			var ici := _local()
-			if absf(ici.x) < 5.5 and absf(ici.z) < 5.5 and ici.y > 0.5 and ici.y < 10.0:
+			if _dedans(ici):
 				lu["bras"].append(_bras.get_hit_length())
 				if lu["bras"].min() == lu["bras"][-1]:
 					lu["serre"] = ici.snappedf(0.1)
 				var vue := _donjon.global_transform.affine_inverse() * camera.global_position
 				var tete := _donjon.global_transform.affine_inverse() * _bras.global_position
-				if vue.y < 11.8 and (absf(vue.x) > 5.89 or absf(vue.z) > 5.89) and not _par_la_porte(tete, vue):
+				if _derriere_un_mur(tete, vue):
 					lu["sorties"] += 1
 					print("  caméra derrière un mur en ", vue, ", héros en ", ici)
 			if immobile > 60:
@@ -144,6 +204,15 @@ func _suivre(points: Array, souris := false) -> Dictionary:
 				return lu
 	Input.action_release("avancer")
 	return lu
+
+
+## Là où la caméra est mesurée (repère du bâtiment).
+func _dedans(ici: Vector3) -> bool:
+	return absf(ici.x) < 5.5 and absf(ici.z) < 5.5 and ici.y > 0.5 and ici.y < 10.0
+
+
+func _derriere_un_mur(tete: Vector3, vue: Vector3) -> bool:
+	return vue.y < 11.8 and (absf(vue.x) > 5.89 or absf(vue.z) > 5.89) and not _par_la_porte(tete, vue)
 
 
 ## Dehors, la caméra peut encore voir le héros par la porte ouverte, même en
@@ -227,14 +296,14 @@ func _tester_coffre(ouvert: Node3D) -> void:
 		"on y va tout droit depuis la cour, caméra à %.1f m devant lui" % _bras.get_hit_length())
 
 
-## Une partie enregistrée dans le donjon se reprend au même endroit.
-func _tester_sauvegarde() -> void:
+## Une partie enregistrée dedans se reprend au même endroit.
+func _tester_reprise(lieux: Array) -> void:
 	print("\n-- Reprise de partie --")
-	for lieu: Array in [["salle", _monde(0, SOL, 0)], ["volée", _monde(0, 7.05, -4.74)], ["estrade", _monde(-1, ESTRADE, 4.8)]]:
+	for lieu: Array in lieux:
 		_verifier(root.get_node("Sauvegarde").position_valide(_joueur, lieu[1] + Vector3.UP * 0.02), "position gardée : %s" % lieu[0])
 
 
-func _tester_chemins() -> void:
+func _tester_chemins_vers(buts: Array) -> void:
 	print("\n-- Ennemis --")
 	var navigation: Node = current_scene.get_node("NavigationEnnemis")
 	var debut := Time.get_ticks_msec()
@@ -243,30 +312,29 @@ func _tester_chemins() -> void:
 	var cour := Vector3(85, 0, -24)
 	var chemin: PackedVector3Array = navigation.chemin(Vector3(45, 0, -10), cour)
 	_verifier(not chemin.is_empty() and chemin[-1].distance_to(cour) < 1.5, "la cour reste accessible")
-	for but: Vector3 in [_monde(0, SOL, 0), _monde(-1, ESTRADE, 4.8)]:
+	for but: Vector3 in buts:
 		chemin = navigation.chemin(Vector3(80, 0, 0), but)
 		var fin := _donjon.global_transform.affine_inverse() * chemin[-1]
-		_verifier(maxf(absf(fin.x), absf(fin.z)) > 6.0 and fin.y < 2.0, "les ennemis n'entrent pas (chemin arrêté en %s)" % fin.snappedf(0.1))
+		_verifier(not _dedans(fin) and fin.y < 2.0, "les ennemis n'entrent pas (chemin arrêté en %s)" % fin.snappedf(0.1))
 
 
-## Le joueur s'abrite dans le donjon : le squelette rentre à son poste au lieu
+## Le joueur s'abrite dedans : le squelette rentre à son poste au lieu
 ## de courir contre le mur. Il revient dès que le joueur ressort.
-func _tester_squelette() -> void:
+func _tester_ennemi_dehors(lieux: Array, depart: Vector3, poste: Vector3) -> void:
 	var e: CharacterBody3D = current_scene.get_node("Ennemis").get_child(0)
-	e.poste = _monde(0, 0.1, 27)
-	e.global_position = _monde(0, 0.1, 16)
+	e.poste = _donjon.global_transform * poste
+	e.global_position = _donjon.global_transform * depart
 	e.process_mode = Node.PROCESS_MODE_INHERIT
-	for lieu: Array in [["dans la salle", Vector3(0, SOL + 0.05, 0)], ["sur la première volée", Vector3(4.74, 3.4, 0)]]:
-		_poser(_monde(lieu[1].x, lieu[1].y, lieu[1].z))
+	for lieu: Array in lieux:
+		_poser(lieu[1])
 		e._changer_etat(e.Etat.POURSUITE)
 		var entre := false
 		for i in 480:
 			await physics_frame
-			var ou := _donjon.global_transform.affine_inverse() * e.global_position
-			entre = entre or (absf(ou.x) < 6.0 and absf(ou.z) < 6.0)
+			entre = entre or _dedans(_donjon.global_transform.affine_inverse() * e.global_position)
 		var du_poste: float = ((e.global_position - e.poste) * Vector3(1, 0, 1)).length()
 		_verifier(not entre and du_poste < 2.0, "joueur %s : le squelette rentre chez lui (à %.1f m du poste, entré : %s)" % [lieu[0], du_poste, entre])
-	_poser(_monde(0, 0.1, 18))
+	_poser(_donjon.global_transform * (poste + (depart - poste).normalized() * 9.0))
 	for i in 120:
 		await physics_frame
 	_verifier(e.etat == e.Etat.POURSUITE or e.etat == e.Etat.ATTAQUE, "joueur ressorti : il l'attaque de nouveau")
@@ -276,15 +344,15 @@ func _tester_squelette() -> void:
 
 ## De partout dans la salle et sur le toit, une des huit directions fait avancer
 ## d'un mètre (en sautant s'il le faut).
-func _tester_coince() -> void:
+func _tester_places(n: int, pas: float, hauteurs: Array, centre := Vector2.ZERO) -> void:
 	print("\n-- Coincé nulle part --")
 	var espace := _joueur.get_world_3d().direct_space_state
 	var places: Array[Vector3] = []
-	for i in range(-7, 8):
-		for j in range(-7, 8):
-			for haut: float in [30.0, 11.8, 4.5]:
-				var x := i * 0.8
-				var z := j * 0.8
+	for i in range(-n, n + 1):
+		for j in range(-n, n + 1):
+			for haut: float in hauteurs:
+				var x := i * pas + centre.x
+				var z := j * pas + centre.y
 				var rayon := PhysicsRayQueryParameters3D.create(_monde(x, haut, z), _monde(x, 0.2, z), 5, [_joueur.get_rid()])
 				var touche := espace.intersect_ray(rayon)
 				if touche.is_empty() or touche["normal"].y < 0.8:
@@ -318,15 +386,14 @@ func _tester_coince() -> void:
 	_verifier(places.size() > 100 and coinces.is_empty(), "%d places essayées sur %d, coincé : %s" % [places.size() / 2, places.size(), coinces])
 
 
-func _tester_tremplin(ouvert: Node3D) -> void:
+func _tester_envol(tremplin: Node3D, arrivee: Vector3) -> void:
 	print("\n-- Tremplin du toit --")
-	var tremplin: Node3D = ouvert.get_node("Haut/Tremplin")
 	_verifier(not tremplin.is_in_group("tremplin"), "le dragon ne le prend pas pour celui des îles")
-	_poser(_monde(-1.5, ESTRADE + 0.05, 4.8))
+	_poser(arrivee + Vector3.UP * 0.05)
 	_joueur.cap = _donjon.global_rotation.y
 	for i in 20:
 		await physics_frame
-	_verifier(not _joueur.get_node("VolPlane").actif(), "on arrive sur l'estrade sans tomber dedans")
+	_verifier(not _joueur.get_node("VolPlane").actif(), "on arrive en haut sans tomber dedans")
 	_poser(tremplin.global_position + Vector3.UP * 0.2)
 	_joueur.cap = _donjon.global_rotation.y   # vers l'entrée du château
 	var plus_haut := 0.0

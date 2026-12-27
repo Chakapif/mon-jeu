@@ -37,6 +37,10 @@ const CASES_BARRE_OBJETS := 6
 signal barre_change
 var barre_objets: Array = _barre_lue([])
 
+## Les cadeaux de départ déjà donnés dans cette partie ("fournis", butin.json) :
+## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
+var cadeaux = []
+
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
@@ -187,7 +191,7 @@ func relire_donnees() -> void:
 
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
-	return {
+	var donnees := {
 		"personnage": personnage.vers_dictionnaire(),
 		"inventaire": inventaire.vers_dictionnaire(),
 		"pieces": inventaire.pieces,
@@ -196,6 +200,9 @@ func vers_dictionnaire() -> Dictionary:
 		"vague": vague,
 		"barre_objets": barre_objets.duplicate(),
 	}
+	if cadeaux != null:
+		donnees["cadeaux"] = cadeaux.duplicate()
+	return donnees
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -212,6 +219,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
 	oublier_equipements_perdus()
 	barre_change.emit()
+
+	var recus = donnees.get("cadeaux")
+	cadeaux = recus.duplicate() if recus is Array else null
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:

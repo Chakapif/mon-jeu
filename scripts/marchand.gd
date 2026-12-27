@@ -20,6 +20,16 @@ var rachats: Array = []
 
 
 func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> void:
+	_tirer_le_stock(quetes, rng)
+	# Ce qu'il a toujours : un outil perdu ne doit pas bloquer son système.
+	var toujours: Dictionary = Catalogue.reglages_marchand().get("toujours", {})
+	for systeme in toujours:
+		if Catalogue.systeme_actif(systeme):
+			for id: String in toujours[systeme]:
+				stock[id] = maxi(int(stock.get(id, 0)), 1)
+
+
+func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> void:
 	if quetes.total_rendues() == cycle:
 		return
 	cycle = quetes.total_rendues()
