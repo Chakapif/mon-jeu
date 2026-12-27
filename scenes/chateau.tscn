@@ -331,6 +331,15 @@ shape = SubResource("BoxShape3D_porte_couronne")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.99, 0.325, 0)
 shape = SubResource("BoxShape3D_porte_socle")
 
+[node name="NavSocleDroite" type="NavigationObstacle3D" parent="Porte_Ouest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.99, 0, 0)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-1.49, 0, -2.02, 1.49, 0, -2.02, 1.49, 0, 2.02, -1.49, 0, 2.02)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+
 [node name="CollisionCoteGauche" type="CollisionShape3D" parent="Porte_Ouest"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.1, 2.64, 0)
 shape = SubResource("BoxShape3D_porte_courtine")
@@ -351,6 +360,15 @@ shape = SubResource("BoxShape3D_porte_couronne")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.99, 0.325, 0)
 shape = SubResource("BoxShape3D_porte_socle")
 
+[node name="NavSocleGauche" type="NavigationObstacle3D" parent="Porte_Ouest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.99, 0, 0)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-1.49, 0, -2.02, 1.49, 0, -2.02, 1.49, 0, 2.02, -1.49, 0, 2.02)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+
 [node name="Donjon" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, 0)
 
@@ -365,9 +383,27 @@ shape = SubResource("BoxShape3D_donjon_corps")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 shape = SubResource("BoxShape3D_donjon_socle")
 
+[node name="NavSocle" type="NavigationObstacle3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-6.57, 0, -6.57, 6.57, 0, -6.57, 6.57, 0, 6.57, -6.57, 0, 6.57)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+
 [node name="CollisionPerron" type="CollisionShape3D" parent="Donjon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 5.84)
 shape = SubResource("BoxShape3D_donjon_perron")
+
+[node name="NavPerron" type="NavigationObstacle3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.84)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-2.92, 0, -1.96, 2.92, 0, -1.96, 2.92, 0, 1.96, -2.92, 0, 1.96)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
 
 [node name="CollisionEntree" type="CollisionShape3D" parent="Donjon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 5.77)
@@ -389,6 +425,15 @@ shape = SubResource("BoxShape3D_donjon_tourelle")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 0.48, -5.15)
 shape = SubResource("BoxShape3D_donjon_socle_tourelle")
 
+[node name="NavSocleTourelle1" type="NavigationObstacle3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 0, -5.15)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-1.9, 0, -1.9, 1.9, 0, -1.9, 1.9, 0, 1.9, -1.9, 0, 1.9)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+
 [node name="CollisionTourelle2" type="CollisionShape3D" parent="Donjon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 5.63, -5.15)
 shape = SubResource("BoxShape3D_donjon_tourelle")
@@ -396,6 +441,15 @@ shape = SubResource("BoxShape3D_donjon_tourelle")
 [node name="CollisionSocleTourelle2" type="CollisionShape3D" parent="Donjon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 0.48, -5.15)
 shape = SubResource("BoxShape3D_donjon_socle_tourelle")
+
+[node name="NavSocleTourelle2" type="NavigationObstacle3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 0, -5.15)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-1.9, 0, -1.9, 1.9, 0, -1.9, 1.9, 0, 1.9, -1.9, 0, 1.9)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
 
 [node name="CollisionTourelle3" type="CollisionShape3D" parent="Donjon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 5.63, 5.15)
@@ -405,6 +459,15 @@ shape = SubResource("BoxShape3D_donjon_tourelle")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 0.48, 5.15)
 shape = SubResource("BoxShape3D_donjon_socle_tourelle")
 
+[node name="NavSocleTourelle3" type="NavigationObstacle3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 0, 5.15)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-1.9, 0, -1.9, 1.9, 0, -1.9, 1.9, 0, 1.9, -1.9, 0, 1.9)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+
 [node name="CollisionTourelle4" type="CollisionShape3D" parent="Donjon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 5.63, 5.15)
 shape = SubResource("BoxShape3D_donjon_tourelle")
@@ -412,6 +475,15 @@ shape = SubResource("BoxShape3D_donjon_tourelle")
 [node name="CollisionSocleTourelle4" type="CollisionShape3D" parent="Donjon"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 0.48, 5.15)
 shape = SubResource("BoxShape3D_donjon_socle_tourelle")
+
+[node name="NavSocleTourelle4" type="NavigationObstacle3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 0, 5.15)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-1.9, 0, -1.9, 1.9, 0, -1.9, 1.9, 0, 1.9, -1.9, 0, 1.9)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
 
 [node name="Tour_Guet" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, 16)
@@ -427,9 +499,27 @@ shape = SubResource("CylinderShape3D_tour")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -4.03)
 shape = SubResource("CylinderShape3D_tour_socle")
 
+[node name="NavSocle" type="NavigationObstacle3D" parent="Tour_Guet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.03)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(4.77, 0, 0, 4.407, 0, 1.825, 3.373, 0, 3.373, 1.825, 0, 4.407, 0, 0, 4.77, -1.825, 0, 4.407, -3.373, 0, 3.373, -4.407, 0, 1.825, -4.77, 0, 0, -4.407, 0, -1.825, -3.373, 0, -3.373, -1.825, 0, -4.407, -0, 0, -4.77, 1.825, 0, -4.407, 3.373, 0, -3.373, 4.407, 0, -1.825)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+
 [node name="CollisionPorche" type="CollisionShape3D" parent="Tour_Guet"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 1.37)
 shape = SubResource("BoxShape3D_tour_porche")
+
+[node name="NavPorche" type="NavigationObstacle3D" parent="Tour_Guet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.37)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-2.48, 0, -2.4, 2.48, 0, -2.4, 2.48, 0, 2.4, -2.48, 0, 2.4)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
 
 [node name="CollisionEntree" type="CollisionShape3D" parent="Tour_Guet"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.98)
@@ -448,6 +538,15 @@ shape = SubResource("CylinderShape3D_puits")
 [node name="CollisionSocle" type="CollisionShape3D" parent="Puits"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.335, 0)
 shape = SubResource("CylinderShape3D_puits_socle")
+
+[node name="NavSocle" type="NavigationObstacle3D" parent="Puits"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(3.03, 0, 0, 2.799, 0, 1.16, 2.143, 0, 2.143, 1.16, 0, 2.799, 0, 0, 3.03, -1.16, 0, 2.799, -2.143, 0, 2.143, -2.799, 0, 1.16, -3.03, 0, 0, -2.799, 0, -1.16, -2.143, 0, -2.143, -1.16, 0, -2.799, -0, 0, -3.03, 1.16, 0, -2.799, 2.143, 0, -2.143, 2.799, 0, -1.16)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
 
 [node name="CollisionMontantEst" type="CollisionShape3D" parent="Puits"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.21, 3.465, 0)

@@ -82,6 +82,10 @@ func _tester_marche(nom: String, depart: Vector3, arrivee: Vector3) -> void:
 	Input.action_release("avancer")
 	var reste := (arrivee - _joueur.global_position) * Vector3(1, 0, 1)
 	_verifier(reste.length() < 1.5, "le joueur %s (reste %.1f m)" % [nom, reste.length()])
+	if reste.length() >= 1.5:
+		for k in _joueur.get_slide_collision_count():
+			var contact := _joueur.get_slide_collision(k)
+			print("  bloqué en ", _joueur.global_position, " par ", contact.get_collider().get_path(), " ", contact.get_position())
 
 
 ## Une capsule de la taille du héros avance vers le château depuis des points
