@@ -61,7 +61,10 @@ func regler(esprit: String, erreur: String, reglages: Dictionary) -> void:
 ## Punit [param joueur], jusqu'à le tuer s'il n'a plus de quoi payer (15 % de vie
 ## pour une mineure, 25 % pour une majeure). Faux, sans rien faire, s'il est mort, déjà puni ou
 ## encore protégé.
-func appliquer(joueur: Node3D, esprit: String, erreur: String) -> bool:
+##
+## Au journal de combat, l'attaque s'appelle « air/chute ». [param qui] : le nœud qui
+## frappe, ou un nom.
+func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final") -> bool:
 	if not esprit in ReglagesBossFinal.ELEMENTS:
 		push_error("punitions.gd : esprit inconnu « %s »" % esprit)
 		return false
@@ -76,8 +79,10 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String) -> bool:
 	# La vie d'abord. S'il en reste moins que le prix, on meurt, de la mort normale
 	# du jeu : l'esprit ne sauve pas. Ni armure ni bouclier : c'est un prix, pas un
 	# coup. Un bijou de vie ne l'augmente pas.
-	var vie: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	combat.stats.blesser(ceili(vie * float(fiche["part_vie"])))
+	var personnage: Personnage = get_node("/root/Joueur").personnage
+	annoncer(qui, esprit + "/" + erreur)
+	combat.stats.blesser(ceili(personnage.pv_max_sans_equipement() * float(fiche["part_vie"])))
+	noter("punition %s %s/%s, vie %d" % ["majeure" if majeure else "mineure", esprit, erreur, personnage.obtenir_pv()])
 	if not combat.est_vivant():
 		return true
 	_etats[joueur] = {"reste": float(fiche["duree_s"]), "protection": 0.0}
@@ -86,6 +91,25 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String) -> bool:
 		Etourdissement.appliquer(joueur, float(fiche["etourdi_s"]))
 	commencee.emit(joueur, esprit, erreur, majeure)
 	return true
+
+
+## Donne son nom à un coup dans le journal de combat, sinon « origine inconnue ».
+## appliquer() le fait déjà. Ne l'appeler que pour un coup qui n'est pas une punition,
+## juste avant de blesser :
+##     Punitions.annoncer(self, "brulure")
+##     combat.recevoir_degats(degats)
+static func annoncer(qui, attaque: String) -> void:
+	var debug := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
+	# Tant que Debug.annoncer_attaque() n'est pas arrivée (#325), rien.
+	if debug != null and debug.has_method("annoncer_attaque"):
+		debug.annoncer_attaque(qui, attaque)
+
+
+## Une ligne « [boss final] » dans le journal de partie (--debug).
+static func noter(message: String) -> void:
+	var debug := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
+	if debug != null:
+		debug.noter("boss final", message)
 
 
 func en_cours(joueur: Node3D) -> bool:

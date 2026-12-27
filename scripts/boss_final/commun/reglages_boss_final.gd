@@ -13,6 +13,11 @@ const SYSTEME := "boss_final"
 ## élément : l'Esprit du vent est « air ».
 const ELEMENTS := ["air", "eau", "feu", "terre", "foudre"]
 
+## Les deux sortes d'adversaires, pour l'équipement de référence.
+const MINIBOSS := "miniboss"
+const SORCIER := "sorcier"
+const REGLE_DEGATS := "res://scripts/bdd/data/regle_degats.json"
+
 static var _lus := {}
 
 
@@ -24,6 +29,16 @@ static func lire(module: String) -> Dictionary:
 			lu = {}
 		_lus[module] = lu
 	return _lus[module]
+
+
+## La rareté de l'équipement qu'on attend du héros contre [param adversaire] : la
+## référence commune à tout le jeu si elle est là, sinon celle de commun.json. Le
+## seul endroit qui la lit.
+static func rarete(adversaire: String) -> String:
+	if not _lus.has(REGLE_DEGATS):
+		var lu = JSON.parse_string(FileAccess.get_file_as_string(REGLE_DEGATS)) if FileAccess.file_exists(REGLE_DEGATS) else null
+		_lus[REGLE_DEGATS] = lu.get("equipement_de_reference", {}) if lu is Dictionary else {}
+	return _lus[REGLE_DEGATS].get(adversaire, lire("commun")["reference"][adversaire])
 
 
 ## Oublie ce qui a été lu (tests).
