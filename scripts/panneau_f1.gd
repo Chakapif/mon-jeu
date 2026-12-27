@@ -14,9 +14,11 @@ const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Butin := preload("res://scripts/butin.gd")
 # Ce système-là passe par la sauvegarde, qui met la partie à l'abri.
 const TOUT_PERDU := "tout_perdu_a_la_mort"
 const DUREE_ANNONCE := 6.0
+const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
 
@@ -46,6 +48,11 @@ func _ready() -> void:
 	_colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	defilement.add_child(_colonne)
 
+	var touches := Label.new()
+	touches.name = "Touches"
+	touches.text = TOUCHES
+	touches.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_colonne.add_child(touches)
 	var perso := _rangee("Personnage")
 	_bouton(perso, "Niveau1", "+1 niveau", niveaux.bind(1))
 	_bouton(perso, "Niveau10", "+10 niveaux", niveaux.bind(10))
@@ -233,7 +240,7 @@ func reputation() -> void:
 func objet(rarete: String) -> void:
 	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
 	if not choix.is_empty():
-		_joueur.inventaire.ajouter("%s:%s" % [choix.pick_random()["id"], rarete])
+		_joueur.inventaire.ajouter(Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete))
 
 
 func invincible(actif: bool) -> void:

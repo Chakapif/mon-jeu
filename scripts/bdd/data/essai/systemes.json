@@ -4,6 +4,8 @@
 	"auto_attaque_joueur": true,
 	"coffres": true,
 	"rachat_marchand": true,
+	"suivi_quetes": true,
+	"butin_a_niveau": true,
 	"clic_gauche_cible": true,
 	"niveaux_perdus_a_la_mort": true,
 	"equipement_perdu_a_la_mort": true,
@@ -15,9 +17,13 @@
 	"meteores_boss": true,
 	"vie_selon_niveau": true,
 	"cible_libre": true,
+	"deplacer_sorts": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
 	"barre_objets": true,
+	"ranger_sac": true,
 	"animations_vivantes": true,
-	"impact": true
+	"impact": true,
+	"curseur": true,
+	"donjon_ouvert": true
 }

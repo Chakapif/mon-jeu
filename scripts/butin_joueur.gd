@@ -7,6 +7,7 @@ extends Node
 ## équipe ou boit.
 
 const Butin := preload("res://scripts/butin.gd")
+const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -43,6 +44,8 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	hud.objet_utilise.connect(utiliser)
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
+	# Une potion peut rendre une part du maximum : son info-bulle suit le niveau.
+	_donnees.personnage.niveau_change.connect(hud.rafraichir_sac.unbind(1))
 	_fournir()
 	_montrer_equipement()
 	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
@@ -174,7 +177,7 @@ func fouiller(corps: Node3D) -> bool:
 		message("Trop loin pour fouiller")
 		return false
 	var trouve: Dictionary = corps.butin
-	var cle := Butin.cle(trouve["id"], trouve["rarete"])
+	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"])
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
@@ -183,10 +186,10 @@ func fouiller(corps: Node3D) -> bool:
 		message(quoi + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
 	else:
 		if not _donnees.inventaire.ramasser(cle, quantite):
-			message("Sac plein : %s reste sur le corps" % objet["nom"], Color(1.0, 0.5, 0.4))
+			message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
 			return false
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
-		message("Trouvé : %s (%s)" % [objet["nom"], rarete["nom"].to_lower()], Color(rarete["couleur"]))
+		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
 	corps.prendre_butin()
 	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
@@ -197,19 +200,24 @@ func fouiller(corps: Node3D) -> bool:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
+	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
 	if objet["emplacement"] != "":
 		_donnees.equiper(objet["emplacement"], cle)
-	elif objet["rend_pv"] > 0 or objet["rend_mana"] > 0:
-		var utile: bool = (objet["rend_pv"] > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
-			or (objet["rend_mana"] > 0 and personnage.obtenir_mana() < personnage.obtenir_mana_max())
+	elif rendu != Vector2i.ZERO:
+		var utile: bool = (rendu.x > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
+			or (rendu.y > 0 and personnage.obtenir_mana() < personnage.obtenir_mana_max())
 		if not utile:
 			message("Déjà au maximum")
 			return
+		if _donnees.attente_potion > 0.0:
+			message("Prochaine potion dans %d s" % ceili(_donnees.attente_potion))
+			return
+		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
 		_donnees.inventaire.retirer(cle)
-		personnage.modifier_pv(objet["rend_pv"])
-		personnage.modifier_mana(objet["rend_mana"])
+		personnage.modifier_pv(rendu.x)
+		personnage.modifier_mana(rendu.y)
 	else:
 		return
 	get_node("/root/Sauvegarde").demander_sauvegarde()
@@ -246,13 +254,8 @@ func _tenir_l_arme() -> void:
 		arbre.changer_de_tenue(_tenue())
 
 
-# La "tenue" de l'arme équipée (objets.json), {} pour la tenue ordinaire, et pour
-# une arme à distance là où son système est éteint.
 func _tenue() -> Dictionary:
-	var objet := Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
-	if objet.get("combat", "") == "distance" and not Catalogue.systeme_actif("armes_a_distance"):
-		return {}
-	return objet.get("tenue", {})
+	return ArmeEnMain.tenue(Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")))
 
 
 func _montrer_equipement() -> void:
@@ -276,12 +279,8 @@ func _montrer_equipement() -> void:
 		attache.name = "Equipement_" + emplacement
 		attache.bone_name = os
 		squelettes[0].add_child(attache)
-		var modele := (load(chemin) as PackedScene).instantiate() as Node3D
+		var modele := ArmeEnMain.modele(objet)
 		if au_dos:
 			modele.transform = BOUCLIER_AU_DOS
-		elif emplacement == "arme" and objet.has("rotation_degres"):
-			var r: Array = objet["rotation_degres"]  # redresse le modèle dans la main
-			if r.size() == 3:
-				modele.rotation_degrees = Vector3(r[0], r[1], r[2])
 		attache.add_child(modele)
 		_attaches[emplacement] = attache
