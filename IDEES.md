@@ -314,7 +314,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
   - des murs, fenêtres et portes de 4 m de large et 4 m de haut, comme `assets/kaykit/dungeon/Assets/gltf/wall.gltf.glb` et `assets/kaykit/restaurant/Assets/gltf/wall_doorway.gltf`
   - des sols de 4 m sur 4, comme `assets/kaykit/dungeon/Assets/gltf/floor_wood_large.gltf.glb`
   - des escaliers qui montent d'un étage, comme `assets/kaykit/dungeon/Assets/gltf/stairs_narrow.gltf.glb`
-- **Il manque** : les toits, et un mur plein en bois à la même taille. Un kit libre (CC0) a des murs, des toits, des portes et des escaliers assortis : [Medieval Village MegaKit](https://quaternius.itch.io/medieval-village-megakit), de Quaternius. Une partie seulement est gratuite : à vérifier qu'elle contient les toits, que son style va avec le nôtre, et la taille des pièces.
+- **Il manque** dans KayKit : les toits, et un mur plein en bois. Un kit libre (CC0) a les murs, les toits, les portes et les escaliers : Medieval Village MegaKit, de Quaternius. Sa partie gratuite est prête à entrer dans la banque ([#278](https://github.com/Chakapif/mon-jeu/pull/278)). Il faut l'agrandir 1,33 fois pour que le héros passe la porte. Le mur plein en bois n'y est pas.
 - **On réutilise** : le bois des arbres coupés (sur la carte d'essai, voir la [fiche 4](#4-que-faire-du-bois-)), le sac, la sauvegarde, et l'outil de Godot qui range des pièces dans une grille (GridMap).
 - **À construire** : la pierre à récolter (seul le bois se ramasse aujourd'hui), l'aperçu avant de poser, le prix de chaque pièce, la sauvegarde de la maison. Pour la variante : un mur qui a de la vie, et des ennemis qui l'attaquent.
 - **État** : proposée, mécanique en discussion
