@@ -73,7 +73,7 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 		_monde.free()
 	var modele = root.get_node("Joueur")
 	modele.reinitialiser()
-	var arme := Butin.cle("epee", "epique", modele.personnage.obtenir_niveau())
+	var arme := Butin.cle("epee", ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), modele.personnage.obtenir_niveau())
 	modele.personnage.equipement.equiper_objet("arme", arme)
 	modele.personnage.restaurer_tout()
 	_monde = Node3D.new()
@@ -243,7 +243,10 @@ func _tester_le_sol() -> void:
 		% [vie_avant, _plateforme.ver.personnage.obtenir_pv()])
 	_verifier(_punitions.is_empty(), "aucune punition jusqu'ici (%s)" % [_punitions])
 
-	# Bouger pendant l'écoute, puis s'écarter au dash.
+	# Bouger pendant l'écoute, puis s'écarter au dash. Un tour sans attaque : un héros
+	# déjà puni par le sable ne s'entend pas.
+	await _jusqu_a(E.GRONDE, "rien")
+	await _attendre(func() -> bool: return not _plateforme.punitions.en_cours(_joueur), 3.0, _sans_faute)
 	await _jusqu_a(E.ECOUTE)
 	# Loin des colonnes, et de l'autre côté du Ver.
 	var loin: Vector3 = LIEU - _plateforme.ver.global_position

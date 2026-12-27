@@ -207,7 +207,7 @@ func _ouvrir_l_autel() -> void:
 ## retombe. « terre » : la phase le repose ensuite avec porter().
 func punir(joueur: Node3D, esprit: String, erreur: String) -> bool:
 	if not en_cours or not Gestes.vivant(joueur) or porte(joueur) \
-			or not punitions.appliquer(joueur, esprit, erreur):
+			or not punitions.appliquer(joueur, esprit, erreur, ver):
 		return false
 	if esprit == "air" and Gestes.vivant(joueur):
 		lancer(joueur, float(reglages["punitions"]["lancer_vitesse"]))

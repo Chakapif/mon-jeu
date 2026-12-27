@@ -91,7 +91,7 @@ func _jaillir(joueur: Node3D, rang: int) -> void:
 	var touche: bool = vers.slide(haut).length() <= rayon and absf(vers.dot(haut)) < HAUTEUR_TOUCHEE \
 		and not _gestes.esquive(joueur)
 	if touche:
-		Punitions.pour(self).appliquer(joueur, "terre", "bruit")
+		Punitions.pour(self).appliquer(joueur, "terre", "bruit", self)
 	jailli.emit(touche)
 	await sortie.finished
 
