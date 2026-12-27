@@ -62,7 +62,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
-Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
+Sur la carte d'essai, les sorts à distance portent à 40 m (20 m sans cible), la boule de feu explose sur 4 m, la foudre (150 dégâts) demande 1,5 s d'incantation qu'un déplacement, un saut ou une esquive annule, `1` ne part pas sans cible et les dégâts de `1`, `2` et `4` sont doublés. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
 
 ## Pour contribuer
 
