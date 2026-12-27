@@ -15,6 +15,7 @@ var _ciblage: Node
 var _commences := 0
 var _termines := 0
 var _echecs := 0
+var _carte := "res://scenes/main.tscn"
 
 
 func _initialize() -> void:
@@ -25,7 +26,9 @@ func _lancer() -> void:
 	print("=== Tests du vol de combat ===")
 	await _tester_duree_et_pilotage()
 	await _tester_attaques()
+	_carte = "res://scenes/essai.tscn"  # Tab n'est allumé que là
 	await _tester_dragon_au_decollage()
+	_carte = "res://scenes/main.tscn"
 	await _tester_ile()
 	await _tester_eau()
 	await _tester_mort_et_changement_de_carte()
@@ -39,7 +42,7 @@ func _charger() -> void:
 	if _scene != null:
 		_scene.free()
 	root.get_node("Joueur").personnage.restaurer_tout()
-	_scene = load("res://scenes/main.tscn").instantiate()
+	_scene = load(_carte).instantiate()
 	root.add_child(_scene)
 	_scene.get_node("BulleEnnemis").set_physics_process(false)
 	_joueur = _scene.get_node("Player")
