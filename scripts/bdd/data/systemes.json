@@ -29,7 +29,7 @@
 	"impact": false,
 	"controles": false,
 	"curseur": false,
-	"donjon_ouvert": false,
 	"regle_degats": false,
-	"vie_en_secondes": false
+	"vie_en_secondes": false,
+	"donjon_ouvert": false
 }
