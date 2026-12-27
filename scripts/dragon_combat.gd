@@ -66,6 +66,7 @@ var _geste := ""           ## "", "morsure" ou "crachat" : l'annonce en cours
 var _geste_temps := 0.0
 var _attente_geste := 0.0
 var _recul := 0.0          ## de 0 à 1 : tête en arrière
+var _decalage_recul := Vector3.ZERO  ## recul de la tête dans la pose en cours
 var _visee = null          ## Vector3 : où partira la boule
 var _boules: Array[Node3D] = []
 var _lueur: Node3D
@@ -242,6 +243,7 @@ func _affronter(en_l_air: bool, delta: float) -> void:
 		_transit = 0.0
 		_allure = Vector3.ZERO
 		_temps_duel = 0.0
+		_decalage_recul = Vector3.ZERO
 		if _duel:
 			_tete_locale = _mesurer_la_tete(fiche)
 			var devant: Vector3 = _joueur.devant() if _joueur.has_method("devant") \
@@ -314,6 +316,7 @@ func _tenir_face_au_joueur(but: Vector3, delta: float, fiche: Dictionary) -> voi
 		_allure = Vector3.ZERO
 		_reculer_la_tete()
 		return
+	_decalage_recul = Vector3.ZERO
 	var a_plat := Vector3(but.x - _tete.x, 0.0, but.z - _tete.z)
 	_allure = _allure.move_toward((a_plat * 6.0).limit_length(fiche["vitesse_m_s"]), 40.0 * delta)
 	_tete += _allure * delta
@@ -332,8 +335,8 @@ func _reculer_la_tete() -> void:
 	_pose.basis = Basis(Vector3.UP, _cap) \
 			* Basis(Vector3.RIGHT, deg_to_rad(-float(fiche["cabre_deg"]) - 20.0 * _recul))
 	var face := Vector3(sin(_cap), 0.0, cos(_cap))
-	_pose.origin = _tete - _pose.basis * _tete_locale \
-			- face * float(fiche["attaques"]["morsure"]["recul_m"]) * _recul
+	_decalage_recul = -face * float(fiche["attaques"]["morsure"]["recul_m"]) * _recul
+	_pose.origin = _tete - _pose.basis * _tete_locale + _decalage_recul
 
 
 # --- Attaques en vol ------------------------------------------------------------
@@ -493,6 +496,9 @@ func _suivre_le_corps() -> void:
 	var corps: Vector3 = _dragon.corps().global_position
 	if _duel:
 		var tete: Vector3 = _dragon.corps().global_transform * _tete_locale
+		# Le point visé ne suit pas le recul de la morsure : l'épée reste à
+		# portée pendant tout le geste, sans toucher à l'animation.
+		tete -= _decalage_recul
 		cible.global_position = corps.lerp(tete, smoothstep(0.0, 1.0, _transit)) + Vector3.DOWN
 		return
 	var sol: Vector3 = _attaques._sol(corps)

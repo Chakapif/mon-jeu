@@ -96,6 +96,7 @@ var _cible_designee := false  # _cible vient du clic droit
 var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
+var sans_recharge := false  # panneau d'essai
 var _incantation := {}     # capacité en préparation
 var _incante := 0.0        # secondes de préparation écoulées
 var _barre_incantation: CanvasLayer
@@ -191,7 +192,7 @@ func lancer(id: String) -> bool:
 		_joueur.get_node("Ciblage").message("Pas chargé : %d / %d" % [_charges, requises])
 		capacite_refusee.emit(capacite)
 		return false
-	if capacite.get("incantation_s", 0.0) > 0.0:
+	if capacite.get("incantation_s", 0.0) > 0.0 and not sans_recharge:
 		if capacite.get("annulee_en_bougeant", false) and _touche_de_deplacement():
 			return false
 		if stats.mana_courante < capacite["cout_mana"]:
@@ -264,7 +265,7 @@ func _baisser_le_bouclier() -> void:
 	if is_instance_valid(_bouclier_montre):
 		_bouclier_montre.free()
 	var id: String = _blocage["id"]
-	_recharges[id] = _blocage["delai_recharge"]
+	_recharges[id] = 0.0 if sans_recharge else _blocage["delai_recharge"]
 	_signaler_recharge(id)
 	_joueur.reprendre_animation()
 
@@ -308,7 +309,7 @@ func _partir(capacite: Dictionary, case := "") -> void:
 	var id: String = case if case != "" else capacite["id"]
 	if int(capacite.get("charges_requises", 0)) > 0:
 		_charges = 0
-	_recharges[id] = capacite["delai_recharge"]
+	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = capacite
 	_signaler_recharge(id)
