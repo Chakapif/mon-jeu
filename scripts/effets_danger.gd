@@ -47,11 +47,11 @@ static func cone(boss: Node3D, devant: Vector3, portee: float, demi_angle: float
 
 
 static func couloir(boss: Node3D, devant: Vector3, longueur: float, demi_largeur: float,
-		couleur: Color, recherche := RECHERCHE_SOL) -> Node3D:
+		couleur: Color, recherche := RECHERCHE_SOL, depuis := 0.0) -> Node3D:
 	var cote := devant.cross(Vector3.UP).normalized() * demi_largeur
 	var lignes: Array[PackedVector3Array] = []
-	for i in int(ceil(longueur / 2.0)) + 1:
-		var milieu := boss.global_position + devant * minf(i * 2.0, longueur)
+	for i in int(ceil((longueur - depuis) / 2.0)) + 1:
+		var milieu := boss.global_position + devant * minf(depuis + i * 2.0, longueur)
 		lignes.append(PackedVector3Array([milieu - cote, milieu, milieu + cote]))
 	return _maillage(boss, lignes, couleur, recherche)
 

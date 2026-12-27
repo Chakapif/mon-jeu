@@ -308,15 +308,15 @@ func _souffle() -> void:
 	# Bords du cône, sans coup de pied.
 	var portee: float = _boss.reglages["souffle"]["portee"]
 	var demi: float = _boss.reglages["souffle"]["demi_angle"]
-	for cas in [["dedans", 8.0, 0.0, true], ["au bord du côté", 8.0, demi - 2.0, true],
-			["juste à côté", 8.0, demi + 3.0, false], ["au bout", portee - 0.3, 0.0, true],
+	for cas in [["dedans", 8.0, 0.0, true], ["au bord du côté", 8.0, demi - 4.0, true],
+			["juste à côté", 8.0, demi + 3.0, false], ["au bout", portee - 0.6, 0.0, true],
 			["trop loin", portee + 0.3, 0.0, false], ["derrière", 8.0, 180.0, false]]:
 		var place: Vector3 = Vector3.BACK.rotated(Vector3.UP, deg_to_rad(cas[2])) * cas[1]
 		await _remettre(place)
 		_boss.subir_degats(1)
 		_boss._tourner_vers(Vector3.BACK)
 		_boss._entrer(BOSS.Phase.RECUL, 0.05)
-		await _attendre(0.4)
+		await _attendre(0.75)
 		_verifier(_boss.est_neutre() == cas[3], "souffle, %s : %s" % [cas[0], "mort" if cas[3] else "indemne"])
 
 	var mur := _boite(ARENE + Vector3(0.0, 1.5, 8.0), Vector3(6.0, 3.0, 0.6))
@@ -354,7 +354,8 @@ func _charge() -> void:
 		_verifier(_boss.est_neutre() == cas[2], "charge, %s" % cas[0])
 	_verifier(_boss.phase == BOSS.Phase.ESSOUFFLE, "en fin de course, il reste essoufflé")
 	var course: float = Vector2(_boss.global_position.x - _boss.poste.x, _boss.global_position.z - _boss.poste.z).length()
-	_verifier(absf(course - float(charge["distance"])) < 1.0, "course de %.1f m, tout droit" % course)
+	var voulue := 12.0 + float(charge["depassement"])
+	_verifier(absf(course - voulue) < 1.0, "course de %.1f m, un peu après le joueur" % course)
 
 	var mur := _boite(ARENE + Vector3(0.0, 1.5, 16.0), Vector3(8.0, 3.0, 1.0))
 	await _preparer_charge(Vector3(0.0, 0.0, 27.0))

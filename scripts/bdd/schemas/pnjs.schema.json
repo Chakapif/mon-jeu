@@ -248,6 +248,9 @@
        },
        "duree": {
         "type": "number"
+       },
+       "marge_joueur": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
@@ -255,7 +258,8 @@
        "annonce",
        "portee",
        "demi_angle",
-       "duree"
+       "duree",
+       "marge_joueur"
       ]
      },
      "charge": {
@@ -270,7 +274,16 @@
        "multiple_vitesse": {
         "type": "number"
        },
-       "distance": {
+       "depassement": {
+        "type": "number"
+       },
+       "distance_min": {
+        "type": "number"
+       },
+       "acceleration_s": {
+        "type": "number"
+       },
+       "freinage": {
         "type": "number"
        },
        "marge_contact": {
@@ -285,7 +298,10 @@
        "annonce",
        "verrou_avant",
        "multiple_vitesse",
-       "distance",
+       "depassement",
+       "distance_min",
+       "acceleration_s",
+       "freinage",
        "marge_contact",
        "essoufflement"
       ]
