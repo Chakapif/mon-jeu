@@ -19,5 +19,7 @@
 	"cible_libre": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
-	"barre_objets": false
+	"barre_objets": false,
+	"animations_vivantes": false,
+	"impact": false
 }

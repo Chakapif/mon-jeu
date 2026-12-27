@@ -56,6 +56,24 @@
    },
    "rend_mana": {
     "type": "integer"
+   },
+   "combat": {
+    "type": "string"
+   },
+   "main": {
+    "type": "string"
+   },
+   "systeme": {
+    "type": "string"
+   },
+   "rotation_degres": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    }
+   },
+   "tenue": {
+    "type": "object"
    }
   },
   "additionalProperties": false,

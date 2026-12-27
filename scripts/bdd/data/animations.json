@@ -1,0 +1,46 @@
+{
+	"_lisez_moi": "Réglages d'animation (provisoires). 'allures' : vitesse au sol (m/s) à laquelle un clip ne glisse pas. 'frappes' : instant du coup dans le clip (s), calé sur delai_impact de la capacité. Le clip de 'recul_a_l_envers' ne doit pas figurer dans 'poursuite' : c'est à son nom qu'on reconnaît le recul.",
+	"allures": {"Running_A": 3.3, "Running_B": 5.9, "Running_C": 4.5, "Walking_A": 1.0, "Walking_Backwards": 0.9, "Running_Strafe_Left": 4.4, "Running_Strafe_Right": 4.4},
+	"frappes": {"1H_Melee_Attack_Chop": 0.6, "1H_Melee_Attack_Slice_Diagonal": 0.43, "1H_Melee_Attack_Stab": 0.38, "2H_Melee_Attack_Chop": 0.83, "1H_Ranged_Shoot": 0.2, "2H_Ranged_Shoot": 0.2},
+	"chevalier": {
+		"actif": true,
+		"repos": "Idle_A",
+		"repos_varie": "Idle_B",
+		"garde": "Blocking",
+		"attente_repos_varie": 7.0,
+		"marche": {"avant": "Walking_A", "arriere": "Walking_Backwards", "gauche": "Running_Strafe_Left", "droite": "Running_Strafe_Right"},
+		"course": {"avant": ["Running_C", "Running_B"], "arriere": ["Running_C", "Running_B"], "gauche": ["Running_Strafe_Left"], "droite": ["Running_Strafe_Right"]},
+		"seuils_course": [2.6, 3.0],
+		"vitesse_pleine_foulee": 1.0,
+		"cadence_max": 2.6,
+		"elan": 50.0,
+		"saut": "Jump_Full_Short",
+		"coup_recu": "Hit_A",
+		"enchainements": {"1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Stab"]},
+		"delai_enchainement": 2.0,
+		"duree_apres_geste": 0.3,
+		"fondu_entree": 0.1,
+		"fondu_sortie": 0.2
+	},
+	"squelettes": {
+		"actif": true,
+		"fondu": 0.15,
+		"poursuite": ["Running_C", "Running_B"],
+		"recul_a_l_envers": "Running_A",
+		"repos": ["Idle", "Idle_Combat", "Idle_B"],
+		"morts": ["Death_A", "Death_B", "Death_C_Skeletons"],
+		"touches": ["Hit_A", "Hit_B"],
+		"cadence_max": 2.0
+	},
+	"impact": {
+		"_lisez_moi": "0 = aucun. « discret » : coup automatique, sort ou projectile.",
+		"coups": ["coup_rapide", "coup_puissant"],
+		"arret": {"ms": 60},
+		"secousse": {"force_m": 0.04, "coups_puissants": ["coup_puissant"]},
+		"trainee": {"duree_s": 0.12, "longueur_m": 1.1},
+		"eclat": {"nombre": 10, "nombre_discret": 4},
+		"recul_visuel": {"m": 0.25, "m_discret": 0.08},
+		"poussiere": {"nombre": 14, "vitesse_min": 4.0},
+		"inclinaison": {"degres_max": 8.0, "par_radian_seconde": 0.04}
+	}
+}

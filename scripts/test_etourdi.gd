@@ -96,6 +96,8 @@ func _tester_etourdissement() -> void:
 	_verifier(_lecteur.current_animation == "etourdi/Death_A",
 		"étourdi : il tombe (%s)" % _lecteur.current_animation)
 	_verifier(etat._etoiles.visible and etat._calque.visible, "étoiles et temps affichés")
+	var arbre := _joueur.get_node_or_null("ArbreAnimation") as AnimationTree
+	_verifier(arbre == null or not arbre.active, "l'arbre d'animation ne masque pas la chute")
 	var images := 2
 	var releve_a := -1.0
 	var animations := {}

@@ -164,7 +164,10 @@ func _tester_quitter_et_relancer() -> void:
 	], sortie, true)
 	var apres: Dictionary = _lire().get("joueur", {})
 	var sac: Dictionary = apres.get("inventaire", {}).duplicate()
-	sac.erase("hache_bucheron")  # la carte d'essai, relancée ici, la donne
+	# La carte d'essai, relancée ici, donne la hache, l'arc et l'arbalète.
+	for donnee in ["hache_bucheron", "arc", "arbalete"]:
+		if not avant["inventaire"].has(donnee):
+			_verifier(sac.erase(donnee), "donné par la carte d'essai : " + donnee)
 	_verifier(
 		code == 0 and sac == avant["inventaire"]
 		and apres["personnage"]["niveau"] == avant["personnage"]["niveau"]

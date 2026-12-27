@@ -136,8 +136,10 @@ func _lancer() -> void:
 func _controler_inclusion() -> void:
 	var communs: Dictionary = _json(DONNEES + "systemes.json")
 	var essais: Dictionary = _json(DONNEES + "essai/systemes.json")
-	var eteints := essais.keys().filter(func(nom) -> bool: return communs.get(nom) == true and essais[nom] != true)
-	_verifier(eteints.is_empty(), "rien du jeu n'est éteint sur la carte d'essai %s" % [eteints])
+	# Éteint sur l'essai : permis s'il a son interrupteur (F1 et /systeme), donc
+	# s'il est déclaré dans le fichier commun.
+	var sans := essais.keys().filter(func(nom) -> bool: return not communs.has(nom))
+	_verifier(sans.is_empty(), "tout système de la carte d'essai a son interrupteur %s" % [sans])
 
 	var jeu: Node = load(Cartes.CARTES["jeu"]["scene"]).instantiate()
 	var essai: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()

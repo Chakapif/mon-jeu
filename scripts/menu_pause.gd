@@ -104,7 +104,8 @@ func _libre() -> bool:
 		or (dialogue != null and dialogue.est_ouvert())
 		or (grande_carte != null and grande_carte.est_ouverte())
 		or (boutique != null and boutique.est_ouvert())
-		or (ciblage != null and ciblage.cible_actuelle() != null))
+		or (ciblage != null and ciblage.cible_actuelle() != null)
+		or not get_tree().get_nodes_in_group("fenetres_ouvertes").is_empty())
 
 
 func _bouton(parent: Control, texte: String, action: Callable) -> Button:

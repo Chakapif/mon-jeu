@@ -7,7 +7,7 @@ extends SceneTree
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 ## L'outil qui montre les fiches n'est pas lui-même un essai.
-const SANS_FICHE := ["PanneauEssais", "IlesVolantes", "BossDragon", "EvenementManche"]
+const SANS_FICHE := ["PanneauEssais", "IlesVolantes", "BossDragon", "EvenementManche", "PanneauF1"]
 ## Différences décrites par une seule fiche : une liste écrite par un outil.
 const FICHIERS_D_UN_BLOC := ["deplacements_ennemis.json"]
 const COPIE := "user://passage_au_jeu/"

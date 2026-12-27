@@ -22,7 +22,7 @@ func _ready() -> void:
 	_sur_mana_modele(_modele.obtenir_mana(), _modele.obtenir_mana_max())
 
 func blesser(degats: int) -> void:
-	if degats > 0:
+	if degats > 0 and not invincible:
 		_modele.modifier_pv(-degats)
 
 func soigner(montant: int) -> void:

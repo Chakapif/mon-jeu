@@ -7,6 +7,8 @@ extends Node
 ## équipe ou boit.
 
 const Butin := preload("res://scripts/butin.gd")
+## Place du bouclier rangé dans le dos (os "chest").
+const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
 const OS_PAR_EMPLACEMENT := {"arme": "handslot.r", "bouclier": "handslot.l"}
 const DUREE_MESSAGE := 3.0
@@ -40,7 +42,9 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	hud.objet_utilise.connect(utiliser)
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
+	_fournir()
 	_montrer_equipement()
+	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
 
 
 func _process(_delta: float) -> void:
@@ -210,9 +214,44 @@ func utiliser(cle: String) -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
+# Les objets d'un système à essayer sont donnés d'emblée (data/butin.json).
+func _fournir() -> void:
+	var fournis: Dictionary = Catalogue.reglages_butin().get("fournis", {})
+	for systeme in fournis:
+		if not Catalogue.systeme_actif(systeme):
+			continue
+		for id in fournis[systeme]:
+			if not _possede(id):
+				_donnees.inventaire.ramasser(id)
+
+
+# Dans le sac ou en main, quelle que soit sa rareté.
+func _possede(id: String) -> bool:
+	var cles: Array = _donnees.inventaire.vers_dictionnaire().keys()
+	cles.append(_donnees.personnage.equipement.obtenir("arme"))
+	return cles.any(func(c: String) -> bool: return c.get_slice(":", 0) == id)
+
+
 func _sur_equipement_change() -> void:
 	_montrer_equipement()
+	_tenir_l_arme()
+	_hud.rafraichir_barre()
 	_hud.rafraichir_sac()
+
+
+func _tenir_l_arme() -> void:
+	var arbre := _joueur.get_node_or_null("ArbreAnimation")
+	if arbre != null:
+		arbre.changer_de_tenue(_tenue())
+
+
+# La "tenue" de l'arme équipée (objets.json), {} pour la tenue ordinaire, et pour
+# une arme à distance là où son système est éteint.
+func _tenue() -> Dictionary:
+	var objet := Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
+	if objet.get("combat", "") == "distance" and not Catalogue.systeme_actif("armes_a_distance"):
+		return {}
+	return objet.get("tenue", {})
 
 
 func _montrer_equipement() -> void:
@@ -222,12 +261,26 @@ func _montrer_equipement() -> void:
 			_attaches[emplacement].free()
 			_attaches.erase(emplacement)
 		var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
-		var chemin := str(Catalogue.obtenir_objet(cle).get("modele", ""))
+		var objet := Catalogue.obtenir_objet(cle)
+		var chemin := str(objet.get("modele", ""))
+		var os: String = OS_PAR_EMPLACEMENT[emplacement]
+		var au_dos: bool = emplacement == "bouclier" and _tenue().get("deux_mains", false)
+		if emplacement == "arme":
+			os = objet.get("main", os)
+		elif au_dos:
+			os = "chest"  # les deux mains tirent ; ses effets restent
 		if cle == "" or chemin == "" or squelettes.is_empty():
 			continue
 		var attache := BoneAttachment3D.new()
 		attache.name = "Equipement_" + emplacement
-		attache.bone_name = OS_PAR_EMPLACEMENT[emplacement]
+		attache.bone_name = os
 		squelettes[0].add_child(attache)
-		attache.add_child((load(chemin) as PackedScene).instantiate())
+		var modele := (load(chemin) as PackedScene).instantiate() as Node3D
+		if au_dos:
+			modele.transform = BOUCLIER_AU_DOS
+		elif emplacement == "arme" and objet.has("rotation_degres"):
+			var r: Array = objet["rotation_degres"]  # redresse le modèle dans la main
+			if r.size() == 3:
+				modele.rotation_degrees = Vector3(r[0], r[1], r[2])
+		attache.add_child(modele)
 		_attaches[emplacement] = attache

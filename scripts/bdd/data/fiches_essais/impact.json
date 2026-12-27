@@ -19,7 +19,7 @@
 	],
 	"etat": "jouable",
 	"issue": 130,
-	"passer_au_jeu": "Rien à activer : déjà commun aux deux cartes.",
+	"passer_au_jeu": "Mettre \"impact\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
 	"noeud": "",
-	"systeme": ""
+	"systeme": "impact"
 }

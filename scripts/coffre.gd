@@ -11,6 +11,9 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 
 signal butin_pris
 
+## Demi-largeur : on le clique sur toute sa largeur, comme un gros corps.
+var rayon_corps := 0.6
+
 ## Ce que le coffre contient ({id, rarete, quantite}), {} une fois vidé.
 var butin := {}
 ## Commun à tous les coffres ; les tests en fixent la graine.
