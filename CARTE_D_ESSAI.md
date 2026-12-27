@@ -53,10 +53,10 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 |---|---|---|---|
 | Points de vie | 1500 | 1500 | `scripts/bdd/data/pnjs.json` |
 | Niveaux gagnés | 3 | 3 | `scripts/bdd/data/pnjs.json` |
-| Étourdissement | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
-| Souffle | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
-| Charge | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
-| Butin | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
+| Étourdissement | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | `scripts/bdd/data/pnjs.json` |
+| Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | `scripts/bdd/data/pnjs.json` |
+| Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
+| Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
 | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
 
 ## Cibler avec Tab
