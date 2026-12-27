@@ -24,18 +24,23 @@ extends Node
 ##
 ## Enregistré en autoload sous le nom "Sauvegarde" (voir project.godot).
 ##
-## SAUVEGARDE AUTOMATIQUE : la partie est relue au lancement, avant la scène,
-## puis écrite chaque minute, à la mort, à chaque niveau, en quittant, et à
+## Chaque carte a son fichier (scripts/cartes.gd) : on ne passe jamais de
+## butin ni de niveaux de l'une à l'autre.
+##
+## SAUVEGARDE AUTOMATIQUE : la partie est relue à l'ouverture d'une carte, avant
+## que ses nœuds soient prêts, puis écrite chaque minute, à la mort, à chaque niveau, en quittant, et à
 ## chaque appel de demander_sauvegarde() (butin, achats, quêtes) :
 ##     get_node("/root/Sauvegarde").demander_sauvegarde()
 ## Rien n'est écrit tant que main.gd n'a pas appelé suivre().
 ##
 ## Arguments (après "--") :
 ##   --nouvelle-partie     ni lecture ni écriture : la sauvegarde reste intacte
-##   --sauvegarde=CHEMIN   autre fichier (seul moyen d'activer en --headless)
+##   --sauvegarde=CHEMIN   autre fichier (seul moyen d'activer en --headless) :
+##                         celui de la carte d'essai ; la carte de jeu y ajoute "_jeu"
 ## En --headless ou avec --scenario=, la sauvegarde automatique est coupée.
 
 const Joueur := preload("res://scripts/joueur.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -87,6 +92,8 @@ var actif := false
 ## Ce qui reste entre deux parties. Rien ne l'utilise encore.
 var compte: Dictionary = {}
 
+var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
+var _autre_chemin := ""    # --sauvegarde=
 var _corps: CharacterBody3D
 var _position_relue = null  # Vector3 à rendre au joueur, ou null
 var _demandee := false
@@ -96,23 +103,49 @@ var _minuterie: Timer
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var scenario := false
-	var autre_chemin := ""
 	for argument in arguments:
 		if argument.begins_with("--sauvegarde="):
-			autre_chemin = argument.substr("--sauvegarde=".length())
+			_autre_chemin = argument.substr("--sauvegarde=".length())
 		scenario = scenario or argument.begins_with("--scenario=")
-	if autre_chemin != "":
-		chemin = autre_chemin
+	if _autre_chemin != "":
+		chemin = _autre_chemin
 
 	_minuterie = Timer.new()
 	_minuterie.wait_time = INTERVALLE_AUTO
 	_minuterie.timeout.connect(demander_sauvegarde)
 	add_child(_minuterie)
 
-	if arguments.has("--nouvelle-partie"):
+	_automatique = not arguments.has("--nouvelle-partie") \
+		and (_autre_chemin != "" or (DisplayServer.get_name() != "headless" and not scenario))
+
+
+## Fichier de la partie d'une carte ("jeu" ou "essai").
+func chemin_de(carte: String) -> String:
+	if _autre_chemin == "":
+		return Cartes.CARTES[carte]["sauvegarde"]
+	var suffixe: String = Cartes.CARTES[carte]["suffixe"]
+	return "%s%s.%s" % [_autre_chemin.get_basename(), suffixe, _autre_chemin.get_extension()]
+
+
+## Appelé par main.gd quand la scène d'une carte entre dans l'arbre. Sans
+## sauvegarde automatique (tests, --headless), ne fait rien.
+func ouvrir_carte(carte: String) -> void:
+	if not _automatique:
 		return
-	if autre_chemin != "" or (DisplayServer.get_name() != "headless" and not scenario):
-		demarrer()
+	chemin = chemin_de(carte)
+	demarrer()
+
+
+## Appelé en quittant une carte, sa partie déjà écrite : rien n'en reste en
+## mémoire, ni ici ni dans le Joueur.
+func fermer_carte() -> void:
+	actif = false
+	_demandee = false
+	_position_relue = null
+	_corps = null
+	_minuterie.stop()
+	compte = {}
+	get_node("/root/Joueur").reinitialiser()
 
 
 ## Active la sauvegarde automatique et relit la partie. Un fichier abîmé est
@@ -120,6 +153,7 @@ func _ready() -> void:
 func demarrer() -> void:
 	actif = true
 	_position_relue = null
+	compte = {}
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
 	if resultat["reussite"]:
@@ -194,7 +228,12 @@ func demander_sauvegarde() -> void:
 func _sauvegarder_partie() -> void:
 	_demandee = false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
-		sauvegarder(_corps.global_position, get_node("/root/Joueur"))
+		# En vol, on reprendra au départ du vol, pas en plein ciel.
+		var position := _corps.global_position
+		var vol := _corps.get_node_or_null("VolPlane")
+		if vol != null and vol.actif():
+			position = vol.point_de_depart
+		sauvegarder(position, get_node("/root/Joueur"))
 
 
 func _quitter_partie() -> void:
@@ -232,7 +271,8 @@ func _sauvegarder_apres_retour() -> void:
 ## l'ancienne sauvegarde reste intacte (jamais de fichier à moitié écrit).
 func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 	# Garde-fou : ni test ni vérification n'écrit dans la partie du joueur.
-	if chemin == CHEMIN_SAUVEGARDE and DisplayServer.get_name() == "headless":
+	var reel: bool = Cartes.CARTES.values().any(func(carte): return chemin == carte["sauvegarde"])
+	if reel and DisplayServer.get_name() == "headless":
 		push_warning("sauvegarde.gd : --headless, la partie du joueur n'est pas écrite")
 		return false
 	var donnees := {
