@@ -1,3 +1,4 @@
 [
-	{ "id": "mj", "mana": 3000 }
+	{ "id": "mj", "points_de_vie": 1000, "mana": 1000,
+		"gain_pv_par_niveau": 100, "gain_mana_par_niveau": 100 }
 ]
