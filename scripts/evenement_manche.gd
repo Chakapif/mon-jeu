@@ -65,6 +65,7 @@ var _barriere_attendue := false # la barrière se pose quand elles sont là
 var _incante := false
 var _victoire := false # gagné au moins une fois dans cette partie
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
+var _vol_refuse := false   # le dernier vol est parti sans que le boss soit vaincu
 var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
 var _voix := []     # lecteurs de la voix en cours
@@ -197,6 +198,7 @@ func signaler_mort(nom: String) -> void:
 func _process(delta: float) -> void:
 	if memoire != null:
 		_suivre_le_dragon()
+		_suivre_les_gardiens()
 	if memoire == null or _en_cours or not est_la_manche():
 		return
 	_avancer_le_cycle()
@@ -310,6 +312,7 @@ func _commencer() -> void:
 	_montee_en_cours = false
 	_barriere_attendue = false
 	_incante = false
+	_vol_refuse = false
 	_proteger(false)
 	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
 	_preparer_le_tremplin(false)
@@ -914,9 +917,21 @@ func _est_mort(nom: String) -> bool:
 	return nom in memoire.etat.get("morts", [])
 
 
+## La seule clé de l'étape suivante (le vol, puis le retour du boss) : il est
+## vaincu, et pas encore rappelé. Le lieu du joueur et sa façon de voler
+## (tremplin, canon, vol libre) n'y changent rien.
+func _boss_vaincu() -> bool:
+	return _cycle_ouvert() and not _en_cours \
+			and memoire.etat.get("phase", "combat") == "montee" \
+			and _est_mort(_cycle().get("boss", "boss"))
+
+
 func _reprendre_le_cycle() -> void:
 	if not _cycle_ouvert():
 		return
+	# Partie quittée pendant qu'il se relevait : il est debout, le combat reprend.
+	if memoire.etat.get("phase", "combat") == "montee" and not _est_mort(_cycle().get("boss", "boss")):
+		memoire.etat["phase"] = "combat"
 	_preparer_le_tremplin(true)
 	if memoire.etat.get("phase", "combat") == "montee":
 		_ouvrir_le_chemin(true)
@@ -987,6 +1002,37 @@ func _fermer_le_chemin() -> void:
 	if not _barriere.fermee:
 		_noter("barrière fermée %s" % [_barriere.global_position])
 	_barriere.fermer()
+	_preparer_le_tremplin(true)
+
+
+## La barrière fermée, l'escalier ne se monte plus : qui s'y pose quand même (vol
+## plané, canon) est ramené doucement devant elle, qu'il coure ou qu'il saute. On
+## peut le survoler, et les îles gardent ceux qui y sont.
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(_barriere) or not _barriere.fermee:
+		return
+	var iles := _acteur(_cycle().get("iles", "iles"))
+	if iles == null or not iles.has_method("sur_l_escalier"):
+		return
+	for joueur: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
+		var vol := joueur.get_node_or_null("VolPlane")
+		if vol != null and vol.actif() or not iles.sur_l_escalier(joueur.global_position) \
+				or not _barriere.derriere(joueur):
+			continue
+		var pente: Vector3 = (iles.to_global(iles.trajets[0][2]) - iles.to_global(iles.trajets[0][0])).normalized()
+		# Sa propre course est rattrapée : il descend toujours à la même allure.
+		var allure := maxf(float(_cycle().get("redescente_m_s", 8.0)) + joueur.velocity.dot(pente), 0.0)
+		var au_milieu: Vector3 = _barriere.global_basis.x * clampf(-_barriere.to_local(joueur.global_position).x, -1.0, 1.0)
+		_pousser(joueur, (au_milieu * 3.0 - pente * allure) * delta)
+
+
+# Comme move_and_slide, pour un seul déplacement : il glisse sur ce qu'il touche.
+func _pousser(corps: CharacterBody3D, trajet: Vector3) -> void:
+	for i in 3:
+		var choc := corps.move_and_collide(trajet)
+		if choc == null:
+			return
+		trajet = choc.get_remainder().slide(choc.get_normal())
 
 
 func _oublier_la_barriere() -> void:
@@ -1004,6 +1050,7 @@ func _suivre_le_dragon() -> void:
 		return
 	var tenue: bool = est_la_manche() and not memoire.etat.get("cycle_fini", false)
 	combat.sans_soin = tenue
+	combat.vol_compte = not (tenue and _vol_refuse)
 	if not tenue:
 		return
 	var actuelle: Array = combat.vie_gardee()
@@ -1021,20 +1068,49 @@ func _suivre_le_dragon() -> void:
 		memoire.enregistrer()
 
 
-## Le tremplin des îles donne le vol de combat pendant l'évènement seulement.
+## Le sorcier n'appelle de monstres sur les îles que tant qu'il faut y monter :
+## pendant l'évènement, le dragon volant encore en vie. Les îles, elles, restent.
+func _suivre_les_gardiens() -> void:
+	var iles := _acteur(_cycle().get("iles", "iles"))
+	var gardiens := iles.get_node_or_null("Gardiens") if iles != null else null
+	if gardiens != null:
+		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
+
+
+## Le tremplin des îles donne le vol de combat pendant l'évènement seulement, et
+## s'éteint alors tant que le boss n'est pas vaincu.
 func _preparer_le_tremplin(combat: bool) -> void:
 	var iles := _acteur(_cycle().get("iles", "iles"))
 	if iles != null:
 		for noeud in iles.get_children():
 			if "vol_de_combat" in noeud:
 				noeud.vol_de_combat = combat
+				noeud.eteint = combat and not _boss_vaincu()
+				if not noeud.refuse.is_connected(_dire_pourquoi):
+					noeud.refuse.connect(_dire_pourquoi)
 	var joueur := get_tree().get_first_node_in_group("joueur")
 	var vol := joueur.get_node_or_null("VolPlane") if joueur != null else null
 	if vol == null or not vol.has_method("definir_point_de_chute"):
 		return
 	if not vol.atterrissage.is_connected(_sur_atterrissage):
 		vol.atterrissage.connect(_sur_atterrissage)
+		vol.vol_change.connect(_sur_vol)
 	vol.definir_point_de_chute(_corps_du_boss() if combat else null)
+
+
+## Un joueur entre dans le tremplin éteint.
+func _dire_pourquoi(corps: Node3D) -> void:
+	var ciblage := corps.get_node_or_null("Ciblage")
+	if ciblage != null:
+		ciblage.message(_cycle().get("tremplin_eteint", ""), float(_cycle().get("tremplin_eteint_s", 4.0)))
+
+
+## Tout se décide au décollage, d'où qu'il vienne : parti sans que le boss soit
+## vaincu, un vol ne compte ni pour le dragon, ni à l'atterrissage.
+func _sur_vol(en_vol: bool) -> void:
+	if en_vol:
+		_vol_refuse = not _boss_vaincu()
+		_suivre_le_dragon()
 
 
 func _corps_du_boss() -> Node3D:
@@ -1043,7 +1119,7 @@ func _corps_du_boss() -> Node3D:
 
 ## Retour du vol : le sorcier relève le boss.
 func _sur_atterrissage(_position := Vector3.ZERO) -> void:
-	if not _cycle_ouvert() or _en_cours or memoire.etat.get("phase", "combat") != "montee":
+	if _vol_refuse or not _boss_vaincu():
 		return
 	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle
 	# conclut sur la victoire.
@@ -1054,6 +1130,7 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 		return
 	var tour := _tour
 	_en_cours = true
+	_preparer_le_tremplin(true)  # éteint dès maintenant : le boss va revenir
 	_proteger(true)
 	get_tree().create_timer(PROTECTION_MAX_S * allure, false).timeout.connect(_fin_de_protection.bind(tour))
 	_faire(["attaques", "suspendre"], false)

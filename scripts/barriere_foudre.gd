@@ -29,6 +29,7 @@ const RAYON_JOUEUR := 0.35
 var fermee := false
 var _murs: Array[CollisionShape3D] = []
 var _dedans := false  # le joueur est dans le passage : rien ne le retient
+var _passe := false   # il est allé plus loin que le rideau, et pas encore ressorti
 var _eclairs := ImmediateMesh.new()
 var _lumiere := OmniLight3D.new()
 var _attente := 0.0
@@ -76,6 +77,7 @@ func fermer() -> void:
 	if fermee:
 		return
 	fermee = true
+	_passe = false
 	visible = true
 	# Elle ne se referme jamais sur quelqu'un : dans le rideau, il compte dedans.
 	var joueur := _joueur()
@@ -96,6 +98,12 @@ func ouvrir(en_silence := false) -> void:
 		_jouer(sons_ouverture)
 
 
+## Vrai si le joueur est passé derrière elle, puis jusqu'à ce qu'il soit ressorti.
+## Faux s'il était seulement dans le rideau quand elle s'est fermée.
+func derriere(joueur: Node3D) -> bool:
+	return _passe or to_local(joueur.global_position).z < -EPAISSEUR
+
+
 func _physics_process(_delta: float) -> void:
 	if not fermee:
 		return
@@ -104,8 +112,10 @@ func _physics_process(_delta: float) -> void:
 		var ici := to_local(joueur.global_position)
 		if _est_sorti(ici):
 			_dedans = false
+			_passe = false
 		elif ici.z < 0.0 and absf(ici.x) < _demi_passage() - 0.3:
 			_dedans = true
+			_passe = _passe or ici.z < -EPAISSEUR
 		# Entre les deux, contre un mur, rien ne change : le toucher ne l'ouvre pas.
 	for mur in _murs:
 		mur.disabled = _dedans and not etanche
