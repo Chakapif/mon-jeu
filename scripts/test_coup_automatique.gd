@@ -169,7 +169,7 @@ func _tester_cible_retiree() -> void:
 	premiere.queue_free()
 	await _images(3)
 	_verifier(not is_instance_valid(premiere) and _combat._cible == null, "retirée du jeu : le combat l'a oubliée")
-	_ciblage.choisir(_ennemi)
+	_ciblage.attaquer(_ennemi)
 	_auto()._attente = 0.0
 	var pv := _pv()
 	await _images(330)
@@ -204,18 +204,19 @@ func _renfort(ecart: float) -> Node3D:
 	return e
 
 
-# Remet à neuf, pose l'ennemi à [param ecart] devant (négatif : derrière) et le vise.
 func _auto() -> Node:
 	return _combat.get_node("CoupAutomatique")
 
 
+# Remet à neuf, pose l'ennemi à [param ecart] devant (négatif : derrière) et
+# l'attaque, comme un clic droit.
 func _face(ecart: float, viser := true) -> void:
 	_neuf()
 	await _placer_joueur(PLAINE)
 	_poser(_ennemi, _joueur.global_position + _joueur.devant() * ecart)
 	await _images(2)
 	if viser:
-		_ciblage.choisir(_ennemi)
+		_ciblage.attaquer(_ennemi)
 	_auto()._attente = 0.0
 
 
@@ -229,7 +230,7 @@ func _a_vue(ecart: float) -> void:
 		await _placer_joueur(lieu)
 		_poser(_ennemi, _joueur.global_position + _joueur.devant() * ecart)
 		await _images(2)
-	_ciblage.choisir(_ennemi)
+	_ciblage.attaquer(_ennemi)
 	_auto()._attente = 0.0
 	print("     vue dégagée : ", _combat._en_vue(_ennemi), " depuis ", _joueur.global_position)
 
