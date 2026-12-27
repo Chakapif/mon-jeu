@@ -1,5 +1,6 @@
 {
 	"hauteur_abandon": 5.0,
+	"alerte_rayon_m": 8.0,
 	"obstacles_visibles": 1.0,
 	"degagement_escalier": 25.0,
 	"vitesse_joueur": 10.0,
@@ -7,5 +8,6 @@
 	"auto_attaque_degats": 33,
 	"mana_barre_pleine_s": 20.0,
 	"mana_barre_pleine_en_combat_s": 100.0,
-	"ciblage_tab_libre_m": 60.0
+	"ciblage_tab_libre_m": 60.0,
+	"kill_rayon_m": 30.0
 }

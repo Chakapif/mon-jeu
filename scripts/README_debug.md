@@ -211,10 +211,29 @@ commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule. Un au
 système peut demander la même chose, avec ses propres informations sur la ligne :
 `get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})`.
 
-Les lignes affichées s'effacent après 8 s. Saisie ouverte, les 300 dernières
-(messages et réponses) sont là et la molette les fait défiler sans zoomer ; hors
-saisie, la molette sur une ligne affichée les rouvre. Elles restent quand la
-carte se recharge, pas quand on relance le jeu.
+Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
+l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
+
+`/kill` tue la cible choisie ; sans cible, tous les ennemis à 30 m (`kill_rayon_m`
+dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,
+quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
+le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
+scène du sorcier ni en se relevant.
+
+### Les onglets
+
+« + » en ajoute un, la croix ferme celui qui est affiché, le double-clic le
+renomme, on les range à la souris et la barre défile à la molette. `Tab` et
+`Maj+Tab` passent de l'un à l'autre, et `Tab` complète une commande.
+
+L'onglet 1 est celui de l'assistant : toujours là, toujours premier. Lui seul
+écrit dans `du_joueur.jsonl`, affiche `reponses.jsonl` et exécute les commandes ;
+une capture s'y ouvre toujours. Une réponse reçue pendant qu'on est ailleurs y met
+une pastille. **Les autres onglets sont privés** : l'assistant ne les lit pas.
+
+Tout l'historique (500 messages par onglet) est dans `user://chat.json`, à part de
+la sauvegarde : la mort et « tout remettre à zéro » n'y touchent pas. Le journal de
+partie ne note pas les touches tapées pendant que le chat est ouvert.
 
 Dans `user://messages/` (rien n'est envoyé ailleurs) :
 - `du_joueur.jsonl` : une ligne par envoi (texte, carte, position, images par
