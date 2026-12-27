@@ -7,7 +7,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Essai | État |
 |---|---|
 | Couper du bois à la hache | jouable |
+| Cibler avec Tab | jouable |
 | Dragon volant | jouable |
+| Mana : 3000 et remontée rapide | jouable |
 | Sorts à 20 m | jouable |
 | Squelettes et joueur perché | en préparation |
 | Tremplin et vol plané | jouable |
@@ -32,6 +34,16 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 | Bûches au maximum | 6 | 6 | `scripts/bdd/data/bois.json` |
 | Repousse d'un arbre (s) | 180 | 180 | `scripts/bdd/data/bois.json` |
 
+## Cibler avec Tab
+
+**État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
+
+Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Se placer face à des squelettes et appuyer sur Tab.
+- **Pour le mettre dans le jeu** : Mettre "ciblage_tab": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
 ## Dragon volant
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
@@ -48,6 +60,24 @@ Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. C'est un d�
 | Hauteur au-dessus du joueur (m) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
 | Rayon du cercle (m) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
 | Durée d'un tour (s) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
+
+## Mana : 3000 et remontée rapide
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Plus de mana, qui remonte bien plus vite, même en combat.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lancer des sorts et regarder la barre de mana remonter.
+- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ (classes.json, reglages.json, objets.json) dans les fichiers communs, puis les enlever de essai/.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Mana au maximum | 1000 | 3000 | `scripts/bdd/data/classes.json` |
+| Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
+| Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+| Mana rendue par la potion | 200 | 600 | `scripts/bdd/data/objets.json` |
+| Texte de la potion | Rend 200 points de mana. | Rend 600 points de mana. | `scripts/bdd/data/objets.json` |
 
 ## Sorts à 20 m
 

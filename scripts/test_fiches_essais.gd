@@ -8,6 +8,8 @@ const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 ## L'outil qui montre les fiches n'est pas lui-même un essai.
 const SANS_FICHE := ["PanneauEssais"]
+## Différences décrites par une seule fiche : une liste écrite par un outil.
+const FICHIERS_D_UN_BLOC := ["deplacements_ennemis.json"]
 const COPIE := "user://passage_au_jeu/"
 ## Défaut connu, à retirer de cette liste dès qu'il est corrigé.
 const A_CORRIGER := []
@@ -75,6 +77,8 @@ func _lancer() -> void:
 		if fichier == "systemes.json":
 			for nom in differences:
 				_verifier(nom in systemes, "système « %s » : a une fiche" % nom)
+		elif fichier in FICHIERS_D_UN_BLOC:
+			_verifier(cles.any(func(c): return c.begins_with(fichier + ":")), "%s : a une fiche" % fichier)
 		elif differences is Dictionary:
 			for cle in differences:
 				_verifier("%s:%s" % [fichier, cle] in cles, "réglage « %s » : a une fiche" % cle)
