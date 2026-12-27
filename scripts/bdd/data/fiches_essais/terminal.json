@@ -1,10 +1,10 @@
 {
 	"id": "terminal",
 	"nom": "Terminal de test",
-	"description": "Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.",
+	"description": "Une ligne de saisie dans le jeu : commandes, messages et captures d'écran, gardés sur la machine du joueur. Le jeu est en pause pendant qu'on écrit.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Entrée, puis /aide pour la liste des commandes.",
+	"comment": "Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages. F3 : capture d'écran, avec un commentaire si on veut.",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 130,

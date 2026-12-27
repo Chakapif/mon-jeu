@@ -510,10 +510,10 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.
+Une ligne de saisie dans le jeu : commandes, messages et captures d'écran, gardés sur la machine du joueur. Le jeu est en pause pendant qu'on écrit.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 ## Vagues de squelettes
