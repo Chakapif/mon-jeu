@@ -130,6 +130,8 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
+	if not _attaques.attaque_annoncee.is_connected(_raconter_l_annonce):
+		_attaques.attaque_annoncee.connect(_raconter_l_annonce)
 	cible.add_collision_exception_with(_joueur)
 	_joueur.add_collision_exception_with(cible)
 	_pv_vus = cible.personnage.obtenir_pv()
@@ -430,6 +432,7 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
+	annoncer_attaque(genre)
 	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0))))
 
 
@@ -535,6 +538,16 @@ func _regler_la_vie() -> void:
 # --- Journal ----------------------------------------------------------------
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
+# L'histoire du dragon (debug_historique.gd).
+func _raconter_l_annonce(genre: String) -> void:
+	get_node("/root/Debug").raconter(cible, "annonce : " + genre)
+
+
+## Aussi appelé par dragon_attaques.gd, dont le feu ne connaît pas la cible.
+func annoncer_attaque(genre: String) -> void:
+	get_node("/root/Debug").annoncer_attaque(cible, genre)
+
+
 func _noter(quoi: String) -> void:
 	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [get_node("/root/Debug").id_de(cible), quoi,
 			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),

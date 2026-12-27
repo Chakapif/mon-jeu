@@ -39,6 +39,8 @@ signal butin_pris
 
 ## Émis quand un coup s'abat ou qu'un tir part, qu'il touche ou non.
 signal coup_donne
+## Lu par debug_historique.gd.
+signal etat_change(ancien: Etat, nouveau: Etat)
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
@@ -104,7 +106,12 @@ var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
 ## La vitesse voulue à cette image, avant les chocs ; nulle s'il s'arrête exprès.
 ## Lue par debug_deplacements.gd.
 var vitesse_voulue := Vector3.ZERO
-var etat: Etat = Etat.REPOS
+var etat: Etat = Etat.REPOS:
+	set(nouveau):
+		var ancien := etat
+		etat = nouveau
+		if nouveau != ancien:
+			etat_change.emit(ancien, nouveau)
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
 var _acharne := 0.0      # secondes sans abandon, après un tir reçu
@@ -537,6 +544,7 @@ func _tirer() -> void:
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
 	projectile.masque = Projectile.MASQUE_ENNEMI
 	projectile.tireur = get_rid()
+	projectile.id_tireur = get_node("/root/Debug").id_de(self)
 	projectile.add_to_group("projectiles_ennemis")
 	var monde := get_tree().current_scene if get_tree().current_scene != null else owner
 	if monde == null:

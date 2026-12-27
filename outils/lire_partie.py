@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""lire_partie.py — Où les ennemis se coincent, et par où ils passent.
+"""lire_partie.py — Ce qui est arrivé aux ennemis : histoire, trajets, blocages.
 
 Lit les fichiers écrits par le jeu lancé avec --debug, dans son dossier « logs » :
-partie_<date>.log et, à côté, deplacements_<date>.csv. N'écrit rien dedans.
+partie_<date>.log et, à côté, deplacements_<date>.csv et mobs_<date>.jsonl.
+N'écrit rien dedans.
 
   python3 outils/lire_partie.py blocages partie_1.log [partie_2.log ...]
       Le classement des endroits, par cases de 3 m.
@@ -12,6 +13,12 @@ partie_<date>.log et, à côté, deplacements_<date>.csv. N'écrit rien dedans.
       Vue de dessus (nord en haut), à ouvrir dans un navigateur : trajets des
       ennemis, trajet du joueur, points de blocage. Une image par carte jouée.
 
+  python3 outils/lire_partie.py mob 37 mobs_1.jsonl
+      La fiche de l'ennemi n° 37 : d'où il vient, toute son histoire, sa fin.
+  python3 outils/lire_partie.py mobs mobs_1.jsonl [--sorte squelette_hache]
+          [--vague 3] [--pres 12,-30] [--rayon 10] [--vivants]
+      Une ligne par ennemi. --pres : mort ou apparu près de ce point (x,z).
+
 À la place d'un fichier, on peut donner le dossier : la partie la plus récente.
 Aucune dépendance. Formats : scripts/README_debug.md.
 """
@@ -19,6 +26,7 @@ import argparse
 import collections
 import csv
 import html
+import json
 import math
 import pathlib
 import re
@@ -229,12 +237,69 @@ polyline{fill:none;stroke-width:.3;opacity:.75}circle{fill:#d00;fill-opacity:.45
                       encoding="utf-8")
 
 
-def trouver(chemin):
+def lire_fiches(fichier):
+    with open(fichier, encoding="utf-8") as f:
+        for ligne in f:
+            try:
+                yield json.loads(ligne)
+            except ValueError:
+                pass  # ligne coupée par un arrêt brutal
+
+
+def ou(point):
+    return "(%.1f, %.1f, %.1f)" % tuple(point)
+
+
+def commande_mob(options):
+    fiche = next((f for f in lire_fiches(options.fichiers[0]) if meme(options.numero, f["id"])), None)
+    if fiche is None:
+        print("Aucun ennemi n° %s dans %s." % (options.numero, options.fichiers[0].name))
+        return
+    ne = fiche["apparu"]
+    print("%s, %s, carte « %s », vie %d, arme %s" % (
+        fiche["id"], fiche["origine"], fiche["carte"], fiche["vie"], fiche["arme"]))
+    print("%s %s %s apparu" % (ne["heure"], en_minutes(ne["temps"]), ou(ne["ou"])))
+    for rang, e in enumerate(fiche["histoire"]):
+        if rang == 20 and fiche["etapes_coupees"]:
+            print("  ... %d étapes coupées ..." % fiche["etapes_coupees"])
+        details = ", ".join("%s %s" % (cle, "oui" if v is True else v) for cle, v in e.items()
+                            if cle not in ("temps", "heure", "ou", "quoi"))
+        print("%s %s %s %s%s" % (e["heure"], en_minutes(e["temps"]), ou(e["ou"]), e["quoi"],
+                                 " : " + details if details else ""))
+    if fiche["mort"]:
+        fin = fiche["mort"]
+        print("%s %s %s mort, par %s" % (fin["heure"], en_minutes(fin["temps"]), ou(fin["ou"]), fin["par"]))
+    if fiche["butin"]:
+        print("butin : %s ×%d" % (fiche["butin"]["objet"], fiche["butin"]["quantite"]))
+    print("fin : %s" % fiche["fin"])
+
+
+def commande_mobs(options):
+    pres = [float(n) for n in options.pres.split(",")] if options.pres else None
+    nombre = 0
+    for f in lire_fiches(options.fichiers[0]):
+        lieux = [f["apparu"]["ou"]] + ([f["mort"]["ou"]] if f["mort"] else [])
+        if options.sorte and f["sorte"] != options.sorte \
+                or options.vague and f["origine"] != "vague %d" % options.vague \
+                or options.vivants and f["mort"] \
+                or pres and min(math.dist(pres, (p[0], p[2])) for p in lieux) > options.rayon:
+            continue
+        nombre += 1
+        attaques = [e for e in f["histoire"] if e["quoi"] == "attaque"]
+        print("%s  %s, %s, apparu à %s en %s ; %d attaque(s), %d touchée(s) ; %s ; %s" % (
+            f["id"], f["carte"], f["origine"], en_minutes(f["apparu"]["temps"]), ou(f["apparu"]["ou"]),
+            len(attaques), sum(e["joueur"] == "touché" for e in attaques),
+            "mort à %s par %s" % (en_minutes(f["mort"]["temps"]), f["mort"]["par"]) if f["mort"] else "jamais mort",
+            f["fin"]))
+    print("%d ennemi(s)." % nombre)
+
+
+def trouver(chemin, modele="partie_*.log"):
     chemin = pathlib.Path(chemin)
     if chemin.is_dir():
-        parties = sorted(chemin.glob("partie_*.log"))
+        parties = sorted(chemin.glob(modele))
         if not parties:
-            sys.exit("Aucun fichier partie_*.log dans %s" % chemin)
+            sys.exit("Aucun fichier %s dans %s" % (modele, chemin))
         return parties[-1]
     if not chemin.exists():
         sys.exit("Fichier introuvable : %s" % chemin)
@@ -254,9 +319,21 @@ def main(arguments=None):
     i.add_argument("fichiers", nargs=1)
     i.add_argument("--ennemi", help="un seul ennemi, par son numéro")
     i.add_argument("--sortie", help="nom de l'image (par défaut, celui de la partie, ici)")
+    m = commandes.add_parser("mob", help="la fiche d'un ennemi")
+    m.add_argument("numero", help="37, ou squelette_guerrier#37")
+    m.add_argument("fichiers", nargs=1)
+    l = commandes.add_parser("mobs", help="la liste des ennemis")
+    l.add_argument("fichiers", nargs=1)
+    l.add_argument("--sorte", help="squelette_hache...")
+    l.add_argument("--vague", type=int)
+    l.add_argument("--pres", help="x,z (écrire --pres=-12,30 si x est négatif)")
+    l.add_argument("--rayon", type=float, default=10.0, help="mètres autour de --pres (10)")
+    l.add_argument("--vivants", action="store_true", help="seulement ceux qui ne sont jamais morts")
     options = analyse.parse_args(arguments)
-    options.fichiers = [trouver(f) for f in options.fichiers]
-    {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image}[options.commande](options)
+    modele = "mobs_*.jsonl" if options.commande in ("mob", "mobs") else "partie_*.log"
+    options.fichiers = [trouver(f, modele) for f in options.fichiers]
+    {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image,
+     "mob": commande_mob, "mobs": commande_mobs}[options.commande](options)
 
 
 if __name__ == "__main__":

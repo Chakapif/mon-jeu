@@ -909,6 +909,7 @@ func but_du_mur(point: Vector3) -> Vector3:
 func _tuer(imparable := false) -> void:
 	var stats := _joueur.get_node("StatsVitales")
 	if stats.pv_courants > 0:
+		get_tree().call_group("dragon_combat", "annoncer_attaque", "feu")
 		_joueur.get_node("CombatJoueur").tuer(imparable)
 		if stats.pv_courants > 0:
 			return  # arrêté par le bouclier

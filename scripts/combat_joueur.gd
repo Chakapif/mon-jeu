@@ -251,6 +251,7 @@ func bloque_le_coup() -> bool:
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("blocage", point)
+	get_node("/root/Debug").noter_parade()
 	return true
 
 

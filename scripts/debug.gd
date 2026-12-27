@@ -42,6 +42,7 @@ extends Node
 ## Debug.module("bench"), Debug.module("agent") (renvoie null si absent).
 
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
+const CHEMIN_HISTORIQUE := "res://scripts/debug_historique.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
 const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
@@ -68,6 +69,7 @@ func _ready() -> void:
 
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
+	_charger_module(CHEMIN_HISTORIQUE, "historique", "DebugHistorique", "fiches des ennemis (debug_historique.gd)")
 	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
 	_charger_module(CHEMIN_DEPLACEMENTS, "deplacements", "DebugDeplacements",
 		"déplacements (debug_deplacements.gd)")
@@ -172,6 +174,27 @@ func coup_en_cours() -> String:
 func noter_entree(acteur: Node, origine: String) -> void:
 	if module("ennemis") != null:
 		module("ennemis").entrer(acteur, origine)
+
+
+## Une étape de plus dans l'histoire d'un ennemi (debug_historique.gd), avec l'heure
+## et sa position. [param qui] : le nœud, ou son identifiant.
+##     get_node("/root/Debug").raconter(ennemi, "étourdi", {"duree": 1.5})
+func raconter(qui, quoi: String, plus := {}) -> void:
+	if module("historique") != null:
+		module("historique").raconter(qui, quoi, plus)
+
+
+## À appeler juste avant qu'un ennemi blesse le joueur. L'attaque est notée
+## « manqué », puis « touché » si le joueur perd de la vie dans la même image.
+func annoncer_attaque(qui, nom: String) -> void:
+	if module("historique") != null:
+		module("historique").annoncer_attaque(qui, nom)
+
+
+## Le bouclier du joueur a arrêté le coup annoncé.
+func noter_parade() -> void:
+	if module("historique") != null:
+		module("historique").parer()
 
 
 # --- Chargement tolérant d'un module ---------------------------------------
