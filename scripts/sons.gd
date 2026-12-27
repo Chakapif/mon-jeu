@@ -73,6 +73,28 @@ func _ready() -> void:
 	add_child(jeu)
 
 
+# A la fermeture, un son arrêté reste tenu par le serveur audio tant que le
+# fil audio n'a pas mixé une fois de plus ; sinon le moteur signale « resources
+# still in use at exit » (#144). On arrête tout, puis on attend ce mixage.
+func _exit_tree() -> void:
+	var lecteurs: Array = _boucles.values() + _lecteurs + _lecteurs_3d
+	var sonnait := false
+	for lecteur in lecteurs:
+		sonnait = sonnait or lecteur.stream != null
+		lecteur.stop()
+		lecteur.stream = null
+	if not sonnait:
+		return
+	var arret := Time.get_ticks_usec()
+	# Attend qu'un mixage ait commencé après l'arrêt (0,5 s au plus)…
+	while AudioServer.get_time_since_last_mix() * 1e6 > Time.get_ticks_usec() - arret \
+			and Time.get_ticks_usec() - arret < 500000:
+		OS.delay_msec(2)
+	# … puis qu'il soit fini.
+	AudioServer.lock()
+	AudioServer.unlock()
+
+
 func _creer_les_bus() -> void:
 	for nom in ["Musique", "Bruitages", "Ambiance"]:
 		if AudioServer.get_bus_index(nom) >= 0:
