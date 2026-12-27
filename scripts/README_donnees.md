@@ -392,6 +392,16 @@ toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
+## Déplacements fins (système `deplacements_fins`)
+
+`player.gd` prend les réglages `fins_…` de `reglages.json` : rotation du héros et
+du clavier, accroche au sol en descente, glissade contre un mur. Pour les jambes,
+`animation_chevalier.gd` joue une seule foulée, à l'envers pour reculer, et
+`bassin_course.gd` tourne le bassin vers la marche (`chevalier.deplacements_fins`
+de `animations.json` ; il faut aussi `animations_vivantes`). Aucun fondu ne touche
+la vitesse : seule la pose en a. `test_deplacements_fins.gd` le vérifie, et
+`-- avant` le lance sans le système. Allumé sur la seule carte d'essai.
+
 ## Rachat chez les marchands (système `rachat_marchand`)
 
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
