@@ -60,16 +60,17 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
 - Mort du héros : une courte scène, puis retour au niveau 1 sans équipement, ni porté, ni dans le sac, ni à racheter ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
-- Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
+- Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`). Le dragon volant vaincu, les îles restent, mais plus aucun monstre n'y vient et les ponts sont ouverts (`veiller()`).
 - Coffre personnel (`F`, dans le donjon, 100 cases) : son contenu survit à la mort, même quand elle efface la partie. Le sac se range en glissant ses objets.
 - Un objet glissé hors du sac tombe au sol et se reprend comme du butin (`objets_au_sol.gd`) ; la mort l'efface.
-- Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir.
+- Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir. Tant qu'elle est fermée, qui se pose sur l'escalier est ramené devant elle (`redescente_m_s`, `evenement_manche.gd`) ; le survoler reste possible.
+- Tremplin du sommet : éteint tant que cette barrière est fermée (`eteint`). C'est `evenement_manche.gd` qui décide (`_boss_vaincu()`) : un vol parti alors que Cethiel n'est pas vaincu ne compte pas, d'où qu'il parte. Tout nouveau moyen de voler passe par `VolPlane.decoller()`, sans vol de combat s'il ne doit rien changer.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd` perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill` ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
-Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure ; en planant depuis le tremplin du départ, on peut se poser sur l'escalier des îles, derrière la barrière de Cethiel ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
+Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
@@ -87,7 +88,7 @@ Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par secon
 
 La classe est « MJ », une classe de test : 100 PV (1000 sur la carte d'essai), 1000 de mana, six capacités. La seule ressource est la mana.
 
-Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles. Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
+Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles, bords compris. Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
 
 ### Ennemis
 

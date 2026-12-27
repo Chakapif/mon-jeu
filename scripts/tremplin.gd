@@ -5,20 +5,49 @@ extends Area3D
 ## À poser au niveau du sol (origine au sol). Quand le joueur y entre,
 ## vol_plane.gd le projette en l'air. Hauteur et vitesses : bdd/data/vol.json.
 
+## Quelqu'un entre dans l'anneau éteint : celui qui l'a éteint dit pourquoi.
+signal refuse(corps: Node3D)
 
 ## Vol de combat (10 s libres, attaques permises) avant le vol plané.
 @export var vol_de_combat := false
 ## Valeurs de vol.json remplacées pour ce tremplin seulement, par exemple
 ## {"duree_combat": 15.0, "hauteur_saut": 20.0}.
 @export var reglages_propres: Dictionary = {}
+## Éteint : il ne lance plus, et cela se voit. Rallumé, il lance aussi qui
+## attend déjà dans l'anneau.
+@export var eteint := false:
+	set(valeur):
+		if valeur == eteint:
+			return
+		eteint = valeur
+		if not is_node_ready():
+			return
+		_montrer()
+		if not eteint and monitoring:
+			for corps in get_overlapping_bodies():
+				_sur_entree(corps)
+## L'anneau quand il est éteint.
+@export var matiere_eteinte: Material
+
+@onready var _matiere_allumee: Material = $Anneau.material_override
 
 
 func _ready() -> void:
 	add_to_group("tremplin")
 	body_entered.connect(_sur_entree)
+	_montrer()
 
 
 func _sur_entree(corps: Node3D) -> void:
 	var vol := corps.get_node_or_null("VolPlane")
-	if vol != null:
+	if vol == null:
+		return
+	if eteint:
+		refuse.emit(corps)
+	else:
 		vol.decoller(reglages_propres, vol_de_combat)
+
+
+func _montrer() -> void:
+	$Anneau.material_override = matiere_eteinte if eteint else _matiere_allumee
+	$Souffle.emitting = not eteint
