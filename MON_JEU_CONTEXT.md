@@ -56,13 +56,13 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Mort du héros : une courte scène, puis retour au niveau 1 sans équipement ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
 - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`). Le dragon volant vaincu, les îles restent, mais plus aucun monstre n'y vient et les ponts sont ouverts (`veiller()`).
-- Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir.
+- Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir. Tant qu'elle est fermée, qui se pose sur l'escalier est ramené devant elle (`redescente_m_s`, `evenement_manche.gd`) ; le survoler reste possible.
 - Tremplin du sommet : éteint tant que cette barrière est fermée (`eteint`). C'est `evenement_manche.gd` qui décide (`_boss_vaincu()`) : un vol parti alors que Cethiel n'est pas vaincu ne compte pas, d'où qu'il parte. Tout nouveau moyen de voler passe par `VolPlane.decoller()`, sans vol de combat s'il ne doit rien changer.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
-Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure ; en planant depuis le tremplin du départ, on peut se poser sur l'escalier des îles, derrière la barrière de Cethiel ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
+Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 

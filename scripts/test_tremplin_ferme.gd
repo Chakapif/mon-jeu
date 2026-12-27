@@ -21,6 +21,7 @@ func _tout() -> void:
 	await _mort_de_cethiel_dans_l_anneau()
 	await _bord_de_l_ile()
 	await _tremplin_du_depart()
+	await _escalier_derriere_la_barriere()
 	await _partie_reprise()
 	await _mort_du_joueur()
 	print("%d réussis, %d échecs" % [_reussis, _echecs])
@@ -250,6 +251,55 @@ func _tremplin_du_depart() -> void:
 		await _images(60)
 		_rien_de_saute("tremplin du départ, posé " + lieu, vie, vols, releves)
 	_verifier(not await _entrer_dans_l_anneau(), "tremplin du départ, puis celui du sommet : il ne lance pas")
+
+
+## Se poser sur l'escalier au-dessus de la barrière fermée ne fait pas monter :
+## on est ramené devant elle, sans être blessé ni enfermé.
+func _escalier_derriere_la_barriere() -> void:
+	var barriere: Node3D = _ev._barriere
+	var bas: Vector3 = _iles().to_global(_iles().trajets[0][0])
+	var haut: Vector3 = _iles().to_global(_iles().trajets[0][2])
+	_verifier(barriere.fermee, "escalier : la barrière est fermée")
+	for cas: Array in [["immobile", 0.35, 0.0, false], ["immobile", 0.6, 0.0, false], ["immobile", 0.95, 0.0, false],
+			["sur une rampe", 0.5, 2.1, false], ["en courant vers le haut", 0.4, 0.0, true],
+			["en courant et en sautant", 0.4, 1.0, true]]:
+		var cote: Vector3 = barriere.global_basis.x * cas[2]
+		await _poser(bas.lerp(haut, cas[1]) + cote + Vector3.UP * 1.5)
+		_joueur().cap = atan2(haut.x - bas.x, haut.z - bas.z)
+		if cas[3]:
+			Input.action_press("avancer")
+		var plus_haut := [0.0]
+		var devant := await _attendre(func():
+			if "sautant" in cas[0] and _joueur().is_on_floor():
+				Input.action_press("sauter")
+			else:
+				Input.action_release("sauter")
+			plus_haut[0] = maxf(plus_haut[0], _joueur().global_position.y)
+			return barriere.to_local(_joueur().global_position).z > 0.5, 900)
+		Input.action_release("avancer")
+		Input.action_release("sauter")
+		await _images(60)
+		var ici: Vector3 = barriere.to_local(_joueur().global_position)
+		_verifier(devant and ici.z > 0.3 and ici.y < 1.0 and absf(ici.x) < 4.0,
+			"escalier, posé à %.1f m, %s : ramené devant la barrière (%s ; au plus haut %.1f m)" % [
+				bas.lerp(haut, cas[1]).y, cas[0], ici.round(), plus_haut[0]])
+	# Le survoler reste permis, et les îles gardent ceux qui y sont.
+	var au_ras := bas.lerp(haut, 0.5) + Vector3.UP
+	await _poser(au_ras)
+	_vol().decoller({})
+	await _images(2)
+	_joueur().global_position = au_ras
+	_ev._physics_process(0.1)
+	_verifier(_vol().actif() and _joueur().global_position == au_ras, "en vol, au ras de l'escalier : rien ne le pousse")
+	_vol().arreter()
+	_ev._physics_process(0.1)
+	_verifier(_joueur().global_position != au_ras, "au même endroit, sans voler : il est poussé")
+	await _poser(_iles().to_global(_iles().centre(0)) + Vector3.UP * 0.3)
+	var avant := _joueur().global_position
+	await _images(60)
+	_verifier(Vector2(_joueur().global_position.x - avant.x, _joueur().global_position.z - avant.z).length() < 1.0,
+		"sur la première île : rien ne le pousse")
+	_verifier(not _iles().sur_l_escalier(bas.lerp(haut, 0.6) + Vector3.DOWN * 5.0), "sous l'escalier : rien non plus")
 
 
 ## Tue Cethiel, vole, revient : il est relevé.

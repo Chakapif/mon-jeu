@@ -1005,6 +1005,36 @@ func _fermer_le_chemin() -> void:
 	_preparer_le_tremplin(true)
 
 
+## La barrière fermée, l'escalier ne se monte plus : qui s'y pose quand même (vol
+## plané, canon) est ramené doucement devant elle, qu'il coure ou qu'il saute. On
+## peut le survoler, et les îles gardent ceux qui y sont.
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(_barriere) or not _barriere.fermee:
+		return
+	var iles := _acteur(_cycle().get("iles", "iles"))
+	if iles == null or not iles.has_method("sur_l_escalier"):
+		return
+	for joueur: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
+		var vol := joueur.get_node_or_null("VolPlane")
+		if vol != null and vol.actif() or not iles.sur_l_escalier(joueur.global_position) \
+				or not _barriere.derriere(joueur):
+			continue
+		var pente: Vector3 = (iles.to_global(iles.trajets[0][2]) - iles.to_global(iles.trajets[0][0])).normalized()
+		# Sa propre course est rattrapée : il descend toujours à la même allure.
+		var allure := maxf(float(_cycle().get("redescente_m_s", 8.0)) + joueur.velocity.dot(pente), 0.0)
+		var au_milieu: Vector3 = _barriere.global_basis.x * clampf(-_barriere.to_local(joueur.global_position).x, -1.0, 1.0)
+		_pousser(joueur, (au_milieu * 3.0 - pente * allure) * delta)
+
+
+# Comme move_and_slide, pour un seul déplacement : il glisse sur ce qu'il touche.
+func _pousser(corps: CharacterBody3D, trajet: Vector3) -> void:
+	for i in 3:
+		var choc := corps.move_and_collide(trajet)
+		if choc == null:
+			return
+		trajet = choc.get_remainder().slide(choc.get_normal())
+
+
 func _oublier_la_barriere() -> void:
 	if is_instance_valid(_barriere):
 		_barriere.queue_free()
