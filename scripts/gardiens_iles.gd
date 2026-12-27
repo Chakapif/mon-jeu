@@ -29,6 +29,8 @@ var ile := -1              ## l'île du combat en cours
 var gardien: Node3D
 var dernier := ""          ## le monstre tiré la dernière fois
 var en_garde := true       ## faux : plus de monstre, plus de barrière
+var renfort_vie := 1.0     ## multiplie la vie des prochains monstres
+var force := 1.0           ## et leurs dégâts
 
 var _iles: Node3D
 var _portail: Portail
@@ -200,6 +202,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 		noeud.pv_max = vie
 		noeud.personnage.definir_pv_max(vie)
 		noeud.personnage.definir_pv(vie)
+	noeud.renforcer(renfort_vie, force)
 	noeud.mort.connect(_gagner)
 	gardien = noeud
 

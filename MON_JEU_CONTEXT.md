@@ -60,6 +60,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Tremplin du sommet : éteint tant que cette barrière est fermée (`eteint`). C'est `evenement_manche.gd` qui décide (`_boss_vaincu()`) : un vol parti alors que Cethiel n'est pas vaincu ne compte pas, d'où qu'il parte. Tout nouveau moyen de voler passe par `VolPlane.decoller()`, sans vol de combat s'il ne doit rien changer.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
+- Vagues (`vagues.gd`, `vagues.json`) : chaque vague ajoute 10 % de vie et 5 % de dégâts, cinq fois moins après la vague 20, sans plafond (`Vagues.renfort()`, donné à l'ennemi par `renforcer()`). Toutes les dix vagues, des boss à la place des squelettes : la même hausse, comptée depuis la vague 10. Expérience et butin ne changent pas.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.

@@ -13,5 +13,11 @@
 	"distance_arrivee": 10.0,
 	"distance_semee": 35.0,
 	"delai_retour": 4.0,
+	"_plus_fortes": "Ce que chaque vague ajoute à la vie et aux dégâts : 0.1 = +10 % de la première. Après « vague_ralentie », la hausse continue, plus lente. Boss de vague : la même hausse, comptée depuis leur première venue.",
+	"vie_par_vague": 0.1,
+	"degats_par_vague": 0.05,
+	"vague_ralentie": 20,
+	"vie_par_vague_ensuite": 0.02,
+	"degats_par_vague_ensuite": 0.01,
 	"maximum_vivants": 20
 }

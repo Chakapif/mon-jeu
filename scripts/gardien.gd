@@ -211,7 +211,7 @@ func _preparer_l_impact(delta: float) -> void:
 	if atteint:
 		var combat := _joueur.get_node("CombatJoueur")
 		var maximum: int = get_node("/root/Joueur").personnage.obtenir_pv_max()
-		combat.recevoir_degats(roundi(maximum * float(reglage["degats_part"])))
+		combat.recevoir_degats(roundi(maximum * float(reglage["degats_part"]) * force))
 
 
 func _annuler() -> void:
