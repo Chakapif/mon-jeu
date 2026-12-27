@@ -37,9 +37,6 @@ func _lancer() -> void:
 	await _attendre(1.0)
 	_attaques.reprendre(100000.0)
 	_dragon = get_first_node_in_group("evenement_manche")._acteur("dragon_volant").get_node("Combat")
-	# La portée de la boule de feu vient des données (40 m avec les réglages de
-	# classe) ; on la pose ici tant qu'ils ne sont pas fusionnés.
-	Catalogue.obtenir_capacite("boule_de_feu")["portee"] = 40.0
 	await _cycle()
 	await _sorts()
 	await _distances()
@@ -114,7 +111,11 @@ func _sorts() -> void:
 			continue
 		tirs += 1
 		hauteur = maxf(hauteur, haut)
-		await _attendre(3.0)
+		# Jusqu'au bout : l'incantation, puis tout le trajet de la boule.
+		for image in 150:
+			await _attendre(0.1)
+			if image > 30 and get_nodes_in_group("projectiles_joueur").is_empty():
+				break
 		if cible.personnage.obtenir_pv() < avant:
 			touches += 1
 	_verifier(tirs > 0 and touches >= tirs * 0.9,

@@ -31,6 +31,8 @@ var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 var rayon_explosion := 0.0
 var degats_explosion := 0
 var groupe_explosion := "ennemis"
+## Tir du joueur : nom écrit au journal avec ce qu'il a touché ("" : rien).
+var sort := ""
 
 # Ennemi suivi jusqu'à le toucher (null : tout droit, esquivable). Les autres
 # personnages sont traversés ; le décor arrête toujours.
@@ -94,16 +96,37 @@ func _physics_process(delta: float) -> void:
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
+		journaliser(get_tree(), sort, cible, [])
 		queue_free()
 
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
 	Explosion.blesser(touche, degats)
+	var touches: Array = []
+	if touche.has_method("subir_degats"):
+		touches.append([touche, degats, 0.0])
 	if rayon_explosion > 0.0:
-		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
-			groupe_explosion, touche, chemin_effet)
+		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
+				groupe_explosion, touche, chemin_effet):
+			touches.append([blesse[0], degats_explosion, blesse[1]])
+	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
+
+
+## Une ligne de journal par sort. [param touches] : [nœud, dégâts, distance au
+## point d'impact].
+static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
+	var debug := arbre.root.get_node_or_null("Debug")
+	var journal: Node = debug.module("log") if debug != null else null
+	if nom == "" or journal == null:
+		return
+	var liste := PackedStringArray()
+	for t in touches:
+		liste.append("%s %d à %.1f m" % [t[0].name, t[1], t[2]])
+	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
+		vise.name if is_instance_valid(vise) else "aucune",
+		", ".join(liste) if not liste.is_empty() else "personne"])
 
 
 func _orienter() -> void:

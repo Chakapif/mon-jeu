@@ -27,6 +27,15 @@
      "x-reference": "capacites"
     }
    },
+   "barre": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "remplacements": {
+    "type": "object"
+   },
    "emplacements_barre": {
     "type": "integer"
    }
