@@ -23,6 +23,7 @@ var annonce := 0.0     ## temps restant avant l'impact
 
 var _attente := 0.5  # la première attaque vient vite : le combat est court
 var _depart_du_bond := Vector3.ZERO
+var _frappe := false  # le geste de l'attaque annoncée est parti
 var _flammes: Array[Node3D] = []
 
 
@@ -109,7 +110,8 @@ func attaquer() -> bool:
 	annonce = float(reglage["annonce_s"])
 	_depart_du_bond = global_position
 	_regarder(devant)
-	_jouer(anim_attaque, true)
+	_frappe = false
+	_jouer(anim_repos)
 	return true
 
 
@@ -188,6 +190,10 @@ func _dessiner(zone: Dictionary) -> void:
 
 func _preparer_l_impact(delta: float) -> void:
 	annonce -= delta
+	# Le geste finit avec l'annonce : le coup se voit quand il touche.
+	if not _frappe and annonce <= _duree_du_geste(anim_attaque):
+		_frappe = true
+		_jouer(anim_attaque, true)
 	if reglage["attaque"] == "saut" and annonce < BOND:
 		var centre: Vector3 = zones[0]["centre"]
 		var arrivee := _ramener(centre + (_depart_du_bond - centre).limit_length(1.2))
