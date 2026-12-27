@@ -1,7 +1,7 @@
 {
 	"id": "ciblage_tab",
 	"nom": "Cibler avec Tab",
-	"description": "Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.",
+	"description": "Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic droit choisit et attaque.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se placer face à des squelettes et appuyer sur Tab.",
