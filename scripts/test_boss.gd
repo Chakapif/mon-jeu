@@ -408,7 +408,8 @@ func _jamais_interrompu() -> void:
 
 # Un joueur de niveau 10, sans rien de plus qu'au départ, qui esquive bien : il
 # frappe de près, passe derrière au coup de pied, fait un pas de côté pour la
-# charge. Il court à sa vitesse, pas plus.
+# charge. Il court à sa vitesse, pas plus. Il ménage sa mana : elle ne revient
+# presque pas en combat.
 func _duree_du_combat() -> void:
 	_perso.gagner_niveaux(10 - _perso.obtenir_niveau())
 	await _remettre(Vector3(0.0, 0.0, 7.0))
@@ -461,9 +462,14 @@ func _duree_du_combat() -> void:
 			_joueur.global_position += glisse
 		ciblage.choisir(_boss)
 		var ecart: float = _boss.distance_bord(_joueur.global_position)
+		# Le coup porte après son élan : il frappe d'assez près pour que le
+		# dragon ne soit pas déjà hors d'atteinte à ce moment-là.
+		var de_pres: float = Catalogue.obtenir_capacite("coup_rapide")["portee"] - 1.0
 		for id in ["coup_puissant", "coup_rapide", "boule_de_feu", "foudre", "lancer_poignards"]:
 			var capacite := Catalogue.obtenir_capacite(id)
-			if capacite["effet"] == "frappe" and ecart > capacite["portee"]:
+			# Au contact, la mana va aux coups d'épée, qui rendent le plus ; les
+			# sorts servent quand il est loin.
+			if (ecart > de_pres) == (capacite["effet"] == "frappe"):
 				continue
 			if _combat.lancer(id):
 				break
