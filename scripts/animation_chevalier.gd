@@ -179,7 +179,14 @@ func _un_coup(entree: float, sortie: float) -> AnimationNodeOneShot:
 
 
 func _process(delta: float) -> void:
-	if not active:
+	if tree_root == null:
+		return
+	# En vol plané, vol_plane.gd a sa propre pose : l'arbre s'efface.
+	var vol := _joueur.get_node_or_null("VolPlane")
+	var en_vol: bool = vol != null and vol.actif()
+	if active == en_vol:
+		active = not en_vol
+	if en_vol:
 		return
 	var v := _joueur.velocity
 	var avant := _chevalier.global_basis.z.normalized()
