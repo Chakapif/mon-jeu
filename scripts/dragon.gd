@@ -2,8 +2,9 @@ extends Path3D
 ## =============================================================================
 ## dragon.gd — Un gros dragon qui tourne en rond au-dessus du joueur
 ## =============================================================================
-## À poser dans une carte : ajouter `scenes/dragon_volant.tscn` comme
-## enfant de la scène qui contient `Player`. Le retirer suffit à l'enlever.
+## À poser dans une carte : ajouter `scenes/dragon_volant.tscn` n'importe où
+## dans la scène. Il trouve le joueur par son groupe, et le décor autour de lui.
+## Le retirer suffit à l'enlever.
 ## Pur décor : aucune collision, aucun groupe, il n'attaque pas et ne se cible pas.
 ##
 ## Le cercle est ce Path3D ; le dragon le suit avec un PathFollow3D. Le centre du
@@ -19,14 +20,15 @@ const MODELES := {
 	"na3ee1": {
 		"scene": "res://assets/dragons/na3ee1/dragon.glb",
 		"battement": "vol",
-		"plane": "plane",
+		"plane": "plane",       ## ailes tendues ; pas en vol normal
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
 	},
 }
 const GROUPE_OBSTACLES := "obstacles_volants"
-## Frères de ce nœud qui bougent : ce ne sont pas des obstacles.
+const GROUPE_JOUEUR := "joueur"
+## Voisins du joueur qui bougent : ce ne sont pas des obstacles.
 const IGNORES := ["Player", "Ennemis", "BulleEnnemis", "Pnjs"]
 const CASE := 10.0
 const DEMI_CARTE := 260.0
@@ -47,12 +49,7 @@ const DEMI_CARTE := 260.0
 @export_group("Battements")
 ## 1 = un battement toutes les 2,8 s.
 @export var vitesse_battement := 1.0
-@export var battements_avant_plane := 3
-@export var duree_plane := 5.0
-## Fondu entre le battement et le vol plané, en secondes.
-@export var fondu := 1.2
 @export_group("")
-@export var cible: NodePath = ^"../Player"
 
 var _joueur: Node3D
 var _suiveur := PathFollow3D.new()
@@ -64,20 +61,19 @@ var _altitude_voulue := 0.0
 var _attente_mesure := 0.0
 var _sommets := PackedFloat32Array()
 var _cote := int(2.0 * DEMI_CARTE / CASE)
-var _battements := 0
-var _plane_restant := 0.0
-var _position_clip := 0.0
 
 
 func _ready() -> void:
-	_joueur = get_node_or_null(cible) as Node3D
 	_construire_cercle()
 	_construire_dragon()
 	set_process(false)
-	if _joueur == null:
-		return
-	# Le décor doit être en place avant d'être mesuré.
+	# Le joueur et le décor doivent être en place avant d'être cherchés.
 	await get_tree().process_frame
+	_joueur = get_tree().get_first_node_in_group(GROUPE_JOUEUR) as Node3D
+	if _joueur == null:
+		push_error("dragon.gd : aucun nœud dans le groupe « %s », le dragon reste au sol."
+				% GROUPE_JOUEUR)
+		return
 	relever_obstacles()
 	_centre = _joueur.global_position
 	_centre.y = _altitude_cible()
@@ -142,8 +138,6 @@ func _process(delta: float) -> void:
 		_vitesse.y = maxf(_vitesse.y, 0.0)
 		global_position = _centre
 
-	_battre_des_ailes(delta)
-
 
 ## Plus haute des deux : au-dessus du joueur, ou au-dessus des obstacles que le
 ## dragon va survoler dans les huit prochaines secondes.
@@ -157,24 +151,6 @@ func _altitude_cible() -> float:
 		p += _centre + avance * minf(seconde, 2.0)
 		voulue = maxf(voulue, sommet_sous(p, envergure / 2.0) + garde)
 	return voulue
-
-
-## Quelques battements, puis un moment de vol plané, en fondu.
-func _battre_des_ailes(delta: float) -> void:
-	if _plane_restant > 0.0:
-		_plane_restant -= delta
-		if _plane_restant <= 0.0:
-			_animation.play(_fiche["battement"], fondu, vitesse_battement)
-			_position_clip = 0.0
-		return
-	var position_clip := _animation.current_animation_position
-	if position_clip < _position_clip:
-		_battements += 1
-	_position_clip = position_clip
-	if _battements >= battements_avant_plane:
-		_battements = 0
-		_plane_restant = duree_plane
-		_animation.play(_fiche["plane"], fondu)
 
 
 ## Altitude du plus haut obstacle à moins de `marge` mètres (à la case près).
@@ -198,27 +174,38 @@ func _indice(v: float) -> int:
 func relever_obstacles() -> void:
 	_sommets.resize(_cote * _cote)
 	_sommets.fill(0.0)
-	for frere in get_parent().get_children():
-		if frere == self or frere is CanvasLayer or String(frere.name) in IGNORES:
+	if _joueur == null:
+		return
+	# La carte est la scène qui contient le joueur.
+	var carte := _joueur.get_parent()
+	for forme in carte.find_children("*", "GeometryInstance3D", true, false):
+		if not _est_du_decor(forme, carte):
 			continue
-		var formes := frere.find_children("*", "GeometryInstance3D", true, false)
-		if frere is GeometryInstance3D:
-			formes.append(frere)
-		for forme in formes:
-			if forme is MultiMeshInstance3D and forme.multimesh != null:
-				var boite: AABB = forme.multimesh.mesh.get_aabb()
-				for i in forme.multimesh.instance_count:
-					_noter(forme.global_transform
-							* forme.multimesh.get_instance_transform(i) * boite)
-			elif forme is MeshInstance3D and forme.mesh != null:
-				var boite: AABB = forme.global_transform * forme.get_aabb()
-				if maxf(boite.size.x, boite.size.z) <= 4.0 * CASE:
-					_noter(boite)
-					continue
-				# Grand maillage (le relief) : sommet par sommet.
-				for s in forme.mesh.get_surface_count():
-					for v: Vector3 in forme.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
-						_noter(AABB(forme.global_transform * v, Vector3.ZERO))
+		if forme is MultiMeshInstance3D and forme.multimesh != null:
+			var boite: AABB = forme.multimesh.mesh.get_aabb()
+			for i in forme.multimesh.instance_count:
+				_noter(forme.global_transform
+						* forme.multimesh.get_instance_transform(i) * boite)
+		elif forme is MeshInstance3D and forme.mesh != null:
+			var boite: AABB = forme.global_transform * forme.get_aabb()
+			if maxf(boite.size.x, boite.size.z) <= 4.0 * CASE:
+				_noter(boite)
+				continue
+			# Grand maillage (le relief) : sommet par sommet.
+			for s in forme.mesh.get_surface_count():
+				for v: Vector3 in forme.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					_noter(AABB(forme.global_transform * v, Vector3.ZERO))
+
+
+# Faux pour ce dragon, les personnages, l'interface et ce qui bouge.
+func _est_du_decor(forme: Node, carte: Node) -> bool:
+	var noeud := forme
+	while noeud != carte and noeud != null:
+		if noeud == self or noeud is CharacterBody3D or noeud is CanvasLayer \
+				or (noeud.get_parent() == carte and String(noeud.name) in IGNORES):
+			return false
+		noeud = noeud.get_parent()
+	return true
 
 
 func _noter(boite: AABB) -> void:

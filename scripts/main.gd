@@ -6,11 +6,13 @@ extends Node3D
 
 const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const Bucheron := preload("res://scripts/bucheron.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const Vagues := preload("res://scripts/vagues.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -38,7 +40,14 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
+	var bucheron := Bucheron.new()
+	add_child(bucheron)
+	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
 	get_node("/root/Sauvegarde").suivre($Player)
+	if Catalogue.systeme_actif("vagues"):
+		var vagues := Vagues.new()
+		vagues.name = "Vagues"
+		add_child(vagues)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()

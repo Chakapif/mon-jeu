@@ -266,12 +266,18 @@ func _tester_clic_gauche() -> void:
 	var mana := _personnage().obtenir_mana()
 	var pv: int = _ennemi.personnage.obtenir_pv()
 	await _cliquer()
+	await _attendre(0.7)
+	_verifier(_personnage().obtenir_mana() == mana and _ennemi.personnage.obtenir_pv() == pv
+		and _combat.recharge_restante("coup_rapide") == 0.0,
+		"clic gauche dans le monde : aucune attaque (mana %d -> %d, PV %d -> %d)" % [
+		mana, _personnage().obtenir_mana(), pv, _ennemi.personnage.obtenir_pv()])
+	await _cliquer(_case(0).get_global_rect().get_center())
 	var texte: String = _case(0).etiquette_info.text
 	await _touche(0)
 	await _attendre(0.7)
 	_verifier(_personnage().obtenir_mana() == mana - 10 and _ennemi.personnage.obtenir_pv() == pv - 25
 		and texte == "1s",
-		"clic gauche = coup rapide, recharge partagée avec la case 1 (« %s ») : mana %d -> %d, PV %d -> %d" % [
+		"clic sur la case 1 = coup rapide, recharge partagée avec la touche 1 (« %s ») : mana %d -> %d, PV %d -> %d" % [
 		texte, mana, _personnage().obtenir_mana(), pv, _ennemi.personnage.obtenir_pv()])
 	await _attendre(0.5)
 	mana = _personnage().obtenir_mana()

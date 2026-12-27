@@ -52,6 +52,7 @@ const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
+const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
@@ -66,6 +67,7 @@ const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -78,10 +80,12 @@ static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
+static var _vagues: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
 static var _reglages: Dictionary = {}
+static var _deplacements: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
@@ -115,10 +119,12 @@ static func _assurer_chargement() -> void:
 		_raretes[r.id] = r
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
+	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
+	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
 	_verifier_references()
 	_charge = true
 	# Seuils de ECHELLE.md : au-delà, revoir le stockage.
@@ -170,6 +176,13 @@ static func reglage(nom: String) -> float:
 	if not _reglages.has(nom):
 		push_warning("Catalogue : réglage inconnu « %s »" % nom)
 	return float(_reglages.get(nom, 0.0))
+
+
+## Les ennemis posés ailleurs que sur la carte commune : nom du poste ->
+## [x, y, z]. Une liste vide : il reste à sa place (bulle_ennemis.gd).
+static func deplacements_ennemis() -> Dictionary:
+	_assurer_chargement()
+	return _deplacements
 
 
 # Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types].
@@ -251,6 +264,11 @@ static func reglages_coffres() -> Dictionary:
 static func reglages_butin() -> Dictionary:
 	_assurer_chargement()
 	return _butin
+
+
+static func reglages_vagues() -> Dictionary:
+	_assurer_chargement()
+	return _vagues
 
 
 static func lister_objets() -> Array:
@@ -370,7 +388,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"portee_attaque": float(p.get("portee_attaque", 1.6)),
 		"distance_detection": float(p.get("distance_detection", 15.0)),
 		"distance_abandon": float(p.get("distance_abandon", 50.0)),  # depuis son poste
-		"vitesse": float(p.get("vitesse", 7.0)),
+		"vitesse": float(p.get("vitesse", 3.5)),
 		"duree_reaction": float(p.get("duree_reaction", 0.25)),
 		"niveaux_donnes": int(p.get("niveaux_donnes", 0)),
 		"experience_donnee": int(p.get("experience_donnee", 0)),

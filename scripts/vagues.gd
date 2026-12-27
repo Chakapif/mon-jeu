@@ -1,0 +1,317 @@
+extends Node3D
+## Vagues de squelettes, lancées à la main (/vague au terminal de test). Règles et
+## nombres repris du brouillon « combat auto » de Chakapif ; les réglages sont
+## dans data/vagues.json. Ce sont les ennemis ordinaires (ennemi.gd, pnjs.json) :
+## expérience, butin et quêtes marchent comme ailleurs.
+##
+## Aucune vague ne part toute seule : seule une série lancée puis quittée reprend,
+## au début de la même vague (Joueur.vague, dans la sauvegarde de la carte).
+##
+## Accroches pour les autres systèmes (nœud du groupe "vagues") :
+##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
+##       d'identifiants de PNJ) peut être modifiée sur place ;
+##   vague_commencee(numero), vague_finie(numero), serie_arretee(numero) ;
+##   retenir_fin(cle) / liberer_fin(cle)  la vague ne se termine pas tant qu'une
+##       clé la retient.
+
+signal vague_preparee(numero: int, composition: Array)
+signal vague_commencee(numero: int)
+signal vague_finie(numero: int)
+signal serie_arretee(numero: int)
+
+const Commandes := "res://scripts/commandes_terminal.gd"
+const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
+const HAUT := Vector3.UP
+
+var numero := 0  # 0 : aucune série en cours
+
+var _joueur: CharacterBody3D
+var _a_creer: Array[String] = []
+var _rapides: Array[bool] = []  # même ordre que _a_creer
+var _vivants: Array = []
+var _cadavres := {}  # nœud -> secondes avant de le retirer
+var _retenues := {}
+var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
+var _placement := 0.0
+var _echecs := 0
+var _ressources: Array[Resource] = []
+var _titre: Label
+
+
+func _ready() -> void:
+	add_to_group("vagues")
+	_joueur = get_node("../Player")
+	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv_joueur)
+	_preparer_annonce()
+	_declarer_commandes()
+	if get_node("/root/Joueur").vague > 0:
+		lancer(get_node("/root/Joueur").vague)
+
+
+func en_cours() -> bool:
+	return numero > 0
+
+
+## Nombre de squelettes de vague encore debout ou à venir.
+func restants() -> int:
+	return _vivants.size() + _a_creer.size()
+
+
+func ennemis_vivants() -> Array:
+	return _vivants.duplicate()
+
+
+## Lance la série à la vague [param depart] ; remplace une série en cours.
+func lancer(depart := 1) -> void:
+	_retirer_les_ennemis()
+	numero = maxi(depart, 1)
+	_noter(numero)
+	_suite_dans = float(Catalogue.reglages_vagues()["delai_premiere"])
+
+
+## Arrête la série et retire ses squelettes (pas ceux du monde).
+func arreter() -> void:
+	if not en_cours():
+		return
+	var dernier := numero
+	_retirer_les_ennemis()
+	numero = 0
+	_suite_dans = -1.0
+	_noter(0)
+	serie_arretee.emit(dernier)
+
+
+func retenir_fin(cle: StringName) -> void:
+	_retenues[cle] = true
+
+
+func liberer_fin(cle: StringName) -> void:
+	_retenues.erase(cle)
+
+
+## Réponse à /vague.
+func commande(arguments: PackedStringArray) -> String:
+	if arguments.is_empty():
+		lancer(1)
+		return "Vagues lancées (/vague stop pour arrêter)."
+	if arguments[0].to_lower() == "stop":
+		if not en_cours():
+			return "Aucune vague en cours."
+		arreter()
+		return "Vagues arrêtées."
+	if arguments[0].is_valid_int() and int(arguments[0]) > 0:
+		lancer(int(arguments[0]))
+		return "Vagues lancées à la vague %d." % numero
+	return "Usage : /vague, /vague 10, /vague stop"
+
+
+# Le terminal de test est un autre système : sans lui, rien à déclarer.
+func _declarer_commandes() -> void:
+	if not ResourceLoader.exists(Commandes):
+		return
+	var table: GDScript = load(Commandes)
+	table.ajouter("vague", "vagues de squelettes (N : commencer à la vague N, stop : arrêter)", commande)
+
+
+func _noter(valeur: int) -> void:
+	get_node("/root/Joueur").vague = valeur
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
+	if pv <= 0:
+		arreter()
+
+
+func _demarrer_la_vague() -> void:
+	var reglages := Catalogue.reglages_vagues()
+	var nombre: int = int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"])
+	var lents: Array = reglages["ennemis"]
+	var composition: Array = []
+	var rapides := 0
+	if numero >= int(reglages["vague_des_rapides"]):
+		rapides = roundi(nombre * float(reglages["part_rapides"]))
+	var marques: Array[bool] = []
+	for i in nombre:
+		var rapide := i % 3 == 1 and rapides > 0
+		if rapide:
+			rapides -= 1
+		marques.append(rapide)
+		composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
+	var prevue := composition.duplicate()
+	vague_preparee.emit(numero, composition)
+	_rapides.clear()
+	_a_creer.clear()
+	for i in composition.size():
+		_a_creer.append(String(composition[i]))
+		# Un remplaçant garde la vitesse de sa fiche.
+		_rapides.append(i < prevue.size() and composition[i] == prevue[i] and marques[i])
+		_precharger(_a_creer[i])
+	_annoncer("VAGUE %d" % numero)
+	vague_commencee.emit(numero)
+
+
+func _precharger(id_pnj: String) -> void:
+	var donnees := Catalogue.obtenir_pnj(id_pnj)
+	for objet in [donnees] + donnees.get("equipement", []):
+		var chemin: String = objet.get("modele", "")
+		if chemin != "":
+			_ressources.append(load(chemin))
+
+
+func _physics_process(delta: float) -> void:
+	_retirer_les_cadavres(delta)
+	if not en_cours():
+		return
+	if _suite_dans > 0.0:
+		_suite_dans -= delta
+		if _suite_dans <= 0.0:
+			_demarrer_la_vague()
+		return
+	_vivants = _vivants.filter(func(e): return is_instance_valid(e) and e.est_vivant())
+	var reglages := Catalogue.reglages_vagues()
+	# Un par image : pas d'à-coup. Au-delà du maximum, les suivants attendent.
+	if not _a_creer.is_empty() and _vivants.size() < int(reglages["maximum_vivants"]):
+		_creer_le_suivant()
+	_placement -= delta
+	if _placement <= 0.0:
+		_placement = 0.2
+		_ramener_les_perdus()
+	if _a_creer.is_empty() and _vivants.is_empty() and _retenues.is_empty():
+		var finie := numero
+		get_node("/root/Joueur").personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
+		vague_finie.emit(finie)
+		if numero != finie:  # un abonné a arrêté ou relancé
+			return
+		numero += 1
+		_noter(numero)
+		_suite_dans = float(reglages["delai_vagues"])
+		_annoncer("Vague %d vaincue" % finie)
+
+
+func _creer_le_suivant() -> void:
+	var lieu = _lieu_libre(_echecs < 30)
+	if lieu == null:
+		_echecs += 1
+		return
+	_echecs = 0
+	var ennemi := SCENE_ENNEMI.instantiate()
+	ennemi.id_pnj = _a_creer.pop_front()
+	var rapide: bool = _rapides.pop_front()
+	ennemi.position = lieu
+	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	add_child(ennemi)
+	# Une vague vient chercher le joueur, et ne rentre nulle part.
+	ennemi.distance_detection = 10000.0
+	ennemi.distance_abandon = 0.0
+	if rapide:
+		ennemi.vitesse *= float(Catalogue.reglages_vagues()["facteur_rapide"])
+	ennemi.mort.connect(_sur_mort.bind(ennemi))
+	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
+	_vivants.append(ennemi)
+
+
+## Un point au sol, sans mur entre lui et le joueur, et hors de la vue de la
+## caméra si [param cache]. null s'il n'a rien trouvé cette fois.
+func _lieu_libre(cache: bool) -> Variant:
+	var ici := _joueur.global_position
+	var distance_voulue := float(Catalogue.reglages_vagues()["distance_arrivee"])
+	var espace := get_world_3d().direct_space_state
+	var camera := get_viewport().get_camera_3d()
+	var sauvegarde := get_node("/root/Sauvegarde")
+	for essai in 16:
+		var angle := randf() * TAU
+		var distance := distance_voulue + randf_range(-1.0, 2.0) - essai * 0.3
+		var ou := ici + Vector3(sin(angle), 0.0, cos(angle)) * distance
+		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+			ou + HAUT * 3.0, ou + HAUT * -3.0, 1))
+		if sol.is_empty() or absf(sol.position.y - ici.y) > 1.5:
+			continue
+		var point: Vector3 = sol.position + HAUT * 0.05
+		if cache and camera != null and camera.is_position_in_frustum(point + HAUT):
+			continue
+		var vue := PhysicsRayQueryParameters3D.create(ici + HAUT, point + HAUT, 1, [_joueur.get_rid()])
+		if espace.intersect_ray(vue).is_empty() and sauvegarde.position_valide(_joueur, point):
+			return point
+	return null
+
+
+# Semé, ou coincé derrière un mur : il revient, sinon la vague ne finirait jamais.
+func _ramener_les_perdus() -> void:
+	var reglages := Catalogue.reglages_vagues()
+	var espace := get_world_3d().direct_space_state
+	for ennemi in _vivants:
+		var vue := PhysicsRayQueryParameters3D.create(_joueur.global_position + HAUT,
+			ennemi.global_position + HAUT, 1, [_joueur.get_rid(), ennemi.get_rid()])
+		var cache: float = 0.0 if espace.intersect_ray(vue).is_empty() \
+			else float(ennemi.get_meta("cache", 0.0)) + 0.2
+		if cache > float(reglages["delai_retour"]) \
+				or ennemi.global_position.distance_to(_joueur.global_position) > float(reglages["distance_semee"]):
+			var lieu = _lieu_libre(true)
+			if lieu != null:
+				ennemi.global_position = lieu
+				ennemi.reset_physics_interpolation()
+				cache = 0.0
+		ennemi.set_meta("cache", cache)
+
+
+func _sur_mort(ennemi: Node) -> void:
+	_vivants.erase(ennemi)
+	_cadavres[ennemi] = ennemi.duree_cadavre
+
+
+func _sur_butin_pris(ennemi: Node) -> void:
+	if _cadavres.has(ennemi):
+		_cadavres[ennemi] = minf(_cadavres[ennemi], ennemi.duree_cadavre)
+
+
+func _retirer_les_cadavres(delta: float) -> void:
+	for corps in _cadavres.keys():
+		_cadavres[corps] -= delta
+		if _cadavres[corps] <= 0.0:
+			_cadavres.erase(corps)
+			if is_instance_valid(corps):
+				_retirer(corps)
+
+
+func _retirer(ennemi: Node) -> void:
+	ennemi.remove_from_group("ennemis")
+	ennemi.queue_free()
+
+
+func _retirer_les_ennemis() -> void:
+	for ennemi in _vivants + _cadavres.keys():
+		if is_instance_valid(ennemi):
+			_retirer(ennemi)
+	_vivants.clear()
+	_cadavres.clear()
+	_a_creer.clear()
+	_rapides.clear()
+	_retenues.clear()
+	_echecs = 0
+
+
+func _preparer_annonce() -> void:
+	var couche := CanvasLayer.new()
+	couche.layer = 5
+	add_child(couche)
+	_titre = Label.new()
+	_titre.add_theme_font_size_override("font_size", 64)
+	_titre.add_theme_constant_override("outline_size", 12)
+	_titre.add_theme_color_override("font_outline_color", Color.BLACK)
+	_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_titre.anchor_right = 1.0
+	_titre.anchor_top = 0.18
+	_titre.anchor_bottom = 0.18
+	_titre.visible = false
+	couche.add_child(_titre)
+
+
+func _annoncer(mots: String) -> void:
+	_titre.text = mots
+	_titre.visible = true
+	_titre.modulate.a = 1.0
+	var fondu := _titre.create_tween()
+	fondu.tween_interval(1.5)
+	fondu.tween_property(_titre, "modulate:a", 0.0, 0.6)
