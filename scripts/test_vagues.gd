@@ -122,7 +122,7 @@ func _lancer() -> void:
 	vagues = current_scene.get_node("Vagues")
 	_verifier(vagues.numero == 5, "en revenant : début de la même vague")
 	await _secondes(2.0)
-	var monde := get_nodes_in_group("ennemis").size() - vagues.restants()
+	var monde: int = get_nodes_in_group("ennemis").size() - vagues.restants()
 	vagues.commande(PackedStringArray(["stop"]))
 	await _secondes(0.2)
 	_verifier(not vagues.en_cours() and joueur.vague == 0 and vagues.get_children().all(func(n): return not n is CharacterBody3D),
