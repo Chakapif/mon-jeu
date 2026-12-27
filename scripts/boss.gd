@@ -27,7 +27,7 @@ extends "res://scripts/ennemi.gd"
 ## Le modèle est celui de "modele" ; s'il est vide ou absent, une forme
 ## provisoire (boss_forme.gd). Les gestes sont les clés de boss.animations.
 
-enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE }
+enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, DEGAGE }
 
 const Forme := preload("res://scripts/boss_forme.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
@@ -37,6 +37,9 @@ const Explosion := preload("res://scripts/explosion.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+## Plus haut que ça au-dessus du terrain, il n'est pas à sa place.
+const HAUTEUR_MAX_SOL := 1.5
 
 ## Sa ronde (positions dans le monde), donnée par la scène qui le pose. Vide :
 ## il reste à sa place.
@@ -63,6 +66,10 @@ var _barre: CanvasLayer
 var _forme: Node3D
 var _meta := {}           # instants d'impact donnés par le modèle
 var _geste_courant := ""
+var _dernier_releve := -10000  # ms du dernier « retenu au sol » au journal
+var _derniere_decision := Vector3.INF  # où il était à son dernier choix d'attaque
+var _surplace := 0        # décisions de suite sans avancer
+var _refuge := Vector3.ZERO
 ## Pendant un évènement : il poursuit le joueur où qu'il soit, sans abandonner.
 var traque := false
 
@@ -172,12 +179,88 @@ func _physics_process(delta: float) -> void:
 	if _joueur != null:
 		distance = Bulle.distance_a_plat(global_position, _joueur.global_position)
 	lecteur.active = traque or distance <= Bulle.RAYON_ENTREE_ENNEMIS
+	var avant_le_pas := global_position
 	if etat == Etat.ATTAQUE:
 		_combattre(delta, distance)
 	elif etat == Etat.RETOUR:
 		_regagner(delta, distance)
 	else:
 		_se_balader(delta, distance)
+	if not is_inside_tree():
+		return  # la mort qu'il vient de donner a remis la partie à zéro
+	if phase != Phase.DEGAGE:
+		_rester_au_sol(avant_le_pas)
+
+
+# Il ne monte jamais sur les îles ni sur leur escalier : un pas qui l'élève trop
+# est repris. S'il y est déjà (posé en l'air), il est ramené au terrain.
+func _rester_au_sol(depart: Vector3) -> void:
+	var haut := global_position.y - _terrain_sous(global_position)
+	if haut <= HAUTEUR_MAX_SOL or global_position.y < depart.y - 0.01:  # il retombe
+		return
+	# Au journal, avec ce qu'il touchait : pour retrouver par où il monte.
+	if Time.get_ticks_msec() - _dernier_releve > 2000:
+		_dernier_releve = Time.get_ticks_msec()
+		var contre := PackedStringArray()
+		for i in get_slide_collision_count():
+			var corps := get_slide_collision(i).get_collider() as Node
+			if corps != null:
+				contre.append(str(corps.get_path()))
+		_journal("retenu au sol (%.1f m), contre %s" % [haut, contre])
+	if depart.y - _terrain_sous(depart) <= HAUTEUR_MAX_SOL:
+		global_position = depart
+	else:
+		global_position.y -= haut
+	velocity.y = 0.0
+
+
+func _terrain_sous(point: Vector3) -> float:
+	var y: Variant = PlaceDeCombat.terrain(self, point)
+	return y if y != null else point.y
+
+
+# Deux décisions de suite sans avoir avancé, le joueur loin : il est coincé, et
+# repart à pied vers une place libre.
+func _verifier_blocage() -> bool:
+	var fait := Bulle.distance_a_plat(global_position, _derniere_decision)
+	_derniere_decision = global_position
+	if fait >= 2.0 or distance_bord(_joueur.global_position) <= float(reglages["souffle"]["portee"]):
+		_surplace = 0
+		return false
+	_surplace += 1
+	if _surplace < 2:
+		return false
+	_surplace = 0
+	var place: Variant = PlaceDeCombat.chercher(self, global_position, _joueur.global_position)
+	if place == null:
+		place = PlaceDeCombat.chercher(self, _joueur.global_position, _joueur.global_position)
+	if place == null:
+		return false
+	_journal("coincé, repart vers (%.1f, %.1f)" % [place.x, place.z])
+	_annuler_attaque()
+	_entrer(Phase.DEGAGE, 0.0)
+	_refuge = place
+	_geste("marche")
+	return true
+
+
+# Sans collision : ce qui le coince ne doit pas le retenir. Il reste au sol et
+# marche à vue, sans jamais disparaître.
+func _se_degager(delta: float) -> void:
+	var vers := _refuge - global_position
+	vers.y = 0.0
+	_tourner_vers(vers, delta)
+	var pas := vitesse * 2.0 * delta
+	velocity = Vector3.ZERO
+	if vers.length() <= pas:
+		global_position = _refuge
+		reset_physics_interpolation()
+		_derniere_decision = global_position
+		_pause()
+		return
+	global_position += vers.normalized() * pas
+	global_position.y = move_toward(global_position.y, _terrain_sous(
+		Vector3(global_position.x, _refuge.y + 2.0, global_position.z)), vitesse * 2.0 * delta)
 
 
 # --- Calme : le tour du lac ---------------------------------------------------
@@ -235,7 +318,7 @@ func _regagner(delta: float, distance: float) -> void:
 func _glisser(delta: float, horizontale: Vector3) -> void:
 	velocity.x = horizontale.x
 	velocity.z = horizontale.z
-	velocity.y = 0.0 if is_on_floor() else velocity.y - gravite * delta
+	velocity.y = 0.0 if is_on_floor() else minf(velocity.y, 0.0) - gravite * delta
 	if horizontale != Vector3.ZERO and _eau_devant(horizontale.normalized()):
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -339,6 +422,9 @@ func oublier_joueur() -> void:
 		return
 	_annuler_attaque()
 	_soigner()
+	phase = Phase.PAUSE
+	_surplace = 0
+	_derniere_decision = Vector3.INF
 	traque = false
 	vitesse = donnees["vitesse"]
 	enerve = false
@@ -446,8 +532,10 @@ func _combattre(delta: float, distance: float) -> void:
 				if _geste_courant != "attente":
 					_geste("attente")
 				_glisser(delta, Vector3.ZERO)
-			if temps <= 0.0:
+			if temps <= 0.0 and not _verifier_blocage():
 				_choisir_attaque(distance)
+		Phase.DEGAGE:
+			_se_degager(delta)
 		Phase.PIED:
 			if temps <= 0.0:
 				_frapper_le_sol()
@@ -596,7 +684,7 @@ func _foncer(delta: float) -> void:
 	var allure := vitesse * float(charge["multiple_vitesse"])
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
-	velocity.y = 0.0 if is_on_floor() else velocity.y - gravite * delta
+	velocity.y = 0.0 if is_on_floor() else minf(velocity.y, 0.0) - gravite * delta
 	move_and_slide()
 	var avance := Bulle.distance_a_plat(depart, global_position)
 	_parcouru += avance

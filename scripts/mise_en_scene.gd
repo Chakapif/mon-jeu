@@ -5,8 +5,9 @@ extends Node3D
 ## derrière. Les durées sont dans les données.
 
 const DISTANCES := [30.0, 32.0, 28.0, 25.0, 23.0]  # la tête du boss tient à l'écran dès 28 m
-const ANGLES := [0, 10, -10, 20, -20, 30, -30, 40, -40]
+const ANGLES := [0, 10, -10, 20, -20, 30, -30, 40, -40, 50, -50, 60, -60]
 const SORTIE_BOSS := 9.0
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const COUPE := "
 shader_type spatial;
@@ -42,6 +43,9 @@ func place(joueur: Vector3, lac: Vector2, rayon_lac: float) -> Variant:
 			var boss := _au_sol(milieu + normale * SORTIE_BOSS, joueur.y)
 			if [porte, sorcier, milieu, boss].any(func(p): return absf(p.y - joueur.y) > 2.5 \
 					or Vector2(p.x, p.z).distance_to(lac) < rayon_lac + 2.0):
+				continue
+			# Là où il se battra : libre, et à pied depuis son portail.
+			if not PlaceDeCombat.libre(self, boss) or not PlaceDeCombat.accessible(self, milieu, boss):
 				continue
 			if not _a_vue(joueur, [porte + Vector3.UP * 4.0, sorcier + Vector3.UP * 3.0,
 					milieu + Vector3.UP * 5.0, boss + Vector3.UP * 3.0, boss + Vector3.UP * 9.0]) \
