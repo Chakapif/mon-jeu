@@ -1,0 +1,30 @@
+{
+	"_": "L'ambiance spatiale de la carte d'essai (scripts/ambiance.gd). Deux parties, deux systèmes dans systemes.json : ciel_spatial, lumiere_spatiale. Couleurs en rouge, vert, bleu de 0 à 1. Azimut : 0 = nord, 90 = est (vers le château).",
+	"ciel": {
+		"images": {
+			"etoiles": "res://assets/ciel/etoiles.webp",
+			"nebuleuse": "res://assets/ciel/nebuleuse.png",
+			"geante": "res://assets/ciel/geante.webp",
+			"lune": "res://assets/ciel/lune.webp"
+		},
+		"ambiante_seul": [0.5, 0.66, 0.86],
+		"fond": [0.012, 0.012, 0.03],
+		"force_etoiles": 1.3,
+		"rotation_etoiles_deg": [20.0, 200.0, 35.0],
+		"force_nebuleuse": 0.55,
+		"couleurs_nebuleuse": [[0.52, 0.27, 0.72], [0.22, 0.38, 0.66], [0.6, 0.3, 0.5]],
+		"astres": [
+			{ "nom": "géante aux anneaux", "azimut_deg": 112.0, "hauteur_deg": 27.0, "rayon_deg": 11.0, "teinte": [0.95, 0.88, 1.05] },
+			{ "nom": "lune", "azimut_deg": 25.0, "hauteur_deg": 32.0, "rayon_deg": 4.0, "teinte": [0.9, 0.92, 1.0] },
+			{ "nom": "lune rousse", "azimut_deg": 255.0, "hauteur_deg": 20.0, "rayon_deg": 2.6, "teinte": [1.0, 0.62, 0.45] }
+		],
+		"anneau": { "de": 1.35, "a": 2.25, "penche_deg": 24.0, "vers_nous_deg": 14.0, "couleur": [0.84, 0.78, 0.78] }
+	},
+	"lumiere": {
+		"soleil": { "azimut_deg": 248.0, "hauteur_deg": 42.0, "couleur": [0.9, 0.94, 1.0], "energie": 1.3 },
+		"ambiante": { "couleur": [0.6, 0.58, 0.82], "energie": 0.95 },
+		"brouillard": { "couleur": [0.2, 0.17, 0.34], "debut_m": 60.0, "fin_m": 420.0, "opacite": 0.55 },
+		"halo": { "intensite": 0.35, "seuil": 1.0, "diffusion": 0.0 },
+		"couleurs": { "luminosite": 1.0, "contraste": 1.04, "saturation": 0.85 }
+	}
+}

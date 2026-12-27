@@ -11,6 +11,7 @@
 | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
 | `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `quaternius/sorcier` — « Animated Wizard » (https://poly.pizza/m/kttbFvCl2C), fichier renommé | Quaternius | CC-BY 3.0 | citer auteur, titre, page et licence, aussi dans le jeu distribué |
+| `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
