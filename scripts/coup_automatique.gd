@@ -6,8 +6,9 @@ extends Node
 ## Cible hostile à portée d'épée et devant : un coup toutes les
 ## "auto_attaque_intervalle_s" secondes, sans touche ni mana. Il ne bloque aucune
 ## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
-## Avec un arc ou une arbalète, c'est le tir simple : mêmes dégâts et même
-## rythme, une flèche à la portée de l'arme (celle des tirs).
+## Avec un arc ou une arbalète, c'est le tir simple : mêmes dégâts, une flèche à
+## la portée de l'arme (celle des tirs), toutes les
+## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -49,10 +50,10 @@ func _physics_process(delta: float) -> void:
 	if _attente > 0.0 or _empeche() or not _atteint(_combat._cible_du_clic()):
 		return
 	_cible = _combat._cible_du_clic()
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
-			else Catalogue.reglage("auto_attaque_intervalle_s")
-	_impact = DELAI_IMPACT
 	var tir := _tir()
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else Catalogue.reglage(
+		"auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s")
+	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
 	var sons := get_node_or_null("/root/Sons")

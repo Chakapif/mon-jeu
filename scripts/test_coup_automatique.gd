@@ -93,8 +93,8 @@ func _lancer() -> void:
 	pv = _pv()
 	await _images(600)
 	var tires := pv - _pv()
-	_verifier(tires >= 9 * (50 + bonus) and tires <= 11 * (50 + bonus) and tires % (50 + bonus) == 0,
-		"tir simple à 8 m en 10 s : %d dégâts par flèches de %d" % [tires, 50 + bonus])
+	_verifier(tires == 5 * (50 + bonus),
+		"tir simple à 8 m en 10 s, une flèche toutes les 2 s : %d dégâts par flèches de %d" % [tires, 50 + bonus])
 	_verifier(await _sans_cible() == 0 and _pv() == _ennemi.personnage.obtenir_pv_max(),
 		"sans cible : aucune flèche")
 	await _a_vue(8.0)
@@ -128,10 +128,26 @@ func _lancer() -> void:
 	pv = _pv()
 	await _images(30)
 	_verifier(pv - _pv() == 95 + _combat.bonus_degats, "niveau 10 : %d" % (pv - _pv()))
+	await _tester_rythme()
 	_combat.tuer()
 	_verifier(await _compter(60, 1.8) == 0, "mort : rien")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Le rythme dépend de l'arme en main (reglages.json).
+func _tester_rythme() -> void:
+	print("-- Rythme selon l'arme --")
+	var joueur := root.get_node("Joueur")
+	for cas in [["epee", 1.0], ["baton", 1.0], ["arc", 2.0], ["arbalete", 2.0]]:
+		joueur.inventaire.ajouter(cas[0], 1)
+		joueur.equiper("arme", cas[0])
+		await _face(1.8)
+		await _images(3)  # le coup est parti
+		var attente: float = _auto()._attente
+		_verifier(absf(attente - cas[1]) < 0.1, "%s : un coup toutes les %.0f s (reste %.2f s)"
+			% [cas[0], cas[1], attente])
+	joueur.desequiper("arme")
 
 
 # Remet à neuf, pose l'ennemi à [param ecart] devant (négatif : derrière) et le vise.
