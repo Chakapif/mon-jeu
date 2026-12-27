@@ -15,6 +15,7 @@ const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
+const GestesBoss := preload("res://scripts/gestes_boss.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 
@@ -73,6 +74,10 @@ func _ready() -> void:
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
 		add_child(vagues)
+	if Catalogue.systeme_actif("gestes_boss"):
+		var gestes := GestesBoss.new()
+		gestes.name = "GestesBoss"
+		add_child(gestes)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()

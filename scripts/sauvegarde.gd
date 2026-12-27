@@ -96,6 +96,10 @@ const SAUVEGARDE_MAX_MS := 100
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
 
+## Émis avant de quitter ou de recharger la carte : un essai en cours rend au
+## joueur son état d'avant (gestes_boss.gd).
+signal bientot_fermee
+
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
 
@@ -122,6 +126,7 @@ var _autre_chemin := ""    # --sauvegarde=
 var _corps: CharacterBody3D
 var _position_relue = null  # Vector3 à rendre au joueur, ou null
 var _demandee := false
+var _suspendue := false
 var _minuterie: Timer
 
 
@@ -186,6 +191,7 @@ func tout_perdu() -> bool:
 func essayer_tout_perdu(allume: bool) -> void:
 	if carte == "" or not partie_a_l_abri() or allume == tout_perdu():
 		return
+	bientot_fermee.emit()
 	if allume:
 		_sauvegarder_partie()
 		var deja := FileAccess.file_exists(chemin + SUFFIXE_ABRI)
@@ -254,6 +260,7 @@ func recommencer() -> void:
 ## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
 ## sans rien faire, si elle n'a pas pu être écrite.
 func recharger_carte() -> bool:
+	bientot_fermee.emit()
 	var relue := false
 	if actif:
 		relue = _sauvegarder_partie()
@@ -439,8 +446,22 @@ func demander_sauvegarde() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
+## Un essai commence (gestes_boss.gd) : la partie est écrite telle qu'elle est,
+## puis plus rien ne s'écrit jusqu'à reprendre(). Le fichier ne contient donc ni
+## position en l'air, ni perte, même si le jeu s'arrête net.
+func suspendre() -> void:
+	_sauvegarder_partie()
+	_suspendue = true
+
+
+func reprendre() -> void:
+	_suspendue = false
+
+
 func _sauvegarder_partie() -> bool:
 	_demandee = false
+	if _suspendue:
+		return false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
 		# En pleine scène de mort, rien à écrire : ce sera au noir.
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
@@ -464,6 +485,7 @@ func _quitter_partie() -> void:
 
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
+		bientot_fermee.emit()
 		_abreger_la_mort()
 		_sauvegarder_partie()
 

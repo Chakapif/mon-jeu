@@ -276,11 +276,20 @@ func definir_pv(valeur: int) -> void:
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
 var invulnerable := false
 
+## Pendant un essai sans risque (gestes_boss.gd) : appelé à la place de la mort.
+## Les points de vie reviennent au maximum sans être passés par 0 : personne n'est
+## prévenu, donc rien n'est perdu. Vide le reste du temps, jamais sauvegardé.
+var filet := Callable()
+
 
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
 	if delta < 0 and invulnerable:
+		return
+	if delta < 0 and _points_de_vie + delta <= 0 and filet.is_valid():
+		restaurer_tout()
+		filet.call_deferred()
 		return
 	definir_pv(_points_de_vie + delta)
 
