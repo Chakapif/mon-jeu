@@ -38,6 +38,7 @@ func _lancer() -> void:
 	await _tester_bus_et_evenements()
 	await _tester_fichier_absent()
 	await _tester_mouvement()
+	await _tester_vent()
 	await _tester_capacites()
 	await _tester_ennemis_et_joueur()
 	await _tester_interface()
@@ -282,6 +283,20 @@ func _tester_mouvement() -> void:
 	_verifier(not _joueur.is_on_floor() and not "pas" in en_l_air, "en l'air : aucun pas")
 	await _attendre(1.0)
 	_entendus()
+
+
+func _tester_vent() -> void:
+	var vol: Node3D = _joueur.get_node("VolPlane")
+	var vents := func() -> Array:
+		return vol.get_children().filter(func(n): return (n is AudioStreamPlayer3D
+			and not n.is_queued_for_deletion() and n.stream.resource_name.ends_with("vent_boucle.ogg")))
+	_verifier(vents.call().is_empty(), "à pied : pas de vent")
+	vol.vol_change.emit(true)
+	var souffle: Array = vents.call()
+	_verifier(souffle.size() == 1 and souffle[0].playing and souffle[0].stream.loop, "en vol : le vent, en boucle")
+	vol.vol_change.emit(false)
+	await process_frame
+	_verifier(vents.call().is_empty(), "vol fini : le vent cesse")
 
 
 func _tester_capacites() -> void:

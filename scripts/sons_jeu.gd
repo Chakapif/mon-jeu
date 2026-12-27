@@ -7,6 +7,7 @@ extends Node
 ##   - pas et saut : le mouvement du nœud du groupe "joueur" ;
 ##   - capacités et refus : signaux de combat_joueur.gd ;
 ##   - vol et arrivée des projectiles : projectile.gd ;
+##   - vent du vol plané : signal vol_change de vol_plane.gd ;
 ##   - blessure, mort, niveau : signaux du Personnage du joueur ;
 ##   - ennemis (groupe "ennemis") : leurs points de vie, leur signal
 ##     coup_donne et, pour les pas, leur déplacement ;
@@ -32,6 +33,7 @@ var _calme := 0.0
 var _points_eau := PackedVector2Array()
 var _eau: MeshInstance3D
 var _panneaux_changes := []  # ouvertures (true) et fermetures de cette image
+var _vent: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -60,6 +62,9 @@ func _sur_noeud_ajoute(noeud: Node) -> void:
 		noeud.connect("arrive", _sur_arrivee.bind(noeud))
 		# Différé : on n'ajoute pas d'enfant à un nœud en train d'entrer.
 		_lancer_vol.call_deferred(noeud)
+	elif noeud.has_signal("vol_change"):
+		noeud.set_meta(&"sons", true)
+		noeud.connect("vol_change", _sur_vol.bind(noeud))
 	elif noeud is MeshInstance3D and noeud.name == &"Eau":
 		_eau = noeud
 		_points_eau.clear()
@@ -173,6 +178,15 @@ func _sur_mana_insuffisant(_capacite: Dictionary) -> void:
 
 func _sur_capacite_refusee(_capacite: Dictionary) -> void:
 	_sons.jouer("refus")
+
+
+# --- Vol plané ---------------------------------------------------------------
+
+# Le vent souffle en boucle du décollage à la fin du vol.
+func _sur_vol(en_vol: bool, vol: Node3D) -> void:
+	if is_instance_valid(_vent):
+		_vent.queue_free()
+	_vent = _sons.attacher("vent_vol", vol) if en_vol else null
 
 
 # --- Projectiles -------------------------------------------------------------
