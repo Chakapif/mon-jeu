@@ -13,11 +13,12 @@ signal change
 const Butin := preload("res://scripts/butin.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const COLONNES := ["gauche", "droite", "bas"]
-const LARGEUR_COLONNE := 388.0
+const LARGEUR_COLONNE := 392.0
 ## Le panneau s'arrête au-dessus de la barre de sorts (1280 x 720).
 const HAUTEUR_MAX := 440.0
 const TAILLE_ICONE := 22
-const TAILLE_TEXTE := 14
+const TAILLE_TITRE := 14
+const TAILLE_OBJET := 13
 const TAILLE_PORTE := 12
 
 var boutons: Array[Button] = []
@@ -78,7 +79,7 @@ func _entete(nom: String, sorte: String, equipement: Dictionary) -> HBoxContaine
 	entete.set_meta("sorte", sorte)
 	var titre := Label.new()
 	titre.text = nom
-	titre.add_theme_font_size_override("font_size", TAILLE_TEXTE)
+	titre.add_theme_font_size_override("font_size", TAILLE_TITRE)
 	titre.add_theme_color_override("font_color", Color("#e8c987"))
 	titre.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	entete.add_child(titre)
@@ -113,7 +114,7 @@ func _bouton(cle: String) -> Button:
 	bouton.focus_mode = Control.FOCUS_NONE
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bouton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	bouton.add_theme_font_size_override("font_size", TAILLE_TEXTE)
+	bouton.add_theme_font_size_override("font_size", TAILLE_OBJET)
 	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		bouton.add_theme_color_override(etat, Color(apparence["couleur"]))
 	if apparence["icone"] != "" and ResourceLoader.exists(apparence["icone"]):

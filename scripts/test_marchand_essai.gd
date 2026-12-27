@@ -254,7 +254,7 @@ func _tester_en_jeu() -> void:
 	donnees.marchand.charger_dictionnaire({"cycle": donnees.quetes.total_rendues(), "stock": ANCIEN})
 	boutique.ouvrir(pnj)
 	await _images(3)
-	var lignes := boutique.liste_stock.get_children()
+	var lignes: Array = boutique.liste_stock.get_children()
 	var cles: Array = lignes.map(func(l: Button) -> String: return l.get_meta("cle"))
 	_verifier(cles.filter(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")).size() == _equipements().size()
 		and "potion_vie" in cles, "la boutique montre %d pièces légendaires et les potions" % (lignes.size() - 2))
