@@ -6,7 +6,7 @@ extends CanvasLayer
 ## nœud du groupe "pnj_amicaux" :
 ##   id_pnj : String            identifiant dans pnjs.json
 ##   tourner_vers(Vector3)      se tourner vers le joueur
-##   une Area3D "ZoneClic" sur la couche COUCHE_CLIC
+##   une Area3D "ZoneClic" sur le calque Calques.CLIC_PNJ
 ## Les textes viennent des données (quetes.json, pnjs.json). Aucune branche :
 ## une réplique, et au plus deux boutons.
 ##
@@ -30,9 +30,7 @@ signal clic_dans_le_vide(point: Vector2)
 signal clic_gauche_bref(personnage: Node3D, point: Vector2)
 
 const PORTEE := 4.0             # m, à l'horizontale
-const COUCHE_DECOR := 1         # murs, arbres, terrain
-const COUCHE_PERSONNAGES := 2   # corps des PNJ, ennemis compris
-const COUCHE_CLIC := 128        # zones de clic des PNJ amicaux, plus larges
+const Calques := preload("res://scripts/calques.gd")
 const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := 6.0      # pixels
 const DUREE_TROP_LOIN := 1.5    # s
@@ -178,7 +176,7 @@ func _personnage_sous(point: Vector2) -> Node3D:
 	var depart := camera.project_ray_origin(point)
 	var requete := PhysicsRayQueryParameters3D.create(
 		depart, depart + camera.project_ray_normal(point) * 100.0, 
-		COUCHE_DECOR | COUCHE_PERSONNAGES | COUCHE_CLIC)
+		Calques.OBSTACLES | Calques.PERSONNAGES | Calques.CLIC_PNJ)
 	requete.collide_with_areas = true
 	var joueur := _joueur() as CollisionObject3D
 	if joueur != null:
