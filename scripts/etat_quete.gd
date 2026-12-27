@@ -23,6 +23,8 @@ var etape_actuelle: int = 0
 var statut: Statut = Statut.NON_COMMENCEE
 var recompense_donnee: bool = false
 var fois_rendue: int = 0
+## Rendue, et le donneur attend qu'on accepte ou refuse le cycle suivant.
+var attend_reponse: bool = false
 
 
 ## [param id_quete] : identifiant unique (ex. "trouver_champignons").
@@ -37,6 +39,7 @@ func _init(id_quete: String, nombre_etapes_quete: int = 1) -> void:
 func commencer() -> void:
 	if statut == Statut.NON_COMMENCEE:
 		statut = Statut.EN_COURS
+		attend_reponse = false
 
 
 ## Fait progresser la quête d'une étape. Passe automatiquement à TERMINEE
@@ -72,6 +75,7 @@ func recommencer() -> void:
 	statut = Statut.NON_COMMENCEE
 	etape_actuelle = 0
 	recompense_donnee = false
+	attend_reponse = true
 
 
 func vers_dictionnaire() -> Dictionary:
@@ -82,6 +86,7 @@ func vers_dictionnaire() -> Dictionary:
 		"statut": statut,
 		"recompense_donnee": recompense_donnee,
 		"fois_rendue": fois_rendue,
+		"attend_reponse": attend_reponse,
 	}
 
 
@@ -96,4 +101,5 @@ static func depuis_dictionnaire(donnees: Dictionary) -> EtatQuete:
 	quete.recompense_donnee = bool(donnees.get("recompense_donnee", false))
 	# Une sauvegarde d'avant ce champ : une récompense donnée vaut une fois rendue.
 	quete.fois_rendue = int(donnees.get("fois_rendue", 1 if quete.recompense_donnee else 0))
+	quete.attend_reponse = bool(donnees.get("attend_reponse", false))
 	return quete

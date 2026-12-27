@@ -1,0 +1,10 @@
+{
+	"_": "Le pointeur de la souris (scripts/curseur.gd). « taille » : côté en pixels pour une fenêtre de 720 de haut, il suit la fenêtre. « pointe » : l'endroit qui clique, de 0 (haut, gauche) à 1.",
+	"taille": 36.0,
+	"taille_min": 32.0,
+	"taille_max": 128.0,
+	"intervalle_s": 0.1,
+	"normal": { "image": "res://assets/interface/curseurs/vecteur/gauntlet_default.svg", "pointe": [0.06, 0.09] },
+	"ennemi": { "image": "res://assets/interface/curseurs/vecteur/tool_sword_a.svg", "pointe": [0.08, 0.08] },
+	"fouille": { "image": "res://assets/interface/curseurs/vecteur/gauntlet_open.svg", "pointe": [0.06, 0.17] }
+}

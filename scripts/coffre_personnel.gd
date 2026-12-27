@@ -1,0 +1,81 @@
+extends StaticBody3D
+## =============================================================================
+## coffre_personnel.gd — Le coffre du joueur : F pour y ranger ses objets
+## =============================================================================
+## Se pose n'importe où (scenes/coffre_personnel.tscn) : il ne dépend de rien
+## d'autre dans la scène. Son contenu n'est pas ici mais dans la sauvegarde
+## (sauvegarde.gd, "compte") : il reste quand la mort efface la partie, et deux
+## coffres posés montreraient les mêmes objets. Nombre de cases : réglage
+## "coffre_personnel_cases" (data/reglages.json).
+
+const Calques := preload("res://scripts/calques.gd")
+const FenetreCoffre := preload("res://scripts/fenetre_coffre.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+
+## Degrés. Jamais tout à fait fermé : l'or qui se voit le distingue des coffres
+## de butin.
+const COUVERCLE_AU_REPOS := -30.0
+const COUVERCLE_OUVERT := -105.0
+const DUREE_COUVERCLE := 0.25
+
+var fenetre: FenetreCoffre
+var _f_a_servi := false
+
+@onready var _invite: Label3D = $Invite
+@onready var _couvercle: Node3D = $Modele.find_child("chest_gold_lid", true, false)
+
+
+func _ready() -> void:
+	_invite.visible = false
+	_couvercle.rotation_degrees.x = COUVERCLE_AU_REPOS
+	fenetre = FenetreCoffre.new()
+	fenetre.ouverture_change.connect(_bouger_le_couvercle)
+	add_child(fenetre)
+	_poser_au_sol()
+
+
+# Le décor doit exister pour trouver le sol. On part juste au-dessus du coffre :
+# sous un toit, c'est bien le plancher qu'on trouve.
+func _poser_au_sol() -> void:
+	await get_tree().physics_frame
+	var rayon := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP,
+		global_position + Vector3.DOWN * 5.0, Calques.DECOR, [get_rid()])
+	var touche := get_world_3d().direct_space_state.intersect_ray(rayon)
+	if not touche.is_empty():
+		global_position = touche["position"]
+
+
+func _process(_delta: float) -> void:
+	var proche := a_portee()
+	_invite.visible = proche and not fenetre.est_ouverte()
+	if not proche:
+		fenetre.fermer()
+
+
+func _shortcut_input(evenement: InputEvent) -> void:
+	if not evenement.is_action_pressed("fouiller"):
+		return
+	_f_a_servi = fenetre.est_ouverte() or a_portee()
+	if fenetre.est_ouverte():
+		fenetre.fermer()
+	elif a_portee():
+		fenetre.ouvrir()
+
+
+func _unhandled_key_input(evenement: InputEvent) -> void:
+	if _f_a_servi and evenement.is_action_pressed("fouiller"):
+		_f_a_servi = false
+		ToucheFouiller.absorber(self)
+
+
+## Même portée que les coffres de butin. Faux pour un joueur mort.
+func a_portee() -> bool:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	return joueur != null and get_node("/root/Joueur").personnage.est_vivant() \
+		and joueur.global_position.distance_to(global_position) \
+			<= float(Catalogue.reglages_butin()["portee_fouille"])
+
+
+func _bouger_le_couvercle(ouvert: bool) -> void:
+	create_tween().tween_property(_couvercle, "rotation_degrees:x",
+		COUVERCLE_OUVERT if ouvert else COUVERCLE_AU_REPOS, DUREE_COUVERCLE)
