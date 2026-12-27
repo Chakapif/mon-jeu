@@ -16,9 +16,13 @@ extends Node3D
 signal fini(reussi: bool)
 ## La phrase du départ ; la commande /geste l'affiche.
 signal message(texte: String)
+## Une ligne pour le journal de partie, à chaque réussite ou erreur. À la fin,
+## bilan() résume l'essai : de quoi juger si le geste est trop dur.
+signal note(texte: String)
 
 const Lac := preload("res://scripts/boss_final/feu/lac_de_lave.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/gestes/lave.json"
+const TOUR_TENTE_DEG := 200.0  # au-delà, on compte que le joueur voulait une boucle
 
 var reglages: Dictionary
 var lac: Node3D
@@ -36,6 +40,11 @@ var _but := Vector2.ZERO
 var _retour := 0.0
 var _chute := -1.0
 var _fin := -1.0
+var _boucles := 0
+var _ratees := 0            # tours bien entamés, jamais refermés
+var _marge := INF           # la plus courte des boucles fermées
+var _tour_vu := 0.0         # le tour en cours, en degrés
+var _ecart_vu := INF        # et le plus près qu'il soit repassé de sa trace
 var _disque: MeshInstance3D
 var _lampes: Array[StandardMaterial3D] = []
 var _hasard := RandomNumberGenerator.new()
@@ -66,6 +75,7 @@ func demarrer(joueur: Node3D) -> void:
 	lac.boucle_fermee.connect(_sur_boucle)
 	lac.tombe.connect(func(_qui: Node3D) -> void:
 		chutes += 1
+		note.emit("la pierre a fondu sous lui (%d fois)" % chutes)
 		_chute = float(reglages["chute_s"]))
 	_creer_lueur()
 	_creer_lampes()
@@ -93,6 +103,7 @@ func revenir(_qui: Node3D) -> void:
 
 func _physics_process(delta: float) -> void:
 	lac.avancer(delta)
+	_guetter_les_boucles()
 	_promener_la_lueur(delta)
 	if _chute >= 0.0:
 		_chute -= delta
@@ -120,7 +131,14 @@ func _au_depart() -> void:
 
 
 func _sur_boucle(_qui: Node3D, polygone: PackedVector2Array) -> void:
-	if not lueur_visible or not Geometry2D.is_point_in_polygon(lueur, polygone):
+	_boucles += 1
+	_marge = minf(_marge, lac.marge_s)
+	_tour_vu = 0.0
+	_ecart_vu = INF
+	var dedans := lueur_visible and Geometry2D.is_point_in_polygon(lueur, polygone)
+	note.emit("boucle fermée, %.1f s de marge, île de %d m², %s" % [lac.marge_s, Lac.aire(polygone),
+		"lueur enfermée (%d)" % (captures + 1) if dedans else "sans la lueur"])
+	if not dedans:
 		return
 	captures += 1
 	lueur_visible = false
@@ -129,6 +147,38 @@ func _sur_boucle(_qui: Node3D, polygone: PackedVector2Array) -> void:
 		_lampes[captures - 1].emission_energy_multiplier = 3.0
 	if captures >= int(reglages["captures"]):
 		_fin = float(reglages["fin_s"])
+
+
+# Un tour bien entamé puis abandonné : sans cela, le journal ne dirait que les
+# boucles réussies.
+func _guetter_les_boucles() -> void:
+	var points: PackedVector2Array = lac.trace(_joueur)
+	var tour := 0.0
+	var chemin := 0.0
+	var ecart := INF
+	for i in range(points.size() - 2, -1, -1):
+		var pas := points[i + 1] - points[i]
+		chemin += pas.length()
+		if chemin >= float(lac.reglages["tour_min_m"]):
+			ecart = minf(ecart, points[i].distance_to(points[-1]))
+		if i > 0:
+			tour += (points[i] - points[i - 1]).angle_to(pas)
+	tour = absf(rad_to_deg(tour))
+	if tour >= TOUR_TENTE_DEG:
+		_tour_vu = maxf(_tour_vu, tour)
+		_ecart_vu = minf(_ecart_vu, ecart)
+	elif _tour_vu > 0.0 and tour < TOUR_TENTE_DEG / 2.0:
+		_ratees += 1
+		note.emit("boucle pas refermée : %d° de tour, repassé à %.1f m de sa trace (il faut %.1f)"
+			% [_tour_vu, _ecart_vu, lac.reglages["tolerance_m"]])
+		_tour_vu = 0.0
+		_ecart_vu = INF
+
+
+func bilan() -> String:
+	return "lueur enfermée %d fois sur %d ; boucles : %d fermées, %d pas refermées%s ; %d chutes" % [
+		captures, reglages["captures"], _boucles, _ratees,
+		"" if _boucles == 0 else ", marge la plus courte %.1f s" % _marge, chutes]
 
 
 func _promener_la_lueur(delta: float) -> void:

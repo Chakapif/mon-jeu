@@ -13,6 +13,7 @@ var _joueur: CharacterBody3D
 var _geste: Node3D
 var _echecs := 0
 var _fini := []
+var _notes := []
 
 
 func _initialize() -> void:
@@ -70,6 +71,8 @@ func _ouvrir(deviations := false) -> void:
 	_monde.add_child(_geste)
 	_fini = []
 	_geste.fini.connect(func(reussi: bool) -> void: _fini.append(reussi))
+	_notes = []
+	_geste.note.connect(func(texte: String) -> void: _notes.append(texte))
 	_geste.demarrer(_joueur)
 
 
@@ -206,6 +209,8 @@ func _oursins() -> void:
 		_verifier(_geste.reussis == rang + 1, "oursin %d poussé au dash : dans l'anneau" % (rang + 1))
 	await _jusqu_a(func() -> bool: return _fini.size() > 0, 5.0)
 	_verifier(_fini == [true], "les trois : le geste est réussi")
+	_verifier("oursin dans l'anneau (3)" in _notes and _geste.bilan().begins_with("oursins : 3 dans l'anneau, 3 poussés, 3 dashs"),
+		"le journal en garde la trace : « %s »" % _geste.bilan())
 	# Poussé de travers, il part dans l'autre branche.
 	_ouvrir()
 	_geste.oursins.poser(0, approche, 40.0)
