@@ -420,7 +420,8 @@ func _secouer(distance: float) -> void:
 ## Pose l'arc suivant ; faux si le joueur est arrivé, sur une île, ou sans chemin.
 func lancer_mur() -> bool:
 	var ici := _sol(_joueur.global_position)
-	if arrive(ici) or _sur_une_ile(ici) or not _poser_un_arc():
+	var iles := _iles_sous(ici)
+	if arrive(ici) or (iles == null and _sur_une_ile(ici)) or not _poser_un_arc():
 		return false
 	if not chasse:
 		chasse = true
@@ -433,7 +434,7 @@ func lancer_mur() -> bool:
 ## Le joueur est au lac. Aux autres étapes, on n'« arrive » pas : elles finissent
 ## quand le boss meurt ou quand le joueur s'envole.
 func arrive(point: Vector3) -> bool:
-	return etape_courante() == "lac" \
+	return etape_courante() == "lac" and point.y < float(reglages["mur"]["hauteur_ile_m"]) \
 			and _autour_du_lac(point, reglages["mur"]["zone_libre_lac_m"])
 
 
@@ -444,8 +445,8 @@ func _autour_du_lac(point: Vector3, marge: float) -> bool:
 			+ pow((point.z - _lac["z"]) / (_lac["az"] + marge), 2.0) <= 1.0
 
 
-func _rayon_du_rang(n: int) -> float:
-	var rayons: Array = reglages["mur"]["rayons_m"]
+func _rayon_du_rang(n: int, en_hauteur := false) -> float:
+	var rayons: Array = reglages["mur"]["rayons_iles_m" if en_hauteur else "rayons_m"]
 	return rayons[mini(n, rayons.size() - 1)]
 
 
@@ -456,10 +457,13 @@ func _poser_un_arc() -> bool:
 	var navigation := Navigation.pour(self)
 	if not navigation.est_prete():
 		return false
-	var chemin: PackedVector3Array = navigation.chemin(centre, but_du_mur(centre))
+	# Sur les îles : pas de carte des chemins, on suit les ponts jusqu'au tremplin.
+	var iles := _iles_sous(centre)
+	var chemin: PackedVector3Array = navigation.chemin(centre, but_du_mur(centre)) \
+			if iles == null else _chemin_des_iles(iles, centre)
 	if chemin.is_empty():
 		return false
-	var rayon := _rayon_du_rang(rang)
+	var rayon := _rayon_du_rang(rang, iles != null)
 	# L'ouverture regarde le chemin, à la distance où l'arc le croise.
 	var trace := PackedVector3Array()   # le chemin, un point tous les 2 m
 	var precedent := centre
@@ -474,11 +478,11 @@ func _poser_un_arc() -> bool:
 			break
 	var vise := precedent
 	for p in trace:
-		if _a_plat(p - centre).length() >= maxf(rayon, 15.0):
+		if _a_plat(p - centre).length() >= maxf(rayon, 15.0 if iles == null else 6.0):
 			vise = p
 			break
 	var sortie := _a_plat(vise - centre).normalized()
-	var demi: float = fiche["largeur_m"] / 2.0
+	var demi: float = fiche["largeur_m" if iles == null else "largeur_iles_m"] / 2.0
 	var ouverture: float = 360.0 - float(fiche["arc_deg"])
 	var balayage: float = fiche["balayage_s"]
 	var allumage: float = _horloge + float(fiche["annonce_s"])
@@ -500,8 +504,9 @@ func _poser_un_arc() -> bool:
 				* sin(part * 7.0 + graine * 2.0)
 		var large: float = demi + 0.6 * sin(part * 29.0 + graine * 3.0)
 		var point := centre + dehors * maxf(rayon + ecart, 0.5)
-		point = Vector3(point.x, _hauteur_du_sol(point.x, point.z), point.z)
-		if not _peut_bruler(point) or _coupe_le_chemin(point, centre, trace, demi):
+		point = Vector3(point.x, _sol_du_feu(point.x, point.z, centre.y, iles != null), point.z)
+		if is_nan(point.y) or not _peut_bruler(point) \
+				or _coupe_le_chemin(point, centre, trace, demi, 10.0 if iles == null else 2.0):
 			coupe = true
 			continue
 		if coupe and not points.is_empty():
@@ -509,7 +514,8 @@ func _poser_un_arc() -> bool:
 		coupe = false
 		for cote: float in [-large, large]:
 			var bord := point + dehors * cote
-			bords.append(Vector3(bord.x, _hauteur_du_sol(bord.x, bord.z), bord.z))
+			var y := _sol_du_feu(bord.x, bord.z, centre.y, iles != null)
+			bords.append(Vector3(bord.x, point.y if is_nan(y) else y, bord.z))
 		points.append(point)
 		heures.append(allumage + balayage * part)
 		# Pas de fumée près de l'ouverture : on doit la voir de loin.
@@ -528,7 +534,7 @@ func _poser_un_arc() -> bool:
 	_journal("arc de feu du dragon volant autour de %s, rayon %d m, étape %s" % [
 			_lieu(centre), rayon, etape_courante()])
 	_vol = {"centre": centre, "sortie": sortie, "rayon": rayon, "sens": sens,
-			"debut": allumage, "parti": false}
+			"debut": allumage, "parti": false, "en_hauteur": iles != null}
 	rang += 1
 	return true
 
@@ -541,9 +547,9 @@ func _peut_bruler(point: Vector3) -> bool:
 
 # Le chemin vers le but reste ouvert, même s'il tourne.
 func _coupe_le_chemin(point: Vector3, centre: Vector3, trace: PackedVector3Array,
-		demi: float) -> bool:
+		demi: float, depuis: float) -> bool:
 	for p in trace:
-		if _a_plat(p - centre).length() > 10.0 and _a_plat(p - point).length() < demi + 1.5:
+		if _a_plat(p - centre).length() > depuis and _a_plat(p - point).length() < demi + 1.5:
 			return true
 	return false
 
@@ -632,7 +638,8 @@ func _pose_sur_l_arc(part: float) -> Transform3D:
 			+ float(fiche["arc_deg"]) * part) * float(_vol["sens"])
 	var dehors: Vector3 = (_vol["sortie"] as Vector3).rotated(Vector3.UP, angle)
 	var point: Vector3 = _vol["centre"] + dehors * float(_vol["rayon"])
-	point.y = _hauteur_du_sol(point.x, point.z) + float(fiche["hauteur_vol_m"])
+	point.y = (_vol["centre"].y if _vol["en_hauteur"] else _hauteur_du_sol(point.x, point.z)) \
+			+ float(fiche["hauteur_vol_m"])
 	var vers := dehors.cross(Vector3.UP) * -float(_vol["sens"])
 	return Transform3D(Basis.looking_at((vers + Vector3.DOWN * 0.4).normalized(),
 			Vector3.UP, true), point)
@@ -747,6 +754,49 @@ func _sol(point: Vector3) -> Vector3:
 			PhysicsRayQueryParameters3D.create(point + Vector3.UP,
 					point + Vector3.DOWN * 80.0, 1, exclus))
 	return touche.position if not touche.is_empty() else point
+
+
+# Les îles (ou leurs ponts, ou leur escalier) si "point" est posé dessus.
+func _iles_sous(point: Vector3) -> Node3D:
+	var exclus: Array[RID] = [_joueur.get_rid()]
+	var touche := _dragon.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(point + Vector3.UP,
+					point + Vector3.DOWN * 3.0, 1, exclus))
+	if touche.is_empty():
+		return null
+	var parent: Node = (touche.collider as Node).get_parent()
+	return parent as Node3D if parent.is_in_group("iles_volantes") else null
+
+
+# Hauteur où poser le feu, ou NAN : sur les îles, jamais dans le vide ni en haut
+# d'un arbre.
+func _sol_du_feu(x: float, z: float, niveau: float, en_hauteur: bool) -> float:
+	if not en_hauteur:
+		return _hauteur_du_sol(x, z)
+	var haut := Vector3(x, niveau + 1.2, z)
+	return _sol(haut).y if _iles_sous(_sol(haut)) != null else NAN
+
+
+# L'escalier puis les ponts, de là où est le joueur jusqu'au tremplin.
+func _chemin_des_iles(iles: Node3D, depuis: Vector3) -> PackedVector3Array:
+	var route := PackedVector3Array()
+	for trajet in iles.trajets:
+		route.append(iles.to_global(trajet[0]))
+		route.append(iles.to_global(trajet[3]))
+	var tremplin := get_tree().get_first_node_in_group("tremplin") as Node3D
+	if tremplin != null:
+		route.append(tremplin.global_position)
+	var suivant := 1
+	var pres := INF
+	for i in route.size() - 1:
+		var d := Geometry3D.get_closest_point_to_segment(depuis, route[i], route[i + 1]) \
+				.distance_to(depuis)
+		if d < pres:
+			pres = d
+			suivant = i + 1
+	var chemin := PackedVector3Array([depuis])
+	chemin.append_array(route.slice(suivant))
+	return chemin
 
 
 # Sur une île ou un pont, il y a encore du sol loin dessous.
