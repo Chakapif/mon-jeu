@@ -16,12 +16,16 @@ extends Node3D
 signal fini(reussi: bool)
 ## La phrase du départ ; la commande /geste l'affiche.
 signal message(texte: String)
+## Une ligne pour le journal de partie, à chaque réussite ou erreur. À la fin,
+## bilan() résume l'essai : de quoi juger si le geste est trop dur.
+signal note(texte: String)
 
 const Reseau := preload("res://scripts/boss_final/eau/reseau_courants.gd")
 const Conduite := preload("res://scripts/boss_final/eau/conduite.gd")
 const Oursins := preload("res://scripts/boss_final/eau/oursins.gd")
 const BouleDEau := preload("res://scripts/boss_final/eau/boule_d_eau.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/gestes/courant.json"
+const DEHORS_S := 1.0  # hors des courants plus longtemps : une sortie, pas un passage
 
 var reglages: Dictionary
 var reseau: Node3D
@@ -39,6 +43,13 @@ var _carrefours := 0
 var _branche_vue := -1      # branche pour laquelle on a déjà choisi
 var _chute := -1.0          # secondes de chute restantes
 var _fin := -1.0
+var _dehors := 0.0          # secondes passées hors de tout courant, cette fois
+var _dehors_en_tout := 0.0
+var _sorties := 0
+var _deviations := 0        # courants déviés sur son chemin
+var _pousses := 0
+var _dashs := 0
+var _foncait := false
 var _lampes: Array[MeshInstance3D] = []
 var _eau: Environment
 var _hasard := RandomNumberGenerator.new()
@@ -72,6 +83,9 @@ func demarrer(joueur: Node3D) -> void:
 	for depart in reglages["oursins"]["departs"]:
 		oursins.ajouter(int(depart["branche"]), depart["distance_m"])
 	oursins.au_but.connect(_sur_oursin_arrive)
+	oursins.pousse.connect(func(_oursin: int) -> void:
+		_pousses += 1
+		note.emit("oursin poussé au dash"))
 	var boule := BouleDEau.new(reglages["rayon_boule_m"])
 	add_child(boule)
 	_eau = boule.ambiance
@@ -80,6 +94,7 @@ func demarrer(joueur: Node3D) -> void:
 	add_child(conduite)
 	conduite.prendre(_joueur, reseau, reglages["conduite"])
 	conduite.ejecte.connect(_sur_ejection)
+	conduite.courant_pris.connect(_sur_courant_pris)
 	_au_depart()
 	message.emit(reglages["phrase"])
 	set_physics_process(true)
@@ -110,6 +125,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		conduite.avancer(delta)
 		oursins.heurter(conduite)
+		_compter(delta)
 		_choisir_une_deviation()
 	if _fin >= 0.0:
 		_fin -= delta
@@ -121,6 +137,7 @@ func _physics_process(delta: float) -> void:
 # --- Les règles de l'essai ----------------------------------------------------
 
 func _au_depart() -> void:
+	_dehors = 0.0
 	var depart: Dictionary = reglages["depart"]
 	reseau.retablir(int(depart["branche"]))
 	_branche_vue = int(depart["branche"])
@@ -144,15 +161,40 @@ func _choisir_une_deviation() -> void:
 	var choix: Array = reseau.suivantes(ici).filter(func(i: int) -> bool:
 		return reseau.branches[i].sorte != "but")
 	reseau.annoncer(choix[_hasard.randi() % choix.size()])
+	_deviations += 1
+
+
+# Pour le journal : le temps passé hors des courants, et les dashs.
+func _compter(delta: float) -> void:
+	if conduite.branche < 0:
+		_dehors += delta
+		_dehors_en_tout += delta
+	if conduite.fonce() and not _foncait:
+		_dashs += 1
+	_foncait = conduite.fonce()
+
+
+func bilan() -> String:
+	return ("oursins : %d dans l'anneau, %d poussés, %d dashs ; %d carrefours ; éjecté %d fois pour %d "
+		+ "courants déviés ; sorti des courants %d fois, %d s en tout") % [reussis, _pousses, _dashs,
+		_carrefours, ejections, _deviations, _sorties + int(_dehors > DEHORS_S), _dehors_en_tout]
 
 
 func _sur_ejection() -> void:
 	if _chute >= 0.0:
 		return
 	ejections += 1
+	note.emit("éjecté avec un courant dévié (%d fois)" % ejections)
 	_chute = float(reglages["chute_s"])
 	conduite.montrer_bulle(false)
 	_camera().environment = _avant["ambiance"]
+
+
+func _sur_courant_pris(_branche: int) -> void:
+	if _dehors > DEHORS_S:
+		_sorties += 1
+		note.emit("sorti des courants pendant %.1f s" % _dehors)
+	_dehors = 0.0
 
 
 func _tomber(delta: float) -> void:
@@ -165,6 +207,7 @@ func _tomber(delta: float) -> void:
 
 func _sur_oursin_arrive(_oursin: int) -> void:
 	reussis += 1
+	note.emit("oursin dans l'anneau (%d)" % reussis)
 	if reussis <= _lampes.size():
 		(_lampes[reussis - 1].mesh.material as StandardMaterial3D).emission_energy_multiplier = 3.0
 	if oursins.presents() == 0:

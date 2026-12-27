@@ -192,6 +192,8 @@ func _boucles_courues() -> void:
 		print("  MESURE : %.2f s pour fermer (marge %.2f s sur %.1f s), %.0f m courus, île de %.0f m²" % [
 			t, permis - t, permis, t * cas[0], Lac.aire(trouvee[0])])
 		_verifier(permis - t > 0.4, "avec au moins 0,4 s de marge")
+		_verifier(absf(_geste.lac.marge_s - (permis - t)) < 0.3, "le journal dit la même marge (%.2f s)" % _geste.lac.marge_s)
+	await _boucle_abandonnee()
 	# Un carré, avec les pas de côté : sans tourner du tout.
 	_ouvrir()
 	_poser(Vector2(6.0, 4.0))
@@ -213,11 +215,29 @@ func _boucles_courues() -> void:
 	_verifier(_geste.chutes == 1, "qui fond à son tour")
 
 
+# Trois quarts de tour, puis tout droit : le journal compte une boucle ratée.
+func _boucle_abandonnee() -> void:
+	_ouvrir()
+	var notes := []
+	_geste.note.connect(func(texte: String) -> void: notes.append(texte))
+	_poser(Vector2(6.0, 0.0))
+	Input.action_press("avancer")
+	Input.action_press("pivoter_gauche")
+	await _jusqu_a(func() -> bool: return _geste._tour_vu > 230.0, 4.0)
+	Input.action_release("pivoter_gauche")
+	await _images(110)
+	Input.action_release("avancer")
+	_verifier(notes.size() == 1 and notes[0].begins_with("boucle pas refermée"),
+		"un tour abandonné : « %s »" % ", ".join(notes))
+
+
 func _trois_captures() -> void:
 	print("\n-- Enfermer la lueur --")
 	_ouvrir()
 	var fin := []
 	_geste.fini.connect(func(reussi: bool) -> void: fin.append(reussi))
+	var notes := []
+	_geste.note.connect(func(texte: String) -> void: notes.append(texte))
 	_geste.lueur = Vector2(-15.0, 15.0)
 	_geste.lac.fermer(_joueur, _cercle(4.0, 0.0))
 	_verifier(_geste.captures == 0, "une boucle à côté ne prend rien")
@@ -233,6 +253,8 @@ func _trois_captures() -> void:
 			_verifier(_geste.lueur.distance_to(_geste.lac.a_plat(_joueur)) >= 11.0, "elle revient, plus loin")
 	await _jusqu_a(func() -> bool: return not fin.is_empty(), 5.0)
 	_verifier(fin == [true], "trois fois : le geste est réussi")
+	_verifier(notes.size() == 4 and _geste.bilan().begins_with("lueur enfermée 3 fois sur 3 ; boucles : 4 fermées, 0 pas"),
+		"le journal en garde la trace : « %s »" % _geste.bilan())
 	# La lueur se promène vraiment, sans sortir du lac.
 	_ouvrir()
 	_geste.reglages["lueur"]["vitesse"] = 1.6
