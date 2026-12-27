@@ -1,0 +1,14 @@
+{
+	"id": "deplacer_sorts",
+	"nom": "Ranger sa barre de sorts",
+	"description": "Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est prise, les deux sorts s'échangent. La touche reste à la case : le sort posé en 4 se lance avec 4. L'ordre est gardé en quittant le jeu.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 213,
+	"passer_au_jeu": "Mettre \"deplacer_sorts\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "deplacer_sorts"
+}

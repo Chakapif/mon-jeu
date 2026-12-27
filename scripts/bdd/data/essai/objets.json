@@ -1,21 +1,21 @@
 [
+	{ "id": "potion_vie", "rend_pv_part": 0.3, "icone": "res://assets/icones/objets/potion_vie.svg", "description": "Rend 30 % des points de vie maximum." },
 	{ "id": "potion_mana", "rend_mana_part": 0.3, "icone": "res://assets/icones/objets/potion_mana.svg", "description": "Rend 30 % du mana maximum." },
 	{
 		"id": "arbalete",
-		"degats": 10,
 		"rotation_degres": [0, 90, 0],
-		"tenue": {"repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true}
+		"tenue": {"repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true},
+		"degats": 10
 	},
 	{
 		"id": "arc",
-		"degats": 10,
-		"tenue": {"repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true}
+		"tenue": {"repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true},
+		"degats": 10
 	},
 	{ "id": "epee", "rotation_degres": [0, 180, 0] },
-	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
-	{ "id": "potion_vie", "rend_pv_part": 0.3, "icone": "res://assets/icones/objets/potion_vie.svg", "description": "Rend 30 % des points de vie maximum." },
-	{ "id": "hache", "degats": 10, "rotation_degres": [0, 150, 0] },
+	{ "id": "hache", "rotation_degres": [0, 150, 0], "degats": 10 },
 	{ "id": "dague", "degats": 10 },
 	{ "id": "baton", "degats": 10 },
+	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
 	{ "id": "bouclier_rond", "armure": 7 }
 ]

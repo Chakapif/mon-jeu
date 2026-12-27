@@ -18,12 +18,16 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Cibler au clic gauche | jouable |
+| Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
 | Pointeur de la souris | jouable |
+| Ranger sa barre de sorts | jouable |
+| Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Ennemis qui s'entraident | jouable |
 | Équipement perdu à la mort | jouable |
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
@@ -33,16 +37,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Niveaux perdus à la mort | jouable |
+| Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
 | Rachat chez les marchands | jouable |
+| Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
-| Terminal de test | jouable |
+| Chat et terminal de test | jouable |
 | Tireurs à distance | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
@@ -154,7 +160,7 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 | Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 3.0, "portee": 22.0, "demi_angle": 45.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
 | Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
 | Météorites | voir le fichier | voir le fichier | `scripts/bdd/data/boss_meteores.json` |
-| Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
+| Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "liste": "armes", "poids": 4.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
 | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
 
 ## Bouclier sur la touche 2
@@ -247,6 +253,20 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
 - **Pour le mettre dans le jeu** : Mettre "clic_gauche_cible": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Coffre personnel
+
+**État** : jouable (suivi : [#244](https://github.com/Chakapif/mon-jeu/issues/244))
+
+Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
+
+- **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
+- **Comment l'essayer** : S'approcher, puis F. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
+- **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre de cases | 100 | 100 | `scripts/bdd/data/reglages.json` |
+
 ## Coffres
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
@@ -288,6 +308,30 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 |---|---|---|---|
 | Taille (pixels, pour une fenêtre de 720 de haut) | 36 | 36 | `scripts/bdd/data/curseurs.json` |
 
+## Ranger sa barre de sorts
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est prise, les deux sorts s'échangent. La touche reste à la case : le sort posé en 4 se lance avec 4. L'ordre est gardé en quittant le jeu.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
+- **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Donjon ouvert, on monte sur le toit
+
+**État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
+
+La grande tour du château a une vraie porte, tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.
+
+- **Où** : Dans la cour du château, en face de la porte.
+- **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Pour le mettre dans le jeu** : Mettre "donjon_ouvert": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Orientation du donjon (degrés ; 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/donjon_ouvert.gd` |
+
 ## Dragon vert toujours ciblable
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
@@ -325,6 +369,21 @@ Les os volent quand un squelette meurt.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Ennemis qui s'entraident
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, même s'ils ne voyaient pas le joueur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Tirer de loin sur un squelette d'un groupe : ses voisins ont un « ! » rouge et accourent.
+- **Pour le mettre dans le jeu** : Mettre la valeur dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Il appelle jusqu'à (m, 0 = jamais) | 0 | 8 | `scripts/bdd/data/reglages.json` |
+| Différence de hauteur au plus (m) | 4 | 4 | `scripts/bdd/data/reglages.json` |
+
 ## Équipement perdu à la mort
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -339,7 +398,7 @@ La mort coûte l'équipement porté, celui du sac et celui à racheter chez le m
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
 
-Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont.
+Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont. Une fois la manche gagnée, plus aucun monstre ne vient et les ponts restent ouverts.
 
 - **Où** : Sur les îles volantes.
 - **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île.
@@ -357,7 +416,7 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.
 
 - **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
-- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin ; en vol, les touches de déplacement ou le clic droit dirigent.
+- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -449,6 +508,22 @@ La mort ramène au niveau 1.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Monter d'un niveau, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "niveaux_perdus_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Jeter un objet
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, avec sa rareté et sa quantité. Il se reprend comme du butin. Lâché sur une fenêtre, il revient dans le sac. Un objet légendaire demande une confirmation. La mort efface ce qui est au sol ; quitter le jeu ne l'efface pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, F ou un clic droit dessus le reprend.
+- **Pour le mettre dans le jeu** : Poser scenes/objets_au_sol.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance du jet (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
+| Chute la plus haute avant de choisir un autre endroit (m) | 3 | 3 | `scripts/bdd/data/reglages.json` |
+| Attente avant de pouvoir le reprendre (s) | 1 | 1 | `scripts/bdd/data/reglages.json` |
 
 ## Rien d'invisible ne bloque
 
@@ -580,6 +655,16 @@ La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 |---|---|---|---|
 | Objets gardés | 12 | 12 | `scripts/bdd/data/marchand.json` |
 
+## Ranger son sac
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le sac (B), puis glisser un objet sur une autre case.
+- **Pour le mettre dans le jeu** : Mettre "ranger_sac": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
 ## Maëlle vient à toi, avec un objet au choix
 
 **État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
@@ -620,15 +705,19 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 - **Comment l'essayer** : Accepter la quête de Maëlle, abattre des squelettes et regarder à gauche de l'écran.
 - **Pour le mettre dans le jeu** : Mettre "suivi_quetes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Terminal de test
+## Chat et terminal de test
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Une ligne de saisie dans le jeu : commandes, messages et captures d'écran, gardés sur la machine du joueur. Le jeu est en pause pendant qu'on écrit.
+Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages. F3 : capture d'écran, avec un commentaire si on veut.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
 
 ## Tireurs à distance
 
