@@ -439,7 +439,11 @@ func _vrais_acteurs() -> void:
 		boss.subir_degats(100000)
 		_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "montee"), "tour %d : boss tué" % tour)
 		if tour == 2:
+			# Le dragon vert est mort en vol : on gagne en se posant, sans dernier boss.
 			ev._acteur("dragon_volant").get_node("Attaques").dragon_mort.emit()
+			ev._sur_atterrissage()
+			_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "vrais acteurs : victoire")
+			break
 		ev._sur_atterrissage()
 		_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "combat" and not ev._en_cours, 3000),
 			"tour %d : boss relevé" % tour)
@@ -448,8 +452,6 @@ func _vrais_acteurs() -> void:
 		for i in 200:
 			personnage.invulnerable = true
 			await physics_frame
-	ev._corps_du_boss().subir_degats(100000)
-	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "vrais acteurs : victoire")
 	_immortel = false
 	personnage.invulnerable = false
 	personnage.modifier_pv(-100000)
