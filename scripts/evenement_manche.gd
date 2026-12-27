@@ -21,6 +21,7 @@ const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Vagues := preload("res://scripts/vagues.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const PROTECTION_MAX_S := 60.0
@@ -1017,6 +1018,7 @@ func _fermer_le_chemin() -> void:
 		_barriere.profondeur = 4.0
 		# Presque toujours solide : elle ne doit retenir que le joueur.
 		_barriere.calque = Calques.FEU
+		_barriere.add_to_group("barriere_des_iles")  # lu par vol_plane.gd
 		add_child(_barriere)
 		_barriere.global_position = pied
 		_barriere.rotation.y = atan2(-vers.x, -vers.z)
@@ -1065,6 +1067,14 @@ func _oublier_la_barriere() -> void:
 	_barriere = null
 
 
+## Ce que la manche ajoute à ses boss et à leurs monstres (data/vagues.json) :
+## rien à la première manche de l'évènement, puis autant qu'aux squelettes.
+func _renfort(reglage: String) -> float:
+	if not est_la_manche():
+		return 1.0
+	return Vagues.renfort(reglage, memoire.manche, int(_fiche.get("premiere_manche", 10)))
+
+
 ## La vie du dragon volant tient toute la manche : pas de soin, et elle est
 ## gardée avec la partie. Une mort du joueur la rend entière.
 func _suivre_le_dragon() -> void:
@@ -1075,6 +1085,8 @@ func _suivre_le_dragon() -> void:
 	var tenue: bool = est_la_manche() and not memoire.etat.get("cycle_fini", false)
 	combat.sans_soin = tenue
 	combat.vol_compte = not (tenue and _vol_refuse)
+	combat.renfort_vie = _renfort("vie_par_vague")
+	combat.force = _renfort("degats_par_vague")
 	if not tenue:
 		return
 	var actuelle: Array = combat.vie_gardee()
@@ -1098,6 +1110,8 @@ func _suivre_les_gardiens() -> void:
 	var iles := _acteur(_cycle().get("iles", "iles"))
 	var gardiens := iles.get_node_or_null("Gardiens") if iles != null else null
 	if gardiens != null:
+		gardiens.renfort_vie = _renfort("vie_par_vague")
+		gardiens.force = _renfort("degats_par_vague")
 		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
 
 
@@ -1229,14 +1243,18 @@ func _relever_le_boss(lieu: Vector3) -> void:
 
 
 ## Cethiel dure « cethiel_duree_s » pour un joueur moyen de ce niveau, à son
-## arrivée comme à chaque résurrection. Ni minuteur, ni invincibilité.
+## arrivée comme à chaque résurrection. Ni minuteur, ni invincibilité. Les
+## manches suivantes multiplient cette vie, et ses coups.
 func _regler_la_vie(corps: Node3D) -> void:
-	if not Catalogue.systeme_actif("vie_selon_niveau") or not "pv_max" in corps:
+	if not "pv_max" in corps or not "force" in corps:
 		return
 	var joueur := get_tree().get_first_node_in_group("joueur")
 	if joueur == null:
 		return
-	var pv := VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"))
+	corps.force = _renfort("degats_par_vague")
+	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s")) \
+			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
+	pv = roundi(pv * _renfort("vie_par_vague"))
 	corps.set_meta("vie_reglee", true)
 	corps.pv_max = pv
 	corps.personnage.definir_pv_max(pv)

@@ -12,6 +12,7 @@
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.7,
 	"gain_par_niveau_objet": 0.1,
+	"chance_de_monter_en_legendaire": 0.1,
 	"attente_potion_s": 0,
 	"categories": [
 		{"categorie": "sienne", "poids": 30},

@@ -207,7 +207,9 @@ func _tester_butin() -> void:
 			var avant: int = joueur.meilleure_force(sorte)
 			joueur.inventaire.ajouter(cle)
 			joueur.equiper(sorte, cle)
-			if Butin.force(cle) <= avant or joueur.inventaire.possede(cle):
+			# Pas mieux n'est permis que si seul un légendaire le serait (voir butin.gd).
+			var epique := Butin.cle(Butin.objet_possede(cle)["id"], "epique", p.obtenir_niveau())
+			if Butin.force(cle) <= avant and Butin.force(epique) > avant or Butin.force(cle) > avant and joueur.inventaire.possede(cle):
 				pires += 1
 		combats.append(n)
 		plafonds.append(p.reduction_armure())
@@ -220,7 +222,7 @@ func _tester_butin() -> void:
 	print("        armure alors : −%d %% en médiane, −%d %% au plus" % [
 		roundi(plafonds[PARTIES / 2] * 100), roundi(plafonds[-1] * 100)])
 	_verifier(moyenne <= COMBATS_MAX, "16 emplacements remplis en %.0f combats en moyenne" % moyenne)
-	_verifier(pires == 0, "chaque trouvaille est meilleure que ce qu'elle remplace")
+	_verifier(pires == 0, "chaque trouvaille est meilleure que ce qu'elle remplace, sauf si seul un légendaire le peut")
 	_verifier(plafonds[0] > 0.0 and plafonds[PARTIES / 2] < 0.7, "le plafond d'armure n'est pas atteint d'emblée")
 
 	# Les coffres aussi.
@@ -437,8 +439,12 @@ func _verifier_les_stats(scene: Node, hud: CanvasLayer, p: Personnage) -> void:
 	combat._en_cours = Catalogue.obtenir_capacite("coup_puissant")
 	var coup: int = combat._degats("degats")
 	combat._en_cours = {}
-	_verifier(coup == p.degats_au_niveau(int(Catalogue.obtenir_capacite("coup_puissant")["degats"])) + p.bonus_de_degats()
-		and texte.contains("+%d" % p.bonus_de_degats()), "coup puissant : %d dégâts, bonus annoncé compris" % coup)
+	# L'arme est dans le facteur (regle_degats.gd), écrit avec deux décimales.
+	var facteur := RegEx.create_from_string("Dégâts : ×([0-9,]+)").search(texte)
+	var base := int(Catalogue.obtenir_capacite("coup_puissant")["degats"])
+	_verifier(facteur != null and p.bonus_de_degats() > 0 and coup == p.degats_de(base, p.bonus_de_degats())
+		and absf(coup - base * facteur.get_string(1).replace(",", ".").to_float()) <= 1.0,
+		"coup puissant : %d dégâts, comme annoncé, arme comprise" % coup)
 
 
 # Le bonus de vie se gagne, se perd, et sert vraiment.

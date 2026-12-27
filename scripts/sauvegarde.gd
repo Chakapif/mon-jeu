@@ -45,6 +45,7 @@ extends Node
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const Butin := preload("res://scripts/butin.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -520,7 +521,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(contenu) != TYPE_DICTIONARY:
 		return _refuser(resultat, "json_invalide")
 
-	var donnees: Dictionary = contenu
+	var donnees: Dictionary = _au_niveau_maximum(contenu)
 
 	var version_brute = donnees.get("version")
 	var version := int(version_brute) if typeof(version_brute) == TYPE_FLOAT else -1
@@ -653,6 +654,26 @@ func _filtrer(valeur, forme, chemin_champ: String, abimes: Array):
 		abimes.append(chemin_champ)
 		return null
 	return valeur
+
+
+## Copie de [param valeur] où aucun objet ne dépasse le niveau maximum, où qu'il
+## soit rangé : sac, portés, coffre, rachats, barre, sol. Deux objets qui deviennent
+## le même s'additionnent : rien ne se perd.
+func _au_niveau_maximum(valeur):
+	if valeur is String:
+		return Butin.cle_permise(valeur)
+	if valeur is Array:
+		return valeur.map(_au_niveau_maximum)
+	if not valeur is Dictionary:
+		return valeur
+	var copie := {}
+	for cle in valeur:
+		var voulue = _au_niveau_maximum(cle)
+		var lu = _au_niveau_maximum(valeur[cle])
+		if copie.get(voulue) is float and lu is float:
+			lu += copie[voulue]
+		copie[voulue] = lu
+	return copie
 
 
 ## Un objet retiré du catalogue ne reste ni dans le sac ni sur le joueur.

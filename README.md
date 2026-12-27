@@ -60,7 +60,8 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
 | Clic droit bref sur un corps (tout près) | le fouiller |
 | Clic droit bref sur Gaspard | commercer |
-| F | fouiller tout ce qui est à portée ; ouvrir ou fermer la porte du donjon et de la tour de guet (carte d'essai) ; ouvrir ton coffre, dans le donjon du château (carte d'essai) |
+| F | fouiller tout ce qui est à portée ; ouvrir ou fermer la porte du donjon et de la tour de guet, entrer dans le canon (carte d'essai) ; ouvrir ton coffre, dans le donjon du château (carte d'essai) |
+| Clic droit bref sur ton coffre ou une porte | comme `F` : l'ouvrir ; la porte se referme pareil (carte d'essai) |
 | Clic droit dans le sac | équiper ou boire |
 | Glisser un objet dans le sac | le changer de case, l'échanger ou compléter une pile (carte d'essai) |
 | Glisser un objet hors du sac, dans le décor | le jeter au sol ; `F` ou clic droit pour le reprendre (carte d'essai) |
@@ -77,7 +78,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
-Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible, `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge) ; ses dégâts et ceux des poignards sont doublés. La boule de feu (40 m, 50 dégâts, et 50 aux autres ennemis à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 150 dégâts) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 3 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
+Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible, `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge). La boule de feu (40 m, 135 dégâts à la cible et à chaque ennemi à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 225 dégâts sur un seul) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 3 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée. Tous les dégâts suivent une seule règle ([détail](./scripts/README_donnees.md)) ; Entrée puis `/degats` les affiche.
 
 ## Pour contribuer
 

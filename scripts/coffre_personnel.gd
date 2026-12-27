@@ -1,6 +1,6 @@
 extends StaticBody3D
 ## =============================================================================
-## coffre_personnel.gd — Le coffre du joueur : F pour y ranger ses objets
+## coffre_personnel.gd — Le coffre du joueur : F ou clic droit pour y ranger ses objets
 ## =============================================================================
 ## Se pose n'importe où (scenes/coffre_personnel.tscn) : il ne dépend de rien
 ## d'autre dans la scène. Son contenu n'est pas ici mais dans la sauvegarde
@@ -26,6 +26,7 @@ var _f_a_servi := false
 
 
 func _ready() -> void:
+	add_to_group(ToucheFouiller.GROUPE)
 	_invite.visible = false
 	_couvercle.rotation_degrees.x = COUVERCLE_AU_REPOS
 	fenetre = FenetreCoffre.new()
@@ -66,6 +67,12 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 	if _f_a_servi and evenement.is_action_pressed("fouiller"):
 		_f_a_servi = false
 		ToucheFouiller.absorber(self)
+
+
+## Ouvre seulement : un double clic ne la referme pas aussitôt.
+func clic_droit() -> bool:
+	fenetre.ouvrir()
+	return true
 
 
 ## Même portée que les coffres de butin. Faux pour un joueur mort.

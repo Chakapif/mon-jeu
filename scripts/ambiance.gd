@@ -1,0 +1,142 @@
+extends Node3D
+## =============================================================================
+## ambiance.gd — L'ambiance spatiale : ciel, lumière, matières, dôme
+## =============================================================================
+## Posé sur la carte d'essai (scenes/essai.tscn, nœud Essais/Ambiance). Il change
+## au chargement ce que les deux cartes ont en commun, sans toucher aux scènes ni
+## aux modèles, et remet tout en place quand la carte se ferme.
+## Quatre parties, chacune éteinte par son système (F1 ou /systeme) :
+##   ciel_spatial, lumiere_spatiale, matieres_sobres, dome_magique
+## Toutes les valeurs sont dans bdd/data/ambiance.json.
+
+const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
+const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
+const Matieres := preload("res://scripts/ambiance_matieres.gd")
+const Dome := preload("res://scripts/dome_magique.gd")
+
+## Le ciel et le soleil de la carte.
+@export var environnement: NodePath
+@export var soleil: NodePath
+
+var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+var _matieres := Matieres.new()
+
+
+func _ready() -> void:
+	var monde := get_node(environnement) as WorldEnvironment
+	# Une copie : l'original sert aussi à la carte de jeu.
+	monde.environment = monde.environment.duplicate()
+	if Catalogue.systeme_actif("lumiere_spatiale"):
+		_eclairer(monde.environment, reglages["lumiere"])
+	if Catalogue.systeme_actif("ciel_spatial"):
+		_poser_le_ciel(monde.environment, reglages["ciel"])
+	if Catalogue.systeme_actif("matieres_sobres"):
+		_matieres.appliquer(monde.get_parent(), reglages["matieres"])
+		_adoucir_les_iles.call_deferred()
+	if Catalogue.systeme_actif("dome_magique"):
+		var dome := Dome.new()
+		dome.name = "Dome"
+		dome.reglages = reglages["dome"]
+		dome.sol = monde.get_parent().get_node("Terrain/Sol/Mesh")
+		add_child(dome)
+
+
+func _exit_tree() -> void:
+	_matieres.rendre()
+
+
+# Différé : les îles ne sont dans leur groupe qu'une fois prêtes.
+func _adoucir_les_iles() -> void:
+	for iles in get_tree().get_nodes_in_group("iles_volantes"):
+		_matieres.adoucir_les_iles(iles._matiere, reglages["matieres"])
+
+
+## Direction vers un point du ciel. Azimut : 0 = nord (-Z), 90 = est (+X).
+static func direction(azimut_deg: float, hauteur_deg: float) -> Vector3:
+	var a := deg_to_rad(azimut_deg)
+	var h := deg_to_rad(hauteur_deg)
+	return Vector3(sin(a) * cos(h), sin(h), -cos(a) * cos(h))
+
+
+static func couleur(valeurs: Array) -> Color:
+	return Color(valeurs[0], valeurs[1], valeurs[2])
+
+
+func _eclairer(e: Environment, r: Dictionary) -> void:
+	var lumiere := get_node(soleil) as DirectionalLight3D
+	lumiere.light_color = couleur(r["soleil"]["couleur"])
+	lumiere.light_energy = r["soleil"]["energie"]
+	lumiere.look_at_from_position(lumiere.global_position, lumiere.global_position
+			- direction(r["soleil"]["azimut_deg"], r["soleil"]["hauteur_deg"]))
+
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = couleur(r["ambiante"]["couleur"])
+	e.ambient_light_energy = r["ambiante"]["energie"]
+
+	var brouillard: Dictionary = r["brouillard"]
+	e.fog_enabled = brouillard["opacite"] > 0.0
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_light_color = couleur(brouillard["couleur"])
+	e.fog_depth_begin = brouillard["debut_m"]
+	e.fog_depth_end = brouillard["fin_m"]
+	e.fog_density = brouillard["opacite"]
+	e.fog_sky_affect = 0.0
+
+	e.glow_enabled = r["halo"]["intensite"] > 0.0
+	e.glow_intensity = r["halo"]["intensite"]
+	e.glow_hdr_threshold = r["halo"]["seuil"]
+	e.glow_bloom = r["halo"]["diffusion"]
+
+	var couleurs: Dictionary = r["couleurs"]
+	e.adjustment_enabled = true
+	e.adjustment_brightness = couleurs["luminosite"]
+	e.adjustment_contrast = couleurs["contraste"]
+	e.adjustment_saturation = couleurs["saturation"]
+
+
+func _poser_le_ciel(e: Environment, r: Dictionary) -> void:
+	var matiere := ShaderMaterial.new()
+	matiere.shader = CIEL
+	for nom: String in ["etoiles", "nebuleuse", "geante", "lune"]:
+		matiere.set_shader_parameter(nom, load(r["images"][nom]))
+	var tour: Array = r["rotation_etoiles_deg"]
+	matiere.set_shader_parameter("rotation_etoiles", Basis.from_euler(
+			Vector3(deg_to_rad(tour[0]), deg_to_rad(tour[1]), deg_to_rad(tour[2]))))
+	matiere.set_shader_parameter("fond", couleur(r["fond"]))
+	matiere.set_shader_parameter("force_etoiles", r["force_etoiles"])
+	matiere.set_shader_parameter("force_nebuleuse", r["force_nebuleuse"])
+	for i in 3:
+		matiere.set_shader_parameter("couleur_" + "abc"[i], couleur(r["couleurs_nebuleuse"][i]))
+	var lumiere := get_node(soleil) as DirectionalLight3D
+	matiere.set_shader_parameter("vers_soleil", lumiere.global_basis.z)
+	matiere.set_shader_parameter("couleur_soleil", lumiere.light_color)
+
+	var astres := PackedVector4Array()
+	var teintes := PackedVector3Array()
+	for astre: Dictionary in r["astres"]:
+		var d := direction(astre["azimut_deg"], astre["hauteur_deg"])
+		astres.append(Vector4(d.x, d.y, d.z, sin(deg_to_rad(astre["rayon_deg"]))))
+		teintes.append(Vector3(astre["teinte"][0], astre["teinte"][1], astre["teinte"][2]))
+	matiere.set_shader_parameter("astres", astres)
+	matiere.set_shader_parameter("teintes", teintes)
+	# L'anneau est vu presque par la tranche : son axe pointe vers le haut de
+	# l'image, penché sur le côté puis un peu vers nous.
+	var anneau: Dictionary = r["anneau"]
+	var vers := Vector3(astres[0].x, astres[0].y, astres[0].z)
+	var droite := vers.cross(Vector3.UP).normalized()
+	var haut := droite.cross(vers).normalized()
+	matiere.set_shader_parameter("axe_anneau", haut.rotated(vers, deg_to_rad(anneau["penche_deg"]))
+			.rotated(droite, deg_to_rad(anneau["vers_nous_deg"])).normalized())
+	matiere.set_shader_parameter("anneau", Vector2(anneau["de"], anneau["a"]))
+	matiere.set_shader_parameter("couleur_anneau", couleur(anneau["couleur"]))
+
+	var ciel := Sky.new()
+	ciel.sky_material = matiere
+	ciel.radiance_size = Sky.RADIANCE_SIZE_32
+	e.sky = ciel
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	if e.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
+		# Sans « lumiere_spatiale », la lumière ambiante d'avant reste : la
+		# couleur moyenne de l'ancien ciel, et non le noir de l'espace.
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = couleur(r["ambiante_seul"])
