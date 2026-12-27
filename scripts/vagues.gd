@@ -35,6 +35,8 @@ var _retenues := {}
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
 var _echecs := 0
+## Aucun squelette n'arrive à moins de cette distance de l'escalier des îles.
+var degagement := 0.0
 var _ressources: Array[Resource] = []
 var _titre: Label
 
@@ -42,6 +44,7 @@ var _titre: Label
 func _ready() -> void:
 	add_to_group("vagues")
 	_joueur = get_node("../Player")
+	degagement = Catalogue.reglage("degagement_escalier")
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv_joueur)
 	_preparer_annonce()
 	_declarer_commandes()
@@ -220,15 +223,20 @@ func _lieu_libre(cache: bool) -> Variant:
 	var espace := get_world_3d().direct_space_state
 	var camera := get_viewport().get_camera_3d()
 	var sauvegarde := get_node("/root/Sauvegarde")
+	# Près de l'escalier, il faut chercher plus loin que d'habitude.
+	var pres := _distance_escalier(ici) < degagement + distance_voulue
+	var pas := (degagement + 5.0) / 15.0 if pres else -0.3
 	for essai in 16:
 		var angle := randf() * TAU
-		var distance := distance_voulue + randf_range(-1.0, 2.0) - essai * 0.3
+		var distance := distance_voulue + randf_range(-1.0, 2.0) + essai * pas
 		var ou := ici + Vector3(sin(angle), 0.0, cos(angle)) * distance
 		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
 			ou + HAUT * 3.0, ou + HAUT * -3.0, 1))
 		if sol.is_empty() or absf(sol.position.y - ici.y) > 1.5:
 			continue
 		var point: Vector3 = sol.position + HAUT * 0.05
+		if _distance_escalier(point) < degagement:
+			continue
 		if cache and camera != null and camera.is_position_in_frustum(point + HAUT):
 			continue
 		var vue := PhysicsRayQueryParameters3D.create(ici + HAUT, point + HAUT, 1, [_joueur.get_rid()])
@@ -237,9 +245,20 @@ func _lieu_libre(cache: bool) -> Variant:
 	return null
 
 
+# INF sans escalier sur la carte, ou quand la règle est éteinte.
+func _distance_escalier(point: Vector3) -> float:
+	var iles := get_tree().get_first_node_in_group("iles_volantes")
+	return iles.distance_escalier(point) if degagement > 0.0 and iles != null else INF
+
+
 # Semé, ou coincé derrière un mur : il revient, sinon la vague ne finirait jamais.
 func _ramener_les_perdus() -> void:
 	var reglages := Catalogue.reglages_vagues()
+	var iles := get_tree().get_first_node_in_group("iles_volantes")
+	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
+	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
+		return
+	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:
 		var vue := PhysicsRayQueryParameters3D.create(_joueur.global_position + HAUT,
@@ -247,7 +266,7 @@ func _ramener_les_perdus() -> void:
 		var cache: float = 0.0 if espace.intersect_ray(vue).is_empty() \
 			else float(ennemi.get_meta("cache", 0.0)) + 0.2
 		if cache > float(reglages["delai_retour"]) \
-				or ennemi.global_position.distance_to(_joueur.global_position) > float(reglages["distance_semee"]):
+				or ennemi.global_position.distance_to(_joueur.global_position) > semee:
 			var lieu = _lieu_libre(true)
 			if lieu != null:
 				ennemi.global_position = lieu
