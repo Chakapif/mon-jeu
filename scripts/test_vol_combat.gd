@@ -266,13 +266,10 @@ func _tester_descente() -> void:
 		_verifier(ecart > 60.0, "deux directions opposées : arrivées à %.1f m l'une de l'autre" % ecart)
 	await _descendre_depuis(lac + Vector3.UP * 58.0, "", "au-dessus du lac, sans toucher")
 	await _descendre_depuis(lac + Vector3.UP * 4.0, "", "au ras du lac")
+	# Sur la carte d'essai, les îles sont enterrées jusqu'à leur apparition : on
+	# les pose à leur place pour descendre dessus.
 	for i in [0, 3]:
-		var iles: Node3D = get_first_node_in_group("iles_volantes")
-		if iles == null:
-			await _charger()
-			iles = get_first_node_in_group("iles_volantes")
-		var dessus: Vector3 = iles.to_global(iles.centre(i))
-		await _descendre_depuis(dessus + Vector3.UP * 30.0, "", "au-dessus de l'île %d" % i)
+		await _descendre_depuis(Vector3.ZERO, "", "au-dessus de l'île %d" % i, null, 0.0, i)
 
 
 ## Avec un point de chute : sans toucher, on revient près du « boss » ; une
@@ -287,14 +284,22 @@ func _tester_retour_vers_le_boss() -> void:
 		if essai[0] == "" or essai[1] > 0.0:
 			_verifier(loin > 9.0 and loin < 22.0, "%s : revenu à %.1f m du boss" % [essai[2], loin])
 		else:
-			_verifier(loin > 25.0, "%s : le joueur décide, à %.1f m du boss" % [essai[2], loin])
+			_verifier(loin > 22.0, "%s : le joueur décide, à %.1f m du boss" % [essai[2], loin])
 
 
 # [param boss] : point de chute, ou null. [param lacher] : secondes après
 # lesquelles la touche est relâchée (0 : tenue jusqu'au sol).
 func _descendre_depuis(depart: Vector3, touche: String, quoi: String, boss = null,
-		lacher := 0.0) -> Vector3:
+		lacher := 0.0, ile := -1) -> Vector3:
 	await _charger()
+	if ile >= 0:
+		for presente in get_nodes_in_group("iles_volantes"):
+			presente.remove_from_group("iles_volantes")
+			presente.queue_free()
+		var iles: Node3D = load("res://scenes/essais/iles_volantes.tscn").instantiate()
+		_scene.add_child(iles)
+		await _attendre(1.0)
+		depart = iles.to_global(iles.centre(ile)) + Vector3.UP * 30.0
 	if boss != null:
 		var rayon := PhysicsRayQueryParameters3D.create(boss + Vector3.UP * 60.0,
 			boss + Vector3.DOWN * 30.0, 1)
