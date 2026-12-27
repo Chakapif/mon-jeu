@@ -22,6 +22,7 @@ var _impacts: Array[float] = []
 var _cycles := 0
 var _cycle_faux := 0
 var _temps_course := 0.0
+var _sur_a := -100.0         # dernière fois en zone sûre, où rien n'attaque
 var _annonces: Array = []   # [genre, heure] de la course en cours
 
 
@@ -44,9 +45,16 @@ func _lancer() -> void:
 	while not _navigation.est_prete() and Time.get_ticks_msec() < limite:
 		await physics_frame
 	_verifier(_navigation.est_prete(), "carte de navigation prête")
+	# Hors évènement la carte d'essai le met de côté, barrières comprises.
+	_dragon.process_mode = Node.PROCESS_MODE_INHERIT
 	_attaques.set_physics_process(false)
+	# La chasse seule : la carte d'essai a maintenant un boss, qui changerait d'étape.
+	for boss in get_nodes_in_group("boss"):
+		boss.remove_from_group("boss")
+		boss.get_parent().process_mode = Node.PROCESS_MODE_DISABLED
+	_attaques.en_evenement = true
 	_attaques.attaque_annoncee.connect(func(g: String) -> void:
-		_annonces.append([g, _temps_course]))
+		_annonces.append([g, _temps_course, _sur_a]))
 	_dragon.set_process(false)
 	_joueur.set_physics_process(false)
 	paused = false
@@ -71,7 +79,11 @@ func _lancer() -> void:
 				var fin := await _course(d, vitesse, quand)
 				if fin["arrive"]:
 					continue   # au lac avant de s'arrêter
+				if fin["vivant"] and _attaques.en_zone_sure(fin["ou"]):
+					continue   # arrêté au village ou dans la cour : rien n'y attaque
 				comptes += 1
+				if fin["vivant"]:
+					print("   survit à l'arrêt : %s, au lac %s" % [fin["ou"], _attaques.arrive(fin["ou"])])
 				if not fin["vivant"]:
 					brules += 1
 					delais.append(fin["arret"])
@@ -121,7 +133,10 @@ func _course(depart: Vector3, vitesse: float, arret_a: float) -> Dictionary:
 	_attaques.attente = 0.0       # le cycle démarre : piqué, puis mur
 	_attaques._suivante = "pique"
 	_attaques.suspendu = false
+	_attaques.etape = 0
 	_noter_le_cycle()
+	while _joueur.get_node("RetourAuSpawn").en_cours():
+		await physics_frame
 	_stats.soigner(100000)
 	_joueur.global_position = depart
 	_attaques._ancienne_position = depart
@@ -135,6 +150,7 @@ func _course(depart: Vector3, vitesse: float, arret_a: float) -> Dictionary:
 	var refaire := 0.0
 	_impacts.clear()
 	_annonces.clear()
+	_sur_a = -100.0
 	var ici := depart
 	var suivis := {}
 	var phase := 0
@@ -161,6 +177,8 @@ func _course(depart: Vector3, vitesse: float, arret_a: float) -> Dictionary:
 					reste = 0.0
 			ici.y = _attaques._sol(Vector3(ici.x, ici.y + 2.0, ici.z)).y
 		_joueur.global_position = ici
+		if _attaques.en_zone_sure(ici):
+			_sur_a = temps
 		_attaques._physics_process(PAS)
 		temps += PAS
 		_temps_course = temps
@@ -171,17 +189,25 @@ func _course(depart: Vector3, vitesse: float, arret_a: float) -> Dictionary:
 				_impacts.append(temps)
 		if _stats.pv_courants <= 0:
 			return {"vivant": false, "arrive": false, "arret": temps - arret_a, "temps": temps, "ou": ici}
-		if _attaques.arrive(ici):
+		if _attaques.etape != 0:  # arrivé : l'étape suivante commence
 			return {"vivant": true, "arrive": true, "arret": 0.0}
 	return {"vivant": true, "arrive": false, "arret": 0.0, "ou": ici}
 
 
+# Un piqué toutes les 10 s ; entre deux murs, 3,9 ou 6,1 s (3,5 puis 6 au départ).
 func _noter_le_cycle() -> void:
-	for i in _annonces.size():
-		_cycles += 1
-		if _annonces[i][0] != ("pique" if i % 2 == 0 else "mur") \
-				or (i > 0 and absf(_annonces[i][1] - _annonces[i - 1][1] - 5.0) > 2.0 * PAS):
-			_cycle_faux += 1
+	var dernier := {}
+	for note in _annonces:
+		var genre: String = note[0]
+		if dernier.has(genre) and note[2] < dernier[genre] - 1.5:
+			var ecart: float = note[1] - dernier[genre]
+			var attendus: Array = [10.0] if genre == "pique" else [3.5, 3.9, 6.0, 6.1]
+			_cycles += 1
+			if attendus.all(func(a: float) -> bool: return absf(ecart - a) > 2.5 * PAS):
+				_cycle_faux += 1
+				if _cycle_faux <= 8:
+					print("   cycle : %s après %.1f s" % [genre, ecart])
+		dernier[genre] = note[1]
 
 
 func _observer(suivis: Dictionary) -> void:

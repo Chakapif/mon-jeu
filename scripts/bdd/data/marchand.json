@@ -4,6 +4,7 @@
 	"bonus_peu_commun_par_palier": 0.1,
 	"multiplicateur_vente": 1.0,
 	"multiplicateur_rachat": 0.4,
+	"rachats_max": 12,
 	"stock": [
 		{"objet": "epee", "poids": 2},
 		{"objet": "hache", "poids": 2},

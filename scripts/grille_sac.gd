@@ -6,8 +6,8 @@ extends GridContainer
 ##     var grille = preload("res://scripts/grille_sac.gd").new()
 ##     grille.afficher(fournisseur.obtenir_inventaire(), 24)
 ##     grille.utilise.connect(...)  # clic droit sur un objet, avec sa clé
-## Chaque objet : {nom, quantite, icone, cle, couleur, detail} (les trois
-## derniers facultatifs).
+## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail} (les
+## quatre derniers facultatifs).
 
 signal utilise(cle: String)
 
@@ -32,6 +32,32 @@ func afficher(objets: Array, cases: int) -> void:
 		add_child(_case({}))
 
 
+## La case d'un objet, icône et bord à la couleur de sa rareté ({} : case vide).
+## Sert aussi au profil, pour les objets équipés.
+static func case_icone(objet: Dictionary) -> TextureRect:
+	var icone := CaseObjet.new()
+	var chemin := String(objet.get("icone", ""))
+	if chemin != "" and ResourceLoader.exists(chemin):
+		icone.texture = load(chemin) as Texture2D
+	icone.custom_minimum_size = TAILLE_CASE
+	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if not objet.is_empty():
+		icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
+		icone.self_modulate = icone.couleur
+	return icone
+
+
+## [param titre], puis la rareté et le détail de l'objet quand il en a.
+static func infobulle(titre: String, objet: Dictionary) -> String:
+	var lignes: Array = [titre]
+	for cle in ["rarete", "detail"]:
+		if String(objet.get(cle, "")) != "":
+			lignes.append(String(objet[cle]))
+	return "\n".join(lignes)
+
+
 # L'icône de l'objet, quantité en surimpression et nom en info-bulle ; sans
 # icône utilisable, le nom en texte.
 func _case(objet: Dictionary) -> Control:
@@ -48,21 +74,12 @@ func _case(objet: Dictionary) -> Control:
 		texte.clip_text = true
 		return texte
 
-	var icone := CaseObjet.new()
-	icone.texture = texture
-	icone.custom_minimum_size = TAILLE_CASE
-	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var icone := case_icone(objet)
 	if objet.is_empty():
 		return icone
 	icone.cle = String(objet.get("cle", ""))
-	icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
-	icone.self_modulate = icone.couleur
 	icone.utilise.connect(utilise.emit)
-	icone.tooltip_text = "%s  x%d" % [nom, quantite]
-	if String(objet.get("detail", "")) != "":
-		icone.tooltip_text += "\n" + String(objet["detail"])
+	icone.tooltip_text = infobulle("%s  x%d" % [nom, quantite], objet)
 
 	var etiquette := Label.new()
 	etiquette.text = "x%d" % quantite
