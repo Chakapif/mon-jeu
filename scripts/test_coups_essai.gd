@@ -564,7 +564,7 @@ func _enchainer_les_dashs() -> void:
 			dashs += 1
 			await _placer_joueur(PLAINE)
 		await physics_frame
-	var bilan := (stats.mana_courante - depart) / 60.0
+	var bilan: float = (stats.mana_courante - depart) / 60.0
 	_verifier(dashs >= 28 and bilan >= 0.0, "%d dashs en une minute : mana %d -> %d sur %d (%+.1f par seconde)" % [
 		dashs, depart, stats.mana_courante, stats.mana_max, bilan])
 
