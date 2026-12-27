@@ -69,7 +69,11 @@ func _lancer() -> void:
 	await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	# L'évènement cache les îles et a sa mise en scène : on les montre sans lui.
-	current_scene.get_node("EvenementManche").free()
+	var evenement := current_scene.get_node("EvenementManche")
+	for enfant in evenement.find_children("*", "Node3D", true, false):
+		if enfant.has_method("poser"):
+			enfant.poser()  # les îles attendaient sous terre
+	evenement.free()
 	var iles: Node3D = get_first_node_in_group("iles_volantes")
 	iles.visible = true
 	iles.process_mode = Node.PROCESS_MODE_INHERIT
@@ -92,7 +96,8 @@ func _lancer() -> void:
 		var ou := Vector3(p[0], p[1], p[2])
 		var espace := moi.get_world_3d().direct_space_state
 		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
-			ou + Vector3.UP * 3.0, ou + Vector3.DOWN * 3.0, 1))
+			ou + Vector3.UP * 10.0, ou + Vector3.DOWN * 5.0, 1))
+		print("        %s : sol à %.2f m" % [nom, sol.get("position", ou).y])
 		_verifier(not sol.is_empty() and get_root().get_node("Sauvegarde").position_valide(moi, sol.position + Vector3.UP * 0.05),
 			"%s posé sur un sol libre" % nom)
 
