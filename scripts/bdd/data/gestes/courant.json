@@ -5,8 +5,8 @@
 	"depart": {"branche": 3, "distance_m": 4},
 	"chute_s": 1.4,
 	"fin_s": 2.5,
-	"phrase": "Le courant te porte. %s et %s : tourner et changer de courant. %s et %s : monter, descendre.\nDash dans un oursin noir pour l'envoyer dans l'anneau vert. Corne rouge : ce courant va partir dehors.",
-	"phrase_s": 9,
+	"phrase": "Tourne pour changer de courant. Fonce au dash dans les oursins : ils doivent finir dans l'anneau vert.",
+	"chute_m": 300,
 	"conduite": {
 		"vitesse_courant": 25,
 		"acceleration": 55,

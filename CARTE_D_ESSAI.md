@@ -30,6 +30,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Équipement perdu à la mort | jouable |
 | Gardiens des îles | jouable |
+| Geste : conduire dans les courants | jouable |
+| Geste : fabriquer son chemin sur la lave | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Mana : remontée rapide | jouable |
@@ -407,6 +409,46 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
+## Geste : conduire dans les courants
+
+**État** : jouable (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
+
+Une grande boule d'eau dans le ciel. Les courants portent le joueur dans sa bulle, à 25 m/s, et on passe de l'un à l'autre comme on change de voie en voiture. But : envoyer trois oursins dans l'anneau vert en leur rentrant dedans au dash. On n'y perd rien.
+
+- **Où** : Au-dessus de la carte ; on y est transporté, puis ramené.
+- **Comment l'essayer** : Entrée, puis /geste courant ; /geste stop pour arrêter. Gauche et droite tournent, Espace et X montent et descendent. Quitter un courant quand une corne rouge se dresse au-dessus : il part hors de la boule.
+- **Pour le mettre dans le jeu** : Rien à faire : c'est un essai de sensation. Ce qui plaît sert au boss final (#297).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Vitesse dans un courant (m/s) | 25 | 25 | `scripts/bdd/data/gestes/courant.json` |
+| Virage (degrés par seconde) | 110 | 110 | `scripts/bdd/data/gestes/courant.json` |
+| Coup d'accélérateur du dash (fois la vitesse) | 1.7 | 1.7 | `scripts/bdd/data/gestes/courant.json` |
+| Vue plus large avec la vitesse (degrés) | 13 | 13 | `scripts/bdd/data/gestes/courant.json` |
+| Un courant dévié tous les N carrefours | 2 | 2 | `scripts/bdd/data/gestes/courant.json` |
+| Annonce avant de dévier (s) | 2.5 | 2.5 | `scripts/bdd/data/gestes/courant.json` |
+| Vitesse des oursins (m/s) | 9 | 9 | `scripts/bdd/data/gestes/courant.json` |
+
+## Geste : fabriquer son chemin sur la lave
+
+**État** : jouable (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
+
+Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis fond, et prend celui qui ne bouge plus. Fermer une boucle avec ses pas fait une île dans un jet de vapeur. But : enfermer trois fois la lueur qui se promène sous la lave. On n'y perd rien.
+
+- **Où** : Au-dessus de la carte ; on y est transporté, puis ramené.
+- **Comment l'essayer** : Entrée, puis /geste lave ; /geste stop pour arrêter. Courir en rond autour de la lueur, sans s'arrêter.
+- **Pour le mettre dans le jeu** : Rien à faire : c'est un essai de sensation. Ce qui plaît sert au boss final (#297).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Une pierre tient (s) | 2.5 | 2.5 | `scripts/bdd/data/gestes/lave.json` |
+| La boucle se ferme à (m) près | 1.5 | 1.5 | `scripts/bdd/data/gestes/lave.json` |
+| Temps pour fermer une boucle (s) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
+| Une île tient (s) | 8 | 8 | `scripts/bdd/data/gestes/lave.json` |
+| Largeur d'une pierre (m) | 1.8 | 1.8 | `scripts/bdd/data/gestes/lave.json` |
+| Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
+| Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
 
 ## Îles volantes
 

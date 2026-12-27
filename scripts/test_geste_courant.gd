@@ -182,8 +182,8 @@ func _deviation() -> void:
 	_ouvrir(true)
 	var deviees := []
 	_geste.reseau.branche_deviee.connect(func(i: int) -> void: deviees.append(i))
-	await _images(60 * 15)
-	_verifier(deviees.size() >= 2, "le geste dévie des courants (%d en 15 s)" % deviees.size())
+	await _images(60 * 30)
+	_verifier(deviees.size() >= 3, "le geste dévie des courants (%d en 30 s, joueur passif)" % deviees.size())
 
 
 func _oursins() -> void:
