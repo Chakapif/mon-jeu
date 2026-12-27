@@ -349,7 +349,6 @@ func _sauvegarder_partie() -> bool:
 
 
 func _quitter_partie() -> void:
-	_abreger_la_mort()
 	_sauvegarder_partie()
 	_corps = null
 	_minuterie.stop()
@@ -357,17 +356,19 @@ func _quitter_partie() -> void:
 
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
-		_abreger_la_mort()
-		_sauvegarder_partie()
+		conclure()
 
 
-# Fermer en pleine chute ne doit pas faire échapper à ce que coûte la mort.
-func _abreger_la_mort() -> void:
-	if not is_instance_valid(_corps) or not _corps.is_inside_tree():
-		return
-	var retour := _corps.get_node_or_null("RetourAuSpawn")
-	if retour != null and retour.en_cours():
-		retour.terminer_maintenant()
+## À appeler avant de quitter la carte ou le jeu : partir en pleine chute ne fait
+## pas échapper à ce que coûte la mort, puis la partie s'écrit. Dans
+## _quitter_partie() il est trop tard : les enfants du joueur, dont RetourAuSpawn,
+## sont déjà sortis de l'arbre.
+func conclure() -> void:
+	if is_instance_valid(_corps) and _corps.is_inside_tree():
+		var retour := _corps.get_node_or_null("RetourAuSpawn")
+		if retour != null and retour.en_cours():
+			retour.terminer_maintenant()
+	_sauvegarder_partie()
 
 
 func _sur_quete_rendue(_id_quete: String, _nombre: int) -> void:

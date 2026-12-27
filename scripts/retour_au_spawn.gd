@@ -15,7 +15,8 @@ extends Node
 ## 0 PV. Sans le système, le retour a lieu dans l'image ; si tout est perdu,
 ## c'est l'écran de fin (ecran_fin.gd) et son bouton à la place.
 ##
-## Tout perdu : la carte se recharge derrière le noir. L'écran noir est posé à la
+## Tout perdu : la partie neuve s'écrit dès la mort, quoi qu'il arrive ensuite au
+## jeu. La carte se recharge derrière le noir. L'écran noir est posé à la
 ## racine, il survit au rechargement ; le RetourAuSpawn de la carte neuve le
 ## retrouve et finit la scène (_reprendre_l_ecran).
 ##
@@ -53,6 +54,7 @@ var _phase := Phase.VIVANT
 var _temps := 0.0      # depuis le début de la phase
 var _pose := 0.0       # temps passé à terre
 var _revenu := false   # au noir : le joueur est déjà au point de départ
+var _perdue := false   # partie neuve déjà écrite : la carte va se recharger
 var _recharge := false  # la carte part : l'écran noir est pour la suivante
 var _voile: ColorRect
 var _texte: Label
@@ -156,6 +158,7 @@ func _tomber() -> void:
 	_temps = 0.0
 	_pose = 0.0
 	_revenu = false
+	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart())
 	_fermer_les_fenetres()
 	# L'élan est coupé : il tombe à la verticale.
 	_corps.velocity = Vector3(0.0, minf(_corps.velocity.y, 0.0), 0.0)
@@ -231,11 +234,10 @@ func _assombrir(part: float) -> void:
 # L'écran est noir. [param en_fermant] : la carte part de toute façon.
 func _revenir(en_fermant := false) -> void:
 	_revenu = true
-	var sauvegarde := get_node("/root/Sauvegarde")
-	if sauvegarde.perdre_la_partie(_point_de_depart()):
+	if _perdue:
 		if not en_fermant:
 			_recharge = true
-			sauvegarde.recommencer()
+			get_node("/root/Sauvegarde").recommencer()
 		return
 	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if lecteur != null:

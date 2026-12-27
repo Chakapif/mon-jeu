@@ -396,8 +396,9 @@ liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'e
 
 `retour_au_spawn.gd` joue la scène : chute, noir, « Tu es mort », retour au
 départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
-`Sauvegarde.perdre_la_partie(depart)` écrit une partie neuve dès que l'écran est
-noir, puis `recommencer()` recharge la carte derrière ce noir. Seul
+`Sauvegarde.perdre_la_partie(depart)` écrit une partie neuve dès la mort, puis
+`recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
+jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seul
 `Sauvegarde.compte` reste : ce qui doit survivre à la mort va là. Allumés sur la
 seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
 plus doux, sont éteints partout.

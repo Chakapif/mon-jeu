@@ -260,6 +260,24 @@ func _lancer() -> void:
 	_verifier(_neuf() and not paused and _auto.manche() == 2, "Recommencer : joueur neuf, manche 2")
 	_verifier(_pareil(_auto.compte, COMPTE), "compte intact")
 
+	print("\n-- « Quitter » pendant la mort --")
+	change_scene_to_file(Cartes.ACCUEIL)
+	await _images(20)
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	await _attendre_scene()
+	await _images(5)
+	_enrichir()
+	_auto.demander_sauvegarde()
+	await _images(3)
+	_verifier(_riche() and int(_lire(essai)["partie"]["joueur"]["pieces"]) == 1234, "partie en cours écrite")
+	await _mourir()
+	# Le jeu s'arrête vraiment à la fin de cette image : plus rien n'attend après.
+	current_scene.get_node("MenuPause")._quitter()
+	var carte := current_scene
+	root.remove_child(carte)
+	carte.free()
+	_verifier(_fichier_neuf(essai), "partie neuve, compte intact")
+
 	print("\n-- La vraie partie de la carte d'essai --")
 	_auto.chemin = Cartes.CARTES["essai"]["sauvegarde"]
 	_verifier(_auto._partie_reelle_interdite() and not _auto.sauvegarder(Vector3.ZERO, _joueur),
