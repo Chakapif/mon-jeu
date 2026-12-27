@@ -59,7 +59,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ## Carte d'essai et mécaniques communes (`@jalcim`)
 
-- [ ] Collisions du château ajustées aux murs (#86)
+- [ ] Collisions du château, en place : 0,50 m de vide au maximum devant les murs, à valider par `Chakapif` (#86)
 
 ### Plus tard
 

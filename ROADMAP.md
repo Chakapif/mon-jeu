@@ -59,7 +59,7 @@ D'après [#127](https://github.com/Chakapif/mon-jeu/issues/127). Ils passent par
 
 Les mécanismes s'essaient sur la carte d'essai, puis s'allument sur la carte de jeu avec un réglage. Ordre prévu, sans date :
 
-1. Collisions du château (#86).
+1. Collisions du château (#86) : en place, à valider par `Chakapif`.
 
 ---
 
