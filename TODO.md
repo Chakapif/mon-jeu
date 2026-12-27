@@ -38,7 +38,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : 1000 PV et 1000 de mana, +100 par niveau, dégâts +10 % par niveau ; l'arme frappe seule toutes les secondes (50) ; la mort ramène au niveau 1 ; combats de boss d'environ 2 minutes (#201)
 
-<!-- todo-211 -->
+- [ ] Carte d'essai : un monstre garde chaque île (ogre, yéti, élémentaire, géant) ; le battre ouvre le pont suivant (#211) : environ 10 s par combat, assez clair ?
 
 <!-- todo-meteores -->
 
