@@ -13,6 +13,7 @@
 	"ciblage_tab": false,
 	"mort_animee": false,
 	"gardiens_iles": false,
+	"meteores_boss": false,
 	"vie_selon_niveau": false,
 	"cible_libre": false,
 	"dragon_toujours_ciblable": false,

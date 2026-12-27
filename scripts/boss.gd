@@ -27,13 +27,14 @@ extends "res://scripts/ennemi.gd"
 ## Le modèle est celui de "modele" ; s'il est vide ou absent, une forme
 ## provisoire (boss_forme.gd). Les gestes sont les clés de boss.animations.
 
-enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, DEGAGE }
+enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, METEORES, DEGAGE }
 
 const Forme := preload("res://scripts/boss_forme.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
@@ -72,6 +73,7 @@ var _barre: CanvasLayer
 var _forme: Node3D
 var _meta := {}           # instants d'impact donnés par le modèle
 var _geste_courant := ""
+var _salve := Salve.new()  # les météorites, lancées à la place d'une attaque
 var _dernier_releve := -10000  # ms du dernier « retenu au sol » au journal
 var _derniere_decision := Vector3.INF  # où il était à son dernier choix d'attaque
 var _surplace := 0        # décisions de suite sans avancer
@@ -97,6 +99,7 @@ func _ready() -> void:
 	griffes.name = "Griffes"
 	add_child(griffes)
 	_orienter_le_corps()
+	add_child(_salve)
 	_indice = 1 % maxi(circuit.size(), 1)
 
 
@@ -238,6 +241,8 @@ func _terrain_sous(point: Vector3) -> float:
 # Deux décisions de suite sans avoir avancé, le joueur loin : il est coincé, et
 # repart à pied vers une place libre.
 func _verifier_blocage() -> bool:
+	if _salve.en_cours():  # il attend ses météorites : ce n'est pas un blocage
+		return false
 	var fait := Bulle.distance_a_plat(global_position, _derniere_decision)
 	_derniere_decision = global_position
 	if fait >= 2.0 or distance_bord(_joueur.global_position) <= float(reglages["souffle"]["portee"]):
@@ -556,6 +561,7 @@ func _se_relever(duree: float) -> void:
 
 func _annuler_attaque() -> void:
 	velocity = Vector3.ZERO
+	_salve.annuler()
 	if _zone != null and is_instance_valid(_zone):
 		_zone.queue_free()
 	_zone = null
@@ -630,6 +636,8 @@ func _combattre(delta: float, distance: float) -> void:
 
 
 func _choisir_attaque(distance: float) -> void:
+	if _salve.prendre_la_place():
+		return
 	if _combos >= int(reglages["enchainements_avant_charge"]) \
 			or distance > float(reglages["souffle"]["portee"]):
 		preparer_charge()
