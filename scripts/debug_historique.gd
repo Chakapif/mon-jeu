@@ -65,6 +65,8 @@ func ouvrir(ennemi: Node3D, origine: String, arme: String) -> void:
 		"histoire": [], "etapes_coupees": 0, "mort": null, "butin": null, "fin": ""}
 	_fiches[id] = fiche
 	_suivre(ennemi, id)
+	if ennemi.has_signal("etat_change") and ennemi.etat != ennemi.Etat.REPOS:
+		_sur_etat(ennemi.Etat.REPOS, ennemi.etat, ennemi)  # dès sa première image
 	var scene := get_tree().current_scene
 	if scene != null and not scene.tree_exited.is_connected(_ecrire_les_restes):
 		scene.tree_exited.connect(_ecrire_les_restes)
@@ -211,6 +213,9 @@ func _sur_etat(ancien: int, nouveau: int, ennemi: Node3D) -> void:
 			raconter(ennemi, "rentré à sa place")
 		"TOUCHE":
 			_completer(ennemi, "touché", {"etourdi": true}, "étourdi")
+		"MORT":
+			if ennemi.personnage.est_vivant():  # gardiens_iles.gd, les îles rentrées
+				mourir(ennemi, "la fin de l'évènement")
 
 
 # --- Ses attaques ------------------------------------------------------------------

@@ -40,7 +40,7 @@ func _lancer() -> void:
 	_tester_la_fermeture("jeu")
 	await _tester_un_combat()
 	await _tester_un_tir()
-	await _tester_le_boss()
+	await _tester_les_boss()
 	await _tester_le_plafond()
 	await _tester_eteint()
 	await _mesurer()
@@ -269,16 +269,36 @@ func _tester_un_tir() -> void:
 	ennemi.free()
 
 
-func _tester_le_boss() -> void:
+func _tester_les_boss() -> void:
+	# Ils attendent en coulisses : leur fiche s'ouvre quand ils entrent.
 	var boss: Node3D = get_first_node_in_group("boss")
-	_verifier(_fiches._fiche(boss) != null, "%s a sa fiche" % _debug.id_de(boss))
+	_verifier(_fiches._fiche(boss) == null, "Cethiel en coulisses : pas de fiche")
+	_debug.noter_entree(boss, "évènement")
 	boss._noter_attaque("souffle", true)
 	_verifier(str(_derniere(boss).get("quoi")).begins_with("souffle, joueur touché"), "%s" % [_derniere(boss)])
 	var dragon: Node = get_first_node_in_group("dragon_combat")
-	if dragon != null and dragon.cible != null:
-		dragon._raconter_l_annonce("pique")
-		_verifier(_derniere(dragon.cible).get("quoi") == "annonce : pique", "%s a la sienne" % _debug.id_de(dragon.cible))
-	_verifier(_fiches._fiches.keys().any(func(id: String) -> bool: return id.begins_with("gardien_")), "les gardiens aussi")
+	_debug.noter_entree(dragon.cible, "évènement")
+	dragon._raconter_l_annonce("pique")
+	_verifier(_derniere(dragon.cible).get("quoi") == "annonce : pique", "%s : %s" % [
+		_debug.id_de(dragon.cible), _derniere(dragon.cible)])
+	var iles: Node3D = load("res://scenes/essais/iles_volantes.tscn").instantiate()
+	iles.au_chargement = true
+	current_scene.add_child(iles)
+	await _attendre_que(func() -> bool: return iles.presentes)
+	var gardiens: Node3D = iles.get_node("Gardiens")
+	gardiens.veiller(true)
+	gardiens.commencer(0, iles.to_global(iles.centre(0)))
+	await _attendre_que(func() -> bool: return gardiens.gardien != null and gardiens.gardien.actif)
+	var gardien: Node3D = gardiens.gardien
+	await _attendre(0.1)
+	_joueur.global_position = _ici
+	gardien.coup_donne.emit()
+	_verifier(_derniere(gardien).get("joueur") == "manqué", "%s : %s" % [_debug.id_de(gardien), _derniere(gardien)])
+	var id: String = _debug.id_de(gardien)
+	gardiens.veiller(false)
+	iles.queue_free()
+	await _attendre(0.1)
+	_verifier(_de(id).size() == 1 and _de(id)[0]["mort"]["par"] == "la fin de l'évènement", "%s parti avec ses îles" % id)
 
 
 func _tester_le_plafond() -> void:
@@ -331,14 +351,16 @@ func _mesurer() -> void:
 	await _attendre(20.0)
 	var etapes: int = compter.call() - avant
 	var octets := FileAccess.get_file_as_string(_fiches.chemin).length()
-	var debut := Time.get_ticks_usec()
+	var duree := 0
 	for ennemi in ennemis:
 		var id: String = _debug.id_de(ennemi)
 		ennemi.subir_degats(1000)
 		ennemi.free()
+		var debut := Time.get_ticks_usec()
 		_fiches._apres_la_sortie(id)  # sans attendre la fin de l'image, pour mesurer
-	print("        20 ennemis, 20 s : %.1f étapes par seconde ; mort et écriture des 20 fiches : %.1f ms ; %.1f Ko par fiche" % [
-		etapes / 20.0, (Time.get_ticks_usec() - debut) / 1000.0,
+		duree += Time.get_ticks_usec() - debut
+	print("        20 ennemis, 20 s : %.1f étapes par seconde ; écriture d'une fiche : %.2f ms ; %.1f Ko par fiche" % [
+		etapes / 20.0, duree / 20.0 / 1000.0,
 		(FileAccess.get_file_as_string(_fiches.chemin).length() - octets) / 20.0 / 1024.0])
 	_verifier(etapes > 20, "ils se battent : %d étapes" % etapes)
 	personnage.invulnerable = false
