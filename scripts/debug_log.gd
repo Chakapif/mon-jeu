@@ -655,6 +655,9 @@ func _capturer_entree(event: InputEvent) -> void:
 		var touche := event as InputEventKey
 		if touche.echo:
 			return  # ignore la répétition auto du système, pas une vraie transition
+		var chat := get_tree().get_first_node_in_group("terminal")
+		if chat != null and chat.est_ouvert():
+			return  # ce qu'on écrit dans le chat ne regarde pas le journal
 		var code := touche.physical_keycode if touche.physical_keycode != 0 else touche.keycode
 		journal("DEBUG", "ENTREES", "touche %s %s" % [
 			OS.get_keycode_string(code), "enfoncée" if touche.pressed else "relâchée"

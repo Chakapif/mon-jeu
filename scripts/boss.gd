@@ -41,6 +41,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
@@ -1012,30 +1013,16 @@ func _noter_attaque(type: String, touche: bool) -> void:
 
 # --- Récompense -----------------------------------------------------------------
 
-# La mort finale : toujours un objet, de rareté choisie par les données, et
-# l'argent de la récompense.
+# La mort finale : toujours un objet, de rareté choisie par les données, à
+# fouiller sur le corps, et l'argent droit dans la bourse. Les niveaux sont donnés
+# par progression_joueur.gd ("niveaux_donnes").
 func _laisser_butin() -> void:
-	duree_cadavre = reglages["duree_cadavre"]
-	_recompenser.call_deferred()
 	var gains: Dictionary = reglages["butin"]
+	# Différé : le message vient après ceux de la progression.
+	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
 	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate())
 	if butin.is_empty():
+		duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
 		return
+	duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre"])
 	_marquer_butin(hauteur_visee * 0.6)
-
-
-# L'argent va droit dans la bourse ; les niveaux sont donnés par
-# progression_joueur.gd ("niveaux_donnes") ; l'objet se fouille sur le corps.
-func _recompenser() -> void:
-	var argent: Array = reglages["butin"]["argent"]
-	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
-	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
-	get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
-		Butin.texte_monnaie(montant), get_node("/root/Debug").id_et_lieu(self)])
-	var messages := get_tree().root.find_child("ButinJoueur", true, false)
-	if messages != null:
-		messages.message("%s est vaincu ! + %s" % [personnage.obtenir_nom(),
-			Butin.texte_monnaie(montant)], Color(1.0, 0.85, 0.3))
-	var sauvegarde := get_node_or_null("/root/Sauvegarde")
-	if sauvegarde != null:
-		sauvegarde.demander_sauvegarde()

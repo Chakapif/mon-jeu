@@ -5,7 +5,7 @@ Chacun peut en ajouter une, avec le [modèle de fiche](#modèle-de-fiche) en bas
 
 Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [liste des tâches](./TODO.md). Ce qui est déjà en préparation sur la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130). La direction du jeu est dans [#68](https://github.com/Chakapif/mon-jeu/issues/68).
 
-**Les états possibles** : idée · retenue · en essai · prise dans le jeu · écartée.
+**Les états possibles** : idée · proposée · retenue · en essai · prise dans le jeu · écartée.
 
 **Les fichiers cités** : ceux du dossier `banque/` sont rangés pour plus tard, le jeu ne les utilise pas encore. Ils arrivent avec les demandes de fusion [#129](https://github.com/Chakapif/mon-jeu/pull/129) et [#139](https://github.com/Chakapif/mon-jeu/pull/139). Aucun n'a encore été essayé dans le jeu. « Animé » veut dire que le modèle sait déjà bouger.
 
@@ -62,7 +62,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 
 ## 4. Que faire du bois ?
 
-- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Par exemple fabriquer une arme, réparer un pont, bâtir une maison, allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
+- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Par exemple fabriquer une arme, réparer un pont, bâtir une maison ([fiche 30](#30-construire-une-maison)), allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
 - **Pourquoi c'est amusant** : couper un arbre rapproche d'un but qu'on a choisi.
 - **Modèles**, non animés :
   - `banque/quaternius/nature/wood-log_L4E32Wee6C.glb`
@@ -159,6 +159,7 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **En jeu** : le canon tire le joueur dans les airs, et le voyage finit en vol plané.
 - **Modèles** : `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (non animé).
 - **On réutilise** : le vol plané, comme la [fiche 6](#6-planer-ailleurs-monter-et-piquer).
+- **Variante** : un canon qui tire sur les ennemis, dans la [fiche 25](#25-le-décor-comme-arme).
 - **État** : idée
 
 ## 14. La cave secrète
@@ -232,6 +233,91 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **En jeu** : une seconde personne rejoint la partie.
 - **À construire** : **gros chantier réseau.** Presque tout le jeu suppose un seul joueur : ennemis, butin, sauvegarde, mort. Une étude de ce que Godot propose est lancée.
 - **État** : idée, pour plus tard
+
+## Fiches 22 à 29 : combats
+
+Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout est proposé, rien n'est encore choisi.
+
+## 22. La parade parfaite
+
+- **En jeu** : lever le bouclier au dernier moment étourdit l'attaquant et renvoie les projectiles.
+- **On réutilise** : le lever de bouclier de la carte d'essai, qui arrête déjà les coups pendant 2 secondes, et les tirs des squelettes.
+- **À construire** : le court instant où la parade est parfaite, et l'étourdissement des ennemis (aujourd'hui, seul le joueur peut être étourdi).
+- **État** : proposée, pas encore choisie
+
+## 23. L'esquive parfaite
+
+- **En jeu** : un dash juste avant l'impact rend le prochain sort à incantation instantané.
+- **Pourquoi c'est amusant** : bien esquiver donne le droit de lancer un gros sort sans s'arrêter.
+- **On réutilise** : le dash, et l'incantation de la boule de feu et de la foudre sur la carte d'essai.
+- **À construire** : reconnaître qu'un coup allait toucher, et montrer que le prochain sort est prêt.
+- **État** : proposée, pas encore choisie
+
+## 24. La mise à mort
+
+- **En jeu** : un ennemi presque mort et étourdi peut être achevé d'un geste, qui rend de la vie et du mana.
+- **On réutilise** : le geste du coup puissant, et les barres de vie et de mana.
+- **À construire** : l'étourdissement des ennemis (comme la [fiche 22](#22-la-parade-parfaite)), le signe qui dit « maintenant », le geste.
+- **État** : proposée, pas encore choisie
+
+## 25. Le décor comme arme
+
+- **En jeu** : un arbre coupé tombe sur les ennemis, des barils explosent, le canon de la tour de guet tire sur ce qu'on vise.
+- **Modèles**, non animés :
+  - `assets/kaykit/dungeon/Assets/gltf/barrel_large.gltf.glb`
+  - `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (celui de la [fiche 13](#13-le-canon))
+- **On réutilise** : la chute des arbres coupés (sur la carte d'essai), et l'explosion de la boule de feu, qui blesse déjà tout un groupe.
+- **À construire** : les dégâts de l'arbre, les barils à placer, monter sur la tour et viser.
+- **État** : proposée, pas encore choisie
+
+## 26. Les réactions entre sorts
+
+- **En jeu** : la foudre se propage entre les ennemis qui ont les pieds dans l'eau, et le feu enflamme les herbes ou les arbres.
+- **On réutilise** : la foudre, la boule de feu, le lac et la rivière, et le feu au sol du dragon volant.
+- **À construire** : savoir qui a les pieds dans l'eau, et un feu qui s'étend puis s'éteint.
+- **État** : proposée, pas encore choisie
+
+## 27. Le chef de groupe
+
+- **En jeu** : un chef renforce les ennemis qui l'entourent. Le tuer d'abord les affole quelques secondes.
+- **Pourquoi c'est amusant** : on choisit sa cible au lieu de frapper le plus proche.
+- **On réutilise** : les groupes de squelettes déjà placés dans le monde, et l'appel des voisins en préparation ([#268](https://github.com/Chakapif/mon-jeu/pull/268)).
+- **À construire** : reconnaître le chef d'un coup d'œil, son effet sur les autres, l'affolement.
+- **État** : proposée, pas encore choisie
+
+## 28. Des coups annoncés par une couleur
+
+- **En jeu** : un coup annoncé en jaune peut être paré, un coup annoncé en rouge doit être esquivé.
+- **On réutilise** : les zones de danger dessinées au sol avant les attaques des boss et des gardiens des îles.
+- **À construire** : une annonce pour les coups des squelettes, et la règle qui dit quel coup se pare. Prévoir aussi un signe différent, pour qui distingue mal les couleurs.
+- **État** : proposée, pas encore choisie
+
+## 29. Le voleur de trésor
+
+- **En jeu** : pendant une vague, un ennemi chargé d'or s'enfuit. Il faut le rattraper avant qu'il disparaisse.
+- **Modèles** :
+  - `assets/quaternius/creatures/goblin.glb` (animé : il court et saute)
+  - `banque/quaternius/objets/gold-bag_vFFblhnHtb.glb` (son sac, non animé)
+- **On réutilise** : les vagues de la carte d'essai, où l'on peut déjà ajouter un ennemi à la liste, et le butin.
+- **À construire** : la fuite (aucun ennemi ne sait fuir), le temps avant qu'il disparaisse, sa récompense.
+- **État** : proposée, pas encore choisie
+
+## 30. Construire une maison
+
+- **En jeu** : avec du bois et de la pierre, le joueur bâtit sa maison.
+- **Trois mécaniques possibles** :
+  - des blocs, à la Minecraft : très libre, mais long à poser, et loin du style de nos décors ;
+  - **des pièces qui s'emboîtent**, à la Fortnite (mur, sol, toit, porte, escalier) : rapide, et le résultat ressemble toujours à une maison. C'est la proposition ;
+  - une maison toute faite, qu'on améliore par étapes : le plus simple, mais on choisit peu.
+- **Variante pour le combat** : poser un mur de bois en pleine bataille, pour se protéger pendant une incantation. Les ennemis peuvent le casser.
+- **Modèles**, non animés, pour les pièces qui s'emboîtent :
+  - des murs, fenêtres et portes de 4 m de large et 4 m de haut, comme `assets/kaykit/dungeon/Assets/gltf/wall.gltf.glb` et `assets/kaykit/restaurant/Assets/gltf/wall_doorway.gltf`
+  - des sols de 4 m sur 4, comme `assets/kaykit/dungeon/Assets/gltf/floor_wood_large.gltf.glb`
+  - des escaliers qui montent d'un étage, comme `assets/kaykit/dungeon/Assets/gltf/stairs_narrow.gltf.glb`
+- **Il manque** dans KayKit : les toits, et un mur plein en bois. Un kit libre (CC0) a les murs, les toits, les portes et les escaliers : Medieval Village MegaKit, de Quaternius. Sa partie gratuite est prête à entrer dans la banque ([#278](https://github.com/Chakapif/mon-jeu/pull/278)). Il faut l'agrandir 1,33 fois pour que le héros passe la porte. Le mur plein en bois n'y est pas.
+- **On réutilise** : le bois des arbres coupés (sur la carte d'essai, voir la [fiche 4](#4-que-faire-du-bois-)), le sac, la sauvegarde, et l'outil de Godot qui range des pièces dans une grille (GridMap).
+- **À construire** : la pierre à récolter (seul le bois se ramasse aujourd'hui), l'aperçu avant de poser, le prix de chaque pièce, la sauvegarde de la maison. Pour la variante : un mur qui a de la vie, et des ennemis qui l'attaquent.
+- **État** : proposée, mécanique en discussion
 
 ## Modèle de fiche
 
