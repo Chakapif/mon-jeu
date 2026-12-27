@@ -1,5 +1,6 @@
 {
 	"hauteur_abandon": 5.0,
+	"alerte_rayon_m": 8.0,
 	"obstacles_visibles": 1.0,
 	"degagement_escalier": 25.0,
 	"vitesse_joueur": 10.0,
