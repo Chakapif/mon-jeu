@@ -9,6 +9,9 @@
 	"vagues": false,
 	"armes_a_distance": false,
 	"ciblage_tab": false,
+	"vie_selon_niveau": false,
+	"cible_libre": false,
+	"dragon_toujours_ciblable": false,
 	"mort_animee": false,
 	"eclats_os": false
 }
