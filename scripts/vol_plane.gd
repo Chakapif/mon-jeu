@@ -106,6 +106,11 @@ func en_vol_de_combat() -> bool:
 	return etat == Etat.COMBAT
 
 
+## Vrai du décollage à la fin de la descente d'un tremplin de combat.
+func en_l_air_pour_combattre() -> bool:
+	return actif() and _combat_prevu
+
+
 ## Secondes de vol de combat restantes (0 hors de ce vol).
 func temps_restant() -> float:
 	return _restant

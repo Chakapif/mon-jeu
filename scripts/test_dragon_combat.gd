@@ -111,16 +111,61 @@ func _au_sol_et_en_vol() -> void:
 		pres = minf(pres, _ecart())
 		vitesse = maxf(vitesse, _combat.cible.global_position.distance_to(avant) / PAS)
 		avant = _combat.cible.global_position
-	_verifier(loin <= 16.0 and pres >= 10.0, "en vol : il tourne à portée (%.1f à %.1f m)" % [pres, loin])
+	_verifier(loin <= 7.0 and pres >= 3.5, "en vol : il reste au contact (%.1f à %.1f m)" % [pres, loin])
 	_verifier(vitesse <= 8.0, "à une vitesse qu'on rattrape (%.1f m/s)" % vitesse)
 	_verifier(_attaques.genre == "", "il n'attaque pas pendant le vol")
 	_combat.cible.subir_degats(300)
 	_verifier(_pv() == pv - 360, "les coups en vol portent")
+	_mesurer("joueur immobile", Vector3.ZERO)
+	_mesurer("joueur qui s'éloigne", Vector3(0.0, 0.0, 10.0))
+	_mesurer("joueur qui passe de côté", Vector3(10.0, 0.0, 0.0))
+	_mesurer("descente", Vector3(6.0, -2.0, -8.0))
 	_vol.combat = false
 	_attaques.attente = 100000.0
-	_pas(3.0)
+	_pas(3.5)
 	_verifier(_combat._poids == 0.0 and absf(_dragon.corps().position.length()) < 0.01,
 			"après le saut, il reprend son cercle")
+
+
+# Dix secondes de duel : écart, angle entre sa tête et le joueur, temps à portée
+# d'épée et de sorts, et jamais de saut ni de demi-tour brusque.
+func _mesurer(quoi: String, vitesse: Vector3) -> void:
+	var images := 300
+	var armes: Node = _joueur.get_node("CombatJoueur")
+	var mini_d := INF
+	var maxi_d := 0.0
+	var angle_max := 0.0
+	var tour_max := 0.0
+	var pas_max := 0.0
+	var epee := 0
+	var sorts := 0
+	var avant: Transform3D = _dragon.corps().global_transform
+	var depart := _joueur.global_position
+	for i in images:
+		_joueur.global_position += vitesse * PAS
+		_pas(PAS)
+		var corps: Transform3D = _dragon.corps().global_transform
+		var distance := _ecart()
+		var vers := _joueur.global_position - corps.origin
+		var face := corps.basis.z
+		mini_d = minf(mini_d, distance)
+		maxi_d = maxf(maxi_d, distance)
+		angle_max = maxf(angle_max,
+				absf(rad_to_deg(Vector2(face.x, face.z).angle_to(Vector2(vers.x, vers.z)))))
+		tour_max = maxf(tour_max, rad_to_deg(avant.basis.z.angle_to(face)) / PAS)
+		pas_max = maxf(pas_max, corps.origin.distance_to(avant.origin) / PAS)
+		avant = corps
+		epee += 1 if armes._a_portee(_combat.cible, 2.4) else 0
+		sorts += 1 if distance - _combat.cible.rayon_corps <= 20.0 else 0
+	print("  mesure, %s : de %.1f à %.1f m, angle au plus %.0f°, virage %.0f°/s, %.1f m/s ; "
+			% [quoi, mini_d, maxi_d, angle_max, tour_max, pas_max]
+			+ "à portée d'épée %d %%, de sorts %d %%" % [100 * epee / images, 100 * sorts / images])
+	if vitesse == Vector3.ZERO:
+		_verifier(epee >= images * 0.9, "%s : à portée d'épée (%d %%)" % [quoi, 100 * epee / images])
+	_verifier(angle_max <= 60.0, "%s : il fait face (%.0f°)" % [quoi, angle_max])
+	_verifier(tour_max <= 200.0, "%s : pas de demi-tour net (%.0f°/s)" % [quoi, tour_max])
+	_joueur.global_position = depart
+	_pas(3.0)
 
 
 func _vie_gardee() -> void:

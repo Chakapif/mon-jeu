@@ -5,8 +5,8 @@ extends Node
 ## Enfant "Combat" de scenes/dragon_volant.tscn ; valeurs dans
 ## bdd/data/dragon_combat.json.
 ##
-## Il se frappe pendant le vol de combat du joueur (il vient alors tourner à sa
-## hauteur) et pendant ses piqués. Sa vie reste entamée d'une fois sur l'autre.
+## Il se frappe pendant le vol de combat du joueur et la descente (il vient alors
+## au contact, face à lui, la tête à portée d'épée) et pendant ses piqués. Sa vie reste entamée d'une fois sur l'autre.
 ## Paliers : au sol, on ne descend pas sa vie sous 2/3 avant le premier vol, ni
 ## sous 1/3 ensuite ; le dernier tiers se fait en vol.
 
@@ -34,8 +34,19 @@ var _attaques: Node
 var _joueur: CharacterBody3D
 var _barre: CanvasLayer
 var _ancre := Node3D.new()
-var _angle := 0.0
-var _poids := 0.0
+var _poids := 0.0          ## 0 : sur son cercle
+var _duel := false         ## au contact du joueur en l'air
+var _transit := 1.0        ## part faite du trajet vers le duel ou vers le cercle
+var _depart_transit := Transform3D.IDENTITY
+var _poste := Vector3.ZERO ## où il tient sa tête, sans les petits écarts
+var _tete := Vector3.ZERO  ## où est sa tête pendant le duel
+var _allure := Vector3.ZERO
+var _cap := 0.0
+var _roulis := 0.0
+var _temps_duel := 0.0
+var _squelette: Skeleton3D
+var _os_tete := -1
+var _tete_locale := Vector3.ZERO ## la tête, vue du milieu du corps
 var _pose := Transform3D.IDENTITY
 var _sans_coup := 0.0
 var _pv_vus := 0
@@ -64,6 +75,7 @@ func _ready() -> void:
 	_barre = BarreBoss.new()
 	add_child(_barre)
 	_creer_la_cible()
+	_trouver_la_tete()
 	set_physics_process(true)
 
 
@@ -113,7 +125,10 @@ func _combattre(delta: float) -> void:
 	var paliers: Array = reglages["paliers_au_sol"]
 	cible.plancher = 0 if en_vol else int(ceil(cible.personnage.obtenir_pv_max()
 			* float(paliers[mini(_vols, paliers.size() - 1)])))
-	_venir_a_sa_hauteur(en_vol, delta)
+	var vol := _vol()
+	# Il vient dès le décollage, avant qu'on puisse le frapper.
+	_affronter(en_vol or vol != null and vol.has_method("en_l_air_pour_combattre")
+			and vol.en_l_air_pour_combattre(), delta)
 	_suivre_le_corps()
 	var pv: int = cible.personnage.obtenir_pv()
 	if pv < _pv_vus:
@@ -151,28 +166,139 @@ func reprendre_vie(pv := -1, vols := 0) -> void:
 	_barre.actualiser(_pv_vus)
 
 
-# Pendant le vol de combat, il quitte son cercle pour tourner autour du joueur.
-func _venir_a_sa_hauteur(en_vol: bool, delta: float) -> void:
+# Pendant que le joueur est en l'air, il quitte son cercle pour venir au contact ;
+# à l'atterrissage, il y retourne. Toujours en volant vers l'avant ou en battant
+# des ailes face au joueur : ni glissade à l'envers, ni demi-tour net.
+func _affronter(en_l_air: bool, delta: float) -> void:
 	var fiche: Dictionary = reglages["vol"]
-	if not en_vol and _poids <= 0.0:
+	if en_l_air != _duel:
+		_duel = en_l_air
+		_depart_transit = _dragon.corps().global_transform.orthonormalized()
+		_cap = atan2(_depart_transit.basis.z.x, _depart_transit.basis.z.z)
+		_transit = 0.0
+		_allure = Vector3.ZERO
+		_temps_duel = 0.0
+		if _duel:
+			_tete_locale = _mesurer_la_tete(fiche)
+			var devant: Vector3 = _joueur.devant() if _joueur.has_method("devant") \
+					else -_joueur.global_basis.z
+			_poste = _joueur.global_position + devant * float(fiche["distance_m"])
+	elif not _duel and _poids <= 0.0:
 		return
-	var rayon: float = fiche["rayon_cercle_m"]
-	if _poids <= 0.0:
-		# Il arrive par le côté où il se trouve déjà.
-		var ecart: Vector3 = _dragon.corps().global_position - _joueur.global_position
-		_angle = atan2(ecart.z, ecart.x)
-	_poids = move_toward(_poids, 1.0 if en_vol else 0.0, delta / float(fiche["rejoint_en_s"]))
-	_angle += TAU * delta / float(fiche["duree_tour_s"])
-	var avant := Vector3(-sin(_angle), 0.0, cos(_angle))
-	_pose = Transform3D(Basis.looking_at(avant, Vector3.UP, true), _joueur.global_position
-			+ Vector3(cos(_angle), 0.0, sin(_angle)) * rayon)
-	_dragon.imposer(_pose, smoothstep(0.0, 1.0, _poids))
+	_transit = minf(_transit + delta / float(fiche["rejoint_en_s" if _duel else "repart_en_s"]), 1.0)
+	_poids = 1.0
+	if _duel:
+		_tete_locale = _tete_locale.lerp(_mesurer_la_tete(fiche), minf(2.0 * delta, 1.0))
+		var but := _but_du_duel(delta, fiche)
+		if _transit < 1.0:
+			var vers := _joueur.global_position - but
+			var face := Basis(Vector3.UP, atan2(vers.x, vers.z))
+			_voler_vers(Transform3D(face, but - face * _tete_locale), delta, fiche)
+			_tete = _pose * _tete_locale
+		else:
+			_tenir_face_au_joueur(but, delta, fiche)
+	else:
+		var cercle: Transform3D = _dragon._suiveur.global_transform \
+				* Transform3D(Basis(Vector3.BACK, deg_to_rad(_dragon.inclinaison_deg)))
+		_voler_vers(cercle.orthonormalized(), delta, fiche)
+		if _transit >= 1.0:
+			_poids = 0.0
+	_dragon.imposer(_pose, _poids)
 
 
-# L'origine de la cible est 1 m sous le corps ; quand il est descendu, elle est
-# au sol, là où l'épée et les tirs la cherchent.
+# Où tenir sa tête : il ne fuit pas quand on approche, il suit quand on
+# s'éloigne (moins vite que le joueur), et se balance un peu de côté.
+func _but_du_duel(delta: float, fiche: Dictionary) -> Vector3:
+	var joueur := _joueur.global_position
+	var ecart := Vector3(_poste.x - joueur.x, 0.0, _poste.z - joueur.z)
+	var distance := ecart.length()
+	var voulue := clampf(distance, float(fiche["distance_min_m"]),
+			float(fiche["distance_m"]) + float(fiche["tolerance_m"]))
+	var sens := ecart / distance if distance > 0.01 else Vector3.BACK
+	_poste = joueur + sens * voulue
+	_temps_duel += delta
+	var but := _poste + Vector3.UP.cross(sens) * float(fiche["ecart_lateral_m"]) \
+			* sin(TAU * _temps_duel / float(fiche["periode_ecart_s"]))
+	but.y = joueur.y + 1.0
+	var sol: Vector3 = _attaques._sol(but)
+	if sol.y < joueur.y + 5.0:
+		but.y = maxf(but.y, sol.y + float(fiche["garde_sol_m"]))
+	return but
+
+
+# Trajet courbe : il part dans le sens de sa tête et arrive dans le sens voulu.
+func _voler_vers(arrivee: Transform3D, delta: float, fiche: Dictionary) -> void:
+	var a := _depart_transit.origin
+	var d := arrivee.origin
+	var elan := minf(a.distance_to(d) * 0.4, 20.0)
+	var b := a + _depart_transit.basis.z * elan
+	var c := d - arrivee.basis.z * elan
+	var part := smoothstep(0.0, 1.0, _transit)
+	var avant := a.bezier_derivative(b, c, d, part)
+	if avant.length() < 0.5:
+		avant = arrivee.basis.z
+	var plat := Vector2(avant.x, avant.z).length()
+	_orienter(atan2(avant.x, avant.z), clampf(-atan2(avant.y, plat), -0.6, 0.6),
+			0.0, delta, fiche)
+	_pose.origin = a.bezier_interpolate(b, c, d, part)
+	# La fin du trajet rejoint exactement l'attitude d'arrivée.
+	_pose.basis = _pose.basis.slerp(arrivee.basis, smoothstep(0.7, 1.0, _transit))
+
+
+func _tenir_face_au_joueur(but: Vector3, delta: float, fiche: Dictionary) -> void:
+	var a_plat := Vector3(but.x - _tete.x, 0.0, but.z - _tete.z)
+	_allure = _allure.move_toward((a_plat * 6.0).limit_length(fiche["vitesse_m_s"]), 40.0 * delta)
+	_tete += _allure * delta
+	_tete.y = move_toward(_tete.y, but.y, float(fiche["vitesse_verticale_m_s"]) * delta)
+	var vers := _joueur.global_position - _pose.origin
+	# Il s'incline du côté où il se déplace.
+	var lateral := _allure.dot(Vector3(cos(_cap), 0.0, -sin(_cap)))
+	_orienter(atan2(vers.x, vers.z), deg_to_rad(-float(fiche["cabre_deg"])), -lateral * 0.06,
+			delta, fiche)
+	_pose.origin = _tete - _pose.basis * _tete_locale
+
+
+# Tourne la tête vers [param cap] sans dépasser « virage_deg_s », en s'inclinant.
+func _orienter(cap: float, tangage: float, penche: float, delta: float,
+		fiche: Dictionary) -> void:
+	var ancien := _cap
+	_cap = rotate_toward(_cap, cap, deg_to_rad(fiche["virage_deg_s"]) * delta)
+	var roulis := clampf(penche + angle_difference(ancien, _cap) / maxf(delta, 0.001) * 0.25,
+			-0.5, 0.5)
+	_roulis = lerpf(_roulis, roulis, minf(4.0 * delta, 1.0))
+	_pose.basis = Basis(Vector3.UP, _cap) * Basis(Vector3.RIGHT, tangage) \
+			* Basis(Vector3.BACK, _roulis)
+
+
+func _trouver_la_tete() -> void:
+	var trouves := _dragon.find_children("*", "Skeleton3D", true, false)
+	if trouves.is_empty():
+		return
+	_squelette = trouves[0]
+	var nom: String = reglages["vol"]["os_tete"]
+	_os_tete = _squelette.find_bone(nom)
+	if _os_tete < 0:
+		_os_tete = _squelette.find_bone(nom.replace(".", "_"))
+
+
+# Le modèle est très long : on vise et on frappe sa tête, pas son milieu.
+func _mesurer_la_tete(fiche: Dictionary) -> Vector3:
+	if _os_tete < 0:
+		var repli: Array = fiche["tete_repli"]
+		return Vector3(repli[0], repli[1], repli[2])
+	var monde := _squelette.global_transform * _squelette.get_bone_global_pose(_os_tete).origin
+	return _dragon.corps().global_transform.affine_inverse() * monde
+
+
+# L'origine de la cible est 1 m sous ce qu'on frappe : la tête pendant le duel,
+# sinon le milieu du corps ; quand il est descendu, elle est au sol, là où l'épée
+# et les tirs la cherchent.
 func _suivre_le_corps() -> void:
 	var corps: Vector3 = _dragon.corps().global_position
+	if _duel:
+		var tete: Vector3 = _dragon.corps().global_transform * _tete_locale
+		cible.global_position = corps.lerp(tete, smoothstep(0.0, 1.0, _transit)) + Vector3.DOWN
+		return
 	var sol: Vector3 = _attaques._sol(corps)
 	var y: float = corps.y - 1.0
 	if corps.y - sol.y < float(_dragon.hauteur_posee()) + 3.0:
@@ -192,6 +318,7 @@ func _mourir() -> void:
 	situation = Situation.CHUTE
 	_temps = 0.0
 	_poids = 0.0
+	_duel = false
 	_barre.visible = false
 	_attaques.arreter()   # tout le feu s'éteint
 	_attaques._journal("mort du dragon volant en %s" % _attaques._lieu(_dragon.corps().global_position))
@@ -269,6 +396,8 @@ func _revenir() -> void:
 	_sans_coup = 0.0
 	_vols = 0
 	_volait = false
+	_duel = false
+	_poids = 0.0
 	_dragon.visible = true
 	_dragon.imposer(_pose, 0.0)
 	_dragon.set_process(true)
