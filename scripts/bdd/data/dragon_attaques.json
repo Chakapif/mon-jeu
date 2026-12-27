@@ -2,18 +2,25 @@
 	"_lisez_moi": "Attaques du dragon volant. Valeurs provisoires (issue 131) : le game designer tranche. 'actives': false coupe toutes les attaques.",
 	"actives": true,
 	"delai_depart_s": 20.0,
+	"_depart_chasse": "Pendant l'évènement (et après une mort ou un atterrissage) : murs annoncés à murs_s, premier piqué à pique_s. Hors évènement : delai_depart_s.",
+	"depart_chasse": { "murs_s": [3.0, 6.5], "pique_s": 6.5 },
 	"intervalle_s": 10.0,
 	"pique": {
 		"annonce_s": 5.0,
 		"rayon_m": 6.0,
 		"hauteur_mortelle_m": 8.0,
 		"descente_s": 1.3,
-		"au_sol_s": 1.5,
+		"au_sol_s": 2.5,
+		"_flaque": "Flammes laissées au décollage, qui blessent delai_mortel_s après.",
+		"flaque": { "rayon_m": 6.0, "duree_s": 8.0, "delai_mortel_s": 1.0 },
 		"remontee_s": 2.0,
 		"secousse_m": 0.35,
 		"secousse_portee_m": 45.0
 	},
 	"mur": {
+		"_mortel": "On ne brûle que dans le ruban dessiné, rentré de marge_mortelle_m, delai_mortel_s après l'allumage.",
+		"marge_mortelle_m": 0.4,
+		"delai_mortel_s": 0.3,
 		"buts": ["lac", "boss", "tremplin"],
 		"annonce_s": 5.0,
 		"arc_deg": 200.0,
@@ -29,6 +36,27 @@
 		"hauteur_vol_m": 14.0,
 		"hauteur_ile_m": 12.0,
 		"niveau_eau_m": -0.6
+	},
+	"_mur_chasse": "À ces étapes, ces valeurs remplacent celles de \"mur\". Les murs s'allument à ces instants après le début de chaque piqué.",
+	"_mur_boss": "Contre le boss, ce qui est ici remplace \"mur_chasse\", pour l'ajuster seul.",
+	"mur_boss": {
+		"annonce_s": 2.5,
+		"allumages_dans_le_cycle_s": [8.5, 12.4],
+		"rayons_m": [18.0, 16.0, 14.0, 12.0, 10.0],
+		"bloquant": false
+	},
+	"mur_chasse": {
+		"etapes": ["lac", "boss", "tremplin"],
+		"annonce_s": 2.5,
+		"allumages_dans_le_cycle_s": [8.5, 12.4],
+		"fige_s": 0.6,
+		"arc_deg": 250.0,
+		"rayons_m": [18.0, 16.0, 14.0, 12.0, 10.0],
+		"rayons_iles_m": [9.0, 8.0, 7.0],
+		"largeur_m": 4.0,
+		"irregularite_m": 0.8,
+		"balayage_s": 1.2,
+		"bloquant": true
 	},
 	"zones_sures": {
 		"autour_de": {"Maelle": 15.0},

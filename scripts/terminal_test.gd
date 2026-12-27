@@ -132,6 +132,10 @@ func fermer() -> void:
 	for action in _touches:
 		for e in _touches[action]:
 			InputMap.action_add_event(action, e)
+			# Une touche restée enfoncée agit de nouveau sans être relâchée.
+			if e is InputEventKey and (Input.is_physical_key_pressed(e.physical_keycode) \
+					or Input.is_key_pressed(e.keycode)):
+				Input.action_press(action)
 	_touches.clear()
 	for message in _historique.get_children():
 		message.visible = Time.get_ticks_msec() < message.get_meta("fin")
