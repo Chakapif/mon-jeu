@@ -50,6 +50,7 @@ func _lancer() -> void:
 	await _tester_equipement()
 	await _tester_clics(scene)
 	_tester_sauvegarde()
+	await _tester_mort()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--image="):
 			await RenderingServer.frame_post_draw
@@ -204,6 +205,43 @@ func _tester_sauvegarde() -> void:
 	for fichier in [CHEMIN, CHEMIN + ".precedent"]:
 		DirAccess.remove_absolute(fichier)
 	sauvegarde.chemin = ancien_chemin
+
+
+# La mort qui coûte l'équipement (joueur.perdre_l_equipement, carte d'essai) :
+# les potions gardent leur case, l'équipement perdu la libère.
+func _tester_mort() -> void:
+	_joueur.reinitialiser()
+	_joueur.inventaire.ajouter(POTION, 2)
+	_joueur.inventaire.ajouter("epee:rare")
+	_joueur.inventaire.ajouter("epee")
+	_joueur.poser_dans_barre(0, POTION)
+	_joueur.poser_dans_barre(1, "epee:rare")
+	_joueur.poser_dans_barre(2, "epee")
+	_joueur.poser_dans_barre(3, "potion_mana")  # épuisée
+	_joueur.equiper("arme", "epee:rare")
+	await _images()
+	_verifier(_joueur.barre_objets.slice(0, 4) == [POTION, "epee:rare", "epee", "potion_mana"],
+		"équipé ou dans le sac : chaque case reste %s" % [_joueur.barre_objets])
+	_joueur.equiper("arme", "epee")
+	await _images()
+	_verifier(_joueur.barre_objets[1] == "epee:rare" and _joueur.barre_objets[2] == "epee",
+		"changer d'arme ne vide aucune case")
+	if _joueur.has_method("perdre_l_equipement"):
+		_joueur.perdre_l_equipement()
+	else:  # la même perte, tant que cette fonction n'est pas là
+		_joueur.personnage.equipement.retirer_objet("arme")
+		_joueur.inventaire.retirer("epee:rare")
+	await _images()
+	_verifier(_joueur.barre_objets == [POTION, "", "", "potion_mana", "", ""],
+		"mort : les potions restent, l'équipement perdu part %s" % [_joueur.barre_objets])
+	# La même règle en relisant une partie.
+	var donnees: Dictionary = _joueur.vers_dictionnaire()
+	donnees["barre_objets"] = [POTION, "epee", "potion_mana"]
+	var relu := Joueur.new()
+	relu.charger_dictionnaire(donnees)
+	_verifier(relu.barre_objets == [POTION, "", "potion_mana", "", "", ""],
+		"chargement : même règle %s" % [relu.barre_objets])
+	relu.free()
 
 
 func _case(i: int) -> Control:

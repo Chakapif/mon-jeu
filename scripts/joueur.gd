@@ -38,6 +38,10 @@ func _init() -> void:
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
 	marchand = Marchand.new()
+	# Différé : en changeant d'arme, un objet n'est un instant nulle part.
+	var oublier := func() -> void: oublier_equipements_perdus.call_deferred()
+	inventaire.change.connect(oublier)
+	personnage.equipement.change.connect(oublier)
 
 
 ## Équipe [param id_objet] dans [param emplacement]. L'objet doit être
@@ -88,6 +92,19 @@ func echanger_cases_barre(une: int, autre: int) -> void:
 	barre_change.emit()
 
 
+## Un équipement perdu (mort, vente) libère sa case : ni dans le sac ni porté.
+## Une potion épuisée garde la sienne.
+func oublier_equipements_perdus() -> void:
+	for i in CASES_BARRE_OBJETS:
+		var cle: String = barre_objets[i]
+		if cle == "" or inventaire.possede(cle):
+			continue
+		var emplacement := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+		if emplacement != "" and personnage.equipement.obtenir(emplacement) != cle:
+			barre_objets[i] = ""
+			barre_change.emit()
+
+
 # Une sauvegarde ancienne n'a pas de barre ; une abîmée ne casse rien.
 static func _barre_lue(donnees) -> Array:
 	var barre: Array = []
@@ -133,6 +150,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
+	oublier_equipements_perdus()
 	barre_change.emit()
 
 	var donnees_quetes = donnees.get("quetes", {})
