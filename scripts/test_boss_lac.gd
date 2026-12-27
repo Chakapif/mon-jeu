@@ -15,6 +15,7 @@ const DELAI_MAX_S := 45.0
 const BLOCAGE_MAX_S := 3.0
 const CONTACT := 2.0      # m entre le bord de son corps et le joueur
 const HAUTEUR_MAX := 1.5  # m au-dessus du terrain
+const Calques := preload("res://scripts/calques.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 
@@ -93,7 +94,11 @@ func _fermer_l_escalier() -> void:
 	var bas: Vector3 = _iles.to_global(_iles.trajets[0][0])
 	var haut: Vector3 = _iles.to_global(_iles.trajets[0][2])
 	var vers := ((haut - bas) * Vector3(1, 0, 1)).normalized()
+	# La même que dans l'évènement (evenement_manche.gd) : elle ne retient que le joueur.
 	var barriere := Barriere.new()
+	barriere.largeur_passage = _iles.LARGEUR
+	barriere.profondeur = 4.0
+	barriere.calque = Calques.FEU
 	_scene.add_child(barriere)
 	barriere.global_position = bas.lerp(haut, -bas.y / (haut.y - bas.y)) - vers
 	barriere.rotation.y = atan2(-vers.x, -vers.z)
