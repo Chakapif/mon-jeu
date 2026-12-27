@@ -1,6 +1,8 @@
 [
+	{ "id": "coup_rapide", "cout_mana": 10, "delai_recharge": 0.8, "effet": "frappe", "delai_impact": 0.6, "duree_action": 0.6 },
+	{ "id": "coup_puissant", "cout_mana": 25, "delai_recharge": 4.0, "animation": "2H_Melee_Attack_Chop", "effet": "frappe", "visee": "ennemi_proche", "delai_impact": 0.8, "duree_action": 0.8, "portee": 2.4 },
 	{ "id": "dash", "duree": 0.2 },
-	{ "id": "lancer_poignards", "portee": 20.0 },
+	{ "id": "lancer_poignards", "cout_mana": 20, "delai_impact": 0.7, "duree_action": 0.7, "portee": 20.0 },
 	{ "id": "boule_de_feu", "portee": 20.0 },
 	{ "id": "foudre", "portee": 20.0 }
 ]

@@ -141,6 +141,8 @@ func _physics_process(delta: float) -> void:
 	var combat := get_node_or_null("CombatJoueur")
 	if combat != null:
 		imposee = combat.vitesse_imposee(delta)
+		velocity.x *= combat.frein()
+		velocity.z *= combat.frein()
 	if imposee != Vector3.ZERO:
 		velocity.x = imposee.x
 		velocity.z = imposee.z

@@ -46,10 +46,11 @@ static func obstacle(monde: Node3D, depuis: Vector3, vers: Vector3, cible: Node 
 	return monde.get_world_3d().direct_space_state.intersect_ray(requete)
 
 
-static func blesser(cible: Node, degats: int) -> void:
+## [param venant_de] : direction d'où arrive le coup (un bouclier l'arrête).
+static func blesser(cible: Node, degats: int, venant_de := Vector3.ZERO) -> void:
 	if cible.has_method("subir_degats"):
 		cible.subir_degats(degats)
 	elif cible.is_in_group("joueur"):
 		var combat := cible.get_node_or_null("CombatJoueur")
 		if combat != null:
-			combat.recevoir_degats(degats)
+			combat.recevoir_degats(degats, venant_de)

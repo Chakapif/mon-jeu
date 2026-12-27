@@ -21,8 +21,7 @@
 		{"objet": "cuirasse", "poids": 1}
 	],
 	"potions": [
-		{"objet": "potion_vie", "poids": 2},
-		{"objet": "potion_mana", "poids": 1}
+		{"objet": "potion_vie", "poids": 2}
 	],
 	"pieces": [
 		{"objet": "piece", "poids": 1, "quantite": [30, 120]}

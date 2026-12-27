@@ -87,6 +87,8 @@ static var _ids: Dictionary = {}      # table -> {id: true}
 static var _a_verifier: Array = []    # [table, fichier, entrée]
 ## Seuls les tests le changent : autre dossier que data/.
 static var dossier: String = ""
+## Seuls les tests le changent : { "nom du système": bool }.
+static var systemes_forces: Dictionary = {}
 static var _raretes: Dictionary = {}
 ## Seuls les tests le changent (puis appellent recharger()).
 static var chemin_objets: String = CHEMIN_OBJETS
@@ -157,6 +159,8 @@ static func choisir_reglages(nom: String) -> bool:
 
 static func systeme_actif(nom: String) -> bool:
 	_assurer_chargement()
+	if systemes_forces.has(nom):
+		return systemes_forces[nom]
 	if not _systemes.has(nom):
 		push_warning("Catalogue : système inconnu « %s »" % nom)
 	return _systemes.get(nom, false)

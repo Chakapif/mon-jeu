@@ -14,6 +14,7 @@ const DISTANCE_MIN := 10.0  # mètres entre le joueur et le poste
 var _cadavre: Node
 var _parent: Node
 var _scene: PackedScene
+var _script: Script  # celui du mort : le combat de la carte peut l'avoir changé
 var _reglages := {}  # les champs @export de l'ennemi (dont id_pnj)
 var _nom: StringName
 var _poste: Transform3D
@@ -29,6 +30,7 @@ static func prevoir(ennemi: Node, poste: Transform3D) -> void:
 	moi._cadavre = ennemi
 	moi._parent = ennemi.get_parent()
 	moi._scene = load(ennemi.scene_file_path)
+	moi._script = ennemi.get_script()
 	for propriete in ennemi.get_property_list():
 		var exportee := PROPERTY_USAGE_SCRIPT_VARIABLE | PROPERTY_USAGE_EDITOR
 		if propriete.usage & exportee == exportee:
@@ -60,6 +62,7 @@ func _physics_process(delta: float) -> void:
 	if _attente_retour > 0.0 or _joueur_trop_pres():
 		return
 	var ennemi: Node3D = _scene.instantiate()
+	ennemi.set_script(_script)
 	for nom in _reglages:
 		ennemi.set(nom, _reglages[nom])
 	ennemi.name = _nom

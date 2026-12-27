@@ -1,8 +1,8 @@
 [
-	{ "id": "squelette_guerrier", "vitesse": 7.0 },
-	{ "id": "squelette_hache", "vitesse": 7.0 },
-	{ "id": "squelette_bretteur", "vitesse": 7.0 },
-	{ "id": "squelette_hache_bouclier", "vitesse": 7.0 },
+	{ "id": "squelette_guerrier", "vitesse": 7.0, "degats": 6 },
+	{ "id": "squelette_hache", "vitesse": 7.0, "degats": 7 },
+	{ "id": "squelette_bretteur", "vitesse": 7.0, "degats": 6 },
+	{ "id": "squelette_hache_bouclier", "vitesse": 7.0, "degats": 6 },
 	{ "id": "squelette_arbaletrier", "vitesse": 7.0 },
 	{ "id": "squelette_mage_feu", "vitesse": 7.0 },
 	{ "id": "squelette_mage_foudre", "vitesse": 7.0 }
