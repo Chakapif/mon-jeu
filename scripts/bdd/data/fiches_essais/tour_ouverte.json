@@ -9,7 +9,7 @@
 		26
 	],
 	"comment": "F ou clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.",
-	"trace": "\\[porte\\] ouverte : Tour",
+	"trace": "\\[tour\\] arrivé en haut : tour de guet",
 	"reglages": [
 		{
 			"nom": "Ouverture de la porte (degrés)",

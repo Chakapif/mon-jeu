@@ -5,6 +5,7 @@
 	"ou": "Chez Gaspard, dans le château.",
 	"lieu": null,
 	"comment": "Clic droit sur Gaspard, faire défiler la colonne « Acheter », laisser la souris sur une ligne pour voir ce que la pièce apporte. Pour aller vite : F1, « Réputation », puis revenir le voir.",
+	"trace": "\\[fenetre\\] ouverte : marchand, Gaspard",
 	"reglages": [
 		{"nom": "Raretés vendues, un palier de réputation par ligne (0 à 10)", "fichier": "scripts/bdd/data/marchand.json", "cle": "raretes_par_reputation"},
 		{"nom": "Ce qui est en vente", "fichier": "scripts/bdd/data/marchand.json", "cle": "stock"},
