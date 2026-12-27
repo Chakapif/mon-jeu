@@ -199,10 +199,10 @@ func _degager(distance: float) -> bool:
 
 
 func _tester_portee() -> void:
-	print("-- 40 m --")
+	print("-- Portées --")
 	await _charger(ESSAI)
-	for id in ["lancer_poignards", "boule_de_feu", "foudre"]:
-		_verifier(Catalogue.obtenir_capacite(id)["portee"] == 40.0, "%s : portée 40 m" % id)
+	for essai in [["lancer_poignards", 20.0], ["boule_de_feu", 40.0], ["foudre", 40.0]]:
+		_verifier(Catalogue.obtenir_capacite(essai[0])["portee"] == essai[1], "%s : portée %.0f m" % essai)
 	_verifier(_ciblage._portee_de_perte() > 40.0 and _ciblage._portee_tab() > 40.0,
 		"cible perdue au-delà de %.0f m, Tab jusqu'à %.0f m" % [_ciblage._portee_de_perte(), _ciblage._portee_tab()])
 	_verifier(await _degager(39.5), "une ligne dégagée de 39,5 m")
@@ -211,20 +211,28 @@ func _tester_portee() -> void:
 		"le clic choisit un ennemi à 39,5 m")
 	_ciblage.changer_de_cible()
 	_verifier(_ciblage.cible_actuelle() != null, "Tab prend une cible à cette distance")
-	var direction := (_ennemi.global_position - _joueur.global_position).normalized()
-	_poser(_ennemi, _joueur.global_position + direction * 43.0)
-	await _images(5)
-	for case in [3, 4, 5]:
-		_neuf()
-		_ciblage.choisir(_ennemi)
-		var mana: int = _combat.stats.mana_courante
-		_verifier(not _combat.lancer_case(case) and _combat.stats.mana_courante == mana,
-			"case %d à 43 m : « Trop loin », rien ne part" % (case + 1))
+	# De part et d'autre de chaque portée.
+	for essai in [[3, "lancer_poignards", 19.0, 21.0], [4, "boule_de_feu", 39.0, 41.0], [5, "foudre", 39.0, 41.0]]:
+		for distance in [essai[2], essai[3]]:
+			_neuf()
+			await _placer_joueur(PLAINE)
+			_verifier(await _degager(distance), "vue dégagée à %.0f m" % distance)
+			_ciblage.choisir(_ennemi)
+			var mana: int = _combat.stats.mana_courante
+			var parti: bool = _combat.lancer_case(essai[0])
+			if distance == essai[2]:
+				_verifier(parti, "case %d à %.0f m : lancée" % [essai[0] + 1, distance])
+			else:
+				_verifier(not parti and _combat.stats.mana_courante == mana
+					and _combat.recharge_restante(essai[1]) == 0.0,
+					"case %d à %.0f m : « Trop loin », ni mana ni recharge" % [essai[0] + 1, distance])
 	# Sans cible : la visée automatique garde 20 m.
+	_ciblage.perdre()
+	await _placer_joueur(PLAINE)
+	await _degager(30.0)
 	_ciblage.perdre()
 	for case in [3, 4, 5]:
 		_neuf()
-		_poser(_ennemi, _joueur.global_position + direction * 30.0)
 		await _images(8)
 		var pv := _pv()
 		_combat.lancer_case(case)
@@ -531,17 +539,19 @@ func _mesurer_melee() -> void:
 			print("MESURE mêlée case %d %s : %d touchés sur %d lancés" % [case + 1, terrain, touches, lances])
 
 
-## Vingt tirs à 38 m sur un squelette qui court à 7 m/s.
+## Vingt tirs près de la portée (18 m pour les poignards, 38 m sinon) sur un
+## squelette qui court à 7 m/s.
 func _mesurer_tirs(exiger: bool) -> void:
-	print("-- Tirs à 38 m --")
+	print("-- Tirs en bout de portée --")
 	await _charger(ESSAI)
 	for case in [3, 4, 5]:
 		var lances := 0
 		var touches := 0
+		var distance := 18.0 if case == 3 else 38.0
 		for essai in 20:
 			_neuf()
 			await _placer_joueur(PLAINE)
-			if not await _degager(38.0):
+			if not await _degager(distance):
 				break
 			var vers := _ennemi.global_position - _joueur.global_position
 			vers.y = 0.0
@@ -559,9 +569,9 @@ func _mesurer_tirs(exiger: bool) -> void:
 					_poser(_ennemi, _ennemi.global_position + course * 7.0 / 60.0)
 				await process_frame
 				touches += int(_pv() < pv)
-		print("MESURE tir case %d : %d touchés sur %d lancés (20 essais)" % [case + 1, touches, lances])
+		print("MESURE tir case %d à %.0f m : %d touchés sur %d lancés (20 essais)" % [case + 1, distance, touches, lances])
 		if exiger:
 			# La foudre : quatre courses sur vingt mènent au-delà de 40 m pendant
 			# l'incantation, elle ne part alors pas.
 			var voulu := 16 if case == 5 else 18
-			_verifier(lances == 20 and touches >= voulu, "case %d à 38 m, cible en mouvement : %d/20" % [case + 1, touches])
+			_verifier(lances == 20 and touches >= voulu, "case %d à %.0f m, cible en mouvement : %d/20" % [case + 1, distance, touches])
