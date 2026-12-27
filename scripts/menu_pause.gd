@@ -2,9 +2,10 @@ extends CanvasLayer
 ## =============================================================================
 ## menu_pause.gd — Échap : reprendre, changer de carte ou quitter
 ## =============================================================================
-## Créé par main.gd. Affiche aussi en petit le nom de la carte. Échap n'ouvre
-## le menu que s'il n'a rien d'autre à faire : ni panneau, ni dialogue, ni carte,
-## ni boutique ouverte, ni cible à lâcher. Le jeu est en pause tant qu'il est là.
+## Créé par main.gd. Écrit aussi le nom de la carte, en petit, sous la minimap.
+## Échap n'ouvre le menu que s'il n'a rien d'autre à faire : ni panneau, ni
+## dialogue, ni carte, ni boutique ouverte, ni cible à lâcher. Le jeu est en
+## pause tant qu'il est là.
 
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -24,13 +25,17 @@ func _ready() -> void:
 	var nom := Label.new()
 	nom.name = "NomCarte"
 	nom.text = Cartes.CARTES[_carte]["nom"]
-	nom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 4)
-	nom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nom.add_theme_font_size_override("font_size", 13)
 	nom.add_theme_constant_override("outline_size", 3)
 	nom.add_theme_color_override("font_outline_color", Color.BLACK)
-	add_child(nom)
+	var zone := get_tree().get_first_node_in_group("zone_minimap")
+	if zone != null:
+		zone.add_child(nom)
+		zone.move_child(nom, 1)  # juste sous la minimap, avant les boutons
+	else:
+		add_child(nom)
 
 	_fond = ColorRect.new()
 	_fond.name = "Fond"

@@ -38,6 +38,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_messages.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 150)
 	_messages.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_messages.add_to_group("sous_les_barres_boss")  # barre_boss.gd les tient dessous
 	calque.add_child(_messages)
 
 	hud.objet_utilise.connect(utiliser)
