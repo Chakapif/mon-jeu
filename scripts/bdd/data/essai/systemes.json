@@ -1,5 +1,6 @@
 {
 	"bois": true,
+	"coffres": true,
 	"rachat_marchand": true,
 	"clic_gauche_cible": true,
 	"terminal": true,

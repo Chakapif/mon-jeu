@@ -64,6 +64,12 @@
   },
   {
    "fileMatch": [
+    "scripts/bdd/data/coffres.json"
+   ],
+   "url": "./scripts/bdd/schemas/coffres.schema.json"
+  },
+  {
+   "fileMatch": [
     "scripts/bdd/data/vagues.json"
    ],
    "url": "./scripts/bdd/schemas/vagues.schema.json"
