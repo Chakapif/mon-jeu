@@ -16,9 +16,11 @@
 	"portee_ciblage_combat": 60.0,
 	"regard_haut_degres": 60.0,
 	"distance_chute_boss": 15.0,
-	"vitesse_retour": 20.0,
-	"duree_descente": 2.5,
-	"hauteur_approche": 10.0,
-	"vitesse_controle_retour": 4.0,
-	"marge_controle_retour": 4.0
+	"vitesse_retour": 14.0,
+	"reprise_aide_s": 1.0,
+	"vitesse_descente": 10.0,
+	"chute_descente": 7.0,
+	"hauteur_aide": 15.0,
+	"garde_aide": 3.0,
+	"recherche_terre": 160.0
 }

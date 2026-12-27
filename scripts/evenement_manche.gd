@@ -8,6 +8,7 @@ extends Node3D
 ## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
 ## partie, ses effets durables sont rejoués d'un coup.
 
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
@@ -70,6 +71,7 @@ var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
 
 
 func _ready() -> void:
+	add_to_group("evenement_manche")
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
@@ -725,6 +727,11 @@ func _centre_du_lac() -> Vector2:
 	return Vector2(centre[0], centre[1])
 
 
+## Vrai pendant une mise en scène (le sorcier) : le dragon volant ne se blesse pas.
+func scene_en_cours() -> bool:
+	return _en_cours
+
+
 func _fin_de_protection(tour: int) -> void:
 	if tour == _tour:
 		_proteger(false)
@@ -921,6 +928,9 @@ func _avancer_le_cycle() -> void:
 		return
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
+	var arrive := _corps_du_boss()
+	if arrive != null and not _est_mort(boss) and not arrive.has_meta("vie_reglee"):
+		_regler_la_vie(arrive)
 	# À chaque image : la barrière peut avoir été posée par la scène, et le
 	# tremplin n'apparaître qu'après les îles.
 	_preparer_le_tremplin(true)
@@ -1029,6 +1039,13 @@ func _corps_du_boss() -> Node3D:
 func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 	if not _cycle_ouvert() or _en_cours or memoire.etat.get("phase", "combat") != "montee":
 		return
+	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle
+	# conclut sur la victoire.
+	if Catalogue.systeme_actif("vie_selon_niveau") \
+			and _est_mort(_cycle().get("dragon", "dragon_volant")):
+		memoire.etat["phase"] = "combat"
+		memoire.enregistrer()
+		return
 	var tour := _tour
 	_en_cours = true
 	_proteger(true)
@@ -1083,6 +1100,10 @@ func _relever_le_boss(lieu: Vector3) -> void:
 		return
 	var part := float(_cycle().get("vie_relevee", 0.5))
 	var allure_boss := pow(float(_cycle().get("vitesse_relevee", 1.15)), releves)
+	# La vie calculée va avec une résurrection entière.
+	if Catalogue.systeme_actif("vie_selon_niveau"):
+		part = 1.0
+	_regler_la_vie(corps)
 	if corps.relever(part, allure_boss):
 		return
 	# Après une reprise, le corps n'est plus là : il revient à sa place.
@@ -1095,6 +1116,25 @@ func _relever_le_boss(lieu: Vector3) -> void:
 	corps._mourir()
 	_sans_compter = false
 	corps.relever(part, allure_boss)
+
+
+## Cethiel dure « cethiel_duree_s » pour un joueur moyen de ce niveau, à son
+## arrivée comme à chaque résurrection. Ni minuteur, ni invincibilité.
+func _regler_la_vie(corps: Node3D) -> void:
+	if not Catalogue.systeme_actif("vie_selon_niveau") or not "pv_max" in corps:
+		return
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null:
+		return
+	var pv := VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"))
+	corps.set_meta("vie_reglee", true)
+	corps.pv_max = pv
+	corps.personnage.definir_pv_max(pv)
+	corps.personnage.definir_pv(pv)
+	var barre = corps.get("_barre")
+	if barre != null:
+		barre.definir(corps.personnage.obtenir_nom(), pv)
+	_noter("vie de %s : %d" % [corps.personnage.obtenir_nom(), pv])
 
 
 ## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.

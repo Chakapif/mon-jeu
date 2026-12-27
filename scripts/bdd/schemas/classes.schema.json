@@ -38,6 +38,15 @@
    },
    "emplacements_barre": {
     "type": "integer"
+   },
+   "gain_pv_par_niveau": {
+    "type": "integer"
+   },
+   "gain_mana_par_niveau": {
+    "type": "integer"
+   },
+   "gain_degats_par_niveau": {
+    "type": "number"
    }
   },
   "additionalProperties": false,
