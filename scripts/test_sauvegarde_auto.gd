@@ -143,7 +143,8 @@ func _tester_quitter_et_relancer() -> void:
 	var depart: Vector3 = scene.get_node("SpawnPoint").global_position
 	var x := float(_lire()["position"]["x"])
 	_verifier(int(ecrit["points_de_vie"]) == perso.obtenir_pv_max() and absf(x - depart.x) < 0.1, "à la mort : écrite après le retour au départ, rien de perdu")
-	_verifier(_lire()["joueur"]["inventaire"].size() == 1, "le sac survit à la mort")
+	_verifier(_lire()["joueur"]["inventaire"] == JSON.parse_string(JSON.stringify(attendu["inventaire"])),
+		"le sac survit à la mort")
 
 	DirAccess.remove_absolute(CHEMIN)
 	auto._minuterie.timeout.emit()
@@ -162,8 +163,10 @@ func _tester_quitter_et_relancer() -> void:
 		"--", "--carte=essai", "--sauvegarde=" + ProjectSettings.globalize_path(CHEMIN),
 	], sortie, true)
 	var apres: Dictionary = _lire().get("joueur", {})
+	var sac: Dictionary = apres.get("inventaire", {}).duplicate()
+	sac.erase("hache_bucheron")  # la carte d'essai, relancée ici, la donne
 	_verifier(
-		code == 0 and apres.get("inventaire") == avant["inventaire"]
+		code == 0 and sac == avant["inventaire"]
 		and apres["personnage"]["niveau"] == avant["personnage"]["niveau"]
 		and apres["personnage"]["equipement"] == avant["personnage"]["equipement"],
 		"relancé dans un autre processus : mêmes niveau, sac, équipement"

@@ -69,6 +69,9 @@ func acheter(cle: String, inventaire: Inventaire) -> String:
 
 
 func vendre(cle: String, inventaire: Inventaire) -> String:
+	# Un outil ne se vend pas : un clic droit de travers ferait perdre la hache.
+	if Catalogue.obtenir_objet(cle).get("type", "") == "outil":
+		return "Gardez votre outil, vous en aurez besoin."
 	if not inventaire.retirer(cle, 1):
 		return "Vous n'en avez plus."
 	inventaire.gagner_pieces(prix_rachat(cle))
