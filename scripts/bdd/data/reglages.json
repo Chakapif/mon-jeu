@@ -1,6 +1,7 @@
 {
 	"_": "Réglages divers du monde. Ici : la carte de jeu. essai/reglages.json ne liste que ce qui diffère.",
 	"hauteur_abandon": 0.0,
+	"degagement_escalier": 0.0,
 	"vitesse_joueur": 5.0,
 	"vie_par_seconde": 5.0,
 	"mana_par_seconde": 5.0,

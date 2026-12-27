@@ -39,6 +39,7 @@ const PENTE_ESCALIER := 24.0  # degrés
 const BAS_ESCALIER := -2.0    # l'escalier s'enfonce jusque-là : pas de marche au pied
 const LARGEUR := 4.0          # largeur des ponts et de l'escalier (m)
 const HAUTEUR_GARDE_CORPS := 1.2
+const HAUTEUR_PERCHE := 0.8     # au-dessus : on a quitté le sol
 const COTES := 16             # côtés du contour d'une île
 
 const HERBE := Color(0.33, 0.6, 0.3)
@@ -160,6 +161,30 @@ func _ajouter_collisions() -> void:
 func _exit_tree() -> void:
 	for corps in _corps:
 		corps.free()
+
+
+## Distance à plat d'un point au tracé de l'escalier, pied compris (INF : pas
+## d'escalier). Connue même avant que les îles soient sorties.
+func distance_escalier(point: Vector3) -> float:
+	if ile_escalier < 0 or positions.is_empty():
+		return INF
+	var escalier: Array = _calculer_trajets()[0]
+	var ici := to_local(point) * Vector3(1, 0, 1)
+	return ici.distance_to(Geometry3D.get_closest_point_to_segment(
+		ici, escalier[0] * Vector3(1, 0, 1), escalier[2] * Vector3(1, 0, 1)))
+
+
+## Vrai si ce point est perché sur l'escalier, un pont ou une île présente.
+func porte(point: Vector3) -> bool:
+	var p := to_local(point)
+	if not presentes or not is_visible_in_tree() or p.y < HAUTEUR_PERCHE:
+		return false
+	var a_plat := p * Vector3(1, 0, 1)
+	for i in positions.size():
+		if a_plat.distance_to(centre(i) * Vector3(1, 0, 1)) <= positions[i].w:
+			return true
+	return trajets.any(func(t: Array): return a_plat.distance_to(Geometry3D.get_closest_point_to_segment(
+		a_plat, t[0] * Vector3(1, 0, 1), t[3] * Vector3(1, 0, 1))) <= LARGEUR * 0.5 + 0.5)
 
 
 func centre(i: int) -> Vector3:
