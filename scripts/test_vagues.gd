@@ -134,9 +134,21 @@ func _lancer() -> void:
 	_signaux.clear()
 	vagues.serie_arretee.connect(func(n): _signaux.append("arret %d" % n))
 	joueur.personnage.definir_pv(0)
-	await _secondes(0.5)
+	await _fin_de_la_mort()
 	_verifier(not vagues.en_cours() and vagues.restants() == 0 and _signaux == ["arret 2"], "mort : les vagues s'arrêtent")
 	_verifier(joueur.inventaire.pieces >= 77, "la partie d'essai n'est pas effacée")
 
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
+
+
+# Après un coup mortel : la remise à neuf a lieu quand l'écran est noir, puis
+# l'image revient (voir retour_au_spawn.gd).
+func _fin_de_la_mort() -> void:
+	var retour := get_first_node_in_group("retour_au_spawn")
+	for i in 900:
+		if retour == null or not retour.en_cours():
+			break
+		await physics_frame
+	for i in 5:
+		await physics_frame

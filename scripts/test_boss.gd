@@ -251,9 +251,12 @@ func _frapper_le_joueur_place(place: Vector3) -> void:
 
 func _coup_de_pied() -> void:
 	var bord: float = _boss.rayon_corps + float(_boss.reglages["pied"]["rayon"])
+	# Le coup de pied seul : la griffe d'un joueur étourdi a son propre test.
+	_boss.get_node("Griffes").set_physics_process(false)
 	await _frapper_le_joueur_place(Vector3(bord - 1.0, 0.0, -0.5))
 	_verifier(Etourdissement.est_etourdi(_joueur), "coup de pied, dedans : étourdi")
 	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max(), "aucun dégât")
+	_boss.get_node("Griffes").set_physics_process(true)
 	var nuage := _boss.get_node_or_null("Poussiere")
 	var ecarts: Array = []
 	if nuage != null:

@@ -34,6 +34,7 @@ func _lancer() -> void:
 	_ev = _scene.get_node("EvenementManche")
 	_ev.fichier_memoire = FICHIER
 	_ev.allure = 0.05
+	_ev.reprise_imposee = true
 	root.add_child(_scene)
 	current_scene = _scene
 	await _images(30)
@@ -56,7 +57,16 @@ func _lancer() -> void:
 		if tour == 1:
 			personnage.invulnerable = false
 			personnage.modifier_pv(-100000)
+			await _images(30)
+			var retour: Node = get_first_node_in_group("retour_au_spawn")
+			while retour != null and retour.en_cours():
+				await physics_frame
 			await _images(60 * 8)
+			# La mort a tout remplacé par des neufs (#182).
+			_ev = current_scene.find_child("EvenementManche", true, false)
+			_ev.allure = 0.05
+			_joueur = get_first_node_in_group("joueur")
+			personnage = root.get_node("Joueur").personnage
 			personnage.definir_pv(personnage.obtenir_pv_max())
 
 	# Le joueur de plus en plus haut sur l'escalier : le boss reste en bas.
