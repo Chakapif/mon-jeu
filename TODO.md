@@ -46,7 +46,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Boss : le souffle porte à 22 m au lieu de 14, et on n'est touché que dans la zone dessinée ; la charge est revue
 
-<!-- todo-barre -->
+- [ ] Carte d'essai : barre de 6 objets au-dessus des sorts, à remplir depuis le sac, `Alt` + `1` à `6`
 
 <!-- todo-rachat -->
 
