@@ -542,6 +542,8 @@ func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
 	personnage.modifier_pv(-montant)
+	# Différé : après la réaction ou la mort, que l'arrêt sur image doit figer.
+	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
 	if not personnage.est_vivant():
 		_mourir()
 		return
