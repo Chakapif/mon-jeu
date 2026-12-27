@@ -40,13 +40,15 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 
 ### Cartes
 
-`accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) ou la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil.
+`accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) ou la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil. Le nom de la carte est écrit sous la minimap ; ce qui doit s'y ajouter va dans le groupe `zone_minimap`.
 
 ### Carte d'essai : ce qu'elle a en plus
 
 Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Rien de ce qui suit n'est allumé sur la carte de jeu.
 
-- Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
+- Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
+- Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du sommet des îles à 12 m (`vol.json`).
+- Dash : 6 m en 0,3 s. Maëlle envoie vers l'ouest, là où sont les squelettes (`essai/quetes.json`).
 - Héros : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau.
 - Combat : coup puissant sur `1`, bouclier sur `2`, boule de feu et foudre à 40 m avec incantation. L'arme frappe seule la cible à portée et devant le héros (50 toutes les 1 s au niveau 1, `reglages.json`).
 - Arc et arbalète : l'arme tire seule et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète est redressée par `essai/objets.json`.
@@ -59,7 +61,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
-Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
+Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure ; en planant depuis le tremplin du départ, on peut se poser sur l'escalier des îles, derrière la barrière de Cethiel ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 

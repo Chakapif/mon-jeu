@@ -1,15 +1,20 @@
 {
 	"id": "vitesses",
 	"nom": "Déplacement plus rapide",
-	"description": "Le joueur et les squelettes vont deux fois plus vite, le dash suit.",
+	"description": "Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plus loin.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Courir, puis se faire poursuivre par un squelette.",
+	"comment": "Courir, faire un dash, puis se faire poursuivre par un squelette.",
 	"reglages": [
 		{
 			"nom": "Vitesse du joueur (m/s)",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "vitesse_joueur"
+		},
+		{
+			"nom": "Longueur du dash (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "dash.distance"
 		},
 		{
 			"nom": "Durée du dash (s)",

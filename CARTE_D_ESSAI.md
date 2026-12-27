@@ -413,15 +413,18 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Plus de squelettes devant la porte, le long des murs ni près du départ.
+Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur vers l'ouest, où ils sont.
 
 - **Où** : Autour du château.
-- **Comment l'essayer** : Sortir du château par la porte.
-- **Pour le mettre dans le jeu** : Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json.
+- **Comment l'essayer** : Sortir du château par la porte ; parler à Maëlle, près du départ.
+- **Pour le mettre dans le jeu** : Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json, et les phrases de essai/quetes.json dans scripts/bdd/data/quetes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ? | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Reviens quand tu en auras abattu dix. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -550,16 +553,17 @@ La vie des boss et des monstres suit le niveau et l'arme, pour que les combats g
 
 **État** : jouable (suivi : [#2](https://github.com/Chakapif/mon-jeu/issues/2))
 
-Le joueur et les squelettes vont deux fois plus vite, le dash suit.
+Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plus loin.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Courir, puis se faire poursuivre par un squelette.
+- **Comment l'essayer** : Courir, faire un dash, puis se faire poursuivre par un squelette.
 - **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ dans les fichiers communs, puis les enlever de essai/.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Vitesse du joueur (m/s) | 5 | 10 | `scripts/bdd/data/reglages.json` |
-| Durée du dash (s) | 0.4 | 0.2 | `scripts/bdd/data/capacites.json` |
+| Longueur du dash (m) | 4 | 6 | `scripts/bdd/data/capacites.json` |
+| Durée du dash (s) | 0.4 | 0.3 | `scripts/bdd/data/capacites.json` |
 | Vitesse du squelette guerrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette à hache (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette bretteur (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
@@ -572,7 +576,7 @@ Le joueur et les squelettes vont deux fois plus vite, le dash suit.
 
 **État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
-Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Pas d'attaque ni de sort en vol.
+Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol.
 
 - **Où** : Près du départ : l'anneau bleu.
 - **Comment l'essayer** : Marcher dans l'anneau ; touches de course ou caméra pour tourner ; Espace pour lâcher.
@@ -580,6 +584,7 @@ Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'alti
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Hauteur du saut (m) | 12 | 12 | `scripts/bdd/data/vol.json` |
+| Hauteur du saut au départ : 36 m (reglages_propres du nœud) | voir le fichier | voir le fichier | `scenes/essais/tremplin.tscn` |
+| Hauteur du saut des autres tremplins (m) | 12 | 12 | `scripts/bdd/data/vol.json` |
 | Vitesse en vol (m/s) | 20 | 20 | `scripts/bdd/data/vol.json` |
 | Descente (m par seconde) | 4 | 4 | `scripts/bdd/data/vol.json` |
