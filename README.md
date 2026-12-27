@@ -29,7 +29,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 - Se repérer avec la minimap (en haut à droite) et la grande carte.
 - Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
 
-La carte d'essai a en plus des îles volantes avec leur tremplin, un dragon dans le ciel, le boss Cethiel au bord du lac, la coupe du bois et des vagues de squelettes : la liste complète est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
+La carte d'essai a en plus des îles volantes avec leur tremplin, un dragon dans le ciel, le boss Cethiel au bord du lac, la coupe du bois et des vagues de squelettes : la liste complète est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 

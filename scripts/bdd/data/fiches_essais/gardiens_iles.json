@@ -1,7 +1,7 @@
 {
 	"id": "gardiens_iles",
 	"nom": "Gardiens des îles",
-	"description": "Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont. Une fois la manche gagnée, plus aucun monstre ne vient et les ponts restent ouverts.",
+	"description": "Un monstre garde chaque île, et le battre ouvre le pont. Une fois le dragon volant vaincu, plus aucun monstre ne vient et les ponts restent ouverts.",
 	"ou": "Sur les îles volantes.",
 	"lieu": null,
 	"comment": "Monter l'escalier des îles et avancer d'île en île.",
