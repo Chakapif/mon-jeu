@@ -6,7 +6,7 @@ extends Node3D
 ## annoncée cinq secondes par sa posture (corps_griffon.gd) :
 ##
 ##   FLECHE   il monte tout droit ; à la moitié son ombre apparaît sous un joueur
-##            et le suit ; 0,7 s avant l'impact elle se fixe, rouge.
+##            et le suit ; juste avant l'impact elle se fixe, rouge.
 ##     sur le Roc  -> PLANTE : le bec coincé 5 s, avec un sursaut au milieu
 ##     ailleurs    -> REBOND : aucune ouverture, l'îlot se fissure
 ##   AILES    il ouvre les ailes ; RAFALE : hors des Ruines, on est emporté
@@ -91,9 +91,12 @@ func endormir() -> void:
 		_passer(Etat.ENDORMI)
 
 
-## Secondes avant que le piqué tombe sur [param joueur] (INF : pas pour lui).
+## Secondes avant que le piqué tombe sur [param joueur], connues dès l'annonce
+## (INF : pas pour lui).
 func impact_sur(joueur: Node3D) -> float:
-	return _ombre.restant if is_instance_valid(_ombre) and _ombre.cible == joueur else INF
+	if etat != Etat.FLECHE or _viser() != joueur:
+		return INF
+	return float(reglages["pique"]["annonce_s"]) - _temps
 
 
 ## Vrai s'il a de quoi lancer ses serres.

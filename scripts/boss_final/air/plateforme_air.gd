@@ -39,7 +39,8 @@ var _dernier_ilot := {}   # joueur -> Ilot
 var _remonte_depuis := {} # joueur -> secondes
 var _causes := {}         # joueur -> pourquoi il va tomber
 var _mana := {}           # joueur -> fraction de point pas encore rendue
-var _hors_du_roc := 0
+var _epargnes: Array = [] # ceux que la rafale en cours laisse tranquilles
+var _fois := {}           # erreur sans punition -> combien de fois
 var _termine := false
 
 
@@ -69,6 +70,8 @@ func _ready() -> void:
 	add_child(griffon)
 	griffon.mi_vie.connect(func() -> void:
 		_rotation_voulue = float(reglages["arene"]["rotation_deg_s"]))
+	# Épargné quand elle commence, épargné jusqu'au bout.
+	griffon.souffle_commence.connect(func() -> void: _epargnes = joueurs.filter(epargne))
 	griffon.vaincu.connect(_sur_vaincu)
 	griffon.incline.connect(autel.allumer)
 	serres = Serres.new()
@@ -77,6 +80,9 @@ func _ready() -> void:
 	serres.griffon = griffon
 	serres.reglages = reglages
 	add_child(serres)
+	serres.tombees.connect(func(joueur: Node3D, _jaune: bool, touche: bool, paree: bool) -> void:
+		if touche and not paree:
+			_dire("nid" if au_nid(joueur) else "serres"))
 	var depart: Ilot = ilots[reglages["arene"]["depart"]]
 	var place := get_node(ARRIVEE) as Node3D
 	place.position = depart.position + Vector3.UP * 0.1
@@ -232,18 +238,23 @@ func sur_impact(point: Vector3, ilot: Ilot, coince: bool, touches: Array) -> voi
 	Coups.son(ilot, reglages["sons"]["fissure"])
 	# Pas de punition, mais l'ouverture est perdue : l'Esprit le dit.
 	if touches.is_empty():
-		_hors_du_roc += 1
-		punitions.voix.dire(element, "hors_du_roc", _hors_du_roc)
+		_dire("hors_du_roc")
 
 
 ## La rafale souffle : appelée à chaque image tant qu'elle dure.
 func souffler() -> void:
 	var fiche: Dictionary = reglages["rafale"]
 	for joueur: Node3D in disponibles():
-		if a_l_abri(joueur) or epargne(joueur):
+		if a_l_abri(joueur) or joueur in _epargnes or epargne(joueur):
 			continue
 		var fuite := ((joueur.global_position - global_position) * Vector3(1, 0, 1)).normalized()
 		_punir(joueur, "rafale", fuite * float(fiche["poussee_m_s"]) + Vector3.UP * float(fiche["elan_m_s"]))
+
+
+# Une erreur sans prix de l'Esprit : seulement un indice, de plus en plus clair.
+func _dire(erreur: String) -> void:
+	_fois[erreur] = _fois.get(erreur, 0) + 1
+	punitions.voix.dire(element, erreur, _fois[erreur])
 
 
 # Le prix est à Punitions ; le voyage, à l'Esprit du vent.
@@ -287,7 +298,7 @@ func _suivre(joueur: Node3D, delta: float) -> void:
 		_rendre_de_la_mana(joueur, delta)
 	if to_local(joueur.global_position).y > -float(reglages["arene"]["chute_m"]):
 		if not _dernier_ilot[joueur].present:
-			_causes[joueur] = "ilot_tombe"
+			_causes[joueur] = "ilot_effondre"
 		return
 	# Il est tombé. Déjà protégé, ou combat fini : remonté sans rien perdre.
 	var elan: Vector3 = joueur.velocity.limit_length(12.0)

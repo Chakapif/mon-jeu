@@ -71,8 +71,10 @@ func _appeler(joueur: Node3D, suivi: Dictionary, fiche: Dictionary) -> void:
 	var avant := float(fiche["signe_s"])
 	var jaune: bool = suivi["jaune"] <= avant + float(fiche["jaune_s"])
 	var couleur_s := float(fiche["jaune_s" if jaune else "rouge_s"])
-	# Jamais au même instant que le piqué : une réaction à la fois.
-	if absf(griffon.impact_sur(joueur) - avant - couleur_s) < float(fiche["ecart_impact_s"]):
+	# Jamais colorées en même temps que l'ombre du piqué : une réaction à la fois.
+	var impact: float = griffon.impact_sur(joueur)
+	var ecart := float(fiche["ecart_pique_s"])
+	if avant < impact + ecart and avant + couleur_s > impact - float(reglages["pique"]["verrou_s"]) - ecart:
 		return
 	var frappe: Node3D = arene.lancer_frappe(joueur, {"annonce_s": avant + couleur_s,
 		"verrou_s": couleur_s, "rayon_m": fiche["rayon_m"]}, jaune, true)

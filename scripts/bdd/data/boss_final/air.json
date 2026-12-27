@@ -30,7 +30,7 @@
 		"modele": "",
 		"animations": {},
 		"echelle": 1.0,
-		"vie_s": 105.0,
+		"vie_s": 130.0,
 		"part_mi_vie": 0.5,
 		"rayon_corps_m": 2.2,
 		"altitude_m": 8.0,
@@ -43,10 +43,10 @@
 		"couleur_fantome": "#ff5a4a"
 	},
 	"pique": {
-		"_": "Rouge. L'ombre suit le joueur, puis se fixe « verrou_s » avant l'impact : esquiver. Seul le Roc coince le bec, pendant « plante_s ». Ailleurs il rebondit et l'îlot se fissure. « presse_s » : l'ombre apparaît au sol.",
+		"_": "Rouge. L'ombre suit le joueur, puis se fixe « verrou_s » avant l'impact : esquiver. Un geste d'attaque bloque le dash jusqu'à 0,8 s : « verrou_s » doit rester au-dessus. Seul le Roc coince le bec, pendant « plante_s ». Ailleurs il rebondit et l'îlot se fissure. « presse_s » : l'ombre apparaît au sol.",
 		"annonce_s": 5.0,
 		"presse_s": 2.5,
-		"verrou_s": 0.7,
+		"verrou_s": 1.0,
 		"rayon_m": 5.0,
 		"bord_m": 3.0,
 		"plante_s": 5.0,
@@ -55,7 +55,7 @@
 	"sursaut": {
 		"_": "Rouge. Bec planté, il se débat : une lame de vent tombe sur chaque joueur, une fois, au milieu de l'ouverture.",
 		"annonce_s": 2.5,
-		"verrou_s": 0.7,
+		"verrou_s": 1.0,
 		"rayon_m": 4.0,
 		"part_vie": 0.15
 	},
@@ -74,14 +74,14 @@
 		"elan_m_s": 7.0
 	},
 	"serres": {
-		"_": "Elles visent celui qui reste dans « immobile_m » pendant « apres_s », ou qui s'attarde autant au Nid. Un signe pâle « signe_s » avant, puis la couleur. Jaune : parer. Le bouclier dure 2 s et se recharge en 5 s : jamais deux jaunes à moins de « entre_jaunes_s », rouge (bouger) entre les deux. « ecart_impact_s » : jamais en même temps que le piqué.",
+		"_": "Elles visent celui qui reste dans « immobile_m » pendant « apres_s », ou qui s'attarde autant au Nid. Un signe pâle « signe_s » avant, puis la couleur. Jaune : parer. Le bouclier dure 2 s et se recharge en 5 s : jamais deux jaunes à moins de « entre_jaunes_s », rouge (bouger) entre les deux. « ecart_pique_s » : au moins ce temps entre leur couleur et celle du piqué, une réaction à la fois.",
 		"apres_s": 2.5,
 		"immobile_m": 1.5,
 		"signe_s": 1.5,
 		"jaune_s": 1.5,
 		"rouge_s": 1.0,
 		"entre_jaunes_s": 7.0,
-		"ecart_impact_s": 0.8,
+		"ecart_pique_s": 0.3,
 		"rayon_m": 2.5,
 		"part_vie": 0.15
 	},
@@ -92,12 +92,11 @@
 	"autel": { "portee_m": 4.0, "contact_m": 1.7 },
 	"salut_s": 2.5,
 	"fantome": {
-		"_": "Son fantôme, avec le Sorcier : le piqué, rouge, après son cri. L'annonce (2,5 s) est dans commun.json.",
-		"verrou_s": 0.7,
+		"_": "Son fantôme, avec le Sorcier : le piqué, rouge, après son cri. L'annonce (2,5 s) et le prix sont dans commun.json.",
+		"verrou_s": 1.0,
 		"rayon_m": 5.0,
 		"altitude_m": 22.0,
-		"sortie_s": 0.8,
-		"part_vie": 0.15
+		"sortie_s": 0.8
 	},
 	"sons": {
 		"_": "Fichier, hauteur (1 : normale), volume en dB.",
