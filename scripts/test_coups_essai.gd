@@ -24,6 +24,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	var mesure_seule := "mesure" in OS.get_cmdline_user_args()
 	if not mesure_seule:
+		await _tester_barre()
 		await _tester_sans_cible()
 		await _tester_degats()
 		await _tester_portee()
@@ -108,6 +109,41 @@ func _pv() -> int:
 	return _ennemi.personnage.obtenir_pv()
 
 
+## Le coup rapide disparaît de la carte d'essai, le coup puissant passe en 1.
+func _tester_barre() -> void:
+	print("-- La barre --")
+	var voulue := ["coup_puissant", "", "dash", "lancer_poignards", "boule_de_feu", "foudre"]
+	var joueur := root.get_node("Joueur")
+	await _charger(JEU)
+	joueur.reinitialiser()
+	var ancienne: Dictionary = joueur.personnage.vers_dictionnaire()
+	_verifier(ancienne["sorts"]["barre"][0] == "coup_rapide" and ancienne["sorts"]["barre"][1] == "coup_puissant",
+		"carte de jeu : le coup rapide reste en 1 %s" % [ancienne["sorts"]["barre"]])
+	await _charger(ESSAI)
+	for fois in 2:
+		joueur.personnage.charger_dictionnaire(ancienne)
+		var sorts = joueur.personnage.sorts
+		_verifier(sorts.obtenir_barre() == voulue and not sorts.connait("coup_rapide"),
+			"ancienne partie, lecture %d : %s" % [fois + 1, sorts.obtenir_barre()])
+		ancienne = joueur.personnage.vers_dictionnaire()
+	joueur.reinitialiser()
+	_verifier(joueur.personnage.sorts.obtenir_barre() == voulue,
+		"partie neuve : %s" % [joueur.personnage.sorts.obtenir_barre()])
+	await _charger(ESSAI)
+	var mana: int = _combat.stats.mana_courante
+	_poser(_ennemi, _joueur.global_position + Vector3(0, 0, -1.8))
+	await _images(5)
+	_ciblage.choisir(_ennemi)
+	var pv := _pv()
+	await _touche(KEY_2)
+	await _images(60)
+	_verifier(_pv() == pv and _combat.stats.mana_courante >= mana and not _combat.en_action(),
+		"la touche 2 ne fait rien")
+	await _touche(KEY_1)
+	await _images(70)
+	_verifier(_pv() == pv - 100, "la touche 1 donne le coup puissant (PV %d -> %d)" % [pv, _pv()])
+
+
 func _tester_sans_cible() -> void:
 	print("-- « 1 » sans cible --")
 	await _charger(ESSAI)
@@ -117,7 +153,7 @@ func _tester_sans_cible() -> void:
 	var pv := _pv()
 	var parti: bool = _combat.lancer_case(0)
 	await _images(60)
-	_verifier(not parti and _combat.recharge_restante("coup_rapide") == 0.0 and not _combat.en_action()
+	_verifier(not parti and _combat.recharge_restante("coup_puissant") == 0.0 and not _combat.en_action()
 		and _combat.stats.mana_courante == mana and _pv() == pv,
 		"ennemi à 1,8 m mais pas de cible : ni geste, ni recharge, ni mana, ni dégâts")
 	# Cible trop loin, un autre ennemi à portée : pas de report.
@@ -127,12 +163,12 @@ func _tester_sans_cible() -> void:
 	_ciblage.choisir(loin)
 	parti = _combat.lancer_case(0)
 	await _images(60)
-	_verifier(not parti and _pv() == pv and _combat.recharge_restante("coup_rapide") == 0.0,
+	_verifier(not parti and _pv() == pv and _combat.recharge_restante("coup_puissant") == 0.0,
 		"cible à 12 m, autre ennemi à 1,8 m : « Trop loin », aucun report")
 	_ciblage.choisir(_ennemi)
 	parti = _combat.lancer_case(0)
-	await _images(60)
-	_verifier(parti and _pv() == pv - 50, "cible à portée : le coup part (PV %d -> %d)" % [pv, _pv()])
+	await _images(70)
+	_verifier(parti and _pv() == pv - 100, "cible à portée : le coup part (PV %d -> %d)" % [pv, _pv()])
 
 
 func _tester_degats() -> void:
@@ -142,7 +178,7 @@ func _tester_degats() -> void:
 		"res://scripts/bdd/data/dragon_combat.json"))["points_de_vie"]) / 3.0
 	var squelette: int = Catalogue.obtenir_pnj("squelette_guerrier")["points_de_vie"]
 	var boss: int = Catalogue.obtenir_pnj("dragon_boss")["points_de_vie"]
-	for essai in [["coup_rapide", 50], ["coup_puissant", 100], ["lancer_poignards", 30]]:
+	for essai in [["coup_puissant", 100], ["lancer_poignards", 30]]:
 		var d: int = Catalogue.obtenir_capacite(essai[0])["degats"]
 		_verifier(d == essai[1], "%s : %d dégâts ; squelette (%d PV) %d coups, palier du dragon (%.0f) %d, boss (%d) %d" % [
 			essai[0], d, squelette, ceili(float(squelette) / d), dragon, ceili(dragon / d), boss, ceili(float(boss) / d)])
@@ -389,9 +425,9 @@ func _tester_incantation() -> void:
 func _tester_recharges() -> void:
 	print("-- Recharges --")
 	await _charger(ESSAI)
-	var voulues := [0.6, 2.0, 1.5, 1.0, 2.5, 3.0]
+	var voulues := [2.0, 0.0, 1.5, 1.0, 2.5, 3.0]
 	var cases: Array = _scene.get_node("Hud").emplacements_sorts
-	for case in 6:
+	for case in [0, 2, 3, 4, 5]:
 		await _viser_de_pres()
 		_poser(_ennemi, _joueur.global_position + _joueur.devant() * 1.8)
 		await _images(5)
@@ -463,7 +499,7 @@ func _mesurer_melee() -> void:
 	for terrain in ["à plat", "en pente"]:
 		var centre := PLAINE if terrain == "à plat" else _un_endroit_en_pente()
 		print("     %s : %s" % [terrain, centre])
-		for case in [0, 1]:
+		for case in [0]:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 7
 			var lances := 0
@@ -483,7 +519,7 @@ func _mesurer_melee() -> void:
 				var pv := _pv()
 				if _combat.lancer_case(case):
 					lances += 1
-					for i in 54:
+					for i in 66:
 						await physics_frame
 						var ecart := _joueur.global_position - _ennemi.global_position
 						ecart.y = 0.0
