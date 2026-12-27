@@ -192,6 +192,7 @@ func _tester_suivi() -> void:
 	var numero := RegEx.create_from_string("#%s\\b" % id.get_slice("#", 1))
 	var lignes: Array = []
 	for ligne in FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false):
+		ligne = _numero_d_objet.sub(ligne, "", true)
 		if numero.search(ligne) != null:
 			lignes.append(ligne.get_slice("[INFO] ", 1))
 	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A, en %s, vague 7"
