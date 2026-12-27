@@ -60,6 +60,7 @@ func _charger(chemin: String) -> void:
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_ciblage = _joueur.get_node("Ciblage")
@@ -338,6 +339,7 @@ func _tester_explosion() -> void:
 ## Un gros ennemi compte par le bord de son corps, pas par son centre.
 func _tester_gros_ennemi() -> void:
 	await _charger(ESSAI)
+	root.get_node("Joueur").personnage.perdre_les_niveaux()  # gagnés plus haut : ils changent les dégâts
 	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
 	gros.rayon_corps = 2.5
 	gros.personnage.definir_pv_max(1000)

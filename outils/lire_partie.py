@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""lire_partie.py — Où les ennemis se coincent, et par où ils passent.
+
+Lit les fichiers écrits par le jeu lancé avec --debug, dans son dossier « logs » :
+partie_<date>.log et, à côté, deplacements_<date>.csv. N'écrit rien dedans.
+
+  python3 outils/lire_partie.py blocages partie_1.log [partie_2.log ...]
+      Le classement des endroits, par cases de 3 m.
+  python3 outils/lire_partie.py trajet 37 partie_1.log
+      Tout ce qui est arrivé à l'ennemi n° 37, puis ses positions.
+  python3 outils/lire_partie.py image partie_1.log [--ennemi 37] [--sortie plan.svg]
+      Vue de dessus (nord en haut), à ouvrir dans un navigateur : trajets des
+      ennemis, trajet du joueur, points de blocage. Une image par carte jouée.
+
+À la place d'un fichier, on peut donner le dossier : la partie la plus récente.
+Une longue partie tient en plusieurs fichiers (_2, _3...) : ils sont lus ensemble.
+Aucune dépendance. Formats : scripts/README_debug.md.
+"""
+import argparse
+import collections
+import csv
+import html
+import math
+import pathlib
+import re
+import sys
+
+CASE = 3.0  # mètres
+POINT = r"\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)"
+PARTIE = re.compile(r"^(partie_\d+_\d+)(?:_(\d+))?$")
+LIGNE = re.compile(r"^\[PARTIE\] \[(\d+):(\d+\.\d+)\] \[\w+\] \[(\w+)\] (.*)$")
+COINCE = re.compile(rf"^coincé : (\S+) en {POINT}, voulait aller en {POINT}, joueur en (.+), contre (.+)$")
+DEGAGE = re.compile(rf"^dégagé : (\S+) en {POINT}, après ([\d.]+) s, (.+)$")
+CARTE = re.compile(r"^ouverte : (.+)$")
+
+
+class Blocage:
+    def __init__(self, partie, carte, temps, ennemi, ou, but, contre):
+        self.partie, self.carte, self.temps, self.ennemi = partie, carte, temps, ennemi
+        self.ou, self.but, self.contre = ou, but, contre
+        self.duree, self.fin = 1.0, "pas dégagé avant la fin"
+
+    @property
+    def sorte(self):
+        return self.ennemi.split("#")[0]
+
+
+def suite(fichier):
+    """Une longue partie continue dans partie_<date>_2.log, _3... : (nom commun, rang)."""
+    vu = PARTIE.match(fichier.stem)
+    return (vu[1], int(vu[2] or 1)) if vu else (fichier.stem, 1)
+
+
+def lignes(fichier):
+    """(secondes, catégorie, message) de chaque ligne de la partie, tous ses fichiers à la suite."""
+    morceaux = [f for f in fichier.parent.glob("*.log") if suite(f)[0] == suite(fichier)[0]]
+    for morceau in sorted(morceaux, key=suite):
+        with open(morceau, encoding="utf-8", errors="replace") as f:
+            for ligne in f:
+                vu = LIGNE.match(ligne.rstrip("\r\n"))
+                if vu:
+                    yield int(vu[1]) * 60 + float(vu[2]), vu[3], vu[4]
+
+
+def lire_blocages(fichiers):
+    blocages, cartes = [], {}
+    for fichier in fichiers:
+        carte, en_cours, changements = "?", {}, []
+        for temps, categorie, message in lignes(fichier):
+            ouverte = CARTE.match(message) if categorie == "carte" else None
+            if ouverte:
+                carte = ouverte[1]
+                changements.append((temps, carte))
+            if categorie != "ennemi":
+                continue
+            vu = COINCE.match(message)
+            if vu:
+                nombres = [float(n) for n in vu.groups()[1:7]]
+                en_cours[vu[1]] = Blocage(fichier.name, carte, temps, vu[1], nombres[:3], nombres[3:], vu[9])
+                blocages.append(en_cours[vu[1]])
+                continue
+            vu = DEGAGE.match(message)
+            if vu and vu[1] in en_cours:
+                blocage = en_cours.pop(vu[1])
+                blocage.duree, blocage.fin = float(vu[5]), vu[6]
+        cartes[fichier] = changements
+    return blocages, cartes
+
+
+def en_minutes(secondes):
+    return "%d:%04.1f" % (secondes // 60, secondes % 60)
+
+
+def compte(noms):
+    return ", ".join(nom if n == 1 else "%s ×%d" % (nom, n)
+                     for nom, n in collections.Counter(noms).most_common(4))
+
+
+def classement(blocages):
+    """Les cases, de celle qui fait perdre le plus de temps à celle qui en fait perdre le moins."""
+    cases = collections.defaultdict(list)
+    for b in blocages:
+        cases[b.carte, math.floor(b.ou[0] / CASE), math.floor(b.ou[2] / CASE)].append(b)
+    return sorted(cases.values(), key=lambda c: (-sum(b.duree for b in c), -len(c)))
+
+
+def commande_blocages(options):
+    blocages, _ = lire_blocages(options.fichiers)
+    if not blocages:
+        print("Aucun blocage noté.")
+        return
+    print("%d blocages, %.0f s perdues, dans %d partie(s). Cases de %d m.\n" % (
+        len(blocages), sum(b.duree for b in blocages), len(options.fichiers), CASE))
+    for rang, case in enumerate(classement(blocages)[:options.nombre], 1):
+        n = len(case)
+        milieu = [sum(b.ou[i] for b in case) / n for i in range(3)]
+        print("%2d. (%.1f, %.1f, %.1f) carte « %s » : %d blocage(s), %.1f s perdues" % (
+            rang, *milieu, case[0].carte, n, sum(b.duree for b in case)))
+        print("    contre : %s" % compte(q for b in case for q in b.contre.split(" + ")))
+        print("    qui    : %s" % compte(b.sorte for b in case))
+        print("    fin    : %s" % compte(b.fin for b in case))
+
+
+def releve_de(fichier):
+    return fichier.with_name(fichier.name.replace("partie_", "deplacements_")).with_suffix(".csv")
+
+
+def lire_trajets(fichier):
+    """{id: [(temps, x, y, z, état, veut avancer)]}, vide si le relevé était éteint."""
+    trajets, chemin = collections.defaultdict(list), releve_de(fichier)
+    if chemin.exists():
+        with open(chemin, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                try:
+                    trajets[r["id"]].append((float(r["temps"]), float(r["x"]), float(r["y"]),
+                                             float(r["z"]), r["etat"], r["veut_avancer"] == "1"))
+                except (TypeError, ValueError):
+                    pass  # ligne coupée par un arrêt brutal
+    return trajets
+
+
+def meme(numero, identifiant):
+    return identifiant == numero or identifiant.split("#")[-1] == numero.lstrip("#")
+
+
+def commande_trajet(options):
+    fichier = options.fichiers[0]
+    cherche = re.compile(r"#%s\b" % re.escape(options.numero.split("#")[-1]))
+    histoire = [(t, c, m) for t, c, m in lignes(fichier) if cherche.search(m)]
+    points = [(i, p) for i, liste in lire_trajets(fichier).items() if meme(options.numero, i) for p in liste]
+    if not histoire and not points:
+        print("Aucun ennemi n° %s dans %s." % (options.numero, fichier.name))
+        return
+    for temps, categorie, message in histoire:
+        print("%s [%s] %s" % (en_minutes(temps), categorie, message))
+    print("\n%d positions relevées :" % len(points))
+    for _, (temps, x, y, z, etat, veut) in points:
+        print("%s (%.1f, %.1f, %.1f) %s%s" % (en_minutes(temps), x, y, z, etat, ", avance" if veut else ""))
+
+
+def carte_a(changements, temps):
+    carte = "?"
+    for debut, nom in changements:
+        if debut <= temps:
+            carte = nom
+    return carte
+
+
+def morceaux(points):
+    """Coupe un trajet là où il saute : réapparition, ennemi ramené, autre carte."""
+    morceau = []
+    for p in points:
+        if morceau and (math.dist(p[1:4], morceau[-1][1:4]) > 40.0 or p[0] - morceau[-1][0] > 30.0):
+            yield morceau
+            morceau = []
+        morceau.append(p)
+    if morceau:
+        yield morceau
+
+
+def commande_image(options):
+    fichier = options.fichiers[0]
+    blocages, cartes = lire_blocages([fichier])
+    trajets = lire_trajets(fichier)
+    noms = [nom for _, nom in cartes[fichier]] or ["?"]
+    for carte in dict.fromkeys(noms):
+        traits, tous = [], []
+        for ident, points in trajets.items():
+            if options.ennemi and ident != "joueur" and not meme(options.ennemi, ident):
+                continue
+            ici = [p for p in points if carte_a(cartes[fichier], p[0]) == carte]
+            teinte = "#222" if ident == "joueur" else "hsl(%d 70%% 45%%)" % (hash_stable(ident) % 360)
+            for m in morceaux(ici):
+                tous += [(p[1], p[3]) for p in m]
+                traits.append('<polyline points="%s" stroke="%s"%s><title>%s, %s à %s</title></polyline>' % (
+                    " ".join("%.1f,%.1f" % (p[1], p[3]) for p in m), teinte,
+                    ' class="joueur"' if ident == "joueur" else "",
+                    html.escape(ident), en_minutes(m[0][0]), en_minutes(m[-1][0])))
+        points = [b for b in blocages if b.carte == carte
+                  and (not options.ennemi or meme(options.ennemi, b.ennemi))]
+        tous += [(b.ou[0], b.ou[2]) for b in points]
+        if not tous:
+            continue
+        for b in points:
+            traits.append('<circle cx="%.1f" cy="%.1f" r="%.2f"><title>%s</title></circle>' % (
+                b.ou[0], b.ou[2], 0.5 + min(math.sqrt(b.duree) * 0.3, 3.0),
+                html.escape("%s à %s : %.1f s contre %s, %s" % (
+                    b.ennemi, en_minutes(b.temps), b.duree, b.contre, b.fin))))
+        sortie = pathlib.Path(options.sortie or fichier.with_suffix(".svg").name)
+        if len(set(noms)) > 1:
+            sortie = sortie.with_name("%s_%s%s" % (sortie.stem, re.sub(r"\W", "_", carte), sortie.suffix))
+        ecrire_svg(sortie, carte, traits, tous, len(points))
+        print("%s : %d trajets, %d blocages" % (sortie, len(traits) - len(points), len(points)))
+
+
+def hash_stable(texte):
+    return sum(ord(c) * (i + 1) * 37 for i, c in enumerate(texte))
+
+
+def ecrire_svg(sortie, carte, traits, tous, nombre):
+    """x vers l'est, z vers le sud : le nord est en haut, comme sur la carte du jeu."""
+    marge = 8.0
+    gauche, droite = min(p[0] for p in tous) - marge, max(p[0] for p in tous) + marge
+    haut, bas = min(p[1] for p in tous) - marge, max(p[1] for p in tous) + marge
+    largeur, hauteur = droite - gauche, bas - haut
+    cote = max(largeur, hauteur)
+    trait, pixels = cote / 500.0, 1400.0 / cote  # se voit pareil sur une cour et sur toute la carte
+    pas = 10 if cote < 150 else 50
+    grille = ["<path d='M%d %.1fV%.1f'/><text x='%d' y='%.1f'>x %d</text>" % (x, haut, bas, x, haut + 7 * trait, x)
+              for x in range(math.ceil(gauche / pas) * pas, int(droite) + 1, pas)]
+    grille += ["<path d='M%.1f %dH%.1f'/><text x='%.1f' y='%d'>z %d</text>" % (gauche, z, droite, gauche + 1, z, z)
+               for z in range(math.ceil(haut / pas) * pas, int(bas) + 1, pas)]
+    sortie.write_text("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="%.1f %.1f %.1f %.1f" width="%d" height="%d">
+<style>svg{background:#f4f1e8}path{stroke:#bbb;stroke-width:%.2f}text{font:%.1fpx sans-serif;fill:#666}
+polyline{fill:none;stroke-width:%.2f}circle{fill:#d00;fill-opacity:.45;stroke:#900;stroke-width:%.2f}
+.joueur{stroke-dasharray:%.1f}</style>
+<title>%s : %d blocages (ronds rouges, plus gros = plus longs), joueur en pointillé</title>
+%s
+%s
+</svg>
+""" % (gauche, haut, largeur, hauteur, largeur * pixels, hauteur * pixels,
+       trait * 0.4, trait * 6, trait * 1.5, trait, trait * 4, html.escape(carte), nombre, "\n".join(grille), "\n".join(traits)),
+                      encoding="utf-8")
+
+
+def trouver(chemin):
+    chemin = pathlib.Path(chemin)
+    if chemin.is_dir():
+        parties = sorted(chemin.glob("partie_*.log"), key=suite)
+        if not parties:
+            sys.exit("Aucun fichier partie_*.log dans %s" % chemin)
+        chemin = parties[-1]
+    if not chemin.exists():
+        sys.exit("Fichier introuvable : %s" % chemin)
+    return chemin.with_name(suite(chemin)[0] + chemin.suffix)  # le premier de cette partie
+
+
+def main(arguments=None):
+    analyse = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commandes = analyse.add_subparsers(dest="commande", required=True)
+    b = commandes.add_parser("blocages", help="le classement des endroits où ils se coincent")
+    b.add_argument("fichiers", nargs="+")
+    b.add_argument("--nombre", type=int, default=20, help="combien d'endroits (20)")
+    t = commandes.add_parser("trajet", help="l'histoire et les positions d'un ennemi")
+    t.add_argument("numero", help="37, ou squelette_guerrier#37")
+    t.add_argument("fichiers", nargs=1)
+    i = commandes.add_parser("image", help="la vue de dessus")
+    i.add_argument("fichiers", nargs=1)
+    i.add_argument("--ennemi", help="un seul ennemi, par son numéro")
+    i.add_argument("--sortie", help="nom de l'image (par défaut, celui de la partie, ici)")
+    options = analyse.parse_args(arguments)
+    options.fichiers = list(dict.fromkeys(trouver(f) for f in options.fichiers))
+    {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image}[options.commande](options)
+
+
+if __name__ == "__main__":
+    main()
