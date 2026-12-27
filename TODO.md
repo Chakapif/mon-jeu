@@ -33,7 +33,6 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Collisions du château ajustées aux murs (#86)
 - [ ] Tout perdre à la mort (#7)
 - [ ] Coffres, arme légendaire, lingot et piles de potions (#9, #12)
-- [ ] Musique de combat (#64)
 
 ### Plus tard
 
