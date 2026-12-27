@@ -118,10 +118,12 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 	var arrive := false
 	var outre := 0
 	var passe := false
-	while images < DELAI_MAX_S * 60:
+	var attaques := 0  # images passées à attaquer de loin : ce n'est pas du chemin
+	while images - attaques < DELAI_MAX_S * 60 and images < 2 * DELAI_MAX_S * 60:
 		_personnage.invulnerable = true
 		await physics_frame
 		images += 1
+		attaques += int(_boss.phase != _boss.Phase.PAUSE)
 		if _boss._dernier_releve != releve:
 			releve = _boss._dernier_releve
 			retenu += 1
@@ -141,8 +143,8 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 			pire = maxf(pire, immobile)
 	_verifier(arrive and pire <= BLOCAGE_MAX_S and haut <= HAUTEUR_MAX and retenu <= 1
 		and (outre == 0 or mal_parti),
-		"%s, (%.0f, %.0f) depuis (%.0f, %.0f) : %s en %.1f s, pire blocage %.1f s, reste %.1f m, au plus %.1f m du sol, retenu %d fois, passé outre %d fois" % [
-		nom, cible.x, cible.z, depart.x, depart.z, "au contact" if arrive else "PAS arrivé", images / 60.0, pire,
+		"%s, (%.0f, %.0f) depuis (%.0f, %.0f) : %s en %.1f s dont %.1f à attaquer, pire blocage %.1f s, reste %.1f m, au plus %.1f m du sol, retenu %d fois, passé outre %d fois" % [
+		nom, cible.x, cible.z, depart.x, depart.z, "au contact" if arrive else "PAS arrivé", images / 60.0, attaques / 60.0, pire,
 		_boss.distance_bord(_joueur.global_position), haut, retenu, outre])
 
 

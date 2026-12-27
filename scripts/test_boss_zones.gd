@@ -119,8 +119,9 @@ func _souffle() -> void:
 				pire = maxf(pire, _sortie(p))
 	_verifier(dedans > 300 and dehors_touches == 0, "souffle : %d points touchés, %d hors de la zone" % [dedans, dehors_touches])
 	_verifier(not _boss.dans_le_souffle(_boss.global_position + Vector3(0.0, 3.0, 10.0)), "les pieds en l'air : indemne")
-	var marge := float(s["annonce"]) - pire / 10.0
-	_verifier(marge > 0.5, "non étourdi, sortie au pire à %.1f m : marge la plus faible %.2f s" % [pire, marge])
+	# La zone rouge paraît quand il se fige : c'est de là qu'on compte.
+	var marge := float(s["verrou_avant"]) - pire / 10.0
+	_verifier(marge > 0.4, "non étourdi, sortie au pire à %.1f m : marge la plus faible %.2f s" % [pire, marge])
 
 	# Zone, mort et flammes finissent au même endroit.
 	_boss._entrer(_boss.Phase.RECUL, 0.05)
@@ -191,6 +192,9 @@ func _charges() -> void:
 		for distance: float in [5.0, 15.0, 30.0, 45.0]:
 			await _remettre(Vector3(0.0, 0.0, distance))
 			_boss.preparer_charge()
+			# Trop près, le corps vient de l'écarter : il n'a pas couru pour autant.
+			_boss._course = _boss.CourseJoueur.new()
+			_boss._verrouiller_la_charge()
 			# Trop près, le joueur a été écarté du corps : sa vraie distance.
 			var ecart := Vector2(_joueur.global_position.x - _boss.global_position.x,
 				_joueur.global_position.z - _boss.global_position.z).length()

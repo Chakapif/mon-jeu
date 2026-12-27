@@ -225,6 +225,9 @@
        },
        "duree_etourdi": {
         "type": "number"
+       },
+       "portee_max_m": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
@@ -250,6 +253,12 @@
         "type": "number"
        },
        "marge_joueur": {
+        "type": "number"
+       },
+       "verrou_avant": {
+        "type": "number"
+       },
+       "annonce_etourdi": {
         "type": "number"
        }
       },
@@ -414,6 +423,76 @@
      },
      "corps_arriere": {
       "type": "number"
+     },
+     "souffle_long": {
+      "type": "object",
+      "properties": {
+       "annonce": {
+        "type": "number"
+       },
+       "portee": {
+        "type": "number"
+       },
+       "demi_angle": {
+        "type": "number"
+       },
+       "duree": {
+        "type": "number"
+       },
+       "marge_joueur": {
+        "type": "number"
+       },
+       "verrou_avant": {
+        "type": "number"
+       },
+       "annonce_etourdi": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce",
+       "portee",
+       "demi_angle",
+       "duree",
+       "verrou_avant"
+      ]
+     },
+     "visee": {
+      "type": "object",
+      "properties": {
+       "lissage_s": {
+        "type": "number"
+       },
+       "avance_max_m": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "lissage_s",
+       "avance_max_m"
+      ]
+     },
+     "loin": {
+      "type": "object",
+      "properties": {
+       "au_dela_m": {
+        "type": "number"
+       },
+       "pendant_s": {
+        "type": "number"
+       },
+       "pause": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "au_dela_m",
+       "pendant_s",
+       "pause"
+      ]
      }
     },
     "additionalProperties": false,

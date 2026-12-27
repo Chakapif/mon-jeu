@@ -42,6 +42,7 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const CourseJoueur := preload("res://scripts/course_joueur.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
@@ -61,6 +62,8 @@ const ECART_DROIT := 0.7   # m : un chemin qui s'écarte moins que ça est droit
 const HORS_CARTE := 4.0    # m de dénivelé avec sa carte : elle ne vaut pas ici
 const BLOQUE_S := 1.2      # sans avancer d'un pas : il est coincé
 const SANS_CHOC_S := 1.5   # il passe alors outre, sans quitter son chemin
+const FLAMME_EN_ROUTE := 0.25  # s entre le souffle et la flamme sur le joueur
+const PART_DU_SOUFFLE := 0.8   # il souffle si le joueur est dans cette part de sa portée
 
 ## Sa ronde (positions dans le monde), donnée par la scène qui le pose. Vide :
 ## il reste à sa place.
@@ -103,12 +106,24 @@ var _depuis_repere := 0.0
 var _sans_choc := 0.0     # secondes restantes à passer outre
 ## Pendant un évènement : il poursuit le joueur où qu'il soit, sans abandonner.
 var traque := false
+var _souffle := {}        # le souffle en cours : "souffle" ou "souffle_long"
+var _verrouille := true   # charge ou souffle : la direction ne change plus
+var _a_touche := false    # l'attaque en cours a déjà touché
+var _derniere := ""       # la dernière grosse attaque : jamais deux fois de suite
+var _loin_depuis := 0.0   # secondes que le joueur passe hors de portée
+var _course: CourseJoueur  # pour viser là où il sera
+
+## Une grosse attaque vient de toucher ou de rater : une fois par attaque (une
+## fois par météorite).
+signal attaque_jugee(type: String, touche: bool)
 
 
 func _ready() -> void:
 	add_to_group("boss")
 	super()
 	reglages = donnees["boss"]
+	_souffle = reglages["souffle"]
+	_course = CourseJoueur.new(float(reglages.get("visee", {}).get("lissage_s", 1.0)))
 	rayon_corps = reglages["rayon_corps"]
 	hauteur_visee = reglages["hauteur"]
 	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, reglages["niveau_eau"])
@@ -221,6 +236,8 @@ func _physics_process(delta: float) -> void:
 	if _joueur != null:
 		distance = Bulle.distance_a_plat(global_position, _joueur.global_position)
 	lecteur.active = traque or distance <= Bulle.RAYON_ENTREE_ENNEMIS
+	if _joueur != null:
+		_course.suivre(_joueur.global_position, delta)
 	var avant_le_pas := global_position
 	if etat == Etat.ATTAQUE:
 		_combattre(delta, distance)
@@ -706,7 +723,7 @@ func _entrer(nouvelle: Phase, duree: float) -> void:
 
 func _pause() -> void:
 	_annuler_attaque()
-	_entrer(Phase.PAUSE, reglages["pause_enerve" if enerve else "pause"])
+	_entrer(Phase.PAUSE, _duree_de_pause())
 	_geste("attente")
 
 
@@ -720,7 +737,7 @@ func _combattre(delta: float, distance: float) -> void:
 		oublier_joueur()
 		return
 	temps -= delta
-	var vers_joueur := _joueur.global_position - global_position
+	_reagir_a_la_distance(delta)
 	match phase:
 		Phase.PAUSE:
 			_poursuivre(delta)
@@ -730,19 +747,27 @@ func _combattre(delta: float, distance: float) -> void:
 			if temps <= 0.0:
 				_frapper_le_sol()
 		Phase.RECUL:
+			if not _verrouille:
+				_tourner_vers(_viser(temps + FLAMME_EN_ROUTE) - global_position, delta)
+				if temps <= float(_souffle["verrou_avant"]):
+					_verrouiller_le_souffle()
 			if temps <= 0.0:
 				_cracher()
 		Phase.SOUFFLE:
 			# La fin d'abord : un joueur protégé, dans le feu, le ferait souffler sans fin.
 			if temps <= 0.0:
-				_noter_attaque("souffle", false)
+				if not _a_touche:
+					_noter_attaque("souffle", false)
 				_pause()
-			elif dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
-				if _tuer_le_joueur():
-					_noter_attaque("souffle", true)
+			elif dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position) \
+					and _tuer_le_joueur() and not _a_touche:
+				_a_touche = true
+				_noter_attaque("souffle", true)
 		Phase.BALANCE:
-			if temps > float(reglages["charge"]["verrou_avant"]):
-				_tourner_vers(vers_joueur, delta)
+			if not _verrouille:
+				_tourner_vers(_viser(_delai_de_charge()) - global_position, delta)
+				if temps <= float(reglages["charge"]["verrou_avant"]):
+					_verrouiller_la_charge()
 			if temps <= 0.0:
 				_charger()
 		Phase.CHARGE:
@@ -756,8 +781,42 @@ func _combattre(delta: float, distance: float) -> void:
 				_pause()
 
 
+func _duree_de_pause() -> float:
+	var duree := float(reglages["pause_enerve" if enerve else "pause"])
+	return minf(duree, float(reglages["loin"]["pause"])) if _reste_loin() else duree
+
+
+# --- Viser ----------------------------------------------------------------------
+
+## Où sera le joueur dans [param dans] secondes s'il court tout droit. Sans
+## « visee » dans les données : là où il est.
+func _viser(dans: float) -> Vector3:
+	return _joueur.global_position \
+			+ _course.avance(dans, float(reglages.get("visee", {}).get("avance_max_m", 0.0)))
+
+
+# Vrai si le joueur se tient hors de portée depuis trop longtemps (« loin »).
+func _reste_loin() -> bool:
+	return reglages.has("loin") and _loin_depuis >= float(reglages["loin"]["pendant_s"])
+
+
+func _reagir_a_la_distance(delta: float) -> void:
+	if not reglages.has("loin"):
+		return
+	var loin: Dictionary = reglages["loin"]
+	_loin_depuis = _loin_depuis + delta \
+			if distance_bord(_joueur.global_position) > float(loin["au_dela_m"]) else 0.0
+	if phase == Phase.PAUSE and _reste_loin():
+		temps = minf(temps, float(loin["pause"]))
+
+
+# --- Les attaques ---------------------------------------------------------------
+
 func _choisir_attaque(distance: float) -> void:
 	if _salve.prendre_la_place():
+		return
+	if reglages.has("souffle_long"):
+		_choisir_selon_la_distance(distance)
 		return
 	var portee := float(reglages["souffle"]["portee"])
 	if (_combos >= int(reglages["enchainements_avant_charge"]) or distance > portee) and _voie_libre():
@@ -766,6 +825,39 @@ func _choisir_attaque(distance: float) -> void:
 		preparer_coup_de_pied()
 	else:  # rien à tenter d'ici : il continue de s'approcher
 		_entrer(Phase.PAUSE, reglages["pause_enerve" if enerve else "pause"])
+
+
+# Au contact, le coup de pied. Plus loin, seulement ce qui porte jusqu'au joueur,
+# et pas deux fois de suite la même attaque.
+func _choisir_selon_la_distance(distance: float) -> void:
+	var possibles: Array[String] = []
+	var vu := _perche or _voit_le_joueur()
+	var trop_de_pied := _combos >= int(reglages["enchainements_avant_charge"])
+	if distance_bord(_joueur.global_position) <= float(reglages["pied"]["portee_max_m"]) and not trop_de_pied:
+		possibles.append("pied")
+	else:
+		# Perché, le joueur ne va nulle part : toute la portée sert.
+		if vu and distance <= float(reglages["souffle"]["portee"]) * (1.0 if _perche else PART_DU_SOUFFLE):
+			possibles.append("souffle")
+		if _voie_libre():
+			possibles.append("charge")
+		if vu and not _perche and distance <= float(reglages["souffle_long"]["portee"]) * PART_DU_SOUFFLE:
+			possibles.append("souffle_long")
+		if trop_de_pied and "charge" in possibles:
+			possibles = ["charge"]
+	if possibles.is_empty():  # rien à tenter d'ici : il continue de s'approcher
+		_entrer(Phase.PAUSE, _duree_de_pause())
+		return
+	var autres := possibles.filter(func(a: String) -> bool: return a != _derniere)
+	_derniere = (possibles if autres.is_empty() else autres)[0]
+	match _derniere:
+		"pied":
+			preparer_coup_de_pied()
+		"charge":
+			preparer_charge()
+		_:
+			_combos = 0
+			preparer_souffle(_derniere)
 
 
 func preparer_coup_de_pied() -> void:
@@ -787,17 +879,33 @@ func _frapper_le_sol() -> void:
 	if touche:
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
 		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
-	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.
-	var souffle: Dictionary = reglages["souffle"]
-	_entrer(Phase.RECUL, souffle["annonce"])
-	_zone = Effets.cone(self, avant(), souffle["portee"], souffle["demi_angle"], Color(1.0, 0.3, 0.05, 0.4))
-	_geste("recul_tete", souffle["annonce"])
+	preparer_souffle("souffle", touche)
+
+
+## La tête recule : il suit le joueur des yeux, puis se fige « verrou_avant »
+## secondes avant de cracher, et la zone rouge paraît. Sur un joueur étourdi, ou
+## sans « verrou_avant » dans les données, il est figé dès le début.
+func preparer_souffle(cle := "souffle", etourdi := false) -> void:
+	_annuler_attaque()
+	_souffle = reglages[cle]
+	var annonce := float(_souffle.get("annonce_etourdi", _souffle["annonce"]) if etourdi else _souffle["annonce"])
+	_entrer(Phase.RECUL, annonce)
+	_geste("recul_tete", annonce)
+	_verrouille = false
+	if etourdi or not _souffle.has("verrou_avant"):
+		_verrouiller_le_souffle()
+
+
+func _verrouiller_le_souffle() -> void:
+	_verrouille = true
+	_zone = Effets.cone(self, avant(), _souffle["portee"], _souffle["demi_angle"], Color(1.0, 0.3, 0.05, 0.4))
 
 
 # La zone rouge reste au sol jusqu'à la fin du souffle (voir _pause).
 func _cracher() -> void:
 	velocity = Vector3.ZERO
-	var souffle: Dictionary = reglages["souffle"]
+	_a_touche = false
+	var souffle := _souffle
 	_entrer(Phase.SOUFFLE, souffle["duree"])
 	_geste("crache")
 	# Les flammes finissent au bout de la zone, pas au-delà (0,5 m : leur taille).
@@ -838,7 +946,7 @@ func dans_le_coup_de_pied(point: Vector3) -> bool:
 ## La même forme que la zone rouge : le secteur compté depuis son centre, arrêté
 ## par les murs, avec une petite marge en faveur du joueur. Les pieds comptent.
 func dans_le_souffle(point: Vector3) -> bool:
-	var souffle: Dictionary = reglages["souffle"]
+	var souffle := _souffle
 	var marge: float = souffle.get("marge_joueur", 0.0)
 	var vers := Vector2(point.x - global_position.x, point.z - global_position.z)
 	var devant := Vector2(avant().x, avant().z)
@@ -859,7 +967,7 @@ func dans_le_souffle(point: Vector3) -> bool:
 
 # Les flammes partent de la gueule : le bout de la zone n'est atteint qu'après.
 func _flamme_arrivee(point: Vector3) -> bool:
-	var souffle: Dictionary = reglages["souffle"]
+	var souffle := _souffle
 	var sortie := float(souffle["duree"]) - temps
 	var debut := _avance_gueule()
 	var loin := Bulle.distance_a_plat(global_position, point)
@@ -876,18 +984,37 @@ func preparer_charge() -> void:
 	var charge: Dictionary = reglages["charge"]
 	_entrer(Phase.BALANCE, charge["annonce"])
 	_tourner_vers(_joueur.global_position - global_position)
-	# Jusqu'un peu après le joueur, et pas plus : le couloir a cette longueur.
-	# Sans "depassement" dans les données, la course est de longueur fixe.
+	_geste("balance_tete", charge["annonce"])
+	_verrouille = false
+	if float(charge["verrou_avant"]) >= float(charge["annonce"]):
+		_verrouiller_la_charge()
+
+
+# Il ne tourne plus : le couloir rouge paraît, jusqu'un peu après là où sera le
+# joueur, et pas plus loin. Sans "depassement" dans les données, la course est de
+# longueur fixe.
+func _verrouiller_la_charge() -> void:
+	_verrouille = true
+	var charge: Dictionary = reglages["charge"]
 	var voulue: float = charge["distance"]
 	if charge.has("depassement"):
 		voulue = maxf(float(charge.get("distance_min", 0.0)),
-			Bulle.distance_a_plat(global_position, _joueur.global_position) + float(charge["depassement"]))
+			Bulle.distance_a_plat(global_position, _viser(_delai_de_charge())) + float(charge["depassement"]))
 	_longueur = _course_libre(voulue)
-	if float(charge["verrou_avant"]) >= float(charge["annonce"]):
-		var museau := _avant_du_corps()
-		_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
-			Color(0.9, 0.1, 0.1, 0.35), Effets.RECHERCHE_SOL, museau)
-	_geste("balance_tete", charge["annonce"])
+	var museau := _avant_du_corps()
+	_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
+		Color(0.9, 0.1, 0.1, 0.35), Effets.RECHERCHE_SOL, museau)
+
+
+# Secondes avant que son museau atteigne le joueur, qui court pendant ce temps.
+func _delai_de_charge() -> float:
+	var charge: Dictionary = reglages["charge"]
+	var allure := vitesse * float(charge["multiple_vitesse"])
+	var attente := maxf(temps, 0.0) + float(charge.get("acceleration_s", 0.0)) / 2.0
+	var course := 0.0
+	for i in 4:
+		course = maxf(Bulle.distance_a_plat(global_position, _viser(attente + course)) - _avant_du_corps(), 0.0) / allure
+	return attente + course
 
 
 # La course est écourtée avant l'eau, l'escalier ou un mur.
@@ -922,6 +1049,7 @@ func _charger() -> void:
 	_entrer(Phase.CHARGE, 0.0)
 	_parcouru = 0.0
 	_elan = 0.0
+	_a_touche = false
 	_geste("charge")
 	_son("charge")
 
@@ -952,17 +1080,20 @@ func _foncer(delta: float) -> void:
 	var le_long := vers.dot(devant)  # depuis son centre avant ce pas
 	if le_long >= museau - 0.01 and le_long <= museau + avance \
 			and absf(devant.cross(vers)) <= _demi_couloir() \
-			and absf(_joueur.global_position.y - global_position.y) < hauteur_visee:
-		if _tuer_le_joueur():
-			_noter_attaque("charge", true)
-		return
+			and absf(_joueur.global_position.y - global_position.y) < hauteur_visee \
+			and _tuer_le_joueur() and not _a_touche:
+		_a_touche = true
+		_noter_attaque("charge", true)
+	if phase != Phase.CHARGE or etat != Etat.ATTAQUE:
+		return  # le joueur est mort : retour au calme
 	# Un mur, un arbre, un rocher : il n'avance presque plus.
 	if _parcouru >= _longueur - 0.05 or avance < allure * delta * 0.4:
 		_finir_charge()
 
 
 func _finir_charge() -> void:
-	_noter_attaque("charge", false)
+	if not _a_touche:
+		_noter_attaque("charge", false)
 	_annuler_attaque()
 	var souffle_court := float(reglages["charge"]["essoufflement"])
 	# En traque, jamais immobile plus de 2 s.
@@ -1000,6 +1131,7 @@ func _journal(message: String) -> void:
 
 
 func _noter_attaque(type: String, touche: bool) -> void:
+	attaque_jugee.emit(type, touche)
 	var ou := ""
 	if touche and _joueur != null and _joueur.is_inside_tree():
 		var p := _joueur.global_position

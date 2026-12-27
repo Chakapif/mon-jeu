@@ -94,7 +94,7 @@ func _tout() -> void:
 		_joueur.global_position = _devant(1.0)
 		await physics_frame
 		images += 1
-	var prevu: float = _boss.reglages["pied"]["annonce"] + _boss.reglages["souffle"]["annonce"]
+	var prevu: float = _boss.reglages["pied"]["annonce"] + _boss.reglages["souffle"]["annonce_etourdi"]
 	_verifier(absf(images / 60.0 - prevu) < 0.15, "le souffle n'est pas retardé (%.2f s pour %.2f)" % [images / 60.0, prevu])
 
 	# Deux minutes au contact, toutes attaques comprises ; le joueur passe
