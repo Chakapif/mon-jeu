@@ -201,8 +201,7 @@ plutôt que de dépendre d'un `timeout` externe.
 ## Noter un évènement du joueur dans le fichier de partie
 
 Tout ce qui arrive au joueur laisse une ligne `[INFO]` dans `partie_*.log`, sur
-les deux cartes. Un nouvel évènement (jeter un objet, le coffre personnel, la
-forge...) s'ajoute en une ligne, là où il réussit :
+les deux cartes. Un nouvel évènement (la forge...) s'ajoute en une ligne, là où il réussit :
 
 ```gdscript
 get_node("/root/Debug").noter_objet("jeté", cle, quantite)
@@ -217,7 +216,7 @@ ces appels ne font rien.
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, position, d'où il vient), coincé, dégagé, mort (position, ce qui l'a tué) |
-| `[butin]` | ramassé (sur qui, où), reçu, coupé (bois), bu, équipé, retiré, perdu |
+| `[butin]` | ramassé (sur qui ou au sol, où), reçu, coupé (bois), bu, équipé, retiré, jeté (où), rangé et repris (coffre personnel), perdu |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
