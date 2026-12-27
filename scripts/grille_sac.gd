@@ -6,8 +6,8 @@ extends GridContainer
 ##     var grille = preload("res://scripts/grille_sac.gd").new()
 ##     grille.afficher(fournisseur.obtenir_inventaire(), 24)
 ##     grille.utilise.connect(...)  # clic droit sur un objet, avec sa clé
-## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail} (les
-## quatre derniers facultatifs), {} pour une case vide.
+## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge}
+## (les cinq derniers facultatifs), {} pour une case vide.
 ##
 ## RANGER À LA SOURIS : donner l'Inventaire montré à relier(), et afficher ses
 ## cases() dans l'ordre. Une case se glisse alors sur une autre, de cette grille
@@ -100,6 +100,7 @@ static func case_icone(objet: Dictionary) -> TextureRect:
 	if not objet.is_empty():
 		icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
 		icone.self_modulate = icone.couleur
+		icone.recharge = objet.get("recharge", Callable())
 	return icone
 
 
