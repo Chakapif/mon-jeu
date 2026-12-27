@@ -59,6 +59,7 @@
 		"musique_exploration": {"fichiers": ["res://assets/musiques/exploration/exploration_theme.ogg"], "bus": "Musique", "volume_db": -6, "continue": true},
 		"musique_combat": {"fichiers": ["res://assets/musiques/combat/battle_theme_boucle.ogg"], "bus": "Musique", "volume_db": -6},
 		"ambiance_foret": {"fichiers": ["res://assets/musiques/foret/foret.mp3"], "bus": "Ambiance", "volume_db": -10},
+		"cascade_boucle": {"fichiers": ["res://assets/musiques/riviere/riviere.mp3"], "bus": "Ambiance", "volume_db": -2, "ton": 1.25, "portee": 65},
 		"ambiance_eau": {"fichiers": ["res://assets/musiques/riviere/riviere.mp3"], "bus": "Ambiance", "volume_db": -6}
 	}
 }
