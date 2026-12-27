@@ -4,6 +4,7 @@
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,
+	"suivi_quetes": false,
 	"butin_a_niveau": false,
 	"clic_gauche_cible": false,
 	"tout_perdu_a_la_mort": false,
@@ -22,5 +23,6 @@
 	"eclats_os": false,
 	"barre_objets": false,
 	"animations_vivantes": false,
-	"impact": false
+	"impact": false,
+	"curseur": false
 }

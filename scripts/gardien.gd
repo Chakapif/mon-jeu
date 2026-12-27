@@ -26,6 +26,8 @@ var annonce := 0.0     ## temps restant avant l'impact
 
 var _attente := 0.5  # la première attaque vient vite : le combat est court
 var _depart_du_bond := Vector3.ZERO
+var _frappe := false  # le geste de l'attaque annoncée est parti
+var _flammes: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -111,7 +113,8 @@ func attaquer() -> bool:
 	annonce = float(reglage["annonce_s"])
 	_depart_du_bond = global_position
 	_regarder(devant)
-	_jouer(anim_attaque, true)
+	_frappe = false
+	_jouer(anim_repos)
 	return true
 
 
@@ -190,6 +193,10 @@ func _dessiner(zone: Dictionary) -> void:
 
 func _preparer_l_impact(delta: float) -> void:
 	annonce -= delta
+	# Le geste finit avec l'annonce : le coup se voit quand il touche.
+	if not _frappe and annonce <= _duree_du_geste(anim_attaque):
+		_frappe = true
+		_jouer(anim_attaque, true)
 	if reglage["attaque"] == "saut" and annonce < BOND:
 		var centre: Vector3 = zones[0]["centre"]
 		var arrivee := _ramener(centre + (_depart_du_bond - centre).limit_length(1.2))
@@ -241,9 +248,21 @@ func oublier_joueur() -> void:
 	_annuler()
 
 
+func _duree_du_geste(nom: String) -> float:
+	var clip := bibliotheque_animations + "/" + nom
+	return lecteur.get_animation(clip).length if lecteur.has_animation(clip) else 0.0
+
+
 func _mourir() -> void:
 	_annuler()
 	super()
+	if reglage.has("mort_s"):
+		lecteur.speed_scale = _duree_du_geste(anim_mort) / float(reglage["mort_s"])
+	for flamme in _flammes:
+		(flamme.get_node("Particules") as CPUParticles3D).emitting = false
+		var fin := flamme.create_tween()
+		fin.tween_property(flamme, "scale", Vector3.ONE * 0.01, 0.4)
+		fin.tween_callback(flamme.queue_free)
 
 
 # Toujours un équipement, comme les autres boss, en plus modeste.
@@ -286,3 +305,4 @@ func _enflammer(teinte: Color, taille: float) -> void:
 		add_child(flamme)
 		flamme.position = Vector3(0.7, taille * (0.35 + 0.25 * i), 0.0).rotated(Vector3.UP, i * TAU / 3.0)
 		flamme.scale = Vector3.ONE * 1.5
+		_flammes.append(flamme)
