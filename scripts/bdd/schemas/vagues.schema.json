@@ -1,0 +1,85 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "vagues",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"ennemis",
+		"ennemi_rapide",
+		"premiere_vague",
+		"par_vague",
+		"vague_des_rapides",
+		"part_rapides",
+		"facteur_rapide",
+		"delai_premiere",
+		"delai_vagues",
+		"soin_entre_vagues",
+		"distance_arrivee",
+		"distance_semee",
+		"delai_retour",
+		"maximum_vivants"
+	],
+	"properties": {
+		"_": {
+			"type": "string"
+		},
+		"ennemis": {
+			"type": "array",
+			"minItems": 1,
+			"items": {
+				"type": "string"
+			}
+		},
+		"ennemi_rapide": {
+			"type": "string"
+		},
+		"premiere_vague": {
+			"type": "number",
+			"minimum": 1
+		},
+		"par_vague": {
+			"type": "number",
+			"minimum": 0
+		},
+		"vague_des_rapides": {
+			"type": "number",
+			"minimum": 1
+		},
+		"part_rapides": {
+			"type": "number",
+			"minimum": 0
+		},
+		"facteur_rapide": {
+			"type": "number",
+			"minimum": 1
+		},
+		"delai_premiere": {
+			"type": "number",
+			"minimum": 0
+		},
+		"delai_vagues": {
+			"type": "number",
+			"minimum": 0
+		},
+		"soin_entre_vagues": {
+			"type": "number",
+			"minimum": 0
+		},
+		"distance_arrivee": {
+			"type": "number",
+			"minimum": 2
+		},
+		"distance_semee": {
+			"type": "number",
+			"minimum": 5
+		},
+		"delai_retour": {
+			"type": "number",
+			"minimum": 0
+		},
+		"maximum_vivants": {
+			"type": "number",
+			"minimum": 1
+		}
+	}
+}

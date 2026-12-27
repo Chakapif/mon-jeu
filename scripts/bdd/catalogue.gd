@@ -51,6 +51,7 @@ const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
+const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
@@ -76,6 +77,7 @@ static var _quetes: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _charge: bool = false
 static var _butin: Dictionary = {}
+static var _vagues: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
@@ -112,6 +114,7 @@ static func _assurer_chargement() -> void:
 	for r in _lire_json(CHEMIN_RARETES):
 		_raretes[r.id] = r
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
+	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
@@ -243,6 +246,11 @@ static func obtenir_objet(id: String) -> Dictionary:
 static func reglages_butin() -> Dictionary:
 	_assurer_chargement()
 	return _butin
+
+
+static func reglages_vagues() -> Dictionary:
+	_assurer_chargement()
+	return _vagues
 
 
 static func lister_objets() -> Array:
