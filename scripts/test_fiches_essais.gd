@@ -10,7 +10,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const SANS_FICHE := ["PanneauEssais"]
 const COPIE := "user://passage_au_jeu/"
 ## Défaut connu, à retirer de cette liste dès qu'il est corrigé.
-const A_CORRIGER := ["res://scripts/dragon.gd"]
+const A_CORRIGER := []
 
 var _echecs := 0
 
