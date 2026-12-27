@@ -84,6 +84,9 @@ var _volait := false
 var _depart_chute := Transform3D.IDENTITY
 ## Tenu par un évènement : ni soin, ni retour après sa mort.
 var sans_soin := false
+## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
+## s'arrête au palier du sol, et ce vol n'est pas compté.
+var vol_compte := true
 var _sol_chute := Vector3.ZERO
 var _fin_du_corps := 0.0   ## en secondes depuis la mort ; INF : une fois fouillé
 
@@ -146,7 +149,7 @@ func _vol() -> Node:
 ## jusqu'à ce qu'il touche le sol.
 func en_vol_de_combat() -> bool:
 	var vol := _vol()
-	if vol == null:
+	if vol == null or not vol_compte:
 		return false
 	if vol.has_method("attaques_permises"):
 		return vol.attaques_permises()
@@ -190,7 +193,7 @@ func _combattre(delta: float) -> void:
 	_palier_note = au_palier
 	var vol := _vol()
 	# Il vient dès le décollage, avant qu'on puisse le frapper.
-	_affronter(en_vol or vol != null and vol.has_method("en_l_air_pour_combattre")
+	_affronter(en_vol or vol_compte and vol != null and vol.has_method("en_l_air_pour_combattre")
 			and vol.en_l_air_pour_combattre(), delta)
 	_attaquer(delta)
 	_suivre_le_corps()

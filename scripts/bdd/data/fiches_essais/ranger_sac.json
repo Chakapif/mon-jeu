@@ -1,0 +1,14 @@
+{
+	"id": "ranger_sac",
+	"nom": "Ranger son sac",
+	"description": "Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Ouvrir le sac (B), puis glisser un objet sur une autre case.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 12,
+	"passer_au_jeu": "Mettre \"ranger_sac\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "ranger_sac"
+}

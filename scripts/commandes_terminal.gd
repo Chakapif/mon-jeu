@@ -11,9 +11,18 @@ static func ajouter(nom: String, description: String, fonction: Callable) -> voi
 
 
 static func lister() -> Array:
-	var noms := _table.keys()
+	return commencant_par("").map(decrire)
+
+
+static func decrire(nom: String) -> String:
+	return "/%s : %s" % [nom, _table[nom]["description"]]
+
+
+## Les noms de commandes qui commencent par [param debut], dans l'ordre.
+static func commencant_par(debut: String) -> Array:
+	var noms := _table.keys().filter(func(nom: String) -> bool: return nom.begins_with(debut.to_lower()))
 	noms.sort()
-	return noms.map(func(nom): return "/%s : %s" % [nom, _table[nom]["description"]])
+	return noms
 
 
 ## Exécute une ligne "/nom arguments". Renvoie toujours une phrase.
