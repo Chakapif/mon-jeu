@@ -31,7 +31,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 
 La carte d'essai a en plus des îles volantes avec leur tremplin, un dragon dans le ciel, le boss Cethiel au bord du lac, la coupe du bois et des vagues de squelettes : la liste complète est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
 
-Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
+Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
 La suite est dans la [feuille de route](./ROADMAP.md), et les envies pas encore décidées dans les [idées](./IDEES.md).
 
@@ -68,7 +68,8 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
-| Entrée | ouvrir le terminal : `/aide`, `/vague 5`, `/vague stop`, `/print` (carte d'essai ; partout avec `-- --terminal`) |
+| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/print` ou `/p` ; la molette remonte dans les messages (carte d'essai ; partout avec `-- --terminal`) |
+| F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
 | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
 
