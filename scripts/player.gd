@@ -126,7 +126,9 @@ func _physics_process(delta: float) -> void:
 	# --- 1) Saut + gravité ------------------------------------------------
 	# IMPORTANT : si le saut démarre, on ne remet PAS velocity.y à 0 dans la
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
-	var etourdi := Etourdissement.est_etourdi(self)
+	# Mort, il ne fait que tomber : ni course ni saut.
+	var a_terre: bool = $RetourAuSpawn.en_cours()
+	var etourdi := a_terre or Etourdissement.est_etourdi(self)
 	if is_on_floor():
 		if Input.is_action_just_pressed("sauter") and not etourdi:
 			velocity.y = force_saut
@@ -166,7 +168,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	# --- 6) Machine d'état des animations ---------------------------------
-	if imposee == Vector3.ZERO:
+	# Étourdi ou mort, c'est un autre script qui anime le chevalier.
+	if imposee == Vector3.ZERO and not etourdi:
 		_mettre_a_jour_animation()
 
 ## Fait rejouer l'animation de l'état courant (après un geste de combat).

@@ -14,6 +14,7 @@ extends Control
 ## Sur la grande carte, les squelettes non chargés viennent en plus du nœud du
 ## groupe "postes_ennemis" : obtenir_postes() -> [{position, vivant, charge}].
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const IMAGE := preload("res://assets/carte/carte_monde.png")
 const DEMI_MONDE := 250.0
 
@@ -109,7 +110,7 @@ func reperes() -> Array[Dictionary]:
 		return liste
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi is Node3D and not (ennemi.has_method("est_vivant") and not ennemi.est_vivant()):
-			if ennemi.is_in_group("hors_carte"):
+			if ennemi.is_in_group("hors_carte") or Coulisses.y_est(ennemi):
 				continue
 			if ennemi.is_in_group("boss"):
 				_ajouter(liste, zone, "boss", au_sol(ennemi), "neutre" if ennemi.est_neutre() else "")

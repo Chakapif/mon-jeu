@@ -11,8 +11,13 @@ extends Node
 ## feu de loin, jamais les deux à la fois. Sa vie reste entamée d'une fois sur l'autre.
 ## Paliers : au sol, on ne descend pas sa vie sous 2/3 avant le premier vol, ni
 ## sous 1/3 ensuite ; le dernier tiers se fait en vol.
+##
+## Système "dragon_toujours_ciblable" : il se cible tout le temps et les sorts à
+## portée le blessent même haut dans le ciel, avec les mêmes paliers hors vol de
+## combat. Personne ne le blesse pendant la scène du sorcier.
 
 const Cible := preload("res://scripts/dragon_cible.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Butin := preload("res://scripts/butin.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
@@ -107,6 +112,7 @@ func _ready() -> void:
 
 func _creer_la_cible() -> void:
 	cible = Cible.new(reglages)
+	cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 	cible.mort.connect(_mourir)
 	cible.coup_dans_le_vide.connect(_dire_qu_il_faut_voler)
 	cible.blesse.connect(func(degats: int) -> void:
@@ -148,7 +154,10 @@ func _physics_process(delta: float) -> void:
 
 func _combattre(delta: float) -> void:
 	var en_vol := en_vol_de_combat()
-	cible.touchable = en_vol or _attaques.est_au_sol()
+	if cible.toujours_ciblable:
+		cible.touchable = not _scene_en_cours() and not Coulisses.y_est(_dragon)
+	else:
+		cible.touchable = en_vol or _attaques.est_au_sol()
 	if _volait != en_vol:
 		_noter("début du vol" if en_vol else "fin du vol")
 	if _volait and not en_vol:
@@ -176,7 +185,9 @@ func _combattre(delta: float) -> void:
 		_pv_vus = pv_max
 		pv = pv_max
 	_barre.actualiser(pv)
-	_barre.visible = cible.touchable
+	var ciblage := _joueur.get_node_or_null("Ciblage")
+	_barre.visible = cible.touchable if not cible.toujours_ciblable else en_vol \
+			or _attaques.est_au_sol() or ciblage != null and ciblage.cible_actuelle() == cible
 
 
 ## Ce qu'il faut garder d'une partie à l'autre : [vie, vols de combat finis].
@@ -471,6 +482,11 @@ func _suivre_le_corps() -> void:
 	cible.global_position = Vector3(corps.x, y, corps.z)
 
 
+func _scene_en_cours() -> bool:
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	return evenement != null and evenement.scene_en_cours()
+
+
 # --- Journal ----------------------------------------------------------------
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
@@ -497,6 +513,11 @@ func _capacite_qui_frappe() -> String:
 
 
 func _dire_qu_il_faut_voler() -> void:
+	if cible.toujours_ciblable:
+		if not cible.touchable:
+			return
+		# Au palier : le coup porte et s'entend, sans baisser la vie.
+		_attaques._jouer_son("impact", cible.global_position)
 	var ciblage := _joueur.get_node_or_null("Ciblage")
 	if ciblage != null:
 		ciblage.message(MESSAGE_AU_SOL)

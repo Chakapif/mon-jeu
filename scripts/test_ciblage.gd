@@ -381,7 +381,7 @@ func _tester_tab() -> void:
 	var cache := _placer(1, Vector3(3.0, 0.0, -8.0))
 	_bloc(Vector3(1.0, 6.0, 0.5), _joueur.global_position + Vector3(1.5, 2.0, -4.0))
 	_placer(2, Vector3(0.0, 0.0, 12.0))   # dans le dos, derrière la caméra
-	_placer(3, Vector3(0.0, 0.0, -34.0))  # au-delà de distance_tab
+	_placer(3, Vector3(0.0, 0.0, -_ciblage._portee_tab() - 4.0))  # au-delà de la portée de Tab
 	var bon := _placer(4, Vector3(-2.0, 0.0, -10.0))
 	var amie: Node3D = _scene.get_node("Pnjs/Maelle")
 	amie.set_physics_process(false)
@@ -403,7 +403,7 @@ func _tester_dragon_intouchable() -> void:
 	await _charger()
 	var squelette := _placer(0, Vector3(1.0, 0.0, -14.0))
 	var dragon: CharacterBody3D = load("res://scripts/dragon_cible.gd").new(
-		{"nom": "Dragon", "points_de_vie": 100, "rayon_corps": 1.0})
+		{"nom": "Dragon", "famille": "dragon", "points_de_vie": 100, "rayon_corps": 1.0})
 	_scene.add_child(dragon)
 	dragon.global_position = _joueur.global_position + Vector3(-1.0, 0.0, -6.0)
 	await _attendre(0.2)
@@ -473,21 +473,22 @@ func _charger() -> void:
 	_joueur.global_position.y = ALTITUDE + 0.05
 	await _attendre(0.5)
 	# La scène n'en pose que quelques-uns : il en faut six pour le tour de Tab.
-	for i in 6 - _au_sol().size():
+	# Six squelettes : le boss et le dragon volant de la carte d'essai ne comptent
+	# pas (test_boss_voisins.gd vérifie Tab sur le boss).
+	for i in 6 - _squelettes().size():
 		var renfort: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 		renfort.id_pnj = "squelette_guerrier"
 		_scene.add_child(renfort)
-	_ennemis = _au_sol()
+	_ennemis = _squelettes()
 	for i in _ennemis.size():
 		_ennemis[i].set_physics_process(false)
 		_ennemis[i].global_position = _joueur.global_position + Vector3(80.0 + 3.0 * i, 0.0, 80.0)
 	await _attendre(0.1)
 
 
-# La cible du dragon volant est menée par son vol : on ne peut pas la poser.
-func _au_sol() -> Array:
-	return get_nodes_in_group("ennemis").filter(
-		func(e): return not e.is_in_group("dragons_volants"))
+func _squelettes() -> Array:
+	return get_nodes_in_group("ennemis").filter(func(e):
+		return not e.is_in_group("boss") and not e.is_in_group("dragons_volants"))
 
 
 ## Place l'ennemi [param index] par rapport au joueur (-Z = devant).

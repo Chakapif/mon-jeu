@@ -49,6 +49,7 @@ signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -109,7 +110,7 @@ func lancer_case(index: int) -> bool:
 ## est refusée.
 func lancer(id: String) -> bool:
 	var capacite := Catalogue.obtenir_capacite(id)
-	if capacite.is_empty() or not est_vivant() or _vol_interdit(capacite) \
+	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
 			or Etourdissement.est_etourdi(_joueur):
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
@@ -167,12 +168,19 @@ func interrompre() -> void:
 
 ## Mort immédiate, quels que soient le niveau et l'armure.
 func tuer() -> void:
-	stats.blesser(stats.pv_courants)
+	if not _en_mort():
+		stats.blesser(stats.pv_courants)
 
 
 ## Vrai tant que le geste de la dernière capacité n'est pas fini.
 func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0
+
+
+# Vrai pendant la scène de la mort : plus rien ne touche le corps.
+func _en_mort() -> bool:
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	return retour != null and retour.en_cours()
 
 
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
@@ -324,6 +332,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
+	if _en_mort():
+		return
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
 	stats.blesser(montant)
@@ -398,10 +408,17 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
-	var ecart := ennemi.global_position.distance_to(_joueur.global_position) - _epaisseur(ennemi)
-	if ecart > capacite.get("portee", 0.0):
+	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0)):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
+
+
+# Pour un sort à distance, depuis les pieds du tireur. Pour le dragon toujours
+# ciblable, la portée du sort est la distance réelle jusqu'au bord du corps.
+func _trop_loin(ennemi: Node3D, depuis: Vector3, portee: float) -> bool:
+	if ennemi.get("toujours_ciblable") == true:
+		return ennemi.distance_reelle(depuis) > portee
+	return ennemi.global_position.distance_to(depuis) - _epaisseur(ennemi) > portee
 
 
 func _en_vue(ennemi: Node3D) -> bool:
@@ -417,7 +434,7 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
 		return _a_portee(ennemi, portee)
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return depart.distance_to(but) - _epaisseur(ennemi) <= portee and _en_vue(ennemi)
+	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee) and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
@@ -428,7 +445,7 @@ func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 			continue
 		if ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
 			continue
-		if ennemi.est_vivant() and _peut_viser(ennemi, capacite):
+		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
