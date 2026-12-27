@@ -664,7 +664,7 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
 	# Au millimètre près : la limite de portée reste à portée.
-	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0) + _rayon(ennemi) + 0.01):
+	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0) + 0.01):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
 
@@ -694,7 +694,7 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary, automatique := false) -> 
 		var vers := Vector3(but.x - depart.x, 0.0, but.z - depart.z).normalized()
 		if vers.dot(_devant()) < cos(deg_to_rad(capacite["angle_visee"])):
 			return false
-	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee + _rayon(ennemi) + 0.01) and _en_vue(ennemi)
+	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee + 0.01) and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
