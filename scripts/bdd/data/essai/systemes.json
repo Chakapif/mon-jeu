@@ -27,5 +27,6 @@
 	"curseur": true,
 	"donjon_ouvert": true,
 	"ciel_spatial": true,
-	"lumiere_spatiale": true
+	"lumiere_spatiale": true,
+	"matieres_sobres": true
 }

@@ -1,5 +1,5 @@
 {
-	"_": "L'ambiance spatiale de la carte d'essai (scripts/ambiance.gd). Deux parties, deux systèmes dans systemes.json : ciel_spatial, lumiere_spatiale. Couleurs en rouge, vert, bleu de 0 à 1. Azimut : 0 = nord, 90 = est (vers le château).",
+	"_": "L'ambiance spatiale de la carte d'essai (scripts/ambiance.gd). Trois parties, trois systèmes dans systemes.json : ciel_spatial, lumiere_spatiale, matieres_sobres. Couleurs en rouge, vert, bleu de 0 à 1. Azimut : 0 = nord, 90 = est (vers le château).",
 	"ciel": {
 		"images": {
 			"etoiles": "res://assets/ciel/etoiles.webp",
@@ -26,5 +26,20 @@
 		"brouillard": { "couleur": [0.2, 0.17, 0.34], "debut_m": 60.0, "fin_m": 420.0, "opacite": 0.55 },
 		"halo": { "intensite": 0.35, "seuil": 1.0, "diffusion": 0.0 },
 		"couleurs": { "luminosite": 1.0, "contraste": 1.04, "saturation": 0.85 }
+	},
+	"matieres": {
+		"sol": {
+			"herbe": { "image": "res://assets/matieres/herbe.webp", "relief": "res://assets/matieres/herbe_relief.webp", "taille_m": 4.0, "teinte": [0.34, 0.45, 0.33] },
+			"terre": { "image": "res://assets/matieres/terre.webp", "relief": "res://assets/matieres/terre_relief.webp", "taille_m": 4.0, "teinte": [1.0, 0.95, 0.95] },
+			"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 11.0, "teinte": [0.7, 0.95, 1.35] },
+			"teinte_sable": [1.9, 1.85, 1.8],
+			"force_relief": 0.8,
+			"nuances": 0.35
+		},
+		"eau": { "eau_claire": [0.12, 0.3, 0.42, 0.72], "eau_profonde": [0.05, 0.13, 0.27, 0.85] },
+		"vegetation": { "luminosite": 0.8, "contraste": 1.0, "saturation": 0.55 },
+		"pierre": { "image": "res://assets/matieres/mur.webp", "relief": "res://assets/matieres/mur_relief.webp", "taille_m": 5.0, "force_relief": 1.0, "teinte": [1.12, 1.14, 1.2], "teinte_sombre": [0.75, 0.76, 0.8] },
+		"iles": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 6.0, "force_relief": 1.0, "teinte": [1.25, 1.35, 1.6] },
+		"autres": { "luminosite": 0.75, "saturation": 0.7 }
 	}
 }

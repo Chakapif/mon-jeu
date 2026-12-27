@@ -1,22 +1,24 @@
 extends Node3D
 ## =============================================================================
-## ambiance.gd — L'ambiance spatiale : ciel, lumière
+## ambiance.gd — L'ambiance spatiale : ciel, lumière, matières
 ## =============================================================================
 ## Posé sur la carte d'essai (scenes/essai.tscn, nœud Essais/Ambiance). Il change
 ## au chargement ce que les deux cartes ont en commun, sans toucher aux scènes ni
 ## aux modèles, et remet tout en place quand la carte se ferme.
-## Deux parties, chacune éteinte par son système (F1 ou /systeme) :
-##   ciel_spatial, lumiere_spatiale
+## Trois parties, chacune éteinte par son système (F1 ou /systeme) :
+##   ciel_spatial, lumiere_spatiale, matieres_sobres
 ## Toutes les valeurs sont dans bdd/data/ambiance.json.
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
 const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
+const Matieres := preload("res://scripts/ambiance_matieres.gd")
 
 ## Le ciel et le soleil de la carte.
 @export var environnement: NodePath
 @export var soleil: NodePath
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+var _matieres := Matieres.new()
 
 
 func _ready() -> void:
@@ -27,6 +29,19 @@ func _ready() -> void:
 		_eclairer(monde.environment, reglages["lumiere"])
 	if Catalogue.systeme_actif("ciel_spatial"):
 		_poser_le_ciel(monde.environment, reglages["ciel"])
+	if Catalogue.systeme_actif("matieres_sobres"):
+		_matieres.appliquer(monde.get_parent(), reglages["matieres"])
+		_adoucir_les_iles.call_deferred()
+
+
+func _exit_tree() -> void:
+	_matieres.rendre()
+
+
+# Différé : les îles ne sont dans leur groupe qu'une fois prêtes.
+func _adoucir_les_iles() -> void:
+	for iles in get_tree().get_nodes_in_group("iles_volantes"):
+		_matieres.adoucir_les_iles(iles._matiere, reglages["matieres"])
 
 
 ## Direction vers un point du ciel. Azimut : 0 = nord (-Z), 90 = est (+X).
