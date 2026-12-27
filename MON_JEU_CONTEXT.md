@@ -50,8 +50,8 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du sommet des îles à 12 m (`vol.json`).
 - Dash : 6 m en 0,3 s. Maëlle envoie vers l'ouest, là où sont les squelettes (`essai/quetes.json`).
 - Héros : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau.
-- Combat : coup puissant sur `1`, bouclier sur `2`, boule de feu et foudre à 40 m avec incantation. L'arme frappe seule la cible à portée et devant le héros (50 toutes les 1 s au niveau 1, `reglages.json`).
-- Arc et arbalète : l'arme tire seule et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète est redressée par `essai/objets.json`.
+- Combat : coup puissant sur `1`, bouclier sur `2`, boule de feu et foudre à 40 m avec incantation. Attaque automatique comme dans WoW : le clic droit, ou une attaque physique (coup, tir, poignards), la lance ; choisir une cible ou lui jeter un sort magique, non. L'arme frappe alors seule la cible à portée et devant le héros (50 toutes les 1 s au niveau 1, 2 s à l'arc et à l'arbalète, `reglages.json`).
+- Arc et arbalète : l'attaque automatique devient un tir et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète est redressée par `essai/objets.json`.
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
 - Mort du héros : une courte scène, puis retour au niveau 1 sans équipement ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).

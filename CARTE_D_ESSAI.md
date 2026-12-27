@@ -57,10 +57,10 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#157](https://github.com/Chakapif/mon-jeu/issues/157))
 
-Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
+Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
 
 - **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac.
-- **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis prendre un squelette pour cible ; 1 pour le tir puissant.
+- **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
 - **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -77,16 +77,17 @@ Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le 
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-L'arme du héros frappe seule la cible à portée et devant lui.
+Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et devant lui : toutes les secondes à l'épée, toutes les 2 secondes à l'arc et à l'arbalète. Choisir une cible (clic gauche ou Tab) ne lance pas l'attaque.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : S'approcher d'un squelette et le prendre pour cible.
+- **Comment l'essayer** : S'approcher d'un squelette et faire un clic droit dessus, ou lui lancer un coup, un tir ou des poignards. Échap, ou un clic dans le vide, arrête l'attaque.
 - **Pour le mettre dans le jeu** : Mettre "auto_attaque_joueur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Dégâts du coup au niveau 1 | 50 | 50 | `scripts/bdd/data/reglages.json` |
-| Secondes entre deux coups | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
 
 ## Barre d'objets
 
@@ -125,7 +126,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
 
 - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
-- **Comment l'essayer** : Clic droit sur le dragon pour le désigner, puis touches 1 à 6 pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
+- **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -176,7 +177,7 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
 
-Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.
+Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic droit choisit et attaque.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se placer face à des squelettes et appuyer sur Tab.
@@ -200,7 +201,7 @@ La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon ve
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
 
-Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâche.
+Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le vide, il la lâche.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
