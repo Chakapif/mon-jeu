@@ -65,6 +65,7 @@ const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -80,6 +81,7 @@ static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
 static var _reglages: Dictionary = {}
+static var _deplacements: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
@@ -116,6 +118,7 @@ static func _assurer_chargement() -> void:
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
+	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
 	_verifier_references()
 	_charge = true
 	# Seuils de ECHELLE.md : au-delà, revoir le stockage.
@@ -167,6 +170,13 @@ static func reglage(nom: String) -> float:
 	if not _reglages.has(nom):
 		push_warning("Catalogue : réglage inconnu « %s »" % nom)
 	return float(_reglages.get(nom, 0.0))
+
+
+## Les ennemis posés ailleurs que sur la carte commune : nom du poste ->
+## [x, y, z]. Une liste vide : il reste à sa place (bulle_ennemis.gd).
+static func deplacements_ennemis() -> Dictionary:
+	_assurer_chargement()
+	return _deplacements
 
 
 # Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types].
