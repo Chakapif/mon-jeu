@@ -1,4 +1,7 @@
 extends SceneTree
+
+const Calques := preload("res://scripts/calques.gd")
+const Projectile := preload("res://scripts/projectile.gd")
 ## =============================================================================
 ## test_cible_dragon.gd — Dragon vert toujours ciblable, cible jamais perdue
 ## =============================================================================
@@ -42,6 +45,52 @@ func _lancer() -> void:
 	await _distances()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Un rocher entre le tir et le dragon : posé, le sort s'y arrête ; en vol, non.
+func _decor() -> void:
+	var cible: CharacterBody3D = _dragon.cible
+	var chemin: Node = _dragon.get_parent()
+	var combat_dragon: Node = get_first_node_in_group("dragon_combat")
+	var figes: Array[Node] = [cible, _dragon, chemin, combat_dragon]
+	for n in figes:
+		n.set_process(false)
+		n.set_physics_process(false)
+	cible.touchable = true
+	var plancher_avant: int = cible.plancher  # la suite du test s'en sert
+	cible.plancher = 0
+	var depart := Vector3(0.0, 300.0, 0.0)  # en plein ciel : rien d'autre autour
+	cible.global_position = depart + Vector3(0.0, 0.0, -20.0)
+	var rocher := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(30.0, 30.0, 1.0)
+	forme.shape = boite
+	rocher.add_child(forme)
+	rocher.collision_layer = Calques.DECOR
+	_scene.add_child(rocher)
+	rocher.global_position = depart + Vector3(0.0, 0.0, -10.0)
+	for pose in [true, false]:
+		_dragon.reprendre_vie()
+		cible.au_sol = pose
+		var avant: int = cible.personnage.obtenir_pv()
+		var tir := Projectile.new()
+		tir.cible = cible
+		tir.vitesse = 30.0
+		tir.portee = 40.0
+		tir.degats = 10
+		_scene.add_child(tir)
+		tir.global_position = depart + Vector3.UP
+		await _attendre(1.5)
+		_verifier((cible.personnage.obtenir_pv() == avant) == pose,
+				"posé derrière un rocher : le sort est arrêté" if pose
+				else "en vol derrière un rocher : le sort passe")
+	rocher.queue_free()
+	cible.plancher = plancher_avant
+	cible.au_sol = false
+	for n in figes:
+		n.set_process(true)
+		n.set_physics_process(true)
 
 
 # La cible tient pendant un piqué entier : vol, descente, sol, décollage.
@@ -111,16 +160,29 @@ func _sorts() -> void:
 			continue
 		tirs += 1
 		hauteur = maxf(hauteur, haut)
-		# Jusqu'au bout : l'incantation, puis tout le trajet de la boule.
+		var au_lancement: float = cible.distance_reelle(_joueur.global_position)
+		var au_depart := -1.0  # reste à -1 si l'incantation est annulée
+		while _combat.incante():
+			au_depart = cible.distance_reelle(_joueur.global_position)
+			await _attendre(0.05)
+		if _combat.recharge_restante("boule_de_feu") == 0.0:
+			au_depart = -1.0
+		# Jusqu'au bout : tout le trajet de la boule.
 		for image in 150:
 			await _attendre(0.1)
 			if image > 30 and get_nodes_in_group("projectiles_joueur").is_empty():
 				break
+		var issue := "annulé"
 		if cible.personnage.obtenir_pv() < avant:
 			touches += 1
+			issue = "touché"
+		elif au_depart >= 0.0:
+			issue = "perdu en route"
+		print("tir %d : %.0f m au lancement, %.0f m au départ, %s" % [tirs, au_lancement, au_depart, issue])
 	_verifier(tirs > 0 and touches >= tirs * 0.9,
 			"tirs sur le dragon en vol : %d touchés sur %d (jusqu'à %.0f m de haut, portée %.0f m)"
 			% [touches, tirs, hauteur, portee])
+	await _decor()
 	# Au palier, le coup ne baisse plus la vie.
 	cible.personnage.definir_pv(cible.plancher)
 	cible.subir_degats(100)

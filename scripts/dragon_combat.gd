@@ -162,6 +162,7 @@ func _physics_process(delta: float) -> void:
 
 func _combattre(delta: float) -> void:
 	var en_vol := en_vol_de_combat()
+	cible.au_sol = _attaques.est_au_sol()
 	if cible.toujours_ciblable:
 		cible.touchable = not _scene_en_cours() and not Coulisses.y_est(_dragon)
 	else:

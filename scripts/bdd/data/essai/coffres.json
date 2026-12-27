@@ -1,0 +1,9 @@
+{
+	"remplissage_s": 30,
+	"contenu": [
+		{"categorie": "legendaire", "poids": 30},
+		{"categorie": "lingot", "poids": 30},
+		{"categorie": "pieces", "poids": 20},
+		{"categorie": "potion", "poids": 20}
+	]
+}
