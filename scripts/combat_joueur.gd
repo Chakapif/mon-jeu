@@ -315,11 +315,14 @@ func _incanter(delta: float) -> void:
 		return
 	var capacite := _incantation
 	# La cible est revérifiée : morte ou trop loin, rien ne part ni ne coûte.
+	# Toujours ciblable (dragon de la carte d'essai) : la portée ne se juge qu'au
+	# lancement, il s'éloigne plus vite qu'on n'incante.
 	if _cible != null:
 		if not is_instance_valid(_cible) or not _cible.est_vivant():
 			_annuler_incantation()
 			return
-		if _refus_de_visee(_cible, capacite) == "Trop loin":
+		if _cible.get("toujours_ciblable") != true \
+				and _refus_de_visee(_cible, capacite) == "Trop loin":
 			_joueur.get_node("Ciblage").message("Trop loin")
 			capacite_refusee.emit(capacite)
 			_annuler_incantation()
