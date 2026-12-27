@@ -62,6 +62,7 @@ signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -552,7 +553,7 @@ func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
 		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
 			continue
-		if ennemi.est_vivant() and _peut_viser(ennemi, capacite, true):
+		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite, true):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur

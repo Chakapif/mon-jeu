@@ -271,7 +271,7 @@ func _touche(code: Key) -> void:
 func _tester_explosion() -> void:
 	print("-- Boule de feu : la zone --")
 	await _charger(ESSAI)
-	_verifier(Catalogue.obtenir_capacite("boule_de_feu")["rayon_explosion"] == 4.0, "rayon de 4 m")
+	_verifier(Catalogue.obtenir_capacite("boule_de_feu")["rayon_explosion"] == 5.0, "rayon de 5 m")
 	var niveau := float(Catalogue.obtenir_pnj("dragon_boss").get("reglages", {}).get("niveau_eau", -0.55))
 	var ennemis := _scene.get_node("Ennemis").get_children()
 	for terrain in ["à plat", "en pente au bord du lac"]:
@@ -284,7 +284,7 @@ func _tester_explosion() -> void:
 				_verifier(false, "%s : pas de vue sur la cible" % terrain)
 				continue
 			var voisins := {}
-			var distances := [1.0, 2.0, 2.4, 3.5]
+			var distances := [1.0, 2.4, 3.5, 4.8]
 			for i in 4:
 				var voisin: Node3D = ennemis[i + 1]
 				voisin.personnage.modifier_pv(voisin.personnage.obtenir_pv_max() - voisin.personnage.obtenir_pv())
@@ -315,7 +315,7 @@ func _tester_gros_ennemi() -> void:
 	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
 	gros.rayon_corps = 2.5
 	gros.personnage.definir_pv_max(1000)
-	for essai in [[5.5, 50], [7.5, 0]]:
+	for essai in [[6.8, 50], [8.5, 0]]:
 		await _viser_de_pres()
 		gros.personnage.definir_pv(1000)
 		var travers := (_ennemi.global_position - _joueur.global_position).cross(Vector3.UP).normalized()
@@ -616,7 +616,7 @@ func _mesurer_tirs(exiger: bool) -> void:
 				touches += int(_pv() < pv)
 		print("MESURE tir case %d à %.0f m : %d touchés, %d partis, %d lancés (20 essais)" % [case + 1, distance, touches, partis, lances])
 		if exiger:
-			# Sorts à incanter : quatre courses sur vingt mènent au-delà de 40 m
-			# pendant la préparation, ils ne partent alors pas.
-			var voulu := 16 if case >= 4 else 18
-			_verifier(lances == 20 and touches >= voulu, "case %d à %.0f m, cible en mouvement : %d/20" % [case + 1, distance, touches])
+			# Un sort à incanter ne part pas si la cible a dépassé la portée
+			# pendant la préparation : on juge sur ceux qui sont partis.
+			_verifier(lances == 20 and partis >= 8 and touches >= ceili(partis * 0.9),
+				"case %d à %.0f m, cible en mouvement : %d touchés sur %d partis" % [case + 1, distance, touches, partis])

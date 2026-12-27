@@ -15,6 +15,7 @@ const Portail := preload("res://scripts/portail_foudre.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
@@ -50,6 +51,12 @@ var _mise := MiseEnScene.new()
 var _scene: Dictionary = {}
 var journal: Array[String] = []
 var _en_place := false
+## Force la reprise d'une partie quittée, quel que soit le réglage des données.
+var reprise_imposee := false
+var _poses := {}       # nom : [fichier de scène, pose de départ]
+var _servis := {}      # acteurs entrés en scène depuis leur dernière remise à neuf
+var _attente_lac := 0.0        # temps passé près du lac sans que la scène parte
+var _victoire := false # gagné au moins une fois dans cette partie
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
@@ -74,7 +81,8 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--manche=") and manche_imposee == 0:
 			manche_imposee = int(argument.get_slice("=", 1))
-	memoire = Memoire.new(_chemin_memoire())
+	# Sans reprise, rien n'est lu ni écrit : la carte s'ouvre vierge.
+	memoire = Memoire.new(_chemin_memoire() if _reprise() else "")
 	# Outil d'essai : revenir à la première manche rejoue tout depuis le début.
 	if manche_imposee > 0 and manche_imposee <= int(_fiche.get("premiere_manche", 10)) \
 			and memoire.manche != manche_imposee:
@@ -84,6 +92,10 @@ func _ready() -> void:
 		joueur.personnage.pv_change.connect(_sur_pv)
 	_brancher_declencheur.call_deferred()
 	acteurs = acteurs.duplicate()
+	for nom in acteurs:
+		var acteur := _acteur(nom)
+		if acteur != null and acteur.scene_file_path != "":
+			_poses[nom] = [acteur.scene_file_path, acteur.transform]
 	# Différé : les décors et le mécanisme des manches sont alors tous prêts.
 	_premier_depart.call_deferred()
 
@@ -104,7 +116,9 @@ func _brancher_declencheur() -> void:
 	if source != null and source.has_signal("vague_commencee"):
 		source.connect("vague_commencee", demarrer)
 	if source != null and source.has_signal("serie_arretee"):
-		source.connect("serie_arretee", func(_derniere): demarrer(0))
+		# Différé : une mort arrête la série au beau milieu du coup porté, et
+		# la remise à neuf retirerait celui qui est encore en train de le porter.
+		source.connect("serie_arretee", func(_derniere): demarrer(0), CONNECT_DEFERRED)
 	if source != null and source.has_signal("vague_preparee"):
 		source.connect("vague_preparee", _sur_vague_preparee)
 
@@ -120,6 +134,8 @@ func _sur_vague_preparee(numero: int, composition: Array) -> void:
 ## Une manche commence (ou reprend) : c'est ici que tout part.
 func demarrer(numero: int) -> void:
 	if numero != memoire.manche:
+		if not _reprise() and not _victoire:
+			memoire.acquis = {}  # abandon avant la victoire : les îles aussi
 		memoire.oublier_la_manche(numero)
 	elif _en_place:
 		return  # déjà installé : ne pas interrompre ce qui se déroule
@@ -148,9 +164,13 @@ func _retenir(oui: bool) -> void:
 
 ## Vrai si la manche en cours est une manche de l'évènement.
 func est_la_manche() -> bool:
+	return _est_manche(memoire.manche)
+
+
+func _est_manche(numero: int) -> bool:
 	var premiere := int(_fiche.get("premiere_manche", 10))
 	var pas := maxi(int(_fiche.get("tous_les", 10)), 1)
-	return memoire.manche >= premiere and (memoire.manche - premiere) % pas == 0
+	return numero >= premiere and (numero - premiere) % pas == 0
 
 
 ## Un acteur vient de mourir (branché tout seul sur son signal « mort »).
@@ -164,7 +184,7 @@ func signaler_mort(nom: String) -> void:
 	memoire.enregistrer()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if memoire != null:
 		_suivre_le_dragon()
 	if memoire == null or _en_cours or not est_la_manche():
@@ -172,12 +192,97 @@ func _process(_delta: float) -> void:
 	_avancer_le_cycle()
 	var etapes: Array = _fiche.get("etapes", [])
 	var numero := int(memoire.etat.get("etape", 0))
-	if numero < etapes.size() and _condition(etapes[numero].get("quand", {})):
-		_jouer_etape(numero)
+	if numero >= etapes.size():
+		return
+	var quand: Dictionary = etapes[numero].get("quand", {})
+	if quand.has("pres_du_lac_m"):
+		if not _scene_prete(quand, delta):
+			return
+		_tourner_vers_la_scene()
+	elif not _condition(quand):
+		return
+	_jouer_etape(numero)
+
+
+## Près du lac, la scène part toujours : au mieux cadrée tout de suite, sinon
+## après « delai_ideal_s » à la meilleure place autour du joueur.
+func _scene_prete(quand: Dictionary, delta: float) -> bool:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+		_attente_lac = 0.0
+		return false
+	_attente_lac += delta
+	if _condition(quand):
+		return true
+	if _attente_lac < float(quand.get("delai_ideal_s", 2.0)) * allure:
+		return false
+	_scene = _mise.place_forcee(joueur.global_position, _centre_du_lac(), float(_lac.get("rayon", 25.0)))
+	return true
+
+
+## La caméra se tourne en douceur vers la scène, si elle ne la regarde pas.
+func _tourner_vers_la_scene() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null or _scene.is_empty() or not "camera_rig" in joueur:
+		return
+	var rig: Node3D = joueur.camera_rig
+	var vers: Vector3 = (_scene["sorcier"] + _scene["boss"]) / 2.0 - joueur.global_position
+	var ecart := angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z))
+	if absf(ecart) < deg_to_rad(20.0):
+		return
+	var fait := [0.0]
+	rig.create_tween().tween_method(func(part: float):
+		rig.tourner(ecart * (part - fait[0]), 0.0, true)
+		fait[0] = part,
+		0.0, 1.0, maxf(1.0 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
 
 
 func _premier_depart() -> void:
+	# Une série gardée avec le personnage sur une manche de l'évènement le
+	# relancerait seule. Les autres séries se reprennent comme avant.
+	var source := get_tree().get_first_node_in_group("vagues")
+	if not _reprise() and manche_imposee == 0 and source != null \
+			and source.has_method("arreter") and _est_manche(int(source.get("numero"))):
+		source.arreter()
 	demarrer(numero_de_manche())
+
+
+func _reprise() -> bool:
+	return reprise_imposee or bool(_fiche.get("reprise", false))
+
+
+## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
+func _tout_oublier() -> void:
+	var source := get_tree().get_first_node_in_group("vagues")
+	var numero := manche_imposee
+	if numero == 0:
+		numero = int(source.get("numero")) if source != null else memoire.manche
+	_victoire = false
+	memoire.acquis = {}
+	memoire.oublier_la_manche(numero)
+	_commencer()
+
+
+## Un acteur qui a déjà servi est remplacé par un neuf : boss entier, îles
+## rentrées, dragon sur son circuit.
+func _remettre_a_neuf(nom: String) -> void:
+	var ancien := _acteur(nom)
+	if ancien == null or not _poses.has(nom) or not _servis.get(nom, false):
+		return
+	_servis.erase(nom)
+	if _emergences.has(nom):
+		_emergences[nom].queue_free()
+		_emergences.erase(nom)
+	var parent := ancien.get_parent()
+	var rang := ancien.get_index()
+	var neuf: Node3D = (load(_poses[nom][0]) as PackedScene).instantiate()
+	neuf.name = ancien.name
+	neuf.transform = _poses[nom][1]
+	parent.remove_child(ancien)
+	ancien.queue_free()
+	parent.add_child(neuf)
+	parent.move_child(neuf, rang)
+	_ecouter(nom, neuf)
 
 
 func _commencer() -> void:
@@ -185,6 +290,7 @@ func _commencer() -> void:
 	_tour += 1
 	_en_place = true
 	_en_cours = false
+	_attente_lac = 0.0
 	_vie_reprise = false
 	_proteger(false)
 	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
@@ -193,6 +299,8 @@ func _commencer() -> void:
 	_ciel.eclaircir(0.0)
 	var reglages: Dictionary = _fiche.get("acteurs", {})
 	for nom in reglages:
+		if not _reprise() and not (reglages[nom].get("reste", false) and memoire.acquis.get(nom, false)):
+			_remettre_a_neuf(nom)
 		_hors_carte_si_besoin(nom)
 		if reglages[nom].get("reste", false) and memoire.acquis.get(nom, false):
 			_presenter(nom, true)
@@ -239,6 +347,7 @@ func _rendre(nom: String) -> void:
 	var acteur := _acteur(nom)
 	if acteur == null:
 		return
+	_entrer_en_scene(nom, acteur)
 	acteur.visible = true
 	acteur.process_mode = Node.PROCESS_MODE_INHERIT
 	_montrer_sur_la_carte(acteur)
@@ -329,6 +438,7 @@ func _presenter(nom: String, d_un_coup: bool) -> void:
 		if not d_un_coup:
 			await _attendre(1.5)
 		return
+	_entrer_en_scene(nom, noeud)
 	var deja_la := noeud.visible and noeud.process_mode != Node.PROCESS_MODE_DISABLED
 	if reglage.get("par_le_portail", false):
 		await _sortir_du_portail(noeud, d_un_coup)
@@ -485,10 +595,17 @@ func _noter(texte: String) -> void:
 		debug.module("log").info("combat", "Évènement : " + texte)
 
 
+func _entrer_en_scene(nom: String, noeud: Node) -> void:
+	_servis[nom] = true
+	if noeud.is_in_group(Coulisses.GROUPE):
+		noeud.remove_from_group(Coulisses.GROUPE)
+
+
 func _cacher(nom: String) -> void:
 	var noeud := _acteur(nom)
 	if noeud == null:
 		return
+	noeud.add_to_group(Coulisses.GROUPE)
 	if _fiche.get("acteurs", {}).get(nom, {}).has("emerge_s"):
 		var emergence := _emergence(nom, noeud)
 		emergence.profondeur = float(_fiche["acteurs"][nom].get("profondeur_m", 60.0))
@@ -655,7 +772,15 @@ func _proteger(oui: bool) -> void:
 
 ## Le joueur meurt : la manche est perdue, l'évènement repartira de zéro.
 func _sur_pv(pv: int, _pv_max: int) -> void:
-	if pv > 0 or not est_la_manche():
+	if pv > 0:
+		return
+	if not _reprise():
+		_tour += 1
+		_proteger(false)
+		# Différé : les vagues ont alors fini de s'arrêter.
+		_tout_oublier.call_deferred()
+		return
+	if not est_la_manche():
 		return
 	_noter("mort du joueur")
 	_tour += 1
@@ -748,6 +873,7 @@ func _avancer_le_cycle() -> void:
 		return
 	if _est_mort(_cycle().get("dragon", "dragon_volant")):
 		memoire.etat["cycle_fini"] = true
+		_victoire = true
 		_noter("victoire")
 		var vaincu := _corps_du_boss()
 		if vaincu != null and vaincu.has_method("achever"):
