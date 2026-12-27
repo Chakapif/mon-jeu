@@ -8,6 +8,8 @@ extends Node3D
 ## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
 ## partie, ses effets durables sont rejoués d'un coup.
 
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
@@ -15,6 +17,7 @@ const Portail := preload("res://scripts/portail_foudre.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
@@ -50,8 +53,20 @@ var _mise := MiseEnScene.new()
 var _scene: Dictionary = {}
 var journal: Array[String] = []
 var _en_place := false
+## Force la reprise d'une partie quittée, quel que soit le réglage des données.
+var reprise_imposee := false
+var _poses := {}       # nom : [fichier de scène, pose de départ]
+var _servis := {}      # acteurs entrés en scène depuis leur dernière remise à neuf
+var _attente_lac := 0.0        # temps passé près du lac sans que la scène parte
+var _montee_en_cours := false   # les îles sortent encore de l'eau
+var _barriere_attendue := false # la barrière se pose quand elles sont là
+var _incante := false
+var _victoire := false # gagné au moins une fois dans cette partie
+var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
+var _voix := []     # lecteurs de la voix en cours
+var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
 
 
 func _ready() -> void:
@@ -73,7 +88,8 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--manche=") and manche_imposee == 0:
 			manche_imposee = int(argument.get_slice("=", 1))
-	memoire = Memoire.new(_chemin_memoire())
+	# Sans reprise, rien n'est lu ni écrit : la carte s'ouvre vierge.
+	memoire = Memoire.new(_chemin_memoire() if _reprise() else "")
 	# Outil d'essai : revenir à la première manche rejoue tout depuis le début.
 	if manche_imposee > 0 and manche_imposee <= int(_fiche.get("premiere_manche", 10)) \
 			and memoire.manche != manche_imposee:
@@ -83,6 +99,10 @@ func _ready() -> void:
 		joueur.personnage.pv_change.connect(_sur_pv)
 	_brancher_declencheur.call_deferred()
 	acteurs = acteurs.duplicate()
+	for nom in acteurs:
+		var acteur := _acteur(nom)
+		if acteur != null and acteur.scene_file_path != "":
+			_poses[nom] = [acteur.scene_file_path, acteur.transform]
 	# Différé : les décors et le mécanisme des manches sont alors tous prêts.
 	_premier_depart.call_deferred()
 
@@ -103,7 +123,9 @@ func _brancher_declencheur() -> void:
 	if source != null and source.has_signal("vague_commencee"):
 		source.connect("vague_commencee", demarrer)
 	if source != null and source.has_signal("serie_arretee"):
-		source.connect("serie_arretee", func(_derniere): demarrer(0))
+		# Différé : une mort arrête la série au beau milieu du coup porté, et
+		# la remise à neuf retirerait celui qui est encore en train de le porter.
+		source.connect("serie_arretee", func(_derniere): demarrer(0), CONNECT_DEFERRED)
 	if source != null and source.has_signal("vague_preparee"):
 		source.connect("vague_preparee", _sur_vague_preparee)
 
@@ -119,6 +141,8 @@ func _sur_vague_preparee(numero: int, composition: Array) -> void:
 ## Une manche commence (ou reprend) : c'est ici que tout part.
 func demarrer(numero: int) -> void:
 	if numero != memoire.manche:
+		if not _reprise() and not _victoire:
+			memoire.acquis = {}  # abandon avant la victoire : les îles aussi
 		memoire.oublier_la_manche(numero)
 	elif _en_place:
 		return  # déjà installé : ne pas interrompre ce qui se déroule
@@ -147,9 +171,13 @@ func _retenir(oui: bool) -> void:
 
 ## Vrai si la manche en cours est une manche de l'évènement.
 func est_la_manche() -> bool:
+	return _est_manche(memoire.manche)
+
+
+func _est_manche(numero: int) -> bool:
 	var premiere := int(_fiche.get("premiere_manche", 10))
 	var pas := maxi(int(_fiche.get("tous_les", 10)), 1)
-	return memoire.manche >= premiere and (memoire.manche - premiere) % pas == 0
+	return numero >= premiere and (numero - premiere) % pas == 0
 
 
 ## Un acteur vient de mourir (branché tout seul sur son signal « mort »).
@@ -163,30 +191,131 @@ func signaler_mort(nom: String) -> void:
 	memoire.enregistrer()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if memoire != null:
+		_suivre_le_dragon()
 	if memoire == null or _en_cours or not est_la_manche():
 		return
 	_avancer_le_cycle()
 	var etapes: Array = _fiche.get("etapes", [])
 	var numero := int(memoire.etat.get("etape", 0))
-	if numero < etapes.size() and _condition(etapes[numero].get("quand", {})):
-		_jouer_etape(numero)
+	if numero >= etapes.size():
+		return
+	var quand: Dictionary = etapes[numero].get("quand", {})
+	if quand.has("pres_du_lac_m"):
+		if not _scene_prete(quand, delta):
+			return
+		_tourner_vers_la_scene()
+	elif not _condition(quand):
+		return
+	_jouer_etape(numero)
+
+
+## Près du lac, la scène part toujours : au mieux cadrée tout de suite, sinon
+## après « delai_ideal_s » à la meilleure place autour du joueur.
+func _scene_prete(quand: Dictionary, delta: float) -> bool:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+		_attente_lac = 0.0
+		return false
+	_attente_lac += delta
+	if _condition(quand):
+		return true
+	if _attente_lac < float(quand.get("delai_ideal_s", 2.0)) * allure:
+		return false
+	_scene = _mise.place_forcee(joueur.global_position, _centre_du_lac(), float(_lac.get("rayon", 25.0)))
+	return true
+
+
+## La caméra se tourne en douceur vers la scène, si elle ne la regarde pas.
+func _tourner_vers_la_scene() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null or _scene.is_empty() or not "camera_rig" in joueur:
+		return
+	var rig: Node3D = joueur.camera_rig
+	var vers: Vector3 = (_scene["sorcier"] + _scene["boss"]) / 2.0 - joueur.global_position
+	var ecart := angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z))
+	if absf(ecart) < deg_to_rad(20.0):
+		return
+	var fait := [0.0]
+	rig.create_tween().tween_method(func(part: float):
+		rig.tourner(ecart * (part - fait[0]), 0.0, true)
+		fait[0] = part,
+		0.0, 1.0, maxf(1.0 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
 
 
 func _premier_depart() -> void:
+	# Une série gardée avec le personnage sur une manche de l'évènement le
+	# relancerait seule. Les autres séries se reprennent comme avant.
+	var source := get_tree().get_first_node_in_group("vagues")
+	if not _reprise() and manche_imposee == 0 and source != null \
+			and source.has_method("arreter") and _est_manche(int(source.get("numero"))):
+		source.arreter()
 	demarrer(numero_de_manche())
 
 
+func _reprise() -> bool:
+	return reprise_imposee or bool(_fiche.get("reprise", false))
+
+
+## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
+func _tout_oublier() -> void:
+	# La carte a pu être quittée pendant la scène de la mort.
+	if not is_inside_tree():
+		memoire.acquis = {}
+		return
+	var source := get_tree().get_first_node_in_group("vagues")
+	var numero := manche_imposee
+	if numero == 0:
+		numero = int(source.get("numero")) if source != null else memoire.manche
+	_victoire = false
+	memoire.acquis = {}
+	memoire.oublier_la_manche(numero)
+	_commencer()
+
+
+## Un acteur qui a déjà servi est remplacé par un neuf : boss entier, îles
+## rentrées, dragon sur son circuit.
+func _remettre_a_neuf(nom: String) -> void:
+	var ancien := _acteur(nom)
+	if ancien == null or not _poses.has(nom) or not _servis.get(nom, false):
+		return
+	_servis.erase(nom)
+	if _emergences.has(nom):
+		_emergences[nom].queue_free()
+		_emergences.erase(nom)
+	var parent := ancien.get_parent()
+	var rang := ancien.get_index()
+	var neuf: Node3D = (load(_poses[nom][0]) as PackedScene).instantiate()
+	neuf.name = ancien.name
+	neuf.transform = _poses[nom][1]
+	parent.remove_child(ancien)
+	ancien.queue_free()
+	parent.add_child(neuf)
+	parent.move_child(neuf, rang)
+	_ecouter(nom, neuf)
+
+
 func _commencer() -> void:
+	_taire_la_voix()
 	_oublier_la_barriere()
 	_tour += 1
 	_en_place = true
 	_en_cours = false
+	_attente_lac = 0.0
+	_vie_reprise = false
+	_montee_en_cours = false
+	_barriere_attendue = false
+	_incante = false
 	_proteger(false)
+	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
+	_preparer_le_tremplin(false)
 	_retirer_le_sorcier()
 	_ciel.eclaircir(0.0)
 	var reglages: Dictionary = _fiche.get("acteurs", {})
 	for nom in reglages:
+		if not _reprise() and not (reglages[nom].get("reste", false) and memoire.acquis.get(nom, false)):
+			_remettre_a_neuf(nom)
 		_hors_carte_si_besoin(nom)
 		if reglages[nom].get("reste", false) and memoire.acquis.get(nom, false):
 			_presenter(nom, true)
@@ -233,6 +362,7 @@ func _rendre(nom: String) -> void:
 	var acteur := _acteur(nom)
 	if acteur == null:
 		return
+	_entrer_en_scene(nom, acteur)
 	acteur.visible = true
 	acteur.process_mode = Node.PROCESS_MODE_INHERIT
 	_montrer_sur_la_carte(acteur)
@@ -240,6 +370,8 @@ func _rendre(nom: String) -> void:
 	if corps != null and "retenir_mort" in corps:
 		corps.retenir_mort = false
 	var attaques := get_tree().get_first_node_in_group("dragon_attaques")
+	if attaques != null:
+		attaques.set("en_evenement", false)
 	if attaques != null and _attaques_suspendues:
 		_attaques_suspendues = false
 		attaques.reprendre()
@@ -292,12 +424,16 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 				if action[0] == "viser":
 					attaques.choisir_cible(StringName(action[1]), action[2])
 				elif action[1] == "reprendre":
+					attaques.set("en_evenement", true)
 					attaques.reprendre(action[2] if action.size() > 2 else -1.0)
 				else:
 					attaques.suspendre()
 					_attaques_suspendues = true
 		"barriere":
-			_fermer_le_chemin()
+			if _montee_en_cours:
+				_barriere_attendue = true
+			else:
+				_fermer_le_chemin()
 			if not d_un_coup:
 				await _mise.attendre(_reglage_scene("barriere_s", 0.0))
 		"sorcier_arrive":
@@ -323,12 +459,13 @@ func _presenter(nom: String, d_un_coup: bool) -> void:
 		if not d_un_coup:
 			await _attendre(1.5)
 		return
+	_entrer_en_scene(nom, noeud)
 	var deja_la := noeud.visible and noeud.process_mode != Node.PROCESS_MODE_DISABLED
 	if reglage.get("par_le_portail", false):
 		await _sortir_du_portail(noeud, d_un_coup)
 		return
 	if reglage.get("une_par_une", false) and not d_un_coup and not deja_la:
-		await _lever_les_iles(noeud)
+		_lever_les_iles(noeud)  # sans attendre : la scène continue derrière
 		return
 	if not d_un_coup and is_instance_valid(_sorcier):
 		_sorcier.incanter()
@@ -373,11 +510,11 @@ func _lever_les_iles(noeud: Node3D) -> void:
 	var tour := _tour
 	var emergence := _emergence("iles", noeud)
 	emergence._cible()
-	if is_instance_valid(_sorcier):
-		_sorcier.tenir_le_geste()
+	_montee_en_cours = true
 	await _repere("iles")
 	if tour != _tour:
 		return
+	_incanter_sans_arret(tour)
 	var copies: Array = await _mise.iles_montent(noeud, emergence._hauteur, _fiche.get("scene", {}))
 	if tour != _tour:
 		return
@@ -385,8 +522,35 @@ func _lever_les_iles(noeud: Node3D) -> void:
 	for copie in copies:
 		copie.queue_free()
 	_noter("îles en place")
-	if is_instance_valid(_sorcier):
-		_sorcier.jouer("Idle_Weapon")
+	_montee_en_cours = false
+	if _barriere_attendue:
+		_barriere_attendue = false
+		_fermer_le_chemin()
+
+
+## Le sorcier se tourne vers le lac et ne s'arrête plus d'incanter jusqu'à la
+## sortie du boss.
+func _incanter_sans_arret(tour: int) -> void:
+	if not is_instance_valid(_sorcier):
+		return
+	_incante = true
+	var lac := _centre_du_lac()
+	await _tourner_le_sorcier(Vector3(lac.x, _sorcier.global_position.y, lac.y) - _sorcier.global_position)
+	while tour == _tour and _incante and is_instance_valid(_sorcier):
+		_sorcier.incanter()
+		await _mise.attendre(_reglage_scene("incantation_s", 1.5))
+
+
+func _tourner_le_sorcier(direction: Vector3) -> void:
+	if not is_instance_valid(_sorcier):
+		return
+	var sorcier := _sorcier
+	var depart := sorcier.rotation.y
+	var but := atan2(direction.x, direction.z)
+	var animation := sorcier.create_tween()
+	animation.tween_method(func(part: float): sorcier.rotation.y = lerp_angle(depart, but, part),
+			0.0, 1.0, maxf(0.6 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
+	await animation.finished
 
 
 ## Le boss arrive par son propre portail, entre le joueur et le lac.
@@ -405,8 +569,6 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	var fin: Vector3 = _scene["boss"]
 	var normale: Vector3 = _scene["normale"]
 	memoire.etat["lieu_boss"] = [fin.x, fin.y, fin.z]
-	if is_instance_valid(_sorcier):
-		_sorcier.tenir_le_geste()
 	var taille: Array = _fiche.get("scene", {}).get("portail_boss_taille", [10.0, 11.0])
 	await _repere("portail_boss")
 	if tour != _tour:
@@ -423,12 +585,17 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	porte.global_position = _scene["portail"]
 	porte.rotation.y = atan2(normale.x, normale.z)
 	porte.ouvrir()
+	if is_instance_valid(_sorcier):
+		_tourner_le_sorcier(porte.global_position - _sorcier.global_position)
 	_dire("neant")
 	await _repere("sortie_boss")
 	if tour != _tour:
 		porte.queue_free()
 		return
 	noeud.visible = true
+	_incante = false
+	if is_instance_valid(_sorcier):
+		_sorcier.jouer("Idle_Weapon")
 	_dire("mort")
 	await _mise.boss_sort(corps, _scene, joueur.global_position if joueur != null else fin,
 			_fiche.get("scene", {}))
@@ -479,10 +646,17 @@ func _noter(texte: String) -> void:
 		debug.module("log").info("combat", "Évènement : " + texte)
 
 
+func _entrer_en_scene(nom: String, noeud: Node) -> void:
+	_servis[nom] = true
+	if noeud.is_in_group(Coulisses.GROUPE):
+		noeud.remove_from_group(Coulisses.GROUPE)
+
+
 func _cacher(nom: String) -> void:
 	var noeud := _acteur(nom)
 	if noeud == null:
 		return
+	noeud.add_to_group(Coulisses.GROUPE)
 	if _fiche.get("acteurs", {}).get(nom, {}).has("emerge_s"):
 		var emergence := _emergence(nom, noeud)
 		emergence.profondeur = float(_fiche["acteurs"][nom].get("profondeur_m", 60.0))
@@ -649,13 +823,27 @@ func _proteger(oui: bool) -> void:
 
 ## Le joueur meurt : la manche est perdue, l'évènement repartira de zéro.
 func _sur_pv(pv: int, _pv_max: int) -> void:
-	if pv > 0 or not est_la_manche():
+	if pv > 0:
+		return
+	_taire_la_voix()
+	if not _reprise():
+		_tour += 1
+		_proteger(false)
+		# Différé : les vagues ont alors fini de s'arrêter.
+		RetourAuSpawn.quand_sombre(self, _tout_oublier, true)
+		return
+	if not est_la_manche():
 		return
 	_noter("mort du joueur")
 	_tour += 1
 	_proteger(false)
+	RetourAuSpawn.quand_sombre(self, _recommencer_la_manche, true)
+
+
+func _recommencer_la_manche() -> void:
 	memoire.oublier_la_manche(memoire.manche)
-	_commencer.call_deferred()
+	if is_inside_tree():
+		_commencer()
 
 
 func _chemin_memoire() -> String:
@@ -733,13 +921,16 @@ func _avancer_le_cycle() -> void:
 		return
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
+	# À chaque image : la barrière peut avoir été posée par la scène, et le
+	# tremplin n'apparaître qu'après les îles.
+	_preparer_le_tremplin(true)
 	if _barriere == null and memoire.etat.get("phase", "combat") == "combat":
-		_preparer_le_tremplin(true)
 		_fermer_le_chemin()
 	if memoire.etat.get("phase", "combat") != "combat" or not _est_mort(boss):
 		return
 	if _est_mort(_cycle().get("dragon", "dragon_volant")):
 		memoire.etat["cycle_fini"] = true
+		_victoire = true
 		_noter("victoire")
 		var vaincu := _corps_du_boss()
 		if vaincu != null and vaincu.has_method("achever"):
@@ -786,6 +977,32 @@ func _oublier_la_barriere() -> void:
 	if is_instance_valid(_barriere):
 		_barriere.queue_free()
 	_barriere = null
+
+
+## La vie du dragon volant tient toute la manche : pas de soin, et elle est
+## gardée avec la partie. Une mort du joueur la rend entière.
+func _suivre_le_dragon() -> void:
+	var acteur := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := acteur.get_node_or_null("Combat") if acteur != null else null
+	if combat == null or not combat.has_method("vie_gardee"):
+		return
+	var tenue: bool = est_la_manche() and not memoire.etat.get("cycle_fini", false)
+	combat.sans_soin = tenue
+	if not tenue:
+		return
+	var actuelle: Array = combat.vie_gardee()
+	if actuelle.is_empty():
+		return
+	var gardee: Array = memoire.etat.get("vie_dragon", [])
+	if not _vie_reprise:
+		_vie_reprise = true
+		if gardee.size() == 2:
+			combat.reprendre_vie(int(gardee[0]), int(gardee[1]))
+		else:
+			combat.reprendre_vie()
+	elif gardee.size() != 2 or int(gardee[0]) != actuelle[0] or int(gardee[1]) != actuelle[1]:
+		memoire.etat["vie_dragon"] = actuelle
+		memoire.enregistrer()
 
 
 ## Le tremplin des îles donne le vol de combat pendant l'évènement seulement.
@@ -911,15 +1128,79 @@ func _jouer_la_voix() -> void:
 	var flux := _voix_de_la_scene()
 	if flux == null:
 		return
-	# Sans position : la voix emplit tout. Sur "Master" : le réglage général
-	# du joueur s'applique.
+	var lecteur := _lecteur_de_voix(flux)
+	lecteur.play()
+	var coupe := _coupe_de_la_voix(flux)
+	if not coupe.is_empty():
+		_sauter_le_vide(lecteur, flux, coupe)
+	_baisser_le_reste()
+
+
+## La coupe à faire dans ce son, ou rien : un son déjà raccourci (trop court
+## pour contenir le vide et la dernière phrase) se lit d'un trait.
+func _coupe_de_la_voix(flux: AudioStream) -> Dictionary:
+	var coupe: Dictionary = _fiche.get("voix_coupe", {})
+	var phrases: Array = _fiche.get("phrases_s", [])
+	if coupe.is_empty() or phrases.is_empty() \
+			or flux.get_length() < float(phrases[-1][1]) + float(coupe.get("saut_s", 0.0)):
+		return {}
+	return coupe
+
+
+## Deux lecteurs du même son : le second reprend "saut_s" plus loin, en fondu
+## à puissance égale, pour que le fond ne fasse pas de trou.
+func _sauter_le_vide(premier: AudioStreamPlayer, flux: AudioStream, coupe: Dictionary) -> void:
+	var fondu := float(coupe.get("fondu_s", 0.6))
+	var debut := float(coupe.get("a_s", 0.0)) - fondu / 2.0
+	var volume := float(_fiche.get("voix_db", 3.0))
+	var second := _lecteur_de_voix(flux)
+	var animation := second.create_tween()
+	_voix_tweens.append(animation)
+	animation.tween_interval(maxf(debut * allure, 0.001))
+	animation.tween_callback(second.play.bind(debut + float(coupe.get("saut_s", 0.0))))
+	animation.tween_method(func(part: float):
+		if is_instance_valid(premier):
+			premier.volume_db = volume + linear_to_db(maxf(cos(part * PI / 2.0), 0.001))
+		second.volume_db = volume + linear_to_db(maxf(sin(part * PI / 2.0), 0.001)),
+		0.0, 1.0, maxf(fondu * allure, 0.001))
+	animation.tween_callback(func():
+		if is_instance_valid(premier):
+			premier.queue_free())
+
+
+# Sans position : la voix emplit tout. Sur "Master" : le réglage général du
+# joueur s'applique.
+func _lecteur_de_voix(flux: AudioStream) -> AudioStreamPlayer:
 	var lecteur := AudioStreamPlayer.new()
 	lecteur.stream = flux
 	lecteur.volume_db = float(_fiche.get("voix_db", 3.0))
 	lecteur.finished.connect(lecteur.queue_free)
 	add_child(lecteur)
-	lecteur.play()
-	_baisser_le_reste()
+	_voix.append(lecteur)
+	return lecteur
+
+
+## Mort ou remise à zéro : la voix s'éteint vite et le reste retrouve son
+## volume. (En quittant la carte, ses lecteurs partent avec elle.)
+func _taire_la_voix() -> void:
+	for animation in _voix_tweens:
+		if animation.is_valid():
+			animation.kill()
+	_voix_tweens.clear()
+	for lecteur in _voix:
+		if not is_instance_valid(lecteur):
+			continue
+		if not lecteur.playing:
+			lecteur.queue_free()
+			continue
+		var fondu: Tween = lecteur.create_tween()
+		fondu.tween_property(lecteur, "volume_db", -60.0, EXTINCTION_S)
+		fondu.tween_callback(lecteur.queue_free)
+	_voix.clear()
+	for baisse in _baisses:
+		var retour := create_tween()
+		retour.tween_property(baisse[1], "volume_db", 0.0, EXTINCTION_S)
+		retour.tween_callback(_retirer_l_effet.bind(baisse[0], baisse[1]))
 
 
 ## Pendant chaque phrase, le reste se tait presque. Un effet ajouté à chaque
@@ -933,6 +1214,7 @@ func _baisser_le_reste() -> void:
 		var effet := AudioEffectAmplify.new()
 		AudioServer.add_bus_effect(bus, effet)
 		var animation := create_tween()
+		_voix_tweens.append(animation)
 		var passe := 0.0
 		for phrase: Array in phrases:
 			animation.tween_interval(maxf((phrase[0] - 0.3 - passe) * allure, 0.001))

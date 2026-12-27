@@ -13,7 +13,7 @@ extends Node
 ## Tab (action "cible_suivante") passe d'un ennemi à l'autre, Maj+Tab revient en
 ## arrière : ceux qui sont à l'écran, à portée et sans décor devant, les
 ## attaquants d'abord, puis du plus proche au plus lointain. Un ennemi du groupe
-## "neutres" ne se prend qu'au clic droit.
+## "neutres", ou qui est_neutre(), ne se prend qu'au clic droit.
 ## Réglages : scripts/bdd/data/ciblage.json. Tab ne marche que si le système
 ## "ciblage_tab" est actif (data/systemes.json) ; le clic droit, partout.
 
@@ -22,6 +22,7 @@ signal cible_changee(ennemi: Node3D)
 ## Il n'y a plus de cible.
 signal cible_perdue
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ciblage.json"
 const Cadre := preload("res://scenes/cadre_cible.tscn")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -60,6 +61,7 @@ func _ecouter_les_clics() -> void:
 		return
 	dialogue.personnage_clique.connect(_sur_personnage_clique)
 	dialogue.clic_dans_le_vide.connect(_sur_clic_dans_le_vide)
+	dialogue.clic_gauche_bref.connect(_sur_clic_gauche)
 
 
 # Un PNJ amical ne devient pas une cible, et n'enlève pas celle qu'on a.
@@ -70,6 +72,17 @@ func _sur_personnage_clique(personnage: Node3D) -> void:
 
 func _sur_clic_dans_le_vide(point: Vector2) -> void:
 	choisir(ennemi_sous(point))
+
+
+# Sélection au clic gauche (#95), système par carte. Un PNJ amical n'est pas
+# une cible : le cliquer ne change rien.
+func _sur_clic_gauche(personnage: Node3D, point: Vector2) -> void:
+	if not Catalogue.systeme_actif("clic_gauche_cible"):
+		return
+	if personnage == null:
+		choisir(ennemi_sous(point))
+	else:
+		_sur_personnage_clique(personnage)
 
 
 ## Désigne l'ennemi suivant ([param sens] = 1) ou précédent (-1). L'ordre est
@@ -102,7 +115,8 @@ func _candidats() -> Array:
 		return []
 	var buste := Vector3(0.0, 1.0, 0.0)
 	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
-		return e.est_vivant() and not e.is_in_group("neutres") \
+		return e.est_vivant() and not e.is_in_group("neutres") and not Coulisses.y_est(e) \
+			and not (e.has_method("est_neutre") and e.est_neutre()) \
 			and _joueur.global_position.distance_to(e.global_position) <= portee \
 			and camera.is_position_in_frustum(e.global_position + buste) \
 			and Explosion.voit(_joueur.get_parent(), _joueur.global_position + buste,
@@ -126,12 +140,26 @@ func _portee_tab() -> float:
 	if vol != null:
 		return vol.reglages["portee_ciblage_combat"]
 	# Avec les armes à distance, Tab va aussi loin qu'elles.
-	return reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+	return maxf(reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"],
+		_portee_des_sorts() + reglages["marge_tab"])
 
 
 func _portee_de_perte() -> float:
 	var vol := _vol_de_combat()
-	return reglages["distance_perte"] if vol == null else vol.reglages["portee_ciblage_combat"]
+	if vol != null:
+		return vol.reglages["portee_ciblage_combat"]
+	# Toujours au-delà des sorts : trop loin, un tir est refusé, pas envoyé droit.
+	return maxf(reglages["distance_perte"], _portee_des_sorts() + reglages["marge_perte"])
+
+
+# La plus longue portée des sorts à distance de la barre.
+func _portee_des_sorts() -> float:
+	var portee := 0.0
+	for id in get_node("/root/Joueur").personnage.sorts.obtenir_barre():
+		var capacite := Catalogue.obtenir_capacite(id)
+		if capacite.get("effet", "") in ["projectile", "eclair"]:
+			portee = maxf(portee, capacite.get("portee", 0.0))
+	return portee
 
 
 # Au décollage d'un vol de combat, le dragon le plus proche à portée devient la cible.
@@ -195,7 +223,7 @@ func ennemi_sous(point: Vector2) -> Node3D:
 		var pieds: Vector3 = ennemi.global_position + Vector3(0.0, 0.2, 0.0)
 		var hauteur = ennemi.get("hauteur_visee")
 		var tete: Vector3 = ennemi.global_position + Vector3(0.0, hauteur if hauteur != null else 1.7, 0.0)
-		if not ennemi.est_vivant() or camera.is_position_behind(pieds) \
+		if not ennemi.est_vivant() or Coulisses.y_est(ennemi) or camera.is_position_behind(pieds) \
 				or camera.is_position_behind(tete):
 			continue
 		var proche := Geometry2D.get_closest_point_to_segment(point,

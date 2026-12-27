@@ -159,6 +159,7 @@ offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 10
+mouse_filter = 0
 
 [node name="BoutonJournal" type="Button" parent="Racine/BarreActions"]
 texture_filter = 4
@@ -213,6 +214,7 @@ offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 8
+mouse_filter = 0
 
 [node name="EmplacementSort1" type="Button" parent="Racine/BarreSorts"]
 custom_minimum_size = Vector2(56, 56)
@@ -552,6 +554,7 @@ vertical_alignment = 1
 
 [node name="PanneauJournal" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -591,6 +594,7 @@ theme_override_constants/separation = 4
 
 [node name="PanneauSac" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -630,6 +634,7 @@ script = ExtResource("9_grille")
 
 [node name="PanneauProfil" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5

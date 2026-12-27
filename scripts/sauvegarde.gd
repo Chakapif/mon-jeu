@@ -39,6 +39,7 @@ extends Node
 ##                         celui de la carte d'essai ; la carte de jeu y ajoute "_jeu"
 ## En --headless ou avec --scenario=, la sauvegarde automatique est coupée.
 
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -97,6 +98,8 @@ signal manche_commencee(numero: int)
 var carte := ""
 ## Ce qui survit à une partie effacée : numéros de manche et essais choisis.
 var chemin_carnet := "user://manches.cfg"
+# Copie d'un fichier ; les tests la remplacent pour simuler une écriture interrompue.
+var copier := func(de: String, vers: String) -> int: return DirAccess.copy_absolute(de, vers)
 ## Copie de la partie d'une carte "abri" pendant qu'on y essaie de tout perdre.
 const SUFFIXE_ABRI := ".abri"
 
@@ -174,9 +177,12 @@ func essayer_tout_perdu(allume: bool) -> void:
 		return
 	if allume:
 		_sauvegarder_partie()
+		var deja := FileAccess.file_exists(chemin + SUFFIXE_ABRI)
 		if not _abriter():
 			return  # pas de copie, pas d'essai
-		_noter_au_carnet("essais", true)
+		if not _noter_au_carnet("essais", true) and not deja:
+			# Essai non retenu : la copie reviendrait par-dessus les progrès.
+			DirAccess.remove_absolute(chemin + SUFFIXE_ABRI)
 		return
 	if not FileAccess.file_exists(chemin + SUFFIXE_ABRI):
 		_noter_au_carnet("essais", false)
@@ -218,7 +224,11 @@ func recommencer() -> void:
 	_noter_au_carnet("manches", suivante)
 	_corps = null
 	manche_commencee.emit(suivante)
+	# La liste de rachat survit à la partie perdue (choix provisoire).
+	var marchand: Marchand = get_node("/root/Joueur").marchand
+	var rachats := marchand.rachats.duplicate(true)
 	_recharger()
+	marchand.rachats = rachats
 
 
 func _recharger() -> void:
@@ -250,7 +260,7 @@ func _abriter() -> bool:
 		if octets.is_empty():
 			continue
 		var essai := abri + ".tmp"
-		if DirAccess.copy_absolute(source, essai) != OK or FileAccess.get_file_as_bytes(essai) != octets \
+		if copier.call(source, essai) != OK or FileAccess.get_file_as_bytes(essai) != octets \
 				or DirAccess.rename_absolute(essai, abri) != OK:
 			DirAccess.remove_absolute(essai)
 			push_warning("sauvegarde.gd : copie à l'abri incomplète, rien n'est effacé")
@@ -292,11 +302,13 @@ func _carnet() -> ConfigFile:
 	return fichier
 
 
-func _noter_au_carnet(section: String, valeur) -> void:
+func _noter_au_carnet(section: String, valeur) -> bool:
 	var fichier := _carnet()
 	fichier.set_value(section, carte, valeur)
 	if fichier.save(chemin_carnet) != OK:
 		push_warning("sauvegarde.gd : %s non écrit" % chemin_carnet)
+		return false
+	return true
 
 
 ## Appelé en quittant une carte, sa partie déjà écrite : rien n'en reste en
@@ -392,6 +404,10 @@ func demander_sauvegarde() -> void:
 func _sauvegarder_partie() -> void:
 	_demandee = false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
+		# En pleine scène de mort, rien à écrire : ce sera au noir.
+		var retour := _corps.get_node_or_null("RetourAuSpawn")
+		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
+			return
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
 		var vol := _corps.get_node_or_null("VolPlane")
@@ -401,6 +417,7 @@ func _sauvegarder_partie() -> void:
 
 
 func _quitter_partie() -> void:
+	_abreger_la_mort()
 	_sauvegarder_partie()
 	_corps = null
 	_minuterie.stop()
@@ -408,7 +425,17 @@ func _quitter_partie() -> void:
 
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
+		_abreger_la_mort()
 		_sauvegarder_partie()
+
+
+# Fermer en pleine chute ne doit pas faire échapper à ce que coûte la mort.
+func _abreger_la_mort() -> void:
+	if not is_instance_valid(_corps) or not _corps.is_inside_tree():
+		return
+	var retour := _corps.get_node_or_null("RetourAuSpawn")
+	if retour != null and retour.en_cours():
+		retour.terminer_maintenant()
 
 
 func _sur_quete_rendue(_id_quete: String, _nombre: int) -> void:
@@ -423,7 +450,7 @@ func _sur_niveau_monte(_niveau: int) -> void:
 # même si une autre sauvegarde était déjà demandée dans la même image.
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv <= 0:
-		_sauvegarder_apres_retour.call_deferred()
+		RetourAuSpawn.quand_sombre(self, _sauvegarder_apres_retour, true)
 
 
 func _sauvegarder_apres_retour() -> void:

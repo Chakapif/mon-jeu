@@ -7,10 +7,12 @@ extends Node
 ##
 ## LA RÈGLE (choix de l'utilisateur, provisoire jusqu'à la décision du game
 ## designer) :
-##  1. Un seul cycle : piqué à 0 s, mur à 5 s, piqué à 10 s, mur à 15 s… Le dragon
-##     remonte du piqué en crachant son arc.
+##  1. Un piqué toutes les 10 s et deux murs par piqué, annoncés 2,5 s avant
+##     ("mur_chasse" ; contre le boss, "mur_boss").
+##     Le dragon remonte du piqué en crachant son arc.
 ##  2. Le mur est un arc autour du joueur, ouvert vers le but de l'étape.
-##  3. Il se resserre à chaque mur (35, 28, 21, 15 puis 10 m) et repart du plus
+##  3. Il se resserre à chaque mur (18 à 10 m) et, hors combat contre le boss,
+##     on ne le traverse pas. Il repart du plus
 ##     large à chaque étape. Un arc entièrement allumé éteint le précédent 2 s après.
 ##  4. Annonce rouge de 5 s : un disque pour le piqué, un arc pour le mur.
 ##  5. Rien pendant le vol du joueur, au village, ni dans la cour du château.
@@ -20,13 +22,14 @@ extends Node
 ## Seul le joueur est touché. Qui est dans le disque à l'impact ou touche le feu
 ## meurt.
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
+const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_attaques.json"
 const CHEMIN_TERRAIN := "res://outils/terrain_modifications.json"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
-const RAYON_JOUEUR := 0.4
 ## Au-delà, en une image, le joueur a été déplacé (réapparition, chargement).
 const SAUT_DE_POSITION := 15.0
 ## Le relief varie plus sous une zone de cette taille que sous celles du boss.
@@ -56,6 +59,7 @@ var suspendu := false
 var zone_centre := Vector3.ZERO
 ## Les arcs de feu, réutilisés. Jamais plus de deux allumés.
 var arcs: Array[Arc] = []
+var flaques: Array[Arc] = []   # le feu que laissent les piqués : on le traverse
 ## Les arcs posés pendant la chasse en cours (0 : le prochain est le plus large).
 var rang := 0
 
@@ -74,6 +78,12 @@ var _mort := false
 var _a_degager := false      # après une réapparition
 var _horloge := 0.0          # l'heure des arcs
 var _vol := {}               # le trajet du dragon au-dessus du dernier arc posé
+var _prevus: Array[float] = []   # heures d'annonce des prochains murs de la chasse
+var _suivi := {}             # le dernier arc annoncé, tant qu'il suit le joueur
+var _vitesse := Vector3.ZERO
+var en_evenement := false    ## la chasse repart vite (voir "depart_chasse")
+var _etait_en_vol := false
+var _rejoint := {}           # le dragon vient vers le joueur avant le premier mur
 var _lac := {}
 
 
@@ -95,7 +105,12 @@ func _ready() -> void:
 		var arc := Arc.new()
 		add_child(arc)
 		arcs.append(arc)
+	for i in 2:
+		var flaque := Arc.new()
+		add_child(flaque)
+		flaques.append(flaque)
 	attente = reglages["delai_depart_s"]
+	_joueur.collision_mask |= Calques.FEU
 	_ancienne_position = _joueur.global_position
 	_joueur.get_node("StatsVitales").pv_change.connect(_sur_pv_joueur)
 	Navigation.pour(self)
@@ -107,7 +122,22 @@ func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	_mort = true
 	_a_degager = true
 	annuler()
-	attente = reglages["delai_depart_s"]
+	_attendre_le_depart()
+
+
+# Le répit avant que les attaques (re)commencent.
+func _attendre_le_depart() -> void:
+	_prevus.clear()
+	_rejoint = {}
+	if not en_evenement:
+		attente = reglages["delai_depart_s"]
+		return
+	var fiche: Dictionary = reglages["depart_chasse"]
+	attente = fiche["pique_s"]
+	for a in fiche["murs_s"]:
+		_prevus.append(_horloge + float(a))
+	_rejoint = {"depuis": _dragon.corps().global_transform, "debut": _horloge,
+			"duree": float(fiche["murs_s"][0])}
 
 
 func _physics_process(delta: float) -> void:
@@ -117,8 +147,16 @@ func _physics_process(delta: float) -> void:
 	if _mort or avant.distance_to(ici) > SAUT_DE_POSITION:
 		_mort = false
 		avant = ici
+		_vitesse = Vector3.ZERO
+	if delta > 0.0:
+		_vitesse = _vitesse.lerp(_a_plat(ici - avant) / delta, minf(delta * 6.0, 1.0))
 	if phase != Phase.REPOS and not _attaques_permises():
 		annuler()
+	var vol := get_tree().get_first_node_in_group("vol_plane")
+	var en_vol: bool = vol != null and vol.has_method("en_vol_de_combat") and vol.en_vol_de_combat()
+	if _etait_en_vol and not en_vol and en_evenement and not suspendu:
+		_attendre_le_depart()
+	_etait_en_vol = en_vol
 	_faire_vivre_le_feu(delta, avant, ici)
 	_faire_clignoter(delta)
 	_temps += delta
@@ -133,6 +171,7 @@ func _physics_process(delta: float) -> void:
 				_dragon.battre()
 				_pose = _dragon.corps().global_transform
 				_entrer(Phase.REMONTEE)
+				_allumer_la_flaque()
 		Phase.REMONTEE:
 			var part := _temps / float(reglages["pique"]["remontee_s"])
 			_dragon.imposer(_pose, 1.0 - smoothstep(0.0, 1.0, part))
@@ -140,6 +179,8 @@ func _physics_process(delta: float) -> void:
 				_finir()
 	if attente <= 0.0:
 		_tenter()
+	_murs_prevus()
+	_suivre_le_joueur()
 	_suivre_les_etapes(ici)
 	_voler_sur_l_arc(delta)
 
@@ -182,7 +223,8 @@ func _suivre_les_etapes(ici: Vector3) -> void:
 # Le boss vivant, ou null.
 func _boss() -> Node3D:
 	var boss := get_tree().get_first_node_in_group("boss") as Node3D
-	if boss != null and boss.has_method("est_vivant") and not boss.est_vivant():
+	if boss != null and (Coulisses.y_est(boss) \
+			or boss.has_method("est_vivant") and not boss.est_vivant()):
 		return null
 	return boss
 
@@ -204,6 +246,8 @@ func arreter() -> void:
 ## Pour le temps d'une scène : retire zones et murs, plus aucune attaque.
 func suspendre() -> void:
 	suspendu = true
+	_prevus.clear()
+	_rejoint = {}
 	eteindre_tout()
 
 
@@ -211,7 +255,10 @@ func suspendre() -> void:
 ## lancer_pique() et lancer_mur() en déclenchent aussi une tout de suite.
 func reprendre(delai := -1.0) -> void:
 	suspendu = false
-	attente = delai if delai >= 0.0 else float(reglages["delai_depart_s"])
+	if delai >= 0.0:
+		attente = delai
+	else:
+		_attendre_le_depart()
 
 
 ## Change en cours de partie la cible de l'étape du boss (voir les exports de dragon.gd).
@@ -235,6 +282,18 @@ func _tenter() -> void:
 			or _joueur.get_node("StatsVitales").pv_courants <= 0 \
 			or (vol != null and vol.has_method("en_vol_de_combat") and vol.en_vol_de_combat()):
 		attente = 1.0
+		_prevus.clear()
+		return
+	if _en_chasse():
+		# Un piqué par cycle ; les murs ont leurs heures à eux.
+		attente = reglages["intervalle_s"]
+		var fiche := _fiche_mur()
+		for a in fiche["allumages_dans_le_cycle_s"]:
+			_prevus.append(_horloge + float(a) - float(fiche["annonce_s"]))
+		if phase == Phase.REPOS or phase == Phase.REMONTEE:
+			if phase == Phase.REMONTEE:
+				_finir()
+			lancer_pique()
 		return
 	var tour := _suivante
 	_suivante = "pique" if tour == "mur" else "mur"
@@ -245,6 +304,46 @@ func _tenter() -> void:
 		if phase == Phase.REMONTEE:
 			_finir()
 		lancer_pique()
+
+
+func _en_chasse() -> bool:
+	return reglages["mur_chasse"]["etapes"].has(etape_courante())
+
+
+## Les valeurs des murs pour l'étape en cours.
+func _fiche_mur() -> Dictionary:
+	if not _en_chasse():
+		return reglages["mur"]
+	var fiche: Dictionary = reglages["mur"].duplicate()
+	fiche.merge(reglages["mur_chasse"], true)
+	if etape_courante() == "boss":
+		fiche.merge(reglages["mur_boss"], true)
+	return fiche
+
+
+func _murs_prevus() -> void:
+	if _prevus.is_empty() or _horloge < _prevus[0]:
+		return
+	_prevus.pop_front()
+	if _attaques_permises() and not en_zone_sure(_joueur.global_position) \
+			and _joueur.get_node("StatsVitales").pv_courants > 0:
+		lancer_mur()
+
+
+# Pendant l'annonce, le mur suit le joueur ; il se fige au dernier moment, là où
+# sa course l'aura mené à l'allumage, et jamais une flamme sur lui.
+func _suivre_le_joueur() -> void:
+	if _suivi.is_empty():
+		return
+	var fiche := _fiche_mur()
+	var reste: float = _suivi["allumage"] - _horloge
+	var fige: bool = reste <= float(fiche.get("fige_s", 0.0))
+	if not fige and _horloge < _suivi["prochain"]:
+		return
+	_suivi["prochain"] = _horloge + 0.25
+	_tracer_l_arc(_suivi["arc"], _suivi["rang"], _suivi["allumage"], fige)
+	if fige:
+		_suivi = {}
 
 
 func en_zone_sure(point: Vector3) -> bool:
@@ -284,6 +383,7 @@ func _finir() -> void:
 ## reste allumé.
 func annuler() -> void:
 	_retirer_les_zones()
+	_prevus.clear()
 	_fin_de_chasse()
 	_suivante = "pique"
 	if is_instance_valid(_souffle):
@@ -305,6 +405,7 @@ func _fin_de_chasse() -> void:
 			arc.retirer()
 	rang = 0
 	_vol = {}
+	_suivi = {}
 	if chasse:
 		chasse = false
 		attaque_finie.emit("mur")
@@ -313,7 +414,7 @@ func _fin_de_chasse() -> void:
 ## Tout le feu s'éteint en même temps (mort du dragon, scène).
 func eteindre_tout() -> void:
 	annuler()
-	for arc in arcs:
+	for arc in arcs + flaques:
 		arc.eteindre(_horloge, 1.5)
 
 
@@ -420,7 +521,8 @@ func _secouer(distance: float) -> void:
 ## Pose l'arc suivant ; faux si le joueur est arrivé, sur une île, ou sans chemin.
 func lancer_mur() -> bool:
 	var ici := _sol(_joueur.global_position)
-	if arrive(ici) or _sur_une_ile(ici) or not _poser_un_arc():
+	var iles := _iles_sous(ici)
+	if arrive(ici) or (iles == null and _sur_une_ile(ici)) or not _poser_un_arc():
 		return false
 	if not chasse:
 		chasse = true
@@ -433,7 +535,7 @@ func lancer_mur() -> bool:
 ## Le joueur est au lac. Aux autres étapes, on n'« arrive » pas : elles finissent
 ## quand le boss meurt ou quand le joueur s'envole.
 func arrive(point: Vector3) -> bool:
-	return etape_courante() == "lac" \
+	return etape_courante() == "lac" and point.y < float(reglages["mur"]["hauteur_ile_m"]) \
 			and _autour_du_lac(point, reglages["mur"]["zone_libre_lac_m"])
 
 
@@ -444,22 +546,55 @@ func _autour_du_lac(point: Vector3, marge: float) -> bool:
 			+ pow((point.z - _lac["z"]) / (_lac["az"] + marge), 2.0) <= 1.0
 
 
-func _rayon_du_rang(n: int) -> float:
-	var rayons: Array = reglages["mur"]["rayons_m"]
+func _rayon_du_rang(n: int, en_hauteur := false) -> float:
+	var rayons: Array = _fiche_mur()["rayons_iles_m" if en_hauteur else "rayons_m"]
 	return rayons[mini(n, rayons.size() - 1)]
 
 
 # Pose un arc autour du joueur, ouvert vers le but ; faux s'il n'y a rien à poser.
 func _poser_un_arc() -> bool:
-	var fiche: Dictionary = reglages["mur"]
-	var centre := _sol(_joueur.global_position)
+	var arc: Arc = null
+	for a in arcs:
+		if a.libre():
+			arc = a
+			break
+	if arc == null:
+		return false
+	var fiche := _fiche_mur()
+	var allumage: float = _horloge + float(fiche["annonce_s"])
+	var suit := fiche.has("fige_s")
+	if not _tracer_l_arc(arc, rang, allumage, not suit):
+		return false
+	_suivi = {"arc": arc, "rang": rang, "allumage": allumage, "prochain": _horloge + 0.25} \
+			if suit else {}
+	rang += 1
+	return true
+
+
+# Dessine (ou redessine) l'arc de rang "n" autour du joueur.
+func _tracer_l_arc(arc: Arc, n: int, allumage: float, fige: bool) -> bool:
+	var fiche := _fiche_mur()
+	var ici := _sol(_joueur.global_position)
+	var centre := ici
+	# Là où sa course l'aura mené à l'allumage.
+	var avance := minf(allumage - _horloge, float(fiche.get("fige_s", 0.0)))
+	if avance > 0.0:
+		var prevu := ici + _vitesse.limit_length(10.0) * avance
+		prevu.y = ici.y
+		if _iles_sous(ici) == null:
+			centre = _sol(prevu + Vector3.UP * 3.0)
+		elif _iles_sous(prevu) != null:
+			centre = _sol(prevu)
 	var navigation := Navigation.pour(self)
 	if not navigation.est_prete():
 		return false
-	var chemin: PackedVector3Array = navigation.chemin(centre, but_du_mur(centre))
+	# Sur les îles : pas de carte des chemins, on suit les ponts jusqu'au tremplin.
+	var iles := _iles_sous(centre)
+	var chemin: PackedVector3Array = navigation.chemin(centre, but_du_mur(centre)) \
+			if iles == null else _chemin_des_iles(iles, centre)
 	if chemin.is_empty():
 		return false
-	var rayon := _rayon_du_rang(rang)
+	var rayon := _rayon_du_rang(n, iles != null)
 	# L'ouverture regarde le chemin, à la distance où l'arc le croise.
 	var trace := PackedVector3Array()   # le chemin, un point tous les 2 m
 	var precedent := centre
@@ -474,22 +609,21 @@ func _poser_un_arc() -> bool:
 			break
 	var vise := precedent
 	for p in trace:
-		if _a_plat(p - centre).length() >= maxf(rayon, 15.0):
+		if _a_plat(p - centre).length() >= maxf(rayon, 15.0 if iles == null else 6.0):
 			vise = p
 			break
 	var sortie := _a_plat(vise - centre).normalized()
-	var demi: float = fiche["largeur_m"] / 2.0
+	var demi: float = fiche["largeur_m" if iles == null else "largeur_iles_m"] / 2.0
 	var ouverture: float = 360.0 - float(fiche["arc_deg"])
 	var balayage: float = fiche["balayage_s"]
-	var allumage: float = _horloge + float(fiche["annonce_s"])
-	var sens := 1.0 if rang % 2 == 0 else -1.0
+	var sens := 1.0 if n % 2 == 0 else -1.0
 	var nombre := maxi(int(ceil(rayon * deg_to_rad(fiche["arc_deg"]) / 2.0)), 6)
 	var points := PackedVector3Array()
 	var bords := PackedVector3Array()
 	var heures := PackedFloat32Array()
 	var fumee := PackedByteArray()
 	var coupures := {}
-	var graine := randf() * TAU
+	var graine := n * 2.4
 	var coupe := false
 	for i in nombre + 1:
 		var part := float(i) / nombre
@@ -500,8 +634,11 @@ func _poser_un_arc() -> bool:
 				* sin(part * 7.0 + graine * 2.0)
 		var large: float = demi + 0.6 * sin(part * 29.0 + graine * 3.0)
 		var point := centre + dehors * maxf(rayon + ecart, 0.5)
-		point = Vector3(point.x, _hauteur_du_sol(point.x, point.z), point.z)
-		if not _peut_bruler(point) or _coupe_le_chemin(point, centre, trace, demi):
+		point = Vector3(point.x, _sol_du_feu(point.x, point.z, centre.y, iles != null), point.z)
+		if is_nan(point.y) or not _peut_bruler(point) \
+				or _sur_la_montee(point, demi, iles != null) \
+				or (fige and _a_plat(point - ici).length() < large + 1.5) \
+				or _coupe_le_chemin(point, centre, trace, demi, 10.0 if iles == null else 2.0):
 			coupe = true
 			continue
 		if coupe and not points.is_empty():
@@ -509,27 +646,26 @@ func _poser_un_arc() -> bool:
 		coupe = false
 		for cote: float in [-large, large]:
 			var bord := point + dehors * cote
-			bords.append(Vector3(bord.x, _hauteur_du_sol(bord.x, bord.z), bord.z))
+			var y := _sol_du_feu(bord.x, bord.z, centre.y, iles != null)
+			bords.append(Vector3(bord.x, point.y if is_nan(y) else y, bord.z))
 		points.append(point)
 		heures.append(allumage + balayage * part)
 		# Pas de fumée près de l'ouverture : on doit la voir de loin.
 		fumee.append(1 if rad_to_deg(angle) > 130.0 and rad_to_deg(angle) < 230.0 else 0)
 	if points.is_empty():
 		return false
-	var arc: Arc = null
-	for a in arcs:
-		if a.libre():
-			arc = a
-			break
-	if arc == null:
-		return false
+	arc.bloquant = fiche.get("bloquant", false)
 	arc.poser(points, bords, heures, coupures, fumee)
 	arc.avancer(_horloge)
-	_journal("arc de feu du dragon volant autour de %s, rayon %d m, étape %s" % [
-			_lieu(centre), rayon, etape_courante()])
 	_vol = {"centre": centre, "sortie": sortie, "rayon": rayon, "sens": sens,
-			"debut": allumage, "parti": false}
-	rang += 1
+			"debut": allumage, "parti": false, "en_hauteur": iles != null,
+			"depuis": _vol.get("depuis"), "approche": _vol.get("approche")} \
+			if _vol.get("debut") == allumage and _vol.has("depuis") else \
+			{"centre": centre, "sortie": sortie, "rayon": rayon, "sens": sens,
+			"debut": allumage, "parti": false, "en_hauteur": iles != null}
+	if fige:
+		_journal("arc de feu du dragon volant autour de %s, rayon %d m, étape %s" % [
+				_lieu(centre), rayon, etape_courante()])
 	return true
 
 
@@ -541,9 +677,9 @@ func _peut_bruler(point: Vector3) -> bool:
 
 # Le chemin vers le but reste ouvert, même s'il tourne.
 func _coupe_le_chemin(point: Vector3, centre: Vector3, trace: PackedVector3Array,
-		demi: float) -> bool:
+		demi: float, depuis: float) -> bool:
 	for p in trace:
-		if _a_plat(p - centre).length() > 10.0 and _a_plat(p - point).length() < demi + 1.5:
+		if _a_plat(p - centre).length() > depuis and _a_plat(p - point).length() < demi + 1.5:
 			return true
 	return false
 
@@ -559,7 +695,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 		for ancien in arcs:
 			if ancien != arc and not ancien.libre() and ancien.entier < arc.entier:
 				ancien.eteindre(arc.entier + float(fiche["extinction_apres_s"]))
-	for arc in arcs:
+	for arc in arcs + flaques:
 		arc.avancer(_horloge)
 	if _joueur.get_node("StatsVitales").pv_courants <= 0:
 		return
@@ -572,10 +708,63 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 				if arc.menace(p, _horloge, 3.0):
 					arc.eteindre(_horloge, 1.0)
 	for arc in arcs:
-		if arc.touche(avant, ici, _horloge, RAYON_JOUEUR, fiche["hauteur_feu_m"]):
+		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
+				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
 			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
+			_tuer(true)  # le bouclier n'ouvre pas le mur
+			return
+	var pique: Dictionary = reglages["pique"]
+	for flaque in flaques:
+		if flaque.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
+				pique["flaque"]["delai_mortel_s"], fiche["hauteur_feu_m"]):
+			_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
 			_tuer()
 			return
+
+
+# Un disque de feu aux bords irréguliers là où il s'était posé : un ruban en
+# rond, du centre au bord. Jamais sur la montée, la seule issue.
+func _allumer_la_flaque() -> void:
+	var flaque: Arc = null
+	for f in flaques:
+		if f.libre():
+			flaque = f
+			break
+	if flaque == null:
+		flaque = flaques[0]
+	var fiche: Dictionary = reglages["pique"]["flaque"]
+	var en_hauteur := _iles_sous(zone_centre) != null
+	var points := PackedVector3Array()
+	var bords := PackedVector3Array()
+	var heures := PackedFloat32Array()
+	var fumee := PackedByteArray()
+	var coupures := {}
+	var coupe := false
+	const NOMBRE := 18
+	for i in NOMBRE + 1:
+		var angle := TAU * i / NOMBRE
+		var rayon: float = float(fiche["rayon_m"]) * (0.92 + 0.08 * sin(angle * 5.0 + zone_centre.x))
+		var dehors := Vector3.FORWARD.rotated(Vector3.UP, angle)
+		var point := zone_centre + dehors * rayon / 2.0
+		var bord := zone_centre + dehors * rayon
+		point.y = _sol_du_feu(point.x, point.z, zone_centre.y, en_hauteur)
+		bord.y = _sol_du_feu(bord.x, bord.z, zone_centre.y, en_hauteur)
+		if is_nan(point.y) or not _peut_bruler(point) or _sur_la_montee(point, 0.0, en_hauteur):
+			coupe = true
+			continue
+		if coupe and not points.is_empty():
+			coupures[points.size()] = true
+		coupe = false
+		points.append(point)
+		bords.append(Vector3(zone_centre.x, point.y, zone_centre.z))
+		bords.append(Vector3(bord.x, point.y if is_nan(bord.y) else bord.y, bord.z))
+		heures.append(_horloge)
+		fumee.append(0)
+	if points.is_empty():
+		return
+	flaque.poser(points, bords, heures, coupures, fumee)
+	flaque.eteindre(_horloge + float(fiche["duree_s"]))
+	flaque.avancer(_horloge)
 
 
 func murs_allumes() -> int:
@@ -589,18 +778,22 @@ func murs_allumes() -> int:
 # Le dragon quitte le sol, rejoint le début de l'arc, le survole tête vers le bas
 # pendant qu'il s'allume, puis s'éloigne vers le but : on le suit des yeux.
 func _voler_sur_l_arc(delta: float) -> void:
+	if _vol.is_empty() and not _rejoint.is_empty() and phase == Phase.REPOS \
+			and _attaques_permises():
+		_venir_vers_le_joueur()
 	if _vol.is_empty() or phase == Phase.PIQUE or phase == Phase.AU_SOL:
 		return
-	var balayage: float = reglages["mur"]["balayage_s"]
+	var balayage: float = _fiche_mur()["balayage_s"]
 	var avance: float = _horloge - float(_vol["debut"])
 	if avance < -4.0:
 		return
+	# Noté avant de finir la remontée, qui le renverrait d'un bond sur son tour.
+	if avance < 0.0 and not _vol.has("depuis"):
+		_vol["depuis"] = _dragon.corps().global_transform
+		_vol["approche"] = -avance
 	if phase == Phase.REMONTEE:
 		_finir()
 	if avance < 0.0:
-		if not _vol.has("depuis"):
-			_vol["depuis"] = _dragon.corps().global_transform
-			_vol["approche"] = -avance
 		_pose = (_vol["depuis"] as Transform3D).interpolate_with(_pose_sur_l_arc(0.0),
 				smoothstep(0.0, 1.0, 1.0 + avance / float(_vol["approche"])))
 		_dragon.imposer(_pose, 1.0)
@@ -626,13 +819,28 @@ func _voler_sur_l_arc(delta: float) -> void:
 		_dragon.imposer(_pose, 1.0 - smoothstep(0.0, 1.0, part))
 
 
+func _venir_vers_le_joueur() -> void:
+	var part := (_horloge - float(_rejoint["debut"])) / float(_rejoint["duree"])
+	if part > 1.0:
+		_rejoint = {}
+		return
+	var depuis: Transform3D = _rejoint["depuis"]
+	var but := _joueur.global_position + Vector3.UP * float(_fiche_mur()["hauteur_vol_m"])
+	var vers := _a_plat(but - depuis.origin)
+	if vers.length() < 0.1:
+		return
+	var face := Transform3D(Basis.looking_at(vers.normalized(), Vector3.UP, true), but)
+	_dragon.imposer(depuis.interpolate_with(face, smoothstep(0.0, 1.0, part)), 1.0)
+
+
 func _pose_sur_l_arc(part: float) -> Transform3D:
-	var fiche: Dictionary = reglages["mur"]
+	var fiche: Dictionary = _fiche_mur()
 	var angle := deg_to_rad((360.0 - float(fiche["arc_deg"])) / 2.0
 			+ float(fiche["arc_deg"]) * part) * float(_vol["sens"])
 	var dehors: Vector3 = (_vol["sortie"] as Vector3).rotated(Vector3.UP, angle)
 	var point: Vector3 = _vol["centre"] + dehors * float(_vol["rayon"])
-	point.y = _hauteur_du_sol(point.x, point.z) + float(fiche["hauteur_vol_m"])
+	point.y = (_vol["centre"].y if _vol["en_hauteur"] else _hauteur_du_sol(point.x, point.z)) \
+			+ float(fiche["hauteur_vol_m"])
 	var vers := dehors.cross(Vector3.UP) * -float(_vol["sens"])
 	return Transform3D(Basis.looking_at((vers + Vector3.DOWN * 0.4).normalized(),
 			Vector3.UP, true), point)
@@ -641,7 +849,7 @@ func _pose_sur_l_arc(part: float) -> Transform3D:
 func _cracher() -> void:
 	_ancre.global_position = _vol["centre"]
 	_souffle = Effets.flammes(_ancre, _gueule(), Vector3.DOWN, 14.0, 12.0,
-			reglages["mur"]["balayage_s"])
+			_fiche_mur()["balayage_s"])
 	_souffle.scale_amount_min = 1.5
 	_souffle.scale_amount_max = 3.5
 	_jouer_son("dragon_feu", _joueur.global_position)
@@ -692,9 +900,12 @@ func but_du_mur(point: Vector3) -> Vector3:
 
 # --- Outils -------------------------------------------------------------------
 
-func _tuer() -> void:
-	if _joueur.get_node("StatsVitales").pv_courants > 0:
-		_joueur.get_node("CombatJoueur").tuer()
+func _tuer(imparable := false) -> void:
+	var stats := _joueur.get_node("StatsVitales")
+	if stats.pv_courants > 0:
+		_joueur.get_node("CombatJoueur").tuer(imparable)
+		if stats.pv_courants > 0:
+			return  # arrêté par le bouclier
 		_journal("mort du joueur en %s (dragon volant)" % _lieu(_joueur.global_position))
 
 
@@ -747,6 +958,78 @@ func _sol(point: Vector3) -> Vector3:
 			PhysicsRayQueryParameters3D.create(point + Vector3.UP,
 					point + Vector3.DOWN * 80.0, 1, exclus))
 	return touche.position if not touche.is_empty() else point
+
+
+# Les îles (ou leurs ponts, ou leur escalier) si "point" est posé dessus.
+func _iles_sous(point: Vector3) -> Node3D:
+	var exclus: Array[RID] = [_joueur.get_rid()]
+	var touche := _dragon.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(point + Vector3.UP,
+					point + Vector3.DOWN * 3.0, 1, exclus))
+	if touche.is_empty():
+		return null
+	var parent: Node = (touche.collider as Node).get_parent()
+	return parent as Node3D if parent.is_in_group("iles_volantes") else null
+
+
+# Hauteur où poser le feu, ou NAN : sur les îles, jamais dans le vide ni en haut
+# d'un arbre.
+func _sol_du_feu(x: float, z: float, niveau: float, en_hauteur: bool) -> float:
+	if not en_hauteur:
+		return _hauteur_du_sol(x, z)
+	var haut := Vector3(x, niveau + 1.2, z)
+	return _sol(haut).y if _iles_sous(_sol(haut)) != null else NAN
+
+
+# Jamais de feu sur la montée : ni sur l'escalier et les ponts, ni au pied des
+# marches, ni sur le passage à travers les îles. C'est la seule issue.
+func _sur_la_montee(point: Vector3, demi: float, en_hauteur: bool) -> bool:
+	# Depuis le sol, le plus haut sous le point peut être une marche ou un rocher.
+	if not en_hauteur and _iles_sous(point) != null:
+		return true
+	for iles: Node3D in get_tree().get_nodes_in_group("iles_volantes"):
+		var route := PackedVector3Array()
+		var pied := get_tree().get_first_node_in_group("pied_escalier_iles") as Node3D
+		if pied != null:
+			route.append(pied.global_position)
+		for trajet in iles.trajets:
+			for p: Vector3 in trajet:
+				route.append(iles.to_global(p))
+		var tremplin := get_tree().get_first_node_in_group("tremplin") as Node3D
+		if tremplin != null:
+			route.append(tremplin.global_position)
+		for i in route.size() - 1:
+			var a := Vector2(route[i].x, route[i].z)
+			var b := Vector2(route[i + 1].x, route[i + 1].z)
+			var c := Vector2(point.x, point.z)
+			# Au sol, les ponts hauts ne gênent pas : seuls le pied et l'escalier.
+			if not en_hauteur and minf(route[i].y, route[i + 1].y) > 12.0:
+				continue
+			if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < demi + 3.0:
+				return true
+	return false
+
+
+# L'escalier puis les ponts, de là où est le joueur jusqu'au tremplin.
+func _chemin_des_iles(iles: Node3D, depuis: Vector3) -> PackedVector3Array:
+	var route := PackedVector3Array()
+	for trajet in iles.trajets:
+		route.append(iles.to_global(trajet[0]))
+		route.append(iles.to_global(trajet[3]))
+	var tremplin := get_tree().get_first_node_in_group("tremplin") as Node3D
+	if tremplin != null:
+		route.append(tremplin.global_position)
+	var suivant := 1
+	var pres := INF
+	for i in route.size() - 1:
+		var d := Geometry3D.get_closest_point_to_segment(depuis, route[i], route[i + 1]) \
+				.distance_to(depuis)
+		if d < pres:
+			pres = d
+			suivant = i + 1
+	var chemin := PackedVector3Array([depuis])
+	chemin.append_array(route.slice(suivant))
+	return chemin
 
 
 # Sur une île ou un pont, il y a encore du sol loin dessous.

@@ -23,8 +23,8 @@ carte = "essai"
 
 [node name="BossDragon" parent="Essais" instance=ExtResource("essai_boss_dragon")]
 
-[node name="EvenementManche" type="Node3D" parent="."]
+[node name="EvenementManche" type="Node3D" parent="Essais"]
 script = ExtResource("evenement_manche")
-environnement = NodePath("../WorldEnvironment")
-soleil = NodePath("../Sun")
-acteurs = {"boss": NodePath("../Essais/BossDragon"), "dragon_volant": NodePath("../Essais/DragonVolant"), "iles": NodePath("../Essais/IlesVolantes")}
+environnement = NodePath("../../WorldEnvironment")
+soleil = NodePath("../../Sun")
+acteurs = {"boss": NodePath("../BossDragon"), "dragon_volant": NodePath("../DragonVolant"), "iles": NodePath("../IlesVolantes")}
