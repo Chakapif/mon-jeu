@@ -110,12 +110,18 @@ class Lecture(unittest.TestCase):
 [PARTIE] [00:03.000] [INFO] [carte] ouverte : essai
 [PARTIE] [00:10.000] [INFO] [sorts] rangé : foudre, case 6 -> case 2, échangé avec blocage
 [PARTIE] [01:10.000] [INFO] [sorts] rangé : foudre, case 2 -> case 6, échangé avec blocage
+[PARTIE] [01:11.000] [INFO] [essai] coché : ranger_la_barre, par le journal, fiche deplacer_sorts, à 12:01:11
+[PARTIE] [01:12.000] [INFO] [essai] coché : cascades, au clic, fiche cascades, à 12:01:12
+[PARTIE] [01:13.000] [INFO] [essai] coché : curseur, au clic, fiche curseur, à 12:01:13
+[PARTIE] [01:14.000] [INFO] [essai] décoché : curseur, au clic, fiche curseur, à 12:01:14
+[PARTIE] [01:15.000] [INFO] [essai] coché : [sorts] rangé, au clic, à 12:01:15
 """, encoding="utf-8")
         self.partie.with_name("combat_20260101_120000.jsonl").write_text(COMBAT, encoding="utf-8")
         texte = self.lancer("essais", self.partie)
         self.assertRegex(texte, r"deplacer_sorts +2 fois, la dernière à 12:01:10 : \[sorts\] rangé : foudre, case 2 ")
         self.assertRegex(texte, r"bouclier +1 fois, la dernière à 12:00:13 ")
         faits, reste = texte.split("Pas de trace :")
+        self.assertRegex(faits, r"Cochés dans la liste, sans trace :\n  cascades +au clic à 12:01:12\n\n$")
         self.assertNotIn("potions", faits)  # bue sur l'autre carte
         self.assertRegex(reste, r"potions +Perdre de la vie")
         self.assertRegex(reste, r"sans évènement à chercher .*cascades")

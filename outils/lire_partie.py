@@ -40,6 +40,9 @@ COINCE = re.compile(rf"^coincé : (\S+) en {POINT}, voulait aller en {POINT}, jo
 DEGAGE = re.compile(rf"^dégagé : (\S+) en {POINT}, après ([\d.]+) s, (.+)$")
 FICHES = pathlib.Path(__file__).resolve().parent.parent / "scripts/bdd/data/fiches_essais"
 CARTE = re.compile(r"^ouverte : (.+)$")
+# La liste d'essais à l'écran : ce que le joueur, le journal ou l'assistant y coche.
+COCHE = re.compile(r"^(coché|décoché) : (\w+), (par le journal|au clic|par l'assistant)"
+                   r"(?:, fiche (\w+))?, à (\d\d:\d\d:\d\d)$")
 
 
 class Blocage:
@@ -378,13 +381,25 @@ def sur_la_carte_d_essai(fichier):
     for temps, categorie, message in lignes(fichier):
         ouverte = CARTE.match(message) if categorie == "carte" else None
         ici = ouverte[1] == "essai" if ouverte else ici
-        if ici:
+        if ici and categorie != "essai":  # la liste cite les essais sans les faire
             yield temps, "[%s] %s" % (categorie, message)
     ici = False
     for e in lire_combat(fichier):
         ici = e["nom"] == "essai" if e["quoi"] == "carte" else ici
         if ici:
             yield e["t"], en_clair(e)
+
+
+def coches(fichier):
+    """{fiche: "au clic à 18:02:11"} : ce qui est encore coché à la fin de la partie."""
+    cochees = {}
+    for _, categorie, message in lignes(fichier):
+        lu = COCHE.match(message) if categorie == "essai" else None
+        if lu and lu[4]:
+            cochees.pop(lu[4], None)
+            if lu[1] == "coché":
+                cochees[lu[4]] = "%s à %s" % (lu[3], lu[5])
+    return cochees
 
 
 def heure(fichier, temps):
@@ -411,9 +426,14 @@ def commande_essais(options):
         if fiche["id"] in vus:
             nombre, temps, texte = vus[fiche["id"]]
             print("  %-26s %4d fois, la dernière à %s : %s" % (fiche["id"], nombre, heure(fichier, temps), texte[:140]))
+    cochees = {ident: comment for ident, comment in coches(fichier).items() if ident not in vus}
+    if cochees:
+        print("\nCochés dans la liste, sans trace :")
+        for ident, comment in cochees.items():
+            print("  %-26s %s" % (ident, comment))
     print("\nPas de trace :")
     for fiche in fiches:
-        if fiche["id"] in cherches and fiche["id"] not in vus:
+        if fiche["id"] in cherches and fiche["id"] not in vus and fiche["id"] not in cochees:
             print("  %-26s %s" % (fiche["id"], fiche["comment"][:100]))
     print("\nFiches sans évènement à chercher (« trace ») : %s" % (
         ", ".join(f["id"] for f in fiches if f["id"] not in cherches) or "aucune"))
