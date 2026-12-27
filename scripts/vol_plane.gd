@@ -186,7 +186,8 @@ func avancer(delta: float) -> void:
 		return
 	var voulue := _direction_voulue()
 	if etat == Etat.COMBAT:
-		voulue = _joueur.devant()  # comme à pied : les pas de côté ne tournent pas le héros
+		var devant_camera := -_camera().global_basis.z
+		voulue = Vector3(devant_camera.x, 0.0, devant_camera.z).normalized()
 	var ancien_cap := _cap
 	_cap = rotate_toward(_cap, atan2(voulue.x, voulue.z),
 		deg_to_rad(reglages["virage_degres_par_seconde"]) * delta)
@@ -202,7 +203,7 @@ func avancer(delta: float) -> void:
 			else:
 				_planer()
 	elif etat == Etat.COMBAT:
-		var vitesses: Vector3 = _joueur.direction_demandee() * float(reglages["vitesse_combat"])
+		var vitesses := _direction_des_touches() * float(reglages["vitesse_combat"])
 		_joueur.velocity = Vector3(vitesses.x,
 			Input.get_axis("descendre", "sauter") * float(reglages["vitesse_verticale_combat"]),
 			vitesses.z)
@@ -260,7 +261,7 @@ func _commencer_retour(sol: Vector3) -> void:
 func _revenir(delta: float) -> void:
 	_temps_retour += delta
 	# Le joueur garde un peu la main sur l'endroit où il se pose.
-	var voulu: Vector3 = (_decalage + _joueur.direction_demandee() * float(reglages["vitesse_controle_retour"])
+	var voulu := (_decalage + _direction_des_touches() * float(reglages["vitesse_controle_retour"])
 		* delta).limit_length(reglages["marge_controle_retour"])
 	if voulu != _decalage and _sol_sur(_arrivee + voulu, _arrivee.y) != null:
 		_decalage = voulu
@@ -410,6 +411,15 @@ func _process(delta: float) -> void:
 	var bras: SpringArm3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D")
 	bras.spring_length = maxf(bras.spring_length + recul - _recul, 2.0)
 	_recul = recul
+
+
+func _camera() -> Camera3D:
+	return get_viewport().get_camera_3d()
+
+
+# Les touches de course, rapportées au cap du héros ; nulle si aucune n'est tenue.
+func _direction_des_touches() -> Vector3:
+	return _joueur.direction_demandee()
 
 
 func _direction_voulue() -> Vector3:

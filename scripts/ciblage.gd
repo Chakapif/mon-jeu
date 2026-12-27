@@ -96,13 +96,14 @@ func changer_de_cible(sens := 1) -> void:
 
 # Les ennemis que Tab peut prendre, dans l'ordre.
 func _candidats() -> Array:
+	var portee := _portee_tab()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return []
 	var buste := Vector3(0.0, 1.0, 0.0)
 	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
 		return e.est_vivant() and not e.is_in_group("neutres") \
-			and _joueur.global_position.distance_to(e.global_position) <= _portee_tab() \
+			and _joueur.global_position.distance_to(e.global_position) <= portee \
 			and camera.is_position_in_frustum(e.global_position + buste) \
 			and Explosion.voit(_joueur.get_parent(), _joueur.global_position + buste,
 				e.global_position + buste, e))
@@ -125,8 +126,7 @@ func _portee_tab() -> float:
 	if vol != null:
 		return vol.reglages["portee_ciblage_combat"]
 	# Avec les armes à distance, Tab va aussi loin qu'elles.
-	return reglages["distance_tab_tir" \
-		if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+	return reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
 
 
 func _portee_de_perte() -> float:
@@ -193,13 +193,24 @@ func ennemi_sous(point: Vector2) -> Node3D:
 	var ecart_meilleur: float = reglages["rayon_clic_pixels"]
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		var pieds: Vector3 = ennemi.global_position + Vector3(0.0, 0.2, 0.0)
-		var tete: Vector3 = ennemi.global_position + Vector3(0.0, 1.7, 0.0)
+		var hauteur = ennemi.get("hauteur_visee")
+		var tete: Vector3 = ennemi.global_position + Vector3(0.0, hauteur if hauteur != null else 1.7, 0.0)
 		if not ennemi.est_vivant() or camera.is_position_behind(pieds) \
 				or camera.is_position_behind(tete):
 			continue
 		var proche := Geometry2D.get_closest_point_to_segment(point,
 			camera.unproject_position(pieds), camera.unproject_position(tete))
 		var ecart := point.distance_to(proche)
+		# Un corps long se clique aussi vers la queue ou la tête.
+		if ennemi.has_method("axe_visee"):
+			var axe: PackedVector3Array = ennemi.axe_visee()
+			ecart = minf(ecart, point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+				camera.unproject_position(axe[0]), camera.unproject_position(axe[1]))))
+		# Un gros corps se clique aussi loin de son axe que sa largeur à l'écran.
+		var epaisseur = ennemi.get("rayon_corps")
+		if epaisseur != null and epaisseur > 0.0:
+			ecart = maxf(ecart - camera.unproject_position(pieds).distance_to(
+				camera.unproject_position(pieds + camera.global_basis.x * epaisseur)), 0.0)
 		if ecart <= ecart_meilleur and Explosion.voit(_joueur.get_parent(),
 				camera.global_position, tete, ennemi):
 			meilleur = ennemi
@@ -245,6 +256,8 @@ func _panneau_ouvert() -> bool:
 
 func _suivre() -> void:
 	_anneau.visible = true
+	var epaisseur = _cible.get("rayon_corps")
+	_anneau.scale = Vector3.ONE * maxf((epaisseur if epaisseur != null else 0.0) / 0.6, 1.0)
 	_anneau.global_position = _cible.global_position + Vector3(0.0, 0.08, 0.0)
 	var modele: Personnage = _cible.personnage
 	_cadre.montrer(modele.obtenir_nom(), modele.obtenir_pv(), modele.obtenir_pv_max())

@@ -14,6 +14,7 @@ extends Area3D
 
 
 func _ready() -> void:
+	add_to_group("tremplin")
 	body_entered.connect(_sur_entree)
 
 
