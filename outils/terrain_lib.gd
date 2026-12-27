@@ -226,6 +226,19 @@ static func make_collision(h: PackedFloat32Array) -> ConcavePolygonShape3D:
 	shape.set_faces(faces)
 	return shape
 
+## Plus grand ecart (m) entre les sommets de la collision et ceux du sol visible
+## au meme endroit. Une collision decalee ferait s'enfoncer ou flotter le joueur.
+static func ecart_collision_maillage(collision: ConcavePolygonShape3D, mesh: ArrayMesh) -> float:
+	var sommets: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if sommets.size() != N * N:
+		return INF
+	var pire := 0.0
+	for p in collision.get_faces():
+		var ix := clampi(roundi((p.x + HALF) / STEP), 0, NC)
+		var iz := clampi(roundi((p.z + HALF) / STEP), 0, NC)
+		pire = maxf(pire, p.distance_to(sommets[iz * N + ix]))
+	return pire
+
 static func make_water_mesh(h: PackedFloat32Array, niveau_eau: float) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
