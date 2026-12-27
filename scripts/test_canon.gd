@@ -20,7 +20,8 @@ func _lancer() -> void:
 	await _ouvrir("essai", "Tour_Guet")
 	_vol = _joueur.get_node("VolPlane")
 	_canon = current_scene.get_node_or_null("Essais/Canon")
-	_verifier(_canon != null, "le canon est au sommet de la tour")
+	_verifier(_canon != null and current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"],
+		"le canon est au sommet de la tour, sur la carte d'essai")
 	if _canon == null:
 		quit(1)
 		return
