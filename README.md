@@ -45,6 +45,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | X | descendre (pendant le vol de combat ; Espace monte) |
 | Molette | zoomer |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
+| Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible, ou lâcher la cible (carte d'essai) |
 | Clic droit maintenu | tourner la caméra et le héros ensemble |
 | Les deux boutons maintenus | avancer |
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
@@ -61,7 +62,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
-Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
+Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît, `2` est vide) et ne part pas sans cible ; ses dégâts et ceux des poignards sont doublés. La boule de feu (40 m, 50 dégâts, et 50 aux autres ennemis à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 150 dégâts) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 3 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
 
 ## Pour contribuer
 

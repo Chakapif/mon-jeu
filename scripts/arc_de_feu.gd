@@ -66,7 +66,15 @@ void fragment() {
 }
 """
 
+const Calques := preload("res://scripts/calques.gd")
+const HAUTEUR_BARRAGE := 10.0
+
 static var _codes := {}
+
+## Vrai : on ne traverse pas la bande allumée (calque Calques.FEU).
+var bloquant := false
+var _formes: Array[CollisionShape3D] = []
+var _rang_des_formes := PackedInt32Array()   # point qui allume chaque forme
 
 ## Heure (celle de l'appelant) où tout s'éteint.
 var fin := AUCUNE_FIN
@@ -76,6 +84,8 @@ var points := PackedVector3Array()
 var heures := PackedFloat32Array()
 ## Demi-largeur de la bande en chaque point.
 var demis := PackedFloat32Array()
+var _bords := PackedVector3Array()   # les deux bords dessinés de chaque point
+var _coupures := {}
 
 var _matieres: Array[ShaderMaterial] = []
 var _fondu := 0.4       ## secondes pour disparaître, après "fin"
@@ -108,6 +118,8 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 		debut = minf(debut, h)
 		entier = maxf(entier, h)
 	demis.resize(points.size())
+	_bords = les_bords
+	_coupures = coupures
 	var sommets := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -152,6 +164,8 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 		if fumee[i] == 1 and i % 3 == 0:
 			fumees.append([Transform3D(Basis(), points[i] + Vector3.UP * hasard.randf_range(8.0, 13.0)),
 					Color(hasard.randf(), heures[i] + 0.5, 0)])
+	if bloquant:
+		_barrer(coupures)
 	_nuee(flammes, Vector2(3.5, 4.5), Color(1.0, 0.85, 0.2), Color(0.9, 0.1, 0.0), 0.9)
 	_nuee(fumees, Vector2(6.0, 6.0), Color(0.18, 0.14, 0.12), Color(0.1, 0.1, 0.1), 0.3)
 
@@ -161,8 +175,12 @@ func retirer() -> void:
 		noeud.queue_free()
 	_noeuds.clear()
 	_matieres.clear()
+	_formes.clear()
+	_rang_des_formes = PackedInt32Array()
 	points = PackedVector3Array()
 	heures = PackedFloat32Array()
+	_bords = PackedVector3Array()
+	_coupures = {}
 	fin = AUCUNE_FIN
 
 
@@ -181,6 +199,8 @@ func actif(temps: float) -> bool:
 func avancer(temps: float) -> void:
 	if libre():
 		return
+	for k in _formes.size():
+		_formes[k].disabled = temps < heures[_rang_des_formes[k]] or temps >= fin
 	var force := clampf(1.0 - (temps - fin) / _fondu, 0.0, 1.0)
 	for matiere in _matieres:
 		matiere.set_shader_parameter("temps", temps)
@@ -189,20 +209,47 @@ func avancer(temps: float) -> void:
 		retirer()
 
 
-## Vrai si le trajet "avant"-"ici" d'un corps de rayon "rayon" passe dans le feu
-## allumé à l'heure "temps", à moins de "hauteur" mètres du sol.
-func touche(avant: Vector3, ici: Vector3, temps: float, rayon: float, hauteur: float) -> bool:
+## Vrai si le trajet "avant"-"ici" passe dans la bande dessinée, rentrée de
+## "marge" mètres, "delai" secondes après son allumage (les flammes poussent),
+## à moins de "hauteur" mètres du sol. Ce qu'on ne voit pas ne brûle pas.
+func touche(avant: Vector3, ici: Vector3, temps: float, marge: float, delai: float,
+		hauteur: float) -> bool:
 	if temps >= fin:
 		return false
 	var a := Vector2(avant.x, avant.z)
 	var b := Vector2(ici.x, ici.z)
-	for i in points.size():
-		if temps < heures[i] or ici.y - points[i].y >= hauteur or ici.y - points[i].y < -4.0:
+	for i in range(1, points.size()):
+		if _coupures.has(i) or temps < maxf(heures[i - 1], heures[i]) + delai \
+				or ici.y - points[i].y >= hauteur or ici.y - points[i].y < -4.0:
 			continue
-		var c := Vector2(points[i].x, points[i].z)
-		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) <= demis[i] + rayon:
+		var quad := _zone_du_troncon(i, marge)
+		if Geometry2D.is_point_in_polygon(b, quad) or Geometry2D.is_point_in_polygon(a, quad):
 			return true
+		for k in 4:
+			if Geometry2D.segment_intersects_segment(a, b, quad[k], quad[(k + 1) % 4]) != null:
+				return true
 	return false
+
+
+# Le morceau de ruban entre les points i-1 et i, vu du dessus et rentré de
+# "marge" sur les côtés et aux bouts.
+func _zone_du_troncon(i: int, marge: float) -> PackedVector2Array:
+	var coins: Array[Vector2] = []
+	for j: int in [i - 1, i]:
+		var milieu := Vector2(points[j].x, points[j].z)
+		var part := maxf(0.0, 1.0 - marge / maxf(demis[j], 0.01))
+		for k in 2:
+			var bord := _bords[j * 2 + k]
+			coins.append(milieu.lerp(Vector2(bord.x, bord.z), part))
+	var long := Vector2(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z)
+	var retrait := long.normalized() * minf(marge, long.length())
+	if i - 1 == 0 or _coupures.has(i - 1):
+		coins[0] += retrait
+		coins[1] += retrait
+	if i == points.size() - 1 or _coupures.has(i + 1):
+		coins[2] -= retrait
+		coins[3] -= retrait
+	return PackedVector2Array([coins[0], coins[1], coins[3], coins[2]])
 
 
 ## Feu allumé ou annoncé à moins de "marge" mètres.
@@ -213,6 +260,31 @@ func menace(point: Vector3, temps: float, marge: float) -> bool:
 		if Vector2(point.x - points[i].x, point.z - points[i].z).length() <= demis[i] + marge:
 			return true
 	return false
+
+
+# Une boîte d'un point au suivant, éteinte tant que le feu n'y est pas.
+func _barrer(coupures: Dictionary) -> void:
+	var corps := StaticBody3D.new()
+	corps.collision_layer = Calques.FEU
+	corps.collision_mask = 0
+	for i in range(1, points.size()):
+		if coupures.has(i):
+			continue
+		var a := points[i - 1]
+		var b := points[i]
+		var forme := CollisionShape3D.new()
+		var boite := BoxShape3D.new()
+		var plat := Vector2(b.x - a.x, b.z - a.z).length()
+		boite.size = Vector3(1.0, HAUTEUR_BARRAGE + absf(b.y - a.y), plat + 1.0)
+		forme.shape = boite
+		forme.position = (a + b) / 2.0 + Vector3.UP * (HAUTEUR_BARRAGE / 2.0 - 2.0)
+		forme.rotation.y = atan2(b.x - a.x, b.z - a.z)
+		forme.disabled = true
+		corps.add_child(forme)
+		_formes.append(forme)
+		_rang_des_formes.append(i)
+	add_child(corps)
+	_noeuds.append(corps)
 
 
 func _matiere(source: String) -> ShaderMaterial:

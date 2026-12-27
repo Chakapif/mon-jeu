@@ -52,7 +52,7 @@ func bilan() -> Array:
 	for quantite in joueur.inventaire.vers_dictionnaire().values():
 		objets += int(quantite)
 	return [
-		"Fin de la manche %d" % get_node("/root/Sauvegarde").manche(),
+		"Fin de la partie %d" % get_node("/root/Sauvegarde").manche(),
 		"Niveau atteint : %d" % joueur.personnage.obtenir_niveau(),
 		"Quêtes rendues : %d" % quetes,
 		"Bourse : %s" % Butin.texte_monnaie(joueur.inventaire.pieces),

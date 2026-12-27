@@ -17,9 +17,10 @@
 					-88.0
 				]
 			},
+			"reprise": false,
 			"acteurs": {
 				"dragon_volant": {
-					"rendre": true
+					"rendre": false
 				},
 				"iles": {
 					"reste": true,
@@ -29,7 +30,7 @@
 				},
 				"boss": {
 					"par_le_portail": true,
-					"rendre": true
+					"rendre": false
 				}
 			},
 			"etapes": [
@@ -52,7 +53,7 @@
 				},
 				{
 					"quand": {
-						"pres_du_lac_m": 50.0
+						"pres_du_lac_m": 50.0, "delai_ideal_s": 2.0
 					},
 					"protege": true,
 					"actions": [
@@ -145,31 +146,15 @@
 				"portail_sorcier": 2,
 				"sortie_sorcier": 8,
 				"iles": 11,
-				"portail_boss": 23,
-				"sortie_boss": 29,
-				"rugissement": 36
+				"portail_boss": 14.5,
+				"sortie_boss": 20.5,
+				"rugissement": 27.5
 			},
 			"voix_de_la_scene": "res://assets/sons/scene_sorcier.ogg",
 			"voix_db": 3.0,
 			"baisse_db": -11.0,
-			"phrases_s": [
-				[
-					2.0,
-					4.8
-				],
-				[
-					8.0,
-					10.8
-				],
-				[
-					23.0,
-					28.1
-				],
-				[
-					29.0,
-					32.3
-				]
-			]
+			"phrases_s": [[2.0, 4.8], [8.0, 10.8], [14.5, 19.6], [20.5, 23.8]],
+			"voix_coupe": {"a_s": 12.74, "saut_s": 8.5, "fondu_s": 0.4}
 		}
 	}
 }

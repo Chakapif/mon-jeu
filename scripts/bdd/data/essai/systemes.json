@@ -1,7 +1,12 @@
 {
 	"bois": true,
+	"clic_gauche_cible": true,
 	"terminal": true,
 	"vagues": true,
 	"ciblage_tab": true,
-	"vie_selon_niveau": true
+	"vie_selon_niveau": true,
+	"cible_libre": true,
+	"dragon_toujours_ciblable": true,
+	"mort_animee": true,
+	"eclats_os": true
 }
