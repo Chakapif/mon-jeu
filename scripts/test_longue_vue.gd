@@ -288,7 +288,7 @@ func _tester_en_main() -> void:
 	# Au contact d'un mannequin : ni coup automatique ni sort.
 	var cible: Node3D = get_nodes_in_group("ennemis").filter(func(e): return String(e.name).begins_with("Mannequin"))[0]
 	await _placer_le_joueur(cible.global_position + Vector3(0.0, 0.3, 1.6))
-	_joueur.get_node("Ciblage").choisir(cible)
+	_joueur.get_node("Ciblage").attaquer(cible)  # clic droit : l'arme est engagée
 	_joueur.cap = PI  # face au mannequin
 	var coups := []
 	_combat.get_node("CoupAutomatique").frappe.connect(func(_c, d): coups.append(d))
