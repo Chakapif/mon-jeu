@@ -57,6 +57,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
 - Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé a un niveau, celui du joueur, monté juste assez pour battre ce qu'il a de mieux. Squelettes et coffres donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
 - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
+- Objets à lancer (`objets_a_lancer`, [#285](https://github.com/Chakapif/mon-jeu/issues/285)) : bombe de feu, bombe de choc, fiole de givre, bombe fumigène, aimant. Depuis la barre d'objets : appui bref vers la cible, touche gardée pour viser. 4 s entre deux.
 - Mort du héros : une courte scène, puis retour au niveau 1 sans équipement, ni porté, ni dans le sac, ni à racheter ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
 - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
@@ -100,7 +101,9 @@ L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scr
 
 ### Données et interface
 
-Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
+Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`, et par `lancer_objets.utiliser` pour ce qui se lance.
+
+Objets à lancer (système `objets_a_lancer`, carte d'essai) : un objet se lance s'il a un champ `lancer` dans `objets.json` (effet, rayon, durées) ; un objet de plus est une ligne, sans code, tant que son effet existe. `lancer_objets.gd` décide, `objet_lance.gd` calcule la cloche (la même pour l'aperçu et pour le vol), `effet_objet.gd` agit par `explosion.gd` et `controles_ennemi.gd`, `effets_objets.gd` montre.
 
 Barres de boss (`barre_boss.gd`) : à plusieurs, elles se rangent l'une sous l'autre. Un texte du haut de l'écran reste dessous s'il est dans le groupe `sous_les_barres_boss`.
 

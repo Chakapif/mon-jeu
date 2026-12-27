@@ -34,6 +34,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Niveaux perdus à la mort | jouable |
+| Objets à lancer | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Porte du château dégagée | jouable |
@@ -185,7 +186,7 @@ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pou
 | Dégâts de l'arc | 9 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de l'arbalète | 11 | 10 | `scripts/bdd/data/objets.json` |
 | Armure du bouclier rond | 4 | 7 | `scripts/bdd/data/objets.json` |
-| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
+| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 15.0 }, { "categorie": "pieces", "poids": 15.0 }, { "categorie": "a_lancer", "poids": 20.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 0.5 }, { "objet": "ecu", "poids": 0.5 }] | `scripts/bdd/data/butin.json` |
 
@@ -255,7 +256,7 @@ Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la 
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement de rareté tirée au sort (25 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.
+Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement de rareté tirée au sort (25 %), lingot d'or, pièces, potion ou objet à lancer, puis ils se remplissent à nouveau.
 
 - **Où** : Près du départ, dans la plaine et dans la cour du château.
 - **Comment l'essayer** : S'approcher d'un coffre, puis F ou clic droit.
@@ -264,7 +265,7 @@ Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Temps de remplissage (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
-| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 25.0 }, { "categorie": "lingot", "poids": 30.0 }, { "categorie": "pieces", "poids": 20.0 }, { "categorie": "potion", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
+| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 25.0 }, { "categorie": "lingot", "poids": 25.0 }, { "categorie": "pieces", "poids": 10.0 }, { "categorie": "potion", "poids": 15.0 }, { "categorie": "a_lancer", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
 | Armes légendaires possibles | ["epee", "hache", "dague"] | ["epee", "hache", "dague", "baton", "arc", "arbalete"] | `scripts/bdd/data/coffres.json` |
 | Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | `scripts/bdd/data/coffres.json` |
 
@@ -454,6 +455,28 @@ La mort ramène au niveau 1.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Monter d'un niveau, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "niveaux_perdus_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Objets à lancer
+
+**État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
+
+Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : l'arc et le rond bleu montrent où l'objet va tomber, il part au relâchement. On peut lancer en courant.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (F) jusqu'à trouver un de ces objets, une trouvaille sur cinq. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas.
+- **Pour le mettre dans le jeu** : Mettre "objets_a_lancer", "barre_objets" et "controles" à true dans scripts/bdd/data/systemes.json et les enlever de scripts/bdd/data/essai/systemes.json, puis reporter la sorte « a_lancer » de essai/butin.json et essai/coffres.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Attente entre deux lancers (s) | 4 | 4 | `scripts/bdd/data/objets_a_lancer.json` |
+| Portée (m) | 20 | 20 | `scripts/bdd/data/objets_a_lancer.json` |
+| Vitesse du vol (m/s) | 24 | 24 | `scripts/bdd/data/objets_a_lancer.json` |
+| Durée d'appui avant de viser (s) | 0.2 | 0.2 | `scripts/bdd/data/objets_a_lancer.json` |
+| Bombe de feu | { "effet": "degats", "rayon": 5.0, "degats": 80.0, "couleur": "#ff7a1a", "effet_visuel": "res://scenes/effets/feu.tscn" } | { "effet": "degats", "rayon": 5.0, "degats": 80.0, "couleur": "#ff7a1a", "effet_visuel": "res://scenes/effets/feu.tscn" } | `scripts/bdd/data/objets.json` |
+| Bombe de choc | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | `scripts/bdd/data/objets.json` |
+| Fiole de givre | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | `scripts/bdd/data/objets.json` |
+| Bombe fumigène | { "effet": "fumee", "rayon": 6.0, "duree_s": 5.0, "couleur": "#c9ced6" } | { "effet": "fumee", "rayon": 6.0, "duree_s": 5.0, "couleur": "#c9ced6" } | `scripts/bdd/data/objets.json` |
+| Aimant | { "effet": "attirer", "rayon": 9.0, "metres": 8.0, "immobiliser_s": 1.5, "couleur": "#b06bff" } | { "effet": "attirer", "rayon": 9.0, "metres": 8.0, "immobiliser_s": 1.5, "couleur": "#b06bff" } | `scripts/bdd/data/objets.json` |
 
 ## Jeter un objet
 

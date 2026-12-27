@@ -48,6 +48,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#244)
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
+- [ ] Carte d'essai : objets à lancer : l'arc et le rond, le geste, les cinq effets et leurs sons ; 4 s entre deux et une trouvaille sur cinq, est-ce bien ? (#285)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure, est-ce trop ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
