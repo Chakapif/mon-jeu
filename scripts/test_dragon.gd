@@ -40,7 +40,7 @@ func _lancer() -> void:
 		lecteur.advance(PAS)
 		dragon._process(PAS)
 		clips[lecteur.current_animation] = true
-	_verifier(clips.size() == 2, "alterne battements et vol plané %s" % [clips.keys()])
+	_verifier(clips.size() == 1 and clips.has("vol"), "bat des ailes sans jamais planer %s" % [clips.keys()])
 	_verifier(dragon.find_children("*", "CollisionObject3D", true, false).is_empty()
 			and dragon.find_children("*", "CollisionShape3D", true, false).is_empty(),
 			"aucune collision")

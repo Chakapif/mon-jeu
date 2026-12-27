@@ -14,7 +14,8 @@ extends Node
 ## arrière : ceux qui sont à l'écran, à portée et sans décor devant, les
 ## attaquants d'abord, puis du plus proche au plus lointain. Un ennemi du groupe
 ## "neutres" ne se prend qu'au clic droit.
-## Réglages : scripts/bdd/data/ciblage.json.
+## Réglages : scripts/bdd/data/ciblage.json. Tab ne marche que si le système
+## "ciblage_tab" est actif (data/systemes.json) ; le clic droit, partout.
 
 ## Une cible vient d'être désignée.
 signal cible_changee(ennemi: Node3D)
@@ -121,7 +122,11 @@ func _vol_de_combat() -> Node:
 
 func _portee_tab() -> float:
 	var vol := _vol_de_combat()
-	return reglages["distance_tab"] if vol == null else vol.reglages["portee_ciblage_combat"]
+	if vol != null:
+		return vol.reglages["portee_ciblage_combat"]
+	# Avec les armes à distance, Tab va aussi loin qu'elles.
+	return reglages["distance_tab_tir" \
+		if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
 
 
 func _portee_de_perte() -> float:
@@ -219,7 +224,7 @@ func _input(evenement: InputEvent) -> void:
 	# Alt+Tab et Ctrl+Tab restent au système. Sinon Tab est pris ici : les
 	# boutons des panneaux ne le voient pas.
 	if evenement.is_action("cible_suivante") and not evenement.alt_pressed \
-			and not evenement.ctrl_pressed:
+			and not evenement.ctrl_pressed and Catalogue.systeme_actif("ciblage_tab"):
 		get_viewport().set_input_as_handled()
 		if evenement.is_pressed() and not evenement.is_echo():
 			changer_de_cible(-1 if evenement.shift_pressed else 1)

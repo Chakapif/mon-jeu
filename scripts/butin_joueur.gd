@@ -17,6 +17,7 @@ var _hud: CanvasLayer
 var _ciblage: Node
 var _messages: VBoxContainer
 var _appui := -1  # instant de l'appui droit, -1 sinon
+var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
 
@@ -115,7 +116,18 @@ func _sur_clic(point: Vector2) -> void:
 		return
 	var corps := corps_sous(point)
 	if corps != null:
+		if a_portee(corps):
+			_image_du_clic_pris = Engine.get_process_frames()
 		fouiller(corps)
+
+
+## Vrai si le clic de cette image revient à un corps : le corps passe avant
+## l'arbre, mais un corps trop loin ne gêne pas la coupe.
+func clic_pour_un_corps(point: Vector2) -> bool:
+	if _image_du_clic_pris == Engine.get_process_frames():
+		return true
+	var corps := corps_sous(point)
+	return corps != null and a_portee(corps)
 
 
 ## Le corps marqué le plus proche du curseur, dans un large rayon ; ceux à

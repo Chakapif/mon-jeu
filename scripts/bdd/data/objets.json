@@ -183,5 +183,36 @@
   "icone": "res://assets/icones/objets/piece.svg",
   "modele": "res://assets/kaykit/dungeon/Assets/gltf/coin.gltf.glb",
   "pile_max": 999999
+ },
+ {
+  "id": "hache_bucheron",
+  "nom": "Hache de bûcheron",
+  "type": "outil",
+  "emplacement": "",
+  "valeur": 1,
+  "poids": 3.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 0,
+  "description": "Clic droit sur un arbre tout proche pour le couper.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/hache_bucheron.svg",
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf"
+ },
+ {
+  "id": "buche",
+  "nom": "Bûche",
+  "type": "ressource",
+  "emplacement": "",
+  "valeur": 40,
+  "poids": 2.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 0,
+  "description": "Du bois fraîchement coupé. Un marchand l'achète.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/bois.svg",
+  "modele": "",
+  "pile_max": 20
  }
 ]

@@ -40,6 +40,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | W / S | avancer dans la direction du héros / reculer sans se retourner, un peu moins vite |
 | Q / E | pas de côté à gauche / à droite |
 | A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas de côté |
+| Maj maintenue | marcher |
 | Espace | sauter |
 | X | descendre (pendant le vol de combat ; Espace monte) |
 | Molette | zoomer |
@@ -47,7 +48,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit maintenu | tourner la caméra et le héros ensemble |
 | Les deux boutons maintenus | avancer |
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
-| Tab / Maj+Tab | cibler l'ennemi suivant / précédent, à l'écran et à 30 m au plus |
+| Tab / Maj+Tab | cibler l'ennemi suivant / précédent, à l'écran et à 30 m au plus (carte d'essai seulement) |
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
 | Clic droit bref sur un corps (tout près) | le fouiller |
 | Clic droit bref sur Gaspard | commercer |

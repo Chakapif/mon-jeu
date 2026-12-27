@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_squelettes_varies.gd
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const Calques := preload("res://scripts/calques.gd")
 ## Terrain plat et dégagé : le passage entre le départ et la porte.
 const ICI := Vector3(24.0, 0.05, -4.0)
 const AXE := Vector3(0.986, 0.0, -0.164)  # du départ vers la porte
@@ -234,7 +235,7 @@ func _tester_placement() -> void:
 		if _sous_eau(p):
 			fautes["eau"] += 1
 		var requete := PhysicsRayQueryParameters3D.create(
-			Vector3(p.x, 100.0, p.z), Vector3(p.x, -50.0, p.z), 1)
+			Vector3(p.x, 100.0, p.z), Vector3(p.x, -50.0, p.z), Calques.OBSTACLES)
 		var touche := espace.intersect_ray(requete)
 		if touche.is_empty() or touche.collider != sol:
 			fautes["décor"] += 1

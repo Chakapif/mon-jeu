@@ -1,0 +1,15 @@
+extends RefCounted
+## =============================================================================
+## calques.gd — Calques de collision 3D (noms dans project.godot, [layer_names])
+## =============================================================================
+## Valeurs binaires, pour les masques et les rayons. Les scènes écrivent les
+## mêmes nombres dans leurs collision_layer / collision_mask.
+
+const DECOR := 1          # terrain, murs, rochers, buissons ; le joueur aussi
+const PERSONNAGES := 2    # corps des ennemis et des PNJ
+const ARBRES := 4         # la caméra les traverse
+const CLIC_PNJ := 128     # zones de clic des PNJ amicaux
+
+## Ce qui arrête un tir, une vue ou un personnage. La caméra, elle, ne regarde
+## que DECOR.
+const OBSTACLES := DECOR | ARBRES

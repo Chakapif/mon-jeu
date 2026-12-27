@@ -93,6 +93,7 @@ mesh = SubResource("Maille_point")
 
 [node name="MonteeNiveau" type="Node3D"]
 script = ExtResource("1_effet")
+physics_interpolation_mode = 2
 
 [node name="Colonne" type="MeshInstance3D" parent="."]
 material_override = SubResource("Matiere_colonne")
