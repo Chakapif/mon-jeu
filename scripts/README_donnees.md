@@ -353,3 +353,9 @@ Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
 Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
+
+Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
+(vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte
+et les murs du château. Les deux fichiers sont écrits par
+`outils/deplacer_ennemis.gd`, à relancer après `placer_ennemis.gd` (les noms
+`PosteNNN` suivent l'ordre de `postes_ennemis.json`).
