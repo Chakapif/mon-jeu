@@ -533,7 +533,9 @@ func _chercher_joueur(racine: Node) -> CharacterBody3D:
 
 
 func _suivre_joueur() -> void:
-	if _joueur == null or not is_instance_valid(_joueur):
+	# Hors de l'arbre : sa carte vient d'être retirée (retour à l'accueil). On
+	# l'oublie, le prochain instantané cherchera celui de la nouvelle carte.
+	if _joueur == null or not is_instance_valid(_joueur) or not _joueur.is_inside_tree():
 		_joueur = null
 		return
 
