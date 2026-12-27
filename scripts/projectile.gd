@@ -14,6 +14,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 signal arrive(point: Vector3)
 ## Émis quand ce qu'il touche est un ennemi.
 signal touche_ennemi
+## Émis pour chaque ennemi blessé, explosion comprise.
+signal coup_porte(cible: Node3D, degats: int)
 
 ## Tir du joueur : décor, arbres et personnages.
 const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
@@ -117,6 +119,8 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touche_ennemi.emit()
 	if acharnement > 0.0 and touche.has_method("provoquer"):
 		touche.provoquer(acharnement)
+	if sort != "":
+		get_node("/root/Debug").annoncer_coup(sort)
 	Explosion.blesser(touche, degats)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
@@ -125,6 +129,8 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
 				groupe_explosion, touche, chemin_effet):
 			touches.append([blesse[0], degats_explosion, blesse[1]])
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
 	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
 
@@ -138,9 +144,9 @@ static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> 
 		return
 	var liste := PackedStringArray()
 	for t in touches:
-		liste.append("%s %d à %.1f m" % [t[0].name, t[1], t[2]])
+		liste.append("%s %d à %.1f m" % [debug.id_de(t[0]), t[1], t[2]])
 	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
-		vise.name if is_instance_valid(vise) else "aucune",
+		debug.id_de(vise) if is_instance_valid(vise) else "aucune",
 		", ".join(liste) if not liste.is_empty() else "personne"])
 
 
