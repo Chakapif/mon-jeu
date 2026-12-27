@@ -80,6 +80,12 @@ func _recommencer() -> void:
 	await _attendre_scene()
 
 
+func _ecrire(chemin: String, texte: String) -> void:
+	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
+	fichier.store_string(texte)
+	fichier.close()
+
+
 func _nettoyer(chemin: String) -> void:
 	for suffixe in ["", ".precedent", ".abri", ".tmp"]:
 		if FileAccess.file_exists(chemin + suffixe):
@@ -144,6 +150,33 @@ func _lancer() -> void:
 	_auto._automatique = false
 	_auto._autre_chemin = ""
 	_auto.actif = false
+
+	print("\n-- Les chemins qui pourraient effacer la partie --")
+	_auto.carte = "essai"
+	_auto.chemin = essai
+	var vraie := "la vraie partie"
+	_nettoyer(essai)
+	_ecrire(essai + ".abri", vraie)
+	_ecrire(essai, "les progrès")
+	FileAccess.set_unix_permissions(essai + ".abri", 0)
+	var rendue: bool = _auto._rendre_la_partie()
+	FileAccess.set_unix_permissions(essai + ".abri", 0x180)  # rw-------
+	_verifier(not rendue and FileAccess.get_file_as_string(essai) == "les progrès"
+		and FileAccess.get_file_as_string(essai + ".abri") == vraie, "copie illisible : rien n'est touché")
+	_verifier(_auto._rendre_la_partie() and not FileAccess.file_exists(essai + ".abri"), "rendue : la copie n'existe plus")
+	_ecrire(essai, "la suite")
+	_verifier(not _auto._rendre_la_partie() and FileAccess.get_file_as_string(essai) == "la suite",
+		"elle ne revient pas par-dessus les progrès")
+	_nettoyer(essai)
+	_ecrire(essai + ".abri", "")
+	_ecrire(essai, "l'essai")
+	_ecrire(essai + ".precedent", "l'essai")
+	_verifier(_auto._rendre_la_partie() and not FileAccess.file_exists(essai)
+		and not FileAccess.file_exists(essai + ".precedent"), "sans partie avant l'essai : rien de l'essai ne reste")
+	_ecrire(essai + ".precedent", vraie)
+	_verifier(_auto._abriter() and FileAccess.get_file_as_string(essai + ".abri") == vraie,
+		"partie absente : c'est le secours qui est mis à l'abri")
+	_nettoyer(essai)
 
 	print("\n-- Carte de jeu : un seul réglage --")
 	_joueur.reinitialiser()

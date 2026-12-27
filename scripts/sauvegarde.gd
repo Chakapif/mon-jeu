@@ -145,8 +145,9 @@ func ouvrir_carte(nom: String) -> void:
 		return
 	chemin = chemin_de(nom)
 	# Essai coupé mais partie restée à l'abri (jeu fermé entre les deux) : la rendre.
-	if partie_a_l_abri() and not tout_perdu():
-		_rendre_la_partie()
+	if partie_a_l_abri() and not tout_perdu() and FileAccess.file_exists(chemin + SUFFIXE_ABRI) \
+			and not _rendre_la_partie():
+		return  # rien n'est lu ni écrit : la vraie partie attend à l'abri
 	demarrer()
 
 
@@ -174,12 +175,17 @@ func essayer_tout_perdu(allume: bool) -> void:
 		_sauvegarder_partie()
 		if not _abriter():
 			return  # pas de copie, pas d'essai
-	_noter_au_carnet("essais", allume)
-	if not allume and FileAccess.file_exists(chemin + SUFFIXE_ABRI):
-		actif = false  # la scène qui part ne doit rien écrire par-dessus
-		_corps = null
-		if _rendre_la_partie():
-			_recharger()
+		_noter_au_carnet("essais", true)
+		return
+	if not FileAccess.file_exists(chemin + SUFFIXE_ABRI):
+		_noter_au_carnet("essais", false)
+		return
+	if not _rendre_la_partie():
+		return  # l'essai reste allumé : on réessaiera
+	_noter_au_carnet("essais", false)
+	actif = false  # la scène qui part ne doit rien écrire par-dessus
+	_corps = null
+	_recharger()
 
 
 ## Numéro de la manche en cours : 1 au départ, un de plus après chaque partie
@@ -222,29 +228,54 @@ func _recharger() -> void:
 
 
 # Copie la partie de côté. N'écrase jamais une copie déjà faite : c'est elle la
-# vraie partie. Sans partie écrite, un fichier vide le retient.
+# vraie partie. La copie est relue avant d'être adoptée. Sans partie écrite, un
+# fichier vide le retient.
 func _abriter() -> bool:
 	var abri := chemin + SUFFIXE_ABRI
 	if _partie_reelle_interdite():
 		return false
 	if FileAccess.file_exists(abri):
 		return true
-	if FileAccess.file_exists(chemin):
-		return DirAccess.copy_absolute(chemin, abri) == OK
+	# Partie absente ou vide : le secours de l'écriture précédente la vaut.
+	for source in [chemin, chemin + SUFFIXE_SECOURS]:
+		if not FileAccess.file_exists(source):
+			continue
+		var contenu := FileAccess.open(source, FileAccess.READ)
+		if contenu == null:
+			push_warning("sauvegarde.gd : %s illisible, pas de mise à l'abri" % source)
+			return false
+		var octets := contenu.get_buffer(contenu.get_length())
+		contenu.close()
+		if octets.is_empty():
+			continue
+		var essai := abri + ".tmp"
+		if DirAccess.copy_absolute(source, essai) != OK or FileAccess.get_file_as_bytes(essai) != octets \
+				or DirAccess.rename_absolute(essai, abri) != OK:
+			DirAccess.remove_absolute(essai)
+			push_warning("sauvegarde.gd : copie à l'abri incomplète, rien n'est effacé")
+			return false
+		return true
 	return FileAccess.open(abri, FileAccess.WRITE) != null
 
 
+# Remet la partie à sa place en la renommant : la copie ne peut pas rester et
+# revenir plus tard par-dessus les progrès. Illisible : on ne touche à rien.
 func _rendre_la_partie() -> bool:
 	var abri := chemin + SUFFIXE_ABRI
 	if not FileAccess.file_exists(abri) or _partie_reelle_interdite():
 		return false
-	if FileAccess.get_file_as_string(abri) == "":
-		if FileAccess.file_exists(chemin):
-			DirAccess.remove_absolute(chemin)
-	elif DirAccess.copy_absolute(abri, chemin) != OK:
+	var contenu := FileAccess.open(abri, FileAccess.READ)
+	if contenu == null:
+		push_error("sauvegarde.gd : %s illisible, rien n'est touché" % abri)
+		return false
+	var vide := contenu.get_length() == 0
+	contenu.close()
+	if DirAccess.rename_absolute(abri, chemin) != OK:
 		push_error("sauvegarde.gd : partie à l'abri non rendue, elle reste dans %s" % abri)
 		return false
-	DirAccess.remove_absolute(abri)
+	if vide:  # il n'y avait pas de partie
+		DirAccess.remove_absolute(chemin)
+		DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)  # celui de l'essai
 	return true
 
 
