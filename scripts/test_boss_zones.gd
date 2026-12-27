@@ -14,31 +14,55 @@ var _echecs := 0
 var _scene: Node
 var _boss: CharacterBody3D
 var _joueur: CharacterBody3D
+var _etape := "chargement de la carte"
+var _fini_avant := 0  # ms : au-delà, le test est figé
 
 
 func _initialize() -> void:
+	_fini_avant = Time.get_ticks_msec() + 240000
+	process_frame.connect(_surveiller)
 	_lancer.call_deferred()
 
 
 func _lancer() -> void:
 	print("=== Zones du boss ===")
 	_scene = load("res://scenes/essai.tscn").instantiate()
-	_scene.get_node("EvenementManche").free()
+	# Ni évènement, ni squelettes, ni autre dragon : seul le boss.
+	for nom: String in ["EvenementManche", "DragonVolant", "BulleEnnemis", "Ennemis"]:
+		var noeud := _scene.find_child(nom, true, false)
+		if noeud != null:
+			noeud.free()
 	root.add_child(_scene)
 	current_scene = _scene
 	await _images(30)
 	_joueur = get_first_node_in_group("joueur")
 	_boss = get_first_node_in_group("boss")
+	if _joueur == null or _boss == null:
+		_verifier(false, "joueur et boss présents sur la carte d'essai")
+		quit(1)
+		return
 	_joueur.set_physics_process(false)
 	_boite(HAUT + Vector3(0.0, -1.0, 0.0), Vector3(160.0, 2.0, 160.0))
 
+	_etape = "coup de pied"
 	_coup_de_pied()
+	_etape = "souffle"
 	await _souffle()
+	_etape = "charges"
 	await _charges()
+	_etape = "carte de jeu"
 	_carte_de_jeu()
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Une erreur de script arrête le déroulé sans quitter : on ne l'attend pas.
+func _surveiller() -> void:
+	if Time.get_ticks_msec() > _fini_avant:
+		_fini_avant += 1000000
+		_verifier(false, "test figé à l'étape : " + _etape)
+		quit(1)
 
 
 func _remettre(place: Vector3) -> void:
@@ -154,6 +178,7 @@ func _charges() -> void:
 			_boss._tourner_vers(Vector3.BACK)
 			_boss._longueur = 12.0
 			_boss._charger()
+			_etape = "charge à %.2f m, place %d" % [ecart, k]
 			await _images(90)
 			if _boss.est_neutre():
 				morts.append(k)
@@ -172,6 +197,7 @@ func _charges() -> void:
 			var depart: Vector3 = _boss.global_position
 			var avant := depart
 			var zone_tenue := true
+			_etape = "charge à %d images/s, joueur à %d m" % [ips, int(distance)]
 			for i in ips * 8:
 				await physics_frame
 				pas_max = maxf(pas_max, Vector2(_boss.global_position.x - avant.x, _boss.global_position.z - avant.z).length())
@@ -180,6 +206,7 @@ func _charges() -> void:
 					zone_tenue = false
 				if _boss.phase == _boss.Phase.ESSOUFFLE:
 					break
+			_verifier(_boss.phase == _boss.Phase.ESSOUFFLE, "la charge part et finit en moins de 8 s")
 			var faite := Vector2(avant.x - depart.x, avant.z - depart.z).length()
 			_verifier(absf(faite - voulue) < 0.6 and absf(couloir - voulue) < 0.3 and zone_tenue,
 				"%d images/s, joueur à %d m : course %.1f m, couloir %.1f m, attendu %.1f" % [
