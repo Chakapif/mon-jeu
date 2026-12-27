@@ -2,7 +2,8 @@ extends Node
 ## =============================================================================
 ## retour_au_spawn.gd — À 0 point de vie, le joueur revient au point de départ
 ## =============================================================================
-## Points de vie et mana repartent au maximum, rien n'est perdu, aucun écran.
+## Points de vie et mana repartent au maximum, aucun écran. Rien n'est perdu,
+## sauf les niveaux si la carte le demande (système "niveaux_perdus_a_la_mort").
 ## Si la partie doit être perdue à la mort (sauvegarde.gd), c'est l'écran de fin
 ## (ecran_fin.gd) à la place.
 ##
@@ -41,4 +42,6 @@ func _reapparaitre() -> void:
 	_corps.global_position = point.global_position if point != null else _depart
 	_corps.velocity = Vector3.ZERO
 	_corps.reset_physics_interpolation()  # saut, pas glissade
+	if Catalogue.systeme_actif("niveaux_perdus_a_la_mort"):
+		_personnage.perdre_les_niveaux()
 	_personnage.restaurer_tout()

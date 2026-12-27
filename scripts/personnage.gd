@@ -148,6 +148,21 @@ static func _borner_niveau(niveau: int) -> int:
 	return clampi(niveau, 1, maxi(plafond, 1))
 
 
+## Retour au niveau 1 : points de vie et mana maximums redeviennent ceux de la
+## classe. L'équipement, les capacités et la barre ne bougent pas.
+func perdre_les_niveaux() -> void:
+	var classe := Catalogue.obtenir_classe(_classe)
+	if classe.is_empty():
+		push_warning("personnage.gd : classe inconnue '%s', niveaux gardés" % _classe)
+		return
+	_niveau = 1
+	_experience = 0
+	definir_pv_max(classe["points_de_vie"])
+	definir_mana_max(classe["mana"])
+	niveau_change.emit(_niveau)
+	experience_change.emit(_experience, obtenir_experience_requise())
+
+
 # --- Expérience --------------------------------------------------------
 
 func obtenir_experience() -> int:
