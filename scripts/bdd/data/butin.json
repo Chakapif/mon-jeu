@@ -35,6 +35,13 @@
 		{"objet": "potion_vie", "poids": 2},
 		{"objet": "potion_mana", "poids": 1}
 	],
+	"a_lancer": [
+		{"objet": "bombe_feu", "poids": 1, "quantite": [1, 3]},
+		{"objet": "bombe_choc", "poids": 1, "quantite": [1, 3]},
+		{"objet": "fiole_givre", "poids": 1, "quantite": [1, 3]},
+		{"objet": "bombe_fumigene", "poids": 1, "quantite": [1, 3]},
+		{"objet": "aimant", "poids": 1, "quantite": [1, 3]}
+	],
 	"pieces": [
 		{"objet": "piece", "poids": 1, "quantite": [30, 120]}
 	],

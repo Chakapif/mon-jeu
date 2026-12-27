@@ -21,6 +21,7 @@
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
 	"barre_objets": false,
+	"objets_a_lancer": false,
 	"ranger_sac": false,
 	"animations_vivantes": false,
 	"impact": false,

@@ -159,6 +159,7 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var tables := {
 		"sienne": siennes, "arme": reglages.get("armes", []), "armure": reglages.get("armures", []),
 		"potion": reglages.get("potions", []), "pieces": reglages.get("pieces", []),
+		"a_lancer": reglages.get("a_lancer", []).filter(_existe),
 	}
 	var categories: Array = reglages.get("categories", []).filter(
 		func(c: Dictionary) -> bool: return not tables[c["categorie"]].is_empty())
@@ -173,8 +174,8 @@ static func _existe(ligne: Dictionary) -> bool:
 
 
 ## Ce que contient un coffre (data/coffres.json) : une arme légendaire, très
-## rare, un équipement de rareté tirée au sort, un lingot d'or, des pièces ou une
-## potion.
+## rare, un équipement de rareté tirée au sort, un lingot d'or, des pièces, une
+## potion ou un objet à lancer.
 static func butin_de_coffre(rng: RandomNumberGenerator) -> Dictionary:
 	var reglages := Catalogue.reglages_coffres()
 	var butin := Catalogue.reglages_butin()
@@ -193,6 +194,8 @@ static func butin_de_coffre(rng: RandomNumberGenerator) -> Dictionary:
 			return tirer(butin.get("pieces", []), rng)
 		"potion":
 			return tirer(butin.get("potions", []), rng)
+		"a_lancer":
+			return tirer(butin.get("a_lancer", []), rng)
 	return {}
 
 

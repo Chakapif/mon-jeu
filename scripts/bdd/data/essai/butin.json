@@ -3,8 +3,9 @@
 	"categories": [
 		{"categorie": "arme", "poids": 20},
 		{"categorie": "armure", "poids": 30},
-		{"categorie": "potion", "poids": 25},
-		{"categorie": "pieces", "poids": 25}
+		{"categorie": "potion", "poids": 15},
+		{"categorie": "pieces", "poids": 15},
+		{"categorie": "a_lancer", "poids": 20}
 	],
 	"armures": [
 		{"objet": "casque", "poids": 1},
