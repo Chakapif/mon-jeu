@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler au clic gauche | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
@@ -230,6 +231,20 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Donjon ouvert, on monte sur le toit
+
+**État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
+
+La grande tour du château a une vraie porte, tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.
+
+- **Où** : Dans la cour du château, en face de la porte.
+- **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Pour le mettre dans le jeu** : Mettre "donjon_ouvert": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Orientation du donjon (degrés ; 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/donjon_ouvert.gd` |
 
 ## Dragon vert toujours ciblable
 

@@ -56,6 +56,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
+- Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd` perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le repère `PlaceCoffrePersonnel` garde la place du coffre personnel. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
@@ -135,7 +136,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 **Objets 1.7b (3 StaticBody3D) — positions à ne pas toucher :**
 | Nœud | Position | Mesh offset Y | Collisions |
 |---|---|---|---|
-| Donjon (castle) | (105, 0, 0) | 0.25685 | socle 13,14 m, corps 12,2 m, 4 tourelles, perron, entrée, parties hautes en surplomb |
+| Donjon (castle) | (105, 0, 0) | 0.25685 | socle 13,14 m, corps 12,2 m, 4 tourelles, perron, entrée, parties hautes en surplomb ; percé et tourné au chargement sur la carte d'essai |
 | Tour_Guet (watchtower) | (70, 0, 16) | 0.25685 | 2 cylindres (rayons 4,3 et 4,77, centre à z −4,03), porche, entrée |
 | Puits (well) | (70, 0, -20) | 0.01796 | 2 cylindres (rayons 2,22 et 3,03), 2 montants |
 
