@@ -389,7 +389,17 @@ effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
 communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
 au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
-liste survit à une partie perdue. Allumé sur la seule carte d'essai.
+liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'essai.
+
+## La mort (systèmes `mort_animee` et `tout_perdu_a_la_mort`)
+
+`retour_au_spawn.gd` joue la scène : chute, noir, « Tu es mort », retour au
+départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
+`Sauvegarde.perdre_la_partie(depart)` écrit une partie neuve dès que l'écran est
+noir, puis `recommencer()` recharge la carte derrière ce noir. Seul
+`Sauvegarde.compte` reste : ce qui doit survivre à la mort va là. Allumés sur la
+seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
+plus doux, sont éteints partout.
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
