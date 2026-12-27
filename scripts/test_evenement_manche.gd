@@ -65,9 +65,9 @@ func _attendre(condition: Callable, images := 900) -> bool:
 	return false
 
 
-## Hors de l'évènement, la carte a ses dragons comme d'habitude.
+## Hors de l'évènement, ni dragon volant ni boss.
 func _rien(carte: Node) -> bool:
-	return carte.get_node("Volant").visible and carte.get_node("Boss").visible
+	return not carte.get_node("Volant").visible and not carte.get_node("Boss").visible
 
 
 ## Champ d'un écran 16/9 : la fenêtre sans affichage est carrée et minuscule.
@@ -118,7 +118,9 @@ func _poser_au_lac(ev: Node) -> bool:
 	return false
 
 
-func _carte(manche: int) -> Array:
+## La reprise d'une partie quittée est éteinte dans les données ; ce test
+## l'allume pour la garder vérifiée, sauf dans _sans_reprise().
+func _carte(manche: int, reprise := true) -> Array:
 	var carte: Node = load("res://scenes/essai.tscn").instantiate()
 	var evenement: Node = carte.get_node("Essais/EvenementManche")
 	# Les vrais acteurs sont remplacés par des doublures.
@@ -131,6 +133,7 @@ func _carte(manche: int) -> Array:
 	evenement.acteurs = {"iles": NodePath("../../Iles"), "dragon_volant": NodePath("../../Volant"),
 		"boss": NodePath("../../Boss")}
 	evenement.fichier_memoire = FICHIER
+	evenement.reprise_imposee = reprise
 	evenement.allure = 0.05
 	Evenement.manche_imposee = manche
 	var attaques := FauxAttaques.new()
@@ -158,7 +161,7 @@ func _tout() -> void:
 	var carte: Node = c[0]
 	var ev: Node = c[1]
 	var iles: Node3D = carte.get_node("Iles")
-	_verifier(not iles.visible and _rien(carte), "manche 1 : carte comme d'habitude")
+	_verifier(not iles.visible and _rien(carte), "manche 1 : rien sur la carte")
 	_verifier(c[2].journal.is_empty(), "manche 1 : attaques non touchées")
 	await _fermer(carte)
 
@@ -220,7 +223,9 @@ func _tout() -> void:
 	_verifier(carte.get_node("Boss").visible, "le boss est invoqué")
 	_verifier(not personnage.invulnerable, "de nouveau mortel")
 	_verifier("pied_escalier_iles" in attaques.journal, "murs vers l'escalier")
-	_verifier(ev.find_children("*", "OmniLight3D", true, false).is_empty(), "portail et sorcier partis")
+	# Il repart pendant le rugissement et finit à la même seconde : un peu de marge.
+	_verifier(await _attendre(func(): return ev.find_children("*", "OmniLight3D", true, false).is_empty(), 60),
+		"portail et sorcier partis")
 	_verifier(carte.get_node("Sun").light_energy < 1.0, "le ciel reste sombre")
 
 	# Quitter et reprendre.
@@ -294,8 +299,7 @@ func _tout() -> void:
 	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "manche 10 gagnée")
 	_verifier(not vagues.retenue, "gagnée : la manche peut finir")
 	personnage.modifier_pv(-10000)
-	for i in 5:
-		await physics_frame
+	await _fin_de_la_mort()
 	personnage.definir_pv(personnage.obtenir_pv_max())
 	vagues.lancer(1)
 	_verifier(carte.get_node("Iles").visible and _rien(carte), "mort après la victoire : les îles restent")
@@ -312,8 +316,7 @@ func _tout() -> void:
 	carte.get_node("Boss").mort.emit()
 	_au_loin()
 	personnage.modifier_pv(-10000)
-	for i in 5:
-		await physics_frame
+	await _fin_de_la_mort()
 	_verifier(not ev.memoire.etat.has("morts") and int(ev.memoire.etat.get("etape", 0)) <= 1
 		and not carte.get_node("Boss").visible, "mort pendant la 10 : boss et étapes oubliés")
 	personnage.definir_pv(personnage.obtenir_pv_max())
@@ -353,11 +356,49 @@ func _tout() -> void:
 	_verifier(not personnage.invulnerable and c[0].get_node("Boss").visible, "sans modèle : la partie continue")
 	await _fermer(c[0])
 
+	await _sans_reprise()
 	await _vrais_acteurs()
 
 	DirAccess.remove_absolute(FICHIER)
 	print("%d réussis, %d échecs" % [_reussis, _echecs])
 	quit(1 if _echecs else 0)
+
+
+## Le parcours du joueur, sans reprise : victoire, puis la vague 20.
+func _sans_reprise() -> void:
+	DirAccess.remove_absolute(FICHIER)
+	Evenement.manche_imposee = 0
+	var vagues := FauxVagues.new()
+	root.add_child(vagues)
+	var c: Array = await _carte(0, false)
+	var carte: Node = c[0]
+	var ev: Node = c[1]
+	vagues.lancer(10)
+	_au_loin()
+	for i in 5:
+		await physics_frame
+	await _au_lac(ev)
+	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 2), "sans reprise : scène")
+	carte.get_node("Boss").mort.emit()
+	for i in 5:
+		await physics_frame
+	carte.get_node("Volant").mort.emit()
+	ev._sur_atterrissage()
+	_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "combat" and not ev._en_cours),
+		"sans reprise : un dernier boss")
+	carte.get_node("Boss").mort.emit()
+	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "sans reprise : victoire")
+	vagues.lancer(20)
+	_au_loin()
+	for i in 5:
+		await physics_frame
+	_verifier(carte.get_node("Iles").visible and carte.get_node("Volant").visible
+		and not carte.get_node("Boss").visible, "sans reprise : manche 20, départ")
+	await _au_lac(ev)
+	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 2), "sans reprise : manche 20, boss")
+	_verifier(not FileAccess.file_exists(FICHIER), "sans reprise : rien n'est écrit")
+	await _fermer(carte)
+	vagues.free()
 
 
 ## La carte telle quelle : îles, boss, barrière et dragon volant véritables.
@@ -373,8 +414,8 @@ func _vrais_acteurs() -> void:
 	for i in 30:
 		await physics_frame
 	var personnage = root.get_node("Joueur").personnage
-	_verifier(not ev.est_la_manche() and carte.get_node("Essais/BossDragon").visible
-		and carte.get_node("Essais/DragonVolant").visible, "carte d'essai : les dragons sont là d'ordinaire")
+	_verifier(not ev.est_la_manche() and not carte.get_node("Essais/BossDragon").visible
+		and not carte.get_node("Essais/DragonVolant").visible, "carte d'essai : vierge avant l'évènement")
 	_verifier(get_nodes_in_group("vagues").size() == 1, "carte d'essai : les vagues sont là")
 	# La vraie commande, comme au terminal.
 	var commandes: GDScript = load("res://scripts/commandes_terminal.gd")
@@ -414,9 +455,20 @@ func _vrais_acteurs() -> void:
 	_immortel = false
 	personnage.invulnerable = false
 	personnage.modifier_pv(-100000)
-	for i in 20:
-		await physics_frame
+	await _fin_de_la_mort()
 	personnage.definir_pv(personnage.obtenir_pv_max())
 	for ligne in ev.journal:
 		print("  journal | ", ligne)
 	await _fermer(carte)
+
+
+# Après un coup mortel : la remise à neuf a lieu quand l'écran est noir, puis
+# l'image revient (voir retour_au_spawn.gd).
+func _fin_de_la_mort() -> void:
+	var retour := get_first_node_in_group("retour_au_spawn")
+	for i in 900:
+		if retour == null or not retour.en_cours():
+			break
+		await physics_frame
+	for i in 5:
+		await physics_frame
