@@ -174,6 +174,29 @@ func distance_escalier(point: Vector3) -> float:
 		ici, escalier[0] * Vector3(1, 0, 1), escalier[2] * Vector3(1, 0, 1)))
 
 
+## Direction à plat pour sortir de l'escalier par son pied, dans son axe
+## (Vector3.ZERO : le point n'est ni sur les marches ni contre les premières).
+func redescente(point: Vector3) -> Vector3:
+	if ile_escalier < 0 or not presentes or not is_visible_in_tree():
+		return Vector3.ZERO
+	var bas: Vector3 = trajets[0][0]
+	var axe := ((trajets[0][2] - bas) * Vector3(1, 0, 1)).normalized()
+	var pied := Vector3(bas.x - BAS_ESCALIER / tan(deg_to_rad(PENTE_ESCALIER)) - 2.5, 0.0, bas.z)
+	var p := to_local(point)
+	var ecart := (p - pied) * Vector3(1, 0, 1)
+	var avance := ecart.dot(axe)
+	var travers := ecart - axe * avance
+	if avance <= 0.0:
+		return Vector3.ZERO
+	var sur_les_marches := p.y > 0.15 and travers.length() <= LARGEUR * 0.5
+	var contre_le_cote := travers.length() <= LARGEUR * 0.5 + 1.0 and avance < 10.0
+	if not sur_les_marches and not contre_le_cote:
+		return Vector3.ZERO
+	# Sur les marches, il revient au milieu ; à côté, il s'en écarte un peu.
+	var vers := -axe + (-travers * 0.5 if sur_les_marches else travers.normalized() * 0.3)
+	return global_basis * vers.normalized()
+
+
 ## Vrai si ce point est perché sur l'escalier, un pont ou une île présente.
 func porte(point: Vector3) -> bool:
 	var p := to_local(point)

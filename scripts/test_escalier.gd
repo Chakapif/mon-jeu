@@ -141,5 +141,21 @@ func _lancer() -> void:
 	var restes: Array = vagues.ennemis_vivants().map(func(e): return _a_plat(e.global_position, pied))
 	_verifier(restes.min() > 12.0, "aucun ne reste planté en bas (le plus proche à %.1f m)" % restes.min())
 
+	# Posés contre le côté de la première marche ou dessus, ils en sortent.
+	var bas: Vector3 = iles.to_global(escalier[0])
+	var sens: Vector3 = ((iles.to_global(escalier[2]) - bas) * Vector3(1, 0, 1)).normalized()
+	var cote := sens.cross(Vector3.UP)
+	for essai in [["contre le côté", 4.0, 2.2, 0.1], ["sur les marches", 7.0, 1.0, 2.5]]:
+		var e: Node3D = vagues.ennemis_vivants()[0]
+		e.global_position = pied + sens * essai[1] + cote * essai[2] + Vector3.UP * essai[3]
+		e.oublier_joueur()
+		e._changer_etat(e.Etat.POURSUITE)
+		e.oublier_joueur()
+		await _secondes(4.0)
+		_verifier(iles.redescente(e.global_position) == Vector3.ZERO,
+			"posé %s : il en sort (à %.1f m du pied)" % [essai[0], _a_plat(e.global_position, pied)])
+	_verifier(iles.redescente(pied + cote * 12.0) == Vector3.ZERO
+		and iles.redescente(Vector3.ZERO) == Vector3.ZERO, "loin de l'escalier : rien ne change")
+
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)

@@ -247,7 +247,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
-	elif etat == Etat.RETOUR and not _sur_l_escalier():
+	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
 
 
@@ -299,8 +299,11 @@ func _s_ecarter(vers_joueur: Vector3) -> void:
 func _rentrer(delta: float, du_poste: float) -> void:
 	if du_poste <= RAYON_REPRISE:
 		_soigner()
-	if _sur_l_escalier():
-		_redescendre()
+	var sortie := _sortie_de_l_escalier()
+	if sortie != Vector3.ZERO:
+		velocity.x = sortie.x * vitesse
+		velocity.z = sortie.z * vitesse
+		_regarder(sortie)
 		return
 	if du_poste > 0.5:
 		_avancer(delta, poste)
@@ -314,21 +317,13 @@ func _soigner() -> void:
 		personnage.definir_pv(pv_max)
 
 
-func _sur_l_escalier() -> bool:
+# La carte des chemins ne connaît pas l'escalier : en rentrant, il en sort dans
+# son axe. Vector3.ZERO ailleurs.
+func _sortie_de_l_escalier() -> Vector3:
 	if degagement_escalier <= 0.0:
-		return false
+		return Vector3.ZERO
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
-	return iles != null and iles.porte(global_position)
-
-
-# La carte des chemins ne connaît pas l'escalier : tout droit vers son pied.
-func _redescendre() -> void:
-	var pied := get_tree().get_first_node_in_group("pied_escalier_iles") as Node3D
-	var direction := (pied.global_position - global_position) * Vector3(1, 0, 1)
-	direction = direction.normalized()
-	velocity.x = direction.x * vitesse
-	velocity.z = direction.z * vitesse
-	_regarder(direction)
+	return iles.redescente(global_position) if iles != null else Vector3.ZERO
 
 
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.
