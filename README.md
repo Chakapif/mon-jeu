@@ -29,7 +29,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 - Se repérer avec la minimap (en haut à droite) et la grande carte.
 - Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
 
-La suite est dans la [feuille de route](./ROADMAP.md).
+La suite est dans la [feuille de route](./ROADMAP.md), et les envies pas encore décidées dans les [idées](./IDEES.md).
 
 ## Commandes
 
