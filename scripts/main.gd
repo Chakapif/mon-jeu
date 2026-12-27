@@ -5,28 +5,63 @@ extends Node3D
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const Bucheron := preload("res://scripts/bucheron.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
+const MenuPause := preload("res://scripts/menu_pause.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+const Vagues := preload("res://scripts/vagues.gd")
+
+## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
+@export var carte := "jeu"
+
+
+# Avant tout _ready : les nœuds de la carte lisent un Joueur déjà chargé.
+func _enter_tree() -> void:
+	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
+		get_node("/root/Joueur").relire_donnees()
+	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+
 
 func _ready() -> void:
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
+	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	# Les cases reviennent le temps du vol de combat.
+	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:
+		$Hud.bloquer_sorts(false))
+	$Player/VolPlane.vol_combat_termine.connect(func() -> void: $Hud.bloquer_sorts(true))
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_profil)
 	_raccorder_cartes()
 	_raccorder_boutique()
 	var butin := ButinJoueur.new()
 	add_child(butin)
-	butin.configurer($Player, $Hud, get_node_or_null("Dialogue"))
+	butin.configurer($Player, $Hud)
+	var bucheron := Bucheron.new()
+	add_child(bucheron)
+	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
 	get_node("/root/Sauvegarde").suivre($Player)
+	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
+	if Catalogue.systeme_actif("vagues"):
+		var vagues := Vagues.new()
+		vagues.name = "Vagues"
+		add_child(vagues)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()
 	prechauffage.pivot = $Player/CameraPivot
 	add_child(prechauffage)
+	# En dernier : son Échap passe avant celui des autres.
+	add_child(MenuPause.new(carte))
+
+
+# Le terminal est posé à la racine : il part avec la carte.
+func _exit_tree() -> void:
+	get_node("/root/Debug").regler_terminal(false)
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

@@ -6,15 +6,28 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | Dossier | Contenu |
 |---|---|
 | `kaykit/adventurers` | héros, animations de base `Rig_Medium` |
+| `kaykit/character-animations` | 131 animations pour les personnages `Rig_Medium`, voir plus bas. Source : [itch.io](https://kaylousberg.itch.io/kaykit-character-animations), version Free 1.1 |
 | `kaykit/forest` | végétation et rochers |
 | `kaykit/medieval` | tuiles et bâtiments |
+| `kaykit/medieval-hexagon` | 161 modèles : bâtiments de village en 4 couleurs, murs, nature, accessoires, voir plus bas. Source : [KayKit-Medieval-Hexagon-Pack-1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0), commit `84fa4e9` |
 | `kaykit/skeletons` | 4 squelettes (95 animations chacun, dont les attaques), armes et boucliers |
-| `kaykit/dungeon` | 203 modèles d'intérieur et de donjon |
+| `kaykit/dungeon` | 203 modèles d'intérieur et de donjon, dont les pièces, les clés et le coffre doré |
+| `kaykit/resources` | 64 modèles : lingots et pépites (or, argent, fer, cuivre), bois, pierre, tissus, palettes, engrenages |
+| `kaykit/weapons` | 31 modèles : épées, dagues, haches, marteaux, lances, arcs, flèches, bâtons, armes de poing, boucliers |
 
-Sources des deux derniers (copie du glTF seulement, sans FBX ni OBJ) :
+Sources de `skeletons` et `dungeon` (copie du glTF seulement, sans FBX ni OBJ) :
 
 - https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 (commit `15b62b9`)
 - https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 (commit `b0ca9bd`)
+
+Sources de `resources` et `weapons` (version 1.0 FREE d'itch.io, copie du glTF seulement) :
+
+- https://kaylousberg.itch.io/resource-bits (sans les 12 modèles `Fuel_*` : bidons et barils d'essence)
+- https://kaylousberg.itch.io/fantasy-weapons-bits
+
+Pour l'or, il faut les deux dossiers : les lingots et les pépites sont dans `kaykit/resources`,
+les pièces (`coin`), les tas de pièces (`coin_stack_*`), les clés (`key`, `keyring`) et le
+coffre doré (`chest_gold`) sont dans `kaykit/dungeon`.
 
 ## Utiliser les animations des squelettes sur le chevalier
 
@@ -29,22 +42,51 @@ for i in range(anim.get_track_count() - 1, -1, -1):
 		anim.remove_track(i)
 ```
 
-## Pack optionnel à télécharger à la main : KayKit Character Animations
+## Les animations de personnages (`kaykit/character-animations`)
 
-Plus récent, rangé par catégorie, prévu pour `Rig_Medium`. Le téléchargement
-passe par le navigateur (itch.io), il n'est donc pas dans le dépôt.
+Pack KayKit Character Animations 1.1, copié sans les FBX ni les animations `Rig_Large`
+(aucun personnage du jeu n'utilise ce squelette).
+Rien n'est encore branché dans le jeu.
 
-1. Ouvrir https://kaylousberg.itch.io/kaykit-character-animations
-2. « Download Now », puis « No thanks, just take me to the downloads »
-3. Prendre le fichier **Free 1.1** (14 Mo)
-4. Vérifier que son `License.txt` dit bien CC0
-5. Copier `Animations/gltf/Rig_Medium/*.glb` dans
-   `assets/kaykit/character-animations/gltf/Rig_Medium/`, avec le `License.txt`
-   dans `assets/kaykit/character-animations/`
+| Fichier (`gltf/Rig_Medium/`) | Clips | Genre |
+|---|---|---|
+| `Rig_Medium_General.glb` | 14 | attente, coup reçu, mort, apparition, ramasser, lancer |
+| `Rig_Medium_MovementBasic.glb` | 10 | marche, course, saut |
+| `Rig_Medium_MovementAdvanced.glb` | 12 | esquives, pas de côté, marche arrière, accroupi, ramper |
+| `Rig_Medium_CombatMelee.glb` | 21 | attaques à une main, à deux mains, à deux armes, à mains nues, blocage |
+| `Rig_Medium_CombatRanged.glb` | 19 | arc, armes à distance, magie |
+| `Rig_Medium_Special.glb` | 14 | squelettes : réveil, provocation, marche, mort |
+| `Rig_Medium_Simulation.glb` | 13 | s'asseoir, s'allonger, saluer, applaudir |
+| `Rig_Medium_Tools.glb` | 28 | pêche, pioche, marteau, scie, crochetage |
 
-Les noms de clips y sont différents : `Melee_1H_Attack_Chop`,
-`Melee_2H_Attack_Chop`, `Ranged_1H_Shoot`, `Dodge_Forward`, `Throw`.
-Il n'y a pas de clip nommé « Dash ».
+Chaque fichier contient en plus une `T-Pose`, qui sert de référence.
+
+- Ces animations vont sur le chevalier sans correction : mêmes 23 os, même pose de repos.
+  Il suffit de rediriger le chemin des pistes, comme dans `scripts/player.gd`.
+- Il n'y a **aucun clip « Dash »**, seulement `Dodge_Forward`, `Dodge_Backward`, `Dodge_Left`
+  et `Dodge_Right`.
+- Les clips `Dodge_*` déplacent le modèle par l'os `root` (de 0,25 à 0,65 m). Si le héros
+  court ou marche juste après, ce décalage reste : la course et la marche n'ont pas de
+  piste `root`. Il faut donc retirer la piste de position de `root` au chargement.
+- 73 de ces clips existaient déjà dans `skeletons` et `adventurers`, parfois sous un autre
+  nom : `Melee_Block` s'appelle `Block` chez les squelettes, `Skeletons_Taunt` s'appelle `Taunt`.
+
+## Le village (`kaykit/medieval-hexagon`)
+
+Copie du glTF de `buildings` et `decoration`. Les tuiles hexagonales (jeu de plateau), les
+FBX et les OBJ sont restés dehors. Rien n'est encore placé dans les scènes.
+
+| Dossier (`Assets/gltf/`) | Modèles | Contenu |
+|---|---|---|
+| `buildings/blue`, `green`, `red`, `yellow` | 18 chacun | château, maisons, taverne, forge, église, marché, moulins, tours, puits |
+| `buildings/neutral` | 21 | murs, clôtures, ponts, chantier, ruine |
+| `decoration/nature` | 42 | arbres, rochers, collines, montagnes, nuages, plantes d'eau |
+| `decoration/props` | 26 | tonneaux, caisses, drapeaux, tente, charrette, échelle |
+
+- Les bâtiments sont tout petits : il faut les agrandir **10 fois**, comme le château actuel.
+  Une porte de maison mesure alors 2,8 m, et le chevalier 2,54 m.
+- Les accessoires de `props` seraient trop gros à cette échelle : un tonneau y ferait 2,1 m.
+- Les modèles n'ont pas de collision : elle est à ajouter au placement.
 
 ## Icônes (`assets/icones/`)
 
@@ -54,9 +96,9 @@ Source : [game-icons/icons](https://github.com/game-icons/icons), commit `82d948
 
 | Dossier | Contenu |
 |---|---|
-| `icones/interface` | boutons sac, journal, équipement |
+| `icones/interface` | boutons sac, journal, équipement, carte |
 | `icones/objets` | une icône par sorte d'objet |
-| `icones/capacites` | les 4 capacités, pas encore branchées |
+| `icones/capacites` | les 6 capacités de la barre |
 
 Ajouter une icône :
 
@@ -76,7 +118,8 @@ Ajouter une icône :
 
 ## Sons, musiques, effets, interface, polices
 
-Ajoutés le 2026-12-26. Chaque dossier contient sa licence. Rien n'est branché dans les scènes.
+Ajoutés le 2026-12-26. Chaque dossier contient sa licence. Le jeu utilise les sons et les musiques
+(table `scripts/bdd/data/sons.json`), pas encore les effets, les images d'interface ni les polices.
 Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res://scripts/test_assets.gd`.
 
 | Dossier | Source | Auteur | Licence |

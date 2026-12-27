@@ -1,0 +1,212 @@
+extends Node3D
+## Un squelette qui meurt vole en morceaux : éclats d'os, tête, membres, arme.
+## Repris du brouillon de combat (#156, scripts/essai_combat/effets.gd), réduit
+## à la mort des squelettes. Un seul nœud par carte, tout est plafonné.
+
+const GROUPE := "effets_os"
+const MAX_ECLATS := 120
+const MAX_MORCEAUX := 70
+const GRAVITE := 16.0
+## Secousse de la caméra à une mort proche : faible, et la plus forte en cours
+## l'emporte (plusieurs morts ensemble ne s'ajoutent pas).
+const SECOUSSE_MORT := 0.05
+const PORTEE_SECOUSSE := 12.0
+
+var secousse := 0.0
+
+var _temps := 0.0
+var _camera: Camera3D
+var _eclats: MultiMesh
+var _os := []          # {"p", "v", "axe", "angle", "tour", "vie", "sol", "taille"}
+var _suivant := 0
+var _morceaux := []    # {"n", "v", "axe", "tour", "vie", "sol"}
+var _chaud := false
+
+
+## Le nœud de la carte de cet ennemi, créé au premier besoin.
+static func pour(ennemi: Node) -> Node3D:
+	var carte := ennemi
+	while carte.get_parent() != ennemi.get_tree().root:
+		carte = carte.get_parent()
+	for noeud in ennemi.get_tree().get_nodes_in_group(GROUPE):
+		if noeud.get_parent() == carte:
+			return noeud
+	var neuf: Node3D = (load("res://scripts/effets_os.gd") as GDScript).new()
+	carte.add_child(neuf)
+	return neuf
+
+
+## Au chargement : les morceaux et les éclats sont dessinés une fois.
+static func preparer(ennemi: Node3D) -> void:
+	if ennemi.is_inside_tree():
+		pour(ennemi)._chauffer(ennemi)
+
+
+static func faire_voler(ennemi: Node3D) -> void:
+	var joueur := ennemi.get_tree().get_first_node_in_group("joueur") as Node3D
+	var elan := Vector3.FORWARD
+	if joueur != null:
+		elan = (ennemi.global_position - joueur.global_position) * Vector3(1, 0, 1)
+		elan = elan.normalized() if elan.length() > 0.01 else Vector3.FORWARD
+	var effets := pour(ennemi)
+	effets.exploser(ennemi, elan * 5.0)
+	ennemi.modele_racine.visible = false
+	if joueur != null and joueur.global_position.distance_to(ennemi.global_position) <= PORTEE_SECOUSSE:
+		effets.secousse = maxf(effets.secousse, SECOUSSE_MORT)
+
+
+func _ready() -> void:
+	add_to_group(GROUPE)
+	_eclats = MultiMesh.new()
+	_eclats.transform_format = MultiMesh.TRANSFORM_3D
+	var os := CapsuleMesh.new()
+	os.radius = 0.035
+	os.height = 0.2
+	os.radial_segments = 6
+	os.rings = 2
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = Color(0.93, 0.89, 0.78)
+	os.material = matiere
+	_eclats.mesh = os
+	_eclats.instance_count = MAX_ECLATS
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = _eclats
+	noeud.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
+	add_child(noeud)
+	for i in MAX_ECLATS:
+		_os.append({"vie": 0.0})
+		_eclats.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+
+
+func morceaux_en_vol() -> int:
+	return _morceaux.size()
+
+
+func _process(delta: float) -> void:
+	_temps += delta
+	if secousse > 0.0:
+		secousse = maxf(secousse - delta * maxf(secousse, 0.03) * 7.0, 0.0)
+		if not is_instance_valid(_camera):
+			_camera = get_viewport().get_camera_3d()
+		if _camera != null:
+			_camera.h_offset = secousse * sin(_temps * 71.0)
+			_camera.v_offset = secousse * sin(_temps * 93.0 + 1.0)
+	for i in MAX_ECLATS:
+		_avancer_eclat(i, delta)
+	for i in range(_morceaux.size() - 1, -1, -1):
+		_avancer_morceau(i, delta)
+
+
+## Un exemplaire minuscule devant la caméra de chaque pièce et d'un éclat : la
+## carte graphique prépare leurs matières ici, plus au milieu d'une vague.
+func _chauffer(ennemi: Node3D) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if _chaud or camera == null:
+		return
+	_chaud = true
+	var essai := Node3D.new()
+	add_child(essai)
+	essai.global_position = camera.global_position - camera.global_basis.z * 2.0
+	essai.scale = Vector3.ONE * 0.001
+	for piece: MeshInstance3D in _pieces(ennemi):
+		var morceau := MeshInstance3D.new()  # sans squelette, comme à l'explosion
+		morceau.mesh = piece.mesh
+		essai.add_child(morceau)
+	_eclats.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), essai.global_position))
+	var arbre := get_tree()
+	for i in 10:
+		await arbre.process_frame
+		if not is_inside_tree():
+			return  # la carte a été quittée entre-temps
+	essai.queue_free()
+	if _os[0]["vie"] <= 0.0:
+		_eclats.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+
+
+func _pieces(ennemi: Node3D) -> Array:
+	return ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
+			func(p): return p.mesh != null and p.visible and not ("Eyes" in p.name or "Cloak" in p.name))
+
+
+# --- Os et morceaux ---------------------------------------------------------
+
+func eclats(position_depart: Vector3, elan: Vector3, nombre: int, sol: float, force := 1.0) -> void:
+	for i in nombre:
+		_os[_suivant] = {
+			"p": position_depart + _hasard() * 0.2,
+			"v": (elan * randf_range(1.5, 4.0) + _hasard() * 2.0 + Vector3.UP * randf_range(1.5, 4.0)) * force,
+			"axe": (_hasard() + Vector3.UP * 0.01).normalized(), "angle": randf() * TAU,
+			"tour": randf_range(-20.0, 20.0), "vie": randf_range(0.6, 1.0), "sol": sol + 0.04,
+			"taille": randf_range(0.6, 1.4),
+		}
+		_suivant = (_suivant + 1) % MAX_ECLATS
+
+
+func _avancer_eclat(i: int, delta: float) -> void:
+	var os: Dictionary = _os[i]
+	if os["vie"] <= 0.0:
+		return
+	os["vie"] -= delta
+	if os["vie"] <= 0.0:
+		_eclats.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		return
+	os["v"].y -= GRAVITE * delta
+	os["p"] += os["v"] * delta
+	if os["p"].y < os["sol"]:
+		os["p"].y = os["sol"]
+		os["v"] = Vector3(os["v"].x * 0.6, -os["v"].y * 0.4, os["v"].z * 0.6)
+		os["tour"] *= 0.6
+	os["angle"] += os["tour"] * delta
+	var taille: float = os["taille"] * minf(os["vie"] / 0.2, 1.0)
+	_eclats.set_instance_transform(i, Transform3D(
+		Basis(os["axe"], os["angle"]).scaled(Vector3.ONE * maxf(taille, 0.01)), os["p"]))
+
+
+## Le squelette vole en morceaux : tête, bras, jambes, arme et bouclier.
+func exploser(ennemi: Node3D, poussee: Vector3) -> void:
+	var elan := poussee.normalized()
+	var force := clampf(poussee.length() / 5.0, 0.7, 1.7)
+	var sol := ennemi.global_position.y
+	eclats(ennemi.global_position + Vector3.UP, elan, 12, sol, 1.3)
+	for piece: MeshInstance3D in _pieces(ennemi):
+		if _morceaux.size() >= MAX_MORCEAUX:
+			_morceaux.pop_front()["n"].queue_free()
+		var centre := piece.get_aabb().get_center()
+		var pivot := Node3D.new()
+		var copie := MeshInstance3D.new()
+		copie.mesh = piece.mesh
+		copie.position = -centre
+		pivot.add_child(copie)
+		add_child(pivot)
+		pivot.global_transform = Transform3D(piece.global_basis, piece.global_transform * centre)
+		var hauteur := randf_range(2.5, 5.0)
+		if "Head" in piece.name or "Helmet" in piece.name:
+			hauteur = randf_range(6.0, 8.0)  # la tête vole plus haut
+		_morceaux.append({
+			"n": pivot, "sol": sol + 0.15, "vie": randf_range(1.6, 2.2),
+			"v": elan * randf_range(1.5, 4.5) * force + _hasard() * 1.8 + Vector3.UP * hauteur * minf(force, 1.3),
+			"axe": (_hasard() + Vector3.RIGHT * 0.01).normalized(), "tour": randf_range(-14.0, 14.0),
+		})
+
+
+func _avancer_morceau(i: int, delta: float) -> void:
+	var morceau: Dictionary = _morceaux[i]
+	var noeud: Node3D = morceau["n"]
+	morceau["vie"] -= delta
+	if morceau["vie"] <= 0.0:
+		noeud.queue_free()
+		_morceaux.remove_at(i)
+		return
+	morceau["v"].y -= GRAVITE * delta
+	noeud.global_position += morceau["v"] * delta
+	if noeud.global_position.y < morceau["sol"]:
+		noeud.global_position.y = morceau["sol"]
+		morceau["v"] = Vector3(morceau["v"].x * 0.6, -morceau["v"].y * 0.4, morceau["v"].z * 0.6)
+		morceau["tour"] *= 0.5
+	noeud.rotate(morceau["axe"], morceau["tour"] * delta)
+	if morceau["vie"] < 0.3:
+		noeud.scale = Vector3.ONE * maxf(morceau["vie"] / 0.3, 0.02)
+
+
+func _hasard() -> Vector3:
+	return Vector3(randf_range(-1, 1), randf_range(-0.3, 1), randf_range(-1, 1))

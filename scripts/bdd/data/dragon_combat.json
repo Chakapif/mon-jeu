@@ -1,0 +1,30 @@
+{
+	"_lisez_moi": "Vie et butin du dragon volant. Valeurs provisoires (issue 131) : le game designer tranche.",
+	"nom": "Dragon vert",
+	"famille": "dragon",
+	"niveau": 10,
+	"points_de_vie": 900,
+	"paliers_au_sol": [0.6666, 0.3333],
+	"rayon_corps": 3.0,
+	"niveaux_donnes": 3,
+	"soin_apres_s": 300.0,
+	"retour_apres_s": 900.0,
+	"duree_cadavre_s": 180.0,
+	"vol": {
+		"rayon_cercle_m": 14.0,
+		"duree_tour_s": 14.0,
+		"rejoint_en_s": 1.5
+	},
+	"chute_s": 4.0,
+	"butin": {
+		"objets": [
+			{"objet": "epee", "poids": 2},
+			{"objet": "hache", "poids": 2},
+			{"objet": "ecu", "poids": 1},
+			{"objet": "cuirasse", "poids": 1},
+			{"objet": "casque", "poids": 1}
+		],
+		"raretes": {"rare": 75, "epique": 25},
+		"argent": [500, 900]
+	}
+}
