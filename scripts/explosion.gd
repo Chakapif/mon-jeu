@@ -11,21 +11,42 @@ const Calques := preload("res://scripts/calques.gd")
 
 ## Hauteur, au-dessus des pieds, du point visé sur une cible.
 const HAUTEUR_CORPS := Vector3(0.0, 1.0, 0.0)
+## Hauteurs d'un corps sur pied : le haut de sa silhouette, et le point visé en
+## second quand le sol cache le buste.
+const TAILLE_CORPS := 2.0
+const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 
 
 ## Blesse les vivants du groupe [param groupe_cibles] à moins de [param rayon]
 ## de [param centre] et qu'aucun mur n'en sépare. [param epargne] : celui que le
 ## projectile a touché de plein fouet, déjà servi. [param monde] reçoit l'effet
-## visuel.
+## visuel. La distance se compte jusqu'au bord du corps. Renvoie les blessés,
+## chacun sous la forme [nœud, distance].
 static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int,
-		groupe_cibles: String, epargne: Node = null, chemin_effet := "") -> void:
+		groupe_cibles: String, epargne: Node = null, chemin_effet := "") -> Array:
 	Effets.explosion(monde, centre, rayon, chemin_effet)
+	var blesses: Array = []
 	for cible in monde.get_tree().get_nodes_in_group(groupe_cibles):
 		if cible == epargne:
 			continue
-		var corps: Vector3 = cible.global_position + HAUTEUR_CORPS
-		if corps.distance_to(centre) <= rayon and voit(monde, centre, corps, cible):
+		var ecart := distance_au_corps(centre, cible)
+		var pieds: Vector3 = cible.global_position
+		if ecart <= rayon and (voit(monde, centre, pieds + HAUTEUR_CORPS, cible)
+				or voit(monde, centre, pieds + HAUTEUR_TETE, cible)):
+			blesses.append([cible, ecart])
 			blesser(cible, degats)
+	return blesses
+
+
+## Distance d'un point au bord du corps de [param cible]. Sans "distance_bord"
+## (le joueur), au buste.
+static func distance_au_corps(point: Vector3, cible: Node3D) -> float:
+	var pieds := cible.global_position
+	if not cible.has_method("distance_bord"):
+		return point.distance_to(pieds + HAUTEUR_CORPS)
+	var a_plat: float = maxf(cible.distance_bord(point), 0.0)
+	var en_hauteur := point.y - clampf(point.y, pieds.y, pieds.y + TAILLE_CORPS)
+	return Vector2(a_plat, en_hauteur).length()
 
 
 ## Vrai si aucun mur ni arbre ne sépare les deux points. [param cible] ne compte pas

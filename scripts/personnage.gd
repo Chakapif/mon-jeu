@@ -102,19 +102,50 @@ func _dimensionner_barre() -> void:
 
 
 ## Apprend les capacités de la classe qui manquent encore et les range dans
-## les cases vides de la barre, sans déplacer ce qui y est déjà.
+## les cases vides de la barre, sans déplacer ce qui y est déjà. La classe peut
+## aussi remplacer des capacités ("remplacements") et donner la disposition
+## d'une partie neuve ("barre", "" : case laissée vide).
 func apprendre_capacites_de_classe() -> void:
-	for id_capacite in Catalogue.obtenir_classe(_classe).get("capacites", []):
-		if sorts.connait(id_capacite):
+	var classe := Catalogue.obtenir_classe(_classe)
+	var neuf := sorts.obtenir_sorts_connus().is_empty()
+	_remplacer_capacites(classe.get("remplacements", {}))
+	if neuf:
+		var disposition: Array = classe.get("barre", [])
+		for i in disposition.size():
+			if disposition[i] != "" and _apprendre(disposition[i]):
+				sorts.placer_dans_barre(i, disposition[i])
+	for id_capacite in classe.get("capacites", []):
+		if sorts.connait(id_capacite) or not _apprendre(id_capacite):
 			continue
-		var donnees := Catalogue.obtenir_capacite(id_capacite)
-		if donnees.is_empty():
-			push_warning("personnage.gd : capacité inconnue '%s'" % id_capacite)
-			continue
-		sorts.apprendre_sort(Sort.depuis_dictionnaire(donnees))
 		var case_vide := sorts.obtenir_barre().find("")
 		if case_vide >= 0:
 			sorts.placer_dans_barre(case_vide, id_capacite)
+
+
+func _apprendre(id_capacite: String) -> bool:
+	var donnees := Catalogue.obtenir_capacite(id_capacite)
+	if donnees.is_empty():
+		push_warning("personnage.gd : capacité inconnue '%s'" % id_capacite)
+		return false
+	sorts.apprendre_sort(Sort.depuis_dictionnaire(donnees))
+	return true
+
+
+# Une capacité remplacée est oubliée et sa remplaçante prend sa case. Ne fait
+# rien la fois suivante : l'ancienne n'est plus connue.
+func _remplacer_capacites(remplacements: Dictionary) -> void:
+	for ancienne in remplacements:
+		var nouvelle: String = remplacements[ancienne]
+		if not sorts.connait(ancienne) or not _apprendre(nouvelle):
+			continue
+		var place := sorts.obtenir_barre().find(ancienne)
+		sorts.oublier_sort(ancienne)
+		# La remplaçante prend la première des deux cases ; sinon elle reste.
+		var deja := sorts.obtenir_barre().find(nouvelle)
+		if place < 0 or (deja >= 0 and deja < place):
+			continue
+		sorts.retirer_de_la_barre(deja)
+		sorts.placer_dans_barre(place, nouvelle)
 
 
 # --- Identité ----------------------------------------------------------
@@ -224,9 +255,15 @@ func definir_pv(valeur: int) -> void:
 	pv_change.emit(_points_de_vie, _points_de_vie_max)
 
 
+## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
+var invulnerable := false
+
+
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
+	if delta < 0 and invulnerable:
+		return
 	definir_pv(_points_de_vie + delta)
 
 

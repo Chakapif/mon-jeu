@@ -362,6 +362,8 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"attitude": attitude,
 		"essai": bool(p.get("essai", false)),
 		"marchand": bool(p.get("marchand", false)),
+		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
+		"boss": p.get("boss", {}),
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"modele": p.get("modele", ""),
@@ -683,6 +685,8 @@ static func _charger_classes() -> Dictionary:
 			"points_de_vie": int(c.points_de_vie),
 			"mana": int(c.mana),
 			"capacites": c.capacites,
+			"barre": c.get("barre", []),
+			"remplacements": c.get("remplacements", {}),
 			# Nombre de cases de la barre d'action.
 			"emplacements_barre": int(c.get("emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)),
 		}

@@ -22,6 +22,8 @@ extends CharacterBody3D
 ##   "marcher" (maintenue)          -> Maj : marche au lieu de courir
 ##   les deux boutons de la souris  -> avancer
 
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
 # du pack Rig_Medium (même squelette "Rig_Medium" que Knight.glb).
@@ -124,8 +126,11 @@ func _physics_process(delta: float) -> void:
 	# --- 1) Saut + gravité ------------------------------------------------
 	# IMPORTANT : si le saut démarre, on ne remet PAS velocity.y à 0 dans la
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
+	# Mort, il ne fait que tomber : ni course ni saut.
+	var a_terre: bool = $RetourAuSpawn.en_cours()
+	var etourdi := a_terre or Etourdissement.est_etourdi(self)
 	if is_on_floor():
-		if Input.is_action_just_pressed("sauter"):
+		if Input.is_action_just_pressed("sauter") and not etourdi:
 			velocity.y = force_saut
 		else:
 			velocity.y = 0.0
@@ -133,7 +138,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravite * delta
 
 	# --- 2) Direction de déplacement (clavier et boutons de la souris) ----
-	var direction := direction_demandee()
+	var direction := Vector3.ZERO if etourdi else direction_demandee()
 	_recule = direction.dot(devant()) < -0.01
 
 	# --- 3) Vitesse horizontale constante, réduite en reculant ------------
@@ -163,7 +168,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	# --- 6) Machine d'état des animations ---------------------------------
-	if imposee == Vector3.ZERO:
+	# Étourdi ou mort, c'est un autre script qui anime le chevalier.
+	if imposee == Vector3.ZERO and not etourdi:
 		_mettre_a_jour_animation()
 
 ## Fait rejouer l'animation de l'état courant (après un geste de combat).

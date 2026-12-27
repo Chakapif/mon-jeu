@@ -6,6 +6,15 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Terminal := preload("res://scripts/terminal_test.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
+# Les erreurs du moteur ne font échouer un test que si on les relève.
+class Erreurs extends Logger:
+	var vues: Array = []
+
+	func _log_error(_fonction: String, fichier: String, ligne: int, code: String, raison: String,
+			_prevenir: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+		vues.append("%s:%d %s %s" % [fichier, ligne, code, raison])
+
+
 var _nb := 0
 var _echecs := 0
 
@@ -45,14 +54,15 @@ func _lancer() -> void:
 	DirAccess.make_dir_recursive_absolute(dossier)
 	await _images(2)
 	_verifier(not root.get_children().any(func(n): return n.get_script() == Terminal),
-		"sans --terminal : aucun terminal")
+		"accueil sans --terminal : aucun terminal")
 
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _images(30)
-	var terminal: CanvasLayer = Terminal.new()
+	var presents := root.get_children().filter(func(n): return n.get_script() == Terminal)
+	_verifier(presents.size() == 1, "carte d'essai : terminal d'office, un seul")
+	var terminal: CanvasLayer = presents[0]
 	terminal.dossier = dossier.path_join("messages")
-	root.add_child(terminal)
-	await _images(3)
+	terminal._lu = -1
 	var envois: String = terminal.dossier.path_join("du_joueur.jsonl")
 
 	# Les chiffres lancent les sorts par la touche elle-même, sans action.
@@ -142,11 +152,34 @@ func _lancer() -> void:
 	var captures := Array(DirAccess.get_files_at(terminal.dossier)).filter(
 		func(n): return n.ends_with(".png"))
 	_verifier(captures.size() == 30, "30 captures gardées : %d" % captures.size())
-	_verifier(terminal._historique.get_children().back().text == "Capture envoyée", "retour en jeu")
+	_verifier(terminal._historique.get_children().back().text == "Capture enregistrée", "retour en jeu")
+	terminal.envoyer("bonjour")
+	_verifier(terminal._historique.get_children().back().text == "Message enregistré",
+		"message : aucune réponse promise")
 
-	for fichier in DirAccess.get_files_at(terminal.dossier):
-		DirAccess.remove_absolute(terminal.dossier.path_join(fichier))
-	DirAccess.remove_absolute(terminal.dossier)
+	var erreurs := Erreurs.new()
+	OS.add_logger(erreurs)
+	terminal.ouvrir()
+	reload_current_scene()
+	await _images(30)
+	OS.remove_logger(erreurs)
+	_verifier(erreurs.vues.is_empty(), "terminal fermé en partant, sans erreur moteur %s" % [erreurs.vues])
+	presents = root.get_children().filter(func(n): return n.get_script() == Terminal)
+	_verifier(presents.size() == 1 and InputMap.action_get_events("avancer").size() == avancer,
+		"carte recommencée, saisie ouverte : un seul terminal, touches rendues")
+
+	change_scene_to_file(Cartes.CARTES["jeu"]["scene"])
+	await _images(30)
+	_verifier(not root.get_children().any(func(n): return n.get_script() == Terminal),
+		"carte de jeu sans --terminal : aucun terminal")
+	_touche(KEY_ENTER)
+	_verifier(InputMap.action_get_events("avancer").size() == avancer, "carte de jeu : Entrée sans effet")
+
+	# Le terminal est parti avec la carte d'essai : on reprend son dossier.
+	var messages := dossier.path_join("messages")
+	for fichier in DirAccess.get_files_at(messages):
+		DirAccess.remove_absolute(messages.path_join(fichier))
+	DirAccess.remove_absolute(messages)
 	for fichier in DirAccess.get_files_at(dossier):
 		DirAccess.remove_absolute(dossier.path_join(fichier))
 	DirAccess.remove_absolute(dossier)

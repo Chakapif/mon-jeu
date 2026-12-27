@@ -89,11 +89,11 @@ func _lancer() -> void:
 	_verifier(vagues.restants() == 4 and vagues.ennemis_vivants().any(
 		func(e): return e.id_pnj == "squelette_bretteur" and e.vitesse > e.donnees["vitesse"]), "vague 2 : 4, avec un rapide")
 
-	var reponse: String = vagues.commande(PackedStringArray(["10"]))
-	_verifier(reponse.ends_with("10.") and vagues.numero == 10, "/vague 10")
+	var reponse: String = vagues.commande(PackedStringArray(["9"]))
+	_verifier(reponse.ends_with("9.") and vagues.numero == 9, "/vague 9")
 	await _secondes(2.5)
-	_verifier(vagues.restants() == 12, "vague 10 : 12 squelettes")
-	_verifier(vagues.commande(PackedStringArray(["abc"])).begins_with("Usage") and vagues.numero == 10, "argument inconnu : usage")
+	_verifier(vagues.restants() == 11, "vague 9 : 11 squelettes")
+	_verifier(vagues.commande(PackedStringArray(["abc"])).begins_with("Usage") and vagues.numero == 9, "argument inconnu : usage")
 
 	print("\n-- Vague spéciale : remplacer et retenir --")
 	var speciale := func(n: int, composition: Array):
@@ -134,9 +134,21 @@ func _lancer() -> void:
 	_signaux.clear()
 	vagues.serie_arretee.connect(func(n): _signaux.append("arret %d" % n))
 	joueur.personnage.definir_pv(0)
-	await _secondes(0.5)
+	await _fin_de_la_mort()
 	_verifier(not vagues.en_cours() and vagues.restants() == 0 and _signaux == ["arret 2"], "mort : les vagues s'arrêtent")
 	_verifier(joueur.inventaire.pieces >= 77, "la partie d'essai n'est pas effacée")
 
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
+
+
+# Après un coup mortel : la remise à neuf a lieu quand l'écran est noir, puis
+# l'image revient (voir retour_au_spawn.gd).
+func _fin_de_la_mort() -> void:
+	var retour := get_first_node_in_group("retour_au_spawn")
+	for i in 900:
+		if retour == null or not retour.en_cours():
+			break
+		await physics_frame
+	for i in 5:
+		await physics_frame

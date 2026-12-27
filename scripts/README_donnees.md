@@ -359,6 +359,26 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## Boss, créatures neutres, étourdissement
+
+- **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
+  blesse, et redevient calme en rentrant. `est_neutre()` dit s'il l'est encore.
+- **Boss** (`"rang": "boss"`, réglages sous la clé `"boss"`) : `scripts/boss.gd`,
+  scène `scenes/boss.tscn`. Sa ronde est la propriété `circuit` de la scène qui
+  le pose (vide : il reste sur place). `scenes/essais/boss_dragon.tscn` le pose
+  autour du lac ; elle est écrite par `outils/tracer_circuit_boss.gd`.
+- **Étourdissement** : `Etourdissement.appliquer(joueur, secondes)`
+  (`scripts/etourdissement.gd`), pour toute attaque ou sort.
+- **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
+  flammes) et `CombatJoueur.tuer()` (mort en un coup).
+
+## Rachat chez les marchands (système `rachat_marchand`)
+
+`marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
+communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
+au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
+liste survit à une partie perdue. Allumé sur la seule carte d'essai.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
