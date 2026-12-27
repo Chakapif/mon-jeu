@@ -58,6 +58,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit dans le sac | équiper ou boire |
 | Clic droit bref dans le vide | lâcher la cible |
 | 1 à 6, ou clic sur la case | lancer une capacité |
+| (sans touche) | l'arme frappe seule la cible à portée (carte d'essai) |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
 | Entrée | ouvrir le terminal : `/aide`, `/vague 5`, `/vague stop`, `/print` (carte d'essai ; partout avec `-- --terminal`) |

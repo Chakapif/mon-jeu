@@ -36,7 +36,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol (#206)
 
-<!-- todo-201 -->
+- [ ] Carte d'essai : 1000 PV et 1000 de mana, +100 par niveau, dégâts +10 % par niveau ; l'arme frappe seule toutes les secondes (50) ; la mort ramène au niveau 1 ; combats de boss d'environ 2 minutes (#201)
 
 <!-- todo-211 -->
 

@@ -53,7 +53,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Cethiel griffe au contact, en plus de son coup de pied, de son souffle et de sa charge (`boss_griffes.json`). Il reste au sol et se dégage seul s'il est coincé.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)).
 
-<!-- ctx-201 -->
+Sur la carte d'essai : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau. L'arme frappe seule la cible à portée et devant le héros (50 toutes les 1 s au niveau 1, `reglages.json`). La mort ramène au niveau 1. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json` : 120 s pour Cethiel). Le dragon vert se défend pendant le vol de combat, et Tab porte à 60 m quand la cible est libre.
 
 <!-- ctx-211 -->
 
