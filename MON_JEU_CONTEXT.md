@@ -110,6 +110,8 @@ Barres de boss (`barre_boss.gd`) : à plusieurs, elles se rangent l'une sous l'a
 
 Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur sa case, avec le temps restant par-dessus ; le coût reste affiché.
 
+Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
+
 Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 
 Ces données sont celles de la carte de jeu ; `data/essai/` ne contient que ce qui diffère sur la carte d'essai ([règle des deux cartes](./scenes/essais/LISEZMOI.md)).
