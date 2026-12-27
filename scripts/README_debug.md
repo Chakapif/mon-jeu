@@ -1,16 +1,11 @@
 # Outils de debug — contrat du bootstrap
 
-Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`,
-déjà en place) et les trois modules que d'autres agents écrivent en
-parallèle :
+Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
+et ses trois modules :
 
 - `scripts/debug_log.gd` — journalisation
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
-
-**Chacun de ces trois fichiers reste la propriété exclusive de son agent.**
-Ce document ne doit jamais être utilisé comme prétexte pour écrire à leur
-place — il sert de référence commune.
 
 ## Règle n°1 : le jeu normal ne doit jamais changer
 
@@ -126,14 +121,19 @@ func erreur(categorie: String, message: String) -> void     # journal("erreur", 
 | `reculer <duree_s>`                    | Maintient KEY_S pendant `duree_s` secondes.                                    |
 | `gauche <duree_s>`                     | Maintient KEY_Q (pas chassé gauche) pendant `duree_s` secondes.                |
 | `droite <duree_s>`                     | Maintient KEY_E (pas chassé droite) pendant `duree_s` secondes.                |
-| `pivoter_gauche <duree_s>`             | Maintient KEY_A (pivot caméra) pendant `duree_s` secondes.                     |
-| `pivoter_droite <duree_s>`             | Maintient KEY_D (pivot caméra) pendant `duree_s` secondes.                     |
+| `pivoter_gauche <duree_s>`             | Maintient KEY_A (tourne le héros et la caméra) pendant `duree_s` secondes.     |
+| `pivoter_droite <duree_s>`             | Maintient KEY_D (tourne le héros et la caméra) pendant `duree_s` secondes.     |
 | `blesser <pv>` / `soigner <pv>`        | Retire / rend des points de vie au joueur.                                     |
 | `etat`                                 | Position, vitesse, orientations du chevalier et de la caméra, PV.              |
-| `tourner <degres>`                     | Fait pivoter la caméra (yaw) de l'angle donné, en degrés (+ = vers la droite). |
+| `tourner <degres>`                     | Tourne le héros et la caméra de l'angle donné, en degrés (+ = vers la droite). |
 | `sauter`                               | Simule une pression ponctuelle de KEY_SPACE.                                   |
 | `attendre <duree_s>`                   | Ne fait rien pendant `duree_s` secondes (laisse la simulation tourner).        |
 | `aller_vers <x> <y> <z> [duree_max_s]` | Avance en orientant le déplacement vers ce point monde, jusqu'à être à moins d'1 m de la cible ou expiration de `duree_max_s` (défaut 15 s). |
+| `regarder <yaw> <pitch>`               | Oriente la caméra (angles en degrés).                                          |
+| `teleporter <x> <y> <z>`               | Place le joueur à ce point.                                                    |
+| `capture [chemin]`                     | Enregistre une image de l'écran (avec fenêtre).                                |
+| `scene`                                | Renvoie des informations sur la scène en cours.                                |
+| `quitter`                              | Ferme le jeu.                                                                  |
 
 Lignes vides et lignes dont le premier caractère non-blanc est `#` sont
 ignorées (commentaires). Un paramètre manquant ou mal formé doit être
@@ -193,3 +193,21 @@ plutôt que de dépendre d'un `timeout` externe.
 - Si `debug_agent.gd` ne relit pas lui-même `--agent-port=` / `--scenario=`
   depuis `OS.get_cmdline_user_args()`, il ne saura pas sur quel port
   écouter ni quel scénario jouer : `debug.gd` ne lui transmet rien.
+
+## Terminal de test (`--terminal`)
+
+Écrire sans quitter le jeu. D'office sur la carte d'essai (système `terminal`
+de `data/essai/systemes.json`) ; ailleurs avec `godot --path . -- --terminal`
+(indépendant de `--debug`). Entrée ouvre la ligne sur une carte, Entrée envoie, Échap annule,
+flèche haut reprend la dernière ligne. `/aide` liste les commandes. `/print
+[texte]` envoie une capture du jeu (1280 px de large au plus).
+
+Dans `user://messages/` (rien n'est envoyé ailleurs) :
+- `du_joueur.jsonl` : une ligne par envoi (texte, carte, position, images par
+  seconde, cible, version, résultat de la commande, chemin de l'image) ;
+- `reponses.jsonl` : lignes `{"texte": "..."}` affichées en jeu, jamais exécutées ;
+- `capture_*.png` : les 30 dernières images de `/print`.
+
+Ajouter une commande, sans toucher au terminal :
+`Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`
+(`scripts/commandes_terminal.gd`).

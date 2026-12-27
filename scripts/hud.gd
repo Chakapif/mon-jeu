@@ -42,6 +42,7 @@ signal objet_utilise(cle: String)
 signal panneau_ouvert_change
 
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
+const GrilleSac := preload("res://scripts/grille_sac.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
@@ -99,6 +100,10 @@ var _bourse: Control  # en bas à gauche du sac
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
 
+## Relectures déjà prévues pour la fin de l'image : plusieurs changements
+## d'affilée n'en font qu'une.
+var _relectures := {}
+
 
 func _ready() -> void:
 	fournisseur_donnees = BouchonDonnees.new()
@@ -153,9 +158,28 @@ func definir_stats_vitales(nouvelles_stats: StatsVitales) -> void:
 ## fournisseur_donnees_personnage.gd pour le contrat exact).
 func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
 	fournisseur_donnees = nouveau
+	nouveau.profil_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_profil)))
+	nouveau.sorts_change.connect(_prevoir.bind(_peupler_barre_sorts))
 	_peupler_barre_sorts()
 	if panneau_ouvert != null:
 		_rafraichir_panneau(panneau_ouvert)
+
+
+func _prevoir(relecture: Callable) -> void:
+	if _relectures.has(relecture):
+		return
+	_relectures[relecture] = true
+	_relire.call_deferred(relecture)
+
+
+func _relire(relecture: Callable) -> void:
+	_relectures.erase(relecture)
+	relecture.call()
+
+
+func _relire_panneau(panneau: Panel) -> void:
+	if panneau_ouvert == panneau:
+		_rafraichir_panneau(panneau)
 
 
 func _sur_pv_change(pv_courants: int, pv_max: int) -> void:
@@ -308,13 +332,43 @@ func _peupler_profil() -> void:
 
 	for enfant in liste_equipement_profil.get_children():
 		enfant.queue_free()
-	var equip := fournisseur_donnees.obtenir_equipement()
+	var equipement := _equipement_a_montrer()
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
-		var valeur := String(equip.get(cle, ""))
-		var texte := valeur if valeur != "" else "(vide)"
-		var etiquette := Label.new()
-		etiquette.text = "%s : %s" % [LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], texte]
-		liste_equipement_profil.add_child(etiquette)
+		liste_equipement_profil.add_child(_ligne_equipement(
+			LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], equipement.get(cle, {})))
+
+
+# Emplacement -> objet ; un fournisseur simple n'en donne que le nom.
+func _equipement_a_montrer() -> Dictionary:
+	if fournisseur_donnees.has_method("obtenir_equipement_detaille"):
+		return fournisseur_donnees.obtenir_equipement_detaille()
+	var objets := {}
+	var noms := fournisseur_donnees.obtenir_equipement()
+	for cle in noms:
+		if String(noms[cle]) != "":
+			objets[cle] = {"nom": noms[cle]}
+	return objets
+
+
+# L'icône encadrée, puis "Arme : Épée" et la rareté, à sa couleur.
+func _ligne_equipement(libelle: String, objet: Dictionary) -> HBoxContainer:
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", 8)
+	var icone := GrilleSac.case_icone(objet)
+	ligne.add_child(icone)
+	var etiquette := Label.new()
+	etiquette.text = "%s : %s" % [libelle, objet.get("nom", "(vide)")]
+	etiquette.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if String(objet.get("rarete", "")) != "":
+		etiquette.text += "\n" + String(objet["rarete"])
+	if not objet.is_empty():
+		icone.tooltip_text = GrilleSac.infobulle(String(objet["nom"]), objet)
+		etiquette.add_theme_color_override("font_color", icone.couleur)
+		# Lisible sur n'importe quel thème.
+		etiquette.add_theme_constant_override("outline_size", 4)
+		etiquette.add_theme_color_override("font_outline_color", Color.BLACK)
+	ligne.add_child(etiquette)
+	return ligne
 
 
 ## --- Barre de sorts --------------------------------------------------------
@@ -351,6 +405,11 @@ func _placer_barre_sorts() -> void:
 	barre_sorts.position.x = maxf(gauche, 0.0)
 	# La barre d'expérience reste centrée sous les cases.
 	barre_experience.position.x = barre_sorts.position.x + (largeur - barre_experience.size.x) / 2.0
+
+
+## Voile les cases quand aucun sort ne peut partir (vol plané).
+func bloquer_sorts(bloques: bool) -> void:
+	barre_sorts.modulate = Color(1, 1, 1, 0.35) if bloques else Color.WHITE
 
 
 ## Affiche le temps de recharge restant sur la case [param index].

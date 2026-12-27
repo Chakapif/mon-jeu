@@ -43,6 +43,107 @@ func _ouvrir_scene() -> Node:
 	return scene
 
 
+func _clic_droit(butin: Node, point: Vector2, duree_ms := 0, glissement := Vector2.ZERO) -> void:
+	for appui in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_RIGHT
+		clic.pressed = appui
+		# Caméra capturée : au relâché, la position est le centre de l'écran.
+		clic.position = point if appui else point + glissement
+		butin._unhandled_input(clic)
+		if appui and duree_ms > 0:
+			OS.delay_msec(duree_ms)
+
+
+func _touche_f(butin: Node) -> void:
+	var touche := InputEventKey.new()
+	touche.physical_keycode = KEY_F
+	touche.pressed = true
+	butin._unhandled_input(touche)
+
+
+# Les cas relevés dans le journal d'une partie : distances, tas, clic à côté.
+func _tester_fouille(scene: Node) -> void:
+	print("\n-- Fouille facile --")
+	var joueur: Node = root.get_node("Joueur")
+	var moi: Node3D = scene.get_node("Player")
+	var butin: Node = scene.get_node("ButinJoueur")
+	var sac: Inventaire = joueur.inventaire
+	var corps: Array = scene.get_node("Ennemis").get_children()
+	for c in corps:
+		c.subir_degats(100000)
+	await _images(2)
+	var placer := func(i: int, distance: float) -> void:
+		corps[i].global_position = moi.global_position + Vector3(distance, 0, 0)
+		corps[i].butin = {"id": "piece", "rarete": "commun", "quantite": 10}
+	var ecarter := func() -> void:
+		for c in corps:
+			c.global_position = moi.global_position + Vector3(40, 0, 0)
+
+	for cas in [[1.0, true], [3.0, true], [5.0, true], [7.0, false]]:
+		ecarter.call()
+		placer.call(0, cas[0])
+		await _images(1)
+		var invite: Label3D = corps[0].get_node_or_null("SigneButin/Invite")
+		var vu: bool = invite != null and invite.visible
+		var avant: int = sac.pieces
+		_touche_f(butin)
+		_verifier((sac.pieces == avant + 10) == cas[1] and (invite == null or vu == cas[1]),
+			"F à %d m : %s" % [cas[0], "pris" if cas[1] else "trop loin"])
+		if not corps[0].butin.is_empty():
+			corps[0].prendre_butin()
+		await _images(1)
+		# Le signe retiré, on en remet un pour le cas suivant.
+		corps[0].butin = {}
+		corps[0]._laisser_butin()
+
+	for i in corps.size():
+		placer.call(i, 1.0 + i * 0.3)
+	var avant: int = sac.pieces
+	_touche_f(butin)
+	_verifier(sac.pieces == avant + 10 * corps.size(), "%d corps en tas : un seul F les vide tous" % corps.size())
+
+	ecarter.call()
+	placer.call(1, 5.0)
+	var camera := root.get_camera_3d()
+	var sur := camera.unproject_position(corps[1].global_position + Vector3(0, 0.4, 0))
+	avant = sac.pieces
+	_clic_droit(butin, sur + Vector2(150, 80), 0, Vector2(200, 0))
+	_verifier(sac.pieces == avant + 10, "clic à côté (170 px), caméra qui glisse : pris")
+
+	placer.call(1, 3.0)
+	sur = camera.unproject_position(corps[1].global_position + Vector3(0, 0.4, 0))
+	avant = sac.pieces
+	_clic_droit(butin, sur, 450)
+	_verifier(sac.pieces == avant, "appui long (rotation de caméra) : rien")
+	_clic_droit(butin, sur + Vector2(600, 0))
+	_verifier(sac.pieces == avant, "clic très loin du corps : rien")
+	_clic_droit(butin, sur, 300)
+	_verifier(sac.pieces == avant + 10, "appui de 300 ms : pris")
+
+	# En courant : 10 m/s, F pendant le passage.
+	ecarter.call()
+	placer.call(2, 6.5)
+	avant = sac.pieces
+	Input.action_press("avancer")
+	await _images(12)
+	var distance: float = butin._distance(corps[2])
+	corps[2].global_position = moi.global_position + Vector3(4.0, 0, 0)
+	_touche_f(butin)
+	Input.action_release("avancer")
+	_verifier(sac.pieces == avant + 10, "joueur en mouvement : pris")
+
+	sac.ajouter("hache", 24)
+	placer.call(0, 2.0)
+	placer.call(3, 3.0)
+	corps[0].butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	avant = sac.pieces
+	_touche_f(butin)
+	_verifier(sac.pieces == avant + 10 and not corps[0].butin.is_empty(), "sac plein : les pièces sont prises, l'épée reste")
+	_verifier(butin._messages.get_child_count() >= 2, "les deux nouvelles sont à l'écran")
+	sac.retirer("hache", 24)
+
+
 # Tuer, fouiller, équiper, boire, sauvegarder, recharger.
 func _tester_parcours() -> void:
 	print("\n-- Parcours complet --")
@@ -55,6 +156,14 @@ func _tester_parcours() -> void:
 	auto.chemin = chemin
 	auto.demarrer()
 	var scene := await _ouvrir_scene()
+	await _tester_fouille(scene)
+	scene.free()
+	for fichier in [chemin, chemin + ".precedent"]:
+		if FileAccess.file_exists(fichier):
+			DirAccess.remove_absolute(fichier)
+	joueur.charger_dictionnaire({"inventaire": {}})
+	auto.demarrer()
+	scene = await _ouvrir_scene()
 	var corps_joueur: Node3D = scene.get_node("Player")
 	var butin: Node = scene.get_node("ButinJoueur")
 	var ennemi: Node3D = scene.get_node("Ennemis").get_child(0)
@@ -62,7 +171,7 @@ func _tester_parcours() -> void:
 	ennemi.subir_degats(100000)
 	await _images(2)
 	_verifier(not ennemi.butin.is_empty() and ennemi.has_node("SigneButin"), "mort : le corps porte un objet et un signe")
-	_verifier(ennemi.duree_cadavre == 45.0, "le corps reste 45 s tant qu'il reste du butin")
+	_verifier(ennemi.duree_cadavre == 60.0, "le corps reste 60 s tant qu'il reste du butin")
 
 	ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	ennemi.global_position = corps_joueur.global_position + Vector3(20, 0, 0)
@@ -77,7 +186,7 @@ func _tester_parcours() -> void:
 	var camera := root.get_camera_3d()
 	var point := camera.unproject_position(ennemi.global_position + Vector3(0, 0.4, 0))
 	_verifier(butin.corps_sous(point) == ennemi, "le corps est trouvé sous le clic")
-	scene.get_node("Dialogue").clic_dans_le_vide.emit(point)
+	_clic_droit(butin, point)
 	_verifier(joueur.inventaire.compter("epee:rare") == 1 and ennemi.butin.is_empty(), "clic droit : épée rare dans le sac")
 	_verifier(ennemi.duree_cadavre == 8.0, "corps fouillé : il disparaît 8 s après")
 

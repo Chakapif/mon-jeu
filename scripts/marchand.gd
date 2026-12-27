@@ -14,6 +14,9 @@ const Butin := preload("res://scripts/butin.gd")
 var stock: Dictionary = {}
 ## Nombre de quêtes rendues au dernier tirage ; -1 : jamais tiré.
 var cycle := -1
+## Ventes qu'on peut reprendre, la plus récente d'abord, communes à tous les
+## marchands : {"cle", "quantite", "prix" (reçu à la vente)}.
+var rachats: Array = []
 
 
 func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> void:
@@ -69,18 +72,56 @@ func acheter(cle: String, inventaire: Inventaire) -> String:
 
 
 func vendre(cle: String, inventaire: Inventaire) -> String:
+	# Un outil ne se vend pas : un clic droit de travers ferait perdre la hache.
+	if Catalogue.obtenir_objet(cle).get("type", "") == "outil":
+		return "Gardez votre outil, vous en aurez besoin."
 	if not inventaire.retirer(cle, 1):
 		return "Vous n'en avez plus."
 	inventaire.gagner_pieces(prix_rachat(cle))
+	if Catalogue.systeme_actif("rachat_marchand"):
+		_noter_vente(cle, 1, prix_rachat(cle))
 	return ""
 
 
+## Reprend la vente de rang [param rang], au prix reçu.
+func reprendre(rang: int, inventaire: Inventaire) -> String:
+	if rang < 0 or rang >= rachats.size():
+		return "Cet article est épuisé."
+	var vente: Dictionary = rachats[rang]
+	if inventaire.pieces < vente["prix"]:
+		return "Pas assez de pièces."
+	if not inventaire.peut_recevoir(vente["cle"], vente["quantite"]):
+		return "Sac plein."
+	inventaire.payer(vente["prix"])
+	inventaire.ramasser(vente["cle"], vente["quantite"])
+	rachats.remove_at(rang)
+	return ""
+
+
+# Ce qui s'empile rejoint la vente précédente du même objet : une pile vendue
+# à la suite reste une seule ligne.
+func _noter_vente(cle: String, quantite: int, prix: int) -> void:
+	var pile := int(Catalogue.obtenir_objet(cle).get("pile_max", 1))
+	if not rachats.is_empty() and rachats[0]["cle"] == cle and rachats[0]["quantite"] + quantite <= pile:
+		rachats[0]["quantite"] += quantite
+		rachats[0]["prix"] += prix
+		return
+	rachats.push_front({"cle": cle, "quantite": quantite, "prix": prix})
+	_borner_rachats()
+
+
+func _borner_rachats() -> void:
+	var limite := int(Catalogue.reglages_marchand().get("rachats_max", 12))
+	rachats.resize(mini(rachats.size(), maxi(limite, 0)))
+
+
 func vers_dictionnaire() -> Dictionary:
-	return {"cycle": cycle, "stock": stock.duplicate()}
+	return {"cycle": cycle, "stock": stock.duplicate(), "rachats": rachats.duplicate(true)}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	cycle = int(donnees.get("cycle", -1))
+	_charger_rachats(donnees.get("rachats", []))
 	stock = {}
 	var lu = donnees.get("stock", {})
 	if typeof(lu) != TYPE_DICTIONARY:
@@ -88,3 +129,20 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	for cle in lu:
 		if not Catalogue.obtenir_objet(cle).is_empty():
 			stock[cle] = maxi(int(lu[cle]), 0)
+
+
+# Absent d'une ancienne sauvegarde ; une entrée abîmée est laissée de côté.
+func _charger_rachats(lu) -> void:
+	rachats = []
+	if typeof(lu) != TYPE_ARRAY:
+		return
+	for vente in lu:
+		if typeof(vente) != TYPE_DICTIONARY or typeof(vente.get("cle")) != TYPE_STRING \
+				or typeof(vente.get("quantite")) not in [TYPE_INT, TYPE_FLOAT] \
+				or typeof(vente.get("prix")) not in [TYPE_INT, TYPE_FLOAT]:
+			continue
+		if int(vente["quantite"]) <= 0 or Catalogue.obtenir_objet(vente["cle"]).is_empty():
+			continue
+		rachats.append({"cle": vente["cle"], "quantite": int(vente["quantite"]),
+			"prix": maxi(int(vente["prix"]), 0)})
+	_borner_rachats()

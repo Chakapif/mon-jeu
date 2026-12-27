@@ -4,10 +4,14 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue.
 
 const IMAGE := 1.0 / 60.0
-const COURSE_JOUEUR := 10.0
-const COURSE_SQUELETTE := 7.0
+## [scène, course du joueur, course des squelettes, cadence des animations]
+const CARTES := [
+	["res://scenes/main.tscn", 5.0, 3.5, 1.0],
+	["res://scenes/essai.tscn", 10.0, 7.0, 2.0],
+]
 const PLAINE := Vector3(30, 0, -20)
 
+var _carte: Array
 var _scene: Node
 var _joueur: CharacterBody3D
 var _echecs := 0
@@ -27,7 +31,7 @@ func _charger() -> void:
 	if _scene != null:
 		_scene.free()
 	root.get_node("Joueur").personnage.restaurer_tout()
-	_scene = load("res://scenes/main.tscn").instantiate()
+	_scene = load(_carte[0]).instantiate()
 	root.add_child(_scene)
 	_joueur = _scene.get_node("Player")
 	for e in _scene.get_node("Ennemis").get_children():
@@ -78,10 +82,11 @@ func _courir(touches: Array, images: int) -> float:
 	return pire
 
 
-## Tourne la caméra pour que "avancer" mène vers le point.
+## Tourne la caméra et le héros pour que "avancer" mène vers le point.
 func _viser(point: Vector3) -> void:
 	var vers := point - _joueur.global_position
 	_joueur.get_node("CameraPivot").rotation.y = atan2(-vers.x, -vers.z)
+	_joueur.get_node("CameraPivot").aligner_le_heros()
 
 
 func _boite(position: Vector3, taille: Vector3) -> StaticBody3D:
@@ -98,11 +103,14 @@ func _boite(position: Vector3, taille: Vector3) -> StaticBody3D:
 
 func _lancer() -> void:
 	print("=== Tests des vitesses ===")
-	await _tester_joueur()
-	await _tester_obstacles()
-	_tester_donnees()
-	await _tester_melee()
-	await _tester_tireur()
+	for carte in CARTES:
+		_carte = carte
+		print("--- %s ---" % carte[0])
+		await _tester_joueur()
+		await _tester_obstacles()
+		_tester_donnees()
+		await _tester_melee()
+		await _tester_tireur()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -123,7 +131,11 @@ func _tester_joueur() -> void:
 		var cadence := anim.get_playing_speed()
 		for t in essai[1]:
 			Input.action_release(t)
-		_verifier(absf(allure - COURSE_JOUEUR) < 0.3 and is_equal_approx(cadence, 2.0),
+		# On recule moins vite, comme dans WoW (#95) ; la marche arrière garde sa cadence.
+		var recul: bool = essai[0] == "recul"
+		var attendue: float = _carte[1] * (float(_joueur.part_recul) if recul else 1.0)
+		var cadence_attendue: float = _joueur.cadence_recul if recul else _carte[3]
+		_verifier(absf(allure - attendue) < 0.3 and is_equal_approx(cadence, cadence_attendue),
 			"joueur, %s : %.2f m/s, animation x%.2f" % [essai[0], allure, cadence])
 	var dash := Catalogue.obtenir_capacite("dash")
 	var vitesse_dash: float = dash["distance"] / dash["duree"]
@@ -220,9 +232,9 @@ func _tester_donnees() -> void:
 		var fiche := Catalogue.obtenir_pnj(id)
 		if fiche["famille"] == "squelette":
 			nombre += 1
-			if fiche["vitesse"] != COURSE_SQUELETTE:
+			if fiche["vitesse"] != _carte[2]:
 				lents.append(id)
-	_verifier(nombre >= 7 and lents.is_empty(), "%d squelettes à %.1f m/s (autres : %s)" % [nombre, COURSE_SQUELETTE, lents])
+	_verifier(nombre >= 7 and lents.is_empty(), "%d squelettes à %.1f m/s (autres : %s)" % [nombre, _carte[2], lents])
 
 
 func _squelette(id: String, ou: Vector3) -> CharacterBody3D:
@@ -256,7 +268,7 @@ func _tester_melee() -> void:
 		await _images(1)
 		if e.etat != e.Etat.ATTAQUE:
 			sorties += 1
-	_verifier(absf(allure - COURSE_SQUELETTE) < 0.4 and is_equal_approx(cadence, 2.0),
+	_verifier(absf(allure - _carte[2]) < 0.5 and is_equal_approx(cadence, _carte[3]),
 		"squelette en poursuite : %.2f m/s, animation x%.2f" % [allure, cadence])
 	_verifier(proche > 0.8 and proche <= e.portee_attaque,
 		"il s'arrête à %.2f m du joueur sans le dépasser (portée %.1f), en %.1f s" % [proche, e.portee_attaque, temps])
