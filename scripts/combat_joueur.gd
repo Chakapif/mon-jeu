@@ -239,7 +239,7 @@ func _appliquer_effet() -> void:
 	match _en_cours.get("effet", ""):
 		"frappe":
 			if is_instance_valid(_cible) and _a_portee(_cible, _en_cours["portee"]):
-				_cible.subir_degats(_en_cours["degats"] + bonus_degats)
+				_cible.subir_degats(_degats("degats"))
 		"dash":
 			var duree: float = _en_cours["duree"]
 			_dash_restant = duree
@@ -274,12 +274,12 @@ func _tirer() -> void:
 	projectile.portee = _en_cours["portee"]
 	if is_instance_valid(_cible):
 		projectile.portee += _rayon(_cible)
-	projectile.degats = _en_cours["degats"] + bonus_degats
+	projectile.degats = _degats("degats")
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
 	if projectile.rayon_explosion > 0.0:
-		projectile.degats_explosion = _en_cours["degats_explosion"] + bonus_degats
+		projectile.degats_explosion = _degats("degats_explosion")
 	projectile.tireur = _joueur.get_rid()
 	projectile.add_to_group("projectiles_joueur")
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
@@ -310,7 +310,13 @@ func _foudroyer() -> void:
 			arrivee = mur.position
 	Effets.eclair(monde, depart, arrivee, _en_cours.get("effet_visuel", ""))
 	if touche != null:
-		touche.subir_degats(_en_cours["degats"] + bonus_degats)
+		touche.subir_degats(_degats("degats"))
+
+
+# Dégâts de la capacité en cours au niveau du héros, arme comprise. Le bonus de
+# l'arme s'ajoute après : il n'est pas multiplié par le niveau.
+func _degats(champ: String) -> int:
+	return get_node("/root/Joueur").personnage.degats_au_niveau(int(_en_cours[champ])) + bonus_degats
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
