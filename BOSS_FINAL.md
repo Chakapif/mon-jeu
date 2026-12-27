@@ -301,7 +301,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
 | 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
 | 4. Le Griffon | | `chantier-boss-air` |
-| 5. Le Kraken | | à venir |
+| 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
 | 6. Le Phénix | | à venir |
 | 7. Le Ver géant | | `chantier-boss-terre` |
 | 8. L'Élémentaire | | `chantier-boss-foudre` |
@@ -323,7 +323,8 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en réserve : `banque/quaternius/monstres/hywirl_zjr7CmWGER.glb`, avec un effet d'énergie |
 | Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
-| Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
+| Kraken | en place, provisoire : une pieuvre et des tentacules, `squidle.glb` et `tentacule.glb` dans `assets/quaternius/creatures/` |
+| Ver, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
 
 ## À trancher
 
