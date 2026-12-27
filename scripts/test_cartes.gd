@@ -99,6 +99,7 @@ func _lancer() -> void:
 	var essai := current_scene
 	_verifier(essai.carte == "essai" and essai.has_node("Essais") and essai.has_node("Player")
 		and essai.has_node("Terrain"), "la carte d'essai hérite du monde et ajoute Essais")
+	_verifier(essai.has_node("Essais/DragonVolant"), "le dragon volant y est posé")
 	_verifier(essai.get_node("MenuPause/NomCarte").text == "Carte d'essai", "nom de la carte écrit")
 	joueur.inventaire.gagner_pieces(500)
 	personnage.gagner_niveaux(3)
@@ -137,6 +138,7 @@ func _lancer() -> void:
 
 	var jeu := await _aller(Cartes.CARTES["jeu"]["scene"])
 	_verifier(jeu.carte == "jeu" and not jeu.has_node("Essais"), "la carte de jeu n'a pas d'essais")
+	_verifier(jeu.find_child("DragonVolant", true, false) == null, "ni de dragon")
 	_verifier(joueur.inventaire.pieces == 0 and personnage.obtenir_niveau() == 1,
 		"ni pièces ni niveaux de l'essai")
 	joueur.inventaire.gagner_pieces(7)
