@@ -2,5 +2,6 @@
 	"bois": true,
 	"terminal": true,
 	"vagues": true,
-	"ciblage_tab": true
+	"ciblage_tab": true,
+	"meteores_boss": true
 }

@@ -27,13 +27,14 @@ extends "res://scripts/ennemi.gd"
 ## Le modèle est celui de "modele" ; s'il est vide ou absent, une forme
 ## provisoire (boss_forme.gd). Les gestes sont les clés de boss.animations.
 
-enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE }
+enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, METEORES }
 
 const Forme := preload("res://scripts/boss_forme.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Salve := preload("res://scripts/salve_meteores.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
@@ -63,6 +64,7 @@ var _barre: CanvasLayer
 var _forme: Node3D
 var _meta := {}           # instants d'impact donnés par le modèle
 var _geste_courant := ""
+var _salve := Salve.new()  # les météorites, lancées à la place d'une attaque
 ## Pendant un évènement : il poursuit le joueur où qu'il soit, sans abandonner.
 var traque := false
 
@@ -81,6 +83,7 @@ func _ready() -> void:
 	add_child(_barre)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
 	_orienter_le_corps()
+	add_child(_salve)
 	_indice = 1 % maxi(circuit.size(), 1)
 
 
@@ -404,6 +407,7 @@ func _se_relever(duree: float) -> void:
 
 func _annuler_attaque() -> void:
 	velocity = Vector3.ZERO
+	_salve.annuler()
 	if _zone != null and is_instance_valid(_zone):
 		_zone.queue_free()
 	_zone = null
@@ -478,6 +482,8 @@ func _combattre(delta: float, distance: float) -> void:
 
 
 func _choisir_attaque(distance: float) -> void:
+	if _salve.prendre_la_place():
+		return
 	if _combos >= int(reglages["enchainements_avant_charge"]) \
 			or distance > float(reglages["souffle"]["portee"]):
 		preparer_charge()

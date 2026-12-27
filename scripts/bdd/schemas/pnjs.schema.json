@@ -169,6 +169,9 @@
    "boss": {
     "type": "object",
     "properties": {
+     "meteores": {
+      "type": "object"
+     },
      "rayon_corps": {
       "type": "number"
      },
