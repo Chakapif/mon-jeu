@@ -50,7 +50,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : rachat des 12 derniers objets vendus chez le marchand (#185)
 
-<!-- todo-obstacles -->
+- [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 
 <!-- todo-cascades -->
 
