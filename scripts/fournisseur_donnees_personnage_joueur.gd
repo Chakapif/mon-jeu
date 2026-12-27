@@ -79,18 +79,30 @@ func obtenir_totaux() -> Dictionary:
 	}
 
 func obtenir_inventaire() -> Array[Dictionary]:
+	return montrer_cases(_joueur.inventaire)
+
+## Le sac lui-même, pour le ranger à la souris (grille_sac.gd).
+func obtenir_sac() -> Inventaire:
+	return _joueur.inventaire
+
+## Une entrée par case de [param inventaire] (sac ou coffre), {} pour un trou.
+## [param consigne] : ce que fait le clic droit, si ce n'est équiper ou boire.
+func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 	var objets: Array[Dictionary] = []
-	var contenu: Dictionary = _joueur.inventaire.vers_dictionnaire()
-	for id_objet in contenu:
-		var objet := Catalogue.obtenir_objet(id_objet)
-		var pile := maxi(int(objet.get("pile_max", 1)), 1)
-		var restant: int = contenu[id_objet]
-		while restant > 0:  # une entrée par case du sac
-			var case := _apparence(id_objet)
-			case.merge({"quantite": mini(restant, pile), "cle": id_objet, "detail": _detail(objet)})
-			objets.append(case)
-			restant -= pile
+	for pile in inventaire.cases():
+		if pile.is_empty():
+			objets.append({})
+			continue
+		var objet := Catalogue.obtenir_objet(pile["cle"])
+		var case := _apparence(pile["cle"])
+		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
+			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
+		objets.append(case)
 	return objets
+
+## Nom, icône, couleur et rareté d'un objet, comme dans le sac.
+func montrer_objet(cle: String) -> Dictionary:
+	return _apparence(cle)
 
 func obtenir_equipement() -> Dictionary:
 	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()

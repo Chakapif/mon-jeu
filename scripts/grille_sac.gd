@@ -7,12 +7,28 @@ extends GridContainer
 ##     grille.afficher(fournisseur.obtenir_inventaire(), 24)
 ##     grille.utilise.connect(...)  # clic droit sur un objet, avec sa clé
 ## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge}
-## (les cinq derniers facultatifs).
+## (les cinq derniers facultatifs), {} pour une case vide.
+##
+## RANGER À LA SOURIS : donner l'Inventaire montré à relier(), et afficher ses
+## cases() dans l'ordre. Une case se glisse alors sur une autre, de cette grille
+## ou d'une autre grille reliée (sac et coffre). Le glisser-déposer est celui de
+## Godot (case_objet.gd), le déplacement est fait par l'Inventaire.
 
 signal utilise(cle: String)
+## Clic droit aussi : la case, quand la pile précise compte.
+signal case_choisie(rang: int)
+## Un déplacement refusé, et pourquoi.
+signal refuse(raison: String)
 
 const CaseObjet := preload("res://scripts/case_objet.gd")
 const TAILLE_CASE := Vector2(48, 48)
+
+var taille := TAILLE_CASE
+## Vrai si les objets d'ici peuvent aller dans la barre d'objets, qui se sert
+## dans le sac.
+var vers_barre := true
+
+var _inventaire: Inventaire  # null : la grille ne fait que montrer
 
 
 func _init() -> void:
@@ -30,6 +46,44 @@ func afficher(objets: Array, cases: int) -> void:
 		add_child(_case(objet))
 	while get_child_count() < cases:
 		add_child(_case({}))
+	for rang in get_child_count():
+		var case := get_child(rang) as CaseObjet
+		if case != null:
+			case.grille = self
+			case.rang = rang
+
+
+## [param inventaire] : celui que la grille montre, ou null.
+func relier(inventaire: Inventaire) -> void:
+	_inventaire = inventaire
+
+
+## Ce qu'emporte le glissement d'une case. "objet" est lu par la barre d'objets.
+func prise(rang: int, cle: String) -> Dictionary:
+	var donnees := {}
+	if vers_barre:
+		donnees["objet"] = cle
+	if _inventaire != null:
+		donnees.merge({"cle": cle, "rang": rang, "inventaire": _inventaire})
+	return donnees
+
+
+func peut_poser(donnees: Variant) -> bool:
+	return _inventaire != null and donnees is Dictionary and donnees.get("inventaire") is Inventaire \
+		and (donnees["inventaire"] != _inventaire or _inventaire.se_range())
+
+
+func poser(donnees: Dictionary, rang: int) -> void:
+	var depuis: Inventaire = donnees["inventaire"]
+	var piles := depuis.cases()
+	# Bu, vendu ou perdu pendant le glissement : il n'y a plus rien à poser.
+	if donnees["rang"] >= piles.size() or piles[donnees["rang"]].get("cle") != donnees["cle"]:
+		return
+	var refus := depuis.deplacer(donnees["rang"], _inventaire, rang)
+	if refus != "":
+		refuse.emit(refus)
+	else:
+		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
 ## La case d'un objet, icône et bord à la couleur de sa rareté ({} : case vide).
@@ -68,7 +122,7 @@ func _case(objet: Dictionary) -> Control:
 	var texture: Texture2D = null
 	if chemin != "" and ResourceLoader.exists(chemin):
 		texture = load(chemin) as Texture2D
-	if texture == null and not objet.is_empty():
+	if texture == null and not objet.is_empty() and _inventaire == null:
 		var texte := Label.new()
 		texte.text = "%s  x%d" % [nom, quantite]
 		texte.custom_minimum_size = TAILLE_CASE
@@ -76,10 +130,11 @@ func _case(objet: Dictionary) -> Control:
 		return texte
 
 	var icone := case_icone(objet)
+	icone.custom_minimum_size = taille
 	if objet.is_empty():
 		return icone
 	icone.cle = String(objet.get("cle", ""))
-	icone.utilise.connect(utilise.emit)
+	icone.utilise.connect(_sur_clic_droit.bind(icone))
 	icone.tooltip_text = infobulle("%s  x%d" % [nom, quantite], objet)
 
 	var etiquette := Label.new()
@@ -90,4 +145,12 @@ func _case(objet: Dictionary) -> Control:
 	etiquette.add_theme_color_override("font_outline_color", Color.BLACK)
 	icone.add_child(etiquette)
 	etiquette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if texture == null:
+		etiquette.text = nom
+		etiquette.clip_text = true
 	return icone
+
+
+func _sur_clic_droit(cle: String, case: CaseObjet) -> void:
+	utilise.emit(cle)
+	case_choisie.emit(case.rang)
