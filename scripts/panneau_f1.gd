@@ -158,6 +158,7 @@ func commande_systeme(arguments: PackedStringArray) -> String:
 
 # Recharge la carte pour que le choix vaille partout, et le dit.
 func _appliquer(dit: String) -> String:
+	get_node("/root/Debug").noter("reglage", dit)
 	_joueur.relire_donnees()
 	_annonce = dit + " : carte rechargée, ta partie est gardée."
 	if not get_node("/root/Sauvegarde").recharger_carte():
