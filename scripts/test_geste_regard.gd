@@ -149,19 +149,15 @@ func _tester_le_sol() -> void:
 	await _tourner(PI)
 	await _images(3)
 	_verifier(absente and _geste.sol.porte(_geste.sol.to_local(derriere)), "le sol de derrière revient dès qu'on le regarde")
-	# Courir à reculons, donc hors de l'écran.
-	_joueur.camera_rig.zoom_max = 2.0
+	# La caméra est derrière le héros : reculer ne doit jamais faire tomber par surprise.
 	_issues.clear()
-	for i in 90:
+	var tombe := false
+	for i in 40:
 		_joueur.global_position -= _joueur.devant() * 0.15
 		await _images(1)
-		if not _joueur.is_on_floor():
-			break
-	for i in 120:
-		await _images(1)
-		if not _issues.is_empty():
-			break
-	_verifier("hors_ecran" in _issues, "courir vers ce qu'on ne regarde pas : on tombe %s" % [_issues])
+		tombe = tombe or not _joueur.is_on_floor()
+	_verifier(not tombe and _issues.is_empty(), "courir à reculons : le sol reste sous les pieds %s" % [_issues])
+	await _secondes(2.0)
 
 
 func _tester_reussi() -> void:
