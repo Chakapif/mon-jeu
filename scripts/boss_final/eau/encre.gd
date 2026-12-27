@@ -126,37 +126,6 @@ func aspirer(point: Vector3, rayon: float) -> void:
 	add_child(filets)
 
 
-## Le tourbillon : de longues traînées noires filent vers [param point].
-func aspirer(point: Vector3, rayon: float) -> void:
-	var trait_noir := CylinderMesh.new()
-	trait_noir.top_radius = 0.05
-	trait_noir.bottom_radius = 0.5
-	trait_noir.height = 9.0
-	trait_noir.radial_segments = 5
-	trait_noir.rings = 0
-	var noir_encre := StandardMaterial3D.new()
-	noir_encre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	noir_encre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	noir_encre.albedo_color = Color(0.01, 0.0, 0.04, 0.55)
-	trait_noir.material = noir_encre
-	var filets := CPUParticles3D.new()
-	filets.mesh = trait_noir
-	filets.amount = 90
-	filets.lifetime = 2.2
-	filets.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	filets.emission_ring_axis = Vector3.UP
-	filets.emission_ring_radius = rayon * 0.8
-	filets.emission_ring_inner_radius = rayon * 0.45
-	filets.emission_ring_height = 30.0
-	filets.gravity = Vector3.ZERO
-	filets.radial_accel_min = -26.0
-	filets.radial_accel_max = -20.0
-	filets.particle_flag_align_y = true
-	filets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	filets.position = point + Vector3.UP * 28.0
-	add_child(filets)
-
-
 func noircir(part: float) -> void:
 	_voulu = part
 

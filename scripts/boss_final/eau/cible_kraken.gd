@@ -1,8 +1,8 @@
-extends "res://scripts/dragon_cible.gd"
+extends "res://scripts/boss_final/ossature/cible.gd"
 ## =============================================================================
 ## cible_kraken.gd — Ce que le joueur vise et frappe sur le Kraken
 ## =============================================================================
-## Tout vient de dragon_cible.gd : intouchable (« touchable ») sauf pendant les
+## Tout vient de cible.gd (ossature) : intouchable (« touchable ») sauf pendant les
 ## silences, et une vie qui ne descend pas sous « plancher ». En plus, elle se
 ## tient à la hauteur du joueur le plus proche : on frappe le corps là où on
 ## arrive, à l'épée comme de loin.
@@ -12,7 +12,6 @@ var _rayon_max := 1.0
 
 func _init(fiche: Dictionary = {}) -> void:
 	super(fiche)
-	remove_from_group("dragons_volants")  # Tab et le vol le mettraient à part
 	toujours_ciblable = true
 	_rayon_max = rayon_corps
 

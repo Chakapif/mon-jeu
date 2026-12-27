@@ -589,10 +589,11 @@ func _sur_mort() -> void:
 	_boule.ambiance.fog_density *= 0.3
 	_barre.visible = false
 	autel = Autel.new()
-	autel.fiche = fiche["autel"]
+	autel.couleur = Color(ReglagesBossFinal.lire("ossature")["couleurs"][element])
 	autel.position = kraken.position
 	autel.touche.connect(func(_joueur: Node3D) -> void: autel_touche.emit(element))
 	add_child(autel)
+	autel.ouvrir()
 	miniboss_vaincu.emit()
 
 

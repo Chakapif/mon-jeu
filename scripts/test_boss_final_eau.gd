@@ -359,8 +359,9 @@ func _fin() -> void:
 	_verifier(_vaincu == 1 and is_instance_valid(_p.autel), "vaincu : l'autel se découvre")
 	_joueur.global_position = _p.autel.global_position + Vector3(20.0, 0.0, 0.0)
 	await _images(60)
-	_verifier(_autels.is_empty(), "l'autel ne se touche pas de loin")
-	_joueur.global_position = _p.autel.global_position + Vector3(1.0, 0.0, 0.0)
+	_verifier(not _p.autel.toucher(_joueur) and _autels.is_empty(), "l'autel ne se touche pas de loin")
+	_joueur.global_position = _p.autel.global_position + Vector3(1.5, 0.0, 0.0)
+	_p.autel.toucher(_joueur)
 	await _images(10)
 	_verifier(_autels == ["eau"], "touché : l'eau est acquise")
 

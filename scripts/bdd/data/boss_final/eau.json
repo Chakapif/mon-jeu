@@ -56,7 +56,6 @@
 	"rebond_s": 0.9,
 	"vol_oursin_s": 0.8,
 	"traine_s": 4,
-	"autel": {"portee_m": 7, "contact_m": 3},
 	"fantome": {"longueur_m": 16, "largeur_m": 4.5, "balayage_s": 0.45, "verrou_s": 0.8, "hauteur_m": 14},
 	"plan": {
 		"carrefours": [
