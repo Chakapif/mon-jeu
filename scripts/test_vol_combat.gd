@@ -109,15 +109,16 @@ func _tester_duree_et_pilotage() -> void:
 		"compte à rebours : « %s »" % _vol._compte.text)
 	_verifier(_scene.get_node("Hud/Racine/BarreSorts").modulate.a == 1.0, "les cases sont actives")
 	_verifier(not _combat.lancer("dash"), "pas de dash en vol")
-	for essai in [["sauter", "y", 1.0], ["descendre", "y", -1.0], ["avancer", "z", -1.0],
-			["pas_droite", "x", 1.0]]:
+	var face: Vector3 = _joueur.devant()
+	for essai in [["sauter", Vector3.UP], ["descendre", Vector3.DOWN], ["avancer", face],
+			["pas_droite", face.cross(Vector3.UP)]]:
 		var avant := _joueur.global_position
 		Input.action_press(essai[0])
 		await _attendre_images(30)
 		Input.action_release(essai[0])
 		images += 31
-		var ecart: float = (_joueur.global_position - avant)[essai[1]]
-		_verifier(ecart * essai[2] > 2.0, "« %s » : %.1f m en %s" % [essai[0], ecart, essai[1]])
+		var ecart: float = (_joueur.global_position - avant).dot(essai[1])
+		_verifier(ecart > 2.0, "« %s » : %.1f m" % [essai[0], ecart])
 	while _vol.en_vol_de_combat() and images < 900:
 		await physics_frame
 		images += 1
