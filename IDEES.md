@@ -172,14 +172,14 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## 15. La défense du dôme
 
-- **En jeu** : des ennemis attaquent les quatre tours qui portent le dôme violet de la carte. Si une tour tombe, un pan du dôme s'éteint et des monstres de l'espace entrent.
+- **En jeu** : des ennemis attaquent les quatre tours qui portent le dôme violet de la carte. Si une tour tombe, un pan du dôme s'éteint et des monstres de l'espace entrent. Cela commence après la vague 10, et le tremplin du départ permet de rejoindre vite les tours.
 - **Modèles**, animés (`banque/quaternius/monstres/`) :
   - `alien_HYUUkdugoP.glb`
   - `alien_RRliSQBP7r.glb`
   - `alien_sUTLXji0aL.glb`
-- **On réutilise** : les vagues d'ennemis.
-- **À construire** : le dôme et ses tours, la vie des tours, les réparer ou non.
-- **État** : idée
+- **On réutilise** : les vagues d'ennemis, le tremplin et le vol plané ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
+- **À construire** : le dôme et ses tours, la vie des tours, les réparer ou non. Vérifier que le tremplin porte jusqu'à chaque tour.
+- **État** : retenue, pour la carte d'essai
 
 ## 16. Ton fantôme
 
@@ -188,46 +188,50 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **Modèles** : celui du héros, rendu transparent.
 - **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#215](https://github.com/Chakapif/mon-jeu/issues/215)), les ennemis.
 - **À construire** : retenir le lieu et l'équipement, faire combattre le fantôme comme un joueur.
-- **État** : idée
+- **État** : retenue, pour la carte d'essai
 
 ## 17. D'autres gares
 
-- **En jeu** : le train du château mène à de petites planètes, par exemple une lune où la gravité est faible et où l'on saute très haut.
-- **On réutilise** : le train entre les deux cartes, quand il existera.
-- **À construire** : une carte par planète, la gravité propre à chaque carte.
-- **État** : idée
+- **En jeu** : on parle au chauffeur du train du château pour choisir la destination, puis la locomotive démarre. Elle mène à de petites planètes, par exemple une lune où la gravité est faible et où l'on saute très haut.
+- **On réutilise** : le train entre les deux cartes, quand il existera, et les dialogues.
+- **À construire** : le chauffeur et son choix de destinations, une carte par planète, la gravité propre à chaque carte.
+- **État** : retenue, pour la carte d'essai
 
 ## 18. La pluie d'étoiles
 
 - **En jeu** : un météore tombe de temps en temps. À l'impact, on trouve un monstre rare et un métal que la forge peut utiliser.
 - **Modèles** : `banque/quaternius/objets/mineral_STixpWYaTd.glb` (le métal, non animé).
 - **On réutilise** : les météores (sur la carte d'essai), les ennemis, la forge ([fiche 7](#7-la-forge)).
-- **État** : idée
+- **État** : retenue, pour la carte d'essai
 
 ## 19. L'œuf de dragon
 
-- **En jeu** : le dragon vert vaincu laisse un œuf, qui éclot et devient une monture volante.
+- **En jeu** : le dragon vert vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
 - **Modèles** :
   - `banque/quaternius/objets/egg_ngjyRi84lk.glb` (non animé)
   - `assets/dragons/na3ee1/dragon.glb` (le dragon vert, animé)
 - **On réutilise** : la monture ([fiche 2](#2-une-monture), qui propose déjà de monter le dragon), le butin des boss.
-- **À construire** : faire éclore l'œuf, voler assis sur le dragon.
-- **État** : idée
+- **À construire** : faire éclore l'œuf, voler assis sur le dragon, ses attaques et leurs commandes.
+- **État** : retenue, pour la carte d'essai
 - **Issue** : [#131](https://github.com/Chakapif/mon-jeu/issues/131)
 
-## 20. Un compagnon
+## 20. Un compagnon : le loup
 
-- **En jeu** : un squelette qu'on épargne combat à nos côtés et gagne des niveaux.
-- **Modèles** : `assets/kaykit/skeletons/Characters/gltf/Skeleton_Minion.glb` (animé).
-- **On réutilise** : les squelettes et leur façon de se déplacer, les niveaux.
-- **À construire** : épargner un ennemi, suivre le joueur, choisir une cible, ce qui se passe s'il tombe.
-- **État** : idée
+- **En jeu** : on sauve un loup attaqué par des squelettes, puis on le soigne et on le nourrit. Il combat à nos côtés et gagne des niveaux.
+- **Pourquoi c'est amusant** : on s'attache à une bête qu'on a sauvée et dont on s'occupe.
+- **Modèles** :
+  - `assets/quaternius/creatures/loup.glb` (animé : il attaque, mange, galope et baisse la tête comme un blessé)
+  - `banque/quaternius/animaux/wolf_XU7oNeKShV.glb` (un autre loup, animé)
+  - `banque/quaternius/objets/steak_abCzZiCgB0.glb` (sa nourriture, non animée)
+- **On réutilise** : les squelettes, la façon de se déplacer des ennemis, les potions, les niveaux.
+- **À construire** : le sauvetage, les soins et la faim, suivre le joueur, choisir une cible, ce qui se passe s'il tombe.
+- **État** : retenue, pour la carte d'essai
 
 ## 21. Jouer à deux
 
 - **En jeu** : une seconde personne rejoint la partie.
-- **À construire** : **gros chantier réseau.** Presque tout le jeu suppose un seul joueur : ennemis, butin, sauvegarde, mort. À décider tôt si on y tient, car plus on attend, plus il y a à reprendre.
-- **État** : idée
+- **À construire** : **gros chantier réseau.** Presque tout le jeu suppose un seul joueur : ennemis, butin, sauvegarde, mort. Une étude de ce que Godot propose est lancée.
+- **État** : idée, pour plus tard
 
 ## Modèle de fiche
 
