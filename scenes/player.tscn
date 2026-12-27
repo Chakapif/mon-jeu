@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/progression_joueur.gd" id="8_progression"]
 [ext_resource type="Script" path="res://scripts/effet_niveau_joueur.gd" id="9_effetniveau"]
 [ext_resource type="PackedScene" path="res://scenes/effets/montee_niveau.tscn" id="10_montee"]
+[ext_resource type="Script" path="res://scripts/fondu_arbres.gd" id="12_fondu"]
 [ext_resource type="Script" path="res://scripts/ciblage.gd" id="11_ciblage"]
 [ext_resource type="Script" path="res://scripts/animation_chevalier.gd" id="12_arbre"]
 [ext_resource type="Script" path="res://scripts/vol_plane.gd" id="12_vol"]
@@ -18,11 +19,15 @@
 radius = 0.35
 height = 1.7
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_camera"]
+radius = 0.2
+
 [node name="Player" type="CharacterBody3D" unique_id=1602178369]
-collision_mask = 3
+collision_mask = 7
 script = ExtResource("1_g2els")
 
 [node name="Knight" parent="." unique_id=1830668555 instance=ExtResource("2_qhqgy")]
+physics_interpolation_mode = 2
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=1454517310]
@@ -35,14 +40,17 @@ root_node = NodePath("../Knight")
 [node name="CameraPivot" type="Node3D" parent="." unique_id=969008876]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
 script = ExtResource("3_camrig")
+physics_interpolation_mode = 2
 
 [node name="PitchPivot" type="Node3D" parent="CameraPivot" unique_id=1834210962]
 transform = Transform3D(1, 0, 0, 0, 0.9396926, 0.34202012, 0, -0.34202012, 0.9396926, 0, 0, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot/PitchPivot" unique_id=1676593027]
+shape = SubResource("SphereShape3D_camera")
 spring_length = 5.0
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot/PitchPivot/SpringArm3D" unique_id=1957236918]
+physics_interpolation_mode = 1
 current = true
 fov = 70.0
 
@@ -64,6 +72,9 @@ script = ExtResource("8_progression")
 [node name="EffetNiveau" type="Node" parent="."]
 script = ExtResource("9_effetniveau")
 scene_effet = ExtResource("10_montee")
+
+[node name="FonduArbres" type="Node" parent="."]
+script = ExtResource("12_fondu")
 
 [node name="Ciblage" type="Node" parent="."]
 script = ExtResource("11_ciblage")

@@ -4,8 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_combat.gd
 ##
-## Le joueur est piloté par debug_agent.gd ; le clic gauche est un vrai
-## évènement souris injecté dans le moteur. Code de sortie 1 si un test échoue.
+## Le joueur est piloté par debug_agent.gd ; la touche 1 et les clics sont de
+## vrais évènements injectés dans le moteur. Code de sortie 1 si un test échoue.
 
 const AGENT := preload("res://scripts/debug_agent.gd")
 const PORTE := Vector3(60.0, 0.0, -10.0)
@@ -183,43 +183,53 @@ func _cliquer(position := Vector2(640, 360)) -> void:
 		await process_frame
 
 
+## Touche 1 : la première case de la barre, le coup rapide.
+func _attaquer() -> void:
+	for appuye in [true, false]:
+		var touche := InputEventKey.new()
+		touche.physical_keycode = KEY_1
+		touche.pressed = appuye
+		Input.parse_input_event(touche)
+		await process_frame
+
+
 func _tester_attaque_et_mort() -> void:
 	await _charger()
 	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	_isoler(e)
 
 	await _teleporter(e.global_position + Vector3(0.0, 0.0, 5.0))
-	await _cliquer()
+	await _attaquer()
 	await _attendre(0.7)
 	_verifier(e.personnage.obtenir_pv() == e.pv_max,
-		"clic à %.2f m, hors portée : PV ennemi %d" % [_distance(e, _joueur), e.personnage.obtenir_pv()])
+		"touche 1 à %.2f m, hors portée : PV ennemi %d" % [_distance(e, _joueur), e.personnage.obtenir_pv()])
 	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
 	await _attendre(0.8)
-	await _cliquer()
+	await _attaquer()
 	var pendant := lecteur.current_animation
 	await _attendre(1.3)
 	_verifier(pendant == "combat/1H_Melee_Attack_Chop" and lecteur.current_animation == "kaykit/Idle_A",
 		"animation du joueur : %s pendant le coup, %s ensuite" % [pendant, lecteur.current_animation])
 	await _attendre(1.5)  # l'ennemi arrive au contact
 
-	var clics := 1  # le clic du test d'animation compte déjà
-	while e.est_vivant() and clics < 10:
+	var coups := 1  # le coup du test d'animation compte déjà
+	while e.est_vivant() and coups < 10:
 		var avant: int = e.personnage.obtenir_pv()
 		var mana_avant := _personnage().obtenir_mana()
-		await _cliquer()
+		await _attaquer()
 		_verifier(_personnage().obtenir_mana() == mana_avant - 10
 			and int(_interface().barre_mana.value) == mana_avant - 10,
 			"mana %d -> %d, barre %d" % [
 			mana_avant, _personnage().obtenir_mana(), _interface().barre_mana.value])
-		clics += 1
+		coups += 1
 		await _attendre(0.7)
 		_verifier(e.personnage.obtenir_pv() == maxi(avant - Catalogue.obtenir_capacite("coup_rapide")["degats"], 0),
-			"clic gauche n°%d : PV ennemi %d -> %d (anim %s)" % [
-			clics, avant, e.personnage.obtenir_pv(), e.lecteur.current_animation])
+			"coup n°%d : PV ennemi %d -> %d (anim %s)" % [
+			coups, avant, e.personnage.obtenir_pv(), e.lecteur.current_animation])
 		await _attendre(0.1)
 	_verifier(not e.est_vivant() and e.etat == e.Etat.MORT and e.collision.disabled,
-		"mort après %d clics : état MORT, collision désactivée=%s, anim %s" % [
-		clics, e.collision.disabled, e.lecteur.assigned_animation])
+		"mort après %d coups : état MORT, collision désactivée=%s, anim %s" % [
+		coups, e.collision.disabled, e.lecteur.assigned_animation])
 
 	var corps := e.global_position
 	var pv_joueur: int = _combat.stats.pv_courants
@@ -242,7 +252,7 @@ func _tester_mana() -> void:
 	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
 
 	_personnage().definir_mana(9)
-	await _cliquer()
+	await _attaquer()
 	var animation := lecteur.current_animation
 	await _attendre(0.7)
 	_verifier(_personnage().obtenir_mana() == 9 and e.personnage.obtenir_pv() == e.pv_max
@@ -250,7 +260,7 @@ func _tester_mana() -> void:
 		"9 de mana, attaque refusée : mana %d, PV ennemi %d, animation %s" % [
 		_personnage().obtenir_mana(), e.personnage.obtenir_pv(), animation])
 	_personnage().definir_mana(10)
-	await _cliquer()
+	await _attaquer()
 	await _attendre(0.7)
 	_verifier(_personnage().obtenir_mana() == 0 and e.personnage.obtenir_pv() == e.pv_max - 25,
 		"10 de mana, attaque acceptée : mana %d, PV ennemi %d" % [
@@ -261,7 +271,7 @@ func _tester_mana() -> void:
 	await _attendre(3.0)  # 7 s après
 	_verifier(a_4s == 0 and absi(_personnage().obtenir_mana() - 10) <= 1,
 		"régénération : mana %d à 4 s, %d à 7 s" % [a_4s, _personnage().obtenir_mana()])
-	await _cliquer()
+	await _attaquer()
 	await _attendre(0.7)
 	var apres_coup := _personnage().obtenir_mana()
 	await _attendre(3.0)
@@ -294,8 +304,12 @@ func _tester_clics_interface() -> void:
 			cible.name, mana, _personnage().obtenir_mana(), detail])
 	var avant := _personnage().obtenir_mana()
 	await _cliquer(Vector2(200, 360))
+	await _attendre(0.1)
+	_verifier(_personnage().obtenir_mana() == avant,
+		"clic hors interface : aucune attaque, mana %d -> %d" % [avant, _personnage().obtenir_mana()])
+	await _attaquer()
 	_verifier(_personnage().obtenir_mana() == avant - 10,
-		"témoin, clic hors interface : mana %d -> %d" % [avant, _personnage().obtenir_mana()])
+		"témoin, touche 1 au même moment : mana %d -> %d" % [avant, _personnage().obtenir_mana()])
 
 
 func _tester_mort_du_joueur() -> void:
@@ -326,7 +340,7 @@ func _tester_mort_du_joueur() -> void:
 
 	await _teleporter(e.global_position + Vector3(0.0, 0.2, 1.4))
 	var pv: int = e.personnage.obtenir_pv()
-	await _cliquer()
+	await _attaquer()
 	await _attendre(0.7)
 	_verifier(e.personnage.obtenir_pv() == pv - 25 and _personnage().obtenir_mana() == 990,
 		"après le retour, nouvelle attaque : PV ennemi %d -> %d, mana %d" % [
@@ -334,13 +348,13 @@ func _tester_mort_du_joueur() -> void:
 
 
 ## Mesure d'équilibrage : le joueur marche vers l'ennemi le plus proche (les
-## tireurs reculent, il faut aller les chercher) et clique sans arrêt.
+## tireurs reculent, il faut aller les chercher) et attaque sans arrêt.
 func _tester_quatre_contre_un() -> void:
 	await _charger()
 	await _teleporter(Vector3(34.0, 1.0, -8.0))
 	_morts = 0
 	var temps := 0.0
-	var depuis_clic := 1.0
+	var depuis_coup := 1.0
 	# Un corps disparaît au bout de quelques secondes : on teste sa présence.
 	var en_vie := func(e): return is_instance_valid(e) and e.est_vivant()
 	var restants := _ennemis.filter(en_vie)
@@ -355,10 +369,10 @@ func _tester_quatre_contre_un() -> void:
 			_joueur.global_position += vers.normalized() * 5.0 / 60.0
 		await physics_frame
 		temps += 1.0 / 60.0
-		depuis_clic += 1.0 / 60.0
-		if depuis_clic >= 0.12:
-			depuis_clic = 0.0
-			await _cliquer()
+		depuis_coup += 1.0 / 60.0
+		if depuis_coup >= 0.12:
+			depuis_coup = 0.0
+			await _attaquer()
 		restants = _ennemis.filter(en_vie)
 	_verifier(restants.is_empty() and _morts == 0,
 		"quatre à la fois : %d survivant(s) après %.1f s, PV joueur %d / %d" % [

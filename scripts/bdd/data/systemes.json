@@ -1,0 +1,9 @@
+{
+	"_": "Systèmes activables. Ici : la carte de jeu. essai/systemes.json ne liste que ce qui diffère.",
+	"bois": false,
+	"tout_perdu_a_la_mort": false,
+	"terminal": false,
+	"vagues": false,
+	"armes_a_distance": false,
+	"ciblage_tab": false
+}

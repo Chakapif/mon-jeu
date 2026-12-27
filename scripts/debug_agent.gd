@@ -15,12 +15,11 @@ extends Node
 ##      commande a échoué.
 ##
 ## Point technique central : le joueur (player.gd) lit les actions de la table
-## d'entrées (project.godot), liées aux touches physiques, et la caméra
-## (camera_rig.gd) ne traite la souris que si mouse_mode == CAPTURED.
+## d'entrées (project.godot), liées aux touches physiques.
 ## On pilote donc le jeu en injectant de VRAIS évènements via
-## Input.parse_input_event() (InputEventKey / InputEventMouseMotion), et non
-## en appelant Input.action_press(), qui court-circuiterait la liaison
-## touche -> action qu'on veut justement tester.
+## Input.parse_input_event() (InputEventKey), et non en appelant
+## Input.action_press(), qui court-circuiterait la liaison touche -> action
+## qu'on veut justement tester.
 ##
 ## IMPORTANT (vérifié expérimentalement) : Input.parse_input_event() met la
 ## touche en file d'attente, l'effet n'est visible sur
@@ -347,56 +346,16 @@ func _sauter() -> Dictionary:
 	_envoyer_touche(KEY_SPACE, false)
 	return {"ok": true, "position": _position_dict(), "vitesse": _vitesse_dict()}
 
-## Fait pivoter la caméra d'un delta yaw/pitch (en degrés), avec la MÊME
-## convention de signe qu'un déplacement relatif de souris dans
-## camera_rig.gd : yaw_deg > 0 équivaut à une souris déplacée vers la
-## droite (rotation.y diminue), pitch_deg > 0 équivaut à une souris
-## déplacée vers le bas (PitchPivot.rotation.x diminue, borné à
-## [pitch_min_deg, pitch_max_deg]).
-##
-## SOLUTION DE REPLI (vérifiée expérimentalement) : l'approche "normale"
-## consisterait à injecter un vrai InputEventMouseMotion pendant que
-## mouse_mode == MOUSE_MODE_CAPTURED, comme le fait un joueur humain — c'est
-## ce que camera_rig.gd écoute dans son _unhandled_input(). Mais en
-## --headless, il n'existe aucun curseur système à capturer : régler
-## Input.mouse_mode = MOUSE_MODE_CAPTURED n'a AUCUN EFFET, la valeur relue
-## reste MOUSE_MODE_VISIBLE (vérifié : un test isolé confirme que le mode
-## ne bascule jamais en headless). Le garde-fou de camera_rig.gd
-## ("if ... and Input.mouse_mode == MOUSE_MODE_CAPTURED") est donc toujours
-## faux en headless, et un InputEventMouseMotion injecté y serait ignoré en
-## silence (aucune erreur, mais aucun effet non plus).
-## On applique donc la rotation DIRECTEMENT sur CameraPivot.rotation.y et
-## PitchPivot.rotation.x, avec la même formule et les mêmes bornes que
-## camera_rig.gd, plutôt que de dépendre du pipeline d'évènements. La
-## bascule de mouse_mode est conservée (sans effet en headless, utile si ce
-## script tourne un jour avec un vrai affichage) puis restaurée, comme
-## demandé.
+## Tourne la caméra ET le héros d'un delta yaw/pitch (en degrés), comme la
+## souris avec le clic droit maintenu : yaw_deg > 0 équivaut à une souris
+## déplacée vers la droite, pitch_deg > 0 à une souris déplacée vers le bas.
+## Passe par la même fonction que la souris (camera_rig.gd), avec ses bornes.
 func _regarder(yaw_deg: float, pitch_deg: float) -> Dictionary:
 	if _bras_camera == null:
 		return {"ok": false, "erreur": "caméra (CameraPivot) introuvable"}
-	var pitch_pivot: Node3D = _bras_camera.get_node_or_null("PitchPivot")
-	if pitch_pivot == null:
-		return {"ok": false, "erreur": "PitchPivot introuvable sous CameraPivot"}
-
-	var mode_initial := Input.mouse_mode
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-	var pitch_min_deg: float = _bras_camera.get("pitch_min_deg")
-	var pitch_max_deg: float = _bras_camera.get("pitch_max_deg")
-	if pitch_min_deg == null:
-		pitch_min_deg = -60.0
-	if pitch_max_deg == null:
-		pitch_max_deg = 20.0
-
-	_bras_camera.rotation.y -= deg_to_rad(yaw_deg)
-	pitch_pivot.rotation.x = clampf(
-		pitch_pivot.rotation.x - deg_to_rad(pitch_deg),
-		deg_to_rad(pitch_min_deg),
-		deg_to_rad(pitch_max_deg)
-	)
+	_bras_camera.aligner_le_heros()
+	_bras_camera.tourner(-deg_to_rad(yaw_deg), -deg_to_rad(pitch_deg), true)
 	await get_tree().process_frame
-
-	Input.mouse_mode = mode_initial
 	return {
 		"ok": true,
 		"yaw_delta": yaw_deg,
@@ -405,15 +364,12 @@ func _regarder(yaw_deg: float, pitch_deg: float) -> Dictionary:
 	}
 
 ## Avance (touche W) jusqu'à moins d'un mètre du point monde visé, en
-## réorientant la caméra vers lui à chaque frame physique. Seuls x et z
+## tournant le héros et la caméra vers lui à chaque frame physique. Seuls x et z
 ## comptent : la hauteur suit le terrain. Échoue si la cible n'est pas
 ## atteinte en "duree_max" secondes (obstacle sur la ligne droite, par ex.).
 func _aller_vers(cmd: Dictionary) -> Dictionary:
 	if _joueur == null or _bras_camera == null:
 		return {"ok": false, "erreur": "joueur ou caméra introuvable dans la scène"}
-	var camera: Node3D = _bras_camera.get_node_or_null("PitchPivot/SpringArm3D/Camera3D")
-	if camera == null:
-		return {"ok": false, "erreur": "Camera3D introuvable sous CameraPivot"}
 	if not (cmd.has("x") and cmd.has("z")):
 		return {"ok": false, "erreur": "usage : aller_vers <x> <y> <z> [duree_max_s]"}
 
@@ -427,10 +383,9 @@ func _aller_vers(cmd: Dictionary) -> Dictionary:
 		distance = vers.length()
 		if distance < ALLER_VERS_DISTANCE_ARRIVEE or duree >= duree_max:
 			break
-		# Même "avant" horizontal que player.gd : le -Z de la caméra.
-		var avant := -camera.global_basis.z
-		avant.y = 0.0
-		_bras_camera.rotation.y += avant.signed_angle_to(Vector3(vers.x, 0.0, vers.y), Vector3.UP)
+		_bras_camera.aligner_le_heros()
+		var vers_la_cible := Vector3(vers.x, 0.0, vers.y)
+		_bras_camera.tourner(_joueur.devant().signed_angle_to(vers_la_cible, Vector3.UP), 0.0, true)
 		if not touche_tenue:
 			_envoyer_touche(KEY_W, true)
 			touche_tenue = true
@@ -457,6 +412,7 @@ func _teleporter(x: float, y: float, z: float) -> Dictionary:
 		return {"ok": false, "erreur": "joueur introuvable dans la scène"}
 	_joueur.velocity = Vector3.ZERO
 	_joueur.global_position = Vector3(x, y, z)
+	_joueur.reset_physics_interpolation()
 	return {"ok": true, "position": _position_dict()}
 
 ## Attend "duree" secondes (temps simulé du moteur) sans toucher aux entrées.

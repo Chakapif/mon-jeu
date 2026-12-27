@@ -17,6 +17,7 @@ var _hud: CanvasLayer
 var _ciblage: Node
 var _messages: VBoxContainer
 var _appui := -1  # instant de l'appui droit, -1 sinon
+var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
 
@@ -87,9 +88,9 @@ func a_portee(corps: Node3D) -> bool:
 	return _distance(corps) <= float(Catalogue.reglages_butin()["portee_fouille"])
 
 
+# Depuis le bord du corps : un boss se fouille sans marcher jusqu'à son centre.
 func _distance(corps: Node3D) -> float:
-	var ecart := corps.global_position - _joueur.global_position
-	return Vector2(ecart.x, ecart.z).length()
+	return corps.distance_bord(_joueur.global_position)
 
 
 # Les corps qui portent encore quelque chose.
@@ -115,7 +116,18 @@ func _sur_clic(point: Vector2) -> void:
 		return
 	var corps := corps_sous(point)
 	if corps != null:
+		if a_portee(corps):
+			_image_du_clic_pris = Engine.get_process_frames()
 		fouiller(corps)
+
+
+## Vrai si le clic de cette image revient à un corps : le corps passe avant
+## l'arbre, mais un corps trop loin ne gêne pas la coupe.
+func clic_pour_un_corps(point: Vector2) -> bool:
+	if _image_du_clic_pris == Engine.get_process_frames():
+		return true
+	var corps := corps_sous(point)
+	return corps != null and a_portee(corps)
 
 
 ## Le corps marqué le plus proche du curseur, dans un large rayon ; ceux à
@@ -134,6 +146,14 @@ func corps_sous(point: Vector2) -> Node3D:
 			continue
 		var ecart := point.distance_to(Geometry2D.get_closest_point_to_segment(point,
 			camera.unproject_position(bas), camera.unproject_position(haut)))
+		# Un gros corps se clique sur toute sa longueur et sa largeur.
+		if corps.has_method("axe_visee"):
+			var axe: PackedVector3Array = corps.axe_visee()
+			ecart = minf(ecart, point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+				camera.unproject_position(axe[0]), camera.unproject_position(axe[1]))))
+		if corps.rayon_corps > 0.0:
+			ecart = maxf(ecart - camera.unproject_position(bas).distance_to(camera.unproject_position(
+				bas + camera.global_basis.x * corps.rayon_corps)), 0.0)
 		var note := ecart if a_portee(corps) else ecart + rayon
 		if ecart <= rayon and note < note_meilleure:
 			meilleur = corps
