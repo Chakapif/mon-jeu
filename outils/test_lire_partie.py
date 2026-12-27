@@ -83,6 +83,16 @@ class Lecture(unittest.TestCase):
         self.assertEqual(vus("--pres", "41,5"), ["#7 "])  # mort là, apparu ailleurs
         self.assertEqual(vus("--pres=-20,8", "--rayon", 2), [])
 
+    def test_partie_en_plusieurs_fichiers(self):
+        lignes = PARTIE.splitlines(keepends=True)
+        self.partie.write_text("".join(lignes[:3]), encoding="utf-8")
+        self.partie.with_name("partie_20260101_120000_2.log").write_text("".join(lignes[3:5]), encoding="utf-8")
+        dernier = self.partie.with_name("partie_20260101_120000_10.log")
+        dernier.write_text("".join(lignes[5:]), encoding="utf-8")
+        for ou in ([self.dossier.name], [dernier], [self.partie, dernier]):
+            self.assertIn("4 blocages, 16 s perdues, dans 1 partie(s)", self.lancer("blocages", *ou))
+        self.assertIn("2 positions relevées", self.lancer("trajet", "7", dernier))
+
     def test_image(self):
         sortie = pathlib.Path(self.dossier.name) / "plan.svg"
         self.lancer("image", self.partie, "--sortie", sortie)

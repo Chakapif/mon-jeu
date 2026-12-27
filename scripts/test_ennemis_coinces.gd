@@ -45,7 +45,7 @@ func _lancer() -> void:
 	await _mesurer()
 	_tester_plafond()
 	_tester_purge()
-	var fichiers: Array = [_journal._chemin_fichier, _releve.chemin]
+	var fichiers: Array = [_journal._premier_fichier, _journal._chemin_fichier, _releve.chemin]
 	_debug._modules.clear()
 	_releve.free()
 	_journal.free()
@@ -293,3 +293,7 @@ func _tester_purge() -> void:
 	_verifier(restent.size() == 5 and "essaipurge_6.csv" in restent and not "essaipurge_1.csv" in restent,
 		"les 5 plus récents sont gardés : %s" % [restent])
 	_journal.purger("essaipurge_", ".csv", 0)
+	var avant: String = _journal.chemin_a_cote("deplacements_", ".csv")
+	_journal._basculer_fichier()
+	_verifier(_journal.chemin_a_cote("deplacements_", ".csv") == avant and _journal._chemin_fichier != _journal._premier_fichier,
+		"fichier de partie plein, un second commence : le relevé garde son nom")

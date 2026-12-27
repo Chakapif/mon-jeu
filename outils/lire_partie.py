@@ -20,6 +20,7 @@ N'écrit rien dedans.
       Une ligne par ennemi. --pres : mort ou apparu près de ce point (x,z).
 
 À la place d'un fichier, on peut donner le dossier : la partie la plus récente.
+Une longue partie tient en plusieurs fichiers (_2, _3...) : ils sont lus ensemble.
 Aucune dépendance. Formats : scripts/README_debug.md.
 """
 import argparse
@@ -34,6 +35,7 @@ import sys
 
 CASE = 3.0  # mètres
 POINT = r"\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)"
+PARTIE = re.compile(r"^(partie_\d+_\d+)(?:_(\d+))?$")
 LIGNE = re.compile(r"^\[PARTIE\] \[(\d+):(\d+\.\d+)\] \[\w+\] \[(\w+)\] (.*)$")
 COINCE = re.compile(rf"^coincé : (\S+) en {POINT}, voulait aller en {POINT}, joueur en (.+), contre (.+)$")
 DEGAGE = re.compile(rf"^dégagé : (\S+) en {POINT}, après ([\d.]+) s, (.+)$")
@@ -51,13 +53,21 @@ class Blocage:
         return self.ennemi.split("#")[0]
 
 
+def suite(fichier):
+    """Une longue partie continue dans partie_<date>_2.log, _3... : (nom commun, rang)."""
+    vu = PARTIE.match(fichier.stem)
+    return (vu[1], int(vu[2] or 1)) if vu else (fichier.stem, 1)
+
+
 def lignes(fichier):
-    """(secondes, catégorie, message) de chaque ligne du fichier de partie."""
-    with open(fichier, encoding="utf-8", errors="replace") as f:
-        for ligne in f:
-            vu = LIGNE.match(ligne.rstrip("\r\n"))
-            if vu:
-                yield int(vu[1]) * 60 + float(vu[2]), vu[3], vu[4]
+    """(secondes, catégorie, message) de chaque ligne de la partie, tous ses fichiers à la suite."""
+    morceaux = [f for f in fichier.parent.glob("*.log") if suite(f)[0] == suite(fichier)[0]]
+    for morceau in sorted(morceaux, key=suite):
+        with open(morceau, encoding="utf-8", errors="replace") as f:
+            for ligne in f:
+                vu = LIGNE.match(ligne.rstrip("\r\n"))
+                if vu:
+                    yield int(vu[1]) * 60 + float(vu[2]), vu[3], vu[4]
 
 
 def lire_blocages(fichiers):
@@ -107,7 +117,7 @@ def commande_blocages(options):
     if not blocages:
         print("Aucun blocage noté.")
         return
-    print("%d blocages, %.0f s perdues, dans %d fichier(s). Cases de %d m.\n" % (
+    print("%d blocages, %.0f s perdues, dans %d partie(s). Cases de %d m.\n" % (
         len(blocages), sum(b.duree for b in blocages), len(options.fichiers), CASE))
     for rang, case in enumerate(classement(blocages)[:options.nombre], 1):
         n = len(case)
@@ -297,13 +307,13 @@ def commande_mobs(options):
 def trouver(chemin, modele="partie_*.log"):
     chemin = pathlib.Path(chemin)
     if chemin.is_dir():
-        parties = sorted(chemin.glob(modele))
+        parties = sorted(chemin.glob(modele), key=suite)
         if not parties:
             sys.exit("Aucun fichier %s dans %s" % (modele, chemin))
-        return parties[-1]
+        chemin = parties[-1]
     if not chemin.exists():
         sys.exit("Fichier introuvable : %s" % chemin)
-    return chemin
+    return chemin.with_name(suite(chemin)[0] + chemin.suffix)  # le premier de cette partie
 
 
 def main(arguments=None):
@@ -331,7 +341,7 @@ def main(arguments=None):
     l.add_argument("--vivants", action="store_true", help="seulement ceux qui ne sont jamais morts")
     options = analyse.parse_args(arguments)
     modele = "mobs_*.jsonl" if options.commande in ("mob", "mobs") else "partie_*.log"
-    options.fichiers = [trouver(f, modele) for f in options.fichiers]
+    options.fichiers = list(dict.fromkeys(trouver(f, modele) for f in options.fichiers))
     {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image,
      "mob": commande_mob, "mobs": commande_mobs}[options.commande](options)
 

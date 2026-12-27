@@ -88,6 +88,7 @@ const BOUTONS_MOLETTE := [
 # --- État du fichier de log --------------------------------------------------
 var _fichier_log: FileAccess = null
 var _chemin_fichier: String = ""
+var _premier_fichier := ""  # celui du début de la partie, avant toute bascule
 var _octets_fichier_courant: int = 0
 
 # --- Verbosité / catégories, résolues une fois au démarrage -------------------
@@ -300,6 +301,8 @@ func _preparer_fichier_log() -> void:
 		nom_fichier = "%s_%d.log" % [base, suffixe]
 		suffixe += 1
 	_chemin_fichier = DOSSIER_LOGS + "/" + nom_fichier
+	if _premier_fichier == "":
+		_premier_fichier = _chemin_fichier
 
 	_fichier_log = FileAccess.open(_chemin_fichier, FileAccess.WRITE)
 	_octets_fichier_courant = 0
@@ -342,9 +345,9 @@ func purger(debut: String, fin: String, a_conserver: int) -> void:
 		DirAccess.remove_absolute(DOSSIER_LOGS + "/" + plus_ancien)
 
 
-## Un autre fichier de la même partie, à côté de celui-ci et du même nom.
+## Un autre fichier de la même partie, à côté du premier et du même nom.
 func chemin_a_cote(debut: String, fin: String) -> String:
-	return _chemin_fichier.replace("partie_", debut).get_basename() + fin
+	return _premier_fichier.replace("partie_", debut).get_basename() + fin
 
 
 ## Secondes depuis le début, comme en tête de chaque ligne.
