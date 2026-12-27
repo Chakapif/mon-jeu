@@ -18,6 +18,7 @@
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
 	"barre_objets": true,
+	"ranger_sac": true,
 	"animations_vivantes": true,
 	"impact": true
 }
