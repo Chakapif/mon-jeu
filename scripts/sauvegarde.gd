@@ -39,6 +39,7 @@ extends Node
 ##                         celui de la carte d'essai ; la carte de jeu y ajoute "_jeu"
 ## En --headless ou avec --scenario=, la sauvegarde automatique est coupée.
 
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 
@@ -396,6 +397,10 @@ func demander_sauvegarde() -> void:
 func _sauvegarder_partie() -> void:
 	_demandee = false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
+		# En pleine scène de mort, rien à écrire : ce sera au noir.
+		var retour := _corps.get_node_or_null("RetourAuSpawn")
+		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
+			return
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
 		var vol := _corps.get_node_or_null("VolPlane")
@@ -405,6 +410,7 @@ func _sauvegarder_partie() -> void:
 
 
 func _quitter_partie() -> void:
+	_abreger_la_mort()
 	_sauvegarder_partie()
 	_corps = null
 	_minuterie.stop()
@@ -412,7 +418,17 @@ func _quitter_partie() -> void:
 
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
+		_abreger_la_mort()
 		_sauvegarder_partie()
+
+
+# Fermer en pleine chute ne doit pas faire échapper à ce que coûte la mort.
+func _abreger_la_mort() -> void:
+	if not is_instance_valid(_corps) or not _corps.is_inside_tree():
+		return
+	var retour := _corps.get_node_or_null("RetourAuSpawn")
+	if retour != null and retour.en_cours():
+		retour.terminer_maintenant()
 
 
 func _sur_quete_rendue(_id_quete: String, _nombre: int) -> void:
@@ -427,7 +443,7 @@ func _sur_niveau_monte(_niveau: int) -> void:
 # même si une autre sauvegarde était déjà demandée dans la même image.
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv <= 0:
-		_sauvegarder_apres_retour.call_deferred()
+		RetourAuSpawn.quand_sombre(self, _sauvegarder_apres_retour, true)
 
 
 func _sauvegarder_apres_retour() -> void:

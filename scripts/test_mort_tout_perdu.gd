@@ -68,6 +68,12 @@ func _neuf() -> bool:
 
 func _mourir() -> void:
 	_joueur.personnage.definir_pv(0)
+	# Sur la carte d'essai, le retour a lieu quand l'écran est noir.
+	var retour := current_scene.get_node("Player/RetourAuSpawn")
+	for i in 100000:
+		if not retour.en_cours():
+			break
+		await process_frame
 	await _images(5)
 
 
