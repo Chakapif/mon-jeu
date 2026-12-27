@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Matiere"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="BoxMesh" id="Eclat"]
+material = SubResource("Matiere")
+size = Vector3(0.2, 0.2, 0.2)
+
+[sub_resource type="Curve" id="Taille"]
+_data = [Vector2(0, 0.7), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.05), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Couleur"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.9, 0.45, 1, 1, 0.55, 0.12, 1, 0.8, 0.16, 0.05, 1)
+
+[node name="FlammeTorche" type="OmniLight3D"]
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 2.5
+omni_range = 9.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="Flamme" type="CPUParticles3D" parent="."]
+amount = 10
+lifetime = 0.7
+preprocess = 0.7
+local_coords = true
+mesh = SubResource("Eclat")
+emission_shape = 1
+emission_sphere_radius = 0.07
+direction = Vector3(0, 1, 0)
+spread = 8.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.5
+initial_velocity_max = 0.9
+angle_max = 90.0
+scale_amount_curve = SubResource("Taille")
+color_ramp = SubResource("Couleur")
+visibility_range_end = 60.0
