@@ -80,6 +80,12 @@
    },
    "acharnement": {
     "type": "number"
+   },
+   "charge": {
+    "type": "boolean"
+   },
+   "charges_requises": {
+    "type": "integer"
    }
   },
   "additionalProperties": false,

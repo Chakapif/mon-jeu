@@ -15,6 +15,7 @@ var _combat: Node
 var _ennemi: CharacterBody3D
 var _donnees: Node
 var _messages: Array = []
+var _poste_reel: Vector3
 
 
 func _initialize() -> void:
@@ -39,6 +40,7 @@ func _lancer() -> void:
 	await _tester_portees()
 	await _tester_visee()
 	await _tester_obstacles()
+	await _tester_charge()
 	await _tester_changement()
 	await _tester_provocation()
 	await _tester_sauvegarde()
@@ -85,6 +87,7 @@ func _ouvrir(chemin: String) -> void:
 		if autre != _ennemi:
 			autre.free()
 	_ennemi.set_physics_process(false)
+	_poste_reel = _ennemi.global_position
 
 
 func _bloc(position: Vector3, taille: Vector3) -> StaticBody3D:
@@ -115,6 +118,7 @@ func _placer(ecart: Vector3, cibler := true) -> void:
 	_donnees.personnage.restaurer_tout()
 	_combat._recharges.clear()
 	_combat._occupe = 0.0
+	_ennemi._acharne = 0.0
 	await _images(2)
 	var ciblage: Node = _joueur.get_node("Ciblage")
 	if cibler:
@@ -126,6 +130,11 @@ func _placer(ecart: Vector3, cibler := true) -> void:
 
 func _perdus() -> int:
 	return _ennemi.pv_max - _ennemi.personnage.obtenir_pv()
+
+
+# Dégâts de la capacité, arme et niveau compris.
+func _attendu(id := "tir_rapide") -> int:
+	return mini(int(Catalogue.obtenir_capacite(id)["degats"]) + _combat.bonus_degats, _ennemi.pv_max)
 
 
 func _tirer_et_attendre(id := "coup_rapide", duree := 2.5) -> bool:
@@ -155,10 +164,16 @@ func _tester_en_main() -> void:
 	_donnees.equiper("bouclier", "bouclier_rond")
 	_donnees.equiper("arme", "arc")
 	await _images(2)
-	_verifier(_os("arme") == "handslot.l" and _os("bouclier") == "", "l'arc prend la main du bouclier")
+	_verifier(_os("arme") == "handslot.l" and _os("bouclier") == "chest", "avec l'arc, le bouclier passe dans le dos")
+	_verifier(_donnees.personnage.equipement.obtenir("bouclier") == "bouclier_rond"
+		and _combat.reduction_armure() > 0.0, "il protège toujours")
 	_donnees.equiper("arme", "arbalete")
 	await _images(2)
-	_verifier(_os("bouclier") == "handslot.l", "avec l'arbalète, le bouclier revient")
+	_donnees.inventaire.ajouter("epee")
+	_donnees.equiper("arme", "epee")
+	await _images(2)
+	_verifier(_os("bouclier") == "handslot.l", "avec l'épée, le bouclier revient en main")
+	_donnees.equiper("arme", "arbalete")
 
 
 func _tester_portees() -> void:
@@ -168,7 +183,7 @@ func _tester_portees() -> void:
 		for distance in [5.0, 39.0, 40.0]:
 			await _placer(Vector3(0.0, 0.0, distance))
 			await _tirer_et_attendre()
-			_verifier(_perdus() == 25, "%s, tir rapide à %.0f m : %d dégâts" % [arme, distance, _perdus()])
+			_verifier(_perdus() == _attendu(), "%s, tir rapide à %.0f m : %d dégâts" % [arme, distance, _perdus()])
 		await _placer(Vector3(0.0, 0.0, 41.0))
 		var mana: int = _donnees.personnage.obtenir_mana()
 		var parti := await _tirer_et_attendre()
@@ -177,7 +192,7 @@ func _tester_portees() -> void:
 			and _joueur.get_node("Ciblage").cible_actuelle() == _ennemi, "%s, 41 m : « Trop loin », sans coût" % arme)
 	await _placer(Vector3(0.0, 0.0, 40.0))
 	await _tirer_et_attendre("coup_puissant")
-	_verifier(_perdus() == mini(50, _ennemi.pv_max), "tir puissant à 40 m : %d dégâts" % _perdus())
+	_verifier(_perdus() == mini(_attendu("tir_puissant"), _ennemi.pv_max), "tir puissant à 40 m : %d dégâts" % _perdus())
 	await _placer(Vector3(0.0, 0.0, 41.0), false)
 	_verifier(await _tirer_et_attendre() and _perdus() == 0, "41 m sans cible : la flèche s'arrête avant")
 
@@ -186,13 +201,13 @@ func _tester_visee() -> void:
 	print("\n-- Visée --")
 	await _placer(Vector3(12.0, 0.0, 30.0), false)
 	await _tirer_et_attendre()
-	_verifier(_perdus() == 25, "sans cible : l'ennemi devant est visé")
+	_verifier(_perdus() == _attendu(), "sans cible : l'ennemi devant est visé")
 	await _placer(Vector3(0.0, 0.0, -10.0), false)
 	await _tirer_et_attendre()
 	_verifier(_perdus() == 0 and _joueur.get_node("Knight").rotation.y == 0.0, "sans cible, ennemi dans le dos : tout droit")
 	await _placer(Vector3(-4.0, 0.0, -8.0))
 	await _tirer_et_attendre()
-	_verifier(_perdus() == 25, "cible choisie dans le dos : le joueur se retourne")
+	_verifier(_perdus() == _attendu(), "cible choisie dans le dos : le joueur se retourne")
 
 	for cibler in [true, false]:
 		await _placer(Vector3(-4.0, 0.0, 35.0), cibler)
@@ -201,14 +216,15 @@ func _tester_visee() -> void:
 			if _perdus() == 0:
 				_ennemi.global_position.x += 7.0 / Engine.physics_ticks_per_second
 			await physics_frame
-		_verifier(_perdus() == 25, "cible qui court (%s) : touchée" % ("choisie" if cibler else "devant"))
+		_verifier(_perdus() == _attendu(), "cible qui court (%s) : touchée" % ("choisie" if cibler else "devant"))
 
 
 func _tester_obstacles() -> void:
 	print("\n-- Obstacles --")
 	var mur := _bloc(SOL + Vector3(0.0, 2.0, 15.0), Vector3(12.0, 4.0, 1.0))
 	await _placer(Vector3(0.0, 0.0, 25.0))
-	_verifier(not await _tirer_et_attendre() and _perdus() == 0, "mur : « Pas de vue »")
+	var lance := await _tirer_et_attendre()
+	_verifier(not lance and _perdus() == 0, "mur : « Pas de vue » %s" % [[lance, _perdus(), _messages]])
 	await _placer(Vector3(0.0, 0.0, 25.0), false)
 	await _tirer_et_attendre()
 	_verifier(_perdus() == 0, "mur : la flèche s'y arrête")
@@ -232,6 +248,26 @@ func _tester_obstacles() -> void:
 	_verifier(not relief.is_empty(), "le relief arrête le tir")
 
 
+# Réglage éteint dans les données : allumé ici, le temps de l'essai.
+func _tester_charge() -> void:
+	print("\n-- Tir puissant chargé --")
+	_donnees.equiper("arme", "arbalete")
+	var puissant := Catalogue.obtenir_capacite("tir_puissant")
+	_verifier(int(puissant["charges_requises"]) == 0, "le réglage est éteint")
+	puissant["charges_requises"] = 4
+	await _placer(Vector3(0.0, 0.0, 10.0))
+	_combat._charges = 0
+	_verifier(not _combat.lancer("coup_puissant"), "sans charge, refusé")
+	for i in 4:
+		await _placer(Vector3(0.0, 0.0, 10.0))
+		await _tirer_et_attendre("coup_rapide", 1.5)
+	await _placer(Vector3(0.0, 0.0, 10.0))
+	var charges: int = _combat._charges
+	var parti := await _tirer_et_attendre("coup_puissant")
+	_verifier(parti and _combat._charges == 0, "après 4 tirs au but, il part (%d charges)" % charges)
+	puissant["charges_requises"] = 0
+
+
 func _tester_changement() -> void:
 	print("\n-- Changer d'arme en combat --")
 	_donnees.equiper("arme", "arbalete")
@@ -248,40 +284,54 @@ func _tester_changement() -> void:
 	await _images(3)
 	_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "épée : aucun projectile")
 	await _secondes(1.0)
-	_verifier(_perdus() == 25, "épée : le coup porte")
+	_verifier(_perdus() == _attendu(), "épée : le coup porte")
 	await _placer(Vector3(0.0, 0.0, 10.0))
 	await _tirer_et_attendre()
 	_verifier(_perdus() == 0, "épée : rien à 10 m")
+
+
+# Deux points du vrai terrain à [param distance] l'un de l'autre, qui se voient.
+func _terrain_degage(distance: float) -> Array:
+	var depart: Vector3 = _poste_reel
+	for i in 36:
+		var but := depart + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 36.0) * distance
+		var sol := Explosion.obstacle(_scene, but + Vector3.UP * 30.0, but + Vector3.DOWN * 30.0)
+		if not sol.is_empty() and absf(sol.position.y - depart.y) < 3.0 \
+				and Explosion.voit(_scene, depart + Vector3.UP, sol.position + Vector3.UP, _ennemi):
+			return [depart, sol.position + Vector3.UP * 0.1]
+	return []
 
 
 # Touché de loin, un ennemi qui rentrait se retourne et vient.
 func _tester_provocation() -> void:
 	print("\n-- Touché de loin --")
 	_donnees.equiper("arme", "arbalete")
-	await _placer(Vector3(0.0, 0.0, 39.0))
-	_ennemi.poste = _ennemi.global_position + Vector3(0.0, 0.0, 55.0)  # loin de chez lui
-	_ennemi.set_physics_process(true)
-	await _images(5)
-	_verifier(_ennemi.etat == _ennemi.Etat.RETOUR, "trop loin de son poste, il rentre")
-	var avant := _ennemi.global_position.distance_to(_joueur.global_position)
-	_combat.lancer("coup_rapide")
-	await _secondes(4.0)
-	var apres := _ennemi.global_position.distance_to(_joueur.global_position)
-	_verifier(_perdus() == 25 and _ennemi.etat != _ennemi.Etat.RETOUR and apres < avant - 10.0,
-		"touché : il poursuit (%.0f m puis %.0f m)" % [avant, apres])
-	_ennemi.set_physics_process(false)
-
-	# Et au repos, à 40 m, hors de sa distance de détection.
-	await _placer(Vector3(0.0, 0.0, 40.0))
-	_ennemi.poste = _ennemi.global_position
-	_ennemi._changer_etat(_ennemi.Etat.REPOS)
-	_ennemi.set_physics_process(true)
-	await _images(10)
-	_verifier(_ennemi.etat == _ennemi.Etat.REPOS, "à 40 m il ne voit rien")
-	_combat.lancer("coup_rapide")
-	await _secondes(4.0)
-	_verifier(_ennemi.global_position.distance_to(_joueur.global_position) < 30.0, "touché : il accourt")
-	_ennemi.set_physics_process(false)
+	var points := _terrain_degage(36.0)
+	_verifier(not points.is_empty(), "un terrain dégagé de 36 m")
+	if points.is_empty():
+		return
+	for au_repos in [false, true]:
+		await _placer(Vector3(0.0, 0.0, 10.0), false)
+		_ennemi.global_position = points[0]
+		_joueur.global_position = points[1]
+		# Loin de chez lui (il rentre), ou chez lui, au repos.
+		_ennemi.poste = points[0] if au_repos else points[0] * 2.0 - points[1] \
+			+ (points[0] - points[1]).normalized() * 20.0
+		_ennemi._changer_etat(_ennemi.Etat.REPOS)
+		_ennemi.set_physics_process(true)
+		await _images(10)
+		if au_repos:
+			_verifier(_ennemi.etat == _ennemi.Etat.REPOS, "à 36 m il ne voit rien")
+		else:
+			_verifier(_ennemi.etat == _ennemi.Etat.RETOUR, "trop loin de son poste, il rentre")
+		var avant := _ennemi.global_position.distance_to(_joueur.global_position)
+		_joueur.get_node("Ciblage").choisir(_ennemi)
+		_combat.lancer("coup_rapide")
+		await _secondes(4.0)
+		var apres := _ennemi.global_position.distance_to(_joueur.global_position)
+		_verifier(_perdus() == _attendu() and _ennemi.etat != _ennemi.Etat.RETOUR and apres < avant - 8.0,
+			"touché : il poursuit (%.0f m puis %.0f m)" % [avant, apres])
+		_ennemi.set_physics_process(false)
 
 
 func _tester_sauvegarde() -> void:

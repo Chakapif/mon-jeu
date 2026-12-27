@@ -58,7 +58,9 @@
   "tags": [],
   "icone": "res://assets/icones/objets/arbalete.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
-  "combat": "distance"
+  "combat": "distance",
+  "tenue": {"repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true},
+  "rotation_degres": [0, 90, 0]
  },
  {
   "id": "arc",
@@ -76,6 +78,8 @@
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
   "combat": "distance",
   "main": "handslot.l",
+  "tenue": {"repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true},
+  "rotation_degres": [2, -1, 172],
   "systeme": "armes_a_distance"
  },
  {

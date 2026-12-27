@@ -15,6 +15,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
 signal arrive(point: Vector3)
+## Émis quand ce qu'il touche est un ennemi.
+signal touche_ennemi
 
 var direction := Vector3.FORWARD
 var vitesse := 0.0
@@ -88,6 +90,8 @@ func _physics_process(delta: float) -> void:
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
+	if touche.has_method("subir_degats"):
+		touche_ennemi.emit()
 	if acharnement > 0.0 and touche.has_method("provoquer"):
 		touche.provoquer(acharnement)
 	Explosion.blesser(touche, degats)

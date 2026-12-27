@@ -67,6 +67,7 @@ var _en_cours := {}        # capacité dont l'effet n'est pas encore parti
 var _effet_dans := -1.0    # temps restant avant l'effet (-1 = aucun)
 var _cible: Node3D
 var _cible_designee := false  # _cible vient du clic droit
+var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 
@@ -91,6 +92,9 @@ func _preparer_animation() -> void:
 	for capacite in Catalogue.lister_capacites():
 		var clip: String = capacite.get("animation", "")
 		if clip != "" and not clip in clips:
+			clips.append(clip)
+	for clip in Catalogue.clips_de_tir():
+		if not clip in clips:
 			clips.append(clip)
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
 	_lecteur.animation_finished.connect(_sur_animation_finie)
@@ -130,10 +134,17 @@ func lancer(id: String) -> bool:
 			_joueur.get_node("Ciblage").message(refus)
 			capacite_refusee.emit(capacite)
 			return false
+	var requises := int(capacite.get("charges_requises", 0))  # 0 : pas de charge
+	if _charges < requises:
+		_joueur.get_node("Ciblage").message("Pas chargé : %d / %d" % [_charges, requises])
+		capacite_refusee.emit(capacite)
+		return false
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
 		return false
 
+	if requises > 0:
+		_charges = 0
 	_recharges[id] = capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = capacite
@@ -238,6 +249,8 @@ func _tirer() -> void:
 		projectile.distance_guidee = maxf(_joueur.get_node("Ciblage").reglages["distance_vol_guide"],
 			_en_cours["portee"] * 3.0)
 	projectile.acharnement = _en_cours.get("acharnement", 0.0)
+	if _en_cours.get("charge", false):
+		projectile.touche_ennemi.connect(func() -> void: _charges += 1)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
 	projectile.degats = _en_cours["degats"] + bonus_degats

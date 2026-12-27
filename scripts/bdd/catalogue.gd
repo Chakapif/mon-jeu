@@ -253,6 +253,16 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	return capacite
 
 
+## Les clips de tir propres à une arme : à charger avec ceux des capacités.
+static func clips_de_tir() -> Array:
+	var clips: Array = []
+	for objet in lister_objets():
+		var clip: String = objet["tenue"].get("tir", "")
+		if clip != "" and not clip in clips:
+			clips.append(clip)
+	return clips
+
+
 ## Réglages du butin et du sac (data/butin.json).
 static func reglages_butin() -> Dictionary:
 	_assurer_chargement()
@@ -622,8 +632,9 @@ static func _charger_objets() -> Dictionary:
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
-			# {"pose": clip tenu, "tir": clip du tir, "deux_mains": pas de bouclier}
+			# {"repos", "haut": clips tenus, "tir": clip du tir, "deux_mains": pas de bouclier}
 			"tenue": o.get("tenue", {}),
+			"rotation_degres": o.get("rotation_degres", []),
 		}
 	return dict
 
@@ -689,7 +700,7 @@ static func _charger_capacites() -> Dictionary:
 		# combat_joueur.gd). Seuls les entiers sont recastés.
 		var entree: Dictionary = c.duplicate()
 		entree["cout_mana"] = int(c.cout_mana)
-		for champ in ["degats", "degats_explosion"]:
+		for champ in ["degats", "degats_explosion", "charges_requises"]:
 			if entree.has(champ):
 				entree[champ] = int(c[champ])
 		dict[c.id] = entree

@@ -7,6 +7,8 @@ extends Node
 ## équipe ou boit.
 
 const Butin := preload("res://scripts/butin.gd")
+## Place du bouclier rangé dans le dos (os "chest").
+const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
 const OS_PAR_EMPLACEMENT := {"arme": "handslot.r", "bouclier": "handslot.l"}
 const DUREE_MESSAGE := 3.0
@@ -42,6 +44,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
 	_fournir()
 	_montrer_equipement()
+	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
 
 
 func _process(_delta: float) -> void:
@@ -222,12 +225,20 @@ func _possede(id: String) -> bool:
 
 func _sur_equipement_change() -> void:
 	_montrer_equipement()
+	_tenir_l_arme()
 	_hud.rafraichir_barre()
 	_hud.rafraichir_sac()
 
 
-func _main_de_l_arme() -> String:
-	return Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")).get("main", "")
+func _tenir_l_arme() -> void:
+	var arbre := _joueur.get_node_or_null("ArbreAnimation")
+	if arbre != null:
+		arbre.changer_de_tenue(_tenue())
+
+
+# La "tenue" de l'arme équipée (objets.json), {} pour la tenue ordinaire.
+func _tenue() -> Dictionary:
+	return Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")).get("tenue", {})
 
 
 func _montrer_equipement() -> void:
@@ -240,15 +251,23 @@ func _montrer_equipement() -> void:
 		var objet := Catalogue.obtenir_objet(cle)
 		var chemin := str(objet.get("modele", ""))
 		var os: String = OS_PAR_EMPLACEMENT[emplacement]
+		var au_dos: bool = emplacement == "bouclier" and _tenue().get("deux_mains", false)
 		if emplacement == "arme":
 			os = objet.get("main", os)
-		elif _main_de_l_arme() == os:
-			continue  # l'arc prend la main du bouclier
+		elif au_dos:
+			os = "chest"  # les deux mains tirent ; ses effets restent
 		if cle == "" or chemin == "" or squelettes.is_empty():
 			continue
 		var attache := BoneAttachment3D.new()
 		attache.name = "Equipement_" + emplacement
 		attache.bone_name = os
 		squelettes[0].add_child(attache)
-		attache.add_child((load(chemin) as PackedScene).instantiate())
+		var modele := (load(chemin) as PackedScene).instantiate() as Node3D
+		if au_dos:
+			modele.transform = BOUCLIER_AU_DOS
+		elif emplacement == "arme" and objet.has("rotation_degres"):
+			var r: Array = objet["rotation_degres"]  # redresse le modèle dans la main
+			if r.size() == 3:
+				modele.rotation_degrees = Vector3(r[0], r[1], r[2])
+		attache.add_child(modele)
 		_attaches[emplacement] = attache

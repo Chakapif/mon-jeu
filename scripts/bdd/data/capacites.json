@@ -103,6 +103,7 @@
 	{
 		"_provisoire": "coût, recharge et dégâts repris de coup_rapide (#10)",
 		"id": "tir_rapide",
+		"charge": true,
 		"remplace": "coup_rapide",
 		"nom": "Tir rapide",
 		"type": "physique",
@@ -125,6 +126,8 @@
 	{
 		"_provisoire": "coût, recharge et dégâts repris de coup_puissant (#10)",
 		"id": "tir_puissant",
+		"_charges": "4 : le tir puissant demande 4 tirs qui touchent ; 0 : éteint (#157)",
+		"charges_requises": 0,
 		"remplace": "coup_puissant",
 		"nom": "Tir puissant",
 		"type": "physique",

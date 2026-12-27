@@ -66,11 +66,14 @@
    "systeme": {
     "type": "string"
    },
+   "rotation_degres": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    }
+   },
    "tenue": {
     "type": "object"
-   },
-   "deux_mains": {
-    "type": "boolean"
    }
   },
   "additionalProperties": false,
