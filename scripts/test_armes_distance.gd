@@ -201,6 +201,23 @@ func _tester_en_main() -> void:
 	_donnees.equiper("arme", "epee")
 	await _images(2)
 	_verifier(_os("bouclier") == "handslot.l", "avec l'épée, le bouclier revient en main")
+	_donnees.equiper("arme", "arc")
+	await _images(5)
+	var animation := _joueur.find_children("*", "AnimationTree", true, false)
+	if Catalogue.systeme_actif("animations_vivantes") and not animation.is_empty():
+		var arbre: AnimationTree = animation[0]
+		var pose: String = arbre.tree_root.get_node("clip_tenue").animation
+		_verifier(arbre.active and pose.ends_with("Ranged_Bow_Idle")
+			and arbre.get("parameters/tenue/blend_amount") == 1.0, "animations vivantes : l'arc garde sa pose (%s)" % pose)
+		await _placer(Vector3(0.0, 0.0, 10.0))
+		_combat.lancer("coup_puissant")
+		await _images(10)
+		var geste: String = arbre.tree_root.get_node("clip_action").animation
+		_verifier(geste.ends_with("Ranged_Bow_Release"), "le tir montre le geste de l'arc (%s)" % geste)
+		await _secondes(2.5)
+		_verifier(arbre.get("parameters/tenue/blend_amount") == 1.0, "après le tir, la pose revient")
+	else:
+		_verifier(false, "animations vivantes : système ou arbre absent")
 	_donnees.equiper("arme", "arbalete")
 
 
