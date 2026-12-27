@@ -15,6 +15,7 @@ extends Node
 ## combat. Personne ne le blesse pendant la scène du sorcier.
 
 const Cible := preload("res://scripts/dragon_cible.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Butin := preload("res://scripts/butin.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
@@ -106,7 +107,7 @@ func _physics_process(delta: float) -> void:
 func _combattre(delta: float) -> void:
 	var en_vol := en_vol_de_combat()
 	if cible.toujours_ciblable:
-		cible.touchable = not _scene_en_cours()
+		cible.touchable = not _scene_en_cours() and not Coulisses.y_est(_dragon)
 	else:
 		cible.touchable = en_vol or _attaques.est_au_sol()
 	if _volait and not en_vol:

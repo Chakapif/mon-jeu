@@ -8,5 +8,6 @@
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"cible_libre": false,
-	"dragon_toujours_ciblable": false
+	"dragon_toujours_ciblable": false,
+	"mort_animee": false
 }
