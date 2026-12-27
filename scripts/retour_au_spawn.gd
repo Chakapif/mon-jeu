@@ -137,6 +137,7 @@ func _revenir_sans_scene() -> void:
 		get_tree().paused = true
 		return
 	_reapparaitre()
+	_noter("retour après la mort : sans écran noir, " + get_node("/root/Debug").possessions())
 
 
 func _reapparaitre() -> void:
@@ -209,14 +210,15 @@ func _physics_process(delta: float) -> void:
 				_phase = Phase.NOIR
 				_temps = 0.0
 				_voile.set_meta("noir_depuis", Time.get_ticks_msec())
+				_noter("écran noir")
 		Phase.NOIR:
 			if not _revenu:
 				if _temps >= NOIR_AVANT_RETOUR:
 					_revenir()
 			elif _temps >= Catalogue.reglage("mort_noir_s") \
 					and get_tree().get_first_node_in_group("prechauffage") == null:
-				_noter("retour après la mort : %d ms de noir" \
-					% (Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis"))))
+				_noter("retour après la mort : %d ms de noir, %s" % [
+					Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis")), get_node("/root/Debug").possessions()])
 				_phase = Phase.ECLAIRCIT
 				_temps = 0.0
 		Phase.ECLAIRCIT:

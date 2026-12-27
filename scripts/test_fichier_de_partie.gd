@@ -463,7 +463,8 @@ func _tester_mort() -> void:
 	for i in 10:
 		await process_frame
 	var morts := _nouvelles().filter(func(l: String) -> bool: return l.begins_with("[combat]"))
-	_verifier(morts == ["[combat] mort du joueur"], "mort du joueur : %s" % [morts])
+	_verifier(morts.size() == 1 and morts[0].begins_with("[combat] mort du joueur, sac ")
+		and " objets, coffre personnel " in morts[0], "mort du joueur : %s" % [morts])
 
 
 func _vider() -> void:

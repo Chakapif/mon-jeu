@@ -127,6 +127,15 @@ func noter_objet(quoi: String, cle: String, quantite := 1, suite := "", categori
 		quantite, "" if suite == "" else ", " + suite])
 
 
+## Ce que le joueur possède, en nombre d'objets : écrit avant et après une mort.
+func possessions() -> String:
+	var compter := func(inventaire: Inventaire) -> int:
+		return inventaire.cases().reduce(func(n: int, pile: Dictionary) -> int:
+			return n + int(pile.get("quantite", 0)), 0)
+	return "sac %d objets, coffre personnel %d objets" % [compter.call(get_node("/root/Joueur").inventaire),
+		compter.call(get_node("/root/Sauvegarde").coffre)]
+
+
 ## Lequel exactement : "squelette_guerrier#37", "coffre#4". L'identifiant de la
 ## table, puis un numéro qui ne sert qu'une fois par lancement du jeu : il suffit
 ## pour suivre un ennemi dans tout le fichier. Un ennemi qui réapparaît en a un
