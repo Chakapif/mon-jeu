@@ -152,8 +152,8 @@ func _tester_une_partie_deja_trop_haute() -> void:
 
 # --- Combien de légendaires ? -------------------------------------------------
 
-# Des squelettes à la suite, un coffre tous les dix, tout est ramassé et le
-# meilleur est porté.
+# Des squelettes à la suite, un coffre tous les dix. Le meilleur est porté, le
+# reste vendu.
 func _compter_les_legendaires() -> void:
 	print("\n-- Légendaires reçus en moyenne, sur %d parties --" % PARTIES)
 	print("| Règle | %s |" % " | ".join(ETAPES.map(func(n): return "%d ennemis" % n)))
@@ -197,9 +197,10 @@ func _moyennes(chance: float) -> Array:
 					else Butin.creer_objet(joueur, id, trouve["rarete"], rng)
 				legendaires += int(Butin.objet_possede(cle)["rarete"] == Butin.LEGENDAIRE)
 				var mieux: bool = Butin.force(cle) > joueur.meilleure_force(sorte)
-				joueur.inventaire.ajouter(cle)
 				if mieux:
+					joueur.inventaire.ajouter(cle)
 					joueur.equiper(sorte, cle)
+					joueur.inventaire.vider()
 			if n in ETAPES:
 				totaux[ETAPES.find(n)] += legendaires
 		joueur.free()
