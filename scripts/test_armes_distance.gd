@@ -361,7 +361,7 @@ func _terrain_degage(distance: float) -> Array:
 			var but := _au_sol(depart + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 36.0) * distance)
 			if absf(but.y - depart.y) < 4.0 \
 					and Explosion.voit(_scene, depart + Vector3.UP, but + Vector3.UP, _ennemi) \
-					and _chemin_direct(depart, but):
+					and _chemin_direct(depart, but) and _visible_en_rentrant(depart, but):
 				return [depart, but + Vector3.UP * 0.1]
 	return []
 
@@ -383,6 +383,21 @@ func _chemin_direct(depart: Vector3, but: Vector3) -> bool:
 	return longueur < depart.distance_to(but) * 1.25
 
 
+# Le poste d'un squelette trop loin de chez lui : il y rentre en tournant le dos.
+func _poste_derriere(depart: Vector3, but: Vector3) -> Vector3:
+	return depart * 2.0 - but + (depart - but).normalized() * 26.0
+
+
+# Il contourne les gros rochers en rentrant : un arbre pourrait alors le cacher.
+func _visible_en_rentrant(depart: Vector3, but: Vector3) -> bool:
+	var chemin: PackedVector3Array = Navigation.pour(_scene).chemin(depart, _poste_derriere(depart, but))
+	if chemin.size() < 2:
+		return false
+	var vers := depart.direction_to(chemin[1])
+	return range(1, 13).all(func(metres: int) -> bool:
+		return Explosion.voit(_scene, but + Vector3.UP, depart + vers * metres + Vector3.UP, _ennemi))
+
+
 # Touché de loin, un ennemi qui rentrait se retourne et vient.
 func _tester_provocation() -> void:
 	print("\n-- Touché de loin --")
@@ -396,8 +411,7 @@ func _tester_provocation() -> void:
 		_ennemi.global_position = points[0]
 		_joueur.global_position = points[1]
 		# Loin de chez lui (il rentre), ou chez lui, au repos.
-		_ennemi.poste = points[0] if au_repos else points[0] * 2.0 - points[1] \
-			+ (points[0] - points[1]).normalized() * 26.0
+		_ennemi.poste = points[0] if au_repos else _poste_derriere(points[0], points[1])
 		_ennemi._changer_etat(_ennemi.Etat.REPOS)
 		_ennemi.set_physics_process(true)
 		await _images(10)
