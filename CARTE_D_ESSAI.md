@@ -15,6 +15,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Porte du château dégagée | jouable |
 | Sorts à 20 m | jouable |
 | Squelettes et joueur perché | en préparation |
+| Terminal de test | jouable |
 | Vagues de squelettes | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
@@ -161,6 +162,16 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Hauteur à partir de laquelle il renonce (m, 0 = jamais) | 0 | 5 | `scripts/bdd/data/reglages.json` |
+
+## Terminal de test
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes.
+- **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 ## Vagues de squelettes
 
