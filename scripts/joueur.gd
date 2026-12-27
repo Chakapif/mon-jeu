@@ -30,6 +30,8 @@ var vague := 0
 ## Secondes avant la prochaine potion, vie et mana ensemble (attente_potion_s
 ## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
 var attente_potion := 0.0
+## Secondes avant le prochain objet à lancer (data/objets_a_lancer.json).
+var attente_objet := 0.0
 
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
@@ -51,6 +53,7 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	attente_potion = maxf(attente_potion - delta, 0.0)
+	attente_objet = maxf(attente_objet - delta, 0.0)
 
 
 ## Équipe [param id_objet] dans [param emplacement]. L'objet doit être
@@ -189,6 +192,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
 	attente_potion = 0.0
+	attente_objet = 0.0
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
 	oublier_equipements_perdus()
 	barre_change.emit()

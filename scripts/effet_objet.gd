@@ -1,0 +1,91 @@
+extends RefCounted
+## =============================================================================
+## effet_objet.gd — Ce que fait un objet lancé quand il arrive (sans image ni son)
+## =============================================================================
+## Le champ « lancer » de l'objet (objets.json) dit quoi, sur quel rayon et combien
+## de temps. Les contrôles sont ceux de controles_ennemi.gd : c'est lui qui refuse
+## pour un boss et baisse l'effet s'il se répète. Seuls les ennemis sont touchés.
+
+const Explosion := preload("res://scripts/explosion.gd")
+const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
+const SigneAlerte := preload("res://scripts/signe_alerte.gd")
+const CAMP := "ennemis"
+const AU_CENTRE := 0.5   # plus près que cela, l'aimant n'a plus rien à tirer
+const POURSUITE := 8.0   # secondes : secoué au repos, il vient voir qui a lancé
+
+
+## Dégâts d'un objet lancé par [param personnage], calculés comme ceux des sorts.
+static func degats(personnage: Personnage, lancer: Dictionary) -> int:
+	if not lancer.has("degats"):
+		return 0
+	return personnage.degats_au_niveau(int(lancer["degats"])) + personnage.bonus_de_degats()
+
+
+## Applique l'effet autour de [param point]. [param depuis] : d'où il a été lancé.
+## Renvoie les touchés, chacun sous la forme [nœud, dégâts, distance].
+static func appliquer(monde: Node3D, lancer: Dictionary, coup: int, point: Vector3, depuis: Vector3) -> Array:
+	var touches: Array = []
+	if lancer["effet"] == "degats":
+		for blesse in Explosion.declencher(monde, point, lancer["rayon"], coup, CAMP, null,
+				lancer.get("effet_visuel", "")):
+			touches.append([blesse[0], coup, blesse[1]])
+		return touches
+	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
+		if _controler(ennemi, lancer, point, depuis):
+			touches.append([ennemi, 0, Explosion.distance_au_corps(point, ennemi)])
+	return touches
+
+
+## Les ennemis vivants à moins de [param rayon], qu'aucun mur n'abrite.
+static func dans_la_zone(monde: Node3D, point: Vector3, rayon: float) -> Array[Node3D]:
+	var trouves: Array[Node3D] = []
+	for ennemi: Node3D in monde.get_tree().get_nodes_in_group(CAMP):
+		if not ennemi.est_vivant() or Coulisses.y_est(ennemi) \
+				or Explosion.distance_au_corps(point, ennemi) > rayon:
+			continue
+		var pieds := ennemi.global_position
+		if Explosion.voit(monde, point, pieds + Explosion.HAUTEUR_CORPS, ennemi) \
+				or Explosion.voit(monde, point, pieds + Explosion.HAUTEUR_TETE, ennemi):
+			trouves.append(ennemi)
+	return trouves
+
+
+# Vrai si l'effet a pris.
+static func _controler(ennemi: Node3D, lancer: Dictionary, point: Vector3, depuis: Vector3) -> bool:
+	var controles := ControlesEnnemi.de(ennemi)
+	if controles == null:
+		return false
+	var pris := false
+	var du_centre := _a_plat(ennemi.global_position - point)
+	match lancer["effet"]:
+		"repousser":
+			# En plein sur lui : il part dans le sens du lancer.
+			var sens := du_centre if du_centre.length() > 0.1 else _a_plat(point - depuis)
+			pris = controles.repousser(sens.normalized(), lancer["metres"])
+		"attirer":
+			pris = du_centre.length() <= AU_CENTRE or controles.repousser(
+				-du_centre.normalized(), minf(lancer["metres"], du_centre.length()), false)
+			if pris:
+				controles.immobiliser(lancer["immobiliser_s"])
+		"givre":
+			pris = controles.ralentir(lancer["part_vitesse"], lancer["ralentir_s"])
+			if pris:
+				# Lié à l'ennemi : la suite disparaît avec lui.
+				ennemi.create_tween().tween_callback(
+					controles.immobiliser.bind(lancer["immobiliser_s"], true)).set_delay(lancer["ralentir_s"])
+		"fumee":
+			if controles.resiste():
+				controles.montrer_resiste()
+				return false
+			ennemi.perdre_de_vue(lancer["duree_s"])
+			SigneAlerte.poser(ennemi, "?", Color(0.85, 0.9, 1.0))
+			return true
+	# Secoué au repos, il ne reste pas planté loin de son poste.
+	if pris and ennemi.has_method("rejoindre"):
+		ennemi.rejoindre(POURSUITE)
+	return pris
+
+
+static func _a_plat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)

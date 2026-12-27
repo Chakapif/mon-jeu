@@ -6,6 +6,8 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const LancerObjets := preload("res://scripts/lancer_objets.gd")
+const EffetObjet := preload("res://scripts/effet_objet.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -128,10 +130,15 @@ func _apparence(cle: String) -> Dictionary:
 	}
 	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
 		apparence["recharge"] = _attente_des_potions
+	elif not LancerObjets.fiche(cle).is_empty():
+		apparence["recharge"] = _attente_des_objets
 	return apparence
 
 func _attente_des_potions() -> Vector2:
 	return Vector2(_joueur.attente_potion, float(Catalogue.reglages_butin().get("attente_potion_s", 0.0)))
+
+func _attente_des_objets() -> Vector2:
+	return Vector2(_joueur.attente_objet, float(LancerObjets.reglages()["recharge_s"]))
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -174,6 +181,12 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if not LancerObjets.fiche(str(objet["id"])).is_empty():
+		var degats := EffetObjet.degats(_joueur.personnage, objet["lancer"])
+		if degats > 0:
+			lignes.append("Dégâts %d à chaque ennemi" % degats)
+		lignes.append(objet["description"])
+		lignes.append("Appui bref : vers la cible. Touche gardée : viser à la souris")
 	return lignes
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.

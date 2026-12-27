@@ -414,6 +414,20 @@ func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
 
 
+## Vrai si le héros peut lancer un objet : même en courant ou en incantant.
+func mains_libres() -> bool:
+	return est_vivant() and not _en_mort() and not bouclier_leve() and not _vol_interdit({}) \
+		and not Etourdissement.est_etourdi(_joueur)
+
+
+## Le geste du lancer, sauf si une attaque ou un sort a déjà le sien.
+func geste_de_lancer(direction: Vector3, duree: float) -> void:
+	if en_action():
+		return
+	_tourner_vers(direction)
+	_jouer("Throw", duree)
+
+
 # Vrai pendant la scène de la mort : plus rien ne touche le corps.
 func _en_mort() -> bool:
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
