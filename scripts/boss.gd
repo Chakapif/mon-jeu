@@ -554,15 +554,7 @@ func _laisser_butin() -> void:
 	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate())
 	if butin.is_empty():
 		return
-	var signe := Label3D.new()
-	signe.name = "SigneButin"
-	signe.text = "✦"
-	signe.font_size = 128
-	signe.pixel_size = 0.008
-	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"])
-	signe.position = Vector3(0.0, hauteur_visee, 0.0)
-	add_child(signe)
+	_marquer_butin(hauteur_visee * 0.6)
 
 
 # L'argent va droit dans la bourse ; les niveaux sont donnés par

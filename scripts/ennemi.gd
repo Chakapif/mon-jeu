@@ -421,6 +421,11 @@ func _laisser_butin() -> void:
 		return
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
+	_marquer_butin(0.9)
+
+
+# Le signe au-dessus d'un corps qui porte quelque chose, avec son invite.
+func _marquer_butin(hauteur: float) -> void:
 	var signe := Label3D.new()
 	signe.name = "SigneButin"
 	signe.text = "✦"
@@ -432,7 +437,7 @@ func _laisser_butin() -> void:
 	signe.outline_size = 16
 	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"]).lerp(Color(1.0, 0.85, 0.3), 0.4)
-	signe.position = Vector3(0.0, 0.9, 0.0)
+	signe.position = Vector3(0.0, hauteur, 0.0)
 	add_child(signe)
 	var invite := Label3D.new()
 	invite.name = "Invite"
