@@ -35,8 +35,8 @@ func _lancer() -> void:
 		"profil ouvert, niveau : « %s »" % _hud.etiquette_identite_profil.text)
 	p.equipement.equiper_objet("arme", objet.id)
 	await _images()
-	_verifier(_textes(_hud.liste_equipement_profil).contains(objet.nom),
-		"profil ouvert, équipement : %s" % _textes(_hud.liste_equipement_profil))
+	_verifier(_equipement().contains(objet.nom),
+		"profil ouvert, équipement : %s" % _equipement())
 
 	# Le sac et le journal sont raccordés par le jeu : ils doivent le rester.
 	_hud.bouton_sac.pressed.emit()
@@ -86,6 +86,12 @@ func _images() -> void:
 # Les cases vides du sac n'ont pas d'info-bulle.
 func _cases_remplies() -> int:
 	return _hud.grille_objets.get_children().filter(func(c): return c.tooltip_text != "").size()
+
+
+# Chaque ligne du profil : une icône puis son texte.
+func _equipement() -> String:
+	return " | ".join(_hud.liste_equipement_profil.get_children().map(
+		func(e): return e.get_child(1).text))
 
 
 func _textes(conteneur: Node) -> String:
