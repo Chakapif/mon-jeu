@@ -168,17 +168,18 @@ func objets_au_choix(id_quete: String) -> Array[String]:
 
 
 ## Rend la quête et donne sa récompense à [param personnage]. Si elle est au choix,
-## [param choisi] (un de objets_au_choix) va dans [param inventaire]. Renvoie false,
-## sans rien donner, si la quête n'est pas "a_rendre", s'il manque un choix valable,
-## s'il n'y a pas de place ou si le joueur est mort.
+## [param choisi] (un de objets_au_choix, au niveau voulu) va dans [param inventaire].
+## Renvoie false, sans rien donner, si la quête n'est pas "a_rendre", s'il manque un
+## choix valable, s'il n'y a pas de place ou si le joueur est mort.
 func rendre(id_quete: String, personnage: Personnage, inventaire: Inventaire = null, choisi := "") -> bool:
 	var definition := Catalogue.obtenir_quete(id_quete)
 	var quete := obtenir_quete(id_quete)
 	if definition.is_empty() or quete == null:
 		return false
 	var au_choix := objets_au_choix(id_quete)
-	if not au_choix.is_empty() and (not choisi in au_choix or inventaire == null
-			or not inventaire.peut_recevoir(choisi) or not personnage.est_vivant()):
+	var voulu := Butin.objet_possede(choisi)
+	if not au_choix.is_empty() and (not Butin.cle(voulu["id"], voulu["rarete"]) in au_choix
+			or inventaire == null or not inventaire.peut_recevoir(choisi) or not personnage.est_vivant()):
 		return false
 	if not quete.donner_recompense():
 		return false

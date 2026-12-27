@@ -7,6 +7,7 @@ extends SceneTree
 ## à la souris ; elle rentre quand on accepte ou refuse la suite. Carte de jeu :
 ## elle ne bouge pas.
 
+const Butin := preload("res://scripts/butin.gd")
 const QUETE := "quete_squelettes"
 const ACCELERATION := 4
 ## Un terrain dégagé, à l'ouest, là où sont les squelettes.
@@ -179,6 +180,7 @@ func _choisir_un_objet() -> void:
 	print("-- L'objet au choix --")
 	var recus: Array = []
 	_dialogue.objet_recu.connect(func(cle: String) -> void: recus.append(cle))
+	_donnees.personnage.definir_niveau(12)
 	await _parler()
 	_verifier(_dialogue.est_ouvert() and _dialogue.bouton_rendre.visible, "« %s »" % _dialogue.texte.text)
 	await _cliquer(_dialogue.bouton_rendre)
@@ -205,11 +207,15 @@ func _choisir_un_objet() -> void:
 	_verifier(not _dialogue.bouton_prendre.disabled and _dialogue._objet_choisi() == _dialogue.grille_choix.get_child(1),
 		"un seul choisi, le dernier cliqué")
 	var niveau: int = _donnees.personnage.obtenir_niveau()
+	var hache: String = Butin.creer_objet(_donnees, "hache", "legendaire")
+	_verifier(hache == "hache:legendaire:12"
+		and _dialogue._objet_choisi().text.begins_with(Butin.nom(hache) + " — "),
+		"au niveau du joueur (%d) : « %s »" % [niveau, _dialogue._objet_choisi().text])
 	await _cliquer(_dialogue.bouton_prendre)
-	_verifier(recus == ["hache:legendaire"] and _donnees.inventaire.compter("hache:legendaire") == 1
+	_verifier(recus == [hache] and _donnees.inventaire.compter(hache) == 1
 		and _donnees.personnage.obtenir_niveau() == niveau + 1, "reçu : %s, et 1 niveau" % [recus])
 	var messages: Array = _scene.get_node("ButinJoueur")._messages.get_children().map(func(l: Label) -> String: return l.text)
-	_verifier("Reçu : Hache (Légendaire)" in messages, "écrit à l'écran : %s" % [messages])
+	_verifier("Reçu : Hache, niveau 12 (Légendaire)" in messages, "écrit à l'écran : %s" % [messages])
 	_verifier(_dialogue.bouton_accepter.visible and not _dialogue.grille_choix.visible,
 		"elle propose la suite : « %s »" % _dialogue.texte.text)
 
