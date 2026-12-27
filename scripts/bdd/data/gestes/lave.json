@@ -7,8 +7,7 @@
 	"captures": 3,
 	"recul_camera_m": 5,
 	"vue_plongeante_deg": -34,
-	"phrase": "La lave durcit sous tes pas, puis fond : ne t'arrête pas.\nCours en rond autour de la lueur pour l'enfermer, trois fois.",
-	"phrase_s": 9,
+	"phrase": "Cours en rond autour de la lueur pour l'enfermer, trois fois. Les pierres fondent : ne t'arrête pas.",
 	"lac": {
 		"rayon_m": 30,
 		"rive_m": 5,
@@ -21,6 +20,7 @@
 		"saut_min_s": 0.15,
 		"pas_m": 0.4,
 		"tolerance_m": 1.5,
+		"trace_s": 3.0,
 		"tour_min_m": 9,
 		"aire_min_m2": 8,
 		"ile_s": 8,

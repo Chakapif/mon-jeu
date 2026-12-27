@@ -8,9 +8,10 @@ extends Node3D
 ## pierre fond sous lui, tombe est émis et le sol le laisse passer (remettre() le
 ## ramène).
 ##
-## La trace des pas vit aussi longtemps que les pierres. Dès qu'elle repasse à
-## « tolerance_m » d'elle-même, tout l'intérieur devient une île pour « ile_s »
-## secondes, dans un jet de vapeur. Polygones : Geometry2D de Godot.
+## La trace des pas vit « trace_s », un peu plus que les pierres : au clavier, un
+## tour complet prend presque 2,5 s. Dès qu'elle repasse à « tolerance_m »
+## d'elle-même, tout l'intérieur devient une île pour « ile_s » secondes, dans un
+## jet de vapeur. Polygones : Geometry2D de Godot.
 ##
 ## Une dalle ou une île ne garde pas de trace. Un saut coupe la boucle, et
 ## retomber fait une pierre plus large. Un nombre quelconque de joueurs : suivre().
@@ -145,7 +146,7 @@ func poser_pierre(ici: Vector2, rayon: float) -> Pierre:
 	return p
 
 
-## La trace des pas encore durs de ce joueur.
+## Les derniers pas de ce joueur, ceux qui peuvent encore fermer une boucle.
 func trace(joueur: Node3D) -> PackedVector2Array:
 	return _traces[joueur].points if _traces.has(joueur) else PackedVector2Array()
 
@@ -217,14 +218,13 @@ func _couper(t: Trace) -> void:
 	t.dates.clear()
 
 
-# Un pas s'efface quand sa pierre fond.
 func _vieillir(t: Trace) -> void:
-	var fondus := 0
-	while fondus < t.dates.size() and temps - t.dates[fondus] >= float(reglages["pierre_s"]):
-		fondus += 1
-	if fondus > 0:
-		t.points = t.points.slice(fondus)
-		t.dates = t.dates.slice(fondus)
+	var perdus := 0
+	while perdus < t.dates.size() and temps - t.dates[perdus] >= float(reglages["trace_s"]):
+		perdus += 1
+	if perdus > 0:
+		t.points = t.points.slice(perdus)
+		t.dates = t.dates.slice(perdus)
 
 
 func _tracer(joueur: Node3D, t: Trace, ici: Vector2) -> void:
