@@ -422,8 +422,10 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))
 	_definir_experience(int(donnees.get("experience", 0)))
+	# Avant le maximum, qui annonce les PV : un mort qui redevient neuf ne doit pas
+	# mourir une seconde fois.
+	_points_de_vie = int(donnees.get("points_de_vie", _points_de_vie))
 	definir_pv_max(int(donnees.get("points_de_vie_max", _points_de_vie_max)))
-	definir_pv(int(donnees.get("points_de_vie", _points_de_vie)))
 	definir_mana_max(int(donnees.get("mana_max", _mana_max)))
 	definir_mana(int(donnees.get("mana", _mana)))
 
