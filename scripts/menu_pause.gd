@@ -75,12 +75,13 @@ func fermer() -> void:
 
 func changer_de_carte() -> void:
 	fermer()
-	# La partie s'écrit quand le joueur quitte l'arbre (sauvegarde.gd).
+	get_node("/root/Sauvegarde").conclure()
 	get_tree().change_scene_to_file(Cartes.ACCUEIL)
 
 
 func _quitter() -> void:
 	fermer()
+	get_node("/root/Sauvegarde").conclure()
 	get_tree().quit()
 
 

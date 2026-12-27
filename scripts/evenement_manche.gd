@@ -376,6 +376,7 @@ func _rendre(nom: String) -> void:
 	_entrer_en_scene(nom, acteur)
 	acteur.visible = true
 	acteur.process_mode = Node.PROCESS_MODE_INHERIT
+	get_node("/root/Debug").noter_entree(acteur, "sur la carte")
 	_montrer_sur_la_carte(acteur)
 	var corps := _corps(acteur)
 	if corps != null and "retenir_mort" in corps:
@@ -475,6 +476,7 @@ func _presenter(nom: String, d_un_coup: bool) -> void:
 	if reglage.get("par_le_portail", false):
 		await _sortir_du_portail(noeud, d_un_coup)
 		return
+	get_node("/root/Debug").noter_entree(noeud, "évènement")
 	if reglage.get("une_par_une", false) and not d_un_coup and not deja_la:
 		_lever_les_iles(noeud)  # sans attendre : la scène continue derrière
 		return
@@ -574,6 +576,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 		if lieu.size() == 3:
 			corps.global_position = Vector3(lieu[0], lieu[1], lieu[2])
 		noeud.process_mode = Node.PROCESS_MODE_INHERIT
+		get_node("/root/Debug").noter_entree(noeud, "évènement")
 		_lancer_la_traque.call_deferred(corps)
 		return
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -620,6 +623,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	if tour != _tour:
 		return
 	noeud.process_mode = Node.PROCESS_MODE_INHERIT
+	get_node("/root/Debug").noter_entree(noeud, "évènement")
 	_noter("boss en place %s" % [fin])
 	_lancer_la_traque(corps)
 
@@ -1239,7 +1243,7 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var barre = corps.get("_barre")
 	if barre != null:
 		barre.definir(corps.personnage.obtenir_nom(), pv)
-	_noter("vie de %s : %d" % [corps.personnage.obtenir_nom(), pv])
+	_noter("vie de %s : %d" % [get_node("/root/Debug").id_de(corps), pv])
 
 
 ## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.
