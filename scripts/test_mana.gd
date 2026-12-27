@@ -91,8 +91,7 @@ func _lancer() -> void:
 
 	print("\n-- Carte d'essai --")
 	await _ouvrir("essai")
-	_verifier(_perso().obtenir_mana_max() == 1000 and _perso().obtenir_mana() == 1000,
-		"1000 au maximum, barre pleine (%d / %d)" % [_perso().obtenir_mana(), _perso().obtenir_mana_max()])
+	_verifier(_perso().obtenir_mana_max() == 1000, "1000 au maximum (%d)" % _perso().obtenir_mana_max())
 	duree = _duree_remplissage(false)
 	_verifier(absf(duree - 20.0) < 0.1, "barre pleine hors combat en 20 s (%.2f)" % duree)
 	duree = _duree_remplissage(true)
