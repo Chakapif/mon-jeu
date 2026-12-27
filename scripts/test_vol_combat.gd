@@ -35,6 +35,8 @@ func _lancer() -> void:
 	await _tester_tremplin_ordinaire()
 	_carte = "res://scenes/essai.tscn"  # le lac et les îles
 	await _tester_descente()
+	_carte = "res://scenes/main.tscn"
+	await _tester_retour_vers_le_boss()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -273,8 +275,30 @@ func _tester_descente() -> void:
 		await _descendre_depuis(dessus + Vector3.UP * 30.0, "", "au-dessus de l'île %d" % i)
 
 
-func _descendre_depuis(depart: Vector3, touche: String, quoi: String) -> Vector3:
+## Avec un point de chute : sans toucher, on revient près du « boss » ; une
+## touche tenue l'emporte ; relâchée, le retour reprend.
+func _tester_retour_vers_le_boss() -> void:
+	var boss := Vector3(30.0, 0.0, -20.0)
+	var depart := Vector3(30.0, 58.0, 40.0)
+	for essai in [["", 0.0, "sans toucher"], ["avancer", 0.0, "« avancer » tenu"],
+			["reculer", 0.0, "« reculer » tenu"], ["avancer", 2.0, "lâché après 2 s"]]:
+		var pos := await _descendre_depuis(depart, essai[0], essai[2], boss, essai[1])
+		var loin := Vector2(pos.x - boss.x, pos.z - boss.z).length()
+		if essai[0] == "" or essai[1] > 0.0:
+			_verifier(loin > 9.0 and loin < 22.0, "%s : revenu à %.1f m du boss" % [essai[2], loin])
+		else:
+			_verifier(loin > 25.0, "%s : le joueur décide, à %.1f m du boss" % [essai[2], loin])
+
+
+# [param boss] : point de chute, ou null. [param lacher] : secondes après
+# lesquelles la touche est relâchée (0 : tenue jusqu'au sol).
+func _descendre_depuis(depart: Vector3, touche: String, quoi: String, boss = null,
+		lacher := 0.0) -> Vector3:
 	await _charger()
+	if boss != null:
+		var rayon := PhysicsRayQueryParameters3D.create(boss + Vector3.UP * 60.0,
+			boss + Vector3.DOWN * 30.0, 1)
+		_vol.definir_point_de_chute(_scene.get_world_3d().direct_space_state.intersect_ray(rayon).position)
 	var poses: Array = []
 	_joueur.global_position = depart
 	_vol.decoller({"vitesse_montee": 0.0, "hauteur_saut": 0.1, "duree_combat": 0.1}, true)
@@ -292,6 +316,8 @@ func _descendre_depuis(depart: Vector3, touche: String, quoi: String) -> Vector3
 		avant = _joueur.global_position
 		mouille = mouille or _vol._dans_l_eau() and images > 60
 		images += 1
+		if lacher > 0.0 and images == roundi(lacher * 60.0):
+			Input.action_release(touche)
 	if touche != "":
 		Input.action_release(touche)
 	await _attendre(0.5)

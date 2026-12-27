@@ -83,9 +83,15 @@ func _vol() -> Node:
 	return get_tree().get_first_node_in_group("vol_plane")
 
 
+## Le joueur est en l'air après le tremplin de combat : vol, puis descente,
+## jusqu'à ce qu'il touche le sol.
 func en_vol_de_combat() -> bool:
 	var vol := _vol()
-	return vol != null and vol.has_method("en_vol_de_combat") and vol.en_vol_de_combat()
+	if vol == null:
+		return false
+	if vol.has_method("attaques_permises"):
+		return vol.attaques_permises()
+	return vol.has_method("en_vol_de_combat") and vol.en_vol_de_combat()
 
 
 func _physics_process(delta: float) -> void:
