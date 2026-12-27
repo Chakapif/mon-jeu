@@ -224,7 +224,7 @@ func _jouer(nom: String, depuis_le_debut := false) -> void:
 		return
 	var variete := _variete()
 	var fondu := float(variete.get("fondu", -1.0))
-	var recule := nom == anim_recul and nom != ""
+	var recule := nom == anim_recul and nom != "" and nom != anim_poursuite
 	var nouveau := lecteur.current_animation != complet
 	if depuis_le_debut:
 		lecteur.stop(true)  # la pose reste : le fondu part d'elle
