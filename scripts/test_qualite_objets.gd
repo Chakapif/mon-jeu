@@ -124,19 +124,22 @@ func _effet(cle: String) -> String:
 # Rien ne dépasse du panneau, qui ne touche ni la barre d'objets ni les sorts.
 func _verifier_la_place(hud: CanvasLayer) -> void:
 	var cadre: Rect2 = hud.panneau_profil.get_global_rect()
-	_verifier(cadre.encloses(hud.liste_equipement_profil.get_global_rect())
+	# La carte d'essai a seize emplacements, sur deux colonnes.
+	var liste: Control = hud.liste_equipement_profil if hud.panneau_equipement == null else hud.panneau_equipement
+	_verifier(cadre.encloses(liste.get_global_rect())
 		and cadre.encloses(hud.etiquette_stats_profil.get_global_rect())
 		and not cadre.intersects(hud._barre_objets.get_global_rect())
 		and not cadre.intersects(hud.barre_sorts.get_global_rect()),
 		"profil : tout tient dans le cadre (%d px de large, bas de la liste à %d sur %d)" % [
 			hud.etiquette_stats_profil.get_minimum_size().x,
-			hud.liste_equipement_profil.get_global_rect().end.y, cadre.end.y])
+			liste.get_global_rect().end.y, cadre.end.y])
 
 
 # Relit la ligne « Dégâts : ×2,6 +11    Armure : 24 (−48 % ...) », puis donne et
 # reçoit un vrai coup.
 func _verifier_les_totaux(scene: Node, capacite: String) -> void:
-	var ligne: String = scene.get_node("Hud").etiquette_stats_profil.text.get_slice("\n", 1)
+	var texte: String = scene.get_node("Hud").etiquette_stats_profil.text.replace("\n", "    ")
+	var ligne := texte.substr(texte.find("Dégâts"))
 	var lecture := RegEx.create_from_string(
 		"^Dégâts : (?:×([0-9,]+) )?\\+(\\d+)    Armure : (\\d+) \\(−(\\d+) % de dégâts reçus\\)$").search(ligne)
 	_verifier(lecture != null, "totaux : « %s »" % ligne)

@@ -191,6 +191,7 @@ func _physics_process(delta: float) -> void:
 	if _a_creer.is_empty() and _vivants.is_empty() and _retenues.is_empty():
 		var finie := numero
 		get_node("/root/Joueur").personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
+		get_node("/root/Debug").noter("vagues", "vague %d finie" % finie)
 		vague_finie.emit(finie)
 		if numero != finie:  # un abonné a arrêté ou relancé
 			return
@@ -211,6 +212,7 @@ func _creer_le_suivant() -> void:
 	var rapide: bool = _rapides.pop_front()
 	ennemi.position = lieu
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
@@ -265,9 +267,9 @@ func _ramener_les_perdus() -> void:
 	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
 	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
 		return
-	var donjon := get_tree().get_first_node_in_group("donjon_ouvert")
-	if donjon != null and donjon.porte(_joueur.global_position):
-		return
+	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:

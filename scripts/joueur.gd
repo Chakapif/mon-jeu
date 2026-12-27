@@ -37,6 +37,10 @@ const CASES_BARRE_OBJETS := 6
 signal barre_change
 var barre_objets: Array = _barre_lue([])
 
+## Les cadeaux de départ déjà donnés dans cette partie ("fournis", butin.json) :
+## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
+var cadeaux = []
+
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
@@ -53,13 +57,15 @@ func _process(delta: float) -> void:
 	attente_potion = maxf(attente_potion - delta, 0.0)
 
 
-## Équipe [param id_objet] dans [param emplacement]. L'objet doit être
-## présent dans l'inventaire : il en est retiré au profit de l'équipement.
+## Équipe [param id_objet] dans [param emplacement] ("anneau_2"), ou dans un
+## emplacement de cette sorte ("anneau" : le premier libre, sinon celui du moins
+## bon anneau). L'objet doit être présent dans l'inventaire : il en est retiré au
+## profit de l'équipement.
 ## Si l'emplacement contenait déjà un autre objet, celui-ci retourne
 ## d'abord dans l'inventaire (rien n'est jamais perdu).
 func equiper(emplacement: String, id_objet: String) -> bool:
-	if not Equipement.EMPLACEMENTS.has(emplacement):
-		push_warning("joueur.gd : emplacement inconnu '%s'" % emplacement)
+	emplacement = _emplacement_a_remplir(emplacement)
+	if emplacement == "":
 		return false
 
 	if personnage.equipement.obtenir(emplacement) == id_objet:
@@ -68,10 +74,29 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	if not inventaire.possede(id_objet, 1):
 		return false
 
-	desequiper(emplacement)
+	# D'un coup : entre les deux, la vie d'un anneau remplacé serait perdue.
+	var ancien := personnage.equipement.obtenir(emplacement)
 	personnage.equipement.equiper_objet(emplacement, id_objet)
+	if ancien != "":
+		inventaire.ajouter(ancien, 1)
+		_noter("retiré", ancien)
 	inventaire.retirer(id_objet, 1)
+	_noter("équipé", id_objet)
 	return true
+
+
+# "" si cette carte n'a pas d'emplacement pour ça.
+func _emplacement_a_remplir(sorte: String) -> String:
+	if Equipement.emplacements().has(sorte):
+		return sorte
+	var places := Equipement.emplacements_pour(sorte)
+	if places.is_empty():
+		push_warning("joueur.gd : emplacement inconnu '%s'" % sorte)
+		return ""
+	# Un emplacement vide a une force de 0 : il passe avant les autres.
+	var force := func(place: String) -> int: return Butin.force(personnage.equipement.obtenir(place))
+	return places.reduce(func(a: String, b: String) -> String:
+		return b if force.call(b) < force.call(a) else a)
 
 
 ## Déséquipe [param emplacement] et rend l'objet à l'inventaire.
@@ -81,29 +106,37 @@ func desequiper(emplacement: String) -> bool:
 	if id_objet == "":
 		return false
 	inventaire.ajouter(id_objet, 1)
+	_noter("retiré", id_objet)
 	return true
 
 
-## Le meilleur de ce qu'il a à cet emplacement, porté ou dans le sac : dégâts
-## d'une arme, armure du reste (butin.gd). 0 s'il n'a rien.
-func meilleure_force(emplacement: String) -> int:
-	var meilleure := Butin.force(personnage.equipement.obtenir(emplacement))
-	for cle: String in inventaire.vers_dictionnaire():
-		if Catalogue.obtenir_objet(cle).get("emplacement", "") == emplacement:
-			meilleure = maxi(meilleure, Butin.force(cle))
-	return meilleure
+## La force (butin.gd) qu'un objet de cette sorte doit dépasser pour lui servir :
+## celle du meilleur qu'il a, porté ou dans le sac. Avec deux emplacements (les
+## anneaux), celle du deuxième. 0 s'il lui en manque un.
+func meilleure_force(sorte: String) -> int:
+	var places := Equipement.emplacements_pour(sorte)
+	var forces: Array = places.map(func(place: String) -> int:
+		return Butin.force(personnage.equipement.obtenir(place)))
+	var sac := inventaire.vers_dictionnaire()
+	for cle: String in sac:
+		if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
+			for i in mini(sac[cle], places.size()):
+				forces.append(Butin.force(cle))
+	forces.sort()
+	return 0 if places.is_empty() else forces[-places.size()]
 
 
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
 ## et repart avec ce qu'a un joueur neuf. Or, consommables et quêtes restent.
 func perdre_l_equipement() -> void:
 	marchand.oublier_l_equipement()
-	for emplacement in Equipement.EMPLACEMENTS:
-		personnage.equipement.retirer_objet(emplacement)
+	for emplacement in personnage.equipement.vers_dictionnaire():
+		_noter("perdu", personnage.equipement.retirer_objet(emplacement))
 	var sac := inventaire.vers_dictionnaire()
 	for id_objet: String in sac:
 		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
 			inventaire.retirer(id_objet, sac[id_objet])
+			_noter("perdu", id_objet, sac[id_objet])
 	var neuf: Node = (get_script() as GDScript).new()
 	for emplacement: String in neuf.personnage.equipement.vers_dictionnaire():
 		personnage.equipement.equiper_objet(emplacement, neuf.personnage.equipement.obtenir(emplacement))
@@ -112,6 +145,23 @@ func perdre_l_equipement() -> void:
 		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
 			inventaire.ajouter(id_objet, depart[id_objet])
 	neuf.free()
+
+
+# Fichier de partie. Les exemplaires des tests, hors de l'arbre, n'y écrivent pas.
+func _noter(quoi: String, cle: String, quantite := 1) -> void:
+	if cle != "" and is_inside_tree():
+		get_node("/root/Debug").noter_objet(quoi, cle, quantite)
+
+
+## Écrit dans le fichier de partie tout ce qu'il a, juste avant qu'il le perde.
+func noter_tout_perdu() -> void:
+	for cle: String in personnage.equipement.vers_dictionnaire().values():
+		_noter("perdu", cle)
+	var sac := inventaire.vers_dictionnaire()
+	for cle: String in sac:
+		_noter("perdu", cle, sac[cle])
+	if inventaire.pieces > 0:
+		get_node("/root/Debug").noter("butin", "perdu : " + Butin.texte_monnaie(inventaire.pieces))
 
 
 ## Met [param cle] dans la case (""  la vide). Un objet n'y est qu'une fois : s'il
@@ -139,7 +189,7 @@ func oublier_equipements_perdus() -> void:
 		if cle == "" or inventaire.possede(cle):
 			continue
 		var emplacement := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
-		if emplacement != "" and personnage.equipement.obtenir(emplacement) != cle:
+		if emplacement != "" and not personnage.equipement.vers_dictionnaire().values().has(cle):
 			barre_objets[i] = ""
 			barre_change.emit()
 
@@ -167,7 +217,7 @@ func relire_donnees() -> void:
 
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
-	return {
+	var donnees := {
 		"personnage": personnage.vers_dictionnaire(),
 		"inventaire": inventaire.vers_dictionnaire(),
 		"pieces": inventaire.pieces,
@@ -176,6 +226,9 @@ func vers_dictionnaire() -> Dictionary:
 		"vague": vague,
 		"barre_objets": barre_objets.duplicate(),
 	}
+	if cadeaux != null:
+		donnees["cadeaux"] = cadeaux.duplicate()
+	return donnees
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -192,6 +245,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
 	oublier_equipements_perdus()
 	barre_change.emit()
+
+	var recus = donnees.get("cadeaux")
+	cadeaux = recus.duplicate() if recus is Array else null
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:

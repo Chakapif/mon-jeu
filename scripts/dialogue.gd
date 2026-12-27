@@ -247,7 +247,8 @@ func _afficher() -> void:
 
 
 func _sur_accepter() -> void:
-	_donnees_joueur().quetes.accepter(_quete)
+	if _donnees_joueur().quetes.accepter(_quete):
+		get_node("/root/Debug").noter("quete", "prise : %s" % Catalogue.obtenir_quete(_quete)["titre"])
 	_jouer_son("quete_acceptee")
 	_afficher()  # l'objectif est peut-être déjà atteint : on peut rendre aussitôt
 
@@ -275,6 +276,9 @@ func _rendre(choisi := "") -> bool:
 	var rendue: bool = joueur.quetes.rendre(_quete, joueur.personnage, joueur.inventaire, choisi)
 	if rendue:
 		_jouer_son("quete_rendue")
+		if choisi != "":
+			get_node("/root/Debug").noter_objet("reçu", choisi, 1,
+				"récompense de " + get_node("/root/Debug").id_de(_interlocuteur))
 	if est_ouvert():
 		_afficher()
 	return rendue

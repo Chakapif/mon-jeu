@@ -1,0 +1,113 @@
+extends Node3D
+## =============================================================================
+## batiment_ouvert.gd — Un bâtiment du château s'ouvre : on entre et on monte
+## =============================================================================
+## Base commune du donjon (donjon_ouvert.gd) et de la tour de guet
+## (tour_ouverte.gd). La scène est posée par main.gd sous le bâtiment, dont le
+## modèle KayKit est plein ou creux mais sans entrée : on le perce au chargement,
+## la scène apporte murs, escalier, lumières et collisions. chateau.tscn ne
+## change pas.
+##
+## Repère : celui du bâtiment. Ce qui est sous Salle n'est dessiné que de près.
+##
+## Les ennemis n'entrent pas : la carte des chemins est lue avant l'ouverture,
+## comme pour les îles volantes (iles_volantes.gd), et porte() les fait renoncer.
+
+const Decoupe := preload("res://scripts/decoupe_maillage.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+
+## Rotation du bâtiment entier.
+@export var orientation_degres := 0.0
+## Ce qu'on retire du modèle.
+@export var ouvertures: Array[AABB] = []
+## Ce qui se voit mais n'arrête personne (dalles du chemin).
+@export var sans_collision: Array[AABB] = []
+## Collisions de chateau.tscn qui restent (un socle plein sert de sol).
+@export var collisions_gardees: Array[String] = []
+## Au-delà de cette distance, l'intérieur n'est plus dessiné (m).
+@export var distance_interieur := 70.0
+
+## Vrai quand on peut entrer.
+var ouvert := false
+
+var _calques := {}  # corps de la scène -> son calque, rendu une fois ouvert
+
+@onready var _batiment: StaticBody3D = get_parent()
+
+
+func _ready() -> void:
+	add_to_group("batiments_ouverts")
+	_batiment.rotation_degrees.y = orientation_degres
+	_amenager()
+	_percer(_batiment.get_node("Mesh"), _volumes())
+	for piece: GeometryInstance3D in $Salle.find_children("*", "GeometryInstance3D", true, false):
+		piece.visibility_range_end = distance_interieur
+	# Le dragon mène le joueur au premier nœud de ce groupe : celui des îles.
+	for zone in find_children("*", "Area3D"):
+		zone.remove_from_group(&"tremplin")
+	for corps: StaticBody3D in find_children("*", "StaticBody3D", true, false):
+		_calques[corps] = corps.collision_layer
+		corps.collision_layer = 0
+	# Elle lit les collisions dès son arrivée ; les nôtres changent juste après.
+	Navigation.pour(self)
+	_changer_les_collisions.call_deferred()
+
+
+## Vrai si ce point est dans le bâtiment ou sur son toit : les ennemis n'y vont
+## pas et rentrent chez eux (ennemi.gd, vagues.gd).
+func porte(_point: Vector3) -> bool:
+	return false
+
+
+# Ce qui est propre à ce bâtiment, avant de le percer.
+func _amenager() -> void:
+	pass
+
+
+# Ce qu'on retire du modèle, dans le repère du bâtiment (decoupe_maillage.gd).
+func _volumes() -> Array[Array]:
+	return _boites(ouvertures)
+
+
+func _boites(liste: Array[AABB]) -> Array[Array]:
+	var volumes: Array[Array] = []
+	for ici in liste:
+		volumes.append(Decoupe.boite(ici))
+	return volumes
+
+
+# [param volumes] : dans le repère du bâtiment, ou du modèle si [param au_batiment]
+# est faux.
+func _percer(modele: Node3D, volumes: Array[Array], au_batiment := true) -> void:
+	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		var vers := (_batiment.global_transform.affine_inverse() * maille.global_transform).affine_inverse()
+		maille.mesh = Decoupe.retirer(maille.mesh, _deplacer(volumes, vers) if au_batiment else volumes)
+
+
+func _deplacer(volumes: Array[Array], vers: Transform3D) -> Array[Array]:
+	var ici: Array[Array] = []
+	for plans in volumes:
+		ici.append(plans.map(func(plan: Plane) -> Plane: return vers * plan))
+	return ici
+
+
+# Les blocs pleins du bâtiment laissent la place à la coque percée : ce que l'on
+# voit est ce que l'on touche, créneaux et terrasse compris.
+func _changer_les_collisions() -> void:
+	for forme: CollisionShape3D in _batiment.find_children("*", "CollisionShape3D", false, false):
+		forme.disabled = String(forme.name) not in collisions_gardees
+	for maille: MeshInstance3D in _batiment.get_node("Mesh").find_children("*", "MeshInstance3D", true, false):
+		# Agrandir une forme de collision est déconseillé : ses points le sont ici.
+		var vers := _batiment.global_transform.affine_inverse() * maille.global_transform
+		var solide := maille.mesh
+		if not sans_collision.is_empty():
+			solide = Decoupe.retirer(solide, _deplacer(_boites(sans_collision), vers.affine_inverse()))
+		var forme := ConcavePolygonShape3D.new()
+		forme.set_faces(vers * solide.get_faces())
+		var coque := CollisionShape3D.new()
+		coque.name = "CollisionCoque"
+		coque.shape = forme
+		_batiment.add_child(coque)
+	for corps: StaticBody3D in _calques:
+		corps.collision_layer = _calques[corps]
+	ouvert = true
