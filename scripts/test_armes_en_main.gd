@@ -22,6 +22,7 @@ func _lancer() -> void:
 	await _ouvrir("res://scenes/essai.tscn")
 	await _tester_bucheron()
 	await _tester_hache()
+	await _tester_arme_calme()
 	await _tester_arbaletrier()
 	await _tester_autres_squelettes()
 	_scene.free()
@@ -214,6 +215,72 @@ func _tester_hache() -> void:
 	_verifier(lame.dot(sens) > 0.7, "coup en diagonale : la lame mène (%.2f)" % lame.dot(sens))
 	_donnees.desequiper("arme")
 	(_joueur.get_node("ArbreAnimation") as AnimationTree).active = true
+
+
+# Sans combat, l'arc et l'arbalète restent bas, à l'arrêt comme en courant. La
+# visée ne vient qu'avec un tir, puis redescend.
+func _tester_arme_calme() -> void:
+	print("\n-- Arc et arbalète, sans combat --")
+	var combat: Node = _joueur.get_node("CombatJoueur")
+	var duree := float(_animations()["chevalier"].get("duree_visee", 3.0))
+	for arme: String in ["arbalete", "arc"]:
+		if not _donnees.inventaire.possede(arme):
+			_donnees.inventaire.ajouter(arme)
+		_donnees.equiper("arme", arme)
+		_joueur.get_node("Ciblage").perdre()
+		await _images(60)
+		_verifier_calme(arme + ", 15 s immobile", await _observer(15 * 60), 0.1)
+		Input.action_press("avancer")
+		await _images(20)
+		_verifier_calme(arme + ", en courant", await _observer(40), 0.4)
+		Input.action_release("avancer")
+		await _images(30)
+		combat._jouer(Catalogue.obtenir_objet(arme)["tenue"]["tir"], 0.6)  # comme un tir automatique
+		await _images(90)
+		var visee := await _observer(10)
+		_verifier(visee["mains"][0] > 0.9 and (arme == "arc" or visee["canon"].z > 0.9),
+			"%s, après un tir : en joue (mains à %.2f m)" % [arme, visee["mains"][0]])
+		await _images(ceili(duree * 60.0))
+		_verifier_calme("%s, %d s après le tir" % [arme, ceili(duree) + 1], await _observer(60), 0.1)
+	_donnees.desequiper("arme")
+
+
+func _verifier_calme(quand: String, vu: Dictionary, jeu: float) -> void:
+	var mains: Array = vu["mains"]
+	_verifier(vu["clips"].is_empty(), "%s : ni visée ni tir %s" % [quand, vu["clips"].keys()])
+	_verifier(mains[1] < 0.8 and mains[1] - mains[0] < jeu,
+		"%s : arme basse et calme (mains de %.2f à %.2f m)" % [quand, mains[0], mains[1]])
+	if quand.begins_with("arbalete"):
+		_verifier(vu["canon"].y < -0.4, "%s : canon vers le sol %s" % [quand, vu["canon"]])
+
+
+# Ce que montre le héros pendant [param images] images : les clips de visée ou
+# de tir qui se voient, la hauteur de la main qui tient l'arme (au plus bas, au
+# plus haut) et le canon au plus haut.
+func _observer(images: int) -> Dictionary:
+	var arbre: AnimationTree = _joueur.get_node("ArbreAnimation")
+	var noeuds := arbre.tree_root as AnimationNodeBlendTree
+	var arme: Node3D = _squelette(_joueur).get_node("Equipement_arme").get_child(0)
+	var vu := {"clips": {}, "mains": [INF, -INF], "canon": Vector3.DOWN}
+	for i in images:
+		await physics_frame
+		var montres := ["repos"]
+		for nom in ["tenue", "visee"]:
+			var part = arbre.get("parameters/%s/blend_amount" % nom)
+			if part != null and part > 0.0:
+				montres.append("clip_" + nom)
+		for nom in ["action", "repos_varie"]:
+			if arbre.get("parameters/%s/active" % nom):
+				montres.append("clip_" + nom)
+		for nom: String in montres:
+			var clip: String = noeuds.get_node(nom).animation
+			if clip.contains("Aiming") or clip.contains("Shoot") or clip.contains("Release"):
+				vu["clips"][clip] = true
+		var repere := _repere(arme)
+		vu["mains"] = [minf(vu["mains"][0], repere.origin.y), maxf(vu["mains"][1], repere.origin.y)]
+		if repere.basis.z.y > vu["canon"].y:
+			vu["canon"] = repere.basis.z
+	return vu
 
 
 func _ennemi(id: String) -> Node3D:

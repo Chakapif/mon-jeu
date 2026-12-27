@@ -118,7 +118,8 @@ func _installer_modele() -> void:
 # Le clip qui tient son arme en joue, "" pour une arme tenue au bout du bras.
 func _visee() -> String:
 	for objet: Dictionary in donnees["equipement"]:
-		var clip := str(ArmeEnMain.tenue(_fiche(objet)).get("haut", ""))
+		var tenue := ArmeEnMain.tenue(_fiche(objet))
+		var clip := str(tenue.get("visee", tenue.get("haut", "")))
 		if clip != "":
 			return clip
 	return ""
