@@ -44,7 +44,7 @@ func _lancer() -> void:
 		"données communes : ni bois ni hauteur d'abandon")
 	var avant := _sort_du_joueur()
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
-	_verifier(Catalogue.obtenir_capacite("foudre")["portee"] == 20.0, "carte d'essai : foudre à 20 m")
+	_verifier(Catalogue.obtenir_capacite("foudre")["portee"] == 40.0, "carte d'essai : foudre à 40 m")
 	_verifier(_sort_du_joueur() != avant, "les capacités du joueur sont relues")
 	_verifier(Catalogue.systeme_actif("bois") and Catalogue.reglage("hauteur_abandon") == 5.0,
 		"carte d'essai : bois allumé, abandon à 5 m")
