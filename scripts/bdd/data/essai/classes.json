@@ -1,6 +1,6 @@
 [
 	{ "id": "mj", "mana": 3000,
-	  "capacites": ["coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
-	  "barre": ["coup_puissant", "", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+	  "capacites": ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+	  "barre": ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
 	  "remplacements": { "coup_rapide": "coup_puissant" } }
 ]
