@@ -32,14 +32,14 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 
 | Touche ou souris | Effet |
 |---|---|
-| W / S | avancer / reculer |
+| W / S | avancer dans la direction du héros / reculer sans se retourner, un peu moins vite |
 | Q / E | pas de côté à gauche / à droite |
-| A / D | tourner le héros (pas de côté avec le clic droit maintenu) |
+| A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas de côté |
 | Maj maintenue | marcher |
 | Espace | sauter |
 | Molette | zoomer |
-| Clic gauche maintenu | tourner la caméra autour du héros |
-| Clic droit maintenu | tourner le héros avec la caméra |
+| Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
+| Clic droit maintenu | tourner la caméra et le héros ensemble |
 | Les deux boutons maintenus | avancer |
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
@@ -51,6 +51,8 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | B / C / J / M | sac / profil / journal de quête / carte |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible |
 | F9 | couper ou remettre le son |
+
+La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
 Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
 
