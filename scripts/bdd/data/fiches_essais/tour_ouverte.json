@@ -9,6 +9,7 @@
 		26
 	],
 	"comment": "F devant la porte, entrer, prendre l'escalier par la droite. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.",
+	"trace": "\\[porte\\] ouverte : Tour",
 	"reglages": [
 		{
 			"nom": "Ouverture de la porte (degrés)",

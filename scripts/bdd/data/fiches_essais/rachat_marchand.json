@@ -5,6 +5,7 @@
 	"ou": "Chez n'importe quel marchand de la carte d'essai.",
 	"lieu": null,
 	"comment": "Vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne dans la colonne « Rachat ».",
+	"trace": "\\[marchand\\] racheté",
 	"reglages": [
 		{"nom": "Objets gardés", "fichier": "scripts/bdd/data/marchand.json", "cle": "rachats_max"}
 	],

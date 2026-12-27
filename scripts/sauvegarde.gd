@@ -569,6 +569,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
+		get_node("/root/Debug").annoncer_soin(joueur.personnage, "retour après la mort")
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 

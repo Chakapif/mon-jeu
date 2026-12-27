@@ -1,12 +1,13 @@
 # Outils de debug — contrat du bootstrap
 
 Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
-et ses six modules :
+et ses sept modules :
 
 - `scripts/debug_log.gd` — journalisation
 - `scripts/debug_historique.gd` — une fiche par ennemi, avec son histoire
 - `scripts/debug_ennemis.gd` — qui apparaît, qui meurt
 - `scripts/debug_deplacements.gd` — où ils vont, où ils se coincent
+- `scripts/debug_combat.gd` — chaque coup, chaque point de vie
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
@@ -21,7 +22,7 @@ fichier, pas de `static` qui s'exécute à l'import) — tout doit passer par
 
 ## Comment `Debug` charge un module
 
-Pour chaque module, dans l'ordre : journalisation, ennemis et déplacements, puis banc d'essai (si
+Pour chaque module, dans l'ordre : journalisation, combats, ennemis et déplacements, puis banc d'essai (si
 `--bench`), puis pilotage (si `--agent-port=` ou `--scenario=`) :
 
 1. `ResourceLoader.exists(chemin)` — si faux, le module est signalé absent
@@ -37,6 +38,7 @@ Pour chaque module, dans l'ordre : journalisation, ennemis et déplacements, pui
 4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
    - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
    - `debug_historique.gd` → nœud nommé `DebugHistorique`, clé `"historique"`
+   - `debug_combat.gd` → nœud nommé `DebugCombat`, clé `"combat"`
    - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
    - `debug_deplacements.gd` → nœud nommé `DebugDeplacements`, clé `"deplacements"`
    - `bench.gd` → nœud nommé `DebugBench`, clé `"bench"`
@@ -219,12 +221,18 @@ l'appeler une fois le mouvement fait.
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
-| `[ennemi]` | apparu (vie, arme, position, d'où il vient), coincé, dégagé, mort (position, ce qui l'a tué) |
-| `[butin]` | ramassé (sur qui ou au sol, où), reçu, coupé (bois), bu, équipé, retiré, jeté (où), rangé et repris (coffre personnel), perdu |
+| `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, mort (position, ce qui l'a tué) |
+| `[butin]` | ramassé (sur qui ou au sol, où), reçu, coupé (bois), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
-| `[combat]` | mort du joueur (et le détail des combats) |
+| `[combat]` | mort du joueur, écran noir et retour, avec le nombre d'objets du sac et du coffre personnel ; sorts du joueur, attaques des boss |
+| `[sorts]` | rangé dans la barre, de quelle case à quelle case |
+| `[barre]` | objet posé dans la barre d'objets, ou utilisé depuis elle |
+| `[cible]` | choisie avec Tab ou au clic gauche, à quelle distance |
+| `[vol]` | décollage, fin du vol |
+| `[porte]` | ouverte, refermée |
+| `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
 
 ### Un seul identifiant pour suivre un ennemi
@@ -336,6 +344,63 @@ Test : `scripts/test_historique_mobs.gd`.
 
 Les objets ont aussi leur fiche, avec ou sans `--debug` : voir « Un numéro par
 objet » dans [`README_donnees.md`](./README_donnees.md).
+
+## Les combats : chaque coup, chaque point de vie
+
+`debug_combat.gd` écrit `combat_<date>.jsonl` à côté du fichier de partie, à la même
+horloge. Un évènement par ligne, un seul fichier par partie (jamais coupé) ; les dix
+dernières parties sont gardées.
+
+```
+{"t":1.2,"quoi":"carte","nom":"essai","combat_fini_apres_s":5.0}
+{"t":12.35,"quoi":"coup","de":"squelette_hache#42","a":"joueur","avec":"coup","brut":120,"pris":85,"vie":915,"max":1000}
+{"t":12.9,"quoi":"coup","de":"joueur","a":"squelette_hache#42","avec":"boule_de_feu","brut":60,"pris":60,"vie":15,"max":75}
+{"t":14.1,"quoi":"vie","a":"joueur","par":"potion_vie","change":85,"vie":1000,"max":1000}
+```
+
+- `brut` : le coup avant l'armure. `pris` : la vie vraiment perdue. L'écart est l'armure,
+  ou ce qui dépassait la vie qui restait (`"mortel":true`).
+- `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`,
+  `déjà mort`, `intouchable`, `mannequin` qui ne perd jamais de vie).
+- `vie` : tout ce qui n'est pas un coup (potion, repos, niveau, équipement, retour après la
+  mort...). Le repos tient en une ligne toutes les 5 s, `depuis` dit son début.
+- Pour un même personnage, `vie` vaut toujours la précédente, moins `pris`, ou plus
+  `change`. La vie se lit à un seul endroit (`Personnage.pv_change`) : un coup que personne
+  n'annonce est noté quand même, avec `origine inconnue`.
+- En combat : du premier coup donné ou reçu jusqu'à `combat_fini_apres_s` secondes après le
+  dernier (`data/reglages.json`).
+
+Un nouvel ennemi annonce son attaque juste avant de blesser, une potion juste avant de
+soigner :
+
+```gdscript
+get_node("/root/Debug").annoncer_attaque(self, "griffe")         # le nom des données
+get_node("/root/Debug").annoncer_soin(personnage, "potion_vie")
+```
+
+```
+python3 outils/lire_partie.py combat <partie.log ou dossier>            # le résumé
+python3 outils/lire_partie.py combat <partie.log ou dossier> --lignes   # chaque coup
+```
+
+Test : `scripts/test_journal_combat.gd`.
+
+## Ce que le joueur a essayé
+
+Chaque fiche d'essai peut dire l'évènement qui prouve qu'on s'en est servi, dans son champ
+`trace` : une expression cherchée dans les lignes du fichier de partie
+(`[sorts] rangé...`) et du journal de combat (`squelette#3 -> joueur : coup 120...`), carte
+d'essai seulement. Sans ce champ, la fiche est citée à part.
+
+En jeu, `Debug.ligne_notee` donne chaque ligne au moment où elle s'écrit
+(`[sorts] rangé...`, `[DEGATS] squelette#3 -> joueur : coup 120...`), sans les touches, les
+contacts ni les images par seconde. La liste d'essais à l'écran s'y branche et note ce qui
+se coche, au clic ou tout seul : `[essai] coché : <id>, au clic, fiche <fiche>, à 18:02:11`.
+Une ligne `[essai]` ne sert jamais de trace.
+
+```
+python3 outils/lire_partie.py essais <partie.log ou dossier>
+```
 
 ## Terminal de test (`--terminal`)
 

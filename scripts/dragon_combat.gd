@@ -208,6 +208,7 @@ func _combattre(delta: float) -> void:
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_sans_coup += delta
 	if not sans_soin and pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
+		get_node("/root/Debug").annoncer_soin(cible.personnage, "retour au calme")
 		cible.personnage.definir_pv(pv_max)
 		_vols = 0
 		_pv_vus = pv_max
@@ -233,6 +234,7 @@ func reprendre_vie(pv := -1, vols := 0) -> void:
 	_regler_la_vie()
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_pv_vus = pv_max if pv < 0 else clampi(pv, 1, pv_max)
+	get_node("/root/Debug").annoncer_soin(cible.personnage, "vie reprise")
 	cible.personnage.definir_pv(_pv_vus)
 	_vols = vols
 	_sans_coup = 0.0
@@ -533,6 +535,7 @@ func _regler_la_vie() -> void:
 	if voulue == ancienne:
 		return
 	var reste := roundi(float(cible.personnage.obtenir_pv()) * voulue / ancienne)
+	get_node("/root/Debug").annoncer_soin(cible.personnage, "niveau du joueur")
 	cible.personnage.definir_pv_max(voulue)
 	cible.personnage.definir_pv(reste)
 	_pv_vus = reste
@@ -542,17 +545,17 @@ func _regler_la_vie() -> void:
 
 # --- Journal ----------------------------------------------------------------
 
-# Une ligne « [combat] » : avec sa vie et où est le joueur.
-# L'histoire du dragon (debug_historique.gd).
-func _raconter_l_annonce(genre: String) -> void:
-	get_node("/root/Debug").raconter(cible, "annonce : " + genre)
-
-
 ## Aussi appelé par dragon_attaques.gd, dont le feu ne connaît pas la cible.
 func annoncer_attaque(genre: String) -> void:
 	get_node("/root/Debug").annoncer_attaque(cible, genre)
 
 
+# L'histoire du dragon (debug_historique.gd).
+func _raconter_l_annonce(genre: String) -> void:
+	get_node("/root/Debug").raconter(cible, "annonce : " + genre)
+
+
+# Une ligne « [combat] » : avec sa vie et où est le joueur.
 func _noter(quoi: String) -> void:
 	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [get_node("/root/Debug").id_de(cible), quoi,
 			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),
