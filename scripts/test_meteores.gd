@@ -190,6 +190,10 @@ func _annoncer() -> void:
 
 
 func _remettre() -> void:
+	# Après une mort, la remise à neuf attend l'écran noir.
+	var retour := get_first_node_in_group("retour_au_spawn")
+	while retour != null and retour.en_cours():
+		await physics_frame
 	_salve.annuler()
 	_boss.global_position = ARENE
 	_boss.etat = _boss.Etat.ATTAQUE
