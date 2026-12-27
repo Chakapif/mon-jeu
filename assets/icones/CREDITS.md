@@ -4,7 +4,7 @@ Icônes de [game-icons.net](https://game-icons.net), sous licence
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) : chaque auteur doit être cité,
 y compris dans le jeu distribué.
 
-**Icons made by Lorc, Delapouite, Faithtoken, Willdabeast and Carl Olsen.**
+**Icons made by Lorc, Delapouite, Faithtoken, Willdabeast, Carl Olsen, Sbed and Skoll.**
 
 Modification apportée : le carré noir de fond a été retiré (dessin blanc sur fond transparent).
 
@@ -47,3 +47,20 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `capacites/lancer_poignards.svg` | [daggers](https://game-icons.net/1x1/lorc/daggers.html) | Lorc |
 | `capacites/boule_de_feu.svg` | [fireball](https://game-icons.net/1x1/lorc/fireball.html) | Lorc |
 | `capacites/foudre.svg` | [lightning-storm](https://game-icons.net/1x1/lorc/lightning-storm.html) | Lorc |
+| `ameliorations/vie.svg` | [health-normal](https://game-icons.net/1x1/sbed/health-normal.html) | Sbed |
+| `ameliorations/coeur.svg` | [hearts](https://game-icons.net/1x1/skoll/hearts.html) | Skoll |
+| `ameliorations/vitesse.svg` | [run](https://game-icons.net/1x1/lorc/run.html) | Lorc |
+| `ameliorations/double_saut.svg` | [jump-across](https://game-icons.net/1x1/delapouite/jump-across.html) | Delapouite |
+| `ameliorations/hauteur_saut.svg` | [feathered-wing](https://game-icons.net/1x1/lorc/feathered-wing.html) | Lorc |
+| `ameliorations/degats_arme.svg` | [sword-clash](https://game-icons.net/1x1/lorc/sword-clash.html) | Lorc |
+| `ameliorations/portee_arme.svg` | [sword-spin](https://game-icons.net/1x1/lorc/sword-spin.html) | Lorc |
+| `ameliorations/cadence_arme.svg` | [spinning-blades](https://game-icons.net/1x1/lorc/spinning-blades.html) | Lorc |
+| `ameliorations/degats_puissant.svg` | [hammer-drop](https://game-icons.net/1x1/lorc/hammer-drop.html) | Lorc |
+| `ameliorations/charge_puissant.svg` | [hourglass](https://game-icons.net/1x1/lorc/hourglass.html) | Lorc |
+| `ameliorations/poignards.svg` | [thrown-daggers](https://game-icons.net/1x1/lorc/thrown-daggers.html) | Lorc |
+| `ameliorations/esquive.svg` | [dodging](https://game-icons.net/1x1/lorc/dodging.html) | Lorc |
+| `ameliorations/souffle.svg` | [lungs](https://game-icons.net/1x1/delapouite/lungs.html) | Delapouite |
+| `ameliorations/blocage.svg` | [checked-shield](https://game-icons.net/1x1/lorc/checked-shield.html) | Lorc |
+| `ameliorations/recharge_bouclier.svg` | [shield-bash](https://game-icons.net/1x1/delapouite/shield-bash.html) | Delapouite |
+| `ameliorations/duree_ulti.svg` | [giant](https://game-icons.net/1x1/delapouite/giant.html) | Delapouite |
+| `ameliorations/charge_ulti.svg` | [death-skull](https://game-icons.net/1x1/sbed/death-skull.html) | Sbed |
