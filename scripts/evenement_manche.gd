@@ -198,6 +198,7 @@ func signaler_mort(nom: String) -> void:
 func _process(delta: float) -> void:
 	if memoire != null:
 		_suivre_le_dragon()
+		_suivre_les_gardiens()
 	if memoire == null or _en_cours or not est_la_manche():
 		return
 	_avancer_le_cycle()
@@ -1035,6 +1036,15 @@ func _suivre_le_dragon() -> void:
 	elif gardee.size() != 2 or int(gardee[0]) != actuelle[0] or int(gardee[1]) != actuelle[1]:
 		memoire.etat["vie_dragon"] = actuelle
 		memoire.enregistrer()
+
+
+## Le sorcier n'appelle de monstres sur les îles que tant qu'il faut y monter :
+## pendant l'évènement, le dragon volant encore en vie. Les îles, elles, restent.
+func _suivre_les_gardiens() -> void:
+	var iles := _acteur(_cycle().get("iles", "iles"))
+	var gardiens := iles.get_node_or_null("Gardiens") if iles != null else null
+	if gardiens != null:
+		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
 
 
 ## Le tremplin des îles donne le vol de combat pendant l'évènement seulement, et

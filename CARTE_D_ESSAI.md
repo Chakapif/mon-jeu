@@ -282,7 +282,7 @@ La mort coûte l'équipement porté et celui du sac ; l'or, les potions et les q
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
 
-Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont.
+Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le battre ouvre le pont. Une fois la manche gagnée, plus aucun monstre ne vient et les ponts restent ouverts.
 
 - **Où** : Sur les îles volantes.
 - **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île.

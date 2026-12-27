@@ -40,7 +40,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
 - [ ] Carte d'essai : mort : retour au niveau 1 sans équipement, trop dur ?
-- [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ?
+- [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? Plus aucun monstre une fois le dragon volant vaincu ?
 - [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
