@@ -116,6 +116,7 @@ static func _maillage(boss: Node3D, lignes: Array[PackedVector3Array], couleur: 
 	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var zone := MeshInstance3D.new()
 	zone.name = "ZoneBoss"
+	zone.add_to_group("annonce_sol")
 	zone.mesh = outil.commit()
 	zone.material_override = matiere
 	zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -217,6 +218,7 @@ static func lisere(boss: Node3D, points: PackedVector3Array, hauteur: float,
 	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var bord := MeshInstance3D.new()
 	bord.name = "Lisere"
+	bord.add_to_group("annonce_sol")
 	bord.mesh = outil.commit()
 	bord.material_override = matiere
 	bord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

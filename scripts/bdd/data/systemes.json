@@ -10,5 +10,6 @@
 	"ciblage_tab": false,
 	"mort_animee": false,
 	"animations_vivantes": false,
+	"impact": false,
 	"eclats_os": false
 }

@@ -7,5 +7,6 @@
 	"ciblage_tab": true,
 	"mort_animee": true,
 	"animations_vivantes": true,
+	"impact": true,
 	"eclats_os": true
 }

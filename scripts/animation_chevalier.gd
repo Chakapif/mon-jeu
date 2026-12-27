@@ -25,6 +25,8 @@ var reglages: Dictionary
 var frappes: Dictionary
 ## Vitesse vue par le chevalier : x vers sa droite, y vers l'avant (m/s).
 var allure := Vector2.ZERO
+## Secondes pendant lesquelles la pose reste figée (impact_joueur.gd).
+var gel := 0.0
 
 var _allures: Dictionary    # vitesse au sol de chaque clip (m/s)
 var _lecteur: AnimationPlayer
@@ -134,6 +136,8 @@ func _construire() -> void:
 	anim_player = get_path_to(_lecteur)
 	tree_root = arbre
 	process_priority = 1  # après l'AnimationPlayer : c'est sa pose qu'on recouvre
+	# C'est _process qui fait avancer l'arbre : il peut ainsi le figer.
+	callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	active = true
 	_combat = _joueur.get_node("CombatJoueur")
 	_combat.capacite_lancee.connect(_sur_capacite)
@@ -217,6 +221,11 @@ func _process(delta: float) -> void:
 		return
 	var garde: bool = _combat.has_method("bouclier_leve") and _combat.bouclier_leve()
 	set("parameters/garde/blend_amount", 1.0 if garde else 0.0)
+	# Arrêt sur image au coup : la pose seule se fige, le jeu continue.
+	if gel > 0.0:
+		gel -= delta
+		advance(0.0)
+		return
 	var v := _joueur.velocity
 	var avant := _chevalier.global_basis.z.normalized()
 	var droite := -_chevalier.global_basis.x.normalized()
@@ -251,6 +260,7 @@ func _process(delta: float) -> void:
 		if _immobile >= float(reglages["attente_repos_varie"]):
 			_immobile = 0.0
 			_demander("repos_varie", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	advance(delta)
 
 
 # Choisit les clips et leur vitesse d'après la vitesse réelle : les pieds ne
