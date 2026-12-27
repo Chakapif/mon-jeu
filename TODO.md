@@ -59,7 +59,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : vent en vol : à écouter
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
-- [ ] Carte d'essai : `F3` en plein combat, et la molette dans les messages du terminal
+- [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
 - [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
 - [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
