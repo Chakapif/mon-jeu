@@ -134,8 +134,7 @@ func _tester_carte_essai() -> void:
 	# Un clic sur une case de la barre lance le sort et garde la cible.
 	var case: Control = _scene.get_node("Hud").emplacements_sorts[2]
 	mana = stats.mana_courante
-	await _cliquer(case.get_global_rect().get_center())
-	await _images(40)
+	await _cliquer(case.get_global_rect().get_center())  # lu aussitôt : la mana remonte vite
 	_verifier(stats.mana_courante < mana and _ciblage.cible_actuelle() == ennemi,
 		"clic sur la case 3 de la barre : le sort part (mana %d -> %d), la cible reste" % [mana, stats.mana_courante])
 
