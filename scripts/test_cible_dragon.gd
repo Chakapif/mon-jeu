@@ -111,13 +111,25 @@ func _sorts() -> void:
 			continue
 		tirs += 1
 		hauteur = maxf(hauteur, haut)
-		# Jusqu'au bout : l'incantation, puis tout le trajet de la boule.
+		var au_lancement: float = cible.distance_reelle(_joueur.global_position)
+		var au_depart := -1.0  # reste à -1 si l'incantation est annulée
+		while _combat.incante():
+			au_depart = cible.distance_reelle(_joueur.global_position)
+			await _attendre(0.05)
+		if _combat.recharge_restante("boule_de_feu") == 0.0:
+			au_depart = -1.0
+		# Jusqu'au bout : tout le trajet de la boule.
 		for image in 150:
 			await _attendre(0.1)
 			if image > 30 and get_nodes_in_group("projectiles_joueur").is_empty():
 				break
+		var issue := "annulé"
 		if cible.personnage.obtenir_pv() < avant:
 			touches += 1
+			issue = "touché"
+		elif au_depart >= 0.0:
+			issue = "perdu en route"
+		print("tir %d : %.0f m au lancement, %.0f m au départ, %s" % [tirs, au_lancement, au_depart, issue])
 	_verifier(tirs > 0 and touches >= tirs * 0.9,
 			"tirs sur le dragon en vol : %d touchés sur %d (jusqu'à %.0f m de haut, portée %.0f m)"
 			% [touches, tirs, hauteur, portee])
