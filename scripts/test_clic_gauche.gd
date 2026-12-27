@@ -86,6 +86,26 @@ func _glisser(ou: Vector2, pixels: float) -> void:
 	await _bouton(MOUSE_BUTTON_LEFT, false, ou)
 
 
+## Pose l'ennemi à [param distance] m, sur le sol et en vue, caméra tournée vers lui.
+func _placer_au_loin(ennemi: Node3D, distance: float) -> bool:
+	var pivot: Node3D = _joueur.get_node("CameraPivot")
+	for i in 24:
+		var direction := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 24.0)
+		var point := _joueur.global_position + direction * distance
+		var rayon := PhysicsRayQueryParameters3D.create(
+			Vector3(point.x, 60.0, point.z), Vector3(point.x, -30.0, point.z), 1)
+		var sol := root.world_3d.direct_space_state.intersect_ray(rayon)
+		if sol.is_empty():
+			continue
+		ennemi.global_position = sol.position
+		pivot.rotation.y = atan2(-direction.x, -direction.z)
+		pivot.aligner_le_heros()
+		await _images(10)
+		if _ciblage.ennemi_sous(_sur(ennemi)) == ennemi:
+			return true
+	return false
+
+
 func _tester_carte_essai() -> void:
 	var ennemi := await _charger("res://scenes/essai.tscn")
 	var stats = _joueur.get_node("CombatJoueur").stats
@@ -108,6 +128,7 @@ func _tester_carte_essai() -> void:
 		await physics_frame
 		ennemi.global_position.x += 7.0 / 60.0
 	await _bouton(MOUSE_BUTTON_LEFT, false, sur)
+	await _images(3)  # parti d'une image physique : laisser l'évènement arriver
 	_verifier(_ciblage.cible_actuelle() == ennemi, "clic sur un ennemi en mouvement (%.2f m parcourus) : cible" % ennemi.global_position.distance_to(depart))
 
 	# Un clic sur une case de la barre lance le sort et garde la cible.
@@ -131,11 +152,12 @@ func _tester_carte_essai() -> void:
 
 	# Loin : à la limite de la portée du ciblage.
 	_ciblage.perdre()
-	ennemi.global_position = _joueur.global_position + Vector3(0, 0, -39.5)
-	await _images(5)
+	var trouve := await _placer_au_loin(ennemi, 39.0)
+	_verifier(trouve, "une ligne dégagée de 39 m existe")
 	await _cliquer(_sur(ennemi))
 	await _images(3)
-	_verifier(_ciblage.cible_actuelle() == ennemi, "clic sur un ennemi à 39,5 m : cible")
+	_verifier(_ciblage.cible_actuelle() == ennemi, "clic sur un ennemi à %.1f m : cible" % _joueur.global_position.distance_to(ennemi.global_position))
+	pivot.rotation.y = 0.0
 
 	# Un PNJ amical n'est pas une cible et n'enlève pas celle qu'on a.
 	var pnj: Node3D = _scene.get_node("Pnjs/Maelle")
