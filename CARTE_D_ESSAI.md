@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler au clic gauche | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Pointeur de la souris | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
@@ -230,6 +231,20 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Pointeur de la souris
+
+**État** : jouable (suivi : [#241](https://github.com/Chakapif/mon-jeu/issues/241))
+
+Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une main ouverte sur un corps à fouiller.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Bouger la souris, passer sur un squelette, puis sur son corps.
+- **Pour le mettre dans le jeu** : Mettre "curseur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (pixels, pour une fenêtre de 720 de haut) | 36 | 36 | `scripts/bdd/data/curseurs.json` |
 
 ## Dragon vert toujours ciblable
 
