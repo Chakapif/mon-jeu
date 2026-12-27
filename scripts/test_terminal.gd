@@ -6,6 +6,15 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Terminal := preload("res://scripts/terminal_test.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
+# Les erreurs du moteur ne font échouer un test que si on les relève.
+class Erreurs extends Logger:
+	var vues: Array = []
+
+	func _log_error(_fonction: String, fichier: String, ligne: int, code: String, raison: String,
+			_prevenir: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+		vues.append("%s:%d %s %s" % [fichier, ligne, code, raison])
+
+
 var _nb := 0
 var _echecs := 0
 
@@ -148,9 +157,13 @@ func _lancer() -> void:
 	_verifier(terminal._historique.get_children().back().text == "Message enregistré",
 		"message : aucune réponse promise")
 
+	var erreurs := Erreurs.new()
+	OS.add_logger(erreurs)
 	terminal.ouvrir()
 	reload_current_scene()
 	await _images(30)
+	OS.remove_logger(erreurs)
+	_verifier(erreurs.vues.is_empty(), "terminal fermé en partant, sans erreur moteur %s" % [erreurs.vues])
 	presents = root.get_children().filter(func(n): return n.get_script() == Terminal)
 	_verifier(presents.size() == 1 and InputMap.action_get_events("avancer").size() == avancer,
 		"carte recommencée, saisie ouverte : un seul terminal, touches rendues")
