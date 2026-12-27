@@ -47,6 +47,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
+- [ ] Carte d'essai : coups qui repoussent et étourdissent : force des reculs, étoiles, sons, chiffres (#291)
+- [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
+- [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure, est-ce trop ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
