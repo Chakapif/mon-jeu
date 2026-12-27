@@ -3,6 +3,7 @@
 	"bois": false,
 	"tout_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": false,
+	"equipement_perdu_a_la_mort": false,
 	"terminal": false,
 	"vagues": false,
 	"armes_a_distance": false,

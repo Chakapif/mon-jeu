@@ -1,5 +1,5 @@
 extends SceneTree
-## Tests headless : sur la carte d'essai, les niveaux repartent de 1 à la mort.
+## Tests headless : sur la carte d'essai, la mort coûte les niveaux et l'équipement.
 ##   godot --headless --path . --script res://scripts/test_niveaux_a_la_mort.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -27,6 +27,16 @@ func _ouvrir(carte: String) -> void:
 			break
 	for i in 10:
 		await physics_frame
+
+
+# Six pièces dont quatre portées, et trois dans le sac avec les deux autres.
+func _equiper_tout(joueur: Node) -> void:
+	for id_objet in ["epee", "ecu", "casque", "cuirasse", "hache", "hache", "epee"]:
+		joueur.inventaire.ajouter(id_objet, 1)
+	joueur.equiper("arme", "epee")
+	joueur.equiper("bouclier", "ecu")
+	joueur.equiper("casque", "casque")
+	joueur.equiper("torse", "cuirasse")
 
 
 func _mourir() -> void:
@@ -61,8 +71,7 @@ func _lancer() -> void:
 		p.ajouter_experience(3)
 		joueur.inventaire.gagner_pieces(250)
 		joueur.inventaire.ajouter("potion_vie", 2)
-		joueur.inventaire.ajouter("epee", 1)
-		joueur.equiper("arme", "epee")
+		_equiper_tout(joueur)
 		var avec_arme: int = combat.bonus_degats
 		var garde := [joueur.inventaire.pieces, joueur.inventaire.vers_dictionnaire(),
 			p.equipement.vers_dictionnaire(), joueur.quetes.vers_dictionnaire()]
@@ -86,7 +95,13 @@ func _lancer() -> void:
 				"une seule remise au niveau 1, écran noir %s" % [remises])
 		var apres := [joueur.inventaire.pieces, joueur.inventaire.vers_dictionnaire(),
 			p.equipement.vers_dictionnaire(), joueur.quetes.vers_dictionnaire()]
-		_verifier(apres == garde, "sac, or, équipement et quêtes gardés")
+		if carte == "jeu":
+			_verifier(apres == garde, "carte de jeu : sac, or, équipement et quêtes gardés")
+		else:
+			_verifier(apres[0] == garde[0] and apres[3] == garde[3] and apres[1] == {"potion_vie": 2},
+				"or, potions et quêtes gardés, sac vidé de l'équipement %s" % [apres[1]])
+			_verifier(apres[2] == joueur.get_script().new().personnage.equipement.vers_dictionnaire(),
+				"équipement de départ d'une nouvelle partie %s" % [apres[2]])
 		_verifier(not paused and current_scene.get_node("Player").find_child("EcranFin", true, false) == null,
 			"pas d'écran de fin")
 		_verifier(p.est_vivant() and p.obtenir_pv() == p.obtenir_pv_max(), "revenu en pleine forme")
@@ -95,7 +110,8 @@ func _lancer() -> void:
 			continue
 		_verifier([p.obtenir_niveau(), p.obtenir_pv_max(), p.obtenir_mana_max()] == neuf
 			and p.obtenir_experience() == 0, "niveau 1, expérience 0, vie et mana de départ %s" % [neuf])
-		_verifier(combat.bonus_degats == avec_arme, "dégâts : ceux de l'arme au niveau 1 (%d)" % avec_arme)
+		_verifier(combat.bonus_degats == degats and combat.reduction_armure() == 0.0,
+			"statistiques sans équipement (dégâts %d, armure 0)" % combat.bonus_degats)
 		var barre: Label = current_scene.find_child("EtiquetteNiveau", true, false)
 		_verifier(barre.text == "Niveau 1", "barre d'expérience à jour (%s)" % barre.text)
 
@@ -106,6 +122,23 @@ func _lancer() -> void:
 		_verifier(p.obtenir_niveau() == 1 and p.est_vivant(), "gain pendant la mort : niveau 1")
 		p.gagner_niveaux(1)
 		_verifier(p.obtenir_niveau() == 2, "gain après le retour : il compte, depuis 1")
+
+		# Deux morts de suite, puis le jeu fermé pendant la seconde.
+		_equiper_tout(joueur)
+		await _mourir()
+		await _mourir()
+		_verifier(p.obtenir_niveau() == 1 and p.equipement.vers_dictionnaire().is_empty()
+			and joueur.inventaire.compter("potion_vie") >= 2, "deux morts de suite : rien de plus perdu")
+		p.gagner_niveaux(1)
+		_equiper_tout(joueur)
+		p.definir_pv(0)
+		var retour: Node = get_first_node_in_group("retour_au_spawn")
+		for i in 10:
+			await physics_frame
+		retour.terminer_maintenant()  # ce que fait la fermeture avant d'écrire
+		_verifier(p.obtenir_niveau() == 1 and p.equipement.vers_dictionnaire().is_empty()
+			and not joueur.inventaire.possede("epee"), "fermé avant le noir : rien n'est récupéré")
+		p.gagner_niveaux(1)
 
 		# Relu comme après avoir quitté sans mourir.
 		var ecrit: Dictionary = joueur.vers_dictionnaire()
