@@ -330,6 +330,7 @@ static func appliquer(h_base: PackedFloat32Array, col_base: PackedColorArray, da
 		"couleurs": couleurs,
 		"normales": normales,
 		"touche": touche,
+		"a_recalculer": a_recalculer,
 		"n_touches": _compter(touche),
 		"n_recalcules": n_recalcules,
 		"base_pour_eau": base_pour_eau,
