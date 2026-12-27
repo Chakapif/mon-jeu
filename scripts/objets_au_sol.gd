@@ -119,9 +119,10 @@ func jeter(rang: int, cle: String) -> bool:
 	sac.vider_case(rang)
 	_montrer(fiche).lancer(_joueur.global_position + POITRINE, Catalogue.reglage("jeter_attente_s"))
 	var loin := _joueur.global_position.distance_to(point) > Catalogue.reglage("jeter_distance") * 2.0
-	get_node("/root/Debug").noter_objet("jeté", cle, fiche["quantite"], "en " + get_node("/root/Debug").lieu(point))
 	message("Jeté : " + nom + (" (posé là où tu as marché en dernier)" if loin else ""))
 	get_node("/root/Sons").jouer("objet_jete")
+	var debug := get_node("/root/Debug")
+	debug.noter_objet("jeté", cle, fiche["quantite"], "en " + debug.lieu(point))
 	_sauvegarde.demander_sauvegarde()
 	return true
 
@@ -275,9 +276,9 @@ func fouiller(objet: Node3D) -> bool:
 	if not _donnees.inventaire.peut_recevoir(fiche["cle"], fiche["quantite"]):
 		message("Sac plein : %s reste au sol" % apparence["nom"], COULEUR_REFUS)
 		return false
+	var debug := get_node("/root/Debug")
+	debug.noter_objet("ramassé", fiche["cle"], fiche["quantite"], "au sol en " + debug.lieu(objet.global_position))
 	_sauvegarde.au_sol.erase(fiche)
-	get_node("/root/Debug").noter_objet("ramassé", fiche["cle"], fiche["quantite"],
-		"au sol en " + get_node("/root/Debug").lieu(objet.global_position))
 	remove_child(objet)
 	objet.queue_free()
 	_donnees.inventaire.ramasser(fiche["cle"], fiche["quantite"])
