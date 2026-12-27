@@ -26,5 +26,6 @@
 	"impact": true,
 	"curseur": true,
 	"donjon_ouvert": true,
-	"tour_ouverte": true
+	"tour_ouverte": true,
+	"pique": true
 }
