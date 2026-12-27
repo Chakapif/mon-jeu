@@ -1,0 +1,216 @@
+extends Node3D
+## =============================================================================
+## gardiens_iles.gd — Une barrière et un monstre sur chaque île volante
+## =============================================================================
+## Mécanisme commun (système "gardiens_iles"), ajouté par iles_volantes.gd.
+## Chaque pont qui part d'une île est fermé par la foudre. Au premier pas sur
+## l'île, le sorcier ouvre un portail, en fait sortir un monstre tiré au hasard
+## et s'en va ; la mort du monstre ferme le portail et ouvre le pont. L'île du
+## sommet, sans pont qui en parte, reste libre.
+## Tout se referme à la mort du joueur et quand il se repose après un vol.
+## Rien n'est sauvegardé. Réglages : data/gardiens_iles.json.
+
+const Barriere := preload("res://scripts/barriere_foudre.gd")
+const Portail := preload("res://scripts/portail_foudre.gd")
+const Sorcier := preload("res://scripts/sorcier.gd")
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
+const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
+const CHEMIN := "res://scripts/bdd/data/gardiens_iles.json"
+
+static var _modeles := {}  # chemin -> scène, gardée en mémoire
+
+var reglages: Dictionary
+var barrieres := {}        ## île -> ses barrières
+var gagnees := {}          ## île -> vrai
+var ile := -1              ## l'île du combat en cours
+var gardien: Node3D
+var dernier := ""          ## le monstre tiré la dernière fois
+
+var _iles: Node3D
+var _portail: Portail
+var _sorcier: Sorcier
+var _temps := 0.0
+var _etape := 0
+var _a_vole := false
+
+
+## Des témoins minuscules : les matières des monstres se préparent au chargement.
+static func temoins(parent: Node3D) -> void:
+	var lus: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	for id: String in lus["monstres"]:
+		var chemin: String = Catalogue.obtenir_pnj(id)["modele"]
+		_modeles[chemin] = load(chemin)
+		var modele: Node3D = _modeles[chemin].instantiate()
+		modele.scale = Vector3.ONE * 0.001
+		parent.add_child(modele)
+
+
+func _ready() -> void:
+	name = "Gardiens"
+	add_to_group("gardiens_iles")
+	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	_iles = get_parent()
+	var ponts: Array = _iles.liaisons
+	var premier := 1 if _iles.ile_escalier >= 0 else 0  # le trajet 0 est l'escalier
+	for t in range(premier, _iles.trajets.size()):
+		var rang := t - premier
+		_barrer(ponts[rang].x if not ponts.is_empty() else rang, _iles.trajets[t])
+	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv)
+
+
+func _barrer(depart: int, trajet: Array) -> void:
+	var sens: Vector3 = (trajet[2] - trajet[1]) * Vector3(1, 0, 1)
+	sens = sens.normalized()
+	var barriere := Barriere.new()
+	barriere.etanche = true
+	barriere.largeur = 6.0
+	# Le mur invisible déborde : on ne le contourne pas en sautant depuis le bord.
+	barriere.largeur_mur = 2.0 * _iles.positions[depart].w + 4.0
+	barriere.hauteur = 14.0
+	barriere.sons_fermeture = [] as Array[String]
+	barriere.position = trajet[1] + sens * 0.5
+	barriere.rotation.y = atan2(-sens.x, -sens.z)
+	add_child(barriere)
+	barriere.fermer()
+	if not barrieres.has(depart):
+		barrieres[depart] = []
+	barrieres[depart].append(barriere)
+
+
+func _physics_process(delta: float) -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
+	if joueur == null or not joueur.get_node("CombatJoueur").est_vivant():
+		return
+	var vol := joueur.get_node_or_null("VolPlane")
+	if vol != null and vol.actif():
+		_a_vole = true
+	elif _a_vole and joueur.is_on_floor():
+		reinitialiser()
+	if ile >= 0:
+		_faire_arriver(delta)
+		return
+	if not joueur.is_on_floor():
+		return
+	for i: int in barrieres:
+		var centre: Vector3 = _iles.to_global(_iles.centre(i))
+		var ecart := joueur.global_position - centre
+		if not gagnees.has(i) and absf(ecart.y) < 1.0 \
+				and Vector2(ecart.x, ecart.z).length() < _iles.positions[i].w - 0.5:
+			commencer(i, joueur.global_position)
+			return
+
+
+## Ouvre le portail sur l'île "i", à l'opposé du joueur.
+func commencer(i: int, joueur: Vector3) -> void:
+	ile = i
+	_temps = 0.0
+	_etape = 0
+	var centre: Vector3 = _iles.to_global(_iles.centre(i))
+	var loin := (centre - joueur) * Vector3(1, 0, 1)
+	loin = loin.normalized() if loin.length() > 0.5 else Vector3.RIGHT
+	_portail = Portail.new()
+	_portail.largeur = 3.5
+	_portail.hauteur = 4.5
+	add_child(_portail)
+	_portail.global_position = centre + loin * (float(_iles.positions[i].w) - 2.0)
+	_portail.rotation.y = atan2(-loin.x, -loin.z)
+	_portail.ouvrir()
+
+
+# Portail, sorcier, monstre, départ du sorcier : "arrivee_s" en tout.
+func _faire_arriver(delta: float) -> void:
+	if _etape >= 4:
+		return
+	_temps += delta
+	var part := _temps / float(reglages["arrivee_s"])
+	var vers_centre: Vector3 = _portail.global_basis.z
+	if _etape == 0 and part >= 0.15:
+		_etape = 1
+		_sorcier = Sorcier.new()
+		_sorcier.taille = 2.8
+		add_child(_sorcier)
+		_sorcier.global_position = _portail.global_position + vers_centre \
+				+ vers_centre.cross(Vector3.UP) * 1.8
+		_sorcier.regarder(vers_centre)
+	elif _etape == 1 and part >= 0.3:
+		_etape = 2
+		_sorcier.tenir_le_geste()
+	elif _etape == 2 and part >= 0.6:
+		_etape = 3
+		_faire_sortir(tirer(), _portail.global_position + vers_centre * 1.5)
+		_sorcier.marcher(_portail.global_position, float(reglages["arrivee_s"]) * 0.35)
+	elif _etape == 3 and part >= 1.0:
+		_etape = 4
+		_sorcier.queue_free()
+		_sorcier = null
+		gardien.actif = true
+
+
+## Un monstre au hasard, jamais deux fois de suite le même.
+func tirer() -> String:
+	var choix: Array = reglages["monstres"].keys()
+	choix.erase(dernier)
+	dernier = choix.pick_random()
+	return dernier
+
+
+func _faire_sortir(id: String, lieu: Vector3) -> void:
+	var noeud: Node3D = (load(SCENE_ENNEMI) as PackedScene).instantiate()
+	noeud.set_script(load(CHEMIN_GARDIEN))
+	noeud.id_pnj = id
+	noeud.reglage = reglages["monstres"][id]
+	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
+	noeud.rayon_ile = _iles.positions[ile].w
+	noeud.marge_bord = reglages["marge_bord_m"]
+	noeud.position = to_local(lieu)
+	add_child(noeud)
+	# La vie suit ce que le joueur peut faire : un combat dure toujours autant.
+	if Catalogue.systeme_actif("vie_selon_niveau"):
+		var joueur := get_tree().get_first_node_in_group("joueur")
+		var vie := VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]))
+		noeud.pv_max = vie
+		noeud.personnage.definir_pv_max(vie)
+		noeud.personnage.definir_pv(vie)
+	noeud.mort.connect(_gagner)
+	gardien = noeud
+
+
+func _gagner() -> void:
+	gagnees[ile] = true
+	for barriere: Barriere in barrieres[ile]:
+		barriere.ouvrir()
+	_fermer_le_portail()
+	var corps := gardien
+	get_tree().create_timer(corps.duree_cadavre, false).timeout.connect(corps.queue_free)
+	gardien = null
+	ile = -1
+
+
+func _fermer_le_portail() -> void:
+	if is_instance_valid(_portail):
+		_portail.ferme.connect(_portail.queue_free)
+		_portail.fermer()
+	_portail = null
+
+
+## Nouvelle montée : tout se referme, chaque île redemande un monstre.
+func reinitialiser() -> void:
+	_a_vole = false
+	for noeud in [gardien, _sorcier]:
+		if is_instance_valid(noeud):
+			noeud.queue_free()
+	gardien = null
+	_sorcier = null
+	_fermer_le_portail()
+	ile = -1
+	gagnees.clear()
+	for liste: Array in barrieres.values():
+		for barriere: Barriere in liste:
+			barriere.fermer()
+
+
+func _sur_pv(pv: int, _pv_max: int) -> void:
+	if pv <= 0:
+		RetourAuSpawn.quand_sombre(self, reinitialiser, true)

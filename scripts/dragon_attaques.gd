@@ -237,6 +237,12 @@ func demarrer() -> void:
 	attente = 0.0
 
 
+## Vrai tant qu'une bande de feu est tracée au sol sans être encore allumée
+## (les zones rondes sont dans le groupe "annonce_sol").
+func annonce_au_sol() -> bool:
+	return arcs.any(func(arc): return not arc.libre() and arc.entier > _horloge)
+
+
 ## Arrête le combat : tout s'éteint et rien ne repart avant demarrer().
 func arreter() -> void:
 	suspendre()

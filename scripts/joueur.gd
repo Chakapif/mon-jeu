@@ -75,6 +75,25 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Perd tout ce qui s'équipe, porté ou dans le sac, et repart avec ce qu'a un
+## joueur neuf. Or, consommables et quêtes restent.
+func perdre_l_equipement() -> void:
+	for emplacement in Equipement.EMPLACEMENTS:
+		personnage.equipement.retirer_objet(emplacement)
+	var sac := inventaire.vers_dictionnaire()
+	for id_objet: String in sac:
+		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+			inventaire.retirer(id_objet, sac[id_objet])
+	var neuf: Node = (get_script() as GDScript).new()
+	for emplacement: String in neuf.personnage.equipement.vers_dictionnaire():
+		personnage.equipement.equiper_objet(emplacement, neuf.personnage.equipement.obtenir(emplacement))
+	var depart: Dictionary = neuf.inventaire.vers_dictionnaire()
+	for id_objet: String in depart:
+		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+			inventaire.ajouter(id_objet, depart[id_objet])
+	neuf.free()
+
+
 ## Met [param cle] dans la case (""  la vide). Un objet n'y est qu'une fois : s'il
 ## était ailleurs, les deux cases s'échangent.
 func poser_dans_barre(case: int, cle: String) -> void:

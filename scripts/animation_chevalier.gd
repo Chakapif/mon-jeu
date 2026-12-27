@@ -1,0 +1,392 @@
+class_name AnimationChevalier
+extends AnimationTree
+## =============================================================================
+## animation_chevalier.gd — Fondus et gestes du chevalier
+## =============================================================================
+## Nœud "ArbreAnimation" de player.tscn. L'AnimationPlayer du joueur reste celui
+## qui dit ce que fait le chevalier (player.gd et combat_joueur.gd le pilotent) ;
+## cet arbre passe après lui et dessine les poses : mélange selon la vitesse,
+## coups sur le haut du corps quand il court, réactions.
+##
+## Il ne lit que le jeu et ne change rien à son déroulement. Réglages dans
+## scripts/bdd/data/animations.json ("chevalier") ; "actif": false rend
+## l'affichage d'avant.
+
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CHEMIN_REGLAGES := "res://scripts/bdd/data/animations.json"
+const BIBLIOTHEQUE := "vie"
+const HAUT_DU_CORPS := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",
+	"handslot.l", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "head"]
+# Places dans les mélanges à deux dimensions : x vers la droite, y vers l'avant.
+const COTES := {"avant": Vector2(0, 1), "arriere": Vector2(0, -1),
+	"gauche": Vector2(-1, 0), "droite": Vector2(1, 0)}
+
+var reglages: Dictionary
+var frappes: Dictionary
+## Vitesse vue par le chevalier : x vers sa droite, y vers l'avant (m/s).
+var allure := Vector2.ZERO
+## Secondes pendant lesquelles la pose reste figée (impact_joueur.gd).
+var gel := 0.0
+
+var _allures: Dictionary    # vitesse au sol de chaque clip (m/s)
+var _lecteur: AnimationPlayer
+var _fin_geste := 0.0
+var _joueur: CharacterBody3D
+var _chevalier: Node3D
+var _geste: AnimationNodeAnimation
+var _jambes_prises := false
+var _esquive := false
+var _au_sol := true
+var _immobile := 0.0
+var _rang := 0          # place dans l'enchaînement de coups
+var _depuis_coup := 100.0
+var _pv := 0
+var _combat: Node
+var _geste_seul := []   # [clip, durée] joué sans capacité (coup automatique)
+
+
+func _ready() -> void:
+	var donnees = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	if typeof(donnees) != TYPE_DICTIONARY:
+		push_warning("animation_chevalier.gd : réglages illisibles : " + CHEMIN_REGLAGES)
+		set_process(false)
+		return
+	reglages = donnees["chevalier"]
+	frappes = donnees["frappes"]
+	_joueur = get_parent() as CharacterBody3D
+	active = false
+	if not reglages.get("actif", true) or not Catalogue.systeme_actif("animations_vivantes"):
+		set_process(false)
+		return
+	# Différé : player.gd et combat_joueur.gd chargent d'abord leurs animations.
+	_allures = donnees["allures"]
+	_construire.call_deferred()
+
+
+func _construire() -> void:
+	_lecteur = _joueur.get_node("AnimationPlayer")
+	_chevalier = _joueur.get_node("Knight")
+	_charger_les_clips()
+
+	var arbre := AnimationNodeBlendTree.new()
+	arbre.add_node("marche", _directions("marche"))
+	arbre.add_node("course", _directions("course"))
+	arbre.add_node("allure", AnimationNodeBlend2.new())     # marche ou course
+	arbre.add_node("foulee", AnimationNodeTimeScale.new())  # cadence des pieds
+	arbre.add_node("repos", _clip(reglages["repos"]))
+	arbre.add_node("deplacement", AnimationNodeBlend2.new())
+	arbre.connect_node("allure", 0, "marche")
+	arbre.connect_node("allure", 1, "course")
+	arbre.connect_node("foulee", 0, "allure")
+	arbre.connect_node("deplacement", 0, "repos")
+	arbre.connect_node("deplacement", 1, "foulee")
+	# La façon de tenir l'arme : une pose en boucle sur le haut du corps.
+	arbre.add_node("tenue", AnimationNodeBlend2.new())
+	arbre.add_node("clip_tenue", _clip(reglages["repos"]))
+	arbre.connect_node("tenue", 0, "deplacement")
+	arbre.connect_node("tenue", 1, "clip_tenue")
+
+	# Une chaîne de coups ponctuels (OneShot) par-dessus le déplacement.
+	var fondu_in: float = reglages["fondu_entree"]
+	var fondu_out: float = reglages["fondu_sortie"]
+	_geste = _clip(reglages["coup_recu"])
+	var geste_jambes := _clip(reglages["coup_recu"])
+	var couches := [
+		["repos_varie", _un_coup(fondu_out * 2.0, fondu_out * 2.0), _clip(reglages["repos_varie"])],
+		["saut", _un_coup(fondu_in, fondu_out), _clip(reglages["saut"])],
+		["recu", _un_coup(0.05, fondu_out), _clip(reglages["coup_recu"])],
+		["jambes", _un_coup(fondu_in, fondu_out), geste_jambes],
+		["action", _un_coup(fondu_in, fondu_out), _geste],
+	]
+	var dessous := "tenue"
+	for couche in couches:
+		var nom: String = couche[0]
+		arbre.add_node(nom, couche[1])
+		arbre.add_node("clip_" + nom, couche[2])
+		arbre.add_node("vitesse_" + nom, AnimationNodeTimeScale.new())
+		arbre.connect_node("vitesse_" + nom, 0, "clip_" + nom)
+		arbre.connect_node(nom, 0, dessous)
+		arbre.connect_node(nom, 1, "vitesse_" + nom)
+		dessous = nom
+	# Le bouclier levé se tient par-dessus tout, les jambes restant libres.
+	arbre.add_node("garde", AnimationNodeBlend2.new())
+	arbre.add_node("clip_garde", _clip(reglages["garde"]))
+	arbre.connect_node("garde", 0, dessous)
+	arbre.connect_node("garde", 1, "clip_garde")
+	arbre.connect_node("output", 0, "garde")
+
+	# Coups : "action" ne prend que le haut du corps, "jambes" que le bas.
+	# En courant, "jambes" est retiré : la course continue dessous.
+	var squelette: Skeleton3D = _chevalier.find_children("*", "Skeleton3D", true, false)[0]
+	var chemin := str(_chevalier.get_path_to(squelette))
+	for i in squelette.get_bone_count():
+		var os := squelette.get_bone_name(i)
+		var piste := NodePath(chemin + ":" + os)
+		if os in HAUT_DU_CORPS:
+			arbre.get_node("action").set_filter_path(piste, true)
+			arbre.get_node("recu").set_filter_path(piste, true)
+			arbre.get_node("tenue").set_filter_path(piste, true)
+			arbre.get_node("garde").set_filter_path(piste, true)
+		else:
+			arbre.get_node("jambes").set_filter_path(piste, true)
+	for nom in ["tenue", "action", "recu", "jambes", "garde"]:
+		arbre.get_node(nom).filter_enabled = true
+
+	root_node = get_path_to(_chevalier)
+	anim_player = get_path_to(_lecteur)
+	tree_root = arbre
+	process_priority = 1  # après l'AnimationPlayer : c'est sa pose qu'on recouvre
+	# C'est _process qui fait avancer l'arbre : il peut ainsi le figer.
+	callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	active = true
+	_combat = _joueur.get_node("CombatJoueur")
+	_combat.capacite_lancee.connect(_sur_capacite)
+	_combat.geste_joue.connect(_sur_geste)
+	var personnage: Personnage = get_node("/root/Joueur").personnage
+	_pv = personnage.obtenir_pv()
+	personnage.pv_change.connect(_sur_pv)
+
+
+func _charger_les_clips() -> void:
+	var boucles := [reglages["repos"], reglages["garde"]]
+	boucles.append_array(reglages["marche"].values())
+	for suite in reglages["course"].values():
+		boucles.append_array(suite)
+	var noms := boucles.duplicate()
+	noms.append_array([reglages["repos_varie"], reglages["saut"], reglages["coup_recu"]])
+	for suite in reglages["enchainements"].values():
+		noms.append_array(suite)
+	for capacite in Catalogue.lister_capacites():
+		noms.append(capacite.get("animation", ""))
+	var uniques := []
+	for nom in noms:
+		if nom != "" and not nom in uniques:
+			uniques.append(nom)
+	AnimationsKayKit.charger(_lecteur, _chevalier, BIBLIOTHEQUE, uniques, boucles)
+
+
+# Avant, arrière et pas de côté, pour la marche ou pour la course.
+func _directions(genre: String) -> AnimationNodeBlendSpace2D:
+	var espace := AnimationNodeBlendSpace2D.new()
+	espace.sync = true
+	for cote: String in COTES:
+		var choix = reglages[genre][cote]
+		var noeud := _clip(choix if choix is String else choix[0])
+		espace.add_blend_point(noeud, COTES[cote], -1, cote)
+	return espace
+
+
+## Des clips proposés, celui qu'il faut le moins accélérer ou ralentir pour que
+## les pieds suivent [param vitesse].
+static func le_mieux_accorde(clips: Array, allures: Dictionary, vitesse: float) -> String:
+	var meilleur: String = clips[0]
+	for clip: String in clips:
+		if absf(log(vitesse / float(allures[clip]))) < absf(log(vitesse / float(allures[meilleur]))):
+			meilleur = clip
+	return meilleur
+
+
+func _clip(nom: String) -> AnimationNodeAnimation:
+	var noeud := AnimationNodeAnimation.new()
+	noeud.animation = BIBLIOTHEQUE + "/" + nom
+	return noeud
+
+
+func _un_coup(entree: float, sortie: float) -> AnimationNodeOneShot:
+	var noeud := AnimationNodeOneShot.new()
+	noeud.fadein_time = entree
+	noeud.fadeout_time = sortie
+	return noeud
+
+
+func _process(delta: float) -> void:
+	if tree_root == null:
+		return
+	# En vol plané, étourdi, mort, en incantation ou la hache à la main, un
+	# autre script a sa propre pose sur l'AnimationPlayer : l'arbre s'efface,
+	# sinon il la masque.
+	var vol := _joueur.get_node_or_null("VolPlane")
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	var efface: bool = (vol != null and vol.actif()) or (retour != null and retour.en_cours()) \
+		or Etourdissement.est_etourdi(_joueur) or _combat.incante() \
+		or _lecteur.current_animation.begins_with("bois/")
+	if active == efface:
+		active = not efface
+		if efface:
+			# Le coup interrompu ne reprend pas après.
+			for couche in ["action", "jambes", "recu", "saut"]:
+				_demander(couche, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+			allure = Vector2.ZERO
+	if efface:
+		return
+	var garde: bool = _combat.has_method("bouclier_leve") and _combat.bouclier_leve()
+	set("parameters/garde/blend_amount", 1.0 if garde else 0.0)
+	# Arrêt sur image au coup : la pose seule se fige, le jeu continue.
+	if gel > 0.0:
+		gel -= delta
+		advance(0.0)
+		return
+	var v := _joueur.velocity
+	var avant := _chevalier.global_basis.z.normalized()
+	var droite := -_chevalier.global_basis.x.normalized()
+	var voulue := Vector2(v.dot(droite), v.dot(avant))
+	# Élan et freinage : les jambes suivent en une fraction de seconde.
+	allure = allure.move_toward(voulue, float(reglages["elan"]) * delta)
+	_regler_la_foulee(allure)
+
+	var au_sol := _joueur.is_on_floor()
+	if _au_sol and not au_sol and v.y > 1.0:
+		_demander("saut", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	elif au_sol and not _au_sol:
+		_demander("saut", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	_au_sol = au_sol
+
+	var bouge := voulue.length() > 0.5
+	if bouge and _jambes_prises and not _esquive:
+		_jambes_prises = false
+		_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	_depuis_coup += delta
+	if _fin_geste > 0.0:
+		_fin_geste -= delta
+		if _fin_geste <= 0.0:
+			_jambes_prises = false
+			_demander("action", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+			_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	if bouge or not au_sol or _fin_geste > 0.0:
+		_immobile = 0.0
+		_demander("repos_varie", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	else:
+		_immobile += delta
+		if _immobile >= float(reglages["attente_repos_varie"]):
+			_immobile = 0.0
+			_demander("repos_varie", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	advance(delta)
+
+
+# Choisit les clips et leur vitesse d'après la vitesse réelle : les pieds ne
+# glissent pas, que le héros aille à 10 m/s, à 5 ou au pas.
+func _regler_la_foulee(v: Vector2) -> void:
+	var vitesse := v.length()
+	var sens := v / vitesse if vitesse > 0.01 else Vector2(0, 1)
+	var seuils: Array = reglages["seuils_course"]
+	var part := smoothstep(float(seuils[0]), float(seuils[1]), vitesse)
+	var arbre := tree_root as AnimationNodeBlendTree
+	var allure_au_sol := 0.0
+	var poids_total := 0.0
+	for cote: String in COTES:
+		var poids := maxf(sens.dot(COTES[cote]), 0.0)
+		var pas: String = reglages["marche"][cote]
+		var suite: Array = reglages["course"][cote]
+		var clip := le_mieux_accorde(suite, _allures, maxf(vitesse, float(seuils[1])))
+		var espace := arbre.get_node("course") as AnimationNodeBlendSpace2D
+		var noeud := espace.get_blend_point_node(espace.find_blend_point_by_name(cote)) as AnimationNodeAnimation
+		if noeud.animation != BIBLIOTHEQUE + "/" + clip:
+			noeud.animation = BIBLIOTHEQUE + "/" + clip
+		allure_au_sol += poids * lerpf(float(_allures[pas]), float(_allures[clip]), part)
+		poids_total += poids
+	allure_au_sol /= maxf(poids_total, 0.001)
+	set("parameters/marche/blend_position", sens)
+	set("parameters/course/blend_position", sens)
+	set("parameters/allure/blend_amount", part)
+	set("parameters/foulee/scale",
+		clampf(vitesse / maxf(allure_au_sol, 0.1), 0.2, float(reglages["cadence_max"])))
+	set("parameters/deplacement/blend_amount",
+		clampf(vitesse / float(reglages["vitesse_pleine_foulee"]), 0.0, 1.0))
+
+
+## Façon de tenir l'arme en main, par exemple
+## {"repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming"}. "repos" remplace
+## la pose à l'arrêt ; "haut" reste sur le haut du corps même en courant. Les
+## jambes gardent leur marche et leur course. {} revient à la tenue ordinaire.
+func changer_de_tenue(tenue: Dictionary) -> void:
+	if tree_root == null:
+		return
+	var repos: String = tenue.get("repos", reglages["repos"])
+	var haut: String = tenue.get("haut", "")
+	var clips := [repos] if haut == "" else [repos, haut]
+	var nouveaux := clips.filter(func(c): return not _lecteur.has_animation(BIBLIOTHEQUE + "/" + c))
+	if not nouveaux.is_empty():
+		AnimationsKayKit.charger(_lecteur, _chevalier, "tenue", nouveaux, nouveaux)
+		var recus := _lecteur.get_animation_library("tenue")
+		for clip in recus.get_animation_list():
+			_lecteur.get_animation_library(BIBLIOTHEQUE).add_animation(clip, recus.get_animation(clip))
+		_lecteur.remove_animation_library("tenue")
+	var arbre := tree_root as AnimationNodeBlendTree
+	arbre.get_node("repos").animation = BIBLIOTHEQUE + "/" + repos
+	if haut != "":
+		arbre.get_node("clip_tenue").animation = BIBLIOTHEQUE + "/" + haut
+	set("parameters/tenue/blend_amount", 0.0 if haut == "" else 1.0)
+
+
+func _demander(noeud: String, requete: int) -> void:
+	set("parameters/%s/request" % noeud, requete)
+
+
+## Le clip à montrer pour [param clip], en tournant dans l'enchaînement.
+func choisir_le_geste(clip: String) -> String:
+	var suite: Array = reglages["enchainements"].get(clip, [clip])
+	_rang = (_rang + 1) % suite.size() if _depuis_coup < float(reglages["delai_enchainement"]) else 0
+	return suite[_rang]
+
+
+# Un geste sans capacité : attendre la fin de l'appel pour le savoir.
+func _sur_geste(clip: String, duree: float) -> void:
+	if duree > 0.0 and not _combat.incante():
+		_geste_seul = [clip, duree]
+		_montrer_le_geste_seul.call_deferred()
+
+
+func _montrer_le_geste_seul() -> void:
+	if _geste_seul.is_empty():
+		return
+	var clip: String = _geste_seul[0]
+	var duree: float = _geste_seul[1]
+	_geste_seul = []
+	var nom := BIBLIOTHEQUE + "/" + clip
+	if not _lecteur.has_animation(nom):
+		return
+	_geste.animation = nom
+	(tree_root as AnimationNodeBlendTree).get_node("clip_jambes").animation = nom
+	_fin_geste = duree
+	_esquive = false
+	_jambes_prises = Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
+	for couche in ["action", "jambes"]:
+		set("parameters/vitesse_%s/scale" % couche, _lecteur.get_animation(nom).length / duree)
+	_demander("action", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE if _jambes_prises
+		else AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+
+
+func _sur_capacite(capacite: Dictionary) -> void:
+	_geste_seul = []
+	var clip: String = capacite.get("animation", "")
+	# Après une incantation le geste est déjà fait ; la garde a sa couche.
+	if clip == "" or float(capacite.get("incantation_s", 0.0)) > 0.0 \
+			or capacite.get("effet", "") == "blocage":
+		return
+	clip = choisir_le_geste(clip)
+	_depuis_coup = 0.0
+	# Le coup se voit à l'instant où il touche : la vitesse du clip s'y plie.
+	var cadence := 1.0
+	var delai := float(capacite.get("delai_impact", 0.0))
+	if frappes.has(clip) and delai > 0.0:
+		cadence = float(frappes[clip]) / delai
+	_geste.animation = BIBLIOTHEQUE + "/" + clip
+	(tree_root as AnimationNodeBlendTree).get_node("clip_jambes").animation = _geste.animation
+	_fin_geste = maxf(float(capacite.get("duree_action", 0.0)), delai) \
+		+ float(reglages["duree_apres_geste"])
+	# Debout, le geste prend tout le corps ; une esquive aussi, même lancée.
+	_esquive = float(capacite.get("distance", 0.0)) > 0.0
+	_jambes_prises = _esquive \
+		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
+	for couche in ["action", "jambes"]:
+		set("parameters/vitesse_%s/scale" % couche, cadence)
+	_demander("action", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE if _jambes_prises
+		else AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+
+
+func _sur_pv(pv: int, _pv_max: int) -> void:
+	if pv < _pv and pv > 0:
+		_demander("recu", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_pv = pv
