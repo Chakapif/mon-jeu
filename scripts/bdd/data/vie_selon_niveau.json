@@ -1,0 +1,9 @@
+{
+	"_lisez_moi": "Vie des monstres selon ce que le joueur peut faire. part_reelle : mesurée sur Cethiel (1500 PV retirés en 66 s, pour 43 par seconde possibles). Dragon vert : trois vols à 70 % du maximum possible en vol (dragon_part_du_vol, sans part_reelle) ; les coups pendant les piqués sont un bonus qui rattrape les ratés. part_contact : part du temps à portée d'épée contre Cethiel (480 relevés de six parties : 0,26). part_contact_en_vol : en vol le dragon suit le joueur à portée d'épée. Valeurs provisoires : le game designer tranche.",
+	"part_reelle": 0.53,
+	"part_contact": 0.26,
+	"part_contact_en_vol": 1.0,
+	"cethiel_duree_s": 120.0,
+	"dragon_vol_s": 10.0,
+	"dragon_part_du_vol": 0.7
+}

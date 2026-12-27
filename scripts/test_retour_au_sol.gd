@@ -88,10 +88,14 @@ func _ouvrir_la_carte() -> void:
 	_carte = load("res://scenes/essai.tscn").instantiate()
 	_ev = _carte.find_child("EvenementManche", true, false)
 	_ev.fichier_memoire = FICHIER
+	_ev.reprise_imposee = true  # éteinte dans les données
 	root.add_child(_carte)
 	current_scene = _carte
 	for i in 60:
 		await physics_frame
+	# Les vies se comparent à l'unité près : l'arme ne frappe pas toute seule.
+	for auto in root.find_children("CoupAutomatique", "", true, false):
+		auto.free()
 
 
 func _joueur() -> CharacterBody3D:
@@ -164,6 +168,23 @@ func _frapper(quoi: String) -> void:
 	_verifier(_pv_dragon() < avant, "%s : le dragon perd de la vie (%d puis %d)" % [quoi, avant, _pv_dragon()])
 
 
+## Le vol de combat fini, le dragon reste blessable pendant toute la descente.
+func _frapper_en_descente(quoi: String) -> void:
+	var vol: Node = _joueur().get_node("VolPlane")
+	_verifier(await _attendre(func(): return vol.etat == vol.Etat.RETOUR, 900), quoi + " : en descente")
+	for i in 5:
+		await physics_frame
+	_verifier(_combat_dragon().cible.touchable, quoi + " : le dragon reste blessable en descente")
+	var combat: Node = _joueur().get_node("CombatJoueur")
+	_joueur().get_node("Ciblage").choisir(_combat_dragon().cible)
+	var avant := _pv_dragon()
+	for essai in 6:
+		combat.lancer(SORT)
+		if await _attendre(func(): return _pv_dragon() < avant, 45):
+			break
+	_verifier(_pv_dragon() < avant, "%s : un sort en descente le blesse (%d puis %d)" % [quoi, avant, _pv_dragon()])
+
+
 ## Laisse le vol se finir seul, ou le mène sur une île ; puis attend le boss.
 func _atterrir(quoi: String, sur_une_ile := false) -> void:
 	var vol: Node = _joueur().get_node("VolPlane")
@@ -202,8 +223,10 @@ func _tout() -> void:
 	# Premier tour : le vol se finit seul, près du boss.
 	await _tuer_et_decoller("tour 1")
 	await _frapper("tour 1")
-	var vie := _pv_dragon()
+	await _frapper_en_descente("tour 1")
 	await _atterrir("tour 1")
+	_verifier(not _combat_dragon().cible.touchable, "tour 1 : au sol, le dragon est de nouveau intouchable")
+	var vie := _pv_dragon()
 	await _sans_soin("tour 1", vie)
 
 	# Deuxième tour : atterrissage sur une île.
@@ -223,15 +246,12 @@ func _tout() -> void:
 		await physics_frame
 	await _sans_soin("partie reprise", vie)
 
-	# Victoire : le dragon tombe en vol, un dernier boss, puis lui.
+	# Victoire : le dragon tombe au troisième vol, sans dernière résurrection.
 	await _tuer_et_decoller("fin")
 	await _attendre(func(): return false, 240)
 	_combat_dragon().cible.subir_degats(100000)
 	_verifier(await _attendre(func(): return "dragon_volant" in _ev.memoire.etat.get("morts", [])), "fin : le dragon volant meurt en vol")
-	await _atterrir("fin")
-	await _attendre(func(): return false, 200)
-	_ev._corps_du_boss().subir_degats(100000)
-	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 1500), "victoire")
+	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 3000), "victoire")
 
 	# Le joueur meurt, puis nouveau "/vague 10" : tout repart, le retour marche.
 	await _fermer(_carte)
@@ -249,8 +269,7 @@ func _tout() -> void:
 	var personnage = root.get_node("Joueur").personnage
 	personnage.invulnerable = false
 	personnage.modifier_pv(-1000000)
-	for i in 60:
-		await physics_frame
+	await _fin_de_la_mort()
 	personnage.definir_pv(personnage.obtenir_pv_max())
 	_verifier(int(_ev.memoire.etat.get("etape", 0)) == 0, "mort du joueur : tout recommence")
 	await _jusqu_au_combat("après la mort")
@@ -264,3 +283,15 @@ func _tout() -> void:
 	print("%d réussis, %d échecs" % [_reussis, _echecs])
 	DirAccess.remove_absolute(FICHIER)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Après un coup mortel : la remise à neuf a lieu quand l'écran est noir, puis
+# l'image revient (voir retour_au_spawn.gd).
+func _fin_de_la_mort() -> void:
+	var retour := get_first_node_in_group("retour_au_spawn")
+	for i in 900:
+		if retour == null or not retour.en_cours():
+			break
+		await physics_frame
+	for i in 5:
+		await physics_frame

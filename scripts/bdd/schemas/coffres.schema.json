@@ -1,0 +1,54 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "coffres",
+ "type": "object",
+ "properties": {
+  "_note": {
+   "type": "string"
+  },
+  "remplissage_s": {
+   "type": "number"
+  },
+  "lingot_facteur": {
+   "type": "number"
+  },
+  "armes_legendaires": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "contenu": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "categorie": {
+      "type": "string",
+      "enum": [
+       "legendaire",
+       "lingot",
+       "pieces",
+       "potion"
+      ]
+     },
+     "poids": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "categorie",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "remplissage_s",
+  "lingot_facteur",
+  "armes_legendaires",
+  "contenu"
+ ],
+ "additionalProperties": false
+}

@@ -53,7 +53,8 @@ func _tester_donnees() -> void:
 			if action.begins_with("ui_"):
 				continue
 			for evenement in InputMap.action_get_events(action):
-				if evenement is InputEventKey and evenement.physical_keycode == touche:
+				# Avec Alt, c'est une autre touche (barre d'objets).
+				if evenement is InputEventKey and evenement.physical_keycode == touche and not evenement.alt_pressed:
 					prise.append(action)
 		_verifier(prise.is_empty(), "touche %s libre dans la table d'entrées %s" % [
 			OS.get_keycode_string(touche), prise])
@@ -273,7 +274,7 @@ func _tester_refus_et_recharge() -> void:
 		var delai: float = capacite["delai_recharge"]
 		await _touche(essai[0])
 		var index: int = essai[0] - KEY_1
-		var texte: String = _case(index).etiquette_info.text
+		var texte: String = _case(index).etiquette_recharge.text
 		await _attendre(delai - 0.15)
 		var mana := _personnage().obtenir_mana()
 		var trop_tot: bool = _combat.lancer(essai[1])

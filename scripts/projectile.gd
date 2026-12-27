@@ -31,6 +31,8 @@ var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 var rayon_explosion := 0.0
 var degats_explosion := 0
 var groupe_explosion := "ennemis"
+## Tir du joueur : nom écrit au journal avec ce qu'il a touché ("" : rien).
+var sort := ""
 
 # Ennemi suivi jusqu'à le toucher (null : tout droit, esquivable). Les autres
 # personnages sont traversés ; le décor arrête toujours.
@@ -38,6 +40,7 @@ var cible: Node3D
 var distance_guidee := 0.0  # vol maximal en suivant la cible
 
 var parcouru := 0.0
+var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
 
 
@@ -65,10 +68,17 @@ func _physics_process(delta: float) -> void:
 			direction = (but - global_position) / reste
 			_orienter()
 		limite = maxf(portee, distance_guidee)
-	var pas := clampf(vitesse * delta, 0.0, maxf(limite - parcouru, 0.0))
+	# Un tir guidé avance en plus de ce que sa cible a bougé : il la rattrape même
+	# si elle vole plus vite que lui.
+	var suivi := 0.0
+	if reste != INF:
+		var but_ici := cible.global_position + Explosion.HAUTEUR_CORPS
+		suivi = 0.0 if _but_vu == Vector3.INF else _but_vu.distance_to(but_ici)
+		_but_vu = but_ici
+	var pas := clampf(vitesse * delta + suivi, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
-		global_position, arrivee, masque, [tireur] + _traverses)
+		global_position, arrivee, _masque_en_vol(), [tireur] + _traverses)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
 		if is_instance_valid(cible) and touche.collider != cible \
@@ -86,16 +96,45 @@ func _physics_process(delta: float) -> void:
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
+		journaliser(get_tree(), sort, cible, [])
 		queue_free()
+
+
+# Dragon toujours ciblable en vol (carte d'essai) : le sort le suit jusqu'au bout,
+# à travers le décor. La vue a été vérifiée au lancement, et il a bougé depuis.
+func _masque_en_vol() -> int:
+	if is_instance_valid(cible) and cible.has_method("suivi_en_vol") and cible.suivi_en_vol():
+		return masque & ~Calques.OBSTACLES
+	return masque
 
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
 	Explosion.blesser(touche, degats)
+	var touches: Array = []
+	if touche.has_method("subir_degats"):
+		touches.append([touche, degats, 0.0])
 	if rayon_explosion > 0.0:
-		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
-			groupe_explosion, touche, chemin_effet)
+		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
+				groupe_explosion, touche, chemin_effet):
+			touches.append([blesse[0], degats_explosion, blesse[1]])
+	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
+
+
+## Une ligne de journal par sort. [param touches] : [nœud, dégâts, distance au
+## point d'impact].
+static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
+	var debug := arbre.root.get_node_or_null("Debug")
+	var journal: Node = debug.module("log") if debug != null else null
+	if nom == "" or journal == null:
+		return
+	var liste := PackedStringArray()
+	for t in touches:
+		liste.append("%s %d à %.1f m" % [t[0].name, t[1], t[2]])
+	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
+		vise.name if is_instance_valid(vise) else "aucune",
+		", ".join(liste) if not liste.is_empty() else "personne"])
 
 
 func _orienter() -> void:

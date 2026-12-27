@@ -42,11 +42,13 @@ signal coup_donne
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
+const EffetsOs := preload("res://scripts/effets_os.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
@@ -87,13 +89,12 @@ var gravite: float = 18.0
 var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
-const TAILLE_SIGNE := 64
-const TAILLE_SIGNE_PROCHE := 104
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
 
 ## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
 var hauteur_abandon := 0.0
+var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
 
 var etat: Etat = Etat.REPOS
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
@@ -123,6 +124,7 @@ func _ready() -> void:
 	add_to_group("ennemis")
 	super()
 	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
+	degagement_escalier = Catalogue.reglage("degagement_escalier")
 	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
 	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
 		if autre != self and autre is PhysicsBody3D:
@@ -148,6 +150,8 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+	if _vole_en_eclats():
+		EffetsOs.preparer.call_deferred(self)
 
 
 ## Change le poste : il y revient après une poursuite et y réapparaît.
@@ -242,7 +246,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
-	elif etat == Etat.RETOUR:
+	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
 
 
@@ -250,6 +254,11 @@ func _physics_process(delta: float) -> void:
 ## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
 ## réglage "hauteur_abandon" de la carte.
 func _hors_d_atteinte() -> bool:
+	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
+	if degagement_escalier > 0.0:
+		var iles := get_tree().get_first_node_in_group("iles_volantes")
+		if iles != null and iles.porte(_joueur.global_position):
+			return true
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
@@ -289,6 +298,12 @@ func _s_ecarter(vers_joueur: Vector3) -> void:
 func _rentrer(delta: float, du_poste: float) -> void:
 	if du_poste <= RAYON_REPRISE:
 		_soigner()
+	var sortie := _sortie_de_l_escalier()
+	if sortie != Vector3.ZERO:
+		velocity.x = sortie.x * vitesse
+		velocity.z = sortie.z * vitesse
+		_regarder(sortie)
+		return
 	if du_poste > 0.5:
 		_avancer(delta, poste)
 		return
@@ -299,6 +314,15 @@ func _rentrer(delta: float, du_poste: float) -> void:
 func _soigner() -> void:
 	if personnage.obtenir_pv() < pv_max:
 		personnage.definir_pv(pv_max)
+
+
+# La carte des chemins ne connaît pas l'escalier : en rentrant, il en sort dans
+# son axe. Vector3.ZERO ailleurs.
+func _sortie_de_l_escalier() -> Vector3:
+	if degagement_escalier <= 0.0:
+		return Vector3.ZERO
+	var iles := get_tree().get_first_node_in_group("iles_volantes")
+	return iles.redescente(global_position) if iles != null else Vector3.ZERO
 
 
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.
@@ -472,9 +496,17 @@ func _mourir() -> void:
 	_en_sursis = sursis
 	if not sursis:
 		_laisser_butin()
+		if _vole_en_eclats():
+			# Le corps disparaît ; le point de fouille, lui, reste là.
+			EffetsOs.faire_voler(self)
 	mort.emit()
 	if not sursis:
 		_prevoir_retour()
+
+
+## Système « eclats_os » (data/systemes.json) : les squelettes seulement.
+func _vole_en_eclats() -> bool:
+	return donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("eclats_os")
 
 
 ## La mort en sursis devient la mort finale : butin, expérience, quêtes, retour.
@@ -507,42 +539,14 @@ func _laisser_butin() -> void:
 	_marquer_butin(0.9)
 
 
-# Le signe au-dessus d'un corps qui porte quelque chose, avec son invite.
+# Le signe au-dessus d'un corps qui porte quelque chose (boss.gd choisit sa hauteur).
 func _marquer_butin(hauteur: float) -> void:
-	var signe := Label3D.new()
-	signe.name = "SigneButin"
-	signe.text = "✦"
-	signe.font_size = TAILLE_SIGNE
-	signe.pixel_size = 0.001
-	# Même taille à l'écran de près comme de loin, et visible à travers le décor.
-	signe.fixed_size = true
-	signe.no_depth_test = true
-	signe.outline_size = 16
-	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"]).lerp(Color(1.0, 0.85, 0.3), 0.4)
-	signe.position = Vector3(0.0, hauteur, 0.0)
-	add_child(signe)
-	var invite := Label3D.new()
-	invite.name = "Invite"
-	invite.text = "F : fouiller"
-	invite.font_size = 32
-	invite.outline_size = 8
-	invite.pixel_size = signe.pixel_size
-	invite.fixed_size = true
-	invite.no_depth_test = true
-	invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	invite.offset = Vector2(0.0, -64.0)
-	invite.visible = false
-	signe.add_child(invite)
+	SigneButin.poser(self, butin["rarete"], "F : fouiller", hauteur)
 
 
 ## Le signe grossit et dit quoi faire quand le joueur est à portée.
 func signaler_butin(a_portee: bool) -> void:
-	var signe := get_node_or_null("SigneButin") as Label3D
-	if signe == null:
-		return
-	signe.font_size = TAILLE_SIGNE_PROCHE if a_portee else TAILLE_SIGNE
-	signe.get_node("Invite").visible = a_portee
+	SigneButin.montrer_portee(self, a_portee)
 
 
 ## Vide le corps : il disparaît ensuite sans tarder.
@@ -551,9 +555,7 @@ func prendre_butin() -> void:
 		return
 	butin = {}
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
-	var signe := get_node_or_null("SigneButin")
-	if signe != null:
-		signe.queue_free()
+	SigneButin.retirer(self)
 	butin_pris.emit()
 
 

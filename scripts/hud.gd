@@ -22,6 +22,7 @@ extends CanvasLayer
 ##   action "pause" (Échap)  -> ferme tout
 ##   J                       -> ouvre/ferme le journal de quête
 ##   M                       -> demande la carte (signal carte_demandee)
+##   actions "objet_1" à "objet_6" (Alt + 1 à 6) -> barre d'objets
 ##   1 à 6                   -> déclenchent les emplacements de la barre de sorts
 ##                              (autant que la classe a de cases)
 ## J, M et 1 à 6 n'ont pas d'action dans la table d'entrées (project.godot).
@@ -42,10 +43,15 @@ signal objet_utilise(cle: String)
 signal panneau_ouvert_change
 
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
+const GrilleSac := preload("res://scripts/grille_sac.gd")
+const BarreObjets := preload("res://scripts/barre_objets.gd")
+const Joueur := preload("res://scripts/joueur.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
 const MARGE_BARRE_SORTS := 12.0
+## Entre la barre d'objets et celle des sorts.
+const ECART_BARRE_OBJETS := 6.0
 
 const NOMS_EMPLACEMENTS_EQUIPEMENT := ["arme", "bouclier", "casque", "torse"]
 const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
@@ -95,9 +101,14 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 var fournisseur_donnees: FournisseurDonneesPersonnage
 
 var _bourse: Control  # en bas à gauche du sac
+var _barre_objets: HBoxContainer
 
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
+
+## Relectures déjà prévues pour la fin de l'image : plusieurs changements
+## d'affilée n'en font qu'une.
+var _relectures := {}
 
 
 func _ready() -> void:
@@ -124,6 +135,7 @@ func _ready() -> void:
 	grille_objets.utilise.connect(objet_utilise.emit)
 	_rendre_journal_defilable()
 	_ajouter_bourse()
+	_ajouter_barre_objets()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -153,9 +165,30 @@ func definir_stats_vitales(nouvelles_stats: StatsVitales) -> void:
 ## fournisseur_donnees_personnage.gd pour le contrat exact).
 func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
 	fournisseur_donnees = nouveau
+	nouveau.profil_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_profil)))
+	nouveau.sorts_change.connect(_prevoir.bind(_peupler_barre_sorts))
+	nouveau.barre_change.connect(_prevoir.bind(_peupler_barre_objets))
+	_peupler_barre_objets()
 	_peupler_barre_sorts()
 	if panneau_ouvert != null:
 		_rafraichir_panneau(panneau_ouvert)
+
+
+func _prevoir(relecture: Callable) -> void:
+	if _relectures.has(relecture):
+		return
+	_relectures[relecture] = true
+	_relire.call_deferred(relecture)
+
+
+func _relire(relecture: Callable) -> void:
+	_relectures.erase(relecture)
+	relecture.call()
+
+
+func _relire_panneau(panneau: Panel) -> void:
+	if panneau_ouvert == panneau:
+		_rafraichir_panneau(panneau)
 
 
 func _sur_pv_change(pv_courants: int, pv_max: int) -> void:
@@ -308,13 +341,43 @@ func _peupler_profil() -> void:
 
 	for enfant in liste_equipement_profil.get_children():
 		enfant.queue_free()
-	var equip := fournisseur_donnees.obtenir_equipement()
+	var equipement := _equipement_a_montrer()
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
-		var valeur := String(equip.get(cle, ""))
-		var texte := valeur if valeur != "" else "(vide)"
-		var etiquette := Label.new()
-		etiquette.text = "%s : %s" % [LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], texte]
-		liste_equipement_profil.add_child(etiquette)
+		liste_equipement_profil.add_child(_ligne_equipement(
+			LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], equipement.get(cle, {})))
+
+
+# Emplacement -> objet ; un fournisseur simple n'en donne que le nom.
+func _equipement_a_montrer() -> Dictionary:
+	if fournisseur_donnees.has_method("obtenir_equipement_detaille"):
+		return fournisseur_donnees.obtenir_equipement_detaille()
+	var objets := {}
+	var noms := fournisseur_donnees.obtenir_equipement()
+	for cle in noms:
+		if String(noms[cle]) != "":
+			objets[cle] = {"nom": noms[cle]}
+	return objets
+
+
+# L'icône encadrée, puis "Arme : Épée" et la rareté, à sa couleur.
+func _ligne_equipement(libelle: String, objet: Dictionary) -> HBoxContainer:
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", 8)
+	var icone := GrilleSac.case_icone(objet)
+	ligne.add_child(icone)
+	var etiquette := Label.new()
+	etiquette.text = "%s : %s" % [libelle, objet.get("nom", "(vide)")]
+	etiquette.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if String(objet.get("rarete", "")) != "":
+		etiquette.text += "\n" + String(objet["rarete"])
+	if not objet.is_empty():
+		icone.tooltip_text = GrilleSac.infobulle(String(objet["nom"]), objet)
+		etiquette.add_theme_color_override("font_color", icone.couleur)
+		# Lisible sur n'importe quel thème.
+		etiquette.add_theme_constant_override("outline_size", 4)
+		etiquette.add_theme_color_override("font_outline_color", Color.BLACK)
+	ligne.add_child(etiquette)
+	return ligne
 
 
 ## --- Barre de sorts --------------------------------------------------------
@@ -343,12 +406,31 @@ func _ajuster_nombre_cases(nombre: int) -> void:
 	_placer_barre_sorts.call_deferred()
 
 
+func _ajouter_barre_objets() -> void:
+	_barre_objets = BarreObjets.new(Joueur.CASES_BARRE_OBJETS)
+	$Racine.add_child(_barre_objets)
+	$Racine.move_child(_barre_objets, barre_sorts.get_index())  # sous les panneaux
+	_barre_objets.objet_utilise.connect(objet_utilise.emit)
+	_barre_objets.composition_changee.connect(
+		func() -> void: get_node("/root/Sauvegarde").demander_sauvegarde())
+	_peupler_barre_objets()
+
+
+func _peupler_barre_objets() -> void:
+	_barre_objets.visible = Catalogue.systeme_actif("barre_objets")
+	_barre_objets.afficher(fournisseur_donnees)
+
+
 func _placer_barre_sorts() -> void:
 	var largeur := barre_sorts.get_combined_minimum_size().x
 	var gauche: float = ($Racine.size.x - largeur) / 2.0
 	gauche = minf(gauche, barre_actions.position.x - MARGE_BARRE_SORTS - largeur)
 	barre_sorts.size.x = largeur
 	barre_sorts.position.x = maxf(gauche, 0.0)
+	var objets := _barre_objets.get_combined_minimum_size()
+	_barre_objets.size = objets
+	_barre_objets.position = Vector2(barre_sorts.position.x + (largeur - objets.x) / 2.0,
+		barre_sorts.position.y - objets.y - ECART_BARRE_OBJETS)
 	# La barre d'expérience reste centrée sous les cases.
 	barre_experience.position.x = barre_sorts.position.x + (largeur - barre_experience.size.x) / 2.0
 
@@ -381,6 +463,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var touche := event as InputEventKey
 	if not touche.pressed or touche.echo:
 		return
+
+	# Avant les sorts : Alt + 1 ne lance pas le sort 1.
+	if _barre_objets.visible:
+		for i in _barre_objets.get_child_count():
+			if touche.is_action_pressed("objet_%d" % (i + 1)):
+				_barre_objets.utiliser(i)
+				get_viewport().set_input_as_handled()
+				return
 
 	if touche.is_action_pressed("inventaire"):
 		_basculer_panneau(panneau_sac)

@@ -1,0 +1,50 @@
+extends RefCounted
+## Le signe au-dessus de ce qui porte un butin (corps d'ennemi, coffre) : de
+## taille constante à l'écran, il grossit et dit quoi faire à portée.
+
+const TAILLE := 64
+const TAILLE_PROCHE := 104
+
+
+static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.9) -> void:
+	var signe := Label3D.new()
+	signe.name = "SigneButin"
+	signe.text = "✦"
+	signe.font_size = TAILLE
+	signe.outline_size = 16
+	signe.modulate = Color(Catalogue.obtenir_rarete(rarete)["couleur"]).lerp(Color(1.0, 0.85, 0.3), 0.4)
+	signe.position = Vector3(0.0, hauteur, 0.0)
+	_regler(signe)
+	sur.add_child(signe)
+	var invite := Label3D.new()
+	invite.name = "Invite"
+	invite.text = invitation
+	invite.font_size = 32
+	invite.outline_size = 8
+	invite.offset = Vector2(0.0, -64.0)
+	invite.visible = false
+	_regler(invite)
+	signe.add_child(invite)
+
+
+# Même taille de près comme de loin, et visible à travers le décor.
+static func _regler(etiquette: Label3D) -> void:
+	etiquette.pixel_size = 0.001
+	etiquette.fixed_size = true
+	etiquette.no_depth_test = true
+	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+
+
+static func montrer_portee(sur: Node3D, a_portee: bool) -> void:
+	var signe := sur.get_node_or_null("SigneButin") as Label3D
+	if signe == null:
+		return
+	signe.font_size = TAILLE_PROCHE if a_portee else TAILLE
+	signe.get_node("Invite").visible = a_portee
+
+
+static func retirer(sur: Node3D) -> void:
+	var signe := sur.get_node_or_null("SigneButin")
+	if signe != null:
+		sur.remove_child(signe)
+		signe.queue_free()

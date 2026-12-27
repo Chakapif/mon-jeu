@@ -37,25 +37,57 @@ func _sort_du_joueur() -> Object:
 	return root.get_node("Joueur").personnage.sorts.obtenir_sort("foudre")
 
 
+func _json(chemin: String):
+	return JSON.parse_string(FileAccess.get_file_as_string(chemin)) if FileAccess.file_exists(chemin) else null
+
+
+# Ce que les données disent attendre : le fichier commun, puis, sur la carte
+# d'essai, ses différences. Rien ici ne fige le contenu du moment.
+func _controler_valeurs(carte: String, ou: String) -> void:
+	var sous: String = "" if carte == "" else Cartes.CARTES[carte]["reglages"]
+	var faux: Array = []
+	for table in ["systemes", "reglages", "capacites"]:
+		var commun = _json(DONNEES + table + ".json")
+		var ici = null if sous == "" else _json(DONNEES + sous + "/" + table + ".json")
+		if table == "capacites":
+			# Toute valeur différente sur une carte, vérifiée sur chacune.
+			for difference in _json(DONNEES + "essai/capacites.json") if FileAccess.file_exists(DONNEES + "essai/capacites.json") else []:
+				for cle in difference:
+					if cle == "id":
+						continue
+					var attendu = commun.filter(func(e) -> bool: return e.get("id") == difference["id"])[0].get(cle)
+					if ici != null:
+						for e in ici:
+							if e.get("id") == difference["id"]:
+								attendu = e.get(cle, attendu)
+					if Catalogue.obtenir_capacite(difference["id"]).get(cle) != attendu:
+						faux.append("%s.%s" % [difference["id"], cle])
+			continue
+		var attendus: Dictionary = commun.duplicate()
+		if ici != null:
+			attendus.merge(ici, true)
+		for nom in attendus:
+			if nom.begins_with("_"):
+				continue
+			var lu = Catalogue.systeme_actif(nom) if table == "systemes" else Catalogue.reglage(nom)
+			if lu != (attendus[nom] if table == "systemes" else float(attendus[nom])):
+				faux.append(nom)
+	_verifier(faux.is_empty(), "%s : systèmes, réglages et capacités comme les données %s" % [ou, faux])
+
+
 func _lancer() -> void:
 	print("\n-- Réglages --")
-	var commune := float(Catalogue.obtenir_capacite("foudre")["portee"])
-	_verifier(not Catalogue.systeme_actif("bois") and Catalogue.reglage("hauteur_abandon") == 0.0,
-		"données communes : ni bois ni hauteur d'abandon")
+	_controler_valeurs("", "au départ")
 	var avant := _sort_du_joueur()
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
-	_verifier(Catalogue.obtenir_capacite("foudre")["portee"] == 20.0, "carte d'essai : foudre à 20 m")
+	_controler_valeurs("essai", "carte d'essai")
 	_verifier(_sort_du_joueur() != avant, "les capacités du joueur sont relues")
-	_verifier(Catalogue.systeme_actif("bois") and Catalogue.reglage("hauteur_abandon") == 5.0,
-		"carte d'essai : bois allumé, abandon à 5 m")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "différences valides %s" % [Catalogue.lister_erreurs()])
 	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
-	_verifier(Catalogue.obtenir_capacite("foudre")["portee"] == commune
-		and not Catalogue.systeme_actif("bois") and Catalogue.reglage("hauteur_abandon") == 0.0,
-		"carte de jeu : rien de l'essai")
+	_controler_valeurs("jeu", "carte de jeu, rien de l'essai")
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	await _ouvrir(Cartes.ACCUEIL)
-	_verifier(Catalogue.obtenir_capacite("foudre")["portee"] == commune, "accueil : données communes")
+	_controler_valeurs("", "accueil")
 
 	print("\n-- Règles --")
 	for carte in Cartes.CARTES.values():
@@ -88,8 +120,34 @@ func _lancer() -> void:
 			repetes.append(trouve.get_string(1))
 	_verifier(repetes.is_empty(), "essai.tscn ne répète aucun nœud de main.tscn %s" % [repetes])
 
+	_controler_inclusion()
+
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# Tout ce qui est sur la carte de jeu est sur la carte d'essai (pas l'inverse),
+# et rien n'y est deux fois.
+func _controler_inclusion() -> void:
+	var communs: Dictionary = _json(DONNEES + "systemes.json")
+	var essais: Dictionary = _json(DONNEES + "essai/systemes.json")
+	var eteints := essais.keys().filter(func(nom) -> bool: return communs.get(nom) == true and essais[nom] != true)
+	_verifier(eteints.is_empty(), "rien du jeu n'est éteint sur la carte d'essai %s" % [eteints])
+
+	var jeu: Node = load(Cartes.CARTES["jeu"]["scene"]).instantiate()
+	var essai: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
+	var absents: Array = jeu.find_children("*", "", true, false).map(
+		func(n: Node) -> String: return String(jeu.get_path_to(n))).filter(
+		func(chemin: String) -> bool: return not essai.has_node(chemin))
+	_verifier(absents.is_empty(), "chaque nœud de la carte de jeu est sur la carte d'essai %s" % [absents.slice(0, 5)])
+	jeu.free()
+	essai.free()
+
+	var textes: Array = [Cartes.CARTES["jeu"]["scene"], Cartes.CARTES["essai"]["scene"]].map(
+		func(f: String) -> String: return FileAccess.get_file_as_string(f))
+	var deux_fois := _fichiers("res://scenes/essais", ["tscn"]).filter(func(f: String) -> bool:
+		return textes.all(func(t: String) -> bool: return t.contains('path="%s"' % f)))
+	_verifier(deux_fois.is_empty(), "aucun essai posé sur les deux cartes %s" % [deux_fois])
 
 
 # Chaque différence vise une valeur commune et la change vraiment.
