@@ -22,5 +22,6 @@
 	"barre_objets": false,
 	"animations_vivantes": false,
 	"impact": false,
-	"curseur": false
+	"curseur": false,
+	"longue_vue": false
 }

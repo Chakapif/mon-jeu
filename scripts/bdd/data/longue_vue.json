@@ -1,0 +1,38 @@
+{
+	"_lisez_moi": "La longue-vue de la carte d'essai : le vol (vol_mj.gd) et la visée (longue_vue.gd). Vitesses en m/s, longueurs en mètres.",
+	"vitesse_vol": 20.0,
+	"vitesse_vol_min": 2.0,
+	"vitesse_vol_max": 400.0,
+	"pas_vitesse_vol": 1.5,
+	"regard_bas_degres": -89.0,
+	"regard_haut_degres": 80.0,
+
+	"pas_zoom": 1.2,
+	"hauteur_yeux": 1.6,
+	"plongee_degres": 60.0,
+	"crans_de_plongee": 12.0,
+	"_noms": "Nom lisible de ce que touche le point rouge : le premier motif trouvé dans le nom du nœud, sinon dans celui de son parent, etc.",
+	"noms": [
+		["Tree", "arbre"],
+		["Arbres_", "arbre"],
+		["Rock", "rocher"],
+		["Bush", "buisson"],
+		["Sol", "terrain"],
+		["Eau", "eau"],
+		["Mur_", "mur du château"],
+		["Corner_", "angle du mur du château"],
+		["Porte_", "porte du château"],
+		["Donjon", "donjon du château"],
+		["Tour_Guet", "tour de guet"],
+		["Puits", "puits"],
+		["Chateau", "château"],
+		["Ponts", "pont des îles"],
+		["Ile", "île volante"],
+		["Tremplin", "tremplin"],
+		["Coffre", "coffre"],
+		["Mannequin", "mannequin"],
+		["DragonVolant", "dragon volant"],
+		["BossDragon", "Cethiel"],
+		["Cascade", "cascade"]
+	]
+}

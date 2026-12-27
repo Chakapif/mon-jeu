@@ -27,6 +27,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Longue-vue : voler et viser | jouable |
 | Mana : remontée rapide | jouable |
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
@@ -337,6 +338,24 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 |---|---|---|---|
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
+
+## Longue-vue : voler et viser
+
+**État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
+
+Un outil de MJ, toujours dans le sac, qui se prend en main à la place de l'arme. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. Espace : s'envoler et monter, Maj : descendre et se poser, 1 et 2 : vol moins vite ou plus vite. V : viser, puis molette pour zoomer sans fin, clic gauche pour la capture, V ou Échap pour quitter. Alt + le même chiffre reprend l'arme d'avant.
+- **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| vitesse du vol au départ (m/s) | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
+| vitesse du vol au plus (m/s) | 400 | 400 | `scripts/bdd/data/longue_vue.json` |
+| effet des touches 1 et 2 sur la vitesse | 1.5 | 1.5 | `scripts/bdd/data/longue_vue.json` |
+| effet d'un cran de molette sur le zoom | 1.2 | 1.2 | `scripts/bdd/data/longue_vue.json` |
+| inclinaison de la vue reculée (degrés) | 60 | 60 | `scripts/bdd/data/longue_vue.json` |
 
 ## Mana : remontée rapide
 

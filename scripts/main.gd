@@ -15,6 +15,7 @@ const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -50,6 +51,8 @@ func _ready() -> void:
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("longue_vue"):
+		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
 		var curseur := Curseur.new()
 		curseur.name = "Curseur"

@@ -36,6 +36,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/hache_bucheron.svg` | [wood-axe](https://game-icons.net/1x1/lorc/wood-axe.html) | Lorc |
 | `objets/herbe.svg` | [herbs-bundle](https://game-icons.net/1x1/delapouite/herbs-bundle.html) | Delapouite |
 | `objets/lance.svg` | [spear-hook](https://game-icons.net/1x1/lorc/spear-hook.html) | Lorc |
+| `objets/longue_vue.svg` | [spyglass](https://game-icons.net/1x1/lorc/spyglass.html) | Lorc |
 | `objets/masse.svg` | [flanged-mace](https://game-icons.net/1x1/delapouite/flanged-mace.html) | Delapouite |
 | `objets/minerai.svg` | [ore](https://game-icons.net/1x1/faithtoken/ore.html) | Faithtoken |
 | `objets/parchemin.svg` | [tied-scroll](https://game-icons.net/1x1/lorc/tied-scroll.html) | Lorc |

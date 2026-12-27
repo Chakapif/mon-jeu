@@ -445,6 +445,8 @@ func _contexte() -> Dictionary:
 		var ciblage := scene.find_child("Ciblage", true, false)
 		if ciblage != null and ciblage.cible_actuelle() != null:
 			contexte["cible"] = ciblage.cible_actuelle().personnage.obtenir_nom()
+	for noeud in get_tree().get_nodes_in_group("contexte_terminal"):
+		contexte.merge(noeud.contexte_terminal())  # longue_vue.gd : le point visé
 	return contexte
 
 

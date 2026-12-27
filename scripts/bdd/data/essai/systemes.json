@@ -20,5 +20,6 @@
 	"barre_objets": true,
 	"animations_vivantes": true,
 	"impact": true,
-	"curseur": true
+	"curseur": true,
+	"longue_vue": true
 }
