@@ -28,7 +28,7 @@ extends Node
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
 ## une cible trop loin ou masquée ne part pas et ne coûte rien.
 ##
-## Un mur arrête le projectile, son explosion et l'éclair.
+## Un mur ou un arbre arrête le projectile, son explosion et l'éclair.
 ##
 ## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle
 ##   lancer_case(). Le clic gauche dans le monde n'attaque pas : il tourne la
@@ -49,9 +49,11 @@ signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 
@@ -108,7 +110,8 @@ func lancer_case(index: int) -> bool:
 ## est refusée.
 func lancer(id: String) -> bool:
 	var capacite := Catalogue.obtenir_capacite(id)
-	if capacite.is_empty() or not est_vivant() or _en_vol():
+	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
+			or Etourdissement.est_etourdi(_joueur):
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
 		if recharge_restante(id) > 0.0:
@@ -163,10 +166,41 @@ func interrompre() -> void:
 	_dash_restant = 0.0
 
 
-# Pas d'attaque ni de sort en vol plané.
-func _en_vol() -> bool:
+## Mort immédiate, quels que soient le niveau et l'armure.
+func tuer() -> void:
+	if not _en_mort():
+		stats.blesser(stats.pv_courants)
+
+
+## Vrai tant que le geste de la dernière capacité n'est pas fini.
+func en_action() -> bool:
+	return _occupe > 0.0 or _effet_dans >= 0.0
+
+
+# Vrai pendant la scène de la mort : plus rien ne touche le corps.
+func _en_mort() -> bool:
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	return retour != null and retour.en_cours()
+
+
+# Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat,
+# tout marche sauf le dash.
+func _vol_interdit(capacite: Dictionary) -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
-	return vol != null and vol.actif()
+	if vol == null or not vol.actif():
+		return false
+	return not vol.en_vol_de_combat() or capacite.get("effet", "") == "dash"
+
+
+func _en_vol_de_combat() -> bool:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol != null and vol.en_vol_de_combat()
+
+
+# Rayon d'un gros ennemi (dragon) : les portées se mesurent jusqu'à sa surface.
+func _rayon(ennemi: Node3D) -> float:
+	var rayon = ennemi.get("rayon_corps")
+	return 0.0 if rayon == null else float(rayon)
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
@@ -223,6 +257,8 @@ func _appliquer_effet() -> void:
 func _tirer() -> void:
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var direction := _devant()
+	if _en_vol_de_combat():
+		direction = -get_viewport().get_camera_3d().global_basis.z
 	if is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
@@ -236,6 +272,8 @@ func _tirer() -> void:
 			_en_cours["portee"] * 3.0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
+	if is_instance_valid(_cible):
+		projectile.portee += _rayon(_cible)
 	projectile.degats = _en_cours["degats"] + bonus_degats
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
@@ -255,7 +293,10 @@ func _foudroyer() -> void:
 	var monde: Node3D = _joueur.get_parent()
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var portee: float = _en_cours["portee"]
-	var arrivee := depart + _devant() * portee
+	var direction := _devant()
+	if _en_vol_de_combat():
+		direction = -get_viewport().get_camera_3d().global_basis.z
+	var arrivee := depart + direction * portee
 	var touche: Node3D = null
 	# Une cible désignée était à portée au lancer : la foudre la suit, seul un
 	# mur l'en protège.
@@ -297,6 +338,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
+	if _en_mort():
+		return
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
 	stats.blesser(montant)
@@ -340,11 +383,24 @@ func _tourner_vers(direction: Vector3) -> void:
 
 func _distance(ennemi: Node3D) -> float:
 	var vers := ennemi.global_position - _joueur.global_position
-	return Vector2(vers.x, vers.z).length()
+	return Vector2(vers.x, vers.z).length() - _epaisseur(ennemi)
+
+
+# Un gros corps se touche depuis son bord, pas depuis son axe.
+func _epaisseur(ennemi: Node3D) -> float:
+	if not ennemi.has_method("distance_bord"):
+		return 0.0
+	return Vector2(ennemi.global_position.x - _joueur.global_position.x,
+		ennemi.global_position.z - _joueur.global_position.z).length() \
+		- ennemi.distance_bord(_joueur.global_position)
 
 
 func _a_portee(ennemi: Node3D, portee: float) -> bool:
-	return _distance(ennemi) <= portee \
+	# En vol, l'épée se mesure dans les trois dimensions.
+	if _en_vol_de_combat():
+		return _joueur.global_position.distance_to(ennemi.global_position) \
+			<= portee + _rayon(ennemi)
+	return _distance(ennemi) <= portee + _rayon(ennemi) \
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < 2.0
 
 
@@ -358,8 +414,8 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
-	var ecart := ennemi.global_position.distance_to(_joueur.global_position)
-	if ecart > capacite.get("portee", 0.0):
+	var ecart := ennemi.global_position.distance_to(_joueur.global_position) - _epaisseur(ennemi)
+	if ecart > capacite.get("portee", 0.0) + _rayon(ennemi):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
 
@@ -377,13 +433,16 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
 		return _a_portee(ennemi, portee)
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return depart.distance_to(but) <= portee and _en_vue(ennemi)
+	return depart.distance_to(but) - _epaisseur(ennemi) <= portee + _rayon(ennemi) and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.est_vivant() and _peut_viser(ennemi, capacite):
+		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
+		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
+			continue
+		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur

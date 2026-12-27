@@ -193,3 +193,21 @@ plutôt que de dépendre d'un `timeout` externe.
 - Si `debug_agent.gd` ne relit pas lui-même `--agent-port=` / `--scenario=`
   depuis `OS.get_cmdline_user_args()`, il ne saura pas sur quel port
   écouter ni quel scénario jouer : `debug.gd` ne lui transmet rien.
+
+## Terminal de test (`--terminal`)
+
+Écrire sans quitter le jeu. D'office sur la carte d'essai (système `terminal`
+de `data/essai/systemes.json`) ; ailleurs avec `godot --path . -- --terminal`
+(indépendant de `--debug`). Entrée ouvre la ligne sur une carte, Entrée envoie, Échap annule,
+flèche haut reprend la dernière ligne. `/aide` liste les commandes. `/print
+[texte]` envoie une capture du jeu (1280 px de large au plus).
+
+Dans `user://messages/` (rien n'est envoyé ailleurs) :
+- `du_joueur.jsonl` : une ligne par envoi (texte, carte, position, images par
+  seconde, cible, version, résultat de la commande, chemin de l'image) ;
+- `reponses.jsonl` : lignes `{"texte": "..."}` affichées en jeu, jamais exécutées ;
+- `capture_*.png` : les 30 dernières images de `/print`.
+
+Ajouter une commande, sans toucher au terminal :
+`Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`
+(`scripts/commandes_terminal.gd`).

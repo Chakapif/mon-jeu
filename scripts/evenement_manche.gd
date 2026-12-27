@@ -1,0 +1,1230 @@
+extends Node3D
+## Évènement de manche : à certaines manches (du départ à la mort), la carte
+## déroule des étapes décrites dans les données. Poser le nœud dans une carte,
+## puis lui donner le ciel, le soleil et ses acteurs (nom -> décor déjà posé).
+## Un acteur absent est simplement sauté.
+##
+## Étapes : "quand" (rien, "pres_du_lac_m" ou "morts"), "protege" (le joueur ne
+## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
+## partie, ses effets durables sont rejoués d'un coup.
+
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const EXTINCTION_S := 0.3  # la voix se tait à la mort
+const Memoire := preload("res://scripts/memoire_evenement.gd")
+const CielSombre := preload("res://scripts/ciel_sombre.gd")
+const Emergence := preload("res://scripts/emergence.gd")
+const Portail := preload("res://scripts/portail_foudre.gd")
+const Sorcier := preload("res://scripts/sorcier.gd")
+const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
+const Barriere := preload("res://scripts/barriere_foudre.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
+const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
+const PROTECTION_MAX_S := 60.0
+const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
+
+signal etape_finie(numero: int)
+
+@export var identifiant := "manche_10"
+@export var environnement: NodePath
+@export var soleil: NodePath
+@export var acteurs: Dictionary = {}
+
+## Manche imposée au lancement (--manche=N, pour essayer) ; 0 : aucune.
+static var manche_imposee := 0
+
+var memoire: Memoire
+## Laissé vide : à côté de la sauvegarde de la carte, ou rien sans sauvegarde.
+var fichier_memoire := ""
+## Multiplie toutes les durées (les tests le mettent presque à zéro).
+var allure := 1.0
+
+var _fiche := {}
+var _lac := {}
+var _ciel: CielSombre
+var _emergences := {}
+var _portail: Portail
+var _sorcier: Sorcier
+var _tour := 0  # change à chaque manche : une suite d'actions périmée s'arrête
+var _en_cours := false
+var _barriere: Barriere
+var _attaques_suspendues := false
+var _sans_compter := false
+var _mise := MiseEnScene.new()
+var _scene: Dictionary = {}
+var journal: Array[String] = []
+var _en_place := false
+## Force la reprise d'une partie quittée, quel que soit le réglage des données.
+var reprise_imposee := false
+var _poses := {}       # nom : [fichier de scène, pose de départ]
+var _servis := {}      # acteurs entrés en scène depuis leur dernière remise à neuf
+var _attente_lac := 0.0        # temps passé près du lac sans que la scène parte
+var _montee_en_cours := false   # les îles sortent encore de l'eau
+var _barriere_attendue := false # la barrière se pose quand elles sont là
+var _incante := false
+var _victoire := false # gagné au moins une fois dans cette partie
+var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
+var _prechauffage: PrechauffageEvenement
+var _baisses := []  # [bus, effet] posés pendant la voix
+var _voix := []     # lecteurs de la voix en cours
+var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
+
+
+func _ready() -> void:
+	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
+	if not (table is Dictionary and table.get("evenements") is Dictionary \
+			and table["evenements"].get(identifiant) is Dictionary):
+		push_warning("evenement_manche.gd : « %s » absent des données" % identifiant)
+		set_process(false)
+		return
+	_fiche = table["evenements"][identifiant]
+	_lac = table.get("lac", {})
+	_ciel = CielSombre.new()
+	add_child(_ciel)
+	_mise.allure = allure
+	add_child(_mise)
+	_brancher_ciel()
+	_poser_repere()
+	_brancher_morts()
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--manche=") and manche_imposee == 0:
+			manche_imposee = int(argument.get_slice("=", 1))
+	# Sans reprise, rien n'est lu ni écrit : la carte s'ouvre vierge.
+	memoire = Memoire.new(_chemin_memoire() if _reprise() else "")
+	# Outil d'essai : revenir à la première manche rejoue tout depuis le début.
+	if manche_imposee > 0 and manche_imposee <= int(_fiche.get("premiere_manche", 10)) \
+			and memoire.manche != manche_imposee:
+		memoire.acquis = {}
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur != null:
+		joueur.personnage.pv_change.connect(_sur_pv)
+	_brancher_declencheur.call_deferred()
+	acteurs = acteurs.duplicate()
+	for nom in acteurs:
+		var acteur := _acteur(nom)
+		if acteur != null and acteur.scene_file_path != "":
+			_poses[nom] = [acteur.scene_file_path, acteur.transform]
+	# Différé : les décors et le mécanisme des manches sont alors tous prêts.
+	_premier_depart.call_deferred()
+
+
+## La carte quittée ou rechargée en pleine scène : le joueur redevient mortel
+## (la protection est dans les données du joueur, qui survivent à la carte).
+func _exit_tree() -> void:
+	_proteger(false)
+	for baisse in _baisses:
+		_retirer_l_effet(baisse[0], baisse[1])
+
+
+# --- Le déclencheur : le seul endroit qui sait d'où vient le numéro -----------
+
+## Le mécanisme des manches, s'il est dans la carte : groupe "vagues".
+func _brancher_declencheur() -> void:
+	var source := get_tree().get_first_node_in_group("vagues")
+	if source != null and source.has_signal("vague_commencee"):
+		source.connect("vague_commencee", demarrer)
+	if source != null and source.has_signal("serie_arretee"):
+		# Différé : une mort arrête la série au beau milieu du coup porté, et
+		# la remise à neuf retirerait celui qui est encore en train de le porter.
+		source.connect("serie_arretee", func(_derniere): demarrer(0), CONNECT_DEFERRED)
+	if source != null and source.has_signal("vague_preparee"):
+		source.connect("vague_preparee", _sur_vague_preparee)
+
+
+## Pendant l'évènement, pas de troupe en plus.
+func _sur_vague_preparee(numero: int, composition: Array) -> void:
+	var premiere := int(_fiche.get("premiere_manche", 10))
+	if numero >= premiere and (numero - premiere) % maxi(int(_fiche.get("tous_les", 10)), 1) == 0:
+		composition.clear()
+		_retenir(true)
+
+
+## Une manche commence (ou reprend) : c'est ici que tout part.
+func demarrer(numero: int) -> void:
+	if numero != memoire.manche:
+		if not _reprise() and not _victoire:
+			memoire.acquis = {}  # abandon avant la victoire : les îles aussi
+		memoire.oublier_la_manche(numero)
+	elif _en_place:
+		return  # déjà installé : ne pas interrompre ce qui se déroule
+	_commencer()
+
+
+func numero_de_manche() -> int:
+	if manche_imposee > 0:
+		return manche_imposee
+	var source := get_tree().get_first_node_in_group("vagues")
+	if source != null and int(source.get("numero")) > 0:
+		return source.numero
+	return memoire.manche
+
+
+## La manche ne finit pas tant que l'évènement n'est pas gagné.
+func _retenir(oui: bool) -> void:
+	var source := get_tree().get_first_node_in_group("vagues")
+	if source == null or not source.has_method("retenir_fin"):
+		return
+	if oui:
+		source.retenir_fin(StringName(identifiant))
+	else:
+		source.liberer_fin(StringName(identifiant))
+
+
+## Vrai si la manche en cours est une manche de l'évènement.
+func est_la_manche() -> bool:
+	return _est_manche(memoire.manche)
+
+
+func _est_manche(numero: int) -> bool:
+	var premiere := int(_fiche.get("premiere_manche", 10))
+	var pas := maxi(int(_fiche.get("tous_les", 10)), 1)
+	return numero >= premiere and (numero - premiere) % pas == 0
+
+
+## Un acteur vient de mourir (branché tout seul sur son signal « mort »).
+func signaler_mort(nom: String) -> void:
+	var morts: Array = memoire.etat.get("morts", [])
+	if _sans_compter or not est_la_manche() or nom in morts:
+		return
+	morts.append(nom)
+	_noter("mort : %s" % nom)
+	memoire.etat["morts"] = morts
+	memoire.enregistrer()
+
+
+func _process(delta: float) -> void:
+	if memoire != null:
+		_suivre_le_dragon()
+	if memoire == null or _en_cours or not est_la_manche():
+		return
+	_avancer_le_cycle()
+	var etapes: Array = _fiche.get("etapes", [])
+	var numero := int(memoire.etat.get("etape", 0))
+	if numero >= etapes.size():
+		return
+	var quand: Dictionary = etapes[numero].get("quand", {})
+	if quand.has("pres_du_lac_m"):
+		if not _scene_prete(quand, delta):
+			return
+		_tourner_vers_la_scene()
+	elif not _condition(quand):
+		return
+	_jouer_etape(numero)
+
+
+## Près du lac, la scène part toujours : au mieux cadrée tout de suite, sinon
+## après « delai_ideal_s » à la meilleure place autour du joueur.
+func _scene_prete(quand: Dictionary, delta: float) -> bool:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+		_attente_lac = 0.0
+		return false
+	_attente_lac += delta
+	if _condition(quand):
+		return true
+	if _attente_lac < float(quand.get("delai_ideal_s", 2.0)) * allure:
+		return false
+	_scene = _mise.place_forcee(joueur.global_position, _centre_du_lac(), float(_lac.get("rayon", 25.0)))
+	return true
+
+
+## La caméra se tourne en douceur vers la scène, si elle ne la regarde pas.
+func _tourner_vers_la_scene() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null or _scene.is_empty() or not "camera_rig" in joueur:
+		return
+	var rig: Node3D = joueur.camera_rig
+	var vers: Vector3 = (_scene["sorcier"] + _scene["boss"]) / 2.0 - joueur.global_position
+	var ecart := angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z))
+	if absf(ecart) < deg_to_rad(20.0):
+		return
+	var fait := [0.0]
+	rig.create_tween().tween_method(func(part: float):
+		rig.tourner(ecart * (part - fait[0]), 0.0, true)
+		fait[0] = part,
+		0.0, 1.0, maxf(1.0 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
+
+
+func _premier_depart() -> void:
+	# Une série gardée avec le personnage sur une manche de l'évènement le
+	# relancerait seule. Les autres séries se reprennent comme avant.
+	var source := get_tree().get_first_node_in_group("vagues")
+	if not _reprise() and manche_imposee == 0 and source != null \
+			and source.has_method("arreter") and _est_manche(int(source.get("numero"))):
+		source.arreter()
+	demarrer(numero_de_manche())
+
+
+func _reprise() -> bool:
+	return reprise_imposee or bool(_fiche.get("reprise", false))
+
+
+## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
+func _tout_oublier() -> void:
+	# La carte a pu être quittée pendant la scène de la mort.
+	if not is_inside_tree():
+		memoire.acquis = {}
+		return
+	var source := get_tree().get_first_node_in_group("vagues")
+	var numero := manche_imposee
+	if numero == 0:
+		numero = int(source.get("numero")) if source != null else memoire.manche
+	_victoire = false
+	memoire.acquis = {}
+	memoire.oublier_la_manche(numero)
+	_commencer()
+
+
+## Un acteur qui a déjà servi est remplacé par un neuf : boss entier, îles
+## rentrées, dragon sur son circuit.
+func _remettre_a_neuf(nom: String) -> void:
+	var ancien := _acteur(nom)
+	if ancien == null or not _poses.has(nom) or not _servis.get(nom, false):
+		return
+	_servis.erase(nom)
+	if _emergences.has(nom):
+		_emergences[nom].queue_free()
+		_emergences.erase(nom)
+	var parent := ancien.get_parent()
+	var rang := ancien.get_index()
+	var neuf: Node3D = (load(_poses[nom][0]) as PackedScene).instantiate()
+	neuf.name = ancien.name
+	neuf.transform = _poses[nom][1]
+	parent.remove_child(ancien)
+	ancien.queue_free()
+	parent.add_child(neuf)
+	parent.move_child(neuf, rang)
+	_ecouter(nom, neuf)
+
+
+func _commencer() -> void:
+	_taire_la_voix()
+	_oublier_la_barriere()
+	_tour += 1
+	_en_place = true
+	_en_cours = false
+	_attente_lac = 0.0
+	_vie_reprise = false
+	_montee_en_cours = false
+	_barriere_attendue = false
+	_incante = false
+	_proteger(false)
+	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
+	_preparer_le_tremplin(false)
+	_retirer_le_sorcier()
+	_ciel.eclaircir(0.0)
+	var reglages: Dictionary = _fiche.get("acteurs", {})
+	for nom in reglages:
+		if not _reprise() and not (reglages[nom].get("reste", false) and memoire.acquis.get(nom, false)):
+			_remettre_a_neuf(nom)
+		_hors_carte_si_besoin(nom)
+		if reglages[nom].get("reste", false) and memoire.acquis.get(nom, false):
+			_presenter(nom, true)
+		elif not est_la_manche() and reglages[nom].get("rendre", false):
+			_rendre(nom)
+		else:
+			_cacher(nom)
+	var etapes: Array = _fiche.get("etapes", [])
+	var gagnee: bool = est_la_manche() and int(memoire.etat.get("etape", 0)) >= etapes.size()
+	_retenir(est_la_manche() and not gagnee)
+	if not est_la_manche():
+		return
+	_prechauffer()
+	for i in mini(int(memoire.etat.get("etape", 0)), etapes.size()):
+		for action in etapes[i].get("actions", []):
+			_faire(action, true)
+	for nom in memoire.etat.get("morts", []):
+		_cacher(nom)
+	_reprendre_le_cycle()
+
+
+## Pendant la chasse : tout ce qui paraîtra est dessiné une fois, hors de vue.
+func _prechauffer() -> void:
+	if _prechauffage != null:
+		return
+	_prechauffage = PrechauffageEvenement.new()
+	add_child(_prechauffage)
+	var modeles := []
+	for nom in _fiche.get("acteurs", {}):
+		var acteur := _acteur(nom)
+		if acteur != null:
+			modeles.append(acteur)
+	_prechauffage.preparer(modeles)
+
+
+## Aucun repère sur les cartes pour les acteurs, le temps de l'évènement.
+func _hors_carte_si_besoin(nom: String) -> void:
+	if est_la_manche():
+		_hors_carte(_acteur(nom))
+
+
+## Hors de l'évènement, la carte garde ses dragons comme avant.
+func _rendre(nom: String) -> void:
+	var acteur := _acteur(nom)
+	if acteur == null:
+		return
+	_entrer_en_scene(nom, acteur)
+	acteur.visible = true
+	acteur.process_mode = Node.PROCESS_MODE_INHERIT
+	_montrer_sur_la_carte(acteur)
+	var corps := _corps(acteur)
+	if corps != null and "retenir_mort" in corps:
+		corps.retenir_mort = false
+	var attaques := get_tree().get_first_node_in_group("dragon_attaques")
+	if attaques != null and _attaques_suspendues:
+		_attaques_suspendues = false
+		attaques.reprendre()
+
+
+func _montrer_sur_la_carte(noeud: Node) -> void:
+	if noeud.is_in_group("hors_carte"):
+		noeud.remove_from_group("hors_carte")
+	for enfant in noeud.get_children():
+		_montrer_sur_la_carte(enfant)
+
+
+func _jouer_etape(numero: int) -> void:
+	var tour := _tour
+	_noter("étape %d, manche %d" % [numero, memoire.manche])
+	var etape: Dictionary = _fiche["etapes"][numero]
+	_en_cours = true
+	if etape.get("protege", false):
+		_proteger(true)
+		# Filet : même si la scène s'interrompt sur une erreur, on redevient mortel.
+		get_tree().create_timer(PROTECTION_MAX_S * allure, false).timeout.connect(_fin_de_protection.bind(tour))
+	for action in etape.get("actions", []):
+		await _faire(action, false)
+		if tour != _tour or not is_inside_tree():
+			return
+	_proteger(false)
+	_en_cours = false
+	memoire.etat["etape"] = numero + 1
+	_retenir_le_boss()  # avant tout coup : sa mort se met en sursis
+	if numero + 1 >= _fiche["etapes"].size():
+		_retenir(false)
+	memoire.enregistrer()
+	etape_finie.emit(numero)
+
+
+## Une action. [param d_un_coup] : reprise d'une partie, sans mise en scène.
+func _faire(action: Array, d_un_coup: bool) -> void:
+	match action[0]:
+		"presenter":
+			await _presenter(action[1], d_un_coup)
+		"retirer":
+			_cacher(action[1])
+		"assombrir":
+			_ciel.assombrir(0.0 if d_un_coup else action[1] * allure)
+		"eclaircir":
+			_ciel.eclaircir(0.0 if d_un_coup else action[1] * allure)
+		"attaques", "viser":
+			var attaques := get_tree().get_first_node_in_group("dragon_attaques")
+			if attaques != null:
+				if action[0] == "viser":
+					attaques.choisir_cible(StringName(action[1]), action[2])
+				elif action[1] == "reprendre":
+					attaques.reprendre(action[2] if action.size() > 2 else -1.0)
+				else:
+					attaques.suspendre()
+					_attaques_suspendues = true
+		"barriere":
+			if _montee_en_cours:
+				_barriere_attendue = true
+			else:
+				_fermer_le_chemin()
+			if not d_un_coup:
+				await _mise.attendre(_reglage_scene("barriere_s", 0.0))
+		"sorcier_arrive":
+			if not d_un_coup:
+				_mise.top_depart()
+				_jouer_la_voix()
+				await _sorcier_arrive(true)
+				_dire("je_vous_vois")
+		"sorcier_part":
+			if not d_un_coup:
+				await _sorcier_part()
+		_:
+			push_warning("evenement_manche.gd : action inconnue %s" % [action[0]])
+
+
+func _presenter(nom: String, d_un_coup: bool) -> void:
+	var reglage: Dictionary = _fiche.get("acteurs", {}).get(nom, {})
+	if reglage.get("reste", false) and not memoire.acquis.get(nom, false):
+		memoire.acquis[nom] = true
+		memoire.enregistrer()
+	var noeud := _acteur(nom)
+	if noeud == null:
+		if not d_un_coup:
+			await _attendre(1.5)
+		return
+	_entrer_en_scene(nom, noeud)
+	var deja_la := noeud.visible and noeud.process_mode != Node.PROCESS_MODE_DISABLED
+	if reglage.get("par_le_portail", false):
+		await _sortir_du_portail(noeud, d_un_coup)
+		return
+	if reglage.get("une_par_une", false) and not d_un_coup and not deja_la:
+		_lever_les_iles(noeud)  # sans attendre : la scène continue derrière
+		return
+	if not d_un_coup and is_instance_valid(_sorcier):
+		_sorcier.incanter()
+	if reglage.has("emerge_s") and not deja_la:
+		var emergence: Emergence = _emergence(nom, noeud)
+		emergence.profondeur = float(reglage.get("profondeur_m", 60.0))
+		if reglage.get("portail", false) and not d_un_coup:
+			_portail_d_arrivee(noeud, float(reglage["emerge_s"]) + 1.5)
+		emergence.duree = float(reglage["emerge_s"]) * allure
+		if d_un_coup:
+			emergence.poser()
+		else:
+			emergence.lancer()
+			await emergence.terminee
+		return
+	noeud.visible = true
+	noeud.process_mode = Node.PROCESS_MODE_INHERIT
+	if not d_un_coup:
+		await _attendre(1.5)
+
+
+## Un second portail, rouge, là où un acteur surgit : on le voit de loin.
+func _portail_d_arrivee(noeud: Node3D, duree: float) -> void:
+	var corps := noeud.get_child(0) as Node3D if noeud.get_child_count() > 0 else noeud
+	if corps == null:
+		return
+	var portail := Portail.new()
+	portail.couleur = Color(1.0, 0.35, 0.3)
+	portail.largeur = 9.0
+	portail.hauteur = 11.0
+	add_child(portail)
+	portail.global_position = Vector3(corps.global_position.x, 0.0, corps.global_position.z)
+	portail.look_at(Vector3(_centre_du_lac().x, 0.0, _centre_du_lac().y), Vector3.UP, true)
+	portail.ouvrir()
+	await _attendre(duree)
+	if is_instance_valid(portail):
+		portail.ferme.connect(portail.queue_free)
+		portail.fermer()
+
+
+func _lever_les_iles(noeud: Node3D) -> void:
+	var tour := _tour
+	var emergence := _emergence("iles", noeud)
+	emergence._cible()
+	_montee_en_cours = true
+	await _repere("iles")
+	if tour != _tour:
+		return
+	_incanter_sans_arret(tour)
+	var copies: Array = await _mise.iles_montent(noeud, emergence._hauteur, _fiche.get("scene", {}))
+	if tour != _tour:
+		return
+	emergence.poser()
+	for copie in copies:
+		copie.queue_free()
+	_noter("îles en place")
+	_montee_en_cours = false
+	if _barriere_attendue:
+		_barriere_attendue = false
+		_fermer_le_chemin()
+
+
+## Le sorcier se tourne vers le lac et ne s'arrête plus d'incanter jusqu'à la
+## sortie du boss.
+func _incanter_sans_arret(tour: int) -> void:
+	if not is_instance_valid(_sorcier):
+		return
+	_incante = true
+	var lac := _centre_du_lac()
+	await _tourner_le_sorcier(Vector3(lac.x, _sorcier.global_position.y, lac.y) - _sorcier.global_position)
+	while tour == _tour and _incante and is_instance_valid(_sorcier):
+		_sorcier.incanter()
+		await _mise.attendre(_reglage_scene("incantation_s", 1.5))
+
+
+func _tourner_le_sorcier(direction: Vector3) -> void:
+	if not is_instance_valid(_sorcier):
+		return
+	var sorcier := _sorcier
+	var depart := sorcier.rotation.y
+	var but := atan2(direction.x, direction.z)
+	var animation := sorcier.create_tween()
+	animation.tween_method(func(part: float): sorcier.rotation.y = lerp_angle(depart, but, part),
+			0.0, 1.0, maxf(0.6 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
+	await animation.finished
+
+
+## Le boss arrive par son propre portail, entre le joueur et le lac.
+func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
+	var tour := _tour
+	var corps := _corps(noeud)
+	if d_un_coup or _scene.is_empty():
+		noeud.visible = true
+		var lieu: Array = memoire.etat.get("lieu_boss", [])
+		if lieu.size() == 3:
+			corps.global_position = Vector3(lieu[0], lieu[1], lieu[2])
+		noeud.process_mode = Node.PROCESS_MODE_INHERIT
+		_lancer_la_traque.call_deferred(corps)
+		return
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	var fin: Vector3 = _scene["boss"]
+	var normale: Vector3 = _scene["normale"]
+	memoire.etat["lieu_boss"] = [fin.x, fin.y, fin.z]
+	var taille: Array = _fiche.get("scene", {}).get("portail_boss_taille", [10.0, 11.0])
+	await _repere("portail_boss")
+	if tour != _tour:
+		return
+	var porte := Portail.new()
+	porte.sons_ouverture = ["portail_grave_ouverture"] as Array[String]
+	porte.sons_crepitement = ["portail_grave_boucle"] as Array[String]
+	porte.sons_fermeture = ["portail_grave_fermeture"] as Array[String]
+	porte.duree_ouverture = _reglage_scene("ouverture_portail_boss_s", 2.5) * allure
+	porte.couleur = Color(1.0, 0.35, 0.3)
+	porte.largeur = taille[0]
+	porte.hauteur = taille[1]
+	add_child(porte)
+	porte.global_position = _scene["portail"]
+	porte.rotation.y = atan2(normale.x, normale.z)
+	porte.ouvrir()
+	if is_instance_valid(_sorcier):
+		_tourner_le_sorcier(porte.global_position - _sorcier.global_position)
+	_dire("neant")
+	await _repere("sortie_boss")
+	if tour != _tour:
+		porte.queue_free()
+		return
+	noeud.visible = true
+	_incante = false
+	if is_instance_valid(_sorcier):
+		_sorcier.jouer("Idle_Weapon")
+	_dire("mort")
+	await _mise.boss_sort(corps, _scene, joueur.global_position if joueur != null else fin,
+			_fiche.get("scene", {}))
+	porte.ferme.connect(porte.queue_free)
+	porte.fermer()
+	if tour != _tour:
+		return
+	# C'est ce rugissement qui lance le combat ; le sorcier repart pendant.
+	_sorcier_part()
+	await _rugir(corps, _reglage_scene("rugissement_s", 2.0))
+	if tour != _tour:
+		return
+	noeud.process_mode = Node.PROCESS_MODE_INHERIT
+	_noter("boss en place %s" % [fin])
+	_lancer_la_traque(corps)
+
+
+func _rugir(corps: Node3D, duree: float) -> void:
+	_noter("rugissement")
+	_mise.rugissement(corps, duree, _fiche.get("scene", {}))
+	await _mise.attendre(duree)
+
+
+## Le corps (la créature elle-même) d'un acteur, ou l'acteur.
+func _corps(acteur: Node3D) -> Node3D:
+	if acteur == null:
+		return null
+	for enfant in acteur.get_children():
+		if enfant is Node3D and enfant.has_method("est_vivant"):
+			return enfant
+	return acteur
+
+
+## Le boss s'en prend au joueur sans attendre qu'on le frappe.
+func _lancer_la_traque(corps: Node3D) -> void:
+	if _est_mort(_cycle().get("boss", "boss")):
+		return
+	if is_instance_valid(corps) and corps.has_method("traquer"):
+		corps.traquer()
+
+
+## Ce qui se passe, dans le journal de la partie. Rien à l'écran.
+func _noter(texte: String) -> void:
+	journal.append(texte)
+	print("[partie] ", texte)
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null and debug.module("log") != null:
+		debug.module("log").info("combat", "Évènement : " + texte)
+
+
+func _entrer_en_scene(nom: String, noeud: Node) -> void:
+	_servis[nom] = true
+	if noeud.is_in_group(Coulisses.GROUPE):
+		noeud.remove_from_group(Coulisses.GROUPE)
+
+
+func _cacher(nom: String) -> void:
+	var noeud := _acteur(nom)
+	if noeud == null:
+		return
+	noeud.add_to_group(Coulisses.GROUPE)
+	if _fiche.get("acteurs", {}).get(nom, {}).has("emerge_s"):
+		var emergence := _emergence(nom, noeud)
+		emergence.profondeur = float(_fiche["acteurs"][nom].get("profondeur_m", 60.0))
+		emergence.preparer()
+	else:
+		noeud.visible = false
+		noeud.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Les acteurs n'ont aucun repère sur la minimap ni sur la carte.
+func _hors_carte(noeud: Node) -> void:
+	if noeud == null:
+		return
+	if noeud.is_in_group("ennemis"):
+		noeud.add_to_group("hors_carte")
+	for enfant in noeud.get_children():
+		_hors_carte(enfant)
+
+
+func _acteur(nom: String) -> Node3D:
+	return get_node_or_null(acteurs.get(nom, NodePath())) as Node3D
+
+
+func _emergence(nom: String, noeud: Node3D) -> Emergence:
+	if not _emergences.has(nom):
+		var emergence := Emergence.new()
+		add_child(emergence)
+		emergence.cible = emergence.get_path_to(noeud)
+		_emergences[nom] = emergence
+	return _emergences[nom]
+
+
+func _condition(quand: Dictionary) -> bool:
+	if quand.has("pres_du_lac_m"):
+		var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+		if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+			return false
+		# Le joueur a le lac devant lui, et la place est dégagée.
+		var camera := get_viewport().get_camera_3d()
+		if camera != null:
+			var regard := -camera.global_basis.z
+			var lac := _centre_du_lac() - Vector2(joueur.global_position.x, joueur.global_position.z)
+			if Vector2(regard.x, regard.z).normalized().dot(lac.normalized()) < 0.82:
+				return false
+		var trouvee: Variant = _mise.place(joueur.global_position, _centre_du_lac(),
+				float(_lac.get("rayon", 25.0)))
+		if trouvee == null:
+			return false
+		_scene = trouvee
+		return true
+	if quand.has("cycle_fini"):
+		return memoire.etat.get("cycle_fini", false)
+	if quand.has("morts"):
+		var morts: Array = memoire.etat.get("morts", [])
+		return quand["morts"].all(func(nom): return nom in morts)
+	return true
+
+
+## Distance horizontale jusqu'au bord du lac (0 sur l'eau).
+func distance_a_la_rive(point: Vector3) -> float:
+	return maxf(Vector2(point.x, point.z).distance_to(_centre_du_lac()) - float(_lac.get("rayon", 25.0)), 0.0)
+
+
+func _centre_du_lac() -> Vector2:
+	var centre: Array = _lac.get("centre", [0.0, 0.0])
+	return Vector2(centre[0], centre[1])
+
+
+func _fin_de_protection(tour: int) -> void:
+	if tour == _tour:
+		_proteger(false)
+
+
+# --- Le sorcier ---------------------------------------------------------------
+
+func _sorcier_arrive(premiere := false) -> void:
+	if _scene.is_empty():
+		return
+	var tour := _tour
+	var porte: Vector3 = _scene["porte_sorcier"]
+	var droite: Vector3 = _scene["droite"]
+	_retirer_le_sorcier()
+	if premiere:
+		await _repere("portail_sorcier")
+		if tour != _tour:
+			return
+	_portail = Portail.new()
+	add_child(_portail)
+	_portail.global_position = porte
+	# Derrière le sorcier, ouvert vers lui et un peu vers le joueur.
+	var face := (droite - droite.cross(Vector3.UP).rotated(Vector3.UP, PI)).normalized()
+	_portail.rotation.y = atan2(face.x, face.z)
+	_portail.ouvrir()
+	if premiere:
+		await _repere("sortie_sorcier")
+	else:
+		await _mise.attendre(_reglage_scene("portail_s", 0.8))
+	if tour != _tour:
+		return
+	_sorcier = Sorcier.new()
+	add_child(_sorcier)
+	_sorcier.global_position = porte
+	await _sorcier.marcher(_scene["sorcier"], _reglage_scene("sortie_s", 1.5) * allure).finished
+	if tour != _tour:
+		return
+	_sorcier.regarder(droite)
+
+
+func _sorcier_part() -> void:
+	if not is_instance_valid(_sorcier) or not is_instance_valid(_portail):
+		return
+	var tour := _tour
+	await _sorcier.marcher(_portail.global_position, _reglage_scene("retour_s", 1.5) * allure).finished
+	if tour != _tour:
+		return
+	_sorcier.queue_free()
+	_portail.fermer()
+	await _mise.attendre(0.5)
+	if tour == _tour:
+		_retirer_le_sorcier()
+
+
+## Les temps de la première arrivée, en secondes depuis son début (données).
+func _repere(nom: String) -> void:
+	var reperes: Dictionary = _fiche.get("reperes_s", {})
+	if reperes.has(nom):
+		await _mise.jusqu_a(float(reperes[nom]))
+
+
+func _reglage_scene(nom: String, defaut: float) -> float:
+	return float(_fiche.get("scene", {}).get(nom, defaut))
+
+
+## Une phrase du sorcier : un son seul, rien à l'écran (vide : silence).
+func _dire(phrase: String) -> void:
+	_noter("phrase : %s" % phrase)
+	var lieu := _sorcier.global_position if is_instance_valid(_sorcier) else global_position
+	_mise.sonner(_fiche.get("voix", {}).get(phrase, ""), lieu)
+
+
+func _retirer_le_sorcier() -> void:
+	for noeud in [_sorcier, _portail]:
+		if is_instance_valid(noeud):
+			noeud.queue_free()
+	_sorcier = null
+	_portail = null
+
+
+func _au_sol(point: Vector3, defaut: float) -> Vector3:
+	return _mise._au_sol(point, defaut)
+
+
+# --- Manches et branchements --------------------------------------------------
+
+func _attendre(secondes: float) -> void:
+	await get_tree().create_timer(secondes * allure, false).timeout
+
+
+func _proteger(oui: bool) -> void:
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur != null:
+		joueur.personnage.invulnerable = oui
+
+
+## Le joueur meurt : la manche est perdue, l'évènement repartira de zéro.
+func _sur_pv(pv: int, _pv_max: int) -> void:
+	if pv > 0:
+		return
+	_taire_la_voix()
+	if not _reprise():
+		_tour += 1
+		_proteger(false)
+		# Différé : les vagues ont alors fini de s'arrêter.
+		RetourAuSpawn.quand_sombre(self, _tout_oublier, true)
+		return
+	if not est_la_manche():
+		return
+	_noter("mort du joueur")
+	_tour += 1
+	_proteger(false)
+	RetourAuSpawn.quand_sombre(self, _recommencer_la_manche, true)
+
+
+func _recommencer_la_manche() -> void:
+	memoire.oublier_la_manche(memoire.manche)
+	if is_inside_tree():
+		_commencer()
+
+
+func _chemin_memoire() -> String:
+	if fichier_memoire != "":
+		return fichier_memoire
+	var sauvegarde := get_node_or_null("/root/Sauvegarde")
+	if sauvegarde == null or not sauvegarde.actif:
+		return ""
+	return sauvegarde.chemin.get_basename() + "_evenements.json"
+
+
+func _brancher_ciel() -> void:
+	var monde := get_node_or_null(environnement)
+	var lumiere := get_node_or_null(soleil)
+	if monde != null and lumiere != null:
+		_ciel.environnement = _ciel.get_path_to(monde)
+		_ciel.soleil = _ciel.get_path_to(lumiere)
+
+
+## Un repère au bord du lac, que les murs de feu peuvent viser.
+func _poser_repere() -> void:
+	var repere: Dictionary = _fiche.get("repere", {})
+	if not repere.has("position"):
+		return
+	var marque := Marker3D.new()
+	add_child(marque)
+	marque.global_position = Vector3(repere["position"][0], 0.0, repere["position"][1])
+	marque.add_to_group(repere.get("groupe", "repere_lac_evenement"))
+
+
+## Tout ce qui, dans un acteur, annonce sa mort.
+func _brancher_morts() -> void:
+	for nom in acteurs:
+		_ecouter(nom, _acteur(nom))
+
+
+func _ecouter(nom: String, noeud: Node) -> void:
+	if noeud == null:
+		return
+	for annonce in ["mort", "dragon_mort"]:
+		if noeud.has_signal(annonce):
+			noeud.connect(annonce, signaler_mort.bind(nom))
+	for enfant in noeud.get_children():
+		_ecouter(nom, enfant)
+
+
+# --- Le cycle : tuer le boss, monter, voler, le boss est relevé ---------------
+
+func _cycle() -> Dictionary:
+	return _fiche.get("cycle", {})
+
+
+## Le cycle tourne entre la scène du sorcier et la victoire.
+func _cycle_ouvert() -> bool:
+	return not _cycle().is_empty() and est_la_manche() \
+			and int(memoire.etat.get("etape", 0)) == 2 and not memoire.etat.get("cycle_fini", false)
+
+
+func _est_mort(nom: String) -> bool:
+	return nom in memoire.etat.get("morts", [])
+
+
+func _reprendre_le_cycle() -> void:
+	if not _cycle_ouvert():
+		return
+	_preparer_le_tremplin(true)
+	if memoire.etat.get("phase", "combat") == "montee":
+		_ouvrir_le_chemin(true)
+	elif not _est_mort(_cycle().get("boss", "boss")):
+		_fermer_le_chemin()
+
+
+func _avancer_le_cycle() -> void:
+	if not _cycle_ouvert():
+		return
+	var boss: String = _cycle().get("boss", "boss")
+	_retenir_le_boss()
+	# À chaque image : la barrière peut avoir été posée par la scène, et le
+	# tremplin n'apparaître qu'après les îles.
+	_preparer_le_tremplin(true)
+	if _barriere == null and memoire.etat.get("phase", "combat") == "combat":
+		_fermer_le_chemin()
+	if memoire.etat.get("phase", "combat") != "combat" or not _est_mort(boss):
+		return
+	if _est_mort(_cycle().get("dragon", "dragon_volant")):
+		memoire.etat["cycle_fini"] = true
+		_victoire = true
+		_noter("victoire")
+		var vaincu := _corps_du_boss()
+		if vaincu != null and vaincu.has_method("achever"):
+			vaincu.achever()
+		_oublier_la_barriere()
+		_preparer_le_tremplin(false)
+	else:
+		memoire.etat["phase"] = "montee"
+		_noter("barrière ouverte")
+		_ouvrir_le_chemin(false)
+	memoire.enregistrer()
+
+
+## Le boss est mort : le seul chemin mène là-haut.
+func _ouvrir_le_chemin(en_silence: bool) -> void:
+	if _barriere != null:
+		_barriere.ouvrir(en_silence)
+	_faire(["viser", "emplacement_tremplin", 0.0], true)
+
+
+func _fermer_le_chemin() -> void:
+	if _barriere == null:
+		var iles := _acteur(_cycle().get("iles", "iles"))
+		if iles == null or not "trajets" in iles or iles.trajets.is_empty():
+			return
+		# Au pied de l'escalier, là où il sort de terre, face au dehors.
+		var bas: Vector3 = iles.to_global(iles.trajets[0][0])
+		var haut: Vector3 = iles.to_global(iles.trajets[0][2])
+		var vers := Vector3(haut.x - bas.x, 0.0, haut.z - bas.z).normalized()
+		var pied := bas.lerp(haut, clampf((0.0 - bas.y) / maxf(haut.y - bas.y, 0.1), 0.0, 1.0)) - vers
+		_barriere = Barriere.new()
+		add_child(_barriere)
+		_barriere.global_position = pied
+		_barriere.rotation.y = atan2(-vers.x, -vers.z)
+		var marque := Marker3D.new()
+		_barriere.add_child(marque)
+		marque.add_to_group("pied_escalier_iles")
+	if not _barriere.fermee:
+		_noter("barrière fermée %s" % [_barriere.global_position])
+	_barriere.fermer()
+
+
+func _oublier_la_barriere() -> void:
+	if is_instance_valid(_barriere):
+		_barriere.queue_free()
+	_barriere = null
+
+
+## La vie du dragon volant tient toute la manche : pas de soin, et elle est
+## gardée avec la partie. Une mort du joueur la rend entière.
+func _suivre_le_dragon() -> void:
+	var acteur := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := acteur.get_node_or_null("Combat") if acteur != null else null
+	if combat == null or not combat.has_method("vie_gardee"):
+		return
+	var tenue: bool = est_la_manche() and not memoire.etat.get("cycle_fini", false)
+	combat.sans_soin = tenue
+	if not tenue:
+		return
+	var actuelle: Array = combat.vie_gardee()
+	if actuelle.is_empty():
+		return
+	var gardee: Array = memoire.etat.get("vie_dragon", [])
+	if not _vie_reprise:
+		_vie_reprise = true
+		if gardee.size() == 2:
+			combat.reprendre_vie(int(gardee[0]), int(gardee[1]))
+		else:
+			combat.reprendre_vie()
+	elif gardee.size() != 2 or int(gardee[0]) != actuelle[0] or int(gardee[1]) != actuelle[1]:
+		memoire.etat["vie_dragon"] = actuelle
+		memoire.enregistrer()
+
+
+## Le tremplin des îles donne le vol de combat pendant l'évènement seulement.
+func _preparer_le_tremplin(combat: bool) -> void:
+	var iles := _acteur(_cycle().get("iles", "iles"))
+	if iles != null:
+		for noeud in iles.get_children():
+			if "vol_de_combat" in noeud:
+				noeud.vol_de_combat = combat
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	var vol := joueur.get_node_or_null("VolPlane") if joueur != null else null
+	if vol == null or not vol.has_method("definir_point_de_chute"):
+		return
+	if not vol.atterrissage.is_connected(_sur_atterrissage):
+		vol.atterrissage.connect(_sur_atterrissage)
+	vol.definir_point_de_chute(_corps_du_boss() if combat else null)
+
+
+func _corps_du_boss() -> Node3D:
+	return _corps(_acteur(_cycle().get("boss", "boss")))
+
+
+## Retour du vol : le sorcier relève le boss.
+func _sur_atterrissage(_position := Vector3.ZERO) -> void:
+	if not _cycle_ouvert() or _en_cours or memoire.etat.get("phase", "combat") != "montee":
+		return
+	var tour := _tour
+	_en_cours = true
+	_proteger(true)
+	get_tree().create_timer(PROTECTION_MAX_S * allure, false).timeout.connect(_fin_de_protection.bind(tour))
+	_faire(["attaques", "suspendre"], false)
+	var corps := _corps_du_boss()
+	var lieu := corps.global_position if corps != null else Vector3.ZERO
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	_scene = _mise.place_du_retour(joueur.global_position if joueur != null else lieu + Vector3.BACK * 20.0, lieu)
+	await _sorcier_arrive()
+	if tour != _tour:
+		return
+	# Le temps que le joueur se tourne vers le bruit.
+	await _mise.attendre(_reglage_scene("attente_regard_s", 1.5))
+	if tour != _tour:
+		return
+	if is_instance_valid(_sorcier):
+		_sorcier.incanter()
+	_dire("leve_toi")
+	await _mise.attendre(0.8)
+	if tour != _tour:
+		return
+	_relever_le_boss(lieu)
+	_sorcier_part()
+	var releve := _corps_du_boss()
+	if releve != null:
+		await _rugir(releve, _reglage_scene("rugissement_retour_s", 1.0))
+	if tour != _tour:
+		return
+	_fermer_le_chemin()
+	memoire.etat["phase"] = "combat"
+	memoire.enregistrer()
+	_proteger(false)
+	_en_cours = false
+	_lancer_la_traque(releve)
+	# Dragon volant mort : un dernier boss, sans feu ni piqué.
+	if not _est_mort(_cycle().get("dragon", "dragon_volant")):
+		_faire(["viser", "pied_escalier_iles", 15.0], false)
+		_faire(["attaques", "reprendre"], false)
+
+
+func _relever_le_boss(lieu: Vector3) -> void:
+	var nom: String = _cycle().get("boss", "boss")
+	var morts: Array = memoire.etat.get("morts", [])
+	morts.erase(nom)
+	memoire.etat["morts"] = morts
+	var releves := int(memoire.etat.get("releves", 0)) + 1
+	memoire.etat["releves"] = releves
+	_noter("résurrection %d de %s %s" % [releves, nom, lieu])
+	var corps := _corps_du_boss()
+	if corps == null or not corps.has_method("relever"):
+		return
+	var part := float(_cycle().get("vie_relevee", 0.5))
+	var allure_boss := pow(float(_cycle().get("vitesse_relevee", 1.15)), releves)
+	if corps.relever(part, allure_boss):
+		return
+	# Après une reprise, le corps n'est plus là : il revient à sa place.
+	var acteur := _acteur(nom)
+	acteur.visible = true
+	acteur.process_mode = Node.PROCESS_MODE_INHERIT
+	corps.global_position = lieu
+	corps.retenir_mort = true
+	_sans_compter = true
+	corps._mourir()
+	_sans_compter = false
+	corps.relever(part, allure_boss)
+
+
+## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.
+func _retenir_le_boss() -> void:
+	var corps := _corps_du_boss()
+	if corps != null and "retenir_mort" in corps:
+		corps.retenir_mort = true
+
+
+# --- La voix de la scène : un son remplaçable par un fichier local ----------
+
+## Un son remplaçable par un fichier local ; sinon celui du projet, à
+## l'emplacement donné par les données ; sinon rien.
+func _voix_de_la_scene() -> AudioStream:
+	var du_jeu: String = _fiche.get("voix_de_la_scene", "")
+	for base: String in ["user://voix_essai/scene_sorcier", du_jeu.get_basename()]:
+		if base == "":
+			continue
+		for extension: String in ["ogg", "wav"]:
+			var chemin: String = base + "." + extension
+			# Importé, ou posé tel quel et pas encore importé.
+			if chemin.begins_with("res://") and ResourceLoader.exists(chemin):
+				return load(chemin) as AudioStream
+			if FileAccess.file_exists(chemin):
+				return AudioStreamOggVorbis.load_from_file(chemin) if extension == "ogg" \
+						else AudioStreamWAV.load_from_file(chemin)
+	return null
+
+
+func _jouer_la_voix() -> void:
+	var flux := _voix_de_la_scene()
+	if flux == null:
+		return
+	var lecteur := _lecteur_de_voix(flux)
+	lecteur.play()
+	var coupe := _coupe_de_la_voix(flux)
+	if not coupe.is_empty():
+		_sauter_le_vide(lecteur, flux, coupe)
+	_baisser_le_reste()
+
+
+## La coupe à faire dans ce son, ou rien : un son déjà raccourci (trop court
+## pour contenir le vide et la dernière phrase) se lit d'un trait.
+func _coupe_de_la_voix(flux: AudioStream) -> Dictionary:
+	var coupe: Dictionary = _fiche.get("voix_coupe", {})
+	var phrases: Array = _fiche.get("phrases_s", [])
+	if coupe.is_empty() or phrases.is_empty() \
+			or flux.get_length() < float(phrases[-1][1]) + float(coupe.get("saut_s", 0.0)):
+		return {}
+	return coupe
+
+
+## Deux lecteurs du même son : le second reprend "saut_s" plus loin, en fondu
+## à puissance égale, pour que le fond ne fasse pas de trou.
+func _sauter_le_vide(premier: AudioStreamPlayer, flux: AudioStream, coupe: Dictionary) -> void:
+	var fondu := float(coupe.get("fondu_s", 0.6))
+	var debut := float(coupe.get("a_s", 0.0)) - fondu / 2.0
+	var volume := float(_fiche.get("voix_db", 3.0))
+	var second := _lecteur_de_voix(flux)
+	var animation := second.create_tween()
+	_voix_tweens.append(animation)
+	animation.tween_interval(maxf(debut * allure, 0.001))
+	animation.tween_callback(second.play.bind(debut + float(coupe.get("saut_s", 0.0))))
+	animation.tween_method(func(part: float):
+		if is_instance_valid(premier):
+			premier.volume_db = volume + linear_to_db(maxf(cos(part * PI / 2.0), 0.001))
+		second.volume_db = volume + linear_to_db(maxf(sin(part * PI / 2.0), 0.001)),
+		0.0, 1.0, maxf(fondu * allure, 0.001))
+	animation.tween_callback(func():
+		if is_instance_valid(premier):
+			premier.queue_free())
+
+
+# Sans position : la voix emplit tout. Sur "Master" : le réglage général du
+# joueur s'applique.
+func _lecteur_de_voix(flux: AudioStream) -> AudioStreamPlayer:
+	var lecteur := AudioStreamPlayer.new()
+	lecteur.stream = flux
+	lecteur.volume_db = float(_fiche.get("voix_db", 3.0))
+	lecteur.finished.connect(lecteur.queue_free)
+	add_child(lecteur)
+	_voix.append(lecteur)
+	return lecteur
+
+
+## Mort ou remise à zéro : la voix s'éteint vite et le reste retrouve son
+## volume. (En quittant la carte, ses lecteurs partent avec elle.)
+func _taire_la_voix() -> void:
+	for animation in _voix_tweens:
+		if animation.is_valid():
+			animation.kill()
+	_voix_tweens.clear()
+	for lecteur in _voix:
+		if not is_instance_valid(lecteur):
+			continue
+		if not lecteur.playing:
+			lecteur.queue_free()
+			continue
+		var fondu: Tween = lecteur.create_tween()
+		fondu.tween_property(lecteur, "volume_db", -60.0, EXTINCTION_S)
+		fondu.tween_callback(lecteur.queue_free)
+	_voix.clear()
+	for baisse in _baisses:
+		var retour := create_tween()
+		retour.tween_property(baisse[1], "volume_db", 0.0, EXTINCTION_S)
+		retour.tween_callback(_retirer_l_effet.bind(baisse[0], baisse[1]))
+
+
+## Pendant chaque phrase, le reste se tait presque. Un effet ajouté à chaque
+## bus : les volumes réglés par le joueur ne sont pas touchés.
+func _baisser_le_reste() -> void:
+	var phrases: Array = _fiche.get("phrases_s", [])
+	for nom in ["Musique", "Bruitages", "Ambiance"]:
+		var bus := AudioServer.get_bus_index(nom)
+		if bus < 0 or phrases.is_empty():
+			continue
+		var effet := AudioEffectAmplify.new()
+		AudioServer.add_bus_effect(bus, effet)
+		var animation := create_tween()
+		_voix_tweens.append(animation)
+		var passe := 0.0
+		for phrase: Array in phrases:
+			animation.tween_interval(maxf((phrase[0] - 0.3 - passe) * allure, 0.001))
+			animation.tween_property(effet, "volume_db", float(_fiche.get("baisse_db", -11.0)), 0.3 * allure)
+			animation.tween_interval((phrase[1] - phrase[0]) * allure)
+			animation.tween_property(effet, "volume_db", 0.0, 1.0 * allure)
+			passe = phrase[1] + 1.0
+		_baisses.append([nom, effet])
+		animation.tween_callback(_retirer_l_effet.bind(nom, effet))
+
+
+func _retirer_l_effet(nom: String, effet: AudioEffect) -> void:
+	var bus := AudioServer.get_bus_index(nom)
+	for i in range(AudioServer.get_bus_effect_count(bus) - 1, -1, -1):
+		if AudioServer.get_bus_effect(bus, i) == effet:
+			AudioServer.remove_bus_effect(bus, i)

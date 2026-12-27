@@ -12,6 +12,12 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
 - [ ] Carte d'essai : 3000 de mana et sa remontée, trop ou pas assez ? (#7)
+- [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
+- [ ] Carte d'essai : vagues (`/vague`, avec `--terminal`), difficulté et fluidité
+- [ ] Carte d'essai : abords du château dégagés, assez de place ?
+- [ ] Dragon volant : battements d'ailes sans pause
+- [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
+- [ ] Squelettes en groupe : allure quand ils se traversent (#146)
 - [ ] Sons : niveau de la musique face aux bruitages, rythme des pas, points de boucle
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
 - [ ] Squelettes : plus de demi-tour en pente ni de blocage contre un tronc (issue #70)
@@ -31,7 +37,6 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ## Carte d'essai et mécaniques communes (`@jalcim`)
 
-- [ ] Vitesse réglable par carte : 5 et 3,5 m/s sur la carte de jeu (#2)
 - [ ] Collisions du château ajustées aux murs (#86)
 - [ ] Tout perdre à la mort (#7)
 - [ ] Coffres, arme légendaire, lingot et piles de potions (#9, #12)

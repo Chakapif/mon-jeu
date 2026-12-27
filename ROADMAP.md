@@ -136,7 +136,7 @@ Test : la quête se fait du début à la fin, et la récompense n'est donnée qu
 
 1. ✅ Points de vie du joueur et barre à l'écran.
 2. ✅ Un ennemi immobile avec des points de vie.
-3. ✅ Attaque au clic gauche (vérifier d'abord quelle animation d'attaque est disponible).
+3. ✅ Attaque au clic gauche (vérifier d'abord quelle animation d'attaque est disponible). *(Remplacé depuis : on attaque avec la touche `1`, voir #95.)*
 4. ✅ Dégâts, animations `Hit_A` et `Death_A`. *(Fait avec `Hit_B` et `Death_A`, sur les ennemis.)*
 5. ✅ L'ennemi poursuit puis attaque le joueur.
 6. ✅ Mort du joueur et retour au spawn.

@@ -50,7 +50,11 @@ Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les
 
 ### Joueur
 
-`player.gd` (vitesse 10 m/s, recul à 65 %, saut 7,5, gravité 18 ; squelettes 7 m/s). Le héros a un **cap** (`cap`, `devant()`, `tourner()`), indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. `camera_rig.gd` : caméra et souris comme dans WoW, zoom de 2 à 8 m, retour derrière le héros quand il se déplace. L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde ; sur la carte d'essai, barre de mana pleine en 20 s, et en 100 s pendant le combat ; vitesses dans `reglages.json`), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
+`player.gd` (saut 7,5, gravité 18 ; vitesses par carte : joueur 5 m/s et squelettes 3,5 m/s sur la carte de jeu, 10 et 7 sur la carte d'essai ; 2,5 m/s avec Maj, recul à 65 %). Le héros a un **cap** (`cap`, `devant()`, `tourner()`), indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. `camera_rig.gd` : caméra et souris comme dans WoW, zoom de 2 à 8 m, retour derrière le héros quand il se déplace. L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. L'interpolation physique est activée : un nœud déplacé hors de la physique doit la couper, et toute téléportation appelle `reset_physics_interpolation()`.
+
+Les calques de collision sont nommés dans `scripts/calques.gd` : décor, personnages, arbres, zones de clic. La caméra ne bute que sur le décor ; les tirs, les vues et les corps butent aussi sur les arbres. `fondu_arbres.gd` efface ce qui, d'un arbre, cache le joueur.
+
+Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde ; sur la carte d'essai, barre de mana pleine en 20 s, et en 100 s pendant le combat ; vitesses dans `reglages.json`), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
 
 La classe est « MJ », une classe de test : 100 PV, 1000 de mana (3000 sur la carte d'essai), six capacités. La seule ressource est la mana.
 
@@ -143,7 +147,7 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 
 ## Pièges connus
 
-1. **Touches** : passer par les actions de la table d'entrées (`Input.is_action_pressed`), définies en codes physiques. L'action `attaquer` (clic gauche) n'est plus lue par rien. Jamais `is_key_pressed`. J, M et 1 à 6 sont lues par leur code physique dans `scripts/hud.gd`.
+1. **Touches** : passer par les actions de la table d'entrées (`Input.is_action_pressed`), définies en codes physiques. Jamais `is_key_pressed`. J, M et 1 à 6 sont lues par leur code physique dans `scripts/hud.gd`.
 2. **KayKit orienté +Z** : `atan2(direction.x, direction.z)` OK. Si marche à reculons → `decalage_orientation = PI`.
 3. **Animations séparées** : pas dans `Knight.glb` ; chargées depuis d'autres `.glb` et redirigées vers son `Skeleton3D`. Depuis les squelettes, retirer les pistes des os absents.
 4. **SpringArm3D** : le joueur doit rester exclu (`add_excluded_object`, déjà fait).

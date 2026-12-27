@@ -1,4 +1,9 @@
 {
 	"bois": true,
-	"ciblage_tab": true
+	"clic_gauche_cible": true,
+	"terminal": true,
+	"vagues": true,
+	"ciblage_tab": true,
+	"mort_animee": true,
+	"eclats_os": true
 }

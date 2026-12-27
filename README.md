@@ -40,9 +40,12 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | W / S | avancer dans la direction du héros / reculer sans se retourner, un peu moins vite |
 | Q / E | pas de côté à gauche / à droite |
 | A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas de côté |
+| Maj maintenue | marcher |
 | Espace | sauter |
+| X | descendre (pendant le vol de combat ; Espace monte) |
 | Molette | zoomer |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
+| Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible, ou lâcher la cible (carte d'essai) |
 | Clic droit maintenu | tourner la caméra et le héros ensemble |
 | Les deux boutons maintenus | avancer |
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
