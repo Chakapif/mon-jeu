@@ -1,0 +1,10 @@
+« Dragon Rigged » par na3ee1
+Page : https://poly.pizza/m/WIOTISRjeX (consultee le 2026-12-27)
+Licence : Creative Commons Attribution 3.0 (CC-BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Credit obligatoire.
+
+Modifications : ajout des animations « vol » et « plane », pose des ailes rendue
+symetrique, materiaux passes en double face
+(outils/dragons/animer_volant.py).
