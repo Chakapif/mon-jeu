@@ -54,7 +54,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : trois cascades tombent des îles (#135) : rendu et fluidité
 
-<!-- todo-f1 -->
+- [ ] Carte d'essai : `F1` ouvre un interrupteur par système, des outils d'essai et trois mannequins au départ (#187)
 
 <!-- todo-animations -->
 

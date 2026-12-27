@@ -64,6 +64,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
 | Entrée | ouvrir le terminal : `/aide`, `/vague 5`, `/vague stop`, `/print` (carte d'essai ; partout avec `-- --terminal`) |
 | F9 | couper ou remettre le son |
+| F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
