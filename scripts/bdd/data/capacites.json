@@ -99,5 +99,19 @@
 		"degats": 40,
 		"effet_visuel": "res://scenes/effets/foudre.tscn",
 		"icone": "res://assets/icones/capacites/foudre.svg"
+	},
+	{
+		"_provisoire": "durée, coût et recharge à régler en jouant ; dans la seule barre de la carte d'essai",
+		"id": "blocage",
+		"nom": "Lever de bouclier",
+		"icone": "res://assets/icones/objets/bouclier.svg",
+		"type": "physique",
+		"son": "blocage_leve",
+		"cout_mana": 10,
+		"delai_recharge": 5.0,
+		"animation": "Blocking",
+		"effet": "blocage",
+		"duree_blocage": 2.0,
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_square.gltf"
 	}
 ]
