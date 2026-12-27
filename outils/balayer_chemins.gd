@@ -37,17 +37,15 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	var options := _options()
-	if options.has("sans"):
-		Catalogue.forcer_systeme(options["sans"], false)
-	var chemin: String = Cartes.CARTES["essai"]["scene"]
-	change_scene_to_file(chemin)
-	while current_scene == null or current_scene.scene_file_path != chemin:
-		await process_frame
-	_scene = current_scene
-	for nom in ["Essais/EvenementManche", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis", "BulleEnnemis"]:
-		var noeud := _scene.get_node_or_null(nom)
+	_scene = load(Cartes.CARTES["essai"]["scene"]).instantiate()
+	for nom in ["EvenementManche", "DragonVolant", "BossDragon", "Ennemis", "BulleEnnemis"]:
+		var noeud := _scene.find_child(nom, true, false)
 		if noeud != null:
 			noeud.free()
+	root.add_child(_scene)
+	current_scene = _scene
+	if options.has("sans"):  # après l'entrée dans la carte, qui relit les données
+		Catalogue.forcer_systeme(options["sans"], false)
 	# Le joueur arrête les ennemis : loin, il ne gêne personne.
 	var joueur: Node3D = _scene.get_node("Player")
 	joueur.process_mode = Node.PROCESS_MODE_DISABLED
