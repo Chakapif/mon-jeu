@@ -15,6 +15,7 @@ const Portail := preload("res://scripts/portail_foudre.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
+const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 
@@ -49,6 +50,7 @@ var _mise := MiseEnScene.new()
 var _scene: Dictionary = {}
 var journal: Array[String] = []
 var _en_place := false
+var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
 
 
@@ -197,12 +199,27 @@ func _commencer() -> void:
 	_retenir(est_la_manche() and not gagnee)
 	if not est_la_manche():
 		return
+	_prechauffer()
 	for i in mini(int(memoire.etat.get("etape", 0)), etapes.size()):
 		for action in etapes[i].get("actions", []):
 			_faire(action, true)
 	for nom in memoire.etat.get("morts", []):
 		_cacher(nom)
 	_reprendre_le_cycle()
+
+
+## Pendant la chasse : tout ce qui paraîtra est dessiné une fois, hors de vue.
+func _prechauffer() -> void:
+	if _prechauffage != null:
+		return
+	_prechauffage = PrechauffageEvenement.new()
+	add_child(_prechauffage)
+	var modeles := []
+	for nom in _fiche.get("acteurs", {}):
+		var acteur := _acteur(nom)
+		if acteur != null:
+			modeles.append(acteur)
+	_prechauffage.preparer(modeles)
 
 
 ## Aucun repère sur les cartes pour les acteurs, le temps de l'évènement.
@@ -457,6 +474,9 @@ func _lancer_la_traque(corps: Node3D) -> void:
 func _noter(texte: String) -> void:
 	journal.append(texte)
 	print("[partie] ", texte)
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null and debug.module("log") != null:
+		debug.module("log").info("combat", "Évènement : " + texte)
 
 
 func _cacher(nom: String) -> void:
@@ -720,6 +740,7 @@ func _avancer_le_cycle() -> void:
 		return
 	if _est_mort(_cycle().get("dragon", "dragon_volant")):
 		memoire.etat["cycle_fini"] = true
+		_noter("victoire")
 		var vaincu := _corps_du_boss()
 		if vaincu != null and vaincu.has_method("achever"):
 			vaincu.achever()
