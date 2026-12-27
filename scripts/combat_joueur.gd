@@ -603,8 +603,9 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
-func recevoir_degats(montant: int) -> void:
-	if _en_mort() or montant > 0 and bloque_le_coup():
+## [param imparable] : le bouclier n'y peut rien.
+func recevoir_degats(montant: int, imparable := false) -> void:
+	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)

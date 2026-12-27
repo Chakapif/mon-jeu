@@ -56,6 +56,7 @@ const SigneButin := preload("res://scripts/signe_butin.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -103,7 +104,7 @@ var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
 ## Ce qui peut le tenir à la place de son comportement : contrôles subis
-## (controles_ennemi.gd). Vide le plus souvent.
+## (controles_ennemi.gd), gros coup (coup_annonce.gd). Vide le plus souvent.
 var gestes: Array[Node] = []
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
@@ -167,6 +168,7 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+	CoupAnnonce.poser(self)
 	_choisir_la_course()
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)

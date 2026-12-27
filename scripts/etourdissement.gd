@@ -8,17 +8,20 @@ extends Node
 ##     Etourdissement.est_etourdi(joueur)
 ## Lu par player.gd (déplacement, saut) et combat_joueur.gd (sorts, dash).
 ## Le chevalier tombe à la renverse, reste au sol puis se relève : il est debout
-## quand il peut bouger. Des étoiles tournent au-dessus de sa tête et le temps
-## restant s'affiche.
+## quand il peut bouger. Trop court pour cela, il vacille debout. Des étoiles
+## tournent au-dessus de sa tête et le temps restant s'affiche.
 
 const NOM := "Etourdissement"
 const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
 const BIBLIOTHEQUE := "etourdi"
 const CHUTE := "Death_A"
 const RELEVE := "Lie_StandUp"
+const VACILLE := "Hit_B"
 const DUREE_RELEVE := 1.1     # secondes, à la fin de l'étourdissement
 
 var restant := 0.0
+
+var _repit := 0.0  # secondes sans pouvoir être étourdi par un ennemi ordinaire
 
 var _etoiles: Node3D
 var _texte: Label
@@ -43,6 +46,16 @@ static func appliquer(joueur: Node, duree: float) -> void:
 	etat._tomber()
 	if combat != null:
 		combat.interrompre()
+
+
+## Un coup d'ennemi ordinaire, toujours annoncé : court, et jamais coup sur coup
+## (« heros » dans data/controles.json). Vrai s'il est étourdi.
+static func sonner(joueur: Node, duree: float) -> bool:
+	var etat := joueur.get_node_or_null(NOM)
+	if etat != null and (etat.restant > 0.0 or etat._repit > 0.0):
+		return false
+	appliquer(joueur, minf(duree, Catalogue.reglages_controles()["heros"]["etourdi_max_s"]))
+	return est_etourdi(joueur)
 
 
 static func est_etourdi(joueur: Node) -> bool:
@@ -108,13 +121,16 @@ func _preparer() -> void:
 		_squelette = squelettes[0]
 		_tete = _squelette.find_bone("head")
 	if not _lecteur.has_animation_library(BIBLIOTHEQUE):
-		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, [CHUTE, RELEVE], [])
+		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, [CHUTE, RELEVE, VACILLE], [])
 
 
 func _tomber() -> void:
 	# Déjà au sol (second coup) : il y reste, la relève sera plus tard.
 	if _geste != CHUTE:
-		_jouer(CHUTE, 0.1, 1.0)
+		if restant < Catalogue.reglages_controles()["heros"]["debout_sous_s"]:
+			_jouer(VACILLE, 0.1, _longueur(VACILLE) / restant)
+		else:
+			_jouer(CHUTE, 0.1, 1.0)
 	_placer_les_etoiles()
 	_etoiles.visible = true
 
@@ -126,8 +142,14 @@ func _jouer(clip: String, fondu: float, cadence: float) -> void:
 	_lecteur.play(BIBLIOTHEQUE + "/" + clip, fondu, cadence)
 
 
+func _longueur(clip: String) -> float:
+	var nom := BIBLIOTHEQUE + "/" + clip
+	return _lecteur.get_animation(nom).length if _lecteur != null and _lecteur.has_animation(nom) else 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if restant <= 0.0:
+		_repit = maxf(_repit - delta, 0.0)
 		return
 	restant = maxf(restant - delta, 0.0)
 	var combat := get_parent().get_node_or_null("CombatJoueur")
@@ -138,10 +160,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if restant <= DUREE_RELEVE and _geste == CHUTE:
 		# La relève est calée pour finir avec l'étourdissement.
-		var longueur := 0.0
-		if _lecteur != null and _lecteur.has_animation(BIBLIOTHEQUE + "/" + RELEVE):
-			longueur = _lecteur.get_animation(BIBLIOTHEQUE + "/" + RELEVE).length
-		_jouer(RELEVE, 0.15, maxf(longueur / restant, 0.1))
+		_jouer(RELEVE, 0.15, maxf(_longueur(RELEVE) / restant, 0.1))
 	_etoiles.rotate_y(delta * 5.0)
 	_placer_les_etoiles()
 	_afficher()
@@ -149,6 +168,7 @@ func _physics_process(delta: float) -> void:
 
 # Tout s'arrête net : il peut bouger, player.gd reprend la main.
 func _finir() -> void:
+	_repit = Catalogue.reglages_controles()["heros"]["repit_s"]
 	_etoiles.visible = false
 	_calque.visible = false
 	_geste = ""
