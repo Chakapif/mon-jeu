@@ -4,7 +4,7 @@
 
 [node name="Minimap" type="CanvasLayer"]
 
-[node name="ZoneMinimap" type="VBoxContainer" parent="."]
+[node name="ZoneMinimap" type="VBoxContainer" parent="." groups=["zone_minimap"]]
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -16.0

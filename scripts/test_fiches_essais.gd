@@ -134,9 +134,68 @@ func _essayer_panneau(fiches: Array) -> void:
 		if code == KEY_F2:
 			_verifier(panneau.est_ouvert(), "F2 ouvre la liste")
 	_verifier(not panneau.est_ouvert() and not menu.est_ouvert(), "Échap la ferme sans ouvrir le menu")
+	# Aucun nom de lieu ni annonce de boss ne flotte dans le décor.
+	var noms := fiches.map(func(f: Dictionary) -> String: return f["nom"])
+	var flottants := essai.find_children("*", "Label3D", true, false).filter(
+		func(l: Label3D) -> bool: return l.text in noms or "Cethiel" in l.text)
+	_verifier(flottants.is_empty(), "aucun nom de lieu dans le décor %s" % [flottants])
+	await _essayer_coin_de_minimap(essai, panneau)
 	var point := Vector3(10, 5, -10)
 	panneau.y_aller(point)
 	_verifier(joueur.global_position.distance_to(point) < 0.1, "« Y aller » déplace le joueur")
+
+
+# Le nom de la carte et le bouton des essais sont sous la minimap : ils ne
+# recouvrent ni la cible, ni le boss, ni les barres, ni les panneaux.
+func _essayer_coin_de_minimap(essai: Node, panneau: Node) -> void:
+	var zone: Control = essai.get_node("Minimap/ZoneMinimap")
+	var nom: Label = zone.get_node_or_null("NomCarte")
+	var bouton: Button = zone.get_node_or_null("BoutonEssais")
+	_verifier(nom != null and bouton != null, "le nom de la carte et « Essais (F2) » sont sous la minimap")
+	if nom == null or bouton == null:
+		return
+	var cible: CanvasLayer = essai.get_node("Player/Ciblage")._cadre
+	cible.montrer("Squelette à la hache et au bouclier", 50, 100)
+	var barre: CanvasLayer = essai.find_children("BarreBoss", "CanvasLayer", true, false)[0]
+	barre.visible = true
+	var hud: Node = essai.get_node("Hud")
+	for taille in [Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(1920, 1080), Vector2i(2560, 1080)]:
+		root.size = taille
+		for vue: Panel in [null, hud.panneau_sac, hud.panneau_profil, hud.panneau_journal]:
+			if vue != null:
+				hud._basculer_panneau(vue)
+			for i in 3:
+				await process_frame
+			var ecran := root.get_visible_rect()
+			var genes: Array = []
+			for c: Control in essai.find_children("*", "Control", true, false):
+				# Les conteneurs invisibles de tout l'écran ne montrent rien.
+				if not c.is_visible_in_tree() or zone.is_ancestor_of(c) or c == zone \
+						or not (c is PanelContainer or c is Panel or c is BaseButton
+							or c is ProgressBar or (c is Label and c.text != "")):
+					continue
+				if c.get_global_rect().intersects(nom.get_global_rect()) \
+						or c.get_global_rect().intersects(bouton.get_global_rect()):
+					genes.append(essai.get_path_to(c))
+			_verifier(genes.is_empty() and cible.cadre.is_visible_in_tree() and barre.visible
+				and ecran.encloses(nom.get_global_rect()) and ecran.encloses(bouton.get_global_rect()), "%d × %d%s : rien ne se recouvre %s" % [
+				taille.x, taille.y, "" if vue == null else ", " + vue.name, genes])
+		hud._fermer_tous_les_panneaux()
+	root.size = Vector2i(1280, 720)
+	barre.visible = false
+	cible.cacher()
+	for i in 3:
+		await process_frame
+	for enfonce in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_LEFT
+		clic.position = bouton.get_global_rect().get_center()
+		clic.pressed = enfonce
+		root.push_input(clic, true)
+		await process_frame
+	_verifier(panneau.est_ouvert(), "un clic sur « Essais (F2) » ouvre la liste")
+	if panneau.est_ouvert():
+		panneau.basculer()
 
 
 # Un essai est posé sous Essais : il ne trouve ni le joueur ni le décor par un
