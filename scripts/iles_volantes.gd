@@ -14,6 +14,7 @@ extends Node3D
 ## le repère "PiedEscalier" (groupe "pied_escalier_iles").
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Cascades := preload("res://scripts/cascades.gd")
 const Gardiens := preload("res://scripts/gardiens_iles.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 
@@ -36,6 +37,10 @@ var _modeles := {}  # nom -> maillage
 ## Le tremplin posé au sommet (facultatif) et le point qu'il regarde.
 @export var tremplin: PackedScene
 @export var vue := Vector3.ZERO
+## Une cascade par ligne : (île, angle en degrés — 0 vers l'est, 90 vers le sud —,
+## largeur, avancée de la chute). Elle tombe jusqu'à "niveau_eau".
+@export var cascades: Array[Vector4] = []
+@export var niveau_eau := -0.6
 
 const PENTE_ESCALIER := 24.0  # degrés
 const BAS_ESCALIER := -2.0    # l'escalier s'enfonce jusque-là : pas de marche au pied
@@ -88,6 +93,8 @@ func _prechauffer() -> void:
 	var temoins := Node3D.new()
 	temoins.name = "Temoins"
 	temoins.position = Vector3(0, 1, 0)
+	if not cascades.is_empty():
+		Cascades.temoins(temoins)
 	var carre := MeshInstance3D.new()
 	carre.mesh = QuadMesh.new()
 	carre.material_override = _matiere
@@ -126,6 +133,8 @@ func _construire(par_etapes: bool) -> void:
 			_ajouter_collisions()
 			await get_tree().process_frame
 		_construire_ile(i)
+	if not cascades.is_empty():
+		Cascades.construire(self, cascades, niveau_eau)
 	if par_etapes:
 		_ajouter_collisions()
 		await get_tree().process_frame
@@ -152,6 +161,8 @@ func _terminer() -> void:
 		var noeud: Node3D = tremplin.instantiate()
 		noeud.transform = get_node("EmplacementTremplin").transform
 		add_child(noeud)
+	if not cascades.is_empty():
+		Cascades.animer(self, cascades, niveau_eau)
 	if Catalogue.systeme_actif("gardiens_iles"):
 		add_child(Gardiens.new())
 	presentes = true
@@ -456,6 +467,12 @@ func _place_libre(i: int, p: Vector3, poses: Array) -> bool:
 			var proche := Geometry3D.get_closest_point_to_segment(p, milieu, Vector3(entree.x, milieu.y, entree.z))
 			if p.distance_to(proche) < 4.0:
 				return false
+	for c in cascades:
+		if int(c.x) != i:
+			continue
+		var eau := Cascades.ruisseau(self, c)
+		if p.distance_to(Geometry3D.get_closest_point_to_segment(p, eau[0], eau[1])) < c.z * 0.75 + 1.2:
+			return false
 	if i == positions.size() - 1 and p.distance_to(_point_tremplin()) < 7.0:
 		return false
 	return poses.all(func(autre: Vector3): return p.distance_to(autre) > 3.5)
