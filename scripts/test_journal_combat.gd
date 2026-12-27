@@ -47,6 +47,7 @@ func _lancer() -> void:
 		await _tester_les_coups_donnes()
 		await _tester_les_soins()
 	await _tester_les_traces()
+	_tester_le_signal()
 	await _tester_les_boss()
 	await _tester_les_contacts()
 	await _mesurer_un_combat()
@@ -315,6 +316,32 @@ func _tester_les_traces() -> void:
 	_verifier(retours.size() == 2 and " : sans écran noir, sac " in retours[0] and " ms de noir, sac " in retours[1]
 		and retours.all(func(l: String) -> bool: return " objets, coffre personnel " in l),
 		"le retour sur chaque carte, avec le sac et le coffre : %s" % [retours])
+
+
+# Chaque ligne une fois, au moment où elle s'écrit : la liste d'essais s'y branche.
+func _tester_le_signal() -> void:
+	var recues: Array = []
+	var noter := func(texte: String) -> void: recues.append(texte)
+	_debug.ligne_notee.connect(noter)
+	_debug.noter("sorts", "avec le fichier")
+	_journal.info("combat", "sans passer par Debug")
+	_journal.info("PERF", "du bruit")
+	_debug._modules.erase("log")
+	_debug.noter("sorts", "sans --debug")
+	_debug.noter_objet("bu", "potion_vie")
+	_debug._modules["log"] = _journal
+	_verifier(recues.size() == 4 and recues.slice(0, 3) == ["[sorts] avec le fichier",
+		"[combat] sans passer par Debug", "[sorts] sans --debug"] and recues[3].begins_with("[butin] bu : potion_vie ("),
+		"une fois par ligne, même sans --debug, sans le bruit : %s" % [recues])
+	_nouvelles()
+	recues.clear()
+	_debug.annoncer_attaque("ogre#9", "massue")
+	_combat.recevoir_degats(3)
+	_module._ecrire()
+	_debug.ligne_notee.disconnect(noter)
+	var ligne: Dictionary = _nouvelles()[-1]
+	_verifier(recues == ["[DEGATS] ogre#9 -> joueur : massue 3, pris %d, vie %d/%d" % [ligne["pris"], ligne["vie"],
+		ligne["max"]]], "un coup aussi : %s" % [recues])
 
 
 func _lignes_de_partie(debut: String) -> Array:

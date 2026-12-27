@@ -387,6 +387,12 @@ Chaque fiche d'essai peut dire l'évènement qui prouve qu'on s'en est servi, da
 (`[sorts] rangé...`) et du journal de combat (`squelette#3 -> joueur : coup 120...`), carte
 d'essai seulement. Sans ce champ, la fiche est citée à part.
 
+En jeu, `Debug.ligne_notee` donne chaque ligne au moment où elle s'écrit
+(`[sorts] rangé...`, `[DEGATS] squelette#3 -> joueur : coup 120...`), sans les touches, les
+contacts ni les images par seconde. La liste d'essais à l'écran s'y branche et note ce qui
+se coche, au clic ou tout seul : `[essai] coché : <id>, au clic, fiche <fiche>, à 18:02:11`.
+Une ligne `[essai]` ne sert jamais de trace.
+
 ```
 python3 outils/lire_partie.py essais <partie.log ou dossier>
 ```

@@ -288,5 +288,15 @@ func _ecrire() -> void:
 			if ligne[champ] is float:
 				ligne[champ] = snappedf(ligne[champ], 0.001)
 		_fichier.store_line(JSON.stringify(ligne, "", false))
+		if ligne["quoi"] == "coup":
+			_debug.ligne_notee.emit(_en_clair(ligne))
 	_attente.clear()
 	_a_vider = true
+
+
+# Le même texte que en_clair() dans outils/lire_partie.py : le champ « trace » d'une
+# fiche d'essai se cherche dans l'un et dans l'autre.
+func _en_clair(coup: Dictionary) -> String:
+	return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s" % [coup["de"], coup["a"], coup["avec"],
+		coup["brut"], coup["pris"], " (%s)" % coup["evite"] if coup.has("evite") else "",
+		coup["vie"], coup["max"], ", MORT" if coup.has("mortel") else ""]

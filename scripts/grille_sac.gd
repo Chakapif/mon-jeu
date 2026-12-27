@@ -84,7 +84,8 @@ func poser(donnees: Dictionary, rang: int) -> void:
 		refuse.emit(refus)
 	else:
 		get_node("/root/Sauvegarde").demander_sauvegarde()
-		if depuis == _inventaire:  # avec le coffre, fenetre_coffre.gd le note
+		# Du sac au coffre et retour : fenetre_coffre.gd. Dans le coffre : rien.
+		if depuis == _inventaire and depuis == get_node("/root/Joueur").inventaire:
 			get_node("/root/Debug").noter("butin", "déplacé : %s, case %d -> case %d" % [
 				donnees["cle"], donnees["rang"] + 1, rang + 1])
 
