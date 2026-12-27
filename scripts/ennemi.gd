@@ -50,7 +50,6 @@ const Butin := preload("res://scripts/butin.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
-const HAUTEUR_HORS_D_ATTEINTE := 5.0  # mètres (un saut monte de 1,6 m)
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Même règle que le joueur (player.gd) : course et recul sont à leur cadence
 # normale à ces vitesses (m/s), accélèrent au-delà, sans dépasser CADENCE_MAX.
@@ -80,6 +79,9 @@ var butin := {}
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
 
+## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
+var hauteur_abandon := 0.0
+
 var etat: Etat = Etat.REPOS
 var poste: Vector3       # là où il a été posé (position dans le monde)
 
@@ -106,6 +108,7 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("ennemis")
 	super()
+	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
 	if donnees["attitude"] != "hostile":
 		push_warning("ennemi.gd : '%s' n'est pas hostile dans le catalogue" % id_pnj)
 	pv_max = donnees["points_de_vie"]
@@ -211,11 +214,12 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, poste)
 
 
-## Joueur perché sur une île volante : plus haut que loin, aucun chemin n'y
-## mène. Sans cela, le squelette courrait sur place en dessous.
+## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
+## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
+## réglage "hauteur_abandon" de la carte.
 func _hors_d_atteinte() -> bool:
 	var ecart := _joueur.global_position - global_position
-	return ecart.y > HAUTEUR_HORS_D_ATTEINTE and ecart.y > Vector2(ecart.x, ecart.z).length()
+	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
 
 func _avancer(delta: float, cible: Vector3) -> void:
