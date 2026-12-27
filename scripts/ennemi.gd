@@ -138,6 +138,13 @@ func _ready() -> void:
 	_navigation = Navigation.pour(self)
 
 
+## Change le poste : il y revient après une poursuite et y réapparaît.
+func deplacer_poste(position_monde: Vector3) -> void:
+	global_position = position_monde
+	_depart = transform
+	poste = global_position
+
+
 ## Course et recul suivent la vitesse ; les autres gestes gardent leur durée.
 func _jouer(nom: String, depuis_le_debut := false) -> void:
 	super(nom, depuis_le_debut)

@@ -367,3 +367,9 @@ dans `data/bois.json` ; le prix de la bûche (en cuivre) est sa `valeur` dans
 `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
+
+Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
+(vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte
+et les murs du château. Les deux fichiers sont écrits par
+`outils/deplacer_ennemis.gd`, à relancer après `placer_ennemis.gd` (les noms
+`PosteNNN` suivent l'ordre de `postes_ennemis.json`).
