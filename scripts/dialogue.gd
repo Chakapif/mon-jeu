@@ -35,6 +35,7 @@ signal objet_recu(cle: String)
 
 const PORTEE := 4.0             # m, à l'horizontale
 const Calques := preload("res://scripts/calques.gd")
+const Butin := preload("res://scripts/butin.gd")
 const APPUI_BREF := 250         # ms
 ## Pixels : au-delà, ce n'est plus un clic, la caméra tourne (camera_rig.gd).
 const MOUVEMENT_MAX := "souris_seuil_rotation_px"
@@ -289,8 +290,11 @@ func _montrer_le_choix() -> void:
 		grille_choix.remove_child(ancien)
 		ancien.queue_free()
 	var groupe := ButtonGroup.new()
-	for cle: String in _donnees_joueur().quetes.objets_au_choix(_quete):
-		var bouton := _bouton_objet(cle)
+	var joueur := _donnees_joueur()
+	for cle: String in joueur.quetes.objets_au_choix(_quete):
+		# Au niveau du joueur, comme tout ce qu'il trouve : il voit ce qu'il aura.
+		var objet := Butin.objet_possede(cle)
+		var bouton := _bouton_objet(Butin.creer_objet(joueur, objet["id"], objet["rarete"]))
 		bouton.button_group = groupe
 		bouton.toggled.connect(func(_enfonce: bool) -> void: _actualiser_prendre())
 		grille_choix.add_child(bouton)
@@ -325,7 +329,7 @@ func _bouton_objet(cle: String) -> Button:
 		qualites.append("armure %d" % objet["armure"])
 	var bouton := Button.new()
 	bouton.set_meta("cle", cle)
-	bouton.text = "%s — %s" % [objet.get("nom", cle), ", ".join(qualites)]
+	bouton.text = "%s — %s" % [Butin.nom(cle), ", ".join(qualites)]
 	bouton.tooltip_text = "%s\n%s" % [rarete.get("nom", ""), objet.get("description", "")]
 	bouton.toggle_mode = true
 	bouton.focus_mode = Control.FOCUS_NONE

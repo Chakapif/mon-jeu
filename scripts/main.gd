@@ -5,6 +5,7 @@ extends Node3D
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
 const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
+const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const Curseur := preload("res://scripts/curseur.gd")
@@ -54,9 +55,8 @@ func _ready() -> void:
 	butin.configurer($Player, $Hud)
 	if has_node("Dialogue"):
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
-			var objet := Catalogue.obtenir_objet(cle)
-			var rarete := Catalogue.obtenir_rarete(objet["rarete"])
-			butin.message("Reçu : %s (%s)" % [objet["nom"], rarete["nom"]], Color(rarete["couleur"])))
+			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
+			butin.message("Reçu : %s (%s)" % [Butin.nom(cle), rarete["nom"]], Color(rarete["couleur"])))
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
