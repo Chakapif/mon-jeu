@@ -4,11 +4,31 @@ extends TextureRect
 
 signal utilise(cle: String)
 
+const VoileRecharge := preload("res://scripts/voile_recharge.gd")
 const FOND := Color(1.0, 1.0, 1.0, 0.07)
 const BORD_VIDE := Color(0.62, 0.62, 0.66)
 
 var cle := ""
 var couleur := Color.WHITE  # teinte l'icône et le bord (self_modulate)
+## Renvoie (secondes restantes, durée) avant de resservir ; vide : toujours prêt.
+var recharge := Callable()
+var _voile: VoileRecharge
+
+
+func _ready() -> void:
+	set_process(recharge.is_valid())
+
+
+# Lue ici : la case suit son objet, même refaite pendant l'attente.
+func _process(_delta: float) -> void:
+	var attente: Vector2 = recharge.call()
+	if _voile == null:
+		if attente.x <= 0.0:
+			return
+		_voile = VoileRecharge.new(int(size.y * 0.36))
+		add_child(_voile)
+		move_child(_voile, 0)  # sous la quantité
+	_voile.definir(attente.x, attente.y)
 
 
 func _draw() -> void:
