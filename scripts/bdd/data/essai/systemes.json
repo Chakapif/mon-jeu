@@ -6,5 +6,6 @@
 	"ciblage_tab": true,
 	"cible_libre": true,
 	"dragon_toujours_ciblable": true,
-	"mort_animee": true
+	"mort_animee": true,
+	"eclats_os": true
 }
