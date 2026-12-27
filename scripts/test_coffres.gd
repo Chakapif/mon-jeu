@@ -1,0 +1,104 @@
+extends SceneTree
+## Tests headless des coffres :
+##   godot --headless --path . --script res://scripts/test_coffres.gd
+
+const Butin := preload("res://scripts/butin.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+
+var _nb := 0
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _ouvrir(carte: String) -> void:
+	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"] and i > 10:
+			break
+	for i in 5:
+		await physics_frame
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _parts(n: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var comptes := {}
+	for i in n:
+		var b := Butin.butin_de_coffre(rng)
+		var sorte: String = "legendaire" if b["rarete"] == "legendaire" else b["id"]
+		comptes[sorte] = int(comptes.get(sorte, 0)) + 1
+	return comptes
+
+
+func _lancer() -> void:
+	var joueur: Node = root.get_node("Joueur")
+
+	print("\n-- Carte de jeu : livré éteint --")
+	await _ouvrir("jeu")
+	_verifier(get_nodes_in_group("coffres").is_empty(), "aucun coffre")
+	var comptes := _parts(20000)
+	_verifier(absf(comptes["legendaire"] / 200.0 - 2.0) < 0.4, "arme légendaire : %.2f %% des coffres (voulu 2)" % (comptes["legendaire"] / 200.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var sur_un_corps := 0
+	for i in 100000:
+		if Butin.tirer_rarete(rng) == "legendaire":
+			sur_un_corps += 1
+	_verifier(sur_un_corps == 0, "jamais sur un corps (100 000 tirages)")
+	var lingots := []
+	for i in 3000:
+		var b := Butin.butin_de_coffre(rng)
+		if b["id"] == "lingot_or":
+			lingots.append(b["quantite"])
+	_verifier(lingots.min() >= 120 and lingots.max() <= 480 and lingots.all(func(q): return q % 4 == 0),
+		"lingot d'or : 4 fois une trouvaille de pièces (%d à %d cuivre)" % [lingots.min(), lingots.max()])
+	_verifier(Catalogue.obtenir_objet("epee:legendaire")["degats"] == 30, "épée légendaire : 30 dégâts au lieu de 10")
+
+	print("\n-- Carte d'essai : trois coffres --")
+	await _ouvrir("essai")
+	var coffres := get_nodes_in_group("coffres")
+	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
+	_verifier(coffres.size() == 3, "3 coffres posés")
+	var hauteurs: Array = coffres.map(func(c): return snappedf(c.global_position.y, 0.01))
+	_verifier(hauteurs.all(func(h): return h > -1.0 and h < 3.0), "au sol : hauteurs %s" % [hauteurs])
+	_verifier(_parts(20000)["legendaire"] / 200.0 > 25.0, "plus généreux pour essayer")
+	var moi: Node3D = current_scene.get_node("Player")
+	var butin: Node = current_scene.get_node("ButinJoueur")
+	var coffre: Node3D = coffres[0]
+	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
+	moi.global_position = coffre.global_position + Vector3(2.5, 0.2, 0)
+	for i in 3:
+		await physics_frame
+		await process_frame
+	_verifier(coffre.get_node("SigneButin/Invite").visible, "à portée : « F : ouvrir »")
+	var touche := InputEventKey.new()
+	touche.physical_keycode = KEY_F
+	touche.pressed = true
+	butin._unhandled_input(touche)
+	_verifier(joueur.inventaire.compter("hache:legendaire") == 1 and coffre.butin.is_empty() and not coffre.has_node("SigneButin"),
+		"F : la hache légendaire est dans le sac, le coffre est vide")
+	var avant: int = joueur.inventaire.pieces
+	butin._unhandled_input(touche)
+	_verifier(joueur.inventaire.pieces == avant and joueur.inventaire.compter("hache:legendaire") == 1, "un coffre vide ne redonne rien")
+	coffre.remplir()
+	coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 300}
+	butin._unhandled_input(touche)
+	_verifier(joueur.inventaire.pieces == avant + 300, "lingot : +300 à la bourse")
+	_verifier(float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0, "il se remplit à nouveau après 30 s")
+	_verifier(joueur.inventaire.places_prises({"potion_vie": 21}) == 2, "potions par piles de 20")
+
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)

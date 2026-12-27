@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/coffre.tscn" id="1_coffre"]
+
+[node name="Coffres" type="Node3D"]
+
+[node name="CoffreDepart" parent="." instance=ExtResource("1_coffre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -5)
+
+[node name="CoffrePlaine" parent="." instance=ExtResource("1_coffre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -20)
+
+[node name="CoffreChateau" parent="." instance=ExtResource("1_coffre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, -30)

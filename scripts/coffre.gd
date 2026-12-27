@@ -1,0 +1,59 @@
+extends StaticBody3D
+## =============================================================================
+## coffre.gd — Un coffre à ouvrir (touche F ou clic droit, comme un corps)
+## =============================================================================
+## Contenu et délai de remplissage : data/coffres.json. Placés par
+## scenes/coffres.tscn, que main.gd pose quand le système "coffres" est allumé.
+
+const Butin := preload("res://scripts/butin.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
+
+signal butin_pris
+
+## Ce que le coffre contient ({id, rarete, quantite}), {} une fois vidé.
+var butin := {}
+## Commun à tous les coffres ; les tests en fixent la graine.
+static var tirage := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	add_to_group("coffres")
+	remplir()
+	_poser_au_sol()
+
+
+# Le décor doit exister pour trouver le sol sous le coffre.
+func _poser_au_sol() -> void:
+	await get_tree().physics_frame
+	var rayon := PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 4.0, global_position + Vector3.DOWN * 20.0, 1, [get_rid()])
+	var touche := get_world_3d().direct_space_state.intersect_ray(rayon)
+	if not touche.is_empty():
+		global_position = touche["position"]
+
+
+func remplir() -> void:
+	SigneButin.retirer(self)
+	butin = Butin.butin_de_coffre(tirage)
+	if not butin.is_empty():
+		SigneButin.poser(self, butin["rarete"], "F : ouvrir", 1.3)
+
+
+## Jamais : butin_joueur.gd traite coffres et corps de la même façon.
+func est_vivant() -> bool:
+	return false
+
+
+func signaler_butin(a_portee: bool) -> void:
+	SigneButin.montrer_portee(self, a_portee)
+
+
+func prendre_butin() -> void:
+	if butin.is_empty():
+		return
+	butin = {}
+	SigneButin.retirer(self)
+	butin_pris.emit()
+	var delai := float(Catalogue.reglages_coffres().get("remplissage_s", 0.0))
+	if delai > 0.0:
+		get_tree().create_timer(delai, false).timeout.connect(remplir)

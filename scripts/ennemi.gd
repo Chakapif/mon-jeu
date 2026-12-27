@@ -47,6 +47,7 @@ const Reapparition := preload("res://scripts/reapparition.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
@@ -76,8 +77,6 @@ var distance_min: float         # un tireur recule quand le joueur est plus prè
 var gravite: float = 18.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
-const TAILLE_SIGNE := 64
-const TAILLE_SIGNE_PROCHE := 104
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
 
@@ -406,40 +405,12 @@ func _laisser_butin() -> void:
 		return
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
-	var signe := Label3D.new()
-	signe.name = "SigneButin"
-	signe.text = "✦"
-	signe.font_size = TAILLE_SIGNE
-	signe.pixel_size = 0.001
-	# Même taille à l'écran de près comme de loin, et visible à travers le décor.
-	signe.fixed_size = true
-	signe.no_depth_test = true
-	signe.outline_size = 16
-	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"]).lerp(Color(1.0, 0.85, 0.3), 0.4)
-	signe.position = Vector3(0.0, 0.9, 0.0)
-	add_child(signe)
-	var invite := Label3D.new()
-	invite.name = "Invite"
-	invite.text = "F : fouiller"
-	invite.font_size = 32
-	invite.outline_size = 8
-	invite.pixel_size = signe.pixel_size
-	invite.fixed_size = true
-	invite.no_depth_test = true
-	invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	invite.offset = Vector2(0.0, -64.0)
-	invite.visible = false
-	signe.add_child(invite)
+	SigneButin.poser(self, butin["rarete"], "F : fouiller")
 
 
 ## Le signe grossit et dit quoi faire quand le joueur est à portée.
 func signaler_butin(a_portee: bool) -> void:
-	var signe := get_node_or_null("SigneButin") as Label3D
-	if signe == null:
-		return
-	signe.font_size = TAILLE_SIGNE_PROCHE if a_portee else TAILLE_SIGNE
-	signe.get_node("Invite").visible = a_portee
+	SigneButin.montrer_portee(self, a_portee)
 
 
 ## Vide le corps : il disparaît ensuite sans tarder.
@@ -448,9 +419,7 @@ func prendre_butin() -> void:
 		return
 	butin = {}
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
-	var signe := get_node_or_null("SigneButin")
-	if signe != null:
-		signe.queue_free()
+	SigneButin.retirer(self)
 	butin_pris.emit()
 
 

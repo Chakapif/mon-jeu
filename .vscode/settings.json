@@ -61,6 +61,12 @@
     "scripts/bdd/data/butin.json"
    ],
    "url": "./scripts/bdd/schemas/butin.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/coffres.json"
+   ],
+   "url": "./scripts/bdd/schemas/coffres.schema.json"
   }
  ]
 }
