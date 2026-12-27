@@ -24,6 +24,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Récompenses, textes et destinations de Maëlle (#62)
 - [ ] Prix et proportions du butin (#9, #10)
 - [ ] Règles définitives du combat (#90)
+- [ ] Combat automatique, esquive, souffle (#90), et améliorations tous les 10 niveaux (#47, #62) : branche `chantier-carte-de-jeu`
 - [ ] Allumer les mécanismes sur la carte de jeu (#130)
 
 ## Carte d'essai et mécaniques communes (`@jalcim`)
@@ -31,9 +32,15 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Vitesse réglable par carte : 5 et 3,5 m/s sur la carte de jeu (#2)
 - [ ] Collisions du château ajustées aux murs (#86)
 - [ ] Tout perdre à la mort (#7)
-- [ ] Choix d'une amélioration tous les 10 niveaux (#47)
 - [ ] Coffres, arme légendaire, lingot et piles de potions (#9, #12)
-- [ ] Épée automatique et souffle, après les règles définitives (#90)
+
+### Plus tard
+
+- [ ] Dragon volant : rendre ses mouvements plus naturels (`scripts/dragon.gd`)
+  - le corps monte et descend avec les battements
+  - des virages plus penchés, sur un trajet moins régulier que le cercle parfait actuel
+  - le cou et la queue suivent le virage avec un léger retard
+  - le rythme des ailes change selon la montée ou la descente
 
 ## Jeu
 
