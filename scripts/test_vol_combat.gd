@@ -30,6 +30,7 @@ func _lancer() -> void:
 	await _tester_eau()
 	await _tester_mort_et_changement_de_carte()
 	await _tester_tremplin_ordinaire()
+	await _tester_point_de_chute()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -236,6 +237,54 @@ func _tester_tremplin_ordinaire() -> void:
 	await _jusqu_a(func(): return _vol.en_vol_de_combat(), 3.0)
 	await _attendre(3.2)
 	_verifier(_termines == 1, "réglage propre à un tremplin : 3 secondes")
+
+
+## Fin du vol de combat avec un point de chute : on se pose près du « boss ».
+func _tester_point_de_chute() -> void:
+	var arrivees: Array = []
+	for touche in ["", "pas_droite"]:
+		await _decoller()
+		var boss := Node3D.new()
+		boss.position = Vector3(30.0, 0.0, -20.0)
+		var rayon := PhysicsRayQueryParameters3D.create(boss.position + Vector3.UP * 60.0,
+			boss.position + Vector3.DOWN * 30.0, 1)
+		boss.position = _scene.get_world_3d().direct_space_state.intersect_ray(rayon).position
+		_scene.add_child(boss)
+		_vol.definir_point_de_chute(boss)
+		var prevu = _vol.point_de_chute()
+		_verifier(prevu != null and absf(Vector2(prevu.x - boss.position.x,
+			prevu.z - boss.position.z).length() - 15.0) < 3.5, "un sol est trouvé à 15 m : %s" % [prevu])
+		if prevu == null:
+			return
+		await _jusqu_a(func(): return _vol.etat == _vol.Etat.RETOUR, 12.0)
+		_verifier(_vol.etat == _vol.Etat.RETOUR and _termines == 1
+			and not _combat.lancer("lancer_poignards"), "10 s passées : retour, plus d'attaque")
+		if touche != "":
+			Input.action_press(touche)
+		var poses: Array = []
+		_vol.atterrissage.connect(func(p: Vector3): poses.append(p))
+		var saut := 0.0
+		var avant := _joueur.global_position
+		var images := 0
+		while _vol.actif() and images < 3600:
+			await physics_frame
+			saut = maxf(saut, _joueur.global_position.distance_to(avant))
+			avant = _joueur.global_position
+			images += 1
+		if touche != "":
+			Input.action_release(touche)
+		await _attendre(0.5)
+		var pos := _joueur.global_position
+		arrivees.append(pos)
+		var loin := Vector2(pos.x - boss.position.x, pos.z - boss.position.z).length()
+		_verifier(not _vol.actif() and _joueur.is_on_floor() and loin > 9.0 and loin < 22.0
+			and not _vol._dans_l_eau(),
+			"posé au sec à %.1f m du boss après %.1f s" % [loin, images / 60.0])
+		_verifier(poses.size() == 1 and poses[0].distance_to(pos) < 1.0, "signal d'atterrissage, une fois")
+		_verifier(saut < 0.6, "aucun saut de position (%.2f m au plus par image)" % saut)
+		_verifier(_joueur.get_node("StatsVitales").pv_courants > 0, "sans dégât")
+	_verifier(arrivees[0].distance_to(arrivees[1]) > 1.0,
+		"une touche tenue déplace l'arrivée (%.1f m)" % arrivees[0].distance_to(arrivees[1]))
 
 
 func _jusqu_a(condition: Callable, duree: float) -> bool:

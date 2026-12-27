@@ -10,6 +10,12 @@ extends Node3D
 ## touche, on reste sur place ; « sauter » monte, « descendre » descend) et
 ## toutes les attaques marchent sauf le dash. Puis le vol plané prend la suite.
 ##
+## Point de chute (definir_point_de_chute, par exemple le boss) : le vol de
+## combat fini, le joueur est ramené à « distance_chute_boss » mètres de ce
+## point, sur un sol dégagé, avec une descente en courbe sur les dernières
+## secondes. Les touches de course décalent un peu l'arrivée. Sans point de
+## chute, ou sans sol sûr autour, le vol plané ordinaire prend la suite.
+##
 ## Montée droite vers le haut, puis vol plané : vitesse constante, perte
 ## d'altitude régulière. La direction suit les touches de course, ou le cap du
 ## héros si aucune n'est tenue : on dirige avec le clic droit ou A/D, et le clic
@@ -25,8 +31,11 @@ signal vol_change(en_vol: bool)
 signal vol_combat_commence(duree: float)
 ## Fin du vol de combat : temps écoulé, ou vol interrompu.
 signal vol_combat_termine
+## Après un vol de combat : le joueur touche le sol à [param position]. Pas émis
+## s'il meurt en route.
+signal atterrissage(position: Vector3)
 
-enum Etat { SOL, MONTEE, COMBAT, PLANE }
+enum Etat { SOL, MONTEE, COMBAT, PLANE, RETOUR }
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
 const CLIP := "Jump_Idle"
@@ -37,6 +46,8 @@ const DELAI_AVANT_LACHER := 0.5
 ## Moins que DEPLACEMENT_MINIMAL pendant DUREE_BLOCAGE : le joueur est coincé.
 const DUREE_BLOCAGE := 0.6
 const DEPLACEMENT_MINIMAL := 0.5
+## Retour vers le point de chute : au-delà de ce retard, le joueur retombe.
+const RETARD_MAXIMAL := 3.0
 
 var reglages: Dictionary   # ceux du vol en cours
 var etat := Etat.SOL
@@ -45,6 +56,14 @@ var point_de_depart: Vector3
 
 var _communs: Dictionary   # vol.json
 var _combat_prevu := false
+var _atterrissage_attendu := false
+var _chute_pres_de = null  # Node3D ou Vector3 : voir definir_point_de_chute()
+var _depart_retour: Vector3
+var _arrivee: Vector3
+var _decalage := Vector3.ZERO  # ce que le joueur déplace l'arrivée
+var _duree_retour := 0.0
+var _temps_retour := 0.0
+var _surplus := 0.0      # altitude prise pour passer un obstacle
 var _restant := 0.0       # secondes de vol de combat
 var _delai_lacher := 0.0
 var _pitch_max := 0.0
@@ -70,7 +89,8 @@ func _ready() -> void:
 	_joueur.get_node("StatsVitales").pv_change.connect(func(pv: int, _maximum: int) -> void:
 		if pv <= 0:
 			arreter()
-			_chute_surveillee = false)
+			_chute_surveillee = false
+			_atterrissage_attendu = false)
 	_creer_voile()
 	_creer_vent()
 	_charger_clip.call_deferred()
@@ -90,6 +110,30 @@ func temps_restant() -> float:
 	return _restant
 
 
+## Après les vols de combat suivants, ramener le joueur près de [param cible]
+## (un nœud, suivi s'il bouge, ou une position). null : plus de point de chute.
+func definir_point_de_chute(cible) -> void:
+	_chute_pres_de = cible
+
+
+## Le sol où le joueur sera posé à la fin d'un vol de combat, ou null.
+func point_de_chute():
+	if _chute_pres_de == null or (_chute_pres_de is Object and not is_instance_valid(_chute_pres_de)):
+		return null
+	var centre: Vector3 = _chute_pres_de.global_position if _chute_pres_de is Node3D else _chute_pres_de
+	var vers := _joueur.global_position - centre
+	var face := atan2(vers.x, vers.z)
+	# Du côté du joueur d'abord, puis de part et d'autre.
+	for distance in [1.0, 0.85, 1.2]:
+		for pas in 12:
+			var angle := face + deg_to_rad(30.0 * ceili(pas / 2.0) * (1 if pas % 2 == 1 else -1))
+			var sol = _sol_sur(centre + Vector3(sin(angle), 0.0, cos(angle))
+				* float(reglages["distance_chute_boss"]) * distance, centre.y)
+			if sol != null:
+				return sol
+	return null
+
+
 ## Projette le joueur en l'air. [param propres] remplace des valeurs de vol.json
 ## pour ce vol ; [param combat] : vol de combat avant le vol plané.
 func decoller(propres := {}, combat := false) -> void:
@@ -98,6 +142,7 @@ func decoller(propres := {}, combat := false) -> void:
 	_joueur.get_node("CombatJoueur").interrompre()
 	reglages = _communs.merged(propres, true)
 	_combat_prevu = combat
+	_atterrissage_attendu = combat
 	_delai_lacher = 0.0
 	etat = Etat.MONTEE
 	_chute_surveillee = false
@@ -136,6 +181,9 @@ func avancer(delta: float) -> void:
 		arreter()
 		return
 	_delai_lacher = maxf(_delai_lacher - delta, 0.0)
+	if etat == Etat.RETOUR:
+		_revenir(delta)
+		return
 	var voulue := _direction_voulue()
 	if etat == Etat.COMBAT:
 		var devant_camera := -_camera().global_basis.z
@@ -179,12 +227,104 @@ func avancer(delta: float) -> void:
 		arreter()
 	elif etat == Etat.COMBAT:
 		_tenir_la_pose()
-		if _joueur.is_on_floor() or _dans_l_eau():
+		# Toucher l'eau ne met pas fin au vol s'il y a où ramener le joueur.
+		var mouille := _dans_l_eau()
+		if _joueur.is_on_floor() or (mouille and point_de_chute() == null):
 			arreter()
-		elif _restant < delta * 0.5:
+		elif _restant < delta * 0.5 or mouille:
 			_finir_combat()
-			_delai_lacher = DELAI_AVANT_LACHER
-			_planer()
+			var sol = point_de_chute()
+			if sol != null:
+				_commencer_retour(sol)
+			else:
+				_delai_lacher = DELAI_AVANT_LACHER
+				_planer()
+
+
+func _commencer_retour(sol: Vector3) -> void:
+	etat = Etat.RETOUR
+	_depart_retour = _joueur.global_position
+	_arrivee = sol
+	_decalage = Vector3.ZERO
+	_temps_retour = 0.0
+	_surplus = 0.0
+	var ecart := Vector2(sol.x - _depart_retour.x, sol.z - _depart_retour.z).length()
+	# 1,5 : au plus fort de la courbe, on va à « vitesse_retour ».
+	# De très haut ou de très loin, on met plus longtemps : jamais de plongeon.
+	_duree_retour = maxf(maxf(ecart * 1.5 / float(reglages["vitesse_retour"]),
+		float(reglages["duree_descente"])), (_depart_retour.y - sol.y) / 8.0)
+	_voile.visible = true
+	_vent.emitting = true
+
+
+# Une image du retour : à plat en courbe douce, puis la descente à la fin.
+func _revenir(delta: float) -> void:
+	_temps_retour += delta
+	# Le joueur garde un peu la main sur l'endroit où il se pose.
+	var voulu := (_decalage + _direction_des_touches() * float(reglages["vitesse_controle_retour"])
+		* delta).limit_length(reglages["marge_controle_retour"])
+	if voulu != _decalage and _sol_sur(_arrivee + voulu, _arrivee.y) != null:
+		_decalage = voulu
+	var but := _arrivee + _decalage
+	var sol = _sol_sur(but, _arrivee.y)
+	if sol != null:
+		but.y = sol.y
+	var part := smoothstep(0.0, 1.0, _temps_retour / _duree_retour)
+	var descente := float(reglages["duree_descente"])
+	var chute := smoothstep(0.0, 1.0, (_temps_retour - _duree_retour + descente) / descente)
+	var voulue := _depart_retour.lerp(but, part)
+	# D'abord on perd de la hauteur jusqu'à « hauteur_approche », puis la courbe.
+	var haut := maxf(_depart_retour.y, but.y + 2.0)
+	if _duree_retour > descente:
+		haut = lerpf(haut, minf(haut, but.y + float(reglages["hauteur_approche"])),
+			smoothstep(0.0, 1.0, _temps_retour / (_duree_retour - descente)))
+	voulue.y = lerpf(haut + _surplus, but.y, chute)
+	var avant := _joueur.global_position
+	_joueur.velocity = (voulue - avant) / delta
+	var ancien_cap := _cap
+	var plat := Vector3(but.x - avant.x, 0.0, but.z - avant.z)
+	if plat.length() > 1.0:
+		_cap = rotate_toward(_cap, atan2(plat.x, plat.z),
+			deg_to_rad(reglages["virage_degres_par_seconde"]) * 2.0 * delta)
+	_joueur.move_and_slide()
+	_derniere_position = _joueur.global_position
+	# Un obstacle en route : on passe par-dessus.
+	if _joueur.is_on_wall() and chute < 0.5:
+		_surplus += 10.0 * delta
+	_pencher(ancien_cap, delta)
+	var reste := Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length()
+	if (_joueur.is_on_floor() and reste < 2.0) or _temps_retour > _duree_retour + RETARD_MAXIMAL:
+		_joueur.velocity = Vector3.ZERO
+		arreter()
+	elif _temps_retour >= _duree_retour:
+		_joueur.velocity.y = minf(_joueur.velocity.y, -2.0)
+
+
+# Le sol sous [param point], près de la hauteur [param niveau], s'il est sûr pour
+# se poser : assez plat, hors de l'eau, sans mur ni falaise autour. Sinon null.
+func _sol_sur(point: Vector3, niveau: float):
+	var espace := get_world_3d().direct_space_state
+	var trouve := _rayon_vers_le_bas(espace, Vector3(point.x, niveau + 6.0, point.z))
+	if trouve.is_empty() or trouve.normal.y < 0.85 or trouve.collider is CharacterBody3D:
+		return null
+	var sol: Vector3 = trouve.position
+	if sol.y <= _niveau_de_l_eau() + 0.2:
+		return null
+	for cote in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var voisin := _rayon_vers_le_bas(espace, sol + cote * 2.0 + Vector3.UP * 3.0)
+		if voisin.is_empty() or absf(voisin.position.y - sol.y) > 1.2 \
+				or voisin.position.y <= _niveau_de_l_eau():
+			return null
+		var mur := PhysicsRayQueryParameters3D.create(sol + Vector3.UP * 1.4,
+			sol + Vector3.UP * 1.4 + cote * 2.0, 1, [_joueur.get_rid()])
+		if not espace.intersect_ray(mur).is_empty():
+			return null
+	return sol
+
+
+func _rayon_vers_le_bas(espace: PhysicsDirectSpaceState3D, depuis: Vector3) -> Dictionary:
+	return espace.intersect_ray(PhysicsRayQueryParameters3D.create(depuis,
+		depuis + Vector3.DOWN * 20.0, 1, [_joueur.get_rid()]))
 
 
 func _planer() -> void:
@@ -249,6 +389,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _joueur.is_on_floor():
 		_chute_surveillee = false
+		if _atterrissage_attendu:
+			_atterrissage_attendu = false
+			atterrissage.emit(_joueur.global_position)
 	elif _coince(delta):
 		var ecart := Vector3.UP
 		if _joueur.get_slide_collision_count() > 0:
@@ -276,9 +419,12 @@ func _direction_voulue() -> Vector3:
 
 
 func _dans_l_eau() -> bool:
+	return _joueur.global_position.y <= _niveau_de_l_eau()
+
+
+func _niveau_de_l_eau() -> float:
 	var eau := _joueur.get_node_or_null("../Terrain/Eau") as MeshInstance3D
-	return eau != null \
-		and _joueur.global_position.y <= eau.global_position.y + eau.mesh.get_aabb().position.y
+	return -INF if eau == null else eau.global_position.y + eau.mesh.get_aabb().position.y
 
 
 # Un obstacle pris de face arrête le vol ; effleuré, on glisse le long.
@@ -313,7 +459,7 @@ func _pencher(ancien_cap: float, delta: float) -> void:
 	var roulis := 0.0
 	if etat == Etat.COMBAT:
 		inclinaison = deg_to_rad(reglages["inclinaison_combat_degres"])
-	elif etat == Etat.PLANE:
+	elif etat == Etat.PLANE or etat == Etat.RETOUR:
 		inclinaison = deg_to_rad(reglages["inclinaison_degres"])
 		roulis = -virage * deg_to_rad(reglages["roulis_degres"])
 	chevalier.rotation.x = lerpf(chevalier.rotation.x, inclinaison, poids)

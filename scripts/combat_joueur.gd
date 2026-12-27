@@ -184,7 +184,8 @@ func _en_vol_de_combat() -> bool:
 
 # Rayon d'un gros ennemi (dragon) : les portées se mesurent jusqu'à sa surface.
 func _rayon(ennemi: Node3D) -> float:
-	return ennemi.rayon_corps() if ennemi.has_method("rayon_corps") else 0.0
+	var rayon = ennemi.get("rayon_corps")
+	return 0.0 if rayon == null else float(rayon)
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
