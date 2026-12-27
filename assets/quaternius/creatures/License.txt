@@ -1,0 +1,20 @@
+Creatures de Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ce fichier a ete redige pour ce depot : les modeles ont ete telecharges un par un
+sur https://poly.pizza, dont chaque page indique l'auteur (Quaternius) et la
+licence CC0 1.0. Page consultee le 2026-12-26. Credit non obligatoire.
+
+fichier : page d'origine
+goblin.glb : https://poly.pizza/m/OdCOFSmEhl
+loup.glb : https://poly.pizza/m/P1gU3Qkr9r
+orc.glb : https://poly.pizza/m/5vO2YJsPEf
+orc_ennemi.glb : https://poly.pizza/m/Q3z8ZX4kUy
+dragon.glb : https://poly.pizza/m/3rUm1cN3yp
+dragon_evolue.glb : https://poly.pizza/m/LlwD0QNUPj
+demon.glb : https://poly.pizza/m/LnfIziKv4o
+yeti.glb : https://poly.pizza/m/S1E7idPFhe
+roi_champignon.glb : https://poly.pizza/m/grnFTziU8u
+fantome.glb : https://poly.pizza/m/Iip30bDHmu
+blob_vert.glb : https://poly.pizza/m/y4kJh8EeYS

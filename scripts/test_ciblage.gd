@@ -420,8 +420,12 @@ func _tester_dragon_intouchable() -> void:
 	await _attendre(2.2)
 	_verifier(_combat._ennemi_le_plus_proche(capacite) == dragon,
 		"dragon touchable : la visée automatique le prend")
-	await _tab()
-	_verifier(_ciblage.cible_actuelle() == dragon, "dragon touchable : Tab le prend")
+	# Système « cible_libre » : l'ennemi au sol d'abord, le dragon volant ensuite.
+	var ordre: Array = []
+	for i in 2:
+		await _tab()
+		ordre.append(_ciblage.cible_actuelle())
+	_verifier(ordre == [squelette, dragon], "dragon touchable : Tab le prend, après l'ennemi au sol")
 
 
 func _tester_tab_panneaux() -> void:
