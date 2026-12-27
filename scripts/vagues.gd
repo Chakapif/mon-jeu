@@ -149,13 +149,20 @@ func _demarrer_la_vague() -> void:
 	var rapides := 0
 	if numero >= int(reglages["vague_des_rapides"]):
 		rapides = roundi(nombre * float(reglages["part_rapides"]))
+	var tireurs := 0
+	if numero >= int(reglages["vague_des_tireurs"]):
+		tireurs = roundi(nombre * float(reglages["part_tireurs"]))
 	var marques: Array[bool] = []
 	for i in nombre:
 		var rapide := i % 3 == 1 and rapides > 0
 		if rapide:
 			rapides -= 1
 		marques.append(rapide)
-		composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
+		if i % 3 == 2 and tireurs > 0:
+			tireurs -= 1
+			composition.append(reglages["ennemi_tireur"])
+		else:
+			composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
 	var prevue := composition.duplicate()
 	vague_preparee.emit(numero, composition)
 	_rapides.clear()

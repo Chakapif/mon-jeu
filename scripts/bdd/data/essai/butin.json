@@ -1,0 +1,15 @@
+{
+	"attente_potion_s": 10,
+	"categories": [
+		{"categorie": "arme", "poids": 20},
+		{"categorie": "armure", "poids": 30},
+		{"categorie": "potion", "poids": 25},
+		{"categorie": "pieces", "poids": 25}
+	],
+	"armures": [
+		{"objet": "casque", "poids": 1},
+		{"objet": "cuirasse", "poids": 1},
+		{"objet": "bouclier_rond", "poids": 0.5},
+		{"objet": "ecu", "poids": 0.5}
+	]
+}

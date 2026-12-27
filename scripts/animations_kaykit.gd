@@ -58,6 +58,9 @@ static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: St
 							anim.remove_track(i)
 							continue
 						anim.track_set_path(i, NodePath(chemin_squelette + ":" + String(os)))
+				# Aucun os en commun : un clip vide figerait le personnage en silence.
+				if anim.get_track_count() == 0:
+					continue
 				anim.loop_mode = Animation.LOOP_LINEAR if nom in en_boucle else Animation.LOOP_NONE
 				bibliotheque.add_animation(nom, anim)
 		temporaire.free()
