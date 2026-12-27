@@ -392,9 +392,14 @@ func armure_portee() -> int:
 
 ## Part des dégâts reçus arrêtée par l'armure (réglages : data/butin.json). Le
 ## seul calcul : le combat s'en sert et le profil l'affiche.
+## Là où les objets ont un niveau, l'armure se juge à celui du joueur : une pièce
+## de son niveau protège autant qu'une pièce de niveau 1 au niveau 1.
 func reduction_armure() -> float:
 	var reglages := Catalogue.reglages_butin()
-	return minf(armure_portee() * float(reglages["reduction_par_point_armure"]),
+	var armure := float(armure_portee())
+	if Catalogue.systeme_actif("butin_a_niveau"):
+		armure /= Catalogue.facteur_de_niveau(_niveau)
+	return minf(armure * float(reglages["reduction_par_point_armure"]),
 		float(reglages["reduction_armure_max"]))
 
 

@@ -14,6 +14,7 @@ const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Butin := preload("res://scripts/butin.gd")
 # Ce système-là passe par la sauvegarde, qui met la partie à l'abri.
 const TOUT_PERDU := "tout_perdu_a_la_mort"
 const DUREE_ANNONCE := 6.0
@@ -233,7 +234,7 @@ func reputation() -> void:
 func objet(rarete: String) -> void:
 	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
 	if not choix.is_empty():
-		_joueur.inventaire.ajouter("%s:%s" % [choix.pick_random()["id"], rarete])
+		_joueur.inventaire.ajouter(Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete))
 
 
 func invincible(actif: bool) -> void:

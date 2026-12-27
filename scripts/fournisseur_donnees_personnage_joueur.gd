@@ -5,6 +5,8 @@ extends FournisseurDonneesPersonnage
 ## Remplace le bouchon (données factices) : les panneaux Profil, Sac et
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
+const Butin := preload("res://scripts/butin.gd")
+
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
 
@@ -162,6 +164,11 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
 	return lignes
 
+# " (30 % du maximum)", ou rien pour un nombre fixe.
+func _part_du_maximum(objet: Dictionary, champ: String) -> String:
+	var part := float(objet.get(champ, 0.0))
+	return " (%d %% du maximum)" % roundi(part * 100.0) if part > 0.0 else ""
+
 # La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
 func _detail(objet: Dictionary) -> String:
 	var lignes := _effets(objet)
@@ -180,7 +187,7 @@ func obtenir_bourse() -> int:
 ## Le sac et l'équipement gardent des identifiants. Un identifiant absent du
 ## catalogue est affiché tel quel, pour ne pas faire disparaître l'objet.
 func _nom_objet(id_objet: String) -> String:
-	return Catalogue.obtenir_objet(id_objet).get("nom", id_objet)
+	return Butin.nom(id_objet)
 
 ## Les quêtes acceptées. Chaque entrée : "titre", "etat" ("en cours",
 ## "à rendre" ou "terminée") et les lignes à afficher "description", "donneur",

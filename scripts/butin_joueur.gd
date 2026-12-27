@@ -175,7 +175,7 @@ func fouiller(corps: Node3D) -> bool:
 		message("Trop loin pour fouiller")
 		return false
 	var trouve: Dictionary = corps.butin
-	var cle := Butin.cle(trouve["id"], trouve["rarete"])
+	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"])
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
@@ -184,10 +184,10 @@ func fouiller(corps: Node3D) -> bool:
 		message(quoi + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
 	else:
 		if not _donnees.inventaire.ramasser(cle, quantite):
-			message("Sac plein : %s reste sur le corps" % objet["nom"], Color(1.0, 0.5, 0.4))
+			message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
 			return false
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
-		message("Trouvé : %s (%s)" % [objet["nom"], rarete["nom"].to_lower()], Color(rarete["couleur"]))
+		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
 	corps.prendre_butin()
 	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()

@@ -21,6 +21,9 @@
   "reduction_armure_max": {
    "type": "number"
   },
+  "gain_par_niveau_objet": {
+   "type": "number"
+  },
   "attente_potion_s": {
    "type": "number"
   },
@@ -33,6 +36,7 @@
       "type": "string",
       "enum": [
        "sienne",
+       "arme",
        "armure",
        "potion",
        "pieces"
@@ -44,6 +48,31 @@
     },
     "required": [
      "categorie",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "armes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     },
+     "quantite": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "objet",
      "poids"
     ],
     "additionalProperties": false
@@ -150,6 +179,7 @@
   "duree_cadavre_fouille",
   "reduction_par_point_armure",
   "reduction_armure_max",
+  "gain_par_niveau_objet",
   "categories",
   "armures",
   "potions",

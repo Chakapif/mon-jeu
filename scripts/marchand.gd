@@ -98,6 +98,13 @@ func reprendre(rang: int, inventaire: Inventaire) -> String:
 	return ""
 
 
+## Ce qui s'équipe quitte la liste de rachat : la mort coûte l'équipement, on ne le
+## reprend pas ici.
+func oublier_l_equipement() -> void:
+	rachats = rachats.filter(func(vente: Dictionary) -> bool:
+		return str(Catalogue.obtenir_objet(vente["cle"]).get("emplacement", "")) == "")
+
+
 # Ce qui s'empile rejoint la vente précédente du même objet : une pile vendue
 # à la suite reste une seule ligne.
 func _noter_vente(cle: String, quantite: int, prix: int) -> void:

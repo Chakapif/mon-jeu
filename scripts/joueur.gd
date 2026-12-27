@@ -19,6 +19,8 @@ extends Node
 ## tests en créent aussi des exemplaires séparés avec
 ## `preload("res://scripts/joueur.gd").new()`.
 
+const Butin := preload("res://scripts/butin.gd")
+
 var personnage: Personnage
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
@@ -82,9 +84,20 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
-## Perd tout ce qui s'équipe, porté ou dans le sac, et repart avec ce qu'a un
-## joueur neuf. Or, consommables et quêtes restent.
+## Le meilleur de ce qu'il a à cet emplacement, porté ou dans le sac : dégâts
+## d'une arme, armure du reste (butin.gd). 0 s'il n'a rien.
+func meilleure_force(emplacement: String) -> int:
+	var meilleure := Butin.force(personnage.equipement.obtenir(emplacement))
+	for cle: String in inventaire.vers_dictionnaire():
+		if Catalogue.obtenir_objet(cle).get("emplacement", "") == emplacement:
+			meilleure = maxi(meilleure, Butin.force(cle))
+	return meilleure
+
+
+## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
+## et repart avec ce qu'a un joueur neuf. Or, consommables et quêtes restent.
 func perdre_l_equipement() -> void:
+	marchand.oublier_l_equipement()
 	for emplacement in Equipement.EMPLACEMENTS:
 		personnage.equipement.retirer_objet(emplacement)
 	var sac := inventaire.vers_dictionnaire()
