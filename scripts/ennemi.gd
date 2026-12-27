@@ -26,6 +26,10 @@ extends "res://scripts/pnj.gd"
 ## Un tireur (clé "attaque" dans pnjs.json) lance un projectile depuis
 ## "portee_attaque", s'il voit le joueur, et recule sous "distance_min".
 ##
+## Blessé, il appelle ses voisins (réglage "alerte_rayon_m") : ceux qui étaient
+## au repos prennent le joueur pour cible, même hors de leur vue. Eux n'appellent
+## personne tant qu'ils ne sont pas blessés à leur tour.
+##
 ## Loin du joueur (bulle_monde.gd), un ennemi tranquille ne calcule plus rien.
 ##
 ## Pour contourner murs et arbres, l'ennemi suit le
@@ -49,8 +53,11 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const SigneAlerte := preload("res://scripts/signe_alerte.gd")
+const Calques := preload("res://scripts/calques.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
@@ -276,8 +283,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 
-	if _joueur == null or not is_instance_valid(_joueur):
-		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
+	_trouver_le_joueur()
 
 	# La distance seule décide, jamais ce que voit la caméra.
 	var endormi := etat == Etat.REPOS and is_on_floor() and _joueur != null \
@@ -339,6 +345,11 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, _joueur.global_position)
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+func _trouver_le_joueur() -> void:
+	if _joueur == null or not is_instance_valid(_joueur):
+		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
 
 
 ## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
@@ -546,12 +557,16 @@ func subir_degats(montant: int) -> void:
 	personnage.modifier_pv(-montant)
 	# Différé : après la réaction ou la mort, que l'arrêt sur image doit figer.
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
+	# Rentrant parce qu'il a abandonné, il encaisse sans répondre ni appeler
+	# (provisoire) ; rentrant pour une autre raison (joueur mort), un tir le
+	# ramène au combat.
+	var renonce := etat == Etat.RETOUR and _abandon
+	if not renonce:
+		_appeler_les_voisins()
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	# Rentrant parce qu'il a abandonné, il encaisse sans répondre (provisoire) ;
-	# rentrant pour une autre raison (joueur mort), un tir le ramène au combat.
-	if etat == Etat.RETOUR and _abandon:
+	if renonce:
 		return
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction
@@ -566,6 +581,42 @@ func provoquer(duree: float) -> void:
 	_acharne = duree
 	if etat == Etat.RETOUR:
 		_changer_etat(Etat.POURSUITE)
+
+
+# Un seul rang : les voisins alertés n'appellent personne.
+func _appeler_les_voisins() -> void:
+	var rayon := Catalogue.reglage("alerte_rayon_m")
+	if rayon <= 0.0 or donnees["attitude"] != "hostile":
+		return
+	_trouver_le_joueur()
+	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
+		return
+	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if voisin != self and voisin.has_method("rejoindre") \
+				and global_position.distance_to(voisin.global_position) <= rayon \
+				and _se_fait_entendre(voisin.global_position):
+			voisin.rejoindre(_acharne)
+
+
+## Ni à travers un mur, ni entre une île et le sol. Les arbres n'arrêtent rien.
+func _se_fait_entendre(point: Vector3) -> bool:
+	if absf(point.y - global_position.y) > Catalogue.reglage("alerte_hauteur_m"):
+		return false
+	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TETE,
+		point + HAUTEUR_TETE, Calques.DECOR)
+	if _joueur is CollisionObject3D:
+		requete.exclude = [_joueur.get_rid()]  # il est sur le calque du décor
+	return get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
+
+
+## Un voisin blessé l'appelle : il poursuit le joueur, au moins [param duree]
+## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
+func rejoindre(duree: float) -> void:
+	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0:
+		return
+	_acharne = maxf(_acharne, duree)
+	_changer_etat(Etat.POURSUITE)
+	SigneAlerte.poser(self)
 
 
 ## Appelé à la mort du joueur : retour au poste.
