@@ -244,10 +244,10 @@ func _tester_iles() -> void:
 
 func _tester_bord() -> void:
 	print("\n-- Bord de la carte --")
-	for cap: float in [90.0, 60.0, 120.0]:
+	for cap: float in [0.0, 90.0, 180.0, 270.0, 60.0, 120.0]:
 		await _entrer()
 		_canon.lacet = deg_to_rad(cap)
-		_canon.angle = float(_canon.reglages["angle_max"]) if cap == 90.0 else 35.0
+		_canon.angle = float(_canon.reglages["angle_max"]) if fmod(cap, 90.0) == 0.0 else 35.0
 		_canon._orienter()
 		await _images(3)
 		_canon.permis = true
@@ -256,3 +256,14 @@ func _tester_bord() -> void:
 		var fin: Vector3 = lu["fin"]
 		_verifier(absf(fin.x) < 245.0 and absf(fin.z) < 245.0 and lu["haut"] < 100.0 and not lu["traverse"],
 			"cap %.0f° : il reste dans la carte (posé en %s, %.0f m au plus haut)" % [cap, fin.snappedf(0.1), lu["haut"]])
+		# Posé sur le relief du bord, il doit pouvoir en repartir à pied.
+		var gagne := 0.0
+		Input.action_press("avancer")
+		for i in 300:
+			var vers := (_canon.global_position - _joueur.global_position) * Vector3(1, 0, 1)
+			_joueur.cap = atan2(vers.x, vers.z)
+			await physics_frame
+			gagne = ((_joueur.global_position - fin) * Vector3(1, 0, 1)).length()
+		Input.action_release("avancer")
+		_verifier(gagne > 15.0, "cap %.0f° : il en repart à pied (%.0f m en 5 s, jusqu'en %s)" % [
+			cap, gagne, _joueur.global_position.snappedf(0.1)])
