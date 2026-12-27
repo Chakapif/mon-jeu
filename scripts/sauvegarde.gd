@@ -123,9 +123,8 @@ func _ready() -> void:
 func chemin_de(carte: String) -> String:
 	if _autre_chemin == "":
 		return Cartes.CARTES[carte]["sauvegarde"]
-	if carte == "essai":
-		return _autre_chemin
-	return "%s_%s.%s" % [_autre_chemin.get_basename(), carte, _autre_chemin.get_extension()]
+	var suffixe: String = Cartes.CARTES[carte]["suffixe"]
+	return "%s%s.%s" % [_autre_chemin.get_basename(), suffixe, _autre_chemin.get_extension()]
 
 
 ## Appelé par main.gd quand la scène d'une carte entre dans l'arbre. Sans

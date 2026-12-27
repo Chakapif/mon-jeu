@@ -70,6 +70,11 @@ func reinitialiser() -> void:
 	neuf.free()
 
 
+## Relit ses capacités après un changement de réglages du Catalogue.
+func relire_donnees() -> void:
+	charger_dictionnaire(vers_dictionnaire())
+
+
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
 	return {
