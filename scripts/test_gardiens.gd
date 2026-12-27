@@ -182,6 +182,7 @@ func _apres_un_vol() -> void:
 
 
 func _chute_au_milieu() -> void:
+	_gardiens.reinitialiser()
 	await _poser_sur(0)
 	_perso.invulnerable = true
 	await _arrivee()
