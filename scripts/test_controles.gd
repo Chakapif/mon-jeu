@@ -9,6 +9,7 @@ extends SceneTree
 ## Après « -- », le nom d'une ou plusieurs parties : seulement celles-là.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Calques := preload("res://scripts/calques.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const SOL := Vector3(0.0, 300.0, 0.0)
@@ -257,14 +258,17 @@ func _petit_recul() -> void:
 	await _images(5)
 	var c := ControlesEnnemi.de(e)
 	var distances: Array = []
+	var refus := 0
 	for i in 5:
 		var depart := e.global_position
 		e.repousser(AVANT, 1.5)
-		await _secondes(0.7)
+		await _images(3)
+		refus += _textes("Résiste")
+		await _secondes(0.65)
 		distances.append(snappedf(_a_plat(e.global_position, depart), 0.1))
 	_verifier(distances.all(func(d: float) -> bool: return absf(d - 1.5) < 0.15),
 		"cinq de suite, tous entiers (%s)" % [distances])
-	_verifier(_textes("Résiste") == 0, "jamais « Résiste »")
+	_verifier(refus == 0, "jamais « Résiste »")
 	var ici := e.global_position
 	_verifier(c.repousser(AVANT, 5.0), "ensuite un vrai contrôle prend")
 	await _secondes(0.5)
@@ -764,29 +768,65 @@ func _vrai_sol() -> void:
 	bords.shuffle()
 	await _projeter_depuis("postes", postes + postes, navigation)
 	await _projeter_depuis("bords", bords.slice(0, 480), navigation)
-	await _du_haut_d_un_mur(navigation)
+	await _dans_le_vide(bords, navigation)
 
 
-## Poussé d'un rempart : il continue en bas si le héros y est. Le héros resté
-## là-haut, sans chemin pour y remonter, il y est reposé.
-func _du_haut_d_un_mur(navigation: Node) -> void:
-	var haut := Vector3(47.0, 9.0, 47.5)
+## Poussé dans le vide : il continue en bas si le héros y est. Le héros resté en
+## haut, sans chemin pour y remonter, il y est reposé.
+func _dans_le_vide(points: Array, navigation: Node) -> void:
+	var rebord := _un_rebord(points, navigation)
+	_verifier(not rebord.is_empty(), "un rebord sans chemin entre le haut et le bas")
+	if rebord.is_empty():
+		return
 	for en_bas in [true, false]:
 		await _vider()
 		var e := _poser(Vector3.ZERO)
 		e._navigation = navigation
-		e.deplacer_poste(haut + Vector3.UP * 0.3)
-		_joueur.global_position = Vector3.UP * 0.2 + navigation.point_praticable(
-			Vector3(60.0, 0.0, 36.0) if en_bas else haut + Vector3(-0.8, 0.0, 1.0))
-		await _images(30)
-		var hauteur: float = e.global_position.y
-		ControlesEnnemi.de(e).repousser(Vector3(3.0, 0.0, -3.9), 5.0)
-		await _secondes(1.5)
-		var tombe: float = hauteur - e.global_position.y
-		await _secondes(3.5)
-		var reste: float = hauteur - e.global_position.y
-		_verifier(tombe > 4.0 and (reste > 4.0) == en_bas, "poussé d'un mur de %.0f m : %s" % [hauteur,
-			"il se bat en bas, avec le héros" if en_bas else "le héros est resté là-haut, il y est reposé"])
+		e.deplacer_poste(rebord["haut"] + Vector3.UP * 0.1)
+		_joueur.global_position = Vector3.UP * 0.2 + (rebord["bas"] if en_bas else rebord["derriere"])
+		await _images(60)
+		var depart: Vector3 = e.global_position
+		var pose: bool = e.is_on_floor()
+		ControlesEnnemi.de(e).repousser(rebord["vers"], 5.0)
+		var plus_bas := depart.y
+		for i in 60 * 8:  # la chute, étourdi s'il a heurté le mur, puis 3 s à chercher un chemin
+			await physics_frame
+			plus_bas = minf(plus_bas, e.global_position.y)
+		var tombe: float = depart.y - plus_bas
+		var reste: float = depart.y - e.global_position.y
+		_verifier(pose and tombe > 4.0 and (reste > 4.0 if en_bas else absf(reste) < 0.5),
+			"tombé de %.0f m : %s (fini %.1f m plus bas)" % [tombe,
+			"il se bat en bas, avec le héros" if en_bas else "le héros est resté en haut, il y est reposé", reste])
+
+
+## {haut, bas, derriere, vers} : un vrai sol, un vide de plus de 5 m à côté.
+func _un_rebord(points: Array, navigation: Node) -> Dictionary:
+	for point: Vector3 in points:
+		if point.y < 5.0 or point.y > 25.0:
+			continue
+		var haut := _sol_sous(point, 3.0)
+		if haut == Vector3.INF or not _connu(haut, navigation):
+			continue
+		for i in 8:
+			var vers := AVANT.rotated(Vector3.UP, i * TAU / 8.0)
+			var bas := _sol_sous(haut + vers * 5.0, 30.0)
+			var derriere := _sol_sous(haut - vers, 1.0)
+			var rayon := PhysicsRayQueryParameters3D.create(haut + Vector3.UP, haut + Vector3.UP + vers * 6.0, Calques.OBSTACLES)
+			if bas != Vector3.INF and derriere != Vector3.INF and bas.y < haut.y - 5.0 and _connu(bas, navigation) \
+					and not navigation.mene_a(bas, haut) \
+					and _scene.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty():
+				return {"haut": haut, "bas": bas, "derriere": derriere, "vers": vers}
+	return {}
+
+
+func _sol_sous(point: Vector3, profondeur: float) -> Vector3:
+	var rayon := PhysicsRayQueryParameters3D.create(point + Vector3.UP, point + Vector3.DOWN * profondeur, Calques.OBSTACLES)
+	return _scene.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", Vector3.INF)
+
+
+func _connu(point: Vector3, navigation: Node) -> bool:
+	var proche: Vector3 = navigation.point_praticable(point)
+	return _a_plat(proche, point) < 1.0 and absf(proche.y - point.y) < 1.5
 
 
 func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
@@ -804,7 +844,12 @@ func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
 			e.vitesse = 7.0
 			e.deplacer_poste(point + Vector3.UP * 0.3)
 			lot[e] = Vector3.ZERO
+		# Un sommet de la carte des chemins peut dépasser du bord : il tombe d'abord.
 		await _images(30)
+		for i in 180:
+			if lot.keys().all(func(x) -> bool: return x.is_on_floor()):
+				break
+			await physics_frame
 		for e in lot:
 			ControlesEnnemi.de(e).repousser(AVANT.rotated(Vector3.UP, randf() * TAU), 5.0)
 			lot[e] = ControlesEnnemi.de(e)._dernier_sur

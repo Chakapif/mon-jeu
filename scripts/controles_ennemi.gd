@@ -55,7 +55,7 @@ var _metres := 0.0
 var _choc_permis := false
 var _en_chute := 0.0    # depuis combien de temps il retombe
 var _sol_a_verifier := false
-var _dernier_sur := Vector3.ZERO
+var _dernier_sur := Vector3.ZERO  # là où il se tenait avant d'être poussé
 var _retour := 0.0      # secondes restantes pour regagner le sol praticable
 var _but := Vector3.ZERO
 
@@ -249,7 +249,7 @@ func _lancer(direction: Vector3, metres: float, choc_permis: bool) -> void:
 	_choc_permis = choc_permis
 	if not tient():
 		_dernier_sur = _ennemi.global_position
-		if not _praticable(_dernier_sur):
+		if not _ennemi.is_on_floor():
 			_dernier_sur = _ennemi._navigation.point_praticable(_dernier_sur)
 	_pousse = _regles["repousser"]["duree_s"]
 	_en_chute = 0.0
@@ -366,7 +366,6 @@ func _sait_revenir() -> bool:
 func _verifier_le_sol() -> void:
 	_sol_a_verifier = false
 	if _sait_revenir():
-		_noter("retombé au sol")
 		return
 	_retour = _regles["sol"]["retour_max_s"]
 	_but = _ennemi._navigation.chemin(_dernier_sur, _ennemi.global_position)[-1]
