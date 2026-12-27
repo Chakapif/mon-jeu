@@ -13,6 +13,7 @@ partie_<date>.log et, à côté, deplacements_<date>.csv. N'écrit rien dedans.
       ennemis, trajet du joueur, points de blocage. Une image par carte jouée.
 
 À la place d'un fichier, on peut donner le dossier : la partie la plus récente.
+Une longue partie tient en plusieurs fichiers (_2, _3...) : ils sont lus ensemble.
 Aucune dépendance. Formats : scripts/README_debug.md.
 """
 import argparse
@@ -26,6 +27,7 @@ import sys
 
 CASE = 3.0  # mètres
 POINT = r"\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)"
+PARTIE = re.compile(r"^(partie_\d+_\d+)(?:_(\d+))?$")
 LIGNE = re.compile(r"^\[PARTIE\] \[(\d+):(\d+\.\d+)\] \[\w+\] \[(\w+)\] (.*)$")
 COINCE = re.compile(rf"^coincé : (\S+) en {POINT}, voulait aller en {POINT}, joueur en (.+), contre (.+)$")
 DEGAGE = re.compile(rf"^dégagé : (\S+) en {POINT}, après ([\d.]+) s, (.+)$")
@@ -43,13 +45,21 @@ class Blocage:
         return self.ennemi.split("#")[0]
 
 
+def suite(fichier):
+    """Une longue partie continue dans partie_<date>_2.log, _3... : (nom commun, rang)."""
+    vu = PARTIE.match(fichier.stem)
+    return (vu[1], int(vu[2] or 1)) if vu else (fichier.stem, 1)
+
+
 def lignes(fichier):
-    """(secondes, catégorie, message) de chaque ligne du fichier de partie."""
-    with open(fichier, encoding="utf-8", errors="replace") as f:
-        for ligne in f:
-            vu = LIGNE.match(ligne.rstrip("\r\n"))
-            if vu:
-                yield int(vu[1]) * 60 + float(vu[2]), vu[3], vu[4]
+    """(secondes, catégorie, message) de chaque ligne de la partie, tous ses fichiers à la suite."""
+    morceaux = [f for f in fichier.parent.glob("*.log") if suite(f)[0] == suite(fichier)[0]]
+    for morceau in sorted(morceaux, key=suite):
+        with open(morceau, encoding="utf-8", errors="replace") as f:
+            for ligne in f:
+                vu = LIGNE.match(ligne.rstrip("\r\n"))
+                if vu:
+                    yield int(vu[1]) * 60 + float(vu[2]), vu[3], vu[4]
 
 
 def lire_blocages(fichiers):
@@ -99,7 +109,7 @@ def commande_blocages(options):
     if not blocages:
         print("Aucun blocage noté.")
         return
-    print("%d blocages, %.0f s perdues, dans %d fichier(s). Cases de %d m.\n" % (
+    print("%d blocages, %.0f s perdues, dans %d partie(s). Cases de %d m.\n" % (
         len(blocages), sum(b.duree for b in blocages), len(options.fichiers), CASE))
     for rang, case in enumerate(classement(blocages)[:options.nombre], 1):
         n = len(case)
@@ -184,7 +194,7 @@ def commande_image(options):
                 tous += [(p[1], p[3]) for p in m]
                 traits.append('<polyline points="%s" stroke="%s"%s><title>%s, %s à %s</title></polyline>' % (
                     " ".join("%.1f,%.1f" % (p[1], p[3]) for p in m), teinte,
-                    ' stroke-dasharray="1 0.6"' if ident == "joueur" else "",
+                    ' class="joueur"' if ident == "joueur" else "",
                     html.escape(ident), en_minutes(m[0][0]), en_minutes(m[-1][0])))
         points = [b for b in blocages if b.carte == carte
                   and (not options.ennemi or meme(options.ennemi, b.ennemi))]
@@ -213,32 +223,36 @@ def ecrire_svg(sortie, carte, traits, tous, nombre):
     gauche, droite = min(p[0] for p in tous) - marge, max(p[0] for p in tous) + marge
     haut, bas = min(p[1] for p in tous) - marge, max(p[1] for p in tous) + marge
     largeur, hauteur = droite - gauche, bas - haut
-    pas = 10 if max(largeur, hauteur) < 150 else 50
-    grille = ["<path d='M%d %.1fV%.1f'/><text x='%d' y='%.1f'>x %d</text>" % (x, haut, bas, x, haut + 3, x)
+    cote = max(largeur, hauteur)
+    trait, pixels = cote / 500.0, 1400.0 / cote  # se voit pareil sur une cour et sur toute la carte
+    pas = 10 if cote < 150 else 50
+    grille = ["<path d='M%d %.1fV%.1f'/><text x='%d' y='%.1f'>x %d</text>" % (x, haut, bas, x, haut + 7 * trait, x)
               for x in range(math.ceil(gauche / pas) * pas, int(droite) + 1, pas)]
     grille += ["<path d='M%.1f %dH%.1f'/><text x='%.1f' y='%d'>z %d</text>" % (gauche, z, droite, gauche + 1, z, z)
                for z in range(math.ceil(haut / pas) * pas, int(bas) + 1, pas)]
-    sortie.write_text("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="%.1f %.1f %.1f %.1f" width="1400">
-<style>svg{background:#f4f1e8}path{stroke:#ccc;stroke-width:.1}text{font:2px sans-serif;fill:#888}
-polyline{fill:none;stroke-width:.3;opacity:.75}circle{fill:#d00;fill-opacity:.45;stroke:#900;stroke-width:.1}</style>
+    sortie.write_text("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="%.1f %.1f %.1f %.1f" width="%d" height="%d">
+<style>svg{background:#f4f1e8}path{stroke:#bbb;stroke-width:%.2f}text{font:%.1fpx sans-serif;fill:#666}
+polyline{fill:none;stroke-width:%.2f}circle{fill:#d00;fill-opacity:.45;stroke:#900;stroke-width:%.2f}
+.joueur{stroke-dasharray:%.1f}</style>
 <title>%s : %d blocages (ronds rouges, plus gros = plus longs), joueur en pointillé</title>
 %s
 %s
 </svg>
-""" % (gauche, haut, largeur, hauteur, html.escape(carte), nombre, "\n".join(grille), "\n".join(traits)),
+""" % (gauche, haut, largeur, hauteur, largeur * pixels, hauteur * pixels,
+       trait * 0.4, trait * 6, trait * 1.5, trait, trait * 4, html.escape(carte), nombre, "\n".join(grille), "\n".join(traits)),
                       encoding="utf-8")
 
 
 def trouver(chemin):
     chemin = pathlib.Path(chemin)
     if chemin.is_dir():
-        parties = sorted(chemin.glob("partie_*.log"))
+        parties = sorted(chemin.glob("partie_*.log"), key=suite)
         if not parties:
             sys.exit("Aucun fichier partie_*.log dans %s" % chemin)
-        return parties[-1]
+        chemin = parties[-1]
     if not chemin.exists():
         sys.exit("Fichier introuvable : %s" % chemin)
-    return chemin
+    return chemin.with_name(suite(chemin)[0] + chemin.suffix)  # le premier de cette partie
 
 
 def main(arguments=None):
@@ -255,7 +269,7 @@ def main(arguments=None):
     i.add_argument("--ennemi", help="un seul ennemi, par son numéro")
     i.add_argument("--sortie", help="nom de l'image (par défaut, celui de la partie, ici)")
     options = analyse.parse_args(arguments)
-    options.fichiers = [trouver(f) for f in options.fichiers]
+    options.fichiers = list(dict.fromkeys(trouver(f) for f in options.fichiers))
     {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image}[options.commande](options)
 
 
