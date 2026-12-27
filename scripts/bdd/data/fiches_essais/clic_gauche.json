@@ -1,7 +1,7 @@
 {
 	"id": "clic_gauche",
 	"nom": "Cibler au clic gauche",
-	"description": "Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâche.",
+	"description": "Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le vide, il la lâche.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cliquer brièvement sur un squelette, puis dans le vide.",

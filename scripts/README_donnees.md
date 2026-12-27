@@ -144,6 +144,7 @@ foi : les cases s'accordent sur elles.
 - `deplacer(de, autre, vers_case) -> String` — vers une case de cet inventaire ou
   d'un autre : pose, complète la pile du même objet ou échange. `""`, ou la raison
   du refus.
+- `vider_case(rang) -> void` — retire la pile de cette case précise (objet jeté).
 - `envoyer(de, autre) -> String` — là où il y a de la place ; le reste ne bouge pas.
 - `ramasser(cle, quantite) -> bool`, `peut_recevoir(cle, quantite) -> bool` —
   refusent quand le sac est plein (`ajouter` ne refuse jamais : ce qui dépasse
@@ -300,13 +301,14 @@ sauvegarde finale corrompue.
 ```json
 {
 	"version": 5,
-	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { }, "places_sac": [ ] },
+	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { }, "places_sac": [ ], "au_sol": [ ] },
 	"compte": { "coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ] }
 }
 ```
 
 `joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. `places_sac` et `coffre`
-ont la forme de `Inventaire.cases()` ; ils manquent quand ils ne servent pas.
+ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
+`{"cle", "quantite", "position": [x, y, z]}`. Les trois manquent quand ils ne servent pas.
 
 **Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
 et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
@@ -401,7 +403,8 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée
 d'une case est remplacée par celle qui la « remplace » (`tir_rapide`,
 `tir_puissant`) ; sur la carte d'essai, `1` donne le tir puissant et l'attaque
-automatique devient le tir simple. Sa `tenue`
+automatique devient le tir simple (rythme : `auto_attaque_intervalle_distance_s`
+dans `reglages.json`). Sa `tenue`
 (clips au repos, haut du corps, tir ; deux mains) passe par
 `changer_de_tenue` de `animation_chevalier.gd`, seul endroit qui choisit
 l'animation selon l'arme. Avec `deux_mains`, le bouclier équipé garde ses

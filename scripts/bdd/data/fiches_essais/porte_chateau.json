@@ -1,20 +1,35 @@
 {
 	"id": "porte_chateau",
 	"nom": "Porte du château dégagée",
-	"description": "Plus de squelettes devant la porte, le long des murs ni près du départ.",
+	"description": "Plus de squelettes devant la porte, le long des murs ni près du départ. Maëlle envoie donc le joueur vers l'ouest, où ils sont.",
 	"ou": "Autour du château.",
 	"lieu": null,
-	"comment": "Sortir du château par la porte.",
+	"comment": "Sortir du château par la porte ; parler à Maëlle, près du départ.",
 	"reglages": [
 		{
 			"nom": "Place des ennemis déplacés (tout le fichier)",
 			"fichier": "scripts/bdd/data/essai/deplacements_ennemis.json",
 			"cle": "SqueletteGauche1"
+		},
+		{
+			"nom": "Description de la quête de Maëlle",
+			"fichier": "scripts/bdd/data/quetes.json",
+			"cle": "quete_squelettes.description"
+		},
+		{
+			"nom": "Maëlle propose sa quête",
+			"fichier": "scripts/bdd/data/quetes.json",
+			"cle": "quete_squelettes.textes.proposition"
+		},
+		{
+			"nom": "Maëlle, quête en cours",
+			"fichier": "scripts/bdd/data/quetes.json",
+			"cle": "quete_squelettes.textes.en_cours"
 		}
 	],
 	"etat": "jouable",
 	"issue": 130,
-	"passer_au_jeu": "Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json.",
+	"passer_au_jeu": "Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json, et les phrases de essai/quetes.json dans scripts/bdd/data/quetes.json.",
 	"noeud": "",
 	"systeme": ""
 }
