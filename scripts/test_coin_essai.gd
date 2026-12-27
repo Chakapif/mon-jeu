@@ -157,7 +157,7 @@ func _lancer() -> void:
 	automatique.frappe.connect(compter)
 	var ciblage: Node = corps.get_node("Ciblage")
 	corps.cap = atan2(place.x - corps.global_position.x, place.z - corps.global_position.z)
-	ciblage.choisir(mannequin)
+	ciblage.attaquer(mannequin)
 	await _images(120)
 	ciblage.perdre()
 	automatique.frappe.disconnect(compter)

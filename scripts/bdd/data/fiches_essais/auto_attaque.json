@@ -1,10 +1,10 @@
 {
 	"id": "auto_attaque",
 	"nom": "L'arme frappe seule",
-	"description": "L'arme du héros frappe seule la cible à portée et devant lui.",
+	"description": "Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et devant lui : toutes les secondes à l'épée, toutes les 2 secondes à l'arc et à l'arbalète. Choisir une cible (clic gauche ou Tab) ne lance pas l'attaque.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "S'approcher d'un squelette et le prendre pour cible.",
+	"comment": "S'approcher d'un squelette et faire un clic droit dessus, ou lui lancer un coup, un tir ou des poignards. Échap, ou un clic dans le vide, arrête l'attaque.",
 	"reglages": [
 		{
 			"nom": "Dégâts du coup au niveau 1",
@@ -12,9 +12,14 @@
 			"cle": "auto_attaque_degats"
 		},
 		{
-			"nom": "Secondes entre deux coups",
+			"nom": "Secondes entre deux coups, au corps à corps",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "auto_attaque_intervalle_s"
+		},
+		{
+			"nom": "Secondes entre deux tirs, à l'arc ou à l'arbalète",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "auto_attaque_intervalle_distance_s"
 		}
 	],
 	"etat": "jouable",
