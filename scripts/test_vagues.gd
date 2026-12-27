@@ -89,11 +89,11 @@ func _lancer() -> void:
 	_verifier(vagues.restants() == 4 and vagues.ennemis_vivants().any(
 		func(e): return e.id_pnj == "squelette_bretteur" and e.vitesse > e.donnees["vitesse"]), "vague 2 : 4, avec un rapide")
 
-	var reponse: String = vagues.commande(PackedStringArray(["10"]))
-	_verifier(reponse.ends_with("10.") and vagues.numero == 10, "/vague 10")
+	var reponse: String = vagues.commande(PackedStringArray(["9"]))
+	_verifier(reponse.ends_with("9.") and vagues.numero == 9, "/vague 9")
 	await _secondes(2.5)
-	_verifier(vagues.restants() == 12, "vague 10 : 12 squelettes")
-	_verifier(vagues.commande(PackedStringArray(["abc"])).begins_with("Usage") and vagues.numero == 10, "argument inconnu : usage")
+	_verifier(vagues.restants() == 11, "vague 9 : 11 squelettes")
+	_verifier(vagues.commande(PackedStringArray(["abc"])).begins_with("Usage") and vagues.numero == 9, "argument inconnu : usage")
 
 	print("\n-- Vague spéciale : remplacer et retenir --")
 	var speciale := func(n: int, composition: Array):
