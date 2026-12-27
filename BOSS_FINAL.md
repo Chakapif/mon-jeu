@@ -304,7 +304,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 5. Le Kraken | | à venir |
 | 6. Le Phénix | | à venir |
 | 7. Le Ver géant | | `chantier-boss-terre` |
-| 8. L'Élémentaire | | `chantier-boss-foudre` |
+| 8. L'Élémentaire | l'aimant, les pylônes, les deux moitiés, le circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)) |
 | 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
 
 **Il faut d'abord** : étourdir, repousser et le dash toutes les 2 s (`chantier-ca-cogne`, [#291](https://github.com/Chakapif/mon-jeu/issues/291)), et la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)). Sans elle, l'arme ne compte presque pas dans l'examen des 80 %.
@@ -321,7 +321,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Personnage | Où on en est |
 |---|---|
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
-| Élémentaire | en réserve : `banque/quaternius/monstres/hywirl_zjr7CmWGER.glb`, avec un effet d'énergie |
+| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie |
 | Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
 | Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
 
