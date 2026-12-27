@@ -31,5 +31,16 @@
 		"morts": ["Death_A", "Death_B", "Death_C_Skeletons"],
 		"touches": ["Hit_A", "Hit_B"],
 		"cadence_max": 2.0
+	},
+	"impact": {
+		"_lisez_moi": "0 = aucun. « discret » : coup automatique, sort ou projectile.",
+		"coups": ["coup_rapide", "coup_puissant"],
+		"arret": {"ms": 60},
+		"secousse": {"force_m": 0.04, "coups_puissants": ["coup_puissant"]},
+		"trainee": {"duree_s": 0.12, "longueur_m": 1.1},
+		"eclat": {"nombre": 10, "nombre_discret": 4},
+		"recul_visuel": {"m": 0.25, "m_discret": 0.08},
+		"poussiere": {"nombre": 14, "vitesse_min": 4.0},
+		"inclinaison": {"degres_max": 8.0, "par_radian_seconde": 0.04}
 	}
 }

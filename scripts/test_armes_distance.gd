@@ -392,7 +392,14 @@ func _tester_provocation() -> void:
 		var avant := _ennemi.global_position.distance_to(_joueur.global_position)
 		_joueur.get_node("Ciblage").choisir(_ennemi)
 		_combat.lancer("coup_rapide")
-		await _secondes(4.0)
+		# La distance part du coup reçu : pendant le vol de la flèche, celui qui
+		# rentre s'éloigne encore.
+		for i in int(3.0 * Engine.physics_ticks_per_second):
+			if _perdus() > 0:
+				break
+			await physics_frame
+		avant = _ennemi.global_position.distance_to(_joueur.global_position)
+		await _secondes(3.0)
 		var apres := _ennemi.global_position.distance_to(_joueur.global_position)
 		_verifier(_perdus() == _attendu() and _ennemi.etat != _ennemi.Etat.RETOUR and apres < avant - 8.0,
 			"touché : il poursuit (%.0f m puis %.0f m, état %d, dégâts %d, ennemi %s, joueur %s, départ %s)"

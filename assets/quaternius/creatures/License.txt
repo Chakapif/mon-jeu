@@ -18,3 +18,4 @@ yeti.glb : https://poly.pizza/m/S1E7idPFhe
 roi_champignon.glb : https://poly.pizza/m/grnFTziU8u
 fantome.glb : https://poly.pizza/m/Iip30bDHmu
 blob_vert.glb : https://poly.pizza/m/y4kJh8EeYS
+geant.glb : https://poly.pizza/m/BldaiPtyJa

@@ -1,0 +1,13 @@
+{
+	"_lisez_moi": "Météorites du boss (système « meteores_boss »). Une attaque sur « une_sur » : « nombre » boules, zones de « rayon » m à « dispersion » m au plus du joueur, impact après « annonce » s. Valeurs provisoires : le game designer tranche.",
+	"une_sur": 4,
+	"nombre": 5,
+	"rayon": 3.0,
+	"marge_joueur": 0.2,
+	"dispersion": 10.0,
+	"crachat": 0.4,
+	"annonce": 5.0,
+	"intervalle": 0.3,
+	"son_crachat": "boule_de_feu",
+	"son_impact": "boule_de_feu_impact"
+}

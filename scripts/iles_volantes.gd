@@ -14,6 +14,7 @@ extends Node3D
 ## le repère "PiedEscalier" (groupe "pied_escalier_iles").
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Gardiens := preload("res://scripts/gardiens_iles.gd")
 
 ## Les îles sont entièrement là.
 signal surgies
@@ -97,6 +98,8 @@ func _prechauffer() -> void:
 		if modele is Area3D:
 			modele.monitoring = false
 		temoins.add_child(modele)
+	if Catalogue.systeme_actif("gardiens_iles"):
+		Gardiens.temoins(temoins)
 	add_child(temoins)
 	for i in 30:
 		await get_tree().process_frame
@@ -148,6 +151,8 @@ func _terminer() -> void:
 		var noeud: Node3D = tremplin.instantiate()
 		noeud.transform = get_node("EmplacementTremplin").transform
 		add_child(noeud)
+	if Catalogue.systeme_actif("gardiens_iles"):
+		add_child(Gardiens.new())
 	presentes = true
 	surgies.emit()
 
