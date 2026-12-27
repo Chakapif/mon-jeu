@@ -605,13 +605,14 @@ func _tester_dash() -> void:
 func _tester_vol_plane() -> void:
 	await _charger()
 	var vol: Node3D = _joueur.get_node("VolPlane")
-	vol.reglages["chute_par_seconde"] = 0.2  # le temps de tout essayer en l'air
 	await _bouton(DROIT, true)
 	await _bouger(_pixels(60.0))
 	await _bouton(DROIT, false)
 	await _touche(KEY_W, true)
 	await _attendre(0.2)
-	vol.decoller()
+	# Chute lente, le temps de tout essayer en l'air : decoller() relit vol.json,
+	# les valeurs propres à ce vol se passent en paramètre.
+	vol.decoller({"chute_par_seconde": 0.2})
 	await _touche(KEY_W, false)
 	while vol.etat == vol.Etat.MONTEE:
 		await physics_frame
