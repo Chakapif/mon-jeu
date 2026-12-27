@@ -125,7 +125,7 @@ func _installer() -> void:
 	rail = Rail.new()
 	add_child(rail)
 	rail.heurte.connect(func(joueur: Node3D) -> void: p.punir(joueur, "eau", "eclair"))
-	rail.arrive.connect(func(joueur: Node3D) -> void:
+	rail.au_bout.connect(func(joueur: Node3D) -> void:
 		if rang == RAIL and joueur == porteur():
 			_commencer(BOUCLE))
 	boucle = Boucle.new()

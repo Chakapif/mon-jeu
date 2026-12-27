@@ -215,7 +215,7 @@ func _tester_aimant() -> void:
 	_verifier(_aimant().etat == 0, "courir vers un pylône ne fait rien")
 	var depart := _joueur.global_position
 	var arrivee := [false]
-	_aimant().arrive.connect(func(_pole: Node3D) -> void: arrivee[0] = true)
+	_aimant().accroche.connect(func(_pole: Node3D) -> void: arrivee[0] = true)
 	await _sauter_vers(bleu.global_position)
 	var images := 0
 	var plus_vite := 0.0
@@ -724,6 +724,7 @@ func _tester_examens() -> void:
 	var phases := []
 	_p.phase_commencee.connect(func(rang: int, rappel: bool) -> void: phases.append([rang, rappel]))
 	_p.commencer_phase(1)
+	_eteindre_tout()
 	_p._sur_phase_finie()
 	var pv_max: int = _p.elementaire.personnage.obtenir_pv_max()
 	_verifier(absf(_p.examen.seuil * 3.0 - pv_max) < 4.0, "sa vie vaut trois examens (%d)" % pv_max)

@@ -13,7 +13,8 @@ extends Node3D
 
 signal couleur_changee(couleur: String)
 signal attire(pole: Node3D)
-signal arrive(pole: Node3D)
+## Pas « arrive » : sons_jeu.gd prend pour un projectile tout nœud qui a ce signal.
+signal accroche(pole: Node3D)
 signal repousse(pole: Node3D)
 
 enum Etat { LIBRE, ATTIRE, REPOUSSE }
@@ -169,7 +170,7 @@ func _glisser(delta: float) -> void:
 		return
 	var pole := _pole
 	lacher()
-	arrive.emit(pole)
+	accroche.emit(pole)
 
 
 func _repousser(pole: Node3D) -> void:

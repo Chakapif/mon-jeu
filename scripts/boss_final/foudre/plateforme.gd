@@ -92,7 +92,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	for joueur: CharacterBody3D in joueurs:
 		var aimant := Aimant.new(joueur, arene)
 		aimant.poles = pylones
-		aimant.arrive.connect(_sur_arrivee.bind(joueur))
+		aimant.accroche.connect(_sur_accroche.bind(joueur))
 		aimant.repousse.connect(func(_pole: Node3D) -> void: punir(joueur, "air", "meme_couleur"))
 		add_child(aimant)
 		aimants[joueur] = aimant
@@ -277,7 +277,7 @@ func _sur_parade(joueur: Node3D) -> void:
 
 
 # Arrivé sur un pylône : il devient la cible, un seul coup suffit.
-func _sur_arrivee(pole: Node3D, joueur: Node3D) -> void:
+func _sur_accroche(pole: Node3D, joueur: Node3D) -> void:
 	var ciblage := joueur.get_node_or_null("Ciblage")
 	if ciblage != null and pole in pylones:
 		ciblage.choisir(pole)

@@ -226,6 +226,7 @@ func _creer_morceau(coin: Vector3) -> void:
 	var epaisseur := float(_r["epaisseur_m"])
 	var corps := AnimatableBody3D.new()
 	corps.name = "Morceau%d" % morceaux.size()
+	corps.sync_to_physics = false  # sinon il ne suit pas la plateforme qu'on déplace
 	corps.collision_layer = Calques.DECOR
 	corps.collision_mask = 0
 	corps.position = coin * _demi

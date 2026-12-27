@@ -8,7 +8,7 @@ extends Node3D
 
 signal parti(joueur: Node3D)
 signal heurte(joueur: Node3D)
-signal arrive(joueur: Node3D)
+signal au_bout(joueur: Node3D)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
@@ -113,7 +113,7 @@ func _porter(joueur: CharacterBody3D, voyage: Dictionary, delta: float) -> void:
 	_heurter(joueur, voyage, avant)
 	if voyage["metres"] >= courbe.get_baked_length():
 		descendre(joueur, devant * joueur.vitesse)
-		arrive.emit(joueur)
+		au_bout.emit(joueur)
 
 
 func _heurter(joueur: Node3D, voyage: Dictionary, avant: float) -> void:
