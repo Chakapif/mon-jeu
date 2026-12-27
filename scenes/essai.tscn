@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/mannequins.tscn" id="essai_mannequins"]
 [ext_resource type="PackedScene" path="res://scenes/coffre_personnel.tscn" id="coffre_personnel"]
 [ext_resource type="PackedScene" path="res://scenes/objets_au_sol.tscn" id="objets_au_sol"]
+[ext_resource type="PackedScene" path="res://scenes/canon.tscn" id="canon"]
 [ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="essai_outils"]
 
 [node name="Main" instance=ExtResource("1_main")]
@@ -39,5 +40,8 @@ acteurs = {"boss": NodePath("../BossDragon"), "dragon_volant": NodePath("../Drag
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 109.7, 0.97, 0)
 
 [node name="ObjetsAuSol" parent="Essais" instance=ExtResource("objets_au_sol")]
+
+[node name="Canon" parent="Essais" instance=ExtResource("canon")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 68.69, 18.5, 11.36)
 
 [node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]

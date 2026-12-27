@@ -1,0 +1,13 @@
+{
+	"_": "Le canon (scripts/canon.gd). puissance : vitesse de départ (m/s). Angles en degrés au-dessus de l'horizon. portee : distance (m) pour y entrer. recul_camera : longueur du bras (m). regard_bas et regard_haut : inclinaison de la caméra aux angles minimal et maximal. Le vol plané qui suit est réglé dans vol.json.",
+	"puissance": 45.0,
+	"angle_min": 5.0,
+	"angle_max": 65.0,
+	"angle_repos": 40.0,
+	"sensibilite": 0.003,
+	"portee": 2.4,
+	"recul_camera": 7.0,
+	"regard_bas": -20.0,
+	"regard_haut": -4.0,
+	"points_max": 60
+}
