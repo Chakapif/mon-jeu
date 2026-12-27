@@ -196,6 +196,12 @@ func fouiller(corps: Node3D) -> bool:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
+	# L'outil tenu, depuis la barre d'objets : l'arme d'avant revient.
+	if objet.get("type", "") == "outil" and personnage.equipement.obtenir("arme") == cle \
+			and personnage.est_vivant():
+		_donnees.reprendre_l_arme()
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
 	if objet["emplacement"] != "":
@@ -221,8 +227,9 @@ func _fournir() -> void:
 		if not Catalogue.systeme_actif(systeme):
 			continue
 		for id in fournis[systeme]:
-			if not _possede(id):
-				_donnees.inventaire.ramasser(id)
+			if not _possede(id) and not _donnees.inventaire.ramasser(id) \
+					and Catalogue.obtenir_objet(id).get("type", "") == "outil":
+				_donnees.inventaire.ajouter(id)  # sac plein : un outil entre quand même
 
 
 # Dans le sac ou en main, quelle que soit sa rareté.

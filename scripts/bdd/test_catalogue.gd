@@ -175,7 +175,9 @@ func _tester_vrais_objets() -> void:
 		if o.modele != "":
 			complet = complet and ResourceLoader.exists(o.modele) and load(o.modele) is PackedScene
 		if o.emplacement != "":
-			complet = complet and Equipement.EMPLACEMENTS.has(o.emplacement) and o.degats + o.armure > 0
+			# Un outil tenu (la longue-vue) n'a justement ni dégât ni armure.
+			complet = complet and Equipement.EMPLACEMENTS.has(o.emplacement) \
+				and (o.degats + o.armure > 0) != (o.type == "outil")
 		if not complet:
 			defauts.append(o.id)
 	_verifier("chaque vrai objet a icône, modèle, emplacement, effet et prix %s" % [defauts], defauts.is_empty())

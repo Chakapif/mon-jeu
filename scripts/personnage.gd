@@ -48,6 +48,7 @@ const CLASSE_PAR_DEFAUT := "mj"
 
 var equipement: Equipement
 var sorts: CarnetSorts
+var arme_rangee := ""  # celle que remplace un outil tenu en main (la longue-vue)
 
 var _nom: String
 var _niveau: int
@@ -346,6 +347,7 @@ func vers_dictionnaire() -> Dictionary:
 		"mana_de_classe": _mana_de_classe,
 		"gains_de_classe": _gains_de_classe(),
 		"equipement": equipement.vers_dictionnaire(),
+		"arme_rangee": arme_rangee,
 		"sorts": sorts.vers_dictionnaire(),
 	}
 
@@ -375,11 +377,18 @@ func facteur_de_degats() -> float:
 ## Ce qui s'ajoute aux dégâts : l'arme, et les gains des paliers quand la classe
 ## n'a pas sa propre part par niveau.
 func bonus_de_degats() -> int:
-	var bonus := int(Catalogue.obtenir_objet(equipement.obtenir("arme")).get("degats", 0))
+	var bonus := int(Catalogue.obtenir_objet(arme_de_combat()).get("degats", 0))
 	if not Catalogue.obtenir_classe(_classe).has("gain_degats_par_niveau"):
 		for palier in Catalogue.lister_niveaux().slice(0, _niveau):
 			bonus += palier["gain_degats"]
 	return bonus
+
+
+## L'arme qui compte pour la force du joueur : un outil tenu à sa place (la
+## longue-vue) n'affaiblit ni ne renforce les ennemis réglés sur elle.
+func arme_de_combat() -> String:
+	var tenue := equipement.obtenir("arme")
+	return arme_rangee if Catalogue.obtenir_objet(tenue).get("type", "") == "outil" else tenue
 
 
 ## Points d'armure de tout ce qui est porté.
@@ -448,6 +457,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	definir_mana_max(int(donnees.get("mana_max", _mana_max)))
 	definir_mana(int(donnees.get("mana", _mana)))
 
+	var rangee = donnees.get("arme_rangee")
+	arme_rangee = rangee if typeof(rangee) == TYPE_STRING else ""
 	var donnees_equipement = donnees.get("equipement", {})
 	if typeof(donnees_equipement) == TYPE_DICTIONARY:
 		equipement.charger_dictionnaire(donnees_equipement)
