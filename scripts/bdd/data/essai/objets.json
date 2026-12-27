@@ -1,4 +1,5 @@
 [
+	{ "id": "potion_vie", "rend_pv_part": 0.3, "icone": "res://assets/icones/objets/potion_vie.svg", "description": "Rend 30 % des points de vie maximum." },
 	{ "id": "potion_mana", "rend_mana_part": 0.3, "icone": "res://assets/icones/objets/potion_mana.svg", "description": "Rend 30 % du mana maximum." },
 	{
 		"id": "arbalete",
@@ -12,10 +13,9 @@
 		"degats": 10
 	},
 	{ "id": "epee", "rotation_degres": [0, 180, 0] },
-	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
 	{ "id": "hache", "rotation_degres": [0, 150, 0], "degats": 10 },
-	{ "id": "potion_vie", "rend_pv_part": 0.3, "icone": "res://assets/icones/objets/potion_vie.svg", "description": "Rend 30 % des points de vie maximum." },
 	{ "id": "dague", "degats": 10 },
 	{ "id": "baton", "degats": 10 },
+	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
 	{ "id": "bouclier_rond", "armure": 7 }
 ]
