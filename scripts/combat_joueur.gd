@@ -175,18 +175,18 @@ func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0
 
 
-# Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat,
-# tout marche sauf le dash.
+# Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
+# et pendant la descente qui suit, tout marche sauf le dash.
 func _vol_interdit(capacite: Dictionary) -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
 	if vol == null or not vol.actif():
 		return false
-	return not vol.en_vol_de_combat() or capacite.get("effet", "") == "dash"
+	return not vol.attaques_permises() or capacite.get("effet", "") == "dash"
 
 
 func _en_vol_de_combat() -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
-	return vol != null and vol.en_vol_de_combat()
+	return vol != null and vol.attaques_permises()
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant

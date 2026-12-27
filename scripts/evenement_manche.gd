@@ -831,11 +831,10 @@ func _preparer_le_tremplin(combat: bool) -> void:
 				noeud.vol_de_combat = combat
 	var joueur := get_tree().get_first_node_in_group("joueur")
 	var vol := joueur.get_node_or_null("VolPlane") if joueur != null else null
-	if vol == null or not vol.has_method("definir_point_de_chute"):
+	if vol == null or not vol.has_signal("atterrissage"):
 		return
 	if not vol.atterrissage.is_connected(_sur_atterrissage):
 		vol.atterrissage.connect(_sur_atterrissage)
-	vol.definir_point_de_chute(_corps_du_boss() if combat else null)
 
 
 func _corps_du_boss() -> Node3D:

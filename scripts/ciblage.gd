@@ -120,7 +120,7 @@ func _candidats() -> Array:
 # En vol de combat on vise plus loin (vol.json).
 func _vol_de_combat() -> Node:
 	var vol := _joueur.get_node_or_null("VolPlane")
-	return vol if vol != null and vol.en_vol_de_combat() else null
+	return vol if vol != null and vol.attaques_permises() else null
 
 
 func _portee_tab() -> float:

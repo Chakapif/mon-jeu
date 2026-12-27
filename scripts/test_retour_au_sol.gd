@@ -171,7 +171,6 @@ func _atterrir(quoi: String, sur_une_ile := false) -> void:
 	var lignes: int = _ev.journal.size()
 	if sur_une_ile:
 		var iles: Node3D = _carte.get_node("Essais/IlesVolantes")
-		vol.definir_point_de_chute(null)
 		_joueur().global_position = iles.to_global(iles.centre(3)) + Vector3.UP * 4.0
 	_verifier(await _attendre(func(): return not vol.actif() and _joueur().is_on_floor(), 2400), quoi + " : au sol")
 	print("  %s : posé en %s" % [quoi, _joueur().global_position])
