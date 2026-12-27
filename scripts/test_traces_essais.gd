@@ -1,0 +1,471 @@
+extends "res://scripts/test_fichier_de_partie.gd"
+## =============================================================================
+## test_traces_essais.gd — Chaque fiche d'essai : son geste laisse la trace qu'elle
+## fait chercher
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_traces_essais.gd
+## Une fiche nouvelle avec une « trace » demande ici son geste ; une fiche sans
+## trace doit être dans SANS_TRACE, avec sa raison.
+
+const FichesEssais := "res://scripts/bdd/data/fiches_essais"
+## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
+const SANS_TRACE := ["animations_vivantes", "cascades", "curseur", "dome_magique", "mana",
+	"obstacles_visibles", "porte_chateau", "squelette_perche", "vitesses"]
+
+var _traces := {}      # fiche -> RegEx
+var _prouvees := {}
+var _recues: Array[String] = []
+var _module: Node
+var _moi: CharacterBody3D
+var _combat: Node
+var _vol: Node3D
+
+
+func _lancer() -> void:
+	_joueur = root.get_node("Joueur")
+	_sac = _joueur.inventaire
+	_debug = root.get_node("Debug")
+	_journal = load("res://scripts/debug_log.gd").new()
+	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	for nom: String in ["log", "combat", "ennemis"]:
+		var module: Node = _journal if nom == "log" else load("res://scripts/debug_%s.gd" % nom).new()
+		root.add_child(module)
+		_debug._modules[nom] = module
+	_module = _debug._modules["combat"]
+	_debug.ligne_notee.connect(func(ligne: String) -> void: _recues.append(ligne))
+	_lire_les_fiches()
+	_joueur.reinitialiser()
+	await _ouvrir("essai")
+	await _preparer()
+	_tester_rien_tout_seul()
+	await _tester_canon()
+	await _tester_tremplins()
+	await _tester_tours()
+	_tester_fenetres()
+	await _tester_vagues()
+	await _tester_objets()
+	await _tester_combat()
+	_tester_quetes_et_terminal()
+	await _tester_mort_du_joueur()
+	await _tester_reglages()
+	for id: String in _traces:
+		_verifier(_prouvees.has(id), "%s : un geste laisse sa trace" % id)
+	var fichiers := [_journal._chemin_fichier, _module.chemin]
+	for nom: String in ["ennemis", "combat", "log"]:
+		_debug._modules[nom].free()
+		_debug._modules.erase(nom)
+	for fichier: String in fichiers:
+		DirAccess.remove_absolute(fichier)
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _lire_les_fiches() -> void:
+	var sans: Array = []
+	for fichier in DirAccess.get_files_at(FichesEssais):
+		var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FichesEssais.path_join(fichier)))
+		if fiche.has("trace"):
+			_traces[fiche["id"]] = RegEx.create_from_string(fiche["trace"])
+		else:
+			sans.append(fiche["id"])
+	sans.sort()
+	_verifier(sans == SANS_TRACE, "les fiches sans trace sont connues : %s" % [sans])
+
+
+func _preparer() -> void:
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste, après une mort
+	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
+	current_scene.get_node("Essais/EvenementManche").process_mode = Node.PROCESS_MODE_DISABLED
+	_moi = current_scene.get_node("Player")
+	_combat = _moi.get_node("CombatJoueur")
+	_vol = _moi.get_node("VolPlane")
+	_combat.sans_recharge = true
+	_joueur.personnage.invulnerable = true
+	await _images(30)
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await physics_frame
+
+
+func _attendre_que(condition: Callable, secondes: float) -> bool:
+	for i in roundi(secondes * 60.0):
+		if condition.call():
+			return true
+		await physics_frame
+	return false
+
+
+func _lignes(debut: String) -> Array:
+	_module._ecrire()
+	return _recues.filter(func(ligne: String) -> bool: return ligne.begins_with(debut))
+
+
+# Ce qui s'est écrit depuis _recues.clear() contient la trace de ces fiches.
+func _prouver(ids: Array) -> void:
+	_module._ecrire()
+	for id: String in ids:
+		var rang := _recues.find_custom(func(ligne: String) -> bool: return _traces[id].search(ligne) != null)
+		_verifier(rang >= 0, "%s : %s" % [id, _recues[rang] if rang >= 0 else "rien dans %s" % [_recues]])
+		_prouvees[id] = true
+
+
+# La liste à l'écran se coche avec ces lignes : ouvrir la carte n'est pas essayer.
+func _tester_rien_tout_seul() -> void:
+	print("\n-- Sans rien faire --")
+	var lignes: Array = _recues.duplicate()
+	for pnj: Dictionary in Catalogue.lister_pnjs():
+		lignes.append("[ennemi] apparu : %s#1, vie 10, arme aucune, en Forêt (1, 2, 3), poste" % pnj["id"])
+		lignes.append("[ennemi] coincé : %s#1 en Forêt (1, 2, 3)" % pnj["id"])
+	for id: String in _traces:
+		var seules: Array = lignes.filter(func(ligne: String) -> bool: return _traces[id].search(ligne) != null)
+		if not seules.is_empty():
+			_verifier(false, "%s se coche tout seul : %s" % [id, seules[0]])
+	_verifier(lignes.size() > 20, "aucune fiche ne se coche à l'ouverture (%d lignes)" % lignes.size())
+
+
+func _tester_canon() -> void:
+	print("\n-- Canon --")
+	var canon: Node3D = current_scene.get_node("Essais/Canon")
+	canon._joueur = _moi
+	_poser(canon._place_libre())
+	await _images(5)
+	_recues.clear()
+	canon.entrer()
+	await _images(3)
+	canon.sortir()
+	_verifier(_lignes("[canon] entré en ").size() == 1 and _lignes("[canon] ")[-1] == "[canon] sorti sans tirer, par le joueur",
+		"entré, ressorti : %s" % [_lignes("[canon]")])
+	await _images(5)
+	canon.entrer()
+	for i in 8:
+		canon.lacet = i * PI / 4.0
+		canon.angle = 45.0
+		canon._orienter()
+		await _images(3)
+		if canon.permis:
+			break
+	_recues.clear()
+	canon.permis = false
+	canon.tirer()
+	_verifier(_lignes("[canon] tir refusé, cap ").size() == 1, "refusé : %s" % [_lignes("[canon]")])
+	canon.permis = true
+	canon.tirer()
+	_verifier(_lignes("[canon] tiré, cap ").size() == 1 and ", angle 45°, force %d m/s, arrivée prévue à " % roundi(
+		float(canon.reglages["puissance"])) in _lignes("[canon] tiré")[0], "tiré : %s" % [_lignes("[canon] tiré")])
+	await _attendre_que(func() -> bool: return not _lignes("[vol] posé en ").is_empty(), 60.0)
+	_verifier(_lignes("[vol] ").size() == 4 and _lignes("[vol] posé")[0].ends_with(" : canon"),
+		"un vol, quatre lignes : %s" % [_lignes("[vol] ")])
+	_prouver(["canon"])
+
+
+# Chacun dit lequel il est, et jusqu'où il a porté le joueur.
+func _tester_tremplins() -> void:
+	print("\n-- Tremplins --")
+	for tremplin: Area3D in get_nodes_in_group("tremplin") + [current_scene.find_child("DonjonOuvert", true, false).get_node("Haut/Tremplin")]:
+		_verifier(tremplin.nom != "", "%s a un nom : %s" % [tremplin.get_path(), tremplin.nom])
+	await _sauter(current_scene.get_node("Essais/Tremplin"), 36.0)
+	_prouver(["vol_plane", "vent"])
+	await _sauter(current_scene.find_child("DonjonOuvert", true, false).get_node("Haut/Tremplin"),
+		Catalogue.reglage("tremplin_donjon_hauteur_m"))
+	var iles: Node = get_first_node_in_group("iles_volantes")
+	var tremplin: Area3D = iles.find_children("*", "Area3D", true, false).filter(
+		func(zone: Node) -> bool: return zone.is_in_group("tremplin"))[0]
+	tremplin.eteint = true
+	_recues.clear()
+	tremplin._sur_entree(_moi)
+	_verifier(_lignes("[tremplin] éteint, il ne lance pas : îles volantes").size() == 1 and not _vol.actif(),
+		"éteint : %s" % [_recues])
+	_prouver(["iles_volantes"])
+	tremplin.eteint = false
+	await _sauter(tremplin, float(_vol._communs["hauteur_saut"]))
+	_prouver(["iles_volantes"])
+
+
+func _sauter(tremplin: Area3D, hauteur: float) -> void:
+	_recues.clear()
+	_poser(tremplin.global_position + Vector3.UP * 0.1)
+	Input.action_press("avancer")  # sinon il retombe dans l'anneau
+	_verifier(await _attendre_que(func() -> bool: return _vol.etat == _vol.Etat.PLANE, 10.0), "%s : il lance" % tremplin.nom)
+	var sommet := _lignes("[vol] monté à ")
+	_verifier(sommet.size() == 1 and sommet[0].ends_with(" : tremplin, " + tremplin.nom)
+		and absf(sommet[0].get_slice(" à ", 1).to_float() - hauteur) < 1.5, "à %.0f m : %s" % [hauteur, sommet])
+	Input.action_press("sauter")
+	await _images(2)
+	for touche: String in ["sauter", "avancer"]:
+		Input.action_release(touche)
+	_verifier(_lignes("[vol] fin du vol en ").size() == 1 and " : voile fermée par le joueur, " in _lignes("[vol] fin")[0],
+		"voile fermée : %s" % [_lignes("[vol] fin")])
+	_verifier(await _attendre_que(func() -> bool: return _lignes("[vol] posé en ").size() == 1, 20.0),
+		"où il se pose : %s" % [_lignes("[vol] posé")])
+
+
+# Les pieds au sol dans la salle, puis en haut, puis dehors.
+func _tester_tours() -> void:
+	print("\n-- Donjon et tour de guet --")
+	var chateau: Node3D = current_scene.get_node("Chateau")
+	var escalier: Node3D = chateau.get_node("Tour_Guet/TourOuverte/Salle/Escalier")
+	var axe := escalier.position
+	for cas: Array in [["donjon", chateau.get_node("Donjon"), Vector3(0, 1.1, 4.6), Vector3(-1.0, 13.4, 4.85)],
+			["tour de guet", chateau.get_node("Tour_Guet"), axe + Vector3(-2.0, 0.1, 0.0),
+				axe + Vector3(-1.73, escalier.hauteur + 0.1, 1.0)]]:
+		_recues.clear()
+		for ou: Vector3 in [cas[2], cas[3]]:
+			_poser(cas[1].global_transform * ou)
+			await _images(40)
+		_poser(current_scene.get_node("SpawnPoint").global_position)
+		await _images(60)
+		var lignes := _lignes("[tour] ")
+		_verifier(lignes.size() == 3 and lignes[0] == "[tour] entré : " + cas[0]
+			and lignes[1].begins_with("[tour] arrivé en haut : %s, " % cas[0]) and lignes[1].ends_with(" s après l'entrée")
+			and lignes[2] == "[tour] sorti : " + cas[0], "%s : %s" % [cas[0], lignes])
+		_prouver(["donjon_ouvert" if cas[0] == "donjon" else "tour_ouverte"])
+
+
+func _tester_fenetres() -> void:
+	print("\n-- Fenêtres --")
+	var hud: Node = current_scene.get_node("Hud")
+	var dialogue: Node = current_scene.get_node("Dialogue")
+	for nom: String in ["profil", "sac", "journal"]:
+		_recues.clear()
+		hud._basculer_panneau(hud.get("panneau_" + nom))
+		_verifier(_lignes("[fenetre]") == ["[fenetre] ouverte : " + nom], "%s : %s" % [nom, _lignes("[fenetre]")])
+	_recues.clear()
+	hud._basculer_panneau(hud.panneau_journal)
+	_verifier(_lignes("[fenetre]").is_empty(), "refermé par le joueur : rien")
+	current_scene.get_node("Carte").basculer()
+	_verifier(_lignes("[fenetre]") == ["[fenetre] ouverte : carte"], "carte : %s" % [_lignes("[fenetre]")])
+	current_scene.get_node("Carte").basculer()
+	for pnj: Node3D in get_nodes_in_group("pnj_amicaux"):
+		var fiche := Catalogue.obtenir_pnj(pnj.id_pnj)
+		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
+		hud._basculer_panneau(hud.panneau_profil)
+		_recues.clear()
+		dialogue._ouvrir(pnj)
+		var attendues := ["[fenetre] ouverte : %s, %s" % [genre, fiche["nom"]], "[fenetre] fermée par une autre : profil"]
+		_verifier(_lignes("[fenetre]").size() == 2 and attendues.all(func(l: String) -> bool: return l in _recues),
+			"%s par-dessus le profil : %s" % [fiche["nom"], _lignes("[fenetre]")])
+		_prouver(["une_seule_fenetre"] + (["marchand_16"] if pnj.id_pnj == "pnj_marchand" else []))
+		dialogue.fermer()
+		current_scene.get_node("Boutique").fermer()
+	_recues.clear()
+	var coffre: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
+	coffre.ouvrir()
+	coffre.fermer()
+	_verifier(_lignes("[fenetre]") == ["[fenetre] ouverte : coffre personnel"], "coffre : %s" % [_lignes("[fenetre]")])
+
+
+# Abandonnée au milieu, puis gagnée.
+func _tester_vagues() -> void:
+	print("\n-- Vagues --")
+	var vagues: Node = current_scene.get_node("Vagues")
+	_recues.clear()
+	vagues.commande(PackedStringArray(["2"]))
+	_verifier(await _attendre_que(func() -> bool: return vagues.ennemis_vivants().size() >= 2, 30.0), "des squelettes arrivent")
+	var nombre: int = vagues._nombre
+	await _images(60)
+	vagues.commande(PackedStringArray(["stop"]))
+	var lignes := _lignes("[vagues] ")
+	_verifier(lignes.size() == 2 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
+		and RegEx.create_from_string("^\\[vagues\\] vague 2 abandonnée après \\d+ s : reste %d ennemis sur %d$" % [
+			nombre, nombre]).search(lignes[1]) != null, "lancée puis abandonnée : %s" % [lignes])
+	_prouver(["vagues"])
+	_recues.clear()
+	vagues.lancer(1)
+	await _attendre_que(func() -> bool:
+		for ennemi: Node in vagues.ennemis_vivants():
+			ennemi.subir_degats(1000000)
+		return not _lignes("[vagues] vague 1 finie").is_empty(), 60.0)
+	vagues.arreter()
+	lignes = _lignes("[vagues] ")
+	_verifier(lignes.size() == 2 and RegEx.create_from_string("^\\[vagues\\] vague 1 finie en \\d+ s : \\d+ ennemis$").search(
+		lignes[1]) != null, "gagnée, puis arrêtée avant la suivante : %s" % [lignes])
+
+
+func _tester_objets() -> void:
+	print("\n-- Objets --")
+	var fouille: Node = current_scene.get_node("ButinJoueur")
+	_poser(current_scene.get_node("SpawnPoint").global_position)
+	await _images(30)
+	_vider()
+	_recues.clear()
+	var corps := _faire_venir("squelette_bretteur", "")
+	corps.subir_degats(1000000)
+	corps.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	var epee := Butin.creer_objet(_joueur, "epee", "rare")
+	fouille.fouiller(corps)
+	fouille.utiliser(epee)
+	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
+	_recues.clear()
+	var coffre: Node3D = load("res://scripts/coffre.gd").new()
+	current_scene.add_child(coffre)
+	coffre.global_position = _moi.global_position
+	coffre.butin = {"id": "hache", "rarete": "rare", "quantite": 1}
+	fouille.fouiller(coffre)
+	coffre.free()
+	_sac.ajouter("potion_vie", 3)
+	var hud: Node = current_scene.get_node("Hud")
+	hud.grille_objets.poser(hud.grille_objets.prise(_rang(_sac, "potion_vie"), "potion_vie"), 9)
+	hud._barre_objets._poser("potion_vie", 0)
+	_joueur.personnage.definir_pv(1)
+	hud._barre_objets.utiliser(0)
+	current_scene.get_node("Bucheron")._donner(1)
+	_prouver(["coffres", "ranger_sac", "barre_objets", "potions", "bois"])
+	_recues.clear()
+	var personnel: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
+	personnel.ouvrir()
+	personnel._envoyer(_rang(_sac, "buche"), _sac, root.get_node("Sauvegarde").coffre)
+	personnel.fermer()
+	var boutique: Node = current_scene.get_node("Boutique")
+	boutique.ouvrir(_pnj("pnj_marchand"))
+	_sac.ajouter("casque")
+	boutique._vendre("casque")
+	boutique._reprendre("casque", 0)
+	boutique.fermer()
+	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
+	await _attendre_que(func() -> bool: return sol.jeter(_rang(_sac, "potion_vie"), "potion_vie"), 5.0)
+	_prouver(["coffre_personnel", "rachat_marchand", "objets_au_sol"])
+
+
+func _tester_combat() -> void:
+	print("\n-- Combat --")
+	var ciblage: Node = _moi.get_node("Ciblage")
+	var cible := _faire_venir("squelette_hache", "")
+	cible.global_position = _moi.global_position + Vector3(0.0, 0.0, 2.0)
+	var voisin := _faire_venir("squelette_hache", "")
+	voisin.global_position = cible.global_position + Vector3(2.0, 0.0, 0.0)
+	await _images(3)
+	_recues.clear()
+	cible._joueur = _moi
+	cible.subir_degats(1)
+	_prouver(["entraide"])
+	_recues.clear()
+	ciblage._sur_clic_gauche(cible, Vector2.ZERO)
+	_prouver(["clic_gauche"])
+	_recues.clear()
+	ciblage.changer_de_cible()
+	_prouver(["ciblage_tab"])
+	ciblage.choisir(cible)
+	for cas: Array in [["", "coup_rapide", ["impact", "portee_sorts"]], ["arc", "coup_rapide", ["armes_a_distance"]]]:
+		if cas[0] == "":
+			_joueur.desequiper("arme")
+		else:
+			_sac.ajouter(cas[0])
+			_joueur.equiper("arme", cas[0])
+		_moi.cap = 0.0
+		cible.personnage.restaurer_tout()
+		_joueur.personnage.restaurer_tout()
+		await _attendre_que(func() -> bool: return not _combat.en_action(), 3.0)
+		_recues.clear()
+		_verifier(_combat.lancer(cas[1]), "%s part, arme « %s »" % [cas[1], cas[0]])
+		await _attendre_que(func() -> bool: return not _lignes("[combat] sort ").is_empty(), 3.0)
+		_prouver(cas[2])
+	_joueur.desequiper("arme")
+	var automatique: Node = _moi.find_children("*", "Node", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() == load("res://scripts/coup_automatique.gd"))[0]
+	_recues.clear()
+	cible.personnage.restaurer_tout()
+	automatique._cible = cible
+	automatique._porter()
+	_prouver(["auto_attaque"])
+	cible.free()
+	voisin.free()
+
+	var boss: Node3D = get_first_node_in_group("boss")
+	var dragon: Node3D = get_first_node_in_group("dragon_combat").cible
+	var gardien := _faire_venir("gardien_ogre", "")
+	var mannequin: Node3D = get_nodes_in_group("ennemis").filter(
+		func(e: Node) -> bool: return e.id_pnj == "mannequin")[0]
+	await _images(3)
+	for cas: Array in [[boss, ["boss_dragon", "vie_selon_niveau"]], [gardien, ["gardiens_iles"]], [mannequin, ["coin_essai"]],
+			[dragon, ["cible_libre", "dragon_toujours_ciblable", "dragon_volant"]]]:
+		_recues.clear()
+		_combat._en_cours = Catalogue.obtenir_capacite("coup_rapide")
+		_combat._frapper(cas[0])
+		_combat._en_cours = {}
+		_prouver(cas[1])
+	gardien.free()
+	_recues.clear()
+	var salve: Node = boss._salve
+	var ancre := Node3D.new()
+	salve.add_child(ancre)
+	salve._ancres = [ancre]
+	salve._meteores = [null]
+	salve.zones.assign([_moi.global_position + Vector3(200.0, 0.0, 0.0)])
+	salve._exploser(0)
+	_prouver(["meteores_boss"])
+
+	# Un vrai tir d'arbalétrier, puis un coup paré.
+	_joueur.personnage.invulnerable = false
+	_joueur.personnage.restaurer_tout()
+	var tireur := _faire_venir("squelette_arbaletrier", "")
+	tireur.global_position = _moi.global_position + Vector3(0.0, 0.0, 7.0)
+	tireur.poste = tireur.global_position
+	tireur.process_mode = Node.PROCESS_MODE_INHERIT
+	_recues.clear()
+	await _attendre_que(func() -> bool: return _lignes("[DEGATS] ").any(
+		func(l: String) -> bool: return " -> joueur : tir " in l), 20.0)
+	_prouver(["tireurs"])
+	tireur.process_mode = Node.PROCESS_MODE_DISABLED
+	_joueur.personnage.restaurer_tout()
+	await _attendre_que(func() -> bool: return not _combat.en_action(), 3.0)
+	_recues.clear()
+	_verifier(_combat._lever_le_bouclier(Catalogue.obtenir_capacite("blocage")), "bouclier levé")
+	_debug.annoncer_attaque(tireur, "coup")
+	_combat.recevoir_degats(5)
+	_prouver(["bouclier"])
+	tireur.free()
+
+
+func _tester_quetes_et_terminal() -> void:
+	print("\n-- Quêtes, sorts rangés, terminal --")
+	_recues.clear()
+	_joueur.personnage.gagner_niveaux(1)
+	var hud: Node = current_scene.get_node("Hud")
+	hud._sur_sort_pose(_joueur.personnage.sorts.obtenir_barre()[0], hud.emplacements_sorts[2])
+	var dialogue: Node = current_scene.get_node("Dialogue")
+	dialogue._ouvrir(_pnj("pnj_villageoise"))
+	var id: String = dialogue._quete
+	dialogue.bouton_accepter.pressed.emit()
+	var objectif: Dictionary = Catalogue.obtenir_quete(id)["objectif"]
+	for i in int(objectif["quantite"]):
+		_joueur.quetes.noter_mort(objectif["cible"])
+	var au_choix: Array = _joueur.quetes.objets_au_choix(id)
+	dialogue._rendre("" if au_choix.is_empty() else au_choix[0])
+	dialogue.fermer()
+	_verifier(is_instance_valid(_debug._terminal), "le terminal est là")
+	_debug._terminal.envoyer("/degats")
+	_prouver(["mille_pv", "deplacer_sorts", "suivi_quetes", "recompense_maelle", "regle_degats", "terminal"])
+
+
+func _tester_mort_du_joueur() -> void:
+	print("\n-- Mort --")
+	_joueur.personnage.invulnerable = false
+	_recues.clear()
+	_joueur.personnage.definir_pv(0)
+	await _attendre_que(func() -> bool: return _lignes("[combat] retour après la mort").size() == 1, 30.0)
+	_prouver(["mort_animee", "tout_perdu"])
+
+
+# En dernier : chaque changement recharge la carte.
+func _tester_reglages() -> void:
+	print("\n-- Réglages F1 --")
+	for id: String in ["ciel_spatial", "lumiere_spatiale", "matieres_sobres"]:
+		_recues.clear()
+		current_scene.get_node("Essais/PanneauF1").regler_systeme(id, false)
+		_verifier(_lignes("[reglage] Système « %s » éteint" % id).size() == 1, "éteint : %s" % [_lignes("[reglage]")])
+		_prouver([id])
+		var ancienne := current_scene
+		await process_frame
+		await _attendre_que(func() -> bool: return current_scene != null and current_scene != ancienne \
+			and current_scene.is_node_ready(), 60.0)
+		await _images(10)
+
+
+func _poser(ou: Vector3) -> void:
+	if _vol.actif():
+		_vol.arreter()
+	_moi.global_position = ou
+	_moi.velocity = Vector3.ZERO
+	_moi.reset_physics_interpolation()

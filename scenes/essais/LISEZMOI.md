@@ -62,6 +62,10 @@ Le champ `trace` dit la ligne du journal qui prouve qu'on s'en est servi, par ex
 `"trace": "\\[sorts\\] rangé"` (l'essai la note avec `Debug.noter`). Après une partie,
 `python3 outils/lire_partie.py essais <partie>` dit ce qui a été essayé, et ce qui ne l'a
 pas été.
+La trace vient d'un geste du joueur, jamais de l'ouverture de la carte (« apparu : … »).
+`scripts/test_traces_essais.gd` fait le geste de chaque fiche et cherche sa trace : une
+fiche nouvelle y ajoute le sien. Sans trace possible (rien à faire, tout à regarder), elle
+va dans sa liste `SANS_TRACE`.
 
 ## Changer un réglage sur la carte d'essai seulement
 

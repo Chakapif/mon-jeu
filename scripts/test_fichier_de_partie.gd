@@ -420,7 +420,7 @@ func _tester_vagues() -> void:
 	vagues._suite_dans = -1.0
 	for i in 5:
 		await physics_frame
-	_attendre(["[vagues] vague 1 finie"], "vague finie")
+	_attendre(["[vagues] vague 1 finie en 0 s : 0 ennemis"], "vague finie")
 	vagues.arreter()
 
 
