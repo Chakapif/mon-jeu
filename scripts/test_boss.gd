@@ -406,9 +406,27 @@ func _jamais_interrompu() -> void:
 	_verifier(is_equal_approx(_boss.temps, _boss.reglages["pied"]["annonce"]), "les annonces ne changent pas")
 
 
+func _dans_une_zone(salve: Node, point: Vector3) -> bool:
+	for centre: Vector3 in salve.zones:
+		if Vector2(point.x - centre.x, point.z - centre.z).length() < 3.5:
+			return true
+	return false
+
+
+# Le point hors des zones le plus proche du joueur.
+func _abri(salve: Node) -> Vector3:
+	for rayon in range(1, 30):
+		for i in 16:
+			var point := _joueur.global_position + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * float(rayon)
+			if not _dans_une_zone(salve, point):
+				return point
+	return _joueur.global_position
+
+
 # Un joueur de niveau 10, sans rien de plus qu'au départ, qui esquive bien : il
 # frappe de près, passe derrière au coup de pied, fait un pas de côté pour la
-# charge. Il court à sa vitesse, pas plus.
+# charge. Il court à sa vitesse, pas plus. Il ménage sa mana : elle ne revient
+# presque pas en combat.
 func _duree_du_combat() -> void:
 	_perso.gagner_niveaux(10 - _perso.obtenir_niveau())
 	await _remettre(Vector3(0.0, 0.0, 7.0))
@@ -443,6 +461,10 @@ func _duree_du_combat() -> void:
 				if cote == Vector3.ZERO:
 					cote = _joueur.global_position + _boss.avant().cross(Vector3.UP) * 7.0
 				but = cote
+		# Météorites : il sort des zones par le plus court, puis reprend le combat.
+		var salve: Node = _boss.get_node("SalveMeteores")
+		if not salve.zones.is_empty() and (_dans_une_zone(salve, but) or _dans_une_zone(salve, _joueur.global_position)):
+			but = _abri(salve)
 		var vers := but - _joueur.global_position
 		vers.y = 0.0
 		if not Etourdissement.est_etourdi(_joueur):
@@ -461,9 +483,14 @@ func _duree_du_combat() -> void:
 			_joueur.global_position += glisse
 		ciblage.choisir(_boss)
 		var ecart: float = _boss.distance_bord(_joueur.global_position)
+		# Le coup porte après son élan : il frappe d'assez près pour que le
+		# dragon ne soit pas déjà hors d'atteinte à ce moment-là.
+		var de_pres: float = Catalogue.obtenir_capacite("coup_rapide")["portee"] - 1.0
 		for id in ["coup_puissant", "coup_rapide", "boule_de_feu", "foudre", "lancer_poignards"]:
 			var capacite := Catalogue.obtenir_capacite(id)
-			if capacite["effet"] == "frappe" and ecart > capacite["portee"]:
+			# Au contact, la mana va aux coups d'épée, qui rendent le plus ; les
+			# sorts servent quand il est loin.
+			if (ecart > de_pres) == (capacite["effet"] == "frappe"):
 				continue
 			if _combat.lancer(id):
 				break

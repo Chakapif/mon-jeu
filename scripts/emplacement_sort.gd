@@ -124,3 +124,9 @@ func declencher() -> void:
 	if sort_actuel.is_empty():
 		return
 	sort_declenche.emit(self)
+
+
+func _get_tooltip(_position: Vector2) -> String:
+	var detail: Callable = sort_actuel.get("detail", Callable())
+	var lignes: String = detail.call() if detail.is_valid() else ""
+	return tooltip_text if lignes == "" else tooltip_text + "\n" + lignes
