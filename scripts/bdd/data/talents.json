@@ -7,16 +7,16 @@
 	"paliers": [0, 3, 6, 10, 15, 20],
 	"branches": [
 		{"id": "tous", "nom": "Pour tous"},
-		{"id": "guerrier", "nom": "Guerrier", "tenue": "cuirasse"},
+		{"id": "guerrier", "nom": "Chevalier", "tenue": "cuirasse"},
 		{"id": "elfe", "nom": "Elfe", "tenue": "cape_elfe"},
-		{"id": "magicien", "nom": "Magicien", "tenue": "robe_magicien"}
+		{"id": "mage", "nom": "Magicien", "tenue": "robe_magicien"}
 	],
 	"talents": [
 		{"id": "lancer_poignards", "branche": "tous", "palier": 1, "nom": "Lancer de poignards", "effet": "Un poignard à 20 m, même en courant", "icone": "res://assets/icones/capacites/lancer_poignards.svg", "debloque": "lancer_poignards"},
 		{"id": "vigueur", "branche": "tous", "palier": 1, "nom": "Vigueur", "effet": "+{n} % de vie", "icone": "res://assets/icones/talents/vigueur.svg", "rangs": 4, "agit_sur": ["vie_max"], "multiplie": 1.05},
 		{"id": "soin", "branche": "tous", "palier": 2, "nom": "Soin", "effet": "Rend 30 % de la vie", "icone": "res://assets/icones/talents/soin.svg", "pret": false},
 		{"id": "pied_leger", "branche": "tous", "palier": 2, "nom": "Pied léger", "effet": "+{n} % de vitesse", "icone": "res://assets/icones/talents/pied_leger.svg", "rangs": 4, "agit_sur": ["vitesse"], "multiplie": 1.04},
-		{"id": "charge", "branche": "guerrier", "palier": 1, "nom": "Charge", "effet": "Court 8 m et repousse tout devant lui", "icone": "res://assets/icones/talents/charge.svg", "pret": false},
+		{"id": "charge", "branche": "guerrier", "palier": 1, "nom": "Charge", "effet": "Court droit devant et repousse tout", "icone": "res://assets/icones/talents/charge.svg", "pret": false},
 		{"id": "lame_lourde", "branche": "guerrier", "palier": 1, "nom": "Lame lourde", "effet": "+{n} % de dégâts du coup puissant", "icone": "res://assets/icones/capacites/coup_puissant.svg", "rangs": 4, "agit_sur": ["coup_puissant.degats"], "multiplie": 1.1},
 		{"id": "endurci", "branche": "guerrier", "palier": 2, "nom": "Endurci", "effet": "{n} % de dégâts reçus", "icone": "res://assets/icones/talents/endurci.svg", "agit_sur": ["degats_recus"], "multiplie": 0.9},
 		{"id": "bras_sur", "branche": "guerrier", "palier": 2, "nom": "Bras sûr", "effet": "+{n} % de dégâts de la frappe automatique", "icone": "res://assets/icones/capacites/coup_rapide.svg", "rangs": 4, "agit_sur": ["frappe_auto.degats"], "multiplie": 1.1},
@@ -38,19 +38,19 @@
 		{"id": "cadence", "branche": "elfe", "palier": 4, "nom": "Cadence", "effet": "{n} % d'attente entre deux tirs automatiques", "icone": "res://assets/icones/talents/cadence.svg", "rangs": 4, "agit_sur": ["tir_auto.intervalle"], "multiplie": 0.95},
 		{"id": "souplesse", "branche": "elfe", "palier": 5, "nom": "Souplesse", "effet": "Roulade prête deux fois plus tôt", "icone": "res://assets/icones/talents/souplesse.svg", "pret": false},
 		{"id": "large_eventail", "branche": "elfe", "palier": 5, "nom": "Large éventail", "effet": "+10 % de dégâts du tir en éventail par rang", "icone": "res://assets/icones/talents/large_eventail.svg", "rangs": 4, "pret": false},
-		{"id": "pluie_de_fleches", "branche": "elfe", "palier": 6, "nom": "Pluie de flèches", "effet": "8 s : tire 60 % plus vite devant lui", "icone": "res://assets/icones/talents/pluie_de_fleches.svg", "pret": false},
+		{"id": "pluie_fleches", "branche": "elfe", "palier": 6, "nom": "Pluie de flèches", "effet": "8 s : tire 60 % plus vite devant lui", "icone": "res://assets/icones/talents/pluie_de_fleches.svg", "pret": false},
 		{"id": "tempete", "branche": "elfe", "palier": 6, "nom": "Tempête", "effet": "Pluie de flèches 1 s de plus par rang", "icone": "res://assets/icones/talents/tempete.svg", "rangs": 4, "pret": false},
-		{"id": "foudre", "branche": "magicien", "palier": 1, "nom": "Foudre", "effet": "Un éclair sur la cible, incanté sur place", "icone": "res://assets/icones/capacites/foudre.svg", "debloque": "foudre"},
-		{"id": "feu_ardent", "branche": "magicien", "palier": 1, "nom": "Feu ardent", "effet": "+{n} % de dégâts de la boule de feu", "icone": "res://assets/icones/talents/feu_ardent.svg", "rangs": 4, "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.1},
-		{"id": "grand_brasier", "branche": "magicien", "palier": 2, "nom": "Grand brasier", "effet": "La boule de feu explose {n} m plus large", "icone": "res://assets/icones/talents/grand_brasier.svg", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2},
-		{"id": "esprit_clair", "branche": "magicien", "palier": 2, "nom": "Esprit clair", "effet": "+{n} % de mana", "icone": "res://assets/icones/talents/esprit_clair.svg", "rangs": 4, "agit_sur": ["mana_max"], "multiplie": 1.1},
-		{"id": "teleportation", "branche": "magicien", "palier": 3, "nom": "Téléportation", "effet": "15 m devant lui", "icone": "res://assets/icones/talents/teleportation.svg", "pret": false},
-		{"id": "paroles_rapides", "branche": "magicien", "palier": 3, "nom": "Paroles rapides", "effet": "{n} % de temps d'incantation", "icone": "res://assets/icones/talents/paroles_rapides.svg", "rangs": 4, "agit_sur": ["*.incantation_s"], "multiplie": 0.92},
-		{"id": "bouclier_magique", "branche": "magicien", "palier": 4, "nom": "Bouclier magique", "effet": "3 s sans dégât, toutes les 30 s", "icone": "res://assets/icones/talents/bouclier_magique.svg", "pret": false},
-		{"id": "orage", "branche": "magicien", "palier": 4, "nom": "Orage", "effet": "+{n} % de dégâts de la foudre", "icone": "res://assets/icones/talents/orage.svg", "rangs": 4, "agit_sur": ["foudre.degats"], "multiplie": 1.1},
-		{"id": "pas_de_cote", "branche": "magicien", "palier": 5, "nom": "Pas de côté", "effet": "Téléportation prête 30 % plus tôt", "icone": "res://assets/icones/talents/pas_de_cote.svg", "pret": false},
-		{"id": "econome", "branche": "magicien", "palier": 5, "nom": "Économe", "effet": "{n} % de mana par sort", "icone": "res://assets/icones/talents/econome.svg", "rangs": 4, "agit_sur": ["*.cout_mana"], "multiplie": 0.92},
-		{"id": "pluie_de_meteores", "branche": "magicien", "palier": 6, "nom": "Pluie de météores", "effet": "S'écrase dans un cercle devant lui", "icone": "res://assets/icones/talents/pluie_de_meteores.svg", "pret": false},
-		{"id": "ciel_en_feu", "branche": "magicien", "palier": 6, "nom": "Ciel en feu", "effet": "Un météore de plus par rang", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "pret": false}
+		{"id": "foudre", "branche": "mage", "palier": 1, "nom": "Foudre", "effet": "Un éclair sur la cible, incanté sur place", "icone": "res://assets/icones/capacites/foudre.svg", "debloque": "foudre"},
+		{"id": "feu_ardent", "branche": "mage", "palier": 1, "nom": "Feu ardent", "effet": "+{n} % de dégâts de la boule de feu", "icone": "res://assets/icones/talents/feu_ardent.svg", "rangs": 4, "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.1},
+		{"id": "grand_brasier", "branche": "mage", "palier": 2, "nom": "Grand brasier", "effet": "La boule de feu explose {n} m plus large", "icone": "res://assets/icones/talents/grand_brasier.svg", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2},
+		{"id": "esprit_clair", "branche": "mage", "palier": 2, "nom": "Esprit clair", "effet": "+{n} % de mana", "icone": "res://assets/icones/talents/esprit_clair.svg", "rangs": 4, "agit_sur": ["mana_max"], "multiplie": 1.1},
+		{"id": "teleportation", "branche": "mage", "palier": 3, "nom": "Téléportation", "effet": "15 m devant lui", "icone": "res://assets/icones/talents/teleportation.svg", "pret": false},
+		{"id": "paroles_rapides", "branche": "mage", "palier": 3, "nom": "Paroles rapides", "effet": "{n} % de temps d'incantation", "icone": "res://assets/icones/talents/paroles_rapides.svg", "rangs": 4, "agit_sur": ["*.incantation_s"], "multiplie": 0.92},
+		{"id": "bouclier_magique", "branche": "mage", "palier": 4, "nom": "Bouclier magique", "effet": "3 s sans dégât, toutes les 30 s", "icone": "res://assets/icones/talents/bouclier_magique.svg", "pret": false},
+		{"id": "orage", "branche": "mage", "palier": 4, "nom": "Orage", "effet": "+{n} % de dégâts de la foudre", "icone": "res://assets/icones/talents/orage.svg", "rangs": 4, "agit_sur": ["foudre.degats"], "multiplie": 1.1},
+		{"id": "pas_de_cote", "branche": "mage", "palier": 5, "nom": "Pas de côté", "effet": "Téléportation prête 30 % plus tôt", "icone": "res://assets/icones/talents/pas_de_cote.svg", "pret": false},
+		{"id": "econome", "branche": "mage", "palier": 5, "nom": "Économe", "effet": "{n} % de mana par sort", "icone": "res://assets/icones/talents/econome.svg", "rangs": 4, "agit_sur": ["*.cout_mana"], "multiplie": 0.92},
+		{"id": "pluie_meteores", "branche": "mage", "palier": 6, "nom": "Pluie de météores", "effet": "S'écrase dans un cercle devant lui", "icone": "res://assets/icones/talents/pluie_de_meteores.svg", "pret": false},
+		{"id": "ciel_en_feu", "branche": "mage", "palier": 6, "nom": "Ciel en feu", "effet": "Un météore de plus par rang", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "pret": false}
 	]
 }
