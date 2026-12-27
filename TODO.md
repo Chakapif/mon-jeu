@@ -46,7 +46,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : vent en vol : à écouter
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
-- [ ] Carte d'essai : `F3` en plein combat, et la molette dans les messages du terminal
+- [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
 
 ## Carte de jeu (Chakapif)
 
