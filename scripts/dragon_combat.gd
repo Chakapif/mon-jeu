@@ -9,8 +9,10 @@ extends Node
 ## au contact, face à lui, la tête à portée d'épée) et pendant ses piqués.
 ## Pendant le vol de combat seulement, il mord au contact et crache des boules de
 ## feu de loin, jamais les deux à la fois. Sa vie reste entamée d'une fois sur l'autre.
-## Paliers : au sol, on ne descend pas sa vie sous 2/3 avant le premier vol, ni
-## sous 1/3 ensuite ; le dernier tiers se fait en vol.
+## Paliers, en sixièmes de sa vie : il faut au moins trois vols. En vol, on
+## descend au plus à 4, puis 2, puis 0 ; au sol (piqué), à la moitié du tiers en
+## cours : 5, 3, 1. Trois vols faits, le sol le laisse à 1 point de vie : il meurt
+## en l'air. Le palier atteint en vol, il se bat toujours, sa vie ne bouge plus.
 
 const Cible := preload("res://scripts/dragon_cible.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
@@ -18,6 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
@@ -61,6 +64,8 @@ var _recul := 0.0          ## de 0 à 1 : tête en arrière
 var _visee = null          ## Vector3 : où partira la boule
 var _boules: Array[Node3D] = []
 var _lueur: Node3D
+var _palier_note := false  ## le journal a déjà dit que ce vol a atteint le palier
+var _touchable_avant := false
 var _tir_arrive := ""      ## capacité du projectile qui touche en ce moment
 var _image_du_tir := -1
 var _pose := Transform3D.IDENTITY
@@ -112,7 +117,10 @@ func _creer_la_cible() -> void:
 	cible.blesse.connect(func(degats: int) -> void:
 		_noter("touché par %s : %d dégâts" % [_capacite_qui_frappe(), degats]))
 	cible.bloque_par_le_palier.connect(func(degats: int) -> void:
-		_noter("coup de %s (%d dégâts) bloqué par le palier de vie" % [_capacite_qui_frappe(), degats]))
+		_noter("coup de %s (%d dégâts) bloqué par le palier de vie" % [_capacite_qui_frappe(), degats])
+		# En vol, le coup touche quand même : on l'entend.
+		if en_vol_de_combat():
+			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
 	cible.add_collision_exception_with(_joueur)
 	_joueur.add_collision_exception_with(cible)
@@ -149,14 +157,24 @@ func _physics_process(delta: float) -> void:
 func _combattre(delta: float) -> void:
 	var en_vol := en_vol_de_combat()
 	cible.touchable = en_vol or _attaques.est_au_sol()
+	if cible.touchable and not _touchable_avant:
+		_regler_la_vie()
+	_touchable_avant = cible.touchable
 	if _volait != en_vol:
 		_noter("début du vol" if en_vol else "fin du vol")
 	if _volait and not en_vol:
 		_vols += 1
 	_volait = en_vol
-	var paliers: Array = reglages["paliers_au_sol"]
-	cible.plancher = 0 if en_vol else int(ceil(cible.personnage.obtenir_pv_max()
-			* float(paliers[mini(_vols, paliers.size() - 1)])))
+	var sixiemes: Array = reglages["paliers_en_vol_sixiemes" if en_vol else "paliers_au_sol_sixiemes"]
+	cible.plancher = roundi(cible.personnage.obtenir_pv_max()
+			* float(sixiemes[mini(_vols, sixiemes.size() - 1)]) / 6.0)
+	if not en_vol:
+		cible.plancher = maxi(cible.plancher, 1)
+	var au_palier: bool = en_vol and cible.plancher > 0 \
+			and cible.personnage.obtenir_pv() <= cible.plancher
+	if au_palier and not _palier_note:
+		_noter("au palier de vie de ce vol")
+	_palier_note = au_palier
 	var vol := _vol()
 	# Il vient dès le décollage, avant qu'on puisse le frapper.
 	_affronter(en_vol or vol != null and vol.has_method("en_l_air_pour_combattre")
@@ -191,6 +209,7 @@ func vie_gardee() -> Array:
 func reprendre_vie(pv := -1, vols := 0) -> void:
 	if situation != Situation.VIVANT or not is_instance_valid(cible):
 		return
+	_regler_la_vie()
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_pv_vus = pv_max if pv < 0 else clampi(pv, 1, pv_max)
 	cible.personnage.definir_pv(_pv_vus)
@@ -471,6 +490,24 @@ func _suivre_le_corps() -> void:
 	cible.global_position = Vector3(corps.x, y, corps.z)
 
 
+# Sa vie suit le niveau du joueur (trois tiers d'un vol) ; la part déjà retirée
+# reste retirée.
+func _regler_la_vie() -> void:
+	if not Catalogue.systeme_actif("vie_selon_niveau"):
+		return
+	# Sans « part_reelle » : trois vols d'un joueur qui ne rate rien.
+	var voulue := VieSelonNiveau.vie_dragon(_joueur)
+	var ancienne: int = cible.personnage.obtenir_pv_max()
+	if voulue == ancienne:
+		return
+	var reste := roundi(float(cible.personnage.obtenir_pv()) * voulue / ancienne)
+	cible.personnage.definir_pv_max(voulue)
+	cible.personnage.definir_pv(reste)
+	_pv_vus = reste
+	_barre.definir(cible.personnage.obtenir_nom(), voulue)
+	_barre.actualiser(reste)
+
+
 # --- Journal ----------------------------------------------------------------
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
@@ -497,6 +534,9 @@ func _capacite_qui_frappe() -> String:
 
 
 func _dire_qu_il_faut_voler() -> void:
+	# En vol, rien à dire : c'est le palier qui arrête le coup.
+	if en_vol_de_combat():
+		return
 	var ciblage := _joueur.get_node_or_null("Ciblage")
 	if ciblage != null:
 		ciblage.message(MESSAGE_AU_SOL)

@@ -293,20 +293,25 @@ func _mort_et_retour() -> void:
 func _paliers() -> void:
 	_joueur.get_node("StatsVitales").soigner(100000)
 	_joueur.global_position = Vector3(10.0, 1.0, -60.0)
-	for attendu: int in [600, 300]:
+	# [au sol avant le vol, en vol] : trois vols, jamais un de moins.
+	for attendu: Array in [[750, 600], [450, 300], [150, 0]]:
 		_pique_au_sol()
 		_combat.cible.subir_degats(100000)
-		_verifier(_pv() == attendu, "au sol, sa vie s'arrête à %d (%d)" % [attendu, _pv()])
+		_verifier(_pv() == attendu[0], "au sol, sa vie s'arrête à %d (%d)" % [attendu[0], _pv()])
 		_pas(6.0)
 		_vol.combat = true
-		_pas(1.0)
-		_vol.combat = false
-		_pas(3.0)
-	_vol.combat = true
-	_pas(2.0)
-	_combat.cible.subir_degats(100000)
+		_pas(2.0)
+		_combat.cible.subir_degats(100000)
+		_combat._physics_process(PAS)
+		_verifier(_pv() == attendu[1], "en vol, elle s'arrête à %d (%d)" % [attendu[1], _pv()])
+		if attendu[1] > 0:
+			_pas(5.0)
+			_verifier(_ecart() < 7.0 and _combat._palier_note,
+					"au palier, il reste au contact (%.1f m) et le journal le sait" % _ecart())
+			_vol.combat = false
+			_pas(3.0)
 	_vol.combat = false
-	_verifier(not _combat.cible.est_vivant(), "le dernier tiers se fait en vol")
+	_verifier(not _combat.cible.est_vivant(), "il meurt au troisième vol")
 
 
 func _pique_au_sol() -> void:

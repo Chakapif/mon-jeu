@@ -5,5 +5,6 @@
 	"terminal": false,
 	"vagues": false,
 	"armes_a_distance": false,
-	"ciblage_tab": false
+	"ciblage_tab": false,
+	"vie_selon_niveau": false
 }
