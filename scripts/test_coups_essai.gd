@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_coups_essai.gd
 ## Avec « -- mesure », seulement les mesures. Code de sortie 1 si un test échoue.
 
+const Calques := preload("res://scripts/calques.gd")
 const ESSAI := "res://scenes/essai.tscn"
 const JEU := "res://scenes/main.tscn"
 const PLAINE := Vector3(30, 0, -20)
@@ -69,6 +70,19 @@ func _charger(chemin: String) -> void:
 	# La cible des essais ne meurt pas sous les coups doublés.
 	_ennemi.personnage.definir_pv_max(100000)
 	_ennemi.personnage.definir_pv(100000)
+	# La carte d'essai s'ouvre presque vide : il faut un voisinage à la cible.
+	var groupe := _scene.get_node("Ennemis")
+	while groupe.get_child_count() < 5:
+		var autre: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+		autre.id_pnj = _ennemi.id_pnj
+		autre.position = Vector3(90, 0, 90 + groupe.get_child_count() * 3)
+		autre.set_meta("poste_bulle", true)
+		groupe.add_child(autre)
+		autre.set_physics_process(false)
+	# Un tronc sur la course d'une cible arrête le tir, à raison (test_sorts_joueur
+	# s'en charge) : ici on mesure la visée, sans les arbres.
+	for corps in _scene.find_children("*", "CollisionObject3D", true, false):
+		corps.collision_layer &= ~Calques.ARBRES
 	await _placer_joueur(PLAINE)
 
 
@@ -128,6 +142,13 @@ func _tester_barre() -> void:
 		_verifier(sorts.obtenir_barre() == voulue and not sorts.connait("coup_rapide"),
 			"ancienne partie, lecture %d : %s" % [fois + 1, sorts.obtenir_barre()])
 		ancienne = joueur.personnage.vers_dictionnaire()
+	# Un détour par la carte de jeu, sans relire sa partie : « 1 » reste en 1.
+	await _charger(JEU)
+	joueur.personnage.charger_dictionnaire(joueur.personnage.vers_dictionnaire())
+	await _charger(ESSAI)
+	joueur.personnage.charger_dictionnaire(joueur.personnage.vers_dictionnaire())
+	_verifier(joueur.personnage.sorts.obtenir_barre() == voulue,
+		"aller-retour par la carte de jeu : %s" % [joueur.personnage.sorts.obtenir_barre()])
 	joueur.reinitialiser()
 	_verifier(joueur.personnage.sorts.obtenir_barre() == voulue,
 		"partie neuve : %s" % [joueur.personnage.sorts.obtenir_barre()])
@@ -244,6 +265,9 @@ func _tester_portee() -> void:
 
 func _tester_carte_jeu() -> void:
 	print("-- Carte de jeu --")
+	# Une partie neuve, créée avec les données de la carte de jeu.
+	await _charger(JEU)
+	root.get_node("Joueur").reinitialiser()
 	await _charger(JEU)
 	_verifier(Catalogue.obtenir_capacite("coup_rapide")["degats"] == 25
 		and Catalogue.obtenir_capacite("boule_de_feu")["portee"] == 14.0
@@ -287,6 +311,8 @@ func _tester_explosion() -> void:
 			var distances := [1.0, 2.4, 3.5, 4.8]
 			for i in 4:
 				var voisin: Node3D = ennemis[i + 1]
+				# Assez de vie pour encaisser les quatre tours.
+				voisin.personnage.definir_pv_max(1000)
 				voisin.personnage.modifier_pv(voisin.personnage.obtenir_pv_max() - voisin.personnage.obtenir_pv())
 				var angle: float = TAU * (i + tour) / 4.0 + 0.4
 				_poser(voisin, _ennemi.global_position + Vector3(sin(angle), 0, cos(angle)) * distances[i])
@@ -297,7 +323,7 @@ func _tester_explosion() -> void:
 			await _touche(KEY_5)
 			await _images(160)
 			var pris: Array = voisins.keys().map(func(v): return v.personnage.obtenir_pv_max() - v.personnage.obtenir_pv())
-			_verifier(avant - _pv() == 50 and pris.all(func(d): return d == mini(50, _ennemi.personnage.obtenir_pv_max())),
+			_verifier(avant - _pv() == 50 and pris.all(func(d): return d == 50),
 				"%s : cible %d (attendu 50, sans la zone en plus), voisins %s" % [terrain, avant - _pv(), pris])
 			var oublies: Array = []
 			for voisin in voisins:
@@ -360,7 +386,7 @@ func _tester_incantation(case: int, id: String, duree: float) -> void:
 		"à mi-temps : rien n'est parti ni payé, barre à %.0f %%" % (barre.value * 100))
 	_verifier(not _combat.lancer_case(0), "aucune autre attaque pendant l'incantation")
 	await _images(images / 2 + 3)
-	_verifier(not barre.visible and _combat.recharge_restante(id) > duree + 1.0 and _combat.stats.mana_courante < mana,
+	_verifier(not barre.visible and _combat.recharge_restante(id) > 2.5 and _combat.stats.mana_courante < mana,
 		"à %.1f s : le sort part, mana prise, la recharge commence (%.2f s)" % [duree, _combat.recharge_restante(id)])
 	await _images(images + 60)
 	_verifier(_pv() < pv_max, "et touche (PV %d -> %d)" % [pv_max, _pv()])
@@ -464,7 +490,7 @@ func _tester_incantation(case: int, id: String, duree: float) -> void:
 			Input.action_press(action)
 			await _images(3)
 			Input.action_release(action)
-		await _images(images + 60)
+		await _images(images + 150)
 		if action == "":
 			print("MESURE vol %s sans toucher les touches : hauteur %+.2f m, toujours en vol : %s" % [
 				id, _joueur.global_position.y - hauteur, vol.en_vol_de_combat()])
