@@ -119,6 +119,9 @@
       "os": {
        "type": "string"
       },
+      "objet": {
+       "type": "string"
+      },
       "position": {
        "type": "array",
        "items": {

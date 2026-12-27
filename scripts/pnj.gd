@@ -8,6 +8,8 @@ extends CharacterBody3D
 ## scenes/pnj.tscn   : PNJ sans combat (marchand...), qui reste sur place.
 ## scenes/ennemi.tscn : PNJ hostile, ennemi.gd ajoute le combat par-dessus.
 
+const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+
 ## Identifiant de l'entrée dans pnjs.json.
 @export var id_pnj: String = ""
 
@@ -81,12 +83,15 @@ func _installer_modele() -> void:
 		for nom in _clips_en_plus():
 			if not nom in noms:
 				noms.append(nom)
+	var visee := _visee()
+	if visee != "" and not visee in noms:
+		noms.append(visee)
 
 	# Un modèle qui apporte ses propres animations garde les siennes.
 	for autre: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
 		if autre.has_animation(anim_repos):
 			lecteur.root_node = lecteur.get_path_to(autre.get_node(autre.root_node))
-			var cle := chemin_modele + " " + " ".join(noms)
+			var cle := chemin_modele + " " + " ".join(noms) + " " + visee
 			if _bibliotheques.has(cle):
 				lecteur.add_animation_library(bibliotheque_animations, _bibliotheques[cle])
 				return
@@ -99,6 +104,7 @@ func _installer_modele() -> void:
 						or nom == donnees["animations"]["recul"] or nom in _boucles_en_plus()
 					anim.loop_mode = Animation.LOOP_LINEAR if boucle else Animation.LOOP_NONE
 					bibliotheque.add_animation(nom, anim)
+			_tenir_l_arme(bibliotheque, visee)
 			_bibliotheques[cle] = bibliotheque
 			lecteur.add_animation_library(bibliotheque_animations, bibliotheque)
 			return
@@ -106,10 +112,37 @@ func _installer_modele() -> void:
 	lecteur.root_node = lecteur.get_path_to(modele)
 	AnimationsKayKit.charger(lecteur, modele, bibliotheque_animations, noms,
 		[anim_repos, anim_poursuite] + _boucles_en_plus())
+	_tenir_l_arme(lecteur.get_animation_library(bibliotheque_animations), visee)
 
 
-## Accroche armes et boucliers aux os : ils suivent ainsi les animations.
-## Les modèles KayKit sont faits pour l'os "handslot", sans réglage.
+# Le clip qui tient son arme en joue, "" pour une arme tenue au bout du bras.
+func _visee() -> String:
+	for objet: Dictionary in donnees["equipement"]:
+		var clip := str(ArmeEnMain.tenue(_fiche(objet)).get("haut", ""))
+		if clip != "":
+			return clip
+	return ""
+
+
+# La fiche (objets.json) de l'arme que cet équipement représente, {} sans "objet".
+# Système éteint, {} aussi : redressée mais pas en joue, elle viserait le sol.
+func _fiche(objet: Dictionary) -> Dictionary:
+	var fiche := Catalogue.obtenir_objet(str(objet.get("objet", "")))
+	return {} if ArmeEnMain.eteinte(fiche) else fiche
+
+
+# Il reste en joue au repos, en courant, en reculant et quand il est touché ; le
+# tir et la mort gardent leurs gestes.
+func _tenir_l_arme(bibliotheque: AnimationLibrary, visee: String) -> void:
+	if visee == "":
+		return
+	for clip in bibliotheque.get_animation_list():
+		if bibliotheque.get_animation(clip).loop_mode != Animation.LOOP_NONE or clip.begins_with("Hit_"):
+			ArmeEnMain.tenir_pendant(bibliotheque, clip, visee)
+
+
+## Accroche armes et boucliers aux os : ils suivent ainsi les animations. Une
+## arme qui a un "objet" se tient comme lui dans les mains du héros.
 func _equiper(modele: Node) -> void:
 	var squelettes := modele.find_children("*", "Skeleton3D", true, false)
 	for objet: Dictionary in donnees["equipement"]:
@@ -124,9 +157,8 @@ func _equiper(modele: Node) -> void:
 		var piece: Node3D = scene.instantiate()
 		# Décalage facultatif, pour un objet porté ailleurs que dans la main.
 		var place: Array = objet.get("position", [0, 0, 0])
-		var angles: Array = objet.get("rotation_degres", [0, 0, 0])
 		piece.position = Vector3(place[0], place[1], place[2])
-		piece.rotation_degrees = Vector3(angles[0], angles[1], angles[2])
+		ArmeEnMain.redresser(piece, objet if objet.has("rotation_degres") else _fiche(objet))
 		attache.add_child(piece)
 
 

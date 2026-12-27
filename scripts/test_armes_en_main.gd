@@ -22,6 +22,8 @@ func _lancer() -> void:
 	await _ouvrir("res://scenes/essai.tscn")
 	await _tester_bucheron()
 	await _tester_hache()
+	await _tester_arbaletrier()
+	await _tester_autres_squelettes()
 	_scene.free()
 	await _ouvrir("res://scenes/main.tscn")
 	await _tester_carte_de_jeu()
@@ -100,6 +102,10 @@ func _plus_bas(piece: Node3D) -> float:
 	for p in _sommets(piece):
 		bas = minf(bas, (repere * p).y)
 	return bas
+
+
+func _animations() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/animations.json"))
 
 
 func _tester_bucheron() -> void:
@@ -191,7 +197,89 @@ func _tester_hache() -> void:
 	(_joueur.get_node("ArbreAnimation") as AnimationTree).active = true
 
 
-# La carte du game designer : rien n'y est tourné.
+func _ennemi(id: String) -> Node3D:
+	var e: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	e.id_pnj = id
+	e.position = _joueur.position + Vector3(0.0, 0.0, 6.0)
+	_scene.get_node("Ennemis").add_child(e)
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	return e
+
+
+func _arbalete(e: Node3D) -> Node3D:
+	for attache in e.modele_racine.find_children("*", "BoneAttachment3D", true, false):
+		if attache.get_child_count() > 0 and attache.get_child(0).scene_file_path.contains("Crossbow"):
+			return attache.get_child(0)
+	return null
+
+
+# Clips où il vise : le canon (z du modèle) vers l'avant, le dessus (y) en haut.
+func _tester_visee(e: Node3D, clip: String, instants: Array, seuil: float) -> void:
+	var arme := _arbalete(e)
+	var canon := 1.0
+	var dessus := 1.0
+	var bas := INF
+	for t: float in instants:
+		_poser(e.lecteur, "ennemi/" + clip, t)
+		var repere := _repere(arme).basis
+		canon = minf(canon, repere.z.normalized().z)
+		dessus = minf(dessus, repere.y.normalized().y)
+		bas = minf(bas, _plus_bas(arme))
+	_verifier(canon > seuil and dessus > seuil and bas > 0.3,
+		"%s : canon devant %.2f, dessus en haut %.2f, au plus bas %.2f m" % [clip, canon, dessus, bas])
+
+
+func _tester_arbaletrier() -> void:
+	print("\n-- Le squelette arbalétrier --")
+	# Le clip de repos est tiré au sort : on en pose jusqu'à les avoir tous vus.
+	var repos: Array = _animations()["squelettes"]["repos"]
+	var vus := []
+	for essai in 60:
+		if vus.size() == repos.size():
+			break
+		var autre := _ennemi("squelette_arbaletrier")
+		await process_frame
+		if not autre.anim_repos in vus:
+			vus.append(autre.anim_repos)
+			_tester_visee(autre, autre.anim_repos, [0.0, 0.5, 1.0], 0.95)
+		autre.free()
+	_verifier(vus.size() == repos.size(), "tous les repos vus : %s" % [vus])
+	var e := _ennemi("squelette_arbaletrier")
+	await _images(2)
+	_tester_visee(e, "2H_Ranged_Shoot", [0.3, 0.35, 0.5], 0.95)
+	for clip in ["Running_A", "Running_B", "Running_C"]:
+		_tester_visee(e, clip, [0.0, 0.2, 0.4, 0.6], 0.95)
+	for clip in ["Hit_A", "Hit_B"]:
+		_tester_visee(e, clip, [0.0, 0.2, 0.4], 0.6)
+	# Les jambes gardent leur course.
+	var squelette := _squelette(e.modele_racine)
+	var jambe := squelette.find_bone("upperleg.r")
+	_poser(e.lecteur, "ennemi/Running_B", 0.0)
+	var pose := squelette.get_bone_pose_rotation(jambe)
+	_poser(e.lecteur, "ennemi/Running_B", 0.4)
+	_verifier(pose.angle_to(squelette.get_bone_pose_rotation(jambe)) > 0.5, "il court toujours avec ses jambes")
+	e.free()
+
+
+func _tester_autres_squelettes() -> void:
+	print("\n-- Les autres squelettes --")
+	for id in ["squelette_bretteur", "squelette_hache", "squelette_mage_feu"]:
+		var e := _ennemi(id)
+		await _images(2)
+		_verifier(_bras_balance(e), "%s : ses bras suivent sa course" % id)
+		e.free()
+
+
+func _bras_balance(e: Node3D) -> bool:
+	var squelette := _squelette(e.modele_racine)
+	var bras := squelette.find_bone("upperarm.r")
+	_poser(e.lecteur, "ennemi/" + e.anim_poursuite, 0.0)
+	var pose := squelette.get_bone_pose_rotation(bras)
+	_poser(e.lecteur, "ennemi/" + e.anim_poursuite, 0.3)
+	return pose.angle_to(squelette.get_bone_pose_rotation(bras)) > 0.05
+
+
+# La carte du game designer : rien n'y est tourné, aucun clip n'y est changé.
 func _tester_carte_de_jeu() -> void:
 	print("\n-- Carte de jeu : comme avant --")
 	_donnees.inventaire.ajouter("hache")
@@ -199,4 +287,9 @@ func _tester_carte_de_jeu() -> void:
 	await _images(3)
 	var hache: Node3D = _squelette(_joueur).get_node("Equipement_arme").get_child(0)
 	_verifier(hache.rotation == Vector3.ZERO, "hache : %s" % hache.rotation_degrees)
+	var e := _ennemi("squelette_arbaletrier")
+	await _images(2)
+	_verifier(_arbalete(e).rotation == Vector3.ZERO, "arbalétrier : %s" % _arbalete(e).rotation_degrees)
+	_verifier(_bras_balance(e), "arbalétrier : ses bras suivent sa course")
+	e.free()
 	_donnees.desequiper("arme")
