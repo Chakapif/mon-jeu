@@ -75,13 +75,25 @@ var plancher: StaticBody3D
 var _traces := {}              # joueur -> Trace
 var _nuage: MultiMesh
 var _vapeur: CPUParticles3D
+var _roche: StandardMaterial3D
+var _visuels_dalles: Array = []
 
 
 func preparer(valeurs: Dictionary) -> void:
 	reglages = valeurs
-	for d in reglages["dalles"]:
-		dalles.append([Vector2(d[0], d[1]), float(d[2])])
 	_creer_decor()
+	changer_dalles(reglages["dalles"])
+
+
+## D'autres dalles à la place de celles d'avant : [[x, z, rayon], ...].
+func changer_dalles(liste: Array) -> void:
+	for visuel in _visuels_dalles:
+		visuel.queue_free()
+	_visuels_dalles.clear()
+	dalles.clear()
+	for d in liste:
+		dalles.append([Vector2(d[0], d[1]), float(d[2])])
+		_visuels_dalles.append(_disque(Vector2(d[0], d[1]), d[2], 0.03, 0.4, _roche, 10))
 
 
 func suivre(joueur: Node3D) -> void:
@@ -364,16 +376,14 @@ func _creer_decor() -> void:
 	lave.shader = Shader.new()
 	lave.shader.code = LAVE
 	_disque(Vector2.ZERO, rayon + 0.5, -0.09, 0.02, lave, 64)
-	var roche := StandardMaterial3D.new()
-	roche.albedo_color = Color(0.32, 0.28, 0.27)
-	for d in dalles:
-		_disque(d[0], d[1], 0.03, 0.4, roche, 10)
+	_roche = StandardMaterial3D.new()
+	_roche.albedo_color = Color(0.32, 0.28, 0.27)
 	var rive := TorusMesh.new()
 	rive.inner_radius = rayon
 	rive.outer_radius = bord
 	rive.rings = 48
 	rive.ring_segments = 6
-	rive.material = roche
+	rive.material = _roche
 	var anneau := MeshInstance3D.new()
 	anneau.mesh = rive
 	anneau.scale.y = 0.1
@@ -407,7 +417,7 @@ func _creer_decor() -> void:
 
 
 func _disque(centre: Vector2, rayon: float, haut: float, epaisseur: float,
-		matiere: Material, cotes: int) -> void:
+		matiere: Material, cotes: int) -> MeshInstance3D:
 	var cylindre := CylinderMesh.new()
 	cylindre.top_radius = rayon
 	cylindre.bottom_radius = rayon
@@ -419,6 +429,7 @@ func _disque(centre: Vector2, rayon: float, haut: float, epaisseur: float,
 	visuel.mesh = cylindre
 	visuel.position = Vector3(centre.x, haut - epaisseur / 2.0, centre.y)
 	add_child(visuel)
+	return visuel
 
 
 func _creer_vapeur() -> void:
