@@ -137,6 +137,33 @@ func _lancer() -> void:
 	var combat: Node = corps.get_node("CombatJoueur")
 	_verifier(combat.lancer("coup_rapide") and combat.recharge_restante("coup_rapide") == 0.0, "sorts sans attente")
 
+	await _images(90)
+	panneau.sans_attente(false)
+	_verifier(combat.lancer("boule_de_feu") and combat.incante(), "avec attente, la boule de feu s'incante")
+	combat.interrompre()
+	await _images(90)
+	panneau.sans_attente(true)
+	_verifier(combat.lancer("boule_de_feu") and not combat.incante()
+		and combat.recharge_restante("boule_de_feu") == 0.0, "sans attente : pas d'incantation")
+	await _images(90)
+	_verifier(combat.lancer("blocage"), "le bouclier se lève")
+	await _images(int(Catalogue.obtenir_capacite("blocage")["duree_blocage"] * 60.0) + 30)
+	_verifier(not combat.bouclier_leve() and combat.recharge_restante("blocage") == 0.0,
+		"sans attente : le bouclier baissé se relève aussitôt")
+
+	var coups := [0]
+	var automatique: Node = combat.get_node("CoupAutomatique")
+	var compter := func(_cible: Node, _degats: int) -> void: coups[0] += 1
+	automatique.frappe.connect(compter)
+	var ciblage: Node = corps.get_node("Ciblage")
+	corps.cap = atan2(place.x - corps.global_position.x, place.z - corps.global_position.z)
+	ciblage.choisir(mannequin)
+	await _images(120)
+	ciblage.perdre()
+	automatique.frappe.disconnect(compter)
+	# Deux secondes : l'intervalle normal ne laisse pas passer quatre coups.
+	_verifier(coups[0] >= 4, "sans attente : l'auto-attaque se rapproche (%d coups)" % coups[0])
+
 	print("\n-- Squelettes et lieux --")
 	corps.global_position = essai.get_node("SpawnPoint").global_position
 	await _images(5)

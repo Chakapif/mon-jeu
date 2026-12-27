@@ -178,7 +178,7 @@ func lancer(id: String) -> bool:
 			_joueur.get_node("Ciblage").message(refus)
 			capacite_refusee.emit(capacite)
 			return false
-	if capacite.get("incantation_s", 0.0) > 0.0:
+	if capacite.get("incantation_s", 0.0) > 0.0 and not sans_recharge:
 		if capacite.get("annulee_en_bougeant", false) and _touche_de_deplacement():
 			return false
 		if stats.mana_courante < capacite["cout_mana"]:
@@ -251,7 +251,7 @@ func _baisser_le_bouclier() -> void:
 	if is_instance_valid(_bouclier_montre):
 		_bouclier_montre.free()
 	var id: String = _blocage["id"]
-	_recharges[id] = _blocage["delai_recharge"]
+	_recharges[id] = 0.0 if sans_recharge else _blocage["delai_recharge"]
 	_signaler_recharge(id)
 	_joueur.reprendre_animation()
 
