@@ -44,6 +44,27 @@ void fragment() {
 	ALBEDO = couleur.rgb;
 	ALPHA = couleur.a * presence * (0.25 + 0.75 * bord);
 }"
+## Dans l'encre : second passage sur les rubans, sans brouillard. On n'en voit que
+## les bouts tout près d'une lueur du plancton.
+const RUBAN_ECLAIRE := "shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
+uniform vec4 couleur : source_color = vec4(0.3, 0.7, 1.0, 0.8);
+uniform vec4 lueurs[24];
+uniform float portee = 11.0;
+varying float eclat;
+void vertex() {
+	vec3 ici = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	eclat = 0.0;
+	for (int i = 0; i < 24; i++) {
+		float pres = 1.0 - clamp(distance(ici, lueurs[i].xyz) / portee, 0.0, 1.0);
+		eclat = max(eclat, lueurs[i].w * pres);
+	}
+}
+void fragment() {
+	float rive = smoothstep(0.75, 0.95, abs(UV.x - 0.5) * 2.0);
+	ALBEDO = couleur.rgb;
+	ALPHA = couleur.a * eclat * (0.35 + 0.65 * rive);
+}"
 const PAS_BULLES := 5.0
 const BULLES_PAR_PAS := 5
 
@@ -252,6 +273,28 @@ func avancer(delta: float) -> void:
 func regler_presence(part: float) -> void:
 	for nom in _matieres:
 		_matieres[nom].set_shader_parameter("presence", part)
+
+
+## Dans le noir : [param lueurs] (24 Vector4 : point du monde, force de 0 à 1)
+## éclairent les rubans à [param portee] mètres autour d'elles.
+func eclairer(lueurs: Array, portee: float) -> void:
+	for nom in _matieres:
+		if nom.ends_with("_bulles"):
+			continue
+		var m: ShaderMaterial = _matieres[nom]
+		if m.next_pass == null:
+			var clair := ShaderMaterial.new()
+			clair.shader = Shader.new()
+			clair.shader.code = RUBAN_ECLAIRE
+			clair.set_shader_parameter("couleur", Color(reglages["couleurs"][nom]))
+			m.next_pass = clair
+		m.next_pass.set_shader_parameter("lueurs", lueurs)
+		m.next_pass.set_shader_parameter("portee", portee)
+
+
+func eteindre() -> void:
+	for nom in _matieres:
+		_matieres[nom].next_pass = null
 
 
 func matiere(nom: String) -> ShaderMaterial:
