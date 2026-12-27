@@ -276,7 +276,10 @@ func _piloter_la_descente(delta: float) -> void:
 	var surface := _surface_sous(ici)
 	var hauteur: float = ici.y - surface["y"]
 	# Où il finirait s'il continuait ainsi.
-	var menace: bool = hauteur < float(reglages["hauteur_aide"]) \
+	# Posé là où l'on ne peut pas arriver (bord d'île, pont) : on redécolle.
+	if _joueur.is_on_floor() and not surface["terre"]:
+		_contournement = 1.0
+	var menace: bool = _contournement > 0.0 or hauteur < float(reglages["hauteur_aide"]) \
 		and not _surface_sous(ici + voulue * maxf(hauteur, 0.0) / chute, ici.y)["terre"]
 	if not menace or _retour != null:
 		_terre = null
