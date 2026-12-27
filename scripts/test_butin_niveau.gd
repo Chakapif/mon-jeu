@@ -249,7 +249,7 @@ func _mesurer_les_chances() -> void:
 			var trouve: Dictionary = sources[source].call()
 			var objet := Catalogue.obtenir_objet(trouve["id"])
 			var sorte := "Pièces" if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT] else "Potion"
-			if not objet["lancer"].is_empty():
+			if not objet.get("lancer", {}).is_empty():
 				sorte = "À lancer"
 			if str(objet.get("emplacement", "")) != "":
 				sorte = "Arme" if objet["emplacement"] == "arme" else "Protection"
