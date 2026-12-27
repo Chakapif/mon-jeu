@@ -27,6 +27,9 @@ var _sans_chemin := SansChemin.new()
 
 ## Sur la plateforme, la carte des chemins est celle du sol, 300 m plus bas.
 class SansChemin extends Node:
+	func est_prete() -> bool:
+		return false
+
 	func chemin(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
 		return PackedVector3Array()
 
@@ -824,8 +827,8 @@ func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
 				var ici: Vector3 = e.global_position
 				var proche: Vector3 = navigation.point_praticable(ici)
 				var chemin: PackedVector3Array = navigation.chemin(ici, lot[e])
-				var retour := _a_plat(chemin[-1], lot[e]) if not chemin.is_empty() else INF
-				if _a_plat(proche, ici) > 1.05 or absf(proche.y - ici.y) > 1.6 or retour > 1.05:
+				var retour: float = chemin[-1].distance_to(lot[e]) if not chemin.is_empty() else INF
+				if _a_plat(proche, ici) > 1.05 or absf(proche.y - ici.y) > 1.6 or retour > 1.55:
 					perdus.append([lot[e].snapped(Vector3.ONE * 0.1), ici.snapped(Vector3.ONE * 0.1),
 						snappedf(_a_plat(proche, ici), 0.1), snappedf(retour, 0.1)])
 				lot.erase(e)

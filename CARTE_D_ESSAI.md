@@ -20,6 +20,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler au clic gauche | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Pointeur de la souris | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
@@ -38,7 +39,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
 | Rachat chez les marchands | jouable |
+| Maëlle vient à toi, avec un objet au choix | jouable |
 | Squelettes et joueur perché | en préparation |
+| Suivi des objectifs de quête | jouable |
 | Terminal de test | jouable |
 | Tireurs à distance | jouable |
 | Vagues de squelettes | jouable |
@@ -261,6 +264,20 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
 
+## Pointeur de la souris
+
+**État** : jouable (suivi : [#241](https://github.com/Chakapif/mon-jeu/issues/241))
+
+Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une main ouverte sur un corps à fouiller.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Bouger la souris, passer sur un squelette, puis sur son corps.
+- **Pour le mettre dans le jeu** : Mettre "curseur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (pixels, pour une fenêtre de 720 de haut) | 36 | 36 | `scripts/bdd/data/curseurs.json` |
+
 ## Dragon vert toujours ciblable
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
@@ -467,7 +484,7 @@ Plus de squelettes devant la porte, le long des murs ni près du départ. Maëll
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
 | Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix. | `scripts/bdd/data/quetes.json` |
 | Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ? | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Reviens quand tu en auras abattu dix. | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu dix, je te rejoindrai. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -543,6 +560,22 @@ La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 |---|---|---|---|
 | Objets gardés | 12 | 12 | `scripts/bdd/data/marchand.json` |
 
+## Maëlle vient à toi, avec un objet au choix
+
+**État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
+
+Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire parmi dix. Elle repart quand on accepte ou refuse la quête suivante.
+
+- **Où** : Partout sur la carte d'essai ; sa place est près du départ.
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre dix squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
+- **Pour le mettre dans le jeu** : Copier « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "objets": ["epee", "hache", "dague", "arbalete", "arc", "baton", "bouclier_rond", "ecu", "casque", "cuirasse"] } } | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
+| Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+
 ## Squelettes et joueur perché
 
 **État** : en préparation (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -557,14 +590,24 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 |---|---|---|---|
 | Hauteur à partir de laquelle il renonce (m, 0 = jamais) | 0 | 5 | `scripts/bdd/data/reglages.json` |
 
+## Suivi des objectifs de quête
+
+**État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
+
+À gauche, sous la vie et la mana : le nom de chaque quête en cours et son compte, par exemple « Squelettes tués 4/10 ». La ligne s'éclaire quand le compte avance ; objectif atteint, elle passe au vert et dit quoi faire.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre des squelettes et regarder à gauche de l'écran.
+- **Pour le mettre dans le jeu** : Mettre "suivi_quetes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
 ## Terminal de test
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.
+Une ligne de saisie dans le jeu : commandes, messages et captures d'écran, gardés sur la machine du joueur. Le jeu est en pause pendant qu'on écrit.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 ## Tireurs à distance

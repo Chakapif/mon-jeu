@@ -344,30 +344,23 @@ func _obstacle_de_face() -> Node:
 
 func _praticable(point: Vector3) -> bool:
 	var navigation: Node = _ennemi._navigation
-	if not navigation.has_method("est_prete") or not navigation.est_prete():
-		return true  # pas de carte des chemins : rien à en dire
-	return _pres_de(navigation.point_praticable(point), point)
+	if not navigation.est_prete():
+		return true  # pas encore de carte des chemins : rien à en dire
+	var sol: Vector3 = navigation.point_praticable(point)
+	return Vector2(sol.x - point.x, sol.z - point.z).length() <= _regles["sol"]["ecart_max_m"] \
+		and absf(sol.y - point.y) <= PRESQUE_AU_SOL
 
 
 # Le haut d'un rocher ou un trou sont « praticables » eux aussi : il faut encore
 # qu'un chemin mène de là au dernier point sûr, ou au héros qu'il poursuit (tombé
 # d'un rempart, il continue le combat en bas).
 func _sait_revenir() -> bool:
-	if not _praticable(_ennemi.global_position):
-		return false
-	return _peut_rejoindre(_dernier_sur) \
-		or is_instance_valid(_ennemi._joueur) and _peut_rejoindre(_ennemi._joueur.global_position)
-
-
-func _peut_rejoindre(point: Vector3) -> bool:
-	var chemin: PackedVector3Array = _ennemi._navigation.chemin(_ennemi.global_position, point)
-	return chemin.is_empty() or _pres_de(chemin[-1], point)
-
-
-# Au sol près, et à la même hauteur : le pied d'un mur n'est pas son sommet.
-func _pres_de(sol: Vector3, point: Vector3) -> bool:
-	return Vector2(sol.x - point.x, sol.z - point.z).length() <= _regles["sol"]["ecart_max_m"] \
-		and absf(sol.y - point.y) <= PRESQUE_AU_SOL
+	var navigation: Node = _ennemi._navigation
+	var ici := _ennemi.global_position
+	if not navigation.est_prete():
+		return true
+	return _praticable(ici) and (navigation.mene_a(ici, _dernier_sur) \
+		or is_instance_valid(_ennemi._joueur) and navigation.mene_a(ici, _ennemi._joueur.global_position))
 
 
 func _verifier_le_sol() -> void:
