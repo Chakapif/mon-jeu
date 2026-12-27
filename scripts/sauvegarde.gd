@@ -89,6 +89,16 @@ const SAUVEGARDE_MAX_MS := 100
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
 
+## Émis quand une nouvelle manche commence, après une partie perdue.
+signal manche_commencee(numero: int)
+
+## La carte ouverte ("jeu" ou "essai"), "" sur l'accueil.
+var carte := ""
+## Ce qui survit à une partie effacée : numéros de manche et essais choisis.
+var chemin_carnet := "user://manches.cfg"
+## Copie de la partie d'une carte "abri" pendant qu'on y essaie de tout perdre.
+const SUFFIXE_ABRI := ".abri"
+
 ## Ce qui reste entre deux parties. Rien ne l'utilise encore.
 var compte: Dictionary = {}
 
@@ -129,16 +139,138 @@ func chemin_de(carte: String) -> String:
 
 ## Appelé par main.gd quand la scène d'une carte entre dans l'arbre. Sans
 ## sauvegarde automatique (tests, --headless), ne fait rien.
-func ouvrir_carte(carte: String) -> void:
+func ouvrir_carte(nom: String) -> void:
+	carte = nom
 	if not _automatique:
 		return
-	chemin = chemin_de(carte)
+	chemin = chemin_de(nom)
+	# Essai coupé mais partie restée à l'abri (jeu fermé entre les deux) : la rendre.
+	if partie_a_l_abri() and not tout_perdu():
+		_rendre_la_partie()
 	demarrer()
+
+
+## --- Tout perdre à la mort -------------------------------------------------
+## Sur une carte "abri" (cartes.gd), seul l'essai choisi par le joueur compte,
+## et sa partie est copiée avant : elle n'est jamais perdue. Ailleurs, c'est le
+## système "tout_perdu_a_la_mort" de data/systemes.json.
+
+func partie_a_l_abri() -> bool:
+	return carte == "" or bool(Cartes.CARTES[carte].get("abri", false))
+
+
+func tout_perdu() -> bool:
+	if partie_a_l_abri():
+		return bool(_carnet().get_value("essais", carte, false))
+	return Catalogue.systeme_actif("tout_perdu_a_la_mort")
+
+
+## Le bouton d'essai (carte "abri" seulement). Le couper rend la partie d'avant
+## et recharge la carte.
+func essayer_tout_perdu(allume: bool) -> void:
+	if carte == "" or not partie_a_l_abri() or allume == tout_perdu():
+		return
+	if allume:
+		_sauvegarder_partie()
+		if not _abriter():
+			return  # pas de copie, pas d'essai
+	_noter_au_carnet("essais", allume)
+	if not allume and FileAccess.file_exists(chemin + SUFFIXE_ABRI):
+		actif = false  # la scène qui part ne doit rien écrire par-dessus
+		_corps = null
+		if _rendre_la_partie():
+			_recharger()
+
+
+## Numéro de la manche en cours : 1 au départ, un de plus après chaque partie
+## perdue. Une valeur par carte.
+func manche() -> int:
+	return int(_carnet().get_value("manches", carte, 1))
+
+
+## À la mort : efface la partie si le réglage le demande, et le dit. Rien n'est
+## plus écrit jusqu'à recommencer().
+func perdre_la_partie() -> bool:
+	if not tout_perdu():
+		return false
+	if actif and partie_a_l_abri() and not _abriter():
+		push_warning("sauvegarde.gd : partie non mise à l'abri, rien n'est effacé")
+		return false
+	if actif:
+		for fichier in [chemin, chemin + SUFFIXE_SECOURS, chemin + ".tmp"]:
+			if FileAccess.file_exists(fichier) and not _partie_reelle_interdite():
+				DirAccess.remove_absolute(fichier)
+		actif = false
+		_minuterie.stop()
+	return true
+
+
+## Une nouvelle manche : joueur neuf, carte rechargée.
+func recommencer() -> void:
+	var suivante := manche() + 1
+	_noter_au_carnet("manches", suivante)
+	_corps = null
+	manche_commencee.emit(suivante)
+	_recharger()
+
+
+func _recharger() -> void:
+	get_node("/root/Joueur").reinitialiser()
+	get_tree().paused = false
+	if get_tree().current_scene != null:
+		get_tree().reload_current_scene.call_deferred()
+
+
+# Copie la partie de côté. N'écrase jamais une copie déjà faite : c'est elle la
+# vraie partie. Sans partie écrite, un fichier vide le retient.
+func _abriter() -> bool:
+	var abri := chemin + SUFFIXE_ABRI
+	if _partie_reelle_interdite():
+		return false
+	if FileAccess.file_exists(abri):
+		return true
+	if FileAccess.file_exists(chemin):
+		return DirAccess.copy_absolute(chemin, abri) == OK
+	return FileAccess.open(abri, FileAccess.WRITE) != null
+
+
+func _rendre_la_partie() -> bool:
+	var abri := chemin + SUFFIXE_ABRI
+	if not FileAccess.file_exists(abri) or _partie_reelle_interdite():
+		return false
+	if FileAccess.get_file_as_string(abri) == "":
+		if FileAccess.file_exists(chemin):
+			DirAccess.remove_absolute(chemin)
+	elif DirAccess.copy_absolute(abri, chemin) != OK:
+		push_error("sauvegarde.gd : partie à l'abri non rendue, elle reste dans %s" % abri)
+		return false
+	DirAccess.remove_absolute(abri)
+	return true
+
+
+# Ni test ni vérification ne touche à la partie du joueur.
+func _partie_reelle_interdite() -> bool:
+	var reelle: bool = Cartes.CARTES.values().any(func(c): return chemin == c["sauvegarde"])
+	return reelle and DisplayServer.get_name() == "headless"
+
+
+func _carnet() -> ConfigFile:
+	var fichier := ConfigFile.new()
+	fichier.load(chemin_carnet)  # absent : vide
+	return fichier
+
+
+func _noter_au_carnet(section: String, valeur) -> void:
+	var fichier := _carnet()
+	fichier.set_value(section, carte, valeur)
+	if fichier.save(chemin_carnet) != OK:
+		push_warning("sauvegarde.gd : %s non écrit" % chemin_carnet)
 
 
 ## Appelé en quittant une carte, sa partie déjà écrite : rien n'en reste en
 ## mémoire, ni ici ni dans le Joueur.
 func fermer_carte() -> void:
+	carte = ""
 	actif = false
 	_demandee = false
 	_position_relue = null
@@ -271,8 +403,7 @@ func _sauvegarder_apres_retour() -> void:
 ## l'ancienne sauvegarde reste intacte (jamais de fichier à moitié écrit).
 func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 	# Garde-fou : ni test ni vérification n'écrit dans la partie du joueur.
-	var reel: bool = Cartes.CARTES.values().any(func(carte): return chemin == carte["sauvegarde"])
-	if reel and DisplayServer.get_name() == "headless":
+	if _partie_reelle_interdite():
 		push_warning("sauvegarde.gd : --headless, la partie du joueur n'est pas écrite")
 		return false
 	var donnees := {
