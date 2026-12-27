@@ -50,17 +50,17 @@ func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void
 	_messages = messages
 	_donnees = get_node("/root/Joueur")
 	if not Catalogue.systeme_actif("bois"):
-		# Une partie qui a déjà la hache : elle est donnée, rien n'est perdu.
+		# Une partie qui a déjà la hache : elle est donnée, rien n'est perdu. Le
+		# système rallumé, butin_joueur.gd la redonnera.
 		if _donnees.inventaire.possede(HACHE):
 			_donnees.inventaire.retirer(HACHE, _donnees.inventaire.compter(HACHE))
+			if _donnees.cadeaux != null:
+				_donnees.cadeaux.erase(HACHE)
 		queue_free()
 		return
 	_ciblage = joueur.get_node_or_null("Ciblage")
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_sur_clic)
-	# La hache est dans le sac dès le début, pour essayer tout de suite.
-	if not _donnees.inventaire.possede(HACHE):
-		_donnees.inventaire.ramasser(HACHE)
 
 
 ## Vrai pendant qu'on frappe un arbre.
