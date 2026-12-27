@@ -93,6 +93,7 @@ var _en_cours := {}        # capacité dont l'effet n'est pas encore parti
 var _effet_dans := -1.0    # temps restant avant l'effet (-1 = aucun)
 var _cible: Node3D
 var _cible_designee := false  # _cible vient du clic droit
+var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
@@ -131,6 +132,9 @@ func _preparer_animation() -> void:
 		var clip: String = capacite.get("animation", "")
 		if clip != "" and not clip in clips:
 			clips.append(clip)
+	for clip in Catalogue.clips_de_tir():
+		if not clip in clips:
+			clips.append(clip)
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
 	_lecteur.animation_finished.connect(_sur_animation_finie)
 	# La garde se tient : son clip tourne en boucle.
@@ -151,7 +155,10 @@ func lancer_case(index: int) -> bool:
 ## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
 ## est refusée.
 func lancer(id: String) -> bool:
-	var capacite := Catalogue.obtenir_capacite(id)
+	# Avec une arme à distance, la case [param id] tire ; la recharge reste celle
+	# de la case : changer d'arme ne la remet pas à zéro.
+	var capacite := Catalogue.capacite_selon_arme(id,
+		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
 	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
 			or Etourdissement.est_etourdi(_joueur):
 		return false
@@ -180,6 +187,11 @@ func lancer(id: String) -> bool:
 			_joueur.get_node("Ciblage").message(refus)
 			capacite_refusee.emit(capacite)
 			return false
+	var requises := int(capacite.get("charges_requises", 0))  # 0 : pas de charge
+	if _charges < requises:
+		_joueur.get_node("Ciblage").message("Pas chargé : %d / %d" % [_charges, requises])
+		capacite_refusee.emit(capacite)
+		return false
 	if capacite.get("incantation_s", 0.0) > 0.0 and not sans_recharge:
 		if capacite.get("annulee_en_bougeant", false) and _touche_de_deplacement():
 			return false
@@ -197,7 +209,7 @@ func lancer(id: String) -> bool:
 		return false
 	_viser(capacite, designee)
 	_jouer(capacite.get("animation", ""))
-	_partir(capacite)
+	_partir(capacite, id)
 	return true
 
 
@@ -292,8 +304,11 @@ func _viser(capacite: Dictionary, designee: Node3D) -> void:
 
 
 # La capacité part : recharge, puis effet après son délai.
-func _partir(capacite: Dictionary) -> void:
-	var id: String = capacite["id"]
+func _partir(capacite: Dictionary, case := "") -> void:
+	# Avec une arme à distance, la recharge reste celle de la case.
+	var id: String = case if case != "" else capacite["id"]
+	if int(capacite.get("charges_requises", 0)) > 0:
+		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = capacite
@@ -482,11 +497,16 @@ func _tirer() -> void:
 	var projectile := Projectile.new()
 	projectile.direction = direction
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
-	if _cible_designee and _en_cours.get("guide", false) and is_instance_valid(_cible):
+	# Un tir (angle_visee) suit aussi l'ennemi qu'il a visé de lui-même.
+	if (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) \
+			and is_instance_valid(_cible):
 		projectile.cible = _cible
 		# Assez long pour rattraper, à la limite de portée, une cible qui fuit.
 		projectile.distance_guidee = maxf(_joueur.get_node("Ciblage").reglages["distance_vol_guide"],
 			_en_cours["portee"] * 3.0)
+	projectile.acharnement = _en_cours.get("acharnement", 0.0)
+	if _en_cours.get("charge", false):
+		projectile.touche_ennemi.connect(func() -> void: _charges += 1)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if is_instance_valid(_cible):
@@ -649,7 +669,8 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
-	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0)):
+	# Au millimètre près : la limite de portée reste à portée.
+	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0) + 0.01):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
 
@@ -675,7 +696,11 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary, automatique := false) -> 
 		return _a_portee(ennemi, portee, capacite.get("hauteur_max", HAUTEUR_MELEE))
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee) and _en_vue(ennemi)
+	if capacite.has("angle_visee"):  # seulement devant le joueur
+		var vers := Vector3(but.x - depart.x, 0.0, but.z - depart.z).normalized()
+		if vers.dot(_devant()) < cos(deg_to_rad(capacite["angle_visee"])):
+			return false
+	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee + 0.01) and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:

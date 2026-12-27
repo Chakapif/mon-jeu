@@ -83,6 +83,43 @@ func _lancer() -> void:
 	await _images(2)
 	_verifier(_combat.lancer("coup_puissant"), "le coup automatique ne bloque pas un sort")
 
+	print("-- Avec un arc --")
+	var joueur := root.get_node("Joueur")
+	var arme_avant: String = joueur.personnage.equipement.obtenir("arme")
+	joueur.inventaire.ajouter("arc", 1)
+	joueur.equiper("arme", "arc")
+	bonus = _combat.bonus_degats
+	await _a_vue(8.0)
+	pv = _pv()
+	await _images(600)
+	var tires := pv - _pv()
+	_verifier(tires >= 9 * (50 + bonus) and tires <= 11 * (50 + bonus) and tires % (50 + bonus) == 0,
+		"tir simple à 8 m en 10 s : %d dégâts par flèches de %d" % [tires, 50 + bonus])
+	_verifier(await _sans_cible() == 0 and _pv() == _ennemi.personnage.obtenir_pv_max(),
+		"sans cible : aucune flèche")
+	await _a_vue(8.0)
+	await _images(60)
+	_auto()._attente = 0.0
+	pv = _pv()
+	await _images(2)  # le geste du tir simple est parti, pas encore la flèche
+	_auto()._attente = 30.0
+	_verifier(_combat.lancer("coup_puissant"), "la touche 1 donne le tir puissant")
+	await _images(90)
+	_verifier(pv - _pv() == 100 + bonus + 50 + bonus,
+		"tir puissant et la flèche partie avant lui : %d" % (pv - _pv()))
+	await _a_vue(8.0)
+	_auto()._attente = 30.0
+	_verifier(_combat.lancer("blocage") and _combat.bouclier_leve(), "la touche 2 reste le bouclier")
+	_auto()._attente = 0.0
+	pv = _pv()
+	await _images(90)
+	_verifier(pv == _pv(), "bouclier levé : aucune flèche")
+	await _images(60)
+	if arme_avant == "":
+		joueur.desequiper("arme")
+	else:
+		joueur.equiper("arme", arme_avant)
+
 	print("-- Niveau et mort --")
 	var perso: Personnage = root.get_node("Joueur").personnage
 	perso.gagner_niveaux(9)
@@ -110,6 +147,29 @@ func _face(ecart: float, viser := true) -> void:
 	if viser:
 		_ciblage.choisir(_ennemi)
 	_auto()._attente = 0.0
+
+
+# Comme _face, à un endroit dégagé : un arbre entre les deux arrête la flèche.
+func _a_vue(ecart: float) -> void:
+	await _face(ecart)
+	for i in 24:
+		if _combat._en_vue(_ennemi):
+			break
+		var lieu := PLAINE + Vector3(10.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 8.0) * (1 + i / 8)
+		await _placer_joueur(lieu)
+		_poser(_ennemi, _joueur.global_position + _joueur.devant() * ecart)
+		await _images(2)
+	_ciblage.choisir(_ennemi)
+	_auto()._attente = 0.0
+	print("     vue dégagée : ", _combat._en_vue(_ennemi), " depuis ", _joueur.global_position)
+
+
+func _sans_cible() -> int:
+	_ciblage.choisir(null)
+	_neuf()
+	_coups = 0
+	await _images(300)
+	return _coups
 
 
 func _compter(images: int, ecart: float, viser := true) -> int:

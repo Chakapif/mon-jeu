@@ -12,6 +12,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
 signal arrive(point: Vector3)
+## Émis quand ce qu'il touche est un ennemi.
+signal touche_ennemi
 
 ## Tir du joueur : décor, arbres et personnages.
 const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
@@ -22,6 +24,7 @@ var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
+var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
@@ -110,6 +113,10 @@ func _masque_en_vol() -> int:
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
+	if touche.has_method("subir_degats"):
+		touche_ennemi.emit()
+	if acharnement > 0.0 and touche.has_method("provoquer"):
+		touche.provoquer(acharnement)
 	Explosion.blesser(touche, degats)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):

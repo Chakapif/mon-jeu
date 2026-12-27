@@ -6,12 +6,16 @@ extends Node
 ## Cible hostile à portée d'épée et devant : un coup toutes les
 ## "auto_attaque_intervalle_s" secondes, sans touche ni mana. Il ne bloque aucune
 ## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
+## Avec un arc ou une arbalète, c'est le tir simple : mêmes dégâts et même
+## rythme, une flèche à la portée de l'arme (celle des tirs).
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
 const GESTE_DE := "coup_rapide"
+## Le tir simple reprend la flèche, la portée et le son de cette capacité.
+const TIR_DE := "tir_rapide"
 ## Demi-angle, devant le héros, où la cible doit se trouver.
 const DEMI_ANGLE := 90.0
 const DELAI_IMPACT := 0.2
@@ -48,10 +52,22 @@ func _physics_process(delta: float) -> void:
 	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
 			else Catalogue.reglage("auto_attaque_intervalle_s")
 	_impact = DELAI_IMPACT
-	_combat._jouer(Catalogue.obtenir_capacite(GESTE_DE).get("animation", ""), DUREE_GESTE)
+	var tir := _tir()
+	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
+		DUREE_GESTE)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
-		sons.jouer("auto_attaque", _joueur.global_position)
+		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
+
+
+# Ce que tire l'arme à distance en main ; vide avec une arme de mêlée.
+func _tir() -> Dictionary:
+	var arme: String = get_node("/root/Joueur").personnage.equipement.obtenir("arme")
+	var fiche := Catalogue.capacite_selon_arme("coup_rapide", arme)
+	if fiche.get("id") != TIR_DE:
+		return {}
+	return fiche.merged({"id": "auto_attaque", "charge": false,
+		"degats": int(Catalogue.reglage("auto_attaque_degats"))}, true)
 
 
 # Mort, étourdi, bouclier levé, vol plané, ou geste d'une capacité (dont
@@ -67,12 +83,15 @@ func _atteint(cible: Node3D) -> bool:
 	if cible == null or not cible.est_vivant() \
 			or cible.has_method("est_neutre") and cible.est_neutre():
 		return false
+	var tir := _tir()
 	var capacite := Catalogue.obtenir_capacite(PORTEE_DE)
 	var vers := cible.global_position - _joueur.global_position
 	vers.y = 0.0
 	# Sous les pieds ou sur la tête (vol), il n'y a pas de dos.
 	if vers.length() > 0.5 and vers.normalized().dot(_joueur.devant()) < cos(deg_to_rad(DEMI_ANGLE)):
 		return false
+	if not tir.is_empty():
+		return _combat._refus_de_visee(cible, tir) == ""
 	return _combat._a_portee(cible, capacite["portee"], capacite.get("hauteur_max", _combat.HAUTEUR_MELEE))
 
 
@@ -83,6 +102,22 @@ func _porter() -> void:
 	if not _combat.est_vivant() or Etourdissement.est_etourdi(_joueur) or _combat.incante() \
 			or _combat.has_method("bouclier_leve") and _combat.bouclier_leve() \
 			or not is_instance_valid(_cible) or not _atteint(_cible):
+		return
+	var tir := _tir()
+	if not tir.is_empty():
+		# La flèche part par le même chemin que les tirs, avec le niveau et le
+		# bonus d'arme. Une capacité lancée entre le geste et l'impact attend son
+		# propre effet : ce qu'elle a préparé est rendu tel quel.
+		var en_cours: Dictionary = _combat._en_cours
+		var visee: Node3D = _combat._cible
+		var designee: bool = _combat._cible_designee
+		_combat._en_cours = tir
+		_combat._cible = _cible
+		_combat._cible_designee = true
+		_combat._tirer()
+		_combat._en_cours = en_cours
+		_combat._cible = visee if is_instance_valid(visee) else null
+		_combat._cible_designee = designee
 		return
 	var degats: int = get_node("/root/Joueur").personnage.degats_au_niveau(
 		int(Catalogue.reglage("auto_attaque_degats"))) + _combat.bonus_degats
