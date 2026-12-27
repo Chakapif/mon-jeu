@@ -289,14 +289,19 @@ func _tester_vent() -> void:
 	var vol: Node3D = _joueur.get_node("VolPlane")
 	var vents := func() -> Array:
 		return vol.get_children().filter(func(n): return (n is AudioStreamPlayer3D
-			and not n.is_queued_for_deletion() and n.stream.resource_name.ends_with("vent_boucle.ogg")))
+			and not n.is_queued_for_deletion() and n.stream.resource_name == "vent_vol"))  # son factice
 	_verifier(vents.call().is_empty(), "à pied : pas de vent")
 	vol.vol_change.emit(true)
+	_verifier(vents.call().is_empty(), "carte de jeu : vent coupé (réglage à 0)")
+	vol.vol_change.emit(false)
+	Catalogue._reglages["vent_vol"] = 1.0  # comme sur la carte d'essai
+	vol.vol_change.emit(true)
 	var souffle: Array = vents.call()
-	_verifier(souffle.size() == 1 and souffle[0].playing and souffle[0].stream.loop, "en vol : le vent, en boucle")
+	_verifier(souffle.size() == 1 and souffle[0].playing and souffle[0].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "en vol : le vent, en boucle")
 	vol.vol_change.emit(false)
 	await process_frame
 	_verifier(vents.call().is_empty(), "vol fini : le vent cesse")
+	Catalogue._reglages["vent_vol"] = 0.0
 
 
 func _tester_capacites() -> void:

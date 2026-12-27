@@ -183,10 +183,12 @@ func _sur_capacite_refusee(_capacite: Dictionary) -> void:
 # --- Vol plané ---------------------------------------------------------------
 
 # Le vent souffle en boucle du décollage à la fin du vol.
+# Réglage "vent_vol" : 0 = aucun son (carte de jeu).
 func _sur_vol(en_vol: bool, vol: Node3D) -> void:
 	if is_instance_valid(_vent):
 		_vent.queue_free()
-	_vent = _sons.attacher("vent_vol", vol) if en_vol else null
+	_vent = _sons.attacher("vent_vol", vol) \
+			if en_vol and Catalogue.reglage("vent_vol") > 0.0 else null
 
 
 # --- Projectiles -------------------------------------------------------------
