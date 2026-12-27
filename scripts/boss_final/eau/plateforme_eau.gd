@@ -117,6 +117,9 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	_barre.definir(fiche["kraken"]["nom"], points_de_vie)
 	_barre.visible = true
 	kraken.cible.personnage.pv_change.connect(func(pv: int, _max: int) -> void: _barre.actualiser(pv))
+	punitions.commencee.connect(func(_joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
+		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
+	coups.pare.connect(func(_joueur: Node3D) -> void: _noter("étreinte parée"))
 	for joueur in joueurs:
 		_embarquer(joueur)
 	_commencer_phase()
@@ -267,8 +270,14 @@ func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	conduite.joueur.reset_physics_interpolation()
 
 
+## Une ligne dans le journal de partie : « [boss eau] phase 1 : oursin avalé (2 sur 3) ».
+func _noter(texte: String) -> void:
+	get_node("/root/Debug").noter("boss eau", "phase %d : %s" % [phase + 1, texte])
+
+
 # Une erreur qui ne coûte que du temps : l'esprit l'explique quand même.
-func _dire_sans_prix(erreur: String) -> void:
+func _dire_sans_prix(erreur: String, trace: String) -> void:
+	_noter(trace)
 	_rates[erreur] = _rates.get(erreur, 0) + 1
 	punitions.voix.dire("eau", erreur, _rates[erreur])
 
@@ -335,6 +344,7 @@ func _commencer_phase() -> void:
 			reseau.branches[i].reste = INF
 		_sillage_dans = float(reglage["memoire_s"]) + 1.0
 	_poser_les_oursins(reglage)
+	_noter("commence" + (", après un silence raté" if _reprise else ""))
 	phase_commencee.emit(phase)
 
 
@@ -514,13 +524,14 @@ func _sur_oursin_arrive(rang: int) -> void:
 	if etat != Etat.CONDUITE:
 		return
 	if not kraken.gueule_ouverte:
-		_dire_sans_prix("oursin_manque")
+		_dire_sans_prix("oursin_manque", "oursin perdu, gueule fermée")
 		oursins.faire_revenir(rang, float(geste["oursins"]["retour_s"]))
 		return
 	avales += 1
 	if not _reprise:
 		kraken.perdre(float(fiche["vie"]["part_par_oursin"]))
 	kraken.avaler()
+	_noter("oursin avalé (%d sur %d)" % [avales, voulus])
 	oursin_avale.emit()
 	_regler_la_conduite()
 	if avales >= voulus:
@@ -576,15 +587,18 @@ func _sur_examen_fini(_reussi: bool) -> void:
 	kraken.se_taire(false)
 	kraken.crier()
 	_reprise = kraken.cible.personnage.obtenir_pv() > plancher()
+	var part := roundi(examen.avance() * 100.0)
 	if _reprise:
-		_dire_sans_prix("silence_rate")
+		_dire_sans_prix("silence_rate", "silence raté, %d %% du seuil" % part)
 	else:
+		_noter("silence réussi")
 		phase += 1
 	_commencer_phase()
 
 
 func _sur_mort() -> void:
 	etat = Etat.VAINCU
+	_noter("vaincu")
 	coups.tout_effacer()
 	kraken.mourir()
 	encre.noircir(0.0)
@@ -594,7 +608,9 @@ func _sur_mort() -> void:
 	autel = Autel.new()
 	autel.couleur = Color(ReglagesBossFinal.lire("ossature")["couleurs"][element])
 	autel.position = kraken.position
-	autel.touche.connect(func(_joueur: Node3D) -> void: autel_touche.emit(element))
+	autel.touche.connect(func(_joueur: Node3D) -> void:
+		_noter("autel touché")
+		autel_touche.emit(element))
 	add_child(autel)
 	autel.ouvrir()
 	miniboss_vaincu.emit()
