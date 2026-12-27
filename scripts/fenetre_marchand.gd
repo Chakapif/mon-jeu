@@ -62,6 +62,7 @@ func ouvrir(pnj: Node3D) -> void:
 	# Un nom d'objet long élargit une colonne : la fenêtre reste au milieu.
 	panneau.grow_horizontal = Control.GROW_DIRECTION_BOTH if rachat else Control.GROW_DIRECTION_END
 	panneau.visible = true
+	get_node("/root/Debug").noter("fenetre", "ouverte : marchand, %s" % titre.text)
 	_rafraichir()
 
 

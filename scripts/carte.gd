@@ -31,6 +31,7 @@ func ouvrir() -> void:
 		return
 	panneau.visible = true
 	vue.queue_redraw()
+	get_node("/root/Debug").noter("fenetre", "ouverte : carte")
 	ouverte.emit()
 
 

@@ -58,6 +58,7 @@ func ouvrir() -> void:
 	message.text = ""
 	_au_coffre = _coffre.vers_dictionnaire()
 	panneau.visible = true
+	get_node("/root/Debug").noter("fenetre", "ouverte : coffre personnel")
 	_rafraichir()
 	ouverture_change.emit(true)
 
