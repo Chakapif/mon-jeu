@@ -29,6 +29,8 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 - Se repérer avec la minimap (en haut à droite) et la grande carte.
 - Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
 
+La carte d'essai a en plus des îles volantes avec leur tremplin, un dragon dans le ciel, le boss Cethiel au bord du lac, la coupe du bois et des vagues de squelettes : la liste complète est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
+
 La suite est dans la [feuille de route](./ROADMAP.md), et les envies pas encore décidées dans les [idées](./IDEES.md).
 
 ## Commandes
@@ -58,6 +60,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
+| Entrée | ouvrir le terminal : `/aide`, `/vague 5`, `/vague stop`, `/print` (carte d'essai ; partout avec `-- --terminal`) |
 | F9 | couper ou remettre le son |
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.

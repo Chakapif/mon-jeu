@@ -42,6 +42,35 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 
 `accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) ou la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil.
 
+### Carte d'essai : ce qu'elle a en plus
+
+Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`.
+
+- Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel.
+- Combat : cinq capacités (`2` est libre), coup puissant sur `1`, boule de feu et foudre à 40 m avec incantation, 3000 de mana.
+- Cible : Tab, et clic gauche bref.
+- Mort du héros : une courte scène (chute, écran sombre, retour). Les squelettes abattus volent en morceaux.
+- Cethiel griffe au contact, en plus de son coup de pied, de son souffle et de sa charge (`boss_griffes.json`). Il reste au sol et se dégage seul s'il est coincé.
+- Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)).
+
+<!-- ctx-201 -->
+
+<!-- ctx-211 -->
+
+<!-- ctx-meteores -->
+
+<!-- ctx-214 -->
+
+<!-- ctx-souffle -->
+
+<!-- ctx-f1 -->
+
+<!-- ctx-animations -->
+
+<!-- ctx-impact -->
+
+<!-- ctx-cascades -->
+
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
 Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les décors et forêts, `Hud`, `Minimap`, `Carte`, `Dialogue`, `Pnjs` (Maëlle), `Ennemis` (les quatre squelettes de la porte) et `BulleEnnemis`.

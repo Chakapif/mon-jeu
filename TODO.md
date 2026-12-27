@@ -13,7 +13,11 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
 - [ ] Carte d'essai : 3000 de mana et sa remontée, trop ou pas assez ? (#7)
 - [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
-- [ ] Carte d'essai : vagues (`/vague`, avec `--terminal`), difficulté et fluidité
+- [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité
+- [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
+- [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
+- [ ] Carte d'essai : Cethiel (griffes, étourdissement, reste-t-il au sol sans se coincer ?)
+- [ ] Qualité des objets sur le profil et dans le sac : lisible ?
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
@@ -23,6 +27,40 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Squelettes : plus de demi-tour en pente ni de blocage contre un tronc (issue #70)
 - [ ] Fluidité : nombre d'images par seconde sur la machine de jeu
 - [ ] Gorge de la rivière adoucie (issue #34)
+
+### Arrivés ensuite
+
+<!-- todo-208 -->
+
+<!-- todo-210 -->
+
+<!-- todo-206 -->
+
+<!-- todo-201 -->
+
+<!-- todo-211 -->
+
+<!-- todo-meteores -->
+
+<!-- todo-214 -->
+
+<!-- todo-souffle -->
+
+<!-- todo-barre -->
+
+<!-- todo-rachat -->
+
+<!-- todo-obstacles -->
+
+<!-- todo-cascades -->
+
+<!-- todo-f1 -->
+
+<!-- todo-animations -->
+
+<!-- todo-impact -->
+
+<!-- todo-arc -->
 
 ## Carte de jeu (Chakapif)
 

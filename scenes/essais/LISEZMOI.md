@@ -55,6 +55,13 @@ Ajouter `"nom": false` à `data/systemes.json` et `"nom": true` à
 `Catalogue.systeme_actif("nom")`. **Passer au jeu** : `true` dans le commun, et
 enlever la ligne de `essai/`.
 
+## Ce qui est allumé sur la carte d'essai seulement
+
+La liste à jour est `scripts/bdd/data/essai/systemes.json` : `bois`,
+`clic_gauche_cible`, `terminal`, `vagues`, `ciblage_tab`, `mort_animee`,
+`eclats_os`. Les réglages différents (vitesse, mana, sorts, squelettes
+déplacés) sont dans les autres fichiers de `scripts/bdd/data/essai/`.
+
 ## Faire passer un essai posé dans la carte de jeu
 
 Seulement avec l'accord du game designer : poser la même scène dans
