@@ -34,7 +34,7 @@ func _ready() -> void:
 	_raccorder_boutique()
 	var butin := ButinJoueur.new()
 	add_child(butin)
-	butin.configurer($Player, $Hud, get_node_or_null("Dialogue"))
+	butin.configurer($Player, $Hud)
 	get_node("/root/Sauvegarde").suivre($Player)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))

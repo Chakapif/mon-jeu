@@ -1,0 +1,9 @@
+Dragon 3D de Drummyfish, d'apres le dragon 2D anime de Cethiel
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+Page : https://opengameart.org/content/cethiels-dragon-3d (consultee le 2026-12-27)
+Archive : dragon_oga.zip
+
+`boss.glb` est fabrique a partir des fichiers Collada de l'archive par
+outils/dragons/convertir_boss.py : animations reunies et renommees, modele
+tourne et mis a l'echelle, attaques du boss ajoutees.

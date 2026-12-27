@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://bki8v1xy2j8f1" path="res://scenes/main.tscn" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/essais/iles_volantes.tscn" id="essai_iles"]
+[ext_resource type="PackedScene" path="res://scenes/essais/dragon_volant.tscn" id="essai_dragon_volant"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -9,3 +10,5 @@ carte = "essai"
 [node name="Essais" type="Node3D" parent="."]
 
 [node name="IlesVolantes" parent="Essais" instance=ExtResource("essai_iles")]
+
+[node name="DragonVolant" parent="Essais" instance=ExtResource("essai_dragon_volant")]
