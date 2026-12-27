@@ -12,8 +12,14 @@ extends RefCounted
 ## « Moyen » : la part « part_reelle » de ce que donnerait la barre enchaînée
 ## sans faute, mesurée dans les journaux (bdd/data/vie_selon_niveau.json). Les
 ## explosions et la mana ne comptent pas.
+##
+## L'auto-attaque du joueur (capacité « auto_attaque ») s'ajoute à la barre quand
+## son système est allumé : elle porte en même temps que les capacités, mais
+## s'arrête pendant les incantations.
 
 const CHEMIN := "res://scripts/bdd/data/vie_selon_niveau.json"
+const AUTO := "auto_attaque"
+const SYSTEME_AUTO := "auto_attaque_joueur"
 
 
 static func reglage(nom: String) -> float:
@@ -23,12 +29,17 @@ static func reglage(nom: String) -> float:
 ## Points de vie qu'un joueur moyen retire en [param duree] secondes.
 ## [param joueur] : le corps du joueur (il porte CombatJoueur).
 static func vie_pour(joueur: Node, duree: float) -> int:
+	return maxi(roundi(reglage("part_reelle") * maximum_pour(joueur, duree)), 1)
+
+
+## La même chose pour un joueur qui ne rate rien.
+static func maximum_pour(joueur: Node, duree: float) -> float:
 	var combat := joueur.get_node("CombatJoueur")
 	var personnage = joueur.get_node("/root/Joueur").personnage
 	var fiches: Array = []
 	for id in personnage.sorts.obtenir_barre():
 		var fiche: Dictionary = Catalogue.obtenir_capacite(id)
-		if not fiche.has("degats"):
+		if id == AUTO or not fiche.has("degats"):
 			continue
 		var copie := fiche.duplicate()
 		# Le multiplicateur de niveau quand le personnage en a un ; l'arme ensuite.
@@ -36,12 +47,31 @@ static func vie_pour(joueur: Node, duree: float) -> int:
 			copie["degats"] = personnage.degats_au_niveau(int(fiche["degats"]))
 		copie["degats"] += combat.bonus_degats
 		fiches.append(copie)
-	return maxi(roundi(reglage("part_reelle") * enchainer(fiches, duree)), 1)
+	var compte := {}
+	var total := enchainer(fiches, duree, compte)
+	if Catalogue.systeme_actif(SYSTEME_AUTO):
+		var auto: Dictionary = Catalogue.obtenir_capacite(AUTO)
+		if auto.has("degats"):
+			var degats := int(auto["degats"])
+			if personnage.has_method("degats_au_niveau"):
+				degats = personnage.degats_au_niveau(degats)
+			total += auto_attaques(degats + combat.bonus_degats,
+					float(auto.get("delai_recharge", 0.0)),
+					duree - compte.get("incantation_s", 0.0))
+	return total
+
+
+## Dégâts de l'auto-attaque pendant [param duree] secondes au contact.
+static func auto_attaques(degats: int, intervalle: float, duree: float) -> float:
+	if intervalle <= 0.0:
+		return 0.0
+	return degats * floorf(duree / intervalle + 0.001)
 
 
 ## Dégâts de [param fiches] enchaînées pendant [param duree] secondes : à chaque
-## fois la capacité prête qui rend le plus par seconde de geste.
-static func enchainer(fiches: Array, duree: float) -> float:
+## fois la capacité prête qui rend le plus par seconde de geste. [param compte]
+## reçoit le temps passé à incanter ("incantation_s").
+static func enchainer(fiches: Array, duree: float, compte := {}) -> float:
 	var pret := {}
 	var temps := 0.0
 	var total := 0.0
@@ -58,6 +88,8 @@ static func enchainer(fiches: Array, duree: float) -> float:
 			temps += 0.05
 			continue
 		total += choix["degats"]
+		compte["incantation_s"] = compte.get("incantation_s", 0.0) \
+				+ float(choix.get("incantation_s", 0.0))
 		pret[choix["id"]] = temps + float(choix.get("delai_recharge", 0.0))
 		temps += maxf(float(choix.get("duree_action", 0.0))
 				+ float(choix.get("incantation_s", 0.0)), 0.1)
