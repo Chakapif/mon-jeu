@@ -79,7 +79,7 @@ func _tester_carte_de_jeu() -> void:
 func _tester_formule() -> void:
 	print("\n-- Niveau d'un objet --")
 	var degats := func(cle: String) -> int: return Catalogue.obtenir_objet(cle)["degats"]
-	var armes := Catalogue.filtrer_objets(func(o): return o["emplacement"] == "arme")
+	var armes := Catalogue.filtrer_objets(func(o): return o["emplacement"] == "arme" and o["type"] != "outil")
 	_verifier(armes.size() >= 6 and armes.all(func(o): return o["degats"] == 10)
 		and Catalogue.obtenir_objet("bouclier_rond")["armure"] == Catalogue.obtenir_objet("ecu")["armure"],
 		"à rareté et niveau égaux, %d armes et 2 boucliers se valent" % armes.size())
@@ -104,7 +104,7 @@ func _tester_toujours_mieux() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var joueur := Joueur.new()
-	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "")
+	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "" and o["type"] != "outil")
 	var meilleurs := {}
 	var fautes := []
 	var trop_haut := []
@@ -130,6 +130,7 @@ func _tester_toujours_mieux() -> void:
 	_verifier(trop_haut.is_empty(), "jamais un niveau de trop %s" % [trop_haut.slice(0, 5)])
 	_verifier(joueur.personnage.obtenir_niveau() == 60 and plus_haut > 60, "au niveau 60 aussi (objet le plus haut : niveau %d)" % plus_haut)
 	_verifier(Butin.creer_objet(joueur, "hache_bucheron") == "hache_bucheron" and Butin.creer_objet(joueur, "buche") == "buche"
+		and Butin.creer_objet(joueur, "longue_vue") == "longue_vue"
 		and Butin.creer_objet(joueur, "potion_vie") == "potion_vie", "outil, bûche et potion : pas de niveau")
 	joueur.free()
 

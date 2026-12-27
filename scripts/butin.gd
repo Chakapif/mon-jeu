@@ -67,10 +67,11 @@ static func force(cle_objet: String) -> int:
 ## (l'autoload Joueur). Renvoie sa clé, à donner à inventaire.ramasser().
 ## La rareté est gardée ; le niveau est celui du joueur, monté juste assez pour
 ## battre ce qu'il a de mieux, porté ou dans le sac, au même emplacement.
-## Système "butin_a_niveau" éteint, ou objet qui ne s'équipe pas : sans niveau.
+## Système "butin_a_niveau" éteint, outil, ou objet qui ne s'équipe pas : sans niveau.
 static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
-	var emplacement := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
-	if emplacement == "" or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+	var objet := Catalogue.obtenir_objet(id)
+	var emplacement := str(objet.get("emplacement", ""))
+	if emplacement == "" or objet["type"] == "outil" or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return cle(id, rarete)
 	return cle(id, rarete, niveau_pour_battre(id, rarete,
 		joueur.meilleure_force(emplacement), joueur.personnage.obtenir_niveau()))
