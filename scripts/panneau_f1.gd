@@ -1,0 +1,336 @@
+extends CanvasLayer
+## =============================================================================
+## panneau_f1.gd — F1 : les outils pour essayer sans avoir à jouer des heures
+## =============================================================================
+## Posé sur la carte d'essai (scenes/essais/outils.tscn) : la carte de jeu n'a pas
+## d'interrupteurs. Il ne fait qu'appeler
+## le jeu : niveaux, pièces, objets, squelettes, lieux, et l'interrupteur de
+## chaque système et de chaque réglage qui diffère de la carte de jeu.
+## Les lieux sont dans bdd/data/lieux.json.
+
+const LIEUX := "res://scripts/bdd/data/lieux.json"
+const ENNEMI := "res://scenes/ennemi.tscn"
+const GROUPE := &"fenetres_ouvertes"
+const PIECES := 10000
+const QUETE_REPUTATION := "essai_reputation"
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+# Ce système-là passe par la sauvegarde, qui met la partie à l'abri.
+const TOUT_PERDU := "tout_perdu_a_la_mort"
+const DUREE_ANNONCE := 6.0
+
+static var _annonce := ""  # à dire une fois la carte rechargée
+
+var _fenetre: CenterContainer
+var _colonne: VBoxContainer
+var _reglages: VBoxContainer
+var _effacement_demande := false
+
+@onready var _joueur: Node = get_node("/root/Joueur")
+
+
+func _ready() -> void:
+	layer = 41
+	_fenetre = CenterContainer.new()
+	_fenetre.name = "PanneauF1"
+	_fenetre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fenetre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fenetre.visible = false
+	add_child(_fenetre)
+	var cadre := PanelContainer.new()
+	_fenetre.add_child(cadre)
+	var defilement := ScrollContainer.new()
+	defilement.custom_minimum_size = Vector2(620, 520)
+	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cadre.add_child(defilement)
+	_colonne = VBoxContainer.new()
+	_colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defilement.add_child(_colonne)
+
+	var perso := _rangee("Personnage")
+	_bouton(perso, "Niveau1", "+1 niveau", niveaux.bind(1))
+	_bouton(perso, "Niveau10", "+10 niveaux", niveaux.bind(10))
+	_bouton(perso, "Pleins", "Vie et mana pleins", pleins)
+	_bouton(perso, "Pieces", "+ 1 pièce d'or", pieces)
+	_bouton(perso, "Reputation", "+1 réputation", reputation)
+	_case(perso, "Invincible", "Invincible", invincible)
+	_case(perso, "SansAttente", "Sorts sans attente", sans_attente)
+	var objets := _rangee("Un objet au hasard")
+	for rarete in Catalogue.lister_raretes():
+		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
+	var squelettes := _rangee("Appeler un squelette")
+	for pnj in Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
+			return p["famille"] == "squelette" and not p["essai"]):
+		_bouton(squelettes, "Appeler_" + pnj["id"], pnj["nom"], appeler.bind(pnj["id"]))
+	var lieux := _rangee("Aller à")
+	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
+	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
+
+	_reglages = VBoxContainer.new()
+	_colonne.add_child(_reglages)
+	_remplir_reglages()
+	var fin := _rangee("Recommencer")
+	_bouton(fin, "Zero", "Tout remettre à zéro", tout_effacer)
+	Commandes.ajouter("systeme", "liste les systèmes ; « nom oui » ou « nom non » en allume ou éteint un",
+		commande_systeme)
+	_dire_l_annonce()
+
+
+func _rangee(titre: String, parent: Control = null) -> HFlowContainer:
+	var dans: Control = _colonne if parent == null else parent
+	var label := Label.new()
+	label.text = titre
+	label.add_theme_font_size_override("font_size", 16)
+	dans.add_child(label)
+	var rangee := HFlowContainer.new()
+	dans.add_child(rangee)
+	return rangee
+
+
+func _bouton(parent: Control, nom: String, texte: String, action: Callable) -> Button:
+	var bouton := Button.new()
+	bouton.name = nom
+	bouton.text = texte
+	bouton.focus_mode = Control.FOCUS_NONE
+	bouton.pressed.connect(action)
+	parent.add_child(bouton)
+	return bouton
+
+
+func _case(parent: Control, nom: String, texte: String, action: Callable, cochee := false) -> CheckBox:
+	var coche := CheckBox.new()
+	coche.name = nom
+	coche.text = texte
+	coche.button_pressed = cochee
+	coche.focus_mode = Control.FOCUS_NONE
+	coche.toggled.connect(action)
+	parent.add_child(coche)
+	return coche
+
+
+# Reconstruit à chaque changement : les cases disent l'état réel.
+func _remplir_reglages() -> void:
+	for enfant in _reglages.get_children():
+		_reglages.remove_child(enfant)
+		enfant.queue_free()
+	var systemes := _rangee("Systèmes (la carte se recharge, ta partie est gardée)", _reglages)
+	for nom in Catalogue.lister_systemes():
+		_case(systemes, "Systeme_" + nom, "système « %s »" % nom,
+			func(actif: bool) -> void: regler_systeme(nom, actif), systeme_allume(nom))
+	var rangee := _rangee("Réglages : coché = valeur de la carte d'essai (la carte se recharge aussi)", _reglages)
+	for difference in Catalogue.lister_differences():
+		_case(rangee, "Reglage_" + String(difference["cle"]).replace(".", "_"), difference["cle"],
+			appliquer_difference.bind(difference["fichier"], difference["cle"]),
+			not Catalogue.est_ecarte(difference["fichier"], difference["cle"]))
+	_bouton(rangee, "CommeLeJeu", "Comme sur la carte de jeu", comme_le_jeu)
+	_bouton(rangee, "CommeLEssai", "Comme sur la carte d'essai", comme_l_essai)
+
+
+func systeme_allume(nom: String) -> bool:
+	if nom == TOUT_PERDU:
+		return get_node("/root/Sauvegarde").tout_perdu()
+	return Catalogue.systeme_actif(nom)
+
+
+## La seule fonction qui allume ou éteint un système : F1 et /systeme.
+func regler_systeme(nom: String, actif: bool) -> String:
+	if not Catalogue.lister_systemes().has(nom):
+		return "Système inconnu : %s (/systeme les liste)" % nom
+	var dit := "Système « %s » %s" % [nom, "allumé" if actif else "éteint"]
+	if actif == systeme_allume(nom):
+		return dit + " : rien à changer."
+	if nom == TOUT_PERDU:
+		var sauvegarde: Node = get_node("/root/Sauvegarde")
+		_annonce = dit + "."
+		sauvegarde.essayer_tout_perdu(actif)
+		if sauvegarde.tout_perdu() != actif:
+			_annonce = ""
+			return "Impossible : la partie n'a pas pu être mise à l'abri."
+		if actif:  # pas de rechargement dans ce sens
+			_annonce = ""
+			_remplir_reglages()
+			return dit + " : ta partie d'avant est à l'abri."
+		return dit + " : ta partie d'avant revient, la carte se recharge."
+	Catalogue.forcer_systeme(nom, actif)
+	return _appliquer(dit)
+
+
+## « /systeme », « /systeme nom oui », « /systeme nom non ».
+func commande_systeme(arguments: PackedStringArray) -> String:
+	if arguments.is_empty():
+		return "\n".join(Catalogue.lister_systemes().map(
+			func(nom: String) -> String: return "%s : %s" % [nom, "oui" if systeme_allume(nom) else "non"]))
+	if arguments.size() != 2 or arguments[1].to_lower() not in ["oui", "non"]:
+		return "Usage : /systeme, ou /systeme nom oui, ou /systeme nom non."
+	return regler_systeme(arguments[0].to_lower(), arguments[1].to_lower() == "oui")
+
+
+# Recharge la carte pour que le choix vaille partout, et le dit.
+func _appliquer(dit: String) -> String:
+	_joueur.relire_donnees()
+	_annonce = dit + " : carte rechargée, ta partie est gardée."
+	if not get_node("/root/Sauvegarde").recharger_carte():
+		_annonce = ""
+		_remplir_reglages()
+		return dit + ". Partie non écrite : reviens à l'accueil puis rouvre la carte."
+	return dit + " : la carte se recharge, ta partie est gardée."
+
+
+func _dire_l_annonce() -> void:
+	if _annonce.is_empty():
+		return
+	var label := Label.new()
+	label.name = "Annonce"
+	label.text = _annonce
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	label.offset_top = 90
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	add_child(label)
+	_annonce = ""
+	# Relié au nœud lui-même : la liaison tombe avec lui.
+	get_tree().create_timer(DUREE_ANNONCE).timeout.connect(label.queue_free)
+
+
+func appliquer_difference(actif: bool, fichier: String, cle: String) -> void:
+	Catalogue.ecarter(fichier, cle, not actif)
+	_appliquer("Réglage « %s » : valeur de la carte %s" % [cle, "d'essai" if actif else "de jeu"])
+
+
+func comme_le_jeu() -> void:
+	Catalogue.comme_les_donnees_communes()
+	Catalogue.forcer_systeme("terminal", true)  # outil d'essai, pas une règle du jeu
+	_appliquer("Comme sur la carte de jeu")
+
+
+func comme_l_essai() -> void:
+	Catalogue.revenir_aux_differences()
+	_appliquer("Comme sur la carte d'essai")
+
+
+func niveaux(nombre: int) -> void:
+	_joueur.personnage.gagner_niveaux(nombre)
+
+
+func pleins() -> void:
+	_joueur.personnage.restaurer_tout()
+
+
+func pieces() -> void:
+	_joueur.inventaire.gagner_pieces(PIECES)
+
+
+func reputation() -> void:
+	var quete: EtatQuete = _joueur.quetes.obtenir_quete(QUETE_REPUTATION)
+	if quete == null:
+		quete = _joueur.quetes.enregistrer_quete(QUETE_REPUTATION)
+	quete.fois_rendue += 1
+	_joueur.quetes.change.emit()
+
+
+func objet(rarete: String) -> void:
+	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
+	if not choix.is_empty():
+		_joueur.inventaire.ajouter("%s:%s" % [choix.pick_random()["id"], rarete])
+
+
+func invincible(actif: bool) -> void:
+	_corps().get_node("StatsVitales").invincible = actif
+
+
+func sans_attente(actif: bool) -> void:
+	_corps().get_node("CombatJoueur").sans_recharge = actif
+
+
+## Devant le joueur ; il ne réapparaît pas.
+func appeler(id_pnj: String) -> Node3D:
+	var ennemi: Node3D = (load(ENNEMI) as PackedScene).instantiate()
+	ennemi.id_pnj = id_pnj
+	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
+	var corps := _corps()
+	var devant: Vector3 = -corps.get_node("Knight").global_basis.z
+	var point := corps.global_position - devant.normalized() * 8.0
+	get_tree().current_scene.add_child(ennemi)
+	ennemi.global_position = _au_sol(Vector2(point.x, point.z), point)
+	ennemi.poste = ennemi.global_position
+	return ennemi
+
+
+func aller(lieu: Vector2) -> void:
+	_poser(_au_sol(lieu, Vector3(lieu.x, 1.0, lieu.y)))
+
+
+func aller_au_sommet() -> void:
+	var haut := Vector3(0.0, -INF, 0.0)
+	for i in range(-48, 49):
+		for j in range(-48, 49):
+			var point := _toucher(Vector2(i * 5.0, j * 5.0))
+			if point.get("terrain", false) and point["position"].y > haut.y:
+				haut = point["position"]
+	if haut.y > -INF:
+		_poser(haut + Vector3.UP * 0.5)
+
+
+func tout_effacer() -> void:
+	var bouton: Button = _colonne.find_child("Zero", true, false)
+	if not _effacement_demande:
+		_effacement_demande = true
+		bouton.text = "Vraiment tout effacer ? (cliquer encore)"
+		return
+	_effacement_demande = false
+	bouton.text = "Tout remettre à zéro"
+	_joueur.reinitialiser()
+	_poser(get_tree().current_scene.get_node("SpawnPoint").global_position)
+
+
+func _corps() -> CharacterBody3D:
+	return get_tree().get_first_node_in_group("joueur") as CharacterBody3D
+
+
+func _poser(point: Vector3) -> void:
+	var corps := _corps()
+	corps.global_position = point
+	corps.velocity = Vector3.ZERO
+	if est_ouvert():
+		basculer()
+
+
+# Le premier obstacle en tombant du ciel : {position, terrain}, ou {}.
+func _toucher(lieu: Vector2) -> Dictionary:
+	var rayon := PhysicsRayQueryParameters3D.create(
+		Vector3(lieu.x, 200.0, lieu.y), Vector3(lieu.x, -20.0, lieu.y), 1)
+	var touche := _corps().get_world_3d().direct_space_state.intersect_ray(rayon)
+	if touche.is_empty():
+		return {}
+	var noeud: Node = touche["collider"]
+	while noeud != null and noeud.name != "Terrain":
+		noeud = noeud.get_parent()
+	return {"position": touche["position"], "terrain": noeud != null}
+
+
+func _au_sol(lieu: Vector2, sinon: Vector3) -> Vector3:
+	var touche := _toucher(lieu)
+	return touche["position"] + Vector3.UP * 0.5 if not touche.is_empty() else sinon
+
+
+func est_ouvert() -> bool:
+	return _fenetre.visible
+
+
+func basculer() -> void:
+	_fenetre.visible = not _fenetre.visible
+	if _fenetre.visible:
+		add_to_group(GROUPE)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		remove_from_group(GROUPE)
+
+
+func _input(evenement: InputEvent) -> void:
+	var touche := evenement as InputEventKey
+	var f1 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F1
+	if f1 or (est_ouvert() and evenement.is_action_pressed("pause")):
+		basculer()
+		get_viewport().set_input_as_handled()

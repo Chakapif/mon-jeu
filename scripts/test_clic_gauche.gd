@@ -46,6 +46,8 @@ func _charger(chemin: String) -> Node3D:
 	_ciblage = _joueur.get_node("Ciblage")
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
+	for coffre in get_nodes_in_group("coffres"):  # l'un d'eux est sur PLAINE
+		coffre.queue_free()
 	_joueur.global_position = PLAINE + Vector3(0, 0.1, 0)
 	_joueur.reset_physics_interpolation()
 	await _images(30)

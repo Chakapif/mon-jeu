@@ -1,6 +1,8 @@
 [
-	{ "id": "mj", "mana": 3000,
-	  "capacites": ["coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
-	  "barre": ["coup_puissant", "", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+	{ "id": "mj", "points_de_vie": 1000,
+		"gain_pv_par_niveau": 100, "gain_mana_par_niveau": 100,
+		"gain_degats_par_niveau": 0.1,
+	  "capacites": ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+	  "barre": ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
 	  "remplacements": { "coup_rapide": "coup_puissant" } }
 ]

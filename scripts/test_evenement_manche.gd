@@ -292,11 +292,9 @@ func _tout() -> void:
 			await physics_frame
 	carte.get_node("Volant").mort.emit()
 	ev._sur_atterrissage()
-	_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "combat" and not ev._en_cours),
-		"dragon mort en vol : un dernier boss")
-	_verifier(int(ev.memoire.etat.get("etape", 0)) == 2, "pas encore gagné")
-	carte.get_node("Boss").mort.emit()
-	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "manche 10 gagnée")
+	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3),
+		"dragon mort en vol : victoire à l'atterrissage, manche 10 gagnée")
+	_verifier(int(ev.memoire.etat.get("releves", 0)) == 2, "sans dernière résurrection")
 	_verifier(not vagues.retenue, "gagnée : la manche peut finir")
 	personnage.modifier_pv(-10000)
 	await _fin_de_la_mort()
@@ -441,7 +439,11 @@ func _vrais_acteurs() -> void:
 		boss.subir_degats(100000)
 		_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "montee"), "tour %d : boss tué" % tour)
 		if tour == 2:
+			# Le dragon vert est mort en vol : on gagne en se posant, sans dernier boss.
 			ev._acteur("dragon_volant").get_node("Attaques").dragon_mort.emit()
+			ev._sur_atterrissage()
+			_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "vrais acteurs : victoire")
+			break
 		ev._sur_atterrissage()
 		_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "combat" and not ev._en_cours, 3000),
 			"tour %d : boss relevé" % tour)
@@ -450,8 +452,6 @@ func _vrais_acteurs() -> void:
 		for i in 200:
 			personnage.invulnerable = true
 			await physics_frame
-	ev._corps_du_boss().subir_degats(100000)
-	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "vrais acteurs : victoire")
 	_immortel = false
 	personnage.invulnerable = false
 	personnage.modifier_pv(-100000)

@@ -48,6 +48,7 @@ const Reapparition := preload("res://scripts/reapparition.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
@@ -60,6 +61,9 @@ const ECART_VOISINS := 1.0
 const ALLURE_COURSE := 3.5
 const ALLURE_RECUL := 2.1
 const CADENCE_MAX := 2.0
+const CHEMIN_ANIMATIONS := "res://scripts/bdd/data/animations.json"
+
+static var _reglages_animation := {}
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
@@ -83,22 +87,24 @@ var _en_sursis := false
 var attaque: Dictionary         # tir : voir pnjs.json ; vide au corps à corps
 var distance_min: float         # un tireur recule quand le joueur est plus près
 var gravite: float = 18.0
+var anim_recul := ""            # tireurs seulement
+var _recul_a_l_envers := false
 ## Rayon du corps au-delà de la taille d'un humain (boss) : portées des sorts
 ## et zones se comptent depuis son bord.
 var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
-const TAILLE_SIGNE := 64
-const TAILLE_SIGNE_PROCHE := 104
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
 
 ## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
 var hauteur_abandon := 0.0
+var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
 
 var etat: Etat = Etat.REPOS
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
+var _acharne := 0.0      # secondes sans abandon, après un tir reçu
 
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
@@ -124,6 +130,7 @@ func _ready() -> void:
 	add_to_group("ennemis")
 	super()
 	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
+	degagement_escalier = Catalogue.reglage("degagement_escalier")
 	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
 	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
 		if autre != self and autre is PhysicsBody3D:
@@ -149,8 +156,63 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+	_choisir_la_course()
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)
+
+
+# La course la mieux accordée à la vitesse réelle de ce squelette.
+func _choisir_la_course() -> void:
+	var variete := _variete()
+	if not variete.is_empty():
+		anim_poursuite = AnimationChevalier.le_mieux_accorde(
+			variete["poursuite"], reglages_animation()["allures"], vitesse)
+
+
+static func reglages_animation() -> Dictionary:
+	if _reglages_animation.is_empty():
+		var donnees_lues = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_ANIMATIONS))
+		if typeof(donnees_lues) == TYPE_DICTIONARY:
+			_reglages_animation = donnees_lues
+	return _reglages_animation
+
+
+# Les squelettes seulement : un boss ou une créature neutre garde ses gestes.
+func _variete() -> Dictionary:
+	if donnees.get("attitude", "") != "hostile" \
+			or not Catalogue.systeme_actif("animations_vivantes"):
+		return {}
+	var reglages: Dictionary = reglages_animation().get("squelettes", {})
+	return reglages if reglages.get("actif", false) else {}
+
+
+# Les clips changent, pas les règles : dégâts, cadence et portée viennent du catalogue.
+func _varier_les_animations() -> void:
+	anim_recul = donnees["animations"].get("recul", "")
+	var variete := _variete()
+	if variete.is_empty():
+		return
+	anim_repos = (variete["repos"] as Array).pick_random()
+	if anim_recul != "":
+		anim_recul = variete["recul_a_l_envers"]
+		_recul_a_l_envers = true
+
+
+func _clips_en_plus() -> Array:
+	var variete := _variete()
+	if variete.is_empty():
+		return []
+	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"]
+	if anim_recul != "":
+		clips.append(anim_recul)
+	return clips
+
+
+func _boucles_en_plus() -> Array:
+	var variete := _variete()
+	if variete.is_empty():
+		return []
+	return variete["repos"] + variete["poursuite"] + [anim_recul]  # le recul boucle
 
 
 ## Change le poste : il y revient après une poursuite et y réapparaît.
@@ -163,19 +225,49 @@ func deplacer_poste(position_monde: Vector3) -> void:
 
 ## Course et recul suivent la vitesse ; les autres gestes gardent leur durée.
 func _jouer(nom: String, depuis_le_debut := false) -> void:
-	super(nom, depuis_le_debut)
+	var complet := bibliotheque_animations + "/" + nom
+	if not lecteur.has_animation(complet):
+		return
+	var variete := _variete()
+	var recule := nom == anim_recul and nom != "" and nom != anim_poursuite
+	# Sans « animations_vivantes », le geste se joue comme pour tout PNJ.
+	if variete.is_empty():
+		super(nom, depuis_le_debut)
+		_regler_la_cadence(nom, recule, variete)
+		return
+	var fondu := float(variete.get("fondu", -1.0))
+	var nouveau := lecteur.current_animation != complet
+	if depuis_le_debut:
+		lecteur.stop(true)  # la pose reste : le fondu part d'elle
+	# Appelé à chaque image : relancer le clip en cours empilerait un fondu de
+	# plus à chaque fois, tous calculés.
+	if nouveau or depuis_le_debut or not lecteur.is_playing():
+		# Le recul est la course jouée à l'envers.
+		if recule and _recul_a_l_envers:
+			lecteur.play(complet, fondu, -1.0, true)
+		else:
+			lecteur.play(complet, fondu)
+	# Des squelettes au repos qui respirent ensemble font automates.
+	if nouveau and nom == anim_repos and is_inside_tree():
+		lecteur.seek(randf() * lecteur.current_animation_length)
+	_regler_la_cadence(nom, recule, variete)
+
+
+func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 	var cadence := 1.0
 	if donnees["attitude"] == "hostile":
+		var allures: Dictionary = reglages_animation().get("allures", {}) if not variete.is_empty() else {}
 		if nom == anim_poursuite:
-			cadence = vitesse / ALLURE_COURSE
-		elif nom == donnees["animations"]["recul"]:
-			cadence = vitesse * 0.6 / ALLURE_RECUL
+			cadence = vitesse / float(allures.get(nom, ALLURE_COURSE))
+		elif recule:
+			cadence = vitesse * 0.6 / float(allures.get(nom, ALLURE_RECUL))
 	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
 	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
 
 
 func _physics_process(delta: float) -> void:
 	_recharge = maxf(_recharge - delta, 0.0)
+	_acharne = maxf(_acharne - delta, 0.0)
 
 	if is_on_floor():
 		velocity.y = 0.0
@@ -195,7 +287,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
-	if distance_abandon > 0.0 and du_poste > distance_abandon:
+	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
 		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
@@ -245,7 +337,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
-	elif etat == Etat.RETOUR:
+	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
 
 
@@ -253,6 +345,11 @@ func _physics_process(delta: float) -> void:
 ## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
 ## réglage "hauteur_abandon" de la carte.
 func _hors_d_atteinte() -> bool:
+	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
+	if degagement_escalier > 0.0:
+		var iles := get_tree().get_first_node_in_group("iles_volantes")
+		if iles != null and iles.porte(_joueur.global_position):
+			return true
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
@@ -292,6 +389,12 @@ func _s_ecarter(vers_joueur: Vector3) -> void:
 func _rentrer(delta: float, du_poste: float) -> void:
 	if du_poste <= RAYON_REPRISE:
 		_soigner()
+	var sortie := _sortie_de_l_escalier()
+	if sortie != Vector3.ZERO:
+		velocity.x = sortie.x * vitesse
+		velocity.z = sortie.z * vitesse
+		_regarder(sortie)
+		return
 	if du_poste > 0.5:
 		_avancer(delta, poste)
 		return
@@ -302,6 +405,15 @@ func _rentrer(delta: float, du_poste: float) -> void:
 func _soigner() -> void:
 	if personnage.obtenir_pv() < pv_max:
 		personnage.definir_pv(pv_max)
+
+
+# La carte des chemins ne connaît pas l'escalier : en rentrant, il en sort dans
+# son axe. Vector3.ZERO ailleurs.
+func _sortie_de_l_escalier() -> Vector3:
+	if degagement_escalier <= 0.0:
+		return Vector3.ZERO
+	var iles := get_tree().get_first_node_in_group("iles_volantes")
+	return iles.redescente(global_position) if iles != null else Vector3.ZERO
 
 
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.
@@ -394,8 +506,8 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		var recul := -Vector3(vers_joueur.x, 0.0, vers_joueur.z).normalized()
 		velocity.x = recul.x * vitesse * 0.6
 		velocity.z = recul.z * vitesse * 0.6
-		_jouer(donnees["animations"]["recul"])
-	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(donnees["animations"]["recul"]):
+		_jouer(anim_recul)
+	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_recul):
 		_jouer(anim_repos)
 
 
@@ -432,6 +544,8 @@ func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
 	personnage.modifier_pv(-montant)
+	# Différé : après la réaction ou la mort, que l'arrêt sur image doit figer.
+	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
 	if not personnage.est_vivant():
 		_mourir()
 		return
@@ -441,11 +555,22 @@ func subir_degats(montant: int) -> void:
 		return
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction
-	_jouer(anim_touche, true)
+	_jouer(_au_hasard("touches", anim_touche), true)
+
+
+## Appelé par un tir venu de loin, juste avant les dégâts : même en train de
+## rentrer, il se retourne et poursuit au lieu de se laisser tuer.
+func provoquer(duree: float) -> void:
+	if etat == Etat.MORT:
+		return
+	_acharne = duree
+	if etat == Etat.RETOUR:
+		_changer_etat(Etat.POURSUITE)
 
 
 ## Appelé à la mort du joueur : retour au poste.
 func oublier_joueur() -> void:
+	_acharne = 0.0
 	if etat != Etat.MORT and etat != Etat.REPOS:
 		_changer_etat(Etat.RETOUR)
 
@@ -466,7 +591,7 @@ func est_neutre() -> bool:
 
 func _mourir() -> void:
 	_changer_etat(Etat.MORT)
-	_jouer(anim_mort, true)
+	_jouer(_au_hasard("morts", anim_mort), true)
 	velocity = Vector3.ZERO
 	# Plus de physique, plus de collision : le corps reste là sans bloquer.
 	set_physics_process(false)
@@ -518,42 +643,14 @@ func _laisser_butin() -> void:
 	_marquer_butin(0.9)
 
 
-# Le signe au-dessus d'un corps qui porte quelque chose, avec son invite.
+# Le signe au-dessus d'un corps qui porte quelque chose (boss.gd choisit sa hauteur).
 func _marquer_butin(hauteur: float) -> void:
-	var signe := Label3D.new()
-	signe.name = "SigneButin"
-	signe.text = "✦"
-	signe.font_size = TAILLE_SIGNE
-	signe.pixel_size = 0.001
-	# Même taille à l'écran de près comme de loin, et visible à travers le décor.
-	signe.fixed_size = true
-	signe.no_depth_test = true
-	signe.outline_size = 16
-	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"]).lerp(Color(1.0, 0.85, 0.3), 0.4)
-	signe.position = Vector3(0.0, hauteur, 0.0)
-	add_child(signe)
-	var invite := Label3D.new()
-	invite.name = "Invite"
-	invite.text = "F : fouiller"
-	invite.font_size = 32
-	invite.outline_size = 8
-	invite.pixel_size = signe.pixel_size
-	invite.fixed_size = true
-	invite.no_depth_test = true
-	invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	invite.offset = Vector2(0.0, -64.0)
-	invite.visible = false
-	signe.add_child(invite)
+	SigneButin.poser(self, butin["rarete"], "F : fouiller", hauteur)
 
 
 ## Le signe grossit et dit quoi faire quand le joueur est à portée.
 func signaler_butin(a_portee: bool) -> void:
-	var signe := get_node_or_null("SigneButin") as Label3D
-	if signe == null:
-		return
-	signe.font_size = TAILLE_SIGNE_PROCHE if a_portee else TAILLE_SIGNE
-	signe.get_node("Invite").visible = a_portee
+	SigneButin.montrer_portee(self, a_portee)
 
 
 ## Vide le corps : il disparaît ensuite sans tarder.
@@ -562,9 +659,7 @@ func prendre_butin() -> void:
 		return
 	butin = {}
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
-	var signe := get_node_or_null("SigneButin")
-	if signe != null:
-		signe.queue_free()
+	SigneButin.retirer(self)
 	butin_pris.emit()
 
 
@@ -581,6 +676,11 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 			_jouer(anim_repos)  # en attaque : le coup remplace le repos
 		Etat.POURSUITE, Etat.RETOUR:
 			_jouer(anim_poursuite)
+
+
+func _au_hasard(liste: String, defaut: String) -> String:
+	var clips: Array = _variete().get(liste, [])
+	return clips.pick_random() if not clips.is_empty() else defaut
 
 
 func _joueur_vivant() -> bool:

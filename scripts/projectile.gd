@@ -12,6 +12,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
 signal arrive(point: Vector3)
+## Émis quand ce qu'il touche est un ennemi.
+signal touche_ennemi
 
 ## Tir du joueur : décor, arbres et personnages.
 const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
@@ -22,6 +24,7 @@ var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
+var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
@@ -40,6 +43,7 @@ var cible: Node3D
 var distance_guidee := 0.0  # vol maximal en suivant la cible
 
 var parcouru := 0.0
+var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
 
 
@@ -67,10 +71,17 @@ func _physics_process(delta: float) -> void:
 			direction = (but - global_position) / reste
 			_orienter()
 		limite = maxf(portee, distance_guidee)
-	var pas := clampf(vitesse * delta, 0.0, maxf(limite - parcouru, 0.0))
+	# Un tir guidé avance en plus de ce que sa cible a bougé : il la rattrape même
+	# si elle vole plus vite que lui.
+	var suivi := 0.0
+	if reste != INF:
+		var but_ici := cible.global_position + Explosion.HAUTEUR_CORPS
+		suivi = 0.0 if _but_vu == Vector3.INF else _but_vu.distance_to(but_ici)
+		_but_vu = but_ici
+	var pas := clampf(vitesse * delta + suivi, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
-		global_position, arrivee, masque, [tireur] + _traverses)
+		global_position, arrivee, _masque_en_vol(), [tireur] + _traverses)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
 		if is_instance_valid(cible) and touche.collider != cible \
@@ -92,8 +103,20 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+# Dragon toujours ciblable en vol (carte d'essai) : le sort le suit jusqu'au bout,
+# à travers le décor. La vue a été vérifiée au lancement, et il a bougé depuis.
+func _masque_en_vol() -> int:
+	if is_instance_valid(cible) and cible.has_method("suivi_en_vol") and cible.suivi_en_vol():
+		return masque & ~Calques.OBSTACLES
+	return masque
+
+
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
+	if touche.has_method("subir_degats"):
+		touche_ennemi.emit()
+	if acharnement > 0.0 and touche.has_method("provoquer"):
+		touche.provoquer(acharnement)
 	Explosion.blesser(touche, degats)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):

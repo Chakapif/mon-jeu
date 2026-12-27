@@ -50,6 +50,7 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
@@ -78,6 +79,7 @@ static var _quetes: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _charge: bool = false
 static var _butin: Dictionary = {}
+static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
@@ -85,6 +87,9 @@ static var _systemes: Dictionary = {}
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
+# Choix du panneau d'essai, oubliés quand on change de réglages.
+static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
+static var _forces := {}   # système -> allumé ou non
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
 static var _ids: Dictionary = {}      # table -> {id: true}
@@ -116,10 +121,12 @@ static func _assurer_chargement() -> void:
 	for r in _lire_json(CHEMIN_RARETES):
 		_raretes[r.id] = r
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
+	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
+	_systemes.merge(_forces, true)
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
 	_verifier_references()
@@ -157,8 +164,79 @@ static func choisir_reglages(nom: String) -> bool:
 	if nom == _surcouche:
 		return false
 	_surcouche = nom
+	_ecartes = {}
+	_forces = {}
 	_charge = false
 	return true
+
+
+## Les réglages qui diffèrent des données communes : [{fichier, cle}], "cle"
+## valant "id.champ" dans une liste.
+static func lister_differences() -> Array:
+	var resultat: Array = []
+	if _surcouche == "":
+		return resultat
+	var racine := (dossier if dossier != "" else CHEMIN_REGLAGES.get_base_dir()).path_join(_surcouche)
+	for fichier in DirAccess.get_files_at(racine):
+		# Les places d'ennemis sont écrites par un outil : pas un réglage à cocher.
+		if fichier.get_extension() != "json" or fichier == CHEMIN_SYSTEMES.get_file() \
+				or fichier == CHEMIN_DEPLACEMENTS.get_file():
+			continue
+		var lu = JSON.parse_string(FileAccess.get_file_as_string(racine.path_join(fichier)))
+		if lu is Dictionary:
+			for cle in lu:
+				if not String(cle).begins_with("_"):
+					resultat.append({"fichier": fichier, "cle": cle})
+		elif lu is Array:
+			for difference in lu:
+				for champ in difference:
+					if champ != "id" and not String(champ).begins_with("_"):
+						resultat.append({"fichier": fichier, "cle": "%s.%s" % [difference["id"], champ]})
+	return resultat
+
+
+## [param ecarte] : ce réglage reprend sa valeur commune.
+static func ecarter(fichier: String, cle: String, ecarte: bool) -> void:
+	if ecarte:
+		_ecartes["%s:%s" % [fichier, cle]] = true
+	else:
+		_ecartes.erase("%s:%s" % [fichier, cle])
+	recharger()
+
+
+static func est_ecarte(fichier: String, cle: String) -> bool:
+	return _ecartes.has("%s:%s" % [fichier, cle])
+
+
+static func lister_systemes() -> Array:
+	_assurer_chargement()
+	return _systemes.keys()
+
+
+static func forcer_systeme(nom: String, actif: bool) -> void:
+	_forces[nom] = actif
+	recharger()
+
+
+## Tout comme sur les données communes, systèmes compris.
+static func comme_les_donnees_communes() -> void:
+	_forces = {}
+	_ecartes = {}
+	var surcouche := _surcouche
+	_surcouche = ""
+	recharger()
+	var communs := _systemes.duplicate()
+	_surcouche = surcouche
+	_forces = communs
+	for difference in lister_differences():
+		_ecartes["%s:%s" % [difference["fichier"], difference["cle"]]] = true
+	recharger()
+
+
+static func revenir_aux_differences() -> void:
+	_forces = {}
+	_ecartes = {}
+	recharger()
 
 
 static func systeme_actif(nom: String) -> bool:
@@ -205,7 +283,19 @@ static func _differences(chemin: String, table: String):
 	if analyseur.parse(FileAccess.get_file_as_string(fichier)) != OK:
 		_noter(table, "%s/%s, ligne %d : écriture JSON incorrecte" % [_surcouche, chemin.get_file(), analyseur.get_error_line() + 1], true)
 		return null
-	return analyseur.data
+	var lu = analyseur.data
+	for marque in _ecartes:
+		var morceaux: PackedStringArray = String(marque).split(":")
+		if morceaux[0] != chemin.get_file():
+			continue
+		if lu is Dictionary:
+			lu.erase(morceaux[1])
+		elif lu is Array:
+			var cle := morceaux[1].split(".")
+			for difference in lu:
+				if difference is Dictionary and difference.get("id") == cle[0]:
+					difference.erase(cle[1])
+	return lu
 
 
 # Ajoute à une liste ses différences. Elles ne créent pas d'entrée.
@@ -252,7 +342,36 @@ static func obtenir_objet(id: String) -> Dictionary:
 	return objet
 
 
+## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
+## qui la "remplace" pour une arme à distance, sinon elle-même.
+static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
+	var capacite := obtenir_capacite(id)
+	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
+			or not systeme_actif("armes_a_distance"):
+		return capacite
+	for autre in lister_capacites():
+		if autre.get("remplace", "") == id:
+			var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
+			return autre if geste == "" else autre.merged({"animation": geste}, true)
+	return capacite
+
+
+## Les clips de tir propres à une arme : à charger avec ceux des capacités.
+static func clips_de_tir() -> Array:
+	var clips: Array = []
+	for objet in lister_objets():
+		var clip: String = objet["tenue"].get("tir", "")
+		if clip != "" and not clip in clips:
+			clips.append(clip)
+	return clips
+
+
 ## Réglages du butin et du sac (data/butin.json).
+static func reglages_coffres() -> Dictionary:
+	_assurer_chargement()
+	return _coffres
+
+
 static func reglages_butin() -> Dictionary:
 	_assurer_chargement()
 	return _butin
@@ -625,6 +744,12 @@ static func _charger_objets() -> Dictionary:
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
+			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
+			"main": o.get("main", "handslot.r"),  # os qui tient une arme
+			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
+			# {"repos", "haut": clips tenus, "tir": clip du tir, "deux_mains": pas de bouclier}
+			"tenue": o.get("tenue", {}),
+			"rotation_degres": o.get("rotation_degres", []),
 		}
 	return dict
 
@@ -682,6 +807,12 @@ static func _charger_classes() -> Dictionary:
 			# Nombre de cases de la barre d'action.
 			"emplacements_barre": int(c.get("emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)),
 		}
+		# Absents : les gains des paliers (niveaux.json) s'appliquent.
+		for champ in ["gain_pv_par_niveau", "gain_mana_par_niveau"]:
+			if c.has(champ):
+				dict[c.id][champ] = int(c[champ])
+		if c.has("gain_degats_par_niveau"):
+			dict[c.id]["gain_degats_par_niveau"] = float(c["gain_degats_par_niveau"])
 	return dict
 
 
@@ -692,7 +823,7 @@ static func _charger_capacites() -> Dictionary:
 		# combat_joueur.gd). Seuls les entiers sont recastés.
 		var entree: Dictionary = c.duplicate()
 		entree["cout_mana"] = int(c.cout_mana)
-		for champ in ["degats", "degats_explosion"]:
+		for champ in ["degats", "degats_explosion", "charges_requises"]:
 			if entree.has(champ):
 				entree[champ] = int(c[champ])
 		dict[c.id] = entree

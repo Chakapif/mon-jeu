@@ -12,8 +12,9 @@
 [ext_resource type="PackedScene" path="res://scenes/effets/montee_niveau.tscn" id="10_montee"]
 [ext_resource type="Script" path="res://scripts/fondu_arbres.gd" id="12_fondu"]
 [ext_resource type="Script" path="res://scripts/ciblage.gd" id="11_ciblage"]
-
+[ext_resource type="Script" path="res://scripts/animation_chevalier.gd" id="12_arbre"]
 [ext_resource type="Script" path="res://scripts/vol_plane.gd" id="12_vol"]
+[ext_resource type="Script" path="res://scripts/impact_joueur.gd" id="13_impact"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sgp6g"]
 radius = 0.35
@@ -79,5 +80,11 @@ script = ExtResource("12_fondu")
 [node name="Ciblage" type="Node" parent="."]
 script = ExtResource("11_ciblage")
 
+[node name="ArbreAnimation" type="AnimationTree" parent="."]
+script = ExtResource("12_arbre")
+
 [node name="VolPlane" type="Node3D" parent="."]
 script = ExtResource("12_vol")
+
+[node name="Impact" type="Node" parent="."]
+script = ExtResource("13_impact")

@@ -17,12 +17,38 @@ func _init(joueur: Node) -> void:
 	p.pv_change.connect(profil.unbind(2))
 	p.mana_change.connect(profil.unbind(2))
 	p.sorts.change.connect(_signaler_sorts)
+	joueur.barre_change.connect(_signaler_barre)
+	joueur.inventaire.change.connect(_signaler_barre)
 
 func _signaler_profil() -> void:
 	profil_change.emit()
 
 func _signaler_sorts() -> void:
 	sorts_change.emit()
+
+func _signaler_barre() -> void:
+	barre_change.emit()
+
+## Une entrée par case : {} si vide, sinon {cle, nom, icone, couleur, rarete,
+## detail, quantite}. La quantité, 0 compris, est celle du sac.
+func obtenir_barre_objets() -> Array[Dictionary]:
+	var cases: Array[Dictionary] = []
+	for cle in _joueur.barre_objets:
+		var objet := Catalogue.obtenir_objet(cle)
+		if objet.is_empty():
+			cases.append({})
+			continue
+		var case := _apparence(cle)
+		case.merge({"cle": cle, "quantite": _joueur.inventaire.compter(cle),
+			"detail": "\n".join(_effets(objet))})
+		cases.append(case)
+	return cases
+
+func poser_dans_barre(case: int, cle: String) -> void:
+	_joueur.poser_dans_barre(case, cle)
+
+func echanger_cases_barre(une: int, autre: int) -> void:
+	_joueur.echanger_cases_barre(une, autre)
 
 func obtenir_identite() -> Dictionary:
 	return {
@@ -85,12 +111,27 @@ func obtenir_sorts() -> Array[Dictionary]:
 		if sort == null:
 			emplacements.append({})
 		else:
+			var arme: String = _joueur.personnage.equipement.obtenir("arme")
+			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
+			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
-				"nom": sort.nom, "cout_mana": sort.cout_mana,
+				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
-				"icone": Catalogue.obtenir_capacite(id_sort).get("icone", ""),
+				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
+				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
 			})
 	return emplacements
+
+# Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
+func _detail_du_sort(id: String) -> String:
+	var capacite := Catalogue.obtenir_capacite(id)
+	var lignes: Array = []
+	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
+		if capacite.has(champ[0]):
+			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_au_niveau(
+				int(capacite[champ[0]])) + _joueur.personnage.bonus_de_degats()])
+	return "\n".join(lignes)
+
 
 func _effets(objet: Dictionary) -> Array:
 	var lignes: Array = []
@@ -98,6 +139,10 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Dégâts +%d" % objet["degats"])
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if int(objet.get("rend_pv", 0)) > 0:
+		lignes.append("Rend %d PV" % objet["rend_pv"])
+	if int(objet.get("rend_mana", 0)) > 0:
+		lignes.append("Rend %d de mana" % objet["rend_mana"])
 	return lignes
 
 # La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.

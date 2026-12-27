@@ -24,6 +24,19 @@ func _gui_input(evenement: InputEvent) -> void:
 		utilise.emit(cle)
 
 
+# Se glisse vers la barre d'objets.
+func _get_drag_data(_position: Vector2) -> Variant:
+	if cle == "":
+		return null
+	var apercu := TextureRect.new()
+	apercu.texture = texture
+	apercu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	apercu.size = size
+	apercu.modulate = couleur
+	set_drag_preview(apercu)
+	return {"objet": cle}
+
+
 func _make_custom_tooltip(texte: String) -> Object:
 	var etiquette := Label.new()
 	etiquette.text = texte

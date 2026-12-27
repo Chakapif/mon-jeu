@@ -124,6 +124,9 @@
   "objets_des_modeles": {
    "type": "object"
   },
+  "fournis": {
+   "type": "object"
+  },
   "cuivre_par_argent": {
    "type": "integer"
   },

@@ -68,6 +68,10 @@
    "guide": {
     "type": "boolean"
    },
+   "remplace": {
+    "type": "string",
+    "x-reference": "capacites"
+   },
    "cible_obligatoire": {
     "type": "boolean"
    },
@@ -76,6 +80,24 @@
    },
    "hauteur_max": {
     "type": "number"
+   },
+   "duree_blocage": {
+    "type": "number"
+   },
+   "son": {
+    "type": "string"
+   },
+   "angle_visee": {
+    "type": "number"
+   },
+   "acharnement": {
+    "type": "number"
+   },
+   "charge": {
+    "type": "boolean"
+   },
+   "charges_requises": {
+    "type": "integer"
    },
    "incantation_s": {
     "type": "number"

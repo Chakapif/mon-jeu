@@ -14,6 +14,8 @@ extends Node3D
 ## le repère "PiedEscalier" (groupe "pied_escalier_iles").
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Gardiens := preload("res://scripts/gardiens_iles.gd")
+const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 
 ## Les îles sont entièrement là.
 signal surgies
@@ -39,6 +41,7 @@ const PENTE_ESCALIER := 24.0  # degrés
 const BAS_ESCALIER := -2.0    # l'escalier s'enfonce jusque-là : pas de marche au pied
 const LARGEUR := 4.0          # largeur des ponts et de l'escalier (m)
 const HAUTEUR_GARDE_CORPS := 1.2
+const HAUTEUR_PERCHE := 0.8     # au-dessus : on a quitté le sol
 const COTES := 16             # côtés du contour d'une île
 
 const HERBE := Color(0.33, 0.6, 0.3)
@@ -96,6 +99,8 @@ func _prechauffer() -> void:
 		if modele is Area3D:
 			modele.monitoring = false
 		temoins.add_child(modele)
+	if Catalogue.systeme_actif("gardiens_iles"):
+		Gardiens.temoins(temoins)
 	add_child(temoins)
 	for i in 30:
 		await get_tree().process_frame
@@ -147,6 +152,8 @@ func _terminer() -> void:
 		var noeud: Node3D = tremplin.instantiate()
 		noeud.transform = get_node("EmplacementTremplin").transform
 		add_child(noeud)
+	if Catalogue.systeme_actif("gardiens_iles"):
+		add_child(Gardiens.new())
 	presentes = true
 	surgies.emit()
 
@@ -160,6 +167,54 @@ func _ajouter_collisions() -> void:
 func _exit_tree() -> void:
 	for corps in _corps:
 		corps.free()
+
+
+## Distance à plat d'un point au tracé de l'escalier, pied compris (INF : pas
+## d'escalier). Connue même avant que les îles soient sorties.
+func distance_escalier(point: Vector3) -> float:
+	if ile_escalier < 0 or positions.is_empty():
+		return INF
+	var escalier: Array = _calculer_trajets()[0]
+	var ici := to_local(point) * Vector3(1, 0, 1)
+	return ici.distance_to(Geometry3D.get_closest_point_to_segment(
+		ici, escalier[0] * Vector3(1, 0, 1), escalier[2] * Vector3(1, 0, 1)))
+
+
+## Direction à plat pour sortir de l'escalier par son pied, dans son axe
+## (Vector3.ZERO : le point n'est ni sur les marches ni contre les premières).
+func redescente(point: Vector3) -> Vector3:
+	if ile_escalier < 0 or not presentes or not is_visible_in_tree():
+		return Vector3.ZERO
+	var bas: Vector3 = trajets[0][0]
+	var haut: Vector3 = trajets[0][2]
+	var axe := ((haut - bas) * Vector3(1, 0, 1)).normalized()
+	var pied := Vector3(bas.x - BAS_ESCALIER / tan(deg_to_rad(PENTE_ESCALIER)) - 2.5, 0.0, bas.z)
+	var p := to_local(point)
+	var ecart := (p - pied) * Vector3(1, 0, 1)
+	var avance := ecart.dot(axe)
+	var travers := ecart - axe * avance
+	if avance <= 0.0:
+		return Vector3.ZERO
+	var sur_les_marches := p.y > 0.15 and travers.length() <= LARGEUR * 0.5
+	var contre_le_cote := travers.length() <= LARGEUR * 0.5 + 1.0 and avance < 10.0
+	if not sur_les_marches and not contre_le_cote:
+		return Vector3.ZERO
+	# Sur les marches, il revient au milieu ; à côté, il s'en écarte un peu.
+	var vers := -axe + (-travers * 0.5 if sur_les_marches else travers.normalized() * 0.3)
+	return global_basis * vers.normalized()
+
+
+## Vrai si ce point est perché sur l'escalier, un pont ou une île présente.
+func porte(point: Vector3) -> bool:
+	var p := to_local(point)
+	if not presentes or not is_visible_in_tree() or p.y < HAUTEUR_PERCHE:
+		return false
+	var a_plat := p * Vector3(1, 0, 1)
+	for i in positions.size():
+		if a_plat.distance_to(centre(i) * Vector3(1, 0, 1)) <= positions[i].w:
+			return true
+	return trajets.any(func(t: Array): return a_plat.distance_to(Geometry3D.get_closest_point_to_segment(
+		a_plat, t[0] * Vector3(1, 0, 1), t[3] * Vector3(1, 0, 1))) <= LARGEUR * 0.5 + 0.5)
 
 
 func centre(i: int) -> Vector3:
@@ -436,7 +491,8 @@ func _placer_vegetation(par_etapes: bool) -> void:
 				_corps_fixe(bloc, Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.15 * taille))
 			else:
 				var tronc := CapsuleShape3D.new()
-				tronc.radius = 0.4 * taille
+				# Le rayon du tronc affiché : on ne bute pas dans le vide.
+				tronc.radius = ObstaclesVisibles.rayon_tronc(_modeles[nom]) * taille
 				tronc.height = 3.5 * taille
 				_corps_fixe(tronc, Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.75 * taille))
 		# Des buissons sur le pourtour, hors des passages.

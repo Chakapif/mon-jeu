@@ -1,3 +1,4 @@
 [
-	{ "id": "potion_mana", "rend_mana": 600, "description": "Rend 600 points de mana." }
+	{ "id": "potion_mana", "rend_mana": 600, "description": "Rend 600 points de mana." },
+	{ "id": "arbalete", "rotation_degres": [0, 90, 0] }
 ]

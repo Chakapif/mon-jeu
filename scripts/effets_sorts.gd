@@ -57,6 +57,11 @@ static func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin_effet
 
 
 # Nœud posé à l'origine du monde, qui s'efface tout seul.
+## Une gerbe d'étincelles : un coup arrêté par le bouclier.
+static func etincelle(monde: Node3D, point: Vector3) -> void:
+	_eclats(_racine(monde, "Etincelle", 0.35), point, Color(1.0, 0.85, 0.4))
+
+
 static func _racine(monde: Node3D, nom: String, duree: float) -> Node3D:
 	var racine := Node3D.new()
 	racine.name = nom

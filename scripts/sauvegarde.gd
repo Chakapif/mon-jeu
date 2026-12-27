@@ -79,6 +79,7 @@ const FORME_JOUEUR := {
 	"inventaire": {"*": TYPE_FLOAT},
 	"pieces": TYPE_FLOAT,
 	"vague": TYPE_FLOAT,
+	"barre_objets": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
@@ -224,11 +225,30 @@ func recommencer() -> void:
 	_noter_au_carnet("manches", suivante)
 	_corps = null
 	manche_commencee.emit(suivante)
+	# La liste de rachat survit à la partie perdue (choix provisoire).
+	var marchand: Marchand = get_node("/root/Joueur").marchand
+	var rachats := marchand.rachats.duplicate(true)
 	_recharger()
+	marchand.rachats = rachats
 
 
-func _recharger() -> void:
-	get_node("/root/Joueur").reinitialiser()
+## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
+## sans rien faire, si elle n'a pas pu être écrite.
+func recharger_carte() -> bool:
+	var relue := false
+	if actif:
+		relue = _sauvegarder_partie()
+		if not relue:
+			return false
+	_corps = null
+	# Sans sauvegarde automatique, rien ne serait relu : le Joueur reste tel quel.
+	_recharger(relue and _automatique)
+	return true
+
+
+func _recharger(joueur_neuf := true) -> void:
+	if joueur_neuf:
+		get_node("/root/Joueur").reinitialiser()
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		get_tree().reload_current_scene.call_deferred()
@@ -397,19 +417,20 @@ func demander_sauvegarde() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
-func _sauvegarder_partie() -> void:
+func _sauvegarder_partie() -> bool:
 	_demandee = false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
 		# En pleine scène de mort, rien à écrire : ce sera au noir.
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
-			return
+			return false
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
 		var vol := _corps.get_node_or_null("VolPlane")
 		if vol != null and vol.actif():
 			position = vol.point_de_depart
-		sauvegarder(position, get_node("/root/Joueur"))
+		return sauvegarder(position, get_node("/root/Joueur"))
+	return false
 
 
 func _quitter_partie() -> void:

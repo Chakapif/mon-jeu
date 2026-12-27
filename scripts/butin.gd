@@ -13,6 +13,8 @@ extends RefCounted
 const RARETE_COMMUNE := "commun"
 const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
+const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
+const LEGENDAIRE := "legendaire"  # rareté qu'on ne trouve que dans les coffres
 
 
 static func cle(id: String, rarete: String = RARETE_COMMUNE) -> String:
@@ -69,7 +71,7 @@ static func tirer_rarete(rng: RandomNumberGenerator, parts: Dictionary = {}) -> 
 ## [min, max] (facultatif)}]. Seul ce qui s'équipe peut être mieux que commun.
 ## Renvoie un objet possédé, ou {} si la table est vide.
 static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = {}) -> Dictionary:
-	var ligne := _choisir(rng, table)
+	var ligne := _choisir(rng, table.filter(_existe))
 	if ligne.is_empty():
 		return {}
 	var id := str(ligne["objet"])
@@ -87,9 +89,12 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var reglages := Catalogue.reglages_butin()
 	var siennes: Array = []
 	for porte in pnj.get("equipement", []):
-		var id := str(reglages.get("objets_des_modeles", {}).get(str(porte["modele"]).get_file().get_basename(), ""))
-		if id != "":
-			siennes.append({"objet": id, "poids": 1})
+		# Un nom, ou une liste : l'arbalétrier laisse aussi des arcs.
+		var lus = reglages.get("objets_des_modeles", {}).get(str(porte["modele"]).get_file().get_basename(), [])
+		for id in lus if typeof(lus) == TYPE_ARRAY else [lus]:
+			var ligne := {"objet": str(id), "poids": 1}
+			if _existe(ligne):
+				siennes.append(ligne)
 	var tables := {
 		"sienne": siennes, "armure": reglages.get("armures", []),
 		"potion": reglages.get("potions", []), "pieces": reglages.get("pieces", []),
@@ -100,6 +105,32 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
 
 
+# Faux pour un objet d'un système éteint sur cette carte.
+static func _existe(ligne: Dictionary) -> bool:
+	var systeme := str(Catalogue.obtenir_objet(str(ligne["objet"])).get("systeme", ""))
+	return systeme == "" or Catalogue.systeme_actif(systeme)
+
+
+## Ce que contient un coffre (data/coffres.json) : une arme légendaire, très
+## rare, un lingot d'or, des pièces ou une potion.
+static func butin_de_coffre(rng: RandomNumberGenerator) -> Dictionary:
+	var reglages := Catalogue.reglages_coffres()
+	var butin := Catalogue.reglages_butin()
+	match str(_choisir(rng, reglages.get("contenu", [])).get("categorie", "")):
+		"legendaire":
+			var armes: Array = reglages["armes_legendaires"]
+			return {"id": armes[rng.randi_range(0, armes.size() - 1)], "rarete": LEGENDAIRE, "quantite": 1}
+		"lingot":
+			var trouvaille := tirer(butin.get("pieces", []), rng)
+			return {"id": LINGOT, "rarete": RARETE_COMMUNE,
+				"quantite": int(trouvaille.get("quantite", 0)) * int(reglages["lingot_facteur"])}
+		"pieces":
+			return tirer(butin.get("pieces", []), rng)
+		"potion":
+			return tirer(butin.get("potions", []), rng)
+	return {}
+
+
 # Ligne choisie selon son "poids".
 static func _choisir(rng: RandomNumberGenerator, lignes: Array) -> Dictionary:
 	var total := 0.0
@@ -108,8 +139,9 @@ static func _choisir(rng: RandomNumberGenerator, lignes: Array) -> Dictionary:
 	if total <= 0.0:
 		return {}
 	var tirage := rng.randf() * total
-	for ligne in lignes:
+	var possibles := lignes.filter(func(l: Dictionary) -> bool: return float(l.get("poids", 0.0)) > 0.0)
+	for ligne in possibles:
 		tirage -= maxf(float(ligne.get("poids", 0.0)), 0.0)
 		if tirage < 0.0:
 			return ligne
-	return lignes.back()
+	return possibles.back()

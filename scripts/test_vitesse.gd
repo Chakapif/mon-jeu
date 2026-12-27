@@ -36,6 +36,8 @@ func _charger() -> void:
 	_joueur = _scene.get_node("Player")
 	for e in _scene.get_node("Ennemis").get_children():
 		e.process_mode = Node.PROCESS_MODE_DISABLED
+	for coffre in get_nodes_in_group("coffres"):  # l'un d'eux est sur la piste
+		coffre.queue_free()
 	await _images(30)
 	var navigation: Node = _scene.get_node_or_null("NavigationEnnemis")
 	var debut := Time.get_ticks_msec()
@@ -268,7 +270,11 @@ func _tester_melee() -> void:
 		await _images(1)
 		if e.etat != e.Etat.ATTAQUE:
 			sorties += 1
-	_verifier(absf(allure - _carte[2]) < 0.5 and is_equal_approx(cadence, _carte[3]),
+	# Avec « animations_vivantes », la cadence suit le clip choisi.
+	var voulue: float = _carte[3]
+	if not e._variete().is_empty():
+		voulue = e.vitesse / float(e.reglages_animation()["allures"][e.anim_poursuite])
+	_verifier(absf(allure - _carte[2]) < 0.5 and absf(cadence - voulue) < 0.05,
 		"squelette en poursuite : %.2f m/s, animation x%.2f" % [allure, cadence])
 	_verifier(proche > 0.8 and proche <= e.portee_attaque,
 		"il s'arrête à %.2f m du joueur sans le dépasser (portée %.1f), en %.1f s" % [proche, e.portee_attaque, temps])

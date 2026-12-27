@@ -237,6 +237,12 @@ func demarrer() -> void:
 	attente = 0.0
 
 
+## Vrai tant qu'une bande de feu est tracée au sol sans être encore allumée
+## (les zones rondes sont dans le groupe "annonce_sol").
+func annonce_au_sol() -> bool:
+	return arcs.any(func(arc): return not arc.libre() and arc.entier > _horloge)
+
+
 ## Arrête le combat : tout s'éteint et rien ne repart avant demarrer().
 func arreter() -> void:
 	suspendre()
@@ -272,7 +278,7 @@ func _attaques_permises() -> bool:
 	if not reglages["actives"] or suspendu:
 		return false
 	var vol := get_tree().get_first_node_in_group("vol_plane")
-	return vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()
+	return vol == null or not vol.has_method("attaques_permises") or not vol.attaques_permises()
 
 
 # L'attaque suivante du cycle. Ni au village, ni dans la cour, ni pendant le vol.
@@ -280,7 +286,7 @@ func _tenter() -> void:
 	var vol := get_tree().get_first_node_in_group("vol_plane")
 	if not _attaques_permises() or en_zone_sure(_joueur.global_position) \
 			or _joueur.get_node("StatsVitales").pv_courants <= 0 \
-			or (vol != null and vol.has_method("en_vol_de_combat") and vol.en_vol_de_combat()):
+			or (vol != null and vol.has_method("attaques_permises") and vol.attaques_permises()):
 		attente = 1.0
 		_prevus.clear()
 		return
@@ -711,7 +717,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
 			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
-			_tuer()
+			_tuer(true)  # le bouclier n'ouvre pas le mur
 			return
 	var pique: Dictionary = reglages["pique"]
 	for flaque in flaques:
@@ -900,9 +906,12 @@ func but_du_mur(point: Vector3) -> Vector3:
 
 # --- Outils -------------------------------------------------------------------
 
-func _tuer() -> void:
-	if _joueur.get_node("StatsVitales").pv_courants > 0:
-		_joueur.get_node("CombatJoueur").tuer()
+func _tuer(imparable := false) -> void:
+	var stats := _joueur.get_node("StatsVitales")
+	if stats.pv_courants > 0:
+		_joueur.get_node("CombatJoueur").tuer(imparable)
+		if stats.pv_courants > 0:
+			return  # arrêté par le bouclier
 		_journal("mort du joueur en %s (dragon volant)" % _lieu(_joueur.global_position))
 
 

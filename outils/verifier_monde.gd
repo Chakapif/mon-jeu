@@ -95,6 +95,8 @@ const MUR_NB_DIRECTIONS := 720   # nombre de directions testées depuis le centr
 # --- 7. Intégrité du terrain -------------------------------------------------
 const AIRE_TRIANGLE_MIN := 1e-6  # m² — en dessous, un triangle est considéré dégénéré
 const ECART_AABB_MAX := 0.01     # m — écart toléré entre l'AABB visuelle et l'AABB de collision
+const ECART_COLLISION_MAX := 0.01  # m — écart toléré entre un sommet de collision et le sol visible
+const TerrainLib := preload("res://outils/terrain_lib.gd")
 
 # --- Divers ------------------------------------------------------------------
 const CHEMIN_SCENE_PRINCIPALE := "res://scenes/main.tscn"
@@ -951,4 +953,12 @@ func verifier_integrite_terrain() -> void:
 		"Même emprise (AABB) entre maillage visuel et collision",
 		"écart maximal %.4f m" % ecart,
 		"<= %.2f m" % ECART_AABB_MAX
+	)
+	# L'emprise ne voit pas un creux local : on compare aussi les hauteurs.
+	var decalage := TerrainLib.ecart_collision_maillage(shape, mesh)
+	_rapporter(
+		decalage <= ECART_COLLISION_MAX,
+		"Collision au même endroit que le sol visible, sommet par sommet",
+		"écart maximal %.4f m" % decalage,
+		"<= %.2f m" % ECART_COLLISION_MAX
 	)

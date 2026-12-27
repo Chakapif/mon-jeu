@@ -34,6 +34,7 @@ func _lancer() -> void:
 	_verifier(_navigation.est_prete(), "carte de navigation prête")
 	# Hors évènement la carte d'essai le met de côté, barrières comprises.
 	_dragon.process_mode = Node.PROCESS_MODE_INHERIT
+	_dragon.remove_from_group("en_coulisses")  # entré en scène : on peut le toucher
 	_a.set_physics_process(false)
 	_a.en_evenement = true
 	_dragon.set_process(false)
