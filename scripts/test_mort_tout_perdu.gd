@@ -5,8 +5,8 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
-## Ce que gardera un jour le compte : un coffre, avec un objet et un nombre.
-const COMPTE := {"coffre": {"epee:rare": 1.0, "potion_vie": 12.0}, "succes": ["premier_boss"]}
+## Un contenu quelconque pour le compte : textes, nombres, listes.
+const COMPTE := {"objets": {"epee:rare": 1.0, "potion_vie": 12.0}, "succes": ["premier_boss"]}
 
 var _nb := 0
 var _echecs := 0
