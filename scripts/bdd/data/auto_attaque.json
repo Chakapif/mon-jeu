@@ -1,4 +1,5 @@
 {
-	"_lisez_moi": "Auto-attaques des gros monstres : part de la vie maximale du joueur retirée à chaque coup. Valeur choisie par l'utilisateur, à confirmer par le game designer.",
-	"degats_part": 0.02
+	"_lisez_moi": "Auto-attaques des gros monstres : part de la vie maximale du joueur retirée à chaque coup, et secondes entre deux coups. Valeur choisie par l'utilisateur, à confirmer par le game designer.",
+	"degats_part": 0.02,
+	"intervalle_s": 2.0
 }
