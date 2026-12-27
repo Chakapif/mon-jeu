@@ -1,0 +1,25 @@
+{
+	"id": "auto_attaque",
+	"nom": "L'arme frappe seule",
+	"description": "L'arme du héros frappe seule la cible à portée et devant lui.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "S'approcher d'un squelette et le prendre pour cible.",
+	"reglages": [
+		{
+			"nom": "Dégâts du coup au niveau 1",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "auto_attaque_degats"
+		},
+		{
+			"nom": "Secondes entre deux coups",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "auto_attaque_intervalle_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 90,
+	"passer_au_jeu": "Mettre \"auto_attaque_joueur\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "auto_attaque_joueur"
+}

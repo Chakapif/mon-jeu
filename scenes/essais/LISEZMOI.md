@@ -6,6 +6,10 @@
 est **posé**, ce qui est **activé** et ses **réglages différents**. Rien n'est
 copié d'une carte à l'autre.
 
+Tout **mécanisme** présent sur la carte de jeu doit être aussi sur la carte
+d'essai ; l'inverse n'arrive jamais tout seul, il faut l'accord du game
+designer. Le **scénario** (textes, quêtes, destinations) n'est pas concerné.
+
 ```
 scripts/                        commun : tout le code
 scripts/bdd/data/               commun : les données (= la carte de jeu)
@@ -37,8 +41,22 @@ même terrain, mêmes systèmes. Une correction du monde profite donc aux deux.
    [node name="Dragon" parent="Essais" instance=ExtResource("essai_dragon")]
    ```
 
+**Aucun chemin vers le parent** (`../Player`, `../Terrain`) : l'essai est posé
+sous `Essais`, il n'y trouverait rien. Il demande le joueur au groupe `joueur`.
+**Chaque essai a son test**, qui charge la vraie `scenes/essai.tscn` et vérifie
+qu'il fait ce qu'il doit. `test_fiches_essais.gd` contrôle les deux.
+
 Pour retirer l'essai, enlever ces lignes. Un essai ne modifie jamais
 `scenes/main.tscn`.
+
+## La fiche de chaque essai
+
+Tout essai a sa fiche, `scripts/bdd/data/fiches_essais/<id>.json` (mêmes champs
+que les fiches déjà là) : c'est ce que le game designer lit pour choisir. Puis
+récrire [`CARTE_D_ESSAI.md`](../../CARTE_D_ESSAI.md) :
+`godot --headless --path . -s res://outils/generer_carte_essai.gd`.
+`scripts/test_fiches_essais.gd` échoue si une fiche manque, ne correspond à rien
+ou si le document n'est pas à jour.
 
 ## Changer un réglage sur la carte d'essai seulement
 

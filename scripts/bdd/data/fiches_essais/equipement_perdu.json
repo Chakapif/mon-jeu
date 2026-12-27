@@ -1,0 +1,14 @@
+{
+	"id": "equipement_perdu",
+	"nom": "Équipement perdu à la mort",
+	"description": "La mort coûte l'équipement porté et celui du sac ; l'or, les potions et les quêtes restent.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Équiper un objet, puis se laisser battre.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Mettre \"equipement_perdu_a_la_mort\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "equipement_perdu_a_la_mort"
+}

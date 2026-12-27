@@ -1,0 +1,14 @@
+{
+	"id": "terminal",
+	"nom": "Terminal de test",
+	"description": "Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Entrée, puis /aide pour la liste des commandes.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"terminal\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "",
+	"systeme": "terminal"
+}

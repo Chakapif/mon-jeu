@@ -1,0 +1,150 @@
+{
+	"id": "portee_sorts",
+	"nom": "Coups et sorts : portées, incantations, recharges",
+	"description": "Portées plus longues, incantations pour la boule de feu et la foudre, coups qui ne partent pas sans cible.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Cibler un ennemi, puis les touches 1, 4, 5 ou 6 ; bouger pendant une incantation l'annule.",
+	"reglages": [
+		{
+			"nom": "Cible obligatoire : coup puissant",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.cible_obligatoire"
+		},
+		{
+			"nom": "Marge à l'impact (m) : coup puissant",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.marge_impact"
+		},
+		{
+			"nom": "Hauteur maximale (m) : coup puissant",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.hauteur_max"
+		},
+		{
+			"nom": "Dégâts : coup puissant",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.degats"
+		},
+		{
+			"nom": "Recharge (s) : coup puissant",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.delai_recharge"
+		},
+		{
+			"nom": "Portée (m) : poignards",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "lancer_poignards.portee"
+		},
+		{
+			"nom": "Visée sans cible (m) : poignards",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "lancer_poignards.portee_auto"
+		},
+		{
+			"nom": "Dégâts : poignards",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "lancer_poignards.degats"
+		},
+		{
+			"nom": "Recharge (s) : poignards",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "lancer_poignards.delai_recharge"
+		},
+		{
+			"nom": "Portée (m) : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.portee"
+		},
+		{
+			"nom": "Visée sans cible (m) : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.portee_auto"
+		},
+		{
+			"nom": "Dégâts : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.degats"
+		},
+		{
+			"nom": "Rayon d'explosion (m) : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.rayon_explosion"
+		},
+		{
+			"nom": "Dégâts d'explosion : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.degats_explosion"
+		},
+		{
+			"nom": "Recharge (s) : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.delai_recharge"
+		},
+		{
+			"nom": "Incantation (s) : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.incantation_s"
+		},
+		{
+			"nom": "Délai avant l'impact (s) : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.delai_impact"
+		},
+		{
+			"nom": "Durée du geste (s) : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.duree_action"
+		},
+		{
+			"nom": "Annulée en bougeant : boule de feu",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "boule_de_feu.annulee_en_bougeant"
+		},
+		{
+			"nom": "Portée (m) : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.portee"
+		},
+		{
+			"nom": "Visée sans cible (m) : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.portee_auto"
+		},
+		{
+			"nom": "Dégâts : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.degats"
+		},
+		{
+			"nom": "Recharge (s) : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.delai_recharge"
+		},
+		{
+			"nom": "Incantation (s) : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.incantation_s"
+		},
+		{
+			"nom": "Délai avant l'impact (s) : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.delai_impact"
+		},
+		{
+			"nom": "Durée du geste (s) : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.duree_action"
+		},
+		{
+			"nom": "Annulée en bougeant : foudre",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.annulee_en_bougeant"
+		}
+	],
+	"etat": "jouable",
+	"issue": 8,
+	"passer_au_jeu": "Reporter les champs voulus dans scripts/bdd/data/capacites.json et les enlever de scripts/bdd/data/essai/capacites.json.",
+	"noeud": "",
+	"systeme": ""
+}

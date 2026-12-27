@@ -1,0 +1,30 @@
+{
+	"id": "vagues",
+	"nom": "Vagues de squelettes",
+	"description": "Des vagues de plus en plus grosses, à la demande.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.",
+	"reglages": [
+		{
+			"nom": "Squelettes de la première vague",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "premiere_vague"
+		},
+		{
+			"nom": "Squelettes en plus à chaque vague",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "par_vague"
+		},
+		{
+			"nom": "Maximum en même temps",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "maximum_vivants"
+		}
+	],
+	"etat": "jouable",
+	"issue": 90,
+	"passer_au_jeu": "Mettre \"vagues\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "",
+	"systeme": "vagues"
+}

@@ -1,0 +1,40 @@
+{
+	"id": "mana",
+	"nom": "Mana : remontée rapide",
+	"description": "Le mana remonte bien plus vite, même en combat, et la potion en rend davantage.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Lancer des sorts et regarder la barre de mana remonter.",
+	"reglages": [
+		{
+			"nom": "Mana au maximum",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.mana"
+		},
+		{
+			"nom": "Barre vide à pleine hors combat (s, 0 : comme le jeu)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "mana_barre_pleine_s"
+		},
+		{
+			"nom": "Barre vide à pleine en combat (s, 0 : jamais)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "mana_barre_pleine_en_combat_s"
+		},
+		{
+			"nom": "Mana rendue par la potion",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "potion_mana.rend_mana"
+		},
+		{
+			"nom": "Texte de la potion",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "potion_mana.description"
+		}
+	],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Reporter les valeurs de scripts/bdd/data/essai/ (classes.json, reglages.json, objets.json) dans les fichiers communs, puis les enlever de essai/.",
+	"noeud": "",
+	"systeme": ""
+}
