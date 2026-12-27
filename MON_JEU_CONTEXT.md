@@ -56,14 +56,14 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
 - Mort du héros : une courte scène, puis retour au niveau 1 sans équipement ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
-- Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
+- Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
 - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
 - Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
-Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure ; en planant depuis le tremplin du départ, on peut se poser sur l'escalier des îles, derrière la barrière de Cethiel ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
+Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure ; en planant depuis le tremplin du départ, on peut se poser sur l'escalier des îles, derrière la barrière de Cethiel ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 

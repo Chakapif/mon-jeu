@@ -5,11 +5,12 @@ extends RefCounted
 ## Au sec, rien au-dessus ni dans son corps, à 12 m au moins de l'escalier des
 ## îles, et atteignable à pied en ligne droite. Les îles et l'escalier sont
 ## évités même avant d'être sortis. "monde" : un nœud 3D de la carte.
-## (La navigation de Godot ne convient pas ici : sa carte couvre le fond du lac
-## et ignore les îles.)
+## Pour y aller en contournant les obstacles : la carte des chemins à son gabarit
+## (navigation_ennemis.gd, pour_un_gros).
 
 const NIVEAU_EAU := -0.55
 const MARGE_ESCALIER := 12.0
+const LARGEUR_BARRIERE := 10.0  # celle de barriere_foudre.gd
 const RAYON := 4.0        # la place qu'occupe son corps
 const HAUTEUR := 12.0     # à laisser libre au-dessus de lui
 const MARCHE := 1.0       # dénivelé toléré d'un mètre au suivant
@@ -75,6 +76,49 @@ static func chercher(monde: Node3D, depuis: Vector3, vers: Vector3) -> Variant:
 			point.y = terrain(monde, point + Vector3.UP * 4.0)
 			return point
 	return null
+
+
+## D'où un gros peut menacer un joueur perché (sur l'escalier ou une île) : une
+## place libre, la plus proche de "depuis", à moins de "portee" du joueur ; sinon
+## la plus proche du joueur. null s'il n'y en a pas. "carte" : ses chemins.
+static func poste_de_tir(monde: Node3D, carte: Node, depuis: Vector3, joueur: Vector3, portee: float) -> Variant:
+	var sol: Variant = terrain(monde, joueur)
+	var centre := Vector3(joueur.x, sol if sol != null else depuis.y, joueur.z)
+	for parts: Array in [[0.7, 0.85, 0.55], [1.2], [1.6], [2.2], [3.0]]:
+		var candidats: Array[Vector3] = []
+		for part: float in parts:
+			for i in 16:
+				candidats.append(centre + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * portee * part)
+		candidats.sort_custom(func(a: Vector3, b: Vector3):
+			return a.distance_squared_to(depuis) < b.distance_squared_to(depuis))
+		for point in candidats:
+			var y: Variant = terrain(monde, point + Vector3.UP * 4.0)
+			if y == null or y < NIVEAU_EAU:
+				continue
+			point.y = y
+			if libre(monde, point) and carte.mene_a(depuis, point):
+				return point
+	return null
+
+
+## Ce que l'escalier des îles prend au sol, en rectangles : ses marches et, à son
+## pied, la barrière de foudre qui le ferme pendant un évènement.
+static func emprise_escalier(iles: Node3D) -> Array[PackedVector3Array]:
+	var emprise: Array[PackedVector3Array] = []
+	if iles.ile_escalier < 0 or iles.positions.is_empty():
+		return emprise
+	var escalier: Array = iles._calculer_trajets()[0]
+	var bas: Vector3 = escalier[0]
+	var haut: Vector3 = escalier[2]
+	var axe := ((haut - bas) * Vector3(1, 0, 1)).normalized()
+	var pied := bas.lerp(haut, clampf(-bas.y / maxf(haut.y - bas.y, 0.1), 0.0, 1.0)) - axe
+	for bande: Array in [[bas, haut, iles.LARGEUR], [pied - axe * 0.5, pied + axe * 0.5, LARGEUR_BARRIERE]]:
+		var cote: Vector3 = axe.cross(Vector3.UP) * bande[2] * 0.5
+		var coins := PackedVector3Array()
+		for coin: Vector3 in [bande[0] + cote, bande[1] + cote, bande[1] - cote, bande[0] - cote]:
+			coins.append(iles.to_global(coin))
+		emprise.append(coins)
+	return emprise
 
 
 # Trop près de l'escalier, ou sous une île ou un pont.
