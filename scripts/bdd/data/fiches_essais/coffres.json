@@ -1,7 +1,7 @@
 {
 	"id": "coffres",
 	"nom": "Coffres",
-	"description": "Trois coffres (départ, plaine, château) : arme légendaire, lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.",
+	"description": "Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement de rareté tirée au sort (25 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.",
 	"ou": "Près du départ, dans la plaine et dans la cour du château.",
 	"lieu": null,
 	"comment": "S'approcher d'un coffre, puis F ou clic droit.",
@@ -15,6 +15,16 @@
 			"nom": "Contenu (poids de chaque sorte)",
 			"fichier": "scripts/bdd/data/coffres.json",
 			"cle": "contenu"
+		},
+		{
+			"nom": "Armes légendaires possibles",
+			"fichier": "scripts/bdd/data/coffres.json",
+			"cle": "armes_legendaires"
+		},
+		{
+			"nom": "Autres équipements possibles",
+			"fichier": "scripts/bdd/data/coffres.json",
+			"cle": "equipements"
 		}
 	],
 	"etat": "jouable",
