@@ -19,7 +19,7 @@ const POURSUITE := 8.0   # secondes : secoué au repos, il vient voir qui a lanc
 static func degats(personnage: Personnage, lancer: Dictionary) -> int:
 	if not lancer.has("degats"):
 		return 0
-	return personnage.degats_au_niveau(int(lancer["degats"])) + personnage.bonus_de_degats()
+	return personnage.degats_de(int(lancer["degats"]), personnage.bonus_de_degats())
 
 
 ## Applique l'effet autour de [param point]. [param depuis] : d'où il a été lancé.

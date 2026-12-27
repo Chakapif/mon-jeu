@@ -14,6 +14,7 @@ const EffetObjet := preload("res://scripts/effet_objet.gd")
 const EffetsObjets := preload("res://scripts/effets_objets.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SOL := Vector3(0.0, 300.0, 0.0)
 const DECOR := 1
 const VIE := 1000000
@@ -427,6 +428,12 @@ func _feu() -> void:
 		and bord.personnage.obtenir_pv() == VIE - attendus, "%d dégâts à chacun dans les 5 m" % attendus)
 	_verifier(dehors.personnage.obtenir_pv() == VIE, "à 6,5 m : rien")
 	_verifier(_donnees.personnage.obtenir_pv() == pv, "le héros, à 3 m du centre, n'a rien")
+	var cycle: float = LancerObjets.reglages()["recharge_s"]
+	var voulu := RegleDegats.reglage("budget_par_seconde") * cycle * RegleDegats.reglage("zone")
+	_verifier(absf(lancer["degats"] - voulu) <= voulu * RegleDegats.reglage("marge"),
+		"dans la règle des dégâts : %d pour %.0f s d'attente, %.0f attendus" % [lancer["degats"], cycle, voulu])
+	_verifier(EffetObjet.degats(_donnees.personnage, lancer) == _donnees.personnage.degats_de(
+		int(lancer["degats"]), _donnees.personnage.bonus_de_degats()), "l'arme compte comme pour les sorts")
 	_donnees.personnage.definir_niveau(10)
 	_verifier(EffetObjet.degats(_donnees.personnage, lancer) > attendus * 1.5,
 		"au niveau 10 : %d" % EffetObjet.degats(_donnees.personnage, lancer))
