@@ -172,6 +172,13 @@ func _lancer() -> void:
 		"un interrupteur par système de systemes.json")
 
 	var portee := func() -> float: return Catalogue.obtenir_capacite("foudre")["portee"]
+	# Les deux valeurs viennent des données : les portées se règlent souvent.
+	var lire := func(fichier: String) -> float:
+		return JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/" + fichier)) \
+				.filter(func(e: Dictionary) -> bool: return e["id"] == "foudre")[0]["portee"]
+	var du_jeu: float = lire.call("capacites.json")
+	var de_l_essai: float = lire.call("essai/capacites.json")
+	_verifier(du_jeu != de_l_essai, "la foudre a une portée propre à l'essai")
 	joueur.inventaire.gagner_pieces(321)
 	joueur.personnage.gagner_niveaux(2)
 	niveau = joueur.personnage.obtenir_niveau()
@@ -205,17 +212,17 @@ func _lancer() -> void:
 	(panneau.find_child("Reglage_foudre_portee", true, false) as CheckBox).button_pressed = false
 	essai = await _recharge(essai)
 	panneau = essai.get_node("Essais/PanneauF1")
-	_verifier(portee.call() == 10.0, "décocher un réglage rend la valeur du jeu")
+	_verifier(portee.call() == du_jeu, "décocher un réglage rend la valeur du jeu")
 	panneau.comme_le_jeu()
 	essai = await _recharge(essai)
 	panneau = essai.get_node("Essais/PanneauF1")
-	_verifier(portee.call() == 10.0 and not Catalogue.systeme_actif("ciblage_tab")
+	_verifier(portee.call() == du_jeu and not Catalogue.systeme_actif("ciblage_tab")
 		and Catalogue.systeme_actif("terminal") and Catalogue.reglage("hauteur_abandon") == 0.0,
 		"« comme sur la carte de jeu », terminal gardé")
 	panneau.comme_l_essai()
 	essai = await _recharge(essai)
 	panneau = essai.get_node("Essais/PanneauF1")
-	_verifier(portee.call() == 20.0 and Catalogue.systeme_actif("bois"), "« comme sur la carte d'essai »")
+	_verifier(portee.call() == de_l_essai and Catalogue.systeme_actif("bois"), "« comme sur la carte d'essai »")
 
 	print("\n-- Tout perdre à la mort --")
 	panneau.regler_systeme("tout_perdu_a_la_mort", true)
@@ -236,10 +243,10 @@ func _lancer() -> void:
 	await _recharge(essai)
 	await _ouvrir(Cartes.ACCUEIL)
 	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
-	_verifier(portee.call() == 10.0, "carte de jeu inchangée")
+	_verifier(portee.call() == du_jeu, "carte de jeu inchangée")
 	await _ouvrir(Cartes.ACCUEIL)
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
-	_verifier(portee.call() == 20.0 and Catalogue.systeme_actif("bois"), "retour : les choix sont oubliés")
+	_verifier(portee.call() == de_l_essai and Catalogue.systeme_actif("bois"), "retour : les choix sont oubliés")
 	sauvegarde.actif = false
 	_effacer()
 
