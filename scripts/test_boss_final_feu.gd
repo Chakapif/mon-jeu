@@ -7,6 +7,7 @@ extends SceneTree
 const SCENE := "res://scenes/boss_final/feu/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/feu/fantome.tscn"
 const JOUEUR := "res://scenes/player.tscn"
+const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
 
 var _monde: Node3D
@@ -70,6 +71,7 @@ func _jusqu_a(condition: Callable, secondes: float) -> float:
 func _ouvrir(calme := true, vie := 0) -> void:
 	_fermer()
 	_joueur.get_node("StatsVitales").soigner(100000)
+	OutilsJoueur.relever(_joueur)
 	_p = load(SCENE).instantiate()
 	_p.position = LIEU
 	_monde.add_child(_p)

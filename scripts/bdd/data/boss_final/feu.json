@@ -41,7 +41,7 @@
 		"traversee": {"largeur_m": 4, "vitesse": 70},
 		"mur": {"duree_s": 5, "epaisseur_m": 1.2, "hauteur_m": 2.5},
 		"aile": {"projette": 17},
-		"plumes": {"nombre": 6, "cercle_m": 2.6, "rayon_m": 2.2},
+		"plumes": {"nombre": 6, "cercle_m": 2, "rayon_m": 2.2},
 		"geyser": {"rayon_m": 3.5},
 		"vague": {"vitesse": 13, "passage_m": 8, "epaisseur_m": 1.4, "hauteur_m": 2.5}
 	},
