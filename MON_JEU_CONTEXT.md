@@ -170,7 +170,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 - `Models/tiles/square/gltf/` (68 tuiles 2×2×1 m) : `square_forest`, `square_rock`, `square_sand`, `square_water`, `*_roadA–E`, `*_waterInnerCorner`, `*_waterOuterCorner`, `*_waterStraight`, variantes `_detail`, `_empty`, `_noSides`
 - **Mesures natives (échelle 1) connues** : `wall_straight` 2×1.15×0.53 m (base Y=0), `wall_corner` 1.38×1.15×1.38 m, `wall_gate` 2×1.15×0.53 m, `castle` 1.81×2.53×1.85 m (base Y=−0.026), `watchtower` 0.97×1.98×1.71 m (base Y=−0.026), `well` 1.02×0.74×1.02 m (base Y=−0.002)
 - **Bande beige de `roadB` ≈ 0.35 m** sur 2 m de large → sentier trop fin pour un usage "chemin"
-- **Ne pas utiliser** : `obj`, `dae`, `fbx`, `tiles/hex`
+- **Ne pas utiliser** : `tiles/hex`. Les copies `fbx`, `obj` et `dae` ont été retirées (même modèle en glTF) ; trois pièces qui n'existent qu'en `obj` sont dans `Models/objects/pieces/`
 
 ## Pièges connus
 
@@ -191,7 +191,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 15. **Une contrainte de placement doit porter sur le HOUPPIER, pas sur le centre.** Les zones interdites de 1.8a n'ont été testées que sur les centres ; après ×1.2 puis ×2, 7 houppiers étaient entrés dans la zone du château. Rayon de houppier = demi-emprise horizontale de l'AABB du modèle × échelle (1,33 à 5,11 m aujourd'hui).
 16. **Le maillage d'un arbre descend SOUS son origine** (AABB `pos.y` = −0,26 à −0,37 à l'échelle 1, donc −0,52 à −1,01 m à l'échelle ×2). C'est pour ça que l'enfoncement de 0,25 m suffit sur les pentes : le tronc est enterré de 0,77 à 1,26 m alors que le dénivelé sur l'empreinte du tronc atteint au plus 0,61 m. **Ne pas « corriger » un faux problème de flottement sans mesurer l'AABB.**
 17. **`forest_far.tscn` : MultiMesh et StaticBody3D doivent rester en phase.** La correspondance est l'ordre du fichier (instance *k* ↔ `TreeFar_{k+1:03d}`). Toute modification de position doit toucher les deux, sinon la collision ne sera plus là où l'arbre se voit.
-18. **Ne pas supprimer les `.gdignore`** des dossiers `fbx/`, `obj/`, `dae/` : ils évitent l'import de 1097 fichiers inutiles et 694 warnings.
+18. **Ne pas supprimer les `.gdignore`** qui restent, surtout celui de `banque/` : ils évitent des imports inutiles.
 19. **Worktree neuf** : lancer `godot --headless --import --path .` avant toute mesure, sinon des scènes manquent au chargement.
 20. **Génération du terrain stable** : deux lancements de `generer_terrain.gd` donnent des fichiers identiques. Un `git diff` après génération signale un vrai changement.
 21. **Pente maximale 45°** : au-delà le joueur ne peut plus marcher. La rivière est déjà près de cette limite au coin nord.
