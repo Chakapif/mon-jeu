@@ -33,23 +33,48 @@ func place(joueur: Vector3, lac: Vector2, rayon_lac: float) -> Variant:
 	var vers_lac := Vector3(lac.x - joueur.x, 0.0, lac.y - joueur.z).normalized()
 	for distance: float in DISTANCES:
 		for degres: int in ANGLES:
-			var devant := vers_lac.rotated(Vector3.UP, deg_to_rad(degres))
-			var droite := devant.cross(Vector3.UP)
-			var milieu := _au_sol(joueur + devant * distance, joueur.y)
-			var porte := _au_sol(milieu - droite * 11.0, joueur.y)
-			var sorcier := _au_sol(milieu - droite * 8.0, joueur.y)
-			var normale := (droite - devant).normalized()
-			var boss := _au_sol(milieu + normale * SORTIE_BOSS, joueur.y)
-			if [porte, sorcier, milieu, boss].any(func(p): return absf(p.y - joueur.y) > 2.5 \
-					or Vector2(p.x, p.z).distance_to(lac) < rayon_lac + 2.0):
-				continue
-			if not _a_vue(joueur, [porte + Vector3.UP * 4.0, sorcier + Vector3.UP * 3.0,
-					milieu + Vector3.UP * 5.0, boss + Vector3.UP * 3.0, boss + Vector3.UP * 9.0]) \
-					or not _libre(boss):
-				continue
-			return {"porte_sorcier": porte, "sorcier": sorcier, "portail": milieu,
-					"boss": boss, "normale": normale, "droite": droite}
+			var essai := _essai(joueur, vers_lac.rotated(Vector3.UP, deg_to_rad(degres)), distance)
+			if _convient(essai, joueur, lac, rayon_lac):
+				return essai
 	return null
+
+
+## La meilleure place autour du joueur quand il n'y en a pas devant le lac :
+## dans une autre direction, au pire sur la rive derrière lui. Jamais null.
+func place_forcee(joueur: Vector3, lac: Vector2, rayon_lac: float) -> Dictionary:
+	var devant_le_lac: Variant = place(joueur, lac, rayon_lac)
+	if devant_le_lac != null:
+		return devant_le_lac
+	var vers_lac := Vector3(lac.x - joueur.x, 0.0, lac.y - joueur.z).normalized()
+	for degres: int in [60, -60, 90, -90, 120, -120, 150, -150, 180]:
+		for distance: float in DISTANCES:
+			var essai := _essai(joueur, vers_lac.rotated(Vector3.UP, deg_to_rad(degres)), distance)
+			if _convient(essai, joueur, lac, rayon_lac):
+				return essai
+	# Dos au lac, c'est la terre ferme : on ne demande plus rien d'autre.
+	return _essai(joueur, -vers_lac, DISTANCES[0])
+
+
+func _essai(joueur: Vector3, devant: Vector3, distance: float) -> Dictionary:
+	var droite := devant.cross(Vector3.UP)
+	var milieu := _au_sol(joueur + devant * distance, joueur.y)
+	var porte := _au_sol(milieu - droite * 11.0, joueur.y)
+	var sorcier := _au_sol(milieu - droite * 8.0, joueur.y)
+	var normale := (droite - devant).normalized()
+	var boss := _au_sol(milieu + normale * SORTIE_BOSS, joueur.y)
+	return {"porte_sorcier": porte, "sorcier": sorcier, "portail": milieu,
+			"boss": boss, "normale": normale, "droite": droite}
+
+
+func _convient(essai: Dictionary, joueur: Vector3, lac: Vector2, rayon_lac: float) -> bool:
+	var boss: Vector3 = essai["boss"]
+	if [essai["porte_sorcier"], essai["sorcier"], essai["portail"], boss].any(
+			func(p): return absf(p.y - joueur.y) > 2.5 \
+			or Vector2(p.x, p.z).distance_to(lac) < rayon_lac + 2.0):
+		return false
+	return _a_vue(joueur, [essai["porte_sorcier"] + Vector3.UP * 4.0, essai["sorcier"] + Vector3.UP * 3.0,
+			essai["portail"] + Vector3.UP * 5.0, boss + Vector3.UP * 3.0, boss + Vector3.UP * 9.0]) \
+			and _libre(boss)
 
 
 ## La place autour du corps du boss, vue d'où se tient le joueur.

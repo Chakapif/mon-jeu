@@ -49,6 +49,7 @@ signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -110,7 +111,7 @@ func lancer_case(index: int) -> bool:
 ## est refusée.
 func lancer(id: String) -> bool:
 	var capacite := Catalogue.obtenir_capacite(id)
-	if capacite.is_empty() or not est_vivant() or _vol_interdit(capacite) \
+	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
 			or Etourdissement.est_etourdi(_joueur):
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
@@ -168,12 +169,19 @@ func interrompre() -> void:
 
 ## Mort immédiate, quels que soient le niveau et l'armure.
 func tuer() -> void:
-	stats.blesser(stats.pv_courants)
+	if not _en_mort():
+		stats.blesser(stats.pv_courants)
 
 
 ## Vrai tant que le geste de la dernière capacité n'est pas fini.
 func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0
+
+
+# Vrai pendant la scène de la mort : plus rien ne touche le corps.
+func _en_mort() -> bool:
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	return retour != null and retour.en_cours()
 
 
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat,
@@ -331,6 +339,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
+	if _en_mort():
+		return
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
 	stats.blesser(montant)
@@ -433,7 +443,7 @@ func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
 		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
 			continue
-		if ennemi.est_vivant() and _peut_viser(ennemi, capacite):
+		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
