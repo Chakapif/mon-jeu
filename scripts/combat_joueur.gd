@@ -30,8 +30,10 @@ extends Node
 ##
 ## Un mur arrête le projectile, son explosion et l'éclair.
 ##
-## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle lancer_case(), le clic gauche
-##   (action "attaquer") lance la capacité "capacite_clic".
+## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle
+##   lancer_case(). Le clic gauche dans le monde n'attaque pas : il tourne la
+##   caméra (camera_rig.gd).
+## - Une attaque tourne le chevalier vers l'ennemi, jamais le cap du héros.
 ## - Refus sans rien dépenser : mort, action en cours, recharge, mana.
 ## - Points de vie et mana passent par le composant StatsVitales du joueur
 ##   (stats_vitales_joueur.gd). L'interface est branchée par main.gd.
@@ -52,8 +54,6 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
-
-@export var capacite_clic: String = "coup_rapide"
 
 var stats: StatsVitales
 ## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
@@ -94,12 +94,6 @@ func _preparer_animation() -> void:
 			clips.append(clip)
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
 	_lecteur.animation_finished.connect(_sur_animation_finie)
-
-
-# "_unhandled_input" : un clic sur un bouton de l'interface n'attaque pas.
-func _unhandled_input(evenement: InputEvent) -> void:
-	if evenement.is_action_pressed("attaquer"):
-		lancer(capacite_clic)
 
 
 ## Lance la capacité rangée dans la case [param index] de la barre.
@@ -152,6 +146,12 @@ func lancer(id: String) -> bool:
 	return true
 
 
+## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
+## regarde, puis player.gd le ramène dans le cap du héros.
+func vise_un_ennemi() -> bool:
+	return _occupe > 0.0 and is_instance_valid(_cible)
+
+
 func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
 
@@ -188,6 +188,8 @@ func _physics_process(delta: float) -> void:
 			_recharges[id] = maxf(_recharges[id] - delta, 0.0)
 			_signaler_recharge(id)
 	_occupe = maxf(_occupe - delta, 0.0)
+	if vise_un_ennemi():
+		_tourner_vers(_cible.global_position - _joueur.global_position)
 	if _effet_dans < 0.0:
 		return
 	_effet_dans -= delta
@@ -325,11 +327,9 @@ func _signaler_recharge(id: String) -> void:
 		recharge_change.emit(index, _recharges[id])
 
 
-## Direction horizontale dans laquelle le chevalier regarde.
+## Direction horizontale du héros : son cap, pas l'ennemi qu'il regarde.
 func _devant() -> Vector3:
-	var chevalier := _joueur.get_node_or_null("Knight") as Node3D
-	var devant := chevalier.global_basis.z if chevalier != null else _joueur.global_basis.z
-	return Vector3(devant.x, 0.0, devant.z).normalized()
+	return _joueur.devant()
 
 
 func _tourner_vers(direction: Vector3) -> void:
