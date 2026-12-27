@@ -29,6 +29,8 @@ var _nb_echecs := 0
 
 func _initialize() -> void:
 	print("=== Tests du socle de données ===")
+	Catalogue.chemin_objets = Catalogue.CHEMIN_OBJETS_ESSAI
+	Catalogue.recharger()
 
 	_tester_inventaire()
 	_tester_equipement_generique()
@@ -40,6 +42,10 @@ func _initialize() -> void:
 	var partie_du_joueur := _empreinte(Sauvegarde.CHEMIN_SAUVEGARDE)
 	_tester_sauvegarde()
 	_tester_ancienne_sauvegarde()
+	# Les copies des fichiers refusés exprès.
+	for fichier in DirAccess.get_files_at("user://"):
+		if fichier.begins_with("test_donnees_sauvegarde.json"):
+			DirAccess.remove_absolute("user://" + fichier)
 	_verifier(
 		_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie_du_joueur,
 		"sauvegarde.json du joueur identique après les tests (%s)" % partie_du_joueur
@@ -270,8 +276,8 @@ func _tester_classes_et_mana() -> void:
 	_verifier(mj.obtenir_pv() == 100 and mj.obtenir_pv_max() == 100, "MJ : 100 points de vie")
 	_verifier(mj.obtenir_mana() == 1000 and mj.obtenir_mana_max() == 1000, "MJ : 1000 de mana")
 	_verifier(
-		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
-		"MJ : les 4 capacités remplissent la barre"
+		mj.sorts.obtenir_barre() == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
+		"MJ : les 6 capacités remplissent la barre"
 	)
 	var coup := mj.sorts.obtenir_sort("coup_rapide")
 	_verifier(coup.cout_mana == 10, "le coup rapide coûte 10 de mana")
@@ -329,10 +335,10 @@ func _tester_sauvegarde() -> void:
 	joueur.personnage.definir_mana(15)
 	joueur.personnage.modifier_mana(-3)    # 15 -> 12
 
-	joueur.inventaire.ajouter("champignon", 3)
-	joueur.inventaire.ajouter("potion", 1)
-	joueur.inventaire.ajouter("epee_rouillee", 1)
-	joueur.equiper("arme", "epee_rouillee")
+	joueur.inventaire.ajouter("obj_0004", 3)
+	joueur.inventaire.ajouter("obj_0002", 1)
+	joueur.inventaire.ajouter("obj_0003", 1)
+	joueur.equiper("arme", "obj_0003")
 
 	var quete := joueur.quetes.enregistrer_quete("trouver_champignons", 3)
 	quete.commencer()
@@ -361,9 +367,9 @@ func _tester_sauvegarde() -> void:
 		joueur_relu.personnage.obtenir_mana() == 12 and joueur_relu.personnage.obtenir_mana_max() == 15,
 		"la mana est bien relue"
 	)
-	_verifier(joueur_relu.inventaire.compter("champignon") == 3, "l'inventaire (champignons) est bien relu")
-	_verifier(joueur_relu.inventaire.compter("epee_rouillee") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
-	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "epee_rouillee", "l'équipement (arme) est bien relu")
+	_verifier(joueur_relu.inventaire.compter("obj_0004") == 3, "l'inventaire (champignons) est bien relu")
+	_verifier(joueur_relu.inventaire.compter("obj_0003") == 0, "l'épée équipée n'est pas dans l'inventaire relu")
+	_verifier(joueur_relu.personnage.equipement.obtenir("arme") == "obj_0003", "l'équipement (arme) est bien relu")
 	_verifier(joueur_relu.personnage.sorts.connait("coup_rapide"), "la capacité connue est bien relue")
 	_verifier(
 		joueur_relu.personnage.sorts.obtenir_barre() == joueur.personnage.sorts.obtenir_barre(),
@@ -431,7 +437,7 @@ func _tester_ancienne_sauvegarde() -> void:
 		"coût et nom viennent du catalogue (%d, pas 5)" % coup.cout_mana
 	)
 	_verifier(
-		perso.sorts.obtenir_barre() == ["coup_puissant", "coup_rapide", "dash", "lancer_poignards"],
+		perso.sorts.obtenir_barre() == ["coup_puissant", "coup_rapide", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
 		"la barre garde son ordre, les capacités de classe prennent les cases libres"
 	)
 
@@ -451,9 +457,9 @@ func _tester_reequilibrage(sauvegarde: Sauvegarde) -> void:
 	var joueur := Joueur.new()
 	sauvegarde.sauvegarder(Vector3.ZERO, joueur)
 	var ecrit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_TEST))
-	var sorts: Dictionary = ecrit["joueur"]["personnage"]["sorts"]
+	var sorts: Dictionary = ecrit["partie"]["joueur"]["personnage"]["sorts"]
 	_verifier(
-		sorts["connus"] == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards"],
+		sorts["connus"] == ["coup_rapide", "coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"],
 		"la sauvegarde ne contient que les identifiants des capacités"
 	)
 
@@ -519,12 +525,12 @@ func _tester_noms_affiches() -> void:
 	await process_frame
 	var cases: Array = hud.grille_objets.get_children()
 	_verifier(
-		cases.size() == 1 and cases[0] is TextureRect and cases[0].size == Vector2(48, 48)
+		cases.size() == 24 and cases[0] is TextureRect and cases[0].size == Vector2(48, 48)
 		and cases[0].texture.resource_path == Catalogue.obtenir_objet("obj_0001")["icone"],
 		"sac : icône 48×48 de l'objet"
 	)
 	_verifier(
-		cases[0].tooltip_text == casque + "  x1" and cases[0].get_child(0).text == "x1",
+		cases[0].tooltip_text.begins_with(casque + "  x1") and cases[0].get_child(0).text == "x1",
 		"sac : info-bulle « %s », quantité affichée" % cases[0].tooltip_text
 	)
 

@@ -1,0 +1,14 @@
+# Crédits à conserver
+
+| Élément | Auteur | Licence | Obligation |
+|---|---|---|---|
+| `effets/pyrolux_fx`, `effets/glacilux_fx`, `effets/arcflux_fx` | gennai | MIT | garder `LICENSE` avec les fichiers |
+| `effets/reeboo_vfx` | REEBOO Labs | MIT | garder `LICENSE` avec les fichiers |
+| `effets/buff_pickup_vfx_lite` | Sean Elovirta (selodev) | MIT | garder `LICENSE` avec les fichiers |
+| `polices/alegreya` | The Alegreya Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
+| `polices/cinzel` | The Cinzel Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
+| `icones/` | voir `icones/CREDITS.md` | CC BY 3.0 | citer les auteurs dans le jeu distribué |
+
+Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
+Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
+wobbleboxx, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.

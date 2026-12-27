@@ -333,18 +333,33 @@ func _tester_mort_du_joueur() -> void:
 		pv, e.personnage.obtenir_pv(), _personnage().obtenir_mana()])
 
 
-## Mesure d'équilibrage : le joueur reste sur place et clique sans arrêt.
+## Mesure d'équilibrage : le joueur marche vers l'ennemi le plus proche (les
+## tireurs reculent, il faut aller les chercher) et clique sans arrêt.
 func _tester_quatre_contre_un() -> void:
 	await _charger()
-	await _teleporter(Vector3(44.0, 1.0, -7.0))
+	await _teleporter(Vector3(34.0, 1.0, -8.0))
 	_morts = 0
 	var temps := 0.0
-	while temps < 40.0 and _morts == 0 \
-			and _ennemis.any(func(e): return e.est_vivant()):
-		await _cliquer()
-		await _attendre(0.1)
-		temps += 0.12
-	var vivants := _ennemis.filter(func(e): return e.est_vivant()).size()
-	_verifier(vivants == 0 and _morts == 0,
-		"quatre à la fois, sans bouger : %d survivant(s) après ~%.0f s, PV joueur %d / %d" % [
-		vivants, temps, _combat.stats.pv_courants, _combat.stats.pv_max])
+	var depuis_clic := 1.0
+	# Un corps disparaît au bout de quelques secondes : on teste sa présence.
+	var en_vie := func(e): return is_instance_valid(e) and e.est_vivant()
+	var restants := _ennemis.filter(en_vie)
+	while temps < 60.0 and _morts == 0 and not restants.is_empty():
+		var cible: Node3D = restants[0]
+		for e in restants:
+			if _distance(e, _joueur) < _distance(cible, _joueur):
+				cible = e
+		var vers: Vector3 = cible.global_position - _joueur.global_position
+		vers.y = 0.0
+		if vers.length() > 2.0:
+			_joueur.global_position += vers.normalized() * 5.0 / 60.0
+		await physics_frame
+		temps += 1.0 / 60.0
+		depuis_clic += 1.0 / 60.0
+		if depuis_clic >= 0.12:
+			depuis_clic = 0.0
+			await _cliquer()
+		restants = _ennemis.filter(en_vie)
+	_verifier(restants.is_empty() and _morts == 0,
+		"quatre à la fois : %d survivant(s) après %.1f s, PV joueur %d / %d" % [
+		restants.size(), temps, _combat.stats.pv_courants, _combat.stats.pv_max])

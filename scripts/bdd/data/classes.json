@@ -5,11 +5,14 @@
 		"description": "Maître du jeu : superclasse de développeur, pour mettre au point. Pas équilibrée.",
 		"points_de_vie": 100,
 		"mana": 1000,
+		"emplacements_barre": 6,
 		"capacites": [
 			"coup_rapide",
 			"coup_puissant",
 			"dash",
-			"lancer_poignards"
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
 		]
 	}
 ]
