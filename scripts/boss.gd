@@ -45,6 +45,9 @@ const VITESSE_ECART := 14.0  # m/s : plus vite que le joueur ne marche
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 ## Plus haut que ça au-dessus du terrain, il n'est pas à sa place.
 const HAUTEUR_MAX_SOL := 1.5
+## Distance gardée entre son corps et le centre d'un autre ennemi.
+const MARGE_VOISINS := 0.4
+const VITESSE_DEGAGEMENT := 8.0
 
 ## Sa ronde (positions dans le monde), donnée par la scène qui le pose. Vide :
 ## il reste à sa place.
@@ -206,6 +209,7 @@ func _physics_process(delta: float) -> void:
 	if phase != Phase.DEGAGE:
 		_rester_au_sol(avant_le_pas)
 	_ecarter_joueur(delta)
+	_degager(delta)
 
 
 # Il ne monte jamais sur les îles ni sur leur escalier : un pas qui l'élève trop
@@ -307,6 +311,29 @@ func _ecarter_joueur(delta: float) -> void:
 			joueur.move_and_collide(choc.get_remainder().slide(choc.get_normal()))
 		if joueur.global_position.distance_to(depart) > pas * 0.5:
 			return
+
+
+# Les autres ennemis le traversent (ennemi.gd) : ceux qui sont dans son corps en
+# sont sortis, sans que lui bouge.
+func _degager(delta: float) -> void:
+	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
+		var corps := autre as CharacterBody3D
+		if corps == null or corps == self or not corps.est_vivant() \
+				or Bulle.distance_a_plat(global_position, corps.global_position) > 10.0 \
+				or absf(corps.global_position.y - global_position.y) > hauteur_visee:  # il vole
+			continue
+		var profondeur := MARGE_VOISINS - distance_bord(corps.global_position)
+		if profondeur <= 0.0:
+			continue
+		var axe := axe_visee()
+		var ici := Vector2(corps.global_position.x, corps.global_position.z)
+		var proche := Geometry2D.get_closest_point_to_segment(ici,
+			Vector2(axe[0].x, axe[0].z), Vector2(axe[1].x, axe[1].z))
+		var dehors := ici - proche
+		if dehors.length() < 0.01:  # sur l'axe : par le côté
+			dehors = Vector2(avant().z, -avant().x)
+		dehors = dehors.normalized() * minf(profondeur, VITESSE_DEGAGEMENT * delta)
+		corps.move_and_collide(Vector3(dehors.x, 0.0, dehors.y))
 
 
 # --- Calme : le tour du lac ---------------------------------------------------
