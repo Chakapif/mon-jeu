@@ -18,6 +18,7 @@ const Butin := preload("res://scripts/butin.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
 signal revenu
@@ -359,7 +360,7 @@ func _mordre(face: Vector3, fiche: Dictionary) -> void:
 	var plat := Vector3(vers.x, 0.0, vers.z)
 	if plat.length() <= float(fiche["portee_m"]) and absf(vers.y) <= float(fiche["hauteur_m"]) \
 			and rad_to_deg(face.angle_to(plat)) <= float(fiche["angle_deg"]):
-		_blesser("morsure", float(fiche["degats_part"]))
+		_blesser("morsure", fiche)
 
 
 # La boule file droit : projectile.gd la porte, la zone qui blesse est la sphère
@@ -389,13 +390,12 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 				<= float(fiche["rayon_m"]) + 0.4:
 			_boules[i].queue_free()
 			_boules.remove_at(i)
-			_blesser("crachat", float(fiche["degats_part"]))
+			_blesser("crachat", fiche)
 
 
-func _blesser(genre: String, part: float) -> void:
-	var degats := roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * part)
-	_joueur.get_node("CombatJoueur").recevoir_degats(degats)
-	coup_porte.emit(genre, degats)
+# Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
+func _blesser(genre: String, fiche: Dictionary) -> void:
+	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0))))
 
 
 func _arreter_les_attaques() -> void:

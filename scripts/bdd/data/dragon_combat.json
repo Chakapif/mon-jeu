@@ -28,9 +28,9 @@
 		"attaques": {
 			"premiere_s": 2.0,
 			"morsure": {"intervalle_s": 2.0, "annonce_s": 0.6, "portee_m": 7.5, "angle_deg": 40,
-				"hauteur_m": 3.0, "recul_m": 2.0, "degats_part": 0.25},
+				"hauteur_m": 3.0, "recul_m": 2.0},
 			"crachat": {"au_dela_m": 8.0, "intervalle_s": 2.5, "annonce_s": 0.8, "visee_avant_tir_s": 0.8,
-				"vitesse_m_s": 18.0, "portee_m": 60.0, "rayon_m": 1.5, "degats_part": 0.4}
+				"vitesse_m_s": 18.0, "portee_m": 60.0, "rayon_m": 1.5}
 		}
 	},
 	"chute_s": 4.0,

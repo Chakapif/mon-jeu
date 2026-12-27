@@ -214,7 +214,7 @@ func _attaques_en_vol() -> void:
 		if essai[2]:
 			_verifier(coups.is_empty(), "%s : jamais touché (%d)" % [quoi, coups.size()])
 		else:
-			var part := float(fiche["attaques"][essai[1]]["degats_part"])
+			var part := float(load("res://scripts/auto_attaque.gd").part())
 			_verifier(coups.size() >= lances.size() - 1 and not coups.is_empty()
 					and coups[0][1] == roundi(personnage.obtenir_pv_max() * part),
 					"%s : %d touchés sur %d, %d PV par coup" % [quoi, coups.size(), lances.size(),
