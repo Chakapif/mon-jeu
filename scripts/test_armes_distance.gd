@@ -397,7 +397,7 @@ func _tester_provocation() -> void:
 		_joueur.global_position = points[1]
 		# Loin de chez lui (il rentre), ou chez lui, au repos.
 		_ennemi.poste = points[0] if au_repos else points[0] * 2.0 - points[1] \
-			+ (points[0] - points[1]).normalized() * 20.0
+			+ (points[0] - points[1]).normalized() * 26.0
 		_ennemi._changer_etat(_ennemi.Etat.REPOS)
 		_ennemi.set_physics_process(true)
 		await _images(10)
