@@ -120,8 +120,8 @@ func _au_sol_et_en_vol() -> void:
 	_verifier(loin <= 7.0 and pres >= 3.5, "en vol : il reste au contact (%.1f à %.1f m)" % [pres, loin])
 	_verifier(vitesse <= 8.0, "à une vitesse qu'on rattrape (%.1f m/s)" % vitesse)
 	_verifier(_attaques.genre == "", "il n'attaque pas pendant le vol")
-	_combat.cible.subir_degats(300)
-	_verifier(_pv() == pv - 360, "les coups en vol portent")
+	_combat.cible.subir_degats(200)  # au premier vol, sa vie s'arrête à 4/6
+	_verifier(_pv() == pv - 260, "les coups en vol portent")
 	_mesurer("joueur immobile", Vector3.ZERO)
 	_mesurer("joueur qui s'éloigne", Vector3(0.0, 0.0, 10.0))
 	_mesurer("joueur qui passe de côté", Vector3(10.0, 0.0, 0.0))
@@ -254,6 +254,7 @@ func _mort_et_retour() -> void:
 	var tues := [0]
 	_combat.dragon_tue.connect(func() -> void: tues[0] += 1)
 	_vol.combat = true
+	_combat._vols = 2  # au troisième vol, plus de palier
 	_pas(3.0)
 	_combat.cible.subir_degats(100000)
 	_vol.combat = false
