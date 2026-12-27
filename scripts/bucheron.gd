@@ -44,6 +44,7 @@ var _pv := 0
 var _temps := 0.0
 var _coups := 0
 var _profil := 0.0  # de combien il se tourne pour frapper de côté
+var _cap := 0.0  # son cap de profil
 var _frappe_faite := false
 var _coupes := {}  # arbre -> {reste, souche, pivot, caches}
 var _en_attente := 0  # bûches qui n'entraient pas dans le sac
@@ -122,6 +123,7 @@ func couper(arbre: StaticBody3D) -> bool:
 	chevalier.rotation.y = atan2(ecart.x, ecart.z) + _profil
 	# Le cap aussi, sinon player.gd y ramène le chevalier pendant la coupe.
 	_joueur.cap = chevalier.rotation.y - _joueur.decalage_orientation
+	_cap = _joueur.cap
 	_montrer_hache(chevalier)
 	_commencer_coup()
 	return true
@@ -141,7 +143,8 @@ func _finir() -> void:
 	_arbre = null
 	_pivot = null
 	_caches = []
-	_joueur.cap -= _profil  # de nouveau face à l'arbre
+	if is_equal_approx(_joueur.cap, _cap):  # sinon le joueur s'est tourné : il garde son cap
+		_joueur.cap -= _profil  # de nouveau face à l'arbre
 	_ranger_hache()
 	if _lecteur != null and String(_lecteur.current_animation).begins_with("bois/"):
 		_lecteur.stop()

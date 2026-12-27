@@ -113,6 +113,25 @@ func _tester_bucheron() -> void:
 	# Un gros tronc et un petit, abordés de tout près, à mi-distance et de loin.
 	for cas in [["Tree_01", 0.45], ["Tree_01", 0.9], ["Tree_01", 1.5], ["Tree_02", 0.45], ["Tree_02", 1.5]]:
 		await _tester_coup_de_hache(_scene.get_node("DecorsForest/" + cas[0]), cas[1])
+	await _tester_cap_apres_la_coupe(_scene.get_node("DecorsForest/Tree_02"))
+
+
+# Il se met de profil pour frapper : après, il est de nouveau face à l'arbre,
+# sauf si le joueur s'est tourné lui-même entre-temps.
+func _tester_cap_apres_la_coupe(arbre: StaticBody3D) -> void:
+	var bucheron: Node = _scene.get_node("Bucheron")
+	var vers := arbre.global_position - _joueur.global_position
+	bucheron.couper(arbre)
+	await _images(3)
+	bucheron.interrompre()
+	_verifier(absf(angle_difference(_joueur.cap, atan2(vers.x, vers.z))) < 0.05,
+		"après la coupe, il est face à l'arbre")
+	bucheron.couper(arbre)
+	await _images(3)
+	_joueur.cap = 2.0  # le joueur tourne la vue au clic droit
+	bucheron.interrompre()
+	_verifier(is_equal_approx(_joueur.cap, 2.0),
+		"tourné par le joueur pendant la coupe, il garde ce cap (%.2f)" % _joueur.cap)
 
 
 # Un vrai coup, suivi image par image jusqu'à ce que partent les copeaux.
