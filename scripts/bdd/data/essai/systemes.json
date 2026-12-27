@@ -5,6 +5,7 @@
 	"coffres": true,
 	"rachat_marchand": true,
 	"butin_a_niveau": true,
+	"equipement_16": true,
 	"clic_gauche_cible": true,
 	"niveaux_perdus_a_la_mort": true,
 	"equipement_perdu_a_la_mort": true,

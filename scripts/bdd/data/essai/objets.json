@@ -6,5 +6,8 @@
 	{ "id": "dague", "degats": 10 },
 	{ "id": "arc", "degats": 10 },
 	{ "id": "baton", "degats": 10 },
-	{ "id": "bouclier_rond", "armure": 7 }
+	{ "id": "bouclier_rond", "armure": 38 },
+	{ "id": "ecu", "armure": 38 },
+	{ "id": "casque", "armure": 20 },
+	{ "id": "cuirasse", "armure": 30 }
 ]
