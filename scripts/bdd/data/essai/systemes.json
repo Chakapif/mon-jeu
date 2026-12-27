@@ -1,7 +1,9 @@
 {
 	"bois": true,
+	"clic_gauche_cible": true,
 	"terminal": true,
 	"vagues": true,
 	"ciblage_tab": true,
-	"meteores_boss": true
+	"meteores_boss": true,
+	"mort_animee": true
 }
