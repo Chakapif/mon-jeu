@@ -82,6 +82,7 @@ const TAILLE_SIGNE_PROCHE := 104
 static var tirage := RandomNumberGenerator.new()
 
 var etat: Etat = Etat.REPOS
+var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
 
 var _joueur: Node3D
@@ -164,6 +165,7 @@ func _physics_process(delta: float) -> void:
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
 	if distance_abandon > 0.0 and du_poste > distance_abandon:
+		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
 	if _joueur == null or not _joueur_vivant():
@@ -368,8 +370,10 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if etat == Etat.RETOUR:
-		return  # il encaisse sans répondre (provisoire)
+	# Rentrant parce qu'il a abandonné, il encaisse sans répondre (provisoire) ;
+	# rentrant pour une autre raison (joueur mort), un tir le ramène au combat.
+	if etat == Etat.RETOUR and _abandon:
+		return
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction
 	_jouer(anim_touche, true)
@@ -455,6 +459,8 @@ func prendre_butin() -> void:
 
 
 func _changer_etat(nouvel_etat: Etat) -> void:
+	if nouvel_etat != Etat.RETOUR:
+		_abandon = false
 	if nouvel_etat == etat:
 		return
 	etat = nouvel_etat
