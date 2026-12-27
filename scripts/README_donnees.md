@@ -87,8 +87,9 @@ les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
 quête de plus du même genre ne demande aucune ligne de code.
 
 `recompense` peut avoir un bloc `choix` : `phrase` (dite par le donneur),
-`rarete` et `objets` (identifiants). « Rendre la quête » montre alors ces objets,
-et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
+`rarete`, et `objets` (identifiants) ou `liste` (`"equipements"` : tout ce qui
+s'équipe). « Rendre la quête » montre alors ces objets, par emplacement
+(`choix_recompense.gd`), et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
 qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
 choix et la place dans le sac, puis donne tout d'un coup.
 
@@ -481,10 +482,24 @@ Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` don
 `id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
-même liste : les six armes, autant de chaque, sans la recopier.
+même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
+"equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
+Une pièce ajoutée à `objets.json` y entre toute seule : chez Gaspard, chez Maëlle et
+dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
-`toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
-nommé est allumé. C'est là qu'on retrouve une hache de bûcheron perdue.
+## Ce que vend le marchand (`marchand.json`)
+
+- `stock` : une ligne est tirée au sort selon son `poids` (`taille_stock` tirages), ou en
+  vente à chaque fois avec `"toujours": true` ; pour une `liste`, chacun de ses objets.
+- `raretes_par_reputation` : une ligne de poids par palier, du premier au dernier. Vide :
+  les chances de `raretes.json`, avec un peu plus de « peu commun » à chaque palier.
+- `prix_par_niveau` : ce que chaque niveau de l'objet ajoute au prix d'achat. Le prix de
+  revente ne suit pas le niveau.
+- Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
+- Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
+  parties déjà commencées.
+- `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
+  qu'on retrouve une hache de bûcheron perdue.
 
 ## Seize emplacements d'équipement (système `equipement_16`)
 
