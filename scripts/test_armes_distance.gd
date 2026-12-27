@@ -387,8 +387,8 @@ func _chemin_direct(depart: Vector3, but: Vector3) -> bool:
 func _tester_provocation() -> void:
 	print("\n-- Touché de loin --")
 	_donnees.equiper("arme", "arbalete")
-	var points := _terrain_degage(36.0)
-	_verifier(not points.is_empty(), "un terrain dégagé de 36 m")
+	var points := _terrain_degage(30.0)
+	_verifier(not points.is_empty(), "un terrain dégagé de 30 m")
 	if points.is_empty():
 		return
 	for au_repos in [false, true]:
@@ -402,7 +402,7 @@ func _tester_provocation() -> void:
 		_ennemi.set_physics_process(true)
 		await _images(10)
 		if au_repos:
-			_verifier(_ennemi.etat == _ennemi.Etat.REPOS, "à 36 m il ne voit rien")
+			_verifier(_ennemi.etat == _ennemi.Etat.REPOS, "à 30 m il ne voit rien")
 		else:
 			_verifier(_ennemi.etat == _ennemi.Etat.RETOUR, "trop loin de son poste, il rentre")
 		var avant := _ennemi.global_position.distance_to(_joueur.global_position)
