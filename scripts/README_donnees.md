@@ -445,6 +445,25 @@ bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres pa
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
 
+## Miner les gros rochers (`mineur.gd`, `pierre.json`, `scenes/essais/rochers.tscn`)
+
+`mineur.gd` hérite de `bucheron.gd` : mêmes clic, refus, coups, sac plein, carte
+des chemins et retour. `data/pierre.json` a les mêmes réglages que `bois.json`,
+plus `debut_du_geste` et `vitesse_geste` (le clip `Pickaxing` de KayKit contient
+deux coups, on en joue un), `fente`, `ouverture_degres` et `gravats`.
+`distance_au_tronc` va du héros à la pierre. Un seul outil sert à la fois (groupe
+`metiers`). Système `pierre`, sur la seule carte d'essai.
+
+Un rocher est un `StaticBody3D` dont le nom commence par « Rocher », avec un
+dessin `Mesh`, une `Collision` convexe et le calque du décor : il arrête les tirs
+des deux camps, la caméra et les ennemis. Pour en ajouter un, en copier un autre
+dans la scène ; `test_pioche.gd` vérifie qu'il ne gêne rien (passage du futur
+train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
+décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
+minés ne sont pas sauvegardés (les pierres, si).
+
+La hache et la pioche sont données par `fournis` (`butin.json`).
+
 Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 (vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte
 et les murs du château. Les deux fichiers sont écrits par

@@ -42,12 +42,12 @@ Licence : CC0. 39 modèles, dont 14 utilisés.
 
 ### `assets/kaykit/character-animations`
 
-Licence : CC0. 8 modèles, dont 1 utilisés.
+Licence : CC0. 8 modèles, dont 2 utilisés.
 
 #### Objets (8)
 
-- Utilisé dans le jeu (glb) : `Rig_Medium_CombatRanged`
-- En réserve (glb) : `Rig_Medium_CombatMelee`, `Rig_Medium_General`, `Rig_Medium_MovementAdvanced`, `Rig_Medium_MovementBasic`, `Rig_Medium_Simulation`, `Rig_Medium_Special`, `Rig_Medium_Tools`
+- Utilisé dans le jeu (glb) : `Rig_Medium_CombatRanged`, `Rig_Medium_Tools`
+- En réserve (glb) : `Rig_Medium_CombatMelee`, `Rig_Medium_General`, `Rig_Medium_MovementAdvanced`, `Rig_Medium_MovementBasic`, `Rig_Medium_Simulation`, `Rig_Medium_Special`
 
 ### `assets/kaykit/dungeon`
 
@@ -195,6 +195,14 @@ Licence : CC0. 12 modèles, dont 4 utilisés.
 - Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `yeti`
 - En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
 
+### `assets/quaternius/objets`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `pioche`
+
 ### `assets/quaternius/sorcier`
 
 Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utilisés.
@@ -297,7 +305,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 4 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 27 | 2 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 29 | 2 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
@@ -319,13 +327,14 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
+| `assets/quaternius/objets` | images | 0 | 1 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 21 | 30 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 16 | 64 | CC0 |
+| `assets/sons/rpg` | sons | 20 | 60 | CC0 |
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
