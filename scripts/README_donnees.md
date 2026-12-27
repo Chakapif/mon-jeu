@@ -99,6 +99,9 @@ choix et la place dans le sac, puis donne tout d'un coup.
   repart de zéro (texte `proposition_suivante` s'il existe).
   `nombre_rendues(id)` et le signal `quete_rendue(id, nombre)` servent à ce qui
   dépendra des quêtes rendues (réputation, plus tard).
+- Suivi à gauche de l'écran (`suivi_quetes.gd`, système `suivi_quetes`) : il
+  montre ce que renvoie `Joueur.quetes.suivis()`. Une autre source (les primes)
+  s'ajoute avec `ajouter_source(objet)` ; la forme attendue est en tête du script.
 - PNJ à qui parler : `scenes/pnj_amical.tscn` + son `id_pnj` (`attitude`
   `"amical"`). Groupe `pnj_amicaux`, `etat_quete()` renvoie `"a_donner"`,
   `"a_rendre"` ou `""` (« ! » et « ? » au-dessus de sa tête).

@@ -1,0 +1,14 @@
+{
+	"id": "suivi_quetes",
+	"nom": "Suivi des objectifs de quête",
+	"description": "À gauche, sous la vie et la mana : le nom de chaque quête en cours et son compte, par exemple « Squelettes tués 4/10 ». La ligne s'éclaire quand le compte avance ; objectif atteint, elle passe au vert et dit quoi faire.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Accepter la quête de Maëlle, abattre des squelettes et regarder à gauche de l'écran.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 62,
+	"passer_au_jeu": "Mettre \"suivi_quetes\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "suivi_quetes"
+}
