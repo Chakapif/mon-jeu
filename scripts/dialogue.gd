@@ -7,8 +7,10 @@ extends CanvasLayer
 ##   id_pnj : String            identifiant dans pnjs.json
 ##   tourner_vers(Vector3)      se tourner vers le joueur
 ##   une Area3D "ZoneClic" sur le calque Calques.CLIC_PNJ
+##   en_dialogue : bool         (facultatif) mis à vrai tant que le panneau est ouvert
 ## Les textes viennent des données (quetes.json, pnjs.json). Aucune branche :
-## une réplique, et au plus deux boutons.
+## une réplique, et au plus deux boutons. Si la récompense est au choix, « Rendre »
+## montre d'abord les objets ; rien n'est rendu avant « Prendre ».
 ##
 ## Le clic droit sert aussi à tourner la caméra (camera_rig.gd, qui reçoit les
 ## mêmes évènements) : on ne parle que si l'appui est bref et la souris presque
@@ -28,6 +30,8 @@ signal clic_dans_le_vide(point: Vector2)
 ## et l'endroit de l'appui. Mêmes seuils que le clic droit : tourner la vue
 ## n'en est pas un.
 signal clic_gauche_bref(personnage: Node3D, point: Vector2)
+## L'objet choisi en rendant une quête vient d'entrer dans le sac.
+signal objet_recu(cle: String)
 
 const PORTEE := 4.0             # m, à l'horizontale
 const Calques := preload("res://scripts/calques.gd")
@@ -36,6 +40,7 @@ const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := "souris_seuil_rotation_px"
 const DUREE_TROP_LOIN := 1.5    # s
 const DUREE_ANNONCE := 3.0      # s
+const TAILLE_ICONE := 32        # pixels
 
 @onready var invite: Label = $Invite
 @onready var panneau: PanelContainer = $Panneau
@@ -45,6 +50,8 @@ const DUREE_ANNONCE := 3.0      # s
 @onready var bouton_refuser: Button = $Panneau/Marge/Contenu/Boutons/Refuser
 @onready var bouton_rendre: Button = $Panneau/Marge/Contenu/Boutons/Rendre
 @onready var bouton_fermer: Button = $Panneau/Marge/Contenu/Boutons/Fermer
+@onready var bouton_prendre: Button = $Panneau/Marge/Contenu/Boutons/Prendre
+@onready var grille_choix: GridContainer = $Panneau/Marge/Contenu/Choix
 
 var _interlocuteur: Node3D  # PNJ du panneau ouvert, sinon null
 var _quete := ""
@@ -64,8 +71,9 @@ func _ready() -> void:
 	panneau.visible = false
 	invite.visible = false
 	bouton_accepter.pressed.connect(_sur_accepter)
-	bouton_refuser.pressed.connect(fermer)
+	bouton_refuser.pressed.connect(_sur_refuser)
 	bouton_rendre.pressed.connect(_sur_rendre)
+	bouton_prendre.pressed.connect(_sur_prendre)
 	bouton_fermer.pressed.connect(fermer)
 	$AnnonceReputation.visible = false
 	$MinuterieAnnonce.timeout.connect($AnnonceReputation.hide)
@@ -87,7 +95,13 @@ func est_ouvert() -> bool:
 
 func fermer() -> void:
 	panneau.visible = false
+	_signaler_dialogue(false)
 	_interlocuteur = null
+
+
+func _signaler_dialogue(ouvert: bool) -> void:
+	if is_instance_valid(_interlocuteur) and "en_dialogue" in _interlocuteur:
+		_interlocuteur.en_dialogue = ouvert
 
 
 func _process(delta: float) -> void:
@@ -199,7 +213,9 @@ func _ouvrir(pnj: Node3D) -> void:
 			pnj.tourner_vers(joueur.global_position)
 		commerce_demande.emit(pnj)
 		return
+	_signaler_dialogue(false)  # au précédent, si on change de personnage
 	_interlocuteur = pnj
+	_signaler_dialogue(true)
 	if joueur != null:
 		pnj.tourner_vers(joueur.global_position)
 	_afficher()
@@ -225,6 +241,8 @@ func _afficher() -> void:
 	bouton_refuser.visible = situation == "a_donner"
 	bouton_rendre.visible = situation == "a_rendre"
 	bouton_fermer.visible = situation != "a_donner"
+	bouton_prendre.visible = false
+	grille_choix.visible = false
 
 
 func _sur_accepter() -> void:
@@ -233,10 +251,89 @@ func _sur_accepter() -> void:
 	_afficher()  # l'objectif est peut-être déjà atteint : on peut rendre aussitôt
 
 
+func _sur_refuser() -> void:
+	_donnees_joueur().quetes.refuser(_quete)
+	fermer()
+
+
 func _sur_rendre() -> void:
-	_donnees_joueur().quetes.rendre(_quete, _donnees_joueur().personnage)
-	_jouer_son("quete_rendue")
-	_afficher()
+	if not _donnees_joueur().quetes.objets_au_choix(_quete).is_empty():
+		_montrer_le_choix()
+		return
+	_rendre()
+
+
+func _sur_prendre() -> void:
+	var bouton := _objet_choisi()
+	if bouton != null and _rendre(bouton.get_meta("cle")):
+		objet_recu.emit(bouton.get_meta("cle"))
+
+
+func _rendre(choisi := "") -> bool:
+	var joueur := _donnees_joueur()
+	var rendue: bool = joueur.quetes.rendre(_quete, joueur.personnage, joueur.inventaire, choisi)
+	if rendue:
+		_jouer_son("quete_rendue")
+	if est_ouvert():
+		_afficher()
+	return rendue
+
+
+# Les objets, un par bouton ; « Prendre » attend qu'il y en ait un de choisi.
+func _montrer_le_choix() -> void:
+	for ancien in grille_choix.get_children():
+		grille_choix.remove_child(ancien)
+		ancien.queue_free()
+	var groupe := ButtonGroup.new()
+	for cle: String in _donnees_joueur().quetes.objets_au_choix(_quete):
+		var bouton := _bouton_objet(cle)
+		bouton.button_group = groupe
+		bouton.toggled.connect(func(_enfonce: bool) -> void: _actualiser_prendre())
+		grille_choix.add_child(bouton)
+	texte.text = Catalogue.obtenir_quete(_quete)["recompense"]["choix"]["phrase"]
+	grille_choix.visible = true
+	bouton_rendre.visible = false
+	bouton_prendre.visible = true
+	_actualiser_prendre()
+
+
+func _actualiser_prendre() -> void:
+	var choisi := _objet_choisi()
+	var plein: bool = choisi != null and not _donnees_joueur().inventaire.peut_recevoir(choisi.get_meta("cle"))
+	bouton_prendre.disabled = choisi == null or plein
+	bouton_prendre.text = "Sac plein" if plein else "Prendre"
+
+
+func _objet_choisi() -> Button:
+	for bouton: Button in grille_choix.get_children():
+		if bouton.button_pressed:
+			return bouton
+	return null
+
+
+func _bouton_objet(cle: String) -> Button:
+	var objet := Catalogue.obtenir_objet(cle)
+	var rarete := Catalogue.obtenir_rarete(objet.get("rarete", "commun"))
+	var qualites: Array[String] = []
+	if int(objet.get("degats", 0)) > 0:
+		qualites.append("dégâts %d" % objet["degats"])
+	if int(objet.get("armure", 0)) > 0:
+		qualites.append("armure %d" % objet["armure"])
+	var bouton := Button.new()
+	bouton.set_meta("cle", cle)
+	bouton.text = "%s — %s" % [objet.get("nom", cle), ", ".join(qualites)]
+	bouton.tooltip_text = "%s\n%s" % [rarete.get("nom", ""), objet.get("description", "")]
+	bouton.toggle_mode = true
+	bouton.focus_mode = Control.FOCUS_NONE
+	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		bouton.add_theme_color_override(etat, Color(rarete.get("couleur", "#ffffff")))
+	var icone: String = objet.get("icone", "")
+	if icone != "" and ResourceLoader.exists(icone):
+		bouton.icon = load(icone)
+		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
+	return bouton
 
 
 func _a_portee(pnj: Node3D) -> bool:

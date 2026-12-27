@@ -49,6 +49,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
 - Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du sommet des îles à 12 m (`vol.json`).
 - Dash : 6 m en 0,3 s. Maëlle envoie vers l'ouest, là où sont les squelettes (`essai/quetes.json`).
+- Dix squelettes abattus : Maëlle rejoint le joueur et le suit (`accompagnement.gd`, bloc `rejoint` de `essai/pnjs.json`), à 10 m tant qu'il se bat. On rend la quête en choisissant un objet légendaire parmi dix. Elle rentre quand on accepte ou refuse la suivante.
 - Héros : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau.
 - Combat : coup puissant sur `1`, bouclier sur `2`, boule de feu et foudre à 40 m avec incantation. Attaque automatique comme dans WoW : le clic droit, ou une attaque physique (coup, tir, poignards), la lance ; choisir une cible ou lui jeter un sort magique, non. L'arme frappe alors seule la cible à portée et devant le héros (50 toutes les 1 s au niveau 1, 2 s à l'arc et à l'arbalète, `reglages.json`).
 - Arc et arbalète : l'attaque automatique devient un tir et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète est redressée par `essai/objets.json`.
