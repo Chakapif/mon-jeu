@@ -26,5 +26,6 @@
 	"animations_vivantes": true,
 	"impact": true,
 	"curseur": true,
-	"donjon_ouvert": true
+	"donjon_ouvert": true,
+	"tour_ouverte": true
 }

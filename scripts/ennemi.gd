@@ -367,10 +367,10 @@ func _hors_d_atteinte() -> bool:
 		var iles := get_tree().get_first_node_in_group("iles_volantes")
 		if iles != null and iles.porte(_joueur.global_position):
 			return true
-	# Dans le donjon ouvert ou sur son toit : il n'y entre pas non plus.
-	var donjon := get_tree().get_first_node_in_group("donjon_ouvert")
-	if donjon != null and donjon.porte(_joueur.global_position):
-		return true
+	# Dans un bâtiment ouvert ou sur son toit : il n'y entre pas non plus.
+	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return true
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 

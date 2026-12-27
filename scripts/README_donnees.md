@@ -332,6 +332,12 @@ ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
 et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
+**Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
+bûcheron) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
+été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
+donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
+nulle part : sac, équipement, sol ou coffre.
+
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
@@ -466,6 +472,9 @@ Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` don
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier.
+
+`toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
+nommé est allumé. C'est là qu'on retrouve une hache de bûcheron perdue.
 
 ## Seize emplacements d'équipement (système `equipement_16`)
 
