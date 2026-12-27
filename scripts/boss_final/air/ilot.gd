@@ -215,7 +215,8 @@ func _habiller_le_roc() -> void:
 
 # De hauts pans de mur face au centre de l'arène (d'où souffle le vent). Entre
 # eux, un passage pour chaque courant (à 15 et 45 degrés de part et d'autre) : on
-# s'abrite, et on peut encore tirer.
+# s'abrite, et on peut encore tirer. L'arrière est ouvert : pas de détour quand il
+# faut partir vite.
 func _habiller_les_ruines() -> void:
 	var dallage := _nouveau_dessin()
 	_disque(dallage, rayon - 3.5, 0.03, PIERRE_CLAIRE.darkened(0.1))
@@ -224,7 +225,7 @@ func _habiller_les_ruines() -> void:
 	var vers_le_centre := atan2(-position.z, -position.x)
 	# [angle depuis le centre de l'arène, largeur, hauteur]
 	for mur: Array in [[0.0, 1.9, 6.4], [30.0, 1.9, 5.4], [-30.0, 1.9, 5.8], [75.0, 3.8, 4.8],
-			[-75.0, 3.8, 5.2], [125.0, 4.0, 3.2], [-125.0, 4.0, 3.8], [180.0, 4.6, 2.4]]:
+			[-75.0, 3.8, 5.2], [118.0, 3.0, 3.2], [-118.0, 3.0, 3.8]]:
 		var angle := vers_le_centre + deg_to_rad(mur[0])
 		var place := Vector3(cos(angle), 0.0, sin(angle)) * (rayon - 3.2)
 		var base := Basis(Vector3.UP, -angle + PI / 2.0)
