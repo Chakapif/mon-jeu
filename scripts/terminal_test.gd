@@ -165,7 +165,7 @@ func _contexte() -> Dictionary:
 		"numero": _numero,
 		"heure": Time.get_datetime_string_from_system(false, true),
 		"texte": "",
-		"carte": get_node("/root/Sauvegarde").carte,
+		"carte": null,
 		"position": null,
 		"images_par_seconde": Engine.get_frames_per_second(),
 		"cible": null,
@@ -174,6 +174,7 @@ func _contexte() -> Dictionary:
 	}
 	var scene := get_tree().current_scene
 	if scene != null and scene.has_node("Player"):
+		contexte["carte"] = scene.get("carte")  # "jeu" ou "essai" (main.gd)
 		var p: Vector3 = scene.get_node("Player").global_position
 		contexte["position"] = [snappedf(p.x, 0.1), snappedf(p.y, 0.1), snappedf(p.z, 0.1)]
 		var ciblage := scene.find_child("Ciblage", true, false)
