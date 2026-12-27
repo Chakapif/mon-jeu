@@ -53,7 +53,7 @@ func _ready() -> void:
 	frappes = donnees["frappes"]
 	_joueur = get_parent() as CharacterBody3D
 	active = false
-	if not reglages.get("actif", true):
+	if not reglages.get("actif", true) or not Catalogue.systeme_actif("animations_vivantes"):
 		set_process(false)
 		return
 	# Différé : player.gd et combat_joueur.gd chargent d'abord leurs animations.

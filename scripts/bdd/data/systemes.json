@@ -8,5 +8,6 @@
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"mort_animee": false,
+	"animations_vivantes": false,
 	"eclats_os": false
 }

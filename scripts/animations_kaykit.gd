@@ -51,6 +51,7 @@ static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: St
 						# Les esquives déplacent l'os "root" : c'est le jeu qui
 						# déplace le personnage, pas le clip.
 						if os == "root" and String(nom).begins_with("Dodge_") \
+								and Catalogue.systeme_actif("animations_vivantes") \
 								and anim.track_get_type(i) == Animation.TYPE_POSITION_3D:
 							anim.remove_track(i)
 							continue

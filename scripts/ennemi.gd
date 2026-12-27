@@ -177,7 +177,8 @@ static func reglages_animation() -> Dictionary:
 
 # Les squelettes seulement : un boss ou une créature neutre garde ses gestes.
 func _variete() -> Dictionary:
-	if donnees.get("attitude", "") != "hostile":
+	if donnees.get("attitude", "") != "hostile" \
+			or not Catalogue.systeme_actif("animations_vivantes"):
 		return {}
 	var reglages: Dictionary = reglages_animation().get("squelettes", {})
 	return reglages if reglages.get("actif", false) else {}
@@ -209,7 +210,7 @@ func _boucles_en_plus() -> Array:
 	var variete := _variete()
 	if variete.is_empty():
 		return []
-	return variete["repos"] + variete["poursuite"] + [anim_recul]
+	return variete["repos"] + variete["poursuite"] + [anim_recul]  # le recul boucle
 
 
 ## Change le poste : il y revient après une poursuite et y réapparaît.
@@ -226,8 +227,13 @@ func _jouer(nom: String, depuis_le_debut := false) -> void:
 	if not lecteur.has_animation(complet):
 		return
 	var variete := _variete()
-	var fondu := float(variete.get("fondu", -1.0))
 	var recule := nom == anim_recul and nom != "" and nom != anim_poursuite
+	# Sans « animations_vivantes », le geste se joue comme pour tout PNJ.
+	if variete.is_empty():
+		super(nom, depuis_le_debut)
+		_regler_la_cadence(nom, recule, variete)
+		return
+	var fondu := float(variete.get("fondu", -1.0))
 	var nouveau := lecteur.current_animation != complet
 	if depuis_le_debut:
 		lecteur.stop(true)  # la pose reste : le fondu part d'elle
@@ -240,8 +246,12 @@ func _jouer(nom: String, depuis_le_debut := false) -> void:
 		else:
 			lecteur.play(complet, fondu)
 	# Des squelettes au repos qui respirent ensemble font automates.
-	if nouveau and nom == anim_repos and not variete.is_empty() and is_inside_tree():
+	if nouveau and nom == anim_repos and is_inside_tree():
 		lecteur.seek(randf() * lecteur.current_animation_length)
+	_regler_la_cadence(nom, recule, variete)
+
+
+func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 	var cadence := 1.0
 	if donnees["attitude"] == "hostile":
 		var allures: Dictionary = reglages_animation().get("allures", {}) if not variete.is_empty() else {}
