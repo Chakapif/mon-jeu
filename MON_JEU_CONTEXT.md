@@ -130,6 +130,9 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 ---
 
+### Rien d'invisible ne bloque (réglage `obstacles_visibles`, carte d'essai)
+`obstacles_visibles.gd` règle au chargement : collision des troncs au rayon affiché, objets de moins de 0,6 m franchissables, héros qui glisse au lieu de se figer (`floor_block_on_wall`). Les scènes du décor ne changent pas. Contrôle : `test_obstacles.gd`.
+
 ## Modèles KayKit : ce qu'il faut savoir
 
 - `Knight.glb` n'a aucune animation : elles sont copiées depuis d'autres `.glb` (voir [`assets/README_assets.md`](./assets/README_assets.md)). Personnages et squelettes partagent le squelette `Rig_Medium`.

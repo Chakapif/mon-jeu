@@ -17,6 +17,9 @@ const DEMI_ANGLE := 90.0
 const DELAI_IMPACT := 0.2
 ## Durée du geste : le clip est accéléré pour finir avant le coup suivant.
 const DUREE_GESTE := 0.6
+## Panneau d'essai « sans attente » : plus long que DELAI_IMPACT, sinon le coup
+## suivant remplace le précédent avant qu'il porte.
+const INTERVALLE_SANS_ATTENTE := 0.25
 
 ## Un coup vient de porter.
 signal frappe(cible: Node, degats: int)
@@ -42,7 +45,8 @@ func _physics_process(delta: float) -> void:
 	if _attente > 0.0 or _empeche() or not _atteint(_combat._cible_du_clic()):
 		return
 	_cible = _combat._cible_du_clic()
-	_attente = Catalogue.reglage("auto_attaque_intervalle_s")
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
+			else Catalogue.reglage("auto_attaque_intervalle_s")
 	_impact = DELAI_IMPACT
 	_combat._jouer(Catalogue.obtenir_capacite(GESTE_DE).get("animation", ""), DUREE_GESTE)
 	var sons := get_node_or_null("/root/Sons")

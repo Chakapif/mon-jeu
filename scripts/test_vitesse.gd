@@ -36,6 +36,8 @@ func _charger() -> void:
 	_joueur = _scene.get_node("Player")
 	for e in _scene.get_node("Ennemis").get_children():
 		e.process_mode = Node.PROCESS_MODE_DISABLED
+	for coffre in get_nodes_in_group("coffres"):  # l'un d'eux est sur la piste
+		coffre.queue_free()
 	await _images(30)
 	var navigation: Node = _scene.get_node_or_null("NavigationEnnemis")
 	var debut := Time.get_ticks_msec()
