@@ -228,7 +228,8 @@ func _fermer_le_portail() -> void:
 
 ## Nouvelle montée : tout se referme, chaque île redemande un monstre.
 func reinitialiser() -> void:
-	if not en_garde:
+	# Hors de l'arbre : la mort l'a demandé, mais la carte s'est fermée avant.
+	if not en_garde or not is_inside_tree():
 		return
 	_a_vole = false
 	for noeud in [gardien, _sorcier]:
