@@ -65,6 +65,12 @@
    },
    "systeme": {
     "type": "string"
+   },
+   "tenue": {
+    "type": "object"
+   },
+   "deux_mains": {
+    "type": "boolean"
    }
   },
   "additionalProperties": false,

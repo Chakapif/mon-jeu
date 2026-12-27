@@ -248,7 +248,8 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 		return capacite
 	for autre in lister_capacites():
 		if autre.get("remplace", "") == id:
-			return autre
+			var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
+			return autre if geste == "" else autre.merged({"animation": geste}, true)
 	return capacite
 
 
@@ -621,6 +622,8 @@ static func _charger_objets() -> Dictionary:
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
+			# {"pose": clip tenu, "tir": clip du tir, "deux_mains": pas de bouclier}
+			"tenue": o.get("tenue", {}),
 		}
 	return dict
 
