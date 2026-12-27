@@ -13,15 +13,20 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Bouclier sur la touche 2 | jouable |
+| Butin à ton niveau | jouable |
 | Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Cibler au clic gauche | jouable |
+| Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Pointeur de la souris | jouable |
+| Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Ennemis qui s'entraident | jouable |
 | Équipement perdu à la mort | jouable |
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
@@ -31,12 +36,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Niveaux perdus à la mort | jouable |
+| Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
+| Potions | jouable |
 | Rachat chez les marchands | jouable |
+| Ranger son sac | jouable |
+| Maëlle vient à toi, avec un objet au choix | jouable |
 | Squelettes et joueur perché | en préparation |
+| Suivi des objectifs de quête | jouable |
 | Terminal de test | jouable |
+| Tireurs à distance | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -169,6 +180,29 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 | Coût en mana | 10 | 10 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) | 5 | 5 | `scripts/bdd/data/capacites.json` |
 
+## Butin à ton niveau
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+
+- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
+- **Comment l'essayer** : Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.
+- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts de l'arc | 9 | 10 | `scripts/bdd/data/objets.json` |
+| Dégâts de l'arbalète | 11 | 10 | `scripts/bdd/data/objets.json` |
+| Armure du bouclier rond | 4 | 7 | `scripts/bdd/data/objets.json` |
+| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
+| Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+| Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 0.5 }, { "objet": "ecu", "poids": 0.5 }] | `scripts/bdd/data/butin.json` |
+
 ## Cascades
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -217,11 +251,25 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
 - **Pour le mettre dans le jeu** : Mettre "clic_gauche_cible": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Coffre personnel
+
+**État** : jouable (suivi : [#244](https://github.com/Chakapif/mon-jeu/issues/244))
+
+Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
+
+- **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
+- **Comment l'essayer** : S'approcher, puis F. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
+- **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre de cases | 100 | 100 | `scripts/bdd/data/reglages.json` |
+
 ## Coffres
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Trois coffres (départ, plaine, château) : arme légendaire, lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.
+Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement de rareté tirée au sort (25 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.
 
 - **Où** : Près du départ, dans la plaine et dans la cour du château.
 - **Comment l'essayer** : S'approcher d'un coffre, puis F ou clic droit.
@@ -230,7 +278,9 @@ Trois coffres (départ, plaine, château) : arme légendaire, lingot d'or, pièc
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Temps de remplissage (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
-| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 30.0 }, { "categorie": "lingot", "poids": 30.0 }, { "categorie": "pieces", "poids": 20.0 }, { "categorie": "potion", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
+| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 25.0 }, { "categorie": "lingot", "poids": 30.0 }, { "categorie": "pieces", "poids": 20.0 }, { "categorie": "potion", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
+| Armes légendaires possibles | ["epee", "hache", "dague"] | ["epee", "hache", "dague", "baton", "arc", "arbalete"] | `scripts/bdd/data/coffres.json` |
+| Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | `scripts/bdd/data/coffres.json` |
 
 ## Coin d'essai
 
@@ -241,6 +291,34 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Pointeur de la souris
+
+**État** : jouable (suivi : [#241](https://github.com/Chakapif/mon-jeu/issues/241))
+
+Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une main ouverte sur un corps à fouiller.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Bouger la souris, passer sur un squelette, puis sur son corps.
+- **Pour le mettre dans le jeu** : Mettre "curseur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (pixels, pour une fenêtre de 720 de haut) | 36 | 36 | `scripts/bdd/data/curseurs.json` |
+
+## Donjon ouvert, on monte sur le toit
+
+**État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
+
+La grande tour du château a une vraie porte, tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.
+
+- **Où** : Dans la cour du château, en face de la porte.
+- **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Pour le mettre dans le jeu** : Mettre "donjon_ouvert": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Orientation du donjon (degrés ; 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/donjon_ouvert.gd` |
 
 ## Dragon vert toujours ciblable
 
@@ -279,11 +357,26 @@ Les os volent quand un squelette meurt.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Ennemis qui s'entraident
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, même s'ils ne voyaient pas le joueur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Tirer de loin sur un squelette d'un groupe : ses voisins ont un « ! » rouge et accourent.
+- **Pour le mettre dans le jeu** : Mettre la valeur dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Il appelle jusqu'à (m, 0 = jamais) | 0 | 8 | `scripts/bdd/data/reglages.json` |
+| Différence de hauteur au plus (m) | 4 | 4 | `scripts/bdd/data/reglages.json` |
+
 ## Équipement perdu à la mort
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
-La mort coûte l'équipement porté et celui du sac ; l'or, les potions et les quêtes restent.
+La mort coûte l'équipement porté, celui du sac et celui à racheter chez le marchand ; l'or, les potions et les quêtes restent.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Équiper un objet, puis se laisser battre.
@@ -338,19 +431,17 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
-Le mana remonte bien plus vite, même en combat, et la potion en rend davantage.
+Le mana remonte bien plus vite, même en combat.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Lancer des sorts et regarder la barre de mana remonter.
-- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ (classes.json, reglages.json, objets.json) dans les fichiers communs, puis les enlever de essai/.
+- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ (classes.json, reglages.json) dans les fichiers communs, puis les enlever de essai/.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
-| Mana rendue par la potion | 200 | 600 | `scripts/bdd/data/objets.json` |
-| Texte de la potion | Rend 200 points de mana. | Rend 600 points de mana. | `scripts/bdd/data/objets.json` |
 
 ## Météorites de Cethiel
 
@@ -406,6 +497,22 @@ La mort ramène au niveau 1.
 - **Comment l'essayer** : Monter d'un niveau, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "niveaux_perdus_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Jeter un objet
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, avec sa rareté et sa quantité. Il se reprend comme du butin. Lâché sur une fenêtre, il revient dans le sac. Un objet légendaire demande une confirmation. La mort efface ce qui est au sol ; quitter le jeu ne l'efface pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, F ou un clic droit dessus le reprend.
+- **Pour le mettre dans le jeu** : Poser scenes/objets_au_sol.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance du jet (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
+| Chute la plus haute avant de choisir un autre endroit (m) | 3 | 3 | `scripts/bdd/data/reglages.json` |
+| Attente avant de pouvoir le reprendre (s) | 1 | 1 | `scripts/bdd/data/reglages.json` |
+
 ## Rien d'invisible ne bloque
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -435,7 +542,7 @@ Plus de squelettes devant la porte, le long des murs ni près du départ. Maëll
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
 | Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix. | `scripts/bdd/data/quetes.json` |
 | Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ? | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Reviens quand tu en auras abattu dix. | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu dix, je te rejoindrai. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -477,6 +584,26 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Durée du geste (s) : foudre | 0.8 | 0.2 | `scripts/bdd/data/capacites.json` |
 | Annulée en bougeant : foudre | — | true | `scripts/bdd/data/capacites.json` |
 
+## Potions
+
+**État** : jouable (suivi : [#188](https://github.com/Chakapif/mon-jeu/issues/188))
+
+La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximum. Après une potion, il faut attendre 10 secondes avant la suivante, quelle qu'elle soit.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Perdre de la vie, puis boire depuis le sac (clic droit) ou la barre d'objets : le voile montre l'attente.
+- **Pour le mettre dans le jeu** : Reporter les lignes des deux potions de scripts/bdd/data/essai/objets.json dans objets.json, et attente_potion_s de essai/butin.json dans butin.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Attente entre deux potions (s, 0 : aucune) | 0 | 10 | `scripts/bdd/data/butin.json` |
+| Vie rendue (part du maximum) | — | 0.3 | `scripts/bdd/data/objets.json` |
+| Mana rendue (part du maximum) | — | 0.3 | `scripts/bdd/data/objets.json` |
+| Texte de la potion de vie | Rend 50 points de vie. | Rend 30 % des points de vie maximum. | `scripts/bdd/data/objets.json` |
+| Texte de la potion de mana | Rend 200 points de mana. | Rend 30 % du mana maximum. | `scripts/bdd/data/objets.json` |
+| Image de la potion de vie | res://assets/icones/objets/potion.svg | res://assets/icones/objets/potion_vie.svg | `scripts/bdd/data/objets.json` |
+| Image de la potion de mana | res://assets/icones/objets/fiole.svg | res://assets/icones/objets/potion_mana.svg | `scripts/bdd/data/objets.json` |
+
 ## Rachat chez les marchands
 
 **État** : jouable (suivi : [#184](https://github.com/Chakapif/mon-jeu/issues/184))
@@ -490,6 +617,32 @@ La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Objets gardés | 12 | 12 | `scripts/bdd/data/marchand.json` |
+
+## Ranger son sac
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le sac (B), puis glisser un objet sur une autre case.
+- **Pour le mettre dans le jeu** : Mettre "ranger_sac": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Maëlle vient à toi, avec un objet au choix
+
+**État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
+
+Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire parmi dix. Elle repart quand on accepte ou refuse la quête suivante.
+
+- **Où** : Partout sur la carte d'essai ; sa place est près du départ.
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre dix squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
+- **Pour le mettre dans le jeu** : Copier « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "objets": ["epee", "hache", "dague", "arbalete", "arc", "baton", "bouclier_rond", "ecu", "casque", "cuirasse"] } } | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
+| Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
 ## Squelettes et joueur perché
 
@@ -505,21 +658,56 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 |---|---|---|---|
 | Hauteur à partir de laquelle il renonce (m, 0 = jamais) | 0 | 5 | `scripts/bdd/data/reglages.json` |
 
+## Suivi des objectifs de quête
+
+**État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
+
+À gauche, sous la vie et la mana : le nom de chaque quête en cours et son compte, par exemple « Squelettes tués 4/10 ». La ligne s'éclaire quand le compte avance ; objectif atteint, elle passe au vert et dit quoi faire.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre des squelettes et regarder à gauche de l'écran.
+- **Pour le mettre dans le jeu** : Mettre "suivi_quetes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
 ## Terminal de test
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.
+Une ligne de saisie dans le jeu : commandes, messages et captures d'écran, gardés sur la machine du joueur. Le jeu est en pause pendant qu'on écrit.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+## Tireurs à distance
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : S'approcher d'un arbalétrier ou d'un mage : il tire à 20 m et recule à moins de 5 m.
+- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json, puis les enlever de essai/.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Arbalétrier : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
 
 ## Vagues de squelettes
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses, à la demande.
+Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
@@ -529,6 +717,8 @@ Des vagues de plus en plus grosses, à la demande.
 |---|---|---|---|
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
+| Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
+| Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
 
 ## Vent en vol

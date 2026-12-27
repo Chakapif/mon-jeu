@@ -56,6 +56,13 @@ layout_mode = 2
 size_flags_vertical = 3
 autowrap_mode = 3
 
+[node name="Choix" type="GridContainer" parent="Panneau/Marge/Contenu"]
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 2
+
 [node name="Boutons" type="HBoxContainer" parent="Panneau/Marge/Contenu"]
 layout_mode = 2
 alignment = 2
@@ -75,6 +82,12 @@ text = "Refuser"
 layout_mode = 2
 focus_mode = 0
 text = "Rendre la quête"
+
+[node name="Prendre" type="Button" parent="Panneau/Marge/Contenu/Boutons"]
+visible = false
+layout_mode = 2
+focus_mode = 0
+text = "Prendre"
 
 [node name="Fermer" type="Button" parent="Panneau/Marge/Contenu/Boutons"]
 layout_mode = 2

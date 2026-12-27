@@ -1,7 +1,7 @@
 {
 	"id": "equipement_perdu",
 	"nom": "Équipement perdu à la mort",
-	"description": "La mort coûte l'équipement porté et celui du sac ; l'or, les potions et les quêtes restent.",
+	"description": "La mort coûte l'équipement porté, celui du sac et celui à racheter chez le marchand ; l'or, les potions et les quêtes restent.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Équiper un objet, puis se laisser battre.",
