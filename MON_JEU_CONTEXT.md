@@ -96,6 +96,8 @@ L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scr
 
 ### Données et interface
 
+Suivi des quêtes (système `suivi_quetes`, carte d'essai) : à gauche, sous la mana, trois au plus, avec le compte de chaque objectif (`suivi_quetes.gd`).
+
 Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
 
 Barres de boss (`barre_boss.gd`) : à plusieurs, elles se rangent l'une sous l'autre. Un texte du haut de l'écran reste dessous s'il est dans le groupe `sous_les_barres_boss`.
