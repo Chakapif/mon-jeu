@@ -202,7 +202,7 @@ def commande_image(options):
                 tous += [(p[1], p[3]) for p in m]
                 traits.append('<polyline points="%s" stroke="%s"%s><title>%s, %s à %s</title></polyline>' % (
                     " ".join("%.1f,%.1f" % (p[1], p[3]) for p in m), teinte,
-                    ' stroke-dasharray="1 0.6"' if ident == "joueur" else "",
+                    ' class="joueur"' if ident == "joueur" else "",
                     html.escape(ident), en_minutes(m[0][0]), en_minutes(m[-1][0])))
         points = [b for b in blocages if b.carte == carte
                   and (not options.ennemi or meme(options.ennemi, b.ennemi))]
@@ -231,19 +231,23 @@ def ecrire_svg(sortie, carte, traits, tous, nombre):
     gauche, droite = min(p[0] for p in tous) - marge, max(p[0] for p in tous) + marge
     haut, bas = min(p[1] for p in tous) - marge, max(p[1] for p in tous) + marge
     largeur, hauteur = droite - gauche, bas - haut
-    pas = 10 if max(largeur, hauteur) < 150 else 50
-    grille = ["<path d='M%d %.1fV%.1f'/><text x='%d' y='%.1f'>x %d</text>" % (x, haut, bas, x, haut + 3, x)
+    cote = max(largeur, hauteur)
+    trait, pixels = cote / 500.0, 1400.0 / cote  # se voit pareil sur une cour et sur toute la carte
+    pas = 10 if cote < 150 else 50
+    grille = ["<path d='M%d %.1fV%.1f'/><text x='%d' y='%.1f'>x %d</text>" % (x, haut, bas, x, haut + 7 * trait, x)
               for x in range(math.ceil(gauche / pas) * pas, int(droite) + 1, pas)]
     grille += ["<path d='M%.1f %dH%.1f'/><text x='%.1f' y='%d'>z %d</text>" % (gauche, z, droite, gauche + 1, z, z)
                for z in range(math.ceil(haut / pas) * pas, int(bas) + 1, pas)]
-    sortie.write_text("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="%.1f %.1f %.1f %.1f" width="1400">
-<style>svg{background:#f4f1e8}path{stroke:#ccc;stroke-width:.1}text{font:2px sans-serif;fill:#888}
-polyline{fill:none;stroke-width:.3;opacity:.75}circle{fill:#d00;fill-opacity:.45;stroke:#900;stroke-width:.1}</style>
+    sortie.write_text("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="%.1f %.1f %.1f %.1f" width="%d" height="%d">
+<style>svg{background:#f4f1e8}path{stroke:#bbb;stroke-width:%.2f}text{font:%.1fpx sans-serif;fill:#666}
+polyline{fill:none;stroke-width:%.2f}circle{fill:#d00;fill-opacity:.45;stroke:#900;stroke-width:%.2f}
+.joueur{stroke-dasharray:%.1f}</style>
 <title>%s : %d blocages (ronds rouges, plus gros = plus longs), joueur en pointillé</title>
 %s
 %s
 </svg>
-""" % (gauche, haut, largeur, hauteur, html.escape(carte), nombre, "\n".join(grille), "\n".join(traits)),
+""" % (gauche, haut, largeur, hauteur, largeur * pixels, hauteur * pixels,
+       trait * 0.4, trait * 6, trait * 1.5, trait, trait * 4, html.escape(carte), nombre, "\n".join(grille), "\n".join(traits)),
                       encoding="utf-8")
 
 
