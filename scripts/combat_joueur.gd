@@ -28,10 +28,12 @@ extends Node
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
 ## une cible trop loin ou masquée ne part pas et ne coûte rien.
 ##
-## Un mur arrête le projectile, son explosion et l'éclair.
+## Un mur ou un arbre arrête le projectile, son explosion et l'éclair.
 ##
-## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle lancer_case(), le clic gauche
-##   (action "attaquer") lance la capacité "capacite_clic".
+## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle
+##   lancer_case(). Le clic gauche dans le monde n'attaque pas : il tourne la
+##   caméra (camera_rig.gd).
+## - Une attaque tourne le chevalier vers l'ennemi, jamais le cap du héros.
 ## - Refus sans rien dépenser : mort, action en cours, recharge, mana.
 ## - Points de vie et mana passent par le composant StatsVitales du joueur
 ##   (stats_vitales_joueur.gd). L'interface est branchée par main.gd.
@@ -40,6 +42,10 @@ extends Node
 signal recharge_change(index: int, restant: float)
 ## Une capacité vient de partir.
 signal capacite_lancee(capacite: Dictionary)
+## Son effet se produit (départ du projectile, éclair, coup).
+signal capacite_appliquee(capacite: Dictionary)
+## Une capacité est refusée : pas encore prête, trop loin ou hors de vue.
+signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
 
@@ -48,8 +54,6 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
-
-@export var capacite_clic: String = "coup_rapide"
 
 var stats: StatsVitales
 ## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
@@ -92,12 +96,6 @@ func _preparer_animation() -> void:
 	_lecteur.animation_finished.connect(_sur_animation_finie)
 
 
-# "_unhandled_input" : un clic sur un bouton de l'interface n'attaque pas.
-func _unhandled_input(evenement: InputEvent) -> void:
-	if evenement.is_action_pressed("attaquer"):
-		lancer(capacite_clic)
-
-
 ## Lance la capacité rangée dans la case [param index] de la barre.
 func lancer_case(index: int) -> bool:
 	var barre := _barre()
@@ -110,15 +108,18 @@ func lancer_case(index: int) -> bool:
 ## est refusée.
 func lancer(id: String) -> bool:
 	var capacite := Catalogue.obtenir_capacite(id)
-	if capacite.is_empty() or not est_vivant():
+	if capacite.is_empty() or not est_vivant() or _en_vol():
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
+		if recharge_restante(id) > 0.0:
+			capacite_refusee.emit(capacite)
 		return false
 	var designee := _cible_du_clic()
 	if designee != null and _a_distance(capacite):
 		var refus := _refus_de_visee(designee, capacite)
 		if refus != "":
 			_joueur.get_node("Ciblage").message(refus)
+			capacite_refusee.emit(capacite)
 			return false
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
@@ -145,8 +146,27 @@ func lancer(id: String) -> bool:
 	return true
 
 
+## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
+## regarde, puis player.gd le ramène dans le cap du héros.
+func vise_un_ennemi() -> bool:
+	return _occupe > 0.0 and is_instance_valid(_cible)
+
+
 func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
+
+
+## Annule l'action en cours : effet pas encore parti et dash.
+func interrompre() -> void:
+	_effet_dans = -1.0
+	_occupe = 0.0
+	_dash_restant = 0.0
+
+
+# Pas d'attaque ni de sort en vol plané.
+func _en_vol() -> bool:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol != null and vol.actif()
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
@@ -168,6 +188,8 @@ func _physics_process(delta: float) -> void:
 			_recharges[id] = maxf(_recharges[id] - delta, 0.0)
 			_signaler_recharge(id)
 	_occupe = maxf(_occupe - delta, 0.0)
+	if vise_un_ennemi():
+		_tourner_vers(_cible.global_position - _joueur.global_position)
 	if _effet_dans < 0.0:
 		return
 	_effet_dans -= delta
@@ -179,6 +201,7 @@ func _appliquer_effet() -> void:
 	_effet_dans = -1.0
 	if not est_vivant():
 		return
+	capacite_appliquee.emit(_en_cours)
 	match _en_cours.get("effet", ""):
 		"frappe":
 			if is_instance_valid(_cible) and _a_portee(_cible, _en_cours["portee"]):
@@ -205,9 +228,12 @@ func _tirer() -> void:
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	var projectile := Projectile.new()
 	projectile.direction = direction
+	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
 	if _cible_designee and _en_cours.get("guide", false) and is_instance_valid(_cible):
 		projectile.cible = _cible
-		projectile.distance_guidee = _joueur.get_node("Ciblage").reglages["distance_vol_guide"]
+		# Assez long pour rattraper, à la limite de portée, une cible qui fuit.
+		projectile.distance_guidee = maxf(_joueur.get_node("Ciblage").reglages["distance_vol_guide"],
+			_en_cours["portee"] * 3.0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
 	projectile.degats = _en_cours["degats"] + bonus_degats
@@ -301,11 +327,9 @@ func _signaler_recharge(id: String) -> void:
 		recharge_change.emit(index, _recharges[id])
 
 
-## Direction horizontale dans laquelle le chevalier regarde.
+## Direction horizontale du héros : son cap, pas l'ennemi qu'il regarde.
 func _devant() -> Vector3:
-	var chevalier := _joueur.get_node_or_null("Knight") as Node3D
-	var devant := chevalier.global_basis.z if chevalier != null else _joueur.global_basis.z
-	return Vector3(devant.x, 0.0, devant.z).normalized()
+	return _joueur.devant()
 
 
 func _tourner_vers(direction: Vector3) -> void:

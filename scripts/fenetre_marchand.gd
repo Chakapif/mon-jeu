@@ -120,7 +120,8 @@ func _objets_du_sac(sac: Dictionary) -> Array:
 			objets.append({
 				"nom": _nom(cle), "quantite": mini(restant, pile), "cle": cle,
 				"icone": objet.get("icone", ""), "couleur": rarete.get("couleur", "#ffffff"),
-				"detail": "Clic droit : vendre pour %s" % Butin.texte_monnaie(Marchand.prix_rachat(cle)),
+				"detail": "Un outil ne se vend pas." if objet.get("type", "") == "outil" \
+					else "Clic droit : vendre pour %s" % Butin.texte_monnaie(Marchand.prix_rachat(cle)),
 			})
 			restant -= pile
 	return objets

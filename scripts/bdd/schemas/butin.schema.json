@@ -129,6 +129,12 @@
   },
   "argent_par_or": {
    "type": "integer"
+  },
+  "rayon_clic_fouille_pixels": {
+   "type": "number"
+  },
+  "appui_fouille_max_ms": {
+   "type": "number"
   }
  },
  "required": [
@@ -144,7 +150,9 @@
   "pieces",
   "objets_des_modeles",
   "cuivre_par_argent",
-  "argent_par_or"
+  "argent_par_or",
+  "rayon_clic_fouille_pixels",
+  "appui_fouille_max_ms"
  ],
  "additionalProperties": false
 }

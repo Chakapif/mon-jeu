@@ -16,6 +16,7 @@ extends SceneTree
 ##
 ## Option : `-- <fichier.json>` écrit aussi la grille (pour dessiner la carte).
 
+const Calques := preload("res://scripts/calques.gd")
 const REGLAGES := "res://scripts/bdd/data/placement_ennemis.json"
 const SORTIE := "res://scripts/bdd/data/postes_ennemis.json"
 
@@ -101,7 +102,7 @@ func _mesurer_terrain() -> void:
 	for i in _cases.size():
 		var c := _centre(i)
 		var requete := PhysicsRayQueryParameters3D.create(
-			Vector3(c.x, 200.0, c.y), Vector3(c.x, -100.0, c.y), 1)
+			Vector3(c.x, 200.0, c.y), Vector3(c.x, -100.0, c.y), Calques.OBSTACLES)
 		var exclus: Array[RID] = []
 		var encombree := false
 		for essai in 8:
@@ -288,7 +289,7 @@ func _placer() -> Array:
 ## Hauteur exacte du sol, au rayon.
 func _sol(p: Vector2) -> float:
 	var requete := PhysicsRayQueryParameters3D.create(
-		Vector3(p.x, 200.0, p.y), Vector3(p.x, -100.0, p.y), 1)
+		Vector3(p.x, 200.0, p.y), Vector3(p.x, -100.0, p.y), Calques.DECOR)
 	var touche := root.world_3d.direct_space_state.intersect_ray(requete)
 	return touche.position.y if not touche.is_empty() else 0.0
 

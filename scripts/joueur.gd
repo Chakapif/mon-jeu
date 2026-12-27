@@ -23,6 +23,8 @@ var personnage: Personnage
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
 var marchand: Marchand
+## Vague en cours (vagues.gd), 0 : aucune série.
+var vague := 0
 
 
 func _init() -> void:
@@ -63,6 +65,18 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Redevient un joueur neuf, sans changer d'objets (leurs abonnés restent).
+func reinitialiser() -> void:
+	var neuf: Node = (get_script() as GDScript).new()
+	charger_dictionnaire(neuf.vers_dictionnaire())
+	neuf.free()
+
+
+## Relit ses capacités après un changement de réglages du Catalogue.
+func relire_donnees() -> void:
+	charger_dictionnaire(vers_dictionnaire())
+
+
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
 	return {
@@ -71,6 +85,7 @@ func vers_dictionnaire() -> Dictionary:
 		"pieces": inventaire.pieces,
 		"quetes": quetes.vers_dictionnaire(),
 		"marchand": marchand.vers_dictionnaire(),
+		"vague": vague,
 	}
 
 
@@ -83,6 +98,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:
 		inventaire.charger_dictionnaire(donnees_inventaire)
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
+	vague = maxi(int(donnees.get("vague", 0)), 0)
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
