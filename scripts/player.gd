@@ -19,6 +19,8 @@ extends CharacterBody3D
 ## Le pivot clavier (A/D, "pivoter_gauche"/"pivoter_droite") ne concerne pas
 ## ce script : il tourne la caméra, voir camera_rig.gd.
 
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
 # du pack Rig_Medium (même squelette "Rig_Medium" que Knight.glb).
@@ -68,8 +70,9 @@ func _physics_process(delta: float) -> void:
 	# --- 1) Saut + gravité ------------------------------------------------
 	# IMPORTANT : si le saut démarre, on ne remet PAS velocity.y à 0 dans la
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
+	var etourdi := Etourdissement.est_etourdi(self)
 	if is_on_floor():
-		if Input.is_action_just_pressed("sauter"):
+		if Input.is_action_just_pressed("sauter") and not etourdi:
 			velocity.y = force_saut
 		else:
 			velocity.y = 0.0
@@ -81,6 +84,9 @@ func _physics_process(delta: float) -> void:
 	# input_lateral : pas chassé (Q/E) -> déplace SANS orienter le chevalier.
 	var input_avant := Input.get_axis("reculer", "avancer")
 	var input_lateral := Input.get_axis("pas_gauche", "pas_droite")
+	if etourdi:
+		input_avant = 0.0
+		input_lateral = 0.0
 
 	# --- 3) Base horizontale de la caméra en espace GLOBAL ----------------
 	var cam_basis := camera.global_basis

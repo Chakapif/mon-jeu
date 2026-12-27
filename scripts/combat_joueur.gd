@@ -46,6 +46,7 @@ signal mana_insuffisant(capacite: Dictionary)
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 
@@ -110,7 +111,7 @@ func lancer_case(index: int) -> bool:
 ## est refusée.
 func lancer(id: String) -> bool:
 	var capacite := Catalogue.obtenir_capacite(id)
-	if capacite.is_empty() or not est_vivant():
+	if capacite.is_empty() or not est_vivant() or Etourdissement.est_etourdi(_joueur):
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
 		return false
@@ -147,6 +148,18 @@ func lancer(id: String) -> bool:
 
 func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
+
+
+## Étourdi : le geste et le dash en cours sont perdus.
+func interrompre() -> void:
+	_effet_dans = -1.0
+	_occupe = 0.0
+	_dash_restant = 0.0
+
+
+## Mort immédiate, quels que soient le niveau et l'armure.
+func tuer() -> void:
+	stats.blesser(stats.pv_courants)
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
@@ -316,7 +329,16 @@ func _tourner_vers(direction: Vector3) -> void:
 
 func _distance(ennemi: Node3D) -> float:
 	var vers := ennemi.global_position - _joueur.global_position
-	return Vector2(vers.x, vers.z).length()
+	return Vector2(vers.x, vers.z).length() - _epaisseur(ennemi)
+
+
+# Un gros corps se touche depuis son bord, pas depuis son axe.
+func _epaisseur(ennemi: Node3D) -> float:
+	if not ennemi.has_method("distance_bord"):
+		return 0.0
+	return Vector2(ennemi.global_position.x - _joueur.global_position.x,
+		ennemi.global_position.z - _joueur.global_position.z).length() \
+		- ennemi.distance_bord(_joueur.global_position)
 
 
 func _a_portee(ennemi: Node3D, portee: float) -> bool:
@@ -334,7 +356,7 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
-	var ecart := ennemi.global_position.distance_to(_joueur.global_position)
+	var ecart := ennemi.global_position.distance_to(_joueur.global_position) - _epaisseur(ennemi)
 	if ecart > capacite.get("portee", 0.0):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
@@ -353,12 +375,15 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
 		return _a_portee(ennemi, portee)
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return depart.distance_to(but) <= portee and _en_vue(ennemi)
+	return depart.distance_to(but) - _epaisseur(ennemi) <= portee and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
+		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
+			continue
 		if ennemi.est_vivant() and _peut_viser(ennemi, capacite):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
