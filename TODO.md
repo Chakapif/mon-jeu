@@ -15,6 +15,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
 - [ ] Carte d'essai : remontée de la mana, trop ou pas assez ? (#7)
 - [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
+- [ ] Carte d'essai : coup de hache de côté et pas de placement du bûcheron, hache de combat le tranchant en bas, squelette arbalétrier qui tient son arme pointée devant lui
+- [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
 - [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
