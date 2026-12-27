@@ -162,7 +162,8 @@ func _perdus() -> int:
 
 # Dégâts de la capacité, arme et niveau compris.
 func _attendu(id := "tir_rapide") -> int:
-	return mini(int(Catalogue.obtenir_capacite(id)["degats"]) + _combat.bonus_degats, _ennemi.pv_max)
+	return mini(_donnees.personnage.degats_au_niveau(int(Catalogue.obtenir_capacite(id)["degats"]))
+		+ _combat.bonus_degats, _ennemi.pv_max)
 
 
 func _tirer_et_attendre(id := "coup_rapide", duree := 2.5) -> bool:
@@ -422,6 +423,7 @@ func _tester_sauvegarde() -> void:
 # Système éteint : l'arbalète reste une arme de mêlée et l'arc n'existe pas.
 func _tester_carte_de_jeu() -> void:
 	print("\n-- Carte de jeu --")
+	Catalogue.choisir_reglages("")  # comme l'accueil, avant de repartir à neuf
 	_donnees.reinitialiser()
 	await _ouvrir("res://scenes/main.tscn")
 	_donnees.inventaire.ajouter("arbalete")
