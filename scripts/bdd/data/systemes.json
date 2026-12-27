@@ -35,5 +35,6 @@
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
 	"dome_magique": false,
-	"tour_ouverte": false
+	"tour_ouverte": false,
+	"une_seule_fenetre": false
 }

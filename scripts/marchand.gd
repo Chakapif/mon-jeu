@@ -4,8 +4,10 @@ extends RefCounted
 ## marchand.gd — Le commerce : stock, prix, achat et rachat
 ## =============================================================================
 ## Le stock appartient à la partie du joueur (joueur.gd le sauvegarde). Il est
-## retiré au sort quand une quête a été rendue depuis le dernier tirage, à
-## l'ouverture de la boutique. Réglages : scripts/bdd/data/marchand.json.
+## retiré au sort quand une quête a été rendue depuis le dernier tirage, ou quand
+## la liste en vente a changé ("edition"), à l'ouverture de la boutique.
+## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
+## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
@@ -14,13 +16,19 @@ const Butin := preload("res://scripts/butin.gd")
 var stock: Dictionary = {}
 ## Nombre de quêtes rendues au dernier tirage ; -1 : jamais tiré.
 var cycle := -1
+## "edition" de la liste au dernier tirage ; 0 : une partie d'avant ce réglage.
+var edition := 0
 ## Ventes qu'on peut reprendre, la plus récente d'abord, communes à tous les
 ## marchands : {"cle", "quantite", "prix" (reçu à la vente)}.
 var rachats: Array = []
 
 
-func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> void:
+## [param niveau] : celui du joueur, donné à ce qui s'équipe (système
+## "butin_a_niveau").
+func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, niveau := 1) -> void:
 	_tirer_le_stock(quetes, rng)
+	if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU):
+		_mettre_au_niveau(niveau)
 	# Ce qu'il a toujours : un outil perdu ne doit pas bloquer son système.
 	var toujours: Dictionary = Catalogue.reglages_marchand().get("toujours", {})
 	for systeme in toujours:
@@ -30,22 +38,46 @@ func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator
 
 
 func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> void:
-	if quetes.total_rendues() == cycle:
+	var reglages := Catalogue.reglages_marchand()
+	var edition_en_vente := int(reglages.get("edition", 0))
+	if quetes.total_rendues() == cycle and edition == edition_en_vente:
 		return
 	cycle = quetes.total_rendues()
+	edition = edition_en_vente
 	stock = {}
-	var reglages := Catalogue.reglages_marchand()
 	var parts := parts_de_rarete(quetes.reputation())
+	for ligne: Dictionary in reglages.get("stock", []):
+		if ligne.get("toujours", false):
+			for article: Dictionary in Butin.lignes(ligne["liste"]) if ligne.has("liste") else [ligne]:
+				_ajouter(Butin.tirer([article.merged({"poids": 1}, true)], rng, parts.duplicate()))
 	for i in int(reglages.get("taille_stock", 0)):
-		var tire := Butin.tirer(reglages.get("stock", []), rng, parts.duplicate())
-		if tire.is_empty():
-			return
+		_ajouter(Butin.tirer(reglages.get("stock", []), rng, parts.duplicate()))
+
+
+func _ajouter(tire: Dictionary) -> void:
+	if not tire.is_empty():
 		var cle := Butin.cle(tire["id"], tire["rarete"])
 		stock[cle] = int(stock.get(cle, 0)) + int(tire["quantite"])
 
 
-## Poids des raretés chez le marchand : "peu commun" grandit avec la réputation.
+# Le joueur a pu gagner des niveaux depuis le tirage : mêmes articles, à son niveau.
+func _mettre_au_niveau(niveau: int) -> void:
+	var au_niveau := {}
+	for cle: String in stock:
+		var objet := Butin.objet_possede(cle)
+		var voulue := cle
+		if str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != "":
+			voulue = Butin.cle(objet["id"], objet["rarete"], niveau)
+		au_niveau[voulue] = int(au_niveau.get(voulue, 0)) + int(stock[cle])
+	stock = au_niveau
+
+
+## Poids des raretés chez le marchand, selon la réputation : une ligne par palier
+## dans "raretes_par_reputation". Sans ces lignes, "peu commun" grandit un peu.
 static func parts_de_rarete(reputation: int) -> Dictionary:
+	var paliers: Array = Catalogue.reglages_marchand().get("raretes_par_reputation", [])
+	if not paliers.is_empty():
+		return paliers[clampi(reputation, 0, paliers.size() - 1)].duplicate()
 	var parts := {}
 	for rarete in Catalogue.lister_raretes():
 		parts[rarete["id"]] = float(rarete["chance"])
@@ -55,10 +87,13 @@ static func parts_de_rarete(reputation: int) -> Dictionary:
 	return parts
 
 
-## Ce que le joueur paie pour un exemplaire.
+## Ce que le joueur paie pour un exemplaire : sa valeur, rareté comprise, et
+## "prix_par_niveau" (0,02 : 2 % de plus) à chaque niveau de l'objet.
 static func prix_achat(cle: String) -> int:
-	return maxi(roundi(Butin.prix(cle) * float(
-		Catalogue.reglages_marchand().get("multiplicateur_vente", 1.0))), 1)
+	var reglages := Catalogue.reglages_marchand()
+	var niveau := int(Catalogue.obtenir_objet(cle).get("niveau", 1))
+	return maxi(roundi(Butin.prix(cle) * float(reglages.get("multiplicateur_vente", 1.0))
+		* (1.0 + float(reglages.get("prix_par_niveau", 0.0)) * (niveau - 1))), 1)
 
 
 ## Ce que le marchand lui en donne : toujours moins que le prix d'achat.
@@ -133,11 +168,12 @@ func _borner_rachats() -> void:
 
 
 func vers_dictionnaire() -> Dictionary:
-	return {"cycle": cycle, "stock": stock.duplicate(), "rachats": rachats.duplicate(true)}
+	return {"cycle": cycle, "edition": edition, "stock": stock.duplicate(), "rachats": rachats.duplicate(true)}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	cycle = int(donnees.get("cycle", -1))
+	edition = int(donnees.get("edition", 0))
 	_charger_rachats(donnees.get("rachats", []))
 	stock = {}
 	var lu = donnees.get("stock", {})
