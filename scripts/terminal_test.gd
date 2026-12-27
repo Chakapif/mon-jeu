@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Terminal de test (option --terminal, voir debug.gd). Entrée ouvre la saisie,
+## Terminal de test (système "terminal" d'une carte, ou option --terminal : voir
+## debug.gd). Entrée ouvre la saisie,
 ## Entrée envoie, Échap annule, flèche haut reprend la dernière ligne. Une ligne
 ## qui commence par "/" est une commande (commandes_terminal.gd), le reste est
 ## un message. Tout est ajouté à du_joueur.jsonl. Les réponses lues dans
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_minuterie.timeout.connect(lire_reponses)
 	add_child(_minuterie)
 	# Traitée par envoyer() : sa ligne s'écrit après l'image.
-	Commandes.ajouter("print", "[texte] : envoyer une capture d'écran du jeu", Callable())
+	Commandes.ajouter("print", "enregistrer une capture d'écran (un texte à la suite la commente)", Callable())
 	Commandes.ajouter("aide", "liste les commandes", func(_arguments): return "\n".join(Commandes.lister()))
 
 
@@ -179,7 +180,7 @@ func _apres_capture(ligne: Dictionary, chemin: String, erreur: Error) -> void:
 	if erreur == OK:
 		ligne["image"] = ProjectSettings.globalize_path(chemin)
 	if _ecrire(ligne):
-		afficher("Capture envoyée" if erreur == OK else "Capture impossible : %s" % error_string(erreur))
+		afficher("Capture enregistrée" if erreur == OK else "Capture impossible : %s" % error_string(erreur))
 
 
 func _finir_capture() -> void:
@@ -205,7 +206,10 @@ func envoyer(texte: String) -> void:
 		var resultat := Commandes.executer(texte)
 		ligne["resultat"] = resultat
 		afficher(resultat)
-	_ecrire(ligne)
+		_ecrire(ligne)
+	elif _ecrire(ligne):
+		# Personne ne lit forcément en face : ne rien promettre.
+		afficher("Message enregistré")
 
 
 ## Une ligne à l'écran, texte brut (un Label n'interprète pas le BBCode).
