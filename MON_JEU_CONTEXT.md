@@ -61,7 +61,7 @@ Météorites de Cethiel (système `meteores_boss`, carte d'essai) : une attaque 
 
 À la mort, sur la carte d'essai, tout l'équipement est perdu (`equipement_perdu_a_la_mort`) ; l'or, les consommables, les quêtes et la liste de rachat restent.
 
-<!-- ctx-souffle -->
+Souffle de Cethiel : 22 m, touché seulement dans la zone annoncée. La charge vise au-delà du joueur (6 m de dépassement) au lieu d'une distance fixe. Valeurs dans `pnjs.json` (commun).
 
 <!-- ctx-f1 -->
 

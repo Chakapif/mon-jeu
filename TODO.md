@@ -44,7 +44,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : la mort coûte aussi tout l'équipement, porté et dans le sac ; or, potions et quêtes sont gardés
 
-<!-- todo-souffle -->
+- [ ] Boss : le souffle porte à 22 m au lieu de 14, et on n'est touché que dans la zone dessinée ; la charge est revue
 
 <!-- todo-barre -->
 
