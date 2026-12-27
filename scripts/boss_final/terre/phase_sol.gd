@@ -1,0 +1,629 @@
+extends "res://scripts/boss_final/terre/phase_ver.gd"
+## =============================================================================
+## phase_sol.gd — SOUS NOS PIEDS : « un, deux, trois, soleil » avec un aveugle
+## =============================================================================
+## Le Ver chasse au bruit. Un tour :
+##   GRONDE   le sol tremble, il se déplace : on court. Rester sur place, des
+##            racines agrippent. Une attaque par tour : sable (rouge) ou queue
+##            (jaune).
+##   ECOUTE   plus un bruit, sa tête sort : on ne bouge plus. C'est le moment
+##            d'incanter ou de frapper, ça ne s'entend pas.
+##   TRAQUE   quelqu'un a bougé : le rond rouge le suit, se fige, et il jaillit.
+##            Il laisse un trou.
+## Le piège : bouger exprès près d'une colonne, puis s'écarter. Il s'y assomme. La
+## première fois on brûle ses racines en faisant le tour de lui ; la suivante,
+## c'est l'examen des dégâts.
+
+signal etape_change(etape: Etape)
+signal bruit_entendu(joueur: Node3D)
+signal jailli(point: Vector3)
+signal assomme(noeuds_restants: int)
+
+enum Etape { ATTEND, ENTREE, GRONDE, ECOUTE, TRAQUE, REPOS, ASSOMME, EXAMEN }
+
+const Corps := preload("res://scripts/boss_final/terre/corps_ver.gd")
+const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
+const ROCHERS := ["res://assets/kaykit/forest/Assets/gltf/Rock_2_E_Color1.gltf",
+	"res://assets/kaykit/forest/Assets/gltf/Rock_2_G_Color1.gltf"]
+const HAUTEUR_TOUCHEE := 3.0
+const AU_SOL := 0.25  # plus haut, il est en l'air : ni trou ni sable
+const ALLURE_SOUS_TERRE := 9.0
+## Part de l'attente à partir de laquelle les racines se montrent.
+const POUSSE_VISIBLE := 0.4
+
+var etape := Etape.ATTEND
+var corps: Node3D
+## Chaque trou : {centre, noeud}.
+var trous: Array = []
+## Chaque colonne : {place, noeud, debout}.
+var colonnes: Array = []
+## Chaque flaque : {centre, reste, noeud, tombee}.
+var flaques: Array = []
+var noeuds_restants := 0
+
+var _temps := 0.0
+var _tour := -1
+var _attaque := "rien"
+var _vise: Node3D
+var _sous_terre := Vector3.ZERO  # où il est quand on ne le voit pas
+var _point := Vector3.ZERO       # où il va jaillir
+var _fige := false
+var _tombes := {}                # héros tombé -> son trou
+var _pousses := {}               # héros -> racines qui montent à ses pieds
+var _noeuds: Array = []
+var _ile: StaticBody3D
+var _murs: Node3D
+var _bosse: MeshInstance3D
+var _grains: CPUParticles3D
+var _rond: MeshInstance3D        # rouge : il va jaillir
+var _rond_queue: MeshInstance3D  # jaune : la queue
+var _queue: Node3D
+
+
+func _ready() -> void:
+	reglages = Formes.reglages()["sol"]
+	_construire_l_ile()
+	for place: Array in reglages["colonnes"]:
+		var colonne := {"place": Vector3(place[0], 0.0, place[1]), "noeud": null, "debout": false}
+		colonnes.append(colonne)
+		_dresser(colonne)
+	corps = Corps.new(float(Formes.reglages()["ver"]["rayon"]))
+	add_child(corps)
+	_rond = _cache(Formes.rond(Formes.couleur("esquiver", 0.5)))
+	_rond_queue = _cache(Formes.rond(Formes.couleur("parer", 0.5)))
+	_queue = Formes.queue(1.0, 7.0)
+	add_child(_queue)
+	_queue.visible = false
+
+
+func commencer() -> void:
+	super()
+	noeuds_restants = int(reglages["noeuds"])
+	for joueur: CharacterBody3D in plateforme.joueurs:
+		joueur.collision_mask |= Calques.FEU  # le mur du bord n'arrête qu'eux
+	_passer(Etape.ENTREE)
+	plateforme.son("cri", global_position)
+
+
+func arreter() -> void:
+	super()
+	corps.cacher()
+	_ranger_les_annonces()
+	_grains.emitting = false
+	_bosse.visible = false
+	for flaque in flaques:
+		flaque["noeud"].queue_free()
+	flaques.clear()
+	for noeud in _noeuds:
+		if is_instance_valid(noeud):
+			noeud.queue_free()
+	_noeuds.clear()
+	for joueur in _pousses:
+		_pousses[joueur].queue_free()
+	_pousses.clear()
+	for joueur in _tombes:
+		if is_instance_valid(joueur):
+			joueur.remove_collision_exception_with(_ile)
+	_tombes.clear()
+	plateforme.son_continu("grondement", false)
+
+
+## L'île se cache quand le Ver nous emporte (phase « dos »), et revient à la fin.
+func montrer_l_ile(visible_ou_non: bool) -> void:
+	visible = visible_ou_non
+	_ile.collision_layer = Calques.DECOR if visible_ou_non else 0
+	_murs.process_mode = Node.PROCESS_MODE_INHERIT
+	for mur: StaticBody3D in _murs.get_children():
+		mur.collision_layer = Calques.FEU if visible_ou_non else 0
+	for colonne in colonnes:
+		if colonne["noeud"] != null:
+			colonne["noeud"].collision_layer = Calques.DECOR if visible_ou_non else 0
+
+
+func _avancer(delta: float) -> void:
+	_temps += delta
+	_surveiller_les_trous()
+	_surveiller_les_flaques(delta)
+	match etape:
+		Etape.ENTREE:
+			if _temps >= float(reglages["entree_s"]):
+				_gronder()
+		Etape.GRONDE:
+			_pendant_le_grondement(delta)
+		Etape.ECOUTE:
+			_pendant_l_ecoute()
+		Etape.TRAQUE:
+			_pendant_la_traque()
+		Etape.REPOS:
+			if _temps >= float(reglages["repos_s"]):
+				_gronder()
+		Etape.ASSOMME:
+			if noeuds_restants <= 0 or _temps >= float(reglages["assomme_s"]):
+				_se_reveiller()
+
+
+func _passer(suivante: Etape) -> void:
+	etape = suivante
+	_temps = 0.0
+	etape_change.emit(suivante)
+
+
+# --- Il gronde : on court ----------------------------------------------------------
+
+func _gronder() -> void:
+	_tour += 1
+	_attaque = str(reglages["attaques"][_tour % reglages["attaques"].size()])
+	var presents := joueurs()
+	_vise = presents[_tour % presents.size()] if not presents.is_empty() else null
+	for joueur in presents:
+		gestes().remettre_a_zero(joueur)
+	ver.touchable = false
+	corps.rentrer()
+	_grains.emitting = true
+	_bosse.visible = true
+	plateforme.son_continu("grondement", true)
+	if _vise != null and _attaque == "sable":
+		_cracher(_vise.global_position)
+	elif _vise != null and _attaque == "queue":
+		_rond_queue.visible = true
+		_rond_queue.scale = Vector3(float(reglages["queue_rayon"]), 1.0, float(reglages["queue_rayon"]))
+		_queue.visible = true
+	_passer(Etape.GRONDE)
+
+
+func _pendant_le_grondement(delta: float) -> void:
+	if Gestes.vivant(_vise):
+		_ramper(_vise.global_position, delta)
+		if _attaque == "queue":
+			_rond_queue.global_position = _au_sol(_vise.global_position)
+			_lever_la_queue(_temps / float(reglages["gronde_s"]))
+	_faire_pousser_les_racines()
+	if _temps < float(reglages["gronde_s"]):
+		return
+	if _attaque == "queue":
+		_balayer()
+	_se_taire()
+
+
+func _ramper(vers: Vector3, delta: float) -> void:
+	_sous_terre = _sous_terre.move_toward(_au_sol(vers), ALLURE_SOUS_TERRE * delta)
+	_bosse.global_position = _sous_terre
+
+
+# Le grondement veut qu'on coure : sur place, les racines montent puis agrippent.
+func _faire_pousser_les_racines() -> void:
+	var limite := float(reglages["immobile_s"])
+	for joueur in plateforme.joueurs:
+		var part := 0.0
+		if Gestes.vivant(joueur) and joueur in exposes():
+			part = gestes().immobile_depuis(joueur) / limite
+		_montrer_les_pousses(joueur, part)
+		if part >= 1.0:
+			gestes().remettre_a_zero(joueur)
+			if punir(joueur, "feu", "racines"):
+				plateforme.son("racines", joueur.global_position)
+
+
+func _montrer_les_pousses(joueur: Node3D, part: float) -> void:
+	if part < POUSSE_VISIBLE:
+		if _pousses.has(joueur):
+			_pousses[joueur].queue_free()
+			_pousses.erase(joueur)
+		return
+	if not _pousses.has(joueur):
+		_pousses[joueur] = Formes.racines(0.35, 1.2)
+		add_child(_pousses[joueur])
+	_pousses[joueur].global_position = _au_sol(joueur.global_position)
+	_pousses[joueur].scale = Vector3.ONE * lerpf(0.3, 1.3, minf(part, 1.0))
+
+
+func _cracher(point: Vector3) -> void:
+	for i in int(reglages["sable_nombre"]):
+		var centre := point
+		if i > 0:
+			centre += Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) \
+				* randf_range(0.5, 1.0) * float(reglages["sable_dispersion"])
+		centre = _dans_l_arene(centre)
+		var rond := Formes.rond(Formes.couleur("esquiver", 0.5))
+		add_child(rond)
+		rond.global_position = _au_sol(centre) + Vector3.UP * 0.02 * i
+		rond.scale = Vector3(float(reglages["sable_rayon"]), 1.0, float(reglages["sable_rayon"]))
+		var boule := Formes.maille(SphereMesh.new(), Formes.matiere(Formes.couleur("sable")))
+		add_child(boule)
+		boule.global_position = _sous_terre + Vector3.UP * 2.0
+		boule.scale = Vector3.ONE * 2.0
+		var vol := boule.create_tween()
+		vol.tween_property(boule, "global_position", centre + Vector3.UP * 18.0, float(reglages["gronde_s"]) * 0.6) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		vol.tween_property(boule, "global_position", centre, float(reglages["gronde_s"]) * 0.4) \
+			.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		vol.tween_callback(boule.queue_free)
+		flaques.append({"centre": centre, "noeud": rond, "tombee": false,
+			"reste": float(reglages["gronde_s"]) + float(reglages["sable_reste_s"])})
+
+
+func _surveiller_les_flaques(delta: float) -> void:
+	for flaque: Dictionary in flaques.duplicate():
+		flaque["reste"] -= delta
+		if not flaque["tombee"] and flaque["reste"] <= float(reglages["sable_reste_s"]):
+			flaque["tombee"] = true
+			flaque["noeud"].material_override = Formes.matiere(Formes.couleur("sable"))
+			plateforme.son("sable", flaque["centre"])
+		var bue: bool = flaque["reste"] <= 0.0
+		if flaque["tombee"] and not bue:
+			for joueur in exposes():
+				if _pose(joueur) and not gestes().esquive(joueur) \
+						and a_plat(joueur.global_position, flaque["centre"]) < float(reglages["sable_rayon"]) \
+						and punir(joueur, "eau", "sable"):
+					bue = true  # l'Esprit de l'eau la rince
+		if bue:
+			flaque["noeud"].queue_free()
+			flaques.erase(flaque)
+
+
+func _lever_la_queue(part: float) -> void:
+	var pied := _au_sol(_vise.global_position + Vector3(4.0, 0.0, 0.0))
+	_queue.global_transform = Transform3D(
+		Basis.looking_at(Vector3(0.35, -1.0, 0.0), Vector3.BACK), pied + Vector3.DOWN * 7.0 * (1.0 - part))
+
+
+func _balayer() -> void:
+	var centre := _rond_queue.global_position
+	plateforme.son("queue", centre)
+	Formes.nuage(self, centre, float(reglages["queue_rayon"]))
+	for joueur in exposes():
+		if a_plat(joueur.global_position, centre) <= float(reglages["queue_rayon"]) \
+				and not Gestes.pare(joueur):
+			punir(joueur, "air", "queue")
+
+
+# --- Il écoute : on ne bouge plus ------------------------------------------------------
+
+func _se_taire() -> void:
+	_ranger_les_annonces()
+	_grains.emitting = false
+	_bosse.visible = false
+	plateforme.son_continu("grondement", false)
+	if Gestes.vivant(_vise):
+		# Tout près, sans toucher : l'épée porte sans faire un pas.
+		var vers := _vise.global_position - _sous_terre
+		vers.y = 0.0
+		var cote := vers.normalized() if vers.length() > 0.5 else Vector3.BACK
+		_sous_terre = _place_pour_ecouter(_vise.global_position, cote)
+		corps.ecouter(_sous_terre, _vise.global_position)
+		_montrer_la_cible(_sous_terre)
+	_passer(Etape.ECOUTE)
+
+
+func _place_pour_ecouter(point: Vector3, cote: Vector3) -> Vector3:
+	var ecart := float(reglages["tete_ecoute_m"])
+	for i in 8:
+		var place := _au_sol(point - cote.rotated(Vector3.UP, i * TAU / 8.0) * ecart)
+		if a_plat(place, global_position) < float(reglages["rayon_arene"]) - 2.0 \
+				and _colonne_pres(place, 2.5).is_empty():
+			return place
+	return _au_sol(point - cote * ecart)
+
+
+func _montrer_la_cible(point: Vector3) -> void:
+	ver.global_position = point
+	ver.reset_physics_interpolation()
+	ver.touchable = true
+
+
+func _pendant_l_ecoute() -> void:
+	if _temps >= float(reglages["tolerance_s"]):
+		for joueur in exposes():
+			if gestes().bruyant(joueur):
+				_entendre(joueur)
+				return
+	if _temps >= float(reglages["ecoute_s"]):
+		_gronder()
+
+
+# --- Il a entendu ------------------------------------------------------------------------
+
+func _entendre(joueur: Node3D) -> void:
+	_vise = joueur
+	_fige = false
+	ver.touchable = false
+	corps.rentrer()
+	_point = _au_sol(joueur.global_position)
+	_rond.visible = true
+	_rond.global_position = _point
+	_rond.scale = Vector3(float(reglages["jaillir_rayon"]), 1.0, float(reglages["jaillir_rayon"]))
+	_bosse.visible = true
+	plateforme.son("entendu", _sous_terre)
+	bruit_entendu.emit(joueur)
+	_passer(Etape.TRAQUE)
+
+
+func _pendant_la_traque() -> void:
+	var reste := float(reglages["traque_s"]) - _temps
+	_fige = reste <= float(reglages["verrou_s"])
+	if not _fige and Gestes.vivant(_vise):
+		_point = _au_sol(_vise.global_position)
+	_rond.global_position = _point
+	_sous_terre = _sous_terre.lerp(_point, 0.1)
+	_bosse.global_position = _sous_terre
+	if reste <= 0.0:
+		_jaillir()
+
+
+func _jaillir() -> void:
+	_rond.visible = false
+	_bosse.visible = false
+	_sous_terre = _point
+	plateforme.son("jaillit", _point)
+	Formes.nuage(self, _point, float(reglages["jaillir_rayon"]))
+	var colonne := _colonne_pres(_point, float(reglages["jaillir_rayon"]))
+	for joueur in exposes():
+		if a_plat(joueur.global_position, _point) <= float(reglages["jaillir_rayon"]) \
+				and joueur.global_position.y - global_position.y < HAUTEUR_TOUCHEE \
+				and not gestes().esquive(joueur):
+			punir(joueur, "air", "jaillissement")
+	jailli.emit(_point)
+	if colonne.is_empty():
+		corps.jaillir(_point)
+		_creuser(_point)
+		_passer(Etape.REPOS)
+	else:
+		_s_assommer(colonne)
+
+
+# --- Les trous ---------------------------------------------------------------------------
+
+func _creuser(centre: Vector3) -> void:
+	if a_plat(centre, global_position) > float(reglages["rayon_arene"]) - 1.0:
+		return
+	var rayon := float(reglages["trou_rayon"])
+	var noeud := Node3D.new()
+	add_child(noeud)
+	noeud.global_position = centre
+	var fond := Formes.rond(Color("0b0704"))
+	fond.scale = Vector3(rayon, 1.0, rayon)
+	noeud.add_child(fond)
+	var bord := TorusMesh.new()
+	bord.inner_radius = rayon * 0.92
+	bord.outer_radius = rayon * 1.2
+	bord.rings = 24
+	bord.ring_segments = 6
+	var levre := Formes.maille(bord, Formes.matiere(Formes.couleur("sable").darkened(0.35)))
+	levre.scale.y = 0.6
+	noeud.add_child(levre)
+	trous.append({"centre": centre, "noeud": noeud})
+	if trous.size() > int(reglages["trous_max"]):
+		_reboucher(trous[0])
+
+
+func _reboucher(trou: Dictionary) -> void:
+	for joueur in _tombes:
+		if is_same(_tombes[joueur], trou):
+			return  # quelqu'un est dedans : sa colonne le rebouchera
+	trous.erase(trou)
+	trou["noeud"].queue_free()
+
+
+func _surveiller_les_trous() -> void:
+	for joueur in _tombes.keys():
+		_pendant_la_chute(joueur)
+	for joueur in joueurs():
+		if _tombes.has(joueur) or plateforme.porte(joueur) or not _pose(joueur) \
+				or gestes().esquive(joueur):
+			continue
+		for trou in trous:
+			if a_plat(joueur.global_position, trou["centre"]) < float(reglages["trou_rayon"]) - 0.3:
+				_tombes[joueur] = trou
+				joueur.add_collision_exception_with(_ile)  # le sol s'ouvre pour lui seul
+				break
+
+
+func _pendant_la_chute(joueur) -> void:
+	if not is_instance_valid(joueur):
+		_tombes.erase(joueur)
+		return
+	var trou: Dictionary = _tombes[joueur]
+	var ici: Vector3 = joueur.global_position
+	# Sous la surface, il ne sort pas du trou par les côtés.
+	var ecart := Vector3(ici.x - trou["centre"].x, 0.0, ici.z - trou["centre"].z)
+	joueur.global_position = trou["centre"] + ecart.limit_length(float(reglages["trou_rayon"]) - 0.4) \
+		+ Vector3.UP * (ici.y - trou["centre"].y)
+	if ici.y > global_position.y - float(reglages["chute_m"]):
+		return
+	# L'Esprit de la terre fait monter une colonne sous lui et rebouche le trou.
+	_tombes.erase(joueur)
+	punir(joueur, "terre", "trou")
+	plateforme.porter(joueur, trou["centre"], joueur.remove_collision_exception_with.bind(_ile))
+	_reboucher(trou)
+
+
+func _pose(joueur: Node3D) -> bool:
+	return joueur.global_position.y - global_position.y < AU_SOL
+
+
+# --- Les colonnes et le piège ------------------------------------------------------------------
+
+func _dresser(colonne: Dictionary) -> void:
+	var rayon := float(reglages["colonne_rayon"])
+	var hauteur := float(reglages["colonne_hauteur"])
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon
+	forme.height = hauteur
+	var collision := CollisionShape3D.new()
+	collision.shape = forme
+	collision.position.y = hauteur / 2.0
+	var noeud := StaticBody3D.new()
+	noeud.collision_mask = 0
+	noeud.add_child(collision)
+	var fut := CylinderMesh.new()
+	fut.top_radius = rayon * 0.85
+	fut.bottom_radius = rayon
+	fut.height = hauteur
+	fut.radial_segments = 8
+	var pierre := Formes.maille(fut, Formes.matiere(Formes.couleur("pierre")))
+	pierre.position.y = hauteur / 2.0
+	noeud.add_child(pierre)
+	add_child(noeud)
+	noeud.position = colonne["place"]
+	colonne["noeud"] = noeud
+	colonne["debout"] = true
+
+
+func _colonne_pres(point: Vector3, rayon: float) -> Dictionary:
+	for colonne in colonnes:
+		if colonne["debout"] and a_plat(point, to_global(colonne["place"])) <= rayon + float(reglages["colonne_rayon"]):
+			return colonne
+	return {}
+
+
+func _s_assommer(colonne: Dictionary) -> void:
+	var pied: Vector3 = to_global(colonne["place"])
+	colonne["debout"] = false
+	colonne["noeud"].queue_free()
+	colonne["noeud"] = null
+	plateforme.son("pierre", pied)
+	Formes.nuage(self, pied, 6.0)
+	corps.se_coucher(pied, pied + (pied - global_position))
+	_sous_terre = pied
+	_montrer_la_cible(pied)
+	assomme.emit(noeuds_restants)
+	if noeuds_restants > 0:
+		_poser_les_noeuds(pied)
+		_passer(Etape.ASSOMME)
+	else:
+		_passer(Etape.EXAMEN)
+		plateforme.ouvrir_examen(corps)
+
+
+# Autour de lui : pour les brûler tous, il faut en faire le tour.
+func _poser_les_noeuds(pied: Vector3) -> void:
+	for i in noeuds_restants:
+		var noeud := Noeud.new(0.8, 1.4)
+		add_child(noeud)
+		noeud.global_position = _dans_l_arene(pied + Vector3.FORWARD.rotated(Vector3.UP,
+			i * TAU / noeuds_restants) * float(reglages["noeuds_distance"]))
+		noeud.brule.connect(_sur_noeud_brule)
+		_noeuds.append(noeud)
+	plateforme.son("racines", pied)
+
+
+func _sur_noeud_brule(degats: int) -> void:
+	noeuds_restants -= 1
+	plateforme.son("brule", ver.global_position)
+	ver.encaisser(degats)  # ses racines, c'est lui
+
+
+func _se_reveiller() -> void:
+	for noeud in _noeuds:
+		if is_instance_valid(noeud):
+			noeud.queue_free()
+	_noeuds.clear()
+	plateforme.son("cri", ver.global_position)
+	_redresser_une_colonne()
+	_gronder()
+
+
+func _redresser_une_colonne() -> void:
+	var tombees := colonnes.filter(func(c) -> bool: return not c["debout"])
+	if colonnes.size() - tombees.size() >= int(reglages["colonnes_reviennent_sous"]) or tombees.is_empty():
+		return
+	_dresser(tombees[0])
+
+
+func examen_fini(reussi: bool) -> void:
+	if reussi:
+		finie.emit()
+		return
+	_se_reveiller()
+
+
+# --- Le décor ----------------------------------------------------------------------------------
+
+func _au_sol(point: Vector3) -> Vector3:
+	return Vector3(point.x, global_position.y + 0.04, point.z)
+
+
+func _dans_l_arene(point: Vector3) -> Vector3:
+	var ecart := point - global_position
+	ecart.y = 0.0
+	return _au_sol(global_position + ecart.limit_length(float(reglages["rayon_arene"]) - 2.0))
+
+
+func _cache(noeud: MeshInstance3D) -> MeshInstance3D:
+	noeud.visible = false
+	add_child(noeud)
+	return noeud
+
+
+func _ranger_les_annonces() -> void:
+	_rond.visible = false
+	_rond_queue.visible = false
+	_queue.visible = false
+
+
+func _construire_l_ile() -> void:
+	var rayon := float(reglages["rayon_arene"])
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 3.0
+	forme.height = 4.0
+	var collision := CollisionShape3D.new()
+	collision.shape = forme
+	_ile = StaticBody3D.new()
+	_ile.name = "Ile"
+	_ile.collision_mask = 0
+	_ile.add_child(collision)
+	_ile.position.y = -2.0
+	var plateau := CylinderMesh.new()
+	plateau.top_radius = rayon + 3.0
+	plateau.bottom_radius = rayon + 1.0
+	plateau.height = 4.0
+	plateau.radial_segments = 40
+	_ile.add_child(Formes.maille(plateau, Formes.matiere(Formes.couleur("sable"))))
+	var racine := CylinderMesh.new()
+	racine.top_radius = rayon + 1.0
+	racine.bottom_radius = rayon * 0.2
+	racine.height = 14.0
+	racine.radial_segments = 20
+	var dessous := Formes.maille(racine, Formes.matiere(Formes.couleur("pierre").darkened(0.3)))
+	dessous.position.y = -9.0
+	_ile.add_child(dessous)
+	add_child(_ile)
+	# Le bord : des rochers qu'on voit, un mur haut qui n'arrête que les héros (on
+	# peut être lancé à 9 m).
+	_murs = Node3D.new()
+	add_child(_murs)
+	var pans := 32
+	var hauteur := float(reglages["mur_hauteur"])
+	for i in pans:
+		var angle := i * TAU / pans
+		var mur := boite(Vector3(TAU * rayon / pans + 0.6, hauteur, 1.0), Calques.FEU)
+		mur.position = Vector3(sin(angle), 0.0, cos(angle)) * (rayon + 0.5) + Vector3.UP * hauteur / 2.0
+		mur.rotation.y = angle
+		_murs.add_child(mur)
+	for i in 26:
+		var angle := i * TAU / 26.0
+		var rocher := (load(ROCHERS[i % 2]) as PackedScene).instantiate() as Node3D
+		rocher.position = Vector3(sin(angle), 0.0, cos(angle)) * (rayon + 1.6)
+		rocher.rotation.y = i * 2.4
+		rocher.scale = Vector3.ONE * (0.8 + 0.25 * (i % 3))
+		add_child(rocher)
+	var dome := SphereMesh.new()
+	dome.radius = 1.8
+	dome.height = 1.6
+	dome.is_hemisphere = true
+	_bosse = _cache(Formes.maille(dome, Formes.matiere(Formes.couleur("sable").darkened(0.12))))
+	_grains = CPUParticles3D.new()
+	_grains.emitting = false
+	_grains.amount = 160
+	_grains.lifetime = 0.5
+	_grains.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_grains.emission_box_extents = Vector3(rayon * 0.75, 0.05, rayon * 0.75)
+	_grains.direction = Vector3.UP
+	_grains.spread = 15.0
+	_grains.initial_velocity_min = 1.5
+	_grains.initial_velocity_max = 3.0
+	var grain := BoxMesh.new()
+	grain.size = Vector3.ONE * 0.12
+	grain.material = Formes.matiere(Formes.couleur("sable").darkened(0.25))
+	_grains.mesh = grain
+	add_child(_grains)
