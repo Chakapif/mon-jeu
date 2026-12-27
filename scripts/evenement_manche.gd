@@ -12,6 +12,7 @@ const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
@@ -63,6 +64,7 @@ var _montee_en_cours := false   # les îles sortent encore de l'eau
 var _barriere_attendue := false # la barrière se pose quand elles sont là
 var _incante := false
 var _victoire := false # gagné au moins une fois dans cette partie
+var _joueur_mort := false  # jusqu'à la remise à neuf qui suit
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
@@ -143,6 +145,7 @@ func _sur_vague_preparee(numero: int, composition: Array) -> void:
 ## Une manche commence (ou reprend) : c'est ici que tout part.
 func demarrer(numero: int) -> void:
 	if numero != memoire.manche:
+		_achever_le_boss()
 		if not _reprise() and not _victoire:
 			memoire.acquis = {}  # abandon avant la victoire : les îles aussi
 		memoire.oublier_la_manche(numero)
@@ -288,6 +291,7 @@ func _remettre_a_neuf(nom: String) -> void:
 		_emergences.erase(nom)
 	var parent := ancien.get_parent()
 	var rang := ancien.get_index()
+	CorpsBoss.recueillir(ancien)  # un corps pas encore fouillé ne part pas avec lui
 	var neuf: Node3D = (load(_poses[nom][0]) as PackedScene).instantiate()
 	neuf.name = ancien.name
 	neuf.transform = _poses[nom][1]
@@ -303,6 +307,7 @@ func _commencer() -> void:
 	_oublier_la_barriere()
 	_tour += 1
 	_en_place = true
+	_joueur_mort = false
 	_en_cours = false
 	_attente_lac = 0.0
 	_vie_reprise = false
@@ -832,6 +837,7 @@ func _proteger(oui: bool) -> void:
 func _sur_pv(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
+	_joueur_mort = true
 	_taire_la_voix()
 	if not _reprise():
 		_tour += 1
@@ -936,15 +942,17 @@ func _avancer_le_cycle() -> void:
 	_preparer_le_tremplin(true)
 	if _barriere == null and memoire.etat.get("phase", "combat") == "combat":
 		_fermer_le_chemin()
+	# Dragon volant mort, le sorcier ne relèvera plus le boss (_sur_atterrissage).
+	if _est_mort(_cycle().get("dragon", "dragon_volant")) \
+			and Catalogue.systeme_actif("vie_selon_niveau"):
+		_achever_le_boss()
 	if memoire.etat.get("phase", "combat") != "combat" or not _est_mort(boss):
 		return
 	if _est_mort(_cycle().get("dragon", "dragon_volant")):
 		memoire.etat["cycle_fini"] = true
 		_victoire = true
 		_noter("victoire")
-		var vaincu := _corps_du_boss()
-		if vaincu != null and vaincu.has_method("achever"):
-			vaincu.achever()
+		_achever_le_boss()
 		_oublier_la_barriere()
 		_preparer_le_tremplin(false)
 	else:
@@ -952,6 +960,16 @@ func _avancer_le_cycle() -> void:
 		_noter("barrière ouverte")
 		_ouvrir_le_chemin(false)
 	memoire.enregistrer()
+
+
+## Plus personne ne relèvera le boss tué : sa mort devient définitive, et son corps
+## se fouille. Rien si le joueur vient de mourir : là, tout est oublié.
+func _achever_le_boss() -> void:
+	if _joueur_mort or not est_la_manche() or not _est_mort(_cycle().get("boss", "boss")):
+		return
+	var vaincu := _corps_du_boss()
+	if vaincu != null and vaincu.has_method("achever") and vaincu.achever():
+		_noter("boss achevé : son corps se fouille")
 
 
 ## Le boss est mort : le seul chemin mène là-haut.
@@ -1028,7 +1046,10 @@ func _preparer_le_tremplin(combat: bool) -> void:
 		return
 	if not vol.atterrissage.is_connected(_sur_atterrissage):
 		vol.atterrissage.connect(_sur_atterrissage)
-	vol.definir_point_de_chute(_corps_du_boss() if combat else null)
+	# Fouillé, son corps a pu partir : il ne reste alors que le nœud qui le portait.
+	var corps := _corps_du_boss()
+	vol.definir_point_de_chute(corps if combat and corps != null
+			and corps.has_method("est_vivant") else null)
 
 
 func _corps_du_boss() -> Node3D:

@@ -3,6 +3,19 @@
 	"arrivee_s": 3.0,
 	"combat_s": 10.0,
 	"marge_bord_m": 1.2,
+	"_duree_cadavre_s": "0 : le corps reste jusqu'à la fouille",
+	"duree_cadavre_s": 0,
+	"butin": {
+		"objets": [
+			{"objet": "epee", "poids": 2},
+			{"objet": "hache", "poids": 2},
+			{"objet": "ecu", "poids": 1},
+			{"objet": "cuirasse", "poids": 1},
+			{"objet": "casque", "poids": 1}
+		],
+		"raretes": {"peu_commun": 80, "rare": 20},
+		"argent": [100, 200]
+	},
 	"monstres": {
 		"gardien_ogre": {"attaque": "devant", "taille": 3.2, "annonce_s": 1.4, "repos_s": 1.6, "rayon_m": 3.5, "devant_m": 3.0, "portee_m": 4.0, "degats_part": 0.4},
 		"gardien_yeti": {"attaque": "saut", "taille": 3.0, "annonce_s": 1.6, "repos_s": 1.8, "rayon_m": 3.0, "portee_m": 14.0, "degats_part": 0.35},
