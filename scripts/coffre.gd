@@ -7,6 +7,7 @@ extends StaticBody3D
 
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 
 signal butin_pris
 
@@ -37,6 +38,11 @@ func remplir() -> void:
 	butin = Butin.butin_de_coffre(tirage)
 	if not butin.is_empty():
 		SigneButin.poser(self, butin["rarete"], "F : ouvrir", 1.3)
+
+
+## Comme un corps (butin_joueur.gd) : un coffre n'a pas de rayon, on compte depuis son centre.
+func distance_bord(point: Vector3) -> float:
+	return Bulle.distance_a_plat(global_position, point)
 
 
 ## Jamais : butin_joueur.gd traite coffres et corps de la même façon.
