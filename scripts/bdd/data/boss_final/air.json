@@ -1,0 +1,114 @@
+{
+	"_lisez_moi": "Plateforme de l'AIR : le Griffon (carte d'essai, système « boss_final »). Distances en mètres, durées en secondes. Une « part » est une part de 1 (0.15 : 15 % de la vie maximale). Ce que coûte une chute est dans commun.json. Valeurs provisoires : le game designer tranche.",
+	"arene": {
+		"_": "« ecart_m » : du centre de l'arène au centre d'un îlot. « chute_m » : plus bas que ça sous les îlots, l'Esprit du vent attrape le joueur. « rotation_deg_s » : après la mi-vie, atteinte en « rotation_elan_s ». « repit_retour_s » : remonté depuis moins longtemps, on n'a pas eu le temps de changer d'îlot, l'attaque épargne.",
+		"ecart_m": 22.0,
+		"chute_m": 12.0,
+		"rotation_deg_s": 5.0,
+		"rotation_elan_s": 4.0,
+		"repit_retour_s": 4.0,
+		"repose_s": 1.5,
+		"depart": "ruines",
+		"ilots": {
+			"roc": { "rayon_m": 10.0, "angle_deg": -90.0 },
+			"ruines": { "rayon_m": 11.0, "angle_deg": 30.0 },
+			"nid": { "rayon_m": 9.0, "angle_deg": 150.0 }
+		}
+	},
+	"courants": {
+		"_": "Un courant par sens. On y entre en marchant sur son tourbillon, au bord de l'îlot. « ecart_deg » : de part et d'autre de la ligne droite, l'aller et le retour ne se touchent pas.",
+		"duree_s": 1.0,
+		"rayon_m": 1.9,
+		"bord_m": 1.8,
+		"arrivee_m": 4.5,
+		"arc_m": 4.0,
+		"ecart_deg": 15.0
+	},
+	"griffon": {
+		"_": "« vie_s » : ce qu'un joueur moyen de ce niveau retire en tant de secondes (vie_selon_niveau.gd), pour chaque joueur. « ouverture » : ses premières attaques, dans cet ordre ; ensuite au hasard, jamais plus de « suite_max » fois la même. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, et le bec planté.",
+		"nom": "Griffon",
+		"modele": "",
+		"animations": {},
+		"echelle": 1.0,
+		"vie_s": 105.0,
+		"part_mi_vie": 0.5,
+		"rayon_corps_m": 2.2,
+		"altitude_m": 8.0,
+		"altitude_fleche_m": 26.0,
+		"entree_s": 2.0,
+		"entre_deux_s": 1.0,
+		"ouverture": ["pique", "rafale"],
+		"suite_max": 2,
+		"facteurs": { "vol": 0.5, "pose": 1.0, "plante": 2.0 },
+		"couleur_fantome": "#ff5a4a"
+	},
+	"pique": {
+		"_": "Rouge. L'ombre suit le joueur, puis se fixe « verrou_s » avant l'impact : esquiver. Seul le Roc coince le bec, pendant « plante_s ». Ailleurs il rebondit et l'îlot se fissure. « presse_s » : l'ombre apparaît au sol.",
+		"annonce_s": 5.0,
+		"presse_s": 2.5,
+		"verrou_s": 0.7,
+		"rayon_m": 5.0,
+		"bord_m": 3.0,
+		"plante_s": 5.0,
+		"rebond_s": 1.0
+	},
+	"sursaut": {
+		"_": "Rouge. Bec planté, il se débat : une lame de vent tombe sur chaque joueur, une fois, au milieu de l'ouverture.",
+		"annonce_s": 2.5,
+		"verrou_s": 0.7,
+		"rayon_m": 4.0,
+		"part_vie": 0.15
+	},
+	"fissures": {
+		"_": "Un piqué hors du Roc fissure l'îlot. Au bout de « max », il tremble « tremble_s », tombe, et revient « absent_s » plus tard.",
+		"max": 2,
+		"tremble_s": 2.5,
+		"absent_s": 20.0
+	},
+	"rafale": {
+		"_": "Seul abri : l'îlot des Ruines. Ailleurs, on est projeté dans le vide.",
+		"annonce_s": 5.0,
+		"presse_s": 2.5,
+		"duree_s": 1.0,
+		"poussee_m_s": 18.0,
+		"elan_m_s": 7.0
+	},
+	"serres": {
+		"_": "Elles visent celui qui reste dans « immobile_m » pendant « apres_s », ou qui s'attarde autant au Nid. Un signe pâle « signe_s » avant, puis la couleur. Jaune : parer. Le bouclier dure 2 s et se recharge en 5 s : jamais deux jaunes à moins de « entre_jaunes_s », rouge (bouger) entre les deux. « ecart_impact_s » : jamais en même temps que le piqué.",
+		"apres_s": 2.5,
+		"immobile_m": 1.5,
+		"signe_s": 1.5,
+		"jaune_s": 1.5,
+		"rouge_s": 1.0,
+		"entre_jaunes_s": 7.0,
+		"ecart_impact_s": 0.8,
+		"rayon_m": 2.5,
+		"part_vie": 0.15
+	},
+	"nid": {
+		"_": "Part de la mana maximale rendue par seconde passée au Nid.",
+		"mana_part_s": 0.06
+	},
+	"autel": { "portee_m": 4.0, "contact_m": 1.7 },
+	"salut_s": 2.5,
+	"fantome": {
+		"_": "Son fantôme, avec le Sorcier : le piqué, rouge, après son cri. L'annonce (2,5 s) est dans commun.json.",
+		"verrou_s": 0.7,
+		"rayon_m": 5.0,
+		"altitude_m": 22.0,
+		"sortie_s": 0.8,
+		"part_vie": 0.15
+	},
+	"sons": {
+		"_": "Fichier, hauteur (1 : normale), volume en dB.",
+		"cri_pique": ["res://assets/sons/rpg/creature_roar_03.ogg", 1.7, 2.0],
+		"cri_rafale": ["res://assets/sons/rpg/creature_roar_02.ogg", 1.1, 2.0],
+		"cri_serres": ["res://assets/sons/rpg/creature_misc_02.ogg", 1.8, -4.0],
+		"impact": ["res://assets/sons/rpg/creature_roar_01.ogg", 0.8, 0.0],
+		"rafale": ["res://assets/sons/vent/vent_boucle.ogg", 1.5, 6.0],
+		"courant": ["res://assets/sons/vent/vent_boucle.ogg", 2.0, -6.0],
+		"fissure": ["res://assets/sons/rpg/item_stone_03.ogg", 0.6, 4.0],
+		"salut": ["res://assets/sons/rpg/creature_misc_05.ogg", 1.3, 0.0],
+		"autel": ["res://assets/sons/rpg/item_gem_01.ogg", 0.7, 2.0]
+	}
+}
