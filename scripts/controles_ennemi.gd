@@ -8,9 +8,12 @@ extends Node
 ##     var controles := ControlesEnnemi.de(ennemi)   # null : pas concerné
 ##     if controles != null:
 ##         controles.repousser(direction, 5.0)
+## ou, plus court : ennemi.repousser(direction, 5.0), ennemi.etourdir(1.5).
 ## Chaque appel dit si le contrôle a pris. Répété sur la même cible, il dure
-## moins, puis ne prend plus. Un boss ou un gardien (« resiste » dans pnjs.json)
-## refuse tout : « Résiste ».
+## moins, puis ne prend plus. Un boss ou un gardien (ennemi.repoussable()) refuse
+## tout : « Résiste ».
+## Un petit recul (« petit_recul_m ») n'est pas un contrôle : il ne compte pas, ne
+## retient pas l'ennemi et n'arrête pas son coup.
 ##
 ## Ici, ce qui décide ; ce qu'on voit et entend est dans signes_controles.gd, qui
 ## suit les signaux. Réglages : data/controles.json, système « controles ».
@@ -35,7 +38,7 @@ const Signes := preload("res://scripts/signes_controles.gd")
 const Calques := preload("res://scripts/calques.gd")
 ## Il reste de quoi diviser et comparer : ralenti à zéro, il est arrêté.
 const PRESQUE_ARRETE := 0.001
-const PRESQUE_AU_SOL := 1.5  # m de hauteur : la carte des chemins est grossière
+const PRESQUE_AU_SOL := 1.5  # m d'écart en hauteur : la carte des chemins est grossière
 const CHUTE_MAX := 3.0       # secondes en l'air avant d'être reposé
 ## « suite » d'immobiliser() : temps permis après la fin du ralentissement.
 const SUITE_MAX := 0.5
@@ -46,6 +49,7 @@ var _repetitions := {}  # contrôle -> [fois, secondes avant l'oubli]
 var _depuis_refus := INF
 
 var _pousse := 0.0      # secondes de projection restantes
+var _petit := false     # ce n'est qu'un petit recul
 var _direction := Vector3.ZERO
 var _metres := 0.0
 var _choc_permis := false
@@ -77,24 +81,21 @@ static func de(ennemi: Node) -> Node:
 	return controles
 
 
-## Le contrôle d'un sort : [param fiche] est son champ « controle »
-## (capacites.json), [param direction] va de la source vers l'ennemi.
-static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3, degats: int) -> bool:
-	var controles := de(ennemi) if not fiche.is_empty() else null
+## Ce qu'un sort fait subir en plus de ses dégâts : les champs « recul » (m),
+## « etourdit_s » et « interrompt » de sa fiche (capacites.json). [param direction]
+## va de la source vers l'ennemi.
+static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3, degats: int) -> void:
+	if not fiche.has("recul") and not fiche.has("etourdit_s") and not fiche.get("interrompt", false):
+		return
+	var controles := de(ennemi)
 	if controles == null:
-		return false
+		return
 	controles.frappe.emit(degats)
 	# D'abord : refusé par la répétition, un coup puissant arrête quand même.
 	if fiche.get("interrompt", false):
 		controles.interrompre()
-	match fiche["type"]:
-		"repousser":
-			return controles.repousser(direction, fiche["m"])
-		"etourdir":
-			return controles.etourdir(fiche["s"])
-		"ralentir":
-			return controles.ralentir(fiche["part"], fiche["s"])
-	return false
+	controles.repousser(direction, fiche.get("recul", 0.0))
+	controles.etourdir(fiche.get("etourdit_s", 0.0))
 
 
 ## Vrai si une blessure ne doit pas l'arrêter : il est déjà tenu, ou son coup est
@@ -118,6 +119,10 @@ func _ready() -> void:
 ## Projeté de [param metres]. Contre un obstacle ou un autre ennemi, il est
 ## étourdi, l'autre aussi ; [param choc_permis] à false : il passe.
 func repousser(direction: Vector3, metres: float, choc_permis := true) -> bool:
+	if metres <= 0.0:
+		return false
+	if metres <= _regles["repousser"]["petit_recul_m"]:
+		return _reculer(direction, metres, choc_permis)
 	var part := _accepter("repousser")
 	if part <= 0.0:
 		return false
@@ -126,6 +131,8 @@ func repousser(direction: Vector3, metres: float, choc_permis := true) -> bool:
 
 
 func etourdir(secondes: float) -> bool:
+	if secondes <= 0.0:
+		return false
 	var part := _accepter("etourdir")
 	if part <= 0.0:
 		return false
@@ -172,7 +179,7 @@ func interrompre() -> bool:
 
 ## Boss et gardiens : aucun contrôle ne prend.
 func resiste() -> bool:
-	return _ennemi.donnees["resiste"]
+	return not _ennemi.repoussable()
 
 
 ## « Résiste » au-dessus de lui, pas plus d'une fois toutes les quelques secondes.
@@ -188,12 +195,12 @@ func etourdi() -> bool:
 
 
 func repousse() -> bool:
-	return _pousse > 0.0
+	return _pousse > 0.0 and not _petit
 
 
 ## Vrai tant qu'un contrôle décide de ses mouvements à sa place.
 func tient() -> bool:
-	return _pousse > 0.0 or _sol_a_verifier or _etourdi > 0.0 or _retour > 0.0
+	return repousse() or _sol_a_verifier or _etourdi > 0.0 or _retour > 0.0
 
 
 # La part de la durée demandée qui prend : 1, puis moins, puis 0.
@@ -212,6 +219,26 @@ func _accepter(quoi: String) -> float:
 # --- Projeté -----------------------------------------------------------------
 
 func _projeter(direction: Vector3, metres: float, choc_permis: bool) -> void:
+	_lancer(direction, metres, choc_permis)
+	_petit = false
+	_retour = 0.0
+	_sol_a_verifier = true
+	_prendre_la_main()
+	commence.emit("repousser", _pousse)
+
+
+# Il glisse sans perdre la main. Déjà projeté, ou planté pour un gros coup, il ne
+# bouge pas.
+func _reculer(direction: Vector3, metres: float, choc_permis: bool) -> bool:
+	if not _ennemi.est_vivant() or resiste() or repousse() or _sol_a_verifier or _retour > 0.0 \
+			or _ennemi.gestes.any(func(geste: Node) -> bool: return geste != self and geste.tient()):
+		return false
+	_lancer(direction, metres, choc_permis and metres >= _regles["choc"]["recul_min_m"])
+	_petit = true
+	return true
+
+
+func _lancer(direction: Vector3, metres: float, choc_permis: bool) -> void:
 	direction.y = 0.0
 	if direction.length() < 0.01:
 		direction = -_ennemi.modele_racine.global_basis.z
@@ -225,11 +252,7 @@ func _projeter(direction: Vector3, metres: float, choc_permis: bool) -> void:
 		if not _praticable(_dernier_sur):
 			_dernier_sur = _ennemi._navigation.point_praticable(_dernier_sur)
 	_pousse = _regles["repousser"]["duree_s"]
-	_retour = 0.0
 	_en_chute = 0.0
-	_sol_a_verifier = true
-	_prendre_la_main()
-	commence.emit("repousser", _pousse)
 
 
 # En plein champ, c'est surtout contre un autre ennemi qu'on projette : un voisin
@@ -261,13 +284,17 @@ func _glisser(delta: float) -> void:
 	_pousse = maxf(_pousse - delta, 0.0)
 	var apres := 1.0 - _pousse / duree
 	var avance := _metres * (apres * (2.0 - apres) - avant * (2.0 - avant)) / delta
-	var hauteur: float = 4.0 * _regles["repousser"]["hauteur_m"]
+	var hauteur: float = 0.0 if _petit else 4.0 * _regles["repousser"]["hauteur_m"]
+	var la_sienne := _ennemi.velocity
 	_ennemi.velocity = _direction * avance
 	_ennemi.velocity.y = hauteur * (apres * (1.0 - apres) - avant * (1.0 - avant)) / delta
 	_ennemi.move_and_slide()
+	if _petit:
+		_ennemi.velocity = la_sienne  # il continue ce qu'il faisait
 	if _choc_permis:
 		_chercher_un_choc()
 	if _pousse <= 0.0:
+		_sol_a_verifier = true
 		fini.emit("repousser")
 
 
@@ -281,7 +308,6 @@ func _chercher_un_choc() -> void:
 	if contre == null:
 		return
 	_pousse = 0.0
-	fini.emit("repousser")
 	choc.emit(contre)
 	if _repetitions.get("etourdir", [0])[0] < _regles["parts"].size():
 		etourdir(regle["etourdi_s"])
@@ -320,19 +346,28 @@ func _praticable(point: Vector3) -> bool:
 	var navigation: Node = _ennemi._navigation
 	if not navigation.has_method("est_prete") or not navigation.est_prete():
 		return true  # pas de carte des chemins : rien à en dire
-	var proche: Vector3 = navigation.point_praticable(point)
-	return Vector2(proche.x - point.x, proche.z - point.z).length() <= _regles["sol"]["ecart_max_m"] \
-		and absf(proche.y - point.y) <= PRESQUE_AU_SOL
+	return _pres_de(navigation.point_praticable(point), point)
 
 
 # Le haut d'un rocher ou un trou sont « praticables » eux aussi : il faut encore
-# qu'un chemin ramène de là au dernier point sûr.
+# qu'un chemin mène de là au dernier point sûr, ou au héros qu'il poursuit (tombé
+# d'un rempart, il continue le combat en bas).
 func _sait_revenir() -> bool:
 	if not _praticable(_ennemi.global_position):
 		return false
-	var chemin: PackedVector3Array = _ennemi._navigation.chemin(_ennemi.global_position, _dernier_sur)
-	return chemin.is_empty() or Vector2(chemin[-1].x - _dernier_sur.x, chemin[-1].z - _dernier_sur.z).length() \
-		<= _regles["sol"]["ecart_max_m"]
+	return _peut_rejoindre(_dernier_sur) \
+		or is_instance_valid(_ennemi._joueur) and _peut_rejoindre(_ennemi._joueur.global_position)
+
+
+func _peut_rejoindre(point: Vector3) -> bool:
+	var chemin: PackedVector3Array = _ennemi._navigation.chemin(_ennemi.global_position, point)
+	return chemin.is_empty() or _pres_de(chemin[-1], point)
+
+
+# Au sol près, et à la même hauteur : le pied d'un mur n'est pas son sommet.
+func _pres_de(sol: Vector3, point: Vector3) -> bool:
+	return Vector2(sol.x - point.x, sol.z - point.z).length() <= _regles["sol"]["ecart_max_m"] \
+		and absf(sol.y - point.y) <= PRESQUE_AU_SOL
 
 
 func _verifier_le_sol() -> void:
@@ -441,7 +476,8 @@ func _changer(reaction: float) -> void:
 func tenir(delta: float) -> bool:
 	if _pousse > 0.0:
 		_glisser(delta)
-		return true
+		if not _petit:
+			return true
 	if _sol_a_verifier and not _ennemi.is_on_floor():
 		_en_chute += delta
 		_ennemi.velocity.x = 0.0

@@ -39,7 +39,7 @@ func _lancer() -> void:
 	print("=== Contrôles et gros coup annoncé ===")
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["repousser", _repousser], ["repetition", _repetition],
-			["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
+			["petit", _petit_recul], ["appels", _appels], ["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
 			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["parade", _parades],
 			["heros", _heros], ["signes", _signes], ["mort", _mort], ["sol", _vrai_sol]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
@@ -245,6 +245,67 @@ func _repetition() -> void:
 	_verifier(absf(_a_plat(e.global_position, ici) - 5.0) < 0.2, "et de nouveau entier (%.1f m)" % _a_plat(e.global_position, ici))
 
 
+## Un petit recul (2 m au plus) n'est pas un contrôle : jamais refusé, il ne
+## compte pas, et n'arrête ni l'ennemi ni son coup.
+func _petit_recul() -> void:
+	print("-- Le petit recul --")
+	await _vider()
+	var e := _poser(Vector3(0.0, 0.0, 5.0))
+	await _images(5)
+	var c := ControlesEnnemi.de(e)
+	var distances: Array = []
+	for i in 5:
+		var depart := e.global_position
+		e.repousser(AVANT, 1.5)
+		await _secondes(0.7)
+		distances.append(snappedf(_a_plat(e.global_position, depart), 0.1))
+	_verifier(distances.all(func(d: float) -> bool: return absf(d - 1.5) < 0.15),
+		"cinq de suite, tous entiers (%s)" % [distances])
+	_verifier(_textes("Résiste") == 0, "jamais « Résiste »")
+	var ici := e.global_position
+	_verifier(c.repousser(AVANT, 5.0), "ensuite un vrai contrôle prend")
+	await _secondes(0.5)
+	_verifier(absf(_a_plat(e.global_position, ici) - 5.0) < 0.2, "et en entier")
+
+	await _vider()
+	e = _poser(Vector3(0.0, 0.0, 2.0))
+	await _images(5)
+	e._impact_dans = 0.3
+	e.repousser(AVANT, 1.5)
+	await _images(3)
+	_verifier(e._impact_dans > 0.0 and not ControlesEnnemi.de(e).tient(), "son coup parti continue")
+
+	for cas in [[1.5, false], [2.0, true]]:
+		await _vider()
+		var devant := _poser(Vector3(0.0, 0.0, 5.0))
+		var derriere := _poser(Vector3(0.0, 0.0, 7.0))
+		await _images(5)
+		devant.repousser(AVANT, cas[0])
+		await _secondes(0.5)
+		_verifier(ControlesEnnemi.de(devant).etourdi() == cas[1] and ControlesEnnemi.de(derriere).etourdi() == cas[1],
+			"%.1f m contre un autre : %s" % [cas[0], "choc" if cas[1] else "pas de choc"])
+
+
+## Les appels d'ennemi.gd, ceux de la carte Jeanzantest (#276).
+func _appels() -> void:
+	print("-- ennemi.repousser(), ennemi.etourdir() --")
+	await _vider()
+	var e := _poser(Vector3(0.0, 0.0, 5.0))
+	await _images(5)
+	var depart := e.global_position
+	e.repousser(AVANT, 3.5)
+	e.etourdir(1.0)
+	await _secondes(0.5)
+	_verifier(absf(_a_plat(e.global_position, depart) - 3.5) < 0.2 and ControlesEnnemi.de(e).etourdi(),
+		"repoussé puis étourdi, d'un même coup")
+	await _secondes(1.0)
+	_verifier(not ControlesEnnemi.de(e).etourdi(), "libre une seconde après l'arrivée")
+	e.repousser(AVANT, 0.0)
+	e.etourdir(0.0)
+	await _images(3)
+	_verifier(not ControlesEnnemi.de(e).tient() and ControlesEnnemi.de(e).etourdir(1.0), "zéro : rien, et cela ne compte pas")
+
+
 # --- Chocs -------------------------------------------------------------------
 
 func _chocs() -> void:
@@ -413,8 +474,9 @@ func _resistances() -> void:
 	_verifier(ControlesEnnemi.de(projete).etourdi() and not ControlesEnnemi.de(cethiel).etourdi()
 		and _textes("Résiste") == 0, "projeté contre un boss : lui seul est étourdi")
 
-	for id in ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
-		_verifier(Catalogue.obtenir_pnj(id)["resiste"], "%s résiste" % id)
+	var gardien: Node = load("res://scripts/gardien.gd").new()
+	_verifier(not gardien.repoussable(), "un gardien d'île résiste aussi")
+	gardien.free()
 	await _vider()
 	var mannequin := _poser(Vector3(0.0, 0.0, 2.0), "mannequin", false, "res://scenes/mannequin.tscn")
 	mannequin.vitesse = 0.0
@@ -699,6 +761,29 @@ func _vrai_sol() -> void:
 	bords.shuffle()
 	await _projeter_depuis("postes", postes + postes, navigation)
 	await _projeter_depuis("bords", bords.slice(0, 480), navigation)
+	await _du_haut_d_un_mur(navigation)
+
+
+## Poussé d'un rempart : il continue en bas si le héros y est. Le héros resté
+## là-haut, sans chemin pour y remonter, il y est reposé.
+func _du_haut_d_un_mur(navigation: Node) -> void:
+	var haut := Vector3(47.0, 9.0, 47.5)
+	for en_bas in [true, false]:
+		await _vider()
+		var e := _poser(Vector3.ZERO)
+		e._navigation = navigation
+		e.deplacer_poste(haut + Vector3.UP * 0.3)
+		_joueur.global_position = Vector3.UP * 0.2 + navigation.point_praticable(
+			Vector3(60.0, 0.0, 36.0) if en_bas else haut + Vector3(-0.8, 0.0, 1.0))
+		await _images(30)
+		var hauteur: float = e.global_position.y
+		ControlesEnnemi.de(e).repousser(Vector3(3.0, 0.0, -3.9), 5.0)
+		await _secondes(1.5)
+		var tombe: float = hauteur - e.global_position.y
+		await _secondes(3.5)
+		var reste: float = hauteur - e.global_position.y
+		_verifier(tombe > 4.0 and (reste > 4.0) == en_bas, "poussé d'un mur de %.0f m : %s" % [hauteur,
+			"il se bat en bas, avec le héros" if en_bas else "le héros est resté là-haut, il y est reposé"])
 
 
 func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:

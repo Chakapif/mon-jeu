@@ -31,6 +31,7 @@
    "required": [
     "duree_s",
     "hauteur_m",
+    "petit_recul_m",
     "aide_visee_degres"
    ],
    "properties": {
@@ -39,6 +40,10 @@
      "minimum": 0
     },
     "hauteur_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "petit_recul_m": {
      "type": "number",
      "minimum": 0
     },
@@ -52,11 +57,16 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
+    "recul_min_m",
     "distance_m",
     "etourdi_s",
     "recul_voisin_m"
    ],
    "properties": {
+    "recul_min_m": {
+     "type": "number",
+     "minimum": 0
+    },
     "distance_m": {
      "type": "number",
      "minimum": 0

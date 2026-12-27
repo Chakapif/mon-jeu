@@ -108,36 +108,9 @@
    "portee_auto": {
     "type": "number"
    },
-   "controle": {
-    "type": "object",
-    "properties": {
-     "type": {
-      "type": "string",
-      "enum": [
-       "repousser",
-       "etourdir",
-       "ralentir",
-       "interrompre"
-      ]
-     },
-     "m": {
-      "type": "number"
-     },
-     "s": {
-      "type": "number"
-     },
-     "part": {
-      "type": "number"
-     },
-     "interrompt": {
-      "type": "boolean"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "type"
-    ]
-   }
+   "recul": {"type": "number"},
+   "etourdit_s": {"type": "number"},
+   "interrompt": {"type": "boolean"}
   },
   "additionalProperties": false,
   "required": [

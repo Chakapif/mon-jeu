@@ -17,10 +17,6 @@
 		"portee_attaque": 20.0, "distance_min": 5.0, "distance_detection": 25.0,
 		"attaque": { "effet": "projectile", "vitesse_projectile": 18.0, "portee": 25.0,
 			"modele": "", "effet_visuel": "res://scenes/effets/foudre.tscn" } },
-	{ "id": "gardien_ogre", "resiste": true },
-	{ "id": "gardien_yeti", "resiste": true },
-	{ "id": "gardien_elementaire", "resiste": true },
-	{ "id": "gardien_geant", "resiste": true },
 	{ "id": "dragon_boss",
 	  "boss": {
 			"rayon_corps": 2.5,
