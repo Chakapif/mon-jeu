@@ -57,7 +57,9 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Coffre personnel (`F`, dans le donjon, 100 cases) : son contenu survit à la mort, même quand elle efface la partie. Le sac se range en glissant ses objets.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
-- Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd` perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
+- Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd`, sur la base commune `batiment_ouvert.gd`, perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
+- Tour de guet ouverte (système `tour_ouverte`, `tour_ouverte.gd`, `scenes/tour_ouverte.tscn`) : salle ronde, escalier en colimaçon calculé par `escalier_colimacon.gd`, sommet plat. Mêmes règles que le donjon pour les ennemis.
+- Portes qui s'ouvrent (`porte_battante.gd`, `scenes/porte_battante.tscn`) : `F` ouvre et referme, au donjon et à la tour. Près d'une porte, `F` est pour elle avant le ramassage.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
@@ -139,7 +141,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 | Nœud | Position | Mesh offset Y | Collisions |
 |---|---|---|---|
 | Donjon (castle) | (105, 0, 0) | 0.25685 | socle 13,14 m, corps 12,2 m, 4 tourelles, perron, entrée, parties hautes en surplomb ; percé et tourné au chargement sur la carte d'essai |
-| Tour_Guet (watchtower) | (70, 0, 16) | 0.25685 | 2 cylindres (rayons 4,3 et 4,77, centre à z −4,03), porche, entrée |
+| Tour_Guet (watchtower) | (70, 0, 16) | 0.25685 | 2 cylindres (rayons 4,3 et 4,77, centre à z −4,03), porche, entrée ; percée au chargement sur la carte d'essai |
 | Puits (well) | (70, 0, -20) | 0.01796 | 2 cylindres (rayons 2,22 et 3,03), 2 montants |
 
 ### Décors et forêts
