@@ -1,0 +1,20 @@
+{
+	"id": "vent",
+	"nom": "Vent en vol",
+	"description": "Le bruit du vent accompagne le vol plané.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Prendre un tremplin.",
+	"reglages": [
+		{
+			"nom": "Volume (dB)",
+			"fichier": "scripts/bdd/data/sons.json",
+			"cle": "sons.vent_vol.volume_db"
+		}
+	],
+	"etat": "jouable",
+	"issue": 123,
+	"passer_au_jeu": "Rien à activer : déjà commun aux deux cartes.",
+	"noeud": "",
+	"systeme": ""
+}
