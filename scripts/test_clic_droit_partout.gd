@@ -60,13 +60,14 @@ func _tester_le_code() -> void:
 	print("\n-- Le code --")
 	var ecoutent := []
 	var ecrits := []
+	var ecoute_f := RegEx.create_from_string("is_action\\w*\\(\"fouiller\"")
 	var texte_f := RegEx.create_from_string("[\"« ]F : ")
 	for chemin: String in _fichiers("res://scripts") + _fichiers("res://scenes"):
 		var fichier := chemin.get_file()
 		for ligne in FileAccess.get_file_as_string(chemin).split("\n"):
 			if ligne.strip_edges().begins_with("#"):
 				continue
-			if ligne.contains("(\"fouiller\")") and fichier not in ecoutent:
+			if ecoute_f.search(ligne) != null and fichier not in ecoutent:
 				ecoutent.append(fichier)
 			if fichier != TEXTES and texte_f.search(ligne) != null:
 				ecrits.append("%s : %s" % [fichier, ligne.strip_edges()])
