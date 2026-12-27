@@ -98,7 +98,11 @@ func _lancer() -> void:
 		if carte == "jeu":
 			_verifier(apres == garde, "carte de jeu : sac, or, équipement et quêtes gardés")
 		else:
-			_verifier(apres[0] == garde[0] and apres[3] == garde[3] and apres[1] == {"potion_vie": 2},
+			var restes: Dictionary = garde[1].duplicate()
+			for id_objet: String in restes.keys():
+				if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+					restes.erase(id_objet)
+			_verifier(apres[0] == garde[0] and apres[3] == garde[3] and apres[1] == restes,
 				"or, potions et quêtes gardés, sac vidé de l'équipement %s" % [apres[1]])
 			_verifier(apres[2] == joueur.get_script().new().personnage.equipement.vers_dictionnaire(),
 				"équipement de départ d'une nouvelle partie %s" % [apres[2]])
