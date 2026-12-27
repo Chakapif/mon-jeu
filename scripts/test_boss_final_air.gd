@@ -34,6 +34,8 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Plateforme de l'air : le Griffon ===")
 	Catalogue.choisir_reglages("essai")
+	# Ici, mourir ne doit pas recharger la carte.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
 	root.add_child(_monde)
@@ -239,6 +241,22 @@ func _pique() -> void:
 	vu = await _essayer_un_pique("roc", func() -> void: _combat.lancer("blocage"))
 	_verifier(vu["erreurs"].size() == 1, "rouge : le bouclier n'arrête pas le piqué")
 
+	# Le pire moment : une attaque vient de partir (le dash est refusé) et le dash
+	# se recharge. Une réaction de 0,35 s doit suffire, en courant.
+	await _neuf()
+	await _poser("roc")
+	_attaquer("pique")
+	await _jusqu_a(func() -> bool:
+		return is_instance_valid(_griffon._ombre) and _griffon._ombre.est_coloree, 6.0)
+	_combat.lancer("lancer_poignards")
+	_combat._recharges["dash"] = 3.0
+	await _attendre(0.35)
+	_heros.cap = PI / 2.0
+	Input.action_press("avancer")
+	await _attendre(0.75)
+	Pilote.tout_relacher()
+	_verifier(_part_de_vie() == 1.0, "surpris en pleine attaque, sans dash : courir suffit encore")
+
 	for style: String in ["epee", "arc"]:
 		await _neuf()
 		_personnage().equipement.equiper_objet("arme", style)
@@ -281,7 +299,7 @@ func _pique() -> void:
 	_arene.ilots["nid"].fissurer(_heros.global_position)
 	_arene.ilots["nid"].fissurer(_heros.global_position)
 	await _attendre(5.0)
-	_verifier(erreurs == ["ilot_tombe"], "rester sur l'îlot qui tombe : %s" % [erreurs])
+	_verifier(erreurs == ["ilot_effondre"], "rester sur l'îlot qui tombe : %s" % [erreurs])
 	await _jusqu_a(func() -> bool: return not _arene.esprit.porte(_heros), 6.0)
 	await _attendre(0.3)
 	_verifier(_arene.ilots["roc"].contient(_heros.global_position), "l'Esprit le repose alors sur le Roc")
@@ -295,8 +313,8 @@ func _pique() -> void:
 		await _attendre(0.25)
 		if bouge:
 			_combat._recharges.clear()
-			_dasher(Vector3.LEFT)
-		await _attendre(0.8)
+			_dasher(Vector3.FORWARD)  # sur le côté : le Griffon planté est solide
+		await _attendre(1.0)
 		_verifier((_part_de_vie() == 1.0) == bouge, "sursaut, %s : reste %.2f" %
 			["dash" if bouge else "sans bouger", _part_de_vie()])
 
@@ -473,7 +491,8 @@ func _degats() -> void:
 			await _attendre(0.05)
 		var parti: bool = _combat.lancer(case_)
 		await _attendre(2.6)
-		_verifier(vu["coince"] and parti and not perdus.is_empty() and perdus[0] == plein * 2,
+		# Le tir automatique de l'arc continue tout seul : on cherche ce coup-ci.
+		_verifier(vu["coince"] and parti and plein * 2 in perdus,
 			"%s sur le bec planté : %s, le double de %d" % [essai[1], perdus, plein])
 	_personnage().equipement.equiper_objet("arme", "epee")
 
@@ -503,9 +522,10 @@ func _esprit() -> void:
 		# Retomber aussitôt : protégé, remonté sans rien perdre.
 		var vie := _part_de_vie()
 		_heros.global_position += Vector3(30.0, -5.0, 0.0)
-		await _attendre(1.2)
+		await _jusqu_a(func() -> bool: return _arene.esprit.porte(_heros), 3.0)
 		await _jusqu_a(func() -> bool: return not _arene.esprit.porte(_heros), 4.0)
-		_verifier(_part_de_vie() == vie and _arene.ilots["roc"].contient(_heros.global_position),
+		# « Au moins » : hors combat, la vie remonte toute seule.
+		_verifier(_part_de_vie() >= vie and _arene.ilots["roc"].contient(_heros.global_position),
 			"retombé tout de suite : remonté, rien perdu")
 	# Jamais de double punition inévitable : reposé, l'attaque suivante l'épargne
 	# s'il n'a pas eu le temps de changer d'îlot.
@@ -664,6 +684,7 @@ func _fantome() -> void:
 	fantome.position = HAUT
 	_monde.add_child(fantome)
 	_verifier(not fantome.visible, "au repos, on ne le voit pas")
+	Punitions.pour(fantome).acquis = ["air", "eau"]
 	for reponse: String in ["dash", "rien", "bouclier"]:
 		_combat._recharges.clear()
 		_personnage().restaurer_tout()
@@ -677,19 +698,20 @@ func _fantome() -> void:
 		fantome.attaquer(_heros)
 		_verifier(vu["cri"] == 1 and fantome.visible, "un cri l'annonce")
 		var rouge := await _jusqu_a(func() -> bool: return fantome._ombre.est_coloree, 4.0)
-		_verifier(rouge > 1.7, "l'ombre suit, puis devient rouge à %.2f s" % rouge)
-		await _attendre(0.25)
+		_verifier(absf(rouge - 1.5) < 0.1, "l'ombre suit, puis devient rouge à %.2f s sur 2,5" % rouge)
+		await _attendre(0.35)
 		if reponse == "dash":
 			_dasher(Vector3.RIGHT)
 		elif reponse == "bouclier":
 			_combat.lancer("blocage")
-		await _attendre(0.6)
-		_verifier((_part_de_vie() == 1.0) == (reponse == "dash"), "%s : reste %.2f" % [reponse, _part_de_vie()])
+		await _attendre(0.8)
+		_verifier(absf(_part_de_vie() - (1.0 if reponse == "dash" else 0.85)) < 0.002,
+			"%s : reste %.2f, petite erreur une fois l'eau acquise" % [reponse, _part_de_vie()])
 		await _jusqu_a(func() -> bool: return vu["finie"] == 1, 3.0)
 		_verifier(vu["finie"] == 1 and not fantome.visible, "puis il disparaît")
 		fantome.crie.disconnect(cri)
 		fantome.finie.disconnect(finie)
-		await _attendre(2.5)
+		await _attendre(6.0)  # la protection après une punition
 	fantome.free()
 	dalle.free()
 

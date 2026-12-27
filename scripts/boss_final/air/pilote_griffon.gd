@@ -8,7 +8,9 @@ extends RefCounted
 ##   pilote.jouer(delta)    à chaque image physique
 ## Styles : « epee » (contact et poignards), « arc », « sorts ».
 
+const Calques := preload("res://scripts/calques.gd")
 const REACTION := 0.35
+const SORTIR := 0.45      # le temps de quitter une zone rouge au dash
 const LECTURE := 0.6      # le temps de lire une posture avant de partir
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const RAYON_DES_MURS := 7.8  # aux Ruines, du centre aux murs
@@ -20,6 +22,7 @@ var _griffon: Node3D
 var _style := "epee"
 var _temps := 0.0
 var _vues := {}      # ombre colorée -> instant où il l'a vue
+var _sorties := {}   # ombre rouge -> où il en sort, dans son repère
 var _pas := 0.0
 var _sens := 1.0
 
@@ -107,26 +110,42 @@ func _parer() -> void:
 			_combat.lancer("blocage")
 
 
-# Rouge sous les pieds : il dashe, vers l'intérieur de l'îlot, et finit en courant.
+# Rouge sous les pieds : il choisit une fois la sortie la plus proche, y court, au
+# dash s'il peut, et n'y revient pas avant que ce soit tombé.
 func _esquiver() -> bool:
 	for ombre: Node3D in _ombres():
-		if ombre.jaune or not ombre.contient(_heros.global_position) or _vue_depuis(ombre) < REACTION:
+		if ombre.jaune or _vue_depuis(ombre) < REACTION \
+				or _a_plat(_heros.global_position - ombre.global_position).length() > ombre.rayon + 0.8:
 			continue
-		var centre: Vector3 = _arene.ilot_le_plus_proche(_heros.global_position).global_position
-		var fuite := _a_plat(_heros.global_position - ombre.global_position)
-		var dedans := _a_plat(centre - _heros.global_position)
-		if fuite.length() < 0.5:
-			fuite = dedans if dedans.length() > 0.5 else Vector3.RIGHT
-		# Au bord, il longe plutôt que de sauter dans le vide.
-		if dedans.length() > 3.0 and fuite.normalized().dot(dedans.normalized()) < 0.2:
-			fuite = fuite.normalized() + dedans.normalized() * 1.5
-		var cap := atan2(fuite.x, fuite.z)
-		_heros.cap = cap
-		if _combat.recharge_restante("dash") == 0.0:
+		# Le sort presque fini part avant l'esquive, s'il reste de quoi sortir.
+		if _combat.incante() and _reste_a_incanter() < ombre.restant - SORTIR:
+			return true
+		if not _sorties.has(ombre.get_instance_id()):
+			_sorties[ombre.get_instance_id()] = _choisir_la_sortie(ombre)
+		var sortie: Vector3 = ombre.to_global(_sorties[ombre.get_instance_id()])
+		if _a_plat(sortie - _heros.global_position).length() < 0.4:
+			return true  # dehors : il attend que ça tombe
+		_marcher_vers(sortie)
+		if _combat.recharge_restante("dash") == 0.0 and ombre.contient(_heros.global_position):
 			_combat.lancer("dash")
-		Input.action_press("avancer")
 		return true
 	return false
+
+
+# Un point juste hors de la zone, sur l'îlot, sans traverser le Griffon planté.
+func _choisir_la_sortie(ombre: Node3D) -> Vector3:
+	var ilot: Node3D = _arene.ilot_le_plus_proche(_heros.global_position)
+	var meilleure := Vector3.ZERO
+	var courte := INF
+	for k in 24:
+		var place := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 24.0) * (ombre.rayon + 1.2)
+		var point: Vector3 = ombre.to_global(place)
+		var chemin := _a_plat(point - _heros.global_position).length()
+		if ilot.distance_au_centre(point) < ilot.rayon - 0.8 and chemin < courte and _voie_libre(point) \
+				and _a_plat(point - _griffon.global_position).length() > (3.0 if _griffon.cible.au_sol else 0.0):
+			courte = chemin
+			meilleure = place
+	return meilleure
 
 
 func _se_battre(delta: float) -> void:
@@ -167,6 +186,10 @@ func _assez_de_temps(sort: String) -> bool:
 		if ombre.cible == _heros and ombre.restant < duree + 0.2:
 			return false
 	return true
+
+
+func _reste_a_incanter() -> float:
+	return float(_combat._incantation["incantation_s"]) - _combat._incante
 
 
 func _finir() -> void:
@@ -220,21 +243,29 @@ func _se_decaler() -> void:
 	Input.action_press("pas_droite" if _sens > 0.0 else "pas_gauche")
 
 
-# Aux Ruines, les murs forment un cercle percé d'un passage devant chaque courant.
+# Aux Ruines, des murs : il va droit au premier de ces points qu'aucun ne cache.
 func _contourner(ilot: Node3D, but: Vector3) -> Vector3:
-	if ilot.usage != "ruines":
+	if ilot.usage != "ruines" or _voie_libre(but):
 		return but
-	var ici: Vector3 = _a_plat(ilot.to_local(_heros.global_position))
 	var la: Vector3 = _a_plat(ilot.to_local(but))
-	var ecart := angle_difference(atan2(ici.z, ici.x), atan2(la.z, la.x))
-	var rayon := 0.0
-	var angle := atan2(la.z, la.x)
-	if ici.length() > RAYON_DES_MURS and absf(ecart) > 0.25:
-		# Dehors : il longe les murs.
-		rayon = RAYON_DES_MURS + 1.7
-		angle = atan2(ici.z, ici.x) + clampf(ecart, -0.45, 0.45)
-	elif ici.length() < RAYON_DES_MURS and absf(ecart) > 0.12:
-		rayon = 5.8  # dedans : il se place face au passage
-	else:
-		return but
-	return ilot.to_global(Vector3(cos(angle), 0.0, sin(angle)) * rayon)
+	var ici: Vector3 = _a_plat(ilot.to_local(_heros.global_position))
+	var etapes: Array[Vector3] = [la.normalized() * 5.5, Vector3.ZERO]
+	for k: int in [1, -1, 2, -2, 3, -3]:
+		etapes.append(ici.normalized().rotated(Vector3.UP, k * 0.3) * (RAYON_DES_MURS + 1.6))
+	for etape in etapes:
+		var point: Vector3 = ilot.to_global(etape)
+		if _a_plat(point - _heros.global_position).length() > 0.5 and _voie_libre(point):
+			return point
+	return ilot.global_position
+
+
+# Trois rayons, de la largeur du héros, à hauteur de taille.
+func _voie_libre(point: Vector3) -> bool:
+	var vers := _a_plat(point - _heros.global_position)
+	var cote := vers.normalized().cross(Vector3.UP) * 0.5
+	for ecart: Vector3 in [Vector3.ZERO, cote, -cote]:
+		var de := _heros.global_position + Vector3.UP + ecart
+		var requete := PhysicsRayQueryParameters3D.create(de, de + vers, Calques.DECOR, [_heros.get_rid()])
+		if not _heros.get_world_3d().direct_space_state.intersect_ray(requete).is_empty():
+			return false
+	return true
