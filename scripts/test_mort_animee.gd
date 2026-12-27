@@ -82,7 +82,7 @@ func _mourir(acharnement := false) -> Dictionary:
 		RetourAuSpawn.quand_sombre(_joueur, _remise)  # deux demandes, une action
 	var bilan := {"images": 0, "clip": _lecteur.current_animation, "noir_a": -1,
 		"remise_avant_le_noir": false, "hauteur_au_noir": 0.0, "derive": 0.0,
-		"pv_max_a_terre": 0, "sorts": false, "noir": 0.0}
+		"clip_au_retour": "", "sorts": false, "noir": 0.0}
 	while _retour.en_cours() and bilan["images"] < 900:
 		if acharnement:
 			_combat.recevoir_degats(1000)
@@ -94,6 +94,8 @@ func _mourir(acharnement := false) -> Dictionary:
 		bilan["images"] += 1
 		if _retour._voile != null:
 			bilan["noir"] = maxf(bilan["noir"], _retour._voile.color.a)
+		if bilan["noir_a"] >= 0 and bilan["clip_au_retour"] == "":
+			bilan["clip_au_retour"] = String(_lecteur.current_animation)
 		if bilan["noir_a"] < 0:
 			if _personnage.est_vivant():
 				bilan["noir_a"] = bilan["images"]
@@ -122,6 +124,8 @@ func _lancer() -> void:
 	_verifier(absf(bilan["images"] / 60.0 - 2.0) < 0.15, "durée : %.2f s" % (bilan["images"] / 60.0))
 	_verifier(absf(bilan["noir_a"] / 60.0 - 1.6) < 0.1, "retour sous le noir à %.2f s" % (bilan["noir_a"] / 60.0))
 	_verifier(bilan["noir"] > 0.99, "écran noir")
+	_verifier(bilan["clip_au_retour"] == "kaykit/Idle_A",
+		"debout quand l'image revient (%s)" % bilan["clip_au_retour"])
 	_verifier(bilan["derive"] < 0.3 and not bilan["sorts"], "ni déplacement ni sort (%.2f m)" % bilan["derive"])
 	_verifier(_remises == 1 and not bilan["remise_avant_le_noir"] and _morts == 1,
 		"remise à zéro une fois, au noir (%d, %d mort)" % [_remises, _morts])
