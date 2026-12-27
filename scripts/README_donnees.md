@@ -256,6 +256,8 @@ Le joueur = un `Personnage` + ce qui lui est propre.
 
 - `personnage : Personnage`, `inventaire : Inventaire`,
   `quetes : GestionnaireQuetes` — accès direct.
+- `talents : Talents` (`talents.gd`) — points, branches et effets de l'arbre ;
+  `capacite(id)` rend ce que lance vraiment un sort, arme et talents compris.
 - `equiper(emplacement: String, id_objet: String) -> bool` — **c'est ici**
   qu'est garantie la règle « équiper sort l'objet de l'inventaire » :
   refuse si l'objet n'est pas dans l'inventaire ; si l'emplacement était

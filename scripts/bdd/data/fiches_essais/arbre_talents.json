@@ -1,0 +1,14 @@
+{
+	"id": "arbre_talents",
+	"nom": "Arbre de talents",
+	"description": "Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards et la foudre s'apprennent ici. Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort efface l'arbre.",
+	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.",
+	"lieu": null,
+	"comment": "Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 239,
+	"passer_au_jeu": "Mettre \"arbre_talents\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Tous les talents sont dans scripts/bdd/data/talents.json.",
+	"noeud": "",
+	"systeme": "arbre_talents"
+}
