@@ -107,6 +107,7 @@ func _poser_le_sceau() -> void:
 	if pare(_visee):
 		sorcier.sceller(sorcier.magie_d_avant)
 	elif _dernier_sort.has(_visee):
+		sorcier.noter("sort scellé : %s" % _dernier_sort[_visee])
 		OutilsJoueur.combat(_visee).geler(_dernier_sort[_visee], reglages["sceau"]["duree_s"])
 
 
@@ -144,6 +145,7 @@ func points_du_sorcier() -> Array:
 
 
 func _juger(nom: String) -> void:
+	sorcier.noter("regard : %s" % nom)
 	match nom:
 		"trop_tot":
 			_se_placer_devant()

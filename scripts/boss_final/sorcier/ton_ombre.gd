@@ -161,6 +161,7 @@ func _refaire(coup: Dictionary) -> void:
 
 func _toucher_le_sorcier(degats: int) -> void:
 	coups_sur_lui += 1
+	_magie.sorcier.noter("ton ombre le frappe (%d)" % coups_sur_lui)
 	_magie.sorcier.subir_degats(degats)
 	if coups_sur_lui >= int(_reglages["coups_pour_tomber"]):
 		_magie.sorcier.se_coucher()

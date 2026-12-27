@@ -91,6 +91,7 @@ func _livrer_l_orbe() -> void:
 	if not OutilsJoueur.vivant(_visee):
 		effacer_les_dessins()
 	elif pare(_visee):
+		sorcier.noter("orbe paré")
 		_rendu = _coeur
 		_dessins.erase(_rendu)
 		var retour := _rendu.create_tween()

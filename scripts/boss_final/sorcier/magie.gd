@@ -76,7 +76,8 @@ func pare(joueur: Node3D) -> bool:
 
 ## [param erreur] : [l'esprit concerné, le nom de l'erreur], tel que dans les réglages.
 func punir(joueur: Node3D, erreur: Array) -> void:
-	sorcier.punitions.appliquer(joueur, erreur[0], erreur[1])
+	if sorcier.punitions.appliquer(joueur, erreur[0], erreur[1]):
+		sorcier.noter("joueur puni : %s, %s" % erreur)
 
 
 func sonner(cle: String, point: Vector3) -> void:

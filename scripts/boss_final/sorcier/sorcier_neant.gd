@@ -159,6 +159,11 @@ func sonner(cle: String, point: Vector3) -> void:
 		get_node("/root/Sons").jouer(evenement, point)
 
 
+## Une ligne dans le journal de partie : « [sorcier] phase 3, neant rouge ».
+func noter(texte: String) -> void:
+	get_node("/root/Debug").noter("sorcier", "phase %d, %s" % [phase() + 1, texte])
+
+
 func tenir_le_geste() -> void:
 	apparence.tenir_le_geste()
 
@@ -243,6 +248,7 @@ func _annoncer(nom: String, sorte: String) -> void:
 	if sorte == "jaune":
 		_depuis_jaune = -annonce
 	sonner(sorte, global_position)
+	noter("%s %s" % [nom, sorte])
 	magies[nom].annoncer(sorte)
 
 
@@ -282,6 +288,7 @@ func _lancer_un_grand() -> bool:
 			_rang_grand += i + 1
 			_avant_grand = reglages["rythme"]["grand_toutes_les_s"]
 			_retenir(nom)
+			noter("grand sort : %s" % nom)
 			return true
 	return false
 
@@ -290,6 +297,7 @@ func _lancer_un_grand() -> bool:
 func sceller(nom: String) -> void:
 	_scelles[nom] = float(reglages["neant"]["sceau"]["duree_s"])
 	magies[nom].couper()
+	noter("sceau paré, il perd %s" % nom)
 
 
 # Il vient au contact : c'est ce qui permet de l'attirer là où rien ne luit. Il
@@ -337,6 +345,7 @@ func _suivre_la_bascule(delta: float) -> void:
 func _apres_la_bascule() -> void:
 	if not se_bat or moment != Moment.COMBAT:
 		return
+	noter("bascule %d" % terrain.fois)
 	if not terrain.porte(global_position):
 		perdre_son_sol()
 		return
@@ -360,6 +369,7 @@ func perdre_son_sol() -> void:
 	_vitesse_de_chute = 0.0
 	_temps = reglages["a_terre"]["chute_s"]
 	jouer("RecieveHit")
+	noter("il tombe dans le vide")
 
 
 func _ressortir() -> void:
@@ -380,6 +390,7 @@ func se_coucher() -> void:
 	_cap_couche = apparence.rotation.y
 	jouer("Death")
 	examen.ouvrir(self, _temps)
+	noter("à terre")
 	a_terre.emit()
 
 
@@ -388,4 +399,5 @@ func _se_relever() -> void:
 	_relever()
 	_attente = reglages["rythme"]["debut_s"]
 	jouer("Idle_Attacking")
+	noter("il se relève, examen %s" % ("réussi" if reussi else "raté"))
 	releve.emit(reussi)
