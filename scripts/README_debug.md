@@ -196,8 +196,9 @@ plutôt que de dépendre d'un `timeout` externe.
 
 ## Terminal de test (`--terminal`)
 
-Écrire sans quitter le jeu : `godot --path . -- --terminal` (indépendant de
-`--debug`). Entrée ouvre la ligne sur une carte, Entrée envoie, Échap annule,
+Écrire sans quitter le jeu. D'office sur la carte d'essai (système `terminal`
+de `data/essai/systemes.json`) ; ailleurs avec `godot --path . -- --terminal`
+(indépendant de `--debug`). Entrée ouvre la ligne sur une carte, Entrée envoie, Échap annule,
 flèche haut reprend la dernière ligne. `/aide` liste les commandes. `/print
 [texte]` envoie une capture du jeu (1280 px de large au plus).
 

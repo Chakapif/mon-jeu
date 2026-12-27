@@ -3,10 +3,14 @@ extends Node
 ## retour_au_spawn.gd — À 0 point de vie, le joueur revient au point de départ
 ## =============================================================================
 ## Points de vie et mana repartent au maximum, rien n'est perdu, aucun écran.
+## Si la partie doit être perdue à la mort (sauvegarde.gd), c'est l'écran de fin
+## (ecran_fin.gd) à la place.
 ##
 ## Enfant du nœud Player, placé APRÈS "Regeneration" : il utilise le même
 ## personnage qu'elle. Le point de retour est le nœud "SpawnPoint" voisin de
 ## Player dans la scène ; s'il n'y en a pas, la position de départ du joueur.
+
+const EcranFin := preload("res://scripts/ecran_fin.gd")
 
 @onready var _corps: CharacterBody3D = get_parent()
 @onready var _personnage: Personnage = $"../Regeneration".personnage
@@ -27,7 +31,11 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func _reapparaitre() -> void:
-	if _personnage.est_vivant():
+	if _personnage.est_vivant() or has_node("EcranFin"):
+		return
+	if get_node("/root/Sauvegarde").perdre_la_partie():
+		add_child(EcranFin.new())
+		get_tree().paused = true
 		return
 	var point := _corps.get_parent().get_node_or_null("SpawnPoint") as Node3D
 	_corps.global_position = point.global_position if point != null else _depart
