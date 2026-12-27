@@ -19,6 +19,7 @@
 	"meteores_boss": false,
 	"vie_selon_niveau": false,
 	"cible_libre": false,
+	"deplacer_sorts": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
 	"barre_objets": false,
