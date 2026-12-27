@@ -31,6 +31,18 @@ func _ouvrir(carte: String) -> void:
 
 func _mourir() -> void:
 	root.get_node("Joueur").personnage.definir_pv(0)
+	await _fin_de_la_mort()
+
+
+# Avec la scène de la mort, le retour prend quelques secondes.
+func _fin_de_la_mort() -> void:
+	var retour: Node = get_first_node_in_group("retour_au_spawn")
+	for i in 5:
+		await process_frame
+	for i in 1200:
+		if not retour.en_cours():
+			break
+		await physics_frame
 	for i in 5:
 		await process_frame
 
@@ -56,7 +68,22 @@ func _lancer() -> void:
 			p.equipement.vers_dictionnaire(), joueur.quetes.vers_dictionnaire()]
 		var haut := [p.obtenir_niveau(), p.obtenir_pv_max()]
 		_verifier(haut[0] == 5 and haut[1] > neuf[1] and avec_arme > degats, "monté au niveau 5 avec une arme")
-		await _mourir()
+		var remises: Array = []
+		var noter := func(niveau: int) -> void:
+			var retour: Node = get_first_node_in_group("retour_au_spawn")
+			remises.append([niveau, retour._voile.color.a if retour._voile != null else -1.0])
+		p.niveau_change.connect(noter)
+		p.definir_pv(0)
+		for i in 5:
+			await process_frame
+		if carte == "essai":
+			_verifier(Catalogue.systeme_actif("mort_animee") and p.obtenir_niveau() == 5,
+				"avant le noir : rien n'a changé")
+		await _fin_de_la_mort()
+		p.niveau_change.disconnect(noter)
+		if carte == "essai":
+			_verifier(remises.size() == 1 and remises[0][0] == 1 and remises[0][1] >= 0.99,
+				"une seule remise au niveau 1, écran noir %s" % [remises])
 		var apres := [joueur.inventaire.pieces, joueur.inventaire.vers_dictionnaire(),
 			p.equipement.vers_dictionnaire(), joueur.quetes.vers_dictionnaire()]
 		_verifier(apres == garde, "sac, or, équipement et quêtes gardés")
@@ -75,8 +102,7 @@ func _lancer() -> void:
 		# Un gain arrivé dans l'image de la mort est perdu avec le reste.
 		p.definir_pv(0)
 		p.gagner_niveaux(1)
-		for i in 5:
-			await process_frame
+		await _fin_de_la_mort()
 		_verifier(p.obtenir_niveau() == 1 and p.est_vivant(), "gain pendant la mort : niveau 1")
 		p.gagner_niveaux(1)
 		_verifier(p.obtenir_niveau() == 2, "gain après le retour : il compte, depuis 1")

@@ -3,5 +3,6 @@
 	"niveaux_perdus_a_la_mort": true,
 	"terminal": true,
 	"vagues": true,
-	"ciblage_tab": true
+	"ciblage_tab": true,
+	"mort_animee": true
 }
