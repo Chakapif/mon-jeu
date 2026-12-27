@@ -13,6 +13,7 @@ extends AnimationTree
 ## l'affichage d'avant.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/animations.json"
 const BIBLIOTHEQUE := "vie"
 const HAUT_DU_CORPS := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",
@@ -46,6 +47,12 @@ var _geste_seul := []   # [clip, durée] joué sans capacité (coup automatique)
 var _tenue := {}        # façon de tenir l'arme en main, {} pour l'ordinaire
 var _fin_visee := 0.0   # secondes avant de baisser l'arme
 var _visee := 0.0       # 0 : arme basse, 1 : en joue
+# Système « deplacements_fins » : ses réglages ({} s'il est éteint), et ce qu'il suit.
+var _fins := {}
+var _bassin: BassinCourse
+var _a_reculons := false
+var _sens_des_pieds := 1.0  # 1 : la course d'avant, -1 : celle du recul
+var _part_course := 0.0     # 0 : la pose à l'arrêt, 1 : la course
 
 
 func _ready() -> void:
@@ -63,6 +70,8 @@ func _ready() -> void:
 		return
 	# Différé : player.gd et combat_joueur.gd chargent d'abord leurs animations.
 	_allures = donnees["allures"]
+	if Catalogue.systeme_actif("deplacements_fins"):
+		_fins = reglages["deplacements_fins"]
 	_construire.call_deferred()
 
 
@@ -131,6 +140,10 @@ func _construire() -> void:
 	# En courant, "jambes" est retiré : la course continue dessous.
 	var squelette: Skeleton3D = _chevalier.find_children("*", "Skeleton3D", true, false)[0]
 	var chemin := str(_chevalier.get_path_to(squelette))
+	if not _fins.is_empty():
+		_bassin = BassinCourse.new()
+		_bassin.name = "BassinCourse"
+		squelette.add_child(_bassin)
 	for i in squelette.get_bone_count():
 		var os := squelette.get_bone_name(i)
 		var piste := NodePath(chemin + ":" + os)
@@ -165,6 +178,8 @@ func _charger_les_clips() -> void:
 	boucles.append_array(reglages["marche"].values())
 	for suite in reglages["course"].values():
 		boucles.append_array(suite)
+	if not _fins.is_empty():
+		boucles.append(_fins["course_a_l_envers"])
 	var noms := boucles.duplicate()
 	noms.append_array([reglages["repos_varie"], reglages["saut"], reglages["coup_recu"]])
 	for suite in reglages["enchainements"].values():
@@ -180,13 +195,28 @@ func _charger_les_clips() -> void:
 
 
 # Avant, arrière et pas de côté, pour la marche ou pour la course.
-func _directions(genre: String) -> AnimationNodeBlendSpace2D:
+func _directions(genre: String) -> AnimationRootNode:
+	if not _fins.is_empty():
+		return _avant_et_recul(genre)
 	var espace := AnimationNodeBlendSpace2D.new()
 	espace.sync = true
 	for cote: String in COTES:
 		var choix = reglages[genre][cote]
 		var noeud := _clip(choix if choix is String else choix[0])
 		espace.add_blend_point(noeud, COTES[cote], -1, cote)
+	return espace
+
+
+# Déplacements fins : une seule foulée, que bassin_course.gd tourne vers la
+# marche. Elle se joue à l'envers pour reculer.
+func _avant_et_recul(genre: String) -> AnimationNodeBlendSpace1D:
+	var espace := AnimationNodeBlendSpace1D.new()
+	espace.sync = true
+	var avant = reglages[genre]["avant"]
+	var clip: String = avant if avant is String else avant[0]
+	espace.add_blend_point(_clip(clip), 1.0, -1, "avant")
+	espace.add_blend_point(_clip(clip if genre == "marche" else _fins["course_a_l_envers"]),
+		-1.0, -1, "arriere")
 	return espace
 
 
@@ -226,11 +256,15 @@ func _process(delta: float) -> void:
 		or _lecteur.current_animation.begins_with("bois/")
 	if active == efface:
 		active = not efface
+		if _bassin != null:
+			_bassin.active = active
+			_bassin.angle = 0.0
 		if efface:
 			# Le coup interrompu ne reprend pas après.
 			for couche in ["action", "jambes", "recu", "saut"]:
 				_demander(couche, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 			allure = Vector2.ZERO
+			_part_course = 0.0
 	if efface:
 		return
 	var garde: bool = _combat.has_method("bouclier_leve") and _combat.bouclier_leve()
@@ -246,8 +280,12 @@ func _process(delta: float) -> void:
 	var droite := -_chevalier.global_basis.x.normalized()
 	var voulue := Vector2(v.dot(droite), v.dot(avant))
 	# Élan et freinage : les jambes suivent en une fraction de seconde.
-	allure = allure.move_toward(voulue, float(reglages["elan"]) * delta)
-	_regler_la_foulee(allure)
+	if _fins.is_empty():
+		allure = allure.move_toward(voulue, float(reglages["elan"]) * delta)
+		_regler_la_foulee(allure)
+	else:
+		allure = voulue
+		_suivre_la_marche(delta, garde)
 
 	var au_sol := _joueur.is_on_floor()
 	if _au_sol and not au_sol and v.y > 1.0:
@@ -325,6 +363,52 @@ func _regler_la_foulee(v: Vector2) -> void:
 		clampf(vitesse / float(reglages["vitesse_pleine_foulee"]), 0.0, 1.0))
 
 
+# Déplacements fins : les pieds prennent la vitesse et la direction du héros dès
+# la première image ; seule la pose passe en fondu.
+func _suivre_la_marche(delta: float, garde: bool) -> void:
+	var vitesse := allure.length()
+	var bouge := vitesse > 0.5
+	_part_course = move_toward(_part_course, 1.0 if bouge else 0.0,
+		delta / float(_fins["fondu_depart_s" if bouge else "fondu_arret_s"]))
+	set("parameters/deplacement/blend_amount", _part_course)
+	# Un geste qui prend les jambes (dash, coup donné à l'arrêt) garde son bassin.
+	var angle := 0.0
+	if bouge and not _jambes_prises:
+		angle = atan2(-allure.x, allure.y)
+		# De côté, il court vers l'avant ; au-delà, à reculons. L'écart entre les deux
+		# limites évite d'hésiter.
+		var limites: Array = _fins["recul_deg"]
+		_a_reculons = absf(angle) > deg_to_rad(float(limites[0 if _a_reculons else 1]))
+		if _a_reculons:
+			angle = wrapf(angle + PI, -PI, PI)
+	var suivi := 1.0 - exp(-delta / float(_fins["bassin_s"]))
+	_bassin.angle = lerpf(_bassin.angle, angle, suivi)
+	# Il frappe, vise ou se protège : le buste reste tourné vers l'ennemi.
+	var occupe := _fin_geste > 0.0 or _visee > 0.0 or garde
+	_bassin.part_buste = lerpf(_bassin.part_buste, 0.0 if occupe else float(_fins["part_buste"]), suivi)
+	_bassin.visee = _visee
+	_sens_des_pieds = lerpf(_sens_des_pieds, -1.0 if _a_reculons else 1.0, suivi)
+	if not bouge:
+		set("parameters/foulee/scale", 0.0)
+		return
+
+	var seuils: Array = reglages["seuils_course"]
+	var part := smoothstep(float(seuils[0]), float(seuils[1]), vitesse)
+	var course := le_mieux_accorde(reglages["course"]["avant"], _allures, maxf(vitesse, float(seuils[1])))
+	var espace := (tree_root as AnimationNodeBlendTree).get_node("course") as AnimationNodeBlendSpace1D
+	var noeud := espace.get_blend_point_node(espace.find_blend_point_by_name("avant")) as AnimationNodeAnimation
+	if noeud.animation != BIBLIOTHEQUE + "/" + course:
+		noeud.animation = BIBLIOTHEQUE + "/" + course
+	if _a_reculons:
+		course = _fins["course_a_l_envers"]
+	var allure_au_sol := lerpf(float(_allures[reglages["marche"]["avant"]]), float(_allures[course]), part)
+	set("parameters/marche/blend_position", _sens_des_pieds)
+	set("parameters/course/blend_position", _sens_des_pieds)
+	set("parameters/allure/blend_amount", part)
+	set("parameters/foulee/scale", (-1.0 if _a_reculons else 1.0)
+		* minf(vitesse / allure_au_sol, float(reglages["cadence_max"])))
+
+
 ## Façon de tenir l'arme en main, par exemple
 ## {"repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming",
 ## "tir": "2H_Ranged_Shoot"}. "repos" remplace la pose à l'arrêt ; "haut" reste
@@ -358,6 +442,10 @@ func changer_de_tenue(tenue: Dictionary) -> void:
 	if visee != "":
 		arbre.get_node("clip_visee").animation = BIBLIOTHEQUE + "/" + visee
 		arbre.get_node("repos_visee").animation = BIBLIOTHEQUE + "/" + visee
+		if _bassin != null:
+			var pose := _lecteur.get_animation(BIBLIOTHEQUE + "/" + visee)
+			_bassin.bassin_visee = ArmeEnMain.bassin(pose,
+				str(_chevalier.get_path_to(_bassin.get_skeleton())), pose.length)
 	set("parameters/tenue/blend_amount", 0.0 if haut == "" else 1.0)
 
 

@@ -21,5 +21,6 @@
 	"eclats_os": false,
 	"barre_objets": false,
 	"animations_vivantes": false,
+	"deplacements_fins": false,
 	"impact": false
 }
