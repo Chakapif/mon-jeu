@@ -88,7 +88,10 @@ func _lancer() -> void:
 		var genes := espace.intersect_shape(requete).map(func(t): return str(t["collider"].get_path()))
 		_verifier(not sol.is_empty() and absf(sol.position.y - ou.y) < 0.15 and genes.is_empty(),
 			"%s en %s : posé, rien dedans %s" % [c.name, ou.snappedf(0.1), genes])
-	_verifier(_parts(20000)["legendaire"] / 200.0 > 25.0, "plus généreux pour essayer")
+	comptes = _parts(20000)
+	_verifier(absf(comptes["legendaire"] / 200.0 - 5.0) < 0.6, "arme légendaire : %.2f %% des coffres (voulu 5)" % (comptes["legendaire"] / 200.0))
+	_verifier(["arc", "arbalete", "baton", "cuirasse"].all(func(id): return comptes.has(id)),
+		"d'autres équipements aussi, arc et arbalète compris")
 	var moi: Node3D = current_scene.get_node("Player")
 	var butin: Node = current_scene.get_node("ButinJoueur")
 	var coffre: Node3D = coffres[0]

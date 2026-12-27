@@ -1,0 +1,20 @@
+{
+	"id": "curseur",
+	"nom": "Pointeur de la souris",
+	"description": "Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une main ouverte sur un corps à fouiller.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Bouger la souris, passer sur un squelette, puis sur son corps.",
+	"reglages": [
+		{
+			"nom": "Taille (pixels, pour une fenêtre de 720 de haut)",
+			"fichier": "scripts/bdd/data/curseurs.json",
+			"cle": "taille"
+		}
+	],
+	"etat": "jouable",
+	"issue": 241,
+	"passer_au_jeu": "Mettre \"curseur\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "curseur"
+}

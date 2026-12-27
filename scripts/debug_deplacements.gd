@@ -187,10 +187,10 @@ func _finir(suivi: Suivi, comment: String) -> void:
 		suivi.id, _debug.lieu(suivi.ici), suivi.depuis, comment])
 
 
-# Le détour d'ennemi.gd, ou la phase DEGAGE de boss.gd.
+# Le détour d'ennemi.gd, ou boss.gd qui passe à travers ce qui le retient.
 func _se_debloque(ennemi: Node) -> bool:
 	return "_detour_restant" in ennemi and ennemi._detour_restant > 0.0 \
-		or "phase" in ennemi and ennemi.phase == ennemi.Phase.DEGAGE
+		or "_sans_choc" in ennemi and ennemi._sans_choc > 0.0
 
 
 # Ce qu'il touche, sol excepté : {nom: true}.
@@ -233,7 +233,10 @@ func _relever(ennemi: Node3D, suivi: Suivi, veut: bool, etat: String, lignes: Ar
 
 # Le prochain point de son chemin, sinon là où il va.
 func _but(ennemi: Node3D, etat: String, joueur: Node3D) -> Vector3:
-	if etat in ["poursuite", "retour"] and "_chemin" in ennemi and ennemi._point < ennemi._chemin.size():
+	if "_route" in ennemi:  # boss.gd
+		if etat != "repos" and ennemi._rang < ennemi._route.size():
+			return ennemi._route[ennemi._rang]
+	elif etat in ["poursuite", "retour"] and "_chemin" in ennemi and ennemi._point < ennemi._chemin.size():
 		return ennemi._chemin[ennemi._point]
 	if etat == "retour":
 		return ennemi.poste

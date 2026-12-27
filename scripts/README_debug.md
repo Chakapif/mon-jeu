@@ -301,13 +301,27 @@ Test : `scripts/test_ennemis_coinces.gd`.
 de `data/essai/systemes.json`) ; ailleurs avec `godot --path . -- --terminal`
 (indépendant de `--debug`). Entrée ouvre la ligne sur une carte, Entrée envoie, Échap annule,
 flèche haut reprend la dernière ligne. `/aide` liste les commandes. `/print
-[texte]` envoie une capture du jeu (1280 px de large au plus).
+[texte]`, ou `/p`, envoie une capture du jeu (1280 px de large au plus) ; les
+fautes de frappe `-print`, `&print` et `/printq` marchent aussi.
+
+Le jeu est en pause tant que la ligne est ouverte (sauf si un menu l'y avait déjà
+mis) et repart dès qu'elle se ferme, avant d'exécuter la commande.
+
+F3 (action `capture`) prend l'image tout de suite, puis ouvre la ligne pour un
+commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule. Un autre
+système peut demander la même chose, avec ses propres informations sur la ligne :
+`get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})`.
+
+Les lignes affichées s'effacent après 8 s. Saisie ouverte, les 300 dernières
+(messages et réponses) sont là et la molette les fait défiler sans zoomer ; hors
+saisie, la molette sur une ligne affichée les rouvre. Elles restent quand la
+carte se recharge, pas quand on relance le jeu.
 
 Dans `user://messages/` (rien n'est envoyé ailleurs) :
 - `du_joueur.jsonl` : une ligne par envoi (texte, carte, position, images par
   seconde, cible, version, résultat de la commande, chemin de l'image) ;
 - `reponses.jsonl` : lignes `{"texte": "..."}` affichées en jeu, jamais exécutées ;
-- `capture_*.png` : les 30 dernières images de `/print`.
+- `capture_*.png` : les 30 dernières images de `/print` et de F3.
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`

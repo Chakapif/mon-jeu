@@ -296,7 +296,6 @@ func _tester_marchand(carte: String) -> void:
 	boutique.fermer()
 
 
-# Rendue sur la carte de jeu seulement : le code est le même sur les deux.
 func _tester_quetes(carte: String) -> void:
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	var dialogue: Node = current_scene.get_node("Dialogue")
@@ -307,15 +306,17 @@ func _tester_quetes(carte: String) -> void:
 	_attendre(["[quete] prise : %s" % definition["titre"]], "quête prise")
 	dialogue.bouton_accepter.pressed.emit()
 	_attendre([], "quête déjà prise : rien")
-	dialogue.fermer()
-	if carte != "jeu":
-		return
 	for i in int(definition["objectif"]["quantite"]):
 		quetes.noter_mort(definition["objectif"]["cible"])
-	quetes.rendre(id, _joueur.personnage)
-	var rendues := _nouvelles().filter(func(l: String) -> bool: return l.begins_with("[quete]"))
-	_verifier(rendues == ["[quete] rendue : %s (fois : 1)" % definition["titre"]],
-		"quête rendue : %s" % [rendues])
+	var au_choix := quetes.objets_au_choix(id)
+	_verifier(au_choix.is_empty() == (carte == "jeu"), "récompense au choix sur la carte d'essai seulement")
+	dialogue._rendre("" if au_choix.is_empty() else au_choix[0])
+	var rendues := _nouvelles().filter(func(l: String) -> bool: return not l.begins_with("[progression]"))
+	var attendues := ["[quete] rendue : %s (fois : 1)" % definition["titre"]]
+	if not au_choix.is_empty():
+		attendues.append("[butin] reçu : %s (%s) ×1, récompense de pnj_villageoise" % [au_choix[0], _nom(au_choix[0])])
+	_verifier(rendues == attendues, "quête rendue : %s" % [rendues])
+	dialogue.fermer()
 
 
 func _tester_pertes() -> void:

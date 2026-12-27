@@ -9,6 +9,8 @@ extends Button
 ## sorts n'existe) : voir definir_sort() et le format attendu dans
 ## fournisseur_donnees_personnage.gd (méthode obtenir_sorts()).
 
+const VoileRecharge := preload("res://scripts/voile_recharge.gd")
+
 ## Émis quand on déclenche cet emplacement (clic souris OU touche clavier
 ## correspondante côté HUD), seulement s'il contient un sort. Le HUD relaie
 ## ceci via son propre signal `sort_demande(index)` : un futur système de
@@ -25,7 +27,7 @@ var sort_actuel: Dictionary = {}
 
 ## Voile de recharge et temps restant. Créés ici : toute case qui porte ce
 ## script les a, sans rien ajouter dans la scène.
-var voile: TextureProgressBar
+var voile: VoileRecharge
 var etiquette_recharge: Label
 
 @onready var image_icone: TextureRect = $Icone
@@ -41,39 +43,16 @@ func _ready() -> void:
 
 func _creer_voile() -> void:
 	# Une case obtenue par duplicate() arrive avec les nœuds de son modèle.
-	for nom in ["Voile", "EtiquetteRecharge"]:
-		var copie := get_node_or_null(nom)
-		if copie != null:
-			remove_child(copie)
-			copie.free()
+	var copie := get_node_or_null("Voile")
+	if copie != null:
+		remove_child(copie)
+		copie.free()
 
-	var noir := GradientTexture2D.new()
-	noir.gradient = Gradient.new()
-	noir.gradient.colors = PackedColorArray([Color.WHITE, Color.WHITE])
-	noir.gradient.offsets = PackedFloat32Array([0.0, 1.0])
-
-	voile = TextureProgressBar.new()
-	voile.name = "Voile"
-	voile.texture_progress = noir
-	voile.tint_progress = Color(0, 0, 0, 0.7)
-	voile.fill_mode = TextureProgressBar.FILL_COUNTER_CLOCKWISE
-	voile.nine_patch_stretch = true
-	voile.step = 0.0
-	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile = VoileRecharge.new(18)
 	add_child(voile)
-	voile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Au-dessus de l'icône, sous les textes.
 	move_child(voile, image_icone.get_index() + 1)
-
-	etiquette_recharge = Label.new()
-	etiquette_recharge.name = "EtiquetteRecharge"
-	etiquette_recharge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiquette_recharge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	etiquette_recharge.add_theme_font_size_override("font_size", 18)
-	etiquette_recharge.add_theme_color_override("font_outline_color", Color.BLACK)
-	etiquette_recharge.add_theme_constant_override("outline_size", 5)
-	add_child(etiquette_recharge)
-	etiquette_recharge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	etiquette_recharge = voile.etiquette
 	# Même zone que l'icône : le coût reste lisible dessous.
 	etiquette_recharge.offset_bottom = image_icone.offset_bottom
 
@@ -100,12 +79,8 @@ func _rafraichir_affichage() -> void:
 	var chemin := String(sort_actuel.get("icone", ""))
 	image_icone.texture = load(chemin) if chemin != "" else null
 	disabled = sort_actuel.is_empty()
-	var restant := float(sort_actuel.get("temps_recharge_restant", 0.0))
-	voile.max_value = maxf(float(sort_actuel.get("temps_recharge", 0.0)), restant)
-	voile.value = restant
-	voile.visible = restant > 0.0
-	# Arrondi au-dessus : jamais « 0s » tant que la case n'est pas prête.
-	etiquette_recharge.text = "%ds" % ceili(restant) if restant > 0.0 else ""
+	voile.definir(float(sort_actuel.get("temps_recharge_restant", 0.0)),
+		float(sort_actuel.get("temps_recharge", 0.0)))
 	if sort_actuel.is_empty():
 		etiquette_nom.visible = true
 		etiquette_nom.text = "Vide"

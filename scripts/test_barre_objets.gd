@@ -132,6 +132,10 @@ func _tester_usage() -> void:
 
 	p.modifier_pv(1 - p.obtenir_pv())
 	await _clic(_centre(_case(0)))
+	_verifier(p.obtenir_pv() == 1 and _joueur.inventaire.compter(POTION) == 2,
+		"au clic, trop tôt après celle du sac : rien n'est bu")
+	_joueur.attente_potion = 0.0
+	await _clic(_centre(_case(0)))
 	_verifier(p.obtenir_pv() - 1 == rendu and _joueur.inventaire.compter(POTION) == 1,
 		"au clic : %d PV, reste %d" % [p.obtenir_pv() - 1, _joueur.inventaire.compter(POTION)])
 	await _images()
@@ -139,6 +143,7 @@ func _tester_usage() -> void:
 
 	p.modifier_pv(1 - p.obtenir_pv())
 	_sorts_demandes = 0
+	_joueur.attente_potion = 0.0
 	await _touche(KEY_1, true)
 	_verifier(p.obtenir_pv() - 1 == rendu and _sorts_demandes == 0,
 		"Alt + 1 : %d PV, et aucun sort" % (p.obtenir_pv() - 1))
@@ -155,6 +160,7 @@ func _tester_epuise() -> void:
 	_verifier(_joueur.barre_objets[0] == POTION and case._nombre.text == "0"
 		and case._image.modulate != Color.WHITE and not case.disabled, "épuisé : la case reste, grisée")
 	p.modifier_pv(1 - p.obtenir_pv())
+	_joueur.attente_potion = 0.0
 	await _clic(_centre(case))
 	_verifier(p.obtenir_pv() == 1, "épuisé : rien n'est bu")
 	_joueur.inventaire.ajouter(POTION, 2)
