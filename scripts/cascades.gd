@@ -200,7 +200,7 @@ static func _brume(points: PackedVector3Array) -> CPUParticles3D:
 	quad.material = _matiere("brume")
 	var brume := CPUParticles3D.new()
 	brume.mesh = quad
-	brume.amount = points.size() * 2 / 3
+	brume.amount = maxi(1, points.size() * 2 / 3)
 	brume.lifetime = 2.2
 	brume.preprocess = 2.2
 	brume.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
