@@ -220,6 +220,16 @@ quêtes et vagues suivent. Le dragon volant descend seulement à son palier de v
 le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
 scène du sorcier ni en se relevant.
 
+`/immortel` sert à essayer un boss sans mourir ; la même commande l'éteint. Les
+coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 : rien
+n'est perdu. « Immortel » s'affiche à droite de la barre de vie, et « coup mortel
+évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ.
+Éteint au lancement, quand la carte se recharge et quand le personnage est
+remplacé ; jamais enregistré. La protection est dans `Personnage.modifier_pv()`, par
+où passe toute perte de vie ; le reste dans `immortel.gd`. Réglages :
+`immortel_permis` (0 sur la carte de jeu) et `immortel_chute_y`. La case
+« Invincible » de `F1` est autre chose : les coups n'y font rien du tout.
+
 ### Les onglets
 
 « + » en ajoute un, la croix ferme celui qui est affiché, le double-clic le
