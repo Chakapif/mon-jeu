@@ -264,6 +264,8 @@ func _terrain_sous(point: Vector3) -> float:
 # Deux décisions de suite sans avoir avancé, le joueur loin : il est coincé, et
 # repart à pied vers une place libre.
 func _verifier_blocage() -> bool:
+	if _salve.en_cours():  # il attend ses météorites : ce n'est pas un blocage
+		return false
 	var fait := Bulle.distance_a_plat(global_position, _derniere_decision)
 	_derniere_decision = global_position
 	if fait >= 2.0 or distance_bord(_joueur.global_position) <= float(reglages["souffle"]["portee"]):
