@@ -286,6 +286,7 @@ func _donner(buches: int) -> void:
 	else:
 		_messages.message("+%d bûche(s)" % pris, Color(0.85, 0.65, 0.4))
 	if pris > 0:
+		get_node("/root/Debug").noter_objet("coupé", BUCHE, pris)
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
