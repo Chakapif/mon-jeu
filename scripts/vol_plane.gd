@@ -5,32 +5,49 @@ extends Node3D
 ## Nœud "VolPlane" du joueur. tremplin.gd appelle decoller() ; tant que
 ## actif() est vrai, player.gd lui laisse tout le déplacement (avancer()).
 ##
+## Vol de combat (tremplin « vol_de_combat ») : après la montée, pendant
+## « duree_combat » secondes, on vole librement (les touches de course ; sans
+## touche, on reste sur place ; « sauter » monte, « descendre » descend) et
+## toutes les attaques marchent sauf le dash. Puis le vol plané prend la suite.
+##
 ## Montée droite vers le haut, puis vol plané : vitesse constante, perte
 ## d'altitude régulière. La direction suit les touches de course, ou la caméra
 ## si aucune n'est tenue. Le vol finit en touchant le sol, un toit, l'eau ou un
 ## obstacle de face, avec la touche de saut, à la mort, ou si le joueur est
 ## déplacé (partie chargée, retour au départ). Ensuite la chute est normale.
 ##
-## Toutes les valeurs sont dans bdd/data/vol.json.
+## Toutes les valeurs sont dans bdd/data/vol.json ; un tremplin peut en changer.
 
 ## Vrai au décollage, faux à la fin du vol.
 signal vol_change(en_vol: bool)
+## Le vol de combat commence, pour [param duree] secondes.
+signal vol_combat_commence(duree: float)
+## Fin du vol de combat : temps écoulé, ou vol interrompu.
+signal vol_combat_termine
 
-enum Etat { SOL, MONTEE, PLANE }
+enum Etat { SOL, MONTEE, COMBAT, PLANE }
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
 const CLIP := "Jump_Idle"
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
 const SAUT_DE_POSITION := 3.0
+## Après le vol de combat, la touche de saut (qui montait) ne lâche pas tout de suite.
+const DELAI_AVANT_LACHER := 0.5
 ## Moins que DEPLACEMENT_MINIMAL pendant DUREE_BLOCAGE : le joueur est coincé.
 const DUREE_BLOCAGE := 0.6
 const DEPLACEMENT_MINIMAL := 0.5
 
-var reglages: Dictionary
+var reglages: Dictionary   # ceux du vol en cours
 var etat := Etat.SOL
 ## Où le vol a commencé : c'est ce point que la sauvegarde garde en vol.
 var point_de_depart: Vector3
 
+var _communs: Dictionary   # vol.json
+var _combat_prevu := false
+var _restant := 0.0       # secondes de vol de combat
+var _delai_lacher := 0.0
+var _pitch_max := 0.0
+var _compte: Label
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
 var _vitesse := 0.0    # vitesse horizontale en vol plané
 var _derniere_position: Vector3
@@ -45,7 +62,10 @@ var _vent: CPUParticles3D
 
 
 func _ready() -> void:
-	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	add_to_group("vol_plane")
+	_communs = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	reglages = _communs.duplicate()
+	_creer_compte()
 	_joueur.get_node("StatsVitales").pv_change.connect(func(pv: int, _maximum: int) -> void:
 		if pv <= 0:
 			arreter()
@@ -59,11 +79,25 @@ func actif() -> bool:
 	return etat != Etat.SOL
 
 
-## Projette le joueur en l'air, à [member reglages] « hauteur_saut ».
-func decoller() -> void:
+## Vrai pendant les secondes où l'on vole librement et où l'on peut attaquer.
+func en_vol_de_combat() -> bool:
+	return etat == Etat.COMBAT
+
+
+## Secondes de vol de combat restantes (0 hors de ce vol).
+func temps_restant() -> float:
+	return _restant
+
+
+## Projette le joueur en l'air. [param propres] remplace des valeurs de vol.json
+## pour ce vol ; [param combat] : vol de combat avant le vol plané.
+func decoller(propres := {}, combat := false) -> void:
 	if actif() or not _joueur.get_node("CombatJoueur").est_vivant():
 		return
 	_joueur.get_node("CombatJoueur").interrompre()
+	reglages = _communs.merged(propres, true)
+	_combat_prevu = combat
+	_delai_lacher = 0.0
 	etat = Etat.MONTEE
 	_chute_surveillee = false
 	_joueur.velocity = Vector3(0.0,
@@ -80,6 +114,8 @@ func decoller() -> void:
 func arreter() -> void:
 	if not actif():
 		return
+	if etat == Etat.COMBAT:
+		_finir_combat()
 	etat = Etat.SOL
 	_chute_surveillee = true
 	_repere = _joueur.global_position
@@ -99,7 +135,11 @@ func avancer(delta: float) -> void:
 		_joueur.velocity = Vector3.ZERO
 		arreter()
 		return
+	_delai_lacher = maxf(_delai_lacher - delta, 0.0)
 	var voulue := _direction_voulue()
+	if etat == Etat.COMBAT:
+		var devant_camera := -_camera().global_basis.z
+		voulue = Vector3(devant_camera.x, 0.0, devant_camera.z).normalized()
 	var ancien_cap := _cap
 	_cap = rotate_toward(_cap, atan2(voulue.x, voulue.z),
 		deg_to_rad(reglages["virage_degres_par_seconde"]) * delta)
@@ -110,9 +150,18 @@ func avancer(delta: float) -> void:
 		_joueur.velocity = Vector3(touches.x,
 			_joueur.velocity.y - _joueur.gravite * delta, touches.z)
 		if _joueur.velocity.y <= 0.0:
-			_planer()
+			if _combat_prevu:
+				_commencer_combat()
+			else:
+				_planer()
+	elif etat == Etat.COMBAT:
+		var vitesses := _direction_des_touches() * float(reglages["vitesse_combat"])
+		_joueur.velocity = Vector3(vitesses.x,
+			Input.get_axis("descendre", "sauter") * float(reglages["vitesse_verticale_combat"]),
+			vitesses.z)
+		_restant = maxf(_restant - delta, 0.0)
 	else:
-		if Input.is_action_just_pressed("sauter"):
+		if Input.is_action_just_pressed("sauter") and _delai_lacher == 0.0:
 			arreter()
 			return
 		_vitesse = move_toward(_vitesse, reglages["vitesse_plane"],
@@ -128,6 +177,14 @@ func avancer(delta: float) -> void:
 	if etat == Etat.PLANE and (_joueur.is_on_floor() or _dans_l_eau()
 			or _heurte_de_face(devant) or _coince(delta)):
 		arreter()
+	elif etat == Etat.COMBAT:
+		_tenir_la_pose()
+		if _joueur.is_on_floor() or _dans_l_eau():
+			arreter()
+		elif _restant < delta * 0.5:
+			_finir_combat()
+			_delai_lacher = DELAI_AVANT_LACHER
+			_planer()
 
 
 func _planer() -> void:
@@ -137,6 +194,53 @@ func _planer() -> void:
 	_temps_repere = 0.0
 	_voile.visible = true
 	_vent.emitting = true
+
+
+func _commencer_combat() -> void:
+	etat = Etat.COMBAT
+	_restant = reglages["duree_combat"]
+	_voile.visible = true
+	# On doit pouvoir lever les yeux vers ce qui vole plus haut.
+	var rig := _joueur.get_node("CameraPivot")
+	_pitch_max = rig.pitch_max_deg
+	rig.pitch_max_deg = reglages["regard_haut_degres"]
+	_compte.visible = true
+	_compte.text = "Vol de combat : %d s" % ceili(_restant)
+	vol_combat_commence.emit(_restant)
+
+
+func _finir_combat() -> void:
+	etat = Etat.PLANE
+	_restant = 0.0
+	_compte.visible = false
+	var rig := _joueur.get_node("CameraPivot")
+	rig.pitch_max_deg = _pitch_max
+	var bascule: Node3D = rig.get_node("PitchPivot")
+	bascule.rotation.x = minf(bascule.rotation.x, deg_to_rad(_pitch_max))
+	vol_combat_termine.emit()
+
+
+# Après un geste d'attaque, la pose de vol reprend.
+func _tenir_la_pose() -> void:
+	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
+	if not lecteur.is_playing():
+		_jouer_clip()
+
+
+func _creer_compte() -> void:
+	var calque := CanvasLayer.new()
+	_compte = Label.new()
+	_compte.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_compte.offset_top = 130.0
+	_compte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_compte.add_theme_font_size_override("font_size", 34)
+	_compte.add_theme_constant_override("outline_size", 8)
+	_compte.add_theme_color_override("font_outline_color", Color.BLACK)
+	_compte.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+	_compte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_compte.visible = false
+	calque.add_child(_compte)
+	add_child(calque)
 
 
 # Après le vol : un joueur resté en l'air sans bouger est décroché.
@@ -155,6 +259,8 @@ func _physics_process(delta: float) -> void:
 
 # La caméra recule en vol, sans toucher au zoom choisi à la molette.
 func _process(delta: float) -> void:
+	if etat == Etat.COMBAT:
+		_compte.text = "Vol de combat : %d s" % ceili(_restant - 0.001)
 	var voulu: float = reglages["recul_camera"] if actif() else 0.0
 	if _recul == voulu:
 		return
@@ -216,10 +322,14 @@ func _pencher(ancien_cap: float, delta: float) -> void:
 		/ deg_to_rad(reglages["virage_degres_par_seconde"])
 	var poids := clampf(8.0 * delta, 0.0, 1.0)
 	var chevalier: Node3D = _joueur.get_node("Knight")
-	chevalier.rotation.y = lerp_angle(chevalier.rotation.y, _cap, poids)
+	# Pendant une attaque, le chevalier reste tourné vers ce qu'il vise.
+	if not _joueur.get_node("CombatJoueur").en_action():
+		chevalier.rotation.y = lerp_angle(chevalier.rotation.y, _cap, poids)
 	var inclinaison := 0.0
 	var roulis := 0.0
-	if etat == Etat.PLANE:
+	if etat == Etat.COMBAT:
+		inclinaison = deg_to_rad(reglages["inclinaison_combat_degres"])
+	elif etat == Etat.PLANE:
 		inclinaison = deg_to_rad(reglages["inclinaison_degres"])
 		roulis = -virage * deg_to_rad(reglages["roulis_degres"])
 	chevalier.rotation.x = lerpf(chevalier.rotation.x, inclinaison, poids)

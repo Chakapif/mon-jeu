@@ -110,7 +110,7 @@ func lancer_case(index: int) -> bool:
 ## est refusée.
 func lancer(id: String) -> bool:
 	var capacite := Catalogue.obtenir_capacite(id)
-	if capacite.is_empty() or not est_vivant() or _en_vol():
+	if capacite.is_empty() or not est_vivant() or _vol_interdit(capacite):
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
 		return false
@@ -156,10 +156,28 @@ func interrompre() -> void:
 	_dash_restant = 0.0
 
 
-# Pas d'attaque ni de sort en vol plané.
-func _en_vol() -> bool:
+## Vrai tant que le geste de la dernière capacité n'est pas fini.
+func en_action() -> bool:
+	return _occupe > 0.0 or _effet_dans >= 0.0
+
+
+# Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat,
+# tout marche sauf le dash.
+func _vol_interdit(capacite: Dictionary) -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
-	return vol != null and vol.actif()
+	if vol == null or not vol.actif():
+		return false
+	return not vol.en_vol_de_combat() or capacite.get("effet", "") == "dash"
+
+
+func _en_vol_de_combat() -> bool:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol != null and vol.en_vol_de_combat()
+
+
+# Rayon d'un gros ennemi (dragon) : les portées se mesurent jusqu'à sa surface.
+func _rayon(ennemi: Node3D) -> float:
+	return ennemi.rayon_corps() if ennemi.has_method("rayon_corps") else 0.0
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
@@ -213,6 +231,8 @@ func _appliquer_effet() -> void:
 func _tirer() -> void:
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var direction := _devant()
+	if _en_vol_de_combat():
+		direction = -get_viewport().get_camera_3d().global_basis.z
 	if is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
@@ -225,6 +245,8 @@ func _tirer() -> void:
 			_en_cours["portee"] * 3.0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
+	if is_instance_valid(_cible):
+		projectile.portee += _rayon(_cible)
 	projectile.degats = _en_cours["degats"] + bonus_degats
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
@@ -244,7 +266,10 @@ func _foudroyer() -> void:
 	var monde: Node3D = _joueur.get_parent()
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var portee: float = _en_cours["portee"]
-	var arrivee := depart + _devant() * portee
+	var direction := _devant()
+	if _en_vol_de_combat():
+		direction = -get_viewport().get_camera_3d().global_basis.z
+	var arrivee := depart + direction * portee
 	var touche: Node3D = null
 	# Une cible désignée était à portée au lancer : la foudre la suit, seul un
 	# mur l'en protège.
@@ -335,7 +360,11 @@ func _distance(ennemi: Node3D) -> float:
 
 
 func _a_portee(ennemi: Node3D, portee: float) -> bool:
-	return _distance(ennemi) <= portee \
+	# En vol, l'épée se mesure dans les trois dimensions.
+	if _en_vol_de_combat():
+		return _joueur.global_position.distance_to(ennemi.global_position) \
+			<= portee + _rayon(ennemi)
+	return _distance(ennemi) <= portee + _rayon(ennemi) \
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < 2.0
 
 
@@ -350,7 +379,7 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
 	var ecart := ennemi.global_position.distance_to(_joueur.global_position)
-	if ecart > capacite.get("portee", 0.0):
+	if ecart > capacite.get("portee", 0.0) + _rayon(ennemi):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
 
@@ -368,7 +397,7 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
 		return _a_portee(ennemi, portee)
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return depart.distance_to(but) <= portee and _en_vue(ennemi)
+	return depart.distance_to(but) <= portee + _rayon(ennemi) and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
