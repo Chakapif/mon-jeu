@@ -48,6 +48,8 @@ func _ready() -> void:
 	incantation.issue.connect(_juger)
 	add_child(incantation)
 	cible = SCENE_CIBLE.instantiate()
+	# Jamais sous le joueur : debout sur elle, il serait lancé en l'air quand elle part.
+	cible.position = Vector3(0.0, reglages["hauteur_cible_m"], -float(reglages["distance_cible_m"]))
 	add_child(cible)
 
 
@@ -103,7 +105,9 @@ func _juger(nom: String) -> void:
 		"reussi":
 			_changer(Phase.CIBLE_TOMBE)
 			reussites += 1
-			_poser_le_socle(false)  # la cible tombe toute seule, avec sa gravité
+			# La cible tombe toute seule, avec sa gravité : ni socle ni dalle dessous.
+			_poser_le_socle(false)
+			sol.cacher_autour(cible.global_position, reglages["trou_sous_la_cible_m"])
 		_:
 			_changer(Phase.JOUEUR_TOMBE)
 			# Assez large pour qu'un saut ou un dash ne sauve pas.
@@ -138,8 +142,8 @@ func _dire(nom: String) -> void:
 
 ## La cible, son socle et l'œil, bien en face de la caméra.
 func _placer_la_cible() -> void:
-	var devant := (-_joueur.camera_rig.global_basis.z * Vector3(1, 0, 1)).normalized()
-	var ici := _joueur.global_position + devant * float(reglages["distance_cible_m"])
+	var devant: Vector3 = (-_joueur.camera_rig.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var ici: Vector3 = _joueur.global_position + devant * float(reglages["distance_cible_m"])
 	ici.y = global_position.y + float(reglages["hauteur_cible_m"])
 	_socle.global_position = ici
 	_socle.reset_physics_interpolation()
