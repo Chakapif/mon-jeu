@@ -71,6 +71,11 @@ var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
 var experience_donnee: int      # expérience gagnée par le joueur quand il meurt
 var reapparition: float         # secondes avant le retour (0 = jamais)
 var duree_cadavre: float        # secondes avant que le corps disparaisse
+## Vrai : sa prochaine mort est « en sursis », sans butin, expérience, quête ni
+## retour. Celui qui l'a demandé appelle achever() pour la rendre définitive
+## (boss.gd sait aussi se relever()).
+var retenir_mort := false
+var _en_sursis := false
 var attaque: Dictionary         # tir : voir pnjs.json ; vide au corps à corps
 var distance_min: float         # un tireur recule quand le joueur est plus près
 var gravite: float = 18.0
@@ -407,8 +412,30 @@ func _mourir() -> void:
 	# Plus de physique, plus de collision : le corps reste là sans bloquer.
 	set_physics_process(false)
 	collision.set_deferred("disabled", true)
-	_laisser_butin()
+	var sursis := retenir_mort
+	_en_sursis = sursis
+	if not sursis:
+		_laisser_butin()
 	mort.emit()
+	if not sursis:
+		_prevoir_retour()
+
+
+## La mort en sursis devient la mort finale : butin, expérience, quêtes, retour.
+## Renvoie false s'il n'y avait pas de mort en sursis.
+func achever() -> bool:
+	if not _en_sursis:
+		return false
+	_en_sursis = false
+	retenir_mort = false
+	_laisser_butin()
+	# progression_joueur.gd compte la mort en voyant ce signal à 0 PV.
+	personnage.pv_change.emit(0, pv_max)
+	_prevoir_retour()
+	return true
+
+
+func _prevoir_retour() -> void:
 	# Un poste de la bulle (bulle_ennemis.gd) gère lui-même le retour.
 	if reapparition > 0.0 and not has_meta("poste_bulle"):
 		Reapparition.prevoir(self, _depart)

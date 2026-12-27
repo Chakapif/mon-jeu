@@ -205,6 +205,9 @@
      "enchainements_avant_charge": {
       "type": "integer"
      },
+     "duree_relever": {
+      "type": "number"
+     },
      "duree_cadavre": {
       "type": "number"
      },
@@ -401,6 +404,7 @@
      "seuil_enervement",
      "distance_fuite",
      "enchainements_avant_charge",
+     "duree_relever",
      "duree_cadavre",
      "pied",
      "souffle",

@@ -20,10 +20,14 @@ extends "res://scripts/ennemi.gd"
 ## Le signal "mort" (d'ennemi.gd) prévient une fois quand il meurt ; pour qu'il
 ## ne revienne pas, mettre "reapparition" à 0 après add_child.
 ##
+## Résurrection : mettre "retenir_mort" à true, puis après le signal "mort"
+## appeler relever(part_de_vie, vitesse_relative) autant de fois que voulu, et
+## achever() pour la mort finale.
+##
 ## Le modèle est celui de "modele" ; s'il est vide ou absent, une forme
 ## provisoire (boss_forme.gd). Les gestes sont les clés de boss.animations.
 
-enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE }
+enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE }
 
 const Forme := preload("res://scripts/boss_forme.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
@@ -278,7 +282,8 @@ func distance_bord(point: Vector3) -> float:
 
 ## Appelé par les attaques du joueur. Jamais interrompu, jamais repoussé.
 func subir_degats(montant: int) -> void:
-	if etat == Etat.MORT or montant <= 0:
+	# En train de se relever, il n'encaisse rien.
+	if etat == Etat.MORT or montant <= 0 or (etat == Etat.ATTAQUE and phase == Phase.RELEVE):
 		return
 	if est_neutre():
 		_se_facher()
@@ -310,6 +315,7 @@ func oublier_joueur() -> void:
 		return
 	_annuler_attaque()
 	_soigner()
+	vitesse = donnees["vitesse"]
 	enerve = false
 	_barre.visible = false
 	_rentre_depuis = 0.0
@@ -322,8 +328,52 @@ func _mourir() -> void:
 	_annuler_attaque()
 	_barre.visible = false
 	super()
-	duree_cadavre = reglages["duree_cadavre"]
-	_recompenser.call_deferred()
+
+
+## Remet debout, à la place de son corps, un boss mort en sursis (retenir_mort).
+## "part_de_vie" de ses PV (0 à 1), "vitesse_relative" fois sa vitesse (marche et
+## charge) jusqu'au retour au calme. Renvoie false s'il n'y a rien à relever.
+func relever(part_de_vie: float, vitesse_relative := 1.0) -> bool:
+	if etat != Etat.MORT or not _en_sursis:
+		return false
+	_en_sursis = false
+	_annuler_attaque()
+	vitesse = float(donnees["vitesse"]) * vitesse_relative
+	personnage.definir_pv(clampi(roundi(pv_max * part_de_vie), 1, pv_max))
+	etat = Etat.ATTAQUE
+	_combos = 0
+	enerve = false
+	_barre.definir(personnage.obtenir_nom(), pv_max)
+	_barre.actualiser(personnage.obtenir_pv())
+	_barre.visible = true
+	if personnage.obtenir_pv() <= pv_max * float(reglages["seuil_enervement"]):
+		enerve = true
+		_barre.enerver()
+	set_physics_process(true)
+	collision.set_deferred("disabled", false)
+	# Le joueur a pu marcher sur le corps : pas de choc tant qu'il se relève.
+	if _joueur is PhysicsBody3D:
+		add_collision_exception_with(_joueur)
+	var duree: float = reglages["duree_relever"]
+	_entrer(Phase.RELEVE, duree)
+	_se_relever(duree)
+	return true
+
+
+# Le geste "se_relever" du modèle s'il l'a, sinon la mort jouée à l'envers.
+func _se_relever(duree: float) -> void:
+	_geste_courant = "se_relever"
+	if _forme != null:
+		_forme.poser("attente", duree)
+		return
+	var gestes: Dictionary = reglages["animations"]
+	var clip: String = gestes.get("se_relever", "se_relever")
+	if lecteur.has_animation(clip):
+		_geste("se_relever", duree)
+		return
+	clip = gestes.get("mort", "mort")
+	if lecteur.has_animation(clip):
+		lecteur.play(clip, 0.0, -lecteur.get_animation(clip).length / duree, true)
 
 
 func _annuler_attaque() -> void:
@@ -390,6 +440,9 @@ func _combattre(delta: float, distance: float) -> void:
 				_charger()
 		Phase.CHARGE:
 			_foncer(delta)
+		Phase.RELEVE:
+			if temps <= 0.0:
+				_pause()
 		Phase.ESSOUFFLE:
 			_glisser(delta, Vector3.ZERO)
 			if temps <= 0.0:
@@ -553,8 +606,11 @@ func _son(cle: String) -> void:
 
 # --- Récompense -----------------------------------------------------------------
 
-# Toujours un objet, de rareté choisie par les données.
+# La mort finale : toujours un objet, de rareté choisie par les données, et
+# l'argent de la récompense.
 func _laisser_butin() -> void:
+	duree_cadavre = reglages["duree_cadavre"]
+	_recompenser.call_deferred()
 	var gains: Dictionary = reglages["butin"]
 	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate())
 	if butin.is_empty():
