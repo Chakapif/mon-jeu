@@ -744,6 +744,9 @@ static func _charger_objets() -> Dictionary:
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
+			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
+			"rend_pv_part": float(o.get("rend_pv_part", 0.0)),
+			"rend_mana_part": float(o.get("rend_mana_part", 0.0)),
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif

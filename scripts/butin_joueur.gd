@@ -42,6 +42,8 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	hud.objet_utilise.connect(utiliser)
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
+	# Une potion peut rendre une part du maximum : son info-bulle suit le niveau.
+	_donnees.personnage.niveau_change.connect(hud.rafraichir_sac.unbind(1))
 	_fournir()
 	_montrer_equipement()
 	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
@@ -196,19 +198,24 @@ func fouiller(corps: Node3D) -> bool:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
+	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
 	if objet["emplacement"] != "":
 		_donnees.equiper(objet["emplacement"], cle)
-	elif objet["rend_pv"] > 0 or objet["rend_mana"] > 0:
-		var utile: bool = (objet["rend_pv"] > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
-			or (objet["rend_mana"] > 0 and personnage.obtenir_mana() < personnage.obtenir_mana_max())
+	elif rendu != Vector2i.ZERO:
+		var utile: bool = (rendu.x > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
+			or (rendu.y > 0 and personnage.obtenir_mana() < personnage.obtenir_mana_max())
 		if not utile:
 			message("Déjà au maximum")
 			return
+		if _donnees.attente_potion > 0.0:
+			message("Prochaine potion dans %d s" % ceili(_donnees.attente_potion))
+			return
+		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
 		_donnees.inventaire.retirer(cle)
-		personnage.modifier_pv(objet["rend_pv"])
-		personnage.modifier_mana(objet["rend_mana"])
+		personnage.modifier_pv(rendu.x)
+		personnage.modifier_mana(rendu.y)
 	else:
 		return
 	get_node("/root/Sauvegarde").demander_sauvegarde()

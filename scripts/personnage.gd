@@ -398,6 +398,16 @@ func reduction_armure() -> float:
 		float(reglages["reduction_armure_max"]))
 
 
+## Ce que rendrait [param objet], bu maintenant : x points de vie, y de mana.
+func effet_de_potion(objet: Dictionary) -> Vector2i:
+	var rendu := Vector2i(int(objet.get("rend_pv", 0)), int(objet.get("rend_mana", 0)))
+	if float(objet.get("rend_pv_part", 0.0)) > 0.0:
+		rendu.x = roundi(_points_de_vie_max * float(objet["rend_pv_part"]))
+	if float(objet.get("rend_mana_part", 0.0)) > 0.0:
+		rendu.y = roundi(_mana_max * float(objet["rend_mana_part"]))
+	return rendu
+
+
 # Vrai si la classe fixe ses propres gains par niveau (carte d'essai).
 func _gains_de_classe() -> bool:
 	return Catalogue.obtenir_classe(_classe).has("gain_pv_par_niveau")

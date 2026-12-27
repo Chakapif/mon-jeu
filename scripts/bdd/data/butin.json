@@ -11,6 +11,7 @@
 	"duree_cadavre_fouille": 8,
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.7,
+	"attente_potion_s": 0,
 	"categories": [
 		{"categorie": "sienne", "poids": 30},
 		{"categorie": "armure", "poids": 20},

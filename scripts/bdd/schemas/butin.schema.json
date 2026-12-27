@@ -21,6 +21,9 @@
   "reduction_armure_max": {
    "type": "number"
   },
+  "attente_potion_s": {
+   "type": "number"
+  },
   "categories": {
    "type": "array",
    "items": {
