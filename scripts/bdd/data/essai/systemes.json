@@ -4,5 +4,6 @@
 	"terminal": true,
 	"vagues": true,
 	"ciblage_tab": true,
-	"mort_animee": true
+	"mort_animee": true,
+	"eclats_os": true
 }

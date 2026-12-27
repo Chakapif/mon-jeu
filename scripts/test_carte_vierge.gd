@@ -129,9 +129,15 @@ func _mourir(quoi: String) -> void:
 	var personnage = root.get_node("Joueur").personnage
 	personnage.invulnerable = false
 	personnage.modifier_pv(-1000000)
-	await _images(60)
-	personnage.definir_pv(personnage.obtenir_pv_max())
+	await _fin_de_la_mort()
 	_vierge(quoi)
+
+
+# La remise à neuf a lieu quand l'écran est noir (voir retour_au_spawn.gd).
+func _fin_de_la_mort() -> void:
+	var retour: Node = _joueur().get_node("RetourAuSpawn")
+	_verifier(await _attendre(func(): return not retour.en_cours()), "la scène de la mort se termine")
+	await _images(60)
 
 
 ## Une mort rend l'état d'une partie neuve, puis « /vague 10 » rejoue tout.
@@ -336,8 +342,7 @@ func _tout() -> void:
 	personnage.modifier_pv(-1000000)
 	# Le coup mortel vient souvent d'un acteur : il ne part pas en plein geste.
 	_verifier(ancien.is_inside_tree(), "mort : rien n'est retiré pendant le coup")
-	await _images(60)
-	personnage.definir_pv(personnage.obtenir_pv_max())
+	await _fin_de_la_mort()
 	_vierge("mort")
 	_verifier(_places() == places, "mort : boss, dragon et îles à leur place d'origine %s / %s" % [_places(), places])
 

@@ -9,6 +9,7 @@ extends Node3D
 ## partie, ses effets durables sont rejoués d'un coup.
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
@@ -64,6 +65,8 @@ var _victoire := false # gagné au moins une fois dans cette partie
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
 var _baisses := []  # [bus, effet] posés pendant la voix
+var _voix := []     # lecteurs de la voix en cours
+var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
 
 
 func _ready() -> void:
@@ -294,6 +297,7 @@ func _remettre_a_neuf(nom: String) -> void:
 
 
 func _commencer() -> void:
+	_taire_la_voix()
 	_oublier_la_barriere()
 	_tour += 1
 	_en_place = true
@@ -366,6 +370,8 @@ func _rendre(nom: String) -> void:
 	if corps != null and "retenir_mort" in corps:
 		corps.retenir_mort = false
 	var attaques := get_tree().get_first_node_in_group("dragon_attaques")
+	if attaques != null:
+		attaques.set("en_evenement", false)
 	if attaques != null and _attaques_suspendues:
 		_attaques_suspendues = false
 		attaques.reprendre()
@@ -418,6 +424,7 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 				if action[0] == "viser":
 					attaques.choisir_cible(StringName(action[1]), action[2])
 				elif action[1] == "reprendre":
+					attaques.set("en_evenement", true)
 					attaques.reprendre(action[2] if action.size() > 2 else -1.0)
 				else:
 					attaques.suspendre()
@@ -818,6 +825,7 @@ func _proteger(oui: bool) -> void:
 func _sur_pv(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
+	_taire_la_voix()
 	if not _reprise():
 		_tour += 1
 		_proteger(false)
@@ -1147,6 +1155,7 @@ func _sauter_le_vide(premier: AudioStreamPlayer, flux: AudioStream, coupe: Dicti
 	var volume := float(_fiche.get("voix_db", 3.0))
 	var second := _lecteur_de_voix(flux)
 	var animation := second.create_tween()
+	_voix_tweens.append(animation)
 	animation.tween_interval(maxf(debut * allure, 0.001))
 	animation.tween_callback(second.play.bind(debut + float(coupe.get("saut_s", 0.0))))
 	animation.tween_method(func(part: float):
@@ -1167,7 +1176,31 @@ func _lecteur_de_voix(flux: AudioStream) -> AudioStreamPlayer:
 	lecteur.volume_db = float(_fiche.get("voix_db", 3.0))
 	lecteur.finished.connect(lecteur.queue_free)
 	add_child(lecteur)
+	_voix.append(lecteur)
 	return lecteur
+
+
+## Mort ou remise à zéro : la voix s'éteint vite et le reste retrouve son
+## volume. (En quittant la carte, ses lecteurs partent avec elle.)
+func _taire_la_voix() -> void:
+	for animation in _voix_tweens:
+		if animation.is_valid():
+			animation.kill()
+	_voix_tweens.clear()
+	for lecteur in _voix:
+		if not is_instance_valid(lecteur):
+			continue
+		if not lecteur.playing:
+			lecteur.queue_free()
+			continue
+		var fondu: Tween = lecteur.create_tween()
+		fondu.tween_property(lecteur, "volume_db", -60.0, EXTINCTION_S)
+		fondu.tween_callback(lecteur.queue_free)
+	_voix.clear()
+	for baisse in _baisses:
+		var retour := create_tween()
+		retour.tween_property(baisse[1], "volume_db", 0.0, EXTINCTION_S)
+		retour.tween_callback(_retirer_l_effet.bind(baisse[0], baisse[1]))
 
 
 ## Pendant chaque phrase, le reste se tait presque. Un effet ajouté à chaque
@@ -1181,6 +1214,7 @@ func _baisser_le_reste() -> void:
 		var effet := AudioEffectAmplify.new()
 		AudioServer.add_bus_effect(bus, effet)
 		var animation := create_tween()
+		_voix_tweens.append(animation)
 		var passe := 0.0
 		for phrase: Array in phrases:
 			animation.tween_interval(maxf((phrase[0] - 0.3 - passe) * allure, 0.001))

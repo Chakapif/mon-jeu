@@ -140,9 +140,11 @@ func _remplacer_capacites(remplacements: Dictionary) -> void:
 			continue
 		var place := sorts.obtenir_barre().find(ancienne)
 		sorts.oublier_sort(ancienne)
-		if place < 0:
+		# La remplaçante prend la première des deux cases ; sinon elle reste.
+		var deja := sorts.obtenir_barre().find(nouvelle)
+		if place < 0 or (deja >= 0 and deja < place):
 			continue
-		sorts.retirer_de_la_barre(sorts.obtenir_barre().find(nouvelle))
+		sorts.retirer_de_la_barre(deja)
 		sorts.placer_dans_barre(place, nouvelle)
 
 

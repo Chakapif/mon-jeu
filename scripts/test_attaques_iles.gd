@@ -46,18 +46,23 @@ func _lancer() -> void:
 		await physics_frame
 	_verifier(absf(_iles.global_position.y) < 0.1, "îles à leur hauteur (%.1f)" % _iles.global_position.y)
 	_verifier(_iles.presentes and navigation.est_prete(), "îles et carte de navigation prêtes")
+	# Hors évènement la carte d'essai le met de côté, barrières comprises.
+	dragon.process_mode = Node.PROCESS_MODE_INHERIT
 	_a.set_physics_process(false)
 	dragon.set_process(false)
 	_joueur.set_physics_process(false)
 	# Le boss est mort.
 	for boss in get_nodes_in_group("boss"):
 		boss.remove_from_group("boss")
+		boss.get_parent().process_mode = Node.PROCESS_MODE_DISABLED
 	_a.attaque_annoncee.connect(func(g: String) -> void: _annonces[g] = _annonces.get(g, 0) + 1)
 
 	for i: int in ILES:
 		await _sur_l_ile(i)
-	for vitesse: float in [5.0, 10.0]:
-		await _monter(vitesse)
+	# Cas réel : tué dans l'escalier par un arc posé au sol.
+	for vitesse: float in [5.0, 8.0, 10.0]:
+		for graine in 5:
+			await _monter(vitesse, graine)
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
 
@@ -76,6 +81,10 @@ func _repartir(point: Vector3) -> void:
 		_a._physics_process(PAS)
 	for arc in _a.arcs:
 		arc.retirer()
+	# Mort à la mesure d'avant : pendant la scène de la mort, rien ne le touche.
+	var retour: Node = _joueur.get_node("RetourAuSpawn")
+	if retour.en_cours():
+		retour.terminer_maintenant()
 	_joueur.get_node("StatsVitales").soigner(100000)
 	_joueur.global_position = point
 	_a._ancienne_position = point
@@ -114,11 +123,13 @@ func _sur_l_ile(i: int) -> void:
 	_a.lancer_mur()
 	for k in 75:
 		_a._physics_process(PAS)
-	var dans := Vector3.INF
+	var dans := Vector3.INF   # au milieu d'un tronçon : les bouts ne brûlent pas
 	for arc in _a.arcs:
-		for p: Vector3 in arc.points:
-			if absf(p.y - sol) < 2.0:
-				dans = p
+		for k in range(1, arc.points.size()):
+			var a: Vector3 = arc.points[k - 1]
+			var b: Vector3 = arc.points[k]
+			if a.distance_to(b) < 3.0 and absf(a.y - sol) < 2.0 and absf(b.y - sol) < 2.0:
+				dans = a.lerp(b, 0.5)
 	var avant := _pv()
 	if dans.is_finite():
 		_joueur.global_position = dans + Vector3.UP * 0.05
@@ -129,19 +140,31 @@ func _sur_l_ile(i: int) -> void:
 	await process_frame
 
 
-# De la première île au tremplin, par les ponts, sous les attaques.
-func _monter(vitesse: float) -> void:
+# Du pied des marches au tremplin, sous les attaques et un mur toutes les 3 s.
+func _monter(vitesse: float, graine: int) -> void:
 	var route := PackedVector3Array()
-	for t in range(1, _iles.trajets.size()):
+	for t in _iles.trajets.size():
 		route.append(_iles.to_global(_iles.trajets[t][0]))
 		route.append(_iles.to_global(_iles.trajets[t][3]))
 	route.append(get_first_node_in_group("emplacement_tremplin").global_position)
-	await _repartir(_pied(0))
-	var ici := _pied(0)
+	var depart: Vector3 = get_first_node_in_group("pied_escalier_iles").global_position
+	depart += Vector3(-float(graine) * 3.0, 0.05, float(graine % 3 - 1) * 1.5)
+	await _repartir(depart)
+	_a.etape = _a.reglages["mur"]["buts"].find("tremplin")
+	_a.rang = graine
+	var ici := depart
 	var suivant := 0
 	var temps := 0.0
-	var murs_max := 0
+	var poses := 0
+	var barres := 0
+	var boule := SphereShape3D.new()
+	boule.radius = 0.4
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = boule
+	requete.collision_mask = load("res://scripts/calques.gd").FEU
 	while suivant < route.size() and temps < 90.0:
+		if fmod(temps, 3.0) < PAS * 0.5 and _a.lancer_mur():
+			poses += 1
 		var reste := vitesse * PAS
 		while reste > 0.0 and suivant < route.size():
 			var d := ici.distance_to(route[suivant])
@@ -152,15 +175,18 @@ func _monter(vitesse: float) -> void:
 			else:
 				ici = ici.move_toward(route[suivant], reste)
 				reste = 0.0
-		_joueur.global_position = ici + Vector3.UP * 0.05
+		var reel := Vector3(ici.x, maxf(ici.y, 0.0), ici.z)
+		_joueur.global_position = reel + Vector3.UP * 0.05
 		_a._physics_process(PAS)
 		temps += PAS
-		murs_max = maxi(murs_max, _a.murs_allumes())
+		requete.transform = Transform3D(Basis(), reel + Vector3.UP * 0.9)
+		if not _joueur.get_world_3d().direct_space_state.intersect_shape(requete, 1).is_empty():
+			barres += 1
 		if _pv() <= 0:
 			break
-	_verifier(suivant == route.size() and _pv() > 0,
-			"à %d m/s : au tremplin vivant en %.1f s (%d arc(s), %d allumé(s) au plus), en %s"
-			% [vitesse, temps, _annonces.get("mur", 0), murs_max, ici])
+	_verifier(suivant == route.size() and _pv() > 0 and barres == 0,
+			"à %d m/s, graine %d : au tremplin vivant en %.1f s (%d arc(s), %d pas barré(s)), en %s"
+			% [vitesse, graine, temps, poses, barres, ici])
 
 
 func _verifier(vrai: bool, quoi: String) -> void:

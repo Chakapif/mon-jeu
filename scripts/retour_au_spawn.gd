@@ -25,6 +25,7 @@ const EcranFin := preload("res://scripts/ecran_fin.gd")
 const GROUPE := &"retour_au_spawn"
 const BIBLIOTHEQUE := "mort_joueur"
 const CHUTE := "Death_A"
+const REPOS := "kaykit/Idle_A"
 
 enum Phase { VIVANT, AU_SOL, ASSOMBRIT, ECLAIRCIT }
 
@@ -150,7 +151,10 @@ func _revenir() -> void:
 	_temps = 0.0
 	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if lecteur != null:
-		lecteur.stop(true)
+		# Debout avant que l'image revienne.
+		if lecteur.has_animation(REPOS):
+			lecteur.play(REPOS, 0.0)
+			lecteur.advance(0.0)
 		_corps.reprendre_animation()
 	_reapparaitre()
 	if get_tree().paused:  # partie perdue : l'écran de fin prend la place

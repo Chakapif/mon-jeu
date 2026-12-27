@@ -68,6 +68,12 @@ func _neuf() -> bool:
 
 func _mourir() -> void:
 	_joueur.personnage.definir_pv(0)
+	# Sur la carte d'essai, le retour a lieu quand l'écran est noir.
+	var retour := current_scene.get_node("Player/RetourAuSpawn")
+	for i in 100000:
+		if not retour.en_cours():
+			break
+		await process_frame
 	await _images(5)
 
 
@@ -176,6 +182,26 @@ func _lancer() -> void:
 	_ecrire(essai + ".precedent", vraie)
 	_verifier(_auto._abriter() and FileAccess.get_file_as_string(essai + ".abri") == vraie,
 		"partie absente : c'est le secours qui est mis à l'abri")
+	_nettoyer(essai)
+
+	_ecrire(essai, vraie)
+	var normal: Callable = _auto.copier
+	_auto.copier = func(de: String, vers: String) -> int:
+		var octets := FileAccess.get_file_as_bytes(de)
+		var f := FileAccess.open(vers, FileAccess.WRITE)
+		f.store_buffer(octets.slice(0, octets.size() / 2))
+		f.close()
+		return OK  # la copie s'arrête au milieu sans le dire
+	var abritee: bool = _auto._abriter()
+	_auto.copier = normal
+	_verifier(not abritee and not FileAccess.file_exists(essai + ".abri")
+		and FileAccess.get_file_as_string(essai) == vraie, "copie incomplète : refusée, la partie est intacte")
+	var carnet: String = _auto.chemin_carnet
+	_auto.chemin_carnet = essai + ".absent/manches.cfg"
+	_auto.essayer_tout_perdu(true)
+	_auto.chemin_carnet = carnet
+	_verifier(not _auto.tout_perdu() and not FileAccess.file_exists(essai + ".abri"),
+		"carnet non écrit : essai éteint, aucune copie ne reviendra")
 	_nettoyer(essai)
 
 	print("\n-- Carte de jeu : un seul réglage --")
