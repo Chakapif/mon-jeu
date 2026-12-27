@@ -124,8 +124,6 @@ func avancer(delta: float) -> void:
 
 	_joueur.move_and_slide()
 	_derniere_position = _joueur.global_position
-	# À l'atterrissage, le héros garde la direction du vol.
-	_joueur.cap = _cap
 	_pencher(ancien_cap, delta)
 	if etat == Etat.PLANE and (_joueur.is_on_floor() or _dans_l_eau()
 			or _heurte_de_face(devant) or _coince(delta)):
