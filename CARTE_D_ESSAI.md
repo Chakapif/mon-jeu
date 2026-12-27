@@ -10,8 +10,11 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler avec Tab | jouable |
 | Dragon volant | jouable |
 | Mana : 3000 et remontée rapide | jouable |
+| Porte du château dégagée | jouable |
 | Sorts à 20 m | jouable |
 | Squelettes et joueur perché | en préparation |
+| Vagues de squelettes | jouable |
+| Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
 
 ## Couper du bois à la hache
@@ -79,6 +82,20 @@ Plus de mana, qui remonte bien plus vite, même en combat.
 | Mana rendue par la potion | 200 | 600 | `scripts/bdd/data/objets.json` |
 | Texte de la potion | Rend 200 points de mana. | Rend 600 points de mana. | `scripts/bdd/data/objets.json` |
 
+## Porte du château dégagée
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Plus de squelettes devant la porte, le long des murs ni près du départ.
+
+- **Où** : Autour du château.
+- **Comment l'essayer** : Sortir du château par la porte.
+- **Pour le mettre dans le jeu** : Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
+
 ## Sorts à 20 m
 
 **État** : jouable (suivi : [#8](https://github.com/Chakapif/mon-jeu/issues/8))
@@ -108,6 +125,44 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Hauteur à partir de laquelle il renonce (m, 0 = jamais) | 0 | 5 | `scripts/bdd/data/reglages.json` |
+
+## Vagues de squelettes
+
+**État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
+
+Des vagues de plus en plus grosses, à la demande.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
+- **Pour le mettre dans le jeu** : Mettre "vagues": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
+| Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
+| Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
+
+## Déplacement plus rapide
+
+**État** : jouable (suivi : [#2](https://github.com/Chakapif/mon-jeu/issues/2))
+
+Le joueur et les squelettes vont deux fois plus vite, le dash suit.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Courir, puis se faire poursuivre par un squelette.
+- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/ dans les fichiers communs, puis les enlever de essai/.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Vitesse du joueur (m/s) | 5 | 10 | `scripts/bdd/data/reglages.json` |
+| Durée du dash (s) | 0.4 | 0.2 | `scripts/bdd/data/capacites.json` |
+| Vitesse du squelette guerrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+| Vitesse du squelette à hache (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+| Vitesse du squelette bretteur (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+| Vitesse du squelette à hache et bouclier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+| Vitesse du squelette arbalétrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+| Vitesse du squelette mage de feu (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+| Vitesse du squelette mage de foudre (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 
 ## Tremplin et vol plané
 
