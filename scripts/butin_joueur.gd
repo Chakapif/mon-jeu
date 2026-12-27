@@ -88,9 +88,9 @@ func a_portee(corps: Node3D) -> bool:
 	return _distance(corps) <= float(Catalogue.reglages_butin()["portee_fouille"])
 
 
+# Depuis le bord du corps : un boss se fouille sans marcher jusqu'à son centre.
 func _distance(corps: Node3D) -> float:
-	var ecart := corps.global_position - _joueur.global_position
-	return Vector2(ecart.x, ecart.z).length()
+	return corps.distance_bord(_joueur.global_position)
 
 
 # Les corps qui portent encore quelque chose.
@@ -146,6 +146,14 @@ func corps_sous(point: Vector2) -> Node3D:
 			continue
 		var ecart := point.distance_to(Geometry2D.get_closest_point_to_segment(point,
 			camera.unproject_position(bas), camera.unproject_position(haut)))
+		# Un gros corps se clique sur toute sa longueur et sa largeur.
+		if corps.has_method("axe_visee"):
+			var axe: PackedVector3Array = corps.axe_visee()
+			ecart = minf(ecart, point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+				camera.unproject_position(axe[0]), camera.unproject_position(axe[1]))))
+		if corps.rayon_corps > 0.0:
+			ecart = maxf(ecart - camera.unproject_position(bas).distance_to(camera.unproject_position(
+				bas + camera.global_basis.x * corps.rayon_corps)), 0.0)
 		var note := ecart if a_portee(corps) else ecart + rayon
 		if ecart <= rayon and note < note_meilleure:
 			meilleur = corps
