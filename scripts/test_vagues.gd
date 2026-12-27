@@ -47,6 +47,7 @@ func _lancer() -> void:
 	print("\n-- Carte de jeu : éteint --")
 	await _ouvrir("jeu")
 	_verifier(current_scene.get_node_or_null("Vagues") == null, "pas de vagues")
+	_verifier(float(Catalogue.reglages_vagues().get("part_tireurs", 0.0)) == 0.0, "aucun tireur prévu dans les vagues")
 
 	print("\n-- Carte d'essai : à la demande seulement --")
 	joueur.reinitialiser()
@@ -94,6 +95,17 @@ func _lancer() -> void:
 	await _secondes(2.5)
 	_verifier(vagues.restants() == 11, "vague 9 : 11 squelettes")
 	_verifier(vagues.commande(PackedStringArray(["abc"])).begins_with("Usage") and vagues.numero == 9, "argument inconnu : usage")
+
+	print("\n-- Des arbalétriers à partir de la vague 3 --")
+	var tireurs := {}
+	var compter := func(n: int, composition: Array):
+		tireurs[n] = [composition.count("squelette_arbaletrier"), composition.size()]
+	vagues.vague_preparee.connect(compter)
+	for n in [2, 3, 13]:
+		vagues.lancer(n)
+		await _secondes(1.3)
+	vagues.vague_preparee.disconnect(compter)
+	_verifier(tireurs == {2: [0, 4], 3: [1, 5], 13: [3, 15]}, "un sur cinq dès la vague 3 : %s" % [tireurs])
 
 	print("\n-- Vague spéciale : remplacer et retenir --")
 	var speciale := func(n: int, composition: Array):
