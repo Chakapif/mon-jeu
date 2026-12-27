@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
 	get_node("/root/Sauvegarde").suivre($Player)
+	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	if Catalogue.systeme_actif("vagues"):
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"

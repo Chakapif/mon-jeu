@@ -23,7 +23,9 @@ extends Node
 ## Arguments reconnus (OS.get_cmdline_user_args : après "-- " en lancement
 ## depuis l'éditeur, ou en arguments directs d'un export / binaire headless) :
 ##   --debug                 active ce bootstrap (sinon : rien ne se passe)
-##   --terminal              terminal de test en jeu (terminal_test.gd)
+##   --terminal              terminal de test en jeu (terminal_test.gd) sur toutes
+##                            les cartes ; sans lui, seules les cartes au
+##                            système "terminal" l'ont (voir regler_terminal)
 ##   --bench                 instancie scripts/bench.gd
 ##   --agent-port=NNNN       instancie scripts/debug_agent.gd (le module lit
 ##                            lui-même ce port ; défaut 7777 s'il est absent)
@@ -43,14 +45,13 @@ const CHEMIN_AGENT := "res://scripts/debug_agent.gd"
 const CHEMIN_TERMINAL := "res://scripts/terminal_test.gd"
 
 var _actif := false
+var _terminal: Node
 var _modules: Dictionary = {}
 
 
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
-	# Indépendant de --debug. Posé à la racine : voir terminal_test.gd.
-	if arguments.has("--terminal"):
-		get_tree().root.add_child.call_deferred(load(CHEMIN_TERMINAL).new())
+	regler_terminal(false)  # indépendant de --debug
 	if not arguments.has("--debug"):
 		# Inerte par défaut : aucun autre traitement, aucun coût.
 		return
@@ -69,6 +70,19 @@ func _ready() -> void:
 	if _contient_option_prefixe(arguments, "--agent-port=") \
 			or _contient_option_prefixe(arguments, "--scenario="):
 		_charger_module(CHEMIN_AGENT, "agent", "DebugAgent", "pilotage externe (debug_agent.gd)")
+
+
+## Appelé par main.gd à l'ouverture d'une carte : [param voulu] est son système
+## "terminal". L'option --terminal le garde partout. Posé à la racine : voir
+## terminal_test.gd.
+func regler_terminal(voulu: bool) -> void:
+	voulu = voulu or OS.get_cmdline_user_args().has("--terminal")
+	if voulu and not is_instance_valid(_terminal):
+		_terminal = load(CHEMIN_TERMINAL).new()
+		get_tree().root.add_child.call_deferred(_terminal)
+	elif not voulu and is_instance_valid(_terminal):
+		_terminal.queue_free()
+		_terminal = null
 
 
 ## Accès aux modules chargés, pour le reste du jeu comme pour les modules
