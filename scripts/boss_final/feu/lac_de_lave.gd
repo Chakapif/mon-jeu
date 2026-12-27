@@ -73,6 +73,8 @@ var pierres: Array[Pierre] = []
 var iles: Array[Ile] = []
 var plancher: StaticBody3D
 
+## Ce qu'il restait à vivre au premier pas de la dernière boucle : à 0, trop lent.
+var marge_s := 0.0
 var _traces := {}              # joueur -> Trace
 var _nuage: MultiMesh
 var _vapeur: CPUParticles3D
@@ -253,6 +255,7 @@ func _tracer(joueur: Node3D, t: Trace, ici: Vector2) -> void:
 		float(reglages["tour_min_m"]), float(reglages["aire_min_m2"]))
 	if boucle.is_empty():
 		return
+	marge_s = float(reglages["trace_s"]) - (temps - t.dates[t.dates.size() - boucle.size()])
 	_couper(t)
 	fermer(joueur, boucle)
 
