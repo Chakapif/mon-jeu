@@ -74,8 +74,10 @@ func _atteint(cible: Node3D) -> bool:
 
 func _porter() -> void:
 	_impact = -1.0
-	# Mort ou étourdi entre le geste et l'impact, ou cible partie : rien.
-	if not _combat.est_vivant() or Etourdissement.est_etourdi(_joueur) \
+	# Mort, étourdi, bouclier levé ou incantation entre le geste et l'impact,
+	# ou cible partie : rien.
+	if not _combat.est_vivant() or Etourdissement.est_etourdi(_joueur) or _combat.incante() \
+			or _combat.has_method("bouclier_leve") and _combat.bouclier_leve() \
 			or not is_instance_valid(_cible) or not _atteint(_cible):
 		return
 	var degats: int = get_node("/root/Joueur").personnage.degats_au_niveau(
