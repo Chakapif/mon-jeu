@@ -209,6 +209,7 @@ func _sur_arrivee(point: Vector3, cle: String, coup: int, depuis: Vector3) -> vo
 	var lancer: Dictionary = Catalogue.obtenir_objet(cle)["lancer"]
 	var monde: Node3D = _lanceur.get_parent()
 	EffetsObjets.montrer(monde, lancer, point, reglages()["effets_max"])
+	get_node("/root/Debug").annoncer_coup(cle)
 	var touches := EffetObjet.appliquer(monde, lancer, coup, point, depuis)
 	Projectile.journaliser(get_tree(), cle, null, touches)
 	arrive_sur.emit(cle, point, touches)

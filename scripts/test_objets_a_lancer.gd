@@ -428,6 +428,7 @@ func _feu() -> void:
 	_verifier(attendus >= 80 and milieu.personnage.obtenir_pv() == VIE - attendus
 		and bord.personnage.obtenir_pv() == VIE - attendus, "%d dégâts à chacun dans les 5 m" % attendus)
 	_verifier(dehors.personnage.obtenir_pv() == VIE, "à 6,5 m : rien")
+	_verifier(root.get_node("Debug")._coup == "bombe_feu", "le journal sait ce qui a frappé")
 	_verifier(_donnees.personnage.obtenir_pv() == pv, "le héros, à 3 m du centre, n'a rien")
 	var cycle: float = LancerObjets.reglages()["recharge_s"]
 	var voulu := RegleDegats.reglage("budget_par_seconde") * cycle * RegleDegats.reglage("zone")
