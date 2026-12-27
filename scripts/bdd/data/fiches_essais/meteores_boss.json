@@ -1,0 +1,35 @@
+{
+	"id": "meteores_boss",
+	"nom": "Météorites de Cethiel",
+	"description": "Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.",
+	"ou": "Contre Cethiel, au bord du lac.",
+	"lieu": null,
+	"comment": "Attaquer Cethiel et sortir des zones rouges.",
+	"reglages": [
+		{
+			"nom": "Une attaque sur",
+			"fichier": "scripts/bdd/data/boss_meteores.json",
+			"cle": "une_sur"
+		},
+		{
+			"nom": "Météorites",
+			"fichier": "scripts/bdd/data/boss_meteores.json",
+			"cle": "nombre"
+		},
+		{
+			"nom": "Rayon d'une zone (m)",
+			"fichier": "scripts/bdd/data/boss_meteores.json",
+			"cle": "rayon"
+		},
+		{
+			"nom": "Temps pour s'écarter (s)",
+			"fichier": "scripts/bdd/data/boss_meteores.json",
+			"cle": "annonce"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Mettre \"meteores_boss\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "meteores_boss"
+}
