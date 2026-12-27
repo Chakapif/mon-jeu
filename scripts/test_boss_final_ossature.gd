@@ -525,6 +525,9 @@ func _carte_d_essai() -> void:
 	var evenement := get_first_node_in_group("evenement_manche")
 	evenement._victoire = true
 	await _secondes(1.0)
+	_verifier(_boss.portail == null, "îles encore cachées : pas de portail non plus")
+	evenement._presenter("iles", true)
+	await _secondes(1.0)
 	_verifier(_boss.portail != null and _boss.portail.ouvert, "après la victoire, le portail noir s'ouvre")
 	var lieu: Vector3 = iles.to_local(_boss.portail.global_position)
 	var sommet: int = iles.positions.size() - 1
@@ -545,8 +548,9 @@ func _carte_d_essai() -> void:
 	var retour: Vector3 = iles.to_local(_joueur.global_position)
 	_verifier(iles.porte(_joueur.global_position) and _joueur.global_position.distance_to(_boss.portail.global_position) < 4.0,
 		"arrêté, on revient sur l'île, devant le portail (%s, portail %s)" % [retour, lieu])
-	_personnage.definir_niveau(30)
-	_personnage.restaurer_tout()
+	# Par les vrais gains : un niveau posé seul laisserait la vie du niveau 1.
+	_personnage.gagner_niveaux(30 - _personnage.obtenir_niveau())
+	_personnage.definir_pv(_personnage.obtenir_pv_max() - 700)
 	await _secondes(0.2)
 	var place := _joueur.global_position
 	var donnees: Dictionary = root.get_node("Joueur").vers_dictionnaire().duplicate(true)
@@ -582,8 +586,9 @@ func _carte_d_essai() -> void:
 	await _secondes(0.3)
 	_verifier(FileAccess.get_file_as_string(SAUVEGARDE) == fichier, "rien n'est écrit pendant l'essai")
 	print("  ", Commandes.executer("/phase 0"))
+	# Tout de suite : la vie remonte toute seule hors combat.
+	var apres: Dictionary = root.get_node("Joueur").vers_dictionnaire().duplicate(true)
 	await _secondes(0.3)
-	var apres: Dictionary = root.get_node("Joueur").vers_dictionnaire()
 	var ecarts := []
 	for partie in donnees:
 		if str(donnees[partie]) != str(apres[partie]):
