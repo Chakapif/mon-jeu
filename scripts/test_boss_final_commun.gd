@@ -128,8 +128,32 @@ func _punitions() -> void:
 	punitions.tout_lever()
 	_verifier(finies[0] == 3 and not punitions.en_cours(_joueur) and not punitions.protege(_joueur), "tout_lever() libère aussitôt")
 	await _secondes(2.2)
+	_personnage._pv_d_equipement = 500  # comme des bijoux de vie
+	_soigner()
+	punitions.appliquer(_joueur, "air", "chute")
+	_verifier(vie + 500 - _personnage.obtenir_pv() == ceili(vie * 0.15), "un bijou de vie n'alourdit pas la punition")
+	punitions.tout_lever()
+	_personnage._pv_d_equipement = 0
 	_soigner()
 	_verifier(not punitions.appliquer(_joueur, "vent", "chute"), "un esprit inconnu est refusé (erreur attendue au-dessus)")
+
+	print("\n-- Trop peu de vie : l'esprit ne sauve pas --")
+	# Sans la scène de la mort, qui rechargerait la carte.
+	_joueur.get_node("RetourAuSpawn").free()
+	for cas in [["air", 0.15, "mineure"], ["feu", 0.25, "majeure"]]:
+		var prix := ceili(vie * cas[1])
+		for reste in [prix + 1, prix, prix - 1]:
+			punitions.tout_lever()
+			_soigner()
+			_personnage.definir_pv(reste)
+			var avant := recu.size()
+			_verifier(punitions.appliquer(_joueur, cas[0], "essai"), "%s à %d PV, prix %d" % [cas[2], reste, prix])
+			_verifier(_personnage.obtenir_pv() == maxi(reste - prix, 0) and _personnage.est_vivant() == (reste > prix),
+				"-> %s" % ("il reste 1 PV, on vit" if reste > prix else "on meurt"))
+			_verifier(recu.size() == avant + (1 if reste > prix else 0) and punitions.en_cours(_joueur) == (reste > prix),
+				"-> %s" % ("punition commencée" if reste > prix else "rien d'autre ne commence"))
+	punitions.tout_lever()
+	_soigner()
 	punitions.free()
 
 

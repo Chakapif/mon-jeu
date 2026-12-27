@@ -111,7 +111,9 @@ func _surveiller_le_portail() -> void:
 	var iles := get_tree().get_first_node_in_group("iles_volantes") as Node3D
 	var victoire: bool = evenement != null and evenement.victoire()
 	_deja_gagne = _deja_gagne and victoire
-	var voulu: bool = victoire and not _deja_gagne and iles != null and iles.presentes
+	# Construites ne suffit pas : cachées par l'évènement, elles n'ont pas de sol.
+	var voulu: bool = victoire and not _deja_gagne and iles != null and iles.presentes \
+		and iles.is_visible_in_tree() and iles.can_process()
 	if voulu and portail == null:
 		var fiche: Dictionary = _reglages["portail"]
 		portail = Passage.new()

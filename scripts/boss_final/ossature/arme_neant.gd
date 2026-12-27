@@ -35,6 +35,7 @@ func _sur_coup(cible: Node3D, degats: int, joueur: Node3D) -> void:
 	if is_instance_valid(ombre):
 		_montrer(ombre)
 	if is_instance_valid(cible) and cible.is_inside_tree() and cible.est_vivant():
+		get_node("/root/Debug").annoncer_coup("ombre_neant")
 		cible.subir_degats(maxi(roundi(degats * float(_reglages["ombre_part"])), 1))
 
 

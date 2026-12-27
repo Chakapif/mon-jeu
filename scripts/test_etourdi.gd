@@ -60,6 +60,7 @@ func _replacer() -> void:
 func _lancer() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _images(60)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	_scene = current_scene
 	_joueur = _scene.find_child("Player", true, false)
 	_lecteur = _joueur.get_node("AnimationPlayer")
@@ -168,7 +169,8 @@ func _tester_mort() -> void:
 	_verifier(not Etourdissement.est_etourdi(_joueur), "la mort lève l'étourdissement")
 	_verifier(_lecteur.current_animation == "mort_joueur/Death_A",
 		"la chute de la mort n'est pas coupée (%s)" % _lecteur.current_animation)
-	await _images(150)
+	while _joueur.get_node("RetourAuSpawn").en_cours():
+		await _images(1)
 	_joueur.global_position = PLACE + Vector3(0, 0.1, 0)
 	await _images(20)
 	_verifier(_combat.est_vivant(), "il est réapparu")
