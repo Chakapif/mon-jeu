@@ -65,7 +65,7 @@ var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
 var distance_detection: float   # mètres
 var distance_abandon: float     # mètres depuis son poste (0 = n'abandonne jamais)
-var vitesse: float              # m/s (le joueur fait 10 : on peut fuir)
+var vitesse: float              # m/s (plus lent que le joueur : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
 var experience_donnee: int      # expérience gagnée par le joueur quand il meurt

@@ -46,8 +46,11 @@ const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
 const ALLURE_COURSE := 5.0
 const CADENCE_MAX := 2.0
 
+## Vitesse horizontale (m/s) : "vitesse_joueur" de data/reglages.json, qui peut
+## différer d'une carte à l'autre.
+var vitesse := 0.0
+
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 10.0           # vitesse de course (m/s), par défaut
 ## Vitesse tant que "marcher" est maintenue (m/s). Valeur provisoire (issue #2).
 @export var vitesse_marche: float = 2.5
 @export var part_recul: float = 0.65        # vitesse en reculant (1.0 = comme en avant)
@@ -74,6 +77,7 @@ var _animation_courante := ""       # évite de relancer la même animation
 var _cadence := 1.0                 # et sa vitesse
 
 func _ready() -> void:
+	vitesse = Catalogue.reglage("vitesse_joueur")
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
 	animation_player.root_node = animation_player.get_path_to(knight)
