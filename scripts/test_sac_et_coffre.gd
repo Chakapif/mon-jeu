@@ -526,14 +526,14 @@ func _tester_en_jeu() -> void:
 	boutique.fermer()
 
 	print("\n-- Le coffre, à la souris --")
-	_verifier(_coffre != null and _coffre.global_position.x > 61.0 and _coffre.global_position.x < 119.0
-		and absf(_coffre.global_position.z) < 29.0 and absf(_coffre.global_position.y) < 0.6,
-		"posé au sol dans la cour (%s)" % _coffre.global_position)
+	var place: Node3D = _scene.get_node("Chateau/Donjon/DonjonOuvert/PlaceCoffrePersonnel")
+	_verifier(_coffre != null and _coffre.global_position.distance_to(place.global_position) < 0.1,
+		"posé au sol dans le donjon (%s)" % _coffre.global_position)
 	_verifier(not FileAccess.get_file_as_string("res://scenes/coffre.tscn").contains(
 		_coffre.get_node("Modele").scene_file_path), "pas le modèle des coffres de butin")
 	await _touche(KEY_F)
 	_verifier(not _fenetre.est_ouverte() and not _coffre.get_node("Invite").visible, "de loin, F ne l'ouvre pas")
-	await _aller(_coffre.global_position + Vector3(0, 0.2, 3.0))
+	await _aller(_coffre.global_transform * Vector3(0, 0.2, 3.0))
 	_verifier(_coffre.get_node("Invite").visible, "à portée : « %s »" % _coffre.get_node("Invite").text)
 	await _touche(KEY_B)
 	_effacer_messages()
@@ -596,7 +596,7 @@ func _tester_en_jeu() -> void:
 	_verifier(not _fenetre.est_ouverte() and _hud.panneau_ouvert == _hud.panneau_sac, "ouvrir le sac le ferme")
 	await _touche(KEY_B)
 	await _touche(KEY_F)
-	await _aller(_coffre.global_position + Vector3(0, 0.2, 9.0))
+	await _aller(_coffre.global_transform * Vector3(0, 0.2, 9.0))
 	_verifier(not _fenetre.est_ouverte(), "s'éloigner aussi")
 	await _touche(KEY_ESCAPE)
 	_verifier(_scene.get_node("MenuPause").est_ouvert(), "ensuite, Échap ouvre de nouveau le menu")
@@ -637,7 +637,7 @@ func _tester_mort_en_jeu() -> void:
 	coffre.deplacer(0, coffre, 64)
 	var attendu := _voir(coffre)
 	_joueur.inventaire.ajouter("casque:rare")
-	await _aller(_coffre.global_position + Vector3(0, 0.2, 3.0))
+	await _aller(_coffre.global_transform * Vector3(0, 0.2, 3.0))
 	await _touche(KEY_F)
 	_verifier(_fenetre.est_ouverte(), "le coffre est ouvert")
 	_joueur.personnage.definir_pv(0)
