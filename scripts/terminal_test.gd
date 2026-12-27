@@ -9,8 +9,11 @@ extends CanvasLayer
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const DUREE_AFFICHAGE := 8.0
 const LIGNES_AFFICHEES := 8
+const LARGEUR_CAPTURE := 1280
+const CAPTURES_GARDEES := 30
 
 var dossier := "user://messages"
+var prendre_image: Callable = _image_ecran  # remplacée par le test
 
 var _ligne: LineEdit
 var _historique: VBoxContainer
@@ -20,6 +23,7 @@ var _souris := Input.MOUSE_MODE_VISIBLE
 var _derniere := ""
 var _numero := -1
 var _lu := -1  # octets de reponses.jsonl déjà lus
+var _tache := -1  # écriture de la capture, hors de l'image en cours
 
 
 func _ready() -> void:
@@ -47,6 +51,8 @@ func _ready() -> void:
 	_minuterie.autostart = true
 	_minuterie.timeout.connect(lire_reponses)
 	add_child(_minuterie)
+	# Traitée par envoyer() : sa ligne s'écrit après l'image.
+	Commandes.ajouter("print", "[texte] : envoyer une capture d'écran du jeu", Callable())
 	Commandes.ajouter("aide", "liste les commandes", func(_arguments): return "\n".join(Commandes.lister()))
 
 
@@ -73,8 +79,9 @@ func _input(evenement: InputEvent) -> void:
 		return
 	if entree:
 		if not touche.echo:
-			envoyer(_ligne.text)
-			fermer()
+			var texte := _ligne.text
+			fermer()  # d'abord : "/print" montre le jeu sans la ligne
+			envoyer(texte)
 	elif touche.keycode == KEY_ESCAPE:
 		fermer()
 	elif touche.keycode == KEY_UP:
@@ -83,6 +90,13 @@ func _input(evenement: InputEvent) -> void:
 	elif touche.keycode != KEY_TAB and not (touche.keycode >= KEY_F1 and touche.keycode <= KEY_F12):
 		return  # la frappe va au LineEdit, qui la consomme
 	get_viewport().set_input_as_handled()
+
+
+# Ce que le LineEdit n'a pas pris (touche morte, sans caractère) ne descend pas
+# jusqu'au jeu : certains raccourcis lisent la touche, pas une action.
+func _unhandled_key_input(_evenement: InputEvent) -> void:
+	if est_ouvert():
+		get_viewport().set_input_as_handled()
 
 
 func _en_jeu() -> bool:
@@ -121,14 +135,71 @@ func fermer() -> void:
 		message.visible = Time.get_ticks_msec() < message.get_meta("fin")
 
 
+## "/print [texte]" : l'image du jeu une fois la ligne refermée. La ligne du
+## fichier n'est ajoutée qu'après l'image, écrite en entier.
+func _capturer(ligne: Dictionary) -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw
+	var image: Image = prendre_image.call()
+	if image == null or image.is_empty():
+		_apres_capture(ligne, "", ERR_UNAVAILABLE)
+		return
+	_finir_capture()
+	var maintenant := Time.get_unix_time_from_system()
+	var nom := "capture_%d_%03d.png" % [int(maintenant), int(fmod(maintenant, 1.0) * 1000.0)]
+	_tache = WorkerThreadPool.add_task(_ecrire_capture.bind(image, ligne, nom))
+
+
+func _image_ecran() -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
+	return get_viewport().get_texture().get_image()
+
+
+# Hors de l'image en cours, pour ne pas figer le jeu.
+func _ecrire_capture(image: Image, ligne: Dictionary, nom: String) -> void:
+	if image.get_width() > LARGEUR_CAPTURE:
+		image.resize(LARGEUR_CAPTURE, image.get_height() * LARGEUR_CAPTURE / image.get_width())
+	DirAccess.make_dir_recursive_absolute(dossier)
+	var chemin := dossier.path_join(nom)
+	var erreur := image.save_png(chemin + ".tmp")
+	if erreur == OK:
+		erreur = DirAccess.rename_absolute(chemin + ".tmp", chemin)
+	var captures := Array(DirAccess.get_files_at(dossier)).filter(
+		func(f): return f.begins_with("capture_") and f.ends_with(".png"))
+	captures.sort()
+	for ancienne in captures.slice(0, maxi(captures.size() - CAPTURES_GARDEES, 0)):
+		DirAccess.remove_absolute(dossier.path_join(ancienne))
+	_apres_capture.call_deferred(ligne, chemin, erreur)
+
+
+func _apres_capture(ligne: Dictionary, chemin: String, erreur: Error) -> void:
+	if erreur == OK:
+		ligne["image"] = ProjectSettings.globalize_path(chemin)
+	if _ecrire(ligne):
+		afficher("Capture envoyée" if erreur == OK else "Capture impossible : %s" % error_string(erreur))
+
+
+func _finir_capture() -> void:
+	if _tache >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tache)
+		_tache = -1
+
+
 ## Ce que le joueur a tapé : seul chemin qui peut lancer une commande.
 func envoyer(texte: String) -> void:
 	texte = texte.strip_edges()
 	if texte.is_empty():
 		return
 	_derniere = texte
-	afficher("> " + texte)
 	var ligne := _contexte()  # avant la commande : d'où elle a été tapée
+	if texte.get_slice(" ", 0).to_lower() == "/print":
+		ligne["texte"] = texte.substr("/print".length()).strip_edges()
+		_capturer(ligne)
+		return
+	afficher("> " + texte)
 	ligne["texte"] = texte
 	if texte.begins_with("/"):
 		var resultat := Commandes.executer(texte)
@@ -183,17 +254,18 @@ func _contexte() -> Dictionary:
 	return contexte
 
 
-func _ecrire(ligne: Dictionary) -> void:
+func _ecrire(ligne: Dictionary) -> bool:
 	var chemin := dossier.path_join("du_joueur.jsonl")
 	DirAccess.make_dir_recursive_absolute(dossier)
 	var mode := FileAccess.READ_WRITE if FileAccess.file_exists(chemin) else FileAccess.WRITE
 	var fichier := FileAccess.open(chemin, mode)
 	if fichier == null:
 		afficher("Message non écrit : %s" % error_string(FileAccess.get_open_error()))
-		return
+		return false
 	fichier.seek_end()
 	fichier.store_line(JSON.stringify(ligne))
 	fichier.flush()
+	return true
 
 
 ## Affiche les lignes complètes {"texte": "..."} ajoutées depuis la dernière
@@ -233,3 +305,4 @@ func _version() -> String:
 
 func _exit_tree() -> void:
 	fermer()
+	_finir_capture()
