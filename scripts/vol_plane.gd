@@ -8,13 +8,16 @@ extends Node3D
 ## Vol de combat (tremplin « vol_de_combat ») : après la montée, pendant
 ## « duree_combat » secondes, on vole librement (les touches de course ; sans
 ## touche, on reste sur place ; « sauter » monte, « descendre » descend) et
-## toutes les attaques marchent sauf le dash. Puis le vol plané prend la suite.
+## toutes les attaques marchent sauf le dash. Puis vient la descente pilotée :
+## mêmes touches, voile ouverte, chute régulière, et les mêmes attaques. Sous
+## « hauteur_aide », si le joueur va finir dans l'eau ou sur une île, il est
+## dévié vers la terre la plus proche et ne descend pas sous « garde_aide »
+## mètres au-dessus de ce qu'il survole.
 ##
-## Point de chute (definir_point_de_chute, par exemple le boss) : le vol de
-## combat fini, le joueur est ramené à « distance_chute_boss » mètres de ce
-## point, sur un sol dégagé, avec une descente en courbe sur les dernières
-## secondes. Les touches de course décalent un peu l'arrivée. Sans point de
-## chute, ou sans sol sûr autour, le vol plané ordinaire prend la suite.
+## Point de chute (definir_point_de_chute, par exemple le boss) : sans touche de
+## course, le joueur revient en douceur à « distance_chute_boss » mètres de ce
+## point. Dès qu'il tient une direction, c'est lui qui décide ; le retour ne
+## reprend qu'après « reprise_aide_s » secondes sans touche.
 ##
 ## Montée droite vers le haut, puis vol plané : vitesse constante, perte
 ## d'altitude régulière. La direction suit les touches de course, ou le cap du
@@ -41,13 +44,13 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
 const CLIP := "Jump_Idle"
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
 const SAUT_DE_POSITION := 3.0
-## Après le vol de combat, la touche de saut (qui montait) ne lâche pas tout de suite.
-const DELAI_AVANT_LACHER := 0.5
 ## Moins que DEPLACEMENT_MINIMAL pendant DUREE_BLOCAGE : le joueur est coincé.
 const DUREE_BLOCAGE := 0.6
 const DEPLACEMENT_MINIMAL := 0.5
-## Retour vers le point de chute : au-delà de ce retard, le joueur retombe.
-const RETARD_MAXIMAL := 3.0
+## Descente sans fin (joueur coincé sous quelque chose) : il retombe.
+const DUREE_MAXIMALE_DESCENTE := 90.0
+## Devant un obstacle pendant l'aide, secondes passées à monter.
+const DUREE_CONTOURNEMENT := 0.5
 
 var reglages: Dictionary   # ceux du vol en cours
 var etat := Etat.SOL
@@ -58,14 +61,12 @@ var _communs: Dictionary   # vol.json
 var _combat_prevu := false
 var _atterrissage_attendu := false
 var _chute_pres_de = null  # Node3D ou Vector3 : voir definir_point_de_chute()
-var _depart_retour: Vector3
-var _arrivee: Vector3
-var _decalage := Vector3.ZERO  # ce que le joueur déplace l'arrivée
-var _duree_retour := 0.0
-var _temps_retour := 0.0
-var _surplus := 0.0      # altitude prise pour passer un obstacle
+var _terre = null            # Vector3 : terre où la sécurité emmène le joueur
+var _retour = null           # Vector3 : point de chute vers lequel il revient
+var _sans_touche := 0.0      # secondes sans touche de course pendant la descente
+var _temps_descente := 0.0
+var _contournement := 0.0
 var _restant := 0.0       # secondes de vol de combat
-var _delai_lacher := 0.0
 var _pitch_max := 0.0
 var _compte: Label
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
@@ -110,13 +111,18 @@ func temps_restant() -> float:
 	return _restant
 
 
-## Après les vols de combat suivants, ramener le joueur près de [param cible]
-## (un nœud, suivi s'il bouge, ou une position). null : plus de point de chute.
+## Vrai pendant le vol de combat et la descente qui le suit.
+func attaques_permises() -> bool:
+	return etat == Etat.COMBAT or etat == Etat.RETOUR
+
+
+## Pendant les descentes suivantes, ramener le joueur près de [param cible]
+## (un nœud ou une position) quand il ne dirige pas. null : plus de point de chute.
 func definir_point_de_chute(cible) -> void:
 	_chute_pres_de = cible
 
 
-## Le sol où le joueur sera posé à la fin d'un vol de combat, ou null.
+## Le sol où le joueur revient sans toucher aux commandes, ou null.
 func point_de_chute():
 	if _chute_pres_de == null or (_chute_pres_de is Object and not is_instance_valid(_chute_pres_de)):
 		return null
@@ -143,7 +149,6 @@ func decoller(propres := {}, combat := false) -> void:
 	reglages = _communs.merged(propres, true)
 	_combat_prevu = combat
 	_atterrissage_attendu = combat
-	_delai_lacher = 0.0
 	etat = Etat.MONTEE
 	_chute_surveillee = false
 	_joueur.velocity = Vector3(0.0,
@@ -180,12 +185,8 @@ func avancer(delta: float) -> void:
 		_joueur.velocity = Vector3.ZERO
 		arreter()
 		return
-	_delai_lacher = maxf(_delai_lacher - delta, 0.0)
-	if etat == Etat.RETOUR:
-		_revenir(delta)
-		return
 	var voulue := _direction_voulue()
-	if etat == Etat.COMBAT:
+	if attaques_permises():
 		var devant_camera := -_camera().global_basis.z
 		voulue = Vector3(devant_camera.x, 0.0, devant_camera.z).normalized()
 	var ancien_cap := _cap
@@ -208,8 +209,10 @@ func avancer(delta: float) -> void:
 			Input.get_axis("descendre", "sauter") * float(reglages["vitesse_verticale_combat"]),
 			vitesses.z)
 		_restant = maxf(_restant - delta, 0.0)
+	elif etat == Etat.RETOUR:
+		_piloter_la_descente(delta)
 	else:
-		if Input.is_action_just_pressed("sauter") and _delai_lacher == 0.0:
+		if Input.is_action_just_pressed("sauter"):
 			arreter()
 			return
 		_vitesse = move_toward(_vitesse, reglages["vitesse_plane"],
@@ -227,77 +230,118 @@ func avancer(delta: float) -> void:
 		arreter()
 	elif etat == Etat.COMBAT:
 		_tenir_la_pose()
-		# Toucher l'eau ne met pas fin au vol s'il y a où ramener le joueur.
-		var mouille := _dans_l_eau()
-		if _joueur.is_on_floor() or (mouille and point_de_chute() == null):
+		if _joueur.is_on_floor():
 			arreter()
-		elif _restant < delta * 0.5 or mouille:
+		elif _restant < delta * 0.5 or _dans_l_eau():
 			_finir_combat()
-			var sol = point_de_chute()
-			if sol != null:
-				_commencer_retour(sol)
-			else:
-				_delai_lacher = DELAI_AVANT_LACHER
-				_planer()
+			_commencer_descente()
+	elif etat == Etat.RETOUR:
+		_tenir_la_pose()
+		if _joueur.is_on_wall() and (_terre != null or _retour != null):
+			_contournement = DUREE_CONTOURNEMENT
+		if (_joueur.is_on_floor() and _surface_sous(_joueur.global_position)["terre"]) \
+				or _temps_descente > DUREE_MAXIMALE_DESCENTE:
+			_joueur.velocity = Vector3.ZERO
+			arreter()
 
 
-func _commencer_retour(sol: Vector3) -> void:
+func _commencer_descente() -> void:
 	etat = Etat.RETOUR
-	_depart_retour = _joueur.global_position
-	_arrivee = sol
-	_decalage = Vector3.ZERO
-	_temps_retour = 0.0
-	_surplus = 0.0
-	var ecart := Vector2(sol.x - _depart_retour.x, sol.z - _depart_retour.z).length()
-	# 1,5 : au plus fort de la courbe, on va à « vitesse_retour ».
-	# De très haut ou de très loin, on met plus longtemps : jamais de plongeon.
-	_duree_retour = maxf(maxf(ecart * 1.5 / float(reglages["vitesse_retour"]),
-		float(reglages["duree_descente"])), (_depart_retour.y - sol.y) / 8.0)
+	_terre = null
+	_retour = null
+	# Aucune touche tenue : le retour vers le point de chute part tout de suite.
+	_sans_touche = float(reglages["reprise_aide_s"])
+	_temps_descente = 0.0
+	_contournement = 0.0
 	_voile.visible = true
 	_vent.emitting = true
 
 
-# Une image du retour : à plat en courbe douce, puis la descente à la fin.
-func _revenir(delta: float) -> void:
-	_temps_retour += delta
-	# Le joueur garde un peu la main sur l'endroit où il se pose.
-	var voulu := (_decalage + _direction_des_touches() * float(reglages["vitesse_controle_retour"])
-		* delta).limit_length(reglages["marge_controle_retour"])
-	if voulu != _decalage and _sol_sur(_arrivee + voulu, _arrivee.y) != null:
-		_decalage = voulu
-	var but := _arrivee + _decalage
-	var sol = _sol_sur(but, _arrivee.y)
-	if sol != null:
-		but.y = sol.y
-	var part := smoothstep(0.0, 1.0, _temps_retour / _duree_retour)
-	var descente := float(reglages["duree_descente"])
-	var chute := smoothstep(0.0, 1.0, (_temps_retour - _duree_retour + descente) / descente)
-	var voulue := _depart_retour.lerp(but, part)
-	# D'abord on perd de la hauteur jusqu'à « hauteur_approche », puis la courbe.
-	var haut := maxf(_depart_retour.y, but.y + 2.0)
-	if _duree_retour > descente:
-		haut = lerpf(haut, minf(haut, but.y + float(reglages["hauteur_approche"])),
-			smoothstep(0.0, 1.0, _temps_retour / (_duree_retour - descente)))
-	voulue.y = lerpf(haut + _surplus, but.y, chute)
-	var avant := _joueur.global_position
-	_joueur.velocity = (voulue - avant) / delta
-	var ancien_cap := _cap
-	var plat := Vector3(but.x - avant.x, 0.0, but.z - avant.z)
-	if plat.length() > 1.0:
-		_cap = rotate_toward(_cap, atan2(plat.x, plat.z),
-			deg_to_rad(reglages["virage_degres_par_seconde"]) * 2.0 * delta)
-	_joueur.move_and_slide()
-	_derniere_position = _joueur.global_position
-	# Un obstacle en route : on passe par-dessus.
-	if _joueur.is_on_wall() and chute < 0.5:
-		_surplus += 10.0 * delta
-	_pencher(ancien_cap, delta)
-	var reste := Vector2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z).length()
-	if (_joueur.is_on_floor() and reste < 2.0) or _temps_retour > _duree_retour + RETARD_MAXIMAL:
-		_joueur.velocity = Vector3.ZERO
-		arreter()
-	elif _temps_retour >= _duree_retour:
-		_joueur.velocity.y = minf(_joueur.velocity.y, -2.0)
+# Une image de la descente : le joueur dirige ; sans touche il revient vers le
+# point de chute ; dans tous les cas on évite l'eau et les îles.
+func _piloter_la_descente(delta: float) -> void:
+	_temps_descente += delta
+	_contournement = maxf(_contournement - delta, 0.0)
+	var ici := _joueur.global_position
+	var allure := float(reglages["vitesse_descente"])
+	var chute := float(reglages["chute_descente"])
+	var montee_max := float(reglages["vitesse_verticale_combat"])
+	var touches := _direction_des_touches()
+	var voulue := touches * allure
+	_sans_touche = 0.0 if touches != Vector3.ZERO else _sans_touche + delta
+	if touches != Vector3.ZERO or _sans_touche < float(reglages["reprise_aide_s"]):
+		_retour = null
+	elif _retour == null:
+		_retour = point_de_chute()
+	var surface := _surface_sous(ici)
+	var hauteur: float = ici.y - surface["y"]
+	# Où il finirait s'il continuait ainsi.
+	# Posé là où l'on ne peut pas arriver (bord d'île, pont) : on redécolle.
+	if _joueur.is_on_floor() and not surface["terre"]:
+		_contournement = 1.0
+	var menace: bool = _contournement > 0.0 or hauteur < float(reglages["hauteur_aide"]) \
+		and not _surface_sous(ici + voulue * maxf(hauteur, 0.0) / chute, ici.y)["terre"]
+	if not menace or _retour != null:
+		_terre = null
+	elif _terre == null:
+		_terre = _terre_la_plus_proche()
+	var verticale := -chute
+	var vise = _retour if _retour != null else _terre
+	var distance := 0.0
+	if vise != null:
+		if _retour != null:
+			allure = float(reglages["vitesse_retour"])
+		var vers := Vector3(vise.x - ici.x, 0.0, vise.z - ici.z)
+		distance = vers.length()
+		var doux := Vector3(_joueur.velocity.x, 0.0, _joueur.velocity.z).move_toward(
+			vers.normalized() * minf(allure, distance / delta),
+			float(reglages["acceleration_plane"]) * delta)
+		voulue = doux
+		# Juste assez de chute pour arriver au-dessus de la terre visée.
+		verticale = -clampf((ici.y - vise.y - minf(distance, 2.0))
+			/ maxf(distance / allure, 0.1), -montee_max, chute)
+	# Au-dessus de l'eau ou d'une île, on ne s'en approche pas plus que la garde ;
+	# de même en revenant, pour ne pas se poser en route.
+	if not surface["terre"] or (_retour != null and distance > 4.0):
+		verticale = maxf(verticale,
+			minf((float(reglages["garde_aide"]) - hauteur) * 3.0, montee_max))
+	if _contournement > 0.0:
+		verticale = montee_max
+	_joueur.velocity = Vector3(voulue.x, verticale, voulue.z)
+
+
+# Ce qu'il y a sous [param point] : sa hauteur « y » (l'eau comprise), et
+# « terre » : vrai si ce n'est ni de l'eau ni une île.
+func _surface_sous(point: Vector3, depuis := point.y) -> Dictionary:
+	var haut := Vector3(point.x, depuis + 0.5, point.z)
+	var trouve := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 300.0, 1,
+			[_joueur.get_rid()]))
+	var eau := _niveau_de_l_eau()
+	if trouve.is_empty() or trouve.position.y <= eau + 0.2:
+		return {"y": eau, "terre": false}
+	var ile := false
+	for noeud in get_tree().get_nodes_in_group("iles_volantes"):
+		ile = ile or noeud.is_ancestor_of(trouve.collider)
+	return {"y": trouve.position.y, "terre": not ile}
+
+
+# La terre ferme et dégagée la plus proche du joueur, par cercles de plus en
+# plus grands, ou null.
+func _terre_la_plus_proche():
+	var ici := _joueur.global_position
+	for cercle in range(0, int(reglages["recherche_terre"]), 4):
+		for pas in 16:
+			var point := ici + Vector3(cercle, 0.0, 0.0).rotated(Vector3.UP, TAU * pas / 16.0)
+			var surface := _surface_sous(point, ici.y)
+			if not surface["terre"]:
+				continue
+			var sol = _sol_sur(point, surface["y"])
+			if sol != null and _surface_sous(sol, sol.y)["terre"]:
+				return sol
+			if cercle == 0:
+				break
+	return null
 
 
 # Le sol sous [param point], près de la hauteur [param niveau], s'il est sûr pour
