@@ -131,9 +131,13 @@ func _lancer() -> void:
 	for i in 40:
 		await _secondes(0.2)
 		for e in vagues.ennemis_vivants():
-			plus_haut = maxf(plus_haut, e.global_position.y)
+			if iles.porte(e.global_position) and e.global_position.y > plus_haut:
+				plus_haut = e.global_position.y
 	_verifier(moi.global_position.y > 4.0, "le joueur est resté sur l'escalier (%.1f m)" % moi.global_position.y)
-	_verifier(plus_haut < 1.5, "aucun squelette ne monte (au plus %.1f m)" % plus_haut)
+	_verifier(plus_haut == 0.0, "aucun squelette sur l'escalier (hauteur %.1f m)" % plus_haut)
+	for e in vagues.ennemis_vivants():
+		print("        DIAG à %.1f m du pied, en %s, état %d, poste à %.1f m" %
+			[_a_plat(e.global_position, pied), e.global_position.snappedf(0.1), e.etat, _a_plat(e.global_position, e.poste)])
 	var restes: Array = vagues.ennemis_vivants().map(func(e): return _a_plat(e.global_position, pied))
 	_verifier(restes.min() > 12.0, "aucun ne reste planté en bas (le plus proche à %.1f m)" % restes.min())
 
