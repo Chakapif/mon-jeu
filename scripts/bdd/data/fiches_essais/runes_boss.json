@@ -1,0 +1,40 @@
+{
+	"id": "runes_boss",
+	"nom": "Runes des boss",
+	"description": "Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de loin en allume une ; à la cinquième, elles frappent là où le joueur va être. S'approcher les éteint une à une. L'épée et les sorts n'en allument pas.",
+	"ou": "Contre Cethiel et Vorndrak.",
+	"lieu": null,
+	"comment": "Équiper l'arc ou l'arbalète, tirer sur Cethiel à plus de 8 m, puis changer de direction quand la zone rouge paraît.",
+	"reglages": [
+		{
+			"nom": "Nombre de runes",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.nombre"
+		},
+		{
+			"nom": "Distance qui allume (m)",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.distance_m"
+		},
+		{
+			"nom": "Temps pour s'écarter (s)",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.annonce_s"
+		},
+		{
+			"nom": "Dégâts de la salve (part de la vie)",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.degats_part"
+		},
+		{
+			"nom": "Extinction de près : une rune toutes les (s)",
+			"fichier": "scripts/bdd/data/runes_boss.json",
+			"cle": "commun.extinction_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Mettre \"runes_boss\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "runes_boss"
+}

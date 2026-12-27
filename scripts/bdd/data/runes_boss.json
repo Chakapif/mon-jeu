@@ -1,0 +1,27 @@
+{
+	"_lisez_moi": "Runes des boss (système « runes_boss »). Une flèche ou un carreau (« tirs ») qui touche de plus de « distance_m » (bord du corps) en allume une ; la dernière lance la salve, annoncée « annonce_s » avant là où sera le joueur : « degats_part » de sa vie, avant armure, dans « rayon_m ». Plus près, une rune s'éteint toutes les « extinction_s ». « en_vol » : ce qui change quand le boss vole. Valeurs provisoires : le game designer tranche.",
+	"commun": {
+		"nombre": 5,
+		"tirs": ["auto_attaque", "tir_rapide", "tir_puissant"],
+		"distance_m": 8.0,
+		"extinction_s": 0.5,
+		"annonce_s": 1.0,
+		"vol_s": 0.35,
+		"lissage_s": 0.2,
+		"avance_max_m": 15.0,
+		"rayon_m": 3.5,
+		"marge_joueur_m": 0.2,
+		"degats_part": 0.35,
+		"montrees_s": 8.0,
+		"rotation_degres_s": 45.0,
+		"taille_m": 1.3,
+		"ton_premiere": 0.8,
+		"ton_derniere": 1.6,
+		"alerte_db": 6.0
+	},
+	"dragon_boss": {"orbite_m": 5.5, "hauteur_m": 5.5},
+	"dragon_volant": {
+		"orbite_m": 8.0, "hauteur_m": 6.0, "taille_m": 1.8,
+		"en_vol": {"distance_m": 6.0, "orbite_m": 3.5, "hauteur_m": 4.5}
+	}
+}

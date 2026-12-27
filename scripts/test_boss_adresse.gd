@@ -14,6 +14,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_adresse.gd
 ##   … -- secondes=120 anciens     plus long ; réglages d'avant la nouvelle visée
 ##   … -- seul=epee_esquive        un seul combat, et où était le joueur touché
+##   … -- sans_runes               pour voir ce que les runes changent
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -21,6 +22,9 @@ const PLACE := Vector3(30.0, 0.0, -20.0)
 const VITESSE := 10.0
 const REACTION := {"moyen": 0.75, "esquive": 0.35}
 const DISTANCE_ARC := {"arc": 18.0, "arc_loin": 30.0}
+## Ce qu'une attaque coûte, en vies ; les runes ont leur part dans leurs données.
+const COUT := {"souffle": 1.0, "charge": 1.0, "salve de météorites": 1.0, "coup de pied": 0.0}
+const PART_GRIFFES := 0.02
 const CONTACT := 1.2  # m du bord du corps : là où frappe l'épée
 const DASH_VITESSE := 30.0
 
@@ -34,6 +38,8 @@ var _donnees: Node
 var _secondes := 60.0
 var _anciens := false
 var _seul := ""
+var _sans_runes := false
+var _runes: Node3D  # celles de Cethiel, ou null
 var _rng := RandomNumberGenerator.new()
 
 var _comptes := {}   # type -> [touchées, total]
@@ -55,6 +61,7 @@ func _initialize() -> void:
 		elif argument.begins_with("seul="):
 			_seul = argument.get_slice("=", 1)
 		_anciens = _anciens or argument == "anciens"
+		_sans_runes = _sans_runes or argument in ["anciens", "sans_runes"]
 	_lancer.call_deferred()
 
 
@@ -87,6 +94,9 @@ func _lancer() -> void:
 			_verifier(bilan[arme + " droit"]["part"] >= 0.5, "%s, sans regarder : touché souvent" % arme)
 			_verifier(bilan[arme + " esquive"]["part"] <= 0.2, "%s, en esquivant : touché rarement" % arme)
 		_verifier(bilan["arc_loin droit"]["part"] >= 0.4, "arc à 30 m, sans regarder : touché souvent aussi")
+		# De loin ne doit pas être plus sûr, le temps d'un combat.
+		var vies: Array = [bilan["arc moyen"]["vies"], bilan["epee moyen"]["vies"]]
+		_verifier(vies[0] >= vies[1] * 0.7, "joueur moyen, un combat entier : %.1f vies perdues à l'arc, %.1f à l'épée" % vies)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -118,6 +128,13 @@ func _combattre(arme: String, maniere: String) -> Dictionary:
 	_dash_reste = 0.0
 	_salve_jugee = false
 	_boss.attaque_jugee.connect(_noter)
+	_runes = _boss.get_node_or_null("Runes")
+	if _runes != null and _sans_runes:
+		_boss.remove_child(_runes)
+		_runes.free()
+		_runes = null
+	if _runes != null:
+		_runes.salve_jugee.connect(func(touche: bool) -> void: _noter("salve de runes", touche))
 	_boss.get_node("Griffes").a_griffe.connect(func(_d: int) -> void: _griffes += 1)
 	_joueur.get_node("Ciblage").choisir(_boss)
 	_boss.traquer()
@@ -140,12 +157,16 @@ func _combattre(arme: String, maniere: String) -> Dictionary:
 		detail.append("%s %d/%d" % [type, _comptes[type][0], _comptes[type][1]])
 	var part := float(touchees) / maxi(total, 1)
 	var duree := vie / maxf(degats / _secondes, 0.001)
-	print("MESURE %s, %s : touché %d fois sur %d (%d %%) — %s ; griffes %d ; combat de %.0f s, %.1f touches par combat" % [
+	var vies := _griffes * PART_GRIFFES
+	for type: String in _comptes:
+		vies += _comptes[type][0] * float(COUT[type] if COUT.has(type) else _runes._reglages["degats_part"])
+	vies *= duree / _secondes
+	print("MESURE %s, %s : touché %d fois sur %d (%d %%) — %s ; griffes %d ; combat de %.0f s, %.1f vies perdues par combat" % [
 		arme, maniere, touchees, total, roundi(part * 100.0), ", ".join(detail), _griffes, duree,
-		touchees * duree / _secondes])
+		vies])
 	_boss.queue_free()
 	await _images(10)
-	return {"part": part, "duree": duree, "touches": touchees * duree / _secondes, "total": total}
+	return {"part": part, "duree": duree, "vies": vies, "total": total}
 
 
 func _noter(type: String, touche: bool) -> void:
@@ -285,7 +306,8 @@ func _passe_a_cote(de: Vector3, a: Vector3) -> bool:
 
 
 func _danger_annonce() -> bool:
-	return is_instance_valid(_boss._zone) or not _boss._salve.zones.is_empty()
+	return is_instance_valid(_boss._zone) or not _boss._salve.zones.is_empty() \
+			or (_runes != null and _runes.salve_en_cours())
 
 
 # Ce que montrent les zones rouges, un peu élargi.
@@ -294,6 +316,9 @@ func _en_danger(point: Vector3) -> bool:
 	for i in range(salve._impacts, salve.zones.size()):
 		if _a_plat(point - salve.zones[i]).length() < float(salve._reglages["rayon"]) + 0.3:
 			return true
+	if _runes != null and _runes.salve_en_cours() \
+			and _a_plat(point - _runes._but).length() < float(_runes._reglages["rayon_m"]) + 0.3:
+		return true
 	if not is_instance_valid(_boss._zone):
 		return false
 	match _boss.phase:

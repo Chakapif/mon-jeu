@@ -1,10 +1,10 @@
 {
 	"id": "dragon_toujours_ciblable",
-	"nom": "Dragon vert toujours ciblable",
-	"description": "Le dragon vert se cible et se blesse dès qu'il est à portée.",
+	"nom": "Vorndrak toujours ciblable",
+	"description": "Vorndrak, le dragon vert, se cible et se blesse dès qu'il est à portée.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Pendant un vol de combat, viser le dragon vert.",
+	"comment": "Pendant un vol de combat, viser Vorndrak.",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 131,

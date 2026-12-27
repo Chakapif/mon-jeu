@@ -2,7 +2,7 @@
 	"id": "butin_a_niveau",
 	"nom": "Butin à ton niveau",
 	"description": "Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.",
-	"ou": "Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.",
+	"ou": "Partout sur la carte d'essai : squelettes, coffres, Cethiel, Vorndrak.",
 	"lieu": null,
 	"comment": "Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.",
 	"reglages": [

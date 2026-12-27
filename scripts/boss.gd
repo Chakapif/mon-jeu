@@ -43,6 +43,7 @@ const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
+const Runes := preload("res://scripts/runes_boss.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
@@ -133,6 +134,7 @@ func _ready() -> void:
 	$Modele.global_rotation.y = _cap + decalage_orientation
 	_barre = BarreBoss.new()
 	add_child(_barre)
+	Runes.poser(self, id_pnj, en_combat)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
 	var griffes := Griffes.new()
 	griffes.name = "Griffes"

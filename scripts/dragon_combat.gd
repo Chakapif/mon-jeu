@@ -27,6 +27,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const Runes := preload("res://scripts/runes_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
@@ -131,6 +132,7 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
+	Runes.poser(cible, "dragon_volant", func() -> bool: return en_vol_de_combat() or _attaques.est_au_sol())
 	cible.add_collision_exception_with(_joueur)
 	_joueur.add_collision_exception_with(cible)
 	_pv_vus = cible.personnage.obtenir_pv()
@@ -537,7 +539,7 @@ func _regler_la_vie() -> void:
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
 func _noter(quoi: String) -> void:
-	_attaques._journal("dragon vert %s ; vie %d/%d, joueur %s" % [quoi,
+	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [cible.personnage.obtenir_nom(), quoi,
 			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),
 			"en vol" if en_vol_de_combat() else "au sol"])
 
