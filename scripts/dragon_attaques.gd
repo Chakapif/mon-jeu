@@ -20,6 +20,7 @@ extends Node
 ## Seul le joueur est touché. Qui est dans le disque à l'impact ou touche le feu
 ## meurt.
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -182,7 +183,8 @@ func _suivre_les_etapes(ici: Vector3) -> void:
 # Le boss vivant, ou null.
 func _boss() -> Node3D:
 	var boss := get_tree().get_first_node_in_group("boss") as Node3D
-	if boss != null and boss.has_method("est_vivant") and not boss.est_vivant():
+	if boss != null and (Coulisses.y_est(boss) \
+			or boss.has_method("est_vivant") and not boss.est_vivant()):
 		return null
 	return boss
 
