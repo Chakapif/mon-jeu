@@ -8,6 +8,7 @@ extends SceneTree
 const ARENE := Vector3(-180.0, 60.0, -180.0)
 
 var _echecs := 0
+var _morts := 0  # la mort est suivie d'un retour immédiat : on la compte
 var _scene: Node
 var _boss: Node3D
 var _salve: Node
@@ -46,6 +47,7 @@ func _lancer() -> void:
 	_perso = root.get_node("Joueur").personnage
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
+	_perso.pv_change.connect(func(pv: int, _max: int) -> void: _morts += int(pv <= 0))
 	_plateforme()
 	var essai: Node = load("res://scenes/essais/boss_dragon.tscn").instantiate()
 	essai.name = "BossDeTest"
@@ -105,21 +107,23 @@ func _zones_et_delais() -> void:
 	_verifier(impacts.size() >= 4 and absf(impacts[0] - 5.0) < 0.1, "premier impact à 5 s (%s)" % [impacts])
 	_verifier(impacts.size() >= 4 and absf(impacts[1] - impacts[0] - 0.3) < 0.05, "puis toutes les 0,3 s")
 	_verifier(not autres, "aucune autre attaque pendant la salve")
-	_verifier(_combat.est_vivant(), "hors des zones : vivant")
+	_verifier(_morts == 0, "hors des zones : vivant")
 
 
 func _joueur_immobile() -> void:
 	await _annoncer()
+	var avant := _morts
 	await _attendre(5.2)
-	_verifier(not _combat.est_vivant(), "immobile : tué")
+	_verifier(_morts == avant + 1, "immobile : tué")
 
 
 func _joueur_qui_sort() -> void:
 	await _annoncer()
 	await _attendre(1.0)
+	var avant := _morts
 	_joueur.global_position += Vector3(30.0, 0.0, 0.0)
 	await _attendre(5.5)
-	_verifier(_combat.est_vivant() and not _salve.en_cours(), "sorti des zones : sauvé, salve terminée")
+	_verifier(_morts == avant and not _salve.en_cours(), "sorti des zones : sauvé, salve terminée")
 
 
 # Tout autour des zones : on ne meurt nulle part en dehors du dessin.
