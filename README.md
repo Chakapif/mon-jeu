@@ -8,7 +8,12 @@ Ce dépôt sert à tester des idées (déplacement, combat, quêtes, décor) et 
 
 ## Lancer le jeu
 
-Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
+Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5. L'écran d'accueil propose deux cartes :
+
+- **Carte de jeu** : celle du game designer. Rien n'y entre sans son accord.
+- **Carte d'essai** : le même monde, avec en plus les idées qu'on essaie ([ajouter un essai](./scenes/essais/LISEZMOI.md)).
+
+Chaque carte a sa propre partie. `-- --carte=jeu` ou `-- --carte=essai` sautent l'écran d'accueil.
 
 La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaque niveau, après un butin, un achat ou une quête, et en quittant. Pour jouer sans lire ni écrire la sauvegarde, lancer avec `-- --nouvelle-partie`.
 
@@ -24,7 +29,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 - Se repérer avec la minimap (en haut à droite) et la grande carte.
 - Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
 
-Il n'y a pas de menu. La suite est dans la [feuille de route](./ROADMAP.md).
+La suite est dans la [feuille de route](./ROADMAP.md), et les envies pas encore décidées dans les [idées](./IDEES.md).
 
 ## Commandes
 
@@ -32,12 +37,14 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 
 | Touche ou souris | Effet |
 |---|---|
-| W / S | avancer / reculer |
+| W / S | avancer dans la direction du héros / reculer sans se retourner, un peu moins vite |
 | Q / E | pas de côté à gauche / à droite |
-| A / D | faire pivoter la caméra |
+| A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas de côté |
 | Espace | sauter |
 | Molette | zoomer |
-| Clic droit maintenu | tourner la caméra |
+| Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
+| Clic droit maintenu | tourner la caméra et le héros ensemble |
+| Les deux boutons maintenus | avancer |
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
 | Tab / Maj+Tab | cibler l'ennemi suivant / précédent, à l'écran et à 30 m au plus |
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
@@ -45,11 +52,12 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur Gaspard | commercer |
 | Clic droit dans le sac | équiper ou boire |
 | Clic droit bref dans le vide | lâcher la cible |
-| Clic gauche | coup rapide |
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | B / C / J / M | sac / profil / journal de quête / carte |
-| Échap | fermer le panneau ouvert ; sinon lâcher la cible |
+| Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
 | F9 | couper ou remettre le son |
+
+La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
 Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
 

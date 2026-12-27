@@ -30,6 +30,12 @@ extends RefCounted
 ##   Catalogue.ajouter_pnjs(chemin) -> ajoute les PNJ d'un autre fichier (tests).
 ##   Catalogue.completer_pnj(entree) -> un PNJ avec toutes ses cles.
 ##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
+##   Catalogue.systeme_actif(nom) -> un système activable (data/systemes.json).
+##   Catalogue.reglage(nom) -> un nombre de data/reglages.json.
+##
+## Réglages par carte : data/ vaut pour la carte de jeu. choisir_reglages("x")
+## applique par-dessus data/x/, qui ne contient que les différences (par "id"
+## dans une liste, par clé dans un fichier de réglages).
 ##
 ## Remarque JSON : JSON ne distingue pas entier/décimal, donc Godot décode
 ## tous les nombres en float. Les champs destinés à rester entiers (valeur,
@@ -57,6 +63,8 @@ const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
+const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
+const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -70,6 +78,9 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
+static var _systemes: Dictionary = {}
+static var _reglages: Dictionary = {}
+static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
 static var _ids: Dictionary = {}      # table -> {id: true}
@@ -103,6 +114,8 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
+	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
+	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_verifier_references()
 	_charge = true
 	# Seuils de ECHELLE.md : au-delà, revoir le stockage.
@@ -130,6 +143,78 @@ static func table_abimee(nom: String) -> bool:
 static func recharger() -> void:
 	_charge = false
 	_assurer_chargement()
+
+
+## Applique les différences de data/[param nom]/ ("" : les données communes).
+## Renvoie vrai si cela a changé quelque chose : ce qui a été lu avant est périmé.
+static func choisir_reglages(nom: String) -> bool:
+	if nom == _surcouche:
+		return false
+	_surcouche = nom
+	_charge = false
+	return true
+
+
+static func systeme_actif(nom: String) -> bool:
+	_assurer_chargement()
+	if not _systemes.has(nom):
+		push_warning("Catalogue : système inconnu « %s »" % nom)
+	return _systemes.get(nom, false)
+
+
+static func reglage(nom: String) -> float:
+	_assurer_chargement()
+	if not _reglages.has(nom):
+		push_warning("Catalogue : réglage inconnu « %s »" % nom)
+	return float(_reglages.get(nom, 0.0))
+
+
+# Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types].
+static func _lire_valeurs(chemin: String, table: String, types: Array) -> Dictionary:
+	var valeurs := _lire_reglages(chemin, table)
+	for nom in valeurs.keys():
+		if String(nom).begins_with("_"):
+			valeurs.erase(nom)
+		elif typeof(valeurs[nom]) not in types:
+			_noter(table, "%s : valeur refusée pour « %s »" % [chemin.get_file(), nom], true)
+			valeurs.erase(nom)
+	return valeurs
+
+
+# Le contenu du fichier de différences de [param chemin], ou null.
+static func _differences(chemin: String, table: String):
+	if _surcouche == "":
+		return null
+	var fichier := _chemin(chemin).get_base_dir().path_join(_surcouche).path_join(chemin.get_file())
+	if not FileAccess.file_exists(fichier):
+		return null
+	var analyseur := JSON.new()
+	if analyseur.parse(FileAccess.get_file_as_string(fichier)) != OK:
+		_noter(table, "%s/%s, ligne %d : écriture JSON incorrecte" % [_surcouche, chemin.get_file(), analyseur.get_error_line() + 1], true)
+		return null
+	return analyseur.data
+
+
+# Ajoute à une liste ses différences. Elles ne créent pas d'entrée.
+static func _appliquer_liste(entrees: Array, chemin: String, table: String) -> Array:
+	var differences = _differences(chemin, table)
+	if differences == null:
+		return entrees
+	var par_id := {}
+	if typeof(differences) == TYPE_ARRAY:
+		for difference in differences:
+			if typeof(difference) == TYPE_DICTIONARY and difference.has("id"):
+				par_id[difference["id"]] = difference
+	var resultat: Array = []
+	for entree in entrees:
+		if typeof(entree) == TYPE_DICTIONARY and par_id.has(entree.get("id")):
+			entree = entree.duplicate()
+			entree.merge(par_id[entree["id"]], true)
+			par_id.erase(entree["id"])
+		resultat.append(entree)
+	for id in par_id:
+		_noter(table, "%s/%s : « %s » n'existe pas dans les données communes" % [_surcouche, chemin.get_file(), id], false)
+	return resultat
 
 
 # ---------------------------------------------------------------------------
@@ -397,7 +482,7 @@ static func _lire_json(chemin: String) -> Array:
 	var resultat: Array = []
 	if not _ids.has(table):
 		_ids[table] = {}
-	for entree in _analyser(_chemin(chemin), table):
+	for entree in _appliquer_liste(_analyser(_chemin(chemin), table), chemin, table):
 		if typeof(entree) != TYPE_DICTIONARY:
 			_noter(table, "%s : une entrée n'est pas un objet { }" % fichier, true)
 			continue
@@ -425,6 +510,12 @@ static func _lire_reglages(chemin: String, table: String) -> Dictionary:
 	if analyseur.parse(FileAccess.get_file_as_string(_chemin(chemin))) != OK or typeof(analyseur.data) != TYPE_DICTIONARY:
 		_noter(table, "%s, ligne %d : écriture JSON incorrecte" % [chemin.get_file(), analyseur.get_error_line() + 1], true)
 		return {}
+	var differences = _differences(chemin, table)
+	if typeof(differences) == TYPE_DICTIONARY:
+		for cle in differences:
+			if not analyseur.data.has(cle):
+				_noter(table, "%s/%s : « %s » n'existe pas dans les données communes" % [_surcouche, chemin.get_file(), cle], false)
+		analyseur.data.merge(differences, true)
 	var messages: Array = []
 	Validateur.controler(analyseur.data, _schema(table), "", messages)
 	for message in messages:

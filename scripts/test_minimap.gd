@@ -198,31 +198,28 @@ func _tester_postes() -> void:
 	gestionnaire.free()
 
 
-func _clic(position: Vector2) -> void:
-	for presse in [true, false]:
-		var clic := InputEventMouseButton.new()
-		clic.button_index = MOUSE_BUTTON_LEFT
-		clic.pressed = presse
-		clic.position = position
-		clic.global_position = position
-		root.push_input(clic, true)
+func _bouton_gauche(position: Vector2, presse: bool) -> void:
+	var clic := InputEventMouseButton.new()
+	clic.button_index = MOUSE_BUTTON_LEFT
+	clic.pressed = presse
+	clic.position = position
+	clic.global_position = position
+	root.push_input(clic, true)
 
 
-## Vrai si le clic à cet endroit lance une attaque.
-func _attaque(position: Vector2) -> bool:
-	var combat := _joueur.get_node("CombatJoueur")
-	combat._occupe = 0.0
-	combat._recharges.clear()
-	combat._effet_dans = -1.0
-	_clic(position)
-	var partie: bool = combat._occupe > 0.0
+## Vrai si le clic à cet endroit atteint le monde, donc tient la caméra.
+func _tient_la_camera(position: Vector2) -> bool:
+	_bouton_gauche(position, true)
+	var tenue: bool = _joueur.get_node("CameraPivot").en_rotation()
+	_bouton_gauche(position, false)
 	await _images(2)
-	return partie
+	return tenue
 
 
 func _tester_clics() -> void:
-	_verifier(await _attaque(Vector2(640, 300)), "témoin : un clic dans le monde attaque")
-	_verifier(not await _attaque(_mini.get_global_rect().get_center()), "un clic sur la minimap n'attaque pas")
+	_verifier(await _tient_la_camera(Vector2(640, 300)), "témoin : un clic dans le monde tient la caméra")
+	_verifier(not await _tient_la_camera(_mini.get_global_rect().get_center()),
+		"un clic sur la minimap ne traverse pas vers le monde")
 
 
 func _touche(code: Key) -> void:
@@ -239,7 +236,8 @@ func _tester_carte() -> void:
 	_main.get_node("Hud").emit_signal("carte_demandee")
 	_verifier(_carte.est_ouverte(), "signal carte_demandee : la carte s'ouvre")
 	await _images(3)
-	_verifier(not await _attaque(_grande.get_global_rect().get_center()), "un clic sur la carte n'attaque pas")
+	_verifier(not await _tient_la_camera(_grande.get_global_rect().get_center()),
+		"un clic sur la carte ne traverse pas vers le monde")
 	_touche(KEY_ESCAPE)
 	_verifier(not _carte.est_ouverte(), "Échap ferme la carte")
 	_touche(KEY_J)
