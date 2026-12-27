@@ -326,6 +326,7 @@ func _preparer_annonce() -> void:
 	_titre.anchor_top = 0.18
 	_titre.anchor_bottom = 0.18
 	_titre.visible = false
+	_titre.add_to_group("sous_les_barres_boss")  # barre_boss.gd le tient dessous
 	couche.add_child(_titre)
 
 
