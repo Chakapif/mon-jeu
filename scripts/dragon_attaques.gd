@@ -582,7 +582,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 	for arc in arcs:
 		if arc.touche(avant, ici, _horloge, RAYON_JOUEUR, fiche["hauteur_feu_m"]):
 			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
-			_tuer()
+			_tuer(true)  # le bouclier n'ouvre pas le mur
 			return
 
 
@@ -701,9 +701,12 @@ func but_du_mur(point: Vector3) -> Vector3:
 
 # --- Outils -------------------------------------------------------------------
 
-func _tuer() -> void:
-	if _joueur.get_node("StatsVitales").pv_courants > 0:
-		_joueur.get_node("CombatJoueur").tuer()
+func _tuer(imparable := false) -> void:
+	var stats := _joueur.get_node("StatsVitales")
+	if stats.pv_courants > 0:
+		_joueur.get_node("CombatJoueur").tuer(imparable)
+		if stats.pv_courants > 0:
+			return  # arrêté par le bouclier
 		_journal("mort du joueur en %s (dragon volant)" % _lieu(_joueur.global_position))
 
 

@@ -21,7 +21,7 @@ var _calque: CanvasLayer
 
 static func appliquer(joueur: Node, duree: float) -> void:
 	var combat := joueur.get_node_or_null("CombatJoueur")
-	if duree <= 0.0 or (combat != null and not combat.est_vivant()):
+	if duree <= 0.0 or (combat != null and (not combat.est_vivant() or combat.bouclier_leve())):
 		return
 	var etat := joueur.get_node_or_null(NOM)
 	if etat == null:
