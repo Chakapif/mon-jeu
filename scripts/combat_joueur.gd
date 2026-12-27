@@ -315,11 +315,14 @@ func _incanter(delta: float) -> void:
 		return
 	var capacite := _incantation
 	# La cible est revérifiée : morte ou trop loin, rien ne part ni ne coûte.
+	# Dragon toujours ciblable en vol (carte d'essai) : la portée ne se juge qu'au
+	# lancement, il s'éloigne plus vite qu'on n'incante.
 	if _cible != null:
 		if not is_instance_valid(_cible) or not _cible.est_vivant():
 			_annuler_incantation()
 			return
-		if _refus_de_visee(_cible, capacite) == "Trop loin":
+		if not (_cible.has_method("suivi_en_vol") and _cible.suivi_en_vol()) \
+				and _refus_de_visee(_cible, capacite) == "Trop loin":
 			_joueur.get_node("Ciblage").message("Trop loin")
 			capacite_refusee.emit(capacite)
 			_annuler_incantation()
@@ -385,26 +388,20 @@ func _en_mort() -> bool:
 	return retour != null and retour.en_cours()
 
 
-# Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat,
-# tout marche sauf le dash.
+# Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
+# et pendant la descente qui suit, tout marche sauf le dash.
 func _vol_interdit(capacite: Dictionary) -> bool:
 	if capacite.get("effet", "") == "blocage":
 		return false
 	var vol := _joueur.get_node_or_null("VolPlane")
 	if vol == null or not vol.actif():
 		return false
-	return not vol.en_vol_de_combat() or capacite.get("effet", "") == "dash"
+	return not vol.attaques_permises() or capacite.get("effet", "") == "dash"
 
 
 func _en_vol_de_combat() -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
-	return vol != null and vol.en_vol_de_combat()
-
-
-# Rayon d'un gros ennemi (dragon) : les portées se mesurent jusqu'à sa surface.
-func _rayon(ennemi: Node3D) -> float:
-	var rayon = ennemi.get("rayon_corps")
-	return 0.0 if rayon == null else float(rayon)
+	return vol != null and vol.attaques_permises()
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
@@ -485,7 +482,7 @@ func _tirer() -> void:
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if is_instance_valid(_cible):
-		projectile.portee += _rayon(_cible)
+		projectile.portee += _epaisseur(_cible)
 	projectile.degats = _en_cours["degats"] + bonus_degats
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
@@ -623,8 +620,8 @@ func _a_portee(ennemi: Node3D, portee: float, hauteur := HAUTEUR_MELEE) -> bool:
 	# En vol, l'épée se mesure dans les trois dimensions.
 	if _en_vol_de_combat():
 		return _joueur.global_position.distance_to(ennemi.global_position) \
-			<= portee + _rayon(ennemi)
-	return _distance(ennemi) <= portee + _rayon(ennemi) \
+			- _epaisseur(ennemi) <= portee
+	return _distance(ennemi) <= portee \
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < hauteur
 
 
@@ -638,10 +635,17 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
-	var ecart := ennemi.global_position.distance_to(_joueur.global_position) - _epaisseur(ennemi)
-	if ecart > capacite.get("portee", 0.0) + _rayon(ennemi):
+	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0)):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
+
+
+# Pour un sort à distance, depuis les pieds du tireur. Pour le dragon toujours
+# ciblable, la portée du sort est la distance réelle jusqu'au bord du corps.
+func _trop_loin(ennemi: Node3D, depuis: Vector3, portee: float) -> bool:
+	if ennemi.get("toujours_ciblable") == true:
+		return ennemi.distance_reelle(depuis) > portee
+	return ennemi.global_position.distance_to(depuis) - _epaisseur(ennemi) > portee
 
 
 func _en_vue(ennemi: Node3D) -> bool:
@@ -657,7 +661,7 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary, automatique := false) -> 
 		return _a_portee(ennemi, portee, capacite.get("hauteur_max", HAUTEUR_MELEE))
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return depart.distance_to(but) - _epaisseur(ennemi) <= portee + _rayon(ennemi) and _en_vue(ennemi)
+	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee) and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
@@ -665,6 +669,8 @@ func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
 		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
+			continue
+		if ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
 			continue
 		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite, true):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):

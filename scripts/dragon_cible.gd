@@ -22,6 +22,11 @@ var rayon_corps := 0.0
 var hauteur_visee := 2.0
 var butin := {}
 var touchable := false
+## Il se cible même quand les coups ne portent pas (système
+## "dragon_toujours_ciblable"), et les sorts mesurent la distance réelle.
+var toujours_ciblable := false
+## Posé après un piqué (tenu à jour par dragon_combat.gd).
+var au_sol := false
 ## La vie ne descend pas sous ce nombre pour l'instant (paliers du combat).
 var plancher := 0
 
@@ -49,6 +54,22 @@ func _init(fiche: Dictionary = {}) -> void:
 
 func est_vivant() -> bool:
 	return etat != Etat.MORT
+
+
+## Vrai pour le dragon toujours ciblable tant qu'il vole : contre lui seulement,
+## la portée se juge au lancement et le sort traverse le décor.
+func suivi_en_vol() -> bool:
+	return toujours_ciblable and not au_sol
+
+
+## Tab et la visée automatique l'ignorent tant qu'on ne peut pas le blesser.
+func hors_d_atteinte() -> bool:
+	return not touchable and not toujours_ciblable
+
+
+## Distance dans les trois dimensions d'un point au sol du tireur au bord du corps.
+func distance_reelle(depuis: Vector3) -> float:
+	return global_position.distance_to(depuis) - rayon_corps
 
 
 func subir_degats(montant: int) -> void:
