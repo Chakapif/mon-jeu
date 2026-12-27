@@ -364,13 +364,21 @@
           "objet": {
            "type": "string"
           },
+          "liste": {
+           "type": "string",
+           "enum": [
+            "armes",
+            "armures",
+            "potions",
+            "pieces"
+           ]
+          },
           "poids": {
            "type": "number"
           }
          },
          "additionalProperties": false,
          "required": [
-          "objet",
           "poids"
          ]
         }

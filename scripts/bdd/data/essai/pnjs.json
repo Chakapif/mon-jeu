@@ -31,7 +31,7 @@
 			"pas_marche_m_s": 2.4,
 			"sons": {"pied": "impact", "souffle": "boule_de_feu", "charge": "coup_puissant"},
 			"butin": {
-				"objets": [{"objet": "epee", "poids": 2}, {"objet": "hache", "poids": 2}, {"objet": "ecu", "poids": 1}, {"objet": "cuirasse", "poids": 1}, {"objet": "casque", "poids": 1}],
+				"objets": [{"liste": "armes", "poids": 4}, {"objet": "ecu", "poids": 1}, {"objet": "cuirasse", "poids": 1}, {"objet": "casque", "poids": 1}],
 				"raretes": {"rare": 75, "epique": 25},
 				"argent": [500, 900]
 			}

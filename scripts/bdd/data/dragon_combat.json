@@ -37,8 +37,7 @@
 	"chute_s": 4.0,
 	"butin": {
 		"objets": [
-			{"objet": "epee", "poids": 2},
-			{"objet": "hache", "poids": 2},
+			{"liste": "armes", "poids": 4},
 			{"objet": "ecu", "poids": 1},
 			{"objet": "cuirasse", "poids": 1},
 			{"objet": "casque", "poids": 1}
