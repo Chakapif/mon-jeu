@@ -145,9 +145,11 @@ func _tester_voisins() -> void:
 
 	_camera.global_position = _coffre.to_global(Vector3(0.0, 1.5, -20.0))  # dehors, derrière le mur du fond
 	_camera.look_at(_coffre.global_position)
-	_effacer_messages()
+	await _images()  # le clic part de là où la caméra est rendue
+	_journal.ligne = ""
 	await _clic_droit()
-	_verifier(not _fenetre.est_ouverte() and _messages() == "", "à travers un mur : rien")
+	# Pas les messages : un corps ou un coffre à butin voisin peut dire le sien.
+	_verifier(not _fenetre.est_ouverte() and _journal.ligne == "", "à travers un mur : rien")
 
 
 func _tester_porte(batiment: String) -> void:
@@ -170,6 +172,7 @@ func _tester_porte(batiment: String) -> void:
 	if porte.deux_battants:
 		_camera.global_position = porte.to_global(Vector3(0.0, 1.6, -4.0))
 	_camera.look_at(battant.to_global(battant.mesh.get_aabb().get_center()))
+	await _images()
 	await _clic_droit()
 	_verifier(not porte.ouverte, "clic droit sur le battant ouvert : elle se referme")
 	await _fin_du_mouvement(porte)
