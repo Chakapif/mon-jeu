@@ -60,6 +60,8 @@ var _recul := 0.0          ## de 0 à 1 : tête en arrière
 var _visee = null          ## Vector3 : où partira la boule
 var _boules: Array[Node3D] = []
 var _lueur: Node3D
+var _tir_arrive := ""      ## capacité du projectile qui touche en ce moment
+var _image_du_tir := -1
 var _pose := Transform3D.IDENTITY
 var _sans_coup := 0.0
 var _pv_vus := 0
@@ -98,6 +100,7 @@ func _ready() -> void:
 	_lueur.add_child(eclat)
 	_lueur.visible = false
 	_ancre.add_child(_lueur)
+	get_tree().node_added.connect(_suivre_un_tir)
 	set_physics_process(true)
 
 
@@ -105,6 +108,10 @@ func _creer_la_cible() -> void:
 	cible = Cible.new(reglages)
 	cible.mort.connect(_mourir)
 	cible.coup_dans_le_vide.connect(_dire_qu_il_faut_voler)
+	cible.blesse.connect(func(degats: int) -> void:
+		_noter("touché par %s : %d dégâts" % [_capacite_qui_frappe(), degats]))
+	cible.bloque_par_le_palier.connect(func(degats: int) -> void:
+		_noter("coup de %s (%d dégâts) bloqué par le palier de vie" % [_capacite_qui_frappe(), degats]))
 	add_child(cible)
 	cible.add_collision_exception_with(_joueur)
 	_joueur.add_collision_exception_with(cible)
@@ -141,6 +148,8 @@ func _physics_process(delta: float) -> void:
 func _combattre(delta: float) -> void:
 	var en_vol := en_vol_de_combat()
 	cible.touchable = en_vol or _attaques.est_au_sol()
+	if _volait != en_vol:
+		_noter("début du vol" if en_vol else "fin du vol")
 	if _volait and not en_vol:
 		_vols += 1
 	_volait = en_vol
@@ -460,6 +469,31 @@ func _suivre_le_corps() -> void:
 	if corps.y - sol.y < float(_dragon.hauteur_posee()) + 3.0:
 		y = sol.y
 	cible.global_position = Vector3(corps.x, y, corps.z)
+
+
+# --- Journal ----------------------------------------------------------------
+
+# Une ligne « [combat] » : avec sa vie et où est le joueur.
+func _noter(quoi: String) -> void:
+	_attaques._journal("dragon vert %s ; vie %d/%d, joueur %s" % [quoi,
+			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),
+			"en vol" if en_vol_de_combat() else "au sol"])
+
+
+# Un projectile touche après le geste : on retient son nom quand il arrive.
+func _suivre_un_tir(noeud: Node) -> void:
+	if noeud is Projectile and noeud.is_in_group("projectiles_joueur"):
+		noeud.arrive.connect(func(_point: Vector3) -> void:
+			_tir_arrive = noeud.son
+			_image_du_tir = Engine.get_physics_frames())
+
+
+func _capacite_qui_frappe() -> String:
+	if _image_du_tir == Engine.get_physics_frames():
+		return _tir_arrive
+	var armes := _joueur.get_node_or_null("CombatJoueur")
+	var en_cours = armes.get("_en_cours") if armes != null else null
+	return str(en_cours.get("id", "?")) if en_cours is Dictionary else "?"
 
 
 func _dire_qu_il_faut_voler() -> void:

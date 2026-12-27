@@ -7,6 +7,9 @@ signal butin_pris
 signal mort
 ## Un coup arrive alors que le dragon est hors d'atteinte.
 signal coup_dans_le_vide
+## Pour le journal : la vie retirée, ou un coup arrêté par le palier.
+signal blesse(degats: int)
+signal bloque_par_le_palier(degats: int)
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
@@ -62,11 +65,14 @@ func subir_degats(montant: int) -> void:
 	if not touchable:
 		coup_dans_le_vide.emit()
 		return
+	var voulus := montant
 	montant = mini(montant, personnage.obtenir_pv() - plancher)
 	if montant <= 0:
+		bloque_par_le_palier.emit(voulus)
 		coup_dans_le_vide.emit()
 		return
 	personnage.modifier_pv(-montant)
+	blesse.emit(montant)
 	if not personnage.est_vivant():
 		etat = Etat.MORT
 		mort.emit()
