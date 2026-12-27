@@ -45,6 +45,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	vitesse_voulue = Vector3.ZERO
 	if etat == Etat.MORT or not actif:
 		return
 	if _joueur == null or not is_instance_valid(_joueur):
@@ -70,6 +71,7 @@ func _physics_process(delta: float) -> void:
 	elif distance > maxf(voulue, float(reglage["portee_m"]) * 0.7):
 		allure = vitesse
 	velocity = vers.normalized() * allure
+	vitesse_voulue = velocity
 	if allure != 0.0:
 		move_and_slide()
 		_jouer(anim_poursuite)

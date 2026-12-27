@@ -276,6 +276,9 @@ func _rendre(choisi := "") -> bool:
 	var rendue: bool = joueur.quetes.rendre(_quete, joueur.personnage, joueur.inventaire, choisi)
 	if rendue:
 		_jouer_son("quete_rendue")
+		if choisi != "":
+			get_node("/root/Debug").noter_objet("reçu", choisi, 1,
+				"récompense de " + get_node("/root/Debug").id_de(_interlocuteur))
 	if est_ouvert():
 		_afficher()
 	return rendue

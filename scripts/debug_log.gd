@@ -314,9 +314,12 @@ func _preparer_fichier_log() -> void:
 ## récents, pour que le nouveau fichier qu'on s'apprête à créer complète le
 ## total à nb_logs_a_conserver.
 func _appliquer_rotation() -> void:
-	if nb_logs_a_conserver <= 0:
-		return
+	if nb_logs_a_conserver > 0:
+		purger("partie_", ".log", nb_logs_a_conserver - 1)
 
+
+## Ne garde que les [param a_conserver] fichiers les plus récents de cette sorte.
+func purger(debut: String, fin: String, a_conserver: int) -> void:
 	var dossier := DirAccess.open(DOSSIER_LOGS)
 	if dossier == null:
 		return
@@ -325,7 +328,7 @@ func _appliquer_rotation() -> void:
 	dossier.list_dir_begin()
 	var nom := dossier.get_next()
 	while nom != "":
-		if not dossier.current_is_dir() and nom.begins_with("partie_") and nom.ends_with(".log"):
+		if not dossier.current_is_dir() and nom.begins_with(debut) and nom.ends_with(fin):
 			fichiers.append(nom)
 		nom = dossier.get_next()
 	dossier.list_dir_end()
@@ -334,10 +337,19 @@ func _appliquer_rotation() -> void:
 	# (les suffixes de bascule "_2", "_3", ... restent groupés juste après).
 	fichiers.sort()
 
-	var a_conserver := nb_logs_a_conserver - 1
 	while fichiers.size() > a_conserver:
 		var plus_ancien: String = fichiers.pop_front()
 		DirAccess.remove_absolute(DOSSIER_LOGS + "/" + plus_ancien)
+
+
+## Un autre fichier de la même partie, à côté de celui-ci et du même nom.
+func chemin_a_cote(debut: String, fin: String) -> String:
+	return _chemin_fichier.replace("partie_", debut).get_basename() + fin
+
+
+## Secondes depuis le début, comme en tête de chaque ligne.
+func temps() -> float:
+	return _temps_ecoule
 
 
 ## Écrit une ligne déjà formatée à la fois sur stdout et dans le fichier,
@@ -624,6 +636,8 @@ func _journaliser_collisions() -> void:
 		var contact := _joueur.get_slide_collision(i)
 		var collisionneur: Object = contact.get_collider()
 		var nom_collisionneur: String = str(collisionneur.name) if collisionneur is Node else str(collisionneur)
+		if collisionneur is Node and collisionneur.is_in_group("ennemis"):
+			nom_collisionneur = get_node("/root/Debug").id_de(collisionneur)
 		journal("DEBUG", "COLLISIONS", "contact avec %s normale=%s position=%s" % [
 			nom_collisionneur, contact.get_normal(), contact.get_position()
 		])
