@@ -372,6 +372,13 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
+## Rachat chez les marchands (système `rachat_marchand`)
+
+`marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
+communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
+au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
+liste survit à une partie perdue. Allumé sur la seule carte d'essai.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,

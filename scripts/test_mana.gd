@@ -107,8 +107,12 @@ func _lancer() -> void:
 	_verifier(_perso().obtenir_mana_max() == 3000 and _perso().obtenir_mana() == 3000,
 		"passe à 3000, barre pleine (%d / %d)" % [_perso().obtenir_mana(), _perso().obtenir_mana_max()])
 	var reste: Dictionary = _perso().vers_dictionnaire()
-	_verifier(reste["niveau"] == ancienne["personnage"]["niveau"] and reste["sorts"] == ancienne["personnage"]["sorts"],
-		"niveau et sorts gardés")
+	# La classe de la carte peut remplacer un sort (« remplacements ») ; rien d'autre ne se perd.
+	var remplaces: Dictionary = Catalogue.obtenir_classe(Personnage.CLASSE_PAR_DEFAUT).get("remplacements", {})
+	var perdus: Array = ancienne["personnage"]["sorts"]["connus"].filter(
+		func(id): return not remplaces.get(id, id) in reste["sorts"]["connus"])
+	_verifier(reste["niveau"] == ancienne["personnage"]["niveau"] and perdus.is_empty(),
+		"niveau gardé, aucun sort perdu %s" % [perdus])
 	_perso().definir_mana(42)
 	_perso().charger_dictionnaire(_perso().vers_dictionnaire())
 	_verifier(_perso().obtenir_mana() == 42 and _perso().obtenir_mana_max() == 3000,
