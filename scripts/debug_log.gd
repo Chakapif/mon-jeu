@@ -93,7 +93,10 @@ var _octets_fichier_courant: int = 0
 # --- Verbosité / catégories, résolues une fois au démarrage -------------------
 var _niveau_verbosite_int: int = 1
 
-# --- Horloge interne de la partie (indépendante du temps réel système) -----
+# --- Horloge de la partie, en temps réel ------------------------------------
+## Pas le delta de _process : le moteur le plafonne (8 pas de physique, soit
+## 133 ms), et les temps seraient faux sous 7,5 images par seconde.
+var _dernier_usec: int = 0
 var _temps_ecoule: float = 0.0
 var _accum_instantane: float = 0.0
 
@@ -164,9 +167,13 @@ func _ready() -> void:
 	get_tree().node_removed.connect(_on_noeud_retire)
 
 	_ecrire_entete()
+	_dernier_usec = Time.get_ticks_usec()
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	var maintenant := Time.get_ticks_usec()
+	var delta := (maintenant - _dernier_usec) / 1000000.0
+	_dernier_usec = maintenant
 	_temps_ecoule += delta
 	_accum_instantane += delta
 	_temps_frames.append(delta)
@@ -457,7 +464,7 @@ func _sur_tic_periodique() -> void:
 # =============================================================================
 
 func _instantane_performance() -> void:
-	var fps := Performance.get_monitor(Performance.TIME_FPS)
+	var fps := 0.0
 
 	var image_moyenne_ms := 0.0
 	var pire_image_ms := 0.0
@@ -468,6 +475,8 @@ func _instantane_performance() -> void:
 			somme += t
 			pire = max(pire, t)
 		image_moyenne_ms = (somme / _temps_frames.size()) * 1000.0
+		# Calculé sur les durées réelles : TIME_FPS est un entier.
+		fps = _temps_frames.size() / maxf(somme, 0.000001)
 		pire_image_ms = pire * 1000.0
 	_temps_frames.clear()
 
