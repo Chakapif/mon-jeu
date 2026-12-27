@@ -143,6 +143,10 @@ func _ennemis() -> void:
 			_verifier(absf(int(pnj["degats"]) - voulu) <= maxf(voulu * Regle.reglage("marge"), 0.5),
 				"%s : %d sur %d, toutes les %.1f s (la règle donne %.0f)" % [
 					pnj["nom"], pnj["degats"], vie, pnj["cadence_attaque"], voulu])
+		var geste: Dictionary = pnj.get("geste_annonce", {})
+		if not geste.is_empty():
+			_proche("%s, gros coup annoncé %.1f s" % [pnj["nom"], geste["annonce_s"]],
+				geste["degats_part"], Regle.part_annoncee(geste["annonce_s"]))
 	_proche("griffe de Cethiel, morsure et crachat du dragon", AutoAttaque.part(), Regle.part_reguliere(AutoAttaque.intervalle()))
 	for id: String in _json("gardiens_iles.json")["monstres"]:
 		var fiche: Dictionary = _json("gardiens_iles.json")["monstres"][id]

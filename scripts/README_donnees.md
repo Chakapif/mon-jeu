@@ -95,7 +95,8 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 
 **Rythme des armes** (système `rythme_des_armes`, champs `rythme` et `balayage` de
 `objets.json`, calcul dans `Catalogue.au_rythme_de_l_arme()`). `rythme` multiplie les
-dégâts, la recharge et la mana des coups au contact : dague 0,6, épée 1, hache 1,5.
+dégâts, la recharge, la mana et le recul des coups au contact : dague 0,6, épée 1,
+hache 1,5.
 Les dégâts par seconde sont donc les mêmes, et chaque arme reste dans la règle.
 Sous 1, le geste est plus vif ; au-dessus, il ne ralentit pas. `balayage` : part du
 coup que prennent les autres ennemis à portée, devant le héros (hache 0,3, épée
@@ -459,6 +460,26 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
   (`scripts/etourdissement.gd`), pour toute attaque ou sort.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
+
+## Contrôles des ennemis (système `controles`)
+
+Repousser, étourdir, ralentir, interrompre : `scripts/controles_ennemi.gd`, un
+composant créé sur l'ennemi à la première demande ; ce qu'on voit et entend est
+dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
+- **Depuis un script** : `ennemi.repousser(direction, metres)`,
+  `ennemi.etourdir(secondes)` ; le reste par `ControlesEnnemi.de(ennemi)`
+  (`null` : pas concerné). `repoussable()` à faux : il résiste à tout.
+- **Depuis un sort** : `recul` (m), `etourdit_s` et `interrompt` dans
+  `capacites.json`, sans code.
+- **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
+  contrôle.
+- **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune, le bouclier l'arrête ;
+  sinon rouge, il faut s'écarter.
+- **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
+  et jamais coup sur coup (`heros` dans `controles.json`).
+
+Allumé sur la carte d'essai (et Jeanzantest, qui en hérite).
 
 ## Arc et arbalète (système `armes_a_distance`)
 

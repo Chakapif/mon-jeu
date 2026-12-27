@@ -9,6 +9,7 @@ extends Node3D
 
 const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
 signal arrive(point: Vector3)
@@ -25,6 +26,7 @@ var vitesse := 0.0
 var portee := 0.0
 var degats := 0
 var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
+var fiche := {}         # le sort : ce qu'il fait subir, en plus, de plein fouet (controles_ennemi.gd)
 var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
@@ -120,6 +122,7 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
 	Explosion.blesser(touche, degats)
+	Controles.appliquer(touche, fiche, direction, degats)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
 		touches.append([touche, degats, 0.0])

@@ -68,6 +68,7 @@ const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
@@ -84,6 +85,7 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
+static var _controles: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
@@ -127,6 +129,7 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
+	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
@@ -410,6 +413,8 @@ static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dicti
 		if capacite.has(champ):
 			coup[champ] = roundi(capacite[champ] * rythme)
 	coup["delai_recharge"] = capacite["delai_recharge"] * rythme
+	if capacite.has("recul"):  # autant de recul par seconde avec chaque arme
+		coup["recul"] = capacite["recul"] * rythme
 	if rythme < 1.0:
 		coup["allure"] = 1.0 / rythme
 		for champ: String in ["delai_impact", "duree_action"]:
@@ -441,6 +446,11 @@ static func reglages_butin() -> Dictionary:
 static func reglages_vagues() -> Dictionary:
 	_assurer_chargement()
 	return _vagues
+
+
+static func reglages_controles() -> Dictionary:
+	_assurer_chargement()
+	return _controles
 
 
 static func lister_objets() -> Array:
@@ -554,6 +564,8 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
+		# Insensible aux contrôles, et gros coup annoncé au sol (coup_annonce.gd).
+		"geste_annonce": p.get("geste_annonce", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir

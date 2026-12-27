@@ -1,0 +1,100 @@
+{
+	"id": "controles",
+	"nom": "Ça cogne : repousser, étourdir, arrêter un coup",
+	"description": "Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de 2 m, la foudre étourdit 1,5 s. Projeté contre un autre ennemi, un mur, un arbre ou un rocher, un ennemi est étourdi, l'autre aussi. Répété, un contrôle dure moitié moins, puis « Résiste » ; un recul de 2 m au plus n'est jamais refusé. Boss et gardiens résistent.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.",
+	"reglages": [
+		{
+			"nom": "Coup puissant : repousse de (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.recul"
+		},
+		{
+			"nom": "Coup puissant : touche après (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.delai_impact"
+		},
+		{
+			"nom": "Coup puissant : durée du geste (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.duree_action"
+		},
+		{
+			"nom": "Coup puissant : arrête un coup",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_puissant.interrompt"
+		},
+		{
+			"nom": "Tir puissant : repousse de (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "tir_puissant.recul"
+		},
+		{
+			"nom": "Tir puissant : arrête un coup",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "tir_puissant.interrompt"
+		},
+		{
+			"nom": "Foudre : étourdit (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.etourdit_s"
+		},
+		{
+			"nom": "Foudre : arrête un coup",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "foudre.interrompt"
+		},
+		{
+			"nom": "Ce qui reste d'un contrôle répété",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "parts"
+		},
+		{
+			"nom": "Oublié après (s)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "oublie_s"
+		},
+		{
+			"nom": "Petit recul, jamais refusé, jusqu'à (m)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "repousser.petit_recul_m"
+		},
+		{
+			"nom": "Durée du recul (s)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "repousser.duree_s"
+		},
+		{
+			"nom": "Aide à viser un autre ennemi (degrés, 0 = aucune)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "repousser.aide_visee_degres"
+		},
+		{
+			"nom": "Choc à partir d'un recul de (m)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "choc.recul_min_m"
+		},
+		{
+			"nom": "Choc entre ennemis à (m)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "choc.distance_m"
+		},
+		{
+			"nom": "Étourdi par un choc (s)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "choc.etourdi_s"
+		},
+		{
+			"nom": "L'ennemi heurté recule de (m)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "choc.recul_voisin_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 291,
+	"passer_au_jeu": "Mettre \"controles\": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.",
+	"noeud": "",
+	"systeme": "controles"
+}

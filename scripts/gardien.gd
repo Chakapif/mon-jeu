@@ -237,6 +237,10 @@ func _annuler() -> void:
 	_attente = 1.0
 
 
+func repoussable() -> bool:
+	return false
+
+
 ## Rien ne l'interrompt.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or not actif or montant <= 0:

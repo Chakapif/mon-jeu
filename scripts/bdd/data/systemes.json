@@ -27,6 +27,7 @@
 	"ranger_sac": false,
 	"animations_vivantes": false,
 	"impact": false,
+	"controles": false,
 	"curseur": false,
 	"donjon_ouvert": false,
 	"regle_degats": false,

@@ -62,6 +62,7 @@ func _lancer() -> void:
 	await _images(60)
 	_info_bulles()
 	await _dix_secondes()
+	await _contre_un_ennemi_qui_revient()
 	await _qui_est_balaye()
 	await _combats()
 	_scene.free()
@@ -92,6 +93,9 @@ func _donnees() -> void:
 		and gestes[1]["delai_recharge"] < gestes[2]["delai_recharge"], "dague rapide et faible, épée moyenne, hache lente et forte")
 	_verifier(gestes[2]["duree_action"] == gestes[1]["duree_action"] and gestes[2]["delai_impact"] == gestes[1]["delai_impact"],
 		"le geste de la hache n'est pas ralenti")
+	_verifier(gestes[0]["recul"] > float(Catalogue.reglages_controles()["repousser"]["petit_recul_m"])
+		and gestes[2]["recul"] > gestes[1]["recul"], "recul : %.1f m, %.1f m, %.1f m" % [
+			gestes[0]["recul"], gestes[1]["recul"], gestes[2]["recul"]])
 	_verifier(Catalogue.au_rythme_de_l_arme(Catalogue.obtenir_capacite("foudre"), "hache") == Catalogue.obtenir_capacite("foudre"),
 		"un sort ne dépend pas du rythme de l'arme")
 	_sorts_contre_hache()
@@ -194,6 +198,23 @@ func _dix_secondes() -> void:
 			_liberer(cible)
 		_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.15,
 			"%s : les trois armes se valent (%d, %d, %d)" % [rarete, totaux[0], totaux[1], totaux[2]])
+
+
+# Il est poussé, il revient : la dague ne doit pas y perdre plus que les autres.
+func _contre_un_ennemi_qui_revient() -> void:
+	print("\n-- Un guerrier qui marche, repoussé par les coups, vingt secondes --")
+	var totaux := []
+	for arme: String in ARMES:
+		_equiper(arme, "commun")
+		var cible := _groupe(1, 1000000)
+		cible[0]._joueur = _joueur
+		cible[0].set_physics_process(true)
+		var bilan: Array = await _tuer(cible, 20.0)
+		totaux.append(_perdu(cible[0]))
+		print("       %s : %d dégâts en %d coups" % [arme, totaux[-1], bilan[0]])
+		_liberer(cible)
+	_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.25,
+		"les trois armes se valent encore (%d, %d, %d)" % totaux)
 
 
 func _qui_est_balaye() -> void:
