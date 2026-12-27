@@ -236,5 +236,36 @@
   "icone": "res://assets/icones/objets/bois.svg",
   "modele": "",
   "pile_max": 20
+ },
+ {
+  "id": "pioche",
+  "nom": "Pioche",
+  "type": "outil",
+  "emplacement": "",
+  "valeur": 1,
+  "poids": 3.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 0,
+  "description": "Clic droit sur un gros rocher tout proche pour le miner.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/pioche.svg",
+  "modele": "res://assets/quaternius/objets/pioche.glb"
+ },
+ {
+  "id": "pierre",
+  "nom": "Pierre",
+  "type": "ressource",
+  "emplacement": "",
+  "valeur": 40,
+  "poids": 3.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 0,
+  "description": "Un morceau de gros rocher. Un marchand l'achète.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/pierre.svg",
+  "modele": "",
+  "pile_max": 20
  }
 ]

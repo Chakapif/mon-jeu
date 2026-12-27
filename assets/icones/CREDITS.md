@@ -34,6 +34,8 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/grimoire.svg` | [spell-book](https://game-icons.net/1x1/delapouite/spell-book.html) | Delapouite |
 | `objets/hache.svg` | [battle-axe](https://game-icons.net/1x1/lorc/battle-axe.html) | Lorc |
 | `objets/hache_bucheron.svg` | [wood-axe](https://game-icons.net/1x1/lorc/wood-axe.html) | Lorc |
+| `objets/pierre.svg` | [stone-pile](https://game-icons.net/1x1/delapouite/stone-pile.html) | Delapouite |
+| `objets/pioche.svg` | [mining](https://game-icons.net/1x1/lorc/mining.html) | Lorc |
 | `objets/herbe.svg` | [herbs-bundle](https://game-icons.net/1x1/delapouite/herbs-bundle.html) | Delapouite |
 | `objets/lance.svg` | [spear-hook](https://game-icons.net/1x1/lorc/spear-hook.html) | Lorc |
 | `objets/masse.svg` | [flanged-mace](https://game-icons.net/1x1/delapouite/flanged-mace.html) | Delapouite |

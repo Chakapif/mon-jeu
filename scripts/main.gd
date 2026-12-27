@@ -7,6 +7,7 @@ extends Node3D
 const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
+const Mineur := preload("res://scripts/mineur.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
@@ -46,9 +47,9 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
-	var bucheron := Bucheron.new()
-	add_child(bucheron)
-	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+	for metier: Node in [Bucheron.new(), Mineur.new()]:
+		add_child(metier)
+		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	if Catalogue.systeme_actif("vagues"):
