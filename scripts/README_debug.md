@@ -1,16 +1,11 @@
 # Outils de debug — contrat du bootstrap
 
-Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`,
-déjà en place) et les trois modules que d'autres agents écrivent en
-parallèle :
+Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
+et ses trois modules :
 
 - `scripts/debug_log.gd` — journalisation
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
-
-**Chacun de ces trois fichiers reste la propriété exclusive de son agent.**
-Ce document ne doit jamais être utilisé comme prétexte pour écrire à leur
-place — il sert de référence commune.
 
 ## Règle n°1 : le jeu normal ne doit jamais changer
 
@@ -134,6 +129,11 @@ func erreur(categorie: String, message: String) -> void     # journal("erreur", 
 | `sauter`                               | Simule une pression ponctuelle de KEY_SPACE.                                   |
 | `attendre <duree_s>`                   | Ne fait rien pendant `duree_s` secondes (laisse la simulation tourner).        |
 | `aller_vers <x> <y> <z> [duree_max_s]` | Avance en orientant le déplacement vers ce point monde, jusqu'à être à moins d'1 m de la cible ou expiration de `duree_max_s` (défaut 15 s). |
+| `regarder <yaw> <pitch>`               | Oriente la caméra (angles en degrés).                                          |
+| `teleporter <x> <y> <z>`               | Place le joueur à ce point.                                                    |
+| `capture [chemin]`                     | Enregistre une image de l'écran (avec fenêtre).                                |
+| `scene`                                | Renvoie des informations sur la scène en cours.                                |
+| `quitter`                              | Ferme le jeu.                                                                  |
 
 Lignes vides et lignes dont le premier caractère non-blanc est `#` sont
 ignorées (commentaires). Un paramètre manquant ou mal formé doit être

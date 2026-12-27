@@ -267,3 +267,12 @@ La liste des fichiers surveillés est `ENTREES` dans `outils/carte_lib.gd` ; leu
 empreintes sont dans `outils/carte_checksum.json` (écrit par le générateur, à ne
 pas éditer). Après un conflit git sur ces fichiers ou sur l'image, ne les
 fusionne pas à la main : régénère.
+
+## Les squelettes
+
+Leurs positions sont calculées d'après le terrain. **Après un changement de
+relief, d'eau ou de château**, relancer le placement :
+
+```
+Godot_v4.8... --headless --path . --script res://outils/placer_ennemis.gd
+```

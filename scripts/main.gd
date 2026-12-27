@@ -22,7 +22,7 @@ func _ready() -> void:
 	_raccorder_boutique()
 	var butin := ButinJoueur.new()
 	add_child(butin)
-	butin.configurer($Player, $Hud, get_node_or_null("Dialogue"))
+	butin.configurer($Player, $Hud)
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
