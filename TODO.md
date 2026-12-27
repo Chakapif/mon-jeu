@@ -34,7 +34,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : `2` lève le bouclier 2 s (10 de mana, recharge 5 s) ; le mur de feu passe à travers (#210)
 
-<!-- todo-206 -->
+- [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol (#206)
 
 <!-- todo-201 -->
 
