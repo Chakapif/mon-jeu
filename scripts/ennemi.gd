@@ -376,6 +376,10 @@ func _hors_d_atteinte(delta := 0.0) -> bool:
 		var iles := get_tree().get_first_node_in_group("iles_volantes")
 		if iles != null and iles.porte(_joueur.global_position):
 			return true
+	# Dans le donjon ouvert ou sur son toit : il n'y entre pas non plus.
+	var donjon := get_tree().get_first_node_in_group("donjon_ouvert")
+	if donjon != null and donjon.porte(_joueur.global_position):
+		return true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
 		# Un tireur se passe de route, tant qu'il voit sa cible.
 		return route.inaccessible(delta, _joueur) and (attaque.is_empty() or not _voit_joueur())

@@ -23,6 +23,8 @@ designer tranche dans les issues #9, #10, #12, #62 et #65.
 | Rare | 10 % | +60 % |
 | Épique | 2 % | +120 % |
 
+- Carte d'essai seulement : ce qu'on trouve a aussi un niveau (+10 % de force par niveau),
+  toujours assez haut pour battre ce qu'on a (système `butin_a_niveau`).
 - Sac de 24 cases ; les potions s'empilent par 20.
 - Clic droit dans le sac : équiper ou boire.
 - L'arme et le bouclier se voient sur le chevalier.
@@ -39,8 +41,8 @@ Choix de l'utilisateur, en essai ; à revoir avec #68.
 Mourir ne fait rien perdre. (#68 prévoit qu'elle termine la partie : à revoir, rien n'est codé.)
 
 ## Sauvegarde
-Le fichier sépare la partie en cours (`partie`) de ce qui restera d'une partie à l'autre
-(`compte`, vide pour l'instant).
+Le fichier sépare la partie en cours (`partie`) de ce qui reste d'une partie à l'autre
+(`compte` : le coffre personnel, #244).
 
 ## Plus tard
 Quatre marchands spécialisés (forgeron, armurier, alchimiste, enchanteur), offre spéciale,

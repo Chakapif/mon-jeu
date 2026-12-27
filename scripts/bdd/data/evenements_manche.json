@@ -112,7 +112,10 @@
 				"dragon": "dragon_volant",
 				"iles": "iles",
 				"vie_relevee": 0.5,
-				"vitesse_relevee": 1.15
+				"vitesse_relevee": 1.15,
+				"redescente_m_s": 8.0,
+				"tremplin_eteint": "Il s'allumera quand Cethiel sera vaincu",
+				"tremplin_eteint_s": 4.0
 			},
 			"voix": {
 				"je_vous_vois": "",

@@ -157,7 +157,9 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	var objet := Catalogue.obtenir_objet(cle)
 	var bouton := Button.new()
 	bouton.set_meta("cle", cle)
-	bouton.text = "%s ×%d — %s" % [_nom(cle), quantite, Butin.texte_monnaie(prix)]
+	# Avec son niveau, un nom prend toute la largeur : le prix passe dessous.
+	var suite := "\n" if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else " "
+	bouton.text = "%s%s×%d — %s" % [_nom(cle), suite, quantite, Butin.texte_monnaie(prix)]
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bouton.focus_mode = Control.FOCUS_NONE
 	bouton.disabled = quantite <= 0
@@ -176,13 +178,12 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	return bouton
 
 
-## "Épée (Rare)" ; la rareté commune ne se dit pas.
+## "Épée (Rare)", "Épée, niveau 25 (Rare)" ; la rareté commune ne se dit pas.
 func _nom(cle: String) -> String:
-	var objet := Catalogue.obtenir_objet(cle)
-	var rarete: String = objet.get("rarete", "commun")
+	var rarete: String = Catalogue.obtenir_objet(cle).get("rarete", "commun")
 	if rarete == "commun":
-		return objet.get("nom", cle)
-	return "%s (%s)" % [objet.get("nom", cle), Catalogue.obtenir_rarete(rarete).get("nom", rarete)]
+		return Butin.nom(cle)
+	return "%s (%s)" % [Butin.nom(cle), Catalogue.obtenir_rarete(rarete).get("nom", rarete)]
 
 
 func _vider(liste: VBoxContainer) -> void:

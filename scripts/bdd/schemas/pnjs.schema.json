@@ -108,6 +108,42 @@
     "type": "string",
     "x-reference": "dialogues"
    },
+   "rejoint": {
+    "type": "object",
+    "properties": {
+     "vitesse": {
+      "type": "number"
+     },
+     "arret": {
+      "type": "number"
+     },
+     "reprise": {
+      "type": "number"
+     },
+     "distance_combat": {
+      "type": "number"
+     },
+     "trop_loin": {
+      "type": "number"
+     },
+     "apparition": {
+      "type": "number"
+     },
+     "bloque_s": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "vitesse",
+     "arret",
+     "reprise",
+     "distance_combat",
+     "trop_loin",
+     "apparition",
+     "bloque_s"
+    ]
+   },
    "equipement": {
     "type": "array",
     "items": {
@@ -117,6 +153,9 @@
        "type": "string"
       },
       "os": {
+       "type": "string"
+      },
+      "objet": {
        "type": "string"
       },
       "position": {
@@ -364,13 +403,21 @@
           "objet": {
            "type": "string"
           },
+          "liste": {
+           "type": "string",
+           "enum": [
+            "armes",
+            "armures",
+            "potions",
+            "pieces"
+           ]
+          },
           "poids": {
            "type": "number"
           }
          },
          "additionalProperties": false,
          "required": [
-          "objet",
           "poids"
          ]
         }

@@ -49,21 +49,28 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
 - Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du sommet des îles à 12 m (`vol.json`).
 - Dash : 6 m en 0,3 s. Maëlle envoie vers l'ouest, là où sont les squelettes (`essai/quetes.json`).
+- Dix squelettes abattus : Maëlle rejoint le joueur et le suit (`accompagnement.gd`, bloc `rejoint` de `essai/pnjs.json`), à 10 m tant qu'il se bat. On rend la quête en choisissant un objet légendaire parmi dix. Elle rentre quand on accepte ou refuse la suivante.
 - Héros : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau.
 - Combat : coup puissant sur `1`, bouclier sur `2`, boule de feu et foudre à 40 m avec incantation. Attaque automatique comme dans WoW : le clic droit, ou une attaque physique (coup, tir, poignards), la lance ; choisir une cible ou lui jeter un sort magique, non. L'arme frappe alors seule la cible à portée et devant le héros (50 toutes les 1 s au niveau 1, 2 s à l'arc et à l'arbalète, `reglages.json`).
-- Arc et arbalète : l'attaque automatique devient un tir et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète est redressée par `essai/objets.json`.
+- Arc et arbalète : l'attaque automatique devient un tir et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète, les haches et le sabre des squelettes sont redressés par `essai/objets.json`, et `arme_en_main.gd` l'applique au héros, au bûcheron et aux PNJ. Sans combat, l'arc et l'arbalète sont tenus bas ; ils montent en joue avec un tir.
 - Squelettes tireurs (arbalétrier, mages) : ils tirent à 20 m et reculent sous 5 m (`essai/pnjs.json`). Dans les vagues, un squelette sur cinq est un arbalétrier dès la troisième (`essai/vagues.json`).
 - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
-- Mort du héros : une courte scène, puis retour au niveau 1 sans équipement ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
+- Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé a un niveau, celui du joueur, monté juste assez pour battre ce qu'il a de mieux. Squelettes, coffres et boss donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
+- Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
+- Mort du héros : une courte scène, puis retour au niveau 1 sans équipement, ni porté, ni dans le sac, ni à racheter ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
-- Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
-- Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir.
-- Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
+- Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`). Le dragon volant vaincu, les îles restent, mais plus aucun monstre n'y vient et les ponts sont ouverts (`veiller()`).
+- Coffre personnel (`F`, dans le donjon, 100 cases) : son contenu survit à la mort, même quand elle efface la partie. Le sac se range en glissant ses objets.
+- Un objet glissé hors du sac tombe au sol et se reprend comme du butin (`objets_au_sol.gd`) ; la mort l'efface.
+- Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir. Tant qu'elle est fermée, qui se pose sur l'escalier est ramené devant elle (`redescente_m_s`, `evenement_manche.gd`) ; le survoler reste possible.
+- Tremplin du sommet : éteint tant que cette barrière est fermée (`eteint`). C'est `evenement_manche.gd` qui décide (`_boss_vaincu()`) : un vol parti alors que Cethiel n'est pas vaincu ne compte pas, d'où qu'il parte. Tout nouveau moyen de voler passe par `VolPlane.decoller()`, sans vol de combat s'il ne doit rien changer.
+- Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
 - Des cascades tombent de trois îles dans le lac et la rivière.
-- Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
+- Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd` perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
+- Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill` ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
-Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure ; en planant depuis le tremplin du départ, on peut se poser sur l'escalier des îles, derrière la barrière de Cethiel ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
+Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
@@ -73,7 +80,7 @@ Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les
 
 ### Joueur
 
-`player.gd` (saut 7,5, gravité 18 ; vitesses par carte : joueur 5 m/s et squelettes 3,5 m/s sur la carte de jeu, 10 et 7 sur la carte d'essai ; 2,5 m/s avec Maj, recul à 65 %). Le héros a un **cap** (`cap`, `devant()`, `tourner()`), indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. `camera_rig.gd` : caméra et souris comme dans WoW, zoom de 2 à 8 m, retour derrière le héros quand il se déplace. L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. L'interpolation physique est activée : un nœud déplacé hors de la physique doit la couper, et toute téléportation appelle `reset_physics_interpolation()`.
+`player.gd` (saut 7,5, gravité 18 ; vitesses par carte : joueur 5 m/s et squelettes 3,5 m/s sur la carte de jeu, 10 et 7 sur la carte d'essai ; 2,5 m/s avec Maj, recul à 65 %). Le héros a un **cap** (`cap`, `devant()`, `tourner()`), indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. `camera_rig.gd` : caméra et souris comme dans WoW, zoom de 2 à 8 m, retour derrière le héros quand il se déplace. L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. Sous `souris_seuil_rotation_px` pixels (`reglages.json`), c'est un clic : le curseur ne bouge pas. Au-delà, la vue tourne et le curseur revient à l'endroit de l'appui. L'interpolation physique est activée : un nœud déplacé hors de la physique doit la couper, et toute téléportation appelle `reset_physics_interpolation()`.
 
 Les calques de collision sont nommés dans `scripts/calques.gd` : décor, personnages, arbres, zones de clic. La caméra ne bute que sur le décor ; les tirs, les vues et les corps butent aussi sur les arbres. `fondu_arbres.gd` efface ce qui, d'un arbre, cache le joueur.
 
@@ -81,7 +88,7 @@ Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par secon
 
 La classe est « MJ », une classe de test : 100 PV (1000 sur la carte d'essai), 1000 de mana, six capacités. La seule ressource est la mana.
 
-Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles. Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
+Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles, bords compris. Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
 
 ### Ennemis
 
@@ -97,11 +104,15 @@ L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scr
 
 ### Données et interface
 
+Suivi des quêtes (système `suivi_quetes`, carte d'essai) : à gauche, sous la mana, trois au plus, avec le compte de chaque objectif (`suivi_quetes.gd`).
+
 Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
 
 Barres de boss (`barre_boss.gd`) : à plusieurs, elles se rangent l'une sous l'autre. Un texte du haut de l'écran reste dessous s'il est dans le groupe `sous_les_barres_boss`.
 
 Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur sa case, avec le temps restant par-dessus ; le coût reste affiché.
+
+Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
 
 Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 
@@ -112,7 +123,9 @@ Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles 
 ### Sauvegarde, butin, marchand
 
 - `sauvegarde.gd` écrit tout seul un fichier par carte : `user://sauvegarde_jeu.json` (jeu) et `user://sauvegarde.json` (essai, la partie d'avant les deux cartes) ; coupée en `--headless` et avec `--scenario=`.
-- Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`.
+- Sac et coffre personnel : deux `Inventaire`, montrés par `grille_sac.gd` (glisser-déposer de Godot). Le coffre (`coffre_personnel.gd`, `fenetre_coffre.gd`) vit dans la partie `compte` de la sauvegarde : il survit à une partie effacée ([détail](./scripts/README_donnees.md)).
+- Objets jetés : `Sauvegarde.au_sol`, dans la partie, écrite avec le sac. `objets_au_sol.gd` hérite de `butin_joueur.gd` pour le ramassage.
+- Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`. Un objet se note `epee`, `epee:rare` ou `epee:rare:25` (niveau 25). Pour donner un équipement au joueur : `Butin.creer_objet(joueur, id, rarete)`.
 - Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).
 
@@ -143,7 +156,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 **Objets 1.7b (3 StaticBody3D) — positions à ne pas toucher :**
 | Nœud | Position | Mesh offset Y | Collisions |
 |---|---|---|---|
-| Donjon (castle) | (105, 0, 0) | 0.25685 | socle 13,14 m, corps 12,2 m, 4 tourelles, perron, entrée, parties hautes en surplomb |
+| Donjon (castle) | (105, 0, 0) | 0.25685 | socle 13,14 m, corps 12,2 m, 4 tourelles, perron, entrée, parties hautes en surplomb ; percé et tourné au chargement sur la carte d'essai |
 | Tour_Guet (watchtower) | (70, 0, 16) | 0.25685 | 2 cylindres (rayons 4,3 et 4,77, centre à z −4,03), porche, entrée |
 | Puits (well) | (70, 0, -20) | 0.01796 | 2 cylindres (rayons 2,22 et 3,03), 2 montants |
 

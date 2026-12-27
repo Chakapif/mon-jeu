@@ -200,13 +200,46 @@ plutôt que de dépendre d'un `timeout` externe.
 de `data/essai/systemes.json`) ; ailleurs avec `godot --path . -- --terminal`
 (indépendant de `--debug`). Entrée ouvre la ligne sur une carte, Entrée envoie, Échap annule,
 flèche haut reprend la dernière ligne. `/aide` liste les commandes. `/print
-[texte]` envoie une capture du jeu (1280 px de large au plus).
+[texte]`, ou `/p`, envoie une capture du jeu (1280 px de large au plus) ; les
+fautes de frappe `-print`, `&print` et `/printq` marchent aussi.
+
+Le jeu est en pause tant que la ligne est ouverte (sauf si un menu l'y avait déjà
+mis) et repart dès qu'elle se ferme, avant d'exécuter la commande.
+
+F3 (action `capture`) prend l'image tout de suite, puis ouvre la ligne pour un
+commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule. Un autre
+système peut demander la même chose, avec ses propres informations sur la ligne :
+`get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})`.
+
+Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
+l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
+
+`/kill` tue la cible choisie ; sans cible, tous les ennemis à 30 m (`kill_rayon_m`
+dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,
+quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
+le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
+scène du sorcier ni en se relevant.
+
+### Les onglets
+
+« + » en ajoute un, la croix ferme celui qui est affiché, le double-clic le
+renomme, on les range à la souris et la barre défile à la molette. `Tab` et
+`Maj+Tab` passent de l'un à l'autre, et `Tab` complète une commande.
+
+L'onglet 1 est celui de l'assistant : toujours là, toujours premier. Lui seul
+écrit dans `du_joueur.jsonl`, affiche `reponses.jsonl` et exécute les commandes ;
+une capture s'y ouvre toujours. Une réponse reçue pendant qu'on est ailleurs y met
+une pastille. **Les autres onglets sont privés** : l'assistant ne les lit pas.
+
+Tout l'historique (500 messages par onglet) est dans `user://chat.json`, à part de
+la sauvegarde : la mort et « tout remettre à zéro » n'y touchent pas. Le journal de
+partie ne note pas les touches tapées pendant que le chat est ouvert.
 
 Dans `user://messages/` (rien n'est envoyé ailleurs) :
 - `du_joueur.jsonl` : une ligne par envoi (texte, carte, position, images par
   seconde, cible, version, résultat de la commande, chemin de l'image) ;
 - `reponses.jsonl` : lignes `{"texte": "..."}` affichées en jeu, jamais exécutées ;
-- `capture_*.png` : les 30 dernières images de `/print`.
+- `capture_*.png` : les 30 dernières images de `/print` et de F3.
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`

@@ -4,6 +4,8 @@
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,
+	"suivi_quetes": false,
+	"butin_a_niveau": false,
 	"clic_gauche_cible": false,
 	"tout_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": false,
@@ -17,10 +19,14 @@
 	"meteores_boss": false,
 	"vie_selon_niveau": false,
 	"cible_libre": false,
+	"deplacer_sorts": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
 	"barre_objets": false,
+	"ranger_sac": false,
 	"animations_vivantes": false,
 	"impact": false,
-	"chemins_ennemis": false
+	"chemins_ennemis": false,
+	"curseur": false,
+	"donjon_ouvert": false
 }
