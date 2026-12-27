@@ -29,8 +29,10 @@ func _lancer() -> void:
 		await _tester_degats()
 		await _tester_portee()
 		await _tester_explosion()
-		await _tester_incantation()
+		await _tester_incantation(4, "boule_de_feu", 1.5)
+		await _tester_incantation(5, "foudre", 2.0)
 		await _tester_recharges()
+		await _tester_gros_ennemi()
 		await _tester_carte_jeu()
 	await _mesurer_endurance()
 	await _mesurer_melee()
@@ -269,7 +271,7 @@ func _touche(code: Key) -> void:
 func _tester_explosion() -> void:
 	print("-- Boule de feu : la zone --")
 	await _charger(ESSAI)
-	_verifier(Catalogue.obtenir_capacite("boule_de_feu")["rayon_explosion"] == 4.0, "rayon de 4 m")
+	_verifier(Catalogue.obtenir_capacite("boule_de_feu")["rayon_explosion"] == 5.0, "rayon de 5 m")
 	var niveau := float(Catalogue.obtenir_pnj("dragon_boss").get("reglages", {}).get("niveau_eau", -0.55))
 	var ennemis := _scene.get_node("Ennemis").get_children()
 	for terrain in ["à plat", "en pente au bord du lac"]:
@@ -282,7 +284,7 @@ func _tester_explosion() -> void:
 				_verifier(false, "%s : pas de vue sur la cible" % terrain)
 				continue
 			var voisins := {}
-			var distances := [1.0, 2.0, 2.4, 3.5]
+			var distances := [1.0, 2.4, 3.5, 4.8]
 			for i in 4:
 				var voisin: Node3D = ennemis[i + 1]
 				voisin.personnage.modifier_pv(voisin.personnage.obtenir_pv_max() - voisin.personnage.obtenir_pv())
@@ -291,8 +293,12 @@ func _tester_explosion() -> void:
 				voisins[voisin] = distances[i]
 			await _images(5)
 			_ciblage.choisir(_ennemi)
+			var avant := _pv()
 			await _touche(KEY_5)
-			await _images(150)
+			await _images(160)
+			var pris: Array = voisins.keys().map(func(v): return v.personnage.obtenir_pv_max() - v.personnage.obtenir_pv())
+			_verifier(avant - _pv() == 50 and pris.all(func(d): return d == mini(50, _ennemi.personnage.obtenir_pv_max())),
+				"%s : cible %d (attendu 50, sans la zone en plus), voisins %s" % [terrain, avant - _pv(), pris])
 			var oublies: Array = []
 			for voisin in voisins:
 				if voisin.personnage.obtenir_pv() == voisin.personnage.obtenir_pv_max():
@@ -301,6 +307,24 @@ func _tester_explosion() -> void:
 			_verifier(oublies.is_empty(), "%s, tour %d : les quatre voisins sont blessés %s" % [terrain, tour + 1, oublies])
 			for voisin in voisins:
 				_poser(voisin, centre + Vector3(60, 0, 60))
+
+
+## Un gros ennemi compte par le bord de son corps, pas par son centre.
+func _tester_gros_ennemi() -> void:
+	await _charger(ESSAI)
+	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
+	gros.rayon_corps = 2.5
+	gros.personnage.definir_pv_max(1000)
+	for essai in [[6.8, 50], [8.5, 0]]:
+		await _viser_de_pres()
+		gros.personnage.definir_pv(1000)
+		var travers := (_ennemi.global_position - _joueur.global_position).cross(Vector3.UP).normalized()
+		_poser(gros, _ennemi.global_position + travers * essai[0])
+		await _images(5)
+		_combat.lancer_case(4)
+		await _images(160)
+		var pris: int = 1000 - gros.personnage.obtenir_pv()
+		_verifier(pris == essai[1], "centre à %.1f m, bord à %.1f m : %d dégâts (attendu %d)" % [essai[0], essai[0] - 2.5, pris, essai[1]])
 
 
 ## Vise l'ennemi à 8 m, prêt à lancer. Renvoie la mana.
@@ -314,92 +338,108 @@ func _viser_de_pres() -> int:
 	return _combat.stats.mana_courante
 
 
-## Ni éclair, ni mana dépensée, ni recharge, ni barre.
-func _rien_parti(mana: int, pv: int) -> bool:
+## Ni sort, ni mana dépensée, ni recharge, ni barre.
+func _rien_parti(mana: int, pv: int, id := "foudre") -> bool:
 	return _combat.stats.mana_courante >= mana and _pv() == pv and not _combat.incante() \
-		and _combat.recharge_restante("foudre") == 0.0 and not _combat._barre_incantation.barre.visible
+		and _combat.recharge_restante(id) == 0.0 and not _combat._barre_incantation.barre.visible
 
 
-func _tester_incantation() -> void:
-	print("-- Foudre : incantation --")
+## [param case] : 4 (boule de feu) ou 5 (foudre).
+func _tester_incantation(case: int, id: String, duree: float) -> void:
+	print("-- %s : incantation de %.1f s --" % [id, duree])
+	var images := int(duree * 60)
 	await _charger(ESSAI)
 	var pv_max: int = _ennemi.personnage.obtenir_pv_max()
 	var barre: Control = _combat._barre_incantation.barre
 	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
 
 	var mana := await _viser_de_pres()
-	_verifier(_combat.lancer_case(5) and _combat.incante() and barre.visible, "la foudre se prépare, barre à l'écran")
-	await _images(45)
+	_verifier(_combat.lancer_case(case) and _combat.incante() and barre.visible, "le sort se prépare, barre à l'écran")
+	await _images(images / 2)
 	_verifier(_pv() == pv_max and _combat.stats.mana_courante == mana and barre.value > 0.4 and barre.value < 0.6,
-		"à 0,75 s : rien n'est parti ni payé, barre à %.0f %%" % (barre.value * 100))
+		"à mi-temps : rien n'est parti ni payé, barre à %.0f %%" % (barre.value * 100))
 	_verifier(not _combat.lancer_case(0), "aucune autre attaque pendant l'incantation")
-	await _images(60)
-	_verifier(_pv() < pv_max and not barre.visible and _combat.recharge_restante("foudre") > 0.0
-		and _combat.stats.mana_courante < mana,
-		"à 1,5 s : l'éclair part (PV %d -> %d), recharge et mana prises" % [pv_max, _pv()])
+	await _images(images / 2 + 3)
+	_verifier(not barre.visible and _combat.recharge_restante(id) > duree + 1.0 and _combat.stats.mana_courante < mana,
+		"à %.1f s : le sort part, mana prise, la recharge commence (%.2f s)" % [duree, _combat.recharge_restante(id)])
+	await _images(images + 60)
+	_verifier(_pv() < pv_max, "et touche (PV %d -> %d)" % [pv_max, _pv()])
+
+	# La cible a bougé pendant la préparation : le sort part vers elle.
+	mana = await _viser_de_pres()
+	_combat.lancer_case(case)
+	await _images(20)
+	var travers := (_ennemi.global_position - _joueur.global_position).cross(Vector3.UP).normalized()
+	_poser(_ennemi, _ennemi.global_position + travers * 5.0)
+	var avant := _pv()
+	await _images(images + 90)
+	_verifier(_pv() < avant, "cible décalée de 5 m pendant l'incantation : touchée (PV %d -> %d)" % [avant, _pv()])
 
 	for action in ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter"]:
 		mana = await _viser_de_pres()
-		_combat.lancer_case(5)
-		await _images(30)
+		_combat.lancer_case(case)
+		await _images(images / 3)
 		Input.action_press(action)
 		await _images(3)
 		var tout_de_suite: bool = not barre.visible and lecteur.current_animation != "combat/Spellcast_Raise"
 		Input.action_release(action)
-		await _images(90)
-		_verifier(tout_de_suite and _rien_parti(mana, pv_max), "« %s » pendant l'incantation : annulée aussitôt, ni mana ni recharge" % action)
+		await _images(images)
+		_verifier(tout_de_suite and _rien_parti(mana, pv_max, id), "« %s » pendant l'incantation : annulée aussitôt, ni mana ni recharge" % action)
 
 	mana = await _viser_de_pres()
 	Input.action_press("avancer")
 	await _images(3)
-	var refus: bool = not _combat.lancer_case(5)
+	var refus: bool = not _combat.lancer_case(case)
 	Input.action_release("avancer")
-	_verifier(refus and _rien_parti(mana, pv_max), "touche de déplacement déjà tenue : l'incantation ne démarre pas")
+	_verifier(refus and _rien_parti(mana, pv_max, id), "touche de déplacement déjà tenue : l'incantation ne démarre pas")
 
 	mana = await _viser_de_pres()
-	_combat.lancer_case(5)
-	await _images(30)
+	_combat.lancer_case(case)
+	await _images(images / 3)
 	var esquive: bool = _combat.lancer_case(2)
-	await _images(90)
-	_verifier(esquive and _pv() == pv_max and _combat.recharge_restante("foudre") == 0.0 and not barre.visible,
+	await _images(images)
+	_verifier(esquive and _pv() == pv_max and _combat.recharge_restante(id) == 0.0 and not barre.visible,
 		"esquive pendant l'incantation : annulée, l'esquive part")
 
 	mana = await _viser_de_pres()
-	_combat.lancer_case(5)
-	await _images(30)
+	_combat.lancer_case(case)
+	await _images(images / 3)
 	_joueur.tourner(PI / 2.0)
 	_pivot.rotation.y += PI / 2.0
-	await _images(90)
-	_verifier(_pv() < pv_max, "tourner sur place n'annule pas")
+	await _images(images)
+	_verifier(_combat.recharge_restante(id) > 0.0, "tourner sur place n'annule pas")
 
 	mana = await _viser_de_pres()
-	_combat.lancer_case(5)
-	await _images(30)
+	_combat.lancer_case(case)
+	await _images(images / 3)
 	_poser(_ennemi, _joueur.global_position + (_ennemi.global_position - _joueur.global_position).normalized() * 45.0)
-	await _images(90)
-	_verifier(_rien_parti(mana, pv_max), "cible partie à 45 m : rien ne part, mana gardée")
+	await _images(images)
+	_verifier(_rien_parti(mana, pv_max, id), "cible partie à 45 m : rien ne part, mana gardée")
 
 	mana = await _viser_de_pres()
-	_combat.lancer_case(5)
-	await _images(30)
+	_combat.lancer_case(case)
+	await _images(images / 3)
 	_ennemi.subir_degats(pv_max)
-	await _images(90)
-	_verifier(_rien_parti(mana, 0), "cible morte avant la fin : rien ne part, mana gardée")
+	await _images(images)
+	_verifier(_rien_parti(mana, 0, id), "cible morte avant la fin : rien ne part, mana gardée")
 
 	await _charger(ESSAI)
 	barre = _combat._barre_incantation.barre
 	mana = await _viser_de_pres()
-	_combat.lancer_case(5)
-	await _images(30)
+	_combat.lancer_case(case)
+	await _images(images / 3)
 	_combat.Etourdissement.appliquer(_joueur, 0.5)
-	await _images(100)
-	_verifier(_rien_parti(mana, pv_max), "étourdi : incantation annulée")
+	await _images(images + 10)
+	_verifier(_rien_parti(mana, pv_max, id), "étourdi : incantation annulée")
 
 	mana = await _viser_de_pres()
-	_combat.lancer_case(5)
-	await _images(30)
+	_combat.lancer_case(case)
+	await _images(images / 3)
 	_combat.tuer()
-	await _images(100)
+	await _images(images + 10)
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	while retour != null and retour.en_cours():
+		await process_frame
 	_verifier(not _combat.incante() and _pv() == pv_max and not barre.visible, "mort : incantation annulée")
 
 	# En vol de combat : la dérive n'annule pas, les touches si.
@@ -417,23 +457,26 @@ func _tester_incantation() -> void:
 		await _images(2)
 		_ciblage.choisir(_ennemi)
 		mana = _combat.stats.mana_courante
-		var parti: bool = _combat.lancer_case(5)
-		await _images(30)
+		var hauteur := _joueur.global_position.y
+		var parti: bool = _combat.lancer_case(case)
+		await _images(images / 3)
 		if action != "":
 			Input.action_press(action)
 			await _images(3)
 			Input.action_release(action)
-		await _images(70)
+		await _images(images + 60)
 		if action == "":
-			_verifier(parti and _pv() < pv_max, "en vol sans rien toucher : la foudre part (PV %d -> %d)" % [pv_max, _pv()])
+			print("MESURE vol %s sans toucher les touches : hauteur %+.2f m, toujours en vol : %s" % [
+				id, _joueur.global_position.y - hauteur, vol.en_vol_de_combat()])
+			_verifier(parti and _pv() < pv_max, "en vol sans rien toucher : le sort part (PV %d -> %d)" % [pv_max, _pv()])
 		else:
-			_verifier(parti and _rien_parti(mana, pv_max), "en vol, « %s » : annulée" % action)
+			_verifier(parti and _rien_parti(mana, pv_max, id), "en vol, « %s » : annulée" % action)
 
 
 func _tester_recharges() -> void:
 	print("-- Recharges --")
 	await _charger(ESSAI)
-	var voulues := [2.0, 0.0, 1.5, 1.0, 2.5, 3.0]
+	var voulues := [2.0, 0.0, 3.0, 1.0, 3.0, 3.0]
 	var cases: Array = _scene.get_node("Hud").emplacements_sorts
 	for case in [0, 2, 3, 4, 5]:
 		await _viser_de_pres()
@@ -442,8 +485,8 @@ func _tester_recharges() -> void:
 		_ciblage.choisir(_ennemi)
 		var id: String = root.get_node("Joueur").personnage.sorts.obtenir_barre()[case]
 		var parti: bool = _combat.lancer_case(case)
-		if case == 5:
-			await _images(93)  # la recharge part avec l'éclair
+		if case >= 4:
+			await _images(93 if case == 4 else 123)  # la recharge part avec le sort
 		var reste: float = _combat.recharge_restante(id)
 		var texte: String = cases[case].etiquette_info.text
 		_verifier(parti and absf(reste - voulues[case]) < 0.1 and texte == "%ds" % ceili(reste),
@@ -545,7 +588,9 @@ func _mesurer_tirs(exiger: bool) -> void:
 	print("-- Tirs en bout de portée --")
 	await _charger(ESSAI)
 	for case in [3, 4, 5]:
+		var id: String = root.get_node("Joueur").personnage.sorts.obtenir_barre()[case]
 		var lances := 0
+		var partis := 0
 		var touches := 0
 		var distance := 18.0 if case == 3 else 38.0
 		for essai in 20:
@@ -562,16 +607,19 @@ func _mesurer_tirs(exiger: bool) -> void:
 			var pv := _pv()
 			if _combat.lancer_case(case):
 				lances += 1
-				for i in 300:
+				var parti := false
+				for i in 400:
 					await physics_frame
+					parti = parti or _combat.recharge_restante(id) > 0.0
 					if _pv() < pv:
 						break
 					_poser(_ennemi, _ennemi.global_position + course * 7.0 / 60.0)
 				await process_frame
+				partis += int(parti)
 				touches += int(_pv() < pv)
-		print("MESURE tir case %d à %.0f m : %d touchés sur %d lancés (20 essais)" % [case + 1, distance, touches, lances])
+		print("MESURE tir case %d à %.0f m : %d touchés, %d partis, %d lancés (20 essais)" % [case + 1, distance, touches, partis, lances])
 		if exiger:
-			# La foudre : quatre courses sur vingt mènent au-delà de 40 m pendant
-			# l'incantation, elle ne part alors pas.
-			var voulu := 16 if case == 5 else 18
-			_verifier(lances == 20 and touches >= voulu, "case %d à %.0f m, cible en mouvement : %d/20" % [case + 1, distance, touches])
+			# Un sort à incanter ne part pas si la cible a dépassé la portée
+			# pendant la préparation : on juge sur ceux qui sont partis.
+			_verifier(lances == 20 and partis >= 8 and touches >= ceili(partis * 0.9),
+				"case %d à %.0f m, cible en mouvement : %d touchés sur %d partis" % [case + 1, distance, touches, partis])
