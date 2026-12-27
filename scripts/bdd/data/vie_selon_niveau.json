@@ -1,5 +1,6 @@
 {
-	"_lisez_moi": "Vie des monstres selon ce que le joueur peut faire. part_reelle : mesurée sur Cethiel (1500 PV retirés en 66 s, pour 43 par seconde possibles). Dragon vert : trois vols à 70 % du maximum possible en vol (dragon_part_du_vol, sans part_reelle) ; les coups pendant les piqués sont un bonus qui rattrape les ratés. part_contact : part du temps à portée d'épée contre Cethiel (480 relevés de six parties : 0,26). part_contact_en_vol : en vol le dragon suit le joueur à portée d'épée. Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Vie des monstres selon ce que le joueur peut faire. part_reelle : mesurée sur Cethiel (1500 PV retirés en 66 s, pour 43 par seconde possibles). Dragon vert : trois vols à 70 % du maximum possible en vol (dragon_part_du_vol, sans part_reelle) ; les coups pendant les piqués sont un bonus qui rattrape les ratés. part_contact : part du temps à portée d'épée contre Cethiel (480 relevés de six parties : 0,26). part_contact_en_vol : en vol le dragon suit le joueur à portée d'épée. barre_de_reference : les sorts du joueur moyen, les mêmes pour tous, quoi que le joueur pose dans sa barre ou apprenne dans l'arbre. Valeurs provisoires : le game designer tranche.",
+	"barre_de_reference": ["coup_puissant", "lancer_poignards", "boule_de_feu", "foudre"],
 	"part_reelle": 0.53,
 	"part_contact": 0.26,
 	"part_contact_en_vol": 1.0,
