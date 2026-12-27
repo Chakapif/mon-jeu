@@ -6,6 +6,7 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -68,11 +69,14 @@ func obtenir_stats_vitales() -> Dictionary:
 	}
 
 ## Ce que valent le niveau et l'équipement réunis, tel que le combat le calcule :
-## un coup fait base × facteur_degats + bonus_degats.
+## un coup fait base × facteur_degats + bonus_degats. Avec la règle des dégâts,
+## l'arme est déjà dans le facteur.
 func obtenir_totaux() -> Dictionary:
 	var p: Personnage = _joueur.personnage
+	var regle := RegleDegats.active()
 	return {
-		"facteur_degats": p.facteur_de_degats(), "bonus_degats": p.bonus_de_degats(),
+		"facteur_degats": RegleDegats.facteur(p.facteur_de_degats(), p.bonus_de_degats()) if regle else p.facteur_de_degats(),
+		"bonus_degats": 0 if regle else p.bonus_de_degats(),
 		"armure": p.armure_portee(), "reduction": p.reduction_armure(),
 	}
 
@@ -165,8 +169,8 @@ func _detail_du_sort(id: String) -> String:
 	var lignes: Array = []
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]):
-			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_au_niveau(
-				int(capacite[champ[0]])) + _joueur.personnage.bonus_de_degats()])
+			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_de(
+				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats())])
 	return "\n".join(lignes)
 
 
