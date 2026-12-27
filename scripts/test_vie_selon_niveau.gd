@@ -57,28 +57,95 @@ func _initialize() -> void:
 			print("niveau %d, joueur à %d %%, %s : %d vols, environ %.0f min"
 					% [niveau, roundi(part * 100.0), cas[0], vols, vols * (120.0 + 105.0 + 30.0) / 60.0])
 			_verifier(vols >= 3, "niveau %d : jamais moins de trois vols" % niveau)
-	print("=== %d échec(s) ===" % _echecs)
-	quit(1 if _echecs > 0 else 0)
+	_tester_auto_comptee.call_deferred()
 
 
 # x : la barre ; y : l'auto-attaque au contact permanent, quand son système est
 # allumé sur la carte d'essai.
 func _possible(fiches: Array, duree: float, contact: float) -> Vector2:
-	var barre := fiches.filter(func(f): return f["id"] != VieSelonNiveau.AUTO)
 	var systemes: Dictionary = _lire("res://scripts/bdd/data/essai/systemes.json")
-	var auto := {}
+	var degats := 0.0
+	var intervalle := 1.0
 	if systemes.get(VieSelonNiveau.SYSTEME_AUTO, false):
-		for f in fiches:
-			if f["id"] == VieSelonNiveau.AUTO:
-				auto = f
+		var reglages: Dictionary = _lire("res://scripts/bdd/data/reglages.json")
+		degats = reglages["auto_attaque_degats"]
+		intervalle = reglages["auto_attaque_intervalle_s"]
 	var compte := {}
-	var total := VieSelonNiveau.enchainer(barre, duree, compte, contact * auto["degats"]
-			/ auto["delai_recharge"] if not auto.is_empty() else 0.0)
-	var seule := 0.0
-	if not auto.is_empty():
-		seule = VieSelonNiveau.auto_attaques(auto["degats"], auto["delai_recharge"],
-				duree - compte.get("incantation_s", 0.0))
-	return Vector2(total, seule)
+	var total := VieSelonNiveau.enchainer(fiches, duree, compte, contact * degats / intervalle)
+	return Vector2(total, VieSelonNiveau.auto_attaques(int(degats), intervalle,
+			duree - compte.get("incantation_s", 0.0)))
+
+
+# La vraie fonction, sur la carte d'essai : l'auto-attaque allumée doit changer
+# la vie calculée.
+func _tester_auto_comptee() -> void:
+	Catalogue.choisir_reglages("essai")
+	var scene: Node = load("res://scenes/essai.tscn").instantiate()
+	root.add_child(scene)
+	for i in 10:
+		await physics_frame
+	var joueur: Node = scene.get_node("Player")
+	var avec := VieSelonNiveau.vie_pour(joueur, 120.0)
+	Catalogue._systemes[VieSelonNiveau.SYSTEME_AUTO] = false
+	var sans := VieSelonNiveau.vie_pour(joueur, 120.0)
+	Catalogue._systemes[VieSelonNiveau.SYSTEME_AUTO] = true
+	_verifier(avec > sans, "l'auto-attaque allumée compte : %d PV contre %d sans elle" % [avec, sans])
+	var perso: Personnage = root.get_node("Joueur").personnage
+	for niveau in NIVEAUX:
+		perso.gagner_niveaux(niveau - perso.obtenir_niveau())
+		var pv := VieSelonNiveau.vie_pour(joueur, 120.0)
+		var duree := _combattre(joueur, pv)
+		_verifier(duree >= 110.0 and duree <= 130.0,
+				"niveau %d : combat simulé, Cethiel (%d PV) tombe en %.0f s" % [niveau, pv, duree])
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+# Secondes pour retirer « pv », pas à pas : la barre enchaînée (la capacité
+# prête qui rend le plus par seconde de geste), à "part_reelle" de ses dégâts ;
+# l'auto-attaque à son rythme, au contact "part_contact" de chaque tranche de
+# 10 s, et jamais pendant une incantation.
+func _combattre(joueur: Node, pv: int) -> float:
+	var perso: Personnage = root.get_node("Joueur").personnage
+	var bonus: int = joueur.get_node("CombatJoueur").bonus_degats
+	var part := VieSelonNiveau.reglage("part_reelle")
+	var contact := VieSelonNiveau.reglage("part_contact")
+	var coup := perso.degats_au_niveau(int(Catalogue.reglage("auto_attaque_degats"))) + bonus
+	var intervalle := Catalogue.reglage("auto_attaque_intervalle_s")
+	var reste := float(pv)
+	var temps := 0.0
+	var geste := 0.0       # fin du geste en cours
+	var incante := 0.0     # fin de l'incantation en cours
+	var au_contact := 0.0  # temps passé au contact depuis le dernier coup
+	var pret := {}
+	const PAS := 0.05
+	while reste > 0.0 and temps < 600.0:
+		if temps >= geste - 0.001:
+			var choix := {}
+			var meilleur := 0.0
+			for id in perso.sorts.obtenir_barre():
+				var fiche := Catalogue.obtenir_capacite(id)
+				if not fiche.has("degats") or pret.get(id, 0.0) > temps + 0.001:
+					continue
+				var long := maxf(float(fiche.get("duree_action", 0.0))
+						+ float(fiche.get("incantation_s", 0.0)), 0.1)
+				var gain := (perso.degats_au_niveau(int(fiche["degats"])) + bonus) / long
+				if gain > meilleur:
+					meilleur = gain
+					choix = fiche
+			if not choix.is_empty():
+				var cast := float(choix.get("incantation_s", 0.0))
+				incante = temps + cast
+				geste = temps + maxf(float(choix.get("duree_action", 0.0)) + cast, 0.1)
+				pret[choix["id"]] = incante + float(choix.get("delai_recharge", 0.0))
+				reste -= part * (perso.degats_au_niveau(int(choix["degats"])) + bonus)
+		if temps >= incante - 0.001 and fmod(temps, 10.0) < 10.0 * contact:
+			au_contact += PAS
+			if au_contact >= intervalle - 0.001:
+				au_contact = 0.0
+				reste -= coup
+		temps += PAS
+	return temps
 
 
 # Vols jusqu'à la mort : avant chacun, « piques » coups au sol de « coup » dégâts.

@@ -13,13 +13,12 @@ extends RefCounted
 ## sans faute, mesurée dans les journaux (bdd/data/vie_selon_niveau.json). Les
 ## explosions et la mana ne comptent pas.
 ##
-## L'auto-attaque du joueur (capacité « auto_attaque », quand son système est
-## allumé) part toute seule : on ne lui applique pas « part_reelle » mais la part
+## L'auto-attaque du joueur (réglages "auto_attaque_degats" et
+## "auto_attaque_intervalle_s", quand son système est allumé) part toute seule : on ne lui applique pas « part_reelle » mais la part
 ## du temps où le joueur est au contact ("part_contact", elle aussi mesurée).
 ## Elle s'arrête pendant les incantations.
 
 const CHEMIN := "res://scripts/bdd/data/vie_selon_niveau.json"
-const AUTO := "auto_attaque"
 const SYSTEME_AUTO := "auto_attaque_joueur"
 
 
@@ -52,18 +51,16 @@ static func possible(joueur: Node, duree: float, contact: float) -> Vector2:
 	var fiches: Array = []
 	for id in personnage.sorts.obtenir_barre():
 		var fiche: Dictionary = Catalogue.obtenir_capacite(id)
-		if id == AUTO or not fiche.has("degats"):
+		if not fiche.has("degats"):
 			continue
 		var copie := fiche.duplicate()
 		copie["degats"] = _degats(personnage, combat, int(fiche["degats"]))
 		fiches.append(copie)
-	var auto: Dictionary = {}
-	if Catalogue.systeme_actif(SYSTEME_AUTO):
-		auto = Catalogue.obtenir_capacite(AUTO)
 	var degats := 0
-	var intervalle := float(auto.get("delai_recharge", 0.0))
-	if auto.has("degats") and intervalle > 0.0:
-		degats = _degats(personnage, combat, int(auto["degats"]))
+	var intervalle := 0.0
+	if Catalogue.systeme_actif(SYSTEME_AUTO):
+		intervalle = Catalogue.reglage("auto_attaque_intervalle_s")
+		degats = _degats(personnage, combat, int(Catalogue.reglage("auto_attaque_degats")))
 	var compte := {}
 	var barre := enchainer(fiches, duree, compte,
 			contact * degats / intervalle if degats > 0 else 0.0)
