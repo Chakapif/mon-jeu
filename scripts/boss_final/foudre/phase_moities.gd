@@ -39,6 +39,8 @@ func commencer(rappel: bool) -> void:
 		var moitie := Elementaire.new(couleur, 1)
 		add_child(moitie)
 		moitie.placer(centre)
+		for joueur: Node3D in p.joueurs:
+			moitie.add_collision_exception_with(joueur)
 		moities.append(moitie)
 	_corde = ImmediateMesh.new()
 	_matiere_corde = Formes.lumineuse(Color(Formes.couleur("case"), 0.9))

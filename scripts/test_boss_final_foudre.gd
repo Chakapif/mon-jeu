@@ -480,6 +480,9 @@ func _tester_plongeon() -> void:
 	_verifier(ouvert[0] == 1, "paré, il se vide dans le sol : l'examen s'ouvre")
 	_verifier(_p.elementaire.touchable and absf(_p.elementaire.global_position.y - LIEU.y) < 0.1, "à terre et touchable")
 	_verifier(_aimant().couleur != couleur, "cette parade change aussi la charge")
+	await _secondes(1.0)
+	_verifier(_joueur.is_on_floor() and _joueur.global_position.y > LIEU.y - 0.1,
+		"il tombe à côté du joueur, sans l'enfoncer dans le sol")
 
 	# Une boule parée juste avant : le bouclier a le temps de revenir.
 	await _preparer()
@@ -944,7 +947,14 @@ func _tester_combat() -> void:
 	_joue = 0.0
 	var vaincu := [false]
 	_p.miniboss_vaincu.connect(func() -> void: vaincu[0] = true)
-	_p.phase_commencee.connect(func(rang: int, rappel: bool) -> void: etapes.append("%s%d à %.0f s" % ["encore " if rappel else "", rang, _joue]))
+	_p.phase_commencee.connect(func(rang: int, rappel: bool) -> void:
+		_etape = 0
+		etapes.append("%s%d à %.0f s" % ["encore " if rappel else "", rang, _joue]))
+	_p.examen_ouvert.connect(func(rang: int) -> void: etapes.append("examen %d à %.0f s" % [rang, _joue]))
+	# Une grosse erreur ramène au début du morceau : le pilote aussi recommence.
+	_p.punitions.commencee.connect(func(_j: Node3D, _e: String, _err: String, majeure: bool) -> void:
+		if majeure:
+			_etape = 0)
 	var derniere := -INF
 	var rang := -1
 	var mana_min := INF
@@ -981,7 +991,7 @@ func _parer_le_plongeon(derniere: float) -> float:
 	return derniere
 
 
-# Au contact, les gros sorts d'abord.
+# Au contact, ce qui rend le plus par seconde d'abord, comme dans examen_degats.gd.
 func _un_pas_d_examen() -> void:
 	_relacher_le_saut()
 	_tenir("pas_droite", false)
@@ -998,6 +1008,6 @@ func _un_pas_d_examen() -> void:
 	_joueur.cap = atan2(vers.x, vers.z)
 	if _combat.en_action():
 		return
-	for sort: String in ["foudre", "boule_de_feu", "coup_puissant", "lancer_poignards"]:
+	for sort: String in ["coup_puissant", "lancer_poignards", "foudre"]:
 		if _combat.lancer(sort):
 			return

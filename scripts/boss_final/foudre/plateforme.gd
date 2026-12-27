@@ -32,6 +32,7 @@ const PHASES := [
 const ESPRITS_DU_CIRCUIT := ["air", "eau", "feu", "terre"]
 const HAUTEUR_D_ENTREE := 9.0
 const PLACE_LIBRE := 5.5
+const A_COTE := 2.2
 
 var arene: Node3D
 var attaques: Node3D
@@ -96,6 +97,9 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		aimant.repousse.connect(func(_pole: Node3D) -> void: punir(joueur, "air", "meme_couleur"))
 		add_child(aimant)
 		aimants[joueur] = aimant
+		# De l'énergie : on passe au travers. Solide, il tombe sur le joueur et
+		# l'enfonce dans le sol.
+		elementaire.add_collision_exception_with(joueur)
 	# Sa vie, c'est trois examens réussis tout juste : la barre dit où on en est.
 	elementaire.personnage.definir_pv_max(ceili(3.0 * ExamenDegats.seuil_pour(self, float(_r["examen_s"]))))
 	elementaire.personnage.restaurer_tout()
@@ -154,7 +158,7 @@ func _sur_phase_finie() -> void:
 			point = phase.point_du_choc
 		3:
 			point = phase.borne.move_toward(arene.morceaux[0].global_position, 4.0)
-	point = _loin_des_socles(point)
+	point = _ou_tomber(point)
 	if rang < 3:  # le circuit, lui, reste jusqu'à la fin
 		phase.queue_free()
 		phase = null
@@ -165,9 +169,15 @@ func _sur_phase_finie() -> void:
 	examen_ouvert.emit(rang)
 
 
-# Au sol, et jamais dans un socle : il faut pouvoir l'approcher.
-func _loin_des_socles(point: Vector3) -> Vector3:
+# Au sol, à côté du joueur et jamais dans un socle : il faut pouvoir l'approcher.
+func _ou_tomber(point: Vector3) -> Vector3:
 	point.y = arene.global_position.y
+	var proche := le_plus_proche(point)
+	if proche != null and Formes.a_plat(proche.global_position, point) < A_COTE:
+		var loin := Vector3(point.x - proche.global_position.x, 0.0, point.z - proche.global_position.z)
+		if loin.length() < 0.1:
+			loin = arene.global_position - point + Vector3(0.1, 0.0, 0.1)
+		point += loin.normalized() * A_COTE
 	for pylone: Node3D in pylones:
 		if Formes.a_plat(point, pylone.global_position) < PLACE_LIBRE:
 			var pied := Vector3(pylone.global_position.x, point.y, pylone.global_position.z)
