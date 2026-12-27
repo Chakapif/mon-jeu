@@ -327,6 +327,7 @@ func oublier_joueur() -> void:
 func _mourir() -> void:
 	_annuler_attaque()
 	_barre.visible = false
+	_journal("mort")
 	super()
 
 
@@ -430,8 +431,10 @@ func _combattre(delta: float, distance: float) -> void:
 				_cracher()
 		Phase.SOUFFLE:
 			if dans_le_souffle(_joueur.global_position) and _feu_passe():
-				_tuer_le_joueur()
+				if _tuer_le_joueur():
+					_noter_attaque("souffle", true)
 			elif temps <= 0.0:
+				_noter_attaque("souffle", false)
 				_pause()
 		Phase.BALANCE:
 			if temps > float(reglages["charge"]["verrou_avant"]):
@@ -471,8 +474,11 @@ func _frapper_le_sol() -> void:
 	var rayon: float = reglages["pied"]["rayon"]
 	Effets.poussiere(self, _contour(0.0), _contour(rayon))
 	_son("pied")
-	if dans_le_coup_de_pied(_joueur.global_position):
+	var touche := dans_le_coup_de_pied(_joueur.global_position)
+	_noter_attaque("coup de pied", touche)
+	if touche:
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
+		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
 	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.
 	var souffle: Dictionary = reglages["souffle"]
 	_entrer(Phase.RECUL, souffle["annonce"])
@@ -577,7 +583,8 @@ func _foncer(delta: float) -> void:
 		Vector2(global_position.x, global_position.z) + devant * float(reglages["corps_avant"]))
 	if proche.distance_to(ici) <= rayon_corps + float(charge["marge_contact"]) \
 			and absf(_joueur.global_position.y - global_position.y) < hauteur_visee:
-		_tuer_le_joueur()
+		if _tuer_le_joueur():
+			_noter_attaque("charge", true)
 		return
 	# Un mur, un arbre, un rocher : il n'avance presque plus.
 	if _parcouru >= float(charge["distance"]) or avance < allure * delta * 0.4:
@@ -585,16 +592,19 @@ func _foncer(delta: float) -> void:
 
 
 func _finir_charge() -> void:
+	_noter_attaque("charge", false)
 	_annuler_attaque()
 	_entrer(Phase.ESSOUFFLE, reglages["charge"]["essoufflement"])
 	_geste("essouffle")
 
 
 # Quels que soient le niveau et l'armure.
-func _tuer_le_joueur() -> void:
+func _tuer_le_joueur() -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
-	if combat != null and combat.est_vivant():
-		combat.tuer()  # la mort appelle oublier_joueur()
+	if combat == null or not combat.est_vivant():
+		return false
+	combat.tuer()  # la mort appelle oublier_joueur()
+	return true
 
 
 func _son(cle: String) -> void:
@@ -602,6 +612,21 @@ func _son(cle: String) -> void:
 	var evenement: String = reglages["sons"].get(cle, "")
 	if sons != null and evenement != "":
 		sons.jouer(evenement, global_position + Vector3.UP * 2.0)
+
+
+# --- Journal de partie ----------------------------------------------------------
+
+# Rien à l'écran : type, position du boss, joueur touché ou non.
+func _journal(message: String) -> void:
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null and debug.module("log") != null:
+		debug.module("log").info("combat", "Boss %s : %s, en (%.1f, %.1f, %.1f)" % [
+			personnage.obtenir_nom(), message,
+			global_position.x, global_position.y, global_position.z])
+
+
+func _noter_attaque(type: String, touche: bool) -> void:
+	_journal("%s, joueur %s" % [type, "touché" if touche else "manqué"])
 
 
 # --- Récompense -----------------------------------------------------------------
