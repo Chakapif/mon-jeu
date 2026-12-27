@@ -1,7 +1,7 @@
 {
 	"_note": "PROVISOIRE : a regler par le game designer (issues #9, #10, #12).",
 	"cases_sac": 24,
-	"fournis": {"armes_a_distance": ["arbalete", "arc"], "longue_vue": ["longue_vue"]},
+	"fournis": {"armes_a_distance": ["arbalete", "arc"], "bois": ["hache_bucheron"], "longue_vue": ["longue_vue"]},
 	"cuivre_par_argent": 100,
 	"argent_par_or": 100,
 	"portee_fouille": 6.0,

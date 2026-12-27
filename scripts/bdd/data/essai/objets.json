@@ -17,5 +17,8 @@
 	{ "id": "dague", "degats": 10 },
 	{ "id": "baton", "degats": 10 },
 	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
-	{ "id": "bouclier_rond", "armure": 7 }
+	{ "id": "bouclier_rond", "armure": 38 },
+	{ "id": "ecu", "armure": 38 },
+	{ "id": "casque", "armure": 20 },
+	{ "id": "cuirasse", "armure": 30 }
 ]

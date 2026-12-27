@@ -1,5 +1,6 @@
 extends SceneTree
-## Tests headless : sur la carte d'essai, la mort coûte les niveaux et l'équipement.
+## Tests headless : la mort qui coûte les niveaux et l'équipement, sans recharger
+## la carte (deux interrupteurs éteints partout, à allumer dans F1).
 ##   godot --headless --path . --script res://scripts/test_niveaux_a_la_mort.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -63,6 +64,10 @@ func _lancer() -> void:
 		print("\n-- Carte %s --" % carte)
 		joueur.reinitialiser()
 		await _ouvrir(carte)
+		if carte == "essai":
+			Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+			Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
+			Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 		var p = joueur.personnage
 		var neuf := [p.obtenir_niveau(), p.obtenir_pv_max(), p.obtenir_mana_max()]
 		var combat: Node = current_scene.get_node("Player/CombatJoueur")
