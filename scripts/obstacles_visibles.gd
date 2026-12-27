@@ -5,7 +5,8 @@ extends RefCounted
 ## Appliqué au chargement aux cartes où le réglage « obstacles_visibles » vaut
 ## plus que 0, sans toucher aux scènes du décor :
 ##  - la collision d'un tronc prend le rayon du tronc affiché ;
-##  - un objet de moins de HAUTEUR_FRANCHIE ne bloque plus : on passe dessus.
+##  - un objet de moins de HAUTEUR_FRANCHIE ne bloque plus : on passe dessus ;
+##  - le héros glisse le long d'un obstacle au lieu de s'y figer.
 
 const HAUTEUR_FRANCHIE := 0.6
 ## Hauteur à laquelle on mesure un tronc, dans le repère du modèle.
@@ -14,6 +15,9 @@ const DECORS := ["Decors", "DecorsForest"]
 
 
 static func ajuster(carte: Node) -> void:
+	# Godot, par défaut, fige un corps au sol qui bute de biais sur une arête ou
+	# une pente raide : le héros restait cloué sur le terrain nu. Il glisse.
+	carte.get_node("Player").floor_block_on_wall = false
 	var troncs := {}  # maillage -> forme
 	for nom: String in DECORS:
 		for corps in carte.get_node(nom).get_children():

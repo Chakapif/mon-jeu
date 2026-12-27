@@ -9,7 +9,7 @@ const Obstacles := preload("res://scripts/obstacles_visibles.gd")
 const LAC := Vector2(100, -105)
 const ESCALIER := Vector2(60, -104)
 const PAS := 8.0
-const MARCHEURS := 128
+const MARCHEURS := 512
 const IMAGES := 72          # une course : 1,2 s
 const FENETRE := 18         # 0,3 s
 const VITESSE := 10.0
@@ -39,6 +39,7 @@ func _lancer() -> void:
 		for collision: CollisionShape3D in origines:
 			collision.shape = origines[collision][0]
 			collision.disabled = origines[collision][1]
+		_joueur.floor_block_on_wall = true
 	_mesurer_les_troncs()
 	await _preparer_le_terrain_de_course()
 	var combat: Array[Vector2] = []
@@ -89,7 +90,7 @@ func _mesurer_les_troncs() -> void:
 
 ## Ni ennemis ni scène : les îles (et leur escalier) sont mises en place.
 func _preparer_le_terrain_de_course() -> void:
-	_scene.get_node("EvenementManche").process_mode = Node.PROCESS_MODE_DISABLED
+	_scene.find_child("EvenementManche", true, false).process_mode = Node.PROCESS_MODE_DISABLED
 	for nom in ["Ennemis", "BulleEnnemis"]:
 		_scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
 		for corps: CollisionObject3D in _scene.get_node(nom).find_children("*", "CharacterBody3D", true, false):
@@ -112,6 +113,7 @@ func _preparer_le_terrain_de_course() -> void:
 		corps.collision_mask = _joueur.collision_mask
 		corps.floor_snap_length = _joueur.floor_snap_length
 		corps.floor_max_angle = _joueur.floor_max_angle
+		corps.floor_block_on_wall = _joueur.floor_block_on_wall
 		var collision := CollisionShape3D.new()
 		collision.shape = forme
 		collision.position.y = 0.85
@@ -198,7 +200,11 @@ func _contre(m: CharacterBody3D) -> String:
 		var c := m.get_slide_collision(i)
 		if c.get_normal().y < 0.7:
 			return str(_scene.get_path_to(c.get_collider()))
-	return "?"
+	var tous := []
+	for i in m.get_slide_collision_count():
+		var c := m.get_slide_collision(i)
+		tous.append("%s normale %s" % [_scene.get_path_to(c.get_collider()), c.get_normal().snappedf(0.01)])
+	return "au_sol=%s vitesse=%s %s" % [m.is_on_floor(), m.velocity.snappedf(0.1), tous]
 
 
 func _cause(m: CharacterBody3D, d: Vector3) -> String:
