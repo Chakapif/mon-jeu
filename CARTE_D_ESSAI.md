@@ -17,6 +17,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Cibler au clic gauche | jouable |
+| Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
 | Dragon vert toujours ciblable | jouable |
@@ -35,6 +36,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Rachat chez les marchands | jouable |
+| Ranger son sac | jouable |
 | Squelettes et joueur perché | en préparation |
 | Terminal de test | jouable |
 | Vagues de squelettes | jouable |
@@ -205,6 +207,20 @@ Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâc
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
 - **Pour le mettre dans le jeu** : Mettre "clic_gauche_cible": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Coffre personnel
+
+**État** : jouable (suivi : [#244](https://github.com/Chakapif/mon-jeu/issues/244))
+
+Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
+
+- **Où** : Dans la cour du château, devant le donjon.
+- **Comment l'essayer** : S'approcher, puis F. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
+- **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre de cases | 100 | 100 | `scripts/bdd/data/reglages.json` |
 
 ## Coffres
 
@@ -476,6 +492,16 @@ La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Objets gardés | 12 | 12 | `scripts/bdd/data/marchand.json` |
+
+## Ranger son sac
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un autre objet (ils s'échangent) ou sur la même potion (la pile se remplit jusqu'à 20). Chacun garde sa place, même après avoir quitté le jeu.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le sac (B), puis glisser un objet sur une autre case.
+- **Pour le mettre dans le jeu** : Mettre "ranger_sac": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Squelettes et joueur perché
 

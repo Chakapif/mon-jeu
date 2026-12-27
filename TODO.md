@@ -40,6 +40,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ?
 - [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
+- [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#244)
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
