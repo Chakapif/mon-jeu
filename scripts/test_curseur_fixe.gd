@@ -9,6 +9,7 @@ extends SceneTree
 ## camera_rig.gd et fait ce que fait Windows. Le vrai curseur reste à voir à
 ## l'écran.
 
+const Butin := preload("res://scripts/butin.gd")
 const DROIT := MOUSE_BUTTON_RIGHT
 const GAUCHE := MOUSE_BUTTON_LEFT
 const PLAINE := Vector3(30, 0, -20)
@@ -73,13 +74,15 @@ func _tester_clics_qui_tremblent() -> void:
 		_verifier_clic(_ciblage.cible_actuelle() == _ennemi, "clic gauche sur un ennemi : cible prise")
 
 	var sac: Inventaire = root.get_node("Joueur").inventaire
-	var avant := sac.compter("epee:rare")
 	_ennemi.global_position = _joueur.global_position + Vector3(-1.0, 0.0, -1.8)
 	_ennemi.subir_degats(1000000)
 	_ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	await _images(10)
+	# Sur la carte d'essai, l'épée est au niveau du joueur, que cette mort vient de monter.
+	var epee: String = Butin.creer_objet(root.get_node("Joueur"), "epee", "rare")
+	var avant := sac.compter(epee)
 	_clic(DROIT, _a_l_ecran(_ennemi.global_position + Vector3.UP * 0.4), TREMBLE)
-	_verifier_clic(sac.compter("epee:rare") == avant + 1, "clic droit sur un corps : fouillé")
+	_verifier_clic(sac.compter(epee) == avant + 1, "clic droit sur un corps : fouillé")
 
 	var bucheron := _scene.get_node_or_null("Bucheron")
 	if bucheron != null and Catalogue.systeme_actif("bois"):
