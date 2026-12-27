@@ -19,6 +19,7 @@ extends CanvasLayer
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CommandeKill := preload("res://scripts/commande_kill.gd")
+const Immortel := preload("res://scripts/immortel.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
 const ONGLET_ASSISTANT := 0
@@ -92,6 +93,8 @@ func _ready() -> void:
 	Commandes.ajouter("p", "comme /print", Callable())
 	Commandes.ajouter("kill", "tue la cible, sinon tous les ennemis autour (carte d'essai)",
 		func(_arguments): return CommandeKill.executer(get_tree()))
+	Commandes.ajouter("immortel", "ta vie s'arrête à 1, pour essayer un boss (carte d'essai)",
+		func(_arguments): return Immortel.executer(get_tree()))
 	Commandes.ajouter("aide", "liste les commandes", func(_arguments): return "\n".join(Commandes.lister()))
 
 
