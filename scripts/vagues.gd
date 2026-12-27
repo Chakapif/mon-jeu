@@ -273,9 +273,6 @@ func _ramener_les_perdus() -> void:
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:
-		if ennemi.route != null and ennemi.route.renonce():
-			ennemi.set_meta("cache", 0.0)
-			continue  # aucune route ne mène au joueur : pareil, il attend à l'écart
 		var vue := PhysicsRayQueryParameters3D.create(_joueur.global_position + HAUT,
 			ennemi.global_position + HAUT, 1, [_joueur.get_rid(), ennemi.get_rid()])
 		var cache: float = 0.0 if espace.intersect_ray(vue).is_empty() \
@@ -285,7 +282,6 @@ func _ramener_les_perdus() -> void:
 			var lieu = _lieu_libre(true)
 			if lieu != null:
 				ennemi.global_position = lieu
-				ennemi.poste = lieu
 				ennemi.reset_physics_interpolation()
 				cache = 0.0
 		ennemi.set_meta("cache", cache)
