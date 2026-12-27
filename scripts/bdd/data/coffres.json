@@ -3,6 +3,18 @@
 	"remplissage_s": 600,
 	"lingot_facteur": 4,
 	"armes_legendaires": ["epee", "hache", "dague"],
+	"equipements": [
+		{"objet": "epee", "poids": 1},
+		{"objet": "hache", "poids": 1},
+		{"objet": "dague", "poids": 1},
+		{"objet": "baton", "poids": 1},
+		{"objet": "arc", "poids": 1},
+		{"objet": "arbalete", "poids": 1},
+		{"objet": "bouclier_rond", "poids": 1},
+		{"objet": "ecu", "poids": 1},
+		{"objet": "casque", "poids": 2},
+		{"objet": "cuirasse", "poids": 2}
+	],
 	"contenu": [
 		{"categorie": "legendaire", "poids": 2},
 		{"categorie": "lingot", "poids": 28},

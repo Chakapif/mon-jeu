@@ -8,6 +8,7 @@
 	"fins_rotation_clavier": 3.14,
 	"fins_accroche_sol": 0.3,
 	"fins_mur_bloquant_deg": 0.0,
+	"souris_seuil_rotation_px": 6.0,
 	"vie_par_seconde": 5.0,
 	"mana_par_seconde": 5.0,
 	"vent_vol": 0.0,

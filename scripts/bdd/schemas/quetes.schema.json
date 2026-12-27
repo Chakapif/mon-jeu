@@ -50,6 +50,29 @@
     "properties": {
      "niveaux": {
       "type": "integer"
+     },
+     "choix": {
+      "type": "object",
+      "properties": {
+       "phrase": {
+        "type": "string"
+       },
+       "rarete": {
+        "type": "string"
+       },
+       "objets": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "phrase",
+       "rarete",
+       "objets"
+      ]
      }
     },
     "additionalProperties": false
