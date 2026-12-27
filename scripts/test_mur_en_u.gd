@@ -53,6 +53,7 @@ func _lancer() -> void:
 	await _marcheurs()
 	await _contre_le_boss()
 	await _pose_au_sol()
+	await _flaque()
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
 
@@ -341,14 +342,84 @@ func _pose_au_sol() -> void:
 			"posé %.1f s après le piqué, touchable %.1f s" % [au_sol, touchable])
 
 
+## Les flammes du piqué : allumées au décollage, mortelles 1 s après, 8 s.
+func _flaque() -> void:
+	for cas in ["sort", "reste"]:
+		await _repartir(_sol(10.0, -60.0))
+		_a.suspendu = false
+		_a.attente = 100000.0
+		_a._prevus.clear()
+		_a._rejoint = {}
+		_a.lancer_pique()
+		_invulnerable(true)
+		while _a.phase != 3:
+			_pas(PAS)
+		_invulnerable(false)
+		var centre: Vector3 = _a.zone_centre
+		var ici: Vector3 = _sol(centre.x + 2.0, centre.z)
+		_joueur.global_position = ici
+		_a._ancienne_position = ici
+		var brule_au_sol := false
+		while _a.phase == 3:     # il frappe, posé
+			brule_au_sol = brule_au_sol or _a.flaques.any(func(f): return not f.libre())
+			_pas(PAS)
+		var depuis := 0.0
+		while depuis < 3.0 and _pv() > 0:
+			if cas == "sort" and depuis >= 0.2:
+				ici = _sol(ici.x + 10.0 * PAS, ici.z) if ici.x - centre.x < 9.0 else ici
+				_joueur.global_position = ici
+			_pas(PAS)
+			depuis += PAS
+		if cas == "sort":
+			_verifier(not brule_au_sol and _pv() > 0, "il frappe jusqu'au décollage puis sort : il survit")
+		else:
+			_verifier(_pv() <= 0 and depuis > 0.8 and depuis < 1.6, "resté dedans : brûlé %.1f s après le décollage" % depuis)
+	# Durée et portée, et le coût d'une image avec deux murs et une flaque.
+	await _repartir(_sol(10.0, -60.0))
+	_invulnerable(true)
+	_a.suspendu = false
+	_a.attente = 100000.0
+	_a.zone_centre = _sol(10.0, -60.0)
+	_a._allumer_la_flaque()
+	var flaque: Node = _a.flaques.filter(func(f): return not f.libre())[0]
+	var loin := 0.0
+	for p: Vector3 in flaque._bords:
+		loin = maxf(loin, _a._a_plat(p - _a.zone_centre).length())
+	_a.lancer_mur()
+	_pas(1.0)
+	_a.lancer_mur()
+	var flammes := 0
+	var pire := 0
+	var vie := 1.0
+	while not flaque.libre() and vie < 12.0:
+		var avant := Time.get_ticks_usec()
+		_a._physics_process(PAS)
+		pire = maxi(pire, Time.get_ticks_usec() - avant)
+		var n := 0
+		for arc in _a.arcs + _a.flaques:
+			n += arc.points.size() * 2
+		flammes = maxi(flammes, n)
+		vie += PAS
+	_invulnerable(false)
+	_verifier(loin <= 6.01 and loin > 5.4 and vie > 7.9 and vie < 9.0, "flaque de %.1f m, éteinte après %.1f s" % [loin, vie])
+	print("INFO  au plus %d flammes à la fois, image la plus lente %.1f ms" % [flammes, pire / 1000.0])
+
+
+func _pv() -> int:
+	return _joueur.get_node("StatsVitales").pv_courants
+
+
 func _issue(depuis: Vector3) -> bool:
+	# Debout dans une flaque, il serait déjà brûlé : elle ne compte pas ici.
+	var feux: Array = _a.arcs + _a.flaques.filter(func(f): return f.libre() \
+			or f.points.size() > 0 and _a._a_plat(f._bords[0] - depuis).length() > 6.5)
 	for k in 72:
 		var sens := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 72.0)
 		var avant := depuis
 		var libre := true
 		for i in range(1, 26):
 			var ici := depuis + sens * float(i)
-			for arc in _a.arcs:
+			for arc in feux:
 				if arc.touche(avant, ici, _a._horloge + i * 0.1, 0.0, 0.0, 100.0):
 					libre = false
 			avant = ici

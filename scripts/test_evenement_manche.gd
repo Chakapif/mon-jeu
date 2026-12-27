@@ -223,7 +223,9 @@ func _tout() -> void:
 	_verifier(carte.get_node("Boss").visible, "le boss est invoqué")
 	_verifier(not personnage.invulnerable, "de nouveau mortel")
 	_verifier("pied_escalier_iles" in attaques.journal, "murs vers l'escalier")
-	_verifier(ev.find_children("*", "OmniLight3D", true, false).is_empty(), "portail et sorcier partis")
+	# Il repart pendant le rugissement et finit à la même seconde : un peu de marge.
+	_verifier(await _attendre(func(): return ev.find_children("*", "OmniLight3D", true, false).is_empty(), 60),
+		"portail et sorcier partis")
 	_verifier(carte.get_node("Sun").light_energy < 1.0, "le ciel reste sombre")
 
 	# Quitter et reprendre.
