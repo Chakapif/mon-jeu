@@ -51,6 +51,9 @@ const Butin := preload("res://scripts/butin.gd")
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
+# Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
+const ECART_VOISINS := 1.0
+
 # Même règle que le joueur (player.gd) : course et recul sont à leur cadence
 # normale à ces vitesses (m/s), accélèrent au-delà, sans dépasser CADENCE_MAX.
 const ALLURE_COURSE := 3.5
@@ -82,6 +85,7 @@ const TAILLE_SIGNE_PROCHE := 104
 static var tirage := RandomNumberGenerator.new()
 
 var etat: Etat = Etat.REPOS
+var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
 
 var _joueur: Node3D
@@ -107,6 +111,11 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("ennemis")
 	super()
+	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
+	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
+		if autre != self and autre is PhysicsBody3D:
+			add_collision_exception_with(autre)
+			(autre as PhysicsBody3D).add_collision_exception_with(self)
 	if donnees["attitude"] != "hostile":
 		push_warning("ennemi.gd : '%s' n'est pas hostile dans le catalogue" % id_pnj)
 	pv_max = donnees["points_de_vie"]
@@ -127,6 +136,13 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+
+
+## Change le poste : il y revient après une poursuite et y réapparaît.
+func deplacer_poste(position_monde: Vector3) -> void:
+	global_position = position_monde
+	_depart = transform
+	poste = global_position
 
 
 ## Course et recul suivent la vitesse ; les autres gestes gardent leur durée.
@@ -164,6 +180,7 @@ func _physics_process(delta: float) -> void:
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
 	if distance_abandon > 0.0 and du_poste > distance_abandon:
+		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
 	if _joueur == null or not _joueur_vivant():
@@ -205,6 +222,8 @@ func _physics_process(delta: float) -> void:
 				if _reaction <= 0.0:
 					_changer_etat(Etat.POURSUITE)
 
+	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
+		_s_ecarter(_joueur.global_position - global_position)
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
@@ -220,6 +239,28 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	velocity.x = direction.x * vitesse
 	velocity.z = direction.z * vitesse
 	_regarder(direction)
+
+
+## Les ennemis se traversent : ceux de derrière atteignent toujours le joueur.
+## Pour ne pas s'empiler, chacun glisse à côté de ses voisins, autour du joueur,
+## sans s'en éloigner.
+func _s_ecarter(vers_joueur: Vector3) -> void:
+	var poussee := Vector3.ZERO
+	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if voisin == self or not voisin.est_vivant():
+			continue
+		var ecart := global_position - voisin.global_position
+		ecart.y = 0.0
+		var distance := ecart.length()
+		if distance >= ECART_VOISINS:
+			continue
+		if distance < 0.01:  # exactement l'un sur l'autre
+			ecart = Vector3.RIGHT.rotated(Vector3.UP, float(get_instance_id() % 628) / 100.0)
+		poussee += ecart.normalized() * (1.0 - distance / ECART_VOISINS)
+	var travers := Vector3(-vers_joueur.z, 0.0, vers_joueur.x).normalized()
+	var glisse := travers * clampf(poussee.dot(travers), -1.0, 1.0) * vitesse * 0.4
+	velocity.x += glisse.x
+	velocity.z += glisse.z
 
 
 func _rentrer(delta: float, du_poste: float) -> void:
@@ -347,6 +388,7 @@ func _tirer() -> void:
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
 	projectile.degats = degats
+	projectile.son = id_pnj
 	projectile.chemin_modele = attaque.get("modele", "")
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
 	projectile.masque = Projectile.MASQUE_ENNEMI
@@ -367,8 +409,10 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if etat == Etat.RETOUR:
-		return  # il encaisse sans répondre (provisoire)
+	# Rentrant parce qu'il a abandonné, il encaisse sans répondre (provisoire) ;
+	# rentrant pour une autre raison (joueur mort), un tir le ramène au combat.
+	if etat == Etat.RETOUR and _abandon:
+		return
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction
 	_jouer(anim_touche, true)
@@ -454,6 +498,8 @@ func prendre_butin() -> void:
 
 
 func _changer_etat(nouvel_etat: Etat) -> void:
+	if nouvel_etat != Etat.RETOUR:
+		_abandon = false
 	if nouvel_etat == etat:
 		return
 	etat = nouvel_etat

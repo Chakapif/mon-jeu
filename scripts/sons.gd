@@ -173,7 +173,8 @@ func jouer(evenement: String, position = null) -> Node:
 	if not situe:
 		# Le même son demandé deux fois au même instant ne part qu'une fois.
 		var maintenant := Time.get_ticks_msec()
-		if maintenant - _dernier.get(evenement, -100000) < int(reglages.get("anti_doublon_ms", 0)):
+		var repos := int(fiche.get("anti_doublon_ms", reglages.get("anti_doublon_ms", 0)))
+		if maintenant - _dernier.get(evenement, -100000) < repos:
 			return null
 		_dernier[evenement] = maintenant
 
@@ -191,9 +192,39 @@ func jouer(evenement: String, position = null) -> Node:
 	lecteur.stream = flux
 	lecteur.bus = fiche.get("bus", "Bruitages")
 	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
-	lecteur.pitch_scale = 1.0 + randf_range(-hauteur, hauteur)
+	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
 	lecteur.play()
 	return lecteur
+
+
+## Fait suivre à [param noeud] un son situé, en boucle, qui disparaît avec lui.
+func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
+	var fiche := _fiche(evenement)
+	var flux := _choisir_flux(evenement, fiche)
+	if flux == null:
+		return null
+	var lecteur := AudioStreamPlayer3D.new()
+	lecteur.stream = _en_boucle(flux)
+	lecteur.bus = fiche.get("bus", "Bruitages")
+	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
+	lecteur.pitch_scale = float(fiche.get("ton", 1.0))
+	lecteur.max_distance = float(fiche.get("portee", 30.0))
+	lecteur.unit_size = lecteur.max_distance / 4.0
+	noeud.add_child(lecteur)
+	lecteur.play()
+	return lecteur
+
+
+func _en_boucle(flux: AudioStream) -> AudioStream:
+	var copie: AudioStream = flux.duplicate()
+	if copie.resource_name == "":
+		copie.resource_name = flux.resource_path  # la copie perd son chemin
+	if copie is AudioStreamWAV:
+		copie.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		copie.loop_end = int(copie.get_length() * copie.mix_rate)
+	else:
+		copie.loop = true  # ogg et mp3
+	return copie
 
 
 # Le premier lecteur libre ; s'ils sont tous pris, le plus ancien.
@@ -286,14 +317,8 @@ func _creer_boucle(evenement: String) -> AudioStreamPlayer:
 	var flux := _choisir_flux(evenement, fiche)
 	if flux == null:
 		return null
-	flux = flux.duplicate()
-	if flux is AudioStreamWAV:
-		flux.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		flux.loop_end = int(flux.get_length() * flux.mix_rate)
-	else:
-		flux.loop = true  # ogg et mp3
 	var lecteur := AudioStreamPlayer.new()
-	lecteur.stream = flux
+	lecteur.stream = _en_boucle(flux)
 	lecteur.bus = fiche.get("bus", "Ambiance")
 	add_child(lecteur)
 	_boucles[evenement] = lecteur

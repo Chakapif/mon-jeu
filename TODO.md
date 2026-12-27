@@ -9,19 +9,46 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
 - [ ] Butin, sac et marchand : lisibilité, prix, gains
-- [ ] Vitesse doublée : trop rapide ? (issue #2)
+- [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
+- [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
+- [ ] Carte d'essai : 3000 de mana et sa remontée, trop ou pas assez ? (#7)
 - [ ] Sons : niveau de la musique face aux bruitages, rythme des pas, points de boucle
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
 - [ ] Squelettes : plus de demi-tour en pente ni de blocage contre un tronc (issue #70)
 - [ ] Fluidité : nombre d'images par seconde sur la machine de jeu
 - [ ] Gorge de la rivière adoucie (issue #34)
 
+## Carte de jeu (Chakapif)
+
+Décisions dans la [feuille de route](./ROADMAP.md).
+
+- [ ] Courbe d'expérience (`scripts/bdd/data/niveaux.json`, #47)
+- [ ] Récompenses, textes et destinations de Maëlle (#62)
+- [ ] Prix et proportions du butin (#9, #10)
+- [ ] Règles définitives du combat (#90)
+- [ ] Combat automatique, esquive, souffle (#90), et améliorations tous les 10 niveaux (#47, #62) : branche `chantier-carte-de-jeu`
+- [ ] Allumer les mécanismes sur la carte de jeu (#130)
+
+## Carte d'essai et mécaniques communes (`@jalcim`)
+
+- [ ] Vitesse réglable par carte : 5 et 3,5 m/s sur la carte de jeu (#2)
+- [ ] Collisions du château ajustées aux murs (#86)
+- [ ] Tout perdre à la mort (#7)
+- [ ] Coffres, arme légendaire, lingot et piles de potions (#9, #12)
+
+### Plus tard
+
+- [ ] Dragon volant : rendre ses mouvements plus naturels (`scripts/dragon.gd`)
+  - le corps monte et descend avec les battements
+  - des virages plus penchés, sur un trajet moins régulier que le cercle parfait actuel
+  - le cou et la queue suivent le virage avec un léger retard
+  - le rythme des ailes change selon la montée ou la descente
+
 ## Jeu
 
 - [ ] Écran de crédits : les auteurs des icônes doivent être cités dans le jeu distribué
-- [ ] Donner un effet aux niveaux (`scripts/bdd/data/niveaux.json`, issue #47)
-- [ ] Confirmer les valeurs des capacités (`scripts/bdd/data/capacites.json`, issue #8)
 - [ ] Vraies classes, à la place de la classe de test « MJ » (issue #7)
+- [ ] Brancher les clips utiles de `kaykit/character-animations` (voir [`assets/README_assets.md`](./assets/README_assets.md))
 
 ## Technique
 

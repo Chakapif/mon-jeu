@@ -57,6 +57,7 @@ var _points_de_vie: int
 var _points_de_vie_max: int
 var _mana: int
 var _mana_max: int
+var _mana_de_classe := 0  # mana de la classe comprise dans _mana_max
 
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
@@ -82,6 +83,7 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 		return Personnage.new(nom, niveau)
 	var perso := Personnage.new(nom, niveau, classe["points_de_vie"], classe["mana"])
 	perso._classe = id_classe
+	perso._mana_de_classe = classe["mana"]
 	perso._dimensionner_barre()
 	perso.apprendre_capacites_de_classe()
 	return perso
@@ -286,9 +288,24 @@ func vers_dictionnaire() -> Dictionary:
 		"points_de_vie_max": _points_de_vie_max,
 		"mana": _mana,
 		"mana_max": _mana_max,
+		"mana_de_classe": _mana_de_classe,
 		"equipement": equipement.vers_dictionnaire(),
 		"sorts": sorts.vers_dictionnaire(),
 	}
+
+
+# La classe a changé de mana depuis l'enregistrement (données modifiées, ou autre
+# carte) : le maximum suit, sans toucher aux gains de niveaux. S'il monte, la
+# barre est remplie. Les parties d'avant "mana_de_classe" n'avaient que la mana
+# de la classe dans leur maximum.
+func _suivre_mana_de_classe(donnees: Dictionary) -> void:
+	_mana_de_classe = int(Catalogue.obtenir_classe(_classe).get("mana", 0))
+	var ecart := _mana_de_classe - int(donnees.get("mana_de_classe", donnees.get("mana_max", _mana_de_classe)))
+	if _mana_de_classe == 0 or ecart == 0:
+		return
+	definir_mana_max(_mana_max + ecart)
+	if ecart > 0:
+		definir_mana(_mana_max)
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -307,6 +324,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	# Avant les sorts : la classe fixe le nombre de cases à remplir.
 	_classe = String(donnees.get("classe", _classe))
 	_dimensionner_barre()
+	if donnees.has("classe"):
+		_suivre_mana_de_classe(donnees)
 
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
