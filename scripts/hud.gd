@@ -24,7 +24,8 @@ extends CanvasLayer
 ##   M                       -> demande la carte (signal carte_demandee)
 ##   actions "objet_1" à "objet_6" (Alt + 1 à 6) -> barre d'objets
 ##   1 à 6                   -> déclenchent les emplacements de la barre de sorts
-##                              (autant que la classe a de cases)
+##                              (autant que la classe a de cases) ; un sort se
+##                              glisse d'une case à l'autre, la touche reste à la case
 ## J, M et 1 à 6 n'ont pas d'action dans la table d'entrées (project.godot).
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
@@ -126,7 +127,7 @@ func _ready() -> void:
 	bouton_carte.pressed.connect(_demander_carte)
 
 	for emplacement in emplacements_sorts:
-		emplacement.sort_declenche.connect(_sur_sort_declenche)
+		_relier_case(emplacement)
 
 	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
 	# cases et les boutons : elle se décale alors vers la gauche.
@@ -174,6 +175,7 @@ func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
 	nouveau.profil_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_profil)))
 	nouveau.sorts_change.connect(_prevoir.bind(_peupler_barre_sorts))
 	nouveau.barre_change.connect(_prevoir.bind(_peupler_barre_objets))
+	grille_objets.relier(nouveau.obtenir_sac() if nouveau.has_method("obtenir_sac") else null)
 	_peupler_barre_objets()
 	_peupler_barre_sorts()
 	if panneau_ouvert != null:
@@ -324,7 +326,8 @@ func _peupler_sac() -> void:
 	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
 	grille_objets.afficher(objets, cases)
 	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
-	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [objets.size(), cases]
+	var pris := objets.filter(func(o: Dictionary) -> bool: return not o.is_empty()).size()
+	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [pris, cases]
 
 
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées
@@ -429,10 +432,15 @@ func _ajuster_nombre_cases(nombre: int) -> void:
 		var emplacement := emplacements_sorts[0].duplicate() as EmplacementSort
 		emplacement.index_emplacement = emplacements_sorts.size()
 		emplacement.name = "EmplacementSort%d" % (emplacements_sorts.size() + 1)
-		emplacement.sort_declenche.connect(_sur_sort_declenche)
+		_relier_case(emplacement)
 		barre_sorts.add_child(emplacement)
 		emplacements_sorts.append(emplacement)
 	_placer_barre_sorts.call_deferred()
+
+
+func _relier_case(emplacement: EmplacementSort) -> void:
+	emplacement.sort_declenche.connect(_sur_sort_declenche)
+	emplacement.sort_pose.connect(_sur_sort_pose)
 
 
 func _ajouter_barre_objets() -> void:
@@ -477,6 +485,13 @@ func definir_recharge(index: int, restant: float) -> void:
 
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 	sort_demande.emit(emplacement.index_emplacement)
+
+
+# L'affichage suit tout seul : la barre a changé (sorts_change).
+func _sur_sort_pose(id_sort: String, emplacement: EmplacementSort) -> void:
+	if fournisseur_donnees.has_method("deplacer_sort") \
+			and fournisseur_donnees.deplacer_sort(emplacement.index_emplacement, id_sort):
+		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
 func _declencher_emplacement_sort(index: int) -> void:

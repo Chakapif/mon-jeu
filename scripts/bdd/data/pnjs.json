@@ -33,6 +33,7 @@
 		"equipement": [
 			{
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"objet": "epee",
 				"os": "handslot.r"
 			},
 			{
@@ -113,6 +114,7 @@
 		"equipement": [
 			{
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"objet": "epee",
 				"os": "handslot.r"
 			},
 			{
@@ -196,7 +198,8 @@
 		"equipement": [
 			{
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Crossbow.gltf",
-				"os": "handslot.r"
+				"os": "handslot.r",
+				"objet": "arbalete"
 			},
 			{
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Quiver.gltf",
