@@ -148,6 +148,13 @@ func _lancer() -> void:
 	_verifier(terminal._historique.get_children().back().text == "Message enregistré",
 		"message : aucune réponse promise")
 
+	terminal.ouvrir()
+	reload_current_scene()
+	await _images(30)
+	presents = root.get_children().filter(func(n): return n.get_script() == Terminal)
+	_verifier(presents.size() == 1 and InputMap.action_get_events("avancer").size() == avancer,
+		"carte recommencée, saisie ouverte : un seul terminal, touches rendues")
+
 	change_scene_to_file(Cartes.CARTES["jeu"]["scene"])
 	await _images(30)
 	_verifier(not root.get_children().any(func(n): return n.get_script() == Terminal),

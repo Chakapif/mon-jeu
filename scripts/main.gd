@@ -59,6 +59,11 @@ func _ready() -> void:
 	add_child(MenuPause.new(carte))
 
 
+# Le terminal est posé à la racine : il part avec la carte.
+func _exit_tree() -> void:
+	get_node("/root/Debug").regler_terminal(false)
+
+
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.
 func _raccorder_boutique() -> void:
 	$Dialogue.commerce_demande.connect(func(pnj: Node3D) -> void:

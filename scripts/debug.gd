@@ -72,8 +72,8 @@ func _ready() -> void:
 		_charger_module(CHEMIN_AGENT, "agent", "DebugAgent", "pilotage externe (debug_agent.gd)")
 
 
-## Appelé par main.gd à l'ouverture d'une carte : [param voulu] est son système
-## "terminal". L'option --terminal le garde partout. Posé à la racine : voir
+## Appelé par main.gd à l'ouverture d'une carte ([param voulu] est son système
+## "terminal") et à sa sortie. --terminal le garde partout. Posé à la racine : voir
 ## terminal_test.gd.
 func regler_terminal(voulu: bool) -> void:
 	voulu = voulu or OS.get_cmdline_user_args().has("--terminal")
