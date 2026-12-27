@@ -1,0 +1,44 @@
+{
+	"id": "pique",
+	"nom": "Piquer et remonter en vol plané",
+	"description": "En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et on prend de la vitesse. En regardant vers le haut, on dépense cette vitesse pour remonter, moins haut qu'avant. Une jauge sous la barre de mana montre la vitesse en réserve.",
+	"ou": "En vol plané : tremplin du départ, toit du donjon, canon de la tour de guet.",
+	"lieu": [
+		-10,
+		0.5,
+		12
+	],
+	"comment": "Sauter dans l'anneau, tenir la touche avancer et baisser la vue ; la lever pour remonter. Sans avancer, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.",
+	"reglages": [
+		{
+			"nom": "Piqué : angle du regard qui le commence (degrés)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "angle_pique"
+		},
+		{
+			"nom": "Piqué : descente la plus rapide (m/s)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "chute_pique"
+		},
+		{
+			"nom": "Vitesse la plus grande, jauge pleine (m/s)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "vitesse_pique"
+		},
+		{
+			"nom": "Part de la hauteur regagnée au plus en remontant",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "part_regagnee"
+		},
+		{
+			"nom": "Vitesse perdue par seconde en planant (m/s)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "ralentissement_plane"
+		}
+	],
+	"etat": "jouable",
+	"issue": 123,
+	"passer_au_jeu": "Mettre \"pique\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "pique"
+}
