@@ -273,12 +273,43 @@ func _mesurer_les_chances() -> void:
 			"%s : les six armes, autant de chaque" % cas)
 	var proche := func(source: String, sorte: String, voulu: float) -> bool:
 		return absf(100.0 * mesures[source].get(sorte, 0) / TIRAGES - voulu) < 1.5
-	_verifier(proche.call("Coffres", "legendaire", 5.0) and proche.call("Coffres", "Arme", 17.5)
-		and proche.call("Coffres", "Protection", 12.5), "coffres : 5 % de légendaire, 30 % d'équipement en tout")
+	var voulu := _coffres_voulus()
+	_verifier(voulu.keys().all(func(sorte): return proche.call("Coffres", sorte, voulu[sorte])),
+		"coffres, comme dans leurs réglages : %s" % ", ".join(voulu.keys().map(
+			func(sorte): return "%s %.1f %%" % [sorte, voulu[sorte]])))
 	_verifier(int(mesures["Squelettes"].get("legendaire", 0)) == 0 and proche.call("Squelettes", "Potion", 25.0),
 		"squelettes : jamais de légendaire, une potion sur quatre")
 	_verifier(["Cethiel", "Dragon vert"].all(func(s): return proche.call(s, "rare", 75.0) and proche.call(s, "epique", 25.0)),
 		"Cethiel et dragon vert : rare ou épique, à chaque fois")
+
+
+# Ce que les réglages des coffres doivent donner, en pour cent des tirages.
+func _coffres_voulus() -> Dictionary:
+	var reglages := Catalogue.reglages_coffres()
+	var poids := {}
+	var total := 0.0
+	for ligne in reglages["contenu"]:
+		poids[ligne["categorie"]] = float(ligne["poids"])
+		total += ligne["poids"]
+	var legendaire: float = 100.0 * poids.get("legendaire", 0.0) / total
+	var equipement: float = 100.0 * poids.get("equipement", 0.0) / total
+	var liste := str(reglages["liste_legendaire"])
+	var armes := legendaire * (1.0 if liste == "" else _part_d_armes(Butin.lignes(liste))) \
+		+ equipement * _part_d_armes(reglages["equipements"])
+	return {"legendaire": legendaire, "Arme": armes, "Protection": legendaire + equipement - armes}
+
+
+# La part des armes dans une table de butin, de 0 à 1, listes comprises.
+func _part_d_armes(table: Array) -> float:
+	var armes := 0.0
+	var total := 0.0
+	for ligne in table:
+		total += ligne["poids"]
+		if ligne.has("liste"):
+			armes += ligne["poids"] * _part_d_armes(Butin.lignes(ligne["liste"]))
+		elif Catalogue.obtenir_objet(ligne["objet"])["emplacement"] == "arme":
+			armes += ligne["poids"]
+	return armes / total
 
 
 # --- En jeu ------------------------------------------------------------------
