@@ -9,6 +9,7 @@ extends Node3D
 ## cachés. Ils restent en mémoire : les matières ne sont pas recompilées.
 
 const Arc := preload("res://scripts/arc_de_feu.gd")
+const Cascades := preload("res://scripts/cascades.gd")
 const Danger := preload("res://scripts/effets_danger.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
@@ -35,6 +36,7 @@ func preparer(modeles: Array) -> void:
 	for modele: Node in modeles:
 		_formes(modele)
 	_matieres()
+	Cascades.temoins(self)
 	_feu()
 	_portails()
 	var sorcier := Sorcier.new()

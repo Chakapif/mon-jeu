@@ -9,7 +9,8 @@ extends SceneTree
 ## sortie 1 si un test échoue.
 
 const REGLAGES := "user://test_sons_reglages.cfg"
-const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]
+const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau",
+	"cascade_boucle"]
 
 var _sons: Node
 var _scene: Node

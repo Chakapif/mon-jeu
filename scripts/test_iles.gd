@@ -44,6 +44,7 @@ func _lancer() -> void:
 	_verifier(Catalogue.reglage("hauteur_abandon") == 0.0, "carte de jeu : réglage hauteur_abandon à 0")
 	await _tester_squelette_dessous(0.0)
 	await _tester_squelette_dessous(5.0)
+	_tester_cascades()
 	_compter()
 	await _tester_carte_essai()
 	await _tester_apparition()
@@ -468,6 +469,37 @@ func _tester_apparition() -> void:
 			coinces.append(x)
 	_verifier(coinces.is_empty(), "joueur à l'emplacement de l'escalier quand il surgit : jamais coincé %s" % [coinces])
 	_verifier(get_nodes_in_group("obstacles_volants").size() == _iles.positions.size(), "après l'appel : toutes les îles sont là")
+
+
+## Les cascades partent d'une île, tombent dans l'eau, restent à l'écart des
+## passages, ne touchent à rien et coûtent peu.
+func _tester_cascades() -> void:
+	var fautes: Array = []
+	for c: Vector4 in _iles.cascades:
+		var eau: Array[Vector3] = _iles.Cascades.ruisseau(_iles, c)
+		var arrivee: Vector3 = _iles.Cascades.arrivee(_iles, c, _iles.niveau_eau)
+		if _sol(arrivee) > _iles.niveau_eau:
+			fautes.append("%s n'arrive pas dans l'eau (sol %.1f)" % [c, _sol(arrivee)])
+		for trajet: Array in _iles.trajets:
+			for entree: Vector3 in [trajet[1], trajet[2]]:
+				var proche := Geometry3D.get_closest_point_to_segment(entree, eau[0], eau[1])
+				if proche.distance_to(entree) < c.z * 0.5 + 3.0:
+					fautes.append("%s gêne un passage (%.1f m)" % [c, proche.distance_to(entree)])
+	_verifier(_iles.cascades.size() >= 3 and fautes.is_empty(),
+		"%d cascades, dans l'eau et hors des passages %s" % [_iles.cascades.size(), fautes])
+	var dessins: Array[Node] = _iles.find_children("Eau", "MeshInstance3D", true, false)
+	dessins.append_array(_iles.find_children("Ecume", "MeshInstance3D", true, false))
+	var triangles := 0
+	var enfants := 0
+	for n: MeshInstance3D in dessins:
+		triangles += n.mesh.get_faces().size() / 3
+		enfants += n.get_child_count()
+	var nuee: CPUParticles3D = _iles.get_node_or_null("BrumeCascades")
+	_verifier(nuee != null and enfants == 0, "brume posée, aucune collision dans les cascades")
+	if nuee != null:
+		triangles += nuee.amount * 2
+		_verifier(dessins.size() + 1 <= 10 and triangles <= 20000,
+			"cascades : %d appels de dessin, %d triangles" % [dessins.size() + 1, triangles])
 
 
 func _compter() -> void:

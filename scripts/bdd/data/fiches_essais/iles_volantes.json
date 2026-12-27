@@ -1,7 +1,7 @@
 {
 	"id": "iles_volantes",
 	"nom": "Îles volantes",
-	"description": "Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané.",
+	"description": "Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.",
 	"ou": "Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.",
 	"lieu": [57, 0.5, -104],
 	"comment": "Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin ; en vol, les touches de déplacement ou le clic droit dirigent.",

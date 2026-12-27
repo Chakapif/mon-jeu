@@ -136,6 +136,9 @@ func iles_montent(iles: Node3D, hauteur_finale: float, reglages: Dictionary) -> 
 		var copie := MeshInstance3D.new()
 		copie.mesh = modele.mesh
 		copie.material_override = modele.material_override
+		# Ce qui est posé sur l'île (ses cascades) monte avec elle.
+		for enfant in modele.get_children():
+			copie.add_child(enfant.duplicate())
 		add_child(copie)
 		var fin := modele.global_transform
 		fin.origin.y += hauteur_finale - iles.position.y
