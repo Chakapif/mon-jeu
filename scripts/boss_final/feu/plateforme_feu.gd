@@ -25,7 +25,7 @@ const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
 const Cible := preload("res://scripts/boss_final/feu/cible_feu.gd")
 const Attaques := preload("res://scripts/boss_final/feu/attaques_feu.gd")
 const Oeuf := preload("res://scripts/boss_final/feu/oeuf.gd")
-const Autel := preload("res://scripts/boss_final/feu/autel_feu.gd")
+const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const GESTE := "res://scripts/bdd/data/gestes/lave.json"
 
@@ -476,9 +476,10 @@ func _sur_oeuf_brise() -> void:
 	# Le lac entier refroidit : on peut marcher jusqu'à l'autel.
 	lac.changer_dalles([[0.0, 0.0, rayon()]])
 	autel = Autel.new()
-	autel.fiche = fiche["autel"]
+	autel.couleur = Color(ReglagesBossFinal.lire("ossature")["couleurs"][element])
 	autel.touche.connect(func(_joueur: Node3D) -> void: autel_touche.emit(element))
 	lac.add_child(autel)
+	autel.ouvrir()
 	miniboss_vaincu.emit()
 
 

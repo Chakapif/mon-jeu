@@ -329,7 +329,8 @@ func _vies() -> void:
 	_poser(10.0, 0.0)
 	await _images(60 * 4)
 	_verifier(_punitions.is_empty() and _autels.is_empty(), "la lave a refroidi : on y tient debout")
-	_joueur.global_position = _p.autel.global_position + Vector3(0.5, 0.1, 0.0)
+	_joueur.global_position = _p.autel.global_position + Vector3(1.5, 0.1, 0.0)
+	_verifier(_p.autel.toucher(_joueur), "l'autel répond")
 	await _images(10)
 	_verifier(_autels == ["feu"], "touché : le feu est acquis")
 

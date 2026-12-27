@@ -46,6 +46,5 @@
 		"vague": {"vitesse": 13, "passage_m": 8, "epaisseur_m": 1.4, "hauteur_m": 2.5}
 	},
 	"feu": {"part_par_s": 0.05, "duree_s": 5, "recrache": 20},
-	"autel": {"portee_m": 7, "contact_m": 1.8},
 	"fantome": {"approche_s": 0.6, "hauteur_m": 9, "projette": 9}
 }

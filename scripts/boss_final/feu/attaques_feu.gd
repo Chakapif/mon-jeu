@@ -284,7 +284,7 @@ func _dessiner(a: Attaque) -> void:
 			for bord: Array in [[-moitie, a.passage - trou], [a.passage + trou, moitie]]:
 				var mur := BoxMesh.new()
 				mur.size = Vector3(float(fiche["vague"]["epaisseur_m"]), haut, bord[1] - bord[0])
-				var milieu := a.direction.orthogonal() * (bord[0] + bord[1]) / 2.0
+				var milieu: Vector2 = a.direction.orthogonal() * (bord[0] + bord[1]) / 2.0
 				_maille(a.visuel, mur, a.matiere, Vector3(milieu.x, haut / 2.0, milieu.y),
 					atan2(a.direction.orthogonal().x, a.direction.orthogonal().y))
 			a.visuel.position = Vector3(a.direction.x, 0.0, a.direction.y) * (-rayon_lac - 2.0)
