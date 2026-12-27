@@ -41,6 +41,11 @@ même terrain, mêmes systèmes. Une correction du monde profite donc aux deux.
    [node name="Dragon" parent="Essais" instance=ExtResource("essai_dragon")]
    ```
 
+**Aucun chemin vers le parent** (`../Player`, `../Terrain`) : l'essai est posé
+sous `Essais`, il n'y trouverait rien. Il demande le joueur au groupe `joueur`.
+**Chaque essai a son test**, qui charge la vraie `scenes/essai.tscn` et vérifie
+qu'il fait ce qu'il doit. `test_fiches_essais.gd` contrôle les deux.
+
 Pour retirer l'essai, enlever ces lignes. Un essai ne modifie jamais
 `scenes/main.tscn`.
 

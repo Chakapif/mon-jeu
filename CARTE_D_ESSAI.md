@@ -6,21 +6,31 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 
 | Essai | État |
 |---|---|
-| Hache et bois | en préparation |
+| Couper du bois à la hache | jouable |
 | Dragon volant | jouable |
 | Sorts à 20 m | jouable |
 | Squelettes et joueur perché | en préparation |
 | Tremplin et vol plané | jouable |
 
-## Hache et bois
+## Couper du bois à la hache
 
-**État** : en préparation (suivi : [#121](https://github.com/Chakapif/mon-jeu/issues/121))
+**État** : jouable (suivi : [#121](https://github.com/Chakapif/mon-jeu/issues/121))
 
-Couper des arbres avec une hache pour récolter du bois.
+Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse.
 
-- **Où** : Près d'un arbre.
-- **Comment l'essayer** : À préciser quand l'essai sera jouable.
-- **Pour le mettre dans le jeu** : Mettre "bois" à true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Où** : Partout où il y a un arbre ; le plus proche est à quelques pas du départ.
+- **Comment l'essayer** : La hache est déjà dans le sac. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups.
+- **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Le prix de la bûche est sa valeur dans objets.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de la hache (m) | 1.6 | 1.6 | `scripts/bdd/data/bois.json` |
+| Coups pour abattre un arbre | 5 | 5 | `scripts/bdd/data/bois.json` |
+| Durée d'un coup (s) | 0.9 | 0.9 | `scripts/bdd/data/bois.json` |
+| Bûches par mètre de hauteur | 0.4 | 0.4 | `scripts/bdd/data/bois.json` |
+| Bûches au minimum | 2 | 2 | `scripts/bdd/data/bois.json` |
+| Bûches au maximum | 6 | 6 | `scripts/bdd/data/bois.json` |
+| Repousse d'un arbre (s) | 180 | 180 | `scripts/bdd/data/bois.json` |
 
 ## Dragon volant
 

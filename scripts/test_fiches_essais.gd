@@ -9,6 +9,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 ## L'outil qui montre les fiches n'est pas lui-même un essai.
 const SANS_FICHE := ["PanneauEssais"]
 const COPIE := "user://passage_au_jeu/"
+## Défaut connu, à retirer de cette liste dès qu'il est corrigé.
+const A_CORRIGER := ["res://scripts/dragon.gd"]
 
 var _echecs := 0
 
@@ -55,6 +57,9 @@ func _lancer() -> void:
 	var poses := essai.get_node("Essais").get_children().map(func(n: Node) -> String: return n.name)
 	essai.free()
 
+	print("\n-- Chemins et tests --")
+	_controler_essais_poses(fiches)
+
 	print("\n-- Rien d'oublié --")
 	var noeuds := fiches.map(func(f: Dictionary) -> String: return f["noeud"])
 	for nom in poses:
@@ -92,6 +97,7 @@ func _lancer() -> void:
 		"CARTE_D_ESSAI.md est à jour (sinon : outils/generer_carte_essai.gd)")
 
 	await _essayer_panneau(fiches)
+	await _essayer_tremplin()
 	await _passer_au_jeu()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -124,6 +130,41 @@ func _essayer_panneau(fiches: Array) -> void:
 	var point := Vector3(10, 5, -10)
 	panneau.y_aller(point)
 	_verifier(joueur.global_position.distance_to(point) < 0.1, "« Y aller » déplace le joueur")
+
+
+# Un essai est posé sous Essais : il ne trouve ni le joueur ni le décor par un
+# chemin vers son parent (il les demande à un groupe). Et un test le charge dans
+# la vraie carte d'essai.
+func _controler_essais_poses(fiches: Array) -> void:
+	var essai: Node = (load(Cartes.CARTES["essai"]["scene"]) as PackedScene).instantiate()
+	var fautifs: Array = []
+	for noeud in essai.get_node("Essais").find_children("*", "", true, false):
+		var script: Script = noeud.get_script()
+		if script != null and not script.resource_path in A_CORRIGER + fautifs \
+				and FileAccess.get_file_as_string(script.resource_path).contains("\"../"):
+			fautifs.append(script.resource_path)
+	essai.free()
+	_verifier(fautifs.is_empty(), "aucun essai ne cherche par un chemin vers son parent %s" % [fautifs])
+	var tests := ""
+	for nom in DirAccess.get_files_at("res://scripts"):
+		if nom.begins_with("test_") and nom.ends_with(".gd"):
+			var source := FileAccess.get_file_as_string("res://scripts/" + nom)
+			if source.contains("CARTES[\"essai\"]") or source.contains("essai.tscn"):
+				tests += source
+	for fiche in fiches:
+		if fiche["noeud"] != "" and fiche["etat"] == "jouable":
+			_verifier(tests.contains(fiche["noeud"]), "%s : un test le charge dans la carte d'essai" % fiche["id"])
+
+
+func _essayer_tremplin() -> void:
+	print("\n-- Tremplin de la carte d'essai --")
+	var tremplin: Node3D = current_scene.get_node("Essais/Tremplin")
+	var joueur: Node3D = current_scene.get_node("Player")
+	joueur.global_position = tremplin.global_position + Vector3.UP * 0.2
+	var depart := joueur.global_position.y
+	for i in 40:
+		await physics_frame
+	_verifier(joueur.global_position.y > depart + 2.0, "Tremplin : il projette le joueur")
 
 
 # La marche à suivre des fiches, faite sur des copies : la vraie carte de jeu
