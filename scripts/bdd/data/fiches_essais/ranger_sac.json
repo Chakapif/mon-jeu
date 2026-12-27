@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Ouvrir le sac (B), puis glisser un objet sur une autre case.",
+	"trace": "\\[butin\\] déplacé",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 12,

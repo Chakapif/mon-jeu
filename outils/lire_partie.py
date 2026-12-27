@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""lire_partie.py — Où les ennemis se coincent, et par où ils passent.
+"""lire_partie.py — Où les ennemis se coincent, par où ils passent, les combats, et les essais faits.
 
 Lit les fichiers écrits par le jeu lancé avec --debug, dans son dossier « logs » :
-partie_<date>.log et, à côté, deplacements_<date>.csv. N'écrit rien dedans.
+partie_<date>.log et, à côté, deplacements_<date>.csv et combat_<date>.jsonl. N'écrit rien dedans.
 
   python3 outils/lire_partie.py blocages partie_1.log [partie_2.log ...]
       Le classement des endroits, par cases de 3 m.
@@ -11,6 +11,11 @@ partie_<date>.log et, à côté, deplacements_<date>.csv. N'écrit rien dedans.
   python3 outils/lire_partie.py image partie_1.log [--ennemi 37] [--sortie plan.svg]
       Vue de dessus (nord en haut), à ouvrir dans un navigateur : trajets des
       ennemis, trajet du joueur, points de blocage. Une image par carte jouée.
+  python3 outils/lire_partie.py combat partie_1.log [--lignes]
+      Dégâts donnés et reçus par sort, soins, vie la plus basse, morts.
+      --lignes : chaque coup, un par ligne.
+  python3 outils/lire_partie.py essais partie_1.log
+      Pour chaque fiche d'essai : utilisée (combien de fois, la dernière), ou sans trace.
 
 À la place d'un fichier, on peut donner le dossier : la partie la plus récente.
 Une longue partie tient en plusieurs fichiers (_2, _3...) : ils sont lus ensemble.
@@ -19,7 +24,9 @@ Aucune dépendance. Formats : scripts/README_debug.md.
 import argparse
 import collections
 import csv
+import datetime
 import html
+import json
 import math
 import pathlib
 import re
@@ -31,6 +38,7 @@ PARTIE = re.compile(r"^(partie_\d+_\d+)(?:_(\d+))?$")
 LIGNE = re.compile(r"^\[PARTIE\] \[(\d+):(\d+\.\d+)\] \[\w+\] \[(\w+)\] (.*)$")
 COINCE = re.compile(rf"^coincé : (\S+) en {POINT}, voulait aller en {POINT}, joueur en (.+), contre (.+)$")
 DEGAGE = re.compile(rf"^dégagé : (\S+) en {POINT}, après ([\d.]+) s, (.+)$")
+FICHES = pathlib.Path(__file__).resolve().parent.parent / "scripts/bdd/data/fiches_essais"
 CARTE = re.compile(r"^ouverte : (.+)$")
 
 
@@ -91,9 +99,9 @@ def en_minutes(secondes):
     return "%d:%04.1f" % (secondes // 60, secondes % 60)
 
 
-def compte(noms):
+def compte(noms, combien=4):
     return ", ".join(nom if n == 1 else "%s ×%d" % (nom, n)
-                     for nom, n in collections.Counter(noms).most_common(4))
+                     for nom, n in collections.Counter(noms).most_common(combien))
 
 
 def classement(blocages):
@@ -243,6 +251,174 @@ polyline{fill:none;stroke-width:%.2f}circle{fill:#d00;fill-opacity:.45;stroke:#9
                       encoding="utf-8")
 
 
+def journal_de(fichier):
+    return fichier.with_name(fichier.name.replace("partie_", "combat_")).with_suffix(".jsonl")
+
+
+def lire_combat(fichier):
+    """Les évènements du journal de combat, dans l'ordre du fichier."""
+    chemin, evenements = journal_de(fichier), []
+    if chemin.exists():
+        with open(chemin, encoding="utf-8") as f:
+            for ligne in f:
+                try:
+                    evenements.append(json.loads(ligne))
+                except ValueError:
+                    pass  # ligne coupée par un arrêt brutal
+    return evenements
+
+
+def temps_de_combat(evenements):
+    """[(début, fin)] : du premier coup du joueur, donné ou reçu, au dernier, plus le délai des données."""
+    delai, moments = 5.0, []
+    for e in evenements:
+        delai = float(e.get("combat_fini_apres_s", delai))
+        if e["quoi"] != "coup" or "joueur" not in (e["de"], e["a"]):
+            continue
+        if moments and e["t"] <= moments[-1][1]:
+            moments[-1][1] = max(moments[-1][1], e["t"] + delai)
+        else:
+            moments.append([e["t"], e["t"] + delai])
+    return moments
+
+
+def trous(evenements):
+    """Les lignes où la vie ne suit pas la précédente du même personnage : il en manque une."""
+    vies, faux = {}, []
+    for e in evenements:
+        if e["quoi"] not in ("coup", "vie") or e.get("evite") == "mannequin":
+            continue
+        avant = vies.get(e["a"])
+        if avant is not None and avant - e.get("pris", 0) + e.get("change", 0) != e["vie"]:
+            faux.append(e)
+        vies[e["a"]] = e["vie"]
+    return faux
+
+
+def en_clair(e):
+    if e["quoi"] == "coup":
+        return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s" % (
+            e["de"], e["a"], e["avec"], e["brut"], e["pris"],
+            " (%s)" % e["evite"] if "evite" in e else "", e["vie"], e["max"], ", MORT" if "mortel" in e else "")
+    if e["quoi"] == "vie":
+        return "[VIE] %s : %+d par %s, vie %d/%d" % (e["a"], e["change"], e["par"], e["vie"], e["max"])
+    return "[%s] %s" % (e["quoi"].upper(), ", ".join("%s %s" % (c, v) for c, v in e.items() if c not in ("t", "quoi")))
+
+
+def tableau(titre, coups, cle, duree):
+    """Une ligne par sort, du plus fort total au plus faible."""
+    sorts = collections.defaultdict(list)
+    for e in coups:
+        sorts[cle(e)].append(e)
+    total = lambda liste: sum(degats(e) for e in liste)
+    print("\n%s : %d dégâts, %.0f par seconde de combat" % (titre, total(coups), total(coups) / max(duree, 1.0)))
+    if not sorts:
+        return
+    print("  %-38s %6s %8s %7s %8s %7s" % ("", "coups", "dégâts", "par s", "moyenne", "évités"))
+    for nom, liste in sorted(sorts.items(), key=lambda s: -total(s[1])):
+        rates = collections.Counter(e["evite"] for e in liste if "evite" in e and e["evite"] != "mannequin")
+        print("  %-38s %6d %8d %7.1f %8.0f %7s" % (nom, len(liste), total(liste), total(liste) / max(duree, 1.0),
+              total(liste) / max(len(liste) - sum(rates.values()), 1), compte(rates.elements()) or "0"))
+
+
+def degats(e):
+    """Le mannequin ne perd pas de vie : ce qui compte, c'est ce qu'il aurait pris."""
+    return e["brut"] if e.get("evite") == "mannequin" else e["pris"]
+
+
+def commande_combat(options):
+    fichier = options.fichiers[0]
+    evenements = lire_combat(fichier)
+    if options.lignes:
+        for e in evenements:
+            print("%s %s" % (en_minutes(e["t"]), en_clair(e)))
+        return
+    coups = [e for e in evenements if e["quoi"] == "coup"]
+    if not coups:
+        print("Aucun coup noté dans %s." % journal_de(fichier).name)
+        return
+    moments = temps_de_combat(evenements)
+    duree = sum(fin - debut for debut, fin in moments)
+    print("%d combats, %s en tout. Carte : %s" % (
+        len(moments), en_minutes(duree), compte(e["nom"] for e in evenements if e["quoi"] == "carte") or "?"))
+    tableau("Donnés par le joueur", [e for e in coups if e["de"] == "joueur"], lambda e: e["avec"], duree)
+    tableau("Reçus par le joueur", [e for e in coups if e["a"] == "joueur"],
+            lambda e: "%s, %s" % (e["de"].split("#")[0], e["avec"]), duree)
+    autres = [e for e in coups if "joueur" not in (e["de"], e["a"])]
+    if autres:
+        tableau("Entre ennemis, ou de source inconnue", autres,
+                lambda e: "%s -> %s, %s" % (e["de"].split("#")[0], e["a"].split("#")[0], e["avec"]), duree)
+
+    vies = [e for e in evenements if e["quoi"] == "vie" and e["a"] == "joueur"]
+    print("\nVie rendue au joueur :")
+    for par in dict.fromkeys(e["par"] for e in vies):
+        gains = [e["change"] for e in vies if e["par"] == par]
+        print("  %-38s %+8d  (%d fois)" % (par, sum(gains), len(gains)))
+    debout = [e for e in coups + vies if e["a"] == "joueur" and e["vie"] > 0]
+    if debout:
+        bas = min(debout, key=lambda e: e["vie"] / e["max"])
+        print("\nVie la plus basse, sans mourir : %d/%d à %s" % (bas["vie"], bas["max"], en_minutes(bas["t"])))
+    morts = [e for e in coups if e["a"] == "joueur" and "mortel" in e]
+    print("Morts du joueur : %d" % len(morts))
+    for e in morts:
+        print("  à %s, par %s, %s : %d dégâts" % (en_minutes(e["t"]), e["de"], e["avec"], e["pris"]))
+    print("Ennemis tués : %s" % (compte((e["a"].split("#")[0] for e in coups if e["a"] != "joueur" and "mortel" in e), None)
+                                 or "aucun"))
+    inconnus = [e for e in coups if e["avec"] == "origine inconnue"] + [e for e in vies if e["par"] == "origine inconnue"]
+    if inconnus:
+        print("Origine inconnue : %d ligne(s), la première à %s" % (len(inconnus), en_minutes(inconnus[0]["t"])))
+    faux = trous(evenements)
+    print("Compte de la vie : %s" % ("juste, ligne après ligne" if not faux else
+          "%d trou(s), le premier à %s pour %s" % (len(faux), en_minutes(faux[0]["t"]), faux[0]["a"])))
+
+
+def sur_la_carte_d_essai(fichier):
+    """(secondes, texte) : le fichier de partie et le journal de combat, à la suite."""
+    ici = False
+    for temps, categorie, message in lignes(fichier):
+        ouverte = CARTE.match(message) if categorie == "carte" else None
+        ici = ouverte[1] == "essai" if ouverte else ici
+        if ici:
+            yield temps, "[%s] %s" % (categorie, message)
+    ici = False
+    for e in lire_combat(fichier):
+        ici = e["nom"] == "essai" if e["quoi"] == "carte" else ici
+        if ici:
+            yield e["t"], en_clair(e)
+
+
+def heure(fichier, temps):
+    """L'heure qu'il était : celle du nom du fichier, plus le temps de jeu."""
+    try:
+        debut = datetime.datetime.strptime(suite(fichier)[0], "partie_%Y%m%d_%H%M%S")
+    except ValueError:
+        return en_minutes(temps)
+    return (debut + datetime.timedelta(seconds=temps)).strftime("%H:%M:%S")
+
+
+def commande_essais(options):
+    fichier = options.fichiers[0]
+    fiches = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(FICHES.glob("*.json"))]
+    cherches = {f["id"]: re.compile(f["trace"]) for f in fiches if f.get("trace")}
+    vus = {}
+    for temps, texte in sur_la_carte_d_essai(fichier):
+        for ident, trace in cherches.items():
+            if trace.search(texte):
+                nombre, *dernier = vus.get(ident, (0, -1.0, ""))
+                vus[ident] = (nombre + 1, *max(dernier, (temps, texte), key=lambda vu: vu[0]))
+    print("Utilisés (%d sur %d) :" % (len(vus), len(fiches)))
+    for fiche in fiches:
+        if fiche["id"] in vus:
+            nombre, temps, texte = vus[fiche["id"]]
+            print("  %-26s %4d fois, la dernière à %s : %s" % (fiche["id"], nombre, heure(fichier, temps), texte[:140]))
+    print("\nPas de trace :")
+    for fiche in fiches:
+        if fiche["id"] in cherches and fiche["id"] not in vus:
+            print("  %-26s %s" % (fiche["id"], fiche["comment"][:100]))
+    print("\nFiches sans évènement à chercher (« trace ») : %s" % (
+        ", ".join(f["id"] for f in fiches if f["id"] not in cherches) or "aucune"))
+
+
 def trouver(chemin):
     chemin = pathlib.Path(chemin)
     if chemin.is_dir():
@@ -268,9 +444,15 @@ def main(arguments=None):
     i.add_argument("fichiers", nargs=1)
     i.add_argument("--ennemi", help="un seul ennemi, par son numéro")
     i.add_argument("--sortie", help="nom de l'image (par défaut, celui de la partie, ici)")
+    c = commandes.add_parser("combat", help="le résumé des combats")
+    c.add_argument("fichiers", nargs=1)
+    c.add_argument("--lignes", action="store_true", help="chaque coup, un par ligne")
+    e = commandes.add_parser("essais", help="les fiches d'essai utilisées dans la partie, et les autres")
+    e.add_argument("fichiers", nargs=1)
     options = analyse.parse_args(arguments)
     options.fichiers = list(dict.fromkeys(trouver(f) for f in options.fichiers))
-    {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image}[options.commande](options)
+    {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image,
+     "combat": commande_combat, "essais": commande_essais}[options.commande](options)
 
 
 if __name__ == "__main__":

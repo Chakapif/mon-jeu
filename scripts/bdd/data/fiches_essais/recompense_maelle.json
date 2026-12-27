@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai ; sa place est près du départ.",
 	"lieu": null,
 	"comment": "Accepter la quête de Maëlle, abattre dix squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».",
+	"trace": "\\[quete\\] rendue",
 	"reglages": [
 		{
 			"nom": "Récompense : phrase, rareté et objets au choix",

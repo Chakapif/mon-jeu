@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Appuyer sur 2 face à des squelettes.",
+	"trace": "-> joueur : .*\\(bouclier\\)",
 	"reglages": [
 		{
 			"nom": "Capacités de la classe",

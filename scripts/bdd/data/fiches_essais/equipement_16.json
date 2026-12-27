@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai ; les seize cases sont dans le profil.",
 	"lieu": null,
 	"comment": "Fouiller des corps et des coffres (F), clic droit dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.",
+	"trace": "\\[butin\\] (équipé|retiré)",
 	"reglages": [
 		{"nom": "Dégâts arrêtés par point d'armure (0,002 : 0,2 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "reduction_par_point_armure"},
 		{"nom": "Armure du casque", "fichier": "scripts/bdd/data/objets.json", "cle": "casque.armure"},
