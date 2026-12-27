@@ -54,7 +54,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Mort du héros : une courte scène, puis retour au niveau 1 sans équipement ; l'or, les consommables et les quêtes restent. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
 - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
-- Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
+- Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
