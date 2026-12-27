@@ -513,8 +513,12 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. F3 : capture d'écran, avec un commentaire si on veut.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
 
 ## Vagues de squelettes
 

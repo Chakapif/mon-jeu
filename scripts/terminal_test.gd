@@ -18,6 +18,7 @@ extends CanvasLayer
 ## d'onglets : TabBar, RichTextLabel, Label et LineEdit suffisent.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const CommandeKill := preload("res://scripts/commande_kill.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
 const ONGLET_ASSISTANT := 0
@@ -89,6 +90,8 @@ func _ready() -> void:
 	Commandes.ajouter("print", "enregistrer une capture d'écran (un texte à la suite la commente) ; touche %s : tout de suite" \
 		% _touche_de("capture"), Callable())
 	Commandes.ajouter("p", "comme /print", Callable())
+	Commandes.ajouter("kill", "tue la cible, sinon tous les ennemis autour (carte d'essai)",
+		func(_arguments): return CommandeKill.executer(get_tree()))
 	Commandes.ajouter("aide", "liste les commandes", func(_arguments): return "\n".join(Commandes.lister()))
 
 

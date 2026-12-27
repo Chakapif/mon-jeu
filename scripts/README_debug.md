@@ -214,6 +214,12 @@ système peut demander la même chose, avec ses propres informations sur la lign
 Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
 l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
 
+`/kill` tue la cible choisie ; sans cible, tous les ennemis à 30 m (`kill_rayon_m`
+dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,
+quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
+le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
+scène du sorcier ni en se relevant.
+
 ### Les onglets
 
 « + » en ajoute un, la croix ferme celui qui est affiché, le double-clic le
