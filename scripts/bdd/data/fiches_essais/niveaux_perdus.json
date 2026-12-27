@@ -1,0 +1,14 @@
+{
+	"id": "niveaux_perdus",
+	"nom": "Niveaux perdus à la mort",
+	"description": "La mort ramène au niveau 1.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Monter d'un niveau, puis se laisser battre.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Mettre \"niveaux_perdus_a_la_mort\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "niveaux_perdus_a_la_mort"
+}
