@@ -1,0 +1,4 @@
+{
+	"_lisez_moi": "Auto-attaques des gros monstres : part de la vie maximale du joueur retirée à chaque coup. Valeur choisie par l'utilisateur, à confirmer par le game designer.",
+	"degats_part": 0.02
+}
