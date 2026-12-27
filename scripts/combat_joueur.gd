@@ -596,14 +596,9 @@ func recevoir_degats(montant: int) -> void:
 	stats.blesser(montant)
 
 
-## Part des dégâts arrêtée par ce qui est porté (data/butin.json).
+## Part des dégâts arrêtée par ce qui est porté (calcul : personnage.gd).
 func reduction_armure() -> float:
-	var equipement: Equipement = get_node("/root/Joueur").personnage.equipement
-	var armure := 0
-	for emplacement in Equipement.EMPLACEMENTS:
-		armure += int(Catalogue.obtenir_objet(equipement.obtenir(emplacement)).get("armure", 0))
-	var reglages := Catalogue.reglages_butin()
-	return minf(armure * float(reglages["reduction_par_point_armure"]), float(reglages["reduction_armure_max"]))
+	return get_node("/root/Joueur").personnage.reduction_armure()
 
 
 func est_vivant() -> bool:
