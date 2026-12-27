@@ -1,7 +1,7 @@
 {
 	"id": "tout_perdu",
 	"nom": "Tout perdu à la mort",
-	"description": "La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'objets, de quêtes ni de réputation, marchand remis à neuf. La carte aussi repart de zéro.",
+	"description": "La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'objets, de quêtes ni de réputation, marchand remis à neuf. La carte aussi repart de zéro. Seul reste le contenu du coffre personnel.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Monter d'un niveau, ramasser de l'or, puis se laisser battre.",

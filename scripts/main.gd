@@ -48,6 +48,8 @@ func _ready() -> void:
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("coffres"):
 		add_child(SCENE_COFFRES.instantiate())
+	if Catalogue.systeme_actif("donjon_ouvert"):
+		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()

@@ -128,12 +128,15 @@ static func tirer_rarete(rng: RandomNumberGenerator, parts: Dictionary = {}) -> 
 
 
 ## Un objet tiré dans [param table] : [{"objet": id, "poids": p, "quantite":
-## [min, max] (facultatif)}]. Seul ce qui s'équipe peut être mieux que commun.
+## [min, max] (facultatif)}]. Une ligne {"liste": "armes", "poids": p} fait tirer
+## dans cette liste de butin.json. Seul ce qui s'équipe peut être mieux que commun.
 ## Renvoie un objet possédé, ou {} si la table est vide.
 static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = {}) -> Dictionary:
 	var ligne := _choisir(rng, table.filter(_existe))
 	if ligne.is_empty():
 		return {}
+	if ligne.has("liste"):
+		return tirer(Catalogue.reglages_butin()[ligne["liste"]], rng, parts)
 	var id := str(ligne["objet"])
 	var intervalle: Array = ligne.get("quantite", [1, 1])
 	var quantite := rng.randi_range(int(intervalle[0]), int(intervalle[1]))
@@ -166,8 +169,12 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
 
 
-# Faux pour un objet d'un système éteint sur cette carte.
+# Faux pour un objet d'un système éteint sur cette carte, ou une liste sans rien.
 static func _existe(ligne: Dictionary) -> bool:
+	if ligne.has("liste"):
+		return (Catalogue.reglages_butin().get(ligne["liste"], []) as Array).any(_existe)
+	if not ligne.has("objet"):
+		return false
 	var systeme := str(Catalogue.obtenir_objet(str(ligne["objet"])).get("systeme", ""))
 	return systeme == "" or Catalogue.systeme_actif(systeme)
 

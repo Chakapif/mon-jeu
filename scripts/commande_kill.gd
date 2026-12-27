@@ -1,0 +1,53 @@
+extends RefCounted
+## =============================================================================
+## commande_kill.gd — /kill : tuer d'un coup, pour tester plus vite
+## =============================================================================
+## La cible choisie, sinon tous les ennemis à « kill_rayon_m » du joueur
+## (data/reglages.json ; 0, comme sur la carte de jeu : commande éteinte).
+## Chacun reçoit un coup égal à sa vie par subir_degats(), comme une arme :
+## animation, butin, expérience, quêtes et vagues suivent. Ce qui arrête un vrai
+## coup arrête aussi /kill (paliers du dragon volant, boss qui se relève), pour ne
+## jamais sauter une étape d'un combat.
+
+const Coulisses := preload("res://scripts/coulisses.gd")
+const Mannequin := preload("res://scripts/mannequin.gd")
+
+
+static func executer(arbre: SceneTree) -> String:
+	if Catalogue.reglage("kill_rayon_m") <= 0.0:
+		return "/kill est éteint sur cette carte"
+	var ciblage := arbre.get_first_node_in_group("ciblage")
+	var cible: Node3D = ciblage.cible_actuelle() if ciblage != null else null
+	var vises: Array = [cible] if cible != null else _ennemis_autour(arbre)
+	var tues := 0
+	var debout := {}  # leurs noms, une fois chacun
+	for ennemi in vises:
+		if not _scene_du_boss(ennemi):
+			ennemi.subir_degats(ennemi.personnage.obtenir_pv())
+		if ennemi.est_vivant():
+			debout[ennemi.personnage.obtenir_nom()] = true
+		else:
+			tues += 1
+	var phrases := []
+	if tues > 0:
+		phrases.append("1 ennemi tué" if tues == 1 else "%d ennemis tués" % tues)
+	if not debout.is_empty():
+		phrases.append("Ne peut pas mourir maintenant : " + ", ".join(debout.keys()))
+	return ". ".join(phrases) if not phrases.is_empty() else "Aucun ennemi autour"
+
+
+## Le groupe « ennemis » ne contient ni PNJ amical, ni joueur. Le boss au repos,
+## qui n'a rien demandé, ne meurt que si on l'a pris pour cible.
+static func _ennemis_autour(arbre: SceneTree) -> Array:
+	var ici: Vector3 = arbre.get_first_node_in_group("joueur").global_position
+	var rayon := Catalogue.reglage("kill_rayon_m")
+	return arbre.get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.est_vivant() and not e is Mannequin and not Coulisses.y_est(e) \
+			and not (e.has_method("est_neutre") and e.est_neutre()) \
+			and ici.distance_to(e.global_position) <= rayon)
+
+
+# Pendant la scène du sorcier, la mort du boss couperait la mise en scène.
+static func _scene_du_boss(ennemi: Node) -> bool:
+	var evenement := ennemi.get_tree().get_first_node_in_group("evenement_manche")
+	return ennemi.is_in_group("boss") and evenement != null and evenement.scene_en_cours()
