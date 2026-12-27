@@ -38,6 +38,8 @@ extends Node
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
+##   controle       ce que subit l'ennemi touché, en plus des dégâts : repoussé,
+##                  étourdi, ralenti, interrompu (controles_ennemi.gd)
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
@@ -73,6 +75,7 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
@@ -477,7 +480,10 @@ func _appliquer_effet() -> void:
 			if is_instance_valid(_cible) and _a_portee(_cible,
 					_en_cours["portee"] + _en_cours.get("marge_impact", 0.0),
 					_en_cours.get("hauteur_max", HAUTEUR_MELEE)):
-				_cible.subir_degats(_degats("degats"))
+				var degats := _degats("degats")
+				_cible.subir_degats(degats)
+				Controles.appliquer(_cible, _en_cours.get("controle", {}),
+					_cible.global_position - _joueur.global_position, degats)
 		"dash":
 			var duree: float = _en_cours["duree"]
 			_dash_restant = duree
@@ -518,6 +524,7 @@ func _tirer() -> void:
 	if is_instance_valid(_cible):
 		projectile.portee += _epaisseur(_cible)
 	projectile.degats = _degats("degats")
+	projectile.controle = _en_cours.get("controle", {})
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
@@ -558,6 +565,8 @@ func _foudroyer() -> void:
 		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		touche.subir_degats(degats)
+		Controles.appliquer(touche, _en_cours.get("controle", {}),
+			touche.global_position - _joueur.global_position, degats)
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
 
@@ -594,8 +603,9 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
-func recevoir_degats(montant: int) -> void:
-	if _en_mort() or montant > 0 and bloque_le_coup():
+## [param imparable] : le bouclier n'y peut rien.
+func recevoir_degats(montant: int, imparable := false) -> void:
+	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)

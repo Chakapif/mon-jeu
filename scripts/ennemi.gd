@@ -55,6 +55,8 @@ const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
+const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -101,6 +103,9 @@ var _recul_a_l_envers := false
 var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
+## Ce qui peut le tenir à la place de son comportement : contrôles subis
+## (controles_ennemi.gd), gros coup (coup_annonce.gd). Vide le plus souvent.
+var gestes: Array[Node] = []
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
 
@@ -163,6 +168,7 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+	CoupAnnonce.poser(self)
 	_choisir_la_course()
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)
@@ -275,6 +281,9 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	_recharge = maxf(_recharge - delta, 0.0)
 	_acharne = maxf(_acharne - delta, 0.0)
+	for geste in gestes:
+		if geste.tenir(delta):
+			return
 
 	if is_on_floor():
 		velocity.y = 0.0
@@ -566,7 +575,7 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if renonce:
+	if renonce or Controles.encaisse_sans_broncher(self):
 		return
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction

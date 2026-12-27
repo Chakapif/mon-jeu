@@ -23,5 +23,6 @@
 	"barre_objets": false,
 	"ranger_sac": false,
 	"animations_vivantes": false,
-	"impact": false
+	"impact": false,
+	"controles": false
 }
