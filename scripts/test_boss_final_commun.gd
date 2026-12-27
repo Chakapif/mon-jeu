@@ -73,6 +73,7 @@ func _lancer() -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	await _secondes(0.5)
 	await _punitions()
+	await _journal()
 	await _voix()
 	await _examen()
 	await _fantome()
@@ -128,9 +129,75 @@ func _punitions() -> void:
 	punitions.tout_lever()
 	_verifier(finies[0] == 3 and not punitions.en_cours(_joueur) and not punitions.protege(_joueur), "tout_lever() libère aussitôt")
 	await _secondes(2.2)
+	_personnage._pv_d_equipement = 500  # comme des bijoux de vie
+	_soigner()
+	punitions.appliquer(_joueur, "air", "chute")
+	_verifier(vie + 500 - _personnage.obtenir_pv() == ceili(vie * 0.15), "un bijou de vie n'alourdit pas la punition")
+	punitions.tout_lever()
+	_personnage._pv_d_equipement = 0
 	_soigner()
 	_verifier(not punitions.appliquer(_joueur, "vent", "chute"), "un esprit inconnu est refusé (erreur attendue au-dessus)")
+
+	print("\n-- Trop peu de vie : l'esprit ne sauve pas --")
+	# Sans la scène de la mort, qui rechargerait la carte.
+	var retour := _joueur.get_node("RetourAuSpawn")
+	_personnage.pv_change.disconnect(retour._sur_pv_change)
+	for cas in [["air", 0.15, "mineure"], ["feu", 0.25, "majeure"]]:
+		var prix := ceili(vie * cas[1])
+		for reste in [prix + 1, prix, prix - 1]:
+			punitions.tout_lever()
+			_soigner()
+			_personnage.definir_pv(reste)
+			var avant := recu.size()
+			_verifier(punitions.appliquer(_joueur, cas[0], "essai"), "%s à %d PV, prix %d" % [cas[2], reste, prix])
+			_verifier(_personnage.obtenir_pv() == maxi(reste - prix, 0) and _personnage.est_vivant() == (reste > prix),
+				"-> %s" % ("il reste 1 PV, on vit" if reste > prix else "on meurt"))
+			_verifier(recu.size() == avant + (1 if reste > prix else 0) and punitions.en_cours(_joueur) == (reste > prix),
+				"-> %s" % ("punition commencée" if reste > prix else "rien d'autre ne commence"))
+	punitions.tout_lever()
+	_soigner()
+	_personnage.pv_change.connect(retour._sur_pv_change)
 	punitions.free()
+
+
+## Comme Debug quand le journal de combat (#325) sera là.
+class DebugEssai extends "res://scripts/debug.gd":
+	var annonces := []
+	var notes := []
+
+	func annoncer_attaque(qui, nom: String) -> void:
+		annonces.append([qui, nom])
+
+	func noter(categorie: String, message: String) -> void:
+		notes.append("[%s] %s" % [categorie, message])
+
+
+func _journal() -> void:
+	print("\n-- Le nom des attaques au journal --")
+	var vrai := root.get_node("Debug")
+	Punitions.annoncer(_monde, "essai")  # sans erreur, même si Debug ne sait pas encore
+	print("  annoncer_attaque() dans le Debug du jeu : ", vrai.has_method("annoncer_attaque"))
+	root.remove_child(vrai)
+	var essai := DebugEssai.new()
+	essai.name = "Debug"
+	root.add_child(essai)
+	var punitions := Punitions.pour(_monde)
+	_soigner()
+	punitions.appliquer(_joueur, "air", "chute")
+	punitions.appliquer(_joueur, "air", "chute")
+	_verifier(essai.annonces == [["boss_final", "air/chute"]], "une punition laisse son nom, une seule fois ; refusée, rien")
+	_verifier(essai.notes == ["[boss final] punition majeure air/chute, vie %d" % _personnage.obtenir_pv()],
+		"et une ligne au journal de partie : %s" % [essai.notes])
+	punitions.tout_lever()
+	punitions.appliquer(_joueur, "eau", "fantome", _monde)
+	Punitions.annoncer("griffon", "serres")
+	_verifier(essai.annonces.slice(1) == [[_monde, "eau/fantome"], ["griffon", "serres"]], "avec celui qui frappe, et pour un coup direct")
+	punitions.free()
+	_soigner()
+	root.remove_child(essai)
+	essai.free()
+	root.add_child(vrai)
+	await _secondes(5.2)  # la fin de l'étourdissement
 
 
 func _voix() -> void:
@@ -182,8 +249,21 @@ func _examen() -> void:
 	_personnage.perdre_les_niveaux()
 	var parfait := ExamenDegats.degats_parfaits(_personnage, 8.0)
 	_verifier(is_equal_approx(ExamenDegats.seuil_pour(_monde, 8.0), 0.8 * parfait) and parfait > 0.0, "seuil : 80 % du joueur parfait")
+	var sorcier := ExamenDegats.degats_parfaits(_personnage, 8.0, ReglagesBossFinal.SORCIER)
+	_verifier(ReglagesBossFinal.rarete("miniboss") == "rare" and ReglagesBossFinal.rarete("sorcier") == "epique" and sorcier > parfait,
+		"équipement rare contre un miniboss (%.0f), épique contre le Sorcier (%.0f)" % [parfait, sorcier])
+	var tient := ExamenDegats.vie_pour(_monde, 60.0)
+	var vie_sorcier := ExamenDegats.vie_pour(_monde, 60.0, ReglagesBossFinal.SORCIER)
+	var part := tient / ExamenDegats.degats_parfaits(_personnage, 60.0)
+	_verifier(vie_sorcier > tient and part > 0.2 and part < 0.9,
+		"vie pour 60 s : miniboss %d, Sorcier %d ; un joueur moyen fait %.2f d'un parfait" % [tient, vie_sorcier, part])
+	ReglagesBossFinal._lus[ReglagesBossFinal.REGLE_DEGATS] = {"miniboss": "legendaire"}
+	_verifier(ReglagesBossFinal.rarete("miniboss") == "legendaire" and ReglagesBossFinal.rarete("sorcier") == "epique"
+		and ExamenDegats.vie_pour(_monde, 60.0) > vie_sorcier, "la référence commune à tout le jeu passe avant, dès qu'elle existe")
+	ReglagesBossFinal.recharger()
 	_personnage.equipement.equiper_objet("arme", Butin.cle("epee", "legendaire"))
-	_verifier(ExamenDegats.degats_parfaits(_personnage, 8.0) == parfait, "l'arme portée ne change pas le seuil")
+	_verifier(ExamenDegats.degats_parfaits(_personnage, 8.0) == parfait and ExamenDegats.vie_pour(_monde, 60.0) == tient,
+		"l'arme portée ne change ni le seuil ni la vie : mieux équipé, c'est plus court")
 	_personnage.gagner_niveaux(9)
 	_verifier(ExamenDegats.degats_parfaits(_personnage, 8.0) > parfait * 1.5, "le niveau, si")
 	_personnage.perdre_les_niveaux()
