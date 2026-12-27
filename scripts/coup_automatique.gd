@@ -156,3 +156,4 @@ func _porter() -> void:
 	if regeneration != null:
 		regeneration.signaler_combat()
 	frappe.emit(_cible, degats)
+	_combat.coup_porte.emit(_cible, degats)
