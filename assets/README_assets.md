@@ -9,12 +9,23 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | `kaykit/forest` | végétation et rochers |
 | `kaykit/medieval` | tuiles et bâtiments |
 | `kaykit/skeletons` | 4 squelettes (95 animations chacun, dont les attaques), armes et boucliers |
-| `kaykit/dungeon` | 203 modèles d'intérieur et de donjon |
+| `kaykit/dungeon` | 203 modèles d'intérieur et de donjon, dont les pièces, les clés et le coffre doré |
+| `kaykit/resources` | 64 modèles : lingots et pépites (or, argent, fer, cuivre), bois, pierre, tissus, palettes, engrenages |
+| `kaykit/weapons` | 31 modèles : épées, dagues, haches, marteaux, lances, arcs, flèches, bâtons, armes de poing, boucliers |
 
-Sources des deux derniers (copie du glTF seulement, sans FBX ni OBJ) :
+Sources de `skeletons` et `dungeon` (copie du glTF seulement, sans FBX ni OBJ) :
 
 - https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 (commit `15b62b9`)
 - https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 (commit `b0ca9bd`)
+
+Sources de `resources` et `weapons` (version 1.0 FREE d'itch.io, copie du glTF seulement) :
+
+- https://kaylousberg.itch.io/resource-bits (sans les 12 modèles `Fuel_*` : bidons et barils d'essence)
+- https://kaylousberg.itch.io/fantasy-weapons-bits
+
+Pour l'or, il faut les deux dossiers : les lingots et les pépites sont dans `kaykit/resources`,
+les pièces (`coin`), les tas de pièces (`coin_stack_*`), les clés (`key`, `keyring`) et le
+coffre doré (`chest_gold`) sont dans `kaykit/dungeon`.
 
 ## Utiliser les animations des squelettes sur le chevalier
 
