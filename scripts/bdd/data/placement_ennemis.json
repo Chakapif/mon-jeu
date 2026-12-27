@@ -1,0 +1,23 @@
+{
+	"_note": "PROVISOIRE : repartition des ennemis, lue par outils/placer_ennemis.gd. Relancer l'outil apres un changement.",
+	"graine": 1,
+	"pas_grille": 2.0,
+	"espacement_groupes": 70.0,
+	"espacement_minimal": 35.0,
+	"taille_groupe_min": 1,
+	"taille_groupe_max": 3,
+	"ecart_dans_le_groupe": 3.0,
+	"pente_max": 35.0,
+	"marge_chateau": 15.0,
+	"rayon_depart": 25.0,
+	"largeur_couloir": 6.0,
+	"porte_libre": 80.0,
+	"murs_libres": 50.0,
+	"loin_du_village": 42.0,
+	"variantes_par_zone": [
+		["squelette_guerrier", "squelette_bretteur"],
+		["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_arbaletrier"],
+		["squelette_hache", "squelette_hache_bouclier", "squelette_guerrier", "squelette_bretteur",
+			"squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre"]
+	]
+}

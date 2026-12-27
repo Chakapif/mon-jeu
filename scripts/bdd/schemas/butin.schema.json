@@ -1,0 +1,158 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "butin",
+ "type": "object",
+ "properties": {
+  "cases_sac": {
+   "type": "number"
+  },
+  "portee_fouille": {
+   "type": "number"
+  },
+  "duree_cadavre_butin": {
+   "type": "number"
+  },
+  "duree_cadavre_fouille": {
+   "type": "number"
+  },
+  "reduction_par_point_armure": {
+   "type": "number"
+  },
+  "reduction_armure_max": {
+   "type": "number"
+  },
+  "categories": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "categorie": {
+      "type": "string",
+      "enum": [
+       "sienne",
+       "armure",
+       "potion",
+       "pieces"
+      ]
+     },
+     "poids": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "categorie",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "armures": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     },
+     "quantite": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "objet",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "potions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     },
+     "quantite": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "objet",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "pieces": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     },
+     "quantite": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "objet",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "objets_des_modeles": {
+   "type": "object"
+  },
+  "cuivre_par_argent": {
+   "type": "integer"
+  },
+  "argent_par_or": {
+   "type": "integer"
+  },
+  "rayon_clic_fouille_pixels": {
+   "type": "number"
+  },
+  "appui_fouille_max_ms": {
+   "type": "number"
+  }
+ },
+ "required": [
+  "cases_sac",
+  "portee_fouille",
+  "duree_cadavre_butin",
+  "duree_cadavre_fouille",
+  "reduction_par_point_armure",
+  "reduction_armure_max",
+  "categories",
+  "armures",
+  "potions",
+  "pieces",
+  "objets_des_modeles",
+  "cuivre_par_argent",
+  "argent_par_or",
+  "rayon_clic_fouille_pixels",
+  "appui_fouille_max_ms"
+ ],
+ "additionalProperties": false
+}

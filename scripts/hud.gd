@@ -22,11 +22,12 @@ extends CanvasLayer
 ##   action "pause" (Échap)  -> ferme tout
 ##   J                       -> ouvre/ferme le journal de quête
 ##   M                       -> demande la carte (signal carte_demandee)
-##   1 à 4                   -> déclenchent les emplacements de la barre de sorts
-## J, M et 1 à 4 n'ont pas d'action dans la table d'entrées (project.godot).
+##   1 à 6                   -> déclenchent les emplacements de la barre de sorts
+##                              (autant que la classe a de cases)
+## J, M et 1 à 6 n'ont pas d'action dans la table d'entrées (project.godot).
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
-## touche 1-4) ET qu'il contient un sort. `index` va de 0 à 3. main.gd le
+## chiffre) ET qu'il contient un sort. `index` commence à 0. main.gd le
 ## relie aux capacités du joueur (combat_joueur.gd).
 signal sort_demande(index: int)
 
@@ -34,12 +35,17 @@ signal sort_demande(index: int)
 ## connaît pas, et sans abonné il ne se passe rien.
 signal carte_demandee
 
+## Émis au clic droit sur un objet du sac (clé d'objet, voir butin.gd).
+signal objet_utilise(cle: String)
+
 ## Émis quand un panneau (journal, sac, profil) s'ouvre : la carte peut se fermer.
 signal panneau_ouvert_change
 
+const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
-const TAILLE_ICONE_SAC := Vector2(48, 48)
+## Espace minimal, en pixels, entre la barre de sorts et les boutons.
+const MARGE_BARRE_SORTS := 12.0
 
 const NOMS_EMPLACEMENTS_EQUIPEMENT := ["arme", "bouclier", "casque", "torse"]
 const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
@@ -72,6 +78,10 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 @onready var etiquette_stats_profil: Label = $Racine/PanneauProfil/Marge/Contenu/EtiquetteStatsVitales
 @onready var liste_equipement_profil: VBoxContainer = $Racine/PanneauProfil/Marge/Contenu/ListeEquipement
 
+@onready var barre_sorts: HBoxContainer = $Racine/BarreSorts
+@onready var barre_actions: HBoxContainer = $Racine/BarreActions
+@onready var barre_experience: Control = $Racine/BarreExperience
+
 @onready var emplacements_sorts: Array[EmplacementSort] = [
 	$Racine/BarreSorts/EmplacementSort1,
 	$Racine/BarreSorts/EmplacementSort2,
@@ -83,6 +93,8 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 ## sorts, quêtes - les stats vitales des barres passent par stats_vitales,
 ## pas par ici). Voir fournisseur_donnees_personnage.gd pour le contrat.
 var fournisseur_donnees: FournisseurDonneesPersonnage
+
+var _bourse: Control  # en bas à gauche du sac
 
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
@@ -104,6 +116,14 @@ func _ready() -> void:
 	for emplacement in emplacements_sorts:
 		emplacement.sort_declenche.connect(_sur_sort_declenche)
 
+	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
+	# cases et les boutons : elle se décale alors vers la gauche.
+	$Racine.resized.connect(_placer_barre_sorts)
+	barre_actions.resized.connect(_placer_barre_sorts)
+
+	grille_objets.utilise.connect(objet_utilise.emit)
+	_rendre_journal_defilable()
+	_ajouter_bourse()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -187,54 +207,85 @@ func _rafraichir_panneau(panneau: Panel) -> void:
 		_peupler_profil()
 
 
+## À appeler quand une quête change (voir main.gd) : un journal ouvert se met
+## à jour tout seul.
+func rafraichir_journal() -> void:
+	if panneau_ouvert == panneau_journal:
+		_peupler_journal()
+
+
+# Plusieurs quêtes ne doivent pas déborder du panneau : la liste défile.
+func _rendre_journal_defilable() -> void:
+	var defilement := ScrollContainer.new()
+	defilement.name = "Defilement"
+	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	liste_quetes.get_parent().add_child(defilement)
+	liste_quetes.reparent(defilement)
+	liste_quetes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+## Le profil affiche la réputation : à jour s'il est ouvert.
+func rafraichir_profil() -> void:
+	if panneau_ouvert == panneau_profil:
+		_peupler_profil()
+
+
 func _peupler_journal() -> void:
 	for enfant in liste_quetes.get_children():
+		liste_quetes.remove_child(enfant)
 		enfant.queue_free()
-	for quete in fournisseur_donnees.obtenir_quetes():
-		var etiquette := Label.new()
-		etiquette.text = "%s — %s" % [quete.get("titre", "?"), quete.get("etat", "?")]
-		liste_quetes.add_child(etiquette)
+	var terminees: Array[Dictionary] = []
+	var actives := 0
+	var quetes := fournisseur_donnees.obtenir_quetes()
+	for quete in quetes:
+		if quete.get("etat", "") == "terminée":
+			terminees.append(quete)
+			continue
+		actives += 1
+		_ligne_journal(String(quete.get("titre", "?")), 18)
+		for cle in ["description", "donneur", "objectif", "recompense", "consigne"]:
+			if String(quete.get(cle, "")) != "":
+				_ligne_journal(String(quete[cle]))
+	if quetes.is_empty():
+		_ligne_journal("Aucune quête pour le moment.")
+	if not terminees.is_empty():
+		_ligne_journal("Terminées", 18)
+		for quete in terminees:
+			_ligne_journal(String(quete.get("titre", "?")))
+
+
+func _ligne_journal(texte: String, taille := 0) -> void:
+	var etiquette := Label.new()
+	etiquette.text = texte
+	etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if taille > 0:
+		etiquette.add_theme_font_size_override("font_size", taille)
+	liste_quetes.add_child(etiquette)
+
+
+## À appeler quand le sac change : un sac ouvert se met à jour tout seul.
+func rafraichir_sac() -> void:
+	if panneau_ouvert == panneau_sac:
+		_peupler_sac()
+	elif panneau_ouvert == panneau_profil:
+		_peupler_profil()
+
+
+func _ajouter_bourse() -> void:
+	_bourse = AffichageMonnaie.new()
+	_bourse.name = "Bourse"
+	_bourse.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	_bourse.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	grille_objets.get_parent().add_child(_bourse)
 
 
 func _peupler_sac() -> void:
-	for enfant in grille_objets.get_children():
-		enfant.queue_free()
-	for objet in fournisseur_donnees.obtenir_inventaire():
-		grille_objets.add_child(_creer_case_objet(objet))
-
-
-## L'icône de l'objet, quantité en surimpression et nom en info-bulle ; sans
-## icône utilisable, le nom en texte.
-func _creer_case_objet(objet: Dictionary) -> Control:
-	var nom := String(objet.get("nom", "?"))
-	var quantite := int(objet.get("quantite", 0))
-	var chemin := String(objet.get("icone", ""))
-	var texture: Texture2D = null
-	if chemin != "" and ResourceLoader.exists(chemin):
-		texture = load(chemin) as Texture2D
-	if texture == null:
-		var etiquette := Label.new()
-		etiquette.text = "%s  x%d" % [nom, quantite]
-		return etiquette
-
-	var icone := TextureRect.new()
-	icone.texture = texture
-	icone.custom_minimum_size = TAILLE_ICONE_SAC
-	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icone.tooltip_text = "%s  x%d" % [nom, quantite]
-	icone.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var etiquette_quantite := Label.new()
-	etiquette_quantite.text = "x%d" % quantite
-	etiquette_quantite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	etiquette_quantite.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	etiquette_quantite.add_theme_constant_override("outline_size", 4)
-	etiquette_quantite.add_theme_color_override("font_outline_color", Color.BLACK)
-	icone.add_child(etiquette_quantite)
-	etiquette_quantite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return icone
+	var objets := fournisseur_donnees.obtenir_inventaire()
+	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
+	grille_objets.afficher(objets, cases)
+	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
+	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [objets.size(), cases]
 
 
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées
@@ -244,6 +295,8 @@ func _peupler_profil() -> void:
 	etiquette_identite_profil.text = "%s — Niveau %d" % [
 		identite.get("nom", "?"), int(identite.get("niveau", 1))
 	]
+	if identite.has("reputation"):
+		etiquette_identite_profil.text += "\nRéputation : %s" % identite["reputation"]
 
 	# Instantané de lecture ; les barres en haut à gauche restent, elles,
 	# branchées en direct sur stats_vitales (voir le haut de ce fichier).
@@ -268,9 +321,41 @@ func _peupler_profil() -> void:
 
 func _peupler_barre_sorts() -> void:
 	var sorts := fournisseur_donnees.obtenir_sorts()
+	_ajuster_nombre_cases(sorts.size())
 	for i in emplacements_sorts.size():
 		var donnees: Dictionary = sorts[i] if i < sorts.size() else {}
 		emplacements_sorts[i].definir_sort(donnees)
+
+
+# La scène contient 4 cases ; la classe peut en demander plus ou moins.
+func _ajuster_nombre_cases(nombre: int) -> void:
+	while emplacements_sorts.size() > maxi(nombre, 1):
+		var en_trop: EmplacementSort = emplacements_sorts.pop_back()
+		barre_sorts.remove_child(en_trop)
+		en_trop.queue_free()
+	while emplacements_sorts.size() < nombre:
+		var emplacement := emplacements_sorts[0].duplicate() as EmplacementSort
+		emplacement.index_emplacement = emplacements_sorts.size()
+		emplacement.name = "EmplacementSort%d" % (emplacements_sorts.size() + 1)
+		emplacement.sort_declenche.connect(_sur_sort_declenche)
+		barre_sorts.add_child(emplacement)
+		emplacements_sorts.append(emplacement)
+	_placer_barre_sorts.call_deferred()
+
+
+func _placer_barre_sorts() -> void:
+	var largeur := barre_sorts.get_combined_minimum_size().x
+	var gauche: float = ($Racine.size.x - largeur) / 2.0
+	gauche = minf(gauche, barre_actions.position.x - MARGE_BARRE_SORTS - largeur)
+	barre_sorts.size.x = largeur
+	barre_sorts.position.x = maxf(gauche, 0.0)
+	# La barre d'expérience reste centrée sous les cases.
+	barre_experience.position.x = barre_sorts.position.x + (largeur - barre_experience.size.x) / 2.0
+
+
+## Voile les cases quand aucun sort ne peut partir (vol plané).
+func bloquer_sorts(bloques: bool) -> void:
+	barre_sorts.modulate = Color(1, 1, 1, 0.35) if bloques else Color.WHITE
 
 
 ## Affiche le temps de recharge restant sur la case [param index].
@@ -307,7 +392,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_basculer_panneau(panneau_journal)
 	elif touche.physical_keycode == KEY_M:
 		_demander_carte()
-	elif touche.physical_keycode >= KEY_1 and touche.physical_keycode <= KEY_4:
+	elif touche.physical_keycode >= KEY_1 \
+			and touche.physical_keycode < KEY_1 + mini(emplacements_sorts.size(), 9):
 		_declencher_emplacement_sort(touche.physical_keycode - KEY_1)
 	else:
 		return

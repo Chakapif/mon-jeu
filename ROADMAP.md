@@ -1,59 +1,78 @@
 # Feuille de route — Mon Jeu 3D
 
-Préparée avec Claude le 25 décembre 2026.
-Mise à jour le 2026-12-26 : **étape 1.8 terminée**, terrain remplacé par un terrain unique 500×500 (`636a1e3` — l'ancien terrain de collines et le sol plat sont caducs), 1.8e finalement faite (collisions sur la forêt lointaine), **1.9.4 déjà faite** (murs invisibles à ±245, en avance, par effet de bord du terrain 500×500).
-Mise à jour après le combat : **étape 2.5 faite** (avant son tour), 1.9, 2.1 et 2.6 entamées. Lac, rivière et interface ajoutés hors roadmap. Légende : ✅ fait.
-État détaillé dans `MON_JEU_CONTEXT.md`.
+Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une pull request ou un chantier, pas encore dans le jeu), et ce qui est prévu. Les questions de game design sont dans les [issues](https://github.com/Chakapif/mon-jeu/issues) ; les valeurs actuelles sont provisoires.
 
-## La routine à suivre à chaque étape
+## Dans le jeu
 
-1. Faire un commit : `commit "avant étape X"`.
-2. Demander à l'IA un plan, sans code. Le lire et le valider.
-3. Fermer Godot, puis laisser l'IA écrire.
-4. Relancer Godot, appuyer sur F5, vérifier que le panneau Sortie n'a aucune erreur rouge.
-5. Si tout va bien : `commit "étape X validée"` + `git push`. Sinon, après 2 essais ratés, s'arrêter et comprendre avant de continuer.
-6. Mettre à jour `MON_JEU_CONTEXT.md`, puis lancer `/new` avant une grosse étape.
+| Étape | Contenu |
+|---|---|
+| Monde (1.1 à 1.8, 1.9.4) | terrain 500 × 500 m, lac et rivière, forêts, château, rochers et buissons, murs invisibles aux bords |
+| PNJ, dialogue, quête (2.2 à 2.4) | Maëlle, et la quête « Trop de squelettes » (dix à abattre, un niveau, répétable), avec journal |
+| Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, mort et retour au départ |
+| Inventaire et butin (2.1) | corps à fouiller, sac de 24 cases, rareté, équipement visible |
+| Sauvegarde (2.6) | automatique |
+| Marchand | Gaspard, au château ; réputation |
+| Sons (partie de 3) | musique, ambiance, bruitages |
+| Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
 
-Message à coller au début de chaque demande :
+## En cours
 
-> Lis MON_JEU_CONTEXT.md. Mode direct, pas d'outils Swarm. Je suis débutant. Étape : X. Propose seulement un plan, sans modifier de fichier.
+Rien de ce tableau n'est encore dans le jeu.
 
-## Étape 0 — Sauvegarder en ligne — TERMINÉE
+| Sujet | Pull request |
+|---|---|
+| Caméra et souris comme dans WoW | [#114](https://github.com/Chakapif/mon-jeu/pull/114) |
+| Interface : thèmes, voile de recharge, panneaux | [#92](https://github.com/Chakapif/mon-jeu/pull/92), [#87](https://github.com/Chakapif/mon-jeu/pull/87), [#102](https://github.com/Chakapif/mon-jeu/pull/102), [#107](https://github.com/Chakapif/mon-jeu/pull/107) |
+| Deux cartes, dragon en vol, îles volantes, tremplin, hache et bois | chantiers ouverts |
 
-Dépôt (aujourd'hui public) : https://github.com/Chakapif/mon-jeu
-Branche `main` synchronisée avec `origin/main`. `git push` fonctionne (auth via Git Credential Manager, mémorisée).
+Les autres corrections en attente sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
 
-## Étape 1.8 — La forêt dense (450 arbres) — ✅ TERMINÉE
+## Deux cartes : qui décide quoi
 
-`scenes/forest_far.tscn` : 6 `MultiMeshInstance3D` × 75 = **450 arbres**, couronne 30-80 m, `transform_format = TRANSFORM_3D`, valeurs figées dans le `.tscn`, instancié sous `Main`.
+Répartition écrite dans [#127](https://github.com/Chakapif/mon-jeu/issues/127). La liste de la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
 
-Écarts par rapport au plan, actés :
+### Carte de jeu (Chakapif)
 
-| Prévu | Fait |
-| --- | --- |
-| Pas de collision (1.8e : « NE PAS FAIRE ») | **450 `StaticBody3D`** ajoutés (`4d95884`). Consigne annulée. |
-| Taille 0,85 à 1,15 | **2,00 à 2,74** (×1,2 puis ×2, décision du 2026-12-26) |
-| Zones interdites respectées | appliquées aux **centres** seulement → 7 houppiers étaient entrés dans la zone du château, corrigé sur `fix/revue-post-terrain` |
+Scénario, équilibrage et allumage des mécanismes. Décisions prises, pas toutes dans le jeu :
 
-Test F5 réel du 2026-12-26 : forêt visible, aucun arbre dans le château (marge au mur : 5,28 m), porte accessible, 0 erreur script.
+| Sujet | Décision |
+|---|---|
+| Contenu actuel | gardé : butin, Gaspard, quête de Maëlle, niveaux, réputation, magie (#127, #44) |
+| Mort | tout est perdu, sauvegarde effacée ; pas de points de passage (#7) |
+| Ressource | ni mana ni énergie ; les attaques ne coûtent que leur recharge (#7, #90) |
+| Niveaux | une amélioration au choix tous les 10 niveaux, rien entre deux ; expérience de tout (#47) |
+| Quête de Maëlle | or, amélioration ou bisou ; la suite envoie plus loin (#62) |
+| Butin et sac | arme légendaire dans les coffres, lingot d'or ; 24 cases, potions par 20 (#9, #12) |
+| Monde | réputation gardée ; Gaspard au château, un marchand itinérant plus tard (#10) |
+| Vitesse | joueur 5 m/s, squelettes 3,5 m/s (#2) |
+| Combat | l'épée frappe toute seule ; règles définitives après un second essai (#90) |
+| Hache et bois | pas sur la carte de jeu (#121) |
 
-## Étape « terrain » — ✅ FAITE (hors roadmap initiale)
+### Mécanismes commencés par Chakapif (branche `chantier-carte-de-jeu`)
 
-**v1** (`bc29e04`, `07a00f6`) : `scenes/collines.tscn`, relief en anneau (rien avant 37,2 m du spawn, rien dans la zone du château), 7162 faces, hauteurs 0 à 10,67 m, pentes max 34,1° — tout est franchissable. Les 313 arbres lointains concernés ont été reposés dessus. Limite connue à l'époque : même couleur que le sol, relief peu visible.
+D'après [#127](https://github.com/Chakapif/mon-jeu/issues/127). Ils passent par les réglages par carte, et doivent aussi pouvoir s'allumer sur la carte d'essai.
 
-**v2 — remplacement complet** (`636a1e3`, « terrain 500x500 ») : un `scenes/terrain.tscn` unique remplace **à la fois** `collines.tscn` **et** l'ancien sol plat 300×300. Mesuré : maillage de 40 401 sommets / **80 000 triangles**, emprise x,z ∈ [−250, 250], hauteurs de −1,60 à 27,46 m, couleur par sommet selon la pente/hauteur (**3588 couleurs distinctes mesurées** — la limite « même couleur que le sol » ci-dessus ne s'applique donc plus, à reconfirmer visuellement). Zones plates mesurées à y=0 au spawn, au château et dans le couloir vers la porte. Le commit a aussi posé **4 murs invisibles à ±245 m** (hauteur 120 m), ce qui **réalise l'étape 1.9.4** ci-dessous.
+- Combat : arme automatique, esquive, souffle, coups annoncés (#90).
+- Améliorations : un choix tous les 10 niveaux, et chez Maëlle (#47, #62).
 
-**`collines.tscn` et `chemin.tscn` ont été supprimés** le 2026-12-26 (branche `chantier-nettoyage`, décision utilisateur « on ne garde que ce qui sert »). Le script générateur temporaire qui a produit ce terrain v2, `_tmp_terrain_A_gen.gd` (541 lignes), a d'abord été déplacé vers `outils/terrain_A_gen.gd`, puis supprimé définitivement une fois confirmé qu'il dépendait d'un fichier `_tmp_old_heights.json` n'ayant jamais existé dans l'historique git — le garder aurait fait croire à une reproductibilité qui n'existe pas. Détails et numéros de commit dans `MON_JEU_CONTEXT.md` §8/§11.
+### Carte d'essai et mécaniques communes (`@jalcim`)
 
-## Étape « lac et interface » — ✅ FAITE (hors roadmap initiale)
+Les mécanismes s'essaient sur la carte d'essai, puis s'allument sur la carte de jeu avec un réglage. Ordre prévu, sans date :
 
-Lac et rivière creusés dans le terrain (berges de la gorge adoucies ensuite, issue #34 ouverte). Barres de vie et de mana, barre de 4 capacités (encore sans effet), panneaux Journal, Sac et Profil.
+1. Vitesse réglable par carte (#2), puis la caméra et la souris ([#114](https://github.com/Chakapif/mon-jeu/pull/114)).
+2. Tout perdre à la mort (#7).
+3. Coffres, arme légendaire, lingot et piles de potions (#9, #12).
+4. Collisions du château (#86).
 
-## Étape 1.9 — Finitions du monde — ⬅️ PROCHAINE
+---
+
+Le texte des étapes ci-dessous est celui d'origine ; seuls les états ont été mis à jour. Les étapes 0 à 1.8, finies, sont résumées dans le tableau du haut.
+
+## Étape 1.9 — Finitions du monde — pas finie
 
 Entamé : 200 rochers et buissons sont posés sur les collines (`scenes/decors_collines.tscn`) ; la forêt n'en a pas reçu de nouveaux.
 
-**Le point 4 (murs invisibles) est déjà fait** — voir « Étape terrain » ci-dessus, bornes mesurées ±245 m. Ne pas le refaire.
+**Le point 4 (murs invisibles) est déjà fait** — voir le tableau du haut, bornes mesurées ±245 m. Ne pas le refaire.
 
 1. Placer des rochers et des buissons dans la forêt — et sur le terrain, si besoin d'accentuer le relief.
 2. Ajouter de l'herbe décorative en MultiMesh.
@@ -61,13 +80,13 @@ Entamé : 200 rochers et buissons sont posés sur les collines (`scenes/decors_c
 4. ~~Empêcher de sortir de la carte avec des murs invisibles aux bords du sol~~ — ✅ **FAIT** (`636a1e3`), bornes mesurées **x, z ∈ [-245, +245]** (hauteur 120 m).
 5. ~~Donner au matériau du terrain une teinte légèrement différente du sol plat~~ — **probablement caduc** : le terrain 500×500 a déjà une couleur par sommet selon la pente/hauteur (herbe/terre/roche, 3588 couleurs distinctes mesurées), ce n'est plus une teinte unique. **À confirmer visuellement en jeu** ❓ (issue #4 ouverte).
 
-**Avant toute retouche de la forêt** : lire les pièges 21 à 25 de `MON_JEU_CONTEXT.md` (sérialisation `Transform3D` par lignes, contraintes à tester sur le houppier et non sur le centre, synchronisation MultiMesh ↔ StaticBody3D).
+**Avant toute retouche de la forêt** : lire les pièges 14 à 18 de `MON_JEU_CONTEXT.md` (sérialisation `Transform3D` par lignes, contraintes à tester sur le houppier et non sur le centre, synchronisation MultiMesh ↔ StaticBody3D).
 
 Terminé quand : on peut faire le tour du monde sans tomber ni voir de défaut gênant (déjà vrai pour la chute, grâce aux murs invisibles). Une retouche par commit.
 
 ## Étape 2.1 — Inventaire simple
 
-Entamé : la liste d'objets (`scripts/inventaire.gd`) et un panneau « Sac » existent (touche **B**, qui remplace **I** ; **E** sert désormais au pas chassé). Pas encore d'objet à ramasser.
+> **État :** dans le jeu, autrement que prévu : on fouille les corps (clic droit), et le sac s'ouvre avec **B**.
 
 1. Créer une liste d'objets dans un script séparé (nom et quantité).
 2. Afficher un panneau ouvert et fermé avec la touche **I**.
@@ -78,6 +97,8 @@ Test : ramasser l'objet, il disparaît et apparaît dans l'inventaire.
 
 ## Étape 2.2 — Premier PNJ
 
+> **État :** fait autrement que prévu : le PNJ est Maëlle, près du départ, et on lui parle au clic droit (**E** sert au pas de côté).
+
 1. Créer `npc.tscn` avec le modèle `Mage.glb`.
 2. Ajouter l'animation `Idle_A` et une collision.
 3. Le placer près de la porte du château.
@@ -86,6 +107,8 @@ Test : ramasser l'objet, il disparaît et apparaît dans l'inventaire.
 Test : le message apparaît de près et disparaît de loin.
 
 ## Étape 2.3 — Dialogue
+
+> **État :** fait en partie : on parle à Maëlle au clic droit et on peut répondre (accepter ou refuser) ; le déplacement n'est pas bloqué.
 
 1. Afficher une boîte de texte quand on appuie sur E.
 2. Passer à la phrase suivante avec E, puis fermer.
@@ -96,6 +119,8 @@ Test : on peut parler plusieurs fois de suite sans rester bloqué.
 
 ## Étape 2.4 — Première quête
 
+> **État :** une autre quête est dans le jeu (abattre dix squelettes, un niveau, répétable). La quête des 3 objets n'est pas faite.
+
 1. Le Mage demande de trouver 3 objets.
 2. Compter les objets grâce à l'inventaire.
 3. Afficher la progression à l'écran.
@@ -105,7 +130,7 @@ Test : la quête se fait du début à la fin, et la récompense n'est donnée qu
 
 ## Étape 2.5 — Combat de base — ✅ FAITE
 
-Testée sans fenêtre ; reste à essayer en jouant (`TODO.md`).
+> **État :** dans le jeu.
 
 À découper absolument, une partie à la fois.
 
@@ -120,7 +145,7 @@ Test : on peut gagner et perdre, sans erreur.
 
 ## Étape 2.6 — Sauvegarde de la partie
 
-Entamé : `scripts/sauvegarde.gd` existe et il est testé, mais le jeu ne sauvegarde et ne charge encore rien.
+> **État :** dans le jeu.
 
 1. Enregistrer la position, les points de vie, l'inventaire et l'état de la quête dans `user://`.
 2. Charger au démarrage.
@@ -130,6 +155,8 @@ Test : fermer le jeu, relancer, retrouver sa progression.
 
 ## Étape 3 — Menu et sons
 
+> **État :** musique, ambiance et bruitages sont dans le jeu ; pas de menu.
+
 1. Menu principal : Jouer, Quitter.
 2. Menu pause avec la touche Échap.
 3. Sons de pas, de ramassage et d'attaque, avec licence vérifiée.
@@ -137,18 +164,9 @@ Test : fermer le jeu, relancer, retrouver sa progression.
 
 ## Étape 4 — Créer la version jouable
 
+> **État :** pas commencée.
+
 1. Installer les modèles d'exportation de Godot 4.8.
 2. Exporter pour Windows dans le dossier `build/`.
 3. Tester le fichier sans ouvrir Godot.
 4. Faire essayer le jeu à un proche et noter ses difficultés.
-
-## Quelle IA pour quoi
-
-| Tâche | IA conseillée |
-| --- | --- |
-| Plan d'une grosse étape | DeepSeek V4.1 (Build, mode direct) |
-| Code sur plusieurs fichiers | DeepSeek V4.1 (Build) |
-| Explication ou petite retouche | MiMo-V2.5 Free, Nemotron 3 Ultra, Ling 3.0 |
-| Fallback si DeepSeek épuisé | MiMo, Nemotron, Big Pickle (dernier recours) |
-
-Note : OpenCode v2 n'a plus l'agent Architect (plugin Swarm v1 incompatible). Tout passe par Build.

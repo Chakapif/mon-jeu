@@ -19,8 +19,9 @@ extends SceneTree
 ##
 ## TOLÉRANCE AUX ABSENCES : si scenes/main.tscn ou un nœud attendu n'existe
 ## pas (scène renommée, pas encore créée...), le contrôle concerné est
-## annoncé "IGNORE" (ce n'est pas un échec) et le script continue avec les
-## suivants. Le but est de ne jamais planter, même sur un projet en chantier.
+## annoncé "IGNORE" et le script continue avec les suivants. Le but est de ne
+## jamais planter, même sur un projet en chantier. Lancé seul, un IGNORE ne
+## change pas le code de sortie ; outils/verifier.sh, lui, exige 0 ignoré.
 ##
 ## OBJETS DE DÉCOR : les invariants 1 et 2 ne listent aucune scène. Ils
 ## découvrent tout ce qui a un maillage dans main.tscn, sauf le terrain et le
@@ -65,6 +66,7 @@ const COULOIR_MARGE := 4.0                    # m — distance minimale toléré
 
 # --- Découverte des décors (invariants 1 et 2) ---------------------------
 const SCENES_HORS_DECOR := ["res://scenes/terrain.tscn", "res://scenes/player.tscn"]
+# Les nœuds du groupe "decor_volant" flottent exprès (îles) : non contrôlés ici.
 const SCENES_EXEMPTES_ZONES := ["res://scenes/chateau.tscn"]  # le château définit sa propre zone
 
 # --- 2. Assise sur le terrain --------------------------------------------
@@ -255,10 +257,12 @@ func _collecter_mesh_instances(n: Node, resultat: Array) -> void:
 func _collecter_decors(main: Node) -> Array:
 	var objets: Array = []
 	for groupe in main.get_children():
-		if groupe.scene_file_path in SCENES_HORS_DECOR:
+		if groupe.scene_file_path in SCENES_HORS_DECOR or groupe.is_in_group("decor_volant"):
 			continue
 		var avant := objets.size()
-		_collecter_objets(groupe, str(groupe.name), groupe.scene_file_path in SCENES_EXEMPTES_ZONES, objets)
+		# Les PNJ ne sont pas du décor : ils peuvent se tenir dans le château.
+		var exempt: bool = groupe.scene_file_path in SCENES_EXEMPTES_ZONES or groupe.name == "Pnjs"
+		_collecter_objets(groupe, str(groupe.name), exempt, objets)
 		if objets.size() > avant:
 			print("Décor découvert : %s (%d objets)" % [groupe.name, objets.size() - avant])
 	return objets

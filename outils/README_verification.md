@@ -25,11 +25,11 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
 1. **Import du projet** — Godot importe tous les fichiers (modèles,
    textures, scènes...) ; on compte les erreurs et les avertissements. Une
    erreur ici veut dire qu'un asset est cassé ou mal configuré.
-2. **Chargement de `scenes/main.tscn`** — la scène principale doit pouvoir se
-   charger et s'instancier (pas de ressource manquante, pas de structure
-   cassée).
-3. **Démarrage du jeu (300 images)** — le jeu tourne réellement, sans
-   fenêtre, pendant 300 images. Une erreur ici est presque toujours un bug
+2. **Chargement des scènes** — l'écran d'accueil, `scenes/main.tscn` (carte de
+   jeu) et `scenes/essai.tscn` (carte d'essai) doivent pouvoir se charger et
+   s'instancier (pas de ressource manquante, pas de structure cassée).
+3. **Démarrage du jeu (300 images par scène)** — chacune des trois tourne
+   réellement, sans fenêtre, pendant 300 images. Une erreur ici est presque toujours un bug
    dans un script qui ne se déclenche qu'en jouant (`_ready`, `_process`,
    une référence à un nœud qui n'existe pas, etc.).
 4. **Tests automatiques** — tous les fichiers nommés `test_*.gd` trouvés
@@ -41,7 +41,24 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
    chargé par aucune scène et qu'aucun test ne touche.
 6. **Invariants du monde** — `outils/verifier_monde.gd` contrôle la
    géométrie : zones interdites, objets qui flottent ou s'enfoncent,
-   arbres et collisions, pentes, caméra au démarrage.
+   arbres et collisions, pentes, caméra au démarrage. Aucun contrôle ne doit
+   être « IGNORE » : un nœud renommé ou un fichier absent fait échouer.
+
+## Ce qui fait échouer un test
+
+- un code de sortie différent de 0 ;
+- une ligne `SCRIPT ERROR:` dans son journal, même si le code de sortie est 0
+  (une erreur de script saute des contrôles sans les compter) ;
+- une limite de temps dépassée (le test n'a jamais appelé `quit()`).
+
+Une ligne `ERROR:` seule ne fait pas échouer un test : certains en provoquent
+exprès (`test_donnees.gd` lit un JSON volontairement cassé).
+
+Chaque lancement de Godot est limité à 600 s. Sur une machine lente :
+
+```
+VERIF_DELAI=1200 outils/verifier.sh
+```
 
 ## Ajouter un test
 

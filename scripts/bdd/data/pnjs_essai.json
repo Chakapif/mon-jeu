@@ -1,0 +1,653 @@
+[
+ {
+  "id": "pnj_01",
+  "nom": "troll #1",
+  "points_de_vie": 39,
+  "degats": 21,
+  "butin_table": [
+   "obj_0077",
+   "obj_0355"
+  ],
+  "dialogue_id": "dial_0001",
+  "description": "Troll #1 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_02",
+  "nom": "bandit #2",
+  "points_de_vie": 435,
+  "degats": 46,
+  "butin_table": [
+   "obj_0065",
+   "obj_0273"
+  ],
+  "dialogue_id": "dial_0005",
+  "description": "Bandit #2 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_03",
+  "nom": "loup #3",
+  "points_de_vie": 137,
+  "degats": 7,
+  "butin_table": [
+   "obj_0197",
+   "obj_0232",
+   "obj_0175"
+  ],
+  "dialogue_id": "dial_0009",
+  "description": "Loup #3 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_04",
+  "nom": "araignee #4",
+  "points_de_vie": 58,
+  "degats": 38,
+  "butin_table": [
+   "obj_0092"
+  ],
+  "dialogue_id": "dial_0013",
+  "description": "Araignee #4 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_05",
+  "nom": "sorcier #5",
+  "points_de_vie": 164,
+  "degats": 18,
+  "butin_table": [
+   "obj_0035"
+  ],
+  "dialogue_id": "dial_0017",
+  "description": "Sorcier #5 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_06",
+  "nom": "loup #6",
+  "points_de_vie": 41,
+  "degats": 11,
+  "butin_table": [
+   "obj_0398",
+   "obj_0350"
+  ],
+  "dialogue_id": "dial_0021",
+  "description": "Loup #6 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_07",
+  "nom": "spectre #7",
+  "points_de_vie": 473,
+  "degats": 17,
+  "butin_table": [
+   "obj_0447",
+   "obj_0500",
+   "obj_0304"
+  ],
+  "dialogue_id": "dial_0025",
+  "description": "Spectre #7 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_08",
+  "nom": "spectre #8",
+  "points_de_vie": 341,
+  "degats": 7,
+  "butin_table": [
+   "obj_0403"
+  ],
+  "dialogue_id": "dial_0029",
+  "description": "Spectre #8 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_09",
+  "nom": "garde #9",
+  "points_de_vie": 459,
+  "degats": 2,
+  "butin_table": [
+   "obj_0255",
+   "obj_0199",
+   "obj_0261"
+  ],
+  "dialogue_id": "dial_0033",
+  "description": "Garde #9 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_10",
+  "nom": "araignee #10",
+  "points_de_vie": 18,
+  "degats": 25,
+  "butin_table": [
+   "obj_0190",
+   "obj_0034",
+   "obj_0418",
+   "obj_0329",
+   "obj_0104"
+  ],
+  "dialogue_id": "dial_0037",
+  "description": "Araignee #10 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_11",
+  "nom": "garde #11",
+  "points_de_vie": 348,
+  "degats": 47,
+  "butin_table": [
+   "obj_0210",
+   "obj_0411",
+   "obj_0384",
+   "obj_0447",
+   "obj_0372"
+  ],
+  "dialogue_id": "dial_0041",
+  "description": "Garde #11 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_12",
+  "nom": "gobelin #12",
+  "points_de_vie": 245,
+  "degats": 38,
+  "butin_table": [
+   "obj_0225",
+   "obj_0452",
+   "obj_0175"
+  ],
+  "dialogue_id": "dial_0045",
+  "description": "Gobelin #12 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_13",
+  "nom": "troll #13",
+  "points_de_vie": 491,
+  "degats": 31,
+  "butin_table": [
+   "obj_0056",
+   "obj_0013",
+   "obj_0467"
+  ],
+  "dialogue_id": "dial_0049",
+  "description": "Troll #13 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_14",
+  "nom": "araignee #14",
+  "points_de_vie": 152,
+  "degats": 49,
+  "butin_table": [
+   "obj_0331",
+   "obj_0356",
+   "obj_0419",
+   "obj_0068"
+  ],
+  "dialogue_id": "dial_0053",
+  "description": "Araignee #14 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_15",
+  "nom": "spectre #15",
+  "points_de_vie": 331,
+  "degats": 37,
+  "butin_table": [
+   "obj_0004",
+   "obj_0050"
+  ],
+  "dialogue_id": "dial_0057",
+  "description": "Spectre #15 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_16",
+  "nom": "squelette #16",
+  "points_de_vie": 229,
+  "degats": 49,
+  "butin_table": [
+   "obj_0019"
+  ],
+  "dialogue_id": "dial_0061",
+  "description": "Squelette #16 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_17",
+  "nom": "ogre #17",
+  "points_de_vie": 454,
+  "degats": 41,
+  "butin_table": [
+   "obj_0456",
+   "obj_0463",
+   "obj_0406"
+  ],
+  "dialogue_id": "dial_0065",
+  "description": "Ogre #17 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_18",
+  "nom": "gobelin #18",
+  "points_de_vie": 79,
+  "degats": 7,
+  "butin_table": [
+   "obj_0423",
+   "obj_0390",
+   "obj_0130",
+   "obj_0440",
+   "obj_0486"
+  ],
+  "dialogue_id": "dial_0069",
+  "description": "Gobelin #18 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_19",
+  "nom": "garde #19",
+  "points_de_vie": 314,
+  "degats": 26,
+  "butin_table": [
+   "obj_0076"
+  ],
+  "dialogue_id": "dial_0073",
+  "description": "Garde #19 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_20",
+  "nom": "squelette #20",
+  "points_de_vie": 137,
+  "degats": 10,
+  "butin_table": [
+   "obj_0155",
+   "obj_0401",
+   "obj_0320"
+  ],
+  "dialogue_id": "dial_0077",
+  "description": "Squelette #20 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_21",
+  "nom": "squelette #21",
+  "points_de_vie": 244,
+  "degats": 2,
+  "butin_table": [
+   "obj_0016",
+   "obj_0229",
+   "obj_0440"
+  ],
+  "dialogue_id": "dial_0081",
+  "description": "Squelette #21 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_22",
+  "nom": "squelette #22",
+  "points_de_vie": 86,
+  "degats": 25,
+  "butin_table": [
+   "obj_0051",
+   "obj_0077",
+   "obj_0172",
+   "obj_0443"
+  ],
+  "dialogue_id": "dial_0085",
+  "description": "Squelette #22 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_23",
+  "nom": "troll #23",
+  "points_de_vie": 343,
+  "degats": 10,
+  "butin_table": [
+   "obj_0070",
+   "obj_0401",
+   "obj_0156",
+   "obj_0074",
+   "obj_0271"
+  ],
+  "dialogue_id": "dial_0089",
+  "description": "Troll #23 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_24",
+  "nom": "bandit #24",
+  "points_de_vie": 149,
+  "degats": 38,
+  "butin_table": [
+   "obj_0158",
+   "obj_0100",
+   "obj_0166",
+   "obj_0078"
+  ],
+  "dialogue_id": "dial_0093",
+  "description": "Bandit #24 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_25",
+  "nom": "garde #25",
+  "points_de_vie": 397,
+  "degats": 43,
+  "butin_table": [
+   "obj_0365",
+   "obj_0077"
+  ],
+  "dialogue_id": "dial_0097",
+  "description": "Garde #25 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_26",
+  "nom": "troll #26",
+  "points_de_vie": 183,
+  "degats": 50,
+  "butin_table": [
+   "obj_0263",
+   "obj_0122",
+   "obj_0083",
+   "obj_0354"
+  ],
+  "dialogue_id": "dial_0101",
+  "description": "Troll #26 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_27",
+  "nom": "spectre #27",
+  "points_de_vie": 156,
+  "degats": 44,
+  "butin_table": [
+   "obj_0384",
+   "obj_0394",
+   "obj_0214",
+   "obj_0255",
+   "obj_0065"
+  ],
+  "dialogue_id": "dial_0105",
+  "description": "Spectre #27 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_28",
+  "nom": "gobelin #28",
+  "points_de_vie": 307,
+  "degats": 9,
+  "butin_table": [
+   "obj_0076",
+   "obj_0084",
+   "obj_0175",
+   "obj_0403"
+  ],
+  "dialogue_id": "dial_0109",
+  "description": "Gobelin #28 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_29",
+  "nom": "ogre #29",
+  "points_de_vie": 252,
+  "degats": 28,
+  "butin_table": [
+   "obj_0420",
+   "obj_0375",
+   "obj_0180",
+   "obj_0369"
+  ],
+  "dialogue_id": "dial_0113",
+  "description": "Ogre #29 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_30",
+  "nom": "sorcier #30",
+  "points_de_vie": 400,
+  "degats": 1,
+  "butin_table": [
+   "obj_0348",
+   "obj_0446",
+   "obj_0410",
+   "obj_0135"
+  ],
+  "dialogue_id": "dial_0117",
+  "description": "Sorcier #30 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_31",
+  "nom": "bandit #31",
+  "points_de_vie": 358,
+  "degats": 35,
+  "butin_table": [
+   "obj_0044",
+   "obj_0147",
+   "obj_0430"
+  ],
+  "dialogue_id": "dial_0121",
+  "description": "Bandit #31 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_32",
+  "nom": "ogre #32",
+  "points_de_vie": 462,
+  "degats": 41,
+  "butin_table": [
+   "obj_0318",
+   "obj_0149",
+   "obj_0469",
+   "obj_0138"
+  ],
+  "dialogue_id": "dial_0125",
+  "description": "Ogre #32 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_33",
+  "nom": "gobelin #33",
+  "points_de_vie": 81,
+  "degats": 39,
+  "butin_table": [
+   "obj_0100",
+   "obj_0375"
+  ],
+  "dialogue_id": "dial_0129",
+  "description": "Gobelin #33 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_34",
+  "nom": "spectre #34",
+  "points_de_vie": 321,
+  "degats": 7,
+  "butin_table": [
+   "obj_0355"
+  ],
+  "dialogue_id": "dial_0133",
+  "description": "Spectre #34 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_35",
+  "nom": "sorcier #35",
+  "points_de_vie": 344,
+  "degats": 20,
+  "butin_table": [
+   "obj_0493",
+   "obj_0184",
+   "obj_0268",
+   "obj_0161",
+   "obj_0470"
+  ],
+  "dialogue_id": "dial_0137",
+  "description": "Sorcier #35 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_36",
+  "nom": "bandit #36",
+  "points_de_vie": 67,
+  "degats": 41,
+  "butin_table": [
+   "obj_0102",
+   "obj_0147",
+   "obj_0206",
+   "obj_0127"
+  ],
+  "dialogue_id": "dial_0141",
+  "description": "Bandit #36 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_37",
+  "nom": "gobelin #37",
+  "points_de_vie": 160,
+  "degats": 32,
+  "butin_table": [
+   "obj_0342",
+   "obj_0348",
+   "obj_0074"
+  ],
+  "dialogue_id": "dial_0145",
+  "description": "Gobelin #37 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_38",
+  "nom": "bandit #38",
+  "points_de_vie": 436,
+  "degats": 21,
+  "butin_table": [
+   "obj_0367",
+   "obj_0064",
+   "obj_0447"
+  ],
+  "dialogue_id": "dial_0149",
+  "description": "Bandit #38 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_39",
+  "nom": "araignee #39",
+  "points_de_vie": 307,
+  "degats": 42,
+  "butin_table": [
+   "obj_0230"
+  ],
+  "dialogue_id": "dial_0153",
+  "description": "Araignee #39 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_40",
+  "nom": "troll #40",
+  "points_de_vie": 31,
+  "degats": 27,
+  "butin_table": [
+   "obj_0160",
+   "obj_0378",
+   "obj_0230",
+   "obj_0399"
+  ],
+  "dialogue_id": "dial_0157",
+  "description": "Troll #40 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_41",
+  "nom": "loup #41",
+  "points_de_vie": 350,
+  "degats": 12,
+  "butin_table": [
+   "obj_0345",
+   "obj_0402"
+  ],
+  "dialogue_id": "dial_0161",
+  "description": "Loup #41 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_42",
+  "nom": "garde #42",
+  "points_de_vie": 353,
+  "degats": 26,
+  "butin_table": [
+   "obj_0454",
+   "obj_0360"
+  ],
+  "dialogue_id": "dial_0165",
+  "description": "Garde #42 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_43",
+  "nom": "loup #43",
+  "points_de_vie": 356,
+  "degats": 43,
+  "butin_table": [
+   "obj_0068",
+   "obj_0478"
+  ],
+  "dialogue_id": "dial_0169",
+  "description": "Loup #43 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_44",
+  "nom": "squelette #44",
+  "points_de_vie": 109,
+  "degats": 26,
+  "butin_table": [
+   "obj_0332",
+   "obj_0091",
+   "obj_0473"
+  ],
+  "dialogue_id": "dial_0173",
+  "description": "Squelette #44 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_45",
+  "nom": "ogre #45",
+  "points_de_vie": 354,
+  "degats": 22,
+  "butin_table": [
+   "obj_0442",
+   "obj_0462",
+   "obj_0181"
+  ],
+  "dialogue_id": "dial_0177",
+  "description": "Ogre #45 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_46",
+  "nom": "garde #46",
+  "points_de_vie": 349,
+  "degats": 10,
+  "butin_table": [
+   "obj_0269"
+  ],
+  "dialogue_id": "dial_0181",
+  "description": "Garde #46 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_47",
+  "nom": "sorcier #47",
+  "points_de_vie": 72,
+  "degats": 10,
+  "butin_table": [
+   "obj_0084",
+   "obj_0390",
+   "obj_0234",
+   "obj_0098"
+  ],
+  "dialogue_id": "dial_0185",
+  "description": "Sorcier #47 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_48",
+  "nom": "araignee #48",
+  "points_de_vie": 227,
+  "degats": 12,
+  "butin_table": [
+   "obj_0059",
+   "obj_0425"
+  ],
+  "dialogue_id": "dial_0189",
+  "description": "Araignee #48 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_49",
+  "nom": "gobelin #49",
+  "points_de_vie": 363,
+  "degats": 32,
+  "butin_table": [
+   "obj_0274",
+   "obj_0180",
+   "obj_0097",
+   "obj_0269",
+   "obj_0170"
+  ],
+  "dialogue_id": "dial_0193",
+  "description": "Gobelin #49 rencontre errant dans le monde."
+ },
+ {
+  "id": "pnj_50",
+  "nom": "gobelin #50",
+  "points_de_vie": 473,
+  "degats": 34,
+  "butin_table": [
+   "obj_0014",
+   "obj_0131",
+   "obj_0227",
+   "obj_0085",
+   "obj_0355"
+  ],
+  "dialogue_id": "dial_0197",
+  "description": "Gobelin #50 rencontre errant dans le monde."
+ }
+]

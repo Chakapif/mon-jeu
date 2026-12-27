@@ -9,8 +9,8 @@
 # Elle enchaine 6 controles et s'arrete avec un code de sortie non nul des
 # qu'un controle echoue :
 #   1. Import du projet par Godot (erreurs/avertissements comptes)
-#   2. Chargement de la scene principale (scenes/main.tscn)
-#   3. Demarrage reel du jeu pendant quelques centaines d'images
+#   2. Chargement de la scene principale (ecran d'accueil) et des deux cartes
+#   3. Demarrage reel de chacune pendant quelques centaines d'images
 #   4. Tous les fichiers de test "test_*.gd" trouves dans le depot
 #   5. Verification de syntaxe de tous les .gd du projet
 #   6. Invariants geometriques du monde (outils/verifier_monde.gd)
@@ -20,6 +20,8 @@
 #
 # Variable d'environnement optionnelle :
 #   GODOT_BIN=/chemin/vers/godot  -> force le binaire Godot a utiliser.
+#   VERIF_DELAI=600               -> limite de temps, en secondes, de CHAQUE
+#                                    lancement de Godot (machine lente : monter).
 # =============================================================================
 
 set -uo pipefail
@@ -96,6 +98,40 @@ EOF
 
 GODOT="$(trouver_godot)" || exit 1
 
+# --- Lancement de Godot : toujours avec une limite de temps ------------------
+
+# Large expres : un test normal prend au plus quelques minutes, meme sur une
+# machine tres chargee. Elle ne sert qu'a couper ce qui ne finirait jamais (un
+# script en erreur avant son quit(), par exemple).
+DELAI="${VERIF_DELAI:-600}"
+if ! [[ "$DELAI" =~ ^[1-9][0-9]*$ ]]; then
+	echo "ERREUR : VERIF_DELAI='$DELAI' doit etre un nombre entier de secondes." >&2
+	exit 1
+fi
+if ! command -v timeout >/dev/null 2>&1; then
+	echo "ERREUR : la commande 'timeout' (coreutils) est introuvable." >&2
+	exit 1
+fi
+
+# --foreground : Ctrl-C continue d'arreter Godot.
+godot_limite() {
+	timeout --foreground --kill-after=10 "$DELAI" "$GODOT" "$@"
+}
+
+# $1 = code de sortie de godot_limite, $2 = duree en secondes. 124 : arrete par
+# timeout ; 137 : il a fallu le tuer (ou un kill exterieur, avant le delai).
+delai_depasse() {
+	[[ $1 -eq 124 || ($1 -eq 137 && $2 -ge $DELAI) ]]
+}
+
+raison_code() {
+	if delai_depasse "$1" "$2"; then
+		echo "limite de temps de ${DELAI}s depassee"
+	else
+		echo "code=$1"
+	fi
+}
+
 # --- Journaux ---------------------------------------------------------------
 
 # Supprimes seulement si tout est vert : apres un echec (ou une interruption),
@@ -132,7 +168,7 @@ TOTAL_CONTROLES=6
 ligne_controle 1 "$TOTAL_CONTROLES" "Import du projet"
 DEBUT=$SECONDS
 LOG_IMPORT="$DOSSIER_TMP/import.log"
-"$GODOT" --headless --path "$RACINE" --import >"$LOG_IMPORT" 2>&1
+godot_limite --headless --path "$RACINE" --import >"$LOG_IMPORT" 2>&1
 CODE_IMPORT=$?
 sans_ansi <"$LOG_IMPORT" >"$LOG_IMPORT.clean"
 NB_ERREURS_IMPORT=$(grep -cE "ERROR:|SCRIPT ERROR:" "$LOG_IMPORT.clean" || true)
@@ -142,39 +178,52 @@ if [[ $CODE_IMPORT -eq 0 && $NB_ERREURS_IMPORT -eq 0 ]]; then
 	verdict OK "${DUREE}s, ${NB_ERREURS_IMPORT} erreur(s), ${NB_AVERT_IMPORT} avertissement(s)"
 	enregistrer_resultat 0 ""
 else
-	verdict ECHEC "${DUREE}s, ${NB_ERREURS_IMPORT} erreur(s), ${NB_AVERT_IMPORT} avertissement(s), code=$CODE_IMPORT"
+	verdict ECHEC "${DUREE}s, ${NB_ERREURS_IMPORT} erreur(s), ${NB_AVERT_IMPORT} avertissement(s), $(raison_code "$CODE_IMPORT" "$DUREE")"
 	echo "      -> log complet : $LOG_IMPORT"
 	grep -E "ERROR:|SCRIPT ERROR:" "$LOG_IMPORT.clean" | sed 's/^/      -> /' | head -10
 	enregistrer_resultat 1 "Import du projet (voir $LOG_IMPORT)"
 fi
 
 # =============================================================================
-# 2. Chargement de la scene principale
+# 2. Chargement de la scene principale et des deux cartes
 # =============================================================================
-ligne_controle 2 "$TOTAL_CONTROLES" "Chargement de ${SCENE_PRINCIPALE#res://}"
+# La scene principale est l'ecran d'accueil : les cartes sont a controler a part.
+SCENES=("$SCENE_PRINCIPALE")
+for s in res://scenes/main.tscn res://scenes/essai.tscn; do
+	[[ "$s" != "$SCENE_PRINCIPALE" && -f "${s#res://}" ]] && SCENES+=("$s")
+done
+
+ligne_controle 2 "$TOTAL_CONTROLES" "Chargement des scenes"
 DEBUT=$SECONDS
 LOG_SCENE="$DOSSIER_TMP/scene.log"
-SCENE_PRINCIPALE="$SCENE_PRINCIPALE" "$GODOT" --headless --path "$RACINE" --script res://outils/verif_chargement_scene.gd >"$LOG_SCENE" 2>&1
-CODE_SCENE=$?
+CODE_SCENE=0
+: >"$LOG_SCENE"
+for s in "${SCENES[@]}"; do
+	SCENE_PRINCIPALE="$s" godot_limite --headless --path "$RACINE" --script res://outils/verif_chargement_scene.gd >>"$LOG_SCENE" 2>&1 || CODE_SCENE=$?
+done
 DUREE=$((SECONDS - DEBUT))
-if [[ $CODE_SCENE -eq 0 ]]; then
-	verdict OK "${DUREE}s"
+if [[ $CODE_SCENE -eq 0 ]] && ! grep -q "SCRIPT ERROR:" "$LOG_SCENE"; then
+	verdict OK "${DUREE}s, ${#SCENES[@]} scene(s)"
 	enregistrer_resultat 0 ""
 else
-	verdict ECHEC "${DUREE}s, code=$CODE_SCENE"
+	verdict ECHEC "${DUREE}s, $(raison_code "$CODE_SCENE" "$DUREE")"
 	sans_ansi <"$LOG_SCENE" | sed 's/^/      -> /'
-	enregistrer_resultat 1 "Chargement de ${SCENE_PRINCIPALE#res://} (voir $LOG_SCENE)"
+	enregistrer_resultat 1 "Chargement des scenes (voir $LOG_SCENE)"
 fi
 
 # =============================================================================
 # 3. Demarrage reel du jeu pendant quelques centaines d'images
 # =============================================================================
 NB_IMAGES=300
-ligne_controle 3 "$TOTAL_CONTROLES" "Demarrage du jeu (${NB_IMAGES} images)"
+ligne_controle 3 "$TOTAL_CONTROLES" "Demarrage du jeu (${NB_IMAGES} images par scene)"
 DEBUT=$SECONDS
 LOG_JEU="$DOSSIER_TMP/jeu.log"
-"$GODOT" --headless --path "$RACINE" --quit-after "$NB_IMAGES" >"$LOG_JEU" 2>&1
-CODE_JEU=$?
+CODE_JEU=0
+: >"$LOG_JEU"
+for s in "${SCENES[@]}"; do
+	echo "== $s" >>"$LOG_JEU"
+	godot_limite --headless --path "$RACINE" --quit-after "$NB_IMAGES" "$s" >>"$LOG_JEU" 2>&1 || CODE_JEU=$?
+done
 sans_ansi <"$LOG_JEU" >"$LOG_JEU.clean"
 NB_ERREURS_JEU=$(grep -cE "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" || true)
 DUREE=$((SECONDS - DEBUT))
@@ -182,8 +231,8 @@ if [[ $CODE_JEU -eq 0 && $NB_ERREURS_JEU -eq 0 ]]; then
 	verdict OK "${DUREE}s, 0 erreur de script"
 	enregistrer_resultat 0 ""
 else
-	verdict ECHEC "${DUREE}s, ${NB_ERREURS_JEU} erreur(s) de script, code=$CODE_JEU"
-	grep -E "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" | sed 's/^/      -> /' | head -10
+	verdict ECHEC "${DUREE}s, ${NB_ERREURS_JEU} erreur(s) de script, $(raison_code "$CODE_JEU" "$DUREE")"
+	grep -E "^== |ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" | sed 's/^/      -> /' | head -20
 	enregistrer_resultat 1 "Demarrage du jeu (voir $LOG_JEU)"
 fi
 
@@ -215,26 +264,37 @@ if [[ ${#FICHIERS_TEST[@]} -eq 0 ]]; then
 else
 	echo ""
 	NB_TESTS_ECHOUES=0
+	TESTS_ECHOUES=()
 	for f in "${FICHIERS_TEST[@]}"; do
 		CHEMIN_RES="res://${f#./}"
 		LOG_TEST="$DOSSIER_TMP/$(basename "$f").log"
 		DEBUT=$SECONDS
-		"$GODOT" --headless --path "$RACINE" --script "$CHEMIN_RES" >"$LOG_TEST" 2>&1
+		# Le nom est ecrit avant le lancement : on voit quel test bloque.
+		printf "         %-45s " "$CHEMIN_RES"
+		godot_limite --headless --path "$RACINE" --script "$CHEMIN_RES" >"$LOG_TEST" 2>&1
 		CODE_TEST=$?
 		DUREE=$((SECONDS - DEBUT))
-		if [[ $CODE_TEST -eq 0 ]]; then
-			printf "         [OK]    %-45s (%ss)\n" "$CHEMIN_RES" "$DUREE"
+		sans_ansi <"$LOG_TEST" >"$LOG_TEST.clean"
+		# Une erreur de script arrete la fonction en cours sans compter les
+		# controles sautes : le test peut sortir en code 0. On ne cherche pas
+		# "ERROR:" seul, certains tests en provoquent expres.
+		NB_ERREURS_TEST=$(grep -c "SCRIPT ERROR:" "$LOG_TEST.clean" || true)
+		if [[ $CODE_TEST -eq 0 && $NB_ERREURS_TEST -eq 0 ]]; then
+			printf "[OK]    (%ss)\n" "$DUREE"
 		else
-			printf "         [ECHEC] %-45s (%ss, code=%s)\n" "$CHEMIN_RES" "$DUREE" "$CODE_TEST"
-			sans_ansi <"$LOG_TEST" | tail -15 | sed 's/^/                 -> /'
+			RAISON="$(raison_code "$CODE_TEST" "$DUREE"), ${NB_ERREURS_TEST} erreur(s) de script"
+			printf "[ECHEC] (%ss, %s)\n" "$DUREE" "$RAISON"
+			grep -A1 "SCRIPT ERROR:" "$LOG_TEST.clean" | head -10 | sed 's/^/                 -> /'
+			tail -15 "$LOG_TEST.clean" | sed 's/^/                 -> /'
 			echo "                 -> log complet : $LOG_TEST"
 			NB_TESTS_ECHOUES=$((NB_TESTS_ECHOUES + 1))
+			TESTS_ECHOUES+=("$CHEMIN_RES : $RAISON")
 		fi
 	done
 	if [[ $NB_TESTS_ECHOUES -eq 0 ]]; then
 		enregistrer_resultat 0 ""
 	else
-		enregistrer_resultat 1 "$NB_TESTS_ECHOUES test(s) sur ${#FICHIERS_TEST[@]} en echec"
+		enregistrer_resultat 1 "$NB_TESTS_ECHOUES test(s) sur ${#FICHIERS_TEST[@]} en echec$(printf '\n      * %s' "${TESTS_ECHOUES[@]}")"
 	fi
 fi
 
@@ -253,10 +313,12 @@ DEBUT=$SECONDS
 for f in "${FICHIERS_GD[@]}"; do
 	CHEMIN_RES="res://${f#./}"
 	LOG_SYNTAXE="$DOSSIER_TMP/syntaxe_$(basename "$f").log"
-	"$GODOT" --headless --path "$RACINE" --check-only --script "$CHEMIN_RES" >"$LOG_SYNTAXE" 2>&1
-	if [[ $? -ne 0 ]]; then
+	DEBUT_FICHIER=$SECONDS
+	godot_limite --headless --path "$RACINE" --check-only --script "$CHEMIN_RES" >"$LOG_SYNTAXE" 2>&1
+	CODE_SYNTAXE=$?
+	if [[ $CODE_SYNTAXE -ne 0 ]]; then
 		NB_SYNTAXE_ECHOUEE=$((NB_SYNTAXE_ECHOUEE + 1))
-		DETAIL_SYNTAXE+="$(printf "\n      -> %s :\n" "$CHEMIN_RES")"
+		DETAIL_SYNTAXE+="$(printf "\n      -> %s (%s) :\n" "$CHEMIN_RES" "$(raison_code "$CODE_SYNTAXE" $((SECONDS - DEBUT_FICHIER)))")"
 		DETAIL_SYNTAXE+="$(sans_ansi <"$LOG_SYNTAXE" | grep -E "ERROR:|SCRIPT ERROR:" | sed 's/^/         /')"
 	fi
 done
@@ -273,23 +335,23 @@ fi
 # =============================================================================
 # 6. Invariants geometriques du monde
 # =============================================================================
-# En cas d'erreur d'execution, le script peut ne jamais appeler quit() : d'ou
-# la limite de temps. On exige aussi sa ligne "RESUME", pour qu'un arret
-# premature ne passe pas pour un succes.
+# On exige sa ligne "RESUME", pour qu'un arret premature ne passe pas pour un
+# succes, et 0 controle ignore : un controle qui n'a pas pu se faire (noeud
+# renomme, fichier absent) n'est pas un controle reussi.
 ligne_controle 6 "$TOTAL_CONTROLES" "Invariants du monde (verifier_monde.gd)"
 DEBUT=$SECONDS
 LOG_MONDE="$DOSSIER_TMP/monde.log"
-timeout 300 "$GODOT" --headless --path "$RACINE" --script res://outils/verifier_monde.gd >"$LOG_MONDE" 2>&1
+godot_limite --headless --path "$RACINE" --script res://outils/verifier_monde.gd >"$LOG_MONDE" 2>&1
 CODE_MONDE=$?
 sans_ansi <"$LOG_MONDE" >"$LOG_MONDE.clean"
 DUREE=$((SECONDS - DEBUT))
 RESUME_MONDE="$(grep -E "^RESUME :" "$LOG_MONDE.clean" | sed 's/^RESUME : //')"
-if [[ $CODE_MONDE -eq 0 && -n "$RESUME_MONDE" ]] && ! grep -q "SCRIPT ERROR:" "$LOG_MONDE.clean"; then
+if [[ $CODE_MONDE -eq 0 && "$RESUME_MONDE" == *" 0 controle(s) ignore(s)" ]] && ! grep -q "SCRIPT ERROR:" "$LOG_MONDE.clean"; then
 	verdict OK "${DUREE}s, ${RESUME_MONDE}"
 	enregistrer_resultat 0 ""
 else
-	verdict ECHEC "${DUREE}s, code=$CODE_MONDE, ${RESUME_MONDE:-pas de resume}"
-	grep -E -A1 "^\[ECHEC\]|SCRIPT ERROR:" "$LOG_MONDE.clean" | sed 's/^/      -> /' | head -20
+	verdict ECHEC "${DUREE}s, $(raison_code "$CODE_MONDE" "$DUREE"), ${RESUME_MONDE:-pas de resume}"
+	grep -E -A1 "^\[ECHEC\]|^\[IGNORE\]|SCRIPT ERROR:" "$LOG_MONDE.clean" | sed 's/^/      -> /' | head -20
 	enregistrer_resultat 1 "Invariants du monde (relancer outils/verifier_monde.gd pour le detail)"
 fi
 

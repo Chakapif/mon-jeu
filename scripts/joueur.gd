@@ -22,12 +22,16 @@ extends Node
 var personnage: Personnage
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
+var marchand: Marchand
+## Vague en cours (vagues.gd), 0 : aucune série.
+var vague := 0
 
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
+	marchand = Marchand.new()
 
 
 ## Équipe [param id_objet] dans [param emplacement]. L'objet doit être
@@ -61,12 +65,27 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Redevient un joueur neuf, sans changer d'objets (leurs abonnés restent).
+func reinitialiser() -> void:
+	var neuf: Node = (get_script() as GDScript).new()
+	charger_dictionnaire(neuf.vers_dictionnaire())
+	neuf.free()
+
+
+## Relit ses capacités après un changement de réglages du Catalogue.
+func relire_donnees() -> void:
+	charger_dictionnaire(vers_dictionnaire())
+
+
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
 	return {
 		"personnage": personnage.vers_dictionnaire(),
 		"inventaire": inventaire.vers_dictionnaire(),
+		"pieces": inventaire.pieces,
 		"quetes": quetes.vers_dictionnaire(),
+		"marchand": marchand.vers_dictionnaire(),
+		"vague": vague,
 	}
 
 
@@ -78,7 +97,12 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:
 		inventaire.charger_dictionnaire(donnees_inventaire)
+	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
+	vague = maxi(int(donnees.get("vague", 0)), 0)
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
 		quetes.charger_dictionnaire(donnees_quetes)
+
+	var donnees_marchand = donnees.get("marchand", {})
+	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})

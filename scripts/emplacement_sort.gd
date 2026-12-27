@@ -16,7 +16,7 @@ extends Button
 ## été demandé.
 signal sort_declenche(emplacement: EmplacementSort)
 
-## Index de 0 à 3 dans la barre de sorts (0 = touche 1, ... 3 = touche 4).
+## Index dans la barre de sorts, à partir de 0 (0 = touche 1).
 @export var index_emplacement: int = 0
 
 ## Dernières données reçues via definir_sort() ; voir le format documenté

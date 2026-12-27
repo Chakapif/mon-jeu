@@ -20,6 +20,7 @@ func _lancer() -> void:
 	# Mur nord du château : l'ennemi dehors, le joueur dans la cour.
 	await _tester_poursuite("derrière le mur nord", Vector3(80, 0, -36), Vector3(80, 0, -24), 45.0)
 	await _tester_arbre()
+	await _tester_pente_et_tronc()
 	# Un mur ajouté en plein champ, sans rien régénérer : la carte doit le voir.
 	await _tester_poursuite("derrière un mur ajouté au décor", Vector3(30, 0, -20),
 		Vector3(30, 0, -10), 20.0, _ajouter_mur.bind(Vector3(30, 0, -15)))
@@ -91,12 +92,13 @@ func _distance(a: Node3D, b: Node3D) -> float:
 func _tester_poursuite(nom: String, depart: Vector3, cible: Vector3, delai: float,
 		preparer := Callable()) -> void:
 	await _charger(preparer)
-	var e: CharacterBody3D = _scene.get_node("Ennemis/BarbareDroite2")
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
 	for autre in _ennemis:
 		if autre != e:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
 	_joueur.global_position = _sol(cible)
 	e.global_position = _sol(depart)
+	e.poste = e.global_position  # posé ici : sinon il abandonne, loin de chez lui
 	var temps := 0.0
 	while _distance(e, _joueur) > e.portee_attaque and temps < delai:
 		await physics_frame
@@ -105,6 +107,46 @@ func _tester_poursuite(nom: String, depart: Vector3, cible: Vector3, delai: floa
 	_verifier(atteint, "%s : %s (distance finale %.2f m, position %.1f / %.1f)" % [
 		nom, "atteint en %.1f s" % temps if atteint else "pas atteint en %.0f s" % delai,
 		_distance(e, _joueur), e.global_position.x, e.global_position.z])
+
+
+## Les deux départs de l'issue 70 : un chemin qui descend une pente (le
+## squelette faisait demi-tour à chaque recalcul) et un tronc contre lequel il
+## restait figé. Puis des coups répétés : plus de course sur place.
+func _tester_pente_et_tronc() -> void:
+	await _charger()
+	var e: CharacterBody3D = _scene.get_node("Ennemis/SqueletteDroite2")
+	for autre in _ennemis:
+		if autre != e:
+			autre.process_mode = Node.PROCESS_MODE_DISABLED
+	var cible := Vector3(-6.78, 0.71, 44.10)
+	for essai in [["pente", Vector3(-16.07, 4.46, 72.33), 10.0],
+			["pente", Vector3(-16.07, 4.46, 72.33), 10.0],
+			["pente", Vector3(-16.07, 4.46, 72.33), 10.0],
+			["contre un tronc", Vector3(-3.46, 0.73, 44.33), 5.0]]:
+		e._changer_etat(e.Etat.REPOS)
+		_joueur.global_position = cible
+		e.global_position = essai[1]
+		e.poste = essai[1]
+		await physics_frame
+		e._changer_etat(e.Etat.POURSUITE)
+		var temps := 0.0
+		while e.etat != e.Etat.ATTAQUE and temps < essai[2]:
+			await physics_frame
+			temps += IMAGE
+			_joueur.global_position = cible
+		_verifier(e.etat == e.Etat.ATTAQUE, "%s : à portée=%s en %.1f s (distance %.2f m)" % [
+			essai[0], e.etat == e.Etat.ATTAQUE, temps, _distance(e, _joueur)])
+
+	var courses := 0
+	for i in 300:
+		if i % 42 == 0:
+			e.personnage.definir_pv(e.pv_max)
+			e.subir_degats(1)
+		await physics_frame
+		_joueur.get_node("CombatJoueur").stats.pv_courants = 100
+		if e.etat == e.Etat.ATTAQUE and e.lecteur.current_animation == "ennemi/" + e.anim_poursuite:
+			courses += 1
+	_verifier(courses == 0, "frappé sans arrêt : %d images en attaque avec l'animation de course" % courses)
 
 
 ## Prend des troncs de la forêt sur terrain plat et place l'ennemi juste derrière.
@@ -130,6 +172,7 @@ func _mesurer_cout() -> void:
 	var departs := [Vector3(80, 0, -36), Vector3(75, 0, -37), Vector3(85, 0, -36), Vector3(90, 0, -37)]
 	for i in 4:
 		_ennemis[i].global_position = _sol(departs[i])
+		_ennemis[i].poste = _ennemis[i].global_position
 		_ennemis[i].set_physics_process(false)
 	var total := 0
 	var pire := 0

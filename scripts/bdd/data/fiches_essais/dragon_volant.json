@@ -1,0 +1,19 @@
+{
+	"id": "dragon_volant",
+	"nom": "Dragon volant",
+	"description": "Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. C'est un décor : il n'attaque pas et on ne peut pas le toucher.",
+	"ou": "Dans le ciel, partout sur la carte.",
+	"lieu": null,
+	"comment": "Lever la caméra : il passe au-dessus du joueur et le suit.",
+	"reglages": [
+		{"nom": "Envergure (m)", "fichier": "scripts/dragon.gd", "cle": "envergure"},
+		{"nom": "Hauteur au-dessus du joueur (m)", "fichier": "scripts/dragon.gd", "cle": "hauteur"},
+		{"nom": "Rayon du cercle (m)", "fichier": "scripts/dragon.gd", "cle": "rayon"},
+		{"nom": "Durée d'un tour (s)", "fichier": "scripts/dragon.gd", "cle": "duree_tour"}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter une instance de scenes/dragon_volant.tscn dans la carte de jeu, comme enfant de la scène qui contient Player. Garder le crédit de na3ee1 (assets/CREDITS.md).",
+	"noeud": "DragonVolant",
+	"systeme": ""
+}

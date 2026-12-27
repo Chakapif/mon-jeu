@@ -15,9 +15,15 @@ connaître son nom, son poids, etc.).
 
 - `catalogue.gd` — classe `Catalogue` à l'API statique (`Catalogue.obtenir_objet(id)`,
   pas d'autoload, donc aucune modification de `project.godot`).
-- `data/*.json` — le jeu de données (500 objets, 100 sorts, 50 gabarits de
-  PNJ, 200 lignes de dialogue — le même jeu que celui utilisé pour les
-  mesures ci-dessous).
+- `data/objets.json` — les 12 objets du jeu ; `data/raretes.json` — chances et
+  multiplicateurs ; `data/pnjs.json` — le vrai contenu des PNJ.
+- `data/objets_essai.json` (500 objets), `data/pnjs_essai.json` (50 PNJ),
+  `data/sorts.json` (100) et `data/dialogues.json` (200) — données d'essai
+  générées pour les mesures ci-dessous et les tests.
+- `schemas/*.schema.json` — les règles de chaque table, au format JSON Schema :
+  seule source, lue par `validateur.gd` en jeu et par l'éditeur de texte (voir
+  `.vscode/settings.json`). `x-reference` (propre au projet) nomme la table visée.
+  Une entrée fautive est ignorée seule, et la faute s'affiche en jeu.
 - `test_catalogue.gd` — test headless qui vérifie le chargement, les
   recherches par identifiant, les filtres et l'intégrité croisée
   (butin → objets, PNJ → dialogue).
@@ -30,6 +36,23 @@ godot --headless --script res://scripts/bdd/test_catalogue.gd
   les capacités qu'elles donnent (voir `scripts/README_donnees.md`). Elles
   sont ici et non dans `sorts.json`, qui contient 100 sorts d'essai générés
   pour les mesures.
+
+## Ajouter un monstre
+
+Un ennemi est un PNJ dont l'`attitude` est `"hostile"`. Aucun code à écrire :
+
+1. Dans `data/pnjs.json`, copier le bloc `squelette_guerrier`, lui donner un
+   nouvel `id`, puis changer le nom, le modèle et les valeurs.
+2. Dans Godot, poser une instance de `scenes/ennemi.tscn` dans le monde et
+   écrire cet `id` dans son champ **Id Pnj**.
+
+Dans l'entrée : `distance_abandon` est la distance à son poste au-delà de
+laquelle il renonce et rentre ; `niveaux_donnes` et `experience_donnee` sont ce que le joueur
+gagne en le tuant ; `reapparition` est le délai de retour en secondes (0 =
+jamais), `duree_cadavre` le temps avant que le corps disparaisse.
+
+Un PNJ sans combat (marchand) : `"attitude": "neutre"` ou `"amical"`, sans
+aucune valeur de combat, avec la scène `scenes/pnj.tscn`.
 
 ## Pourquoi : les chiffres
 
