@@ -22,6 +22,9 @@ func _lancer() -> void:
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
 	_joueur = _scene.get_node("Player")
+	# On mesure les murs : sans les squelettes, qui peuvent boucher la porte.
+	for squelette: Node in _scene.get_node("Ennemis").get_children():
+		squelette.free()
 	var chateau: Node3D = _scene.get_node("Chateau")
 	for i in 30:
 		await physics_frame
