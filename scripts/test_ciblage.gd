@@ -18,6 +18,7 @@ var _ennemis: Array = []
 var _echecs := 0
 var _changees := 0
 var _perdues := 0
+var _carte := "res://scenes/main.tscn"
 
 
 func _initialize() -> void:
@@ -32,8 +33,13 @@ func _lancer() -> void:
 	await _tester_refus()
 	await _tester_perte()
 	await _tester_retrait()
+	await _tester_sans_tab()
+	# Tab n'est allumé que sur la carte d'essai.
+	_carte = "res://scenes/essai.tscn"
 	await _tester_tab()
 	await _tester_tab_panneaux()
+	_carte = "res://scenes/main.tscn"
+	await _charger()  # revenir aux données communes avant de les retoucher
 	# Portées de la carte d'essai : les données communes ne changent pas.
 	var communes := {}
 	for id in ["lancer_poignards", "boule_de_feu", "foudre"]:
@@ -293,6 +299,24 @@ func _tester_reaction_de_loin() -> void:
 				id_pnj, "au retour" if au_retour else "au repos", distance, e.etat])
 
 
+func _tester_sans_tab() -> void:
+	await _charger()
+	var ennemi := _placer(0, Vector3(1.0, 0.0, -7.0))
+	await _attendre(0.2)
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == null and _ciblage._cadre.etiquette_message.text == "",
+		"carte de jeu : Tab ne fait rien")
+	await _clic_droit(_point(ennemi))
+	_verifier(_ciblage.cible_actuelle() == ennemi, "carte de jeu : le clic droit bref cible")
+	_carte = "res://scenes/essai.tscn"
+	await _charger()
+	ennemi = _placer(0, Vector3(1.0, 0.0, -7.0))
+	await _attendre(0.2)
+	await _clic_droit(_point(ennemi))
+	_verifier(_ciblage.cible_actuelle() == ennemi, "carte d'essai : le clic droit bref cible aussi")
+	_carte = "res://scenes/main.tscn"
+
+
 func _tester_tab() -> void:
 	await _charger()
 	await _tab()
@@ -405,7 +429,7 @@ func _charger() -> void:
 	if _scene != null:
 		_scene.free()
 	_personnage().restaurer_tout()
-	_scene = load("res://scenes/main.tscn").instantiate()
+	_scene = load(_carte).instantiate()
 	root.add_child(_scene)
 	# Sans la bulle : les squelettes écartés au loin doivent rester en scène.
 	_scene.get_node("BulleEnnemis").set_physics_process(false)
