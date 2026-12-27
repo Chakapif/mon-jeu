@@ -552,8 +552,6 @@ func _capacite_qui_frappe() -> String:
 func _dire_qu_il_faut_voler() -> void:
 	# En vol, rien à dire : c'est le palier qui arrête le coup.
 	if en_vol_de_combat():
-		if cible.toujours_ciblable and cible.touchable:
-			_attaques._jouer_son("impact", cible.global_position)
 		return
 	if cible.toujours_ciblable:
 		if not cible.touchable:
