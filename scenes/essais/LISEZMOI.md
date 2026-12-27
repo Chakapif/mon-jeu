@@ -1,0 +1,61 @@
+# Essayer une idée
+
+## La règle des deux cartes
+
+**Les mécanismes sont communs.** Une carte ne contient que trois choses : ce qui
+est **posé**, ce qui est **activé** et ses **réglages différents**. Rien n'est
+copié d'une carte à l'autre.
+
+```
+scripts/                        commun : tout le code
+scripts/bdd/data/               commun : les données (= la carte de jeu)
+scripts/bdd/data/essai/         carte d'essai : seulement ce qui diffère
+scenes/*.tscn                   commun : hache, boss, mannequin...
+scenes/main.tscn                carte de jeu
+scenes/essai.tscn               carte d'essai, héritée de main.tscn
+scenes/essais/                  les placements des essais, aucun script
+```
+
+Aucun script ne demande sur quelle carte il est : il lit un réglage ou une
+activation. `scripts/test_reglages_cartes.gd` le contrôle, ainsi que les doublons.
+
+La **carte de jeu** (`scenes/main.tscn`) est celle du game designer : rien n'y
+entre sans son accord. La **carte d'essai** (`scenes/essai.tscn`) hérite d'elle :
+même terrain, mêmes systèmes. Une correction du monde profite donc aux deux.
+
+## Ajouter un essai
+
+1. Faire une petite scène dans ce dossier, par exemple `scenes/essais/dragon.tscn`.
+   Elle doit marcher seule : si elle a besoin du joueur, elle le trouve par le
+   groupe `joueur`.
+2. Ouvrir `scenes/essai.tscn` et la poser sous le nœud `Essais`. En texte, cela
+   fait deux ajouts :
+
+   ```
+   [ext_resource type="PackedScene" path="res://scenes/essais/dragon.tscn" id="essai_dragon"]
+
+   [node name="Dragon" parent="Essais" instance=ExtResource("essai_dragon")]
+   ```
+
+Pour retirer l'essai, enlever ces lignes. Un essai ne modifie jamais
+`scenes/main.tscn`.
+
+## Changer un réglage sur la carte d'essai seulement
+
+Dans `scripts/bdd/data/essai/`, un fichier du même nom que le commun, avec
+seulement ce qui change : `[ { "id": "foudre", "portee": 20.0 } ]` pour une
+liste, `{ "cle": valeur }` pour un fichier de réglages. Un réglage sans fichier
+à lui va dans `reglages.json` (`Catalogue.reglage("nom")`). **Passer au jeu** :
+mettre la valeur dans le fichier commun et l'enlever de `essai/`.
+
+## Activer un système sur la carte d'essai seulement
+
+Ajouter `"nom": false` à `data/systemes.json` et `"nom": true` à
+`data/essai/systemes.json`. Le code commun demande
+`Catalogue.systeme_actif("nom")`. **Passer au jeu** : `true` dans le commun, et
+enlever la ligne de `essai/`.
+
+## Faire passer un essai posé dans la carte de jeu
+
+Seulement avec l'accord du game designer : poser la même scène dans
+`scenes/main.tscn` et la retirer de `essai.tscn` (la carte d'essai l'hérite).

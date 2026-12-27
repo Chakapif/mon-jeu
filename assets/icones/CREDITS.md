@@ -20,6 +20,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/arc.svg` | [bow-arrow](https://game-icons.net/1x1/delapouite/bow-arrow.html) | Delapouite |
 | `objets/baguette.svg` | [fairy-wand](https://game-icons.net/1x1/lorc/fairy-wand.html) | Lorc |
 | `objets/baton.svg` | [wizard-staff](https://game-icons.net/1x1/lorc/wizard-staff.html) | Lorc |
+| `objets/bois.svg` | [wood-pile](https://game-icons.net/1x1/delapouite/wood-pile.html) | Delapouite |
 | `objets/botte.svg` | [leather-boot](https://game-icons.net/1x1/lorc/leather-boot.html) | Lorc |
 | `objets/bouclier.svg` | [round-shield](https://game-icons.net/1x1/willdabeast/round-shield.html) | Willdabeast |
 | `objets/cape.svg` | [cape](https://game-icons.net/1x1/delapouite/cape.html) | Delapouite |
@@ -32,11 +33,13 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/gemme.svg` | [emerald](https://game-icons.net/1x1/lorc/emerald.html) | Lorc |
 | `objets/grimoire.svg` | [spell-book](https://game-icons.net/1x1/delapouite/spell-book.html) | Delapouite |
 | `objets/hache.svg` | [battle-axe](https://game-icons.net/1x1/lorc/battle-axe.html) | Lorc |
+| `objets/hache_bucheron.svg` | [wood-axe](https://game-icons.net/1x1/lorc/wood-axe.html) | Lorc |
 | `objets/herbe.svg` | [herbs-bundle](https://game-icons.net/1x1/delapouite/herbs-bundle.html) | Delapouite |
 | `objets/lance.svg` | [spear-hook](https://game-icons.net/1x1/lorc/spear-hook.html) | Lorc |
 | `objets/masse.svg` | [flanged-mace](https://game-icons.net/1x1/delapouite/flanged-mace.html) | Delapouite |
 | `objets/minerai.svg` | [ore](https://game-icons.net/1x1/faithtoken/ore.html) | Faithtoken |
 | `objets/parchemin.svg` | [tied-scroll](https://game-icons.net/1x1/lorc/tied-scroll.html) | Lorc |
+| `objets/piece.svg` | dessin original du projet | mon-jeu |
 | `objets/potion.svg` | [health-potion](https://game-icons.net/1x1/delapouite/health-potion.html) | Delapouite |
 | `capacites/coup_rapide.svg` | [quick-slash](https://game-icons.net/1x1/lorc/quick-slash.html) | Lorc |
 | `capacites/coup_puissant.svg` | [sword-brandish](https://game-icons.net/1x1/delapouite/sword-brandish.html) | Delapouite |

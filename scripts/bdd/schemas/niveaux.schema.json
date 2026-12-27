@@ -1,0 +1,41 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "niveaux",
+ "type": "object",
+ "required": [
+  "niveaux"
+ ],
+ "properties": {
+  "niveaux": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "niveau": {
+      "type": "integer"
+     },
+     "seuil": {
+      "type": "integer"
+     },
+     "gain_pv": {
+      "type": "integer"
+     },
+     "gain_mana": {
+      "type": "integer"
+     },
+     "gain_degats": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "niveau",
+     "seuil",
+     "gain_pv",
+     "gain_mana",
+     "gain_degats"
+    ]
+   }
+  }
+ }
+}

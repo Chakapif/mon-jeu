@@ -26,6 +26,8 @@ func _ready() -> void:
 	if _combat != null:
 		_personnage.niveau_change.connect(_appliquer_degats)
 		_appliquer_degats(_personnage.obtenir_niveau())
+		_personnage.equipement.change.connect(
+			func() -> void: _appliquer_degats(_personnage.obtenir_niveau()))
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	# Différé : les ennemis placés après le joueur dans la scène ne sont pas prêts.
 	_observer_les_ennemis.call_deferred()
@@ -56,6 +58,9 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
 		experience: int, famille: String) -> void:
 	if pv > 0 or _ennemis_comptes.has(id_ennemi):
 		return
+	var ennemi := instance_from_id(id_ennemi)
+	if ennemi != null and ennemi.get("retenir_mort") == true:
+		return  # mort en sursis : rien n'est donné avant achever()
 	_ennemis_comptes[id_ennemi] = true
 	_personnage.gagner_niveaux(niveaux)
 	_personnage.ajouter_experience(experience)
@@ -66,6 +71,7 @@ func _appliquer_degats(niveau: int) -> void:
 	var bonus := 0
 	for palier in Catalogue.lister_niveaux().slice(0, niveau):
 		bonus += palier["gain_degats"]
+	bonus += int(Catalogue.obtenir_objet(_personnage.equipement.obtenir("arme")).get("degats", 0))
 	_combat.bonus_degats = bonus
 
 
