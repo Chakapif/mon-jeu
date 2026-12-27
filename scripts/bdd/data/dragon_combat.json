@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Vie et butin du dragon volant. Valeurs provisoires (issue 131) : le game designer tranche.",
+	"_lisez_moi": "Vie et butin du dragon volant. duree_cadavre_s à 0 : le corps reste jusqu'à la fouille. Valeurs provisoires (issue 131) : le game designer tranche.",
 	"id": "dragon_volant",
 	"nom": "Dragon vert",
 	"famille": "dragon",
@@ -11,7 +11,7 @@
 	"niveaux_donnes": 3,
 	"soin_apres_s": 300.0,
 	"retour_apres_s": 900.0,
-	"duree_cadavre_s": 180.0,
+	"duree_cadavre_s": 0,
 	"vol": {
 		"distance_m": 5.0,
 		"tolerance_m": 0.3,
@@ -38,8 +38,7 @@
 	"chute_s": 4.0,
 	"butin": {
 		"objets": [
-			{"objet": "epee", "poids": 2},
-			{"objet": "hache", "poids": 2},
+			{"liste": "armes", "poids": 4},
 			{"objet": "ecu", "poids": 1},
 			{"objet": "cuirasse", "poids": 1},
 			{"objet": "casque", "poids": 1}

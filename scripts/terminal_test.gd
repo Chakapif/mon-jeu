@@ -1,44 +1,59 @@
 extends CanvasLayer
-## Terminal de test (système "terminal" d'une carte, ou option --terminal : voir
-## debug.gd). Entrée ouvre la saisie,
-## Entrée envoie, Échap annule, flèche haut reprend la dernière ligne. Une ligne
-## qui commence par "/" est une commande (commandes_terminal.gd), le reste est
-## un message. Tout est ajouté à du_joueur.jsonl. Les réponses lues dans
-## reponses.jsonl sont seulement affichées.
+## Le chat, ou terminal de test (système "terminal" d'une carte, ou option
+## --terminal : voir debug.gd). Entrée ouvre la saisie,
+## Entrée envoie, Échap annule, flèche haut reprend la dernière ligne.
+## L'onglet 1 est celui de l'assistant. Une ligne qui commence par "/" y est une
+## commande (commandes_terminal.gd, complétée par Tab), le reste est un message.
+## Tout est ajouté à du_joueur.jsonl ; les réponses lues dans reponses.jsonl sont
+## seulement affichées. Les autres onglets (barre_onglets.gd) sont privés : ce
+## qu'on y écrit ne va que dans l'historique du chat (conversations.gd).
 ## L'action "capture" (F3) prend l'image du jeu, puis ouvre la saisie pour un
 ## commentaire : Entrée l'envoie, Échap envoie la capture sans lui.
-## Les dernières lignes s'affichent 8 s. Saisie ouverte, le journal les garde
-## toutes et la molette le fait défiler ; sur une ligne affichée, elle le rouvre.
+## Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
+## l'onglet ; fermé, sur une ligne affichée, elle le rouvre.
 ## Le jeu est en pause tant que la saisie est ouverte ; ce nœud-ci continue.
 ## Un autre système demande une capture commentée avec capturer_et_commenter() :
 ##   get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})
-## Godot n'a pas de console de jeu intégrée : LineEdit, Label et RichTextLabel
-## suffisent.
+## Godot n'a pas de chat intégré, et l'extension trouvée (EasyChat) n'a pas
+## d'onglets : TabBar, RichTextLabel, Label et LineEdit suffisent.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const CommandeKill := preload("res://scripts/commande_kill.gd")
+const Conversations := preload("res://scripts/conversations.gd")
+const BarreOnglets := preload("res://scripts/barre_onglets.gd")
+const ONGLET_ASSISTANT := 0
 const DUREE_AFFICHAGE := 8.0
 const LIGNES_AFFICHEES := 8
-const LIGNES_GARDEES := 300
-const TAILLE_JOURNAL := Vector2(500, 240)  # à gauche du héros
+const TAILLE_JOURNAL := Vector2(490, 220)  # à gauche du héros, au-dessus des sorts
+const FOND := Color(0.05, 0.06, 0.08, 0.7)
 const INVITE := "Message, ou /aide"
+const INVITE_PRIVEE := "Message gardé dans cet onglet, sur ta machine"
+const PAS_ICI := "Les commandes marchent dans l'onglet 1"
 const INVITE_CAPTURE := "Capture prise. Commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule"
 const LARGEUR_CAPTURE := 1280
 const CAPTURES_GARDEES := 30
+const GRIS := Color(0.65, 0.68, 0.72)
+const NOMS := {"moi": "Toi", "claude": "Claude", "jeu": "Jeu"}
+const COULEURS := {"moi": Color(0.55, 0.8, 1.0), "claude": Color(1.0, 0.72, 0.4), "jeu": Color(0.6, 0.9, 0.6)}
 
-static var _passe: Array[String] = []  # le journal, gardé quand la carte se recharge
+## L'historique du chat, hors de la partie. Rien sans fenêtre, sauf si un test le dit.
+static var fichier_chat := "" if DisplayServer.get_name() == "headless" else "user://chat.json"
 
 var dossier := "user://messages"
 var prendre_image: Callable = _image_ecran  # remplacée par le test
 
+var _conversations: Conversations
+var _onglets: BarreOnglets
 var _ligne: LineEdit
-var _historique: VBoxContainer  # les dernières lignes, 8 s chacune
-var _cadre: PanelContainer
-var _journal: RichTextLabel     # tout, pendant la saisie ou la relecture
+var _historique: VBoxContainer  # chat fermé : les dernières lignes, 8 s chacune
+var _cadre: PanelContainer      # chat ouvert, ou relecture
+var _journal: RichTextLabel     # l'onglet affiché
+var _plus_bas: Button           # « nouveaux messages », quand on lit plus haut
+var _propositions: Label        # les commandes qui commencent comme la ligne
 var _fin_relecture := 0         # instant où le journal rouvert à la molette se cache, en ms
 var _minuterie: Timer
 var _touches := {}  # actions du jeu retirées pendant la saisie
 var _pause_posee := false  # vrai : la pause en cours est la nôtre
-var _derniere := ""
 var _numero := -1
 var _lu := -1  # octets de reponses.jsonl déjà lus
 var _tache := -1  # écriture de la capture, hors de l'image en cours
@@ -59,51 +74,167 @@ func _ready() -> void:
 	bas.offset_bottom = -130
 	bas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bas)
-	_creer_journal(bas)
+	_conversations = Conversations.new(fichier_chat)
+	_creer_cadre(bas)
 	_historique = VBoxContainer.new()
 	_historique.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bas.add_child(_historique)
-	_ligne = LineEdit.new()
-	_ligne.max_length = 500
-	_ligne.context_menu_enabled = false
-	_ligne.visible = false
-	bas.add_child(_ligne)
 	_minuterie = Timer.new()
 	_minuterie.wait_time = 1.0
 	_minuterie.autostart = true
-	_minuterie.timeout.connect(lire_reponses)
+	_minuterie.timeout.connect(func() -> void:
+		lire_reponses()
+		_conversations.ecrire())
 	add_child(_minuterie)
 	# Traitée par envoyer() : sa ligne s'écrit après l'image.
 	Commandes.ajouter("print", "enregistrer une capture d'écran (un texte à la suite la commente) ; touche %s : tout de suite" \
 		% _touche_de("capture"), Callable())
 	Commandes.ajouter("p", "comme /print", Callable())
+	Commandes.ajouter("kill", "tue la cible, sinon tous les ennemis autour (carte d'essai)",
+		func(_arguments): return CommandeKill.executer(get_tree()))
 	Commandes.ajouter("aide", "liste les commandes", func(_arguments): return "\n".join(Commandes.lister()))
 
 
-func _creer_journal(bas: Control) -> void:
+func _creer_cadre(bas: Control) -> void:
 	_cadre = PanelContainer.new()
 	_cadre.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE  # rouvert à la molette, il laisse passer les clics
 	_cadre.visible = false
 	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.0, 0.0, 0.0, 0.55)
+	fond.bg_color = FOND
+	fond.set_corner_radius_all(6)
 	fond.set_content_margin_all(8)
 	_cadre.add_theme_stylebox_override("panel", fond)
 	bas.add_child(_cadre)
+	var colonne := VBoxContainer.new()
+	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cadre.add_child(colonne)
+	_onglets = BarreOnglets.new(_conversations)
+	_onglets.onglet_change.connect(_montrer_onglet)
+	colonne.add_child(_onglets)
 	_journal = RichTextLabel.new()
 	_journal.custom_minimum_size = TAILLE_JOURNAL
 	_journal.scroll_following = true  # sauf si le joueur est remonté
 	_journal.mouse_filter = Control.MOUSE_FILTER_IGNORE  # la molette passe par _input
-	_cadre.add_child(_journal)
-	for i in _passe.size():
-		_ajouter_au_journal(_passe[i], i == 0)
+	_journal.get_v_scroll_bar().value_changed.connect(func(_valeur: float) -> void:
+		if _en_bas():
+			_plus_bas.visible = false)
+	colonne.add_child(_journal)
+	_plus_bas = Button.new()
+	_plus_bas.text = "Nouveaux messages"
+	_plus_bas.flat = true
+	_plus_bas.focus_mode = Control.FOCUS_NONE
+	_plus_bas.visible = false
+	_plus_bas.pressed.connect(_aller_en_bas)
+	colonne.add_child(_plus_bas)
+	_propositions = Label.new()
+	_propositions.clip_text = true
+	_propositions.add_theme_color_override("font_color", GRIS)
+	_propositions.visible = false
+	colonne.add_child(_propositions)
+	_ligne = LineEdit.new()
+	_ligne.max_length = 500
+	_ligne.context_menu_enabled = false
+	_ligne.visible = false
+	_ligne.text_changed.connect(_proposer)
+	colonne.add_child(_ligne)
+	_montrer_onglet()
+
+
+# --- Les onglets --------------------------------------------------------------
+
+func _chez_l_assistant() -> bool:
+	return _conversations.courant == ONGLET_ASSISTANT
+
+
+func _montrer_onglet() -> void:
+	_journal.clear()
+	var messages: Array = _conversations.onglets[_conversations.courant]["messages"]
+	for i in messages.size():
+		_ajouter_au_journal(messages[i], i == 0)
+	_plus_bas.visible = false
+	if est_ouvert():
+		_ligne.placeholder_text = _invite()
+		_ligne.grab_focus()
+		_ligne.edit()
+		_proposer(_ligne.text)
+	_aller_en_bas()
+	_aller_en_bas.call_deferred()  # une fois le journal mis en page
+
+
+func _invite() -> String:
+	if not _commentee.is_empty():
+		return INVITE_CAPTURE
+	return INVITE if _chez_l_assistant() else INVITE_PRIVEE
 
 
 # add_text : texte brut, le BBCode n'est pas interprété.
-func _ajouter_au_journal(texte: String, premiere: bool) -> void:
-	if not premiere:
+func _ajouter_au_journal(message: Dictionary, premier: bool) -> void:
+	if not premier:
 		_journal.newline()
-	_journal.add_text(texte)
+	_journal.push_color(GRIS)
+	_journal.add_text(_heure(message["t"]) + "  ")
+	_journal.pop()
+	_journal.push_color(COULEURS.get(message["auteur"], Color.WHITE))
+	_journal.add_text(NOMS.get(message["auteur"], message["auteur"]) + " : ")
+	_journal.pop()
+	_journal.add_text(_texte_de(message))
+
+
+func _texte_de(message: Dictionary) -> String:
+	return ("[capture] " if message["capture"] else "") + message["texte"]
+
+
+# L'heure d'ici ; la date aussi si le message n'est pas d'aujourd'hui.
+func _heure(instant: int) -> String:
+	var fuseau: int = Time.get_time_zone_from_system()["bias"] * 60
+	var d := Time.get_datetime_dict_from_unix_time(instant + fuseau)
+	var heure := "%02d:%02d" % [d["hour"], d["minute"]]
+	if Time.get_date_string_from_unix_time(instant + fuseau) != Time.get_date_string_from_system():
+		heure = "%02d/%02d %s" % [d["day"], d["month"], heure]
+	return heure
+
+
+## Ajoute un message à un onglet et le montre s'il y a lieu.
+func _ajouter(onglet: int, auteur: String, texte: String, capture := false) -> void:
+	var messages: Array = _conversations.onglets[onglet]["messages"]
+	var plein := messages.size() >= Conversations.MESSAGES_GARDES
+	var paragraphes := _texte_de(messages[0]).count("\n") + 1 if plein else 0
+	var message := _conversations.ajouter(onglet, auteur, texte, capture)
+	if onglet == _conversations.courant:
+		var plus_haut := _cadre.visible and not _en_bas()
+		_ajouter_au_journal(message, messages.size() == 1)
+		for i in paragraphes:
+			_journal.remove_paragraph(0)
+		_plus_bas.visible = plus_haut
+	else:
+		_onglets.remplir()  # la pastille
+	noter("%s : %s" % [NOMS[auteur], _texte_de(message)], COULEURS[auteur])
+
+
+# --- Les commandes qu'on peut taper --------------------------------------------
+
+func _proposer(texte: String) -> void:
+	var lignes := _completions(texte).map(func(nom: String) -> String: return Commandes.decrire(nom))
+	_propositions.text = "\n".join(lignes.slice(0, 6))
+	_propositions.visible = not lignes.is_empty()
+
+
+func _completions(texte: String) -> Array:
+	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
+		return []
+	return Commandes.commencant_par(texte.substr(1))
+
+
+## Tab : complète la commande ; sinon, onglet suivant (Maj : précédent).
+func _sur_tab(en_arriere: bool) -> void:
+	var noms := _completions(_ligne.text)
+	if not noms.is_empty():
+		_ligne.text = "/%s " % noms[0]
+		_ligne.caret_column = _ligne.text.length()
+		_proposer(_ligne.text)
+	elif not _ligne.text.begins_with("/"):
+		_onglets.avancer(-1 if en_arriere else 1)
 
 
 func _touche_de(action: String) -> String:
@@ -146,7 +277,13 @@ func _input(evenement: InputEvent) -> void:
 			return
 		get_viewport().set_input_as_handled()
 		return
-	if entree:
+	if _onglets.est_renomme():
+		if not entree and touche.keycode != KEY_ESCAPE:
+			return  # la frappe va au nom de l'onglet
+		_onglets.finir_nom(entree)
+		_ligne.grab_focus()
+		_ligne.edit()
+	elif entree:
 		if not touche.echo:
 			var texte := _ligne.text
 			fermer()  # d'abord : "/print" montre le jeu sans la ligne
@@ -158,9 +295,12 @@ func _input(evenement: InputEvent) -> void:
 		fermer()
 		_commenter("")
 	elif touche.keycode == KEY_UP:
-		_ligne.text = _derniere
-		_ligne.caret_column = _derniere.length()
-	elif touche.keycode != KEY_TAB and not (touche.keycode >= KEY_F1 and touche.keycode <= KEY_F12):
+		_ligne.text = _conversations.derniere_saisie()
+		_ligne.caret_column = _ligne.text.length()
+		_proposer(_ligne.text)
+	elif touche.keycode == KEY_TAB:
+		_sur_tab(touche.shift_pressed)
+	elif not (touche.keycode >= KEY_F1 and touche.keycode <= KEY_F12):
 		return  # la frappe va au LineEdit, qui la consomme
 	get_viewport().set_input_as_handled()
 
@@ -170,6 +310,8 @@ func _input(evenement: InputEvent) -> void:
 func _molette(clic: InputEventMouseButton) -> bool:
 	if clic.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		return false
+	if est_ouvert() and _onglets.get_global_rect().has_point(clic.position):
+		return false  # la barre fait défiler les onglets
 	if not est_ouvert() and not _sur_le_texte(clic.position):
 		return false
 	if clic.pressed:
@@ -198,6 +340,9 @@ func _sur_le_texte(point: Vector2) -> bool:
 
 func _montrer_journal(montrer: bool) -> void:
 	_cadre.visible = montrer
+	_onglets.visible = est_ouvert()
+	_propositions.visible = false
+	_plus_bas.visible = false
 	_historique.visible = not montrer
 	if montrer:
 		_aller_en_bas()
@@ -207,6 +352,11 @@ func _montrer_journal(montrer: bool) -> void:
 func _aller_en_bas() -> void:
 	var barre := _journal.get_v_scroll_bar()
 	barre.value = barre.max_value
+
+
+func _en_bas() -> bool:
+	var barre := _journal.get_v_scroll_bar()
+	return barre.value >= barre.max_value - barre.page - 2.0
 
 
 # Ce que le LineEdit n'a pas pris (touche morte, sans caractère) ne descend pas
@@ -221,9 +371,9 @@ func _en_jeu() -> bool:
 	return not get_tree().paused and scene != null and scene.has_node("Player")
 
 
-func ouvrir(invite := INVITE) -> void:
-	_ligne.placeholder_text = invite
+func ouvrir() -> void:
 	if est_ouvert():
+		_montrer_onglet()
 		return
 	# Sans leurs touches, les actions du jeu (et la marche) ne répondent plus.
 	for action in InputMap.get_actions():
@@ -237,14 +387,14 @@ func ouvrir(invite := INVITE) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_ligne.text = ""
 	_ligne.visible = true
-	_ligne.grab_focus()
-	_ligne.edit()
 	_montrer_journal(true)
+	_montrer_onglet()
 
 
 func fermer() -> void:
 	if not est_ouvert():
 		return
+	_onglets.finir_nom(true)
 	if _ligne.is_inside_tree():  # pas quand le terminal quitte l'arbre
 		_ligne.release_focus()
 	_ligne.visible = false
@@ -288,8 +438,11 @@ func _capturer(ligne: Dictionary, a_commenter := false) -> void:
 		await RenderingServer.frame_post_draw
 	var image: Image = prendre_image.call()
 	visible = true
-	if a_commenter:
-		ouvrir(INVITE_CAPTURE)
+	if a_commenter:  # l'image est pour l'assistant
+		_conversations.choisir(ONGLET_ASSISTANT)
+		_onglets.remplir()
+		_onglets.bloquee = true
+		ouvrir()
 	if image == null or image.is_empty():
 		capture["erreur"] = ERR_UNAVAILABLE
 		_image_finie(capture)
@@ -355,9 +508,8 @@ func _commenter(texte: String) -> void:
 		return
 	var capture := _commentee
 	_commentee = {}
+	_onglets.bloquee = false
 	texte = texte.strip_edges()
-	if not texte.is_empty():
-		_derniere = texte
 	var apres_commande = Commandes.commentaire_de_capture(texte)  # "/p" tapé par habitude
 	capture["ligne"]["texte"] = texte if apres_commande == null else apres_commande
 	_envoyer_capture(capture)
@@ -370,9 +522,8 @@ func _envoyer_capture(capture: Dictionary) -> void:
 	var ligne: Dictionary = capture["ligne"]
 	if not _ecrire(ligne):
 		return
-	if ligne["texte"] != "":
-		afficher("> " + ligne["texte"])
-	afficher("Capture enregistrée" if capture["erreur"] == OK \
+	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, ligne["texte"], true)
+	noter("Capture enregistrée" if capture["erreur"] == OK \
 		else "Capture impossible : %s" % error_string(capture["erreur"]))
 
 
@@ -381,34 +532,35 @@ func envoyer(texte: String) -> void:
 	texte = texte.strip_edges()
 	if texte.is_empty():
 		return
-	_derniere = texte
+	if not _chez_l_assistant():
+		if texte.begins_with("/"):
+			noter(PAS_ICI)
+		else:  # privé : ni du_joueur.jsonl, ni journal de partie
+			_ajouter(_conversations.courant, Conversations.MOI, texte)
+		return
 	var ligne := _contexte()  # avant la commande : d'où elle a été tapée
 	var commentaire = Commandes.commentaire_de_capture(texte)
 	if commentaire != null:
 		ligne["texte"] = commentaire
 		_capturer(ligne)
 		return
-	afficher("> " + texte)
+	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
 	ligne["texte"] = texte
 	if texte.begins_with("/"):
 		var resultat := Commandes.executer(texte)
 		ligne["resultat"] = resultat
-		afficher(resultat)
+		_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
 		_ecrire(ligne)
 	elif _ecrire(ligne):
 		# Personne ne lit forcément en face : ne rien promettre.
-		afficher("Message enregistré")
+		noter("Message enregistré")
 
 
-## Une ligne dans le journal et, pour 8 s, à l'écran. Texte brut.
-func afficher(texte: String) -> void:
-	_passe.append(texte)
-	_ajouter_au_journal(texte, _passe.size() == 1)
-	if _passe.size() > LIGNES_GARDEES:
-		for i in _passe.pop_front().count("\n") + 1:
-			_journal.remove_paragraph(0)
+## Une ligne à l'écran pour 8 s, chat fermé ; elle n'entre pas dans l'historique.
+func noter(texte: String, couleur := Color.WHITE) -> void:
 	var message := Label.new()
 	message.text = texte
+	message.add_theme_color_override("font_color", couleur)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	message.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -454,7 +606,7 @@ func _ecrire(ligne: Dictionary) -> bool:
 	var mode := FileAccess.READ_WRITE if FileAccess.file_exists(chemin) else FileAccess.WRITE
 	var fichier := FileAccess.open(chemin, mode)
 	if fichier == null:
-		afficher("Message non écrit : %s" % error_string(FileAccess.get_open_error()))
+		noter("Message non écrit : %s" % error_string(FileAccess.get_open_error()))
 		return false
 	fichier.seek_end()
 	fichier.store_line(JSON.stringify(ligne))
@@ -485,7 +637,7 @@ func lire_reponses() -> void:
 	for ligne in octets.slice(0, fin).get_string_from_utf8().split("\n", false):
 		var json := JSON.new()
 		if json.parse(ligne) == OK and json.data is Dictionary and json.data.get("texte") is String:
-			afficher(json.data["texte"])
+			_ajouter(ONGLET_ASSISTANT, Conversations.CLAUDE, json.data["texte"])
 
 
 func _version() -> String:
@@ -501,3 +653,4 @@ func _exit_tree() -> void:
 	fermer()
 	_commenter(_ligne.text)  # la capture part avec ce qui était déjà tapé
 	_finir_capture()
+	_conversations.ecrire()

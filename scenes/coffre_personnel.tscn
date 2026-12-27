@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/coffre_personnel.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/Assets/gltf/chest_gold.glb" id="2_modele"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_coffre"]
+size = Vector3(1.92, 1.2, 1.5)
+
+[node name="CoffrePersonnel" type="StaticBody3D"]
+script = ExtResource("1_script")
+
+[node name="Modele" parent="." instance=ExtResource("2_modele")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("BoxShape3D_coffre")
+
+[node name="Invite" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+pixel_size = 0.001
+billboard = 1
+no_depth_test = true
+fixed_size = true
+text = "F : ouvrir ton coffre"
+font_size = 32
+outline_size = 8

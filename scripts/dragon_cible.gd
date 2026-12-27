@@ -24,6 +24,9 @@ var experience_donnee := 0
 var rayon_corps := 0.0
 var hauteur_visee := 2.0
 var butin := {}
+## Ce qu'on voit du corps, posé à la mort par dragon_combat.gd (corps_boss.gd).
+var apparence: Node3D
+var duree_cadavre := 0.0  # INF : jusqu'à la fouille
 var touchable := false
 ## Il se cible même quand les coups ne portent pas (système
 ## "dragon_toujours_ciblable"), et les sorts mesurent la distance réelle.
