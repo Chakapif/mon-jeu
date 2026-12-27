@@ -25,7 +25,7 @@
 		"ecart_deg": 15.0
 	},
 	"griffon": {
-		"_": "« vie_s » : ce qu'un joueur moyen de ce niveau retire en tant de secondes (vie_selon_niveau.gd), pour chaque joueur. « ouverture » : ses premières attaques, dans cet ordre ; ensuite au hasard, jamais plus de « suite_max » fois la même. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, et le bec planté.",
+		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. « ouverture » : ses premières attaques, dans cet ordre ; ensuite au hasard, jamais plus de « suite_max » fois la même. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, et le bec planté.",
 		"nom": "Griffon",
 		"modele": "",
 		"animations": {},

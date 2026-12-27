@@ -90,10 +90,10 @@ func _sur_coup(frappe: Node3D, touches: Array, joueur: Node3D, suivi: Dictionary
 	var parees := false
 	if frappe.jaune:
 		suivi["jaune"] = float(reglages["serres"]["entre_jaunes_s"])
-		parees = joueur in touches and Coups.jaune(joueur, part)
+		parees = joueur in touches and Coups.jaune(joueur, part, griffon, "serres")
 	else:
 		for touche: Node3D in touches:
-			Coups.rouge(touche, part)
+			Coups.rouge(touche, part, griffon, "serres")
 	_repartir(suivi, joueur)
 	tombees.emit(joueur, frappe.jaune, joueur in touches, parees)
 

@@ -86,8 +86,8 @@ func _ready() -> void:
 	var depart: Ilot = ilots[reglages["arene"]["depart"]]
 	var place := get_node(ARRIVEE) as Node3D
 	place.position = depart.position + Vector3.UP * 0.1
-	# Le héros arrive face au centre (les modèles regardent vers +Z).
-	place.rotation.y = atan2(-depart.position.x, -depart.position.z)
+	# Le héros arrive face au centre (il regarde vers -Z du repère).
+	place.rotation.y = atan2(depart.position.x, depart.position.z)
 
 
 func _poser_les_ilots() -> void:
@@ -232,7 +232,7 @@ func sur_impact(point: Vector3, ilot: Ilot, coince: bool, touches: Array) -> voi
 			var lame := lancer_frappe(joueur, reglages["sursaut"])
 			lame.abattue.connect(func(_f: Frappe, pris: Array) -> void:
 				for touche: Node3D in pris:
-					Coups.rouge(touche, float(reglages["sursaut"]["part_vie"])))
+					Coups.rouge(touche, float(reglages["sursaut"]["part_vie"]), griffon, "sursaut"))
 		return
 	ilot.fissurer(point)
 	Coups.son(ilot, reglages["sons"]["fissure"])
@@ -260,7 +260,7 @@ func _dire(erreur: String) -> void:
 # Le prix est à Punitions ; le voyage, à l'Esprit du vent.
 func _punir(joueur: Node3D, erreur: String, elan: Vector3) -> void:
 	_causes.erase(joueur)
-	if not punitions.appliquer(joueur, element, erreur) or not punitions.en_cours(joueur):
+	if not punitions.appliquer(joueur, element, erreur, griffon) or not punitions.en_cours(joueur):
 		return
 	for courant in courants:
 		courant.lacher(joueur)

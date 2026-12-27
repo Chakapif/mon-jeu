@@ -34,7 +34,6 @@ const Cible := preload("res://scripts/boss_final/air/cible_griffon.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Frappe := preload("res://scripts/boss_final/air/frappe.gd")
-const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 ## Du milieu du corps à ses pattes, posé.
 const HAUTEUR_POSE := 1.9
 const MONTEE_S := 1.4  # le temps de prendre de la hauteur, bien visible
@@ -67,10 +66,9 @@ func _ready() -> void:
 ## Sa vie est fixée ici : elle dépend du niveau et du nombre de joueurs.
 func reveiller(joueurs: Array) -> void:
 	var fiche: Dictionary = reglages["griffon"]
-	var vie := 0
+	var vie := ExamenDegats.vie_pour(self, float(fiche["vie_s"]))
 	var niveau := 1
 	for joueur: Node3D in joueurs:
-		vie += VieSelonNiveau.vie_pour(joueur, float(fiche["vie_s"]))
 		niveau = maxi(niveau, joueur.get_node("/root/Joueur").personnage.obtenir_niveau())
 	cible = Cible.new({"nom": fiche["nom"], "niveau": niveau, "points_de_vie": vie,
 		"rayon_corps": fiche["rayon_corps_m"], "famille": "griffon"})

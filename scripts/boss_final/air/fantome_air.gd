@@ -81,7 +81,7 @@ func _voler(delta: float) -> void:
 func _sur_impact(_frappe: Node3D, touches: Array) -> void:
 	for joueur: Node3D in touches:
 		# Les coups du Néant sont à l'esprit de l'eau, comme ceux des autres fantômes.
-		Punitions.pour(self).appliquer(joueur, "eau", "fantome_griffon")
+		Punitions.pour(self).appliquer(joueur, "eau", "fantome_griffon", self)
 	tombe.emit(touches)
 
 

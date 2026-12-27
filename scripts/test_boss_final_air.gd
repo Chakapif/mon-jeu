@@ -9,12 +9,13 @@ extends SceneTree
 ## et ses armes. Il est conduit par les touches (pilote_griffon.gd).
 
 const Pilote := preload("res://scripts/boss_final/air/pilote_griffon.gd")
+const Butin := preload("res://scripts/butin.gd")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/air/fantome.tscn"
 const PARTIES := ["postures", "trajets", "pique", "rafale", "serres", "degats", "esprit",
-	"mi_vie", "inactif", "fin", "fantome", "combats"]
+	"mi_vie", "inactif", "fin", "fantome", "combats", "branchee"]
 const PAS := 1.0 / 60.0
 const HAUT := Vector3(0.0, 600.0, 0.0)
 
@@ -729,6 +730,40 @@ func _fantome() -> void:
 	dalle.free()
 
 
+# --- Dans le vrai combat final ----------------------------------------------------------------
+
+## Le combat final charge la plateforme, pose le héros, et l'autel le ramène.
+func _branchee() -> void:
+	if is_instance_valid(_arene):
+		_arene.free()
+	Catalogue.forcer_systeme("boss_final", true)
+	_personnage().restaurer_tout()
+	var final: Node3D = load("res://scripts/boss_final/ossature/combat_final.gd").new()
+	_monde.add_child(final)
+	await _attendre(0.3)
+	final.entrer()
+	await _attendre(0.3)
+	final.aller_a_la_plateforme("air")
+	await _attendre(0.3)
+	var arene: Node3D = final.plateforme
+	_verifier(arene != null and arene.get("griffon") != null, "le combat final charge la plateforme du Griffon")
+	_verifier(arene.ilots["ruines"].contient(_heros.global_position) and _heros.is_on_floor(), "on arrive debout aux Ruines")
+	var vers: Vector3 = (arene.global_position - _heros.global_position) * Vector3(1, 0, 1)
+	_verifier(_heros.devant().dot(vers.normalized()) > 0.99, "face au Griffon")
+	var vitesse: float = _heros.vitesse
+	arene.griffon.cible.facteur = 1.0
+	arene.griffon.cible.subir_degats(arene.griffon.cible.personnage.obtenir_pv_max())
+	await _attendre(3.0)
+	_heros.global_position = arene.autel.global_position + Vector3(1.2, 0.05, 0.0)
+	await _attendre(0.5)
+	_verifier("air" in final.bonus.donnes() and final.plateforme == null, "l'autel ramène dans le Néant, l'air est donné")
+	_verifier(absf(_heros.vitesse - vitesse * 1.2) < 0.01, "+ 20 %% de vitesse : %.1f m/s" % _heros.vitesse)
+	final.bonus.tout_retirer()
+	final.free()
+	Catalogue.forcer_systeme("boss_final", false)
+	_heros.set_physics_process(true)
+
+
 # --- Des combats entiers ---------------------------------------------------------------------
 
 static func _moyenne(valeurs: Array) -> float:
@@ -742,7 +777,9 @@ func _combats() -> void:
 		for graine in 3:
 			await _neuf(false)
 			_griffon.tirage.seed = 11 + graine
-			_personnage().equipement.equiper_objet("arme", "arc" if style == "arc" else "epee")
+			# L'arme de référence contre un miniboss, au niveau du héros.
+			_personnage().equipement.equiper_objet("arme", Butin.cle("arc" if style == "arc" else "epee",
+				ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _personnage().obtenir_niveau()))
 			var pilote := Pilote.new(_heros, _arene, style)
 			var vu := {"ouvertures": 0, "erreurs": [], "autel": false, "pare": 0, "touche": 0}
 			_griffon.impact.connect(func(_p: Vector3, _i: Node3D, coince: bool) -> void: vu["ouvertures"] += int(coince))

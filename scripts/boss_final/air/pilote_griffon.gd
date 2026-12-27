@@ -100,6 +100,8 @@ func _ilot_voulu() -> String:
 			return "roc" if _griffon._temps > LECTURE else ""
 		etats.AILES, etats.RAFALE:
 			return "ruines" if _griffon._temps > LECTURE else ""
+		etats.PLANTE:
+			return "roc" if _style == "epee" else ""  # un courant a pu l'emporter
 		_:
 			return ""
 
@@ -126,9 +128,10 @@ func _esquiver() -> bool:
 		if _a_plat(sortie - _heros.global_position).length() < 0.4:
 			return true  # dehors : il attend que ça tombe
 		_marcher_vers(sortie)
+		var ici: Node3D = _arene.ilot_le_plus_proche(_heros.global_position)
 		var au_bout: Vector3 = _heros.global_position + _heros.devant() * 6.5
 		if _combat.recharge_restante("dash") == 0.0 and ombre.contient(_heros.global_position) \
-				and _arene.ilot_le_plus_proche(_heros.global_position).contient(au_bout):
+				and ici.distance_au_centre(au_bout) < ici.rayon - 1.0:
 			_combat.lancer("dash")
 		return true
 	return false
@@ -144,7 +147,9 @@ func _choisir_la_sortie(ombre: Node3D) -> Vector3:
 		var point: Vector3 = ombre.to_global(place)
 		var chemin := _a_plat(point - _heros.global_position).length()
 		if ilot.distance_au_centre(point) < ilot.rayon - 0.8 and chemin < courte and _voie_libre(point) \
-				and _a_plat(point - _griffon.global_position).length() > (3.0 if _griffon.cible.au_sol else 0.0):
+				and _a_plat(point - _griffon.global_position).length() > (3.0 if _griffon.cible.au_sol else 0.0) \
+				and _arene.courants.all(func(c: Node3D) -> bool:
+					return _a_plat(point - c.entree()).length() > float(c.fiche["rayon_m"]) + 0.5):
 			courte = chemin
 			meilleure = place
 	return meilleure

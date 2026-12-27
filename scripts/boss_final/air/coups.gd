@@ -5,6 +5,7 @@ extends RefCounted
 ## Rouge : seul le fait de ne pas être là sauve, le bouclier n'arrête rien.
 ## Jaune : le bouclier l'arrête (combat_joueur.gd), bouger ne sert à rien.
 ## « part » : une part de la vie maximale, armure déduite ensuite, comme partout.
+## « qui » et « nom » : pour le journal de combat.
 
 
 static func vivant(joueur: Node3D) -> bool:
@@ -13,19 +14,21 @@ static func vivant(joueur: Node3D) -> bool:
 	return combat != null and combat.est_vivant() and not (retour != null and retour.en_cours())
 
 
-static func rouge(joueur: Node3D, part: float) -> void:
+static func rouge(joueur: Node3D, part: float, qui: Node, nom: String) -> void:
 	if not vivant(joueur):
 		return
 	var combat := joueur.get_node("CombatJoueur")
+	Punitions.annoncer(qui, nom)
 	combat.stats.blesser(maxi(roundi(combat.stats.pv_max * part * (1.0 - combat.reduction_armure())), 1))
 
 
 ## Vrai si le bouclier l'a arrêté.
-static func jaune(joueur: Node3D, part: float) -> bool:
+static func jaune(joueur: Node3D, part: float, qui: Node, nom: String) -> bool:
 	if not vivant(joueur):
 		return false
 	var combat := joueur.get_node("CombatJoueur")
 	var pare: bool = combat.bouclier_leve()
+	Punitions.annoncer(qui, nom)
 	combat.recevoir_degats(roundi(combat.stats.pv_max * part))
 	return pare
 
