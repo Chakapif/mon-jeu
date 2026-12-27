@@ -38,6 +38,7 @@ var cible: Node3D
 var distance_guidee := 0.0  # vol maximal en suivant la cible
 
 var parcouru := 0.0
+var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
 
 
@@ -65,7 +66,14 @@ func _physics_process(delta: float) -> void:
 			direction = (but - global_position) / reste
 			_orienter()
 		limite = maxf(portee, distance_guidee)
-	var pas := clampf(vitesse * delta, 0.0, maxf(limite - parcouru, 0.0))
+	# Un tir guidé avance en plus de ce que sa cible a bougé : il la rattrape même
+	# si elle vole plus vite que lui.
+	var suivi := 0.0
+	if reste != INF:
+		var but_ici := cible.global_position + Explosion.HAUTEUR_CORPS
+		suivi = 0.0 if _but_vu == Vector3.INF else _but_vu.distance_to(but_ici)
+		_but_vu = but_ici
+	var pas := clampf(vitesse * delta + suivi, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
 		global_position, arrivee, masque, [tireur] + _traverses)

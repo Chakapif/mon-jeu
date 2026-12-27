@@ -70,6 +70,7 @@ var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
 
 
 func _ready() -> void:
+	add_to_group("evenement_manche")
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
@@ -720,6 +721,11 @@ func distance_a_la_rive(point: Vector3) -> float:
 func _centre_du_lac() -> Vector2:
 	var centre: Array = _lac.get("centre", [0.0, 0.0])
 	return Vector2(centre[0], centre[1])
+
+
+## Vrai pendant une mise en scène (le sorcier) : le dragon volant ne se blesse pas.
+func scene_en_cours() -> bool:
+	return _en_cours
 
 
 func _fin_de_protection(tour: int) -> void:

@@ -408,10 +408,17 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
-	var ecart := ennemi.global_position.distance_to(_joueur.global_position) - _epaisseur(ennemi)
-	if ecart > capacite.get("portee", 0.0):
+	if _trop_loin(ennemi, _joueur.global_position, capacite.get("portee", 0.0)):
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
+
+
+# Pour un sort à distance, depuis les pieds du tireur. Pour le dragon toujours
+# ciblable, la portée du sort est la distance réelle jusqu'au bord du corps.
+func _trop_loin(ennemi: Node3D, depuis: Vector3, portee: float) -> bool:
+	if ennemi.get("toujours_ciblable") == true:
+		return ennemi.distance_reelle(depuis) > portee
+	return ennemi.global_position.distance_to(depuis) - _epaisseur(ennemi) > portee
 
 
 func _en_vue(ennemi: Node3D) -> bool:
@@ -427,7 +434,7 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
 		return _a_portee(ennemi, portee)
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return depart.distance_to(but) - _epaisseur(ennemi) <= portee and _en_vue(ennemi)
+	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee) and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:

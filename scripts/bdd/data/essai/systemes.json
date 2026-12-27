@@ -5,5 +5,7 @@
 	"vagues": true,
 	"ciblage_tab": true,
 	"mort_animee": true,
-	"eclats_os": true
+	"eclats_os": true,
+	"cible_libre": true,
+	"dragon_toujours_ciblable": true
 }
