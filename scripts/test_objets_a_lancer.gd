@@ -14,6 +14,7 @@ const EffetObjet := preload("res://scripts/effet_objet.gd")
 const EffetsObjets := preload("res://scripts/effets_objets.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SOL := Vector3(0.0, 300.0, 0.0)
 const DECOR := 1
@@ -538,6 +539,16 @@ func _aimant() -> void:
 	var rayon: float = Catalogue.obtenir_capacite("boule_de_feu")["rayon_explosion"]
 	var touches := Explosion.declencher(_scene, tas[0].global_position + Vector3.UP, rayon, 10, "ennemis")
 	_verifier(touches.size() == 5, "une boule de feu les touche tous (%d)" % touches.size())
+	# Planté pour son gros coup, il refuse le petit recul (2 m et moins) : retenu quand même.
+	await _vider()
+	var porteur := _poser(Vector3(0.0, 0.0, 10.0), true, "squelette_hache")
+	await _images(2)
+	var allure: float = porteur.vitesse
+	porteur.get_node(str(CoupAnnonce.NOM))._repos = 1.0
+	var pris := EffetObjet.appliquer(_scene, Catalogue.obtenir_objet("aimant")["lancer"], 0,
+		porteur.global_position + Vector3(1.5, 0.3, 0.0), _joueur.global_position)
+	_verifier(pris.size() == 1 and porteur.vitesse < allure * 0.1,
+		"à 1,5 m, planté pour son gros coup : retenu aussi (%.2f m/s au lieu de %.1f)" % [porteur.vitesse, allure])
 
 
 func _est_etourdi(e: Node3D) -> bool:

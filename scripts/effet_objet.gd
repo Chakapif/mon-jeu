@@ -64,10 +64,12 @@ static func _controler(ennemi: Node3D, lancer: Dictionary, point: Vector3, depui
 			var sens := du_centre if du_centre.length() > 0.1 else _a_plat(point - depuis)
 			pris = controles.repousser(sens.normalized(), lancer["metres"])
 		"attirer":
-			pris = du_centre.length() <= AU_CENTRE or controles.repousser(
-				-du_centre.normalized(), minf(lancer["metres"], du_centre.length()), false)
-			if pris:
-				controles.immobiliser(lancer["immobiliser_s"])
+			var loin := du_centre.length()
+			var tire: bool = loin > AU_CENTRE and controles.repousser(
+				-du_centre.normalized(), minf(lancer["metres"], loin), false)
+			# Planté pour un gros coup, il refuse un petit recul : tout près, retenu quand même.
+			if tire or loin <= Catalogue.reglages_controles()["repousser"]["petit_recul_m"]:
+				pris = controles.immobiliser(lancer["immobiliser_s"]) or tire
 		"givre":
 			pris = controles.ralentir(lancer["part_vitesse"], lancer["ralentir_s"])
 			if pris:
