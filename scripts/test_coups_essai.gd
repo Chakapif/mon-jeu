@@ -132,7 +132,7 @@ func _pv() -> int:
 ## Le coup rapide disparaît de la carte d'essai, le coup puissant passe en 1.
 func _tester_barre() -> void:
 	print("-- La barre --")
-	var voulue := ["coup_puissant", "", "dash", "lancer_poignards", "boule_de_feu", "foudre"]
+	var voulue := ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"]
 	var joueur := root.get_node("Joueur")
 	await _charger(JEU)
 	joueur.reinitialiser()
@@ -162,10 +162,6 @@ func _tester_barre() -> void:
 	await _images(5)
 	_ciblage.choisir(_ennemi)
 	var pv := _pv()
-	await _touche(KEY_2)
-	await _images(60)
-	_verifier(_pv() == pv and _combat.stats.mana_courante >= mana and not _combat.en_action(),
-		"la touche 2 ne fait rien")
 	await _touche(KEY_1)
 	await _images(70)
 	_verifier(_pv() == pv - 100, "la touche 1 donne le coup puissant (PV %d -> %d)" % [pv, _pv()])
@@ -540,7 +536,7 @@ func _mesurer_endurance() -> void:
 		if not _combat.en_action():
 			_poser(_ennemi, _joueur.global_position + _joueur.devant() * 1.8)
 			_ciblage.choisir(_ennemi)
-			for case in [5, 1, 4, 3, 0, 2]:
+			for case in [5, 4, 3, 0, 2]:
 				if _combat.lancer_case(case):
 					lancers[case] += 1
 					break

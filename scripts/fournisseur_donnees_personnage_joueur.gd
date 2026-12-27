@@ -46,12 +46,9 @@ func obtenir_inventaire() -> Array[Dictionary]:
 		var pile := maxi(int(objet.get("pile_max", 1)), 1)
 		var restant: int = contenu[id_objet]
 		while restant > 0:  # une entrée par case du sac
-			objets.append({
-				"nom": _nom_objet(id_objet), "quantite": mini(restant, pile),
-				"icone": objet.get("icone", ""), "cle": id_objet,
-				"couleur": Catalogue.obtenir_rarete(str(objet.get("rarete", ""))).get("couleur", "#ffffff"),
-				"detail": _detail(objet),
-			})
+			var case := _apparence(id_objet)
+			case.merge({"quantite": mini(restant, pile), "cle": id_objet, "detail": _detail(objet)})
+			objets.append(case)
 			restant -= pile
 	return objets
 
@@ -60,6 +57,25 @@ func obtenir_equipement() -> Dictionary:
 	for emplacement in noms:
 		noms[emplacement] = _nom_objet(noms[emplacement])
 	return noms
+
+## Comme obtenir_equipement(), avec de quoi montrer chaque objet : emplacement
+## -> {nom, icone, couleur, rarete, detail}.
+func obtenir_equipement_detaille() -> Dictionary:
+	var objets: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
+	for emplacement in objets:
+		var objet := _apparence(objets[emplacement])
+		objet["detail"] = "\n".join(_effets(Catalogue.obtenir_objet(objets[emplacement])))
+		objets[emplacement] = objet
+	return objets
+
+# Nom, icône et rareté : la couleur et le nom viennent de raretes.json.
+func _apparence(cle: String) -> Dictionary:
+	var objet := Catalogue.obtenir_objet(cle)
+	var rarete := Catalogue.obtenir_rarete(str(objet.get("rarete", "")))
+	return {
+		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
+		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
+	}
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -88,13 +104,17 @@ func _detail_du_sort(id: String) -> String:
 	return "\n".join(lignes)
 
 
-# La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
-func _detail(objet: Dictionary) -> String:
+func _effets(objet: Dictionary) -> Array:
 	var lignes: Array = []
 	if int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	return lignes
+
+# La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
+func _detail(objet: Dictionary) -> String:
+	var lignes := _effets(objet)
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
 	elif int(objet.get("rend_pv", 0)) + int(objet.get("rend_mana", 0)) > 0:

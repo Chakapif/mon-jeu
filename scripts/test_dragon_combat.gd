@@ -46,7 +46,8 @@ func _lancer() -> void:
 	_combat.set_physics_process(false)
 	_dragon.set_process(false)
 	_joueur.set_physics_process(false)
-	_joueur.global_position = Vector3(10.0, 1.0, -60.0)
+	# Sur le sol réel : sous le relief, le dragon se poserait au-dessus du joueur.
+	_joueur.global_position = _attaques._sol(Vector3(10.0, 40.0, -60.0))
 	_attaques.attente = 100000.0
 	root.get_node("Joueur").personnage.invulnerable = true
 	await _au_sol_et_en_vol()
