@@ -268,8 +268,11 @@ func _tester_melee() -> void:
 		await _images(1)
 		if e.etat != e.Etat.ATTAQUE:
 			sorties += 1
-	_verifier(absf(allure - _carte[2]) < 0.5
-		and absf(cadence - e.vitesse / float(e.reglages_animation()["allures"][e.anim_poursuite])) < 0.05,
+	# Avec « animations_vivantes », la cadence suit le clip choisi.
+	var voulue: float = _carte[3]
+	if not e._variete().is_empty():
+		voulue = e.vitesse / float(e.reglages_animation()["allures"][e.anim_poursuite])
+	_verifier(absf(allure - _carte[2]) < 0.5 and absf(cadence - voulue) < 0.05,
 		"squelette en poursuite : %.2f m/s, animation x%.2f" % [allure, cadence])
 	_verifier(proche > 0.8 and proche <= e.portee_attaque,
 		"il s'arrête à %.2f m du joueur sans le dépasser (portée %.1f), en %.1f s" % [proche, e.portee_attaque, temps])

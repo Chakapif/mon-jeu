@@ -58,6 +58,8 @@ extends Node
 
 ## Temps de recharge restant de la case [param index] (à partir de 0), en secondes.
 signal recharge_change(index: int, restant: float)
+## Un geste commence sur l'AnimationPlayer ([param duree] : 0 = sa longueur).
+signal geste_joue(clip: String, duree: float)
 ## Une capacité vient de partir.
 signal capacite_lancee(capacite: Dictionary)
 ## Son effet se produit (départ du projectile, éclair, coup).
@@ -722,6 +724,7 @@ func _jouer(clip: String, duree := 0.0) -> void:
 	_lecteur.stop()
 	var allure := 1.0 if duree <= 0.0 else _lecteur.get_animation(nom).length / duree
 	_lecteur.play(nom, -1, allure)
+	geste_joue.emit(clip, duree)
 
 
 # player.gd ne relance une animation que quand son état change : après le

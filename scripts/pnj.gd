@@ -105,7 +105,7 @@ func _installer_modele() -> void:
 
 	lecteur.root_node = lecteur.get_path_to(modele)
 	AnimationsKayKit.charger(lecteur, modele, bibliotheque_animations, noms,
-		[anim_repos, anim_poursuite, donnees["animations"].get("recul", "")] + _boucles_en_plus())
+		[anim_repos, anim_poursuite] + _boucles_en_plus())
 
 
 ## Accroche armes et boucliers aux os : ils suivent ainsi les animations.
