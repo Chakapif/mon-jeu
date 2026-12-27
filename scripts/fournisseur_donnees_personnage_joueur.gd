@@ -10,6 +10,19 @@ var _joueur: Node
 
 func _init(joueur: Node) -> void:
 	_joueur = joueur
+	var p: Personnage = joueur.personnage
+	var profil := _signaler_profil
+	p.nom_change.connect(profil.unbind(1))
+	p.niveau_change.connect(profil.unbind(1))
+	p.pv_change.connect(profil.unbind(2))
+	p.mana_change.connect(profil.unbind(2))
+	p.sorts.change.connect(_signaler_sorts)
+
+func _signaler_profil() -> void:
+	profil_change.emit()
+
+func _signaler_sorts() -> void:
+	sorts_change.emit()
 
 func obtenir_identite() -> Dictionary:
 	return {

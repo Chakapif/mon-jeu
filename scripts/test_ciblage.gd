@@ -446,15 +446,22 @@ func _charger() -> void:
 	_joueur.global_position.y = ALTITUDE + 0.05
 	await _attendre(0.5)
 	# La scène n'en pose que quelques-uns : il en faut six pour le tour de Tab.
-	for i in 6 - get_nodes_in_group("ennemis").size():
+	# Six squelettes : le boss et le dragon volant de la carte d'essai ne comptent
+	# pas (test_boss_voisins.gd vérifie Tab sur le boss).
+	for i in 6 - _squelettes().size():
 		var renfort: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 		renfort.id_pnj = "squelette_guerrier"
 		_scene.add_child(renfort)
-	_ennemis = get_nodes_in_group("ennemis")
+	_ennemis = _squelettes()
 	for i in _ennemis.size():
 		_ennemis[i].set_physics_process(false)
 		_ennemis[i].global_position = _joueur.global_position + Vector3(80.0 + 3.0 * i, 0.0, 80.0)
 	await _attendre(0.1)
+
+
+func _squelettes() -> Array:
+	return get_nodes_in_group("ennemis").filter(func(e):
+		return not e.is_in_group("boss") and not e.is_in_group("dragons_volants"))
 
 
 ## Place l'ennemi [param index] par rapport au joueur (-Z = devant).
