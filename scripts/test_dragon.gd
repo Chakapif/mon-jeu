@@ -42,12 +42,12 @@ func _lancer() -> void:
 		clips[lecteur.current_animation] = true
 	_verifier(clips.keys() == ["vol"], "bat des ailes sans jamais planer %s" % [clips.keys()])
 	# Le modèle n'a ni collision ni groupe : ce qu'on frappe est dans "Combat".
-	var modele: Node = dragon.get_child(0)
+	var modele: Node = dragon.find_children("*", "PathFollow3D", false, false)[0]
 	_verifier(modele.find_children("*", "CollisionObject3D", true, false).is_empty()
 			and modele.find_children("*", "CollisionShape3D", true, false).is_empty(),
 			"le modèle n'a aucune collision")
 
-	var suiveur: PathFollow3D = dragon.get_child(0)
+	var suiveur: PathFollow3D = dragon.find_children("*", "PathFollow3D", false, false)[0]
 	var penche: Node3D = suiveur.get_child(0)
 	var plus_haut := 0.0
 	for x in range(-240, 241, 10):
