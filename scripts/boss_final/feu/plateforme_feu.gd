@@ -112,6 +112,9 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	_barre.definir(fiche["phenix"]["nom"], pv)
 	_barre.visible = true
 	cible.personnage.pv_change.connect(func(reste: int, _max: int) -> void: _barre.actualiser(reste))
+	punitions.commencee.connect(func(_joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
+		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
+	attaques.pare.connect(func(_joueur: Node3D) -> void: _noter("coup d'aile paré"))
 	for joueur in joueurs:
 		_accueillir(joueur)
 	_commencer_vie()
@@ -225,8 +228,14 @@ func _bruler(delta: float) -> void:
 			_brulures.erase(joueur)
 
 
+## Une ligne dans le journal de partie : « [boss feu] vie 1 : piégé ».
+func _noter(texte: String) -> void:
+	get_node("/root/Debug").noter("boss feu", "vie %d : %s" % [vie + 1, texte])
+
+
 # Une erreur qui ne coûte que du temps : l'esprit l'explique quand même.
-func _dire_sans_prix(erreur: String) -> void:
+func _dire_sans_prix(erreur: String, trace: String) -> void:
+	_noter(trace)
 	_rates[erreur] = _rates.get(erreur, 0) + 1
 	punitions.voix.dire("feu", erreur, _rates[erreur])
 
@@ -259,6 +268,7 @@ func reglage() -> Dictionary:
 func _commencer_vie() -> void:
 	lac.changer_dalles(reglage()["dalles"])
 	cible.personnage.modifier_pv(cible.personnage.obtenir_pv_max())
+	_noter("commence")
 	vie_commencee.emit(vie)
 	_s_envoler()
 
@@ -324,7 +334,7 @@ func _voler(delta: float) -> void:
 	_depuis_boucle += delta
 	if _depuis_boucle > float(fiche["sans_boucle_s"]):
 		_depuis_boucle = 0.0
-		_dire_sans_prix("sans_boucle")
+		_dire_sans_prix("sans_boucle", "aucune boucle depuis longtemps")
 	_attaque_dans -= delta
 	if _attaque_dans > 0.0:
 		return
@@ -347,6 +357,7 @@ func _voler(delta: float) -> void:
 
 func _sur_boucle(joueur: Node3D, polygone: PackedVector2Array) -> void:
 	_depuis_boucle = 0.0
+	_noter("boucle fermée")
 	if etat == Etat.OEUF:
 		for oeuf in oeufs:
 			if Geometry2D.is_point_in_polygon(oeuf.a_plat(), polygone):
@@ -393,6 +404,7 @@ func _pieger() -> void:
 	examen.ouvrir(cible, float(fiche["piege"]["duree_s"]))
 	# Ce qui est déjà fait reste fait : il ne manque que le reste.
 	examen.seuil = maxf(cible.personnage.obtenir_pv() - 1, 1.0)
+	_noter("piégé")
 	phenix_piege.emit()
 
 
@@ -414,7 +426,7 @@ func _sur_examen_fini(_reussi: bool) -> void:
 	if cible.personnage.obtenir_pv() <= 1:
 		_devenir_un_oeuf()
 	else:
-		_dire_sans_prix("examen")
+		_dire_sans_prix("examen", "il s'envole, %d %% du seuil" % roundi(examen.avance() * 100.0))
 		_s_envoler()
 
 
@@ -437,6 +449,7 @@ func _devenir_un_oeuf() -> void:
 		oeuf.brise.connect(_sur_oeuf_brise)
 		oeuf.faux_frappe.connect(_sur_faux.bind(oeuf))
 		oeufs.append(oeuf)
+	_noter("œuf")
 	oeuf_pose.emit()
 
 
@@ -446,7 +459,7 @@ func _couver(delta: float) -> void:
 	_restant -= delta
 	if _restant > 0.0:
 		return
-	_dire_sans_prix("oeuf_derive" if float(reglage()["oeuf_derive"]) > 0.0 else "oeuf")
+	_dire_sans_prix("oeuf_derive" if float(reglage()["oeuf_derive"]) > 0.0 else "oeuf", "œuf pas brisé, il renaît")
 	_oublier_les_oeufs()
 	cible.personnage.modifier_pv(roundi(cible.personnage.obtenir_pv_max() * float(fiche["oeuf"]["renait_avec"])))
 	_s_envoler()
@@ -459,7 +472,7 @@ func _oublier_les_oeufs() -> void:
 
 
 func _sur_faux(oeuf: Oeuf) -> void:
-	_dire_sans_prix("oeuf_faux")
+	_dire_sans_prix("oeuf_faux", "faux œuf frappé")
 	oeufs.erase(oeuf)
 	oeuf.queue_free()
 
@@ -474,6 +487,7 @@ func _sur_oeuf_brise() -> void:
 		return
 	vie -= 1
 	etat = Etat.VAINCU
+	_noter("vaincu")
 	cible.plancher = 0
 	cible.touchable = true
 	cible.facteur = 1.0
@@ -483,7 +497,9 @@ func _sur_oeuf_brise() -> void:
 	lac.changer_dalles([[0.0, 0.0, rayon()]])
 	autel = Autel.new()
 	autel.couleur = Color(ReglagesBossFinal.lire("ossature")["couleurs"][element])
-	autel.touche.connect(func(_joueur: Node3D) -> void: autel_touche.emit(element))
+	autel.touche.connect(func(_joueur: Node3D) -> void:
+		_noter("autel touché")
+		autel_touche.emit(element))
 	lac.add_child(autel)
 	autel.ouvrir()
 	miniboss_vaincu.emit()
