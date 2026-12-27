@@ -1,14 +1,18 @@
 extends TextureRect
 ## Une case du sac, vide ou occupée : fond et bord toujours visibles (bord de la
-## couleur de rareté si occupée), info-bulle au nom coloré, clic droit.
+## couleur de rareté si occupée), info-bulle au nom coloré, clic droit. Elle se
+## glisse vers la barre d'objets ou vers une autre case (grille_sac.gd).
 
 signal utilise(cle: String)
 
 const FOND := Color(1.0, 1.0, 1.0, 0.07)
 const BORD_VIDE := Color(0.62, 0.62, 0.66)
+const PALE := 0.35  # la case dont l'objet est au bout de la souris
 
 var cle := ""
 var couleur := Color.WHITE  # teinte l'icône et le bord (self_modulate)
+var grille: GridContainer  # grille_sac.gd, null pour une icône seule (profil)
+var rang := -1             # sa place dans la grille
 
 
 func _draw() -> void:
@@ -24,7 +28,6 @@ func _gui_input(evenement: InputEvent) -> void:
 		utilise.emit(cle)
 
 
-# Se glisse vers la barre d'objets.
 func _get_drag_data(_position: Vector2) -> Variant:
 	if cle == "":
 		return null
@@ -34,7 +37,21 @@ func _get_drag_data(_position: Vector2) -> Variant:
 	apercu.size = size
 	apercu.modulate = couleur
 	set_drag_preview(apercu)
-	return {"objet": cle}
+	modulate.a = PALE
+	return grille.prise(rang, cle) if grille != null else {"objet": cle}
+
+
+func _can_drop_data(_position: Vector2, donnees: Variant) -> bool:
+	return grille != null and grille.peut_poser(donnees)
+
+
+func _drop_data(_position: Vector2, donnees: Variant) -> void:
+	grille.poser(donnees, rang)
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_DRAG_END:
+		modulate.a = 1.0
 
 
 func _make_custom_tooltip(texte: String) -> Object:
