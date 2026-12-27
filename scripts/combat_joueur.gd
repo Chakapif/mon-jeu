@@ -73,6 +73,7 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
+const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -111,6 +112,10 @@ func _ready() -> void:
 
 	# Différé : le reste de la scène (Knight) doit être prêt.
 	_preparer_animation.call_deferred()
+	if Catalogue.systeme_actif("auto_attaque_joueur"):
+		var automatique := CoupAutomatique.new()
+		automatique.name = "CoupAutomatique"
+		add_child(automatique)
 
 
 func _preparer_animation() -> void:
@@ -448,7 +453,7 @@ func _appliquer_effet() -> void:
 			if is_instance_valid(_cible) and _a_portee(_cible,
 					_en_cours["portee"] + _en_cours.get("marge_impact", 0.0),
 					_en_cours.get("hauteur_max", HAUTEUR_MELEE)):
-				_cible.subir_degats(_en_cours["degats"] + bonus_degats)
+				_cible.subir_degats(_degats("degats"))
 		"dash":
 			var duree: float = _en_cours["duree"]
 			_dash_restant = duree
@@ -483,12 +488,12 @@ func _tirer() -> void:
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if is_instance_valid(_cible):
 		projectile.portee += _epaisseur(_cible)
-	projectile.degats = _en_cours["degats"] + bonus_degats
+	projectile.degats = _degats("degats")
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
 	if projectile.rayon_explosion > 0.0:
-		projectile.degats_explosion = _en_cours["degats_explosion"] + bonus_degats
+		projectile.degats_explosion = _degats("degats_explosion")
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
 	projectile.add_to_group("projectiles_joueur")
@@ -521,10 +526,16 @@ func _foudroyer() -> void:
 	Effets.eclair(monde, depart, arrivee, _en_cours.get("effet_visuel", ""))
 	var touches: Array = []
 	if touche != null:
-		var degats: int = _en_cours["degats"] + bonus_degats
+		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		touche.subir_degats(degats)
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
+
+
+# Dégâts de la capacité en cours au niveau du héros, arme comprise. Le bonus de
+# l'arme s'ajoute après : il n'est pas multiplié par le niveau.
+func _degats(champ: String) -> int:
+	return get_node("/root/Joueur").personnage.degats_au_niveau(int(_en_cours[champ])) + bonus_degats
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
