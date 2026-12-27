@@ -339,6 +339,7 @@ func _tester_explosion() -> void:
 ## Un gros ennemi compte par le bord de son corps, pas par son centre.
 func _tester_gros_ennemi() -> void:
 	await _charger(ESSAI)
+	root.get_node("Joueur").personnage.perdre_les_niveaux()  # gagnés plus haut : ils changent les dégâts
 	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
 	gros.rayon_corps = 2.5
 	gros.personnage.definir_pv_max(1000)
