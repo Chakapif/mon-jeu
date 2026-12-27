@@ -62,7 +62,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 
 ## 4. Que faire du bois ?
 
-- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Par exemple fabriquer une arme, réparer un pont, bâtir une maison, allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
+- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Par exemple fabriquer une arme, réparer un pont, bâtir une maison ([fiche 30](#30-construire-une-maison)), allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
 - **Pourquoi c'est amusant** : couper un arbre rapproche d'un but qu'on a choisi.
 - **Modèles**, non animés :
   - `banque/quaternius/nature/wood-log_L4E32Wee6C.glb`
@@ -301,6 +301,23 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **On réutilise** : les vagues de la carte d'essai, où l'on peut déjà ajouter un ennemi à la liste, et le butin.
 - **À construire** : la fuite (aucun ennemi ne sait fuir), le temps avant qu'il disparaisse, sa récompense.
 - **État** : proposée, pas encore choisie
+
+## 30. Construire une maison
+
+- **En jeu** : avec du bois et de la pierre, le joueur bâtit sa maison.
+- **Trois mécaniques possibles** :
+  - des blocs, à la Minecraft : très libre, mais long à poser, et loin du style de nos décors ;
+  - **des pièces qui s'emboîtent**, à la Fortnite (mur, sol, toit, porte, escalier) : rapide, et le résultat ressemble toujours à une maison. C'est la proposition ;
+  - une maison toute faite, qu'on améliore par étapes : le plus simple, mais on choisit peu.
+- **Variante pour le combat** : poser un mur de bois en pleine bataille, pour se protéger pendant une incantation. Les ennemis peuvent le casser.
+- **Modèles**, non animés, pour les pièces qui s'emboîtent :
+  - des murs, fenêtres et portes de 4 m de large et 4 m de haut, comme `assets/kaykit/dungeon/Assets/gltf/wall.gltf.glb` et `assets/kaykit/restaurant/Assets/gltf/wall_doorway.gltf`
+  - des sols de 4 m sur 4, comme `assets/kaykit/dungeon/Assets/gltf/floor_wood_large.gltf.glb`
+  - des escaliers qui montent d'un étage, comme `assets/kaykit/dungeon/Assets/gltf/stairs_narrow.gltf.glb`
+- **Il manque** : les toits, et un mur plein en bois à la même taille. Un kit libre (CC0) a des murs, des toits, des portes et des escaliers assortis : [Medieval Village MegaKit](https://quaternius.itch.io/medieval-village-megakit), de Quaternius. Une partie seulement est gratuite : à vérifier qu'elle contient les toits, que son style va avec le nôtre, et la taille des pièces.
+- **On réutilise** : le bois des arbres coupés (sur la carte d'essai, voir la [fiche 4](#4-que-faire-du-bois-)), le sac, la sauvegarde, et l'outil de Godot qui range des pièces dans une grille (GridMap).
+- **À construire** : la pierre à récolter (seul le bois se ramasse aujourd'hui), l'aperçu avant de poser, le prix de chaque pièce, la sauvegarde de la maison. Pour la variante : un mur qui a de la vie, et des ennemis qui l'attaquent.
+- **État** : proposée, mécanique en discussion
 
 ## Modèle de fiche
 
