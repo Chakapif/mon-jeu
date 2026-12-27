@@ -14,7 +14,7 @@ const DROIT := MOUSE_BUTTON_RIGHT
 const MONDE := Vector2(300, 300)  # un point de l'écran sans interface
 ## Une erreur de script interrompt un test sans le faire échouer : on compte
 ## les contrôles. À mettre à jour quand on en ajoute.
-const NB_CONTROLES := 60
+const NB_CONTROLES := 65
 ## Une grande dalle vide, loin au-dessus des arbres : rien n'arrête la course.
 const ALTITUDE := 60.0
 
@@ -66,6 +66,7 @@ func _lancer() -> void:
 	await _tester_fouiller_un_corps()
 	await _tester_attaque()
 	await _tester_dash()
+	await _tester_vol_plane()
 	await _tester_retour_au_spawn()
 	await _tester_agent()
 	if _controles != NB_CONTROLES:
@@ -521,7 +522,8 @@ func _tester_designer_un_ennemi() -> void:
 	_verifier(ciblage.cible_actuelle() == null, "clic droit bref dans le vide : cible perdue")
 
 
-## Le même geste sur un corps le fouille (butin_joueur.gd).
+## Sur un corps, le clic droit bref fouille même si la souris glisse ; maintenu,
+## il ne fait que tourner la caméra (butin_joueur.gd).
 func _tester_fouiller_un_corps() -> void:
 	await _charger()
 	var inventaire: Inventaire = root.get_node("Joueur").inventaire
@@ -530,16 +532,24 @@ func _tester_fouiller_un_corps() -> void:
 	_ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
 	await _attendre(0.2)
 	var avant := inventaire.compter("epee:rare")
-	for glisse in [40.0, 4.0]:
+	for maintenu in [true, false]:
 		var vue := _regard_camera()
 		var sur_lui := root.get_camera_3d().unproject_position(
 			_ennemi.global_position + Vector3(0.0, 0.4, 0.0))
-		await _clic_bref(DROIT, sur_lui, glisse)
+		if maintenu:
+			_bouton(DROIT, true, sur_lui)
+			await _bouger(Vector2(20.0, 0.0), sur_lui)
+			# Temps réel : c'est lui que mesure la fouille.
+			await create_timer(0.1 + Catalogue.reglages_butin()["appui_fouille_max_ms"] / 1000.0,
+				true, false, true).timeout
+			await _bouton(DROIT, false, sur_lui)
+		else:
+			await _clic_bref(DROIT, sur_lui, 20.0)
 		var pris := inventaire.compter("epee:rare") - avant
-		_verifier(pris == (1 if glisse < 6.0 else 0) and _ennemi.butin.is_empty() == (pris == 1)
-			and _ecart(vue, _regard_camera()) > 0.1 and not _rig.curseur_cache,
-			"clic droit sur un corps, souris déplacée de %.0f pixels : %d objet pris, curseur rendu" % [
-			glisse, pris])
+		_verifier(pris == (0 if maintenu else 1) and _ennemi.butin.is_empty() == (pris == 1)
+			and _ecart(vue, _regard_camera()) > 3.0 and not _rig.curseur_cache,
+			"clic droit %s sur un corps : %d objet pris, curseur rendu" % [
+			"maintenu" if maintenu else "bref", pris])
 
 
 func _tester_attaque() -> void:
@@ -578,6 +588,57 @@ func _tester_dash() -> void:
 	_verifier(_ecart(trajet, _cap()) < 1.0 and absf(trajet.length() - 4.0) < 0.1
 		and _ecart(_cap(), Vector2.UP) > 40.0,
 		"dash : %.2f m dans le cap du héros, pas dans celui de la caméra" % trajet.length())
+
+
+## En vol plané aussi, le clic gauche regarde autour sans changer la route, et
+## le clic droit dirige.
+func _tester_vol_plane() -> void:
+	await _charger()
+	var vol: Node3D = _joueur.get_node("VolPlane")
+	vol.reglages["chute_par_seconde"] = 0.2  # le temps de tout essayer en l'air
+	await _bouton(DROIT, true)
+	await _bouger(_pixels(60.0))
+	await _bouton(DROIT, false)
+	await _touche(KEY_W, true)
+	await _attendre(0.2)
+	vol.decoller()
+	await _touche(KEY_W, false)
+	while vol.etat == vol.Etat.MONTEE:
+		await physics_frame
+	await _attendre(0.5)
+	var route := _cap()
+	await _bouton(GAUCHE, true)
+	await _bouger(_pixels(150.0))
+	await _attendre(0.3)
+	var trajet := await _trajet(0.7)
+	_verifier(vol.actif() and _ecart(trajet, route) < 1.0 and _ecart(route, Vector2.UP) > 59.0
+		and _ecart(_regard_camera(), route) > 149.0,
+		"vol plané, clic gauche : la route ne change pas (%.1f° d'écart), on voit son visage" % _ecart(trajet, route))
+	await _bouton(GAUCHE, false)
+	await _attendre(2.0)
+	_verifier(vol.actif() and _ecart(_regard_camera(), route) < 5.0,
+		"vol plané, clic lâché : la caméra revient derrière lui (%.1f°)" % _ecart(_regard_camera(), route))
+	await _bouton(DROIT, true)
+	await _bouger(_pixels(40.0))
+	await _attendre(1.0)
+	trajet = await _trajet(0.3)
+	_verifier(vol.actif() and _ecart(trajet, _regard_camera()) < 2.0 and _ecart(trajet, route) > 35.0,
+		"vol plané, clic droit : il vole où regarde la caméra (%.1f° d'écart)" % _ecart(trajet, _regard_camera()))
+	await _touche(KEY_A, true)
+	await _attendre(0.2)
+	trajet = await _trajet(0.2)
+	await _touche(KEY_A, false)
+	await _bouton(DROIT, false)
+	_verifier(vol.actif() and rad_to_deg(_cap().angle_to(trajet)) < -5.0,
+		"vol plané, clic droit + A : il part vers la gauche (%.1f°)" % rad_to_deg(_cap().angle_to(trajet)))
+	vol.arreter()
+	await _attendre(0.5)
+	await _touche(KEY_W, true)
+	trajet = await _trajet(0.3)
+	await _touche(KEY_W, false)
+	_verifier(not vol.actif() and _ecart(trajet, _regard_camera()) < 5.0
+		and _ecart(_regard_chevalier(), trajet) < 5.0,
+		"fin du vol : le héros, sa route et la caméra gardent la même direction")
 
 
 func _tester_retour_au_spawn() -> void:

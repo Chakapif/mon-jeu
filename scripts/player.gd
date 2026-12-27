@@ -82,11 +82,25 @@ func _ready() -> void:
 func devant() -> Vector3:
 	return Vector3(sin(cap), 0.0, cos(cap))
 
+## Direction demandée par les touches et les boutons de la souris, par rapport au
+## cap ; nulle si rien n'est tenu. Sert à la marche et au vol (vol_plane.gd).
+func direction_demandee() -> Vector3:
+	var avance := Input.get_axis("reculer", "avancer")
+	var lateral := Input.get_axis("pas_gauche", "pas_droite")
+	if camera_rig.clic_gauche and camera_rig.clic_droit:
+		avance += 1.0
+	if camera_rig.clic_droit:
+		lateral += Input.get_axis("pivoter_gauche", "pivoter_droite")
+	# Normalisée pour ne pas aller plus vite en diagonale.
+	return (devant() * clampf(avance, -1.0, 1.0)
+		+ devant().cross(Vector3.UP) * clampf(lateral, -1.0, 1.0)).normalized()
+
 ## Tourne le héros de [param angle] radians (positif = vers la gauche). Le
-## chevalier tourne d'autant tout de suite, sans traîner derrière la caméra.
+## chevalier tourne d'autant tout de suite, sans traîner derrière la caméra. En
+## vol, c'est vol_plane.gd qui l'oriente.
 func tourner(angle: float) -> void:
 	cap += angle
-	if not _vise_un_ennemi():
+	if not _vise_un_ennemi() and not $VolPlane.actif():
 		knight.rotation.y += angle
 
 func _vise_un_ennemi() -> bool:
@@ -94,6 +108,11 @@ func _vise_un_ennemi() -> bool:
 	return combat != null and combat.vise_un_ennemi()
 
 func _physics_process(delta: float) -> void:
+	# En vol (tremplin), vol_plane.gd fait tout le déplacement.
+	if $VolPlane.actif():
+		en_deplacement = true
+		$VolPlane.avancer(delta)
+		return
 	# --- 1) Saut + gravité ------------------------------------------------
 	# IMPORTANT : si le saut démarre, on ne remet PAS velocity.y à 0 dans la
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
@@ -105,23 +124,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= gravite * delta
 
-	# --- 2) Lecture des commandes (clavier et boutons de la souris) -------
-	var avance := Input.get_axis("reculer", "avancer")
-	var lateral := Input.get_axis("pas_gauche", "pas_droite")
-	if camera_rig.clic_gauche and camera_rig.clic_droit:
-		avance += 1.0
-	if camera_rig.clic_droit:
-		lateral += Input.get_axis("pivoter_gauche", "pivoter_droite")
-	avance = clampf(avance, -1.0, 1.0)
-	lateral = clampf(lateral, -1.0, 1.0)
+	# --- 2) Direction de déplacement (clavier et boutons de la souris) ----
+	var direction := direction_demandee()
+	_recule = direction.dot(devant()) < -0.01
 
-	# --- 3) Direction de déplacement, par rapport au cap ------------------
-	# Normalisée pour ne pas aller plus vite en diagonale.
-	var direction := devant() * avance + devant().cross(Vector3.UP) * lateral
-	direction = direction.normalized()
-	_recule = avance < 0.0
-
-	# --- 4) Vitesse horizontale constante, réduite en reculant ------------
+	# --- 3) Vitesse horizontale constante, réduite en reculant ------------
 	var allure := vitesse * (part_recul if _recule else 1.0)
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
@@ -135,17 +142,17 @@ func _physics_process(delta: float) -> void:
 		velocity.z = imposee.z
 	en_deplacement = direction != Vector3.ZERO or imposee != Vector3.ZERO
 
-	# --- 5) Orientation du chevalier (Knight uniquement) ------------------
+	# --- 4) Orientation du chevalier (Knight uniquement) ------------------
 	if not _vise_un_ennemi():
 		knight.rotation.y = lerp_angle(
 			knight.rotation.y, cap + decalage_orientation,
 			clampf(vitesse_rotation * delta, 0.0, 1.0)
 		)
 
-	# --- 6) Déplacement avec collisions -----------------------------------
+	# --- 5) Déplacement avec collisions -----------------------------------
 	move_and_slide()
 
-	# --- 7) Machine d'état des animations ---------------------------------
+	# --- 6) Machine d'état des animations ---------------------------------
 	if imposee == Vector3.ZERO:
 		_mettre_a_jour_animation()
 
