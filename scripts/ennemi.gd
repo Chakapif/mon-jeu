@@ -74,6 +74,9 @@ var duree_cadavre: float        # secondes avant que le corps disparaisse
 var attaque: Dictionary         # tir : voir pnjs.json ; vide au corps à corps
 var distance_min: float         # un tireur recule quand le joueur est plus près
 var gravite: float = 18.0
+## Rayon du corps au-delà de la taille d'un humain (boss) : portées des sorts
+## et zones se comptent depuis son bord.
+var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
 ## Commun à tous les ennemis ; les tests en fixent la graine.
@@ -105,8 +108,8 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("ennemis")
 	super()
-	if donnees["attitude"] != "hostile":
-		push_warning("ennemi.gd : '%s' n'est pas hostile dans le catalogue" % id_pnj)
+	if donnees["attitude"] == "amical":
+		push_warning("ennemi.gd : '%s' est amical dans le catalogue" % id_pnj)
 	pv_max = donnees["points_de_vie"]
 	degats = donnees["degats"]
 	cadence_attaque = donnees["cadence_attaque"]
@@ -171,7 +174,8 @@ func _physics_process(delta: float) -> void:
 			_rentrer(delta, du_poste)
 	elif etat == Etat.RETOUR:
 		var ecart := _joueur.global_position - global_position
-		if du_poste <= RAYON_REPRISE and Vector2(ecart.x, ecart.z).length() <= distance_detection:
+		if du_poste <= RAYON_REPRISE and Vector2(ecart.x, ecart.z).length() <= distance_detection \
+				and donnees["attitude"] == "hostile":
 			_soigner()
 			_changer_etat(Etat.POURSUITE)
 		else:
@@ -186,7 +190,8 @@ func _physics_process(delta: float) -> void:
 
 		match etat:
 			Etat.REPOS:
-				if distance <= distance_detection:
+				# Un neutre ne se bat que si on le blesse.
+				if distance <= distance_detection and donnees["attitude"] == "hostile":
 					_changer_etat(Etat.POURSUITE)
 			Etat.POURSUITE:
 				if a_portee:
@@ -380,6 +385,16 @@ func oublier_joueur() -> void:
 
 func est_vivant() -> bool:
 	return etat != Etat.MORT
+
+
+## Distance à plat d'un point au bord du corps (négative : dedans).
+func distance_bord(point: Vector3) -> float:
+	return Bulle.distance_a_plat(global_position, point) - rayon_corps
+
+
+## Vrai tant qu'une créature neutre n'a pas été dérangée.
+func est_neutre() -> bool:
+	return donnees["attitude"] == "neutre" and (etat == Etat.REPOS or etat == Etat.RETOUR)
 
 
 func _mourir() -> void:

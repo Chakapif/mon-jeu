@@ -25,7 +25,10 @@ static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int
 		if cible == epargne:
 			continue
 		var corps: Vector3 = cible.global_position + HAUTEUR_CORPS
-		if corps.distance_to(centre) <= rayon and voit(monde, centre, corps, cible):
+		var epaisseur := 0.0
+		if cible.has_method("distance_bord"):
+			epaisseur = Vector2(corps.x - centre.x, corps.z - centre.z).length() - cible.distance_bord(centre)
+		if corps.distance_to(centre) - epaisseur <= rayon and voit(monde, centre, corps, cible):
 			blesser(cible, degats)
 
 

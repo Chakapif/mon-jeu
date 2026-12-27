@@ -83,6 +83,9 @@ func corps_sous(point: Vector2) -> Node3D:
 		if camera.is_position_behind(position):
 			continue
 		var ecart := point.distance_to(camera.unproject_position(position))
+		if ennemi.rayon_corps > 0.0:
+			ecart = maxf(ecart - camera.unproject_position(position).distance_to(camera.unproject_position(
+				position + camera.global_basis.x * ennemi.rayon_corps)), 0.0)
 		if ecart < ecart_meilleur:
 			meilleur = ennemi
 			ecart_meilleur = ecart
@@ -93,8 +96,7 @@ func corps_sous(point: Vector2) -> Node3D:
 func fouiller(corps: Node3D) -> bool:
 	if corps.est_vivant() or corps.butin.is_empty():
 		return false
-	var ecart := corps.global_position - _joueur.global_position
-	if Vector2(ecart.x, ecart.z).length() > float(Catalogue.reglages_butin()["portee_fouille"]):
+	if corps.distance_bord(_joueur.global_position) > float(Catalogue.reglages_butin()["portee_fouille"]):
 		message("Trop loin pour fouiller")
 		return false
 	var trouve: Dictionary = corps.butin
