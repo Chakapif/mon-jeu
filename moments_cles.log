@@ -1,0 +1,59 @@
+Moments clés, extraits de partie_complete.log.gz
+
+== Apparitions et départs du sorcier
+[PARTIE] [04:11.504] [DEBUG] [ARBRE] + Wizard (Node3D) chemin=/root/Main/EvenementManche/@Node3D@1333/Root Scene/RootNode/Wizard
+[PARTIE] [04:41.020] [DEBUG] [ARBRE] - Wizard (Node3D)
+[PARTIE] [06:00.821] [DEBUG] [ARBRE] + Wizard (Node3D) chemin=/root/Main/EvenementManche/@Node3D@1972/Root Scene/RootNode/Wizard
+[PARTIE] [06:30.333] [DEBUG] [ARBRE] - Wizard (Node3D)
+[PARTIE] [07:19.570] [DEBUG] [ARBRE] + Wizard (Node3D) chemin=/root/Main/EvenementManche/@Node3D@2469/Root Scene/RootNode/Wizard
+[PARTIE] [07:49.086] [DEBUG] [ARBRE] - Wizard (Node3D)
+[PARTIE] [08:46.372] [DEBUG] [ARBRE] + Wizard (Node3D) chemin=/root/Main/EvenementManche/@Node3D@2992/Root Scene/RootNode/Wizard
+[PARTIE] [09:15.891] [DEBUG] [ARBRE] - Wizard (Node3D)
+[PARTIE] [10:24.194] [DEBUG] [ARBRE] + Wizard (Node3D) chemin=/root/Main/EvenementManche/@Node3D@3698/Root Scene/RootNode/Wizard
+[PARTIE] [10:53.717] [DEBUG] [ARBRE] - Wizard (Node3D)
+
+== Dernières attaques du boss (il meurt vers 12:47)
+[PARTIE] [12:19.200] [DEBUG] [ARBRE] + Souffle (CPUParticles3D) chemin=/root/Main/Essais/BossDragon/BossDragon/Souffle
+[PARTIE] [12:21.512] [DEBUG] [ARBRE] + ZoneBoss (MeshInstance3D) chemin=/root/Main/Essais/BossDragon/BossDragon/ZoneBoss
+[PARTIE] [12:25.831] [DEBUG] [ARBRE] + Souffle (CPUParticles3D) chemin=/root/Main/Essais/BossDragon/BossDragon/Souffle
+[PARTIE] [12:28.144] [DEBUG] [ARBRE] + ZoneBoss (MeshInstance3D) chemin=/root/Main/Essais/BossDragon/BossDragon/ZoneBoss
+[PARTIE] [12:35.999] [DEBUG] [ARBRE] + ZoneBoss (MeshInstance3D) chemin=/root/Main/Essais/BossDragon/BossDragon/ZoneBoss
+
+== Vols depuis le tremplin des îles, après la mort du boss
+[PARTIE] [13:21.973] [INFO] [JOUEUR] Décollage (saut n°45) à y=47.34
+[PARTIE] [13:21.973] [INFO] [JOUEUR] Animation : kaykit/Running_A -> vol/Jump_Idle
+[PARTIE] [13:34.355] [INFO] [JOUEUR] Animation : vol/Jump_Idle -> kaykit/Jump_Full_Short
+[PARTIE] [13:35.403] [INFO] [JOUEUR] Atterrissage à y=-0.03
+[PARTIE] [13:36.021] [INFO] [JOUEUR] Décollage (saut n°46) à y=0.13
+[PARTIE] [13:36.868] [INFO] [JOUEUR] Atterrissage à y=0.00
+[PARTIE] [14:01.506] [INFO] [JOUEUR] Décollage (saut n°47) à y=33.50
+[PARTIE] [14:02.256] [INFO] [JOUEUR] Atterrissage à y=34.00
+[PARTIE] [14:02.423] [INFO] [JOUEUR] Décollage (saut n°48) à y=34.13
+[PARTIE] [14:03.270] [INFO] [JOUEUR] Atterrissage à y=34.00
+[PARTIE] [14:08.235] [INFO] [JOUEUR] Décollage (saut n°49) à y=47.34
+[PARTIE] [14:08.235] [INFO] [JOUEUR] Animation : kaykit/Running_A -> vol/Jump_Idle
+[PARTIE] [14:17.936] [INFO] [JOUEUR] Animation : vol/Jump_Idle -> kaykit/Jump_Full_Short
+[PARTIE] [14:19.387] [INFO] [JOUEUR] Atterrissage à y=-0.25
+[PARTIE] [15:00.833] [INFO] [JOUEUR] Décollage (saut n°51) à y=47.34
+[PARTIE] [15:00.833] [INFO] [JOUEUR] Animation : kaykit/Running_A -> vol/Jump_Idle
+[PARTIE] [15:09.787] [INFO] [JOUEUR] Atterrissage à y=28.00
+[PARTIE] [15:09.801] [INFO] [JOUEUR] Animation : vol/Jump_Idle -> kaykit/Running_A
+[PARTIE] [19:22.388] [INFO] [JOUEUR] Décollage (saut n°60) à y=47.34
+[PARTIE] [19:22.388] [INFO] [JOUEUR] Animation : kaykit/Running_A -> vol/Jump_Idle
+[PARTIE] [19:36.186] [INFO] [JOUEUR] Animation : vol/Jump_Idle -> kaykit/Jump_Full_Short
+[PARTIE] [19:36.721] [INFO] [JOUEUR] Atterrissage à y=3.80
+
+== Le dragon volant attaque encore à la fin
+[PARTIE] [21:36.863] [DEBUG] [ARBRE] + ZoneBoss (MeshInstance3D) chemin=/root/Main/Essais/DragonVolant/Attaques/@Node3D@293/ZoneBoss
+[PARTIE] [21:46.897] [DEBUG] [ARBRE] + ZoneBoss (MeshInstance3D) chemin=/root/Main/Essais/DragonVolant/Attaques/@Node3D@293/ZoneBoss
+[PARTIE] [21:56.931] [DEBUG] [ARBRE] + ZoneBoss (MeshInstance3D) chemin=/root/Main/Essais/DragonVolant/Attaques/@Node3D@293/ZoneBoss
+
+== sauvegarde_evenements.json, écrit à 04:03:37 (12:47 de jeu), jamais réécrit
+{"acquis":{"iles":true},"etat":{"etape":2,"lieu_boss":[73.1167831420898,0.0,-52.3474807739258],"morts":["boss"],"phase":"montee"},"manche":10}
+
+[PARTIE] [22:07.886] [INFO] [BILAN] ========== Fin de partie ==========
+[PARTIE] [22:07.886] [INFO] [BILAN] Durée : 22:07.886 (1327.9 s)
+[PARTIE] [22:07.886] [INFO] [BILAN] Distance parcourue par le joueur : 8662.00 m
+[PARTIE] [22:07.886] [INFO] [BILAN] Nombre de sauts : 67
+[PARTIE] [22:07.886] [INFO] [BILAN] FPS moyen=142.4 min=2.0 max=145.0 (sur 1319 instantané(s))
+[PARTIE] [22:07.886] [INFO] [BILAN] Nombre d'alertes (ATTENTION + ERREUR) : 13
