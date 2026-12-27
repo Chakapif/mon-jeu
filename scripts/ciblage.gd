@@ -119,10 +119,17 @@ func _process(_delta: float) -> void:
 	if typeof(_cible) == TYPE_NIL:
 		return
 	if cible_actuelle() == null or _joueur.global_position.distance_to(
-			_cible.global_position) > reglages["distance_perte"]:
+			_cible.global_position) > _distance_perte():
 		perdre()
 		return
 	_suivre()
+
+
+# Avec les armes à distance, la cible reste au-delà de leur portée : un tir
+# trop lointain est alors refusé (« Trop loin ») au lieu de partir tout droit.
+func _distance_perte() -> float:
+	var cle := "distance_perte_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_perte"
+	return reglages[cle]
 
 
 # _input : avant que les panneaux ne se ferment, pour savoir si l'un d'eux est

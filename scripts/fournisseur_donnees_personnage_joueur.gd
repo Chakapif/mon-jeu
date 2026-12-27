@@ -56,10 +56,13 @@ func obtenir_sorts() -> Array[Dictionary]:
 		if sort == null:
 			emplacements.append({})
 		else:
+			var arme: String = _joueur.personnage.equipement.obtenir("arme")
+			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
+			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
-				"nom": sort.nom, "cout_mana": sort.cout_mana,
+				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
-				"icone": Catalogue.obtenir_capacite(id_sort).get("icone", ""),
+				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 			})
 	return emplacements
 

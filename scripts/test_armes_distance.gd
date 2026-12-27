@@ -1,0 +1,327 @@
+extends SceneTree
+## Tests headless de l'arc et de l'arbalète, sur la carte d'essai :
+##   godot --headless --path . -s res://scripts/test_armes_distance.gd
+
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+const SOL := Vector3(0.0, 300.0, 0.0)  # plateforme d'essai, loin du relief
+
+var _nb := 0
+var _echecs := 0
+var _scene: Node
+var _joueur: CharacterBody3D
+var _combat: Node
+var _ennemi: CharacterBody3D
+var _donnees: Node
+var _messages: Array = []
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	await process_frame
+	_donnees = root.get_node("Joueur")
+	var auto: Node = root.get_node("Sauvegarde")
+	var chemin := "user://test_armes.json"
+	for fichier in [chemin, chemin + ".precedent"]:
+		if FileAccess.file_exists(fichier):
+			DirAccess.remove_absolute(fichier)
+	auto.chemin = chemin
+	auto.demarrer()
+	await _ouvrir("res://scenes/essai.tscn")
+	var sac: Inventaire = _donnees.inventaire
+	_verifier(sac.compter("arbalete") == 1 and sac.compter("arc") == 1, "arbalète et arc dans le sac")
+	_plateforme()
+	await _tester_en_main()
+	await _tester_portees()
+	await _tester_visee()
+	await _tester_obstacles()
+	await _tester_changement()
+	await _tester_provocation()
+	await _tester_sauvegarde()
+	await _tester_carte_de_jeu()
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+	await process_frame
+
+
+func _secondes(s: float) -> void:
+	await _images(int(s * Engine.physics_ticks_per_second))
+
+
+func _ouvrir(chemin: String) -> void:
+	_scene = load(chemin).instantiate()
+	root.add_child(_scene)
+	current_scene = _scene
+	await _images(5)
+	_joueur = _scene.get_node("Player")
+	_combat = _joueur.get_node("CombatJoueur")
+	_combat.capacite_refusee.connect(func(_c): _messages.append("refus"))
+	var nav := Navigation.pour(_scene)
+	while not nav.est_prete():
+		await _images(10)
+	# Un seul ennemi, immobile : les autres ne doivent pas s'en mêler.
+	for noeud in _scene.find_children("*", "", true, false):
+		if noeud.is_in_group("postes_ennemis"):
+			noeud.process_mode = Node.PROCESS_MODE_DISABLED
+	await _images(2)
+	_ennemi = _scene.get_node("Ennemis").get_child(0)
+	for autre in get_nodes_in_group("ennemis"):
+		if autre != _ennemi:
+			autre.free()
+	_ennemi.set_physics_process(false)
+
+
+func _bloc(position: Vector3, taille: Vector3) -> StaticBody3D:
+	var corps := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = taille
+	forme.shape = boite
+	corps.add_child(forme)
+	corps.position = position
+	_scene.add_child(corps)
+	return corps
+
+
+func _plateforme() -> void:
+	_bloc(SOL + Vector3(0.0, -0.5, 30.0), Vector3(60.0, 1.0, 120.0))
+
+
+# Joueur au départ de la plateforme, tourné vers +Z ; l'ennemi à [param ecart].
+func _placer(ecart: Vector3, cibler := true) -> void:
+	get_nodes_in_group("projectiles_joueur").map(func(p): p.free())
+	_joueur.global_position = SOL
+	_joueur.velocity = Vector3.ZERO
+	await _images(3)
+	_joueur.get_node("Knight").rotation.y = 0.0
+	_ennemi.global_position = _joueur.global_position + ecart
+	_ennemi.personnage.restaurer_tout()
+	_donnees.personnage.restaurer_tout()
+	_combat._recharges.clear()
+	_combat._occupe = 0.0
+	await _images(2)
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	if cibler:
+		ciblage.choisir(_ennemi)
+	else:
+		ciblage.perdre()
+	_messages.clear()
+
+
+func _perdus() -> int:
+	return _ennemi.pv_max - _ennemi.personnage.obtenir_pv()
+
+
+func _tirer_et_attendre(id := "coup_rapide", duree := 2.5) -> bool:
+	var parti: bool = _combat.lancer(id)
+	await _secondes(duree)
+	return parti
+
+
+func _noms_de_la_barre() -> Array:
+	return _scene.get_node("Hud").fournisseur_donnees.obtenir_sorts().map(func(s): return s.get("nom", ""))
+
+
+func _os(emplacement: String) -> String:
+	var squelette: Node = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
+	var attache := squelette.get_node_or_null("Equipement_" + emplacement)
+	return "" if attache == null else str(attache.bone_name)
+
+
+func _tester_en_main() -> void:
+	print("\n-- En main --")
+	_donnees.equiper("arme", "arbalete")
+	await _images(2)
+	_verifier(_os("arme") == "handslot.r", "l'arbalète est en main droite")
+	_verifier(_noms_de_la_barre().slice(0, 3) == ["Tir rapide", "Tir puissant", "Dash"],
+		"barre : %s" % [_noms_de_la_barre()])
+	_donnees.inventaire.ajouter("bouclier_rond")
+	_donnees.equiper("bouclier", "bouclier_rond")
+	_donnees.equiper("arme", "arc")
+	await _images(2)
+	_verifier(_os("arme") == "handslot.l" and _os("bouclier") == "", "l'arc prend la main du bouclier")
+	_donnees.equiper("arme", "arbalete")
+	await _images(2)
+	_verifier(_os("bouclier") == "handslot.l", "avec l'arbalète, le bouclier revient")
+
+
+func _tester_portees() -> void:
+	print("\n-- Portée --")
+	for arme in ["arbalete", "arc"]:
+		_donnees.equiper("arme", arme)
+		for distance in [5.0, 39.0, 40.0]:
+			await _placer(Vector3(0.0, 0.0, distance))
+			await _tirer_et_attendre()
+			_verifier(_perdus() == 25, "%s, tir rapide à %.0f m : %d dégâts" % [arme, distance, _perdus()])
+		await _placer(Vector3(0.0, 0.0, 41.0))
+		var mana: int = _donnees.personnage.obtenir_mana()
+		var parti := await _tirer_et_attendre()
+		_verifier(not parti and _perdus() == 0 and not _messages.is_empty()
+			and _donnees.personnage.obtenir_mana() >= mana
+			and _joueur.get_node("Ciblage").cible_actuelle() == _ennemi, "%s, 41 m : « Trop loin », sans coût" % arme)
+	await _placer(Vector3(0.0, 0.0, 40.0))
+	await _tirer_et_attendre("coup_puissant")
+	_verifier(_perdus() == mini(50, _ennemi.pv_max), "tir puissant à 40 m : %d dégâts" % _perdus())
+	await _placer(Vector3(0.0, 0.0, 41.0), false)
+	_verifier(await _tirer_et_attendre() and _perdus() == 0, "41 m sans cible : la flèche s'arrête avant")
+
+
+func _tester_visee() -> void:
+	print("\n-- Visée --")
+	await _placer(Vector3(12.0, 0.0, 30.0), false)
+	await _tirer_et_attendre()
+	_verifier(_perdus() == 25, "sans cible : l'ennemi devant est visé")
+	await _placer(Vector3(0.0, 0.0, -10.0), false)
+	await _tirer_et_attendre()
+	_verifier(_perdus() == 0 and _joueur.get_node("Knight").rotation.y == 0.0, "sans cible, ennemi dans le dos : tout droit")
+	await _placer(Vector3(-4.0, 0.0, -8.0))
+	await _tirer_et_attendre()
+	_verifier(_perdus() == 25, "cible choisie dans le dos : le joueur se retourne")
+
+	for cibler in [true, false]:
+		await _placer(Vector3(-4.0, 0.0, 35.0), cibler)
+		_combat.lancer("coup_rapide")
+		for i in int(2.5 * Engine.physics_ticks_per_second):
+			if _perdus() == 0:
+				_ennemi.global_position.x += 7.0 / Engine.physics_ticks_per_second
+			await physics_frame
+		_verifier(_perdus() == 25, "cible qui court (%s) : touchée" % ("choisie" if cibler else "devant"))
+
+
+func _tester_obstacles() -> void:
+	print("\n-- Obstacles --")
+	var mur := _bloc(SOL + Vector3(0.0, 2.0, 15.0), Vector3(12.0, 4.0, 1.0))
+	await _placer(Vector3(0.0, 0.0, 25.0))
+	_verifier(not await _tirer_et_attendre() and _perdus() == 0, "mur : « Pas de vue »")
+	await _placer(Vector3(0.0, 0.0, 25.0), false)
+	await _tirer_et_attendre()
+	_verifier(_perdus() == 0, "mur : la flèche s'y arrête")
+	# Un mur levé après le départ arrête aussi une flèche qui suit sa cible.
+	mur.position.y -= 50.0
+	await _placer(Vector3(0.0, 0.0, 35.0))
+	_combat.lancer("coup_rapide")
+	await _secondes(0.4)
+	mur.position.y += 50.0
+	await _secondes(2.0)
+	_verifier(_perdus() == 0, "mur levé en vol : la flèche s'y arrête")
+	mur.free()
+
+	# Un arbre et le relief, sur le vrai terrain.
+	var arbre: Node3D = _scene.get_node("DecorsForest/Tree_01")
+	var avant := arbre.global_position + Vector3(-4.0, 1.0, 0.0)
+	var apres := arbre.global_position + Vector3(4.0, 1.0, 0.0)
+	_verifier(not Explosion.voit(_scene, avant, apres, _ennemi), "un tronc arrête le tir")
+	var relief := Explosion.obstacle(_scene, arbre.global_position + Vector3.UP * 30.0,
+		arbre.global_position + Vector3.DOWN * 30.0)
+	_verifier(not relief.is_empty(), "le relief arrête le tir")
+
+
+func _tester_changement() -> void:
+	print("\n-- Changer d'arme en combat --")
+	_donnees.equiper("arme", "arbalete")
+	await _placer(Vector3(0.0, 0.0, 2.0))
+	_combat.lancer("coup_puissant")
+	await _secondes(1.0)
+	_donnees.equiper("arme", "epee")
+	await _images(2)
+	_verifier(_noms_de_la_barre().slice(0, 2) == ["Coup rapide", "Coup puissant"], "épée : la mêlée revient")
+	_verifier(not _combat.lancer("coup_puissant") and _combat.recharge_restante("coup_puissant") > 0.0,
+		"la recharge de la case 2 reste")
+	await _placer(Vector3(0.0, 0.0, 1.5))
+	_combat.lancer("coup_rapide")
+	await _images(3)
+	_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "épée : aucun projectile")
+	await _secondes(1.0)
+	_verifier(_perdus() == 25, "épée : le coup porte")
+	await _placer(Vector3(0.0, 0.0, 10.0))
+	await _tirer_et_attendre()
+	_verifier(_perdus() == 0, "épée : rien à 10 m")
+
+
+# Touché de loin, un ennemi qui rentrait se retourne et vient.
+func _tester_provocation() -> void:
+	print("\n-- Touché de loin --")
+	_donnees.equiper("arme", "arbalete")
+	await _placer(Vector3(0.0, 0.0, 39.0))
+	_ennemi.poste = _ennemi.global_position + Vector3(0.0, 0.0, 55.0)  # loin de chez lui
+	_ennemi.set_physics_process(true)
+	await _images(5)
+	_verifier(_ennemi.etat == _ennemi.Etat.RETOUR, "trop loin de son poste, il rentre")
+	var avant := _ennemi.global_position.distance_to(_joueur.global_position)
+	_combat.lancer("coup_rapide")
+	await _secondes(4.0)
+	var apres := _ennemi.global_position.distance_to(_joueur.global_position)
+	_verifier(_perdus() == 25 and _ennemi.etat != _ennemi.Etat.RETOUR and apres < avant - 10.0,
+		"touché : il poursuit (%.0f m puis %.0f m)" % [avant, apres])
+	_ennemi.set_physics_process(false)
+
+	# Et au repos, à 40 m, hors de sa distance de détection.
+	await _placer(Vector3(0.0, 0.0, 40.0))
+	_ennemi.poste = _ennemi.global_position
+	_ennemi._changer_etat(_ennemi.Etat.REPOS)
+	_ennemi.set_physics_process(true)
+	await _images(10)
+	_verifier(_ennemi.etat == _ennemi.Etat.REPOS, "à 40 m il ne voit rien")
+	_combat.lancer("coup_rapide")
+	await _secondes(4.0)
+	_verifier(_ennemi.global_position.distance_to(_joueur.global_position) < 30.0, "touché : il accourt")
+	_ennemi.set_physics_process(false)
+
+
+func _tester_sauvegarde() -> void:
+	print("\n-- Sauvegarde --")
+	_donnees.equiper("arme", "arc")
+	_joueur.global_position = SOL
+	var auto: Node = root.get_node("Sauvegarde")
+	auto.demander_sauvegarde()
+	await _secondes(1.0)
+	_scene.free()
+	_donnees.reinitialiser()
+	auto.demarrer()
+	await _ouvrir("res://scenes/essai.tscn")
+	_verifier(_donnees.personnage.equipement.obtenir("arme") == "arc" and _os("arme") == "handslot.l",
+		"relu : l'arc est en main")
+	_verifier(_donnees.inventaire.compter("arc") == 0 and _donnees.inventaire.compter("arbalete") == 1,
+		"aucune arme donnée en double")
+	_verifier(_noms_de_la_barre()[0] == "Tir rapide", "relu : la barre tire")
+	_scene.free()
+	auto.actif = false
+
+
+# Système éteint : l'arbalète reste une arme de mêlée et l'arc n'existe pas.
+func _tester_carte_de_jeu() -> void:
+	print("\n-- Carte de jeu --")
+	_donnees.reinitialiser()
+	await _ouvrir("res://scenes/main.tscn")
+	_donnees.inventaire.ajouter("arbalete")
+	_donnees.equiper("arme", "arbalete")
+	await _images(2)
+	_verifier(not Catalogue.systeme_actif("armes_a_distance") and _donnees.inventaire.compter("arc") == 0,
+		"rien de donné")
+	_verifier(_noms_de_la_barre()[0] == "Coup rapide"
+		and Catalogue.capacite_selon_arme("coup_rapide", "arbalete")["effet"] == "frappe", "l'arbalète frappe")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var arcs := 0
+	for i in 3000:
+		var stock := Butin.tirer(Catalogue.reglages_marchand()["stock"], rng)
+		var butin := Butin.butin_de(Catalogue.obtenir_pnj("squelette_arbaletrier"), rng)
+		arcs += int(stock["id"] == "arc") + int(butin["id"] == "arc")
+	_verifier(arcs == 0, "ni Gaspard ni le butin ne donnent d'arc")
+	_scene.free()

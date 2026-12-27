@@ -239,6 +239,19 @@ static func obtenir_objet(id: String) -> Dictionary:
 	return objet
 
 
+## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
+## qui la "remplace" pour une arme à distance, sinon elle-même.
+static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
+	var capacite := obtenir_capacite(id)
+	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
+			or not systeme_actif("armes_a_distance"):
+		return capacite
+	for autre in lister_capacites():
+		if autre.get("remplace", "") == id:
+			return autre
+	return capacite
+
+
 ## Réglages du butin et du sac (data/butin.json).
 static func reglages_butin() -> Dictionary:
 	_assurer_chargement()
@@ -605,6 +618,9 @@ static func _charger_objets() -> Dictionary:
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
+			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
+			"main": o.get("main", "handslot.r"),  # os qui tient une arme
+			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
 		}
 	return dict
 

@@ -128,6 +128,11 @@ func _ready() -> void:
 	_peupler_barre_sorts()
 
 
+## Les noms de la barre changent avec l'arme tenue.
+func rafraichir_barre() -> void:
+	_peupler_barre_sorts()
+
+
 ## --- Point de raccord 1/2 : les PV/mana ---------------------------------
 
 ## Remplace le composant StatsVitales par défaut par celui d'un vrai

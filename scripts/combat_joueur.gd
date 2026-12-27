@@ -113,7 +113,10 @@ func lancer_case(index: int) -> bool:
 ## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
 ## est refusée.
 func lancer(id: String) -> bool:
-	var capacite := Catalogue.obtenir_capacite(id)
+	# Avec une arme à distance, la case [param id] tire ; la recharge reste celle
+	# de la case : changer d'arme ne la remet pas à zéro.
+	var capacite := Catalogue.capacite_selon_arme(id,
+		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
 	if capacite.is_empty() or not est_vivant() or _en_vol():
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
@@ -227,9 +230,14 @@ func _tirer() -> void:
 	var projectile := Projectile.new()
 	projectile.direction = direction
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
-	if _cible_designee and _en_cours.get("guide", false) and is_instance_valid(_cible):
+	# Un tir (angle_visee) suit aussi l'ennemi qu'il a visé de lui-même.
+	if (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) \
+			and is_instance_valid(_cible):
 		projectile.cible = _cible
-		projectile.distance_guidee = _joueur.get_node("Ciblage").reglages["distance_vol_guide"]
+		# Assez long pour rattraper, à la limite de portée, une cible qui fuit.
+		projectile.distance_guidee = maxf(_joueur.get_node("Ciblage").reglages["distance_vol_guide"],
+			_en_cours["portee"] * 3.0)
+	projectile.acharnement = _en_cours.get("acharnement", 0.0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
 	projectile.degats = _en_cours["degats"] + bonus_degats
@@ -357,7 +365,7 @@ func _a_distance(capacite: Dictionary) -> bool:
 
 func _refus_de_visee(ennemi: Node3D, capacite: Dictionary) -> String:
 	var ecart := ennemi.global_position.distance_to(_joueur.global_position)
-	if ecart > capacite.get("portee", 0.0):
+	if ecart > capacite.get("portee", 0.0) + 0.01:
 		return "Trop loin"
 	return "" if _en_vue(ennemi) else "Pas de vue"
 
@@ -375,7 +383,11 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary) -> bool:
 		return _a_portee(ennemi, portee)
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var but := ennemi.global_position + HAUTEUR_TIR
-	return depart.distance_to(but) <= portee and _en_vue(ennemi)
+	if capacite.has("angle_visee"):  # seulement devant le joueur
+		var vers := Vector3(but.x - depart.x, 0.0, but.z - depart.z).normalized()
+		if vers.dot(_devant()) < cos(deg_to_rad(capacite["angle_visee"])):
+			return false
+	return depart.distance_to(but) <= portee + 0.01 and _en_vue(ennemi)
 
 
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:

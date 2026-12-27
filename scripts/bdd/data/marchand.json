@@ -9,6 +9,7 @@
 		{"objet": "hache", "poids": 2},
 		{"objet": "dague", "poids": 2},
 		{"objet": "arbalete", "poids": 1},
+		{"objet": "arc", "poids": 1},
 		{"objet": "baton", "poids": 1},
 		{"objet": "bouclier_rond", "poids": 2},
 		{"objet": "ecu", "poids": 1},

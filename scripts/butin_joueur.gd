@@ -40,6 +40,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	hud.objet_utilise.connect(utiliser)
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
+	_fournir()
 	_montrer_equipement()
 
 
@@ -201,9 +202,32 @@ func utiliser(cle: String) -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
+# Les objets d'un système à essayer sont donnés d'emblée (data/butin.json).
+func _fournir() -> void:
+	var fournis: Dictionary = Catalogue.reglages_butin().get("fournis", {})
+	for systeme in fournis:
+		if not Catalogue.systeme_actif(systeme):
+			continue
+		for id in fournis[systeme]:
+			if not _possede(id):
+				_donnees.inventaire.ramasser(id)
+
+
+# Dans le sac ou en main, quelle que soit sa rareté.
+func _possede(id: String) -> bool:
+	var cles: Array = _donnees.inventaire.vers_dictionnaire().keys()
+	cles.append(_donnees.personnage.equipement.obtenir("arme"))
+	return cles.any(func(c: String) -> bool: return c.get_slice(":", 0) == id)
+
+
 func _sur_equipement_change() -> void:
 	_montrer_equipement()
+	_hud.rafraichir_barre()
 	_hud.rafraichir_sac()
+
+
+func _main_de_l_arme() -> String:
+	return Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")).get("main", "")
 
 
 func _montrer_equipement() -> void:
@@ -213,12 +237,18 @@ func _montrer_equipement() -> void:
 			_attaches[emplacement].free()
 			_attaches.erase(emplacement)
 		var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
-		var chemin := str(Catalogue.obtenir_objet(cle).get("modele", ""))
+		var objet := Catalogue.obtenir_objet(cle)
+		var chemin := str(objet.get("modele", ""))
+		var os: String = OS_PAR_EMPLACEMENT[emplacement]
+		if emplacement == "arme":
+			os = objet.get("main", os)
+		elif _main_de_l_arme() == os:
+			continue  # l'arc prend la main du bouclier
 		if cle == "" or chemin == "" or squelettes.is_empty():
 			continue
 		var attache := BoneAttachment3D.new()
 		attache.name = "Equipement_" + emplacement
-		attache.bone_name = OS_PAR_EMPLACEMENT[emplacement]
+		attache.bone_name = os
 		squelettes[0].add_child(attache)
 		attache.add_child((load(chemin) as PackedScene).instantiate())
 		_attaches[emplacement] = attache

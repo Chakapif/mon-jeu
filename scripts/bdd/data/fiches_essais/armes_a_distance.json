@@ -1,0 +1,19 @@
+{
+	"id": "armes_a_distance",
+	"nom": "Arc et arbalète",
+	"description": "Avec un arc ou une arbalète en main, les touches 1 et 2 tirent jusqu'à 40 m au lieu de frapper.",
+	"ou": "Partout sur la carte d'essai. Les deux armes sont dans le sac.",
+	"lieu": null,
+	"comment": "Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis viser un squelette et appuyer sur 1 ou 2.",
+	"reglages": [
+		{"nom": "Portée du tir rapide (m)", "fichier": "scripts/bdd/data/capacites.json", "cle": "tir_rapide.portee"},
+		{"nom": "Portée du tir puissant (m)", "fichier": "scripts/bdd/data/capacites.json", "cle": "tir_puissant.portee"},
+		{"nom": "Dégâts du tir rapide", "fichier": "scripts/bdd/data/capacites.json", "cle": "tir_rapide.degats"},
+		{"nom": "Dégâts du tir puissant", "fichier": "scripts/bdd/data/capacites.json", "cle": "tir_puissant.degats"}
+	],
+	"etat": "jouable",
+	"issue": 157,
+	"passer_au_jeu": "Mettre \"armes_a_distance\": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.",
+	"noeud": "",
+	"systeme": "armes_a_distance"
+}

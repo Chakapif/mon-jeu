@@ -20,6 +20,7 @@ var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
+var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE
@@ -87,6 +88,8 @@ func _physics_process(delta: float) -> void:
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
+	if acharnement > 0.0 and touche.has_method("provoquer"):
+		touche.provoquer(acharnement)
 	Explosion.blesser(touche, degats)
 	if rayon_explosion > 0.0:
 		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,

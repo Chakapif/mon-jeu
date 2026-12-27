@@ -3,5 +3,6 @@
 	"distance_perte": 40.0,
 	"distance_vol_guide": 45.0,
 	"rayon_clic_pixels": 45.0,
-	"duree_message": 1.5
+	"duree_message": 1.5,
+	"distance_perte_tir": 50.0
 }

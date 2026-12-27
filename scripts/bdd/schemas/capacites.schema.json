@@ -67,6 +67,19 @@
    },
    "guide": {
     "type": "boolean"
+   },
+   "remplace": {
+    "type": "string",
+    "x-reference": "capacites"
+   },
+   "son": {
+    "type": "string"
+   },
+   "angle_visee": {
+    "type": "number"
+   },
+   "acharnement": {
+    "type": "number"
    }
   },
   "additionalProperties": false,
