@@ -37,7 +37,6 @@ static var _image := -1
 static var _faites := 0
 
 var _ennemi: CharacterBody3D
-var _navigation: Node
 var _but_de_la_route := Vector3.INF
 var _age := INF
 var _ici := Vector3.INF
@@ -50,9 +49,8 @@ var _sans_acces := 0.0          # secondes
 var _examen_dans := 0.0
 
 
-func _init(ennemi: CharacterBody3D, navigation: Node) -> void:
+func _init(ennemi: CharacterBody3D) -> void:
 	_ennemi = ennemi
-	_navigation = navigation
 	_anticipation = Catalogue.reglage("anticipation_ennemis_s") * float(ennemi.get_index() % 3) / 2.0
 
 
@@ -84,7 +82,7 @@ func direction(delta: float, vers: Vector3) -> Vector3:
 	_deplace = _deplace or ici.distance_squared_to(_ici) > 9.0
 	_ici = ici
 	if _a_refaire(vers) and _mon_tour():
-		_ennemi._chemin = _navigation.chemin(ici, vers)
+		_ennemi._chemin = _ennemi._navigation.chemin(ici, vers)
 		_ennemi._point = _premier_point(_ennemi._chemin, ici)
 		_but_de_la_route = vers
 		_age = 0.0
@@ -113,7 +111,7 @@ func inaccessible(delta: float, cible: Node3D) -> bool:
 	if not renonce() and not _douteuse(cible.global_position):
 		_sans_acces = 0.0
 		_examen_dans = ENTRE_DEUX_EXAMENS
-	elif _navigation.est_prete() and _mon_tour():
+	elif _ennemi._navigation.est_prete() and _mon_tour():
 		_sans_acces = 0.0 if _peut_frapper(cible.global_position) else _sans_acces + ENTRE_DEUX_EXAMENS
 		_examen_dans = ENTRE_DEUX_EXAMENS
 	return renonce()
@@ -131,7 +129,7 @@ func _douteuse(la: Vector3) -> bool:
 
 
 func _peut_frapper(la: Vector3) -> bool:
-	var route: PackedVector3Array = _navigation.chemin(_ennemi.global_position, la)
+	var route: PackedVector3Array = _ennemi._navigation.chemin(_ennemi.global_position, la)
 	if route.is_empty():
 		return true
 	if _a_plat(route[-1] - la).length() > _ennemi.portee_attaque:

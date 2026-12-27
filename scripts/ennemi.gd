@@ -172,7 +172,7 @@ func _ready() -> void:
 	_navigation = Navigation.pour(self)
 	_choisir_la_course()
 	if Catalogue.systeme_actif("chemins_ennemis"):
-		route = RouteEnnemi.new(self, _navigation)
+		route = RouteEnnemi.new(self)
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)
 
