@@ -181,7 +181,7 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
-	if not LancerObjets.fiche(str(objet["id"])).is_empty():
+	if not LancerObjets.fiche(str(objet.get("id", ""))).is_empty():
 		var degats := EffetObjet.degats(_joueur.personnage, objet["lancer"])
 		if degats > 0:
 			lignes.append("Dégâts %d à chaque ennemi" % degats)
