@@ -17,13 +17,16 @@
 	"meteores_boss": true,
 	"vie_selon_niveau": true,
 	"cible_libre": true,
+	"deplacer_sorts": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
 	"barre_objets": true,
+	"ranger_sac": true,
 	"animations_vivantes": true,
 	"impact": true,
 	"controles": true,
 	"curseur": true,
 	"regle_degats": true,
-	"vie_en_secondes": true
+	"vie_en_secondes": true,
+	"donjon_ouvert": true
 }

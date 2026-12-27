@@ -174,6 +174,24 @@ catalogue (`obj_0001`), jamais des noms : le nom se demande à
 - `vers_dictionnaire() -> Dictionary` / `charger_dictionnaire(donnees) -> void`
   — pour la sauvegarde.
 
+Il retient aussi dans quelle case est chaque pile. Les quantités font toujours
+foi : les cases s'accordent sur elles.
+
+- `cases() -> Array` — une pile par case, `{"cle", "quantite"}`, `{}` pour un trou.
+- `deplacer(de, autre, vers_case) -> String` — vers une case de cet inventaire ou
+  d'un autre : pose, complète la pile du même objet ou échange. `""`, ou la raison
+  du refus.
+- `vider_case(rang) -> void` — retire la pile de cette case précise (objet jeté).
+- `envoyer(de, autre) -> String` — là où il y a de la place ; le reste ne bouge pas.
+- `ramasser(cle, quantite) -> bool`, `peut_recevoir(cle, quantite) -> bool` —
+  refusent quand le sac est plein (`ajouter` ne refuse jamais : ce qui dépasse
+  rentre dès qu'une case se libère).
+- Sans le système `ranger_sac` (carte de jeu), le sac se range tout seul, sans trou.
+
+`Inventaire.new("nom_du_reglage")` donne un coffre : son nombre de cases est ce
+réglage de `reglages.json`. Le coffre personnel est `Sauvegarde.coffre`. Un objet de
+type `quete` n'y entre pas ; un objet absent du catalogue y reste sans se perdre.
+
 ### `equipement.gd` → classe globale `Equipement` (`extends RefCounted`)
 
 Mémorise ce qui est équipé dans chaque emplacement. **Ne connaît aucun
@@ -210,6 +228,8 @@ Sorts connus + barre d'emplacements (4 par défaut ; la classe `mj` en a 6).
   si l'emplacement est hors de la barre, si le sort n'est pas connu, ou
   **si ce sort occupe déjà un autre emplacement** (jamais deux fois dans
   la barre).
+- `deplacer_dans_barre(emplacement: int, id_sort: String) -> bool` — un sort déjà
+  dans la barre change de case ; il échange sa place avec celui qui s'y trouve.
 - `retirer_de_la_barre(emplacement: int) -> void`
 - `obtenir_barre() -> Array` — une entrée par case, `""` = case vide.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)` — seuls les
@@ -302,7 +322,8 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
 - `charger(joueur: Joueur) -> Dictionary` — remplit `joueur` et renvoie
   `{"existe": bool, "reussite": bool, "raison": String, "position": Vector3}`.
   `raison` vaut `"aucune_sauvegarde"`, `"fichier_illisible"`,
-  `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
+  `"aucune_partie"` (perdue : il ne reste que le compte), `"json_invalide"`,
+  `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
 - `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`. En jeu, chaque carte a son fichier (`scripts/cartes.gd`) : `ouvrir_carte()` le relit, `fermer_carte()` remet le `Joueur` à neuf avant d'en ouvrir une autre.
@@ -320,13 +341,20 @@ sauvegarde finale corrompue.
 ```json
 {
 	"version": 5,
-	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { } },
-	"compte": { }
+	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { }, "places_sac": [ ], "au_sol": [ ] },
+	"compte": { "coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ] }
 }
 ```
 
-`joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. Un fichier refusé ou en
-partie abîmé est toujours gardé en copie `*.abime-*`.
+`joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. `places_sac` et `coffre`
+ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
+`{"cle", "quantite", "position": [x, y, z]}`. Les trois manquent quand ils ne servent pas.
+
+**Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
+et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
+seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
+
+Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
 
@@ -393,6 +421,12 @@ sans interface graphique.
 
 Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
 (`attaque`, mêmes clés qu'une capacité « projectile », plus `distance_min`).
+Une arme portée qui a un `"objet"` (sa fiche dans `objets.json`) se tient comme
+dans les mains du héros : `arme_en_main.gd` lit la `rotation_degres` et la
+`tenue` de cette fiche, pour le héros, le bûcheron et les PNJ. Le sabre des
+squelettes suit ainsi l'épée, que la rotation ne change pas : elle est
+symétrique. Une nouvelle arme : lancer `test_sens_des_armes.gd`, qui dit si son
+tranchant ou son avant est du bon côté.
 Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
@@ -436,10 +470,11 @@ Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée
 d'une case est remplacée par celle qui la « remplace » (`tir_rapide`,
 `tir_puissant`) ; sur la carte d'essai, `1` donne le tir puissant et l'attaque
 automatique devient le tir simple (rythme : `auto_attaque_intervalle_distance_s`
-dans `reglages.json`). Sa `tenue`
-(clips au repos, haut du corps, tir ; deux mains) passe par
-`changer_de_tenue` de `animation_chevalier.gd`, seul endroit qui choisit
-l'animation selon l'arme. Avec `deux_mains`, le bouclier équipé garde ses
+dans `reglages.json`). Sa `tenue` passe par `changer_de_tenue` de
+`animation_chevalier.gd`, seul endroit qui choisit l'animation selon l'arme.
+`repos` et `haut` sont la pose basse, sans combat ; `visee` la remplace pendant
+un `tir` et `duree_visee` secondes après (`animations.json`). Un PNJ, lui, reste
+toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
@@ -471,12 +506,17 @@ L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
 `id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
 
+Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
+même liste : les six armes, autant de chaque, sans la recopier.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
 nombre de coups, bûches selon la hauteur, chute, fumée et repousse se règlent
-dans `data/bois.json` ; le prix de la bûche (en cuivre) est sa `valeur` dans
-`objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
+dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
+`profil_degres` vont avec son `animation`, à revoir ensemble
+(`test_armes_en_main.gd` vérifie que la lame entre dans le tronc). Le prix de la
+bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
 

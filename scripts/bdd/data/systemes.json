@@ -19,13 +19,16 @@
 	"meteores_boss": false,
 	"vie_selon_niveau": false,
 	"cible_libre": false,
+	"deplacer_sorts": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
 	"barre_objets": false,
+	"ranger_sac": false,
 	"animations_vivantes": false,
 	"impact": false,
 	"controles": false,
 	"curseur": false,
 	"regle_degats": false,
-	"vie_en_secondes": false
+	"vie_en_secondes": false,
+	"donjon_ouvert": false
 }
