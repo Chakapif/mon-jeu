@@ -29,7 +29,6 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
-| Équipement perdu à la mort | jouable |
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
@@ -37,7 +36,6 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
-| Niveaux perdus à la mort | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Porte du château dégagée | jouable |
@@ -51,6 +49,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Chat et terminal de test | jouable |
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
+| Tout perdu à la mort | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -406,16 +405,6 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 | Vie d'un bijou | 40 | 40 | `scripts/bdd/data/objets.json` |
 | Nom de l'emplacement du casque | Casque | Tête | `scripts/bdd/data/emplacements.json` |
 
-## Équipement perdu à la mort
-
-**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
-
-La mort coûte l'équipement porté, celui du sac et celui à racheter chez le marchand ; l'or, les potions et les quêtes restent.
-
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Équiper un objet, puis se laisser battre.
-- **Pour le mettre dans le jeu** : Mettre "equipement_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
-
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -515,21 +504,19 @@ Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelle
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Le héros tombe, l'écran s'assombrit, puis il revient.
+Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affiche, puis il revient au départ. 3 à 4 secondes, plus le temps de recharger la carte. Les fenêtres ouvertes se ferment pour ne pas cacher la chute.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se laisser battre par des squelettes.
 - **Pour le mettre dans le jeu** : Mettre "mort_animee": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Niveaux perdus à la mort
-
-**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
-
-La mort ramène au niveau 1.
-
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Monter d'un niveau, puis se laisser battre.
-- **Pour le mettre dans le jeu** : Mettre "niveaux_perdus_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps au sol avant le noir (s) | 1.5 | 1.5 | `scripts/bdd/data/reglages.json` |
+| Attente la plus longue s'il meurt en l'air (s) | 2.5 | 2.5 | `scripts/bdd/data/reglages.json` |
+| Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+| Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
+| Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 
 ## Jeter un objet
 
@@ -755,6 +742,16 @@ La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : u
 |---|---|---|---|
 | Ouverture de la porte (degrés) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
+
+## Tout perdu à la mort
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'objets, de quêtes ni de réputation, marchand remis à neuf. La carte aussi repart de zéro. Seul reste le contenu du coffre personnel.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
+- **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Vagues de squelettes
 

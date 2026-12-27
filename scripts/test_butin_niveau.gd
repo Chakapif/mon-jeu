@@ -381,7 +381,10 @@ func _tester_en_jeu() -> void:
 		"marchand : la même potion bleue")
 	boutique.fermer()
 
-	# Une vraie mort : la liste de rachat perd l'équipement.
+	# Une vraie mort qui ne coûte que cela : la liste de rachat perd l'équipement.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
+	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 	p.definir_pv(0)
 	var retour: Node = get_first_node_in_group("retour_au_spawn")
 	await _images(5)
