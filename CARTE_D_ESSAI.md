@@ -122,7 +122,7 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Le héros se met de profil et frappe de côté, à deux mains. Les haches et le sabre des squelettes sont redressés dans la main sur la carte d'essai seulement.
 
 - **Où** : Partout où il y a un arbre ; le plus proche est à quelques pas du départ.
-- **Comment l'essayer** : La hache est déjà dans le sac. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
+- **Comment l'essayer** : La hache est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
 - **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres des deux haches et de l'épée (le sabre des squelettes la suit) de essai/objets.json dans objets.json. Le prix de la bûche est sa valeur dans objets.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -546,7 +546,7 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d'abris près du départ et des squelettes : ils arrêtent les tirs des deux côtés. Les plus hauts se voient de loin. Une pioche permet de les miner : le rocher se fend, s'ouvre en deux, donne des pierres que Gaspard achète, puis revient au bout de 3 minutes. En attendant, il ne protège plus.
 
 - **Où** : Autour du départ, près des groupes de squelettes et dans la plaine.
-- **Comment l'essayer** : La pioche est déjà dans le sac. Se mettre tout contre un gros rocher, clic droit bref dessus, puis ne pas bouger pendant les coups. Pour s'abriter : garder le rocher entre soi et un squelette arbalétrier.
+- **Comment l'essayer** : La pioche est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Se mettre tout contre un gros rocher, clic droit bref dessus, puis ne pas bouger pendant les coups. Pour s'abriter : garder le rocher entre soi et un squelette arbalétrier.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre "pierre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre est sa valeur dans objets.json. Un rocher se déplace dans la scène, avec Godot.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
