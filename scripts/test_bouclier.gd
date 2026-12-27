@@ -5,6 +5,7 @@ extends SceneTree
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -74,6 +75,8 @@ func _frapper(attaque: String) -> bool:
 			_combat.recevoir_degats(20)
 		"explosion":
 			Explosion.blesser(_joueur, 20)
+		"griffes de Cethiel":
+			AutoAttaque.frapper(_joueur)
 		"mort en un coup (boss)":
 			_combat.tuer()
 		"piqué du dragon vert":
@@ -89,7 +92,7 @@ func _lancer() -> void:
 	var sorts = root.get_node("Joueur").personnage.sorts
 	_verifier(sorts.obtenir_barre()[1] == "blocage", "la case 2 lève le bouclier")
 	var cases: Array = _scene.get_node("Hud").emplacements_sorts
-	var attaques := ["coup d'ennemi", "explosion", "mort en un coup (boss)"]
+	var attaques := ["coup d'ennemi", "explosion", "griffes de Cethiel", "mort en un coup (boss)"]
 	_verifier(_dragon() != null, "le dragon vert est là")
 	if _dragon() != null:
 		attaques.append("piqué du dragon vert")
@@ -109,6 +112,9 @@ func _lancer() -> void:
 		await _images(10)
 		_verifier(_frapper("mur de feu") and _combat.stats.pv_courants == 0 and not _combat.bouclier_leve(),
 			"le mur de feu tue quand même")
+		var retour := _joueur.get_node_or_null("RetourAuSpawn")
+		while retour != null and retour.en_cours():
+			await process_frame
 		await _charger("res://scenes/essai.tscn")
 		cases = _scene.get_node("Hud").emplacements_sorts
 
@@ -120,7 +126,7 @@ func _lancer() -> void:
 		and _joueur.get_node("AnimationPlayer").current_animation == "combat/Blocking"
 		and _joueur.find_child("BouclierDeGarde", true, false) != null,
 		"touche 2 : mana payée, garde levée, un bouclier simple à la main")
-	_verifier(cases[1].etiquette_info.text == "2s", "la case montre le temps de garde (« %s »)" % cases[1].etiquette_info.text)
+	_verifier(cases[1].etiquette_recharge.text == "2s", "la case montre le temps de garde (« %s »)" % cases[1].etiquette_recharge.text)
 	Etourdissement.appliquer(_joueur, 3.0)
 	_verifier(not Etourdissement.est_etourdi(_joueur), "un coup de pied bloqué n'étourdit pas")
 	_verifier(not _combat.lancer_case(0), "pas d'attaque pendant la garde")
