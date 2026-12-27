@@ -22,6 +22,11 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" or pivot == null:
 		queue_free()
 		return
+	add_to_group("prechauffage")
+	_prechauffer()
+	# Rechargée derrière l'écran noir de la mort, qui attend la fin de ce tour.
+	if get_tree().get_first_node_in_group("ecran_mort") != null:
+		return
 	layer = 100
 	var fond := ColorRect.new()
 	fond.color = Color.BLACK
@@ -33,7 +38,6 @@ func _ready() -> void:
 	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(texte)
-	_prechauffer()
 
 
 func _prechauffer() -> void:
