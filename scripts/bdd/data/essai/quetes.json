@@ -1,0 +1,13 @@
+[
+	{
+		"id": "quete_squelettes",
+		"description": "Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix.",
+		"textes": {
+			"proposition": "Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ?",
+			"en_cours": "Cherche les squelettes à l'ouest, dos au château. Reviens quand tu en auras abattu dix.",
+			"a_rendre": "Tu as réussi ! Voilà de quoi devenir plus fort.",
+			"terminee": "Merci encore pour ton aide.",
+			"proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?"
+		}
+	}
+]

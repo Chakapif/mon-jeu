@@ -217,7 +217,17 @@ func _attaque_automatique() -> void:
 	var seule := await _poser(Vector3(0.0, 0.0, 8.0))
 	await _temps(3.0)
 	_verifier(_perdu(seule) == 0, "l'arc ne tire pas sans cible choisie")
+	# Cethiel endormi : le choisir ne l'attaque pas, il faut le vouloir (clic droit).
+	await _preparer()
+	var boss: Node3D = get_first_node_in_group("boss")
+	var automatique: Node = _combat.get_node("CoupAutomatique")
+	_joueur.get_node("Ciblage").choisir(boss)
+	_verifier(boss.est_neutre() and not automatique._voulue(), "choisir Cethiel endormi ne l'attaque pas")
+	_joueur.get_node("Ciblage").attaquer(boss)
+	_verifier(automatique._voulue(), "le clic droit, si")
+	_joueur.get_node("Ciblage").choisir(null)
 	# Bug #238 : après la mort de l'ennemi visé, les flèches ne partaient plus.
+	seule = await _poser(Vector3(0.0, 0.0, 8.0))
 	var premiere := await _poser(Vector3(1.0, 0.0, 6.0), 100)
 	_joueur.get_node("Ciblage").choisir(premiere)
 	_combat.lancer("coup_puissant")

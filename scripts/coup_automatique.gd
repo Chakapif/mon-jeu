@@ -3,12 +3,21 @@ extends Node
 ## coup_automatique.gd — L'arme frappe seule, comme dans WoW
 ## =============================================================================
 ## Posé par combat_joueur.gd quand le système "auto_attaque_joueur" est allumé.
-## Cible hostile à portée d'épée et devant : un coup toutes les
+## Attaque engagée, cible à portée d'épée et devant : un coup toutes les
 ## "auto_attaque_intervalle_s" secondes, sans touche ni mana. Il ne bloque aucune
 ## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
-## Avec un arc ou une arbalète, c'est le tir simple : mêmes dégâts et même
-## rythme, une flèche à la portée de l'arme (celle des tirs).
-## Avec le système « styles », seules certaines armes le font (Styles.frappe_seule).
+## Avec un arc ou une arbalète, c'est le tir simple : mêmes dégâts, une flèche à
+## la portée de l'arme (celle des tirs), toutes les
+## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
+##
+## Choisir une cible n'engage pas l'attaque. Ce qui l'engage : le clic droit sur
+## elle, ou une attaque physique (coup, tir, poignards) lancée sur elle ; pas un
+## sort magique. Elle passe alors d'une cible à l'autre (clic gauche, Tab), sauf
+## vers une créature neutre : celle-là, il faut la vouloir. Elle s'arrête quand
+## la cible meurt ou est perdue, et à la mort du héros.
+##
+## Avec le système « styles », seules certaines armes le font (Styles.frappe_seule),
+## et choisir la cible suffit, sauf pour une créature neutre.
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -29,6 +38,9 @@ const INTERVALLE_SANS_ATTENTE := 0.25
 ## Un coup vient de porter.
 signal frappe(cible: Node, degats: int)
 
+## L'arme frappe la cible dès qu'elle le peut.
+var engagee := false
+
 var _combat: Node  # combat_joueur.gd
 var _joueur: CharacterBody3D
 var _attente := 0.0   # secondes avant le prochain coup
@@ -39,6 +51,25 @@ var _cible: Node3D
 func _ready() -> void:
 	_combat = get_parent()
 	_joueur = _combat.get_parent()
+	_combat.capacite_lancee.connect(_sur_capacite_lancee)
+	_combat.stats.pv_change.connect(func(pv: int, _pv_max: int) -> void:
+		engagee = engagee and pv > 0)
+	var ciblage := _joueur.get_node_or_null("Ciblage")
+	if ciblage != null:
+		ciblage.attaque_demandee.connect(func(_ennemi: Node3D) -> void: engagee = true)
+		ciblage.cible_perdue.connect(func() -> void: engagee = false)
+		ciblage.cible_changee.connect(_sur_cible_changee)
+
+
+func _sur_cible_changee(ennemi: Node3D) -> void:
+	if ennemi.has_method("est_neutre") and ennemi.est_neutre():
+		engagee = false
+
+
+func _sur_capacite_lancee(capacite: Dictionary) -> void:
+	if capacite.get("type", "") == "physique" and capacite.has("degats") \
+			and _combat._cible_designee and _combat._cible == _combat._cible_du_clic():
+		engagee = true
 
 
 func _physics_process(delta: float) -> void:
@@ -47,19 +78,27 @@ func _physics_process(delta: float) -> void:
 		_impact -= delta
 		if _impact < 0.0:
 			_porter()
-	if _attente > 0.0 or _empeche() or not _atteint(_combat._cible_du_clic()):
+	if not _voulue() or _attente > 0.0 or _empeche() or not _atteint(_combat._cible_du_clic()):
 		return
 	_cible = _combat._cible_du_clic()
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
-			else Styles.valeur(get_node("/root/Joueur"), "cadence_arc",
-				Catalogue.reglage("auto_attaque_intervalle_s"))
-	_impact = DELAI_IMPACT
 	var tir := _tir()
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else Styles.valeur(
+		get_node("/root/Joueur"), "cadence_arc", Catalogue.reglage(
+			"auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))
+	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
+
+
+# Avec les styles, choisir un ennemi suffit ; une créature neutre, il faut la vouloir.
+func _voulue() -> bool:
+	if engagee or not Styles.actif():
+		return engagee
+	var cible: Node3D = _combat._cible_du_clic()
+	return cible != null and not (cible.has_method("est_neutre") and cible.est_neutre())
 
 
 # Ce que tire l'arme à distance en main ; vide avec une arme de mêlée.
@@ -84,8 +123,7 @@ func _empeche() -> bool:
 
 
 func _atteint(cible: Node3D) -> bool:
-	if cible == null or not cible.est_vivant() \
-			or cible.has_method("est_neutre") and cible.est_neutre():
+	if cible == null or not cible.est_vivant():
 		return false
 	var tir := _tir()
 	var capacite := Catalogue.obtenir_capacite(PORTEE_DE)
@@ -113,9 +151,7 @@ func _porter() -> void:
 		# bonus d'arme. Une capacité lancée entre le geste et l'impact attend son
 		# propre effet : ce qu'elle a préparé est rendu tel quel.
 		var en_cours: Dictionary = _combat._en_cours
-		# L'ennemi de la dernière capacité peut avoir disparu depuis : le ranger tel
-		# quel dans une variable typée arrêterait le tir ici (#238).
-		var visee: Node3D = _combat._cible if is_instance_valid(_combat._cible) else null
+		var visee: Node3D = _combat._cible
 		var designee: bool = _combat._cible_designee
 		_combat._en_cours = tir
 		_combat._cible = _cible

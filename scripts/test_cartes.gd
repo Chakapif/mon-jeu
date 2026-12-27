@@ -107,7 +107,7 @@ func _lancer() -> void:
 	_verifier(essai.carte == "essai" and essai.has_node("Essais") and essai.has_node("Player")
 		and essai.has_node("Terrain"), "la carte d'essai hérite du monde et ajoute Essais")
 	var noeuds_essai := _noms_des_noeuds(essai)
-	_verifier(essai.get_node("MenuPause/NomCarte").text == "Carte d'essai", "nom de la carte écrit")
+	_verifier(essai.get_node("Minimap/ZoneMinimap/NomCarte").text == "Carte d'essai", "nom de la carte écrit")
 	var essai_pose := essai.get_node("Essais").get_children().map(func(n) -> String: return String(n.name))
 	joueur.inventaire.gagner_pieces(500)
 	personnage.gagner_niveaux(3)
@@ -146,6 +146,8 @@ func _lancer() -> void:
 
 	var jeu := await _aller(Cartes.CARTES["jeu"]["scene"])
 	_verifier(jeu.carte == "jeu" and not jeu.has_node("Essais"), "la carte de jeu n'a pas d'essais")
+	_verifier(jeu.get_node("Minimap/ZoneMinimap/NomCarte").text == "Carte de jeu"
+		and not jeu.has_node("Minimap/ZoneMinimap/BoutonEssais"), "son nom sous la minimap, sans bouton des essais")
 	# La règle, pas le contenu du moment : le jeu est inclus dans l'essai.
 	var absents := _noms_des_noeuds(jeu).filter(func(nom) -> bool: return nom not in noeuds_essai)
 	_verifier(absents.is_empty(), "tout ce qui est sur la carte de jeu est sur la carte d'essai %s" % [absents])

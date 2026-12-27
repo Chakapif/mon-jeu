@@ -116,6 +116,9 @@ func _controler_le_depart(carte: Node) -> void:
 	_verifier(Styles.force("epee:legendaire") >= 2.9 * Styles.force("epee"), "une arme légendaire frappe trois fois plus fort")
 	_verifier(not carte.get_node("Hud/Racine/JaugeUltime").visible, "pas de jauge sans tenue")
 	var quete: Dictionary = Catalogue.lister_quetes()[0]
+	var dix: Dictionary = Catalogue.obtenir_quete("quete_squelettes")["textes"]
+	_verifier(dix["proposition"].contains("ouest") and dix["en_cours"].contains("ouest"), "elle envoie vers l'ouest, là où ils sont")
+	_verifier(is_equal_approx(Catalogue.reglage("auto_attaque_intervalle_distance_s"), 1.0), "l'arc tire chaque seconde, comme à l'essai du 27/12")
 	_verifier(quete["id"] == "quete_premiers_os" and quete["objectif"]["quantite"] == 3, "Maëlle demande d'abord 3 squelettes")
 
 
@@ -133,6 +136,12 @@ func _controler_les_tenues(carte: Node) -> void:
 	_verifier(carte.get_node("Hud/Racine/JaugeUltime").visible, "la jauge apparaît")
 	await _porter("arme", "hache")
 	_verifier(_barre()[1] == "lancer_hache", "la hache se lance")
+	_joueur.ameliorations.charger_dictionnaire({"acquises": {"armure": 1}})
+	var totaux: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur).obtenir_totaux()
+	_verifier(is_equal_approx(60.0 * totaux["facteur_degats"], combat.pouvoirs.degats(60, Catalogue.obtenir_capacite("coup_simple")))
+		and is_equal_approx(totaux["reduction"], 1.0 - 0.5 * 0.88) and not totaux.has("bonus_degats"),
+		"le profil annonce les vrais dégâts et la vraie protection %s" % [totaux])
+	_joueur.ameliorations.reinitialiser()
 	await _porter("bouclier", "ecu")
 	_verifier(_barre()[4] == "blocage", "un bouclier porté se lève (5)")
 	_joueur.desequiper("bouclier")

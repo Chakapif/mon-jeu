@@ -102,6 +102,7 @@ var fournisseur_donnees: FournisseurDonneesPersonnage
 
 var _bourse: Control  # en bas à gauche du sac
 var _barre_objets: HBoxContainer
+var _equipement_montre := {}  # celui des lignes du profil
 
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
@@ -343,13 +344,34 @@ func _peupler_profil() -> void:
 		int(stats.get("pv_courants", 0)), int(stats.get("pv_max", 0)),
 		int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0)),
 	]
+	if fournisseur_donnees.has_method("obtenir_totaux"):
+		etiquette_stats_profil.text += "\n" + _texte_totaux(fournisseur_donnees.obtenir_totaux())
 
+	# Refaites seulement si l'équipement change : les PV remontent plusieurs fois
+	# par seconde, et recréer l'icône sous la souris annule son info-bulle.
+	var equipement := _equipement_a_montrer()
+	if liste_equipement_profil.get_child_count() > 0 and equipement == _equipement_montre:
+		return
+	_equipement_montre = equipement
 	for enfant in liste_equipement_profil.get_children():
 		enfant.queue_free()
-	var equipement := _equipement_a_montrer()
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
 		liste_equipement_profil.add_child(_ligne_equipement(
 			LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], equipement.get(cle, {})))
+
+
+# "Dégâts : ×2,6 +11    Armure : 24 (−48 % de dégâts reçus)". Le "×" n'est écrit
+# que si le niveau multiplie les dégâts.
+func _texte_totaux(totaux: Dictionary) -> String:
+	var facteur := String.num(totaux["facteur_degats"], 2).trim_suffix(".0")
+	var degats := "Dégâts : ×%s" % facteur.replace(".", ",")
+	if totaux.has("bonus_degats"):
+		degats = "Dégâts : %s+%d" % [
+			"" if facteur == "1" else "×%s " % facteur.replace(".", ","), totaux["bonus_degats"]]
+	var armure := "Armure : %d" % totaux["armure"]
+	if totaux["armure"] > 0:
+		armure += " (−%d %% de dégâts reçus)" % roundi(totaux["reduction"] * 100.0)
+	return degats + "    " + armure
 
 
 # Emplacement -> objet ; un fournisseur simple n'en donne que le nom.
@@ -364,7 +386,7 @@ func _equipement_a_montrer() -> Dictionary:
 	return objets
 
 
-# L'icône encadrée, puis "Arme : Épée" et la rareté, à sa couleur.
+# L'icône encadrée, puis "Arme : Épée" et "Rare — Dégâts +16", à sa couleur.
 func _ligne_equipement(libelle: String, objet: Dictionary) -> HBoxContainer:
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 8)
@@ -373,8 +395,12 @@ func _ligne_equipement(libelle: String, objet: Dictionary) -> HBoxContainer:
 	var etiquette := Label.new()
 	etiquette.text = "%s : %s" % [libelle, objet.get("nom", "(vide)")]
 	etiquette.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if String(objet.get("rarete", "")) != "":
-		etiquette.text += "\n" + String(objet["rarete"])
+	var infos: PackedStringArray = []
+	for cle in ["rarete", "detail"]:
+		if String(objet.get(cle, "")) != "":
+			infos.append(String(objet[cle]).replace("\n", ", "))
+	if not infos.is_empty():
+		etiquette.text += "\n" + " — ".join(infos)
 	if not objet.is_empty():
 		icone.tooltip_text = GrilleSac.infobulle(String(objet["nom"]), objet)
 		etiquette.add_theme_color_override("font_color", icone.couleur)

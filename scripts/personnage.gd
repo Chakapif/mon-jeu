@@ -379,8 +379,13 @@ func _gain(niveau: int, sorte: String) -> int:
 ## Dégâts d'une capacité au niveau actuel, à partir de ceux du niveau 1 : la part
 ## "gain_degats_par_niveau" de la classe s'ajoute à chaque niveau, sans cumul.
 func degats_au_niveau(base: int) -> int:
+	return roundi(base * facteur_de_degats())
+
+
+## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet).
+func facteur_de_degats() -> float:
 	var part := float(Catalogue.obtenir_classe(_classe).get("gain_degats_par_niveau", 0.0))
-	return roundi(base * (1.0 + part * (_niveau - 1)))
+	return 1.0 + part * (_niveau - 1)
 
 
 ## Ce qui s'ajoute aux dégâts : l'arme, et les gains des paliers quand la classe
@@ -391,6 +396,22 @@ func bonus_de_degats() -> int:
 		for palier in Catalogue.lister_niveaux().slice(0, _niveau):
 			bonus += palier["gain_degats"]
 	return bonus
+
+
+## Points d'armure de tout ce qui est porté.
+func armure_portee() -> int:
+	var armure := 0
+	for emplacement in Equipement.EMPLACEMENTS:
+		armure += int(Catalogue.obtenir_objet(equipement.obtenir(emplacement)).get("armure", 0))
+	return armure
+
+
+## Part des dégâts reçus arrêtée par l'armure (réglages : data/butin.json). Le
+## seul calcul : le combat s'en sert et le profil l'affiche.
+func reduction_armure() -> float:
+	var reglages := Catalogue.reglages_butin()
+	return minf(armure_portee() * float(reglages["reduction_par_point_armure"]),
+		float(reglages["reduction_armure_max"]))
 
 
 # Vrai si la classe fixe ses propres gains par niveau (carte d'essai).
