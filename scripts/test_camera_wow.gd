@@ -14,7 +14,9 @@ const DROIT := MOUSE_BUTTON_RIGHT
 const MONDE := Vector2(300, 300)  # un point de l'écran sans interface
 ## Une erreur de script interrompt un test sans le faire échouer : on compte
 ## les contrôles. À mettre à jour quand on en ajoute.
-const NB_CONTROLES := 56
+const NB_CONTROLES := 60
+## Une grande dalle vide, loin au-dessus des arbres : rien n'arrête la course.
+const ALTITUDE := 60.0
 
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -61,6 +63,7 @@ func _lancer() -> void:
 	await _tester_clic_droit_bref()
 	await _tester_parler_au_pnj()
 	await _tester_designer_un_ennemi()
+	await _tester_fouiller_un_corps()
 	await _tester_attaque()
 	await _tester_dash()
 	await _tester_retour_au_spawn()
@@ -74,7 +77,8 @@ func _lancer() -> void:
 
 ## --- Outils ------------------------------------------------------------------
 
-## Scène neuve, ennemis immobiles et loin du joueur, qui regarde vers -Z.
+## Scène neuve, ennemis immobiles et loin du joueur, qui regarde vers -Z, au
+## milieu d'une dalle dégagée.
 func _charger() -> void:
 	if _scene != null:
 		_scene.free()
@@ -90,6 +94,14 @@ func _charger() -> void:
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
 	_ennemi = _scene.get_node("Ennemis").get_child(0)  # n'importe lequel
+	var dalle := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(200.0, 1.0, 200.0)
+	dalle.add_child(forme)
+	dalle.position = Vector3(0.0, ALTITUDE - 0.5, 0.0)
+	_scene.add_child(dalle)
+	_joueur.global_position = Vector3(0.0, ALTITUDE + 0.05, 0.0)
 	await _attendre(0.5)
 
 
@@ -451,25 +463,31 @@ func _clic_bref(bouton: MouseButton, position: Vector2, pixels: float) -> void:
 	await process_frame
 
 
-## Le vrai geste sur Maëlle : glisser tourne la caméra, un clic bref (la main
-## tremble de 4 pixels) ouvre le dialogue.
+## Le vrai geste sur Maëlle et Gaspard : glisser tourne la caméra, un clic bref
+## (la main tremble de 4 pixels) ouvre le dialogue ou la boutique.
 func _tester_parler_au_pnj() -> void:
-	await _charger()
-	var pnj: Node3D = _scene.get_node("Pnjs/Maelle")
-	var dialogue: CanvasLayer = _scene.get_node("Dialogue")
-	_joueur.global_position = pnj.global_position + Vector3(0.0, 0.0, 2.5)
-	await _attendre(0.3)
-	for glisse in [40.0, 4.0]:
-		var vue := _regard_camera()
-		var sur_elle := root.get_camera_3d().unproject_position(
-			pnj.global_position + Vector3(0.0, 1.2, 0.0))
-		await _clic_bref(DROIT, sur_elle, glisse)
-		var tourne := _ecart(vue, _regard_camera())
-		var attendu := rad_to_deg(glisse * _rig.sensibilite)
-		_verifier(dialogue.est_ouvert() == (glisse < 6.0) and absf(tourne - attendu) < 0.1
-			and not _rig.en_rotation() and not _rig.curseur_cache,
-			"clic droit sur Maëlle, souris déplacée de %.0f pixels : dialogue ouvert=%s, caméra tournée de %.1f°, curseur rendu" % [
-			glisse, dialogue.est_ouvert(), tourne])
+	for cas in [["Maelle", "Dialogue"], ["Gaspard", "Boutique"]]:
+		await _charger()
+		var pnj: Node3D = _scene.get_node("Pnjs/" + cas[0])
+		var fenetre: CanvasLayer = _scene.get_node(cas[1])
+		# Face au PNJ, du côté où il regarde : rien ne le cache.
+		_joueur.global_position = pnj.global_position + (
+			Vector3(0.0, 0.05, 2.5) if cas[0] == "Maelle" else Vector3(-2.5, 0.05, 0.0))
+		var vers := _plat(pnj.global_position - _joueur.global_position)
+		_rig.rotation.y = atan2(-vers.x, -vers.y)
+		_rig.aligner_le_heros()
+		await _attendre(0.3)
+		for glisse in [40.0, 4.0]:
+			var vue := _regard_camera()
+			var sur_lui := root.get_camera_3d().unproject_position(
+				pnj.global_position + Vector3(0.0, 1.2, 0.0))
+			await _clic_bref(DROIT, sur_lui, glisse)
+			var tourne := _ecart(vue, _regard_camera())
+			var attendu := rad_to_deg(glisse * _rig.sensibilite)
+			_verifier(fenetre.est_ouvert() == (glisse < 6.0) and absf(tourne - attendu) < 0.1
+				and not _rig.en_rotation() and not _rig.curseur_cache,
+				"clic droit sur %s, souris déplacée de %.0f pixels : %s ouvert=%s, caméra tournée de %.1f°, curseur rendu" % [
+				cas[0], glisse, cas[1], fenetre.est_ouvert(), tourne])
 
 
 ## Le même geste sur un ennemi le prend pour cible (ciblage.gd), et tourner la
@@ -501,6 +519,27 @@ func _tester_designer_un_ennemi() -> void:
 		"tourner la caméra à gauche, à droite, puis un clic gauche court : la cible reste")
 	await _clic_bref(DROIT, MONDE, 0.0)
 	_verifier(ciblage.cible_actuelle() == null, "clic droit bref dans le vide : cible perdue")
+
+
+## Le même geste sur un corps le fouille (butin_joueur.gd).
+func _tester_fouiller_un_corps() -> void:
+	await _charger()
+	var inventaire: Inventaire = root.get_node("Joueur").inventaire
+	_ennemi.global_position = _joueur.global_position + Vector3(-1.0, 0.0, -1.8)
+	_ennemi.subir_degats(100000)
+	_ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	await _attendre(0.2)
+	var avant := inventaire.compter("epee:rare")
+	for glisse in [40.0, 4.0]:
+		var vue := _regard_camera()
+		var sur_lui := root.get_camera_3d().unproject_position(
+			_ennemi.global_position + Vector3(0.0, 0.4, 0.0))
+		await _clic_bref(DROIT, sur_lui, glisse)
+		var pris := inventaire.compter("epee:rare") - avant
+		_verifier(pris == (1 if glisse < 6.0 else 0) and _ennemi.butin.is_empty() == (pris == 1)
+			and _ecart(vue, _regard_camera()) > 0.1 and not _rig.curseur_cache,
+			"clic droit sur un corps, souris déplacée de %.0f pixels : %d objet pris, curseur rendu" % [
+			glisse, pris])
 
 
 func _tester_attaque() -> void:

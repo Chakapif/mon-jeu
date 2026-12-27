@@ -65,7 +65,7 @@ func _init(nom: String = "Personnage", niveau: int = 1, pv_max: int = 20, mana_m
 	equipement = Equipement.new()
 	sorts = CarnetSorts.new()
 	_nom = nom
-	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
+	_niveau = _borner_niveau(niveau)
 	_points_de_vie_max = maxi(pv_max, 1)
 	_points_de_vie = _points_de_vie_max
 	_mana_max = maxi(mana_max, 0)
@@ -133,9 +133,17 @@ func obtenir_niveau() -> int:
 ## Fixe le niveau directement (chargement, mise au point) : borné à la table,
 ## sans appliquer les gains de montée de niveau.
 func definir_niveau(niveau: int) -> void:
-	_niveau = clampi(niveau, 1, Catalogue.niveau_max())
+	_niveau = _borner_niveau(niveau)
 	niveau_change.emit(_niveau)
 	_definir_experience(_experience)
+
+
+# Table des niveaux illisible : ne jamais faire perdre de niveau.
+static func _borner_niveau(niveau: int) -> int:
+	var plafond := Catalogue.niveau_max()
+	if Catalogue.table_abimee("niveaux"):
+		plafond = maxi(plafond, niveau)
+	return clampi(niveau, 1, maxi(plafond, 1))
 
 
 # --- Expérience --------------------------------------------------------
@@ -185,7 +193,10 @@ func _monter_de_niveau() -> void:
 
 # Toujours entre 0 et le seuil suivant (exclu), et 0 au niveau maximum.
 func _definir_experience(valeur: int) -> void:
-	_experience = clampi(valeur, 0, maxi(obtenir_experience_requise() - 1, 0))
+	if Catalogue.table_abimee("niveaux") and obtenir_experience_requise() == 0:
+		_experience = maxi(valeur, 0)
+	else:
+		_experience = clampi(valeur, 0, maxi(obtenir_experience_requise() - 1, 0))
 	experience_change.emit(_experience, obtenir_experience_requise())
 
 

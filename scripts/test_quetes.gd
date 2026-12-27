@@ -21,6 +21,7 @@ func _lancer() -> void:
 	print("=== Tests des quêtes ===")
 	_tester_donnees()
 	_tester_repetable()
+	_tester_reputation()
 	_tester_deroule()
 	_tester_recompense_aux_bords()
 	_tester_seconde_quete()
@@ -91,6 +92,30 @@ func _tester_repetable() -> void:
 	DirAccess.remove_absolute(sauvegarde.chemin)
 	sauvegarde.free()
 	joueur.free()
+
+
+func _tester_reputation() -> void:
+	var sauvegarde := Sauvegarde.new()
+	sauvegarde.chemin = "user://test_quetes.json"
+	var joueur := Joueur.new()
+	_verifier(joueur.quetes.texte_reputation() == "Étranger (0 / 10)", "réputation de départ : Étranger")
+	var montees := []
+	for cycle in 12:
+		joueur.quetes.accepter(QUETE)
+		_tuer(joueur.quetes, 10)
+		joueur.quetes.rendre(QUETE, joueur.personnage)
+		montees.append(joueur.quetes.reputation_vient_de_monter())
+	_verifier(joueur.quetes.reputation() == 10 and joueur.quetes.texte_reputation() == "Héros (10 / 10)"
+		and montees.count(true) == 10 and not montees[10],
+		"12 quêtes rendues : plafonnée, %s, %d montées" % [joueur.quetes.texte_reputation(), montees.count(true)])
+	sauvegarde.sauvegarder(Vector3.ZERO, joueur)
+	var relu := Joueur.new()
+	_verifier(sauvegarde.charger(relu)["reussite"] and relu.quetes.reputation() == 10,
+		"réputation retrouvée après chargement")
+	DirAccess.remove_absolute(sauvegarde.chemin)
+	sauvegarde.free()
+	joueur.free()
+	relu.free()
 
 
 ## Une quête qui ne se répète pas reste terminée.

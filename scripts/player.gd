@@ -41,9 +41,13 @@ const ANIM_RECUL := "recul/Walking_Backwards"  # rangée dans les squelettes
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
 const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
+# Running_A est à sa cadence normale à cette vitesse (m/s) ; au-delà elle
+# accélère pour limiter le glissement des pieds, sans dépasser CADENCE_MAX.
+const ALLURE_COURSE := 5.0
+const CADENCE_MAX := 2.0
 
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 5.0            # vitesse horizontale (m/s)
+@export var vitesse: float = 10.0           # vitesse horizontale (m/s)
 @export var part_recul: float = 0.65        # vitesse en reculant (1.0 = comme en avant)
 @export var cadence_recul: float = 2.0      # vitesse de l'animation de marche arrière
 @export var gravite: float = 18.0           # gravité (m/s²)
@@ -245,5 +249,10 @@ func _mettre_a_jour_animation() -> void:
 			anim_voulue = ANIM_RECUL
 
 	if anim_voulue != _animation_courante and animation_player.has_animation(anim_voulue):
-		animation_player.play(anim_voulue, -1.0, cadence_recul if anim_voulue == ANIM_RECUL else 1.0)
+		var cadence := 1.0
+		if anim_voulue == ANIM_COURSE:
+			cadence = minf(vitesse / ALLURE_COURSE, CADENCE_MAX)
+		elif anim_voulue == ANIM_RECUL:
+			cadence = cadence_recul
+		animation_player.play(anim_voulue, -1.0, cadence)
 		_animation_courante = anim_voulue

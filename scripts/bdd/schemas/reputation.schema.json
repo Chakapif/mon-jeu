@@ -1,0 +1,14 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "reputation",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {"type": "string"},
+   "nom": {"type": "string"}
+  },
+  "additionalProperties": false,
+  "required": ["id", "nom"]
+ }
+}

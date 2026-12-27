@@ -40,6 +40,10 @@ extends Node
 
 ## Temps de recharge restant de la case [param index] (à partir de 0), en secondes.
 signal recharge_change(index: int, restant: float)
+## Une capacité vient de partir.
+signal capacite_lancee(capacite: Dictionary)
+## Une capacité est refusée faute de mana.
+signal mana_insuffisant(capacite: Dictionary)
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -111,6 +115,7 @@ func lancer(id: String) -> bool:
 			_joueur.get_node("Ciblage").message(refus)
 			return false
 	if not stats.consommer_mana(capacite["cout_mana"]):
+		mana_insuffisant.emit(capacite)
 		return false
 
 	_recharges[id] = capacite["delai_recharge"]
@@ -126,6 +131,7 @@ func lancer(id: String) -> bool:
 			_tourner_vers(_cible.global_position - _joueur.global_position)
 	_jouer(capacite.get("animation", ""))
 	_signaler_recharge(id)
+	capacite_lancee.emit(capacite)
 
 	_effet_dans = capacite.get("delai_impact", 0.0)
 	if _effet_dans <= 0.0:
@@ -267,7 +273,19 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
+	if montant > 0:
+		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
 	stats.blesser(montant)
+
+
+## Part des dégâts arrêtée par ce qui est porté (data/butin.json).
+func reduction_armure() -> float:
+	var equipement: Equipement = get_node("/root/Joueur").personnage.equipement
+	var armure := 0
+	for emplacement in Equipement.EMPLACEMENTS:
+		armure += int(Catalogue.obtenir_objet(equipement.obtenir(emplacement)).get("armure", 0))
+	var reglages := Catalogue.reglages_butin()
+	return minf(armure * float(reglages["reduction_par_point_armure"]), float(reglages["reduction_armure_max"]))
 
 
 func est_vivant() -> bool:
