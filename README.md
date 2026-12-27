@@ -8,7 +8,12 @@ Ce dépôt sert à tester des idées (déplacement, combat, quêtes, décor) et 
 
 ## Lancer le jeu
 
-Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
+Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5. L'écran d'accueil propose deux cartes :
+
+- **Carte de jeu** : celle du game designer. Rien n'y entre sans son accord.
+- **Carte d'essai** : le même monde, avec en plus les idées qu'on essaie ([ajouter un essai](./scenes/essais/LISEZMOI.md)).
+
+Chaque carte a sa propre partie. `-- --carte=jeu` ou `-- --carte=essai` sautent l'écran d'accueil.
 
 La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaque niveau, après un butin, un achat ou une quête, et en quittant. Pour jouer sans lire ni écrire la sauvegarde, lancer avec `-- --nouvelle-partie`.
 
@@ -24,7 +29,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 - Se repérer avec la minimap (en haut à droite) et la grande carte.
 - Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
 
-Il n'y a pas de menu. La suite est dans la [feuille de route](./ROADMAP.md).
+La suite est dans la [feuille de route](./ROADMAP.md), et les envies pas encore décidées dans les [idées](./IDEES.md).
 
 ## Commandes
 
@@ -48,7 +53,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic gauche | coup rapide |
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | B / C / J / M | sac / profil / journal de quête / carte |
-| Échap | fermer le panneau ouvert ; sinon lâcher la cible |
+| Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
 | F9 | couper ou remettre le son |
 
 Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.

@@ -9,8 +9,8 @@
 # Elle enchaine 6 controles et s'arrete avec un code de sortie non nul des
 # qu'un controle echoue :
 #   1. Import du projet par Godot (erreurs/avertissements comptes)
-#   2. Chargement de la scene principale (scenes/main.tscn)
-#   3. Demarrage reel du jeu pendant quelques centaines d'images
+#   2. Chargement de la scene principale (ecran d'accueil) et des deux cartes
+#   3. Demarrage reel de chacune pendant quelques centaines d'images
 #   4. Tous les fichiers de test "test_*.gd" trouves dans le depot
 #   5. Verification de syntaxe de tous les .gd du projet
 #   6. Invariants geometriques du monde (outils/verifier_monde.gd)
@@ -185,32 +185,45 @@ else
 fi
 
 # =============================================================================
-# 2. Chargement de la scene principale
+# 2. Chargement de la scene principale et des deux cartes
 # =============================================================================
-ligne_controle 2 "$TOTAL_CONTROLES" "Chargement de ${SCENE_PRINCIPALE#res://}"
+# La scene principale est l'ecran d'accueil : les cartes sont a controler a part.
+SCENES=("$SCENE_PRINCIPALE")
+for s in res://scenes/main.tscn res://scenes/essai.tscn; do
+	[[ "$s" != "$SCENE_PRINCIPALE" && -f "${s#res://}" ]] && SCENES+=("$s")
+done
+
+ligne_controle 2 "$TOTAL_CONTROLES" "Chargement des scenes"
 DEBUT=$SECONDS
 LOG_SCENE="$DOSSIER_TMP/scene.log"
-SCENE_PRINCIPALE="$SCENE_PRINCIPALE" godot_limite --headless --path "$RACINE" --script res://outils/verif_chargement_scene.gd >"$LOG_SCENE" 2>&1
-CODE_SCENE=$?
+CODE_SCENE=0
+: >"$LOG_SCENE"
+for s in "${SCENES[@]}"; do
+	SCENE_PRINCIPALE="$s" godot_limite --headless --path "$RACINE" --script res://outils/verif_chargement_scene.gd >>"$LOG_SCENE" 2>&1 || CODE_SCENE=$?
+done
 DUREE=$((SECONDS - DEBUT))
 if [[ $CODE_SCENE -eq 0 ]] && ! grep -q "SCRIPT ERROR:" "$LOG_SCENE"; then
-	verdict OK "${DUREE}s"
+	verdict OK "${DUREE}s, ${#SCENES[@]} scene(s)"
 	enregistrer_resultat 0 ""
 else
 	verdict ECHEC "${DUREE}s, $(raison_code "$CODE_SCENE" "$DUREE")"
 	sans_ansi <"$LOG_SCENE" | sed 's/^/      -> /'
-	enregistrer_resultat 1 "Chargement de ${SCENE_PRINCIPALE#res://} (voir $LOG_SCENE)"
+	enregistrer_resultat 1 "Chargement des scenes (voir $LOG_SCENE)"
 fi
 
 # =============================================================================
 # 3. Demarrage reel du jeu pendant quelques centaines d'images
 # =============================================================================
 NB_IMAGES=300
-ligne_controle 3 "$TOTAL_CONTROLES" "Demarrage du jeu (${NB_IMAGES} images)"
+ligne_controle 3 "$TOTAL_CONTROLES" "Demarrage du jeu (${NB_IMAGES} images par scene)"
 DEBUT=$SECONDS
 LOG_JEU="$DOSSIER_TMP/jeu.log"
-godot_limite --headless --path "$RACINE" --quit-after "$NB_IMAGES" >"$LOG_JEU" 2>&1
-CODE_JEU=$?
+CODE_JEU=0
+: >"$LOG_JEU"
+for s in "${SCENES[@]}"; do
+	echo "== $s" >>"$LOG_JEU"
+	godot_limite --headless --path "$RACINE" --quit-after "$NB_IMAGES" "$s" >>"$LOG_JEU" 2>&1 || CODE_JEU=$?
+done
 sans_ansi <"$LOG_JEU" >"$LOG_JEU.clean"
 NB_ERREURS_JEU=$(grep -cE "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" || true)
 DUREE=$((SECONDS - DEBUT))
@@ -219,7 +232,7 @@ if [[ $CODE_JEU -eq 0 && $NB_ERREURS_JEU -eq 0 ]]; then
 	enregistrer_resultat 0 ""
 else
 	verdict ECHEC "${DUREE}s, ${NB_ERREURS_JEU} erreur(s) de script, $(raison_code "$CODE_JEU" "$DUREE")"
-	grep -E "ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" | sed 's/^/      -> /' | head -10
+	grep -E "^== |ERROR:|SCRIPT ERROR:" "$LOG_JEU.clean" | sed 's/^/      -> /' | head -20
 	enregistrer_resultat 1 "Demarrage du jeu (voir $LOG_JEU)"
 fi
 

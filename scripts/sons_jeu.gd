@@ -5,7 +5,8 @@ extends Node
 ## Tout passe par les signaux et l'arbre des nœuds, pour ne pas disperser des
 ## appels dans les scripts du jeu :
 ##   - pas et saut : le mouvement du nœud du groupe "joueur" ;
-##   - capacités et refus de mana : signaux de combat_joueur.gd ;
+##   - capacités et refus : signaux de combat_joueur.gd ;
+##   - vol et arrivée des projectiles : projectile.gd ;
 ##   - blessure, mort, niveau : signaux du Personnage du joueur ;
 ##   - ennemis (groupe "ennemis") : leurs points de vie, leur signal
 ##     coup_donne et, pour les pas, leur déplacement ;
@@ -52,6 +53,13 @@ func _sur_noeud_ajoute(noeud: Node) -> void:
 		noeud.set_meta(&"sons", true)
 		noeud.connect("capacite_lancee", _sur_capacite_lancee)
 		noeud.connect("mana_insuffisant", _sur_mana_insuffisant)
+		noeud.connect("capacite_appliquee", _sur_capacite_appliquee)
+		noeud.connect("capacite_refusee", _sur_capacite_refusee)
+	elif noeud.has_signal("arrive"):
+		noeud.set_meta(&"sons", true)
+		noeud.connect("arrive", _sur_arrivee.bind(noeud))
+		# Différé : on n'ajoute pas d'enfant à un nœud en train d'entrer.
+		_lancer_vol.call_deferred(noeud)
 	elif noeud is MeshInstance3D and noeud.name == &"Eau":
 		_eau = noeud
 		_points_eau.clear()
@@ -128,14 +136,62 @@ func _sur_niveau_monte(_niveau: int) -> void:
 	_sons.jouer("montee_niveau")
 
 
-## Le son porte l'identifiant de la capacité, sauf si capacites.json lui donne
-## un champ "son".
+## Un sort s'entend en plusieurs temps. Son nom est l'identifiant de la
+## capacité (ou son champ "son" dans capacites.json), et sons.json peut lui
+## ajouter des évènements suffixés :
+##   nom          au lancer (obligatoire)
+##   nom_effet    quand l'effet se produit
+##   nom_echo     juste après (le tonnerre), avec son "delai"
+##   nom_vol      en boucle tant que le projectile vole
+##   nom_impact   quand le projectile touche
 func _sur_capacite_lancee(capacite: Dictionary) -> void:
 	_sons.jouer(capacite.get("son", capacite.get("id", "")))
 
 
+func _sur_capacite_appliquee(capacite: Dictionary) -> void:
+	_jouer_l_effet(capacite.get("son", capacite.get("id", "")))
+
+
+func _jouer_l_effet(nom: String, position = null) -> void:
+	_jouer_si_prevu(nom + "_effet", position)
+	_jouer_si_prevu(nom + "_echo", position)
+
+
+func _jouer_si_prevu(evenement: String, position = null) -> void:
+	if not _sons.evenements.has(evenement):
+		return
+	var delai := float(_sons.evenements[evenement].get("delai", 0.0))
+	if delai > 0.0:
+		get_tree().create_timer(delai).timeout.connect(_sons.jouer.bind(evenement, position))
+	else:
+		_sons.jouer(evenement, position)
+
+
 func _sur_mana_insuffisant(_capacite: Dictionary) -> void:
 	_sons.jouer("refus_mana")
+
+
+func _sur_capacite_refusee(_capacite: Dictionary) -> void:
+	_sons.jouer("refus")
+
+
+# --- Projectiles -------------------------------------------------------------
+
+# Les tirs des squelettes portent leur identifiant : "tirs" donne le son.
+func _nom_du_tir(projectile: Node) -> String:
+	return _sons.reglages.get("tirs", {}).get(projectile.son, projectile.son)
+
+
+# Sans type : le projectile peut avoir déjà disparu.
+func _lancer_vol(projectile) -> void:
+	if is_instance_valid(projectile) and projectile.is_inside_tree():
+		var evenement := _nom_du_tir(projectile) + "_vol"
+		if _sons.evenements.has(evenement):
+			_sons.attacher(evenement, projectile)
+
+
+func _sur_arrivee(point: Vector3, projectile: Node) -> void:
+	_jouer_si_prevu(_nom_du_tir(projectile) + "_impact", point)
 
 
 # --- Ennemis -----------------------------------------------------------------
@@ -162,8 +218,10 @@ func _sur_coup_ennemi(id: int) -> void:
 	var ennemi := instance_from_id(id) as Node3D
 	if ennemi == null or not ennemi.is_inside_tree():
 		return
-	_sons.jouer(_sons.reglages.get("tirs", {}).get(ennemi.id_pnj, "ennemi_coup"),
-		ennemi.global_position + Vector3.UP)
+	var nom: String = _sons.reglages.get("tirs", {}).get(ennemi.id_pnj, "ennemi_coup")
+	var position := ennemi.global_position + Vector3.UP
+	_sons.jouer(nom, position)
+	_jouer_l_effet(nom, position)
 
 
 # Seuls les pas des ennemis en mouvement les plus proches comptent
