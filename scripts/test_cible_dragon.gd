@@ -1,4 +1,7 @@
 extends SceneTree
+
+const Calques := preload("res://scripts/calques.gd")
+const Projectile := preload("res://scripts/projectile.gd")
 ## =============================================================================
 ## test_cible_dragon.gd — Dragon vert toujours ciblable, cible jamais perdue
 ## =============================================================================
