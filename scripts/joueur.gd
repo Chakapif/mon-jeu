@@ -63,6 +63,13 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Redevient un joueur neuf, sans changer d'objets (leurs abonnés restent).
+func reinitialiser() -> void:
+	var neuf: Node = (get_script() as GDScript).new()
+	charger_dictionnaire(neuf.vers_dictionnaire())
+	neuf.free()
+
+
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
 	return {
