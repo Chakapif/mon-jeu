@@ -93,4 +93,4 @@ La licence du code ne couvre pas les fichiers de [`assets/`](./assets/), qui gar
 | polices Alegreya et Cinzel | SIL OFL 1.1 | garder le fichier de licence |
 | icônes de [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | **citer les auteurs** |
 
-Icônes de **Lorc, Delapouite, Faithtoken, Willdabeast et Carl Olsen** ([détail](./assets/icones/CREDITS.md)). Les autres auteurs sont dans [`assets/CREDITS.md`](./assets/CREDITS.md), les sources dans [`assets/README_assets.md`](./assets/README_assets.md).
+Icônes de **Lorc, Delapouite, Faithtoken, Willdabeast, Carl Olsen, Skoll, Lucas et Irongamer** ([détail](./assets/icones/CREDITS.md)). Les autres auteurs sont dans [`assets/CREDITS.md`](./assets/CREDITS.md), les sources dans [`assets/README_assets.md`](./assets/README_assets.md).
