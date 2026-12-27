@@ -84,7 +84,8 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 	var perso := Personnage.new(nom, niveau, classe["points_de_vie"], classe["mana"])
 	perso._classe = id_classe
 	perso._mana_de_classe = classe["mana"]
-	perso._recalculer_maximums(true)
+	if perso._gains_de_classe():
+		perso._recalculer_maximums(true)
 	perso._dimensionner_barre()
 	perso.apprendre_capacites_de_classe()
 	return perso
@@ -312,6 +313,7 @@ func vers_dictionnaire() -> Dictionary:
 		"mana": _mana,
 		"mana_max": _mana_max,
 		"mana_de_classe": _mana_de_classe,
+		"gains_de_classe": _gains_de_classe(),
 		"equipement": equipement.vers_dictionnaire(),
 		"sorts": sorts.vers_dictionnaire(),
 	}
@@ -327,9 +329,13 @@ func _gain(niveau: int, sorte: String) -> int:
 	return Catalogue.obtenir_palier(niveau)["gain_" + sorte]
 
 
-# Les maximums se déduisent de la classe et du niveau : ils ne se relisent pas,
-# un réglage changé ou une autre carte ne laisse ni doublon ni reste. Ce qui
-# monte est rempli.
+# Vrai si la classe fixe ses propres gains par niveau (carte d'essai).
+func _gains_de_classe() -> bool:
+	return Catalogue.obtenir_classe(_classe).has("gain_pv_par_niveau")
+
+
+# Les maximums se déduisent alors de la classe et du niveau : ils ne se relisent
+# pas, une ancienne partie ne garde ni doublon ni reste. Ce qui monte est rempli.
 func _recalculer_maximums(remplir := false) -> void:
 	var classe := Catalogue.obtenir_classe(_classe)
 	if classe.is_empty():
@@ -350,6 +356,20 @@ func _recalculer_maximums(remplir := false) -> void:
 		definir_mana(_mana_max)
 
 
+# La classe a changé de mana depuis l'enregistrement (données modifiées) : le
+# maximum suit, sans toucher aux gains de niveaux. S'il monte, la barre est
+# remplie. Les parties d'avant "mana_de_classe" n'avaient que la mana de la
+# classe dans leur maximum.
+func _suivre_mana_de_classe(donnees: Dictionary) -> void:
+	_mana_de_classe = int(Catalogue.obtenir_classe(_classe).get("mana", 0))
+	var ecart := _mana_de_classe - int(donnees.get("mana_de_classe", donnees.get("mana_max", _mana_de_classe)))
+	if _mana_de_classe == 0 or ecart == 0:
+		return
+	definir_mana_max(_mana_max + ecart)
+	if ecart > 0:
+		definir_mana(_mana_max)
+
+
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))
@@ -367,7 +387,12 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	_classe = String(donnees.get("classe", _classe))
 	_dimensionner_barre()
 	if donnees.has("classe"):
-		_recalculer_maximums()
+		# "gains_de_classe" : la partie vient d'une carte à gains propres, ses
+		# maximums ne valent pas ici.
+		if _gains_de_classe() or donnees.get("gains_de_classe", false):
+			_recalculer_maximums()
+		else:
+			_suivre_mana_de_classe(donnees)
 
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
