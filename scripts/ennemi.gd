@@ -160,7 +160,7 @@ func _ready() -> void:
 # La course la mieux accordée à la vitesse réelle de ce squelette.
 func _choisir_la_course() -> void:
 	var variete := _variete()
-	if not variete.is_empty() and donnees["attitude"] == "hostile":
+	if not variete.is_empty():
 		anim_poursuite = AnimationChevalier.le_mieux_accorde(
 			variete["poursuite"], reglages_animation()["allures"], vitesse)
 
@@ -173,7 +173,10 @@ static func reglages_animation() -> Dictionary:
 	return _reglages_animation
 
 
+# Les squelettes seulement : un boss ou une créature neutre garde ses gestes.
 func _variete() -> Dictionary:
+	if donnees.get("attitude", "") != "hostile":
+		return {}
 	var reglages: Dictionary = reglages_animation().get("squelettes", {})
 	return reglages if reglages.get("actif", false) else {}
 
@@ -182,7 +185,7 @@ func _variete() -> Dictionary:
 func _varier_les_animations() -> void:
 	anim_recul = donnees["animations"].get("recul", "")
 	var variete := _variete()
-	if variete.is_empty() or donnees["attitude"] != "hostile":
+	if variete.is_empty():
 		return
 	anim_repos = (variete["repos"] as Array).pick_random()
 	if anim_recul != "":
@@ -192,7 +195,7 @@ func _varier_les_animations() -> void:
 
 func _clips_en_plus() -> Array:
 	var variete := _variete()
-	if variete.is_empty() or donnees["attitude"] != "hostile":
+	if variete.is_empty():
 		return []
 	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"]
 	if anim_recul != "":
@@ -202,7 +205,7 @@ func _clips_en_plus() -> Array:
 
 func _boucles_en_plus() -> Array:
 	var variete := _variete()
-	if variete.is_empty() or donnees["attitude"] != "hostile":
+	if variete.is_empty():
 		return []
 	return variete["repos"] + variete["poursuite"] + [anim_recul]
 
@@ -222,15 +225,18 @@ func _jouer(nom: String, depuis_le_debut := false) -> void:
 		return
 	var variete := _variete()
 	var fondu := float(variete.get("fondu", -1.0))
-	var recule := nom == anim_recul and nom != ""
+	var recule := nom == anim_recul and nom != "" and nom != anim_poursuite
 	var nouveau := lecteur.current_animation != complet
 	if depuis_le_debut:
 		lecteur.stop(true)  # la pose reste : le fondu part d'elle
-	# Le recul est la course jouée à l'envers.
-	if recule and _recul_a_l_envers:
-		lecteur.play(complet, fondu, -1.0, true)
-	else:
-		lecteur.play(complet, fondu)
+	# Appelé à chaque image : relancer le clip en cours empilerait un fondu de
+	# plus à chaque fois, tous calculés.
+	if nouveau or depuis_le_debut or not lecteur.is_playing():
+		# Le recul est la course jouée à l'envers.
+		if recule and _recul_a_l_envers:
+			lecteur.play(complet, fondu, -1.0, true)
+		else:
+			lecteur.play(complet, fondu)
 	# Des squelettes au repos qui respirent ensemble font automates.
 	if nouveau and nom == anim_repos and not variete.is_empty() and is_inside_tree():
 		lecteur.seek(randf() * lecteur.current_animation_length)
