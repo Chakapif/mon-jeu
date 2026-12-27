@@ -307,7 +307,8 @@ static func _appliquer_liste(entrees: Array, chemin: String, table: String) -> A
 	if typeof(differences) == TYPE_ARRAY:
 		for difference in differences:
 			if typeof(difference) == TYPE_DICTIONARY and difference.has("id"):
-				par_id[difference["id"]] = difference
+				# Deux lignes pour le même objet s'ajoutent.
+				par_id.get_or_add(difference["id"], {}).merge(difference, true)
 	var resultat: Array = []
 	for entree in entrees:
 		if typeof(entree) == TYPE_DICTIONARY and par_id.has(entree.get("id")):
@@ -325,21 +326,37 @@ static func _appliquer_liste(entrees: Array, chemin: String, table: String) -> A
 # ---------------------------------------------------------------------------
 
 ## [param id] : un identifiant ("epee") ou la clé d'un objet possédé
-## ("epee:rare", voir butin.gd), qui donne ses dégâts, son armure et son prix.
+## ("epee:rare", "epee:rare:25", voir butin.gd), qui donne ses dégâts, son armure
+## et son prix. Le niveau de l'objet augmente les deux premiers, pas le prix.
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
 	if _objets.has(id):
 		return _objets[id]
 	var morceaux := id.split(":")
-	if morceaux.size() != 2 or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+		return {}
+	var niveau := morceaux[2].to_int() if morceaux.size() == 3 else 1
+	if morceaux.size() == 3 and (niveau < 2 or morceaux[2] != str(niveau)):
 		return {}
 	var objet: Dictionary = _objets[morceaux[0]].duplicate()
 	var facteur := float(_raretes[morceaux[1]]["multiplicateur"])
 	objet["id"] = id
 	objet["rarete"] = morceaux[1]
-	for champ in ["degats", "armure", "valeur"]:
-		objet[champ] = roundi(objet[champ] * facteur)
+	objet["niveau"] = niveau
+	objet["valeur"] = roundi(objet["valeur"] * facteur)
+	for champ in ["degats", "armure"]:
+		objet[champ] = roundi(objet[champ] * facteur * facteur_de_niveau(niveau))
 	return objet
+
+
+## Ce que chaque niveau ajoute à un équipement (0,1 : 10 % du niveau 1).
+static func gain_par_niveau_objet() -> float:
+	return float(reglages_butin().get("gain_par_niveau_objet", 0.0))
+
+
+## Par combien le niveau multiplie les dégâts ou l'armure d'un objet.
+static func facteur_de_niveau(niveau: int) -> float:
+	return 1.0 + gain_par_niveau_objet() * (niveau - 1)
 
 
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
@@ -747,6 +764,9 @@ static func _charger_objets() -> Dictionary:
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
+			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
+			"rend_pv_part": float(o.get("rend_pv_part", 0.0)),
+			"rend_mana_part": float(o.get("rend_mana_part", 0.0)),
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
