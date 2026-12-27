@@ -1,4 +1,6 @@
 {
 	"bois": true,
-	"clic_gauche_cible": true
+	"clic_gauche_cible": true,
+	"vagues": true,
+	"ciblage_tab": true
 }

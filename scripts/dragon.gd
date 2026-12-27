@@ -20,7 +20,7 @@ const MODELES := {
 	"na3ee1": {
 		"scene": "res://assets/dragons/na3ee1/dragon.glb",
 		"battement": "vol",
-		"plane": "plane",
+		"plane": "plane",       ## ailes tendues ; pas en vol normal
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
@@ -49,10 +49,6 @@ const DEMI_CARTE := 260.0
 @export_group("Battements")
 ## 1 = un battement toutes les 2,8 s.
 @export var vitesse_battement := 1.0
-@export var battements_avant_plane := 3
-@export var duree_plane := 5.0
-## Fondu entre le battement et le vol plané, en secondes.
-@export var fondu := 1.2
 @export_group("")
 
 var _joueur: Node3D
@@ -65,9 +61,6 @@ var _altitude_voulue := 0.0
 var _attente_mesure := 0.0
 var _sommets := PackedFloat32Array()
 var _cote := int(2.0 * DEMI_CARTE / CASE)
-var _battements := 0
-var _plane_restant := 0.0
-var _position_clip := 0.0
 
 
 func _ready() -> void:
@@ -145,8 +138,6 @@ func _process(delta: float) -> void:
 		_vitesse.y = maxf(_vitesse.y, 0.0)
 		global_position = _centre
 
-	_battre_des_ailes(delta)
-
 
 ## Plus haute des deux : au-dessus du joueur, ou au-dessus des obstacles que le
 ## dragon va survoler dans les huit prochaines secondes.
@@ -160,24 +151,6 @@ func _altitude_cible() -> float:
 		p += _centre + avance * minf(seconde, 2.0)
 		voulue = maxf(voulue, sommet_sous(p, envergure / 2.0) + garde)
 	return voulue
-
-
-## Quelques battements, puis un moment de vol plané, en fondu.
-func _battre_des_ailes(delta: float) -> void:
-	if _plane_restant > 0.0:
-		_plane_restant -= delta
-		if _plane_restant <= 0.0:
-			_animation.play(_fiche["battement"], fondu, vitesse_battement)
-			_position_clip = 0.0
-		return
-	var position_clip := _animation.current_animation_position
-	if position_clip < _position_clip:
-		_battements += 1
-	_position_clip = position_clip
-	if _battements >= battements_avant_plane:
-		_battements = 0
-		_plane_restant = duree_plane
-		_animation.play(_fiche["plane"], fondu)
 
 
 ## Altitude du plus haut obstacle à moins de `marge` mètres (à la case près).

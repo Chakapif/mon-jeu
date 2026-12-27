@@ -10,6 +10,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
 - [ ] Butin, sac et marchand : lisibilité, prix, gains
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
+- [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
+- [ ] Carte d'essai : 3000 de mana et sa remontée, trop ou pas assez ? (#7)
 - [ ] Sons : niveau de la musique face aux bruitages, rythme des pas, points de boucle
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
 - [ ] Squelettes : plus de demi-tour en pente ni de blocage contre un tronc (issue #70)
