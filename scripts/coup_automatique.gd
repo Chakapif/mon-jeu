@@ -117,7 +117,7 @@ func _porter() -> void:
 		_combat._cible_designee = true
 		_combat._tirer()
 		_combat._en_cours = en_cours
-		_combat._cible = visee if is_instance_valid(visee) else null
+		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
 	var degats: int = get_node("/root/Joueur").personnage.degats_au_niveau(

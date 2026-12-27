@@ -129,6 +129,7 @@ func _lancer() -> void:
 	await _images(30)
 	_verifier(pv - _pv() == 95 + _combat.bonus_degats, "niveau 10 : %d" % (pv - _pv()))
 	await _tester_rythme()
+	await _tester_cible_retiree()
 	_combat.tuer()
 	_verifier(await _compter(60, 1.8) == 0, "mort : rien")
 	print("=== %d échec(s) ===" % _echecs)
@@ -148,6 +149,59 @@ func _tester_rythme() -> void:
 		_verifier(absf(attente - cas[1]) < 0.1, "%s : un coup toutes les %.0f s (reste %.2f s)"
 			% [cas[0], cas[1], attente])
 	joueur.desequiper("arme")
+
+
+# Le combat garde en mémoire la dernière cible d'une capacité. Morte puis
+# libérée, elle ne doit rien bloquer.
+func _tester_cible_retiree() -> void:
+	print("-- Cible retirée du jeu --")
+	var joueur := root.get_node("Joueur")
+	joueur.inventaire.ajouter("arc", 1)
+	joueur.equiper("arme", "arc")
+	await _a_vue(8.0)
+	_auto()._attente = 30.0
+	var premiere := await _renfort(6.0)
+	_ciblage.choisir(premiere)
+	_verifier(_combat.lancer("coup_puissant") and _combat._cible == premiere, "un tir sur la première cible")
+	await _images(60)
+	premiere.subir_degats(1000000)
+	_verifier(not premiere.est_vivant(), "elle meurt")
+	premiere.queue_free()
+	await _images(3)
+	_verifier(not is_instance_valid(premiere) and _combat._cible == null, "retirée du jeu : le combat l'a oubliée")
+	_ciblage.choisir(_ennemi)
+	_auto()._attente = 0.0
+	var pv := _pv()
+	await _images(330)
+	var fleche: int = joueur.personnage.degats_au_niveau(50) + _combat.bonus_degats
+	_verifier(pv - _pv() == 3 * fleche, "la suivante reçoit 3 flèches en 5,5 s : %d dégâts" % (pv - _pv()))
+
+	# Même défaut pendant une incantation : la boule partait tout droit.
+	await _a_vue(8.0)
+	_auto()._attente = 30.0
+	var seconde := await _renfort(6.0)
+	_ciblage.choisir(seconde)
+	_verifier(_combat.lancer("boule_de_feu") and _combat.incante(), "une boule de feu s'incante")
+	await _images(20)
+	seconde.free()
+	var parties := [0]
+	var noter := func(_capacite: Dictionary) -> void: parties[0] += 1
+	_combat.capacite_lancee.connect(noter)
+	await _images(120)
+	_combat.capacite_lancee.disconnect(noter)
+	_verifier(parties[0] == 0 and not _combat.incante(), "cible retirée : l'incantation s'arrête, rien ne part")
+	joueur.desequiper("arme")
+
+
+# Un ennemi de plus, immobile, à [param ecart] devant le héros.
+func _renfort(ecart: float) -> Node3D:
+	var e: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	e.id_pnj = "squelette_guerrier"
+	_scene.add_child(e)
+	e.set_physics_process(false)
+	_poser(e, _joueur.global_position + _joueur.devant() * ecart)
+	await _images(3)
+	return e
 
 
 # Remet à neuf, pose l'ennemi à [param ecart] devant (négatif : derrière) et le vise.
