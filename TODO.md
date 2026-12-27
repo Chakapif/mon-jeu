@@ -32,7 +32,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles (#208) : la montée est-elle tranquille ?
 
-<!-- todo-210 -->
+- [ ] Carte d'essai : `2` lève le bouclier 2 s (10 de mana, recharge 5 s) ; le mur de feu passe à travers (#210)
 
 <!-- todo-206 -->
 
