@@ -35,6 +35,14 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Coffres, arme légendaire, lingot et piles de potions (#9, #12)
 - [ ] Musique de combat (#64)
 
+### Plus tard
+
+- [ ] Dragon volant : rendre ses mouvements plus naturels (`scripts/dragon.gd`)
+  - le corps monte et descend avec les battements
+  - des virages plus penchés, sur un trajet moins régulier que le cercle parfait actuel
+  - le cou et la queue suivent le virage avec un léger retard
+  - le rythme des ailes change selon la montée ou la descente
+
 ## Jeu
 
 - [ ] Écran de crédits : les auteurs des icônes doivent être cités dans le jeu distribué
