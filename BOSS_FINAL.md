@@ -53,14 +53,14 @@ L'ordre est fixe, puisque chaque élément ouvre le suivant. Les bonus s'ajouten
 ### Le temps : 3 minutes par passage
 Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'est le temps qu'on a pour battre le miniboss et revenir. S'il arrive au bout :
 
-- il **détruit au hasard un des éléments posés** et **regagne 20 % de vie** ;
+- il **détruit au hasard un des éléments posés** et **regagne 20 % de vie**, puis **remet sa barrière tout de suite** ;
 - il faut retourner chercher l'élément perdu et refaire **tout** le combat de son miniboss, avec un nouveau chrono de 3 minutes ;
 - si aucun élément n'est posé, la plateforme explose et on meurt. Le Griffon, le premier, se joue donc sans filet.
 
 **Aucun compteur de vies à l'écran** : les éléments posés se voient dans le décor du Néant.
 
 💡 Les détails d'un échec :
-- Avec ses 20 % rendus, le Sorcier revient juste à la barrière d'avant, donc il la relève tout de suite. Exemple : le temps s'écoule chez le Phénix (barrière à 40 %), et l'eau est détruite. Le Sorcier remonte à 60 % et lève sa barrière. On refait le Kraken, on combat le Sorcier de 60 à 40 %, puis on retourne chez le Phénix.
+- Avec ses 20 % rendus, le Sorcier revient juste à la barrière d'avant. Exemple : le temps s'écoule chez le Phénix (barrière à 40 %), et l'eau est détruite. Le Sorcier remonte à 60 % et lève sa barrière. On refait le Kraken, on combat le Sorcier de 60 à 40 %, puis on retourne chez le Phénix.
 - Le miniboss qu'on était en train de combattre reprend toute sa vie.
 - L'élément perdu emporte son bonus et son esprit, mais son fantôme quitte aussi le Sorcier.
 - Le nombre d'échecs n'est pas limité par un compteur : le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)), et après deux ou trois échecs il n'en reste presque plus.
@@ -106,6 +106,8 @@ Un esprit rattrape le joueur après une erreur. Ce n'est pas un garde-fou, il y 
 |---|---|---|
 | **Mineure** | l'esprit concerné est **déjà acquis** | 15 % de vie, et de quoi se rattraper par l'adresse (souvent 2 s étourdi, puis un dash) |
 | **Majeure** | c'est l'esprit **du lieu**, pas encore acquis | 25 % de vie et 5 secondes perdues |
+
+**Pas assez de vie pour payer : on meurt.** Avec moins de 25 % de vie pour une majeure, ou moins de 15 % pour une mineure, l'esprit ne sauve pas. La règle est la même sur les cinq plateformes et dans le Néant.
 
 Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre chez l'Élémentaire.
 
@@ -331,7 +333,7 @@ Les réponses et les choix faits en route se notent dans l'issue [#297](https://
 2. Mourir après 20 minutes de combat et tout perdre, sauf le coffre : on garde ?
 3. 3 minutes par passage, un élément détruit et 20 % rendus au Sorcier : trop dur, trop doux ?
 4. L'examen des 80 % avec une arme épique : trop exigeant ?
-5. Avec moins de 25 % de vie, un esprit peut-il encore nous sauver ? 💡 Non : l'erreur tue, et il prévient avant.
+5. Avec moins de vie que le prix de la punition, l'esprit ne sauve pas : on meurt. On garde ? 💡 L'esprit prévient avant.
 6. Le bonus de l'eau : de la vie rendue en frappant, ou de meilleurs soins ?
 7. Comment s'appelle le Sorcier ? Et l'histoire des gardiens et des esprits te convient-elle ?
 8. Comment fabriquer les voix des esprits : une voix de synthèse libre, ou des volontaires ?
