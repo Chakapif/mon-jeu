@@ -388,6 +388,13 @@ func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
 
 
+## Rend un sort inutilisable [param duree] secondes : sa case se vide et le temps y
+## défile, comme une recharge (le sceau du boss final).
+func geler(id: String, duree: float) -> void:
+	_recharges[id] = maxf(recharge_restante(id), duree)
+	_signaler_recharge(id)
+
+
 ## Annule l'action en cours : effet pas encore parti et dash.
 func interrompre() -> void:
 	_annuler_incantation()
