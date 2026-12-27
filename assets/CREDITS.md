@@ -14,4 +14,4 @@
 
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
-wobbleboxx, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
+wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.

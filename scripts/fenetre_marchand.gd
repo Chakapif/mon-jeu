@@ -21,6 +21,7 @@ var place: Label
 var message: Label
 var liste_stock: VBoxContainer
 var grille_sac: GridContainer  # grille_sac.gd
+var liste_rachat: VBoxContainer
 var bouton_fermer: Button
 
 var _pnj: Node3D
@@ -49,6 +50,11 @@ func ouvrir(pnj: Node3D) -> void:
 	message.text = ""
 	_ordre_sac.clear()
 	_cases.clear()
+	# La colonne « Rachat » demande une fenêtre plus large.
+	var rachat := Catalogue.systeme_actif("rachat_marchand")
+	liste_rachat.get_parent().get_parent().visible = rachat
+	panneau.offset_left = -540.0 if rachat else -390.0
+	panneau.offset_right = -panneau.offset_left
 	panneau.visible = true
 	_rafraichir()
 
@@ -81,6 +87,13 @@ func _vendre(cle: String) -> void:
 	_conclure(_joueur().marchand.vendre(cle, _joueur().inventaire), "Vendu : %s" % _nom(cle))
 
 
+# Le second clic d'un double clic tomberait sur la vente qui a pris la place.
+func _reprendre(cle: String, rang: int) -> void:
+	if liste_rachat.get_child(rang).get_meta("double", false):
+		return
+	_conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle))
+
+
 func _conclure(refus: String, reussite: String) -> void:
 	message.text = refus if refus != "" else reussite
 	if refus == "":
@@ -98,7 +111,18 @@ func _rafraichir() -> void:
 	_vider(liste_stock)
 	for cle in donnees.marchand.stock:
 		_ligne(liste_stock, cle, donnees.marchand.stock[cle], Marchand.prix_achat(cle), _acheter)
+	_vider(liste_rachat)
+	var rang := 0
+	for vente in donnees.marchand.rachats:
+		var bouton := _ligne(liste_rachat, vente["cle"], vente["quantite"], vente["prix"], _reprendre.bind(rang))
+		bouton.gui_input.connect(_noter_double_clic.bind(bouton))
+		rang += 1
 	grille_sac.afficher(_objets_du_sac(donnees.inventaire.vers_dictionnaire()), cases)
+
+
+func _noter_double_clic(evenement: InputEvent, bouton: Button) -> void:
+	if evenement is InputEventMouseButton and evenement.pressed:
+		bouton.set_meta("double", evenement.double_click)
 
 
 # Une entrée par case ; {} pour la place laissée par ce qui vient d'être vendu.
@@ -127,7 +151,7 @@ func _objets_du_sac(sac: Dictionary) -> Array:
 	return objets
 
 
-func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action: Callable) -> void:
+func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action: Callable) -> Button:
 	var objet := Catalogue.obtenir_objet(cle)
 	var bouton := Button.new()
 	bouton.set_meta("cle", cle)
@@ -147,6 +171,7 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 		objet.get("degats", 0), objet.get("armure", 0), objet.get("description", "")]
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)
+	return bouton
 
 
 ## "Épée (Rare)" ; la rareté commune ne se dit pas.
@@ -174,6 +199,8 @@ func _joueur() -> Node:
 func _construire() -> void:
 	panneau = PanelContainer.new()
 	add_child(panneau)
+	# La molette reste dans la boutique : elle ne zoome pas la caméra derrière.
+	panneau.mouse_force_pass_scroll_events = false
 	# Centré, à taille fixe : les longues listes défilent.
 	for cote in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		panneau.set_anchor(cote, 0.5)
@@ -216,6 +243,7 @@ func _construire() -> void:
 	grille_sac = GrilleSac.new()
 	grille_sac.utilise.connect(_vendre)
 	_colonne(colonnes, "Vendre (clic droit sur une case)").add_child(grille_sac)
+	liste_rachat = _colonne(colonnes, "Rachat")
 	message = Label.new()
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenu.add_child(message)
