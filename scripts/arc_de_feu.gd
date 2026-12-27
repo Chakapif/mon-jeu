@@ -66,7 +66,15 @@ void fragment() {
 }
 """
 
+const Calques := preload("res://scripts/calques.gd")
+const HAUTEUR_BARRAGE := 10.0
+
 static var _codes := {}
+
+## Vrai : on ne traverse pas la bande allumée (calque Calques.FEU).
+var bloquant := false
+var _formes: Array[CollisionShape3D] = []
+var _rang_des_formes := PackedInt32Array()   # point qui allume chaque forme
 
 ## Heure (celle de l'appelant) où tout s'éteint.
 var fin := AUCUNE_FIN
@@ -156,6 +164,8 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 		if fumee[i] == 1 and i % 3 == 0:
 			fumees.append([Transform3D(Basis(), points[i] + Vector3.UP * hasard.randf_range(8.0, 13.0)),
 					Color(hasard.randf(), heures[i] + 0.5, 0)])
+	if bloquant:
+		_barrer(coupures)
 	_nuee(flammes, Vector2(3.5, 4.5), Color(1.0, 0.85, 0.2), Color(0.9, 0.1, 0.0), 0.9)
 	_nuee(fumees, Vector2(6.0, 6.0), Color(0.18, 0.14, 0.12), Color(0.1, 0.1, 0.1), 0.3)
 
@@ -165,6 +175,8 @@ func retirer() -> void:
 		noeud.queue_free()
 	_noeuds.clear()
 	_matieres.clear()
+	_formes.clear()
+	_rang_des_formes = PackedInt32Array()
 	points = PackedVector3Array()
 	heures = PackedFloat32Array()
 	_bords = PackedVector3Array()
@@ -187,6 +199,8 @@ func actif(temps: float) -> bool:
 func avancer(temps: float) -> void:
 	if libre():
 		return
+	for k in _formes.size():
+		_formes[k].disabled = temps < heures[_rang_des_formes[k]] or temps >= fin
 	var force := clampf(1.0 - (temps - fin) / _fondu, 0.0, 1.0)
 	for matiere in _matieres:
 		matiere.set_shader_parameter("temps", temps)
@@ -246,6 +260,31 @@ func menace(point: Vector3, temps: float, marge: float) -> bool:
 		if Vector2(point.x - points[i].x, point.z - points[i].z).length() <= demis[i] + marge:
 			return true
 	return false
+
+
+# Une boîte d'un point au suivant, éteinte tant que le feu n'y est pas.
+func _barrer(coupures: Dictionary) -> void:
+	var corps := StaticBody3D.new()
+	corps.collision_layer = Calques.FEU
+	corps.collision_mask = 0
+	for i in range(1, points.size()):
+		if coupures.has(i):
+			continue
+		var a := points[i - 1]
+		var b := points[i]
+		var forme := CollisionShape3D.new()
+		var boite := BoxShape3D.new()
+		var plat := Vector2(b.x - a.x, b.z - a.z).length()
+		boite.size = Vector3(1.0, HAUTEUR_BARRAGE + absf(b.y - a.y), plat + 1.0)
+		forme.shape = boite
+		forme.position = (a + b) / 2.0 + Vector3.UP * (HAUTEUR_BARRAGE / 2.0 - 2.0)
+		forme.rotation.y = atan2(b.x - a.x, b.z - a.z)
+		forme.disabled = true
+		corps.add_child(forme)
+		_formes.append(forme)
+		_rang_des_formes.append(i)
+	add_child(corps)
+	_noeuds.append(corps)
 
 
 func _matiere(source: String) -> ShaderMaterial:
