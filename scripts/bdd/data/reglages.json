@@ -25,6 +25,7 @@
 	"auto_attaque_intervalle_distance_s": 2.0,
 	"ciblage_tab_libre_m": 0.0,
 	"kill_rayon_m": 0.0,
+	"combat_fini_apres_s": 5.0,
 	"mort_au_sol_s": 1.5,
 	"mort_repos_s": 0.4,
 	"mort_chute_max_s": 2.5,

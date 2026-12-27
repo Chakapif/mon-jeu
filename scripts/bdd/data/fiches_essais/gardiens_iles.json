@@ -5,6 +5,7 @@
 	"ou": "Sur les îles volantes.",
 	"lieu": null,
 	"comment": "Monter l'escalier des îles et avancer d'île en île.",
+	"trace": "gardien_\\w+#",
 	"reglages": [
 		{
 			"nom": "Arrivée du monstre (s)",
