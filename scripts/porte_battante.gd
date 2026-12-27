@@ -8,6 +8,7 @@ extends StaticBody3D
 ## Fermée, elle arrête tout le monde et la caméra ; ouverte, elle ne gêne pas.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const MODELE := preload("res://assets/kaykit/dungeon/Assets/gltf/wall_doorway.glb")
 
 ## Largeur et hauteur de l'ouverture (m).
@@ -78,16 +79,21 @@ func _joueur() -> Node3D:
 
 func a_portee() -> bool:
 	var joueur := _joueur()
-	if joueur == null:
+	if joueur == null or not get_node("/root/Joueur").personnage.est_vivant():
 		return false
 	var ici := to_local(joueur.global_position)
 	return absf(ici.y) < 2.0 and Vector2(ici.x, ici.z).length() <= portee
 
 
-# Avant butin_joueur.gd (_unhandled_input) : près d'une porte, F est pour elle.
+# F sert aussi à fouiller et à ramasser : l'ordre est celui de touche_fouiller.gd.
+func _shortcut_input(evenement: InputEvent) -> void:
+	if evenement.is_action_pressed("fouiller") and a_portee():
+		basculer()
+
+
 func _unhandled_key_input(evenement: InputEvent) -> void:
-	if evenement.is_action_pressed("fouiller") and a_portee() and basculer():
-		get_viewport().set_input_as_handled()
+	if evenement.is_action_pressed("fouiller") and a_portee():
+		ToucheFouiller.absorber(self)
 
 
 ## Ouvre ou referme. Faux si elle bouge encore, ou si le héros est sur le seuil.
@@ -98,6 +104,9 @@ func basculer() -> bool:
 		return false
 	ouverte = not ouverte
 	_forme.disabled = true
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("porte_ouvre" if ouverte else "porte_ferme", global_position)
 	_mouvement = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for battant in _battants:
 		_mouvement.tween_property(battant, "rotation:y", _angle(battant), duree)
