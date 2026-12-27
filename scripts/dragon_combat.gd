@@ -626,6 +626,8 @@ func _s_ecraser() -> void:
 	var argent: Array = gains["argent"]
 	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
 	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
+	get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
+		Butin.texte_monnaie(montant), cible.personnage.obtenir_nom()])
 	var messages := get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [cible.personnage.obtenir_nom(),

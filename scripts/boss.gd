@@ -902,6 +902,8 @@ func _recompenser() -> void:
 	var argent: Array = reglages["butin"]["argent"]
 	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
 	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
+	get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
+		Butin.texte_monnaie(montant), personnage.obtenir_nom()])
 	var messages := get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [personnage.obtenir_nom(),

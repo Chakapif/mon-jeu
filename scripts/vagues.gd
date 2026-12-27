@@ -184,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	if _a_creer.is_empty() and _vivants.is_empty() and _retenues.is_empty():
 		var finie := numero
 		get_node("/root/Joueur").personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
+		get_node("/root/Debug").noter("vagues", "vague %d finie" % finie)
 		vague_finie.emit(finie)
 		if numero != finie:  # un abonné a arrêté ou relancé
 			return
