@@ -67,6 +67,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
 - [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
+- [ ] Carte d'essai : boss final, ossature avec des mannequins (système `boss_final`, éteint) : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#297)
 
 ## Carte de jeu (Chakapif)
 

@@ -51,6 +51,8 @@ func _ready() -> void:
 		add_child(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
+	if Catalogue.systeme_actif("boss_final"):
+		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()
