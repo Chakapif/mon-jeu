@@ -1,0 +1,25 @@
+{
+	"id": "butin_a_niveau",
+	"nom": "Butin à ton niveau",
+	"description": "Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.",
+	"ou": "Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.",
+	"lieu": null,
+	"comment": "Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.",
+	"reglages": [
+		{"nom": "Force ajoutée par niveau (0,1 : 10 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "gain_par_niveau_objet"},
+		{"nom": "Dégâts de la hache", "fichier": "scripts/bdd/data/objets.json", "cle": "hache.degats"},
+		{"nom": "Dégâts de la dague", "fichier": "scripts/bdd/data/objets.json", "cle": "dague.degats"},
+		{"nom": "Dégâts du bâton", "fichier": "scripts/bdd/data/objets.json", "cle": "baton.degats"},
+		{"nom": "Dégâts de l'arc", "fichier": "scripts/bdd/data/objets.json", "cle": "arc.degats"},
+		{"nom": "Dégâts de l'arbalète", "fichier": "scripts/bdd/data/objets.json", "cle": "arbalete.degats"},
+		{"nom": "Armure du bouclier rond", "fichier": "scripts/bdd/data/objets.json", "cle": "bouclier_rond.armure"},
+		{"nom": "Ce que laisse un squelette (poids de chaque sorte)", "fichier": "scripts/bdd/data/butin.json", "cle": "categories"},
+		{"nom": "Armes trouvées (poids de chacune)", "fichier": "scripts/bdd/data/butin.json", "cle": "armes"},
+		{"nom": "Armures et boucliers trouvés (poids de chacun)", "fichier": "scripts/bdd/data/butin.json", "cle": "armures"}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Mettre \"butin_a_niveau\": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.",
+	"noeud": "",
+	"systeme": "butin_a_niveau"
+}
