@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	var pas := clampf(vitesse * delta + suivi, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
-		global_position, arrivee, masque, [tireur] + _traverses)
+		global_position, arrivee, _masque_en_vol(), [tireur] + _traverses)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
 		if is_instance_valid(cible) and touche.collider != cible \
@@ -101,6 +101,14 @@ func _physics_process(delta: float) -> void:
 	if parcouru >= limite:
 		journaliser(get_tree(), sort, cible, [])
 		queue_free()
+
+
+# Dragon toujours ciblable en vol (carte d'essai) : le sort le suit jusqu'au bout,
+# à travers le décor. La vue a été vérifiée au lancement, et il a bougé depuis.
+func _masque_en_vol() -> int:
+	if is_instance_valid(cible) and cible.has_method("suivi_en_vol") and cible.suivi_en_vol():
+		return masque & ~Calques.OBSTACLES
+	return masque
 
 
 func _frapper(touche: Node, point: Vector3) -> void:

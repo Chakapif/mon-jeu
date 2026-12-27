@@ -39,6 +39,12 @@ func _aller(scene: String) -> Node:
 	return current_scene
 
 
+# Les enfants de la carte, sans les nœuds nommés par le moteur.
+func _noms_des_noeuds(carte: Node) -> Array:
+	return carte.get_children().map(func(n) -> String: return String(n.name)).filter(
+		func(nom: String) -> bool: return not nom.begins_with("@"))
+
+
 func _echap() -> void:
 	for presse in [true, false]:
 		var evenement := InputEventKey.new()
@@ -99,8 +105,9 @@ func _lancer() -> void:
 	var essai := current_scene
 	_verifier(essai.carte == "essai" and essai.has_node("Essais") and essai.has_node("Player")
 		and essai.has_node("Terrain"), "la carte d'essai hérite du monde et ajoute Essais")
-	_verifier(essai.has_node("Essais/DragonVolant"), "le dragon volant y est posé")
+	var noeuds_essai := _noms_des_noeuds(essai)
 	_verifier(essai.get_node("MenuPause/NomCarte").text == "Carte d'essai", "nom de la carte écrit")
+	var essai_pose := essai.get_node("Essais").get_children().map(func(n) -> String: return String(n.name))
 	joueur.inventaire.gagner_pieces(500)
 	personnage.gagner_niveaux(3)
 	joueur.quetes.accepter(Catalogue.lister_quetes()[0]["id"])
@@ -138,7 +145,11 @@ func _lancer() -> void:
 
 	var jeu := await _aller(Cartes.CARTES["jeu"]["scene"])
 	_verifier(jeu.carte == "jeu" and not jeu.has_node("Essais"), "la carte de jeu n'a pas d'essais")
-	_verifier(jeu.find_child("DragonVolant", true, false) == null, "ni de dragon")
+	# La règle, pas le contenu du moment : le jeu est inclus dans l'essai.
+	var absents := _noms_des_noeuds(jeu).filter(func(nom) -> bool: return nom not in noeuds_essai)
+	_verifier(absents.is_empty(), "tout ce qui est sur la carte de jeu est sur la carte d'essai %s" % [absents])
+	var doubles := _noms_des_noeuds(jeu).filter(func(nom) -> bool: return essai_pose.has(nom))
+	_verifier(doubles.is_empty(), "aucun essai en double sur la carte de jeu %s" % [doubles])
 	_verifier(joueur.inventaire.pieces == 0 and personnage.obtenir_niveau() == 1,
 		"ni pièces ni niveaux de l'essai")
 	joueur.inventaire.gagner_pieces(7)

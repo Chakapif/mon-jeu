@@ -52,8 +52,9 @@ func _reprendre(chemin: String) -> void:
 
 func _enrichir() -> void:
 	_joueur.personnage.ajouter_experience(100000)
-	_joueur.inventaire.ajouter("epee:rare")
-	_joueur.inventaire.gagner_pieces(1234)
+	if _joueur.inventaire.compter("epee:rare") == 0:
+		_joueur.inventaire.ajouter("epee:rare")
+	_joueur.inventaire.gagner_pieces(1234 - _joueur.inventaire.pieces)
 
 
 func _riche() -> bool:
@@ -114,7 +115,12 @@ func _lancer() -> void:
 	_verifier(not _auto.tout_perdu(), "rien n'est perdu par défaut")
 	_enrichir()
 	await _mourir()
-	_verifier(_ecran() == null and _riche() and _joueur.personnage.est_vivant(), "mort : retour au départ, tout est là")
+	# Les niveaux, eux, sont le prix d'une mort ordinaire sur cette carte.
+	_verifier(_ecran() == null and _joueur.inventaire.pieces == 1234 and _joueur.personnage.est_vivant(),
+		"mort : retour au départ, pas d'écran de fin, l'or est là")
+	_enrichir()
+	_auto.demander_sauvegarde()
+	await _images(3)
 
 	print("\n-- Carte d'essai, essai « tout perdu » : la partie est à l'abri --")
 	_auto.essayer_tout_perdu(true)

@@ -99,7 +99,7 @@ func _distance(corps: Node3D) -> float:
 
 # Les corps qui portent encore quelque chose.
 func _corps_marques() -> Array:
-	return get_tree().get_nodes_in_group("ennemis").filter(
+	return (get_tree().get_nodes_in_group("ennemis") + get_tree().get_nodes_in_group("coffres")).filter(
 		func(e: Node) -> bool: return e.has_method("est_vivant") and not e.est_vivant() and not e.butin.is_empty())
 
 
@@ -176,9 +176,10 @@ func fouiller(corps: Node3D) -> bool:
 	var cle := Butin.cle(trouve["id"], trouve["rarete"])
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
-	if trouve["id"] == Butin.MONNAIE:
+	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
 		_donnees.inventaire.gagner_pieces(quantite)
-		message("+ " + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
+		var quoi := "Lingot d'or : + " if trouve["id"] == Butin.LINGOT else "+ "
+		message(quoi + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
 	else:
 		if not _donnees.inventaire.ramasser(cle, quantite):
 			message("Sac plein : %s reste sur le corps" % objet["nom"], Color(1.0, 0.5, 0.4))

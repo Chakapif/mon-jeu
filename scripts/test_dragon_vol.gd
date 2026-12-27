@@ -22,7 +22,10 @@ func _lancer() -> void:
 	var dragon: Path3D = monde.find_child("DragonVolant", true, false)
 	_verifier(dragon != null, "le dragon est sur la carte d'essai")
 	await _secondes(1.0)
-	var suiveur: PathFollow3D = dragon.get_child(0)
+	# Hors évènement, la carte d'essai le garde en coulisses : on le fait entrer.
+	dragon.process_mode = Node.PROCESS_MODE_INHERIT
+	dragon.remove_from_group("en_coulisses")
+	var suiveur: PathFollow3D = dragon.find_children("*", "PathFollow3D", false, false)[0]
 	var lecteur: AnimationPlayer = dragon.find_children("*", "AnimationPlayer", true, false)[0]
 	var avancee := suiveur.progress_ratio
 	var aile := lecteur.current_animation_position
@@ -68,7 +71,7 @@ func _ailes(dragon: Path3D, lecteur: AnimationPlayer) -> void:
 	for i in os.get_bone_count():
 		if absf(os.get_bone_global_rest(i).origin.x) > absf(os.get_bone_global_rest(bout).origin.x):
 			bout = i
-	var suiveur: Node3D = dragon.get_child(0)
+	var suiveur: Node3D = dragon.find_children("*", "PathFollow3D", false, false)[0]
 	var vitesses := PackedFloat32Array()
 	var clips := {}
 	var avant := Vector3.INF

@@ -79,6 +79,7 @@ const FORME_JOUEUR := {
 	"inventaire": {"*": TYPE_FLOAT},
 	"pieces": TYPE_FLOAT,
 	"vague": TYPE_FLOAT,
+	"barre_objets": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
@@ -224,7 +225,11 @@ func recommencer() -> void:
 	_noter_au_carnet("manches", suivante)
 	_corps = null
 	manche_commencee.emit(suivante)
+	# La liste de rachat survit à la partie perdue (choix provisoire).
+	var marchand: Marchand = get_node("/root/Joueur").marchand
+	var rachats := marchand.rachats.duplicate(true)
 	_recharger()
+	marchand.rachats = rachats
 
 
 func _recharger() -> void:
