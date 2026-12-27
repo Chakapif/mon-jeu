@@ -101,12 +101,19 @@ func _porter() -> void:
 		return
 	var tir := _tir()
 	if not tir.is_empty():
-		# Aucune capacité en cours ici (voir _empeche) : la flèche part par le
-		# même chemin que les tirs, avec le niveau et le bonus d'arme.
+		# La flèche part par le même chemin que les tirs, avec le niveau et le
+		# bonus d'arme. Une capacité lancée entre le geste et l'impact attend son
+		# propre effet : ce qu'elle a préparé est rendu tel quel.
+		var en_cours: Dictionary = _combat._en_cours
+		var visee: Node3D = _combat._cible
+		var designee: bool = _combat._cible_designee
 		_combat._en_cours = tir
 		_combat._cible = _cible
 		_combat._cible_designee = true
 		_combat._tirer()
+		_combat._en_cours = en_cours
+		_combat._cible = visee if is_instance_valid(visee) else null
+		_combat._cible_designee = designee
 		return
 	var degats: int = get_node("/root/Joueur").personnage.degats_au_niveau(
 		int(Catalogue.reglage("auto_attaque_degats"))) + _combat.bonus_degats
