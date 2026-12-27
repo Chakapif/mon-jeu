@@ -2,13 +2,14 @@ extends SceneTree
 ## La plateforme de la terre : le Ver géant, joué par le vrai héros.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
 ## Une partie seulement : ajouter « -- sol », « dos », « ventre », « fantome »,
-## « passif » ou « combat ». Code de sortie 1 si un test échoue.
+## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
 
 const SCENE := "res://scenes/boss_final/terre/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/terre/fantome.tscn"
 const PhaseSol := preload("res://scripts/boss_final/terre/phase_sol.gd")
 const PhaseVentre := preload("res://scripts/boss_final/terre/phase_ventre.gd")
 const Butin := preload("res://scripts/butin.gd")
+const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const IMAGE := 1.0 / 60.0
 const LIEU := Vector3(0.0, 600.0, 0.0)
 const ACQUIS := ["air", "eau", "feu"]
@@ -35,7 +36,8 @@ func _lancer() -> void:
 	seed(_graine())
 	var choix := OS.get_cmdline_user_args()
 	var parties := {"sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre,
-		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat}
+		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
+		"branchement": _tester_le_branchement}
 	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
 	for nom: String in parties:
 		if tout or nom in choix:
@@ -240,7 +242,10 @@ func _tester_le_sol() -> void:
 
 	# Bouger pendant l'écoute, puis s'écarter au dash.
 	await _jusqu_a(E.ECOUTE)
-	_plateforme.poser(_joueur, LIEU)  # loin des colonnes
+	# Loin des colonnes, et de l'autre côté du Ver.
+	var loin: Vector3 = LIEU - _plateforme.ver.global_position
+	loin.y = 0.0
+	_plateforme.poser(_joueur, LIEU + (loin.normalized() if loin.length() > 0.1 else Vector3.RIGHT) * 4.0)
 	_punitions.clear()
 	entendus.clear()
 	jaillis.clear()
@@ -628,9 +633,19 @@ func _tester_le_ventre() -> void:
 	_verifier(vaincu == [true], "le Ver est mort, une seule fois")
 	_verifier(_joueur.global_position.y > LIEU.y - 0.5, "le héros est recraché sur l'île")
 	await _images(70)
-	await _attendre(func() -> bool: return not touche.is_empty(), 6.0, func() -> void: _courir_vers(LIEU))
-	_verifier(touche == ["terre"], "l'autel se touche (%s)" % [touche])
+	await _attendre(func() -> bool: return _joueur.global_position.distance_to(LIEU) < 3.0, 6.0, _courir_vers.bind(LIEU))
 	_lacher()
+	_appuyer_sur_f()
+	await _attendre(func() -> bool: return not touche.is_empty(), 2.0)
+	_verifier(touche == ["terre"], "F devant l'autel : l'élément est pris (%s)" % [touche])
+
+
+# La vraie touche : autel.gd écoute le clavier, pas les actions fabriquées.
+func _appuyer_sur_f() -> void:
+	for enfoncee: bool in [true, false]:
+		var f: InputEventKey = InputMap.action_get_events("fouiller")[0].duplicate()
+		f.pressed = enfoncee
+		Input.parse_input_event(f)
 
 
 func _grimper() -> void:
@@ -762,3 +777,47 @@ func _bien_jouer() -> void:
 		_bien_jouer_le_dos()
 	else:
 		_bien_jouer_le_ventre()
+
+
+# --- Dans le vrai combat final --------------------------------------------------------------------------
+
+# L'ossature crée la plateforme, y pose le héros, et reprend la main à l'autel.
+func _tester_le_branchement() -> void:
+	Catalogue.forcer_systeme("boss_final", true)
+	await _monter(0, false)
+	current_scene = _monde
+	var sol := PhaseSol.boite(Vector3(60.0, 1.0, 60.0))
+	sol.position.y = -0.5
+	_monde.add_child(sol)
+	var boss := CombatFinal.new()
+	_monde.add_child(boss)
+	await _images(20)
+	for abandon: bool in [true, false]:
+		boss.aller_a_la_plateforme("terre")
+		await _images(5)
+		_plateforme = boss.plateforme
+		_verifier(_plateforme != null and _plateforme.scene_file_path == SCENE and _plateforme.en_cours,
+			"le combat final ouvre la plateforme du Ver")
+		if _plateforme == null:
+			return
+		_verifier(_joueur.global_position.distance_to(_plateforme.global_position) < 20.0 \
+			and _plateforme.acquis == ACQUIS, "le héros y est, avec %s" % [_plateforme.acquis])
+		if abandon:
+			await _images(200)
+			_plateforme.renvoyer()
+			_verifier(_joueur.collision_mask == 7 and _joueur.is_physics_processing(), "temps écoulé : le héros est rendu intact")
+			continue
+		for rang in 3:
+			await _attendre(func() -> bool: return _plateforme.rang == rang and not _plateforme._change, 5.0, _soigner)
+			await _images(30)
+			_plateforme.phase.finie.emit()
+		await _attendre(func() -> bool: return _plateforme.has_node("Autel") and _plateforme.get_node("Autel").ouvert,
+			8.0, _soigner)
+		await _attendre(func() -> bool: return _joueur.global_position.distance_to(_plateforme.global_position) < 3.0, 6.0,
+			func() -> void: _courir_vers(_plateforme.global_position))
+		_lacher()
+		_appuyer_sur_f()
+		await _attendre(func() -> bool: return "terre" in boss.regles.poses, 30.0, _soigner)
+		_verifier("terre" in boss.regles.poses, "l'autel touché : la terre est posée dans le Néant (%s)" % [boss.regles.poses])
+		_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, 0.1), "et le héros est rendu intact")
+	Catalogue.forcer_systeme("boss_final", false)

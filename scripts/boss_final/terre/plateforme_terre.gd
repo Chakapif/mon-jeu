@@ -20,6 +20,7 @@ extends PlateformeElement
 signal phase_commencee(rang: int)
 signal autel_ouvert
 
+const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Cible := preload("res://scripts/boss_final/terre/cible_ver.gd")
 const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
@@ -181,38 +182,15 @@ func _recracher() -> void:
 
 
 func _ouvrir_l_autel() -> void:
-	var autel := Area3D.new()
+	var autel := Autel.new()
 	autel.name = "Autel"
-	autel.collision_layer = 0
-	autel.collision_mask = 1  # le héros est sur le calque du décor
-	var forme := CylinderShape3D.new()
-	forme.radius = float(reglages["fin"]["autel_rayon"])
-	forme.height = 3.0
-	var collision := CollisionShape3D.new()
-	collision.shape = forme
-	collision.position.y = 1.5
-	autel.add_child(collision)
-	var socle := CylinderMesh.new()
-	socle.top_radius = 1.0
-	socle.bottom_radius = 1.4
-	socle.height = 1.0
-	socle.radial_segments = 6
-	var pierre := Formes.maille(socle, Formes.matiere(Formes.couleur("pierre")))
-	pierre.position.y = 0.5
-	autel.add_child(pierre)
-	var gemme := PrismMesh.new()
-	gemme.size = Vector3(0.8, 1.2, 0.8)
-	var coeur := Formes.maille(gemme, Formes.matiere(Color("c98a3c"), 1.8))
-	coeur.position.y = 1.9
-	autel.add_child(coeur)
+	autel.couleur = Formes.couleur("autel")
+	autel.touche.connect(func(_joueur: Node3D) -> void: autel_touche.emit(element))
 	add_child(autel)
-	autel.body_entered.connect(func(corps: Node3D) -> void:
-		if corps in joueurs and en_cours:
-			autel.set_deferred("monitoring", false)
-			autel_touche.emit(element))
-	var sortie := autel.create_tween()
 	autel.position.y = -3.0
+	var sortie := autel.create_tween()
 	sortie.tween_property(autel, "position:y", 0.0, 1.0).set_ease(Tween.EASE_OUT)
+	sortie.tween_callback(autel.ouvrir)
 	son("pierre", global_position)
 	autel_ouvert.emit()
 
