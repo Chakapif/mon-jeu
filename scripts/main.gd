@@ -13,6 +13,7 @@ const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
+const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -40,6 +41,8 @@ func _ready() -> void:
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("coffres"):
 		add_child(SCENE_COFFRES.instantiate())
+	if Catalogue.reglage("obstacles_visibles") > 0.0:
+		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
