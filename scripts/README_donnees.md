@@ -523,9 +523,9 @@ allumé sur la seule carte d’essai (`data/essai/systemes.json`).
 
 ## Longue-vue de MJ (`longue_vue.gd`, `vol_mj.gd`, `longue_vue.json`, système `longue_vue`)
 
-Un objet de type `outil` à l'emplacement `arme`, donné à l'ouverture de la carte
-(`fournis` dans `butin.json`), même sac plein. Il ne se vend pas, reste après la
-mort et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
+Un objet de type `outil` à l'emplacement `arme`, donné une fois par partie
+(`fournis` dans `butin.json`), donc aussi à la partie neuve qui suit une mort. Il ne
+se vend pas et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
 
 `joueur.gd` retient l'arme qu'il remplace (`personnage.arme_rangee`, sauvegardée) :
 `reprendre_l_arme()` la remet en main. `personnage.arme_de_combat()` est l'arme qui

@@ -10,6 +10,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Calques := preload("res://scripts/calques.gd")
 const OBJET := "longue_vue"
 const CHEMIN := "user://test_longue_vue.json"
+const CARNET := "user://test_longue_vue_manches.cfg"  # la mort y compte les manches
 ## Un endroit dégagé, hors du château, avec des arbres et des collines en vue.
 const ICI := Vector3(0.0, 1.0, 12.0)
 
@@ -36,6 +37,7 @@ func _verifier(condition: bool, intitule: String) -> void:
 
 func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
+	root.get_node("Sauvegarde").chemin_carnet = CARNET
 	print("=== Longue-vue de MJ ===")
 	await _ouvrir("jeu")
 	_verifier(_exemplaires() == 0 and _vol == null and _vue == null
@@ -56,7 +58,7 @@ func _lancer() -> void:
 	await _tester_noms()
 	await _tester_retour()
 	await _tester_message()
-	await _tester_sac_plein_et_mort()
+	await _tester_mort_et_sac_plein()
 	await _tester_sauvegarde()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
@@ -70,12 +72,16 @@ func _ouvrir(carte: String) -> void:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"]:
 			break
+	_retrouver_la_carte()
+	await _physique(10)
+
+
+func _retrouver_la_carte() -> void:
 	_carte = current_scene
 	_joueur = _carte.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_vol = _joueur.get_node_or_null("VolMJ")
 	_vue = _carte.get_node_or_null("LongueVue")
-	await _physique(10)
 
 
 func _physique(n: int) -> void:
@@ -873,32 +879,46 @@ func _vecteur(liste: Array) -> Vector3:
 
 # --- Toujours là --------------------------------------------------------------
 
-func _tester_sac_plein_et_mort() -> void:
+func _tester_mort_et_sac_plein() -> void:
 	_verifier(_arme() == OBJET, "témoin : elle est en main")
 	_donnees.inventaire.ajouter("epee:rare")
+	# La mort de la carte d'essai : partie neuve, carte rechargée.
+	var ancienne := _carte
 	_combat.tuer(true)
-	for i in 900:
+	for i in 1800:
 		await physics_frame
-		if _combat.est_vivant() and not _joueur.get_node("RetourAuSpawn").en_cours():
+		if not is_instance_valid(ancienne) and current_scene != null and current_scene.is_node_ready() \
+				and not current_scene.get_node("Player/RetourAuSpawn").en_cours():
 			break
-	_verifier(not _donnees.inventaire.possede("epee:rare"), "témoin : la mort coûte l'équipement")
-	_verifier(_exemplaires() == 1 and _donnees.inventaire.possede(OBJET), "morte en main, elle est dans le sac après")
+	_verifier(not is_instance_valid(ancienne) and not _donnees.inventaire.possede("epee:rare"),
+		"témoin : la mort fait perdre la partie")
+	_retrouver_la_carte()
+	await _physique(10)
 	var neuf := Joueur.new()
-	_verifier(_arme() == neuf.personnage.equipement.obtenir("arme") and not _combat.longue_vue_en_main,
-		"et le joueur a l'arme de départ (%s)" % _arme())
+	var arme_neuve: String = neuf.personnage.equipement.obtenir("arme")
 	neuf.free()
-	_verifier(_donnees.barre_objets[2] == OBJET, "elle garde sa case dans la barre")
-	_combat.tuer(true)
-	for i in 900:
-		await physics_frame
-		if _combat.est_vivant() and not _joueur.get_node("RetourAuSpawn").en_cours():
-			break
-	_verifier(_exemplaires() == 1, "morte dans le sac, elle y reste")
-	# Partie neuve au sac plein : elle y entre quand même.
+	_verifier(_exemplaires() == 1 and _donnees.inventaire.possede(OBJET), "la partie neuve en donne une, dans le sac")
+	_verifier(_arme() == arme_neuve and not _vol.tenue and not _combat.longue_vue_en_main,
+		"et le joueur a l'arme de départ (%s)" % _arme())
+	# La mort qui ne coûte que l'équipement (interrupteur de F1).
+	_donnees.poser_dans_barre(2, OBJET)
+	_utiliser()
+	_donnees.inventaire.ajouter("epee:rare")
+	_verifier(_arme() == OBJET, "témoin : de nouveau en main")
+	_donnees.perdre_l_equipement()
+	_verifier(not _donnees.inventaire.possede("epee:rare") and _donnees.inventaire.compter(OBJET) == 1
+		and _arme() == arme_neuve and _donnees.barre_objets[2] == OBJET,
+		"équipement perdu : elle est dans le sac et garde sa case dans la barre")
+	# Sac plein : comme les autres cadeaux, elle attend une place.
 	_donnees.reinitialiser()
 	_donnees.inventaire.ajouter("epee:rare", int(Catalogue.reglages_butin()["cases_sac"]))
 	await _ouvrir("essai")
-	_verifier(_exemplaires() == 1, "sac plein : elle est donnée quand même")
+	_verifier(_exemplaires() == 0, "sac plein : elle n'entre pas")
+	_donnees.inventaire.retirer("epee:rare", Catalogue.reglages_butin()["fournis"].values().map(
+		func(objets: Array) -> int: return objets.size()).reduce(func(a: int, b: int) -> int: return a + b))
+	await _ouvrir("essai")
+	_verifier(_exemplaires() == 1, "de la place : elle vient au chargement suivant")
+	_verifier(not _donnees.inventaire.peut_recevoir("bouclier_rond"), "témoin : le sac est de nouveau plein")
 	var epees: int = _donnees.inventaire.compter("epee:rare")
 	_donner(_donnees, "epee:rare")
 	_utiliser()
@@ -936,6 +956,6 @@ func _tester_sauvegarde() -> void:
 		"carte rechargée : une seule, toujours en main")
 	_touche(KEY_SPACE)
 	_verifier(_vol.actif(), "et elle fait voler")
-	for fichier in [CHEMIN, CHEMIN + ".precedent"]:
+	for fichier in [CHEMIN, CHEMIN + ".precedent", CARNET]:
 		DirAccess.remove_absolute(fichier)
 	sauvegarde.chemin = ancien
