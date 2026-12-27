@@ -73,6 +73,11 @@ func _ouvrir(chemin: String) -> void:
 	await _images(5)
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
+	# L'arme qui frappe seule a son test (test_coup_automatique) : ici elle
+	# fausserait les comptes.
+	var automatique := _combat.get_node_or_null("CoupAutomatique")
+	if automatique != null:
+		automatique.free()
 	_combat.capacite_refusee.connect(func(_c): _messages.append("refus"))
 	var nav := Navigation.pour(_scene)
 	while not nav.est_prete():
@@ -181,7 +186,7 @@ func _tester_en_main() -> void:
 	_donnees.equiper("arme", "arbalete")
 	await _images(2)
 	_verifier(_os("arme") == "handslot.r", "l'arbalète est en main droite")
-	_verifier(_noms_de_la_barre().slice(0, 3) == ["Tir rapide", "Tir puissant", "Dash"],
+	_verifier(_noms_de_la_barre().slice(0, 3) == ["Tir puissant", "Lever de bouclier", "Dash"],
 		"barre : %s" % [_noms_de_la_barre()])
 	_donnees.inventaire.ajouter("bouclier_rond")
 	_donnees.equiper("bouclier", "bouclier_rond")
@@ -299,9 +304,9 @@ func _tester_changement() -> void:
 	await _secondes(1.0)
 	_donnees.equiper("arme", "epee")
 	await _images(2)
-	_verifier(_noms_de_la_barre().slice(0, 2) == ["Coup rapide", "Coup puissant"], "épée : la mêlée revient")
+	_verifier(_noms_de_la_barre().slice(0, 2) == ["Coup puissant", "Lever de bouclier"], "épée : la mêlée revient")
 	_verifier(not _combat.lancer("coup_puissant") and _combat.recharge_restante("coup_puissant") > 0.0,
-		"la recharge de la case 2 reste")
+		"la recharge de la case 1 reste")
 	await _placer(Vector3(0.0, 0.0, 1.5))
 	_combat.lancer("coup_rapide")
 	await _images(3)
@@ -392,7 +397,7 @@ func _tester_sauvegarde() -> void:
 		"relu : l'arc est en main")
 	_verifier(_donnees.inventaire.compter("arc") == 0 and _donnees.inventaire.compter("arbalete") == 1,
 		"aucune arme donnée en double")
-	_verifier(_noms_de_la_barre()[0] == "Tir rapide", "relu : la barre tire")
+	_verifier(_noms_de_la_barre()[0] == "Tir puissant", "relu : la barre tire")
 	_scene.free()
 	auto.actif = false
 
