@@ -19,7 +19,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
 - [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
 - [ ] Carte d'essai : Cethiel (griffes, étourdissement) ; il contourne le lac et l'escalier des îles : naturel à l'écran ?
-- [ ] Qualité des objets sur le profil et dans le sac : lisible ?
+- [ ] Profil (`C`) : la qualité et les effets de chaque objet, la ligne du total (dégâts, armure) : lisible ? Pareil pour la qualité dans le sac
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
