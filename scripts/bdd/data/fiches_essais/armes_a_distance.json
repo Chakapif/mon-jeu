@@ -1,0 +1,40 @@
+{
+	"id": "armes_a_distance",
+	"nom": "Arc et arbalète",
+	"description": "Avec un arc ou une arbalète en main, les attaques d'arme tirent jusqu'à 40 m.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Équiper l'arme depuis le sac, viser un squelette éloigné.",
+	"reglages": [
+		{
+			"nom": "Portée du tir rapide (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "tir_rapide.portee"
+		},
+		{
+			"nom": "Portée du tir puissant (m)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "tir_puissant.portee"
+		},
+		{
+			"nom": "Dégâts du tir puissant",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "tir_puissant.degats"
+		},
+		{
+			"nom": "Recharge du tir puissant (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "tir_puissant.delai_recharge"
+		},
+		{
+			"nom": "Distance de perte de la cible (m)",
+			"fichier": "scripts/bdd/data/ciblage.json",
+			"cle": "distance_perte_tir"
+		}
+	],
+	"etat": "jouable",
+	"issue": 157,
+	"passer_au_jeu": "Mettre \"armes_a_distance\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "armes_a_distance"
+}
