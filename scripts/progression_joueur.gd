@@ -8,7 +8,8 @@ extends Node
 ##     l'expérience écrits dans son entrée de PNJ, une seule fois ;
 ##   - sa mort compte pour les quêtes en cours, d'après sa famille ;
 ##   - le bonus de dégâts du niveau est ajouté à l'attaque du joueur ;
-##   - les gains et les montées de niveau vont dans le journal de débogage.
+##   - le fichier de partie (debug.gd) reçoit les gains, les montées de niveau, les
+##     quêtes rendues, les morts du joueur et ce qu'elles coûtent.
 ##
 ## Il observe le signal pv_change du Personnage de chaque ennemi : ennemi.gd
 ## ne distribue rien lui-même.
@@ -18,11 +19,15 @@ extends Node
 @onready var _combat: Node = get_node_or_null("../CombatJoueur")
 
 var _ennemis_comptes := {}  # identifiant d'instance -> true
+@onready var _mort := not _personnage.est_vivant()
 
 
 func _ready() -> void:
 	_personnage.experience_gagnee.connect(_sur_experience_gagnee)
 	_personnage.niveau_monte.connect(_sur_niveau_monte)
+	_personnage.pv_change.connect(_sur_pv_joueur)
+	get_node("/root/Joueur").quetes.quete_rendue.connect(_sur_quete_rendue)
+	get_node("/root/Sauvegarde").manche_commencee.connect(_sur_partie_perdue)
 	if _combat != null:
 		_personnage.niveau_change.connect(_appliquer_degats)
 		_appliquer_degats(_personnage.obtenir_niveau())
@@ -79,8 +84,21 @@ func _sur_niveau_monte(niveau: int) -> void:
 	_journaliser("niveau %d atteint" % niveau)
 
 
-func _journaliser(message: String) -> void:
-	# Le journal n'existe qu'avec --debug.
-	var debug := get_node_or_null("/root/Debug")
-	if debug != null and debug.module("log") != null:
-		debug.module("log").info("progression", message)
+func _sur_quete_rendue(id_quete: String, nombre: int) -> void:
+	_journaliser("rendue : %s (fois : %d)" % [Catalogue.obtenir_quete(id_quete)["titre"], nombre], "quete")
+
+
+# Le signal peut revenir à 0 PV : une seule ligne par mort.
+func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
+	if pv <= 0 and not _mort:
+		_journaliser("mort du joueur", "combat")
+	_mort = pv <= 0
+
+
+# Le signal part juste avant que le Joueur redevienne neuf.
+func _sur_partie_perdue(_manche: int) -> void:
+	get_node("/root/Joueur").noter_tout_perdu()
+
+
+func _journaliser(message: String, categorie := "progression") -> void:
+	get_node("/root/Debug").noter(categorie, message)

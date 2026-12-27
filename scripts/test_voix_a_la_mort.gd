@@ -40,6 +40,7 @@ func _tout() -> void:
 	process_frame.connect(func(): _horloge += root.get_process_delta_time())
 	var carte: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(carte)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	await _attendre(1.0)
 	var ev: Node = carte.find_child("EvenementManche", true, false)
 	if ev._voix_de_la_scene() == null:
