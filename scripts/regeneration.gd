@@ -12,8 +12,9 @@ extends Node
 ##     vitesse en points.
 ##
 ## Le composant voit tout seul qu'un combat a lieu quand les points de vie ou
-## la mana BAISSENT (dégâts subis, capacité payée). Pour une attaque donnée qui
-## ne coûte rien, le système de combat appelle signaler_combat().
+## la mana BAISSENT (dégâts subis, capacité payée), sauf en changeant
+## d'équipement. Pour une attaque donnée qui ne coûte rien, le système de combat
+## appelle signaler_combat().
 
 const DELAI_SANS_COMBAT := 5.0  # secondes
 
@@ -99,12 +100,12 @@ func _vitesse_mana(quand: String) -> float:
 
 
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
-	if pv < _pv_vus and not personnage.maximum_change:
+	if pv < _pv_vus and not personnage.change_d_equipement:
 		signaler_combat()
 	_pv_vus = pv
 
 
 func _sur_mana_change(mana: int, _mana_max: int) -> void:
-	if mana < _mana_vue and not personnage.maximum_change:
+	if mana < _mana_vue and not personnage.change_d_equipement:
 		signaler_combat()
 	_mana_vue = mana

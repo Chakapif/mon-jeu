@@ -11,7 +11,9 @@ extends Node
 ##   rigoureusement inchangé.
 ## - AVEC --debug, il instancie dans l'ordre les modules disponibles :
 ##     1. scripts/debug_log.gd   (journalisation — toujours en premier,
-##        pour que les modules suivants puissent s'en servir)
+##        pour que les modules suivants puissent s'en servir), puis
+##        scripts/debug_ennemis.gd (qui apparaît, qui meurt) et
+##        scripts/debug_deplacements.gd (où ils vont, où ils se coincent)
 ##     2. scripts/bench.gd       (seulement si --bench est aussi présent)
 ##     3. scripts/debug_agent.gd (seulement si --agent-port=... ou
 ##        --scenario=... est présent)
@@ -40,6 +42,8 @@ extends Node
 ## Debug.module("bench"), Debug.module("agent") (renvoie null si absent).
 
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
+const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
+const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
 const CHEMIN_AGENT := "res://scripts/debug_agent.gd"
 const CHEMIN_TERMINAL := "res://scripts/terminal_test.gd"
@@ -47,6 +51,9 @@ const CHEMIN_TERMINAL := "res://scripts/terminal_test.gd"
 var _actif := false
 var _terminal: Node
 var _modules: Dictionary = {}
+var _dernier_numero := 0
+var _coup := ""
+var _image_du_coup := -1
 
 
 func _ready() -> void:
@@ -61,6 +68,9 @@ func _ready() -> void:
 
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
+	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
+	_charger_module(CHEMIN_DEPLACEMENTS, "deplacements", "DebugDeplacements",
+		"déplacements (debug_deplacements.gd)")
 
 	# 2) Banc d'essai, uniquement si demandé.
 	if arguments.has("--bench"):
@@ -95,6 +105,73 @@ func module(nom: String) -> Node:
 ## True uniquement si --debug était présent au lancement.
 func est_actif() -> bool:
 	return _actif
+
+
+# --- Fichier de partie -------------------------------------------------------
+
+## Écrit une ligne [INFO] dans le fichier de partie (partie_*.log). Sans --debug,
+## ne fait rien.
+##     get_node("/root/Debug").noter("vagues", "vague 3 finie")
+func noter(categorie: String, message: String) -> void:
+	if module("log") != null:
+		module("log").info(categorie, message)
+
+
+## Un objet qui entre, sort ou change de place. [param cle] : voir butin.gd.
+##     get_node("/root/Debug").noter_objet("jeté", cle, quantite)
+##     -> [INFO] [butin] jeté : epee:rare (Épée) ×1
+func noter_objet(quoi: String, cle: String, quantite := 1, suite := "", categorie := "butin") -> void:
+	if module("log") == null:
+		return
+	noter(categorie, "%s : %s (%s) ×%d%s" % [quoi, cle, Catalogue.obtenir_objet(cle).get("nom", "?"),
+		quantite, "" if suite == "" else ", " + suite])
+
+
+## Lequel exactement : "squelette_guerrier#37", "coffre#4". L'identifiant de la
+## table, puis un numéro qui ne sert qu'une fois par lancement du jeu : il suffit
+## pour suivre un ennemi dans tout le fichier. Un ennemi qui réapparaît en a un
+## nouveau. Un PNJ amical est seul de sa sorte : "pnj_marchand".
+func id_de(noeud) -> String:
+	if not is_instance_valid(noeud):
+		return "aucun"
+	if noeud.is_in_group("pnj_amicaux"):
+		return noeud.id_pnj
+	if not noeud.has_meta("id_partie"):
+		_dernier_numero += 1
+		var fiche = noeud.get("donnees")
+		var sorte: String = fiche.get("id", "") if fiche is Dictionary else ""
+		if noeud.is_in_group("coffres"):
+			sorte = "coffre"
+		noeud.set_meta("id_partie", "%s#%d" % [sorte if sorte != "" else str(noeud.name), _dernier_numero])
+	return noeud.get_meta("id_partie")
+
+
+## Le même, avec sa position : "coffre#4 en (12.4, 0.0, -31.0)".
+func id_et_lieu(noeud: Node3D) -> String:
+	return "%s en %s" % [id_de(noeud), lieu(noeud.global_position)]
+
+
+## Une position à une décimale.
+func lieu(point: Vector3) -> String:
+	var p := point.snappedf(0.1) + Vector3.ZERO  # jamais « -0.0 »
+	return "(%.1f, %.1f, %.1f)" % [p.x, p.y, p.z]
+
+
+## À appeler juste avant de blesser : ce qui frappe, pour dire ce qui a tué.
+func annoncer_coup(nom: String) -> void:
+	_coup = nom
+	_image_du_coup = Engine.get_physics_frames()
+
+
+## Le coup porté en ce moment, "?" s'il n'y en a pas.
+func coup_en_cours() -> String:
+	return _coup if _image_du_coup == Engine.get_physics_frames() else "?"
+
+
+## Un acteur tenu en coulisses (coulisses.gd) entre en scène.
+func noter_entree(acteur: Node, origine: String) -> void:
+	if module("ennemis") != null:
+		module("ennemis").entrer(acteur, origine)
 
 
 # --- Chargement tolérant d'un module ---------------------------------------

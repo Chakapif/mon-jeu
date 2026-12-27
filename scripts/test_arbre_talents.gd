@@ -86,7 +86,7 @@ func _tester_carte_de_jeu() -> void:
 	_verifier(_hud.bouton_talents == null and _hud.panneau_talents == null and _hud.panneau_ouvert == null
 		and _hud.barre_actions.get_child_count() == 4, "ni bouton, ni fenêtre, et N ne fait rien")
 	_verifier(_talents.points_restants() == 0 and not _talents.mettre("vigueur")
-		and _perso.obtenir_pv_max() == _perso.pv_max_sans_talents(),
+		and _perso.obtenir_pv_max() == _perso.pv_max_sans_equipement(),
 		"les points d'essai n'y valent rien (%d PV)" % _perso.obtenir_pv_max())
 	_verifier(_talents.rang("vigueur") == 1, "mais ils sont gardés")
 	_verifier(_perso.sorts.obtenir_barre() == Catalogue.obtenir_classe("mj")["capacites"],
@@ -568,6 +568,12 @@ func _tester_sauvegarde() -> void:
 
 func _tester_mort() -> void:
 	print("-- La mort --")
+	_talents.mettre("vigueur")
+	_joueur.reinitialiser()
+	_verifier(_talents.points_mis() == 0 and _talents.points_restants() == 1, "« Tu es mort » : la partie neuve a un arbre vide")
+	# L'autre réglage de mort : les niveaux perdus, la partie gardée.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
 	_talents.mettre("vigueur")
 	_combat.tuer(true)
 	for i in 1200:

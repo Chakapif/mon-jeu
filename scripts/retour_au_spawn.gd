@@ -2,19 +2,27 @@ extends Node
 ## =============================================================================
 ## retour_au_spawn.gd — À 0 point de vie, le joueur revient au point de départ
 ## =============================================================================
-## Points de vie et mana repartent au maximum, aucun écran. Rien n'est perdu,
-## sauf ce que la carte demande de perdre (systèmes "niveaux_perdus_a_la_mort"
-## et "equipement_perdu_a_la_mort").
-## Si la partie doit être perdue à la mort (sauvegarde.gd), c'est l'écran de fin
-## (ecran_fin.gd) à la place.
+## Points de vie et mana repartent au maximum. Rien n'est perdu, sauf ce que la
+## carte demande de perdre (data/systemes.json) :
+##   "tout_perdu_a_la_mort"        partie neuve et carte rechargée (sauvegarde.gd) ;
+##   "niveaux_perdus_a_la_mort",
+##   "equipement_perdu_a_la_mort"  cela seulement, la carte reste.
 ##
-## Avec le système « mort_animee » (data/systemes.json), le retour se voit : le
-## chevalier tombe, reste au sol, l'écran s'assombrit, il réapparaît. Les
-## durées sont dans data/reglages.json. Tant que la scène dure, le joueur reste
-## à 0 PV. Sans le système, le retour a lieu dans l'image.
+## Avec le système « mort_animee » (data/systemes.json), le retour se voit : les
+## fenêtres se ferment, le chevalier tombe et reste au sol, l'écran s'assombrit,
+## « Tu es mort » s'affiche sur le noir, puis l'image revient au point de départ.
+## Les durées sont dans data/reglages.json. Jusqu'au noir, le joueur reste à
+## 0 PV. Sans le système, le retour a lieu dans l'image ; si tout est perdu,
+## c'est l'écran de fin (ecran_fin.gd) et son bouton à la place.
+##
+## Tout perdu : la partie neuve s'écrit dès la mort, quoi qu'il arrive ensuite au
+## jeu. La carte se recharge derrière le noir. L'écran noir est posé à la
+## racine, il survit au rechargement ; le RetourAuSpawn de la carte neuve le
+## retrouve et finit la scène (_reprendre_l_ecran).
 ##
 ## Ce qui doit repartir de zéro à la mort passe par quand_sombre() : avec la
-## scène, l'action attend que l'écran soit noir.
+## scène, l'action attend que l'écran soit noir. Elle n'a pas lieu si la carte
+## se recharge : tout y est déjà neuf.
 ##
 ## Enfant du nœud Player, placé APRÈS "Regeneration" : il utilise le même
 ## personnage qu'elle. Le point de retour est le nœud "SpawnPoint" voisin de
@@ -25,11 +33,18 @@ signal au_noir
 
 const EcranFin := preload("res://scripts/ecran_fin.gd")
 const GROUPE := &"retour_au_spawn"
+## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
+const GROUPE_ECRAN := &"ecran_mort"
 const BIBLIOTHEQUE := "mort_joueur"
 const CHUTE := "Death_A"
 const REPOS := "kaykit/Idle_A"
+const TEXTE := "Tu es mort"
+## Secondes de noir avant de remettre la carte à zéro. Ce travail peut figer
+## l'image : il faut qu'une image noire soit déjà affichée. Godot rattrape au
+## plus 8 pas de 1/60 s d'un coup, donc 0,15 s en laisse toujours passer une.
+const NOIR_AVANT_RETOUR := 0.15
 
-enum Phase { VIVANT, AU_SOL, ASSOMBRIT, ECLAIRCIT }
+enum Phase { VIVANT, AU_SOL, ASSOMBRIT, NOIR, ECLAIRCIT }
 
 @onready var _corps: CharacterBody3D = get_parent()
 @onready var _personnage: Personnage = $"../Regeneration".personnage
@@ -38,13 +53,24 @@ var _depart: Vector3
 var _phase := Phase.VIVANT
 var _temps := 0.0      # depuis le début de la phase
 var _pose := 0.0       # temps passé à terre
+var _revenu := false   # au noir : le joueur est déjà au point de départ
+var _perdue := false   # partie neuve déjà écrite : la carte va se recharger
+var _recharge := false  # la carte part : l'écran noir est pour la suivante
 var _voile: ColorRect
+var _texte: Label
 
 
 func _ready() -> void:
 	add_to_group(GROUPE)
 	_depart = _corps.global_position
 	_personnage.pv_change.connect(_sur_pv_change)
+	_reprendre_l_ecran()
+
+
+# La carte est quittée en pleine scène : l'écran noir part avec elle.
+func _exit_tree() -> void:
+	if _voile != null and not _recharge:
+		_voile.get_parent().queue_free()
 
 
 ## Lance [param action] quand l'écran sera noir, si le joueur est en train de
@@ -70,8 +96,8 @@ func en_cours() -> bool:
 
 ## La partie se ferme en pleine scène : le retour se fait sur-le-champ.
 func terminer_maintenant() -> void:
-	if _phase == Phase.AU_SOL or _phase == Phase.ASSOMBRIT:
-		_revenir()
+	if en_cours() and not _revenu:
+		_revenir(true)
 	_finir()
 
 
@@ -81,7 +107,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if not Catalogue.systeme_actif("mort_animee"):
 		# Différé : les autres abonnés (l'interface) reçoivent d'abord le 0,
 		# puis les nouvelles valeurs, et non l'inverse.
-		_reapparaitre.call_deferred()
+		_revenir_sans_scene.call_deferred()
 	elif _phase == Phase.VIVANT and not has_node("EcranFin"):
 		_tomber()
 	# Au noir, ou sans la scène après le retour, à la fin de l'image. Au noir
@@ -104,18 +130,26 @@ func _perdre_a_la_mort() -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-func _reapparaitre() -> void:
+func _revenir_sans_scene() -> void:
 	if _personnage.est_vivant() or has_node("EcranFin"):
 		return
-	if get_node("/root/Sauvegarde").perdre_la_partie():
+	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart()):
 		add_child(EcranFin.new())
 		get_tree().paused = true
 		return
-	var point := _corps.get_parent().get_node_or_null("SpawnPoint") as Node3D
-	_corps.global_position = point.global_position if point != null else _depart
+	_reapparaitre()
+
+
+func _reapparaitre() -> void:
+	_corps.global_position = _point_de_depart()
 	_corps.velocity = Vector3.ZERO
 	_corps.reset_physics_interpolation()  # saut, pas glissade
 	_personnage.restaurer_tout()
+
+
+func _point_de_depart() -> Vector3:
+	var point := _corps.get_parent().get_node_or_null("SpawnPoint") as Node3D
+	return point.global_position if point != null else _depart
 
 
 # --- La scène de la mort ------------------------------------------------------
@@ -124,6 +158,9 @@ func _tomber() -> void:
 	_phase = Phase.AU_SOL
 	_temps = 0.0
 	_pose = 0.0
+	_revenu = false
+	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart())
+	_fermer_les_fenetres()
 	# L'élan est coupé : il tombe à la verticale.
 	_corps.velocity = Vector3(0.0, minf(_corps.velocity.y, 0.0), 0.0)
 	var camera := _corps.get_node_or_null("CameraPivot")
@@ -139,11 +176,22 @@ func _tomber() -> void:
 			lecteur.play(BIBLIOTHEQUE + "/" + CHUTE, 0.1)
 
 
+# Rien ne cache la chute. Les panneaux d'essai (F1, F2) et le terminal restent.
+func _fermer_les_fenetres() -> void:
+	var monde := _corps.get_parent()
+	for nom in ["Dialogue", "Boutique", "Carte"]:
+		var fenetre := monde.get_node_or_null(nom)
+		if fenetre != null:
+			fenetre.fermer()
+	var hud := monde.get_node_or_null("Hud")
+	if hud != null:
+		hud._fermer_tous_les_panneaux()
+
+
 func _physics_process(delta: float) -> void:
 	if _phase == Phase.VIVANT:
 		return
 	_temps += delta
-	var fondu := maxf(Catalogue.reglage("mort_fondu_s"), 0.01)
 	match _phase:
 		Phase.AU_SOL:
 			if _corps.is_on_floor():
@@ -156,19 +204,42 @@ func _physics_process(delta: float) -> void:
 				_temps = 0.0
 				_creer_voile()
 		Phase.ASSOMBRIT:
-			_voile.color.a = minf(_temps / fondu, 1.0)
-			if _temps >= fondu:
-				_revenir()
+			var part := _temps / maxf(Catalogue.reglage("mort_fondu_s"), 0.01)
+			_assombrir(part)
+			if part >= 1.0:
+				_phase = Phase.NOIR
+				_temps = 0.0
+				_voile.set_meta("noir_depuis", Time.get_ticks_msec())
+		Phase.NOIR:
+			if not _revenu:
+				if _temps >= NOIR_AVANT_RETOUR:
+					_revenir()
+			elif _temps >= Catalogue.reglage("mort_noir_s") \
+					and get_tree().get_first_node_in_group("prechauffage") == null:
+				_noter("retour après la mort : %d ms de noir" \
+					% (Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis"))))
+				_phase = Phase.ECLAIRCIT
+				_temps = 0.0
 		Phase.ECLAIRCIT:
-			_voile.color.a = maxf(1.0 - _temps / fondu, 0.0)
-			if _temps >= fondu:
+			var part := _temps / maxf(Catalogue.reglage("mort_ouverture_s"), 0.01)
+			_assombrir(1.0 - part)
+			if part >= 1.0:
 				_finir()
 
 
-# L'écran est noir.
-func _revenir() -> void:
-	_phase = Phase.ECLAIRCIT
-	_temps = 0.0
+func _assombrir(part: float) -> void:
+	_voile.color.a = clampf(part, 0.0, 1.0)
+	_texte.modulate.a = _voile.color.a
+
+
+# L'écran est noir. [param en_fermant] : la carte part de toute façon.
+func _revenir(en_fermant := false) -> void:
+	_revenu = true
+	if _perdue:
+		if not en_fermant:
+			_recharge = true
+			get_node("/root/Sauvegarde").recommencer()
+		return
 	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if lecteur != null:
 		# Debout avant que l'image revienne.
@@ -177,10 +248,29 @@ func _revenir() -> void:
 			lecteur.advance(0.0)
 		_corps.reprendre_animation()
 	_reapparaitre()
-	if get_tree().paused:  # partie perdue : l'écran de fin prend la place
-		_finir()
-		return
 	au_noir.emit()
+
+
+# La carte vient d'être rechargée derrière le noir : la scène continue ici, et
+# le temps déjà passé dans le noir compte.
+func _reprendre_l_ecran() -> void:
+	var ecran := get_tree().get_first_node_in_group(GROUPE_ECRAN)
+	if ecran == null:
+		return
+	_voile = ecran.get_node("Voile")
+	_texte = _voile.get_node("Texte")
+	_phase = Phase.NOIR
+	_temps = (Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis"))) / 1000.0
+	_revenu = true
+	$"../CameraPivot".set_process(false)
+
+
+# Journal de partie (--debug) : rien à l'écran.
+func _noter(message: String) -> void:
+	var debug := get_node_or_null("/root/Debug")
+	var journal: Node = debug.module("log") if debug != null else null
+	if journal != null:
+		journal.info("combat", message)
 
 
 func _finir() -> void:
@@ -191,23 +281,40 @@ func _finir() -> void:
 	if _voile != null:
 		_voile.get_parent().queue_free()
 		_voile = null
+		_texte = null
 
 
 func _creer_voile() -> void:
 	var calque := CanvasLayer.new()
-	calque.layer = 50  # sur le jeu et l'interface
+	calque.name = "EcranMort"
+	calque.layer = 50  # sur le jeu et l'interface, sous le menu de pause
+	calque.add_to_group(GROUPE_ECRAN)
 	_voile = ColorRect.new()
+	_voile.name = "Voile"
 	_voile.color = Color(0.0, 0.0, 0.0, 0.0)
 	_voile.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	calque.add_child(_voile)
-	add_child(calque)
+	_texte = Label.new()
+	_texte.name = "Texte"
+	_texte.text = TEXTE
+	_texte.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_texte.add_theme_font_size_override("font_size", 56)
+	_texte.add_theme_color_override("font_color", Color(0.8, 0.15, 0.12))
+	_texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_texte.modulate.a = 0.0
+	_voile.add_child(_texte)
+	get_tree().root.add_child(calque)
 
 
 # Aucune commande pendant la scène ; la pause et le son restent. Les
-# relâchements passent : rien ne reste enfoncé.
+# relâchements passent : rien ne reste enfoncé. Une phrase en train d'être
+# écrite (terminal) garde ses lettres : le jeu ne les reçoit pas.
 func _input(evenement: InputEvent) -> void:
 	if en_cours() and evenement.is_pressed() \
+			and not get_viewport().gui_get_focus_owner() is LineEdit \
 			and (evenement is InputEventKey or evenement is InputEventMouseButton) \
 			and not evenement.is_action("pause") and not evenement.is_action("couper_son"):
 		get_viewport().set_input_as_handled()
