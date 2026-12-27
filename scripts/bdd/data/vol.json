@@ -6,7 +6,19 @@
 	"chute_par_seconde": 4.0,
 	"virage_degres_par_seconde": 100.0,
 	"inclinaison_degres": 55.0,
+	"inclinaison_combat_degres": 20.0,
 	"roulis_degres": 30.0,
 	"recul_camera": 3.0,
-	"vitesse_recul_camera": 5.0
+	"vitesse_recul_camera": 5.0,
+	"duree_combat": 10.0,
+	"vitesse_combat": 10.0,
+	"vitesse_verticale_combat": 6.0,
+	"portee_ciblage_combat": 60.0,
+	"regard_haut_degres": 60.0,
+	"distance_chute_boss": 15.0,
+	"vitesse_retour": 20.0,
+	"duree_descente": 2.5,
+	"hauteur_approche": 10.0,
+	"vitesse_controle_retour": 4.0,
+	"marge_controle_retour": 4.0
 }
