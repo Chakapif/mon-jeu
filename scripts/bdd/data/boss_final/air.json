@@ -30,7 +30,7 @@
 		"modele": "",
 		"animations": {},
 		"echelle": 1.0,
-		"vie_s": 130.0,
+		"vie_s": 120.0,
 		"part_mi_vie": 0.5,
 		"rayon_corps_m": 2.2,
 		"altitude_m": 8.0,
@@ -89,7 +89,7 @@
 		"_": "Part de la mana maximale rendue par seconde passée au Nid.",
 		"mana_part_s": 0.06
 	},
-	"autel": { "portee_m": 4.0, "contact_m": 1.7 },
+	"autel": { "portee_m": 4.0, "contact_m": 1.7, "clic_m": 1.5 },
 	"salut_s": 2.5,
 	"fantome": {
 		"_": "Son fantôme, avec le Sorcier : le piqué, rouge, après son cri. L'annonce (2,5 s) et le prix sont dans commun.json.",

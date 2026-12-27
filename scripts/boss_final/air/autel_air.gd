@@ -2,8 +2,9 @@ extends Area3D
 ## =============================================================================
 ## autel_air.gd — L'autel de l'air, au milieu du Nid que gardait le Griffon
 ## =============================================================================
-## Éteint pendant le combat. Allumé, on le touche en cliquant dessus ou en venant
-## contre lui. Il donne la bulle : on la voit gonfler autour du joueur.
+## Éteint pendant le combat. Allumé, on le touche en venant contre lui ou en
+## cliquant dessus (clics brefs de dialogue.gd, comme les arbres). Il donne la
+## bulle : on la voit gonfler autour du joueur.
 
 signal touche(joueur: Node3D)
 
@@ -32,15 +33,17 @@ func _ready() -> void:
 	add_child(contact)
 	_batir()
 	body_entered.connect(_sur_contact)
-	input_event.connect(_sur_clic)
 	input_ray_pickable = false
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	var dialogue := joueur.get_parent().get_node_or_null("Dialogue") if joueur != null else null
+	if dialogue != null:
+		dialogue.clic_dans_le_vide.connect(_sur_clic)
+		dialogue.clic_gauche_bref.connect(func(_personnage: Node3D, point: Vector2) -> void: _sur_clic(point))
 
 
 ## Le miniboss est vaincu : l'esprit est libre.
 func allumer() -> void:
 	allume = true
-	collision_layer = 1 << 7  # la souris le trouve, rien ne s'y cogne
-	input_ray_pickable = true
 	_matiere_boule.emission_energy_multiplier = 3.0
 	_matiere_boule.albedo_color = LUEUR
 	_colonne.visible = true
@@ -48,27 +51,33 @@ func allumer() -> void:
 		_sur_contact(corps)
 
 
-func _sur_contact(corps: Node3D) -> void:
-	if allume and corps.is_in_group("joueur"):
-		_donner(corps)
-
-
-func _sur_clic(_camera: Node, evenement: InputEvent, _point: Vector3, _normale: Vector3, _forme: int) -> void:
-	if not (evenement is InputEventMouseButton and evenement.pressed):
-		return
-	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
-		if joueur.global_position.distance_to(global_position) <= float(fiche["portee_m"]):
-			_donner(joueur)
-			return
-
-
-func _donner(joueur: Node3D) -> void:
-	if not allume:
-		return
+## [param joueur] le touche. Faux s'il est éteint ou trop loin.
+func toucher(joueur: Node3D) -> bool:
+	if not allume or joueur.global_position.distance_to(global_position) > float(fiche["portee_m"]):
+		return false
 	allume = false
 	_colonne.visible = false
 	_gonfler_la_bulle(joueur)
 	touche.emit(joueur)
+	return true
+
+
+func _sur_contact(corps: Node3D) -> void:
+	if corps.is_in_group("joueur"):
+		toucher(corps)
+
+
+# Le rayon de la souris passe-t-il sur l'autel ?
+func _sur_clic(point: Vector2) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if not allume or camera == null:
+		return
+	var depart := camera.project_ray_origin(point)
+	var milieu := global_position + Vector3.UP * 1.2
+	var proche := Geometry3D.get_closest_point_to_segment(milieu, depart,
+		depart + camera.project_ray_normal(point) * 100.0)
+	if proche.distance_to(milieu) <= float(fiche["clic_m"]):
+		toucher(get_tree().get_first_node_in_group("joueur"))
 
 
 # --- Ce qu'on voit --------------------------------------------------------------

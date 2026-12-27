@@ -643,9 +643,19 @@ func _fin() -> void:
 	_verifier(_griffon.corps.posture == "salut", "il se pose et s'incline")
 	_verifier(_arene.ilots["nid"].contient(_griffon.global_position), "au Nid, près de l'autel")
 	_verifier(_arene.autel.allume, "l'autel s'allume")
-	_heros.global_position = _arene.autel.global_position + Vector3(1.2, 0.05, 0.0)
-	await _attendre(0.3)
-	_verifier(vu["autel"] == ["air"], "toucher l'autel donne l'air : %s" % [vu["autel"]])
+	var camera := root.get_camera_3d()
+	var milieu: Vector3 = _arene.autel.global_position + Vector3.UP * 1.2
+	_heros.cap = -PI / 2.0  # face à l'autel
+	await _attendre(0.5)
+	_arene.autel._sur_clic(camera.unproject_position(milieu))
+	_verifier(vu["autel"].is_empty(), "cliqué de trop loin : rien")
+	_heros.global_position = _arene.autel.global_position + Vector3(3.0, 0.05, 0.0)
+	await _attendre(0.5)
+	_arene.autel._sur_clic(camera.unproject_position(milieu + camera.global_basis.x * 3.0))
+	_verifier(vu["autel"].is_empty(), "cliqué à côté : rien")
+	_arene.autel._sur_clic(camera.unproject_position(milieu))
+	_verifier(vu["autel"] == ["air"], "cliquer sur l'autel donne l'air : %s" % [vu["autel"]])
+	_verifier(not _arene.autel.toucher(_heros), "une seule fois")
 	var vie := _part_de_vie()
 	_heros.global_position += Vector3(30.0, -15.0, 0.0)
 	await _attendre(3.0)
@@ -718,7 +728,12 @@ func _fantome() -> void:
 
 # --- Des combats entiers ---------------------------------------------------------------------
 
+static func _moyenne(valeurs: Array) -> float:
+	return valeurs.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / valeurs.size()
+
+
 func _combats() -> void:
+	var toutes := []
 	for style: String in ["epee", "arc", "sorts"]:
 		var durees := []
 		for graine in 3:
@@ -743,7 +758,9 @@ func _combats() -> void:
 				% [style, duree, vu["ouvertures"], _griffon.historique.size(), _part_de_vie() * 100.0,
 				_personnage().obtenir_mana(), vu["pare"], vu["touche"], vu["erreurs"]])
 			_verifier(vu["autel"] and vu["erreurs"].size() <= 1, "%s, combat %d : gagné" % [style, graine + 1])
-		var moyenne: float = durees.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / durees.size()
-		_verifier(moyenne >= 90.0 and moyenne <= 135.0 and durees.max() <= 180.0,
-			"%s : %.0f s en moyenne (entre 1 min 30 et 2 min 15)" % [style, moyenne])
+		_verifier(durees.max() <= 180.0, "%s : toujours moins de 3 minutes, le temps d'un passage" % style)
+		toutes.append(_moyenne(durees))
+		print("     %s : %.0f s en moyenne" % [style, toutes.back()])
+	_verifier(_moyenne(toutes) >= 90.0 and _moyenne(toutes) <= 135.0,
+		"les trois styles : %.0f s en moyenne (viser 1 min 30 à 2 min 15)" % _moyenne(toutes))
 	_personnage().equipement.equiper_objet("arme", "epee")

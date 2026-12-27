@@ -126,7 +126,9 @@ func _esquiver() -> bool:
 		if _a_plat(sortie - _heros.global_position).length() < 0.4:
 			return true  # dehors : il attend que ça tombe
 		_marcher_vers(sortie)
-		if _combat.recharge_restante("dash") == 0.0 and ombre.contient(_heros.global_position):
+		var au_bout: Vector3 = _heros.global_position + _heros.devant() * 6.5
+		if _combat.recharge_restante("dash") == 0.0 and ombre.contient(_heros.global_position) \
+				and _arene.ilot_le_plus_proche(_heros.global_position).contient(au_bout):
 			_combat.lancer("dash")
 		return true
 	return false
@@ -138,7 +140,7 @@ func _choisir_la_sortie(ombre: Node3D) -> Vector3:
 	var meilleure := Vector3.ZERO
 	var courte := INF
 	for k in 24:
-		var place := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 24.0) * (ombre.rayon + 1.2)
+		var place: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 24.0) * (ombre.rayon + 1.2)
 		var point: Vector3 = ombre.to_global(place)
 		var chemin := _a_plat(point - _heros.global_position).length()
 		if ilot.distance_au_centre(point) < ilot.rayon - 0.8 and chemin < courte and _voie_libre(point) \
