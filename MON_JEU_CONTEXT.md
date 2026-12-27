@@ -50,7 +50,7 @@ Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les
 
 ### Joueur
 
-`player.gd` (vitesse 10 m/s, saut 7,5, gravité 18 ; squelettes 7 m/s) ; seul le nœud `Knight` tourne. `camera_rig.gd` : pivot, clic droit, zoom de 2 à 8 m. Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
+`player.gd` (saut 7,5, gravité 18 ; vitesses par carte : joueur 5 m/s et squelettes 3,5 m/s sur la carte de jeu, 10 et 7 sur la carte d'essai) ; seul le nœud `Knight` tourne. `camera_rig.gd` : pivot, clic droit, zoom de 2 à 8 m. Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par seconde), `RetourAuSpawn` (à 0 PV, retour au départ sans rien perdre), `CombatJoueur`, `Progression`, `Ciblage`.
 
 La classe est « MJ », une classe de test : 100 PV, 1000 de mana, six capacités. La seule ressource est la mana.
 
