@@ -39,6 +39,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 - [ ] Écran de crédits : les auteurs des icônes doivent être cités dans le jeu distribué
 - [ ] Vraies classes, à la place de la classe de test « MJ » (issue #7)
+- [ ] Brancher les clips utiles de `kaykit/character-animations` (voir [`assets/README_assets.md`](./assets/README_assets.md))
 
 ## Technique
 

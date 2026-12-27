@@ -124,6 +124,7 @@ Dimensions ×10 : murs 20×11.52×5.34 m ; coins 13.78×11.52×13.78 m ; porte 2
 
 - `Knight.glb` n'a aucune animation : elles sont copiées depuis d'autres `.glb` (voir [`assets/README_assets.md`](./assets/README_assets.md)). Personnages et squelettes partagent le squelette `Rig_Medium`.
 - Les packs Adventurers et Medieval n'ont pas la même échelle : d'où le château agrandi dix fois.
+- Deux packs sont dans le dépôt sans être utilisés par le jeu : `character-animations` (131 animations) et `medieval-hexagon` (161 modèles de village, à agrandir dix fois aussi). Voir [`assets/README_assets.md`](./assets/README_assets.md).
 
 ### Forest Nature Pack (`res://assets/kaykit/forest/Assets/gltf/`)
 - Arbres : `Tree_1_A_Color1`, `Tree_2_A_Color1`, `Tree_3_A_Color1`, `Tree_4_A_Color1`, `Tree_Bare_1_A_Color1`, `Tree_Bare_2_A_Color1`
