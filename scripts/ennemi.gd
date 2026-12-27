@@ -56,6 +56,9 @@ const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouve
 const ALLURE_COURSE := 3.5
 const ALLURE_RECUL := 2.1
 const CADENCE_MAX := 2.0
+const CHEMIN_ANIMATIONS := "res://scripts/bdd/data/animations.json"
+
+static var _reglages_animation := {}
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
@@ -74,6 +77,8 @@ var duree_cadavre: float        # secondes avant que le corps disparaisse
 var attaque: Dictionary         # tir : voir pnjs.json ; vide au corps à corps
 var distance_min: float         # un tireur recule quand le joueur est plus près
 var gravite: float = 18.0
+var anim_recul := ""            # tireurs seulement
+var _recul_a_l_envers := false
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
 ## Commun à tous les ennemis ; les tests en fixent la graine.
@@ -125,17 +130,85 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+	_choisir_la_course()
+
+
+# La course la mieux accordée à la vitesse réelle de ce squelette.
+func _choisir_la_course() -> void:
+	var variete := _variete()
+	if not variete.is_empty() and donnees["attitude"] == "hostile":
+		anim_poursuite = AnimationChevalier.le_mieux_accorde(
+			variete["poursuite"], reglages_animation()["allures"], vitesse)
+
+
+static func reglages_animation() -> Dictionary:
+	if _reglages_animation.is_empty():
+		var donnees_lues = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_ANIMATIONS))
+		if typeof(donnees_lues) == TYPE_DICTIONARY:
+			_reglages_animation = donnees_lues
+	return _reglages_animation
+
+
+func _variete() -> Dictionary:
+	var reglages: Dictionary = reglages_animation().get("squelettes", {})
+	return reglages if reglages.get("actif", false) else {}
+
+
+# Les clips changent, pas les règles : dégâts, cadence et portée viennent du catalogue.
+func _varier_les_animations() -> void:
+	anim_recul = donnees["animations"].get("recul", "")
+	var variete := _variete()
+	if variete.is_empty() or donnees["attitude"] != "hostile":
+		return
+	anim_repos = (variete["repos"] as Array).pick_random()
+	if anim_recul != "":
+		anim_recul = variete["recul_a_l_envers"]
+		_recul_a_l_envers = true
+
+
+func _clips_en_plus() -> Array:
+	var variete := _variete()
+	if variete.is_empty() or donnees["attitude"] != "hostile":
+		return []
+	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"]
+	if anim_recul != "":
+		clips.append(anim_recul)
+	return clips
+
+
+func _boucles_en_plus() -> Array:
+	var variete := _variete()
+	if variete.is_empty() or donnees["attitude"] != "hostile":
+		return []
+	return variete["repos"] + variete["poursuite"] + [anim_recul]
 
 
 ## Course et recul suivent la vitesse ; les autres gestes gardent leur durée.
 func _jouer(nom: String, depuis_le_debut := false) -> void:
-	super(nom, depuis_le_debut)
+	var complet := bibliotheque_animations + "/" + nom
+	if not lecteur.has_animation(complet):
+		return
+	var variete := _variete()
+	var fondu := float(variete.get("fondu", -1.0))
+	var recule := nom == anim_recul and nom != ""
+	var nouveau := lecteur.current_animation != complet
+	if depuis_le_debut:
+		lecteur.stop(true)  # la pose reste : le fondu part d'elle
+	# Le recul est la course jouée à l'envers.
+	if recule and _recul_a_l_envers:
+		lecteur.play(complet, fondu, -1.0, true)
+	else:
+		lecteur.play(complet, fondu)
+	# Des squelettes au repos qui respirent ensemble font automates.
+	if nouveau and nom == anim_repos and not variete.is_empty() and is_inside_tree():
+		lecteur.seek(randf() * lecteur.current_animation_length)
 	var cadence := 1.0
 	if donnees["attitude"] == "hostile":
+		var allures: Dictionary = reglages_animation().get("allures", {}) if not variete.is_empty() else {}
 		if nom == anim_poursuite:
-			cadence = vitesse / ALLURE_COURSE
-		elif nom == donnees["animations"]["recul"]:
-			cadence = vitesse * 0.6 / ALLURE_RECUL
+			cadence = vitesse / float(allures.get(nom, ALLURE_COURSE))
+		elif recule:
+			cadence = vitesse * 0.6 / float(allures.get(nom, ALLURE_RECUL))
 	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
 	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
 
@@ -325,8 +398,8 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		var recul := -Vector3(vers_joueur.x, 0.0, vers_joueur.z).normalized()
 		velocity.x = recul.x * vitesse * 0.6
 		velocity.z = recul.z * vitesse * 0.6
-		_jouer(donnees["animations"]["recul"])
-	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(donnees["animations"]["recul"]):
+		_jouer(anim_recul)
+	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_recul):
 		_jouer(anim_repos)
 
 
@@ -369,7 +442,7 @@ func subir_degats(montant: int) -> void:
 		return  # il encaisse sans répondre (provisoire)
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction
-	_jouer(anim_touche, true)
+	_jouer(_au_hasard("touches", anim_touche), true)
 
 
 ## Appelé à la mort du joueur : retour au poste.
@@ -384,7 +457,7 @@ func est_vivant() -> bool:
 
 func _mourir() -> void:
 	_changer_etat(Etat.MORT)
-	_jouer(anim_mort, true)
+	_jouer(_au_hasard("morts", anim_mort), true)
 	velocity = Vector3.ZERO
 	# Plus de physique, plus de collision : le corps reste là sans bloquer.
 	set_physics_process(false)
@@ -437,6 +510,11 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 			_jouer(anim_repos)  # en attaque : le coup remplace le repos
 		Etat.POURSUITE, Etat.RETOUR:
 			_jouer(anim_poursuite)
+
+
+func _au_hasard(liste: String, defaut: String) -> String:
+	var clips: Array = _variete().get(liste, [])
+	return clips.pick_random() if not clips.is_empty() else defaut
 
 
 func _joueur_vivant() -> bool:

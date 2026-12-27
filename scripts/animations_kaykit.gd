@@ -48,6 +48,12 @@ static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: St
 						if (squelettes[0] as Skeleton3D).find_bone(os) < 0:
 							anim.remove_track(i)
 							continue
+						# Les esquives déplacent l'os "root" : c'est le jeu qui
+						# déplace le personnage, pas le clip.
+						if os == "root" and String(nom).begins_with("Dodge_") \
+								and anim.track_get_type(i) == Animation.TYPE_POSITION_3D:
+							anim.remove_track(i)
+							continue
 						anim.track_set_path(i, NodePath(chemin_squelette + ":" + String(os)))
 				anim.loop_mode = Animation.LOOP_LINEAR if nom in en_boucle else Animation.LOOP_NONE
 				bibliotheque.add_animation(nom, anim)

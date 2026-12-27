@@ -45,9 +45,23 @@ func _ready() -> void:
 	anim_attaque = animations["attaque"]
 	anim_touche = animations["touche"]
 	anim_mort = animations["mort"]
+	_varier_les_animations()
 	personnage = Personnage.new(donnees["nom"], donnees["niveau"], donnees["points_de_vie"], 0)
 	_installer_modele()
 	_jouer(anim_repos)
+
+
+## Pour les sous-classes : changer de clips avant qu'ils soient chargés.
+func _varier_les_animations() -> void:
+	pass
+
+
+func _clips_en_plus() -> Array:
+	return []
+
+
+func _boucles_en_plus() -> Array:
+	return []
 
 
 func _installer_modele() -> void:
@@ -64,6 +78,9 @@ func _installer_modele() -> void:
 		noms += [anim_poursuite, anim_attaque, anim_touche, anim_mort]
 		if not donnees["attaque"].is_empty():
 			noms.append(donnees["animations"]["recul"])
+		for nom in _clips_en_plus():
+			if not nom in noms:
+				noms.append(nom)
 
 	# Un modèle qui apporte ses propres animations garde les siennes.
 	for autre: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
@@ -79,7 +96,7 @@ func _installer_modele() -> void:
 					# Copie : l'import ne met aucune boucle, on la règle ici.
 					var anim := autre.get_animation(nom).duplicate() as Animation
 					var boucle: bool = nom == anim_repos or nom == anim_poursuite \
-						or nom == donnees["animations"]["recul"]
+						or nom == donnees["animations"]["recul"] or nom in _boucles_en_plus()
 					anim.loop_mode = Animation.LOOP_LINEAR if boucle else Animation.LOOP_NONE
 					bibliotheque.add_animation(nom, anim)
 			_bibliotheques[cle] = bibliotheque
@@ -88,7 +105,7 @@ func _installer_modele() -> void:
 
 	lecteur.root_node = lecteur.get_path_to(modele)
 	AnimationsKayKit.charger(lecteur, modele, bibliotheque_animations, noms,
-		[anim_repos, anim_poursuite])
+		[anim_repos, anim_poursuite, donnees["animations"].get("recul", "")] + _boucles_en_plus())
 
 
 ## Accroche armes et boucliers aux os : ils suivent ainsi les animations.

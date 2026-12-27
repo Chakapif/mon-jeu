@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://scenes/effets/montee_niveau.tscn" id="10_montee"]
 [ext_resource type="Script" path="res://scripts/ciblage.gd" id="11_ciblage"]
 
+[ext_resource type="Script" path="res://scripts/animation_chevalier.gd" id="12_arbre"]
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sgp6g"]
 radius = 0.35
 height = 1.7
@@ -65,3 +67,6 @@ scene_effet = ExtResource("10_montee")
 
 [node name="Ciblage" type="Node" parent="."]
 script = ExtResource("11_ciblage")
+
+[node name="ArbreAnimation" type="AnimationTree" parent="."]
+script = ExtResource("12_arbre")
