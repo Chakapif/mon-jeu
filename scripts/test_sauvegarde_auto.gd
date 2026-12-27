@@ -159,7 +159,7 @@ func _tester_quitter_et_relancer() -> void:
 	var sortie: Array = []
 	var code := OS.execute(OS.get_executable_path(), [
 		"--headless", "--path", ProjectSettings.globalize_path("res://"), "--quit-after", "120",
-		"--", "--sauvegarde=" + ProjectSettings.globalize_path(CHEMIN),
+		"--", "--carte=essai", "--sauvegarde=" + ProjectSettings.globalize_path(CHEMIN),
 	], sortie, true)
 	var apres: Dictionary = _lire().get("joueur", {})
 	_verifier(

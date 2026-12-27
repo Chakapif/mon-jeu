@@ -13,11 +13,15 @@ const MASQUE := 3
 const MASQUE_ENNEMI := 1
 const Explosion := preload("res://scripts/explosion.gd")
 
+## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
+signal arrive(point: Vector3)
+
 var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
 var chemin_modele := ""
+var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE
 var tireur := RID()  # ne se touche pas lui-même
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu...)
@@ -82,6 +86,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _frapper(touche: Node, point: Vector3) -> void:
+	arrive.emit(point)
 	Explosion.blesser(touche, degats)
 	if rayon_explosion > 0.0:
 		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
