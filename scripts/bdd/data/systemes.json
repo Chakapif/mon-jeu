@@ -6,5 +6,6 @@
 	"vagues": false,
 	"armes_a_distance": false,
 	"ciblage_tab": false,
-	"mort_animee": false
+	"mort_animee": false,
+	"gardiens_iles": false
 }

@@ -1,0 +1,270 @@
+extends "res://scripts/ennemi.gd"
+## =============================================================================
+## gardien.gd — Le monstre qui garde une île volante
+## =============================================================================
+## Un ennemi de la table (pnjs.json) qui ne quitte pas son île : pas de carte
+## des chemins là-haut, il va tout droit et ne tombe jamais. Toutes ses
+## attaques sont annoncées par une zone rouge, exactement de la taille de ce qui
+## touche, et aucune ne pousse le joueur. Réglages : data/gardiens_iles.json.
+
+const Effets := preload("res://scripts/effets_danger.gd")
+const BOULE := "res://scenes/effets/feu.tscn"
+const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
+const HAUTEUR_TOUCHEE := 3.0
+const BOND := 0.4  # secondes de saut, à la fin de l'annonce
+
+var centre_ile: Vector3
+var rayon_ile := 8.0
+var marge_bord := 1.2
+var reglage: Dictionary
+var actif := false     ## faux pendant son arrivée : il n'attaque ni n'encaisse
+var zones: Array = []  ## l'attaque annoncée : {centre, rayon, devant, demi_angle, noeud}
+var annonce := 0.0     ## temps restant avant l'impact
+
+var _attente := 1.0
+var _depart_du_bond := Vector3.ZERO
+
+
+func _ready() -> void:
+	super()
+	var taille := float(reglage["taille"])
+	var forme := CapsuleShape3D.new()
+	forme.radius = 0.7
+	forme.height = taille
+	collision.shape = forme
+	collision.position.y = taille / 2.0
+	rayon_corps = 0.4
+	_mettre_a_la_taille(taille)
+	var barre := get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.position.y = taille + 0.4
+	if reglage.has("teinte"):
+		_enflammer(Color(str(reglage["teinte"])), taille)
+
+
+func _physics_process(delta: float) -> void:
+	if etat == Etat.MORT or not actif:
+		return
+	if _joueur == null or not is_instance_valid(_joueur):
+		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
+	# Joueur mort ou parti de l'île : il l'attend, avec la vie qui lui reste.
+	if _joueur == null or not _joueur_vivant() or not sur_l_ile(_joueur.global_position):
+		_annuler()
+		if not lecteur.is_playing():
+			_jouer(anim_repos)
+		return
+	var vers := _joueur.global_position - global_position
+	vers.y = 0.0
+	if not zones.is_empty():
+		_preparer_l_impact(delta)
+		return
+	_attente -= delta
+	_regarder(vers)
+	var distance := vers.length()
+	var voulue := float(reglage.get("distance_m", 0.0))
+	var allure := 0.0
+	if distance < voulue - 1.0:
+		allure = -vitesse
+	elif distance > maxf(voulue, float(reglage["portee_m"]) * 0.7):
+		allure = vitesse
+	velocity = vers.normalized() * allure
+	if allure != 0.0:
+		move_and_slide()
+		_jouer(anim_poursuite)
+	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_poursuite):
+		_jouer(anim_repos)
+	global_position = _ramener(global_position)
+	if _attente <= 0.0 and distance <= float(reglage["portee_m"]):
+		attaquer()
+
+
+## Annonce l'attaque. Faux : elle ne laisserait aucun abri, il patiente.
+func attaquer() -> bool:
+	var ici := _ramener(_joueur.global_position)
+	var devant := _joueur.global_position - global_position
+	devant.y = 0.0
+	devant = devant.normalized() if devant.length() > 0.1 else Vector3.BACK
+	var rayon := float(reglage["rayon_m"])
+	var nouvelles: Array = []
+	match str(reglage["attaque"]):
+		"devant":
+			nouvelles.append(_zone(global_position + devant * float(reglage["devant_m"]), rayon))
+		"saut":
+			nouvelles.append(_zone(ici, rayon))
+		"cone":
+			nouvelles.append(_zone(global_position, rayon, devant, float(reglage["demi_angle"])))
+		"pluie":
+			nouvelles.append(_zone(ici, rayon))
+			for i in int(reglage["nombre"]) - 1:
+				var ecart := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) \
+						* randf_range(rayon, float(reglage["dispersion_m"]))
+				nouvelles.append(_zone(_ramener(ici + ecart), rayon))
+	if not reste_un_abri(nouvelles):
+		_attente = 0.5
+		return false
+	zones = nouvelles
+	for zone: Dictionary in zones:
+		_dessiner(zone)
+	annonce = float(reglage["annonce_s"])
+	_depart_du_bond = global_position
+	_regarder(devant)
+	_jouer(anim_attaque, true)
+	return true
+
+
+## Vrai si "point" est touché par la zone : la même forme que le dessin.
+func touche(zone: Dictionary, point: Vector3) -> bool:
+	var ecart: Vector3 = point - zone["centre"]
+	var a_plat := Vector2(ecart.x, ecart.z)
+	if a_plat.length() > zone["rayon"] or absf(ecart.y) > HAUTEUR_TOUCHEE:
+		return false
+	var devant: Vector3 = zone["devant"]
+	return zone["demi_angle"] >= 180.0 or a_plat.length() < 0.01 \
+			or absf(Vector2(devant.x, devant.z).angle_to(a_plat)) <= deg_to_rad(zone["demi_angle"])
+
+
+## Un point de l'île hors des zones données, du feu et du piqué du dragon.
+func reste_un_abri(menaces: Array) -> bool:
+	var dragon := get_tree().get_first_node_in_group("dragon_attaques")
+	for part: float in [0.0, 0.35, 0.65, 0.9]:
+		for i in 12:
+			var point := centre_ile + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 12.0) * rayon_ile * part
+			if not _dans_une_zone(menaces, point) and not _dragon_menace(dragon, point):
+				return true
+	return false
+
+
+func sur_l_ile(point: Vector3) -> bool:
+	return Bulle.distance_a_plat(point, centre_ile) <= rayon_ile + 0.5 and absf(point.y - centre_ile.y) < 4.0
+
+
+func _dans_une_zone(menaces: Array, point: Vector3) -> bool:
+	for zone: Dictionary in menaces:
+		if touche(zone, point):
+			return true
+	return false
+
+
+# Ramené à l'intérieur du bord, au niveau du sol de l'île.
+func _ramener(point: Vector3) -> Vector3:
+	var ecart := point - centre_ile
+	ecart.y = 0.0
+	return centre_ile + ecart.limit_length(rayon_ile - marge_bord)
+
+
+func _dragon_menace(dragon: Node, point: Vector3) -> bool:
+	if dragon == null:
+		return false
+	for arc in dragon.arcs:
+		if arc.menace(point, dragon._horloge, 0.6):
+			return true
+	return dragon.genre == "pique" \
+			and Bulle.distance_a_plat(point, dragon.zone_centre) <= float(dragon.reglages["pique"]["rayon_m"]) + 0.5
+
+
+func _zone(centre: Vector3, rayon: float, devant := Vector3.BACK, demi_angle := 180.0) -> Dictionary:
+	return {"centre": Vector3(centre.x, centre_ile.y, centre.z), "rayon": rayon,
+		"devant": devant, "demi_angle": demi_angle, "noeud": null}
+
+
+func _dessiner(zone: Dictionary) -> void:
+	var ancre := Node3D.new()
+	ancre.name = "ZoneGardien"
+	ancre.top_level = true
+	add_child(ancre, true)
+	ancre.global_position = zone["centre"]
+	if zone["demi_angle"] >= 180.0:
+		Effets.disque(ancre, zone["rayon"], ROUGE)
+	else:
+		var points := PackedVector3Array([Vector3.ZERO])
+		var devant: Vector3 = zone["devant"]
+		for i in 13:
+			var angle := deg_to_rad(lerpf(-zone["demi_angle"], zone["demi_angle"], i / 12.0))
+			points.append(devant.rotated(Vector3.UP, angle) * float(zone["rayon"]))
+		Effets.contour(ancre, points, ROUGE)
+	zone["noeud"] = ancre
+
+
+func _preparer_l_impact(delta: float) -> void:
+	annonce -= delta
+	if reglage["attaque"] == "saut" and annonce < BOND:
+		var centre: Vector3 = zones[0]["centre"]
+		var arrivee := _ramener(centre + (_depart_du_bond - centre).limit_length(1.2))
+		var part := clampf(1.0 - annonce / BOND, 0.0, 1.0)
+		global_position = _depart_du_bond.lerp(arrivee, part) + Vector3.UP * sin(part * PI) * 4.0
+	if annonce > 0.0:
+		return
+	var atteint := _dans_une_zone(zones, _joueur.global_position)
+	for zone: Dictionary in zones:
+		var ancre: Node3D = zone["noeud"]
+		for enfant in ancre.get_children():
+			enfant.queue_free()
+		Effets.poussiere_ronde(ancre, 0.5, zone["rayon"], 1.5)
+		get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
+	zones.clear()
+	global_position = _ramener(global_position)
+	_attente = float(reglage["repos_s"])
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("boule_de_feu_impact" if reglage["attaque"] == "pluie" else "impact", _joueur.global_position)
+	coup_donne.emit()
+	if atteint:
+		var combat := _joueur.get_node("CombatJoueur")
+		var maximum: int = get_node("/root/Joueur").personnage.obtenir_pv_max()
+		combat.recevoir_degats(roundi(maximum * float(reglage["degats_part"])))
+
+
+func _annuler() -> void:
+	if zones.is_empty():
+		return
+	for zone: Dictionary in zones:
+		if is_instance_valid(zone["noeud"]):
+			zone["noeud"].queue_free()
+	zones.clear()
+	global_position = _ramener(global_position)
+	_attente = 1.0
+
+
+## Rien ne l'interrompt.
+func subir_degats(montant: int) -> void:
+	if etat == Etat.MORT or not actif or montant <= 0:
+		return
+	personnage.modifier_pv(-montant)
+	if not personnage.est_vivant():
+		_mourir()
+
+
+func oublier_joueur() -> void:
+	_annuler()
+
+
+func _mourir() -> void:
+	_annuler()
+	super()
+
+
+func _mettre_a_la_taille(taille: float) -> void:
+	var boite := AABB()
+	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
+		var locale: AABB = modele_racine.global_transform.affine_inverse() * maille.global_transform * maille.get_aabb()
+		boite = locale if boite.size == Vector3.ZERO else boite.merge(locale)
+	if boite.size.y > 0.01:
+		var facteur := taille / boite.size.y
+		modele_racine.scale = Vector3.ONE * facteur
+		modele_racine.position.y = -boite.position.y * facteur
+
+
+# L'élémentaire : la forme du démon, couleur de braise, entouré de flammes.
+func _enflammer(teinte: Color, taille: float) -> void:
+	var braise := StandardMaterial3D.new()
+	braise.albedo_color = teinte
+	braise.emission_enabled = true
+	braise.emission = teinte
+	braise.emission_energy_multiplier = 0.6
+	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
+		maille.material_override = braise
+	for i in 3:
+		var flamme := (load(BOULE) as PackedScene).instantiate() as Node3D
+		add_child(flamme)
+		flamme.position = Vector3(0.7, taille * (0.35 + 0.25 * i), 0.0).rotated(Vector3.UP, i * TAU / 3.0)
+		flamme.scale = Vector3.ONE * 1.5

@@ -8,6 +8,10 @@ extends Node3D
 @export var hauteur := 12.0
 @export var sons_ouverture: Array[String] = ["foudre", "foudre_echo"]
 @export var sons_fermeture: Array[String] = ["foudre"]
+## Vrai : solide des deux côtés tant qu'elle est fermée.
+@export var etanche := false
+## Largeur du mur invisible s'il dépasse le rideau (0 : celle du rideau).
+@export var largeur_mur := 0.0
 
 var fermee := false
 var _mur: CollisionShape3D
@@ -21,7 +25,7 @@ func _ready() -> void:
 	var corps := StaticBody3D.new()
 	_mur = CollisionShape3D.new()
 	var boite := BoxShape3D.new()
-	boite.size = Vector3(largeur, hauteur, 0.6)
+	boite.size = Vector3(maxf(largeur, largeur_mur), hauteur, 0.6)
 	_mur.shape = boite
 	_mur.position.y = hauteur / 2.0 - 1.0
 	_mur.disabled = true
@@ -69,7 +73,7 @@ func _physics_process(_delta: float) -> void:
 	# quelqu'un, et on peut toujours redescendre.
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
 	var dehors := joueur != null and to_local(joueur.global_position).z > 0.8
-	_mur.disabled = not dehors
+	_mur.disabled = not (dehors or etanche)
 
 
 func _process(delta: float) -> void:
