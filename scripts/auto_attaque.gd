@@ -30,6 +30,6 @@ static func part() -> float:
 ## dégâts envoyés, avant armure.
 static func frapper(joueur: Node, sa_part := -1.0) -> int:
 	var personnage = joueur.get_node("/root/Joueur").personnage
-	var degats := maxi(roundi(personnage.obtenir_pv_max() * (sa_part if sa_part >= 0.0 else part())), 1)
+	var degats := maxi(roundi(personnage.pv_max_sans_talents() * (sa_part if sa_part >= 0.0 else part())), 1)
 	joueur.get_node("CombatJoueur").recevoir_degats(degats)
 	return degats

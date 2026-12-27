@@ -132,7 +132,7 @@ func _suivre_les_pas(delta: float) -> void:
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	var avant := _pv
 	_pv = pv
-	if pv >= avant or _trouver_joueur() == null:
+	if pv >= avant or _personnage.maximum_change or _trouver_joueur() == null:
 		return
 	_sons.jouer("joueur_mort" if pv <= 0 else "joueur_blesse")
 

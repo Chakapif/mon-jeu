@@ -167,8 +167,9 @@ func _portee_de_perte() -> float:
 # La plus longue portée des sorts à distance de la barre.
 func _portee_des_sorts() -> float:
 	var portee := 0.0
-	for id in get_node("/root/Joueur").personnage.sorts.obtenir_barre():
-		var capacite := Catalogue.obtenir_capacite(id)
+	var joueur := get_node("/root/Joueur")
+	for id in joueur.personnage.sorts.obtenir_barre():
+		var capacite: Dictionary = joueur.capacite(id)
 		if capacite.get("effet", "") in ["projectile", "eclair"]:
 			portee = maxf(portee, capacite.get("portee", 0.0))
 	return portee

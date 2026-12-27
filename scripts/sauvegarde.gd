@@ -80,6 +80,7 @@ const FORME_JOUEUR := {
 	"pieces": TYPE_FLOAT,
 	"vague": TYPE_FLOAT,
 	"barre_objets": [],
+	"talents": {"rangs": {"*": TYPE_FLOAT}, "barres": {"*": []}},
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,

@@ -58,6 +58,13 @@ var _points_de_vie_max: int
 var _mana: int
 var _mana_max: int
 var _mana_de_classe := 0  # mana de la classe au niveau 1
+# Ce que les talents font des maximums (1 : rien). À part : ni dans
+# _points_de_vie_max ni dans la sauvegarde, où ce serait compté deux fois.
+var _part_pv := 1.0
+var _part_mana := 1.0
+
+## Vrai le temps qu'un maximum baisse sans qu'un coup ait été reçu ni un sort payé.
+var maximum_change := false
 
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
@@ -258,7 +265,27 @@ func obtenir_pv() -> int:
 
 
 func obtenir_pv_max() -> int:
+	return roundi(_points_de_vie_max * _part_pv)
+
+
+## Sert aux coups qui prennent une part de la vie : sinon un talent de vie les
+## ferait grossir d'autant et ne protégerait de rien.
+func pv_max_sans_talents() -> int:
 	return _points_de_vie_max
+
+
+## Talents (talents.gd) : multiplient la vie et la mana maximales. Les valeurs
+## courantes ne montent pas, elles sont seulement ramenées au nouveau maximum.
+func definir_parts_max(pv: float, mana: float) -> void:
+	if pv == _part_pv and mana == _part_mana:
+		return
+	_part_pv = pv
+	_part_mana = mana
+	maximum_change = true
+	if est_vivant():  # un mort n'annonce pas sa mort une seconde fois
+		definir_pv(_points_de_vie)
+	definir_mana(_mana)
+	maximum_change = false
 
 
 func est_vivant() -> bool:
@@ -269,8 +296,8 @@ func est_vivant() -> bool:
 ## Toujours borné entre 0 et le maximum actuel : impossible de sortir de
 ## cette plage par ce chemin.
 func definir_pv(valeur: int) -> void:
-	_points_de_vie = clampi(valeur, 0, _points_de_vie_max)
-	pv_change.emit(_points_de_vie, _points_de_vie_max)
+	_points_de_vie = clampi(valeur, 0, obtenir_pv_max())
+	pv_change.emit(_points_de_vie, obtenir_pv_max())
 
 
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
@@ -299,12 +326,12 @@ func obtenir_mana() -> int:
 
 
 func obtenir_mana_max() -> int:
-	return _mana_max
+	return roundi(_mana_max * _part_mana)
 
 
 func definir_mana(valeur: int) -> void:
-	_mana = clampi(valeur, 0, _mana_max)
-	mana_change.emit(_mana, _mana_max)
+	_mana = clampi(valeur, 0, obtenir_mana_max())
+	mana_change.emit(_mana, obtenir_mana_max())
 
 
 func modifier_mana(delta: int) -> void:
@@ -327,8 +354,8 @@ func definir_mana_max(valeur: int) -> void:
 
 ## Remet points de vie et mana au maximum (retour après une mort).
 func restaurer_tout() -> void:
-	definir_pv(_points_de_vie_max)
-	definir_mana(_mana_max)
+	definir_pv(obtenir_pv_max())
+	definir_mana(obtenir_mana_max())
 
 
 # --- Sérialisation -----------------------------------------------------
@@ -420,9 +447,9 @@ func _recalculer_maximums(remplir := false) -> void:
 	definir_pv_max(pv)
 	definir_mana_max(mana)
 	if plus_de_pv or remplir:
-		definir_pv(_points_de_vie_max)
+		definir_pv(obtenir_pv_max())
 	if plus_de_mana or remplir:
-		definir_mana(_mana_max)
+		definir_mana(obtenir_mana_max())
 
 
 # La classe a changé de mana depuis l'enregistrement (données modifiées) : le
@@ -436,7 +463,7 @@ func _suivre_mana_de_classe(donnees: Dictionary) -> void:
 		return
 	definir_mana_max(_mana_max + ecart)
 	if ecart > 0:
-		definir_mana(_mana_max)
+		definir_mana(obtenir_mana_max())
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:

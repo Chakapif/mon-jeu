@@ -157,8 +157,7 @@ func lancer_case(index: int) -> bool:
 func lancer(id: String) -> bool:
 	# Avec une arme à distance, la case [param id] tire ; la recharge reste celle
 	# de la case : changer d'arme ne la remet pas à zéro.
-	var capacite := Catalogue.capacite_selon_arme(id,
-		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
+	var capacite: Dictionary = get_node("/root/Joueur").capacite(id)
 	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
 			or Etourdissement.est_etourdi(_joueur):
 		return false
@@ -592,7 +591,8 @@ func recevoir_degats(montant: int) -> void:
 	if _en_mort() or montant > 0 and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
+		montant = maxi(roundi(get_node("/root/Joueur").talents.valeur("degats_recus",
+			montant * (1.0 - reduction_armure()))), 1)
 	stats.blesser(montant)
 
 

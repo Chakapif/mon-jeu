@@ -49,10 +49,11 @@ func _physics_process(delta: float) -> void:
 	if _attente > 0.0 or _empeche() or not _atteint(_combat._cible_du_clic()):
 		return
 	_cible = _combat._cible_du_clic()
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
-			else Catalogue.reglage("auto_attaque_intervalle_s")
-	_impact = DELAI_IMPACT
 	var tir := _tir()
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
+			else _talents().valeur("frappe_auto.intervalle" if tir.is_empty() else "tir_auto.intervalle",
+				Catalogue.reglage("auto_attaque_intervalle_s"))
+	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
 	var sons := get_node_or_null("/root/Sons")
@@ -66,8 +67,12 @@ func _tir() -> Dictionary:
 	var fiche := Catalogue.capacite_selon_arme("coup_rapide", arme)
 	if fiche.get("id") != TIR_DE:
 		return {}
-	return fiche.merged({"id": "auto_attaque", "charge": false,
-		"degats": int(Catalogue.reglage("auto_attaque_degats"))}, true)
+	return _talents().capacite(fiche.merged({"id": "auto_attaque", "charge": false,
+		"degats": int(Catalogue.reglage("auto_attaque_degats"))}, true), "tir_auto")
+
+
+func _talents() -> RefCounted:
+	return get_node("/root/Joueur").talents
 
 
 # Mort, étourdi, bouclier levé, vol plané, ou geste d'une capacité (dont
@@ -120,7 +125,8 @@ func _porter() -> void:
 		_combat._cible_designee = designee
 		return
 	var degats: int = get_node("/root/Joueur").personnage.degats_au_niveau(
-		int(Catalogue.reglage("auto_attaque_degats"))) + _combat.bonus_degats
+		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats")))) \
+		+ _combat.bonus_degats
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	_cible.subir_degats(degats)
 	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])

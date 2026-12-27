@@ -94,12 +94,12 @@ func _vitesse_mana(quand: String) -> float:
 
 
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
-	if pv < _pv_vus:
+	if pv < _pv_vus and not personnage.maximum_change:
 		signaler_combat()
 	_pv_vus = pv
 
 
 func _sur_mana_change(mana: int, _mana_max: int) -> void:
-	if mana < _mana_vue:
+	if mana < _mana_vue and not personnage.maximum_change:
 		signaler_combat()
 	_mana_vue = mana

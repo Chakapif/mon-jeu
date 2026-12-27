@@ -225,10 +225,10 @@ func _fournir() -> void:
 				_donnees.inventaire.ramasser(id)
 
 
-# Dans le sac ou en main, quelle que soit sa rareté.
+# Dans le sac ou porté, quelle que soit sa rareté.
 func _possede(id: String) -> bool:
 	var cles: Array = _donnees.inventaire.vers_dictionnaire().keys()
-	cles.append(_donnees.personnage.equipement.obtenir("arme"))
+	cles.append_array(_donnees.personnage.equipement.vers_dictionnaire().values())
 	return cles.any(func(c: String) -> bool: return c.get_slice(":", 0) == id)
 
 

@@ -99,6 +99,7 @@ func _perdre_a_la_mort() -> void:
 		get_node("/root/Joueur").perdre_l_equipement()
 	if niveaux:
 		_personnage.perdre_les_niveaux()
+		get_node("/root/Joueur").talents.vider()
 	_personnage.restaurer_tout()
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
