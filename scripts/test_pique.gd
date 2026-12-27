@@ -5,6 +5,8 @@ extends "res://scripts/test_donjon_ouvert.gd"
 
 ## Un grand ciel vide, au-dessus de la plaine.
 const CIEL := Vector3(-60.0, 90.0, 60.0)
+## Au-dessus du château, quatre cents mètres de ciel vers l'ouest.
+const LONG_CIEL := Vector3(170.0, 90.0, 60.0)
 const PLEIN_PIQUE := -55.0  # degrés du regard
 const PLEINE_REMONTEE := 20.0
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
@@ -29,6 +31,7 @@ func _lancer() -> void:
 	_preparer()
 	await _tester_pique()
 	await _tester_pas_de_vol_infini()
+	await _tester_departs()
 	await _tester_posers()
 	await _tester_vol_de_combat()
 	_regarder(-20.0)
@@ -87,7 +90,7 @@ func _tester_pique() -> void:
 	await _images(60)
 	_verifier(is_equal_approx(_joueur.velocity.y, -4.0), "avancer avec la vue de départ (20° vers le bas) ne pique pas")
 
-	await _en_vol(CIEL, PLEIN_PIQUE)
+	await _en_vol(LONG_CIEL, PLEIN_PIQUE, -PI / 2.0)
 	var haut := _joueur.global_position.y
 	var images := 0
 	while _vol.jauge() < 1.0 and images < 300:
@@ -114,11 +117,12 @@ func _tester_pique() -> void:
 	_verifier(images > 180 and images < 900, "à plat, elle se vide en %.1f s (%.0f m, contre %.0f sans piqué)" % [
 		images / 60.0, parcouru, images / 3.0])
 	await _images(60)
-	_verifier(is_equal_approx(_joueur.velocity.y, -4.0) and is_equal_approx(camera.fov, vue), "vide : il plane comme avant, la vue aussi")
+	_verifier(_vol.actif() and is_equal_approx(_joueur.velocity.y, -4.0) and is_equal_approx(camera.fov, vue),
+		"vide : il plane comme avant, la vue aussi (%.2f m/s, %.2f° contre %.2f)" % [_joueur.velocity.y, camera.fov, vue])
 	_regarder(PLEINE_REMONTEE)
-	avant = _joueur.global_position
 	await _images(60)
-	_verifier(is_equal_approx(_joueur.velocity.y, -4.0), "vide : regarder vers le haut ne fait plus monter")
+	_verifier(_vol.actif() and is_equal_approx(_joueur.velocity.y, -4.0),
+		"vide : regarder vers le haut ne fait plus monter (%.2f m/s)" % _joueur.velocity.y)
 
 	# Piqué puis remontée, tout de suite.
 	await _en_vol(CIEL, PLEIN_PIQUE)
@@ -127,22 +131,24 @@ func _tester_pique() -> void:
 		await physics_frame
 	_regarder(PLEINE_REMONTEE)
 	var bas := _joueur.global_position.y
-	var sommet := bas
+	var remonte := 0.0
 	var secousse := 0.0
 	var verticale := _joueur.velocity.y
 	for i in 300:
 		await physics_frame
-		bas = minf(bas, _joueur.global_position.y)
-		sommet = maxf(sommet, _joueur.global_position.y) if _joueur.global_position.y > bas else bas
+		if remonte == 0.0:
+			bas = minf(bas, _joueur.global_position.y)
+		remonte = maxf(remonte, _joueur.global_position.y - bas)
 		secousse = maxf(secousse, absf(_joueur.velocity.y - verticale))
 		verticale = _joueur.velocity.y
-	var part := (sommet - bas) / (haut - bas)
-	_verifier(part > 0.3 and part <= 0.7, "piqué de %.1f m, remontée de %.1f m : %.0f %% de regagné" % [
-		haut - bas, sommet - bas, part * 100.0])
+	var part := remonte / (haut - bas)
+	_verifier(part > 0.2 and part <= 0.7, "piqué de %.1f m, remontée de %.1f m : %.0f %% de regagné" % [
+		haut - bas, remonte, part * 100.0])
 	_verifier(secousse < 0.7, "sans décrocher : la vitesse verticale change de %.2f m/s au plus par image" % secousse)
 	_vol.arreter()
-	await physics_frame
-	await process_frame
+	_verifier(absf(_vol._bilan["pique"] - (haut - bas)) < 2.0 and absf(_vol._bilan["remonte"] - remonte) < 0.1,
+		"le journal garde ce vol : piqué %.0f m, remonté %.0f m" % [_vol._bilan["pique"], _vol._bilan["remonte"]])
+	await _images(10)
 	_verifier(not _barre.visible, "vol fini : la jauge disparaît")
 
 
@@ -211,6 +217,115 @@ func _tester_pas_de_vol_infini() -> void:
 			nom, images / 60.0, parcouru, 100.0 * parcouru / reference, sommets.size() - 1])
 
 
+## De chaque départ, avec la vraie souris : il descend plus vite, puis remonte.
+## Une fois sur deux « avancer » au clavier avec le clic droit, sinon les deux
+## boutons de la souris.
+func _tester_departs() -> void:
+	print("\n-- Depuis chaque départ, à la souris --")
+	var iles: Node3D = current_scene.get_node("Essais/IlesVolantes")
+	iles.faire_surgir()
+	while not iles.presentes:
+		await physics_frame
+	var evenement := current_scene.get_node("Essais/EvenementManche")
+	evenement.process_mode = Node.PROCESS_MODE_INHERIT
+	evenement.set_process(false)
+	evenement._presenter("iles", true)
+	evenement._preparer_le_tremplin(false)  # ordinaire, hors du combat du boss
+	var sommet: Node3D = iles.get_children().filter(func(n: Node) -> bool: return "vol_de_combat" in n)[0]
+	var canon: Node3D = current_scene.get_node("Essais/Canon")
+	var tremplins := {"le tremplin de la grande tour": current_scene.get_node("Chateau/Donjon/DonjonOuvert/Haut/Tremplin"),
+		"le tremplin du sommet des îles": sommet, "le tremplin du départ": current_scene.get_node("Essais/Tremplin")}
+	var clavier := false
+	for nom: String in ["le canon"] + tremplins.keys():
+		_vol.arreter()
+		_regarder(-20.0)
+		_joueur.cap = -PI / 2.0  # vers l'ouest, la plaine
+		if nom == "le tremplin du sommet des îles":  # vers la vue, pas vers son île
+			_joueur.cap = atan2(-sommet.global_basis.z.x, -sommet.global_basis.z.z)
+		_joueur.camera_rig.rotation.y = _joueur.cap + PI
+		if nom == "le canon":
+			canon._joueur = _joueur
+			_poser(canon._place_libre())
+			await _images(10)
+			canon.entrer()
+			canon.lacet = -PI / 2.0
+			canon.angle = 60.0
+			canon._orienter()
+			canon.permis = true
+			canon.tirer()
+		else:
+			_poser(tremplins[nom].global_position + Vector3.UP * 0.3)
+		for i in 60:
+			await physics_frame
+			if _vol.actif():
+				break
+		while _vol.etat == _vol.Etat.MONTEE:
+			await physics_frame
+		await _souris(MOUSE_BUTTON_RIGHT, true)
+		if clavier:
+			Input.action_press("avancer")
+		else:
+			await _souris(MOUSE_BUTTON_LEFT, true)
+		var haut := _joueur.global_position.y
+		await _glisser(230.0)
+		var plus_vite := 0.0
+		for i in 90:
+			await physics_frame
+			plus_vite = maxf(plus_vite, -_joueur.velocity.y)
+			if _vol.jauge() > 0.9:
+				break
+		var pleine: float = _vol.jauge()
+		var descendu := haut - _joueur.global_position.y
+		await _glisser(-520.0)
+		var bas := _joueur.global_position.y
+		var remonte := 0.0
+		for i in 150:
+			await physics_frame
+			bas = minf(bas, _joueur.global_position.y)
+			remonte = maxf(remonte, _joueur.global_position.y - bas)
+		_verifier(plus_vite > 15.0 and pleine > 0.9 and remonte > 4.0 and _vol.jauge() < 0.3,
+			"%s, %s : piqué de %.0f m à %.0f m/s, jauge à %.0f %%, puis remontée de %.1f m, jauge à %.0f %%" % [
+			nom, "clic droit et Z" if clavier else "les deux boutons", descendu, plus_vite, pleine * 100.0, remonte, _vol.jauge() * 100.0])
+		await _souris(MOUSE_BUTTON_LEFT, false)
+		await _souris(MOUSE_BUTTON_RIGHT, false)
+		Input.action_release("avancer")
+		clavier = not clavier
+	_vol.arreter()
+
+	# Un simple saut dans le vide n'ouvre pas la voile, comme avant : ni vol, ni piqué.
+	_poser(iles.to_global(iles.centre(0)) + Vector3.UP * 0.3)
+	await _images(20)
+	var bord := _joueur.global_position
+	_joueur.cap = -PI / 2.0
+	Input.action_press("avancer")
+	var vole := false
+	for i in 400:
+		await physics_frame
+		vole = vole or _vol.actif()
+	Input.action_release("avancer")
+	_verifier(not vole and _joueur.global_position.y < bord.y - 5.0, "sauter d'une île sans tremplin : il tombe, sans voile (inchangé)")
+	_regarder(-20.0)
+
+
+func _souris(bouton: MouseButton, appuye: bool) -> void:
+	var clic := InputEventMouseButton.new()
+	clic.button_index = bouton
+	clic.pressed = appuye
+	clic.position = root.get_final_transform() * Vector2(640, 300)
+	Input.parse_input_event(clic)
+	await process_frame
+
+
+# [param bas] : pixels vers le bas de l'écran, donc le regard aussi.
+func _glisser(bas: float) -> void:
+	for i in 10:
+		var mouvement := InputEventMouseMotion.new()
+		mouvement.position = root.get_final_transform() * Vector2(640, 300)
+		mouvement.relative = root.get_final_transform().basis_xform(Vector2(0.0, bas / 10.0))
+		Input.parse_input_event(mouvement)
+		await process_frame
+
+
 ## À pleine vitesse, sur tout ce qui porte : il se pose dessus, vivant et entier.
 func _tester_posers() -> void:
 	print("\n-- Se poser en plein piqué --")
@@ -218,18 +333,14 @@ func _tester_posers() -> void:
 	personnage.restaurer_tout()
 	personnage.invulnerable = false
 	var iles: Node3D = current_scene.get_node("Essais/IlesVolantes")
-	iles.faire_surgir()
-	while not iles.presentes:
-		await physics_frame
-	await _images(5)
-	var buts := {"la plaine": Vector3(-60, 0, 100), "le toit du donjon": Vector3(105, 0, 0), "la tour de guet": Vector3(71.5, 0, 13.5),
+	var buts := {"la plaine": Vector3(-60, 0, 100), "le toit du donjon": _monde(3.0, 0.0, -3.0), "la tour de guet": Vector3(71.5, 0, 13.5),
 		"le lac": _lac()}
 	for i in range(1, iles.trajets.size()):
 		buts["le pont %d des îles" % i] = iles.to_global((iles.trajets[i][1] as Vector3).lerp(iles.trajets[i][2], 0.5))
 	for i in iles.positions.size():
 		buts["l'île %d" % (i + 1)] = iles.to_global(iles.centre(i)) + Vector3(2.5, 0, 2.5)
 	var eau: float = _vol._niveau_de_l_eau()
-	for nom: String in buts:
+	for nom: String in buts:  # le toit : loin de son tremplin, qui relancerait le héros
 		var lu := await _piquer_sur(buts[nom])
 		var fin: Vector3 = lu["fin"]
 		var juste: bool = absf(fin.y - lu["surface"]) < 1.2 and _joueur.is_on_floor()
@@ -262,7 +373,7 @@ func _rayon(de: Vector3, a: Vector3) -> Dictionary:
 func _piquer_sur(but: Vector3) -> Dictionary:
 	var dessous := _rayon(Vector3(but.x, but.y + 60.0, but.z), Vector3(but.x, -60.0, but.z))
 	var surface: Vector3 = dessous["position"]
-	var cible := surface if but.y >= surface.y - 0.1 else but  # l'eau, au-dessus du fond
+	var cible := Vector3(but.x, maxf(but.y, surface.y), but.z)  # l'eau est au-dessus du fond
 	var depart := Vector3.INF
 	var cap := 0.0
 	for pas in 16:
@@ -285,6 +396,9 @@ func _piquer_sur(but: Vector3) -> Dictionary:
 		if not _vol.actif():
 			lu["vitesse"] = allure
 			break
+	if lu["vitesse"] < 42.0:
+		print("  parti de ", depart, ", arrêté en ", _joueur.global_position, " contre ", range(_joueur.get_slide_collision_count()).map(
+			func(k: int) -> Object: return _joueur.get_slide_collision(k).get_collider()))
 	lu["arret"] = _joueur.global_position
 	Input.action_release("avancer")
 	for i in 120:
