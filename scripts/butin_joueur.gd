@@ -95,7 +95,7 @@ func _distance(corps: Node3D) -> float:
 # Les corps qui portent encore quelque chose.
 func _corps_marques() -> Array:
 	return get_tree().get_nodes_in_group("ennemis").filter(
-		func(e: Node) -> bool: return not e.est_vivant() and not e.butin.is_empty())
+		func(e: Node) -> bool: return e.has_method("est_vivant") and not e.est_vivant() and not e.butin.is_empty())
 
 
 ## Touche F : tout ce qui est à portée, du plus proche au plus loin.
