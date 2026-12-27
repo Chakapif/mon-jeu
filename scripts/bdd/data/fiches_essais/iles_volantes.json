@@ -1,0 +1,16 @@
+{
+	"id": "iles_volantes",
+	"nom": "Îles volantes",
+	"description": "Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané.",
+	"ou": "Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.",
+	"lieu": [57, 0.5, -104],
+	"comment": "Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin ; en vol, la caméra dirige.",
+	"reglages": [
+		{"nom": "Hauteur à partir de laquelle un squelette renonce (m)", "fichier": "scripts/bdd/data/reglages.json", "cle": "hauteur_abandon"}
+	],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.",
+	"noeud": "IlesVolantes",
+	"systeme": ""
+}

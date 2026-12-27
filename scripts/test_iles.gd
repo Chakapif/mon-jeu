@@ -35,12 +35,17 @@ func _lancer() -> void:
 	for vitesse in [5.0, 10.0]:
 		await _tester_parcours(vitesse)
 	await _tester_chutes()
+	await _tester_pique()
 	await _tester_lac()
+	await _tester_acces()
 	await _tester_camera()
 	_tester_sommet()
 	await _tester_chemins()
-	await _tester_squelette_dessous()
+	_verifier(Catalogue.reglage("hauteur_abandon") == 0.0, "carte de jeu : réglage hauteur_abandon à 0")
+	await _tester_squelette_dessous(0.0)
+	await _tester_squelette_dessous(5.0)
 	_compter()
+	await _tester_carte_essai()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -186,6 +191,39 @@ func _tester_chutes() -> void:
 	_verifier(coinces.is_empty(), "%d chutes : jamais coincé %s" % [total, coinces])
 
 
+## Le dragon annonce son piqué 5 s à l'avance sur une zone de 6 m de rayon :
+## de chaque île et de chaque pont, on doit en sortir à pied sans tomber.
+func _tester_pique() -> void:
+	_joueur.vitesse = 10.0
+	var departs: Array = []  # [départ, point vers lequel on fuit]
+	for t in _iles.trajets.size():
+		var points: Array = _iles.trajets[t]
+		departs.append([points[1].lerp(points[2], 0.5), points[3]])  # milieu du pont
+		departs.append([_iles.centre(t), points[2] if t == 0 else points[0]])  # milieu de l'île
+	departs.append([_iles.centre(_iles.positions.size() - 1), _iles.trajets[-1][1]])
+	departs[1][1] = _iles.trajets[1][2]  # île 1 : par le premier pont
+	var bloques: Array = []
+	for d in departs:
+		_joueur.global_position = d[0] + Vector3.UP * 0.3
+		_joueur.velocity = Vector3.ZERO
+		for i in 20:
+			await physics_frame
+		var depart := _joueur.global_position
+		var ecart: Vector3 = d[1] - depart
+		_pivot.rotation.y = atan2(-ecart.x, -ecart.z)
+		Input.action_press("avancer")
+		var sorti := false
+		for image in 300:  # 5 secondes
+			await physics_frame
+			if Vector2(_joueur.global_position.x - depart.x, _joueur.global_position.z - depart.z).length() > 7.0:
+				sorti = true
+				break
+		Input.action_release("avancer")
+		if not sorti or _joueur.global_position.y < minf(depart.y, d[1].y) - 1.5:
+			bloques.append("%s -> %s" % [depart, _joueur.global_position])
+	_verifier(bloques.is_empty(), "piqué du dragon : de %d places on sort de la zone sans tomber %s" % [departs.size(), bloques])
+
+
 func _tester_lac() -> void:
 	var centre := Vector3(100, 0, -105)
 	_joueur.global_position = Vector3(centre.x, 5, centre.z)
@@ -198,6 +236,55 @@ func _tester_lac() -> void:
 	Input.action_release("avancer")
 	_verifier(sorti and _joueur.global_position.y > -0.6,
 		"tombé au fond du lac (%.1f m), le joueur en ressort à pied (%.1f m)" % [fond, _joueur.global_position.y])
+
+
+## Depuis toutes les rives du lac, on rejoint à pied le repère au bas de
+## l'escalier, en passant par le côté ouvert (à l'ouest), puis on monte.
+func _tester_acces() -> void:
+	_joueur.vitesse = 10.0
+	var pied: Node3D = get_first_node_in_group("pied_escalier_iles")
+	var p := pied.global_position
+	_verifier(absf(_sol(p) - p.y) < 0.3, "repère du pied de l'escalier posé au sol (%.1f, sol %.1f)" % [p.y, _sol(p)])
+	var espace := root.world_3d.direct_space_state
+	var genes := 0
+	# Rien à 8 m à la ronde côté ouvert, et la première marche libre.
+	for hauteur in [0.3, 1.2]:
+		for k in 9:
+			var angle := PI / 2.0 + k * PI / 8.0
+			var rayon := PhysicsRayQueryParameters3D.create(p + Vector3.UP * hauteur,
+				p + Vector3(cos(angle) * 8.0, hauteur, sin(angle) * 8.0), 1)
+			genes += int(not espace.intersect_ray(rayon).is_empty())
+		for z in [-1.5, 0.0, 1.5]:
+			var devant := PhysicsRayQueryParameters3D.create(p + Vector3(0, hauteur + 0.3, z), p + Vector3(3.0, hauteur + 0.3, z), 1)
+			genes += int(not espace.intersect_ray(devant).is_empty())
+	_verifier(genes == 0, "abords de l'escalier dégagés (%d obstacles)" % genes)
+
+	var rates: Array = []
+	var departs := 0
+	for degres in range(0, 360, 30):
+		var angle := deg_to_rad(degres)
+		var rive := Vector3(100.0 + cos(angle) * 37.0, 0, -105.0 + sin(angle) * 32.0)
+		if absf(rive.z - p.z) < 6.0 and rive.x < 100.0:
+			continue  # sous l'escalier
+		departs += 1
+		# On longe le lac jusqu'au côté ouest, on s'écarte, puis on arrive de face.
+		var cote := -1.0 if sin(angle) < 0.0 else 1.0
+		var trajet: Array = []
+		var a := degres
+		while absi(a - 180) > 30:
+			a += (30 if (a < 180) else -30)
+			trajet.append(Vector3(100.0 + cos(deg_to_rad(a)) * 37.0, 0, -105.0 + sin(deg_to_rad(a)) * 32.0))
+		trajet.append(Vector3(p.x - 1.0, 0, p.z + cote * 9.0))
+		trajet.append(p)
+		_joueur.global_position = Vector3(rive.x, _sol(rive) + 0.2, rive.z)
+		_joueur.velocity = Vector3.ZERO
+		Input.action_press("avancer")
+		for point: Vector3 in trajet:
+			if not await _aller(point, -10.0):
+				rates.append("rive %d°, bloqué en %s" % [degres, _joueur.global_position])
+				break
+		Input.action_release("avancer")
+	_verifier(rates.is_empty(), "depuis %d points des rives, on rejoint le pied de l'escalier %s" % [departs, rates])
 
 
 func _tester_camera() -> void:
@@ -254,13 +341,14 @@ func _tester_chemins() -> void:
 
 
 ## Le joueur est sur une île : le squelette arrivé dessous rentre chez lui.
-func _tester_squelette_dessous() -> void:
+func _tester_squelette_dessous(hauteur: float) -> void:
 	var ennemis := _scene.get_node("Ennemis")
 	ennemis.process_mode = Node.PROCESS_MODE_INHERIT
 	for autre in ennemis.get_children():
 		autre.process_mode = Node.PROCESS_MODE_DISABLED
 	var e: CharacterBody3D = ennemis.get_child(0)
 	e.process_mode = Node.PROCESS_MODE_INHERIT
+	e.hauteur_abandon = hauteur
 	var dessous: Vector3 = _iles.centre(0)
 	_joueur.global_position = dessous + Vector3(-7, 0.1, 0)
 	_joueur.velocity = Vector3.ZERO
@@ -271,7 +359,53 @@ func _tester_squelette_dessous() -> void:
 	for i in 900:
 		await physics_frame
 	var du_poste := Vector2(e.global_position.x - e.poste.x, e.global_position.z - e.poste.z).length()
-	_verifier(du_poste < 2.0, "joueur perché : le squelette dessous rentre à son poste (%.1f m)" % du_poste)
+	if hauteur > 0.0:
+		_verifier(du_poste < 2.0, "réglage %.0f m, joueur perché : le squelette rentre à son poste (%.1f m)" % [hauteur, du_poste])
+	else:
+		_verifier(du_poste > 15.0, "réglage 0 (carte de jeu) : le squelette reste sous le joueur (%.1f m du poste)" % du_poste)
+
+
+## La vraie carte d'essai, îles sous "Essais" : on monte l'escalier et on prend
+## le tremplin. À faire en dernier : elle remplace la scène des autres tests.
+func _tester_carte_essai() -> void:
+	_scene.free()
+	_scene = load("res://scenes/essai.tscn").instantiate()
+	root.add_child(_scene)
+	_joueur = _scene.get_node("Player")
+	_iles = _scene.get_node("Essais/IlesVolantes")
+	_pivot = _joueur.get_node("CameraPivot")
+	for nom in ["Ennemis", "BulleEnnemis"]:
+		var noeud := _scene.get_node_or_null(nom)
+		if noeud != null:
+			noeud.process_mode = Node.PROCESS_MODE_DISABLED
+	for i in 30:
+		await physics_frame
+	_joueur.vitesse = 10.0
+	var pied: Node3D = get_first_node_in_group("pied_escalier_iles")
+	_joueur.global_position = pied.global_position + Vector3.UP * 0.2
+	_joueur.velocity = Vector3.ZERO
+	var etapes: Array = []
+	for i in _iles.trajets.size():
+		etapes.append_array([_iles.trajets[i][1], _iles.trajets[i][2], _iles.trajets[i][3], _iles.centre(i)])
+	Input.action_press("avancer")
+	var monte := true
+	for point: Vector3 in etapes:
+		if not await _aller(point, -10.0):
+			monte = false
+			break
+	var sommet: float = _iles.centre(_iles.positions.size() - 1).y
+	_verifier(monte and absf(_joueur.global_position.y - sommet) < 0.5,
+		"carte d'essai : sommet atteint à pied (%s)" % _joueur.global_position)
+	var repere: Node3D = get_first_node_in_group("emplacement_tremplin")
+	var vol: Node = _joueur.get_node("VolPlane")
+	await _aller(repere.global_position, -10.0)
+	for i in 180:
+		if _joueur.global_position.y > sommet + 8.0:
+			break
+		await physics_frame
+	Input.action_release("avancer")
+	_verifier(_joueur.global_position.y > sommet + 8.0 and vol.actif(),
+		"carte d'essai : le tremplin lance le vol (%.0f m au-dessus du sommet)" % (_joueur.global_position.y - sommet))
 
 
 func _compter() -> void:

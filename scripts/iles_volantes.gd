@@ -10,7 +10,8 @@ extends Node3D
 ## Les collisions sont ajoutées APRÈS le calcul de la carte des chemins : les
 ## squelettes, qui marchent sur une carte à plat, ne montent pas.
 ##
-## Le dragon lit le groupe "obstacles_volants" (métas "rayon" et "sommet").
+## Le dragon lit le groupe "obstacles_volants" (métas "rayon" et "sommet"), et
+## le repère "PiedEscalier" (groupe "pied_escalier_iles").
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
@@ -32,8 +33,8 @@ const HAUTEUR_GARDE_CORPS := 1.2
 const COTES := 16             # côtés du contour d'une île
 
 const HERBE := Color(0.33, 0.6, 0.3)
-const ROCHE := Color(0.45, 0.4, 0.36)
-const ROCHE_SOMBRE := Color(0.33, 0.29, 0.28)
+const ROCHE := Color(0.62, 0.54, 0.46)
+const ROCHE_SOMBRE := Color(0.49, 0.42, 0.38)
 const BOIS := Color(0.55, 0.38, 0.22)
 const BOIS_SOMBRE := Color(0.36, 0.24, 0.15)
 const PIERRE := Color(0.66, 0.63, 0.57)
@@ -42,9 +43,13 @@ const ROUGE := Color(0.8, 0.18, 0.15)
 const DOSSIER := "res://assets/kaykit/forest/Assets/gltf/"
 const ARBRES := ["Tree_1_A", "Tree_2_A", "Tree_3_A", "Tree_4_A"]
 const ROCHERS := ["Rock_1_A", "Rock_3_A"]
+## Buissons : décor seul, on les traverse.
+const BUISSONS := ["Bush_1_A", "Bush_2_A"]
 ## Les trajets à pied : [départ, bord de départ, bord d'arrivée, arrivée], au
 ## niveau du plancher. Le premier est l'escalier. Lu aussi par les tests.
 var trajets: Array = []
+## Végétation posée : nom du modèle -> transformations.
+var plantations := {}
 
 var _matiere := StandardMaterial3D.new()
 var _corps: Array[StaticBody3D] = []  # ajoutés après la carte des chemins
@@ -260,7 +265,17 @@ func _construire_ponts() -> void:
 				_corps_fixe(garde, Transform3D(base, milieu + Vector3.UP * HAUTEUR_GARDE_CORPS * 0.5))
 	if ile_escalier >= 0:
 		_mats(st, trajets[0][0])
+		_placer_pied(trajets[0][0])
 	_maillage("Ponts", st)
+
+
+## Repère au sol, devant la première marche.
+func _placer_pied(bas: Vector3) -> void:
+	var repere := Marker3D.new()
+	repere.name = "PiedEscalier"
+	repere.position = Vector3(bas.x - BAS_ESCALIER / tan(deg_to_rad(PENTE_ESCALIER)) - 2.5, 0.0, bas.z)
+	repere.add_to_group("pied_escalier_iles")
+	add_child(repere)
 
 
 ## Deux grands mâts à fanion au pied de l'escalier : on le trouve de loin.
@@ -313,16 +328,18 @@ func _place_libre(i: int, p: Vector3, poses: Array) -> bool:
 func _placer_vegetation() -> void:
 	var alea := RandomNumberGenerator.new()
 	alea.seed = 7
-	var places := {}  # nom du modèle -> transformations
+	plantations.clear()
 	for i in positions.size():
 		var rayon: float = positions[i].w
 		var poses: Array = []
 		var voulus := int(rayon * 0.8)
+		# Au sommet, le milieu reste nu : on y atterrit en planant.
+		var debut := 0.65 if i == positions.size() - 1 else 0.3
 		for essai in 200:
 			if poses.size() >= voulus:
 				break
 			var angle := alea.randf() * TAU
-			var p := centre(i) + Vector3(cos(angle), 0, sin(angle)) * alea.randf_range(rayon * 0.3, rayon - 1.5)
+			var p := centre(i) + Vector3(cos(angle), 0, sin(angle)) * alea.randf_range(rayon * debut, rayon - 1.5)
 			if not _place_libre(i, p, poses):
 				continue
 			var rocher := poses.size() % 3 == 2
@@ -330,9 +347,7 @@ func _placer_vegetation() -> void:
 			var nom: String = noms[alea.randi() % noms.size()]
 			var taille := alea.randf_range(2.0, 3.5) if rocher else alea.randf_range(1.4, 2.0)
 			var place := Transform3D(Basis(Vector3.UP, alea.randf() * TAU).scaled(Vector3.ONE * taille), p)
-			if not places.has(nom):
-				places[nom] = []
-			places[nom].append(place)
+			_planter(nom, place)
 			poses.append(p)
 			if rocher:
 				var bloc := SphereShape3D.new()
@@ -343,18 +358,32 @@ func _placer_vegetation() -> void:
 				tronc.radius = 0.4 * taille
 				tronc.height = 3.5 * taille
 				_corps_fixe(tronc, Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.75 * taille))
+		# Des buissons sur le pourtour, hors des passages.
+		for k in int(rayon * 2.0):
+			var angle := alea.randf() * TAU
+			var p := centre(i) + Vector3(cos(angle), 0, sin(angle)) * alea.randf_range(rayon * maxf(debut, 0.6), rayon - 0.8)
+			if _place_libre(i, p, []):
+				var taille := alea.randf_range(1.0, 2.2)
+				_planter(BUISSONS[k % BUISSONS.size()],
+					Transform3D(Basis(Vector3.UP, alea.randf() * TAU).scaled(Vector3.ONE * taille), p))
 
-	for nom: String in places:
+	for nom: String in plantations:
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = _mesh_de(nom)
-		multimesh.instance_count = places[nom].size()
-		for k in places[nom].size():
-			multimesh.set_instance_transform(k, places[nom][k])
+		multimesh.instance_count = plantations[nom].size()
+		for k in plantations[nom].size():
+			multimesh.set_instance_transform(k, plantations[nom][k])
 		var noeud := MultiMeshInstance3D.new()
 		noeud.name = "Iles_" + nom
 		noeud.multimesh = multimesh
 		add_child(noeud)
+
+
+func _planter(nom: String, place: Transform3D) -> void:
+	if not plantations.has(nom):
+		plantations[nom] = []
+	plantations[nom].append(place)
 
 
 # --- Sommet ----------------------------------------------------------------------
