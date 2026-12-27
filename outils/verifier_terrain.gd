@@ -119,6 +119,13 @@ func _init() -> void:
 				for i in range(ref_faces.size()):
 					max_face_err = maxf(max_face_err, (ref_faces[i] - new_faces[i]).length())
 				print("ecart collision max vs reference = ", max_face_err, " m")
+				# Le sol solide doit etre le sol visible, partout : comparer les
+				# deux fichiers du disque vaut aussi dans les zones modifiees.
+				var decalage := TerrainLib.ecart_collision_maillage(ref_shape, ref_mesh)
+				print("ecart max collision / sol visible = ", decalage, " m (tolerance ", tolerance, " m)")
+				if decalage > tolerance:
+					printerr("VERDICT COLLISION : ECHEC -- la collision est decalee du sol visible de ", decalage, " m.")
+					echec = true
 			else:
 				printerr("VERDICT COLLISION : ECHEC -- nombre de faces different")
 				echec = true
