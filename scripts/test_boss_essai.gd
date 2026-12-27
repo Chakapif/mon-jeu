@@ -21,6 +21,10 @@ func _lancer() -> void:
 	current_scene = scene
 	for i in 20:
 		await physics_frame
+	# La carte s'ouvre sans lui (évènement de manche) : on le pose en liberté.
+	scene.get_node("Essais/EvenementManche")._rendre("boss")
+	for i in 5:
+		await physics_frame
 	var poses := get_nodes_in_group("boss")
 	_verifier(poses.size() == 1, "un seul boss sur la carte d'essai")
 	if poses.is_empty():

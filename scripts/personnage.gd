@@ -57,7 +57,7 @@ var _points_de_vie: int
 var _points_de_vie_max: int
 var _mana: int
 var _mana_max: int
-var _mana_de_classe := 0  # mana de la classe comprise dans _mana_max
+var _mana_de_classe := 0  # mana de la classe au niveau 1
 
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
@@ -84,6 +84,8 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 	var perso := Personnage.new(nom, niveau, classe["points_de_vie"], classe["mana"])
 	perso._classe = id_classe
 	perso._mana_de_classe = classe["mana"]
+	if perso._gains_de_classe():
+		perso._recalculer_maximums(true)
 	perso._dimensionner_barre()
 	perso.apprendre_capacites_de_classe()
 	return perso
@@ -177,6 +179,21 @@ static func _borner_niveau(niveau: int) -> int:
 	return clampi(niveau, 1, maxi(plafond, 1))
 
 
+## Retour au niveau 1 : points de vie et mana maximums redeviennent ceux de la
+## classe. L'équipement, les capacités et la barre ne bougent pas.
+func perdre_les_niveaux() -> void:
+	var classe := Catalogue.obtenir_classe(_classe)
+	if classe.is_empty():
+		push_warning("personnage.gd : classe inconnue '%s', niveaux gardés" % _classe)
+		return
+	_niveau = 1
+	_experience = 0
+	definir_pv_max(classe["points_de_vie"])
+	definir_mana_max(classe["mana"])
+	niveau_change.emit(_niveau)
+	experience_change.emit(_experience, obtenir_experience_requise())
+
+
 # --- Expérience --------------------------------------------------------
 
 func obtenir_experience() -> int:
@@ -213,11 +230,12 @@ func gagner_niveaux(nombre: int) -> void:
 
 func _monter_de_niveau() -> void:
 	_niveau += 1
-	var palier := Catalogue.obtenir_palier(_niveau)
-	if palier["gain_pv"] != 0:
-		definir_pv_max(_points_de_vie_max + palier["gain_pv"])
-	if palier["gain_mana"] != 0:
-		definir_mana_max(_mana_max + palier["gain_mana"])
+	var gain_pv := _gain(_niveau, "pv")
+	var gain_mana := _gain(_niveau, "mana")
+	if gain_pv != 0:
+		definir_pv_max(_points_de_vie_max + gain_pv)
+	if gain_mana != 0:
+		definir_mana_max(_mana_max + gain_mana)
 	niveau_change.emit(_niveau)
 	niveau_monte.emit(_niveau)
 
@@ -324,15 +342,70 @@ func vers_dictionnaire() -> Dictionary:
 		"mana": _mana,
 		"mana_max": _mana_max,
 		"mana_de_classe": _mana_de_classe,
+		"gains_de_classe": _gains_de_classe(),
 		"equipement": equipement.vers_dictionnaire(),
 		"sorts": sorts.vers_dictionnaire(),
 	}
 
 
-# La classe a changé de mana depuis l'enregistrement (données modifiées, ou autre
-# carte) : le maximum suit, sans toucher aux gains de niveaux. S'il monte, la
-# barre est remplie. Les parties d'avant "mana_de_classe" n'avaient que la mana
-# de la classe dans leur maximum.
+# Ce qu'apporte le niveau [param niveau] : la classe peut fixer ses propres gains
+# ("gain_pv_par_niveau"), qui remplacent alors ceux des paliers (niveaux.json).
+func _gain(niveau: int, sorte: String) -> int:
+	var classe := Catalogue.obtenir_classe(_classe)
+	var champ := "gain_%s_par_niveau" % sorte
+	if classe.has(champ):
+		return classe[champ]
+	return Catalogue.obtenir_palier(niveau)["gain_" + sorte]
+
+
+## Dégâts d'une capacité au niveau actuel, à partir de ceux du niveau 1 : la part
+## "gain_degats_par_niveau" de la classe s'ajoute à chaque niveau, sans cumul.
+func degats_au_niveau(base: int) -> int:
+	var part := float(Catalogue.obtenir_classe(_classe).get("gain_degats_par_niveau", 0.0))
+	return roundi(base * (1.0 + part * (_niveau - 1)))
+
+
+## Ce qui s'ajoute aux dégâts : l'arme, et les gains des paliers quand la classe
+## n'a pas sa propre part par niveau.
+func bonus_de_degats() -> int:
+	var bonus := int(Catalogue.obtenir_objet(equipement.obtenir("arme")).get("degats", 0))
+	if not Catalogue.obtenir_classe(_classe).has("gain_degats_par_niveau"):
+		for palier in Catalogue.lister_niveaux().slice(0, _niveau):
+			bonus += palier["gain_degats"]
+	return bonus
+
+
+# Vrai si la classe fixe ses propres gains par niveau (carte d'essai).
+func _gains_de_classe() -> bool:
+	return Catalogue.obtenir_classe(_classe).has("gain_pv_par_niveau")
+
+
+# Les maximums se déduisent alors de la classe et du niveau : ils ne se relisent
+# pas, une ancienne partie ne garde ni doublon ni reste. Ce qui monte est rempli.
+func _recalculer_maximums(remplir := false) -> void:
+	var classe := Catalogue.obtenir_classe(_classe)
+	if classe.is_empty():
+		return
+	var pv: int = classe["points_de_vie"]
+	var mana: int = classe["mana"]
+	_mana_de_classe = mana
+	for niveau in range(2, _niveau + 1):
+		pv += _gain(niveau, "pv")
+		mana += _gain(niveau, "mana")
+	var plus_de_pv := pv > _points_de_vie_max
+	var plus_de_mana := mana > _mana_max
+	definir_pv_max(pv)
+	definir_mana_max(mana)
+	if plus_de_pv or remplir:
+		definir_pv(_points_de_vie_max)
+	if plus_de_mana or remplir:
+		definir_mana(_mana_max)
+
+
+# La classe a changé de mana depuis l'enregistrement (données modifiées) : le
+# maximum suit, sans toucher aux gains de niveaux. S'il monte, la barre est
+# remplie. Les parties d'avant "mana_de_classe" n'avaient que la mana de la
+# classe dans leur maximum.
 func _suivre_mana_de_classe(donnees: Dictionary) -> void:
 	_mana_de_classe = int(Catalogue.obtenir_classe(_classe).get("mana", 0))
 	var ecart := _mana_de_classe - int(donnees.get("mana_de_classe", donnees.get("mana_max", _mana_de_classe)))
@@ -360,7 +433,12 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	_classe = String(donnees.get("classe", _classe))
 	_dimensionner_barre()
 	if donnees.has("classe"):
-		_suivre_mana_de_classe(donnees)
+		# "gains_de_classe" : la partie vient d'une carte à gains propres, ses
+		# maximums ne valent pas ici.
+		if _gains_de_classe() or donnees.get("gains_de_classe", false):
+			_recalculer_maximums()
+		else:
+			_suivre_mana_de_classe(donnees)
 
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
