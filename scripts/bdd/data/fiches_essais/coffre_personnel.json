@@ -13,7 +13,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 244,
+	"issue": 7,
 	"passer_au_jeu": "Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.",
 	"noeud": "CoffrePersonnel",
 	"systeme": ""
