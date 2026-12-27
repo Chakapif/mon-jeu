@@ -204,7 +204,7 @@ Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utili
 
 ### `banque/polypizza/creatures`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 19 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/polypizza/creatures/SOURCES.md`. 19 modèles, dont 0 utilisés.
 
 #### Objets (19)
 
@@ -212,7 +212,7 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 19 modèles, do
 
 ### `banque/quaternius/animaux`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 53 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/quaternius/animaux/SOURCES.md`. 53 modèles, dont 0 utilisés.
 
 #### Objets (53)
 
@@ -220,7 +220,7 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 53 modèles, do
 
 ### `banque/quaternius/donjon-village`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 168 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/quaternius/donjon-village/SOURCES.md`. 168 modèles, dont 0 utilisés.
 
 #### Bâtiments (90)
 
@@ -232,7 +232,7 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 168 modèles, d
 
 ### `banque/quaternius/monstres`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 61 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/quaternius/monstres/SOURCES.md`. 61 modèles, dont 0 utilisés.
 
 #### Objets (61)
 
@@ -240,7 +240,7 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 61 modèles, do
 
 ### `banque/quaternius/nature`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 115 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/quaternius/nature/SOURCES.md`. 115 modèles, dont 0 utilisés.
 
 #### Nature (68)
 
@@ -252,7 +252,7 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 115 modèles, d
 
 ### `banque/quaternius/objets`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 158 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/quaternius/objets/SOURCES.md`. 158 modèles, dont 0 utilisés.
 
 #### Armes (32)
 
@@ -272,7 +272,7 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 158 modèles, d
 
 ### `banque/quaternius/personnages`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 32 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modèles, dont 0 utilisés.
 
 #### Bâtiments (1)
 
@@ -326,4 +326,4 @@ Licence : à vérifier (pas de fichier de licence dans le pack). 32 modèles, do
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
 | `assets/sons/rpg` | sons | 16 | 64 | CC0 |
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
-| `banque/opengameart/vent` | sons | 0 | 1 | à vérifier (pas de fichier de licence dans le pack) |
+| `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |

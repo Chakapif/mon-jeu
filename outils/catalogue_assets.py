@@ -90,6 +90,8 @@ def licence(nom_pack):
             if "mit license" in texte:
                 return "MIT"
             return f"voir `{chemin}`"
+    if f"{nom_pack}/SOURCES.md" in fichiers:
+        return f"par fichier, voir `{nom_pack}/SOURCES.md`"
     return "à vérifier (pas de fichier de licence dans le pack)"
 
 
