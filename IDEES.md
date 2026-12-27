@@ -323,7 +323,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 - **En jeu** : au sommet des îles volantes, un portail noir mène au Sorcier. Pour briser sa barrière, il faut battre cinq minibosses sur cinq plateformes et rapporter l'air, l'eau, le feu, la terre et la foudre.
 - **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md) : le déroulement, les règles, chaque combat, le plan de réalisation et les questions à trancher.
-- **État** : retenue, pour la carte d'essai. En construction, pas encore jouable
+- **État** : retenue, pour la carte d'essai. En construction, pas encore jouable (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
 
 ## Modèle de fiche
 

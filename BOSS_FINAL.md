@@ -1,7 +1,7 @@
 # Boss final : le Sorcier et le Néant
 
 Ce document raconte le dernier combat du jeu, tel qu'il est prévu pour la **carte d'essai**. Il est écrit pour le game designer, qui a le dernier mot.
-Rien n'est encore jouable. Rien ne change sur la carte de jeu.
+Rien n'est encore jouable. Rien ne change sur la carte de jeu. On en parle dans l'issue [#297](https://github.com/Chakapif/mon-jeu/issues/297).
 
 **Comment lire ce document**
 - Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé** par l'utilisateur, pour la carte d'essai. Comme tous nos choix de game design, c'est provisoire : ta décision le remplace.
@@ -324,6 +324,8 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
 
 ## À trancher
+
+Les réponses et les choix faits en route se notent dans l'issue [#297](https://github.com/Chakapif/mon-jeu/issues/297).
 
 1. Un combat d'environ 23 minutes a-t-il sa place dans ta vision du jeu ([#68](https://github.com/Chakapif/mon-jeu/issues/68)) ? Sur la carte de jeu, ou seulement sur la carte d'essai ?
 2. Mourir après 20 minutes de combat et tout perdre, sauf le coffre : on garde ?
