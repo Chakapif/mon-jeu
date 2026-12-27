@@ -7,6 +7,7 @@ extends Node3D
 const DISTANCES := [30.0, 32.0, 28.0, 25.0, 23.0]  # la tête du boss tient à l'écran dès 28 m
 const ANGLES := [0, 10, -10, 20, -20, 30, -30, 40, -40]
 const SORTIE_BOSS := 9.0
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const COUPE := "
 shader_type spatial;
@@ -51,8 +52,13 @@ func place_forcee(joueur: Vector3, lac: Vector2, rayon_lac: float) -> Dictionary
 			var essai := _essai(joueur, vers_lac.rotated(Vector3.UP, deg_to_rad(degres)), distance)
 			if _convient(essai, joueur, lac, rayon_lac):
 				return essai
-	# Dos au lac, c'est la terre ferme : on ne demande plus rien d'autre.
-	return _essai(joueur, -vers_lac, DISTANCES[0])
+	# Dos au lac, c'est la terre ferme : seule la place du boss est encore exigée.
+	var dernier := _essai(joueur, -vers_lac, DISTANCES[0])
+	if not PlaceDeCombat.libre(self, dernier["boss"]):
+		var libre: Variant = PlaceDeCombat.chercher(self, dernier["portail"], dernier["boss"])
+		if libre != null:
+			dernier["boss"] = libre
+	return dernier
 
 
 func _essai(joueur: Vector3, devant: Vector3, distance: float) -> Dictionary:
@@ -71,6 +77,9 @@ func _convient(essai: Dictionary, joueur: Vector3, lac: Vector2, rayon_lac: floa
 	if [essai["porte_sorcier"], essai["sorcier"], essai["portail"], boss].any(
 			func(p): return absf(p.y - joueur.y) > 2.5 \
 			or Vector2(p.x, p.z).distance_to(lac) < rayon_lac + 2.0):
+		return false
+	# Là où il se battra : libre, et à pied depuis son portail.
+	if not PlaceDeCombat.libre(self, boss) or not PlaceDeCombat.accessible(self, essai["portail"], boss):
 		return false
 	return _a_vue(joueur, [essai["porte_sorcier"] + Vector3.UP * 4.0, essai["sorcier"] + Vector3.UP * 3.0,
 			essai["portail"] + Vector3.UP * 5.0, boss + Vector3.UP * 3.0, boss + Vector3.UP * 9.0]) \
