@@ -227,6 +227,7 @@ func pleins() -> void:
 
 func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
+	get_node("/root/Debug").noter("butin", "reçu : %s, panneau F1" % Butin.texte_monnaie(PIECES))
 
 
 func reputation() -> void:
@@ -240,7 +241,9 @@ func reputation() -> void:
 func objet(rarete: String) -> void:
 	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
 	if not choix.is_empty():
-		_joueur.inventaire.ajouter(Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete))
+		var cle := Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete)
+		_joueur.inventaire.ajouter(cle)
+		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
 
 
 func invincible(actif: bool) -> void:
@@ -256,6 +259,7 @@ func appeler(id_pnj: String) -> Node3D:
 	var ennemi: Node3D = (load(ENNEMI) as PackedScene).instantiate()
 	ennemi.id_pnj = id_pnj
 	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
+	ennemi.set_meta("origine", "panneau F1")
 	var corps := _corps()
 	var devant: Vector3 = -corps.get_node("Knight").global_basis.z
 	var point := corps.global_position - devant.normalized() * 8.0
@@ -288,6 +292,7 @@ func tout_effacer() -> void:
 		return
 	_effacement_demande = false
 	bouton.text = "Tout remettre à zéro"
+	_joueur.noter_tout_perdu()
 	_joueur.reinitialiser()
 	_poser(get_tree().current_scene.get_node("SpawnPoint").global_position)
 

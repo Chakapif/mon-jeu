@@ -1,9 +1,11 @@
 # Outils de debug — contrat du bootstrap
 
 Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
-et ses trois modules :
+et ses cinq modules :
 
 - `scripts/debug_log.gd` — journalisation
+- `scripts/debug_ennemis.gd` — qui apparaît, qui meurt
+- `scripts/debug_deplacements.gd` — où ils vont, où ils se coincent
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
@@ -18,7 +20,7 @@ fichier, pas de `static` qui s'exécute à l'import) — tout doit passer par
 
 ## Comment `Debug` charge un module
 
-Pour chaque module, dans l'ordre : journalisation, puis banc d'essai (si
+Pour chaque module, dans l'ordre : journalisation, ennemis et déplacements, puis banc d'essai (si
 `--bench`), puis pilotage (si `--agent-port=` ou `--scenario=`) :
 
 1. `ResourceLoader.exists(chemin)` — si faux, le module est signalé absent
@@ -33,6 +35,8 @@ Pour chaque module, dans l'ordre : journalisation, puis banc d'essai (si
    Sinon le module est signalé invalide et ignoré.
 4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
    - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
+   - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
+   - `debug_deplacements.gd` → nœud nommé `DebugDeplacements`, clé `"deplacements"`
    - `bench.gd` → nœud nommé `DebugBench`, clé `"bench"`
    - `debug_agent.gd` → nœud nommé `DebugAgent`, clé `"agent"`
 
@@ -193,6 +197,103 @@ plutôt que de dépendre d'un `timeout` externe.
 - Si `debug_agent.gd` ne relit pas lui-même `--agent-port=` / `--scenario=`
   depuis `OS.get_cmdline_user_args()`, il ne saura pas sur quel port
   écouter ni quel scénario jouer : `debug.gd` ne lui transmet rien.
+
+## Noter un évènement du joueur dans le fichier de partie
+
+Tout ce qui arrive au joueur laisse une ligne `[INFO]` dans `partie_*.log`, sur
+les deux cartes. Un nouvel évènement (jeter un objet, le coffre personnel, la
+forge...) s'ajoute en une ligne, là où il réussit :
+
+```gdscript
+get_node("/root/Debug").noter_objet("jeté", cle, quantite)
+get_node("/root/Debug").noter_objet("rangé", cle, quantite, "dans le coffre personnel")
+get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
+```
+
+La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`. Sans `--debug`,
+ces appels ne font rien.
+
+| Catégorie | Lignes |
+|---|---|
+| `[carte]` | la carte ouverte, `jeu` ou `essai` |
+| `[ennemi]` | apparu (vie, arme, position, d'où il vient), coincé, dégagé, mort (position, ce qui l'a tué) |
+| `[butin]` | ramassé (sur qui, où), reçu, coupé (bois), bu, équipé, retiré, perdu |
+| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
+| `[quete]` | prise, rendue |
+| `[progression]` | expérience, niveau atteint |
+| `[combat]` | mort du joueur (et le détail des combats) |
+| `[vagues]` | vague finie |
+
+### Un seul identifiant pour suivre un ennemi
+
+`Debug.id_de(noeud)` dit lequel exactement : l'identifiant de la table, puis un
+numéro qui ne sert qu'une fois par lancement du jeu. `Debug.id_et_lieu(noeud)`
+ajoute sa position. Chercher `#37` suffit à retrouver toute son histoire :
+
+```
+[ennemi] apparu : squelette_guerrier#37, vie 75, arme Skeleton_Blade + Skeleton_Shield_Large_A, en (12.0, 0.0, -30.5), vague 3
+[combat] sort coup_rapide : cible squelette_guerrier#37 ; touchés : squelette_guerrier#37 20 à 1.4 m
+[ennemi] mort : squelette_guerrier#37 en (12.4, 0.0, -31.0), par coup_rapide
+[butin] ramassé : epee:rare (Épée) ×1, sur squelette_guerrier#37 en (12.4, 0.0, -31.0)
+```
+
+- Un ennemi qui réapparaît est un nouvel ennemi : nouveau numéro. Sorti de la
+  bulle puis revenu, c'est le même.
+- Un boss relevé par le sorcier garde son numéro : sa mort n'est écrite qu'à la
+  vraie fin.
+- Les coffres ont aussi un numéro (`coffre#4`), pas les PNJ amicaux (`pnj_marchand`).
+- Qui crée un ennemi peut dire d'où il vient, avant `add_child` :
+  `ennemi.set_meta("origine", "vague 3")`. Sinon : « poste » et son nom.
+- Un nouveau coup du joueur s'annonce juste avant de blesser :
+  `Debug.annoncer_coup("boule_de_feu")`, pour que la mort dise ce qui a tué.
+
+Test : `scripts/test_fichier_de_partie.gd`.
+
+## Où les ennemis se coincent, et par où ils passent
+
+`debug_deplacements.gd` regarde les ennemis quatre fois par seconde.
+
+**Les blocages**, dans le fichier de partie, une paire de lignes à chaque fois :
+
+```
+[ennemi] coincé : squelette_hache#19 en (5.9, 0.0, 0.2), voulait aller en (3.0, 0.7, 0.0), joueur en (0.0, 0.7, 0.0), contre Mur_Sud_2
+[ennemi] dégagé : squelette_hache#19 en (1.3, 0.0, -0.1), après 5.8 s, déblocage
+```
+
+- Coincé : il veut avancer et n'a pas quitté 1 m en 1 s, ou 3 m en 3 s (il court
+  le long d'un mur). Dégagé : à plus de 4 m de là.
+- « voulait aller en » : le prochain point de son chemin. « contre » : tout ce
+  qu'il touchait, sauf le sol ; `rien` s'il ne touche rien.
+- La fin : tout seul, déblocage (le détour d'`ennemi.gd` ou celui de `boss.gd`),
+  déplacé d'un coup (ramené par une vague), arrêté exprès (son état), mort, disparu.
+- « Il veut avancer » se lit dans `vitesse_voulue` (`ennemi.gd`). Un ennemi qui
+  attend exprès la laisse nulle : il n'est jamais dit coincé.
+- Le dragon volant n'est pas concerné : il ne marche pas, même posé.
+
+**Les trajets**, dans `deplacements_<date>.csv`, à côté du fichier de partie, un
+relevé toutes les `releve_deplacements_s` secondes (`data/reglages.json` : 0,5 sur
+la carte d'essai, 0 = éteint sur la carte de jeu) :
+
+```
+temps,id,x,y,z,but_x,but_y,but_z,etat,veut_avancer
+12.50,squelette_hache#19,5.9,0.0,0.2,3.0,0.7,0.0,poursuite,1
+12.50,joueur,0.0,0.7,0.0,,,,,
+```
+
+`temps` est en secondes, avec la même horloge que le fichier de partie. Une ligne
+par ennemi qui a bougé de plus de 0,3 m, changé d'état ou qui veut avancer.
+Écriture toutes les 5 s et à la fermeture ; 20 Mo au plus ; les 5 dernières
+parties sont gardées.
+
+**Les lire** (Python seul, rien à installer) :
+
+```
+python3 outils/lire_partie.py blocages <partie.log ou dossier>   # le classement des endroits
+python3 outils/lire_partie.py trajet 19 <partie.log ou dossier>  # tout sur l'ennemi n° 19
+python3 outils/lire_partie.py image <partie.log ou dossier>      # vue de dessus, une image .svg
+```
+
+Test : `scripts/test_ennemis_coinces.gd`.
 
 ## Terminal de test (`--terminal`)
 
