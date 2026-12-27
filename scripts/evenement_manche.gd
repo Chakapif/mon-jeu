@@ -19,6 +19,7 @@ const Portail := preload("res://scripts/portail_foudre.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
+const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const PROTECTION_MAX_S := 60.0
@@ -990,6 +991,11 @@ func _fermer_le_chemin() -> void:
 		var vers := Vector3(haut.x - bas.x, 0.0, haut.z - bas.z).normalized()
 		var pied := bas.lerp(haut, clampf((0.0 - bas.y) / maxf(haut.y - bas.y, 0.1), 0.0, 1.0)) - vers
 		_barriere = Barriere.new()
+		_barriere.largeur_passage = iles.LARGEUR
+		# Au-delà, les rampes sont trop hautes pour être sautées.
+		_barriere.profondeur = 4.0
+		# Presque toujours solide : elle ne doit retenir que le joueur.
+		_barriere.calque = Calques.FEU
 		add_child(_barriere)
 		_barriere.global_position = pied
 		_barriere.rotation.y = atan2(-vers.x, -vers.z)
