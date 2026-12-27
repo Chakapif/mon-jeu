@@ -191,7 +191,10 @@ func _charges() -> void:
 		for distance: float in [5.0, 15.0, 30.0, 45.0]:
 			await _remettre(Vector3(0.0, 0.0, distance))
 			_boss.preparer_charge()
-			var voulue := maxf(c["distance_min"], distance + float(c["depassement"]))
+			# Trop près, le joueur a été écarté du corps : sa vraie distance.
+			var ecart := Vector2(_joueur.global_position.x - _boss.global_position.x,
+				_joueur.global_position.z - _boss.global_position.z).length()
+			var voulue := maxf(c["distance_min"], ecart + float(c["depassement"]))
 			var couloir: float = _boss._zone.mesh.get_aabb().end.z - _boss.global_position.z - 5.0
 			_joueur.global_position = HAUT + Vector3(20.0, 0.05, distance)
 			var depart: Vector3 = _boss.global_position

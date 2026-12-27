@@ -157,7 +157,7 @@ static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVec
 
 
 static func flammes(boss: Node3D, gueule: Vector3, devant: Vector3, portee: float,
-		demi_angle: float, duree: float) -> CPUParticles3D:
+		demi_angle: float, duree: float, bout := 0.0) -> CPUParticles3D:
 	var matiere := _matiere(Color(1.0, 0.45, 0.05, 0.85))
 	var eclat := SphereMesh.new()
 	eclat.radius = 0.5
@@ -177,8 +177,14 @@ static func flammes(boss: Node3D, gueule: Vector3, devant: Vector3, portee: floa
 	feu.spread = demi_angle * 0.8
 	feu.flatness = 0.7
 	feu.gravity = Vector3.ZERO
-	feu.initial_velocity_min = portee / feu.lifetime * 0.7
-	feu.initial_velocity_max = portee / feu.lifetime
+	# "bout" : distance à plat, comptée du boss, où les flammes doivent finir ; la
+	# vitesse tient compte de la gueule en avant et du jet penché vers le sol.
+	var course := portee
+	if bout > 0.0:
+		var avance := Vector2(gueule.x - boss.global_position.x, gueule.z - boss.global_position.z).length()
+		course = (bout - avance) / maxf(Vector2(feu.direction.x, feu.direction.z).length(), 0.1)
+	feu.initial_velocity_min = course / feu.lifetime * 0.7
+	feu.initial_velocity_max = course / feu.lifetime
 	feu.scale_amount_min = 0.5
 	feu.scale_amount_max = 1.8
 	boss.add_child(feu)

@@ -673,10 +673,9 @@ func _cracher() -> void:
 	var souffle: Dictionary = reglages["souffle"]
 	_entrer(Phase.SOUFFLE, souffle["duree"])
 	_geste("crache")
-	# Elles partent de la gueule : leur portée est raccourcie d'autant, pour
-	# finir au bout de la zone et pas au-delà.
-	Effets.flammes(self, _gueule(), avant(), float(souffle["portee"]) - _avance_gueule() - 0.5,
-		souffle["demi_angle"], souffle["duree"])
+	# Les flammes finissent au bout de la zone, pas au-delà (0,5 m : leur taille).
+	Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"],
+		souffle["duree"], float(souffle["portee"]) - 0.5)
 	_son("souffle")
 
 
