@@ -68,6 +68,8 @@ extends RefCounted
 ## (Le sac et le journal sont raccordés ailleurs : butin_joueur.gd et main.gd.)
 signal profil_change
 signal sorts_change
+## La barre d'objets : son contenu ou les quantités du sac.
+signal barre_change
 
 func obtenir_identite() -> Dictionary:
 	push_error("FournisseurDonneesPersonnage.obtenir_identite() non implémenté")

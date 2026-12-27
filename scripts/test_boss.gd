@@ -323,7 +323,7 @@ func _souffle() -> void:
 		_boss.subir_degats(1)
 		_boss._tourner_vers(Vector3.BACK)
 		_boss._entrer(BOSS.Phase.RECUL, 0.05)
-		await _attendre(0.4)
+		await _attendre(0.75)
 		_verifier(_boss.est_neutre() == cas[3], "souffle, %s : %s" % [cas[0], "mort" if cas[3] else "indemne"])
 
 	var mur := _boite(ARENE + Vector3(0.0, 1.5, 8.0), Vector3(6.0, 3.0, 0.6))
