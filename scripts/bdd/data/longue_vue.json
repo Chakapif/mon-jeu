@@ -17,7 +17,7 @@
 		["Arbres_", "arbre"],
 		["Rock", "rocher"],
 		["Bush", "buisson"],
-		["Sol", "terrain"],
+		["Terrain", "terrain"],
 		["Eau", "eau"],
 		["Mur_", "mur du château"],
 		["Corner_", "angle du mur du château"],
