@@ -78,7 +78,7 @@ Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par secon
 
 La classe est « MJ », une classe de test : 100 PV (1000 sur la carte d'essai), 1000 de mana, six capacités. La seule ressource est la mana.
 
-Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles. Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
+Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles, bords compris. Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
 
 ### Ennemis
 

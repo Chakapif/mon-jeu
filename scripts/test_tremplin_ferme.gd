@@ -19,6 +19,7 @@ func _tout() -> void:
 	await _redescendre()
 	await _vol_sans_droit()
 	await _mort_de_cethiel_dans_l_anneau()
+	await _bord_de_l_ile()
 	await _tremplin_du_depart()
 	await _partie_reprise()
 	await _mort_du_joueur()
@@ -187,6 +188,46 @@ func _mort_de_cethiel_dans_l_anneau() -> void:
 	_ev._corps_du_boss().subir_degats(1000000)
 	_verifier(await _attendre(func(): return _vol().actif(), 60), "Cethiel meurt : l'anneau s'allume et lance qui est dedans")
 	_verifier(_vol()._combat_prevu, "et c'est un vol de combat")
+
+
+## Le bord d'une île n'est pas la terre : la descente ne s'y arrête pas.
+func _bord_de_l_ile() -> void:
+	await _attendre(func(): return _vol().etat == _vol().Etat.RETOUR, 1500)
+	# L'évènement ramènerait le joueur vers Cethiel : ici, il ne le dirige pas.
+	_ev.set_process(false)
+	var iles := _iles()
+	var sommet: int = iles.positions.size() - 1
+	var poses := 0
+	for k in 8:
+		var centre: Vector3 = iles.to_global(iles.centre(sommet))
+		var dehors := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 8.0)
+		var bord := _bord(centre, dehors)
+		_vol().arreter()
+		_vol()._atterrissage_attendu = false
+		_joueur().velocity = Vector3.ZERO
+		_joueur().global_position = bord + Vector3.UP * 3.0
+		_vol().definir_point_de_chute(null)
+		_vol().decoller({"hauteur_saut": 0.1, "duree_combat": 0.1}, true)
+		_vol()._atterrissage_attendu = false
+		await _attendre(func(): return _vol().etat == _vol().Etat.RETOUR, 300)
+		_joueur().global_position = bord + Vector3.UP * 3.0
+		_vol()._derniere_position = _joueur().global_position
+		await _attendre(func(): return not _vol().actif() and _joueur().is_on_floor(), 2400)
+		poses += int(_joueur().global_position.y > 40.0)
+	_ev.set_process(true)
+	_verifier(poses == 0, "bord du sommet : la descente ne s'y pose pas (%d fois sur 8)" % poses)
+
+
+# Juste après le bord : le vide sous les pieds, l'île sous le côté du corps.
+func _bord(centre: Vector3, dehors: Vector3) -> Vector3:
+	var espace := _joueur().get_world_3d().direct_space_state
+	var loin := 8.0
+	while loin < 20.0:
+		var haut := centre + dehors * loin + Vector3.UP * 4.0
+		if espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 6.0, 1)).is_empty():
+			break
+		loin += 0.05
+	return centre + dehors * loin
 
 
 ## Le tremplin du départ marche toujours, mais ne compte pas, où qu'il mène.
