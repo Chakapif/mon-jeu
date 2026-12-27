@@ -171,9 +171,12 @@ func _tester_en_jeu() -> void:
 		if boutique.grille_sac.get_child(i).get("cle") == "dague":
 			rang = i
 	var ou: Vector2 = boutique.grille_sac.get_child(rang).get_global_rect().get_center()
+	# Le stock est tiré au hasard : une dague ou une hache a pu être achetée plus haut.
+	var dagues: int = donnees.inventaire.compter("dague")
+	var haches: int = donnees.inventaire.compter("hache")
 	await _clic(ou, MOUSE_BUTTON_RIGHT)
 	await _clic(ou, MOUSE_BUTTON_RIGHT)
-	_verifier(donnees.inventaire.compter("dague") == 0 and donnees.inventaire.compter("hache") == 1,
+	_verifier(donnees.inventaire.compter("dague") == dagues - 1 and donnees.inventaire.compter("hache") == haches,
 		"double clic sur une case : un seul objet vendu")
 	await _touche(KEY_ESCAPE)
 	_verifier(not boutique.est_ouvert(), "Échap ferme")
