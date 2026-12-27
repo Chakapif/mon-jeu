@@ -223,6 +223,8 @@ func journal(niveau: String, categorie: String, message: String) -> void:
 ## Raccourci pour journal("INFO", ...).
 func info(categorie: String, message: String) -> void:
 	journal("INFO", categorie, message)
+	if not categorie.to_lower() in CATEGORIES_CONNUES:
+		get_node("/root/Debug").ligne_notee.emit("[%s] %s" % [categorie, message])
 
 
 ## Raccourci pour journal("ATTENTION", ...).
