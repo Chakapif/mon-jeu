@@ -33,9 +33,9 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
    dans un script qui ne se déclenche qu'en jouant (`_ready`, `_process`,
    une référence à un nœud qui n'existe pas, etc.).
 4. **Tests automatiques** — tous les fichiers nommés `test_*.gd` trouvés
-   n'importe où dans le dépôt sont exécutés un par un. Chacun affiche ses
-   propres `[OK]` / `[ECHEC]` et se termine par un code de sortie (0 = tout
-   est passé, 1 = au moins un échec).
+   n'importe où dans le dépôt sont exécutés. Chacun affiche ses propres
+   `[OK]` / `[ECHEC]` et se termine par un code de sortie (0 = tout est passé,
+   1 = au moins un échec).
 5. **Syntaxe de tous les `.gd`** — chaque script du projet est relu par
    Godot pour détecter une erreur de syntaxe, même dans un fichier qui n'est
    chargé par aucune scène et qu'aucun test ne touche.
@@ -43,6 +43,30 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
    géométrie : zones interdites, objets qui flottent ou s'enfoncent,
    arbres et collisions, pentes, caméra au démarrage. Aucun contrôle ne doit
    être « IGNORE » : un nœud renommé ou un fichier absent fait échouer.
+
+## Plusieurs Godot à la fois
+
+Sans rien demander, les lancements se font l'un après l'autre. Pour aller plus
+vite, si l'ordinateur a assez de mémoire (environ 750 Mo par Godot) :
+
+```
+outils/verifier.sh --paralleles 3
+```
+
+Les tests, la syntaxe et le monde tournent alors par trois. Le bilan est le même
+et s'affiche dans le même ordre. Avec le lanceur `godot-tour` dans `GODOT_BIN`,
+c'est trois par défaut : il surveille la mémoire et fait attendre les suivants.
+Un test qu'il n'a jamais pu lancer est compté en échec, « jamais lance ».
+
+Pour garder les journaux même quand tout est vert, avec un `resume.txt` (commit,
+copie propre ou non) : `VERIF_JOURNAUX=dossier outils/verifier.sh`.
+
+## Les données de chaque test
+
+Chaque test a son propre dossier `user://`, vide au départ : il ne lit ni la
+sauvegarde d'un autre test, ni la tienne (sous Linux). Le dossier est gardé avec
+les journaux si le test finit avec un code d'erreur. Si `XDG_DATA_HOME` est déjà défini, tous les
+tests partagent ce dossier-là et passent l'un après l'autre.
 
 ## Ce qui fait échouer un test
 
@@ -79,6 +103,14 @@ func _initialize() -> void:
 ```
 
 Le fichier sera trouvé et lancé automatiquement au prochain `verifier.sh`.
+
+Si le test compte des secondes de jeu, écris dans son en-tête la commande avec
+un pas de temps fixe. `verifier.sh` lit cette ligne et ajoute l'option ; sans
+elle, un ordinateur chargé peut fausser le test :
+
+```gdscript
+## godot --headless --fixed-fps 60 --path . -s res://scripts/test_quelque_chose.gd
+```
 
 ## Lire un échec
 
