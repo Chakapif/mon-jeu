@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_foudre.gd
 ##   ... -- --seulement=combat    une seule partie (voir PARTIES)
+##   ... -- --trace               ce que fait le pilote, deux fois par seconde
 ##
 ## Un pilote joue avec les vraies touches : courir, sauter, parer, dasher, et les
 ## vraies attaques. Le jeu tourne quatre fois plus vite, au même pas de calcul.
@@ -25,7 +26,10 @@ var _combat: Node
 var _p: Node3D  # la plateforme
 var _echecs := 0
 var _touches := {}       # action -> tenue
+var _saut := 0           # pas avant de relâcher la touche
 var _punitions: Array = []
+var _trace := false
+var _pas_de_trace := 0
 
 
 func _initialize() -> void:
@@ -47,6 +51,8 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	var parties := PARTIES
 	for argument in OS.get_cmdline_user_args():
+		if argument == "--trace":
+			_trace = true
 		if argument.begins_with("--seulement="):
 			parties = Array(argument.get_slice("=", 1).split(","))
 	for partie: String in parties:
@@ -63,7 +69,22 @@ func _lancer() -> void:
 # --- Outils --------------------------------------------------------------------
 
 func _pas() -> void:
+	if _trace:
+		_tracer()
 	await physics_frame
+
+
+func _tracer() -> void:
+	_pas_de_trace += 1
+	if _pas_de_trace % 30 != 0 or _p == null or not _p.aimants.has(_joueur):
+		return
+	var ici: Vector3 = _joueur.global_position - LIEU
+	print("  %6.1f  (%.1f %.1f %.1f) %s etat=%d sol=%s etourdi=%s dash=%.1f bouclier=%s danger=%.1f boules=%s phase=%d allumes=%s punitions=%d" % [
+		_pas_de_trace / 60.0, ici.x, ici.y, ici.z, _aimant().couleur, _aimant().etat, _joueur.is_on_floor(),
+		Etourdissement.est_etourdi(_joueur), _combat.recharge_restante("dash"), _combat.bouclier_leve(),
+		_danger(_joueur.global_position),
+		_boules().map(func(b: Node3D) -> float: return snappedf(b.global_position.distance_to(_joueur.global_position), 0.1)),
+		_p.rang, _p.pylones.map(func(py: Node3D) -> int: return int(py.allume())), _punitions.size()])
 
 
 func _secondes(duree: float) -> void:
@@ -117,6 +138,8 @@ func _tenir(action: String, tenue: bool) -> void:
 
 
 func _lacher_tout() -> void:
+	_saut = 0
+	Input.action_release("sauter")
 	for action: String in _touches.keys():
 		_tenir(action, false)
 
@@ -137,6 +160,21 @@ func _sauter() -> void:
 	Input.action_press("sauter")
 	await _pas()
 	Input.action_release("sauter")
+
+
+## Pour le pilote, à chaque pas : un appui ne compte qu'au pas d'après, et un
+## second appui trop tôt l'effacerait.
+func _appuyer_sur_saut() -> void:
+	if _saut == 0:
+		_saut = 4
+		Input.action_press("sauter")
+
+
+func _relacher_le_saut() -> void:
+	if _saut > 0:
+		_saut -= 1
+		if _saut == 0:
+			Input.action_release("sauter")
 
 
 ## Saute vers [param point] en y courant.
@@ -350,7 +388,7 @@ func _jouer_les_pylones(limite: float) -> float:
 
 
 func _un_pas_de_pylones(images: int, derniere: float) -> float:
-	Input.action_release("sauter")
+	_relacher_le_saut()
 	if not _joueur.is_physics_processing() or Etourdissement.est_etourdi(_joueur):
 		return derniere
 	var contraires: Array = _p.phase.allumes().filter(func(py: Node3D) -> bool: return py.couleur != _aimant().couleur)
@@ -380,7 +418,7 @@ func _un_pas_de_pylones(images: int, derniere: float) -> float:
 	sens.y = 0.0
 	if _joueur.is_on_floor() and _aimant().pole_vise(sens) == but:
 		_vers(but.global_position)
-		Input.action_press("sauter")
+		_appuyer_sur_saut()
 	else:
 		_esquiver_vers(_en(0, 0))
 	return derniere
@@ -464,6 +502,7 @@ func _eteindre_tout() -> void:
 
 func _tester_moities() -> void:
 	await _preparer()
+	_eteindre_tout()
 	_poser(_en(0, 0))
 	_p.commencer_phase(2)
 	var phase: Node3D = _p.phase
@@ -502,8 +541,9 @@ func _tester_moities() -> void:
 	_verifier(phase.temps == phase.Temps.CHASSE, "à %.0f m l'une de l'autre, un dash ne fait rien" % phase.ecart())
 	await _secondes(4.0)
 	_verifier(["eau.moitie", false] in _punitions, "rattrapé : %s" % [_punitions])
+	while Etourdissement.est_etourdi(_joueur):
+		await _pas()
 	_neuf()
-	await _secondes(0.1)
 	_poser(_en(0, 6))
 	phase.moities[0].placer(_en(-4, 0))
 	phase.moities[1].placer(_en(4, 0))
@@ -517,13 +557,14 @@ func _tester_moities() -> void:
 	_verifier(ouvert[0] == 2 and _p.elementaire.touchable, "le dash les fait se percuter : l'examen s'ouvre")
 
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(2)
 	var duree := await _jouer_les_moities(40.0)
 	_verifier(duree < 25.0 and duree > 6.0, "le pilote les fait se percuter en %.1f s, punitions %s" % [duree, _punitions])
 
 
 func _un_pas_de_corde() -> void:
-	Input.action_release("sauter")
+	_relacher_le_saut()
 	var phase: Node3D = _p.phase
 	if phase._reste > 0.0:
 		_vers(_en(0, 0))
@@ -532,7 +573,7 @@ func _un_pas_de_corde() -> void:
 	var devant: float = ici.dot(phase._marche) - phase._avance
 	_tenir("avancer", false)
 	if devant > 0.0 and devant < 5.6 and _joueur.is_on_floor():
-		Input.action_press("sauter")
+		_appuyer_sur_saut()
 
 
 func _jouer_les_moities(limite: float) -> float:
@@ -546,7 +587,7 @@ func _jouer_les_moities(limite: float) -> float:
 
 
 func _un_pas_de_moities() -> void:
-	Input.action_release("sauter")
+	_relacher_le_saut()
 	var phase: Node3D = _p.phase
 	if phase.temps == phase.Temps.CORDE:
 		_un_pas_de_corde()
@@ -566,6 +607,7 @@ func _un_pas_de_moities() -> void:
 
 func _tester_circuit() -> void:
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(3)
 	var morceaux := []
 	_p.phase.morceau_commence.connect(func(rang: int) -> void: morceaux.append(rang))
@@ -577,6 +619,7 @@ func _tester_circuit() -> void:
 
 	# Rattrapé : la majeure, et le morceau est à refaire.
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(3)
 	await _secondes(3.0)
 	_verifier(_p.arene.ecart > 11.9 and _p.phase.rang == 0, "l'arène a éclaté, le fil part de la borne")
@@ -588,6 +631,7 @@ func _tester_circuit() -> void:
 
 	# Une chute.
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(3)
 	await _secondes(3.0)
 	_poser(_en(-6, -20, 0.0))
@@ -597,6 +641,7 @@ func _tester_circuit() -> void:
 
 	# Le rail : un barrage heurté.
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(3)
 	await _secondes(3.0)
 	_aller_au_morceau(1)
@@ -607,6 +652,7 @@ func _tester_circuit() -> void:
 
 	# Le silence.
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(3)
 	await _secondes(3.0)
 	_poser(_en(22, 22))
@@ -662,7 +708,7 @@ var _etape := 0
 
 
 func _un_pas_de_circuit() -> void:
-	Input.action_release("sauter")
+	_relacher_le_saut()
 	if Etourdissement.est_etourdi(_joueur):
 		return
 	var phase: Node3D = _p.phase
@@ -714,7 +760,7 @@ func _sauter_de_place_en_place(places: Array[Vector3]) -> void:
 	var sol := _joueur.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(devant, devant + Vector3.DOWN * 1.5, 1, [_joueur.get_rid()]))
 	if sol.is_empty() and _touches.get("avancer", false):
-		Input.action_press("sauter")
+		_appuyer_sur_saut()
 
 
 # --- Les examens -------------------------------------------------------------------
@@ -860,6 +906,7 @@ func _tester_arret() -> void:
 	_verifier(is_instance_valid(_joueur), "la plateforme supprimée, le joueur est toujours là")
 	# Pendant le rail, puis pendant le silence de la mort.
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(3)
 	await _secondes(3.0)
 	_aller_au_morceau(1)
@@ -871,6 +918,7 @@ func _tester_arret() -> void:
 	_verifier(_joueur.is_physics_processing(), "arrêté sur le rail : il reprend la main")
 	var effets := AudioServer.get_bus_effect_count(0)
 	await _preparer()
+	_eteindre_tout()
 	_p.commencer_phase(3)
 	await _secondes(3.0)
 	_p._sur_phase_finie()
@@ -924,7 +972,7 @@ func _tester_combat() -> void:
 
 
 func _parer_le_plongeon(derniere: float) -> float:
-	Input.action_release("sauter")
+	_relacher_le_saut()
 	if _p.phase._chute >= 0.0 and _p.phase._chute < 0.5:
 		_tenir("avancer", false)
 		_combat.lancer("blocage")
@@ -935,7 +983,7 @@ func _parer_le_plongeon(derniere: float) -> float:
 
 # Au contact, les gros sorts d'abord.
 func _un_pas_d_examen() -> void:
-	Input.action_release("sauter")
+	_relacher_le_saut()
 	_tenir("pas_droite", false)
 	_tenir("pas_gauche", false)
 	var ciblage := _joueur.get_node("Ciblage")
