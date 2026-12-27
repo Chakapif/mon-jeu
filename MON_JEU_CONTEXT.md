@@ -125,6 +125,7 @@ Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles 
 - Sac et coffre personnel : deux `Inventaire`, montrés par `grille_sac.gd` (glisser-déposer de Godot). Le coffre (`coffre_personnel.gd`, `fenetre_coffre.gd`) vit dans la partie `compte` de la sauvegarde : il survit à une partie effacée ([détail](./scripts/README_donnees.md)).
 - Objets jetés : `Sauvegarde.au_sol`, dans la partie, écrite avec le sac. `objets_au_sol.gd` hérite de `butin_joueur.gd` pour le ramassage.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`. Un objet se note `epee`, `epee:rare` ou `epee:rare:25` (niveau 25). Pour donner un équipement au joueur : `Butin.creer_objet(joueur, id, rarete)`.
+- Cadeaux de départ (arc, arbalète, hache de bûcheron : `fournis` dans `butin.json`) : donnés une fois par partie, notés dans `Joueur.cadeaux`. Gaspard a toujours une hache (`toujours` dans `marchand.json`).
 - Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).
 

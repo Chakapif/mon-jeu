@@ -71,7 +71,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.
 
-- **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac.
+- **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac au début de la partie ; vendues, jetées ou rangées, elles ne reviennent pas.
 - **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
 - **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres et tenue (arbalète et arc) de essai/objets.json dans objets.json, pour le héros et pour le squelette arbalétrier. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
 
@@ -121,7 +121,7 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Le héros se met de profil et frappe de côté, à deux mains. Les haches et le sabre des squelettes sont redressés dans la main sur la carte d'essai seulement.
 
 - **Où** : Partout où il y a un arbre ; le plus proche est à quelques pas du départ.
-- **Comment l'essayer** : La hache est déjà dans le sac. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
+- **Comment l'essayer** : La hache est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
 - **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres des deux haches et de l'épée (le sabre des squelettes la suit) de essai/objets.json dans objets.json. Le prix de la bûche est sa valeur dans objets.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
