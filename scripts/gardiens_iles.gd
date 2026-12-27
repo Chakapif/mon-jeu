@@ -193,6 +193,8 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]
+	noeud.gains = reglages["butin"]
+	noeud.duree_corps = reglages["duree_cadavre_s"]
 	noeud.position = to_local(lieu)
 	add_child(noeud)
 	# La vie suit ce que le joueur peut faire : un combat dure toujours autant.
@@ -213,7 +215,8 @@ func _gagner() -> void:
 		barriere.ouvrir()
 	_fermer_le_portail()
 	var corps := gardien
-	get_tree().create_timer(corps.duree_cadavre, false).timeout.connect(corps.queue_free)
+	if is_finite(corps.duree_cadavre):  # sinon il part une fois fouillé (gardien.gd)
+		get_tree().create_timer(corps.duree_cadavre, false).timeout.connect(corps.queue_free)
 	gardien = null
 	ile = -1
 
