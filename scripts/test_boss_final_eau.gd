@@ -92,6 +92,7 @@ func _ouvrir(calme := true, phase := 0) -> void:
 	_p.phase = phase
 	_p.demarrer([_joueur], ["air"])
 	_p.punitions.commencee.connect(func(_j: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
+		print("    (punition %s/%s, courant %d)" % [esprit, erreur, _c().branche])
 		_punitions.append([esprit, erreur, majeure]))
 	await _jusqu_a(func() -> bool: return _p.conduit(_c()), 3.0)
 
@@ -313,8 +314,8 @@ func _encre() -> void:
 	_verifier(_p.encre.noir >= 1.0, "puis le noir revient")
 	_punitions = []
 	_joueur.get_node("StatsVitales").soigner(100000)
-	await _jusqu_a(func() -> bool: return _p.conduit(_c()) and not _p.punitions.en_cours(_joueur)
-		and not _p.punitions.protege(_joueur), 20.0)
+	await _jusqu_a(func() -> bool:
+		return _p.conduit(_c()) and not _p.punitions.en_cours(_joueur) and not _p.punitions.protege(_joueur), 20.0)
 	_punitions = []
 	_c().placer(_p.pieges[0], 2.0)
 	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 6.0)

@@ -252,6 +252,8 @@ func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	if not conduit(conduite):
 		return
 	punitions.appliquer(conduite.joueur, "eau", erreur)
+	if not conduite.joueur.get_node("CombatJoueur").est_vivant():
+		return  # pas assez de vie pour payer : l'eau ne le ramène pas
 	_suivis[conduite]["chute"] = float(fiche["chute"]["tombe_s"])
 	conduite.montrer_bulle(false)
 	_camera(conduite.joueur).environment = _suivis[conduite]["ambiance"]

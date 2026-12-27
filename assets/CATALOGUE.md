@@ -189,11 +189,11 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 12 modèles, dont 4 utilisés.
+Licence : CC0. 14 modèles, dont 6 utilisés.
 
-#### Objets (12)
+#### Objets (14)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `yeti`
+- Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `squidle`, `tentacule`, `yeti`
 - En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
 
 ### `assets/quaternius/sorcier`
@@ -309,7 +309,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 3 | 77 | CC0 |
+| `assets/effets/particules` | images | 4 | 76 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
@@ -335,7 +335,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
-| `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
+| `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
