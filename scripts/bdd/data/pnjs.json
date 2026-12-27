@@ -33,6 +33,7 @@
 		"equipement": [
 			{
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"objet": "epee",
 				"os": "handslot.r"
 			},
 			{
@@ -113,6 +114,7 @@
 		"equipement": [
 			{
 				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"objet": "epee",
 				"os": "handslot.r"
 			},
 			{

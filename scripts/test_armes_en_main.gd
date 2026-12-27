@@ -293,8 +293,13 @@ func _ennemi(id: String) -> Node3D:
 
 
 func _arbalete(e: Node3D) -> Node3D:
+	return _piece(e, "Crossbow")
+
+
+# Ce qu'il porte et dont le modèle s'appelle [param nom].
+func _piece(e: Node3D, nom: String) -> Node3D:
 	for attache in e.modele_racine.find_children("*", "BoneAttachment3D", true, false):
-		if attache.get_child_count() > 0 and attache.get_child(0).scene_file_path.contains("Crossbow"):
+		if attache.get_child_count() > 0 and attache.get_child(0).scene_file_path.contains(nom):
 			return attache.get_child(0)
 	return null
 
@@ -377,5 +382,10 @@ func _tester_carte_de_jeu() -> void:
 	await _images(2)
 	_verifier(_arbalete(e).rotation == Vector3.ZERO, "arbalétrier : %s" % _arbalete(e).rotation_degrees)
 	_verifier(_bras_balance(e), "arbalétrier : ses bras suivent sa course")
+	e.free()
+	e = _ennemi("squelette_guerrier")
+	await _images(2)
+	var sabre := _piece(e, "Blade")
+	_verifier(sabre.rotation == Vector3.ZERO, "sabre du guerrier : %s" % sabre.rotation_degrees)
 	e.free()
 	_donnees.desequiper("arme")
