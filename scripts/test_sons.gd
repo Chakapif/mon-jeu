@@ -32,6 +32,7 @@ func _lancer() -> void:
 	_sons.charger_reglages()
 	_table = {"reglages": _sons.reglages, "evenements": _sons.evenements}
 	_tester_la_table()
+	await _tester_les_capacites_pour_de_vrai()
 	_utiliser_les_sons_factices()
 	await _charger()
 	await _tester_bus_et_evenements()
@@ -89,6 +90,79 @@ func _tester_la_table() -> void:
 	for capacite in Catalogue.lister_capacites():
 		var nom: String = capacite.get("son", capacite["id"])
 		_verifier(_table["evenements"].has(nom), "la capacité %s a un évènement" % capacite["id"])
+
+
+## Avec la vraie table et les vrais fichiers : chaque capacité lancée dans la
+## scène doit faire entendre quelque chose. Une capacité ajoutée sans son, ou
+## avec un fichier presque muet, fait échouer ce test.
+func _tester_les_capacites_pour_de_vrai() -> void:
+	await _charger()
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	for capacite in Catalogue.lister_capacites():
+		var id: String = capacite["id"]
+		personnage.restaurer_tout()
+		_combat._occupe = 0.0
+		_combat._effet_dans = -1.0
+		_combat._recharges.clear()
+		_ennemi.personnage.restaurer_tout()
+		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -6)
+		await _attendre(0.1)
+		_entendus()
+		var lance: bool = _combat.lancer(id)
+		var entendus := {}  # noms des fichiers joués
+		for i in 120:
+			# Les lecteurs fixes, et ceux accrochés aux projectiles en vol.
+			for lecteur in _lecteurs() + root.find_children("*", "AudioStreamPlayer3D", true, false):
+				if lecteur.playing:
+					var flux: AudioStream = lecteur.stream
+					var chemin := flux.resource_path if flux.resource_path != "" else flux.resource_name
+					entendus[chemin.get_file()] = true
+			await physics_frame
+		var nom: String = capacite.get("son", id)
+		var attendus := [nom]
+		for suffixe in ["_effet", "_echo", "_vol", "_impact"]:
+			if _sons.evenements.has(nom + suffixe):
+				attendus.append(nom + suffixe)
+		var muets := []
+		for evenement in attendus:
+			var joue := false
+			for chemin in _sons.evenements.get(evenement, {}).get("fichiers", []):
+				if entendus.has(chemin.get_file()):
+					joue = _audible(load(chemin), _sons.evenements[evenement]["volume_db"])
+			if not joue:
+				muets.append(evenement)
+		_verifier(lance and muets.is_empty(), "%s : %s entendus, muets ou trop faibles : %s" % [
+			id, attendus, muets])
+		_entendus()
+		await _attendre(0.5)
+	for evenement in ["arbalete", "arbalete_impact", "refus", "refus_mana"]:
+		var fiche: Dictionary = _sons.evenements[evenement]
+		_verifier(_audible(load(fiche["fichiers"][0]), fiche["volume_db"]), "%s audible" % evenement)
+	# Les refus : pas encore prête.
+	_combat._occupe = 0.0
+	_combat._effet_dans = -1.0
+	_combat._recharges["dash"] = 2.0
+	_entendus()
+	_combat.lancer("dash")
+	_verifier(_entendus().size() == 1, "capacité pas encore prête : un son d'échec")
+	_combat._recharges.clear()
+	_scene.free()
+	personnage.restaurer_tout()
+
+
+## Crête et puissance moyenne du fichier, volume de la table compris.
+func _audible(flux: AudioStream, volume_db: float) -> bool:
+	var lecture := flux.instantiate_playback()
+	lecture.start()
+	var echantillons: PackedVector2Array = lecture.mix_audio(1.0,
+		int(flux.get_length() * AudioServer.get_mix_rate()))
+	var crete := 0.0
+	var somme := 0.0
+	for e in echantillons:
+		crete = maxf(crete, maxf(absf(e.x), absf(e.y)))
+		somme += (e.x * e.x + e.y * e.y) / 2.0
+	return linear_to_db(crete) + volume_db >= -12.0 \
+		and linear_to_db(sqrt(somme / maxi(echantillons.size(), 1))) + volume_db >= -34.0
 
 
 ## Même table, mais un son factice par évènement : on reconnaît qui joue.
