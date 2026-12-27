@@ -118,16 +118,19 @@ func _au_sol_et_en_vol() -> void:
 		pres = minf(pres, _ecart())
 		vitesse = maxf(vitesse, _combat.cible.global_position.distance_to(avant) / PAS)
 		avant = _combat.cible.global_position
-	_verifier(loin <= 7.0 and pres >= 3.5, "en vol : il reste au contact (%.1f à %.1f m)" % [pres, loin])
+	# Jusqu'à 7,3 m : il recule la tête de 2 m pour préparer sa morsure.
+	_verifier(loin <= 7.3 and pres >= 3.5, "en vol : il reste au contact (%.1f à %.1f m)" % [pres, loin])
 	_verifier(vitesse <= 8.0, "à une vitesse qu'on rattrape (%.1f m/s)" % vitesse)
 	_verifier(_attaques.genre == "", "il n'attaque pas pendant le vol")
-	_combat.cible.subir_degats(300)
-	_verifier(_pv() == pv - 360, "les coups en vol portent")
+	_combat.cible.subir_degats(200)  # au premier vol, sa vie s'arrête à 4/6
+	_verifier(_pv() == pv - 260, "les coups en vol portent")
 	_mesurer("joueur immobile", Vector3.ZERO)
 	_mesurer("joueur qui s'éloigne", Vector3(0.0, 0.0, 10.0))
 	_mesurer("joueur qui passe de côté", Vector3(10.0, 0.0, 0.0))
 	_mesurer("descente", Vector3(6.0, -2.0, -8.0))
 	_vol.combat = false
+	# Le faux vol du test ne retient pas les piqués, lancés pendant les mesures.
+	_attaques.annuler()
 	_attaques.attente = 100000.0
 	_pas(3.5)
 	_verifier(_combat._poids == 0.0 and absf(_dragon.corps().position.length()) < 0.01,
@@ -146,6 +149,7 @@ func _mesurer(quoi: String, vitesse: Vector3) -> void:
 	var pas_max := 0.0
 	var epee := 0
 	var sorts := 0
+	var calme := 0  # images où il ne prépare pas un coup (tête ramenée)
 	var avant: Transform3D = _dragon.corps().global_transform
 	var depart := _joueur.global_position
 	for i in images:
@@ -162,13 +166,16 @@ func _mesurer(quoi: String, vitesse: Vector3) -> void:
 		tour_max = maxf(tour_max, rad_to_deg(avant.basis.z.angle_to(face)) / PAS)
 		pas_max = maxf(pas_max, corps.origin.distance_to(avant.origin) / PAS)
 		avant = corps
-		epee += 1 if armes._a_portee(_combat.cible, 2.4) else 0
+		if _combat._geste == "" and _combat._recul <= 0.0:
+			calme += 1
+			epee += 1 if armes._a_portee(_combat.cible, 2.4) else 0
 		sorts += 1 if distance - _combat.cible.rayon_corps <= 20.0 else 0
 	print("  mesure, %s : de %.1f à %.1f m, angle au plus %.0f°, virage %.0f°/s, %.1f m/s ; "
 			% [quoi, mini_d, maxi_d, angle_max, tour_max, pas_max]
-			+ "à portée d'épée %d %%, de sorts %d %%" % [100 * epee / images, 100 * sorts / images])
+			+ "à portée d'épée %d %% hors préparation, de sorts %d %%" % [100 * epee / maxi(calme, 1), 100 * sorts / images])
 	if vitesse == Vector3.ZERO:
-		_verifier(epee >= images * 0.9, "%s : à portée d'épée (%d %%)" % [quoi, 100 * epee / images])
+		_verifier(calme > 0 and epee >= calme * 0.9,
+				"%s : à portée d'épée hors préparation (%d %% de %d images)" % [quoi, 100 * epee / maxi(calme, 1), calme])
 	_verifier(angle_max <= 60.0, "%s : il fait face (%.0f°)" % [quoi, angle_max])
 	_verifier(tour_max <= 200.0, "%s : pas de demi-tour net (%.0f°/s)" % [quoi, tour_max])
 	_joueur.global_position = depart
@@ -255,6 +262,7 @@ func _mort_et_retour() -> void:
 	var tues := [0]
 	_combat.dragon_tue.connect(func() -> void: tues[0] += 1)
 	_vol.combat = true
+	_combat._vols = 2  # au troisième vol, plus de palier
 	_pas(3.0)
 	_combat.cible.subir_degats(100000)
 	_vol.combat = false
