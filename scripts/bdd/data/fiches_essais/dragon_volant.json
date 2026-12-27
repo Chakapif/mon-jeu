@@ -1,7 +1,7 @@
 {
 	"id": "dragon_volant",
 	"nom": "Dragon volant",
-	"description": "Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur.",
+	"description": "Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. À la manche 10 (/vague 10), il prend part à l'évènement du lac, avec le sorcier.",
 	"ou": "Dans le ciel, partout sur la carte.",
 	"lieu": null,
 	"comment": "Lever la caméra : il passe au-dessus du joueur et le suit.",

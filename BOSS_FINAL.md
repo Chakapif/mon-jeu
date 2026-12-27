@@ -318,7 +318,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 
 | Personnage | Où on en est |
 |---|---|
-| Sorcier | prêt : `assets/quaternius/sorcier/sorcier.glb` |
+| Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en réserve : `banque/quaternius/monstres/hywirl_zjr7CmWGER.glb`, avec un effet d'énergie |
 | Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
 | Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |

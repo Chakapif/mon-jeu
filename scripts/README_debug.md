@@ -238,7 +238,7 @@ ajoute sa position. Chercher `#37` suffit à retrouver toute son histoire :
 
 - Un ennemi qui réapparaît est un nouvel ennemi : nouveau numéro. Sorti de la
   bulle puis revenu, c'est le même.
-- Un boss qui se relève garde son numéro : sa mort n'est écrite qu'à la
+- Un boss relevé par le sorcier garde son numéro : sa mort n'est écrite qu'à la
   vraie fin.
 - Les coffres ont aussi un numéro (`coffre#4`), pas les PNJ amicaux (`pnj_marchand`).
 - Qui crée un ennemi peut dire d'où il vient, avant `add_child` :
@@ -317,8 +317,8 @@ l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
 `/kill` tue la cible choisie ; sans cible, tous les ennemis à 30 m (`kill_rayon_m`
 dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,
 quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
-le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant une
-scène ni en se relevant.
+le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
+scène du sorcier ni en se relevant.
 
 ### Les onglets
 
