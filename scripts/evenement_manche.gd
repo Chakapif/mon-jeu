@@ -8,6 +8,7 @@ extends Node3D
 ## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
 ## partie, ses effets durables sont rejoués d'un coup.
 
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Memoire := preload("res://scripts/memoire_evenement.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const Emergence := preload("res://scripts/emergence.gd")
@@ -55,6 +56,10 @@ var _en_place := false
 var reprise_imposee := false
 var _poses := {}       # nom : [fichier de scène, pose de départ]
 var _servis := {}      # acteurs entrés en scène depuis leur dernière remise à neuf
+var _attente_lac := 0.0        # temps passé près du lac sans que la scène parte
+var _montee_en_cours := false   # les îles sortent encore de l'eau
+var _barriere_attendue := false # la barrière se pose quand elles sont là
+var _incante := false
 var _victoire := false # gagné au moins une fois dans cette partie
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _prechauffage: PrechauffageEvenement
@@ -115,7 +120,9 @@ func _brancher_declencheur() -> void:
 	if source != null and source.has_signal("vague_commencee"):
 		source.connect("vague_commencee", demarrer)
 	if source != null and source.has_signal("serie_arretee"):
-		source.connect("serie_arretee", func(_derniere): demarrer(0))
+		# Différé : une mort arrête la série au beau milieu du coup porté, et
+		# la remise à neuf retirerait celui qui est encore en train de le porter.
+		source.connect("serie_arretee", func(_derniere): demarrer(0), CONNECT_DEFERRED)
 	if source != null and source.has_signal("vague_preparee"):
 		source.connect("vague_preparee", _sur_vague_preparee)
 
@@ -161,9 +168,13 @@ func _retenir(oui: bool) -> void:
 
 ## Vrai si la manche en cours est une manche de l'évènement.
 func est_la_manche() -> bool:
+	return _est_manche(memoire.manche)
+
+
+func _est_manche(numero: int) -> bool:
 	var premiere := int(_fiche.get("premiere_manche", 10))
 	var pas := maxi(int(_fiche.get("tous_les", 10)), 1)
-	return memoire.manche >= premiere and (memoire.manche - premiere) % pas == 0
+	return numero >= premiere and (numero - premiere) % pas == 0
 
 
 ## Un acteur vient de mourir (branché tout seul sur son signal « mort »).
@@ -177,7 +188,7 @@ func signaler_mort(nom: String) -> void:
 	memoire.enregistrer()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if memoire != null:
 		_suivre_le_dragon()
 	if memoire == null or _en_cours or not est_la_manche():
@@ -185,15 +196,57 @@ func _process(_delta: float) -> void:
 	_avancer_le_cycle()
 	var etapes: Array = _fiche.get("etapes", [])
 	var numero := int(memoire.etat.get("etape", 0))
-	if numero < etapes.size() and _condition(etapes[numero].get("quand", {})):
-		_jouer_etape(numero)
+	if numero >= etapes.size():
+		return
+	var quand: Dictionary = etapes[numero].get("quand", {})
+	if quand.has("pres_du_lac_m"):
+		if not _scene_prete(quand, delta):
+			return
+		_tourner_vers_la_scene()
+	elif not _condition(quand):
+		return
+	_jouer_etape(numero)
+
+
+## Près du lac, la scène part toujours : au mieux cadrée tout de suite, sinon
+## après « delai_ideal_s » à la meilleure place autour du joueur.
+func _scene_prete(quand: Dictionary, delta: float) -> bool:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+		_attente_lac = 0.0
+		return false
+	_attente_lac += delta
+	if _condition(quand):
+		return true
+	if _attente_lac < float(quand.get("delai_ideal_s", 2.0)) * allure:
+		return false
+	_scene = _mise.place_forcee(joueur.global_position, _centre_du_lac(), float(_lac.get("rayon", 25.0)))
+	return true
+
+
+## La caméra se tourne en douceur vers la scène, si elle ne la regarde pas.
+func _tourner_vers_la_scene() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null or _scene.is_empty() or not "camera_rig" in joueur:
+		return
+	var rig: Node3D = joueur.camera_rig
+	var vers: Vector3 = (_scene["sorcier"] + _scene["boss"]) / 2.0 - joueur.global_position
+	var ecart := angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z))
+	if absf(ecart) < deg_to_rad(20.0):
+		return
+	var fait := [0.0]
+	rig.create_tween().tween_method(func(part: float):
+		rig.tourner(ecart * (part - fait[0]), 0.0, true)
+		fait[0] = part,
+		0.0, 1.0, maxf(1.0 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
 
 
 func _premier_depart() -> void:
-	# Une série de vagues gardée avec le personnage relancerait la scène seule.
+	# Une série gardée avec le personnage sur une manche de l'évènement le
+	# relancerait seule. Les autres séries se reprennent comme avant.
 	var source := get_tree().get_first_node_in_group("vagues")
 	if not _reprise() and manche_imposee == 0 and source != null \
-			and source.has_method("arreter") and int(source.get("numero")) > 0:
+			and source.has_method("arreter") and _est_manche(int(source.get("numero"))):
 		source.arreter()
 	demarrer(numero_de_manche())
 
@@ -204,6 +257,10 @@ func _reprise() -> bool:
 
 ## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
 func _tout_oublier() -> void:
+	# La carte a pu être quittée pendant la scène de la mort.
+	if not is_inside_tree():
+		memoire.acquis = {}
+		return
 	var source := get_tree().get_first_node_in_group("vagues")
 	var numero := manche_imposee
 	if numero == 0:
@@ -241,7 +298,11 @@ func _commencer() -> void:
 	_tour += 1
 	_en_place = true
 	_en_cours = false
+	_attente_lac = 0.0
 	_vie_reprise = false
+	_montee_en_cours = false
+	_barriere_attendue = false
+	_incante = false
 	_proteger(false)
 	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
 	_preparer_le_tremplin(false)
@@ -362,7 +423,10 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 					attaques.suspendre()
 					_attaques_suspendues = true
 		"barriere":
-			_fermer_le_chemin()
+			if _montee_en_cours:
+				_barriere_attendue = true
+			else:
+				_fermer_le_chemin()
 			if not d_un_coup:
 				await _mise.attendre(_reglage_scene("barriere_s", 0.0))
 		"sorcier_arrive":
@@ -394,7 +458,7 @@ func _presenter(nom: String, d_un_coup: bool) -> void:
 		await _sortir_du_portail(noeud, d_un_coup)
 		return
 	if reglage.get("une_par_une", false) and not d_un_coup and not deja_la:
-		await _lever_les_iles(noeud)
+		_lever_les_iles(noeud)  # sans attendre : la scène continue derrière
 		return
 	if not d_un_coup and is_instance_valid(_sorcier):
 		_sorcier.incanter()
@@ -439,11 +503,11 @@ func _lever_les_iles(noeud: Node3D) -> void:
 	var tour := _tour
 	var emergence := _emergence("iles", noeud)
 	emergence._cible()
-	if is_instance_valid(_sorcier):
-		_sorcier.tenir_le_geste()
+	_montee_en_cours = true
 	await _repere("iles")
 	if tour != _tour:
 		return
+	_incanter_sans_arret(tour)
 	var copies: Array = await _mise.iles_montent(noeud, emergence._hauteur, _fiche.get("scene", {}))
 	if tour != _tour:
 		return
@@ -451,8 +515,35 @@ func _lever_les_iles(noeud: Node3D) -> void:
 	for copie in copies:
 		copie.queue_free()
 	_noter("îles en place")
-	if is_instance_valid(_sorcier):
-		_sorcier.jouer("Idle_Weapon")
+	_montee_en_cours = false
+	if _barriere_attendue:
+		_barriere_attendue = false
+		_fermer_le_chemin()
+
+
+## Le sorcier se tourne vers le lac et ne s'arrête plus d'incanter jusqu'à la
+## sortie du boss.
+func _incanter_sans_arret(tour: int) -> void:
+	if not is_instance_valid(_sorcier):
+		return
+	_incante = true
+	var lac := _centre_du_lac()
+	await _tourner_le_sorcier(Vector3(lac.x, _sorcier.global_position.y, lac.y) - _sorcier.global_position)
+	while tour == _tour and _incante and is_instance_valid(_sorcier):
+		_sorcier.incanter()
+		await _mise.attendre(_reglage_scene("incantation_s", 1.5))
+
+
+func _tourner_le_sorcier(direction: Vector3) -> void:
+	if not is_instance_valid(_sorcier):
+		return
+	var sorcier := _sorcier
+	var depart := sorcier.rotation.y
+	var but := atan2(direction.x, direction.z)
+	var animation := sorcier.create_tween()
+	animation.tween_method(func(part: float): sorcier.rotation.y = lerp_angle(depart, but, part),
+			0.0, 1.0, maxf(0.6 * allure, 0.01)).set_trans(Tween.TRANS_SINE)
+	await animation.finished
 
 
 ## Le boss arrive par son propre portail, entre le joueur et le lac.
@@ -471,8 +562,6 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	var fin: Vector3 = _scene["boss"]
 	var normale: Vector3 = _scene["normale"]
 	memoire.etat["lieu_boss"] = [fin.x, fin.y, fin.z]
-	if is_instance_valid(_sorcier):
-		_sorcier.tenir_le_geste()
 	var taille: Array = _fiche.get("scene", {}).get("portail_boss_taille", [10.0, 11.0])
 	await _repere("portail_boss")
 	if tour != _tour:
@@ -489,12 +578,17 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	porte.global_position = _scene["portail"]
 	porte.rotation.y = atan2(normale.x, normale.z)
 	porte.ouvrir()
+	if is_instance_valid(_sorcier):
+		_tourner_le_sorcier(porte.global_position - _sorcier.global_position)
 	_dire("neant")
 	await _repere("sortie_boss")
 	if tour != _tour:
 		porte.queue_free()
 		return
 	noeud.visible = true
+	_incante = false
+	if is_instance_valid(_sorcier):
+		_sorcier.jouer("Idle_Weapon")
 	_dire("mort")
 	await _mise.boss_sort(corps, _scene, joueur.global_position if joueur != null else fin,
 			_fiche.get("scene", {}))
@@ -728,15 +822,20 @@ func _sur_pv(pv: int, _pv_max: int) -> void:
 		_tour += 1
 		_proteger(false)
 		# Différé : les vagues ont alors fini de s'arrêter.
-		_tout_oublier.call_deferred()
+		RetourAuSpawn.quand_sombre(self, _tout_oublier, true)
 		return
 	if not est_la_manche():
 		return
 	_noter("mort du joueur")
 	_tour += 1
 	_proteger(false)
+	RetourAuSpawn.quand_sombre(self, _recommencer_la_manche, true)
+
+
+func _recommencer_la_manche() -> void:
 	memoire.oublier_la_manche(memoire.manche)
-	_commencer.call_deferred()
+	if is_inside_tree():
+		_commencer()
 
 
 func _chemin_memoire() -> String:
@@ -1021,15 +1120,54 @@ func _jouer_la_voix() -> void:
 	var flux := _voix_de_la_scene()
 	if flux == null:
 		return
-	# Sans position : la voix emplit tout. Sur "Master" : le réglage général
-	# du joueur s'applique.
+	var lecteur := _lecteur_de_voix(flux)
+	lecteur.play()
+	var coupe := _coupe_de_la_voix(flux)
+	if not coupe.is_empty():
+		_sauter_le_vide(lecteur, flux, coupe)
+	_baisser_le_reste()
+
+
+## La coupe à faire dans ce son, ou rien : un son déjà raccourci (trop court
+## pour contenir le vide et la dernière phrase) se lit d'un trait.
+func _coupe_de_la_voix(flux: AudioStream) -> Dictionary:
+	var coupe: Dictionary = _fiche.get("voix_coupe", {})
+	var phrases: Array = _fiche.get("phrases_s", [])
+	if coupe.is_empty() or phrases.is_empty() \
+			or flux.get_length() < float(phrases[-1][1]) + float(coupe.get("saut_s", 0.0)):
+		return {}
+	return coupe
+
+
+## Deux lecteurs du même son : le second reprend "saut_s" plus loin, en fondu
+## à puissance égale, pour que le fond ne fasse pas de trou.
+func _sauter_le_vide(premier: AudioStreamPlayer, flux: AudioStream, coupe: Dictionary) -> void:
+	var fondu := float(coupe.get("fondu_s", 0.6))
+	var debut := float(coupe.get("a_s", 0.0)) - fondu / 2.0
+	var volume := float(_fiche.get("voix_db", 3.0))
+	var second := _lecteur_de_voix(flux)
+	var animation := second.create_tween()
+	animation.tween_interval(maxf(debut * allure, 0.001))
+	animation.tween_callback(second.play.bind(debut + float(coupe.get("saut_s", 0.0))))
+	animation.tween_method(func(part: float):
+		if is_instance_valid(premier):
+			premier.volume_db = volume + linear_to_db(maxf(cos(part * PI / 2.0), 0.001))
+		second.volume_db = volume + linear_to_db(maxf(sin(part * PI / 2.0), 0.001)),
+		0.0, 1.0, maxf(fondu * allure, 0.001))
+	animation.tween_callback(func():
+		if is_instance_valid(premier):
+			premier.queue_free())
+
+
+# Sans position : la voix emplit tout. Sur "Master" : le réglage général du
+# joueur s'applique.
+func _lecteur_de_voix(flux: AudioStream) -> AudioStreamPlayer:
 	var lecteur := AudioStreamPlayer.new()
 	lecteur.stream = flux
 	lecteur.volume_db = float(_fiche.get("voix_db", 3.0))
 	lecteur.finished.connect(lecteur.queue_free)
 	add_child(lecteur)
-	lecteur.play()
-	_baisser_le_reste()
+	return lecteur
 
 
 ## Pendant chaque phrase, le reste se tait presque. Un effet ajouté à chaque

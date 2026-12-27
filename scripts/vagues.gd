@@ -19,6 +19,7 @@ signal vague_commencee(numero: int)
 signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
 
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const HAUT := Vector3.UP
@@ -123,7 +124,7 @@ func _noter(valeur: int) -> void:
 
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	if pv <= 0:
-		arreter()
+		RetourAuSpawn.quand_sombre(self, arreter)
 
 
 func _demarrer_la_vague() -> void:
