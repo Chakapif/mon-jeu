@@ -13,6 +13,14 @@ extends RefCounted
 const CHEMIN := "res://scripts/bdd/data/auto_attaque.json"
 
 
+## Secondes entre deux coups : la valeur commune, sauf « intervalle_s » dans la
+## fiche de l'attaque.
+static func intervalle(fiche := {}) -> float:
+	if fiche.has("intervalle_s"):
+		return float(fiche["intervalle_s"])
+	return float(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["intervalle_s"])
+
+
 ## La part commune de la vie maximale.
 static func part() -> float:
 	return float(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["degats_part"])
