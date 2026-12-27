@@ -1,6 +1,6 @@
 extends Node
 ## =========================================================================
-## ciblage.gd — L'ennemi désigné par un clic droit bref
+## ciblage.gd — L'ennemi désigné par un clic droit bref ou avec Tab
 ## =========================================================================
 ## Nœud "Ciblage" de scenes/player.tscn. Le clic droit lui-même est reconnu par
 ## dialogue.gd (le même sert à parler aux PNJ et, maintenu, à tourner la
@@ -10,7 +10,12 @@ extends Node
 ##
 ## La cible est perdue si elle meurt, au clic droit bref dans le vide, avec
 ## "pause" (Échap) quand aucun panneau n'est ouvert, ou trop loin.
-## Réglages : scripts/bdd/data/ciblage.json.
+## Tab (action "cible_suivante") passe d'un ennemi à l'autre, Maj+Tab revient en
+## arrière : ceux qui sont à l'écran, à portée et sans décor devant, les
+## attaquants d'abord, puis du plus proche au plus lointain. Un ennemi du groupe
+## "neutres" ne se prend qu'au clic droit.
+## Réglages : scripts/bdd/data/ciblage.json. Tab ne marche que si le système
+## "ciblage_tab" est actif (data/systemes.json) ; le clic droit, partout.
 
 ## Une cible vient d'être désignée.
 signal cible_changee(ennemi: Node3D)
@@ -23,6 +28,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 
+var _tour: Array = []      # les ennemis dans l'ordre de Tab
+var _depuis_tab := INF     # secondes depuis le dernier Tab
 var _cible: Node3D
 var _cadre: CanvasLayer
 var _anneau: MeshInstance3D
@@ -56,6 +63,55 @@ func _sur_personnage_clique(personnage: Node3D) -> void:
 
 func _sur_clic_dans_le_vide(point: Vector2) -> void:
 	choisir(ennemi_sous(point))
+
+
+## Désigne l'ennemi suivant ([param sens] = 1) ou précédent (-1). L'ordre est
+## gardé tant que les appuis se suivent ; après une pause, il est recalculé.
+func changer_de_cible(sens := 1) -> void:
+	var candidats := _candidats()
+	if candidats.is_empty():
+		message("Aucun ennemi en vue")
+		return
+	var actuelle := cible_actuelle()
+	if _depuis_tab > reglages["delai_ordre_tab"] or actuelle == null or not actuelle in _tour:
+		_tour = candidats
+	else:
+		# Les disparus sortent du tour, les nouveaux venus passent à la fin.
+		_tour = _tour.filter(func(e): return is_instance_valid(e) \
+				and (e == actuelle or e in candidats))
+		_tour.append_array(candidats.filter(func(e): return not e in _tour))
+	_depuis_tab = 0.0
+	var rang := _tour.find(actuelle) if actuelle != null else -1
+	if rang < 0:
+		rang = -1 if sens > 0 else 0
+	choisir(_tour[posmod(rang + sens, _tour.size())])
+
+
+# Les ennemis que Tab peut prendre, dans l'ordre.
+func _candidats() -> Array:
+	# Avec les armes à distance, Tab va aussi loin qu'elles.
+	var portee: float = reglages["distance_tab_tir" \
+		if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return []
+	var buste := Vector3(0.0, 1.0, 0.0)
+	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
+		return e.est_vivant() and not e.is_in_group("neutres") \
+			and _joueur.global_position.distance_to(e.global_position) <= portee \
+			and camera.is_position_in_frustum(e.global_position + buste) \
+			and Explosion.voit(_joueur.get_parent(), _joueur.global_position + buste,
+				e.global_position + buste, e))
+	liste.sort_custom(func(a, b):
+		if _attaque(a) != _attaque(b):
+			return _attaque(a)
+		return _joueur.global_position.distance_squared_to(a.global_position) \
+			< _joueur.global_position.distance_squared_to(b.global_position))
+	return liste
+
+
+func _attaque(ennemi: Node3D) -> bool:
+	return ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE]
 
 
 ## La cible désignée, vivante, ou null.
@@ -115,7 +171,8 @@ func ennemi_sous(point: Vector2) -> Node3D:
 	return meilleur
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_depuis_tab += delta
 	if typeof(_cible) == TYPE_NIL:
 		return
 	if cible_actuelle() == null or _joueur.global_position.distance_to(
@@ -126,8 +183,16 @@ func _process(_delta: float) -> void:
 
 
 # _input : avant que les panneaux ne se ferment, pour savoir si l'un d'eux est
-# ouvert. L'évènement n'est pas marqué comme traité.
+# ouvert. Échap n'est pas marqué comme traité.
 func _input(evenement: InputEvent) -> void:
+	# Alt+Tab et Ctrl+Tab restent au système. Sinon Tab est pris ici : les
+	# boutons des panneaux ne le voient pas.
+	if evenement.is_action("cible_suivante") and not evenement.alt_pressed \
+			and not evenement.ctrl_pressed and Catalogue.systeme_actif("ciblage_tab"):
+		get_viewport().set_input_as_handled()
+		if evenement.is_pressed() and not evenement.is_echo():
+			changer_de_cible(-1 if evenement.shift_pressed else 1)
+		return
 	if evenement.is_action_pressed("pause") and not _panneau_ouvert():
 		perdre()
 
