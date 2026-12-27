@@ -40,7 +40,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
 - [ ] Carte d'essai : clic gauche pour choisir, clic droit pour attaquer, tir automatique toutes les 2 s : naturel ? (#157, #213)
 - [ ] Carte d'essai : mort : retour au niveau 1 sans équipement, trop dur ?
-- [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ?
+- [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir
+- [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
+- [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
 - [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#244)

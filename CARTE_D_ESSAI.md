@@ -24,6 +24,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Ennemis qui s'entraident | jouable |
 | Équipement perdu à la mort | jouable |
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
@@ -42,6 +43,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ranger son sac | jouable |
 | Squelettes et joueur perché | en préparation |
 | Terminal de test | jouable |
+| Tireurs à distance | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -312,6 +314,21 @@ Les os volent quand un squelette meurt.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Ennemis qui s'entraident
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, même s'ils ne voyaient pas le joueur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Tirer de loin sur un squelette d'un groupe : ses voisins ont un « ! » rouge et accourent.
+- **Pour le mettre dans le jeu** : Mettre la valeur dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Il appelle jusqu'à (m, 0 = jamais) | 0 | 8 | `scripts/bdd/data/reglages.json` |
+| Différence de hauteur au plus (m) | 4 | 4 | `scripts/bdd/data/reglages.json` |
 
 ## Équipement perdu à la mort
 
@@ -593,11 +610,36 @@ Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine 
 - **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
+## Tireurs à distance
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : S'approcher d'un arbalétrier ou d'un mage : il tire à 20 m et recule à moins de 5 m.
+- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json, puis les enlever de essai/.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Arbalétrier : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+
 ## Vagues de squelettes
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses, à la demande.
+Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
@@ -607,6 +649,8 @@ Des vagues de plus en plus grosses, à la demande.
 |---|---|---|---|
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
+| Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
+| Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
 
 ## Vent en vol

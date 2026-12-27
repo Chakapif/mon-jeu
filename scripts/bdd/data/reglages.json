@@ -5,6 +5,8 @@
 	"jeter_distance": 1.8,
 	"jeter_chute_max": 3.0,
 	"jeter_attente_s": 1.0,
+	"alerte_rayon_m": 0.0,
+	"alerte_hauteur_m": 4.0,
 	"obstacles_visibles": 0.0,
 	"degagement_escalier": 0.0,
 	"vitesse_joueur": 5.0,
