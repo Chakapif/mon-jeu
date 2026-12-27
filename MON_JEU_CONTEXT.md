@@ -47,7 +47,7 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Rien de ce qui suit n'est allumé sur la carte de jeu.
 
 - Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
-- Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du sommet des îles à 12 m (`vol.json`).
+- Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du toit du donjon aussi (`tremplin_donjon_hauteur_m` de `essai/reglages.json`), celui du sommet des îles à 12 m (`vol.json`).
 - Dash : 6 m en 0,3 s. Maëlle envoie vers l'ouest, là où sont les squelettes (`essai/quetes.json`).
 - Dix squelettes abattus : Maëlle rejoint le joueur et le suit (`accompagnement.gd`, bloc `rejoint` de `essai/pnjs.json`), à 10 m tant qu'il se bat. On rend la quête en choisissant un objet légendaire parmi dix. Elle rentre quand on accepte ou refuse la suivante.
 - Héros : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau.
