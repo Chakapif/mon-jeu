@@ -23,6 +23,9 @@ func _lancer() -> void:
 	root.add_child(_scene)
 	_joueur = _scene.get_node("Player")
 	# On mesure les murs : sans les squelettes, qui peuvent boucher la porte.
+	# La bulle en ferait revenir, et le héros mort repartirait ailleurs.
+	_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
+	root.get_node("Joueur").personnage.invulnerable = true
 	for squelette: Node in _scene.get_node("Ennemis").get_children():
 		squelette.free()
 	var chateau: Node3D = _scene.get_node("Chateau")
