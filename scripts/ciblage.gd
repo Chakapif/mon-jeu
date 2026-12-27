@@ -102,7 +102,7 @@ func _candidats() -> Array:
 		return []
 	var buste := Vector3(0.0, 1.0, 0.0)
 	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
-		return e.est_vivant() and not e.is_in_group("neutres") and not e.est_neutre() \
+		return e.est_vivant() and not e.is_in_group("neutres") and not (e.has_method("est_neutre") and e.est_neutre()) \
 			and _joueur.global_position.distance_to(e.global_position) <= portee \
 			and camera.is_position_in_frustum(e.global_position + buste) \
 			and Explosion.voit(_joueur.get_parent(), _joueur.global_position + buste,

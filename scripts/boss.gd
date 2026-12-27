@@ -190,7 +190,8 @@ func _degager(delta: float) -> void:
 	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
 		var corps := autre as CharacterBody3D
 		if corps == null or corps == self or not corps.est_vivant() \
-				or Bulle.distance_a_plat(global_position, corps.global_position) > 10.0:
+				or Bulle.distance_a_plat(global_position, corps.global_position) > 10.0 \
+				or absf(corps.global_position.y - global_position.y) > hauteur_visee:  # il vole
 			continue
 		var profondeur := MARGE_VOISINS - distance_bord(corps.global_position)
 		if profondeur <= 0.0:

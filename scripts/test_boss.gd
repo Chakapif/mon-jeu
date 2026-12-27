@@ -32,6 +32,7 @@ func _lancer() -> void:
 	var donnees: Node = root.get_node("Joueur")
 	_perso = donnees.personnage
 	_scene = load("res://scenes/main.tscn").instantiate()
+	_scene.carte = "essai"  # la seule carte qui porte le boss : ses réglages
 	root.add_child(_scene)
 	current_scene = _scene
 	await _images(3)
