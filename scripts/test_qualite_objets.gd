@@ -1,8 +1,9 @@
 extends SceneTree
 ## =============================================================================
-## test_qualite_objets.gd — La rareté se voit dans le profil et dans le sac
+## test_qualite_objets.gd — Rareté et effets se voient dans le profil et le sac
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_qualite_objets.gd
+## Le profil doit annoncer les mêmes chiffres que le combat, sur les deux cartes.
 ## Avec une fenêtre et `-- --image=/chemin.png`, enregistre aussi le profil.
 
 const Butin := preload("res://scripts/butin.gd")
@@ -16,6 +17,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== La qualité des objets ===")
+	root.size = Vector2i(1280, 720)
 	var joueur: Node = root.get_node("Joueur")
 	var scene: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
@@ -46,14 +48,12 @@ func _lancer() -> void:
 		var icone: Control = ligne.get_child(0)
 		var texte: Label = ligne.get_child(1)
 		var couleur := Color(rarete["couleur"])
-		_verifier(texte.text.ends_with("\n" + rarete["nom"])
+		_verifier(texte.text.contains("\n%s — %s" % [rarete["nom"], _effet(portes[emplacements[i]][0])])
 			and texte.get_theme_color("font_color").is_equal_approx(couleur)
 			and icone.self_modulate.is_equal_approx(couleur) and icone.texture != null
 			and icone.tooltip_text.contains(rarete["nom"]),
 			"profil, %s : « %s » à sa couleur" % [emplacements[i], texte.text.replace("\n", " / ")])
-	var cadre: Rect2 = hud.panneau_profil.get_global_rect()
-	_verifier(cadre.encloses(hud.liste_equipement_profil.get_global_rect()),
-		"profil : l'équipement tient dans le cadre")
+	_verifier_la_place(hud)
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--image="):
 			await RenderingServer.frame_post_draw
@@ -74,9 +74,103 @@ func _lancer() -> void:
 			and cases[0].tooltip_text.contains("\n" + rarete["nom"]),
 			"sac, %s %s : couleur et qualité" % [emplacement, rarete["nom"]])
 
+	# Les totaux, comparés à ce que le combat fait vraiment.
+	hud.bouton_profil.pressed.emit()
+	await _images()
+	_verifier(not hud.etiquette_stats_profil.text.contains("×"), "carte de jeu : le niveau ne multiplie pas")
+	_verifier_les_totaux(scene, "coup_rapide")
+	await _verifier_les_lignes_gardees(hud, joueur.personnage)
+	for emplacement in emplacements:
+		joueur.personnage.equipement.retirer_objet(emplacement)
+	await _images()
+	_verifier(hud.etiquette_stats_profil.text.ends_with("\nDégâts : +0    Armure : 0"),
+		"sans équipement : « %s »" % hud.etiquette_stats_profil.text.get_slice("\n", 1))
+	scene.free()
+
+	print("\n-- Carte d'essai, niveau 17, avec un arc --")
+	scene = load("res://scenes/essai.tscn").instantiate()
+	root.add_child(scene)
+	await _images()
+	hud = scene.get_node("Hud")
+	joueur.personnage.definir_niveau(17)
+	for objet in [["arme", "arc:peu_commun"], ["bouclier", "ecu:rare"], ["casque", "casque:rare"], ["torse", "cuirasse"]]:
+		joueur.personnage.equipement.equiper_objet(objet[0], objet[1])
+	hud.bouton_profil.pressed.emit()
+	await _images()
+	_verifier(hud.etiquette_stats_profil.text.contains("\nDégâts : ×"), "carte d'essai : le niveau multiplie")
+	_verifier_les_totaux(scene, "tir_puissant")
+	_verifier_la_place(hud)
+	# Le plus long à écrire : niveau maximum, tout en légendaire.
+	joueur.personnage.definir_niveau(Catalogue.niveau_max())
+	for objet in [["arme", "hache"], ["bouclier", "ecu"], ["casque", "casque"], ["torse", "cuirasse"]]:
+		joueur.personnage.equipement.equiper_objet(objet[0], Butin.cle(objet[1], Butin.LEGENDAIRE))
+	await _images()
+	_verifier_les_totaux(scene, "coup_puissant")
+	_verifier_la_place(hud)
+
+	for i in 5:  # la carte finit de se préparer avant d'être quittée
+		await _images()
 	scene.free()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Ce que fait un objet, rareté comprise, comme le combat le lit.
+func _effet(cle: String) -> String:
+	var objet := Catalogue.obtenir_objet(cle)
+	return "Dégâts +%d" % objet["degats"] if objet["degats"] > 0 else "Armure %d" % objet["armure"]
+
+
+# Rien ne dépasse du panneau, qui ne touche ni la barre d'objets ni les sorts.
+func _verifier_la_place(hud: CanvasLayer) -> void:
+	var cadre: Rect2 = hud.panneau_profil.get_global_rect()
+	_verifier(cadre.encloses(hud.liste_equipement_profil.get_global_rect())
+		and cadre.encloses(hud.etiquette_stats_profil.get_global_rect())
+		and not cadre.intersects(hud._barre_objets.get_global_rect())
+		and not cadre.intersects(hud.barre_sorts.get_global_rect()),
+		"profil : tout tient dans le cadre (%d px de large, bas de la liste à %d sur %d)" % [
+			hud.etiquette_stats_profil.get_minimum_size().x,
+			hud.liste_equipement_profil.get_global_rect().end.y, cadre.end.y])
+
+
+# Relit la ligne « Dégâts : ×2,6 +11    Armure : 24 (−48 % ...) », puis donne et
+# reçoit un vrai coup.
+func _verifier_les_totaux(scene: Node, capacite: String) -> void:
+	var ligne: String = scene.get_node("Hud").etiquette_stats_profil.text.get_slice("\n", 1)
+	var lecture := RegEx.create_from_string(
+		"^Dégâts : (?:×([0-9,]+) )?\\+(\\d+)    Armure : (\\d+) \\(−(\\d+) % de dégâts reçus\\)$").search(ligne)
+	_verifier(lecture != null, "totaux : « %s »" % ligne)
+	if lecture == null:
+		return
+	var combat: Node = scene.get_node("Player/CombatJoueur")
+	var facteur := 1.0 if lecture.get_string(1) == "" else lecture.get_string(1).replace(",", ".").to_float()
+	var fiche := Catalogue.obtenir_capacite(capacite)
+	combat._en_cours = fiche
+	var coup: int = combat._degats("degats")
+	combat._en_cours = {}
+	_verifier(coup == roundi(fiche["degats"] * facteur) + lecture.get_string(2).to_int(),
+		"%s : %d dégâts donnés, comme annoncé" % [fiche["nom"], coup])
+	var p: Personnage = root.get_node("Joueur").personnage
+	p.definir_pv_max(1000)
+	p.definir_pv(1000)
+	combat.recevoir_degats(100)
+	_verifier(1000 - p.obtenir_pv() == 100 - lecture.get_string(4).to_int(),
+		"100 dégâts reçus : %d perdus, comme annoncé" % (1000 - p.obtenir_pv()))
+
+
+# Les PV qui remontent ne refont pas les lignes (l'info-bulle ouverte serait
+# annulée). Un objet changé, si.
+func _verifier_les_lignes_gardees(hud: CanvasLayer, p: Personnage) -> void:
+	var avant: Array = hud.liste_equipement_profil.get_children()
+	p.definir_pv(p.obtenir_pv() - 1)
+	await _images()
+	_verifier(avant.all(func(l): return is_instance_valid(l))
+		and hud.liste_equipement_profil.get_children() == avant, "PV changés : mêmes lignes d'équipement")
+	p.equipement.equiper_objet("casque", "casque:epique")
+	await _images()
+	var lignes: Array = hud.liste_equipement_profil.get_children()
+	_verifier(lignes.size() == 4 and lignes[2].get_child(1).text == "Casque : Casque\nÉpique — Armure 7",
+		"casque changé : « %s »" % lignes[2].get_child(1).text.replace("\n", " / "))
 
 
 func _images() -> void:
