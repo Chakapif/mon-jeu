@@ -1,0 +1,20 @@
+{
+	"id": "obstacles_visibles",
+	"nom": "Rien d'invisible ne bloque",
+	"description": "Les troncs bloquent à leur taille affichée, le petit décor se franchit et le héros glisse au lieu de se figer.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Courir en forêt et sur les pentes.",
+	"reglages": [
+		{
+			"nom": "Activé (1) ou non (0)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "obstacles_visibles"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre obstacles_visibles à 1 dans scripts/bdd/data/reglages.json et l'enlever de essai/reglages.json.",
+	"noeud": "",
+	"systeme": ""
+}

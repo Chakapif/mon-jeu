@@ -10,11 +10,51 @@ var _joueur: Node
 
 func _init(joueur: Node) -> void:
 	_joueur = joueur
+	var p: Personnage = joueur.personnage
+	var profil := _signaler_profil
+	p.nom_change.connect(profil.unbind(1))
+	p.niveau_change.connect(profil.unbind(1))
+	p.pv_change.connect(profil.unbind(2))
+	p.mana_change.connect(profil.unbind(2))
+	p.sorts.change.connect(_signaler_sorts)
+	joueur.barre_change.connect(_signaler_barre)
+	joueur.inventaire.change.connect(_signaler_barre)
+
+func _signaler_profil() -> void:
+	profil_change.emit()
+
+func _signaler_sorts() -> void:
+	sorts_change.emit()
+
+func _signaler_barre() -> void:
+	barre_change.emit()
+
+## Une entrée par case : {} si vide, sinon {cle, nom, icone, couleur, rarete,
+## detail, quantite}. La quantité, 0 compris, est celle du sac.
+func obtenir_barre_objets() -> Array[Dictionary]:
+	var cases: Array[Dictionary] = []
+	for cle in _joueur.barre_objets:
+		var objet := Catalogue.obtenir_objet(cle)
+		if objet.is_empty():
+			cases.append({})
+			continue
+		var case := _apparence(cle)
+		case.merge({"cle": cle, "quantite": _joueur.inventaire.compter(cle),
+			"detail": "\n".join(_effets(objet))})
+		cases.append(case)
+	return cases
+
+func poser_dans_barre(case: int, cle: String) -> void:
+	_joueur.poser_dans_barre(case, cle)
+
+func echanger_cases_barre(une: int, autre: int) -> void:
+	_joueur.echanger_cases_barre(une, autre)
 
 func obtenir_identite() -> Dictionary:
 	return {
 		"nom": _joueur.personnage.obtenir_nom(),
 		"niveau": _joueur.personnage.obtenir_niveau(),
+		"reputation": _joueur.quetes.texte_reputation(),
 	}
 
 func obtenir_stats_vitales() -> Dictionary:
@@ -24,14 +64,27 @@ func obtenir_stats_vitales() -> Dictionary:
 		"mana_courante": p.obtenir_mana(), "mana_max": p.obtenir_mana_max(),
 	}
 
+## Ce que valent le niveau et l'équipement réunis, tel que le combat le calcule :
+## un coup fait base × facteur_degats + bonus_degats.
+func obtenir_totaux() -> Dictionary:
+	var p: Personnage = _joueur.personnage
+	return {
+		"facteur_degats": p.facteur_de_degats(), "bonus_degats": p.bonus_de_degats(),
+		"armure": p.armure_portee(), "reduction": p.reduction_armure(),
+	}
+
 func obtenir_inventaire() -> Array[Dictionary]:
 	var objets: Array[Dictionary] = []
 	var contenu: Dictionary = _joueur.inventaire.vers_dictionnaire()
 	for id_objet in contenu:
-		objets.append({
-			"nom": _nom_objet(id_objet), "quantite": contenu[id_objet],
-			"icone": Catalogue.obtenir_objet(id_objet).get("icone", ""),
-		})
+		var objet := Catalogue.obtenir_objet(id_objet)
+		var pile := maxi(int(objet.get("pile_max", 1)), 1)
+		var restant: int = contenu[id_objet]
+		while restant > 0:  # une entrée par case du sac
+			var case := _apparence(id_objet)
+			case.merge({"quantite": mini(restant, pile), "cle": id_objet, "detail": _detail(objet)})
+			objets.append(case)
+			restant -= pile
 	return objets
 
 func obtenir_equipement() -> Dictionary:
@@ -39,6 +92,25 @@ func obtenir_equipement() -> Dictionary:
 	for emplacement in noms:
 		noms[emplacement] = _nom_objet(noms[emplacement])
 	return noms
+
+## Comme obtenir_equipement(), avec de quoi montrer chaque objet : emplacement
+## -> {nom, icone, couleur, rarete, detail}.
+func obtenir_equipement_detaille() -> Dictionary:
+	var objets: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
+	for emplacement in objets:
+		var objet := _apparence(objets[emplacement])
+		objet["detail"] = "\n".join(_effets(Catalogue.obtenir_objet(objets[emplacement])))
+		objets[emplacement] = objet
+	return objets
+
+# Nom, icône et rareté : la couleur et le nom viennent de raretes.json.
+func _apparence(cle: String) -> Dictionary:
+	var objet := Catalogue.obtenir_objet(cle)
+	var rarete := Catalogue.obtenir_rarete(str(objet.get("rarete", "")))
+	return {
+		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
+		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
+	}
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -48,12 +120,54 @@ func obtenir_sorts() -> Array[Dictionary]:
 		if sort == null:
 			emplacements.append({})
 		else:
+			var arme: String = _joueur.personnage.equipement.obtenir("arme")
+			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
+			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
-				"nom": sort.nom, "cout_mana": sort.cout_mana,
+				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
-				"icone": Catalogue.obtenir_capacite(id_sort).get("icone", ""),
+				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
+				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
 			})
 	return emplacements
+
+# Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
+func _detail_du_sort(id: String) -> String:
+	var capacite := Catalogue.obtenir_capacite(id)
+	var lignes: Array = []
+	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
+		if capacite.has(champ[0]):
+			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_au_niveau(
+				int(capacite[champ[0]])) + _joueur.personnage.bonus_de_degats()])
+	return "\n".join(lignes)
+
+
+func _effets(objet: Dictionary) -> Array:
+	var lignes: Array = []
+	if int(objet.get("degats", 0)) > 0:
+		lignes.append("Dégâts +%d" % objet["degats"])
+	if int(objet.get("armure", 0)) > 0:
+		lignes.append("Armure %d" % objet["armure"])
+	if int(objet.get("rend_pv", 0)) > 0:
+		lignes.append("Rend %d PV" % objet["rend_pv"])
+	if int(objet.get("rend_mana", 0)) > 0:
+		lignes.append("Rend %d de mana" % objet["rend_mana"])
+	return lignes
+
+# La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
+func _detail(objet: Dictionary) -> String:
+	var lignes := _effets(objet)
+	if str(objet.get("emplacement", "")) != "":
+		lignes.append("Clic droit : équiper")
+	elif int(objet.get("rend_pv", 0)) + int(objet.get("rend_mana", 0)) > 0:
+		lignes.append("Clic droit : boire")
+	return "\n".join(lignes)
+
+
+## La bourse, en cuivre.
+func obtenir_bourse() -> int:
+	return _joueur.inventaire.pieces
+
 
 ## Le sac et l'équipement gardent des identifiants. Un identifiant absent du
 ## catalogue est affiché tel quel, pour ne pas faire disparaître l'objet.

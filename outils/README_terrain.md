@@ -138,9 +138,11 @@ Godot_v4.8... --headless --path . --script res://outils/verifier_terrain.gd
 ```
 
 Il recalcule le terrain en mémoire (il n'écrit rien) et le compare à ce qui
-est actuellement dans `scenes/`. Deux verdicts :
+est actuellement dans `scenes/`. Trois verdicts :
 
 - **VERDICT PENTE** : la pente maximale dans la zone jouable reste sous 45°.
+- **VERDICT COLLISION** : la collision (le sol solide) est au même endroit
+  que le sol visible.
 - **VERDICT MAILLAGE** : **en dehors** des sommets que tes modifications
   déclarées sont censées toucher, rien n'a changé. Si ça affiche un écart
   ici, c'est que `scenes/` a divergé de la source (quelqu'un a sculpté le
@@ -163,15 +165,24 @@ Godot_v4.8... --headless --path . --script res://outils/extraire_terrain.gd
 ```
 
 Ce même outil qui a servi à créer `terrain_source.csv` au départ sert aussi
-à le **remettre à jour** : il relit le `.res` actuel (quel qu'il soit, sculpté
-à la main ou non) et réécrit `terrain_source.csv` pour qu'il corresponde.
-Après ça, le sculptage à la main devient la nouvelle base, et
-`terrain_modifications.json` s'applique par-dessus elle.
+à le **remettre à jour**. Le maillage contient déjà le lac et la rivière :
+il repart donc de la source existante, n'y reporte que les sommets retouchés
+à la main, et met à jour la somme de contrôle pour que la génération accepte
+la suite. Sur un terrain intact, il ne change rien.
 
 **Dans l'ordre, à chaque fois que tu as touché le terrain dans l'éditeur :**
 1. `extraire_terrain.gd` (réintègre ton travail dans la source)
-2. `verifier_terrain.gd` (confirme que la réintégration correspond bien à `scenes/`)
-3. continue à éditer `terrain_modifications.json` normalement
+2. `generer_terrain.gd` (remet la collision, l'eau et la scène d'accord avec le
+   relief : l'éditeur ne déplace que le sol visible)
+3. `verifier_terrain.gd` (confirme que tout correspond)
+
+Trois cas où l'extraction s'arrête (code de sortie 1) :
+- **la retouche touche une zone des modifications** (lac, rivière, zone
+  plate, bosse) : ces sommets ne sont pas repris, et la génération continue
+  de refuser. Le message dit combien ;
+- **la collision a été retouchée à part** du sol visible ;
+- **`terrain_modifications.json` a changé depuis la dernière génération** :
+  rien n'est écrit. Mets ce changement de côté, extrais, puis remets-le.
 
 ## Ce qu'il ne faut surtout jamais faire
 
@@ -267,3 +278,12 @@ La liste des fichiers surveillés est `ENTREES` dans `outils/carte_lib.gd` ; leu
 empreintes sont dans `outils/carte_checksum.json` (écrit par le générateur, à ne
 pas éditer). Après un conflit git sur ces fichiers ou sur l'image, ne les
 fusionne pas à la main : régénère.
+
+## Les squelettes
+
+Leurs positions sont calculées d'après le terrain. **Après un changement de
+relief, d'eau ou de château**, relancer le placement :
+
+```
+Godot_v4.8... --headless --path . --script res://outils/placer_ennemis.gd
+```

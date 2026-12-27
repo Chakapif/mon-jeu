@@ -1,0 +1,20 @@
+{
+	"id": "vie_selon_niveau",
+	"nom": "Vie des boss selon le niveau",
+	"description": "La vie des boss et des monstres suit le niveau et l'arme, pour que les combats gardent leur durée.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Affronter Cethiel à deux niveaux différents.",
+	"reglages": [
+		{
+			"nom": "Durée visée contre Cethiel (s)",
+			"fichier": "scripts/bdd/data/vie_selon_niveau.json",
+			"cle": "cethiel_duree_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 90,
+	"passer_au_jeu": "Mettre \"vie_selon_niveau\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "vie_selon_niveau"
+}

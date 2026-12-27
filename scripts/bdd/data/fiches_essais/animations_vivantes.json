@@ -1,0 +1,14 @@
+{
+	"id": "animations_vivantes",
+	"nom": "Animations",
+	"description": "Fondus, course sans glisse, attaque en courant, gestes variés.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Courir, attaquer en courant, regarder les squelettes.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"animations_vivantes\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "animations_vivantes"
+}

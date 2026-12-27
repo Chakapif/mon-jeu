@@ -1,0 +1,35 @@
+{
+	"id": "mille_pv",
+	"nom": "1000 points de vie et de mana",
+	"description": "1000 de vie et de mana au niveau 1, +100 à chaque niveau, et des dégâts +10 % par niveau.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Gagner un niveau et regarder les barres et les dégâts.",
+	"reglages": [
+		{
+			"nom": "Points de vie au niveau 1",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.points_de_vie"
+		},
+		{
+			"nom": "Vie gagnée par niveau",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.gain_pv_par_niveau"
+		},
+		{
+			"nom": "Mana gagné par niveau",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.gain_mana_par_niveau"
+		},
+		{
+			"nom": "Dégâts gagnés par niveau",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.gain_degats_par_niveau"
+		}
+	],
+	"etat": "jouable",
+	"issue": 47,
+	"passer_au_jeu": "Reporter les champs de la classe mj de scripts/bdd/data/essai/classes.json dans scripts/bdd/data/classes.json.",
+	"noeud": "",
+	"systeme": ""
+}

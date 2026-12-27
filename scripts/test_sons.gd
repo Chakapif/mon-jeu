@@ -9,7 +9,8 @@ extends SceneTree
 ## sortie 1 si un test échoue.
 
 const REGLAGES := "user://test_sons_reglages.cfg"
-const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]
+const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau",
+	"cascade_boucle"]
 
 var _sons: Node
 var _scene: Node
@@ -32,11 +33,13 @@ func _lancer() -> void:
 	_sons.charger_reglages()
 	_table = {"reglages": _sons.reglages, "evenements": _sons.evenements}
 	_tester_la_table()
+	await _tester_les_capacites_pour_de_vrai()
 	_utiliser_les_sons_factices()
 	await _charger()
 	await _tester_bus_et_evenements()
 	await _tester_fichier_absent()
 	await _tester_mouvement()
+	await _tester_vent()
 	await _tester_capacites()
 	await _tester_ennemis_et_joueur()
 	await _tester_interface()
@@ -89,6 +92,79 @@ func _tester_la_table() -> void:
 	for capacite in Catalogue.lister_capacites():
 		var nom: String = capacite.get("son", capacite["id"])
 		_verifier(_table["evenements"].has(nom), "la capacité %s a un évènement" % capacite["id"])
+
+
+## Avec la vraie table et les vrais fichiers : chaque capacité lancée dans la
+## scène doit faire entendre quelque chose. Une capacité ajoutée sans son, ou
+## avec un fichier presque muet, fait échouer ce test.
+func _tester_les_capacites_pour_de_vrai() -> void:
+	await _charger()
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	for capacite in Catalogue.lister_capacites():
+		var id: String = capacite["id"]
+		personnage.restaurer_tout()
+		_combat._occupe = 0.0
+		_combat._effet_dans = -1.0
+		_combat._recharges.clear()
+		_ennemi.personnage.restaurer_tout()
+		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -6)
+		await _attendre(0.1)
+		_entendus()
+		var lance: bool = _combat.lancer(id)
+		var entendus := {}  # noms des fichiers joués
+		for i in 120:
+			# Les lecteurs fixes, et ceux accrochés aux projectiles en vol.
+			for lecteur in _lecteurs() + root.find_children("*", "AudioStreamPlayer3D", true, false):
+				if lecteur.playing:
+					var flux: AudioStream = lecteur.stream
+					var chemin := flux.resource_path if flux.resource_path != "" else flux.resource_name
+					entendus[chemin.get_file()] = true
+			await physics_frame
+		var nom: String = capacite.get("son", id)
+		var attendus := [nom]
+		for suffixe in ["_effet", "_echo", "_vol", "_impact"]:
+			if _sons.evenements.has(nom + suffixe):
+				attendus.append(nom + suffixe)
+		var muets := []
+		for evenement in attendus:
+			var joue := false
+			for chemin in _sons.evenements.get(evenement, {}).get("fichiers", []):
+				if entendus.has(chemin.get_file()):
+					joue = _audible(load(chemin), _sons.evenements[evenement]["volume_db"])
+			if not joue:
+				muets.append(evenement)
+		_verifier(lance and muets.is_empty(), "%s : %s entendus, muets ou trop faibles : %s" % [
+			id, attendus, muets])
+		_entendus()
+		await _attendre(0.5)
+	for evenement in ["arbalete", "arbalete_impact", "refus", "refus_mana"]:
+		var fiche: Dictionary = _sons.evenements[evenement]
+		_verifier(_audible(load(fiche["fichiers"][0]), fiche["volume_db"]), "%s audible" % evenement)
+	# Les refus : pas encore prête.
+	_combat._occupe = 0.0
+	_combat._effet_dans = -1.0
+	_combat._recharges["dash"] = 2.0
+	_entendus()
+	_combat.lancer("dash")
+	_verifier(_entendus().size() == 1, "capacité pas encore prête : un son d'échec")
+	_combat._recharges.clear()
+	_scene.free()
+	personnage.restaurer_tout()
+
+
+## Crête et puissance moyenne du fichier, volume de la table compris.
+func _audible(flux: AudioStream, volume_db: float) -> bool:
+	var lecture := flux.instantiate_playback()
+	lecture.start()
+	var echantillons: PackedVector2Array = lecture.mix_audio(1.0,
+		int(flux.get_length() * AudioServer.get_mix_rate()))
+	var crete := 0.0
+	var somme := 0.0
+	for e in echantillons:
+		crete = maxf(crete, maxf(absf(e.x), absf(e.y)))
+		somme += (e.x * e.x + e.y * e.y) / 2.0
+	return linear_to_db(crete) + volume_db >= -12.0 \
+		and linear_to_db(sqrt(somme / maxi(echantillons.size(), 1))) + volume_db >= -34.0
 
 
 ## Même table, mais un son factice par évènement : on reconnaît qui joue.
@@ -210,6 +286,25 @@ func _tester_mouvement() -> void:
 	_entendus()
 
 
+func _tester_vent() -> void:
+	var vol: Node3D = _joueur.get_node("VolPlane")
+	var vents := func() -> Array:
+		return vol.get_children().filter(func(n): return (n is AudioStreamPlayer3D
+			and not n.is_queued_for_deletion() and n.stream.resource_name == "vent_vol"))  # son factice
+	_verifier(vents.call().is_empty(), "à pied : pas de vent")
+	vol.vol_change.emit(true)
+	_verifier(vents.call().is_empty(), "carte de jeu : vent coupé (réglage à 0)")
+	vol.vol_change.emit(false)
+	Catalogue._reglages["vent_vol"] = 1.0  # comme sur la carte d'essai
+	vol.vol_change.emit(true)
+	var souffle: Array = vents.call()
+	_verifier(souffle.size() == 1 and souffle[0].playing and souffle[0].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "en vol : le vent, en boucle")
+	vol.vol_change.emit(false)
+	await process_frame
+	_verifier(vents.call().is_empty(), "vol fini : le vent cesse")
+	Catalogue._reglages["vent_vol"] = 0.0
+
+
 func _tester_capacites() -> void:
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	for capacite in Catalogue.lister_capacites():
@@ -219,8 +314,9 @@ func _tester_capacites() -> void:
 		_combat._recharges.clear()
 		_entendus()
 		_combat.lancer(capacite["id"])
-		_verifier(capacite["id"] in _entendus(), "capacité %s" % capacite["id"])
+		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])
 		await _attendre(1.2)
+		_combat.interrompre()  # un bouclier encore levé arrêterait la suite
 	personnage.definir_mana(0)
 	_combat._recharges.clear()
 	_entendus()

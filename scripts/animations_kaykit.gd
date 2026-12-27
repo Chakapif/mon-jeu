@@ -15,6 +15,8 @@ const FICHIERS_ANIMATIONS := [
 	"res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb",
 	# Les attaques (1H_Melee_Attack_Chop...) sont rangées dans les squelettes.
 	"res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb",
+	# L'arc : Ranged_Bow_* (noms distincts de ceux des squelettes).
+	"res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
 ]
 
 
@@ -46,6 +48,13 @@ static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: St
 					if os != "":
 						# Les squelettes ont des os de contrôle (IK) en plus.
 						if (squelettes[0] as Skeleton3D).find_bone(os) < 0:
+							anim.remove_track(i)
+							continue
+						# Les esquives déplacent l'os "root" : c'est le jeu qui
+						# déplace le personnage, pas le clip.
+						if os == "root" and String(nom).begins_with("Dodge_") \
+								and Catalogue.systeme_actif("animations_vivantes") \
+								and anim.track_get_type(i) == Animation.TYPE_POSITION_3D:
 							anim.remove_track(i)
 							continue
 						anim.track_set_path(i, NodePath(chemin_squelette + ":" + String(os)))

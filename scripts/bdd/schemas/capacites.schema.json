@@ -1,0 +1,120 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "capacites",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "nom": {
+    "type": "string"
+   },
+   "icone": {
+    "type": "string"
+   },
+   "type": {
+    "type": "string"
+   },
+   "cout_mana": {
+    "type": "integer"
+   },
+   "delai_recharge": {
+    "type": "number"
+   },
+   "animation": {
+    "type": "string"
+   },
+   "effet": {
+    "type": "string"
+   },
+   "visee": {
+    "type": "string"
+   },
+   "delai_impact": {
+    "type": "number"
+   },
+   "duree_action": {
+    "type": "number"
+   },
+   "portee": {
+    "type": "number"
+   },
+   "degats": {
+    "type": "integer"
+   },
+   "distance": {
+    "type": "number"
+   },
+   "duree": {
+    "type": "number"
+   },
+   "vitesse_projectile": {
+    "type": "number"
+   },
+   "modele": {
+    "type": "string"
+   },
+   "rayon_explosion": {
+    "type": "number"
+   },
+   "degats_explosion": {
+    "type": "integer"
+   },
+   "effet_visuel": {
+    "type": "string"
+   },
+   "guide": {
+    "type": "boolean"
+   },
+   "remplace": {
+    "type": "string",
+    "x-reference": "capacites"
+   },
+   "cible_obligatoire": {
+    "type": "boolean"
+   },
+   "marge_impact": {
+    "type": "number"
+   },
+   "hauteur_max": {
+    "type": "number"
+   },
+   "duree_blocage": {
+    "type": "number"
+   },
+   "son": {
+    "type": "string"
+   },
+   "angle_visee": {
+    "type": "number"
+   },
+   "acharnement": {
+    "type": "number"
+   },
+   "charge": {
+    "type": "boolean"
+   },
+   "charges_requises": {
+    "type": "integer"
+   },
+   "incantation_s": {
+    "type": "number"
+   },
+   "annulee_en_bougeant": {
+    "type": "boolean"
+   },
+   "portee_auto": {
+    "type": "number"
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id",
+   "nom",
+   "cout_mana",
+   "delai_recharge"
+  ]
+ }
+}

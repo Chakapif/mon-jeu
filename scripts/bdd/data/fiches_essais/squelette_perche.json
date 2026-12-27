@@ -1,0 +1,20 @@
+{
+	"id": "squelette_perche",
+	"nom": "Squelettes et joueur perché",
+	"description": "Un squelette renonce et rentre chez lui quand le joueur est perché trop haut pour lui.",
+	"ou": "Partout où l'on peut monter.",
+	"lieu": null,
+	"comment": "Monter en hauteur pendant qu'un squelette vous poursuit.",
+	"reglages": [
+		{
+			"nom": "Hauteur à partir de laquelle il renonce (m, 0 = jamais)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "hauteur_abandon"
+		}
+	],
+	"etat": "en préparation",
+	"issue": 130,
+	"passer_au_jeu": "Mettre la valeur dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.",
+	"noeud": "",
+	"systeme": ""
+}

@@ -13,6 +13,9 @@ extends RefCounted
 
 const EMPLACEMENTS_PAR_DEFAUT := 4
 
+## Émis quand les sorts connus ou la barre changent.
+signal change
+
 ## String (id du sort) -> Sort
 var _sorts_connus: Dictionary = {}
 
@@ -27,11 +30,22 @@ func definir_nombre_emplacements(nombre: int) -> void:
 	_barre.resize(maxi(nombre, 0))
 	for i in range(avant, _barre.size()):
 		_barre[i] = ""
+	if _barre.size() != avant:
+		change.emit()
 
 
 ## Apprend [param sort] (ou le remplace si son id était déjà connu).
 func apprendre_sort(sort: Sort) -> void:
 	_sorts_connus[sort.id] = sort
+	change.emit()
+
+
+## Retire [param id_sort] des sorts connus et de la barre.
+func oublier_sort(id_sort: String) -> void:
+	_sorts_connus.erase(id_sort)
+	var i := _barre.find(id_sort)
+	if i >= 0:
+		_barre[i] = ""
 
 
 func connait(id_sort: String) -> bool:
@@ -64,6 +78,7 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 			return false
 
 	_barre[emplacement] = id_sort
+	change.emit()
 	return true
 
 
@@ -72,6 +87,7 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 func retirer_de_la_barre(emplacement: int) -> void:
 	if emplacement >= 0 and emplacement < _barre.size():
 		_barre[emplacement] = ""
+		change.emit()
 
 
 ## Copie des cases, dans l'ordre (ex. pour affichage).
@@ -108,3 +124,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(barre_brute) == TYPE_ARRAY:
 		for i in range(mini(barre_brute.size(), _barre.size())):
 			placer_dans_barre(i, String(barre_brute[i]))
+	change.emit()

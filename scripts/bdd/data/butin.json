@@ -1,0 +1,40 @@
+{
+	"_note": "PROVISOIRE : a regler par le game designer (issues #9, #10, #12).",
+	"cases_sac": 24,
+	"fournis": {"armes_a_distance": ["arbalete", "arc"]},
+	"cuivre_par_argent": 100,
+	"argent_par_or": 100,
+	"portee_fouille": 6.0,
+	"rayon_clic_fouille_pixels": 250,
+	"appui_fouille_max_ms": 400,
+	"duree_cadavre_butin": 60,
+	"duree_cadavre_fouille": 8,
+	"reduction_par_point_armure": 0.02,
+	"reduction_armure_max": 0.7,
+	"categories": [
+		{"categorie": "sienne", "poids": 30},
+		{"categorie": "armure", "poids": 20},
+		{"categorie": "potion", "poids": 25},
+		{"categorie": "pieces", "poids": 25}
+	],
+	"armures": [
+		{"objet": "casque", "poids": 1},
+		{"objet": "cuirasse", "poids": 1}
+	],
+	"potions": [
+		{"objet": "potion_vie", "poids": 2},
+		{"objet": "potion_mana", "poids": 1}
+	],
+	"pieces": [
+		{"objet": "piece", "poids": 1, "quantite": [30, 120]}
+	],
+	"objets_des_modeles": {
+		"Skeleton_Blade": "epee",
+		"Skeleton_Axe": "hache",
+		"Skeleton_Shield_Small_A": "bouclier_rond",
+		"Skeleton_Shield_Large_A": "ecu",
+		"Skeleton_Shield_Large_B": "ecu",
+		"Skeleton_Crossbow": ["arbalete", "arc"],
+		"Skeleton_Staff": "baton"
+	}
+}

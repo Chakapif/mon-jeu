@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/iles_volantes.tscn" id="1_iles"]
+[ext_resource type="PackedScene" path="res://scenes/tremplin.tscn" id="2_tremplin"]
+
+[node name="IlesVolantes" instance=ExtResource("1_iles")]
+positions = Array[Vector4]([Vector4(106, -104, 16, 10), Vector4(138, -80, 21, 7), Vector4(150, -125, 25, 8), Vector4(132, -152, 28, 13), Vector4(96, -142, 31, 7), Vector4(64, -140, 34, 8), Vector4(10, -160, 47, 14)])
+tremplin = ExtResource("2_tremplin")
+vue = Vector3(90, 0, 0)
+cascades = Array[Vector4]([Vector4(0, 115, 4.5, 3), Vector4(0, -72, 1.6, 2), Vector4(3, 120, 5.5, 4), Vector4(4, 75, 3.5, 11)])

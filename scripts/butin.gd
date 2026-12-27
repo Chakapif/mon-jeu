@@ -1,0 +1,147 @@
+extends RefCounted
+## =============================================================================
+## butin.gd — Objets possédés, tirage au sort et prix (base commune butin/marchand)
+## =============================================================================
+## Un objet possédé se désigne par sa CLÉ : "epee" (commun) ou "epee:rare".
+## C'est elle que rangent le sac et l'équipement, et
+## Catalogue.obtenir_objet(clé) en donne nom, dégâts, armure et prix, rareté
+## comprise. Sous forme détaillée : {"id", "rarete", "quantite"}.
+## Réglages : scripts/bdd/data/butin.json et raretes.json.
+##
+##     const Butin := preload("res://scripts/butin.gd")
+
+const RARETE_COMMUNE := "commun"
+const SEPARATEUR := ":"
+const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
+const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
+const LEGENDAIRE := "legendaire"  # rareté qu'on ne trouve que dans les coffres
+
+
+static func cle(id: String, rarete: String = RARETE_COMMUNE) -> String:
+	return id if rarete == RARETE_COMMUNE or rarete == "" else id + SEPARATEUR + rarete
+
+
+static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
+	var morceaux := cle_objet.split(SEPARATEUR)
+	return {
+		"id": morceaux[0],
+		"rarete": morceaux[1] if morceaux.size() > 1 else RARETE_COMMUNE,
+		"quantite": quantite,
+	}
+
+
+## Prix d'un exemplaire, en cuivre (0 pour un objet inconnu).
+static func prix(cle_objet: String) -> int:
+	return int(Catalogue.obtenir_objet(cle_objet).get("valeur", 0))
+
+
+## Découpe un montant en cuivre : {"or", "argent", "cuivre"} (taux dans
+## data/butin.json). La bourse, elle, reste un seul nombre.
+static func monnaie(montant: int) -> Dictionary:
+	var reglages := Catalogue.reglages_butin()
+	var par_argent := maxi(int(reglages.get("cuivre_par_argent", 100)), 1)
+	var par_or := par_argent * maxi(int(reglages.get("argent_par_or", 100)), 1)
+	var reste := maxi(montant, 0)
+	return {"or": reste / par_or, "argent": reste % par_or / par_argent, "cuivre": reste % par_argent}
+
+
+## "1 argent 25 cuivre", pour les messages (les parts nulles sont tues).
+static func texte_monnaie(montant: int) -> String:
+	var parts := monnaie(montant)
+	var morceaux: Array = []
+	for sorte in parts:
+		if parts[sorte] > 0:
+			morceaux.append("%d %s" % [parts[sorte], sorte])
+	return "0 cuivre" if morceaux.is_empty() else " ".join(morceaux)
+
+
+## Rareté tirée au sort. [param parts] : {id de rareté: poids} ; vide = les
+## chances de raretes.json.
+static func tirer_rarete(rng: RandomNumberGenerator, parts: Dictionary = {}) -> String:
+	if parts.is_empty():
+		for rarete in Catalogue.lister_raretes():
+			parts[rarete["id"]] = rarete["chance"]
+	var lignes: Array = []
+	for id_rarete in parts:
+		lignes.append({"id": id_rarete, "poids": parts[id_rarete]})
+	return str(_choisir(rng, lignes).get("id", RARETE_COMMUNE))
+
+
+## Un objet tiré dans [param table] : [{"objet": id, "poids": p, "quantite":
+## [min, max] (facultatif)}]. Seul ce qui s'équipe peut être mieux que commun.
+## Renvoie un objet possédé, ou {} si la table est vide.
+static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = {}) -> Dictionary:
+	var ligne := _choisir(rng, table.filter(_existe))
+	if ligne.is_empty():
+		return {}
+	var id := str(ligne["objet"])
+	var intervalle: Array = ligne.get("quantite", [1, 1])
+	var quantite := rng.randi_range(int(intervalle[0]), int(intervalle[1]))
+	var rarete := RARETE_COMMUNE
+	if str(Catalogue.obtenir_objet(id).get("emplacement", "")) != "":
+		rarete = tirer_rarete(rng, parts)
+	return {"id": id, "rarete": rarete, "quantite": quantite}
+
+
+## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par
+## catégorie puis dans la catégorie (data/butin.json). "sienne" : ce qu'il tient.
+static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var reglages := Catalogue.reglages_butin()
+	var siennes: Array = []
+	for porte in pnj.get("equipement", []):
+		# Un nom, ou une liste : l'arbalétrier laisse aussi des arcs.
+		var lus = reglages.get("objets_des_modeles", {}).get(str(porte["modele"]).get_file().get_basename(), [])
+		for id in lus if typeof(lus) == TYPE_ARRAY else [lus]:
+			var ligne := {"objet": str(id), "poids": 1}
+			if _existe(ligne):
+				siennes.append(ligne)
+	var tables := {
+		"sienne": siennes, "armure": reglages.get("armures", []),
+		"potion": reglages.get("potions", []), "pieces": reglages.get("pieces", []),
+	}
+	var categories: Array = reglages.get("categories", []).filter(
+		func(c: Dictionary) -> bool: return not tables[c["categorie"]].is_empty())
+	var choisie := _choisir(rng, categories)
+	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
+
+
+# Faux pour un objet d'un système éteint sur cette carte.
+static func _existe(ligne: Dictionary) -> bool:
+	var systeme := str(Catalogue.obtenir_objet(str(ligne["objet"])).get("systeme", ""))
+	return systeme == "" or Catalogue.systeme_actif(systeme)
+
+
+## Ce que contient un coffre (data/coffres.json) : une arme légendaire, très
+## rare, un lingot d'or, des pièces ou une potion.
+static func butin_de_coffre(rng: RandomNumberGenerator) -> Dictionary:
+	var reglages := Catalogue.reglages_coffres()
+	var butin := Catalogue.reglages_butin()
+	match str(_choisir(rng, reglages.get("contenu", [])).get("categorie", "")):
+		"legendaire":
+			var armes: Array = reglages["armes_legendaires"]
+			return {"id": armes[rng.randi_range(0, armes.size() - 1)], "rarete": LEGENDAIRE, "quantite": 1}
+		"lingot":
+			var trouvaille := tirer(butin.get("pieces", []), rng)
+			return {"id": LINGOT, "rarete": RARETE_COMMUNE,
+				"quantite": int(trouvaille.get("quantite", 0)) * int(reglages["lingot_facteur"])}
+		"pieces":
+			return tirer(butin.get("pieces", []), rng)
+		"potion":
+			return tirer(butin.get("potions", []), rng)
+	return {}
+
+
+# Ligne choisie selon son "poids".
+static func _choisir(rng: RandomNumberGenerator, lignes: Array) -> Dictionary:
+	var total := 0.0
+	for ligne in lignes:
+		total += maxf(float(ligne.get("poids", 0.0)), 0.0)
+	if total <= 0.0:
+		return {}
+	var tirage := rng.randf() * total
+	var possibles := lignes.filter(func(l: Dictionary) -> bool: return float(l.get("poids", 0.0)) > 0.0)
+	for ligne in possibles:
+		tirage -= maxf(float(ligne.get("poids", 0.0)), 0.0)
+		if tirage < 0.0:
+			return ligne
+	return possibles.back()

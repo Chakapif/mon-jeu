@@ -1,0 +1,45 @@
+{
+	"id": "bouclier",
+	"nom": "Bouclier sur la touche 2",
+	"description": "Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Appuyer sur 2 face à des squelettes.",
+	"reglages": [
+		{
+			"nom": "Capacités de la classe",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.capacites"
+		},
+		{
+			"nom": "Ordre de la barre",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.barre"
+		},
+		{
+			"nom": "Capacités remplacées",
+			"fichier": "scripts/bdd/data/classes.json",
+			"cle": "mj.remplacements"
+		},
+		{
+			"nom": "Durée de la garde (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "blocage.duree_blocage"
+		},
+		{
+			"nom": "Coût en mana",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "blocage.cout_mana"
+		},
+		{
+			"nom": "Recharge (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "blocage.delai_recharge"
+		}
+	],
+	"etat": "jouable",
+	"issue": 90,
+	"passer_au_jeu": "Reporter capacites, barre et remplacements de scripts/bdd/data/essai/classes.json dans scripts/bdd/data/classes.json, puis les enlever de essai/.",
+	"noeud": "",
+	"systeme": ""
+}

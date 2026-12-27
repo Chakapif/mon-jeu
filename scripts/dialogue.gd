@@ -6,7 +6,7 @@ extends CanvasLayer
 ## nœud du groupe "pnj_amicaux" :
 ##   id_pnj : String            identifiant dans pnjs.json
 ##   tourner_vers(Vector3)      se tourner vers le joueur
-##   une Area3D "ZoneClic" sur la couche COUCHE_CLIC
+##   une Area3D "ZoneClic" sur le calque Calques.CLIC_PNJ
 ## Les textes viennent des données (quetes.json, pnjs.json). Aucune branche :
 ## une réplique, et au plus deux boutons.
 ##
@@ -19,17 +19,22 @@ extends CanvasLayer
 ## Point d'entrée des autres systèmes (ciblage des sorts...) : un clic droit bref
 ## vient de viser ce personnage, amical ou non, à n'importe quelle distance.
 signal personnage_clique(personnage: Node3D)
+## Clic droit bref à portée sur un marchand : la boutique s'ouvre, pas le dialogue.
+signal commerce_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
+## Clic gauche bref dans le monde : le personnage visé (null s'il n'y en a pas)
+## et l'endroit de l'appui. Mêmes seuils que le clic droit : tourner la vue
+## n'en est pas un.
+signal clic_gauche_bref(personnage: Node3D, point: Vector2)
 
 const PORTEE := 4.0             # m, à l'horizontale
-const COUCHE_DECOR := 1         # murs, arbres, terrain
-const COUCHE_PERSONNAGES := 2   # corps des PNJ, ennemis compris
-const COUCHE_CLIC := 128        # zones de clic des PNJ amicaux, plus larges
+const Calques := preload("res://scripts/calques.gd")
 const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := 6.0      # pixels
 const DUREE_TROP_LOIN := 1.5    # s
+const DUREE_ANNONCE := 3.0      # s
 
 @onready var invite: Label = $Invite
 @onready var panneau: PanelContainer = $Panneau
@@ -48,6 +53,10 @@ var _point_appui := Vector2.ZERO    # endroit de cet appui
 var _appui := 0                     # instant de cet appui, en ms
 var _mouvement := 0.0               # chemin parcouru par la souris depuis
 var _trop_loin := 0.0               # temps d'affichage restant du message
+var _gauche_appui := -1             # instant de l'appui gauche, en ms (-1 : aucun)
+var _gauche_point := Vector2.ZERO
+var _gauche_vise: Node3D
+var _gauche_mouvement := 0.0
 
 
 func _ready() -> void:
@@ -57,6 +66,18 @@ func _ready() -> void:
 	bouton_refuser.pressed.connect(fermer)
 	bouton_rendre.pressed.connect(_sur_rendre)
 	bouton_fermer.pressed.connect(fermer)
+	$AnnonceReputation.visible = false
+	$MinuterieAnnonce.timeout.connect($AnnonceReputation.hide)
+	_donnees_joueur().quetes.quete_rendue.connect(_annoncer_reputation)
+
+
+func _annoncer_reputation(_id_quete: String, _nombre: int) -> void:
+	var quetes: GestionnaireQuetes = _donnees_joueur().quetes
+	if not quetes.reputation_vient_de_monter():
+		return
+	$AnnonceReputation.text = "Réputation : %s" % quetes.texte_reputation()
+	$AnnonceReputation.show()
+	$MinuterieAnnonce.start(DUREE_ANNONCE)
 
 
 func est_ouvert() -> bool:
@@ -93,12 +114,16 @@ func _input(evenement: InputEvent) -> void:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			_souris = evenement.position
 		_mouvement += evenement.relative.length()
+		_gauche_mouvement += evenement.relative.length()
 
 
 # Un clic droit sur l'interface n'arrive pas ici. Il n'est jamais marqué comme
 # traité : la caméra doit le recevoir aussi.
 func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
+	if clic != null and clic.button_index == MOUSE_BUTTON_LEFT:
+		_suivre_clic_gauche(clic)
+		return
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if clic.pressed:
@@ -120,6 +145,23 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	_vise = null
 
 
+func _suivre_clic_gauche(clic: InputEventMouseButton) -> void:
+	if clic.pressed:
+		_gauche_vise = _personnage_sous(clic.position)
+		_gauche_point = clic.position
+		_gauche_appui = Time.get_ticks_msec()
+		_gauche_mouvement = 0.0
+		return
+	# Les deux boutons ensemble font avancer : ce n'est pas un choix de cible.
+	if _gauche_appui >= 0 and Time.get_ticks_msec() - _gauche_appui < APPUI_BREF \
+			and _gauche_mouvement <= MOUVEMENT_MAX \
+			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		clic_gauche_bref.emit(_gauche_vise if is_instance_valid(_gauche_vise) else null,
+			_gauche_point)
+	_gauche_appui = -1
+	_gauche_vise = null
+
+
 func _unhandled_key_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("pause") and est_ouvert():
 		fermer()
@@ -134,7 +176,7 @@ func _personnage_sous(point: Vector2) -> Node3D:
 	var depart := camera.project_ray_origin(point)
 	var requete := PhysicsRayQueryParameters3D.create(
 		depart, depart + camera.project_ray_normal(point) * 100.0, 
-		COUCHE_DECOR | COUCHE_PERSONNAGES | COUCHE_CLIC)
+		Calques.OBSTACLES | Calques.PERSONNAGES | Calques.CLIC_PNJ)
 	requete.collide_with_areas = true
 	var joueur := _joueur() as CollisionObject3D
 	if joueur != null:
@@ -149,8 +191,14 @@ func _personnage_sous(point: Vector2) -> Node3D:
 
 
 func _ouvrir(pnj: Node3D) -> void:
-	_interlocuteur = pnj
 	var joueur := _joueur()
+	if _donnees(pnj).get("marchand", false):
+		fermer()
+		if joueur != null:
+			pnj.tourner_vers(joueur.global_position)
+		commerce_demande.emit(pnj)
+		return
+	_interlocuteur = pnj
 	if joueur != null:
 		pnj.tourner_vers(joueur.global_position)
 	_afficher()

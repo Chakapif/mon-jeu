@@ -1,0 +1,14 @@
+{
+	"id": "dragon_toujours_ciblable",
+	"nom": "Dragon vert toujours ciblable",
+	"description": "Le dragon vert se cible et se blesse dès qu'il est à portée.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Pendant un vol de combat, viser le dragon vert.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Mettre \"dragon_toujours_ciblable\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "dragon_toujours_ciblable"
+}

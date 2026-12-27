@@ -179,14 +179,21 @@ func _noter(t: Transform3D, boite: AABB, genre: String, emprises: Array) -> void
 
 # --- Château ----------------------------------------------------------------
 
-## Le plan du château est celui de ses collisions (des boîtes).
+## Le plan du château est celui de ses collisions (boîtes et cylindres).
 func _dessiner_chateau(chemin: String) -> void:
 	var racine: Node3D = (load(chemin) as PackedScene).instantiate()
 	for corps in racine.get_children():
 		for forme in corps.get_children():
-			if forme is CollisionShape3D and forme.shape is BoxShape3D:
-				var t: Transform3D = racine.transform * (corps as Node3D).transform * forme.transform
+			if not forme is CollisionShape3D:
+				continue
+			var t: Transform3D = racine.transform * (corps as Node3D).transform * forme.transform
+			if forme.shape is BoxShape3D:
 				_boite(t, (forme.shape as BoxShape3D).size)
+			elif forme.shape is CylinderShape3D:
+				var centre := Vector2(t.origin.x, t.origin.z)
+				var rayon: float = (forme.shape as CylinderShape3D).radius
+				_disque(centre, rayon, COULEUR_CONTOUR)
+				_disque(centre, rayon - 0.7, COULEUR_PIERRE)
 	racine.free()
 
 

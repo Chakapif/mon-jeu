@@ -59,9 +59,21 @@ extends RefCounted
 ##      "etat" est une chaîne libre pour l'instant (ex. "en cours",
 ##      "terminée", "échouée").
 ##
+## Facultatif : obtenir_totaux() -> Dictionary, une ligne de plus dans le Profil
+##      { "facteur_degats": float, "bonus_degats": int,
+##        "armure": int, "reduction": float (0 à 1) }
+##
 ## Les implémentations ci-dessous ne font qu'affirmer le contrat : elles
 ## signalent une erreur si on les appelle telles quelles (pour repérer vite
 ## un oubli d'implémentation), plutôt que de renvoyer silencieusement du vide.
+
+## Le fournisseur émet ces signaux quand les données changent ; le HUD relit
+## alors ce qui est affiché. Un fournisseur aux données fixes n'émet rien.
+## (Le sac et le journal sont raccordés ailleurs : butin_joueur.gd et main.gd.)
+signal profil_change
+signal sorts_change
+## La barre d'objets : son contenu ou les quantités du sac.
+signal barre_change
 
 func obtenir_identite() -> Dictionary:
 	push_error("FournisseurDonneesPersonnage.obtenir_identite() non implémenté")

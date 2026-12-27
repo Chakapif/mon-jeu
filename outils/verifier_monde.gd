@@ -66,6 +66,7 @@ const COULOIR_MARGE := 4.0                    # m — distance minimale toléré
 
 # --- Découverte des décors (invariants 1 et 2) ---------------------------
 const SCENES_HORS_DECOR := ["res://scenes/terrain.tscn", "res://scenes/player.tscn"]
+# Les nœuds du groupe "decor_volant" flottent exprès (îles) : non contrôlés ici.
 const SCENES_EXEMPTES_ZONES := ["res://scenes/chateau.tscn"]  # le château définit sa propre zone
 
 # --- 2. Assise sur le terrain --------------------------------------------
@@ -94,6 +95,8 @@ const MUR_NB_DIRECTIONS := 720   # nombre de directions testées depuis le centr
 # --- 7. Intégrité du terrain -------------------------------------------------
 const AIRE_TRIANGLE_MIN := 1e-6  # m² — en dessous, un triangle est considéré dégénéré
 const ECART_AABB_MAX := 0.01     # m — écart toléré entre l'AABB visuelle et l'AABB de collision
+const ECART_COLLISION_MAX := 0.01  # m — écart toléré entre un sommet de collision et le sol visible
+const TerrainLib := preload("res://outils/terrain_lib.gd")
 
 # --- Divers ------------------------------------------------------------------
 const CHEMIN_SCENE_PRINCIPALE := "res://scenes/main.tscn"
@@ -256,10 +259,12 @@ func _collecter_mesh_instances(n: Node, resultat: Array) -> void:
 func _collecter_decors(main: Node) -> Array:
 	var objets: Array = []
 	for groupe in main.get_children():
-		if groupe.scene_file_path in SCENES_HORS_DECOR:
+		if groupe.scene_file_path in SCENES_HORS_DECOR or groupe.is_in_group("decor_volant"):
 			continue
 		var avant := objets.size()
-		_collecter_objets(groupe, str(groupe.name), groupe.scene_file_path in SCENES_EXEMPTES_ZONES, objets)
+		# Les PNJ ne sont pas du décor : ils peuvent se tenir dans le château.
+		var exempt: bool = groupe.scene_file_path in SCENES_EXEMPTES_ZONES or groupe.name == "Pnjs"
+		_collecter_objets(groupe, str(groupe.name), exempt, objets)
 		if objets.size() > avant:
 			print("Décor découvert : %s (%d objets)" % [groupe.name, objets.size() - avant])
 	return objets
@@ -948,4 +953,12 @@ func verifier_integrite_terrain() -> void:
 		"Même emprise (AABB) entre maillage visuel et collision",
 		"écart maximal %.4f m" % ecart,
 		"<= %.2f m" % ECART_AABB_MAX
+	)
+	# L'emprise ne voit pas un creux local : on compare aussi les hauteurs.
+	var decalage := TerrainLib.ecart_collision_maillage(shape, mesh)
+	_rapporter(
+		decalage <= ECART_COLLISION_MAX,
+		"Collision au même endroit que le sol visible, sommet par sommet",
+		"écart maximal %.4f m" % decalage,
+		"<= %.2f m" % ECART_COLLISION_MAX
 	)

@@ -1,0 +1,25 @@
+{
+	"id": "impact",
+	"nom": "Sensation d'impact",
+	"description": "Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Frapper un squelette.",
+	"reglages": [
+		{
+			"nom": "Arrêt sur image (ms)",
+			"fichier": "scripts/bdd/data/animations.json",
+			"cle": "impact.arret.ms"
+		},
+		{
+			"nom": "Force de la secousse (m)",
+			"fichier": "scripts/bdd/data/animations.json",
+			"cle": "impact.secousse.force_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"impact\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "impact"
+}

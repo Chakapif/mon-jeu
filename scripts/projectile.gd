@@ -4,27 +4,38 @@ extends Node3D
 ## =========================================================================
 ## Créé par combat_joueur.gd (joueur) ou ennemi.gd (tireur), qui remplit les
 ## variables ci-dessous avec les données de l'attaque. Il s'arrête au premier
-## obstacle, blesse celui-ci (ennemi ou joueur), et disparaît au bout de sa
-## portée.
+## obstacle, blesse celui-ci s'il sait encaisser (ennemi ou joueur), et
+## disparaît au bout de sa portée. Il file droit : on l'esquive en bougeant.
 
-## Tir du joueur : décor (couche 1) et ennemis (couche 2).
-const MASQUE := 3
-## Tir d'un ennemi : décor et joueur (couche 1). Il traverse les ennemis.
-const MASQUE_ENNEMI := 1
+const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+
+## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
+signal arrive(point: Vector3)
+## Émis quand ce qu'il touche est un ennemi.
+signal touche_ennemi
+
+## Tir du joueur : décor, arbres et personnages.
+const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
+## Tir d'un ennemi : décor (le joueur y est) et arbres. Il traverse les ennemis.
+const MASQUE_ENNEMI := Calques.OBSTACLES
 
 var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
+var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var chemin_modele := ""
-var masque := MASQUE
+var son := ""  # nom sonore du tir (voir sons_jeu.gd)
+var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
-var chemin_effet := ""  # scène d'effet qui suit le projectile (feu...)
+var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
 var rayon_explosion := 0.0
 var degats_explosion := 0
 var groupe_explosion := "ennemis"
+## Tir du joueur : nom écrit au journal avec ce qu'il a touché ("" : rien).
+var sort := ""
 
 # Ennemi suivi jusqu'à le toucher (null : tout droit, esquivable). Les autres
 # personnages sont traversés ; le décor arrête toujours.
@@ -32,6 +43,7 @@ var cible: Node3D
 var distance_guidee := 0.0  # vol maximal en suivant la cible
 
 var parcouru := 0.0
+var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
 
 
@@ -41,6 +53,8 @@ func _ready() -> void:
 		var modele := (load(chemin_modele) as PackedScene).instantiate() as Node3D
 		modele.rotation.x = -PI / 2.0  # lame du modèle vers +Y -> vers l'avant
 		add_child(modele)
+	# Orienté après son entrée dans la scène : ne pas glisser depuis avant.
+	reset_physics_interpolation()
 	if chemin_effet != "" and ResourceLoader.exists(chemin_effet):
 		add_child((load(chemin_effet) as PackedScene).instantiate())
 	elif rayon_explosion > 0.0:
@@ -57,10 +71,17 @@ func _physics_process(delta: float) -> void:
 			direction = (but - global_position) / reste
 			_orienter()
 		limite = maxf(portee, distance_guidee)
-	var pas := clampf(vitesse * delta, 0.0, maxf(limite - parcouru, 0.0))
+	# Un tir guidé avance en plus de ce que sa cible a bougé : il la rattrape même
+	# si elle vole plus vite que lui.
+	var suivi := 0.0
+	if reste != INF:
+		var but_ici := cible.global_position + Explosion.HAUTEUR_CORPS
+		suivi = 0.0 if _but_vu == Vector3.INF else _but_vu.distance_to(but_ici)
+		_but_vu = but_ici
+	var pas := clampf(vitesse * delta + suivi, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
-		global_position, arrivee, masque, [tireur] + _traverses)
+		global_position, arrivee, _masque_en_vol(), [tireur] + _traverses)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
 		if is_instance_valid(cible) and touche.collider != cible \
@@ -78,15 +99,49 @@ func _physics_process(delta: float) -> void:
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
+		journaliser(get_tree(), sort, cible, [])
 		queue_free()
 
 
+# Dragon toujours ciblable en vol (carte d'essai) : le sort le suit jusqu'au bout,
+# à travers le décor. La vue a été vérifiée au lancement, et il a bougé depuis.
+func _masque_en_vol() -> int:
+	if is_instance_valid(cible) and cible.has_method("suivi_en_vol") and cible.suivi_en_vol():
+		return masque & ~Calques.OBSTACLES
+	return masque
+
+
 func _frapper(touche: Node, point: Vector3) -> void:
+	arrive.emit(point)
+	if touche.has_method("subir_degats"):
+		touche_ennemi.emit()
+	if acharnement > 0.0 and touche.has_method("provoquer"):
+		touche.provoquer(acharnement)
 	Explosion.blesser(touche, degats)
+	var touches: Array = []
+	if touche.has_method("subir_degats"):
+		touches.append([touche, degats, 0.0])
 	if rayon_explosion > 0.0:
-		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
-			groupe_explosion, touche, chemin_effet)
+		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
+				groupe_explosion, touche, chemin_effet):
+			touches.append([blesse[0], degats_explosion, blesse[1]])
+	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
+
+
+## Une ligne de journal par sort. [param touches] : [nœud, dégâts, distance au
+## point d'impact].
+static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
+	var debug := arbre.root.get_node_or_null("Debug")
+	var journal: Node = debug.module("log") if debug != null else null
+	if nom == "" or journal == null:
+		return
+	var liste := PackedStringArray()
+	for t in touches:
+		liste.append("%s %d à %.1f m" % [t[0].name, t[1], t[2]])
+	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
+		vise.name if is_instance_valid(vise) else "aucune",
+		", ".join(liste) if not liste.is_empty() else "personne"])
 
 
 func _orienter() -> void:

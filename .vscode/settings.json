@@ -1,0 +1,78 @@
+{
+ "json.schemas": [
+  {
+   "fileMatch": [
+    "scripts/bdd/data/objets.json",
+    "scripts/bdd/data/objets_essai.json"
+   ],
+   "url": "./scripts/bdd/schemas/objets.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/sorts.json"
+   ],
+   "url": "./scripts/bdd/schemas/sorts.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/pnjs.json",
+    "scripts/bdd/data/pnjs_essai.json"
+   ],
+   "url": "./scripts/bdd/schemas/pnjs.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/dialogues.json"
+   ],
+   "url": "./scripts/bdd/schemas/dialogues.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/classes.json"
+   ],
+   "url": "./scripts/bdd/schemas/classes.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/capacites.json"
+   ],
+   "url": "./scripts/bdd/schemas/capacites.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/raretes.json"
+   ],
+   "url": "./scripts/bdd/schemas/raretes.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/quetes.json"
+   ],
+   "url": "./scripts/bdd/schemas/quetes.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/niveaux.json"
+   ],
+   "url": "./scripts/bdd/schemas/niveaux.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/butin.json"
+   ],
+   "url": "./scripts/bdd/schemas/butin.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/coffres.json"
+   ],
+   "url": "./scripts/bdd/schemas/coffres.schema.json"
+  },
+  {
+   "fileMatch": [
+    "scripts/bdd/data/vagues.json"
+   ],
+   "url": "./scripts/bdd/schemas/vagues.schema.json"
+  }
+ ]
+}
