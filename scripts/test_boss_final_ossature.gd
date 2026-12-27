@@ -139,6 +139,8 @@ func _suite_juste(depart: int, premier: int, second: int) -> bool:
 func _petit_monde() -> void:
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("boss_final", true)
+	# Sans carte à recharger ; la mort où l'on perd tout est jouée à la fin.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_personnage = root.get_node("Joueur").personnage
 	_monde = Node3D.new()
@@ -488,26 +490,12 @@ func _arme() -> void:
 func _carte_d_essai() -> void:
 	print("\n-- Le portail, sur la carte d'essai --")
 	var auto := root.get_node("Sauvegarde")
-	for suffixe in ["", ".precedent", ".abri", ".tmp"]:
+	for suffixe in ["", ".precedent", ".tmp"]:
 		if FileAccess.file_exists(SAUVEGARDE + suffixe):
 			DirAccess.remove_absolute(SAUVEGARDE + suffixe)
 	auto.chemin_carnet = "user://test_manches.cfg"
 	root.get_node("Joueur").reinitialiser()
-	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
-	for i in 900:
-		await process_frame
-		if i > 10 and current_scene != null and current_scene.is_node_ready():
-			break
-	auto.chemin = SAUVEGARDE
-	auto.demarrer()
-	auto.suivre(current_scene.get_node("Player"))
-	await _secondes(0.5)
-	_joueur = current_scene.get_node("Player")
-	_combat = _joueur.get_node("CombatJoueur")
-	_personnage = root.get_node("Joueur").personnage
-	for ennemi in get_nodes_in_group("ennemis"):
-		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
-	_boss = get_first_node_in_group("boss_final")
+	await _ouvrir_la_carte()
 	_verifier(_boss != null, "le système allumé, le combat est sur la carte")
 	if _boss == null:
 		return
@@ -524,6 +512,9 @@ func _carte_d_essai() -> void:
 	_verifier(_boss.portail == null, "sans la victoire sur le dragon volant, pas de portail")
 	var evenement := get_first_node_in_group("evenement_manche")
 	evenement._victoire = true
+	await _secondes(1.0)
+	_verifier(_boss.portail == null, "îles encore cachées : pas de portail non plus")
+	evenement._presenter("iles", true)
 	await _secondes(1.0)
 	_verifier(_boss.portail != null and _boss.portail.ouvert, "après la victoire, le portail noir s'ouvre")
 	var lieu: Vector3 = iles.to_local(_boss.portail.global_position)
@@ -545,8 +536,11 @@ func _carte_d_essai() -> void:
 	var retour: Vector3 = iles.to_local(_joueur.global_position)
 	_verifier(iles.porte(_joueur.global_position) and _joueur.global_position.distance_to(_boss.portail.global_position) < 4.0,
 		"arrêté, on revient sur l'île, devant le portail (%s, portail %s)" % [retour, lieu])
-	_personnage.definir_niveau(30)
-	_personnage.restaurer_tout()
+	_verifier(not auto.position_valide(_joueur, _boss.sortie.origin + Vector3.UP * 850.0),
+		"le jeu fermé dans le Néant : la partie reprendra au point de départ")
+	# Par les vrais gains : un niveau posé seul laisserait la vie du niveau 1.
+	_personnage.gagner_niveaux(30 - _personnage.obtenir_niveau())
+	_personnage.definir_pv(_personnage.obtenir_pv_max() - 700)
 	await _secondes(0.2)
 	var place := _joueur.global_position
 	var donnees: Dictionary = root.get_node("Joueur").vers_dictionnaire().duplicate(true)
@@ -582,8 +576,9 @@ func _carte_d_essai() -> void:
 	await _secondes(0.3)
 	_verifier(FileAccess.get_file_as_string(SAUVEGARDE) == fichier, "rien n'est écrit pendant l'essai")
 	print("  ", Commandes.executer("/phase 0"))
+	# Tout de suite : la vie remonte toute seule hors combat.
+	var apres: Dictionary = root.get_node("Joueur").vers_dictionnaire().duplicate(true)
 	await _secondes(0.3)
-	var apres: Dictionary = root.get_node("Joueur").vers_dictionnaire()
 	var ecarts := []
 	for partie in donnees:
 		if str(donnees[partie]) != str(apres[partie]):
@@ -600,3 +595,52 @@ func _carte_d_essai() -> void:
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(SAUVEGARDE))
 	_verifier(lu is Dictionary and int(lu["partie"]["joueur"]["pieces"]) == int(donnees["pieces"])
 		and float(lu["partie"]["position"]["y"]) < 200.0, "carte quittée en plein essai : la vraie partie est gardée")
+
+	print("\n-- Mourir pour de vrai, dans le Néant --")
+	await _ouvrir_la_carte()
+	auto.coffre.ajouter("potion_vie", 3)
+	_personnage.gagner_niveaux(5)
+	root.get_node("Joueur").inventaire.gagner_pieces(5000)
+	_boss.entrer()
+	await _secondes(0.2)
+	_calmer()
+	await _vers_la_barriere()
+	var carte := current_scene
+	_boss.chrono = 0.05
+	await _secondes(0.2)
+	_verifier(not _personnage.est_vivant() and not _boss.essai.en_essai, "aucun élément posé, le chrono finit : on meurt")
+	lu = JSON.parse_string(FileAccess.get_file_as_string(SAUVEGARDE))
+	_verifier(int(lu["partie"]["joueur"]["personnage"]["niveau"]) == 1 and int(lu["partie"]["joueur"]["pieces"]) < 5000
+		and float(lu["partie"]["position"]["y"]) < 200.0, "partie neuve aussitôt écrite, au point de départ")
+	_verifier(str(lu["compte"]).contains("potion_vie"), "le coffre personnel est gardé")
+	for i in 1800:
+		if current_scene != null and current_scene != carte and current_scene.is_node_ready():
+			break
+		await process_frame
+	await _secondes(1.0)
+	_boss = get_first_node_in_group("boss_final")
+	var neuf: Node3D = current_scene.get_node("Player")
+	_verifier(not _boss.en_cours() and _boss.portail == null and neuf.global_position.y < 200.0
+		and root.get_node("Joueur").personnage.est_vivant(), "la carte est neuve : ni Néant ni portail, on est au départ")
+
+
+func _ouvrir_la_carte() -> void:
+	var auto := root.get_node("Sauvegarde")
+	# Chaque fois : l'accueil remet les systèmes d'origine.
+	Catalogue.forcer_systeme("boss_final", true)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	for i in 900:
+		await process_frame
+		if i > 10 and current_scene != null and current_scene.is_node_ready():
+			break
+	auto.chemin = SAUVEGARDE
+	auto.demarrer()
+	auto.suivre(current_scene.get_node("Player"))
+	await _secondes(0.5)
+	_joueur = current_scene.get_node("Player")
+	_combat = _joueur.get_node("CombatJoueur")
+	_personnage = root.get_node("Joueur").personnage
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	_boss = get_first_node_in_group("boss_final")

@@ -8,6 +8,7 @@
   "multiplicateur_vente": {"type": "number"},
   "multiplicateur_rachat": {"type": "number"},
   "rachats_max": {"type": "integer"},
+  "toujours": {"type": "object"},
   "stock": {
    "type": "array",
    "items": {

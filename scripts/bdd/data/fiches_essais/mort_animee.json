@@ -1,11 +1,37 @@
 {
 	"id": "mort_animee",
 	"nom": "Mort du héros",
-	"description": "Le héros tombe, l'écran s'assombrit, puis il revient.",
+	"description": "Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affiche, puis il revient au départ. 3 à 4 secondes, plus le temps de recharger la carte. Les fenêtres ouvertes se ferment pour ne pas cacher la chute.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se laisser battre par des squelettes.",
-	"reglages": [],
+	"reglages": [
+		{
+			"nom": "Temps au sol avant le noir (s)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "mort_au_sol_s"
+		},
+		{
+			"nom": "Attente la plus longue s'il meurt en l'air (s)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "mort_chute_max_s"
+		},
+		{
+			"nom": "Passage au noir (s)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "mort_fondu_s"
+		},
+		{
+			"nom": "Écran noir (s)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "mort_noir_s"
+		},
+		{
+			"nom": "Retour de l'image (s)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "mort_ouverture_s"
+		}
+	],
 	"etat": "jouable",
 	"issue": 130,
 	"passer_au_jeu": "Mettre \"mort_animee\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
