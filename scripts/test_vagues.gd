@@ -67,8 +67,10 @@ func _lancer() -> void:
 	vagues.serie_arretee.connect(func(n): _signaux.append("arret %d" % n))
 	var camera := root.get_camera_3d()
 	var vus := []
+	var arrivees := []  # à quelle distance du joueur chacun arrive
 	vagues.child_entered_tree.connect(func(n):
 		if n is CharacterBody3D:
+			arrivees.append(n.position.distance_to(moi.global_position))
 			vus.append(camera.is_position_in_frustum(n.position + Vector3.UP)))
 	_verifier(vagues.commande(PackedStringArray()).begins_with("Vagues lancées"), "/vague")
 	await _secondes(2.0)
@@ -77,9 +79,12 @@ func _lancer() -> void:
 	_verifier(joueur.vague == 1, "le numéro est dans le joueur sauvegardé")
 	var niveau: int = personnage.obtenir_niveau()
 	var premier: Node3D = vagues.ennemis_vivants()[0]
-	var depart := premier.global_position.distance_to(moi.global_position)
+	var avant := premier.global_position.distance_to(moi.global_position)
 	await _secondes(1.0)
-	_verifier(premier.global_position.distance_to(moi.global_position) < depart - 1.0, "ils viennent vers le joueur")
+	var distance := premier.global_position.distance_to(moi.global_position)
+	# Depuis son arrivée : une seconde après, il est parfois déjà au contact.
+	_verifier(distance < arrivees[0] - 1.0, "ils viennent vers le joueur (%.1f m, puis %.1f m, puis %.1f m)" % [
+		arrivees[0], avant, distance])
 	premier.global_position = moi.global_position + Vector3(60, 0, 0)
 	await _secondes(0.5)
 	_verifier(premier.global_position.distance_to(moi.global_position) < 20.0, "semé : il revient")
