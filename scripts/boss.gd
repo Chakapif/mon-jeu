@@ -15,6 +15,11 @@ extends "res://scripts/ennemi.gd"
 ##                       Rien ne l'interrompt ni ne le repousse. Il redevient
 ##                       calme si le joueur fuit trop loin ou meurt.
 ##
+## On peut le poser à tout moment de la partie : instancier scenes/boss.tscn,
+## régler sa transform (et "circuit" s'il doit se promener) avant add_child.
+## Le signal "mort" (d'ennemi.gd) prévient une fois quand il meurt ; pour qu'il
+## ne revienne pas, mettre "reapparition" à 0 après add_child.
+##
 ## Le modèle est celui de "modele" ; s'il est vide ou absent, une forme
 ## provisoire (boss_forme.gd). Les gestes sont les clés de boss.animations.
 
