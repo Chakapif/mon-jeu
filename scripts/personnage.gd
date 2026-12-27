@@ -499,8 +499,10 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_equipement = donnees.get("equipement", {})
 	if typeof(donnees_equipement) == TYPE_DICTIONARY:
 		equipement.charger_dictionnaire(donnees_equipement)
+	# Avant le maximum, qui annonce les PV : un mort qui redevient neuf ne doit pas
+	# mourir une seconde fois.
+	_points_de_vie = int(donnees.get("points_de_vie", _points_de_vie))
 	definir_pv_max(int(donnees.get("points_de_vie_max", _points_de_vie_max)))
-	definir_pv(int(donnees.get("points_de_vie", _points_de_vie)))
 	definir_mana_max(int(donnees.get("mana_max", _mana_max)))
 	definir_mana(int(donnees.get("mana", _mana)))
 

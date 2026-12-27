@@ -29,7 +29,6 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
-| Équipement perdu à la mort | jouable |
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
@@ -37,7 +36,6 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
-| Niveaux perdus à la mort | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Porte du château dégagée | jouable |
@@ -50,6 +48,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
 | Tireurs à distance | jouable |
+| Tour de guet ouverte, on monte au sommet | jouable |
+| Tout perdu à la mort | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -72,7 +72,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.
 
-- **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac.
+- **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac au début de la partie ; vendues, jetées ou rangées, elles ne reviennent pas.
 - **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
 - **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres et tenue (arbalète et arc) de essai/objets.json dans objets.json, pour le héros et pour le squelette arbalétrier. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
 
@@ -122,7 +122,7 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Le héros se met de profil et frappe de côté, à deux mains. Les haches et le sabre des squelettes sont redressés dans la main sur la carte d'essai seulement.
 
 - **Où** : Partout où il y a un arbre ; le plus proche est à quelques pas du départ.
-- **Comment l'essayer** : La hache est déjà dans le sac. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
+- **Comment l'essayer** : La hache est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
 - **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres des deux haches et de l'épée (le sabre des squelettes la suit) de essai/objets.json dans objets.json. Le prix de la bûche est sa valeur dans objets.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -322,7 +322,7 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 
 **État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
-La grande tour du château a une vraie porte, tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.
+La grande tour du château a une vraie porte (F l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.
 
 - **Où** : Dans la cour du château, en face de la porte.
 - **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
@@ -330,7 +330,7 @@ La grande tour du château a une vraie porte, tournée vers l'entrée. Dedans : 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Orientation du donjon (degrés ; 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/donjon_ouvert.gd` |
+| Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
 
 ## Dragon vert toujours ciblable
 
@@ -404,16 +404,6 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 | Vie d'un anneau | 30 | 30 | `scripts/bdd/data/objets.json` |
 | Vie d'un bijou | 40 | 40 | `scripts/bdd/data/objets.json` |
 | Nom de l'emplacement du casque | Casque | Tête | `scripts/bdd/data/emplacements.json` |
-
-## Équipement perdu à la mort
-
-**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
-
-La mort coûte l'équipement porté, celui du sac et celui à racheter chez le marchand ; l'or, les potions et les quêtes restent.
-
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Équiper un objet, puis se laisser battre.
-- **Pour le mettre dans le jeu** : Mettre "equipement_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Gardiens des îles
 
@@ -514,21 +504,19 @@ Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelle
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Le héros tombe, l'écran s'assombrit, puis il revient.
+Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affiche, puis il revient au départ. 3 à 4 secondes, plus le temps de recharger la carte. Les fenêtres ouvertes se ferment pour ne pas cacher la chute.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se laisser battre par des squelettes.
 - **Pour le mettre dans le jeu** : Mettre "mort_animee": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Niveaux perdus à la mort
-
-**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
-
-La mort ramène au niveau 1.
-
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Monter d'un niveau, puis se laisser battre.
-- **Pour le mettre dans le jeu** : Mettre "niveaux_perdus_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps au sol avant le noir (s) | 1.5 | 1.5 | `scripts/bdd/data/reglages.json` |
+| Attente la plus longue s'il meurt en l'air (s) | 2.5 | 2.5 | `scripts/bdd/data/reglages.json` |
+| Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+| Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
+| Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 
 ## Jeter un objet
 
@@ -739,6 +727,31 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 | Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Tour de guet ouverte, on monte au sommet
+
+**État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
+
+La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part en vol plané.
+
+- **Où** : Au sud-ouest de la cour du château, la tour ronde.
+- **Comment l'essayer** : F devant la porte, entrer, prendre l'escalier par la droite. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ouverture de la porte (degrés) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
+| Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
+
+## Tout perdu à la mort
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'objets, de quêtes ni de réputation, marchand remis à neuf. La carte aussi repart de zéro. Seul reste le contenu du coffre personnel.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
+- **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Vagues de squelettes
 

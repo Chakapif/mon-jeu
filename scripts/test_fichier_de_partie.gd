@@ -51,10 +51,10 @@ func _lancer() -> void:
 		_tester_equipement()
 		_tester_marchand(carte)
 		_tester_quetes(carte)
-		if carte == "essai":
-			_tester_sol_et_coffre()
 		_tester_pertes()
 		if carte == "essai":
+			await _tester_jet()
+			_tester_coffre_personnel()
 			await _tester_bois()
 			await _tester_vagues()
 			_tester_panneau_f1()
@@ -308,41 +308,6 @@ func _tester_marchand(carte: String) -> void:
 	boutique.fermer()
 
 
-func _tester_sol_et_coffre() -> void:
-	var sol: Node = get_first_node_in_group("joueur").get_parent().find_child("ObjetsAuSol", true, false)
-	_sac.vider()
-	_sac.ajouter("epee:rare")
-	_nouvelles()
-	_verifier(sol.jeter(0, "epee:rare"), "épée jetée")
-	var objet: Node3D = sol._objets()[-1]
-	var p: Array = objet.fiche["position"]
-	_attendre(["[butin] jeté : epee:rare (Épée) ×1, en %s" % _debug.lieu(Vector3(p[0], p[1], p[2]))], "objet jeté")
-	objet.global_position = _joueur_ici()
-	_verifier(sol.fouiller(objet), "épée reprise")
-	_attendre(["[butin] ramassé : epee:rare (Épée) ×1, au sol en %s" % _debug.lieu(_joueur_ici())], "objet ramassé au sol")
-
-	_sac.ajouter("potion_vie", 3)
-	_nouvelles()
-	var coffre: Inventaire = root.get_node("Sauvegarde").coffre
-	var fenetre: Node = current_scene.find_children("*", "StaticBody3D", true, false).filter(
-		func(n: Node) -> bool: return n.get("fenetre") != null)[0].fenetre
-	var potion := "potion_vie (%s)" % _nom("potion_vie")
-	fenetre.ouvrir()
-	var rang: int = _sac.cases().find_custom(func(pile: Dictionary) -> bool: return pile.get("cle") == "potion_vie")
-	fenetre._envoyer(rang, _sac, coffre)
-	_attendre(["[butin] rangé : %s ×3, coffre personnel" % potion], "rangé dans le coffre")
-	_sac.deplacer(0, coffre, 0)
-	_attendre(["[butin] rangé : epee:rare (Épée) ×1, coffre personnel",
-		"[butin] repris : %s ×3, coffre personnel" % potion], "échangé contre une épée")
-	fenetre.fermer()
-	coffre.vider()
-	_sac.vider()
-
-
-func _joueur_ici() -> Vector3:
-	return get_first_node_in_group("joueur").global_position
-
-
 func _tester_quetes(carte: String) -> void:
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	var dialogue: Node = current_scene.get_node("Dialogue")
@@ -385,6 +350,49 @@ func _tester_pertes() -> void:
 	_attendre(["[butin] perdu : ecu (%s) ×1" % _nom("ecu"),
 		"[butin] perdu : potion_vie (%s) ×3" % _nom("potion_vie"), "[butin] perdu : 42 cuivre"],
 		"partie perdue : tout ce qu'il avait")
+	_vider()
+
+
+func _tester_jet() -> void:
+	_vider()
+	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
+	var moi: Node3D = current_scene.get_node("Player")
+	_sac.ajouter("potion_vie", 3)
+	_nouvelles()
+	for i in 120:  # il attend un sol sûr sous le héros
+		await physics_frame
+		if sol.jeter(_rang(_sac, "potion_vie"), "potion_vie"):
+			break
+	var p: Array = root.get_node("Sauvegarde").au_sol[0]["position"]
+	_attendre(["[butin] jeté : potion_vie (%s) ×3, en %s" % [_nom("potion_vie"), _debug.lieu(Vector3(p[0], p[1], p[2]))]],
+		"objet jeté : la pile, et où")
+	while not sol._objets()[0].pret:
+		await physics_frame
+	var ou: String = _debug.lieu(sol._objets()[0].global_position)
+	moi.global_position = sol._objets()[0].global_position
+	_verifier(sol.fouiller(sol._objets()[0]), "repris")
+	_attendre(["[butin] ramassé : potion_vie (%s) ×3, au sol en %s" % [_nom("potion_vie"), ou]], "objet repris au sol")
+	_vider()
+
+
+func _tester_coffre_personnel() -> void:
+	var fenetre: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
+	var coffre: Inventaire = root.get_node("Sauvegarde").coffre
+	_sac.ajouter("epee:rare")
+	_sac.ajouter("potion_vie", 5)
+	fenetre.ouvrir()
+	_nouvelles()
+	fenetre._envoyer(_rang(_sac, "epee:rare"), _sac, coffre)
+	_attendre(["[butin] rangé : epee:rare (Épée) ×1, dans le coffre personnel"], "clic droit : rangé au coffre")
+	fenetre.grille_coffre.poser(fenetre.grille_sac.prise(_rang(_sac, "potion_vie"), "potion_vie"), 7)
+	_attendre(["[butin] rangé : potion_vie (%s) ×5, dans le coffre personnel" % _nom("potion_vie")], "glissé : rangé au coffre")
+	fenetre.grille_coffre.poser(fenetre.grille_coffre.prise(7, "potion_vie"), 9)
+	_attendre([], "changé de case dans le coffre : rien")
+	fenetre._envoyer(9, coffre, _sac)
+	_attendre(["[butin] repris : potion_vie (%s) ×5, dans le coffre personnel" % _nom("potion_vie")], "repris du coffre")
+	fenetre.fermer()
+	coffre.vider()
+	_attendre([], "coffre fermé : rien")
 	_vider()
 
 
@@ -464,6 +472,11 @@ func _vider() -> void:
 	for cle in _sac.vers_dictionnaire():
 		_sac.retirer(cle, _sac.compter(cle))
 	_sac.pieces = 0
+
+
+# La case où il est : le sac garde ses places vides.
+func _rang(inventaire: Inventaire, cle: String) -> int:
+	return inventaire.cases().find_custom(func(c: Dictionary) -> bool: return c.get("cle") == cle)
 
 
 func _pnj(id: String) -> Node3D:

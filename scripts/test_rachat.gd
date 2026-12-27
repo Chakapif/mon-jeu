@@ -204,13 +204,13 @@ func _tester_en_jeu() -> void:
 	_verifier(donnees.marchand.rachats.size() == 4, "double clic : la ligne voisine n'est pas rachetée")
 
 	boutique.fermer()
-	var rachats: Array = donnees.marchand.rachats.duplicate(true)
-	# Partie perdue puis recommencée : la liste reste.
+	# Partie perdue puis recommencée : la liste part avec le reste, sinon
+	# l'équipement perdu se rachèterait.
 	current_scene = scene
 	auto.recommencer()
 	await _images(10)
-	_verifier(donnees.marchand.rachats == rachats and donnees.personnage.obtenir_niveau() == 1,
-		"nouvelle manche au niveau 1 : la liste reste")
+	_verifier(donnees.marchand.rachats.is_empty() and donnees.personnage.obtenir_niveau() == 1,
+		"nouvelle manche au niveau 1 : la liste est vide")
 
 
 func _dessiner(panneau: Control, chemin: String) -> void:

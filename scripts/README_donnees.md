@@ -332,6 +332,12 @@ ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
 et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
+**Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
+bûcheron) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
+été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
+donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
+nulle part : sac, équipement, sol ou coffre.
+
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
@@ -478,8 +484,18 @@ Test : `scripts/test_exemplaires.gd`.
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
 communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
 au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
-liste survit à une partie perdue ; là où la mort coûte l'équipement, elle perd
-le sien (`perdre_l_equipement`). Allumé sur la seule carte d'essai.
+liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'essai.
+
+## La mort (systèmes `mort_animee` et `tout_perdu_a_la_mort`)
+
+`retour_au_spawn.gd` joue la scène : chute, noir, « Tu es mort », retour au
+départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
+`Sauvegarde.perdre_la_partie(depart)` écrit une partie neuve dès la mort, puis
+`recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
+jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
+restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
+mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
+plus doux, sont éteints partout.
 
 ## Niveau du butin (système `butin_a_niveau`)
 
@@ -503,6 +519,9 @@ Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` don
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier.
+
+`toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
+nommé est allumé. C'est là qu'on retrouve une hache de bûcheron perdue.
 
 ## Seize emplacements d'équipement (système `equipement_16`)
 

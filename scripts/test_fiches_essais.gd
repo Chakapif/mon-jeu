@@ -10,6 +10,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 const SANS_FICHE := ["PanneauEssais", "IlesVolantes", "BossDragon", "EvenementManche", "PanneauF1"]
 ## Différences décrites par une seule fiche : une liste écrite par un outil.
 const FICHIERS_D_UN_BLOC := ["deplacements_ennemis.json"]
+## Réglages d'outils : rien à montrer au joueur, rien à passer sur la carte de jeu.
+const REGLAGES_D_OUTIL := ["reglages.json:releve_deplacements_s"]
 const COPIE := "user://passage_au_jeu/"
 ## Défaut connu, à retirer de cette liste dès qu'il est corrigé.
 const A_CORRIGER := []
@@ -81,7 +83,8 @@ func _lancer() -> void:
 			_verifier(cles.any(func(c): return c.begins_with(fichier + ":")), "%s : a une fiche" % fichier)
 		elif differences is Dictionary:
 			for cle in differences:
-				_verifier("%s:%s" % [fichier, cle] in cles, "réglage « %s » : a une fiche" % cle)
+				var nom := "%s:%s" % [fichier, cle]
+				_verifier(nom in REGLAGES_D_OUTIL or nom in cles, "réglage « %s » : a une fiche" % cle)
 		else:
 			for difference in differences:
 				for champ in difference:
