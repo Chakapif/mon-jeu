@@ -59,6 +59,11 @@ func signaler_combat() -> void:
 	_cumul_pv = 0.0
 
 
+## Vrai jusqu'à 5 secondes après la dernière attaque ou le dernier coup reçu.
+func en_combat() -> bool:
+	return _temps_calme < DELAI_SANS_COMBAT
+
+
 ## Fait passer [param duree] secondes (appelé à chaque image physique ; les
 ## tests l'appellent directement pour ne pas attendre).
 func avancer_temps(duree: float) -> void:

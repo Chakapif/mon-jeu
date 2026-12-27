@@ -11,6 +11,9 @@
 		"vague_des_rapides",
 		"part_rapides",
 		"facteur_rapide",
+		"ennemi_tireur",
+		"vague_des_tireurs",
+		"part_tireurs",
 		"delai_premiere",
 		"delai_vagues",
 		"soin_entre_vagues",
@@ -52,6 +55,17 @@
 		"facteur_rapide": {
 			"type": "number",
 			"minimum": 1
+		},
+		"ennemi_tireur": {
+			"type": "string"
+		},
+		"vague_des_tireurs": {
+			"type": "number",
+			"minimum": 1
+		},
+		"part_tireurs": {
+			"type": "number",
+			"minimum": 0
 		},
 		"delai_premiere": {
 			"type": "number",
