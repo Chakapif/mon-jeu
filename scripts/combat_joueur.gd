@@ -40,6 +40,10 @@ extends Node
 signal recharge_change(index: int, restant: float)
 ## Une capacité vient de partir.
 signal capacite_lancee(capacite: Dictionary)
+## Son effet se produit (départ du projectile, éclair, coup).
+signal capacite_appliquee(capacite: Dictionary)
+## Une capacité est refusée : pas encore prête, trop loin ou hors de vue.
+signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
 
@@ -113,12 +117,15 @@ func lancer(id: String) -> bool:
 	if capacite.is_empty() or not est_vivant() or _en_vol():
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
+		if recharge_restante(id) > 0.0:
+			capacite_refusee.emit(capacite)
 		return false
 	var designee := _cible_du_clic()
 	if designee != null and _a_distance(capacite):
 		var refus := _refus_de_visee(designee, capacite)
 		if refus != "":
 			_joueur.get_node("Ciblage").message(refus)
+			capacite_refusee.emit(capacite)
 			return false
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
@@ -192,6 +199,7 @@ func _appliquer_effet() -> void:
 	_effet_dans = -1.0
 	if not est_vivant():
 		return
+	capacite_appliquee.emit(_en_cours)
 	match _en_cours.get("effet", ""):
 		"frappe":
 			if is_instance_valid(_cible) and _a_portee(_cible, _en_cours["portee"]):
@@ -218,6 +226,7 @@ func _tirer() -> void:
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	var projectile := Projectile.new()
 	projectile.direction = direction
+	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
 	if _cible_designee and _en_cours.get("guide", false) and is_instance_valid(_cible):
 		projectile.cible = _cible
 		projectile.distance_guidee = _joueur.get_node("Ciblage").reglages["distance_vol_guide"]
