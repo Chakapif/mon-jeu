@@ -13,7 +13,7 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 | Sauvegarde (2.6) | automatique |
 | Marchand | Gaspard, au château ; réputation |
 | Sons (partie de 3) | musique, ambiance, bruitages |
-| Deux cartes | carte de jeu et carte d'essai ; sur la carte d'essai : îles volantes et tremplin, dragon dans le ciel, boss, hache et bois, vagues, terminal |
+| Deux cartes | carte de jeu et carte d'essai ; sur la carte d'essai : îles volantes et tremplin, dragon dans le ciel, boss et gardiens des îles, hache et bois, coffres, arc et arbalète, vagues, terminal |
 | Caméra | caméra et souris comme dans WoW |
 | Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
 
@@ -59,8 +59,7 @@ D'après [#127](https://github.com/Chakapif/mon-jeu/issues/127). Ils passent par
 
 Les mécanismes s'essaient sur la carte d'essai, puis s'allument sur la carte de jeu avec un réglage. Ordre prévu, sans date :
 
-1. Coffres, arme légendaire, lingot et piles de potions (#9, #12).
-2. Collisions du château (#86).
+1. Collisions du château (#86).
 
 ---
 
