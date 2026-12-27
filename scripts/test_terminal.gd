@@ -45,6 +45,16 @@ func _touche(code: Key, unicode := 0) -> void:
 		root.push_input(e)
 
 
+func _molette(bouton: MouseButton, position: Vector2) -> void:
+	for appui in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = bouton
+		e.position = position
+		e.global_position = position
+		e.pressed = appui
+		root.push_input(e, true)  # position dans le jeu, pas dans la fenêtre
+
+
 func _lignes(chemin: String) -> Array:
 	return Array(FileAccess.get_file_as_string(chemin).split("\n", false)).map(JSON.parse_string)
 
@@ -99,6 +109,8 @@ func _lancer() -> void:
 	_verifier(lignes.size() == 2 and lignes[0]["texte"] == "été 1 m" and lignes[1]["texte"] == "été 1 m" \
 		and lignes[1]["numero"] == 2 and lignes[0]["carte"] == "essai" and lignes[0]["position"] != null,
 		"deux envois rapprochés, accents, contexte : %s" % [lignes])
+
+	await _essayer_la_pause(terminal)
 
 	var recu := []
 	Commandes.ajouter("essai_test", "commande du test", func(arguments):
@@ -157,9 +169,33 @@ func _lancer() -> void:
 	_verifier(terminal._historique.get_children().back().text == "Message enregistré",
 		"message : aucune réponse promise")
 
+	for cas in [["/p", ""], ["/P  un  arbre", "un  arbre"], ["/print", ""], ["-print", ""],
+			["&print le mur", "le mur"], ["/printq", ""], ["/printq le mur", "le mur"]]:
+		_verifier(Commandes.commentaire_de_capture(cas[0]) == cas[1], "« %s » : capture" % cas[0])
+	for texte in ["print", "print le mur", "le /print marche mal", "pprint", "1print", "-printq", "/pas",
+			"/vague 10", "-- print", ""]:
+		_verifier(Commandes.commentaire_de_capture(texte) == null, "« %s » : pas une capture" % texte)
+	var avant_p := _lignes(envois).size()
+	terminal.envoyer("/p abrégé")
+	await _images(3)
+	terminal._finir_capture()
+	terminal.envoyer("le print marche mal")
+	lignes = _lignes(envois)
+	_verifier(lignes.size() == avant_p + 2 and lignes[-2]["texte"] == "abrégé" and lignes[-2]["image"] != null \
+		and lignes[-1]["texte"] == "le print marche mal" and lignes[-1]["image"] == null,
+		"/p envoie une capture commentée, un message avec « print » reste un message")
+	_verifier("/p :" in "\n".join(Commandes.lister()) and "F3" in "\n".join(Commandes.lister()),
+		"/aide montre /p et la touche F3")
+
+	await _essayer_la_touche(terminal, envois)
+	await _essayer_le_journal(terminal)
+
+	# La carte se recharge pendant un commentaire : la capture part quand même.
+	_touche(KEY_F3)
+	await _images(3)
+	terminal._ligne.text = "tapé à moitié"
 	var erreurs := Erreurs.new()
 	OS.add_logger(erreurs)
-	terminal.ouvrir()
 	reload_current_scene()
 	await _images(30)
 	OS.remove_logger(erreurs)
@@ -167,13 +203,19 @@ func _lancer() -> void:
 	presents = root.get_children().filter(func(n): return n.get_script() == Terminal)
 	_verifier(presents.size() == 1 and InputMap.action_get_events("avancer").size() == avancer,
 		"carte recommencée, saisie ouverte : un seul terminal, touches rendues")
+	lignes = _lignes(envois)
+	_verifier(lignes[-1]["texte"] == "tapé à moitié" and lignes[-1]["image"] != null,
+		"carte recommencée pendant un commentaire : capture gardée avec le début du texte")
+	_verifier("réponse 60" in presents[0]._journal.get_parsed_text(), "carte recommencée : journal gardé")
 
 	change_scene_to_file(Cartes.CARTES["jeu"]["scene"])
 	await _images(30)
 	_verifier(not root.get_children().any(func(n): return n.get_script() == Terminal),
 		"carte de jeu sans --terminal : aucun terminal")
 	_touche(KEY_ENTER)
-	_verifier(InputMap.action_get_events("avancer").size() == avancer, "carte de jeu : Entrée sans effet")
+	_touche(KEY_F3)
+	await _images(3)
+	_verifier(InputMap.action_get_events("avancer").size() == avancer, "carte de jeu : Entrée et F3 sans effet")
 
 	# Le terminal est parti avec la carte d'essai : on reprend son dossier.
 	var messages := dossier.path_join("messages")
@@ -185,3 +227,175 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(dossier)
 	print("%d vérifications, %d échec(s)" % [_nb, _echecs])
 	quit(1 if _echecs else 0)
+
+
+## F3 : l'image tout de suite, puis un commentaire facultatif.
+func _essayer_la_touche(terminal: CanvasLayer, envois: String) -> void:
+	var nombre := _lignes(envois).size()
+	var images := []  # la saisie était-elle ouverte au moment de l'image ?
+	terminal.prendre_image = func():
+		images.append(terminal.est_ouvert() or terminal.visible or paused)
+		return Image.create_empty(64, 36, false, Image.FORMAT_RGB8)
+	_touche(KEY_F3)
+	_touche(KEY_F3)
+	await _images(3)
+	_verifier(images == [false] and terminal.est_ouvert() and terminal.visible and paused,
+		"F3 : une image du jeu sans le terminal, puis la saisie et la pause")
+	_verifier("Échap" in terminal._ligne.placeholder_text, "F3 : la saisie explique quoi faire")
+	terminal._finir_capture()
+	_verifier(_lignes(envois).size() == nombre, "F3 : rien n'est envoyé avant la fin du commentaire")
+	terminal._ligne.text = "l'arbre vole"
+	_touche(KEY_ENTER)
+	var lignes := _lignes(envois)
+	_verifier(lignes.size() == nombre + 1 and lignes[-1]["texte"] == "l'arbre vole" \
+		and FileAccess.file_exists(str(lignes[-1]["image"])) and not terminal.est_ouvert(),
+		"F3 puis Entrée : capture et commentaire sur une seule ligne")
+
+	# Commentaire fini avant l'écriture de l'image : la ligne attend l'image.
+	_touche(KEY_F3)
+	await process_frame
+	await process_frame
+	terminal._ligne.text = "à jeter"
+	_touche(KEY_ESCAPE)
+	await _images(3)
+	terminal._finir_capture()
+	lignes = _lignes(envois)
+	_verifier(lignes.size() == nombre + 2 and lignes[-1]["texte"] == "" and lignes[-1]["image"] != null \
+		and not paused and not terminal.est_ouvert(), "F3 puis Échap : capture envoyée sans commentaire")
+
+	_touche(KEY_F3)
+	await _images(3)
+	terminal._ligne.text = "/p par habitude"
+	_touche(KEY_ENTER)
+	terminal._finir_capture()
+	_verifier(_lignes(envois)[-1]["texte"] == "par habitude", "« /p » tapé dans le commentaire : retiré")
+	_touche(KEY_ENTER)
+	_verifier(terminal.est_ouvert() and terminal._ligne.placeholder_text == terminal.INVITE,
+		"ensuite, Entrée ouvre la saisie normale")
+	_touche(KEY_ESCAPE)
+	_verifier(_lignes(envois).size() == nombre + 3, "Échap hors capture n'envoie rien")
+
+	# Pour les autres systèmes (la longue-vue).
+	var acces: Node = get_first_node_in_group("terminal")
+	_verifier(acces.capturer_et_commenter({"vise": [1.0, 2.0, 3.0]}) and not acces.capturer_et_commenter(),
+		"capture demandée par un autre système, une seule à la fois")
+	await _images(3)
+	terminal._ligne.text = "ici"
+	_touche(KEY_ENTER)
+	terminal._finir_capture()
+	lignes = _lignes(envois)
+	_verifier(lignes[-1]["vise"] == [1.0, 2.0, 3.0] and lignes[-1]["texte"] == "ici" and lignes[-1]["image"] != null,
+		"ses informations sont sur la même ligne")
+
+
+## L'historique, et la molette qui ne zoome pas en même temps.
+func _essayer_le_journal(terminal: CanvasLayer) -> void:
+	var bras: SpringArm3D = current_scene.get_node("Player/CameraPivot").spring_arm
+	var barre: VScrollBar = terminal._journal.get_v_scroll_bar()
+	bras.spring_length = 5.0
+	var milieu := root.get_visible_rect().size / 2.0
+	_molette(MOUSE_BUTTON_WHEEL_UP, milieu)
+	_verifier(bras.spring_length < 5.0, "témoin : la molette zoome hors saisie")
+
+	for i in range(1, 61):
+		terminal.afficher("réponse %d [b]brute[/b]" % i)
+	_touche(KEY_ENTER)
+	await _images(3)
+	var texte: String = terminal._journal.get_parsed_text()
+	_verifier(terminal._cadre.is_visible_in_tree() and "réponse 1 [b]brute[/b]" in texte and "réponse 60" in texte \
+		and "> bonjour" in texte, "saisie ouverte : messages et réponses gardés, texte brut")
+	var bas := barre.max_value - barre.page
+	_verifier(bas > 0.0 and absf(barre.value - bas) < 2.0, "le journal s'ouvre sur les dernières lignes")
+	var zoom := bras.spring_length
+	for i in 3:
+		_molette(MOUSE_BUTTON_WHEEL_UP, milieu)
+	await _images(2)
+	var remonte := barre.value
+	_verifier(remonte < bas - 10.0 and bras.spring_length == zoom,
+		"molette vers le haut : le journal remonte, la caméra ne zoome pas")
+	terminal.afficher("arrivée pendant la lecture")
+	await _images(2)
+	_verifier(absf(barre.value - remonte) < 2.0, "une réponse qui arrive ne fait pas perdre la ligne lue")
+	for i in 20:
+		_molette(MOUSE_BUTTON_WHEEL_DOWN, milieu)
+	await _images(2)
+	_verifier(absf(barre.value - (barre.max_value - barre.page)) < 2.0 and bras.spring_length == zoom,
+		"molette vers le bas : retour à la fin")
+	_molette(MOUSE_BUTTON_WHEEL_UP, milieu)
+	_touche(KEY_ESCAPE)
+	await _images(2)
+	_verifier(not terminal._cadre.visible and terminal._historique.visible, "saisie refermée : journal caché")
+
+	# Hors saisie : sur une ligne affichée, la molette rouvre le journal.
+	var ligne: Label = terminal._historique.get_children().back()
+	var dessus := ligne.global_position + Vector2(8.0, ligne.size.y / 2.0)
+	_molette(MOUSE_BUTTON_WHEEL_UP, ligne.global_position + Vector2(ligne.size.x - 5.0, ligne.size.y / 2.0))
+	_verifier(bras.spring_length < zoom and not terminal._cadre.visible, "à droite du texte, la molette zoome")
+	zoom = bras.spring_length
+	_molette(MOUSE_BUTTON_WHEEL_UP, dessus)
+	await _images(2)
+	_verifier(terminal._cadre.visible and not terminal.est_ouvert() and bras.spring_length == zoom,
+		"molette sur une ligne affichée : journal rouvert sans saisie, pas de zoom")
+	_molette(MOUSE_BUTTON_WHEEL_UP, terminal._cadre.global_position + Vector2(50.0, 50.0))
+	_verifier(bras.spring_length == zoom, "molette sur le journal rouvert : pas de zoom")
+	terminal._fin_relecture = 0
+	await _images(2)
+	_verifier(not terminal._cadre.visible, "le journal rouvert se referme seul")
+
+	await create_timer(terminal.DUREE_AFFICHAGE + 0.5).timeout
+	_verifier(terminal._historique.get_child_count() == 0, "hors saisie, les réponses s'effacent après 8 s")
+	for i in terminal.LIGNES_GARDEES + 20:
+		terminal.afficher("ligne\ndouble %d" % i)
+	_verifier(terminal._journal.get_paragraph_count() == terminal.LIGNES_GARDEES * 2 \
+		and terminal._journal.get_parsed_text().begins_with("ligne\ndouble 20"), "journal borné, le plus ancien part")
+	for i in range(1, 61):
+		terminal.afficher("réponse %d" % i)
+
+
+## Saisie ouverte : le jeu s'arrête, le terminal continue. Jamais la pause d'un autre.
+func _essayer_la_pause(terminal: CanvasLayer) -> void:
+	var camera: Node = current_scene.get_node("Player/CameraPivot")
+	var musique: AudioStreamPlayer = root.get_node("Sons")._lecteurs[0]
+	musique.stream = AudioStreamGenerator.new()
+	musique.play()
+	camera.clic_droit = true
+	camera._cacher_curseur()
+	_touche(KEY_ENTER)
+	_verifier(paused and terminal.est_ouvert(), "saisie ouverte : jeu en pause")
+	_verifier(musique.stream_paused, "saisie ouverte : le son aussi")
+	_verifier(not camera.curseur_cache and not camera.en_rotation(), "saisie ouverte en tournant la caméra : souris rendue")
+	var f := FileAccess.open(terminal.dossier.path_join("reponses.jsonl"), FileAccess.WRITE)
+	f.store_line(JSON.stringify({"texte": "réponse pendant la pause"}))
+	f.close()
+	terminal._lu = 0
+	await create_timer(1.5).timeout
+	_verifier("réponse pendant la pause" in terminal._journal.get_parsed_text(), "les réponses arrivent pendant la pause")
+	_touche(KEY_ESCAPE)
+	_verifier(not paused and not musique.stream_paused, "Échap : le jeu et le son repartent")
+	musique.stop()
+
+	var en_pause := []
+	Commandes.ajouter("essai_pause", "commande du test", func(_arguments):
+		en_pause.append(paused)
+		return "fait")
+	_touche(KEY_ENTER)
+	terminal._ligne.text = "/essai_pause"
+	_touche(KEY_ENTER)
+	_verifier(en_pause == [false], "une commande s'exécute le jeu relancé")
+	_touche(KEY_ENTER)
+	terminal._ligne.text = "/print"
+	_touche(KEY_ENTER)
+	await _images(3)
+	_verifier(not paused and terminal.visible, "/print : le jeu relancé, le terminal de retour après l'image")
+
+	var menu: Node = current_scene.get_node("MenuPause")
+	menu.ouvrir()
+	_touche(KEY_F3)  # pas Entrée : elle presse « Reprendre »
+	await _images(3)
+	_verifier(paused and not terminal.est_ouvert(), "menu ouvert : pas de capture, sa pause reste")
+	terminal.ouvrir()
+	terminal.fermer()
+	_verifier(paused, "la pause d'un autre n'est jamais levée")
+	menu.fermer()
+	DirAccess.remove_absolute(terminal.dossier.path_join("reponses.jsonl"))
+	terminal._lu = -1

@@ -19,5 +19,6 @@
 	"eclats_os": true,
 	"barre_objets": true,
 	"animations_vivantes": true,
-	"impact": true
+	"impact": true,
+	"curseur": true
 }
