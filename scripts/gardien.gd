@@ -23,6 +23,7 @@ var annonce := 0.0     ## temps restant avant l'impact
 
 var _attente := 0.5  # la première attaque vient vite : le combat est court
 var _depart_du_bond := Vector3.ZERO
+var _flammes: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -238,9 +239,21 @@ func oublier_joueur() -> void:
 	_annuler()
 
 
+func _duree_du_geste(nom: String) -> float:
+	var clip := bibliotheque_animations + "/" + nom
+	return lecteur.get_animation(clip).length if lecteur.has_animation(clip) else 0.0
+
+
 func _mourir() -> void:
 	_annuler()
 	super()
+	if reglage.has("mort_s"):
+		lecteur.speed_scale = _duree_du_geste(anim_mort) / float(reglage["mort_s"])
+	for flamme in _flammes:
+		(flamme.get_node("Particules") as CPUParticles3D).emitting = false
+		var fin := flamme.create_tween()
+		fin.tween_property(flamme, "scale", Vector3.ONE * 0.01, 0.4)
+		fin.tween_callback(flamme.queue_free)
 
 
 func _mettre_a_la_taille(taille: float) -> void:
@@ -268,3 +281,4 @@ func _enflammer(teinte: Color, taille: float) -> void:
 		add_child(flamme)
 		flamme.position = Vector3(0.7, taille * (0.35 + 0.25 * i), 0.0).rotated(Vector3.UP, i * TAU / 3.0)
 		flamme.scale = Vector3.ONE * 1.5
+		_flammes.append(flamme)
