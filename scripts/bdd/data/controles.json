@@ -1,0 +1,18 @@
+{
+	"_": "Repousser, étourdir, ralentir, interrompre : système « controles », scripts/controles_ennemi.gd. Secondes, mètres, degrés. Provisoire. Le contrôle de chaque sort est dans capacites.json (« controle »), le gros coup d'un ennemi dans pnjs.json (« geste_annonce »).",
+	"_parts": "Ce qui reste d'un même contrôle répété sur la même cible ; après la dernière part, « Résiste ». Tout repart à neuf après oublie_s sans ce contrôle.",
+	"parts": [1.0, 0.5],
+	"oublie_s": 6.0,
+	"_repousser": "aide_visee_degres : un autre ennemi presque dans l'axe attire la trajectoire vers lui ; 0 = jamais.",
+	"repousser": { "duree_s": 0.35, "hauteur_m": 0.5, "aide_visee_degres": 20.0 },
+	"_choc": "Projeté contre un mur, un arbre, un rocher ou un autre ennemi : étourdi. Les ennemis touchés aussi, et ils reculent un peu.",
+	"choc": { "distance_m": 1.2, "etourdi_s": 1.5, "recul_voisin_m": 1.0 },
+	"_sol": "Retombé plus loin que ecart_max_m du sol praticable, il y revient à pied ; après retour_max_s, il est reposé au dernier point sûr.",
+	"sol": { "ecart_max_m": 1.0, "retour_max_s": 3.0 },
+	"_heros": "Le héros étourdi par un ennemi ordinaire : jamais plus de etourdi_max_s, puis repit_s sans pouvoir l'être. Sous debout_sous_s il vacille sans tomber.",
+	"heros": { "etourdi_max_s": 0.8, "repit_s": 6.0, "debout_sous_s": 1.2 },
+	"_annonces": "Coups annoncés au sol par les ennemis ordinaires : combien à la fois, et leur couleur (jaune : le bouclier l'arrête ; rouge : il faut s'écarter).",
+	"annonces": { "a_la_fois": 2, "parable": "#ffd21f", "imparable": "#ff1408" },
+	"_signes": "effets_max : grands effets de choc à la fois. resiste_rappel_s : « Résiste » ne s'affiche pas plus souvent.",
+	"signes": { "effets_max": 6, "resiste_rappel_s": 4.0 }
+}

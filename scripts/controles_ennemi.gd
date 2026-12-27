@@ -1,0 +1,502 @@
+extends Node
+## =============================================================================
+## controles_ennemi.gd — Repousser, étourdir, ralentir, interrompre un ennemi
+## =============================================================================
+## Un état réutilisable (sort, objet à lancer, piège...), le pendant
+## d'etourdissement.gd, qui est celui du héros :
+##     const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
+##     var controles := ControlesEnnemi.de(ennemi)   # null : pas concerné
+##     if controles != null:
+##         controles.repousser(direction, 5.0)
+## Chaque appel dit si le contrôle a pris. Répété sur la même cible, il dure
+## moins, puis ne prend plus. Un boss ou un gardien (« resiste » dans pnjs.json)
+## refuse tout : « Résiste ».
+##
+## Ici, ce qui décide ; ce qu'on voit et entend est dans signes_controles.gd, qui
+## suit les signaux. Réglages : data/controles.json, système « controles ».
+##
+## ennemi.gd ne connaît que tenir() (au début de chaque image) et
+## encaisse_sans_broncher() (quand il est blessé). Code maison : Godot fournit le
+## déplacement (move_and_slide) et la carte des chemins, pas ces états.
+
+## Un contrôle vient de prendre : "repousser", "etourdir" ou "ralentir".
+signal commence(quoi: String, duree: float)
+signal fini(quoi: String)
+## Projeté contre [param contre] (un ennemi ou le décor).
+signal choc(contre: Node)
+## Son gros coup annoncé a été arrêté à temps.
+signal interrompu
+signal refuse
+## Un sort à contrôle vient de le blesser.
+signal frappe(degats: int)
+
+const NOM := "Controles"
+const Signes := preload("res://scripts/signes_controles.gd")
+const Calques := preload("res://scripts/calques.gd")
+## Il reste de quoi diviser et comparer : ralenti à zéro, il est arrêté.
+const PRESQUE_ARRETE := 0.001
+const PRESQUE_AU_SOL := 1.5  # m de hauteur : la carte des chemins est grossière
+const CHUTE_MAX := 3.0       # secondes en l'air avant d'être reposé
+## « suite » d'immobiliser() : temps permis après la fin du ralentissement.
+const SUITE_MAX := 0.5
+
+var _ennemi: CharacterBody3D
+var _regles: Dictionary
+var _repetitions := {}  # contrôle -> [fois, secondes avant l'oubli]
+var _depuis_refus := INF
+
+var _pousse := 0.0      # secondes de projection restantes
+var _direction := Vector3.ZERO
+var _metres := 0.0
+var _choc_permis := false
+var _en_chute := 0.0    # depuis combien de temps il retombe
+var _sol_a_verifier := false
+var _dernier_sur := Vector3.ZERO
+var _retour := 0.0      # secondes restantes pour regagner le sol praticable
+var _but := Vector3.ZERO
+
+var _etourdi := 0.0
+var _ralenti := 0.0
+var _depuis_ralenti := INF
+var _part_ralenti := 0.0   # ce que la répétition a laissé au dernier ralentissement
+var _vitesse_normale := 0.0
+var _vitesse_ralentie := 0.0
+
+
+## Les contrôles de [param ennemi], créés à la première demande. null : système
+## éteint, ou rien à contrôler (héros, dragon volant, mannequin qui ne marche pas).
+static func de(ennemi: Node) -> Node:
+	if ennemi == null or not "gestes" in ennemi or ennemi.donnees["vitesse"] <= 0.0 \
+			or not Catalogue.systeme_actif("controles"):
+		return null
+	var controles := ennemi.get_node_or_null(NOM)
+	if controles == null:
+		controles = (load("res://scripts/controles_ennemi.gd") as GDScript).new()
+		controles.name = NOM
+		ennemi.add_child(controles)
+	return controles
+
+
+## Le contrôle d'un sort : [param fiche] est son champ « controle »
+## (capacites.json), [param direction] va de la source vers l'ennemi.
+static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3, degats: int) -> bool:
+	var controles := de(ennemi) if not fiche.is_empty() else null
+	if controles == null:
+		return false
+	controles.frappe.emit(degats)
+	# D'abord : refusé par la répétition, un coup puissant arrête quand même.
+	if fiche.get("interrompt", false):
+		controles.interrompre()
+	match fiche["type"]:
+		"repousser":
+			return controles.repousser(direction, fiche["m"])
+		"etourdir":
+			return controles.etourdir(fiche["s"])
+		"ralentir":
+			return controles.ralentir(fiche["part"], fiche["s"])
+	return false
+
+
+## Vrai si une blessure ne doit pas l'arrêter : il est déjà tenu, ou son coup est
+## parti. Seul un contrôle l'arrête alors.
+static func encaisse_sans_broncher(ennemi: Node) -> bool:
+	return Catalogue.systeme_actif("controles") and (ennemi._impact_dans >= 0.0
+		or ennemi.gestes.any(func(geste: Node) -> bool: return geste.tient()))
+
+
+func _ready() -> void:
+	_ennemi = get_parent()
+	_regles = Catalogue.reglages_controles()
+	# Devant les autres gestes : un contrôle passe avant un coup annoncé.
+	_ennemi.gestes.push_front(self)
+	_ennemi.mort.connect(_tout_arreter)
+	add_child(Signes.new())
+
+
+# --- Les contrôles -----------------------------------------------------------
+
+## Projeté de [param metres]. Contre un obstacle ou un autre ennemi, il est
+## étourdi, l'autre aussi ; [param choc_permis] à false : il passe.
+func repousser(direction: Vector3, metres: float, choc_permis := true) -> bool:
+	var part := _accepter("repousser")
+	if part <= 0.0:
+		return false
+	_projeter(direction, metres * part, choc_permis)
+	return true
+
+
+func etourdir(secondes: float) -> bool:
+	var part := _accepter("etourdir")
+	if part <= 0.0:
+		return false
+	_sonner(secondes * part)
+	return true
+
+
+## [param part] : ce qui lui reste de sa vitesse (0,5 = moitié moins vite).
+func ralentir(part: float, secondes: float) -> bool:
+	_part_ralenti = _accepter("ralentir")
+	if _part_ralenti <= 0.0:
+		return false
+	_freiner(part, secondes * _part_ralenti)
+	return true
+
+
+## Il ne marche plus, mais peut frapper ce qui est à sa portée. [param suite] :
+## second temps d'un ralentissement accepté juste avant, avec lequel il compte
+## pour un seul.
+func immobiliser(secondes: float, suite := false) -> bool:
+	if not suite:
+		return ralentir(0.0, secondes)
+	if _part_ralenti <= 0.0 or _depuis_ralenti > SUITE_MAX or not _ennemi.est_vivant():
+		return false
+	_freiner(0.0, secondes * _part_ralenti)
+	_part_ralenti = 0.0  # une seule suite
+	return true
+
+
+## Arrête le coup en cours. Vrai s'il y en avait un.
+func interrompre() -> bool:
+	if not _ennemi.est_vivant():
+		return false
+	if resiste():
+		montrer_resiste()
+		return false
+	var coup_simple: bool = _ennemi._impact_dans >= 0.0
+	if not _couper_les_gestes() and not coup_simple:
+		return false
+	_changer(_ennemi.duree_reaction)
+	_ennemi._jouer(_ennemi.anim_touche, true)
+	return true
+
+
+## Boss et gardiens : aucun contrôle ne prend.
+func resiste() -> bool:
+	return _ennemi.donnees["resiste"]
+
+
+## « Résiste » au-dessus de lui, pas plus d'une fois toutes les quelques secondes.
+func montrer_resiste() -> void:
+	if _depuis_refus < _regles["signes"]["resiste_rappel_s"]:
+		return
+	_depuis_refus = 0.0
+	refuse.emit()
+
+
+func etourdi() -> bool:
+	return _etourdi > 0.0
+
+
+func repousse() -> bool:
+	return _pousse > 0.0
+
+
+## Vrai tant qu'un contrôle décide de ses mouvements à sa place.
+func tient() -> bool:
+	return _pousse > 0.0 or _sol_a_verifier or _etourdi > 0.0 or _retour > 0.0
+
+
+# La part de la durée demandée qui prend : 1, puis moins, puis 0.
+func _accepter(quoi: String) -> float:
+	if not _ennemi.est_vivant():
+		return 0.0
+	var parts: Array = _regles["parts"]
+	var fois: int = _repetitions.get(quoi, [0])[0]
+	if resiste() or fois >= parts.size():
+		montrer_resiste()
+		return 0.0
+	_repetitions[quoi] = [fois + 1, float(_regles["oublie_s"])]
+	return parts[fois]
+
+
+# --- Projeté -----------------------------------------------------------------
+
+func _projeter(direction: Vector3, metres: float, choc_permis: bool) -> void:
+	direction.y = 0.0
+	if direction.length() < 0.01:
+		direction = -_ennemi.modele_racine.global_basis.z
+	_direction = direction.normalized()
+	if choc_permis:
+		_direction = _vers_un_voisin(_direction, metres)
+	_metres = metres
+	_choc_permis = choc_permis
+	if not tient():
+		_dernier_sur = _ennemi.global_position
+		if not _praticable(_dernier_sur):
+			_dernier_sur = _ennemi._navigation.point_praticable(_dernier_sur)
+	_pousse = _regles["repousser"]["duree_s"]
+	_retour = 0.0
+	_en_chute = 0.0
+	_sol_a_verifier = true
+	_prendre_la_main()
+	commence.emit("repousser", _pousse)
+
+
+# En plein champ, c'est surtout contre un autre ennemi qu'on projette : un voisin
+# presque dans l'axe attire la trajectoire vers lui.
+func _vers_un_voisin(direction: Vector3, metres: float) -> Vector3:
+	var limite := cos(deg_to_rad(_regles["repousser"]["aide_visee_degres"]))
+	var portee: float = metres + _regles["choc"]["distance_m"]
+	var choisie := direction
+	for voisin: Node3D in _voisins():
+		var ecart := voisin.global_position - _ennemi.global_position
+		ecart.y = 0.0
+		if ecart.length() < portee and ecart.normalized().dot(direction) > limite:
+			portee = ecart.length()  # le plus proche
+			choisie = ecart.normalized()
+	return choisie
+
+
+func _voisins() -> Array:
+	return get_tree().get_nodes_in_group("ennemis").filter(func(voisin: Node) -> bool:
+		return voisin != _ennemi and voisin.has_method("distance_bord") and voisin.est_vivant() \
+			and absf(voisin.global_position.y - _ennemi.global_position.y) < PRESQUE_AU_SOL)
+
+
+# Vif au départ, puis il freine ; une petite cloche en hauteur. La vitesse vient
+# de la position voulue à l'image suivante : la distance est exacte.
+func _glisser(delta: float) -> void:
+	var duree: float = _regles["repousser"]["duree_s"]
+	var avant := 1.0 - _pousse / duree
+	_pousse = maxf(_pousse - delta, 0.0)
+	var apres := 1.0 - _pousse / duree
+	var avance := _metres * (apres * (2.0 - apres) - avant * (2.0 - avant)) / delta
+	var hauteur: float = 4.0 * _regles["repousser"]["hauteur_m"]
+	_ennemi.velocity = _direction * avance
+	_ennemi.velocity.y = hauteur * (apres * (1.0 - apres) - avant * (1.0 - avant)) / delta
+	_ennemi.move_and_slide()
+	if _choc_permis:
+		_chercher_un_choc()
+	if _pousse <= 0.0:
+		fini.emit("repousser")
+
+
+func _chercher_un_choc() -> void:
+	var regle: Dictionary = _regles["choc"]
+	var touches := _voisins().filter(func(voisin: Node3D) -> bool:
+		var vers := voisin.global_position - _ennemi.global_position
+		return voisin.distance_bord(_ennemi.global_position) <= regle["distance_m"] \
+			and Vector3(vers.x, 0.0, vers.z).dot(_direction) > 0.0)
+	var contre: Node = touches[0] if not touches.is_empty() else _obstacle_de_face()
+	if contre == null:
+		return
+	_pousse = 0.0
+	fini.emit("repousser")
+	choc.emit(contre)
+	if _repetitions.get("etourdir", [0])[0] < _regles["parts"].size():
+		etourdir(regle["etourdi_s"])
+	for voisin in touches:
+		var controles := de(voisin)
+		if controles != null and not controles.resiste():
+			controles._prendre_le_choc(_direction)
+
+
+# Un ennemi projeté dans le dos d'un autre : celui-là recule d'un pas, sonné. Ce
+# pas ne compte pas comme une répétition.
+func _prendre_le_choc(direction: Vector3) -> void:
+	var regle: Dictionary = _regles["choc"]
+	_projeter(direction, regle["recul_voisin_m"], false)
+	if _repetitions.get("etourdir", [0])[0] < _regles["parts"].size():
+		etourdir(regle["etourdi_s"])
+
+
+# Mur, arbre ou rocher heurté de face : le frôler ne compte pas.
+func _obstacle_de_face() -> Node:
+	for i in _ennemi.get_slide_collision_count():
+		var contact := _ennemi.get_slide_collision(i)
+		for k in contact.get_collision_count():
+			var corps := contact.get_collider(k) as CollisionObject3D
+			var normale := contact.get_normal(k)
+			if corps != null and not corps.is_in_group("joueur") \
+					and corps.collision_layer & Calques.OBSTACLES != 0 \
+					and absf(normale.y) < 0.7 and normale.dot(_direction) < -0.5:
+				return corps
+	return null
+
+
+# --- Retour sur un sol praticable --------------------------------------------
+
+func _praticable(point: Vector3) -> bool:
+	var navigation: Node = _ennemi._navigation
+	if not navigation.has_method("est_prete") or not navigation.est_prete():
+		return true  # pas de carte des chemins : rien à en dire
+	var proche: Vector3 = navigation.point_praticable(point)
+	return Vector2(proche.x - point.x, proche.z - point.z).length() <= _regles["sol"]["ecart_max_m"] \
+		and absf(proche.y - point.y) <= PRESQUE_AU_SOL
+
+
+# Le haut d'un rocher ou un trou sont « praticables » eux aussi : il faut encore
+# qu'un chemin ramène de là au dernier point sûr.
+func _sait_revenir() -> bool:
+	if not _praticable(_ennemi.global_position):
+		return false
+	var chemin: PackedVector3Array = _ennemi._navigation.chemin(_ennemi.global_position, _dernier_sur)
+	return chemin.is_empty() or Vector2(chemin[-1].x - _dernier_sur.x, chemin[-1].z - _dernier_sur.z).length() \
+		<= _regles["sol"]["ecart_max_m"]
+
+
+func _verifier_le_sol() -> void:
+	_sol_a_verifier = false
+	if _sait_revenir():
+		_noter("retombé au sol")
+		return
+	_retour = _regles["sol"]["retour_max_s"]
+	_but = _ennemi._navigation.chemin(_dernier_sur, _ennemi.global_position)[-1]
+	_ennemi._jouer(_ennemi.anim_poursuite)
+
+
+# À pied vers le sol praticable ; trop long, il y est reposé.
+func _regagner_le_sol(delta: float) -> void:
+	_retour = maxf(_retour - delta, 0.0)
+	var ecart := _but - _ennemi.global_position
+	ecart.y = 0.0
+	if ecart.length() < 0.3 or _retour <= 0.0:
+		_retour = 0.0
+		if _sait_revenir():
+			_noter("revenu à pied")
+		else:
+			_reposer()
+		return
+	_ennemi.velocity.x = ecart.normalized().x * _ennemi.vitesse
+	_ennemi.velocity.z = ecart.normalized().z * _ennemi.vitesse
+	_ennemi._regarder(ecart)
+	_retomber(delta)
+
+
+func _reposer() -> void:
+	_ennemi.global_position = _dernier_sur + Vector3.UP * 0.05
+	_ennemi.velocity = Vector3.ZERO
+	_ennemi.reset_physics_interpolation()
+	_sol_a_verifier = false
+	_retour = 0.0
+	_noter("reposé au dernier point sûr")
+
+
+func _retomber(delta: float) -> void:
+	_ennemi.velocity.y = 0.0 if _ennemi.is_on_floor() else _ennemi.velocity.y - _ennemi.gravite * delta
+	_ennemi.move_and_slide()
+
+
+# --- Étourdi, ralenti --------------------------------------------------------
+
+func _sonner(secondes: float) -> void:
+	_etourdi = maxf(_etourdi, secondes)
+	_prendre_la_main()
+	commence.emit("etourdir", _etourdi)
+
+
+func _freiner(part: float, secondes: float) -> void:
+	_rendre_sa_vitesse()
+	_vitesse_normale = _ennemi.vitesse
+	_vitesse_ralentie = maxf(_vitesse_normale * part, PRESQUE_ARRETE)
+	_ennemi.vitesse = _vitesse_ralentie
+	_ralenti = secondes
+	_depuis_ralenti = 0.0
+	_accorder_ses_pas()
+	commence.emit("ralentir", secondes)
+
+
+# Une autre règle a changé sa vitesse entre-temps : c'est elle qui a raison.
+func _rendre_sa_vitesse() -> void:
+	if _ralenti > 0.0 and is_equal_approx(_ennemi.vitesse, _vitesse_ralentie):
+		_ennemi.vitesse = _vitesse_normale
+		_accorder_ses_pas()
+
+
+func _accorder_ses_pas() -> void:
+	if String(_ennemi.lecteur.current_animation).ends_with("/" + _ennemi.anim_poursuite):
+		_ennemi._jouer(_ennemi.anim_poursuite)
+
+
+# --- Prise en main -----------------------------------------------------------
+
+func _prendre_la_main() -> void:
+	_couper_les_gestes()
+	_ennemi.lecteur.active = true  # il dormait peut-être, loin du joueur
+	_changer(0.0)
+
+
+# Vrai si un gros coup annoncé a été arrêté.
+func _couper_les_gestes() -> bool:
+	var arrete := false
+	for geste: Node in _ennemi.gestes:
+		if geste != self and geste.annuler():
+			arrete = true
+	if arrete:
+		interrompu.emit()
+	return arrete
+
+
+# Il perd son coup en cours, puis repart en chasse. Celui qui rentre à son poste
+# continue de rentrer.
+func _changer(reaction: float) -> void:
+	_ennemi._impact_dans = -1.0
+	if _ennemi.etat != _ennemi.Etat.RETOUR:
+		_ennemi._changer_etat(_ennemi.Etat.TOUCHE)
+		_ennemi._reaction = reaction
+
+
+## Appelé par ennemi.gd au début de chaque image. Vrai : l'ennemi ne décide de
+## rien cette fois.
+func tenir(delta: float) -> bool:
+	if _pousse > 0.0:
+		_glisser(delta)
+		return true
+	if _sol_a_verifier and not _ennemi.is_on_floor():
+		_en_chute += delta
+		_ennemi.velocity.x = 0.0
+		_ennemi.velocity.z = 0.0
+		_retomber(delta)
+		if _en_chute > CHUTE_MAX:
+			_reposer()
+		return true
+	if _sol_a_verifier:
+		_verifier_le_sol()
+	if _etourdi > 0.0:
+		_etourdi = maxf(_etourdi - delta, 0.0)
+		_ennemi.velocity.x = 0.0
+		_ennemi.velocity.z = 0.0
+		_retomber(delta)
+		if _etourdi <= 0.0:
+			fini.emit("etourdir")
+		return true
+	if _retour > 0.0:
+		_regagner_le_sol(delta)
+		return true
+	return false
+
+
+func _physics_process(delta: float) -> void:
+	_depuis_refus += delta
+	for quoi in _repetitions.keys():
+		_repetitions[quoi][1] -= delta
+		if _repetitions[quoi][1] <= 0.0:
+			_repetitions.erase(quoi)
+	if _ralenti <= 0.0:
+		_depuis_ralenti += delta
+	elif _ralenti <= delta:
+		_rendre_sa_vitesse()
+		_ralenti = 0.0
+		fini.emit("ralentir")
+	else:
+		_ralenti -= delta
+
+
+func _tout_arreter() -> void:
+	set_physics_process(false)
+	_rendre_sa_vitesse()
+	_pousse = 0.0
+	_etourdi = 0.0
+	_ralenti = 0.0
+	_retour = 0.0
+	_sol_a_verifier = false
+	for quoi in ["repousser", "etourdir", "ralentir"]:
+		fini.emit(quoi)
+
+
+func _noter(ce_qui_se_passe: String) -> void:
+	var debug := get_node_or_null("/root/Debug")
+	var journal: Node = debug.module("log") if debug != null else null
+	if journal != null:
+		journal.info("combat", "%s (%s) %s à %s" % [_ennemi.id_pnj, _ennemi.name, ce_qui_se_passe,
+			_ennemi.global_position.snapped(Vector3.ONE * 0.1)])

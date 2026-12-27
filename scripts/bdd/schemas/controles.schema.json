@@ -1,0 +1,155 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "controles",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "parts",
+  "oublie_s",
+  "repousser",
+  "choc",
+  "sol",
+  "heros",
+  "annonces",
+  "signes"
+ ],
+ "properties": {
+  "parts": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": 0
+   }
+  },
+  "oublie_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "repousser": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "duree_s",
+    "hauteur_m",
+    "aide_visee_degres"
+   ],
+   "properties": {
+    "duree_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "hauteur_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "aide_visee_degres": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "choc": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "distance_m",
+    "etourdi_s",
+    "recul_voisin_m"
+   ],
+   "properties": {
+    "distance_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "etourdi_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "recul_voisin_m": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "sol": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ecart_max_m",
+    "retour_max_s"
+   ],
+   "properties": {
+    "ecart_max_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "retour_max_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "heros": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "etourdi_max_s",
+    "repit_s",
+    "debout_sous_s"
+   ],
+   "properties": {
+    "etourdi_max_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "repit_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "debout_sous_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "annonces": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "a_la_fois",
+    "parable",
+    "imparable"
+   ],
+   "properties": {
+    "a_la_fois": {
+     "type": "number",
+     "minimum": 0
+    },
+    "parable": {
+     "type": "string"
+    },
+    "imparable": {
+     "type": "string"
+    }
+   }
+  },
+  "signes": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "effets_max",
+    "resiste_rappel_s"
+   ],
+   "properties": {
+    "effets_max": {
+     "type": "number",
+     "minimum": 0
+    },
+    "resiste_rappel_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}

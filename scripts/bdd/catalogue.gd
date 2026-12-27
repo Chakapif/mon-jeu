@@ -67,6 +67,7 @@ const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
@@ -81,6 +82,7 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
+static var _controles: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
@@ -123,6 +125,7 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
+	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
@@ -399,6 +402,11 @@ static func reglages_vagues() -> Dictionary:
 	return _vagues
 
 
+static func reglages_controles() -> Dictionary:
+	_assurer_chargement()
+	return _controles
+
+
 static func lister_objets() -> Array:
 	_assurer_chargement()
 	return _objets.values()
@@ -510,6 +518,9 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
+		# Insensible aux contrôles, et gros coup annoncé au sol (coup_annonce.gd).
+		"resiste": bool(p.get("resiste", p.get("rang", "") == "boss")),
+		"geste_annonce": p.get("geste_annonce", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		"degats": int(p.get("degats", 0)),
