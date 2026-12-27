@@ -6,5 +6,6 @@
 	"vagues": true,
 	"ciblage_tab": true,
 	"mort_animee": true,
-	"eclats_os": true
+	"eclats_os": true,
+	"barre_objets": true
 }
