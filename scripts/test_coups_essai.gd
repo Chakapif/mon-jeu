@@ -437,6 +437,9 @@ func _tester_incantation(case: int, id: String, duree: float) -> void:
 	await _images(images / 3)
 	_combat.tuer()
 	await _images(images + 10)
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	while retour != null and retour.en_cours():
+		await process_frame
 	_verifier(not _combat.incante() and _pv() == pv_max and not barre.visible, "mort : incantation annulée")
 
 	# En vol de combat : la dérive n'annule pas, les touches si.
