@@ -86,7 +86,10 @@ func _lancer() -> void:
 			for difference in differences:
 				for champ in difference:
 					var cle := "%s.%s" % [difference["id"], champ]
-					_verifier(champ == "id" or "%s:%s" % [fichier, cle] in cles, "réglage « %s » : a une fiche" % cle)
+					# Une fiche peut détailler un bloc par ses sous-clés (bloc « boss »).
+					var prefixe := "%s:%s" % [fichier, cle]
+					_verifier(champ == "id" or cles.any(func(c): return c == prefixe or c.begins_with(prefixe + ".")),
+						"réglage « %s » : a une fiche" % cle)
 
 	print("\n-- Rien en trop --")
 	var connus: Dictionary = Fiches._json(Fiches.DONNEES + "systemes.json")
