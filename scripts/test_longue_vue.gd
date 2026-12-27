@@ -101,6 +101,15 @@ func _exemplaires() -> int:
 	return _donnees.inventaire.compter(OBJET) + int(_arme() == OBJET)
 
 
+# Le suivi des quêtes est à gauche, à la même hauteur que les touches.
+func _verifier_place_des_touches(quand: String) -> void:
+	var large: float = _vol._touches.get_minimum_size().x
+	var gauche: float = _vol._touches.get_global_rect().get_center().x - large / 2.0
+	var suivi: Rect2 = _carte.get_node("SuiviQuetes").panneau.get_global_rect()
+	_verifier(gauche > suivi.end.x, "touches %s : à droite du suivi des quêtes (%.0f px de large, de %.0f à %.0f ; suivi jusqu'à %.0f)" % [
+		quand, large, gauche, gauche + large, suivi.end.x])
+
+
 func _placer_le_joueur(ou: Vector3) -> void:
 	_joueur.global_position = ou
 	_joueur.velocity = Vector3.ZERO
@@ -280,6 +289,10 @@ func _tester_en_main() -> void:
 	_verifier(_vol._touches.is_visible_in_tree() and ["Espace", "1 / 2", "V : viser", "Molette", "Alt + 3"].all(
 		func(t): return texte.contains(t)), "ses touches sont à l'écran : %s" % texte.replace("\n", " | "))
 	_verifier(hud.barre_sorts.modulate.a < 1.0, "les sorts sont voilés")
+	_verifier_place_des_touches("au sol")
+	_verifier(Butin.nom(OBJET) == Catalogue.obtenir_objet(OBJET)["nom"], "son nom, sans niveau : « %s »" % Butin.nom(OBJET))
+	_verifier(Butin.force(avant) > 0 and _donnees.meilleure_force("arme") >= Butin.force(avant),
+		"le butin se mesure toujours à l'arme rangée (force %d)" % _donnees.meilleure_force("arme"))
 	_touche(KEY_3, true)
 	_verifier(_arme() == avant and _exemplaires() == 1 and hud.barre_sorts.modulate.a == 1.0
 		and not _vol._touches.is_visible_in_tree(), "Alt + 3 : l'arme d'avant revient")
@@ -321,6 +334,7 @@ func _tester_vol() -> void:
 	var depart := _joueur.global_position
 	_touche(KEY_SPACE)
 	_verifier(_vol.actif(), "Espace : il s'envole")
+	_verifier_place_des_touches("en vol")
 	await _physique(60)
 	_verifier(_joueur.global_position.distance_to(depart) < 0.01, "sans rien toucher, il reste en l'air")
 	Input.action_press("sauter")

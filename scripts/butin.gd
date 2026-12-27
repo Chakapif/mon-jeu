@@ -44,11 +44,11 @@ static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
 
 
 ## Le nom à montrer : "Épée, niveau 25". Sans niveaux sur la carte, "Épée" ; un
-## objet inconnu garde son identifiant.
+## outil n'en a jamais, un objet inconnu garde son identifiant.
 static func nom(cle_objet: String) -> String:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	var niveau := int(objet.get("niveau", 1))
-	if str(objet.get("emplacement", "")) == "" \
+	if str(objet.get("emplacement", "")) == "" or objet["type"] == "outil" \
 			or niveau == 1 and not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return objet.get("nom", cle_objet)
 	return "%s, niveau %d" % [objet["nom"], niveau]
