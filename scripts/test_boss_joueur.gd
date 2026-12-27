@@ -24,7 +24,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Boss et joueur collés ===")
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
-	scene.get_node("EvenementManche").free()
+	scene.find_child("EvenementManche", true, false).free()
 	root.add_child(scene)
 	current_scene = scene
 	await _images(30)

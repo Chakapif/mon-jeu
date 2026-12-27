@@ -53,7 +53,7 @@ static func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin_effet
 	animation.tween_property(boule, "scale", Vector3.ONE, DUREE_EXPLOSION)
 	animation.tween_property(matiere, "albedo_color:a", 0.0, DUREE_EXPLOSION)
 	_eclats(racine, centre, Color(COULEUR_EXPLOSION, 1.0))
-	_poser_effet(racine, centre, chemin_effet, 2.5)
+	_poser_effet(racine, centre, chemin_effet, rayon)  # à la taille de la zone
 
 
 # Nœud posé à l'origine du monde, qui s'efface tout seul.

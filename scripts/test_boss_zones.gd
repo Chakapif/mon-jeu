@@ -32,6 +32,7 @@ func _lancer() -> void:
 	_joueur.set_physics_process(false)
 	_boite(HAUT + Vector3(0.0, -1.0, 0.0), Vector3(160.0, 2.0, 160.0))
 
+	_coup_de_pied()
 	await _souffle()
 	await _charges()
 
@@ -53,6 +54,22 @@ func _remettre(place: Vector3) -> void:
 	await _images(4)
 	_boss.subir_degats(1)
 	_boss._tourner_vers(Vector3.BACK)
+
+
+# La zone dessinée et la zone qui étourdit : le tour du corps, 2 m de plus.
+func _coup_de_pied() -> void:
+	var rayon: float = _boss.reglages["pied"]["rayon"]
+	_boss.global_position = HAUT + Vector3.UP * 0.1
+	_boss.preparer_coup_de_pied()
+	# De -4 à 2,5 m d’axe, plus l’épaisseur et "rayon" à chaque bout.
+	var taille: Vector3 = _boss._zone.mesh.get_aabb().size
+	var long := maxf(taille.x, taille.z)
+	_verifier(absf(long - (6.5 + 2.0 * (2.5 + rayon))) < 0.3, "coup de pied : zone de %.1f m de long" % long)
+	var devant: Vector3 = _boss.avant()
+	_verifier(_boss.dans_le_coup_de_pied(_boss.global_position + devant * (5.0 + rayon - 0.2))
+		and not _boss.dans_le_coup_de_pied(_boss.global_position + devant * (5.0 + rayon + 0.2)),
+		"coup de pied : on n'est touché que dans la zone")
+	_boss._annuler_attaque()
 
 
 # La forme, sans la mort : la même fonction que celle qui tue.
@@ -94,6 +111,11 @@ func _souffle() -> void:
 		+ feu.initial_velocity_max * feu.lifetime * Vector2(feu.direction.x, feu.direction.z).length()
 	_verifier(bout_feu <= bout_zone + 0.1 and bout_feu >= bout_zone - 2.0,
 		"flammes jusqu'à %.1f m, zone jusqu'à %.1f m" % [bout_feu, bout_zone])
+	_verifier(absf(bout_zone - portee) < 0.3 and portee == 22.0, "zone rouge de %.1f m" % bout_zone)
+	var marge_j: float = s["marge_joueur"]
+	_verifier(_boss.dans_le_souffle(_boss.global_position + Vector3(0.0, 0.0, portee - marge_j - 0.1))
+		and not _boss.dans_le_souffle(_boss.global_position + Vector3(0.0, 0.0, portee - marge_j + 0.1)),
+		"la mort s'arrête à %.1f m" % (portee - marge_j))
 	await _images(70)
 	_verifier(not is_instance_valid(zone), "puis la zone disparaît")
 
@@ -134,7 +156,8 @@ func _charges() -> void:
 			await _images(90)
 			if _boss.est_neutre():
 				morts.append(k)
-		_verifier(morts == [0] as Array[int], "charge à %.2f m du corps : morts aux places %s (0 : devant)" % [ecart, morts])
+		var devant_seul: Array[int] = [0]
+		_verifier(morts == devant_seul, "charge à %.2f m du corps : morts aux places %s (0 : devant)" % [ecart, morts])
 
 	for ips: int in [60, 10]:
 		Engine.physics_ticks_per_second = ips
