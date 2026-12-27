@@ -49,6 +49,7 @@ func _remettre(place: Vector3) -> void:
 	_boss.poste = _boss.global_position
 	_boss.reset_physics_interpolation()
 	_joueur.global_position = HAUT + place + Vector3.UP * 0.05
+	_boss.traque = true  # au-delà de 40 m, sinon il abandonne
 	await _images(4)
 	_boss.subir_degats(1)
 	_boss._tourner_vers(Vector3.BACK)
