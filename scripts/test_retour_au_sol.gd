@@ -250,8 +250,7 @@ func _tout() -> void:
 	var personnage = root.get_node("Joueur").personnage
 	personnage.invulnerable = false
 	personnage.modifier_pv(-1000000)
-	for i in 60:
-		await physics_frame
+	await _fin_de_la_mort()
 	personnage.definir_pv(personnage.obtenir_pv_max())
 	_verifier(int(_ev.memoire.etat.get("etape", 0)) == 0, "mort du joueur : tout recommence")
 	await _jusqu_au_combat("après la mort")
@@ -265,3 +264,15 @@ func _tout() -> void:
 	print("%d réussis, %d échecs" % [_reussis, _echecs])
 	DirAccess.remove_absolute(FICHIER)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Après un coup mortel : la remise à neuf a lieu quand l'écran est noir, puis
+# l'image revient (voir retour_au_spawn.gd).
+func _fin_de_la_mort() -> void:
+	var retour := get_first_node_in_group("retour_au_spawn")
+	for i in 900:
+		if retour == null or not retour.en_cours():
+			break
+		await physics_frame
+	for i in 5:
+		await physics_frame

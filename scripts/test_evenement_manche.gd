@@ -297,8 +297,7 @@ func _tout() -> void:
 	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 3), "manche 10 gagnée")
 	_verifier(not vagues.retenue, "gagnée : la manche peut finir")
 	personnage.modifier_pv(-10000)
-	for i in 5:
-		await physics_frame
+	await _fin_de_la_mort()
 	personnage.definir_pv(personnage.obtenir_pv_max())
 	vagues.lancer(1)
 	_verifier(carte.get_node("Iles").visible and _rien(carte), "mort après la victoire : les îles restent")
@@ -315,8 +314,7 @@ func _tout() -> void:
 	carte.get_node("Boss").mort.emit()
 	_au_loin()
 	personnage.modifier_pv(-10000)
-	for i in 5:
-		await physics_frame
+	await _fin_de_la_mort()
 	_verifier(not ev.memoire.etat.has("morts") and int(ev.memoire.etat.get("etape", 0)) <= 1
 		and not carte.get_node("Boss").visible, "mort pendant la 10 : boss et étapes oubliés")
 	personnage.definir_pv(personnage.obtenir_pv_max())
@@ -455,9 +453,20 @@ func _vrais_acteurs() -> void:
 	_immortel = false
 	personnage.invulnerable = false
 	personnage.modifier_pv(-100000)
-	for i in 20:
-		await physics_frame
+	await _fin_de_la_mort()
 	personnage.definir_pv(personnage.obtenir_pv_max())
 	for ligne in ev.journal:
 		print("  journal | ", ligne)
 	await _fermer(carte)
+
+
+# Après un coup mortel : la remise à neuf a lieu quand l'écran est noir, puis
+# l'image revient (voir retour_au_spawn.gd).
+func _fin_de_la_mort() -> void:
+	var retour := get_first_node_in_group("retour_au_spawn")
+	for i in 900:
+		if retour == null or not retour.en_cours():
+			break
+		await physics_frame
+	for i in 5:
+		await physics_frame
