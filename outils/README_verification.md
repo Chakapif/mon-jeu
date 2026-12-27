@@ -60,6 +60,21 @@ Chaque lancement de Godot est limité à 600 s. Sur une machine lente :
 VERIF_DELAI=1200 outils/verifier.sh
 ```
 
+## Où les ennemis se coincent
+
+À relancer après chaque changement de décor (un bâtiment, une gare, une arène).
+Cet outil prend cinq à dix minutes : il n'est pas dans `verifier.sh`.
+
+```
+godot --headless --fixed-fps 60 --path . -s res://outils/balayer_chemins.gd
+```
+
+Il envoie des ennemis vers des points répartis sur toute la carte d'essai, îles
+sorties, et classe les endroits où ils se coincent, du pire au moins grave.
+Options (`--pas`, `--zone`, `--rapport`) : en tête du script. Le résultat
+attendu est « 0 pas arrivés, 0 blocages ». `scripts/test_chemins.gd`, plus
+court, est lancé avec les autres tests.
+
 ## Ajouter un test
 
 Pas besoin de toucher à `verifier.sh`. Il suffit de créer un fichier nommé
