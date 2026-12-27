@@ -76,6 +76,10 @@ func _repartir(point: Vector3) -> void:
 		_a._physics_process(PAS)
 	for arc in _a.arcs:
 		arc.retirer()
+	# Mort à la mesure d'avant : pendant la scène de la mort, rien ne le touche.
+	var retour: Node = _joueur.get_node("RetourAuSpawn")
+	if retour.en_cours():
+		retour.terminer_maintenant()
 	_joueur.get_node("StatsVitales").soigner(100000)
 	_joueur.global_position = point
 	_a._ancienne_position = point
