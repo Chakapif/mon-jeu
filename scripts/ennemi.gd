@@ -425,6 +425,7 @@ func _rentrer(delta: float, du_poste: float) -> void:
 
 func _soigner() -> void:
 	if personnage.obtenir_pv() < pv_max:
+		get_node("/root/Debug").annoncer_soin(personnage, "retour au calme")
 		personnage.definir_pv(pv_max)
 
 
@@ -552,6 +553,7 @@ func _tirer() -> void:
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
 	projectile.masque = Projectile.MASQUE_ENNEMI
 	projectile.tireur = get_rid()
+	projectile.id_tireur = get_node("/root/Debug").id_de(self)
 	projectile.add_to_group("projectiles_ennemis")
 	var monde := get_tree().current_scene if get_tree().current_scene != null else owner
 	if monde == null:

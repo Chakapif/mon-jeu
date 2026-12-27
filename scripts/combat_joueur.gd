@@ -251,6 +251,7 @@ func bloque_le_coup() -> bool:
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("blocage", point)
+	get_node("/root/Debug").noter_parade()
 	return true
 
 
@@ -401,6 +402,7 @@ func interrompre() -> void:
 ## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
 ## le bouclier n'y peut rien.
 func tuer(imparable := false) -> void:
+	get_node("/root/Debug").noter_coup_recu(stats.pv_courants)
 	if _en_mort() or not imparable and bloque_le_coup():
 		return
 	stats.blesser(stats.pv_courants)
@@ -604,6 +606,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
+	get_node("/root/Debug").noter_coup_recu(montant)
 	if _en_mort() or montant > 0 and bloque_le_coup():
 		return
 	if montant > 0:

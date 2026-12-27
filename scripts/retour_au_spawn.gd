@@ -125,6 +125,7 @@ func _perdre_a_la_mort() -> void:
 		get_node("/root/Joueur").perdre_l_equipement()
 	if niveaux:
 		_personnage.perdre_les_niveaux()
+	get_node("/root/Debug").annoncer_soin(_personnage, "retour après la mort")
 	_personnage.restaurer_tout()
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
@@ -144,6 +145,7 @@ func _reapparaitre() -> void:
 	_corps.global_position = _point_de_depart()
 	_corps.velocity = Vector3.ZERO
 	_corps.reset_physics_interpolation()  # saut, pas glissade
+	get_node("/root/Debug").annoncer_soin(_personnage, "retour après la mort")
 	_personnage.restaurer_tout()
 
 
