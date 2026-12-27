@@ -205,6 +205,10 @@ func _reprise() -> bool:
 
 ## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
 func _tout_oublier() -> void:
+	# La carte a pu être quittée pendant la scène de la mort.
+	if not is_inside_tree():
+		memoire.acquis = {}
+		return
 	var source := get_tree().get_first_node_in_group("vagues")
 	var numero := manche_imposee
 	if numero == 0:
@@ -741,7 +745,8 @@ func _sur_pv(pv: int, _pv_max: int) -> void:
 
 func _recommencer_la_manche() -> void:
 	memoire.oublier_la_manche(memoire.manche)
-	_commencer()
+	if is_inside_tree():
+		_commencer()
 
 
 func _chemin_memoire() -> String:
