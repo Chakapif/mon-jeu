@@ -22,10 +22,12 @@ static func duree(reglee: float) -> float:
 	return INF if reglee <= 0.0 else reglee
 
 
-## L'argent d'un boss va droit dans la bourse, avec un message.
+## L'argent d'un boss ([param noeud] : son corps) va droit dans la bourse, avec un message.
 static func recompenser(noeud: Node, nom: String, argent: Array, tirage: RandomNumberGenerator) -> void:
 	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
 	noeud.get_node("/root/Joueur").inventaire.gagner_pieces(montant)
+	noeud.get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
+		Butin.texte_monnaie(montant), noeud.get_node("/root/Debug").id_et_lieu(noeud)])
 	var messages := noeud.get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [nom, Butin.texte_monnaie(montant)],
