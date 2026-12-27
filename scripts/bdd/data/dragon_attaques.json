@@ -11,6 +11,8 @@
 		"hauteur_mortelle_m": 8.0,
 		"descente_s": 1.3,
 		"au_sol_s": 2.5,
+		"_flaque": "Flammes laissées au décollage, qui blessent delai_mortel_s après.",
+		"flaque": { "rayon_m": 6.0, "duree_s": 8.0, "delai_mortel_s": 1.0 },
 		"remontee_s": 2.0,
 		"secousse_m": 0.35,
 		"secousse_portee_m": 45.0

@@ -59,6 +59,7 @@ var suspendu := false
 var zone_centre := Vector3.ZERO
 ## Les arcs de feu, réutilisés. Jamais plus de deux allumés.
 var arcs: Array[Arc] = []
+var flaques: Array[Arc] = []   # le feu que laissent les piqués : on le traverse
 ## Les arcs posés pendant la chasse en cours (0 : le prochain est le plus large).
 var rang := 0
 
@@ -104,6 +105,10 @@ func _ready() -> void:
 		var arc := Arc.new()
 		add_child(arc)
 		arcs.append(arc)
+	for i in 2:
+		var flaque := Arc.new()
+		add_child(flaque)
+		flaques.append(flaque)
 	attente = reglages["delai_depart_s"]
 	_joueur.collision_mask |= Calques.FEU
 	_ancienne_position = _joueur.global_position
@@ -166,6 +171,7 @@ func _physics_process(delta: float) -> void:
 				_dragon.battre()
 				_pose = _dragon.corps().global_transform
 				_entrer(Phase.REMONTEE)
+				_allumer_la_flaque()
 		Phase.REMONTEE:
 			var part := _temps / float(reglages["pique"]["remontee_s"])
 			_dragon.imposer(_pose, 1.0 - smoothstep(0.0, 1.0, part))
@@ -408,7 +414,7 @@ func _fin_de_chasse() -> void:
 ## Tout le feu s'éteint en même temps (mort du dragon, scène).
 func eteindre_tout() -> void:
 	annuler()
-	for arc in arcs:
+	for arc in arcs + flaques:
 		arc.eteindre(_horloge, 1.5)
 
 
@@ -689,7 +695,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 		for ancien in arcs:
 			if ancien != arc and not ancien.libre() and ancien.entier < arc.entier:
 				ancien.eteindre(arc.entier + float(fiche["extinction_apres_s"]))
-	for arc in arcs:
+	for arc in arcs + flaques:
 		arc.avancer(_horloge)
 	if _joueur.get_node("StatsVitales").pv_courants <= 0:
 		return
@@ -707,6 +713,58 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
 			_tuer()
 			return
+	var pique: Dictionary = reglages["pique"]
+	for flaque in flaques:
+		if flaque.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
+				pique["flaque"]["delai_mortel_s"], fiche["hauteur_feu_m"]):
+			_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
+			_tuer()
+			return
+
+
+# Un disque de feu aux bords irréguliers là où il s'était posé : un ruban en
+# rond, du centre au bord. Jamais sur la montée, la seule issue.
+func _allumer_la_flaque() -> void:
+	var flaque: Arc = null
+	for f in flaques:
+		if f.libre():
+			flaque = f
+			break
+	if flaque == null:
+		flaque = flaques[0]
+	var fiche: Dictionary = reglages["pique"]["flaque"]
+	var en_hauteur := _iles_sous(zone_centre) != null
+	var points := PackedVector3Array()
+	var bords := PackedVector3Array()
+	var heures := PackedFloat32Array()
+	var fumee := PackedByteArray()
+	var coupures := {}
+	var coupe := false
+	const NOMBRE := 18
+	for i in NOMBRE + 1:
+		var angle := TAU * i / NOMBRE
+		var rayon: float = float(fiche["rayon_m"]) * (0.92 + 0.08 * sin(angle * 5.0 + zone_centre.x))
+		var dehors := Vector3.FORWARD.rotated(Vector3.UP, angle)
+		var point := zone_centre + dehors * rayon / 2.0
+		var bord := zone_centre + dehors * rayon
+		point.y = _sol_du_feu(point.x, point.z, zone_centre.y, en_hauteur)
+		bord.y = _sol_du_feu(bord.x, bord.z, zone_centre.y, en_hauteur)
+		if is_nan(point.y) or not _peut_bruler(point) or _sur_la_montee(point, 0.0, en_hauteur):
+			coupe = true
+			continue
+		if coupe and not points.is_empty():
+			coupures[points.size()] = true
+		coupe = false
+		points.append(point)
+		bords.append(Vector3(zone_centre.x, point.y, zone_centre.z))
+		bords.append(Vector3(bord.x, point.y if is_nan(bord.y) else bord.y, bord.z))
+		heures.append(_horloge)
+		fumee.append(0)
+	if points.is_empty():
+		return
+	flaque.poser(points, bords, heures, coupures, fumee)
+	flaque.eteindre(_horloge + float(fiche["duree_s"]))
+	flaque.avancer(_horloge)
 
 
 func murs_allumes() -> int:
