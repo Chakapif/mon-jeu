@@ -151,8 +151,8 @@ func obtenir_sorts() -> Array[Dictionary]:
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
 				"id": id_sort,
-				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
-				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
+				"nom": lancee["nom"] if change else sort.nom, "cout_mana": lancee.get("cout_mana", sort.cout_mana),
+				"temps_recharge": lancee.get("delai_recharge", sort.delai_recharge), "temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
 			})
@@ -165,7 +165,8 @@ func deplacer_sort(case: int, id_sort: String) -> bool:
 
 # Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
 func _detail_du_sort(id: String) -> String:
-	var capacite := Catalogue.obtenir_capacite(id)
+	var capacite := Catalogue.au_rythme_de_l_arme(Catalogue.obtenir_capacite(id),
+		_joueur.personnage.equipement.obtenir("arme"))
 	var lignes: Array = []
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]):
@@ -178,6 +179,7 @@ func _effets(objet: Dictionary) -> Array:
 	var lignes: Array = []
 	if int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
+	lignes.append_array(_rythme(objet))
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
 	if int(objet.get("pv_max", 0)) > 0:
@@ -190,6 +192,18 @@ func _effets(objet: Dictionary) -> Array:
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
 	return lignes
+
+# Ce qui distingue une dague, une épée et une hache.
+func _rythme(objet: Dictionary) -> Array:
+	if not Catalogue.systeme_actif("rythme_des_armes") or objet.get("emplacement", "") != "arme":
+		return []
+	var lignes: Array = []
+	if objet["rythme"] != 1.0:
+		lignes.append("Coups rapides, plus faibles" if objet["rythme"] < 1.0 else "Coups lents, plus forts")
+	if objet["balayage"] > 0.0:
+		lignes.append("Balayage : %d %% aux autres ennemis" % roundi(objet["balayage"] * 100.0))
+	return lignes
+
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.
 func _part_du_maximum(objet: Dictionary, champ: String) -> String:

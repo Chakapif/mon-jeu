@@ -4,8 +4,9 @@ extends Node
 ## =============================================================================
 ## Posé par combat_joueur.gd quand le système "auto_attaque_joueur" est allumé.
 ## Attaque engagée, cible à portée d'épée et devant : un coup toutes les
-## "auto_attaque_intervalle_s" secondes, sans touche ni mana. Il ne bloque aucune
-## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
+## "auto_attaque_intervalle_s" secondes (× le rythme de l'arme), sans touche ni
+## mana. Il ne bloque aucune capacité ; dû pendant le geste de l'une d'elles, il
+## part juste après.
 ## Avec un arc ou une arbalète, c'est le tir simple : une flèche à la portée de
 ## l'arme (celle des tirs), de "auto_attaque_degats_distance", toutes les
 ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
@@ -79,14 +80,24 @@ func _physics_process(delta: float) -> void:
 		return
 	_cible = _combat._cible_du_clic()
 	var tir := _tir()
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else Catalogue.reglage(
-		"auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s")
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else (_coup()["delai_recharge"]
+		if tir.is_empty() else Catalogue.reglage("auto_attaque_intervalle_distance_s"))
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
+
+
+# Le coup simple de l'arme de mêlée en main, à son rythme.
+func _coup() -> Dictionary:
+	var melee := Catalogue.obtenir_capacite(PORTEE_DE)
+	return Catalogue.au_rythme_de_l_arme({"id": "auto_attaque", "effet": "frappe",
+		"degats": int(Catalogue.reglage("auto_attaque_degats")),
+		"delai_recharge": Catalogue.reglage("auto_attaque_intervalle_s"),
+		"portee": melee["portee"], "hauteur_max": melee.get("hauteur_max", _combat.HAUTEUR_MELEE)},
+		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
 
 
 # Ce que tire l'arme à distance en main ; vide avec une arme de mêlée.
@@ -147,12 +158,13 @@ func _porter() -> void:
 		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
-	var degats: int = get_node("/root/Joueur").personnage.degats_de(
-		int(Catalogue.reglage("auto_attaque_degats")), _combat.bonus_degats)
+	var coup := _coup()
+	var degats: int = get_node("/root/Joueur").personnage.degats_de(coup["degats"], _combat.bonus_degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	_cible.subir_degats(degats)
-	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])
+	Projectile.journaliser(get_tree(), "auto_attaque", _cible,
+		[[_cible, degats, ecart]] + _combat.balayer(_cible, coup, degats))
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
 		regeneration.signaler_combat()

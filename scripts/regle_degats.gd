@@ -71,15 +71,16 @@ static func en_zone(attaque: Dictionary) -> bool:
 
 
 ## Toutes les attaques du joueur, sous la forme de capacites.json : ses capacités,
-## et l'arme qui frappe seule, à l'épée et à l'arc.
-static func attaques() -> Array:
+## et l'arme qui frappe seule, au contact et à l'arc. Celles de contact au rythme de
+## [param arme] (une clé d'objet).
+static func attaques(arme := "") -> Array:
 	var toutes := Catalogue.lister_capacites().filter(func(c): return c.has("degats"))
 	if Catalogue.systeme_actif("auto_attaque_joueur"):
-		for auto in [["Coup automatique (épée)", "frappe", ""], ["Tir automatique (arc)", "projectile", "_distance"]]:
+		for auto in [["Coup automatique (contact)", "frappe", ""], ["Tir automatique (arc)", "projectile", "_distance"]]:
 			toutes.append({"id": "auto_attaque" + auto[2], "nom": auto[0], "effet": auto[1], "automatique": true,
 				"degats": int(Catalogue.reglage("auto_attaque_degats" + auto[2])),
 				"delai_recharge": Catalogue.reglage("auto_attaque_intervalle%s_s" % auto[2]), "cout_mana": 0})
-	return toutes
+	return toutes.map(func(a): return Catalogue.au_rythme_de_l_arme(a, arme))
 
 
 ## Vrai si la base de l'attaque suit la règle, à la marge près.
@@ -125,7 +126,7 @@ static func _commande(arguments: PackedStringArray) -> String:
 		niveau_de_degats = facteur_du_niveau(niveau)
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
-	for attaque in attaques():
+	for attaque in attaques(heros.equipement.obtenir("arme")):
 		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme))
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
 			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),

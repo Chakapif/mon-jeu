@@ -30,6 +30,7 @@
 	"curseur": false,
 	"donjon_ouvert": false,
 	"regle_degats": false,
+	"rythme_des_armes": false,
 	"vie_en_secondes": false,
 	"tour_ouverte": false
 }

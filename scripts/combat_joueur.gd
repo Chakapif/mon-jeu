@@ -216,7 +216,7 @@ func lancer(id: String) -> bool:
 		mana_insuffisant.emit(capacite)
 		return false
 	_viser(capacite, designee)
-	_jouer(capacite.get("animation", ""))
+	_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
 	_partir(capacite, id)
 	return true
 
@@ -500,7 +500,28 @@ func _frapper(cible: Node3D) -> void:
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	cible.subir_degats(degats)
-	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]])
+	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible,
+		[[cible, degats, ecart]] + balayer(cible, _en_cours, degats))
+
+
+## L'arme touche aussi les autres ennemis à portée, devant le héros et sans mur entre
+## eux : la part « balayage » du coup donné à [param cible]. Renvoie les touchés, pour
+## le journal.
+func balayer(cible: Node3D, coup: Dictionary, degats: int) -> Array:
+	var part := roundi(degats * float(coup.get("balayage", 0.0)))
+	if part <= 0:
+		return []
+	var touches: Array = []
+	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if ennemi == cible or not _attaquable(ennemi) or not _en_vue(ennemi) \
+				or not _a_portee(ennemi, coup["portee"], coup.get("hauteur_max", HAUTEUR_MELEE)):
+			continue
+		var vers := ennemi.global_position - _joueur.global_position
+		if Vector2(vers.x, vers.z).dot(Vector2(_devant().x, _devant().z)) >= 0.0:
+			touches.append([ennemi, part, vers.length()])
+	for touche in touches:
+		touche[0].subir_degats(part)
+	return touches
 
 
 func _tirer() -> void:
@@ -715,27 +736,32 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary, automatique := false) -> 
 	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee + 0.01) and _en_vue(ennemi)
 
 
+# Une créature neutre ne s'attaque pas toute seule : il faut la désigner.
+func _attaquable(ennemi: Node3D) -> bool:
+	if ennemi.has_method("est_neutre") and ennemi.est_neutre() \
+			or ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
+		return false
+	return ennemi.est_vivant() and not Coulisses.y_est(ennemi)
+
+
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
-		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
-			continue
-		if ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
-			continue
-		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite, true):
+		if _attaquable(ennemi) and _peut_viser(ennemi, capacite, true):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
 
 
-# [param duree] : le geste est étiré ou pressé pour durer ce temps (0 : tel quel).
-func _jouer(clip: String, duree := 0.0) -> void:
+# [param duree] : le geste est étiré ou pressé pour durer ce temps (0 : à l'allure
+# [param allure], 1 : tel quel).
+func _jouer(clip: String, duree := 0.0, allure := 1.0) -> void:
 	var nom := "combat/" + clip
 	if _lecteur == null or not _lecteur.has_animation(nom):
 		return
 	_lecteur.stop()
-	var allure := 1.0 if duree <= 0.0 else _lecteur.get_animation(nom).length / duree
+	if duree > 0.0:
+		allure = _lecteur.get_animation(nom).length / duree
 	_lecteur.play(nom, -1, allure)
 	geste_joue.emit(clip, duree)
 
