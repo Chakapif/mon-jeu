@@ -12,7 +12,7 @@ const Talents := preload("res://scripts/talents.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN := "user://test_arbre_talents.json"
 const DEPART := ["coup_puissant", "blocage", "dash", "", "boule_de_feu", ""]
-const TENUES := {"guerrier": "cuirasse", "elfe": "cape_elfe", "magicien": "robe_magicien"}
+const TENUES := {"guerrier": "cuirasse", "elfe": "cape_elfe", "mage": "robe_magicien"}
 ## Les noms lus par le code hors des capacités (talents.gd, valeur()).
 const NOMS_GENERAUX := ["vie_max", "mana_max", "vitesse", "degats_recus", "frappe_auto.degats",
 	"frappe_auto.intervalle", "tir_auto.degats", "tir_auto.portee", "tir_auto.intervalle"]
@@ -57,10 +57,10 @@ func _lancer() -> void:
 	await _tester_coups()
 	_tester_boss()
 	await _tester_sauvegarde()
-	await _tester_mort()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--plan="):
 			await _dessiner_le_plan(argument.trim_prefix("--plan="))
+	await _tester_mort()
 	_scene.free()
 
 	print("=== %d échec(s) ===" % _echecs)
@@ -196,8 +196,14 @@ func _tester_places() -> void:
 		for nom: String in bas:
 			if fenetre.intersects(bas[nom].get_global_rect()):
 				soucis.append("la fenêtre couvre : %s" % nom)
-		for autour: Control in [_scene.find_child("ZoneMinimap", true, false),
-				_scene.find_child("PanneauEssais", true, false).get_child(0), _scene.find_child("CadreCible", true, false).get_child(0)]:
+		# Le bouton des essais est rangé sous la minimap, ou en haut au milieu.
+		var voisins: Array = _scene.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
+			return b.is_visible_in_tree() and b.get_viewport() == root and not _hud.is_ancestor_of(b))
+		if voisins.is_empty():
+			soucis.append("aucun bouton autour")
+		voisins.append_array([_scene.find_child("ZoneMinimap", true, false),
+			_scene.find_child("CadreCible", true, false).get_child(0)])
+		for autour: Control in voisins:
 			if fenetre.intersects(autour.get_global_rect()):
 				soucis.append("la fenêtre touche %s %s" % [autour.name, autour.get_global_rect()])
 		for enfant: Control in _hud.panneau_talents.find_children("*", "Control", true, false):
@@ -300,7 +306,7 @@ func _tester_tenues() -> void:
 	print("-- La tenue choisit la branche --")
 	_perso.gagner_niveaux(29)
 	_fournir()
-	_verifier(["guerrier", "elfe", "magicien"].all(func(b): return not _talents.est_eveillee(b))
+	_verifier(["guerrier", "elfe", "mage"].all(func(b): return not _talents.est_eveillee(b))
 		and _talents.est_eveillee("tous"), "sans tenue, seul le tronc est actif")
 	await _clic(_centre(_case("foudre")))
 	_verifier(_talents.rang("foudre") == 0 and _message() == "Il faut porter : Robe de magicien",
@@ -413,7 +419,7 @@ func _tester_effets() -> void:
 	_talents.vider()
 
 	_joueur.equiper("torse", "robe_magicien")
-	_remplir("magicien")
+	_remplir("mage")
 	var feu := Catalogue.obtenir_capacite("boule_de_feu")
 	var brasier: Dictionary = _joueur.capacite("boule_de_feu")
 	_verifier(brasier["rayon_explosion"] == feu["rayon_explosion"] + 2.0 and brasier["degats_explosion"] == roundi(feu["degats_explosion"] * 1.4)
@@ -504,7 +510,7 @@ func _tester_boss() -> void:
 	var cethiel := VieSelonNiveau.vie_pour(_corps, 120.0)
 	var dragon := VieSelonNiveau.vie_dragon(_corps)
 	_remplir("tous")
-	_remplir("magicien")
+	_remplir("mage")
 	_verifier(VieSelonNiveau.vie_pour(_corps, 120.0) == cethiel and VieSelonNiveau.vie_dragon(_corps) == dragon,
 		"arbre vide ou plein : Cethiel %d PV, dragon %d PV" % [cethiel, dragon])
 	_joueur.reinitialiser()
@@ -583,6 +589,7 @@ func _tester_mort() -> void:
 # Place, texte et couleurs de tout ce qui est montré : de quoi dessiner la
 # fenêtre sans carte graphique.
 func _dessiner_le_plan(chemin: String) -> void:
+	root.size = Vector2i(1280, 720)
 	_perso.gagner_niveaux(23)
 	_fournir()
 	_joueur.equiper("torse", "robe_magicien")
@@ -595,6 +602,7 @@ func _dessiner_le_plan(chemin: String) -> void:
 	_joueur.equiper("torse", "robe_magicien")
 	_hud._fermer_tous_les_panneaux()
 	await _touche(KEY_N)
+	_verifier(_hud.panneau_talents.visible, "la fenêtre est ouverte pour le plan")
 	var elements: Array = []
 	for c: Control in _hud.get_node("Racine").find_children("*", "Control", true, false):
 		if not c.is_visible_in_tree():

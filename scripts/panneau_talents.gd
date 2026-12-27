@@ -146,7 +146,7 @@ func _mode_d_emploi() -> Label:
 		paliers.append(str(int(palier)))
 	var texte := Label.new()
 	texte.text = "Clic gauche : mettre un point.\nClic droit : le reprendre.\n" \
-		+ "La tenue portée au torse choisit la branche ; les autres gardent leurs points.\n" \
+		+ "La tenue portée au torse choisit la branche. Les autres gardent leurs points.\n" \
 		+ "Les rangées s'ouvrent à %s points dans la branche." % ", ".join(paliers)
 	texte.add_theme_font_size_override("font_size", 12)
 	texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
