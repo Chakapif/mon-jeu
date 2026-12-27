@@ -833,6 +833,14 @@ static func _charger_capacites() -> Dictionary:
 static func _charger_quetes() -> Dictionary:
 	var dict := {}
 	for q in _lire_json(CHEMIN_QUETES):
+		var recompense := {
+			"niveaux": int(q.recompense.get("niveaux", 0)),
+			"experience": int(q.recompense.get("experience", 0)),
+		}
+		# Un objet à choisir au moment de rendre (facultatif) :
+		# {"phrase", "rarete", "objets"}.
+		if q.recompense.has("choix"):
+			recompense["choix"] = q.recompense.choix
 		dict[q.id] = {
 			"id": q.id,
 			"titre": q.titre,
@@ -845,10 +853,7 @@ static func _charger_quetes() -> Dictionary:
 				"quantite": int(q.objectif.quantite),
 				"libelle": q.objectif.libelle,
 			},
-			"recompense": {
-				"niveaux": int(q.recompense.get("niveaux", 0)),
-				"experience": int(q.recompense.get("experience", 0)),
-			},
+			"recompense": recompense,
 			"textes": q.textes,
 		}
 	return dict

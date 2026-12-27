@@ -86,6 +86,12 @@ Une quête est une **entrée de données** dans `scripts/bdd/data/quetes.json` :
 les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
 quête de plus du même genre ne demande aucune ligne de code.
 
+`recompense` peut avoir un bloc `choix` : `phrase` (dite par le donneur),
+`rarete` et `objets` (identifiants). « Rendre la quête » montre alors ces objets,
+et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
+qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
+choix et la place dans le sac, puis donne tout d'un coup.
+
 - Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
   (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
   comptent. L'avancement est dans les quêtes déjà sauvegardées.

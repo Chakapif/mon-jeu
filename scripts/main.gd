@@ -46,6 +46,11 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
+	if has_node("Dialogue"):
+		$Dialogue.objet_recu.connect(func(cle: String) -> void:
+			var objet := Catalogue.obtenir_objet(cle)
+			var rarete := Catalogue.obtenir_rarete(objet["rarete"])
+			butin.message("Reçu : %s (%s)" % [objet["nom"], rarete["nom"]], Color(rarete["couleur"])))
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)

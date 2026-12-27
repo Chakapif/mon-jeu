@@ -21,6 +21,7 @@ func _lancer() -> void:
 	print("=== Tests des quêtes ===")
 	_tester_donnees()
 	_tester_textes_d_essai()
+	_tester_objet_au_choix()
 	_tester_repetable()
 	_tester_reputation()
 	_tester_deroule()
@@ -74,6 +75,42 @@ func _tester_textes_d_essai() -> void:
 	Catalogue.choisir_reglages("")
 	_verifier(Catalogue.obtenir_quete(QUETE) == commune and not "ouest" in commune["description"],
 		"carte de jeu : la quête du game designer ne change pas")
+
+
+## Sur la carte d'essai, on choisit un objet légendaire en rendant la quête.
+func _tester_objet_au_choix() -> void:
+	_verifier(GestionnaireQuetes.new().objets_au_choix(QUETE).is_empty(), "carte de jeu : pas d'objet au choix")
+	Catalogue.choisir_reglages("essai")
+	var joueur := Joueur.new()
+	var quetes: GestionnaireQuetes = joueur.quetes
+	var personnage: Personnage = joueur.personnage
+	var sac: Inventaire = joueur.inventaire
+	var cles := quetes.objets_au_choix(QUETE)
+	_verifier(cles.size() == 10 and cles.all(func(cle: String) -> bool:
+		var objet := Catalogue.obtenir_objet(cle)
+		return objet.get("rarete", "") == "legendaire" and objet.get("emplacement", "") != ""),
+		"carte d'essai : %d objets légendaires, tous équipables" % cles.size())
+	quetes.accepter(QUETE)
+	_verifier(not quetes.rendre(QUETE, personnage, sac, "epee:legendaire"), "pas avant les 10 squelettes")
+	_tuer(quetes, 10)
+	var refuses := func(choisi: String) -> bool:
+		return not quetes.rendre(QUETE, personnage, sac, choisi) \
+			and quetes.situation(QUETE) == "a_rendre" and personnage.obtenir_niveau() == 1
+	_verifier(refuses.call("") and refuses.call("epee") and refuses.call("potion_vie:legendaire"),
+		"sans choix, ou hors de la liste : rien n'est donné ni perdu")
+	_verifier(not quetes.rendre(QUETE, personnage) and quetes.situation(QUETE) == "a_rendre", "sans sac : refusé")
+	sac.ajouter("dague", 24)
+	_verifier(refuses.call("ecu:legendaire") and not sac.possede("ecu:legendaire"), "sac plein : la quête attend")
+	sac.retirer("dague")
+	personnage.modifier_pv(-100000)
+	_verifier(refuses.call("ecu:legendaire"), "mort : la quête attend")
+	personnage.restaurer_tout()
+	_verifier(quetes.rendre(QUETE, personnage, sac, "ecu:legendaire") and personnage.obtenir_niveau() == 2
+		and sac.compter("ecu:legendaire") == 1, "rendue : 1 niveau et l'objet choisi")
+	_verifier(not quetes.rendre(QUETE, personnage, sac, "ecu:legendaire")
+		and sac.compter("ecu:legendaire") == 1, "rendre deux fois : un seul objet")
+	joueur.free()
+	Catalogue.choisir_reglages("")
 
 
 ## La quête du jeu se répète : trois cycles, avec une sauvegarde au milieu du
