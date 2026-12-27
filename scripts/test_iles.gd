@@ -101,7 +101,7 @@ func _aller(cible: Vector3, plancher: float) -> bool:
 		var ecart := Vector3(cible.x - _joueur.global_position.x, 0, cible.z - _joueur.global_position.z)
 		if ecart.length() < 0.6:
 			return true
-		_pivot.rotation.y = atan2(-ecart.x, -ecart.z)
+		_joueur.cap = atan2(ecart.x, ecart.z)
 		await physics_frame
 		if _joueur.global_position.y < plancher - 1.5:
 			return false
@@ -159,7 +159,7 @@ func _peut_repartir(depart: Vector3) -> bool:
 	var ok := false
 	for k in 4:
 		_joueur.global_position = pose
-		_pivot.rotation.y = k * PI / 2.0
+		_joueur.cap = k * PI / 2.0
 		for i in 45:
 			await physics_frame
 		if Vector2(_joueur.global_position.x - pose.x, _joueur.global_position.z - pose.z).length() > 2.0:
@@ -211,7 +211,7 @@ func _tester_pique() -> void:
 			await physics_frame
 		var depart := _joueur.global_position
 		var ecart: Vector3 = d[1] - depart
-		_pivot.rotation.y = atan2(-ecart.x, -ecart.z)
+		_joueur.cap = atan2(ecart.x, ecart.z)
 		Input.action_press("avancer")
 		var sorti := false
 		for image in 300:  # 5 secondes

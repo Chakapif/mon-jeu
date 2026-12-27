@@ -4,7 +4,7 @@
 	"description": "Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané.",
 	"ou": "Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.",
 	"lieu": [57, 0.5, -104],
-	"comment": "Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin ; en vol, la caméra dirige.",
+	"comment": "Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin ; en vol, les touches de déplacement ou le clic droit dirigent.",
 	"reglages": [
 		{"nom": "Hauteur à partir de laquelle un squelette renonce (m)", "fichier": "scripts/bdd/data/reglages.json", "cle": "hauteur_abandon"}
 	],
