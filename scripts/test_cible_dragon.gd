@@ -44,6 +44,49 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# Un rocher entre le tir et le dragon : posé, le sort s'y arrête ; en vol, non.
+func _decor() -> void:
+	var cible: CharacterBody3D = _dragon.cible
+	var chemin: Node = _dragon.get_parent()
+	var combat_dragon: Node = get_first_node_in_group("dragon_combat")
+	var figes: Array[Node] = [cible, _dragon, chemin, combat_dragon]
+	for n in figes:
+		n.set_process(false)
+		n.set_physics_process(false)
+	cible.touchable = true
+	cible.plancher = 0
+	var depart := Vector3(0.0, 300.0, 0.0)  # en plein ciel : rien d'autre autour
+	cible.global_position = depart + Vector3(0.0, 0.0, -20.0)
+	var rocher := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(30.0, 30.0, 1.0)
+	forme.shape = boite
+	rocher.add_child(forme)
+	rocher.collision_layer = Calques.DECOR
+	_scene.add_child(rocher)
+	rocher.global_position = depart + Vector3(0.0, 0.0, -10.0)
+	for pose in [true, false]:
+		_dragon.reprendre_vie()
+		cible.au_sol = pose
+		var avant: int = cible.personnage.obtenir_pv()
+		var tir := Projectile.new()
+		tir.cible = cible
+		tir.vitesse = 30.0
+		tir.portee = 40.0
+		tir.degats = 10
+		_scene.add_child(tir)
+		tir.global_position = depart + Vector3.UP
+		await _attendre(1.5)
+		_verifier((cible.personnage.obtenir_pv() == avant) == pose,
+				"posé derrière un rocher : le sort est arrêté" if pose
+				else "en vol derrière un rocher : le sort passe")
+	rocher.queue_free()
+	for n in figes:
+		n.set_process(true)
+		n.set_physics_process(true)
+
+
 # La cible tient pendant un piqué entier : vol, descente, sol, décollage.
 func _cycle() -> void:
 	_ciblage.choisir(_dragon.cible)
@@ -133,6 +176,7 @@ func _sorts() -> void:
 	_verifier(tirs > 0 and touches >= tirs * 0.9,
 			"tirs sur le dragon en vol : %d touchés sur %d (jusqu'à %.0f m de haut, portée %.0f m)"
 			% [touches, tirs, hauteur, portee])
+	await _decor()
 	# Au palier, le coup ne baisse plus la vie.
 	cible.personnage.definir_pv(cible.plancher)
 	cible.subir_degats(100)

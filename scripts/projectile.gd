@@ -100,10 +100,10 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-# Toujours ciblable (dragon de la carte d'essai) : le sort le suit jusqu'au bout,
+# Dragon toujours ciblable en vol (carte d'essai) : le sort le suit jusqu'au bout,
 # à travers le décor. La vue a été vérifiée au lancement, et il a bougé depuis.
 func _masque_en_vol() -> int:
-	if is_instance_valid(cible) and cible.get("toujours_ciblable") == true:
+	if is_instance_valid(cible) and cible.has_method("suivi_en_vol") and cible.suivi_en_vol():
 		return masque & ~Calques.OBSTACLES
 	return masque
 
