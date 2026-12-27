@@ -10,6 +10,7 @@ extends StaticBody3D
 
 const Calques := preload("res://scripts/calques.gd")
 const FenetreCoffre := preload("res://scripts/fenetre_coffre.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 
 ## Degrés. Jamais tout à fait fermé : l'or qui se voit le distingue des coffres
 ## de butin.
@@ -18,6 +19,7 @@ const COUVERCLE_OUVERT := -105.0
 const DUREE_COUVERCLE := 0.25
 
 var fenetre: FenetreCoffre
+var _f_a_servi := false
 
 @onready var _invite: Label3D = $Invite
 @onready var _couvercle: Node3D = $Modele.find_child("chest_gold_lid", true, false)
@@ -50,13 +52,20 @@ func _process(_delta: float) -> void:
 		fenetre.fermer()
 
 
-func _unhandled_input(evenement: InputEvent) -> void:
+func _shortcut_input(evenement: InputEvent) -> void:
 	if not evenement.is_action_pressed("fouiller"):
 		return
+	_f_a_servi = fenetre.est_ouverte() or a_portee()
 	if fenetre.est_ouverte():
 		fenetre.fermer()
 	elif a_portee():
 		fenetre.ouvrir()
+
+
+func _unhandled_key_input(evenement: InputEvent) -> void:
+	if _f_a_servi and evenement.is_action_pressed("fouiller"):
+		_f_a_servi = false
+		ToucheFouiller.absorber(self)
 
 
 ## Même portée que les coffres de butin. Faux pour un joueur mort.
