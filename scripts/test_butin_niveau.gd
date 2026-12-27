@@ -105,7 +105,7 @@ func _tester_toujours_mieux() -> void:
 	rng.seed = 12
 	var joueur := Joueur.new()
 	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "")
-	var meilleurs := {}
+	var eus := {}  # ce qu'il a déjà, par sorte
 	var fautes := []
 	var trop_haut := []
 	var plus_haut := 0
@@ -115,14 +115,19 @@ func _tester_toujours_mieux() -> void:
 		var rarete := Butin.tirer_rarete(rng)
 		var cle := Butin.creer_objet(joueur, objet["id"], rarete)
 		var ou: String = objet["emplacement"]
-		if Butin.force(cle) <= int(meilleurs.get(ou, 0)) or Catalogue.obtenir_objet(cle)["rarete"] != rarete:
+		# Deux anneaux se portent : le nouveau doit battre le deuxième.
+		var places := Equipement.emplacements_pour(ou).size()
+		var forces: Array = eus.get_or_add(ou, [])
+		var a_battre: int = forces[-places] if forces.size() >= places else 0
+		if Butin.force(cle) <= a_battre or Catalogue.obtenir_objet(cle)["rarete"] != rarete:
 			fautes.append(cle)
 		var niveau := int(Butin.objet_possede(cle).get("niveau", 1))
 		plus_haut = maxi(plus_haut, niveau)
 		if niveau > joueur.personnage.obtenir_niveau() \
-				and Butin.force(Butin.cle(objet["id"], rarete, niveau - 1)) > int(meilleurs.get(ou, 0)):
+				and Butin.force(Butin.cle(objet["id"], rarete, niveau - 1)) > a_battre:
 			trop_haut.append(cle)
-		meilleurs[ou] = Butin.force(cle)
+		forces.append(Butin.force(cle))
+		forces.sort()
 		joueur.inventaire.ajouter(cle)
 		if i % 3 == 0:
 			joueur.equiper(ou, cle)
@@ -167,8 +172,8 @@ func _tester_armure() -> void:
 	var reductions := []
 	for niveau in [1, 20, 60]:
 		p.definir_niveau(niveau)
-		for objet in [["bouclier", "ecu"], ["casque", "casque"], ["torse", "cuirasse"]]:
-			p.equipement.equiper_objet(objet[0], Butin.cle(objet[1], "rare", niveau))
+		for objet in Catalogue.filtrer_objets(func(o): return o["armure"] > 0):
+			p.equipement.equiper_objet(objet["emplacement"], Butin.cle(objet["id"], "rare", niveau))
 		reductions.append(p.reduction_armure())
 	_verifier(reductions.all(func(r): return absf(r - reductions[0]) < 0.02) and reductions[0] > 0.5,
 		"armure rare de son niveau, aux niveaux 1, 20 et 60 : %s" % [reductions])
@@ -199,7 +204,7 @@ func _tester_sauvegarde() -> void:
 	var relu := Joueur.new()
 	_verifier(sauvegarde.charger(relu)["reussite"] and relu.vers_dictionnaire() == joueur.vers_dictionnaire(),
 		"objets avec et sans niveau : sac, équipement, barre et rachat relus à l'identique")
-	_verifier(Catalogue.obtenir_objet(relu.personnage.equipement.obtenir("bouclier"))["armure"] == 7
+	_verifier(Catalogue.obtenir_objet(relu.personnage.equipement.obtenir("bouclier"))["armure"] == 38
 		and relu.meilleure_force("casque") == Butin.force("casque:commun:113"), "un objet d'avant vaut un niveau 1")
 	for fichier in [sauvegarde.chemin, sauvegarde.chemin + ".precedent"]:
 		DirAccess.remove_absolute(fichier)
@@ -357,10 +362,12 @@ func _tester_en_jeu() -> void:
 		p.equipement.equiper_objet(objet[0], objet[1])
 	hud._ouvrir_panneau(hud.panneau_profil)
 	await _images(3)
-	var ligne: Label = hud.liste_equipement_profil.get_child(0).get_child(1)
-	_verifier(ligne.text == "Arme : Arbalète, niveau 113\nLégendaire — Dégâts +366", "profil : « %s »" % ligne.text.replace("\n", " / "))
+	var ligne: Node = hud.panneau_equipement.find_child("arme", true, false)
+	_verifier(ligne.get_child(1).text == "Arbalète, niveau 113"
+		and ligne.get_child(0).tooltip_text.begins_with("Arme : Arbalète, niveau 113\nLégendaire\nDégâts +366"),
+		"profil : « %s »" % ligne.get_child(0).tooltip_text.replace("\n", " / "))
 	var cadre: Rect2 = hud.panneau_profil.get_global_rect()
-	_verifier(hud.liste_equipement_profil.get_children().all(func(l): return cadre.encloses(l.get_child(1).get_global_rect())),
+	_verifier(hud.panneau_equipement.find_children("*", "Label", true, false).all(func(l): return cadre.encloses(l.get_global_rect())),
 		"profil : tout tient dans le cadre")
 	var boutique: CanvasLayer = current_scene.get_node("Boutique")
 	var gaspard: Node3D = current_scene.get_node("Pnjs/Gaspard")
@@ -378,7 +385,10 @@ func _tester_en_jeu() -> void:
 		"marchand : la même potion bleue")
 	boutique.fermer()
 
-	# Une vraie mort : la liste de rachat perd l'équipement.
+	# Une vraie mort qui ne coûte que cela : la liste de rachat perd l'équipement.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
+	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 	p.definir_pv(0)
 	var retour: Node = get_first_node_in_group("retour_au_spawn")
 	await _images(5)

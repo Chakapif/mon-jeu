@@ -48,6 +48,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	vitesse_voulue = Vector3.ZERO
 	if etat == Etat.MORT or not actif:
 		return
 	if _joueur == null or not is_instance_valid(_joueur):
@@ -73,6 +74,7 @@ func _physics_process(delta: float) -> void:
 	elif distance > maxf(voulue, float(reglage["portee_m"]) * 0.7):
 		allure = vitesse
 	velocity = vers.normalized() * allure
+	vitesse_voulue = velocity
 	if allure != 0.0:
 		move_and_slide()
 		_jouer(anim_poursuite)
@@ -220,7 +222,7 @@ func _preparer_l_impact(delta: float) -> void:
 	coup_donne.emit()
 	if atteint:
 		var combat := _joueur.get_node("CombatJoueur")
-		var maximum: int = get_node("/root/Joueur").personnage.obtenir_pv_max()
+		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		combat.recevoir_degats(roundi(maximum * float(reglage["degats_part"])))
 
 

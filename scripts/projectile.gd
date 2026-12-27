@@ -119,6 +119,8 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touche_ennemi.emit()
 	if acharnement > 0.0 and touche.has_method("provoquer"):
 		touche.provoquer(acharnement)
+	if sort != "":
+		get_node("/root/Debug").annoncer_coup(sort)
 	Explosion.blesser(touche, degats)
 	Controles.appliquer(touche, fiche, direction, degats)
 	var touches: Array = []
@@ -141,9 +143,9 @@ static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> 
 		return
 	var liste := PackedStringArray()
 	for t in touches:
-		liste.append("%s %d à %.1f m" % [t[0].name, t[1], t[2]])
+		liste.append("%s %d à %.1f m" % [debug.id_de(t[0]), t[1], t[2]])
 	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
-		vise.name if is_instance_valid(vise) else "aucune",
+		debug.id_de(vise) if is_instance_valid(vise) else "aucune",
 		", ".join(liste) if not liste.is_empty() else "personne"])
 
 

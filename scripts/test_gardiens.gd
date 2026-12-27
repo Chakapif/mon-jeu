@@ -281,6 +281,7 @@ func _ouvrir(chemin: String) -> void:
 	change_scene_to_file(chemin)
 	while current_scene == null or current_scene.scene_file_path != chemin:
 		await process_frame
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	await _images(5)
 
 

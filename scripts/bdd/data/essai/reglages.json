@@ -4,6 +4,7 @@
 	"obstacles_visibles": 1.0,
 	"degagement_escalier": 25.0,
 	"vitesse_joueur": 10.0,
+	"releve_deplacements_s": 0.5,
 	"vent_vol": 1.0,
 	"auto_attaque_degats": 33,
 	"mana_barre_pleine_s": 20.0,
