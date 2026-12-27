@@ -51,7 +51,7 @@ barre). Pour
 ajouter « guerrier » ou « mage », ajouter une entrée : aucun code à changer.
 
 La seule classe aujourd'hui est **`mj`** (maître du jeu). C'est une classe de
-mise au point pour le développeur, pas un équilibrage : 100 PV, 1000 de mana,
+mise au point pour le développeur, pas un équilibrage : 100 PV, 1000 de mana (3000 sur la carte d'essai),
 six capacités et six cases.
 
 ## Niveaux et expérience
@@ -107,6 +107,11 @@ Nœud `Regeneration` de `scenes/player.tscn`. Après **5 secondes** sans
 attaquer ni subir de dégâts, PV et mana remontent de **5 par seconde**. Toute
 baisse des PV ou de la mana relance l'attente (dash compris, puisqu'il coûte de
 la mana). Une attaque gratuite doit appeler `signaler_combat()`.
+
+Les vitesses sont dans `data/reglages.json`. Sur la carte d'essai, la mana est
+une part de la barre : pleine en **20 s** hors combat et en **100 s** pendant le
+combat (`mana_barre_pleine_s`, `mana_barre_pleine_en_combat_s`). Quand la mana
+d'une classe change, la partie enregistrée suit, barre pleine.
 
 ## Mort et retour (`retour_au_spawn.gd`)
 

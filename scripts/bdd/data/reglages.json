@@ -1,4 +1,9 @@
 {
 	"_": "Réglages divers du monde. Ici : la carte de jeu. essai/reglages.json ne liste que ce qui diffère.",
-	"hauteur_abandon": 0.0
+	"hauteur_abandon": 0.0,
+	"vie_par_seconde": 5.0,
+	"mana_par_seconde": 5.0,
+	"mana_par_seconde_en_combat": 0.0,
+	"mana_barre_pleine_s": 0.0,
+	"mana_barre_pleine_en_combat_s": 0.0
 }
