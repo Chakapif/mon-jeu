@@ -1,0 +1,25 @@
+{
+	"id": "entraide",
+	"nom": "Ennemis qui s'entraident",
+	"description": "Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, même s'ils ne voyaient pas le joueur.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Tirer de loin sur un squelette d'un groupe : ses voisins ont un « ! » rouge et accourent.",
+	"reglages": [
+		{
+			"nom": "Il appelle jusqu'à (m, 0 = jamais)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "alerte_rayon_m"
+		},
+		{
+			"nom": "Différence de hauteur au plus (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "alerte_hauteur_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Mettre la valeur dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.",
+	"noeud": "",
+	"systeme": ""
+}

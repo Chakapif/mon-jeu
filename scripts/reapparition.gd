@@ -3,7 +3,8 @@ extends Node
 ## reapparition.gd — Fait revenir un ennemi mort
 ## =============================================================================
 ## Créé par ennemi.gd à la mort, quand "reapparition" (pnjs.json) est positif :
-##   1. après "duree_cadavre" secondes, le corps disparaît ;
+##   1. après "duree_cadavre" secondes, le corps disparaît (INF : seulement une
+##      fois fouillé, et le retour attend) ;
 ##   2. après "reapparition" secondes, un NOUVEL ennemi revient au poste de
 ##      départ, sous le même nom, en pleine forme et au repos ;
 ##   3. si le joueur est à moins de 10 m du poste, on attend qu'il s'éloigne.
@@ -36,7 +37,8 @@ static func prevoir(ennemi: Node, poste: Transform3D) -> void:
 	moi._nom = ennemi.name
 	moi._poste = poste
 	moi._attente_retour = ennemi.reapparition
-	moi._attente_cadavre = minf(ennemi.duree_cadavre, ennemi.reapparition)
+	moi._attente_cadavre = ennemi.duree_cadavre if is_inf(ennemi.duree_cadavre) \
+			else minf(ennemi.duree_cadavre, ennemi.reapparition)
 	ennemi.butin_pris.connect(func() -> void:
 		moi._attente_cadavre = minf(moi._attente_cadavre, ennemi.duree_cadavre))
 	# Rangé hors du dossier des ennemis, qui ne doit contenir qu'eux.

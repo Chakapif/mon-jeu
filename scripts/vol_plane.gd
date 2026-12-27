@@ -55,6 +55,8 @@ const DUREE_BLOCAGE := 0.6
 const DEPLACEMENT_MINIMAL := 0.5
 ## Descente sans fin (joueur coincé sous quelque chose) : il retombe.
 const DUREE_MAXIMALE_DESCENTE := 90.0
+## Du centre du joueur à ce que son corps peut toucher, avec un peu de marge.
+const LARGEUR_CORPS := 0.6
 ## Devant un obstacle pendant l'aide, secondes passées à monter.
 const DUREE_CONTOURNEMENT := 0.5
 
@@ -385,19 +387,30 @@ func _piloter_la_descente(delta: float) -> void:
 
 
 # Ce qu'il y a sous [param point] : sa hauteur « y » (l'eau comprise), et
-# « terre » : vrai si ce n'est ni de l'eau ni une île.
+# « terre » : vrai si ce n'est ni de l'eau ni une île. Juste à côté du bord d'une
+# île, c'est encore l'île : le corps s'y poserait.
 func _surface_sous(point: Vector3, depuis := point.y) -> Dictionary:
+	var surface := _surface_au_point(point, depuis)
+	if surface["terre"]:
+		for cote in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+			var voisine := _surface_au_point(point + cote * LARGEUR_CORPS, depuis)
+			if voisine["ile"]:
+				return voisine
+	return surface
+
+
+func _surface_au_point(point: Vector3, depuis: float) -> Dictionary:
 	var haut := Vector3(point.x, depuis + 0.5, point.z)
 	var trouve := get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 300.0, 1,
 			[_joueur.get_rid()]))
 	var eau := _niveau_de_l_eau()
 	if trouve.is_empty() or trouve.position.y <= eau + 0.2:
-		return {"y": eau, "terre": false}
+		return {"y": eau, "terre": false, "ile": false}
 	var ile := false
 	for noeud in get_tree().get_nodes_in_group("iles_volantes"):
 		ile = ile or noeud.is_ancestor_of(trouve.collider)
-	return {"y": trouve.position.y, "terre": not ile}
+	return {"y": trouve.position.y, "terre": not ile, "ile": ile}
 
 
 # La terre ferme et dégagée la plus proche du joueur, par cercles de plus en
