@@ -421,6 +421,8 @@ func _tester_dragon_intouchable() -> void:
 	_verifier(_combat._ennemi_le_plus_proche(capacite) == dragon,
 		"dragon touchable : la visée automatique le prend")
 	await _tab()
+	if Catalogue.systeme_actif("cible_libre"):
+		await _tab()  # il passe après les ennemis au sol
 	_verifier(_ciblage.cible_actuelle() == dragon, "dragon touchable : Tab le prend")
 
 
