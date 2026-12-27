@@ -2,7 +2,8 @@ extends Node
 ## =============================================================================
 ## retour_au_spawn.gd — À 0 point de vie, le joueur revient au point de départ
 ## =============================================================================
-## Points de vie et mana repartent au maximum, rien n'est perdu.
+## Points de vie et mana repartent au maximum, aucun écran. Rien n'est perdu,
+## sauf les niveaux si la carte le demande (système "niveaux_perdus_a_la_mort").
 ## Si la partie doit être perdue à la mort (sauvegarde.gd), c'est l'écran de fin
 ## (ecran_fin.gd) à la place.
 ##
@@ -25,6 +26,7 @@ const EcranFin := preload("res://scripts/ecran_fin.gd")
 const GROUPE := &"retour_au_spawn"
 const BIBLIOTHEQUE := "mort_joueur"
 const CHUTE := "Death_A"
+const REPOS := "kaykit/Idle_A"
 
 enum Phase { VIVANT, AU_SOL, ASSOMBRIT, ECLAIRCIT }
 
@@ -81,6 +83,16 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 		_reapparaitre.call_deferred()
 	elif _phase == Phase.VIVANT and not has_node("EcranFin"):
 		_tomber()
+	# Après le retour : la remise au niveau 1 attend le noir, ou la fin de l'image.
+	if Catalogue.systeme_actif("niveaux_perdus_a_la_mort"):
+		quand_sombre(self, _perdre_les_niveaux, true)
+
+
+func _perdre_les_niveaux() -> void:
+	if has_node("EcranFin"):  # la partie entière est perdue
+		return
+	_personnage.perdre_les_niveaux()
+	_personnage.restaurer_tout()
 
 
 func _reapparaitre() -> void:
@@ -150,7 +162,10 @@ func _revenir() -> void:
 	_temps = 0.0
 	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if lecteur != null:
-		lecteur.stop(true)
+		# Debout avant que l'image revienne.
+		if lecteur.has_animation(REPOS):
+			lecteur.play(REPOS, 0.0)
+			lecteur.advance(0.0)
 		_corps.reprendre_animation()
 	_reapparaitre()
 	if get_tree().paused:  # partie perdue : l'écran de fin prend la place

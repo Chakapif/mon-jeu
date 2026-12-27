@@ -15,6 +15,7 @@ var _ciblage: Node
 var _commences := 0
 var _termines := 0
 var _echecs := 0
+var _carte := "res://scenes/main.tscn"
 
 
 func _initialize() -> void:
@@ -25,12 +26,17 @@ func _lancer() -> void:
 	print("=== Tests du vol de combat ===")
 	await _tester_duree_et_pilotage()
 	await _tester_attaques()
+	_carte = "res://scenes/essai.tscn"  # Tab n'est allumé que là
 	await _tester_dragon_au_decollage()
+	_carte = "res://scenes/main.tscn"
 	await _tester_ile()
 	await _tester_eau()
 	await _tester_mort_et_changement_de_carte()
 	await _tester_tremplin_ordinaire()
-	await _tester_point_de_chute()
+	_carte = "res://scenes/essai.tscn"  # le lac et les îles
+	await _tester_descente()
+	_carte = "res://scenes/main.tscn"
+	await _tester_retour_vers_le_boss()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -39,7 +45,7 @@ func _charger() -> void:
 	if _scene != null:
 		_scene.free()
 	root.get_node("Joueur").personnage.restaurer_tout()
-	_scene = load("res://scenes/main.tscn").instantiate()
+	_scene = load(_carte).instantiate()
 	root.add_child(_scene)
 	_scene.get_node("BulleEnnemis").set_physics_process(false)
 	_joueur = _scene.get_node("Player")
@@ -109,24 +115,26 @@ func _tester_duree_et_pilotage() -> void:
 		"compte à rebours : « %s »" % _vol._compte.text)
 	_verifier(_scene.get_node("Hud/Racine/BarreSorts").modulate.a == 1.0, "les cases sont actives")
 	_verifier(not _combat.lancer("dash"), "pas de dash en vol")
-	for essai in [["sauter", "y", 1.0], ["descendre", "y", -1.0], ["avancer", "z", -1.0],
-			["pas_droite", "x", 1.0]]:
+	var face: Vector3 = _joueur.devant()
+	for essai in [["sauter", Vector3.UP], ["descendre", Vector3.DOWN], ["avancer", face],
+			["pas_droite", face.cross(Vector3.UP)]]:
 		var avant := _joueur.global_position
 		Input.action_press(essai[0])
 		await _attendre_images(30)
 		Input.action_release(essai[0])
 		images += 31
-		var ecart: float = (_joueur.global_position - avant)[essai[1]]
-		_verifier(ecart * essai[2] > 2.0, "« %s » : %.1f m en %s" % [essai[0], ecart, essai[1]])
+		var ecart: float = (_joueur.global_position - avant).dot(essai[1])
+		_verifier(ecart > 2.0, "« %s » : %.1f m" % [essai[0], ecart])
 	while _vol.en_vol_de_combat() and images < 900:
 		await physics_frame
 		images += 1
 	_verifier(absi(images - 600) <= 3 and _termines == 1, "durée : %d images pour 600" % images)
-	_verifier(_vol.etat == _vol.Etat.PLANE and not _vol._compte.visible, "puis le vol plané")
-	_verifier(not _combat.lancer("lancer_poignards")
-		and _scene.get_node("Hud/Racine/BarreSorts").modulate.a < 0.5, "en plané : plus d'attaque")
+	_verifier(_vol.etat == _vol.Etat.RETOUR and not _vol._compte.visible, "puis la descente")
+	_verifier(_scene.get_node("Hud/Racine/BarreSorts").modulate.a == 1.0
+		and _combat.lancer("lancer_poignards"), "en descente : les attaques restent")
+	_verifier(not _combat.lancer("dash"), "pas de dash en descente")
 	await _attendre(1.0)
-	_verifier(is_equal_approx(_joueur.velocity.y, -4.0), "on redescend doucement")
+	_verifier(is_equal_approx(_joueur.velocity.y, -7.0), "chute régulière")
 	await _jusqu_a(func(): return not _vol.actif(), 30.0)
 	_verifier(_joueur.get_node("CameraPivot").pitch_max_deg == 20.0, "caméra remise")
 
@@ -204,10 +212,13 @@ func _tester_eau() -> void:
 	_vol.decoller({"vitesse_montee": 0.0}, true)
 	await _jusqu_a(func(): return _vol.en_vol_de_combat(), 3.0)
 	Input.action_press("descendre")
-	await _jusqu_a(func(): return not _vol.actif(), 8.0)
+	await _jusqu_a(func(): return _vol.etat == _vol.Etat.RETOUR, 8.0)
 	Input.action_release("descendre")
-	_verifier(not _vol.actif() and _termines == 1 and _joueur.global_position.y <= niveau + 0.01,
-		"l'eau finit le vol de combat (%.2f)" % _joueur.global_position.y)
+	_verifier(_termines == 1, "toucher l'eau finit le vol de combat")
+	await _jusqu_a(func(): return not _vol.actif(), 40.0)
+	await _attendre(0.3)
+	_verifier(_joueur.is_on_floor() and _joueur.global_position.y > niveau + 0.2,
+		"et la descente ramène à terre (%.2f)" % _joueur.global_position.y)
 
 
 func _tester_mort_et_changement_de_carte() -> void:
@@ -239,52 +250,89 @@ func _tester_tremplin_ordinaire() -> void:
 	_verifier(_termines == 1, "réglage propre à un tremplin : 3 secondes")
 
 
-## Fin du vol de combat avec un point de chute : on se pose près du « boss ».
-func _tester_point_de_chute() -> void:
-	var arrivees: Array = []
-	for touche in ["", "pas_droite"]:
-		await _decoller()
-		var boss := Node3D.new()
-		boss.position = Vector3(30.0, 0.0, -20.0)
-		var rayon := PhysicsRayQueryParameters3D.create(boss.position + Vector3.UP * 60.0,
-			boss.position + Vector3.DOWN * 30.0, 1)
-		boss.position = _scene.get_world_3d().direct_space_state.intersect_ray(rayon).position
-		_scene.add_child(boss)
-		_vol.definir_point_de_chute(boss)
-		var prevu = _vol.point_de_chute()
-		_verifier(prevu != null and absf(Vector2(prevu.x - boss.position.x,
-			prevu.z - boss.position.z).length() - 15.0) < 3.5, "un sol est trouvé à 15 m : %s" % [prevu])
-		if prevu == null:
-			return
-		await _jusqu_a(func(): return _vol.etat == _vol.Etat.RETOUR, 12.0)
-		_verifier(_vol.etat == _vol.Etat.RETOUR and _termines == 1
-			and not _combat.lancer("lancer_poignards"), "10 s passées : retour, plus d'attaque")
-		if touche != "":
-			Input.action_press(touche)
-		var poses: Array = []
-		_vol.atterrissage.connect(func(p: Vector3): poses.append(p))
-		var saut := 0.0
-		var avant := _joueur.global_position
-		var images := 0
-		while _vol.actif() and images < 3600:
-			await physics_frame
-			saut = maxf(saut, _joueur.global_position.distance_to(avant))
-			avant = _joueur.global_position
-			images += 1
-		if touche != "":
-			Input.action_release(touche)
-		await _attendre(0.5)
-		var pos := _joueur.global_position
+## La descente pilotée, depuis le haut du vol : quatre directions opposées, puis
+## au-dessus du lac et au-dessus des îles.
+func _tester_descente() -> void:
+	var lac := Vector3(100.0, 0.0, -105.0)
+	var arrivees: Array[Vector3] = []
+	for touche in ["avancer", "reculer", "pas_gauche", "pas_droite"]:
+		var depart := Vector3(30.0, 58.0, -30.0)
+		var pos := await _descendre_depuis(depart, touche, "vers « %s »" % touche)
 		arrivees.append(pos)
-		var loin := Vector2(pos.x - boss.position.x, pos.z - boss.position.z).length()
-		_verifier(not _vol.actif() and _joueur.is_on_floor() and loin > 9.0 and loin < 22.0
-			and not _vol._dans_l_eau(),
-			"posé au sec à %.1f m du boss après %.1f s" % [loin, images / 60.0])
-		_verifier(poses.size() == 1 and poses[0].distance_to(pos) < 1.0, "signal d'atterrissage, une fois")
-		_verifier(saut < 0.6, "aucun saut de position (%.2f m au plus par image)" % saut)
-		_verifier(_joueur.get_node("StatsVitales").pv_courants > 0, "sans dégât")
-	_verifier(arrivees[0].distance_to(arrivees[1]) > 1.0,
-		"une touche tenue déplace l'arrivée (%.1f m)" % arrivees[0].distance_to(arrivees[1]))
+		var loin := Vector2(pos.x - depart.x, pos.z - depart.z).length()
+		_verifier(loin > 30.0, "« %s » : %.1f m choisis par le joueur" % [touche, loin])
+	for paire in [[0, 1], [2, 3]]:
+		var ecart: float = arrivees[paire[0]].distance_to(arrivees[paire[1]])
+		_verifier(ecart > 60.0, "deux directions opposées : arrivées à %.1f m l'une de l'autre" % ecart)
+	await _descendre_depuis(lac + Vector3.UP * 58.0, "", "au-dessus du lac, sans toucher")
+	await _descendre_depuis(lac + Vector3.UP * 4.0, "", "au ras du lac")
+	# Sur la carte d'essai, les îles sont enterrées jusqu'à leur apparition : on
+	# les pose à leur place pour descendre dessus.
+	for i in [0, 3]:
+		await _descendre_depuis(Vector3.ZERO, "", "au-dessus de l'île %d" % i, null, 0.0, i)
+
+
+## Avec un point de chute : sans toucher, on revient près du « boss » ; une
+## touche tenue l'emporte ; relâchée, le retour reprend.
+func _tester_retour_vers_le_boss() -> void:
+	var boss := Vector3(30.0, 0.0, -20.0)
+	var depart := Vector3(30.0, 58.0, 40.0)
+	for essai in [["", 0.0, "sans toucher"], ["avancer", 0.0, "« avancer » tenu"],
+			["reculer", 0.0, "« reculer » tenu"], ["avancer", 2.0, "lâché après 2 s"]]:
+		var pos := await _descendre_depuis(depart, essai[0], essai[2], boss, essai[1])
+		var loin := Vector2(pos.x - boss.x, pos.z - boss.z).length()
+		if essai[0] == "" or essai[1] > 0.0:
+			_verifier(loin > 9.0 and loin < 22.0, "%s : revenu à %.1f m du boss" % [essai[2], loin])
+		else:
+			_verifier(loin > 22.0, "%s : le joueur décide, à %.1f m du boss" % [essai[2], loin])
+
+
+# [param boss] : point de chute, ou null. [param lacher] : secondes après
+# lesquelles la touche est relâchée (0 : tenue jusqu'au sol).
+func _descendre_depuis(depart: Vector3, touche: String, quoi: String, boss = null,
+		lacher := 0.0, ile := -1) -> Vector3:
+	await _charger()
+	if ile >= 0:
+		for presente in get_nodes_in_group("iles_volantes"):
+			presente.remove_from_group("iles_volantes")
+			presente.queue_free()
+		var iles: Node3D = load("res://scenes/essais/iles_volantes.tscn").instantiate()
+		_scene.add_child(iles)
+		await _attendre(1.0)
+		depart = iles.to_global(iles.centre(ile)) + Vector3.UP * 30.0
+	if boss != null:
+		var rayon := PhysicsRayQueryParameters3D.create(boss + Vector3.UP * 60.0,
+			boss + Vector3.DOWN * 30.0, 1)
+		_vol.definir_point_de_chute(_scene.get_world_3d().direct_space_state.intersect_ray(rayon).position)
+	var poses: Array = []
+	_joueur.global_position = depart
+	_vol.decoller({"vitesse_montee": 0.0, "hauteur_saut": 0.1, "duree_combat": 0.1}, true)
+	_vol.atterrissage.connect(func(p: Vector3): poses.append(p))
+	await _jusqu_a(func(): return _vol.etat == _vol.Etat.RETOUR, 3.0)
+	if touche != "":
+		Input.action_press(touche)
+	var saut := 0.0
+	var mouille := false
+	var avant := _joueur.global_position
+	var images := 0
+	while _vol.actif() and images < 3600:
+		await physics_frame
+		saut = maxf(saut, _joueur.global_position.distance_to(avant))
+		avant = _joueur.global_position
+		mouille = mouille or _vol._dans_l_eau() and images > 60
+		images += 1
+		if lacher > 0.0 and images == roundi(lacher * 60.0):
+			Input.action_release(touche)
+	if touche != "":
+		Input.action_release(touche)
+	await _attendre(0.5)
+	var pos := _joueur.global_position
+	var sous: Dictionary = _vol._surface_sous(pos)
+	_verifier(not _vol.actif() and _joueur.is_on_floor() and sous["terre"] and not mouille,
+		"%s : posé à terre en %s après %.1f s" % [quoi, pos, images / 60.0])
+	_verifier(poses.size() == 1, "%s : atterrissage émis une fois (%d)" % [quoi, poses.size()])
+	_verifier(saut < 0.6, "%s : aucun saut de position (%.2f m par image au plus)" % [quoi, saut])
+	return pos
 
 
 func _jusqu_a(condition: Callable, duree: float) -> bool:

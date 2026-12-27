@@ -9,11 +9,14 @@ extends Node
 ## combat_joueur.gd lit cible_actuelle() au lancer d'une capacité.
 ##
 ## La cible est perdue si elle meurt, au clic droit bref dans le vide, avec
-## "pause" (Échap) quand aucun panneau n'est ouvert, ou trop loin.
+## "pause" (Échap) quand aucun panneau n'est ouvert, ou trop loin. Avec le
+## système "cible_libre", la distance ne la fait jamais perdre, et Tab va à
+## "ciblage_tab_libre_m" (réglage de la carte).
 ## Tab (action "cible_suivante") passe d'un ennemi à l'autre, Maj+Tab revient en
 ## arrière : ceux qui sont à l'écran, à portée et sans décor devant, les
 ## attaquants d'abord, puis du plus proche au plus lointain. Un ennemi du groupe
-## "neutres" ne se prend qu'au clic droit.
+## "neutres", ou qui est_neutre(), ne se prend qu'au clic droit, et un ennemi
+## hors d'atteinte (dragon en vol) non plus.
 ## Réglages : scripts/bdd/data/ciblage.json. Tab ne marche que si le système
 ## "ciblage_tab" est actif (data/systemes.json) ; le clic droit, partout.
 
@@ -116,11 +119,17 @@ func _candidats() -> Array:
 	var buste := Vector3(0.0, 1.0, 0.0)
 	var liste := get_tree().get_nodes_in_group("ennemis").filter(func(e):
 		return e.est_vivant() and not e.is_in_group("neutres") and not Coulisses.y_est(e) \
+			and not (e.has_method("est_neutre") and e.est_neutre()) \
+			and not (e.has_method("hors_d_atteinte") and e.hors_d_atteinte()) \
 			and _joueur.global_position.distance_to(e.global_position) <= portee \
 			and camera.is_position_in_frustum(e.global_position + buste) \
 			and Explosion.voit(_joueur.get_parent(), _joueur.global_position + buste,
 				e.global_position + buste, e))
 	liste.sort_custom(func(a, b):
+		# Le dragon volant passe après les ennemis au sol.
+		if Catalogue.systeme_actif("cible_libre") \
+				and a.is_in_group("dragons_volants") != b.is_in_group("dragons_volants"):
+			return b.is_in_group("dragons_volants")
 		if _attaque(a) != _attaque(b):
 			return _attaque(a)
 		return _joueur.global_position.distance_squared_to(a.global_position) \
@@ -131,20 +140,37 @@ func _candidats() -> Array:
 # En vol de combat on vise plus loin (vol.json).
 func _vol_de_combat() -> Node:
 	var vol := _joueur.get_node_or_null("VolPlane")
-	return vol if vol != null and vol.en_vol_de_combat() else null
+	return vol if vol != null and vol.attaques_permises() else null
 
 
 func _portee_tab() -> float:
 	var vol := _vol_de_combat()
+	if Catalogue.systeme_actif("cible_libre"):
+		var libre := Catalogue.reglage("ciblage_tab_libre_m")
+		return libre if vol == null else maxf(libre, vol.reglages["portee_ciblage_combat"])
 	if vol != null:
 		return vol.reglages["portee_ciblage_combat"]
 	# Avec les armes à distance, Tab va aussi loin qu'elles.
-	return reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+	return maxf(reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"],
+		_portee_des_sorts() + reglages["marge_tab"])
 
 
 func _portee_de_perte() -> float:
 	var vol := _vol_de_combat()
-	return reglages["distance_perte"] if vol == null else vol.reglages["portee_ciblage_combat"]
+	if vol != null:
+		return vol.reglages["portee_ciblage_combat"]
+	# Toujours au-delà des sorts : trop loin, un tir est refusé, pas envoyé droit.
+	return maxf(reglages["distance_perte"], _portee_des_sorts() + reglages["marge_perte"])
+
+
+# La plus longue portée des sorts à distance de la barre.
+func _portee_des_sorts() -> float:
+	var portee := 0.0
+	for id in get_node("/root/Joueur").personnage.sorts.obtenir_barre():
+		var capacite := Catalogue.obtenir_capacite(id)
+		if capacite.get("effet", "") in ["projectile", "eclair"]:
+			portee = maxf(portee, capacite.get("portee", 0.0))
+	return portee
 
 
 # Au décollage d'un vol de combat, le dragon le plus proche à portée devient la cible.
@@ -204,6 +230,7 @@ func ennemi_sous(point: Vector2) -> Node3D:
 		return null
 	var meilleur: Node3D = null
 	var ecart_meilleur: float = reglages["rayon_clic_pixels"]
+	var recul_meilleur := INF  # distance à la caméra du meilleur
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		var pieds: Vector3 = ennemi.global_position + Vector3(0.0, 0.2, 0.0)
 		var hauteur = ennemi.get("hauteur_visee")
@@ -224,10 +251,16 @@ func ennemi_sous(point: Vector2) -> Node3D:
 		if epaisseur != null and epaisseur > 0.0:
 			ecart = maxf(ecart - camera.unproject_position(pieds).distance_to(
 				camera.unproject_position(pieds + camera.global_basis.x * epaisseur)), 0.0)
-		if ecart <= ecart_meilleur and Explosion.voit(_joueur.get_parent(),
-				camera.global_position, tete, ennemi):
+		# À un pixel près, le plus proche l'emporte : le grand corps d'un dragon
+		# lointain ne vole pas le clic à un ennemi devant lui.
+		var recul := camera.global_position.distance_to(tete)
+		var mieux := ecart < ecart_meilleur - 1.0 \
+				or ecart <= ecart_meilleur + 1.0 and recul < recul_meilleur
+		if ecart <= reglages["rayon_clic_pixels"] and mieux and Explosion.voit(
+				_joueur.get_parent(), camera.global_position, tete, ennemi):
 			meilleur = ennemi
 			ecart_meilleur = ecart
+			recul_meilleur = recul
 	return meilleur
 
 
@@ -235,8 +268,9 @@ func _process(delta: float) -> void:
 	_depuis_tab += delta
 	if typeof(_cible) == TYPE_NIL:
 		return
-	if cible_actuelle() == null or _joueur.global_position.distance_to(
-			_cible.global_position) > _portee_de_perte():
+	if cible_actuelle() == null or not _cible.is_inside_tree() \
+			or not Catalogue.systeme_actif("cible_libre") and _joueur.global_position.distance_to(
+				_cible.global_position) > _portee_de_perte():
 		perdre()
 		return
 	_suivre()
