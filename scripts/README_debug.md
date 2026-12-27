@@ -219,7 +219,7 @@ ces appels ne font rien.
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, position, d'où il vient), coincé, dégagé, mort (position, ce qui l'a tué) |
-| `[butin]` | ramassé (sur qui, où), reçu, coupé (bois), bu, équipé, retiré, perdu |
+| `[butin]` | ramassé (sur qui, où), reçu, coupé (bois), bu, équipé, retiré, jeté, rangé dans le coffre personnel, repris, perdu |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |

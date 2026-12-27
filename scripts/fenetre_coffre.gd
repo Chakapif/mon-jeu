@@ -31,6 +31,7 @@ var bouton_fermer: Button
 
 var _donnees: FournisseurJoueur
 var _relecture_prevue := false
+var _vu := {}  # le contenu du coffre au dernier changement, pour le fichier de partie
 
 @onready var _coffre: Inventaire = get_node("/root/Sauvegarde").coffre
 @onready var _sac: Inventaire = get_node("/root/Joueur").inventaire
@@ -53,6 +54,7 @@ func ouvrir() -> void:
 	if est_ouverte():
 		return
 	_fermer_les_autres()
+	_vu = _coffre.vers_dictionnaire()
 	add_to_group(GROUPE)
 	message.text = ""
 	panneau.visible = true
@@ -99,9 +101,22 @@ func _input(evenement: InputEvent) -> void:
 # Un déplacement change le sac et le coffre : une seule relecture.
 func _sur_changement() -> void:
 	message.text = ""
+	if est_ouverte():
+		_noter_les_passages()
 	if est_ouverte() and not _relecture_prevue:
 		_relecture_prevue = true
 		_rafraichir.call_deferred()
+
+
+# Fichier de partie : ce qui est entré dans le coffre ou en est sorti, clic droit,
+# glissement et échange compris.
+func _noter_les_passages() -> void:
+	var contenu := _coffre.vers_dictionnaire()
+	for cle: String in contenu.merged(_vu):
+		var ecart: int = contenu.get(cle, 0) - _vu.get(cle, 0)
+		if ecart != 0:
+			get_node("/root/Debug").noter_objet("rangé" if ecart > 0 else "repris", cle, absi(ecart), "coffre personnel")
+	_vu = contenu
 
 
 func _rafraichir() -> void:

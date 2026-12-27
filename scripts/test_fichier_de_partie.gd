@@ -50,6 +50,8 @@ func _lancer() -> void:
 		_tester_equipement()
 		_tester_marchand(carte)
 		_tester_quetes(carte)
+		if carte == "essai":
+			_tester_sol_et_coffre()
 		_tester_pertes()
 		if carte == "essai":
 			await _tester_bois()
@@ -302,6 +304,41 @@ func _tester_marchand(carte: String) -> void:
 		boutique._reprendre("casque", 0)
 		_attendre(["[marchand] racheté : casque (Casque) ×1, chez pnj_marchand, pour %s" % recu], "objet racheté")
 	boutique.fermer()
+
+
+func _tester_sol_et_coffre() -> void:
+	var sol: Node = get_first_node_in_group("joueur").get_parent().find_child("ObjetsAuSol", true, false)
+	_sac.vider()
+	_sac.ajouter("epee:rare")
+	_nouvelles()
+	_verifier(sol.jeter(0, "epee:rare"), "épée jetée")
+	var objet: Node3D = sol._objets()[-1]
+	var p: Array = objet.fiche["position"]
+	_attendre(["[butin] jeté : epee:rare (Épée) ×1, en %s" % _debug.lieu(Vector3(p[0], p[1], p[2]))], "objet jeté")
+	objet.global_position = _joueur_ici()
+	_verifier(sol.fouiller(objet), "épée reprise")
+	_attendre(["[butin] ramassé : epee:rare (Épée) ×1, au sol en %s" % _debug.lieu(_joueur_ici())], "objet ramassé au sol")
+
+	_sac.ajouter("potion_vie", 3)
+	_nouvelles()
+	var coffre: Inventaire = root.get_node("Sauvegarde").coffre
+	var fenetre: Node = current_scene.find_children("*", "StaticBody3D", true, false).filter(
+		func(n: Node) -> bool: return n.get("fenetre") != null)[0].fenetre
+	var potion := "potion_vie (%s)" % _nom("potion_vie")
+	fenetre.ouvrir()
+	var rang: int = _sac.cases().find_custom(func(pile: Dictionary) -> bool: return pile.get("cle") == "potion_vie")
+	fenetre._envoyer(rang, _sac, coffre)
+	_attendre(["[butin] rangé : %s ×3, coffre personnel" % potion], "rangé dans le coffre")
+	_sac.deplacer(0, coffre, 0)
+	_attendre(["[butin] rangé : epee:rare (Épée) ×1, coffre personnel",
+		"[butin] repris : %s ×3, coffre personnel" % potion], "échangé contre une épée")
+	fenetre.fermer()
+	coffre.vider()
+	_sac.vider()
+
+
+func _joueur_ici() -> Vector3:
+	return get_first_node_in_group("joueur").global_position
 
 
 func _tester_quetes(carte: String) -> void:
