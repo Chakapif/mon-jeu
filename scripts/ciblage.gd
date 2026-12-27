@@ -45,6 +45,13 @@ func _ready() -> void:
 	add_child(_anneau)
 	# Différé : le nœud Dialogue vient après le joueur dans la scène.
 	_ecouter_les_clics.call_deferred()
+	_ecouter_le_vol.call_deferred()
+
+
+func _ecouter_le_vol() -> void:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	if vol != null:
+		vol.vol_combat_commence.connect(func(_duree: float) -> void: _viser_le_dragon())
 
 
 func _ecouter_les_clics() -> void:
@@ -101,9 +108,7 @@ func changer_de_cible(sens := 1) -> void:
 
 # Les ennemis que Tab peut prendre, dans l'ordre.
 func _candidats() -> Array:
-	# Avec les armes à distance, Tab va aussi loin qu'elles.
-	var portee: float = reglages["distance_tab_tir" \
-		if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+	var portee := _portee_tab()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return []
@@ -120,6 +125,37 @@ func _candidats() -> Array:
 		return _joueur.global_position.distance_squared_to(a.global_position) \
 			< _joueur.global_position.distance_squared_to(b.global_position))
 	return liste
+
+
+# En vol de combat on vise plus loin (vol.json).
+func _vol_de_combat() -> Node:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol if vol != null and vol.en_vol_de_combat() else null
+
+
+func _portee_tab() -> float:
+	var vol := _vol_de_combat()
+	if vol != null:
+		return vol.reglages["portee_ciblage_combat"]
+	# Avec les armes à distance, Tab va aussi loin qu'elles.
+	return reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+
+
+func _portee_de_perte() -> float:
+	var vol := _vol_de_combat()
+	return reglages["distance_perte"] if vol == null else vol.reglages["portee_ciblage_combat"]
+
+
+# Au décollage d'un vol de combat, le dragon le plus proche à portée devient la cible.
+func _viser_le_dragon() -> void:
+	var meilleur: Node3D = null
+	for dragon in get_tree().get_nodes_in_group("dragons_volants"):
+		var ecart := _joueur.global_position.distance_to(dragon.global_position)
+		if dragon.est_vivant() and ecart <= _portee_tab() and (meilleur == null
+				or ecart < _joueur.global_position.distance_to(meilleur.global_position)):
+			meilleur = dragon
+	if meilleur != null:
+		choisir(meilleur)
 
 
 func _attaque(ennemi: Node3D) -> bool:
@@ -169,13 +205,24 @@ func ennemi_sous(point: Vector2) -> Node3D:
 	var ecart_meilleur: float = reglages["rayon_clic_pixels"]
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		var pieds: Vector3 = ennemi.global_position + Vector3(0.0, 0.2, 0.0)
-		var tete: Vector3 = ennemi.global_position + Vector3(0.0, 1.7, 0.0)
+		var hauteur = ennemi.get("hauteur_visee")
+		var tete: Vector3 = ennemi.global_position + Vector3(0.0, hauteur if hauteur != null else 1.7, 0.0)
 		if not ennemi.est_vivant() or camera.is_position_behind(pieds) \
 				or camera.is_position_behind(tete):
 			continue
 		var proche := Geometry2D.get_closest_point_to_segment(point,
 			camera.unproject_position(pieds), camera.unproject_position(tete))
 		var ecart := point.distance_to(proche)
+		# Un corps long se clique aussi vers la queue ou la tête.
+		if ennemi.has_method("axe_visee"):
+			var axe: PackedVector3Array = ennemi.axe_visee()
+			ecart = minf(ecart, point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+				camera.unproject_position(axe[0]), camera.unproject_position(axe[1]))))
+		# Un gros corps se clique aussi loin de son axe que sa largeur à l'écran.
+		var epaisseur = ennemi.get("rayon_corps")
+		if epaisseur != null and epaisseur > 0.0:
+			ecart = maxf(ecart - camera.unproject_position(pieds).distance_to(
+				camera.unproject_position(pieds + camera.global_basis.x * epaisseur)), 0.0)
 		if ecart <= ecart_meilleur and Explosion.voit(_joueur.get_parent(),
 				camera.global_position, tete, ennemi):
 			meilleur = ennemi
@@ -188,7 +235,7 @@ func _process(delta: float) -> void:
 	if typeof(_cible) == TYPE_NIL:
 		return
 	if cible_actuelle() == null or _joueur.global_position.distance_to(
-			_cible.global_position) > reglages["distance_perte"]:
+			_cible.global_position) > _portee_de_perte():
 		perdre()
 		return
 	_suivre()
@@ -221,6 +268,8 @@ func _panneau_ouvert() -> bool:
 
 func _suivre() -> void:
 	_anneau.visible = true
+	var epaisseur = _cible.get("rayon_corps")
+	_anneau.scale = Vector3.ONE * maxf((epaisseur if epaisseur != null else 0.0) / 0.6, 1.0)
 	_anneau.global_position = _cible.global_position + Vector3(0.0, 0.08, 0.0)
 	var modele: Personnage = _cible.personnage
 	_cadre.montrer(modele.obtenir_nom(), modele.obtenir_pv(), modele.obtenir_pv_max())

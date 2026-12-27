@@ -179,10 +179,9 @@ func _tester_eau() -> void:
 			fond = touche.position.y
 			lac = sommet
 	_verifier(fond < niveau - 0.5, "un lac est trouvé (fond %.1f, eau %.1f)" % [fond, niveau])
-	_vol.reglages["vitesse_plane"] = 0.6  # on redescend sur place
-	_vol.reglages["vitesse_montee"] = 0.0
 	_joueur.global_position = Vector3(lac.x, niveau + 1.0, lac.z)
-	_vol.decoller()
+	# Presque sans avancer : on redescend sur place.
+	_vol.decoller({"vitesse_plane": 0.6, "vitesse_montee": 0.0})
 	await _jusqu_a(func(): return not _vol.actif(), 20.0)
 	_verifier(not _vol.actif() and _joueur.global_position.y <= niveau + 0.01,
 		"le vol finit en touchant l'eau (%.2f)" % _joueur.global_position.y)
