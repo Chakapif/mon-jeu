@@ -38,6 +38,7 @@ func _lancer() -> void:
 	_carte = "res://scenes/essai.tscn"
 	await _tester_tab()
 	await _tester_tab_panneaux()
+	await _tester_dragon_intouchable()
 	_carte = "res://scenes/main.tscn"
 	await _charger()  # revenir aux données communes avant de les retoucher
 	# Portées de la carte d'essai : les données communes ne changent pas.
@@ -380,7 +381,7 @@ func _tester_tab() -> void:
 	var cache := _placer(1, Vector3(3.0, 0.0, -8.0))
 	_bloc(Vector3(1.0, 6.0, 0.5), _joueur.global_position + Vector3(1.5, 2.0, -4.0))
 	_placer(2, Vector3(0.0, 0.0, 12.0))   # dans le dos, derrière la caméra
-	_placer(3, Vector3(0.0, 0.0, -34.0))  # au-delà de distance_tab
+	_placer(3, Vector3(0.0, 0.0, -_ciblage._portee_tab() - 4.0))  # au-delà de la portée de Tab
 	var bon := _placer(4, Vector3(-2.0, 0.0, -10.0))
 	var amie: Node3D = _scene.get_node("Pnjs/Maelle")
 	amie.set_physics_process(false)
@@ -395,6 +396,32 @@ func _tester_tab() -> void:
 	_verifier(cache.est_vivant(), "le squelette caché est bien là")
 	await _clic_droit(_point(neutre))
 	_verifier(_ciblage.cible_actuelle() == neutre, "le neutre se prend au clic droit")
+
+
+# Un dragon posé là à la main : ignoré tant qu'il est hors d'atteinte.
+func _tester_dragon_intouchable() -> void:
+	await _charger()
+	var squelette := _placer(0, Vector3(1.0, 0.0, -14.0))
+	var dragon: CharacterBody3D = load("res://scripts/dragon_cible.gd").new(
+		{"nom": "Dragon", "famille": "dragon", "points_de_vie": 100, "rayon_corps": 1.0})
+	_scene.add_child(dragon)
+	dragon.global_position = _joueur.global_position + Vector3(-1.0, 0.0, -6.0)
+	await _attendre(0.2)
+	var capacite := Catalogue.obtenir_capacite("boule_de_feu")
+	var pris: Array = []
+	for i in 2:
+		await _tab()
+		pris.append(_ciblage.cible_actuelle())
+	_verifier(pris == [squelette, squelette], "dragon intouchable : Tab l'ignore")
+	_verifier(_combat._ennemi_le_plus_proche(capacite) == squelette,
+		"dragon intouchable : la visée automatique l'ignore")
+	dragon.touchable = true
+	_ciblage.choisir(null)
+	await _attendre(2.2)
+	_verifier(_combat._ennemi_le_plus_proche(capacite) == dragon,
+		"dragon touchable : la visée automatique le prend")
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == dragon, "dragon touchable : Tab le prend")
 
 
 func _tester_tab_panneaux() -> void:

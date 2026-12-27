@@ -1,13 +1,18 @@
 {
 	"_": "Systèmes activables. Ici : la carte de jeu. essai/systemes.json ne liste que ce qui diffère.",
 	"bois": false,
+	"auto_attaque_joueur": false,
 	"clic_gauche_cible": false,
 	"tout_perdu_a_la_mort": false,
+	"niveaux_perdus_a_la_mort": false,
 	"terminal": false,
 	"vagues": false,
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"meteores_boss": false,
+	"vie_selon_niveau": false,
+	"cible_libre": false,
+	"dragon_toujours_ciblable": false,
 	"mort_animee": false,
 	"eclats_os": false
 }
