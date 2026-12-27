@@ -211,6 +211,9 @@
      "duree_cadavre": {
       "type": "number"
      },
+     "pas_marche_m_s": {
+      "type": "number"
+     },
      "pied": {
       "type": "object",
       "properties": {

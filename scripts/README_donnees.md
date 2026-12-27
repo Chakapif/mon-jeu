@@ -372,6 +372,16 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
+## Arc et arbalète (système `armes_a_distance`)
+
+Un objet `"combat": "distance"` (`objets.json`) fait que `1` et `2` lancent les
+capacités qui les « remplacent » (`tir_rapide`, `tir_puissant`). Sa `tenue`
+(clips au repos, haut du corps, tir ; deux mains) passe par
+`changer_de_tenue` de `animation_chevalier.gd`, seul endroit qui choisit
+l'animation selon l'arme. Avec `deux_mains`, le bouclier équipé garde ses
+effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
+éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,

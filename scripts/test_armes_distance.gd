@@ -84,9 +84,18 @@ func _ouvrir(chemin: String) -> void:
 	await _images(2)
 	_ennemi = _scene.get_node("Ennemis").get_child(0)
 	for autre in get_nodes_in_group("ennemis"):
-		if autre != _ennemi:
+		if autre == _ennemi:
+			continue
+		if autre.get_parent() == _ennemi.get_parent():
 			autre.free()
+		else:
+			autre.remove_from_group("ennemis")  # le dragon : son script reste
 	_ennemi.set_physics_process(false)
+	# Ni dragon ni boss : leurs attaques renvoient le joueur au départ.
+	for noeud in _scene.find_children("*", "", true, false):
+		var script: Script = noeud.get_script()
+		if script != null and script.resource_path.get_file().begins_with("dragon"):
+			noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	_poste_reel = _ennemi.global_position
 
 
@@ -112,7 +121,10 @@ func _placer(ecart: Vector3, cibler := true) -> void:
 	_joueur.global_position = SOL
 	_joueur.velocity = Vector3.ZERO
 	await _images(3)
-	_joueur.get_node("Knight").rotation.y = 0.0
+	if not _ennemi.est_vivant():  # le tir puissant tue : un neuf pour la suite
+		_remplacer_l_ennemi()
+	_joueur.cap = 0.0
+	_joueur.get_node("Knight").rotation.y = _joueur.decalage_orientation
 	_ennemi.global_position = _joueur.global_position + ecart
 	_ennemi.personnage.restaurer_tout()
 	_donnees.personnage.restaurer_tout()
@@ -126,6 +138,17 @@ func _placer(ecart: Vector3, cibler := true) -> void:
 	else:
 		ciblage.perdre()
 	_messages.clear()
+
+
+func _remplacer_l_ennemi() -> void:
+	var neuf: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
+	neuf.id_pnj = _ennemi.id_pnj
+	neuf.position = _poste_reel
+	var parent := _ennemi.get_parent()
+	_ennemi.free()
+	parent.add_child(neuf)
+	neuf.set_physics_process(false)
+	_ennemi = neuf
 
 
 func _perdus() -> int:
@@ -292,14 +315,33 @@ func _tester_changement() -> void:
 
 # Deux points du vrai terrain à [param distance] l'un de l'autre, qui se voient.
 func _terrain_degage(distance: float) -> Array:
-	var depart: Vector3 = _poste_reel
-	for i in 36:
-		var but := depart + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 36.0) * distance
-		var sol := Explosion.obstacle(_scene, but + Vector3.UP * 30.0, but + Vector3.DOWN * 30.0)
-		if not sol.is_empty() and absf(sol.position.y - depart.y) < 3.0 \
-				and Explosion.voit(_scene, depart + Vector3.UP, sol.position + Vector3.UP, _ennemi):
-			return [depart, sol.position + Vector3.UP * 0.1]
+	# La plaine de test_vitesse d'abord, puis autour du poste de l'ennemi.
+	for centre in [Vector3(30.0, 0.0, -20.0), Vector3(30.0, 0.0, 0.0), _poste_reel]:
+		var depart: Vector3 = _au_sol(centre)
+		for i in 36:
+			var but := _au_sol(depart + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 36.0) * distance)
+			if absf(but.y - depart.y) < 4.0 \
+					and Explosion.voit(_scene, depart + Vector3.UP, but + Vector3.UP, _ennemi) \
+					and _chemin_direct(depart, but):
+				return [depart, but + Vector3.UP * 0.1]
 	return []
+
+
+func _au_sol(point: Vector3) -> Vector3:
+	var sol := Explosion.obstacle(_scene, Vector3(point.x, 100.0, point.z),
+		Vector3(point.x, -50.0, point.z))
+	return point if sol.is_empty() else sol.position
+
+
+# Le squelette doit pouvoir venir sans détour, dans les deux sens.
+func _chemin_direct(depart: Vector3, but: Vector3) -> bool:
+	var chemin: PackedVector3Array = Navigation.pour(_scene).chemin(depart, but)
+	if chemin.is_empty() or chemin[chemin.size() - 1].distance_to(but) > 2.0:
+		return false
+	var longueur := 0.0
+	for i in range(1, chemin.size()):
+		longueur += chemin[i - 1].distance_to(chemin[i])
+	return longueur < depart.distance_to(but) * 1.25
 
 
 # Touché de loin, un ennemi qui rentrait se retourne et vient.
@@ -330,7 +372,8 @@ func _tester_provocation() -> void:
 		await _secondes(4.0)
 		var apres := _ennemi.global_position.distance_to(_joueur.global_position)
 		_verifier(_perdus() == _attendu() and _ennemi.etat != _ennemi.Etat.RETOUR and apres < avant - 8.0,
-			"touché : il poursuit (%.0f m puis %.0f m)" % [avant, apres])
+			"touché : il poursuit (%.0f m puis %.0f m, état %d, dégâts %d, ennemi %s, joueur %s, départ %s)"
+			% [avant, apres, _ennemi.etat, _perdus(), _ennemi.global_position, _joueur.global_position, points])
 		_ennemi.set_physics_process(false)
 
 
