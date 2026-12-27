@@ -451,6 +451,12 @@ func definir_recharge(index: int, restant: float) -> void:
 		emplacements_sorts[index].definir_recharge(restant)
 
 
+## Entoure la case [param index] d'un liseré doré : elle a mieux que d'habitude.
+func faire_briller(index: int, oui: bool) -> void:
+	if index >= 0 and index < emplacements_sorts.size():
+		emplacements_sorts[index].briller(oui)
+
+
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 	sort_demande.emit(emplacement.index_emplacement)
 

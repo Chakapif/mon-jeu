@@ -48,6 +48,11 @@ static func vie_dragon(joueur: Node, vols := 3) -> int:
 static func possible(joueur: Node, duree: float, contact: float) -> Vector2:
 	var combat := joueur.get_node("CombatJoueur")
 	var personnage = joueur.get_node("/root/Joueur").personnage
+	# Avec les styles, l'arme ne compte pas : bien s'équiper doit raccourcir le
+	# combat, et les trois styles affrontent le même dragon.
+	if Styles.actif():
+		return Vector2(personnage.degats_au_niveau(roundi(
+			float(Styles.reglages()["degats_par_seconde"]) * duree)), 0.0)
 	var fiches: Array = []
 	for id in personnage.sorts.obtenir_barre():
 		var fiche: Dictionary = Catalogue.obtenir_capacite(id)

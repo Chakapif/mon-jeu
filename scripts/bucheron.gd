@@ -9,6 +9,7 @@ extends Node
 ## sans ennemi ni corps sous la souris, lance la coupe. Les arbres ne sont
 ## touchés qu'à travers arbres.gd. Réglages : scripts/bdd/data/bois.json.
 
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const HACHE := "hache_bucheron"
@@ -240,6 +241,8 @@ func _donner(buches: int) -> void:
 	var pris := 0
 	while pris < buches and _donnees.inventaire.ramasser(BUCHE):
 		pris += 1
+	if pris > 0:
+		JournalObjets.noter({BUCHE: pris}, "arbre coupé")
 	_en_attente += buches - pris
 	if pris < buches:
 		_messages.message("Sac plein : %d bûche(s) t'attendent" % _en_attente, Color(1.0, 0.5, 0.4))

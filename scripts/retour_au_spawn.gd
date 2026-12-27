@@ -24,6 +24,7 @@ extends Node
 signal au_noir
 
 const EcranFin := preload("res://scripts/ecran_fin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const GROUPE := &"retour_au_spawn"
 const BIBLIOTHEQUE := "mort_joueur"
 const CHUTE := "Death_A"
@@ -35,6 +36,7 @@ enum Phase { VIVANT, AU_SOL, ASSOMBRIT, ECLAIRCIT }
 @onready var _personnage: Personnage = $"../Regeneration".personnage
 
 var _depart: Vector3
+var _lieu_de_la_mort: Vector3
 var _phase := Phase.VIVANT
 var _temps := 0.0      # depuis le début de la phase
 var _pose := 0.0       # temps passé à terre
@@ -78,6 +80,7 @@ func terminer_maintenant() -> void:
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
+	_lieu_de_la_mort = _corps.global_position
 	if not Catalogue.systeme_actif("mort_animee"):
 		# Différé : les autres abonnés (l'interface) reçoivent d'abord le 0,
 		# puis les nouvelles valeurs, et non l'inverse.
@@ -96,17 +99,24 @@ func _perdre_a_la_mort() -> void:
 	if has_node("EcranFin") or not (niveaux or equipement):
 		return
 	if equipement:
+		_noter_la_perte("mort")
 		get_node("/root/Joueur").perdre_l_equipement()
 	if niveaux:
 		_personnage.perdre_les_niveaux()
+	get_node("/root/Joueur").perdre_le_style()
 	_personnage.restaurer_tout()
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _noter_la_perte(cause: String) -> void:
+	JournalObjets.noter(get_node("/root/Joueur").equipements(), cause, JournalObjets.PERDU, _lieu_de_la_mort)
 
 
 func _reapparaitre() -> void:
 	if _personnage.est_vivant() or has_node("EcranFin"):
 		return
 	if get_node("/root/Sauvegarde").perdre_la_partie():
+		_noter_la_perte("mort, partie perdue")
 		add_child(EcranFin.new())
 		get_tree().paused = true
 		return

@@ -127,7 +127,9 @@ func _detail_du_sort(id: String) -> String:
 	var capacite := Catalogue.obtenir_capacite(id)
 	var lignes: Array = []
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
-		if capacite.has(champ[0]):
+		if capacite.has(champ[0]) and Styles.actif():
+			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite))])
+		elif capacite.has(champ[0]):
 			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_au_niveau(
 				int(capacite[champ[0]])) + _joueur.personnage.bonus_de_degats()])
 	return "\n".join(lignes)
@@ -135,8 +137,15 @@ func _detail_du_sort(id: String) -> String:
 
 func _effets(objet: Dictionary) -> Array:
 	var lignes: Array = []
-	if int(objet.get("degats", 0)) > 0:
+	if Styles.actif() and objet.get("emplacement", "") == "arme":
+		var rythme := Styles.rythme(objet["id"])
+		lignes.append("Dégâts ×%s" % str(snappedf(Styles.force(objet["id"]), 0.1)).replace(".", ","))
+		if rythme != 1.0:
+			lignes.append("Coups rapides" if rythme < 1.0 else "Coups lents, dégâts lourds")
+	elif int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
+	if objet.get("systeme", "") == Styles.SYSTEME and int(objet.get("degats", 0)) == 0:
+		lignes.append(objet["description"])
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
 	if int(objet.get("rend_pv", 0)) > 0:
@@ -199,4 +208,6 @@ func _texte_recompense(recompense: Dictionary) -> String:
 		parties.append("%d niveau%s" % [niveaux, "x" if niveaux > 1 else ""])
 	if recompense["experience"] > 0:
 		parties.append("%d points d'expérience" % recompense["experience"])
+	if recompense.get("choix", false):
+		parties.append("une arme au hasard, et une surprise au choix")
 	return ", ".join(parties)

@@ -87,6 +87,25 @@ func definir_sort(donnees: Dictionary) -> void:
 	sort_actuel = donnees
 	_rafraichir_affichage()
 
+## Un liseré doré autour de la case.
+func briller(oui: bool) -> void:
+	var lisere := get_node_or_null("Lisere") as Panel
+	if lisere == null:
+		if not oui:
+			return
+		lisere = Panel.new()
+		lisere.name = "Lisere"
+		lisere.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cadre := StyleBoxFlat.new()
+		cadre.draw_center = false
+		cadre.border_color = Color(1.0, 0.8, 0.25)
+		cadre.set_border_width_all(4)
+		cadre.set_corner_radius_all(6)
+		lisere.add_theme_stylebox_override("panel", cadre)
+		add_child(lisere)
+		lisere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lisere.visible = oui
+
 ## Temps de recharge restant, en secondes (0 = prête).
 func definir_recharge(restant: float) -> void:
 	if sort_actuel.is_empty():

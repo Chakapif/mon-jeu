@@ -8,6 +8,10 @@ extends "res://scripts/ennemi.gd"
 const DUREE_CHIFFRE := 1.0
 
 
+func repoussable() -> bool:
+	return false
+
+
 func subir_degats(montant: int) -> void:
 	if montant <= 0:
 		return

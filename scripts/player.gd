@@ -5,7 +5,8 @@ extends CharacterBody3D
 ## - Le héros a sa propre direction, le CAP, comme dans WoW (#95). La caméra ne
 ##   la change pas, sauf quand le clic droit est maintenu (voir camera_rig.gd).
 ## - Gravité simple + saut avec l'action "sauter", uniquement au sol et sur
-##   appui (front montant via Input.is_action_just_pressed), pas de double saut
+##   appui (front montant via Input.is_action_just_pressed). Un second saut en
+##   l'air si la tenue ou une carte le donne (styles.gd, "nombre_sauts")
 ## - Le corps Player ne tourne JAMAIS ; seul Knight.rotation.y s'oriente. Il
 ##   suit le cap, sauf pendant une attaque : il regarde alors l'ennemi visé.
 ## - Animations KayKit chargées depuis les .glb séparés et appliquées au
@@ -75,11 +76,13 @@ var cap := 0.0
 var en_deplacement := false
 
 var _recule := false
+var _sauts_en_air := 0              # sauts encore possibles sans toucher le sol
 var _animation_courante := ""       # évite de relancer la même animation
 var _cadence := 1.0                 # et sa vitesse
 
 func _ready() -> void:
-	vitesse = Catalogue.reglage("vitesse_joueur")
+	_actualiser_vitesse()
+	get_node("/root/Joueur").style_change.connect(_actualiser_vitesse)
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
 	animation_player.root_node = animation_player.get_path_to(knight)
@@ -87,6 +90,13 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+
+# Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
+func _actualiser_vitesse() -> void:
+	vitesse = Styles.valeur(get_node("/root/Joueur"), "vitesse", Catalogue.reglage("vitesse_joueur"))
+
+func _sauter() -> void:
+	velocity.y = force_saut * sqrt(Styles.valeur(get_node("/root/Joueur"), "hauteur_saut", 1.0))
 
 ## Direction horizontale du cap.
 func devant() -> Vector3:
@@ -130,10 +140,17 @@ func _physics_process(delta: float) -> void:
 	var a_terre: bool = $RetourAuSpawn.en_cours()
 	var etourdi := a_terre or Etourdissement.est_etourdi(self)
 	if is_on_floor():
+		_sauts_en_air = roundi(Styles.valeur(get_node("/root/Joueur"), "nombre_sauts", 1.0)) - 1
 		if Input.is_action_just_pressed("sauter") and not etourdi:
-			velocity.y = force_saut
+			_sauter()
 		else:
 			velocity.y = 0.0
+	elif _sauts_en_air > 0 and not etourdi and Input.is_action_just_pressed("sauter"):
+		_sauts_en_air -= 1
+		_sauter()
+		# L'animation de saut est déjà en cours : on la relance.
+		animation_player.stop()
+		reprendre_animation()
 	else:
 		velocity.y -= gravite * delta
 

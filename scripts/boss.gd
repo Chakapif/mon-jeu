@@ -33,6 +33,7 @@ const Forme := preload("res://scripts/boss_forme.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
@@ -464,6 +465,10 @@ func distance_bord(point: Vector3) -> float:
 
 
 # --- Colère et retour au calme ------------------------------------------------
+
+func repoussable() -> bool:
+	return false
+
 
 ## Appelé par les attaques du joueur. Jamais interrompu, jamais repoussé.
 func subir_degats(montant: int) -> void:
@@ -902,6 +907,7 @@ func _recompenser() -> void:
 	var argent: Array = reglages["butin"]["argent"]
 	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
 	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
+	JournalObjets.noter({Butin.MONNAIE: montant}, "victoire contre " + personnage.obtenir_nom())
 	var messages := get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [personnage.obtenir_nom(),

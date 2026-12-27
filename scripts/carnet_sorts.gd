@@ -82,6 +82,21 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 	return true
 
 
+## Ne garde que les capacités de [param cases] ("" : case vide), rangées telles
+## quelles. Ne signale rien si la barre est déjà celle-là.
+func remplacer(cases: Array) -> void:
+	if cases == _barre and _sorts_connus.size() == cases.filter(func(id) -> bool: return id != "").size():
+		return
+	_sorts_connus.clear()
+	_barre = []
+	for id_sort: String in cases:
+		var capacite := Catalogue.obtenir_capacite(id_sort) if id_sort != "" else {}
+		_barre.append("" if capacite.is_empty() else id_sort)
+		if not capacite.is_empty():
+			_sorts_connus[id_sort] = Sort.depuis_dictionnaire(capacite)
+	change.emit()
+
+
 ## Vide un emplacement de la barre (sans effet s'il l'était déjà, ou si
 ## l'emplacement est hors limites).
 func retirer_de_la_barre(emplacement: int) -> void:

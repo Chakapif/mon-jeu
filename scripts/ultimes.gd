@@ -1,0 +1,404 @@
+extends Node
+## =============================================================================
+## ultimes.gd — Géant, Pluie de flèches et Pluie de météores (#239)
+## =============================================================================
+## Enfant de pouvoirs.gd, qui gère la jauge et décide du moment. Un seul coup
+## ultime à la fois ; arreter() remet tout en place, à n'importe quel instant.
+##
+## Le cône de l'elfe et le cercle du magicien sont toujours devant le héros : on
+## les promène en se tournant. Rouges comme demandé, mais bordés d'or, pour ne pas
+## les confondre avec les zones de danger du dragon.
+
+const EffetsDanger := preload("res://scripts/effets_danger.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+const ROUGE := Color(0.9, 0.0, 0.0, 0.68)
+const OR := Color(1.0, 0.82, 0.25, 0.9)
+const HAUTEUR_CHUTE := 20.0
+const DUREE_CHUTE := 0.55
+## Ce que le Géant ajoute à la caméra (mètres).
+const RECUL_CAMERA := 3.0
+const HAUSSE_CAMERA := 1.2
+
+var _capacite := {}
+var _restant := 0.0
+var _salve := 0.0          # temps avant la prochaine flèche ou le prochain météore
+var _rang := 0             # tour des ennemis visés
+var _zone: Array = []      # maillages du cône ou du cercle
+var _ancre: Node3D         # centre de la zone dessinée
+var _aura: Node3D
+var _voile: CanvasLayer    # le ciel rouge
+var _croissance: Tween
+var _camera_ecartee := Vector2.ZERO  # recul et hausse que la caméra doit au Géant
+
+var _pouvoirs: Node
+var _combat: Node
+var _joueur: CharacterBody3D
+var _donnees: Node
+
+
+func _ready() -> void:
+	_pouvoirs = get_parent()
+	_combat = _pouvoirs.get_parent()
+	_joueur = _combat.get_parent()
+	_donnees = get_node("/root/Joueur")
+
+
+## "geant", "pluie_fleches", "pluie_meteores", ou "".
+func en_cours() -> String:
+	return _capacite.get("effet", "")
+
+
+## Secondes restantes, et durée totale.
+func temps() -> Vector2:
+	return Vector2(_restant, float(_capacite.get("duree", 0.0)))
+
+
+func facteur_degats() -> float:
+	return float(_capacite["facteur_degats"]) if en_cours() == "geant" else 1.0
+
+
+func facteur_recus() -> float:
+	return float(_capacite["facteur_recus"]) if en_cours() == "geant" else 1.0
+
+
+## Un géant frappe plus loin, à peu près de ce que ses bras ont grandi.
+func portee() -> float:
+	return 1.0 + (float(_capacite["taille"]) - 1.0) * 0.7 if en_cours() == "geant" else 1.0
+
+
+func commencer(capacite: Dictionary) -> void:
+	arreter()
+	_capacite = capacite.duplicate()
+	match en_cours():
+		"geant":
+			_capacite["duree"] = _valeur("duree_geant", capacite["duree"])
+			_grandir(float(capacite["taille"]))
+			_allumer_l_aura(Color(1.0, 0.75, 0.25), 2.4)
+		"pluie_fleches":
+			_capacite["duree"] = _valeur("duree_pluie_fleches", capacite["duree"])
+			_capacite["portee"] = _valeur("portee_pluie_fleches", capacite["portee"])
+			_allumer_l_aura(Color(1.0, 0.15, 0.1), 1.6)
+		"pluie_meteores":
+			_capacite["nombre"] = roundi(_valeur("nombre_meteores", capacite["nombre"]))
+			_rougir_le_ciel()
+			_allumer_l_aura(Color(1.0, 0.4, 0.1), 1.6)
+	_restant = float(_capacite["duree"])
+	_salve = 0.0
+	_rang = 0
+
+
+func arreter() -> void:
+	if _capacite.is_empty():
+		return
+	var effet := en_cours()
+	_capacite = {}
+	_restant = 0.0
+	_combat.regard_tenu = Vector3.ZERO
+	_effacer_la_zone()
+	if effet == "geant":
+		_grandir(1.0)
+	if is_instance_valid(_aura):
+		_aura.queue_free()
+	_aura = null
+	if is_instance_valid(_voile):
+		_voile.queue_free()
+	_voile = null
+
+
+func _physics_process(delta: float) -> void:
+	if _capacite.is_empty():
+		return
+	_restant -= delta
+	if _restant <= 0.0 or not _combat.est_vivant():
+		arreter()
+		return
+	match en_cours():
+		"pluie_fleches":
+			_tirer_comme_un_fou(delta)
+		"pluie_meteores":
+			_faire_pleuvoir(delta)
+
+
+# Le dessin suit l'image affichée, plus fluide que la physique.
+func _process(_delta: float) -> void:
+	if en_cours() == "pluie_fleches":
+		_dessiner_le_cone()
+	elif en_cours() == "pluie_meteores":
+		_dessiner_le_cercle()
+
+
+# --- Géant --------------------------------------------------------------------
+
+func _grandir(taille: float) -> void:
+	var chevalier := _joueur.get_node("Knight") as Node3D
+	if _croissance != null:
+		_croissance.kill()
+	_croissance = chevalier.create_tween().set_parallel()
+	_croissance.tween_property(chevalier, "scale", Vector3.ONE * taille, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _joueur.has_node("CameraPivot"):
+		_croissance.tween_method(_ecarter_la_camera, _camera_ecartee,
+			Vector2(RECUL_CAMERA, HAUSSE_CAMERA) if taille > 1.0 else Vector2.ZERO, 0.35)
+
+
+# Seul l'écart depuis l'image d'avant est ajouté : le vol et la molette règlent le
+# même bras au même moment, et une croissance interrompue ne doit que ce qu'elle a pris.
+func _ecarter_la_camera(ecart: Vector2) -> void:
+	var camera := _joueur.get_node("CameraPivot") as Node3D
+	camera.spring_arm.spring_length += ecart.x - _camera_ecartee.x
+	camera.recul_ajoute = ecart.x
+	camera.position.y += ecart.y - _camera_ecartee.y
+	_camera_ecartee = ecart
+
+
+# --- Pluie de flèches ----------------------------------------------------------
+
+func _tirer_comme_un_fou(delta: float) -> void:
+	# Étourdi, ou emporté là où l'on n'attaque pas : le temps passe, rien ne part.
+	if Etourdissement.est_etourdi(_joueur) or _combat._vol_interdit(_capacite):
+		_combat.regard_tenu = Vector3.ZERO
+		return
+	var direction: Vector3 = _pouvoirs.direction_de_coup()
+	_combat.regard_tenu = direction
+	_salve -= delta
+	if _salve > 0.0:
+		return
+	var vises: Array = _dans_le_cone(direction)
+	# Une flèche par ennemi visé et par salve : plus la foule est dense, plus ça tire.
+	var nombre := clampi(vises.size(), 3, int(_capacite["nombre"]))
+	var salve: float = _valeur("cadence_arc", 1.0) * float(_capacite["salve_s"]) / float(_capacite["facteur_cadence"])
+	_salve += salve / nombre
+	var cible: Node3D = null if vises.is_empty() else vises[_rang % vises.size()]
+	_rang += 1
+	_decocher(direction, cible)
+	if _rang % 2 == 1:
+		var arme: Dictionary = Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
+		_combat._jouer(arme.get("tenue", {}).get("tir", _capacite["animation"]), 0.3)
+
+
+func _dans_le_cone(direction: Vector3) -> Array:
+	var vises: Array = _pouvoirs.ennemis_devant(direction, _capacite["portee"], _capacite["demi_angle"], 8.0)
+	vises = vises.filter(func(e: Node3D) -> bool: return _combat._en_vue(e))
+	vises.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _combat._distance(a) < _combat._distance(b))
+	return vises.slice(0, int(_capacite["nombre"]))
+
+
+func _decocher(direction: Vector3, cible: Node3D) -> void:
+	var fleche := Projectile.new()
+	var depart := _joueur.global_position + Vector3(randf_range(-0.3, 0.3), 1.25 + randf_range(-0.2, 0.3), randf_range(-0.3, 0.3))
+	if cible != null:
+		fleche.cible = cible
+		fleche.distance_guidee = float(_capacite["portee"]) * 2.0
+		direction = (cible.global_position + Vector3.UP - depart).normalized()
+	else:
+		var ecart := deg_to_rad(float(_capacite["demi_angle"]))
+		direction = direction.rotated(Vector3.UP, randf_range(-ecart, ecart))
+	fleche.direction = direction
+	fleche.vitesse = _capacite["vitesse_projectile"]
+	fleche.portee = _capacite["portee"]
+	fleche.degats = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
+	fleche.chemin_modele = _capacite["modele"]
+	fleche.son = "arbalete"
+	fleche.sort = _capacite["id"]
+	fleche.tireur = _joueur.get_rid()
+	fleche.add_to_group("projectiles_joueur")
+	fleche.position = depart
+	_joueur.get_parent().add_child(fleche)
+
+
+func _dessiner_le_cone() -> void:
+	var direction: Vector3 = _pouvoirs.direction_de_coup()
+	_poser_l_ancre(_point_affiche())
+	var portee_cone := float(_capacite["portee"])
+	var demi_angle := float(_capacite["demi_angle"])
+	_effacer_la_zone()
+	_garder(EffetsDanger.cone(_ancre, direction, portee_cone, demi_angle, ROUGE))
+	var bord := PackedVector3Array([_ancre.global_position])
+	for i in 9:
+		bord.append(_ancre.global_position + direction.rotated(Vector3.UP,
+			deg_to_rad(lerpf(-demi_angle, demi_angle, i / 8.0))) * portee_cone)
+	_garder(EffetsDanger.lisere(_ancre, bord, 0.12, OR))
+
+
+# --- Pluie de météores -----------------------------------------------------------
+
+func _faire_pleuvoir(delta: float) -> void:
+	_salve -= delta
+	if _salve > 0.0:
+		return
+	_salve += float(_capacite["duree"]) / int(_capacite["nombre"])
+	_rang += 1
+	var centre := centre_du_cercle(_joueur.global_position)
+	var rayon := float(_capacite["rayon"])
+	var hasard := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * rayon
+	var point := centre + Vector3(hasard.x, 0.0, hasard.y)
+	# En vol de combat, le cercle est à la hauteur du héros, pas au sol.
+	if not _combat._en_vol_de_combat():
+		point = EffetsDanger._au_sol(_joueur, point, 8.0)
+	# Deux sur trois cherchent quelqu'un dans le cercle.
+	if _rang % 3 != 0:
+		var dedans: Array = _pouvoirs.ennemis_atteignables().filter(func(e: Node3D) -> bool:
+			return Explosion.distance_au_corps(centre + Vector3.UP, e) <= rayon)
+		if not dedans.is_empty():
+			point = dedans.pick_random().global_position
+	_lacher(point)
+
+
+## Le cercle est toujours à la même distance devant le héros.
+func centre_du_cercle(depuis: Vector3) -> Vector3:
+	return depuis + _pouvoirs.direction_de_coup() * float(_capacite["distance"])
+
+
+# [param but] : où il tombe, au sol ou en l'air (le dragon en vol).
+func _lacher(but: Vector3) -> void:
+	var monde := _joueur.get_parent() as Node3D
+	var meteore := Node3D.new()
+	meteore.name = "Meteore"
+	meteore.add_to_group("projectiles_joueur")
+	var effet: String = _capacite["effet_visuel"]
+	var boule := MeshInstance3D.new()
+	var roche := SphereMesh.new()
+	roche.radius = 0.7
+	roche.height = 1.4
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = Color(0.25, 0.1, 0.06)
+	matiere.emission_enabled = true
+	matiere.emission = Color(1.0, 0.35, 0.05)
+	matiere.emission_energy_multiplier = 0.7
+	roche.material = matiere
+	boule.mesh = roche
+	meteore.add_child(boule)
+	var feu := (load(effet) as PackedScene).instantiate() as Node3D
+	feu.scale = Vector3.ONE * 1.3
+	feu.position = Vector3(0.0, 0.7, 0.0)  # la traîne, au-dessus de la roche
+	meteore.add_child(feu)
+	meteore.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	meteore.position = but + Vector3(randf_range(-4.0, 4.0), HAUTEUR_CHUTE, randf_range(-4.0, 4.0))
+	monde.add_child(meteore)
+	var rayon := _valeur("rayon_magie", _capacite["rayon_explosion"])
+	var force: int = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
+	var chute := meteore.create_tween()
+	chute.tween_property(meteore, "position", but, DUREE_CHUTE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	chute.tween_callback(func() -> void:
+		Explosion.declencher(monde, but + Vector3.UP * 0.8, rayon, force, "ennemis", null, effet)
+		var sons := meteore.get_node_or_null("/root/Sons")
+		if sons != null:
+			sons.jouer("boule_de_feu_impact", but)
+		meteore.queue_free())
+
+
+func _dessiner_le_cercle() -> void:
+	var rayon := float(_capacite["rayon"])
+	_poser_l_ancre(centre_du_cercle(_point_affiche()))
+	_effacer_la_zone()
+	if _combat._en_vol_de_combat():
+		# En l'air, aucun sol à épouser : à plat, là où les météores éclatent.
+		var disque := CylinderMesh.new()
+		disque.top_radius = rayon
+		disque.bottom_radius = rayon
+		disque.height = 0.02
+		_poser_a_plat(disque, ROUGE)
+		var anneau := TorusMesh.new()
+		anneau.inner_radius = rayon - 0.1
+		anneau.outer_radius = rayon + 0.1
+		_poser_a_plat(anneau, OR)
+		return
+	_garder(EffetsDanger.disque(_ancre, rayon, ROUGE, 8.0))
+	var bord := PackedVector3Array()
+	for i in 32:
+		bord.append(_ancre.global_position + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0) * rayon)
+	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, OR, 8.0))
+
+
+func _rougir_le_ciel() -> void:
+	_voile = CanvasLayer.new()
+	_voile.name = "CielRouge"
+	_voile.layer = 0  # sur le monde, sous l'interface
+	var teinte := ColorRect.new()
+	teinte.color = Color(0.9, 0.12, 0.02, 0.0)
+	teinte.set_anchors_preset(Control.PRESET_FULL_RECT)
+	teinte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_voile.add_child(teinte)
+	add_child(_voile)
+	teinte.create_tween().tween_property(teinte, "color:a", 0.16, 0.4)
+
+
+# --- Zones et lueurs ------------------------------------------------------------
+
+func _point_affiche() -> Vector3:
+	return _joueur.get_global_transform_interpolated().origin
+
+
+func _poser_l_ancre(point: Vector3) -> void:
+	if not is_instance_valid(_ancre):
+		_ancre = Node3D.new()
+		_ancre.name = "AncreUltime"
+		_ancre.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		_joueur.get_parent().add_child(_ancre)
+	_ancre.global_position = point
+
+
+func _poser_a_plat(forme: Mesh, couleur: Color) -> void:
+	var maillage := MeshInstance3D.new()
+	maillage.mesh = forme
+	maillage.material_override = EffetsDanger._matiere(couleur)
+	maillage.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ancre.add_child(maillage)
+	_garder(maillage)
+
+
+func _garder(maillage: Node3D) -> void:
+	# Pas une menace : rien ne doit croire que cette zone vise le joueur.
+	if maillage.is_in_group("annonce_sol"):
+		maillage.remove_from_group("annonce_sol")
+	maillage.name = "ZoneUltime"
+	_zone.append(maillage)
+
+
+func _effacer_la_zone() -> void:
+	for maillage in _zone:
+		if is_instance_valid(maillage):
+			maillage.free()
+	_zone = []
+
+
+func _allumer_l_aura(couleur: Color, rayon: float) -> void:
+	_aura = Node3D.new()
+	_aura.name = "AuraUltime"
+	var lumiere := OmniLight3D.new()
+	lumiere.light_color = couleur
+	lumiere.light_energy = 3.0
+	lumiere.omni_range = 7.0
+	lumiere.position = Vector3(0.0, 1.6, 0.0)
+	_aura.add_child(lumiere)
+	var eclat := BoxMesh.new()
+	eclat.size = Vector3.ONE * 0.1
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.albedo_color = couleur
+	eclat.material = matiere
+	var braises := CPUParticles3D.new()
+	braises.mesh = eclat
+	braises.amount = 40
+	braises.lifetime = 0.8
+	braises.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	braises.emission_sphere_radius = rayon * 0.5
+	braises.direction = Vector3.UP
+	braises.spread = 15.0
+	braises.gravity = Vector3(0.0, 2.0, 0.0)
+	braises.initial_velocity_min = 1.0
+	braises.initial_velocity_max = 3.0
+	braises.scale_amount_min = 0.4
+	braises.position = Vector3(0.0, 0.6, 0.0)
+	_aura.add_child(braises)
+	_joueur.add_child(_aura)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_ancre):
+		_ancre.queue_free()
+
+
+func _valeur(nom: String, base: float) -> float:
+	return Styles.valeur(_donnees, nom, base)

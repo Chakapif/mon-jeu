@@ -131,10 +131,11 @@ func rendre(id_quete: String, personnage: Personnage) -> bool:
 	return true
 
 
-## La quête dont [param id_pnj] doit parler : d'abord une à rendre, puis une à
-## donner, puis une en cours, puis une terminée. "" s'il n'en a aucune.
+## La quête dont [param id_pnj] doit parler : d'abord une à rendre, puis une en
+## cours (il n'en donne pas deux à la fois), puis une à donner, puis une terminée.
+## "" s'il n'en a aucune.
 func quete_du_donneur(id_pnj: String) -> String:
-	for voulue in ["a_rendre", "a_donner", "en_cours", "terminee"]:
+	for voulue in ["a_rendre", "en_cours", "a_donner", "terminee"]:
 		for definition in Catalogue.lister_quetes():
 			if definition["donneur"] == id_pnj and situation(definition["id"]) == voulue:
 				return definition["id"]

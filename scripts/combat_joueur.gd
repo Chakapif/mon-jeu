@@ -40,6 +40,10 @@ extends Node
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
+## Les effets des styles (« eventail », « charge », « geant »...) sont dans
+## pouvoirs.gd, posé ici quand le système « styles » est allumé. Il adapte aussi
+## chaque capacité à l'arme et aux cartes, et change les dégâts faits et reçus.
+##
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
 ## une cible trop loin ou masquée ne part pas et ne coûte rien.
 ##
@@ -76,6 +80,10 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+const Pouvoirs := preload("res://scripts/pouvoirs.gd")
+## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
+## interdit en vol.
+const DEPLACEMENTS := ["dash", "charge", "teleportation"]
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -103,6 +111,11 @@ var _barre_incantation: CanvasLayer
 var _bouclier := 0.0       # temps de bouclier levé restant
 var _blocage := {}         # la capacité qui l'a levé
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
+## Les pouvoirs des styles, ou null si le système est éteint.
+var pouvoirs: Node
+var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
+## Vers où il reste tourné tant que ce n'est pas nul (pluie de flèches).
+var regard_tenu := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -120,6 +133,10 @@ func _ready() -> void:
 		var automatique := CoupAutomatique.new()
 		automatique.name = "CoupAutomatique"
 		add_child(automatique)
+	if Styles.actif():
+		pouvoirs = Pouvoirs.new()
+		pouvoirs.name = "Pouvoirs"
+		add_child(pouvoirs)
 
 
 func _preparer_animation() -> void:
@@ -162,15 +179,26 @@ func lancer(id: String) -> bool:
 	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
 			or Etourdissement.est_etourdi(_joueur):
 		return false
+	if pouvoirs != null:
+		capacite = pouvoirs.adapter(capacite)
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
-	if bouclier_leve() and capacite.get("effet", "") != "dash":
+	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
+	if bouclier_leve() and not deplace:
 		return false  # on se déplace, on n'attaque pas
-	if incante() and capacite.get("effet", "") == "dash" and recharge_restante(id) == 0.0:
+	if incante() and deplace and recharge_restante(id) == 0.0:
 		_annuler_incantation()  # l'esquive passe avant
-	if en_action() or recharge_restante(id) > 0.0:
+	# La charge du chevalier passe devant le coup en cours : en martelant 1, un appui
+	# sur deux serait perdu.
+	var passe_devant: bool = pouvoirs != null and capacite.get("effet", "") == "charge"
+	if en_action() and not passe_devant or recharge_restante(id) > 0.0:
 		if recharge_restante(id) > 0.0:
 			capacite_refusee.emit(capacite)
+		return false
+	var empeche: String = pouvoirs.refus(capacite) if pouvoirs != null else ""
+	if empeche != "":
+		_joueur.get_node("Ciblage").message(empeche)
+		capacite_refusee.emit(capacite)
 		return false
 	var designee := _cible_du_clic()
 	if capacite.get("cible_obligatoire", false):
@@ -239,7 +267,7 @@ func bouclier_leve() -> bool:
 
 ## Vrai si le bouclier arrête ce coup (étincelle et choc). Le seul contrôle.
 func bloque_le_coup() -> bool:
-	if not bouclier_leve():
+	if not bouclier_leve() and not (pouvoirs != null and pouvoirs.protege()):
 		return false
 	var point := _joueur.global_position + HAUTEUR_TIR + _devant() * 0.5
 	Effets.etincelle(_joueur.get_parent(), point)
@@ -292,6 +320,7 @@ func _signaler_case(id: String, restant: float) -> void:
 
 # Retient la cible de la capacité et tourne le chevalier vers elle.
 func _viser(capacite: Dictionary, designee: Node3D) -> void:
+	_regard = Vector3.ZERO
 	_cible = null
 	_cible_designee = false
 	if capacite.get("visee", "devant") == "ennemi_proche":
@@ -313,6 +342,8 @@ func _partir(capacite: Dictionary, case := "") -> void:
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = capacite
 	_signaler_recharge(id)
+	if pouvoirs != null:
+		pouvoirs.noter_le_depart(capacite)
 	capacite_lancee.emit(capacite)
 
 	_effet_dans = capacite.get("delai_impact", 0.0)
@@ -375,7 +406,14 @@ func incante() -> bool:
 ## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
 ## regarde, puis player.gd le ramène dans le cap du héros.
 func vise_un_ennemi() -> bool:
-	return (_occupe > 0.0 or incante()) and is_instance_valid(_cible)
+	return regard_tenu != Vector3.ZERO \
+		or (_occupe > 0.0 or incante()) and (is_instance_valid(_cible) or _regard != Vector3.ZERO)
+
+
+## Le héros regarde [param direction] le temps du geste en cours.
+func regarder(direction: Vector3) -> void:
+	_regard = direction
+	_tourner_vers(direction)
 
 
 func recharge_restante(id: String) -> float:
@@ -390,12 +428,14 @@ func interrompre() -> void:
 	_effet_dans = -1.0
 	_occupe = 0.0
 	_dash_restant = 0.0
+	if pouvoirs != null:
+		pouvoirs.finir_la_charge()
 
 
 ## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
 ## le bouclier n'y peut rien.
 func tuer(imparable := false) -> void:
-	if _en_mort() or not imparable and bloque_le_coup():
+	if _en_mort() or not imparable and (pouvoirs != null and pouvoirs.en_charge() or bloque_le_coup()):
 		return
 	stats.blesser(stats.pv_courants)
 
@@ -419,7 +459,7 @@ func _vol_interdit(capacite: Dictionary) -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
 	if vol == null or not vol.actif():
 		return false
-	return not vol.attaques_permises() or capacite.get("effet", "") == "dash"
+	return not vol.attaques_permises() or capacite.get("effet", "") in DEPLACEMENTS
 
 
 func _en_vol_de_combat() -> bool:
@@ -449,7 +489,12 @@ func _physics_process(delta: float) -> void:
 	if bouclier_leve():
 		_tenir_le_bouclier(delta)
 	if vise_un_ennemi():
-		_tourner_vers(_cible.global_position - _joueur.global_position)
+		if regard_tenu != Vector3.ZERO:
+			_tourner_vers(regard_tenu)
+		elif is_instance_valid(_cible):
+			_tourner_vers(_cible.global_position - _joueur.global_position)
+		else:
+			_tourner_vers(_regard)
 	if incante():
 		_incanter(delta)
 		return
@@ -483,7 +528,8 @@ func _appliquer_effet() -> void:
 			_foudroyer()
 			_jouer_son()
 		_:
-			push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
+			if pouvoirs == null or not pouvoirs.appliquer(_en_cours):
+				push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
 
 
 func _tirer() -> void:
@@ -558,6 +604,8 @@ func _foudroyer() -> void:
 # Dégâts de la capacité en cours au niveau du héros, arme comprise. Le bonus de
 # l'arme s'ajoute après : il n'est pas multiplié par le niveau.
 func _degats(champ: String) -> int:
+	if pouvoirs != null:
+		return pouvoirs.degats(int(_en_cours[champ]), _en_cours)
 	return get_node("/root/Joueur").personnage.degats_au_niveau(int(_en_cours[champ])) + bonus_degats
 
 
@@ -583,6 +631,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_occupe = 0.0
 	_dash_restant = 0.0
 	_cible = null
+	if pouvoirs != null:
+		pouvoirs.tout_arreter()
 	get_tree().call_group("projectiles_joueur", "queue_free")
 	get_tree().call_group("projectiles_ennemis", "queue_free")
 	get_tree().call_group("ennemis", "oublier_joueur")
@@ -592,7 +642,10 @@ func recevoir_degats(montant: int) -> void:
 	if _en_mort() or montant > 0 and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
+		var passe := 1.0 - reduction_armure()
+		if pouvoirs != null:
+			passe *= pouvoirs.part_recue()
+		montant = maxi(roundi(montant * passe), 1)
 	stats.blesser(montant)
 
 

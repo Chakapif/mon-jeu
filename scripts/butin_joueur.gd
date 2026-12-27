@@ -7,6 +7,7 @@ extends Node
 ## équipe ou boit.
 
 const Butin := preload("res://scripts/butin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -176,16 +177,28 @@ func fouiller(corps: Node3D) -> bool:
 	var cle := Butin.cle(trouve["id"], trouve["rarete"])
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
+	var source: String = "coffre " + corps.name if corps.is_in_group("coffres") \
+		else "corps de " + corps.personnage.obtenir_nom()
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
 		_donnees.inventaire.gagner_pieces(quantite)
+		JournalObjets.noter({trouve["id"]: quantite}, source)
 		var quoi := "Lingot d'or : + " if trouve["id"] == Butin.LINGOT else "+ "
 		message(quoi + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
 	else:
 		if not _donnees.inventaire.ramasser(cle, quantite):
 			message("Sac plein : %s reste sur le corps" % objet["nom"], Color(1.0, 0.5, 0.4))
 			return false
+		JournalObjets.noter({cle: quantite}, source)
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 		message("Trouvé : %s (%s)" % [objet["nom"], rarete["nom"].to_lower()], Color(rarete["couleur"]))
+		# Une tenue vient avec son arme : elle entre même dans un sac plein.
+		for simple in trouve.get("avec", []):
+			_donnees.inventaire.ajouter(simple)
+			JournalObjets.noter({simple: 1}, source)
+			message("Avec : %s" % Catalogue.obtenir_objet(simple)["nom"])
+		if trouve.has("avec"):
+			_donnees.tenue_trouvee = true
+			message("Ouvre ton sac (B), clic droit pour enfiler ta tenue", Color(1.0, 0.85, 0.3))
 	corps.prendre_butin()
 	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()

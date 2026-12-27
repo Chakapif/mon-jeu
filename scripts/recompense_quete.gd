@@ -1,0 +1,112 @@
+extends Node
+## =============================================================================
+## recompense_quete.gd — Ce que donne Maëlle au retour d'une quête (#62, #239)
+## =============================================================================
+## Créé par main.gd avec le système « styles ». Pour une quête dont la récompense a
+## "choix" : toujours une arme au hasard, puis une question (ecran_choix.gd) : de
+## l'or, une amélioration, ou un bisou. Chiffres dans styles.json (« maelle »).
+## La question reste due (joueur.gd, sauvegardé) jusqu'à la réponse : le jeu fermé
+## entre-temps, elle revient à l'ouverture de la carte. L'arme, elle, est déjà donnée.
+
+const Butin := preload("res://scripts/butin.gd")
+const Tenues := preload("res://scripts/tenues.gd")
+const EcranChoix := preload("res://scripts/ecran_choix.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
+const SOURCE := "cadeau de Maëlle"
+
+## Les tests en fixent la graine.
+var hasard := RandomNumberGenerator.new()
+
+@onready var _joueur: Node = get_node("/root/Joueur")
+
+
+func _ready() -> void:
+	name = "RecompenseQuete"
+	hasard.randomize()
+	_joueur.quetes.quete_rendue.connect(_sur_quete_rendue)
+	_reposer_les_questions.call_deferred()
+
+
+func _reposer_les_questions() -> void:
+	for i in _joueur.recompenses_dues:
+		proposer()
+
+
+func _sur_quete_rendue(id_quete: String, _nombre: int) -> void:
+	if not Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("choix", false):
+		return
+	_joueur.recompenses_dues += 1
+	proposer(donner_une_arme())
+
+
+## Une arme au hasard, bonne ou mauvaise ; avec un peu de chance, une tenue en plus.
+## Renvoie sa clé.
+func donner_une_arme() -> String:
+	var maelle: Dictionary = Styles.reglages()["maelle"]
+	var armes: Array = maelle["armes"]
+	var rarete := Butin.tirer_rarete(hasard, maelle["raretes"].duplicate())
+	var arme := Butin.cle(armes[hasard.randi_range(0, armes.size() - 1)], rarete)
+	_donner(arme, "Maëlle te tend")
+	var tenue := Tenues.ailleurs(_joueur, hasard, "maelle")
+	if not tenue.is_empty():
+		_joueur.tenue_trouvee = true
+		_donner(Butin.cle(tenue["id"], tenue["rarete"]), "Et ce vieux truc de famille")
+		for simple in tenue["avec"]:
+			_donner(simple, "Avec")
+	return arme
+
+
+## [param arme] : celle qu'elle vient de donner, "" pour une question reposée.
+func proposer(arme := "") -> void:
+	var ecran := get_tree().get_first_node_in_group(EcranChoix.GROUPE)
+	if ecran == null:
+		return
+	var or_donne := int(Styles.reglages()["maelle"]["or"])
+	var part := roundi(float(Styles.reglages()["bisou_part_de_vie"]) * 100.0)
+	var question := {
+		"titre": "Maëlle : « Et choisis ta récompense »",
+		"cartes": [
+			{"nom": "Une bourse d'or", "effet": Butin.texte_monnaie(or_donne), "icone": "res://assets/icones/objets/piece.svg",
+				"phrase": "De quoi s'offrir une arme légendaire chez Gaspard. Il ne demande pas d'où vient l'argent."},
+			{"nom": "Une amélioration", "effet": "Trois cartes, tout de suite", "icone": "res://assets/icones/ameliorations/charge_ulti.svg",
+				"phrase": "Sans attendre le prochain palier. C'est de la triche, mais elle ne dira rien."},
+			{"nom": "Un bisou", "effet": "+%d %% de vie, jusqu'à ta mort" % part, "icone": "res://assets/icones/ameliorations/coeur.svg",
+				"phrase": "Sur la joue. Ne te fais pas d'idées."},
+		],
+		"choisir": _choisir,
+	}
+	if arme != "":
+		var objet := Catalogue.obtenir_objet(arme)
+		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
+		question["sous_titre"] = "Elle t'a donné : %s (%s)" % [objet["nom"], str(rarete["nom"]).to_lower()]
+		question["couleur"] = Color(rarete["couleur"])
+	ecran.demander(question)
+
+
+func _choisir(numero: int) -> void:
+	_joueur.recompenses_dues = maxi(_joueur.recompenses_dues - 1, 0)
+	match numero:
+		0:
+			_joueur.inventaire.gagner_pieces(int(Styles.reglages()["maelle"]["or"]))
+			JournalObjets.noter({Butin.MONNAIE: int(Styles.reglages()["maelle"]["or"])}, SOURCE)
+			_dire("+ " + Butin.texte_monnaie(int(Styles.reglages()["maelle"]["or"])), Color(1.0, 0.85, 0.3))
+		1:
+			_joueur.ameliorations.offrir_choix()
+		2:
+			_joueur.recevoir_un_bisou()
+			_dire("Smack ! Ta vie maximale augmente.", Color(1.0, 0.6, 0.75))
+
+
+# ajouter() ne refuse jamais : un cadeau n'est pas perdu parce que le sac est plein.
+func _donner(cle: String, phrase: String) -> void:
+	_joueur.inventaire.ajouter(cle)
+	JournalObjets.noter({cle: 1}, SOURCE)
+	var objet := Catalogue.obtenir_objet(cle)
+	var rarete := Catalogue.obtenir_rarete(objet["rarete"])
+	_dire("%s : %s (%s)" % [phrase, objet["nom"], str(rarete["nom"]).to_lower()], Color(rarete["couleur"]))
+
+
+func _dire(texte: String, couleur := Color.WHITE) -> void:
+	var messages := get_parent().get_node_or_null("ButinJoueur")
+	if messages != null:
+		messages.message(texte, couleur)

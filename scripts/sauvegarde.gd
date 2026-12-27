@@ -81,6 +81,9 @@ const FORME_JOUEUR := {
 	"vague": TYPE_FLOAT,
 	"barre_objets": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
+	"ameliorations": {"acquises": {"*": TYPE_FLOAT}, "paliers_choisis": TYPE_FLOAT, "offerts": TYPE_FLOAT},
+	"style": {"depart_donne": TYPE_BOOL, "tenue_trouvee": TYPE_BOOL, "bisous": TYPE_FLOAT,
+		"recompenses_dues": TYPE_FLOAT, "barre": TYPE_BOOL},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
 		"statut": TYPE_FLOAT, "recompense_donnee": TYPE_BOOL, "fois_rendue": TYPE_FLOAT,
@@ -95,7 +98,7 @@ var actif := false
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
 
-## La carte ouverte ("jeu" ou "essai"), "" sur l'accueil.
+## La carte ouverte (clé de cartes.gd), "" sur l'accueil.
 var carte := ""
 ## Ce qui survit à une partie effacée : numéros de manche et essais choisis.
 var chemin_carnet := "user://manches.cfg"
@@ -134,7 +137,7 @@ func _ready() -> void:
 		and (_autre_chemin != "" or (DisplayServer.get_name() != "headless" and not scenario))
 
 
-## Fichier de la partie d'une carte ("jeu" ou "essai").
+## Fichier de la partie d'une carte (clé de cartes.gd).
 func chemin_de(carte: String) -> String:
 	if _autre_chemin == "":
 		return Cartes.CARTES[carte]["sauvegarde"]

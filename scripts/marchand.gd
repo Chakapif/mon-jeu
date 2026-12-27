@@ -9,6 +9,7 @@ extends RefCounted
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
+const Tenues := preload("res://scripts/tenues.gd")
 
 ## clé d'objet -> quantité restante. Un article épuisé reste à 0.
 var stock: Dictionary = {}
@@ -17,6 +18,8 @@ var cycle := -1
 ## Ventes qu'on peut reprendre, la plus récente d'abord, communes à tous les
 ## marchands : {"cle", "quantite", "prix" (reçu à la vente)}.
 var rachats: Array = []
+## Une tenue de style a déjà été ajoutée à ce stock.
+var tenue_proposee := false
 
 
 func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> void:
@@ -32,6 +35,19 @@ func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator
 			return
 		var cle := Butin.cle(tire["id"], tire["rarete"])
 		stock[cle] = int(stock.get(cle, 0)) + int(tire["quantite"])
+	tenue_proposee = false
+	var legendaires: Array = reglages.get("legendaires", [])
+	if not legendaires.is_empty():
+		stock[Butin.cle(legendaires[rng.randi_range(0, legendaires.size() - 1)], Butin.LEGENDAIRE)] = 1
+
+
+## À partir d'un niveau, une tenue d'un autre style, une par stock (marchand.json).
+func proposer_une_tenue(joueur: Node, rng: RandomNumberGenerator) -> void:
+	var niveau := int(Catalogue.reglages_marchand().get("niveau_des_tenues", 0))
+	if tenue_proposee or niveau <= 0 or joueur.personnage.obtenir_niveau() < niveau:
+		return
+	tenue_proposee = true
+	stock[Tenues.une_autre(joueur, rng)] = 1
 
 
 ## Poids des raretés chez le marchand : "peu commun" grandit avec la réputation.
@@ -116,11 +132,13 @@ func _borner_rachats() -> void:
 
 
 func vers_dictionnaire() -> Dictionary:
-	return {"cycle": cycle, "stock": stock.duplicate(), "rachats": rachats.duplicate(true)}
+	return {"cycle": cycle, "stock": stock.duplicate(), "rachats": rachats.duplicate(true),
+		"tenue_proposee": tenue_proposee}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	cycle = int(donnees.get("cycle", -1))
+	tenue_proposee = donnees.get("tenue_proposee", false) == true
 	_charger_rachats(donnees.get("rachats", []))
 	stock = {}
 	var lu = donnees.get("stock", {})

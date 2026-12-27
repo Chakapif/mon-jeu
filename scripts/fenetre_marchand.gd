@@ -10,6 +10,7 @@ extends CanvasLayer
 const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
 const TAILLE_ICONE := 28
@@ -45,6 +46,7 @@ func est_ouvert() -> bool:
 func ouvrir(pnj: Node3D) -> void:
 	_pnj = pnj
 	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng)
+	_joueur().marchand.proposer_une_tenue(_joueur(), _rng)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
 	message.text = ""
@@ -82,23 +84,28 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 
 
 func _acheter(cle: String) -> void:
-	_conclure(_joueur().marchand.acheter(cle, _joueur().inventaire), "Acheté : %s" % _nom(cle))
+	_conclure(_joueur().marchand.acheter(cle, _joueur().inventaire), "Acheté : %s" % _nom(cle),
+		{cle: 1}, "achat", Marchand.prix_achat(cle))
 
 
 func _vendre(cle: String) -> void:
-	_conclure(_joueur().marchand.vendre(cle, _joueur().inventaire), "Vendu : %s" % _nom(cle))
+	_conclure(_joueur().marchand.vendre(cle, _joueur().inventaire), "Vendu : %s" % _nom(cle),
+		{cle: 1}, "vente", Marchand.prix_rachat(cle))
 
 
 # Le second clic d'un double clic tomberait sur la vente qui a pris la place.
 func _reprendre(cle: String, rang: int) -> void:
 	if liste_rachat.get_child(rang).get_meta("double", false):
 		return
-	_conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle))
+	var vente: Dictionary = _joueur().marchand.rachats[rang]
+	_conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle),
+		{cle: vente["quantite"]}, "rachat", vente["prix"])
 
 
-func _conclure(refus: String, reussite: String) -> void:
+func _conclure(refus: String, reussite: String, contenu: Dictionary, echange: String, prix: int) -> void:
 	message.text = refus if refus != "" else reussite
 	if refus == "":
+		JournalObjets.noter(contenu, "%s à %s pour %s" % [echange, titre.text, Butin.texte_monnaie(prix)])
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 	_rafraichir()
 

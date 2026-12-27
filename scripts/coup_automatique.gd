@@ -8,6 +8,7 @@ extends Node
 ## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
 ## Avec un arc ou une arbalète, c'est le tir simple : mêmes dégâts et même
 ## rythme, une flèche à la portée de l'arme (celle des tirs).
+## Avec le système « styles », seules certaines armes le font (Styles.frappe_seule).
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -50,7 +51,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_cible = _combat._cible_du_clic()
 	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
-			else Catalogue.reglage("auto_attaque_intervalle_s")
+			else Styles.valeur(get_node("/root/Joueur"), "cadence_arc",
+				Catalogue.reglage("auto_attaque_intervalle_s"))
 	_impact = DELAI_IMPACT
 	var tir := _tir()
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
@@ -73,7 +75,9 @@ func _tir() -> Dictionary:
 # Mort, étourdi, bouclier levé, vol plané, ou geste d'une capacité (dont
 # l'incantation).
 func _empeche() -> bool:
-	return not _combat.est_vivant() or _combat._en_mort() or _combat.en_action() \
+	return not Styles.frappe_seule(get_node("/root/Joueur").personnage.equipement.obtenir("arme")) \
+		or _combat.pouvoirs != null and _combat.pouvoirs.ultime_en_cours() == "pluie_fleches" \
+		or not _combat.est_vivant() or _combat._en_mort() or _combat.en_action() \
 		or _combat.has_method("bouclier_leve") and _combat.bouclier_leve() \
 		or Etourdissement.est_etourdi(_joueur) \
 		or _combat._vol_interdit(Catalogue.obtenir_capacite(PORTEE_DE))
@@ -109,14 +113,16 @@ func _porter() -> void:
 		# bonus d'arme. Une capacité lancée entre le geste et l'impact attend son
 		# propre effet : ce qu'elle a préparé est rendu tel quel.
 		var en_cours: Dictionary = _combat._en_cours
-		var visee: Node3D = _combat._cible
+		# L'ennemi de la dernière capacité peut avoir disparu depuis : le ranger tel
+		# quel dans une variable typée arrêterait le tir ici (#238).
+		var visee: Node3D = _combat._cible if is_instance_valid(_combat._cible) else null
 		var designee: bool = _combat._cible_designee
 		_combat._en_cours = tir
 		_combat._cible = _cible
 		_combat._cible_designee = true
 		_combat._tirer()
 		_combat._en_cours = en_cours
-		_combat._cible = visee if is_instance_valid(visee) else null
+		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
 	var degats: int = get_node("/root/Joueur").personnage.degats_au_niveau(

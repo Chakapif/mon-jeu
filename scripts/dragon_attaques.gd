@@ -493,7 +493,8 @@ func _impact() -> void:
 	_jouer_son("dragon_impact", zone_centre)
 	var ecart := _joueur.global_position - zone_centre
 	_secouer(_a_plat(ecart).length())
-	var touche: bool = _a_plat(ecart).length() <= rayon and ecart.y < fiche["hauteur_mortelle_m"]
+	var touche: bool = _a_plat(ecart).length() <= rayon and ecart.y < fiche["hauteur_mortelle_m"] \
+			and not Styles.saute_par_dessus(_joueur)
 	_journal("piqué du dragon volant en %s : joueur %s" % [_lieu(zone_centre),
 			"touché" if touche else "non touché"])
 	if touche:
@@ -719,6 +720,8 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
 			_tuer(true)  # le bouclier n'ouvre pas le mur
 			return
+	if Styles.saute_par_dessus(_joueur):
+		return
 	var pique: Dictionary = reglages["pique"]
 	for flaque in flaques:
 		if flaque.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],

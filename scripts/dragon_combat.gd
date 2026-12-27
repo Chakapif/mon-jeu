@@ -22,6 +22,7 @@ const Cible := preload("res://scripts/dragon_cible.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Butin := preload("res://scripts/butin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
@@ -626,6 +627,7 @@ func _s_ecraser() -> void:
 	var argent: Array = gains["argent"]
 	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
 	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
+	JournalObjets.noter({Butin.MONNAIE: montant}, "victoire contre " + cible.personnage.obtenir_nom())
 	var messages := get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [cible.personnage.obtenir_nom(),

@@ -51,7 +51,7 @@ func _tester_donnees() -> void:
 	var definition := Catalogue.obtenir_quete(QUETE)
 	_verifier(definition["objectif"]["type"] == "tuer" and definition["objectif"]["cible"] == "squelette"
 		and definition["objectif"]["quantite"] == 10, "objectif lu dans les données : tuer 10 squelettes")
-	_verifier(definition["recompense"] == {"niveaux": 1, "experience": 0}, "récompense : 1 niveau")
+	_verifier(definition["recompense"] == {"niveaux": 1, "experience": 0, "choix": false}, "récompense : 1 niveau")
 	for quete in Catalogue.lister_quetes():
 		var textes: Dictionary = quete["textes"]
 		_verifier(["proposition", "en_cours", "a_rendre", "terminee"].all(

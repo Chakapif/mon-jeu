@@ -361,6 +361,13 @@ func _montrer_le_geste_seul() -> void:
 func _sur_capacite(capacite: Dictionary) -> void:
 	_geste_seul = []
 	var clip: String = capacite.get("animation", "")
+	if capacite.get("effet", "") == "charge":
+		# Il court : le coup qu'elle interrompt ne reste pas levé.
+		_fin_geste = 0.0
+		_jambes_prises = false
+		for couche in ["action", "jambes"]:
+			_demander(couche, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+		return
 	# Après une incantation le geste est déjà fait ; la garde a sa couche.
 	if clip == "" or float(capacite.get("incantation_s", 0.0)) > 0.0 \
 			or capacite.get("effet", "") == "blocage":
@@ -377,7 +384,7 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	_fin_geste = maxf(float(capacite.get("duree_action", 0.0)), delai) \
 		+ float(reglages["duree_apres_geste"])
 	# Debout, le geste prend tout le corps ; une esquive aussi, même lancée.
-	_esquive = float(capacite.get("distance", 0.0)) > 0.0
+	_esquive = capacite.get("effet", "") == "dash"
 	_jambes_prises = _esquive \
 		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
 	for couche in ["action", "jambes"]:

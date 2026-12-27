@@ -14,6 +14,9 @@ const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Butin := preload("res://scripts/butin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
+const SOURCE := "panneau d'essai F1"
 # Ce système-là passe par la sauvegarde, qui met la partie à l'abri.
 const TOUT_PERDU := "tout_perdu_a_la_mort"
 const DUREE_ANNONCE := 6.0
@@ -220,6 +223,7 @@ func pleins() -> void:
 
 func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
+	JournalObjets.noter({Butin.MONNAIE: PIECES}, SOURCE)
 
 
 func reputation() -> void:
@@ -231,9 +235,12 @@ func reputation() -> void:
 
 
 func objet(rarete: String) -> void:
-	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
+	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
+		return o["emplacement"] != "" and Butin._existe({"objet": o["id"]}))
 	if not choix.is_empty():
-		_joueur.inventaire.ajouter("%s:%s" % [choix.pick_random()["id"], rarete])
+		var cle := "%s:%s" % [choix.pick_random()["id"], rarete]
+		_joueur.inventaire.ajouter(cle)
+		JournalObjets.noter({cle: 1}, SOURCE)
 
 
 func invincible(actif: bool) -> void:
@@ -282,6 +289,7 @@ func tout_effacer() -> void:
 	_effacement_demande = false
 	bouton.text = "Tout remettre à zéro"
 	_joueur.reinitialiser()
+	_joueur.donner_le_depart()
 	_poser(get_tree().current_scene.get_node("SpawnPoint").global_position)
 
 

@@ -55,6 +55,9 @@ var clic_droit := false
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
 var position_curseur := Vector2.ZERO
+## Ce que le Géant ajoute au bras (ultimes.gd) : la molette règle le zoom choisi,
+## sans compter ce recul.
+var recul_ajoute := 0.0
 
 func _ready() -> void:
 	# Au démarrage, la souris est visible et non capturée.
@@ -176,4 +179,5 @@ func _rendre_curseur() -> void:
 
 ## Molette vers le haut = rapproche la caméra, vers le bas = l'éloigne.
 func _zoomer(pas: float) -> void:
-	spring_arm.spring_length = clampf(spring_arm.spring_length + pas, zoom_min, zoom_max)
+	spring_arm.spring_length = clampf(spring_arm.spring_length - recul_ajoute + pas,
+		zoom_min, zoom_max) + recul_ajoute

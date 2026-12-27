@@ -14,8 +14,14 @@ const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
+const EcranChoix := preload("res://scripts/ecran_choix.gd")
+const BarreAmeliorations := preload("res://scripts/barre_ameliorations.gd")
+const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
+const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
+const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
+const CommandesStyles := preload("res://scripts/commandes_styles.gd")
 
-## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
+## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"
 
 
@@ -24,6 +30,7 @@ func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	get_node("/root/Joueur").donner_le_depart()
 
 
 func _ready() -> void:
@@ -62,6 +69,22 @@ func _ready() -> void:
 	add_child(prechauffage)
 	# En dernier : son Échap passe avant celui des autres.
 	add_child(MenuPause.new(carte))
+	if Catalogue.systeme_actif("ameliorations"):
+		$Hud/Racine.add_child(BarreAmeliorations.new())
+		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
+	if Styles.actif():
+		_raccorder_les_styles()
+
+
+# Chevalier, elfe et magicien (#239) : voir styles.gd.
+func _raccorder_les_styles() -> void:
+	var combat := $Player/CombatJoueur
+	$Player.add_child(ApparenceHeros.new())
+	$Hud/Racine.add_child(JaugeUltime.new($Hud, combat))
+	add_child(RecompenseQuete.new())
+	add_child(CommandesStyles.new(combat))
+	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
+		$Hud.faire_briller(0, prete))
 
 
 # Le terminal est posé à la racine : il part avec la carte.
