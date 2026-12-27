@@ -110,7 +110,7 @@ func lancer_case(index: int) -> bool:
 ## est refusée.
 func lancer(id: String) -> bool:
 	var capacite := Catalogue.obtenir_capacite(id)
-	if capacite.is_empty() or not est_vivant():
+	if capacite.is_empty() or not est_vivant() or _en_vol():
 		return false
 	if _occupe > 0.0 or _effet_dans >= 0.0 or recharge_restante(id) > 0.0:
 		return false
@@ -147,6 +147,19 @@ func lancer(id: String) -> bool:
 
 func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
+
+
+## Annule l'action en cours : effet pas encore parti et dash.
+func interrompre() -> void:
+	_effet_dans = -1.0
+	_occupe = 0.0
+	_dash_restant = 0.0
+
+
+# Pas d'attaque ni de sort en vol plané.
+func _en_vol() -> bool:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol != null and vol.actif()
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
