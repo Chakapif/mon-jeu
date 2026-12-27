@@ -4,6 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens.gd
 
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+
 var _echecs := 0
 var _scene: Node
 var _iles: Node3D
@@ -58,6 +60,7 @@ func _lancer() -> void:
 	await _chute_au_milieu()
 	await _mort_au_milieu()
 	await _attaques()
+	await _duree_par_niveau()
 	var repetitions := 0
 	for i in range(1, _tires.size()):
 		repetitions += int(_tires[i] == _tires[i - 1])
@@ -127,6 +130,7 @@ func _arrivee() -> int:
 func _combattre() -> float:
 	var monstre: Node3D = _gardiens.gardien
 	var images := 0
+	var pause := 0
 	while is_instance_valid(monstre) and monstre.est_vivant() and images < 60 * 90:
 		var sens := (_joueur.global_position - monstre.global_position) * Vector3(1, 0, 1)
 		sens = sens.normalized() if sens.length() > 0.1 else Vector3.BACK
@@ -134,7 +138,14 @@ func _combattre() -> float:
 		_joueur.get_node("Knight").rotation.y = atan2(-sens.x, -sens.z)
 		for id in ["coup_puissant", "foudre", "boule_de_feu", "coup_rapide"]:
 			if _combat.lancer(id):
+				# Un joueur moyen, pas la barre enchaînée sans faute.
+				var geste := float(Catalogue.obtenir_capacite(id).get("duree_action", 0.6))
+				pause = int(geste / VieSelonNiveau.reglage("part_reelle") * 60.0)
 				break
+		while pause > 0 and is_instance_valid(monstre) and monstre.est_vivant():
+			await physics_frame
+			images += 1
+			pause -= 1
 		await physics_frame
 		images += 1
 	return images / 60.0
@@ -228,6 +239,26 @@ func _attaques() -> void:
 		while not monstre.zones.is_empty():
 			await physics_frame
 		_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "%s : touché, pas tué" % id)
+
+
+# Chaque monstre dure une dizaine de secondes, à tout niveau.
+func _duree_par_niveau() -> void:
+	var tous: Dictionary = _gardiens.reglages["monstres"].duplicate()
+	for niveau: int in [1, 10, 30, 60]:
+		_perso.gagner_niveaux(niveau - _perso.obtenir_niveau())
+		for id: String in tous:
+			_gardiens.reinitialiser()
+			_gardiens.reglages["monstres"] = {id: tous[id]}
+			_gardiens.dernier = ""
+			_perso.restaurer_tout()
+			_perso.invulnerable = true
+			for c in _combat._recharges:
+				_combat._recharges[c] = 0.0
+			await _poser_sur(3)
+			await _arrivee()
+			var duree := await _combattre()
+			_verifier(duree >= 8.0 and duree <= 13.0, "niveau %d, %s : mort en %.1f s" % [niveau, id, duree])
+	_gardiens.reglages["monstres"] = tous
 
 
 # Pose le joueur à mi-rayon de l'île "i", du côté du sud.

@@ -1,6 +1,7 @@
 {
 	"_lisez_moi": "Gardiens des îles volantes (système gardiens_iles). Valeurs provisoires : le game designer tranche. Vies et vitesses : pnjs.json. 'degats_part' : part des points de vie maximum du joueur, avant armure.",
 	"arrivee_s": 3.0,
+	"combat_s": 10.0,
 	"marge_bord_m": 1.2,
 	"monstres": {
 		"gardien_ogre": {"attaque": "devant", "taille": 3.2, "annonce_s": 1.4, "repos_s": 1.6, "rayon_m": 3.5, "devant_m": 3.0, "portee_m": 4.0, "degats_part": 0.4},

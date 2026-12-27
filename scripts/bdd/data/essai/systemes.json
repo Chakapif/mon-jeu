@@ -4,5 +4,6 @@
 	"vagues": true,
 	"ciblage_tab": true,
 	"mort_animee": true,
-	"gardiens_iles": true
+	"gardiens_iles": true,
+	"vie_selon_niveau": true
 }

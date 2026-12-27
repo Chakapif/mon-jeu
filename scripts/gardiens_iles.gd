@@ -14,6 +14,7 @@ const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
 const CHEMIN := "res://scripts/bdd/data/gardiens_iles.json"
@@ -165,6 +166,13 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.marge_bord = reglages["marge_bord_m"]
 	noeud.position = to_local(lieu)
 	add_child(noeud)
+	# La vie suit ce que le joueur peut faire : un combat dure toujours autant.
+	if Catalogue.systeme_actif("vie_selon_niveau"):
+		var joueur := get_tree().get_first_node_in_group("joueur")
+		var vie := VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]))
+		noeud.pv_max = vie
+		noeud.personnage.definir_pv_max(vie)
+		noeud.personnage.definir_pv(vie)
 	noeud.mort.connect(_gagner)
 	gardien = noeud
 

@@ -1,0 +1,7 @@
+{
+	"_lisez_moi": "Vie des monstres selon ce que le joueur peut faire. part_reelle : mesurée sur Cethiel (1500 PV retirés en 66 s, pour 43 par seconde possibles). Valeurs provisoires : le game designer tranche.",
+	"part_reelle": 0.53,
+	"cethiel_duree_s": 120.0,
+	"dragon_vol_s": 10.0,
+	"dragon_part_du_vol": 0.6
+}

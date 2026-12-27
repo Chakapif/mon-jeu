@@ -21,7 +21,7 @@ var actif := false     ## faux pendant son arrivée : il n'attaque ni n'encaisse
 var zones: Array = []  ## l'attaque annoncée : {centre, rayon, devant, demi_angle, noeud}
 var annonce := 0.0     ## temps restant avant l'impact
 
-var _attente := 1.0
+var _attente := 0.5  # la première attaque vient vite : le combat est court
 var _depart_du_bond := Vector3.ZERO
 
 
