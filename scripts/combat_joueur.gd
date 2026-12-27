@@ -118,6 +118,7 @@ var _blocage := {}         # la capacité qui l'a levé
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
 ## Les pouvoirs des styles, ou null si le système est éteint.
 var pouvoirs: Node
+var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
 ## Vers où il reste tourné tant que ce n'est pas nul (pluie de flèches).
 var regard_tenu := Vector3.ZERO
@@ -272,8 +273,13 @@ func bouclier_leve() -> bool:
 
 ## Vrai si le bouclier arrête ce coup (étincelle et choc). Le seul contrôle.
 func bloque_le_coup() -> bool:
-	if not bouclier_leve() and not (pouvoirs != null and pouvoirs.protege()):
-		return false
+	if not bouclier_leve():
+		if pouvoirs == null or not pouvoirs.protege():
+			return false
+		# Dans le feu, la bulle arrête un coup à chaque image : une étincelle suffit.
+		if Engine.get_physics_frames() - _derniere_etincelle < 10:
+			return true
+		_derniere_etincelle = Engine.get_physics_frames()
 	var point := _joueur.global_position + HAUTEUR_TIR + _devant() * 0.5
 	Effets.etincelle(_joueur.get_parent(), point)
 	var sons := get_node_or_null("/root/Sons")

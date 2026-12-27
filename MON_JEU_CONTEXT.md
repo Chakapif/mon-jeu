@@ -71,6 +71,7 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 - `styles.gd` : la tenue du torse fait le style, l'arme fait les coups. Tout se déduit de ce qu'on porte ; `valeur()` donne un chiffre avec tenue et cartes, `barre()` les six touches.
 - `pouvoirs.gd`, `ultimes.gd`, `hache_volante.gd` : coups en éventail, charge, téléportation, bouclier magique, jauge et coups ultimes. Posés sous `CombatJoueur` seulement si `styles` est allumé.
 - La charge fait 14 m en 0,5 s, montées comprises, et passe devant un coup en cours ; `elan_charge.gd` en donne l'allure (corps penché, poussière, image qui s'ouvre).
+- La bulle du magicien (touche 4) rend invincible à tout pendant 3 s, attaques imparables comprises, et laisse traverser le mur de feu ; elle clignote pendant la dernière seconde. Protection en un seul endroit : `protege` dans `personnage.gd`.
 - Sauter évite les zones au sol des dragons : au-dessus de 2,5 m (un double saut), ni le piqué du dragon vert, ni ses flaques, ni les météorites de Cethiel ne touchent (`hauteur_des_zones_m` dans `styles.json`). Le mur de feu, la foudre et les autres attaques, si.
 - Squelettes plus nombreux : groupes de 3 à 5, 165 au lieu de 80 (`renforts_ennemis.json`, écrit par `outils/renforcer_les_groupes.gd`). Plus durs : vie et dégâts suivent le niveau du héros, jamais son arme, et sont fixés à l'apparition (`ennemis` dans `styles.json`).
 - `ameliorations.gd`, `ecran_choix.gd` : une carte tous les `niveaux_par_choix` niveaux. Une carte d'un autre style dort, elle n'est pas perdue.

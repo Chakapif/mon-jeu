@@ -266,6 +266,7 @@ func menace(point: Vector3, temps: float, marge: float) -> bool:
 func _barrer(coupures: Dictionary) -> void:
 	var corps := StaticBody3D.new()
 	corps.collision_layer = Calques.FEU
+	corps.add_to_group("murs_de_feu")  # la bulle du magicien les traverse (pouvoirs.gd)
 	corps.collision_mask = 0
 	for i in range(1, points.size()):
 		if coupures.has(i):

@@ -292,11 +292,15 @@ func definir_pv(valeur: int) -> void:
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
 var invulnerable := false
 
+## La bulle du magicien (pouvoirs.gd) : rien ne retire de points de vie, même une
+## attaque imparable. Tous les dégâts passent par modifier_pv. Jamais sauvegardé.
+var protege := false
+
 
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
-	if delta < 0 and invulnerable:
+	if delta < 0 and (invulnerable or protege):
 		return
 	definir_pv(_points_de_vie + delta)
 

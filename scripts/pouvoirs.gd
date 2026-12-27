@@ -32,6 +32,11 @@ const HAUTEUR := Vector3(0.0, 1.1, 0.0)
 const NIVEAU_EAU := -0.55
 const BLEU := Color(0.45, 0.75, 1.0)
 const VIOLET := Color(0.75, 0.5, 1.0)
+const BULLE := "bouclier_magique"
+## Opacité de la bulle ; elle clignote pendant sa dernière seconde.
+const OPACITE_BULLE := 0.28
+const DERNIERS_INSTANTS_S := 1.0
+const CLIGNOTEMENT_S := 0.2
 
 var jauge := 0.0
 var ultimes: Node
@@ -48,6 +53,7 @@ var _charge_touches := {}
 var _charge_traverses: Array = []  # corps que la charge ne heurte pas
 var _bulle := 0.0
 var _bulle_vue: MeshInstance3D
+var _feux_traverses: Array = []  # murs de feu que la bulle laisse passer
 var _instantanee_dans := 0.0
 var _vies := {}               # ennemi -> [pv, pv_max] vus la dernière fois
 
@@ -403,10 +409,12 @@ static func _lueur(couleur: Color) -> StandardMaterial3D:
 func _lever_la_bulle(duree: float) -> void:
 	_baisser_la_bulle()
 	_bulle = duree
+	_donnees.personnage.protege = true
+	_traverser_le_feu()
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.35
 	sphere.height = 2.7
-	sphere.material = _lueur(Color(BLEU, 0.28))
+	sphere.material = _lueur(Color(BLEU, OPACITE_BULLE))
 	_bulle_vue = MeshInstance3D.new()
 	_bulle_vue.name = "BouclierMagique"
 	_bulle_vue.mesh = sphere
@@ -417,9 +425,40 @@ func _lever_la_bulle(duree: float) -> void:
 
 func _baisser_la_bulle() -> void:
 	_bulle = 0.0
+	_donnees.personnage.protege = false
+	for mur in _feux_traverses:
+		if is_instance_valid(mur):
+			_joueur.remove_collision_exception_with(mur)
+	_feux_traverses = []
 	if is_instance_valid(_bulle_vue):
 		_bulle_vue.queue_free()
 	_bulle_vue = null
+
+
+# Un mur de feu est solide (arc_de_feu.gd) : sous la bulle, on passe. La barrière de
+# foudre, elle, reste un mur.
+func _traverser_le_feu() -> void:
+	for mur in get_tree().get_nodes_in_group("murs_de_feu"):
+		if not mur in _feux_traverses:
+			_joueur.add_collision_exception_with(mur)
+			_feux_traverses.append(mur)
+
+
+func _faire_vivre_la_bulle(delta: float) -> void:
+	_bulle -= delta
+	if _bulle <= 0.0:
+		_baisser_la_bulle()
+		return
+	_traverser_le_feu()
+	# Après la recharge, que CombatJoueur vient d'écrire : la case dit ce qui reste.
+	_combat._signaler_case(BULLE, _bulle)
+	var pale := _bulle < DERNIERS_INSTANTS_S and fmod(_bulle, CLIGNOTEMENT_S) < CLIGNOTEMENT_S / 2.0
+	_bulle_vue.mesh.material.albedo_color.a = OPACITE_BULLE * (0.25 if pale else 1.0)
+
+
+# La carte quittée sous la bulle : la protection ne suit pas le héros.
+func _exit_tree() -> void:
+	_baisser_la_bulle()
 
 
 # --- Boule de feu instantanée ---------------------------------------------------
@@ -519,9 +558,7 @@ func _physics_process(delta: float) -> void:
 	if en_charge():
 		_avancer_la_charge(delta)
 	if _bulle > 0.0:
-		_bulle -= delta
-		if _bulle <= 0.0:
-			_baisser_la_bulle()
+		_faire_vivre_la_bulle(delta)
 	if _instantanee_dans > 0.0:
 		_instantanee_dans -= delta
 		if _instantanee_dans <= 0.0 and _style == "mage":
