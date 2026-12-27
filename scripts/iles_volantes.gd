@@ -73,6 +73,32 @@ func _ready() -> void:
 	if au_chargement:
 		_lance = true
 		_construire(false)
+	else:
+		_prechauffer()
+
+
+## Affiche un instant des témoins minuscules près du départ : leurs matériaux
+## se compilent pendant le chargement (scripts/prechauffage.gd), pas à
+## l'apparition des îles.
+func _prechauffer() -> void:
+	var temoins := Node3D.new()
+	temoins.name = "Temoins"
+	temoins.position = Vector3(0, 1, 0)
+	var carre := MeshInstance3D.new()
+	carre.mesh = QuadMesh.new()
+	carre.material_override = _matiere
+	carre.scale = Vector3.ONE * 0.001
+	temoins.add_child(carre)
+	if tremplin != null:
+		var modele: Node3D = tremplin.instantiate()
+		modele.scale = Vector3.ONE * 0.001
+		if modele is Area3D:
+			modele.monitoring = false
+		temoins.add_child(modele)
+	add_child(temoins)
+	for i in 30:
+		await get_tree().process_frame
+	temoins.queue_free()
 
 
 ## Fait apparaître les îles pendant la partie (scène réglée avec
@@ -97,14 +123,18 @@ func _construire(par_etapes: bool) -> void:
 	if par_etapes:
 		_ajouter_collisions()
 		await get_tree().process_frame
-	_construire_ponts()
+	@warning_ignore("redundant_await")  # sans étapes, tout se fait d'un trait
+	await _construire_ponts(par_etapes)
 	if par_etapes:
 		_ajouter_collisions()
 		await get_tree().process_frame
-	_placer_vegetation()
+	@warning_ignore("redundant_await")
+	await _placer_vegetation(par_etapes)
 	if not positions.is_empty():
 		_placer_repere()
 	if par_etapes:
+		_ajouter_collisions()
+		await get_tree().process_frame
 		_terminer()
 	else:
 		_terminer.call_deferred()
@@ -265,10 +295,13 @@ func _corps_fixe(forme: Shape3D, place: Transform3D) -> void:
 
 
 ## Un seul maillage pour tous les ponts et l'escalier.
-func _construire_ponts() -> void:
+func _construire_ponts(par_etapes: bool) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in trajets.size():
+		if par_etapes:
+			_ajouter_collisions()
+			await get_tree().process_frame
 		var escalier := t == 0 and ile_escalier >= 0
 		var points: Array = trajets[t]
 		for s in 3:
@@ -372,7 +405,7 @@ func _place_libre(i: int, p: Vector3, poses: Array) -> bool:
 	return poses.all(func(autre: Vector3): return p.distance_to(autre) > 3.5)
 
 
-func _placer_vegetation() -> void:
+func _placer_vegetation(par_etapes: bool) -> void:
 	var alea := RandomNumberGenerator.new()
 	alea.seed = 7
 	plantations.clear()
@@ -415,6 +448,8 @@ func _placer_vegetation() -> void:
 					Transform3D(Basis(Vector3.UP, alea.randf() * TAU).scaled(Vector3.ONE * taille), p))
 
 	for nom: String in plantations:
+		if par_etapes:
+			await get_tree().process_frame
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = _modeles[nom]

@@ -30,10 +30,10 @@ func _lancer() -> void:
 					return
 				await process_frame
 	var scene: Node = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
 	var iles: Node3D = load("res://scenes/essais/iles_volantes.tscn").instantiate()
 	iles.au_chargement = false
-	scene.add_child(iles)
+	scene.add_child(iles)  # avant, comme sur la carte d'essai : préchauffage compris
+	root.add_child(scene)
 	var camera := Camera3D.new()
 	camera.fov = 70.0
 	camera.far = 800.0
