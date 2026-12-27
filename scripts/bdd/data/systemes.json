@@ -27,5 +27,6 @@
 	"animations_vivantes": false,
 	"impact": false,
 	"curseur": false,
-	"donjon_ouvert": false
+	"donjon_ouvert": false,
+	"boss_final": false
 }

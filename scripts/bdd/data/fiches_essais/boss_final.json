@@ -1,0 +1,35 @@
+{
+	"id": "boss_final",
+	"nom": "Boss final : le Sorcier dans le Néant",
+	"description": "Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.",
+	"ou": "Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin.",
+	"lieu": null,
+	"comment": "L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé.",
+	"reglages": [
+		{
+			"nom": "Temps par passage (s)",
+			"fichier": "scripts/bdd/data/boss_final/ossature.json",
+			"cle": "combat.chrono_s"
+		},
+		{
+			"nom": "Durée d'un cinquième de sa vie, joueur moyen (s)",
+			"fichier": "scripts/bdd/data/boss_final/ossature.json",
+			"cle": "sorcier.morceau_s"
+		},
+		{
+			"nom": "Dernier duel (s)",
+			"fichier": "scripts/bdd/data/boss_final/ossature.json",
+			"cle": "combat.duel_s"
+		},
+		{
+			"nom": "Grosse erreur (part de la vie)",
+			"fichier": "scripts/bdd/data/boss_final/commun.json",
+			"cle": "punitions.majeure.part_vie"
+		}
+	],
+	"etat": "en préparation",
+	"issue": 297,
+	"passer_au_jeu": "Mettre \"boss_final\": true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "boss_final"
+}
