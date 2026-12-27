@@ -5,7 +5,7 @@ Chacun peut en ajouter une, avec le [modèle de fiche](#modèle-de-fiche) en bas
 
 Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [liste des tâches](./TODO.md). Ce qui est déjà en préparation sur la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130). La direction du jeu est dans [#68](https://github.com/Chakapif/mon-jeu/issues/68).
 
-**Les états possibles** : idée · en essai · prise dans le jeu · écartée.
+**Les états possibles** : idée · retenue · en essai · prise dans le jeu · écartée.
 
 **Les fichiers cités** : ceux du dossier `banque/` sont rangés pour plus tard, le jeu ne les utilise pas encore. Ils arrivent avec les demandes de fusion [#129](https://github.com/Chakapif/mon-jeu/pull/129) et [#139](https://github.com/Chakapif/mon-jeu/pull/139). Aucun n'a encore été essayé dans le jeu. « Animé » veut dire que le modèle sait déjà bouger.
 
@@ -99,6 +99,139 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **À construire** : la façon de s'élancer sans tremplin, les commandes pour monter et piquer.
 - **État** : idée
 - **Issue** : [#123](https://github.com/Chakapif/mon-jeu/issues/123)
+
+## Fiches 7 à 14 : rendre le château intéressant
+
+Des choses à faire dans la cour et dans le donjon. Les trois premières sont retenues : elles seront essayées en premier, sur la carte d'essai.
+
+## 7. La forge
+
+- **En jeu** : on apporte du bois et de la pierre au forgeron, qui améliore un objet qu'on possède déjà.
+- **Modèles**, non animés :
+  - `banque/quaternius/donjon-village/blacksmith_bV52eTG1Aj.glb`
+  - `banque/quaternius/objets/doublesided-hammer_UIXvQ73DS1.glb`
+- **On réutilise** : le bois coupé, une réponse à la [fiche 4](#4-que-faire-du-bois-), le sac et les objets.
+- **À construire** : ramasser de la pierre, les prix, la fenêtre de la forge.
+- **État** : retenue, en premier
+
+## 8. L'arène
+
+- **En jeu** : un levier dans la cour lance des vagues d'ennemis de plus en plus grosses, et le meilleur score reste affiché.
+- **Modèles**, non animés :
+  - `assets/kaykit/dungeon/Assets/gltf/banner_shield_red.gltf.glb`
+  - `assets/kaykit/dungeon/Assets/gltf/barrier.gltf.glb`
+- **On réutilise** : les vagues de squelettes (sur la carte d'essai, voir [#169](https://github.com/Chakapif/mon-jeu/issues/169)).
+- **À construire** : le levier, le tableau du score, les endroits d'où sortent les ennemis.
+- **État** : retenue, en premier
+
+## 9. La salle des trophées
+
+- **En jeu** : chaque boss vaincu laisse sa tête au mur, et elle y reste même après la mort.
+- **Modèles** : les boss du jeu, et `assets/kaykit/halloween/Assets/gltf/plaque.gltf` (une plaque, non animée).
+- **On réutilise** : les boss, et la partie de la sauvegarde qui survit à la mort.
+- **À construire** : les têtes, et la liste des boss vaincus.
+- **État** : retenue, en premier
+
+## 10. Le tableau des primes
+
+- **En jeu** : un panneau propose de petites missions au hasard, payées en or ou en objets.
+- **Modèles** : `banque/quaternius/objets/parchment_IrjGNYRB3f.glb` (un avis, non animé).
+- **On réutilise** : les quêtes, le butin.
+- **État** : idée
+
+## 11. La taverne
+
+- **En jeu** : on s'y repose près du feu, en musique, et un repas donne un bonus pendant 10 minutes.
+- **Modèles**, non animés :
+  - `banque/quaternius/donjon-village/fantasy-inn_x3ZcGn3jr4.glb`
+  - `banque/quaternius/donjon-village/fireplace_nzxZYIOCIr.glb`
+  - `banque/quaternius/objets/lute_q3IXa6QH1C.glb`
+- **État** : idée
+
+## 12. Les portails
+
+- **En jeu** : des portails ramènent d'un coup vers les lieux déjà découverts.
+- **Modèles** : `banque/quaternius/donjon-village/arch-round_B9QABewqLv.glb` (une arche, non animée).
+- **État** : idée
+
+## 13. Le canon
+
+- **En jeu** : le canon tire le joueur dans les airs, et le voyage finit en vol plané.
+- **Modèles** : `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (non animé).
+- **On réutilise** : le vol plané, comme la [fiche 6](#6-planer-ailleurs-monter-et-piquer).
+- **État** : idée
+
+## 14. La cave secrète
+
+- **En jeu** : sous le donjon, une énigme garde un gros coffre.
+- **Modèles**, non animés :
+  - `banque/quaternius/donjon-village/trapdoor_Ph6MpmwySS.glb`
+  - `banque/quaternius/objets/chest-with-gold_haqf9qoiOG.glb`
+- **On réutilise** : les coffres.
+- **État** : idée
+
+## 15. La défense du dôme
+
+- **En jeu** : des ennemis attaquent les quatre tours qui portent le dôme violet de la carte. Si une tour tombe, un pan du dôme s'éteint et des monstres de l'espace entrent. Cela commence après la vague 10, et le tremplin du départ permet de rejoindre vite les tours.
+- **Modèles**, animés (`banque/quaternius/monstres/`) :
+  - `alien_HYUUkdugoP.glb`
+  - `alien_RRliSQBP7r.glb`
+  - `alien_sUTLXji0aL.glb`
+- **On réutilise** : les vagues d'ennemis, le tremplin et le vol plané ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
+- **À construire** : le dôme et ses tours, la vie des tours, les réparer ou non. Vérifier que le tremplin porte jusqu'à chaque tour.
+- **État** : retenue, pour la carte d'essai
+
+## 16. Ton fantôme
+
+- **En jeu** : quand on meurt, on perd tout, mais son ancien héros apparaît là où il est tombé, avec son équipement. Le battre rend un objet au choix.
+- **Pourquoi c'est amusant** : la mort laisse une revanche à prendre.
+- **Modèles** : celui du héros, rendu transparent.
+- **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#215](https://github.com/Chakapif/mon-jeu/issues/215)), les ennemis.
+- **À construire** : retenir le lieu et l'équipement, faire combattre le fantôme comme un joueur.
+- **État** : retenue, pour la carte d'essai
+
+## 17. D'autres gares
+
+- **En jeu** : on parle au chauffeur du train du château pour choisir la destination, puis la locomotive démarre. Elle mène à de petites planètes, par exemple une lune où la gravité est faible et où l'on saute très haut.
+- **On réutilise** : le train entre les deux cartes, quand il existera, et les dialogues.
+- **À construire** : le chauffeur et son choix de destinations, une carte par planète, la gravité propre à chaque carte.
+- **État** : retenue, pour la carte d'essai
+
+## 18. La pluie d'étoiles
+
+- **En jeu** : un météore tombe de temps en temps. À l'impact, on trouve un monstre rare et un métal que la forge peut utiliser.
+- **Modèles** : `banque/quaternius/objets/mineral_STixpWYaTd.glb` (le métal, non animé).
+- **On réutilise** : les météores (sur la carte d'essai), les ennemis, la forge ([fiche 7](#7-la-forge)).
+- **État** : retenue, pour la carte d'essai
+
+## 19. L'œuf de dragon
+
+- **En jeu** : le dragon vert vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
+- **Modèles** :
+  - `banque/quaternius/objets/egg_ngjyRi84lk.glb` (non animé)
+  - `assets/dragons/na3ee1/dragon.glb` (le dragon vert, animé)
+- **On réutilise** : la monture ([fiche 2](#2-une-monture), qui propose déjà de monter le dragon), le butin des boss.
+- **À construire** : faire éclore l'œuf, voler assis sur le dragon, ses attaques et leurs commandes.
+- **État** : retenue, pour la carte d'essai
+- **Issue** : [#131](https://github.com/Chakapif/mon-jeu/issues/131)
+
+## 20. Un compagnon : le loup
+
+- **En jeu** : on sauve un loup attaqué par des squelettes, puis on le soigne et on le nourrit. Il combat à nos côtés et gagne des niveaux.
+- **Pourquoi c'est amusant** : on s'attache à une bête qu'on a sauvée et dont on s'occupe.
+- **Modèles** :
+  - `assets/quaternius/creatures/loup.glb` (animé : il attaque, mange, galope et baisse la tête comme un blessé)
+  - `banque/quaternius/animaux/wolf_XU7oNeKShV.glb` (un autre loup, animé)
+  - `banque/quaternius/objets/steak_abCzZiCgB0.glb` (sa nourriture, non animée)
+- **On réutilise** : les squelettes, la façon de se déplacer des ennemis, les potions, les niveaux.
+- **À construire** : le sauvetage, les soins et la faim, suivre le joueur, choisir une cible, ce qui se passe s'il tombe.
+- **État** : retenue, pour la carte d'essai
+
+## 21. Jouer à deux
+
+- **En jeu** : une seconde personne rejoint la partie.
+- **À construire** : **gros chantier réseau.** Presque tout le jeu suppose un seul joueur : ennemis, butin, sauvegarde, mort. Une étude de ce que Godot propose est lancée.
+- **État** : idée, pour plus tard
 
 ## Modèle de fiche
 

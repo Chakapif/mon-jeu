@@ -118,8 +118,9 @@ Ajouter une icône :
 
 ## Sons, musiques, effets, interface, polices
 
-Ajoutés le 2026-12-26. Chaque dossier contient sa licence. Le jeu utilise les sons et les musiques
-(table `scripts/bdd/data/sons.json`), pas encore les effets, les images d'interface ni les polices.
+Ajoutés le 2026-12-26. Chaque dossier contient sa licence. Le jeu utilise les sons, les musiques
+(table `scripts/bdd/data/sons.json`) et trois curseurs (`scripts/bdd/data/curseurs.json`), pas
+encore les effets, les autres images d'interface ni les polices.
 Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res://scripts/test_assets.gd`.
 
 | Dossier | Source | Auteur | Licence |
@@ -137,7 +138,7 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `effets/particules` | https://opengameart.org/content/particle-pack-80-sprites | Kenney | CC0 |
 | `interface/cadres` | https://opengameart.org/content/fantasy-ui-borders | Kenney | CC0 |
 | `interface/rpg` | https://opengameart.org/content/ui-pack-rpg-extension | Kenney | CC0 |
-| `interface/curseurs` | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
+| `interface/curseurs` (`vecteur/` : les 3 SVG du pointeur, importés à l'échelle 4) | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
 | `effets/pyrolux_fx`, `glacilux_fx`, `arcflux_fx` | https://github.com/kai777123/godot-4-free-vfx (commit `7549d83`) | gennai | MIT |
 | `effets/reeboo_vfx` | https://github.com/reeboolabs/reeboo-stylized-vfx-free (commit `fddedf6`) | REEBOO Labs | MIT |
 | `effets/buff_pickup_vfx_lite` | https://github.com/seloc0des/godot-pickup-buff-vfx-lite (commit `209f0ce`) | Sean Elovirta | MIT |

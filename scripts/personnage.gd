@@ -419,10 +419,25 @@ func armure_portee() -> int:
 
 ## Part des dégâts reçus arrêtée par l'armure (réglages : data/butin.json). Le
 ## seul calcul : le combat s'en sert et le profil l'affiche.
+## Là où les objets ont un niveau, l'armure se juge à celui du joueur : une pièce
+## de son niveau protège autant qu'une pièce de niveau 1 au niveau 1.
 func reduction_armure() -> float:
 	var reglages := Catalogue.reglages_butin()
-	return minf(armure_portee() * float(reglages["reduction_par_point_armure"]),
+	var armure := float(armure_portee())
+	if Catalogue.systeme_actif("butin_a_niveau"):
+		armure /= Catalogue.facteur_de_niveau(_niveau)
+	return minf(armure * float(reglages["reduction_par_point_armure"]),
 		float(reglages["reduction_armure_max"]))
+
+
+## Ce que rendrait [param objet], bu maintenant : x points de vie, y de mana.
+func effet_de_potion(objet: Dictionary) -> Vector2i:
+	var rendu := Vector2i(int(objet.get("rend_pv", 0)), int(objet.get("rend_mana", 0)))
+	if float(objet.get("rend_pv_part", 0.0)) > 0.0:
+		rendu.x = roundi(_points_de_vie_max * float(objet["rend_pv_part"]))
+	if float(objet.get("rend_mana_part", 0.0)) > 0.0:
+		rendu.y = roundi(_mana_max * float(objet["rend_mana_part"]))
+	return rendu
 
 
 # Vrai si la classe fixe ses propres gains par niveau (carte d'essai).

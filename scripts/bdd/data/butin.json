@@ -11,11 +11,21 @@
 	"duree_cadavre_fouille": 8,
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.7,
+	"gain_par_niveau_objet": 0.1,
+	"attente_potion_s": 0,
 	"categories": [
 		{"categorie": "sienne", "poids": 30},
 		{"categorie": "armure", "poids": 20},
 		{"categorie": "potion", "poids": 25},
 		{"categorie": "pieces", "poids": 25}
+	],
+	"armes": [
+		{"objet": "epee", "poids": 1},
+		{"objet": "hache", "poids": 1},
+		{"objet": "dague", "poids": 1},
+		{"objet": "baton", "poids": 1},
+		{"objet": "arc", "poids": 1},
+		{"objet": "arbalete", "poids": 1}
 	],
 	"armures": [
 		{"objet": "casque", "poids": 1},

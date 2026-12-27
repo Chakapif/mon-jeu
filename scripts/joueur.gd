@@ -20,6 +20,7 @@ extends Node
 ## `preload("res://scripts/joueur.gd").new()`.
 
 const Talents := preload("res://scripts/talents.gd")
+const Butin := preload("res://scripts/butin.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -28,6 +29,9 @@ var quetes: GestionnaireQuetes
 var marchand: Marchand
 ## Vague en cours (vagues.gd), 0 : aucune série.
 var vague := 0
+## Secondes avant la prochaine potion, vie et mana ensemble (attente_potion_s
+## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
+var attente_potion := 0.0
 
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
@@ -52,6 +56,10 @@ func _init() -> void:
 ## la capacité (un tir), et les talents l'améliorent. {} : rien.
 func capacite(id: String) -> Dictionary:
 	return talents.capacite(Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme")))
+
+
+func _process(delta: float) -> void:
+	attente_potion = maxf(attente_potion - delta, 0.0)
 
 
 ## Équipe [param id_objet] dans [param emplacement]. L'objet doit être
@@ -85,9 +93,20 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
-## Perd tout ce qui s'équipe, porté ou dans le sac, et repart avec ce qu'a un
-## joueur neuf. Or, consommables et quêtes restent.
+## Le meilleur de ce qu'il a à cet emplacement, porté ou dans le sac : dégâts
+## d'une arme, armure du reste (butin.gd). 0 s'il n'a rien.
+func meilleure_force(emplacement: String) -> int:
+	var meilleure := Butin.force(personnage.equipement.obtenir(emplacement))
+	for cle: String in inventaire.vers_dictionnaire():
+		if Catalogue.obtenir_objet(cle).get("emplacement", "") == emplacement:
+			meilleure = maxi(meilleure, Butin.force(cle))
+	return meilleure
+
+
+## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
+## et repart avec ce qu'a un joueur neuf. Or, consommables et quêtes restent.
 func perdre_l_equipement() -> void:
+	marchand.oublier_l_equipement()
 	for emplacement in Equipement.EMPLACEMENTS:
 		personnage.equipement.retirer_objet(emplacement)
 	var sac := inventaire.vers_dictionnaire()
@@ -187,6 +206,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		inventaire.charger_dictionnaire(donnees_inventaire)
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
+	attente_potion = 0.0
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
 	oublier_equipements_perdus()
 	barre_change.emit()

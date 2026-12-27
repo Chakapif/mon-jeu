@@ -1,7 +1,13 @@
 extends Node3D
 ## Barrière de foudre : un rideau d'éclairs qui ferme un passage.
-## Son axe +Z regarde dehors. Fermée, elle repousse (sans dégâts) qui veut
-## entrer ; elle laisse toujours ressortir. Appeler fermer() et ouvrir().
+## Son axe +Z regarde dehors. Fermée, elle arrête (sans dégâts) tout le monde,
+## sauf qui est déjà dans le passage : il peut toujours en ressortir.
+## Appeler fermer() et ouvrir().
+
+const Calques := preload("res://scripts/calques.gd")
+const EPAISSEUR := 0.6
+const EPAISSEUR_RAMPE := 0.3
+const RAYON_JOUEUR := 0.35
 
 @export var couleur := Color(0.45, 0.65, 1.0)
 @export var largeur := 10.0
@@ -12,9 +18,17 @@ extends Node3D
 @export var etanche := false
 ## Largeur du mur invisible s'il dépasse le rideau (0 : celle du rideau).
 @export var largeur_mur := 0.0
+## Largeur du passage entre ses rampes (0 : celle du rideau).
+@export var largeur_passage := 0.0
+## Longueur des murs invisibles posés sur les rampes, derrière le rideau : on
+## n'entre pas en sautant par le côté (0 : pas de murs).
+@export var profondeur := 0.0
+## Ce qu'elle arrête : Calques.DECOR (tout) ou Calques.FEU (le joueur seul).
+@export_flags_3d_physics var calque := Calques.DECOR
 
 var fermee := false
-var _mur: CollisionShape3D
+var _murs: Array[CollisionShape3D] = []
+var _dedans := false  # le joueur est dans le passage : rien ne le retient
 var _eclairs := ImmediateMesh.new()
 var _lumiere := OmniLight3D.new()
 var _attente := 0.0
@@ -23,13 +37,12 @@ var _crepitement := 0.0
 
 func _ready() -> void:
 	var corps := StaticBody3D.new()
-	_mur = CollisionShape3D.new()
-	var boite := BoxShape3D.new()
-	boite.size = Vector3(maxf(largeur, largeur_mur), hauteur, 0.6)
-	_mur.shape = boite
-	_mur.position.y = hauteur / 2.0 - 1.0
-	_mur.disabled = true
-	corps.add_child(_mur)
+	corps.collision_layer = calque
+	_murer(corps, Vector3(maxf(largeur, largeur_mur), hauteur, EPAISSEUR), Vector3.ZERO)
+	if profondeur > 0.0:
+		for cote: float in [-1.0, 1.0]:
+			_murer(corps, Vector3(EPAISSEUR_RAMPE, hauteur, profondeur),
+				Vector3(cote * (_demi_passage() + EPAISSEUR_RAMPE / 2.0), 0.0, -profondeur / 2.0))
 	add_child(corps)
 	var trait_eclairs := MeshInstance3D.new()
 	trait_eclairs.mesh = _eclairs
@@ -48,11 +61,27 @@ func _ready() -> void:
 	visible = false
 
 
+func _murer(corps: StaticBody3D, taille: Vector3, place: Vector3) -> void:
+	var mur := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = taille
+	mur.shape = boite
+	mur.position = place + Vector3.UP * (hauteur / 2.0 - 1.0)
+	mur.disabled = true
+	corps.add_child(mur)
+	_murs.append(mur)
+
+
 func fermer() -> void:
 	if fermee:
 		return
 	fermee = true
 	visible = true
+	# Elle ne se referme jamais sur quelqu'un : dans le rideau, il compte dedans.
+	var joueur := _joueur()
+	_dedans = joueur != null and not _est_sorti(to_local(joueur.global_position))
+	if joueur != null:
+		joueur.collision_mask |= calque
 	_jouer(sons_fermeture)
 
 
@@ -61,7 +90,8 @@ func ouvrir(en_silence := false) -> void:
 		return
 	fermee = false
 	visible = false
-	_mur.set_deferred("disabled", true)
+	for mur in _murs:
+		mur.set_deferred("disabled", true)
 	if not en_silence:
 		_jouer(sons_ouverture)
 
@@ -69,11 +99,30 @@ func ouvrir(en_silence := false) -> void:
 func _physics_process(_delta: float) -> void:
 	if not fermee:
 		return
-	# Solide seulement pour qui arrive de dehors : on ne se referme jamais sur
-	# quelqu'un, et on peut toujours redescendre.
-	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	var dehors := joueur != null and to_local(joueur.global_position).z > 0.8
-	_mur.disabled = not (dehors or etanche)
+	var joueur := _joueur()
+	if joueur != null:
+		var ici := to_local(joueur.global_position)
+		if _est_sorti(ici):
+			_dedans = false
+		elif ici.z < 0.0 and absf(ici.x) < _demi_passage() - 0.3:
+			_dedans = true
+		# Entre les deux, contre un mur, rien ne change : le toucher ne l'ouvre pas.
+	for mur in _murs:
+		mur.disabled = _dedans and not etanche
+
+
+# Dehors sans plus toucher aucun mur, même allumé.
+func _est_sorti(ici: Vector3) -> bool:
+	return ici.z > EPAISSEUR / 2.0 + RAYON_JOUEUR + 0.05 \
+		or absf(ici.x) > _demi_passage() + EPAISSEUR_RAMPE + RAYON_JOUEUR - 0.05
+
+
+func _demi_passage() -> float:
+	return (largeur_passage if largeur_passage > 0.0 else largeur) / 2.0
+
+
+func _joueur() -> CollisionObject3D:
+	return get_tree().get_first_node_in_group("joueur") as CollisionObject3D
 
 
 func _process(delta: float) -> void:

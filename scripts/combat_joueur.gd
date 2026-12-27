@@ -91,8 +91,13 @@ var _recharges := {}       # id de capacité -> secondes restantes
 var _occupe := 0.0         # temps restant de l'action en cours
 var _en_cours := {}        # capacité dont l'effet n'est pas encore parti
 var _effet_dans := -1.0    # temps restant avant l'effet (-1 = aucun)
-var _cible: Node3D
-var _cible_designee := false  # _cible vient du clic droit
+# Ennemi visé par la dernière capacité. Mort, il finit par être libéré : lu ici,
+# il vaut alors null, jamais une instance libérée (GDScript la refuse).
+var _cible: Node3D:
+	get:
+		return _cible if is_instance_valid(_cible) else null
+var _cible_designee := false  # _cible vient de ciblage.gd
+var _cible_retenue := false   # la capacité est partie sur un ennemi, même libéré depuis
 var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
@@ -300,6 +305,7 @@ func _viser(capacite: Dictionary, designee: Node3D) -> void:
 		_cible = designee if _cible_designee else _ennemi_le_plus_proche(capacite)
 		if _cible != null:
 			_tourner_vers(_cible.global_position - _joueur.global_position)
+	_cible_retenue = _cible != null
 
 
 # La capacité part : recharge, puis effet après son délai.
@@ -339,8 +345,8 @@ func _incanter(delta: float) -> void:
 	# La cible est revérifiée : morte ou trop loin, rien ne part ni ne coûte.
 	# Dragon toujours ciblable en vol (carte d'essai) : la portée ne se juge qu'au
 	# lancement, il s'éloigne plus vite qu'on n'incante.
-	if _cible != null:
-		if not is_instance_valid(_cible) or not _cible.est_vivant():
+	if _cible_retenue:
+		if _cible == null or not _cible.est_vivant():
 			_annuler_incantation()
 			return
 		if not (_cible.has_method("suivi_en_vol") and _cible.suivi_en_vol()) \

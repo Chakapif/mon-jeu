@@ -1,12 +1,16 @@
 extends Node
 ## =========================================================================
-## ciblage.gd — L'ennemi désigné par un clic droit bref ou avec Tab
+## ciblage.gd — L'ennemi désigné par un clic bref ou avec Tab
 ## =========================================================================
 ## Nœud "Ciblage" de scenes/player.tscn. Le clic droit lui-même est reconnu par
 ## dialogue.gd (le même sert à parler aux PNJ et, maintenu, à tourner la
 ## caméra) : on s'abonne à ses signaux. Un clic à côté d'un ennemi mais tout
 ## près le prend quand même (ennemi_sous), car les ennemis bougent.
 ## combat_joueur.gd lit cible_actuelle() au lancer d'une capacité.
+##
+## Comme dans WoW : le clic gauche et Tab choisissent la cible, sans plus ; le
+## clic droit la choisit et demande l'attaque (signal "attaque_demandee", écouté
+## par coup_automatique.gd quand la carte a ce système).
 ##
 ## La cible est perdue si elle meurt, au clic droit bref dans le vide, avec
 ## "pause" (Échap) quand aucun panneau n'est ouvert, ou trop loin. Avec le
@@ -24,6 +28,8 @@ extends Node
 signal cible_changee(ennemi: Node3D)
 ## Il n'y a plus de cible.
 signal cible_perdue
+## Clic droit sur un ennemi, déjà désigné ou non : l'arme doit le frapper.
+signal attaque_demandee(ennemi: Node3D)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ciblage.json"
@@ -67,25 +73,26 @@ func _ecouter_les_clics() -> void:
 	dialogue.clic_gauche_bref.connect(_sur_clic_gauche)
 
 
-# Un PNJ amical ne devient pas une cible, et n'enlève pas celle qu'on a.
+# Clic droit. Un PNJ amical ne devient pas une cible, et n'enlève pas celle
+# qu'on a.
 func _sur_personnage_clique(personnage: Node3D) -> void:
 	if personnage.is_in_group("ennemis"):
-		choisir(personnage)
+		attaquer(personnage)
 
 
 func _sur_clic_dans_le_vide(point: Vector2) -> void:
-	choisir(ennemi_sous(point))
+	attaquer(ennemi_sous(point))
 
 
-# Sélection au clic gauche (#95), système par carte. Un PNJ amical n'est pas
-# une cible : le cliquer ne change rien.
+# Sélection au clic gauche (#95), système par carte : elle ne lance pas
+# l'attaque. Un PNJ amical n'est pas une cible : le cliquer ne change rien.
 func _sur_clic_gauche(personnage: Node3D, point: Vector2) -> void:
 	if not Catalogue.systeme_actif("clic_gauche_cible"):
 		return
 	if personnage == null:
 		choisir(ennemi_sous(point))
-	else:
-		_sur_personnage_clique(personnage)
+	elif personnage.is_in_group("ennemis"):
+		choisir(personnage)
 
 
 ## Désigne l'ennemi suivant ([param sens] = 1) ou précédent (-1). L'ordre est
@@ -209,6 +216,14 @@ func choisir(ennemi) -> void:
 	_cible = ennemi
 	_suivre()
 	cible_changee.emit(_cible)
+
+
+## Désigne [param ennemi] et demande de l'attaquer (clic droit) ; null retire la
+## cible.
+func attaquer(ennemi) -> void:
+	choisir(ennemi)
+	if cible_actuelle() != null:
+		attaque_demandee.emit(_cible)
 
 
 func perdre() -> void:

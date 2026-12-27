@@ -1,0 +1,22 @@
+{
+	"id": "potions",
+	"nom": "Potions",
+	"description": "La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximum. Après une potion, il faut attendre 10 secondes avant la suivante, quelle qu'elle soit.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Perdre de la vie, puis boire depuis le sac (clic droit) ou la barre d'objets : le voile montre l'attente.",
+	"reglages": [
+		{"nom": "Attente entre deux potions (s, 0 : aucune)", "fichier": "scripts/bdd/data/butin.json", "cle": "attente_potion_s"},
+		{"nom": "Vie rendue (part du maximum)", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_vie.rend_pv_part"},
+		{"nom": "Mana rendue (part du maximum)", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_mana.rend_mana_part"},
+		{"nom": "Texte de la potion de vie", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_vie.description"},
+		{"nom": "Texte de la potion de mana", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_mana.description"},
+		{"nom": "Image de la potion de vie", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_vie.icone"},
+		{"nom": "Image de la potion de mana", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_mana.icone"}
+	],
+	"etat": "jouable",
+	"issue": 188,
+	"passer_au_jeu": "Reporter les lignes des deux potions de scripts/bdd/data/essai/objets.json dans objets.json, et attente_potion_s de essai/butin.json dans butin.json.",
+	"noeud": "",
+	"systeme": ""
+}

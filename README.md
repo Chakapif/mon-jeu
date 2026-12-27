@@ -31,7 +31,7 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 
 La carte d'essai a en plus des îles volantes avec leur tremplin, un dragon dans le ciel, le boss Cethiel au bord du lac, la coupe du bois et des vagues de squelettes : la liste complète est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
 
-Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
+Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
 La suite est dans la [feuille de route](./ROADMAP.md), et les envies pas encore décidées dans les [idées](./IDEES.md).
 
@@ -51,10 +51,10 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
 | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
-| Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible, ou lâcher la cible (carte d'essai) |
+| Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible sans l'attaquer, ou lâcher la cible (carte d'essai) |
 | Clic droit maintenu | tourner la caméra et le héros ensemble |
 | Les deux boutons maintenus | avancer |
-| Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
+| Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) ; sur la carte d'essai, lancer aussi l'attaque automatique |
 | Tab / Maj+Tab | cibler l'ennemi suivant / précédent, à l'écran et à 30 m au plus (carte d'essai seulement) |
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
 | Clic droit bref sur un corps (tout près) | le fouiller |
@@ -63,10 +63,11 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | (arc ou arbalète en main) | l'arme tire seule et `1` donne le tir puissant, à 40 m (carte d'essai) |
 | Clic droit bref dans le vide | lâcher la cible |
 | 1 à 6, ou clic sur la case | lancer une capacité |
-| (sans touche) | l'arme frappe (ou tire) seule la cible à portée (carte d'essai) |
+| (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
-| Entrée | ouvrir le terminal : `/aide`, `/vague 5`, `/vague stop`, `/print` (carte d'essai ; partout avec `-- --terminal`) |
+| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/print` ou `/p` ; la molette remonte dans les messages (carte d'essai ; partout avec `-- --terminal`) |
+| F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
 | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
 
