@@ -55,6 +55,8 @@ func ouvrir(pnj: Node3D) -> void:
 	liste_rachat.get_parent().get_parent().visible = rachat
 	panneau.offset_left = -540.0 if rachat else -390.0
 	panneau.offset_right = -panneau.offset_left
+	# Un nom d'objet long élargit une colonne : la fenêtre reste au milieu.
+	panneau.grow_horizontal = Control.GROW_DIRECTION_BOTH if rachat else Control.GROW_DIRECTION_END
 	panneau.visible = true
 	_rafraichir()
 
