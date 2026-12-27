@@ -23,6 +23,8 @@ designer tranche dans les issues #9, #10, #12, #62 et #65.
 | Rare | 10 % | +60 % |
 | Épique | 2 % | +120 % |
 
+- Carte d'essai seulement : ce qu'on trouve a aussi un niveau (+10 % de force par niveau),
+  toujours assez haut pour battre ce qu'on a (système `butin_a_niveau`).
 - Sac de 24 cases ; les potions s'empilent par 20.
 - Clic droit dans le sac : équiper ou boire.
 - L'arme et le bouclier se voient sur le chevalier.

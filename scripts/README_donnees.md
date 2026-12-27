@@ -390,7 +390,28 @@ effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
 communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
 au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
-liste survit à une partie perdue. Allumé sur la seule carte d'essai.
+liste survit à une partie perdue ; là où la mort coûte l'équipement, elle perd
+le sien (`perdre_l_equipement`). Allumé sur la seule carte d'essai.
+
+## Niveau du butin (système `butin_a_niveau`)
+
+Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rare:25`
+(niveau 25 ; absent : niveau 1). Dégâts et armure = base × rareté ×
+(1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
+
+Pour donner un équipement au joueur, une seule fonction :
+
+```gdscript
+var cle := Butin.creer_objet(joueur, "epee", "legendaire")  # joueur : l'autoload
+joueur.inventaire.ramasser(cle)  # false si le sac est plein
+```
+
+Le niveau est celui du joueur, monté juste assez pour dépasser ce qu'il a de mieux
+au même emplacement, porté ou dans le sac. Système éteint : la clé simple, sans niveau.
+L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
+
+Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
+`id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
