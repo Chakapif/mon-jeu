@@ -120,18 +120,24 @@ func _tester_carte_de_jeu() -> void:
 	var cles := ["epee", "epee:rare", "casque", POTION, MANA, "buche"]
 	var sac := Inventaire.new()
 	var differents := 0
+	var debordements := 0
 	for i in 400:
 		var cle: String = cles[rng.randi_range(0, cles.size() - 1)]
 		var quantite := rng.randi_range(1, 25 if cle in [POTION, MANA, "buche"] else 2)
 		var apres := sac.vers_dictionnaire()
 		apres[cle] = int(apres.get(cle, 0)) + quantite
 		var tient := _comme_avant(apres).size() <= 24
-		if rng.randf() < 0.6:
+		var geste := rng.randf()
+		if geste < 0.5:
 			differents += int(sac.ramasser(cle, quantite) != tient)
+		elif geste < 0.6:
+			sac.ajouter(cle, quantite)  # de force : le sac peut déborder
 		else:
 			sac.retirer(cle, mini(quantite, maxi(sac.compter(cle), 1)))
 		var attendu := _comme_avant(sac.vers_dictionnaire())
 		differents += int(sac.cases() != attendu) + int(sac.places_prises() != attendu.size())
+		debordements += int(attendu.size() > 24)
+	_verifier(debordements > 10, "le sac a débordé %d fois" % debordements)
 	_verifier(differents == 0, "400 gains et pertes : mêmes cases, mêmes refus (%d différences)" % differents)
 	sac.vider()
 	sac.ajouter("epee")
@@ -201,6 +207,8 @@ func _tester_sac_plein() -> void:
 		sac.ajouter("dague")
 	sac.ajouter(POTION, 15)
 	_verifier(sac.peut_recevoir(POTION, 5) and not sac.peut_recevoir(POTION, 6), "une pile incomplète se remplit encore")
+	sac.ajouter("casque")
+	_verifier(not sac.peut_recevoir(POTION), "sauf dans un sac qui déborde")
 	joueur.free()
 
 

@@ -74,9 +74,12 @@ func places_prises(contenu = null) -> int:
 	return piles.filter(func(pile: Dictionary) -> bool: return not pile.is_empty()).size()
 
 
-## Combien d'exemplaires peuvent encore entrer.
+## Combien d'exemplaires peuvent encore entrer. Aucun dans un sac qui déborde
+## (objet rendu de force), même sur une pile entamée.
 func place_pour(cle_objet: String) -> int:
 	_accorder()
+	if _cases.size() > nombre_de_cases():
+		return 0
 	var place := 0
 	for rang in nombre_de_cases():
 		place += _place_dans(rang, cle_objet)
