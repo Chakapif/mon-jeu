@@ -48,7 +48,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : barre de 6 objets au-dessus des sorts, à remplir depuis le sac, `Alt` + `1` à `6`
 
-<!-- todo-rachat -->
+- [ ] Carte d'essai : rachat des 12 derniers objets vendus chez le marchand (#185)
 
 <!-- todo-obstacles -->
 
