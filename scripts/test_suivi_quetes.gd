@@ -122,7 +122,7 @@ func _plusieurs() -> void:
 		vagues._annoncer("VAGUE 10")
 		butin.message("Reçu : Bouclier rond (Légendaire)")
 		for i in 8:
-			terminal.afficher("Une ligne du chat, %d" % i)
+			terminal._ajouter(terminal.ONGLET_ASSISTANT, "claude", "Une ligne du chat, %d" % i)
 		await _images(3)
 		var hud: Node = _scene.get_node("Hud/Racine")
 		var voisins := {
