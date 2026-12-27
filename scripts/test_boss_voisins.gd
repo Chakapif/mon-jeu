@@ -4,6 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_voisins.gd
 
+const Explosion := preload("res://scripts/explosion.gd")
+
 var _echecs := 0
 
 
@@ -24,7 +26,7 @@ func _lancer() -> void:
 	var camera := root.get_camera_3d()
 	var devant := -camera.global_basis.z
 	devant.y = 0.0
-	boss.position = joueur.global_position + devant.normalized() * 9.0 + Vector3.UP * 0.5
+	boss.position = joueur.global_position + _en_vue(scene, joueur, devant.normalized()) + Vector3.UP * 0.5
 	scene.add_child(boss)
 	await _images(20)
 	_verifier(boss.est_neutre() and not boss in ciblage._candidats(), "calme : Tab l'ignore")
@@ -54,6 +56,18 @@ func _lancer() -> void:
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Une place devant le joueur que ni arbre ni mur ne cache.
+func _en_vue(scene: Node3D, joueur: Node3D, devant: Vector3) -> Vector3:
+	var cote := devant.cross(Vector3.UP)
+	for loin in [9.0, 8.0, 7.0, 6.0]:
+		for biais in [0.0, -2.0, 2.0, -4.0, 4.0]:
+			var ecart: Vector3 = devant * loin + cote * biais
+			var buste := joueur.global_position + Vector3.UP
+			if Explosion.voit(scene, buste, buste + ecart):
+				return ecart
+	return devant * 9.0
 
 
 func _images(n: int) -> void:
