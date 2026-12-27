@@ -1,6 +1,6 @@
 # Mon Jeu 3D — contexte du projet
 
-Pour reprendre le projet sans rien connaître. Ce que fait le jeu, ses commandes et les licences sont dans [`README.md`](./README.md) ; l'avancement dans [`ROADMAP.md`](./ROADMAP.md) ; les tâches dans [`TODO.md`](./TODO.md).
+Pour reprendre le projet sans rien connaître. Ce que fait le jeu, ses commandes et les licences sont dans [`README.md`](./README.md) ; l'avancement dans [`ROADMAP.md`](./ROADMAP.md) ; les tâches dans [`TODO.md`](./TODO.md) ; la conception du boss final, pas encore jouable, dans [`BOSS_FINAL.md`](./BOSS_FINAL.md).
 
 Ce fichier décrit la branche `main`.
 
