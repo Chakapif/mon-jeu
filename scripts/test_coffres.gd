@@ -111,6 +111,15 @@ func _lancer() -> void:
 	coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 300}
 	butin._unhandled_input(touche)
 	_verifier(joueur.inventaire.pieces == avant + 300, "lingot : +300 à la bourse")
+	coffre.remplir()
+	coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 100}
+	var camera := root.get_camera_3d()
+	camera.global_position = coffre.global_position + Vector3(4.0, 3.0, 0.0)
+	camera.look_at(coffre.global_position)
+	var sur := camera.unproject_position(coffre.global_position + Vector3(0.0, 0.4, 0.0))
+	_verifier(butin.corps_sous(sur) == coffre, "clic droit : le coffre est trouvé sous le curseur")
+	butin._sur_clic(sur)
+	_verifier(joueur.inventaire.pieces == avant + 400 and coffre.butin.is_empty(), "clic droit : il s'ouvre")
 	_verifier(float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0, "il se remplit à nouveau après 30 s")
 	_verifier(joueur.inventaire.places_prises({"potion_vie": 21}) == 2, "potions par piles de 20")
 
