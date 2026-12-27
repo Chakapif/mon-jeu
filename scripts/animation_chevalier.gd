@@ -75,6 +75,11 @@ func _construire() -> void:
 	arbre.connect_node("foulee", 0, "allure")
 	arbre.connect_node("deplacement", 0, "repos")
 	arbre.connect_node("deplacement", 1, "foulee")
+	# La façon de tenir l'arme : une pose en boucle sur le haut du corps.
+	arbre.add_node("tenue", AnimationNodeBlend2.new())
+	arbre.add_node("clip_tenue", _clip(reglages["repos"]))
+	arbre.connect_node("tenue", 0, "deplacement")
+	arbre.connect_node("tenue", 1, "clip_tenue")
 
 	# Une chaîne de coups ponctuels (OneShot) par-dessus le déplacement.
 	var fondu_in: float = reglages["fondu_entree"]
@@ -88,7 +93,7 @@ func _construire() -> void:
 		["jambes", _un_coup(fondu_in, fondu_out), geste_jambes],
 		["action", _un_coup(fondu_in, fondu_out), _geste],
 	]
-	var dessous := "deplacement"
+	var dessous := "tenue"
 	for couche in couches:
 		var nom: String = couche[0]
 		arbre.add_node(nom, couche[1])
@@ -110,9 +115,10 @@ func _construire() -> void:
 		if os in HAUT_DU_CORPS:
 			arbre.get_node("action").set_filter_path(piste, true)
 			arbre.get_node("recu").set_filter_path(piste, true)
+			arbre.get_node("tenue").set_filter_path(piste, true)
 		else:
 			arbre.get_node("jambes").set_filter_path(piste, true)
-	for nom in ["action", "recu", "jambes"]:
+	for nom in ["tenue", "action", "recu", "jambes"]:
 		arbre.get_node(nom).filter_enabled = true
 
 	root_node = get_path_to(_chevalier)
@@ -253,6 +259,30 @@ func _regler_la_foulee(v: Vector2) -> void:
 		clampf(vitesse / maxf(allure_au_sol, 0.1), 0.2, float(reglages["cadence_max"])))
 	set("parameters/deplacement/blend_amount",
 		clampf(vitesse / float(reglages["vitesse_pleine_foulee"]), 0.0, 1.0))
+
+
+## Façon de tenir l'arme en main, par exemple
+## {"repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming"}. "repos" remplace
+## la pose à l'arrêt ; "haut" reste sur le haut du corps même en courant. Les
+## jambes gardent leur marche et leur course. {} revient à la tenue ordinaire.
+func changer_de_tenue(tenue: Dictionary) -> void:
+	if tree_root == null:
+		return
+	var repos: String = tenue.get("repos", reglages["repos"])
+	var haut: String = tenue.get("haut", "")
+	var clips := [repos] if haut == "" else [repos, haut]
+	var nouveaux := clips.filter(func(c): return not _lecteur.has_animation(BIBLIOTHEQUE + "/" + c))
+	if not nouveaux.is_empty():
+		AnimationsKayKit.charger(_lecteur, _chevalier, "tenue", nouveaux, nouveaux)
+		var recus := _lecteur.get_animation_library("tenue")
+		for clip in recus.get_animation_list():
+			_lecteur.get_animation_library(BIBLIOTHEQUE).add_animation(clip, recus.get_animation(clip))
+		_lecteur.remove_animation_library("tenue")
+	var arbre := tree_root as AnimationNodeBlendTree
+	arbre.get_node("repos").animation = BIBLIOTHEQUE + "/" + repos
+	if haut != "":
+		arbre.get_node("clip_tenue").animation = BIBLIOTHEQUE + "/" + haut
+	set("parameters/tenue/blend_amount", 0.0 if haut == "" else 1.0)
 
 
 func _demander(noeud: String, requete: int) -> void:
