@@ -26,6 +26,7 @@ var chemin_choix := "user://accueil.cfg"
 func _ready() -> void:
 	get_tree().paused = false
 	var sauvegarde := get_node("/root/Sauvegarde")
+	Catalogue.choisir_reglages("")  # avant que le Joueur redevienne neuf
 	sauvegarde.fermer_carte()
 	chargement.visible = false
 	for carte in boutons:
