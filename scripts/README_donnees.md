@@ -92,7 +92,8 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 - **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 2 × ce que valent une
   seconde et l'arme de référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est
   `points_de_vie`. Une vague plus forte change `renfort_vie` puis appelle
-  `accorder_sa_vie()`.
+  `accorder_sa_vie()`. Dans une vague, un squelette ne garde que `part_du_coup` de
+  son coup (`vagues.json`), car ils frappent à plusieurs.
 - **Équipement de référence** (`equipement_de_reference`) : la rareté de l'équipement
   complet, au niveau du joueur, pour laquelle un ennemi est réglé. Peu commun pour
   les ennemis normaux ; rare pour les gardiens, Cethiel, le dragon vert et les

@@ -79,6 +79,7 @@ var renfort_vie := 1.0          # hausse d'une vague : voir renforcer()
 var degats: int                 # PV retirés au joueur par coup (voir _degats_du_coup)
 ## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
 var force := 1.0
+var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plusieurs
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
@@ -564,7 +565,8 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 func _degats_du_coup() -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	var vie := heros.pv_max_sans_equipement()
-	return roundi(vie * RegleDegats.avant_armure(float(heros.degats_subis(degats)) / vie, rarete_de_reference()))
+	return roundi(vie * part_du_coup
+		* RegleDegats.avant_armure(float(heros.degats_subis(degats)) / vie, rarete_de_reference()))
 
 
 func _voit_joueur() -> bool:
