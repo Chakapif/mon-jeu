@@ -107,7 +107,21 @@
    },
    "portee_auto": {
     "type": "number"
-   }
+   },
+   "demi_angle": {"type": "number"},
+   "recul": {"type": "number"},
+   "etourdit_s": {"type": "number"},
+   "rayon": {"type": "number"},
+   "niveau_requis": {"type": "integer"},
+   "ultime": {"type": "boolean"},
+   "taille": {"type": "number"},
+   "facteur_degats": {"type": "number"},
+   "facteur_recus": {"type": "number"},
+   "facteur_cadence": {"type": "number"},
+   "salve_s": {"type": "number"},
+   "nombre": {"type": "integer"},
+   "champ_camera": {"type": "number"},
+   "penche_degres": {"type": "number"}
   },
   "additionalProperties": false,
   "required": [

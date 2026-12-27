@@ -1,0 +1,27 @@
+[
+	{
+		"id": "boule_de_feu",
+		"degats": 120,
+		"degats_explosion": 120,
+		"cout_mana": 20
+	},
+	{
+		"id": "foudre",
+		"degats": 220,
+		"cout_mana": 25
+	},
+	{
+		"id": "tir_rapide",
+		"degats": 90,
+		"delai_recharge": 1.2,
+		"cout_mana": 0,
+		"icone": "res://assets/icones/objets/arbalete.svg"
+	},
+	{
+		"id": "tir_puissant",
+		"degats": 120,
+		"delai_recharge": 2.5,
+		"cout_mana": 10,
+		"icone": "res://assets/icones/capacites/lancer_poignards.svg"
+	}
+]

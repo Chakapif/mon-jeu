@@ -1,0 +1,141 @@
+{
+	"_lisez_moi": "Les trois styles du game designer (#239), système « styles ». Tous les chiffres sont provisoires.",
+	"tenues": {
+		"cuirasse": "guerrier",
+		"cape_elfe": "elfe",
+		"robe_magicien": "mage"
+	},
+	"noms": {
+		"guerrier": "Chevalier",
+		"elfe": "Elfe",
+		"mage": "Magicien"
+	},
+	"arme_du_style": {
+		"guerrier": "epee",
+		"elfe": "arc",
+		"mage": "baton"
+	},
+	"tete_du_style": {
+		"guerrier": "casque",
+		"elfe": "couronne_elfe",
+		"mage": "chapeau_magicien"
+	},
+	"arme_de_depart": "dague_rouillee",
+	"_armes": "Une arme vaut ses dégâts divisés par force_de_reference : 10 = x1. rythme : multiplie l'attente entre deux coups.",
+	"force_de_reference": 10,
+	"force_a_mains_nues": 0.2,
+	"rythme": {
+		"dague_rouillee": 0.6,
+		"dague": 0.6,
+		"epee": 1.0,
+		"hache": 1.5
+	},
+	"familles": {
+		"baton": "magie"
+	},
+	"armes_automatiques": [
+		"arc"
+	],
+	"_bonus": "Ce que donne un objet porté : [multiplie, ajoute].",
+	"bonus": {
+		"cape_elfe": {
+			"vitesse": [
+				1.15,
+				0
+			],
+			"nombre_sauts": [
+				1,
+				1
+			],
+			"cadence_arc": [
+				0.87,
+				0
+			]
+		},
+		"robe_magicien": {
+			"mana_max": [
+				1.15,
+				0
+			],
+			"incantation": [
+				0.85,
+				0
+			]
+		},
+		"chapeau_magicien": {
+			"degats_magie": [
+				1.05,
+				0
+			]
+		},
+		"couronne_elfe": {
+			"degats_arc": [
+				1.05,
+				0
+			]
+		}
+	},
+	"boule_instantanee_s": 10.0,
+	"bisou_part_de_vie": 0.15,
+	"_jauge": "guerrier : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : elfe et mage, part de jauge pour toute la vie d'un ennemi, selon sa famille.",
+	"jauge": {
+		"rayon_m": 8.0,
+		"nombre": 5,
+		"par_ennemi_s": 0.008,
+		"par_coup": 0.03,
+		"par_vie": {
+			"squelette": 0.05,
+			"gardien": 0.6,
+			"dragon": 3.0
+		},
+		"par_vie_defaut": 0.05
+	},
+	"_vie": "Vie du dragon et des gardiens : dégâts par seconde d'un joueur moyen au niveau 1 avec une arme commune. Une meilleure arme raccourcit donc le combat.",
+	"degats_par_seconde": 170.0,
+	"_hauteur_des_zones": "Au-dessus de cette hauteur, comptée depuis le sol sous le héros, le piqué du dragon vert, ses flaques de feu et les météorites de Cethiel ne touchent plus : un double saut les évite.",
+	"hauteur_des_zones_m": 2.5,
+	"_ennemis": "Force des ennemis par famille, fixée à leur apparition : vie et degats multiplient au niveau 1 du héros, puis la part par_niveau s'ajoute à chaque niveau.",
+	"ennemis": {
+		"squelette": {
+			"vie": 1.4,
+			"vie_par_niveau": 0.1,
+			"degats": 1.25,
+			"degats_par_niveau": 0.08
+		}
+	},
+	"_tenue": "Chance qu'un ennemi lâche une tenue. Au niveau garantie_niveau, la première est sûre. coffre et maelle multiplient cette chance.",
+	"trouver": {
+		"garantie_niveau": 5,
+		"libre_niveau": 10,
+		"avant": 0.03,
+		"entre": 0.01,
+		"apres": 0.08,
+		"coffre": 3.0,
+		"maelle": 3.0
+	},
+	"_maelle": "or : en cuivre, de quoi s'offrir une belle arme légendaire.",
+	"maelle": {
+		"or": 2500,
+		"armes": [
+			"epee",
+			"hache",
+			"dague",
+			"arc",
+			"arbalete",
+			"baton"
+		],
+		"raretes": {
+			"commun": 40,
+			"peu_commun": 32,
+			"rare": 18,
+			"epique": 8,
+			"legendaire": 2
+		}
+	},
+	"modeles": {
+		"": "Rogue",
+		"guerrier": "Knight",
+		"elfe": "Ranger",
+		"mage": "Mage"
+	}
+}

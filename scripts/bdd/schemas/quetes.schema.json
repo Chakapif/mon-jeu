@@ -21,6 +21,9 @@
    "repetable": {
     "type": "boolean"
    },
+   "systeme": {
+    "type": "string"
+   },
    "objectif": {
     "type": "object",
     "properties": {
@@ -50,6 +53,12 @@
     "properties": {
      "niveaux": {
       "type": "integer"
+     },
+     "experience": {
+      "type": "integer"
+     },
+     "choix": {
+      "type": "boolean"
      }
     },
     "additionalProperties": false

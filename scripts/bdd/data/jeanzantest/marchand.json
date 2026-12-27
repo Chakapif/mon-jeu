@@ -1,0 +1,72 @@
+{
+	"legendaires": [
+		"epee",
+		"hache",
+		"dague",
+		"arc",
+		"baton"
+	],
+	"niveau_des_tenues": 10,
+	"stock": [
+		{
+			"objet": "epee",
+			"poids": 2
+		},
+		{
+			"objet": "hache",
+			"poids": 2
+		},
+		{
+			"objet": "dague",
+			"poids": 2
+		},
+		{
+			"objet": "arbalete",
+			"poids": 1
+		},
+		{
+			"objet": "arc",
+			"poids": 2
+		},
+		{
+			"objet": "baton",
+			"poids": 2
+		},
+		{
+			"objet": "bouclier_rond",
+			"poids": 1
+		},
+		{
+			"objet": "ecu",
+			"poids": 1
+		},
+		{
+			"objet": "casque",
+			"poids": 1
+		},
+		{
+			"objet": "chapeau_magicien",
+			"poids": 1
+		},
+		{
+			"objet": "couronne_elfe",
+			"poids": 1
+		},
+		{
+			"objet": "potion_vie",
+			"poids": 4,
+			"quantite": [
+				2,
+				5
+			]
+		},
+		{
+			"objet": "potion_mana",
+			"poids": 2,
+			"quantite": [
+				2,
+				5
+			]
+		}
+	]
+}

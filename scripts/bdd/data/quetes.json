@@ -1,5 +1,30 @@
 [
 	{
+		"id": "quete_premiers_os",
+		"titre": "Trois tas d'os",
+		"description": "Trois squelettes traînent près du départ. Abats-les.",
+		"donneur": "pnj_villageoise",
+		"repetable": false,
+		"systeme": "styles",
+		"objectif": {
+			"type": "tuer",
+			"cible": "squelette",
+			"quantite": 3,
+			"libelle": "Squelettes tués"
+		},
+		"recompense": {
+			"niveaux": 0,
+			"experience": 200,
+			"choix": true
+		},
+		"textes": {
+			"proposition": "Avec cette dague, tu ferais peur à une carotte. Abats trois squelettes, et je te trouve mieux.",
+			"en_cours": "Trois squelettes. Ils sont déjà morts une fois, ça devrait t'aider.",
+			"a_rendre": "Toujours en vie ? Je n'avais pas prévu ça. Tiens, et choisis aussi ta récompense.",
+			"terminee": "Tu te débrouilles mieux qu'une carotte."
+		}
+	},
+	{
 		"id": "quete_squelettes",
 		"titre": "Trop de squelettes",
 		"description": "Les squelettes envahissent les abords du château. Abats-en dix.",

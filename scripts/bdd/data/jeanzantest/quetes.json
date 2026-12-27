@@ -1,0 +1,17 @@
+[
+	{
+		"id": "quete_squelettes",
+		"recompense": {
+			"niveaux": 0,
+			"experience": 400,
+			"choix": true
+		},
+		"textes": {
+			"proposition": "Les squelettes envahissent les abords du château. Peux-tu en abattre dix ?",
+			"en_cours": "Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix.",
+			"a_rendre": "Dix de moins ! Tiens, et choisis aussi ta récompense.",
+			"terminee": "Merci encore pour ton aide.",
+			"proposition_suivante": "Ils repoussent plus vite que mes salades. Dix autres ?"
+		}
+	}
+]

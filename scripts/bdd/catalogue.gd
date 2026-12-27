@@ -21,6 +21,8 @@ extends RefCounted
 ##   Catalogue.lister_classes() / lister_capacites() -> Array de Dictionary.
 ##   Catalogue.niveau_max() / lister_niveaux() / obtenir_palier(niveau)
 ##   Catalogue.experience_requise(niveau) -> table des niveaux (data/niveaux.json).
+##   Catalogue.obtenir_amelioration(id) / lister_ameliorations() -> cartes à choisir
+##       (data/ameliorations.json ; celles du joueur sont dans ameliorations.gd).
 ##   Catalogue.obtenir_quete(id) / lister_quetes() -> définitions des quêtes
 ##       (data/quetes.json ; l'avancement est dans gestionnaire_quetes.gd).
 ##   Catalogue.lister_objets() / lister_sorts() / lister_pnjs() / lister_dialogues()
@@ -35,7 +37,7 @@ extends RefCounted
 ##
 ## Réglages par carte : data/ vaut pour la carte de jeu. choisir_reglages("x")
 ## applique par-dessus data/x/, qui ne contient que les différences (par "id"
-## dans une liste, par clé dans un fichier de réglages).
+## dans une liste, par clé dans un fichier de réglages). "x+y" : x, puis y.
 ##
 ## Remarque JSON : JSON ne distingue pas entier/décimal, donc Godot décode
 ## tous les nombres en float. Les champs destinés à rester entiers (valeur,
@@ -63,11 +65,13 @@ const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
 const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
+const CHEMIN_AMELIORATIONS := "res://scripts/bdd/data/ameliorations.json"
 const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
+const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
 static var _objets: Dictionary = {}
 static var _sorts: Dictionary = {}
@@ -76,6 +80,7 @@ static var _dialogues: Dictionary = {}
 static var _classes: Dictionary = {}
 static var _capacites: Dictionary = {}
 static var _quetes: Dictionary = {}
+static var _ameliorations: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _charge: bool = false
 static var _butin: Dictionary = {}
@@ -86,7 +91,8 @@ static var _reputation: Array = []
 static var _systemes: Dictionary = {}
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
-static var _surcouche := ""  # sous-dossier de différences, "" : aucun
+static var _renforts: Array = []
+static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
 static var _forces := {}   # système -> allumé ou non
@@ -115,7 +121,7 @@ static func _assurer_chargement() -> void:
 	_dialogues = _charger_dialogues()
 	_classes = _charger_classes()
 	_capacites = _charger_capacites()
-	_quetes = _charger_quetes()
+	_ameliorations = _charger_ameliorations()
 	_charger_niveaux()
 	_raretes = {}
 	for r in _lire_json(CHEMIN_RARETES):
@@ -127,8 +133,10 @@ static func _assurer_chargement() -> void:
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_systemes.merge(_forces, true)
+	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
+	_renforts = _lire_valeurs(CHEMIN_RENFORTS, "renforts", [TYPE_ARRAY]).get("renforts", [])
 	_verifier_references()
 	_charge = true
 	# Seuils de ECHELLE.md : au-delà, revoir le stockage.
@@ -176,7 +184,21 @@ static func lister_differences() -> Array:
 	var resultat: Array = []
 	if _surcouche == "":
 		return resultat
-	var racine := (dossier if dossier != "" else CHEMIN_REGLAGES.get_base_dir()).path_join(_surcouche)
+	for couche in _couches():
+		for difference in _lister_une_couche(couche):
+			if difference not in resultat:
+				resultat.append(difference)
+	return resultat
+
+
+# Les sous-dossiers de différences, dans l'ordre où ils s'appliquent.
+static func _couches() -> PackedStringArray:
+	return _surcouche.split("+", false)
+
+
+static func _lister_une_couche(couche: String) -> Array:
+	var resultat: Array = []
+	var racine := (dossier if dossier != "" else CHEMIN_REGLAGES.get_base_dir()).path_join(couche)
 	for fichier in DirAccess.get_files_at(racine):
 		# Les places d'ennemis sont écrites par un outil : pas un réglage à cocher.
 		if fichier.get_extension() != "json" or fichier == CHEMIN_SYSTEMES.get_file() \
@@ -260,6 +282,13 @@ static func deplacements_ennemis() -> Dictionary:
 	return _deplacements
 
 
+## Les squelettes en plus de ceux de postes_ennemis.json sur cette carte :
+## [{"groupe", "pnj", "x", "y", "z", "angle"}] (bulle_ennemis.gd).
+static func renforts_ennemis() -> Array:
+	_assurer_chargement()
+	return _renforts
+
+
 # Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types].
 static func _lire_valeurs(chemin: String, table: String, types: Array) -> Dictionary:
 	var valeurs := _lire_reglages(chemin, table)
@@ -272,16 +301,15 @@ static func _lire_valeurs(chemin: String, table: String, types: Array) -> Dictio
 	return valeurs
 
 
-# Le contenu du fichier de différences de [param chemin], ou null.
-static func _differences(chemin: String, table: String):
-	if _surcouche == "":
-		return null
-	var fichier := _chemin(chemin).get_base_dir().path_join(_surcouche).path_join(chemin.get_file())
+# Le contenu du fichier de différences de [param chemin] dans [param couche], ou
+# null.
+static func _differences(chemin: String, table: String, couche: String):
+	var fichier := _chemin(chemin).get_base_dir().path_join(couche).path_join(chemin.get_file())
 	if not FileAccess.file_exists(fichier):
 		return null
 	var analyseur := JSON.new()
 	if analyseur.parse(FileAccess.get_file_as_string(fichier)) != OK:
-		_noter(table, "%s/%s, ligne %d : écriture JSON incorrecte" % [_surcouche, chemin.get_file(), analyseur.get_error_line() + 1], true)
+		_noter(table, "%s/%s, ligne %d : écriture JSON incorrecte" % [couche, chemin.get_file(), analyseur.get_error_line() + 1], true)
 		return null
 	var lu = analyseur.data
 	for marque in _ecartes:
@@ -300,7 +328,13 @@ static func _differences(chemin: String, table: String):
 
 # Ajoute à une liste ses différences. Elles ne créent pas d'entrée.
 static func _appliquer_liste(entrees: Array, chemin: String, table: String) -> Array:
-	var differences = _differences(chemin, table)
+	for couche in _couches():
+		entrees = _appliquer_une_couche(entrees, chemin, table, couche)
+	return entrees
+
+
+static func _appliquer_une_couche(entrees: Array, chemin: String, table: String, couche: String) -> Array:
+	var differences = _differences(chemin, table, couche)
 	if differences == null:
 		return entrees
 	var par_id := {}
@@ -316,7 +350,7 @@ static func _appliquer_liste(entrees: Array, chemin: String, table: String) -> A
 			par_id.erase(entree["id"])
 		resultat.append(entree)
 	for id in par_id:
-		_noter(table, "%s/%s : « %s » n'existe pas dans les données communes" % [_surcouche, chemin.get_file(), id], false)
+		_noter(table, "%s/%s : « %s » n'existe pas dans les données communes" % [couche, chemin.get_file(), id], false)
 	return resultat
 
 
@@ -565,6 +599,20 @@ static func lister_quetes() -> Array:
 
 
 # ---------------------------------------------------------------------------
+# Améliorations
+# ---------------------------------------------------------------------------
+
+static func obtenir_amelioration(id: String) -> Dictionary:
+	_assurer_chargement()
+	return _ameliorations.get(id, {})
+
+
+static func lister_ameliorations() -> Array:
+	_assurer_chargement()
+	return _ameliorations.values()
+
+
+# ---------------------------------------------------------------------------
 # Réputation
 # ---------------------------------------------------------------------------
 ## Les noms des paliers, du palier 0 au dernier : leur nombre fixe le maximum.
@@ -649,11 +697,13 @@ static func _lire_reglages(chemin: String, table: String) -> Dictionary:
 	if analyseur.parse(FileAccess.get_file_as_string(_chemin(chemin))) != OK or typeof(analyseur.data) != TYPE_DICTIONARY:
 		_noter(table, "%s, ligne %d : écriture JSON incorrecte" % [chemin.get_file(), analyseur.get_error_line() + 1], true)
 		return {}
-	var differences = _differences(chemin, table)
-	if typeof(differences) == TYPE_DICTIONARY:
+	for couche in _couches():
+		var differences = _differences(chemin, table, couche)
+		if typeof(differences) != TYPE_DICTIONARY:
+			continue
 		for cle in differences:
 			if not analyseur.data.has(cle):
-				_noter(table, "%s/%s : « %s » n'existe pas dans les données communes" % [_surcouche, chemin.get_file(), cle], false)
+				_noter(table, "%s/%s : « %s » n'existe pas dans les données communes" % [couche, chemin.get_file(), cle], false)
 		analyseur.data.merge(differences, true)
 	var messages: Array = []
 	Validateur.controler(analyseur.data, _schema(table), "", messages)
@@ -833,6 +883,8 @@ static func _charger_capacites() -> Dictionary:
 static func _charger_quetes() -> Dictionary:
 	var dict := {}
 	for q in _lire_json(CHEMIN_QUETES):
+		if q.get("systeme", "") != "" and not _systemes.get(q["systeme"], false):
+			continue
 		dict[q.id] = {
 			"id": q.id,
 			"titre": q.titre,
@@ -848,8 +900,29 @@ static func _charger_quetes() -> Dictionary:
 			"recompense": {
 				"niveaux": int(q.recompense.get("niveaux", 0)),
 				"experience": int(q.recompense.get("experience", 0)),
+				# Une arme, et une récompense à choisir (recompense_quete.gd).
+				"choix": bool(q.recompense.get("choix", false)),
 			},
 			"textes": q.textes,
+		}
+	return dict
+
+
+static func _charger_ameliorations() -> Dictionary:
+	var dict := {}
+	for a in _lire_json(CHEMIN_AMELIORATIONS):
+		dict[a.id] = {
+			"id": a.id,
+			"nom": a.nom,
+			"phrase": a.phrase,
+			"effet": a.effet,  # {n} : le chiffre, voir ameliorations.gd
+			"icone": a.icone,
+			"agit_sur": a.agit_sur,
+			"multiplie": float(a.get("multiplie", 1.0)),
+			"ajoute": float(a.get("ajoute", 0.0)),
+			"maximum": int(a.maximum),
+			"style": a.get("style", ""),  # ne sert qu'avec cette tenue
+			"arme": a.get("arme", ""),    # ou avec cette sorte d'arme
 		}
 	return dict
 

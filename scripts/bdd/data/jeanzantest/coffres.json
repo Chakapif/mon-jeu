@@ -1,0 +1,11 @@
+{
+	"_note": "PROVISOIRE : le contenu de la carte de jeu, rempli toutes les 3 minutes.",
+	"remplissage_s": 180,
+	"armes_legendaires": ["epee", "hache", "dague", "arc", "baton"],
+	"contenu": [
+		{"categorie": "legendaire", "poids": 2},
+		{"categorie": "lingot", "poids": 28},
+		{"categorie": "pieces", "poids": 40},
+		{"categorie": "potion", "poids": 30}
+	]
+}

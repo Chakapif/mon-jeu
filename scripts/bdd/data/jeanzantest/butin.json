@@ -1,0 +1,18 @@
+{
+	"fournis": {},
+	"reduction_armure_max": 0.8,
+	"armures": [
+		{
+			"objet": "casque",
+			"poids": 2
+		},
+		{
+			"objet": "chapeau_magicien",
+			"poids": 1
+		},
+		{
+			"objet": "couronne_elfe",
+			"poids": 1
+		}
+	]
+}

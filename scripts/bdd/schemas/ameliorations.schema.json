@@ -1,0 +1,23 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "ameliorations",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {"type": "string"},
+   "nom": {"type": "string"},
+   "phrase": {"type": "string"},
+   "effet": {"type": "string"},
+   "icone": {"type": "string"},
+   "agit_sur": {"type": "string"},
+   "multiplie": {"type": "number"},
+   "ajoute": {"type": "number"},
+   "maximum": {"type": "integer"},
+   "style": {"type": "string", "enum": ["guerrier", "elfe", "mage"]},
+   "arme": {"type": "string", "enum": ["melee", "arc", "magie"]}
+  },
+  "additionalProperties": false,
+  "required": ["id", "nom", "phrase", "effet", "icone", "agit_sur", "maximum"]
+ }
+}

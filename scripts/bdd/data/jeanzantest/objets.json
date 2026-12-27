@@ -1,0 +1,30 @@
+[
+	{
+		"id": "hache",
+		"degats": 16
+	},
+	{
+		"id": "baton",
+		"degats": 10
+	},
+	{
+		"id": "arc",
+		"degats": 10
+	},
+	{
+		"id": "arbalete",
+		"degats": 14
+	},
+	{
+		"id": "cuirasse",
+		"nom": "Cuirasse de chevalier",
+		"armure": 25,
+		"valeur": 2400,
+		"description": "Chevalier : la moitié des dégâts arrêtés, la Charge, le Coup brutal et le Géant."
+	},
+	{
+		"id": "potion_vie",
+		"rend_pv": 400,
+		"description": "Rend 400 points de vie."
+	}
+]

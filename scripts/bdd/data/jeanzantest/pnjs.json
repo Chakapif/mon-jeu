@@ -1,0 +1,44 @@
+[
+	{
+		"id": "squelette_guerrier",
+		"degats": 40,
+		"niveaux_donnes": 0,
+		"experience_donnee": 100
+	},
+	{
+		"id": "squelette_hache",
+		"degats": 50,
+		"niveaux_donnes": 0,
+		"experience_donnee": 100
+	},
+	{
+		"id": "squelette_bretteur",
+		"degats": 40,
+		"niveaux_donnes": 0,
+		"experience_donnee": 100
+	},
+	{
+		"id": "squelette_hache_bouclier",
+		"degats": 40,
+		"niveaux_donnes": 0,
+		"experience_donnee": 100
+	},
+	{
+		"id": "squelette_arbaletrier",
+		"degats": 35,
+		"niveaux_donnes": 0,
+		"experience_donnee": 100
+	},
+	{
+		"id": "squelette_mage_feu",
+		"degats": 35,
+		"niveaux_donnes": 0,
+		"experience_donnee": 100
+	},
+	{
+		"id": "squelette_mage_foudre",
+		"degats": 35,
+		"niveaux_donnes": 0,
+		"experience_donnee": 100
+	}
+]

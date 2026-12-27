@@ -16,5 +16,6 @@
 	"mort_au_sol_s": 1.2,
 	"mort_repos_s": 0.4,
 	"mort_fondu_s": 0.4,
-	"mort_chute_max_s": 5.0
+	"mort_chute_max_s": 5.0,
+	"niveaux_par_choix": 10
 }
