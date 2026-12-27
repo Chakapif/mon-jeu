@@ -1,17 +1,18 @@
 extends Node3D
 ## =============================================================================
-## ambiance.gd — L'ambiance spatiale : ciel, lumière, matières
+## ambiance.gd — L'ambiance spatiale : ciel, lumière, matières, dôme
 ## =============================================================================
 ## Posé sur la carte d'essai (scenes/essai.tscn, nœud Essais/Ambiance). Il change
 ## au chargement ce que les deux cartes ont en commun, sans toucher aux scènes ni
 ## aux modèles, et remet tout en place quand la carte se ferme.
-## Trois parties, chacune éteinte par son système (F1 ou /systeme) :
-##   ciel_spatial, lumiere_spatiale, matieres_sobres
+## Quatre parties, chacune éteinte par son système (F1 ou /systeme) :
+##   ciel_spatial, lumiere_spatiale, matieres_sobres, dome_magique
 ## Toutes les valeurs sont dans bdd/data/ambiance.json.
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
 const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
 const Matieres := preload("res://scripts/ambiance_matieres.gd")
+const Dome := preload("res://scripts/dome_magique.gd")
 
 ## Le ciel et le soleil de la carte.
 @export var environnement: NodePath
@@ -32,6 +33,12 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("matieres_sobres"):
 		_matieres.appliquer(monde.get_parent(), reglages["matieres"])
 		_adoucir_les_iles.call_deferred()
+	if Catalogue.systeme_actif("dome_magique"):
+		var dome := Dome.new()
+		dome.name = "Dome"
+		dome.reglages = reglages["dome"]
+		dome.sol = monde.get_parent().get_node("Terrain/Sol/Mesh")
+		add_child(dome)
 
 
 func _exit_tree() -> void:

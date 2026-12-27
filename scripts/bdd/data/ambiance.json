@@ -1,5 +1,5 @@
 {
-	"_": "L'ambiance spatiale de la carte d'essai (scripts/ambiance.gd). Trois parties, trois systèmes dans systemes.json : ciel_spatial, lumiere_spatiale, matieres_sobres. Couleurs en rouge, vert, bleu de 0 à 1. Azimut : 0 = nord, 90 = est (vers le château).",
+	"_": "L'ambiance spatiale de la carte d'essai (scripts/ambiance.gd). Quatre parties, quatre systèmes dans systemes.json : ciel_spatial, lumiere_spatiale, matieres_sobres, dome_magique. Couleurs en rouge, vert, bleu de 0 à 1. Azimut : 0 = nord, 90 = est (vers le château).",
 	"ciel": {
 		"images": {
 			"etoiles": "res://assets/ciel/etoiles.webp",
@@ -41,5 +41,23 @@
 		"pierre": { "image": "res://assets/matieres/mur.webp", "relief": "res://assets/matieres/mur_relief.webp", "taille_m": 5.0, "force_relief": 1.0, "teinte": [1.12, 1.14, 1.2], "teinte_sombre": [0.75, 0.76, 0.8] },
 		"iles": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 6.0, "force_relief": 1.0, "teinte": [1.25, 1.35, 1.6] },
 		"autres": { "luminosite": 0.75, "saturation": 0.7 }
+	},
+	"dome": {
+		"tours": { "Nord": [0.0, -172.0], "Est": [172.0, 0.0], "Sud": [0.0, 172.0], "Ouest": [-172.0, 0.0] },
+		"rayon_tour_m": 10.0,
+		"modele_tour": "res://assets/kaykit/medieval-hexagon/Assets/gltf/buildings/blue/building_tower_base_blue.gltf",
+		"echelle_tour": [16.0, 24.0, 16.0],
+		"pierre_tour": { "image": "res://assets/matieres/mur.webp", "taille_m": 5.0, "teinte": [2.1, 2.1, 2.2] },
+		"modele_cristal": "res://assets/quaternius/cristal/cristal.glb",
+		"hauteur_cristal_m": 14.0,
+		"creneaux_m": 6.0,
+		"eclat_cristal": 0.9,
+		"forme": { "demi_cote_m": 247.0, "hauteur_m": 200.0, "pied_m": -20.0, "bombe": 3.0, "carre_au_pied": 8.0 },
+		"attache_m": 110.0,
+		"couleur": [0.62, 0.32, 1.0],
+		"force": 1.6,
+		"vitesse": 1.0,
+		"duree_extinction_s": 2.5,
+		"arret_du_joueur_m": 90.0
 	}
 }
