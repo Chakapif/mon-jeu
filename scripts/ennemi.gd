@@ -42,6 +42,7 @@ signal coup_donne
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
+const EffetsOs := preload("res://scripts/effets_os.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
@@ -154,6 +155,8 @@ func _ready() -> void:
 	poste = global_position
 	_navigation = Navigation.pour(self)
 	_choisir_la_course()
+	if _vole_en_eclats():
+		EffetsOs.preparer.call_deferred(self)
 
 
 # La course la mieux accordée à la vitesse réelle de ce squelette.
@@ -551,9 +554,17 @@ func _mourir() -> void:
 	_en_sursis = sursis
 	if not sursis:
 		_laisser_butin()
+		if _vole_en_eclats():
+			# Le corps disparaît ; le point de fouille, lui, reste là.
+			EffetsOs.faire_voler(self)
 	mort.emit()
 	if not sursis:
 		_prevoir_retour()
+
+
+## Système « eclats_os » (data/systemes.json) : les squelettes seulement.
+func _vole_en_eclats() -> bool:
+	return donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("eclats_os")
 
 
 ## La mort en sursis devient la mort finale : butin, expérience, quêtes, retour.

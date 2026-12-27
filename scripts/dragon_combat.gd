@@ -43,6 +43,8 @@ var _temps := 0.0          ## depuis la mort
 var _vols := 0             ## vols de combat terminés
 var _volait := false
 var _depart_chute := Transform3D.IDENTITY
+## Tenu par un évènement : ni soin, ni retour après sa mort.
+var sans_soin := false
 var _sol_chute := Vector3.ZERO
 
 
@@ -114,13 +116,33 @@ func _combattre(delta: float) -> void:
 	_pv_vus = pv
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_sans_coup += delta
-	if pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
+	if not sans_soin and pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
 		cible.personnage.definir_pv(pv_max)
 		_vols = 0
 		_pv_vus = pv_max
 		pv = pv_max
 	_barre.actualiser(pv)
 	_barre.visible = cible.touchable
+
+
+## Ce qu'il faut garder d'une partie à l'autre : [vie, vols de combat finis].
+## Vide tant qu'il n'est pas là ou qu'il est mort.
+func vie_gardee() -> Array:
+	if situation != Situation.VIVANT or not is_instance_valid(cible):
+		return []
+	return [cible.personnage.obtenir_pv(), _vols]
+
+
+## Lui rend la vie gardée ; [param pv] négatif : toute sa vie.
+func reprendre_vie(pv := -1, vols := 0) -> void:
+	if situation != Situation.VIVANT or not is_instance_valid(cible):
+		return
+	var pv_max: int = cible.personnage.obtenir_pv_max()
+	_pv_vus = pv_max if pv < 0 else clampi(pv, 1, pv_max)
+	cible.personnage.definir_pv(_pv_vus)
+	_vols = vols
+	_sans_coup = 0.0
+	_barre.actualiser(_pv_vus)
 
 
 # Pendant le vol de combat, il quitte son cercle pour tourner autour du joueur.
@@ -227,7 +249,7 @@ func _attendre(delta: float) -> void:
 		_dragon.visible = false
 		cible.queue_free()
 		cible = null
-	if _temps >= reglages["retour_apres_s"]:
+	if _temps >= reglages["retour_apres_s"] and not sans_soin:
 		_revenir()
 
 

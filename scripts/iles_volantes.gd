@@ -65,6 +65,7 @@ var _corps: Array[StaticBody3D] = []  # ajoutés après la carte des chemins
 
 
 func _ready() -> void:
+	add_to_group("iles_volantes")
 	_matiere.vertex_color_use_as_albedo = true
 	_matiere.roughness = 0.9
 	# Les modèles sont lus tout de suite, pour ne rien charger à l'apparition.

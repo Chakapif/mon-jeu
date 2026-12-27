@@ -12,6 +12,7 @@ extends AnimationTree
 ## scripts/bdd/data/animations.json ("chevalier") ; "actif": false rend
 ## l'affichage d'avant.
 
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/animations.json"
 const BIBLIOTHEQUE := "vie"
 const HAUT_DU_CORPS := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",
@@ -187,12 +188,20 @@ func _un_coup(entree: float, sortie: float) -> AnimationNodeOneShot:
 func _process(delta: float) -> void:
 	if tree_root == null:
 		return
-	# En vol plané, vol_plane.gd a sa propre pose : l'arbre s'efface.
+	# En vol plané, étourdi ou mort, un autre script a sa propre pose sur
+	# l'AnimationPlayer : l'arbre s'efface, sinon il la masque.
 	var vol := _joueur.get_node_or_null("VolPlane")
-	var en_vol: bool = vol != null and vol.actif()
-	if active == en_vol:
-		active = not en_vol
-	if en_vol:
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	var efface: bool = (vol != null and vol.actif()) or (retour != null and retour.en_cours()) \
+		or Etourdissement.est_etourdi(_joueur)
+	if active == efface:
+		active = not efface
+		if efface:
+			# Le coup interrompu ne reprend pas après.
+			for couche in ["action", "jambes", "recu", "saut"]:
+				_demander(couche, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+			allure = Vector2.ZERO
+	if efface:
 		return
 	var v := _joueur.velocity
 	var avant := _chevalier.global_basis.z.normalized()
