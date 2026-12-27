@@ -308,7 +308,7 @@ func _tester_explosion() -> void:
 				_verifier(false, "%s : pas de vue sur la cible" % terrain)
 				continue
 			var voisins := {}
-			var distances := [1.0, 2.4, 3.5, 4.8]
+			var distances := [1.0, 2.4, 3.5, 4.5]
 			for i in 4:
 				var voisin: Node3D = ennemis[i + 1]
 				# Assez de vie pour encaisser les quatre tours.
@@ -490,7 +490,7 @@ func _tester_incantation(case: int, id: String, duree: float) -> void:
 			Input.action_press(action)
 			await _images(3)
 			Input.action_release(action)
-		await _images(images + 150)
+		await _images(images + (150 if action == "" else 60))
 		if action == "":
 			print("MESURE vol %s sans toucher les touches : hauteur %+.2f m, toujours en vol : %s" % [
 				id, _joueur.global_position.y - hauteur, vol.en_vol_de_combat()])
@@ -514,12 +514,12 @@ func _tester_recharges() -> void:
 		if case >= 4:
 			await _images(93 if case == 4 else 123)  # la recharge part avec le sort
 		var reste: float = _combat.recharge_restante(id)
-		var texte: String = cases[case].etiquette_info.text
+		var texte: String = cases[case].etiquette_recharge.text
 		_verifier(parti and absf(reste - voulues[case]) < 0.1 and texte == "%ds" % ceili(reste),
 			"case %d : recharge de %.1f s (reste %.2f, icône « %s »)" % [case + 1, voulues[case], reste, texte])
 		await _images(int(voulues[case] * 60) + 5)
-		_verifier(_combat.recharge_restante(id) == 0.0 and cases[case].etiquette_info.text.ends_with("mana"),
-			"case %d : prête à nouveau, l'icône montre le coût" % (case + 1))
+		_verifier(_combat.recharge_restante(id) == 0.0 and cases[case].etiquette_recharge.text == "",
+			"case %d : prête à nouveau, plus de compte sur l'icône" % (case + 1))
 
 
 ## Secondes tenues en enchaînant tout ce qui est prêt, jusqu'au premier refus
