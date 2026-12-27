@@ -30,7 +30,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 ### Arrivés ensuite
 
-<!-- todo-208 -->
+- [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles (#208) : la montée est-elle tranquille ?
 
 <!-- todo-210 -->
 
