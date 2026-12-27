@@ -38,6 +38,7 @@ func _lancer() -> void:
 	_carte = "res://scenes/essai.tscn"
 	await _tester_tab()
 	await _tester_tab_panneaux()
+	await _tester_dragon_intouchable()
 	_carte = "res://scenes/main.tscn"
 	await _charger()  # revenir aux données communes avant de les retoucher
 	# Portées de la carte d'essai : les données communes ne changent pas.
@@ -397,6 +398,32 @@ func _tester_tab() -> void:
 	_verifier(_ciblage.cible_actuelle() == neutre, "le neutre se prend au clic droit")
 
 
+# Un dragon posé là à la main : ignoré tant qu'il est hors d'atteinte.
+func _tester_dragon_intouchable() -> void:
+	await _charger()
+	var squelette := _placer(0, Vector3(1.0, 0.0, -14.0))
+	var dragon: CharacterBody3D = load("res://scripts/dragon_cible.gd").new(
+		{"nom": "Dragon", "points_de_vie": 100, "rayon_corps": 1.0})
+	_scene.add_child(dragon)
+	dragon.global_position = _joueur.global_position + Vector3(-1.0, 0.0, -6.0)
+	await _attendre(0.2)
+	var capacite := Catalogue.obtenir_capacite("boule_de_feu")
+	var pris: Array = []
+	for i in 2:
+		await _tab()
+		pris.append(_ciblage.cible_actuelle())
+	_verifier(pris == [squelette, squelette], "dragon intouchable : Tab l'ignore")
+	_verifier(_combat._ennemi_le_plus_proche(capacite) == squelette,
+		"dragon intouchable : la visée automatique l'ignore")
+	dragon.touchable = true
+	_ciblage.choisir(null)
+	await _attendre(2.2)
+	_verifier(_combat._ennemi_le_plus_proche(capacite) == dragon,
+		"dragon touchable : la visée automatique le prend")
+	await _tab()
+	_verifier(_ciblage.cible_actuelle() == dragon, "dragon touchable : Tab le prend")
+
+
 func _tester_tab_panneaux() -> void:
 	await _charger()
 	var ennemi := _placer(0, Vector3(0.0, 0.0, -8.0))
@@ -446,15 +473,21 @@ func _charger() -> void:
 	_joueur.global_position.y = ALTITUDE + 0.05
 	await _attendre(0.5)
 	# La scène n'en pose que quelques-uns : il en faut six pour le tour de Tab.
-	for i in 6 - get_nodes_in_group("ennemis").size():
+	for i in 6 - _au_sol().size():
 		var renfort: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 		renfort.id_pnj = "squelette_guerrier"
 		_scene.add_child(renfort)
-	_ennemis = get_nodes_in_group("ennemis")
+	_ennemis = _au_sol()
 	for i in _ennemis.size():
 		_ennemis[i].set_physics_process(false)
 		_ennemis[i].global_position = _joueur.global_position + Vector3(80.0 + 3.0 * i, 0.0, 80.0)
 	await _attendre(0.1)
+
+
+# La cible du dragon volant est menée par son vol : on ne peut pas la poser.
+func _au_sol() -> Array:
+	return get_nodes_in_group("ennemis").filter(
+		func(e): return not e.is_in_group("dragons_volants"))
 
 
 ## Place l'ennemi [param index] par rapport au joueur (-Z = devant).
