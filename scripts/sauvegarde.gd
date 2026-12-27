@@ -221,8 +221,23 @@ func recommencer() -> void:
 	_recharger()
 
 
-func _recharger() -> void:
-	get_node("/root/Joueur").reinitialiser()
+## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
+## sans rien faire, si elle n'a pas pu être écrite.
+func recharger_carte() -> bool:
+	var relue := false
+	if actif:
+		relue = _sauvegarder_partie()
+		if not relue:
+			return false
+	_corps = null
+	# Sans sauvegarde automatique, rien ne serait relu : le Joueur reste tel quel.
+	_recharger(relue and _automatique)
+	return true
+
+
+func _recharger(joueur_neuf := true) -> void:
+	if joueur_neuf:
+		get_node("/root/Joueur").reinitialiser()
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		get_tree().reload_current_scene.call_deferred()
@@ -389,7 +404,7 @@ func demander_sauvegarde() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
-func _sauvegarder_partie() -> void:
+func _sauvegarder_partie() -> bool:
 	_demandee = false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
@@ -397,7 +412,8 @@ func _sauvegarder_partie() -> void:
 		var vol := _corps.get_node_or_null("VolPlane")
 		if vol != null and vol.actif():
 			position = vol.point_de_depart
-		sauvegarder(position, get_node("/root/Joueur"))
+		return sauvegarder(position, get_node("/root/Joueur"))
+	return false
 
 
 func _quitter_partie() -> void:

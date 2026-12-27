@@ -70,6 +70,7 @@ var _cible: Node3D
 var _cible_designee := false  # _cible vient du clic droit
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
+var sans_recharge := false  # panneau d'essai
 
 
 func _ready() -> void:
@@ -127,7 +128,7 @@ func lancer(id: String) -> bool:
 		mana_insuffisant.emit(capacite)
 		return false
 
-	_recharges[id] = capacite["delai_recharge"]
+	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = capacite
 	_cible = null

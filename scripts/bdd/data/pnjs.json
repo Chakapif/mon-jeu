@@ -376,5 +376,19 @@
 				"argent": [500, 900]
 			}
 		}
+	},
+	{
+		"id": "mannequin",
+		"nom": "Mannequin d'entraînement",
+		"famille": "mannequin",
+		"attitude": "hostile",
+		"description": "Il encaisse sans mourir et affiche les dégâts.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Minion.glb",
+		"animations": { "repos": "Idle", "touche": "Hit_B" },
+		"points_de_vie": 1000,
+		"degats": 0,
+		"distance_detection": 0.0,
+		"distance_abandon": 0.0,
+		"vitesse": 0.0
 	}
 ]

@@ -85,6 +85,9 @@ static var _systemes: Dictionary = {}
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
+# Choix du panneau d'essai, oubliés quand on change de réglages.
+static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
+static var _forces := {}   # système -> allumé ou non
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
 static var _ids: Dictionary = {}      # table -> {id: true}
@@ -120,6 +123,7 @@ static func _assurer_chargement() -> void:
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
+	_systemes.merge(_forces, true)
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
 	_verifier_references()
@@ -157,8 +161,79 @@ static func choisir_reglages(nom: String) -> bool:
 	if nom == _surcouche:
 		return false
 	_surcouche = nom
+	_ecartes = {}
+	_forces = {}
 	_charge = false
 	return true
+
+
+## Les réglages qui diffèrent des données communes : [{fichier, cle}], "cle"
+## valant "id.champ" dans une liste.
+static func lister_differences() -> Array:
+	var resultat: Array = []
+	if _surcouche == "":
+		return resultat
+	var racine := (dossier if dossier != "" else CHEMIN_REGLAGES.get_base_dir()).path_join(_surcouche)
+	for fichier in DirAccess.get_files_at(racine):
+		# Les places d'ennemis sont écrites par un outil : pas un réglage à cocher.
+		if fichier.get_extension() != "json" or fichier == CHEMIN_SYSTEMES.get_file() \
+				or fichier == CHEMIN_DEPLACEMENTS.get_file():
+			continue
+		var lu = JSON.parse_string(FileAccess.get_file_as_string(racine.path_join(fichier)))
+		if lu is Dictionary:
+			for cle in lu:
+				if not String(cle).begins_with("_"):
+					resultat.append({"fichier": fichier, "cle": cle})
+		elif lu is Array:
+			for difference in lu:
+				for champ in difference:
+					if champ != "id" and not String(champ).begins_with("_"):
+						resultat.append({"fichier": fichier, "cle": "%s.%s" % [difference["id"], champ]})
+	return resultat
+
+
+## [param ecarte] : ce réglage reprend sa valeur commune.
+static func ecarter(fichier: String, cle: String, ecarte: bool) -> void:
+	if ecarte:
+		_ecartes["%s:%s" % [fichier, cle]] = true
+	else:
+		_ecartes.erase("%s:%s" % [fichier, cle])
+	recharger()
+
+
+static func est_ecarte(fichier: String, cle: String) -> bool:
+	return _ecartes.has("%s:%s" % [fichier, cle])
+
+
+static func lister_systemes() -> Array:
+	_assurer_chargement()
+	return _systemes.keys()
+
+
+static func forcer_systeme(nom: String, actif: bool) -> void:
+	_forces[nom] = actif
+	recharger()
+
+
+## Tout comme sur les données communes, systèmes compris.
+static func comme_les_donnees_communes() -> void:
+	_forces = {}
+	_ecartes = {}
+	var surcouche := _surcouche
+	_surcouche = ""
+	recharger()
+	var communs := _systemes.duplicate()
+	_surcouche = surcouche
+	_forces = communs
+	for difference in lister_differences():
+		_ecartes["%s:%s" % [difference["fichier"], difference["cle"]]] = true
+	recharger()
+
+
+static func revenir_aux_differences() -> void:
+	_forces = {}
+	_ecartes = {}
+	recharger()
 
 
 static func systeme_actif(nom: String) -> bool:
@@ -205,7 +280,19 @@ static func _differences(chemin: String, table: String):
 	if analyseur.parse(FileAccess.get_file_as_string(fichier)) != OK:
 		_noter(table, "%s/%s, ligne %d : écriture JSON incorrecte" % [_surcouche, chemin.get_file(), analyseur.get_error_line() + 1], true)
 		return null
-	return analyseur.data
+	var lu = analyseur.data
+	for marque in _ecartes:
+		var morceaux: PackedStringArray = String(marque).split(":")
+		if morceaux[0] != chemin.get_file():
+			continue
+		if lu is Dictionary:
+			lu.erase(morceaux[1])
+		elif lu is Array:
+			var cle := morceaux[1].split(".")
+			for difference in lu:
+				if difference is Dictionary and difference.get("id") == cle[0]:
+					difference.erase(cle[1])
+	return lu
 
 
 # Ajoute à une liste ses différences. Elles ne créent pas d'entrée.
