@@ -115,6 +115,16 @@ func apprendre_capacites_de_classe() -> void:
 			sorts.placer_dans_barre(case_vide, id_capacite)
 
 
+# La classe n'a pas les mêmes capacités sur les deux cartes, ni avant et après une
+# mise à jour. La barre est alors refaite, dans l'ordre de la classe.
+func _accorder_la_barre_a_la_classe() -> void:
+	var de_la_classe: Array = Catalogue.obtenir_classe(_classe).get("capacites", [])
+	var connues: Array = sorts.vers_dictionnaire()["connus"]
+	if not de_la_classe.is_empty() and (connues.size() != de_la_classe.size()
+			or connues.any(func(id): return not id in de_la_classe)):
+		sorts.charger_dictionnaire({})
+
+
 # --- Identité ----------------------------------------------------------
 
 func obtenir_nom() -> String:
@@ -312,6 +322,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:
 		sorts.charger_dictionnaire(donnees_sorts)
 
+	_accorder_la_barre_a_la_classe()
 	# Une partie enregistrée avant un ajout à la classe (ou avant les classes,
 	# auquel cas la classe actuelle est gardée) reçoit ce qui lui manque, dans
 	# ses cases vides.

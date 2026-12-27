@@ -1,5 +1,29 @@
 {
 	"_": "Réglages divers du monde. Ici : la carte de jeu. essai/reglages.json ne liste que ce qui diffère.",
 	"hauteur_abandon": 0.0,
-	"vitesse_joueur": 5.0
+	"vitesse_joueur": 5.0,
+
+	"_combat": "Combat de la carte de jeu (« combat_action » dans systemes.json). Secondes et mètres.",
+	"souffle_max": 100.0,
+	"souffle_minimum": 30.0,
+	"souffle_pause": 0.6,
+	"souffle_remontee": 50.0,
+	"appui_bref": 0.2,
+	"saut_hauteur_sure": 0.8,
+
+	"_coup": "Coup annoncé des squelettes. coup_suivi : part de la préparation où il vise encore.",
+	"coup_distance": 1.9,
+	"coup_preparation": 0.75,
+	"coup_suivi": 0.5,
+	"coup_marche": 3.0,
+	"coup_elan": 1.0,
+	"coup_portee": 2.2,
+	"coup_angle": 100.0,
+	"coup_decouvert": 0.3,
+	"coup_repos_min": 0.1,
+	"coup_repos_max": 0.4,
+	"attaquants_max": 3,
+	"ecart_attaques": 0.35,
+	"cercle_rayon": 1.6,
+	"cercle_places": 6
 }

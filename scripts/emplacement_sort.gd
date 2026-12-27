@@ -71,7 +71,8 @@ func _rafraichir_affichage() -> void:
 		# Arrondi au-dessus : jamais « 0s » tant que la case n'est pas prête.
 		etiquette_info.text = "%ds" % ceili(recharge_restante)
 	else:
-		etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
+		var cout := int(sort_actuel.get("cout_mana", 0))
+		etiquette_info.text = "%d mana" % cout if cout > 0 else ""
 
 ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
 ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,

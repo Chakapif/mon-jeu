@@ -205,11 +205,17 @@ func _physics_process(delta: float) -> void:
 				if _reaction <= 0.0:
 					_changer_etat(Etat.POURSUITE)
 
+	_ajuster_vitesse(delta)
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
 	elif etat == Etat.RETOUR:
 		_contourner(delta, poste)
+
+
+## Dernière retouche de "velocity" avant le déplacement (voir ennemi_annonce.gd).
+func _ajuster_vitesse(_delta: float) -> void:
+	pass
 
 
 func _avancer(delta: float, cible: Vector3) -> void:

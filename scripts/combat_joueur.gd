@@ -114,17 +114,31 @@ func lancer(id: String) -> bool:
 		if recharge_restante(id) > 0.0:
 			capacite_refusee.emit(capacite)
 		return false
-	var designee := _cible_du_clic()
-	if designee != null and _a_distance(capacite):
-		var refus := _refus_de_visee(designee, capacite)
-		if refus != "":
-			_joueur.get_node("Ciblage").message(refus)
-			capacite_refusee.emit(capacite)
-			return false
+	if _vise_mal(capacite):
+		return false
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
 		return false
+	_demarrer(capacite)
+	return true
 
+
+# Un sort à distance sur une cible désignée trop loin ou masquée est refusé.
+func _vise_mal(capacite: Dictionary) -> bool:
+	var designee := _cible_du_clic()
+	if designee == null or not _a_distance(capacite):
+		return false
+	var refus := _refus_de_visee(designee, capacite)
+	if refus == "":
+		return false
+	_joueur.get_node("Ciblage").message(refus)
+	capacite_refusee.emit(capacite)
+	return true
+
+
+func _demarrer(capacite: Dictionary) -> void:
+	var id: String = capacite["id"]
+	var designee := _cible_du_clic()
 	_recharges[id] = capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = capacite
@@ -143,7 +157,6 @@ func lancer(id: String) -> bool:
 	_effet_dans = capacite.get("delai_impact", 0.0)
 	if _effet_dans <= 0.0:
 		_appliquer_effet()
-	return true
 
 
 ## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
@@ -167,6 +180,12 @@ func interrompre() -> void:
 func _en_vol() -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
 	return vol != null and vol.actif()
+
+
+## Part de sa vitesse que garde le joueur (moins de 1 : il est ralenti). Lue par
+## player.gd.
+func frein() -> float:
+	return 1.0
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
@@ -220,16 +239,18 @@ func _appliquer_effet() -> void:
 			push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
 
 
-func _tirer() -> void:
+## [param ecart] : angle, en radians, à côté de la direction visée.
+func _tirer(ecart := 0.0) -> void:
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var direction := _devant()
 	if is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
+	direction = direction.rotated(Vector3.UP, ecart)
 	var projectile := Projectile.new()
 	projectile.direction = direction
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
-	if _cible_designee and _en_cours.get("guide", false) and is_instance_valid(_cible):
+	if _cible_designee and ecart == 0.0 and _en_cours.get("guide", false) and is_instance_valid(_cible):
 		projectile.cible = _cible
 		projectile.distance_guidee = _joueur.get_node("Ciblage").reglages["distance_vol_guide"]
 	projectile.vitesse = _en_cours["vitesse_projectile"]
@@ -294,7 +315,9 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
-func recevoir_degats(montant: int) -> void:
+## [param _venant_de] : direction de l'attaquant, si on la connaît. [param _source] :
+## l'attaquant au corps à corps. Lus par combat_action.gd.
+func recevoir_degats(montant: int, _venant_de := Vector3.ZERO, _source: Node3D = null) -> void:
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
 	stats.blesser(montant)

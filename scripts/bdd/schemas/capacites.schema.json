@@ -67,6 +67,81 @@
    },
    "guide": {
     "type": "boolean"
+   },
+   "son": {
+    "type": "string"
+   },
+   "geste": {
+    "type": "object",
+    "properties": {
+     "animation": {
+      "type": "string"
+     },
+     "debut": {
+      "type": "number"
+     },
+     "impact": {
+      "type": "number"
+     },
+     "fin": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false
+   },
+   "gestes": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "animation": {
+       "type": "string"
+      },
+      "debut": {
+       "type": "number"
+      },
+      "impact": {
+       "type": "number"
+      },
+      "fin": {
+       "type": "number"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "arc": {
+    "type": "number"
+   },
+   "cibles_max": {
+    "type": "integer"
+   },
+   "recul": {
+    "type": "number"
+   },
+   "interrompt": {
+    "type": "boolean"
+   },
+   "multiplicateur_contre": {
+    "type": "number"
+   },
+   "etourdissement": {
+    "type": "number"
+   },
+   "invulnerable": {
+    "type": "number"
+   },
+   "cout_souffle": {
+    "type": "number"
+   },
+   "reduction": {
+    "type": "number"
+   },
+   "part_vitesse": {
+    "type": "number"
+   },
+   "charge": {
+    "type": "integer"
    }
   },
   "additionalProperties": false,

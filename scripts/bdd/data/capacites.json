@@ -4,30 +4,65 @@
 		"nom": "Coup rapide",
 		"icone": "res://assets/icones/capacites/coup_rapide.svg",
 		"type": "physique",
-		"cout_mana": 10,
-		"delai_recharge": 0.8,
+		"cout_mana": 0,
+		"delai_recharge": 1.0,
 		"animation": "1H_Melee_Attack_Chop",
-		"effet": "frappe",
+		"effet": "balayage",
 		"visee": "ennemi_proche",
-		"delai_impact": 0.6,
-		"duree_action": 0.6,
+		"delai_impact": 0.28,
+		"duree_action": 0.34,
 		"portee": 2.4,
-		"degats": 25
+		"degats": 25,
+		"arc": 120.0,
+		"recul": 3.0,
+		"gestes": [
+			{
+				"animation": "1H_Melee_Attack_Slice_Horizontal",
+				"debut": 0.08,
+				"impact": 0.27,
+				"fin": 0.6
+			},
+			{
+				"animation": "1H_Melee_Attack_Slice_Diagonal",
+				"debut": 0.12,
+				"impact": 0.41,
+				"fin": 0.7
+			},
+			{
+				"animation": "1H_Melee_Attack_Chop",
+				"debut": 0.15,
+				"impact": 0.6,
+				"fin": 0.85
+			}
+		],
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf"
 	},
 	{
 		"id": "coup_puissant",
 		"nom": "Coup puissant",
 		"icone": "res://assets/icones/capacites/coup_puissant.svg",
 		"type": "physique",
-		"cout_mana": 25,
-		"delai_recharge": 4.0,
-		"animation": "2H_Melee_Attack_Chop",
-		"effet": "frappe",
-		"visee": "ennemi_proche",
-		"delai_impact": 0.8,
-		"duree_action": 0.8,
-		"portee": 2.4,
-		"degats": 50
+		"cout_mana": 0,
+		"delai_recharge": 0.0,
+		"animation": "2H_Melee_Attack_Slice",
+		"effet": "balayage",
+		"visee": "devant",
+		"delai_impact": 0.24,
+		"duree_action": 0.5,
+		"portee": 2.8,
+		"degats": 50,
+		"arc": 180.0,
+		"geste": {
+			"debut": 0.18,
+			"impact": 0.42,
+			"fin": 0.85
+		},
+		"recul": 8.0,
+		"interrompt": true,
+		"multiplicateur_contre": 2.0,
+		"etourdissement": 1.5,
+		"charge": 4,
+		"_charge": "Carte de jeu : pas de recharge au temps, « charge » coups d'épée qui touchent."
 	},
 	{
 		"id": "dash",
@@ -50,17 +85,22 @@
 		"nom": "Lancer de poignards",
 		"icone": "res://assets/icones/capacites/lancer_poignards.svg",
 		"type": "physique",
-		"cout_mana": 20,
+		"cout_mana": 0,
 		"delai_recharge": 2.0,
 		"animation": "Throw",
 		"effet": "projectile",
 		"visee": "ennemi_proche",
-		"delai_impact": 0.7,
-		"duree_action": 0.7,
+		"delai_impact": 0.3,
+		"duree_action": 0.45,
 		"portee": 12.0,
 		"degats": 15,
 		"vitesse_projectile": 18.0,
-		"modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf"
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
+		"geste": {
+			"debut": 0.4,
+			"impact": 0.73,
+			"fin": 0.95
+		}
 	},
 	{
 		"_provisoire": "dégâts, coût, recharge, portée et rayon à régler en jouant",
@@ -99,5 +139,62 @@
 		"degats": 40,
 		"effet_visuel": "res://scenes/effets/foudre.tscn",
 		"icone": "res://assets/icones/capacites/foudre.svg"
+	},
+	{
+		"_note": "Combat de la carte de jeu : touche « bloquer » tapée brièvement.",
+		"id": "coup_bouclier",
+		"nom": "Coup de bouclier",
+		"icone": "res://assets/icones/capacites/coup_bouclier.svg",
+		"type": "physique",
+		"son": "blocage",
+		"cout_mana": 0,
+		"delai_recharge": 5.0,
+		"animation": "Block_Attack",
+		"geste": {
+			"debut": 0.28,
+			"impact": 0.44,
+			"fin": 0.75
+		},
+		"effet": "balayage",
+		"visee": "devant",
+		"delai_impact": 0.15,
+		"duree_action": 0.35,
+		"portee": 2.0,
+		"arc": 90.0,
+		"cibles_max": 2,
+		"degats": 12,
+		"recul": 8.0,
+		"interrompt": true,
+		"etourdissement": 1.0
+	},
+	{
+		"_note": "Combat de la carte de jeu : touche « bloquer » maintenue.",
+		"id": "blocage",
+		"nom": "Blocage",
+		"icone": "res://assets/icones/objets/bouclier.svg",
+		"type": "physique",
+		"cout_mana": 0,
+		"delai_recharge": 0.0,
+		"animation": "Blocking",
+		"effet": "blocage",
+		"reduction": 0.35,
+		"part_vitesse": 0.4,
+		"arc": 120.0,
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_square.gltf"
+	},
+	{
+		"_note": "Combat de la carte de jeu : touche « esquiver ».",
+		"id": "esquive",
+		"nom": "Esquive",
+		"icone": "res://assets/icones/capacites/dash.svg",
+		"type": "physique",
+		"son": "dash",
+		"cout_mana": 0,
+		"cout_souffle": 34.0,
+		"delai_recharge": 0.0,
+		"effet": "esquive",
+		"distance": 4.0,
+		"duree": 0.35,
+		"invulnerable": 0.33
 	}
 ]

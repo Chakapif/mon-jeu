@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
-	Explosion.blesser(touche, degats)
+	Explosion.blesser(touche, degats, -direction)
 	if rayon_explosion > 0.0:
 		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
 			groupe_explosion, touche, chemin_effet)

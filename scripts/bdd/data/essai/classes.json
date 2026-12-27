@@ -1,0 +1,14 @@
+[
+	{
+		"id": "mj",
+		"emplacements_barre": 6,
+		"capacites": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		]
+	}
+]

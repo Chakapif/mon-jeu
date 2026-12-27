@@ -95,6 +95,7 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 var fournisseur_donnees: FournisseurDonneesPersonnage
 
 var _bourse: Control  # en bas à gauche du sac
+var _avec_souffle := false
 
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
@@ -165,9 +166,21 @@ func _sur_pv_change(pv_courants: int, pv_max: int) -> void:
 
 
 func _sur_mana_change(mana_courante: int, mana_max: int) -> void:
+	if _avec_souffle:
+		return
 	barre_mana.max_value = mana_max
 	barre_mana.value = mana_courante
 	etiquette_mana.text = "%d / %d" % [mana_courante, mana_max]
+
+
+## La barre bleue montre le souffle au lieu de la mana (barre_combat.gd).
+## [param assez] : il en reste assez pour une esquive.
+func montrer_souffle(souffle: float, maximum: float, assez: bool) -> void:
+	_avec_souffle = true
+	barre_mana.max_value = maximum
+	barre_mana.value = souffle
+	barre_mana.modulate = Color.WHITE if assez else Color(0.55, 0.55, 0.6)
+	etiquette_mana.text = "Souffle" if assez else "À bout de souffle"
 
 
 ## --- Panneaux : ouverture/fermeture, un seul à la fois --------------------
@@ -301,10 +314,11 @@ func _peupler_profil() -> void:
 	# Instantané de lecture ; les barres en haut à gauche restent, elles,
 	# branchées en direct sur stats_vitales (voir le haut de ce fichier).
 	var stats := fournisseur_donnees.obtenir_stats_vitales()
-	etiquette_stats_profil.text = "PV : %d / %d    Mana : %d / %d" % [
-		int(stats.get("pv_courants", 0)), int(stats.get("pv_max", 0)),
-		int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0)),
-	]
+	etiquette_stats_profil.text = "PV : %d / %d" % [
+		int(stats.get("pv_courants", 0)), int(stats.get("pv_max", 0))]
+	if not _avec_souffle:
+		etiquette_stats_profil.text += "    Mana : %d / %d" % [
+			int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0))]
 
 	for enfant in liste_equipement_profil.get_children():
 		enfant.queue_free()
@@ -340,6 +354,11 @@ func _ajuster_nombre_cases(nombre: int) -> void:
 		emplacement.sort_declenche.connect(_sur_sort_declenche)
 		barre_sorts.add_child(emplacement)
 		emplacements_sorts.append(emplacement)
+	_placer_barre_sorts.call_deferred()
+
+
+## À appeler après avoir ajouté des cases à la barre.
+func replacer_barre_sorts() -> void:
 	_placer_barre_sorts.call_deferred()
 
 

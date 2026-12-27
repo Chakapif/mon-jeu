@@ -10,6 +10,7 @@ const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage
 const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const CombatAction := preload("res://scripts/combat_action.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -20,6 +21,8 @@ func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	if Catalogue.systeme_actif("combat_action"):
+		CombatAction.installer(self)
 
 
 func _ready() -> void:
@@ -27,6 +30,8 @@ func _ready() -> void:
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
+	if $Player/CombatJoueur is CombatAction:
+		$Player/CombatJoueur.raccorder($Hud)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_profil)

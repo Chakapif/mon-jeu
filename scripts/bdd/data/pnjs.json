@@ -16,7 +16,7 @@
 			"mort": "Death_A"
 		},
 		"points_de_vie": 75,
-		"degats": 6,
+		"degats": 15,
 		"cadence_attaque": 1.6,
 		"delai_impact": 0.6,
 		"portee_attaque": 1.6,
@@ -58,7 +58,7 @@
 			"mort": "Death_A"
 		},
 		"points_de_vie": 75,
-		"degats": 7,
+		"degats": 15,
 		"cadence_attaque": 1.8,
 		"delai_impact": 0.8,
 		"portee_attaque": 1.6,
@@ -96,7 +96,7 @@
 			"mort": "Death_A"
 		},
 		"points_de_vie": 70,
-		"degats": 6,
+		"degats": 15,
 		"cadence_attaque": 1.6,
 		"delai_impact": 0.6,
 		"portee_attaque": 1.6,
@@ -138,7 +138,7 @@
 			"mort": "Death_A"
 		},
 		"points_de_vie": 85,
-		"degats": 6,
+		"degats": 15,
 		"cadence_attaque": 1.8,
 		"delai_impact": 0.6,
 		"portee_attaque": 1.6,
@@ -321,7 +321,9 @@
 		"attitude": "amical",
 		"description": "Villageoise qui attend près du point de départ.",
 		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue_Hooded.glb",
-		"animations": {"repos": "Idle_A"}
+		"animations": {
+			"repos": "Idle_A"
+		}
 	},
 	{
 		"id": "pnj_marchand",
@@ -330,6 +332,8 @@
 		"marchand": true,
 		"description": "Tient boutique dans la cour du château, près de la porte.",
 		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue.glb",
-		"animations": {"repos": "Idle_A"}
+		"animations": {
+			"repos": "Idle_A"
+		}
 	}
 ]

@@ -12,6 +12,7 @@ extends Node3D
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
+const EnnemiAnnonce := preload("res://scripts/ennemi_annonce.gd")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
 const DISTANCE_RETOUR := 10.0
@@ -153,6 +154,8 @@ func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
 
 func _creer(poste: Poste) -> void:
 	var noeud: Node3D = SCENE_ENNEMI.instantiate()
+	if Catalogue.systeme_actif("combat_action"):
+		noeud.set_script(EnnemiAnnonce)
 	noeud.id_pnj = poste.id_pnj
 	noeud.name = poste.nom
 	noeud.transform = poste.transforme
