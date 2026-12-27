@@ -1,36 +1,15 @@
 {
 	"remplissage_s": 30,
-	"armes_legendaires": ["epee", "hache", "dague", "baton", "arc", "arbalete"],
+	"liste_legendaire": "equipements",
+	"jamais_deux_sans_equipement": true,
 	"equipements": [
-		{"objet": "epee", "poids": 5},
-		{"objet": "hache", "poids": 5},
-		{"objet": "dague", "poids": 5},
-		{"objet": "baton", "poids": 5},
-		{"objet": "arc", "poids": 5},
-		{"objet": "arbalete", "poids": 5},
-		{"objet": "bouclier_rond", "poids": 1},
-		{"objet": "ecu", "poids": 1},
-		{"objet": "casque", "poids": 2},
-		{"objet": "cuirasse", "poids": 2},
-		{"objet": "collier", "poids": 1},
-		{"objet": "pendentif", "poids": 1},
-		{"objet": "epaulieres", "poids": 2},
-		{"objet": "cape", "poids": 2},
-		{"objet": "brassards", "poids": 2},
-		{"objet": "gantelets", "poids": 2},
-		{"objet": "ceinturon", "poids": 2},
-		{"objet": "jambieres", "poids": 2},
-		{"objet": "bottes", "poids": 2},
-		{"objet": "anneau_vie", "poids": 2},
-		{"objet": "anneau_esprit", "poids": 2},
-		{"objet": "gemme", "poids": 2},
-		{"objet": "grimoire", "poids": 2}
+		{"liste": "equipements", "poids": 1}
 	],
 	"contenu": [
 		{"categorie": "legendaire", "poids": 5},
-		{"categorie": "equipement", "poids": 25},
-		{"categorie": "lingot", "poids": 30},
-		{"categorie": "pieces", "poids": 20},
-		{"categorie": "potion", "poids": 20}
+		{"categorie": "equipement", "poids": 65},
+		{"categorie": "lingot", "poids": 15},
+		{"categorie": "pieces", "poids": 5},
+		{"categorie": "potion", "poids": 10}
 	]
 }

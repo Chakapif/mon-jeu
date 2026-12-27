@@ -18,10 +18,12 @@ const RARETE_COMMUNE := "commun"
 const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
 const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
-const LEGENDAIRE := "legendaire"  # rareté qu'on ne trouve que dans les coffres
+const LEGENDAIRE := "legendaire"  # rareté qu'aucun corps ne laisse
 ## Système (data/systemes.json) : le niveau du joueur fait celui des trouvailles.
 const SYSTEME_NIVEAU := "butin_a_niveau"
 const SYSTEME_16 := "equipement_16"  # seize emplacements au lieu de quatre
+## Liste toute faite : tout ce qui s'équipe sur cette carte.
+const EQUIPEMENTS := "equipements"
 
 
 static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1) -> String:
@@ -145,14 +147,14 @@ static func tirer_rarete(rng: RandomNumberGenerator, parts: Dictionary = {}) -> 
 
 ## Un objet tiré dans [param table] : [{"objet": id, "poids": p, "quantite":
 ## [min, max] (facultatif)}]. Une ligne {"liste": "armes", "poids": p} fait tirer
-## dans cette liste de butin.json. Seul ce qui s'équipe peut être mieux que commun.
+## dans cette liste, voir lignes(). Seul ce qui s'équipe peut être mieux que commun.
 ## Renvoie un objet possédé, ou {} si la table est vide.
 static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = {}) -> Dictionary:
 	var ligne := _choisir(rng, table.filter(_existe))
 	if ligne.is_empty():
 		return {}
 	if ligne.has("liste"):
-		return tirer(Catalogue.reglages_butin()[ligne["liste"]], rng, parts)
+		return tirer(lignes(ligne["liste"]), rng, parts)
 	var id := str(ligne["objet"])
 	var intervalle: Array = ligne.get("quantite", [1, 1])
 	var quantite := rng.randi_range(int(intervalle[0]), int(intervalle[1]))
@@ -160,6 +162,15 @@ static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = 
 	if str(Catalogue.obtenir_objet(id).get("emplacement", "")) != "":
 		rarete = tirer_rarete(rng, parts)
 	return {"id": id, "rarete": rarete, "quantite": quantite}
+
+
+## Les lignes de la liste [param nom_liste] : celle de butin.json, ou EQUIPEMENTS, où une
+## pièce ajoutée à objets.json entre toute seule.
+static func lignes(nom_liste: String) -> Array:
+	if nom_liste == EQUIPEMENTS:
+		return Catalogue.lister_equipements().map(
+			func(o: Dictionary) -> Dictionary: return {"objet": o["id"], "poids": 1})
+	return Catalogue.reglages_butin().get(nom_liste, [])
 
 
 ## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par
@@ -188,21 +199,27 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 # Faux pour un objet d'un système éteint sur cette carte, ou une liste sans rien.
 static func _existe(ligne: Dictionary) -> bool:
 	if ligne.has("liste"):
-		return (Catalogue.reglages_butin().get(ligne["liste"], []) as Array).any(_existe)
+		return lignes(ligne["liste"]).any(_existe)
 	if not ligne.has("objet"):
 		return false
 	var systeme := str(Catalogue.obtenir_objet(str(ligne["objet"])).get("systeme", ""))
 	return systeme == "" or Catalogue.systeme_actif(systeme)
 
 
-## Ce que contient un coffre (data/coffres.json) : une arme légendaire, très
-## rare, un équipement de rareté tirée au sort, un lingot d'or, des pièces ou une
-## potion.
-static func butin_de_coffre(rng: RandomNumberGenerator) -> Dictionary:
+## Ce que contient un coffre (data/coffres.json) : un légendaire, très rare (une des
+## "armes_legendaires", ou un objet de la "liste_legendaire"), un équipement de
+## rareté tirée au sort, un lingot d'or, des pièces ou une potion.
+## [param equipement_voulu] : seulement ce qui s'équipe.
+static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := false) -> Dictionary:
 	var reglages := Catalogue.reglages_coffres()
 	var butin := Catalogue.reglages_butin()
-	match str(_choisir(rng, reglages.get("contenu", [])).get("categorie", "")):
+	var contenu: Array = reglages.get("contenu", [])
+	if equipement_voulu:
+		contenu = contenu.filter(func(c: Dictionary) -> bool: return c["categorie"] in ["legendaire", "equipement"])
+	match str(_choisir(rng, contenu).get("categorie", "")):
 		"legendaire":
+			if str(reglages.get("liste_legendaire", "")) != "":
+				return tirer(lignes(reglages["liste_legendaire"]), rng, {LEGENDAIRE: 1})
 			var armes: Array = reglages["armes_legendaires"].filter(
 				func(id: String) -> bool: return _existe({"objet": id}))
 			return {"id": armes[rng.randi_range(0, armes.size() - 1)], "rarete": LEGENDAIRE, "quantite": 1}

@@ -381,6 +381,19 @@ static func emplacement_connu(id: String) -> bool:
 		or _emplacements.any(func(e: Dictionary) -> bool: return e["id"] == id)
 
 
+## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil.
+static func lister_equipements() -> Array:
+	var sortes: Array = []
+	for emplacement in lister_emplacements():
+		if emplacement["accepte"] not in sortes:
+			sortes.append(emplacement["accepte"])
+	var resultat: Array = []
+	for sorte: String in sortes:
+		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
+			return o["emplacement"] == sorte and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+	return resultat
+
+
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
 ## qui la "remplace" pour une arme à distance, sinon elle-même.
 static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
@@ -885,7 +898,7 @@ static func _charger_quetes() -> Dictionary:
 			"experience": int(q.recompense.get("experience", 0)),
 		}
 		# Un objet à choisir au moment de rendre (facultatif) :
-		# {"phrase", "rarete", "objets"}.
+		# {"phrase", "rarete", "objets"}, ou "liste" à la place des objets.
 		if q.recompense.has("choix"):
 			recompense["choix"] = q.recompense.choix
 		dict[q.id] = {
