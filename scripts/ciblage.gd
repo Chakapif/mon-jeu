@@ -46,6 +46,7 @@ func _ecouter_les_clics() -> void:
 		return
 	dialogue.personnage_clique.connect(_sur_personnage_clique)
 	dialogue.clic_dans_le_vide.connect(_sur_clic_dans_le_vide)
+	dialogue.clic_gauche_bref.connect(_sur_clic_gauche)
 
 
 # Un PNJ amical ne devient pas une cible, et n'enlève pas celle qu'on a.
@@ -56,6 +57,17 @@ func _sur_personnage_clique(personnage: Node3D) -> void:
 
 func _sur_clic_dans_le_vide(point: Vector2) -> void:
 	choisir(ennemi_sous(point))
+
+
+# Sélection au clic gauche (#95), système par carte. Un PNJ amical n'est pas
+# une cible : le cliquer ne change rien.
+func _sur_clic_gauche(personnage: Node3D, point: Vector2) -> void:
+	if not Catalogue.systeme_actif("clic_gauche_cible"):
+		return
+	if personnage == null:
+		choisir(ennemi_sous(point))
+	else:
+		_sur_personnage_clique(personnage)
 
 
 ## La cible désignée, vivante, ou null.

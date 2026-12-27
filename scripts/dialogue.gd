@@ -24,6 +24,10 @@ signal commerce_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
+## Clic gauche bref dans le monde : le personnage visé (null s'il n'y en a pas)
+## et l'endroit de l'appui. Mêmes seuils que le clic droit : tourner la vue
+## n'en est pas un.
+signal clic_gauche_bref(personnage: Node3D, point: Vector2)
 
 const PORTEE := 4.0             # m, à l'horizontale
 const COUCHE_DECOR := 1         # murs, arbres, terrain
@@ -51,6 +55,10 @@ var _point_appui := Vector2.ZERO    # endroit de cet appui
 var _appui := 0                     # instant de cet appui, en ms
 var _mouvement := 0.0               # chemin parcouru par la souris depuis
 var _trop_loin := 0.0               # temps d'affichage restant du message
+var _gauche_appui := -1             # instant de l'appui gauche, en ms (-1 : aucun)
+var _gauche_point := Vector2.ZERO
+var _gauche_vise: Node3D
+var _gauche_mouvement := 0.0
 
 
 func _ready() -> void:
@@ -108,12 +116,16 @@ func _input(evenement: InputEvent) -> void:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			_souris = evenement.position
 		_mouvement += evenement.relative.length()
+		_gauche_mouvement += evenement.relative.length()
 
 
 # Un clic droit sur l'interface n'arrive pas ici. Il n'est jamais marqué comme
 # traité : la caméra doit le recevoir aussi.
 func _unhandled_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
+	if clic != null and clic.button_index == MOUSE_BUTTON_LEFT:
+		_suivre_clic_gauche(clic)
+		return
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if clic.pressed:
@@ -133,6 +145,21 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	elif bref:
 		clic_dans_le_vide.emit(_point_appui)
 	_vise = null
+
+
+func _suivre_clic_gauche(clic: InputEventMouseButton) -> void:
+	if clic.pressed:
+		_gauche_vise = _personnage_sous(clic.position)
+		_gauche_point = clic.position
+		_gauche_appui = Time.get_ticks_msec()
+		_gauche_mouvement = 0.0
+		return
+	if _gauche_appui >= 0 and Time.get_ticks_msec() - _gauche_appui < APPUI_BREF \
+			and _gauche_mouvement <= MOUVEMENT_MAX:
+		clic_gauche_bref.emit(_gauche_vise if is_instance_valid(_gauche_vise) else null,
+			_gauche_point)
+	_gauche_appui = -1
+	_gauche_vise = null
 
 
 func _unhandled_key_input(evenement: InputEvent) -> void:
