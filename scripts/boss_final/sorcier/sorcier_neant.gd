@@ -1,0 +1,387 @@
+extends SorcierCombat
+## =============================================================================
+## sorcier_neant.gd — Le Sorcier dans le Néant : l'ombre, le vide et le néant
+## =============================================================================
+## Racine de scenes/boss_final/sorcier/sorcier.tscn. Ici, seulement QUAND : le rythme
+## des attaques, l'horloge de la bascule, le tour des grands sorts, et ce qui lui
+## arrive quand un grand sort se retourne contre lui. COMMENT chaque attaque marche
+## est dans sa magie (ombre.gd, vide.gd, neant.gd).
+##
+## Quelle magie à quelle phase, à quel rythme : « phases » et « rythme » de
+## sorcier.json. Une phase = le nombre d'éléments posés dans le Néant.
+##
+##   COMBAT    il attaque et marche vers le joueur
+##   RETOMBE   il se pose après une bascule
+##   CHUTE     il n'avait pas de dalle au-dessus, ou il a été privé de son sol
+##   A_TERRE   8 s pour le frapper : un examen des dégâts
+
+enum Moment { COMBAT, RETOMBE, CHUTE, A_TERRE }
+
+## Il est à terre, puis il se relève ([param reussi] : l'examen des dégâts).
+signal a_terre
+signal releve(reussi: bool)
+
+const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
+const Gestes := preload("res://scripts/gestes_boss.gd")
+const MAGIES := {
+	"ombre": preload("res://scripts/boss_final/sorcier/ombre.gd"),
+	"vide": preload("res://scripts/boss_final/sorcier/vide.gd"),
+	"neant": preload("res://scripts/boss_final/sorcier/neant.gd"),
+}
+const GRAVITE := 18.0
+const JAMAIS := 1000.0
+
+var reglages: Dictionary = ReglagesBossFinal.lire("sorcier")
+var terrain: Terrain
+var magies := {}
+var examen := ExamenDegats.new()
+var moment := Moment.COMBAT
+## La magie de l'attaque d'avant celle en cours : c'est elle qu'un sceau paré efface.
+var magie_d_avant := ""
+
+var _magie_en_cours := ""
+var _sorte := ""             # couleur de l'attaque annoncée, "" sinon
+var _reste := 0.0            # avant qu'elle touche
+var _attente := 0.0          # avant la prochaine
+var _rang := 0
+var _faits := {}             # magie -> attaques déjà faites, pesées
+var _depuis_jaune := JAMAIS  # depuis que la dernière jaune a touché
+var _avant_bascule := 0.0
+var _avant_grand := 0.0
+var _rang_grand := 0
+var _scelles := {}           # magie -> secondes sans elle
+var _temps := 0.0            # ce qui reste du moment en cours
+var _vitesse_de_chute := 0.0
+var _cap_couche := 0.0
+var _pose: Tween
+
+
+func _ready() -> void:
+	super()
+	add_child(examen)
+	for nom: String in MAGIES:
+		var magie: Node3D = MAGIES[nom].new()
+		magie.name = nom.capitalize()
+		magie.sorcier = self
+		magie.reglages = reglages[nom]
+		magies[nom] = magie
+		add_child(magie)
+
+
+func preparer(les_joueurs: Array, vie: int, les_punitions: Punitions) -> void:
+	super(les_joueurs, vie, les_punitions)
+	terrain = Terrain.new(reglages_du_geste("bascule"))
+	terrain.name = "Terrain"
+	terrain.joueurs = joueurs
+	get_parent().add_child(terrain)
+	terrain.installer(get_parent())
+	terrain.retournees.connect(_apres_la_bascule)
+	magies["neant"].ecouter(joueurs)
+	var combat := get_tree().get_first_node_in_group("boss_final")
+	if combat != null and combat.has_signal("etape_changee"):
+		combat.connect("etape_changee", _garder_le_passage_au_sec.bind(combat), CONNECT_DEFERRED)
+
+
+## Les nombres du geste d'essai, sauf ceux que « terrain » ou « regard » remplacent.
+func reglages_du_geste(nom: String) -> Dictionary:
+	var propres: Dictionary = reglages["terrain" if nom == "bascule" else nom]
+	return Gestes.lire_reglages(nom).merged(propres, true)
+
+
+# Le portail de couleur s'ouvre à un endroit fixe : s'il n'y a plus de sol là, il est
+# mis à la place sûre la plus proche.
+func _garder_le_passage_au_sec(_etape: int, combat: Node) -> void:
+	var passage: Node3D = combat.get("passage")
+	if not is_instance_valid(passage) or passage.is_queued_for_deletion() \
+			or terrain.entoure(terrain.bas, terrain.bas.to_local(passage.global_position)):
+		return
+	var place := terrain.place_sure(passage.global_position)
+	if place != Vector3.INF:
+		passage.global_position = Vector3(place.x, terrain.global_position.y, place.z)
+
+
+# --- Ce que le combat final demande ---------------------------------------------
+
+func se_battre() -> void:
+	super()
+	_relever()
+	_attente = reglages["rythme"]["debut_s"]
+	_avant_bascule = reglages["bascule"]["toutes_les_s"]
+	_avant_grand = reglages["rythme"]["grand_apres_s"]
+	_depuis_jaune = JAMAIS
+	_faits.clear()
+
+
+func _cesser() -> void:
+	_relever()
+	_scelles.clear()
+	terrain.eteindre()
+	terrain.finir_le_tour()
+	global_position = terrain.global_position
+
+
+# À terre après l'explosion : là où l'on peut venir le frapper.
+func tomber() -> void:
+	super()
+	var place := terrain.place_sure(terrain.global_position)
+	if place != Vector3.INF:
+		global_position = Vector3(place.x, terrain.global_position.y, place.z)
+
+
+# Debout, sans attaque en cours.
+func _relever() -> void:
+	_tout_couper()
+	if _pose != null:
+		_pose.kill()
+	if moment == Moment.CHUTE and se_bat:
+		touchable = true
+	examen.annuler()
+	moment = Moment.COMBAT
+
+
+func _tout_couper() -> void:
+	_sorte = ""
+	for magie in magies.values():
+		magie.couper()
+
+
+func phase() -> int:
+	return mini(elements.size(), reglages["phases"].size() - 1)
+
+
+func sonner(cle: String, point: Vector3) -> void:
+	var evenement: String = reglages["sons"].get(cle, "")
+	if evenement != "":
+		get_node("/root/Sons").jouer(evenement, point)
+
+
+func tenir_le_geste() -> void:
+	apparence.tenir_le_geste()
+
+
+# --- Le combat -------------------------------------------------------------------
+
+func _attaquer(delta: float) -> void:
+	_depuis_jaune += delta
+	for nom in _scelles.keys():
+		_scelles[nom] -= delta
+		if _scelles[nom] <= 0.0:
+			_scelles.erase(nom)
+	match moment:
+		Moment.COMBAT:
+			if not terrain.en_retournement:
+				_combattre(delta)
+		Moment.CHUTE:
+			_vitesse_de_chute += GRAVITE * delta
+			global_position.y -= _vitesse_de_chute * delta
+			_temps -= delta
+			if _temps <= 0.0:
+				_ressortir()
+		Moment.A_TERRE:
+			apparence.rotation.y = _cap_couche
+			_temps -= delta
+			if _temps <= 0.0:
+				_se_relever()
+
+
+func _combattre(delta: float) -> void:
+	_suivre_la_bascule(delta)
+	if terrain.en_retournement or magies["neant"].l_occupe():
+		return
+	_marcher(delta)
+	_avant_grand -= delta
+	if _sorte != "":
+		_reste -= delta
+		var annonce: float = reglages["rythme"]["annonce_s"]
+		magies[_magie_en_cours].suivre(_sorte, clampf(1.0 - _reste / annonce, 0.0, 1.0), delta)
+		if _reste > 0.0:
+			return
+		var sorte := _sorte
+		_sorte = ""
+		magies[_magie_en_cours].frapper(sorte)
+	_attente -= delta
+	if _attente <= 0.0 and moment == Moment.COMBAT and se_bat:
+		_choisir()
+
+
+## Le temps qu'il reste avant que la lueur de la prochaine bascule s'allume.
+func temps_libre() -> float:
+	if not reglages["phases"][phase()]["bascule"]:
+		return JAMAIS
+	return _avant_bascule - float(reglages["bascule"]["annonce_s"])
+
+
+# Un seul danger à la fois : rien ne part si ça doit finir pendant l'annonce d'une
+# bascule.
+func _choisir() -> void:
+	if _avant_grand <= 0.0 and _lancer_un_grand():
+		return
+	if temps_libre() < float(reglages["rythme"]["annonce_s"]):
+		return
+	var suite: Array = reglages["rythme"]["suite"]
+	var voulue: String = suite[_rang % suite.size()]
+	for sorte: String in [voulue, "rouge", "jaune"]:
+		if sorte == "jaune" and not _jaune_permise():
+			continue
+		var nom := _magie_pour(sorte)
+		if nom != "":
+			_annoncer(nom, sorte)
+			return
+
+
+func _annoncer(nom: String, sorte: String) -> void:
+	var annonce: float = reglages["rythme"]["annonce_s"]
+	_rang += 1
+	_retenir(nom)
+	_faits[nom] = _faits.get(nom, 0.0) + 1.0 / float(reglages["phases"][phase()]["magies"][nom])
+	_sorte = sorte
+	_reste = annonce
+	if sorte == "jaune":
+		_depuis_jaune = -annonce
+	sonner(sorte, global_position)
+	magies[nom].annoncer(sorte)
+
+
+func _retenir(nom: String) -> void:
+	magie_d_avant = _magie_en_cours if _magie_en_cours != "" else nom
+	_magie_en_cours = nom
+
+
+# La parade met 5 s à revenir ; les fantômes ont aussi des attaques jaunes.
+func _jaune_permise() -> bool:
+	var rythme: Dictionary = reglages["rythme"]
+	if _depuis_jaune + float(rythme["annonce_s"]) < float(rythme["entre_deux_jaunes_s"]):
+		return false
+	var combat := get_tree().get_first_node_in_group("boss_final")
+	if combat == null or combat.get("fantomes") == null:
+		return true
+	return not rythme["fantomes_jaunes"].any(func(element: String) -> bool:
+		var fantome: Fantome = combat.fantomes.de(element)
+		return fantome != null and fantome.en_attaque())
+
+
+# Celle qui a le moins servi, d'après le poids que lui donne la phase.
+func _magie_pour(sorte: String) -> String:
+	var choisie := ""
+	for nom: String in reglages["phases"][phase()]["magies"]:
+		if not _scelles.has(nom) and magies[nom].prete(sorte) \
+				and (choisie == "" or _faits.get(nom, 0.0) < _faits.get(choisie, 0.0)):
+			choisie = nom
+	return choisie
+
+
+func _lancer_un_grand() -> bool:
+	var grands: Array = reglages["phases"][phase()]["grands"]
+	for i in grands.size():
+		var nom: String = grands[(_rang_grand + i) % grands.size()]
+		if not _scelles.has(nom) and temps_libre() > magies[nom].duree_du_grand() and magies[nom].lancer_le_grand():
+			_rang_grand += i + 1
+			_avant_grand = reglages["rythme"]["grand_toutes_les_s"]
+			_retenir(nom)
+			return true
+	return false
+
+
+## Un sceau paré : [param nom] lui est retirée 10 s.
+func sceller(nom: String) -> void:
+	_scelles[nom] = float(reglages["neant"]["sceau"]["duree_s"])
+	magies[nom].couper()
+
+
+# Il vient au contact : c'est ce qui permet de l'attirer là où rien ne luit. Il
+# flotte, un trou ne l'arrête pas.
+func _marcher(delta: float) -> void:
+	var fiche: Dictionary = reglages["deplacement"]
+	if terrain.eclaire() and _avant_bascule <= float(reglages["bascule"]["fige_avant_s"]):
+		return
+	var joueur := OutilsJoueur.plus_proche(joueurs, global_position)
+	if joueur == null:
+		return
+	var centre := terrain.global_position
+	var vers := (joueur.global_position - global_position) * Vector3(1, 0, 1)
+	var voulue: float = float(fiche["distance"]) + float(fiche["distance_par_metre"]) * taille
+	if vers.length() <= voulue:
+		return
+	var but := global_position + vers.normalized() * (vers.length() - voulue)
+	but = centre + ((but - centre) * Vector3(1, 0, 1)).limit_length(float(fiche["rayon_max"]))
+	global_position = global_position.move_toward(but, float(fiche["vitesse"]) * delta)
+
+
+# --- La bascule --------------------------------------------------------------------
+
+func _suivre_la_bascule(delta: float) -> void:
+	if not reglages["phases"][phase()]["bascule"]:
+		return
+	_avant_bascule -= delta
+	if _avant_bascule <= float(reglages["bascule"]["annonce_s"]) and not terrain.eclaire():
+		if _scelles.has("vide"):
+			_avant_bascule += float(reglages["bascule"]["toutes_les_s"])  # celle-ci n'a pas lieu
+			return
+		_tout_couper()
+		terrain.eclairer()
+		_retenir("vide")
+		sonner("bascule_annonce", global_position)
+		jouer("Spell1")
+	if _avant_bascule <= 0.0:
+		_avant_bascule = reglages["bascule"]["toutes_les_s"]
+		sonner("bascule", global_position)
+		var emportes: Array = joueurs.filter(OutilsJoueur.vivant)
+		var regard: Vector3 = -emportes[0].camera_rig.global_basis.z
+		terrain.basculer(emportes + [self], regard)
+
+
+func _apres_la_bascule() -> void:
+	if not se_bat or moment != Moment.COMBAT:
+		return
+	if not terrain.porte(global_position):
+		perdre_son_sol()
+		return
+	moment = Moment.RETOMBE
+	_pose = create_tween()
+	_pose.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_pose.tween_property(self, "global_position:y", terrain.global_position.y,
+		float(reglages["bascule"]["retombe_s"])).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_pose.tween_callback(func() -> void:
+		moment = Moment.COMBAT
+		jouer("Idle_Attacking"))
+
+
+# --- Un grand sort retourné contre lui ------------------------------------------------
+
+## Il tombe dans le vide, puis ressort sonné.
+func perdre_son_sol() -> void:
+	_tout_couper()
+	moment = Moment.CHUTE
+	touchable = false
+	_vitesse_de_chute = 0.0
+	_temps = reglages["a_terre"]["chute_s"]
+	jouer("RecieveHit")
+
+
+func _ressortir() -> void:
+	touchable = true
+	var place := terrain.place_sure(terrain.global_position)
+	if place == Vector3.INF:
+		place = terrain.global_position
+	global_position = Vector3(place.x, terrain.global_position.y, place.z)
+	reset_physics_interpolation()
+	se_coucher()
+
+
+## À terre, sans défense : l'examen des dégâts.
+func se_coucher() -> void:
+	_tout_couper()
+	moment = Moment.A_TERRE
+	_temps = reglages["a_terre"]["duree_s"]
+	_cap_couche = apparence.rotation.y
+	jouer("Death")
+	examen.ouvrir(self, _temps)
+	a_terre.emit()
+
+
+func _se_relever() -> void:
+	var reussi := examen.avance() >= 1.0
+	_relever()
+	_attente = reglages["rythme"]["debut_s"]
+	jouer("Idle_Attacking")
+	releve.emit(reussi)
