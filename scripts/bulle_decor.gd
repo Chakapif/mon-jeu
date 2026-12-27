@@ -30,7 +30,19 @@ const RAYON_DETAILS := 100.0
 const TAILLE_CASE := 40.0
 ## Au-delà, les arbres disparaissent en fondu. Valeur provisoire.
 const DISTANCE_ARBRES := 200.0
-## Longueur du fondu avant disparition, en mètres.
+## Brouillard léger de Godot (Environment, mode « profondeur ») : il adoucit
+## l'apparition du décor au loin. Distances mesurées depuis la caméra, qui est
+## jusqu'à 8 m derrière le joueur. Il commence après la plus longue portée de
+## sort des données (27,9 m) et la détection des squelettes (15 m).
+const BROUILLARD := true
+const BROUILLARD_DEBUT := 45.0
+const BROUILLARD_FIN := 230.0
+## Voile maximal (0 à 1), atteint à BROUILLARD_FIN. Sous 1, le château et les
+## reliefs lointains se devinent toujours.
+const BROUILLARD_OPACITE := 0.65
+## Longueur du fondu avant disparition, en mètres. Le fondu n'existe qu'avec le
+## rendu Forward+ : en Compatibility (le jeu Windows), le décor disparaît d'un
+## coup, d'où l'intérêt du brouillard.
 const FONDU := 10.0
 ## Les distances sont mesurées depuis la caméra, qui recule jusqu'à 8 m derrière
 ## le joueur (zoom_max de camera_rig.gd).
@@ -55,6 +67,25 @@ var _objets_bornes: Array[GeometryInstance3D] = []
 
 func _ready() -> void:
 	construire()
+	regler_brouillard()
+
+
+## Règle le brouillard sur l'Environment de la scène. Sa couleur est celle de
+## l'horizon du ciel : à rappeler si le ciel change (jour et nuit, plus tard).
+func regler_brouillard() -> void:
+	var monde := get_parent().get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if monde == null or monde.environment == null:
+		return
+	var env := monde.environment
+	env.fog_enabled = BROUILLARD
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = BROUILLARD_DEBUT
+	env.fog_depth_end = BROUILLARD_FIN
+	env.fog_depth_curve = 1.0
+	env.fog_density = BROUILLARD_OPACITE
+	env.fog_sky_affect = 0.0
+	if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
+		env.fog_light_color = (env.sky.sky_material as ProceduralSkyMaterial).sky_horizon_color
 
 
 ## Découpe et borne le décor avec les réglages courants (rejouable).

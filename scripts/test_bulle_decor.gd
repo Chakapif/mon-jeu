@@ -28,6 +28,7 @@ func _lancer() -> void:
 
 	_tester_decoupe()
 	_tester_distances()
+	_tester_brouillard()
 	_tester_collisions()
 	await _tester_course_en_foret()
 	await _tester_tour_de_carte()
@@ -113,6 +114,18 @@ func _tester_distances() -> void:
 		var bornes := _scene.get_node(nom).find_children("*", "GeometryInstance3D", true, false).filter(
 			func(g): return g.visibility_range_end > 0.0)
 		_verifier(bornes.is_empty(), "%s reste visible de loin" % nom)
+
+
+## Le brouillard ne doit rien voiler à portée de combat.
+func _tester_brouillard() -> void:
+	var env: Environment = _scene.get_node("WorldEnvironment").environment
+	var portee_max := 0.0
+	for sort in JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/sorts.json")):
+		portee_max = maxf(portee_max, sort.portee)
+	_verifier(env.fog_enabled and env.fog_mode == Environment.FOG_MODE_DEPTH
+		and env.fog_depth_begin >= portee_max + 8.0 and env.fog_density < 1.0,
+		"brouillard léger, nul jusqu'à %.0f m de la caméra (plus longue portée %.1f m + 8 m)" % [
+			env.fog_depth_begin, portee_max])
 
 
 func _troncs() -> Array:
