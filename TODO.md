@@ -13,9 +13,13 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Butin, sac et marchand : lisibilité, prix, gains
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
-- [ ] Carte d'essai : 3000 de mana et sa remontée, trop ou pas assez ? (#7)
+- [ ] Carte d'essai : remontée de la mana, trop ou pas assez ? (#7)
 - [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
-- [ ] Carte d'essai : vagues (`/vague`, avec `--terminal`), difficulté et fluidité
+- [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité
+- [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
+- [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
+- [ ] Carte d'essai : Cethiel (griffes, étourdissement, reste-t-il au sol sans se coincer ?)
+- [ ] Qualité des objets sur le profil et dans le sac : lisible ?
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
@@ -25,6 +29,22 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Squelettes : plus de demi-tour en pente ni de blocage contre un tronc (issue #70)
 - [ ] Fluidité : nombre d'images par seconde sur la machine de jeu
 - [ ] Gorge de la rivière adoucie (issue #34)
+
+### Arrivés ensuite
+
+- [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
+- [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
+- [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
+- [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
+- [ ] Carte d'essai : mort : retour au niveau 1 sans équipement, trop dur ?
+- [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ?
+- [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
+- [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
+- [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
+- [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
+- [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
+- [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
+- [ ] Carte d'essai : vent en vol : à écouter
 
 ## Carte de jeu (Chakapif)
 
@@ -40,8 +60,6 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 ## Carte d'essai et mécaniques communes (`@jalcim`)
 
 - [ ] Collisions du château ajustées aux murs (#86)
-- [ ] Tout perdre à la mort (#7)
-- [ ] Coffres, arme légendaire, lingot et piles de potions (#9, #12)
 
 ### Plus tard
 
@@ -56,6 +74,11 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Écran de crédits : les auteurs des icônes doivent être cités dans le jeu distribué
 - [ ] Vraies classes, à la place de la classe de test « MJ » (issue #7)
 - [ ] Brancher les clips utiles de `kaykit/character-animations` (voir [`assets/README_assets.md`](./assets/README_assets.md))
+
+## Limites connues
+
+- Cethiel ne rejoint pas le joueur passé de l'autre côté du lac (#224).
+- La durée de 2 minutes contre Cethiel est un calcul, pas une mesure.
 
 ## Technique
 
