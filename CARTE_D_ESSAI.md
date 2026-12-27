@@ -13,6 +13,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Bouclier sur la touche 2 | jouable |
+| Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Cibler au clic gauche | jouable |
@@ -157,6 +158,20 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 | Coût en mana | 10 | 10 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) | 5 | 5 | `scripts/bdd/data/capacites.json` |
 
+## Cascades
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et bruit.
+
+- **Où** : Sous les îles volantes.
+- **Comment l'essayer** : Les regarder depuis le lac ou les ponts.
+- **Pour le mettre dans le jeu** : Elles viennent avec les îles volantes.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
 ## Cibler avec Tab
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
@@ -282,7 +297,7 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
 
-Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané.
+Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.
 
 - **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
 - **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin ; en vol, les touches de déplacement ou le clic droit dirigent.
