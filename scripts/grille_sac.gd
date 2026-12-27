@@ -33,7 +33,7 @@ func afficher(objets: Array, cases: int) -> void:
 
 
 ## La case d'un objet, icône et bord à la couleur de sa rareté ({} : case vide).
-## Sert aussi au profil, pour les objets équipés.
+## Sert aussi au profil (hud.gd, panneau_equipement.gd), pour les objets équipés.
 static func case_icone(objet: Dictionary) -> TextureRect:
 	var icone := CaseObjet.new()
 	var chemin := String(objet.get("icone", ""))

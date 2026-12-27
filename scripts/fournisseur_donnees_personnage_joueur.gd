@@ -97,11 +97,12 @@ func obtenir_equipement() -> Dictionary:
 	return noms
 
 ## Comme obtenir_equipement(), avec de quoi montrer chaque objet : emplacement
-## -> {nom, icone, couleur, rarete, detail}.
+## -> {nom, icone, couleur, rarete, detail, cle}.
 func obtenir_equipement_detaille() -> Dictionary:
 	var objets: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
 	for emplacement in objets:
 		var objet := _apparence(objets[emplacement])
+		objet["cle"] = objets[emplacement]
 		objet["detail"] = "\n".join(_effets(Catalogue.obtenir_objet(objets[emplacement])))
 		objets[emplacement] = objet
 	return objets
@@ -157,6 +158,10 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Dégâts +%d" % objet["degats"])
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if int(objet.get("pv_max", 0)) > 0:
+		lignes.append("PV maximum +%d" % objet["pv_max"])
+	if int(objet.get("mana_max", 0)) > 0:
+		lignes.append("Mana maximum +%d" % objet["mana_max"])
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
