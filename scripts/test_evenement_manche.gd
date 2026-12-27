@@ -379,10 +379,10 @@ func _sans_reprise() -> void:
 		await physics_frame
 	await _au_lac(ev)
 	_verifier(await _attendre(func(): return int(ev.memoire.etat.get("etape", 0)) == 2), "sans reprise : scène")
-	carte.get_node("Volant").mort.emit()
 	carte.get_node("Boss").mort.emit()
 	for i in 5:
 		await physics_frame
+	carte.get_node("Volant").mort.emit()
 	ev._sur_atterrissage()
 	_verifier(await _attendre(func(): return ev.memoire.etat.get("phase") == "combat" and not ev._en_cours),
 		"sans reprise : un dernier boss")

@@ -195,6 +195,7 @@ func _partout_au_bord_du_lac() -> void:
 	var allure_avant: float = _ev.allure
 	_ev.allure = 1.0
 	_ev.set_process(false)
+	_immortel = true
 	for k in 12:
 		var rive: float = [2.0, 5.0, 8.0, -3.0, 15.0, 22.0, 30.0, 40.0, 48.0, 12.0, 35.0, 45.0][k]
 		var p := centre + vers_depart.rotated(deg_to_rad(k * 30.0)) * (25.0 + rive)
@@ -210,6 +211,7 @@ func _partout_au_bord_du_lac() -> void:
 			_ev._attente_lac = 0.0
 			var images := 0
 			while images < 300 and not _ev._scene_prete(quand, 1.0 / 60.0):
+				root.get_node("Joueur").personnage.invulnerable = true  # squelettes du monde
 				await physics_frame
 				images += 1
 			pire = maxf(pire, images / 60.0)
@@ -222,6 +224,8 @@ func _partout_au_bord_du_lac() -> void:
 			_verifier([_ev._scene["sorcier"] + Vector3.UP * 3.0, _ev._scene["boss"] + Vector3.UP * 5.0].all(
 					func(q): return camera.is_position_in_frustum(q)), "%s, regard %d : scène visible" % [ou, regard])
 	print("délai maximal mesuré : %.2f s" % pire)
+	_immortel = false
+	root.get_node("Joueur").personnage.invulnerable = false
 	_ev.allure = allure_avant
 	_ev.set_process(true)
 	_au_loin()
