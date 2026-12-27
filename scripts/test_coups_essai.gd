@@ -62,6 +62,10 @@ func _charger(chemin: String) -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_ciblage = _joueur.get_node("Ciblage")
+	# L'arme qui frappe seule a son propre test : ici elle fausserait les comptes.
+	var automatique := _combat.get_node_or_null("CoupAutomatique")
+	if automatique != null:
+		automatique.free()
 	_pivot = _joueur.get_node("CameraPivot")
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
