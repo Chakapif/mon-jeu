@@ -46,8 +46,11 @@ const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
 const ALLURE_COURSE := 5.0
 const CADENCE_MAX := 2.0
 
+## Vitesse horizontale (m/s) : "vitesse_joueur" de data/reglages.json, qui peut
+## différer d'une carte à l'autre.
+var vitesse := 0.0
+
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 10.0           # vitesse horizontale (m/s)
 @export var part_recul: float = 0.65        # vitesse en reculant (1.0 = comme en avant)
 @export var cadence_recul: float = 2.0      # vitesse de l'animation de marche arrière
 @export var gravite: float = 18.0           # gravité (m/s²)
@@ -70,6 +73,7 @@ var _recule := false
 var _animation_courante := ""       # évite de relancer la même animation
 
 func _ready() -> void:
+	vitesse = Catalogue.reglage("vitesse_joueur")
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
 	animation_player.root_node = animation_player.get_path_to(knight)

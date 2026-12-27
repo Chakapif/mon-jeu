@@ -1,4 +1,5 @@
 {
 	"_": "Réglages divers du monde. Ici : la carte de jeu. essai/reglages.json ne liste que ce qui diffère.",
-	"hauteur_abandon": 0.0
+	"hauteur_abandon": 0.0,
+	"vitesse_joueur": 5.0
 }
