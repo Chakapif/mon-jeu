@@ -36,7 +36,7 @@ var _suite_dans := -1.0
 var _depuis_la_mort := 0.0
 var _depuis_attaque := 0.0
 var _placement := 0.0
-var _a_creer: Array = []     # [id_pnj, rapide, position]
+var _a_creer: Array = []     # [id_pnj, rapide, angle]
 var _titre: Label
 var _fondu_titre: Tween
 var _compteur: Label
@@ -47,6 +47,8 @@ var _fin: Label
 func _ready() -> void:
 	# Le saut n'existe pas dans ce brouillon : Espace esquive.
 	InputMap.action_erase_events("sauter")
+	if "--v1" in OS.get_cmdline_user_args():
+		Reglages.chemin = "res://scripts/essai_combat/reglages_v1.gd"
 	reglages.relire()
 	effets = Effets.new()
 	effets.reglages = reglages
@@ -130,16 +132,14 @@ func _vague_suivante() -> void:
 	for i in nombre:
 		# En éventail devant le joueur : on les voit tous arriver.
 		var angle: float = joueur.cap + deg_to_rad(lerpf(-65.0, 65.0, float(i) / maxi(nombre - 1, 1)))
-		var distance: float = reglages.distance_arrivee + randf_range(-1.0, 2.0)
-		var ou := joueur.global_position + Vector3(sin(angle), 0.0, cos(angle)) * distance
 		var est_rapide := i % 3 == 1 and rapides > 0
 		if est_rapide:
 			rapides -= 1
-		_a_creer.append([RAPIDE if est_rapide else LENTS[i % LENTS.size()], est_rapide, ou])
+		_a_creer.append([RAPIDE if est_rapide else LENTS[i % LENTS.size()], est_rapide, angle])
 	_annoncer("VAGUE %d" % vague)
 
 
-func _creer(id_pnj: String, est_rapide: bool, ou: Vector3) -> void:
+func _creer(id_pnj: String, est_rapide: bool, angle: float) -> void:
 	var ennemi := SCENE_ENNEMI.instantiate()
 	ennemi.set_script(EnnemiEssai)
 	ennemi.id_pnj = id_pnj
@@ -147,16 +147,32 @@ func _creer(id_pnj: String, est_rapide: bool, ou: Vector3) -> void:
 	ennemi.reglages = reglages
 	ennemi.effets = effets
 	ennemi.essai = self
-	ennemi.position = _au_sol(ou)
+	ennemi.position = _lieu_libre(angle)
 	ennemis.append(ennemi)
 	add_child(ennemi)
 	effets.eclats(ennemi.global_position, Vector3.UP, 3, ennemi.global_position.y)
 
 
-func _au_sol(ou: Vector3) -> Vector3:
-	var requete := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 30.0, ou + Vector3.DOWN * 30.0, 1)
-	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
-	return ou if touche.is_empty() else touche.position + Vector3.UP * 0.05
+## Un point au sol dans cette direction, à la hauteur du joueur et à sa vue :
+## jamais sur un toit ni derrière un mur. S'il n'y en a pas, on cherche ailleurs.
+func _lieu_libre(angle: float) -> Vector3:
+	var ici := joueur.global_position
+	for essai in 16:
+		var distance: float = reglages.distance_arrivee + randf_range(-1.0, 2.0) - essai * 0.3
+		var ou := ici + Vector3(sin(angle), 0.0, cos(angle)) * distance
+		var requete := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 30.0, ou + Vector3.DOWN * 30.0, 1)
+		var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+		if not touche.is_empty() and absf(touche.position.y - ici.y) < 1.5 and _en_vue(touche.position):
+			return touche.position + Vector3.UP * 0.05
+		angle += randf_range(-0.6, 0.6)
+	return ici + Vector3(sin(angle), 0.0, cos(angle)) * 3.0
+
+
+## Rien entre ce point et le joueur (ni mur, ni arbre).
+func _en_vue(point: Vector3) -> bool:
+	var requete := PhysicsRayQueryParameters3D.create(
+		joueur.global_position + Vector3.UP, point + Vector3.UP, 1, [joueur.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
 
 
 func _physics_process(delta: float) -> void:
@@ -169,6 +185,14 @@ func _physics_process(delta: float) -> void:
 	if _placement <= 0.0:
 		_placement = 0.2
 		_repartir()
+		for ennemi in ennemis:
+			# Semé, ou coincé derrière un mur : il revient, sinon la vague ne
+			# finirait jamais.
+			ennemi.cache_depuis = 0.0 if _en_vue(ennemi.global_position) else ennemi.cache_depuis + 0.2
+			if ennemi.cache_depuis > 4.0 \
+					or ennemi.global_position.distance_to(joueur.global_position) > 35.0:
+				ennemi.cache_depuis = 0.0
+				ennemi.global_position = _lieu_libre(randf() * TAU)
 	if fini:
 		return
 	if _suite_dans > 0.0:

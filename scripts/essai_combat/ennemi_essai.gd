@@ -20,6 +20,7 @@ var rapide := false
 ## Angle autour du joueur et distance, donnés par essai_combat.gd.
 var place_angle := 0.0
 var place_rayon := 1.6
+var cache_depuis := 0.0  # secondes sans être vu du joueur
 
 var phase: Phase = Phase.APPROCHE
 var _temps := 0.0
