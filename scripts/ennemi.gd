@@ -108,6 +108,9 @@ static var tirage := RandomNumberGenerator.new()
 var hauteur_abandon := 0.0
 var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
 
+## La vitesse voulue à cette image, avant les chocs ; nulle s'il s'arrête exprès.
+## Lue par debug_deplacements.gd.
+var vitesse_voulue := Vector3.ZERO
 var etat: Etat = Etat.REPOS
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
@@ -282,6 +285,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravite * delta
 	velocity.x = 0.0
 	velocity.z = 0.0
+	vitesse_voulue = Vector3.ZERO
 
 	_trouver_le_joueur()
 
@@ -340,6 +344,8 @@ func _physics_process(delta: float) -> void:
 
 	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
 		_s_ecarter(_joueur.global_position - global_position)
+	if etat == Etat.POURSUITE or etat == Etat.RETOUR:
+		vitesse_voulue = velocity
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
@@ -361,10 +367,10 @@ func _hors_d_atteinte() -> bool:
 		var iles := get_tree().get_first_node_in_group("iles_volantes")
 		if iles != null and iles.porte(_joueur.global_position):
 			return true
-	# Dans le donjon ouvert ou sur son toit : il n'y entre pas non plus.
-	var donjon := get_tree().get_first_node_in_group("donjon_ouvert")
-	if donjon != null and donjon.porte(_joueur.global_position):
-		return true
+	# Dans un bâtiment ouvert ou sur son toit : il n'y entre pas non plus.
+	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return true
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 

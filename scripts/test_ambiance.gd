@@ -90,8 +90,10 @@ func _lancer() -> void:
 
 	print("\n-- Chaque partie s'éteint seule --")
 	Catalogue.choisir_reglages("essai")
-	# Le donjon ouvert change le maillage du château : la comparaison s'en passe.
+	# Donjon et tour ouverts changent le maillage du château : la comparaison
+	# s'en passe.
 	Catalogue.forcer_systeme("donjon_ouvert", false)
+	Catalogue.forcer_systeme("tour_ouverte", false)
 	for systeme in SYSTEMES:
 		Catalogue.forcer_systeme(systeme, false)
 	var rien := _etat(await _ouvrir("essai"))

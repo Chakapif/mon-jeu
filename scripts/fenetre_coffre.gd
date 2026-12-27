@@ -31,6 +31,7 @@ var bouton_fermer: Button
 
 var _donnees: FournisseurJoueur
 var _relecture_prevue := false
+var _au_coffre := {}  # clé d'objet -> quantité au dernier regard (fichier de partie)
 
 @onready var _coffre: Inventaire = get_node("/root/Sauvegarde").coffre
 @onready var _sac: Inventaire = get_node("/root/Joueur").inventaire
@@ -55,6 +56,7 @@ func ouvrir() -> void:
 	_fermer_les_autres()
 	add_to_group(GROUPE)
 	message.text = ""
+	_au_coffre = _coffre.vers_dictionnaire()
 	panneau.visible = true
 	_rafraichir()
 	ouverture_change.emit(true)
@@ -99,9 +101,25 @@ func _input(evenement: InputEvent) -> void:
 # Un déplacement change le sac et le coffre : une seule relecture.
 func _sur_changement() -> void:
 	message.text = ""
-	if est_ouverte() and not _relecture_prevue:
+	if not est_ouverte():
+		return
+	_noter_les_echanges()
+	if not _relecture_prevue:
 		_relecture_prevue = true
 		_rafraichir.call_deferred()
+
+
+# Fichier de partie : ce qui est entré au coffre ou en est sorti, glissé ou au clic
+# droit. Changer un objet de case ne change pas le compte : rien n'est noté.
+func _noter_les_echanges() -> void:
+	var avant := _au_coffre
+	_au_coffre = _coffre.vers_dictionnaire()
+	for cle: String in _au_coffre.merged(avant):
+		var ecart: int = _au_coffre.get(cle, 0) - avant.get(cle, 0)
+		if ecart > 0:
+			get_node("/root/Debug").noter_objet("rangé", cle, ecart, "dans le coffre personnel")
+		elif ecart < 0:
+			get_node("/root/Debug").noter_objet("repris", cle, -ecart, "dans le coffre personnel")
 
 
 func _rafraichir() -> void:
