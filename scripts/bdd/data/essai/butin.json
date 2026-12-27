@@ -1,9 +1,9 @@
 {
 	"attente_potion_s": 10,
 	"categories": [
-		{"categorie": "arme", "poids": 20},
-		{"categorie": "armure", "poids": 30},
-		{"categorie": "potion", "poids": 15},
+		{"categorie": "arme", "poids": 16},
+		{"categorie": "armure", "poids": 24},
+		{"categorie": "potion", "poids": 25},
 		{"categorie": "pieces", "poids": 15},
 		{"categorie": "a_lancer", "poids": 20}
 	],

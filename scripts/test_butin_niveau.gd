@@ -237,8 +237,8 @@ func _mesurer_les_chances() -> void:
 		"Cethiel": func() -> Dictionary: return Butin.tirer(cethiel["objets"], rng, cethiel["raretes"].duplicate()),
 		"Dragon vert": func() -> Dictionary: return Butin.tirer(dragon["objets"], rng, dragon["raretes"].duplicate()),
 	}
-	print("| Source | Arme | Protection | Potion | Pièces, lingot | Commun | Peu commun | Rare | Épique | Légendaire |")
-	print("|---|---|---|---|---|---|---|---|---|---|")
+	print("| Source | Arme | Protection | Potion | À lancer | Pièces, lingot | Commun | Peu commun | Rare | Épique | Légendaire |")
+	print("|---|---|---|---|---|---|---|---|---|---|---|")
 	var mesures := {}
 	var armes := {}
 	for source in sources:
@@ -247,6 +247,8 @@ func _mesurer_les_chances() -> void:
 			var trouve: Dictionary = sources[source].call()
 			var objet := Catalogue.obtenir_objet(trouve["id"])
 			var sorte := "Pièces" if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT] else "Potion"
+			if not objet["lancer"].is_empty():
+				sorte = "À lancer"
 			if str(objet.get("emplacement", "")) != "":
 				sorte = "Arme" if objet["emplacement"] == "arme" else "Protection"
 				comptes[trouve["rarete"]] = int(comptes.get(trouve["rarete"], 0)) + 1
@@ -255,7 +257,7 @@ func _mesurer_les_chances() -> void:
 					par_arme[trouve["id"]] = int(par_arme.get(trouve["id"], 0)) + 1
 			comptes[sorte] = int(comptes.get(sorte, 0)) + 1
 		mesures[source] = comptes
-		print("| %s | %s |" % [source, " | ".join(["Arme", "Protection", "Potion", "Pièces", "commun", "peu_commun",
+		print("| %s | %s |" % [source, " | ".join(["Arme", "Protection", "Potion", "À lancer", "Pièces", "commun", "peu_commun",
 			"rare", "epique", "legendaire"].map(func(c): return "%.1f %%" % (100.0 * comptes.get(c, 0) / TIRAGES)))])
 	for cas in armes:
 		var total: int = armes[cas].values().reduce(func(a, b): return a + b, 0)
@@ -268,6 +270,8 @@ func _mesurer_les_chances() -> void:
 		and proche.call("Coffres", "Protection", 12.5), "coffres : 5 % de légendaire, 30 % d'équipement en tout")
 	_verifier(int(mesures["Squelettes"].get("legendaire", 0)) == 0 and proche.call("Squelettes", "Potion", 25.0),
 		"squelettes : jamais de légendaire, une potion sur quatre")
+	_verifier(proche.call("Squelettes", "À lancer", 20.0) and proche.call("Coffres", "À lancer", 20.0),
+		"squelettes et coffres : un objet à lancer sur cinq trouvailles")
 	_verifier(["Cethiel", "Dragon vert"].all(func(s): return proche.call(s, "rare", 75.0) and proche.call(s, "epique", 25.0)),
 		"Cethiel et dragon vert : rare ou épique, à chaque fois")
 
