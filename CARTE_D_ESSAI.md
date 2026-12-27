@@ -215,7 +215,7 @@ Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâc
 
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
-- **Où** : Dans la cour du château, devant le donjon.
+- **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
 - **Comment l'essayer** : S'approcher, puis F. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
 - **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
 
