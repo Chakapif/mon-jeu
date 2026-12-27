@@ -10,8 +10,8 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 ##            d'incanter ou de frapper, ça ne s'entend pas.
 ##   TRAQUE   quelqu'un a bougé : le rond rouge le suit, se fige, et il jaillit.
 ##            Il laisse un trou.
-## Le piège : bouger exprès près d'une colonne, puis s'écarter. Il s'y assomme. La
-## première fois on brûle ses racines en faisant le tour de lui ; la suivante,
+## Le piège : bouger exprès près d'une colonne, puis s'écarter. Il s'y assomme. On
+## brûle ses racines en faisant le tour de lui (deux fois) ; l'assommage d'après,
 ## c'est l'examen des dégâts.
 
 signal etape_change(etape: Etape)
@@ -39,10 +39,12 @@ var trous: Array = []
 var colonnes: Array = []
 ## Chaque flaque : {centre, reste, noeud, tombee}.
 var flaques: Array = []
+## Racines à brûler avant que cet assommage compte (0 : le prochain est l'examen).
 var noeuds_restants := 0
 
 var _temps := 0.0
 var _tour := -1
+var _manche := 0                 # assommages déjà payés de ses racines
 var _attaque := "rien"
 var _vise: Node3D
 var _sous_terre := Vector3.ZERO  # où il est quand on ne le voit pas
@@ -78,7 +80,8 @@ func _ready() -> void:
 
 func commencer() -> void:
 	super()
-	noeuds_restants = int(reglages["noeuds"])
+	_manche = 0
+	noeuds_restants = _racines_de(_manche)
 	for joueur: CharacterBody3D in plateforme.joueurs:
 		joueur.collision_mask |= Calques.FEU  # le mur du bord n'arrête qu'eux
 	_passer(Etape.ENTREE)
@@ -513,7 +516,15 @@ func _sur_noeud_brule(degats: int) -> void:
 	ver.encaisser(degats)  # ses racines, c'est lui
 
 
+func _racines_de(manche: int) -> int:
+	var nombres: Array = reglages["noeuds"]
+	return int(nombres[manche]) if manche < nombres.size() else 0
+
+
 func _se_reveiller() -> void:
+	if etape == Etape.ASSOMME and noeuds_restants <= 0:
+		_manche += 1
+		noeuds_restants = _racines_de(_manche)
 	for noeud in _noeuds:
 		if is_instance_valid(noeud):
 			noeud.queue_free()
