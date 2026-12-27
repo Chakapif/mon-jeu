@@ -43,6 +43,9 @@ var _depuis_coup := 100.0
 var _pv := 0
 var _combat: Node
 var _geste_seul := []   # [clip, durée] joué sans capacité (coup automatique)
+var _tenue := {}        # façon de tenir l'arme en main, {} pour l'ordinaire
+var _fin_visee := 0.0   # secondes avant de baisser l'arme
+var _visee := 0.0       # 0 : arme basse, 1 : en joue
 
 
 func _ready() -> void:
@@ -78,13 +81,22 @@ func _construire() -> void:
 	arbre.connect_node("allure", 0, "marche")
 	arbre.connect_node("allure", 1, "course")
 	arbre.connect_node("foulee", 0, "allure")
-	arbre.connect_node("deplacement", 0, "repos")
+	# En joue, tout le corps suit à l'arrêt ; en courant, le haut seulement.
+	arbre.add_node("repos_visee", _clip(reglages["repos"]))
+	arbre.add_node("appui", AnimationNodeBlend2.new())
+	arbre.connect_node("appui", 0, "repos")
+	arbre.connect_node("appui", 1, "repos_visee")
+	arbre.connect_node("deplacement", 0, "appui")
 	arbre.connect_node("deplacement", 1, "foulee")
 	# La façon de tenir l'arme : une pose en boucle sur le haut du corps.
 	arbre.add_node("tenue", AnimationNodeBlend2.new())
 	arbre.add_node("clip_tenue", _clip(reglages["repos"]))
 	arbre.connect_node("tenue", 0, "deplacement")
 	arbre.connect_node("tenue", 1, "clip_tenue")
+	arbre.add_node("visee", AnimationNodeBlend2.new())
+	arbre.add_node("clip_visee", _clip(reglages["repos"]))
+	arbre.connect_node("visee", 0, "tenue")
+	arbre.connect_node("visee", 1, "clip_visee")
 
 	# Une chaîne de coups ponctuels (OneShot) par-dessus le déplacement.
 	var fondu_in: float = reglages["fondu_entree"]
@@ -98,7 +110,7 @@ func _construire() -> void:
 		["jambes", _un_coup(fondu_in, fondu_out), geste_jambes],
 		["action", _un_coup(fondu_in, fondu_out), _geste],
 	]
-	var dessous := "tenue"
+	var dessous := "visee"
 	for couche in couches:
 		var nom: String = couche[0]
 		arbre.add_node(nom, couche[1])
@@ -126,10 +138,11 @@ func _construire() -> void:
 			arbre.get_node("action").set_filter_path(piste, true)
 			arbre.get_node("recu").set_filter_path(piste, true)
 			arbre.get_node("tenue").set_filter_path(piste, true)
+			arbre.get_node("visee").set_filter_path(piste, true)
 			arbre.get_node("garde").set_filter_path(piste, true)
 		else:
 			arbre.get_node("jambes").set_filter_path(piste, true)
-	for nom in ["tenue", "action", "recu", "jambes", "garde"]:
+	for nom in ["tenue", "visee", "action", "recu", "jambes", "garde"]:
 		arbre.get_node(nom).filter_enabled = true
 
 	root_node = get_path_to(_chevalier)
@@ -227,6 +240,7 @@ func _process(delta: float) -> void:
 		gel -= delta
 		advance(0.0)
 		return
+	_regler_la_visee(delta)
 	var v := _joueur.velocity
 	var avant := _chevalier.global_basis.z.normalized()
 	var droite := -_chevalier.global_basis.x.normalized()
@@ -258,10 +272,26 @@ func _process(delta: float) -> void:
 		_demander("repos_varie", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	else:
 		_immobile += delta
-		if _immobile >= float(reglages["attente_repos_varie"]):
+		# Une arme tenue à deux mains le reste : ce clip la lâcherait dans le sol.
+		if _immobile >= float(reglages["attente_repos_varie"]) and _tenue.get("haut", "") == "":
 			_immobile = 0.0
 			_demander("repos_varie", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	advance(delta)
+
+
+# L'arme ne monte en joue qu'avec un tir, et redescend "duree_visee" secondes
+# après le dernier.
+func _regler_la_visee(delta: float) -> void:
+	_fin_visee = maxf(_fin_visee - delta, 0.0)
+	_visee = move_toward(_visee, 1.0 if _fin_visee > 0.0 else 0.0, delta / float(reglages["fondu_visee"]))
+	for noeud in ["appui", "visee"]:
+		set("parameters/%s/blend_amount" % noeud, _visee)
+
+
+# Ce geste est-il un tir de l'arme en main ? Alors elle reste en joue un moment.
+func _signaler_un_tir(clip: String) -> void:
+	if clip != "" and clip == _tenue.get("tir", "") and _tenue.get("visee", "") != "":
+		_fin_visee = float(reglages["duree_visee"])
 
 
 # Choisit les clips et leur vitesse d'après la vitesse réelle : les pieds ne
@@ -296,18 +326,27 @@ func _regler_la_foulee(v: Vector2) -> void:
 
 
 ## Façon de tenir l'arme en main, par exemple
-## {"repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming"}. "repos" remplace
-## la pose à l'arrêt ; "haut" reste sur le haut du corps même en courant. Les
-## jambes gardent leur marche et leur course. {} revient à la tenue ordinaire.
+## {"repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming",
+## "tir": "2H_Ranged_Shoot"}. "repos" remplace la pose à l'arrêt ; "haut" reste
+## sur le haut du corps même en courant ; "visee" les remplace pendant et juste
+## après un "tir". Les jambes gardent leur marche et leur course. {} revient à la
+## tenue ordinaire.
 func changer_de_tenue(tenue: Dictionary) -> void:
 	if tree_root == null:
 		return
 	var repos: String = tenue.get("repos", reglages["repos"])
 	var haut: String = tenue.get("haut", "")
-	var clips := [repos] if haut == "" else [repos, haut]
+	var visee: String = tenue.get("visee", "")
+	_tenue = tenue
+	_fin_visee = 0.0
+	_visee = 0.0
+	var clips := [repos, haut, visee].filter(func(c): return c != "")
 	var nouveaux := clips.filter(func(c): return not _lecteur.has_animation(BIBLIOTHEQUE + "/" + c))
 	if not nouveaux.is_empty():
-		AnimationsKayKit.charger(_lecteur, _chevalier, "tenue", nouveaux, nouveaux)
+		# La visée se joue une fois puis se garde : en boucle, elle repartirait bras
+		# baissés et l'arme remonterait sans cesse.
+		AnimationsKayKit.charger(_lecteur, _chevalier, "tenue", nouveaux,
+			nouveaux.filter(func(c): return c != visee))
 		var recus := _lecteur.get_animation_library("tenue")
 		for clip in recus.get_animation_list():
 			_lecteur.get_animation_library(BIBLIOTHEQUE).add_animation(clip, recus.get_animation(clip))
@@ -316,6 +355,9 @@ func changer_de_tenue(tenue: Dictionary) -> void:
 	arbre.get_node("repos").animation = BIBLIOTHEQUE + "/" + repos
 	if haut != "":
 		arbre.get_node("clip_tenue").animation = BIBLIOTHEQUE + "/" + haut
+	if visee != "":
+		arbre.get_node("clip_visee").animation = BIBLIOTHEQUE + "/" + visee
+		arbre.get_node("repos_visee").animation = BIBLIOTHEQUE + "/" + visee
 	set("parameters/tenue/blend_amount", 0.0 if haut == "" else 1.0)
 
 
@@ -332,6 +374,7 @@ func choisir_le_geste(clip: String) -> String:
 
 # Un geste sans capacité : attendre la fin de l'appel pour le savoir.
 func _sur_geste(clip: String, duree: float) -> void:
+	_signaler_un_tir(clip)
 	if duree > 0.0 and not _combat.incante():
 		_geste_seul = [clip, duree]
 		_montrer_le_geste_seul.call_deferred()
@@ -361,6 +404,7 @@ func _montrer_le_geste_seul() -> void:
 func _sur_capacite(capacite: Dictionary) -> void:
 	_geste_seul = []
 	var clip: String = capacite.get("animation", "")
+	_signaler_un_tir(clip)
 	# Après une incantation le geste est déjà fait ; la garde a sa couche.
 	if clip == "" or float(capacite.get("incantation_s", 0.0)) > 0.0 \
 			or capacite.get("effet", "") == "blocage":

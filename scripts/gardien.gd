@@ -8,6 +8,7 @@ extends "res://scripts/ennemi.gd"
 ## touche, et aucune ne pousse le joueur. Réglages : data/gardiens_iles.json.
 
 const Effets := preload("res://scripts/effets_danger.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const BOULE := "res://scenes/effets/feu.tscn"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 const HAUTEUR_TOUCHEE := 3.0
@@ -17,6 +18,8 @@ var centre_ile: Vector3
 var rayon_ile := 8.0
 var marge_bord := 1.2
 var reglage: Dictionary
+var gains: Dictionary   ## son butin (data/gardiens_iles.json)
+var duree_corps := 0.0  ## 0 : jusqu'à la fouille
 var actif := false     ## faux pendant son arrivée : il n'attaque ni n'encaisse
 var zones: Array = []  ## l'attaque annoncée : {centre, rayon, devant, demi_angle, noeud}
 var annonce := 0.0     ## temps restant avant l'impact
@@ -260,6 +263,21 @@ func _mourir() -> void:
 		var fin := flamme.create_tween()
 		fin.tween_property(flamme, "scale", Vector3.ONE * 0.01, 0.4)
 		fin.tween_callback(flamme.queue_free)
+
+
+# Toujours un équipement, comme les autres boss, en plus modeste.
+func _laisser_butin() -> void:
+	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
+	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate())
+	if butin.is_empty():
+		return
+	duree_cadavre = CorpsBoss.duree(duree_corps)
+	_marquer_butin(0.9)
+
+
+func prendre_butin() -> void:
+	super()
+	get_tree().create_timer(duree_cadavre, false).timeout.connect(queue_free)
 
 
 func _mettre_a_la_taille(taille: float) -> void:

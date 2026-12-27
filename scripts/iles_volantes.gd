@@ -215,6 +215,19 @@ func redescente(point: Vector3) -> Vector3:
 	return global_basis * vers.normalized()
 
 
+## Vrai sur les marches de l'escalier, ses rampes, ou juste au-dessus (un saut).
+func sur_l_escalier(point: Vector3) -> bool:
+	if ile_escalier < 0 or not presentes or not is_visible_in_tree():
+		return false
+	var bas: Vector3 = trajets[0][0]
+	var montee: Vector3 = trajets[0][2] - bas
+	var p := to_local(point)
+	var part := (p - bas).dot(montee * Vector3(1, 0, 1)) / (montee * Vector3(1, 0, 1)).length_squared()
+	var marche := bas + montee * part
+	return part >= 0.0 and part <= 1.0 and absf(p.y - marche.y - 1.0) < 2.0 \
+		and Vector2(p.x - marche.x, p.z - marche.z).length() < LARGEUR * 0.5 + 0.6
+
+
 ## Vrai si ce point est perché sur l'escalier, un pont ou une île présente.
 func porte(point: Vector3) -> bool:
 	var p := to_local(point)

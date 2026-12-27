@@ -11,9 +11,13 @@ extends Node
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const HACHE := "hache_bucheron"
 const BUCHE := "buche"
-const ANIMATION := "1H_Melee_Attack_Chop"
+## Hauteur du fer sur le manche du modèle, en mètres.
+const FER := 0.65
+## Ce que le héros range pour prendre la hache à deux mains.
+const RANGES := ["Equipement_arme", "Equipement_bouclier"]
 const FUMEES := [
 	preload("res://assets/effets/particules/smoke_01.png"),
 	preload("res://assets/effets/particules/smoke_02.png"),
@@ -39,6 +43,8 @@ var _depart := Vector3.ZERO
 var _pv := 0
 var _temps := 0.0
 var _coups := 0
+var _profil := 0.0  # de combien il se tourne pour frapper de côté
+var _cap := 0.0  # son cap de profil
 var _frappe_faite := false
 var _coupes := {}  # arbre -> {reste, souche, pivot, caches}
 var _en_attente := 0  # bûches qui n'entraient pas dans le sac
@@ -112,9 +118,12 @@ func couper(arbre: StaticBody3D) -> bool:
 	_pv = _donnees.personnage.obtenir_pv()
 	_coups = 0
 	var chevalier := _joueur.get_node("Knight") as Node3D
-	chevalier.rotation.y = atan2(ecart.x, ecart.z)
+	# De profil, le tronc sur sa droite : la lame arrive de côté et s'y arrête.
+	_profil = deg_to_rad(float(reglages["profil_degres"]))
+	chevalier.rotation.y = atan2(ecart.x, ecart.z) + _profil
 	# Le cap aussi, sinon player.gd y ramène le chevalier pendant la coupe.
 	_joueur.cap = chevalier.rotation.y - _joueur.decalage_orientation
+	_cap = _joueur.cap
 	_montrer_hache(chevalier)
 	_commencer_coup()
 	return true
@@ -134,6 +143,8 @@ func _finir() -> void:
 	_arbre = null
 	_pivot = null
 	_caches = []
+	if is_equal_approx(_joueur.cap, _cap):  # sinon le joueur s'est tourné : il garde son cap
+		_joueur.cap -= _profil  # de nouveau face à l'arbre
 	_ranger_hache()
 	if _lecteur != null and String(_lecteur.current_animation).begins_with("bois/"):
 		_lecteur.stop()
@@ -147,6 +158,7 @@ func _physics_process(delta: float) -> void:
 	if _interrompu():
 		interrompre()
 		return
+	_se_placer(delta)
 	_temps += delta
 	if not _frappe_faite and _temps >= float(reglages["delai_impact"]):
 		_frappe_faite = true
@@ -166,12 +178,30 @@ func _interrompu() -> bool:
 	return _lecteur != null and String(_lecteur.current_animation).begins_with("combat/")
 
 
+# Pendant qu'il arme son premier coup, il fait un pas vers l'arbre ou en arrière :
+# la lame entre dans l'écorce, au lieu de passer devant ou derrière.
+func _se_placer(delta: float) -> void:
+	var reste := float(reglages["duree_placement"]) - _temps
+	if _coups > 0 or reste <= 0.0:
+		return
+	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
+	var ecart := vers.length() - Arbres.rayon_tronc(_arbre) - float(reglages["distance_au_tronc"])
+	var avant := _joueur.global_position
+	var choc := _joueur.move_and_collide(vers.normalized() * ecart * minf(delta / reste, 1.0))
+	if choc != null:  # une pente : il la suit
+		_joueur.move_and_collide(choc.get_remainder().slide(choc.get_normal()))
+	_depart += _joueur.global_position - avant  # ce pas-là n'interrompt pas la coupe
+
+
 func _commencer_coup() -> void:
 	_temps = 0.0
 	_frappe_faite = false
-	if _lecteur != null and _lecteur.has_animation("bois/" + ANIMATION):
+	var geste := "bois/" + str(reglages["animation"])
+	if _lecteur == null or not _lecteur.has_animation(geste):
+		return
+	if _coups > 0:
 		_lecteur.stop()
-		_lecteur.play("bois/" + ANIMATION)
+	_lecteur.play(geste, 0.15 if _coups == 0 else 0.0)
 
 
 func _frapper() -> void:
@@ -181,7 +211,7 @@ func _frapper() -> void:
 		_caches = _pivot.get_meta("caches")
 	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
 	vers = vers.normalized()
-	_copeaux(_arbre.global_position - vers * Arbres.rayon_tronc(_arbre) * 0.6 + Vector3.UP * 0.9)
+	_copeaux(_entaille(vers))
 	_son("coupe_bois", _arbre.global_position)
 	if _coups >= int(reglages["coups"]):
 		_abattre(vers)
@@ -190,6 +220,16 @@ func _frapper() -> void:
 	var secousse := _pivot.create_tween()
 	for angle: float in [0.04, -0.025, 0.012, 0.0]:
 		secousse.tween_property(_pivot, "quaternion", Quaternion(axe, angle), 0.07)
+
+
+# Où la lame entre dans l'écorce : le fer, ramené à la surface du tronc.
+func _entaille(vers: Vector3) -> Vector3:
+	var pied := _arbre.global_position
+	var fer := pied - vers + Vector3.UP
+	if _hache != null:
+		fer = _hache.global_transform * (_hache.get_child(0) as Node3D).transform * Vector3(0.0, FER, 0.0)
+	var cote := ((fer - pied) * Vector3(1.0, 0.0, 1.0)).normalized()
+	return Vector3(pied.x, fer.y, pied.z) + cote * Arbres.rayon_tronc(_arbre)
 
 
 # Dernier coup : l'arbre ne bloque plus, la souche apparaît, il se couche à
@@ -307,29 +347,34 @@ func _montrer_hache(chevalier: Node3D) -> void:
 	if _lecteur == null:
 		_lecteur = _joueur.get_node_or_null("AnimationPlayer")
 		if _lecteur != null:
-			AnimationsKayKit.charger(_lecteur, chevalier, "bois", [ANIMATION], [])
+			AnimationsKayKit.charger(_lecteur, chevalier, "bois", [str(reglages["animation"])], [])
 	var squelettes := chevalier.find_children("*", "Skeleton3D", true, false)
 	if squelettes.is_empty():
 		return
-	var arme := squelettes[0].get_node_or_null("Equipement_arme") as Node3D
-	if arme != null:
-		arme.visible = false
+	_montrer_equipement(squelettes[0], false)
 	var attache := BoneAttachment3D.new()
 	attache.name = "HacheBucheron"
 	attache.bone_name = "handslot.r"
 	squelettes[0].add_child(attache)
-	attache.add_child((load(Catalogue.obtenir_objet(HACHE)["modele"]) as PackedScene).instantiate())
+	var modele := ArmeEnMain.modele(Catalogue.obtenir_objet(HACHE))
+	modele.position.y = float(reglages["prise"])  # la place de l'autre main
+	attache.add_child(modele)
 	_hache = attache
 
 
 func _ranger_hache() -> void:
 	if _hache == null:
 		return
-	var arme := _hache.get_parent().get_node_or_null("Equipement_arme") as Node3D
-	if arme != null:
-		arme.visible = true
+	_montrer_equipement(_hache.get_parent(), true)
 	_hache.queue_free()
 	_hache = null
+
+
+func _montrer_equipement(squelette: Node, montre: bool) -> void:
+	for nom: String in RANGES:
+		var attache := squelette.get_node_or_null(nom) as Node3D
+		if attache != null:
+			attache.visible = montre
 
 
 func _souche(arbre: StaticBody3D) -> Node3D:

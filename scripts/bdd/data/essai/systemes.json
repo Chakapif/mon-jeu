@@ -25,5 +25,6 @@
 	"ranger_sac": true,
 	"animations_vivantes": true,
 	"impact": true,
-	"curseur": true
+	"curseur": true,
+	"donjon_ouvert": true
 }
