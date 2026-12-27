@@ -44,6 +44,15 @@ func _charger(chemin: String) -> void:
 	await _images(30)
 
 
+# Une mort lance la scène du retour : plus rien ne touche le corps tant qu'elle
+# dure. On attend sa fin et on recharge la carte.
+func _apres_la_mort() -> void:
+	var retour := _joueur.get_node_or_null("RetourAuSpawn")
+	while retour != null and retour.en_cours():
+		await process_frame
+	await _charger("res://scenes/essai.tscn")
+
+
 func _neuf() -> void:
 	_combat.interrompre()
 	_combat._recharges.clear()
@@ -105,6 +114,9 @@ func _lancer() -> void:
 			var porte := _frapper(attaque)
 			_verifier(porte == (instant > 2.0), "%s à %.1f s : %s" % [attaque, instant, "subi" if porte else "bloqué"])
 			await _images(2)
+			if _combat.stats.pv_courants <= 0:
+				await _apres_la_mort()
+				cases = _scene.get_node("Hud").emplacements_sorts
 
 	if _dragon() != null:
 		await _neuf()
@@ -112,10 +124,7 @@ func _lancer() -> void:
 		await _images(10)
 		_verifier(_frapper("mur de feu") and _combat.stats.pv_courants == 0 and not _combat.bouclier_leve(),
 			"le mur de feu tue quand même")
-		var retour := _joueur.get_node_or_null("RetourAuSpawn")
-		while retour != null and retour.en_cours():
-			await process_frame
-		await _charger("res://scenes/essai.tscn")
+		await _apres_la_mort()
 		cases = _scene.get_node("Hud").emplacements_sorts
 
 	await _neuf()
@@ -157,7 +166,9 @@ func _lancer() -> void:
 	await _images(120)
 	_verifier(_combat.lancer_case(1), "en vol de combat : permis")
 
+	# Une partie neuve, créée avec les données de la carte de jeu.
 	await _charger("res://scenes/main.tscn")
+	root.get_node("Joueur").reinitialiser()
 	_verifier(not root.get_node("Joueur").personnage.sorts.connait("blocage"), "carte de jeu : rien de nouveau")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
