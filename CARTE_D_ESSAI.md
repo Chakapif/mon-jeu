@@ -30,6 +30,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Gardiens des îles | jouable |
+| Gestes du boss final | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Mana : remontée rapide | jouable |
@@ -419,6 +420,25 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
+## Gestes du boss final
+
+**État** : jouable (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
+
+Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « bascule » : le haut et le bas s'inversent, un rayon efface le sol. « regard » : se retourner au gong. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.
+
+- **Où** : Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.
+- **Comment l'essayer** : Entrée, puis /geste bascule ou /geste regard ; /geste stop pour arrêter.
+- **Pour le mettre dans le jeu** : Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Bascule : secondes entre deux | 30 | 30 | `scripts/bdd/data/gestes/bascule.json` |
+| Bascule : durée du demi-tour (0 : d'un coup) | 1.4 | 1.4 | `scripts/bdd/data/gestes/bascule.json` |
+| Rayon : secondes entre deux | 20 | 20 | `scripts/bdd/data/gestes/bascule.json` |
+| Rayon : largeur du trou, en mètres | 4 | 4 | `scripts/bdd/data/gestes/bascule.json` |
+| Regard : tolérance autour du gong, en secondes | 0.4 | 0.4 | `scripts/bdd/data/gestes/regard.json` |
+| Regard : réussites pour finir | 3 | 3 | `scripts/bdd/data/gestes/regard.json` |
 
 ## Îles volantes
 
