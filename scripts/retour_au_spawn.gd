@@ -32,4 +32,5 @@ func _reapparaitre() -> void:
 	var point := _corps.get_parent().get_node_or_null("SpawnPoint") as Node3D
 	_corps.global_position = point.global_position if point != null else _depart
 	_corps.velocity = Vector3.ZERO
+	_corps.reset_physics_interpolation()  # saut, pas glissade
 	_personnage.restaurer_tout()
