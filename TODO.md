@@ -55,6 +55,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
+- [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure, est-ce trop ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
@@ -65,6 +66,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
 - [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
+- [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte à la touche F, vue du sommet (#263)
 
 ## Carte de jeu (Chakapif)
 

@@ -89,6 +89,8 @@ func _neuf() -> bool:
 func _retenir_le_neuf() -> void:
 	_neuves = _donnees_neuves()
 	_neuves["inventaire"] = _joueur.inventaire.vers_dictionnaire()
+	if _joueur.cadeaux != null:
+		_neuves["cadeaux"] = _joueur.cadeaux.duplicate()  # notés : ils ne reviennent pas
 
 
 func _lire(chemin: String) -> Dictionary:

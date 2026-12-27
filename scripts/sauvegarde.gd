@@ -83,6 +83,7 @@ const FORME_JOUEUR := {
 	"pieces": TYPE_FLOAT,
 	"vague": TYPE_FLOAT,
 	"barre_objets": [],
+	"cadeaux": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
@@ -156,6 +157,7 @@ func chemin_de(carte: String) -> String:
 func ouvrir_carte(nom: String) -> void:
 	carte = nom
 	rechargement = false
+	get_node("/root/Debug").noter("carte", "ouverte : %s" % nom)
 	if not _automatique:
 		return
 	chemin = chemin_de(nom)

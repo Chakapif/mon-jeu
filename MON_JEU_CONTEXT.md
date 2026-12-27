@@ -57,6 +57,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
 - Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé a un niveau, celui du joueur, monté juste assez pour battre ce qu'il a de mieux. Squelettes, coffres et boss donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
+- Seize emplacements d'équipement (`equipement_16`, `emplacements.json`) : l'armure est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent de la vie ou de la mana au maximum. Clic droit dans le profil (`C`) : enlever.
 - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
 - Mort du héros : il tombe, l'écran devient noir avec « Tu es mort », puis tout repart de zéro : partie neuve et carte rechargée au départ. Seule la partie `compte` de la sauvegarde reste : le coffre personnel. Les squelettes abattus volent en morceaux.
 - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
@@ -67,7 +68,9 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Tremplin du sommet : éteint tant que cette barrière est fermée (`eteint`). C'est `evenement_manche.gd` qui décide (`_boss_vaincu()`) : un vol parti alors que Cethiel n'est pas vaincu ne compte pas, d'où qu'il parte. Tout nouveau moyen de voler passe par `VolPlane.decoller()`, sans vol de combat s'il ne doit rien changer.
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
 - Des cascades tombent de trois îles dans le lac et la rivière.
-- Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd` perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
+- Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd`, sur la base commune `batiment_ouvert.gd`, perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
+- Tour de guet ouverte (système `tour_ouverte`, `tour_ouverte.gd`, `scenes/tour_ouverte.tscn`) : salle ronde, escalier en colimaçon calculé par `escalier_colimacon.gd`, sommet plat. Mêmes règles que le donjon pour les ennemis.
+- Portes qui s'ouvrent (`porte_battante.gd`, `scenes/porte_battante.tscn`) : `F` ouvre et referme, au donjon et à la tour. `F` y suit l'ordre commun de `touche_fouiller.gd`.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill` ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
@@ -125,6 +128,7 @@ Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles 
 - Sac et coffre personnel : deux `Inventaire`, montrés par `grille_sac.gd` (glisser-déposer de Godot). Le coffre (`coffre_personnel.gd`, `fenetre_coffre.gd`) vit dans la partie `compte` de la sauvegarde : il survit à une partie effacée ([détail](./scripts/README_donnees.md)).
 - Objets jetés : `Sauvegarde.au_sol`, dans la partie, écrite avec le sac. `objets_au_sol.gd` hérite de `butin_joueur.gd` pour le ramassage.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`. Un objet se note `epee`, `epee:rare` ou `epee:rare:25` (niveau 25). Pour donner un équipement au joueur : `Butin.creer_objet(joueur, id, rarete)`.
+- Cadeaux de départ (arc, arbalète, hache de bûcheron : `fournis` dans `butin.json`) : donnés une fois par partie, notés dans `Joueur.cadeaux`. Gaspard a toujours une hache (`toujours` dans `marchand.json`).
 - Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).
 
@@ -156,7 +160,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 | Nœud | Position | Mesh offset Y | Collisions |
 |---|---|---|---|
 | Donjon (castle) | (105, 0, 0) | 0.25685 | socle 13,14 m, corps 12,2 m, 4 tourelles, perron, entrée, parties hautes en surplomb ; percé et tourné au chargement sur la carte d'essai |
-| Tour_Guet (watchtower) | (70, 0, 16) | 0.25685 | 2 cylindres (rayons 4,3 et 4,77, centre à z −4,03), porche, entrée |
+| Tour_Guet (watchtower) | (70, 0, 16) | 0.25685 | 2 cylindres (rayons 4,3 et 4,77, centre à z −4,03), porche, entrée ; percée au chargement sur la carte d'essai |
 | Puits (well) | (70, 0, -20) | 0.01796 | 2 cylindres (rayons 2,22 et 3,03), 2 montants |
 
 ### Décors et forêts
