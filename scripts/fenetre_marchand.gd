@@ -174,6 +174,8 @@ func _joueur() -> Node:
 func _construire() -> void:
 	panneau = PanelContainer.new()
 	add_child(panneau)
+	# La molette reste dans la boutique : elle ne zoome pas la caméra derrière.
+	panneau.mouse_force_pass_scroll_events = false
 	# Centré, à taille fixe : les longues listes défilent.
 	for cote in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		panneau.set_anchor(cote, 0.5)

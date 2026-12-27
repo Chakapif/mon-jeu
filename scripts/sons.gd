@@ -30,6 +30,8 @@ const BUS := {
 const NB_LECTEURS := 12
 const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]
 const SILENCE_DB := -60.0
+## Écart de volume (dB) en dessous duquel on ne réécrit rien.
+const PAS_AUDIBLE_DB := 0.25
 
 var chemin_reglages := "user://reglages.cfg"
 var evenements := {}
@@ -51,6 +53,8 @@ var _tour_3d := 0
 var _boucles := {}
 var _cibles := {}
 var _gains := {}
+
+var _sans_fenetre := DisplayServer.get_name() == "headless"
 
 
 func _ready() -> void:
@@ -292,6 +296,15 @@ func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
 
 
 func _process(delta: float) -> void:
+	# Défaut de Godot 4.8 (AudioServer::_mix_step) : le fil audio copie les
+	# réglages d'un son sans protection, et le fil principal les libère deux
+	# images après leur remplacement. Attendre ici la fin du mixage en cours,
+	# à chaque image, garantit qu'il n'en lit plus : sans cela, les tests
+	# plantent parfois (signal 11). Sans fenêtre seulement : en jeu, les images
+	# durent bien plus longtemps. À retirer quand le moteur sera corrigé.
+	if _sans_fenetre:
+		AudioServer.lock()
+		AudioServer.unlock()
 	var fondu := maxf(float(reglages.get("fondu", 1.5)), 0.01)
 	for evenement in _cibles:
 		var cible: float = _cibles[evenement]
@@ -305,7 +318,11 @@ func _process(delta: float) -> void:
 			if lecteur == null:
 				continue
 		var fiche: Dictionary = evenements[evenement]
-		lecteur.volume_db = float(fiche.get("volume_db", 0.0)) + _decibels(gain)
+		# Chaque écriture remplace ces réglages : seulement si cela s'entend.
+		var volume := float(fiche.get("volume_db", 0.0)) + _decibels(gain)
+		if absf(lecteur.volume_db - volume) >= PAS_AUDIBLE_DB \
+				or (gain == cible and not is_equal_approx(lecteur.volume_db, volume)):
+			lecteur.volume_db = volume
 		if gain > 0.0 and not lecteur.playing:
 			lecteur.play()
 		elif gain <= 0.0 and cible <= 0.0 and lecteur.playing and not fiche.get("continue", false):
