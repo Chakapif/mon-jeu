@@ -10,6 +10,9 @@ extends Node3D
 const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 
+## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
+signal arrive(point: Vector3)
+
 ## Tir du joueur : décor, arbres et personnages.
 const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
 ## Tir d'un ennemi : décor (le joueur y est) et arbres. Il traverse les ennemis.
@@ -20,6 +23,7 @@ var vitesse := 0.0
 var portee := 0.0
 var degats := 0
 var chemin_modele := ""
+var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
@@ -86,6 +90,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _frapper(touche: Node, point: Vector3) -> void:
+	arrive.emit(point)
 	Explosion.blesser(touche, degats)
 	if rayon_explosion > 0.0:
 		Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,

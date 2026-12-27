@@ -23,9 +23,42 @@ Rien de ce tableau n'est encore dans le jeu.
 |---|---|
 | Caméra et souris comme dans WoW | [#114](https://github.com/Chakapif/mon-jeu/pull/114) |
 | Interface : thèmes, voile de recharge, panneaux | [#92](https://github.com/Chakapif/mon-jeu/pull/92), [#87](https://github.com/Chakapif/mon-jeu/pull/87), [#102](https://github.com/Chakapif/mon-jeu/pull/102), [#107](https://github.com/Chakapif/mon-jeu/pull/107) |
-| Dragon en vol, îles volantes, vol plané, hache et bois | chantiers ouverts |
+| Deux cartes, dragon en vol, îles volantes, tremplin, hache et bois | chantiers ouverts |
 
 Les autres corrections en attente sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
+
+## Deux cartes : qui décide quoi
+
+Répartition écrite dans [#127](https://github.com/Chakapif/mon-jeu/issues/127). La liste de la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
+
+### Carte de jeu (Chakapif)
+
+Scénario, équilibrage et allumage des mécanismes. Décisions prises, pas toutes dans le jeu :
+
+| Sujet | Décision |
+|---|---|
+| Contenu actuel | gardé : butin, Gaspard, quête de Maëlle, niveaux, réputation, magie (#127, #44) |
+| Mort | tout est perdu, sauvegarde effacée ; pas de points de passage (#7) |
+| Ressource | ni mana ni énergie ; les attaques ne coûtent que leur recharge (#7, #90) |
+| Niveaux | une amélioration au choix tous les 10 niveaux, rien entre deux ; expérience de tout (#47) |
+| Quête de Maëlle | or, amélioration ou bisou ; la suite envoie plus loin (#62) |
+| Butin et sac | arme légendaire dans les coffres, lingot d'or ; 24 cases, potions par 20 (#9, #12) |
+| Monde | réputation gardée ; Gaspard au château, un marchand itinérant plus tard (#10) |
+| Vitesse | joueur 5 m/s, squelettes 3,5 m/s (#2) |
+| Combat | l'épée frappe toute seule ; règles définitives après un second essai (#90) |
+| Hache et bois | pas sur la carte de jeu (#121) |
+
+### Carte d'essai et mécaniques communes (`@jalcim`)
+
+Les mécanismes s'essaient sur la carte d'essai, puis s'allument sur la carte de jeu avec un réglage. Ordre prévu, sans date :
+
+1. Vitesse réglable par carte (#2) et collisions du château (#86).
+2. Tout perdre à la mort (#7).
+3. Choix d'une amélioration tous les 10 niveaux (#47).
+4. Coffres, arme légendaire, lingot et piles de potions (#9, #12).
+5. Épée automatique et souffle, d'après les règles définitives (#90).
+
+---
 
 Le texte des étapes ci-dessous est celui d'origine ; seuls les états ont été mis à jour. Les étapes 0 à 1.8, finies, sont résumées dans le tableau du haut.
 
