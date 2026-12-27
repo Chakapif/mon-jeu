@@ -24,8 +24,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
-| Dragon vert toujours ciblable | jouable |
-| Dragon volant | jouable |
+| Vorndrak toujours ciblable | jouable |
+| Vorndrak, le dragon volant | jouable |
 | Squelettes en morceaux | jouable |
 | Ennemis qui s'entraident | jouable |
 | Équipement perdu à la mort | jouable |
@@ -45,6 +45,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Runes des boss | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -189,7 +190,7 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 
 Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
-- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
+- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, Vorndrak.
 - **Comment l'essayer** : Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.
 - **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
 
@@ -234,7 +235,7 @@ Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic dro
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
 
-La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon vert reste ciblable à portée de sort.
+La cible n'est plus perdue avec la distance, Tab porte plus loin et Vorndrak, le dragon vert, reste ciblable à portée de sort.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cibler le dragon pendant un vol de combat, puis s'éloigner.
@@ -333,17 +334,17 @@ La grande tour du château a une vraie porte, tournée vers l'entrée. Dedans : 
 |---|---|---|---|
 | Orientation du donjon (degrés ; 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/donjon_ouvert.gd` |
 
-## Dragon vert toujours ciblable
+## Vorndrak toujours ciblable
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Le dragon vert se cible et se blesse dès qu'il est à portée.
+Vorndrak, le dragon vert, se cible et se blesse dès qu'il est à portée.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Pendant un vol de combat, viser le dragon vert.
+- **Comment l'essayer** : Pendant un vol de combat, viser Vorndrak.
 - **Pour le mettre dans le jeu** : Mettre "dragon_toujours_ciblable": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Dragon volant
+## Vorndrak, le dragon volant
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
@@ -658,6 +659,24 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 | Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "objets": ["epee", "hache", "dague", "arbalete", "arc", "baton", "bouclier_rond", "ecu", "casque", "cuirasse"] } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+
+## Runes des boss
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de loin en allume une ; à la cinquième, elles frappent là où le joueur va être. S'approcher les éteint une à une. L'épée et les sorts n'en allument pas.
+
+- **Où** : Contre Cethiel et Vorndrak.
+- **Comment l'essayer** : Équiper l'arc ou l'arbalète, tirer sur Cethiel à plus de 8 m, puis changer de direction quand la zone rouge paraît.
+- **Pour le mettre dans le jeu** : Mettre "runes_boss": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre de runes | 5 | 5 | `scripts/bdd/data/runes_boss.json` |
+| Distance qui allume (m) | 8 | 8 | `scripts/bdd/data/runes_boss.json` |
+| Temps pour s'écarter (s) | 1 | 1 | `scripts/bdd/data/runes_boss.json` |
+| Dégâts de la salve (part de la vie) | 0.35 | 0.35 | `scripts/bdd/data/runes_boss.json` |
+| Extinction de près : une rune toutes les (s) | 0.5 | 0.5 | `scripts/bdd/data/runes_boss.json` |
 
 ## Squelettes et joueur perché
 

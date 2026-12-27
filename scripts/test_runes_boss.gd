@@ -46,6 +46,9 @@ func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
 	_personnage = _donnees.personnage
 
+	# Vorndrak attend son tour : ni piqué, ni mur de feu pendant le reste.
+	get_first_node_in_group("dragon_combat").get_node("../Attaques").set_physics_process(false)
+
 	_boss = load("res://scenes/boss.tscn").instantiate()
 	_boss.position = _au_sol(PLACE)
 	_scene.add_child(_boss)
@@ -64,15 +67,13 @@ func _lancer() -> void:
 # De vraies flèches, de vrais sorts, de vrais coups d'épée.
 func _tirs_et_epee() -> void:
 	var runes: Node3D = _boss.get_node("Runes")
-	if not _donnees.inventaire.possede("arc"):
-		_donnees.inventaire.ramasser("arc")
-	_donnees.equiper("arme", "arc")
+	_prendre("arc")
 	await _placer(15.0)
 	await _lancer_et_attendre("tir_puissant")
 	_verifier(runes.visible and runes.allumees >= 1, "à l'arc, à 15 m : une rune par flèche (%d)" % runes.allumees)
 	for sort: String in ["boule_de_feu", "lancer_poignards", "foudre"]:
 		await _placer(15.0)
-		_donnees.equiper("arme", "epee")
+		_prendre("epee")
 		await _images(60)
 		runes.allumees = 0
 		var pv: int = _boss.personnage.obtenir_pv()
@@ -83,12 +84,12 @@ func _tirs_et_epee() -> void:
 	var avant: int = _boss.personnage.obtenir_pv()
 	await _lancer_et_attendre("coup_puissant")
 	_verifier(_boss.personnage.obtenir_pv() < avant and runes.allumees == 0, "l'épée touche, sans allumer de rune")
-	_donnees.equiper("arme", "arc")
+	_prendre("arc")
 	await _placer(4.0)
 	runes.allumees = 0
 	await _lancer_et_attendre("tir_puissant")
 	_verifier(runes.allumees == 0, "à l'arc, à 4 m : aucune rune")
-	_donnees.equiper("arme", "epee")
+	_prendre("epee")
 	_joueur.get_node("Ciblage").choisir(null)
 
 
@@ -184,6 +185,13 @@ func _placer(bord: float, porteur: Node3D = null) -> void:
 		if _combat._en_vue(porteur):
 			break
 	await _images(20)
+
+
+func _prendre(arme: String) -> void:
+	if _personnage.equipement.obtenir("arme") != arme and not _donnees.inventaire.possede(arme):
+		_donnees.inventaire.ramasser(arme)
+	if not _donnees.equiper("arme", arme):
+		_verifier(false, "%s en main" % arme)
 
 
 func _lancer_et_attendre(sort: String) -> void:
