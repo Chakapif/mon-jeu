@@ -28,7 +28,7 @@ extends Node
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
 ## une cible trop loin ou masquée ne part pas et ne coûte rien.
 ##
-## Un mur arrête le projectile, son explosion et l'éclair.
+## Un mur ou un arbre arrête le projectile, son explosion et l'éclair.
 ##
 ## - La barre d'action (cases 1 à 4, jusqu'à 6 selon la classe) appelle
 ##   lancer_case(). Le clic gauche dans le monde n'attaque pas : il tourne la
