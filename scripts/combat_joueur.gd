@@ -38,8 +38,9 @@ extends Node
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
-##   controle       ce que subit l'ennemi touché, en plus des dégâts : repoussé,
-##                  étourdi, ralenti, interrompu (controles_ennemi.gd)
+##   recul, etourdit_s, interrompt
+##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
+##                  secondes, coup arrêté (controles_ennemi.gd)
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
@@ -482,7 +483,7 @@ func _appliquer_effet() -> void:
 					_en_cours.get("hauteur_max", HAUTEUR_MELEE)):
 				var degats := _degats("degats")
 				_cible.subir_degats(degats)
-				Controles.appliquer(_cible, _en_cours.get("controle", {}),
+				Controles.appliquer(_cible, _en_cours,
 					_cible.global_position - _joueur.global_position, degats)
 		"dash":
 			var duree: float = _en_cours["duree"]
@@ -524,7 +525,7 @@ func _tirer() -> void:
 	if is_instance_valid(_cible):
 		projectile.portee += _epaisseur(_cible)
 	projectile.degats = _degats("degats")
-	projectile.controle = _en_cours.get("controle", {})
+	projectile.fiche = _en_cours
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
@@ -565,7 +566,7 @@ func _foudroyer() -> void:
 		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		touche.subir_degats(degats)
-		Controles.appliquer(touche, _en_cours.get("controle", {}),
+		Controles.appliquer(touche, _en_cours,
 			touche.global_position - _joueur.global_position, degats)
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 

@@ -582,6 +582,25 @@ func subir_degats(montant: int) -> void:
 	_jouer(_au_hasard("touches", anim_touche), true)
 
 
+## Faux pour ce que rien n'ébranle : boss, gardiens, mannequins.
+func repoussable() -> bool:
+	return true
+
+
+## Recule de [param distance] mètres dans [param direction] ; un mur l'arrête.
+func repousser(direction: Vector3, distance: float) -> void:
+	var controles := Controles.de(self)
+	if controles != null:
+		controles.repousser(direction, distance)
+
+
+## Sonné [param duree] secondes : il ne bouge plus et ne blesse plus.
+func etourdir(duree: float) -> void:
+	var controles := Controles.de(self)
+	if controles != null:
+		controles.etourdir(duree)
+
+
 ## Appelé par un tir venu de loin, juste avant les dégâts : même en train de
 ## rentrer, il se retourne et poursuit au lieu de se laisser tuer.
 func provoquer(duree: float) -> void:

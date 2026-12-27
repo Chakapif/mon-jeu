@@ -519,7 +519,6 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
 		# Insensible aux contrôles, et gros coup annoncé au sol (coup_annonce.gd).
-		"resiste": bool(p.get("resiste", p.get("rang", "") == "boss")),
 		"geste_annonce": p.get("geste_annonce", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),

@@ -159,9 +159,6 @@
     },
     "additionalProperties": false
    },
-   "resiste": {
-    "type": "boolean"
-   },
    "geste_annonce": {
     "type": "object",
     "properties": {
