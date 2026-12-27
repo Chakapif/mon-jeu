@@ -15,6 +15,7 @@ extends Node3D
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Gardiens := preload("res://scripts/gardiens_iles.gd")
+const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 
 ## Les îles sont entièrement là.
 signal surgies
@@ -490,7 +491,8 @@ func _placer_vegetation(par_etapes: bool) -> void:
 				_corps_fixe(bloc, Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.15 * taille))
 			else:
 				var tronc := CapsuleShape3D.new()
-				tronc.radius = 0.4 * taille
+				# Le rayon du tronc affiché : on ne bute pas dans le vide.
+				tronc.radius = ObstaclesVisibles.rayon_tronc(_modeles[nom]) * taille
 				tronc.height = 3.5 * taille
 				_corps_fixe(tronc, Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.75 * taille))
 		# Des buissons sur le pourtour, hors des passages.
