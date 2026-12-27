@@ -49,6 +49,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | X | descendre (pendant le vol de combat ; Espace monte) |
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
+| (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, `V` : viser ; en visée, la molette zoome, le clic gauche prend une capture commentée, `V` ou Échap quitte (carte d'essai) |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
 | Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible, ou lâcher la cible (carte d'essai) |
 | Clic droit maintenu | tourner la caméra et le héros ensemble |

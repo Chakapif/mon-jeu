@@ -56,6 +56,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`).
 - Aussi : coffres (`F`), barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol.
 - Des cascades tombent de trois îles dans le lac et la rivière.
+- Longue-vue, un outil de MJ toujours dans le sac (système `longue_vue`, réglages `longue_vue.json`) : prise en main à la place de l'arme, elle permet de voler (`Espace`, `Maj`) et de viser un point (`V`) pour envoyer une capture commentée. Ni coup ni sort avec elle.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5` ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel ne rejoint pas le joueur passé de l'autre côté du lac ([#224](https://github.com/Chakapif/mon-jeu/issues/224)) ; la durée de 2 minutes contre lui est un calcul, pas une mesure.

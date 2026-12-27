@@ -400,6 +400,29 @@ dans `data/bois.json` ; le prix de la bûche (en cuivre) est sa `valeur` dans
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
 
+## Longue-vue de MJ (`longue_vue.gd`, `vol_mj.gd`, `longue_vue.json`, système `longue_vue`)
+
+Un objet de type `outil` à l'emplacement `arme`, donné à l'ouverture de la carte
+(`fournis` dans `butin.json`), même sac plein. Il ne se vend pas, reste après la
+mort et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
+
+`joueur.gd` retient l'arme qu'il remplace (`personnage.arme_rangee`, sauvegardée) :
+`reprendre_l_arme()` la remet en main. `personnage.arme_de_combat()` est l'arme qui
+compte pour la force du joueur ; la longue-vue n'y change rien.
+
+- `vol_mj.gd` : le vol, tant qu'elle est en main. Tout se traverse sauf le terrain
+  (calque `SOL`). Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au
+  retour au sol.
+- `longue_vue.gd` : la visée, avec une deuxième caméra ; le jeu garde la sienne. Le
+  zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
+  caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
+  `noms` associe un bout de nom de nœud au nom affiché.
+
+Pendant la visée, chaque message du terminal reçoit `point_vise` (x, y, z),
+`objet_vise` (nom et chemin du nœud), `position_camera` et `zoom`.
+
+Allumé sur la seule carte d'essai. Valeurs provisoires (#243).
+
 Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 (vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte
 et les murs du château. Les deux fichiers sont écrits par
