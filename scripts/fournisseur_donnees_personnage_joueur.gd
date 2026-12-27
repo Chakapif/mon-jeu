@@ -95,6 +95,10 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 		objets.append(case)
 	return objets
 
+## Nom, icône, couleur et rareté d'un objet, comme dans le sac.
+func montrer_objet(cle: String) -> Dictionary:
+	return _apparence(cle)
+
 func obtenir_equipement() -> Dictionary:
 	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
 	for emplacement in noms:

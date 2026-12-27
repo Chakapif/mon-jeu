@@ -252,6 +252,14 @@ func envoyer(de: int, autre: Inventaire) -> String:
 	return ""
 
 
+## Vide cette case-là, toute sa pile avec (retirer() choisit les plus petites).
+func vider_case(rang: int) -> void:
+	_accorder()
+	if not _case(rang).is_empty():
+		_mettre(rang, {})
+		_apres_rangement(self)
+
+
 func _apres_rangement(autre: Inventaire) -> void:
 	var touches: Array[Inventaire] = [self]
 	if autre != self:

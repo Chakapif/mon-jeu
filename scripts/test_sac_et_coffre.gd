@@ -440,7 +440,7 @@ func _ouvrir(carte: Dictionary) -> void:
 	await _attendre_la_carte()
 
 
-func _attendre_la_carte() -> void:
+func _attendre_la_carte(relire := true) -> void:
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.is_node_ready() and i > 10:
@@ -452,8 +452,9 @@ func _attendre_la_carte() -> void:
 	_coffre = _scene.get_node_or_null("Essais/CoffrePersonnel")
 	_fenetre = _coffre.fenetre if _coffre != null else null
 	_auto.chemin = CHEMIN  # en headless, le test lance la sauvegarde lui-même
-	_auto.demarrer()
-	_auto.suivre(_scene.get_node("Player"))
+	if relire:  # sinon main.gd l'a déjà fait : la sauvegarde était active
+		_auto.demarrer()
+		_auto.suivre(_scene.get_node("Player"))
 	await _images()
 
 
@@ -484,8 +485,9 @@ func _tester_en_jeu() -> void:
 	_verifier(grille.get_child(1).cle == "epee:rare" and grille.get_child(9).cle == POTION, "sur un autre objet : échange")
 	await _glisser(grille.get_child(9), grille.get_child(2))
 	_verifier(sac.cases()[2]["quantite"] == 20 and sac.cases()[9]["quantite"] == 5, "sur la même potion : la pile se remplit")
-	await _glisser(grille.get_child(9), Vector2(60, 400))
-	_verifier(sac.cases()[9]["quantite"] == 5 and is_equal_approx(grille.get_child(9).modulate.a, 1.0), "lâché dehors : il revient")
+	await _glisser(grille.get_child(9), _hud.get_node("Racine/PanneauSac/Marge/Contenu/Titre"))
+	_verifier(sac.cases()[9]["quantite"] == 5 and is_equal_approx(grille.get_child(9).modulate.a, 1.0),
+		"lâché à côté des cases : il revient")
 	_verifier(_lire()["partie"]["places_sac"].size() == 10, "chaque rangement est enregistré")
 	var places := _voir(sac)
 	await _touche(KEY_B)
@@ -526,8 +528,10 @@ func _tester_en_jeu() -> void:
 	await _aller(_coffre.global_transform * Vector3(0, 0.2, 3.0))
 	_verifier(_coffre.get_node("Invite").visible, "à portée : « %s »" % _coffre.get_node("Invite").text)
 	await _touche(KEY_B)
+	_effacer_messages()
 	await _touche(KEY_F)
 	_verifier(_fenetre.est_ouverte() and _hud.panneau_ouvert == null, "F l'ouvre, le sac du HUD se ferme")
+	_verifier(_messages() == "", "sans dire « Trop loin pour fouiller » (%s)" % _messages())
 	var coffre: Inventaire = _auto.coffre
 	var gauche: Control = _fenetre.grille_coffre
 	var droite: Control = _fenetre.grille_sac
@@ -589,6 +593,17 @@ func _tester_en_jeu() -> void:
 	await _touche(KEY_ESCAPE)
 	_verifier(_scene.get_node("MenuPause").est_ouvert(), "ensuite, Échap ouvre de nouveau le menu")
 	_scene.get_node("MenuPause").fermer()
+
+
+# Ce que butin_joueur.gd affiche en haut de l'écran.
+func _messages() -> String:
+	return " | ".join(_scene.get_node("ButinJoueur")._messages.get_children().map(
+		func(ligne: Label) -> String: return ligne.text))
+
+
+func _effacer_messages() -> void:
+	for ligne in _scene.get_node("ButinJoueur")._messages.get_children():
+		ligne.free()
 
 
 # Dans 1280 x 720, sans rien couvrir de ce qui sert encore, et sans défiler.
