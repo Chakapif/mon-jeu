@@ -7,6 +7,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Butin := preload("res://scripts/butin.gd")
 ## Du reste du journal (combat, images...), seules ces lignes sont comparées.
 const SUIVIES := ["[butin] ", "[marchand] ", "[quete] ", "[vagues] ",
 	"[ennemi] ", "[progression] niveau", "[combat] mort du joueur"]
@@ -18,6 +19,8 @@ var _debug: Node
 var _lues := 0  # lignes du fichier déjà comparées
 var _joueur: Node
 var _sac: Inventaire
+var _epee := ""
+var _hache := ""
 
 
 func _initialize() -> void:
@@ -131,8 +134,10 @@ func _tester_fouille() -> void:
 		corps.global_position = moi.global_position + Vector3(1.0, 0.0, 0.0)
 		corps.butin = {"id": id, "rarete": rarete, "quantite": quantite}
 		return fouille.fouiller(corps)
+	# Sur la carte d'essai, un objet trouvé porte aussi son niveau.
+	_epee = Butin.creer_objet(_joueur, "epee", "rare")
 	prendre.call("epee", "rare", 1)
-	_attendre(["[butin] ramassé : epee:rare (Épée) ×1, sur %s" % ou.call()], "arme ramassée")
+	_attendre(["[butin] ramassé : %s (Épée) ×1, sur %s" % [_epee, ou.call()]], "arme ramassée : " + _epee)
 	prendre.call("potion_vie", "commun", 2)
 	_attendre(["[butin] ramassé : potion_vie (%s) ×2, sur %s" % [_nom("potion_vie"), ou.call()]], "potions ramassées")
 	prendre.call("piece", "commun", 125)
@@ -151,9 +156,10 @@ func _tester_fouille() -> void:
 	current_scene.add_child(coffre)
 	coffre.global_position = moi.global_position
 	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
+	_hache = Butin.creer_objet(_joueur, "hache", "legendaire")
 	fouille.fouiller(coffre)
-	_attendre(["[butin] ramassé : hache:legendaire (Hache) ×1, dans %s en %s"
-		% [_debug.id_de(coffre), _debug.lieu(coffre.global_position)]], "coffre ouvert")
+	_attendre(["[butin] ramassé : %s (Hache) ×1, dans %s en %s"
+		% [_hache, _debug.id_de(coffre), _debug.lieu(coffre.global_position)]], "coffre ouvert")
 	_verifier(RegEx.create_from_string("^coffre#\\d+$").search(_debug.id_de(coffre)) != null, _debug.id_de(coffre))
 	coffre.free()
 
@@ -173,6 +179,7 @@ func _tester_suivi() -> void:
 	combat._frapper(ennemi)
 	combat._en_cours = {}
 	ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	var epee := Butin.creer_objet(_joueur, "epee", "rare")
 	current_scene.get_node("ButinJoueur").fouiller(ennemi)
 	var id: String = _debug.id_de(ennemi)
 	var ici: String = _debug.lieu(ennemi.global_position)
@@ -186,11 +193,11 @@ func _tester_suivi() -> void:
 	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A, en %s, vague 7"
 			% [id, ennemi.pv_max, ici], "[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
 		"[ennemi] mort : %s en %s, par coup_rapide" % [id, ici], "[combat] sort coup_rapide : cible %s" % id,
-		"[butin] ramassé : epee:rare (Épée) ×1, sur %s en %s" % [id, ici]]
+		"[butin] ramassé : %s (Épée) ×1, sur %s en %s" % [epee, id, ici]]
 	for i in attendus.size():
 		_verifier(i < lignes.size() and lignes[i].begins_with(attendus[i]), attendus[i])
 	print("        ", "\n        ".join(lignes))
-	_sac.retirer("epee:rare")
+	_sac.retirer(epee)
 
 	_nouvelles()
 	autre.retenir_mort = true
@@ -259,15 +266,16 @@ func _tester_reapparition() -> void:
 
 func _tester_equipement() -> void:
 	var fouille: Node = current_scene.get_node("ButinJoueur")
-	fouille.utiliser("epee:rare")
-	_attendre(["[butin] équipé : epee:rare (Épée) ×1"], "arme équipée")
-	fouille.utiliser("hache:legendaire")
-	_attendre(["[butin] retiré : epee:rare (Épée) ×1",
-		"[butin] équipé : hache:legendaire (Hache) ×1"], "arme remplacée")
-	_joueur.equiper("arme", "hache:legendaire")
+	var epee := "%s (Épée) ×1" % _epee
+	var hache := "%s (Hache) ×1" % _hache
+	fouille.utiliser(_epee)
+	_attendre(["[butin] équipé : " + epee], "arme équipée")
+	fouille.utiliser(_hache)
+	_attendre(["[butin] retiré : " + epee, "[butin] équipé : " + hache], "arme remplacée")
+	_joueur.equiper("arme", _hache)
 	_attendre([], "déjà équipée : rien")
 	_joueur.desequiper("arme")
-	_attendre(["[butin] retiré : hache:legendaire (Hache) ×1"], "arme retirée")
+	_attendre(["[butin] retiré : " + hache], "arme retirée")
 	_joueur.personnage.restaurer_tout()
 	fouille.utiliser("potion_vie")
 	_attendre([], "potion refusée, vie pleine : rien")
@@ -310,11 +318,12 @@ func _tester_quetes(carte: String) -> void:
 		quetes.noter_mort(definition["objectif"]["cible"])
 	var au_choix := quetes.objets_au_choix(id)
 	_verifier(au_choix.is_empty() == (carte == "jeu"), "récompense au choix sur la carte d'essai seulement")
-	dialogue._rendre("" if au_choix.is_empty() else au_choix[0])
+	var choisi := "" if au_choix.is_empty() else au_choix[0]
+	dialogue._rendre(choisi)
 	var rendues := _nouvelles().filter(func(l: String) -> bool: return not l.begins_with("[progression]"))
 	var attendues := ["[quete] rendue : %s (fois : 1)" % definition["titre"]]
 	if not au_choix.is_empty():
-		attendues.append("[butin] reçu : %s (%s) ×1, récompense de pnj_villageoise" % [au_choix[0], _nom(au_choix[0])])
+		attendues.append("[butin] reçu : %s (%s) ×1, récompense de pnj_villageoise" % [choisi, _nom(choisi)])
 	_verifier(rendues == attendues, "quête rendue : %s" % [rendues])
 	dialogue.fermer()
 
