@@ -39,14 +39,16 @@ const Griffes := preload("res://scripts/boss_griffes.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
-## Distance gardée entre son corps et le centre d'un autre ennemi.
-const MARGE_VOISINS := 0.4
-const VITESSE_DEGAGEMENT := 8.0
+const HAUTEUR_PIEDS := 1.5  # pieds plus haut que ça : au-dessus de la zone
+const DUREE_FLAMME := 0.45  # le temps qu'une flamme met à aller au bout
 const RAYON_JOUEUR := 0.4   # jusqu'où le joueur est tenu hors du corps
 const VITESSE_ECART := 14.0  # m/s : plus vite que le joueur ne marche
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 ## Plus haut que ça au-dessus du terrain, il n'est pas à sa place.
 const HAUTEUR_MAX_SOL := 1.5
+## Distance gardée entre son corps et le centre d'un autre ennemi.
+const MARGE_VOISINS := 0.4
+const VITESSE_DEGAGEMENT := 8.0
 
 ## Sa ronde (positions dans le monde), donnée par la scène qui le pose. Vide :
 ## il reste à sa place.
@@ -67,6 +69,8 @@ var _avant_halte := 0.0
 var _cap := 0.0           # direction regardée, en radians autour de Y
 var _combos := 0          # coups de pied depuis la dernière charge
 var _parcouru := 0.0      # distance de la charge en cours
+var _longueur := 0.0      # distance que la charge en cours doit couvrir
+var _elan := 0.0          # secondes depuis le départ de la charge
 var _rentre_depuis := 0.0
 var _zone: Node3D         # zone dessinée au sol
 var _barre: CanvasLayer
@@ -613,7 +617,7 @@ func _combattre(delta: float, distance: float) -> void:
 			if temps <= 0.0:
 				_cracher()
 		Phase.SOUFFLE:
-			if dans_le_souffle(_joueur.global_position) and _feu_passe():
+			if dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
 				if _tuer_le_joueur():
 					_noter_attaque("souffle", true)
 			elif temps <= 0.0:
@@ -671,12 +675,15 @@ func _frapper_le_sol() -> void:
 	_geste("recul_tete", souffle["annonce"])
 
 
+# La zone rouge reste au sol jusqu'à la fin du souffle (voir _pause).
 func _cracher() -> void:
-	_annuler_attaque()
+	velocity = Vector3.ZERO
 	var souffle: Dictionary = reglages["souffle"]
 	_entrer(Phase.SOUFFLE, souffle["duree"])
 	_geste("crache")
-	Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"], souffle["duree"])
+	# Les flammes finissent au bout de la zone, pas au-delà (0,5 m : leur taille).
+	Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"],
+		souffle["duree"], float(souffle["portee"]) - 0.5)
 	_son("souffle")
 
 
@@ -709,17 +716,39 @@ func dans_le_coup_de_pied(point: Vector3) -> bool:
 	return distance_bord(point) <= float(reglages["pied"]["rayon"])
 
 
+## La même forme que la zone rouge : le secteur compté depuis son centre, arrêté
+## par les murs, avec une petite marge en faveur du joueur. Les pieds comptent.
 func dans_le_souffle(point: Vector3) -> bool:
+	var souffle: Dictionary = reglages["souffle"]
+	var marge: float = souffle.get("marge_joueur", 0.0)
 	var vers := Vector2(point.x - global_position.x, point.z - global_position.z)
 	var devant := Vector2(avant().x, avant().z)
-	return vers.length() <= float(reglages["souffle"]["portee"]) \
-		and absf(devant.angle_to(vers)) <= deg_to_rad(reglages["souffle"]["demi_angle"])
+	var loin := vers.length()
+	if loin > float(souffle["portee"]) - marge:
+		return false
+	if absf(devant.angle_to(vers)) > deg_to_rad(souffle["demi_angle"]) - marge / maxf(loin, 1.0):
+		return false
+	if point.y - _terrain_sous(Vector3(point.x, point.y + 1.0, point.z)) > HAUTEUR_PIEDS:
+		return false
+	# Le même rayon que celui qui découpe la zone dessinée.
+	var haut := global_position + Vector3.UP * 2.0
+	var exclus := _exclus_joueur()
+	var requete := PhysicsRayQueryParameters3D.create(
+		haut, haut + Vector3(vers.x, 0.0, vers.y), 1, exclus)
+	return get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
 
 
-# Les murs et les gros rochers arrêtent le feu.
-func _feu_passe() -> bool:
-	return Explosion.voit(get_parent(), global_position + Vector3.UP * 2.0,
-		_joueur.global_position + Explosion.HAUTEUR_CORPS, self)
+# Les flammes partent de la gueule : le bout de la zone n'est atteint qu'après.
+func _flamme_arrivee(point: Vector3) -> bool:
+	var souffle: Dictionary = reglages["souffle"]
+	var sortie := float(souffle["duree"]) - temps
+	var debut := _avance_gueule()
+	var loin := Bulle.distance_a_plat(global_position, point)
+	return loin <= debut + sortie / DUREE_FLAMME * (float(souffle["portee"]) - debut)
+
+
+func _avance_gueule() -> float:
+	return Bulle.distance_a_plat(global_position, _gueule())
 
 
 func preparer_charge() -> void:
@@ -728,17 +757,46 @@ func preparer_charge() -> void:
 	var charge: Dictionary = reglages["charge"]
 	_entrer(Phase.BALANCE, charge["annonce"])
 	_tourner_vers(_joueur.global_position - global_position)
+	# Jusqu'un peu après le joueur, et pas plus : le couloir a cette longueur.
+	# Sans "depassement" dans les données, la course est de longueur fixe.
+	var voulue: float = charge["distance"]
+	if charge.has("depassement"):
+		voulue = maxf(float(charge.get("distance_min", 0.0)),
+			Bulle.distance_a_plat(global_position, _joueur.global_position) + float(charge["depassement"]))
+	_longueur = _avant_l_eau(voulue)
 	if float(charge["verrou_avant"]) >= float(charge["annonce"]):
-		_zone = Effets.couloir(self, avant(), float(charge["distance"]) + float(reglages["corps_avant"]),
-			rayon_corps + float(charge["marge_contact"]),
-			Color(0.9, 0.1, 0.1, 0.35))
+		var museau := _avant_du_corps()
+		_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
+			Color(0.9, 0.1, 0.1, 0.35), Effets.RECHERCHE_SOL, museau)
 	_geste("balance_tete", charge["annonce"])
 
 
+# La course est écourtée là où l'eau l'arrêtera.
+func _avant_l_eau(longueur: float) -> float:
+	var devant := avant()
+	var portee := float(reglages["corps_avant"]) + rayon_corps
+	var x := 0.0
+	while x < longueur:
+		if _hauteur_sol(global_position + devant * (portee + x)) < float(reglages["niveau_eau"]):
+			return x
+		x += 0.5
+	return longueur
+
+
+func _avant_du_corps() -> float:
+	return float(reglages["corps_avant"]) + rayon_corps
+
+
+func _demi_couloir() -> float:
+	return rayon_corps + float(reglages["charge"]["marge_contact"])
+
+
+# Le couloir rouge reste jusqu'à la fin de la course (voir _finir_charge).
 func _charger() -> void:
-	_annuler_attaque()
+	velocity = Vector3.ZERO
 	_entrer(Phase.CHARGE, 0.0)
 	_parcouru = 0.0
+	_elan = 0.0
 	_geste("charge")
 	_son("charge")
 
@@ -749,27 +807,32 @@ func _foncer(delta: float) -> void:
 	if _eau_devant(direction):
 		_finir_charge()
 		return
+	# Départ et arrêt progressifs : on le voit courir.
+	_elan += delta
+	var part := minf(_elan / maxf(float(charge.get("acceleration_s", 0.0)), 0.001),
+		(_longueur - _parcouru) / maxf(float(charge.get("freinage", 0.0)), 0.001))
+	var allure := vitesse * float(charge["multiple_vitesse"]) * clampf(part, 0.3, 1.0)
+	allure = minf(allure, maxf(_longueur - _parcouru, 0.0) / delta)
 	var depart := global_position
-	var allure := vitesse * float(charge["multiple_vitesse"])
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	velocity.y = 0.0 if is_on_floor() else minf(velocity.y, 0.0) - gravite * delta
 	move_and_slide()
 	var avance := Bulle.distance_a_plat(depart, global_position)
 	_parcouru += avance
-	var ici := Vector2(_joueur.global_position.x, _joueur.global_position.z)
-	# Tout ce que le corps a balayé pendant ce pas.
+	# Il ne tue que devant : ce que son avant vient de balayer, dans le couloir.
+	var museau := _avant_du_corps()
+	var vers := Vector2(_joueur.global_position.x - depart.x, _joueur.global_position.z - depart.z)
 	var devant := Vector2(direction.x, direction.z)
-	var proche := Geometry2D.get_closest_point_to_segment(ici,
-		Vector2(depart.x, depart.z) + devant * float(reglages["corps_arriere"]),
-		Vector2(global_position.x, global_position.z) + devant * float(reglages["corps_avant"]))
-	if proche.distance_to(ici) <= rayon_corps + float(charge["marge_contact"]) \
+	var le_long := vers.dot(devant)  # depuis son centre avant ce pas
+	if le_long >= museau - 0.01 and le_long <= museau + avance \
+			and absf(devant.cross(vers)) <= _demi_couloir() \
 			and absf(_joueur.global_position.y - global_position.y) < hauteur_visee:
 		if _tuer_le_joueur():
 			_noter_attaque("charge", true)
 		return
 	# Un mur, un arbre, un rocher : il n'avance presque plus.
-	if _parcouru >= float(charge["distance"]) or avance < allure * delta * 0.4:
+	if _parcouru >= _longueur - 0.05 or avance < allure * delta * 0.4:
 		_finir_charge()
 
 
@@ -802,6 +865,8 @@ func _son(cle: String) -> void:
 
 # Rien à l'écran : type, position du boss, joueur touché ou non.
 func _journal(message: String) -> void:
+	if not is_inside_tree():
+		return
 	var debug := get_node_or_null("/root/Debug")
 	if debug != null and debug.module("log") != null:
 		debug.module("log").info("combat", "Boss %s : %s, en (%.1f, %.1f, %.1f)" % [
@@ -810,7 +875,11 @@ func _journal(message: String) -> void:
 
 
 func _noter_attaque(type: String, touche: bool) -> void:
-	_journal("%s, joueur %s" % [type, "touché" if touche else "manqué"])
+	var ou := ""
+	if touche and _joueur != null and _joueur.is_inside_tree():
+		var p := _joueur.global_position
+		ou = " (joueur en %.1f, %.1f, %.1f)" % [p.x, p.y, p.z]
+	_journal("%s, joueur %s%s" % [type, "touché" if touche else "manqué", ou])
 
 
 # --- Récompense -----------------------------------------------------------------
