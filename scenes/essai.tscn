@@ -11,11 +11,17 @@
 [ext_resource type="PackedScene" path="res://scenes/coffre_personnel.tscn" id="coffre_personnel"]
 [ext_resource type="PackedScene" path="res://scenes/objets_au_sol.tscn" id="objets_au_sol"]
 [ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="essai_outils"]
+[ext_resource type="Script" path="res://scripts/ambiance.gd" id="ambiance"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
 
 [node name="Essais" type="Node3D" parent="."]
+
+[node name="Ambiance" type="Node3D" parent="Essais"]
+script = ExtResource("ambiance")
+environnement = NodePath("../../WorldEnvironment")
+soleil = NodePath("../../Sun")
 
 [node name="IlesVolantes" parent="Essais" instance=ExtResource("essai_iles")]
 
