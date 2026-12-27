@@ -248,6 +248,9 @@
        },
        "duree": {
         "type": "number"
+       },
+       "marge_joueur": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
@@ -271,6 +274,18 @@
         "type": "number"
        },
        "distance": {
+        "type": "number"
+       },
+       "depassement": {
+        "type": "number"
+       },
+       "distance_min": {
+        "type": "number"
+       },
+       "acceleration_s": {
+        "type": "number"
+       },
+       "freinage": {
         "type": "number"
        },
        "marge_contact": {

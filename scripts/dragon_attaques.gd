@@ -272,7 +272,7 @@ func _attaques_permises() -> bool:
 	if not reglages["actives"] or suspendu:
 		return false
 	var vol := get_tree().get_first_node_in_group("vol_plane")
-	return vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()
+	return vol == null or not vol.has_method("attaques_permises") or not vol.attaques_permises()
 
 
 # L'attaque suivante du cycle. Ni au village, ni dans la cour, ni pendant le vol.
@@ -280,7 +280,7 @@ func _tenter() -> void:
 	var vol := get_tree().get_first_node_in_group("vol_plane")
 	if not _attaques_permises() or en_zone_sure(_joueur.global_position) \
 			or _joueur.get_node("StatsVitales").pv_courants <= 0 \
-			or (vol != null and vol.has_method("en_vol_de_combat") and vol.en_vol_de_combat()):
+			or (vol != null and vol.has_method("attaques_permises") and vol.attaques_permises()):
 		attente = 1.0
 		_prevus.clear()
 		return

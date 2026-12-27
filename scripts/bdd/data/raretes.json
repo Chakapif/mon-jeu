@@ -26,5 +26,12 @@
   "chance": 2,
   "multiplicateur": 2.2,
   "couleur": "#c066ff"
+ },
+ {
+  "id": "legendaire",
+  "nom": "Légendaire",
+  "chance": 0,
+  "multiplicateur": 3.0,
+  "couleur": "#ff9a1f"
  }
 ]

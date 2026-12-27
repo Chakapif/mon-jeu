@@ -58,6 +58,8 @@ Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par secon
 
 La classe est « MJ », une classe de test : 100 PV, 1000 de mana (3000 sur la carte d'essai), six capacités. La seule ressource est la mana.
 
+Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles. Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
+
 ### Ennemis
 
 - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
@@ -70,6 +72,8 @@ La classe est « MJ », une classe de test : 100 PV, 1000 de mana (3000 sur la c
 L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scripts/bdd/data/sons.json` : changer un son, c'est changer une ligne. F9 coupe le son ; les réglages vont dans `user://reglages.cfg`.
 
 ### Données et interface
+
+Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
 
 Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur sa case, avec le temps restant par-dessus ; le coût reste affiché.
 
