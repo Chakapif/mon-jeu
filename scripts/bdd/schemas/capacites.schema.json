@@ -72,6 +72,18 @@
     "type": "string",
     "x-reference": "capacites"
    },
+   "cible_obligatoire": {
+    "type": "boolean"
+   },
+   "marge_impact": {
+    "type": "number"
+   },
+   "hauteur_max": {
+    "type": "number"
+   },
+   "duree_blocage": {
+    "type": "number"
+   },
    "son": {
     "type": "string"
    },
@@ -86,6 +98,15 @@
    },
    "charges_requises": {
     "type": "integer"
+   },
+   "incantation_s": {
+    "type": "number"
+   },
+   "annulee_en_bougeant": {
+    "type": "boolean"
+   },
+   "portee_auto": {
+    "type": "number"
    }
   },
   "additionalProperties": false,

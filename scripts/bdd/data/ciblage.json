@@ -4,6 +4,8 @@
 	"distance_tab": 30.0,
 	"distance_tab_tir": 40.0,
 	"delai_ordre_tab": 2.0,
+	"marge_tab": 2.0,
+	"marge_perte": 10.0,
 	"distance_vol_guide": 45.0,
 	"rayon_clic_pixels": 45.0,
 	"duree_message": 1.5,

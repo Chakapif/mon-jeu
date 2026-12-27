@@ -295,6 +295,7 @@ func _tester_capacites() -> void:
 		_combat.lancer(capacite["id"])
 		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])
 		await _attendre(1.2)
+		_combat.interrompre()  # un bouclier encore levé arrêterait la suite
 	personnage.definir_mana(0)
 	_combat._recharges.clear()
 	_entendus()

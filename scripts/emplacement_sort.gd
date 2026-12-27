@@ -23,6 +23,11 @@ signal sort_declenche(emplacement: EmplacementSort)
 ## dans obtenir_sorts(). Dictionnaire vide = emplacement vide.
 var sort_actuel: Dictionary = {}
 
+## Voile de recharge et temps restant. Créés ici : toute case qui porte ce
+## script les a, sans rien ajouter dans la scène.
+var voile: TextureProgressBar
+var etiquette_recharge: Label
+
 @onready var image_icone: TextureRect = $Icone
 @onready var etiquette_numero: Label = $EtiquetteNumero
 @onready var etiquette_nom: Label = $EtiquetteNom
@@ -31,7 +36,47 @@ var sort_actuel: Dictionary = {}
 func _ready() -> void:
 	pressed.connect(declencher)
 	etiquette_numero.text = str(index_emplacement + 1)
+	_creer_voile()
 	_rafraichir_affichage()
+
+func _creer_voile() -> void:
+	# Une case obtenue par duplicate() arrive avec les nœuds de son modèle.
+	for nom in ["Voile", "EtiquetteRecharge"]:
+		var copie := get_node_or_null(nom)
+		if copie != null:
+			remove_child(copie)
+			copie.free()
+
+	var noir := GradientTexture2D.new()
+	noir.gradient = Gradient.new()
+	noir.gradient.colors = PackedColorArray([Color.WHITE, Color.WHITE])
+	noir.gradient.offsets = PackedFloat32Array([0.0, 1.0])
+
+	voile = TextureProgressBar.new()
+	voile.name = "Voile"
+	voile.texture_progress = noir
+	voile.tint_progress = Color(0, 0, 0, 0.7)
+	voile.fill_mode = TextureProgressBar.FILL_COUNTER_CLOCKWISE
+	voile.nine_patch_stretch = true
+	voile.step = 0.0
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(voile)
+	voile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Au-dessus de l'icône, sous les textes.
+	move_child(voile, image_icone.get_index() + 1)
+
+	etiquette_recharge = Label.new()
+	etiquette_recharge.name = "EtiquetteRecharge"
+	etiquette_recharge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiquette_recharge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	etiquette_recharge.add_theme_font_size_override("font_size", 18)
+	etiquette_recharge.add_theme_color_override("font_outline_color", Color.BLACK)
+	etiquette_recharge.add_theme_constant_override("outline_size", 5)
+	add_child(etiquette_recharge)
+	etiquette_recharge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Même zone que l'icône : le coût reste lisible dessous.
+	etiquette_recharge.offset_bottom = image_icone.offset_bottom
+
 
 ## Assigne (ou vide) le sort affiché par cet emplacement.
 ## `donnees` suit le format de obtenir_sorts() : {} pour un emplacement vide,
@@ -55,6 +100,12 @@ func _rafraichir_affichage() -> void:
 	var chemin := String(sort_actuel.get("icone", ""))
 	image_icone.texture = load(chemin) if chemin != "" else null
 	disabled = sort_actuel.is_empty()
+	var restant := float(sort_actuel.get("temps_recharge_restant", 0.0))
+	voile.max_value = maxf(float(sort_actuel.get("temps_recharge", 0.0)), restant)
+	voile.value = restant
+	voile.visible = restant > 0.0
+	# Arrondi au-dessus : jamais « 0s » tant que la case n'est pas prête.
+	etiquette_recharge.text = "%ds" % ceili(restant) if restant > 0.0 else ""
 	if sort_actuel.is_empty():
 		etiquette_nom.visible = true
 		etiquette_nom.text = "Vide"
@@ -64,14 +115,7 @@ func _rafraichir_affichage() -> void:
 	etiquette_nom.text = String(sort_actuel.get("nom", "?"))
 	etiquette_nom.visible = image_icone.texture == null
 	tooltip_text = etiquette_nom.text
-	var recharge_restante := float(sort_actuel.get("temps_recharge_restant", 0.0))
-	# Icône assombrie tant que la case n'est pas prête.
-	image_icone.modulate = Color(1, 1, 1, 0.35) if recharge_restante > 0.0 else Color.WHITE
-	if recharge_restante > 0.0:
-		# Arrondi au-dessus : jamais « 0s » tant que la case n'est pas prête.
-		etiquette_info.text = "%ds" % ceili(recharge_restante)
-	else:
-		etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
+	etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
 
 ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
 ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,

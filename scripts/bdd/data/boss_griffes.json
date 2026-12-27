@@ -1,0 +1,9 @@
+{
+	"_lisez_moi": "Coups de griffe du boss (auto-attaque, part et rythme dans auto_attaque.json). Portée comptée depuis le bord du corps, cône devant lui. « phases » : moments où il griffe ; « phases_etourdi » : en plus, si le joueur est étourdi. « gestes » : animations jouées à tour de rôle (le modèle n'a pas de griffe gauche/droite).",
+	"portee_m": 4.0,
+	"angle_deg": 90,
+	"phases": ["PAUSE", "ESSOUFFLE"],
+	"phases_etourdi": ["RECUL"],
+	"reaction_etourdi_s": 0.5,
+	"gestes": ["attaque"]
+}

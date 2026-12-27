@@ -1,6 +1,9 @@
 [
+	{ "id": "coup_puissant", "cible_obligatoire": true, "marge_impact": 4.0, "hauteur_max": 4.0, "degats": 100, "delai_recharge": 2.0 },
 	{ "id": "dash", "duree": 0.2 },
-	{ "id": "lancer_poignards", "portee": 20.0 },
-	{ "id": "boule_de_feu", "portee": 20.0 },
-	{ "id": "foudre", "portee": 20.0 }
+	{ "id": "lancer_poignards", "portee": 20.0, "portee_auto": 20.0, "degats": 30, "delai_recharge": 1.0 },
+	{ "id": "boule_de_feu", "portee": 40.0, "portee_auto": 20.0, "degats": 50, "rayon_explosion": 5.0, "degats_explosion": 50, "delai_recharge": 3.0,
+	  "incantation_s": 1.5, "delai_impact": 0.0, "duree_action": 0.3, "annulee_en_bougeant": true },
+	{ "id": "foudre", "portee": 40.0, "portee_auto": 20.0, "degats": 150, "delai_recharge": 3.0,
+	  "incantation_s": 2.0, "delai_impact": 0.0, "duree_action": 0.2, "annulee_en_bougeant": true }
 ]
