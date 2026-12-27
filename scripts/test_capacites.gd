@@ -42,7 +42,8 @@ func _lancer() -> void:
 
 
 func _tester_donnees() -> void:
-	var barre: Array = _personnage().sorts.obtenir_barre()
+	# Les cases suivantes (boule de feu, foudre) : test_sorts_joueur.gd.
+	var barre: Array = _personnage().sorts.obtenir_barre().slice(0, IDS.size())
 	_verifier(barre == IDS, "ordre des cases : %s" % [barre])
 	var couts := IDS.map(func(id): return Catalogue.obtenir_capacite(id)["cout_mana"])
 	_verifier(couts == [10, 25, 15, 20], "coûts par case : %s" % [couts])
@@ -225,7 +226,7 @@ func _tester_recharges() -> void:
 		await _charger()
 		var delai: float = Catalogue.obtenir_capacite(IDS[index])["delai_recharge"]
 		await _touche(index)
-		var texte: String = _case(index).etiquette_info.text
+		var texte: String = _case(index).etiquette_recharge.text
 		var autres := IDS.filter(func(id): return _combat.recharge_restante(id) > 0.0)
 		await _attendre(delai - 0.15)
 		var avant := _personnage().obtenir_mana()
@@ -234,11 +235,12 @@ func _tester_recharges() -> void:
 		await _attendre(0.25)
 		var cout: int = Catalogue.obtenir_capacite(IDS[index])["cout_mana"]
 		var texte_pret: String = _case(index).etiquette_info.text
+		var voile_parti: bool = not _case(index).voile.visible
 		var mana := _personnage().obtenir_mana()
 		var a_temps: bool = _combat.lancer(IDS[index])
 		_verifier(texte == "%ds" % ceili(delai) and autres == [IDS[index]]
 			and not trop_tot and apres_refus == avant and texte_pret == "%d mana" % cout
-			and a_temps and _personnage().obtenir_mana() == mana - cout,
+			and voile_parti and a_temps and _personnage().obtenir_mana() == mana - cout,
 			"%s, recharge %.1f s : case « %s » puis « %s », refusé à %.2f s, accepté ensuite (mana %d -> %d)" % [
 			IDS[index], delai, texte, texte_pret, delai - 0.15, mana, _personnage().obtenir_mana()])
 
@@ -265,12 +267,18 @@ func _tester_clic_gauche() -> void:
 	var mana := _personnage().obtenir_mana()
 	var pv: int = _ennemi.personnage.obtenir_pv()
 	await _cliquer()
-	var texte: String = _case(0).etiquette_info.text
+	await _attendre(0.7)
+	_verifier(_personnage().obtenir_mana() == mana and _ennemi.personnage.obtenir_pv() == pv
+		and _combat.recharge_restante("coup_rapide") == 0.0,
+		"clic gauche dans le monde : aucune attaque (mana %d -> %d, PV %d -> %d)" % [
+		mana, _personnage().obtenir_mana(), pv, _ennemi.personnage.obtenir_pv()])
+	await _cliquer(_case(0).get_global_rect().get_center())
+	var texte: String = _case(0).etiquette_recharge.text
 	await _touche(0)
 	await _attendre(0.7)
 	_verifier(_personnage().obtenir_mana() == mana - 10 and _ennemi.personnage.obtenir_pv() == pv - 25
 		and texte == "1s",
-		"clic gauche = coup rapide, recharge partagée avec la case 1 (« %s ») : mana %d -> %d, PV %d -> %d" % [
+		"clic sur la case 1 = coup rapide, recharge partagée avec la touche 1 (« %s ») : mana %d -> %d, PV %d -> %d" % [
 		texte, mana, _personnage().obtenir_mana(), pv, _ennemi.personnage.obtenir_pv()])
 	await _attendre(0.5)
 	mana = _personnage().obtenir_mana()

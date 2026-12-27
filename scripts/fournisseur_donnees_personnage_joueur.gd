@@ -5,22 +5,30 @@ extends FournisseurDonneesPersonnage
 ## Remplace le bouchon (données factices) : les panneaux Profil, Sac et
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
-const LIBELLES_STATUT := {
-	EtatQuete.Statut.NON_COMMENCEE: "non commencée",
-	EtatQuete.Statut.EN_COURS: "en cours",
-	EtatQuete.Statut.TERMINEE: "terminée",
-}
-
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
 
 func _init(joueur: Node) -> void:
 	_joueur = joueur
+	var p: Personnage = joueur.personnage
+	var profil := _signaler_profil
+	p.nom_change.connect(profil.unbind(1))
+	p.niveau_change.connect(profil.unbind(1))
+	p.pv_change.connect(profil.unbind(2))
+	p.mana_change.connect(profil.unbind(2))
+	p.sorts.change.connect(_signaler_sorts)
+
+func _signaler_profil() -> void:
+	profil_change.emit()
+
+func _signaler_sorts() -> void:
+	sorts_change.emit()
 
 func obtenir_identite() -> Dictionary:
 	return {
 		"nom": _joueur.personnage.obtenir_nom(),
 		"niveau": _joueur.personnage.obtenir_niveau(),
+		"reputation": _joueur.quetes.texte_reputation(),
 	}
 
 func obtenir_stats_vitales() -> Dictionary:
@@ -34,10 +42,14 @@ func obtenir_inventaire() -> Array[Dictionary]:
 	var objets: Array[Dictionary] = []
 	var contenu: Dictionary = _joueur.inventaire.vers_dictionnaire()
 	for id_objet in contenu:
-		objets.append({
-			"nom": _nom_objet(id_objet), "quantite": contenu[id_objet],
-			"icone": Catalogue.obtenir_objet(id_objet).get("icone", ""),
-		})
+		var objet := Catalogue.obtenir_objet(id_objet)
+		var pile := maxi(int(objet.get("pile_max", 1)), 1)
+		var restant: int = contenu[id_objet]
+		while restant > 0:  # une entrée par case du sac
+			var case := _apparence(id_objet)
+			case.merge({"quantite": mini(restant, pile), "cle": id_objet, "detail": _detail(objet)})
+			objets.append(case)
+			restant -= pile
 	return objets
 
 func obtenir_equipement() -> Dictionary:
@@ -45,6 +57,25 @@ func obtenir_equipement() -> Dictionary:
 	for emplacement in noms:
 		noms[emplacement] = _nom_objet(noms[emplacement])
 	return noms
+
+## Comme obtenir_equipement(), avec de quoi montrer chaque objet : emplacement
+## -> {nom, icone, couleur, rarete, detail}.
+func obtenir_equipement_detaille() -> Dictionary:
+	var objets: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
+	for emplacement in objets:
+		var objet := _apparence(objets[emplacement])
+		objet["detail"] = "\n".join(_effets(Catalogue.obtenir_objet(objets[emplacement])))
+		objets[emplacement] = objet
+	return objets
+
+# Nom, icône et rareté : la couleur et le nom viennent de raretes.json.
+func _apparence(cle: String) -> Dictionary:
+	var objet := Catalogue.obtenir_objet(cle)
+	var rarete := Catalogue.obtenir_rarete(str(objet.get("rarete", "")))
+	return {
+		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
+		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
+	}
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -61,15 +92,66 @@ func obtenir_sorts() -> Array[Dictionary]:
 			})
 	return emplacements
 
+func _effets(objet: Dictionary) -> Array:
+	var lignes: Array = []
+	if int(objet.get("degats", 0)) > 0:
+		lignes.append("Dégâts +%d" % objet["degats"])
+	if int(objet.get("armure", 0)) > 0:
+		lignes.append("Armure %d" % objet["armure"])
+	return lignes
+
+# La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
+func _detail(objet: Dictionary) -> String:
+	var lignes := _effets(objet)
+	if str(objet.get("emplacement", "")) != "":
+		lignes.append("Clic droit : équiper")
+	elif int(objet.get("rend_pv", 0)) + int(objet.get("rend_mana", 0)) > 0:
+		lignes.append("Clic droit : boire")
+	return "\n".join(lignes)
+
+
+## La bourse, en cuivre.
+func obtenir_bourse() -> int:
+	return _joueur.inventaire.pieces
+
+
 ## Le sac et l'équipement gardent des identifiants. Un identifiant absent du
 ## catalogue est affiché tel quel, pour ne pas faire disparaître l'objet.
 func _nom_objet(id_objet: String) -> String:
 	return Catalogue.obtenir_objet(id_objet).get("nom", id_objet)
 
-## Les quêtes n'ont pas encore de titre : on affiche leur identifiant.
+## Les quêtes acceptées. Chaque entrée : "titre", "etat" ("en cours",
+## "à rendre" ou "terminée") et les lignes à afficher "description", "donneur",
+## "objectif", "recompense", "consigne".
 func obtenir_quetes() -> Array[Dictionary]:
 	var quetes: Array[Dictionary] = []
-	var contenu: Dictionary = _joueur.quetes.vers_dictionnaire()
-	for id_quete in contenu:
-		quetes.append({"titre": id_quete, "etat": LIBELLES_STATUT[int(contenu[id_quete]["statut"])]})
+	for definition in Catalogue.lister_quetes():
+		var situation: String = _joueur.quetes.situation(definition["id"])
+		var rendues: int = _joueur.quetes.nombre_rendues(definition["id"])
+		# Les cycles rendus d'une quête répétable : une seule ligne, avec leur nombre.
+		if definition["repetable"] and rendues > 0:
+			quetes.append({"titre": "%s × %d" % [definition["titre"], rendues], "etat": "terminée"})
+		if situation == "a_donner":
+			continue
+		var donneur: String = Catalogue.obtenir_pnj(definition["donneur"]).get("nom", definition["donneur"])
+		var objectif: Dictionary = definition["objectif"]
+		quetes.append({
+			"titre": definition["titre"],
+			"etat": {"en_cours": "en cours", "a_rendre": "à rendre", "terminee": "terminée"}[situation],
+			"description": definition["description"],
+			"donneur": "Donnée par : %s" % donneur,
+			"objectif": "%s : %d / %d" % [
+				objectif["libelle"], _joueur.quetes.progres(definition["id"]), objectif["quantite"]],
+			"recompense": "Récompense : %s" % _texte_recompense(definition["recompense"]),
+			"consigne": "Retourne voir %s." % donneur if situation == "a_rendre" else "",
+		})
 	return quetes
+
+func _texte_recompense(recompense: Dictionary) -> String:
+	var parties: PackedStringArray = []
+	var niveaux: int = recompense["niveaux"]
+	if niveaux > 0:
+		parties.append("%d niveau%s" % [niveaux, "x" if niveaux > 1 else ""])
+	if recompense["experience"] > 0:
+		parties.append("%d points d'expérience" % recompense["experience"])
+	return ", ".join(parties)

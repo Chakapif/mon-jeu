@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/dragon.gd" id="1_dragon"]
+[ext_resource type="Script" path="res://scripts/dragon_attaques.gd" id="2_attaques"]
+[ext_resource type="Script" path="res://scripts/dragon_combat.gd" id="3_combat"]
+
+[node name="DragonVolant" type="Path3D"]
+script = ExtResource("1_dragon")
+
+[node name="Attaques" type="Node" parent="."]
+script = ExtResource("2_attaques")
+
+[node name="Combat" type="Node" parent="."]
+script = ExtResource("3_combat")

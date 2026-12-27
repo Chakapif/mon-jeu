@@ -1,24 +1,30 @@
 class_name Regeneration
 extends Node
 ## =============================================================================
-## regeneration.gd — Remontée des points de vie et de la mana hors combat
+## regeneration.gd — Remontée des points de vie et de la mana
 ## =============================================================================
-## Règle : après 5 secondes sans attaquer ni subir de dégâts, les points de vie
-## et la mana remontent de 5 par seconde.
+## Règle : après 5 secondes sans attaquer ni subir de dégâts (« hors combat »),
+## les points de vie et la mana remontent. Pendant le combat, seule la mana peut
+## remonter, à son propre rythme. Les vitesses sont dans data/reglages.json :
+##   vie_par_seconde, mana_par_seconde, mana_par_seconde_en_combat : en points ;
+##   mana_barre_pleine_s, mana_barre_pleine_en_combat_s : durée pour remplir une
+##     barre vide, quel que soit le maximum. Au-dessus de 0, elle remplace la
+##     vitesse en points.
 ##
 ## Le composant voit tout seul qu'un combat a lieu quand les points de vie ou
 ## la mana BAISSENT (dégâts subis, capacité payée). Pour une attaque donnée qui
 ## ne coûte rien, le système de combat appelle signaler_combat().
 
 const DELAI_SANS_COMBAT := 5.0  # secondes
-const POINTS_PAR_SECONDE := 5.0
 
 ## Le personnage à soigner. S'il n'est pas fourni avant _ready(), c'est le
 ## joueur : l'autoload "Joueur" s'il existe, sinon un personnage local.
 var personnage: Personnage
 
 var _temps_calme := 0.0
-var _cumul := 0.0  # fraction de point pas encore rendue
+# Fractions de point pas encore rendues.
+var _cumul_pv := 0.0
+var _cumul_mana := 0.0
 var _pv_vus := 0
 var _mana_vue := 0
 
@@ -44,8 +50,12 @@ func _physics_process(delta: float) -> void:
 
 ## Repart pour 5 secondes d'attente.
 func signaler_combat() -> void:
+	# En plein combat, la fraction de mana est gardée : l'effacer à chaque sort
+	# ferait perdre des points.
+	if _temps_calme >= DELAI_SANS_COMBAT:
+		_cumul_mana = 0.0
 	_temps_calme = 0.0
-	_cumul = 0.0
+	_cumul_pv = 0.0
 
 
 ## Fait passer [param duree] secondes (appelé à chaque image physique ; les
@@ -53,22 +63,34 @@ func signaler_combat() -> void:
 func avancer_temps(duree: float) -> void:
 	var avant := _temps_calme
 	_temps_calme += duree
-	# Seule la partie située après le délai compte.
-	var duree_utile := _temps_calme - maxf(avant, DELAI_SANS_COMBAT)
-	if duree_utile <= 0.0 or not personnage.est_vivant():
+	if not personnage.est_vivant():
 		return
+	# Seule la partie située après le délai est hors combat.
+	var hors_combat := maxf(_temps_calme - maxf(avant, DELAI_SANS_COMBAT), 0.0)
 
-	_cumul += duree_utile * POINTS_PAR_SECONDE
+	_cumul_mana += hors_combat * _vitesse_mana("") \
+		+ (duree - hors_combat) * _vitesse_mana("_en_combat")
+	_cumul_pv += hors_combat * Catalogue.reglage("vie_par_seconde")
+
 	# La petite marge évite qu'une erreur d'arrondi (0.9999999) retarde un point.
-	var points := int(_cumul + 0.0001)
-	if points <= 0:
-		return
-	_cumul -= points
+	var pv := int(_cumul_pv + 0.0001)
+	if pv > 0:
+		_cumul_pv -= pv
+		if personnage.obtenir_pv() < personnage.obtenir_pv_max():
+			personnage.modifier_pv(pv)
+	var mana := int(_cumul_mana + 0.0001)
+	if mana > 0:
+		_cumul_mana -= mana
+		if personnage.obtenir_mana() < personnage.obtenir_mana_max():
+			personnage.modifier_mana(mana)
 
-	if personnage.obtenir_pv() < personnage.obtenir_pv_max():
-		personnage.modifier_pv(points)
-	if personnage.obtenir_mana() < personnage.obtenir_mana_max():
-		personnage.modifier_mana(points)
+
+# Points de mana rendus par seconde, [param quand] : "" ou "_en_combat".
+func _vitesse_mana(quand: String) -> float:
+	var secondes := Catalogue.reglage("mana_barre_pleine%s_s" % quand)
+	if secondes > 0.0:
+		return personnage.obtenir_mana_max() / secondes
+	return Catalogue.reglage("mana_par_seconde" + quand)
 
 
 func _sur_pv_change(pv: int, _pv_max: int) -> void:

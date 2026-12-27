@@ -2,22 +2,27 @@ extends CharacterBody3D
 ## =========================================================================
 ## player.gd — Étape 1.4 : saut + animations KayKit
 ## =========================================================================
-## - Déplacement horizontal relatif à la caméra (étape 1.3, inchangé)
+## - Le héros a sa propre direction, le CAP, comme dans WoW (#95). La caméra ne
+##   la change pas, sauf quand le clic droit est maintenu (voir camera_rig.gd).
 ## - Gravité simple + saut avec l'action "sauter", uniquement au sol et sur
 ##   appui (front montant via Input.is_action_just_pressed), pas de double saut
-## - Le corps Player ne tourne JAMAIS ; seul Knight.rotation.y s'oriente,
-##   et UNIQUEMENT sous l'effet de "avancer"/"reculer" (pas chassé exclu,
-##   voir point 6 de _physics_process)
+## - Le corps Player ne tourne JAMAIS ; seul Knight.rotation.y s'oriente. Il
+##   suit le cap, sauf pendant une attaque : il regarde alors l'ennemi visé.
 ## - Animations KayKit chargées depuis les .glb séparés et appliquées au
-##   Skeleton3D de Knight (Idle_A, Walking_A, Running_A, Jump_Full_Short)
+##   Skeleton3D de Knight (Idle_A, Walking_A, Running_A, Jump_Full_Short, et
+##   Walking_Backwards pour reculer)
 ##
 ## Actions de la table d'entrées (project.godot [input], codes physiques,
 ## donc indépendantes de la disposition clavier QWERTZ/QWERTY) :
-##   "avancer" / "reculer"                -> axe avant/arrière (W/S), oriente le chevalier
-##   "pas_gauche" / "pas_droite"          -> pas chassé latéral (Q/E), N'oriente PAS le chevalier
-##   "sauter"                              -> barre espace
-## Le pivot clavier (A/D, "pivoter_gauche"/"pivoter_droite") ne concerne pas
-## ce script : il tourne la caméra, voir camera_rig.gd.
+##   "avancer" / "reculer"          -> W/S, dans le cap ; reculer ne retourne pas le héros
+##   "pas_gauche" / "pas_droite"    -> Q/E, pas de côté
+##   "pivoter_gauche" / "pivoter_droite" -> A/D, tournent le héros (camera_rig.gd),
+##                                     ou pas de côté si le clic droit est maintenu
+##   "sauter"                       -> barre espace
+##   "marcher" (maintenue)          -> Maj : marche au lieu de courir
+##   les deux boutons de la souris  -> avancer
+
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
@@ -35,12 +40,24 @@ const ANIM_IDLE := "kaykit/Idle_A"
 const ANIM_MARCHE := "kaykit/Walking_A"
 const ANIM_COURSE := "kaykit/Running_A"
 const ANIM_SAUT := "kaykit/Jump_Full_Short"
+const ANIM_RECUL := "recul/Walking_Backwards"  # rangée dans les squelettes
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
-const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
+# Running_A est à sa cadence normale à cette vitesse (m/s) ; au-delà elle
+# accélère pour limiter le glissement des pieds, sans dépasser CADENCE_MAX.
+const ALLURE_COURSE := 5.0
+const CADENCE_MAX := 2.0
+
+## Vitesse horizontale (m/s) : "vitesse_joueur" de data/reglages.json, qui peut
+## différer d'une carte à l'autre.
+var vitesse := 0.0
 
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
-@export var vitesse: float = 5.0            # vitesse horizontale (m/s)
+## Vitesse tant que "marcher" est maintenue (m/s). Valeur provisoire (issue #2).
+@export var vitesse_marche: float = 2.5
+@export var part_recul: float = 0.65        # vitesse en reculant (1.0 = comme en avant)
+## Vitesse de l'animation de marche arrière à un recul de 3,25 m/s.
+@export var cadence_recul: float = 2.0
 @export var gravite: float = 18.0           # gravité (m/s²)
 @export var force_saut: float = 7.5         # vitesse verticale initiale du saut
 @export var vitesse_rotation: float = 12.0  # vitesse d'orientation du chevalier
@@ -49,64 +66,87 @@ const SEUIL_COURSE := 3.0  # au-dessus de cette vitesse (m/s) : Running_A
 @export var decalage_orientation: float = 0.0
 
 @onready var knight: Node3D = $Knight
-@onready var camera: Camera3D = $CameraPivot/PitchPivot/SpringArm3D/Camera3D
+@onready var camera_rig: Node3D = $CameraPivot
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 
+## Direction du héros, en radians autour de Y (0 = vers +Z, comme les modèles).
+var cap := 0.0
+## Vrai quand une touche, la souris ou une capacité le déplace.
+var en_deplacement := false
+
+var _recule := false
 var _animation_courante := ""       # évite de relancer la même animation
+var _cadence := 1.0                 # et sa vitesse
 
 func _ready() -> void:
+	vitesse = Catalogue.reglage("vitesse_joueur")
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
 	animation_player.root_node = animation_player.get_path_to(knight)
 	_charger_animations_kaykit()
+	AnimationsKayKit.charger(animation_player, knight, "recul",
+		["Walking_Backwards"], ["Walking_Backwards"])
+	cap = knight.rotation.y - decalage_orientation
+
+## Direction horizontale du cap.
+func devant() -> Vector3:
+	return Vector3(sin(cap), 0.0, cos(cap))
+
+## Direction demandée par les touches et les boutons de la souris, par rapport au
+## cap ; nulle si rien n'est tenu. Sert à la marche et au vol (vol_plane.gd).
+func direction_demandee() -> Vector3:
+	var avance := Input.get_axis("reculer", "avancer")
+	var lateral := Input.get_axis("pas_gauche", "pas_droite")
+	if camera_rig.clic_gauche and camera_rig.clic_droit:
+		avance += 1.0
+	if camera_rig.clic_droit:
+		lateral += Input.get_axis("pivoter_gauche", "pivoter_droite")
+	# Normalisée pour ne pas aller plus vite en diagonale.
+	return (devant() * clampf(avance, -1.0, 1.0)
+		+ devant().cross(Vector3.UP) * clampf(lateral, -1.0, 1.0)).normalized()
+
+## Tourne le héros de [param angle] radians (positif = vers la gauche). Le
+## chevalier tourne d'autant tout de suite, sans traîner derrière la caméra. En
+## vol, c'est vol_plane.gd qui l'oriente.
+func tourner(angle: float) -> void:
+	cap += angle
+	if not _vise_un_ennemi() and not $VolPlane.actif():
+		knight.rotation.y += angle
+
+func _vise_un_ennemi() -> bool:
+	var combat := get_node_or_null("CombatJoueur")
+	return combat != null and combat.vise_un_ennemi()
 
 func _physics_process(delta: float) -> void:
+	# En vol (tremplin), vol_plane.gd fait tout le déplacement.
+	if $VolPlane.actif():
+		en_deplacement = true
+		$VolPlane.avancer(delta)
+		return
 	# --- 1) Saut + gravité ------------------------------------------------
 	# IMPORTANT : si le saut démarre, on ne remet PAS velocity.y à 0 dans la
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
+	# Mort, il ne fait que tomber : ni course ni saut.
+	var a_terre: bool = $RetourAuSpawn.en_cours()
+	var etourdi := a_terre or Etourdissement.est_etourdi(self)
 	if is_on_floor():
-		if Input.is_action_just_pressed("sauter"):
+		if Input.is_action_just_pressed("sauter") and not etourdi:
 			velocity.y = force_saut
 		else:
 			velocity.y = 0.0
 	else:
 		velocity.y -= gravite * delta
 
-	# --- 2) Lecture des actions de déplacement (table d'entrées) ----------
-	# input_avant : axe avant/arrière (W/S) -> oriente le chevalier.
-	# input_lateral : pas chassé (Q/E) -> déplace SANS orienter le chevalier.
-	var input_avant := Input.get_axis("reculer", "avancer")
-	var input_lateral := Input.get_axis("pas_gauche", "pas_droite")
+	# --- 2) Direction de déplacement (clavier et boutons de la souris) ----
+	var direction := Vector3.ZERO if etourdi else direction_demandee()
+	_recule = direction.dot(devant()) < -0.01
 
-	# --- 3) Base horizontale de la caméra en espace GLOBAL ----------------
-	var cam_basis := camera.global_basis
-
-	var forward := -cam_basis.z
-	forward.y = 0.0
-	if forward.length_squared() > 0.0:
-		forward = forward.normalized()
-
-	var right := cam_basis.x
-	right.y = 0.0
-	if right.length_squared() > 0.0:
-		right = right.normalized()
-
-	# --- 4) Direction de déplacement relative à la caméra -----------------
-	# direction_face : composante avant/arrière SEULE, sert uniquement à
-	# orienter le chevalier (point 6). Le pas chassé n'y participe jamais.
-	var direction_face := forward * input_avant
-	if direction_face.length_squared() > 0.0:
-		direction_face = direction_face.normalized()
-
-	# direction : mouvement complet (avant/arrière + latéral), normalisé
-	# pour ne pas aller plus vite en diagonale.
-	var direction := forward * input_avant + right * input_lateral
-	if direction.length_squared() > 0.0:
-		direction = direction.normalized()
-
-	# --- 5) Vitesse horizontale constante ---------------------------------
-	velocity.x = direction.x * vitesse
-	velocity.z = direction.z * vitesse
+	# --- 3) Vitesse horizontale constante, réduite en reculant ------------
+	var allure := vitesse_marche if Input.is_action_pressed("marcher") else vitesse
+	if _recule:
+		allure *= part_recul
+	velocity.x = direction.x * allure
+	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.
 	var imposee := Vector3.ZERO
 	var combat := get_node_or_null("CombatJoueur")
@@ -115,21 +155,21 @@ func _physics_process(delta: float) -> void:
 	if imposee != Vector3.ZERO:
 		velocity.x = imposee.x
 		velocity.z = imposee.z
+	en_deplacement = direction != Vector3.ZERO or imposee != Vector3.ZERO
 
-	# --- 6) Orientation du chevalier (Knight uniquement) ------------------
-	# Pilotée UNIQUEMENT par direction_face : un pas chassé pur (Q ou E
-	# seul) laisse knight.rotation.y strictement inchangé.
-	if direction_face.length_squared() > 0.0 and imposee == Vector3.ZERO:
-		var cible := atan2(direction_face.x, direction_face.z) + decalage_orientation
+	# --- 4) Orientation du chevalier (Knight uniquement) ------------------
+	if not _vise_un_ennemi():
 		knight.rotation.y = lerp_angle(
-			knight.rotation.y, cible, clampf(vitesse_rotation * delta, 0.0, 1.0)
+			knight.rotation.y, cap + decalage_orientation,
+			clampf(vitesse_rotation * delta, 0.0, 1.0)
 		)
 
-	# --- 7) Déplacement avec collisions -----------------------------------
+	# --- 5) Déplacement avec collisions -----------------------------------
 	move_and_slide()
 
-	# --- 8) Machine d'état des animations ---------------------------------
-	if imposee == Vector3.ZERO:
+	# --- 6) Machine d'état des animations ---------------------------------
+	# Étourdi ou mort, c'est un autre script qui anime le chevalier.
+	if imposee == Vector3.ZERO and not etourdi:
 		_mettre_a_jour_animation()
 
 ## Fait rejouer l'animation de l'état courant (après un geste de combat).
@@ -226,9 +266,24 @@ func _mettre_a_jour_animation() -> void:
 		# En l'air (montée, retombée ou tout juste décollé) : animation de saut.
 		anim_voulue = ANIM_SAUT
 	elif vitesse_horizontale > 0.1:
-		# Au sol et en mouvement : course si rapide, sinon marche.
-		anim_voulue = ANIM_COURSE if vitesse_horizontale > SEUIL_COURSE else ANIM_MARCHE
+		# Au sol et en mouvement : course si rapide, sinon marche. Le seuil est à
+		# mi-chemin des deux allures : il suit les réglages.
+		var seuil := (vitesse_marche + vitesse) / 2.0
+		anim_voulue = ANIM_COURSE if vitesse_horizontale > seuil else ANIM_MARCHE
+		if _recule:
+			anim_voulue = ANIM_RECUL
 
-	if anim_voulue != _animation_courante and animation_player.has_animation(anim_voulue):
-		animation_player.play(anim_voulue)
+	# La marche arrière suit l'allure : elle ralentit avec Maj.
+	var cadence := 1.0
+	if anim_voulue == ANIM_RECUL:
+		cadence = minf(cadence_recul * vitesse_horizontale / (ALLURE_COURSE * part_recul),
+			CADENCE_MAX)
+	elif anim_voulue == ANIM_COURSE:
+		cadence = minf(vitesse / ALLURE_COURSE, CADENCE_MAX)
+
+	if (anim_voulue != _animation_courante or not is_equal_approx(cadence, _cadence)) \
+			and animation_player.has_animation(anim_voulue):
+		# Rejouer l'animation en cours change sa vitesse sans la reprendre au début.
+		animation_player.play(anim_voulue, -1.0, cadence)
 		_animation_courante = anim_voulue
+		_cadence = cadence

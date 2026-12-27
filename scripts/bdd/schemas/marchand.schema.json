@@ -1,0 +1,27 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "marchand",
+ "type": "object",
+ "properties": {
+  "taille_stock": {"type": "integer"},
+  "bonus_peu_commun_par_palier": {"type": "number"},
+  "multiplicateur_vente": {"type": "number"},
+  "multiplicateur_rachat": {"type": "number"},
+  "rachats_max": {"type": "integer"},
+  "stock": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {"type": "string"},
+     "poids": {"type": "number"},
+     "quantite": {"type": "array", "items": {"type": "integer"}}
+    },
+    "additionalProperties": false,
+    "required": ["objet", "poids"]
+   }
+  }
+ },
+ "additionalProperties": false,
+ "required": ["taille_stock", "bonus_peu_commun_par_palier", "multiplicateur_vente", "multiplicateur_rachat", "stock"]
+}

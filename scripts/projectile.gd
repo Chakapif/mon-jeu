@@ -7,54 +7,147 @@ extends Node3D
 ## obstacle, blesse celui-ci s'il sait encaisser (ennemi ou joueur), et
 ## disparaît au bout de sa portée. Il file droit : on l'esquive en bougeant.
 
-## Tir du joueur : décor (couche 1) et ennemis (couche 2).
-const MASQUE_JOUEUR := 3
-## Tir d'un ennemi : décor et joueur (couche 1). Il traverse les ennemis.
-const MASQUE_ENNEMI := 1
+const Calques := preload("res://scripts/calques.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+
+## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
+signal arrive(point: Vector3)
+
+## Tir du joueur : décor, arbres et personnages.
+const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
+## Tir d'un ennemi : décor (le joueur y est) et arbres. Il traverse les ennemis.
+const MASQUE_ENNEMI := Calques.OBSTACLES
 
 var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
 var chemin_modele := ""
-var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
+var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
+var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
+# Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
+var rayon_explosion := 0.0
+var degats_explosion := 0
+var groupe_explosion := "ennemis"
+## Tir du joueur : nom écrit au journal avec ce qu'il a touché ("" : rien).
+var sort := ""
+
+# Ennemi suivi jusqu'à le toucher (null : tout droit, esquivable). Les autres
+# personnages sont traversés ; le décor arrête toujours.
+var cible: Node3D
+var distance_guidee := 0.0  # vol maximal en suivant la cible
 
 var parcouru := 0.0
+var _traverses: Array[RID] = []
 
 
 func _ready() -> void:
-	look_at(global_position + direction,
-		Vector3.UP if absf(direction.y) < 0.99 else Vector3.RIGHT)
+	_orienter()
 	if chemin_modele != "":
 		var modele := (load(chemin_modele) as PackedScene).instantiate() as Node3D
 		modele.rotation.x = -PI / 2.0  # lame du modèle vers +Y -> vers l'avant
 		add_child(modele)
-	if chemin_effet != "":
+	# Orienté après son entrée dans la scène : ne pas glisser depuis avant.
+	reset_physics_interpolation()
+	if chemin_effet != "" and ResourceLoader.exists(chemin_effet):
 		add_child((load(chemin_effet) as PackedScene).instantiate())
+	elif rayon_explosion > 0.0:
+		_ajouter_boule()
 
 
 func _physics_process(delta: float) -> void:
-	var pas := minf(vitesse * delta, portee - parcouru)
+	var limite := portee
+	var reste := INF  # distance à la cible suivie
+	if is_instance_valid(cible) and cible.est_vivant():
+		var but := cible.global_position + Explosion.HAUTEUR_CORPS
+		reste = global_position.distance_to(but)
+		if reste > 0.01:
+			direction = (but - global_position) / reste
+			_orienter()
+		limite = maxf(portee, distance_guidee)
+	var pas := clampf(vitesse * delta, 0.0, maxf(limite - parcouru, 0.0))
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
-		global_position, arrivee, masque, [tireur])
+		global_position, arrivee, masque, [tireur] + _traverses)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
-		_blesser(touche.collider)
-		queue_free()
+		if is_instance_valid(cible) and touche.collider != cible \
+				and touche.collider is CharacterBody3D:
+			_traverses.append(touche.collider.get_rid())
+			return
+		# Un peu en retrait de la surface : le mur touché doit abriter ce qui
+		# est derrière lui.
+		_frapper(touche.collider, touche.position + touche.normal * 0.1)
+		return
+	# Déjà contre la cible : le rayon, parti de son intérieur, ne la verrait pas.
+	if reste <= maxf(pas, 0.4):
+		_frapper(cible, global_position)
 		return
 	global_position = arrivee
 	parcouru += pas
-	if parcouru >= portee:
+	if parcouru >= limite:
+		journaliser(get_tree(), sort, cible, [])
 		queue_free()
 
 
-func _blesser(cible: Node) -> void:
-	if cible.has_method("subir_degats"):
-		cible.subir_degats(degats)
-	elif cible.is_in_group("joueur"):
-		var combat := cible.get_node_or_null("CombatJoueur")
-		if combat != null:
-			combat.recevoir_degats(degats)
+func _frapper(touche: Node, point: Vector3) -> void:
+	arrive.emit(point)
+	Explosion.blesser(touche, degats)
+	var touches: Array = []
+	if touche.has_method("subir_degats"):
+		touches.append([touche, degats, 0.0])
+	if rayon_explosion > 0.0:
+		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
+				groupe_explosion, touche, chemin_effet):
+			touches.append([blesse[0], degats_explosion, blesse[1]])
+	journaliser(get_tree(), sort, cible, touches)
+	queue_free()
+
+
+## Une ligne de journal par sort. [param touches] : [nœud, dégâts, distance au
+## point d'impact].
+static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
+	var debug := arbre.root.get_node_or_null("Debug")
+	var journal: Node = debug.module("log") if debug != null else null
+	if nom == "" or journal == null:
+		return
+	var liste := PackedStringArray()
+	for t in touches:
+		liste.append("%s %d à %.1f m" % [t[0].name, t[1], t[2]])
+	journal.info("combat", "sort %s : cible %s ; touchés : %s" % [nom,
+		vise.name if is_instance_valid(vise) else "aucune",
+		", ".join(liste) if not liste.is_empty() else "personne"])
+
+
+func _orienter() -> void:
+	look_at(global_position + direction,
+		Vector3.UP if absf(direction.y) < 0.99 else Vector3.RIGHT)
+
+
+# Sans scène d'effet : une boule orange et sa traînée de particules.
+func _ajouter_boule() -> void:
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.albedo_color = Color(1.0, 0.45, 0.05)
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.22
+	sphere.height = 0.44
+	sphere.material = matiere
+	var coeur := MeshInstance3D.new()
+	coeur.mesh = sphere
+	add_child(coeur)
+	var eclat := BoxMesh.new()
+	eclat.size = Vector3.ONE * 0.12
+	eclat.material = matiere
+	var trainee := CPUParticles3D.new()
+	trainee.mesh = eclat
+	trainee.amount = 24
+	trainee.lifetime = 0.3
+	trainee.local_coords = false
+	trainee.spread = 180.0
+	trainee.initial_velocity_min = 0.3
+	trainee.initial_velocity_max = 0.8
+	trainee.scale_amount_min = 0.3
+	add_child(trainee)
