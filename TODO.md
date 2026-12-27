@@ -40,7 +40,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : un monstre garde chaque île (ogre, yéti, élémentaire, géant) ; le battre ouvre le pont suivant (#211) : environ 10 s par combat, assez clair ?
 
-<!-- todo-meteores -->
+- [ ] Carte d'essai : Cethiel crache 5 météorites : zones rouges de 3 m, 5 s pour s'écarter, mortelles
 
 <!-- todo-214 -->
 

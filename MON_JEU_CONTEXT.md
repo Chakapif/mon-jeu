@@ -57,7 +57,7 @@ Sur la carte d'essai : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par n
 
 Gardiens des îles (système `gardiens_iles`, carte d'essai) : en arrivant sur une île, un monstre sort d'un portail ; une barrière ferme les ponts jusqu'à sa mort. L'île du sommet est libre. Réglages : `gardiens_iles.json`, vies dans `pnjs.json`.
 
-<!-- ctx-meteores -->
+Météorites de Cethiel (système `meteores_boss`, carte d'essai) : une attaque sur quatre, 5 météorites, zones de 3 m annoncées 5 s avant, mortelles. Réglages : `pnjs.json`, `dragon_boss.boss.meteores`.
 
 <!-- ctx-214 -->
 
