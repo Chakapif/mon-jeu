@@ -48,7 +48,10 @@ func _lancer() -> void:
 	_joueur.set_physics_process(false)
 	_joueur.global_position = Vector3(10.0, 1.0, -60.0)
 	_attaques.attente = 100000.0
+	root.get_node("Joueur").personnage.invulnerable = true
 	await _au_sol_et_en_vol()
+	root.get_node("Joueur").personnage.invulnerable = false
+	_attaques_en_vol()
 	await _vie_gardee()
 	await _mort_et_retour()
 	await _paliers()
@@ -61,6 +64,9 @@ func _pas(duree: float) -> void:
 		_dragon._process(PAS)
 		_attaques._physics_process(PAS)
 		_combat._physics_process(PAS)
+		for boule in get_nodes_in_group("boules_dragon"):
+			if not boule.is_queued_for_deletion():
+				boule._physics_process(PAS)
 
 
 func _pv() -> int:
@@ -166,6 +172,62 @@ func _mesurer(quoi: String, vitesse: Vector3) -> void:
 	_verifier(tour_max <= 200.0, "%s : pas de demi-tour net (%.0f°/s)" % [quoi, tour_max])
 	_joueur.global_position = depart
 	_pas(3.0)
+
+
+func _attaques_en_vol() -> void:
+	var personnage = root.get_node("Joueur").personnage
+	for essai in [["au contact, immobile", "morsure", false], ["au contact, pas de côté", "morsure", true],
+			["au loin, immobile", "crachat", false], ["au loin, pas de côté", "crachat", true]]:
+		var fiche: Dictionary = _combat.reglages["vol"]
+		var gardees := [fiche["distance_m"], fiche["distance_min_m"]]
+		if essai[1] == "crachat":
+			fiche["distance_m"] = 16.0
+			fiche["distance_min_m"] = 15.5
+		_joueur.global_position = Vector3(10.0, 25.0, -60.0)
+		_attaques.attente = 100000.0
+		_vol.combat = true
+		_pas(2.2)
+		var lances: Array = []
+		var coups: Array = []
+		var noter := func(genre: String) -> void: lances.append(genre)
+		var toucher := func(genre: String, degats: int) -> void: coups.append([genre, degats])
+		_combat.geste_commence.connect(noter)
+		_combat.coup_porte.connect(toucher)
+		var reste := 0.0
+		var cote := Vector3.ZERO
+		var vus := 0
+		for i in 300:
+			personnage.restaurer_tout()
+			if essai[2] and lances.size() > vus:
+				vus = lances.size()
+				reste = 0.6
+				var face: Vector3 = _dragon.corps().global_basis.z
+				cote = Vector3(face.z, 0.0, -face.x).normalized() * (1.0 if vus % 2 == 0 else -1.0)
+			if reste > 0.0:
+				reste -= PAS
+				_joueur.global_position += cote * 10.0 * PAS
+			_pas(PAS)
+		_pas(1.5)
+		var quoi: String = essai[0]
+		_verifier(lances.size() >= 3 and lances.all(func(g): return g == essai[1]),
+				"%s : %d attaques en 10 s (%s)" % [quoi, lances.size(), essai[1]])
+		if essai[2]:
+			_verifier(coups.is_empty(), "%s : jamais touché (%d)" % [quoi, coups.size()])
+		else:
+			var part := float(fiche["attaques"][essai[1]]["degats_part"])
+			_verifier(coups.size() >= lances.size() - 1 and not coups.is_empty()
+					and coups[0][1] == roundi(personnage.obtenir_pv_max() * part),
+					"%s : %d touchés sur %d, %d PV par coup" % [quoi, coups.size(), lances.size(),
+					0 if coups.is_empty() else coups[0][1]])
+		_combat.geste_commence.disconnect(noter)
+		_combat.coup_porte.disconnect(toucher)
+		_vol.combat = false
+		_pas(3.5)
+		_verifier(get_nodes_in_group("boules_dragon").all(func(b): return b.is_queued_for_deletion()),
+				"%s : plus de boule après le vol" % quoi)
+		fiche["distance_m"] = gardees[0]
+		fiche["distance_min_m"] = gardees[1]
+	personnage.restaurer_tout()
 
 
 func _vie_gardee() -> void:

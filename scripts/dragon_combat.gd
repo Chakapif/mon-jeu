@@ -6,7 +6,9 @@ extends Node
 ## bdd/data/dragon_combat.json.
 ##
 ## Il se frappe pendant le vol de combat du joueur et la descente (il vient alors
-## au contact, face à lui, la tête à portée d'épée) et pendant ses piqués. Sa vie reste entamée d'une fois sur l'autre.
+## au contact, face à lui, la tête à portée d'épée) et pendant ses piqués.
+## Pendant le vol de combat seulement, il mord au contact et crache des boules de
+## feu de loin, jamais les deux à la fois. Sa vie reste entamée d'une fois sur l'autre.
 ## Paliers : au sol, on ne descend pas sa vie sous 2/3 avant le premier vol, ni
 ## sous 1/3 ensuite ; le dernier tiers se fait en vol.
 
@@ -15,9 +17,13 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const Butin := preload("res://scripts/butin.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Projectile := preload("res://scripts/projectile.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
 signal revenu
+## En plein duel : il annonce une « morsure » ou un « crachat ».
+signal geste_commence(genre: String)
+signal coup_porte(genre: String, degats: int)
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_combat.json"
 const MESSAGE_AU_SOL := "Il faut l'attaquer en vol"
@@ -47,6 +53,13 @@ var _temps_duel := 0.0
 var _squelette: Skeleton3D
 var _os_tete := -1
 var _tete_locale := Vector3.ZERO ## la tête, vue du milieu du corps
+var _geste := ""           ## "", "morsure" ou "crachat" : l'annonce en cours
+var _geste_temps := 0.0
+var _attente_geste := 0.0
+var _recul := 0.0          ## de 0 à 1 : tête en arrière
+var _visee = null          ## Vector3 : où partira la boule
+var _boules: Array[Node3D] = []
+var _lueur: Node3D
 var _pose := Transform3D.IDENTITY
 var _sans_coup := 0.0
 var _pv_vus := 0
@@ -76,6 +89,15 @@ func _ready() -> void:
 	add_child(_barre)
 	_creer_la_cible()
 	_trouver_la_tete()
+	# La gueule qui rougeoie avant un crachat.
+	_lueur = _sphere_de_feu(0.9, Color(1.0, 0.25, 0.05, 0.75))
+	var eclat := OmniLight3D.new()
+	eclat.light_color = Color(1.0, 0.35, 0.1)
+	eclat.light_energy = 4.0
+	eclat.omni_range = 9.0
+	_lueur.add_child(eclat)
+	_lueur.visible = false
+	_ancre.add_child(_lueur)
 	set_physics_process(true)
 
 
@@ -129,6 +151,7 @@ func _combattre(delta: float) -> void:
 	# Il vient dès le décollage, avant qu'on puisse le frapper.
 	_affronter(en_vol or vol != null and vol.has_method("en_l_air_pour_combattre")
 			and vol.en_l_air_pour_combattre(), delta)
+	_attaquer(delta)
 	_suivre_le_corps()
 	var pv: int = cible.personnage.obtenir_pv()
 	if pv < _pv_vus:
@@ -246,6 +269,10 @@ func _voler_vers(arrivee: Transform3D, delta: float, fiche: Dictionary) -> void:
 
 
 func _tenir_face_au_joueur(but: Vector3, delta: float, fiche: Dictionary) -> void:
+	if _geste != "" or _recul > 0.0:
+		_allure = Vector3.ZERO
+		_reculer_la_tete()
+		return
 	var a_plat := Vector3(but.x - _tete.x, 0.0, but.z - _tete.z)
 	_allure = _allure.move_toward((a_plat * 6.0).limit_length(fiche["vitesse_m_s"]), 40.0 * delta)
 	_tete += _allure * delta
@@ -256,6 +283,135 @@ func _tenir_face_au_joueur(but: Vector3, delta: float, fiche: Dictionary) -> voi
 	_orienter(atan2(vers.x, vers.z), deg_to_rad(-float(fiche["cabre_deg"])), -lateral * 0.06,
 			delta, fiche)
 	_pose.origin = _tete - _pose.basis * _tete_locale
+
+
+# Tête en arrière et museau levé, selon « _recul ».
+func _reculer_la_tete() -> void:
+	var fiche: Dictionary = reglages["vol"]
+	_pose.basis = Basis(Vector3.UP, _cap) \
+			* Basis(Vector3.RIGHT, deg_to_rad(-float(fiche["cabre_deg"]) - 20.0 * _recul))
+	var face := Vector3(sin(_cap), 0.0, cos(_cap))
+	_pose.origin = _tete - _pose.basis * _tete_locale \
+			- face * float(fiche["attaques"]["morsure"]["recul_m"]) * _recul
+
+
+# --- Attaques en vol ------------------------------------------------------------
+
+func _attaquer(delta: float) -> void:
+	var fiches: Dictionary = reglages["vol"]["attaques"]
+	var vol := _vol()
+	if _geste == "":
+		_recul = maxf(_recul - delta / 0.3, 0.0)
+	# Ni pendant la montée, ni pendant la descente, ni au sol.
+	if not (_duel and _transit >= 1.0 and vol != null and vol.has_method("en_vol_de_combat")
+			and vol.en_vol_de_combat()):
+		_arreter_les_attaques()
+		_attente_geste = float(fiches["premiere_s"])
+		return
+	_suivre_les_boules(fiches["crachat"])
+	var face := Vector3(sin(_cap), 0.0, cos(_cap))
+	if _geste == "":
+		_attente_geste -= delta
+		if _attente_geste > 0.0:
+			return
+		var distance := _joueur.global_position.distance_to(_tete)
+		if distance > float(fiches["crachat"]["au_dela_m"]):
+			_geste = "crachat"
+		elif distance <= float(fiches["morsure"]["portee_m"]):
+			_geste = "morsure"
+		else:
+			return
+		_geste_temps = 0.0
+		_visee = null
+		geste_commence.emit(_geste)
+	var fiche: Dictionary = fiches[_geste]
+	_geste_temps += delta
+	var annonce := float(fiche["annonce_s"])
+	_recul = minf(_geste_temps / annonce, 1.0)
+	if _geste == "crachat":
+		if _visee == null and _geste_temps >= annonce - float(fiche["visee_avant_tir_s"]):
+			_visee = _joueur.global_position + Vector3.UP
+		_lueur.global_position = _tete
+		_lueur.visible = true
+	if _geste_temps < annonce:
+		return
+	if _geste == "morsure":
+		_mordre(face, fiche)
+	else:
+		_cracher(face, fiche)
+	_attente_geste = float(fiche["intervalle_s"]) - annonce
+	_geste = ""
+	_lueur.visible = false
+
+
+# Devant lui seulement : reculer ou passer sur le côté suffit.
+func _mordre(face: Vector3, fiche: Dictionary) -> void:
+	var vers := _joueur.global_position + Vector3.UP - _tete
+	var plat := Vector3(vers.x, 0.0, vers.z)
+	if plat.length() <= float(fiche["portee_m"]) and absf(vers.y) <= float(fiche["hauteur_m"]) \
+			and rad_to_deg(face.angle_to(plat)) <= float(fiche["angle_deg"]):
+		_blesser("morsure", float(fiche["degats_part"]))
+
+
+# La boule file droit : projectile.gd la porte, la zone qui blesse est la sphère
+# qu'on voit.
+func _cracher(face: Vector3, fiche: Dictionary) -> void:
+	var depart := _tete + face * 0.5
+	var boule := Projectile.new()
+	boule.direction = (Vector3(_visee) - depart).normalized()
+	boule.vitesse = fiche["vitesse_m_s"]
+	boule.portee = fiche["portee_m"]
+	boule.masque = 0
+	boule.position = depart
+	boule.add_to_group("boules_dragon")
+	boule.add_child(_sphere_de_feu(float(fiche["rayon_m"]), Color(1.0, 0.45, 0.05, 0.8)))
+	boule.add_child(_sphere_de_feu(float(fiche["rayon_m"]) * 0.55, Color(1.0, 0.85, 0.3)))
+	_joueur.get_parent().add_child(boule)
+	_boules.append(boule)
+	_attaques._jouer_son("dragon_impact", depart)
+
+
+func _suivre_les_boules(fiche: Dictionary) -> void:
+	for i in range(_boules.size() - 1, -1, -1):
+		if not is_instance_valid(_boules[i]) or _boules[i].is_queued_for_deletion():
+			_boules.remove_at(i)
+		# 0,4 : le corps du joueur touche le bord de la boule.
+		elif _boules[i].global_position.distance_to(_joueur.global_position + Vector3.UP) \
+				<= float(fiche["rayon_m"]) + 0.4:
+			_boules[i].queue_free()
+			_boules.remove_at(i)
+			_blesser("crachat", float(fiche["degats_part"]))
+
+
+func _blesser(genre: String, part: float) -> void:
+	var degats := roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * part)
+	_joueur.get_node("CombatJoueur").recevoir_degats(degats)
+	coup_porte.emit(genre, degats)
+
+
+func _arreter_les_attaques() -> void:
+	_geste = ""
+	if _lueur != null:
+		_lueur.visible = false
+	for boule in _boules:
+		if is_instance_valid(boule):
+			boule.queue_free()
+	_boules.clear()
+
+
+func _sphere_de_feu(rayon: float, couleur: Color) -> MeshInstance3D:
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.albedo_color = couleur
+	if couleur.a < 1.0:
+		matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var forme := SphereMesh.new()
+	forme.radius = rayon
+	forme.height = rayon * 2.0
+	forme.material = matiere
+	var boule := MeshInstance3D.new()
+	boule.mesh = forme
+	return boule
 
 
 # Tourne la tête vers [param cap] sans dépasser « virage_deg_s », en s'inclinant.
@@ -319,6 +475,8 @@ func _mourir() -> void:
 	_temps = 0.0
 	_poids = 0.0
 	_duel = false
+	_recul = 0.0
+	_arreter_les_attaques()
 	_barre.visible = false
 	_attaques.arreter()   # tout le feu s'éteint
 	_attaques._journal("mort du dragon volant en %s" % _attaques._lieu(_dragon.corps().global_position))
