@@ -18,9 +18,12 @@ extends Node
 ##     toujours gardée.
 ##
 ## Le fichier sépare deux choses :
-##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
-##   "compte" : ce qui restera d'une partie à l'autre. Vide pour l'instant,
-##              recopié tel quel à chaque écriture.
+##   "partie" : la partie en cours (position, personnage, sac, quêtes), absente
+##              juste après une partie perdue ;
+##   "compte" : ce qui reste d'une partie à l'autre : le coffre personnel. Le
+##              reste est recopié tel quel à chaque écriture.
+## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
+## jamais enregistré deux fois, ni perdu.
 ##
 ## Enregistré en autoload sous le nom "Sauvegarde" (voir project.godot).
 ##
@@ -104,7 +107,10 @@ var copier := func(de: String, vers: String) -> int: return DirAccess.copy_absol
 ## Copie de la partie d'une carte "abri" pendant qu'on y essaie de tout perdre.
 const SUFFIXE_ABRI := ".abri"
 
-## Ce qui reste entre deux parties. Rien ne l'utilise encore.
+## Le coffre personnel (scenes/coffre_personnel.tscn) : gardé d'une partie à
+## l'autre, même quand la mort efface tout le reste.
+var coffre := Inventaire.new("coffre_personnel_cases")
+## Ce qui reste d'autre entre deux parties. Rien ne l'utilise encore.
 var compte: Dictionary = {}
 
 var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
@@ -211,7 +217,16 @@ func perdre_la_partie() -> bool:
 		push_warning("sauvegarde.gd : partie non mise à l'abri, rien n'est effacé")
 		return false
 	if actif:
-		for fichier in [chemin, chemin + SUFFIXE_SECOURS, chemin + ".tmp"]:
+		var fichiers := [chemin, chemin + SUFFIXE_SECOURS, chemin + ".tmp"]
+		var reste := _compte_a_ecrire()
+		if not reste.is_empty():
+			# Un fichier sans "partie" remplace l'ancien d'un coup : même coupé ici,
+			# le jeu retrouve soit l'ancienne partie, soit le coffre seul.
+			if not _ecrire({"version": VERSION_SAUVEGARDE, "compte": reste}):
+				push_warning("sauvegarde.gd : coffre non écrit, rien n'est effacé")
+				return false
+			fichiers.erase(chemin)
+		for fichier in fichiers:
 			if FileAccess.file_exists(fichier) and not _partie_reelle_interdite():
 				DirAccess.remove_absolute(fichier)
 		actif = false
@@ -336,7 +351,7 @@ func fermer_carte() -> void:
 	_position_relue = null
 	_corps = null
 	_minuterie.stop()
-	compte = {}
+	_lire_compte({})
 	get_node("/root/Joueur").reinitialiser()
 
 
@@ -345,7 +360,7 @@ func fermer_carte() -> void:
 func demarrer() -> void:
 	actif = true
 	_position_relue = null
-	compte = {}
+	_lire_compte({})
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
 	if resultat["reussite"]:
@@ -474,23 +489,42 @@ func _sauvegarder_apres_retour() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
-## Écrit la sauvegarde. Écrit d'abord dans un fichier temporaire, puis le
-## renomme en fichier final : si le jeu s'arrête pendant l'écriture,
-## l'ancienne sauvegarde reste intacte (jamais de fichier à moitié écrit).
+## Écrit la partie et le compte.
 func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
+	var partie := {
+		"position": {"x": position.x, "y": position.y, "z": position.z},
+		"joueur": joueur.vers_dictionnaire(),
+	}
+	if joueur.inventaire.se_range():
+		partie["places_sac"] = joueur.inventaire.cases()
+	return _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie})
+
+
+func _compte_a_ecrire() -> Dictionary:
+	var tout := compte.duplicate()
+	var cases := coffre.cases()
+	if not cases.is_empty():
+		tout["coffre"] = cases
+	return tout
+
+
+# Renvoie false s'il est abîmé (ce qui reste lisible est gardé).
+func _lire_compte(lu) -> bool:
+	compte = lu.duplicate() if lu is Dictionary else {}
+	var cases = compte.get("coffre", [])
+	compte.erase("coffre")
+	return coffre.charger_cases(cases if cases is Array else []) \
+		and lu is Dictionary and cases is Array
+
+
+## Écrit d'abord dans un fichier temporaire, puis le renomme en fichier final :
+## si le jeu s'arrête pendant l'écriture, l'ancienne sauvegarde reste intacte
+## (jamais de fichier à moitié écrit).
+func _ecrire(donnees: Dictionary) -> bool:
 	# Garde-fou : ni test ni vérification n'écrit dans la partie du joueur.
 	if _partie_reelle_interdite():
 		push_warning("sauvegarde.gd : --headless, la partie du joueur n'est pas écrite")
 		return false
-	var donnees := {
-		"version": VERSION_SAUVEGARDE,
-		"compte": compte,
-		"partie": {
-			"position": {"x": position.x, "y": position.y, "z": position.z},
-			"joueur": joueur.vers_dictionnaire(),
-		},
-	}
-
 	var debut := Time.get_ticks_msec()
 	var chemin_temporaire := chemin + ".tmp"
 	var fichier := FileAccess.open(chemin_temporaire, FileAccess.WRITE)
@@ -532,7 +566,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 ##   - "existe"   : un fichier de sauvegarde a été trouvé sur le disque
 ##   - "reussite" : la lecture a réussi et joueur a été mis à jour
 ##   - "raison"   : "" si reussite, sinon une courte explication (ex.
-##     "aucune_sauvegarde", "json_invalide", "version_incompatible"...)
+##     "aucune_sauvegarde", "aucune_partie" (perdue, seul le compte reste),
+##     "json_invalide", "version_incompatible"...)
 ##   - "position" : Vector3 du joueur (Vector3.ZERO si pas de réussite,
 ##     Vector3.INF si elle est abîmée)
 ##   - "mort"     : la partie avait été enregistrée à 0 PV
@@ -571,13 +606,20 @@ func charger(joueur: Joueur) -> Dictionary:
 	if version < VERSION_MINIMALE or version > VERSION_SAUVEGARDE:
 		return _refuser(resultat, "version_incompatible")
 
+	# Avant la partie : le coffre se relit même si elle est perdue ou abîmée.
+	var abimes: Array = []
+	if not _lire_compte(donnees.get("compte", {})):
+		abimes.append("compte")
+	if version >= 5 and donnees.has("compte") and not donnees.has("partie"):
+		resultat["existe"] = false
+		resultat["raison"] = "aucune_partie"
+		_garder_une_copie(abimes)
+		return resultat
+
 	var partie = donnees.get("partie") if version >= 5 else donnees
 	if typeof(partie) != TYPE_DICTIONARY or typeof(partie.get("joueur")) != TYPE_DICTIONARY:
 		return _refuser(resultat, "structure_invalide")
 
-	compte = donnees["compte"] if typeof(donnees.get("compte")) == TYPE_DICTIONARY else {}
-
-	var abimes: Array = []
 	var position_brute = partie.get("position", {})
 	if typeof(position_brute) != TYPE_DICTIONARY:
 		position_brute = {"x": null}
@@ -595,11 +637,9 @@ func charger(joueur: Joueur) -> Dictionary:
 	var lu: Dictionary = _filtrer(partie["joueur"], FORME_JOUEUR, "joueur", abimes)
 	joueur.charger_dictionnaire(_convertir(lu, version))
 	_retirer_objets_inconnus(joueur)
-
-	if not abimes.is_empty():
-		var copie := _nom_de_cote()
-		DirAccess.copy_absolute(chemin, copie)
-		push_warning("sauvegarde.gd : valeurs abîmées ignorées (%s). Fichier d'origine copié dans %s." % [", ".join(abimes), copie])
+	if typeof(partie.get("places_sac")) == TYPE_ARRAY:  # absent d'une ancienne sauvegarde
+		joueur.inventaire.ranger_comme(partie["places_sac"])
+	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
 		joueur.personnage.restaurer_tout()
@@ -607,6 +647,15 @@ func charger(joueur: Joueur) -> Dictionary:
 
 	resultat["reussite"] = true
 	return resultat
+
+
+# Des valeurs abîmées ont été ignorées : le fichier d'origine est gardé.
+func _garder_une_copie(abimes: Array) -> void:
+	if abimes.is_empty():
+		return
+	var copie := _nom_de_cote()
+	DirAccess.copy_absolute(chemin, copie)
+	push_warning("sauvegarde.gd : valeurs abîmées ignorées (%s). Fichier d'origine copié dans %s." % [", ".join(abimes), copie])
 
 
 ## Met le fichier refusé de côté, pour que la prochaine écriture ne l'écrase pas.
