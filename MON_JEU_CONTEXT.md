@@ -59,7 +59,7 @@ Gardiens des îles (système `gardiens_iles`, carte d'essai) : en arrivant sur u
 
 Météorites de Cethiel (système `meteores_boss`, carte d'essai) : une attaque sur quatre, 5 météorites, zones de 3 m annoncées 5 s avant, mortelles. Réglages : `pnjs.json`, `dragon_boss.boss.meteores`.
 
-<!-- ctx-214 -->
+À la mort, sur la carte d'essai, tout l'équipement est perdu (`equipement_perdu_a_la_mort`) ; l'or, les consommables, les quêtes et la liste de rachat restent.
 
 <!-- ctx-souffle -->
 

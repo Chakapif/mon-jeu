@@ -42,7 +42,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : Cethiel crache 5 météorites : zones rouges de 3 m, 5 s pour s'écarter, mortelles
 
-<!-- todo-214 -->
+- [ ] Carte d'essai : la mort coûte aussi tout l'équipement, porté et dans le sac ; or, potions et quêtes sont gardés
 
 <!-- todo-souffle -->
 
