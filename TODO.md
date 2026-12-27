@@ -45,6 +45,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : vent en vol : à écouter
+- [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
 - [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
 
 ## Carte de jeu (Chakapif)

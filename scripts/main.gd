@@ -14,6 +14,7 @@ const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
+const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -37,6 +38,10 @@ func _ready() -> void:
 		$Hud.bloquer_sorts(false))
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_profil)
+	if Catalogue.systeme_actif("suivi_quetes"):
+		var suivi := SuiviQuetes.new()
+		add_child(suivi)
+		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("coffres"):

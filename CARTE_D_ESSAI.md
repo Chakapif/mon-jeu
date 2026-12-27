@@ -37,6 +37,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Squelettes et joueur perché | en préparation |
+| Suivi des objectifs de quête | jouable |
 | Terminal de test | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
@@ -510,6 +511,16 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Hauteur à partir de laquelle il renonce (m, 0 = jamais) | 0 | 5 | `scripts/bdd/data/reglages.json` |
+
+## Suivi des objectifs de quête
+
+**État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
+
+À gauche, sous la vie et la mana : le nom de chaque quête en cours et son compte, par exemple « Squelettes tués 4/10 ». La ligne s'éclaire quand le compte avance ; objectif atteint, elle passe au vert et dit quoi faire.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre des squelettes et regarder à gauche de l'écran.
+- **Pour le mettre dans le jeu** : Mettre "suivi_quetes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Terminal de test
 

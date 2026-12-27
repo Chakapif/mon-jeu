@@ -61,6 +61,27 @@ func progres(id_quete: String) -> int:
 	return 0 if quete == null else quete.etape_actuelle
 
 
+## Ce que le joueur a à faire en ce moment, pour suivi_quetes.gd (la forme y est
+## décrite) : les quêtes acceptées et pas encore rendues.
+func suivis() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = []
+	for id_quete: String in _quetes:
+		var definition := Catalogue.obtenir_quete(id_quete)
+		var ou_en_est := situation(id_quete)
+		if definition.is_empty() or not ou_en_est in ["en_cours", "a_rendre"]:
+			continue
+		var suite := ""
+		if ou_en_est == "a_rendre":
+			var donneur := Catalogue.obtenir_pnj(definition["donneur"])
+			suite = ("%s arrive : parle-lui" if not donneur["rejoint"].is_empty() else "Va voir %s") % donneur["nom"]
+		var objectif: Dictionary = definition["objectif"]
+		liste.append({
+			"id": id_quete, "titre": definition["titre"], "suite": suite,
+			"objectifs": [{"texte": objectif["libelle"], "fait": progres(id_quete), "total": objectif["quantite"]}],
+		})
+	return liste
+
+
 ## Combien de fois [param id_quete] a été rendue.
 func nombre_rendues(id_quete: String) -> int:
 	var quete := obtenir_quete(id_quete)
