@@ -70,7 +70,7 @@ func _lancer() -> void:
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	# L'évènement cache les îles et a sa mise en scène : on les montre sans lui.
 	var evenement := current_scene.get_node("EvenementManche")
-	for enfant in evenement.find_children("*", "Node3D", true, false):
+	for enfant in evenement.find_children("*", "Node", true, false):
 		if enfant.has_method("poser"):
 			enfant.poser()  # les îles attendaient sous terre
 	evenement.free()
