@@ -37,6 +37,8 @@ const Explosion := preload("res://scripts/explosion.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
+const RAYON_JOUEUR := 0.4   # jusqu'où le joueur est tenu hors du corps
+const VITESSE_ECART := 14.0  # m/s : plus vite que le joueur ne marche
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 ## Plus haut que ça au-dessus du terrain, il n'est pas à sa place.
 const HAUTEUR_MAX_SOL := 1.5
@@ -175,6 +177,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if _joueur == null or not is_instance_valid(_joueur):
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
+		if _joueur is PhysicsBody3D:
+			# Pas de choc entre eux : son corps rond écrasait le joueur par le
+			# dessus. Il est écarté à plat (_ecarter_joueur).
+			add_collision_exception_with(_joueur)
+			(_joueur as PhysicsBody3D).add_collision_exception_with(self)
 	var distance := INF
 	if _joueur != null:
 		distance = Bulle.distance_a_plat(global_position, _joueur.global_position)
@@ -190,6 +197,7 @@ func _physics_process(delta: float) -> void:
 		return  # la mort qu'il vient de donner a remis la partie à zéro
 	if phase != Phase.DEGAGE:
 		_rester_au_sol(avant_le_pas)
+	_ecarter_joueur(delta)
 
 
 # Il ne monte jamais sur les îles ni sur leur escalier : un pas qui l'élève trop
@@ -261,6 +269,36 @@ func _se_degager(delta: float) -> void:
 	global_position += vers.normalized() * pas
 	global_position.y = move_toward(global_position.y, _terrain_sous(
 		Vector3(global_position.x, _refuge.y + 2.0, global_position.z)), vitesse * 2.0 * delta)
+
+
+# Le joueur dans l'emprise du corps en est sorti à plat : par le flanc le plus
+# proche, ou par un autre côté si un mur le retient. Rien ne le retient jamais.
+func _ecarter_joueur(delta: float) -> void:
+	var joueur := _joueur as CharacterBody3D
+	if joueur == null or collision.disabled:
+		return
+	var haut := joueur.global_position.y - global_position.y
+	if haut < -2.0 or haut > rayon_corps * 2.0 + 0.2:
+		return
+	var manque := RAYON_JOUEUR - distance_bord(joueur.global_position)
+	if manque <= 0.0:
+		return
+	var devant := Vector3(avant().x, 0.0, avant().z).normalized()
+	var cote := devant.cross(Vector3.UP)
+	var ecart := joueur.global_position - global_position
+	ecart.y = 0.0
+	var le_long := clampf(ecart.dot(devant),
+		float(reglages["corps_arriere"]), float(reglages["corps_avant"]))
+	var dehors := ecart - devant * le_long
+	dehors = dehors.normalized() if dehors.length() > 0.05 else cote
+	var pas := minf(manque, VITESSE_ECART * delta)
+	for direction: Vector3 in [dehors, -dehors, devant, -devant]:
+		var depart := joueur.global_position
+		var choc := joueur.move_and_collide(direction * pas)
+		if choc != null:
+			joueur.move_and_collide(choc.get_remainder().slide(choc.get_normal()))
+		if joueur.global_position.distance_to(depart) > pas * 0.5:
+			return
 
 
 # --- Calme : le tour du lac ---------------------------------------------------
@@ -463,9 +501,6 @@ func relever(part_de_vie: float, vitesse_relative := 1.0) -> bool:
 		_barre.enerver()
 	set_physics_process(true)
 	collision.set_deferred("disabled", false)
-	# Le joueur a pu marcher sur le corps : pas de choc tant qu'il se relève.
-	if _joueur is PhysicsBody3D:
-		add_collision_exception_with(_joueur)
 	var duree: float = reglages["duree_relever"]
 	_entrer(Phase.RELEVE, duree)
 	_se_relever(duree)
@@ -493,8 +528,6 @@ func _annuler_attaque() -> void:
 	if _zone != null and is_instance_valid(_zone):
 		_zone.queue_free()
 	_zone = null
-	if _joueur is PhysicsBody3D:
-		remove_collision_exception_with(_joueur)
 
 
 # --- Combat ---------------------------------------------------------------------
@@ -667,9 +700,6 @@ func _charger() -> void:
 	_annuler_attaque()
 	_entrer(Phase.CHARGE, 0.0)
 	_parcouru = 0.0
-	# Le joueur ne l'arrête pas : le contact le tue.
-	if _joueur is PhysicsBody3D:
-		add_collision_exception_with(_joueur)
 	_geste("charge")
 	_son("charge")
 
