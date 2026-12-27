@@ -9,8 +9,8 @@ extends SceneTree
 ##   --pas=10            écart entre deux buts, en mètres
 ##   --zone=x1,z1,x2,z2  une partie de la carte seulement
 ##   --sans=systeme      éteint un système (pour comparer)
-##   --rapport=fichier   les mêmes lignes que le fichier de partie, à lire avec
-##                       python3 outils/lire_partie.py blocages fichier
+##   --rapport=balayage.log  les mêmes lignes que le fichier de partie, à lire
+##                       avec python3 outils/lire_partie.py blocages balayage.log
 ## Toute la carte prend plusieurs minutes : ce n'est pas un test de verifier.sh.
 
 const Calques := preload("res://scripts/calques.gd")
@@ -180,7 +180,7 @@ func _rendre_compte(fichier: String, secondes: float) -> void:
 	var rates: Array[Dictionary] = []
 	var demi_tours := 0
 	var retard := 0.0
-	var lignes := PackedStringArray()
+	var lignes := PackedStringArray(["[PARTIE] [00:00.000] [INFO] [carte] ouverte : essai, balayage"])
 	for course in _finis:
 		var suivi: Suivi = course["suivi"]
 		blocages.append_array(suivi.blocages)
