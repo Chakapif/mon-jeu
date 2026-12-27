@@ -418,7 +418,7 @@ func _sauvegarder_partie() -> bool:
 		# En pleine scène de mort, rien à écrire : ce sera au noir.
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
-			return
+			return false
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
 		var vol := _corps.get_node_or_null("VolPlane")
