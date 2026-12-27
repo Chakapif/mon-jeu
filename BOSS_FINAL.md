@@ -82,16 +82,23 @@ Elles valent pour les six combats. Il y en a peu, exprès : trop de variété re
 - **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout.
 
 ### L'examen des 80 %
-L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait équipé d'une arme épique**.
+L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, toujours à son niveau.
 
 - Réussi : le combat avance.
 - Raté : la phase recommence. **Les dégâts déjà faits restent acquis**, on perd seulement du temps.
-- La référence est la même pour tous, donc l'équipement compte vraiment.
+- La référence est la même pour tous, donc l'équipement compte vraiment. Elle fixe aussi la vie de l'adversaire : mieux équipé, le combat est plus court.
 - Le trajet et les esquives comptent aussi : bien se placer avant l'ouverture fait partie de l'examen.
 - Le Griffon, premier miniboss, n'a pas d'examen : on le bat à son rythme, dans les 3 minutes.
 - 💡 On voit où on en est sans chiffre : sa peau se fissure et s'éclaire à l'approche des 80 %.
 
-💡 D'après le calcul fait avec la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)), voici la part de la perfection qu'il faut atteindre selon son arme : légendaire 69 %, épique 80 %, rare 90 %, peu commune 98 %. Avec une arme commune il en faudrait 104 %, donc au moins deux ouvertures. C'est à mesurer en jeu.
+💡 D'après le calcul fait avec la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)), voici la part de la perfection qu'il faut atteindre selon son arme :
+
+| Son arme | commune | peu commune | rare | épique | légendaire |
+|---|---|---|---|---|---|
+| Contre un miniboss | 92 % | 87 % | **80 %** | 71 % | 61 % |
+| Contre le Sorcier | 104 % | 98 % | 90 % | **80 %** | 69 % |
+
+Avec une arme commune contre le Sorcier, il faut donc au moins deux ouvertures. C'est à mesurer en jeu.
 
 ## Les esprits et les punitions
 
@@ -333,7 +340,7 @@ Les réponses et les choix faits en route se notent dans l'issue [#297](https://
 1. Un combat d'environ 23 minutes a-t-il sa place dans ta vision du jeu ([#68](https://github.com/Chakapif/mon-jeu/issues/68)) ? Sur la carte de jeu, ou seulement sur la carte d'essai ?
 2. Mourir après 20 minutes de combat et tout perdre, sauf le coffre : on garde ?
 3. 3 minutes par passage, un élément détruit et 20 % rendus au Sorcier : trop dur, trop doux ?
-4. L'examen des 80 % avec une arme épique : trop exigeant ?
+4. L'examen des 80 %, avec un équipement rare contre les minibosses et épique contre le Sorcier : trop exigeant ?
 5. Avec moins de vie que le prix de la punition, l'esprit ne sauve pas : on meurt. On garde ? 💡 L'esprit prévient avant.
 6. Le bonus de l'eau : de la vie rendue en frappant, ou de meilleurs soins ?
 7. Comment s'appelle le Sorcier ? Et l'histoire des gardiens et des esprits te convient-elle ?
