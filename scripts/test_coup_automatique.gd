@@ -26,14 +26,14 @@ func _lancer() -> void:
 	_verifier(not _combat.has_node("CoupAutomatique"), "carte de jeu : pas d'arme qui frappe seule")
 	await _charger(ESSAI)
 	var auto: Node = _combat.get_node("CoupAutomatique")
-	var bonus: int = _combat.bonus_degats
+	var coup := _coup("auto_attaque_degats")
 
 	print("-- 20 s --")
 	await _face(1.8)
 	var pv := _pv()
 	var mana: int = _combat.stats.mana_courante
 	await _images(1200)
-	_verifier(_coups >= 20 and _coups <= 21 and pv - _pv() == _coups * (50 + bonus)
+	_verifier(_coups >= 20 and _coups <= 21 and pv - _pv() == _coups * coup
 		and _combat.stats.mana_courante >= mana,
 		"à portée : %d coups, %d dégâts, sans mana" % [_coups, pv - _pv()])
 	_verifier(await _compter(600, 8.0) == 0, "hors de portée : rien")
@@ -88,13 +88,13 @@ func _lancer() -> void:
 	var arme_avant: String = joueur.personnage.equipement.obtenir("arme")
 	joueur.inventaire.ajouter("arc", 1)
 	joueur.equiper("arme", "arc")
-	bonus = _combat.bonus_degats
+	coup = _coup("auto_attaque_degats_distance")
 	await _a_vue(8.0)
 	pv = _pv()
 	await _images(600)
 	var tires := pv - _pv()
-	_verifier(tires == 5 * (50 + bonus),
-		"tir simple à 8 m en 10 s, une flèche toutes les 2 s : %d dégâts par flèches de %d" % [tires, 50 + bonus])
+	_verifier(tires == 5 * coup,
+		"tir simple à 8 m en 10 s, une flèche toutes les 2 s : %d dégâts par flèches de %d" % [tires, coup])
 	_verifier(await _sans_cible() == 0 and _pv() == _ennemi.personnage.obtenir_pv_max(),
 		"sans cible : aucune flèche")
 	await _a_vue(8.0)
@@ -105,7 +105,8 @@ func _lancer() -> void:
 	_auto()._attente = 30.0
 	_verifier(_combat.lancer("coup_puissant"), "la touche 1 donne le tir puissant")
 	await _images(90)
-	_verifier(pv - _pv() == 100 + bonus + 50 + bonus,
+	_verifier(pv - _pv() == coup + joueur.personnage.degats_de(
+		Catalogue.obtenir_capacite("tir_puissant")["degats"], _combat.bonus_degats),
 		"tir puissant et la flèche partie avant lui : %d" % (pv - _pv()))
 	await _a_vue(8.0)
 	_auto()._attente = 30.0
@@ -127,13 +128,18 @@ func _lancer() -> void:
 	_coups = 0
 	pv = _pv()
 	await _images(30)
-	_verifier(pv - _pv() == 95 + _combat.bonus_degats, "niveau 10 : %d" % (pv - _pv()))
+	_verifier(pv - _pv() == 63 + roundi(33 * _combat.bonus_degats / 30.0), "niveau 10 : %d" % (pv - _pv()))
 	await _tester_rythme()
 	await _tester_cible_retiree()
 	_combat.tuer()
 	_verifier(await _compter(60, 1.8) == 0, "mort : rien")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Ce que l'arme retire seule, au niveau du moment.
+func _coup(reglage: String) -> int:
+	return root.get_node("Joueur").personnage.degats_de(int(Catalogue.reglage(reglage)), _combat.bonus_degats)
 
 
 # Le rythme dépend de l'arme en main (reglages.json).
@@ -169,11 +175,12 @@ func _tester_cible_retiree() -> void:
 	premiere.queue_free()
 	await _images(3)
 	_verifier(not is_instance_valid(premiere) and _combat._cible == null, "retirée du jeu : le combat l'a oubliée")
+	_rendre_solide()
 	_ciblage.attaquer(_ennemi)
 	_auto()._attente = 0.0
 	var pv := _pv()
 	await _images(330)
-	var fleche: int = joueur.personnage.degats_au_niveau(50) + _combat.bonus_degats
+	var fleche := _coup("auto_attaque_degats_distance")
 	_verifier(pv - _pv() == 3 * fleche, "la suivante reçoit 3 flèches en 5,5 s : %d dégâts" % (pv - _pv()))
 
 	# Même défaut pendant une incantation : la boule partait tout droit.
@@ -275,9 +282,7 @@ func _charger(chemin: String) -> void:
 	for e in _scene.get_node("Ennemis").get_children():
 		e.set_physics_process(false)
 	_ennemi = _scene.get_node("Ennemis").get_child(0)
-	# La cible des essais ne meurt pas sous les coups doublés.
-	_ennemi.personnage.definir_pv_max(100000)
-	_ennemi.personnage.definir_pv(100000)
+	_rendre_solide()
 	var auto := _combat.get_node_or_null("CoupAutomatique")
 	if auto != null:
 		auto.frappe.connect(func(_c, _d) -> void: _coups += 1)
@@ -313,10 +318,16 @@ func _poser(e: Node3D, lieu: Vector3) -> void:
 func _neuf() -> void:
 	_combat.interrompre()
 	_combat._recharges.clear()
-	var p = _ennemi.personnage
-	p.modifier_pv(p.obtenir_pv_max() - p.obtenir_pv())
+	_rendre_solide()
 	root.get_node("Joueur").personnage.restaurer_tout()
 	call_group("projectiles_joueur", "queue_free")
+
+
+# La cible des essais ne meurt pas. À refaire quand le héros change de niveau : la
+# vie d'un squelette le suit.
+func _rendre_solide() -> void:
+	_ennemi.personnage.definir_pv_max(100000)
+	_ennemi.personnage.definir_pv(100000)
 
 
 func _pv() -> int:

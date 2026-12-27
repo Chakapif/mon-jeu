@@ -133,12 +133,13 @@ func _verifier_la_place(hud: CanvasLayer) -> void:
 			hud.liste_equipement_profil.get_global_rect().end.y, cadre.end.y])
 
 
-# Relit la ligne « Dégâts : ×2,6 +11    Armure : 24 (−48 % ...) », puis donne et
+# Relit la ligne « Dégâts : ×2,6 +11    Armure : 24 (−48 % ...) » (l'un, l'autre
+# ou les deux : avec la règle des dégâts, l'arme est dans le facteur), puis donne et
 # reçoit un vrai coup.
 func _verifier_les_totaux(scene: Node, capacite: String) -> void:
 	var ligne: String = scene.get_node("Hud").etiquette_stats_profil.text.get_slice("\n", 1)
 	var lecture := RegEx.create_from_string(
-		"^Dégâts : (?:×([0-9,]+) )?\\+(\\d+)    Armure : (\\d+) \\(−(\\d+) % de dégâts reçus\\)$").search(ligne)
+		"^Dégâts : (?:×([0-9,]+))? ?(?:\\+(\\d+))?    Armure : (\\d+) \\(−(\\d+) % de dégâts reçus\\)$").search(ligne)
 	_verifier(lecture != null, "totaux : « %s »" % ligne)
 	if lecture == null:
 		return
@@ -148,7 +149,8 @@ func _verifier_les_totaux(scene: Node, capacite: String) -> void:
 	combat._en_cours = fiche
 	var coup: int = combat._degats("degats")
 	combat._en_cours = {}
-	_verifier(coup == roundi(fiche["degats"] * facteur) + lecture.get_string(2).to_int(),
+	# Le facteur est écrit avec deux décimales : un point d'écart au plus sur un gros coup.
+	_verifier(absi(coup - roundi(fiche["degats"] * facteur) - lecture.get_string(2).to_int()) <= (0 if lecture.get_string(1) == "" else 1),
 		"%s : %d dégâts donnés, comme annoncé" % [fiche["nom"], coup])
 	var p: Personnage = root.get_node("Joueur").personnage
 	p.definir_pv_max(1000)
