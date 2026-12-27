@@ -6,5 +6,7 @@
 	"terminal": false,
 	"vagues": false,
 	"armes_a_distance": false,
-	"ciblage_tab": false
+	"ciblage_tab": false,
+	"cible_libre": false,
+	"dragon_toujours_ciblable": false
 }
