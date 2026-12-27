@@ -14,6 +14,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Boss : le dragon Cethiel | jouable |
 | Bouclier sur la touche 2 | jouable |
 | Butin à ton niveau | jouable |
+| Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
@@ -204,6 +205,22 @@ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pou
 | Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+
+## Canon de la tour de guet
+
+**État** : jouable (suivi : [#274](https://github.com/Chakapif/mon-jeu/issues/274))
+
+Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
+
+- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Comment l'essayer** : Monter le colimaçon, F près du canon, viser à la souris, clic gauche pour partir. F ou Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
+- **Pour le mettre dans le jeu** : Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi "tour_ouverte": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Puissance (m/s) | 45 | 45 | `scripts/bdd/data/canon.json` |
+| Angle le plus bas (degrés) | 5 | 5 | `scripts/bdd/data/canon.json` |
+| Angle le plus haut (degrés) | 65 | 65 | `scripts/bdd/data/canon.json` |
 
 ## Cascades
 
@@ -732,10 +749,10 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 **État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
 
-La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part en vol plané.
+La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
-- **Comment l'essayer** : F devant la porte, entrer, prendre l'escalier par la droite. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : F devant la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
