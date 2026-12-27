@@ -23,5 +23,6 @@
 	"ranger_sac": false,
 	"animations_vivantes": false,
 	"impact": false,
-	"donjon_ouvert": false
+	"donjon_ouvert": false,
+	"tour_ouverte": false
 }
