@@ -2,6 +2,9 @@ extends Node
 ## =============================================================================
 ## bucheron.gd — Couper les arbres : la hache, la chute, le bois, la repousse
 ## =============================================================================
+## Système « bois » (data/systemes.json) : éteint, il retire la hache du sac et
+## disparaît ; aucun arbre ne se coupe.
+##
 ## Créé par main.gd. Un clic droit bref (reconnu par dialogue.gd) sur un tronc,
 ## sans ennemi ni corps sous la souris, lance la coupe. Les arbres ne sont
 ## touchés qu'à travers arbres.gd. Réglages : scripts/bdd/data/bois.json.
@@ -46,6 +49,12 @@ func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void
 	_joueur = joueur
 	_messages = messages
 	_donnees = get_node("/root/Joueur")
+	if not Catalogue.systeme_actif("bois"):
+		# Une partie qui a déjà la hache : elle est donnée, rien n'est perdu.
+		if _donnees.inventaire.possede(HACHE):
+			_donnees.inventaire.retirer(HACHE, _donnees.inventaire.compter(HACHE))
+		queue_free()
+		return
 	_ciblage = joueur.get_node_or_null("Ciblage")
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_sur_clic)
@@ -69,7 +78,7 @@ func buches_de(arbre: StaticBody3D) -> int:
 func _sur_clic(point: Vector2) -> void:
 	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
-	if _messages.corps_sous(point) != null:
+	if _messages.clic_pour_un_corps(point):
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:

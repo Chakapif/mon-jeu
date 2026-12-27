@@ -17,7 +17,10 @@ Ce fichier décrit la branche `main`.
 ```
 project.godot        table d'entrées ; autoloads Debug, Joueur, Sauvegarde, Sons
 scenes/
-  main.tscn          scène principale
+  accueil.tscn       démarrage : choix de la carte
+  main.tscn          carte de jeu
+  essai.tscn         carte d'essai, héritée de main.tscn
+  essais/            les essais, un par scène (LISEZMOI.md)
   player.tscn        chevalier, caméra, combat, cible
   ennemi.tscn, pnj.tscn, pnj_amical.tscn
   hud, minimap, carte, dialogue, cadre_cible, barre_vie_ennemi (.tscn)
@@ -35,7 +38,11 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 
 ## Comment c'est fait
 
-### Scène principale (`scenes/main.tscn`, script `main.gd`)
+### Cartes
+
+`accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) ou la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil.
+
+### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
 Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les décors et forêts, `Hud`, `Minimap`, `Carte`, `Dialogue`, `Pnjs` (Maëlle), `Ennemis` (les quatre squelettes de la porte) et `BulleEnnemis`.
 
@@ -66,11 +73,13 @@ L'autoload `Sons` (`sons.gd`, évènements écoutés par `sons_jeu.gd`) lit `scr
 
 Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 
+Ces données sont celles de la carte de jeu ; `data/essai/` ne contient que ce qui diffère sur la carte d'essai ([règle des deux cartes](./scenes/essais/LISEZMOI.md)).
+
 Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles dans `scripts/bdd/schemas/`).
 
 ### Sauvegarde, butin, marchand
 
-- `sauvegarde.gd` écrit `user://sauvegarde.json` tout seul ; coupée en `--headless` et avec `--scenario=`.
+- `sauvegarde.gd` écrit tout seul un fichier par carte : `user://sauvegarde_jeu.json` (jeu) et `user://sauvegarde.json` (essai, la partie d'avant les deux cartes) ; coupée en `--headless` et avec `--scenario=`.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`.
 - Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).

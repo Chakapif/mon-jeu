@@ -36,6 +36,7 @@ func _lancer() -> void:
 	await _tester_marchand_et_vitesse()
 	await _tester_sauvegarde()
 	auto.actif = false
+	await _tester_cartes()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
@@ -57,13 +58,13 @@ func _secondes(s: float) -> void:
 	await _images(int(s * Engine.physics_ticks_per_second))
 
 
-func _ouvrir_scene() -> void:
-	_scene = load("res://scenes/main.tscn").instantiate()
+func _ouvrir_scene(carte := "res://scenes/essai.tscn") -> void:
+	_scene = load(carte).instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
 	await _images(5)
 	_joueur = _scene.get_node("Player")
-	_bucheron = _scene.get_node("Bucheron")
+	_bucheron = _scene.get_node_or_null("Bucheron")
 	_sac = root.get_node("Joueur").inventaire
 	# Les ennemis se tiennent tranquilles : ils ne doivent pas interrompre.
 	for ennemi in get_nodes_in_group("ennemis"):
@@ -71,6 +72,53 @@ func _ouvrir_scene() -> void:
 	var nav := Navigation.pour(_scene)
 	while not nav.est_prete():
 		await _images(10)
+
+
+# Le système « bois » est éteint sur la carte de jeu, allumé sur l'essai.
+func _tester_cartes() -> void:
+	print("\n-- Carte de jeu, puis retour à l'essai --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var joueur: Node = root.get_node("Joueur")
+	# Une partie de la carte de jeu qui contient déjà une hache.
+	auto._automatique = true
+	auto._autre_chemin = "user://cartes.json"
+	for carte in ["jeu", "essai"]:
+		var fichier: String = auto.chemin_de(carte)
+		if FileAccess.file_exists(fichier):
+			DirAccess.remove_absolute(fichier)
+	auto.chemin = auto.chemin_de("jeu")
+	joueur.reinitialiser()  # sans le bois des essais précédents
+	auto.demarrer()
+	joueur.inventaire.ajouter("hache_bucheron")
+	joueur.inventaire.ajouter("potion_vie", 3)
+	auto.sauvegarder(Vector3(0.0, 1.0, 0.0), joueur)
+	auto.fermer_carte()
+
+	await _ouvrir_scene("res://scenes/main.tscn")
+	_verifier(not Catalogue.systeme_actif("bois") and _sac.compter("hache_bucheron") == 0
+		and _sac.compter("potion_vie") == 3, "jeu : la hache enregistrée disparaît, le reste est là")
+	_verifier(not _scene.has_node("Bucheron"), "jeu : pas de bûcheron")
+	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_01")
+	await _devant(arbre)
+	var camera := root.get_camera_3d()
+	var visee := arbre.global_position + Vector3.UP * 1.5
+	camera.look_at(visee)
+	_scene.get_node("Dialogue").clic_dans_le_vide.emit(camera.unproject_position(visee))
+	await _secondes(6.0)
+	_verifier(Arbres.est_debout(arbre) and _sac.compter("buche") == 0, "jeu : le clic ne coupe rien")
+	_scene.free()
+	auto.fermer_carte()
+
+	await _ouvrir_scene()
+	_verifier(Catalogue.systeme_actif("bois") and _sac.compter("hache_bucheron") == 1,
+		"essai : la hache revient, une seule")
+	arbre = _scene.get_node("DecorsForest/Tree_01")
+	await _devant(arbre)
+	_verifier(_bucheron.couper(arbre), "essai : on coupe")
+	_scene.free()
+	auto.fermer_carte()
+	_verifier(_sac.compter("hache_bucheron") == 0 and _sac.compter("buche") == 0,
+		"en quittant la carte, rien ne reste en mémoire")
 
 
 func _devant(arbre: Node3D, ecart := 0.8) -> void:
@@ -181,6 +229,18 @@ func _tester_priorite() -> void:
 	_scene.get_node("Dialogue").clic_dans_le_vide.emit(point)
 	_verifier(not _bucheron.coupe_en_cours()
 		and _joueur.get_node("Ciblage").cible_actuelle() == ennemi, "l'ennemi devient la cible, pas de coupe")
+
+	# Un corps à portée passe avant l'arbre ; trop loin, il ne gêne pas.
+	ennemi.subir_degats(100000)
+	ennemi.butin = {"id": "potion_vie", "rarete": "commun", "quantite": 1}
+	ennemi.global_position = _joueur.global_position + Vector3(0.0, -0.3, 1.5)
+	await _images(2)
+	_scene.get_node("Dialogue").clic_dans_le_vide.emit(camera.unproject_position(ennemi.global_position + Vector3.UP * 0.5))
+	_verifier(not _bucheron.coupe_en_cours(), "un corps à portée passe avant l'arbre")
+	var butin: Node = _scene.get_node("ButinJoueur")
+	ennemi.global_position = _joueur.global_position + Vector3(0.0, 0.0, 12.0)
+	await _images(2)
+	_verifier(not butin.clic_pour_un_corps(camera.unproject_position(visee)), "un corps au loin ne gêne pas la coupe")
 
 
 func _tester_marchand_et_vitesse() -> void:

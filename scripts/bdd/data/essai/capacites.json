@@ -1,0 +1,5 @@
+[
+	{ "id": "lancer_poignards", "portee": 20.0 },
+	{ "id": "boule_de_feu", "portee": 20.0 },
+	{ "id": "foudre", "portee": 20.0 }
+]

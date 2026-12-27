@@ -1,0 +1,115 @@
+extends CanvasLayer
+## =============================================================================
+## menu_pause.gd — Échap : reprendre, changer de carte ou quitter
+## =============================================================================
+## Créé par main.gd. Affiche aussi en petit le nom de la carte. Échap n'ouvre
+## le menu que s'il n'a rien d'autre à faire : ni panneau, ni dialogue, ni carte,
+## ni boutique ouverte, ni cible à lâcher. Le jeu est en pause tant qu'il est là.
+
+const Cartes := preload("res://scripts/cartes.gd")
+
+var _carte: String
+var _fond: ColorRect
+var _reprendre: Button
+
+
+func _init(carte := "jeu") -> void:
+	_carte = carte
+	name = "MenuPause"
+	layer = 60
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	var nom := Label.new()
+	nom.name = "NomCarte"
+	nom.text = Cartes.CARTES[_carte]["nom"]
+	nom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 4)
+	nom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nom.add_theme_font_size_override("font_size", 13)
+	nom.add_theme_constant_override("outline_size", 3)
+	nom.add_theme_color_override("font_outline_color", Color.BLACK)
+	add_child(nom)
+
+	_fond = ColorRect.new()
+	_fond.name = "Fond"
+	_fond.color = Color(0.0, 0.0, 0.0, 0.5)
+	_fond.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fond.visible = false  # arrête aussi les clics : on n'attaque pas à travers
+	add_child(_fond)
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fond.add_child(centre)
+	var cadre := PanelContainer.new()
+	centre.add_child(cadre)
+	var colonne := VBoxContainer.new()
+	colonne.custom_minimum_size.x = 260
+	colonne.add_theme_constant_override("separation", 10)
+	cadre.add_child(colonne)
+	_reprendre = _bouton(colonne, "Reprendre", fermer)
+	_bouton(colonne, "Changer de carte", changer_de_carte)
+	_bouton(colonne, "Quitter", _quitter)
+
+
+func est_ouvert() -> bool:
+	return _fond != null and _fond.visible
+
+
+func ouvrir() -> void:
+	_fond.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_reprendre.grab_focus()
+
+
+func fermer() -> void:
+	_fond.visible = false
+	get_tree().paused = false
+
+
+func changer_de_carte() -> void:
+	fermer()
+	# La partie s'écrit quand le joueur quitte l'arbre (sauvegarde.gd).
+	get_tree().change_scene_to_file(Cartes.ACCUEIL)
+
+
+func _quitter() -> void:
+	fermer()
+	get_tree().quit()
+
+
+func _input(evenement: InputEvent) -> void:
+	if not evenement.is_action_pressed("pause"):
+		return
+	if est_ouvert():
+		fermer()
+	elif _libre():
+		ouvrir()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+# Vrai si Échap n'a rien à fermer ailleurs.
+func _libre() -> bool:
+	var monde := get_parent()
+	var hud := monde.get_node_or_null("Hud")
+	var dialogue := monde.get_node_or_null("Dialogue")
+	var grande_carte := monde.get_node_or_null("Carte")
+	var boutique := monde.get_node_or_null("Boutique")
+	var ciblage := monde.get_node_or_null("Player/Ciblage")
+	return not ((hud != null and hud.panneau_ouvert != null)
+		or (dialogue != null and dialogue.est_ouvert())
+		or (grande_carte != null and grande_carte.est_ouverte())
+		or (boutique != null and boutique.est_ouvert())
+		or (ciblage != null and ciblage.cible_actuelle() != null))
+
+
+func _bouton(parent: Control, texte: String, action: Callable) -> Button:
+	var bouton := Button.new()
+	bouton.text = texte
+	bouton.custom_minimum_size.y = 40
+	bouton.pressed.connect(action)
+	parent.add_child(bouton)
+	return bouton

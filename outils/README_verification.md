@@ -25,11 +25,11 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
 1. **Import du projet** — Godot importe tous les fichiers (modèles,
    textures, scènes...) ; on compte les erreurs et les avertissements. Une
    erreur ici veut dire qu'un asset est cassé ou mal configuré.
-2. **Chargement de `scenes/main.tscn`** — la scène principale doit pouvoir se
-   charger et s'instancier (pas de ressource manquante, pas de structure
-   cassée).
-3. **Démarrage du jeu (300 images)** — le jeu tourne réellement, sans
-   fenêtre, pendant 300 images. Une erreur ici est presque toujours un bug
+2. **Chargement des scènes** — l'écran d'accueil, `scenes/main.tscn` (carte de
+   jeu) et `scenes/essai.tscn` (carte d'essai) doivent pouvoir se charger et
+   s'instancier (pas de ressource manquante, pas de structure cassée).
+3. **Démarrage du jeu (300 images par scène)** — chacune des trois tourne
+   réellement, sans fenêtre, pendant 300 images. Une erreur ici est presque toujours un bug
    dans un script qui ne se déclenche qu'en jouant (`_ready`, `_process`,
    une référence à un nœud qui n'existe pas, etc.).
 4. **Tests automatiques** — tous les fichiers nommés `test_*.gd` trouvés
