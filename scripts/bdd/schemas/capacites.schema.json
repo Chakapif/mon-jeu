@@ -77,6 +77,12 @@
    "hauteur_max": {
     "type": "number"
    },
+   "duree_blocage": {
+    "type": "number"
+   },
+   "son": {
+    "type": "string"
+   },
    "incantation_s": {
     "type": "number"
    },
