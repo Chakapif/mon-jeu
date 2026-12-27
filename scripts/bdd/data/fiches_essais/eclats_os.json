@@ -1,0 +1,14 @@
+{
+	"id": "eclats_os",
+	"nom": "Squelettes en morceaux",
+	"description": "Les os volent quand un squelette meurt.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Abattre un squelette.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"eclats_os\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "eclats_os"
+}

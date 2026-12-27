@@ -8,12 +8,17 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 |---|---|
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
+| Bouclier sur la touche 2 | jouable |
 | Cibler avec Tab | jouable |
+| Cibler au clic gauche | jouable |
 | Dragon volant | jouable |
+| Squelettes en morceaux | jouable |
 | Îles volantes | jouable |
 | Mana : 3000 et remontée rapide | jouable |
+| Mort du héros | jouable |
 | Porte du château dégagée | jouable |
-| Sorts à 20 m | jouable |
+| Coups et sorts : portées, incantations, recharges | jouable |
+| Rachat chez les marchands | jouable |
 | Squelettes et joueur perché | en préparation |
 | Terminal de test | jouable |
 | Vagues de squelettes | jouable |
@@ -60,6 +65,25 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 | Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
 | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
 
+## Bouclier sur la touche 2
+
+**État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
+
+Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Appuyer sur 2 face à des squelettes.
+- **Pour le mettre dans le jeu** : Reporter capacites, barre et remplacements de scripts/bdd/data/essai/classes.json dans scripts/bdd/data/classes.json, puis les enlever de essai/.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Capacités de la classe | ["coup_rapide", "coup_puissant", "dash", "lancer_poignards", "boule_de_feu", "foudre"] | ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"] | `scripts/bdd/data/classes.json` |
+| Ordre de la barre | — | ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"] | `scripts/bdd/data/classes.json` |
+| Capacités remplacées | — | { "coup_rapide": "coup_puissant" } | `scripts/bdd/data/classes.json` |
+| Durée de la garde (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
+| Coût en mana | 10 | 10 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) | 5 | 5 | `scripts/bdd/data/capacites.json` |
+
 ## Cibler avec Tab
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
@@ -70,11 +94,21 @@ Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.
 - **Comment l'essayer** : Se placer face à des squelettes et appuyer sur Tab.
 - **Pour le mettre dans le jeu** : Mettre "ciblage_tab": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Cibler au clic gauche
+
+**État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
+
+Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâche.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
+- **Pour le mettre dans le jeu** : Mettre "clic_gauche_cible": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
 ## Dragon volant
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. C'est un décor : il n'attaque pas et on ne peut pas le toucher.
+Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur.
 
 - **Où** : Dans le ciel, partout sur la carte.
 - **Comment l'essayer** : Lever la caméra : il passe au-dessus du joueur et le suit.
@@ -86,6 +120,16 @@ Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. C'est un d�
 | Hauteur au-dessus du joueur (m) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
 | Rayon du cercle (m) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
 | Durée d'un tour (s) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
+
+## Squelettes en morceaux
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Les os volent quand un squelette meurt.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Abattre un squelette.
+- **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Îles volantes
 
@@ -100,6 +144,7 @@ Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Hauteur à partir de laquelle un squelette renonce (m) | 0 | 5 | `scripts/bdd/data/reglages.json` |
+| Distance des squelettes à l'escalier (m, 0 = aucune) | 0 | 25 | `scripts/bdd/data/reglages.json` |
 
 ## Mana : 3000 et remontée rapide
 
@@ -119,6 +164,16 @@ Plus de mana, qui remonte bien plus vite, même en combat.
 | Mana rendue par la potion | 200 | 600 | `scripts/bdd/data/objets.json` |
 | Texte de la potion | Rend 200 points de mana. | Rend 600 points de mana. | `scripts/bdd/data/objets.json` |
 
+## Mort du héros
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Le héros tombe, l'écran s'assombrit, puis il revient.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Se laisser battre par des squelettes.
+- **Pour le mettre dans le jeu** : Mettre "mort_animee": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
 ## Porte du château dégagée
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -133,21 +188,59 @@ Plus de squelettes devant la porte, le long des murs ni près du départ.
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
 
-## Sorts à 20 m
+## Coups et sorts : portées, incantations, recharges
 
 **État** : jouable (suivi : [#8](https://github.com/Chakapif/mon-jeu/issues/8))
 
-La boule de feu, la foudre et les poignards portent à 20 m au lieu de 14, 10 et 12 m.
+Portées plus longues, incantations pour la boule de feu et la foudre, coups qui ne partent pas sans cible.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Cibler un ennemi de loin (clic droit), puis les touches 4, 5 ou 6.
-- **Pour le mettre dans le jeu** : Mettre les trois portées dans scripts/bdd/data/capacites.json et les enlever de scripts/bdd/data/essai/capacites.json.
+- **Comment l'essayer** : Cibler un ennemi, puis les touches 1, 4, 5 ou 6 ; bouger pendant une incantation l'annule.
+- **Pour le mettre dans le jeu** : Reporter les champs voulus dans scripts/bdd/data/capacites.json et les enlever de scripts/bdd/data/essai/capacites.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Portée de la boule de feu (m) | 14 | 20 | `scripts/bdd/data/capacites.json` |
-| Portée de la foudre (m) | 10 | 20 | `scripts/bdd/data/capacites.json` |
-| Portée des poignards (m) | 12 | 20 | `scripts/bdd/data/capacites.json` |
+| Cible obligatoire : coup puissant | — | true | `scripts/bdd/data/capacites.json` |
+| Marge à l'impact (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
+| Hauteur maximale (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
+| Dégâts : coup puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : coup puissant | 4 | 2 | `scripts/bdd/data/capacites.json` |
+| Portée (m) : poignards | 12 | 20 | `scripts/bdd/data/capacites.json` |
+| Visée sans cible (m) : poignards | — | 20 | `scripts/bdd/data/capacites.json` |
+| Dégâts : poignards | 15 | 30 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : poignards | 2 | 1 | `scripts/bdd/data/capacites.json` |
+| Portée (m) : boule de feu | 14 | 40 | `scripts/bdd/data/capacites.json` |
+| Visée sans cible (m) : boule de feu | — | 20 | `scripts/bdd/data/capacites.json` |
+| Dégâts : boule de feu | 30 | 50 | `scripts/bdd/data/capacites.json` |
+| Rayon d'explosion (m) : boule de feu | 2.5 | 5 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'explosion : boule de feu | 20 | 50 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : boule de feu | 5 | 3 | `scripts/bdd/data/capacites.json` |
+| Incantation (s) : boule de feu | — | 1.5 | `scripts/bdd/data/capacites.json` |
+| Délai avant l'impact (s) : boule de feu | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
+| Durée du geste (s) : boule de feu | 0.8 | 0.3 | `scripts/bdd/data/capacites.json` |
+| Annulée en bougeant : boule de feu | — | true | `scripts/bdd/data/capacites.json` |
+| Portée (m) : foudre | 10 | 40 | `scripts/bdd/data/capacites.json` |
+| Visée sans cible (m) : foudre | — | 20 | `scripts/bdd/data/capacites.json` |
+| Dégâts : foudre | 40 | 150 | `scripts/bdd/data/capacites.json` |
+| Recharge (s) : foudre | 6 | 3 | `scripts/bdd/data/capacites.json` |
+| Incantation (s) : foudre | — | 2 | `scripts/bdd/data/capacites.json` |
+| Délai avant l'impact (s) : foudre | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
+| Durée du geste (s) : foudre | 0.8 | 0.2 | `scripts/bdd/data/capacites.json` |
+| Annulée en bougeant : foudre | — | true | `scripts/bdd/data/capacites.json` |
+
+## Rachat chez les marchands
+
+**État** : jouable (suivi : [#184](https://github.com/Chakapif/mon-jeu/issues/184))
+
+La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
+
+- **Où** : Chez n'importe quel marchand de la carte d'essai.
+- **Comment l'essayer** : Vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne dans la colonne « Rachat ».
+- **Pour le mettre dans le jeu** : Mettre "rachat_marchand": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Objets gardés | 12 | 12 | `scripts/bdd/data/marchand.json` |
 
 ## Squelettes et joueur perché
 

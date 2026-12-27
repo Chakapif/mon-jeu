@@ -1,0 +1,14 @@
+{
+	"id": "clic_gauche",
+	"nom": "Cibler au clic gauche",
+	"description": "Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâche.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Cliquer brièvement sur un squelette, puis dans le vide.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 95,
+	"passer_au_jeu": "Mettre \"clic_gauche_cible\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "clic_gauche_cible"
+}

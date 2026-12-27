@@ -7,7 +7,7 @@ extends SceneTree
 const Fiches := preload("res://scripts/fiches_essais.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 ## L'outil qui montre les fiches n'est pas lui-même un essai.
-const SANS_FICHE := ["PanneauEssais", "IlesVolantes", "BossDragon"]
+const SANS_FICHE := ["PanneauEssais", "IlesVolantes", "BossDragon", "EvenementManche"]
 ## Différences décrites par une seule fiche : une liste écrite par un outil.
 const FICHIERS_D_UN_BLOC := ["deplacements_ennemis.json"]
 const COPIE := "user://passage_au_jeu/"
@@ -51,7 +51,7 @@ func _lancer() -> void:
 			var cle: String = r.get("cle", "")
 			var fichier: String = Fiches.chemin(r["fichier"])
 			_verifier(FileAccess.file_exists("res://" + fichier)
-				and (cle == "" or (Fiches.valeur(fichier, cle, "jeu") != null if fichier.ends_with(".json")
+				and (cle == "" or (Fiches.valeur(fichier, cle, "essai") != null if fichier.ends_with(".json")
 					else FileAccess.get_file_as_string("res://" + fichier).contains("var " + cle))),
 				"%s : le réglage « %s » existe" % [fiche["id"], r["nom"]])
 
@@ -200,7 +200,7 @@ func _passer_au_jeu() -> void:
 	sortie.close()
 	Catalogue.dossier = COPIE
 	Catalogue.recharger()
-	_verifier(Catalogue.obtenir_capacite("foudre")["portee"] == 20.0,
+	_verifier(Catalogue.obtenir_capacite("foudre")["portee"] == Fiches.valeur("scripts/bdd/data/capacites.json", "foudre.portee", "essai"),
 		"une valeur d'essai recopiée dans le commun vaut pour le jeu")
 	Catalogue.dossier = ""
 	Catalogue.recharger()

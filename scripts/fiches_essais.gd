@@ -112,6 +112,9 @@ static func document(fiches: Array = lire()) -> String:
 			lignes.append_array(["", "| Réglage | Carte de jeu | Carte d'essai | Fichier |", "|---|---|---|---|"])
 			for r in fiche["reglages"]:
 				var cle: String = r.get("cle", "")
-				lignes.append("| %s | %s | %s | `%s` |" % [r["nom"], _texte(valeur(r["fichier"], cle, "jeu")),
-					_texte(valeur(r["fichier"], cle, "essai")), chemin(r["fichier"])])
+				var jeu = valeur(r["fichier"], cle, "jeu")
+				var essai = valeur(r["fichier"], cle, "essai")
+				# Un champ que seule la carte d'essai porte : un tiret côté jeu.
+				lignes.append("| %s | %s | %s | `%s` |" % [r["nom"],
+					"—" if jeu == null and essai != null else _texte(jeu), _texte(essai), chemin(r["fichier"])])
 	return "\n".join(lignes) + "\n"
