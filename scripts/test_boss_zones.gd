@@ -35,6 +35,7 @@ func _lancer() -> void:
 	_coup_de_pied()
 	await _souffle()
 	await _charges()
+	_carte_de_jeu()
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -185,6 +186,18 @@ func _charges() -> void:
 				ips, int(distance), faite, couloir, voulue])
 		_verifier(pas_max <= 20.0 / ips + 0.05, "%d images/s : au plus %.2f m entre deux images" % [ips, pas_max])
 	Engine.physics_ticks_per_second = 60
+
+
+# Les nouvelles valeurs sont celles de la carte d'essai seule.
+func _carte_de_jeu() -> void:
+	var catalogue: GDScript = load("res://scripts/bdd/catalogue.gd")
+	catalogue.choisir_reglages("")
+	var boss: Dictionary = catalogue.obtenir_pnj("dragon_boss")["boss"]
+	_verifier(boss["souffle"]["portee"] == 14.0 and boss["charge"]["distance"] == 30.0
+		and not boss["charge"].has("depassement"), "carte de jeu : souffle de %.0f m et charge de %.0f m, comme avant" % [
+		boss["souffle"]["portee"], boss["charge"]["distance"]])
+	catalogue.choisir_reglages("essai")
+	_verifier(catalogue.obtenir_pnj("dragon_boss")["boss"]["souffle"]["portee"] == 22.0, "carte d'essai : 22 m")
 
 
 func _boite(centre: Vector3, taille: Vector3) -> StaticBody3D:

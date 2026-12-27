@@ -258,8 +258,7 @@
        "annonce",
        "portee",
        "demi_angle",
-       "duree",
-       "marge_joueur"
+       "duree"
       ]
      },
      "charge": {
@@ -272,6 +271,9 @@
         "type": "number"
        },
        "multiple_vitesse": {
+        "type": "number"
+       },
+       "distance": {
         "type": "number"
        },
        "depassement": {
@@ -298,10 +300,7 @@
        "annonce",
        "verrou_avant",
        "multiple_vitesse",
-       "depassement",
-       "distance_min",
-       "acceleration_s",
-       "freinage",
+       "distance",
        "marge_contact",
        "essoufflement"
       ]

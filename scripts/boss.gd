@@ -713,7 +713,7 @@ func dans_le_coup_de_pied(point: Vector3) -> bool:
 ## par les murs, avec une petite marge en faveur du joueur. Les pieds comptent.
 func dans_le_souffle(point: Vector3) -> bool:
 	var souffle: Dictionary = reglages["souffle"]
-	var marge: float = souffle["marge_joueur"]
+	var marge: float = souffle.get("marge_joueur", 0.0)
 	var vers := Vector2(point.x - global_position.x, point.z - global_position.z)
 	var devant := Vector2(avant().x, avant().z)
 	var loin := vers.length()
@@ -751,8 +751,12 @@ func preparer_charge() -> void:
 	_entrer(Phase.BALANCE, charge["annonce"])
 	_tourner_vers(_joueur.global_position - global_position)
 	# Jusqu'un peu après le joueur, et pas plus : le couloir a cette longueur.
-	_longueur = _avant_l_eau(maxf(float(charge["distance_min"]),
-		Bulle.distance_a_plat(global_position, _joueur.global_position) + float(charge["depassement"])))
+	# Sans "depassement" dans les données, la course est de longueur fixe.
+	var voulue: float = charge["distance"]
+	if charge.has("depassement"):
+		voulue = maxf(float(charge.get("distance_min", 0.0)),
+			Bulle.distance_a_plat(global_position, _joueur.global_position) + float(charge["depassement"]))
+	_longueur = _avant_l_eau(voulue)
 	if float(charge["verrou_avant"]) >= float(charge["annonce"]):
 		var museau := _avant_du_corps()
 		_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
@@ -798,8 +802,8 @@ func _foncer(delta: float) -> void:
 		return
 	# Départ et arrêt progressifs : on le voit courir.
 	_elan += delta
-	var part := minf(_elan / float(charge["acceleration_s"]),
-		(_longueur - _parcouru) / float(charge["freinage"]))
+	var part := minf(_elan / maxf(float(charge.get("acceleration_s", 0.0)), 0.001),
+		(_longueur - _parcouru) / maxf(float(charge.get("freinage", 0.0)), 0.001))
 	var allure := vitesse * float(charge["multiple_vitesse"]) * clampf(part, 0.3, 1.0)
 	allure = minf(allure, maxf(_longueur - _parcouru, 0.0) / delta)
 	var depart := global_position
