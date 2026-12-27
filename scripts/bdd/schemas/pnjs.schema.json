@@ -155,6 +155,9 @@
       "os": {
        "type": "string"
       },
+      "objet": {
+       "type": "string"
+      },
       "position": {
        "type": "array",
        "items": {
@@ -440,13 +443,21 @@
           "objet": {
            "type": "string"
           },
+          "liste": {
+           "type": "string",
+           "enum": [
+            "armes",
+            "armures",
+            "potions",
+            "pieces"
+           ]
+          },
           "poids": {
            "type": "number"
           }
          },
          "additionalProperties": false,
          "required": [
-          "objet",
           "poids"
          ]
         }

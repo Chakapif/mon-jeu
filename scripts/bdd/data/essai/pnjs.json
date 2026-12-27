@@ -36,7 +36,7 @@
 			"distance_fuite": 40,
 			"enchainements_avant_charge": 2,
 			"duree_relever": 2.5,
-			"duree_cadavre": 180,
+			"duree_cadavre": 0,
 			"pied": {"annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0},
 			"souffle": {"annonce": 3.0, "portee": 22.0, "demi_angle": 45, "duree": 0.8, "marge_joueur": 0.3},
 			"charge": {"annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5},
@@ -44,7 +44,7 @@
 			"pas_marche_m_s": 2.4,
 			"sons": {"pied": "impact", "souffle": "boule_de_feu", "charge": "coup_puissant"},
 			"butin": {
-				"objets": [{"objet": "epee", "poids": 2}, {"objet": "hache", "poids": 2}, {"objet": "ecu", "poids": 1}, {"objet": "cuirasse", "poids": 1}, {"objet": "casque", "poids": 1}],
+				"objets": [{"liste": "armes", "poids": 4}, {"objet": "ecu", "poids": 1}, {"objet": "cuirasse", "poids": 1}, {"objet": "casque", "poids": 1}],
 				"raretes": {"rare": 75, "epique": 25},
 				"argent": [500, 900]
 			}

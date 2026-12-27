@@ -152,12 +152,18 @@ func obtenir_sorts() -> Array[Dictionary]:
 			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
+				"id": id_sort,
 				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
 			})
 	return emplacements
+
+## Pose un sort de la barre dans une autre case ; les deux s'échangent. Renvoie
+## true si la barre a changé.
+func deplacer_sort(case: int, id_sort: String) -> bool:
+	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
 # Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
 func _detail_du_sort(id: String) -> String:

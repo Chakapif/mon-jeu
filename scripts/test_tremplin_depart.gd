@@ -4,8 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_tremplin_depart.gd
 ## Il monte à 36 m, trois fois plus haut que les autres. De là, on ne doit pas
-## pouvoir se poser sur une île volante. Connu et signalé (#123) : on peut se poser
-## sur l'escalier, derrière la barrière de Cethiel.
+## pouvoir se poser sur une île volante, ni monter à pied après s'être posé sur
+## l'escalier, derrière la barrière de Cethiel : elle ramène devant elle (#123).
 
 const CARTE := "res://scenes/essai.tscn"
 const HAUTEUR := 36.0
@@ -100,25 +100,21 @@ func _viser_les_iles() -> void:
 			posees.append(i + 1)
 	_verifier(posees.is_empty(), "aucune des %d îles n'est à portée de vol %s" % [_iles.positions.size(), posees])
 	var escalier: Array = _iles.trajets[0]
-	var plus_haut := 0.0
 	for hauteur in [2.0, 5.0, 8.0, 11.0]:
 		var part: float = (hauteur - escalier[0].y) / (escalier[2].y - escalier[0].y)
 		await _planer_vers(_iles.to_global(escalier[0].lerp(escalier[2], part)))
-		if _iles.porte(_joueur.global_position):
-			plus_haut = maxf(plus_haut, _joueur.global_position.y)
-	# De la dernière place atteinte, on finit à pied.
-	await _planer_vers(_iles.to_global(escalier[0].lerp(escalier[2], 0.4)))
-	var haut: Vector3 = _iles.to_global(escalier[3])
-	Input.action_press("avancer")
-	for i in 600:
-		var vers := haut - _joueur.global_position
-		_joueur.cap = atan2(vers.x, vers.z)
-		if Vector2(vers.x, vers.z).length() < 1.0:
-			break
-		await physics_frame
-	Input.action_release("avancer")
-	print("  [CONNU] posé sur l'escalier, derrière la barrière, jusqu'à %.1f m ; à pied, arrivé à %.1f m (première île : %.0f m)" % [
-		plus_haut, _joueur.global_position.y, haut.y])
+		var pose := _joueur.global_position.y
+		# Il s'entête à monter.
+		var haut: Vector3 = _iles.to_global(escalier[3])
+		Input.action_press("avancer")
+		for i in 600:
+			var vers := haut - _joueur.global_position
+			_joueur.cap = atan2(vers.x, vers.z)
+			await physics_frame
+		Input.action_release("avancer")
+		_verifier(not _iles.porte(_joueur.global_position) and _joueur.global_position.y < 2.0,
+			"vol vers l'escalier à %.0f m : posé à %.1f m, puis à %.1f m, il ne monte pas à pied" % [
+				hauteur, pose, _joueur.global_position.y])
 
 
 # Le meilleur vol possible : tout droit vers le but, « avancer » tenu dès la montée.

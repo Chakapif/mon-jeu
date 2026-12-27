@@ -279,8 +279,9 @@ func _chateau() -> void:
 	for corps: Node in chateau.find_children("*", "StaticBody3D", true, false):
 		for forme: CollisionShape3D in corps.find_children("*", "CollisionShape3D", true, false):
 			var boite := forme.shape as BoxShape3D
-			# Un pan de mur : assez haut, assez long, au niveau du sol.
-			if boite == null or boite.size.y < 3.0 or maxf(boite.size.x, boite.size.z) < 4.0:
+			# Un pan de mur : assez haut, assez long, au niveau du sol. Éteint : il
+			# n'est plus là (l'ancienne entrée du donjon ouvert).
+			if boite == null or forme.disabled or boite.size.y < 3.0 or maxf(boite.size.x, boite.size.z) < 4.0:
 				continue
 			var mince := Vector3.RIGHT if boite.size.x < boite.size.z else Vector3.BACK
 			var travers := (forme.global_basis * mince).normalized()
