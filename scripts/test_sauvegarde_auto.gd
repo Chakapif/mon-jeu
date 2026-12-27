@@ -143,7 +143,7 @@ func _tester_quitter_et_relancer() -> void:
 	var depart: Vector3 = scene.get_node("SpawnPoint").global_position
 	var x := float(_lire()["position"]["x"])
 	_verifier(int(ecrit["points_de_vie"]) == perso.obtenir_pv_max() and absf(x - depart.x) < 0.1, "à la mort : écrite après le retour au départ, rien de perdu")
-	_verifier(_lire()["joueur"]["inventaire"].size() == 1, "le sac survit à la mort")
+	_verifier(_lire()["joueur"]["inventaire"].has("potion_vie"), "le sac survit à la mort")
 
 	DirAccess.remove_absolute(CHEMIN)
 	auto._minuterie.timeout.emit()

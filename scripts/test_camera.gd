@@ -187,7 +187,7 @@ func _tester_fluidite() -> void:
 	await process_frame
 	await process_frame
 	var ecart := joueur.get_global_transform_interpolated().origin.distance_to(joueur.global_position)
-	_verifier(ecart < 0.01 and joueur.global_position.distance_to(depart) < 5.0,
+	_verifier(ecart < 0.01 and joueur.global_position.distance_to(scene.get_node("SpawnPoint").global_position) < 2.0,
 		"retour au départ sans glissade (écart affiché : %.2f m)" % ecart)
 	Engine.physics_ticks_per_second = cadence
 	Engine.max_fps = 0

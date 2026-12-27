@@ -93,6 +93,13 @@ func _charger() -> void:
 	await _attendre(0.5)
 
 
+## Loin des troncs du départ : à 10 m/s, une seconde de course les atteint.
+func _en_plaine() -> void:
+	_joueur.global_position = Vector3(30.0, 0.1, -20.0)
+	_joueur.reset_physics_interpolation()
+	await _attendre(0.3)
+
+
 func _verifier(ok: bool, texte: String) -> void:
 	_controles += 1
 	print("[OK] " if ok else "[ECHEC] ", texte)
@@ -171,6 +178,7 @@ func _ecart(a: Vector2, b: Vector2) -> float:
 
 func _tester_clic_gauche() -> void:
 	await _charger()
+	await _en_plaine()
 	await _touche(KEY_W, true)
 	await _attendre(0.3)
 	await _bouton(GAUCHE, true)
@@ -232,6 +240,7 @@ func _tester_clic_droit() -> void:
 func _tester_deux_boutons() -> void:
 	for ordre in [[GAUCHE, DROIT], [DROIT, GAUCHE]]:
 		await _charger()
+		await _en_plaine()
 		var nom := "gauche puis droit" if ordre[0] == GAUCHE else "droit puis gauche"
 		await _bouton(ordre[0], true)
 		var seul := await _trajet(0.3)
@@ -250,6 +259,7 @@ func _tester_deux_boutons() -> void:
 
 func _tester_marche_arriere() -> void:
 	await _charger()
+	await _en_plaine()
 	await _touche(KEY_S, true)
 	await _attendre(0.2)
 	var trajet := await _trajet(1.0)
