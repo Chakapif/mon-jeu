@@ -426,9 +426,10 @@ func _sauvegarder_partie() -> bool:
 			return false
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
-		var vol := _corps.get_node_or_null("VolPlane")
-		if vol != null and vol.actif():
-			position = vol.point_de_depart
+		for nom in ["VolPlane", "VolMJ"]:
+			var vol := _corps.get_node_or_null(nom)
+			if vol != null and vol.actif():
+				position = vol.point_de_depart
 		return sauvegarder(position, get_node("/root/Joueur"))
 	return false
 

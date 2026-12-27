@@ -20,6 +20,7 @@ const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
+const VolMJ := preload("res://scripts/vol_mj.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 
@@ -217,7 +218,8 @@ func _process(delta: float) -> void:
 ## après « delai_ideal_s » à la meilleure place autour du joueur.
 func _scene_prete(quand: Dictionary, delta: float) -> bool:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+	if joueur == null or VolMJ.en_vol(joueur) \
+			or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
 		_attente_lac = 0.0
 		return false
 	_attente_lac += delta
