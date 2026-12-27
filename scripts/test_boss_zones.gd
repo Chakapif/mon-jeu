@@ -196,8 +196,23 @@ func _carte_de_jeu() -> void:
 	_verifier(boss["souffle"]["portee"] == 14.0 and boss["charge"]["distance"] == 30.0
 		and not boss["charge"].has("depassement"), "carte de jeu : souffle de %.0f m et charge de %.0f m, comme avant" % [
 		boss["souffle"]["portee"], boss["charge"]["distance"]])
+	var commun: Dictionary = boss.duplicate(true)
 	catalogue.choisir_reglages("essai")
-	_verifier(catalogue.obtenir_pnj("dragon_boss")["boss"]["souffle"]["portee"] == 22.0, "carte d'essai : 22 m")
+	var essai: Dictionary = catalogue.obtenir_pnj("dragon_boss")["boss"]
+	_verifier(essai["souffle"]["portee"] == 22.0, "carte d'essai : 22 m")
+	# Le bloc est recopié : une clé ajoutée au commun doit l'être aussi.
+	var oubliees := _cles_absentes(commun, essai, "boss")
+	_verifier(oubliees.is_empty(), "carte d'essai : clés du bloc commun oubliées %s" % [oubliees])
+
+
+func _cles_absentes(commun: Dictionary, essai: Dictionary, chemin: String) -> Array[String]:
+	var absentes: Array[String] = []
+	for cle: String in commun:
+		if not essai.has(cle):
+			absentes.append(chemin + "." + cle)
+		elif commun[cle] is Dictionary and essai[cle] is Dictionary:
+			absentes.append_array(_cles_absentes(commun[cle], essai[cle], chemin + "." + cle))
+	return absentes
 
 
 func _boite(centre: Vector3, taille: Vector3) -> StaticBody3D:
