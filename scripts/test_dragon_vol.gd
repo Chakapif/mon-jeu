@@ -90,7 +90,7 @@ func _ailes(dragon: Path3D, lecteur: AnimationPlayer) -> void:
 		plus_long = maxi(plus_long, lent)
 	print("     bout d'aile : %.1f m/s au plus ; presque immobile %.2f s d'affilée au plus"
 			% [rapide, plus_long / 60.0])
-	_verifier(clips.keys() == ["vol"], "60 s sans quitter le battement %s" % [clips.keys()])
+	_verifier(clips.size() == 1 and clips.has("vol"), "60 s sans quitter le battement %s" % [clips.keys()])
 	_verifier(plus_long / 60.0 < 0.5, "les ailes ne s'arrêtent jamais")
 
 
