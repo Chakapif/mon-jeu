@@ -50,6 +50,7 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
@@ -78,6 +79,7 @@ static var _quetes: Dictionary = {}
 static var _niveaux: Array = []  # rangés dans l'ordre : indice = niveau - 1
 static var _charge: bool = false
 static var _butin: Dictionary = {}
+static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
@@ -116,6 +118,7 @@ static func _assurer_chargement() -> void:
 	for r in _lire_json(CHEMIN_RARETES):
 		_raretes[r.id] = r
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
+	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
@@ -253,6 +256,11 @@ static func obtenir_objet(id: String) -> Dictionary:
 
 
 ## Réglages du butin et du sac (data/butin.json).
+static func reglages_coffres() -> Dictionary:
+	_assurer_chargement()
+	return _coffres
+
+
 static func reglages_butin() -> Dictionary:
 	_assurer_chargement()
 	return _butin
@@ -682,6 +690,12 @@ static func _charger_classes() -> Dictionary:
 			# Nombre de cases de la barre d'action.
 			"emplacements_barre": int(c.get("emplacements_barre", CarnetSorts.EMPLACEMENTS_PAR_DEFAUT)),
 		}
+		# Absents : les gains des paliers (niveaux.json) s'appliquent.
+		for champ in ["gain_pv_par_niveau", "gain_mana_par_niveau"]:
+			if c.has(champ):
+				dict[c.id][champ] = int(c[champ])
+		if c.has("gain_degats_par_niveau"):
+			dict[c.id]["gain_degats_par_niveau"] = float(c["gain_degats_par_niveau"])
 	return dict
 
 

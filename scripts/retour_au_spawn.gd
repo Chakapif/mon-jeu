@@ -2,7 +2,9 @@ extends Node
 ## =============================================================================
 ## retour_au_spawn.gd — À 0 point de vie, le joueur revient au point de départ
 ## =============================================================================
-## Points de vie et mana repartent au maximum, rien n'est perdu.
+## Points de vie et mana repartent au maximum, aucun écran. Rien n'est perdu,
+## sauf ce que la carte demande de perdre (systèmes "niveaux_perdus_a_la_mort"
+## et "equipement_perdu_a_la_mort").
 ## Si la partie doit être perdue à la mort (sauvegarde.gd), c'est l'écran de fin
 ## (ecran_fin.gd) à la place.
 ##
@@ -82,6 +84,23 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 		_reapparaitre.call_deferred()
 	elif _phase == Phase.VIVANT and not has_node("EcranFin"):
 		_tomber()
+	# Au noir, ou sans la scène après le retour, à la fin de l'image. Au noir
+	# l'action est immédiate : une fermeture du jeu écrit déjà le résultat.
+	quand_sombre(self, _perdre_a_la_mort, not Catalogue.systeme_actif("mort_animee"))
+
+
+# Ce que coûte la mort quand la partie n'est pas perdue tout entière.
+func _perdre_a_la_mort() -> void:
+	var niveaux := Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
+	var equipement := Catalogue.systeme_actif("equipement_perdu_a_la_mort")
+	if has_node("EcranFin") or not (niveaux or equipement):
+		return
+	if equipement:
+		get_node("/root/Joueur").perdre_l_equipement()
+	if niveaux:
+		_personnage.perdre_les_niveaux()
+	_personnage.restaurer_tout()
+	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
 func _reapparaitre() -> void:

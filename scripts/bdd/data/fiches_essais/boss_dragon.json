@@ -36,6 +36,11 @@
    "cle": "dragon_boss.boss.charge"
   },
   {
+   "nom": "Météorites",
+   "fichier": "scripts/bdd/data/boss_meteores.json",
+   "cle": ""
+  },
+  {
    "nom": "Butin",
    "fichier": "scripts/bdd/data/pnjs.json",
    "cle": "dragon_boss.boss.butin"
