@@ -1,6 +1,7 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/grille_sac.gd" id="9_grille"]
 [ext_resource type="Script" path="res://scripts/stats_vitales.gd" id="2_stats"]
 [ext_resource type="Script" path="res://scripts/emplacement_sort.gd" id="3_sort"]
 [ext_resource type="Texture2D" path="res://assets/icones/interface/journal.svg" id="4_journal"]
@@ -8,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/icones/interface/equipement.svg" id="6_profil"]
 [ext_resource type="Script" path="res://scripts/barre_experience.gd" id="7_xp"]
 [ext_resource type="Texture2D" path="res://assets/icones/interface/carte.svg" id="8_carte"]
+[ext_resource type="Script" path="res://scripts/barre_reputation.gd" id="9_reputation"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pv_fond"]
 bg_color = Color(0.15, 0.1, 0.1, 0.7)
@@ -157,6 +159,7 @@ offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 10
+mouse_filter = 0
 
 [node name="BoutonJournal" type="Button" parent="Racine/BarreActions"]
 texture_filter = 4
@@ -205,12 +208,13 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -124.0
-offset_top = -76.0
+offset_top = -88.0
 offset_right = 124.0
-offset_bottom = -20.0
+offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 8
+mouse_filter = 0
 
 [node name="EmplacementSort1" type="Button" parent="Racine/BarreSorts"]
 custom_minimum_size = Vector2(56, 56)
@@ -467,9 +471,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -124.0
-offset_top = -16.0
+offset_top = -28.0
 offset_right = 124.0
-offset_bottom = -2.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -497,6 +501,35 @@ vertical_alignment = 1
 [node name="Minuterie" type="Timer" parent="Racine/BarreExperience"]
 one_shot = true
 
+[node name="BarreReputation" type="ProgressBar" parent="Racine/BarreExperience"]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 2.0
+offset_bottom = 13.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 1
+theme_override_styles/background = SubResource("StyleBoxFlat_xp_fond")
+theme_override_styles/fill = SubResource("StyleBoxFlat_mana_remplissage")
+show_percentage = false
+script = ExtResource("9_reputation")
+
+[node name="Etiquette" type="Label" parent="Racine/BarreExperience/BarreReputation"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 8
+text = "Étranger 0/10"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="MessageNiveau" type="Label" parent="Racine"]
 visible = false
 layout_mode = 0
@@ -521,6 +554,7 @@ vertical_alignment = 1
 
 [node name="PanneauJournal" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -560,6 +594,7 @@ theme_override_constants/separation = 4
 
 [node name="PanneauSac" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -595,12 +630,11 @@ text = "Sac"
 
 [node name="GrilleObjets" type="GridContainer" parent="Racine/PanneauSac/Marge/Contenu"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 6
-columns = 3
+script = ExtResource("9_grille")
 
 [node name="PanneauProfil" type="Panel" parent="Racine"]
 visible = false
+mouse_force_pass_scroll_events = false
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5

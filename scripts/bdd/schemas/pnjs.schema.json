@@ -1,0 +1,428 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "pnjs",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "nom": {
+    "type": "string"
+   },
+   "famille": {
+    "type": "string"
+   },
+   "attitude": {
+    "type": "string",
+    "enum": [
+     "amical",
+     "neutre",
+     "hostile"
+    ]
+   },
+   "marchand": {
+    "type": "boolean"
+   },
+   "niveau": {
+    "type": "integer"
+   },
+   "description": {
+    "type": "string"
+   },
+   "modele": {
+    "type": "string"
+   },
+   "orientation": {
+    "type": "number"
+   },
+   "animations": {
+    "type": "object",
+    "properties": {
+     "repos": {
+      "type": "string"
+     },
+     "poursuite": {
+      "type": "string"
+     },
+     "attaque": {
+      "type": "string"
+     },
+     "touche": {
+      "type": "string"
+     },
+     "mort": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "points_de_vie": {
+    "type": "integer"
+   },
+   "degats": {
+    "type": "integer"
+   },
+   "cadence_attaque": {
+    "type": "number"
+   },
+   "delai_impact": {
+    "type": "number"
+   },
+   "portee_attaque": {
+    "type": "number"
+   },
+   "distance_detection": {
+    "type": "number"
+   },
+   "distance_abandon": {
+    "type": "number"
+   },
+   "vitesse": {
+    "type": "number"
+   },
+   "duree_reaction": {
+    "type": "number"
+   },
+   "niveaux_donnes": {
+    "type": "integer"
+   },
+   "experience_donnee": {
+    "type": "integer"
+   },
+   "reapparition": {
+    "type": "number"
+   },
+   "duree_cadavre": {
+    "type": "number"
+   },
+   "butin_table": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "x-reference": "objets"
+    }
+   },
+   "dialogue_id": {
+    "type": "string",
+    "x-reference": "dialogues"
+   },
+   "equipement": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "modele": {
+       "type": "string"
+      },
+      "os": {
+       "type": "string"
+      },
+      "position": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "rotation_degres": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "distance_min": {
+    "type": "number"
+   },
+   "attaque": {
+    "type": "object",
+    "properties": {
+     "effet": {
+      "type": "string"
+     },
+     "vitesse_projectile": {
+      "type": "number"
+     },
+     "portee": {
+      "type": "number"
+     },
+     "modele": {
+      "type": "string"
+     },
+     "effet_visuel": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "rang": {
+    "type": "string",
+    "enum": [
+     "",
+     "boss"
+    ]
+   },
+   "boss": {
+    "type": "object",
+    "properties": {
+     "rayon_corps": {
+      "type": "number"
+     },
+     "hauteur": {
+      "type": "number"
+     },
+     "niveau_eau": {
+      "type": "number"
+     },
+     "rotation_degres_s": {
+      "type": "number"
+     },
+     "halte_tous_les": {
+      "type": "number"
+     },
+     "duree_halte": {
+      "type": "number"
+     },
+     "delai_colere": {
+      "type": "number"
+     },
+     "pause": {
+      "type": "number"
+     },
+     "pause_enerve": {
+      "type": "number"
+     },
+     "seuil_enervement": {
+      "type": "number"
+     },
+     "distance_fuite": {
+      "type": "number"
+     },
+     "enchainements_avant_charge": {
+      "type": "integer"
+     },
+     "duree_relever": {
+      "type": "number"
+     },
+     "duree_cadavre": {
+      "type": "number"
+     },
+     "pas_marche_m_s": {
+      "type": "number"
+     },
+     "pied": {
+      "type": "object",
+      "properties": {
+       "annonce": {
+        "type": "number"
+       },
+       "rayon": {
+        "type": "number"
+       },
+       "duree_etourdi": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce",
+       "rayon",
+       "duree_etourdi"
+      ]
+     },
+     "souffle": {
+      "type": "object",
+      "properties": {
+       "annonce": {
+        "type": "number"
+       },
+       "portee": {
+        "type": "number"
+       },
+       "demi_angle": {
+        "type": "number"
+       },
+       "duree": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce",
+       "portee",
+       "demi_angle",
+       "duree"
+      ]
+     },
+     "charge": {
+      "type": "object",
+      "properties": {
+       "annonce": {
+        "type": "number"
+       },
+       "verrou_avant": {
+        "type": "number"
+       },
+       "multiple_vitesse": {
+        "type": "number"
+       },
+       "distance": {
+        "type": "number"
+       },
+       "marge_contact": {
+        "type": "number"
+       },
+       "essoufflement": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce",
+       "verrou_avant",
+       "multiple_vitesse",
+       "distance",
+       "marge_contact",
+       "essoufflement"
+      ]
+     },
+     "animations": {
+      "type": "object",
+      "properties": {
+       "attente": {
+        "type": "string"
+       },
+       "marche": {
+        "type": "string"
+       },
+       "mort": {
+        "type": "string"
+       },
+       "coup_de_pied": {
+        "type": "string"
+       },
+       "recul_tete": {
+        "type": "string"
+       },
+       "crache": {
+        "type": "string"
+       },
+       "balance_tete": {
+        "type": "string"
+       },
+       "charge": {
+        "type": "string"
+       },
+       "essouffle": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "sons": {
+      "type": "object",
+      "properties": {
+       "pied": {
+        "type": "string"
+       },
+       "souffle": {
+        "type": "string"
+       },
+       "charge": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "butin": {
+      "type": "object",
+      "properties": {
+       "objets": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "objet": {
+           "type": "string"
+          },
+          "poids": {
+           "type": "number"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "objet",
+          "poids"
+         ]
+        }
+       },
+       "raretes": {
+        "type": "object",
+        "properties": {
+         "rare": {
+          "type": "number"
+         },
+         "epique": {
+          "type": "number"
+         }
+        },
+        "additionalProperties": false
+       },
+       "argent": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "objets",
+       "raretes",
+       "argent"
+      ]
+     },
+     "corps_avant": {
+      "type": "number"
+     },
+     "corps_arriere": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "rayon_corps",
+     "hauteur",
+     "niveau_eau",
+     "rotation_degres_s",
+     "halte_tous_les",
+     "duree_halte",
+     "delai_colere",
+     "pause",
+     "pause_enerve",
+     "seuil_enervement",
+     "distance_fuite",
+     "enchainements_avant_charge",
+     "duree_relever",
+     "duree_cadavre",
+     "pied",
+     "souffle",
+     "charge",
+     "animations",
+     "sons",
+     "butin",
+     "corps_avant",
+     "corps_arriere"
+    ]
+   }
+  },
+  "additionalProperties": false,
+  "required": [
+   "id"
+  ]
+ }
+}

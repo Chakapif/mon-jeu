@@ -34,17 +34,32 @@ extends "res://scripts/pnj.gd"
 
 ## Émis une fois, à la mort.
 signal mort
+## Émis quand le corps vient d'être fouillé.
+signal butin_pris
+
+## Émis quand un coup s'abat ou qu'un tir part, qu'il touche ou non.
+signal coup_donne
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
+const EffetsOs := preload("res://scripts/effets_os.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const Butin := preload("res://scripts/butin.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
+# Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
+const ECART_VOISINS := 1.0
+
+# Même règle que le joueur (player.gd) : course et recul sont à leur cadence
+# normale à ces vitesses (m/s), accélèrent au-delà, sans dépasser CADENCE_MAX.
+const ALLURE_COURSE := 3.5
+const ALLURE_RECUL := 2.1
+const CADENCE_MAX := 2.0
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
@@ -54,17 +69,36 @@ var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
 var distance_detection: float   # mètres
 var distance_abandon: float     # mètres depuis son poste (0 = n'abandonne jamais)
-var vitesse: float              # m/s (le joueur fait 5 : on peut fuir)
+var vitesse: float              # m/s (plus lent que le joueur : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
 var experience_donnee: int      # expérience gagnée par le joueur quand il meurt
 var reapparition: float         # secondes avant le retour (0 = jamais)
 var duree_cadavre: float        # secondes avant que le corps disparaisse
+## Vrai : sa prochaine mort est « en sursis », sans butin, expérience, quête ni
+## retour. Celui qui l'a demandé appelle achever() pour la rendre définitive
+## (boss.gd sait aussi se relever()).
+var retenir_mort := false
+var _en_sursis := false
 var attaque: Dictionary         # tir : voir pnjs.json ; vide au corps à corps
 var distance_min: float         # un tireur recule quand le joueur est plus près
 var gravite: float = 18.0
+## Rayon du corps au-delà de la taille d'un humain (boss) : portées des sorts
+## et zones se comptent depuis son bord.
+var rayon_corps := 0.0
+## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
+var butin := {}
+const TAILLE_SIGNE := 64
+const TAILLE_SIGNE_PROCHE := 104
+## Commun à tous les ennemis ; les tests en fixent la graine.
+static var tirage := RandomNumberGenerator.new()
+
+## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
+var hauteur_abandon := 0.0
+var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
 
 var etat: Etat = Etat.REPOS
+var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
 
 var _joueur: Node3D
@@ -90,8 +124,15 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("ennemis")
 	super()
-	if donnees["attitude"] != "hostile":
-		push_warning("ennemi.gd : '%s' n'est pas hostile dans le catalogue" % id_pnj)
+	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
+	degagement_escalier = Catalogue.reglage("degagement_escalier")
+	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
+	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
+		if autre != self and autre is PhysicsBody3D:
+			add_collision_exception_with(autre)
+			(autre as PhysicsBody3D).add_collision_exception_with(self)
+	if donnees["attitude"] == "amical":
+		push_warning("ennemi.gd : '%s' est amical dans le catalogue" % id_pnj)
 	pv_max = donnees["points_de_vie"]
 	degats = donnees["degats"]
 	cadence_attaque = donnees["cadence_attaque"]
@@ -110,6 +151,29 @@ func _ready() -> void:
 	_depart = transform
 	poste = global_position
 	_navigation = Navigation.pour(self)
+	if _vole_en_eclats():
+		EffetsOs.preparer.call_deferred(self)
+
+
+## Change le poste : il y revient après une poursuite et y réapparaît.
+func deplacer_poste(position_monde: Vector3) -> void:
+	global_position = position_monde
+	reset_physics_interpolation()
+	_depart = transform
+	poste = global_position
+
+
+## Course et recul suivent la vitesse ; les autres gestes gardent leur durée.
+func _jouer(nom: String, depuis_le_debut := false) -> void:
+	super(nom, depuis_le_debut)
+	var cadence := 1.0
+	if donnees["attitude"] == "hostile":
+		if nom == anim_poursuite:
+			cadence = vitesse / ALLURE_COURSE
+		elif nom == donnees["animations"]["recul"]:
+			cadence = vitesse * 0.6 / ALLURE_RECUL
+	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
+	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -134,16 +198,18 @@ func _physics_process(delta: float) -> void:
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
 	if distance_abandon > 0.0 and du_poste > distance_abandon:
+		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
-	if _joueur == null or not _joueur_vivant():
+	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
 		if etat != Etat.REPOS:
 			_changer_etat(Etat.RETOUR)
 		if etat == Etat.RETOUR:
 			_rentrer(delta, du_poste)
 	elif etat == Etat.RETOUR:
 		var ecart := _joueur.global_position - global_position
-		if du_poste <= RAYON_REPRISE and Vector2(ecart.x, ecart.z).length() <= distance_detection:
+		if du_poste <= RAYON_REPRISE and Vector2(ecart.x, ecart.z).length() <= distance_detection \
+				and donnees["attitude"] == "hostile":
 			_soigner()
 			_changer_etat(Etat.POURSUITE)
 		else:
@@ -158,7 +224,8 @@ func _physics_process(delta: float) -> void:
 
 		match etat:
 			Etat.REPOS:
-				if distance <= distance_detection:
+				# Un neutre ne se bat que si on le blesse.
+				if distance <= distance_detection and donnees["attitude"] == "hostile":
 					_changer_etat(Etat.POURSUITE)
 			Etat.POURSUITE:
 				if a_portee:
@@ -175,11 +242,26 @@ func _physics_process(delta: float) -> void:
 				if _reaction <= 0.0:
 					_changer_etat(Etat.POURSUITE)
 
+	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
+		_s_ecarter(_joueur.global_position - global_position)
 	move_and_slide()
 	if etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position)
-	elif etat == Etat.RETOUR:
+	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
+## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
+## réglage "hauteur_abandon" de la carte.
+func _hors_d_atteinte() -> bool:
+	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
+	if degagement_escalier > 0.0:
+		var iles := get_tree().get_first_node_in_group("iles_volantes")
+		if iles != null and iles.porte(_joueur.global_position):
+			return true
+	var ecart := _joueur.global_position - global_position
+	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
 
 func _avancer(delta: float, cible: Vector3) -> void:
@@ -192,9 +274,37 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	_regarder(direction)
 
 
+## Les ennemis se traversent : ceux de derrière atteignent toujours le joueur.
+## Pour ne pas s'empiler, chacun glisse à côté de ses voisins, autour du joueur,
+## sans s'en éloigner.
+func _s_ecarter(vers_joueur: Vector3) -> void:
+	var poussee := Vector3.ZERO
+	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if voisin == self or not voisin.est_vivant():
+			continue
+		var ecart := global_position - voisin.global_position
+		ecart.y = 0.0
+		var distance := ecart.length()
+		if distance >= ECART_VOISINS:
+			continue
+		if distance < 0.01:  # exactement l'un sur l'autre
+			ecart = Vector3.RIGHT.rotated(Vector3.UP, float(get_instance_id() % 628) / 100.0)
+		poussee += ecart.normalized() * (1.0 - distance / ECART_VOISINS)
+	var travers := Vector3(-vers_joueur.z, 0.0, vers_joueur.x).normalized()
+	var glisse := travers * clampf(poussee.dot(travers), -1.0, 1.0) * vitesse * 0.4
+	velocity.x += glisse.x
+	velocity.z += glisse.z
+
+
 func _rentrer(delta: float, du_poste: float) -> void:
 	if du_poste <= RAYON_REPRISE:
 		_soigner()
+	var sortie := _sortie_de_l_escalier()
+	if sortie != Vector3.ZERO:
+		velocity.x = sortie.x * vitesse
+		velocity.z = sortie.z * vitesse
+		_regarder(sortie)
+		return
 	if du_poste > 0.5:
 		_avancer(delta, poste)
 		return
@@ -207,6 +317,15 @@ func _soigner() -> void:
 		personnage.definir_pv(pv_max)
 
 
+# La carte des chemins ne connaît pas l'escalier : en rentrant, il en sort dans
+# son axe. Vector3.ZERO ailleurs.
+func _sortie_de_l_escalier() -> Vector3:
+	if degagement_escalier <= 0.0:
+		return Vector3.ZERO
+	var iles := get_tree().get_first_node_in_group("iles_volantes")
+	return iles.redescente(global_position) if iles != null else Vector3.ZERO
+
+
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.
 func _vers_prochain_point(delta: float, cible: Vector3) -> Vector3:
 	_chemin_perime_dans -= delta
@@ -214,7 +333,9 @@ func _vers_prochain_point(delta: float, cible: Vector3) -> Vector3:
 		# Un peu de hasard : les ennemis ne cherchent pas tous à la même image.
 		_chemin_perime_dans = RECALCUL_CHEMIN + randf() * 0.1
 		_chemin = _navigation.chemin(global_position, cible)
-		_point = 0
+		# Le premier point est sa propre position, projetée sur la carte : en
+		# pente elle tombe derrière lui, et il ferait demi-tour à chaque calcul.
+		_point = 1
 	while _point < _chemin.size():
 		var ecart := _chemin[_point] - global_position
 		ecart.y = 0.0
@@ -234,8 +355,14 @@ func _contourner(delta: float, cible: Vector3) -> void:
 	_bloque += delta
 	if _bloque < 0.2:
 		return
+	# Une collision peut avoir plusieurs contacts, et le premier est souvent le
+	# sol : on les regarde tous.
+	var normales: Array[Vector3] = []
 	for i in get_slide_collision_count():
-		var normale := get_slide_collision(i).get_normal()
+		var choc := get_slide_collision(i)
+		for c in choc.get_collision_count():
+			normales.append(choc.get_normal(c))
+	for normale in normales:
 		if absf(normale.y) > 0.7:
 			continue  # c'est le sol
 		var longer := Vector3(-normale.z, 0.0, normale.x).normalized()
@@ -253,6 +380,8 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 	if _impact_dans >= 0.0:
 		# Un coup est parti : on attend le moment de l'impact.
 		_impact_dans -= delta
+		if _impact_dans < 0.0:
+			coup_donne.emit()
 		if _impact_dans < 0.0 and a_portee:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
@@ -272,6 +401,7 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	if _impact_dans >= 0.0:
 		_impact_dans -= delta
 		if _impact_dans < 0.0 and _voit_joueur():
+			coup_donne.emit()
 			_tirer()
 	elif not a_portee:
 		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.
@@ -306,6 +436,7 @@ func _tirer() -> void:
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
 	projectile.degats = degats
+	projectile.son = id_pnj
 	projectile.chemin_modele = attaque.get("modele", "")
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
 	projectile.masque = Projectile.MASQUE_ENNEMI
@@ -326,8 +457,10 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if etat == Etat.RETOUR:
-		return  # il encaisse sans répondre (provisoire)
+	# Rentrant parce qu'il a abandonné, il encaisse sans répondre (provisoire) ;
+	# rentrant pour une autre raison (joueur mort), un tir le ramène au combat.
+	if etat == Etat.RETOUR and _abandon:
+		return
 	_changer_etat(Etat.TOUCHE)
 	_reaction = duree_reaction
 	_jouer(anim_touche, true)
@@ -343,6 +476,16 @@ func est_vivant() -> bool:
 	return etat != Etat.MORT
 
 
+## Distance à plat d'un point au bord du corps (négative : dedans).
+func distance_bord(point: Vector3) -> float:
+	return Bulle.distance_a_plat(global_position, point) - rayon_corps
+
+
+## Vrai tant qu'une créature neutre n'a pas été dérangée.
+func est_neutre() -> bool:
+	return donnees["attitude"] == "neutre" and (etat == Etat.REPOS or etat == Etat.RETOUR)
+
+
 func _mourir() -> void:
 	_changer_etat(Etat.MORT)
 	_jouer(anim_mort, true)
@@ -350,21 +493,114 @@ func _mourir() -> void:
 	# Plus de physique, plus de collision : le corps reste là sans bloquer.
 	set_physics_process(false)
 	collision.set_deferred("disabled", true)
+	var sursis := retenir_mort
+	_en_sursis = sursis
+	if not sursis:
+		_laisser_butin()
+		if _vole_en_eclats():
+			# Le corps disparaît ; le point de fouille, lui, reste là.
+			EffetsOs.faire_voler(self)
 	mort.emit()
+	if not sursis:
+		_prevoir_retour()
+
+
+## Système « eclats_os » (data/systemes.json) : les squelettes seulement.
+func _vole_en_eclats() -> bool:
+	return donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("eclats_os")
+
+
+## La mort en sursis devient la mort finale : butin, expérience, quêtes, retour.
+## Renvoie false s'il n'y avait pas de mort en sursis.
+func achever() -> bool:
+	if not _en_sursis:
+		return false
+	_en_sursis = false
+	retenir_mort = false
+	_laisser_butin()
+	# progression_joueur.gd compte la mort en voyant ce signal à 0 PV.
+	personnage.pv_change.emit(0, pv_max)
+	_prevoir_retour()
+	return true
+
+
+func _prevoir_retour() -> void:
 	# Un poste de la bulle (bulle_ennemis.gd) gère lui-même le retour.
 	if reapparition > 0.0 and not has_meta("poste_bulle"):
 		Reapparition.prevoir(self, _depart)
 
 
+# Avant mort.emit() : la durée du corps est lue par ceux qui le retirent.
+func _laisser_butin() -> void:
+	butin = Butin.butin_de(donnees, tirage)
+	if butin.is_empty():
+		return
+	var reglages := Catalogue.reglages_butin()
+	duree_cadavre = float(reglages["duree_cadavre_butin"])
+	_marquer_butin(0.9)
+
+
+# Le signe au-dessus d'un corps qui porte quelque chose, avec son invite.
+func _marquer_butin(hauteur: float) -> void:
+	var signe := Label3D.new()
+	signe.name = "SigneButin"
+	signe.text = "✦"
+	signe.font_size = TAILLE_SIGNE
+	signe.pixel_size = 0.001
+	# Même taille à l'écran de près comme de loin, et visible à travers le décor.
+	signe.fixed_size = true
+	signe.no_depth_test = true
+	signe.outline_size = 16
+	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"]).lerp(Color(1.0, 0.85, 0.3), 0.4)
+	signe.position = Vector3(0.0, hauteur, 0.0)
+	add_child(signe)
+	var invite := Label3D.new()
+	invite.name = "Invite"
+	invite.text = "F : fouiller"
+	invite.font_size = 32
+	invite.outline_size = 8
+	invite.pixel_size = signe.pixel_size
+	invite.fixed_size = true
+	invite.no_depth_test = true
+	invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	invite.offset = Vector2(0.0, -64.0)
+	invite.visible = false
+	signe.add_child(invite)
+
+
+## Le signe grossit et dit quoi faire quand le joueur est à portée.
+func signaler_butin(a_portee: bool) -> void:
+	var signe := get_node_or_null("SigneButin") as Label3D
+	if signe == null:
+		return
+	signe.font_size = TAILLE_SIGNE_PROCHE if a_portee else TAILLE_SIGNE
+	signe.get_node("Invite").visible = a_portee
+
+
+## Vide le corps : il disparaît ensuite sans tarder.
+func prendre_butin() -> void:
+	if butin.is_empty():
+		return
+	butin = {}
+	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
+	var signe := get_node_or_null("SigneButin")
+	if signe != null:
+		signe.queue_free()
+	butin_pris.emit()
+
+
 func _changer_etat(nouvel_etat: Etat) -> void:
+	if nouvel_etat != Etat.RETOUR:
+		_abandon = false
 	if nouvel_etat == etat:
 		return
 	etat = nouvel_etat
 	_impact_dans = -1.0  # changer d'état annule le coup en cours
 	_chemin_perime_dans = 0.0
 	match etat:
-		Etat.REPOS:
-			_jouer(anim_repos)
+		Etat.REPOS, Etat.ATTAQUE:
+			_jouer(anim_repos)  # en attaque : le coup remplace le repos
 		Etat.POURSUITE, Etat.RETOUR:
 			_jouer(anim_poursuite)
 

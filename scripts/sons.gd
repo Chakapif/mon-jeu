@@ -1,0 +1,368 @@
+extends Node
+## =============================================================================
+## sons.gd — Autoload "Sons" : musique, bruitages et ambiance
+## =============================================================================
+## Quel fichier joue pour quel évènement : scripts/bdd/data/sons.json.
+## Changer un son = changer une ligne de ce fichier.
+##
+## Les évènements du jeu sont écoutés par sons_jeu.gd (enfant de ce nœud), à
+## partir des signaux existants. Un autre script peut aussi demander un son :
+##
+##     get_node("/root/Sons").jouer("quete_acceptee")
+##     get_node("/root/Sons").jouer("foudre", cible.global_position)
+##
+## (par son chemin : écrit "Sons.", le contrôle de syntaxe de
+## outils/verifier.sh échouerait, il ne connaît pas les autoloads).
+##
+## Un fichier absent ou un évènement inconnu ne fait rien d'autre qu'un
+## avertissement, écrit une seule fois.
+
+const SonsJeu := preload("res://scripts/sons_jeu.gd")
+const CHEMIN_TABLE := "res://scripts/bdd/data/sons.json"
+## nom dans reglages.cfg -> bus
+const BUS := {
+	"general": "Master",
+	"musique": "Musique",
+	"bruitages": "Bruitages",
+	"ambiance": "Ambiance",
+}
+## Lecteurs réutilisés : leur nombre ne change jamais.
+const NB_LECTEURS := 12
+const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]
+const SILENCE_DB := -60.0
+## Écart de volume (dB) en dessous duquel on ne réécrit rien.
+const PAS_AUDIBLE_DB := 0.25
+
+var chemin_reglages := "user://reglages.cfg"
+var evenements := {}
+var reglages := {}
+
+var muet := false
+var _volumes_choisis := {}  # seuls ceux-là sont écrits dans reglages.cfg
+
+var _flux := {}      # chemin -> AudioStream (null = introuvable)
+var _avertis := {}
+var _dernier := {}   # évènement -> instant du dernier départ (ms)
+
+var _lecteurs: Array[AudioStreamPlayer] = []
+var _lecteurs_3d: Array[AudioStreamPlayer3D] = []
+var _tour := 0
+var _tour_3d := 0
+
+## Lecteurs en boucle : évènement -> AudioStreamPlayer, et volume voulu (0 à 1).
+var _boucles := {}
+var _cibles := {}
+var _gains := {}
+
+var _sans_fenetre := DisplayServer.get_name() == "headless"
+
+
+func _ready() -> void:
+	_creer_les_bus()
+	for i in NB_LECTEURS:
+		var lecteur := AudioStreamPlayer.new()
+		add_child(lecteur)
+		_lecteurs.append(lecteur)
+		var lecteur_3d := AudioStreamPlayer3D.new()
+		add_child(lecteur_3d)
+		_lecteurs_3d.append(lecteur_3d)
+	charger_table(_lire_table())
+	charger_reglages()
+	var jeu := SonsJeu.new()
+	jeu.name = "Jeu"
+	add_child(jeu)
+
+
+# A la fermeture, un son arrêté reste tenu par le serveur audio tant que le
+# fil audio n'a pas mixé une fois de plus ; sinon le moteur signale « resources
+# still in use at exit » (#144). On arrête tout, puis on attend ce mixage.
+func _exit_tree() -> void:
+	var lecteurs: Array = _boucles.values() + _lecteurs + _lecteurs_3d
+	var sonnait := false
+	for lecteur in lecteurs:
+		sonnait = sonnait or lecteur.stream != null
+		lecteur.stop()
+		lecteur.stream = null
+	if not sonnait:
+		return
+	var arret := Time.get_ticks_usec()
+	# Attend qu'un mixage ait commencé après l'arrêt (0,5 s au plus)…
+	while AudioServer.get_time_since_last_mix() * 1e6 > Time.get_ticks_usec() - arret \
+			and Time.get_ticks_usec() - arret < 500000:
+		OS.delay_msec(2)
+	# … puis qu'il soit fini.
+	AudioServer.lock()
+	AudioServer.unlock()
+
+
+func _creer_les_bus() -> void:
+	for nom in ["Musique", "Bruitages", "Ambiance"]:
+		if AudioServer.get_bus_index(nom) >= 0:
+			continue
+		AudioServer.add_bus()
+		var index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, nom)
+		AudioServer.set_bus_send(index, "Master")
+
+
+func _lire_table() -> Dictionary:
+	var donnees = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_TABLE))
+	if typeof(donnees) != TYPE_DICTIONARY:
+		push_warning("sons.gd : table illisible : %s" % CHEMIN_TABLE)
+		return {}
+	return donnees
+
+
+## Remplace la table des sons (les tests s'en servent).
+func charger_table(table: Dictionary) -> void:
+	for lecteur in _boucles.values():
+		lecteur.free()
+	_boucles.clear()
+	_cibles.clear()
+	_gains.clear()
+	_avertis.clear()
+	_dernier.clear()
+	evenements = table.get("evenements", {})
+	reglages = table.get("reglages", {})
+	# Créés tout de suite : le nombre de nœuds ne change pas en cours de jeu.
+	for evenement in BOUCLES:
+		if evenements.has(evenement):
+			_creer_boucle(evenement)
+
+
+# --- Réglages gardés d'une partie à l'autre ----------------------------------
+
+func charger_reglages() -> void:
+	var fichier := ConfigFile.new()
+	fichier.load(chemin_reglages)  # absent au premier lancement
+	muet = bool(fichier.get_value("son", "muet", false))
+	_volumes_choisis.clear()
+	for nom in BUS:
+		if fichier.has_section_key("son", "volume_" + nom):
+			_volumes_choisis[nom] = float(fichier.get_value("son", "volume_" + nom))
+		_appliquer_volume(nom)
+	AudioServer.set_bus_mute(0, muet)
+
+
+func _sauver_reglages() -> void:
+	var fichier := ConfigFile.new()
+	fichier.load(chemin_reglages)  # garde les autres sections
+	fichier.set_value("son", "muet", muet)
+	for nom in _volumes_choisis:
+		fichier.set_value("son", "volume_" + nom, _volumes_choisis[nom])
+	var erreur := fichier.save(chemin_reglages)
+	if erreur != OK:
+		push_warning("sons.gd : réglages non enregistrés (erreur %d)" % erreur)
+
+
+## [param volume] de 0 (silence) à 1 ; [param nom] : une clé de BUS.
+func definir_volume(nom: String, volume: float) -> void:
+	if not BUS.has(nom):
+		return
+	_volumes_choisis[nom] = clampf(volume, 0.0, 1.0)
+	_appliquer_volume(nom)
+	_sauver_reglages()
+
+
+func obtenir_volume(nom: String) -> float:
+	return _volumes_choisis.get(nom, reglages.get("volumes", {}).get(nom, 1.0))
+
+
+func _appliquer_volume(nom: String) -> void:
+	AudioServer.set_bus_volume_db(
+		AudioServer.get_bus_index(BUS[nom]), _decibels(obtenir_volume(nom)))
+
+
+func basculer_muet() -> void:
+	muet = not muet
+	AudioServer.set_bus_mute(0, muet)
+	_sauver_reglages()
+
+
+func _input(evenement: InputEvent) -> void:
+	if evenement.is_action_pressed("couper_son"):  # sans les répétitions
+		basculer_muet()
+		get_viewport().set_input_as_handled()
+
+
+# --- Bruitages ---------------------------------------------------------------
+
+## Joue un des sons de [param evenement]. Avec une [param position] (Vector3)
+## et une "portee" dans la table, le son est situé dans l'espace. Renvoie le
+## lecteur utilisé, ou null si rien n'a été joué.
+func jouer(evenement: String, position = null) -> Node:
+	var fiche := _fiche(evenement)
+	var flux := _choisir_flux(evenement, fiche)
+	if flux == null:
+		return null
+	var situe: bool = position != null and fiche.has("portee")
+	if not situe:
+		# Le même son demandé deux fois au même instant ne part qu'une fois.
+		var maintenant := Time.get_ticks_msec()
+		var repos := int(fiche.get("anti_doublon_ms", reglages.get("anti_doublon_ms", 0)))
+		if maintenant - _dernier.get(evenement, -100000) < repos:
+			return null
+		_dernier[evenement] = maintenant
+
+	var lecteur: Node
+	if situe:
+		lecteur = _libre(_lecteurs_3d, _tour_3d)
+		_tour_3d = (_tour_3d + 1) % NB_LECTEURS
+		lecteur.max_distance = float(fiche["portee"])
+		lecteur.unit_size = float(fiche["portee"]) / 4.0
+		lecteur.position = position
+	else:
+		lecteur = _libre(_lecteurs, _tour)
+		_tour = (_tour + 1) % NB_LECTEURS
+	var hauteur := float(fiche.get("hauteur", 0.0))
+	lecteur.stream = flux
+	lecteur.bus = fiche.get("bus", "Bruitages")
+	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
+	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
+	lecteur.play()
+	return lecteur
+
+
+## Fait suivre à [param noeud] un son situé, en boucle, qui disparaît avec lui.
+func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
+	var fiche := _fiche(evenement)
+	var flux := _choisir_flux(evenement, fiche)
+	if flux == null:
+		return null
+	var lecteur := AudioStreamPlayer3D.new()
+	lecteur.stream = _en_boucle(flux)
+	lecteur.bus = fiche.get("bus", "Bruitages")
+	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
+	lecteur.pitch_scale = float(fiche.get("ton", 1.0))
+	lecteur.max_distance = float(fiche.get("portee", 30.0))
+	lecteur.unit_size = lecteur.max_distance / 4.0
+	noeud.add_child(lecteur)
+	lecteur.play()
+	return lecteur
+
+
+func _en_boucle(flux: AudioStream) -> AudioStream:
+	var copie: AudioStream = flux.duplicate()
+	if copie.resource_name == "":
+		copie.resource_name = flux.resource_path  # la copie perd son chemin
+	if copie is AudioStreamWAV:
+		copie.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		copie.loop_end = int(copie.get_length() * copie.mix_rate)
+	else:
+		copie.loop = true  # ogg et mp3
+	return copie
+
+
+# Le premier lecteur libre ; s'ils sont tous pris, le plus ancien.
+func _libre(lecteurs: Array, depart: int) -> Node:
+	for i in NB_LECTEURS:
+		var lecteur: Node = lecteurs[(depart + i) % NB_LECTEURS]
+		if not lecteur.playing:
+			return lecteur
+	return lecteurs[depart]
+
+
+func _fiche(evenement: String) -> Dictionary:
+	if not evenements.has(evenement):
+		_avertir(evenement, "évènement sans son : '%s'" % evenement)
+		return {}
+	return evenements[evenement]
+
+
+func _choisir_flux(evenement: String, fiche: Dictionary) -> AudioStream:
+	var disponibles: Array[AudioStream] = []
+	for chemin in fiche.get("fichiers", []):
+		var flux := obtenir_flux(chemin)
+		if flux != null:
+			disponibles.append(flux)
+	if disponibles.is_empty():
+		if not fiche.is_empty():
+			_avertir(evenement, "aucun fichier disponible pour '%s'" % evenement)
+		return null
+	return disponibles.pick_random()
+
+
+func obtenir_flux(chemin: String) -> AudioStream:
+	if not _flux.has(chemin):
+		var flux: AudioStream = null
+		if ResourceLoader.exists(chemin):
+			flux = load(chemin) as AudioStream
+		if flux == null:
+			_avertir(chemin, "fichier absent ou illisible : %s" % chemin)
+		_flux[chemin] = flux
+	return _flux[chemin]
+
+
+## Met un son en mémoire sous [param chemin] (sons factices des tests).
+func enregistrer_flux(chemin: String, flux: AudioStream) -> void:
+	_flux[chemin] = flux
+
+
+func _avertir(cle: String, message: String) -> void:
+	if not _avertis.has(cle):
+		_avertis[cle] = true
+		push_warning("sons.gd : " + message)
+
+
+# --- Boucles (musique et ambiance) -------------------------------------------
+
+## Amène la boucle [param evenement] vers le volume [param cible] (0 à 1), en
+## fondu. Elle démarre quand elle devient audible et ne redémarre pas tant
+## qu'elle joue.
+func regler_boucle(evenement: String, cible: float) -> void:
+	_cibles[evenement] = clampf(cible, 0.0, 1.0)
+
+
+func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
+	return _boucles.get(evenement)
+
+
+func _process(delta: float) -> void:
+	# Défaut de Godot 4.8 (AudioServer::_mix_step) : le fil audio copie les
+	# réglages d'un son sans protection, et le fil principal les libère deux
+	# images après leur remplacement. Attendre ici la fin du mixage en cours,
+	# à chaque image, garantit qu'il n'en lit plus : sans cela, les tests
+	# plantent parfois (signal 11). Sans fenêtre seulement : en jeu, les images
+	# durent bien plus longtemps. À retirer quand le moteur sera corrigé.
+	if _sans_fenetre:
+		AudioServer.lock()
+		AudioServer.unlock()
+	var fondu := maxf(float(reglages.get("fondu", 1.5)), 0.01)
+	for evenement in _cibles:
+		var cible: float = _cibles[evenement]
+		var gain: float = move_toward(_gains.get(evenement, 0.0), cible, delta / fondu)
+		_gains[evenement] = gain
+		var lecteur: AudioStreamPlayer = _boucles.get(evenement)
+		if lecteur == null:
+			if cible <= 0.0:
+				continue
+			lecteur = _creer_boucle(evenement)
+			if lecteur == null:
+				continue
+		var fiche: Dictionary = evenements[evenement]
+		# Chaque écriture remplace ces réglages : seulement si cela s'entend.
+		var volume := float(fiche.get("volume_db", 0.0)) + _decibels(gain)
+		if absf(lecteur.volume_db - volume) >= PAS_AUDIBLE_DB \
+				or (gain == cible and not is_equal_approx(lecteur.volume_db, volume)):
+			lecteur.volume_db = volume
+		if gain > 0.0 and not lecteur.playing:
+			lecteur.play()
+		elif gain <= 0.0 and cible <= 0.0 and lecteur.playing and not fiche.get("continue", false):
+			lecteur.stop()
+
+
+func _creer_boucle(evenement: String) -> AudioStreamPlayer:
+	var fiche := _fiche(evenement)
+	var flux := _choisir_flux(evenement, fiche)
+	if flux == null:
+		return null
+	var lecteur := AudioStreamPlayer.new()
+	lecteur.stream = _en_boucle(flux)
+	lecteur.bus = fiche.get("bus", "Ambiance")
+	add_child(lecteur)
+	_boucles[evenement] = lecteur
+	return lecteur
+
+
+func _decibels(volume: float) -> float:
+	return maxf(linear_to_db(volume), SILENCE_DB) if volume > 0.0 else SILENCE_DB

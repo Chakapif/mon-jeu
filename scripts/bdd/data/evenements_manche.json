@@ -1,0 +1,160 @@
+{
+	"lac": {
+		"centre": [
+			100.0,
+			-105.0
+		],
+		"rayon": 25.0
+	},
+	"evenements": {
+		"manche_10": {
+			"premiere_manche": 10,
+			"tous_les": 10,
+			"repere": {
+				"groupe": "repere_lac_evenement",
+				"position": [
+					78.0,
+					-88.0
+				]
+			},
+			"reprise": false,
+			"acteurs": {
+				"dragon_volant": {
+					"rendre": false
+				},
+				"iles": {
+					"reste": true,
+					"emerge_s": 6.0,
+					"profondeur_m": 60.0,
+					"une_par_une": true
+				},
+				"boss": {
+					"par_le_portail": true,
+					"rendre": false
+				}
+			},
+			"etapes": [
+				{
+					"actions": [
+						[
+							"presenter",
+							"dragon_volant"
+						],
+						[
+							"viser",
+							"repere_lac_evenement",
+							0.0
+						],
+						[
+							"attaques",
+							"reprendre"
+						]
+					]
+				},
+				{
+					"quand": {
+						"pres_du_lac_m": 50.0, "delai_ideal_s": 2.0
+					},
+					"protege": true,
+					"actions": [
+						[
+							"attaques",
+							"suspendre"
+						],
+						[
+							"assombrir",
+							3.0
+						],
+						[
+							"sorcier_arrive"
+						],
+						[
+							"presenter",
+							"iles"
+						],
+						[
+							"barriere"
+						],
+						[
+							"presenter",
+							"boss"
+						],
+						[
+							"viser",
+							"pied_escalier_iles",
+							15.0
+						],
+						[
+							"attaques",
+							"reprendre",
+							0.5
+						]
+					]
+				},
+				{
+					"quand": {
+						"cycle_fini": true
+					},
+					"actions": [
+						[
+							"eclaircir",
+							4.0
+						],
+						[
+							"retirer",
+							"dragon_volant"
+						]
+					]
+				}
+			],
+			"cycle": {
+				"boss": "boss",
+				"dragon": "dragon_volant",
+				"iles": "iles",
+				"vie_relevee": 0.5,
+				"vitesse_relevee": 1.15
+			},
+			"voix": {
+				"je_vous_vois": "",
+				"neant": "",
+				"mort": "",
+				"leve_toi": ""
+			},
+			"scene": {
+				"portail_s": 0.8,
+				"sortie_s": 1.5,
+				"montee_ile_s": 5,
+				"intervalle_ile_s": 1.17,
+				"barriere_s": 0,
+				"portail_boss_taille": [
+					10,
+					11
+				],
+				"boss_sort_s": 5.5,
+				"tete_s": 1.5,
+				"rugissement_s": 2.0,
+				"retour_s": 1.5,
+				"attente_regard_s": 1.5,
+				"son_grondement": "foudre_echo",
+				"son_pas": "dragon_impact",
+				"son_rugissement": "rugissement",
+				"rugissement_retour_s": 1.0,
+				"secousse": 0.12,
+				"ouverture_portail_boss_s": 2.5
+			},
+			"reperes_s": {
+				"portail_sorcier": 2,
+				"sortie_sorcier": 8,
+				"iles": 11,
+				"portail_boss": 14.5,
+				"sortie_boss": 20.5,
+				"rugissement": 27.5
+			},
+			"voix_de_la_scene": "res://assets/sons/scene_sorcier.ogg",
+			"voix_db": 3.0,
+			"baisse_db": -11.0,
+			"phrases_s": [[2.0, 4.8], [8.0, 10.8], [14.5, 19.6], [20.5, 23.8]],
+			"voix_coupe": {"a_s": 12.74, "saut_s": 8.5, "fondu_s": 0.4}
+		}
+	}
+}

@@ -1,0 +1,232 @@
+extends Node
+## =============================================================================
+## butin_joueur.gd — Fouiller les corps, utiliser le sac, montrer les armes
+## =============================================================================
+## Créé par main.gd. La touche F vide tous les corps à portée ; un clic droit
+## bref, même à côté, vide le plus proche du curseur. Dans le sac, le clic droit
+## équipe ou boit.
+
+const Butin := preload("res://scripts/butin.gd")
+## Os du chevalier où s'accroche chaque emplacement visible.
+const OS_PAR_EMPLACEMENT := {"arme": "handslot.r", "bouclier": "handslot.l"}
+const DUREE_MESSAGE := 3.0
+
+var _joueur: Node3D
+var _donnees: Node  # l'autoload Joueur
+var _hud: CanvasLayer
+var _ciblage: Node
+var _messages: VBoxContainer
+var _appui := -1  # instant de l'appui droit, -1 sinon
+var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
+var _point_appui := Vector2.ZERO
+var _attaches := {}  # emplacement -> BoneAttachment3D
+
+
+func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
+	name = "ButinJoueur"
+	_joueur = joueur
+	_hud = hud
+	_donnees = get_node("/root/Joueur")
+	_ciblage = joueur.get_node_or_null("Ciblage")
+
+	var calque := CanvasLayer.new()
+	add_child(calque)
+	_messages = VBoxContainer.new()
+	_messages.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 150)
+	_messages.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(_messages)
+
+	hud.objet_utilise.connect(utiliser)
+	_donnees.inventaire.change.connect(hud.rafraichir_sac)
+	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
+	_montrer_equipement()
+
+
+func _process(_delta: float) -> void:
+	if _joueur == null:
+		return
+	for corps in _corps_marques():
+		corps.signaler_butin(a_portee(corps))
+
+
+## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles.
+func message(texte: String, couleur := Color.WHITE) -> void:
+	var ligne := Label.new()
+	ligne.text = texte
+	ligne.modulate = couleur
+	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ligne.add_theme_font_size_override("font_size", 24)
+	ligne.add_theme_constant_override("outline_size", 6)
+	ligne.add_theme_color_override("font_outline_color", Color.BLACK)
+	_messages.add_child(ligne)
+	while _messages.get_child_count() > 6:
+		_messages.get_child(0).free()
+	ligne.create_tween().tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
+
+
+# Ni le clic droit ni F ne sont marqués comme traités : la caméra, le ciblage
+# et le dialogue les reçoivent aussi. Le clic se juge à sa seule durée : la
+# souris peut bouger un peu (caméra) sans que la fouille soit perdue.
+func _unhandled_input(evenement: InputEvent) -> void:
+	if evenement.is_action_pressed("fouiller"):
+		fouiller_autour()
+		return
+	var clic := evenement as InputEventMouseButton
+	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	if clic.pressed:
+		_appui = Time.get_ticks_msec()
+		_point_appui = clic.position
+		return
+	if _appui >= 0 and Time.get_ticks_msec() - _appui < int(Catalogue.reglages_butin()["appui_fouille_max_ms"]):
+		_sur_clic(_point_appui)
+	_appui = -1
+
+
+func a_portee(corps: Node3D) -> bool:
+	return _distance(corps) <= float(Catalogue.reglages_butin()["portee_fouille"])
+
+
+# Depuis le bord du corps : un boss se fouille sans marcher jusqu'à son centre.
+func _distance(corps: Node3D) -> float:
+	return corps.distance_bord(_joueur.global_position)
+
+
+# Les corps qui portent encore quelque chose.
+func _corps_marques() -> Array:
+	return get_tree().get_nodes_in_group("ennemis").filter(
+		func(e: Node) -> bool: return e.has_method("est_vivant") and not e.est_vivant() and not e.butin.is_empty())
+
+
+## Touche F : tout ce qui est à portée, du plus proche au plus loin.
+func fouiller_autour() -> void:
+	var corps := _corps_marques()
+	var proches := corps.filter(a_portee)
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+	for c in proches:
+		fouiller(c)
+	if proches.is_empty() and not corps.is_empty():
+		message("Trop loin pour fouiller")
+
+
+func _sur_clic(point: Vector2) -> void:
+	# Un vivant sous le clic passe d'abord : il devient la cible.
+	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
+		return
+	var corps := corps_sous(point)
+	if corps != null:
+		if a_portee(corps):
+			_image_du_clic_pris = Engine.get_process_frames()
+		fouiller(corps)
+
+
+## Vrai si le clic de cette image revient à un corps : le corps passe avant
+## l'arbre, mais un corps trop loin ne gêne pas la coupe.
+func clic_pour_un_corps(point: Vector2) -> bool:
+	if _image_du_clic_pris == Engine.get_process_frames():
+		return true
+	var corps := corps_sous(point)
+	return corps != null and a_portee(corps)
+
+
+## Le corps marqué le plus proche du curseur, dans un large rayon ; ceux à
+## portée passent avant les autres. Ou null.
+func corps_sous(point: Vector2) -> Node3D:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var rayon := float(Catalogue.reglages_butin()["rayon_clic_fouille_pixels"])
+	var meilleur: Node3D = null
+	var note_meilleure := INF
+	for corps in _corps_marques():
+		var bas: Vector3 = corps.global_position + Vector3(0.0, 0.2, 0.0)
+		var haut: Vector3 = corps.global_position + Vector3(0.0, 0.9, 0.0)
+		if camera.is_position_behind(bas) or camera.is_position_behind(haut):
+			continue
+		var ecart := point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+			camera.unproject_position(bas), camera.unproject_position(haut)))
+		# Un gros corps se clique sur toute sa longueur et sa largeur.
+		if corps.has_method("axe_visee"):
+			var axe: PackedVector3Array = corps.axe_visee()
+			ecart = minf(ecart, point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+				camera.unproject_position(axe[0]), camera.unproject_position(axe[1]))))
+		if corps.rayon_corps > 0.0:
+			ecart = maxf(ecart - camera.unproject_position(bas).distance_to(camera.unproject_position(
+				bas + camera.global_basis.x * corps.rayon_corps)), 0.0)
+		var note := ecart if a_portee(corps) else ecart + rayon
+		if ecart <= rayon and note < note_meilleure:
+			meilleur = corps
+			note_meilleure = note
+	return meilleur
+
+
+## Prend l'objet du corps. Renvoie false s'il y reste (trop loin, sac plein).
+func fouiller(corps: Node3D) -> bool:
+	if corps.est_vivant() or corps.butin.is_empty() or not _donnees.personnage.est_vivant():
+		return false
+	if not a_portee(corps):
+		message("Trop loin pour fouiller")
+		return false
+	var trouve: Dictionary = corps.butin
+	var cle := Butin.cle(trouve["id"], trouve["rarete"])
+	var objet := Catalogue.obtenir_objet(cle)
+	var quantite: int = trouve["quantite"]
+	if trouve["id"] == Butin.MONNAIE:
+		_donnees.inventaire.gagner_pieces(quantite)
+		message("+ " + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
+	else:
+		if not _donnees.inventaire.ramasser(cle, quantite):
+			message("Sac plein : %s reste sur le corps" % objet["nom"], Color(1.0, 0.5, 0.4))
+			return false
+		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
+		message("Trouvé : %s (%s)" % [objet["nom"], rarete["nom"].to_lower()], Color(rarete["couleur"]))
+	corps.prendre_butin()
+	get_node("/root/Sons").jouer("butin")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	return true
+
+
+## Clic droit sur un objet du sac : l'équiper, ou le boire.
+func utiliser(cle: String) -> void:
+	var objet := Catalogue.obtenir_objet(cle)
+	var personnage: Personnage = _donnees.personnage
+	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
+		return
+	if objet["emplacement"] != "":
+		_donnees.equiper(objet["emplacement"], cle)
+	elif objet["rend_pv"] > 0 or objet["rend_mana"] > 0:
+		var utile: bool = (objet["rend_pv"] > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
+			or (objet["rend_mana"] > 0 and personnage.obtenir_mana() < personnage.obtenir_mana_max())
+		if not utile:
+			message("Déjà au maximum")
+			return
+		_donnees.inventaire.retirer(cle)
+		personnage.modifier_pv(objet["rend_pv"])
+		personnage.modifier_mana(objet["rend_mana"])
+	else:
+		return
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _sur_equipement_change() -> void:
+	_montrer_equipement()
+	_hud.rafraichir_sac()
+
+
+func _montrer_equipement() -> void:
+	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
+	for emplacement in OS_PAR_EMPLACEMENT:
+		if _attaches.has(emplacement):
+			_attaches[emplacement].free()
+			_attaches.erase(emplacement)
+		var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
+		var chemin := str(Catalogue.obtenir_objet(cle).get("modele", ""))
+		if cle == "" or chemin == "" or squelettes.is_empty():
+			continue
+		var attache := BoneAttachment3D.new()
+		attache.name = "Equipement_" + emplacement
+		attache.bone_name = OS_PAR_EMPLACEMENT[emplacement]
+		squelettes[0].add_child(attache)
+		attache.add_child((load(chemin) as PackedScene).instantiate())
+		_attaches[emplacement] = attache

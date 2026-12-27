@@ -1,0 +1,21 @@
+{
+	"_note": "PROVISOIRE : a regler par le game designer (issues #10, #65).",
+	"taille_stock": 8,
+	"bonus_peu_commun_par_palier": 0.1,
+	"multiplicateur_vente": 1.0,
+	"multiplicateur_rachat": 0.4,
+	"rachats_max": 12,
+	"stock": [
+		{"objet": "epee", "poids": 2},
+		{"objet": "hache", "poids": 2},
+		{"objet": "dague", "poids": 2},
+		{"objet": "arbalete", "poids": 1},
+		{"objet": "baton", "poids": 1},
+		{"objet": "bouclier_rond", "poids": 2},
+		{"objet": "ecu", "poids": 1},
+		{"objet": "casque", "poids": 2},
+		{"objet": "cuirasse", "poids": 1},
+		{"objet": "potion_vie", "poids": 4, "quantite": [2, 5]},
+		{"objet": "potion_mana", "poids": 2, "quantite": [2, 5]}
+	]
+}

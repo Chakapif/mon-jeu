@@ -1,0 +1,164 @@
+extends Node
+## =============================================================================
+## etourdissement.gd — Le joueur étourdi : ni déplacement, ni dash, ni sort
+## =============================================================================
+## Un état réutilisable (boss, futur sort...) :
+##     const Etourdissement := preload("res://scripts/etourdissement.gd")
+##     Etourdissement.appliquer(joueur, 3.0)
+##     Etourdissement.est_etourdi(joueur)
+## Lu par player.gd (déplacement, saut) et combat_joueur.gd (sorts, dash).
+## Le chevalier tombe à la renverse, reste au sol puis se relève : il est debout
+## quand il peut bouger. Des étoiles tournent au-dessus de sa tête et le temps
+## restant s'affiche.
+
+const NOM := "Etourdissement"
+const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
+const BIBLIOTHEQUE := "etourdi"
+const CHUTE := "Death_A"
+const RELEVE := "Lie_StandUp"
+const DUREE_RELEVE := 1.1     # secondes, à la fin de l'étourdissement
+
+var restant := 0.0
+
+var _etoiles: Node3D
+var _texte: Label
+var _calque: CanvasLayer
+var _lecteur: AnimationPlayer
+var _squelette: Skeleton3D
+var _tete := -1
+var _geste := ""             # clip de l'étourdissement en cours
+
+
+static func appliquer(joueur: Node, duree: float) -> void:
+	var combat := joueur.get_node_or_null("CombatJoueur")
+	if duree <= 0.0 or (combat != null and (not combat.est_vivant() or combat.bouclier_leve())):
+		return
+	var etat := joueur.get_node_or_null(NOM)
+	if etat == null:
+		etat = (load("res://scripts/etourdissement.gd") as GDScript).new()
+		etat.name = NOM
+		joueur.add_child(etat)
+	etat.restant = maxf(etat.restant, duree)
+	etat._afficher()
+	etat._tomber()
+	if combat != null:
+		combat.interrompre()
+
+
+static func est_etourdi(joueur: Node) -> bool:
+	var etat := joueur.get_node_or_null(NOM)
+	return etat != null and etat.restant > 0.0
+
+
+func _ready() -> void:
+	_etoiles = Node3D.new()
+	_etoiles.position = Vector3(0.0, HAUTEUR_ETOILES, 0.0)
+	for i in 3:
+		var etoile := Label3D.new()
+		etoile.text = "★"
+		etoile.font_size = 64
+		etoile.pixel_size = 0.005
+		etoile.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		etoile.no_depth_test = true  # visibles même derrière le corps du boss
+		etoile.modulate = Color(1.0, 0.9, 0.2)
+		etoile.position = Vector3(0.45, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
+		_etoiles.add_child(etoile)
+	add_child(_etoiles)
+	_calque = CanvasLayer.new()
+	_texte = Label.new()
+	_texte.set_anchors_preset(Control.PRESET_CENTER)
+	_texte.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_texte.offset_top = 90.0
+	_texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_texte.add_theme_font_size_override("font_size", 28)
+	_texte.add_theme_constant_override("outline_size", 8)
+	_texte.add_theme_color_override("font_outline_color", Color.BLACK)
+	_calque.add_child(_texte)
+	add_child(_calque)
+	_preparer()
+	_afficher()
+	var joueur := get_node_or_null("/root/Joueur")
+	if joueur != null:
+		joueur.personnage.pv_change.connect(_sur_pv)
+
+
+# La mort lève l'étourdissement, même si le retour est immédiat.
+func _sur_pv(pv: int, _pv_max: int) -> void:
+	if pv <= 0 and restant > 0.0:
+		restant = 0.0
+		_finir()
+
+
+func _preparer() -> void:
+	var chevalier := get_parent().get_node_or_null("Knight")
+	_lecteur = get_parent().get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if chevalier == null or _lecteur == null:
+		_lecteur = null
+		return
+	var squelettes := chevalier.find_children("*", "Skeleton3D", true, false)
+	if not squelettes.is_empty():
+		_squelette = squelettes[0]
+		_tete = _squelette.find_bone("head")
+	if not _lecteur.has_animation_library(BIBLIOTHEQUE):
+		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, [CHUTE, RELEVE], [])
+
+
+func _tomber() -> void:
+	# Déjà au sol (second coup) : il y reste, la relève sera plus tard.
+	if _geste != CHUTE:
+		_jouer(CHUTE, 0.1, 1.0)
+	_placer_les_etoiles()
+	_etoiles.visible = true
+
+
+func _jouer(clip: String, fondu: float, cadence: float) -> void:
+	if _lecteur == null or not _lecteur.has_animation(BIBLIOTHEQUE + "/" + clip):
+		return
+	_geste = clip
+	_lecteur.play(BIBLIOTHEQUE + "/" + clip, fondu, cadence)
+
+
+func _physics_process(delta: float) -> void:
+	if restant <= 0.0:
+		return
+	restant = maxf(restant - delta, 0.0)
+	var combat := get_parent().get_node_or_null("CombatJoueur")
+	if combat != null and not combat.est_vivant():
+		restant = 0.0  # la mort lève l'étourdissement
+	if restant <= 0.0:
+		_finir()
+		return
+	if restant <= DUREE_RELEVE and _geste == CHUTE:
+		# La relève est calée pour finir avec l'étourdissement.
+		var longueur := 0.0
+		if _lecteur != null and _lecteur.has_animation(BIBLIOTHEQUE + "/" + RELEVE):
+			longueur = _lecteur.get_animation(BIBLIOTHEQUE + "/" + RELEVE).length
+		_jouer(RELEVE, 0.15, maxf(longueur / restant, 0.1))
+	_etoiles.rotate_y(delta * 5.0)
+	_placer_les_etoiles()
+	_afficher()
+
+
+# Tout s'arrête net : il peut bouger, player.gd reprend la main.
+func _finir() -> void:
+	_etoiles.visible = false
+	_calque.visible = false
+	_geste = ""
+	# Sans arrêter le lecteur : à la mort, la chute est peut-être déjà lancée.
+	if _lecteur != null:
+		get_parent().reprendre_animation()
+
+
+func _afficher() -> void:
+	if _texte == null:
+		return
+	_texte.text = "Étourdi : %.1f s" % restant
+	_calque.visible = restant > 0.0
+
+
+# Un Node simple ne transmet pas la position : on la recopie.
+func _placer_les_etoiles() -> void:
+	var point := (get_parent() as Node3D).global_position + Vector3(0.0, 1.5, 0.0)
+	if _tete >= 0:
+		point = (_squelette.global_transform * _squelette.get_bone_global_pose(_tete)).origin
+	_etoiles.global_position = point + Vector3(0.0, HAUTEUR_ETOILES, 0.0)
