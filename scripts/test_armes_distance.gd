@@ -182,11 +182,24 @@ func _os(emplacement: String) -> String:
 	return "" if attache == null else str(attache.bone_name)
 
 
+# Écart de rotation entre le modèle tenu et le modèle tel qu'il est livré (sur
+# main, rien ne le tourne).
+func _arme_redressee() -> Vector3:
+	var squelette: Node = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
+	var tenu: Node3D = squelette.get_node("Equipement_arme").get_child(0)
+	var livre: Node3D = load(str(Catalogue.obtenir_objet("arbalete")["modele"])).instantiate()
+	var ecart := tenu.rotation_degrees - livre.rotation_degrees
+	livre.free()
+	return tenu.rotation_degrees if ecart.length() > 0.1 else Vector3.ZERO
+
+
 func _tester_en_main() -> void:
 	print("\n-- En main --")
 	_donnees.equiper("arme", "arbalete")
 	await _images(2)
 	_verifier(_os("arme") == "handslot.r", "l'arbalète est en main droite")
+	_verifier(_arme_redressee().is_equal_approx(Vector3(0.0, 90.0, 0.0)),
+		"carte d'essai : arbalète redressée %s" % [_arme_redressee()])
 	_verifier(_noms_de_la_barre().slice(0, 3) == ["Tir puissant", "Lever de bouclier", "Dash"],
 		"barre : %s" % [_noms_de_la_barre()])
 	_donnees.inventaire.ajouter("bouclier_rond")
@@ -438,6 +451,11 @@ func _tester_carte_de_jeu() -> void:
 	await _images(2)
 	_verifier(not Catalogue.systeme_actif("armes_a_distance") and _donnees.inventaire.compter("arc") == 0,
 		"rien de donné")
+	_verifier(_arme_redressee() == Vector3.ZERO, "carte de jeu : arbalète orientée comme sur main")
+	_donnees.inventaire.ajouter("bouclier_rond")
+	_donnees.equiper("bouclier", "bouclier_rond")
+	await _images(2)
+	_verifier(_os("bouclier") == "handslot.l", "carte de jeu : le bouclier reste en main")
 	_verifier(_noms_de_la_barre()[0] == "Coup rapide"
 		and Catalogue.capacite_selon_arme("coup_rapide", "arbalete")["effet"] == "frappe", "l'arbalète frappe")
 	var rng := RandomNumberGenerator.new()

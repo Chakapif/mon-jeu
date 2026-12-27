@@ -245,9 +245,13 @@ func _tenir_l_arme() -> void:
 		arbre.changer_de_tenue(_tenue())
 
 
-# La "tenue" de l'arme équipée (objets.json), {} pour la tenue ordinaire.
+# La "tenue" de l'arme équipée (objets.json), {} pour la tenue ordinaire, et pour
+# une arme à distance là où son système est éteint.
 func _tenue() -> Dictionary:
-	return Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")).get("tenue", {})
+	var objet := Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
+	if objet.get("combat", "") == "distance" and not Catalogue.systeme_actif("armes_a_distance"):
+		return {}
+	return objet.get("tenue", {})
 
 
 func _montrer_equipement() -> void:
