@@ -569,7 +569,8 @@ func _se_crisper(delta: float) -> void:
 
 
 func _sur_examen_fini(_reussi: bool) -> void:
-	if etat != Etat.SILENCE or not kraken.cible.est_vivant():
+	# À zéro, c'est sa mort qui décide de la suite (_sur_mort).
+	if etat != Etat.SILENCE or kraken.cible.personnage.obtenir_pv() <= 0:
 		return
 	coups.tout_effacer()
 	kraken.se_taire(false)

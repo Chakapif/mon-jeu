@@ -8,6 +8,7 @@ const SCENE := "res://scenes/boss_final/eau/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/eau/fantome.tscn"
 const JOUEUR := "res://scenes/player.tscn"
 const Labyrinthe := preload("res://scripts/boss_final/eau/labyrinthe.gd")
+const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
 
 var _monde: Node3D
@@ -73,6 +74,7 @@ func _jusqu_a(condition: Callable, secondes: float) -> float:
 func _ouvrir(calme := true, phase := 0) -> void:
 	_fermer()
 	_joueur.get_node("StatsVitales").soigner(100000)
+	OutilsJoueur.relever(_joueur)
 	_p = load(SCENE).instantiate()
 	_p.position = LIEU
 	_monde.add_child(_p)
@@ -154,6 +156,8 @@ func _oursins() -> void:
 	_verifier(_part() == 1.0 and _p.avales == 0, "gueule fermée : l'oursin explose à côté")
 	await _images(60 * 3)
 	_verifier(_p.oursins.presents() == 3, "et il en revient un")
+	_p._gueule = 0.0
+	await _jusqu_a(func() -> bool: return not _p.kraken.yeux_allumes, 1.0)
 	await _jusqu_a(func() -> bool: return _p.kraken.yeux_allumes, 12.0)
 	var t := await _jusqu_a(func() -> bool: return _p.kraken.gueule_ouverte, 12.0)
 	_verifier(absf(t - 2.5) < 0.1, "ses yeux s'allument 2,5 s avant (%.2f s)" % t)
@@ -162,18 +166,19 @@ func _oursins() -> void:
 	await _images(60)
 	_verifier(absf(_part() - 0.9) < 0.001 and _p.avales == 1, "gueule ouverte : 10 %% de vie (%.1f %%)" % (_part() * 100.0))
 	_verifier(_p.oursins.presents() == 2, "un oursin avalé ne revient pas")
-	# Pour de vrai : le joueur en heurte un au dash, sur la route de la gueule.
+	# Pour de vrai : le joueur en heurte un au dash, en arrivant du grand anneau,
+	# là où la route de la gueule est tout droit.
 	var but := _but()
 	var avant := -1
 	for i in _p.reseau.branches.size():
-		if _p.reseau.branches[i].vers == _p.reseau.branches[but].de:
+		if avant < 0 and _p.reseau.branches[i].vers == _p.reseau.branches[but].de:
 			avant = i
 	var fin: float = _p.reseau.longueur(avant)
 	_p._gueule = float(_p.fiche["gueule"]["fermee_s"]) + float(_p.fiche["gueule"]["yeux_s"])
 	_p.oursins.poser(1, avant, fin - 6.0)
 	_c().placer(avant, fin - 18.0)
 	_joueur.get_node("CombatJoueur")._recharges.clear()
-	_joueur.get_node("CombatJoueur").lancer("dash")
+	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "le dash part")
 	await _jusqu_a(func() -> bool: return _p.avales == 2, 3.0)
 	_verifier(_p.avales == 2, "poussé au dash au carrefour, il part dans la gueule")
 
@@ -341,7 +346,7 @@ func _tourbillon() -> void:
 	_c().placer(descend, 14.0)
 	var bas: float = _joueur.global_position.y
 	_joueur.get_node("CombatJoueur")._recharges.clear()
-	_joueur.get_node("CombatJoueur").lancer("dash")
+	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "le dash part")
 	await _images(110)
 	_verifier(_p.avales == 1 and absf(avant - _part() - 0.1) < 0.001, "un oursin poussé est toujours avalé")
 	_verifier(_joueur.global_position.y > bas + 5.0, "et on remonte d'un cran (+%.0f m)" % (_joueur.global_position.y - bas))
@@ -367,6 +372,14 @@ func _fin() -> void:
 	_verifier(_autels == ["eau"], "touché : l'eau est acquise")
 
 
+# Au millième près : le bras de la caméra est rendu par soustraction.
+func _pareil(a: Array, b: Array) -> bool:
+	for i in a.size():
+		if a[i] is float and absf(a[i] - b[i]) > 0.001 or not a[i] is float and a[i] != b[i]:
+			return false
+	return true
+
+
 func _rend_tout() -> void:
 	print("\n-- Tout est rendu --")
 	_fermer()
@@ -381,15 +394,18 @@ func _rend_tout() -> void:
 	await _ouvrir(false)
 	await _images(60 * 3)
 	_p.renvoyer()
-	_verifier(lire.call() == avant, "renvoyer() rend la marche et la caméra")
+	_verifier(_pareil(lire.call(), avant), "renvoyer() rend la marche et la caméra %s" % [[avant, lire.call()]])
 	await _ouvrir(false, 1)
 	await _images(60 * 3)
 	_p.free()  # supprimée d'un coup
 	await _images(2)
-	_verifier(lire.call() == avant, "la plateforme supprimée aussi")
+	_verifier(_pareil(lire.call(), avant), "la plateforme supprimée aussi")
 	await _ouvrir(false)
-	_joueur.get_node("StatsVitales").blesser(1000000)
+	var stats := _joueur.get_node("StatsVitales")
+	stats.blesser(ceili(stats.pv_max * 0.8))
+	_p._punir_et_sortir(_c(), "courant_devie")
 	await _images(3)
+	_verifier(not _joueur.get_node("CombatJoueur").est_vivant(), "20 % de vie, une erreur à 25 % : l'eau ne sauve pas")
 	_verifier(_joueur.is_physics_processing() and _p._suivis.is_empty(), "mort : le joueur est rendu au jeu")
 	_fermer()
 	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
