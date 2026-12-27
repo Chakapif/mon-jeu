@@ -8,7 +8,7 @@
   3.42,
   -101.5
  ],
- "comment": "Clic droit sur le dragon pour le désigner, puis touches 1 à 6 pour l'attaquer. Clic droit sur le corps pour le fouiller.",
+ "comment": "Clic droit sur le dragon pour le désigner, puis touches 1 à 6 pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.",
  "reglages": [
   {
    "nom": "Points de vie",
@@ -46,9 +46,9 @@
    "cle": "dragon_boss.reapparition"
   }
  ],
- "etat": "en préparation",
+ "etat": "jouable",
  "issue": 131,
  "passer_au_jeu": "Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.",
- "noeud": "EssaiBoss",
+ "noeud": "BossDragon",
  "systeme": ""
 }
