@@ -462,6 +462,9 @@ L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
 `id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
 
+Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
+même liste : les six armes, autant de chaque, sans la recopier.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
