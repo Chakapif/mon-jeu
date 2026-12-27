@@ -477,7 +477,7 @@ func _appliquer_effet() -> void:
 			if is_instance_valid(_cible) and _a_portee(_cible,
 					_en_cours["portee"] + _en_cours.get("marge_impact", 0.0),
 					_en_cours.get("hauteur_max", HAUTEUR_MELEE)):
-				_cible.subir_degats(_degats("degats"))
+				_frapper(_cible)
 		"dash":
 			var duree: float = _en_cours["duree"]
 			_dash_restant = duree
@@ -490,6 +490,14 @@ func _appliquer_effet() -> void:
 			_jouer_son()
 		_:
 			push_warning("combat_joueur.gd : effet inconnu pour '%s'" % _en_cours.get("id", "?"))
+
+
+func _frapper(cible: Node3D) -> void:
+	var degats := _degats("degats")
+	var ecart := _joueur.global_position.distance_to(cible.global_position)
+	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
+	cible.subir_degats(degats)
+	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]])
 
 
 func _tirer() -> void:
@@ -557,6 +565,7 @@ func _foudroyer() -> void:
 	if touche != null:
 		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
+		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 		touche.subir_degats(degats)
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
