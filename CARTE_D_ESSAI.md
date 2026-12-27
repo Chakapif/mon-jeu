@@ -68,11 +68,11 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#157](https://github.com/Chakapif/mon-jeu/issues/157))
 
-Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
+Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.
 
 - **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac.
 - **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
-- **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
+- **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres et tenue (arbalète et arc) de essai/objets.json dans objets.json, pour le héros et pour le squelette arbalétrier. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -83,6 +83,9 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Tirs au but avant le tir puissant (0 = éteint) | 0 | 0 | `scripts/bdd/data/capacites.json` |
 | Recharge du tir puissant (s) | 4 | 2 | `scripts/bdd/data/capacites.json` |
 | Arbalète redressée (rotation en degrés) | — | [0.0, 90.0, 0.0] | `scripts/bdd/data/objets.json` |
+| Poses avec l'arbalète (noms des clips) | { "repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | { "repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | `scripts/bdd/data/objets.json` |
+| Poses avec l'arc (noms des clips) | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | `scripts/bdd/data/objets.json` |
+| Temps en joue après un tir (s) | 3 | 3 | `scripts/bdd/data/animations.json` |
 
 ## L'arme frappe seule
 
@@ -114,17 +117,24 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 
 **État** : jouable (suivi : [#121](https://github.com/Chakapif/mon-jeu/issues/121))
 
-Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse.
+Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Le héros se met de profil et frappe de côté, à deux mains. Les haches et le sabre des squelettes sont redressés dans la main sur la carte d'essai seulement.
 
 - **Où** : Partout où il y a un arbre ; le plus proche est à quelques pas du départ.
-- **Comment l'essayer** : La hache est déjà dans le sac. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups.
-- **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Le prix de la bûche est sa valeur dans objets.json.
+- **Comment l'essayer** : La hache est déjà dans le sac. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
+- **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres des deux haches et de l'épée (le sabre des squelettes la suit) de essai/objets.json dans objets.json. Le prix de la bûche est sa valeur dans objets.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Portée de la hache (m) | 1.6 | 1.6 | `scripts/bdd/data/bois.json` |
 | Coups pour abattre un arbre | 5 | 5 | `scripts/bdd/data/bois.json` |
-| Durée d'un coup (s) | 0.9 | 0.9 | `scripts/bdd/data/bois.json` |
+| Durée d'un coup (s) | 1.1 | 1.1 | `scripts/bdd/data/bois.json` |
+| Geste (nom du clip) | 2H_Melee_Attack_Slice | 2H_Melee_Attack_Slice | `scripts/bdd/data/bois.json` |
+| Moment où la lame touche (s) | 0.43 | 0.43 | `scripts/bdd/data/bois.json` |
+| Place du bûcheron, du héros à l'écorce (m) | 1.3 | 1.3 | `scripts/bdd/data/bois.json` |
+| Position de profil (degrés) | 45 | 45 | `scripts/bdd/data/bois.json` |
+| Hache de bûcheron en main (rotation en degrés) | — | [0.0, 150.0, 0.0] | `scripts/bdd/data/objets.json` |
+| Hache de combat en main (rotation en degrés) | — | [0.0, 150.0, 0.0] | `scripts/bdd/data/objets.json` |
+| Sabre des squelettes en main (rotation en degrés) | — | [0.0, 180.0, 0.0] | `scripts/bdd/data/objets.json` |
 | Bûches par mètre de hauteur | 0.4 | 0.4 | `scripts/bdd/data/bois.json` |
 | Bûches au minimum | 2 | 2 | `scripts/bdd/data/bois.json` |
 | Bûches au maximum | 6 | 6 | `scripts/bdd/data/bois.json` |
