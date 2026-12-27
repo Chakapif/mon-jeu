@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler au clic gauche | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Pointeur de la souris | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
@@ -38,6 +39,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Squelettes et joueur perché | en préparation |
 | Terminal de test | jouable |
+| Tireurs à distance | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -58,10 +60,10 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#157](https://github.com/Chakapif/mon-jeu/issues/157))
 
-Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
+Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. L'arbalète est redressée sur la carte d'essai seulement.
 
 - **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac.
-- **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis prendre un squelette pour cible ; 1 pour le tir puissant.
+- **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
 - **Pour le mettre dans le jeu** : Mettre "armes_a_distance": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Les deux armes sont alors aussi données au départ (fournis, dans butin.json) : vider cette liste sinon.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -78,16 +80,17 @@ Avec un arc ou une arbalète en main, l'arme tire seule et la touche 1 donne le 
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-L'arme du héros frappe seule la cible à portée et devant lui.
+Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et devant lui : toutes les secondes à l'épée, toutes les 2 secondes à l'arc et à l'arbalète. Choisir une cible (clic gauche ou Tab) ne lance pas l'attaque.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : S'approcher d'un squelette et le prendre pour cible.
+- **Comment l'essayer** : S'approcher d'un squelette et faire un clic droit dessus, ou lui lancer un coup, un tir ou des poignards. Échap, ou un clic dans le vide, arrête l'attaque.
 - **Pour le mettre dans le jeu** : Mettre "auto_attaque_joueur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Dégâts du coup au niveau 1 | 50 | 50 | `scripts/bdd/data/reglages.json` |
-| Secondes entre deux coups | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
 
 ## Barre d'objets
 
@@ -126,7 +129,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
 
 - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
-- **Comment l'essayer** : Clic droit sur le dragon pour le désigner, puis touches 1 à 6 pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
+- **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -177,7 +180,7 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
 
-Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.
+Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic droit choisit et attaque.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se placer face à des squelettes et appuyer sur Tab.
@@ -201,7 +204,7 @@ La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon ve
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
 
-Un clic gauche bref sur un ennemi le prend pour cible ; dans le vide, il la lâche.
+Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le vide, il la lâche.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cliquer brièvement sur un squelette, puis dans le vide.
@@ -231,6 +234,20 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Pointeur de la souris
+
+**État** : jouable (suivi : [#241](https://github.com/Chakapif/mon-jeu/issues/241))
+
+Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une main ouverte sur un corps à fouiller.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Bouger la souris, passer sur un squelette, puis sur son corps.
+- **Pour le mettre dans le jeu** : Mettre "curseur": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (pixels, pour une fenêtre de 720 de haut) | 36 | 36 | `scripts/bdd/data/curseurs.json` |
 
 ## Dragon vert toujours ciblable
 
@@ -515,17 +532,42 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.
+Une ligne de saisie dans le jeu : commandes, messages et captures d'écran, gardés sur la machine du joueur. Le jeu est en pause pendant qu'on écrit.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+## Tireurs à distance
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : S'approcher d'un arbalétrier ou d'un mage : il tire à 20 m et recule à moins de 5 m.
+- **Pour le mettre dans le jeu** : Reporter les valeurs de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json, puis les enlever de essai/.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Arbalétrier : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Arbalétrier : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de feu : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : tire à (m) | 12 | 20 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+| Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
 
 ## Vagues de squelettes
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses, à la demande.
+Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
@@ -535,6 +577,8 @@ Des vagues de plus en plus grosses, à la demande.
 |---|---|---|---|
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
+| Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
+| Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
 
 ## Vent en vol

@@ -9,19 +9,28 @@ extends Node
 ## Rien à ajouter dans une scène : le premier ennemi crée ce nœud. Le calcul se
 ## fait en tâche de fond ; tant qu'il n'est pas fini, chemin() renvoie un tableau
 ## vide et l'ennemi va tout droit.
+##
+## Un gros ennemi (boss) a sa propre carte, à son gabarit : pour_un_gros(). Elle
+## n'existe que s'il y en a un dans la scène.
 
 const Calques := preload("res://scripts/calques.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const NOM := "NavigationEnnemis"
+const NOM_GROS := "NavigationGros"
 ## Taille des cases du calcul, en mètres. Plus petit = plus précis mais plus long.
 const CASE := 0.5
 ## À 0,25 m, Godot signale des arêtes en trop sur le relief (« edge errors »).
 const HAUTEUR_CASE := 0.5
+## Pour un gros : des cases plus grandes suffisent, et le calcul est dix fois
+## plus court. Son rayon est arrondi à la case du dessus.
+const CASE_GROS := 1.0
 
 var duree_lecture_ms := 0  # lecture des collisions (bloque le jeu)
 var duree_calcul_ms := 0   # calcul de la carte (en tâche de fond)
 var nombre_polygones := 0
 
 var _racine: Node
+var _gabarit := {}  # vide : un ennemi ordinaire ; sinon voir pour_un_gros()
 var _maillage := NavigationMesh.new()
 var _geometrie := NavigationMeshSourceGeometryData3D.new()
 var _carte := RID()
@@ -36,15 +45,28 @@ var _rustines := {}  # clé -> polygones qui comblent le trou
 
 ## Renvoie le nœud de la scène qui contient "noeud", en le créant au besoin.
 static func pour(noeud: Node) -> Node:
+	return _obtenir(noeud, NOM, {})
+
+
+## La carte d'un gros ennemi qui reste au sec et traverse les arbres. Rien n'y
+## passe à moins de "rayon" d'un mur, de l'eau ou de l'escalier des îles, ni sous
+## moins de "hauteur". Tous les gros d'une scène partagent celle du premier.
+static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float) -> Node:
+	return _obtenir(noeud, NOM_GROS, {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
+		"hauteur": ceilf(hauteur / HAUTEUR_CASE) * HAUTEUR_CASE, "niveau_eau": niveau_eau})
+
+
+static func _obtenir(noeud: Node, nom: String, gabarit: Dictionary) -> Node:
 	var racine := noeud
 	while racine.get_parent() != noeud.get_tree().root:
 		racine = racine.get_parent()
-	if racine.has_meta(NOM):
-		return racine.get_meta(NOM)
+	if racine.has_meta(nom):
+		return racine.get_meta(nom)
 	var navigation: Node = (load("res://scripts/navigation_ennemis.gd") as GDScript).new()
-	navigation.name = NOM
+	navigation.name = nom
 	navigation._racine = racine
-	racine.set_meta(NOM, navigation)
+	navigation._gabarit = gabarit
+	racine.set_meta(nom, navigation)
 	# Différé : la scène n'a pas fini de se construire.
 	racine.add_child.call_deferred(navigation)
 	return navigation
@@ -59,10 +81,17 @@ func _ready() -> void:
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
+	var case := CASE
+	if not _gabarit.is_empty():
+		case = CASE_GROS
+		_maillage.cell_size = case
+		_maillage.agent_radius = _gabarit["rayon"]
+		_maillage.agent_height = _gabarit["hauteur"]
+		_maillage.geometry_collision_mask = Calques.DECOR
 
 	# Une carte à part : ses cases n'ont pas à suivre les réglages du projet.
 	_carte = NavigationServer3D.map_create()
-	NavigationServer3D.map_set_cell_size(_carte, CASE)
+	NavigationServer3D.map_set_cell_size(_carte, case)
 	NavigationServer3D.map_set_cell_height(_carte, HAUTEUR_CASE)
 	# Une seule région : rien à raccorder. La grille de fusion plus fine sépare
 	# les arêtes très proches.
@@ -72,9 +101,23 @@ func _ready() -> void:
 
 	var debut := Time.get_ticks_msec()
 	NavigationServer3D.parse_source_geometry_data(_maillage, _geometrie, _racine)
+	if not _gabarit.is_empty():
+		_ecarter_l_eau_et_l_escalier()
 	duree_lecture_ms = Time.get_ticks_msec() - debut
 	_debut_calcul = Time.get_ticks_msec()
 	NavigationServer3D.bake_from_source_geometry_data_async(_maillage, _geometrie, _calcul_fini)
+
+
+# Le terrain plus bas que l'eau n'est pas calculé, et l'escalier des îles devient
+# un bloc plein, qu'il soit déjà sorti de l'eau ou non.
+func _ecarter_l_eau_et_l_escalier() -> void:
+	var bornes := _geometrie.get_bounds()
+	var eau: float = _gabarit["niveau_eau"]
+	_maillage.filter_baking_aabb = AABB(Vector3(bornes.position.x, eau, bornes.position.z),
+		Vector3(bornes.size.x, maxf(bornes.end.y - eau, 1.0), bornes.size.z))
+	for iles: Node3D in _racine.get_tree().get_nodes_in_group("iles_volantes"):
+		for contour in PlaceDeCombat.emprise_escalier(iles):
+			_geometrie.add_projected_obstruction(contour, bornes.position.y, bornes.size.y, false)
 
 
 func _calcul_fini() -> void:
@@ -190,6 +233,12 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	if not est_prete():
 		return PackedVector3Array()
 	return NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+
+
+## Vrai si un chemin va jusqu'à ce point, à un pas près (sinon il s'arrête avant).
+func mene_a(depart: Vector3, arrivee: Vector3) -> bool:
+	var route := chemin(depart, arrivee)
+	return not route.is_empty() and route[-1].distance_to(arrivee) <= 1.5
 
 
 func _exit_tree() -> void:
