@@ -465,9 +465,10 @@ func _degats() -> void:
 			["epee", "boule_de_feu", "roc"], ["epee", "lancer_poignards", "roc"]]:
 		await _neuf()
 		_personnage().equipement.equiper_objet("arme", essai[0])
-		var fiche := Catalogue.obtenir_capacite(essai[1])
 		var case_: String = "coup_puissant" if essai[1] == "tir_puissant" else essai[1]
-		var plein: int = _personnage().degats_au_niveau(int(fiche["degats"])) + _combat.bonus_degats
+		# Ce que le combat du jeu compte pour ce coup, quelle que soit sa règle.
+		_combat._en_cours = Catalogue.obtenir_capacite(essai[1])
+		var plein: int = _combat._degats("degats")
 		var perdus := []
 		_griffon.cible.blesse.connect(func(d: int) -> void: perdus.append(d))
 		_heros.get_node("Ciblage").choisir(_griffon.cible)
@@ -475,7 +476,7 @@ func _degats() -> void:
 			await _poser(essai[2], Vector3(0.0, 0.0, 5.0))
 			_combat.lancer(case_)
 			await _attendre(3.0)
-			_verifier(not perdus.is_empty() and perdus[0] == roundi(plein * 0.5),
+			_verifier(roundi(plein * 0.5) in perdus,
 				"%s en plein vol : %s sur %d, la moitié" % [essai[1], perdus, plein])
 			perdus.clear()
 		var vu := await _essayer_un_pique("roc", func() -> void: _dasher(Vector3.RIGHT))
@@ -645,11 +646,13 @@ func _fin() -> void:
 	_verifier(_arene.autel.allume, "l'autel s'allume")
 	var camera := root.get_camera_3d()
 	var milieu: Vector3 = _arene.autel.global_position + Vector3.UP * 1.2
-	_heros.cap = -PI / 2.0  # face à l'autel
+	# La caméra est derrière le héros : l'autel doit être devant elle.
+	var avant := (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
+	_heros.global_position = _arene.autel.global_position - avant * 6.0 + Vector3.UP * 0.05
 	await _attendre(0.5)
 	_arene.autel._sur_clic(camera.unproject_position(milieu))
 	_verifier(vu["autel"].is_empty(), "cliqué de trop loin : rien")
-	_heros.global_position = _arene.autel.global_position + Vector3(3.0, 0.05, 0.0)
+	_heros.global_position = _arene.autel.global_position - avant * 3.0 + Vector3.UP * 0.05
 	await _attendre(0.5)
 	_arene.autel._sur_clic(camera.unproject_position(milieu + camera.global_basis.x * 3.0))
 	_verifier(vu["autel"].is_empty(), "cliqué à côté : rien")

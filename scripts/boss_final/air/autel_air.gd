@@ -70,10 +70,10 @@ func _sur_contact(corps: Node3D) -> void:
 # Le rayon de la souris passe-t-il sur l'autel ?
 func _sur_clic(point: Vector2) -> void:
 	var camera := get_viewport().get_camera_3d()
-	if not allume or camera == null:
+	var milieu := global_position + Vector3.UP * 1.2
+	if not allume or camera == null or camera.is_position_behind(milieu):
 		return
 	var depart := camera.project_ray_origin(point)
-	var milieu := global_position + Vector3.UP * 1.2
 	var proche := Geometry3D.get_closest_point_to_segment(milieu, depart,
 		depart + camera.project_ray_normal(point) * 100.0)
 	if proche.distance_to(milieu) <= float(fiche["clic_m"]):
