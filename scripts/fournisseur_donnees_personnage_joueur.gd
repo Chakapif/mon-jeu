@@ -64,6 +64,15 @@ func obtenir_stats_vitales() -> Dictionary:
 		"mana_courante": p.obtenir_mana(), "mana_max": p.obtenir_mana_max(),
 	}
 
+## Ce que valent le niveau et l'équipement réunis, tel que le combat le calcule :
+## un coup fait base × facteur_degats + bonus_degats.
+func obtenir_totaux() -> Dictionary:
+	var p: Personnage = _joueur.personnage
+	return {
+		"facteur_degats": p.facteur_de_degats(), "bonus_degats": p.bonus_de_degats(),
+		"armure": p.armure_portee(), "reduction": p.reduction_armure(),
+	}
+
 func obtenir_inventaire() -> Array[Dictionary]:
 	return montrer_cases(_joueur.inventaire)
 
