@@ -7,8 +7,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Essai | État |
 |---|---|
 | Couper du bois à la hache | jouable |
+| Boss : le dragon Cethiel | jouable |
 | Cibler avec Tab | jouable |
 | Dragon volant | jouable |
+| Îles volantes | jouable |
 | Mana : 3000 et remontée rapide | jouable |
 | Porte du château dégagée | jouable |
 | Sorts à 20 m | jouable |
@@ -37,6 +39,26 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 | Bûches au maximum | 6 | 6 | `scripts/bdd/data/bois.json` |
 | Repousse d'un arbre (s) | 180 | 180 | `scripts/bdd/data/bois.json` |
 
+## Boss : le dragon Cethiel
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup.
+
+- **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
+- **Comment l'essayer** : Clic droit sur le dragon pour le désigner, puis touches 1 à 6 pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
+- **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Points de vie | 1500 | 1500 | `scripts/bdd/data/pnjs.json` |
+| Niveaux gagnés | 3 | 3 | `scripts/bdd/data/pnjs.json` |
+| Étourdissement | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
+| Souffle | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
+| Charge | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
+| Butin | voir le fichier | voir le fichier | `scripts/bdd/data/pnjs.json` |
+| Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
+
 ## Cibler avec Tab
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
@@ -63,6 +85,20 @@ Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. C'est un d�
 | Hauteur au-dessus du joueur (m) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
 | Rayon du cercle (m) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
 | Durée d'un tour (s) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
+
+## Îles volantes
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané.
+
+- **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
+- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin ; en vol, les touches de déplacement ou le clic droit dirigent.
+- **Pour le mettre dans le jeu** : Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur à partir de laquelle un squelette renonce (m) | 0 | 5 | `scripts/bdd/data/reglages.json` |
 
 ## Mana : 3000 et remontée rapide
 

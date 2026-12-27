@@ -61,15 +61,22 @@ static func _json(chemin: String):
 	return JSON.parse_string(FileAccess.get_file_as_string(complet))
 
 
+# « cle » : un nom, ou « id.champ.sous_champ » dans une liste d'entrées.
 static func _chercher(donnees, cle: String):
-	if donnees is Dictionary:
-		return donnees.get(cle)
+	if donnees is Dictionary and donnees.has(cle):
+		return donnees[cle]
+	var morceaux := cle.split(".")
 	if donnees is Array:
-		var morceaux := cle.split(".")
-		for entree in donnees:
-			if morceaux.size() == 2 and entree is Dictionary and entree.get("id") == morceaux[0]:
-				return entree.get(morceaux[1])
-	return null
+		var trouvees: Array = donnees.filter(func(e): return e is Dictionary and e.get("id") == morceaux[0])
+		if morceaux.size() < 2 or trouvees.is_empty():
+			return null
+		donnees = trouvees[0]
+		morceaux.remove_at(0)
+	for morceau in morceaux:
+		if not donnees is Dictionary:
+			return null
+		donnees = donnees.get(morceau)
+	return donnees
 
 
 static func _texte(v) -> String:
