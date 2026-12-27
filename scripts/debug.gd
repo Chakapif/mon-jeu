@@ -97,6 +97,30 @@ func est_actif() -> bool:
 	return _actif
 
 
+# --- Fichier de partie -------------------------------------------------------
+
+## Écrit une ligne [INFO] dans le fichier de partie (partie_*.log). Sans --debug,
+## ne fait rien.
+##     get_node("/root/Debug").noter("vagues", "vague 3 finie")
+func noter(categorie: String, message: String) -> void:
+	if module("log") != null:
+		module("log").info(categorie, message)
+
+
+## Un objet qui entre, sort ou change de place. [param cle] : voir butin.gd.
+##     get_node("/root/Debug").noter_objet("jeté", cle, quantite)
+##     -> [INFO] [butin] jeté : Épée (rare, niveau 1) ×1
+func noter_objet(quoi: String, cle: String, quantite := 1, suite := "", categorie := "butin") -> void:
+	if module("log") == null:
+		return
+	var objet := Catalogue.obtenir_objet(cle)
+	var details := str(Catalogue.obtenir_rarete(str(objet.get("rarete", ""))).get("nom", "?")).to_lower()
+	if str(objet.get("emplacement", "")) != "":  # le reste n'a pas de niveau
+		details += ", niveau %d" % int(objet.get("niveau", 1))
+	noter(categorie, "%s : %s (%s) ×%d%s" % [quoi, objet.get("nom", cle), details, quantite,
+		"" if suite == "" else ", " + suite])
+
+
 # --- Chargement tolérant d'un module ---------------------------------------
 
 func _charger_module(chemin: String, cle: String, nom_noeud: String, etiquette: String) -> void:

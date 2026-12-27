@@ -194,6 +194,32 @@ plutôt que de dépendre d'un `timeout` externe.
   depuis `OS.get_cmdline_user_args()`, il ne saura pas sur quel port
   écouter ni quel scénario jouer : `debug.gd` ne lui transmet rien.
 
+## Noter un évènement du joueur dans le fichier de partie
+
+Tout ce qui arrive au joueur laisse une ligne `[INFO]` dans `partie_*.log`, sur
+les deux cartes. Un nouvel évènement (jeter un objet, le coffre personnel, la
+forge...) s'ajoute en une ligne, là où il réussit :
+
+```gdscript
+get_node("/root/Debug").noter_objet("jeté", cle, quantite)
+get_node("/root/Debug").noter_objet("rangé", cle, quantite, "dans le coffre personnel")
+get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
+```
+
+La première donne `[INFO] [butin] jeté : Épée (rare, niveau 1) ×1`. Sans
+`--debug`, ces appels ne font rien.
+
+| Catégorie | Lignes |
+|---|---|
+| `[butin]` | ramassé (avec sa provenance), reçu, coupé (bois), bu, équipé, retiré, perdu |
+| `[marchand]` | acheté, vendu, racheté, avec le prix total |
+| `[quete]` | prise, rendue |
+| `[progression]` | expérience, niveau atteint |
+| `[combat]` | boss vaincu, mort du joueur (et le détail des combats) |
+| `[vagues]` | vague finie |
+
+Test : `scripts/test_fichier_de_partie.gd`.
+
 ## Terminal de test (`--terminal`)
 
 Écrire sans quitter le jeu. D'office sur la carte d'essai (système `terminal`
