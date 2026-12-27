@@ -1,0 +1,75 @@
+{
+	"id": "tireurs",
+	"nom": "Tireurs à distance",
+	"description": "L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "S'approcher d'un arbalétrier ou d'un mage : il tire à 20 m et recule à moins de 5 m.",
+	"reglages": [
+		{
+			"nom": "Arbalétrier : tire à (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_arbaletrier.portee_attaque"
+		},
+		{
+			"nom": "Arbalétrier : recule sous (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_arbaletrier.distance_min"
+		},
+		{
+			"nom": "Arbalétrier : voit à (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_arbaletrier.distance_detection"
+		},
+		{
+			"nom": "Arbalétrier : portée du tir (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_arbaletrier.attaque.portee"
+		},
+		{
+			"nom": "Mage de feu : tire à (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_feu.portee_attaque"
+		},
+		{
+			"nom": "Mage de feu : recule sous (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_feu.distance_min"
+		},
+		{
+			"nom": "Mage de feu : voit à (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_feu.distance_detection"
+		},
+		{
+			"nom": "Mage de feu : portée du tir (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_feu.attaque.portee"
+		},
+		{
+			"nom": "Mage de foudre : tire à (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_foudre.portee_attaque"
+		},
+		{
+			"nom": "Mage de foudre : recule sous (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_foudre.distance_min"
+		},
+		{
+			"nom": "Mage de foudre : voit à (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_foudre.distance_detection"
+		},
+		{
+			"nom": "Mage de foudre : portée du tir (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_foudre.attaque.portee"
+		}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Reporter les valeurs de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json, puis les enlever de essai/.",
+	"noeud": "",
+	"systeme": ""
+}

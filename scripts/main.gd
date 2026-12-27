@@ -5,8 +5,10 @@ extends Node3D
 ## Les enfants sont prêts avant le parent : Player et Hud existent ici.
 
 const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
+const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
+const Curseur := preload("res://scripts/curseur.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
@@ -14,6 +16,7 @@ const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
+const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -37,6 +40,10 @@ func _ready() -> void:
 		$Hud.bloquer_sorts(false))
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_journal)
 	get_node("/root/Joueur").quetes.change.connect($Hud.rafraichir_profil)
+	if Catalogue.systeme_actif("suivi_quetes"):
+		var suivi := SuiviQuetes.new()
+		add_child(suivi)
+		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("coffres"):
@@ -46,9 +53,18 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
+	if has_node("Dialogue"):
+		$Dialogue.objet_recu.connect(func(cle: String) -> void:
+			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
+			butin.message("Reçu : %s (%s)" % [Butin.nom(cle), rarete["nom"]], Color(rarete["couleur"])))
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("curseur"):
+		var curseur := Curseur.new()
+		curseur.name = "Curseur"
+		curseur.configurer($Player/Ciblage, butin)
+		add_child(curseur)
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	if Catalogue.systeme_actif("vagues"):

@@ -217,7 +217,8 @@ func _mort_au_milieu() -> void:
 
 # Chaque monstre : l'attaque annoncée touche dans le dessin, pas dehors.
 func _attaques() -> void:
-	for id: String in _gardiens.reglages["monstres"]:
+	# keys() : la table perd des monstres pendant la boucle.
+	for id: String in _gardiens.reglages["monstres"].keys():
 		_gardiens.reinitialiser()
 		_perso.restaurer_tout()
 		_perso.invulnerable = false
@@ -238,8 +239,12 @@ func _attaques() -> void:
 		var dehors: Vector3 = zone["centre"] - zone["devant"] * (float(zone["rayon"]) + 0.05)
 		_verifier(not monstre.touche(zone, dehors), "%s : rien hors du dessin" % id)
 		var avant := _perso.obtenir_pv()
+		var vu := INF  # secondes entre la fin du geste et le coup
 		while not monstre.zones.is_empty():
+			if monstre.lecteur.is_playing() and monstre.lecteur.current_animation.ends_with("/" + monstre.anim_attaque):
+				vu = monstre.annonce
 			await physics_frame
+		_verifier(vu < 0.1, "%s : son geste finit quand ça touche (%.2f s avant)" % [id, vu])
 		_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "%s : touché, pas tué" % id)
 
 

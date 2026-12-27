@@ -365,29 +365,28 @@ func _lettre(touche: Key, lettre: String) -> void:
 	Input.flush_buffered_events()
 
 
-# Mourir pendant qu'on écrit : la phrase ne perd pas ses lettres.
+# Écrire pendant la scène : le terminal met le jeu en pause, la scène attend.
 func _tester_le_terminal() -> void:
-	print("--- terminal ouvert ---")
+	print("--- terminal ouvert pendant la chute ---")
 	await _au_calme()
 	var trouves := root.get_children().filter(func(n: Node) -> bool: return n.get_script() == Terminal)
 	if trouves.is_empty():
 		_verifier(false, "terminal absent")
 		return
 	var terminal: Node = trouves[0]
+	_combat.tuer()
+	await _images(10)
 	terminal.ouvrir()
 	await _images(3)
 	_lettre(KEY_A, "a")
-	await _images(3)
-	_combat.tuer()
-	await _images(10)
 	_lettre(KEY_B, "b")
-	await _images(3)
-	_verifier(_retour.en_cours() and terminal._ligne.text == "ab",
-		"on continue d'écrire (« %s »)" % terminal._ligne.text)
-	await _finir_la_scene()
-	_verifier(is_instance_valid(terminal) and terminal.est_ouvert() and terminal._ligne.text == "ab",
-		"la carte rechargée, la phrase est toujours là")
+	await _images(300)
+	_verifier(_retour.en_cours() and paused and not _personnage.est_vivant() and terminal._ligne.text == "ab",
+		"on écrit (« %s »), la scène attend" % terminal._ligne.text)
 	terminal.fermer()
+	await _finir_la_scene()
+	_verifier(is_instance_valid(terminal) and not paused and _personnage.est_vivant(),
+		"puis elle se termine, et le terminal garde ses messages")
 
 
 # Échap marche pendant la scène : elle attend, puis reprend où elle en était.

@@ -99,7 +99,8 @@ func _lancer() -> void:
 	var saut := await _plus_grand_saut()
 	_verifier(saut > 0 and saut <= 3, "à l'écran, 3 points au plus par image (%d)" % saut)
 	var potion := Catalogue.obtenir_objet("potion_mana")
-	_verifier(potion["rend_mana"] == 600 and "600" in potion["description"], "potion : 600, texte compris")
+	_verifier(_perso().effet_de_potion(potion) == Vector2i(0, 300) and "30 %" in potion["description"],
+		"potion : 30 % du maximum (300), texte compris")
 
 	print("\n-- Partie existante --")
 	_perso().charger_dictionnaire(ancienne["personnage"])

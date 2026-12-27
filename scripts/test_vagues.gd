@@ -48,6 +48,7 @@ func _lancer() -> void:
 	print("\n-- Carte de jeu : éteint --")
 	await _ouvrir("jeu")
 	_verifier(current_scene.get_node_or_null("Vagues") == null, "pas de vagues")
+	_verifier(float(Catalogue.reglages_vagues().get("part_tireurs", 0.0)) == 0.0, "aucun tireur prévu dans les vagues")
 
 	print("\n-- Carte d'essai : à la demande seulement --")
 	joueur.reinitialiser()
@@ -67,8 +68,10 @@ func _lancer() -> void:
 	vagues.serie_arretee.connect(func(n): _signaux.append("arret %d" % n))
 	var camera := root.get_camera_3d()
 	var vus := []
+	var arrivees := []  # à quelle distance du joueur chacun arrive
 	vagues.child_entered_tree.connect(func(n):
 		if n is CharacterBody3D:
+			arrivees.append(n.position.distance_to(moi.global_position))
 			vus.append(camera.is_position_in_frustum(n.position + Vector3.UP)))
 	_verifier(vagues.commande(PackedStringArray()).begins_with("Vagues lancées"), "/vague")
 	await _secondes(2.0)
@@ -77,9 +80,12 @@ func _lancer() -> void:
 	_verifier(joueur.vague == 1, "le numéro est dans le joueur sauvegardé")
 	var niveau: int = personnage.obtenir_niveau()
 	var premier: Node3D = vagues.ennemis_vivants()[0]
-	var depart := premier.global_position.distance_to(moi.global_position)
+	var avant := premier.global_position.distance_to(moi.global_position)
 	await _secondes(1.0)
-	_verifier(premier.global_position.distance_to(moi.global_position) < depart - 1.0, "ils viennent vers le joueur")
+	var distance := premier.global_position.distance_to(moi.global_position)
+	# Depuis son arrivée : une seconde après, il est parfois déjà au contact.
+	_verifier(distance < arrivees[0] - 1.0, "ils viennent vers le joueur (%.1f m, puis %.1f m, puis %.1f m)" % [
+		arrivees[0], avant, distance])
 	premier.global_position = moi.global_position + Vector3(60, 0, 0)
 	await _secondes(0.5)
 	_verifier(premier.global_position.distance_to(moi.global_position) < 20.0, "semé : il revient")
@@ -95,6 +101,17 @@ func _lancer() -> void:
 	await _secondes(2.5)
 	_verifier(vagues.restants() == 11, "vague 9 : 11 squelettes")
 	_verifier(vagues.commande(PackedStringArray(["abc"])).begins_with("Usage") and vagues.numero == 9, "argument inconnu : usage")
+
+	print("\n-- Des arbalétriers à partir de la vague 3 --")
+	var tireurs := {}
+	var compter := func(n: int, composition: Array):
+		tireurs[n] = [composition.count("squelette_arbaletrier"), composition.size()]
+	vagues.vague_preparee.connect(compter)
+	for n in [2, 3, 13]:
+		vagues.lancer(n)
+		await _secondes(1.3)
+	vagues.vague_preparee.disconnect(compter)
+	_verifier(tireurs == {2: [0, 4], 3: [1, 5], 13: [3, 15]}, "un sur cinq dès la vague 3 : %s" % [tireurs])
 
 	print("\n-- Vague spéciale : remplacer et retenir --")
 	var speciale := func(n: int, composition: Array):

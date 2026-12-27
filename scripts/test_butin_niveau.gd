@@ -1,0 +1,462 @@
+extends SceneTree
+## =============================================================================
+## test_butin_niveau.gd — Le niveau des objets trouvés, sur la carte d'essai
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_butin_niveau.gd
+## Un objet trouvé est toujours meilleur que ce qu'on a ; autant de chaque arme ;
+## les potions rendent une part du maximum et se font attendre ; la carte de jeu
+## ne change pas. Affiche aussi les chances réelles de chaque source, sur 10 000 tirages.
+
+const Butin := preload("res://scripts/butin.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+const Joueur := preload("res://scripts/joueur.gd")
+const Sauvegarde := preload("res://scripts/sauvegarde.gd")
+const TIRAGES := 10000
+
+var _nb := 0
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _lancer() -> void:
+	Catalogue.choisir_reglages("")
+	_tester_carte_de_jeu()
+	Catalogue.choisir_reglages("essai")
+	_verifier(Catalogue.lister_erreurs().is_empty(), "essai : données valides %s" % [Catalogue.lister_erreurs()])
+	_tester_formule()
+	_tester_toujours_mieux()
+	_tester_types_d_armes()
+	_tester_armure()
+	_tester_sauvegarde()
+	_tester_mort()
+	_mesurer_les_chances()
+	await _tester_en_jeu()
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tester_carte_de_jeu() -> void:
+	print("\n-- Carte de jeu : rien ne change --")
+	var joueur := Joueur.new()
+	joueur.personnage.definir_niveau(20)
+	joueur.inventaire.ajouter("epee:epique")
+	joueur.equiper("arme", "epee:epique")
+	var rng := RandomNumberGenerator.new()
+	_verifier(Butin.creer_objet(joueur, "epee", "peu_commun") == "epee:peu_commun"
+		and Butin.creer_objet(joueur, "hache") == "hache", "objets sans niveau")
+	var laisses := {}
+	for i in 2000:
+		laisses[Butin.butin_de(Catalogue.obtenir_pnj("squelette_guerrier"), rng)["id"]] = true
+	var ids: Array = laisses.keys()
+	ids.sort()
+	_verifier(ids == ["casque", "cuirasse", "ecu", "epee", "piece", "potion_mana", "potion_vie"],
+		"un squelette ne laisse que l'arme qu'il tient %s" % [ids])
+	_verifier(float(Catalogue.reglages_butin()["attente_potion_s"]) == 0.0
+		and Catalogue.obtenir_objet("potion_vie")["icone"].ends_with("/potion.svg"), "potions : sans attente, même image")
+	_verifier(Butin.nom("epee:rare") == "Épée" and Catalogue.obtenir_objet("dague")["degats"] == 6
+		and Catalogue.obtenir_objet("bouclier_rond")["armure"] == 4, "noms et forces d'avant")
+	joueur.personnage.equipement.equiper_objet("torse", "cuirasse")
+	_verifier(is_equal_approx(joueur.personnage.reduction_armure(), 0.16), "8 d'armure : 16 %, quel que soit le niveau")
+	_verifier(joueur.personnage.effet_de_potion(Catalogue.obtenir_objet("potion_vie")) == Vector2i(50, 0)
+		and joueur.personnage.effet_de_potion(Catalogue.obtenir_objet("potion_mana")) == Vector2i(0, 200),
+		"potions : 50 PV, 200 de mana")
+	_verifier(Catalogue.reglages_coffres()["armes_legendaires"] == ["epee", "hache", "dague"]
+		and Catalogue.reglages_coffres()["contenu"].all(func(c): return c["categorie"] != "equipement"),
+		"coffres : mêmes armes légendaires, pas d'autre équipement")
+	joueur.free()
+
+
+func _tester_formule() -> void:
+	print("\n-- Niveau d'un objet --")
+	var degats := func(cle: String) -> int: return Catalogue.obtenir_objet(cle)["degats"]
+	var armes := Catalogue.filtrer_objets(func(o): return o["emplacement"] == "arme")
+	_verifier(armes.size() >= 6 and armes.all(func(o): return o["degats"] == 10)
+		and Catalogue.obtenir_objet("bouclier_rond")["armure"] == Catalogue.obtenir_objet("ecu")["armure"],
+		"à rareté et niveau égaux, %d armes et 2 boucliers se valent" % armes.size())
+	_verifier(degats.call("epee:rare") == 16 and degats.call("epee:commun:11") == 20 and degats.call("epee:epique:10") == 42,
+		"épée rare 16 ; commune niveau 11 : 20 ; épique niveau 10 : 42")
+	_verifier(degats.call("epee:peu_commun:11") == 25
+		and Butin.niveau_pour_battre("epee", "peu_commun", 42, 11) == 25 and degats.call("epee:peu_commun:25") == 43,
+		"verte contre épique niveau 10 (42) : 25 au niveau 11, il lui faut le niveau 25 (43)")
+	_verifier(Butin.prix("epee:rare:40") == Butin.prix("epee:rare"), "le niveau ne change pas le prix")
+	_verifier(["epee:rare:1", "epee:rare:03", "epee:rare:x", "epee:rare:-2", "epee:rare:", "epee:rare:4:5", "epee:bidon:4"].all(
+		func(cle): return Catalogue.obtenir_objet(cle).is_empty()), "une clé mal écrite est refusée")
+	_verifier(Butin.cle("epee", "commun", 1) == "epee" and Butin.cle("epee", "rare", 1) == "epee:rare"
+		and Butin.objet_possede("epee:rare:25") == {"id": "epee", "rarete": "rare", "quantite": 1, "niveau": 25},
+		"niveau 1 : même clé qu'avant")
+	_verifier(Butin.nom("epee:rare:25") == "Épée, niveau 25" and Butin.nom("epee") == "Épée, niveau 1"
+		and Butin.nom("potion_vie") == "Potion de vie", "noms : « %s »" % Butin.nom("epee:rare:25"))
+
+
+# Des objets au hasard, sans jamais les équiper tous : chacun bat les précédents.
+func _tester_toujours_mieux() -> void:
+	print("\n-- Toujours mieux --")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var joueur := Joueur.new()
+	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "")
+	var meilleurs := {}
+	var fautes := []
+	var trop_haut := []
+	var plus_haut := 0
+	for i in 600:
+		joueur.personnage.definir_niveau(1 + i / 6)  # bloqué à 60 ensuite
+		var objet: Dictionary = equipement[rng.randi_range(0, equipement.size() - 1)]
+		var rarete := Butin.tirer_rarete(rng)
+		var cle := Butin.creer_objet(joueur, objet["id"], rarete)
+		var ou: String = objet["emplacement"]
+		if Butin.force(cle) <= int(meilleurs.get(ou, 0)) or Catalogue.obtenir_objet(cle)["rarete"] != rarete:
+			fautes.append(cle)
+		var niveau := int(Butin.objet_possede(cle).get("niveau", 1))
+		plus_haut = maxi(plus_haut, niveau)
+		if niveau > joueur.personnage.obtenir_niveau() \
+				and Butin.force(Butin.cle(objet["id"], rarete, niveau - 1)) > int(meilleurs.get(ou, 0)):
+			trop_haut.append(cle)
+		meilleurs[ou] = Butin.force(cle)
+		joueur.inventaire.ajouter(cle)
+		if i % 3 == 0:
+			joueur.equiper(ou, cle)
+	_verifier(fautes.is_empty(), "600 objets d'affilée : chacun bat ce qui est porté et dans le sac, rareté gardée %s" % [fautes.slice(0, 5)])
+	_verifier(trop_haut.is_empty(), "jamais un niveau de trop %s" % [trop_haut.slice(0, 5)])
+	_verifier(joueur.personnage.obtenir_niveau() == 60 and plus_haut > 60, "au niveau 60 aussi (objet le plus haut : niveau %d)" % plus_haut)
+	_verifier(Butin.creer_objet(joueur, "hache_bucheron") == "hache_bucheron" and Butin.creer_objet(joueur, "buche") == "buche"
+		and Butin.creer_objet(joueur, "potion_vie") == "potion_vie", "outil, bûche et potion : pas de niveau")
+	joueur.free()
+
+	joueur = Joueur.new()
+	joueur.personnage.definir_niveau(8)
+	_verifier(Butin.creer_objet(joueur, "arc", Butin.LEGENDAIRE) == "arc:legendaire:8", "récompense au choix : l'arc légendaire, au niveau du joueur")
+	joueur.free()
+
+
+# Autant de chaque arme, sur chaque sorte de squelette et dans les coffres.
+func _tester_types_d_armes() -> void:
+	print("\n-- Autant de chaque arme --")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var sources := {"coffres": func() -> Dictionary: return Butin.butin_de_coffre(rng)}
+	for pnj in ["squelette_guerrier", "squelette_hache", "squelette_bretteur", "squelette_hache_bouclier",
+			"squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre"]:
+		sources[pnj] = func() -> Dictionary: return Butin.butin_de(Catalogue.obtenir_pnj(pnj), rng)
+	for source in sources:
+		var comptes := {}
+		var total := 0
+		for i in 30000:
+			var id: String = sources[source].call()["id"]
+			if Catalogue.obtenir_objet(id).get("emplacement", "") == "arme":
+				comptes[id] = int(comptes.get(id, 0)) + 1
+				total += 1
+		_verifier(comptes.size() == 6 and comptes.values().all(func(n): return absf(100.0 * n / total - 100.0 / 6) < 2.0),
+			"%s : une sur six pour chacune %s" % [source, comptes])
+
+
+func _tester_armure() -> void:
+	print("\n-- Armure et potions selon le niveau --")
+	var joueur := Joueur.new()
+	var p: Personnage = joueur.personnage
+	var reductions := []
+	for niveau in [1, 20, 60]:
+		p.definir_niveau(niveau)
+		for objet in [["bouclier", "ecu"], ["casque", "casque"], ["torse", "cuirasse"]]:
+			p.equipement.equiper_objet(objet[0], Butin.cle(objet[1], "rare", niveau))
+		reductions.append(p.reduction_armure())
+	_verifier(reductions.all(func(r): return absf(r - reductions[0]) < 0.02) and reductions[0] > 0.5,
+		"armure rare de son niveau, aux niveaux 1, 20 et 60 : %s" % [reductions])
+	joueur.free()
+	joueur = Joueur.new()
+	p = joueur.personnage
+	var vie := Catalogue.obtenir_objet("potion_vie")
+	var mana := Catalogue.obtenir_objet("potion_mana")
+	_verifier(p.effet_de_potion(vie) == Vector2i(300, 0) and p.effet_de_potion(mana) == Vector2i(0, 300), "potions au niveau 1 : 300 PV, 300 de mana")
+	p.gagner_niveaux(10)
+	_verifier(p.effet_de_potion(vie) == Vector2i(600, 0) and p.effet_de_potion(mana) == Vector2i(0, 600), "au niveau 11 : 600 et 600")
+	joueur.free()
+
+
+func _tester_sauvegarde() -> void:
+	print("\n-- Sauvegarde --")
+	var joueur := Joueur.new()
+	for cle in ["epee:rare:25", "ecu", "hache:peu_commun", "casque:commun:113"]:
+		joueur.inventaire.ajouter(cle)
+	joueur.equiper("arme", "epee:rare:25")
+	joueur.equiper("bouclier", "ecu")
+	joueur.poser_dans_barre(0, "casque:commun:113")
+	joueur.inventaire.ajouter("dague:epique:9")
+	joueur.marchand.vendre("dague:epique:9", joueur.inventaire)
+	var sauvegarde := Sauvegarde.new()
+	sauvegarde.chemin = "user://test_butin_niveau.json"
+	sauvegarde.sauvegarder(Vector3.ZERO, joueur)
+	var relu := Joueur.new()
+	_verifier(sauvegarde.charger(relu)["reussite"] and relu.vers_dictionnaire() == joueur.vers_dictionnaire(),
+		"objets avec et sans niveau : sac, équipement, barre et rachat relus à l'identique")
+	_verifier(Catalogue.obtenir_objet(relu.personnage.equipement.obtenir("bouclier"))["armure"] == 7
+		and relu.meilleure_force("casque") == Butin.force("casque:commun:113"), "un objet d'avant vaut un niveau 1")
+	for fichier in [sauvegarde.chemin, sauvegarde.chemin + ".precedent"]:
+		DirAccess.remove_absolute(fichier)
+	sauvegarde.free()
+	joueur.free()
+	relu.free()
+
+
+func _tester_mort() -> void:
+	print("\n-- Mort --")
+	var joueur := Joueur.new()
+	for cle in ["epee:rare:60", "potion_vie", "hache:epique:40"]:
+		joueur.inventaire.ajouter(cle)
+		joueur.marchand.vendre(cle, joueur.inventaire)
+	joueur.inventaire.ajouter("casque:rare:60")
+	joueur.perdre_l_equipement()
+	_verifier(joueur.marchand.rachats.map(func(v): return v["cle"]) == ["potion_vie"], "rachat : l'équipement est parti, la potion reste")
+	_verifier(joueur.meilleure_force("casque") == 0 and Butin.creer_objet(joueur, "epee") == "epee", "les trouvailles repartent du niveau 1")
+	joueur.free()
+
+
+# --- Chances réelles ---------------------------------------------------------
+
+func _mesurer_les_chances() -> void:
+	print("\n-- Chances mesurées sur %d tirages --" % TIRAGES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	var postes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/postes_ennemis.json"))
+	var cethiel: Dictionary = Catalogue.obtenir_pnj("dragon_boss")["boss"]["butin"]
+	var dragon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/dragon_combat.json"))["butin"]
+	var sources := {
+		"Squelettes": func() -> Dictionary:
+			return Butin.butin_de(Catalogue.obtenir_pnj(postes[rng.randi_range(0, postes.size() - 1)]["pnj"]), rng),
+		"Coffres": func() -> Dictionary: return Butin.butin_de_coffre(rng),
+		"Cethiel": func() -> Dictionary: return Butin.tirer(cethiel["objets"], rng, cethiel["raretes"].duplicate()),
+		"Dragon vert": func() -> Dictionary: return Butin.tirer(dragon["objets"], rng, dragon["raretes"].duplicate()),
+	}
+	print("| Source | Arme | Protection | Potion | Pièces, lingot | Commun | Peu commun | Rare | Épique | Légendaire |")
+	print("|---|---|---|---|---|---|---|---|---|---|")
+	var mesures := {}
+	var armes := {}
+	for source in sources:
+		var comptes := {}
+		for i in TIRAGES:
+			var trouve: Dictionary = sources[source].call()
+			var objet := Catalogue.obtenir_objet(trouve["id"])
+			var sorte := "Pièces" if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT] else "Potion"
+			if str(objet.get("emplacement", "")) != "":
+				sorte = "Arme" if objet["emplacement"] == "arme" else "Protection"
+				comptes[trouve["rarete"]] = int(comptes.get(trouve["rarete"], 0)) + 1
+				if sorte == "Arme":
+					var par_arme: Dictionary = armes.get_or_add(source, {})
+					par_arme[trouve["id"]] = int(par_arme.get(trouve["id"], 0)) + 1
+			comptes[sorte] = int(comptes.get(sorte, 0)) + 1
+		mesures[source] = comptes
+		print("| %s | %s |" % [source, " | ".join(["Arme", "Protection", "Potion", "Pièces", "commun", "peu_commun",
+			"rare", "epique", "legendaire"].map(func(c): return "%.1f %%" % (100.0 * comptes.get(c, 0) / TIRAGES)))])
+	for cas in armes:
+		var total: int = armes[cas].values().reduce(func(a, b): return a + b, 0)
+		var noms: Array = armes[cas].keys()
+		noms.sort()
+		print("armes, %s : %s" % [cas, ", ".join(noms.map(func(id): return "%s %.0f %%" % [id, 100.0 * armes[cas][id] / total]))])
+	var proche := func(source: String, sorte: String, voulu: float) -> bool:
+		return absf(100.0 * mesures[source].get(sorte, 0) / TIRAGES - voulu) < 1.5
+	_verifier(proche.call("Coffres", "legendaire", 5.0) and proche.call("Coffres", "Arme", 17.5)
+		and proche.call("Coffres", "Protection", 12.5), "coffres : 5 % de légendaire, 30 % d'équipement en tout")
+	_verifier(int(mesures["Squelettes"].get("legendaire", 0)) == 0 and proche.call("Squelettes", "Potion", 25.0),
+		"squelettes : jamais de légendaire, une potion sur quatre")
+	_verifier(["Cethiel", "Dragon vert"].all(func(s): return proche.call(s, "rare", 75.0) and proche.call(s, "epique", 25.0)),
+		"Cethiel et dragon vert : rare ou épique, à chaque fois")
+
+
+# --- En jeu ------------------------------------------------------------------
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+	await process_frame
+
+
+func _tester_en_jeu() -> void:
+	print("\n-- En jeu, carte d'essai --")
+	root.size = Vector2i(1280, 720)
+	Catalogue.choisir_reglages("")  # comme l'accueil : la carte refait un joueur neuf
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"] and i > 10:
+			break
+	await _images(5)
+	var joueur: Node = root.get_node("Joueur")
+	var p: Personnage = joueur.personnage
+	var moi: Node3D = current_scene.get_node("Player")
+	var fouille: Node = current_scene.get_node("ButinJoueur")
+	var hud: CanvasLayer = current_scene.get_node("Hud")
+	var corps: Array = get_nodes_in_group("ennemis").filter(func(e): return e.donnees["famille"] == "squelette").slice(0, 3)
+	for ennemi in corps:
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+		ennemi.subir_degats(100000)
+		ennemi.global_position = moi.global_position + Vector3(1.5, 0, 0)
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	await _images(2)
+	var niveau := p.obtenir_niveau()
+	_verifier(corps.size() == 3 and niveau == 4, "trois squelettes battus : niveau %d" % niveau)
+
+	# Deux corps vidés par le même F, puis un troisième : jamais deux fois pareil.
+	joueur.inventaire.vider()
+	for ennemi in corps:
+		ennemi.butin = {"id": "epee", "rarete": "commun", "quantite": 1}
+	fouille.fouiller_autour()
+	var sac: Array = joueur.inventaire.vers_dictionnaire().keys()
+	_verifier(sac == ["epee:commun:4", "epee:commun:5", "epee:commun:6"], "trois épées communes d'un seul F : %s" % [sac])
+	var textes: Array = fouille._messages.get_children().map(func(l): return l.text)
+	_verifier("Trouvé : Épée, niveau 5 (commun)" in textes, "message : %s" % [textes.slice(-1)])
+
+	# L'arc porté ne change pas ce qu'on trouve ; un sac plein ne perd rien.
+	joueur.inventaire.vider()
+	joueur.inventaire.ajouter("arc")
+	joueur.equiper("arme", "arc")
+	joueur.inventaire.ajouter("potion_vie", 24 * 20)
+	corps[0].butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	_verifier(not fouille.fouiller(corps[0]) and corps[0].butin["id"] == "epee", "sac plein : l'épée attend sur le corps")
+	var attendue := "epee"
+	joueur.inventaire.retirer("potion_vie", 24 * 20 - 1)
+	_verifier(fouille.fouiller(corps[0]) and joueur.inventaire.possede("%s:rare:4" % attendue), "place faite : %s, rare, niveau 4" % attendue)
+
+	# Info-bulles : niveau, dégâts, et ce que rend une potion au niveau du moment.
+	hud._ouvrir_panneau(hud.panneau_sac)
+	await _images(2)
+	_verifier(_bulle(hud, "%s:rare:4" % attendue).contains(", niveau 4") and _bulle(hud, "%s:rare:4" % attendue).contains("Dégâts +21"),
+		"sac : « %s »" % _bulle(hud, "%s:rare:4" % attendue).replace("\n", " / "))
+	_verifier(_bulle(hud, "potion_vie").contains("Rend 390 PV (30 % du maximum)"), "sac : « %s »" % _bulle(hud, "potion_vie").replace("\n", " / "))
+	joueur.poser_dans_barre(0, "potion_vie")
+	p.gagner_niveaux(1)
+	await _images(2)
+	_verifier(_bulle(hud, "potion_vie").contains("Rend 420 PV")
+		and hud._barre_objets.get_child(0).tooltip_text.contains("Rend 420 PV"), "un niveau de plus, sac ouvert : 420 PV, dans la barre d'objets aussi")
+	p.definir_pv(100)
+	fouille.utiliser("potion_vie")
+	_verifier(p.obtenir_pv() == 520 and joueur.inventaire.compter("potion_vie") == 0, "bue : +420 PV, comme annoncé")
+	await _tester_attente(joueur, fouille, hud)
+
+	# Le plus long à écrire tient dans le profil et chez le marchand.
+	for objet in [["arme", "arbalete:legendaire:113"], ["bouclier", "bouclier_rond:legendaire:113"],
+			["casque", "casque:peu_commun:113"], ["torse", "cuirasse:peu_commun:113"]]:
+		p.equipement.equiper_objet(objet[0], objet[1])
+	hud._ouvrir_panneau(hud.panneau_profil)
+	await _images(3)
+	var ligne: Label = hud.liste_equipement_profil.get_child(0).get_child(1)
+	_verifier(ligne.text == "Arme : Arbalète, niveau 113\nLégendaire — Dégâts +366", "profil : « %s »" % ligne.text.replace("\n", " / "))
+	var cadre: Rect2 = hud.panneau_profil.get_global_rect()
+	_verifier(hud.liste_equipement_profil.get_children().all(func(l): return cadre.encloses(l.get_child(1).get_global_rect())),
+		"profil : tout tient dans le cadre")
+	var boutique: CanvasLayer = current_scene.get_node("Boutique")
+	var gaspard: Node3D = current_scene.get_node("Pnjs/Gaspard")
+	moi.global_position = gaspard.global_position + Vector3(-2.5, 0.5, 0.0)
+	joueur.inventaire.ajouter("bouclier_rond:legendaire:113")
+	joueur.marchand.vendre("bouclier_rond:legendaire:113", joueur.inventaire)
+	boutique.ouvrir(gaspard)
+	joueur.marchand.stock = {"bouclier_rond:peu_commun": 1, "arbalete:peu_commun": 1, "potion_mana": 5}
+	joueur.inventaire.change.emit()
+	await _images(5)
+	_verifier(boutique.liste_rachat.get_child(0).text.begins_with("Bouclier rond, niveau 113 (Légendaire)")
+		and root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
+		"marchand : « %s », la fenêtre tient dans l'écran" % boutique.liste_rachat.get_child(0).text.replace("\n", " / "))
+	_verifier(boutique.liste_stock.get_children().any(func(l): return l.icon.resource_path.ends_with("/potion_mana.svg")),
+		"marchand : la même potion bleue")
+	boutique.fermer()
+
+	# Une vraie mort qui ne coûte que cela : la liste de rachat perd l'équipement.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
+	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
+	p.definir_pv(0)
+	var retour: Node = get_first_node_in_group("retour_au_spawn")
+	await _images(5)
+	for i in 1200:
+		if not retour.en_cours():
+			break
+		await physics_frame
+	await _images(3)
+	_verifier(p.obtenir_niveau() == 1 and p.equipement.vers_dictionnaire().is_empty() and joueur.marchand.rachats.is_empty(),
+		"mort : niveau 1, plus d'équipement, ni porté ni à racheter")
+
+
+# Dix secondes entre deux potions, de vie ou de mana, montrées par le voile.
+func _tester_attente(joueur: Node, fouille: Node, hud: CanvasLayer) -> void:
+	var p: Personnage = joueur.personnage
+	joueur.inventaire.ajouter("potion_mana", 2)
+	joueur.inventaire.ajouter("potion_vie", 2)
+	joueur.poser_dans_barre(1, "potion_mana")
+	p.definir_mana(0)
+	fouille.utiliser("potion_mana")
+	_verifier(p.obtenir_mana() < 420 and joueur.inventaire.compter("potion_mana") == 2, "la mana juste après la vie : refusée, rien de perdu")
+	_verifier(fouille._messages.get_children()[-1].text == "Prochaine potion dans 10 s", "message : « %s »" % fouille._messages.get_children()[-1].text)
+	await _images(2)
+	for ou in [["sac", _case(hud, "potion_vie")], ["sac", _case(hud, "potion_mana")],
+			["barre", hud._barre_objets.get_child(0)._image], ["barre", hud._barre_objets.get_child(1)._image]]:
+		var voile: Control = ou[1].get_node_or_null("Voile")
+		_verifier(voile != null and voile.visible and voile.etiquette.text == "10s" and voile.ratio > 0.98
+			and voile.size == ou[1].size and voile.etiquette.get_minimum_size().x <= ou[1].size.x,
+			"%s : voile et « 10s » sur la case de %d px" % [ou[0], ou[1].size.x])
+	_verifier(_case(hud, "epee:rare:4").get_node_or_null("Voile") == null, "une arme n'attend pas")
+	joueur.attente_potion = 3.5
+	p.gagner_niveaux(1)  # les cases sont refaites : le voile continue
+	await _images(2)
+	_verifier(_case(hud, "potion_vie").get_node("Voile").etiquette.text == "4s"
+		and is_equal_approx(snappedf(_case(hud, "potion_vie").get_node("Voile").ratio, 0.05), 0.35), "à 3,5 s : « 4s », un tiers du voile")
+	paused = true
+	var avant: float = joueur.attente_potion
+	for i in 5:
+		await process_frame
+	_verifier(joueur.attente_potion == avant, "jeu en pause : l'attente aussi")
+	paused = false
+	joueur.attente_potion = 0.01
+	await _images(3)
+	_verifier(not _case(hud, "potion_vie").has_node("Voile") or not _case(hud, "potion_vie").get_node("Voile").visible, "prête : plus de voile")
+	p.definir_mana(0)
+	fouille.utiliser("potion_mana")
+	_verifier(p.obtenir_mana() == 450 and joueur.attente_potion > 9.9, "bue : +450 de mana (niveau 6), dix secondes repartent")
+	joueur.attente_potion = 0.0
+	p.definir_mana(p.obtenir_mana_max())
+	fouille.utiliser("potion_mana")
+	_verifier(joueur.attente_potion == 0.0 and joueur.inventaire.compter("potion_mana") == 1, "déjà au maximum : ni bue, ni attente")
+
+	# Rouge et bleu, cadre à la couleur de la rareté (blanc : commun).
+	for potion in [["potion_vie", "rouge"], ["potion_mana", "bleu"]]:
+		var case := _case(hud, potion[0])
+		var teinte := _teinte(case.texture)
+		_verifier((teinte.r > 0.8 and teinte.b < 0.5) if potion[1] == "rouge" else (teinte.b > 0.8 and teinte.r < 0.5),
+			"%s : image en %s (%s)" % [potion[0], potion[1], teinte.to_html(false)])
+		_verifier(case.self_modulate == Color.WHITE, "cadre à la couleur de la rareté")
+
+
+# Couleur moyenne des points pleins de l'image.
+func _teinte(texture: Texture2D) -> Color:
+	var image := texture.get_image()
+	var somme := Vector3.ZERO
+	var n := 0
+	for x in range(0, image.get_width(), 4):
+		for y in range(0, image.get_height(), 4):
+			var point := image.get_pixel(x, y)
+			if point.a > 0.9:
+				somme += Vector3(point.r, point.g, point.b)
+				n += 1
+	somme /= maxi(n, 1)
+	return Color(somme.x, somme.y, somme.z)
+
+
+func _case(hud: CanvasLayer, cle: String) -> Control:
+	for case in hud.grille_objets.get_children():
+		if case.get("cle") == cle:
+			return case
+	return null
+
+
+func _bulle(hud: CanvasLayer, cle: String) -> String:
+	var case := _case(hud, cle)
+	return case.tooltip_text if case != null else "(absent)"
