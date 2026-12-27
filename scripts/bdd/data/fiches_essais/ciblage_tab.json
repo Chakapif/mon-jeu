@@ -1,0 +1,14 @@
+{
+	"id": "ciblage_tab",
+	"nom": "Cibler avec Tab",
+	"description": "Tab cible l'ennemi suivant, Maj+Tab le précédent. Le clic droit reste.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Se placer face à des squelettes et appuyer sur Tab.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 137,
+	"passer_au_jeu": "Mettre \"ciblage_tab\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "ciblage_tab"
+}

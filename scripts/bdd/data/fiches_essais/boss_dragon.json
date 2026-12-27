@@ -1,7 +1,7 @@
 {
  "id": "boss_dragon",
  "nom": "Boss : le dragon Cethiel",
- "description": "Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup.",
+ "description": "Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.",
  "ou": "Autour du lac, au nord-ouest du château (crâne sur les cartes).",
  "lieu": [
   139.5,

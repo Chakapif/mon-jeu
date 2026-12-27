@@ -1,0 +1,14 @@
+{
+	"id": "mort_animee",
+	"nom": "Mort du héros",
+	"description": "Le héros tombe, l'écran s'assombrit, puis il revient.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Se laisser battre par des squelettes.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"mort_animee\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "mort_animee"
+}

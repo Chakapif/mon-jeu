@@ -1,0 +1,34 @@
+{
+	"id": "vol_plane",
+	"nom": "Tremplin et vol plané",
+	"description": "Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Pas d'attaque ni de sort en vol.",
+	"ou": "Près du départ : l'anneau bleu.",
+	"lieu": [
+		-10,
+		0.5,
+		12
+	],
+	"comment": "Marcher dans l'anneau ; touches de course ou caméra pour tourner ; Espace pour lâcher.",
+	"reglages": [
+		{
+			"nom": "Hauteur du saut (m)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "hauteur_saut"
+		},
+		{
+			"nom": "Vitesse en vol (m/s)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "vitesse_plane"
+		},
+		{
+			"nom": "Descente (m par seconde)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "chute_par_seconde"
+		}
+	],
+	"etat": "jouable",
+	"issue": 123,
+	"passer_au_jeu": "Poser scenes/essais/tremplin.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.",
+	"noeud": "Tremplin",
+	"systeme": ""
+}

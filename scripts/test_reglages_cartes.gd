@@ -93,6 +93,11 @@ func _lancer() -> void:
 	for carte in Cartes.CARTES.values():
 		if carte["reglages"] != "":
 			_controler_differences(DONNEES + carte["reglages"] + "/")
+	var communs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + "systemes.json"))
+	var essais: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + "essai/systemes.json"))
+	# Tant que le panneau d'essai ne sait pas le rallumer, rien du jeu n'est éteint.
+	_verifier(essais.keys().all(func(nom) -> bool: return essais[nom] == true or communs.get(nom) != true),
+		"tout système de la carte de jeu est aussi sur la carte d'essai")
 	_verifier(_fichiers("res://scenes/essais", ["gd", "cs", "gdshader"]).is_empty(),
 		"aucun mécanisme dans scenes/essais/")
 	var motif := RegEx.create_from_string("(==|!=)\\s*\"(essai|jeu)\"|\"(essai|jeu)\"\\s*(==|!=)")

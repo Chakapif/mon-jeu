@@ -1,0 +1,14 @@
+{
+	"id": "barre_objets",
+	"nom": "Barre d'objets",
+	"description": "Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sans l'ouvrir.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"barre_objets\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "barre_objets"
+}

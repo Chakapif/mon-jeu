@@ -1,0 +1,20 @@
+{
+	"id": "porte_chateau",
+	"nom": "Porte du château dégagée",
+	"description": "Plus de squelettes devant la porte, le long des murs ni près du départ.",
+	"ou": "Autour du château.",
+	"lieu": null,
+	"comment": "Sortir du château par la porte.",
+	"reglages": [
+		{
+			"nom": "Place des ennemis déplacés (tout le fichier)",
+			"fichier": "scripts/bdd/data/essai/deplacements_ennemis.json",
+			"cle": "SqueletteGauche1"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Copier le contenu de essai/deplacements_ennemis.json dans scripts/bdd/data/deplacements_ennemis.json.",
+	"noeud": "",
+	"systeme": ""
+}

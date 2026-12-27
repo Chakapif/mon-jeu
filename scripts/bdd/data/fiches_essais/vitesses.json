@@ -1,0 +1,60 @@
+{
+	"id": "vitesses",
+	"nom": "Déplacement plus rapide",
+	"description": "Le joueur et les squelettes vont deux fois plus vite, le dash suit.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Courir, puis se faire poursuivre par un squelette.",
+	"reglages": [
+		{
+			"nom": "Vitesse du joueur (m/s)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "vitesse_joueur"
+		},
+		{
+			"nom": "Durée du dash (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "dash.duree"
+		},
+		{
+			"nom": "Vitesse du squelette guerrier (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_guerrier.vitesse"
+		},
+		{
+			"nom": "Vitesse du squelette à hache (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.vitesse"
+		},
+		{
+			"nom": "Vitesse du squelette bretteur (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_bretteur.vitesse"
+		},
+		{
+			"nom": "Vitesse du squelette à hache et bouclier (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache_bouclier.vitesse"
+		},
+		{
+			"nom": "Vitesse du squelette arbalétrier (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_arbaletrier.vitesse"
+		},
+		{
+			"nom": "Vitesse du squelette mage de feu (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_feu.vitesse"
+		},
+		{
+			"nom": "Vitesse du squelette mage de foudre (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_foudre.vitesse"
+		}
+	],
+	"etat": "jouable",
+	"issue": 2,
+	"passer_au_jeu": "Reporter les valeurs de scripts/bdd/data/essai/ dans les fichiers communs, puis les enlever de essai/.",
+	"noeud": "",
+	"systeme": ""
+}

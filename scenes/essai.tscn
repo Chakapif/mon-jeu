@@ -3,6 +3,8 @@
 [ext_resource type="PackedScene" uid="uid://bki8v1xy2j8f1" path="res://scenes/main.tscn" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/essais/iles_volantes.tscn" id="essai_iles"]
 [ext_resource type="PackedScene" path="res://scenes/essais/dragon_volant.tscn" id="essai_dragon_volant"]
+[ext_resource type="PackedScene" path="res://scenes/essais/tremplin.tscn" id="essai_tremplin"]
+[ext_resource type="PackedScene" path="res://scenes/essais/panneau.tscn" id="essai_panneau"]
 [ext_resource type="PackedScene" path="res://scenes/essais/boss_dragon.tscn" id="essai_boss_dragon"]
 [ext_resource type="Script" path="res://scripts/evenement_manche.gd" id="evenement_manche"]
 [ext_resource type="PackedScene" path="res://scenes/essais/mannequins.tscn" id="essai_mannequins"]
@@ -16,6 +18,10 @@ carte = "essai"
 [node name="IlesVolantes" parent="Essais" instance=ExtResource("essai_iles")]
 
 [node name="DragonVolant" parent="Essais" instance=ExtResource("essai_dragon_volant")]
+
+[node name="Tremplin" parent="Essais" instance=ExtResource("essai_tremplin")]
+
+[node name="PanneauEssais" parent="Essais" instance=ExtResource("essai_panneau")]
 
 [node name="BossDragon" parent="Essais" instance=ExtResource("essai_boss_dragon")]
 

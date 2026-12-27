@@ -1,0 +1,25 @@
+{
+	"id": "coffres",
+	"nom": "Coffres",
+	"description": "Trois coffres (départ, plaine, château) : arme légendaire, lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.",
+	"ou": "Près du départ, dans la plaine et dans la cour du château.",
+	"lieu": null,
+	"comment": "S'approcher d'un coffre, puis F ou clic droit.",
+	"reglages": [
+		{
+			"nom": "Temps de remplissage (s)",
+			"fichier": "scripts/bdd/data/coffres.json",
+			"cle": "remplissage_s"
+		},
+		{
+			"nom": "Contenu (poids de chaque sorte)",
+			"fichier": "scripts/bdd/data/coffres.json",
+			"cle": "contenu"
+		}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Mettre \"coffres\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "coffres"
+}
