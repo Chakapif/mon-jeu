@@ -76,6 +76,8 @@ var points := PackedVector3Array()
 var heures := PackedFloat32Array()
 ## Demi-largeur de la bande en chaque point.
 var demis := PackedFloat32Array()
+var _bords := PackedVector3Array()   # les deux bords dessinés de chaque point
+var _coupures := {}
 
 var _matieres: Array[ShaderMaterial] = []
 var _fondu := 0.4       ## secondes pour disparaître, après "fin"
@@ -108,6 +110,8 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 		debut = minf(debut, h)
 		entier = maxf(entier, h)
 	demis.resize(points.size())
+	_bords = les_bords
+	_coupures = coupures
 	var sommets := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -163,6 +167,8 @@ func retirer() -> void:
 	_matieres.clear()
 	points = PackedVector3Array()
 	heures = PackedFloat32Array()
+	_bords = PackedVector3Array()
+	_coupures = {}
 	fin = AUCUNE_FIN
 
 
@@ -189,20 +195,47 @@ func avancer(temps: float) -> void:
 		retirer()
 
 
-## Vrai si le trajet "avant"-"ici" d'un corps de rayon "rayon" passe dans le feu
-## allumé à l'heure "temps", à moins de "hauteur" mètres du sol.
-func touche(avant: Vector3, ici: Vector3, temps: float, rayon: float, hauteur: float) -> bool:
+## Vrai si le trajet "avant"-"ici" passe dans la bande dessinée, rentrée de
+## "marge" mètres, "delai" secondes après son allumage (les flammes poussent),
+## à moins de "hauteur" mètres du sol. Ce qu'on ne voit pas ne brûle pas.
+func touche(avant: Vector3, ici: Vector3, temps: float, marge: float, delai: float,
+		hauteur: float) -> bool:
 	if temps >= fin:
 		return false
 	var a := Vector2(avant.x, avant.z)
 	var b := Vector2(ici.x, ici.z)
-	for i in points.size():
-		if temps < heures[i] or ici.y - points[i].y >= hauteur or ici.y - points[i].y < -4.0:
+	for i in range(1, points.size()):
+		if _coupures.has(i) or temps < maxf(heures[i - 1], heures[i]) + delai \
+				or ici.y - points[i].y >= hauteur or ici.y - points[i].y < -4.0:
 			continue
-		var c := Vector2(points[i].x, points[i].z)
-		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) <= demis[i] + rayon:
+		var quad := _zone_du_troncon(i, marge)
+		if Geometry2D.is_point_in_polygon(b, quad) or Geometry2D.is_point_in_polygon(a, quad):
 			return true
+		for k in 4:
+			if Geometry2D.segment_intersects_segment(a, b, quad[k], quad[(k + 1) % 4]) != null:
+				return true
 	return false
+
+
+# Le morceau de ruban entre les points i-1 et i, vu du dessus et rentré de
+# "marge" sur les côtés et aux bouts.
+func _zone_du_troncon(i: int, marge: float) -> PackedVector2Array:
+	var coins: Array[Vector2] = []
+	for j: int in [i - 1, i]:
+		var milieu := Vector2(points[j].x, points[j].z)
+		var part := maxf(0.0, 1.0 - marge / maxf(demis[j], 0.01))
+		for k in 2:
+			var bord := _bords[j * 2 + k]
+			coins.append(milieu.lerp(Vector2(bord.x, bord.z), part))
+	var long := Vector2(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z)
+	var retrait := long.normalized() * minf(marge, long.length())
+	if i - 1 == 0 or _coupures.has(i - 1):
+		coins[0] += retrait
+		coins[1] += retrait
+	if i == points.size() - 1 or _coupures.has(i + 1):
+		coins[2] -= retrait
+		coins[3] -= retrait
+	return PackedVector2Array([coins[0], coins[1], coins[3], coins[2]])
 
 
 ## Feu allumé ou annoncé à moins de "marge" mètres.

@@ -27,7 +27,6 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_attaques.json"
 const CHEMIN_TERRAIN := "res://outils/terrain_modifications.json"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
-const RAYON_JOUEUR := 0.4
 ## Au-delà, en une image, le joueur a été déplacé (réapparition, chargement).
 const SAUT_DE_POSITION := 15.0
 ## Le relief varie plus sous une zone de cette taille que sous celles du boss.
@@ -580,7 +579,8 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 				if arc.menace(p, _horloge, 3.0):
 					arc.eteindre(_horloge, 1.0)
 	for arc in arcs:
-		if arc.touche(avant, ici, _horloge, RAYON_JOUEUR, fiche["hauteur_feu_m"]):
+		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
+				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
 			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
 			_tuer()
 			return
