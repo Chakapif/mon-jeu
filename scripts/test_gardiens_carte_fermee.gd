@@ -3,7 +3,8 @@ extends SceneTree
 ## test_gardiens_carte_fermee.gd — Mourir sur les îles, et fermer la carte aussitôt
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens_carte_fermee.gd
-## La mort remet les gardiens à zéro à la fin de l'image. Si la carte est partie
+## La mort remet les gardiens à zéro à la fin de l'image, quand elle ne recharge pas
+## la carte (système "tout_perdu_a_la_mort" éteint). Si la carte est partie
 ## entre-temps (jeu fermé pendant la mort), il n'y a plus rien à remettre.
 
 # Les erreurs du moteur ne font échouer un test que si on les relève.
@@ -30,6 +31,7 @@ func _lancer() -> void:
 	change_scene_to_file(cartes.CARTES["essai"]["scene"])
 	await scene_changed
 	_scene = current_scene
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # sinon la carte se recharge
 	var evenement := _scene.find_child("EvenementManche", true, false)
 	if evenement != null:
 		evenement.free()
