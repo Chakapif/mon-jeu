@@ -52,6 +52,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : vent en vol : à écouter
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte à la touche F, vue du sommet (#263)
+- [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#274)
 
 ## Carte de jeu (Chakapif)
 

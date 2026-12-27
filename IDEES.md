@@ -157,9 +157,9 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 ## 13. Le canon
 
 - **En jeu** : le canon tire le joueur dans les airs, et le voyage finit en vol plané.
-- **Modèles** : `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (non animé).
+- **Modèles** : `banque/quaternius/donjon-village/cannon_qIAvoaawib.glb` (non animé), copié dans `assets/quaternius/canon/`.
 - **On réutilise** : le vol plané, comme la [fiche 6](#6-planer-ailleurs-monter-et-piquer).
-- **État** : idée
+- **État** : en essai, au sommet de la tour de guet (#274)
 
 ## 14. La cave secrète
 
