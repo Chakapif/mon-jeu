@@ -62,11 +62,20 @@ var _mana: int
 var _mana_max: int
 var _mana_de_classe := 0  # mana de la classe au niveau 1
 
+## Vrai le temps qu'un objet mis ou enlevé change les maximums : la vie et la mana
+## qui baissent alors ne sont ni un coup reçu ni un sort payé.
+var change_d_equipement := false
+# Ce que l'équipement ajoute aux maximums ; ni dans _points_de_vie_max ni dans la
+# sauvegarde, où il ferait doublon.
+var _pv_d_equipement := 0
+var _mana_d_equipement := 0
+
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
 ## plutôt ses propres valeurs (ex. Personnage.new("Gobelin", 2, 12, 0)).
 func _init(nom: String = "Personnage", niveau: int = 1, pv_max: int = 20, mana_max: int = 10) -> void:
 	equipement = Equipement.new()
+	equipement.change.connect(_compter_l_equipement)
 	sorts = CarnetSorts.new()
 	_nom = nom
 	_niveau = _borner_niveau(niveau)
@@ -261,6 +270,12 @@ func obtenir_pv() -> int:
 
 
 func obtenir_pv_max() -> int:
+	return _points_de_vie_max + _pv_d_equipement
+
+
+## Sert aux coups qui prennent une part de la vie : sinon un bijou de vie les
+## ferait grossir d'autant et ne protégerait de rien.
+func pv_max_sans_equipement() -> int:
 	return _points_de_vie_max
 
 
@@ -272,8 +287,8 @@ func est_vivant() -> bool:
 ## Toujours borné entre 0 et le maximum actuel : impossible de sortir de
 ## cette plage par ce chemin.
 func definir_pv(valeur: int) -> void:
-	_points_de_vie = clampi(valeur, 0, _points_de_vie_max)
-	pv_change.emit(_points_de_vie, _points_de_vie_max)
+	_points_de_vie = clampi(valeur, 0, obtenir_pv_max())
+	pv_change.emit(_points_de_vie, obtenir_pv_max())
 
 
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
@@ -296,8 +311,8 @@ func modifier_pv(delta: int) -> void:
 	definir_pv(_points_de_vie + delta)
 
 
-## Change le maximum de PV. Reclampe aussitôt les PV courants si le nouveau
-## maximum est plus bas qu'avant.
+## Change le maximum de PV, sans compter l'équipement. Reclampe aussitôt les PV
+## courants si le nouveau maximum est plus bas qu'avant.
 func definir_pv_max(valeur: int) -> void:
 	_points_de_vie_max = maxi(valeur, 1)
 	definir_pv(_points_de_vie)
@@ -310,12 +325,12 @@ func obtenir_mana() -> int:
 
 
 func obtenir_mana_max() -> int:
-	return _mana_max
+	return _mana_max + _mana_d_equipement
 
 
 func definir_mana(valeur: int) -> void:
-	_mana = clampi(valeur, 0, _mana_max)
-	mana_change.emit(_mana, _mana_max)
+	_mana = clampi(valeur, 0, obtenir_mana_max())
+	mana_change.emit(_mana, obtenir_mana_max())
 
 
 func modifier_mana(delta: int) -> void:
@@ -338,8 +353,8 @@ func definir_mana_max(valeur: int) -> void:
 
 ## Remet points de vie et mana au maximum (retour après une mort).
 func restaurer_tout() -> void:
-	definir_pv(_points_de_vie_max)
-	definir_mana(_mana_max)
+	definir_pv(obtenir_pv_max())
+	definir_mana(obtenir_mana_max())
 
 
 # --- Sérialisation -----------------------------------------------------
@@ -395,10 +410,32 @@ func bonus_de_degats() -> int:
 
 ## Points d'armure de tout ce qui est porté.
 func armure_portee() -> int:
-	var armure := 0
-	for emplacement in Equipement.EMPLACEMENTS:
-		armure += int(Catalogue.obtenir_objet(equipement.obtenir(emplacement)).get("armure", 0))
-	return armure
+	return _total_porte("armure")
+
+
+func _total_porte(champ: String) -> int:
+	var total := 0
+	for cle in equipement.objets_actifs():
+		total += int(Catalogue.obtenir_objet(cle).get(champ, 0))
+	return total
+
+
+# Un objet mis ou enlevé : la vie et la mana gardent leur part du maximum. Une
+# barre pleine reste pleine, et changer d'anneau en plein combat ne soigne pas.
+func _compter_l_equipement() -> void:
+	var pv := _total_porte("pv_max")
+	var mana := _total_porte("mana_max")
+	change_d_equipement = true
+	if pv != _pv_d_equipement:
+		var part := float(_points_de_vie) / obtenir_pv_max()
+		_pv_d_equipement = pv
+		if est_vivant():  # un mort n'annonce pas sa mort une seconde fois
+			definir_pv(maxi(roundi(part * obtenir_pv_max()), 1))
+	if mana != _mana_d_equipement:
+		var part := float(_mana) / maxi(obtenir_mana_max(), 1)
+		_mana_d_equipement = mana
+		definir_mana(roundi(part * obtenir_mana_max()))
+	change_d_equipement = false
 
 
 ## Part des dégâts reçus arrêtée par l'armure (réglages : data/butin.json). Le
@@ -418,9 +455,9 @@ func reduction_armure() -> float:
 func effet_de_potion(objet: Dictionary) -> Vector2i:
 	var rendu := Vector2i(int(objet.get("rend_pv", 0)), int(objet.get("rend_mana", 0)))
 	if float(objet.get("rend_pv_part", 0.0)) > 0.0:
-		rendu.x = roundi(_points_de_vie_max * float(objet["rend_pv_part"]))
+		rendu.x = roundi(obtenir_pv_max() * float(objet["rend_pv_part"]))
 	if float(objet.get("rend_mana_part", 0.0)) > 0.0:
-		rendu.y = roundi(_mana_max * float(objet["rend_mana_part"]))
+		rendu.y = roundi(obtenir_mana_max() * float(objet["rend_mana_part"]))
 	return rendu
 
 
@@ -446,9 +483,9 @@ func _recalculer_maximums(remplir := false) -> void:
 	definir_pv_max(pv)
 	definir_mana_max(mana)
 	if plus_de_pv or remplir:
-		definir_pv(_points_de_vie_max)
+		definir_pv(obtenir_pv_max())
 	if plus_de_mana or remplir:
-		definir_mana(_mana_max)
+		definir_mana(obtenir_mana_max())
 
 
 # La classe a changé de mana depuis l'enregistrement (données modifiées) : le
@@ -462,21 +499,23 @@ func _suivre_mana_de_classe(donnees: Dictionary) -> void:
 		return
 	definir_mana_max(_mana_max + ecart)
 	if ecart > 0:
-		definir_mana(_mana_max)
+		definir_mana(obtenir_mana_max())
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))
 	_definir_experience(int(donnees.get("experience", 0)))
-	definir_pv_max(int(donnees.get("points_de_vie_max", _points_de_vie_max)))
-	definir_pv(int(donnees.get("points_de_vie", _points_de_vie)))
-	definir_mana_max(int(donnees.get("mana_max", _mana_max)))
-	definir_mana(int(donnees.get("mana", _mana)))
-
+	# Avant la vie et la mana : l'équipement en relève les maximums.
 	var donnees_equipement = donnees.get("equipement", {})
 	if typeof(donnees_equipement) == TYPE_DICTIONARY:
 		equipement.charger_dictionnaire(donnees_equipement)
+	# Avant le maximum, qui annonce les PV : un mort qui redevient neuf ne doit pas
+	# mourir une seconde fois.
+	_points_de_vie = int(donnees.get("points_de_vie", _points_de_vie))
+	definir_pv_max(int(donnees.get("points_de_vie_max", _points_de_vie_max)))
+	definir_mana_max(int(donnees.get("mana_max", _mana_max)))
+	definir_mana(int(donnees.get("mana", _mana)))
 
 	# Avant les sorts : la classe fixe le nombre de cases à remplir.
 	_classe = String(donnees.get("classe", _classe))

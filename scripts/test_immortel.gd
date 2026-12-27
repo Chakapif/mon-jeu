@@ -71,6 +71,7 @@ func _lancer() -> void:
 	_verifier("/immortel : " in Commandes.executer("/aide") and Commandes.commencant_par("im") == ["immortel"],
 		"dans /aide et la complétion")
 
+	_verifier(Catalogue.systeme_actif("tout_perdu_a_la_mort"), "ici, une mort effacerait la partie")
 	await _allumer()
 	await _signe_a_l_ecran()
 	for chemin: String in CHEMINS:
@@ -84,6 +85,8 @@ func _lancer() -> void:
 	_verifier(reponse.begins_with("Immortel désactivé") and not _perso.immortel, "une seconde fois : « %s »" % reponse)
 	await _images(2)
 	_verifier(_signe() == null, "désactivé : plus de signe")
+	# Sinon la carte se recharge après une mort, sous le test.
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	for chemin: String in CHEMINS:
 		await _mourir(chemin)
 
@@ -101,8 +104,6 @@ func _ouvrir() -> void:
 		if noeud != null:
 			noeud.free()
 	root.add_child(_scene)
-	# La carte reste après une mort (système de la PR 256, sans effet avant elle).
-	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	current_scene = _scene
 	_corps = _scene.get_node("Player")
 	_combat = _corps.get_node("CombatJoueur")
@@ -212,7 +213,8 @@ func _frapper(chemin: String) -> void:
 			# Le feu se pose sur le terrain, jamais près du village.
 			_corps.global_position = _dragon._sol(Vector3(10.0, 30.0, -60.0)) + Vector3.UP * 0.1
 			await _images(5)
-			_dragon.zone_centre = _corps.global_position
+			# À 3 m du centre : tout au milieu du rond, on ne brûle pas.
+			_dragon.zone_centre = _corps.global_position + Vector3.RIGHT * 3.0
 			_dragon._allumer_la_flaque()
 			await _images(90)
 		"mur de feu":
@@ -249,7 +251,8 @@ func _survivre(chemin: String) -> void:
 	_perso.pv_change.connect(suivre)
 	await _frapper(chemin)
 	_perso.pv_change.disconnect(suivre)
-	_verifier(bas[0] == 1 and _morts == 0 and not _corps.get_node("RetourAuSpawn").en_cours(),
+	_verifier(bas[0] == 1 and _morts == 0 and not _corps.get_node("RetourAuSpawn").en_cours()
+		and get_first_node_in_group("ecran_mort") == null,
 		"%s : le coup se voit, la vie s'arrête à 1 (au plus bas : %d)" % [chemin, bas[0]])
 	_verifier(_biens() == biens and _corps.global_position.distance_to(_depart()) > 5.0,
 		"%s : rien de perdu, pas de retour au départ" % chemin)

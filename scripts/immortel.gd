@@ -106,7 +106,7 @@ func _sur_mort_evitee(pv_avant: int) -> void:
 
 func _ramener() -> void:
 	_joueur.get_node("VolPlane").arreter()
-	_joueur.global_position = _joueur.get_node("../SpawnPoint").global_position
+	_joueur.global_position = _joueur.get_node("RetourAuSpawn")._point_de_depart()
 	_joueur.velocity = Vector3.ZERO
 	_joueur.reset_physics_interpolation()  # saut, pas glissade
 	_dire("ramené au départ")
