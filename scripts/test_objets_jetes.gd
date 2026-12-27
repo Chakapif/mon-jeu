@@ -169,6 +169,21 @@ func _tester_jet() -> void:
 	_verifier(fautes[0] == 0, "jamais en double, jamais absent, à chaque changement du sac")
 	sac.change.disconnect(controler)
 
+	# Repassé par le tirage du butin, il prendrait le niveau du héros à chaque fois (#248).
+	_joueur.personnage.definir_niveau(40)
+	await _preparer({A_NIVEAU: 1})
+	var cles: Array = []
+	for tour in 4:
+		_sol.jeter(sac.cases().find({"cle": A_NIVEAU, "quantite": 1}), A_NIVEAU)
+		await _attendre(1.2)
+		if tour % 2 == 0:
+			await _touche(KEY_F)
+		else:
+			_sol.fouiller(_sol._objets()[0])
+		cles.append(sac.vers_dictionnaire())
+	_verifier(cles.all(func(c: Dictionary) -> bool: return c == {A_NIVEAU: 1}),
+		"jeté et repris 4 fois par un héros de niveau 40 : toujours %s" % [cles.back()])
+
 	await _preparer({POTION: 3})
 	await _glisser(grille.get_child(0), DECOR)
 	await _attendre(1.2)

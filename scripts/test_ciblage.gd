@@ -362,7 +362,12 @@ func _tester_tab() -> void:
 	_verifier(_ciblage.cible_actuelle() == attendus[2],
 		"après 2 s, ordre recalculé : on passe au suivant du nouvel ordre")
 
+	# Ici, personne n'appelle ses voisins (test_entraide.gd) : alertés, ils
+	# passeraient tous devant.
+	var entraide := Catalogue.reglage("alerte_rayon_m")
+	Catalogue._reglages["alerte_rayon_m"] = 0.0
 	attendus[2].subir_degats(1000)
+	Catalogue._reglages["alerte_rayon_m"] = entraide
 	await _attendre(0.2)
 	await _tab()
 	_verifier(_ciblage.cible_actuelle() == poses[2], "cible morte : Tab repart du plus proche")

@@ -7,11 +7,20 @@ extends "res://scripts/pnj.gd"
 ## quêtes sont celles de quetes.json dont il est le "donneur". Un nouveau PNJ
 ## ne demande donc que des données et une instance de la scène.
 ##
-## Il reste sur place, n'a pas de subir_degats() (invulnérable) et n'est pas
-## dans le groupe "ennemis" (les attaques ne le visent pas). Le dialogue
-## (dialogue.gd) et les cartes le trouvent par le groupe "pnj_amicaux".
+## Il reste sur place, sauf si son entrée a un bloc "rejoint" : il va alors au
+## devant du joueur pour qu'on lui rende sa quête (accompagnement.gd). Il n'a pas
+## de subir_degats() (invulnérable) et n'est pas dans le groupe "ennemis" (les
+## attaques ne le visent pas). Le dialogue (dialogue.gd) et les cartes le trouvent
+## par le groupe "pnj_amicaux".
 
+const Accompagnement := preload("res://scripts/accompagnement.gd")
+const COURSE := "Running_A"
+const ALLURE_COURSE := 5.0  # m/s où le clip est à sa cadence normale (player.gd)
+const CADENCE_MAX := 2.0
 const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
+
+## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd).
+var en_dialogue := false
 
 @onready var marque: Label3D = $Marque
 
@@ -23,6 +32,10 @@ func _ready() -> void:
 		push_warning("pnj_amical.gd : '%s' n'est pas amical dans le catalogue" % id_pnj)
 	_quetes().change.connect(_actualiser_marque)
 	_actualiser_marque()
+	if not donnees["rejoint"].is_empty():
+		if modele_racine.get_child_count() > 0:
+			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE])
+		add_child(Accompagnement.new(self))
 
 
 ## "a_donner", "a_rendre" ou "" : ce que ce PNJ attend du joueur.
@@ -42,6 +55,13 @@ func est_marchand() -> bool:
 func tourner_vers(position_visee: Vector3) -> void:
 	var direction := position_visee - global_position
 	modele_racine.global_rotation.y = atan2(direction.x, direction.z) + decalage_orientation
+
+
+## Passe de la course au repos, et retour (accompagnement.gd).
+func courir(oui: bool, vitesse := 0.0) -> void:
+	var clip := "course/" + COURSE if oui else bibliotheque_animations + "/" + anim_repos
+	if lecteur.has_animation(clip) and lecteur.current_animation != clip:
+		lecteur.play(clip, 0.2, minf(vitesse / ALLURE_COURSE, CADENCE_MAX) if oui else 1.0)
 
 
 func _actualiser_marque() -> void:
