@@ -20,6 +20,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Tests des quêtes ===")
 	_tester_donnees()
+	_tester_textes_d_essai()
 	_tester_repetable()
 	_tester_reputation()
 	_tester_deroule()
@@ -56,6 +57,23 @@ func _tester_donnees() -> void:
 		var textes: Dictionary = quete["textes"]
 		_verifier(["proposition", "en_cours", "a_rendre", "terminee"].all(
 			func(cle): return String(textes.get(cle, "")) != ""), "%s : les 4 textes" % quete["id"])
+
+
+## Sur la carte d'essai, les squelettes sont à l'ouest : Maëlle le dit, et le
+## reste de la quête est celui de la carte de jeu.
+func _tester_textes_d_essai() -> void:
+	var commune: Dictionary = Catalogue.obtenir_quete(QUETE).duplicate(true)
+	Catalogue.choisir_reglages("essai")
+	var essai := Catalogue.obtenir_quete(QUETE)
+	var phrases := [essai["description"], essai["textes"]["proposition"], essai["textes"]["en_cours"]]
+	_verifier(phrases.all(func(t: String) -> bool:
+		return "à l'ouest" in t and not "abords" in t and not "du côté du château" in t),
+		"carte d'essai : les squelettes sont annoncés à l'ouest")
+	_verifier(essai["textes"].keys() == commune["textes"].keys()
+		and essai["objectif"] == commune["objectif"], "carte d'essai : aucun texte oublié, même objectif")
+	Catalogue.choisir_reglages("")
+	_verifier(Catalogue.obtenir_quete(QUETE) == commune and not "ouest" in commune["description"],
+		"carte de jeu : la quête du game designer ne change pas")
 
 
 ## La quête du jeu se répète : trois cycles, avec une sauvegarde au milieu du
