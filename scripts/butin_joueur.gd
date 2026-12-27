@@ -2,8 +2,9 @@ extends Node
 ## =============================================================================
 ## butin_joueur.gd — Fouiller les corps, utiliser le sac, montrer les armes
 ## =============================================================================
-## Créé par main.gd. Un clic droit bref (reconnu par dialogue.gd) sur le corps
-## d'un ennemi donne son objet ; dans le sac, il équipe ou boit.
+## Créé par main.gd. La touche F vide tous les corps à portée ; un clic droit
+## bref, même à côté, vide le plus proche du curseur. Dans le sac, le clic droit
+## équipe ou boit.
 
 const Butin := preload("res://scripts/butin.gd")
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -14,12 +15,13 @@ var _joueur: Node3D
 var _donnees: Node  # l'autoload Joueur
 var _hud: CanvasLayer
 var _ciblage: Node
-var _message: Label
-var _temps_message := 0.0
+var _messages: VBoxContainer
+var _appui := -1  # instant de l'appui droit, -1 sinon
+var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
 
 
-func configurer(joueur: Node3D, hud: CanvasLayer, dialogue: Node) -> void:
+func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	name = "ButinJoueur"
 	_joueur = joueur
 	_hud = hud
@@ -28,38 +30,85 @@ func configurer(joueur: Node3D, hud: CanvasLayer, dialogue: Node) -> void:
 
 	var calque := CanvasLayer.new()
 	add_child(calque)
-	_message = Label.new()
-	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 150)
-	_message.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_message.add_theme_font_size_override("font_size", 22)
-	_message.add_theme_constant_override("outline_size", 6)
-	_message.add_theme_color_override("font_outline_color", Color.BLACK)
-	_message.visible = false
-	calque.add_child(_message)
+	_messages = VBoxContainer.new()
+	_messages.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 150)
+	_messages.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(_messages)
 
-	if dialogue != null:
-		dialogue.clic_dans_le_vide.connect(_sur_clic)
 	hud.objet_utilise.connect(utiliser)
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
 	_montrer_equipement()
 
 
-func _process(delta: float) -> void:
-	_temps_message -= delta
-	if _temps_message <= 0.0:
-		_message.visible = false
+func _process(_delta: float) -> void:
+	if _joueur == null:
+		return
+	for corps in _corps_marques():
+		corps.signaler_butin(a_portee(corps))
 
 
+## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles.
 func message(texte: String, couleur := Color.WHITE) -> void:
-	_message.text = texte
-	_message.modulate = couleur
-	_message.visible = true
-	_temps_message = DUREE_MESSAGE
+	var ligne := Label.new()
+	ligne.text = texte
+	ligne.modulate = couleur
+	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ligne.add_theme_font_size_override("font_size", 24)
+	ligne.add_theme_constant_override("outline_size", 6)
+	ligne.add_theme_color_override("font_outline_color", Color.BLACK)
+	_messages.add_child(ligne)
+	while _messages.get_child_count() > 6:
+		_messages.get_child(0).free()
+	ligne.create_tween().tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
 
 
-# Un corps ne bloque plus les rayons : on le cherche à l'écran, sous le clic.
+# Ni le clic droit ni F ne sont marqués comme traités : la caméra, le ciblage
+# et le dialogue les reçoivent aussi. Le clic se juge à sa seule durée : la
+# souris peut bouger un peu (caméra) sans que la fouille soit perdue.
+func _unhandled_input(evenement: InputEvent) -> void:
+	if evenement.is_action_pressed("fouiller"):
+		fouiller_autour()
+		return
+	var clic := evenement as InputEventMouseButton
+	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	if clic.pressed:
+		_appui = Time.get_ticks_msec()
+		_point_appui = clic.position
+		return
+	if _appui >= 0 and Time.get_ticks_msec() - _appui < int(Catalogue.reglages_butin()["appui_fouille_max_ms"]):
+		_sur_clic(_point_appui)
+	_appui = -1
+
+
+func a_portee(corps: Node3D) -> bool:
+	return _distance(corps) <= float(Catalogue.reglages_butin()["portee_fouille"])
+
+
+func _distance(corps: Node3D) -> float:
+	var ecart := corps.global_position - _joueur.global_position
+	return Vector2(ecart.x, ecart.z).length()
+
+
+# Les corps qui portent encore quelque chose.
+func _corps_marques() -> Array:
+	return get_tree().get_nodes_in_group("ennemis").filter(
+		func(e: Node) -> bool: return e.has_method("est_vivant") and not e.est_vivant() and not e.butin.is_empty())
+
+
+## Touche F : tout ce qui est à portée, du plus proche au plus loin.
+func fouiller_autour() -> void:
+	var corps := _corps_marques()
+	var proches := corps.filter(a_portee)
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+	for c in proches:
+		fouiller(c)
+	if proches.is_empty() and not corps.is_empty():
+		message("Trop loin pour fouiller")
+
+
 func _sur_clic(point: Vector2) -> void:
 	# Un vivant sous le clic passe d'abord : il devient la cible.
 	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
@@ -69,32 +118,34 @@ func _sur_clic(point: Vector2) -> void:
 		fouiller(corps)
 
 
-## Le corps à fouiller le plus proche du clic, ou null.
+## Le corps marqué le plus proche du curseur, dans un large rayon ; ceux à
+## portée passent avant les autres. Ou null.
 func corps_sous(point: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return null
+	var rayon := float(Catalogue.reglages_butin()["rayon_clic_fouille_pixels"])
 	var meilleur: Node3D = null
-	var ecart_meilleur := 60.0  # pixels
-	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.est_vivant() or ennemi.butin.is_empty():
+	var note_meilleure := INF
+	for corps in _corps_marques():
+		var bas: Vector3 = corps.global_position + Vector3(0.0, 0.2, 0.0)
+		var haut: Vector3 = corps.global_position + Vector3(0.0, 0.9, 0.0)
+		if camera.is_position_behind(bas) or camera.is_position_behind(haut):
 			continue
-		var position: Vector3 = ennemi.global_position + Vector3(0.0, 0.4, 0.0)
-		if camera.is_position_behind(position):
-			continue
-		var ecart := point.distance_to(camera.unproject_position(position))
-		if ecart < ecart_meilleur:
-			meilleur = ennemi
-			ecart_meilleur = ecart
+		var ecart := point.distance_to(Geometry2D.get_closest_point_to_segment(point,
+			camera.unproject_position(bas), camera.unproject_position(haut)))
+		var note := ecart if a_portee(corps) else ecart + rayon
+		if ecart <= rayon and note < note_meilleure:
+			meilleur = corps
+			note_meilleure = note
 	return meilleur
 
 
 ## Prend l'objet du corps. Renvoie false s'il y reste (trop loin, sac plein).
 func fouiller(corps: Node3D) -> bool:
-	if corps.est_vivant() or corps.butin.is_empty():
+	if corps.est_vivant() or corps.butin.is_empty() or not _donnees.personnage.est_vivant():
 		return false
-	var ecart := corps.global_position - _joueur.global_position
-	if Vector2(ecart.x, ecart.z).length() > float(Catalogue.reglages_butin()["portee_fouille"]):
+	if not a_portee(corps):
 		message("Trop loin pour fouiller")
 		return false
 	var trouve: Dictionary = corps.butin
@@ -111,6 +162,7 @@ func fouiller(corps: Node3D) -> bool:
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 		message("Trouvé : %s (%s)" % [objet["nom"], rarete["nom"].to_lower()], Color(rarete["couleur"]))
 	corps.prendre_butin()
+	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return true
 

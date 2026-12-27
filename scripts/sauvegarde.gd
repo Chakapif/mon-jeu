@@ -228,7 +228,12 @@ func demander_sauvegarde() -> void:
 func _sauvegarder_partie() -> void:
 	_demandee = false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
-		sauvegarder(_corps.global_position, get_node("/root/Joueur"))
+		# En vol, on reprendra au départ du vol, pas en plein ciel.
+		var position := _corps.global_position
+		var vol := _corps.get_node_or_null("VolPlane")
+		if vol != null and vol.actif():
+			position = vol.point_de_depart
+		sauvegarder(position, get_node("/root/Joueur"))
 
 
 func _quitter_partie() -> void:
