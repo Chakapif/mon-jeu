@@ -48,15 +48,21 @@ Scénario, équilibrage et allumage des mécanismes. Décisions prises, pas tout
 | Combat | l'épée frappe toute seule ; règles définitives après un second essai (#90) |
 | Hache et bois | pas sur la carte de jeu (#121) |
 
+### Mécanismes commencés par Chakapif (branche `chantier-carte-de-jeu`)
+
+D'après [#127](https://github.com/Chakapif/mon-jeu/issues/127). Ils passent par les réglages par carte, et doivent aussi pouvoir s'allumer sur la carte d'essai.
+
+- Combat : arme automatique, esquive, souffle, coups annoncés (#90).
+- Améliorations : un choix tous les 10 niveaux, et chez Maëlle (#47, #62).
+
 ### Carte d'essai et mécaniques communes (`@jalcim`)
 
 Les mécanismes s'essaient sur la carte d'essai, puis s'allument sur la carte de jeu avec un réglage. Ordre prévu, sans date :
 
-1. Vitesse réglable par carte (#2) et collisions du château (#86).
+1. Vitesse réglable par carte (#2), puis la caméra et la souris ([#114](https://github.com/Chakapif/mon-jeu/pull/114)).
 2. Tout perdre à la mort (#7).
-3. Choix d'une amélioration tous les 10 niveaux (#47).
-4. Coffres, arme légendaire, lingot et piles de potions (#9, #12).
-5. Épée automatique et souffle, d'après les règles définitives (#90).
+3. Coffres, arme légendaire, lingot et piles de potions (#9, #12).
+4. Collisions du château (#86).
 
 ---
 

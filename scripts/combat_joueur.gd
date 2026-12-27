@@ -237,7 +237,9 @@ func _tirer() -> void:
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
 	if _cible_designee and _en_cours.get("guide", false) and is_instance_valid(_cible):
 		projectile.cible = _cible
-		projectile.distance_guidee = _joueur.get_node("Ciblage").reglages["distance_vol_guide"]
+		# Assez long pour rattraper, à la limite de portée, une cible qui fuit.
+		projectile.distance_guidee = maxf(_joueur.get_node("Ciblage").reglages["distance_vol_guide"],
+			_en_cours["portee"] * 3.0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"]
 	projectile.degats = _en_cours["degats"] + bonus_degats
