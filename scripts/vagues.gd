@@ -67,7 +67,6 @@ func lancer(depart := 1) -> void:
 	numero = maxi(depart, 1)
 	_noter(numero)
 	_suite_dans = float(Catalogue.reglages_vagues()["delai_premiere"])
-	_annoncer("VAGUE %d" % numero)
 
 
 ## Arrête la série et retire ses squelettes (pas ceux du monde).
@@ -148,6 +147,7 @@ func _demarrer_la_vague() -> void:
 		# Un remplaçant garde la vitesse de sa fiche.
 		_rapides.append(i < prevue.size() and composition[i] == prevue[i] and marques[i])
 		_precharger(_a_creer[i])
+	_annoncer("VAGUE %d" % numero)
 	vague_commencee.emit(numero)
 
 
