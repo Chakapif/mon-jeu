@@ -28,6 +28,7 @@ signal mana_change(mana_courante: int, mana_max: int)
 
 var pv_courants: int
 var mana_courante: int
+var invincible := false  # panneau d'essai : les dégâts ne font rien
 
 func _ready() -> void:
 	# On aligne les valeurs courantes sur les maximums (définis par défaut
@@ -40,7 +41,7 @@ func _ready() -> void:
 
 ## Inflige des dégâts (PV courants bornés entre 0 et pv_max).
 func blesser(degats: int) -> void:
-	if degats <= 0:
+	if degats <= 0 or invincible:
 		return
 	pv_courants = clampi(pv_courants - degats, 0, pv_max)
 	pv_change.emit(pv_courants, pv_max)
