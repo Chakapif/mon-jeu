@@ -22,6 +22,9 @@ func _lancer() -> void:
 	var dragon: Path3D = monde.find_child("DragonVolant", true, false)
 	_verifier(dragon != null, "le dragon est sur la carte d'essai")
 	await _secondes(1.0)
+	# Hors évènement, la carte d'essai le garde en coulisses : on le fait entrer.
+	dragon.process_mode = Node.PROCESS_MODE_INHERIT
+	dragon.remove_from_group("en_coulisses")
 	var suiveur: PathFollow3D = dragon.find_children("*", "PathFollow3D", false, false)[0]
 	var lecteur: AnimationPlayer = dragon.find_children("*", "AnimationPlayer", true, false)[0]
 	var avancee := suiveur.progress_ratio

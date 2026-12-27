@@ -40,7 +40,7 @@ func _lancer() -> void:
 		lecteur.advance(PAS)
 		dragon._process(PAS)
 		clips[lecteur.current_animation] = true
-	_verifier(clips.keys() == ["vol"], "bat des ailes sans jamais planer %s" % [clips.keys()])
+	_verifier(clips.size() == 1 and clips.has("vol"), "bat des ailes sans jamais planer %s" % [clips.keys()])
 	# Le modèle n'a ni collision ni groupe : ce qu'on frappe est dans "Combat".
 	var modele: Node = dragon.find_children("*", "PathFollow3D", false, false)[0]
 	_verifier(modele.find_children("*", "CollisionObject3D", true, false).is_empty()
