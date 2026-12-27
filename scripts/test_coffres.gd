@@ -74,6 +74,20 @@ func _lancer() -> void:
 	_verifier(coffres.size() == 3, "3 coffres posés")
 	var hauteurs: Array = coffres.map(func(c): return snappedf(c.global_position.y, 0.01))
 	_verifier(hauteurs.all(func(h): return h > -1.0 and h < 3.0), "au sol : hauteurs %s" % [hauteurs])
+	for c in coffres:
+		var ou: Vector3 = c.global_position
+		var espace: PhysicsDirectSpaceState3D = c.get_world_3d().direct_space_state
+		var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 0.5, ou + Vector3.DOWN * 3.0, 1, [c.get_rid()])
+		var sol := espace.intersect_ray(rayon)
+		var boite := BoxShape3D.new()
+		boite.size = Vector3(1.6, 0.6, 1.2)  # le coffre et un peu d'air autour
+		var requete := PhysicsShapeQueryParameters3D.new()
+		requete.shape = boite
+		requete.transform = Transform3D(c.global_basis, ou + Vector3.UP * 0.55)
+		requete.exclude = [c.get_rid()]
+		var genes := espace.intersect_shape(requete).map(func(t): return str(t["collider"].get_path()))
+		_verifier(not sol.is_empty() and absf(sol.position.y - ou.y) < 0.15 and genes.is_empty(),
+			"%s en %s : posé, rien dedans %s" % [c.name, ou.snappedf(0.1), genes])
 	_verifier(_parts(20000)["legendaire"] / 200.0 > 25.0, "plus généreux pour essayer")
 	var moi: Node3D = current_scene.get_node("Player")
 	var butin: Node = current_scene.get_node("ButinJoueur")

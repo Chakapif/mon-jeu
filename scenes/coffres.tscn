@@ -5,10 +5,10 @@
 [node name="Coffres" type="Node3D"]
 
 [node name="CoffreDepart" parent="." instance=ExtResource("1_coffre")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -2)
 
 [node name="CoffrePlaine" parent="." instance=ExtResource("1_coffre")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -20)
 
 [node name="CoffreChateau" parent="." instance=ExtResource("1_coffre")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, -30)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85, 0, -24)
