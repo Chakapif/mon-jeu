@@ -45,6 +45,7 @@ func _ready() -> void:
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
 	get_node("/root/Sauvegarde").suivre($Player)
+	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	if Catalogue.systeme_actif("vagues"):
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
@@ -56,6 +57,11 @@ func _ready() -> void:
 	add_child(prechauffage)
 	# En dernier : son Échap passe avant celui des autres.
 	add_child(MenuPause.new(carte))
+
+
+# Le terminal est posé à la racine : il part avec la carte.
+func _exit_tree() -> void:
+	get_node("/root/Debug").regler_terminal(false)
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

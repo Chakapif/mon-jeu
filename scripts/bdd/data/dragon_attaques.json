@@ -19,6 +19,8 @@
 		"arc_deg": 200.0,
 		"rayons_m": [35.0, 28.0, 21.0, 15.0, 10.0],
 		"largeur_m": 6.0,
+		"rayons_iles_m": [7.0, 6.0, 5.0],
+		"largeur_iles_m": 3.0,
 		"irregularite_m": 1.5,
 		"balayage_s": 1.5,
 		"extinction_apres_s": 2.0,

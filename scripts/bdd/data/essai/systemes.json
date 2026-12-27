@@ -1,6 +1,7 @@
 {
 	"bois": true,
 	"armes_a_distance": true,
+	"terminal": true,
 	"vagues": true,
 	"ciblage_tab": true
 }

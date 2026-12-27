@@ -221,27 +221,38 @@ func _tourner(corps: Node3D, direction: Vector3) -> void:
 
 func _couper(corps: Node3D, point: Vector3, normale: Vector3) -> Array:
 	var avant := []
-	var programme := Shader.new()
-	programme.code = COUPE
 	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
 		if maille.mesh == null:
 			continue
 		for i in maille.mesh.get_surface_count():
 			var origine := maille.get_active_material(i) as BaseMaterial3D
-			var matiere := ShaderMaterial.new()
-			matiere.shader = programme
-			matiere.set_shader_parameter("point", point)
-			matiere.set_shader_parameter("normale", normale)
-			if origine != null:
-				matiere.set_shader_parameter("teinte", origine.albedo_color)
-				if origine.albedo_texture != null:
-					matiere.set_shader_parameter("image", origine.albedo_texture)
+			var matiere := matiere_de_coupe(origine, point, normale)
 			avant.append([maille, i, maille.get_surface_override_material(i)])
 			maille.set_surface_override_material(i, matiere)
 		if maille.material_override != null:
 			avant.append([maille, maille.material_override])
 			maille.material_override = null
 	return avant
+
+
+# Le programme est gardé : compilé une fois, au préchauffage.
+static var _programme: Shader
+
+
+static func matiere_de_coupe(origine: BaseMaterial3D, point: Vector3,
+		normale: Vector3) -> ShaderMaterial:
+	if _programme == null:
+		_programme = Shader.new()
+		_programme.code = COUPE
+	var matiere := ShaderMaterial.new()
+	matiere.shader = _programme
+	matiere.set_shader_parameter("point", point)
+	matiere.set_shader_parameter("normale", normale)
+	if origine != null:
+		matiere.set_shader_parameter("teinte", origine.albedo_color)
+		if origine.albedo_texture != null:
+			matiere.set_shader_parameter("image", origine.albedo_texture)
+	return matiere
 
 
 func _decouper(avant: Array) -> void:
