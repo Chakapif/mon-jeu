@@ -122,15 +122,36 @@ func _a_tout_niveau() -> void:
 		var guerrier := _guerrier()
 		_verifier(guerrier.pv_max == 2 * _a_la_vague_1(guerrier), "niveau %d, vague 11 : un guerrier a deux fois sa vie (%d PV)" % [niveau, guerrier.pv_max])
 		if niveau == 1:
-			perso.gagner_niveaux(1)
-			await _images(3)
-			_verifier(perso.obtenir_niveau() == 2 and absi(guerrier.pv_max - 2 * _a_la_vague_1(guerrier)) <= 1 \
-				and guerrier.personnage.obtenir_pv_max() == guerrier.pv_max,
-				"vague 11, le héros monte d'un niveau : le guerrier garde deux fois sa vie (%d PV)" % guerrier.pv_max)
+			_verifier(await _au_niveau_suivant(func(): return absi(guerrier.pv_max - 2 * _a_la_vague_1(guerrier)) <= 1 \
+				and guerrier.personnage.obtenir_pv_max() == guerrier.pv_max),
+				"vague 11, le héros monte d'un niveau : le guerrier garde deux fois sa vie")
 		_vagues.arreter()
 		await _images(10)
 	perso.definir_niveau(depart)
 	await _images(3)
+
+
+## Lit [param controle] un niveau plus haut, puis remet le niveau et la vie du
+## héros : les coups comptés en part de sa vie en dépendent.
+func _au_niveau_suivant(controle: Callable) -> bool:
+	var perso = root.get_node("Joueur").personnage
+	var niveau: int = perso.obtenir_niveau()
+	var vie: int = perso.pv_max_sans_equipement()
+	perso.gagner_niveaux(1)
+	await _images(3)
+	var bon: bool = perso.obtenir_niveau() == niveau + 1 and controle.call()
+	perso.definir_niveau(niveau)
+	perso.definir_pv_max(vie)
+	perso.restaurer_tout()
+	await _images(3)
+	return bon
+
+
+## Ce que retire un coup, avant armure : avec le système "regle_degats", il suit
+## la vie du héros.
+func _subis(degats: int) -> int:
+	var perso = root.get_node("Joueur").personnage
+	return perso.degats_subis(degats) if perso.has_method("degats_subis") else degats
 
 
 func _guerrier() -> Node:
@@ -151,7 +172,7 @@ func _fleche() -> void:
 	tireur._joueur = _joueur()
 	tireur._tirer()
 	var fleches := get_nodes_in_group("projectiles_ennemis")
-	_verifier(fleches.size() == 1 and fleches[0].degats == roundi(int(tireur.donnees["degats"]) * _force(11)),
+	_verifier(fleches.size() == 1 and fleches[0].degats == _subis(roundi(int(tireur.donnees["degats"]) * _force(11))),
 		"vague 11 : la flèche a les dégâts du tireur")
 	for fleche in fleches:
 		fleche.free()
@@ -177,7 +198,7 @@ func _un_vrai_coup() -> void:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
 	ennemi.global_position = _joueur().global_position + Vector3(1.2, 0.0, 0.0)
 	await _attendre(func(): return retire[0] > 0, 600)
-	var attendus: int = roundi(ennemi.degats * (1.0 - _joueur().get_node("CombatJoueur").reduction_armure()))
+	var attendus: int = roundi(_subis(ennemi.degats) * (1.0 - _joueur().get_node("CombatJoueur").reduction_armure()))
 	_verifier(retire[0] == attendus and ennemi.degats > int(ennemi.donnees["degats"]),
 		"vague 11 : un coup retire %d (attendu %d, sa fiche %d)" % [retire[0], attendus, ennemi.donnees["degats"]])
 	_immortel = true
@@ -222,13 +243,8 @@ func _boss(n: int) -> Dictionary:
 		return not coups.is_empty(), 1500)
 	griffes.a_griffe.disconnect(noter)
 	# Le héros monte d'un niveau : le boss garde sa vie renforcée.
-	var perso = root.get_node("Joueur").personnage
-	var niveau: int = perso.obtenir_niveau()
-	perso.gagner_niveaux(1)
-	await _images(3)
-	_verifier(perso.obtenir_niveau() == niveau + 1 and boss.personnage.obtenir_pv_max() == trouve["Cethiel, vie"] \
-		and boss.pv_max == trouve["Cethiel, vie"], "vague %d, le héros monte d'un niveau : Cethiel garde sa vie" % n)
-	perso.definir_niveau(niveau)
+	_verifier(await _au_niveau_suivant(func(): return boss.personnage.obtenir_pv_max() == trouve["Cethiel, vie"] \
+		and boss.pv_max == trouve["Cethiel, vie"]), "vague %d, le héros monte d'un niveau : Cethiel garde sa vie" % n)
 	trouve["Cethiel, griffes"] = coups[0] if not coups.is_empty() else 0
 	# Relevé, il garde la même force.
 	await _images(200)
