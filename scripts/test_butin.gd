@@ -100,10 +100,7 @@ func _tester_parcours() -> void:
 	_verifier(places[0] == places[1] and places[1] == places[2] and dans_panneau, "la grille garde sa place : %s" % places[2])
 	joueur.inventaire.charger_dictionnaire(avant)
 	await _images(2)
-	# La hache de bûcheron est déjà dans le sac : l'épée n'est pas la première case.
-	for c in hud.grille_objets.get_children():
-		if c.cle == "epee:rare":
-			case_objet = c
+	case_objet = hud.grille_objets.get_child(0)
 	var clic := InputEventMouseButton.new()
 	clic.button_index = MOUSE_BUTTON_RIGHT
 	clic.pressed = true

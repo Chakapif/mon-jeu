@@ -155,11 +155,7 @@ func _tester_en_jeu() -> void:
 		"clics en rafale : ni doublon ni perte, puis « %s »" % boutique.message.text)
 
 	_verifier(boutique.grille_sac.get_child_count() == 24, "les 24 cases du sac sont montrées")
-	# La hache de bûcheron est déjà dans le sac : l'article n'est pas la première case.
-	var occupee: Control = null
-	for c in boutique.grille_sac.get_children():
-		if occupee == null and c.get("cle") == cle:
-			occupee = c
+	var occupee: Control = boutique.grille_sac.get_child(0)
 	pieces = donnees.inventaire.pieces
 	var tenus: int = donnees.inventaire.compter(cle)
 	await _clic(occupee.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)

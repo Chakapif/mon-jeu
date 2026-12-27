@@ -1,52 +1,80 @@
 # Mon Jeu 3D
 
-**Statut : alpha prototype. Pas le jeu final.**
+**Statut : alpha, un prototype. Pas le jeu final.**
 
-Un monde 3D explorable, style cartoon, qu'on parcourt seul en vue à la troisième personne. Codé en GDScript sous Godot 4.8. Les décors et personnages viennent des packs KayKit, en licence CC0 (libres de droits, utilisables sans attribution).
+Un monde 3D explorable, style cartoon, qu'on parcourt seul en vue à la troisième personne. Écrit en GDScript avec Godot 4.8.
 
-## Statut : alpha prototype
-
-Ce dépôt sert à tester des idées de jeu — déplacement, caméra, décor, interactions — pas à construire le jeu définitif. Le but est de voir vite si une idée fonctionne, pas de livrer un produit fini ou soigné.
-
-## Et après : V1 en C++ / Unreal Engine
-
-Une fois les idées validées ici, la V1 sera réécrite depuis zéro en C++ avec Unreal Engine. Ce dépôt ne deviendra pas le jeu final : il sert à décider ce que ce jeu final devra faire.
-
-## Ce que ça change pour qui contribue
-
-- On privilégie ce qui permet de **trancher vite une question de game design**, plutôt que ce qui serait propre dans dix ans.
-- Pas d'architecture élaborée, pas d'abstraction prématurée, pas d'outillage lourd : ça ne vaut pas la peine ici, le code ne sera pas repris tel quel en V1.
-- Mais ce qui existe doit être **correct et vérifiable**. Un prototype qui ment sur son comportement ne sert à rien : les décisions de game design prises dessus seraient prises sur de fausses bases, et donc perdues.
-- Les décisions de game design (quelle mécanique, quelle règle, quel comportement) ne se prennent pas dans le code. Elles passent par les **issues** du dépôt.
-
-## Où aller ensuite
-
-- [`MON_JEU_CONTEXT.md`](./MON_JEU_CONTEXT.md) : état détaillé du projet, fichier par fichier.
-- [`ROADMAP.md`](./ROADMAP.md) : les prochaines étapes.
-- Les [issues](https://github.com/Chakapif/mon-jeu/issues) du dépôt : questions de game design ouvertes.
-
-## Licence
-
-Le code de ce dépôt est sous licence **AGPLv3** (GNU Affero General Public
-License version 3) — voir [`LICENSE`](./LICENSE). En résumé : il reste libre
-d'être copié, modifié et redistribué, mais si une version modifiée de ce code
-est exposée via un réseau (par exemple un serveur de jeu en ligne), le code
-source de cette version doit être mis à disposition des utilisateurs — c'est
-la clause propre à l'AGPL qui la distingue de la GPL classique.
-
-**Ça ne couvre pas les assets.** Les modèles, textures et animations du
-dossier [`assets/kaykit/`](./assets/kaykit/) sont des créations tierces de
-Kay Lousberg (KayKit), sous licence **CC0** (domaine public, aucune attribution
-requise), avec leur propre fichier `License.txt` dans chaque pack. Les deux
-licences coexistent sans conflit : l'AGPLv3 du dépôt ne s'étend pas à des
-fichiers qui portent déjà leur propre licence plus permissive, et ne change
-rien aux droits accordés par leurs auteurs. Ne pas mélanger les deux :
-réutiliser le code sous AGPLv3 n'impose rien sur ces assets, et réutiliser les
-assets CC0 n'impose rien sur le code.
+Ce dépôt sert à tester des idées (déplacement, combat, quêtes, décor) et à trancher des questions de game design. La V1 sera réécrite de zéro en C++ avec Unreal Engine. On préfère donc ce qui permet de décider vite, sans architecture élaborée, mais ce qui existe doit marcher et pouvoir être vérifié. Les décisions de game design passent par les [issues](https://github.com/Chakapif/mon-jeu/issues), pas par le code.
 
 ## Lancer le jeu
 
-Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5.
+Ouvrir le dossier du projet dans Godot 4.8, puis appuyer sur F5. L'écran d'accueil propose deux cartes :
 
-Déplacement : W/S pour avancer et reculer, Q/E pour les pas de côté, A/D pour faire pivoter la caméra, Espace pour sauter, clic droit maintenu pour tourner la caméra, molette pour zoomer.
-Interface : B (sac), C (profil), J (journal), 1 à 4 (sorts), Échap (fermer).
+- **Carte de jeu** : celle du game designer. Rien n'y entre sans son accord.
+- **Carte d'essai** : le même monde, avec en plus les idées qu'on essaie ([ajouter un essai](./scenes/essais/LISEZMOI.md)).
+
+Chaque carte a sa propre partie. `-- --carte=jeu` ou `-- --carte=essai` sautent l'écran d'accueil.
+
+La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaque niveau, après un butin, un achat ou une quête, et en quittant. Pour jouer sans lire ni écrire la sauvegarde, lancer avec `-- --nouvelle-partie`.
+
+## Ce qu'on peut faire
+
+- Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château.
+- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes, contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
+- Combattre **80 squelettes** répartis sur la carte : au corps à corps, arbalétriers, mages de feu et de foudre. Leurs tirs s'esquivent en bougeant.
+- Utiliser six capacités : coup rapide, coup puissant, dash, lancer de poignards, boule de feu, foudre.
+- Monter de niveau (60 au maximum). Les niveaux ne donnent pas encore de bonus.
+- Fouiller les corps : armes, boucliers, armures, potions et pièces, de commun à épique. L'arme et le bouclier équipés se voient sur le chevalier.
+- Acheter et vendre chez **Gaspard**, dans la cour du château, près de la porte ouest.
+- Se repérer avec la minimap (en haut à droite) et la grande carte.
+- Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
+
+La suite est dans la [feuille de route](./ROADMAP.md).
+
+## Commandes
+
+Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
+
+| Touche ou souris | Effet |
+|---|---|
+| W / S | avancer / reculer |
+| Q / E | pas de côté à gauche / à droite |
+| A / D | faire pivoter la caméra |
+| Espace | sauter |
+| Molette | zoomer |
+| Clic droit maintenu | tourner la caméra |
+| Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) |
+| Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
+| Clic droit bref sur un corps (tout près) | le fouiller |
+| Clic droit bref sur Gaspard | commercer |
+| Clic droit dans le sac | équiper ou boire |
+| Clic droit bref dans le vide | lâcher la cible |
+| Clic gauche | coup rapide |
+| 1 à 6, ou clic sur la case | lancer une capacité |
+| B / C / J / M | sac / profil / journal de quête / carte |
+| Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
+| F9 | couper ou remettre le son |
+
+Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
+
+## Pour contribuer
+
+- [`MON_JEU_CONTEXT.md`](./MON_JEU_CONTEXT.md) : comment le projet est fait, et les pièges à connaître.
+- [`ROADMAP.md`](./ROADMAP.md) : ce qui est fait, en cours, prévu.
+- [`TODO.md`](./TODO.md) : ce qui reste à essayer et les tâches techniques.
+- [`outils/README_verification.md`](./outils/README_verification.md) : vérifier le projet avec `outils/verifier.sh`.
+
+## Licences et crédits
+
+Le code est sous licence **AGPLv3** ([`LICENSE`](./LICENSE)) : on peut le copier, le modifier et le redistribuer ; une version modifiée proposée à travers un réseau (un serveur de jeu, par exemple) doit publier son code source.
+
+La licence du code ne couvre pas les fichiers de [`assets/`](./assets/), qui gardent chacun la leur :
+
+| Contenu | Licence | Obligation |
+|---|---|---|
+| modèles et animations KayKit (Kay Lousberg), sons, musiques, images d'interface, particules | CC0 | aucune |
+| effets visuels | MIT | garder le fichier de licence |
+| polices Alegreya et Cinzel | SIL OFL 1.1 | garder le fichier de licence |
+| icônes de [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | **citer les auteurs** |
+
+Icônes de **Lorc, Delapouite, Faithtoken, Willdabeast et Carl Olsen** ([détail](./assets/icones/CREDITS.md)). Les autres auteurs sont dans [`assets/CREDITS.md`](./assets/CREDITS.md), les sources dans [`assets/README_assets.md`](./assets/README_assets.md).
