@@ -38,6 +38,9 @@ func _lancer() -> void:
 			if n.has_method("est_la_manche"):
 				evenement = n
 	evenement.set_process(false)
+	# Les morts provoquées ici ne doivent pas remettre la carte à neuf : les
+	# îles seraient remplacées en pleine mesure (voir test_carte_vierge).
+	evenement.reprise_imposee = true
 	evenement._presenter("iles", true)
 	for i in 10:
 		await physics_frame

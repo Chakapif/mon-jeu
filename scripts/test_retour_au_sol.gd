@@ -88,6 +88,7 @@ func _ouvrir_la_carte() -> void:
 	_carte = load("res://scenes/essai.tscn").instantiate()
 	_ev = _carte.find_child("EvenementManche", true, false)
 	_ev.fichier_memoire = FICHIER
+	_ev.reprise_imposee = true  # éteinte dans les données
 	root.add_child(_carte)
 	current_scene = _carte
 	for i in 60:
