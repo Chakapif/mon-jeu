@@ -151,12 +151,26 @@ func _portee_tab() -> float:
 	if vol != null:
 		return vol.reglages["portee_ciblage_combat"]
 	# Avec les armes à distance, Tab va aussi loin qu'elles.
-	return reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"]
+	return maxf(reglages["distance_tab_tir" if Catalogue.systeme_actif("armes_a_distance") else "distance_tab"],
+		_portee_des_sorts() + reglages["marge_tab"])
 
 
 func _portee_de_perte() -> float:
 	var vol := _vol_de_combat()
-	return reglages["distance_perte"] if vol == null else vol.reglages["portee_ciblage_combat"]
+	if vol != null:
+		return vol.reglages["portee_ciblage_combat"]
+	# Toujours au-delà des sorts : trop loin, un tir est refusé, pas envoyé droit.
+	return maxf(reglages["distance_perte"], _portee_des_sorts() + reglages["marge_perte"])
+
+
+# La plus longue portée des sorts à distance de la barre.
+func _portee_des_sorts() -> float:
+	var portee := 0.0
+	for id in get_node("/root/Joueur").personnage.sorts.obtenir_barre():
+		var capacite := Catalogue.obtenir_capacite(id)
+		if capacite.get("effet", "") in ["projectile", "eclair"]:
+			portee = maxf(portee, capacite.get("portee", 0.0))
+	return portee
 
 
 # Au décollage d'un vol de combat, le dragon le plus proche à portée devient la cible.
