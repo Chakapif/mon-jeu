@@ -40,6 +40,12 @@
   },
   {
    "fileMatch": [
+    "scripts/bdd/data/emplacements.json"
+   ],
+   "url": "./scripts/bdd/schemas/emplacements.schema.json"
+  },
+  {
+   "fileMatch": [
     "scripts/bdd/data/raretes.json"
    ],
    "url": "./scripts/bdd/schemas/raretes.schema.json"

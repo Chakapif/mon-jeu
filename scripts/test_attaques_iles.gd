@@ -20,6 +20,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	var monde: Node3D = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(monde)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 5:
 		await physics_frame
 	var dragon: Node = monde.find_child("DragonVolant", true, false)
