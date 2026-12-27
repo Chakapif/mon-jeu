@@ -1,0 +1,24 @@
+{
+	"id": "donjon_ouvert",
+	"nom": "Donjon ouvert, on monte sur le toit",
+	"description": "La grande tour du château a une vraie porte, tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.",
+	"ou": "Dans la cour du château, en face de la porte.",
+	"lieu": [
+		93,
+		0.5,
+		0
+	],
+	"comment": "Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.",
+	"reglages": [
+		{
+			"nom": "Orientation du donjon (degrés ; 0 = la porte au sud, comme sur la carte de jeu)",
+			"fichier": "scripts/donjon_ouvert.gd",
+			"cle": "orientation_degres"
+		}
+	],
+	"etat": "jouable",
+	"issue": 245,
+	"passer_au_jeu": "Mettre \"donjon_ouvert\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "donjon_ouvert"
+}
