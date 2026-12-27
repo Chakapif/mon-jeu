@@ -18,11 +18,12 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
 - [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
-- [ ] Carte d'essai : Cethiel (griffes, étourdissement, reste-t-il au sol sans se coincer ?)
+- [ ] Carte d'essai : Cethiel (griffes, étourdissement) ; il contourne le lac et l'escalier des îles : naturel à l'écran ?
 - [ ] Profil (`C`) : la qualité et les effets de chaque objet, la ligne du total (dégâts, armure) : lisible ? Pareil pour la qualité dans le sac
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
+- [ ] Souris, sur les deux cartes : fouiller ou cibler ne déplace plus le curseur ; après une rotation, il revient où il était (aussi en plein écran, avec Alt+Tab ou une fenêtre ouverte pendant l'appui)
 - [ ] Squelettes en groupe : allure quand ils se traversent (#146)
 - [ ] Sons : niveau de la musique face aux bruitages, rythme des pas, points de boucle
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
@@ -55,6 +56,10 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : vent en vol : à écouter
+- [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
+- [ ] Carte d'essai : `F3` en plein combat, et la molette dans les messages du terminal
+- [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
+- [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
 
 ## Carte de jeu (Chakapif)
 
@@ -87,7 +92,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ## Limites connues
 
-- Cethiel ne rejoint pas le joueur passé de l'autre côté du lac (#224).
+- Joueur perché sur l'escalier ou les îles : aucune attaque de Cethiel ne l'atteint, il attend au sol (#224).
 - La durée de 2 minutes contre Cethiel est un calcul, pas une mesure.
 
 ## Technique
