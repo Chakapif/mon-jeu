@@ -34,6 +34,14 @@ func apprendre_sort(sort: Sort) -> void:
 	_sorts_connus[sort.id] = sort
 
 
+## Retire [param id_sort] des sorts connus et de la barre.
+func oublier_sort(id_sort: String) -> void:
+	_sorts_connus.erase(id_sort)
+	var i := _barre.find(id_sort)
+	if i >= 0:
+		_barre[i] = ""
+
+
 func connait(id_sort: String) -> bool:
 	return _sorts_connus.has(id_sort)
 
