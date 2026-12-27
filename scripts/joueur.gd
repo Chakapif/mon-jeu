@@ -26,6 +26,12 @@ var marchand: Marchand
 ## Vague en cours (vagues.gd), 0 : aucune série.
 var vague := 0
 
+## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
+## quand le sac n'en a plus. Nombre de cases provisoire.
+const CASES_BARRE_OBJETS := 6
+signal barre_change
+var barre_objets: Array = _barre_lue([])
+
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
@@ -65,6 +71,32 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Met [param cle] dans la case (""  la vide). Un objet n'y est qu'une fois : s'il
+## était ailleurs, les deux cases s'échangent.
+func poser_dans_barre(case: int, cle: String) -> void:
+	var ailleurs := barre_objets.find(cle) if cle != "" else -1
+	if ailleurs >= 0:
+		barre_objets[ailleurs] = barre_objets[case]
+	barre_objets[case] = cle
+	barre_change.emit()
+
+
+func echanger_cases_barre(une: int, autre: int) -> void:
+	var cle: String = barre_objets[une]
+	barre_objets[une] = barre_objets[autre]
+	barre_objets[autre] = cle
+	barre_change.emit()
+
+
+# Une sauvegarde ancienne n'a pas de barre ; une abîmée ne casse rien.
+static func _barre_lue(donnees) -> Array:
+	var barre: Array = []
+	for i in CASES_BARRE_OBJETS:
+		var cle = donnees[i] if typeof(donnees) == TYPE_ARRAY and i < donnees.size() else ""
+		barre.append(cle if typeof(cle) == TYPE_STRING else "")
+	return barre
+
+
 ## Redevient un joueur neuf, sans changer d'objets (leurs abonnés restent).
 func reinitialiser() -> void:
 	var neuf: Node = (get_script() as GDScript).new()
@@ -86,6 +118,7 @@ func vers_dictionnaire() -> Dictionary:
 		"quetes": quetes.vers_dictionnaire(),
 		"marchand": marchand.vers_dictionnaire(),
 		"vague": vague,
+		"barre_objets": barre_objets.duplicate(),
 	}
 
 
@@ -99,6 +132,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		inventaire.charger_dictionnaire(donnees_inventaire)
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
+	barre_objets = _barre_lue(donnees.get("barre_objets"))
+	barre_change.emit()
 
 	var donnees_quetes = donnees.get("quetes", {})
 	if typeof(donnees_quetes) == TYPE_DICTIONARY:
