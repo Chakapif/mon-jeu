@@ -15,6 +15,8 @@ const FICHIERS_ANIMATIONS := [
 	"res://assets/kaykit/adventurers/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb",
 	# Les attaques (1H_Melee_Attack_Chop...) sont rangées dans les squelettes.
 	"res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb",
+	# L'arc : Ranged_Bow_* (noms distincts de ceux des squelettes).
+	"res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
 ]
 
 

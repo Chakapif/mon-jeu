@@ -103,7 +103,8 @@ func _monter(titre: String) -> void:
 			continue
 		arrivees += 1
 		_tires.append(_gardiens.dernier)
-		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool: return e.est_vivant()).size()
+		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool:
+			return e.est_vivant() and e.get("id_pnj") != "mannequin").size()
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree
 		var barriere: Node = _gardiens.barrieres[i][0]

@@ -104,6 +104,7 @@ var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
 var etat: Etat = Etat.REPOS
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var poste: Vector3       # là où il a été posé (position dans le monde)
+var _acharne := 0.0      # secondes sans abandon, après un tir reçu
 
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
@@ -266,6 +267,7 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 
 func _physics_process(delta: float) -> void:
 	_recharge = maxf(_recharge - delta, 0.0)
+	_acharne = maxf(_acharne - delta, 0.0)
 
 	if is_on_floor():
 		velocity.y = 0.0
@@ -285,7 +287,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
-	if distance_abandon > 0.0 and du_poste > distance_abandon:
+	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
 		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
@@ -556,8 +558,19 @@ func subir_degats(montant: int) -> void:
 	_jouer(_au_hasard("touches", anim_touche), true)
 
 
+## Appelé par un tir venu de loin, juste avant les dégâts : même en train de
+## rentrer, il se retourne et poursuit au lieu de se laisser tuer.
+func provoquer(duree: float) -> void:
+	if etat == Etat.MORT:
+		return
+	_acharne = duree
+	if etat == Etat.RETOUR:
+		_changer_etat(Etat.POURSUITE)
+
+
 ## Appelé à la mort du joueur : retour au poste.
 func oublier_joueur() -> void:
+	_acharne = 0.0
 	if etat != Etat.MORT and etat != Etat.REPOS:
 		_changer_etat(Etat.RETOUR)
 

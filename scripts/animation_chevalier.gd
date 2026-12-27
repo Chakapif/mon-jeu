@@ -158,6 +158,7 @@ func _charger_les_clips() -> void:
 		noms.append_array(suite)
 	for capacite in Catalogue.lister_capacites():
 		noms.append(capacite.get("animation", ""))
+	noms.append_array(Catalogue.clips_de_tir())
 	var uniques := []
 	for nom in noms:
 		if nom != "" and not nom in uniques:

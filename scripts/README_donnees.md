@@ -372,6 +372,18 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
+## Arc et arbalète (système `armes_a_distance`)
+
+Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée
+d'une case est remplacée par celle qui la « remplace » (`tir_rapide`,
+`tir_puissant`) ; sur la carte d'essai, `1` donne le tir puissant et l'attaque
+automatique devient le tir simple. Sa `tenue`
+(clips au repos, haut du corps, tir ; deux mains) passe par
+`changer_de_tenue` de `animation_chevalier.gd`, seul endroit qui choisit
+l'animation selon l'arme. Avec `deux_mains`, le bouclier équipé garde ses
+effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
+éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
+
 ## Rachat chez les marchands (système `rachat_marchand`)
 
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
