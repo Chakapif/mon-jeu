@@ -32,7 +32,8 @@ signal clic_gauche_bref(personnage: Node3D, point: Vector2)
 const PORTEE := 4.0             # m, à l'horizontale
 const Calques := preload("res://scripts/calques.gd")
 const APPUI_BREF := 250         # ms
-const MOUVEMENT_MAX := 6.0      # pixels
+## Pixels : au-delà, ce n'est plus un clic, la caméra tourne (camera_rig.gd).
+const MOUVEMENT_MAX := "souris_seuil_rotation_px"
 const DUREE_TROP_LOIN := 1.5    # s
 const DUREE_ANNONCE := 3.0      # s
 
@@ -132,7 +133,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		_appui = Time.get_ticks_msec()
 		_mouvement = 0.0
 		return
-	var bref := Time.get_ticks_msec() - _appui < APPUI_BREF and _mouvement <= MOUVEMENT_MAX
+	var bref := Time.get_ticks_msec() - _appui < APPUI_BREF and _mouvement <= Catalogue.reglage(MOUVEMENT_MAX)
 	if bref and is_instance_valid(_vise):
 		personnage_clique.emit(_vise)
 		if _vise.is_in_group("pnj_amicaux"):
@@ -154,7 +155,7 @@ func _suivre_clic_gauche(clic: InputEventMouseButton) -> void:
 		return
 	# Les deux boutons ensemble font avancer : ce n'est pas un choix de cible.
 	if _gauche_appui >= 0 and Time.get_ticks_msec() - _gauche_appui < APPUI_BREF \
-			and _gauche_mouvement <= MOUVEMENT_MAX \
+			and _gauche_mouvement <= Catalogue.reglage(MOUVEMENT_MAX) \
 			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		clic_gauche_bref.emit(_gauche_vise if is_instance_valid(_gauche_vise) else null,
 			_gauche_point)
