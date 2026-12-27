@@ -10,6 +10,45 @@ var _joueur: Node
 
 func _init(joueur: Node) -> void:
 	_joueur = joueur
+	var p: Personnage = joueur.personnage
+	var profil := _signaler_profil
+	p.nom_change.connect(profil.unbind(1))
+	p.niveau_change.connect(profil.unbind(1))
+	p.pv_change.connect(profil.unbind(2))
+	p.mana_change.connect(profil.unbind(2))
+	p.sorts.change.connect(_signaler_sorts)
+	joueur.barre_change.connect(_signaler_barre)
+	joueur.inventaire.change.connect(_signaler_barre)
+
+func _signaler_profil() -> void:
+	profil_change.emit()
+
+func _signaler_sorts() -> void:
+	sorts_change.emit()
+
+func _signaler_barre() -> void:
+	barre_change.emit()
+
+## Une entrée par case : {} si vide, sinon {cle, nom, icone, couleur, rarete,
+## detail, quantite}. La quantité, 0 compris, est celle du sac.
+func obtenir_barre_objets() -> Array[Dictionary]:
+	var cases: Array[Dictionary] = []
+	for cle in _joueur.barre_objets:
+		var objet := Catalogue.obtenir_objet(cle)
+		if objet.is_empty():
+			cases.append({})
+			continue
+		var case := _apparence(cle)
+		case.merge({"cle": cle, "quantite": _joueur.inventaire.compter(cle),
+			"detail": "\n".join(_effets(objet))})
+		cases.append(case)
+	return cases
+
+func poser_dans_barre(case: int, cle: String) -> void:
+	_joueur.poser_dans_barre(case, cle)
+
+func echanger_cases_barre(une: int, autre: int) -> void:
+	_joueur.echanger_cases_barre(une, autre)
 
 func obtenir_identite() -> Dictionary:
 	return {
@@ -33,12 +72,9 @@ func obtenir_inventaire() -> Array[Dictionary]:
 		var pile := maxi(int(objet.get("pile_max", 1)), 1)
 		var restant: int = contenu[id_objet]
 		while restant > 0:  # une entrée par case du sac
-			objets.append({
-				"nom": _nom_objet(id_objet), "quantite": mini(restant, pile),
-				"icone": objet.get("icone", ""), "cle": id_objet,
-				"couleur": Catalogue.obtenir_rarete(str(objet.get("rarete", ""))).get("couleur", "#ffffff"),
-				"detail": _detail(objet),
-			})
+			var case := _apparence(id_objet)
+			case.merge({"quantite": mini(restant, pile), "cle": id_objet, "detail": _detail(objet)})
+			objets.append(case)
 			restant -= pile
 	return objets
 
@@ -47,6 +83,25 @@ func obtenir_equipement() -> Dictionary:
 	for emplacement in noms:
 		noms[emplacement] = _nom_objet(noms[emplacement])
 	return noms
+
+## Comme obtenir_equipement(), avec de quoi montrer chaque objet : emplacement
+## -> {nom, icone, couleur, rarete, detail}.
+func obtenir_equipement_detaille() -> Dictionary:
+	var objets: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
+	for emplacement in objets:
+		var objet := _apparence(objets[emplacement])
+		objet["detail"] = "\n".join(_effets(Catalogue.obtenir_objet(objets[emplacement])))
+		objets[emplacement] = objet
+	return objets
+
+# Nom, icône et rareté : la couleur et le nom viennent de raretes.json.
+func _apparence(cle: String) -> Dictionary:
+	var objet := Catalogue.obtenir_objet(cle)
+	var rarete := Catalogue.obtenir_rarete(str(objet.get("rarete", "")))
+	return {
+		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
+		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
+	}
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -63,13 +118,21 @@ func obtenir_sorts() -> Array[Dictionary]:
 			})
 	return emplacements
 
-# La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
-func _detail(objet: Dictionary) -> String:
+func _effets(objet: Dictionary) -> Array:
 	var lignes: Array = []
 	if int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if int(objet.get("rend_pv", 0)) > 0:
+		lignes.append("Rend %d PV" % objet["rend_pv"])
+	if int(objet.get("rend_mana", 0)) > 0:
+		lignes.append("Rend %d de mana" % objet["rend_mana"])
+	return lignes
+
+# La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
+func _detail(objet: Dictionary) -> String:
+	var lignes := _effets(objet)
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
 	elif int(objet.get("rend_pv", 0)) + int(objet.get("rend_mana", 0)) > 0:
