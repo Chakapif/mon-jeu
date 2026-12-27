@@ -617,12 +617,13 @@ func _combattre(delta: float, distance: float) -> void:
 			if temps <= 0.0:
 				_cracher()
 		Phase.SOUFFLE:
-			if dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
-				if _tuer_le_joueur():
-					_noter_attaque("souffle", true)
-			elif temps <= 0.0:
+			# La fin d'abord : un joueur protégé, dans le feu, le ferait souffler sans fin.
+			if temps <= 0.0:
 				_noter_attaque("souffle", false)
 				_pause()
+			elif dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
+				if _tuer_le_joueur():
+					_noter_attaque("souffle", true)
 		Phase.BALANCE:
 			if temps > float(reglages["charge"]["verrou_avant"]):
 				_tourner_vers(vers_joueur, delta)
