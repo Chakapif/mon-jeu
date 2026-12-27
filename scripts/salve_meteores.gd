@@ -5,9 +5,12 @@ extends Node
 ## Enfant du boss. Réglages : data/boss_meteores.json ; système
 ## "meteores_boss". Une attaque sur "une_sur" est remplacée par la salve :
 ##  1. le boss s'arrête, lève la gueule et crache "nombre" boules de feu ;
-##  2. autant de zones rouges apparaissent : une sous le joueur, les autres à
-##     "dispersion" mètres au plus ;
-##  3. "annonce" secondes plus tard, les météorites explosent une à une.
+##  2. autant de zones rouges apparaissent, une toutes les "intervalle" secondes :
+##     là où le joueur va être, et "au_hasard" d'entre elles à "dispersion" mètres
+##     au plus ;
+##  3. chacune explose "annonce" secondes après être apparue.
+## Avec un dragon volant, la salve part juste après un mur de feu, à "repos_s"
+## d'écart au moins ; sans mur depuis "sans_mur_s", c'est une attaque sur "une_sur".
 ## Pendant la chute, le boss marche mais n'attaque pas. Seul le joueur est
 ## touché : on meurt si on est dans une zone à l'instant de son impact.
 
@@ -15,6 +18,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Dragonnet := preload("res://scripts/dragonnet.gd")
 const CHEMIN := "res://scripts/bdd/data/boss_meteores.json"
 const BOULE := "res://scenes/effets/feu.tscn"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
@@ -29,6 +33,7 @@ enum Etape { RIEN, CRACHAT, ANNONCE }
 var etape := Etape.RIEN
 var temps := 0.0               ## depuis le début de l'étape
 var zones: Array[Vector3] = [] ## centres, dans l'ordre des impacts
+var instants: Array[float] = [] ## l'heure de chaque impact, dans l'étape
 var tirage := RandomNumberGenerator.new()
 
 var _boss                      # boss.gd (non typé : préchargement croisé)
@@ -36,6 +41,11 @@ var _reglages: Dictionary
 var _attaques := 0
 var _craches := 0
 var _impacts := 0
+var _posees := 0       # zones essayées : certaines n'ont pas de place
+var _dernier_mur := 0.0     # heure (du dragon volant) du dernier mur allumé
+var _mur_allume := false    # un mur vient de s'allumer : la salve est due
+var _depuis_salve := INF
+var _depuis_mur := INF
 var _chutes := 0
 var _ancres := []      # une par zone ; libérée à son impact
 var _boules := []      # les boules de feu qui montent
@@ -61,13 +71,39 @@ func prendre_la_place() -> bool:
 	if en_cours():
 		_boss.temps = 0.2
 		return true
-	if not Catalogue.systeme_actif("meteores_boss"):
+	if not Catalogue.systeme_actif("meteores_boss") or _depuis_salve < float(_reglages["repos_s"]):
 		return false
-	_attaques += 1
-	if _attaques < int(_reglages["une_sur"]) or not lancer():
+	if not _mur_allume:
+		if _depuis_mur < float(_reglages["sans_mur_s"]):
+			return false
+		_attaques += 1
+		if _attaques < int(_reglages["une_sur"]):
+			return false
+	if not lancer():
 		return false
 	_attaques = 0
 	return true
+
+
+# Le mur du dragon volant est entièrement allumé.
+func _guetter_le_mur(delta: float) -> void:
+	_depuis_salve += delta
+	_depuis_mur += delta
+	var feu := get_tree().get_first_node_in_group("dragon_attaques")
+	if feu == null:
+		return
+	for arc in feu.arcs:
+		if arc.libre() or arc.entier > feu._horloge or arc.entier <= _dernier_mur:
+			continue
+		_dernier_mur = arc.entier
+		_depuis_mur = 0.0
+		if _depuis_salve >= float(_reglages["repos_s"]):
+			_mur_allume = true
+			# Juste après : il n'attend pas la fin de sa pause.
+			if _boss.phase == _boss.Phase.PAUSE:
+				_boss.temps = 0.0
+	if _depuis_mur > float(_reglages["perimee_s"]):
+		_mur_allume = false
 
 
 ## Faux si le joueur est mort, étourdi, dans l'eau, sur l'escalier ou les îles.
@@ -76,6 +112,8 @@ func lancer() -> bool:
 	if joueur == null or Etourdissement.est_etourdi(joueur) or not _sec(joueur.global_position, joueur):
 		return false
 	_boss._annuler_attaque()  # qui appelle aussi annuler()
+	_mur_allume = false
+	_depuis_salve = 0.0
 	var duree := float(_reglages["crachat"]) * int(_reglages["nombre"])
 	_boss._entrer(_boss.Phase.METEORES, duree)
 	_boss._tourner_vers(joueur.global_position - _boss.global_position)
@@ -94,6 +132,8 @@ func annuler() -> void:
 				noeud.queue_free()
 		liste.clear()
 	zones.clear()
+	instants.clear()
+	_posees = 0
 	_baisser_la_gueule()
 	etape = Etape.RIEN
 	_craches = 0
@@ -110,6 +150,7 @@ func dans_la_zone(i: int, point: Vector3) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	_guetter_le_mur(delta)
 	if etape == Etape.RIEN:
 		return
 	if _boss.etat != _boss.Etat.ATTAQUE:
@@ -119,6 +160,7 @@ func _physics_process(delta: float) -> void:
 	if etape == Etape.CRACHAT:
 		_cracher()
 	else:
+		_poser_les_zones()
 		_faire_tomber()
 
 
@@ -138,45 +180,48 @@ func _cracher() -> void:
 	_baisser_la_gueule()
 	# Le boss repart en chasse, sans attaquer.
 	_boss._entrer(_boss.Phase.PAUSE, 0.2)
-	if not _poser_les_zones():
-		annuler()
-		return
 	etape = Etape.ANNONCE
 	temps = 0.0
 
 
-func _poser_les_zones() -> bool:
+func _poser_les_zones() -> void:
+	var intervalle := float(_reglages["intervalle"])
+	while _posees < int(_reglages["nombre"]) and temps >= _posees * intervalle:
+		_posees += 1
+		var centre: Variant = _choisir_un_centre(_posees <= int(_reglages["nombre"]) - int(_reglages["au_hasard"]))
+		if centre == null:
+			continue
+		zones.append(centre)
+		instants.append(temps + float(_reglages["annonce"]))
+		_dessiner(centre)
+
+
+# Sur la route du joueur si [param vise], sinon près de lui. Une zone qui, avec
+# les autres et le mur de feu, l'enfermerait n'est pas posée. null : aucune place.
+func _choisir_un_centre(vise: bool) -> Variant:
 	var joueur := _joueur()
 	if joueur == null or not _sec(joueur.global_position, joueur):
-		return false
-	# Des zones qui enfermeraient le joueur (avec un mur de feu) sont retirées au sort.
-	for essai in 20:
-		var centres := _tirer_les_centres(joueur)
-		if centres.size() < int(_reglages["nombre"]) or not issue(joueur.global_position, centres):
+		return null
+	var encore: Array[Vector3] = zones.slice(_impacts)
+	var route: Vector3 = _boss._viser(float(_reglages["annonce"])) - joueur.global_position
+	for essai in 24:
+		var point := joueur.global_position
+		if not vise:
+			point += Vector3.FORWARD.rotated(Vector3.UP, tirage.randf() * TAU) \
+					* tirage.randf_range(float(_reglages["rayon"]), float(_reglages["dispersion"]))
+		elif essai < 5:  # un mur ou l'eau sur sa route : un peu moins loin
+			point += route * (1.0 - essai * 0.25)
+		else:
+			vise = false
 			continue
-		zones = centres
-		for centre in zones:
-			_dessiner(centre)
-		return true
-	return false
-
-
-func _tirer_les_centres(joueur: Node3D) -> Array[Vector3]:
-	var rayon := float(_reglages["rayon"])
-	var sous_lui := joueur.global_position
-	sous_lui.y = _sol(sous_lui, joueur)["position"].y
-	var centres: Array[Vector3] = [sous_lui]
-	for essai in 200:
-		if centres.size() >= int(_reglages["nombre"]):
-			break
-		# Au moins un rayon entre deux centres : jamais l'une cachée sous l'autre.
-		var loin := tirage.randf_range(rayon, float(_reglages["dispersion"]))
-		var point := sous_lui + Vector3.FORWARD.rotated(Vector3.UP, tirage.randf() * TAU) * loin
-		if not _zone_seche(point, joueur) or _pres_d_un_centre(centres, point, rayon - 0.01):
+		if not _zone_seche(point, joueur) or _pres_d_un_centre(encore, point, float(_reglages["rayon"]) * 0.5):
 			continue
 		point.y = _sol(point, joueur)["position"].y
-		centres.append(point)
-	return centres
+		var toutes: Array[Vector3] = encore.duplicate()
+		toutes.append(point)
+		if issue(joueur.global_position, toutes):
+			return point
+	return null
 
 
 ## Une direction au moins mène hors de toutes les zones en courant droit, sans
@@ -263,23 +308,21 @@ func _dessiner(centre: Vector3) -> void:
 
 
 func _faire_tomber() -> void:
-	var annonce := float(_reglages["annonce"])
-	var intervalle := float(_reglages["intervalle"])
-	while _chutes < zones.size() and temps >= annonce - CHUTE + _chutes * intervalle:
+	while _chutes < zones.size() and temps >= instants[_chutes] - CHUTE:
 		var haut := zones[_chutes] + Vector3(9.0, 28.0, 0.0)
 		var meteore := _boule(haut, 7.0)
 		_meteores.append(meteore)
 		meteore.create_tween().tween_property(meteore, "global_position", zones[_chutes], CHUTE)
 		_chutes += 1
-	while _impacts < zones.size() and temps >= annonce + _impacts * intervalle:
+	while _impacts < zones.size() and temps >= instants[_impacts]:
 		var i := _impacts
 		_impacts += 1
 		if _exploser(i):
 			return  # la mort du joueur a tout retiré
-	if _impacts >= zones.size():
+	if _impacts >= zones.size() and _posees >= int(_reglages["nombre"]):
 		annuler()
 		if _boss.phase == _boss.Phase.PAUSE:
-			_boss.temps = float(_boss.reglages["pause_enerve" if _boss.enerve else "pause"])
+			_boss.temps = _boss._duree_de_pause()
 
 
 # Vrai si l'impact a tué le joueur.
@@ -300,7 +343,20 @@ func _exploser(i: int) -> bool:
 	var joueur := _joueur()
 	var touche := joueur != null and dans_la_zone(i, joueur.global_position)
 	_boss._noter_attaque("météorite", touche)
-	return touche and _boss._tuer_le_joueur()
+	if touche and _boss._tuer_le_joueur():
+		return true
+	_lacher_un_dragonnet(i, centre)
+	return false
+
+
+# Les dernières météorites de la salve en laissent un, s'il n'y en a pas trop.
+func _lacher_un_dragonnet(i: int, centre: Vector3) -> void:
+	var fiche: Dictionary = _reglages.get("dragonnets", {})
+	if fiche.is_empty() or i < zones.size() - int(fiche["par_salve"]):
+		return
+	var vivants := get_tree().get_nodes_in_group("dragonnets").filter(func(d: Node) -> bool: return d.est_vivant())
+	if vivants.size() < int(fiche["vivants_max"]):
+		Dragonnet.faire_surgir(_boss, centre, fiche)
 
 
 func _boule(depart: Vector3, taille: float) -> Node3D:

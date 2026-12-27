@@ -1,13 +1,13 @@
 {
 	"id": "meteores_boss",
 	"nom": "Météorites de Cethiel",
-	"description": "Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.",
+	"description": "Juste après un mur de feu du dragon volant (sans lui, une attaque sur quatre) : des zones rouges paraissent sur la route du joueur, puis des météorites mortelles. Les dernières laissent des dragonnets.",
 	"ou": "Contre Cethiel, au bord du lac.",
 	"lieu": null,
-	"comment": "Attaquer Cethiel et sortir des zones rouges.",
+	"comment": "Attaquer Cethiel et changer de direction quand une zone rouge paraît devant soi.",
 	"reglages": [
 		{
-			"nom": "Une attaque sur",
+			"nom": "Sans mur de feu, une attaque sur",
 			"fichier": "scripts/bdd/data/boss_meteores.json",
 			"cle": "une_sur"
 		},
@@ -25,6 +25,16 @@
 			"nom": "Temps pour s'écarter (s)",
 			"fichier": "scripts/bdd/data/boss_meteores.json",
 			"cle": "annonce"
+		},
+		{
+			"nom": "Temps entre deux salves (s)",
+			"fichier": "scripts/bdd/data/boss_meteores.json",
+			"cle": "repos_s"
+		},
+		{
+			"nom": "Dragonnets par salve",
+			"fichier": "scripts/bdd/data/boss_meteores.json",
+			"cle": "dragonnets.par_salve"
 		}
 	],
 	"etat": "jouable",

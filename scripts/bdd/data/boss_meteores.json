@@ -1,13 +1,18 @@
 {
-	"_lisez_moi": "Météorites du boss (système « meteores_boss »). Une attaque sur « une_sur » : « nombre » boules, zones de « rayon » m à « dispersion » m au plus du joueur, impact après « annonce » s. Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Météorites du boss (système « meteores_boss »). La salve part juste après un mur de feu du dragon volant (au plus « perimee_s » après), à « repos_s » d'écart au moins ; sans mur depuis « sans_mur_s », une attaque sur « une_sur ». « nombre » zones de « rayon » m, une toutes les « intervalle » s, sur la route du joueur, dont « au_hasard » à « dispersion » m au plus de lui. Chacune explose « annonce » s après être apparue. « dragonnets » : les « par_salve » dernières en laissent un chacune, « vivants_max » à la fois ; « vie_s » : secondes qu'un joueur moyen met à en abattre un ; « degats_part » : part de la vie du joueur, avant armure. Valeurs provisoires : le game designer tranche.",
 	"une_sur": 4,
+	"repos_s": 15.0,
+	"perimee_s": 3.0,
+	"sans_mur_s": 12.0,
 	"nombre": 5,
+	"au_hasard": 2,
 	"rayon": 3.0,
 	"marge_joueur": 0.2,
 	"dispersion": 10.0,
-	"crachat": 0.4,
-	"annonce": 5.0,
-	"intervalle": 0.3,
+	"crachat": 0.2,
+	"annonce": 2.5,
+	"intervalle": 0.5,
+	"dragonnets": {"par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.02, "echelle": 0.9, "hauteur_m": 0.4},
 	"son_crachat": "boule_de_feu",
 	"son_impact": "boule_de_feu_impact"
 }
