@@ -70,7 +70,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
   - `banque/quaternius/donjon-village/bonfire_Azj9hJwwwG.glb`
   - `banque/quaternius/donjon-village/fantasy-sawmill_alxTTFjKDM.glb` (une scierie)
 - **Sons** : un coup de hache (`assets/sons/kenney_rpg/chop.ogg`).
-- **On réutilise** : la coupe des arbres (en préparation, voir [#130](https://github.com/Chakapif/mon-jeu/issues/130)), le sac, le marchand, les quêtes.
+- **On réutilise** : la coupe des arbres (sur la carte d'essai, voir [#130](https://github.com/Chakapif/mon-jeu/issues/130)), le sac, le marchand, les quêtes.
 - **À construire** : selon le choix, une façon de fabriquer, des recettes, ou de nouvelles quêtes.
 - **État** : idée
 - **Issue** : [#121](https://github.com/Chakapif/mon-jeu/issues/121)
@@ -84,7 +84,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
   - `banque/quaternius/objets/gem-blue_QgQ4rESqNc.glb` (gemme, non animée)
   - `banque/quaternius/monstres/yeti_xtMYEVzyw0.glb` (un gardien, animé)
 - **Sons** : des pièces qu'on ramasse (`assets/sons/kenney_rpg/handleCoins.ogg`).
-- **On réutilise** : les îles (en préparation), le butin, les ennemis, les quêtes.
+- **On réutilise** : les îles (sur la carte d'essai), le butin, les ennemis, les quêtes.
 - **À construire** : choisir la récompense, et permettre aux ennemis de vivre sur les îles.
 - **État** : idée
 - **Issue** : [#126](https://github.com/Chakapif/mon-jeu/issues/126)
@@ -95,7 +95,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Pourquoi c'est amusant** : le vol devient une façon d'explorer, avec de l'adresse.
 - **Modèles** : aucun à ajouter.
 - **Sons** : le vent (`banque/opengameart/vent/vent_boucle.ogg`).
-- **On réutilise** : le vol plané (en préparation).
+- **On réutilise** : le vol plané (sur la carte d'essai).
 - **À construire** : la façon de s'élancer sans tremplin, les commandes pour monter et piquer.
 - **État** : idée
 - **Issue** : [#123](https://github.com/Chakapif/mon-jeu/issues/123)

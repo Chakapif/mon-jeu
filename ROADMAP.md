@@ -13,6 +13,8 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 | Sauvegarde (2.6) | automatique |
 | Marchand | Gaspard, au château ; réputation |
 | Sons (partie de 3) | musique, ambiance, bruitages |
+| Deux cartes | carte de jeu et carte d'essai ; sur la carte d'essai : îles volantes et tremplin, dragon dans le ciel, boss et gardiens des îles, hache et bois, coffres, arc et arbalète, vagues, terminal |
+| Caméra | caméra et souris comme dans WoW |
 | Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
 
 ## En cours
@@ -21,9 +23,7 @@ Rien de ce tableau n'est encore dans le jeu.
 
 | Sujet | Pull request |
 |---|---|
-| Caméra et souris comme dans WoW | [#114](https://github.com/Chakapif/mon-jeu/pull/114) |
-| Interface : thèmes, voile de recharge, panneaux | [#92](https://github.com/Chakapif/mon-jeu/pull/92), [#87](https://github.com/Chakapif/mon-jeu/pull/87), [#102](https://github.com/Chakapif/mon-jeu/pull/102), [#107](https://github.com/Chakapif/mon-jeu/pull/107) |
-| Deux cartes, dragon en vol, îles volantes, tremplin, hache et bois | chantiers ouverts |
+| Interface : thèmes | [#92](https://github.com/Chakapif/mon-jeu/pull/92) |
 
 Les autres corrections en attente sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
 
@@ -59,10 +59,7 @@ D'après [#127](https://github.com/Chakapif/mon-jeu/issues/127). Ils passent par
 
 Les mécanismes s'essaient sur la carte d'essai, puis s'allument sur la carte de jeu avec un réglage. Ordre prévu, sans date :
 
-1. Vitesse réglable par carte (#2), puis la caméra et la souris ([#114](https://github.com/Chakapif/mon-jeu/pull/114)).
-2. Tout perdre à la mort (#7).
-3. Coffres, arme légendaire, lingot et piles de potions (#9, #12).
-4. Collisions du château (#86).
+1. Collisions du château (#86).
 
 ---
 
