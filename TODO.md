@@ -57,6 +57,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure, est-ce trop ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
+- [ ] Carte d'essai : `/geste bascule` : amusant ? le demi-tour donne-t-il la nausée ? le violet se comprend-il sans lever la tête ? (#297)
+- [ ] Carte d'essai : `/geste regard` : amusant ? le gong est-il assez lourd et grave ? 0,4 s de tolérance, trop ou pas assez ? (#297)
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : vent en vol : à écouter
