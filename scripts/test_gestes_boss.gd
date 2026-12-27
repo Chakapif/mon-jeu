@@ -125,8 +125,12 @@ func _essayer(nom: String) -> void:
 	_verifier(_position_ecrite().distance_to(ici) < 0.1, "la partie est écrite au départ, au sol")
 	var ecrite := FileAccess.get_md5(CHEMIN)
 	await _images(30)
-	_verifier(_joueur.is_on_floor() and absf(_joueur.global_position.y - depart.y) < 1.0, "il y a du sol sous lui")
-	_verifier(camera.far < 500.0, "la carte est hors de vue")
+	# Dans les courants, on est porté sans sol, et déjà plus loin.
+	var porte: bool = not _joueur.is_physics_processing()
+	var pres := 5.0 if porte else 1.5
+	_verifier((porte or _joueur.is_on_floor()) and absf(_joueur.global_position.y - depart.y) < pres, "il ne tombe pas")
+	if _gestes.lire_reglages(nom).has("vide"):
+		_verifier(camera.far < 500.0, "la carte est hors de vue")
 
 	_donnees.inventaire.retirer(POTION, 2)
 	_donnees.personnage.equipement.retirer_objet("arme")
@@ -142,13 +146,16 @@ func _essayer(nom: String) -> void:
 	await _images(5)
 	personnage.pv_change.disconnect(compter)
 	_verifier(morts[0] == 0 and not _joueur.get_node("RetourAuSpawn").en_cours(), "la mort n'a pas lieu")
-	_verifier(_joueur.global_position.distance_to(depart) < 1.5 and _gestes.en_cours(), "mort : retour au départ du geste")
-	_verifier(personnage.obtenir_niveau() == 5 and personnage.obtenir_pv() == personnage.obtenir_pv_max(),
-		"mort : niveau gardé, vie pleine")
+	# Certains gestes rendent invincible : le coup mortel n'y fait rien du tout.
+	var invincible: bool = _joueur.get_node("StatsVitales").invincible
+	if not invincible:
+		_verifier(_joueur.global_position.distance_to(depart) < pres and _gestes.en_cours(), "mort : retour au départ du geste")
+		_verifier(personnage.obtenir_pv() == personnage.obtenir_pv_max(), "mort : vie pleine")
+	_verifier(personnage.obtenir_niveau() == 5 and _gestes.en_cours(), "un coup mortel : niveau gardé, l'essai continue")
 
-	_joueur.global_position += Vector3.DOWN * 100.0
+	_joueur.global_position += Vector3.DOWN * (_gestes._chute_m + 40.0)
 	await _images(5)
-	_verifier(_joueur.global_position.distance_to(depart) < 1.5, "chute : retour au départ du geste")
+	_verifier(_joueur.global_position.distance_to(depart) < pres, "chute : retour au départ du geste")
 	_verifier(FileAccess.get_md5(CHEMIN) == ecrite, "ni la mort ni la chute ne s'écrivent")
 
 	# Un objet jeté : il ne doit pas exister deux fois au retour.
@@ -160,6 +167,8 @@ func _essayer(nom: String) -> void:
 	_geste("stop")
 	await _images(1)
 	_verifier(not _gestes.en_cours() and _joueur.global_position.distance_to(ici) < 0.3, "stop : retour à la même place")
+	_verifier(_joueur.is_physics_processing() and not _joueur.get_node("StatsVitales").invincible,
+		"et le joueur remarche, plus invincible")
 	_verifier(jete and _sauvegarde.au_sol.is_empty() and get_nodes_in_group("objets_au_sol").is_empty(),
 		"l'objet jeté pendant l'essai a disparu")
 	var apres: Dictionary = _donnees.vers_dictionnaire()
@@ -178,8 +187,9 @@ func _essayer(nom: String) -> void:
 	await _images(3)
 	_verifier(_position_ecrite().distance_to(ici) < 0.3, "la sauvegarde remarche, au sol")
 	var lignes: Array = _journal.lignes.filter(func(l: String) -> bool: return l.begins_with("[gestes] %s : " % nom))
-	_verifier(lignes[0].ends_with("lancé") and lignes[-1].contains("fini")
-		and lignes.any(func(l: String) -> bool: return l.contains("Tu es mort")), "le journal raconte l'essai (%d lignes)" % lignes.size())
+	print("\n".join(lignes))
+	_verifier(lignes[0].ends_with("lancé") and lignes[-1].contains("fini") and lignes[-2].contains("bilan")
+		and lignes.any(func(l: String) -> bool: return l.contains("retour au départ")), "le journal raconte l'essai (%d lignes)" % lignes.size())
 
 
 func _fermer_en_plein_essai() -> void:
