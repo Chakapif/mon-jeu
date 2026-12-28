@@ -8,6 +8,8 @@ const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
 const CHEMIN := "user://test_auto.json"
 const ICI := Vector3(3.0, 0.0, 3.0)
+## Les fichiers du joueur : aucun test ne les écrit (#269).
+const VRAIS := ["user://sauvegarde.json", "user://sauvegarde_jeu.json", "user://manches.cfg", "user://accueil.cfg"]
 
 var _nb := 0
 var _echecs := 0
@@ -25,7 +27,7 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
-	var partie := _empreinte(Sauvegarde.CHEMIN_SAUVEGARDE)
+	var vrais := VRAIS.map(_empreinte)
 	_nettoyer()
 	await process_frame
 	await _tester_quitter_et_relancer()
@@ -42,7 +44,8 @@ func _lancer() -> void:
 	await _tester_alerte_en_jeu()
 	await _tester_arret_brutal()
 	_tester_garde_fou()
-	_verifier(_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie, "partie du joueur intacte (%s)" % partie)
+	for i in VRAIS.size():
+		_verifier(_empreinte(VRAIS[i]) == vrais[i], "%s intact (%s)" % [VRAIS[i], vrais[i]])
 	_nettoyer()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
@@ -495,3 +498,5 @@ func _tester_garde_fou() -> void:
 	_verifier(not auto.sauvegarder(Vector3.ZERO, joueur), "en --headless, la partie du joueur est refusée à l'écriture")
 	auto.free()
 	joueur.free()
+	# Une manche recommencée, comme après une mort : la fin du test relit le carnet.
+	root.get_node("Sauvegarde").recommencer()
