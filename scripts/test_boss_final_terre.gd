@@ -321,10 +321,10 @@ func _tester_la_vue() -> void:
 	_verifier([_sol().corps, _sol()._bosse].all(_s_efface.bind(true)), "le Ver et sa bosse aussi, mais il en reste une trace")
 	_verifier(not _s_efface(_sol()._ile), "pas le sol")
 
-	await _monter(2)
-	_plateforme.phase.chutes._lancer("les_deux")
-	await _images(10)
-	var chutes: Node3D = _plateforme.phase.chutes
+	var ventre := await _sur_la_pente(30.0, 0.0)
+	var chutes: Node3D = ventre.chutes
+	chutes._lancer("les_deux")
+	await _images(5)
 	_verifier(_s_efface(chutes.pierres[0]["boule"], true) and _s_efface(chutes.gouttes[0]["goutte"], true),
 		"dans son ventre : la pierre et la goutte aussi, il en reste une trace")
 	_verifier(not _s_efface(chutes.pierres[0]["marque"]), "l'annonce au sol reste entière")
