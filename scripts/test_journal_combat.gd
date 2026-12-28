@@ -426,7 +426,7 @@ func _mesurer_une_explosion() -> void:
 		_debug.annoncer_coup("boule_de_feu")
 		for touche: Array in touches:
 			touche[3].modifier_pv(-1)
-		_debug.noter_touches("boule_de_feu", touches)
+			root.get_node("Joueur").coup_donne.emit(touche[0], "boule_de_feu", 1, 1, "")
 		_module._ecrire()
 	var duree := Time.get_ticks_usec() - debut
 	var lignes := _nouvelles()

@@ -212,12 +212,6 @@ func noter_parade() -> void:
 		module("combat").noter_parade()
 
 
-## Un sort du joueur vient de porter. [param touches] : voir Projectile.journaliser.
-func noter_touches(sort: String, touches: Array) -> void:
-	if module("combat") != null:
-		module("combat").noter_touches(sort, touches)
-
-
 ## Un sort demandé ne part pas. [param reste] : secondes de recharge restantes.
 func noter_refus(sort: String, pourquoi: String, reste := 0.0) -> void:
 	if module("sorts") != null:
