@@ -339,7 +339,7 @@ Ils passent la porte du château sans se coincer, coupent devant toi quand tu co
 
 - **Où** : Partout sur la carte d'essai ; le plus net : la porte ouest du château.
 - **Comment l'essayer** : Attirer des squelettes, entrer dans la cour et se mettre derrière un mur : ils font le tour par la porte. Puis courir en travers devant eux, ou monter sur une tour.
-- **Pour le mettre dans le jeu** : Mettre « chemins_ennemis » à true dans scripts/bdd/data/systemes.json, et la valeur du réglage dans scripts/bdd/data/reglages.json.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "chemins_ennemis" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et la valeur du réglage dans scripts/bdd/data/reglages.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
