@@ -15,6 +15,7 @@ signal refroidie
 const Explosion := preload("res://scripts/explosion.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Vue := preload("res://scripts/meteorite_vue.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 enum Etape { ANNONCE, CRATERE }
 
@@ -69,7 +70,7 @@ func _frapper() -> void:
 			if dans_la_zone(cible.global_position) and _a_decouvert(cible):
 				touches.append(cible)
 	for cible: Node3D in touches:
-		Explosion.blesser(cible, roundi(_vie_max(cible) * float(reglages["part_de_vie"])))
+		Explosion.blesser(cible, _degats_pour(cible))
 		Bousculade.bousculer(cible, _fuite(cible), float(reglages["recul_m"]))
 	_noter("choc en %s, %d touché(s)" % [get_node("/root/Debug").lieu(global_position), touches.size()])
 	tombee.emit(touches)
@@ -90,10 +91,13 @@ func _fuite(cible: Node3D) -> Vector3:
 	return sens if sens.length() > 0.05 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 
 
-func _vie_max(cible: Node) -> int:
+# Pour le héros, comme tout coup d'ennemi : la part voulue, armure de référence comptée.
+func _degats_pour(cible: Node) -> int:
+	var part := float(reglages["part_de_vie"])
 	if cible.is_in_group("joueur"):
-		return get_node("/root/Joueur").personnage.obtenir_pv_max()
-	return cible.personnage.obtenir_pv_max() if "personnage" in cible else 0
+		return roundi(get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+				* RegleDegats.avant_armure(part, RegleDegats.rarete_de_reference("meteorite")))
+	return roundi(cible.personnage.obtenir_pv_max() * part) if "personnage" in cible else 0
 
 
 func _noter(message: String) -> void:

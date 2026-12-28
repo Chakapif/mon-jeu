@@ -8,6 +8,7 @@ extends SceneTree
 const ARENE := Vector3(-180.0, 60.0, -180.0)
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var _echecs := 0
 var _scene: Node
@@ -92,8 +93,10 @@ func _immobile() -> void:
 		images += 1
 	_verifier(absf(images / 60.0 - float(_reglages["annonce_s"])) < 0.1, "choc après %.2f s d'annonce" % (images / 60.0))
 	var perte := float(pv - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
-	_verifier(touches == [_joueur] and absf(perte - 0.25 * (1.0 - _perso.reduction_armure())) < 0.02,
-			"immobile : touché, %d %% de la vie perdus" % roundi(perte * 100.0))
+	# 25 % avec l'armure de référence ; ce héros-ci est nu, il perd plus.
+	var voulue := RegleDegats.avant_armure(0.25, RegleDegats.rarete_de_reference("meteorite")) * (1.0 - _perso.reduction_armure())
+	_verifier(touches == [_joueur] and absf(perte - voulue) < 0.02,
+			"immobile : touché, %d %% de la vie perdus, %d attendus" % [roundi(perte * 100.0), roundi(voulue * 100.0)])
 	await _images(30)
 	var recul := _joueur.global_position.x - ARENE.x - 1.0
 	_verifier(absf(recul - float(_reglages["recul_m"])) < 0.2, "et repoussé vers l'extérieur de %.1f m" % recul)

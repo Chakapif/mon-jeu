@@ -556,8 +556,10 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"marchand": bool(p.get("marchand", false)),
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
+		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
+		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
 		"modele": p.get("modele", ""),
 		"orientation": float(p.get("orientation", 0.0)),  # radians
 		"animations": {

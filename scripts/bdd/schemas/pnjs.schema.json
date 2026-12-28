@@ -499,6 +499,57 @@
      "corps_avant",
      "corps_arriere"
     ]
+   },
+   "scene": {
+    "type": "string"
+   },
+   "infernal": {
+    "type": "object",
+    "properties": {
+     "corps_m": {
+      "type": "number"
+     },
+     "sortie_s": {
+      "type": "number"
+     },
+     "rotation_degres_s": {
+      "type": "number"
+     },
+     "devant_m": {
+      "type": "number"
+     },
+     "rayon_m": {
+      "type": "number"
+     },
+     "part_de_vie": {
+      "type": "number"
+     },
+     "recul_m": {
+      "type": "number"
+     },
+     "chaleur_m": {
+      "type": "number"
+     },
+     "chaleur_delai_s": {
+      "type": "number"
+     },
+     "chaleur_part_par_s": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "corps_m",
+     "sortie_s",
+     "rotation_degres_s",
+     "devant_m",
+     "rayon_m",
+     "part_de_vie",
+     "recul_m",
+     "chaleur_m",
+     "chaleur_delai_s",
+     "chaleur_part_par_s"
+    ]
    }
   },
   "additionalProperties": false,
