@@ -260,9 +260,10 @@ func _sur_autel(joueur: Node3D) -> void:
 	autel_touche.emit(element)
 
 
-## Une ligne dans le journal de partie : « [boss foudre] phase 2 : examen réussi ».
+## Une ligne dans le journal de partie : « [boss final] foudre, phase 2 : examen réussi ».
+## Les punitions s'y écrivent toutes seules.
 func _noter(texte: String) -> void:
-	get_node("/root/Debug").noter("boss foudre", "phase %d : %s" % [rang, texte])
+	Punitions.noter("foudre, phase %d : %s" % [rang, texte])
 
 
 # --- Les joueurs --------------------------------------------------------------------
@@ -297,7 +298,7 @@ func a_l_abri(joueur: Node3D) -> bool:
 func punir(joueur: Node3D, esprit: String, erreur: String) -> bool:
 	if not en_cours or vaincu or en_eclair(joueur):
 		return false
-	return punitions.appliquer(joueur, esprit, erreur)
+	return punitions.appliquer(joueur, esprit, erreur, elementaire)
 
 
 ## Une erreur qui ne coûte que du temps : l'Esprit de la foudre l'explique quand même.
@@ -318,8 +319,7 @@ func _sur_accroche(pole: Node3D, joueur: Node3D) -> void:
 		ciblage.choisir(pole)
 
 
-func _sur_punition(joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
-	_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur])
+func _sur_punition(joueur: Node3D, _esprit: String, _erreur: String, majeure: bool) -> void:
 	if majeure:
 		_ramener(joueur)
 	arene.laisser_au_repos(joueur.global_position)

@@ -945,7 +945,8 @@ var _joue := 0.0  # secondes de jeu
 func _tester_combat() -> void:
 	await _preparer(TOUS, true)
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	var epee := Butin.cle("epee", "epique", 1)
+	# L'arme attendue contre un miniboss, celle qui sert à calculer l'examen.
+	var epee := Butin.cle("epee", ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), 1)
 	root.get_node("Joueur").inventaire.ajouter(epee, 1)
 	root.get_node("Joueur").equiper("arme", epee)
 	var etapes := []

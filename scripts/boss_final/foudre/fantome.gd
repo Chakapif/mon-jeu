@@ -55,4 +55,4 @@ func _effacer() -> void:
 
 
 func _sur_touche(joueur: Node3D) -> void:
-	Punitions.pour(self).appliquer(joueur, "eau", "fantome_foudre")
+	Punitions.pour(self).appliquer(joueur, "eau", "fantome_foudre", self)
