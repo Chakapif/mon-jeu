@@ -9,6 +9,8 @@ const FANTOME := "res://scenes/boss_final/eau/fantome.tscn"
 const JOUEUR := "res://scenes/player.tscn"
 const Labyrinthe := preload("res://scripts/boss_final/eau/labyrinthe.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const Pilote := preload("res://scripts/boss_final/eau/pilote_kraken.gd")
+const Butin := preload("res://scripts/butin.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
 
 var _monde: Node3D
@@ -51,6 +53,7 @@ func _lancer() -> void:
 	await _encre()
 	await _tourbillon()
 	await _fin()
+	await _combats()
 	await _rend_tout()
 	await _fantome()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -401,6 +404,36 @@ func _fin() -> void:
 	_p.autel.toucher(_joueur)
 	await _images(10)
 	_verifier(_autels == ["eau"], "touché : l'eau est acquise")
+
+
+# Un joueur appliqué, à l'arc, joue avec les touches du début à l'autel.
+func _combats() -> void:
+	print("\n-- Des combats entiers, au pilote --")
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	personnage.equipement.equiper_objet("arme", Butin.cle("arc",
+		ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), personnage.obtenir_niveau()))
+	var durees := []
+	for graine in [11, 12, 13]:
+		seed(graine)
+		personnage.restaurer_tout()
+		_joueur.get_node("CombatJoueur")._recharges.clear()
+		await _ouvrir(false)
+		_p.hasard.seed = graine
+		_p.oursins.hasard.seed = graine
+		var silences := [0]
+		_p.silence_ouvert.connect(func() -> void: silences[0] += 1)
+		var pilote := Pilote.new(_joueur, _p)
+		var duree := await _jusqu_a(func() -> bool:
+			pilote.jouer(1.0 / 60.0)
+			return not _autels.is_empty() or not _joueur.get_node("CombatJoueur").est_vivant(), 300.0)
+		Pilote.tout_relacher()
+		durees.append(duree)
+		_verifier(_autels == ["eau"], "combat %d : gagné en %.0f s, %d silences, vie %d %%, erreurs %s" % [graine, duree,
+			silences[0], 100 * personnage.obtenir_pv() / personnage.obtenir_pv_max(),
+			_punitions.map(func(e: Array) -> String: return e[1])])
+	print("  MESURE : %.0f s en moyenne" % (durees.reduce(func(a: float, b: float) -> float: return a + b) / durees.size()))
+	_verifier(durees.max() <= 180.0, "toujours moins de 3 minutes, le temps d'un passage")
+	personnage.equipement.equiper_objet("arme", "epee")
 
 
 # Au millième près : le bras de la caméra est rendu par soustraction.
