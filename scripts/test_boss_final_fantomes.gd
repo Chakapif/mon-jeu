@@ -1,0 +1,107 @@
+extends SceneTree
+## =============================================================================
+## test_boss_final_fantomes.gd — Les fantômes emportent le Sorcier, et on les voit
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_fantomes.gd
+##
+## Vaut pour chaque vrai fantôme présent. Un échec sur l'un d'eux : son module doit
+## écrire _silhouette() (commun/fantome.gd).
+
+const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
+const LOIN := Vector3(200.0, 0.0, 0.0)
+const PRES := 8.0  # mètres entre un fantôme et ce qu'on voit de lui
+
+var _echecs := 0
+var _fantomes: Fantomes
+
+
+## Comme les vrais : son corps est détaché, une attaque l'a laissé au loin, caché.
+class Detache:
+	extends Fantome
+	var corps := MeshInstance3D.new()
+
+	func _ready() -> void:
+		super()
+		corps.mesh = BoxMesh.new()
+		corps.top_level = true
+		corps.scale = Vector3.ONE * 3.0
+		add_child(corps)
+		corps.global_position = LOIN
+		corps.rotation = Vector3(1.0, 1.0, 0.0)
+		_effacer()
+
+	func _effacer() -> void:
+		corps.visible = false
+
+
+class Complet:
+	extends Detache
+
+	func _silhouette() -> Node3D:
+		return corps
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	Catalogue.choisir_reglages("essai")
+	_fantomes = Fantomes.new()
+	root.add_child(_fantomes)
+	_fantomes.set_physics_process(false)
+
+	print("-- Un corps détaché et caché --")
+	var sans := Detache.new()
+	_fantomes.add_child(sans)
+	sans.se_montrer()
+	_verifier(_en_vue(sans) == 0, "sans _silhouette(), on ne le voit pas : c'est le défaut corrigé")
+	sans.free()
+	var complet := Complet.new()
+	_fantomes.add_child(complet)
+	complet.se_montrer()
+	_verifier(_en_vue(complet) == 1, "avec _silhouette(), son corps est revenu sur lui")
+	_verifier(complet.corps.scale.is_equal_approx(Vector3.ONE * 3.0) and complet.corps.rotation.is_zero_approx(),
+		"il est redressé et garde sa taille")
+	complet.arreter()
+	_verifier(_en_vue(complet) == 0, "arrêté, il disparaît")
+	complet.free()
+
+	for element: String in ReglagesBossFinal.ELEMENTS:
+		await _un_fantome(element)
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _un_fantome(element: String) -> void:
+	var vrai := ResourceLoader.exists(Fantomes.CHEMIN % element)
+	print("-- %s (%s) --" % [element, "vrai fantôme" if vrai else "mannequin"])
+	_fantomes.ajouter(element, Vector3(10.0, 0.0, 0.0))
+	var fantome := _fantomes.de(element)
+	await physics_frame
+	_fantomes.activer(false)  # la fin du combat commence ainsi
+	_verifier(_en_vue(fantome) == 0, "caché entre deux attaques")
+	fantome.se_montrer()
+	_verifier(_en_vue(fantome) > 0, "le Sorcier vaincu, on le voit")
+	fantome.global_position = Vector3(-60.0, 40.0, 25.0)
+	for i in 3:
+		await physics_frame
+	_verifier(_en_vue(fantome) > 0, "son corps le suit quand il s'envole")
+	_fantomes.retirer(element)
+	await physics_frame
+
+
+# Combien de morceaux de ce fantôme sont visibles, et bien autour de lui.
+func _en_vue(fantome: Node3D) -> int:
+	var vus := 0
+	for maille: MeshInstance3D in fantome.find_children("*", "MeshInstance3D", true, false):
+		var milieu := maille.global_transform * maille.get_aabb().get_center()
+		if maille.is_visible_in_tree() and milieu.distance_to(fantome.global_position) < PRES:
+			vus += 1
+	return vus

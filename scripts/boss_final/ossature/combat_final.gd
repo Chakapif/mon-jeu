@@ -494,7 +494,7 @@ func _finir() -> void:
 	for i in range(regles.poses.size() - 1, -1, -1):
 		punitions.voix.dire(regles.poses[i], "appel", 1)
 		var fantome := fantomes.de(regles.poses[i])
-		fantome.visible = true
+		fantome.se_montrer()
 		var vol := fantome.create_tween()
 		vol.tween_property(fantome, "global_position",
 			sorcier.global_position + Vector3(0.0, 1.0, 0.0), pas)

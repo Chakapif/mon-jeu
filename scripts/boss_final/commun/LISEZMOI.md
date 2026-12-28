@@ -27,7 +27,7 @@ func _sur_chute(joueur: Node3D) -> void:
 - **Journal de partie** : `Punitions.noter("examen raté")` écrit une ligne `[boss final]`. Jamais à chaque image.
 - **Équipement de référence** : rare contre un miniboss, épique contre le Sorcier, au niveau du héros. `ExamenDegats.vie_pour(self, 60.0)` donne la vie d'un miniboss qui doit tenir 60 s face à un joueur moyen ; `examen.ouvrir(cible, 8.0)` et `ExamenDegats.seuil_pour(self, 8.0)`, le seuil des 80 %. Rien à préciser pour un miniboss ; pour le Sorcier, ajouter `ReglagesBossFinal.SORCIER`. N'écrire de rareté nulle part ailleurs. Ne pas appeler `VieSelonNiveau.vie_pour()` : elle suit l'arme portée.
 - `ExamenDegats` : la cible a `personnage` (comme `ennemi.gd`) ou le signal `blesse(degats)`. `fini` arrive à la fin du temps ; `seuil_atteint` dès que le seuil est passé, et `fermer()` conclut tout de suite.
-- `Fantome` : écrire `_annoncer()`, `_frapper()` et `_effacer()`. Le cri, l'attente de 2,5 s et le signal `finie` sont déjà faits.
+- `Fantome` : écrire `_annoncer()`, `_frapper()` et `_effacer()`. Le cri, l'attente de 2,5 s et le signal `finie` sont déjà faits. Écrire aussi `_silhouette()` : à la fin, il emporte le Sorcier et on doit le voir (`se_montrer()`).
 - **Étourdi** : dès qu'un nœud `Punitions` existe, « Étourdi : 5.0 s » ne s'écrit plus. De grandes étoiles tournent autour de la tête. Rien à faire dans les modules.
 - **Quitter le jeu** : la marque « quitter, c'est mourir » est tenue par l'ossature. Ne pas y toucher.
 
