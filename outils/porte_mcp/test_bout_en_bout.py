@@ -92,8 +92,14 @@ async def essai(dossier, partie):
             verifier(apres["barre_objets"][:2] == [ARC.replace("203", "60"), "potion_vie"], "barre d'objets")
             verifier(apres["heros"]["pieces"] == 77, "pièces intactes")
             await appeler(client, "message", {"texte": "C'est fait."})
-            await appeler(client, "heros", {"pieces": 78})  # et la partie s'écrit
+            await appeler(client, "heros", {"pieces": 78})
+            await anyio.sleep(2)  # la partie s'écrit
         jeu.send_signal(signal.SIGTERM)
+        ecrite = lire(partie)
+        verifier(":203" not in json.dumps(ecrite) and ecrite["partie"]["joueur"]["pieces"] == 78,
+                 "la partie est écrite aussitôt, sans objet trop fort")
+        verifier([objet["cle"] for objet in ecrite["partie"]["au_sol"]] == [CASQUE.replace("203", "60")],
+                 "l'objet au sol y est toujours")
         copies = list(dossier.glob("partie.json.avant-assistant-*"))
         verifier(len(copies) == 1 and json.dumps(lire(copies[0])).count(":203") >= 8,
                  "la copie de la partie, prise avant, garde les objets d'origine")

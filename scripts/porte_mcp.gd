@@ -100,6 +100,8 @@ func _executer(nom: String, parametres: Variant) -> Dictionary:
 	if refus == "" and Commandes.change_la_partie(nom):
 		refus = _copier_la_partie()
 	var reponse: Dictionary = Commandes.reponse(false, refus) if refus != "" else await Commandes.appeler(nom, recus)
+	if reponse["ok"] and Commandes.change_la_partie(nom):
+		get_node("/root/Sauvegarde").demander_sauvegarde()
 	_noter("%s %s -> %s : %s" % [nom, JSON.stringify(recus), "fait" if reponse["ok"] else "refusé", reponse["texte"]])
 	var terminal := get_tree().get_first_node_in_group("terminal")
 	if terminal != null:
