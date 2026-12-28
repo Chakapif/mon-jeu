@@ -16,6 +16,8 @@
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"mort_animee": false,
+	"hors_carte": false,
+	"degats_de_chute": false,
 	"gardiens_iles": false,
 	"meteores_boss": false,
 	"vie_selon_niveau": false,
@@ -29,7 +31,5 @@
 	"impact": false,
 	"curseur": false,
 	"donjon_ouvert": false,
-	"tour_ouverte": false,
-	"hors_carte": false,
-	"degats_de_chute": false
+	"tour_ouverte": false
 }

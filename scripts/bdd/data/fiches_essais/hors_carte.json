@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Rien à faire exprès : si on tombe à travers le sol ou par-dessus un bord, on revient en 2 s environ. Dans le journal de partie, chercher « hors de la carte ».",
+	"trace": "\\[chute\\] hors de la carte",
 	"reglages": [
 		{
 			"nom": "Hauteur sous laquelle on est hors de la carte (m)",

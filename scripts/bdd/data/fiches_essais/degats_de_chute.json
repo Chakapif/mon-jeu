@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».",
+	"trace": "\\[chute\\] chute de",
 	"reglages": [
 		{
 			"nom": "Points de vie par mètre",
