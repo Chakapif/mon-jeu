@@ -1,0 +1,136 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/canon.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/canon/canon.glb" id="2_modele"]
+
+[sub_resource type="CylinderShape3D" id="Forme"]
+height = 1.6
+radius = 1.1
+
+[sub_resource type="Curve" id="Gonfle"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gris"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.95, 0.85, 0.7, 0.9, 0.75, 0.73, 0.7, 0.7, 0.6, 0.6, 0.6, 0)
+
+[sub_resource type="StandardMaterial3D" id="MatiereFumee"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="Bouffee"]
+material = SubResource("MatiereFumee")
+radius = 0.6
+height = 1.2
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="MatiereEclat"]
+shading_mode = 0
+albedo_color = Color(1, 0.75, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="Eclat"]
+material = SubResource("MatiereEclat")
+size = Vector3(0.12, 0.12, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="MatierePoint"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.25, 1)
+
+[sub_resource type="SphereMesh" id="Point"]
+radius = 1.0
+height = 2.0
+radial_segments = 8
+rings = 4
+
+[sub_resource type="MultiMesh" id="Points"]
+transform_format = 1
+mesh = SubResource("Point")
+
+[sub_resource type="StandardMaterial3D" id="MatiereAnneau"]
+shading_mode = 0
+no_depth_test = true
+albedo_color = Color(1, 0.85, 0.25, 1)
+
+[sub_resource type="TorusMesh" id="Anneau"]
+inner_radius = 0.8
+outer_radius = 1.0
+
+[node name="Canon" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Corps" type="StaticBody3D" parent="."]
+
+[node name="Forme" type="CollisionShape3D" parent="Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("Forme")
+
+[node name="Tourelle" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61, 0)
+
+[node name="Fut" type="Node3D" parent="Tourelle"]
+
+[node name="Modele" parent="Tourelle/Fut" instance=ExtResource("2_modele")]
+transform = Transform3D(0, 0, -0.65, 0, 0.65, 0, 0.65, 0, 0, 0, 0, 0)
+
+[node name="Bouche" type="Marker3D" parent="Tourelle/Fut"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.67, 1.6)
+
+[node name="Fumee" type="CPUParticles3D" parent="Tourelle/Fut/Bouche"]
+emitting = false
+amount = 28
+lifetime = 1.8
+one_shot = true
+explosiveness = 0.92
+mesh = SubResource("Bouffee")
+emission_shape = 1
+emission_sphere_radius = 0.3
+direction = Vector3(0, 0, 1)
+spread = 28.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 2.0
+initial_velocity_max = 7.0
+damping_min = 3.0
+damping_max = 5.0
+scale_amount_min = 0.6
+scale_amount_max = 1.5
+scale_amount_curve = SubResource("Gonfle")
+color_ramp = SubResource("Gris")
+
+[node name="Eclats" type="CPUParticles3D" parent="Tourelle/Fut/Bouche"]
+emitting = false
+amount = 20
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Eclat")
+direction = Vector3(0, 0, 1)
+spread = 20.0
+initial_velocity_min = 10.0
+initial_velocity_max = 18.0
+
+[node name="Invite" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+visible = false
+pixel_size = 0.001
+billboard = 1
+no_depth_test = true
+fixed_size = true
+font_size = 32
+outline_size = 8
+
+[node name="Courbe" type="MultiMeshInstance3D" parent="."]
+visible = false
+top_level = true
+material_override = SubResource("MatierePoint")
+cast_shadow = 0
+multimesh = SubResource("Points")
+
+[node name="Arrivee" type="MeshInstance3D" parent="."]
+visible = false
+top_level = true
+material_override = SubResource("MatiereAnneau")
+cast_shadow = 0
+mesh = SubResource("Anneau")

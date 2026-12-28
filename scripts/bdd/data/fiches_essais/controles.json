@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.",
+	"trace": "contrôle : .* (repoussé|reculé|étourdi|ralenti|projeté|résiste)",
 	"reglages": [
 		{
 			"nom": "Coup puissant : repousse de (m)",

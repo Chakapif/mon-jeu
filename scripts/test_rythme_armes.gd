@@ -53,6 +53,7 @@ func _lancer() -> void:
 	current_scene = _scene
 	await _images(20)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme(Regle.TOUCHE_1, false)  # l'outil de test remplacerait le balayage
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_p = root.get_node("Joueur").personnage
@@ -235,6 +236,16 @@ func _qui_est_balaye() -> void:
 	_verifier(pertes[0] < vie, "personne ne tombe en un coup")
 	_verifier(_perdu(dos) == 0, "celui qui est derrière le héros n'a rien")
 	groupe.append(dos)
+	_liberer(groupe)
+	groupe = _groupe(3)
+	Catalogue.forcer_systeme(Regle.TOUCHE_1, true)
+	_combat._en_cours = Regle.touche_1(Catalogue.capacite_selon_arme("coup_puissant", "hache"))
+	_combat._frapper(groupe[0])
+	_combat._en_cours = {}
+	Catalogue.forcer_systeme(Regle.TOUCHE_1, false)
+	pertes = groupe.map(_perdu)
+	_verifier(pertes[0] > 0 and pertes.min() == pertes.max(),
+		"touche 1 en zone allumée : elle remplace le balayage, sans s'y ajouter %s" % [pertes])
 	_liberer(groupe)
 
 

@@ -120,8 +120,9 @@ les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
 quête de plus du même genre ne demande aucune ligne de code.
 
 `recompense` peut avoir un bloc `choix` : `phrase` (dite par le donneur),
-`rarete` et `objets` (identifiants). « Rendre la quête » montre alors ces objets,
-et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
+`rarete`, et `objets` (identifiants) ou `liste` (`"equipements"` : tout ce qui
+s'équipe). « Rendre la quête » montre alors ces objets, par emplacement
+(`choix_recompense.gd`), et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
 qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
 choix et la place dans le sac, puis donne tout d'un coup.
 
@@ -519,25 +520,57 @@ Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rar
 (niveau 25 ; absent : niveau 1). Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
-Pour donner un équipement au joueur, une seule fonction :
+Aucun objet ne dépasse le niveau maximum (`data/niveaux.json`) : `Butin.cle()`, qui
+fabrique toutes les clés, s'y arrête, et `sauvegarde.gd` y ramène les objets d'une
+ancienne partie sans en perdre un.
+
+Pour donner au joueur un équipement qu'il trouve, une seule fonction :
 
 ```gdscript
 var cle := Butin.creer_objet(joueur, "epee", "legendaire")  # joueur : l'autoload
 joueur.inventaire.ramasser(cle)  # false si le sac est plein
 ```
 
-Le niveau est celui du joueur, monté juste assez pour dépasser ce qu'il a de mieux
-au même emplacement, porté ou dans le sac. Système éteint : la clé simple, sans niveau.
+Le niveau est celui du joueur. La rareté monte juste assez pour dépasser ce qu'il a de
+mieux au même emplacement, porté, dans le sac ou au coffre personnel. Quand seul un légendaire y arriverait,
+il ne l'obtient qu'avec la chance `chance_de_monter_en_legendaire` (`butin.json`, 0,1 :
+une fois sur dix) ; sinon l'objet garde sa rareté. Système éteint : la clé simple.
+Pour un objet promis d'avance (récompense au choix), `Butin.au_niveau()` donne le même
+niveau sans toucher à la rareté.
 L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
-`id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
+`id` et sa `rarete`.
+
+Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng,
+rarete)`, qui choisit l'objet à donner. Elle garde celui qui est tiré s'il peut être
+meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour l'emplacement le plus en
+retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
+légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
+visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Tout est au maximum : l'objet
+tiré, sans changer (dernière ligne de la fonction, le seul endroit où cela se décide).
+Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
-même liste : les six armes, autant de chaque, sans la recopier.
+même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
+"equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
+Une pièce ajoutée à `objets.json` y entre toute seule : chez Gaspard, chez Maëlle et
+dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
-`toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
-nommé est allumé. C'est là qu'on retrouve une hache de bûcheron perdue.
+## Ce que vend le marchand (`marchand.json`)
+
+- `stock` : une ligne est tirée au sort selon son `poids` (`taille_stock` tirages), ou en
+  vente à chaque fois avec `"toujours": true` ; pour une `liste`, chacun de ses objets.
+- `raretes_par_reputation` : une ligne de poids par palier, du premier au dernier. Vide :
+  les chances de `raretes.json`, avec un peu plus de « peu commun » à chaque palier.
+- `prix_par_niveau` : ce que chaque niveau de l'objet ajoute au prix d'achat. Le prix de
+  revente ne suit pas le niveau.
+- Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
+- Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
+  parties déjà commencées.
+- `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
+  qu'on retrouve une hache de bûcheron perdue.
 
 ## Seize emplacements d'équipement (système `equipement_16`)
 
@@ -555,8 +588,8 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
-- Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng)` :
-  tant qu'un emplacement est vide, la protection trouvée est pour lui.
+- Tant qu'un emplacement est vide, la protection trouvée est pour lui
+  (`Butin.piece_pour`).
 - Système éteint, ce qui est porté aux emplacements en plus reste dans la sauvegarde,
   sans effet.
 
@@ -573,6 +606,34 @@ dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
 bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
+
+## Longue-vue de MJ (`longue_vue.gd`, `vol_mj.gd`, `longue_vue.json`, système `longue_vue`)
+
+Un objet de type `outil` à l'emplacement `arme`, donné une fois par partie
+(`fournis` dans `butin.json`), donc aussi à la partie neuve qui suit une mort. Il ne
+se vend pas et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
+
+`joueur.gd` retient l'arme qu'il remplace (`personnage.arme_rangee`, sauvegardée) :
+`reprendre_l_arme()` la remet en main. `personnage.arme_de_combat()` est l'arme qui
+compte pour la force du joueur ; la longue-vue n'y change rien.
+
+- `vol_mj.gd` : le vol, tant qu'elle est en main. Tout se traverse sauf le terrain
+  (calque `SOL`). Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au
+  retour au sol.
+- `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
+  héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
+- `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
+  caméra ; le jeu garde la sienne. `duree_visee` : le temps d'y aller et d'en
+  revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
+  zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
+  caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
+  `noms` associe un bout de nom de nœud au nom affiché.
+
+Le clic gauche ouvre la saisie du terminal ; Échap n'envoie rien. Pendant la visée,
+chaque message du terminal reçoit `point_vise` (x, y, z),
+`objet_vise` (nom et chemin du nœud), `position_camera` et `zoom`.
+
+Allumé sur la seule carte d'essai. Valeurs provisoires (#243).
 
 Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 (vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte

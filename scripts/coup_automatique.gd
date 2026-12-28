@@ -163,9 +163,11 @@ func _porter() -> void:
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	_cible.subir_degats(degats)
-	Projectile.journaliser(get_tree(), "auto_attaque", _cible,
-		[[_cible, degats, ecart]] + _combat.balayer(_cible, coup, degats))
+	var touches: Array = [[_cible, degats, ecart]] + _combat.balayer(_cible, coup, degats)
+	Projectile.journaliser(get_tree(), "auto_attaque", _cible, touches)
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
 		regeneration.signaler_combat()
 	frappe.emit(_cible, degats)
+	for t: Array in touches:
+		_combat.coup_porte.emit(t[0], t[1])

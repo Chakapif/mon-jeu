@@ -112,6 +112,14 @@ func _ready() -> void:
 	_ennemi.gestes.push_front(self)
 	_ennemi.mort.connect(_tout_arreter)
 	add_child(Signes.new())
+	# Le journal de partie : une ligne par contrôle, jamais une par image.
+	commence.connect(func(quoi: String, duree: float) -> void: _noter({
+		"repousser": "repoussé de %.1f m" % _metres,
+		"etourdir": "étourdi %.1f s" % duree,
+		"ralentir": "ralenti %.1f s" % duree}[quoi]))
+	choc.connect(func(contre: Node) -> void: _noter("projeté contre " + get_node("/root/Debug").id_de(contre)))
+	interrompu.connect(_noter.bind("arrêté dans son gros coup"))
+	refuse.connect(_noter.bind("résiste"))
 
 
 # --- Les contrôles -----------------------------------------------------------
@@ -235,6 +243,7 @@ func _reculer(direction: Vector3, metres: float, choc_permis: bool) -> bool:
 		return false
 	_lancer(direction, metres, choc_permis and metres >= _regles["choc"]["recul_min_m"])
 	_petit = true
+	_noter("reculé de %.1f m" % metres)
 	return true
 
 
@@ -523,8 +532,6 @@ func _tout_arreter() -> void:
 
 
 func _noter(ce_qui_se_passe: String) -> void:
-	var debug := get_node_or_null("/root/Debug")
-	var journal: Node = debug.module("log") if debug != null else null
-	if journal != null:
-		journal.info("combat", "%s (%s) %s à %s" % [_ennemi.id_pnj, _ennemi.name, ce_qui_se_passe,
-			_ennemi.global_position.snapped(Vector3.ONE * 0.1)])
+	var debug := get_node("/root/Debug")
+	debug.noter("combat", "contrôle : %s %s, en %s" % [debug.id_de(_ennemi), ce_qui_se_passe,
+		debug.lieu(_ennemi.global_position)])

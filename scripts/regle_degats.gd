@@ -21,6 +21,8 @@ extends RefCounted
 const CHEMIN := "res://scripts/bdd/data/regle_degats.json"
 const SYSTEME := "regle_degats"
 const SYSTEME_VIE := "vie_en_secondes"
+## Outil de test, et seule exception à la règle : voir touche_1().
+const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 static var _reglages := {}
@@ -35,9 +37,13 @@ static func vie_active() -> bool:
 
 
 static func reglage(nom: String) -> float:
+	return float(_nombres()[nom])
+
+
+static func _nombres() -> Dictionary:
 	if _reglages.is_empty():
 		_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
-	return float(_reglages[nom])
+	return _reglages
 
 
 # --- Le héros -----------------------------------------------------------------
@@ -59,7 +65,7 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("contact")
 	if float(attaque.get("incantation_s", 0.0)) > 0.0 and attaque.get("annulee_en_bougeant", false):
 		base *= reglage("incantation")
-	if en_zone(attaque):
+	if en_zone(attaque) and not exceptee(attaque):
 		base *= reglage("zone")
 	if attaque.get("automatique", false):
 		base *= reglage("automatique")
@@ -67,7 +73,29 @@ static func attendu(attaque: Dictionary) -> float:
 
 
 static func en_zone(attaque: Dictionary) -> bool:
-	return float(attaque.get("rayon_explosion", 0.0)) > 0.0
+	return float(attaque.get("rayon_explosion", 0.0)) > 0.0 or attaque.has(TOUCHE_1)
+
+
+## Vrai pour une attaque en zone à dégâts pleins, si « exceptions » la déclare.
+static func exceptee(attaque: Dictionary) -> bool:
+	return attaque.has(TOUCHE_1) and TOUCHE_1 in _nombres()["exceptions"]
+
+
+## Rayon de l'outil de test, en mètres ; 0 : éteint.
+static func zone_touche_1() -> float:
+	return Catalogue.reglage("attaque_1_zone_m") if Catalogue.systeme_actif(TOUCHE_1) else 0.0
+
+
+## L'attaque telle que la touche 1 la lance. Outil de test allumé, elle touche aussi
+## les ennemis autour de sa cible, sans la réduction des zones. Celle qui a déjà sa
+## propre zone garde la plus grande des deux, et ses dégâts.
+static func touche_1(attaque: Dictionary) -> Dictionary:
+	var rayon := zone_touche_1()
+	if not attaque.has("degats") or rayon <= float(attaque.get("rayon_explosion", 0.0)):
+		return attaque
+	if attaque.has("rayon_explosion"):
+		return attaque.merged({"rayon_explosion": rayon}, true)
+	return attaque.merged({TOUCHE_1: rayon})
 
 
 ## Toutes les attaques du joueur, sous la forme de capacites.json : ses capacités,
@@ -87,7 +115,7 @@ static func attaques(arme := "") -> Array:
 static func dans_la_regle(attaque: Dictionary) -> bool:
 	var voulu := attendu(attaque)
 	return absf(int(attaque["degats"]) - voulu) <= maxf(voulu * reglage("marge"), 0.5) \
-		and (not en_zone(attaque) or attaque["degats"] == attaque["degats_explosion"])
+		and (exceptee(attaque) or not en_zone(attaque) or attaque["degats"] == attaque.get("degats_explosion"))
 
 
 # --- Les ennemis --------------------------------------------------------------
