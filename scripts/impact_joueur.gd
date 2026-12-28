@@ -146,6 +146,12 @@ func _reculer(ennemi: Node3D, deplacement: Vector3) -> void:
 	geste.tween_callback(modele.remove_meta.bind("recule"))
 
 
+## Un choc du décor, que ce héros ressent. Rien si la secousse est coupée.
+func secouer(force: float) -> void:
+	if _joueur != null and _valeur("secousse", "force_m") > 0.0:
+		_secouer(force)
+
+
 func _secouer(force: float) -> void:
 	var camera := _joueur.get_viewport().get_camera_3d()
 	if camera == null:

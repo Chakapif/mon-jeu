@@ -452,8 +452,12 @@ func _repondre_a_la_ruade(rodeo: Node3D) -> float:
 	if rodeo.historique.size() != _ruades_vues:
 		_ruades_vues = rodeo.historique.size()
 		_se_trompe = hasard.randf() < rate
+	# Couché, il reste en haut, même si la ruade suivante s'annonce déjà.
+	var tient := 0.0
+	if absf(rodeo.penche) >= 0.5 and not (rodeo.ruade == "penche" and _se_trompe):
+		tient = signf(rodeo.penche) * COTE_HAUT_M
 	if rodeo.ruade == "" or rodeo.depuis() < reaction or _se_trompe:
-		return 0.0
+		return tient
 	match rodeo.ruade:
 		"penche":
 			return rodeo.cote * COTE_HAUT_M
@@ -463,7 +467,7 @@ func _repondre_a_la_ruade(rodeo: Node3D) -> float:
 		"fouette":
 			if rodeo.reste() < DASH_AVANT_S:
 				_combat.lancer("dash")
-	return 0.0
+	return tient
 
 
 # Un petit ver se dresse tout près : le bouclier s'il est prêt, et un pas de côté. Pas
