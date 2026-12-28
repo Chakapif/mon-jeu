@@ -140,6 +140,7 @@ func _lancer() -> void:
 	await _essayer_le_redemarrage()
 	await _essayer_les_fichiers_abimes()
 	await _essayer_coche_dans_le_fichier()
+	await _essayer_une_fiche()
 	await _essayer_la_porte()
 	await _essayer_les_touches()
 	await _essayer_la_place()
@@ -269,6 +270,21 @@ func _essayer_coche_dans_le_fichier() -> void:
 	_verifier(await _attendre(func() -> bool: return _rangees() == ["pieces"]), "une ligne retirée du fichier disparaît")
 
 
+# Une ligne qui ne donne que sa fiche : la trace vient d'elle.
+func _essayer_une_fiche() -> void:
+	print("\n-- La trace d'une fiche --")
+	_ecrire(Liste.FICHIER, PIECES + '{"fiche": "mille_pv"}\n{"fiche": "vagues"}\n')
+	await _attendre(func() -> bool: return _rangees().size() == 3)
+	_verifier(not _case("mille_pv").button_pressed, "pas encore cochée")
+	_essai.find_child("PanneauF1", true, false).niveaux(1)
+	await _images()
+	_verifier(_case("mille_pv").button_pressed and not _case("vagues").button_pressed,
+		"l'évènement du jeu coche la fiche, et elle seule")
+	_verifier(_notees.back().contains("coché : mille_pv, par le journal, fiche mille_pv, à "), "noté : %s" % _notees.back())
+	_ecrire(Liste.FICHIER, PIECES)
+	await _attendre(func() -> bool: return _rangees() == ["pieces"])
+
+
 func _essayer_la_porte() -> void:
 	print("\n-- Les fonctions de la porte --")
 	var liste: Node = get_first_node_in_group("liste_a_tester")
@@ -322,6 +338,12 @@ func _essayer_les_touches() -> void:
 	await _touche(KEY_ESCAPE)
 	_verifier(_panneau.est_ouvert() and menu.est_ouvert(), "Échap ouvre le menu : la liste n'est pas une fenêtre")
 	menu.fermer()
+	var zone: Control = _essai.get_node("Minimap/ZoneMinimap")
+	zone.visible = false
+	await _touche(KEY_F2)
+	_verifier(not _panneau.est_ouvert(), "la minimap cachée (combat final) la cache, et F2 n'y change rien")
+	zone.visible = true
+	_verifier(_panneau.est_ouvert(), "elle revient avec la minimap")
 
 
 # À droite, sous la minimap : elle ne recouvre rien de ce qui reste à l'écran.

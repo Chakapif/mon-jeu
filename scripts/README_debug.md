@@ -425,7 +425,8 @@ Dans `user://messages/` (rien n'est envoyé ailleurs) :
 
 ### La liste à tester
 
-Sur la carte d'essai, à droite sous la minimap (`F2` la cache ou la montre). Avec
+Sur la carte d'essai, à droite sous la minimap (`F2` la cache ou la montre ; elle se
+cache avec la minimap pendant le combat final). Avec
 `--terminal`, elle montre `messages/a_tester.jsonl`, relu chaque seconde : on peut
 ajouter, changer ou retirer une ligne pendant la partie. Une ligne par essai :
 

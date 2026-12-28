@@ -5,7 +5,8 @@ extends CanvasLayer
 ## Posé sur la carte d'essai (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
 ## ce qu'il y a à tester avec --terminal, les fiches d'essai jouables sans lui. Une
 ## ligne se coche seule quand l'essai est fait, ou d'un clic sur sa case. F2 et le
-## bouton sous la minimap la montrent ou la cachent ; vide, elle disparaît.
+## bouton sous la minimap la montrent ou la cachent ; vide, elle disparaît. Quand un
+## combat cache la minimap, la liste se cache avec elle.
 ## Même allure que le suivi des quêtes, en face (suivi_quetes.gd). Elle passe sous les
 ## fenêtres et ne prend la souris que sur ses cases et ses boutons « Y aller ».
 
@@ -34,6 +35,7 @@ var _cadre: PanelContainer
 var _titre: Label
 var _defilement: ScrollContainer
 var _contenu: VBoxContainer
+var _zone: Control  # la minimap et ce qui est écrit dessous
 var _voulue := false
 var _cochees := {}  # déjà montrées cochées
 
@@ -73,10 +75,11 @@ func _ready() -> void:
 	_bouton.focus_mode = Control.FOCUS_NONE
 	_bouton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bouton.pressed.connect(basculer)
-	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
-	(zone if zone != null else self).add_child(_bouton)
-	if zone != null:
-		zone.item_rect_changed.connect(_placer)
+	_zone = get_tree().get_first_node_in_group("zone_minimap") as Control
+	(_zone if _zone != null else self).add_child(_bouton)
+	if _zone != null:
+		_zone.item_rect_changed.connect(_placer)
+		_zone.visibility_changed.connect(_montrer)
 	get_viewport().size_changed.connect(_placer)
 	_contenu.minimum_size_changed.connect(_placer)
 
@@ -173,8 +176,8 @@ func _placer() -> void:
 	if not is_inside_tree():
 		return
 	var haut := MARGE
-	if _bouton.get_parent() != self:
-		haut = _bouton.get_parent().get_global_rect().end.y + ECART
+	if _zone != null:
+		haut = _zone.get_global_rect().end.y + ECART
 	_cadre.offset_top = haut
 	_cadre.offset_bottom = haut  # sa hauteur : celle de son contenu
 	var place := get_viewport().get_visible_rect().size.y - haut - PLACE_DU_BAS \
@@ -189,7 +192,13 @@ func est_ouvert() -> bool:
 	return _cadre.visible
 
 
+func _sans_minimap() -> bool:
+	return _zone != null and not _zone.is_visible_in_tree()
+
+
 func basculer() -> void:
+	if _sans_minimap():
+		return
 	if liste.lignes.is_empty():
 		var chat := get_tree().get_first_node_in_group("terminal")
 		if chat != null:
@@ -201,7 +210,7 @@ func basculer() -> void:
 
 
 func _montrer() -> void:
-	_cadre.visible = _voulue and not liste.lignes.is_empty()
+	_cadre.visible = _voulue and not liste.lignes.is_empty() and not _sans_minimap()
 	_placer()
 	# Le catalogue des fiches se ferme avec Échap ; la liste à tester reste en jeu.
 	if _cadre.visible and not ListeATester.par_le_fichier:
