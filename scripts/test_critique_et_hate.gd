@@ -29,6 +29,9 @@ class JournalEssai extends Node:
 	func info(categorie: String, message: String) -> void:
 		lignes.append("[%s] %s" % [categorie, message])
 
+	func temps() -> float:
+		return 0.0
+
 
 func _initialize() -> void:
 	_lancer.call_deferred()
@@ -123,7 +126,9 @@ func _tester_les_tirages() -> void:
 # Le vrai module, sans fichier : il garde ses lignes.
 func _tester_le_journal_de_combat() -> void:
 	var module: Node = load("res://scripts/debug_combat.gd").new()
+	var horloge := JournalEssai.new()
 	root.add_child(module)
+	module._journal = horloge
 	module._suivre_le_joueur()
 	module._brancher(_cible, _cible.personnage)
 	_recus.clear()
@@ -137,6 +142,7 @@ func _tester_le_journal_de_combat() -> void:
 	_verifier(critiques.all(func(l: Dictionary) -> bool: return " 200 critique, pris 200, vie " in module._en_clair(l)),
 		"en clair : « %s »" % (module._en_clair(critiques[0]) if not critiques.is_empty() else ""))
 	module.free()
+	horloge.free()
 
 
 func _tester_les_durees() -> void:
