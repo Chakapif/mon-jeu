@@ -1,7 +1,6 @@
 shader_type spatial;
 // Un corps d'énergie pure : le bord brille, des filets de foudre courent dessus.
-// Une seule couleur pour une moitié ou un gardien ; entier, l'Élémentaire porte les
-// deux charges : la seconde a ses propres filets, qui descendent.
+// L'Élémentaire porte les deux charges : la seconde a ses propres filets, qui descendent.
 render_mode unshaded, cull_back, shadows_disabled;
 
 uniform vec3 teinte : source_color = vec3(0.8, 0.9, 1.0);
