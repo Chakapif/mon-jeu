@@ -1,27 +1,14 @@
 {
-	"_note": "armes : seulement pour le corps des boss, l'épée et la hache comme avant. categories : une potion pour 15 squelettes (7 / 105), le reste dans les mêmes proportions qu'avant (30, 20 et 25).",
+	"_note": "armes : seulement pour le corps des boss, l'épée et la hache comme avant. categories : une potion pour 15 squelettes (7 / 105). armures : tout l'équipement d'un squelette, armes comprises, en trois parts égales. Dix pour chaque classe, chevalier, elfe puis magicien : 4 l'arme, 4 la coiffe, 2 la main gauche. En changeant un poids, garder dix par classe.",
 	"fournis": {"bois": ["hache_bucheron"]},
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.8,
 	"attente_potion_s": 0,
 	"tout_au_maximum": [],
 	"categories": [
-		{
-			"categorie": "sienne",
-			"poids": 39
-		},
-		{
-			"categorie": "armure",
-			"poids": 26
-		},
-		{
-			"categorie": "potion",
-			"poids": 7
-		},
-		{
-			"categorie": "pieces",
-			"poids": 33
-		}
+		{"categorie": "armure", "poids": 65},
+		{"categorie": "potion", "poids": 7},
+		{"categorie": "pieces", "poids": 33}
 	],
 	"armes": [
 		{
@@ -34,25 +21,17 @@
 		}
 	],
 	"armures": [
-		{
-			"objet": "casque",
-			"poids": 3
-		},
-		{
-			"objet": "chapeau_magicien",
-			"poids": 1.5
-		},
-		{
-			"objet": "couronne_elfe",
-			"poids": 1.5
-		},
-		{
-			"objet": "livre_magicien",
-			"poids": 1
-		},
-		{
-			"objet": "anneau_elfique",
-			"poids": 1
-		}
+		{"objet": "epee", "poids": 2},
+		{"objet": "hache", "poids": 2},
+		{"objet": "casque", "poids": 4},
+		{"objet": "ecu", "poids": 1},
+		{"objet": "bouclier_rond", "poids": 1},
+		{"objet": "arc", "poids": 2},
+		{"objet": "arbalete", "poids": 2},
+		{"objet": "couronne_elfe", "poids": 4},
+		{"objet": "anneau_elfique", "poids": 2},
+		{"objet": "baton", "poids": 4},
+		{"objet": "chapeau_magicien", "poids": 4},
+		{"objet": "livre_magicien", "poids": 2}
 	]
 }

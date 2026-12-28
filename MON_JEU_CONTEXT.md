@@ -169,6 +169,7 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus quatre système
 - `styles`, `ameliorations`, `blancs_en_or`, `assauts` et `touche_5_etourdi` n'existent que sur Jeanzantest (`systemes_reserves.json`) : ailleurs, ni F1 ni `/systeme` ne les montrent.
 - `apparence_heros.gd` : le héros prend l'allure de sa tenue ; le squelette et les animations restent ceux de `Knight.glb`.
 - Seul l'arc tire sans appuyer (`armes_automatiques`). La vie du dragon ne suit plus l'arme : bien s'équiper raccourcit le combat.
+- Butin des squelettes en trois parts égales, chevalier, elfe et magicien, quel que soit le squelette (`armures` de `jeanzantest/butin.json`, `test_butin_trois_parts.gd`). Avant, il laissait surtout son épée ou sa hache. Les tenues et les coffres aussi : une tenue trouvée peut être celle qu'on porte, et en vague elle suit `part_de_recompense`. La première, au niveau 4, reste sûre et d'un autre style ; Luthien et Gaspard n'ont pas changé.
 - Potions : un squelette sur quinze (`categories` de `jeanzantest/butin.json`) ; les coffres, 30 %.
 - Info-bulle d'un sort : une phrase (`explication` dans `capacites.json`), les dégâts, le coût et la recharge du moment. Fond presque opaque pour toutes celles du jeu (`theme_des_infobulles()`, `grille_sac.gd`). Seulement avec les styles.
 - La jauge du coup ultime se cache quand un panneau du groupe `panneaux` est ouvert (journal, sac, profil, boutique, coffre).

@@ -1016,7 +1016,7 @@ func _prevoir_retour() -> void:
 func _laisser_butin() -> void:
 	var joueur := get_node_or_null("/root/Joueur")
 	if joueur != null and not _tenue_deja_par_terre():
-		butin = Tenues.d_un_ennemi(joueur, tirage, experience_donnee)
+		butin = Tenues.d_un_ennemi(joueur, tirage, experience_donnee, part_de_recompense)
 	if butin.is_empty() and (part_de_recompense >= 1.0 or tirage.randf() < part_de_recompense):
 		butin = Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate())  # tirer() remplit ce qu'il reçoit
 	if butin.is_empty():
