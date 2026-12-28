@@ -119,6 +119,7 @@ func _tester_depart(carte: String) -> void:
 		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
 		"[butin] reçu : arc (Arc) ×1, donné au départ",
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
+		"[butin] reçu : longue_vue (Longue-vue) ×1, donné au départ",
 	]), "partie neuve, ce qui est donné au départ : %s" % [vues])
 
 
@@ -185,7 +186,6 @@ func _tester_suivi() -> void:
 	combat._frapper(ennemi)
 	combat._en_cours = {}
 	ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
-	var epee := Butin.creer_objet(_joueur, "epee", "rare")
 	current_scene.get_node("ButinJoueur").fouiller(ennemi)
 	var id: String = _debug.id_de(ennemi)
 	var ici: String = _debug.lieu(ennemi.global_position)
@@ -199,7 +199,7 @@ func _tester_suivi() -> void:
 			% [id, ennemi.pv_max, ici], "[ennemi] entraide : %s en %s appelle, viennent %s" % [id, ici, _debug.id_de(autre)],
 		"[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
 		"[ennemi] mort : %s en %s, par coup_rapide" % [id, ici], "[combat] sort coup_rapide : cible %s" % id,
-		"[butin] ramassé : %s (Épée) ×1, sur %s en %s" % [epee, id, ici]]
+		"[butin] ramassé : "]
 	if Catalogue.reglage("alerte_rayon_m") <= 0.0:
 		attendus.remove_at(1)
 	_verifier(lignes.size() == attendus.size() and lignes.all(func(l: String) -> bool: return id in l),
@@ -207,7 +207,10 @@ func _tester_suivi() -> void:
 	for i in attendus.size():
 		_verifier(i < lignes.size() and lignes[i].begins_with(attendus[i]), attendus[i])
 	print("        ", "\n        ".join(lignes))
-	_sac.retirer(epee)
+	# L'épée tirée, ou une pièce plus utile à sa place (Butin.piece_pour).
+	var recu: String = lignes.back().trim_prefix("[butin] ramassé : ").get_slice(" ", 0)
+	_verifier(_sac.retirer(recu) and lignes.back().ends_with(" ×1, sur %s en %s" % [id, ici]),
+		"%s ramassé sur lui" % recu)
 
 	_nouvelles()
 	autre.retenir_mort = true

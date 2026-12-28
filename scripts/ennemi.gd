@@ -55,6 +55,7 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
@@ -113,6 +114,8 @@ static var tirage := RandomNumberGenerator.new()
 ## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
 var hauteur_abandon := 0.0
 var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
+var ecart_heros := 0.0          # plus près du héros, il fait un pas en arrière (m)
+var _traverse := false          # le héros est dans son corps
 
 ## La vitesse voulue à cette image, avant les chocs ; nulle s'il s'arrête exprès.
 ## Lue par debug_deplacements.gd.
@@ -152,7 +155,10 @@ func _ready() -> void:
 	super()
 	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
 	degagement_escalier = Catalogue.reglage("degagement_escalier")
-	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
+	if PassageLibre.ouvert():
+		ecart_heros = Catalogue.reglage("ecart_heros_m")
+	# Entre ennemis, pas de collision (voir _s_ecarter) ; les murs, si ; le joueur,
+	# selon la carte (passage_libre.gd).
 	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
 		if autre != self and autre is PhysicsBody3D:
 			add_collision_exception_with(autre)
@@ -376,6 +382,8 @@ func _physics_process(delta: float) -> void:
 
 	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
 		_s_ecarter(_joueur.global_position - global_position)
+	if ecart_heros > 0.0 and _joueur != null:
+		_traverse = PassageLibre.traverse(self, _joueur, _traverse)
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR:
 		vitesse_voulue = velocity
 	move_and_slide()
@@ -437,6 +445,21 @@ func _s_ecarter(vers_joueur: Vector3) -> void:
 	var glisse := travers * clampf(poussee.dot(travers), -1.0, 1.0) * vitesse * 0.4
 	velocity.x += glisse.x
 	velocity.z += glisse.z
+	_reculer_du_heros(vers_joueur)
+
+
+## Le héros entre dans les corps : l'ennemi se remet devant lui, sans le pousser,
+## pour qu'on voie toujours ses gestes.
+func _reculer_du_heros(vers_joueur: Vector3) -> void:
+	var a_plat := Vector3(vers_joueur.x, 0.0, vers_joueur.z)
+	var distance := a_plat.length()
+	if distance >= ecart_heros or absf(vers_joueur.y) > 2.0:
+		return
+	# Exactement au même endroit : il recule droit derrière lui.
+	var recul := -a_plat / distance if distance > 0.05 \
+		else -modele_racine.global_basis.z.normalized()
+	velocity.x += recul.x * vitesse * 0.4
+	velocity.z += recul.z * vitesse * 0.4
 
 
 func _rentrer(delta: float, du_poste: float) -> void:
@@ -761,7 +784,7 @@ func _laisser_butin() -> void:
 
 # Le signe au-dessus d'un corps qui porte quelque chose (boss.gd choisit sa hauteur).
 func _marquer_butin(hauteur: float) -> void:
-	SigneButin.poser(self, butin["rarete"], "F : fouiller", hauteur)
+	SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("fouiller"), hauteur)
 
 
 ## Le signe grossit et dit quoi faire quand le joueur est à portée.
