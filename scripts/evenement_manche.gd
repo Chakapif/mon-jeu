@@ -1267,8 +1267,9 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var barre = corps.get("_barre")
 	if barre != null:
 		barre.definir(corps.personnage.obtenir_nom(), pv)
-	_noter("vie de %s : %d, réglée pour un équipement %s" % [
-		get_node("/root/Debug").id_de(corps), pv, corps.rarete_de_reference()])
+	var rarete: String = corps.rarete_de_reference()
+	_noter("vie de %s : %d%s" % [get_node("/root/Debug").id_de(corps), pv,
+		"" if rarete == "" else ", réglée pour un équipement " + rarete])
 
 
 ## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.

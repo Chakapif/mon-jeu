@@ -7,11 +7,14 @@ extends SceneTree
 ## en équipement complet peu commun, un boss pour un rare, le Sorcier pour un
 ## épique (data/regle_degats.json, « equipement_de_reference »). Affiche le tableau
 ## des durées de combat, par niveau et par qualité.
+## Ce système est réservé à la carte d'essai : la carte de jeu et une carte qui
+## reprend les réglages d'essai (Jeanzantest) gardent leurs vies et leurs coups.
 
 const Regle := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const Butin := preload("res://scripts/butin.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const NIVEAUX := [10, 30, 60]
 const RARETES := ["commun", "peu_commun", "rare", "epique", "legendaire"]
 
@@ -39,9 +42,8 @@ func _images(nombre: int) -> void:
 
 
 func _lancer() -> void:
-	Catalogue.choisir_reglages("")
-	_verifier(Regle.avant_armure(0.02, "rare") == 0.02, "carte de jeu : les coups des monstres ne changent pas")
 	Catalogue.choisir_reglages("essai")
+	_verifier(Regle.reference_active(), "carte d'essai : les ennemis sont réglés pour un équipement donné")
 	_table()
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(_scene)
@@ -58,6 +60,8 @@ func _lancer() -> void:
 		_perso.perdre_les_niveaux()
 		_perso.gagner_niveaux(niveau - 1)
 		await _un_niveau(niveau)
+	await _ailleurs()
+	await _essai_sans_reference()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -115,6 +119,7 @@ func _un_niveau(niveau: int) -> void:
 		durees.append(ligne)
 		if rarete == "peu_commun":
 			_part_retiree("squelette guerrier", _un_coup(guerrier), Regle.part_reguliere(guerrier.cadence_attaque))
+			_part_retiree("gros coup annoncé du porteur de hache", _un_gros_coup(hache), hache.donnees["geste_annonce"]["degats_part"])
 		if rarete == "rare":
 			_part_retiree("griffe de Cethiel", _une_griffe(), AutoAttaque.part())
 			_verifier(absf(ligne["cethiel"] - 120.0) <= 1.0 and absf(ligne["vert"] - 30.0) <= 0.5,
@@ -208,6 +213,16 @@ func _un_coup(ennemi: CharacterBody3D) -> float:
 	return float(_perso.obtenir_pv_max() - _perso.obtenir_pv())
 
 
+func _un_gros_coup(ennemi: CharacterBody3D) -> float:
+	_perso.restaurer_tout()
+	var geste := ennemi.get_node("CoupAnnonce")
+	geste._annoncer()
+	geste.centre = _joueur.global_position
+	geste.annonce = 0.0
+	geste._abattre()
+	return float(_perso.obtenir_pv_max() - _perso.obtenir_pv())
+
+
 func _une_griffe() -> float:
 	_perso.restaurer_tout()
 	AutoAttaque.frapper(_joueur, Regle.rarete_de_reference("dragon_boss", "dragon"))
@@ -223,3 +238,96 @@ func _part_retiree(nom: String, perdus: float, voulue: float) -> void:
 # Un héros immobile et quatre guerriers : un vrai coup, répété à leur cadence.
 func _survie(guerrier: CharacterBody3D) -> float:
 	return _perso.obtenir_pv_max() / (4.0 * _un_coup(guerrier) / guerrier.cadence_attaque)
+
+
+# --- Les autres cartes ----------------------------------------------------------
+
+func _ailleurs() -> void:
+	print("\n-- Une carte qui reprend les réglages de la carte d'essai : rien ne change --")
+	CarteHeritiere.ouvrir()
+	_verifier(Regle.active() and Regle.vie_active() and not Regle.reference_active()
+		and Regle.rarete_de_reference("dragon_boss", "dragon") == "", "elle a la règle des dégâts, pas l'équipement de référence")
+	for niveau: int in NIVEAUX:
+		_perso.perdre_les_niveaux()
+		_perso.gagner_niveaux(niveau - 1)
+		await _comme_avant(niveau)
+	await _vague_comme_avant()
+	_tout_equiper("", 60)
+	var hache := await _squelette("squelette_hache")
+	_verifier(not hache.has_node("CoupAnnonce"), "pas de gros coup annoncé : il est réservé à la carte d'essai")
+	hache.free()
+	_verifier([0.02, 0.24, 0.43, 0.95, 1.5].all(func(part: float) -> bool: return Regle.avant_armure(part, "") == part),
+		"un coup de boss, de gardien ou de dragon garde sa part écrite")
+	await _images(3)
+	print("\n-- La carte de jeu : rien ne change --")
+	Catalogue.choisir_reglages("")
+	_verifier(not Regle.reference_active() and Regle.avant_armure(0.02, "rare") == 0.02, "ni règle, ni équipement de référence")
+	for id in ["squelette_guerrier", "squelette_hache"]:
+		var ennemi := await _squelette(id)
+		var fiche := Catalogue.obtenir_pnj(id)
+		_verifier(ennemi.pv_max == int(fiche["points_de_vie"]) and ennemi._degats_du_coup() == int(fiche["degats"]),
+			"%s : %d PV, un coup de %d, comme sa fiche" % [fiche["nom"], ennemi.pv_max, ennemi._degats_du_coup()])
+		ennemi.free()
+	CarteHeritiere.fermer()
+
+
+# Les formules d'avant l'équipement de référence, écrites ici une seconde fois : la
+# vie d'un squelette suit le niveau du héros, celle d'un boss aussi son arme, et
+# aucun coup ne compte l'armure.
+func _comme_avant(niveau: int) -> void:
+	var cethiels := []
+	for rarete: String in ["", "legendaire"]:
+		_tout_equiper(rarete, niveau)
+		await _images(3)
+		var porte := "sans équipement" if rarete == "" else "en légendaire"
+		var guerrier := await _squelette("squelette_guerrier")
+		var vie := roundi(float(guerrier.donnees["tient_s"]) * 80.0 * _perso.facteur_de_degats())
+		var coup: int = _perso.degats_subis(guerrier.degats)
+		_verifier(guerrier.pv_max == vie and guerrier._degats_du_coup() == coup,
+			"niveau %d, %s : guerrier %d PV (avant : %d), un coup de %d (avant : %d)" % [
+				niveau, porte, guerrier.pv_max, vie, guerrier._degats_du_coup(), coup])
+		guerrier.free()
+		_perso.restaurer_tout()
+		var griffe := AutoAttaque.frapper(_joueur, Regle.rarete_de_reference("dragon_boss", "dragon"))
+		var griffe_avant := roundi(_perso.pv_max_sans_equipement() * AutoAttaque.part())
+		_perso.restaurer_tout()
+		var cethiel := VieSelonNiveau.vie_pour(_joueur, VieSelonNiveau.reglage("cethiel_duree_s"), "")
+		var cethiel_avant := _contre_un_boss() * VieSelonNiveau.reglage("cethiel_duree_s")
+		var vert := VieSelonNiveau.vie_dragon(_joueur, "")
+		var vert_avant := 3.0 * _en_vol() * VieSelonNiveau.reglage("dragon_vol_s")
+		_verifier(griffe == griffe_avant and absf(cethiel - cethiel_avant) <= 1.0 and absf(vert - vert_avant) <= 1.0,
+			"niveau %d, %s : Cethiel %d PV (avant : %.0f), sa griffe %d (avant : %d), dragon vert %d PV (avant : %.0f)" % [
+				niveau, porte, cethiel, cethiel_avant, griffe, griffe_avant, vert, vert_avant])
+		cethiels.append(cethiel)
+	_verifier(cethiels[1] > cethiels[0], "niveau %d : la vie de Cethiel suit encore l'arme portée (%d, puis %d)" % [
+		niveau, cethiels[0], cethiels[1]])
+
+
+# Sur la carte d'essai, l'équipement de référence éteint : le gros coup annoncé (système
+# « controles ») retire la part écrite, sans la force en plus d'une vague.
+func _essai_sans_reference() -> void:
+	print("\n-- La carte d'essai, l'équipement de référence éteint --")
+	Catalogue.forcer_systeme(Regle.SYSTEME_REFERENCE, false)
+	var hache := await _squelette("squelette_hache")
+	hache.force = 1.4
+	var perdus := _un_gros_coup(hache)
+	var voulu := roundi(_perso.pv_max_sans_equipement() * float(hache.donnees["geste_annonce"]["degats_part"]))
+	_verifier(perdus == float(voulu), "le gros coup d'une vague retire %d (avant : %d)" % [perdus, voulu])
+	hache.free()
+	Catalogue.forcer_systeme(Regle.SYSTEME_REFERENCE, true)
+
+
+# Dans une vague, chaque squelette frappe à pleine force, comme avant.
+func _vague_comme_avant() -> void:
+	var vagues := get_first_node_in_group("vagues")
+	vagues.lancer(1)
+	for i in 600:
+		await physics_frame
+		if not vagues.ennemis_vivants().is_empty():
+			break
+	var vivants: Array = vagues.ennemis_vivants()
+	_verifier(not vivants.is_empty() and vivants.all(func(e) -> bool: return e.part_du_coup == 1.0),
+		"vague : %d squelette(s), à pleine force (sur la carte d'essai : %.0f %%)" % [
+			vivants.size(), float(Catalogue.reglages_vagues()["part_du_coup"]) * 100.0])
+	vagues.arreter()
+	await _images(10)
