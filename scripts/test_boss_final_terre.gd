@@ -774,11 +774,14 @@ func _compter_les_anneaux(dos: Node3D, prets: Array) -> void:
 # De plus en plus vite, jamais deux fois la même, et toujours un dash prêt.
 func _lire_le_rythme(dos: Node3D, tombees: Array) -> void:
 	var noms := tombees.map(func(t: Array) -> String: return t[0])
-	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= 8, "%d ruades : %s" % [noms.size(), noms])
+	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= 16, "%d ruades : %s" % [noms.size(), noms])
 	_verifier(range(1, noms.size()).all(func(i: int) -> bool: return noms[i] != noms[i - 1]), "jamais deux fois la même de suite")
 	var prevenu := tombees.map(func(t: Array) -> float: return t[1] - t[2])
-	_verifier(prevenu[0] > 1.25 and prevenu.back() < 1.15 and prevenu.min() >= 0.95,
-		"annoncées %.1f s avant au début, %.1f s à la fin" % [prevenu[0], prevenu.back()])
+	_verifier(prevenu[0] > 1.25 and prevenu.min() >= 0.75 and prevenu.min() < 0.9,
+		"toujours annoncées : %.2f s avant au début, %.2f s au plus court" % [prevenu[0], prevenu.min()])
+	# Dans une série, la suivante s'annonce avant qu'il se soit remis de la précédente.
+	var foulees := range(1, tombees.size()).filter(func(i: int) -> bool: return tombees[i][2] - tombees[i - 1][1] < 0.35).size()
+	_verifier(foulees >= 6, "%d ruades dans la foulée de la précédente" % foulees)
 	var fouets := tombees.filter(func(t: Array) -> bool: return t[0] == "fouette").map(func(t: Array) -> float: return t[1])
 	var recharge: float = Catalogue.capacite_selon_arme("dash", "epee")["delai_recharge"]
 	var serre := INF
@@ -952,6 +955,24 @@ func _tester_les_petits_vers() -> void:
 				_combat.lancer("dash"))
 		_verifier(_coups.is_empty() and _punitions.is_empty() and ver.pose == ver.Pose.DRESSE,
 			"%s : dressé contre lui, il attend (%s, %s)" % [ruade, _coups, _punitions])
+	# Mordu pendant une annonce : réveillé à temps pour dasher.
+	dos = await _avec_des_petits_vers()
+	for petit in dos.petits_vers.vivants():
+		petit.recharge = 60.0
+		petit.accroche = true
+	_combat._recharges.clear()
+	dos.rodeo._annoncer("fouette")
+	ver = dos.petits_vers.vivants()[0]
+	await _attendre(func() -> bool: return dos.rodeo.reste() < 0.62, 4.0)
+	ver.distance = dos.distance_de(_joueur.global_position) + 0.8
+	ver.ecart = dos.ecart_de(_joueur.global_position)
+	ver.passer(ver.Pose.DRESSE)
+	ver.depuis = float(dos.reglages["petits_vers"]["dresse_s"])
+	await _attendre(func() -> bool: return dos.rodeo.etape == dos.rodeo.Etape.COUP, 1.5, func() -> void:
+		_pilote.passer(IMAGE)
+		if dos.rodeo.reste() < _pilote.DASH_AVANT_S:
+			_combat.lancer("dash"))
+	_verifier(_coups.size() == 1 and _punitions.is_empty(), "mordu juste avant un coup de queue : réveillé à temps, il dashe (%s, %s)" % [_coups, _punitions])
 	# Une ruade emporte ceux qui ne s'accrochent pas, là où l'on tient bon.
 	for ruade: String in ["penche", "cabre", "fouette"]:
 		for tient: bool in [false, true]:

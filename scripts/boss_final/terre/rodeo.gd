@@ -6,9 +6,10 @@ extends Node3D
 ##   penche    il s'incline doucement, puis se couche d'un coup : être du côté haut
 ##   cabre     une bosse descend le dos depuis la tête : sauter quand elle passe
 ##   fouette   sa queue se dresse à côté de nous, rougit et cingle : dasher
-## Plus on approche de la tête, moins il prévient et plus il enchaîne. Brûler ses
-## racines le calme un instant. Le mauvais geste : « ejecte », et phase_dos.gd
-## s'occupe de la suite. Réglages : terre.json, « dos », « rodeo ».
+## D'abord une de chaque, puis par séries de deux ou trois : la suivante s'annonce avant
+## qu'il se soit remis de la précédente. Plus on approche de la tête, moins il prévient et
+## plus il enchaîne. Brûler ses racines le calme un instant. Le mauvais geste : « ejecte »,
+## et phase_dos.gd s'occupe de la suite. Réglages : terre.json, « dos », « rodeo ».
 
 signal annoncee(ruade: String)
 signal tombee(ruade: String)
@@ -41,6 +42,14 @@ var _repit := 0.0
 var _calme := 0.0      # répit gagné en brûlant des racines
 var _crete := 0.0      # où est la bosse, en mètres depuis la queue
 var _bosse := 0.0      # sa hauteur
+var _allure_crete := 0.0
+var _suite: Array = []       # celles qui viennent dans la foulée
+# Ce que son corps finit pendant que la ruade suivante s'annonce déjà.
+var _couche := 0.0           # secondes qu'il reste couché
+var _cote_couche := 1.0
+var _retire := INF           # secondes depuis que la queue s'est abattue
+var _cote_queue := 1.0
+var _depuis_la_queue := INF  # le dash doit être revenu
 var _passes: Array = []  # ceux que la bosse a déjà franchis
 var _queue: Node3D
 var _rouge: StandardMaterial3D
@@ -64,7 +73,12 @@ func preparer(dos: Node3D) -> void:
 
 func arreter() -> void:
 	historique.clear()
+	_suite.clear()
 	penche = 0.0
+	_couche = 0.0
+	_retire = INF
+	_depuis_la_queue = INF
+	_queue.visible = false
 	_calme = 0.0
 	_souffler(float(_reglages["repit_s"][0]))
 	_bosse = 0.0
@@ -73,15 +87,20 @@ func arreter() -> void:
 ## [param actif] : quelqu'un court là où il rue, et personne ne paie. Sinon il se
 ## calme, et laisse ensuite le temps de se reprendre.
 func avancer(delta: float, actif: bool) -> void:
+	_depuis_la_queue += delta
 	if not actif:
+		_couche = 0.0
+		if ruade == "fouette" and etape == Etape.ANNONCE:
+			_queue.visible = false
 		if ruade != "" or _repit < float(_reglages["apres_chute_s"]):
+			_suite.clear()
 			_souffler(float(_reglages["apres_chute_s"]))
-		_se_redresser(delta)
+		_finir_le_mouvement(delta)
 		return
 	_temps += delta
+	_finir_le_mouvement(delta)
 	match etape:
 		Etape.ATTEND:
-			_se_redresser(delta)
 			if _temps >= _repit:
 				_annoncer(_choisir())
 		Etape.ANNONCE:
@@ -90,12 +109,36 @@ func avancer(delta: float, actif: bool) -> void:
 				etape = Etape.COUP
 				_temps = 0.0
 				tombee.emit(ruade)
-				if ruade == "fouette":
-					_cingler()
+				match ruade:
+					"penche":
+						_couche = float(_reglages["penche"]["tombe_s"]) + float(_reglages["penche"]["tient_s"])
+						_cote_couche = cote
+					"fouette":
+						_retire = 0.0
+						_cote_queue = cote
+						_depuis_la_queue = 0.0
+						_cingler()
 		Etape.COUP:
-			if call("_coup_" + ruade, delta):
+			if _temps < _duree_du_coup():
+				return
+			if not _suite.is_empty():
+				_annoncer(_suite.pop_front())
+			else:
 				_souffler(_selon("repit_s") + _calme)
 				_calme = 0.0
+
+
+# Dans une série, la suivante s'annonce presque aussitôt. Sinon, il va au bout du geste.
+func _duree_du_coup() -> float:
+	var fiche: Dictionary = _reglages[ruade]
+	if not _suite.is_empty():
+		return float(_reglages["foulee_s"]) + (float(fiche["tombe_s"]) if ruade == "penche" else 0.0)
+	match ruade:
+		"penche":
+			return float(fiche["tombe_s"]) + float(fiche["tient_s"]) + float(fiche["revient_s"])
+		"cabre":
+			return float(fiche["retombe_s"])
+	return float(fiche["retire_s"])
 
 
 ## Ses racines brûlent : il souffle avant la prochaine ruade.
@@ -108,19 +151,40 @@ func reste() -> float:
 	return _duree - _temps if etape == Etape.ANNONCE else INF
 
 
-## Vrai pendant la demi-seconde où il faut sauter ou dasher, et quand il se couche alors que
-## [param joueur] n'est pas encore du côté haut : une morsure l'étourdirait, et l'éjection
-## suivrait sans qu'il puisse rien faire. Une faute, une seule punition.
+## Vrai pendant la demi-seconde où il faut sauter ou dasher, entre deux ruades d'une série,
+## et quand il se couche alors que [param joueur] n'est pas encore du côté haut : une morsure
+## l'étourdirait, et l'éjection suivrait sans qu'il puisse rien faire. Une faute, une seule
+## punition.
 func demande_un_geste(joueur: Node3D) -> bool:
-	if ruade == "penche":
-		return (reste() < float(_reglages["geste_penche_s"]) or etape == Etape.COUP) \
-			and _dos.ecart_de(joueur.global_position) * cote < float(_reglages["penche"]["a_l_abri_m"])
-	return ruade != "" and (reste() < float(_reglages["geste_s"]) or etape == Etape.COUP and _temps < 0.1)
+	var se_couche := ruade == "penche" and etape == Etape.ANNONCE
+	if _couche > 0.0 or se_couche and reste() < float(_reglages["geste_penche_s"]):
+		var haut := cote if se_couche else _cote_couche
+		if _dos.ecart_de(joueur.global_position) * haut < float(_reglages["penche"]["a_l_abri_m"]):
+			return true
+	if etape == Etape.COUP:
+		return not _suite.is_empty() or _temps < 0.1
+	return ruade != "" and not se_couche and reste() < float(_reglages["geste_s"])
+
+
+## Secondes avant le prochain geste à faire (INF : il a tout son temps). Une morsure
+## n'étourdit jamais jusque-là.
+func avant_le_geste() -> float:
+	match etape:
+		Etape.ANNONCE:
+			return reste()
+		Etape.ATTEND:
+			return _repit - _temps + _selon("annonce_s")
+	return INF
 
 
 ## Vrai si la bosse a déjà atteint cet endroit, à [param distance] mètres de la queue.
 func passee(distance: float) -> bool:
-	return ruade == "cabre" and distance >= _crete
+	return _bosse > 0.0 and distance >= _crete
+
+
+## Où est la bosse, en mètres depuis la queue. INF : il n'y en a pas.
+func crete() -> float:
+	return _crete if _bosse > 0.0 else INF
 
 
 ## Secondes depuis qu'elle s'annonce.
@@ -160,10 +224,14 @@ func agitation() -> float:
 
 # Un réglage qui va de sa première valeur, à la queue, à la seconde, à la tête.
 func _selon(nom: String) -> float:
+	return lerpf(float(_reglages[nom][0]), float(_reglages[nom][1]), _avancement())
+
+
+# De 0, là où il commence à ruer, à 1, là où il s'arrête.
+func _avancement() -> float:
 	var bornes: Array = _reglages["anneaux"]
-	var part: float = clampf((_dos.premier_heros() / float(_dos.reglages["anneau_longueur"]) - float(bornes[0])) \
+	return clampf((_dos.premier_heros() / float(_dos.reglages["anneau_longueur"]) - float(bornes[0])) \
 		/ (float(bornes[1]) - float(bornes[0])), 0.0, 1.0)
-	return lerpf(float(_reglages[nom][0]), float(_reglages[nom][1]), part)
 
 
 func _souffler(duree: float) -> void:
@@ -171,15 +239,19 @@ func _souffler(duree: float) -> void:
 	ruade = ""
 	_temps = 0.0
 	_repit = duree
-	_queue.visible = false
 
 
-# D'abord une de chaque, dans l'ordre ; puis au hasard, jamais deux fois la même.
+# D'abord une de chaque, dans l'ordre ; puis une série au hasard, jamais deux fois la même
+# ruade de suite. Les séries de trois viennent dans la seconde moitié du dos.
 func _choisir() -> String:
 	if historique.size() < RUADES.size():
 		return RUADES[historique.size()]
-	var autres := RUADES.filter(func(r: String) -> bool: return r != historique.back())
-	return autres[tirage.randi_range(0, autres.size() - 1)]
+	var series: Array = _reglages["series"].duplicate()
+	if _avancement() >= float(_reglages["longues_des"]):
+		series.append_array(_reglages["series_longues"])
+	series = series.filter(func(s: Array) -> bool: return s[0] != historique.back())
+	_suite = series[tirage.randi_range(0, series.size() - 1)].duplicate()
+	return _suite.pop_front()
 
 
 func _annoncer(laquelle: String) -> void:
@@ -187,32 +259,44 @@ func _annoncer(laquelle: String) -> void:
 	historique.append(laquelle)
 	etape = Etape.ANNONCE
 	_temps = 0.0
-	_duree = _selon("annonce_s")
+	_duree = _selon("annonce_s") * float(_reglages[laquelle].get("annonce_fois", 1.0))
 	cote = -1.0 if tirage.randf() < 0.5 else 1.0
-	_passes.clear()
-	_bosse = 0.0
+	if laquelle == "fouette":
+		_duree = maxf(_duree, float(_reglages["fouette"]["entre_deux_s"]) - _depuis_la_queue)
+	elif laquelle == "cabre":
+		_passes.clear()
+		_bosse = 0.0
+		_allure_crete = float(_reglages["cabre"]["depart_m"]) / _duree
 	annoncee.emit(laquelle)
 
 
-func _se_redresser(delta: float) -> void:
-	penche = move_toward(penche, 0.0, delta / float(_reglages["penche"]["revient_s"]))
-	_bosse = move_toward(_bosse, 0.0, delta * 4.0)
+# Couché, il tient puis se redresse ; la bosse file vers la queue ; la queue se retire. Tout
+# ça continue pendant que la ruade suivante s'annonce.
+func _finir_le_mouvement(delta: float) -> void:
+	var annonce := ruade if etape == Etape.ANNONCE else ""
+	var fiche: Dictionary = _reglages["penche"]
+	if _couche > 0.0:
+		_couche -= delta
+		penche = move_toward(penche, _cote_couche, delta * (1.0 - float(fiche["annonce_part"])) / float(fiche["tombe_s"]))
+	elif annonce != "penche":
+		penche = move_toward(penche, 0.0, delta / float(fiche["revient_s"]))
+	if _bosse > 0.0 and annonce != "cabre":
+		_crete -= delta * _allure_crete
+		_faire_passer_la_bosse()
+		_bosse = move_toward(_bosse, 0.0, delta * float(_reglages["cabre"]["hauteur_m"]) / float(_reglages["cabre"]["retombe_s"]))
+	if _retire < INF:
+		_retire += delta
+		var part := _retire / float(_reglages["fouette"]["retire_s"])
+		_poser_la_queue(1.0 - smoothstep(0.3, 1.0, part), deg_to_rad(6.0), _cote_queue)
+		if part >= 1.0:
+			_retire = INF
+			_queue.visible = false
 
 
 # --- Il penche --------------------------------------------------------------------------
 
 func _annonce_penche(part: float) -> void:
 	penche = cote * float(_reglages["penche"]["annonce_part"]) * smoothstep(0.0, 1.0, part)
-
-
-# Couché, il tient : qui n'est pas du côté haut glisse et tombe (phase_dos.gd).
-func _coup_penche(delta: float) -> bool:
-	var fiche: Dictionary = _reglages["penche"]
-	if _temps < float(fiche["tombe_s"]) + float(fiche["tient_s"]):
-		penche = move_toward(penche, cote, delta * (1.0 - float(fiche["annonce_part"])) / float(fiche["tombe_s"]))
-		return false
-	_se_redresser(delta)
-	return penche == 0.0
 
 
 # --- Il se cabre ------------------------------------------------------------------------
@@ -223,14 +307,6 @@ func _annonce_cabre(part: float) -> void:
 	_crete = _dos.premier_heros() + float(fiche["depart_m"]) * (1.0 - part)
 	_bosse = lerpf(float(fiche["hauteur_loin_m"]), float(fiche["hauteur_m"]), part) * smoothstep(0.0, 0.25, part)
 	_faire_passer_la_bosse()
-
-
-func _coup_cabre(delta: float) -> bool:
-	var fiche: Dictionary = _reglages["cabre"]
-	_crete -= delta * float(fiche["depart_m"]) / _duree
-	_faire_passer_la_bosse()
-	_bosse = move_toward(_bosse, 0.0, delta * float(fiche["hauteur_m"]) / float(fiche["retombe_s"]))
-	return _bosse == 0.0
 
 
 func _faire_passer_la_bosse() -> void:
@@ -249,22 +325,16 @@ func _faire_passer_la_bosse() -> void:
 func _annonce_fouette(part: float) -> void:
 	var abat := clampf((_temps - _duree + CINGLE_S) / CINGLE_S, 0.0, 1.0)
 	var dressee := smoothstep(0.0, 0.45, part)
-	_poser_la_queue(dressee, deg_to_rad(lerpf(lerpf(80.0, 118.0, part), 6.0, abat * abat)))
+	_poser_la_queue(dressee, deg_to_rad(lerpf(lerpf(80.0, 118.0, part), 6.0, abat * abat)), cote)
 	_rouge.albedo_color = Color(Formes.couleur("esquiver"), 0.6 * smoothstep(0.2, 0.7, part))
 	_queue.visible = true
 
 
-func _coup_fouette(_delta: float) -> bool:
-	var part := _temps / float(_reglages["fouette"]["retire_s"])
-	_poser_la_queue(1.0 - smoothstep(0.3, 1.0, part), deg_to_rad(6.0))
-	return part >= 1.0
-
-
-func _poser_la_queue(dressee: float, leve: float) -> void:
+func _poser_la_queue(dressee: float, leve: float, de_ce_cote: float) -> void:
 	var longueur := float(_reglages["fouette"]["longueur_m"])
 	var repere: Transform3D = _dos.repere_a(_dos.premier_heros() + 1.0)
-	var pied := repere * Vector3(cote * longueur * 0.62, lerpf(-longueur * 1.3, -0.4, dressee), 0.0)
-	var vers := repere.basis * Vector3(-cote * cos(leve), sin(leve), 0.0)
+	var pied := repere * Vector3(de_ce_cote * longueur * 0.62, lerpf(-longueur * 1.3, -0.4, dressee), 0.0)
+	var vers := repere.basis * Vector3(-de_ce_cote * cos(leve), sin(leve), 0.0)
 	_queue.transform = Transform3D(Basis.looking_at(-vers, repere.basis.z), pied)
 
 

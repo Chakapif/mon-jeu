@@ -10,6 +10,7 @@ const FUMEE := preload("res://assets/effets/particules/smoke_04.png")
 
 const COTES := 12
 
+static var _fumee: StandardMaterial3D
 static var _matieres := {}
 
 
@@ -298,20 +299,21 @@ static func torrent(demi_largeur: float, longueur: float) -> Node3D:
 
 
 ## Le sable soulevé : il s'écarte en rond, jusqu'à [param rayon] mètres, et retombe seul.
-static func nuage(parent: Node3D, point: Vector3, rayon: float) -> void:
-	var matiere_fumee := StandardMaterial3D.new()
-	matiere_fumee.albedo_texture = FUMEE
-	matiere_fumee.vertex_color_use_as_albedo = true
-	matiere_fumee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere_fumee.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere_fumee.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	matiere_fumee.billboard_keep_scale = true
+static func nuage(parent: Node3D, point: Vector3, rayon: float, bouffees := 26) -> void:
+	if _fumee == null:
+		_fumee = StandardMaterial3D.new()
+		_fumee.albedo_texture = FUMEE
+		_fumee.vertex_color_use_as_albedo = true
+		_fumee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_fumee.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_fumee.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_fumee.billboard_keep_scale = true
 	var bouffee := QuadMesh.new()
 	bouffee.size = Vector2.ONE * rayon * 0.9
-	bouffee.material = matiere_fumee
+	bouffee.material = _fumee
 	var nuee := CPUParticles3D.new()
 	nuee.mesh = bouffee
-	nuee.amount = 26
+	nuee.amount = bouffees
 	nuee.lifetime = 1.5
 	nuee.one_shot = true
 	nuee.explosiveness = 0.95

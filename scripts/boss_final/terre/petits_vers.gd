@@ -227,8 +227,11 @@ func _mordre(joueur: Node3D) -> void:
 	if not _dos.plateforme.blesser(joueur, float(_reglages["morsure_part"]), "morsure d'un petit ver") \
 			or _repits.get(joueur, 0.0) > 0.0:
 		return
-	Etourdissement.appliquer(joueur, float(_reglages["etourdit_s"]))
-	_repits[joueur] = float(_reglages["etourdit_s"]) + float(_reglages["repit_etourdi_s"])
+	# Il est toujours réveillé à temps pour répondre à la ruade d'après.
+	var duree := minf(float(_reglages["etourdit_s"]), _dos.rodeo.avant_le_geste() - float(_reglages["reveil_s"]))
+	if duree > 0.0:
+		Etourdissement.appliquer(joueur, duree)
+	_repits[joueur] = maxf(duree, 0.0) + float(_reglages["repit_etourdi_s"])
 
 
 # --- Les ruades le secouent aussi ---------------------------------------------------------

@@ -37,6 +37,8 @@ const RECUL_POSE := -4.8
 const RECUL_RACINES := 3.5
 ## La tête, après le dernier anneau : l'épée porte sans se tenir au bord.
 const AVANCE_TETE := 3.0
+## Entre deux jets de sable, quand la bosse descend.
+const GERBES_M := 8.0
 
 ## Chaque anneau : {corps, habit, noeuds: [{z, noeud}], sort, plonge}.
 ## « sort » et « plonge » : secondes depuis qu'il sort ou s'enfonce, -1 sinon.
@@ -55,6 +57,9 @@ var _depuis_pas := 0.0
 var _rangs := {}      # héros -> le dernier anneau où il a posé le pied
 var _entree := 0.0    # secondes avant que la course parte
 var _houle := 0.0
+var _places: Array = []  # où en est chaque héros, en mètres depuis la queue
+var _remue := 1.0        # 0 : à la tête, il s'est calmé
+var _gerbe_a := INF      # où la bosse a fait jaillir le sable pour la dernière fois
 var _tete: Node3D
 var _accroches := {}  # héros -> son accroche au sol d'avant
 var _vols := {}       # héros éjecté -> sa vitesse, jusqu'au sable
@@ -70,6 +75,7 @@ func _ready() -> void:
 	add_child(rodeo)
 	rodeo.preparer(self)
 	rodeo.annoncee.connect(_sur_ruade)
+	rodeo.tombee.connect(_sur_choc)
 	rodeo.ejecte.connect(ejecter)
 	petits_vers = PetitsVers.new()
 	add_child(petits_vers)
@@ -154,6 +160,8 @@ func _porter_les_heros() -> void:
 
 func _avancer(delta: float) -> void:
 	_houle += delta
+	_places = joueurs().map(func(j: Node3D) -> float: return distance_de(j.global_position))
+	_remue = move_toward(_remue, 0.0 if a_la_tete else 1.0, delta)
 	var paie: bool = plateforme.quelqu_un_paie()
 	if _entree > 0.0:
 		_entree -= delta
@@ -166,6 +174,7 @@ func _avancer(delta: float) -> void:
 	_mouvoir_les_anneaux(delta)
 	var rue: bool = _entre(reglages["rodeo"]["anneaux"]) and not paie
 	rodeo.avancer(delta, rue)
+	_soulever_le_sable()
 	_placer_les_anneaux()
 	_faire_voler(delta)
 	for joueur in joueurs():
@@ -277,8 +286,9 @@ func repere_du_dos(distance: float, ecart := 0.0) -> Transform3D:
 	# Un anneau est rigide : droit entre ses deux bouts.
 	var longueur := float(reglages["anneau_longueur"])
 	var rang := rang_a(distance)
-	repere.origin.y += lerpf(_relief_a(rang * longueur), _relief_a((rang + 1) * longueur), distance / longueur - rang) \
-		- enfoncement(rang)
+	var part := distance / longueur - rang
+	repere.origin.y += lerpf(_relief_a(rang * longueur), _relief_a((rang + 1) * longueur), part) - enfoncement(rang)
+	repere.origin += repere.basis.x * lerpf(_torsion_a(rang * longueur), _torsion_a((rang + 1) * longueur), part)
 	repere = _rouler(repere)
 	return repere.translated_local(Vector3(ecart, Formes.dos_a(ecart, RAYON_CORPS) - _haut(), 0.0))
 
@@ -334,10 +344,24 @@ func premier_heros() -> float:
 
 
 # Une vague court le long du dos, et la bosse quand il se cabre : la même hauteur au
-# bord de deux anneaux voisins.
+# bord de deux anneaux voisins. Loin des héros, la vague est bien plus haute.
 func _relief_a(distance: float) -> float:
-	return float(reglages["houle_m"]) * sin(TAU * _houle / float(reglages["houle_s"]) - distance * 0.09) \
-		+ rodeo.bosse_a(distance)
+	return lerpf(float(reglages["houle_m"]), float(reglages["houle_loin_m"]), _loin(distance)) \
+		* sin(TAU * _houle / float(reglages["houle_s"]) - distance * 0.09) + rodeo.bosse_a(distance)
+
+
+# Et il se tord de gauche à droite, comme un serpent qu'on tient par la queue. Jamais sous
+# les pieds de quelqu'un : la course y reste la même.
+func _torsion_a(distance: float) -> float:
+	return float(reglages["tord_m"]) * _loin(distance) * sin(TAU * _houle / float(reglages["tord_s"]) - distance * 0.1)
+
+
+# 0 près d'un héros, 1 loin de tous ; 0 partout quand il s'est calmé.
+func _loin(distance: float) -> float:
+	var ecart := INF
+	for place: float in _places:
+		ecart = minf(ecart, absf(distance - place))
+	return _remue * smoothstep(float(reglages["tord_des_m"]), float(reglages["tord_jusqu_m"]), ecart)
 
 
 func _placer_les_anneaux() -> void:
@@ -349,13 +373,18 @@ func _placer_les_anneaux() -> void:
 		var devant := _relief_a(milieu + longueur / 2.0)
 		var repere := repere_a(milieu)
 		repere.origin.y += (arriere + devant) / 2.0 - enfoncement(i)
-		repere.basis = repere.basis * Basis(Vector3.RIGHT, -atan2(devant - arriere, longueur))
+		var tord_arriere := _torsion_a(milieu - longueur / 2.0)
+		var tord_devant := _torsion_a(milieu + longueur / 2.0)
+		repere.origin += repere.basis.x * (tord_arriere + tord_devant) / 2.0
+		repere.basis = repere.basis * Basis(Vector3.UP, atan2(tord_devant - tord_arriere, longueur)) \
+			* Basis(Vector3.RIGHT, -atan2(devant - arriere, longueur))
 		anneau["corps"].transform = _rouler(repere)
 		anneau["habit"].position = Vector3(randf_range(-0.07, 0.07), randf_range(-0.05, 0.02), 0.0) \
 			if tremble(i) else Vector3.ZERO
 	var fin := repere_a(anneaux.size() * longueur + AVANCE_TETE)
 	var cou: float = enfoncement(anneaux.size() - 1)
-	_tete.transform = fin.translated(Vector3(0.0, 1.5 + _relief_a(anneaux.size() * longueur) - cou, 0.0))
+	_tete.transform = fin.translated(Vector3(0.0, 1.5 + _relief_a(anneaux.size() * longueur) - cou, 0.0)
+		+ fin.basis.x * _torsion_a(anneaux.size() * longueur))
 	if a_la_tete:
 		ver.global_position = to_global(fin.origin)
 
@@ -487,6 +516,39 @@ func _repecher(joueur: Node3D) -> void:
 func _sur_ruade(ruade: String) -> void:
 	plateforme.noter("ruade : %s" % ruade)
 	plateforme.son("cri", ver.global_position if a_la_tete else place_a(premier_heros() + 10.0))
+
+
+# Le choc : le sable jaillit et la caméra secoue un peu.
+func _sur_choc(ruade: String) -> void:
+	var ici := premier_heros()
+	match ruade:
+		"penche":
+			for devant: float in [-4.0, 4.0, 12.0, 20.0]:
+				_faire_jaillir(ici + devant, -rodeo.cote, 3.5)
+		"fouette":
+			_faire_jaillir(ici + 1.0, -rodeo.cote, 3.5)
+	for joueur in joueurs():
+		var impact: Node = joueur.get_node_or_null("Impact")
+		if impact != null:
+			impact.secouer(float(reglages["rodeo"][ruade]["secousse_m"]))
+
+
+# La bosse soulève le sable des deux côtés en descendant.
+func _soulever_le_sable() -> void:
+	var crete: float = rodeo.crete()
+	if crete == INF:
+		_gerbe_a = INF
+	elif absf(crete - _gerbe_a) >= GERBES_M:
+		_gerbe_a = crete
+		for cote: float in [-1.0, 1.0]:
+			_faire_jaillir(crete, cote, 2.2)
+
+
+# Au bord du corps, là où il sort du sable.
+func _faire_jaillir(distance: float, cote: float, rayon: float) -> void:
+	var repere := repere_a(distance)
+	repere.origin += repere.basis.x * _torsion_a(distance)
+	Formes.nuage(self, to_global(repere * Vector3(cote * (RAYON_CORPS + 0.5), -SABLE_SOUS_LE_DOS, 0.0)), rayon, 12)
 
 
 ## Le mauvais geste : il est jeté par-dessus bord, puis remonté là où il était.
