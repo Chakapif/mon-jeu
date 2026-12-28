@@ -14,7 +14,7 @@ extends Node3D
 const PetitVer := preload("res://scripts/boss_final/terre/petit_ver.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
-const Etat := PetitVer.Etat
+const Pose := PetitVer.Pose
 ## Où ils tiennent : au-delà, son dos est trop raide.
 const BORD := 3.0
 const EN_TRAVERS := 4.0  # m/s
@@ -57,7 +57,7 @@ func vivants() -> Array:
 ## Celui qui se dresse, ou null : un seul à la fois.
 func qui_se_dresse() -> Node3D:
 	for ver in vivants():
-		if ver.etat == Etat.DRESSE:
+		if ver.pose == Pose.DRESSE:
 			return ver
 	return null
 
@@ -87,7 +87,7 @@ func sortir(distance: float) -> void:
 func ramener(distance: float) -> void:
 	_entre_morsures = float(_reglages["repit_etourdi_s"])
 	for ver in vivants():
-		ver.passer(Etat.RAMPE)
+		ver.passer(Pose.RAMPE)
 		ver.distance = minf(ver.distance, distance - 6.0)
 
 
@@ -112,19 +112,19 @@ func avancer(delta: float, actif: bool) -> void:
 		var devant := 1.0
 		var pret := 0.0
 		if proie != null:
-			match ver.etat:
-				Etat.RAMPE:
+			match ver.pose:
+				Pose.RAMPE:
 					_ramper(ver, proie, delta)
-				Etat.PLONGE:
+				Pose.PLONGE:
 					_ressortir(ver, proie)
-				Etat.DRESSE:
+				Pose.DRESSE:
 					_guetter(ver, proie)
-				Etat.MORD:
+				Pose.MORD:
 					if ver.depuis >= PetitVer.MORD_S:
-						ver.passer(Etat.RAMPE)
+						ver.passer(Pose.RAMPE)
 			if _dos.distance_de(proie.global_position) < ver.distance:
 				devant = -1.0
-			if ver.etat == Etat.DRESSE:
+			if ver.pose == Pose.DRESSE:
 				pret = minf(ver.depuis / float(_reglages["dresse_s"]), 1.0)
 		ver.placer(_dos.repere_du_dos(ver.distance, ver.ecart), devant, pret, delta)
 
@@ -155,11 +155,11 @@ func _ramper(ver: Node3D, proie: Node3D, delta: float) -> void:
 	var cote: float = _dos.ecart_de(proie.global_position)
 	if ver.distance < la - float(_reglages["plonge_des_m"]) or _dos.enfoncement(_dos.rang_a(ver.distance)) > 0.05 \
 			and ver.distance < la:
-		ver.passer(Etat.PLONGE)
+		ver.passer(Pose.PLONGE)
 		return
 	if _peut_mordre(ver) and _sera_la(ver, proie, la, cote):
 		_dos.plateforme.son("sable", ver.global_position)
-		ver.passer(Etat.DRESSE)
+		ver.passer(Pose.DRESSE)
 		return
 	var allure := float(_reglages["allure"] if ver.distance < la else _reglages["allure_de_face"])
 	if absf(la - ver.distance) > 0.6:
@@ -192,7 +192,7 @@ func _ressortir(ver: Node3D, proie: Node3D) -> void:
 		return
 	ver.distance = minf(_dos.distance_de(proie.global_position) + float(_reglages["ressort_m"]), _dos.longueur_totale() - 2.0)
 	ver.ecart = clampf(_dos.ecart_de(proie.global_position) + tirage.randf_range(-1.5, 1.5), -BORD, BORD)
-	ver.passer(Etat.RAMPE)
+	ver.passer(Pose.RAMPE)
 
 
 # --- Il mord ----------------------------------------------------------------------------
@@ -201,7 +201,7 @@ func _ressortir(ver: Node3D, proie: Node3D) -> void:
 func _guetter(ver: Node3D, proie: Node3D) -> void:
 	if ver.depuis < float(_reglages["dresse_s"]) or _dos.rodeo.demande_un_geste():
 		return
-	ver.passer(Etat.MORD)
+	ver.passer(Pose.MORD)
 	ver.recharge = float(_reglages["morsure_s"])
 	_entre_morsures = float(_reglages["entre_morsures_s"])
 	for joueur in _dos.exposes():
@@ -233,7 +233,7 @@ func _sur_annonce(_ruade: String) -> void:
 func _secouer() -> void:
 	var rodeo: Node3D = _dos.rodeo
 	for ver in vivants():
-		if ver.accroche or ver.etat == Etat.PLONGE:
+		if ver.accroche or ver.pose == Pose.PLONGE:
 			continue
 		if absf(rodeo.penche) > 0.85 and ver.ecart * rodeo.penche < 0.0:
 			_jeter(ver, signf(ver.ecart), 3.0)
@@ -246,7 +246,7 @@ func _sur_ruade(ruade: String) -> void:
 	if ruade != "fouette":
 		return
 	for ver in vivants():
-		if not ver.accroche and ver.etat != Etat.PLONGE \
+		if not ver.accroche and ver.pose != Pose.PLONGE \
 				and absf(ver.distance - _dos.premier_heros()) < float(_reglages["fouettes_m"]):
 			_jeter(ver, -_dos.rodeo.cote, 6.0)
 
