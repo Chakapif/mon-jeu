@@ -30,7 +30,8 @@ extends RefCounted
 ##   Catalogue.ajouter_pnjs(chemin) -> ajoute les PNJ d'un autre fichier (tests).
 ##   Catalogue.completer_pnj(entree) -> un PNJ avec toutes ses cles.
 ##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
-##   Catalogue.systeme_actif(nom) -> un système activable (data/systemes.json).
+##   Catalogue.systeme_actif(nom) -> un système activable (data/systemes.json ; ceux de
+##       data/systemes_reserves.json n'existent que sur les cartes citées).
 ##   Catalogue.reglage(nom) -> un nombre de data/reglages.json.
 ##
 ## Réglages par carte : data/ vaut pour la carte de jeu. choisir_reglages("x")
@@ -67,6 +68,7 @@ const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
+const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
@@ -89,6 +91,7 @@ static var _controles: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
+static var _systemes_d_ailleurs := {}  # système réservé à d'autres cartes -> true
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
@@ -133,6 +136,7 @@ static func _assurer_chargement() -> void:
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
+	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
@@ -217,9 +221,25 @@ static func est_ecarte(fichier: String, cle: String) -> bool:
 	return _ecartes.has("%s:%s" % [fichier, cle])
 
 
+## Ceux qu'on peut allumer sur cette carte.
 static func lister_systemes() -> Array:
 	_assurer_chargement()
-	return _systemes.keys()
+	return _systemes.keys().filter(func(nom: String) -> bool: return not _systemes_d_ailleurs.has(nom))
+
+
+# La carte ouverte n'est pas citée : le système reste éteint, même hérité, même forcé.
+static func _eteindre_les_reserves() -> void:
+	_systemes_d_ailleurs = {}
+	# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
+	var carte := "jeu" if _surcouche == "" else _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
+	var reserves := _lire_valeurs(CHEMIN_SYSTEMES_RESERVES, "systemes_reserves", [TYPE_ARRAY])
+	for nom in reserves:
+		if not _systemes.has(nom):
+			_noter("systemes_reserves", "systemes_reserves.json : système inconnu « %s »" % nom, false)
+		elif carte not in reserves[nom]:
+			_systemes_d_ailleurs[nom] = true
+			_systemes[nom] = false
+			_forces.erase(nom)
 
 
 static func forcer_systeme(nom: String, actif: bool) -> void:
