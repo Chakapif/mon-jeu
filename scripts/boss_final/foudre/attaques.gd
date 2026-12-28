@@ -2,7 +2,6 @@ extends Node3D
 ## =============================================================================
 ## attaques.gd — Ce que lance l'Élémentaire, toujours annoncé 2,5 s avant
 ## =============================================================================
-##   ligne         un trait rouge au sol, puis l'éclair : sortir du trait (dash)
 ##   boule         jaune : la parer change la charge, l'esquiver la garde
 ##   grand_eclair  une ombre au sol sous le joueur, puis l'éclair (majeure)
 ##   cases         une case sur deux s'allume (arene.gd fait la décharge)
@@ -42,10 +41,6 @@ func lancer(nom: String, source: Node3D, cible: Node3D) -> bool:
 				return false
 			_parite = 1 - _parite
 			arene.allumer(arene.damier(_parite))
-		"ligne":
-			if perche:
-				return false
-			_ligne(source.global_position, cible)
 		"grand_eclair":
 			_grand_eclair(cible.global_position)
 		"boule":
@@ -111,27 +106,6 @@ func _frapper(annonce: Dictionary) -> void:
 func _annoncer(dessin: Node3D, dans: Callable, montrer: Callable, esprit: String, erreur: String) -> void:
 	_annonces.append({"reste": float(_r["annonce_s"]), "dessin": dessin, "dans": dans,
 		"montrer": montrer, "esprit": esprit, "erreur": erreur})
-
-
-func _ligne(source: Vector3, cible: Node3D) -> void:
-	var r: Dictionary = _r["ligne"]
-	var depart := Vector3(source.x, arene.global_position.y, source.z)
-	var vers := cible.global_position - depart
-	vers.y = 0.0
-	vers = vers.normalized() if vers.length() > 0.1 else Vector3.BACK
-	var bout := depart + vers * float(r["longueur_m"])
-	var demi := float(r["demi_largeur_m"])
-	var ancre := _ancre(depart)
-	EffetsDanger.couloir(ancre, vers, float(r["longueur_m"]), demi, Formes.couleur("rouge", 0.45))
-	var dans := func(point: Vector3) -> bool:
-		var au_sol := Vector3(point.x, depart.y, point.z)
-		return au_sol.distance_to(Geometry3D.get_closest_point_to_segment(au_sol, depart, bout)) <= demi \
-			and point.y - depart.y < float(r["hauteur_m"])
-	var montrer := func() -> void:
-		for hauteur: float in [0.4, 1.0]:
-			Formes.eclair(self, depart + Vector3.UP * hauteur, bout + Vector3.UP * hauteur)
-		Formes.son(self, "eclair", depart)
-	_annoncer(ancre, dans, montrer, "eau", "eclair")
 
 
 func _grand_eclair(centre: Vector3) -> void:

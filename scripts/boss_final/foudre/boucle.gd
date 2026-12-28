@@ -37,5 +37,10 @@ func avance(joueur: Node3D) -> float:
 	return absf(_tours[joueur]["somme"]) / (TAU * float(_r["tour"])) if _tours.has(joueur) else 0.0
 
 
+## Où il en est autour du pylône, en radians.
+func angle(joueur: Node3D) -> float:
+	return _tours[joueur]["angle"] if _tours.has(joueur) else 0.0
+
+
 func oublier() -> void:
 	_tours.clear()

@@ -16,6 +16,13 @@ const GRONDEMENT := "res://assets/sons/rpg/stones_03.ogg"
 var joueurs: Array = []
 var temps := Temps.GRONDE
 var force := 1.0
+## Vrai : le tonnerre gronde sans s'arrêter (combat contre un gardien).
+var retenu := false:
+	set(valeur):
+		if valeur and not retenu:
+			temps = Temps.GRONDE
+			_reste = _duree_du_grondement()
+		retenu = valeur
 
 var _r: Dictionary = Formes.reglages()["phase_circuit"]["silence"]
 var _reste := 0.0
@@ -42,6 +49,18 @@ func silencieux() -> bool:
 	return temps == Temps.SILENCE
 
 
+## Si dans [param secondes] le tonnerre gronde, depuis combien de temps on pourra
+## courir à ce moment-là ; sinon -1.
+func marche_avant(secondes: float) -> float:
+	var moment := secondes - _reste
+	if temps == Temps.GRONDE:
+		return secondes if moment < 0.0 else -1.0
+	if temps == Temps.BAISSE:
+		moment -= float(_r["silence_s"])
+	var durees: Array = _r["gronde_s"]
+	return moment if moment >= 0.0 and moment < float(durees[_rang % durees.size()]) else -1.0
+
+
 func _duree_du_grondement() -> float:
 	var durees: Array = _r["gronde_s"]
 	_rang += 1
@@ -49,7 +68,8 @@ func _duree_du_grondement() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	_reste -= delta
+	if not retenu:
+		_reste -= delta
 	match temps:
 		Temps.GRONDE:
 			force = minf(force + delta * 3.0, 1.0)

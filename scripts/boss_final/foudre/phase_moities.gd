@@ -56,6 +56,10 @@ func commencer(rappel: bool) -> void:
 	_passages = 0 if rappel else int(_r["corde"]["passages"])
 
 
+func ou_frapper(joueur: Node3D, secondes: float) -> Dictionary:
+	return super(joueur, secondes) if temps in [Temps.CORDE, Temps.CHASSE] else {}
+
+
 func ecart() -> float:
 	return Formes.a_plat(moities[0].global_position, moities[1].global_position)
 

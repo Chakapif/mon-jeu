@@ -3,21 +3,24 @@ extends Node3D
 ## rail.gd — Conduire sur un rail de foudre (version courte des courants)
 ## =============================================================================
 ## On y entre en marchant dessus : il emporte le joueur, qui ne dirige que d'un
-## côté à l'autre. Des courts-circuits rouges barrent la moitié du passage ; en
-## toucher un ralentit. À partager plus tard avec les courants du Kraken.
+## côté à l'autre, pour passer à côté des éclairs du ciel. Fermé, il est caché et
+## ne prend personne. À partager plus tard avec les courants du Kraken.
 
 signal parti(joueur: Node3D)
-signal heurte(joueur: Node3D)
 signal au_bout(joueur: Node3D)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
 const TOLERANCE := 0.35  # largeur du joueur
 
+var ouvert := false:
+	set(valeur):
+		ouvert = valeur
+		visible = valeur
 var courbe := Curve3D.new()  # en coordonnées de l'arène, comme ce nœud
 
 var _r: Dictionary = Formes.reglages()["phase_circuit"]["rail"]
-var _voyageurs := {}  # joueur -> {"metres", "cote", "ralenti", "heurtes": Array}
+var _voyageurs := {}  # joueur -> {"metres", "cote"}
 
 
 func _ready() -> void:
@@ -31,6 +34,7 @@ func _ready() -> void:
 		var tangente := (apres - avant) / 6.0
 		courbe.add_point(points[i], -tangente, tangente)
 	_dessiner()
+	ouvert = false
 
 
 func depart() -> Vector3:
@@ -53,18 +57,21 @@ func cote(joueur: Node3D) -> float:
 	return _voyageurs[joueur]["cote"] if porte(joueur) else 0.0
 
 
-## Le prochain barrage devant [param joueur] : [part du rail, côté barré], ou [].
-func prochain_barrage(joueur: Node3D) -> Array:
-	for barrage: Array in _r["barrages"]:
-		if barrage[0] > part(joueur):
-			return barrage
-	return []
+## Où sera [param joueur] dans [param secondes], s'il ne change pas de côté : le
+## repère du rail à cet endroit (X à droite) et son côté. {} : il sera arrivé.
+func prevoir(joueur: Node3D, secondes: float) -> Dictionary:
+	if not porte(joueur):
+		return {}
+	var metres: float = _voyageurs[joueur]["metres"] + float(_r["vitesse_ms"]) * secondes
+	if metres >= courbe.get_baked_length():
+		return {}
+	return {"repere": _repere(metres), "cote": cote(joueur)}
 
 
 func monter(joueur: CharacterBody3D) -> bool:
-	if porte(joueur) or not Conduite.prendre(joueur):
+	if not ouvert or porte(joueur) or not Conduite.prendre(joueur):
 		return false
-	_voyageurs[joueur] = {"metres": 0.0, "cote": 0.0, "ralenti": 0.0, "heurtes": []}
+	_voyageurs[joueur] = {"metres": 0.0, "cote": 0.0}
 	Formes.son(self, "attire", joueur.global_position)
 	parti.emit(joueur)
 	return true
@@ -92,11 +99,7 @@ func _physics_process(delta: float) -> void:
 
 func _porter(joueur: CharacterBody3D, voyage: Dictionary, delta: float) -> void:
 	var vitesse := float(_r["vitesse_ms"])
-	voyage["ralenti"] = maxf(voyage["ralenti"] - delta, 0.0)
-	if voyage["ralenti"] > 0.0:
-		vitesse *= float(_r["ralenti"])
-	var avant: float = voyage["metres"]
-	voyage["metres"] = minf(avant + vitesse * delta, courbe.get_baked_length())
+	voyage["metres"] = minf(voyage["metres"] + vitesse * delta, courbe.get_baked_length())
 	var ici := _repere(voyage["metres"])
 	var devant := -ici.basis.z
 	var droite := ici.basis.x
@@ -110,23 +113,9 @@ func _porter(joueur: CharacterBody3D, voyage: Dictionary, delta: float) -> void:
 	joueur.en_deplacement = true  # la caméra revient derrière lui
 	joueur.cap = lerp_angle(joueur.cap, atan2(devant.x, devant.z), minf(delta * 6.0, 1.0))
 	joueur.knight.rotation.y = joueur.cap + joueur.decalage_orientation
-	_heurter(joueur, voyage, avant)
 	if voyage["metres"] >= courbe.get_baked_length():
 		descendre(joueur, devant * joueur.vitesse)
 		au_bout.emit(joueur)
-
-
-func _heurter(joueur: Node3D, voyage: Dictionary, avant: float) -> void:
-	for i in _r["barrages"].size():
-		var barrage: Array = _r["barrages"][i]
-		var place := float(barrage[0]) * courbe.get_baked_length()
-		if place < avant or place > voyage["metres"] or i in voyage["heurtes"]:
-			continue
-		if voyage["cote"] * float(barrage[1]) > -TOLERANCE:
-			voyage["heurtes"].append(i)
-			voyage["ralenti"] = float(_r["ralenti_s"])
-			Formes.son(self, "decharge", joueur.global_position)
-			heurte.emit(joueur)
 
 
 # Le repère du rail à tant de mètres : -Z devant, X à droite, dans le monde.
@@ -150,12 +139,3 @@ func _dessiner() -> void:
 		var voie := Formes.maille(dessin, Formes.lumineuse(Color(Formes.couleur("case"), bande[2])))
 		voie.top_level = true
 		add_child(voie)
-	for barrage: Array in _r["barrages"]:
-		var mur := BoxMesh.new()
-		mur.size = Vector3(demi, 2.2, 0.4)
-		var rouge := Formes.maille(mur, Formes.lumineuse(Formes.couleur("rouge", 0.75)))
-		rouge.top_level = true
-		add_child(rouge)
-		var ici := _repere(float(barrage[0]) * courbe.get_baked_length())
-		rouge.global_transform = Transform3D(ici.basis,
-			ici.origin + ici.basis.x * demi / 2.0 * float(barrage[1]) + Vector3.UP * 1.1)

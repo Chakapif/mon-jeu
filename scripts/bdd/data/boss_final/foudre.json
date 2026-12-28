@@ -59,15 +59,41 @@
 		"flotte_m": 0.6
 	},
 	"attaques": {
-		"_": "Annoncées annonce_s à l'avance. Ligne : rouge, au dash. Boule : jaune, parer change la charge, esquiver la garde. Grand éclair : l'ombre au sol.",
+		"_": "Annoncées annonce_s à l'avance. Boule : jaune, parer change la charge, esquiver la garde. Grand éclair : l'ombre au sol.",
 		"annonce_s": 2.5,
-		"ligne": { "longueur_m": 60.0, "demi_largeur_m": 1.6, "hauteur_m": 3.0 },
 		"grand_eclair": { "rayon_m": 5.0 },
 		"boule": { "vitesse_ms": 12.0, "virage_deg_s": 80.0, "rayon_m": 0.9, "charge_min_s": 0.6, "vie_s": 5.0, "lache_m": 3.5, "hauteur_m": 1.1 }
 	},
+	"eclairs_du_ciel": {
+		"_": "Un cercle rouge toutes les chaque_s secondes, l'éclair annonce_s plus tard. Que des dégâts : part_vie de la vie. Il vise en avant de la course : avance_s secondes de course, sauf sur le circuit, où il vise l'endroit exact du passage. hauteur_m : au-dessus, il ne touche pas. bord_m : distance au bord de l'arène. Sur le rail, plus petit, pour qu'on passe à côté.",
+		"annonce_s": 2.5,
+		"chaque_s": 2.5,
+		"rayon_m": 3.0,
+		"part_vie": 0.15,
+		"hauteur_m": 3.0,
+		"avance_s": 1.2,
+		"bord_m": 2.0,
+		"rail_rayon_m": 1.8,
+		"rail_cote_m": 1.0
+	},
+	"gardiens": {
+		"_": "Un par morceau du circuit, dans l'ordre du circuit : places_m, [x, z] depuis le milieu de son morceau. duree_s : le temps pour le tuer avec l'équipement de référence des miniboss. Son coup : elan_s d'élan, le bouclier l'arrête.",
+		"nom": "Gardien de foudre",
+		"modele": "res://assets/quaternius/creatures/goleling.glb",
+		"taille_m": 2.8,
+		"rayon_corps_m": 0.9,
+		"flotte_m": 0.3,
+		"duree_s": 5.0,
+		"couleurs": ["bleu", "violet", "bleu", "violet"],
+		"places_m": [[4.0, -1.0], [-3.0, 1.0], [-2.0, -4.0], [2.0, -4.0]],
+		"vitesse_ms": 4.0,
+		"portee_m": 2.4,
+		"coup_chaque_s": 2.5,
+		"elan_s": 0.8,
+		"part_vie": 0.05
+	},
 	"punitions": {
 		"_": "Ce qui change des réglages communs (commun.json), par esprit et par erreur : touché par lui, 2 s étourdi. La corde, elle, ne fait que blesser.",
-		"eau.eclair": { "etourdi_s": 2.0 },
 		"eau.boule": { "etourdi_s": 2.0 },
 		"eau.moitie": { "etourdi_s": 2.0 },
 		"eau.plongeon": { "etourdi_s": 2.0 }
@@ -78,7 +104,7 @@
 		"_": "suite : ce qu'il lance, et combien de secondes avant l'attaque suivante. Une boule toutes les 5 s. Il change de pylône toutes les bond_s secondes. Plongeon : jaune, à parer ; il attend que le bouclier soit revenu (bouclier_s : 2 s levé, 5 s de recharge).",
 		"bond_s": 4.0,
 		"suite": [
-			["boule", 1.5], ["cases", 2.0], ["ligne", 1.5],
+			["boule", 1.5], ["cases", 3.5],
 			["boule", 1.5], ["cases", 2.0], ["grand_eclair", 1.5]
 		],
 		"plongeon": { "annonce_s": 2.5, "fixe_s": 0.5, "rayon_m": 3.5, "encore_s": 2.0, "bouclier_s": 7.0, "hauteur_m": 14.0 }
@@ -94,15 +120,17 @@
 		"choc_m": 10.0,
 		"choc_s": 0.35,
 		"chasse_s": 12.0,
-		"suite": [["boule", 2.5], ["cases", 2.0], ["ligne", 2.5]],
+		"suite": [["boule", 2.5], ["cases", 4.5]],
 		"corde": { "passages": 2, "annonce_s": 2.5, "vitesse_ms": 14.0, "hauteur_m": 0.7, "rayon_m": 0.35 }
 	},
 	"phase_circuit": {
-		"_": "Quatre morceaux d'arène, un geste par morceau. Il remonte le fil à poursuite_ms : avance_s de retard au départ et après une reprise, jamais plus de laisse_m derrière.",
+		"_": "Quatre morceaux d'arène, un gardien puis un geste par morceau. Le passage s'ouvre quand le gardien est mort ; pendant ce combat, l'Élémentaire attend. Il remonte le fil à poursuite_ms : avance_s de retard au départ et après une reprise, jamais plus de laisse_m derrière.",
 		"avance_s": 5.0,
 		"laisse_m": 45.0,
 		"poursuite_ms": 8.0,
 		"rattrape_m": 1.5,
+		"attente_haut_m": 9.0,
+		"attente_ms": 9.0,
 		"borne_m": [-24.0, -16.0],
 		"borne_rayon_m": 2.2,
 		"nuages": {
@@ -111,16 +139,12 @@
 			"places_m": [[-8.5, -26.0, 0.4], [-4.0, -31.5, 0.8], [2.5, -34.0, 1.1], [8.5, -30.5, 0.7]]
 		},
 		"rail": {
-			"_": "Les points [x, z, hauteur] du rail, du deuxième au troisième morceau. On dirige à gauche et à droite ; les courts-circuits barrent un côté.",
+			"_": "Les points [x, z, hauteur] du rail, du deuxième au troisième morceau. On dirige à gauche et à droite, pour passer à côté des éclairs du ciel.",
 			"vitesse_ms": 20.0,
 			"cote_ms": 11.0,
 			"demi_largeur_m": 3.0,
 			"prise_m": 2.5,
-			"points_m": [[29.0, -14.0, 0.2], [37.0, -8.0, 2.0], [54.0, -16.0, 5.0], [68.0, 0.0, 7.0], [54.0, 16.0, 5.0], [37.0, 8.0, 2.0], [28.0, 15.0, 0.2]],
-			"barrages": [[0.28, -1], [0.46, 1], [0.64, -1], [0.82, 1]],
-			"barrage_demi_m": 1.6,
-			"ralenti": 0.4,
-			"ralenti_s": 1.5
+			"points_m": [[29.0, -14.0, 0.2], [37.0, -8.0, 2.0], [54.0, -16.0, 5.0], [68.0, 0.0, 7.0], [54.0, 16.0, 5.0], [37.0, 8.0, 2.0], [28.0, 15.0, 0.2]]
 		},
 		"boucle": { "_": "Un tour complet autour du pylône.", "rayon_min_m": 2.6, "rayon_max_m": 9.0, "tour": 1.0 },
 		"silence": {

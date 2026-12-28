@@ -33,6 +33,17 @@ func apres_retour(_joueur: Node3D) -> void:
 	pass
 
 
+## Où tombera le prochain éclair du ciel : là où [param joueur] sera dans
+## [param _secondes]. {} : pas maintenant. Ici, en avant de sa course, ou à ses
+## pieds s'il ne bouge pas. Voir eclairs_du_ciel.gd.
+func ou_frapper(joueur: Node3D, _secondes: float) -> Dictionary:
+	var r: Dictionary = Formes.reglages()["eclairs_du_ciel"]
+	var elan: Vector3 = joueur.velocity * float(r["avance_s"])
+	var point: Vector3 = p.arene.ramener(joueur.global_position + Vector3(elan.x, 0.0, elan.z), float(r["bord_m"]))
+	point.y = p.arene.global_position.y
+	return {"point": point}
+
+
 # Une attaque de la liste, puis son attente avant la suivante. [param sauf] :
 # celles qu'on ne lance pas en ce moment (leur attente compte quand même).
 func _derouler(delta: float, source: Node3D, sauf: Array = []) -> void:

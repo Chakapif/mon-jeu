@@ -59,6 +59,11 @@ func _sur_eteint(pylone: Node3D) -> void:
 		_se_percher()
 
 
+# Il plonge : le joueur l'attend pour le parer, un éclair au même endroit serait injuste.
+func ou_frapper(joueur: Node3D, secondes: float) -> Dictionary:
+	return {} if plonge else super(joueur, secondes)
+
+
 # Sur un pylône allumé, de préférence sans personne dessus et pas le même.
 func _se_percher() -> void:
 	_bond = float(_r["bond_s"])
