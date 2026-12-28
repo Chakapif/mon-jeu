@@ -49,6 +49,7 @@ var cout_dessin_us := 0
 
 var _attente := 0.0
 var _points := {}  # couleur -> texture d'un point cerclé (dessin groupé)
+var _icones := {}  # chemin -> image ; gardée ici, sinon elle est libérée avant l'affichage
 
 
 func _ready() -> void:
@@ -197,7 +198,7 @@ func _draw() -> void:
 				if repere["symbole"] != "":
 					_ecrire(p - Vector2(0.0, rayon_point + 4.0), repere["symbole"], 20, COULEUR_QUETE)
 			"marchand" when repere.has("icone"):
-				_dessiner_icone(p, load(repere["icone"]))
+				_dessiner_icone(p, repere["icone"])
 			"marchand":
 				_dessiner_point(p, COULEUR_PNJ)
 				_ecrire(p - Vector2(0.0, rayon_point + 4.0), "$", 20, COULEUR_QUETE)
@@ -231,10 +232,12 @@ func _dessiner_point(p: Vector2, couleur: Color) -> void:
 
 
 ## L'icône dit déjà ce qu'il vend : pas de nom, trois noms voisins se couvriraient.
-func _dessiner_icone(p: Vector2, icone: Texture2D) -> void:
+func _dessiner_icone(p: Vector2, chemin: String) -> void:
+	if not _icones.has(chemin):
+		_icones[chemin] = load(chemin)
 	draw_circle(p, RAYON_ICONE, COULEUR_PNJ)
 	draw_circle(p, RAYON_ICONE - 1.5, COULEUR_SOMBRE)
-	draw_texture_rect(icone, Rect2(p - Vector2.ONE * COTE_ICONE / 2.0, Vector2.ONE * COTE_ICONE),
+	draw_texture_rect(_icones[chemin], Rect2(p - Vector2.ONE * COTE_ICONE / 2.0, Vector2.ONE * COTE_ICONE),
 		false, COULEUR_QUETE)
 
 

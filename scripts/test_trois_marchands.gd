@@ -51,7 +51,7 @@ func _lancer() -> void:
 	await _ouvrir("essai")
 	_tester_personnages()
 	_tester_places()
-	_tester_cartes()
+	await _tester_cartes()
 	await _tester_a_pied_et_clic()
 	await _tester_vendre_et_racheter()
 	await _tester_eteint()
@@ -259,6 +259,7 @@ func _tester_cartes() -> void:
 	for cas: Array in [["la minimap", _scene.get_node("Minimap/ZoneMinimap/Cadre/Bord/Vue")],
 			["la grande carte", _scene.get_node("Carte/Panneau/Marge/Contenu/Cadre/Vue")]]:
 		_joueur.global_position = Vector3(75, 0.1, -9)
+		await _attendre(0.2)
 		var vue: Control = cas[1]
 		if vue.size.x < 1.0:
 			vue.size = Vector2(600, 600)
@@ -272,6 +273,10 @@ func _tester_cartes() -> void:
 				serres = serres or reperes[i]["ecran"].distance_to(reperes[j]["ecran"]) < 2.0 * vue.RAYON_ICONE - 0.1
 		_verifier(not serres, "%s : elles ne se couvrent pas %s" % [cas[0],
 			reperes.map(func(r: Dictionary) -> Vector2: return r["ecran"].round())])
+		# Une image chargée sans être gardée s'affiche en carré plein.
+		if vue.is_visible_in_tree():
+			_verifier(vue._icones.size() == 3 and vue._icones.values().all(func(i: Texture2D) -> bool: return i != null),
+				"%s : les trois images restent chargées" % cas[0])
 
 
 # Le journal de partie, comme avec --debug.
@@ -306,7 +311,7 @@ func _tester_a_pied_et_clic() -> void:
 		Input.action_press("avancer")
 		while _plat(but - _joueur.global_position).length() > 0.4 and images < ARRIVEE_MAX_S * 60:
 			var vers := _plat(but - _joueur.global_position)
-			_joueur.cap = atan2(-vers.x, -vers.y)
+			_joueur.cap = atan2(vers.x, vers.y)
 			await physics_frame
 			images += 1
 		Input.action_release("avancer")
