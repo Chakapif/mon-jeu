@@ -61,6 +61,7 @@ func _lancer() -> void:
 		_perso.gagner_niveaux(niveau - 1)
 		await _un_niveau(niveau)
 	await _ailleurs()
+	await _essai_sans_reference()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -252,6 +253,11 @@ func _ailleurs() -> void:
 		await _comme_avant(niveau)
 	await _vague_comme_avant()
 	_tout_equiper("", 60)
+	var hache := await _squelette("squelette_hache")
+	_verifier(not hache.has_node("CoupAnnonce"), "pas de gros coup annoncé : il est réservé à la carte d'essai")
+	hache.free()
+	_verifier([0.02, 0.24, 0.43, 0.95, 1.5].all(func(part: float) -> bool: return Regle.avant_armure(part, "") == part),
+		"un coup de boss, de gardien ou de dragon garde sa part écrite")
 	await _images(3)
 	print("\n-- La carte de jeu : rien ne change --")
 	Catalogue.choisir_reglages("")
@@ -295,6 +301,20 @@ func _comme_avant(niveau: int) -> void:
 		cethiels.append(cethiel)
 	_verifier(cethiels[1] > cethiels[0], "niveau %d : la vie de Cethiel suit encore l'arme portée (%d, puis %d)" % [
 		niveau, cethiels[0], cethiels[1]])
+
+
+# Sur la carte d'essai, l'équipement de référence éteint : le gros coup annoncé (système
+# « controles ») retire la part écrite, sans la force en plus d'une vague.
+func _essai_sans_reference() -> void:
+	print("\n-- La carte d'essai, l'équipement de référence éteint --")
+	Catalogue.forcer_systeme(Regle.SYSTEME_REFERENCE, false)
+	var hache := await _squelette("squelette_hache")
+	hache.force = 1.4
+	var perdus := _un_gros_coup(hache)
+	var voulu := roundi(_perso.pv_max_sans_equipement() * float(hache.donnees["geste_annonce"]["degats_part"]))
+	_verifier(perdus == float(voulu), "le gros coup d'une vague retire %d (avant : %d)" % [perdus, voulu])
+	hache.free()
+	Catalogue.forcer_systeme(Regle.SYSTEME_REFERENCE, true)
 
 
 # Dans une vague, chaque squelette frappe à pleine force, comme avant.
