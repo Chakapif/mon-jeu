@@ -73,6 +73,8 @@ Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre per
 ### La durée
 **Environ 23 minutes bien jouées** : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
 
+💡 **Pour l'instant, le Sorcier est plus court** : bien jouée, chacune de ses phases dure de 1 min 10 à 1 min 30, au lieu de 2 minutes. Au début, il n'a que deux attaques : plus long, il se répéterait. Quand ses nouvelles attaques seront là, sa vie sera calculée sur 180 s au lieu de 120 (`morceau_s`, dans `scripts/bdd/data/boss_final/ossature.json`).
+
 ## Les règles générales
 
 Elles valent pour les six combats. Il y en a peu, exprès : trop de variété rendrait le combat injouable.
