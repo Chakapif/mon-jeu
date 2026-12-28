@@ -148,6 +148,13 @@ func _tester_charge() -> void:
 		var fin: float = charge._corps.scale.x
 		_verifier(ecart < 0.3 and fin > debut * 1.3,
 			"%s : elle suit la main (écart %.2f m) et grandit (%.2f -> %.2f m)" % [id, ecart, debut, fin])
+		var rodeur := _joueur.find_child("HerosVisible", true, false) as HerosVisible
+		_verifier(rodeur != null, "%s : le héros est le rôdeur" % id)
+		if rodeur != null:
+			var corps := rodeur._corps
+			var vue := corps.global_transform * corps.get_bone_global_pose(corps.find_bone("hand.r")).origin
+			_verifier(charge.global_position.distance_to(vue) < 0.35,
+				"%s : elle est dans la main que l'on voit (à %.2f m du poignet)" % [id, charge.global_position.distance_to(vue)])
 		_verifier(charge._lampe != null and charge._lampe.light_energy > 0.3,
 			"%s : elle éclaire le héros" % id)
 		_combat.interrompre()
