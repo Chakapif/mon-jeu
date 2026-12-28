@@ -211,7 +211,7 @@ Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
-- **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
