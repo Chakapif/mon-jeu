@@ -22,6 +22,7 @@
 	"vie_selon_niveau": true,
 	"cible_libre": true,
 	"deplacer_sorts": true,
+	"arbre_talents": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
 	"barre_objets": true,
@@ -29,8 +30,8 @@
 	"traverser_personnages": true,
 	"animations_vivantes": true,
 	"impact": true,
+	"chemins_ennemis": true,
 	"controles": true,
-	"chiffres_degats": true,
 	"curseur": true,
 	"degats_recus": true,
 	"donjon_ouvert": true,
@@ -49,6 +50,7 @@
 	"longue_vue": true,
 	"textes_clic_droit": true,
 	"attaque_1_zone": true,
-	"meteorites": true,
-	"construction": true
+	"construction": true,
+	"heros_rodeur": true,
+	"meteorites": true
 }
