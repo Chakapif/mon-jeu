@@ -13,6 +13,7 @@ const REACTION := 0.35
 const SORTIR := 0.45      # le temps de quitter une zone rouge au dash
 const LECTURE := 0.6      # le temps de lire une posture avant de partir
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
+const VUE := 4.0          # rad/s, la main sur la souris
 const RAYON_DES_MURS := 7.8  # aux Ruines, du centre aux murs
 
 var _heros: CharacterBody3D
@@ -43,6 +44,15 @@ static func tout_relacher() -> void:
 func jouer(delta: float) -> void:
 	_temps += delta
 	tout_relacher()
+	_decider(delta)
+	# La souris : quand il ne court pas, il garde la vue dans son dos. Caché derrière
+	# un mur, il regarde donc l'onde arriver.
+	if not Input.is_action_pressed("avancer"):
+		var rig: Node3D = _heros.camera_rig
+		rig.rotation.y = rotate_toward(rig.rotation.y, _heros.cap + PI, VUE * delta)
+
+
+func _decider(delta: float) -> void:
 	if _arene.esprit.porte(_heros):
 		return
 	_parer()

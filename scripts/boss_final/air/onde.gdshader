@@ -51,4 +51,9 @@ void fragment() {
 	ALBEDO = mix(corps.rgb, crete.rgb, clamp(max(ecume, pied) + 0.45 * filets, 0.0, 1.0));
 	float traine = smoothstep(-8.0, -1.5, v_recul);
 	ALPHA = clamp(traine * (0.78 + 0.22 * remous), 0.0, 1.0) * (1.0 - smoothstep(0.1, 0.7, v_age));
+	// Contre la caméra, une fois passée, elle ne cache pas le héros.
+	ALPHA *= smoothstep(1.5, 5.0, length(VERTEX));
+	if (ALPHA < 0.02) {
+		discard;
+	}
 }

@@ -641,6 +641,13 @@ func _nid() -> void:
 	await _attendre(2.0)
 	_verifier(_arene.ilots["nid"].contient(_griffon.global_position) and _griffon.corps.posture == "couve",
 		"il est posé au Nid, ailes refermées")
+	# L'autel n'est jamais entre lui et ceux qui arrivent.
+	for courant: Node3D in _arene.courants:
+		if courant.vers == _arene.ilots["nid"]:
+			_heros.global_position = courant.arrivee() + Vector3.UP * 0.05
+			await _attendre(0.05)
+			_verifier(_combat._en_vue(_griffon.cible), "en arrivant par %s, on le voit" % courant.name)
+	await _poser("roc")
 	var arretes := [0]
 	_griffon.cible.arrete.connect(func() -> void: arretes[0] += 1)
 	_griffon.cible.subir_degats(500)
@@ -688,7 +695,8 @@ func _nid() -> void:
 		if essai[0] == "bouclier":
 			_combat.lancer("blocage")
 		elif essai[0] == "courir":
-			_heros.cap = PI / 2.0
+			var loin: Vector3 = _heros.global_position - _griffon.global_position
+			_heros.cap = atan2(loin.x, loin.z)
 			Input.action_press("avancer")
 			await _attendre(0.45)
 			Pilote.tout_relacher()
@@ -992,8 +1000,10 @@ func _fin() -> void:
 	_verifier(_arene.autel.allume, "l'autel s'allume")
 	var camera := root.get_camera_3d()
 	var milieu: Vector3 = _arene.autel.global_position + Vector3.UP * 1.2
-	# La caméra est derrière le héros : l'autel doit être devant elle.
-	var avant := (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
+	# Du côté opposé au Griffon, qui repousserait le héros ; la vue vers l'autel.
+	var avant: Vector3 = ((_griffon.global_position - _arene.autel.global_position) * Vector3(1, 0, 1)).normalized()
+	_heros.cap = atan2(avant.x, avant.z)
+	_heros.camera_rig.rotation.y = _heros.cap + PI
 	_heros.global_position = _arene.autel.global_position - avant * 6.0 + Vector3.UP * 0.05
 	await _attendre(0.5)
 	_arene.autel._sur_clic(camera.unproject_position(milieu))
@@ -1171,6 +1181,8 @@ func _un_combat(style: String, graine: int) -> float:
 	var vu := {"ouvertures": 0, "erreurs": [], "autel": false, "pare": 0, "touche": 0, "menaces": 0}
 	var passages := {"roc": 0, "ruines": 0, "nid": 0}  # il y est au moment utile
 	var temps := {}  # état du Griffon -> secondes
+	var vues := {"nombre": 0, "bonnes": 0, "pres": INF}  # caché, pendant l'onde
+	var camera: Camera3D = _heros.camera_rig.spring_arm.get_node("Camera3D")
 	# Mourir rendrait toute sa vie au héros, sans son équipement : la vie de fin ne
 	# suffit pas, on garde la plus basse et ce qu'il portait au départ.
 	var tenue := _tenue()
@@ -1195,6 +1207,13 @@ func _un_combat(style: String, graine: int) -> float:
 		vu["menaces"] = maxi(vu["menaces"], _menaces())
 		var nom: String = _griffon.Etat.keys()[_griffon.etat]
 		temps[nom] = temps.get(nom, 0.0) + PAS
+		if _griffon.etat == _griffon.Etat.RAFALE and _arene.a_l_abri(_heros):
+			var tete := _heros.global_position + Vector3.UP * 1.5
+			var vers: Vector3 = _griffon.global_position - camera.global_position
+			vues["nombre"] += 1
+			vues["pres"] = minf(vues["pres"], camera.global_position.distance_to(tete))
+			vues["bonnes"] += int(absf(angle_difference(atan2(-camera.global_basis.z.x, -camera.global_basis.z.z),
+				atan2(vers.x, vers.z))) < deg_to_rad(45.0))
 		return vu["autel"], 240.0)
 	Pilote.tout_relacher()
 	_personnage().pv_change.disconnect(noter)
@@ -1209,4 +1228,7 @@ func _un_combat(style: String, graine: int) -> float:
 	_verifier(_tenue() == tenue, "la même arme, le même équipement et le même niveau à la fin")
 	_verifier(passages.values().min() >= 2, "il a fallu passer par les trois îlots, plusieurs fois")
 	_verifier(vu["menaces"] == 1, "une seule attaque à la fois, tout le combat")
+	_verifier(vues["pres"] > 1.5 and vues["bonnes"] > 0.9 * vues["nombre"],
+		"caché, il voit l'onde venir : tourné vers elle %d %% du temps, caméra à %.1f m au plus près"
+		% [100 * vues["bonnes"] / maxi(vues["nombre"], 1), vues["pres"]])
 	return duree

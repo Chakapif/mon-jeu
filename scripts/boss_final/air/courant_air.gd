@@ -143,11 +143,16 @@ func _exit_tree() -> void:
 
 # --- Ce qu'on voit --------------------------------------------------------------
 
-static func matiere_de_vent(force: float, repetitions: float) -> ShaderMaterial:
+## [param devant] : faux pour un vent qui s'efface entre la caméra et le héros (elle
+## est à 5 m de lui), au lieu de passer devant lui comme un voile.
+static func matiere_de_vent(force: float, repetitions: float, devant := true) -> ShaderMaterial:
 	var matiere := ShaderMaterial.new()
 	matiere.shader = Vent
 	matiere.set_shader_parameter("force", force)
 	matiere.set_shader_parameter("repetitions", repetitions)
+	if not devant:
+		matiere.set_shader_parameter("efface_a", 4.5)
+		matiere.set_shader_parameter("plein_a", 9.0)
 	return matiere
 
 
@@ -172,7 +177,7 @@ func _dessiner_le_ruban() -> Mesh:
 			for sommet: Array in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
 				st.set_uv(Vector2(coins[sommet[0]][2], sommet[1]))
 				st.add_vertex(coins[sommet[0]][sommet[1]])
-	st.set_material(matiere_de_vent(0.55, 5.0))
+	st.set_material(matiere_de_vent(0.55, 5.0, false))
 	return st.commit()
 
 
@@ -187,7 +192,7 @@ func _dessiner_le_tourbillon() -> Node3D:
 		forme.height = 1.0
 		forme.bottom_radius = float(fiche["rayon_m"]) * (0.55 + 0.15 * i)
 		forme.top_radius = forme.bottom_radius * 1.25
-		forme.material = matiere_de_vent(0.5, 3.0)
+		forme.material = matiere_de_vent(0.5, 3.0, false)
 		var anneau := MeshInstance3D.new()
 		anneau.mesh = forme
 		anneau.position.y = 0.5 + i * 0.9
