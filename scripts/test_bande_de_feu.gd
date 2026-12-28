@@ -107,6 +107,7 @@ func _lancer() -> void:
 
 	_cas_de_la_partie()
 	_mur_bas()
+	_mur_en_pente()
 
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
@@ -194,6 +195,60 @@ func _mur_bas() -> void:
 			_verifier(barriere.max() < hauteur and barriere.min() > 1.6, "la barrière s'arrête juste sous ce qui brûle")
 			_verifier(moyenne > 1.5 and moyenne < 2.0 and hautes < 2.5, "les flammes montent à deux mètres")
 			_verifier(bas_de_fumee > 1.9, "la fumée reste au-dessus des flammes")
+		arc.queue_free()
+
+
+## Un mur en pente, en montée puis en descente (50 cm tous les 2 m). Bas : il brûle
+## partout jusqu'à 2 m du sol au moins, et qui tient debout sur sa barrière brûle.
+## Le grand feu et les flaques se comptent toujours depuis le second point du tronçon.
+func _mur_en_pente() -> void:
+	for hauteur: float in [2.0, 0.0]:
+		var points := PackedVector3Array()
+		var bords := PackedVector3Array()
+		var heures := PackedFloat32Array()
+		var fumee := PackedByteArray()
+		for i in 21:
+			points.append(Vector3(i * 2.0, 0.5 * (i if i <= 10 else 20 - i), 0.0))
+			bords.append(points[i] + Vector3(0.0, 0.0, -2.0))
+			bords.append(points[i] + Vector3(0.0, 0.0, 2.0))
+			heures.append(0.0)
+			fumee.append(0)
+		var arc := Arc.new()
+		root.add_child(arc)
+		arc.bloquant = true
+		arc.hauteur = hauteur
+		arc.poser(points, bords, heures, {}, fumee)
+		var tue := func(ou: Vector3) -> bool: return arc.touche(ou, ou, 5.0, MARGE, DELAI, hauteur if hauteur > 0.0 else 8.0)
+		if hauteur > 0.0:
+			var trop_bas := INF
+			for k in range(10, 391):
+				var x := k * 0.1
+				var sol := points[int(x / 2.0)].lerp(points[int(x / 2.0) + 1], fmod(x, 2.0) / 2.0)
+				var haut := 0.0
+				while haut < 4.0 and tue.call(sol + Vector3.UP * haut):
+					haut += 0.05
+				trop_bas = minf(trop_bas, haut)
+			_verifier(trop_bas > hauteur - 0.01, "en pente, il brûle partout jusqu'à %.2f m du sol au moins" % trop_bas)
+			var debout := 0
+			var essais := 0
+			for forme in arc._formes:
+				for k in range(-14, 15):
+					var ou := Vector3(forme.position.x + k * 0.1, forme.position.y + forme.shape.size.y / 2.0, 0.0)
+					if ou.x > 0.5 and ou.x < 39.5:
+						essais += 1
+						debout += int(not tue.call(ou))
+			var pied := Vector3(2.0, 0.0, 0.0)
+			arc.poser(PackedVector3Array([Vector3(0.0, 5.0, 0.0), pied]), PackedVector3Array([Vector3(0.0, 5.0, -2.0),
+					Vector3(0.0, 5.0, 2.0), pied + Vector3(0.0, 0.0, -2.0), pied + Vector3(0.0, 0.0, 2.0)]),
+					PackedFloat32Array([0.0, 0.0]), {}, PackedByteArray([0, 0]))
+			_verifier(tue.call(Vector3(1.5, 0.0, 0.0)), "au pied d'une chute de 5 m, il brûle toujours")
+			_verifier(debout == 0, "debout sur sa barrière, on brûle (%d endroit(s) sûrs sur %d)" % [debout, essais])
+		else:
+			var fautes := 0
+			for i in range(2, 20):
+				var ou := Vector3(points[i - 1].x + 0.1, 0.0, 0.0)
+				fautes += int(not tue.call(ou + Vector3.UP * (points[i].y + 7.9))) + int(tue.call(ou + Vector3.UP * (points[i].y + 8.1)))
+			_verifier(fautes == 0, "le grand feu en pente : 8 m au-dessus du second point, comme avant (%d écart(s))" % fautes)
 		arc.queue_free()
 
 

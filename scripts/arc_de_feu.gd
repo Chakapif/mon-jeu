@@ -221,7 +221,8 @@ func avancer(temps: float) -> void:
 
 ## Vrai si le trajet "avant"-"ici" passe dans la bande dessinée, rentrée de
 ## "marge" mètres, "delai" secondes après son allumage (les flammes poussent),
-## à moins de "hauteur" mètres du sol. Ce qu'on ne voit pas ne brûle pas.
+## à moins de "hauteur" mètres du sol. Ce qu'on ne voit pas ne brûle pas. En pente, le
+## sol d'un mur bas est le plus haut des deux points : il brûle ainsi à "hauteur" au moins.
 func touche(avant: Vector3, ici: Vector3, temps: float, marge: float, delai: float,
 		hauteur: float) -> bool:
 	if temps >= fin:
@@ -229,8 +230,9 @@ func touche(avant: Vector3, ici: Vector3, temps: float, marge: float, delai: flo
 	var a := Vector2(avant.x, avant.z)
 	var b := Vector2(ici.x, ici.z)
 	for i in range(1, points.size()):
+		var sol := maxf(points[i - 1].y, points[i].y) if self.hauteur > 0.0 else points[i].y
 		if _coupures.has(i) or temps < maxf(heures[i - 1], heures[i]) + delai \
-				or ici.y - points[i].y >= hauteur or ici.y - points[i].y < -4.0:
+				or ici.y - sol >= hauteur or ici.y - points[i].y < -4.0:
 			continue
 		var quad := _zone_du_troncon(i, marge)
 		if Geometry2D.is_point_in_polygon(b, quad) or Geometry2D.is_point_in_polygon(a, quad):
@@ -287,7 +289,8 @@ func _barrer(coupures: Dictionary) -> void:
 		var boite := BoxShape3D.new()
 		var plat := Vector2(b.x - a.x, b.z - a.z).length()
 		var bas := minf(a.y, b.y) - 2.0
-		# Celle d'un mur bas s'arrête sous ce qui brûle : debout dessus, on brûle.
+		# Celle d'un mur bas s'arrête sous ce que touche() brûle, même là où elle dépasse sur
+		# le tronçon voisin : debout dessus, on brûle, en pente aussi.
 		var haut := minf(a.y, b.y) + hauteur - 0.1 if hauteur > 0.0 else maxf(a.y, b.y) + HAUTEUR_BARRAGE - 2.0
 		boite.size = Vector3(1.0, haut - bas, plat + 1.0)
 		forme.shape = boite

@@ -170,6 +170,7 @@ func _lancer() -> void:
 		if carte == "jeanzantest":
 			await _de_vrais_sauts()
 			await _franchir_le_mur()
+			await _mur_en_descente()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -273,3 +274,52 @@ func _franchir_le_mur() -> void:
 		_verifier(bons.size() >= 4 if cas[3] else bons.is_empty(), "%s, à %.1f m/s : passe en sautant à %s m du feu" % [cas[0], _joueur.vitesse, bons])
 	_donnees.ameliorations.reinitialiser()
 	_verifier(await _franchit(4.0, true), "le bond de géant de l'elfe passe")
+
+
+# Le vrai mur tracé autour d'un héros en (54, -78), près du lac : la pente et un arbre
+# l'y posaient sur la barrière invisible, à 2 m du sol, sans brûler.
+func _mur_en_descente() -> void:
+	const TRONCON := 8
+	const ELAN := 4.4
+	var navigation = load("res://scripts/navigation_ennemis.gd").pour(_attaques)
+	while not navigation.est_prete():
+		await physics_frame
+	_donnees.equiper("torse", "cuirasse")  # sans la vitesse de la cape
+	var arc: Node3D = _attaques.arcs[0]
+	_joueur.set_physics_process(false)
+	_joueur.global_position = _attaques._sol(Vector3(54.0, 14.0, -78.0)) + Vector3.UP * 0.05
+	_attaques._vitesse = Vector3.ZERO
+	_attaques.etape = 0
+	arc.retirer()
+	var trace: bool = _attaques._tracer_l_arc(arc, 0, _attaques._horloge, true)
+	_attaques._horloge += 4.0
+	arc.avancer(_attaques._horloge)
+	var denivele: float = arc.points[TRONCON].y - arc.points[TRONCON - 1].y
+	_verifier(trace and arc.bloquant and denivele < -0.3, "près du lac : un vrai mur, en descente de %.2f m" % -denivele)
+	var dedans: Vector3 = arc._bords[2 * TRONCON - 2].lerp(arc._bords[2 * TRONCON], 0.05)
+	var dehors: Vector3 = arc._bords[2 * TRONCON - 1].lerp(arc._bords[2 * TRONCON + 1], 0.05)
+	var sens := Vector3(dehors.x - dedans.x, 0.0, dehors.z - dedans.z).normalized()
+	_joueur.global_position = _attaques._sol(dedans - sens * (ELAN + 3.0) + Vector3.UP * 6.0) + Vector3.UP * 0.1
+	_joueur.velocity = Vector3.ZERO
+	_joueur.cap = atan2(sens.x, sens.z)
+	_joueur.set_physics_process(true)
+	_donnees.personnage.restaurer_tout()
+	await _images(12)
+	var depart := _joueur.global_position
+	var saute := false
+	var brule := false
+	Input.action_press("avancer")
+	for i in 200:
+		var avant := _joueur.global_position
+		if not saute and (avant - depart).dot(sens) >= 3.0:
+			saute = true
+			Input.action_press("sauter")
+		await physics_frame
+		Input.action_release("sauter")
+		if _mur_brule(avant):
+			brule = true
+			break
+	Input.action_release("avancer")
+	var haut := _joueur.global_position.y - (_attaques._sol(_joueur.global_position + Vector3.UP * 0.5) as Vector3).y
+	_verifier(saute and brule, "en descente, retombé sur le mur invisible, il brûle (pieds à %.2f m du sol, posé : %s)" % [haut, _joueur.is_on_floor()])
+	arc.retirer()

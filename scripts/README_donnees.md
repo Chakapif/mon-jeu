@@ -583,7 +583,8 @@ contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1,
 
 `mur_de_feu_hauteur_m` (`reglages.json`) : jusqu'où le mur de feu du dragon vert brûle,
 monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui reste aussi la
-hauteur des flaques du piqué. 2 m sur la seule Jeanzantest.
+hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se
+compte depuis le plus haut des deux points du tronçon : elle est donc un minimum.
 
 ## Contrôles des ennemis (système `controles`)
 
