@@ -46,7 +46,8 @@ func _lancer() -> void:
 	for partie: Array in [["jeu", _carte_de_jeu], ["repousser", _repousser], ["repetition", _repetition],
 			["petit", _petit_recul], ["appels", _appels], ["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
 			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["parade", _parades],
-			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol]]:
+			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol],
+			["hache", _sol_a_la_hache]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
 		var carte := "jeu" if partie[0] == "jeu" else "essai"
@@ -836,18 +837,36 @@ func _mort() -> void:
 ## des rochers et des ravins (les sommets de la carte des chemins).
 func _vrai_sol() -> void:
 	print("-- Sur la vraie carte, il retombe toujours sur un sol praticable --")
+	var navigation := await _vraie_navigation()
+	var postes: Array = _scene.get_node("BulleEnnemis").obtenir_postes().map(func(p): return p["position"])
+	var bords := _bords(navigation)
+	await _projeter_depuis("postes", postes + postes, navigation)
+	await _projeter_depuis("bords", bords.slice(0, 480), navigation)
+	await _dans_le_vide(bords, navigation)
+
+
+## Le plus long recul du héros : le coup puissant à la hache.
+func _sol_a_la_hache() -> void:
+	var metres: float = Catalogue.capacite_selon_arme("coup_puissant", "hache")["recul"]
+	print("-- Sur la vraie carte, poussé de %.1f m par la hache --" % metres)
+	var navigation := await _vraie_navigation()
+	await _projeter_depuis("bords", _bords(navigation).slice(0, 240), navigation, metres)
+
+
+func _vraie_navigation() -> Node:
 	await _vider()
 	var temoin := _poser(Vector3.ZERO)
 	var navigation: Node = load("res://scripts/navigation_ennemis.gd").pour(temoin)
 	while not navigation.est_prete():
 		await process_frame
+	return navigation
+
+
+func _bords(navigation: Node) -> Array:
 	seed(27)
-	var postes: Array = _scene.get_node("BulleEnnemis").obtenir_postes().map(func(p): return p["position"])
 	var bords := Array(navigation._maillage.get_vertices())
 	bords.shuffle()
-	await _projeter_depuis("postes", postes + postes, navigation)
-	await _projeter_depuis("bords", bords.slice(0, 480), navigation)
-	await _dans_le_vide(bords, navigation)
+	return bords
 
 
 ## Poussé dans le vide : il continue en bas si le héros y est. Le héros resté en
@@ -923,7 +942,7 @@ func _connu(point: Vector3, navigation: Node) -> bool:
 	return _a_plat(proche, point) < 1.0 and absf(proche.y - point.y) < 1.5
 
 
-func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
+func _projeter_depuis(nom: String, points: Array, navigation: Node, metres := 5.0) -> void:
 	var essais := 0
 	var ont_vole := 0
 	var chocs := 0
@@ -950,7 +969,7 @@ func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
 				ecartes += 1
 				lot.erase(e)
 		for e in lot:
-			ControlesEnnemi.de(e).repousser(AVANT.rotated(Vector3.UP, randf() * TAU), 5.0)
+			ControlesEnnemi.de(e).repousser(AVANT.rotated(Vector3.UP, randf() * TAU), metres)
 			lot[e] = ControlesEnnemi.de(e)._dernier_sur
 		var au_loin := {}
 		for i in 480:

@@ -701,11 +701,33 @@ func _frapper(cible: Node3D) -> void:
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	var donnes := CoupDonne.porter(cible, degats)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
-	var touches: Array = [[cible, donnes, ecart]] \
-		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	# L'outil de test (touche 1 en zone) remplace le balayage : jamais les deux.
+	var autour := Projectile.autour(_joueur.get_parent(), cible, _en_cours[RegleDegats.TOUCHE_1], degats) \
+		if _en_cours.has(RegleDegats.TOUCHE_1) else balayer(cible, _en_cours, degats)
+	var touches: Array = [[cible, donnes, ecart]] + autour
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
+
+
+## L'arme touche aussi les autres ennemis à portée, devant le héros et sans mur entre
+## eux : la part « balayage » du coup donné à [param cible]. Des dégâts seulement, ni
+## recul ni coup arrêté. Renvoie les touchés, pour le journal.
+func balayer(cible: Node3D, coup: Dictionary, degats: int) -> Array:
+	var part := roundi(degats * float(coup.get("balayage", 0.0)))
+	if part <= 0:
+		return []
+	var touches: Array = []
+	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		if ennemi == cible or not _attaquable(ennemi) or not _en_vue(ennemi) \
+				or not _a_portee(ennemi, coup["portee"], coup.get("hauteur_max", HAUTEUR_MELEE)):
+			continue
+		var vers := ennemi.global_position - _joueur.global_position
+		if Vector2(vers.x, vers.z).dot(Vector2(_devant().x, _devant().z)) >= 0.0:
+			touches.append([ennemi, part, vers.length()])
+	for touche in touches:
+		CoupDonne.porter(touche[0], part)
+	return touches
 
 
 func _tirer() -> void:
@@ -964,15 +986,18 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary, automatique := false) -> 
 	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee + 0.01) and _en_vue(ennemi)
 
 
+# Une créature neutre ne s'attaque pas toute seule : il faut la désigner.
+func _attaquable(ennemi: Node3D) -> bool:
+	if ennemi.has_method("est_neutre") and ennemi.est_neutre() \
+			or ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
+		return false
+	return ennemi.est_vivant() and not Coulisses.y_est(ennemi)
+
+
 func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	var meilleur: Node3D = null
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		# Une créature neutre ne se vise pas toute seule : il faut la désigner.
-		if ennemi.has_method("est_neutre") and ennemi.est_neutre():
-			continue
-		if ennemi.has_method("hors_d_atteinte") and ennemi.hors_d_atteinte():
-			continue
-		if ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _peut_viser(ennemi, capacite, true):
+		if _attaquable(ennemi) and _peut_viser(ennemi, capacite, true):
 			if meilleur == null or _distance(ennemi) < _distance(meilleur):
 				meilleur = ennemi
 	return meilleur
