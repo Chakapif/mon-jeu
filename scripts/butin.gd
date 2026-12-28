@@ -87,7 +87,7 @@ static func force(cle_objet: String) -> int:
 ## LA fonction qui crée un équipement trouvé par [param joueur] (l'autoload
 ## Joueur). Renvoie sa clé, à donner à inventaire.ramasser(). Il est au niveau du
 ## joueur ; sa rareté monte juste assez pour battre ce que le joueur a de mieux au
-## même emplacement. Avant, piece_pour() choisit quel objet lui servira.
+## même emplacement. Avant, trouvaille() choisit quel objet lui servira.
 static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE,
 		rng: RandomNumberGenerator = null) -> String:
 	var promis := au_niveau(joueur, id, rarete)
@@ -129,6 +129,7 @@ static func rarete_pour_battre(cle_objet: String, force_a_battre: int, rng: Rand
 ## butin.json). Un objet qui ne peut rien améliorer devient un objet pour
 ## l'emplacement le plus en retard, parmi ceux où une amélioration existe ; un
 ## légendaire n'est visé que si aucune autre rareté n'améliore quoi que ce soit.
+## Plus rien à améliorer nulle part : "".
 static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rarete := RARETE_COMMUNE) -> String:
 	var sorte := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
 	if sorte == "" or not (Catalogue.systeme_actif(SYSTEME_16) or Catalogue.systeme_actif(SYSTEME_NIVEAU)):
@@ -151,7 +152,17 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rar
 			return force(au_niveau(joueur, o["id"], plafond)) > a_battre[o["emplacement"]])
 		if not utiles.is_empty():
 			return _pour_le_plus_en_retard(joueur, utiles, a_battre, rng)
-	return id  # tout est au maximum : l'objet tiré. À décider autrement ? C'est ici.
+	return ""
+
+
+## Ce que reçoit le joueur à la place de [param trouve] ({id, rarete, quantite}) :
+## l'objet choisi par piece_pour(), ou, quand tout est au maximum, une ligne de
+## "tout_au_maximum" (butin.json). Table vide : [param trouve], sans changer.
+static func trouvaille(joueur: Node, trouve: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var id := piece_pour(joueur, trouve["id"], rng, trouve["rarete"])
+	if id != "":
+		return trouve.merged({"id": id}, true)
+	return tirer(Catalogue.reglages_butin().get("tout_au_maximum", []), rng).merged(trouve)
 
 
 # En retard : ce qu'il a de mieux, comparé au légendaire de son niveau. À égalité, au
