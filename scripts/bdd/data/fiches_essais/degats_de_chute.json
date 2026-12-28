@@ -19,7 +19,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 130,
+	"issue": 347,
 	"passer_au_jeu": "Mettre \"degats_de_chute\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
 	"noeud": "",
 	"systeme": "degats_de_chute"
