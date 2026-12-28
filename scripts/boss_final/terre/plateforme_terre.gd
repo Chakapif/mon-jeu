@@ -42,6 +42,7 @@ var vie_par_phase := 0
 var _portes := {}   # héros -> {depart, place, temps, duree, ensuite, colonne}
 var _masques := {}  # héros -> son masque de collision d'avant
 var _continus := {} # nom -> son qui dure
+var _temps := 0.0
 var _change := false
 var _conseils := {} # erreur -> combien de fois
 
@@ -107,6 +108,7 @@ func _physics_process(delta: float) -> void:
 		_transporter(joueur, delta)
 	if not en_cours:
 		return
+	_temps += delta
 	# Un héros mort n'est plus d'ici : le jeu s'en occupe. Plus personne : fini.
 	for joueur in joueurs.duplicate():
 		if not Gestes.vivant(joueur):
@@ -124,7 +126,13 @@ func _commencer_la_phase(suivante: int) -> void:
 	phase.ver = ver
 	ver.plancher = vie_par_phase * (_phases.size() - 1 - rang)
 	phase.commencer()
+	noter("%s commence" % phase.name)
 	phase_commencee.emit(rang)
+
+
+## Une ligne au journal de partie, avec les secondes depuis l'arrivée.
+func noter(message: String) -> void:
+	Punitions.noter("Ver géant, %.0f s : %s" % [_temps, message])
 
 
 ## L'examen des dégâts ; [param corps] : ce qui se fissure.
@@ -136,6 +144,7 @@ func ouvrir_examen(corps: Node3D) -> void:
 func _sur_examen_fini(reussi: bool) -> void:
 	if not en_cours:
 		return
+	noter("examen %s, %d %%" % ["réussi" if reussi else "raté", roundi(examen.avance() * 100.0)])
 	if not reussi:
 		conseiller("examen")
 	phase.examen_fini(reussi)
@@ -151,6 +160,7 @@ func _sur_phase_finie() -> void:
 		ver.plancher = 0
 		ver.mourir()
 		son("mort", ver.global_position)
+		noter("vaincu")
 		miniboss_vaincu.emit()
 	else:
 		ver.personnage.definir_pv(ver.plancher)

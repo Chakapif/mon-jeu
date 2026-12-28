@@ -504,6 +504,7 @@ func _s_assommer(colonne: Dictionary) -> void:
 	corps.se_coucher(pied, pied + (pied - global_position))
 	_sous_terre = pied
 	_montrer_la_cible(pied)
+	plateforme.noter("assommé, %d racines à brûler" % noeuds_restants)
 	assomme.emit(noeuds_restants)
 	if noeuds_restants > 0:
 		_poser_les_noeuds(pied)
