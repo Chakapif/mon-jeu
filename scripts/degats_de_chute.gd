@@ -14,7 +14,8 @@ extends Node
 ## Le vol ne blesse JAMAIS (règle de l'utilisateur) : du décollage au sol, quelles
 ## que soient la vitesse et la façon de se poser. Le départ d'un tremplin ou d'un
 ## canon est déjà un vol. Si le vol s'arrête tout seul (mur, eau), la chute qui
-## suit en fait partie ; si le joueur ferme sa voile en l'air, on compte de là.
+## suit en fait partie ; si le joueur ferme sa voile en l'air, on compte de là. La
+## longue-vue de MJ (vol_mj.gd) est aussi un vol, jusqu'au sol même rangée en l'air.
 ##
 ## Ne blessent pas non plus : tomber dans l'eau, descendre une pente ou un escalier
 ## en courant (jamais de vide sous les pieds), être déplacé d'un coup.
@@ -24,6 +25,8 @@ extends Node
 ##
 ## La vie passe par Personnage.modifier_pv() : bruit, geste et /immortel suivent.
 ## Système « degats_de_chute » (data/systemes.json). Posé par main.gd.
+
+const VolMJ := preload("res://scripts/vol_mj.gd")
 
 ## En une image, personne ne tombe d'autant (m) : il a été déplacé.
 const SAUT_DE_POSITION := 3.0
@@ -78,7 +81,7 @@ func _suivre(joueur: CharacterBody3D, suivi: Suivi) -> void:
 	if suivi.avant.distance_to(ici) > SAUT_DE_POSITION:
 		_recommencer(suivi, ici)
 	suivi.avant = ici
-	if vol.actif():
+	if vol.actif() or VolMJ.en_vol(joueur):
 		_recommencer(suivi, ici)
 		suivi.en_vol = true
 	elif vol._dans_l_eau():

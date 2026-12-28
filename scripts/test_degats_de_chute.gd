@@ -92,6 +92,7 @@ func _lancer() -> void:
 	await _voile_fermee()
 	await _pique()
 	await _canon()
+	await _longue_vue()
 
 	print("-- Carte de jeu --")
 	_scene.free()
@@ -164,6 +165,25 @@ func _vol_sans_chute(nom: String, action: Callable, condition := func() -> bool:
 	_verifier(ok, "%s : rien" % nom)
 	if perdu > 0 or not ok:
 		print("       perdu : %d ; journal : %s" % [perdu, _journal.lignes.slice(lignes)])
+
+
+# Rangée en plein vol, la longue-vue laisse retomber le MJ sans mal.
+func _longue_vue() -> void:
+	var vol := _corps.get_node_or_null("VolMJ")
+	if vol == null:
+		_verifier(false, "la longue-vue est sur la carte d'essai")
+		return
+	_poser(DALLE + Vector3.UP * 0.05)
+	await _images(10)
+	var haut := [0.0]
+	await _vol_sans_chute("longue-vue rangée à 40 m du sol", func() -> void:
+		vol.tenir(true)
+		vol.allumer()
+		_corps.global_position = DALLE + Vector3.UP * 40.0
+		await _images(30)
+		haut[0] = _corps.global_position.y - DALLE.y
+		vol.tenir(false)
+		await _jusqu_au_sol(), func() -> bool: return haut[0] > 39.0 and not vol.actif())
 
 
 # Lâché de [param hauteur] mètres au-dessus de la dalle, jusqu'au sol.
