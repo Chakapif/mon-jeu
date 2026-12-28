@@ -94,6 +94,24 @@ static func portee_outils(joueur: Node) -> float:
 	return 1.0 if heros == null else float(heros._fiche["portee_outils"])
 
 
+## Vrai si [param joueur] n'est plus le chevalier.
+static func habille(joueur: Node) -> bool:
+	return joueur.find_child("HerosVisible", true, false) != null
+
+
+## La place du bouclier rangé dans le dos, sur l'os « chest » : la même quelle que
+## soit l'arme. [param du_chevalier] avec lui.
+static func bouclier_au_dos(joueur: Node, du_chevalier: Transform3D) -> Transform3D:
+	var heros := joueur.find_child("HerosVisible", true, false) as HerosVisible
+	if heros == null:
+		return du_chevalier
+	var fiche: Dictionary = heros._fiche["bouclier_au_dos"]
+	var place: Array = fiche["place"]
+	var degres: Array = fiche["degres"]
+	return Transform3D(Basis.from_euler(Vector3(degres[0], degres[1], degres[2]) * PI / 180.0),
+		Vector3(place[0], place[1], place[2]) / float(heros._fiche["echelle_objets"]))
+
+
 static func _noter(noeud: Node, message: String) -> void:
 	var debug := noeud.get_node_or_null("/root/Debug")
 	if debug != null:
