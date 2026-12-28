@@ -1,7 +1,7 @@
 {
 	"id": "vagues",
 	"nom": "Vagues de squelettes",
-	"description": "Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme. Plus la vague est dure, plus elle rapporte d'expérience et de butin.",
+	"description": "Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.",

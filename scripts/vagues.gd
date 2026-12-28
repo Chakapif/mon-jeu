@@ -73,6 +73,8 @@ static func renfort(reglage: String, n: int, depuis := 1) -> float:
 ## Part d'expérience et de butin en plus à la vague [param n]. Elle suit la hausse de
 ## vie : 0 à la première vague, « gain_en_plus_max » dès que la hausse ralentit.
 static func gain_en_plus(n: int) -> float:
+	if not Catalogue.systeme_actif("recompenses_des_vagues"):
+		return 0.0
 	var reglages := Catalogue.reglages_vagues()
 	var hausse_max := renfort("vie_par_vague", int(reglages["vague_ralentie"])) - 1.0
 	if hausse_max <= 0.0:

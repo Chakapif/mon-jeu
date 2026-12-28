@@ -35,6 +35,7 @@
 	"regle_degats": false,
 	"vie_en_secondes": false,
 	"equipement_de_reference": false,
+	"recompenses_des_vagues": false,
 	"ciel_spatial": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
