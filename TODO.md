@@ -43,6 +43,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 ### Arrivés ensuite
 
 - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ?
+- [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
 - [ ] Carte d'essai : se poser en volant sur les îles fermées par la foudre tue, sans explication : l'éclair se voit-il bien ? (#123)
@@ -52,9 +53,11 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
 - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
 - [ ] Carte d'essai : arbre de talents (N) : fenêtre lisible ? icônes claires ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
+- [ ] Carte d'essai : Roland, le maître d'armes : sa place dans la cour, son allure, les trois arbres, l'arbre qui revient après une mort (#239)
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol. Insister pour se poser sur une île ramène au sol après 5 s : bon délai ? (#123)
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
 - [ ] Carte d'essai : une seule règle de dégâts (`/degats`) : la foudre et la boule de feu donnent-elles envie de s'arrêter pour incanter ? Les squelettes tiennent 2 à 5 s : bien, trop long ?
+- [ ] Carte d'essai : squelettes réglés pour un équipement vert, boss pour un bleu ; leurs coups font près de deux fois plus mal qu'avant. Relire le journal après une partie en montant de niveau : durée et vie perdue de la vague 1 à la 9 (cible : 70 % de la vie à la 9, encerclé)
 - [ ] Carte d'essai : clic gauche pour choisir, clic droit pour attaquer, tir automatique toutes les 2 s : naturel ? (#157, #213)
 - [ ] Carte d'essai : mort : chute, écran noir, partie neuve et carte rechargée : assez court ?
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
@@ -101,10 +104,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : entouré par une vague, sortir du groupe en marchant : assez libre ? Voit-on encore bien les gestes des squelettes quand on se tient au milieu d'eux ? (#146)
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#123)
 - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
-- [ ] Carte d'essai : boss final, ossature avec des mannequins (système `boss_final`, éteint) : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
-- [ ] Carte d'essai, à essayer : le Kraken, `/plateforme eau` (voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir)
-- [ ] Carte d'essai, à essayer : le Phénix, `/plateforme feu` (fermer la boucle autour de lui, reconnaître le vrai à son reflet, suivre la lueur de la vie bleue)
-- [ ] Carte d'essai : boss final, l'Élémentaire de foudre (`/plateforme foudre`) : les signes des portes font-ils réfléchir, sans bloquer trop longtemps ? Distingue-t-on la boule pleine de l'anneau vide ? Lequel des six passages est trop dur, ou trop facile ? Voit-on quand dasher pour que deux morceaux se percutent ? Le grand circuit se lit-il d'en bas ?
+- [ ] Carte d'essai : boss final, en construction (système `boss_final`, éteint) : la liste de ce qu'il faut regarder est dans [`BOSS_FINAL.md`](./BOSS_FINAL.md#à-regarder-en-essayant)
 
 ## Carte de jeu (Chakapif)
 
@@ -120,6 +120,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 ## Carte d'essai et mécaniques communes (`@jalcim`)
 
 - [ ] Collisions du château, en place : 0,50 m de vide au maximum devant les murs, à valider par `Chakapif` (#86)
+- [ ] Caractéristiques : prêtes, à allumer sur la carte d'essai quand l'utilisateur a vu la vidéo
 
 ### Plus tard
 
