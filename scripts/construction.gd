@@ -91,7 +91,10 @@ func actif() -> bool:
 
 
 func ouvrir() -> bool:
-	if actif() or not _donnees.personnage.est_vivant() or _en_vol():
+	if actif() or not _donnees.personnage.est_vivant():
+		return false
+	if _en_vol():
+		_messages.message("Pose-toi et range la longue-vue pour construire", COULEUR_REFUS)
 		return false
 	if _dialogue != null and _dialogue.est_ouvert():
 		_dialogue.fermer()
@@ -112,9 +115,11 @@ func fermer() -> void:
 	_bandeau.visible = false
 
 
+# Longue-vue de MJ en main, la souris tourne la vue et le clic droit vise.
 func _en_vol() -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
-	return vol != null and vol.actif()
+	var mj := _joueur.get_node_or_null("VolMJ")
+	return vol != null and vol.actif() or mj != null and (mj.tenue or mj.actif())
 
 
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
