@@ -18,6 +18,14 @@ Le combat appelle `preparer`, `se_battre`, `cesser`, `incanter`, `tomber`, `gran
 - `cible.gd` : un corps qu'on vise et qu'on frappe (vie, `plancher`, `touchable`, signaux `blesse` et `mort`).
 - `outils_joueur.gd` : `poser(joueur, repère)` déplace un joueur, caméra derrière lui.
 
+## Quitter, c'est mourir
+`Sauvegarde.quitter_tue` met une marque dans la partie, de l'entrée du portail à la victoire. Relue au lancement, même après une coupure, elle fait tout perdre, comme une mort sur la carte d'essai. Jamais pendant un essai, ni avec « Invincible » (`F1`) ou `/immortel`.
+
+Le système est réservé à la carte d'essai (`scripts/bdd/data/systemes_reserves.json`) : une carte qui reprend ses réglages ne l'a pas.
+
+## À l'écran
+Pendant tout le combat, le moins possible : ni minicarte, ni grande carte. Depuis une plateforme, le Néant est caché et le Sorcier ne se vise plus.
+
 ## Essayer
 Allumer `boss_final` (F1), recharger la carte, puis dans le terminal : `/phase 1` à `6`, `/plateforme feu`, `/element eau`, `/chrono`, `/phase 0`. Rien n'est perdu ni sauvegardé.
 

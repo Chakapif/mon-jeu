@@ -18,6 +18,8 @@
 		["Tree", "arbre"],
 		["Arbres_", "arbre"],
 		["Rock", "rocher"],
+		["Rocher", "gros rocher"],
+		["Maison", "maison"],
 		["Bush", "buisson"],
 		["Terrain", "terrain"],
 		["Eau", "eau"],
