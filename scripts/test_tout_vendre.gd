@@ -345,9 +345,18 @@ func _tester_en_jeu() -> void:
 	_verifier(restent.size() == 4 and restent.all(func(c: Control) -> bool: return c.get_parent() == boutique.grille_sac)
 		and deja == boutique.liste_rachat.get_children().back(), "ce qui n'est pas vendu n'est pas refait")
 	_verifier(root.get_visible_rect().encloses(boutique.panneau.get_global_rect()), "la fenêtre tient toujours dans l'écran")
+	var notees: int = lignes.call().size()
 	await _clic(boutique.bouton_tout_vendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
-	_verifier(boutique.message.text.begins_with("Rien à vendre") and lignes.call().back() == "tout vendre : rien à vendre, chez pnj_marchand",
-		"une deuxième fois : « %s »" % boutique.message.text)
+	_verifier(boutique.bouton_tout_vendre.disabled and boutique.bouton_tout_vendre.text.ends_with("rien à vendre")
+		and lignes.call().size() == notees, "une deuxième fois : bouton gris, « %s »" % boutique.bouton_tout_vendre.text)
+	# Un vrai bouton : un fond et un bord à lui, différents dans chaque état.
+	for bouton: Button in [boutique.bouton_tout_vendre, boutique.bouton_plus, boutique.bouton_fermer]:
+		var fonds := {boutique.panneau.get_theme_stylebox("panel").bg_color: true}
+		for etat in ["normal", "hover", "pressed", "disabled"]:
+			var style := bouton.get_theme_stylebox(etat) as StyleBoxFlat
+			if style.border_width_top > 0 and style.content_margin_left >= 12.0:
+				fonds[style.bg_color] = true
+		_verifier(fonds.size() == 5, "« %s » : un bord, et un fond par état" % bouton.text)
 
 	# Le pire cas : douze grandes ventes gardées.
 	joueur.marchand.rachats.clear()

@@ -65,7 +65,8 @@ func _rafraichir() -> void:
 	bouton_plus.text = "Voir les %d lignes plus anciennes" % (rachats.size() - montrees)
 	grille_sac.afficher(_objets_du_sac(sac.vers_dictionnaire()), cases)
 	var ventes := Marchand.a_vendre(sac, joueur.arme_en_attente())
-	bouton_tout_vendre.text = "Tout vendre" if ventes.is_empty() else "Tout vendre : %s" % _bilan(ventes)
+	bouton_tout_vendre.disabled = ventes.is_empty()
+	bouton_tout_vendre.text = "Tout vendre : %s" % ("rien à vendre" if ventes.is_empty() else _bilan(ventes))
 
 
 # Une ligne par vente, qui reste la même tant que sa vente ne change pas.
@@ -133,9 +134,6 @@ func _vendre_tout() -> void:
 	var journal: Node = get_node("/root/Debug")
 	var ventes: Array = _joueur().marchand.vendre_tout(sac, _joueur().arme_en_attente())
 	if ventes.is_empty():
-		message.text = "Votre sac est vide." if sac.places_prises() == 0 \
-			else "Rien à vendre : potions, outils et objets protégés restent dans le sac."
-		journal.noter("marchand", "tout vendre : rien à vendre, chez %s" % journal.id_de(_pnj))
 		return
 	var quantites := {}
 	for vente: Dictionary in ventes:
@@ -246,9 +244,8 @@ func _entete() -> HBoxContainer:
 	entete.add_child(bourse)
 	place = Label.new()
 	entete.add_child(place)
-	bouton_fermer = Button.new()
+	bouton_fermer = _bouton_cadre()
 	bouton_fermer.text = "Fermer"
-	bouton_fermer.focus_mode = Control.FOCUS_NONE
 	bouton_fermer.pressed.connect(fermer)
 	entete.add_child(bouton_fermer)
 	return entete
@@ -277,7 +274,7 @@ func _onglet_vendre() -> Control:
 	grille_sac.utilise.connect(_ouvrir_menu)
 	var a_vendre := _rubrique(page, "Votre sac : clic droit sur une case pour vendre", grille_sac)
 	a_vendre.size_flags_horizontal = Control.SIZE_FILL
-	bouton_tout_vendre = _bouton_borde()
+	bouton_tout_vendre = _bouton_cadre()
 	bouton_tout_vendre.tooltip_text = "Restent dans le sac : potions, outils, objets protégés, et votre arme pendant que vous tenez un outil."
 	bouton_tout_vendre.pressed.connect(_vendre_tout)
 	bouton_tout_vendre.visible = Catalogue.systeme_actif(SYSTEME_TOUT_VENDRE)
@@ -287,7 +284,7 @@ func _onglet_vendre() -> Control:
 	liste_rachat = liste
 	var a_racheter := _rubrique(page, "Racheter, au prix de vente", liste)
 	a_racheter.visible = Catalogue.systeme_actif("rachat_marchand")
-	bouton_plus = _bouton_borde()
+	bouton_plus = _bouton_cadre()
 	bouton_plus.pressed.connect(func() -> void:
 		_toutes_les_ventes = true
 		_rafraichir())
@@ -295,13 +292,12 @@ func _onglet_vendre() -> Control:
 	return page
 
 
-# Le fond d'un bouton ordinaire se confond avec celui de la fenêtre.
-func _bouton_borde() -> Button:
+# Le fond d'un bouton ordinaire se confond avec celui de la fenêtre : l'aspect vient du
+# thème commun (assets/interface/themes/commun.tres).
+func _bouton_cadre() -> Button:
 	var bouton := Button.new()
+	bouton.theme_type_variation = &"BoutonCadre"
 	bouton.focus_mode = Control.FOCUS_NONE
-	var style := RayonMarchand.fond()
-	style.set_content_margin_all(6)
-	bouton.add_theme_stylebox_override("normal", style)
 	return bouton
 
 
