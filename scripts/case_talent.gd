@@ -1,0 +1,118 @@
+extends Button
+## =============================================================================
+## case_talent.gd — Une case de l'arbre : icône, nom, rang et info-bulle
+## =============================================================================
+## Posée par panneau_talents.gd. Elle ne décide rien : elle montre ce que dit
+## talents.gd et annonce les clics. Un sort appris se glisse vers la barre.
+
+## Clic gauche : mettre un point.
+signal point_demande(id: String)
+## Clic droit : reprendre un point.
+signal reprise_demandee(id: String)
+
+const GrilleSac := preload("res://scripts/grille_sac.gd")
+const TAILLE := Vector2(119, 46)
+const COTE_ICONE := 28.0
+const PALE := 0.45
+const OR := Color("#ffd75e")
+const LIBRE := Color("#7fd46b")
+const FERME := Color("#8a8a92")
+
+var _talents: RefCounted  # talents.gd
+var _donnees: Dictionary
+var _nom := Label.new()
+var _rang := Label.new()
+
+
+func _init(talents: RefCounted, donnees: Dictionary) -> void:
+	_talents = talents
+	_donnees = donnees
+	name = "Talent_" + String(donnees["id"])
+	custom_minimum_size = TAILLE
+	focus_mode = Control.FOCUS_NONE  # Espace saute, il ne dépense pas de point
+	var icone := TextureRect.new()
+	icone.texture = load(donnees["icone"])
+	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icone.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icone.position = Vector2(5, (TAILLE.y - COTE_ICONE) / 2.0)
+	icone.size = Vector2(COTE_ICONE, COTE_ICONE)
+	add_child(icone)
+	_nom.text = donnees["nom"]
+	_nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_nom.add_theme_font_size_override("font_size", 12)
+	_nom.add_theme_constant_override("line_spacing", -3)
+	_nom.position = Vector2(37, 1)
+	_nom.size = Vector2(TAILLE.x - 38, 30)
+	_nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_nom)
+	_rang.add_theme_font_size_override("font_size", 11)
+	_rang.position = Vector2(37, TAILLE.y - 17)
+	_rang.size = Vector2(TAILLE.x - 42, 15)
+	_rang.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_rang.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rang)
+	tooltip_text = _nom.text  # le texte complet vient de _get_tooltip
+	pressed.connect(func() -> void: point_demande.emit(_donnees["id"]))
+
+
+func rafraichir() -> void:
+	var id: String = _donnees["id"]
+	var pris: int = _talents.rang(id)
+	var eveillee: bool = _talents.est_eveillee(_donnees["branche"])
+	if not _talents.est_pret(_donnees):
+		_rang.text = "Bientôt"
+	else:
+		_rang.text = "%d / %d" % [pris, _talents.rang_max(_donnees)]
+	var couleur := FERME
+	if pris > 0:
+		couleur = OR
+	elif _talents.refus(id) == "":
+		couleur = LIBRE
+	_rang.add_theme_color_override("font_color", couleur)
+	for etat in ["normal", "hover", "pressed"]:
+		var cadre := StyleBoxFlat.new()
+		cadre.bg_color = Color(0.16, 0.16, 0.19) if etat == "normal" else Color(0.26, 0.26, 0.31)
+		cadre.border_color = couleur if couleur != FERME else Color(0.3, 0.3, 0.34)
+		cadre.set_border_width_all(2 if pris > 0 else 1)
+		cadre.set_corner_radius_all(4)
+		add_theme_stylebox_override(etat, cadre)
+	# Pâle : rien à y faire pour l'instant. Un point déjà mis reste lisible.
+	modulate.a = 1.0 if eveillee and (pris > 0 or couleur == LIBRE) else PALE
+
+
+func _gui_input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouseButton and evenement.pressed \
+			and evenement.button_index == MOUSE_BUTTON_RIGHT:
+		accept_event()
+		reprise_demandee.emit(_donnees["id"])
+
+
+# Relue à chaque ouverture : toujours l'état du moment.
+func _get_tooltip(_position: Vector2) -> String:
+	var id: String = _donnees["id"]
+	var pris: int = _talents.rang(id)
+	var maximum: int = _talents.rang_max(_donnees)
+	var lignes: Array = [_donnees["nom"]]
+	if maximum == 1 or not _talents.est_pret(_donnees):
+		lignes.append(_talents.texte_effet(_donnees, 1))
+	else:
+		if pris > 0:
+			lignes.append("Maintenant : " + _talents.texte_effet(_donnees, pris))
+		if pris < maximum:
+			lignes.append("Avec un point de plus : " + _talents.texte_effet(_donnees, pris + 1))
+	var refus: String = _talents.refus(id)
+	lignes.append("Clic gauche : mettre un point" if refus == "" else refus)
+	if pris > 0 and _talents.refus_de_reprise(id) == "":
+		lignes.append("Clic droit : reprendre un point")
+	return "\n".join(lignes)
+
+
+# Même contenu qu'une case de la barre de sorts : elle sait le recevoir.
+func _get_drag_data(_position: Vector2) -> Variant:
+	if not _donnees.has("debloque") or _talents.rang(_donnees["id"]) == 0 \
+			or not _talents.est_eveillee(_donnees["branche"]) or not Catalogue.systeme_actif("deplacer_sorts"):
+		return null
+	set_drag_preview(GrilleSac.case_icone(_donnees))
+	return {"sort": _donnees["debloque"]}

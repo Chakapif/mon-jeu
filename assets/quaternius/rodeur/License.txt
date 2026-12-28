@@ -1,0 +1,16 @@
+rodeur.glb : rôdeur encapuchonné, d'après Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Paquets d'origine, version gratuite « Standard » (pages et License_Standard.txt
+relues le 2026-12-27, toutes disent CC0 1.0) :
+- tenue : Modular Character Outfits - Fantasy, modèle Male_Ranger
+  https://quaternius.itch.io/modular-character-outfits-fantasy
+- tête, yeux, sourcils : Universal Base Characters, modèle Superhero_Male
+  https://quaternius.itch.io/universal-base-characters
+
+Changements faits pour ce jeu : tête et tenue réunies, corps caché sous la tenue
+retiré, tenue verte passée en gris ardoise, ses tons sombres éclaircis, os renommés
+comme ceux de KayKit (hips, spine, hand.r...), un maillage par matière, images
+réduites.
+Crédit non obligatoire.

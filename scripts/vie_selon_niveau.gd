@@ -3,10 +3,11 @@ extends RefCounted
 ## vie_selon_niveau.gd — Des monstres qui durent le même temps à tout niveau
 ## =========================================================================
 ## La vie d'un monstre = ce qu'un joueur moyen de ce niveau lui retire en tant de
-## secondes, avec l'équipement de référence du monstre (regle_degats.json) et la
-## barre de sorts de sa classe. Ce que porte le joueur n'y change rien : mieux
-## équipé, son combat est plus court ; moins bien, plus long. Sur une carte sans
-## équipement de référence (rareté ""), c'est l'arme portée et la barre du joueur.
+## secondes, avec l'arme de référence du monstre (regle_degats.json) et la barre de
+## référence du fichier de réglages ("barre_de_reference"). Ce que porte le joueur
+## et ce qu'il pose dans sa barre n'y changent rien : mieux équipé, son combat est
+## plus court ; moins bien, plus long. Sur une carte sans équipement de référence
+## (rareté ""), c'est l'arme portée.
 ##
 ##   const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 ##   if Catalogue.systeme_actif("vie_selon_niveau"):
@@ -29,7 +30,11 @@ const SYSTEME_AUTO := "auto_attaque_joueur"
 
 
 static func reglage(nom: String) -> float:
-	return float(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))[nom])
+	return float(_reglages()[nom])
+
+
+static func _reglages() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 
 
 ## Points de vie qu'un joueur moyen retire en [param duree] secondes avec un
@@ -50,23 +55,17 @@ static func vie_dragon(joueur: Node, rarete: String, vols := 3) -> int:
 
 
 ## Ce qu'un joueur sans faute fait en [param duree] secondes avec un équipement de
-## cette [param rarete] : x par la barre de sa classe, y par l'auto-attaque s'il
+## cette [param rarete] : x par la barre de référence, y par l'auto-attaque s'il
 ## restait tout le temps au contact. [param contact] : la part du temps au contact,
-## qui dit ce que coûte une incantation. Sans rareté : son arme et sa barre du moment.
+## qui dit ce que coûte une incantation. Sans rareté : son arme du moment.
 static func possible(joueur: Node, duree: float, contact: float, rarete: String) -> Vector2:
 	var personnage: Personnage = joueur.get_node("/root/Joueur").personnage
-	var arme := 0
-	var sorts: Array = personnage.sorts.obtenir_barre()
-	if rarete == "":
-		arme = joueur.get_node("CombatJoueur").bonus_degats
-	else:
-		var classe := Catalogue.obtenir_classe(personnage.obtenir_classe())
-		sorts = classe.get("barre", classe["capacites"])
+	var arme: int = joueur.get_node("CombatJoueur").bonus_degats if rarete == "" else 0
 	var un_coup := func(base: int, attaque: Dictionary) -> int:
 		return personnage.degats_de(base, arme, personnage.caracteristique_de(attaque)) if rarete == "" \
 			else RegleDegats.coup_de_reference(personnage, base, rarete, attaque)
 	var fiches: Array = []
-	for id in sorts:
+	for id: String in _reglages()["barre_de_reference"]:
 		var fiche: Dictionary = Catalogue.obtenir_capacite(id)
 		if not fiche.has("degats"):
 			continue

@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scripts/particule_douce.gdshader" id="douce"]
+[ext_resource type="Texture2D" path="res://assets/effets/particules/smoke_07.png" id="smoke_07"]
+
+[sub_resource type="ShaderMaterial" id="MatFumee"]
+shader = ExtResource("douce")
+shader_parameter/image = ExtResource("smoke_07")
+
+[sub_resource type="QuadMesh" id="CarreFumee"]
+material = SubResource("MatFumee")
+size = Vector2(2.6, 2.6)
+
+[sub_resource type="Gradient" id="CouleurFumee"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(0.5, 0.22, 0.08, 0, 0.24, 0.2, 0.19, 0.5, 0.2, 0.19, 0.19, 0.32, 0.2, 0.2, 0.2, 0)
+
+[sub_resource type="Curve" id="TailleFumee"]
+_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(1, 1.7), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="Fumee" type="CPUParticles3D"]
+cast_shadow = 0
+amount = 18
+lifetime = 3.6
+emission_shape = 1
+emission_sphere_radius = 1.3
+direction = Vector3(0, 1, 0)
+spread = 12.0
+gravity = Vector3(0.35, 0.25, 0)
+initial_velocity_min = 0.7
+initial_velocity_max = 1.6
+angle_max = 360.0
+mesh = SubResource("CarreFumee")
+scale_amount_curve = SubResource("TailleFumee")
+color_ramp = SubResource("CouleurFumee")
