@@ -6,5 +6,18 @@
 		"force": 0.85,
 		"distance_vue_m": 500.0,
 		"poussiere": { "nombre": 120, "rayon_m": 60.0, "taille_m": 0.07, "couleur": "#c9d2ec99" }
+	},
+	"portail": {
+		"_": "Les passages du Néant. « lumiere » : ce qu'ils éclairent autour d'eux. « halo » : la lueur qui les signale de loin.",
+		"teinte_du_neant": "#8f7bff",
+		"lumiere": 2.6,
+		"halo": 0.5
+	},
+	"fumee": {
+		"_": "La fumée du portail d'entrée ; sa hauteur et son rayon au pied : « colonne_hauteur » et « colonne_rayon » de ossature.json. « evasement » : tant de fois plus large en haut. « noir » : son cœur. « argent » : son côté éclairé, qui la détache d'un ciel de nuit.",
+		"evasement": 2.2,
+		"montee_m_s": 5.0,
+		"noir": "#1b1920",
+		"argent": "#a4a6bd"
 	}
 }

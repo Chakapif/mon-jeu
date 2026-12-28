@@ -2,21 +2,22 @@ extends Node3D
 ## =============================================================================
 ## passage.gd — Un portail qu'on traverse en marchant dedans
 ## =============================================================================
-## L'ovale de portail_foudre.gd, à la couleur voulue. Avec « colonne », une lueur
-## noire bordée de violet monte au-dessus : le portail du Sorcier, vu de loin.
+## Une arche en ruine (decor/portail_ancien.gd) où l'on devine le lieu d'arrivée. Avec
+## « colonne », une fumée noire monte au-dessus : le portail du Sorcier, vu de loin.
 
 signal traverse(joueur: Node3D)
 
-const Portail := preload("res://scripts/portail_foudre.gd")
-const Dalle := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
+const Portail := preload("res://scripts/boss_final/decor/portail_ancien.gd")
+const Fumee := preload("res://scripts/boss_final/decor/fumee_noire.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
-const NOIR := Color(0.015, 0.0, 0.03)
 
 var couleur := Color.WHITE
+## Où il mène : un élément, ou « neant ». C'est ce qu'on voit au travers.
+var lieu := "neant"
 var largeur := 3.6
 var hauteur := 5.0
-## Hauteur et rayon de la colonne ; 0 : pas de colonne.
+## Hauteur et rayon de la fumée ; 0 : pas de fumée.
 var colonne := Vector2.ZERO
 var ouvert := false
 ## Vrai : il reste visible mais éteint, et ne mène nulle part.
@@ -34,6 +35,7 @@ var _portail: Portail
 func _ready() -> void:
 	_portail = Portail.new()
 	_portail.couleur = couleur
+	_portail.lieu = lieu
 	_portail.largeur = largeur
 	_portail.hauteur = hauteur
 	_portail.endormi = verrouille
@@ -43,7 +45,9 @@ func _ready() -> void:
 		_portail.sons_fermeture = ["portail_grave_fermeture"]
 	add_child(_portail)
 	if colonne != Vector2.ZERO:
-		_dresser_la_colonne()
+		var fumee := Fumee.new(colonne.x, colonne.y)
+		fumee.position.y = hauteur
+		add_child(fumee)
 	visible = false
 
 
@@ -84,19 +88,3 @@ func _physics_process(_delta: float) -> void:
 				and OutilsJoueur.vivant(joueur):
 			traverse.emit(joueur)
 			return
-
-
-# Un cœur noir dans une gaine violette, les deux sans ombre ni lumière.
-func _dresser_la_colonne() -> void:
-	for couche: Array in [[NOIR, colonne.y, 0.92], [Dalle.VIOLET, colonne.y * 1.35, 0.35]]:
-		var cylindre := CylinderMesh.new()
-		cylindre.top_radius = couche[1]
-		cylindre.bottom_radius = couche[1]
-		cylindre.height = colonne.x
-		cylindre.cap_top = false
-		cylindre.cap_bottom = false
-		var matiere: StandardMaterial3D = Dalle._lueur(couche[0], couche[2])
-		matiere.disable_fog = true
-		cylindre.material = matiere
-		var maille: MeshInstance3D = Dalle._maille(self, cylindre, Vector3(0.0, colonne.x / 2.0 + hauteur, 0.0))
-		maille.name = "Colonne"
