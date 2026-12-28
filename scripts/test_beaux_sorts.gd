@@ -203,9 +203,7 @@ func _tester_boule() -> void:
 	_verifier(not is_instance_valid(vol), "puis elle disparaît")
 
 
-## Le bord dessiné au sol est le bord des dégâts : un ennemi placé juste dedans
-## est blessé, juste dehors ne l'est pas.
-# Une barre passe devant le feu le temps de l'explosion, sans perdre sa valeur.
+## Une barre passe devant le feu le temps de l'explosion, sans perdre sa valeur.
 func _tester_barres() -> void:
 	await _pret()
 	var pres := _placer(0, 0.0, -7.0).get_node("BarreVie") as BarreVieEnnemi
@@ -226,6 +224,8 @@ func _tester_barres() -> void:
 		and pres.obtenir_ratio() < 0.9, "puis elle redevient comme avant")
 
 
+## Le bord dessiné au sol est le bord des dégâts : un ennemi placé juste dedans
+## est blessé, juste dehors ne l'est pas.
 func _tester_zone_exacte() -> void:
 	for rayon in [2.5, 5.0]:
 		await _pret()
