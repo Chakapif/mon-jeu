@@ -51,7 +51,7 @@ var hasard := RandomNumberGenerator.new()
 
 var _barre: CanvasLayer
 var _avant := {}          # joueur -> sa caméra d'avant
-var _brulures := {}       # joueur -> [secondes restantes, avant la prochaine]
+var _brulures := {}       # joueur -> [brûlures restantes, secondes avant la prochaine]
 var _attaque_dans := 0.0
 var _rang := 0            # où l'on en est dans la liste des attaques
 var _tour := 0            # quel oiseau attaque
@@ -206,7 +206,7 @@ func _sur_chute(joueur: Node3D) -> void:
 
 func _enflammer(joueur: Node3D, erreur: String) -> void:
 	if _punir(joueur, "feu", erreur):
-		_brulures[joueur] = [float(fiche["feu"]["duree_s"]), 0.0]
+		_brulures[joueur] = [int(fiche["feu"]["duree_s"]), 1.0]
 
 
 # 5 % par seconde pendant 5 s, sans pouvoir incanter. La boucle n'éteint rien.
@@ -219,12 +219,15 @@ func _bruler(delta: float) -> void:
 		if combat.incante():
 			combat.interrompre()
 		var etat_feu: Array = _brulures[joueur]
-		etat_feu[0] -= delta
 		etat_feu[1] -= delta
-		if etat_feu[1] <= 0.0:
-			etat_feu[1] += 1.0
-			combat.stats.blesser(ceili(combat.stats.pv_max * float(fiche["feu"]["part_par_s"])))
-		if etat_feu[0] <= 0.0:
+		if etat_feu[1] > 0.0:
+			continue
+		etat_feu[0] -= 1
+		etat_feu[1] += 1.0
+		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+		Punitions.annoncer(self, "brulure")
+		combat.stats.blesser(ceili(maximum * float(fiche["feu"]["part_par_s"])))
+		if etat_feu[0] <= 0:
 			_brulures.erase(joueur)
 
 
