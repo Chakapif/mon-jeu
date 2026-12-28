@@ -14,6 +14,7 @@ extends Node
 ##  3. Il se resserre à chaque mur (18 à 10 m) et, hors combat contre le boss,
 ##     on ne le traverse pas. Il repart du plus
 ##     large à chaque étape. Un arc entièrement allumé éteint le précédent 2 s après.
+##     S'il est bas ("mur_de_feu_hauteur_m" de reglages.json), on saute par-dessus.
 ##  4. Annonce rouge de 5 s : un disque pour le piqué, un arc pour le mur.
 ##  5. Rien pendant le vol du joueur, au village, ni dans la cour du château.
 ## ÉTAPES, en boucle : lac, boss, montée à l'escalier et au tremplin, vol, chute
@@ -104,6 +105,7 @@ func _ready() -> void:
 	add_child(_ancre)
 	for i in 4:
 		var arc := Arc.new()
+		arc.hauteur = Catalogue.reglage("mur_de_feu_hauteur_m")
 		add_child(arc)
 		arcs.append(arc)
 	for i in 2:
@@ -717,7 +719,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 					arc.eteindre(_horloge, 1.0)
 	for arc in arcs:
 		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
-				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
+				fiche["delai_mortel_s"], arc.hauteur if arc.hauteur > 0.0 else fiche["hauteur_feu_m"]):
 			if get_node("/root/Debug").une_par_seconde("arc de feu"):
 				_journal("arc de feu : joueur touché en %s" % _lieu(ici))
 			_tuer(true, "mur de feu")  # le bouclier n'ouvre pas le mur

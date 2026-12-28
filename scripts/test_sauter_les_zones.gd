@@ -4,7 +4,9 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_sauter_les_zones.gd
 ## Sur Jeanzantest, une zone dessinée au sol ne touche plus au-dessus de
-## « hauteur_des_zones_m » (styles.json). La Carte d'essai garde ses hauteurs.
+## « hauteur_des_zones_m » (styles.json), et le mur de feu du dragon vert ne brûle que
+## jusqu'à « mur_de_feu_hauteur_m » (reglages.json) : un double saut le franchit. La
+## Carte d'essai garde ses hauteurs.
 ## Le héros garde son bouclier levé : un coup mortel y laisse une étincelle, et
 ## l'évènement du dragon n'est pas remis à zéro par sa mort.
 
@@ -99,6 +101,40 @@ func _meteorite() -> void:
 	_salve.annuler()
 
 
+# Une bande de feu allumée et solide, à [param devant] mètres du sol de la zone.
+func _allumer_le_mur(devant: float, demi := 2.0) -> void:
+	var arc: Node3D = _attaques.arcs[0]
+	arc.bloquant = true
+	var points := PackedVector3Array()
+	var bords := PackedVector3Array()
+	var heures := PackedFloat32Array()
+	var fumee := PackedByteArray()
+	for i in 13:
+		var ici := _attaques._sol(_sol + Vector3(-12.0 + i * 2.0, 5.0, devant)) as Vector3
+		points.append(ici)
+		bords.append(ici + Vector3(0.0, 0.0, -demi))
+		bords.append(ici + Vector3(0.0, 0.0, demi))
+		heures.append(_attaques._horloge - 1.0)
+		fumee.append(0)
+	arc.poser(points, bords, heures, {}, fumee)
+
+
+# Le mur tue malgré le bouclier levé : le héros est protégé pendant l'essai.
+func _mur_brule(avant: Vector3) -> bool:
+	var combat := _joueur.get_node("CombatJoueur")
+	combat.derniere_attaque = ""
+	_donnees.personnage.protege = true
+	_attaques._faire_vivre_le_feu(1.0 / 60.0, avant, _joueur.global_position)
+	_donnees.personnage.protege = false
+	return combat.derniere_attaque != ""
+
+
+func _mur() -> void:
+	_allumer_le_mur(0.0)
+	_coups += int(_mur_brule(_joueur.global_position))
+	_attaques.arcs[0].retirer()
+
+
 func _touche(attaque: Callable, hauteur: float) -> bool:
 	await _placer(hauteur)
 	var avant := _coups
@@ -116,9 +152,11 @@ func _lancer() -> void:
 		await _aller(carte)
 		var attendus: Array = [["le piqué du dragon vert", _pique, [0.0, 1.6, 2.4], [2.6, 5.0]],
 			["la flaque de feu", _flaque, [0.0, 1.6, 2.4], [2.6, 5.0]],
+			["le mur de feu", _mur, [0.0, 1.6, 1.9], [2.1, 5.0]],
 			["une météorite de Cethiel", _meteorite, [0.0, 1.6, 2.4], [2.6, 3.8]]] if carte == "jeanzantest" else \
 			[["le piqué du dragon vert", _pique, [0.0, 2.6, 7.8], [8.2]],
 			["la flaque de feu", _flaque, [0.0, 2.6, 7.8], [8.2]],
+			["le mur de feu", _mur, [0.0, 2.1, 7.8], [8.2]],
 			["une météorite de Cethiel", _meteorite, [0.0, 2.6, 3.8], [4.2]]]
 		for cas in attendus:
 			var fautes := []
@@ -131,6 +169,7 @@ func _lancer() -> void:
 			_verifier(fautes.is_empty(), "%s : touche à %s m, épargne à %s m %s" % [cas[0], cas[2], cas[3], fautes])
 		if carte == "jeanzantest":
 			await _de_vrais_sauts()
+			await _franchir_le_mur()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -178,3 +217,59 @@ func _de_vrais_sauts() -> void:
 	_verifier(en_l_air and _coups > avant, "retomber dans une flaque allumée brûle")
 	for flaque in _attaques.flaques:
 		flaque.retirer()
+
+
+# Court vers le mur le plus large du jeu et saute à [param elan] mètres de la bande
+# dessinée, puis encore au plus haut s'il le peut. Vrai s'il passe sans brûler.
+func _franchit(elan: float, avec_le_bond := false) -> bool:
+	const MUR := 14.0
+	const DEMI := 2.6
+	_donnees.personnage.restaurer_tout()
+	_joueur.global_position = _sol + Vector3(0.0, 0.1, 0.0)
+	_joueur.velocity = Vector3.ZERO
+	_joueur.cap = 0.0
+	_allumer_le_mur(MUR, DEMI)
+	await _images(10)
+	var brule := false
+	var sauts := 0
+	Input.action_press("avancer")
+	for i in 240:
+		var avant := _joueur.global_position
+		var fait := avant.z - _sol.z
+		if sauts == 0 and fait >= MUR - DEMI - elan:
+			sauts = 1
+			if avec_le_bond:
+				_joueur.get_node("CombatJoueur").lancer("bond")
+			else:
+				Input.action_press("sauter")
+		elif sauts == 1 and not avec_le_bond and not _joueur.is_on_floor() and _joueur.velocity.y <= 0.0:
+			sauts = 2
+			Input.action_press("sauter")
+		await physics_frame
+		Input.action_release("sauter")
+		brule = brule or _mur_brule(avant)
+		if brule or fait > MUR + DEMI + 1.0:
+			break
+	Input.action_release("avancer")
+	var passe := _joueur.global_position.z - _sol.z > MUR + DEMI
+	_attaques.arcs[0].retirer()
+	await _images(90 if avec_le_bond else 30)
+	return passe and not brule
+
+
+func _franchir_le_mur() -> void:
+	print("\n-- Franchir le mur de feu en courant --")
+	var elans := range(0, 21).map(func(i: int) -> float: return i * 0.5)
+	for cas in [["un saut simple", "cuirasse", {}, false], ["le double saut de la carte", "cuirasse", {"double_saut": 1}, true],
+			["le double saut de l'elfe", "cape_elfe", {}, true]]:
+		_donnees.inventaire.ajouter(cas[1])
+		_donnees.equiper("torse", cas[1])
+		_donnees.ameliorations.charger_dictionnaire({"acquises": cas[2], "paliers_choisis": 1})
+		await _images(5)
+		var bons := []
+		for elan: float in elans:
+			if await _franchit(elan):
+				bons.append(elan)
+		_verifier(bons.size() >= 4 if cas[3] else bons.is_empty(), "%s, à %.1f m/s : passe en sautant à %s m du feu" % [cas[0], _joueur.vitesse, bons])
+	_donnees.ameliorations.reinitialiser()
+	_verifier(await _franchit(4.0, true), "le bond de géant de l'elfe passe")
