@@ -8,9 +8,9 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 ##            (jaune).
 ##   ECOUTE   plus un bruit, sa tête sort : on ne bouge plus. C'est le moment
 ##            d'incanter ou de frapper, ça ne s'entend pas.
-##   TRAQUE   quelqu'un a bougé : le rond rouge le suit, se fige, et il jaillit.
-##            Il laisse un trou.
-## Le piège : bouger exprès près d'une colonne, puis s'écarter. Il s'y assomme. On
+##   TRAQUE   quelqu'un a bougé : une ligne de sable vient vers lui (sillon.gd) ; tout
+##            près, le sable s'ouvre, et il jaillit. Il laisse un trou.
+## Le piège : la guider sur une colonne. Il s'y assomme. On
 ## brûle ses racines en faisant le tour de lui (« noeuds ») ; l'assommage d'après,
 ## c'est l'examen des dégâts.
 
