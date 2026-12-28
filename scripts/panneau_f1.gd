@@ -32,6 +32,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"murs_cassables": "Murs qui se cassent", "chateau_cassable": "Château qui se casse et se répare",
 	"siege": "Siège du château (avec le château qui se casse)",
 	"maison_attaquee": "Maison attaquée par les ennemis", "lit_et_coffre": "Un lit et un coffre dans la maison",
+	"camps": "Camps ennemis à prendre",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
