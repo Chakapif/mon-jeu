@@ -18,6 +18,9 @@ const COUVERCLE_AU_REPOS := -30.0
 const COUVERCLE_OUVERT := -105.0
 const DUREE_COUVERCLE := 0.25
 
+## Plus petit que celui du château, dans la maison (maison.gd). À régler avant de le poser.
+var taille := 1.0
+
 var fenetre: FenetreCoffre
 var _f_a_servi := false
 
@@ -28,6 +31,12 @@ var _f_a_servi := false
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
 	add_to_group("coffre_personnel")  # ce que défend un siège (siege.gd)
+	if taille != 1.0:
+		$Modele.scale *= taille
+		$Forme.shape = $Forme.shape.duplicate()
+		$Forme.shape.size *= taille
+		$Forme.position *= taille
+		_invite.position *= taille
 	_invite.visible = false
 	_invite.text = ToucheFouiller.invite("ouvrir ton coffre")
 	_couvercle.rotation_degrees.x = COUVERCLE_AU_REPOS

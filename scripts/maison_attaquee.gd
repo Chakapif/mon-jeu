@@ -15,11 +15,13 @@ extends Node3D
 ## Une pièce est tombée ([param piece] : "mur" ou "porte"). [param perdues] : combien ne
 ## tiennent plus, elle comprise.
 signal tombee(piece: String, perdues: int)
+signal coffre_attaque
 
 const Plan := preload("res://scripts/plan_maison.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Bulle := preload("res://scripts/bulle_ennemis.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const GardeDuCoffre := preload("res://scripts/garde_du_coffre.gd")
 const Fissures := preload("res://scripts/fissures.gd")
 const CRANS := 3          # une pièce se fend deux fois, puis tombe
 const NOMS := {"mur": "un mur", "porte": "la porte"}
@@ -33,6 +35,7 @@ var _fissures := {}       # place -> MeshInstance3D
 var _tombent := {}        # place -> vrai : elle tombe à la fin de cette image
 var _trous := {}          # place -> passage laissé par une pièce tombée
 var _cles: Array[String] = []
+var _garde: Node          # garde_du_coffre.gd, tant que la maison a un coffre
 
 
 func _init() -> void:
@@ -78,6 +81,12 @@ func encaisser(ou: Vector3i, force: int, direction: Vector3) -> bool:
 	return true
 
 
+## Vrai s'il lui manque de la solidité : elle ne se reprend pas en plein combat.
+func abimee(ou: Vector3i) -> bool:
+	return _usure.has(ou) or is_instance_valid(_garde) and ou == maison.plan.place_du_meuble("coffre") \
+		and _garde.cible.pv < _garde.cible.pv_max
+
+
 ## La part de solidité qu'il lui reste, de 1 à 0.
 func solidite(ou: Vector3i) -> float:
 	return 1.0 - _usure.get(ou, 0.0)
@@ -93,6 +102,35 @@ func _heros_dedans() -> bool:
 
 func _heros_tout_pres(ou: Vector3i) -> bool:
 	return _heros() != null and Bulle.distance_a_plat(_heros().global_position, Plan.centre(ou)) <= float(reglages["charge_heros_m"])
+
+
+## Le coffre de la maison (maison.gd) : des ennemis s'en prennent à lui, et tout ce qu'il
+## contient tombe avec lui.
+func garder_le_coffre(coffre: Node3D) -> void:
+	var garde := GardeDuCoffre.new()
+	garde.reglages = reglages["coffre"]
+	garde.maison = maison
+	garde.attaque_commencee.connect(func() -> void:
+		_noter("le coffre est attaqué")
+		coffre_attaque.emit())
+	garde.detruit.connect(_detruire_le_coffre.bind(coffre.get_meta("place")), CONNECT_DEFERRED)
+	coffre.add_child(garde)
+	_garde = garde
+
+
+func _detruire_le_coffre(ou: Vector3i) -> void:
+	if not maison.plan.pieces.has(ou):
+		return
+	var repere: Transform3D = maison.repere_du_meuble(ou, maison.plan.pieces[ou]["tour"], maison.plan.niveau(ou))
+	_poussiere(repere, 1.5, 10)
+	_son("arbre_tombe", repere.origin)
+	_garde.get_parent().fenetre.fermer()
+	var sauvegarde := get_node("/root/Sauvegarde")
+	var objets: int = sauvegarde.coffre.cases().size()
+	sauvegarde.coffre.vider()
+	maison.plan.pieces.erase(ou)
+	_noter("le coffre est détruit, %d case(s) d'objets perdue(s)" % objets)
+	tombee.emit("coffre", 1)
 
 
 # --- Se fendre, tomber, se remettre ------------------------------------------------------

@@ -128,7 +128,7 @@ func empechement() -> String:
 	for boss: Node in get_tree().get_nodes_in_group("boss"):
 		if boss.has_method("en_combat") and boss.en_combat():
 			return "Pas pendant un combat de boss."
-	if _coffre() == null:
+	if coffre_a_defendre(get_tree()) == null:
 		return "Il n'y a pas de coffre à défendre."
 	if _vivants.any(_est_debout):
 		return "Il reste des ennemis du dernier siège."
@@ -145,7 +145,7 @@ func commencer(a_la_vague := 1) -> bool:
 	_duree = 0.0
 	for porte: Node in chateau.portes.values():
 		porte.fermer()
-	_cible = CibleDeMission.poser(_coffre(), "Ton coffre", int(reglages["vie_du_coffre"]), float(reglages["coffre_rayon_m"]))
+	_cible = CibleDeMission.poser(coffre_a_defendre(get_tree()), "Ton coffre", int(reglages["vie_du_coffre"]), float(reglages["coffre_rayon_m"]))
 	_barre.definir(_cible.nom, _cible.pv_max)
 	_barre.visible = true
 	_cible.touchee.connect(func(pv: int, _de: Node3D) -> void: _barre.actualiser(pv))
@@ -159,8 +159,12 @@ func commencer(a_la_vague := 1) -> bool:
 	return true
 
 
-func _coffre() -> Node3D:
-	return get_tree().get_first_node_in_group("coffre_personnel") as Node3D
+static func coffre_a_defendre(arbre: SceneTree) -> Node3D:
+	# Celui de la cour : la maison peut en avoir un aussi (maison.gd).
+	for coffre: Node3D in arbre.get_nodes_in_group("coffre_personnel"):
+		if not coffre.has_meta("place"):
+			return coffre
+	return null
 
 
 func _changer(voulu: Etat, attente := 0.0) -> void:

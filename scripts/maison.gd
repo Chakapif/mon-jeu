@@ -13,7 +13,9 @@ const Plan := preload("res://scripts/plan_maison.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Piece := preload("res://scripts/piece_de_maison.gd")
+const Lit := preload("res://scripts/lit_de_maison.gd")
 const PORTE := preload("res://scenes/porte_battante.tscn")
+const COFFRE := "res://scenes/coffre_personnel.tscn"
 const SOL := "res://assets/quaternius/maison-modulaire/Floor_WoodDark.gltf"
 const MUR := "res://assets/quaternius/maison-modulaire/Wall_UnevenBrick_Straight.gltf"
 const MUR_PORTE := "res://assets/quaternius/maison-modulaire/Wall_UnevenBrick_Door_Flat.gltf"
@@ -29,6 +31,14 @@ const ECHELLE := 4.0 / 3.0
 ## gros pour en cacher le côté creux. Le toit est calculé.
 const MODELES := {"sol": [SOL], "mur": [MUR], "porte": [MUR_PORTE, CADRE]}
 const GROSSEUR_POTEAU := 1.8
+
+## La place que prend un meuble dans sa case, avant de le tourner ("tour").
+const MEUBLES := {
+	"lit": AABB(Lit.PLACE - Vector3(Lit.TAILLE.x, 0.0, Lit.TAILLE.z) / 2.0, Lit.TAILLE),
+	"coffre": AABB(Vector3(-0.72, 0.0, -1.12), Vector3(1.44, 0.9, 1.13)),
+}
+## Le coffre du château, un peu plus petit : il tient dans une case.
+const TAILLE_COFFRE := 0.75
 
 const HAUT_MUR := 4.16         # du sol au dessus du mur
 const EPAISSEUR_MUR := 0.33
@@ -105,6 +115,12 @@ func porte(point: Vector3) -> bool:
 		return false
 	var hauteur: float = point.y - plan.niveau(Plan.sol(case))
 	return (_fermees.has(case) and hauteur > -1.0) or (plan.a_un_toit(case) and hauteur > 3.0)
+
+
+## Vrai sur le plancher de la maison, close ou non.
+func contient(point: Vector3) -> bool:
+	var case := Plan.case_de(point)
+	return plan.a_un_sol(case) and absf(point.y - plan.niveau(Plan.sol(case))) < 1.0
 
 
 ## Vrai si les ennemis cassent pour entrer là, au lieu de renoncer : dans une pièce close,
@@ -196,7 +212,7 @@ func _dessiner_les_pieces() -> void:
 	var poteaux := {}
 	for ou: Vector3i in plan.pieces:
 		var piece: Dictionary = plan.pieces[ou]
-		if ou.z == Plan.TOIT:
+		if ou.z in [Plan.TOIT, Plan.MEUBLE]:
 			continue
 		var y: float = plan.niveau(ou)
 		for modele: String in MODELES[piece["piece"]]:
@@ -413,6 +429,9 @@ func _poser_les_corps() -> void:
 		if _corps.has(ou):
 			continue
 		var piece: Dictionary = plan.pieces[ou]
+		if ou.z == Plan.MEUBLE:
+			_poser_le_meuble(ou, piece)
+			continue
 		var corps: StaticBody3D = StaticBody3D.new()
 		if attaque != null:
 			corps = Piece.new()
@@ -449,6 +468,30 @@ func _poser_les_corps() -> void:
 		add_child(corps)
 
 
+func _poser_le_meuble(ou: Vector3i, piece: Dictionary) -> void:
+	var meuble: StaticBody3D
+	if piece["piece"] == "lit":
+		meuble = Lit.new()
+	else:
+		meuble = load(COFFRE).instantiate()
+		meuble.taille = TAILLE_COFFRE
+	meuble.collision_layer = Calques.DECOR
+	meuble.set_meta("place", ou)
+	meuble.set_meta("piece", piece)
+	meuble.transform = repere_du_meuble(ou, piece["tour"], plan.niveau(ou))
+	if piece["piece"] == "coffre":
+		meuble.position += meuble.basis * Vector3(0.0, 0.0, MEUBLES["coffre"].get_center().z)
+	_corps[ou] = meuble
+	add_child(meuble)
+	if piece["piece"] == "coffre" and attaque != null:
+		attaque.garder_le_coffre(meuble)
+
+
+## Au milieu de la case, à la hauteur [param y] du plancher.
+static func repere_du_meuble(ou: Vector3i, tour: int, y: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, tour * PI / 2.0), Plan.centre(ou) + Vector3.UP * y)
+
+
 static func _forme(corps: StaticBody3D, forme: Shape3D, ou := Vector3.ZERO) -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = forme
@@ -471,7 +514,7 @@ static func _boites(piece: String) -> Array[AABB]:
 		AABB(bord + Vector3(cote, PASSAGE.y, 0.0), Vector3(PASSAGE.x, HAUT_MUR - PASSAGE.y, EPAISSEUR_MUR))]
 
 
-## Pour navigation_ennemis.gd : les sols, où l'on marche, et les murs. Une porte
+## Pour navigation_ennemis.gd : les sols, où l'on marche, les meubles et les murs. Une porte
 ## compte comme un mur plein, même ouverte : les ennemis n'entrent pas.
 func ajouter_aux_chemins(geometrie: NavigationMeshSourceGeometryData3D) -> void:
 	var st := SurfaceTool.new()
@@ -481,6 +524,12 @@ func ajouter_aux_chemins(geometrie: NavigationMeshSourceGeometryData3D) -> void:
 		if ou.z == Plan.SOL:
 			sols = true
 			_soubassement_de(st, Vector2i(ou.x, ou.y), plan.pieces[ou], true)
+		elif ou.z == Plan.MEUBLE:
+			var place: AABB = MEUBLES[plan.pieces[ou]["piece"]]
+			var meuble := BoxMesh.new()
+			meuble.size = place.size
+			geometrie.add_faces(meuble.get_faces(), repere_du_meuble(ou, plan.pieces[ou]["tour"], plan.niveau(ou))
+				* Transform3D(Basis.IDENTITY, place.get_center()))
 		elif ou.z != Plan.TOIT:
 			var bloc := BoxMesh.new()
 			bloc.size = Vector3(Plan.CASE, HAUT_MUR, EPAISSEUR_MUR)

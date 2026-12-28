@@ -29,6 +29,7 @@ var reglages: Dictionary
 
 var _ennemi: CharacterBody3D
 var _par_un_autre := false  # le coup en cours ne vient pas du héros
+var _abandon_avant := 0.0  # sa distance d'abandon, à lui rendre
 var _poursuit := false
 var _rancune := 0.0
 var _impact_dans := -1.0
@@ -42,9 +43,21 @@ static func donner(ennemi: CharacterBody3D, vers: Node3D, a_lui := {}) -> RefCou
 	mission.cible = vers
 	mission.course = ennemi.vitesse
 	mission.reglages = _donnees().merged(a_lui, true)
+	mission._abandon_avant = ennemi.distance_abandon
 	ennemi.marche = mission
 	ennemi.distance_abandon = 0.0  # il ne rentre pas à son poste : il va où on l'envoie
 	return mission
+
+
+## Fin de mission : il redevient un ennemi ordinaire, qui poursuit le héros.
+static func retirer(ennemi: CharacterBody3D) -> void:
+	if ennemi.marche == null:
+		return
+	if ennemi.etat == ennemi.Etat.MARCHE:
+		ennemi._changer_etat(ennemi.Etat.POURSUITE)
+	ennemi.vitesse = ennemi.marche.course
+	ennemi.distance_abandon = ennemi.marche._abandon_avant
+	ennemi.marche = null
 
 
 static func _donnees() -> Dictionary:

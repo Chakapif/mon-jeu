@@ -3,7 +3,9 @@ extends Node3D
 ## construction.gd — Construire une maison : H, puis on pose des pièces
 ## =============================================================================
 ## Système « construction », créé par main.gd. H ouvre et ferme le mode. Dedans :
-##   1 à 4             choisir la pièce (sol, mur, porte, toit)
+##   1 à 4             choisir la pièce (sol, mur, porte, toit) ; 5 et 6, avec le système
+##                     « lit_et_coffre » : un lit, d'où l'on repart après une mort, et un
+##                     coffre, le même que celui du château
 ##   la souris         montre où : aperçu vert (possible) ou rouge (et pourquoi)
 ##   R                 tourner la pièce
 ##   clic gauche bref  poser ; clic droit bref : reprendre, matériaux rendus
@@ -38,6 +40,7 @@ var piece := "sol"
 var tour := 0
 var maison := Maison.new()
 
+var _pieces: Array = Plan.PIECES.duplicate()
 var _joueur: CharacterBody3D
 var _donnees: Node
 var _dialogue: Node
@@ -75,9 +78,13 @@ func _ready() -> void:
 		maison.attaque.maison = maison
 		maison.attaque.reglages = reglages["attaque"]
 		maison.attaque.tombee.connect(_sur_piece_tombee)
+		maison.attaque.coffre_attaque.connect(func() -> void:
+			_messages.message("Ton coffre est attaqué !", COULEUR_REFUS))
 		maison.add_child(maison.attaque)
 	add_child(maison)
-	_bandeau = Bandeau.new()
+	if Catalogue.systeme_actif("lit_et_coffre"):
+		_pieces.append_array(Plan.MEUBLES)
+	_bandeau = Bandeau.new(_pieces)
 	add_child(_bandeau)
 	_bandeau.visible = false
 	_peinture.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -153,8 +160,8 @@ func _shortcut_input(evenement: InputEvent) -> void:
 		fermer()
 	elif touche.physical_keycode >= KEY_1 and touche.physical_keycode <= KEY_9:
 		var rang := touche.physical_keycode - KEY_1
-		if rang < Plan.PIECES.size():
-			choisir(Plan.PIECES[rang])
+		if rang < _pieces.size():
+			choisir(_pieces[rang])
 	elif touche.physical_keycode == KEY_R:
 		tour = (tour + 1) % 4
 	else:
@@ -261,6 +268,8 @@ func _montrer_l_apercu() -> void:
 		y = _mesurer(_vise)["y"]
 	if piece in ["mur", "porte"]:
 		_fantome.transform = Maison.repere(_vise, maison.plan.dehors(_vise, tour % 2 == 1), y)
+	elif piece in Plan.MEUBLES:
+		_fantome.transform = Maison.repere_du_meuble(_vise, tour, y)
 	else:
 		_fantome.transform = Transform3D(Basis.IDENTITY, Plan.centre(_vise) + Vector3.UP * (y as float))
 
@@ -275,6 +284,12 @@ func _forme_de_l_apercu(nom: String) -> Mesh:
 		dalle.size = Vector3(Plan.CASE, 0.16, Plan.CASE)
 		return dalle
 	var st := SurfaceTool.new()
+	if nom in Plan.MEUBLES:
+		var place: AABB = Maison.MEUBLES[nom]
+		var bloc := BoxMesh.new()
+		bloc.size = place.size
+		st.append_from(bloc, 0, Transform3D(Basis.IDENTITY, place.get_center()))
+		return st.commit()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t: Dictionary in Maison.triangles_du_toit({Vector2i.ZERO: true}):
 		for point: Vector3 in t["points"]:
@@ -421,6 +436,10 @@ func _refus_des_presents(nom: String, ou: Vector3i) -> String:
 		"toit":
 			forme.size = Vector3(Plan.CASE, 1.0, Plan.CASE)
 			place.origin.y += Maison.HAUT_TOIT + 0.5
+		"lit", "coffre":
+			var meuble: AABB = Maison.MEUBLES[nom]
+			forme.size = meuble.size
+			place = Maison.repere_du_meuble(ou, tour, y).translated_local(meuble.get_center() + Vector3.UP * 0.05)
 		_:
 			forme.size = Vector3(Plan.CASE, Maison.HAUT_MUR - 0.2, Maison.EPAISSEUR_MUR)
 			if ou.z == Plan.BORD_X:
@@ -468,7 +487,7 @@ func poser(nom: String, ou: Vector3i) -> bool:
 		var sol := _mesurer(ou)
 		fiche["y"] = sol["y"]
 		fiche["bas"] = sol["bas"]
-	elif nom != "toit":
+	elif nom in ["mur", "porte"]:
 		fiche["tour"] = maison.plan.dehors(ou, tour % 2 == 1)
 	var cout: Dictionary = reglages["couts"][nom]
 	for objet: String in cout:
@@ -489,6 +508,8 @@ func reprendre(ou: Vector3i) -> bool:
 	if raison.is_empty() and Vector2(milieu.x - _joueur.global_position.x,
 			milieu.z - _joueur.global_position.z).length() > float(reglages["portee"]):
 		raison = "Trop loin"
+	if raison.is_empty() and maison.attaque != null and maison.attaque.abimee(ou):
+		raison = "C'est abîmé : attends que ça se remette"
 	if raison.is_empty() and not _place_au_sac([maison.plan.pieces[ou]]):
 		raison = "Ton sac est plein"
 	if not raison.is_empty():
@@ -560,6 +581,9 @@ func _enregistrer() -> void:
 # Cassée par un ennemi : les matériaux sont perdus.
 func _sur_piece_tombee(piece: String, perdues: int) -> void:
 	_enregistrer()
+	if piece == "coffre":
+		_messages.message("Ton coffre est détruit : tout ce qu'il contenait est perdu", COULEUR_REFUS)
+		return
 	var texte := "La porte de ta maison est tombée" if piece == "porte" else "Un mur de ta maison est tombé"
 	_messages.message(texte + (", avec le toit" if perdues > 1 else ""), COULEUR_REFUS)
 

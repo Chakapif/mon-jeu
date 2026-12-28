@@ -1005,6 +1005,16 @@ le héros. Un boss, lui, renonce toujours.
 - `charge_heros_m` : une charge d'éléphant casse une pièce d'un coup, si le héros est à moins
   que ça. Loin de lui, rien ne se casse.
 
+Système `lit_et_coffre` (éteint, réservé à la carte d'essai) : deux pièces de plus, une de
+chaque par maison, posées sur un sol (`MEUBLES` dans `plan_maison.gd` et `maison.gd`).
+
+- `lit` (`lit_de_maison.gd`) : après une mort, on repart d'à côté, sauf si la place est prise.
+- `coffre` : le même contenu que le coffre du château. Avec `maison_attaquee`, il a une vie
+  (`garde_du_coffre.gd`, réglages dans `attaque.coffre`). `part` : combien d'ennemis entrés
+  s'en prennent à lui plutôt qu'au héros, ici un sur deux. `heros_m` : le héros plus loin que
+  ça, ils le laissent. `mission` : voir `missions.json`. Détruit, tout ce qu'il contient est
+  perdu, au château aussi.
+
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
 d'essai.

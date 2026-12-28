@@ -2,12 +2,11 @@ extends CanvasLayer
 ## =============================================================================
 ## bandeau_construction.gd — En bas de l'écran pendant qu'on construit
 ## =============================================================================
-## Les quatre pièces et leur coût, ce qu'on a en stock, et pourquoi on ne peut pas
+## Les pièces et leur coût, ce qu'on a en stock, et pourquoi on ne peut pas
 ## poser ici. Il ne fait que montrer : construction.gd décide. Il ne prend jamais la
 ## souris.
 
-const Plan := preload("res://scripts/plan_maison.gd")
-const NOMS := {"sol": "Sol", "mur": "Mur", "porte": "Porte", "toit": "Toit"}
+const NOMS := {"sol": "Sol", "mur": "Mur", "porte": "Porte", "toit": "Toit", "lit": "Lit", "coffre": "Coffre"}
 const TOUCHES := "Clic gauche : poser   ·   Clic droit : reprendre   ·   R : tourner   ·   H : finir"
 # La barre de sorts commence à -88 (hud.tscn). La barre d'objets, juste au-dessus, prend 38
 # (hud.gd, _placer_barre_sorts).
@@ -20,7 +19,7 @@ var _stock: Label
 var _raison: Label
 
 
-func _init() -> void:
+func _init(noms: Array) -> void:
 	name = "BandeauConstruction"
 	var panneau := PanelContainer.new()
 	panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,7 +43,7 @@ func _init() -> void:
 	rangee.alignment = BoxContainer.ALIGNMENT_CENTER
 	rangee.add_theme_constant_override("separation", 28)
 	colonne.add_child(rangee)
-	for nom: String in Plan.PIECES:
+	for nom: String in noms:
 		_pieces[nom] = _ligne(rangee, 16, Color.WHITE)
 	_stock = _ligne(colonne, 14, Color.WHITE)
 	_ligne(colonne, 13, Color(1.0, 1.0, 1.0, 0.75)).text = TOUCHES
@@ -62,8 +61,8 @@ func _ligne(parent: Control, taille: int, couleur: Color) -> Label:
 
 func montrer(choisie: String, couts: Dictionary, sac: Inventaire, posees: int, maximum: int) -> void:
 	var stock := {}
-	for i in Plan.PIECES.size():
-		var nom: String = Plan.PIECES[i]
+	for i in _pieces.size():
+		var nom: String = _pieces.keys()[i]
 		var materiaux := []
 		var assez := true
 		for objet: String in couts[nom]:
