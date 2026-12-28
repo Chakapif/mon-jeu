@@ -189,7 +189,7 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
 	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
 	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana
-		apports = "\n".join(_donnees.effets_de(cle))
+		apports = "\n".join(_donnees.effets_de(cle) + [_donnees.comparaison(cle)]).strip_edges()
 	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports, objet.get("description", "")]
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)

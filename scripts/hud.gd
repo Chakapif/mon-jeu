@@ -51,6 +51,7 @@ const GrilleSac := preload("res://scripts/grille_sac.gd")
 const BarreObjets := preload("res://scripts/barre_objets.gd")
 const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
+const ListeCaracteristiques := preload("res://scripts/liste_caracteristiques.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
@@ -113,6 +114,7 @@ var _equipement_montre = null  # celui des lignes du profil, null : pas encore f
 
 ## Les 16 emplacements du profil, ou null sur une carte qui n'en a que quatre.
 var panneau_equipement: HBoxContainer = null
+var _caracteristiques: ListeCaracteristiques = null
 
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
@@ -360,7 +362,11 @@ func _peupler_profil() -> void:
 		int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0)),
 	]
 	if fournisseur_donnees.has_method("obtenir_totaux"):
-		etiquette_stats_profil.text += "\n" + _texte_totaux(fournisseur_donnees.obtenir_totaux(), ecart)
+		var totaux: Dictionary = fournisseur_donnees.obtenir_totaux()
+		if totaux.has("caracteristiques"):
+			_montrer_les_caracteristiques(totaux["caracteristiques"])
+		else:
+			etiquette_stats_profil.text += "\n" + _texte_totaux(totaux, ecart)
 
 	# Refaites seulement si l'équipement change : les PV remontent plusieurs fois
 	# par seconde, et recréer l'icône sous la souris annule son info-bulle.
@@ -376,6 +382,14 @@ func _peupler_profil() -> void:
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
 		liste_equipement_profil.add_child(_ligne_equipement(
 			LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], equipement.get(cle, {})))
+
+
+# Sous la vie et la mana, une ligne chacune.
+func _montrer_les_caracteristiques(lignes: Array) -> void:
+	if _caracteristiques == null:
+		_caracteristiques = ListeCaracteristiques.new()
+		etiquette_stats_profil.add_sibling(_caracteristiques)
+	_caracteristiques.afficher(lignes)
 
 
 # "Dégâts : ×2,6 +11    Armure : 24 (−48 % de dégâts reçus)". Le "×" n'est écrit

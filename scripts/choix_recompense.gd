@@ -108,7 +108,8 @@ func _bouton(cle: String) -> Button:
 	var bouton := Button.new()
 	bouton.set_meta("cle", cle)
 	bouton.text = "%s — %s" % [Butin.nom(cle), ", ".join(_donnees.effets_de(cle))]
-	bouton.tooltip_text = "%s\n%s" % [apparence["rarete"], objet["description"]]
+	bouton.tooltip_text = "%s\n%s\n%s" % [apparence["rarete"], objet["description"], _donnees.comparaison(cle)]
+	bouton.tooltip_text = bouton.tooltip_text.strip_edges()
 	bouton.toggle_mode = true
 	bouton.button_group = _groupe
 	bouton.focus_mode = Control.FOCUS_NONE
