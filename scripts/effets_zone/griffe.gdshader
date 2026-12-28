@@ -1,5 +1,6 @@
 // Les griffes de roche noire qui se referment sur le héros. Leur fil, leur contour ou leurs
-// fentes brûlent en or, comme le dit « gestes » : ce coup se pare. Après le coup elles tombent en éclats, de la pointe à la base.
+// fentes brûlent en or, comme le dit « gestes » : ce coup se pare. Entières quand elles frappent, elles tombent
+// ensuite en éclats, la pointe d'abord, et l'or s'éteint.
 // UV.x : 0 sur le fil, 1 dans le dos ; UV.y : de la base à la pointe.
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, shadows_disabled, fog_disabled;
@@ -28,13 +29,14 @@ void fragment() {
 	vec4 n = texture(bruit, lu);
 	// Elle se ronge en éclats, la pointe d'abord.
 	float parti = clamp(age / defait_s, 0.0, 1.0);
-	float reste = 1.25 - UV.y * 0.55 - 0.5 * n.r - parti * 1.3;
+	float reste = 1.35 - UV.y * 0.35 - 0.5 * n.r - 1.5 * smoothstep(0.35, 1.0, parti);
 	if (age >= 0.0 && reste < 0.0) {
 		discard;
 	}
-	vec3 normale = dot(NORMAL, VIEW) < 0.0 ? -NORMAL : NORMAL;
-	NORMAL = normale;
-	float face = clamp(dot(normale, VIEW), 0.0, 1.0);
+	// Le contour suit la forme lisse ; la pierre, elle, est taillée à facettes.
+	float face = clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0);
+	vec3 facette = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = dot(facette, VIEW) < 0.0 ? -facette : facette;
 	ALBEDO = roche * (0.6 + 1.3 * n.r);
 	ROUGHNESS = 0.35 + 0.4 * n.r;
 	SPECULAR = 0.6;
@@ -58,7 +60,8 @@ void fragment() {
 	float cassure = age >= 0.0 ? 1.0 - smoothstep(0.0, 0.12, reste) : 0.0;
 	float eclaire = 0.55 + 0.45 * force;
 	// Jamais plus que « lisere » : au-delà, l'or saturerait en jaune plat.
-	float brule = clamp((fil + 0.45 * contour + 0.6 * pointe + creux + pied) * eclaire + braise + rougeoie + cassure, 0.0, 1.0);
+	float brule = clamp((fil + 0.45 * contour + 0.6 * pointe + creux + pied) * eclaire * (1.0 - parti) + braise + rougeoie, 0.0, 1.0);
 	float blanc = clamp(max(max(coeur, 0.7 * pointe) * eclaire, braise), 0.0, 1.0);
-	EMISSION = magie * veine * 0.7 * (1.0 - brule) * (1.0 - veines_or) + mix(lisere, lisere_vif, blanc) * brule;
+	EMISSION = magie * veine * 0.7 * (1.0 - brule) * (1.0 - veines_or) + mix(lisere, lisere_vif, blanc) * brule
+			+ magie * cassure * 0.8;
 }

@@ -1,4 +1,4 @@
-// La traînée du coup de griffe : trois entailles dans l'air. UV.x : en travers, 1 au
+// La traînée du coup de griffe : trois entailles du vide, au tranchant à peine doré. UV.x : en travers, 1 au
 // tranchant ; UV.y : le long du coup.
 shader_type spatial;
 render_mode cull_disabled, unshaded, blend_premul_alpha, depth_draw_never, shadows_disabled, fog_disabled;
@@ -15,8 +15,8 @@ void fragment() {
 	float passe = 1.0 - smoothstep(tete - 0.03, tete + 0.03, UV.y);
 	float suit = smoothstep(tete - 1.8, tete - 0.5, UV.y);
 	float n = texture(bruit, vec2(UV.x * 0.3, UV.y * 1.3)).b;
-	float fil = smoothstep(0.72, 0.97, UV.x);
+	float fil = smoothstep(0.86, 0.99, UV.x);
 	float a = passe * suit * smoothstep(0.0, 0.9, UV.x) * mix(0.55 + 0.7 * n, 1.0, fil);
-	ALBEDO = mix(couleur * 0.75, mix(lisere, lisere_vif, smoothstep(0.85, 1.0, UV.x)), fil) * a;
+	ALBEDO = mix(couleur * 0.6, mix(lisere, lisere_vif, smoothstep(0.93, 1.0, UV.x)), fil) * a;
 	ALPHA = clamp(a * 0.85, 0.0, 1.0);
 }
