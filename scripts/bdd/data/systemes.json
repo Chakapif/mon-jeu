@@ -44,6 +44,7 @@
 	"chemins_ennemis": false,
 	"controles": false,
 	"chiffres_degats": true,
+	"coup_mortel_entier": false,
 	"curseur": false,
 	"degats_recus": true,
 	"donjon_ouvert": false,
