@@ -794,6 +794,7 @@ func _frapper_le_sol() -> void:
 	var touche := dans_le_coup_de_pied(_joueur.global_position)
 	_noter_attaque("coup de pied", touche)
 	if touche:
+		get_node("/root/Debug").noter_touche(self, "pied")
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
 		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
 	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.

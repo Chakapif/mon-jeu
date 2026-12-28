@@ -113,6 +113,41 @@ class Lecture(unittest.TestCase):
         journal.write_text("".join(l for l in COMBAT.splitlines(True) if "potion" not in l), encoding="utf-8")
         self.assertIn("1 trou(s), le premier à 0:40.0 pour joueur", self.lancer("combat", self.partie))
 
+    def test_sorts(self):
+        # Combat de 10 à 25 s. La foudre : prête dès 1 s, lancée à 10 et à 20, prête à 16.
+        self.partie.with_name("combat_20260101_120000.jsonl").write_text("""\
+{"t":0.5,"quoi":"carte","nom":"essai","combat_fini_apres_s":5.0}
+{"t":1.0,"quoi":"barre","cases":["foudre","dash","coup_puissant"]}
+{"t":10.0,"quoi":"sort","sort":"foudre","case":"foudre","etat":"utilisé","cible":"squelette_hache#7","mana_avant":100,"mana":80,"recharge_s":6.0}
+{"t":10.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"foudre","brut":30,"pris":30,"vie":70,"max":100}
+{"t":12.0,"quoi":"sort","sort":"tir_puissant","case":"coup_puissant","etat":"utilisé","cible":null,"mana_avant":80,"mana":80,"recharge_s":3.0}
+{"t":13.0,"quoi":"refus","sort":"foudre","pourquoi":"recharge","appuis":12,"depuis":11.0,"reste_s":5.0,"pendant_s":2.0}
+{"t":14.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"tir_puissant","brut":60,"pris":60,"vie":10,"max":100}
+{"t":15.0,"quoi":"coup","de":"dragon_boss#9","a":"joueur","avec":"griffe","brut":5,"pris":5,"vie":95,"max":100}
+{"t":15.0,"quoi":"effet","a":"joueur","nom":"étourdi","etat":"début"}
+{"t":15.0,"quoi":"sort","sort":"tir_puissant","case":"coup_puissant","etat":"prêt","apres_s":3.0}
+{"t":16.0,"quoi":"sort","sort":"foudre","case":"foudre","etat":"prêt","apres_s":6.0}
+{"t":18.0,"quoi":"effet","a":"joueur","nom":"étourdi","etat":"fin","duree_s":3.0}
+{"t":18.5,"quoi":"incantation","sort":"foudre","etat":"début","duree_s":2.0,"cible":"squelette_hache#7"}
+{"t":19.0,"quoi":"incantation","sort":"foudre","etat":"interrompue","pourquoi":"mouvement","apres_s":0.5}
+{"t":20.0,"quoi":"sort","sort":"foudre","case":"foudre","etat":"utilisé","cible":"squelette_hache#7","mana_avant":80,"mana":60,"recharge_s":6.0}
+{"t":20.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"foudre","brut":30,"pris":10,"vie":0,"max":100,"mortel":true}
+{"t":21.0,"quoi":"attaque","de":"dragon_boss#9","avec":"souffle","etat":"lancée"}
+{"t":24.0,"quoi":"attaque","de":"dragon_boss#9","avec":"souffle","etat":"évitée"}
+{"t":25.0,"quoi":"barre","cases":["foudre","dash","coup_puissant"]}
+""", encoding="utf-8")
+        texte = self.lancer("combat", self.partie)
+        self.assertIn("Sorts du joueur, sur 0:15.0 de combat", texte)
+        # 4 s prête et inutile sur 15 ; 0 s d'attente au début du combat, puis 4 s.
+        self.assertRegex(texte, r"foudre +2 +40 +2\.7 +27% +2\.0 s")
+        # Prêt de 10 à 12 s, puis de 15 à 25 s : 12 s sur 15.
+        self.assertRegex(texte, r"tir_puissant +1 +60 +4\.0 +80% +2\.0 s")
+        self.assertRegex(texte, r"dash +0 +0 +0\.0 +100% +-")
+        self.assertIn("Appuis refusés : foudre, recharge ×12", texte)
+        self.assertIn("Incantations : 1 commencées, 1 coupées (foudre, mouvement)", texte)
+        self.assertRegex(texte, r"joueur, étourdi +1 fois, 3\.0 s en tout, actif 20% du combat")
+        self.assertRegex(texte, r"dragon_boss, souffle +1 lancées, 0 touchées, 1 évitées")
+
     def test_essais(self):
         self.partie.write_text("""\
 [PARTIE] [00:01.000] [INFO] [carte] ouverte : jeu

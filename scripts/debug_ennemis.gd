@@ -34,6 +34,8 @@ func _suivre(noeud: Node) -> void:
 		return
 	if _debug.module("combat") != null:
 		_debug.module("combat").suivre(noeud)
+	if _debug.module("sorts") != null:
+		_debug.module("sorts").suivre(noeud)
 	noeud.personnage.pv_change.connect(_sur_pv.bind(noeud))
 	# Qui le crée règle souvent sa place et sa vie juste après.
 	await get_tree().process_frame

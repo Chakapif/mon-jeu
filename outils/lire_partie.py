@@ -12,7 +12,8 @@ partie_<date>.log et, à côté, deplacements_<date>.csv et combat_<date>.jsonl.
       Vue de dessus (nord en haut), à ouvrir dans un navigateur : trajets des
       ennemis, trajet du joueur, points de blocage. Une image par carte jouée.
   python3 outils/lire_partie.py combat partie_1.log [--lignes]
-      Dégâts donnés et reçus par sort, soins, vie la plus basse, morts.
+      Dégâts donnés et reçus par sort, soins, vie la plus basse, morts ; sorts
+      lancés, prêts sans servir, refusés, coupés ; effets ; attaques des boss.
       --lignes : chaque coup, un par ligne.
   python3 outils/lire_partie.py essais partie_1.log
       Pour chaque fiche d'essai : utilisée (combien de fois, la dernière), ou sans trace.
@@ -309,6 +310,97 @@ def en_clair(e):
     return "[%s] %s" % (e["quoi"].upper(), ", ".join("%s %s" % (c, v) for c, v in e.items() if c not in ("t", "quoi")))
 
 
+def commun(intervalle, moments):
+    """La part d'un intervalle qui tombe en combat, en secondes."""
+    return sum(max(0.0, min(intervalle[1], fin) - max(intervalle[0], debut)) for debut, fin in moments)
+
+
+def prets(evenements):
+    """{case: [(prêt à, fin, servi)]} : chaque attente d'un sort prêt, la dernière jusqu'au bout de la partie."""
+    depuis, attentes = {}, collections.defaultdict(list)
+    for e in evenements:
+        if e["quoi"] == "barre":
+            for case in e["cases"]:
+                if case not in depuis and case not in attentes:
+                    depuis[case] = e["t"]
+        elif e["quoi"] == "sort" and e["etat"] == "prêt":
+            depuis[e["case"]] = e["t"]
+        elif e["quoi"] == "sort" and e["etat"] == "utilisé":
+            debut = depuis.pop(e["case"], None)
+            attentes[e["case"]] += [(debut, e["t"], True)] if debut is not None else []
+    for case, debut in depuis.items():
+        attentes[case].append((debut, evenements[-1]["t"], False))
+    return attentes
+
+
+def tableau_des_sorts(evenements, moments):
+    duree = sum(fin - debut for debut, fin in moments)
+    lances = collections.defaultdict(list)
+    for e in evenements:
+        if e["quoi"] == "sort" and e["etat"] == "utilisé":
+            lances[e["case"]].append(e)
+    touche = collections.Counter()
+    for e in evenements:
+        if e["quoi"] == "coup" and e["de"] == "joueur":
+            touche[e["avec"]] += degats(e)
+    print("\nSorts du joueur, sur %s de combat :" % en_minutes(duree))
+    print("  %-26s %6s %8s %7s %14s %10s" % ("", "lancés", "dégâts", "par s", "prêt, inutile", "attente"))
+    attentes = prets(evenements)
+    for case in sorted(set(lances) | set(attentes), key=lambda c: (-len(lances[c]), c)):
+        noms = dict.fromkeys([e["sort"] for e in lances[case]] or [case])
+        total = sum(touche[nom] for nom in noms)
+        inutile = sum(commun(a[:2], moments) for a in attentes[case]) / max(duree, 0.001)
+        # Attendre avant le combat n'est pas une hésitation : on compte depuis son début.
+        delais = [fin - max(debut, moment[0]) for debut, fin, servi in attentes[case] if servi
+                  for moment in moments if moment[0] <= fin <= moment[1]]
+        print("  %-26s %6d %8d %7.1f %13.0f%% %10s" % (" / ".join(noms), len(lances[case]), total,
+              total / max(duree, 1.0), 100 * inutile,
+              "%.1f s" % (sum(delais) / len(delais)) if delais else "-"))
+    refus = [e for e in evenements if e["quoi"] == "refus"]
+    if refus:
+        appuis = collections.Counter()
+        for e in refus:
+            appuis["%s, %s" % (e["sort"], e["pourquoi"])] += e["appuis"]
+        print("Appuis refusés : %s" % ", ".join("%s ×%d" % a for a in appuis.most_common(8)))
+    coupees = [e for e in evenements if e["quoi"] == "incantation" and e["etat"] == "interrompue"]
+    commencees = sum(e["quoi"] == "incantation" and e["etat"] == "début" for e in evenements)
+    if commencees:
+        print("Incantations : %d commencées, %d coupées%s" % (commencees, len(coupees),
+              " (%s)" % compte("%s, %s" % (e["sort"], e["pourquoi"]) for e in coupees) if coupees else ""))
+
+
+def tableau_des_effets(evenements, moments):
+    duree = sum(fin - debut for debut, fin in moments)
+    debuts, effets = {}, collections.defaultdict(list)
+    for e in evenements:
+        if e["quoi"] != "effet":
+            continue
+        cle = (e["a"], e["nom"])
+        if e["etat"] == "début":
+            debuts[cle] = e["t"]
+        elif cle in debuts:
+            effets[cle[0].split("#")[0], cle[1]].append((debuts.pop(cle), e["t"]))
+    for (qui, nom), debut in debuts.items():
+        effets[qui.split("#")[0], nom].append((debut, evenements[-1]["t"]))
+    if effets:
+        print("\nEffets :")
+    for (qui, nom), fois in sorted(effets.items()):
+        print("  %-26s %4d fois, %.1f s en tout, actif %.0f%% du combat" % ("%s, %s" % (qui, nom), len(fois),
+              sum(fin - debut for debut, fin in fois), 100 * sum(commun(f, moments) for f in fois) / max(duree, 0.001)))
+
+
+def tableau_des_attaques(evenements):
+    attaques = collections.defaultdict(collections.Counter)
+    for e in evenements:
+        if e["quoi"] == "attaque":
+            attaques[e["de"].split("#")[0], e["avec"]][e["etat"]] += 1
+    if attaques:
+        print("\nAttaques des boss :")
+    for (de, avec), etats in sorted(attaques.items()):
+        print("  %-26s %4d lancées, %d touchées, %d évitées" % ("%s, %s" % (de, avec),
+              etats["lancée"], etats["touchée"], etats["évitée"]))
+
+
 def tableau(titre, coups, cle, duree):
     """Une ligne par sort, du plus fort total au plus faible."""
     sorts = collections.defaultdict(list)
@@ -356,6 +448,11 @@ def commande_combat(options):
     if autres:
         tableau("Entre ennemis, ou de source inconnue", autres,
                 lambda e: "%s -> %s, %s" % (e["de"].split("#")[0], e["a"].split("#")[0], e["avec"]), duree)
+
+    if any(e["quoi"] == "barre" for e in evenements):
+        tableau_des_sorts(evenements, moments)
+    tableau_des_effets(evenements, moments)
+    tableau_des_attaques(evenements)
 
     vies = [e for e in evenements if e["quoi"] == "vie" and e["a"] == "joueur"]
     print("\nVie rendue au joueur :")
