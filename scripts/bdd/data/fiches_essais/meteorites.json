@@ -5,7 +5,7 @@
 	"ou": "Loin du départ et du château, une toutes les 90 secondes environ. Jamais pendant une vague ou un combat de boss.",
 	"lieu": null,
 	"comment": "Se promener, ou écrire /meteorite dans le terminal (Entrée) pour en faire tomber une à quelques pas, /meteorite ici pour l'avoir sur la tête. Sortir de la zone rouge, ou se mettre derrière un mur : le bouclier n'y peut rien.",
-	"trace": "\\[météorites\\] choc en",
+	"trace": "\\[météorites\\] choc en ",
 	"reglages": [
 		{
 			"nom": "Une météorite toutes les (s), 0 = jamais",
