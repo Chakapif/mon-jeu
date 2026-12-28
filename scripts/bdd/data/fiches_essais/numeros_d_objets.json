@@ -1,0 +1,15 @@
+{
+	"id": "numeros_d_objets",
+	"nom": "Un numéro par objet",
+	"description": "Chaque arme, armure ou outil a son numéro et sa fiche : d'où il vient, où il est, tout ce qui lui est arrivé. Le numéro ne change pas, qu'on le porte, le range, le jette, le vende ou le rachète. Rien ne se voit à l'écran.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Ramasser, équiper, jeter, vendre, puis lire la fiche hors du jeu : python3 outils/lire_partie.py objets (voir scripts/README_debug.md).",
+	"trace": "\\[(butin|marchand)\\] (ramassé|équipé|jeté|vendu) : [^ ]+#[0-9]",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"numeros_d_objets\": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "numeros_d_objets"
+}

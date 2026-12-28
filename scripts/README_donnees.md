@@ -304,6 +304,8 @@ Le joueur = un `Personnage` + ce qui lui est propre.
 
 - `personnage : Personnage`, `inventaire : Inventaire`,
   `quetes : GestionnaireQuetes` — accès direct.
+- `talents : Talents` (`talents.gd`) — points, branches et effets de l'arbre ;
+  `capacite(id)` rend ce que lance vraiment un sort, arme et talents compris.
 - `equiper(emplacement: String, id_objet: String) -> bool` — **c'est ici**
   qu'est garantie la règle « équiper sort l'objet de l'inventaire » :
   refuse si l'objet n'est pas dans l'inventaire ; si l'emplacement était
@@ -347,6 +349,12 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
 l'ancienne sauvegarde intacte, soit le `.tmp` à moitié écrit — jamais la
 sauvegarde finale corrompue.
 
+Une valeur abîmée est ignorée, sans coûter le reste. Une quantité absurde (plus de
+`Inventaire.QUANTITE_MAX`, un million) est ramenée à cette borne, dans le sac, au coffre
+et au sol. Dans les deux cas le fichier d'origine est d'abord copié à côté
+(`*.abime-<date>`) et la copie vérifiée : tant qu'elle manque, rien ne l'écrase. Le
+journal de partie le dit : `[sauvegarde] quantité absurde : dague ×… (sac), ramené à 1000000`.
+
 #### Format du fichier
 
 ```json
@@ -370,6 +378,10 @@ bûcheron, pioche) sont donnés une seule fois par partie. `joueur.cadeaux` note
 été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
 donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
 nulle part : sac, équipement, sol ou coffre.
+
+**Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
+éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
+système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est jamais parti.
 
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
@@ -448,6 +460,23 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## L'éléphant de guerre (`elephant.gd`)
+
+Un ennemi de `pnjs.json` (`elephant_guerre`) : vie, butin et retour au poste sont
+ceux de tous. Sa charge est sous la clé `"elephant"` de sa fiche : temps
+d'annonce, vitesse, longueur, dégâts en part de la vie du héros, durée de
+l'étourdissement selon la fin de la course (héros touché, manqué, mur).
+
+Pour en poser sur une carte :
+
+1. ajouter le nom de la carte à la ligne `elephants_guerre` de `systemes_reserves.json` ;
+2. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
+3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
+   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+
+`corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
+`bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
@@ -494,6 +523,57 @@ un `tir` et `duree_visee` secondes après (`animations.json`). Un PNJ, lui, rest
 toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
+
+## Un numéro par objet (système `numeros_d_objets`)
+
+Le jeu compte des objets : « 2 × `epee:rare:25` ». `exemplaires.gd` (autoload
+`Exemplaires`) donne en plus un numéro à chacun, `#104`, et une fiche : où il est,
+d'où il vient, tout ce qui lui est arrivé. Seulement ce qui ne s'empile pas
+(`pile_max` 1) ; potions, bois et pièces restent comptés.
+
+Les quantités du jeu font foi : ce module les lit et ne les change jamais. S'il se
+trompe, un numéro est perdu, pas une épée. Il s'aligne à chaque
+`Debug.noter_objet`, à chaque écriture de la partie et à l'ouverture d'une carte.
+Un mouvement que personne ne note est donc rattrapé à la sauvegarde suivante, sans
+sa raison (« déplacé », « disparu »).
+
+```gdscript
+var exemplaires := get_node("/root/Exemplaires")
+exemplaires.numero_porte("arme")          # 104, 0 si rien
+exemplaires.numeros("epee:rare", "sac")   # [98, 104] ; lieux : sac, coffre, sol, marchand
+exemplaires.fiche(104)                    # sa fiche, même s'il n'existe plus
+```
+
+Ne passer que par ces fonctions : le jour où deux épées de même clé devront
+vraiment différer (forge, arme unique), le numéro ira dans la sauvegarde sans
+changer ceux qui les appellent.
+
+Deux objets de même clé sont pareils pour le jeu : si l'un part, c'est le plus
+ancien. À côté de la partie, et écrits avec elle : `sauvegarde_objets.json` (ceux
+du joueur) et `sauvegarde_objets_finis.jsonl` (les autres). Les effacer ne coûte
+aucun objet : ils reçoivent de nouveaux numéros, à partir du millier suivant. Une mort
+qui fait tout perdre clôt les fiches (« perdu »), sauf celles du coffre.
+
+```
+python3 outils/lire_partie.py objet 104 <sauvegarde_objets.json ou dossier>
+python3 outils/lire_partie.py objets <sauvegarde_objets.json ou dossier> [--sorte epee] [--lieu coffre] [--finis]
+```
+
+Test : `scripts/test_exemplaires.gd`.
+
+## Déplacements fins (système `deplacements_fins`)
+
+`player.gd` prend les réglages `fins_…` de `reglages.json` : rotation du héros et
+du clavier, accroche au sol en descente, glissade contre un mur. Pour les jambes,
+`animation_chevalier.gd` joue une seule foulée, à l'envers pour reculer, et
+`bassin_course.gd` tourne le bassin vers la marche (`chevalier.deplacements_fins`
+de `animations.json` ; il faut aussi `animations_vivantes`). Aucun fondu ne touche
+la vitesse : seule la pose en a. `test_deplacements_fins.gd` le vérifie, et
+`-- avant` le lance sans le système. Allumé sur la seule carte d'essai
+(`systemes_reserves.json`) : une carte qui reprend ses réglages ne l'a pas d'office.
+
+Tenir un arc ou viser est une pose où le bassin est de côté : `bassin_course.gd` tient
+le dos comme dans cette pose, sauf pendant un saut, un dash ou un coup reçu.
 
 ## Rachat chez les marchands (système `rachat_marchand`)
 
@@ -587,6 +667,8 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
+- `qualites_par_piece` : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
+  qui se suivent, sans dépasser ce que la réputation permet. Rien d'écrit pour un emplacement : une seule.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron ou une pioche perdue.
 
@@ -616,6 +698,9 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 - `pv_max` et `mana_max` (`objets.json`) s'ajoutent aux maximums, avec la rareté et le
   niveau de l'objet. Ils ne sont pas sauvegardés : `personnage.gd` les recompte. En
   mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
+- `effet` (`objets.json`) fait d'un consommable une potion à effet : `duree_s`, `nom` (sous l'icône), puis
+  `vitesse`, `degats`, `degats_recus` (des multiplicateurs) ou `pv_part_par_s`. Aucun code à changer pour une
+  potion de plus. Les effets ne sont pas sauvegardés, et la mort les arrête (`effets_potions.gd`).
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
@@ -626,6 +711,38 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 
 Sur la carte d'essai, un point d'armure vaut 0,2 % et non 2 % : l'armure des trois
 pièces d'avant (36 % en commun) est répartie entre dix.
+
+## Le corps du héros (`heros_visible.gd`, `heros.json`)
+
+Le système `heros_rodeur` montre le rôdeur à la place du chevalier. Il est réservé
+à la carte d'essai (`systemes_reserves.json`) : une carte qui reprend ses réglages
+garde son propre héros. Éteint (`F1`), rien ne touche au chevalier. Le corps est
+décrit dans `heros.json` ; ses os portent les noms de KayKit (`hips`, `hand.r`...).
+
+Le chevalier (`Knight`) reste le pilote : il joue tous les clips et porte les
+points d'accroche, sans être dessiné. `RetargetModifier3D` (Godot) recopie ses
+poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
+`handslot.r`, `chest` et `head` dessus. Donc :
+
+- une nouvelle animation, ou un `SkeletonModifier3D` de plus sur le chevalier, est
+  suivie sans rien faire ;
+- une arme s'accroche comme avant, avec un `BoneAttachment3D` sur le chevalier ;
+- pour lire où est une main ou la tête : `HerosVisible.pose(squelette, os)`.
+
+| Clé de `heros.json` | Effet |
+|---|---|
+| `modele` | le fichier du corps |
+| `echelle` | taille du corps (1,19 : 2,15 m de haut) |
+| `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
+| `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
+| `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
+| `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
+| `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
+| `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
+| `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
+| `paume` | place du manche : vers les doigts, puis vers le creux de la main |
+| `doigts_degres` | pli des doigts, main pleine ou vide |
+| `appuis` | par os, distance jusqu'au bord du corps : il ne flotte ni ne s'enfonce |
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 

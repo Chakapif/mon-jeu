@@ -33,11 +33,7 @@ func _init() -> void:
 	panneau.position = PLACE
 	panneau.custom_minimum_size.x = LARGEUR
 	panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.0, 0.0, 0.0, 0.4)
-	fond.set_corner_radius_all(6)
-	fond.set_content_margin_all(6)
-	panneau.add_theme_stylebox_override("panel", fond)
+	panneau.add_theme_stylebox_override("panel", fond())
 	add_child(panneau)
 	_liste = VBoxContainer.new()
 	_liste.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,7 +65,7 @@ func _actualiser() -> void:
 				TAILLE_LIGNE, COULEUR_ATTEINT if atteint else Color.WHITE)
 			# Pas d'éclat pour une quête qui apparaît : seulement quand elle avance.
 			if objectif["fait"] > _comptes.get(cle, objectif["fait"]):
-				_eclat(ligne)
+				eclat(ligne)
 			comptes[cle] = objectif["fait"]
 		if suivi["suite"] != "":
 			_ligne(suivi["suite"], TAILLE_LIGNE, COULEUR_ATTEINT)
@@ -79,21 +75,36 @@ func _actualiser() -> void:
 
 
 func _ligne(texte: String, taille: int, couleur: Color) -> Label:
+	var ligne := etiquette(texte, taille, couleur)
+	ligne.custom_minimum_size.x = LARGEUR - 12.0
+	_liste.add_child(ligne)
+	return ligne
+
+
+# --- L'allure, partagée avec la liste à tester (panneau_essais.gd) ---------------
+
+static func fond() -> StyleBoxFlat:
+	var boite := StyleBoxFlat.new()
+	boite.bg_color = Color(0.0, 0.0, 0.0, 0.4)
+	boite.set_corner_radius_all(6)
+	boite.set_content_margin_all(6)
+	return boite
+
+
+static func etiquette(texte: String, taille: int, couleur: Color) -> Label:
 	var ligne := Label.new()
 	ligne.text = texte
 	ligne.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ligne.custom_minimum_size.x = LARGEUR - 12.0
 	ligne.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ligne.add_theme_font_size_override("font_size", taille)
 	ligne.add_theme_color_override("font_color", couleur)
 	ligne.add_theme_color_override("font_outline_color", Color.BLACK)
 	ligne.add_theme_constant_override("outline_size", 5)
-	_liste.add_child(ligne)
 	return ligne
 
 
-# La ligne grossit un instant, en doré, puis reprend sa taille et sa couleur.
-func _eclat(ligne: Label) -> void:
+## La ligne grossit un instant, en doré, puis reprend sa taille et sa couleur.
+static func eclat(ligne: Label) -> void:
 	var couleur := ligne.get_theme_color("font_color")
 	var effet := ligne.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	effet.tween_method(func(part: float) -> void:

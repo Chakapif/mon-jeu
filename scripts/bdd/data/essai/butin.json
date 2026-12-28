@@ -20,6 +20,8 @@
 		{"objet": "epaulieres", "poids": 2},
 		{"objet": "cape", "poids": 2},
 		{"objet": "cuirasse", "poids": 2},
+		{"objet": "cape_elfe", "poids": 2},
+		{"objet": "robe_magicien", "poids": 2},
 		{"objet": "brassards", "poids": 2},
 		{"objet": "gantelets", "poids": 2},
 		{"objet": "ceinturon", "poids": 2},

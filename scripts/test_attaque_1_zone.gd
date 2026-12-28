@@ -175,6 +175,9 @@ func _charger(reglages: String, chemin: String) -> void:
 	if _scene != null:
 		_scene.free()
 	Catalogue.choisir_reglages(reglages)
+	if reglages != "":
+		# L'arbre de talents a sa propre barre de départ (test_arbre_talents.gd) : ici, tous les sorts.
+		Catalogue.forcer_systeme("arbre_talents", false)
 	root.get_node("Joueur").reinitialiser()  # la barre de sorts de cette carte
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
