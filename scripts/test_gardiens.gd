@@ -257,7 +257,8 @@ func _attaques() -> void:
 func _duree_par_niveau() -> void:
 	var tous: Dictionary = _gardiens.reglages["monstres"].duplicate()
 	for niveau: int in [1, 10, 30, 60]:
-		_perso.gagner_niveaux(niveau - _perso.obtenir_niveau())
+		_perso.perdre_les_niveaux()  # les gardiens déjà battus l'ont fait monter
+		_perso.gagner_niveaux(niveau - 1)
 		_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau))
 		for id: String in tous:
 			_gardiens.reinitialiser()

@@ -514,7 +514,7 @@ joueur.inventaire.ramasser(cle)  # false si le sac est plein
 ```
 
 Le niveau est celui du joueur. La rareté monte juste assez pour dépasser ce qu'il a de
-mieux au même emplacement, porté ou dans le sac. Quand seul un légendaire y arriverait,
+mieux au même emplacement, porté, dans le sac ou au coffre personnel. Quand seul un légendaire y arriverait,
 il ne l'obtient qu'avec la chance `chance_de_monter_en_legendaire` (`butin.json`, 0,1 :
 une fois sur dix) ; sinon l'objet garde sa rareté. Système éteint : la clé simple.
 Pour un objet promis d'avance (récompense au choix), `Butin.au_niveau()` donne le même
@@ -522,7 +522,17 @@ niveau sans toucher à la rareté.
 L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
-`id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
+`id` et sa `rarete`.
+
+Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng,
+rarete)`, qui choisit l'objet à donner. Elle garde celui qui est tiré s'il peut être
+meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour l'emplacement le plus en
+retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
+légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
+visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Tout est au maximum : l'objet
+tiré, sans changer (dernière ligne de la fonction, le seul endroit où cela se décide).
+Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
@@ -560,8 +570,8 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
-- Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng)` :
-  tant qu'un emplacement est vide, la protection trouvée est pour lui.
+- Tant qu'un emplacement est vide, la protection trouvée est pour lui
+  (`Butin.piece_pour`).
 - Système éteint, ce qui est porté aux emplacements en plus reste dans la sauvegarde,
   sans effet.
 
@@ -578,6 +588,34 @@ dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
 bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
+
+## Longue-vue de MJ (`longue_vue.gd`, `vol_mj.gd`, `longue_vue.json`, système `longue_vue`)
+
+Un objet de type `outil` à l'emplacement `arme`, donné une fois par partie
+(`fournis` dans `butin.json`), donc aussi à la partie neuve qui suit une mort. Il ne
+se vend pas et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
+
+`joueur.gd` retient l'arme qu'il remplace (`personnage.arme_rangee`, sauvegardée) :
+`reprendre_l_arme()` la remet en main. `personnage.arme_de_combat()` est l'arme qui
+compte pour la force du joueur ; la longue-vue n'y change rien.
+
+- `vol_mj.gd` : le vol, tant qu'elle est en main. Tout se traverse sauf le terrain
+  (calque `SOL`). Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au
+  retour au sol.
+- `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
+  héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
+- `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
+  caméra ; le jeu garde la sienne. `duree_visee` : le temps d'y aller et d'en
+  revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
+  zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
+  caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
+  `noms` associe un bout de nom de nœud au nom affiché.
+
+Le clic gauche ouvre la saisie du terminal ; Échap n'envoie rien. Pendant la visée,
+chaque message du terminal reçoit `point_vise` (x, y, z),
+`objet_vise` (nom et chemin du nœud), `position_camera` et `zoom`.
+
+Allumé sur la seule carte d'essai. Valeurs provisoires (#243).
 
 Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 (vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte

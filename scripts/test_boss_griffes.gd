@@ -32,8 +32,10 @@ func _devant(metres: float, degres := 0.0) -> Vector3:
 	return _boss.global_position + sens * d
 
 
-## Nombre de coups en [secondes], le joueur tenu à [point], le boss figé.
+## Nombre de coups en [secondes], le joueur tenu à [point], le boss figé. Sa vie
+## repart pleine : sinon les griffes et un arbalétrier le tuent avant la fin.
 func _compter(point: Vector3, phase: String, secondes: float) -> int:
+	root.get_node("Joueur").personnage.restaurer_tout()
 	_boss.phase = _boss.Phase[phase]
 	_boss.get_node("Griffes")._attente = 0.0
 	_coups.clear()
