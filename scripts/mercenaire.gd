@@ -13,7 +13,6 @@ signal tombe
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Calques := preload("res://scripts/calques.gd")
-const Mission := preload("res://scripts/mission.gd")
 const COURSE := "Running_A"
 const MORT := "Death_A"
 const GRAVITE := 18.0
