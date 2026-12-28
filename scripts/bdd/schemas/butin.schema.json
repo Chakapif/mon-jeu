@@ -156,6 +156,31 @@
     "additionalProperties": false
    }
   },
+  "tout_au_maximum": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     },
+     "quantite": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "objet",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
   "objets_des_modeles": {
    "type": "object"
   },
@@ -184,6 +209,7 @@
   "reduction_armure_max",
   "gain_par_niveau_objet",
   "chance_de_monter_en_legendaire",
+  "tout_au_maximum",
   "categories",
   "armures",
   "potions",
