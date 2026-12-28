@@ -539,7 +539,7 @@ func _frapper(cible: Node3D) -> void:
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	CoupDonne.porter(cible, degats)
-	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position, degats)
+	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
 	var touches: Array = [[cible, degats, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
@@ -617,8 +617,7 @@ func _foudroyer() -> void:
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 		CoupDonne.porter(touche, degats)
-		Controles.appliquer(touche, _en_cours,
-			touche.global_position - _joueur.global_position, degats)
+		Controles.appliquer(touche, _en_cours, touche.global_position - _joueur.global_position)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])

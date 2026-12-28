@@ -511,7 +511,9 @@ func _sorts() -> void:
 	_verifier(images / 60.0 < 0.36, "coup puissant : il touche en %.2f s" % (images / 60.0))
 	await _secondes(0.45)
 	_verifier(absf(e.global_position.z - depart.z - 5.0) < 0.3, "et repousse de 5 m (%.1f)" % (e.global_position.z - depart.z))
-	_verifier(_textes(str(1000000 - e.personnage.obtenir_pv())) >= 1 or _chiffres() >= 1, "les dégâts s'affichent")
+	var ecrits: Array = _scene.get_node("ChiffresDegats")._actifs.filter(func(c) -> bool: return c.cible == e)
+	_verifier(ecrits.size() == 1 and ecrits[0].total == 1000000 - e.personnage.obtenir_pv() and _chiffres() == 0,
+		"les dégâts s'affichent, une seule fois")
 
 	for arme in ["arc", "arbalete"]:
 		await _vider()
@@ -749,6 +751,9 @@ func _traces() -> void:
 	root.add_child(journal)
 	var modules: Dictionary = root.get_node("Debug")._modules
 	modules["log"] = journal
+	var combat: Node = load("res://scripts/debug_combat.gd").new()
+	root.add_child(combat)
+	modules["combat"] = combat
 
 	await _vider()
 	var e := _poser(Vector3(0.0, 0.0, 5.0))
@@ -773,12 +778,24 @@ func _traces() -> void:
 			"arrêté": ControlesEnnemi.de(hache).repousser(AVANT, 5.0)
 		await _secondes(1.0)
 
+	var combat_ecrit: String = combat.chemin
 	var lignes := FileAccess.get_file_as_string(journal._chemin_fichier)
 	for voulue in ["contrôle : squelette_guerrier#\\d+ repoussé de 5.0 m, en ", "projeté contre squelette_guerrier#\\d+",
 			"reculé de 2.0 m", "ralenti 1.0 s", "étourdi 1.0 s", "résiste", "gros coup de squelette_hache#\\d+ : annoncé",
 			" : touché", " : paré", " : esquivé", "arrêté dans son gros coup"]:
 		_verifier(RegEx.create_from_string("\\[combat\\] .*" + voulue).search(lignes) != null, "au journal : « %s »" % voulue)
+	modules.erase("combat")
+	combat.free()  # son fichier se ferme
+	var coups: Array = []
+	for texte in FileAccess.get_file_as_string(combat_ecrit).split("\n", false):
+		var ligne: Dictionary = JSON.parse_string(texte)
+		if ligne.get("avec", "") == "gros coup" and ligne["de"].begins_with("squelette_hache#"):
+			coups.append(ligne)
+	_verifier(coups.any(func(l: Dictionary) -> bool: return l["pris"] > 0)
+		and coups.any(func(l: Dictionary) -> bool: return l.get("evite", "") == "bouclier"),
+		"au journal de combat : « gros coup », pris et arrêté au bouclier")
 	modules.erase("log")
+	DirAccess.remove_absolute(combat_ecrit)
 	DirAccess.remove_absolute(journal._chemin_fichier)
 	journal.free()
 
