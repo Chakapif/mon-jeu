@@ -4,6 +4,8 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue.
 
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
+const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
+const FantomeSimple := preload("res://scripts/boss_final/ossature/fantome_simple.gd")
 const Regles := preload("res://scripts/boss_final/ossature/regles_combat.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -18,6 +20,8 @@ var _combat: Node
 var _personnage: Personnage
 var _boss: CombatFinal
 var _echecs := 0
+var _journal: JournalEssai
+var _vrai_journal: Node
 
 
 func _initialize() -> void:
@@ -49,6 +53,30 @@ func _presque(a: float, b: float, ecart := 0.01) -> bool:
 	return absf(a - b) <= ecart
 
 
+# Le journal de partie (--debug), le temps d'une vérification.
+class JournalEssai extends Node:
+	var lignes := []
+
+	func info(categorie: String, message: String) -> void:
+		lignes.append("[%s] %s" % [categorie, message])
+
+
+func _ecouter_le_journal() -> void:
+	_journal = JournalEssai.new()
+	_vrai_journal = root.get_node("Debug").module("log")
+	root.get_node("Debug")._modules["log"] = _journal
+
+
+# Les phrases prévues depuis _ecouter_le_journal() : « air/chute_1 ».
+func _fin_d_ecoute() -> Array:
+	root.get_node("Debug")._modules["log"] = _vrai_journal
+	var debut := "[boss final] voix prévue : "
+	var phrases := _journal.lignes.filter(func(ligne: String) -> bool: return ligne.begins_with(debut)).map(
+		func(ligne: String) -> String: return ligne.trim_prefix(debut))
+	_journal.free()
+	return phrases
+
+
 func _part() -> float:
 	return float(_boss.sorcier.personnage.obtenir_pv()) / _boss.sorcier.personnage.obtenir_pv_max()
 
@@ -63,6 +91,7 @@ func _lancer() -> void:
 		await _petit_monde()
 		await _tout_le_combat()
 		await _echecs_du_chrono()
+		_mannequins()
 		await _chutes()
 		await _bonus()
 		await _arme()
@@ -158,6 +187,7 @@ func _petit_monde() -> void:
 	_joueur.global_position = Vector3(3, 0.1, 4)
 	_combat = _joueur.get_node("CombatJoueur")
 	_boss = CombatFinal.new()
+	_boss.mannequins = true  # les vraies plateformes ont leurs propres tests
 	_monde.add_child(_boss)
 	await _secondes(0.3)
 
@@ -256,9 +286,13 @@ func _tout_le_combat() -> void:
 	await _secondes(3.0)
 	_verifier(_boss.examen.ouvert() and _boss.examen.avance() > 0.55, "10 s de plus, les coups déjà donnés comptent")
 	var niveau := _personnage.obtenir_niveau()
+	_ecouter_le_journal()
 	_boss.sorcier.subir_degats(roundi(_boss.examen.seuil * 0.6))
 	_verifier(await _attendre(Etape.FIN, 1.0), "seuil passé : il tombe aussitôt")
 	await _secondes(1.3 * 5 + 4.5)
+	var appels := _fin_d_ecoute()
+	_verifier(appels == ["foudre/appel_1", "terre/appel_1", "feu/appel_1", "eau/appel_1", "air/appel_1"],
+		"l'appel de chaque esprit à son miniboss est noté au journal : %s" % [appels])
 	_verifier(not _boss.sorcier.est_vivant() and _boss.fantomes.elements().is_empty(), "ses fantômes l'ont emporté")
 	_verifier(_personnage.obtenir_niveau() > niveau, "sa mort rapporte des niveaux")
 	_verifier(_boss.bonus.donnes().is_empty(), "les bonus s'arrêtent")
@@ -301,8 +335,11 @@ func _echecs_du_chrono() -> void:
 	_boss.regles.tirage.seed = _graine_pour(2, 0)
 	var perdus := []
 	_boss.element_detruit.connect(func(element: String) -> void: perdus.append(element))
+	_ecouter_le_journal()
 	_boss.chrono = 0.05
 	await _secondes(1.8)
+	var voix := _fin_d_ecoute()
+	_verifier(voix == ["air/detruit_1"], "la dernière phrase de son esprit est notée au journal : %s" % [voix])
 	_verifier(perdus == ["air"] and _boss.etape == Etape.BARRIERE, "l'air est détruit, il remet sa barrière aussitôt")
 	_verifier(_presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 3.0, 0.05), "20 % de vie en plus (60 %), un cran plus petit (3 m)")
 	_verifier(_boss.plateforme == null and _joueur.global_position.y > 800.0, "on est revenu dans le Néant")
@@ -352,6 +389,25 @@ func _graine_pour(nombre: int, rang: int) -> int:
 	return 0
 
 
+# --- Les mannequins, même quand le vrai existe -----------------------------------------
+
+func _mannequins() -> void:
+	print("\n-- Vrais modules ou mannequins --")
+	var modele := Fantome.new()
+	var scene := PackedScene.new()
+	scene.pack(modele)
+	modele.free()
+	scene.take_over_path(Fantomes.CHEMIN % "air")
+	for voulus in [true, false]:
+		var fantomes := Fantomes.new()
+		_monde.add_child(fantomes)
+		fantomes.mannequins = voulus
+		fantomes.ajouter("air", Vector3.ZERO)
+		_verifier((fantomes.de("air") is FantomeSimple) == voulus,
+			"« mannequins » : le mannequin, toujours" if voulus else "sinon, la vraie scène dès qu'elle existe")
+		fantomes.free()
+
+
 # --- Tomber ------------------------------------------------------------------------------
 
 func _chutes() -> void:
@@ -363,8 +419,11 @@ func _chutes() -> void:
 	_calmer()
 	await _secondes(0.2)
 	var vie := _personnage.obtenir_pv()
+	_ecouter_le_journal()
 	OutilsJoueur.poser(_joueur, vide)
 	await _secondes(2.0)
+	var voix := _fin_d_ecoute()
+	_verifier(voix == ["air/bord_1"], "la phrase du bord, pas celle des îlots : %s" % [voix])
 	_verifier(_joueur.is_on_floor() and _joueur.global_position.y > 890.0 and _boss.etape == Etape.DUEL,
 		"l'air posé : l'Esprit du vent nous repose au bord")
 	_verifier(vie - _personnage.obtenir_pv() == ceili(_personnage.obtenir_pv_max() * 0.15), "15 % de la vie, pas plus")
