@@ -1,7 +1,7 @@
 # Boss final : le Sorcier et le Néant
 
 Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
-Le combat est en construction et reste éteint. Rien ne change sur la carte de jeu.
+Le combat est en construction et reste éteint. Les cinq esprits et le Sorcier **restent seulement sur la carte d'essai**. Aucune autre carte ne peut les allumer, même si elle reprend ses réglages (`scripts/bdd/data/systemes_reserves.json`).
 
 **Comment lire ce document**
 - Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé**.
@@ -25,6 +25,8 @@ C'est le combat le plus long et le plus technique du jeu.
 ### On entre
 Un **portail noir** attend au sommet de l'île volante la plus haute, à côté du tremplin. On le voit de partout. Là-haut, il y a donc deux sorties côte à côte : le tremplin pour repartir, le portail pour affronter le Sorcier.
 
+- **Il faut être au niveau 60.** En dessous, le portail se voit mais il est éteint et fermé, et un court message le dit quand on s'approche.
+- **Quitter le jeu en plein combat compte comme une mort**, même après une coupure de courant. Le portail prévient avant qu'on entre. Une fois le Sorcier vaincu, on ne risque plus rien.
 - 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
 - 💡 Une fois franchi, on ne revient plus en arrière.
 - 💡 Une colonne noire bordée de violet monte jusqu'au ciel, pour le repérer sans texte ni flèche.
@@ -41,7 +43,7 @@ Un **portail noir** attend au sommet de l'île volante la plus haute, à côté 
 | Barrière à | Élément | Miniboss | L'autel donne la clé du passage suivant | et un bonus |
 |---|---|---|---|---|
 | 80 % | Air | Griffon | une bulle, pour respirer sous l'eau | + 20 % de vitesse |
-| 60 % | Eau | Kraken | un manteau d'eau, qui durcit la lave | 20 % des dégâts rendus en vie, ou + 20 % de soins |
+| 60 % | Eau | Kraken | un manteau d'eau, qui durcit la lave | 20 % des dégâts rendus en vie |
 | 40 % | Feu | Phénix | une flamme, qui brûle les racines | + 20 % de dégâts |
 | 20 % | Terre | Ver géant | une armure de pierre, contre les éclairs | − 20 % de dégâts reçus |
 | 0 % | Foudre | Élémentaire de foudre | l'énergie qui détruit le Néant | incantations 20 % plus courtes |
@@ -66,10 +68,10 @@ Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'
 - Le nombre d'échecs n'est pas limité par un compteur : le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)), et après deux ou trois échecs il n'en reste presque plus.
 
 ### Mourir
-Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre personnel, et la partie recommence. Aucune exception pour ce combat.
+Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre personnel, et la partie recommence. Aucune exception pour ce combat. Quitter le jeu avant la fin, c'est mourir aussi.
 
 ### La durée
-💡 Environ 23 minutes bien jouées : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
+**Environ 23 minutes bien jouées** : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
 
 ## Les règles générales
 
@@ -79,7 +81,7 @@ Elles valent pour les six combats. Il y en a peu, exprès : trop de variété re
 - **Une couleur, une réponse.** Rouge : on esquive (dash, prêt toutes les 2 s). Jaune : on pare (bouclier, prêt toutes les 5 s).
 - **Le terrain est actif.** On le lit, on choisit le bon endroit au bon moment, et un mauvais choix se paie.
 - **Aucun sort ni aucune arme obligatoire.** Tout se fait en bougeant, en esquivant, en parant et en frappant avec ce qu'on a. Incanter rapporte plus, mais n'est jamais exigé.
-- **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout.
+- **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout. Étourdi, le héros a des étoiles qui tournent autour de la tête, sans texte ni compte à rebours. Ni minicarte ni grande carte : elles reviennent à la sortie.
 
 ### L'examen des 80 %
 L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, toujours à son niveau.
@@ -123,9 +125,10 @@ Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre ch
 
 ### Ils parlent, et c'est le seul guide
 Après chaque erreur, l'esprit explique ce qui n'allait pas, à sa façon, **à voix haute et jamais par écrit**. C'est ainsi qu'on apprend le combat.
+**La voix seule, pour tout le monde** : aucun réglage n'affiche les indices à l'écran.
 L'utilisateur fournira les voix à la fin du travail. D'ici là, les esprits se taisent.
 
-- 💡 Trois indices par erreur, de plus en plus clairs : une remarque, puis un vrai indice, puis exactement quoi faire. Qui ne se trompe pas n'entend rien.
+- Trois indices par erreur, de plus en plus clairs : une remarque, puis un vrai indice, puis exactement quoi faire. Le troisième aussi se dit avec des mots. Qui ne se trompe pas n'entend rien.
 - 💡 Une phrase courte, dite pendant la punition, jamais pendant qu'il faut réagir. Environ 60 phrases en tout.
 - 💡 Cinq caractères : le **vent**, jeune et joueur ; l'**eau**, vieille et calme ; le **feu**, fier et moqueur ; la **terre**, très lente, trois mots à la fois ; la **foudre**, qui parle beaucoup trop vite.
 - 💡 Chaque miniboss était le gardien de son esprit, avant que le Sorcier le rende fou.
@@ -209,12 +212,15 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
    - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
    - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
    - **une vague d'épines** remonte derrière nous (15 % de vie). En courant, on garde un peu d'avance ; un dash la rend après une erreur.
-3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur. Des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge (15 % de vie, sans étourdir). Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
+3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur.
+   - **Pendant la montée**, des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge. Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
+   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 2 s, dans un ordre qui change. Le cœur enfle, puis un mur de lumière **jaune** en part : on le pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Une **bande rouge** nous vise, puis le cœur y crache un jet d'acide : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
+   - Chacun de ces coups enlève 15 % de vie, sans étourdir. Pour vider le cœur, on a 24 s au lieu de 8, puisqu'il faut aussi se défendre.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
 - **Punition majeure, la terre** : tomber dans un trou ou de son dos, ou être pris par l'acide. L'Esprit de la terre fait monter une colonne sous nos pieds et rebouche le trou.
 
-**Rythme** : environ 2 min 15.
+**Rythme** : environ 2 min 10, autel compris.
 
 ### 5. L'Élémentaire de foudre (foudre)
 
@@ -297,6 +303,7 @@ La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dern
 Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes se retournent contre le Sorcier et l'emportent.
 
 **Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
+- **Aucun niveau gagné** : on entre déjà au niveau 60, le plus haut.
 - 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
 
 ---

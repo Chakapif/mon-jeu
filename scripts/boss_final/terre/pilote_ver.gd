@@ -3,7 +3,7 @@ extends RefCounted
 ## pilote_ver.gd — Un joueur appliqué, pour les tests et les films du Ver géant
 ## =============================================================================
 ## Il joue avec les vraies touches et les vraies capacités, et ne sait que ce qu'un
-## joueur voit : le grondement, les ronds, les pierres, les zones rouges.
+## joueur voit : le grondement, les ronds, les pierres, les bandes rouges, la griffe.
 ##   var pilote := Pilote.new(heros, plateforme)
 ##   pilote.jouer(delta)       à chaque image physique, jusqu'à l'autel compris
 ##   Pilote.tout_relacher()    à la fin
@@ -11,8 +11,11 @@ extends RefCounted
 ## Il prend ce que le héros a en main : de près à l'épée, de loin à l'arc.
 
 const PhaseSol := preload("res://scripts/boss_final/terre/phase_sol.gd")
+const OndeDuCoeur := preload("res://scripts/boss_final/terre/onde_du_coeur.gd")
+const GriffeDuMur := preload("res://scripts/boss_final/terre/griffe_du_mur.gd")
 const E := PhaseSol.Etape
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "descendre"]
+const REACTION := 0.25
 ## Un appui de saut ne compte qu'à l'image suivante : la touche reste enfoncée.
 const APPUI_S := 0.04
 const COTE_HAUT_M := 1.2     # jusqu'où il monte quand le Ver se tord
@@ -41,6 +44,7 @@ var _temps := 0.0
 var _appui := 0.0            # quand la touche de saut a été enfoncée
 var _vises := {}             # cible -> quand il a frappé vers elle
 var _f_enfoncee := false
+var _reste_la := false
 
 
 func _init(heros: CharacterBody3D, plateforme: Node3D) -> void:
@@ -79,7 +83,7 @@ func decider() -> void:
 	elif _p.rang == 1:
 		jouer_le_dos()
 	elif _p.phase.pente.dans_la_salle(_heros.global_position):
-		approcher_et_attaquer(_p.ver)
+		jouer_le_coeur()
 	else:
 		monter()
 
@@ -344,6 +348,10 @@ func jouer_le_dos() -> void:
 	if cible != null:
 		_frapper_en_courant(cible)
 	for e in dos.anneaux[rang]["epines"]:
+		# Il s'est arrêté pour frapper, trop près pour sauter : il reprend de l'élan.
+		if e - z > 0.0 and e - z < _heros.vitesse * 0.24 and _heros.is_on_floor():
+			courir_vers(dos.place_a(ici - 4.0, ecart))
+			return
 		if e - z > 0.0 and e - z < _heros.vitesse * 0.36:
 			sauter()
 	# Un dash ne saute pas les épines.
@@ -434,6 +442,67 @@ func _a_plat_dans_la_pente(avance: float, ecart: float, autre_avance: float, aut
 	var milieu: float = _p.phase.pente.rayon_milieu
 	return (Vector2.from_angle(avance / milieu) * (milieu + ecart)).distance_to(
 		Vector2.from_angle(autre_avance / milieu) * (milieu + autre_ecart))
+
+
+# --- Devant le cœur --------------------------------------------------------------------------------------
+
+## Frapper le cœur entre deux gestes.
+func jouer_le_coeur() -> void:
+	_reste_la = false
+	var libre := repondre()
+	if libre <= 0.0 or _combat.bouclier_leve() or _combat._dash_restant > 0.0:
+		return
+	var ver: Node3D = _p.ver
+	var loin: float = ver.distance_bord(_heros.global_position)
+	var voulu := minf(portee(), 7.0) - 0.4
+	if absf(loin - voulu) > 0.6 and not _combat.incante() and not _reste_la:
+		var vers := ver.global_position - _heros.global_position
+		courir_vers(_heros.global_position + vers * signf(loin - voulu))
+		libre = minf(libre, 1.0)  # en courant, rien qui s'incante
+	elif _heros.is_on_floor():
+		_se_tourner_vers(ver)
+	else:
+		return
+	if ver.touchable:
+		attaquer(ver, libre)
+
+
+## Le bon geste au bon moment. Rend les secondes libres avant le prochain ; 0 : il est
+## en train de répondre.
+func repondre() -> float:
+	var salle: Node3D = _p.phase.salle
+	# Aux sorts seuls, il commence sans savoir ce qui vient : un geste coupe l'incantation.
+	var libre: float = 10.0 if sorts_seuls else salle._prochaine - salle._temps + 1.1
+	for attaque in salle.attaques:
+		if attaque is OndeDuCoeur:
+			var reste: float = attaque.arrive_dans(_heros) - 0.45
+			if reste <= 0.0:
+				_combat.lancer("blocage")
+			libre = minf(libre, reste)
+		elif attaque is GriffeDuMur:
+			var reste: float = attaque.arrive_dans(_heros) - 0.25
+			if reste <= 0.0:
+				sauter()
+			libre = minf(libre, reste)
+		elif not attaque.fixe:
+			libre = minf(libre, attaque.se_fixe_dans() + REACTION)
+		elif attaque.vise(_heros):
+			if attaque.fixe_depuis() >= REACTION:
+				tourner_autour(1.0)
+				_combat.lancer("dash")
+			libre = 0.0
+		else:
+			_reste_la = true  # sorti de la bande : il n'y retourne pas
+	return maxf(libre, 0.0)
+
+
+## Le long du cercle, à la même distance du cœur.
+func tourner_autour(cote: float) -> void:
+	var salle: Node3D = _p.phase.salle
+	var ici: Vector3 = salle.to_local(_heros.global_position)
+	var r := clampf(Vector2(ici.x, ici.z).length(), 3.0, salle.rayon - 0.7)
+	var angle := atan2(ici.x, ici.z) + cote * 3.0 / r
+	courir_vers(salle.to_global(Vector3(sin(angle), 0.0, cos(angle)) * r))
 
 
 # --- L'autel --------------------------------------------------------------------------------------------------

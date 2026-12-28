@@ -4,13 +4,14 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 ## =============================================================================
 ## Il a avalé les héros. Une pente tourne autour de sa colonne (pente_ventre.gd) ;
 ## l'acide monte derrière, des pierres dévalent et de l'acide goutte du plafond
-## (chutes_ventre.gd). Au sommet, la salle du cœur : l'examen, et il recrache tout le
-## monde en mourant.
+## (chutes_ventre.gd). Au sommet, la salle du cœur : l'examen, et le cœur se défend
+## (salle_du_coeur.gd). Il recrache tout le monde en mourant.
 
 signal au_sommet
 
 const Pente := preload("res://scripts/boss_final/terre/pente_ventre.gd")
 const Chutes := preload("res://scripts/boss_final/terre/chutes_ventre.gd")
+const Salle := preload("res://scripts/boss_final/terre/salle_du_coeur.gd")
 
 ## Où est l'acide, compté depuis le bas du ventre.
 var acide := 0.0
@@ -18,6 +19,7 @@ var acide := 0.0
 var au_coeur := false
 var pente: Node3D
 var chutes: Node3D
+var salle: Node3D
 
 var _entree := 0.0
 var _repos := 0.0           # secondes avant que le cœur se rouvre
@@ -37,6 +39,10 @@ func _ready() -> void:
 	add_child(chutes)
 	chutes.preparer(self, pente)
 	_creer_le_coeur()
+	salle = Salle.new()
+	add_child(salle)
+	salle.position.y = pente.haut()
+	salle.preparer(self, _coeur)
 
 
 func commencer() -> void:
@@ -59,6 +65,7 @@ func commencer() -> void:
 func arreter() -> void:
 	super()
 	chutes.arreter()
+	salle.arreter()
 	for joueur in _lueurs:
 		_lueurs[joueur].queue_free()
 	_lueurs.clear()
@@ -83,6 +90,7 @@ func _avancer(delta: float) -> void:
 		if to_local(joueur.global_position).y < acide:
 			_repecher(joueur)
 	chutes.avancer(delta, not au_coeur and not joueurs().any(_est_arrive))
+	salle.avancer(delta)
 	if not au_coeur:
 		_repos -= delta
 		if _repos <= 0.0 and joueurs().any(_est_arrive):
@@ -118,13 +126,15 @@ func _ouvrir_l_examen() -> void:
 	ver.global_position = _coeur.global_position + Vector3.DOWN * 1.0
 	ver.reset_physics_interpolation()
 	ver.touchable = true
+	salle.commencer()
 	au_sommet.emit()
-	plateforme.ouvrir_examen(_coeur)
+	plateforme.ouvrir_examen(_coeur, float(reglages["examen_s"]), float(reglages["esquives_s"]))
 
 
-# Raté : le cœur se referme un instant.
+# Raté : le cœur se referme un instant, mais il ne s'arrête pas de se défendre.
 func examen_fini(reussi: bool) -> void:
 	if reussi:
+		salle.arreter()
 		finie.emit()
 		return
 	au_coeur = false
@@ -145,7 +155,7 @@ func _creer_le_coeur() -> void:
 	var boule := SphereMesh.new()
 	boule.radius = 2.2
 	boule.height = 4.8
-	_coeur = Formes.maille(boule, Formes.matiere(Color("c22a2a"), 0.8))
+	_coeur = Formes.maille(boule, Formes.matiere(Color("c22a2a"), 0.8).duplicate())  # à lui seul : il change de couleur
 	_coeur.position.y = pente.haut() + 2.0
 	add_child(_coeur)
 

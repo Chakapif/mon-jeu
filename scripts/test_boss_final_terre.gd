@@ -1,7 +1,7 @@
 extends SceneTree
 ## La plateforme de la terre : le Ver géant, joué par le vrai héros.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
-## Une partie seulement : ajouter « -- modele », « sol », « dos », « ventre », « fantome »,
+## Une partie seulement : ajouter « -- modele », « sol », « dos », « ventre », « coeur », « fantome »,
 ## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
 
 const SCENE := "res://scenes/boss_final/terre/plateforme.tscn"
@@ -54,7 +54,7 @@ func _lancer() -> void:
 	seed(_graine())
 	_ecouter_le_journal()
 	var choix := OS.get_cmdline_user_args()
-	var parties := {"modele": _tester_le_modele, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre,
+	var parties := {"modele": _tester_le_modele, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
 		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
 		"branchement": _tester_le_branchement}
 	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
@@ -105,8 +105,10 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	modele.reinitialiser()
 	modele.personnage.gagner_niveaux(_niveau - 1)
 	for id: String in [_arme] + (PIECES if _niveau == 60 else []):
-		modele.personnage.equipement.equiper_objet(str(Catalogue.obtenir_objet(id)["emplacement"]),
-			Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _niveau))
+		var objet := Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _niveau)
+		modele.inventaire.ajouter(objet, 1)
+		if not modele.equiper(str(Catalogue.obtenir_objet(id)["emplacement"]), objet):
+			_verifier(false, "%s ne se porte pas" % objet)
 	modele.personnage.restaurer_tout()
 	_monde = Node3D.new()
 	root.add_child(_monde)
@@ -703,6 +705,8 @@ func _tester_le_ventre() -> void:
 	_verifier(arrive and not "terre.acide" in _punitions, "même en s'arrêtant un tiers du temps (%.1f s, acide au plus près : %.1f m, %d coups)" \
 		% [_temps - debut, suivi["acide"], _coups.size()])
 	await _tester_les_chutes()
+	var lignes := ["pierre qui dévale, 15 % de vie", "acide du plafond, 15 % de vie"]
+	_verifier(lignes.all(_note), "au journal : %s" % [lignes.filter(_note)])
 	await _tester_les_bords()
 
 	# Ne pas grimper : l'acide, une seule punition, et une vraie avance ensuite.
@@ -725,8 +729,8 @@ func _tester_le_ventre() -> void:
 	_lacher()
 	_verifier(_plateforme.ver.distance_bord(_joueur.global_position) <= 2.0, "le cœur est à portée d'épée (%.1f m)" \
 		% _plateforme.ver.distance_bord(_joueur.global_position))
-	_verifier(await _attendre(func() -> bool: return not ventre.au_coeur, 14.0, _soigner), "examen raté : le cœur se referme")
-	_verifier(await _attendre(func() -> bool: return ventre.au_coeur, 9.0), "puis il s'ouvre encore")
+	_verifier(await _attendre(func() -> bool: return not ventre.au_coeur, 27.0, _soigner), "examen raté : le cœur se referme")
+	_verifier(await _attendre(func() -> bool: return ventre.au_coeur, 9.0, _soigner), "puis il s'ouvre encore")
 	var vaincu := []
 	var touche := []
 	_plateforme.miniboss_vaincu.connect(func() -> void: vaincu.append(true))
@@ -744,10 +748,13 @@ func _tester_le_ventre() -> void:
 
 
 ## Dans la salle, le cœur ouvert.
-func _au_coeur() -> void:
+func _au_coeur(en_main := "epee") -> void:
+	_arme = en_main
 	await _monter(2)
+	_arme = "epee"
 	var ventre: Node3D = _plateforme.phase
 	ventre._entree = 0.0
+	_plateforme.ver.personnage.definir_pv(_plateforme.vie_par_phase)  # les deux autres tiers sont déjà partis
 	_plateforme.poser(_joueur, ventre.pente.place(ventre.pente.longueur) + Vector3.UP * 0.1)
 	await _attendre(func() -> bool: return ventre.au_coeur, 5.0)
 
@@ -890,6 +897,177 @@ func _tester_les_bords() -> void:
 		var fait: float = (ventre.pente.avance_de(_joueur.global_position) - parti) * (ventre.pente.rayon_milieu + bord) / ventre.pente.rayon_milieu
 		_verifier(fait > 28.0 and en_l_air < 5, "le long du bord %s : %.0f m en 4 s, sans accrocher ni sauter (%d images en l'air)" % [
 			"de la peau" if bord > 0.0 else "de la colonne", fait, en_l_air])
+
+
+# --- Devant le cœur -------------------------------------------------------------------------------
+
+func _tester_la_salle() -> void:
+	await _tester_les_reponses()
+	var lignes := ["onde du cœur, 15 % de vie", "onde du cœur : parée", "griffe, 15 % de vie", "griffe : sautée",
+		"jet d'acide, 15 % de vie", "jet d'acide : évité"]
+	_verifier(lignes.all(_note), "au journal : %s" % [lignes.filter(_note)])
+	await _tester_l_ordre()
+	# L'examen, à l'épée et à l'arc, en répondant à tout.
+	for style: String in ["epee", "arc"]:
+		await _au_coeur(style)
+		var fini := []
+		_plateforme.examen.fini.connect(func(reussi: bool) -> void: fini.append(reussi))
+		var debut := _temps
+		await _attendre(func() -> bool: return not fini.is_empty(), 30.0, _pilote.jouer_le_coeur)
+		_verifier(fini == [true] and _coups.is_empty() and _punitions.is_empty(),
+			"%s : le cœur cède en %.1f s sur %.0f, sans un coup (%s)" % ["à l'épée" if style == "epee" else "à l'arc", _temps - debut,
+			_plateforme.phase.reglages["examen_s"] + _plateforme.phase.reglages["esquives_s"], _coups])
+	# Sans jamais toucher à son arme : plus long, mais ce qui est fait reste fait.
+	await _au_coeur()
+	_pilote.sorts_seuls = true
+	var vaincu := []
+	_plateforme.miniboss_vaincu.connect(func() -> void: vaincu.append(true))
+	var debut := _temps
+	await _attendre(func() -> bool: return not vaincu.is_empty(), 90.0, _pilote.jouer_le_coeur)
+	_verifier(vaincu == [true] and _coups.is_empty(), "avec les sorts seuls : le cœur cède en %.1f s, sans un coup (%s)" % [_temps - debut, _coups])
+
+
+# Chaque attaque, seule, de tout près, au milieu et contre le mur.
+func _tester_les_reponses() -> void:
+	for quoi: String in ["onde", "griffe", "jet"]:
+		for ou: float in [3.2, 10.0, 18.3]:
+			# Sans rien faire : 15 %, une seule fois, ni étourdi ni déplacé.
+			var salle: Node3D = await _seul_au_coeur(ou)
+			var place := _joueur.global_position
+			salle.lancer(quoi)
+			await _attendre(func() -> bool: return salle.attaques.is_empty(), 6.0)
+			_verifier(_coups.size() == 1 and is_equal_approx(_vie(), 0.85) and _punitions.is_empty() \
+				and not _plateforme.occupe(_joueur) and _joueur.global_position.distance_to(place) < 0.1,
+				"%s à %.0f m du cœur, sans rien faire : %d %% de vie, une fois, sans étourdir ni pousser (%s)" % [
+				quoi, ou, roundi((1.0 - _vie()) * 100.0), _coups])
+			# Le bon geste suffit, et le journal le dit.
+			salle = await _seul_au_coeur(ou)
+			var juges := []
+			salle.jugee.connect(func(_j, _quoi, comment: String) -> void: juges.append(comment))
+			salle.lancer(quoi)
+			await _attendre(func() -> bool: return salle.attaques.is_empty(), 6.0, _pilote.repondre)
+			_lacher()
+			_verifier(_coups.is_empty() and juges.size() == 1 and juges[0] != "touché",
+				"%s à %.0f m : %s" % [quoi, ou, juges])
+	# L'onde ne se saute ni ne se dashe.
+	for geste: String in ["dash", "saut"]:
+		var salle: Node3D = await _seul_au_coeur(8.0)
+		var onde: Node3D = salle.lancer("onde")
+		await _attendre(func() -> bool: return salle.attaques.is_empty(), 5.0, func() -> void:
+			if onde.arrive_dans(_joueur) < 0.2 and onde.arrive_dans(_joueur) > 0.0:
+				if geste == "saut":
+					_pilote.sauter()
+				else:
+					_combat.lancer("dash"))
+		_verifier(_coups.size() == 1, "l'onde ne s'évite pas d'un %s : elle se pare" % geste)
+	# Elle ne touche qu'au passage : la vie part quand le mur est sur lui.
+	var salle: Node3D = await _seul_au_coeur(15.0)
+	var onde: Node3D = salle.lancer("onde")
+	await _attendre(func() -> bool: return not _coups.is_empty(), 5.0)
+	_verifier(absf(onde.front - onde.distance_de(_joueur)) < 0.3 and onde._murs[0].visible,
+		"l'onde touche quand le mur est sur lui, pas avant (à %.1f m du cœur, mur à %.1f m)" % [onde.distance_de(_joueur), onde.front])
+	await _tester_le_jet()
+
+
+# Courir ne suffit pas, un dash suffit, d'un côté comme de l'autre.
+func _tester_le_jet() -> void:
+	for ou: float in [3.2, 10.0, 18.3]:
+		var rates := []
+		for cas: String in ["court toujours", "court ensuite", "s'arrête", "fait demi-tour", "dash", "dash tard"]:
+			for cote: float in [-1.0, 1.0]:
+				var salle: Node3D = await _seul_au_coeur(ou)
+				var jet: Node3D = salle.lancer("jet")
+				var depuis := [-1.0]
+				await _attendre(func() -> bool: return salle.attaques.is_empty(), 5.0, func() -> void:
+					if jet.fixe and depuis[0] < 0.0:
+						depuis[0] = _temps
+					var apres: float = _temps - depuis[0] if depuis[0] >= 0.0 else -1.0
+					# Où il court, ou 0 : il s'arrête. Le dash part 0,25 s ou 0,42 s après.
+					var va := cote
+					if cas == "court ensuite" and apres <= 0.25:
+						va = 0.0
+					elif cas == "s'arrête" and apres >= 0.15:
+						va = 0.0
+					elif cas == "fait demi-tour" and apres >= 0.25:
+						va = -cote
+					elif cas.begins_with("dash"):
+						va = cote if apres > (0.25 if cas == "dash" else 0.42) else 0.0
+					if va == 0.0:
+						_lacher()
+						return
+					_pilote.tourner_autour(va)
+					if cas.begins_with("dash"):
+						_combat.lancer("dash"))
+				_lacher()
+				if _coups.is_empty() == not cas.begins_with("dash"):
+					rates.append("%s %d" % [cas, cote])
+		_verifier(rates.is_empty(), "jet à %.0f m : courir, s'arrêter ou faire demi-tour ne suffit pas, un dash oui, des deux côtés (%s)" % [ou, rates])
+
+
+# Une longue série : jamais deux gestes ensemble, jamais plus vite que les recharges.
+func _tester_l_ordre() -> void:
+	await _au_coeur()
+	var salle: Node3D = _plateforme.phase.salle
+	var parties := []
+	var juges := []
+	var sens := {}
+	salle.lancee.connect(func(quoi: String) -> void:
+		parties.append([quoi, _temps])
+		if quoi == "griffe":
+			sens[salle.attaques[-1].sens] = true)
+	salle.jugee.connect(func(_j, quoi: String, comment: String) -> void: juges.append([quoi, _temps, comment]))
+	var debut := _temps
+	await _attendre(func() -> bool: return _temps - debut > 90.0, 100.0, func() -> void:
+		_pilote.repondre()
+		root.get_node("Joueur").personnage.restaurer_tout())
+	var compte := {"onde": 0, "griffe": 0, "jet": 0}
+	var ecarts := {"onde": INF, "jet": INF}
+	var vues := {}
+	var attente: float = parties[0][1] - debut
+	for i in parties.size():
+		compte[parties[i][0]] += 1
+		if ecarts.has(parties[i][0]):
+			ecarts[parties[i][0]] = minf(ecarts[parties[i][0]], parties[i][1] - vues.get(parties[i][0], -INF))
+		vues[parties[i][0]] = parties[i][1]
+		if i > 0:
+			attente = maxf(attente, parties[i][1] - parties[i - 1][1])
+	print("    90 s devant le cœur : %s, au plus court %s" % [compte, ecarts])
+	_verifier(_coups.is_empty(), "90 s devant le cœur : tout s'évite (%s)" % [_coups])
+	_verifier(compte.values().min() >= 5 and sens.size() == 2, "les trois attaques reviennent, la griffe dans les deux sens")
+	_verifier(ecarts["onde"] >= 7.0 and ecarts["jet"] >= 3.3, "jamais plus vite que le bouclier (7 s) et le dash (3,3 s)")
+	_verifier(attente <= 2.1, "une attaque toutes les 2 s, sans trou (au pire %.1f s)" % attente)
+	var serre := INF
+	for i in range(1, juges.size()):
+		if juges[i][0] != juges[i - 1][0]:
+			serre = minf(serre, juges[i][1] - juges[i - 1][1])
+	_verifier(serre >= 0.5, "jamais deux gestes en même temps (au plus serré : %.1f s)" % serre)
+	# Un bouclier levé pour rien : l'onde attend qu'il soit de nouveau prêt.
+	await _au_coeur()
+	salle = _plateforme.phase.salle
+	_combat.lancer("blocage")
+	var leve := _temps
+	var ondes := []
+	salle.lancee.connect(func(quoi: String) -> void:
+		if quoi == "onde":
+			ondes.append(_temps + float(salle.reglages["onde"]["annonce_s"]) - leve))
+	await _images(5)
+	_verifier(not salle.possible("onde"), "bouclier levé pour rien : pas d'onde tout de suite")
+	await _attendre(func() -> bool: return not ondes.is_empty(), 20.0, func() -> void:
+		if _temps - leve > 2.5:
+			_pilote.repondre())
+	_verifier(not ondes.is_empty() and ondes[0] >= 7.0, "la première onde part du cœur %.1f s après, bouclier prêt" % (ondes[0] if not ondes.is_empty() else 0.0))
+
+
+## Au cœur, à [param ou] mètres du milieu, sans attaque : on les lance une à une.
+func _seul_au_coeur(ou: float) -> Node3D:
+	await _au_coeur()
+	var salle: Node3D = _plateforme.phase.salle
+	salle._prochaine = INF
+	_plateforme.poser(_joueur, salle.to_global(Vector3(sin(1.0), 0.0, cos(1.0)) * ou + Vector3.UP * 0.05))
+	await _images(10)
+	_soigner()
+	_coups.clear()
+	return salle
 
 
 # La vraie touche : autel.gd écoute le clavier, pas les actions fabriquées.
