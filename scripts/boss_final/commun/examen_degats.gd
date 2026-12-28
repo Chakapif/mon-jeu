@@ -27,6 +27,8 @@ signal seuil_atteint
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const FISSURES := preload("res://scripts/boss_final/commun/fissures.gdshader")
 
 var cible: Node3D
@@ -121,17 +123,22 @@ static func _reglages() -> Dictionary:
 static func _enchainement(personnage: Object, style: Dictionary, duree_s: float, rarete: String, contact: float) -> Vector2:
 	var niveau: int = personnage.obtenir_niveau() if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else 1
 	var arme := int(Catalogue.obtenir_objet(Butin.cle(style["arme"], rarete, niveau))["degats"])
+	# Avec les caractéristiques, l'arme seule ne dit plus tout : les seize pièces comptent.
+	var complet: bool = Caracteristiques.actif() and personnage is Personnage
 	var fiches: Array = []
 	for id: String in style["attaques"]:
 		var fiche := Catalogue.obtenir_capacite(id).duplicate()
-		fiche["degats"] = _coup(personnage, int(fiche["degats"]), arme)
+		fiche["degats"] = _coup(personnage, int(fiche["degats"]), arme) if not complet \
+			else RegleDegats.coup_de_reference(personnage, int(fiche["degats"]), rarete, fiche, style["arme"])
 		fiches.append(fiche)
 	var auto := 0
 	var intervalle := 0.0
 	if Catalogue.systeme_actif("auto_attaque_joueur"):
 		# Le tir automatique n'a ses propres dégâts qu'avec la règle des dégâts.
 		var propre: String = style["automatique"] if personnage.has_method("degats_de") else ""
-		auto = _coup(personnage, int(Catalogue.reglage("auto_attaque_degats" + propre)), arme)
+		var base := int(Catalogue.reglage("auto_attaque_degats" + propre))
+		auto = _coup(personnage, base, arme) if not complet \
+			else RegleDegats.coup_de_reference(personnage, base, rarete, {}, style["arme"])
 		intervalle = Catalogue.reglage("auto_attaque_intervalle%s_s" % style["automatique"])
 	var compte := {}
 	var barre := VieSelonNiveau.enchainer(fiches, duree_s, compte, contact * auto / intervalle if auto > 0 else 0.0)

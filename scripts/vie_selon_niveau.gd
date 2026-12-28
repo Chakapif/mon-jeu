@@ -53,7 +53,6 @@ static func vie_dragon(joueur: Node, rarete: String, vols := 3) -> int:
 ## qui dit ce que coûte une incantation.
 static func possible(joueur: Node, duree: float, contact: float, rarete: String) -> Vector2:
 	var personnage: Personnage = joueur.get_node("/root/Joueur").personnage
-	var arme := roundi(RegleDegats.arme_de_reference(rarete, personnage.obtenir_niveau()))
 	var classe := Catalogue.obtenir_classe(personnage.obtenir_classe())
 	var fiches: Array = []
 	for id in classe.get("barre", classe["capacites"]):
@@ -61,13 +60,13 @@ static func possible(joueur: Node, duree: float, contact: float, rarete: String)
 		if not fiche.has("degats"):
 			continue
 		var copie := fiche.duplicate()
-		copie["degats"] = personnage.degats_de(int(fiche["degats"]), arme)
+		copie["degats"] = RegleDegats.coup_de_reference(personnage, int(fiche["degats"]), rarete, fiche)
 		fiches.append(copie)
 	var degats := 0
 	var intervalle := 0.0
 	if Catalogue.systeme_actif(SYSTEME_AUTO):
 		intervalle = Catalogue.reglage("auto_attaque_intervalle_s")
-		degats = personnage.degats_de(int(Catalogue.reglage("auto_attaque_degats")), arme)
+		degats = RegleDegats.coup_de_reference(personnage, int(Catalogue.reglage("auto_attaque_degats")), rarete)
 	var compte := {}
 	var barre := enchainer(fiches, duree, compte,
 			contact * degats / intervalle if degats > 0 else 0.0)
