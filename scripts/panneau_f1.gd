@@ -238,7 +238,8 @@ func reputation() -> void:
 
 
 func objet(rarete: String) -> void:
-	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
+	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
+		return o["emplacement"] != "" and o["type"] != "outil")
 	if not choix.is_empty():
 		var cle := Butin.au_niveau(_joueur, choix.pick_random()["id"], rarete)
 		_joueur.inventaire.ajouter(cle)

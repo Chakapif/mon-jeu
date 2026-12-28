@@ -119,6 +119,7 @@ func _physics_process(delta: float) -> void:
 		if _joueur == null:
 			return
 	var ici := _joueur.global_position
+	var vues := get_tree().get_nodes_in_group("points_de_vue")  # longue_vue.gd
 	var a_creer: Poste = null
 	var plus_proche := INF
 	for poste in _postes:
@@ -127,6 +128,8 @@ func _physics_process(delta: float) -> void:
 			_attendre_le_retour(poste, delta, ici)
 			continue
 		var distance := Bulle.distance_a_plat(_position(poste), ici)
+		for vue: Node3D in vues:
+			distance = minf(distance, Bulle.distance_a_plat(_position(poste), vue.global_position))
 		if charge:
 			if not Bulle.doit_charger(distance, true) and not _engage(poste.noeud):
 				_retirer(poste)

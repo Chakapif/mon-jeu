@@ -59,14 +59,20 @@ static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
 
 
 ## Le nom à montrer : "Épée, niveau 25". Sans niveaux sur la carte, "Épée" ; un
-## objet inconnu garde son identifiant.
+## outil n'en a jamais, un objet inconnu garde son identifiant.
 static func nom(cle_objet: String) -> String:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	var niveau := int(objet.get("niveau", 1))
-	if str(objet.get("emplacement", "")) == "" \
+	if not a_un_niveau(cle_objet) \
 			or niveau == 1 and not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return objet.get("nom", cle_objet)
 	return "%s, niveau %d" % [objet["nom"], niveau]
+
+
+## Ce qui s'équipe a un niveau, sauf un outil qui se tient (la longue-vue).
+static func a_un_niveau(cle_objet: String) -> bool:
+	var objet := Catalogue.obtenir_objet(cle_objet)
+	return str(objet.get("emplacement", "")) != "" and objet["type"] != "outil"
 
 
 ## Ce qu'on compare entre deux objets d'un même emplacement : les dégâts d'une
@@ -88,9 +94,9 @@ static func force(cle_objet: String) -> int:
 static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE,
 		rng: RandomNumberGenerator = null) -> String:
 	var promis := au_niveau(joueur, id, rarete)
-	var emplacement := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
-	if emplacement == "" or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+	if not a_un_niveau(id) or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return promis
+	var emplacement: String = Catalogue.obtenir_objet(id)["emplacement"]
 	return cle(id, rarete_pour_battre(promis, joueur.meilleure_force(emplacement), rng),
 		joueur.personnage.obtenir_niveau())
 
@@ -98,7 +104,7 @@ static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUN
 ## Un équipement au niveau de [param joueur], avec la rareté annoncée. Système
 ## "butin_a_niveau" éteint, ou objet qui ne s'équipe pas : sans niveau.
 static func au_niveau(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
-	if str(Catalogue.obtenir_objet(id).get("emplacement", "")) == "" or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+	if not a_un_niveau(id) or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return cle(id, rarete)
 	return cle(id, rarete, joueur.personnage.obtenir_niveau())
 
