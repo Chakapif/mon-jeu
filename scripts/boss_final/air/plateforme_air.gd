@@ -330,4 +330,5 @@ func _sur_vaincu() -> void:
 	get_tree().call_group("frappes_air", "queue_free")
 	for ilot: Ilot in ilots.values():
 		ilot.reparer()  # l'autel est au Nid : il doit être là
+	punitions.voix.dire(element, "vaincu", 1)
 	miniboss_vaincu.emit()

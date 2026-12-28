@@ -19,6 +19,15 @@ const PARTIES := ["postures", "trajets", "pique", "rafale", "serres", "degats", 
 const PAS := 1.0 / 60.0
 const HAUT := Vector3(0.0, 600.0, 0.0)
 
+
+# Le journal de partie (--debug), le temps d'une vérification.
+class JournalEssai extends Node:
+	var lignes := []
+
+	func info(categorie: String, message: String) -> void:
+		lignes.append("[%s] %s" % [categorie, message])
+
+
 var _nb := 0
 var _echecs := 0
 var _monde: Node3D
@@ -638,8 +647,14 @@ func _fin() -> void:
 	_arene.ilots["ruines"].fissurer(Vector3.ZERO)
 	_arene.ilots["ruines"].fissurer(Vector3.ZERO)
 	_griffon.cible.facteur = 1.0
+	var journal := JournalEssai.new()
+	var vrai: Object = root.get_node("Debug").module("log")
+	root.get_node("Debug")._modules["log"] = journal
 	_griffon.cible.subir_degats(_griffon.cible.personnage.obtenir_pv_max())
+	root.get_node("Debug")._modules["log"] = vrai
 	_verifier(vu["vaincu"] == 1, "vaincu, une seule fois")
+	_verifier(journal.lignes.count("[boss final] voix prévue : air/vaincu_1") == 1, "l'Esprit du vent salue la victoire")
+	journal.free()
 	_verifier(_arene.ilots["ruines"].solide(), "les îlots sont réparés : l'autel reste accessible")
 	await _attendre(3.0)
 	_verifier(_griffon.corps.posture == "salut", "il se pose et s'incline")
