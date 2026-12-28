@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	# Hors des gestes libres, l'annonce du souffle reste bien visible.
 	if libre:
 		_montrer(boss)
-	a_griffe.emit(AutoAttaque.frapper(joueur))
+	a_griffe.emit(AutoAttaque.frapper(joueur, -1.0, boss.force))
 
 
 ## Devant lui et près du bord de son corps ; un joueur étourdi n'a pas besoin

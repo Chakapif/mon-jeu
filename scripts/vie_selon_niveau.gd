@@ -68,11 +68,8 @@ static func possible(joueur: Node, duree: float, contact: float) -> Vector2:
 			duree - compte.get("incantation_s", 0.0)))
 
 
-# Le multiplicateur de niveau quand le personnage en a un ; l'arme ensuite.
-static func _degats(personnage: Object, combat: Node, base: int) -> int:
-	if personnage.has_method("degats_au_niveau"):
-		base = personnage.degats_au_niveau(base)
-	return base + combat.bonus_degats
+static func _degats(personnage: Personnage, combat: Node, base: int) -> int:
+	return personnage.degats_de(base, combat.bonus_degats)
 
 
 ## Dégâts de l'auto-attaque pendant [param duree] secondes au contact.

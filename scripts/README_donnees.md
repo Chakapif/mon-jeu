@@ -73,6 +73,30 @@ d'un ennemi, les `niveaux_donnes` et l'`experience_donnee` de son entrée de PNJ
 et ajoute le cumul des `gain_degats` à `CombatJoueur.bonus_degats` (frappes et
 poignards). Mourir ne fait rien perdre.
 
+### Une seule règle pour les dégâts et la vie (carte d'essai)
+
+Nombres dans `bdd/data/regle_degats.json`, calcul dans `regle_degats.gd`. Deux
+systèmes : `regle_degats` (les dégâts, des deux côtés) et `vie_en_secondes` (la vie
+des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
+`systemes.json`, pour l'un, l'autre ou les deux.
+
+- **Base d'une attaque, par cible** = 30 × (incantation + recharge) × coefficients :
+  1,33 au contact, 1,5 si elle s'incante sur place, 0,667 si elle touche plusieurs
+  cibles, 0,83 si elle part toute seule. C'est le `degats` de `capacites.json`.
+- **Dégâts réels** = base × (niveau + arme ÷ 30), par `Personnage.degats_de()` :
+  l'arme compte autant pour un gros coup que pour dix petits.
+- **Coup d'un ennemi** = 1 % de la vie du héros par seconde entre deux coups. Dans
+  `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
+  (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
+  d'annonce, × 0,667. Tuer d'un coup demande 2 s d'annonce au moins.
+- **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros.
+  Sans `tient_s`, c'est `points_de_vie`. Une vague plus forte change `renfort_vie`
+  puis appelle `accorder_sa_vie()`.
+
+Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
+terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
+si une attaque s'en écarte de plus de 5 %.
+
 `gagner_niveaux(nombre)` monte directement de niveaux, avec les mêmes signaux et
 gains que l'expérience. **Provisoire** : un squelette donne 1 niveau et revient
 après 60 s, pour tester vite.
@@ -87,8 +111,9 @@ les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
 quête de plus du même genre ne demande aucune ligne de code.
 
 `recompense` peut avoir un bloc `choix` : `phrase` (dite par le donneur),
-`rarete` et `objets` (identifiants). « Rendre la quête » montre alors ces objets,
-et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
+`rarete`, et `objets` (identifiants) ou `liste` (`"equipements"` : tout ce qui
+s'équipe). « Rendre la quête » montre alors ces objets, par emplacement
+(`choix_recompense.gd`), et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
 qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
 choix et la place dans le sac, puis donne tout d'un coup.
 
@@ -476,25 +501,47 @@ Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rar
 (niveau 25 ; absent : niveau 1). Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
-Pour donner un équipement au joueur, une seule fonction :
+Aucun objet ne dépasse le niveau maximum (`data/niveaux.json`) : `Butin.cle()`, qui
+fabrique toutes les clés, s'y arrête, et `sauvegarde.gd` y ramène les objets d'une
+ancienne partie sans en perdre un.
+
+Pour donner au joueur un équipement qu'il trouve, une seule fonction :
 
 ```gdscript
 var cle := Butin.creer_objet(joueur, "epee", "legendaire")  # joueur : l'autoload
 joueur.inventaire.ramasser(cle)  # false si le sac est plein
 ```
 
-Le niveau est celui du joueur, monté juste assez pour dépasser ce qu'il a de mieux
-au même emplacement, porté ou dans le sac. Système éteint : la clé simple, sans niveau.
+Le niveau est celui du joueur. La rareté monte juste assez pour dépasser ce qu'il a de
+mieux au même emplacement, porté ou dans le sac. Quand seul un légendaire y arriverait,
+il ne l'obtient qu'avec la chance `chance_de_monter_en_legendaire` (`butin.json`, 0,1 :
+une fois sur dix) ; sinon l'objet garde sa rareté. Système éteint : la clé simple.
+Pour un objet promis d'avance (récompense au choix), `Butin.au_niveau()` donne le même
+niveau sans toucher à la rareté.
 L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
 `id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
-même liste : les six armes, autant de chaque, sans la recopier.
+même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
+"equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
+Une pièce ajoutée à `objets.json` y entre toute seule : chez Gaspard, chez Maëlle et
+dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
-`toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
-nommé est allumé. C'est là qu'on retrouve une hache de bûcheron perdue.
+## Ce que vend le marchand (`marchand.json`)
+
+- `stock` : une ligne est tirée au sort selon son `poids` (`taille_stock` tirages), ou en
+  vente à chaque fois avec `"toujours": true` ; pour une `liste`, chacun de ses objets.
+- `raretes_par_reputation` : une ligne de poids par palier, du premier au dernier. Vide :
+  les chances de `raretes.json`, avec un peu plus de « peu commun » à chaque palier.
+- `prix_par_niveau` : ce que chaque niveau de l'objet ajoute au prix d'achat. Le prix de
+  revente ne suit pas le niveau.
+- Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
+- Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
+  parties déjà commencées.
+- `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
+  qu'on retrouve une hache de bûcheron perdue.
 
 ## Seize emplacements d'équipement (système `equipement_16`)
 
