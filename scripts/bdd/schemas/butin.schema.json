@@ -24,6 +24,9 @@
   "gain_par_niveau_objet": {
    "type": "number"
   },
+  "chance_de_monter_en_legendaire": {
+   "type": "number"
+  },
   "attente_potion_s": {
    "type": "number"
   },
@@ -206,6 +209,7 @@
   "reduction_par_point_armure",
   "reduction_armure_max",
   "gain_par_niveau_objet",
+  "chance_de_monter_en_legendaire",
   "categories",
   "armures",
   "potions",

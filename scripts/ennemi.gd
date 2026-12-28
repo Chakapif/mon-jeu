@@ -77,8 +77,10 @@ static var _reglages_animation := {}
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
-var renfort_vie := 1.0          # hausse d'une vague : appeler ensuite accorder_sa_vie()
+var renfort_vie := 1.0          # hausse d'une vague : voir renforcer()
 var degats: int                 # PV retirés au joueur par coup (voir _degats_du_coup)
+## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
+var force := 1.0
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
@@ -608,6 +610,17 @@ func _tirer() -> void:
 		monde = get_tree().root
 	projectile.position = depart
 	monde.add_child(projectile)
+
+
+## Multiplie la vie qu'il a à son arrivée, et les dégâts de sa fiche, coups et
+## tirs. Sa barre repart pleine.
+func renforcer(vie: float, force_voulue: float) -> void:
+	force = force_voulue
+	degats = roundi(int(donnees["degats"]) * force)
+	renfort_vie = vie  # gardé quand le héros change de niveau (accorder_sa_vie)
+	pv_max = roundi(pv_max * vie)
+	personnage.definir_pv_max(pv_max)
+	personnage.definir_pv(pv_max)
 
 
 ## Appelé par l'attaque du joueur.

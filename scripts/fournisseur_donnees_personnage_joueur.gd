@@ -108,6 +108,10 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 func montrer_objet(cle: String) -> Dictionary:
 	return _apparence(cle)
 
+## Ce que l'objet apporte, une ligne par effet.
+func effets_de(cle: String) -> Array:
+	return _effets(Catalogue.obtenir_objet(cle))
+
 func obtenir_equipement() -> Dictionary:
 	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
 	for emplacement in noms:

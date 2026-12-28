@@ -18,6 +18,12 @@
     "type": "string"
    }
   },
+  "liste_legendaire": {
+   "type": "string"
+  },
+  "jamais_deux_sans_equipement": {
+   "type": "boolean"
+  },
   "equipements": {
    "type": "array",
    "items": {
@@ -26,12 +32,14 @@
      "objet": {
       "type": "string"
      },
+     "liste": {
+      "type": "string"
+     },
      "poids": {
       "type": "number"
      }
     },
     "required": [
-     "objet",
      "poids"
     ],
     "additionalProperties": false
