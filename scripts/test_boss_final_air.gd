@@ -203,7 +203,9 @@ func _modele() -> void:
 	_verifier(tailles["couve"].size.x < 0.6 * tailles["ailes"].size.x, "refermé au Nid, il est ramassé")
 	_verifier(tailles["salut"].size.x < 0.6 * tailles["ailes"].size.x, "au salut, les ailes sont repliées")
 	# Au sol, le milieu du corps est à 1,90 m : les pattes ne flottent pas et ne s'enfoncent pas.
-	_verifier(absf(tailles["salut"].position.y + 1.9) < 0.15, "au salut, les pattes touchent le sol (%.2f m)" % (tailles["salut"].position.y + 1.9))
+	for posture in ["couve", "sonne", "salut"]:
+		var bas: float = tailles[posture].position.y + 1.9
+		_verifier(absf(bas) < 0.15, "posé, « %s » : rien ne flotte ni ne s'enfonce (%.2f m)" % [posture, bas])
 	_verifier(tailles["vol"].position.z + tailles["vol"].size.z > 3.0, "il regarde vers +Z")
 	corps.free()
 
