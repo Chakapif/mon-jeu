@@ -48,9 +48,10 @@ signal change
 ## La bourse, en cuivre (voir Butin.monnaie) : elle ne prend pas de case.
 var pieces: int = 0
 
-## Les objets que le joueur ne veut pas vendre : des clés (butin.gd). Un objet n'a
-## pas de numéro à lui, donc deux objets de même clé sont protégés ensemble, même
-## portés ou au coffre. À lire par est_protege() ; écrit avec la partie (joueur.gd).
+## Les objets que le joueur ne veut pas vendre : des clés (butin.gd). Le numéro d'un
+## objet (exemplaires.gd) n'y est pas, donc deux objets de même clé sont protégés
+## ensemble, même portés ou au coffre. À lire par est_protege() ; écrit avec la partie
+## (joueur.gd).
 var proteges: Array = []
 
 

@@ -44,6 +44,27 @@ void fragment() {
 	ALBEDO = couleur.rgb;
 	ALPHA = couleur.a * presence * (0.25 + 0.75 * bord);
 }"
+## Dans l'encre : second passage sur les rubans, sans brouillard. On n'en voit que
+## les bouts tout près d'une lueur du plancton.
+const RUBAN_ECLAIRE := "shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
+uniform vec4 couleur : source_color = vec4(0.3, 0.7, 1.0, 0.8);
+uniform vec4 lueurs[24];
+uniform float portee = 11.0;
+varying float eclat;
+void vertex() {
+	vec3 ici = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	eclat = 0.0;
+	for (int i = 0; i < 24; i++) {
+		float pres = 1.0 - clamp(distance(ici, lueurs[i].xyz) / portee, 0.0, 1.0);
+		eclat = max(eclat, lueurs[i].w * pres);
+	}
+}
+void fragment() {
+	float rive = smoothstep(0.75, 0.95, abs(UV.x - 0.5) * 2.0);
+	ALBEDO = couleur.rgb;
+	ALPHA = couleur.a * eclat * (0.35 + 0.65 * rive);
+}"
 const PAS_BULLES := 5.0
 const BULLES_PAR_PAS := 5
 
@@ -53,6 +74,8 @@ class Branche:
 	var vers: int
 	var sorte := "courant"  # ou "but" : elle finit dans le but, les oursins n'y vont que poussés
 	var poids := 1.0        # part des oursins qui la choisissent
+	var attrait := 0.0      # mètres d'avance auprès d'un joueur qui ne touche à rien ;
+							# négatif : de retard, pour n'y entrer que si on le veut
 	var normale: Curve3D
 	var deviee: Curve3D
 	var est_deviee := false
@@ -94,6 +117,7 @@ func construire(plan: Dictionary, valeurs: Dictionary, rayon_de_la_boule: float)
 		b.vers = int(fiche["vers"])
 		b.sorte = fiche.get("sorte", "courant")
 		b.poids = fiche.get("poids", 1.0)
+		b.attrait = fiche.get("attrait_m", 0.0)
 		b.normale = _courbe(noeuds[b.de]["position"], noeuds[b.de]["sens"],
 			noeuds[b.vers]["position"], noeuds[b.vers]["sens"])
 		b.boite = _boite(b.normale)
@@ -141,7 +165,8 @@ func suivantes(branche: int) -> Array:
 ## Le courant où se trouve [param ici] (repère du réseau), ou {} hors de tout
 ## courant. [param direction] départage deux courants qui se touchent ;
 ## [param actuelle] est un peu favorisée : on ne saute pas de l'un à l'autre.
-func plus_proche(ici: Vector3, direction: Vector3, actuelle := -1) -> Dictionary:
+## [param libre] : il ne touche à rien, les courants qui attirent l'emportent.
+func plus_proche(ici: Vector3, direction: Vector3, actuelle := -1, libre := false) -> Dictionary:
 	var trouve := {}
 	var meilleure := INF
 	for i in branches.size():
@@ -157,6 +182,8 @@ func plus_proche(ici: Vector3, direction: Vector3, actuelle := -1) -> Dictionary
 		var note := ecart + (1.0 - t.dot(direction)) * 2.0
 		if i == actuelle:
 			note -= 0.8
+		if libre and b.attrait > 0.0 or b.attrait < 0.0 and i != actuelle:
+			note -= b.attrait
 		# Au bout d'une branche, ou avant son début : celle qui continue passe avant.
 		if s < 0.05 or s > longueur(i) - 0.05:
 			note += 1.0
@@ -252,6 +279,28 @@ func avancer(delta: float) -> void:
 func regler_presence(part: float) -> void:
 	for nom in _matieres:
 		_matieres[nom].set_shader_parameter("presence", part)
+
+
+## Dans le noir : [param lueurs] (24 Vector4 : point du monde, force de 0 à 1)
+## éclairent les rubans à [param portee] mètres autour d'elles.
+func eclairer(lueurs: Array, portee: float) -> void:
+	for nom in _matieres:
+		if nom.ends_with("_bulles"):
+			continue
+		var m: ShaderMaterial = _matieres[nom]
+		if m.next_pass == null:
+			var clair := ShaderMaterial.new()
+			clair.shader = Shader.new()
+			clair.shader.code = RUBAN_ECLAIRE
+			clair.set_shader_parameter("couleur", Color(reglages["couleurs"][nom]))
+			m.next_pass = clair
+		m.next_pass.set_shader_parameter("lueurs", lueurs)
+		m.next_pass.set_shader_parameter("portee", portee)
+
+
+func eteindre() -> void:
+	for nom in _matieres:
+		_matieres[nom].next_pass = null
 
 
 func matiere(nom: String) -> ShaderMaterial:

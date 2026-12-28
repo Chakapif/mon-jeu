@@ -451,6 +451,20 @@ func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
 
 
+## Vrai si le héros peut lancer un objet : même en courant ou en incantant.
+func mains_libres() -> bool:
+	return est_vivant() and not _en_mort() and not bouclier_leve() and not _vol_interdit({}) \
+		and not Etourdissement.est_etourdi(_joueur)
+
+
+## Le geste du lancer, sauf si une attaque ou un sort a déjà le sien.
+func geste_de_lancer(direction: Vector3, duree: float) -> void:
+	if en_action():
+		return
+	_tourner_vers(direction)
+	_jouer("Throw", duree)
+
+
 # Vrai pendant la scène de la mort, et dans le vol ou la visée de MJ : plus rien ne
 # touche le corps.
 func _en_mort() -> bool:
@@ -628,7 +642,7 @@ func _foudroyer() -> void:
 # Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
-	return heros.degats_de(int(_en_cours[champ]), bonus_degats,
+	return heros.degats_portes(int(_en_cours[champ]), bonus_degats,
 		heros.caracteristique_de(_en_cours))
 
 
@@ -665,8 +679,10 @@ func recevoir_degats(montant: int, imparable := false) -> void:
 	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(get_node("/root/Joueur").talents.valeur("degats_recus",
-			montant * (1.0 - reduction_armure()) * (1.0 - protection))), 1)
+		var joueur := get_node("/root/Joueur")
+		montant = maxi(roundi(joueur.talents.valeur("degats_recus",
+			montant * (1.0 - reduction_armure()) * (1.0 - protection)
+				* joueur.personnage.effets.facteur("degats_recus"))), 1)
 	stats.blesser(montant)
 
 

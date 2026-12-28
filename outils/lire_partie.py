@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""lire_partie.py — Où les ennemis se coincent, par où ils passent, les combats, et les essais faits.
+"""lire_partie.py — Ce qui est arrivé dans une partie : ennemis, objets, blocages, combats, essais faits.
 
 Lit les fichiers écrits par le jeu lancé avec --debug, dans son dossier « logs » :
-partie_<date>.log et, à côté, deplacements_<date>.csv et combat_<date>.jsonl. N'écrit rien dedans.
+partie_<date>.log et, à côté, deplacements_<date>.csv, combat_<date>.jsonl et
+mobs_<date>.jsonl. N'écrit rien dedans.
 
   python3 outils/lire_partie.py blocages partie_1.log [partie_2.log ...]
       Le classement des endroits, par cases de 3 m.
@@ -17,6 +18,19 @@ partie_<date>.log et, à côté, deplacements_<date>.csv et combat_<date>.jsonl.
       --lignes : chaque coup, un par ligne.
   python3 outils/lire_partie.py essais partie_1.log
       Pour chaque fiche d'essai : utilisée (combien de fois, la dernière), ou sans trace.
+
+  python3 outils/lire_partie.py mob 37 mobs_1.jsonl
+      La fiche de l'ennemi n° 37 : d'où il vient, toute son histoire, sa fin.
+  python3 outils/lire_partie.py mobs mobs_1.jsonl [--sorte squelette_hache]
+          [--vague 3] [--pres 12,-30] [--rayon 10] [--vivants]
+      Une ligne par ennemi. --pres : mort ou apparu près de ce point (x,z).
+
+  python3 outils/lire_partie.py objet 104 sauvegarde_objets.json
+      La fiche de l'objet n° 104, même perdu ou vendu : tout ce qui lui est arrivé.
+  python3 outils/lire_partie.py objets sauvegarde_objets.json
+          [--sorte epee] [--lieu coffre] [--finis]
+      Une ligne par objet que le joueur a encore ; --finis : ceux qu'il n'a plus.
+      Ces fichiers sont à côté de la sauvegarde, avec ou sans --debug.
 
 À la place d'un fichier, on peut donner le dossier : la partie la plus récente.
 Une longue partie tient en plusieurs fichiers (_2, _3...) : ils sont lus ensemble.
@@ -253,6 +267,122 @@ polyline{fill:none;stroke-width:%.2f}circle{fill:#d00;fill-opacity:.45;stroke:#9
 """ % (gauche, haut, largeur, hauteur, largeur * pixels, hauteur * pixels,
        trait * 0.4, trait * 6, trait * 1.5, trait, trait * 4, html.escape(carte), nombre, "\n".join(grille), "\n".join(traits)),
                       encoding="utf-8")
+
+
+def lire_fiches(fichier):
+    with open(fichier, encoding="utf-8") as f:
+        for ligne in f:
+            try:
+                yield json.loads(ligne)
+            except ValueError:
+                pass  # ligne coupée par un arrêt brutal
+
+
+def ou(point):
+    return "(%.1f, %.1f, %.1f)" % tuple(point)
+
+
+def commande_mob(options):
+    fiche = next((f for f in lire_fiches(options.fichiers[0]) if meme(options.numero, f["id"])), None)
+    if fiche is None:
+        print("Aucun ennemi n° %s dans %s." % (options.numero, options.fichiers[0].name))
+        return
+    ne = fiche["apparu"]
+    print("%s, %s, carte « %s », vie %d, arme %s" % (
+        fiche["id"], fiche["origine"], fiche["carte"], fiche["vie"], fiche["arme"]))
+    print("%s %s %s apparu" % (ne["heure"], en_minutes(ne["temps"]), ou(ne["ou"])))
+    for rang, e in enumerate(fiche["histoire"]):
+        if rang == 20 and fiche["etapes_coupees"]:
+            print("  ... %d étapes coupées ..." % fiche["etapes_coupees"])
+        details = ", ".join("%s %s" % (cle, "oui" if v is True else v) for cle, v in e.items()
+                            if cle not in ("temps", "heure", "ou", "quoi"))
+        print("%s %s %s %s%s" % (e["heure"], en_minutes(e["temps"]), ou(e["ou"]), e["quoi"],
+                                 " : " + details if details else ""))
+    if fiche["mort"]:
+        fin = fiche["mort"]
+        print("%s %s %s mort, par %s" % (fin["heure"], en_minutes(fin["temps"]), ou(fin["ou"]), fin["par"]))
+    if fiche["butin"]:
+        print("butin : %s ×%d" % (fiche["butin"]["objet"], fiche["butin"]["quantite"]))
+    print("fin : %s" % fiche["fin"])
+
+
+def commande_mobs(options):
+    pres = [float(n) for n in options.pres.split(",")] if options.pres else None
+    nombre = 0
+    for f in lire_fiches(options.fichiers[0]):
+        lieux = [f["apparu"]["ou"]] + ([f["mort"]["ou"]] if f["mort"] else [])
+        if options.sorte and f["sorte"] != options.sorte \
+                or options.vague and f["origine"] != "vague %d" % options.vague \
+                or options.vivants and f["mort"] \
+                or pres and min(math.dist(pres, (p[0], p[2])) for p in lieux) > options.rayon:
+            continue
+        nombre += 1
+        attaques = [e for e in f["histoire"] if e["quoi"] == "attaque"]
+        print("%s  %s, %s, apparu à %s en %s ; %d attaque(s), %d touchée(s) ; %s ; %s" % (
+            f["id"], f["carte"], f["origine"], en_minutes(f["apparu"]["temps"]), ou(f["apparu"]["ou"]),
+            len(attaques), sum(e["joueur"] == "touché" for e in attaques),
+            "mort à %s par %s" % (en_minutes(f["mort"]["temps"]), f["mort"]["par"]) if f["mort"] else "jamais mort",
+            f["fin"]))
+    print("%d ennemi(s)." % nombre)
+
+
+def lire_objets(registre):
+    """(les objets du joueur, ceux qu'il n'a plus). Un numéro archivé deux fois (arrêt
+    brutal entre deux écritures) ne compte qu'une fois ; encore au joueur, il l'est."""
+    try:
+        encore = json.loads(registre.read_text(encoding="utf-8"))["objets"]
+    except (OSError, ValueError, KeyError, TypeError):
+        encore = []
+    archive = registre.with_name(registre.stem + "_finis.jsonl")
+    finis = {}
+    for fichier in (archive.with_name(archive.name + ".ancien"), archive):
+        if fichier.exists():
+            finis.update((f["numero"], f) for f in lire_fiches(fichier) if f.get("cle"))
+    for fiche in encore:
+        finis.pop(fiche["numero"], None)
+    return sorted(encore, key=lambda f: f["numero"]), sorted(finis.values(), key=lambda f: f["numero"])
+
+
+def commande_objet(options):
+    encore, finis = lire_objets(options.fichiers[0])
+    fiche = next((f for f in encore + finis if str(f["numero"]) == options.numero.split("#")[-1]), None)
+    if fiche is None:
+        print("Aucun objet n° %s dans %s." % (options.numero, options.fichiers[0].name))
+        return
+    print("%s#%d, %s" % (fiche["cle"], fiche["numero"], fiche["lieu"] or "le joueur ne l'a plus"))
+    for rang, e in enumerate(fiche["histoire"]):
+        if rang == 5 and fiche["coupees"]:
+            print("  ... %d étapes coupées ..." % fiche["coupees"])
+        print("%s %s%s%s%s" % (e["date"], e["quoi"], " -> " + e["lieu"] if e["lieu"] else "",
+                               ", " + e["detail"] if e.get("detail") else "",
+                               ", joueur en " + ou(e["ou"]) if e.get("ou") else ""))
+
+
+def commande_objets(options):
+    encore, finis = lire_objets(options.fichiers[0])
+    choisis = [f for f in (finis if options.finis else encore)
+               if (not options.sorte or f["cle"].split(":")[0] == options.sorte)
+               and (not options.lieu or f["lieu"].split("/")[0] == options.lieu)]
+    for f in choisis:
+        debut, fin = f["histoire"][0], f["histoire"][-1]
+        print("%s#%d  %s ; %s le %s%s" % (
+            f["cle"], f["numero"], f["lieu"] or "%s le %s" % (fin["quoi"], fin["date"]),
+            debut["quoi"], debut["date"], ", " + debut["detail"] if debut.get("detail") else ""))
+    print("%d objet(s)." % len(choisis))
+
+
+def trouver_objets(chemin):
+    """Le registre, ou celui du dossier de la sauvegarde (« logs » est juste dedans)."""
+    chemin = pathlib.Path(chemin)
+    if chemin.is_dir():
+        dossier = chemin.resolve()
+        registres = [f for d in (dossier, dossier.parent) for f in d.glob("*_objets.json")]
+        if not registres:
+            sys.exit("Aucun fichier *_objets.json dans %s ni au-dessus" % chemin)
+        return max(registres, key=lambda f: f.stat().st_mtime)
+    if not chemin.exists():
+        sys.exit("Fichier introuvable : %s" % chemin)
+    return chemin
 
 
 def journal_de(fichier):
@@ -541,12 +671,12 @@ def commande_essais(options):
         ", ".join(f["id"] for f in fiches if f["id"] not in cherches) or "aucune"))
 
 
-def trouver(chemin):
+def trouver(chemin, modele="partie_*.log"):
     chemin = pathlib.Path(chemin)
     if chemin.is_dir():
-        parties = sorted(chemin.glob("partie_*.log"), key=suite)
+        parties = sorted(chemin.glob(modele), key=suite)
         if not parties:
-            sys.exit("Aucun fichier partie_*.log dans %s" % chemin)
+            sys.exit("Aucun fichier %s dans %s" % (modele, chemin))
         chemin = parties[-1]
     if not chemin.exists():
         sys.exit("Fichier introuvable : %s" % chemin)
@@ -566,14 +696,38 @@ def main(arguments=None):
     i.add_argument("fichiers", nargs=1)
     i.add_argument("--ennemi", help="un seul ennemi, par son numéro")
     i.add_argument("--sortie", help="nom de l'image (par défaut, celui de la partie, ici)")
+    m = commandes.add_parser("mob", help="la fiche d'un ennemi")
+    m.add_argument("numero", help="37, ou squelette_guerrier#37")
+    m.add_argument("fichiers", nargs=1)
+    l = commandes.add_parser("mobs", help="la liste des ennemis")
+    l.add_argument("fichiers", nargs=1)
+    l.add_argument("--sorte", help="squelette_hache...")
+    l.add_argument("--vague", type=int)
+    l.add_argument("--pres", help="x,z (écrire --pres=-12,30 si x est négatif)")
+    l.add_argument("--rayon", type=float, default=10.0, help="mètres autour de --pres (10)")
+    l.add_argument("--vivants", action="store_true", help="seulement ceux qui ne sont jamais morts")
+    o = commandes.add_parser("objet", help="la fiche d'un objet")
+    o.add_argument("numero", help="104, ou epee:rare:25#104")
+    o.add_argument("fichiers", nargs=1)
+    q = commandes.add_parser("objets", help="la liste des objets")
+    q.add_argument("fichiers", nargs=1)
+    q.add_argument("--sorte", help="epee, casque...")
+    q.add_argument("--lieu", choices=["porté", "sac", "coffre", "sol", "marchand"])
+    q.add_argument("--finis", action="store_true", help="ceux que le joueur n'a plus")
     c = commandes.add_parser("combat", help="le résumé des combats")
     c.add_argument("fichiers", nargs=1)
     c.add_argument("--lignes", action="store_true", help="chaque coup, un par ligne")
     e = commandes.add_parser("essais", help="les fiches d'essai utilisées dans la partie, et les autres")
     e.add_argument("fichiers", nargs=1)
     options = analyse.parse_args(arguments)
-    options.fichiers = list(dict.fromkeys(trouver(f) for f in options.fichiers))
+    if options.commande in ("objet", "objets"):
+        options.fichiers = [trouver_objets(options.fichiers[0])]
+    else:
+        modele = "mobs_*.jsonl" if options.commande in ("mob", "mobs") else "partie_*.log"
+        options.fichiers = list(dict.fromkeys(trouver(f, modele) for f in options.fichiers))
     {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image,
+     "mob": commande_mob, "mobs": commande_mobs,
+     "objet": commande_objet, "objets": commande_objets,
      "combat": commande_combat, "essais": commande_essais}[options.commande](options)
 
 

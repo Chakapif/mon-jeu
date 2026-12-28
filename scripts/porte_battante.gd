@@ -22,6 +22,8 @@ const MODELE := preload("res://assets/kaykit/dungeon/Assets/gltf/wall_doorway.gl
 @export var portee := 3.0
 ## Épaisseur, par rapport au modèle.
 @export var epaisseur := 0.35
+## Le battant, si ce n'est pas celui de KayKit. Origine au milieu du bas.
+@export var battant: Mesh
 
 var _battants: Array[Node3D] = []
 var _mouvement: Tween
@@ -36,7 +38,7 @@ func _ready() -> void:
 	boite.size = Vector3(ouverture.x, ouverture.y, 0.2)
 	_forme.shape = boite
 	_forme.position.y = ouverture.y * 0.5
-	_invite.position.y = ouverture.y * 0.6
+	_invite.position.y = minf(ouverture.y * 0.6, 1.9)  # une grande porte : à hauteur d'yeux
 	_construire()
 	_forme.disabled = ouverte
 	for battant in _battants:
@@ -45,7 +47,7 @@ func _ready() -> void:
 
 func _construire() -> void:
 	var porte := MODELE.instantiate()
-	var modele: Mesh = porte.find_child("wall_doorway_door", true, false).mesh
+	var modele: Mesh = battant if battant != null else porte.find_child("wall_doorway_door", true, false).mesh
 	porte.free()
 	var taille := modele.get_aabb()
 	var milieu := taille.get_center().x
