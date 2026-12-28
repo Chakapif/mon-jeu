@@ -162,6 +162,15 @@ func _lancer() -> void:
 	var refus := Commandes.executer("/objet_donner epee")
 	_verifier("éteintes" in refus and _joueur.inventaire.compter("epee") == 0, "carte de jeu, tapé au chat : « %s »" % refus)
 
+	# Même allumé par « /systeme » ou par des réglages repris de la carte d'essai.
+	for reglages in ["", "essai+jeanzantest"]:
+		Catalogue.choisir_reglages(reglages)
+		Catalogue.forcer_systeme("actions_essai", true)
+		var actif: bool = Catalogue.systeme_actif("actions_essai")
+		_verifier(not actif and not debug.porte_permise(actif, ["--terminal"], false),
+			"réglages « %s » : réservée à la carte d'essai, fermée" % (reglages if reglages != "" else "jeu"))
+	Catalogue.choisir_reglages("")
+
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	_verifier(Catalogue.systeme_actif("actions_essai") and _portes().is_empty(), "carte d'essai sans --terminal : fermée")
 	Catalogue.forcer_systeme("vagues", false)
@@ -372,7 +381,10 @@ func _lancer() -> void:
 
 	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
 	_verifier("éteintes" in (await _demander("heros", {"pieces": 5}))["texte"], "carte de jeu : même une porte oubliée n'y change rien")
-	porte.free()
+	debug._porte = porte
+	debug.regler_porte(Catalogue.systeme_actif("actions_essai"))
+	await _images(5)
+	_verifier(_portes().is_empty() and JSON.parse_string(_lire("porte.json")) == {"ouverte": false}, "carte de jeu : elle se ferme")
 	_effacer()
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)

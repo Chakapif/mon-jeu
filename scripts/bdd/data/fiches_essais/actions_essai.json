@@ -10,5 +10,6 @@
 	"issue": 130,
 	"passer_au_jeu": "Jamais : c'est un outil d'essai. \"actions_essai\" reste à false dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
-	"systeme": "actions_essai"
+	"systeme": "actions_essai",
+	"trace": "\\[porte\\] (objet|heros|teleporter|ennemis).* -> fait|\\[terminal\\] /(objet|heros|teleporter|ennemis)"
 }
