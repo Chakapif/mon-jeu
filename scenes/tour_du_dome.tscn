@@ -194,7 +194,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.896, 33.14, -5.0816)
 omni_range = 14.0
 
 [node name="PlaceCoffre" type="Marker3D" parent="."]
-transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 4.677, 33.6, -2.7)
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 5.023, 33.6, -2.9)
 
 [node name="PorteBattante" parent="." instance=ExtResource("porte")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 7.97)
