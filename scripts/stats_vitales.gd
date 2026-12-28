@@ -22,6 +22,8 @@ extends Node
 
 signal pv_change(pv_courants: int, pv_max: int)
 signal mana_change(mana_courante: int, mana_max: int)
+## Un coup vient de retirer [param pris] points de vie (jamais 0, jamais un soin).
+signal blesse(pris: int)
 
 @export var pv_max: int = 100
 @export var mana_max: int = 50
@@ -43,8 +45,11 @@ func _ready() -> void:
 func blesser(degats: int) -> void:
 	if degats <= 0 or invincible:
 		return
+	var avant := pv_courants
 	pv_courants = clampi(pv_courants - degats, 0, pv_max)
 	pv_change.emit(pv_courants, pv_max)
+	if pv_courants < avant:
+		blesse.emit(avant - pv_courants)
 
 ## Soigne (PV courants bornés entre 0 et pv_max).
 func soigner(montant: int) -> void:
