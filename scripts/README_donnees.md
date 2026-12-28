@@ -89,17 +89,19 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
   `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
   (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
   d'annonce, × 0,667. Tuer d'un coup demande 2 s d'annonce au moins.
-- **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 2 × ce que valent une
-  seconde et l'arme de référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est
-  `points_de_vie`. Une vague plus forte change `renfort_vie` puis appelle
-  `accorder_sa_vie()`. Dans une vague, un squelette ne garde que `part_du_coup` de
-  son coup (`vagues.json`), car ils frappent à plusieurs.
-- **Équipement de référence** (`equipement_de_reference`) : la rareté de l'équipement
-  complet, au niveau du joueur, pour laquelle un ennemi est réglé. Peu commun pour
-  les ennemis normaux ; rare pour les gardiens, Cethiel, le dragon vert et les
-  miniboss ; épique pour le Sorcier. Cherchée par identifiant, puis par famille, puis
-  `defaut` (`RegleDegats.rarete_de_reference()`). Elle fixe leur vie et leurs coups :
-  un héros équipé ainsi perd exactement la part écrite, armure comptée
+- **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros ;
+  avec l'équipement de référence, × 2 × ce que valent une seconde et l'arme de
+  référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est `points_de_vie`. Une
+  vague plus forte change `renfort_vie` puis appelle `accorder_sa_vie()`. Dans une
+  vague, un squelette ne garde que `part_du_coup` de son coup (`vagues.json`), car ils
+  frappent à plusieurs.
+- **Équipement de référence** (système `equipement_de_reference`, réservé à la carte
+  d'essai par `systemes_reserves.json` ; ailleurs, vies et coups d'avant) : la rareté
+  de l'équipement complet, au niveau du joueur, pour laquelle un ennemi est réglé. Peu
+  commun pour les ennemis normaux ; rare pour les gardiens, Cethiel, le dragon vert et
+  les miniboss ; épique pour le Sorcier. Cherchée par identifiant, puis par famille,
+  puis `defaut` (`RegleDegats.rarete_de_reference()`). Elle fixe leur vie et leurs
+  coups : un héros équipé ainsi perd exactement la part écrite, armure comptée
   (`avant_armure()`). Ce que porte le joueur n'y change rien : mieux équipé, il gagne
   plus vite et tient plus longtemps. Sans armure, un coup d'ennemi ne retire jamais
   plus de 90 % de la vie (`coup_max_sans_armure`), sauf ceux qui tuent exprès.
@@ -126,7 +128,10 @@ quête de plus du même genre ne demande aucune ligne de code.
 s'équipe). « Rendre la quête » montre alors ces objets, par emplacement
 (`choix_recompense.gd`), et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
 qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
-choix et la place dans le sac, puis donne tout d'un coup.
+choix et la place dans le sac, puis donne tout d'un coup. `argent` (absent ou 0 :
+pas d'argent) propose aussi une somme à la place d'un objet : ce qu'un marchand
+paierait le plus cher de la liste, fois ce nombre (`argent_au_choix(id)`). Elle se
+choisit avec `Butin.MONNAIE` et se prend même sac plein.
 
 - Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
   (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
@@ -318,6 +323,11 @@ Le joueur = un `Personnage` + ce qui lui est propre.
   déjà occupé, l'ancien objet retourne dans l'inventaire avant.
 - `desequiper(emplacement: String) -> bool` — rend l'objet à l'inventaire.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
+- `signal coup_donne(cible, sort, voulu, pris, evite)` — une fois par ennemi touché
+  par le héros. Les chiffres de dégâts l'écoutent ; tout ce qui réagit à ses coups
+  doit faire de même. Pour frapper un ennemi : `CoupDonne.porter(cible, degats)`
+  (`coup_donne.gd`) ou `Explosion.blesser()`, jamais `cible.subir_degats()`
+  directement (`test_coup_donne.gd` le vérifie), après `Debug.annoncer_coup(sort)`.
 
 Pas de `class_name` **volontairement** : ce script est l'autoload "Joueur".
 Si on lui donnait aussi un `class_name Joueur`, Godot aurait deux symboles
@@ -485,6 +495,19 @@ communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
 au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
 liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'essai.
 
+## Tout vendre et protéger (système `tout_vendre`)
+
+- `Marchand.a_vendre(sac)` dit ce que « Tout vendre » prendrait, `vendre_tout(sac)` le
+  vend d'un coup. Restent dans le sac les objets protégés et les types d'objets de
+  `tout_vendre_garde` (`marchand.json`). Un outil en main (la longue-vue), l'arme d'avant
+  est dans le sac : `joueur.arme_en_attente()` la désigne, et elle reste aussi.
+- Dans `rachats`, les lignes d'une même grande vente portent le même `lot` : elles comptent
+  pour une seule des `rachats_max` ventes, donc aucune ne pousse les autres dehors.
+- La protection vaut pour une clé (`epee:rare:25`), pas pour un exemplaire :
+  `Inventaire.est_protege(cle)` et `proteger(cle, oui)` du sac du joueur, les deux seules
+  portes. La liste est écrite dans la partie (`joueur.proteges`). À la mort, elle ne garde
+  que ce qui est au coffre personnel.
+
 ## La mort (systèmes `mort_animee` et `tout_perdu_a_la_mort`)
 
 `retour_au_spawn.gd` joue la scène : chute, noir, « Tu es mort », retour au
@@ -524,20 +547,21 @@ L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
 `id` et sa `rarete`.
 
-Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng,
-rarete)`, qui choisit l'objet à donner. Elle garde celui qui est tiré s'il peut être
-meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour l'emplacement le plus en
+Avant `Butin.creer_objet`, la fouille passe par `Butin.trouvaille(joueur, trouve, rng)`,
+qui choisit l'objet à donner (avec `Butin.piece_pour()`). Elle garde celui qui est tiré
+s'il peut être meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour l'emplacement le plus en
 retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
 légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
 visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
-main : arc ou arbalète, sinon épée, hache, dague ou bâton. Tout est au maximum : l'objet
-tiré, sans changer (dernière ligne de la fonction, le seul endroit où cela se décide).
-Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Quand plus rien
+ne peut être amélioré, le joueur reçoit à la place une ligne de `tout_au_maximum`
+(`butin.json`, même format que `pieces`) : de l'or ou une potion sur la carte d'essai.
+Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 "equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
-Une pièce ajoutée à `objets.json` y entre toute seule : chez Gaspard, chez Maëlle et
+Une pièce ajoutée à `objets.json` y entre toute seule : chez son marchand, chez Maëlle et
 dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
 ## Ce que vend le marchand (`marchand.json`)
@@ -551,8 +575,26 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
 - Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
   parties déjà commencées.
+- `rayons` (système `trois_marchands`, carte d'essai) : qui vend quoi. Le stock reste un
+  seul, tiré d'un coup ; `marchand.articles_de(id_pnj)` en donne la part d'un personnage.
+  Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
+  qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
+  vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron perdue.
+
+## La fenêtre du marchand (système `boutique_a_onglets`)
+
+`fenetre_marchand.gd` fait le commerce : acheter, vendre, racheter, noter au journal.
+C'est la fenêtre de la carte de jeu. Sur la carte d'essai, `main.gd` donne au même nœud
+`boutique_onglets.gd`, qui en hérite et ne change que la présentation. La liste « Acheter »
+(`rayon_marchand.gd`) et les récompenses de Maëlle (`choix_recompense.gd`) héritent toutes
+deux de `liste_par_emplacement.gd` : colonnes, pièce portée en face, lignes, fond plein. Un
+changement là vaut pour les deux fenêtres.
+
+Après une vente ou un achat, seules les lignes et les cases qui changent sont refaites
+(`montrer()`, `_montrer_rachats()`, `afficher()` de `grille_sac.gd`). Tout recréer figeait
+le jeu près d'une demi-seconde. `test_boutique_onglets.gd` le vérifie, coffre compris.
 
 ## Seize emplacements d'équipement (système `equipement_16`)
 

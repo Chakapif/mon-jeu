@@ -370,6 +370,7 @@ func _chrono_fini() -> void:
 	fantomes.retirer(perdu)
 	element_detruit.emit(perdu)
 	_mettre_a_jour()
+	get_node("/root/Debug").annoncer_soin(sorcier.personnage, "vie reprise")
 	sorcier.personnage.definir_pv(_pv(regles.fin()))
 	sorcier.grandir(regles.taille(), float(_reglages["sorcier"]["grandit_en_s"]))
 	# Déjà derrière sa barrière : elle se redresse aussitôt, avec un nouveau chrono.
@@ -532,6 +533,7 @@ func aller_a_la_phase(numero: int) -> void:
 func aller_a_la_plateforme(element: String) -> void:
 	_replacer(ReglagesBossFinal.ELEMENTS.find(element))
 	_duel()
+	get_node("/root/Debug").annoncer_soin(sorcier.personnage, "essai")
 	sorcier.personnage.definir_pv(sorcier.plancher)
 	_dresser_la_barriere()
 	_aller_a_la_plateforme()
@@ -579,6 +581,7 @@ func _recommencer_a_neuf(poses: Array) -> void:
 	regles.poses = poses
 	_preparer()
 	chrono_arrete = arrete
+	get_node("/root/Debug").annoncer_soin(get_node("/root/Joueur").personnage, "essai")
 	get_node("/root/Joueur").personnage.restaurer_tout()
 	for joueur in joueurs:
 		OutilsJoueur.relever(joueur)
@@ -648,6 +651,7 @@ func _garnir(element: String) -> void:
 	dalle.poser(element)
 	bonus.donner(element)
 	fantomes.ajouter(element, dalle.lieu(element))
+	get_node("/root/Debug").annoncer_soin(sorcier.personnage, "essai")
 	sorcier.personnage.definir_pv(maxi(_pv(regles.debut()), 1))
 
 

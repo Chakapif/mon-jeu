@@ -658,6 +658,7 @@ func relever(part_de_vie: float, vitesse_relative := 1.0) -> bool:
 	_en_sursis = false
 	_annuler_attaque()
 	vitesse = float(donnees["vitesse"]) * vitesse_relative
+	get_node("/root/Debug").annoncer_soin(personnage, "relevé")
 	personnage.definir_pv(clampi(roundi(pv_max * part_de_vie), 1, pv_max))
 	etat = Etat.ATTAQUE
 	_combos = 0
@@ -979,6 +980,7 @@ func _tuer_le_joueur() -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return false
+	get_node("/root/Debug").annoncer_attaque(self, Phase.keys()[phase].to_lower())
 	combat.tuer()  # la mort appelle oublier_joueur()
 	return true
 
