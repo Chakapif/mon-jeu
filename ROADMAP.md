@@ -20,13 +20,25 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 
 ## En cours
 
-Rien de ce tableau n'est encore dans le jeu.
+Rien de ce tableau n'est encore dans le jeu. Presque tout est pour la carte d'essai.
 
-| Sujet | Pull request |
+| Sujet | Pull requests |
 |---|---|
+| Jeanzantest, une troisième carte : chevalier, elfe et magicien | [#276](https://github.com/Chakapif/mon-jeu/pull/276) |
+| Carte de jeu : chiffres de dégâts ; brouillon du combat et des améliorations | [#375](https://github.com/Chakapif/mon-jeu/pull/375), [#155](https://github.com/Chakapif/mon-jeu/pull/155) |
+| Boss final, en construction et éteint : les autres plateformes et le Sorcier | [#307](https://github.com/Chakapif/mon-jeu/pull/307), [#308](https://github.com/Chakapif/mon-jeu/pull/308), [#336](https://github.com/Chakapif/mon-jeu/pull/336), [#340](https://github.com/Chakapif/mon-jeu/pull/340), [#370](https://github.com/Chakapif/mon-jeu/pull/370) |
+| Le héros en rôdeur | [#363](https://github.com/Chakapif/mon-jeu/pull/363) |
+| Six caractéristiques, arbre de talents, armes rapides ou lentes | [#359](https://github.com/Chakapif/mon-jeu/pull/359), [#368](https://github.com/Chakapif/mon-jeu/pull/368), [#373](https://github.com/Chakapif/mon-jeu/pull/373), [#287](https://github.com/Chakapif/mon-jeu/pull/287), [#314](https://github.com/Chakapif/mon-jeu/pull/314) |
+| Force des ennemis et des vagues, selon l'équipement | [#327](https://github.com/Chakapif/mon-jeu/pull/327), [#366](https://github.com/Chakapif/mon-jeu/pull/366), [#367](https://github.com/Chakapif/mon-jeu/pull/367) |
+| Ennemis : chemins, éléphant de guerre, murs qui se cassent | [#311](https://github.com/Chakapif/mon-jeu/pull/311), [#361](https://github.com/Chakapif/mon-jeu/pull/361), [#377](https://github.com/Chakapif/mon-jeu/pull/377) |
+| Météorites, objets à lancer | [#374](https://github.com/Chakapif/mon-jeu/pull/374), [#304](https://github.com/Chakapif/mon-jeu/pull/304) |
+| Tours du dôme : on y entre et on monte au cristal | [#328](https://github.com/Chakapif/mon-jeu/pull/328) |
+| Déplacements plus fins | [#292](https://github.com/Chakapif/mon-jeu/pull/292) |
+| Outils d'essai : liste à cocher, assistant dans la partie, journaux | [#364](https://github.com/Chakapif/mon-jeu/pull/364), [#329](https://github.com/Chakapif/mon-jeu/pull/329), [#294](https://github.com/Chakapif/mon-jeu/pull/294), [#371](https://github.com/Chakapif/mon-jeu/pull/371), [#372](https://github.com/Chakapif/mon-jeu/pull/372) |
+| Décor : brouillard, découpage en cases | [#116](https://github.com/Chakapif/mon-jeu/pull/116), [#88](https://github.com/Chakapif/mon-jeu/pull/88) |
 | Interface : thèmes | [#92](https://github.com/Chakapif/mon-jeu/pull/92) |
 
-Les autres corrections en attente sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
+La liste complète est dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
 
 ## Deux cartes : qui décide quoi
 
@@ -50,6 +62,7 @@ Décisions prises pour la carte de jeu, pas toutes dans le jeu :
 | Monde | réputation gardée ; Gaspard au château, un marchand itinérant plus tard (#10) |
 | Vitesse | joueur 5 m/s, squelettes 3,5 m/s (#2) |
 | Combat | le joueur frappe lui-même, aucune attaque automatique ; règles définitives après un second essai (#90) |
+| Chiffres de dégâts | oui (#316) |
 | Boss | un dragon qui dort, facultatif ; le battre ne termine pas la partie (#131) |
 | Hache et bois | pas sur la carte de jeu (#121) |
 
