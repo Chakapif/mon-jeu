@@ -98,10 +98,10 @@
 		"rodeo": {
 			"_": "Il rue entre ces deux anneaux, une ruade à la fois : d'abord une de chaque, puis au hasard, jamais deux fois la même. « annonce_s » et « repit_s » vont de leur première valeur, à la queue, à la seconde, à la tête. « apres_chute_s » : le répit de celui qui revient. « calme_s » : le répit gagné en brûlant des racines.",
 			"anneaux": [1, 28],
-			"annonce_s": [2.0, 1.1],
-			"repit_s": [1.2, 0.2],
+			"annonce_s": [1.5, 1.0],
+			"repit_s": [0.5, 0.0],
 			"apres_chute_s": 1.5,
-			"calme_s": 0.8,
+			"calme_s": 0.5,
 			"_geste": "Tant avant qu'il faille sauter ou dasher, les petits vers ne mordent plus.",
 			"geste_s": 0.5,
 			"penche": {
@@ -112,7 +112,7 @@
 				"tient_s": 0.7,
 				"revient_s": 0.5,
 				"glisse_des": 0.6,
-				"glisse_allure": 12.0,
+				"glisse_allure": 16.0,
 				"a_l_abri_m": 1.8
 			},
 			"cabre": {
@@ -138,7 +138,7 @@
 			"accroche_part": 0.5, "fouettes_m": 3.0,
 			"_morsure": "Il se dresse « dresse_s », puis mord à « morsure_m » : « morsure_part » de la vie, et « etourdit_s » étourdi. Ensuite, « repit_etourdi_s » sans pouvoir être étourdi. « morsure_s » : entre deux morsures du même ; « entre_morsures_s » : de n'importe lesquels.",
 			"dresse_s": 0.7, "morsure_m": 1.5, "morsure_part": 0.05, "etourdit_s": 0.5, "repit_etourdi_s": 1.0,
-			"morsure_s": 2.5, "entre_morsures_s": 1.0
+			"morsure_s": 1.5, "entre_morsures_s": 0.6
 		}
 	},
 	"ventre": {
