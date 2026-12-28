@@ -8,17 +8,20 @@ extends Node3D
 ## Posé sur un pan droit du château (StaticBody3D de chateau.tscn : une courtine et
 ## un contrefort au milieu). Chaque moitié du pan compte ses coups. L'entaille
 ## grandit à chacun ; au dernier, elle descend jusqu'au sol : on passe, les tirs
-## aussi, et les ennemis en tiennent compte (navigation_ennemis.gd, relier()).
+## aussi, et les ennemis en tiennent compte (navigation_ennemis.gd, ouvrir_passage()).
 ## Le contrefort et les pans voisins restent debout, aucune position ne change.
 ##
-## Rien n'est enregistré : au prochain chargement de la carte, le mur est entier.
-## reparer() le refait tout de suite.
+## Rien n'est enregistré ici : etat() et remettre() servent à qui veut le faire.
+## reparer() refait le mur tout de suite.
 ##
-## Tout ce qui frappe un mur peut s'en servir : une charge, une météorite...
+## Tout ce qui frappe un mur peut s'en servir : une charge, une météorite... Un autre
+## corps qui a est_perce() et encaisser() se frappe pareil : une porte.
 
 ## Il a pris un coup et tient encore [param reste] coups de ce côté.
 signal fissure(reste: int)
 signal perce
+## Il a pris un coup, ou il est réparé.
+signal change
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
@@ -37,8 +40,6 @@ var _maille: MeshInstance3D
 var _entier: Mesh
 var _courtine: CollisionShape3D
 var _refaits: Array[Node] = []  # collisions, tranches, fissures et gravats posés
-var _liens: Array[String] = []
-var _trous: Array[Vector2] = []
 
 
 ## Rend [param corps] cassable. null si ce n'est pas un pan droit.
@@ -57,12 +58,20 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 	mur._courtine = courtine
 	corps.add_child(mur)
 	mur.add_to_group(GROUPE)
+	mur.add_to_group(Navigation.OUVERTURES)
 	return mur
 
 
-## Le mur cassable que porte ce corps, ou null.
+## Ce qui se casse dans ce corps : le mur qu'il porte, ou lui-même ; sinon null.
 static func de(corps: Node) -> Node:
-	return corps.get_node_or_null(NOM) if corps != null else null
+	if corps == null or corps.has_method("est_perce"):
+		return corps
+	return corps.get_node_or_null(NOM)
+
+
+## Un gros passerait-il par la brèche ? Pas par une porte.
+func assez_large_pour_un_gros() -> bool:
+	return true
 
 
 ## Le mur encore debout entre [param depuis] et [param vers], à [param portee] mètres
@@ -77,7 +86,9 @@ static func en_travers(qui: Node3D, depuis: Vector3, vers: Vector3, portee: floa
 		requete.exclude += [joueur.get_rid()]
 	var touche := qui.get_world_3d().direct_space_state.intersect_ray(requete)
 	var mur := de(touche.get("collider"))
-	return {"mur": mur, "point": touche["position"]} if mur != null and not mur.est_perce() else {}
+	if mur == null or mur.est_perce() or not mur.assez_large_pour_un_gros():
+		return {}
+	return {"mur": mur, "point": touche["position"]}
 
 
 func est_perce() -> bool:
@@ -110,13 +121,35 @@ func encaisser(force: int, point: Vector3, direction: Vector3) -> bool:
 		perce.emit()
 	else:
 		fissure.emit(maximum - _coups[cote])
+	change.emit()
 	return ouvert
 
 
-## Le mur redevient entier, tout de suite.
-func reparer() -> void:
-	_coups = {-1: 0, 1: 0}
+## Le mur redevient entier, tout de suite. [param cote] : une moitié seulement, -1 à
+## gauche du contrefort, 1 à droite.
+func reparer(cote := 0) -> void:
+	for lequel: int in _coups:
+		if cote in [0, lequel]:
+			_coups[lequel] = 0
 	_refaire()
+	change.emit()
+
+
+## Les coups pris à gauche et à droite du contrefort.
+func etat() -> Array[int]:
+	return [_coups[-1], _coups[1]]
+
+
+## Comme si ces coups avaient déjà été donnés : sans bruit, ni éclats.
+func remettre(coups: Array) -> void:
+	for i in 2:
+		_coups[[-1, 1][i]] = clampi(int(coups[i]), 0, int(reglages["coups"]))
+	_refaire()
+
+
+## Au sol, dans l'épaisseur du mur, au milieu de la brèche de ce côté.
+func milieu(cote: int) -> Vector3:
+	return pan.to_global(Vector3(cote * float(reglages["centre_m"]), 0.0, 0.0))
 
 
 # --- Ce qu'on voit et ce qui arrête -------------------------------------------------
@@ -148,7 +181,6 @@ func _refaire() -> void:
 		for s in _entier.get_surface_count():
 			_maille.set_surface_override_material(s, _entier.surface_get_material(s))
 	_ouvrir_les_collisions(trous)
-	_trous = trous
 	ouvrir_les_chemins()
 
 
@@ -162,7 +194,7 @@ func _poser(piece: Node3D) -> void:
 func _profil(cote: int, part: float) -> PackedVector2Array:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([pan.name, cote])
-	var haut := _taille().y
+	var haut := taille_courtine().y
 	var centre: float = cote * float(reglages["centre_m"])
 	var demi: float = float(reglages["largeur_m"]) / 2.0
 	var bord := demi * (0.35 + 0.65 * part) if part < 1.0 else demi + 0.7
@@ -184,14 +216,15 @@ func _profil(cote: int, part: float) -> PackedVector2Array:
 	return points
 
 
-func _taille() -> Vector3:
+## Longueur, hauteur et épaisseur de la courtine.
+func taille_courtine() -> Vector3:
 	return (_courtine.shape as BoxShape3D).size
 
 
 func _volumes(profil: PackedVector2Array, vers: Transform3D) -> Array[Array]:
 	var volumes: Array[Array] = []
-	var haut := _taille().y + AU_DESSUS
-	var epaisseur := _taille().z / 2.0 + 0.4
+	var haut := taille_courtine().y + AU_DESSUS
+	var epaisseur := taille_courtine().z / 2.0 + 0.4
 	for i in profil.size() - 1:
 		var a := profil[i]
 		var b := profil[i + 1]
@@ -204,7 +237,7 @@ func _volumes(profil: PackedVector2Array, vers: Transform3D) -> Array[Array]:
 func _tranche(profil: PackedVector2Array) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var z := _taille().z / 2.0
+	var z := taille_courtine().z / 2.0
 	for i in profil.size() - 1:
 		var a := profil[i]
 		var b := profil[i + 1]
@@ -237,10 +270,10 @@ func _fissures(cote: int, part: float) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var centre: float = cote * float(reglages["centre_m"])
-	var haut := _taille().y
+	var haut := taille_courtine().y
 	var depart := Vector2(centre, haut * (1.0 - 0.75 * part))
 	for face: float in [1.0, -1.0]:
-		var z := face * (_taille().z / 2.0 + 0.02)
+		var z := face * (taille_courtine().z / 2.0 + 0.02)
 		for i in 7:
 			var angle := lerpf(-PI * 0.95, -PI * 0.05, i / 6.0) + hasard.randf_range(-0.15, 0.15)
 			var ici := depart
@@ -298,7 +331,7 @@ func _gravats(cote: int) -> MultiMeshInstance3D:
 
 # Des pierres qui sautent dans le sens du coup, et de la poussière.
 func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
-	var ou := Vector3(cote * float(reglages["centre_m"]), _taille().y * (0.45 if ouvert else 0.6), 0)
+	var ou := Vector3(cote * float(reglages["centre_m"]), taille_courtine().y * (0.45 if ouvert else 0.6), 0)
 	var pierres := CPUParticles3D.new()
 	var bloc := BoxMesh.new()
 	bloc.size = Vector3(0.45, 0.32, 0.38)
@@ -311,7 +344,7 @@ func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	pierres.one_shot = true
 	pierres.explosiveness = 0.95
 	pierres.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	pierres.emission_box_extents = Vector3(float(reglages["largeur_m"]) * (0.45 if ouvert else 0.2), _taille().y * 0.35, 0.6)
+	pierres.emission_box_extents = Vector3(float(reglages["largeur_m"]) * (0.45 if ouvert else 0.2), taille_courtine().y * 0.35, 0.6)
 	pierres.direction = pan.global_basis.inverse() * direction.normalized() + Vector3.UP * 0.7
 	pierres.spread = 35.0
 	pierres.gravity = Vector3.DOWN * 16.0
@@ -339,7 +372,7 @@ func _ouvrir_les_collisions(trous: Array[Vector2]) -> void:
 	_courtine.disabled = not trous.is_empty()
 	if trous.is_empty():
 		return
-	var taille := _taille()
+	var taille := taille_courtine()
 	var debut := -taille.x / 2.0
 	for trou: Vector2 in trous + [Vector2(taille.x / 2.0, taille.x / 2.0)]:
 		var bloc := BoxShape3D.new()
@@ -355,16 +388,12 @@ func _ouvrir_les_collisions(trous: Array[Vector2]) -> void:
 ## Pour les ennemis ordinaires et pour les gros. Une carte des chemins qui vient de
 ## naître l'appelle aussi (navigation_ennemis.gd).
 func ouvrir_les_chemins() -> void:
-	var navigations := get_tree().get_nodes_in_group(Navigation.GROUPE)
-	for navigation: Node in navigations:
-		for cle in _liens:
-			navigation.delier(cle)
-	_liens.clear()
-	var bord := Vector3(0, 0, _taille().z / 2.0)
-	for trou: Vector2 in _trous:
-		for part: float in [0.3, 0.5, 0.7]:
-			var x := Vector3(lerpf(trou.x, trou.y, part), 0, 0)
-			var cle := "%s %.1f" % [pan.get_path(), x.x]
-			_liens.append(cle)
-			for navigation: Node in navigations:
-				navigation.relier(cle, pan.to_global(x - bord), pan.to_global(x + bord))
+	var face := pan.global_basis * Vector3(0, 0, taille_courtine().z / 2.0)
+	var bord := pan.global_basis * Vector3(float(reglages["largeur_m"]) / 2.0, 0, 0)
+	for navigation: Node in get_tree().get_nodes_in_group(Navigation.GROUPE):
+		for cote: int in _coups:
+			var cle := "%s %d" % [pan.get_path(), cote]
+			if _coups[cote] >= int(reglages["coups"]):
+				navigation.ouvrir_passage(cle, milieu(cote), face, bord)
+			else:
+				navigation.fermer_passage(cle)
