@@ -6,6 +6,9 @@ extends StaticBody3D
 ## battants s'ouvrent vers l'intérieur. Le battant est celui du modèle de porte
 ## KayKit, mis à la taille de l'ouverture ; à deux battants, il est coupé en deux.
 ## Fermée, elle arrête tout le monde et la caméra ; ouverte, elle ne gêne pas.
+##
+## Si « a_forcer » est vrai (batiment_ouvert.gd), un ennemi qui poursuit le héros la
+## force : la refermer ne donne qu'un court répit.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -25,6 +28,13 @@ const MODELE := preload("res://assets/kaykit/dungeon/Assets/gltf/wall_doorway.gl
 ## Le battant, si ce n'est pas celui de KayKit. Origine au milieu du bas.
 @export var battant: Mesh
 
+## Secondes qu'un ennemi seul met à la forcer. À deux, deux fois moins.
+@export var resistance_s := 2.0
+
+## Les ennemis savent l'ouvrir.
+var a_forcer := false
+
+var _forcee := 0.0  # secondes déjà passées à la forcer
 var _battants: Array[Node3D] = []
 var _mouvement: Tween
 
@@ -120,13 +130,14 @@ func clic_droit() -> bool:
 	return basculer()
 
 
-## Ouvre ou referme. Faux si elle bouge encore, ou si le héros est sur le seuil.
+## Ouvre ou referme. Faux si elle bouge encore, ou si quelqu'un est sur le seuil.
 func basculer() -> bool:
 	if _mouvement != null and _mouvement.is_running():
 		return false
 	if ouverte and _sur_le_seuil():
 		return false
 	ouverte = not ouverte
+	_forcee = 0.0
 	_forme.disabled = true
 	get_node("/root/Debug").noter("porte", "%s : %s en %s" % ["ouverte" if ouverte else "refermée",
 		get_parent().name, get_node("/root/Debug").lieu(global_position)])
@@ -140,6 +151,22 @@ func basculer() -> bool:
 	return true
 
 
+## Un ennemi arrêté par la porte la pousse (ennemi.gd). Faux si elle ne se force pas.
+func forcer(delta: float, ennemi: Node3D) -> bool:
+	if not a_forcer or ouverte:
+		return false
+	_forcee += delta
+	if _forcee >= resistance_s and basculer():
+		var debug := get_node("/root/Debug")
+		debug.noter("porte", "forcée par %s" % debug.id_de(ennemi))
+	return true
+
+
+## La carte des chemins se lit comme si elle était ouverte.
+func cacher_aux_chemins(oui: bool) -> void:
+	_forme.disabled = oui or ouverte
+
+
 # Le héros a pu avancer pendant qu'elle se fermait : elle se rouvre.
 func _finir() -> void:
 	if not ouverte and _sur_le_seuil():
@@ -150,11 +177,14 @@ func _finir() -> void:
 
 
 func _sur_le_seuil() -> bool:
-	var joueur := _joueur()
-	if joueur == null:
-		return false
-	var ici := to_local(joueur.global_position)
-	return absf(ici.x) < ouverture.x * 0.5 + 0.5 and absf(ici.z) < 0.6 and absf(ici.y) < ouverture.y
+	var qui: Array = [_joueur()]
+	if a_forcer:
+		qui += get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.est_vivant())
+	return qui.any(func(quelqu_un: Node3D) -> bool:
+		if quelqu_un == null:
+			return false
+		var ici := to_local(quelqu_un.global_position)
+		return absf(ici.x) < ouverture.x * 0.5 + 0.5 and absf(ici.z) < 0.6 and absf(ici.y) < ouverture.y)
 
 
 func _process(_delta: float) -> void:
