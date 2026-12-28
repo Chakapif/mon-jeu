@@ -8,14 +8,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 |---|---|
 | Animations | jouable |
 | Arc et arbalète | jouable |
+| Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
+| Boss final : le Sorcier dans le Néant | en préparation |
 | Bouclier sur la touche 2 | jouable |
+| La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
 | Butin à ton niveau | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
+| Chiffres de dégâts | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -35,15 +39,17 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
-| Le marchand vend de tout, selon la réputation | jouable |
+| Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
@@ -54,9 +60,13 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
+| Les textes parlent du clic droit, plus de F | jouable |
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tout perdu à la mort | jouable |
+| Tout vendre, et protéger un objet de la vente | jouable |
+| Traverser les personnages | jouable |
+| Trois marchands : armes, armures, potions | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
@@ -97,6 +107,20 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Poses avec l'arbalète (noms des clips) | { "repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | { "repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Poses avec l'arc (noms des clips) | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Temps en joue après un tir (s) | 3 | 3 | `scripts/bdd/data/animations.json` |
+
+## Attaque 1 en zone (test)
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les armes, touche aussi les ennemis à 5 m de sa cible, avec les mêmes dégâts pour chacun. Une boule orange montre la zone. L'arme qui frappe seule ne change pas. Un sort qui a déjà une zone plus grande la garde.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Cibler un squelette au milieu d'un groupe, puis 1, à l'arc ou à l'épée : ses voisins perdent autant de vie que lui. Pour l'éteindre : F1, « Attaque 1 en zone (test) ».
+- **Pour le mettre dans le jeu** : Ne pas le passer : c'est un outil de test, en dehors de la règle des dégâts.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rayon autour de la cible (m) | 5 | 5 | `scripts/bdd/data/reglages.json` |
 
 ## L'arme frappe seule
 
@@ -159,7 +183,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
 
 - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
-- **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
+- **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/boss_dragon.tscn dans scenes/main.tscn (deux lignes, voir scenes/essais/LISEZMOI.md) ; le reste est déjà commun.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -172,6 +196,25 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 | Météorites | voir le fichier | voir le fichier | `scripts/bdd/data/boss_meteores.json` |
 | Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "liste": "armes", "poids": 4.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
 | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
+
+## Boss final : le Sorcier dans le Néant
+
+**État** : en préparation (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
+
+Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
+
+- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
+- **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+| Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
+| Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
+| Durée d'un cinquième de sa vie, joueur moyen (s) | 120 | 120 | `scripts/bdd/data/boss_final/ossature.json` |
+| Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+| Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
 ## Bouclier sur la touche 2
 
@@ -192,20 +235,36 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 | Coût en mana | 10 | 10 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) | 5 | 5 | `scripts/bdd/data/capacites.json` |
 
+## La boutique à deux onglets, comme la fenêtre de Maëlle
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Chez un marchand, deux onglets. « Acheter » range les pièces par emplacement, comme les récompenses de Maëlle, avec ce qui est porté en face et le prix à droite ; les potions et le reste ont leur rubrique. Un bord vert marque ce qui vaut mieux que la pièce portée, un prix en rouge ce qui est trop cher. « Vendre » montre le sac, et à côté ce qu'on peut racheter. Les pièces du joueur se lisent dans les deux. Le fond est plein : rien ne se lit au travers.
+
+- **Où** : Chez n'importe quel marchand de la carte d'essai.
+- **Comment l'essayer** : Clic droit sur Gaspard, un clic sur une ligne pour acheter ; onglet « Vendre », clic droit sur une case du sac.
+- **Pour le mettre dans le jeu** : Mettre "boutique_a_onglets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. L'ancienne fenêtre, scripts/fenetre_marchand.gd, reste la base.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| La fenêtre : taille, largeur des colonnes, taille des cases | voir le fichier | voir le fichier | `scripts/boutique_onglets.gd` |
+| Les couleurs « mieux » et « trop cher » | voir le fichier | voir le fichier | `scripts/rayon_marchand.gd` |
+
 ## Butin à ton niveau
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté ou dans le sac ; un légendaire n'arrive ainsi qu'une fois sur dix. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
-- **Comment l'essayer** : Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.
-- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
+- **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
+- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories, armures et tout_au_maximum de essai/butin.json dans butin.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
 | Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| À la place d'un objet quand tout est au maximum (poids de chacun, or en cuivre) | [] | [{ "objet": "piece", "poids": 6.0, "quantite": [200.0, 400.0] }, { "objet": "potion_vie", "poids": 1.0 }, { "objet": "potion_mana", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
@@ -223,7 +282,7 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
 
 - **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
-- **Comment l'essayer** : Monter le colimaçon, F près du canon, viser à la souris, clic gauche pour partir. F ou Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
+- **Comment l'essayer** : Monter le colimaçon, clic droit sur le canon, viser à la souris, clic gauche pour partir. Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
 - **Pour le mettre dans le jeu** : Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi "tour_ouverte": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -245,6 +304,24 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Chiffres de dégâts
+
+**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+
+Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (multiplie tout) | 1 | 1 | `scripts/bdd/data/chiffres_degats.json` |
+| Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
+| Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Coup qui tue : écrire toute sa force | false | false | `scripts/bdd/data/chiffres_degats.json` |
 
 ## Cibler avec Tab
 
@@ -302,7 +379,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
 - **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
-- **Comment l'essayer** : S'approcher, puis F, ou clic droit sur le coffre. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
+- **Comment l'essayer** : S'approcher, puis clic droit sur le coffre. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap ou s'éloigner le ferme.
 - **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -316,7 +393,7 @@ Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la 
 Trois coffres (départ, plaine, château) : équipement de rareté tirée au sort (65 %), équipement légendaire (5 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau. L'équipement est pour l'un des seize emplacements. Jamais deux coffres de suite sans équipement.
 
 - **Où** : Près du départ, dans la plaine et dans la cour du château.
-- **Comment l'essayer** : S'approcher d'un coffre, puis F ou clic droit.
+- **Comment l'essayer** : S'approcher d'un coffre, puis clic droit dessus.
 - **Pour le mettre dans le jeu** : Mettre "coffres": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -384,7 +461,7 @@ Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. E
 
 **État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
-La grande tour du château a une vraie porte (F ou un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.
+La grande tour du château a une vraie porte (un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.
 
 - **Où** : Dans la cour du château, en face de la porte.
 - **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
@@ -454,7 +531,7 @@ Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, m�
 Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier.
 
 - **Où** : Partout sur la carte d'essai ; les seize cases sont dans le profil.
-- **Comment l'essayer** : Fouiller des corps et des coffres (F), clic droit dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.
+- **Comment l'essayer** : Fouiller des corps et des coffres d'un clic droit, un autre dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.
 - **Pour le mettre dans le jeu** : Mettre "equipement_16": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Reporter essai/butin.json, essai/emplacements.json, les lignes "equipements" de essai/coffres.json et l'armure de essai/objets.json dans les fichiers du même nom de scripts/bdd/data/ : sans la nouvelle armure, seize pièces protégeraient beaucoup trop.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -513,6 +590,26 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
+## Longue-vue : voler et viser
+
+**État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
+
+Un outil de MJ, donné au début de chaque partie, qui se prend en main à la place de l'arme. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. Espace : s'envoler et monter, Maj : descendre et se poser, 1 et 2 : vol moins vite ou plus vite. La souris tourne la vue sans rien maintenir. Maintenir clic droit : viser, la vue se rapproche ; molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant.
+- **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| vitesse du vol au départ (m/s) | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
+| vitesse du vol au plus (m/s) | 400 | 400 | `scripts/bdd/data/longue_vue.json` |
+| effet des touches 1 et 2 sur la vitesse | 1.5 | 1.5 | `scripts/bdd/data/longue_vue.json` |
+| durée du mouvement vers la visée (s) | 0.2 | 0.2 | `scripts/bdd/data/longue_vue.json` |
+| zoom de la première visée (crans de molette) | 4 | 4 | `scripts/bdd/data/longue_vue.json` |
+| effet d'un cran de molette sur le zoom | 1.2 | 1.2 | `scripts/bdd/data/longue_vue.json` |
+| inclinaison de la vue reculée (degrés) | 60 | 60 | `scripts/bdd/data/longue_vue.json` |
+
 ## Lumière spatiale
 
 **État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
@@ -545,15 +642,15 @@ Le mana remonte bien plus vite, même en combat.
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
 
-## Le marchand vend de tout, selon la réputation
+## Les marchands vendent de tout, selon la réputation
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
 
-Gaspard a toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Son stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.
+Les marchands du château ont toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Leur stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.
 
-- **Où** : Chez Gaspard, dans le château.
-- **Comment l'essayer** : Clic droit sur Gaspard, faire défiler la colonne « Acheter », laisser la souris sur une ligne pour voir ce que la pièce apporte. Pour aller vite : F1, « Réputation », puis revenir le voir.
-- **Pour le mettre dans le jeu** : Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec "equipement_16" pour les nouvelles pièces et l'info-bulle, et "butin_a_niveau" pour le niveau : sans eux, il vend seulement les anciennes pièces, au niveau 1.
+- **Où** : Chez les trois marchands, dans la cour du château.
+- **Comment l'essayer** : Clic droit sur un marchand, onglet « Acheter ». Pour aller vite : F1, « Réputation », puis revenir les voir.
+- **Pour le mettre dans le jeu** : Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec "equipement_16" pour les nouvelles pièces, et "butin_a_niveau" pour le niveau : sans eux, ils vendent seulement les anciennes pièces, au niveau 1.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -639,7 +736,7 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, avec sa rareté et sa quantité. Il se reprend comme du butin. Lâché sur une fenêtre, il revient dans le sac. Un objet légendaire demande une confirmation. La mort efface ce qui est au sol ; quitter le jeu ne l'efface pas.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, F ou un clic droit dessus le reprend.
+- **Comment l'essayer** : Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, un clic droit dessus le reprend.
 - **Pour le mettre dans le jeu** : Poser scenes/objets_au_sol.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -662,6 +759,24 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
 
+## Piquer et remonter en vol plané
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et on prend de la vitesse. En regardant vers le haut, on dépense cette vitesse pour remonter, moins haut qu'avant. Une jauge sous la barre de mana montre la vitesse en réserve.
+
+- **Où** : En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.
+- **Comment l'essayer** : Sauter dans l'anneau. En vol, tenir le clic droit et avancer, ou les deux boutons de la souris : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Sans avancer, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.
+- **Pour le mettre dans le jeu** : Mettre "pique": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Piqué : angle du regard qui le commence (degrés) | 25 | 25 | `scripts/bdd/data/vol.json` |
+| Piqué : descente la plus rapide (m/s) | 25 | 25 | `scripts/bdd/data/vol.json` |
+| Vitesse la plus grande, jauge pleine (m/s) | 35 | 35 | `scripts/bdd/data/vol.json` |
+| Part de la hauteur regagnée au plus en remontant | 0.7 | 0.7 | `scripts/bdd/data/vol.json` |
+| Vitesse perdue par seconde en planant (m/s) | 3 | 3 | `scripts/bdd/data/vol.json` |
+
 ## Porte du château dégagée
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -675,9 +790,9 @@ Plus de squelettes devant la porte, le long des murs ni près du départ. Maëll
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Place des ennemis déplacés (tout le fichier) | [-34.0, 0.32, -28.0] | [-34.0, 0.32, -28.0] | `scripts/bdd/data/essai/deplacements_ennemis.json` |
-| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en trois. | `scripts/bdd/data/quetes.json` |
-| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre trois ? | `scripts/bdd/data/quetes.json` |
-| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu trois, je te rejoindrai. | `scripts/bdd/data/quetes.json` |
+| Description de la quête de Maëlle | Les squelettes envahissent les abords du château. Abats-en dix. | Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix. | `scripts/bdd/data/quetes.json` |
+| Maëlle propose sa quête | Les squelettes envahissent les abords du château. Peux-tu en abattre dix ? | Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ? | `scripts/bdd/data/quetes.json` |
+| Maëlle, quête en cours | Les squelettes sont du côté du château. Reviens quand tu en auras abattu dix. | Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu dix, je te rejoindrai. | `scripts/bdd/data/quetes.json` |
 
 ## Coups et sorts : portées, incantations, recharges
 
@@ -746,7 +861,7 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 
 - **Où** : Chez n'importe quel marchand de la carte d'essai.
-- **Comment l'essayer** : Vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne dans la colonne « Rachat ».
+- **Comment l'essayer** : Chez le marchand, onglet « Vendre » : vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne, à côté, sous « Racheter ».
 - **Pour le mettre dans le jeu** : Mettre "rachat_marchand": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -767,16 +882,15 @@ Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un 
 
 **État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
 
-Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Elle repart quand on accepte ou refuse la quête suivante.
+Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.
 
 - **Où** : Partout sur la carte d'essai ; sa place est près du départ.
-- **Comment l'essayer** : Accepter la quête de Maëlle, abattre trois squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
-- **Pour le mettre dans le jeu** : Copier « objectif », « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre dix squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
+- **Pour le mettre dans le jeu** : Copier « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Squelettes à abattre, à chaque quête (quantite) | { "type": "tuer", "cible": "squelette", "quantite": 10.0, "libelle": "Squelettes tués" } | { "type": "tuer", "cible": "squelette", "quantite": 3.0, "libelle": "Squelettes tués" } | `scripts/bdd/data/quetes.json` |
-| Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements" } } | `scripts/bdd/data/quetes.json` |
+| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
@@ -840,12 +954,24 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. F3 : capture d'écran, avec un commentaire si on veut.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. /immortel : les coups comptent mais la vie s'arrête à 1, pour essayer les boss ; la même commande l'éteint. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
+| /immortel permis (1) ou éteint (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+| Hauteur sous laquelle /immortel ramène au départ (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
+
+## Les textes parlent du clic droit, plus de F
+
+**État** : jouable (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
+
+À portée d'une chose qui s'ouvre, se fouille ou se ramasse, le texte parle du clic droit : ton coffre, les portes, le canon, les corps, les coffres à butin, les objets au sol. La touche F marche toujours, sans viser.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : S'approcher d'une porte, du canon ou d'un corps, lire le texte, puis clic droit dessus.
+- **Pour le mettre dans le jeu** : Mettre "textes_clic_droit": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Tireurs à distance
 
@@ -876,10 +1002,10 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 **État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
 
-La tour ronde de la cour a une vraie porte : F ou un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
+La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
-- **Comment l'essayer** : F ou clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -896,6 +1022,51 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Tout vendre, et protéger un objet de la vente
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets protégés, et l'arme à reprendre quand on tient la longue-vue ; il annonce d'avance combien d'objets et pour combien. Rien ne se perd : tout reste à racheter au même prix, et une grande vente compte pour une seule des douze dernières. Un clic droit sur un objet ouvre un petit menu : le vendre, ou le protéger de la vente. Un objet protégé porte un cadenas dans le sac, chez le marchand et dans le coffre ; il ne se vend plus, même un par un, et le reste après avoir quitté le jeu. Deux objets identiques (même nom, même qualité, même niveau) sont protégés ensemble. Après une mort, seul ce qui est au coffre reste protégé.
+
+- **Où** : Chez n'importe quel marchand de la carte d'essai, onglet « Vendre ».
+- **Comment l'essayer** : Clic droit sur un objet du sac, « Protéger de la vente », puis « Tout vendre ». À côté, sous « Racheter », tout peut être repris.
+- **Pour le mettre dans le jeu** : Mettre "tout_vendre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi "boutique_a_onglets" (la fenêtre) et "rachat_marchand" (sinon une vente par erreur est perdue).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete"] | ["consommable", "outil", "quete"] | `scripts/bdd/data/marchand.json` |
+| Ventes gardées pour le rachat (une grande vente compte pour une) | 12 | 12 | `scripts/bdd/data/marchand.json` |
+
+## Traverser les personnages
+
+**État** : jouable (suivi : [#146](https://github.com/Chakapif/mon-jeu/issues/146))
+
+Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maëlle ne se bloquent plus, comme dans WoW. Les coups, les tirs et les clics touchent toujours. Cethiel garde son corps.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Se laisser entourer par une vague (/vague 10), puis sortir du groupe en marchant.
+- **Pour le mettre dans le jeu** : Mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Recul d'un ennemi collé au héros (m) | 0.9 | 0.9 | `scripts/bdd/data/reglages.json` |
+
+## Trois marchands : armes, armures, potions
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les armures, les bijoux et le reste de l'équipement, Gaspard les potions, les outils et le reste. Chacun a son étal et son icône sur les cartes. Tous achètent tout, et ce qu'on a vendu à l'un se rachète chez les autres. Raretés, niveaux et prix : comme avant.
+
+- **Où** : Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers le donjon.
+- **Comment l'essayer** : Clic droit sur chacun d'eux. Vendre un objet à l'un, puis le reprendre chez un autre.
+- **Pour le mettre dans le jeu** : Poser scenes/marche.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre "trois_marchands": true dans scripts/bdd/data/systemes.json ; reporter "rayons" dans scripts/bdd/data/marchand.json, et le nom et l'icône de Gaspard dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
+| Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
+| Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
 
 ## Une seule fenêtre à la fois
 

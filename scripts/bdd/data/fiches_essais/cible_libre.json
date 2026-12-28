@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cibler le dragon pendant un vol de combat, puis s'éloigner.",
+	"trace": "\\[(cible|combat)\\] .*dragon_volant#",
 	"reglages": [
 		{
 			"nom": "Portée de Tab (m)",

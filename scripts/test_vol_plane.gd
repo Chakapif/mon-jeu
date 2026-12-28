@@ -22,6 +22,7 @@ func _lancer() -> void:
 	for hauteur in [20.0, 40.0, 60.0]:
 		await _tester_distance(hauteur)
 	await _tester_commandes_et_sorts()
+	await _tester_molette()
 	await _tester_lacher()
 	await _tester_obstacle("un mur", _boite(Vector3(20.0, 60.0, 1.0)))
 	await _tester_obstacle("une île", _boite(Vector3(16.0, 12.0, 16.0)))
@@ -132,6 +133,36 @@ func _tester_commandes_et_sorts() -> void:
 	_verifier(is_equal_approx(bras.spring_length, zoom), "la caméra revient au zoom d'avant")
 	_verifier(_scene.get_node("Hud/Racine/BarreSorts").modulate.a == 1.0, "les cases reviennent")
 	_verifier(is_zero_approx(_joueur.get_node("Knight").rotation.x), "le corps se redresse")
+
+
+# En vol, la molette règle le zoom choisi, sans les mètres que le vol ajoute (#270).
+# Un cran vers l'avant rapproche de 0,5 m, entre 2 et 8 m.
+func _tester_molette() -> void:
+	await _charger()
+	var bras: SpringArm3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D")
+	for cas in [
+		# zoom au sol, crans vers l'avant, zoom attendu ensuite
+		[8.0, 0, 8.0], [8.0, 1, 7.5], [8.0, 2, 7.0], [7.0, 1, 6.5], [5.0, 1, 4.5],
+		[8.0, -1, 8.0], [2.0, 1, 2.0],
+	]:
+		bras.spring_length = cas[0]
+		_joueur.global_position = Vector3(0.0, 40.0, 170.0)
+		_vol.decoller()
+		await _attendre(1.0)
+		var recul: float = _vol._recul
+		for i in absi(cas[1]):
+			var cran := InputEventMouseButton.new()
+			cran.button_index = MOUSE_BUTTON_WHEEL_UP if cas[1] > 0 else MOUSE_BUTTON_WHEEL_DOWN
+			cran.position = root.get_visible_rect().get_center()
+			cran.pressed = true
+			root.push_input(cran, true)
+		var en_vol := bras.spring_length
+		_verifier(_vol.actif() and recul > 2.5 and is_equal_approx(en_vol, cas[2] + recul),
+			"zoom %.1f, %d cran(s) en vol : %.1f m en vol (attendu %.1f)" % [cas[0], cas[1], en_vol, cas[2] + recul])
+		_vol.arreter()
+		await _attendre(1.0)
+		_verifier(is_equal_approx(bras.spring_length, cas[2]),
+			"zoom %.1f, %d cran(s) en vol : %.1f m après le vol (attendu %.1f)" % [cas[0], cas[1], bras.spring_length, cas[2]])
 
 
 func _tester_lacher() -> void:

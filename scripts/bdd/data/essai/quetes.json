@@ -8,7 +8,8 @@
 			"choix": {
 				"phrase": "Choisis une pièce de mon trésor : elle est à toi.",
 				"rarete": "legendaire",
-				"liste": "equipements"
+				"liste": "equipements",
+				"argent": 1.0
 			}
 		},
 		"textes": {

@@ -126,6 +126,8 @@ func basculer() -> bool:
 		return false
 	ouverte = not ouverte
 	_forme.disabled = true
+	get_node("/root/Debug").noter("porte", "%s : %s en %s" % ["ouverte" if ouverte else "refermée",
+		get_parent().name, get_node("/root/Debug").lieu(global_position)])
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("porte_ouvre" if ouverte else "porte_ferme", global_position)
@@ -155,4 +157,4 @@ func _sur_le_seuil() -> bool:
 
 func _process(_delta: float) -> void:
 	_invite.visible = a_portee()
-	_invite.text = "F : fermer la porte" if ouverte else "F : ouvrir la porte"
+	_invite.text = ToucheFouiller.invite("fermer la porte" if ouverte else "ouvrir la porte")

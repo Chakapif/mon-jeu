@@ -203,7 +203,11 @@ func fouiller(corps: Node3D) -> bool:
 		return false
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
-	trouve["id"] = Butin.piece_pour(_donnees, trouve["id"], _tirage)
+	var tire: String = trouve["id"]
+	trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
+	if trouve["id"] != tire:
+		var pourquoi := "tout est au maximum" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
+		get_node("/root/Debug").noter("butin", "%s : %s à la place de %s" % [pourquoi, trouve["id"], tire])
 	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
@@ -232,6 +236,12 @@ func fouiller(corps: Node3D) -> bool:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
+	# L'outil tenu, depuis la barre d'objets : l'arme d'avant revient.
+	if objet.get("type", "") == "outil" and personnage.equipement.obtenir("arme") == cle \
+			and personnage.est_vivant():
+		_donnees.reprendre_l_arme()
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
@@ -249,6 +259,7 @@ func utiliser(cle: String) -> void:
 		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
+		get_node("/root/Debug").annoncer_soin(personnage, cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
 	else:

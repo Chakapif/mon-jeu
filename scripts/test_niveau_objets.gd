@@ -191,8 +191,11 @@ func _moyennes(chance: float) -> Array:
 				var sorte := str(Catalogue.obtenir_objet(trouve.get("id", "")).get("emplacement", ""))
 				if sorte == "":
 					continue
-				var id := Butin.piece_pour(joueur, trouve["id"], rng)
+				trouve = Butin.trouvaille(joueur, trouve, rng)
+				var id: String = trouve["id"]
 				sorte = Catalogue.obtenir_objet(id)["emplacement"]
+				if sorte == "":
+					continue  # tout est au maximum : de l'or ou une potion
 				var cle: String = Butin.au_niveau(joueur, id, trouve["rarete"]) if chance < 0.0 \
 					else Butin.creer_objet(joueur, id, trouve["rarete"], rng)
 				legendaires += int(Butin.objet_possede(cle)["rarete"] == Butin.LEGENDAIRE)

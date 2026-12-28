@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.",
+	"trace": "\\[barre\\]",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 130,
