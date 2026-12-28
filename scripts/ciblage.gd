@@ -93,6 +93,15 @@ func _sur_clic_gauche(personnage: Node3D, point: Vector2) -> void:
 		choisir(ennemi_sous(point))
 	elif personnage.is_in_group("ennemis"):
 		choisir(personnage)
+	else:
+		return
+	_noter("clic gauche")
+
+
+func _noter(comment: String) -> void:
+	var cible := cible_actuelle()
+	get_node("/root/Debug").noter("cible", "%s : aucune" % comment if cible == null else "%s : %s à %.1f m" % [
+		comment, get_node("/root/Debug").id_de(cible), _joueur.global_position.distance_to(cible.global_position)])
 
 
 ## Désigne l'ennemi suivant ([param sens] = 1) ou précédent (-1). L'ordre est
@@ -115,6 +124,7 @@ func changer_de_cible(sens := 1) -> void:
 	if rang < 0:
 		rang = -1 if sens > 0 else 0
 	choisir(_tour[posmod(rang + sens, _tour.size())])
+	_noter("Tab")
 
 
 # Les ennemis que Tab peut prendre, dans l'ordre.
@@ -174,8 +184,9 @@ func _portee_de_perte() -> float:
 # La plus longue portée des sorts à distance de la barre.
 func _portee_des_sorts() -> float:
 	var portee := 0.0
-	for id in get_node("/root/Joueur").personnage.sorts.obtenir_barre():
-		var capacite := Catalogue.obtenir_capacite(id)
+	var joueur := get_node("/root/Joueur")
+	for id in joueur.personnage.sorts.obtenir_barre():
+		var capacite: Dictionary = joueur.capacite(id)
 		if capacite.get("effet", "") in ["projectile", "eclair"]:
 			portee = maxf(portee, capacite.get("portee", 0.0))
 	return portee

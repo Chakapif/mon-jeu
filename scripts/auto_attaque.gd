@@ -34,5 +34,5 @@ static func part() -> float:
 static func frapper(joueur: Node, sa_part := -1.0, force := 1.0, attaque := "") -> int:
 	var personnage = joueur.get_node("/root/Joueur").personnage
 	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * (sa_part if sa_part >= 0.0 else part()) * force), 1)
-	joueur.get_node("CombatJoueur").recevoir_degats(degats, attaque)
+	joueur.get_node("CombatJoueur").recevoir_degats(degats, false, attaque)
 	return degats

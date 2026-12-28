@@ -123,10 +123,11 @@ func _lancer() -> void:
 	_fouiller(coffre, {"id": "epee", "rarete": "rare", "quantite": 1})
 	_attendre_lignes([], "sac plein, rien de pris")
 	_joueur.inventaire.retirer("dague", 60)
-	for noeud in current_scene.get_children():
-		if noeud.has_method("buches_de"):
-			noeud._donner(2)
-	_attendre_lignes(["objet : Bûche, 2, arbre coupé"], "du bois")
+	for metier in [["buche", "Bûche", "arbre coupé"], ["pierre", "Pierre", "rocher miné"]]:
+		for noeud in get_nodes_in_group("metiers"):
+			if noeud.ressource == metier[0]:
+				noeud._donner(2)
+		_attendre_lignes(["objet : %s, 2, %s" % [metier[1], metier[2]]], metier[1])
 	current_scene.get_node("Essais/PanneauF1").pieces()
 	_attendre_lignes(["objet : Pièces, 1 or, panneau d'essai F1"], "F1")
 	var boss := get_first_node_in_group("boss")

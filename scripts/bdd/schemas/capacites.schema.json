@@ -108,6 +108,9 @@
    "portee_auto": {
     "type": "number"
    },
+   "recul": {"type": "number"},
+   "etourdit_s": {"type": "number"},
+   "interrompt": {"type": "boolean"},
    "explication": {"type": "string"},
    "hauteur": {"type": "number"},
    "chute_m_s": {"type": "number"},
@@ -117,8 +120,6 @@
    "aspiration_m_s": {"type": "number"},
    "etourdit_apres_s": {"type": "number"},
    "demi_angle": {"type": "number"},
-   "recul": {"type": "number"},
-   "etourdit_s": {"type": "number"},
    "rayon": {"type": "number"},
    "ultime": {"type": "boolean"},
    "systeme": {"type": "string"},

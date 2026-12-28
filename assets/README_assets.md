@@ -141,6 +141,7 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `interface/cadres` | https://opengameart.org/content/fantasy-ui-borders | Kenney | CC0 |
 | `interface/rpg` | https://opengameart.org/content/ui-pack-rpg-extension | Kenney | CC0 |
 | `interface/curseurs` (`vecteur/` : les 3 SVG du pointeur, importés à l'échelle 4) | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
+| `interface/themes` | fait pour ce jeu | les auteurs du jeu | AGPLv3, comme le code |
 | `effets/pyrolux_fx`, `glacilux_fx`, `arcflux_fx` | https://github.com/kai777123/godot-4-free-vfx (commit `7549d83`) | gennai | MIT |
 | `effets/reeboo_vfx` | https://github.com/reeboolabs/reeboo-stylized-vfx-free (commit `fddedf6`) | REEBOO Labs | MIT |
 | `effets/buff_pickup_vfx_lite` | https://github.com/seloc0des/godot-pickup-buff-vfx-lite (commit `209f0ce`) | Sean Elovirta | MIT |
@@ -175,12 +176,17 @@ Aucun n'est encore placé dans les scènes du jeu. `scripts/test_modeles.gd` les
 | `kaykit/restaurant` | 144 modèles : nourriture, cuisine | [KayKit-Restaurant-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0), commit `153c8a7` |
 | `kaykit/furniture` | 53 modèles : meubles d'intérieur | [KayKit-Furniture-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0), commit `96d5930` |
 | `quaternius/objets` | La couronne d'elfe | Quaternius, CC0, via poly.pizza (`License.txt`) |
-| `quaternius/creatures` | 11 créatures animées : gobelin, loup, orcs, dragons, démon, yéti, champignon, fantôme, blob | Quaternius, via poly.pizza (pages listées dans son `License.txt`) |
+| `quaternius/creatures` | 14 créatures animées : gobelin, loup, orcs, dragons, démon, yéti, champignon, fantôme, blob, géant, Hywirl (Élémentaire de foudre), Goleling (ses gardiens) | Quaternius, via poly.pizza (pages listées dans son `License.txt`) |
+| `quaternius/maison-modulaire` | 5 pièces pour construire une maison (sol, murs, cadre de porte, poteau) et les matières du toit | Quaternius, « Medieval Village MegaKit » ; copie de la banque, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
+| `quaternius/rodeur` | le héros de la carte d'essai : 30 476 triangles, 4 maillages, os nommés comme ceux de KayKit, sans animation | [tenue](https://quaternius.itch.io/modular-character-outfits-fantasy) et [tête](https://quaternius.itch.io/universal-base-characters) de Quaternius ; changements dans son `License.txt` |
 
 Les créatures ne sont pas du KayKit : KayKit n'a pas d'équivalent gratuit. Elles ont leur
 propre squelette (aucun os commun avec `Rig_Medium`) et leurs propres animations, et ne
 peuvent donc pas jouer celles des héros. Elles sont grandes à côté du chevalier (2,54) :
 gobelin 2,95 et loup 2,70, à réduire au placement.
+
+`creatures/elephant_guerre` : l'éléphant de guerre (`scenes/elephant_guerre.tscn`), fait à partir
+d'un modèle CC-BY de la banque avec `outils/elephant/fabriquer.py`. Auteur à citer : `CREDITS.md`.
 
 ### À télécharger à la main (itch.io, navigateur)
 

@@ -22,6 +22,7 @@ signal instantanee_change(prete: bool)
 
 const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const ElanCharge := preload("res://scripts/elan_charge.gd")
@@ -310,7 +311,7 @@ func _depuis_le_heros(ennemi: Node3D, sinon: Vector3) -> Vector3:
 
 func _toucher(ennemi: Node3D, capacite: Dictionary, force: int, direction: Vector3) -> void:
 	get_node("/root/Debug").annoncer_coup(capacite["id"])
-	ennemi.subir_degats(roundi(force * Styles.facteur_contre(_donnees, ennemi)))
+	CoupDonne.porter(ennemi, roundi(force * Styles.facteur_contre(_donnees, ennemi)))
 	if ennemi.has_method("repousser") and ennemi.est_vivant():
 		ennemi.repousser(direction, capacite["recul"])
 		ennemi.etourdir(capacite.get("etourdit_s", 0.0))

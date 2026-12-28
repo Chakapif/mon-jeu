@@ -1,0 +1,18 @@
+{
+	"id": "tout_vendre",
+	"nom": "Tout vendre, et protéger un objet de la vente",
+	"description": "Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets protégés, et l'arme à reprendre quand on tient la longue-vue ; il annonce d'avance combien d'objets et pour combien. Rien ne se perd : tout reste à racheter au même prix, et une grande vente compte pour une seule des douze dernières. Un clic droit sur un objet ouvre un petit menu : le vendre, ou le protéger de la vente. Un objet protégé porte un cadenas dans le sac, chez le marchand et dans le coffre ; il ne se vend plus, même un par un, et le reste après avoir quitté le jeu. Deux objets identiques (même nom, même qualité, même niveau) sont protégés ensemble. Après une mort, seul ce qui est au coffre reste protégé.",
+	"ou": "Chez n'importe quel marchand de la carte d'essai, onglet « Vendre ».",
+	"lieu": null,
+	"comment": "Clic droit sur un objet du sac, « Protéger de la vente », puis « Tout vendre ». À côté, sous « Racheter », tout peut être repris.",
+	"trace": "\\[marchand\\] tout vendre : ",
+	"reglages": [
+		{"nom": "Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json)", "fichier": "scripts/bdd/data/marchand.json", "cle": "tout_vendre_garde"},
+		{"nom": "Ventes gardées pour le rachat (une grande vente compte pour une)", "fichier": "scripts/bdd/data/marchand.json", "cle": "rachats_max"}
+	],
+	"etat": "jouable",
+	"issue": 12,
+	"passer_au_jeu": "Mettre \"tout_vendre\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi \"boutique_a_onglets\" (la fenêtre) et \"rachat_marchand\" (sinon une vente par erreur est perdue).",
+	"noeud": "",
+	"systeme": "tout_vendre"
+}

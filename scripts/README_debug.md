@@ -1,11 +1,13 @@
 # Outils de debug — contrat du bootstrap
 
 Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
-et ses cinq modules :
+et ses sept modules :
 
 - `scripts/debug_log.gd` — journalisation
 - `scripts/debug_ennemis.gd` — qui apparaît, qui meurt
 - `scripts/debug_deplacements.gd` — où ils vont, où ils se coincent
+- `scripts/debug_combat.gd` — chaque coup, chaque point de vie
+- `scripts/debug_sorts.gd` — chaque sort : lancé, prêt, refusé
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
@@ -20,7 +22,7 @@ fichier, pas de `static` qui s'exécute à l'import) — tout doit passer par
 
 ## Comment `Debug` charge un module
 
-Pour chaque module, dans l'ordre : journalisation, ennemis et déplacements, puis banc d'essai (si
+Pour chaque module, dans l'ordre : journalisation, combats, ennemis et déplacements, puis banc d'essai (si
 `--bench`), puis pilotage (si `--agent-port=` ou `--scenario=`) :
 
 1. `ResourceLoader.exists(chemin)` — si faux, le module est signalé absent
@@ -35,6 +37,8 @@ Pour chaque module, dans l'ordre : journalisation, ennemis et déplacements, pui
    Sinon le module est signalé invalide et ignoré.
 4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
    - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
+   - `debug_combat.gd` → nœud nommé `DebugCombat`, clé `"combat"`
+   - `debug_sorts.gd` → nœud nommé `DebugSorts`, clé `"sorts"`
    - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
    - `debug_deplacements.gd` → nœud nommé `DebugDeplacements`, clé `"deplacements"`
    - `bench.gd` → nœud nommé `DebugBench`, clé `"bench"`
@@ -212,16 +216,28 @@ get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
 La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`. Sans `--debug`,
 ces appels ne font rien.
 
+Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque image :
+`if get_node("/root/Debug").une_par_seconde("flammes du piqué"):` avant la ligne.
+
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
-| `[ennemi]` | apparu (vie, arme, position, d'où il vient), coincé, dégagé, mort (position, ce qui l'a tué) |
-| `[butin]` | ramassé (sur qui ou au sol, où), reçu, coupé (bois), bu, équipé, retiré, jeté (où), rangé et repris (coffre personnel), perdu |
-| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
+| `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
+| `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
+| `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
+| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
-| `[combat]` | mort du joueur (et le détail des combats) |
+| `[combat]` | mort du joueur, écran noir et retour, avec le nombre d'objets du sac et du coffre personnel ; sorts du joueur, attaques des boss |
+| `[sorts]` | rangé dans la barre, de quelle case à quelle case |
+| `[barre]` | objet posé dans la barre d'objets, ou utilisé depuis elle |
+| `[cible]` | choisie avec Tab ou au clic gauche, à quelle distance |
+| `[vol]` | décollage, fin du vol |
+| `[porte]` | ouverte, refermée |
+| `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
+| `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` |
+| `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris |
 
 ### Un seul identifiant pour suivre un ennemi
 
@@ -294,6 +310,103 @@ python3 outils/lire_partie.py image <partie.log ou dossier>      # vue de dessus
 
 Test : `scripts/test_ennemis_coinces.gd`.
 
+## Les combats : chaque coup, chaque point de vie
+
+`debug_combat.gd` écrit `combat_<date>.jsonl` à côté du fichier de partie, à la même
+horloge. Un évènement par ligne, un seul fichier par partie (jamais coupé) ; les dix
+dernières parties sont gardées.
+
+```
+{"t":1.2,"quoi":"carte","nom":"essai","combat_fini_apres_s":5.0}
+{"t":12.35,"quoi":"coup","de":"squelette_hache#42","a":"joueur","avec":"coup","brut":120,"pris":85,"vie":915,"max":1000}
+{"t":12.9,"quoi":"coup","de":"joueur","a":"squelette_hache#42","avec":"boule_de_feu","brut":60,"pris":60,"vie":15,"max":75}
+{"t":14.1,"quoi":"vie","a":"joueur","par":"potion_vie","change":85,"vie":1000,"max":1000}
+```
+
+- `brut` : le coup avant l'armure. `pris` : la vie vraiment perdue. L'écart est l'armure,
+  ou ce qui dépassait la vie qui restait (`"mortel":true`).
+- `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`
+  comme le Sorcier du dernier duel, `déjà mort`, `intouchable`, `immortel` avec `/immortel` à
+  1 point de vie, `mannequin` qui ne perd jamais de vie).
+- Un coup peut en entraîner d'autres, chacun a sa ligne : les voisins de la touche 1 en zone (même
+  nom de sort), la brûlure `bonus_feu` et la vie rendue `bonus_eau` des autels, `ombre_neant`.
+- Rester dans le feu touche à chaque image. Le premier coup a sa ligne tout de suite ; les
+  suivants, de la même source à moins de 0,2 s, tiennent en une ligne par seconde : `coups`
+  est leur nombre, `depuis` l'heure du premier, `brut` et `pris` leurs totaux. Ce qui attend
+  s'écrit avant tout autre changement de vie du joueur, à la mort et à la fermeture du jeu.
+- `vie` : tout ce qui n'est pas un coup (potion, repos, niveau, équipement, retour après la
+  mort...). Le repos tient en une ligne toutes les 5 s, `depuis` dit son début.
+- Pour un même personnage, `vie` vaut toujours la précédente, moins `pris`, ou plus
+  `change`. La vie se lit à un seul endroit (`Personnage.pv_change`) : un coup que personne
+  n'annonce est noté quand même, avec `origine inconnue`.
+- Avec le système `vie_en_secondes`, la vie des ennemis suit le niveau du héros : à chaque niveau
+  gagné, une ligne `vie` par ennemi présent, `par` = `niveau du joueur`.
+- En combat : du premier coup donné ou reçu jusqu'à `combat_fini_apres_s` secondes après le
+  dernier (`data/reglages.json`).
+
+Un nouvel ennemi annonce son attaque juste avant de blesser, une potion juste avant de
+soigner :
+
+```gdscript
+get_node("/root/Debug").annoncer_attaque(self, "griffe")         # le nom des données
+get_node("/root/Debug").annoncer_soin(personnage, "potion_vie")
+```
+
+```
+python3 outils/lire_partie.py combat <partie.log ou dossier>            # le résumé
+python3 outils/lire_partie.py combat <partie.log ou dossier> --lignes   # chaque coup
+```
+
+Test : `scripts/test_journal_combat.gd`.
+
+### Les sorts, dans le même fichier
+
+```
+{"t":3.0,"quoi":"barre","cases":["coup_rapide","blocage","dash","coup_puissant","boule_de_feu","foudre"]}
+{"t":9.1,"quoi":"incantation","sort":"foudre","etat":"début","duree_s":2,"cible":"squelette_hache#42"}
+{"t":11.1,"quoi":"incantation","sort":"foudre","etat":"finie","apres_s":2}
+{"t":11.1,"quoi":"sort","sort":"foudre","case":"foudre","etat":"utilisé","cible":"squelette_hache#42","mana_avant":1000,"mana":965,"recharge_s":3}
+{"t":14.1,"quoi":"sort","sort":"foudre","case":"foudre","etat":"prêt","apres_s":3}
+{"t":13.6,"quoi":"refus","sort":"foudre","pourquoi":"recharge","appuis":12,"reste_s":2.1,"pendant_s":1.6}
+{"t":20.0,"quoi":"effet","a":"joueur","nom":"étourdi","etat":"début"}
+{"t":21.0,"quoi":"attaque","de":"dragon_boss#3","avec":"souffle","etat":"lancée"}
+```
+
+- `sort` : le nom des données, `auto_attaque` et le bouclier (`blocage`) compris. `case` :
+  celui de la case, qui porte la recharge ; avec un arc, `tir_puissant` part de `coup_puissant`.
+- `prêt` : la fin de la recharge, `apres_s` secondes après le lancement. Un effet l'a raccourcie
+  ou remise à zéro : `gagne_s` dit de combien (`raccourci` tant qu'elle n'est pas finie).
+- `incantation` : `début`, puis `finie`, ou `interrompue` avec `pourquoi` (mouvement, étourdi,
+  bouclier, dash, cible morte, trop loin, mana, vol, mort).
+- `refus` : la touche a été appuyée et rien n'est parti ; les appuis répétés tiennent en une ligne.
+- `effet` : `début` et `fin` (`duree_s`). L'étourdissement et le bouclier du joueur sont suivis
+  tout seuls ; un autre effet appelle `Debug.noter_effet(noeud, "ralenti", vrai ou faux)`.
+- `attaque` : celles des boss, des gardiens et du dragon volant, `lancée`, puis `touchée` ou
+  `évitée`.
+- Les durées (`..._s`) sont en secondes de jeu, sans les pauses.
+
+`lire_partie.py combat` en tire, par sort : combien de fois, les dégâts, la part du combat où il
+était prêt sans servir, et le temps moyen entre « prêt » et « utilisé ».
+
+Test : `scripts/test_journal_sorts.gd`.
+
+## Ce que le joueur a essayé
+
+Chaque fiche d'essai peut dire l'évènement qui prouve qu'on s'en est servi, dans son champ
+`trace` : une expression cherchée dans les lignes du fichier de partie
+(`[sorts] rangé...`) et du journal de combat (`squelette#3 -> joueur : coup 120...`), carte
+d'essai seulement. Sans ce champ, la fiche est citée à part.
+
+En jeu, `Debug.ligne_notee` donne chaque ligne au moment où elle s'écrit
+(`[sorts] rangé...`, `[DEGATS] squelette#3 -> joueur : coup 120...`), sans les touches, les
+contacts ni les images par seconde. La liste d'essais à l'écran s'y branche et note ce qui
+se coche, au clic ou tout seul : `[essai] coché : <id>, au clic, fiche <fiche>, à 18:02:11`.
+Une ligne `[essai]` ne sert jamais de trace.
+
+```
+python3 outils/lire_partie.py essais <partie.log ou dossier>
+```
+
 ## Terminal de test (`--terminal`)
 
 Écrire sans quitter le jeu. D'office sur la carte d'essai (système `terminal`
@@ -324,11 +437,12 @@ scène du sorcier ni en se relevant.
 `/immortel` sert à essayer un boss sans mourir ; la même commande l'éteint. Les
 coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 : rien
 n'est perdu. « Immortel » s'affiche à droite de la barre de vie, et « coup mortel
-évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ.
+évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ,
+même si le système `hors_carte` est éteint.
 Éteint au lancement, quand la carte se recharge et quand le personnage est
 remplacé ; jamais enregistré. La protection est dans `Personnage.modifier_pv()`, par
-où passe toute perte de vie ; le reste dans `immortel.gd`. Réglages :
-`immortel_permis` (0 sur la carte de jeu) et `immortel_chute_y`. La case
+où passe toute perte de vie ; le reste dans `immortel.gd`. Réglage :
+`immortel_permis` (0 sur la carte de jeu). La case
 « Invincible » de `F1` est autre chose : les coups n'y font rien du tout.
 
 ### Les onglets

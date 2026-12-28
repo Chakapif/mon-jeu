@@ -92,6 +92,11 @@ func _controler_valeurs(carte: String, ou: String) -> void:
 		var attendus: Dictionary = commun.duplicate()
 		if ici != null:
 			attendus.merge(ici, true)
+		if table == "systemes":
+			var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json")
+			for nom in reserves:
+				if attendus.has(nom) and (carte if carte != "" else "jeu") not in reserves[nom]:
+					attendus[nom] = false
 		for nom in attendus:
 			if nom.begins_with("_"):
 				continue
@@ -155,9 +160,66 @@ func _lancer() -> void:
 	_verifier(repetes.is_empty(), "essai.tscn ne répète aucun nœud de main.tscn %s" % [repetes])
 
 	_controler_inclusion()
+	_controler_les_reserves()
 
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# Des données d'essai : « reserve » est réservé à la carte d'essai, « ordinaire » non,
+# et la carte d'essai allume les deux. Une carte « fille » reprend ses réglages.
+func _controler_les_reserves() -> void:
+	print("\n-- Systèmes réservés à certaines cartes --")
+	for nom in _json(DONNEES + "systemes_reserves.json"):
+		if not nom.begins_with("_"):
+			var citees: Array = _json(DONNEES + "systemes_reserves.json")[nom]
+			_verifier(citees.all(func(c) -> bool: return Cartes.CARTES.has(c)), "« %s » : cartes connues %s" % [nom, citees])
+	var copie := "user://test_reserves/"
+	DirAccess.make_dir_recursive_absolute(copie)
+	for fichier in DirAccess.get_files_at(DONNEES):
+		DirAccess.copy_absolute(DONNEES + fichier, copie + fichier)
+	var allumes := {"reserve": true, "ordinaire": true}
+	_ecrire_json(copie + "systemes.json", _json(DONNEES + "systemes.json").merged({"reserve": false, "ordinaire": false}))
+	_ecrire_json(copie + "systemes_reserves.json", {"reserve": ["essai"]})
+	_ecrire_json(copie + "essai/systemes.json", allumes)
+	# Que l'héritage se fasse par copie (ce dossier) ou par couches (« essai », puis « fille »).
+	_ecrire_json(copie + "essai+fille/systemes.json", allumes)
+	Catalogue.dossier = copie
+	Catalogue.choisir_reglages("essai")
+	Catalogue.recharger()
+	_verifier(Catalogue.systeme_actif("reserve") and Catalogue.lister_systemes().has("reserve"),
+		"sur la carte citée, il s'allume, et F1 le montre")
+	Catalogue.forcer_systeme("reserve", false)
+	_verifier(not Catalogue.systeme_actif("reserve"), "F1 peut l'y éteindre")
+	Catalogue.choisir_reglages("essai+fille")
+	_verifier(Catalogue.systeme_actif("ordinaire") and not Catalogue.systeme_actif("reserve"),
+		"une carte qui en hérite a le système ordinaire, pas le réservé")
+	Catalogue.forcer_systeme("reserve", true)
+	_verifier(not Catalogue.systeme_actif("reserve") and not Catalogue.lister_systemes().has("reserve"),
+		"même forcé, il reste éteint, et F1 ne le montre pas")
+	Catalogue.choisir_reglages("")
+	Catalogue.forcer_systeme("reserve", true)
+	_verifier(not Catalogue.systeme_actif("reserve"), "sur la carte de jeu non plus")
+	_ecrire_json(copie + "systemes_reserves.json", {"reserve": ["essai", "fille"]})
+	Catalogue.choisir_reglages("essai+fille")
+	_verifier(Catalogue.systeme_actif("reserve"), "la carte fille citée à son tour, il s'y allume")
+	_ecrire_json(copie + "systemes_reserves.json", {"faute_de_frappe": ["essai"]})
+	Catalogue.recharger()
+	_verifier(str(Catalogue.lister_erreurs()).contains("faute_de_frappe"), "un nom inconnu est signalé")
+	Catalogue.dossier = ""
+	Catalogue.choisir_reglages("essai")
+	Catalogue.recharger()
+	for sous in ["essai/", "essai+fille/", ""]:
+		for fichier in DirAccess.get_files_at(copie + sous):
+			DirAccess.remove_absolute(copie + sous + fichier)
+		DirAccess.remove_absolute(copie + sous)
+
+
+func _ecrire_json(chemin: String, contenu: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(chemin.get_base_dir())
+	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
+	fichier.store_string(JSON.stringify(contenu))
+	fichier.close()
 
 
 # Tout ce qui est sur la carte de jeu est sur la carte d'essai (pas l'inverse),

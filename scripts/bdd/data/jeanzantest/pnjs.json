@@ -4,6 +4,11 @@
 		"rejoint": null
 	},
 	{
+		"id": "pnj_marchand",
+		"nom": "Gaspard le marchand",
+		"icone_carte": ""
+	},
+	{
 		"id": "squelette_guerrier",
 		"degats": 40,
 		"niveaux_donnes": 0,

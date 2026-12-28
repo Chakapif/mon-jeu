@@ -47,6 +47,7 @@ static func pour(noeud: Node) -> Punitions:
 
 func _init() -> void:
 	add_to_group(GROUPE)
+	add_to_group(Etourdissement.SANS_TEXTE)  # des étoiles, aucun mot
 	voix = VoixEsprits.new()
 	voix.name = "Voix"
 	add_child(voix)

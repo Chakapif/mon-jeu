@@ -6,6 +6,7 @@ extends Node3D
 ## Un mur ou un arbre lui fait faire demi-tour. Le retour suit le héros, sans
 ## jamais buter : on ne perd pas son arme.
 
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const HAUTEUR := Vector3(0.0, 1.1, 0.0)
 const TOURS_PAR_S := 3.5
@@ -70,6 +71,6 @@ func _physics_process(delta: float) -> void:
 			continue
 		_deja[ennemi.get_instance_id()] = true
 		get_node("/root/Debug").annoncer_coup(sort)
-		ennemi.subir_degats(roundi(degats * Styles.facteur_contre(get_node("/root/Joueur"), ennemi)))
+		CoupDonne.porter(ennemi, roundi(degats * Styles.facteur_contre(get_node("/root/Joueur"), ennemi)))
 		if is_instance_valid(ennemi) and ennemi.has_method("repousser"):
 			ennemi.repousser(direction if not _revient else -direction, recul)

@@ -8,7 +8,10 @@ const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
 const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
+const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const Mineur := preload("res://scripts/mineur.gd")
 const Curseur := preload("res://scripts/curseur.gd")
+const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
@@ -18,6 +21,9 @@ const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
+const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
+const HorsCarte := preload("res://scripts/hors_carte.gd")
+const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
 const BarreAmeliorations := preload("res://scripts/barre_ameliorations.gd")
 const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
@@ -34,7 +40,11 @@ const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
+		# Ce héros-là date d'avant la partie, lue juste après : il n'a perdu aucun sort.
+		get_node("/root/Joueur").talents.perdus = []
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	if Catalogue.systeme_actif("boutique_a_onglets"):
+		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 	get_node("/root/Joueur").donner_le_depart()
 
 
@@ -68,6 +78,8 @@ func _ready() -> void:
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
 	if Catalogue.systeme_actif("boss_final"):
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
+	if Catalogue.systeme_actif("elephants_guerre"):
+		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()
@@ -77,9 +89,17 @@ func _ready() -> void:
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
 			butin.message("Reçu : %s (%s)" % [Butin.nom(cle), rarete["nom"]], Color(rarete["couleur"])))
-	var bucheron := Bucheron.new()
-	add_child(bucheron)
-	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+		$Dialogue.argent_recu.connect(func(montant: int) -> void:
+			butin.message("Reçu : %s" % Butin.texte_monnaie(montant)))
+	for metier: Node in [Bucheron.new(), Mineur.new()]:
+		add_child(metier)
+		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("chiffres_degats"):
+		add_child(ChiffresDegats.new())
+	if Catalogue.systeme_actif("construction"):
+		var construction: Node = load("res://scripts/construction.gd").new()
+		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
+		add_child(construction)
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
@@ -87,12 +107,21 @@ func _ready() -> void:
 		curseur.name = "Curseur"
 		curseur.configurer($Player/Ciblage, butin)
 		add_child(curseur)
+	if Catalogue.systeme_actif("degats_recus"):
+		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	if Catalogue.systeme_actif("vagues"):
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
 		add_child(vagues)
+	var hors_carte := HorsCarte.new()
+	hors_carte.name = "HorsCarte"
+	add_child(hors_carte)
+	if Catalogue.systeme_actif("degats_de_chute"):
+		var degats_de_chute := DegatsDeChute.new()
+		degats_de_chute.name = "DegatsDeChute"
+		add_child(degats_de_chute)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()
@@ -129,6 +158,7 @@ func _exit_tree() -> void:
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.
 func _raccorder_boutique() -> void:
 	$Dialogue.commerce_demande.connect(func(pnj: Node3D) -> void:
+		_noter_les_fermees($Boutique)
 		$Hud._fermer_tous_les_panneaux()
 		$Carte.fermer()
 		$Boutique.ouvrir(pnj))
@@ -150,6 +180,7 @@ func _une_seule_fenetre() -> void:
 
 
 func _fermer_les_autres(ouverte: Node) -> void:
+	_noter_les_fermees(ouverte)
 	for fenetre in [$Dialogue, $Boutique, $Carte]:
 		if fenetre != ouverte:
 			fenetre.fermer()
@@ -160,6 +191,19 @@ func _fermer_les_autres(ouverte: Node) -> void:
 			fenetre.fermer()
 		elif ouverte in [$Dialogue, $Boutique]:  # F1 et F2 : au même endroit de l'écran
 			fenetre.basculer()
+
+
+# Pour le fichier de partie, juste avant de les fermer.
+func _noter_les_fermees(ouverte: Node) -> void:
+	var noms: Array[String] = []
+	if ouverte != $Hud and $Hud.panneau_ouvert != null:
+		noms.append($Hud._nom_du_panneau($Hud.panneau_ouvert))
+	var autres := {$Dialogue: "conversation", $Boutique: "marchand", $Carte: "carte"}
+	for fenetre: Node in autres:
+		if fenetre != ouverte and fenetre.panneau.visible:
+			noms.append(autres[fenetre])
+	if not noms.is_empty():
+		get_node("/root/Debug").noter("fenetre", "fermée par une autre : " + ", ".join(noms))
 
 
 ## Minimap et grande carte.

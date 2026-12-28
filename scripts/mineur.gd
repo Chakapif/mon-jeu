@@ -1,0 +1,191 @@
+extends "res://scripts/bucheron.gd"
+## =============================================================================
+## mineur.gd — Miner les gros rochers : la pioche, la fente, la pierre, le retour
+## =============================================================================
+## Système « pierre » (data/systemes.json). Tout le métier (clic, refus, coups,
+## sac plein, chemins, retour) est celui de bucheron.gd ; ici, ce qui diffère.
+## Un rocher est un StaticBody3D nommé « Rocher… » (arbres.gd) : ceux de la carte
+## d'essai sont posés dans scenes/essais/rochers.tscn.
+## Réglages : scripts/bdd/data/pierre.json.
+
+const FENDU := preload("res://scripts/rocher_fendu.gdshader")
+## Les cailloux qui restent là où le rocher reviendra.
+const GRAVATS := [
+	preload("res://assets/kaykit/forest/Assets/gltf/Rock_3_A_Color1.gltf"),
+	preload("res://assets/kaykit/forest/Assets/gltf/Rock_3_C_Color1.gltf"),
+]
+## Les pointes sur le modèle : hauteur sur le manche et écart au manche, en mètres.
+const POINTES := Vector3(0.39, 0.5, 0.0)
+## La hauteur où elles frappent, au-dessus des pieds du héros.
+const HAUTEUR_DU_COUP := 0.6
+
+var _face := Vector3.ZERO  # la surface du rocher, devant le héros
+var _largeur := 0.0  # de son centre à cette face
+var _moities: Array[Node3D] = []
+
+
+func _init() -> void:
+	name = "Mineur"
+	systeme = "pierre"
+	outil = "pioche"
+	ressource = "pierre"
+	debut_du_nom = Arbres.ROCHER
+	nom_en_main = "Pioche"
+	recolte = "pierre(s)"
+	verbe = "miné"
+	origine = "rocher miné"
+	bruits = {"coup": "coup_de_pioche", "fin": "rocher_casse"}
+	refus = {
+		"outil": "Il faut une pioche pour miner un rocher",
+		"loin": "Mets-toi tout contre le rocher",
+		"sac": "Sac plein : pas de place pour la pierre",
+	}
+	couleurs = {
+		"eclats": Color(0.45, 0.48, 0.51),
+		"message": Color(0.75, 0.78, 0.82),
+		"fumee": [Color(0.55, 0.56, 0.58, 0.9), Color(0.7, 0.7, 0.72, 0.0)],
+	}
+	fichiers_animations = [
+		"res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Tools.glb"]
+	reglages = lire_reglages("pierre")
+
+
+# Un rocher n'est pas rond : on mesure sa face du côté du héros. INF en moins :
+# le héros n'est pas à côté (il est monté dessus).
+func _rayon(rocher: StaticBody3D) -> float:
+	if rocher != _arbre:
+		var face: Variant = _face_a(rocher, _joueur.global_position.y + HAUTEUR_DU_COUP)
+		if face == null:
+			return -INF
+		_face = face
+		var ecart := _face - rocher.global_position
+		_largeur = Vector2(ecart.x, ecart.z).length()
+	return _largeur
+
+
+# Où une ligne droite du héros vers le centre du rocher touche sa surface, à
+# cette hauteur du monde. null : elle ne le touche pas.
+func _face_a(rocher: StaticBody3D, hauteur: float) -> Variant:
+	var de := _joueur.global_position
+	var vers := rocher.global_position
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(de.x, hauteur, de.z),
+		Vector3(vers.x, hauteur, vers.z), rocher.collision_layer)
+	var exclus: Array[RID] = [_joueur.get_rid()]
+	for essai in 4:  # un autre joueur peut être devant
+		rayon.exclude = exclus
+		var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+		if touche.is_empty():
+			return null
+		if touche.collider == rocher:
+			return touche.position
+		exclus.append(touche.rid)
+	return null
+
+
+# Où les pointes entrent dans la pierre.
+func _entaille(_vers: Vector3) -> Vector3:
+	if _hache == null:
+		return _face
+	var pointes := _hache.global_transform * (_hache.get_child(0) as Node3D).transform \
+		* POINTES
+	var face: Variant = _face_a(_arbre, pointes.y)
+	return _face if face == null else face
+
+
+# La fente part du coup et s'élargit à chaque fois.
+func _ebranler(vers: Vector3) -> void:
+	if _coups == 1:  # si un seul coup suffit, _abattre() le fend
+		_fendre(vers)
+	var travers := vers.cross(Vector3.UP)
+	var ouverture := float(reglages["fente"]) * _coups / (_coups_prevus - 1) / 2.0
+	for i in 2:
+		var choc := _moities[i].create_tween()
+		var place := _arbre.global_position + travers * _cote(i) * _largeur
+		choc.tween_property(_moities[i], "global_position",
+			place + travers * _cote(i) * ouverture * 1.6, 0.05)
+		choc.tween_property(_moities[i], "global_position",
+			place + travers * _cote(i) * ouverture, 0.12)
+
+
+func _abattre(vers: Vector3) -> void:
+	if _coups == 1:
+		_fendre(vers)
+	super(vers)
+
+
+# Deux fois le même dessin, coupé de part et d'autre de la cassure. Chaque moitié
+# pivote sur son bord extérieur.
+func _fendre(vers: Vector3) -> void:
+	_moities = []
+	var travers := vers.cross(Vector3.UP)
+	var entier := _pivot.get_child(0) as MeshInstance3D
+	var place := entier.global_transform
+	var peinture := entier.mesh.surface_get_material(0) as BaseMaterial3D
+	for i in 2:
+		var moitie := Node3D.new()
+		_pivot.add_child(moitie)
+		moitie.global_position = _arbre.global_position + travers * _cote(i) * _largeur
+		var dessin := entier if i == 0 else entier.duplicate() as MeshInstance3D
+		if i == 0:
+			_pivot.remove_child(entier)
+		moitie.add_child(dessin)
+		dessin.global_transform = place
+		var matiere := ShaderMaterial.new()
+		matiere.shader = FENDU
+		matiere.set_shader_parameter("dessin", peinture.albedo_texture)
+		matiere.set_shader_parameter("travers", (place.basis.inverse() * travers).normalized())
+		matiere.set_shader_parameter("cote", _cote(i))
+		dessin.material_override = matiere
+		_moities.append(moitie)
+
+
+func _cote(i: int) -> float:
+	return 1.0 if i == 0 else -1.0
+
+
+# Les deux moitiés s'ouvrent, puis s'enfoncent dans la poussière.
+func _tomber(rocher: StaticBody3D, pivot: Node3D, vers: Vector3, taille: float, pierres: int) -> void:
+	var duree := float(reglages["duree_chute"])
+	var travers := vers.cross(Vector3.UP)
+	for i in 2:
+		var chute := _moities[i].create_tween().set_parallel()
+		var debut := _moities[i].quaternion
+		var angle := _cote(i) * deg_to_rad(float(reglages["ouverture_degres"]))
+		var moitie := _moities[i]
+		chute.tween_method(func(part: float) -> void:
+			moitie.quaternion = Quaternion(vers, angle * part) * debut, 0.0, 1.0, duree) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		chute.tween_property(moitie, "global_position",
+			moitie.global_position + travers * _cote(i) * _largeur * 0.3, duree)
+		chute.chain().tween_property(moitie, "global_position:y",
+			rocher.global_position.y - taille * 1.2, float(reglages["duree_au_sol"])) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_moities = []
+	var suite := pivot.create_tween()
+	suite.tween_interval(duree)
+	suite.tween_callback(func() -> void:
+		_fumee(rocher.global_position + Vector3.UP * taille * 0.3, travers, taille)
+		_au_sol(rocher, pierres))
+	suite.tween_interval(float(reglages["duree_au_sol"]))
+	suite.tween_callback(pivot.queue_free)
+
+
+# Ce qui reste au sol, sans rien bloquer, là où le rocher reviendra.
+func _souche(rocher: StaticBody3D) -> Node3D:
+	var gravats := Node3D.new()
+	gravats.name = "Gravats"
+	_joueur.get_parent().add_child(gravats)
+	gravats.global_position = rocher.global_position
+	var espace := rocher.get_world_3d().direct_space_state
+	for i in int(reglages["gravats"]):
+		var caillou := (GRAVATS[i % GRAVATS.size()] as PackedScene).instantiate() as Node3D
+		gravats.add_child(caillou)
+		# L'angle d'or les éparpille sans hasard ni paquet.
+		var pas := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * _largeur * (0.25 + 0.6 * i / float(reglages["gravats"]))
+		var haut := rocher.global_position + pas + Vector3.UP * 3.0
+		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut,
+			haut + Vector3.DOWN * 8.0, 1, [rocher.get_rid(), _joueur.get_rid()]))
+		caillou.global_position = sol.position if not sol.is_empty() else rocher.global_position + pas
+		caillou.rotation.y = i * 1.7
+		caillou.scale = Vector3.ONE * (0.55 + 0.15 * (i % 3))
+	return gravats

@@ -25,7 +25,7 @@ const CONNUS := {
 	"debug_agent.gd": "pilotage du jeu, pour les tests",
 	"etourdissement.gd": "appliquer() refuse sous la bulle",
 	"evenement_manche.gd": "met les acteurs et le héros en place",
-	"immortel.gd": "commande d'essai, ramène au départ après une chute hors de la carte",
+	"hors_carte.gd": "ramène au départ après une chute hors de la carte",
 	"mise_en_scene.gd": "met les acteurs et le héros en place",
 	"panneau_essais.gd": "voyage choisi par le joueur",
 	"panneau_f1.gd": "voyage choisi par le joueur",

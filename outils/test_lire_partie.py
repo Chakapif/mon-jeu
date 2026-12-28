@@ -27,6 +27,18 @@ temps,id,x,y,z,but_x,but_y,but_z,etat,veut_avancer
 2.50,squelette_hache#7,12.1,0.0,5.2,,,,attaque,0
 3.00,squel"""
 
+COMBAT = """\
+{"t":1.0,"quoi":"carte","nom":"essai","combat_fini_apres_s":5.0}
+{"t":10.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"boule_de_feu","brut":60,"pris":60,"vie":40,"max":100}
+{"t":10.0,"quoi":"coup","de":"joueur","a":"mannequin#2","avec":"boule_de_feu","brut":60,"pris":0,"evite":"mannequin","vie":1,"max":1}
+{"t":12.0,"quoi":"coup","de":"squelette_hache#7","a":"joueur","avec":"coup","brut":120,"pris":85,"vie":215,"max":300}
+{"t":13.0,"quoi":"coup","de":"squelette_hache#7","a":"joueur","avec":"coup","brut":120,"pris":0,"vie":215,"max":300,"evite":"bouclier"}
+{"t":14.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"foudre","brut":90,"pris":40,"vie":0,"max":100,"mortel":true}
+{"t":30.0,"quoi":"vie","a":"joueur","par":"potion_soin","change":50,"vie":265,"max":300}
+{"t":40.0,"quoi":"coup","de":"dragon_boss#9","a":"joueur","avec":"charge","brut":265,"pris":265,"vie":0,"max":300,"mortel":true}
+{"t":42.0,"quoi":"vie","a":"joueur","par":"retour après la mort","change":300,"vie":300,"max":300}
+{"t":43.0,"quoi":"cou"""
+
 
 class Lecture(unittest.TestCase):
     def setUp(self):
@@ -69,6 +81,95 @@ class Lecture(unittest.TestCase):
         for ou in ([self.dossier.name], [dernier], [self.partie, dernier]):
             self.assertIn("4 blocages, 16 s perdues, dans 1 partie(s)", self.lancer("blocages", *ou))
         self.assertIn("2 positions relevées", self.lancer("trajet", "7", dernier))
+
+    def test_combat(self):
+        journal = self.partie.with_name("combat_20260101_120000.jsonl")
+        self.assertIn("Aucun coup noté", self.lancer("combat", self.partie))
+        journal.write_text(COMBAT, encoding="utf-8")
+        texte = self.lancer("combat", self.dossier.name)
+        # De 10 à 14 s, puis à 40 s, plus 5 s à chaque fois.
+        self.assertIn("2 combats, 0:14.0 en tout. Carte : essai", texte)
+        self.assertRegex(texte, r"Donnés par le joueur : 160 dégâts, 11 par seconde")
+        self.assertRegex(texte, r"boule_de_feu +2 +120 ")
+        self.assertRegex(texte, r"squelette_hache, coup +2 +85 +6\.1 +85 bouclier\n")
+        self.assertIn("Vie la plus basse, sans mourir : 215/300 à 0:12.0", texte)
+        self.assertIn("à 0:40.0, par dragon_boss#9, charge : 265 dégâts", texte)
+        self.assertIn("Ennemis tués : squelette_hache\n", texte)
+        self.assertRegex(texte, r"potion_soin +\+50 +\(1 fois\)")
+        self.assertIn("Compte de la vie : juste", texte)
+        self.assertIn("0:12.0 [DEGATS] squelette_hache#7 -> joueur : coup 120, pris 85, vie 215/300",
+                      self.lancer("combat", "--lignes", self.partie))
+        # Rester dans le feu : 60 coups en une ligne comptent pour 60.
+        journal.write_text(COMBAT + '''
+{"t":50.0,"quoi":"coup","de":"dragon#9","a":"joueur","avec":"pique","brut":299,"pris":299,"vie":1,"max":300}
+{"t":51.0,"quoi":"coup","de":"dragon#9","a":"joueur","avec":"pique","brut":60,"pris":0,"evite":"immortel","vie":1,"max":300,"depuis":50.0,"coups":60}
+''', encoding="utf-8")
+        texte = self.lancer("combat", self.partie)
+        self.assertRegex(texte, r"dragon, pique +61 +299 .* +299 immortel ×60\n")
+        self.assertIn("Compte de la vie : juste", texte)
+        self.assertIn("0:51.0 [DEGATS] dragon#9 -> joueur : pique 60, pris 0 (immortel), vie 1/300, en 60 coups",
+                      self.lancer("combat", "--lignes", self.partie))
+        # Une ligne perdue se voit.
+        journal.write_text("".join(l for l in COMBAT.splitlines(True) if "potion" not in l), encoding="utf-8")
+        self.assertIn("1 trou(s), le premier à 0:40.0 pour joueur", self.lancer("combat", self.partie))
+
+    def test_sorts(self):
+        # Combat de 10 à 25 s. La foudre : prête dès 1 s, lancée à 10 et à 20, prête à 16.
+        self.partie.with_name("combat_20260101_120000.jsonl").write_text("""\
+{"t":0.5,"quoi":"carte","nom":"essai","combat_fini_apres_s":5.0}
+{"t":1.0,"quoi":"barre","cases":["foudre","dash","coup_puissant"]}
+{"t":10.0,"quoi":"sort","sort":"foudre","case":"foudre","etat":"utilisé","cible":"squelette_hache#7","mana_avant":100,"mana":80,"recharge_s":6.0}
+{"t":10.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"foudre","brut":30,"pris":30,"vie":70,"max":100}
+{"t":12.0,"quoi":"sort","sort":"tir_puissant","case":"coup_puissant","etat":"utilisé","cible":null,"mana_avant":80,"mana":80,"recharge_s":3.0}
+{"t":13.0,"quoi":"refus","sort":"foudre","pourquoi":"recharge","appuis":12,"depuis":11.0,"reste_s":5.0,"pendant_s":2.0}
+{"t":14.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"tir_puissant","brut":60,"pris":60,"vie":10,"max":100}
+{"t":15.0,"quoi":"coup","de":"dragon_boss#9","a":"joueur","avec":"griffe","brut":5,"pris":5,"vie":95,"max":100}
+{"t":15.0,"quoi":"effet","a":"joueur","nom":"étourdi","etat":"début"}
+{"t":15.0,"quoi":"sort","sort":"tir_puissant","case":"coup_puissant","etat":"prêt","apres_s":3.0}
+{"t":16.0,"quoi":"sort","sort":"foudre","case":"foudre","etat":"prêt","apres_s":6.0}
+{"t":18.0,"quoi":"effet","a":"joueur","nom":"étourdi","etat":"fin","duree_s":3.0}
+{"t":18.5,"quoi":"incantation","sort":"foudre","etat":"début","duree_s":2.0,"cible":"squelette_hache#7"}
+{"t":19.0,"quoi":"incantation","sort":"foudre","etat":"interrompue","pourquoi":"mouvement","apres_s":0.5}
+{"t":20.0,"quoi":"sort","sort":"foudre","case":"foudre","etat":"utilisé","cible":"squelette_hache#7","mana_avant":80,"mana":60,"recharge_s":6.0}
+{"t":20.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"foudre","brut":30,"pris":10,"vie":0,"max":100,"mortel":true}
+{"t":21.0,"quoi":"attaque","de":"dragon_boss#9","avec":"souffle","etat":"lancée"}
+{"t":24.0,"quoi":"attaque","de":"dragon_boss#9","avec":"souffle","etat":"évitée"}
+{"t":25.0,"quoi":"barre","cases":["foudre","dash","coup_puissant"]}
+""", encoding="utf-8")
+        texte = self.lancer("combat", self.partie)
+        self.assertIn("Sorts du joueur, sur 0:15.0 de combat", texte)
+        # 4 s prête et inutile sur 15 ; 0 s d'attente au début du combat, puis 4 s.
+        self.assertRegex(texte, r"foudre +2 +40 +2\.7 +27% +2\.0 s")
+        # Prêt de 10 à 12 s, puis de 15 à 25 s : 12 s sur 15.
+        self.assertRegex(texte, r"tir_puissant +1 +60 +4\.0 +80% +2\.0 s")
+        self.assertRegex(texte, r"dash +0 +0 +0\.0 +100% +-")
+        self.assertIn("Appuis refusés : foudre, recharge ×12", texte)
+        self.assertIn("Incantations : 1 commencées, 1 coupées (foudre, mouvement)", texte)
+        self.assertRegex(texte, r"joueur, étourdi +1 fois, 3\.0 s en tout, actif 20% du combat")
+        self.assertRegex(texte, r"dragon_boss, souffle +1 lancées, 0 touchées, 1 évitées")
+
+    def test_essais(self):
+        self.partie.write_text("""\
+[PARTIE] [00:01.000] [INFO] [carte] ouverte : jeu
+[PARTIE] [00:02.000] [INFO] [butin] bu : potion_vie (Potion) ×1
+[PARTIE] [00:03.000] [INFO] [carte] ouverte : essai
+[PARTIE] [00:10.000] [INFO] [sorts] rangé : foudre, case 6 -> case 2, échangé avec blocage
+[PARTIE] [01:10.000] [INFO] [sorts] rangé : foudre, case 2 -> case 6, échangé avec blocage
+[PARTIE] [01:11.000] [INFO] [essai] coché : ranger_la_barre, par le journal, fiche deplacer_sorts, à 12:01:11
+[PARTIE] [01:12.000] [INFO] [essai] coché : cascades, au clic, fiche cascades, à 12:01:12
+[PARTIE] [01:13.000] [INFO] [essai] coché : curseur, au clic, fiche curseur, à 12:01:13
+[PARTIE] [01:14.000] [INFO] [essai] décoché : curseur, au clic, fiche curseur, à 12:01:14
+[PARTIE] [01:15.000] [INFO] [essai] coché : [sorts] rangé, au clic, à 12:01:15
+""", encoding="utf-8")
+        self.partie.with_name("combat_20260101_120000.jsonl").write_text(COMBAT, encoding="utf-8")
+        texte = self.lancer("essais", self.partie)
+        self.assertRegex(texte, r"deplacer_sorts +2 fois, la dernière à 12:01:10 : \[sorts\] rangé : foudre, case 2 ")
+        self.assertRegex(texte, r"bouclier +1 fois, la dernière à 12:00:13 ")
+        faits, reste = texte.split("Pas de trace :")
+        self.assertRegex(faits, r"Cochés dans la liste, sans trace :\n  cascades +au clic à 12:01:12\n\n$")
+        self.assertNotIn("potions", faits)  # bue sur l'autre carte
+        self.assertRegex(reste, r"potions +Perdre de la vie")
+        self.assertRegex(reste, r"sans évènement à chercher .*cascades")
 
     def test_image(self):
         sortie = pathlib.Path(self.dossier.name) / "plan.svg"

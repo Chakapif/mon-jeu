@@ -35,6 +35,22 @@
 		"description": "Chevalier : la moitié des dégâts arrêtés."
 	},
 	{
+		"_": "Les tenues de style : celles de la carte d'essai portent le même nom, avec une armure et l'arbre de talents.",
+		"id": "cape_elfe",
+		"valeur": 2400,
+		"armure": 0,
+		"description": "Elfe : +15 % de vitesse, double saut. Avec un arc ou une arbalète, une flèche sur cinq est dorée et fait le double de dégâts.",
+		"systeme": "styles"
+	},
+	{
+		"id": "robe_magicien",
+		"valeur": 2400,
+		"armure": 0,
+		"description": "Magicien : une boule de feu instantanée toutes les 10 s, sorts 15 % plus rapides, +15 % de mana.",
+		"icone": "res://assets/icones/objets/parchemin.svg",
+		"systeme": "styles"
+	},
+	{
 		"id": "potion_vie",
 		"rend_pv": 400,
 		"rend_pv_part": 0,

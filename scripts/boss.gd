@@ -289,7 +289,7 @@ func _ou_aller() -> Vector3:
 	var joueur := _joueur.global_position
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
 	var sol := _terrain_sous(joueur)
-	# "porte" compte depuis le niveau de l'eau : sous une île, la berge est plus haute.
+	# Sur les premières marches de l'escalier, il reste à sa portée.
 	_perche = iles != null and joueur.y - sol > HAUTEUR_PIEDS and iles.porte(joueur)
 	if not _perche:
 		_poste_de_tir = null
@@ -662,6 +662,7 @@ func relever(part_de_vie: float, vitesse_relative := 1.0) -> bool:
 	_en_sursis = false
 	_annuler_attaque()
 	vitesse = float(donnees["vitesse"]) * vitesse_relative
+	get_node("/root/Debug").annoncer_soin(personnage, "relevé")
 	personnage.definir_pv(clampi(roundi(pv_max * part_de_vie), 1, pv_max))
 	etat = Etat.ATTAQUE
 	_combos = 0
@@ -745,7 +746,8 @@ func _combattre(delta: float, distance: float) -> void:
 				_noter_attaque("souffle", false)
 				_pause()
 			elif dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
-				if _tuer_le_joueur("souffle"):
+				# Protégé (bouclier, /immortel), il peut y rester : pas une ligne par image.
+				if _tuer_le_joueur("souffle") and (not _joueur_vivant() or get_node("/root/Debug").une_par_seconde("souffle")):
 					_noter_attaque("souffle", true)
 		Phase.BALANCE:
 			if temps > float(reglages["charge"]["verrou_avant"]):
@@ -792,6 +794,7 @@ func _frapper_le_sol() -> void:
 	var touche := dans_le_coup_de_pied(_joueur.global_position)
 	_noter_attaque("coup de pied", touche)
 	if touche:
+		get_node("/root/Debug").noter_touche(self, "pied")
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
 		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
 	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.
@@ -983,6 +986,7 @@ func _tuer_le_joueur(attaque := "attaque") -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return false
+	get_node("/root/Debug").annoncer_attaque(self, Phase.keys()[phase].to_lower())
 	combat.tuer(false, "%s de %s" % [attaque, personnage.obtenir_nom()])  # la mort appelle oublier_joueur()
 	return true
 

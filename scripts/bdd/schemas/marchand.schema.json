@@ -11,9 +11,11 @@
   "prix_par_niveau": {"type": "number"},
   "multiplicateur_rachat": {"type": "number"},
   "rachats_max": {"type": "integer"},
+  "tout_vendre_garde": {"type": "array", "items": {"type": "string"}},
   "legendaires": {"type": "array", "items": {"type": "string"}},
   "niveau_des_tenues": {"type": "integer"},
   "toujours": {"type": "object"},
+  "rayons": {"type": "object"},
   "stock": {
    "type": "array",
    "items": {

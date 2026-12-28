@@ -51,7 +51,7 @@ const ALLURE_COURSE := 5.0
 const CADENCE_MAX := 2.0
 
 ## Vitesse horizontale (m/s) : "vitesse_joueur" de data/reglages.json, qui peut
-## différer d'une carte à l'autre.
+## différer d'une carte à l'autre, et ce qu'y ajoutent les talents.
 var vitesse := 0.0
 
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
@@ -87,6 +87,7 @@ var _cadence := 1.0                 # et sa vitesse
 
 func _ready() -> void:
 	_actualiser_vitesse()
+	get_node("/root/Joueur").talents.change.connect(_actualiser_vitesse)
 	get_node("/root/Joueur").style_change.connect(_actualiser_vitesse)
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
@@ -95,12 +96,14 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	HerosVisible.habiller(knight)
 
 # Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
 func _actualiser_vitesse() -> void:
 	if not is_inside_tree():  # la carte vient d'être quittée
 		return
-	vitesse = Styles.valeur(get_node("/root/Joueur"), "vitesse", Catalogue.reglage("vitesse_joueur"))
+	var joueur := get_node("/root/Joueur")
+	vitesse = Styles.valeur(joueur, "vitesse", joueur.talents.valeur("vitesse", Catalogue.reglage("vitesse_joueur")))
 
 func _sauter() -> void:
 	velocity.y = force_saut * sqrt(Styles.valeur(get_node("/root/Joueur"), "hauteur_saut", 1.0))

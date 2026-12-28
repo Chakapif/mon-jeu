@@ -32,6 +32,13 @@ var _cases: Array[Dictionary] = []
 ## Réglage qui donne le nombre de cases d'un coffre ; "" pour le sac du joueur.
 var _reglage_cases := ""
 
+## Bien au-delà de ce qu'un sac peut contenir. Plus que ça dans une sauvegarde : elle est
+## abîmée, sauvegarde.gd ramène la quantité à cette borne et garde le fichier d'origine.
+const QUANTITE_MAX := 1000000
+## Un milliard de dagues feraient un milliard de cases, et plus de mémoire. À partir
+## d'ici, tout ce qui reste d'un objet va dans une seule case : rien ne se perd.
+const CASES_MAX := 1000
+
 ## Un objet de ce type (objets.json) reste dans le sac du joueur.
 const TYPE_QUETE := "quete"
 
@@ -40,6 +47,11 @@ signal change
 
 ## La bourse, en cuivre (voir Butin.monnaie) : elle ne prend pas de case.
 var pieces: int = 0
+
+## Les objets que le joueur ne veut pas vendre : des clés (butin.gd). Un objet n'a
+## pas de numéro à lui, donc deux objets de même clé sont protégés ensemble, même
+## portés ou au coffre. À lire par est_protege() ; écrit avec la partie (joueur.gd).
+var proteges: Array = []
 
 
 ## Sans argument, le sac du joueur. [param reglage_cases] : le nom du réglage
@@ -142,6 +154,36 @@ func retirer(id_objet: String, quantite: int = 1) -> bool:
 		_objets.erase(id_objet)
 	change.emit()
 	return true
+
+
+## Retire d'un coup plusieurs piles (la forme de cases()), avec un seul signal.
+## Refuse (et ne change rien) s'il en manque.
+func retirer_piles(piles: Array) -> bool:
+	var reste := _objets.duplicate()
+	for pile: Dictionary in piles:
+		reste[pile["cle"]] = int(reste.get(pile["cle"], 0)) - int(pile["quantite"])
+		if reste[pile["cle"]] < 0:
+			return false
+	for cle in reste.keys():
+		if reste[cle] == 0:
+			reste.erase(cle)
+	_objets = reste
+	change.emit()
+	return true
+
+
+## Toujours faux sur une carte sans le système "tout_vendre" : rien n'y enlèverait
+## la protection.
+func est_protege(cle_objet: String) -> bool:
+	return cle_objet in proteges and Catalogue.systeme_actif("tout_vendre")
+
+
+## Protège [param cle_objet] de la vente, ou ne le protège plus.
+func proteger(cle_objet: String, oui := true) -> void:
+	proteges.erase(cle_objet)
+	if oui:
+		proteges.append(cle_objet)
+	change.emit()
 
 
 ## Nombre d'exemplaires de [param id_objet] actuellement en stock (0 si absent).
@@ -341,8 +383,8 @@ func _oter(cle: String, quantite: int) -> void:
 		quantite -= nombre
 
 
-# Sur les piles déjà commencées, puis dans les cases libres, puis au-delà du sac :
-# rien ne se perd.
+# Sur les piles déjà commencées, puis dans les cases libres, puis au-delà du sac,
+# jusqu'à CASES_MAX : rien ne se perd.
 func _verser(cle: String, quantite: int) -> void:
 	for vide in [false, true]:
 		for rang in nombre_de_cases() if quantite > 0 else 0:
@@ -350,10 +392,15 @@ func _verser(cle: String, quantite: int) -> void:
 			if nombre > 0 and _case(rang).is_empty() == vide:
 				_mettre(rang, _pile(cle, int(_case(rang).get("quantite", 0)) + nombre))
 				quantite -= nombre
-	while quantite > 0:
+	while quantite > 0 and _cases.size() < CASES_MAX:
 		var nombre := mini(quantite, _pile_max(cle))
 		_mettre(maxi(_cases.size(), nombre_de_cases()), _pile(cle, nombre))
 		quantite -= nombre
+	if quantite > 0:
+		var rang := _cases.rfind_custom(func(pile: Dictionary) -> bool: return pile.get("cle") == cle)
+		if rang < 0:
+			rang = _cases.size()
+		_mettre(rang, _pile(cle, int(_case(rang).get("quantite", 0)) + quantite))
 
 
 # Ce qui dépasse du sac prend une case libérée.
@@ -388,8 +435,9 @@ static func _grouper(contenu: Dictionary) -> Array[Dictionary]:
 	for cle in contenu:
 		var reste: int = contenu[cle]
 		while reste > 0:
-			piles.append(_pile(cle, mini(reste, _pile_max(cle))))
-			reste -= _pile_max(cle)
+			var nombre := mini(reste, _pile_max(cle)) if piles.size() < CASES_MAX else reste
+			piles.append(_pile(cle, nombre))
+			reste -= nombre
 	return piles
 
 

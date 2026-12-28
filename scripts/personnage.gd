@@ -68,21 +68,24 @@ var _mana_de_classe := 0  # mana de la classe au niveau 1
 # Ce que la tenue, les cartes et le bisou ajoutent aux maximums. Jamais enregistré :
 # joueur.gd le redonne, il ne peut donc pas être compté deux fois.
 var _pv_en_plus := 0
-var _part_pv := 1.0
-var _part_mana := 1.0
+var _part_pv_style := 1.0
+var _part_mana_style := 1.0
 # Ce que vaut un point d'expérience gagné, et la fraction de point pas encore donnée.
 var _part_experience := 1.0
 var _reste_experience := 0.0
 # (points de vie, mana) à rendre dès que les maximums seront complets.
 var _a_rendre := RIEN_A_RENDRE
 
-## Vrai le temps qu'un objet mis ou enlevé change les maximums : la vie et la mana
-## qui baissent alors ne sont ni un coup reçu ni un sort payé.
+## Vrai le temps qu'un objet mis ou enlevé, ou un talent, change les maximums : la
+## vie et la mana qui baissent alors ne sont ni un coup reçu ni un sort payé.
 var change_d_equipement := false
 # Ce que l'équipement ajoute aux maximums ; ni dans _points_de_vie_max ni dans la
 # sauvegarde, où il ferait doublon.
 var _pv_d_equipement := 0
 var _mana_d_equipement := 0
+# Par combien les talents multiplient le tout (1 : rien) ; à part, comme l'équipement.
+var _part_pv := 1.0
+var _part_mana := 1.0
 
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
@@ -282,9 +285,9 @@ func _monter_de_niveau() -> void:
 	var gain_pv := _gain(_niveau, "pv")
 	var gain_mana := _gain(_niveau, "mana")
 	if gain_pv != 0:
-		definir_pv_max(_points_de_vie_max + roundi(gain_pv * _part_pv))
+		definir_pv_max(_points_de_vie_max + roundi(gain_pv * _part_pv_style))
 	if gain_mana != 0:
-		definir_mana_max(_mana_max + roundi(gain_mana * _part_mana))
+		definir_mana_max(_mana_max + roundi(gain_mana * _part_mana_style))
 	niveau_change.emit(_niveau)
 	niveau_monte.emit(_niveau)
 
@@ -305,13 +308,27 @@ func obtenir_pv() -> int:
 
 
 func obtenir_pv_max() -> int:
-	return _points_de_vie_max + _pv_d_equipement
+	return roundi((_points_de_vie_max + _pv_d_equipement) * _part_pv)
 
 
-## Sert aux coups qui prennent une part de la vie : sinon un bijou de vie les
-## ferait grossir d'autant et ne protégerait de rien.
+## Sans l'équipement ni les talents. Sert aux coups qui prennent une part de la
+## vie : sinon un bijou de vie les ferait grossir d'autant et ne protégerait de rien.
 func pv_max_sans_equipement() -> int:
 	return _points_de_vie_max
+
+
+## Talents (talents.gd) : multiplient la vie et la mana maximales. Les valeurs
+## courantes ne montent pas, elles sont seulement ramenées au nouveau maximum.
+func definir_parts_max(pv: float, mana: float) -> void:
+	if pv == _part_pv and mana == _part_mana:
+		return
+	_part_pv = pv
+	_part_mana = mana
+	change_d_equipement = true
+	if est_vivant():  # un mort n'annonce pas sa mort une seconde fois
+		definir_pv(_points_de_vie)
+	definir_mana(_mana)
+	change_d_equipement = false
 
 
 func est_vivant() -> bool:
@@ -354,7 +371,7 @@ func modifier_pv(delta: int) -> void:
 	definir_pv(_points_de_vie + delta)
 
 
-## Change le maximum de PV, sans compter l'équipement. Reclampe aussitôt les PV
+## Change le maximum de PV, sans compter l'équipement ni les talents. Reclampe aussitôt les PV
 ## courants si le nouveau maximum est plus bas qu'avant.
 func definir_pv_max(valeur: int) -> void:
 	_points_de_vie_max = maxi(valeur, 1)
@@ -376,7 +393,7 @@ func obtenir_mana() -> int:
 
 
 func obtenir_mana_max() -> int:
-	return _mana_max + _mana_d_equipement
+	return roundi((_mana_max + _mana_d_equipement) * _part_mana)
 
 
 func definir_mana(valeur: int) -> void:
@@ -490,6 +507,12 @@ func armure_portee() -> int:
 	return _total_porte("armure")
 
 
+## Part des dégâts de chute (0 à 1) retirée par ce qui est porté : « chute_moins_pct »
+## des objets.
+func reduction_chute() -> float:
+	return minf(_total_porte("chute_moins_pct") / 100.0, 1.0)
+
+
 func _total_porte(champ: String) -> int:
 	var total := 0
 	for cle in equipement.objets_actifs():
@@ -549,8 +572,8 @@ func _gains_de_classe() -> bool:
 ## sinon ôter et remettre une tenue rendrait de la vie ou de la mana.
 func definir_maximums_en_plus(pv: int, part_pv: float, part_mana: float, garder_la_part := false) -> void:
 	_pv_en_plus = pv
-	_part_pv = part_pv
-	_part_mana = part_mana
+	_part_pv_style = part_pv
+	_part_mana_style = part_mana
 	var classe := _maximums()
 	var avant := Vector2i(obtenir_pv_max(), obtenir_mana_max())
 	var voulus := classe + Vector2i(_pv_d_equipement, _mana_d_equipement)
@@ -583,7 +606,7 @@ func _maximums() -> Vector2i:
 	for niveau in range(2, _niveau + 1):
 		pv += _gain(niveau, "pv")
 		mana += _gain(niveau, "mana")
-	return Vector2i(roundi((pv + _pv_en_plus) * _part_pv), roundi(mana * _part_mana))
+	return Vector2i(roundi((pv + _pv_en_plus) * _part_pv_style), roundi(mana * _part_mana_style))
 
 
 # Les maximums se déduisent alors de la classe et du niveau : ils ne se relisent
@@ -621,8 +644,8 @@ func _suivre_mana_de_classe(donnees: Dictionary) -> void:
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	# Les bonus de la partie d'avant ne passent pas dans celle-ci.
 	_pv_en_plus = 0
-	_part_pv = 1.0
-	_part_mana = 1.0
+	_part_pv_style = 1.0
+	_part_mana_style = 1.0
 	_part_experience = 1.0
 	_reste_experience = 0.0
 	definir_nom(String(donnees.get("nom", _nom)))

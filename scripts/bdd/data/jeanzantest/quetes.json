@@ -9,6 +9,13 @@
 	},
 	{
 		"id": "quete_squelettes",
+		"description": "Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix.",
+		"objectif": {
+			"type": "tuer",
+			"cible": "squelette",
+			"quantite": 10,
+			"libelle": "Squelettes tués"
+		},
 		"recompense": {
 			"niveaux": 0,
 			"experience": 200,

@@ -16,6 +16,16 @@
 	"pique": false,
 	"longue_vue": false,
 	"textes_clic_droit": false,
+	"pierre": false,
+	"outils_qualite": false,
+	"construction": false,
+	"trois_marchands": false,
+	"boutique_a_onglets": false,
+	"boutons_cadres": false,
+	"chiffres_degats": false,
+	"degats_recus": false,
+	"degats_de_chute": false,
+	"hors_carte": false,
 	"styles": true,
 	"ameliorations": true
 }

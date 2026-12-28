@@ -6,6 +6,7 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
@@ -21,6 +22,8 @@ func _init(joueur: Node) -> void:
 	p.pv_change.connect(profil.unbind(2))
 	p.mana_change.connect(profil.unbind(2))
 	p.sorts.change.connect(_signaler_sorts)
+	joueur.talents.change.connect(_signaler_sorts)
+	joueur.talents.change.connect(_signaler_profil)
 	joueur.barre_change.connect(_signaler_barre)
 	joueur.inventaire.change.connect(_signaler_barre)
 
@@ -104,6 +107,7 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 		var objet := Catalogue.obtenir_objet(pile["cle"])
 		var case := _apparence(pile["cle"])
 		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
+			"protege": _joueur.inventaire.est_protege(pile["cle"]),
 			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
 		objets.append(case)
 	return objets
@@ -157,14 +161,14 @@ func obtenir_sorts() -> Array[Dictionary]:
 			emplacements.append({})
 		else:
 			var arme: String = _joueur.personnage.equipement.obtenir("arme")
-			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
+			var lancee: Dictionary = _joueur.capacite(id_sort)
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
 				"id": id_sort,
-				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
-				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
+				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"],
+				"temps_recharge": lancee["delai_recharge"], "temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
-				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
+				"detail": _detail_du_sort.bind(id_sort),
 			})
 	return emplacements
 
@@ -173,10 +177,15 @@ func obtenir_sorts() -> Array[Dictionary]:
 func deplacer_sort(case: int, id_sort: String) -> bool:
 	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
+## L'arbre de talents du joueur, pour son bouton et sa fenêtre.
+func obtenir_talents() -> RefCounted:
+	return _joueur.talents
+
+
 # Ce que fait le sort, lu au moment où l'info-bulle s'ouvre : dégâts et recharge
 # suivent le niveau, l'arme, la tenue et les cartes. Sans les styles, les dégâts seuls.
 func _detail_du_sort(id: String) -> String:
-	var capacite := Catalogue.obtenir_capacite(id)
+	var capacite: Dictionary = _joueur.capacite(id)
 	var lignes: Array = []
 	if Styles.actif():
 		lignes.append(Styles.explication(capacite, Styles.style_de(_joueur.personnage.equipement)))
@@ -229,6 +238,8 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if Outils.effet(str(objet.get("id", ""))) != "":
+		lignes.append(Outils.effet(objet["id"]))
 	return lignes
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.

@@ -4,6 +4,7 @@
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.8,
 	"attente_potion_s": 0,
+	"tout_au_maximum": [],
 	"categories": [
 		{
 			"categorie": "sienne",

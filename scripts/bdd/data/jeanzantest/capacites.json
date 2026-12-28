@@ -10,7 +10,20 @@
 		"id": "foudre",
 		"degats": 330,
 		"delai_recharge": 2.0,
-		"cout_mana": 25
+		"cout_mana": 25,
+		"etourdit_s": 0.0,
+		"interrompt": false
+	},
+	{
+		"id": "coup_puissant",
+		"delai_impact": 0.8,
+		"duree_action": 0.8,
+		"recul": 0.0,
+		"interrompt": false
+	},
+	{
+		"id": "dash",
+		"delai_recharge": 3.0
 	},
 	{
 		"_recharge": "elle part quand le bouclier se baisse : 4 + 36 = 40 s entre deux levées",
@@ -30,6 +43,8 @@
 		"degats": 120,
 		"delai_recharge": 2.5,
 		"cout_mana": 10,
+		"recul": 0.0,
+		"interrompt": false,
 		"icone": "res://assets/icones/capacites/lancer_poignards.svg"
 	}
 ]

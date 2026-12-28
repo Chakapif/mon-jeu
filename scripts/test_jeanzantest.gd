@@ -130,7 +130,10 @@ func _lancer() -> void:
 func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
 	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
-		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final"].filter(
+		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final",
+		"pierre", "outils_qualite", "construction", "trois_marchands", "boutique_a_onglets", "boutons_cadres",
+		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
+		"meteorites", "chemins_ennemis", "elephants_guerre"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
@@ -168,6 +171,16 @@ func _controler_ses_regles() -> void:
 		if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "arme":
 			armes[trouve["id"]] = true
 	_verifier(armes.size() == 2 and armes.has("epee") and armes.has("hache"), "sur le corps de Cethiel : épée ou hache %s" % [armes.keys()])
+	var quete := Catalogue.obtenir_quete("quete_squelettes")
+	_verifier(quete["objectif"]["quantite"] == 10 and "dix" in quete["description"], "Maëlle demande toujours dix squelettes")
+	_verifier(["foudre", "tir_puissant", "coup_puissant"].all(func(id: String) -> bool:
+		var fiche := Catalogue.obtenir_capacite(id)
+		return fiche.get("recul", 0.0) == 0.0 and fiche.get("etourdit_s", 0.0) == 0.0 and not fiche.get("interrompt", false)),
+		"foudre et tirs ne repoussent ni n'étourdissent")
+	_verifier(["cape_elfe", "robe_magicien"].all(func(id: String) -> bool:
+		var tenue := Catalogue.obtenir_objet(id)
+		return tenue["armure"] == 0 and tenue["valeur"] == 2400 and tenue["systeme"] == Styles.SYSTEME),
+		"la cape et la robe sont celles des styles, pas celles de l'arbre de talents")
 
 
 func _barre() -> Array:
@@ -1026,8 +1039,9 @@ func _controler_l_essai_au_survol() -> void:
 	var lues: Array = _barre().filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String: return _infobulle(current_scene, id))
 	var vaut := func(id: String) -> int: return _joueur.personnage.degats_de(_degats_de_l_essai(id), _joueur.personnage.bonus_de_degats())
 	var boule: int = vaut.call("boule_de_feu")
-	var attendues := ["Coup puissant\nDégâts : %d" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash", "Lancer de poignards\nDégâts : %d" % vaut.call("lancer_poignards"),
-		"Boule de feu\nDégâts : %d\nExplosion : %d" % [boule, boule], "Foudre\nDégâts : %d" % vaut.call("foudre")]
+	# Les sorts de départ de l'arbre de talents.
+	var attendues := ["Coup puissant\nDégâts : %d" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash",
+		"Boule de feu\nDégâts : %d\nExplosion : %d" % [boule, boule]]
 	_verifier(lues == attendues, "essai : les info-bulles des sorts n'ont pas changé %s" % [lues])
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
 	_verifier(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")) == ["Armure 30"] and fournisseur._effets(Catalogue.obtenir_objet("ecu")) == ["Armure 38"],
@@ -1131,7 +1145,8 @@ func _controler_l_interrupteur() -> void:
 		_verifier(_barre() == normale, "partie reprise : la barre normale aussi %s" % [_barre()])
 		_effacer_les_fichiers()
 		sauvegarde.chemin = chemin
-	# Une barre rangée par le joueur, elle, n'est pas touchée.
+	# Une barre rangée par le joueur, elle, n'est pas touchée (sur la carte d'essai, l'arbre de talents la complète).
+	await _changer_de_carte("jeu")
 	_joueur.personnage.sorts.retirer_de_la_barre(0)
 	var rangee := _barre()
 	_joueur.relire_donnees()

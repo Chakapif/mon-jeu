@@ -38,6 +38,7 @@ func _physics_process(delta: float) -> void:
 	# Hors des gestes libres, l'annonce du souffle reste bien visible.
 	if libre:
 		_montrer(boss)
+	get_node("/root/Debug").annoncer_attaque(boss, "griffe")
 	a_griffe.emit(AutoAttaque.frapper(joueur, -1.0, boss.force, "griffes de %s" % boss.personnage.obtenir_nom()))
 
 
