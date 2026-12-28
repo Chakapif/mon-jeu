@@ -366,6 +366,16 @@
 		"animations": {"repos": "CharacterArmature|Idle_Sword"}
 	},
 	{
+		"id": "pnj_chauffeur",
+		"nom": "Barnabé, chauffeur du train",
+		"attitude": "amical",
+		"chauffeur": true,
+		"icone_carte": "res://assets/icones/interface/train.svg",
+		"description": "Attend sur le quai, au sud du château. Il dit où va le train, et prévient avant de partir.",
+		"modele": "res://assets/quaternius/train/chauffeur.glb",
+		"animations": {"repos": "CharacterArmature|Idle_Neutral"}
+	},
+	{
 		"id": "dragon_boss",
 		"nom": "Cethiel",
 		"famille": "dragon",

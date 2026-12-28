@@ -598,6 +598,21 @@ n'est écrite dans le code : pour un autre château, seules les données changen
 Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
 `Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
 
+## La gare et le train (`gare.gd`, `voyage.gd`, `gare.json`, système `gare`)
+
+`gare.json` : `destinations` (la carte, son nom, ce que dit le chauffeur ; `{etat}` y
+devient l'état de la partie de l'autre carte), vitesses en m/s, durées en secondes.
+`essai/gare.json` ne remplace que la liste des destinations. Une seule destination :
+son avertissement s'affiche tout de suite ; plusieurs : d'abord la liste. Le chauffeur
+est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
+
+À bord, le nœud Player porte la méta `position_a_ecrire` : c'est elle que
+`sauvegarde.gd` écrit, pas la place dans le wagon. Au départ c'est le quai ; à
+l'arrivée, l'ancienne place, jusqu'à la descente.
+
+Dans le journal de partie : `[train]` départ vers, départ refusé, retour au quai, carte
+changée (avec la durée du tunnel), à quai.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
