@@ -110,6 +110,7 @@ func _les_tours() -> void:
 	var seul: Faux = faux.pop_back()
 	seul.free()
 	tours.avancer(10.0)
+	tours.avancer(0.1)  # les demandes de la dernière image sont oubliées
 	_verifier(not tours.demander(faux[0]), "demander ne suffit pas : le tour vient à l'image suivante")
 	tours.avancer(0.1)
 	_verifier(tours.demander(faux[0]), "un ennemi disparu ne bloque pas les autres")
@@ -161,13 +162,16 @@ func _compositions() -> void:
 func _coups(actif: bool) -> Array:
 	Catalogue.forcer_systeme(SYSTEME, actif)
 	_vagues.lancer(9)
-	await _images(60 * 6)  # tous sont arrivés
+	for i in 60 * 6:  # tous sont arrivés
+		_perso.invulnerable = true  # une mise en scène peut l'avoir coupé
+		await physics_frame
 	var coups: Array[float] = []
 	var temps := [0.0]
 	for ennemi: Node in _vagues.ennemis_vivants():
 		ennemi.coup_donne.connect(func() -> void: coups.append(temps[0]))
 	for i in 60 * 20:
 		temps[0] = i / 60.0
+		_perso.invulnerable = true
 		await physics_frame
 	var combien: int = _vagues.ennemis_vivants().size()
 	_vagues.arreter()
@@ -207,8 +211,9 @@ func _les_solides() -> void:
 		petit.pv_max, chevalier.pv_max, golem.pv_max])
 	for un: CharacterBody3D in [chevalier, golem]:
 		var haut := _hauteur(un)
-		_verifier(absf(haut - un.donnees["taille_m"]) < 0.1 and un.collision.shape.height == un.donnees["taille_m"],
-			"%s : %.1f m de haut, au sol" % [un.donnees["nom"], haut])
+		# Son arme et son casque bougent avec le geste : à 20 cm près.
+		_verifier(absf(haut - un.donnees["taille_m"]) < 0.2 and is_equal_approx(un.collision.shape.height, un.donnees["taille_m"]),
+			"%s : %.2f m de haut, au sol (voulu %.1f)" % [un.donnees["nom"], haut, un.donnees["taille_m"]])
 	# Une zone, puis un coup direct.
 	for un: CharacterBody3D in [petit, chevalier, golem]:
 		var lieu := _moi.global_position + Vector3(0.0, 0.0, 200.0)
