@@ -16,7 +16,7 @@
 	],
 	"etat": "jouable",
 	"issue": 10,
-	"passer_au_jeu": "Mettre \"potions_en_plus\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Ajouter les six lignes à \"stock\" dans scripts/bdd/data/marchand.json.",
+	"passer_au_jeu": "Mettre \"potions_en_plus\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Ajouter les six lignes à \"stock\" dans scripts/bdd/data/marchand.json.",
 	"noeud": "",
 	"systeme": "potions_en_plus"
 }
