@@ -101,7 +101,10 @@ func _exit_tree() -> void:
 	_tout_lacher()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_PAUSED:
+	# Figer le seul joueur envoie aussi NOTIFICATION_PAUSED : la longue-vue le fait
+	# pour viser, et garde alors la souris.
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT \
+			or what == NOTIFICATION_PAUSED and (get_tree().paused or not vue_libre):
 		_tout_lacher()
 
 func _process(delta: float) -> void:
