@@ -3,7 +3,7 @@ extends "res://scripts/boss_final/decor/portail_ancien.gd"
 ## portail_arche.gd — Le dessin d'une arche d'esprit, éteinte ou allumée (arche.gd)
 ## =============================================================================
 ## Éteinte : la pierre, le signe de l'esprit sur la clef, et ce qu'il a laissé dessus (plumes,
-## glaçons, braises, sable, éclats). Ni lumière, ni nappe, ni lueur.
+## glaçons, braises, sable, éclats), et une lueur froide pour rester visible à contre-jour.
 ## Il peut y en avoir dix à la fois : de loin, et pour l'ombre, un modèle bien plus léger.
 ## Réglages : « arches » dans decor.json.
 
@@ -58,7 +58,9 @@ func _dresser_le_cadre() -> void:
 	_pierre.set_shader_parameter("brule", propre["brule"])
 	_pierre.set_shader_parameter("part_mousse", propre["mousse"])
 	_pierre.set_shader_parameter("montage", 1.0)
+	_pierre.set_shader_parameter("veille", Color(str(_fiche["veille"])))
 	_depot = _faire("arche_depot", {"genre": RANGS.find(lieu), "bruit": load(DOSSIER + "bruit.png"),
+		"veille": Color(str(_fiche["veille"])),
 		"couleur": Color(str(propre["couleur"])), "bout": Color(str(propre["bout"]))})
 	var loin: float = _fiche["loin_m"]
 	_poser(_maillage("portail"), _pierre, Vector3.ZERO).visibility_range_end = loin
