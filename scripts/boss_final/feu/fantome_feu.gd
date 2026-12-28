@@ -13,6 +13,7 @@ var _reglages: Dictionary
 var _oiseau: Phenix
 var _anneau: MeshInstance3D
 var _depart := Vector3.ZERO
+var _envol: Tween  # après le coup, il repart vers le ciel
 
 
 func _ready() -> void:
@@ -77,11 +78,20 @@ func _frapper(joueur: Node3D) -> void:
 		Attaques.projeter(joueur, float(_reglages["fantome"]["projette"]))
 	# Il repart vers le ciel.
 	_oiseau.pose = Phenix.Pose.PLANE
-	var part := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	part.tween_property(_oiseau, "global_position", _depart + Vector3.UP * 20.0, 0.6)
+	_envol = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_envol.tween_property(_oiseau, "global_position", _depart + Vector3.UP * 20.0, 0.6)
 	await get_tree().create_timer(0.6, false, true).timeout
 
 
 func _effacer() -> void:
 	_oiseau.visible = false
 	_anneau.visible = false
+
+
+# La moitié du vrai, ailes ouvertes.
+func _silhouette() -> Node3D:
+	if _envol != null:
+		_envol.kill()
+	_oiseau.pose = Phenix.Pose.PLANE
+	_oiseau.scale = Vector3.ONE * 0.5
+	return _oiseau

@@ -60,6 +60,13 @@ func _effacer() -> void:
 	_ombre = null
 
 
+# La moitié du vrai : à cinq autour du Sorcier, ses ailes cacheraient les autres.
+func _silhouette() -> Node3D:
+	_corps.poser("vol", 0.2)
+	_corps.scale = Vector3.ONE * 0.5
+	return _corps
+
+
 func _physics_process(delta: float) -> void:
 	if en_attaque():
 		_voler(delta)
