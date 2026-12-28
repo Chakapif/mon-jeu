@@ -6,6 +6,7 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ## Code de sortie 1 si un test échoue.
 
 const Dome := preload("res://scripts/dome_magique.gd")
+const Suivi := preload("res://outils/suivi_chemins.gd")
 const COTES := ["Nord", "Est", "Sud", "Ouest"]
 const SOL_TOUR := 1.2
 const SOMMET := 33.6
@@ -49,6 +50,7 @@ func _lancer() -> void:
 	_tester_abri()
 	_tester_reprise([["salle", _au(200, 4.0, SOL_TOUR + 0.02)], ["escalier", _sur_marche(700, 4.1)], ["sommet", _au(30, 4.1, SOMMET + 0.02)]])
 	await _tester_chemins_vers([_au(200, 4.0, SOL_TOUR), _au(30, 4.1, SOMMET)])
+	await _tester_perron()
 	await _tester_ennemi_dehors([["dans la salle", _au(200, 4.0, SOL_TOUR + 0.1)], ["dans l'escalier", _sur_marche(700, 4.1)], ["au sommet", _au(30, 4.1, SOMMET + 0.1)]],
 		Vector3(0, 1.5, 17), Vector3(0, 1.5, 28))
 	await _tester_places(9, 0.65, [38.0, 29.5, 24.0, 15.5, 7.0, 3.0])
@@ -226,6 +228,45 @@ func _tester_abri() -> void:
 	var dans := [_au(200, 4.0, 1.3), _sur_marche(700, 5.0), _au(30, 4.0, 33.7), _monde(0, 1.3, 7.5)]
 	var hors := [_monde(0, 1.3, 9.0), _au(90, 9.0, 1.0), _au(0, 12.0, 20.0)]
 	_verifier(dans.all(ouvert.porte) and not hors.any(ouvert.porte), "à l'abri dedans et en haut, pas devant la porte")
+
+
+## Un squelette rejoint le joueur, sans se coincer : qu'il passe devant la tour au ras
+## du mur, d'un côté du perron à l'autre, ou qu'il attende sur le palier.
+func _tester_perron() -> void:
+	print("\n-- Le perron --")
+	while not current_scene.get_node("NavigationEnnemis").est_prete():
+		await physics_frame
+	# Un squelette ordinaire, qui frappe au contact : ceux de la carte peuvent tirer de loin.
+	var e: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
+	current_scene.add_child(e)
+	var trajets := {  # [le squelette, le joueur]
+		"d'un côté à l'autre": [[Vector3(-7, 1.5, 8.6), Vector3(7, 1.5, 8.6)], [Vector3(7, 1.5, 8.6), Vector3(-7, 1.5, 8.6)]],
+		"joueur sur le palier": [[Vector3(-7, 1.5, 9.5), Vector3(0, 1.5, 8.4)], [Vector3(7, 1.5, 9.5), Vector3(0, 1.5, 8.4)],
+			[Vector3(0, 1.5, 25), Vector3(2.2, 1.5, 8.4)]],
+	}
+	for nom: String in COTES:
+		_choisir(nom)
+		for quoi: String in trajets:
+			var arrives := 0
+			var coinces := 0
+			var durees: Array[float] = []
+			for trajet: Array in trajets[quoi]:
+				_poser(_donjon.to_global(trajet[1]))
+				e.global_position = _donjon.to_global(trajet[0])
+				e.velocity = Vector3.ZERO
+				e.poste = e.global_position
+				e._changer_etat(e.Etat.POURSUITE)
+				var suivi := Suivi.new(e, _joueur)
+				while not suivi.arrive and suivi.temps < 10.0:
+					await physics_frame
+					suivi.image()
+				arrives += int(suivi.arrive)
+				coinces += suivi.blocages.size()
+				durees.append(snappedf(suivi.temps, 0.1))
+			var voulus: int = trajets[quoi].size()
+			_verifier(arrives == voulus and coinces == 0 and durees.min() > 0.5, "%s, %s : le squelette le rejoint (%d fois sur %d, %d fois coincé, en %s s)" % [nom, quoi, arrives, voulus, coinces, durees])
+	_choisir("Sud")
+	e.free()
 
 
 func _mesurer_le_cout() -> void:
