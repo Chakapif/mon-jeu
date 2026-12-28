@@ -225,7 +225,7 @@ static func _objet_donner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _inconnu("Rareté", recus["rarete"], Catalogue.lister_raretes().map(func(r): return r["id"]))
 	var cle: String = recus["objet"]
 	if str(objet.get("emplacement", "")) != "":
-		cle = Butin.cle(cle, recus["rarete"], recus["niveau"]) if recus["niveau"] > 0 \
+		cle = Butin.cle(cle, recus["rarete"], recus["niveau"], Butin.tendance_utile(joueur, cle)) if recus["niveau"] > 0 \
 			else Butin.au_niveau(joueur, cle, recus["rarete"])
 	elif recus["niveau"] > 0 or recus["rarete"] != Butin.RARETE_COMMUNE:
 		return _non("%s ne s'équipe pas : ni niveau, ni rareté" % objet["nom"])
