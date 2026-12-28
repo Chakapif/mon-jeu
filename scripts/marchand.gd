@@ -81,8 +81,9 @@ func articles_de(id_pnj: String) -> Dictionary:
 
 ## Le seul marchand qui vend cet objet : le premier de "rayons" qui en veut. Il se
 ## décide sur l'emplacement : une pièce ajoutée à objets.json trouve le sien seule.
+## Un outil qui se tient (la longue-vue) reste un outil, pas une arme.
 static func vendeur_de(cle: String) -> String:
-	var emplacement := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+	var emplacement: String = Catalogue.obtenir_objet(cle)["emplacement"] if Butin.a_un_niveau(cle) else ""
 	var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
 	for id_pnj: String in rayons:
 		var voulus: Array = rayons[id_pnj]

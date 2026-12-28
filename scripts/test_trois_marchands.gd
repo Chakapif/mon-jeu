@@ -117,7 +117,9 @@ func _tester_rayons() -> void:
 	var fautes := []
 	for objet: Dictionary in Catalogue.lister_objets():
 		var attendu := POTIONS
-		if objet["emplacement"] in ["arme", "bouclier"]:
+		if objet["type"] == "outil":
+			pass  # même s'il se tient comme une arme
+		elif objet["emplacement"] in ["arme", "bouclier"]:
 			attendu = ARMES
 		elif str(objet["emplacement"]) != "":
 			attendu = ARMURES
@@ -136,6 +138,7 @@ func _tester_rayons() -> void:
 	_verifier(vus.size() == stock.size() and stock.all(func(cle: String) -> bool: return vus.count(cle) == 1),
 		"chaque article du stock (%d) est chez un marchand et un seul" % stock.size())
 	_verifier("hache_bucheron" in joueur.marchand.articles_de(POTIONS), "la hache de bûcheron reste chez Gaspard")
+	_verifier(not "longue_vue" in _ids(joueur.marchand.stock), "la longue-vue, outil de MJ, n'est pas à vendre")
 	joueur.free()
 
 
