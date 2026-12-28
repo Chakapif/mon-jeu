@@ -191,12 +191,13 @@ func _tester_montee() -> void:
 func _tester_saut() -> void:
 	print("\n-- Se jeter du sommet --")
 	var personnage: Object = root.get_node("Joueur").personnage
-	personnage.restaurer_tout()
 	personnage.invulnerable = false
+	var perdue := 0
 	var sortis := 0
 	var vole := false
 	var loin := 0.0
 	for angle in range(30, 390, 60):  # le creux entre deux créneaux, au milieu des côtés
+		personnage.restaurer_tout()
 		_poser(_au(angle, 4.9, SOMMET + 0.05))
 		_joueur.cap = _donjon.global_rotation.y + deg_to_rad(angle)
 		await physics_frame
@@ -210,11 +211,12 @@ func _tester_saut() -> void:
 				break
 		Input.action_release("sauter")
 		Input.action_release("avancer")
+		perdue = maxi(perdue, personnage.obtenir_pv_max() - personnage.obtenir_pv())
 		if _local().y < 6.0:
 			sortis += 1
 			loin = maxf(loin, Vector2(_local().x, _local().z).length())
 	_verifier(sortis == 6, "un saut passe par-dessus les six creux des créneaux (%d sur 6), il tombe à %.0f m du centre au plus" % [sortis, loin])
-	print("MESURE voile ouverte en sautant du sommet : %s ; vie perdue : %d" % ["oui" if vole else "non", personnage.obtenir_pv_max() - personnage.obtenir_pv()])
+	print("MESURE voile ouverte en sautant du sommet : %s ; vie perdue au plus : %d" % ["oui" if vole else "non", perdue])
 	personnage.restaurer_tout()
 	personnage.invulnerable = true
 
