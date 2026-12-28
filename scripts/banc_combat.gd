@@ -63,6 +63,7 @@ func ouvrir(carte: String) -> void:
 		await get_tree().process_frame
 	scene = get_tree().current_scene
 	Catalogue.forcer_systeme("attaque_1_zone", false)  # on compte les coups d'un seul ennemi
+	Catalogue.forcer_systeme("caracteristiques", false)  # ni critique ni hâte au hasard des objets
 	await images(5)
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis"]:
 		var noeud := scene.get_node_or_null(nom)
