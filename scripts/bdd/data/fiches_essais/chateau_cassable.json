@@ -1,0 +1,24 @@
+{
+	"id": "chateau_cassable",
+	"nom": "Le château se casse et se répare",
+	"description": "Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Trois portes : la grande à l'entrée, une plus petite à gauche et une à droite. Fermées, les ennemis doivent les enfoncer ou passer par une brèche. Un éléphant ne passe par aucune : il casse le mur. Quand un mur ou une porte tombe, la cloche de la cour sonne. Les dégâts restent en quittant le jeu ; la mort qui fait tout perdre refait le château.",
+	"ou": "Le château : la grande porte est à l'ouest, les deux autres au fond du mur nord et du mur sud. La cloche est dans la cour, à gauche en entrant.",
+	"lieu": [64, 0.5, -10],
+	"comment": "Clic droit sur une porte pour la fermer ou l'ouvrir. Dans le terminal, /porte frappe la plus proche et /mur frappe le mur le plus proche. Puis, hors combat, clic droit sur la brèche ou sous l'arche pour réparer : des pierres pour un mur, des bûches pour une porte.",
+	"trace": "\\[combat\\] (Mur_|la grande porte|la porte de ).* : (percé|fissuré|enfoncée|abîmée)|\\[château\\] (la cloche sonne|réparé : )|\\[porte\\] .*ChateauCassable",
+	"reglages": [
+		{"nom": "pierres pour réparer un coup reçu par un mur", "fichier": "chateau_cassable.json", "cle": "mur.par_coup"},
+		{"nom": "bûches pour relever la grande porte", "fichier": "chateau_cassable.json", "cle": "portes.GrandePorte.reparer"},
+		{"nom": "coups pour enfoncer la grande porte", "fichier": "chateau_cassable.json", "cle": "portes.GrandePorte.coups"},
+		{"nom": "temps qu'un ennemi seul met à enfoncer la grande porte (s)", "fichier": "chateau_cassable.json", "cle": "portes.GrandePorte.tient_s"},
+		{"nom": "le même temps, pour la porte de gauche (s)", "fichier": "chateau_cassable.json", "cle": "portes.PorteGauche.tient_s"},
+		{"nom": "le même temps, pour la porte de droite (s)", "fichier": "chateau_cassable.json", "cle": "portes.PorteDroite.tient_s"},
+		{"nom": "une porte abîmée se remet seule après (s)", "fichier": "chateau_cassable.json", "cle": "portes.GrandePorte.se_refait_s"},
+		{"nom": "coups pour percer un mur", "fichier": "murs_cassables.json", "cle": "coups"}
+	],
+	"etat": "en préparation",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « chateau_cassable » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "chateau_cassable"
+}

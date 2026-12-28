@@ -229,6 +229,14 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 - Utilisé dans le jeu (glb) : `canon`
 
+### `assets/quaternius/chateau`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `cloche`, `grande_porte`
+
 ### `assets/quaternius/creatures`
 
 Licence : CC0. 16 modèles, dont 6 utilisés.
@@ -441,6 +449,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
+| `assets/quaternius/chateau` | images | 1 | 0 | CC0 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |

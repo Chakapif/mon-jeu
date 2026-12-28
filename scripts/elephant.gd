@@ -42,6 +42,8 @@ const HAUTEUR_DEFENSES := 2.4
 const ECART_DEFENSES := 0.5     # m, de chaque côté de sa tête
 const RECUL_ELAN := 2.0         # m entre ses défenses et le mur, avant d'y retourner
 const CHEMIN_MENE := 5.0        # m du héros au bout d'un chemin qui mène à lui
+const PLACE_DE_CHARGE := 9.0    # m du mur, quand il doit changer de moitié
+const EN_FACE := 2.0            # m d'écart, le long du mur, avec le milieu qu'il vise
 const ARRETE := 0.4             # part de son allure en dessous de laquelle un mur l'arrête
 
 var reglages: Dictionary   # la clé "elephant" de sa fiche
@@ -183,7 +185,19 @@ func _assieger(cible: Vector3) -> bool:
 	var obstacle := MurCassable.en_travers(self, global_position, cible, float(fiche["siege_m"]), HAUTEUR_REGARD)
 	if obstacle.is_empty():
 		return false
-	var vers: Vector3 = obstacle["point"] - global_position
+	var mur: Node3D = obstacle["mur"]
+	var point: Vector3 = obstacle["point"]
+	if not mur.casse_ici(point):
+		# Une porte de ce côté du mur : il va d'abord se mettre en face de l'autre.
+		var place: Vector3 = mur.en_face_de_la_moitie_qui_casse(global_position, PLACE_DE_CHARGE)
+		if absf(mur.pan.to_local(global_position).x - mur.pan.to_local(place).x) > EN_FACE:
+			_regarder(place - global_position)
+			velocity.x = avant().x * vitesse
+			velocity.z = avant().z * vitesse
+			_jouer(anim_poursuite)
+			return true
+		point = mur.milieu(-mur.cote_de_l_arche())
+	var vers := point - global_position
 	var distance := Vector2(vers.x, vers.z).length()
 	_regarder(vers)
 	if _recharge > 0.0 and distance < _museau() + RECUL_ELAN:

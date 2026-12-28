@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/porte_battante.tscn" id="1_porte"]
+[ext_resource type="Script" path="res://scripts/porte_du_chateau.gd" id="2_script"]
+
+[node name="PorteDuChateau" instance=ExtResource("1_porte")]
+script = ExtResource("2_script")
