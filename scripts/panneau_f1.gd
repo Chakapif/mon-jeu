@@ -17,7 +17,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
-const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre"}
+const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre", "murs_cassables": "Murs qui se cassent"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée

@@ -457,6 +457,24 @@ Pour en poser sur une carte :
 `corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
 `bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
 
+## Les murs qui se cassent (`mur_cassable.gd`)
+
+Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite
+ou à gauche du contrefort selon l'endroit frappé. Les ennemis, petits et gros, passent
+alors par la brèche. Aucune position ne change. Rien n'est enregistré : le mur est
+entier au prochain chargement de la carte.
+
+Pour une carte :
+
+1. ajouter son nom à la ligne `murs_cassables` de `systemes_reserves.json` ;
+2. allumer le système `murs_cassables` dans son `systemes.json` ;
+3. nommer les pans dans son `murs_cassables.json` : `{"murs": ["Mur_Nord_1", "Mur_Sud_2"]}`
+   (les pans droits de `chateau.tscn` ; les coins et la porte ne se cassent pas).
+   `"coups"` : 3 par défaut.
+
+L'éléphant charge tout seul un mur cassable qui le sépare du héros, à moins de
+`siege_m`. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le

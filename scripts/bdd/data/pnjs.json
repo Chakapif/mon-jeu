@@ -433,6 +433,7 @@
 				"acceleration_s": 0.35,
 				"depassement_m": 8.0,
 				"distance_max_m": 30.0,
+				"siege_m": 18.0,
 				"marge_contact_m": 0.4,
 				"degats_part": 0.4,
 				"recul_m": 7.0,

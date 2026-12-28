@@ -568,6 +568,9 @@
        },
        "etourdit_s": {
         "type": "number"
+       },
+       "siege_m": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
@@ -582,7 +585,8 @@
        "degats_part",
        "recul_m",
        "recul_ennemis_m",
-       "etourdit_s"
+       "etourdit_s",
+       "siege_m"
       ]
      },
      "sonne_s": {

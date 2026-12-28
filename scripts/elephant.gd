@@ -25,6 +25,7 @@ enum Charge { AUCUNE, ANNONCE, COURSE, SONNE }
 const CorpsLong := preload("res://scripts/corps_long.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const MurCassable := preload("res://scripts/mur_cassable.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
@@ -152,6 +153,8 @@ func repoussable() -> bool:
 # Il va là où il regarde, et ralentit le temps de se tourner : il ne marche pas en
 # crabe.
 func _avancer(delta: float, cible: Vector3) -> void:
+	if etat == Etat.POURSUITE and _assieger(cible):
+		return
 	var direction := _vers_prochain_point(delta, cible)
 	if _detour_restant > 0.0:
 		_detour_restant -= delta
@@ -160,6 +163,22 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	var allure := vitesse * clampf(avant().dot(direction), 0.1, 1.0)
 	velocity.x = avant().x * allure
 	velocity.z = avant().z * allure
+
+
+# Un mur cassable, encore debout, le sépare du héros : il s'arrête en face et charge
+# dedans, sans chercher d'autre chemin.
+func _assieger(cible: Vector3) -> bool:
+	if _recharge > 0.0:
+		return false
+	var obstacle := MurCassable.en_travers(self, cible, float(reglages["charge"]["siege_m"]), HAUTEUR_REGARD)
+	if obstacle.is_empty():
+		return false
+	var vers: Vector3 = obstacle["point"] - global_position
+	_regarder(vers)
+	_jouer(anim_repos)
+	if absf(angle_difference(_cap, atan2(vers.x, vers.z))) <= ALIGNE:
+		charger(avant(), Vector2(vers.x, vers.z).length())
+	return true
 
 
 # Ses voisins s'écartent de lui, pas l'inverse (corps_long.gd).
@@ -366,6 +385,9 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 	_noter("charge, %s, sonné %.1f s" % [{"heros": "héros touché", "mur": "arrêtée par %s" % (
 		str(contre.name) if contre != null else "un obstacle"), "vide": "héros manqué"}[resultat], _temps])
 	charge_finie.emit(resultat, contre)
+	var mur := MurCassable.de(contre)
+	if mur != null:
+		mur.encaisser(1, global_position + avant() * _museau(), avant())
 
 
 # Au-dessus de son corps couché.

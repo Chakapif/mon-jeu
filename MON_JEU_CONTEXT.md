@@ -108,6 +108,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 
 - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
 - Éléphant de guerre (`elephant.gd`, système `elephants_guerre`, carte d'essai) : lent à tourner, il annonce un couloir rouge, charge en ligne droite, bouscule le héros et les ennemis, puis reste sonné. Un seul, derrière le château ; postes dans `elephants_guerre.json`.
+- Murs qui se cassent (`mur_cassable.gd`, système `murs_cassables`, carte d'essai) : un pan droit prend trois coups, puis une brèche s'ouvre et les ennemis y passent. Un seul mur d'essai, à part ; ceux du château tiennent. Refait au chargement de la carte, rien dans la sauvegarde. `/mur`, `/mur reparer`.
 - 80 au total : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.

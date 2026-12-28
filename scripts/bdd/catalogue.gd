@@ -70,6 +70,7 @@ const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
@@ -94,6 +95,7 @@ static var _systemes_d_ailleurs := {}  # système réservé à d'autres cartes -
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
 static var _elephants: Dictionary = {}
+static var _murs: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
@@ -133,6 +135,7 @@ static func _assurer_chargement() -> void:
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
+	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
@@ -661,6 +664,12 @@ static func paliers_reputation() -> Array:
 static func reglages_marchand() -> Dictionary:
 	_assurer_chargement()
 	return _marchand
+
+
+## Quels murs de cette carte se cassent, et en combien de coups (murs_cassables.gd).
+static func reglages_murs() -> Dictionary:
+	_assurer_chargement()
+	return _murs
 
 
 ## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).
