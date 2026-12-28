@@ -68,6 +68,7 @@ rayon_murs = 5.74
 ouvertures = Array[AABB]([AABB(-1.75, 1.19, 4, 3.5, 7.11, 4.06)])
 sans_collision = Array[AABB]([AABB(-3.3, -0.5, 8.05, 6.6, 1.72, 1.5)])
 collisions_gardees = Array[String](["CollisionCristal"])
+abri_sans_tirs = true
 distance_interieur = 45.0
 
 [node name="Dehors" type="Node3D" parent="."]

@@ -30,6 +30,9 @@ enum Etage { DEHORS, DEDANS, EN_HAUT }
 @export var sans_collision: Array[AABB] = []
 ## Collisions de chateau.tscn qui restent (un socle plein sert de sol).
 @export var collisions_gardees: Array[String] = []
+## Vrai : de l'intérieur ou du toit, le héros ne blesse pas les ennemis, qui n'y entrent
+## pas (coup_donne.gd). Faux : il les tue de là sans qu'ils se défendent.
+@export var abri_sans_tirs := false
 ## Au-delà de cette distance, l'intérieur n'est plus dessiné (m).
 @export var distance_interieur := 70.0
 

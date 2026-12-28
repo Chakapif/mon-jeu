@@ -38,7 +38,8 @@ static func porter(cible: Node3D, voulu: int, critiquable := true) -> int:
 	var personnage: Personnage = cible.get("personnage")
 	var avant := personnage.obtenir_pv() if personnage != null else 0
 	var evite := DEJA_MORT if personnage != null and avant <= 0 else ""
-	cible.subir_degats(voulu)
+	if not _depuis_un_abri(cible):
+		cible.subir_degats(voulu)
 	# Sans fiche de personnage, on ne sait pas mesurer : on croit le coup.
 	var pris := maxi(avant - personnage.obtenir_pv(), 0) if personnage != null else voulu
 	if pris == 0 and evite == "":
@@ -58,3 +59,12 @@ static func _pourquoi(cible: Node3D, pv: int) -> String:
 	if cible.get("sans_perte") == true or cible.get("plancher") != null and cible.plancher >= pv:
 		return PALIER
 	return INTOUCHABLE
+
+
+# Un ennemi qui a un poste y rentre dès que le héros est dans un bâtiment ouvert : il
+# mourrait en chemin sans se défendre. « abri_sans_tirs » dit d'où les coups ne comptent
+# pas ; le joueur voit alors « Bloqué ».
+static func _depuis_un_abri(cible: Node3D) -> bool:
+	var heros := cible.get_tree().get_first_node_in_group("joueur") as Node3D
+	return "poste" in cible and heros != null and cible.get_tree().get_nodes_in_group("batiments_ouverts").any(
+		func(batiment: Node) -> bool: return batiment.get("abri_sans_tirs") == true and batiment.porte(heros.global_position))

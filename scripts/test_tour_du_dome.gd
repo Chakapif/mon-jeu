@@ -53,6 +53,9 @@ func _lancer() -> void:
 	await _tester_perron()
 	await _tester_ennemi_dehors([["dans la salle", _au(200, 4.0, SOL_TOUR + 0.1)], ["dans l'escalier", _sur_marche(700, 4.1)], ["au sommet", _au(30, 4.1, SOMMET + 0.1)]],
 		Vector3(0, 1.5, 17), Vector3(0, 1.5, 28))
+	_tester_coups_de_l_abri([["devant le perron", _monde(0, 0.1, 12.5), true], ["sur le palier", _monde(0, SOL_TOUR, 8.4), true],
+		["dans l'embrasure", _monde(0, SOL_TOUR, 7.6), false], ["dans la salle", _monde(0, SOL_TOUR, 3.8), false],
+		["au sommet", _au(30, 4.1, SOMMET), false]])
 	await _tester_places(9, 0.65, [38.0, 29.5, 24.0, 15.5, 7.0, 3.0])
 	_mesurer_le_cout()
 	_finir()

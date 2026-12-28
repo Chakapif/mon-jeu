@@ -5,6 +5,7 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const DEPART := Vector3(83.7, 0, -4.1)   # dans la cour, loin du donjon
 ## Le trajet, dans le repère du donjon : (x, z). La porte est vers +Z.
 const MONTEE := [Vector2(0, 13), Vector2(0, 8), Vector2(0, 4.6), Vector2(4.74, 4.6),
@@ -85,6 +86,9 @@ func _lancer() -> void:
 	await _tester_chemins_vers([_monde(0, SOL, 0), _monde(-1, ESTRADE, 4.8)])
 	await _tester_ennemi_dehors([["dans la salle", _monde(0, SOL + 0.05, 0)], ["sur la première volée", _monde(4.74, 3.4, 0)]],
 		Vector3(0, 0.1, 16), Vector3(0, 0.1, 27))
+	# Comme avant, tant que les ennemis n'entrent pas : le squelette rentré se laisse tuer.
+	_tester_coups_de_l_abri([["devant le perron", _monde(0, 0.1, 12.5), true], ["dans l'embrasure", _monde(0, SOL + 0.05, 6.0), true],
+		["dans la salle", _monde(0, SOL + 0.05, 2.5), true]])
 	await _tester_places(7, 0.8, [30.0, 11.8, 4.5])
 	await _tester_envol(ouvert.get_node("Haut/Tremplin"), _monde(-1.5, ESTRADE + 0.05, 4.8))
 	_finir()
@@ -355,6 +359,27 @@ func _tester_ennemi_dehors(lieux: Array, depart: Vector3, poste: Vector3) -> voi
 	_verifier(e.etat == e.Etat.POURSUITE or e.etat == e.Etat.ATTAQUE, "joueur ressorti : il l'attaque de nouveau")
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.global_position = _monde(0, 0.1, 40)
+
+
+## Le héros frappe un squelette de chaque lieu [nom, point du monde, le coup compte].
+func _tester_coups_de_l_abri(lieux: Array) -> void:
+	print("\n-- Frapper d'un abri --")
+	var e: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
+	e.position = _monde(0, 0.1, 17)
+	current_scene.add_child(e)
+	e.set_physics_process(false)
+	var raisons: Array[String] = []
+	var noter := func(_cible: Node3D, _sort: String, _voulu: int, _pris: int, evite: String, _critique: bool) -> void: raisons.append(evite)
+	root.get_node("Joueur").coup_donne.connect(noter)
+	for lieu: Array in lieux:
+		_poser(lieu[1])
+		var avant: int = e.personnage.obtenir_pv()
+		CoupDonne.porter(e, 10, false)  # jamais critique
+		var perdus: int = avant - e.personnage.obtenir_pv()
+		_verifier(perdus == (10 if lieu[2] else 0) and raisons[-1] == ("" if lieu[2] else CoupDonne.INTOUCHABLE),
+			"%s : un coup de 10 lui retire %d, raison « %s »" % [lieu[0], perdus, raisons[-1]])
+	root.get_node("Joueur").coup_donne.disconnect(noter)
+	e.queue_free()
 
 
 ## De partout dans la salle et sur le toit, une des huit directions fait avancer
