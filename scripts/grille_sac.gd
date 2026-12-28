@@ -6,8 +6,10 @@ extends GridContainer
 ##     var grille = preload("res://scripts/grille_sac.gd").new()
 ##     grille.afficher(fournisseur.obtenir_inventaire(), 24)
 ##     grille.utilise.connect(...)  # clic droit sur un objet, avec sa clé
-## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge}
-## (les cinq derniers facultatifs), {} pour une case vide.
+## Appelée de nouveau, elle ne refait que les cases qui changent.
+## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge,
+## protege} (les six derniers facultatifs), {} pour une case vide. "protege" : un
+## cadenas dit qu'il ne se vend pas.
 ##
 ## RANGER À LA SOURIS : donner l'Inventaire montré à relier(), et afficher ses
 ## cases() dans l'ordre. Une case se glisse alors sur une autre, de cette grille
@@ -22,6 +24,8 @@ signal refuse(raison: String)
 
 const CaseObjet := preload("res://scripts/case_objet.gd")
 const TAILLE_CASE := Vector2(48, 48)
+const CADENAS := preload("res://assets/icones/interface/cadenas.svg")
+const TAILLE_CADENAS := 14
 ## Coin d'une case, selon Caracteristiques.avis() : rien ne baisserait, ou une chose
 ## monterait et une autre baisserait.
 const SIGNES := {"mieux": ["▲", Color(0.45, 0.95, 0.45)], "autre": ["≠", Color(1.0, 0.85, 0.4)]}
@@ -32,6 +36,7 @@ var taille := TAILLE_CASE
 var vers_barre := true
 
 var _inventaire: Inventaire  # null : la grille ne fait que montrer
+var _montres: Array = []     # ce que montre chaque case
 
 
 func _init() -> void:
@@ -42,18 +47,30 @@ func _init() -> void:
 
 
 func afficher(objets: Array, cases: int) -> void:
-	for enfant in get_children():
-		remove_child(enfant)
-		enfant.queue_free()
-	for objet in objets:
-		add_child(_case(objet))
-	while get_child_count() < cases:
-		add_child(_case({}))
-	for rang in get_child_count():
-		var case := get_child(rang) as CaseObjet
+	var voulus := objets.duplicate()
+	while voulus.size() < cases:
+		voulus.append({})
+	for rang in voulus.size():
+		if rang < _montres.size():
+			if _montres[rang] == voulus[rang]:
+				continue
+			_enlever(rang)
+		var nouvelle := _case(voulus[rang])
+		add_child(nouvelle)
+		move_child(nouvelle, rang)
+		var case := nouvelle as CaseObjet
 		if case != null:
 			case.grille = self
 			case.rang = rang
+	while get_child_count() > voulus.size():
+		_enlever(get_child_count() - 1)
+	_montres = voulus
+
+
+func _enlever(rang: int) -> void:
+	var case := get_child(rang)
+	remove_child(case)
+	case.queue_free()
 
 
 ## [param inventaire] : celui que la grille montre, ou null.
@@ -87,6 +104,10 @@ func poser(donnees: Dictionary, rang: int) -> void:
 		refuse.emit(refus)
 	else:
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+		# Du sac au coffre et retour : fenetre_coffre.gd. Dans le coffre : rien.
+		if depuis == _inventaire and depuis == get_node("/root/Joueur").inventaire:
+			get_node("/root/Debug").noter("butin", "déplacé : %s, case %d -> case %d" % [
+				donnees["cle"], donnees["rang"] + 1, rang + 1])
 
 
 ## La case d'un objet, icône et bord à la couleur de sa rareté ({} : case vide).
@@ -111,7 +132,7 @@ static func case_icone(objet: Dictionary) -> TextureRect:
 		signe.add_theme_color_override("font_color", SIGNES[objet["avis"]][1])
 		signe.add_theme_constant_override("outline_size", 6)
 		signe.add_theme_color_override("font_outline_color", Color.BLACK)
-		signe.position = Vector2(3.0, -4.0)
+		signe.position = Vector2(TAILLE_CASE.x - 19.0, -4.0)  # le cadenas est à gauche
 		icone.add_child(signe)
 	return icone
 
@@ -160,7 +181,30 @@ func _case(objet: Dictionary) -> Control:
 	if texture == null:
 		etiquette.text = nom
 		etiquette.clip_text = true
+	if objet.get("protege", false):
+		icone.add_child(_cadenas())
+		icone.tooltip_text += "\nProtégé de la vente"
 	return icone
+
+
+# En haut à gauche, sur fond sombre : lisible sur toutes les couleurs de rareté.
+static func _cadenas() -> Control:
+	var fond := PanelContainer.new()
+	fond.name = "Cadenas"
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.0, 0.0, 0.0, 0.8)
+	style.set_corner_radius_all(3)
+	style.set_content_margin_all(2)
+	fond.add_theme_stylebox_override("panel", style)
+	var dessin := TextureRect.new()
+	dessin.texture = CADENAS
+	dessin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dessin.custom_minimum_size = Vector2.ONE * TAILLE_CADENAS
+	dessin.self_modulate = Color("#ffd54a")
+	dessin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(dessin)
+	return fond
 
 
 func _sur_clic_droit(cle: String, case: CaseObjet) -> void:

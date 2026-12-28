@@ -301,8 +301,8 @@ func _tester_departs() -> void:
 		clavier = not clavier
 		var avant := _lignes("vol").size()
 		_vol.arreter()
-		var ecrites := _lignes("vol")
-		_verifier(ecrites.size() == avant + 1 and ecrites[-1].contains("vol plané de") and not ecrites[-1].contains("piqué 0 m")
+		var ecrites := _lignes("vol").slice(avant).filter(func(l: String) -> bool: return "vol plané de" in l)
+		_verifier(ecrites.size() == 1 and not ecrites[-1].contains("piqué 0 m")
 			and not ecrites[-1].contains("remonté 0 m"), "le fichier de partie l'a noté : « %s »" % (ecrites[-1] if ecrites.size() > 0 else ""))
 
 	# Un simple saut dans le vide n'ouvre pas la voile, comme avant : ni vol, ni piqué.

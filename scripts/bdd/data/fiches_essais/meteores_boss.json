@@ -5,6 +5,7 @@
 	"ou": "Contre Cethiel, au bord du lac.",
 	"lieu": null,
 	"comment": "Attaquer Cethiel et sortir des zones rouges.",
+	"trace": "\\[combat\\] Boss .* : météorite",
 	"reglages": [
 		{
 			"nom": "Une attaque sur",

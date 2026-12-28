@@ -32,6 +32,13 @@ var vague := 0
 ## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
 var attente_potion := 0.0
 
+## Un coup du héros vient d'arriver sur [param cible] (coup_donne.gd, le seul qui
+## l'émet). [param sort] : son nom, "auto_attaque" pour le coup automatique, "?" si
+## personne ne l'a annoncé. [param voulu] : la force du coup. [param pris] : la vie
+## vraiment perdue. [param evite] : pourquoi rien n'a été perdu, "" sinon.
+## À ne pas confondre avec ennemi.coup_donne : là, c'est l'ennemi qui frappe.
+signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String)
+
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
 const CASES_BARRE_OBJETS := 6
@@ -151,6 +158,11 @@ func reprendre_l_arme() -> void:
 		desequiper("arme")
 	else:
 		equiper("arme", arme)
+
+
+## L'arme du sac que reprendre_l_arme() remettra en main, "" sans outil tenu.
+func arme_en_attente() -> String:
+	return personnage.arme_rangee if _est_un_outil(personnage.equipement.obtenir("arme")) else ""
 
 
 static func _est_un_outil(cle: String) -> bool:
@@ -290,6 +302,8 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not inventaire.proteges.is_empty():
+		donnees["proteges"] = inventaire.proteges.duplicate()
 	return donnees
 
 
@@ -297,7 +311,16 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	var donnees_personnage = donnees.get("personnage", {})
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
+		if is_inside_tree():
+			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
 		personnage.charger_dictionnaire(donnees_personnage)
+
+	# Deux clés ont pu devenir la même (niveau ramené au maximum, sauvegarde.gd).
+	inventaire.proteges = []
+	var proteges = donnees.get("proteges")
+	for cle in proteges if proteges is Array else []:
+		if cle is String and cle != "" and not cle in inventaire.proteges:
+			inventaire.proteges.append(cle)
 
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:

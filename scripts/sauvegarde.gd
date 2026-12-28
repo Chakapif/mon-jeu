@@ -89,6 +89,7 @@ const FORME_JOUEUR := {
 	"vague": TYPE_FLOAT,
 	"barre_objets": [],
 	"cadeaux": [],
+	"proteges": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
@@ -195,6 +196,9 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		var jetes := au_sol
 		au_sol = []
 		var neuf := Joueur.new()
+		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
+		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
+			func(cle: String) -> bool: return coffre.possede(cle))
 		var ecrite := sauvegarder(depart, neuf)  # le compte part avec, coffre compris
 		neuf.free()
 		if not ecrite:
@@ -578,6 +582,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
+		get_node("/root/Debug").annoncer_soin(joueur.personnage, "retour après la mort")
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 

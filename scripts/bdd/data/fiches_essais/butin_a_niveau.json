@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.",
 	"lieu": null,
 	"comment": "Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.",
+	"trace": "\\[butin\\] (ramassé|équipé) : \\w+:\\w+:\\d+",
 	"reglages": [
 		{"nom": "Force ajoutée par niveau (0,1 : 10 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "gain_par_niveau_objet"},
 		{"nom": "Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix)", "fichier": "scripts/bdd/data/butin.json", "cle": "chance_de_monter_en_legendaire"},

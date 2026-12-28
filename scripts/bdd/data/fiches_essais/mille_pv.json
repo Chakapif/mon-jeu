@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Gagner un niveau et regarder les barres et les dégâts.",
+	"trace": "\\[progression\\] niveau",
 	"reglages": [
 		{
 			"nom": "Points de vie au niveau 1",
