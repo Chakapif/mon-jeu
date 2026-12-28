@@ -158,7 +158,7 @@ func _poser_un_fil(fil: int) -> void:
 	for point in trace:
 		if points.is_empty() or not points[-1].is_equal_approx(Vector2(point.x, point.y)):
 			points.append(Vector2(point.x, point.y))
-	var grave := Formes.gravure([points], FIL_M, Color.WHITE, 0.0)
+	var grave := Formes.gravure([points], FIL_M, Formes.couleur("case"), Formes.REPOS)
 	grave.position.z = 0.28
 	_tableau.add_child(grave)
 	if _source(fil) < 0:
