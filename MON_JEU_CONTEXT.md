@@ -46,7 +46,7 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 
 Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Rien de ce qui suit n'est allumé sur la carte de jeu.
 
-- Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
+- Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`, ou le bouton sous la minimap) s'affiche à droite et se coche seule quand l'essai est fait, ou d'un clic ; avec `--terminal`, elle montre ce qu'il y a à tester (`scripts/README_debug.md`). Aucun nom de lieu n'est écrit dans le décor.
 - Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du sommet des îles à 12 m (`vol.json`).
 - Dash : 6 m en 0,3 s. Maëlle envoie vers l'ouest, là où sont les squelettes (`essai/quetes.json`).
 - Dix squelettes abattus : Maëlle rejoint le joueur et le suit (`accompagnement.gd`, bloc `rejoint` de `essai/pnjs.json`), à 10 m tant qu'il se bat. On rend la quête en choisissant un objet légendaire parmi dix. Elle rentre quand on accepte ou refuse la suivante.
