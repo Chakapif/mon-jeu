@@ -34,6 +34,7 @@ var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 var rayon_explosion := 0.0
 var degats_explosion := 0
 var groupe_explosion := "ennemis"
+var rayon_autour := 0.0  # attaque 1 en zone (test) : voir autour()
 ## Tir du joueur : nom écrit au journal avec ce qu'il a touché ("" : rien).
 var sort := ""
 
@@ -127,8 +128,24 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
 				groupe_explosion, touche, chemin_effet):
 			touches.append([blesse[0], degats_explosion, blesse[1]])
+	if touche.has_method("subir_degats"):
+		touches += autour(get_parent(), touche, rayon_autour, degats)
 	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
+
+
+## Attaque 1 en zone, outil de test (regle_degats.gd) : les mêmes dégâts à
+## [param rayon] m autour de [param cible], déjà servie. 0 : éteint. Renvoie les
+## touchés en plus, pour journaliser().
+static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Array:
+	if rayon <= 0.0:
+		return []
+	var touches := Explosion.declencher(monde, cible.global_position + Explosion.HAUTEUR_CORPS,
+		rayon, coup, "ennemis", cible).map(func(t: Array) -> Array: return [t[0], coup, t[1]])
+	var debug := monde.get_node("/root/Debug")
+	debug.noter("combat", "attaque 1 en zone (test) : %.1f m autour de %s, %d en plus" % [
+		rayon, debug.id_de(cible), touches.size()])
+	return touches
 
 
 ## Une ligne de journal par sort. [param touches] : [nœud, dégâts, distance au
