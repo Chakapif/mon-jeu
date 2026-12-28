@@ -232,7 +232,7 @@ func _mener(conduite: Node3D, delta: float) -> void:
 	if etat != Etat.CONDUITE:
 		return
 	# Le coup automatique ne pousse pas les oursins : c'est au joueur de choisir l'instant.
-	var seul := joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
+	var seul: Node = joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
 	if seul != null and oursins.rang_de(joueur.get_node("Ciblage").cible_actuelle()) >= 0:
 		seul.engagee = false
 	suivi["traine"] = suivi["traine"] + delta if conduite.branche < 0 else 0.0
