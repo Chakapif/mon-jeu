@@ -8,6 +8,7 @@ const SCENE := "res://scenes/boss_final/eau/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/eau/fantome.tscn"
 const JOUEUR := "res://scenes/player.tscn"
 const Labyrinthe := preload("res://scripts/boss_final/eau/labyrinthe.gd")
+const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Pilote := preload("res://scripts/boss_final/eau/pilote_kraken.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -51,11 +52,13 @@ func _lancer() -> void:
 	await _erreurs()
 	await _coups()
 	await _silence()
+	await _jamais_a_court()
 	await _encre()
 	await _tourbillon()
 	await _fin()
 	await _combats()
 	await _rend_tout()
+	await _quitter_en_route()
 	await _fantome()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -341,6 +344,64 @@ func _silence() -> void:
 	_verifier(_p.etat == _p.Etat.SILENCE and _p.conduit(_c()), "mais dès qu'on est revenu")
 
 
+# On fait tout avaler, le plus vite possible, et on rate chaque silence : il reste
+# toujours un oursin à pousser, et le combat avance.
+func _jamais_a_court() -> void:
+	print("\n-- Jamais à court d'oursins --")
+	for phase in 3:
+		await _ouvrir(true, phase)
+		_joueur.get_node("StatsVitales").soigner(100000)
+		var bilan := []
+		for essai in 4:
+			var de_trop := [_en_jeu() - _p.voulus]  # oursins de plus que ce qui manque
+			var prochain := [0]
+			var t := await _jusqu_a(func() -> bool:
+				prochain[0] -= 1
+				if prochain[0] <= 0 and _p.etat == _p.Etat.CONDUITE:
+					prochain[0] = 30
+					_en_pousser_un()
+				if _p.avales < _p.voulus:
+					de_trop[0] = mini(de_trop[0], _en_jeu() + _p.avales - _p.voulus)
+				return _p.etat == _p.Etat.SILENCE, 60.0)
+			bilan.append([de_trop[0], snappedf(t, 0.1)])
+			if _p.etat != _p.Etat.SILENCE:
+				break
+			await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.SILENCE, 12.0)
+			_joueur.get_node("StatsVitales").soigner(100000)
+		_verifier(bilan.size() == 4 and bilan.all(func(b: Array) -> bool: return b[0] >= 0 and b[1] < 60.0),
+			"phase %d, quatre silences ratés, toujours assez d'oursins pour finir : [en trop, secondes] %s" % [phase + 1, bilan])
+	# Le pire : ils partent tous dans la gueule pendant qu'on tombe.
+	await _ouvrir()
+	_p._punir_et_sortir(_c(), "avale")
+	for rang in _p.oursins.liste.size():
+		_p.oursins.retirer(rang)
+		_p.kraken.ouvrir_gueule(true)
+		_p._sur_oursin_arrive(rang)
+	_verifier(_en_jeu() == 0 and _p.etat == _p.Etat.CONDUITE, "tous avalés pendant une chute")
+	await _jusqu_a(func() -> bool: return _p.etat == _p.Etat.SILENCE, 8.0)
+	_verifier(_p.etat == _p.Etat.SILENCE, "le silence s'ouvre quand même au retour")
+	await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.SILENCE, 12.0)
+	_verifier(_en_jeu() == 5 and _p.voulus == 1, "raté : les cinq oursins sont revenus")
+
+
+# Ceux qui roulent, volent vers la gueule ou vont revenir.
+func _en_jeu() -> int:
+	return _p.oursins.liste.filter(func(o: Object) -> bool:
+		return o.branche >= 0 or o.vol > 0.0 or o.retour >= 0.0).size()
+
+
+func _en_pousser_un() -> void:
+	for rang in _p.oursins.liste.size():
+		var o = _p.oursins.liste[rang]
+		if o.branche < 0 or _p.reseau.branches[o.branche].sorte == "but":
+			continue
+		for but in _p.reseau.branches.size():
+			if _p.reseau.branches[but].sorte == "but" and not _p.reseau.branches[but].est_deviee:
+				_p.oursins.poser(rang, but, 4.0)
+				_p.oursins.pousser(rang, _p.reseau.tangente(but, 4.0))
+				return
+
+
 func _encre() -> void:
 	print("\n-- L'encre --")
 	for essai in 200:
@@ -524,6 +585,56 @@ func _rend_tout() -> void:
 	_fermer()
 	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
 	await _jusqu_a(func() -> bool: return _joueur.get_node("CombatJoueur").est_vivant(), 20.0)
+
+
+# Dans le vrai combat, on part pendant la conduite. « physics_frame » vient juste
+# avant que la plateforme avance : c'est là que le jeu s'arrêtait net.
+func _quitter_en_route() -> void:
+	print("\n-- Partir en pleine conduite --")
+	Catalogue.forcer_systeme("boss_final", true)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	var boss := CombatFinal.new()
+	_monde.add_child(boss)
+	await _images(5)
+	boss.entrer()
+	await _images(5)
+	for vers in ["phase", "eau", "feu"]:
+		await _conduire_dans(boss)
+		await physics_frame
+		var avant: PlateformeElement = boss.plateforme
+		if vers == "phase":
+			boss.aller_a_la_phase(3)
+		else:
+			boss.aller_a_la_plateforme(vers)
+		var arretee: bool = not avant.en_cours and avant._suivis.is_empty()
+		await _images(5)
+		_verifier(arretee and not is_instance_valid(avant), "vers « %s » : le Kraken s'arrête tout de suite" % vers)
+		if vers == "phase":
+			_verifier(_joueur.is_physics_processing(), "revenu sur la dalle : on marche")
+		elif vers == "eau":
+			_verifier(not _joueur.is_physics_processing(), "revenu au Kraken : on conduit encore")
+	await _conduire_dans(boss)
+	await physics_frame
+	_joueur.get_node("CombatJoueur").tuer(true)
+	_verifier(boss.plateforme._suivis.is_empty(), "mort en conduisant : le joueur est rendu au jeu")
+	await _jusqu_a(func() -> bool: return not boss.en_cours(), 20.0)
+	await _jusqu_a(func() -> bool: return _joueur.get_node("CombatJoueur").est_vivant(), 20.0)
+	_verifier(not boss.en_cours() and _joueur.is_physics_processing(), "le combat est fini, il marche")
+	boss.entrer()
+	await _conduire_dans(boss)
+	await physics_frame
+	boss.free()  # la carte se ferme : retour au menu, ou partie rechargée
+	await _images(5)
+	_verifier(_joueur.is_physics_processing(), "la carte se ferme en pleine conduite : rien ne casse")
+	Catalogue.forcer_systeme("boss_final", false)
+
+
+func _conduire_dans(boss: Node) -> void:
+	root.get_node("Joueur").personnage.restaurer_tout()
+	boss.aller_a_la_plateforme("eau")
+	_p = boss.plateforme
+	await _jusqu_a(func() -> bool: return _p.conduit(_c()), 5.0)
+	await _images(60)
 
 
 func _fantome() -> void:
