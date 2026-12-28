@@ -29,6 +29,7 @@ func _lancer() -> void:
 	_verifier(current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"], "carte d'essai chargée")
 	_calmer()
 	_preparer()
+	_ouvrir_le_journal()
 	await _tester_pique()
 	await _tester_pas_de_vol_infini()
 	await _tester_departs()
@@ -242,6 +243,12 @@ func _tester_departs() -> void:
 		_joueur.cap = -PI / 2.0  # vers l'ouest, la plaine
 		if nom == "le tremplin du sommet des îles":  # vers la vue, pas vers son île
 			_joueur.cap = atan2(-sommet.global_basis.z.x, -sommet.global_basis.z.z)
+		# Plus bas que les autres (36 m) : le sol arrive avec la jauge pleine. Il redresse
+		# plus tôt, et part là où aucune colline ne monte.
+		var assez := 0.9
+		if nom == "le tremplin du départ":
+			assez = 0.5
+			_joueur.cap = _cap_degage(tremplins[nom].global_position + Vector3.UP * 8.0)
 		_joueur.camera_rig.rotation.y = _joueur.cap + PI
 		if nom == "le canon":
 			canon._joueur = _joueur
@@ -272,7 +279,7 @@ func _tester_departs() -> void:
 		for i in 90:
 			await physics_frame
 			plus_vite = maxf(plus_vite, -_joueur.velocity.y)
-			if _vol.jauge() > 0.9:
+			if _vol.jauge() > assez:
 				break
 		var pleine: float = _vol.jauge()
 		var descendu := haut - _joueur.global_position.y
@@ -281,16 +288,22 @@ func _tester_departs() -> void:
 		var remonte := 0.0
 		for i in 150:
 			await physics_frame
+			if not _vol.actif():  # posé : courir en montée n'est pas voler
+				break
 			bas = minf(bas, _joueur.global_position.y)
 			remonte = maxf(remonte, _joueur.global_position.y - bas)
-		_verifier(plus_vite > 15.0 and pleine > 0.9 and remonte > 4.0 and _vol.jauge() < 0.3,
+		_verifier(plus_vite > 15.0 and pleine > assez and remonte > 4.0 and _vol.jauge() < 0.3,
 			"%s, %s : piqué de %.0f m à %.0f m/s, jauge à %.0f %%, puis remontée de %.1f m, jauge à %.0f %%" % [
 			nom, "clic droit et Z" if clavier else "les deux boutons", descendu, plus_vite, pleine * 100.0, remonte, _vol.jauge() * 100.0])
 		await _souris(MOUSE_BUTTON_LEFT, false)
 		await _souris(MOUSE_BUTTON_RIGHT, false)
 		Input.action_release("avancer")
 		clavier = not clavier
-	_vol.arreter()
+		var avant := _lignes("vol").size()
+		_vol.arreter()
+		var ecrites := _lignes("vol")
+		_verifier(ecrites.size() == avant + 1 and ecrites[-1].contains("vol plané de") and not ecrites[-1].contains("piqué 0 m")
+			and not ecrites[-1].contains("remonté 0 m"), "le fichier de partie l'a noté : « %s »" % (ecrites[-1] if ecrites.size() > 0 else ""))
 
 	# Un simple saut dans le vide n'ouvre pas la voile, comme avant : ni vol, ni piqué.
 	_poser(iles.to_global(iles.centre(0)) + Vector3.UP * 0.3)
@@ -367,6 +380,15 @@ func _lac() -> Vector3:
 func _rayon(de: Vector3, a: Vector3) -> Dictionary:
 	return _joueur.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(de, a, 1, [_joueur.get_rid()]))
+
+
+# La première direction où rien ne dépasse cette hauteur, sur 120 m.
+func _cap_degage(de: Vector3) -> float:
+	for pas in 16:
+		var cap := TAU * pas / 16.0
+		if _rayon(de, de + Vector3(sin(cap), 0.0, cos(cap)) * 120.0).is_empty():
+			return cap
+	return 0.0
 
 
 # En plein piqué depuis la première direction dégagée, droit sur [param but].
