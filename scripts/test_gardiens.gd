@@ -104,7 +104,8 @@ func _monter(titre: String) -> void:
 		arrivees += 1
 		_tires.append(_gardiens.dernier)
 		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool:
-			return e.est_vivant() and e.get("id_pnj") != "mannequin").size()
+			# L'éléphant de guerre a son poste dans la plaine, loin des îles.
+			return e.est_vivant() and not e.get("id_pnj") in ["mannequin", "elephant_guerre"]).size()
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree
 		var barriere: Node = _gardiens.barrieres[i][0]
