@@ -1,7 +1,7 @@
 {
 	"id": "vagues",
 	"nom": "Vagues de squelettes",
-	"description": "Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.",
+	"description": "Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.",
@@ -15,6 +15,21 @@
 			"nom": "Squelettes en plus à chaque vague",
 			"fichier": "scripts/bdd/data/vagues.json",
 			"cle": "par_vague"
+		},
+		{
+			"nom": "Vie en plus à chaque vague (0.1 = +10 %)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "vie_par_vague"
+		},
+		{
+			"nom": "Dégâts en plus à chaque vague (0.05 = +5 %)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "degats_par_vague"
+		},
+		{
+			"nom": "Vague où la hausse ralentit",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "vague_ralentie"
 		},
 		{
 			"nom": "Part d'arbalétriers",

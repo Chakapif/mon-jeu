@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/dialogue.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/choix_recompense.gd" id="2_choix"]
 
 [node name="Dialogue" type="CanvasLayer"]
 layer = 2
@@ -56,12 +57,15 @@ layout_mode = 2
 size_flags_vertical = 3
 autowrap_mode = 3
 
-[node name="Choix" type="GridContainer" parent="Panneau/Marge/Contenu"]
+[node name="Choix" type="ScrollContainer" parent="Panneau/Marge/Contenu"]
 visible = false
 layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 6
-columns = 2
+horizontal_scroll_mode = 0
+script = ExtResource("2_choix")
+
+[node name="Colonnes" type="HBoxContainer" parent="Panneau/Marge/Contenu/Choix"]
+layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Boutons" type="HBoxContainer" parent="Panneau/Marge/Contenu"]
 layout_mode = 2
