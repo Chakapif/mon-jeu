@@ -237,7 +237,7 @@ func _tester_donnees() -> void:
 	_verifier(_p.elementaire.personnage.obtenir_pv() == avant, "debout, il est intouchable")
 	# « Bloqué » est le mot d'une parade : un coup sur l'Élémentaire n'écrit jamais cela.
 	var mots := []
-	var ecouter := func(_c: Node3D, _s: String, _v: int, _p2: int, evite: String) -> void: mots.append(evite)
+	var ecouter := func(_c: Node3D, _s: String, _v: int, _p2: int, evite: String, _critique: bool) -> void: mots.append(evite)
 	root.get_node("Joueur").coup_donne.connect(ecouter)
 	for touchable: bool in [false, true]:
 		_p.elementaire.touchable = touchable
@@ -866,13 +866,17 @@ func _tester_morceaux() -> void:
 	_verifier(_p.elementaire.touchable and _p.examen.ouvert(), "percutés, il est à terre")
 	_p.elementaire.subir_degats(roundi(_p.examen.seuil * 0.6))
 	await _secondes(8.3)
-	_verifier(phase.morceaux.size() == 4 and phase.temps == phase.Temps.CHASSE and not _p.elementaire.visible, "examen raté : les quatre sont de nouveau là")
+	_verifier(phase.morceaux.size() == 4 and phase.cordes.size() == 2 and not _p.elementaire.visible, "examen raté : les quatre sont de nouveau là")
 	var pv: float = _p.elementaire.personnage.obtenir_pv() / float(_p.elementaire.personnage.obtenir_pv_max())
 	_verifier(pv < 0.72, "les coups restent acquis (%d %%)" % roundi(pv * 100.0))
 	await _forcer_une_percussion()
 	_p.elementaire.subir_degats(roundi(_p.examen.seuil * 0.45))
 	await _secondes(0.2)
 	_verifier(phase.morceaux.size() == 2, "le reste suffit au second essai, sans attendre la fin")
+	await _secondes(2.0)
+	var ecart := Formes.a_plat(phase.morceaux[0].global_position, phase.morceaux[1].global_position)
+	_verifier(phase.cordes.size() == 1 and ecart > 3.0 * float(phase._r["choc_m"]),
+		"les deux derniers repartent des bords, une corde entre eux (%.0f m)" % ecart)
 
 
 ## Rapproche deux contraires, puis dashe.

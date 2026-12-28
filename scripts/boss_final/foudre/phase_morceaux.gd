@@ -4,7 +4,8 @@ extends "res://scripts/boss_final/foudre/phase.gd"
 ## =============================================================================
 ## Au sanctuaire, il éclate en quatre et donne une charge au joueur. Les morceaux de
 ## charge contraire le poursuivent ; ceux de la même s'éloignent et tirent. Une parade
-## échange donc les rôles. D'abord deux cordes de foudre en croix, à sauter.
+## échange donc les rôles. D'abord, et après chaque percussion, ils tendent des cordes de
+## foudre à sauter : deux en croix, puis une seule quand il ne reste qu'une paire.
 ##
 ## Les contraires s'attirent : un poursuivant à moins de choc_m d'un fuyard, un arc les
 ## relie ; un dash à ce moment, et ils se percutent (signal percussion). C'est l'heure
@@ -25,6 +26,7 @@ var morceaux: Array[Node3D] = []
 ##  "retard": secondes, "bouts": les deux morceaux qui la tendent, "departs"}
 var cordes: Array[Dictionary] = []
 var paire: Array = []   # les deux qui se percutent
+var salves := 0         # combien de fois ils ont tendu leurs cordes
 
 var _r: Dictionary = Formes.reglages()["morceaux"]
 var _reste := 0.0
@@ -104,7 +106,8 @@ func suite(reussi: bool) -> void:
 			paire[i].montrer(true)
 			paire[i].placer(p.arene.ramener(_choc + Vector3.RIGHT * float(_r["ecart_m"]) * (1.0 if i == 0 else -1.0), float(_r["bord_m"])))
 	paire = []
-	_chasser()
+	# Ils repartent des bords : la percussion suivante est toujours à préparer.
+	_tendre_les_cordes()
 
 
 func _physics_process(delta: float) -> void:
@@ -133,6 +136,7 @@ func _physics_process(delta: float) -> void:
 
 func _tendre_les_cordes() -> void:
 	temps = Temps.CORDES
+	salves += 1
 	_reste = float(_r["cordes"]["annonce_s"])
 	cordes.clear()
 	var ici := Vector3.ZERO

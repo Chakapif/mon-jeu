@@ -61,7 +61,7 @@
 		],
 		"attaque_des_la_porte": 1,
 		"premiere_attaque_s": 0.3,
-		"attaque_chaque_s": 5.0,
+		"attaque_chaque_s": 4.0,
 		"suite": ["eclair", "boule"]
 	},
 	"pont": { "_": "Après la leçon.", "longueur_m": 12.0, "demi_largeur_m": 2.5 },
@@ -100,7 +100,7 @@
 		"mur_m": 3.6,
 		"rayon_m": 3.2,
 		"annonce_s": 2.5,
-		"fige_s": 0.5,
+		"fige_s": 0.7,
 		"encore_s": 0.2,
 		"hauteur_m": 12.0
 	},
@@ -174,7 +174,7 @@
 		"sort_du_sol_s": 0.9,
 		"plane_m": 15.0,
 		"premiere_attaque_s": 0.8,
-		"attaque_chaque_s": 5.0,
+		"attaque_chaque_s": 4.0,
 		"suite": ["eclair", "boule"]
 	},
 	"elementaire": {
