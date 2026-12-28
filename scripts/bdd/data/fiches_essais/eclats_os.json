@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Abattre un squelette.",
+	"trace": "\\[ennemi\\] mort : squelette_",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 130,
