@@ -38,7 +38,7 @@ void fragment() {
 class Plieur extends SkeletonModifier3D:
 	var os: Array[int] = []
 	var points := PackedVector3Array()
-	var grosseur := 1.0
+	var grosseurs := PackedFloat32Array()
 	var repos: Array[Transform3D] = []
 
 	func _process_modification_with_delta(_delta: float) -> void:
@@ -64,8 +64,8 @@ class Plieur extends SkeletonModifier3D:
 				/ maxf(repos[de + 1].origin.distance_to(repos[de].origin), 0.0001)
 			var droite := minf(sens[i].dot(sens[maxi(i - 1, 0)]), sens[i].dot(sens[mini(i + 1, os.size() - 1)]))
 			var long := (repos[i].basis.inverse() * axe).abs()
-			var taille := Vector3.ONE * grosseur
-			taille[long.max_axis_index()] = lerpf(grosseur, etire, smoothstep(0.93, 0.99, droite))
+			var taille := Vector3.ONE * grosseurs[i]
+			taille[long.max_axis_index()] = lerpf(grosseurs[i], etire, smoothstep(0.93, 0.99, droite))
 			squelette.set_bone_global_pose(os[i], Transform3D(
 				Basis(tourne) * repos[i].basis * Basis.from_scale(taille), vers * points[i]))
 
@@ -88,6 +88,7 @@ var _depart := Vector3.ZERO       # son bout, au moment où elle quitte le repos
 var _vise := Vector3.ZERO
 var _frappe := false
 var _temps := 0.0
+var _grosseur := 1.0
 
 
 ## [param bras] : le modèle, à sa taille, avec un squelette dont les os se suivent de
@@ -205,17 +206,14 @@ func distance(point: Vector3) -> float:
 	var pres := INF
 	for i in range(1, _plieur.points.size()):
 		var la := Geometry3D.get_closest_point_to_segment(point, _plieur.points[i - 1], _plieur.points[i])
-		pres = minf(pres, la.distance_to(point) - _epaisseur(_parts[i]))
+		pres = minf(pres, la.distance_to(point) - _plieur.grosseurs[i]
+			* lerpf(float(_reglages["rayon_accroche_m"]), float(_reglages["rayon_bout_m"]), _parts[i]))
 	return pres
 
 
 ## 1 : vive ; 0 : figée ; entre les deux : molle, elle pend.
 func animer(allure: float) -> void:
 	_lecteur.speed_scale = allure
-
-
-func _epaisseur(part: float) -> float:
-	return _plieur.grosseur * lerpf(float(_reglages["rayon_accroche_m"]), float(_reglages["rayon_bout_m"]), part)
 
 
 func _demi_coup() -> float:
@@ -232,7 +230,6 @@ func _au_repos() -> void:
 	_cible = null
 	_plieur.influence = 0.0
 	_plieur.active = false
-	_plieur.grosseur = 1.0
 	_lueur.set_shader_parameter("force", 0.0)
 	for nom in _lecteur.get_animation_list():
 		if "Idle" in nom:
@@ -250,6 +247,8 @@ func _physics_process(delta: float) -> void:
 	_restant -= delta
 	if _restant > 0.0:
 		_vise = _lire_la_cible()
+		if accroche().distance_to(_vise) > float(_reglages["portee_m"]) * 1.2:
+			renoncer()  # sa cible a disparu, ou s'est sauvée : elle ne la suit pas au bout du monde
 	elif not _frappe:
 		_frappe = true
 		impact.emit(_vise)
@@ -264,7 +263,7 @@ func _physics_process(delta: float) -> void:
 	if fini > 0.0:
 		part = 1.0 - smoothstep(0.0, 1.0, fini / revient)
 	_plieur.influence = part
-	_plieur.grosseur = lerpf(1.0, float(_reglages["grossit"]), part)
+	_grosseur = lerpf(1.0, float(_reglages["grossit"]), part)
 	var annonce := clampf(1.0 - _restant / _duree, 0.0, 1.0)
 	_lueur.set_shader_parameter("force", 0.0 if not _options.has("couleur") \
 		else (0.75 * annonce if _restant > 0.0 else part))
@@ -276,6 +275,7 @@ func _physics_process(delta: float) -> void:
 func _poser_les_os() -> void:
 	var points := PackedVector3Array()
 	points.resize(_parts.size())
+	_plieur.grosseurs.resize(_parts.size())
 	var ici := accroche()
 	var cote := haut.cross(_vise - ici).normalized()
 	for i in _parts.size():
@@ -288,6 +288,11 @@ func _poser_les_os() -> void:
 		# Vivante : une ondulation, qui s'éteint quand elle frappe.
 		points[i] += cote * sin(_temps * 3.1 - part * 5.0) * part \
 			* clampf(absf(quand) / 0.5, 0.0, 1.0) * float(_reglages["ondule_m"])
+		# Elle sort du corps comme au repos, sans grossir, puis se plie : sinon son
+		# premier anneau pivote et montre sa coupe.
+		var libre_ici := smoothstep(0.0, float(_reglages["part_tenue"]), part)
+		points[i] = (_squelette.global_transform * _plieur.repos[i].origin).lerp(points[i], libre_ici)
+		_plieur.grosseurs[i] = lerpf(1.0, _grosseur, libre_ici)
 	_plieur.points = points
 
 

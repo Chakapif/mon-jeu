@@ -133,6 +133,9 @@ func avancer(delta: float) -> void:
 			_finir(coup)
 			coup.bras.renoncer()
 			continue
+		if coup.restant > 0.1 and coup.bras.restant() <= 0.0:
+			_finir(coup)  # sa tentacule a lâché : le joueur est parti trop loin
+			continue
 		coup.restant -= delta
 		_montrer(coup)
 		# Le balayage blesse tant que la tentacule fend l'eau, et là où elle passe.
