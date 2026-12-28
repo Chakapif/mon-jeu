@@ -490,15 +490,23 @@ Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rar
 (niveau 25 ; absent : niveau 1). Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
-Pour donner un équipement au joueur, une seule fonction :
+Aucun objet ne dépasse le niveau maximum (`data/niveaux.json`) : `Butin.cle()`, qui
+fabrique toutes les clés, s'y arrête, et `sauvegarde.gd` y ramène les objets d'une
+ancienne partie sans en perdre un.
+
+Pour donner au joueur un équipement qu'il trouve, une seule fonction :
 
 ```gdscript
 var cle := Butin.creer_objet(joueur, "epee", "legendaire")  # joueur : l'autoload
 joueur.inventaire.ramasser(cle)  # false si le sac est plein
 ```
 
-Le niveau est celui du joueur, monté juste assez pour dépasser ce qu'il a de mieux
-au même emplacement, porté ou dans le sac. Système éteint : la clé simple, sans niveau.
+Le niveau est celui du joueur. La rareté monte juste assez pour dépasser ce qu'il a de
+mieux au même emplacement, porté ou dans le sac. Quand seul un légendaire y arriverait,
+il ne l'obtient qu'avec la chance `chance_de_monter_en_legendaire` (`butin.json`, 0,1 :
+une fois sur dix) ; sinon l'objet garde sa rareté. Système éteint : la clé simple.
+Pour un objet promis d'avance (récompense au choix), `Butin.au_niveau()` donne le même
+niveau sans toucher à la rareté.
 L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son

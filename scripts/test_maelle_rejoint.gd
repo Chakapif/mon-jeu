@@ -207,7 +207,7 @@ func _choisir_un_objet() -> void:
 	_verifier(not _dialogue.bouton_prendre.disabled and _dialogue._objet_choisi() == _dialogue.grille_choix.get_child(1),
 		"un seul choisi, le dernier cliqué")
 	var niveau: int = _donnees.personnage.obtenir_niveau()
-	var hache: String = Butin.creer_objet(_donnees, "hache", "legendaire")
+	var hache: String = Butin.au_niveau(_donnees, "hache", "legendaire")
 	_verifier(hache == "hache:legendaire:12"
 		and _dialogue._objet_choisi().text.begins_with(Butin.nom(hache) + " — "),
 		"au niveau du joueur (%d) : « %s »" % [niveau, _dialogue._objet_choisi().text])
