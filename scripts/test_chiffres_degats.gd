@@ -316,7 +316,7 @@ func _tester_la_zone() -> void:
 		_affichage.set_process(false)
 		var debut := Time.get_ticks_usec()
 		for ennemi in foule:
-			root.get_node("Joueur").coup_donne.emit(ennemi, "boule_de_feu", 135, 135, "")
+			root.get_node("Joueur").coup_donne.emit(ennemi, "boule_de_feu", 135, 135, "", false)
 		mesures["coups"].append(Time.get_ticks_usec() - debut)
 		debut = Time.get_ticks_usec()
 		_affichage._process(1.0 / 60.0)
@@ -357,7 +357,7 @@ func _tester_la_zone() -> void:
 	# Plus de coups que la réserve : les plus anciens cèdent la place.
 	for i in 60:
 		var cible: Node3D = foule[i % 25]
-		root.get_node("Joueur").coup_donne.emit(cible, "foudre", 10, 10, "")
+		root.get_node("Joueur").coup_donne.emit(cible, "foudre", 10, 10, "", false)
 		if i % 25 == 24:
 			await _images(20)
 	_verifier(_actifs().size() <= int(_affichage.reglages["reserve"]), "réserve : %d affichés au plus" % _actifs().size())

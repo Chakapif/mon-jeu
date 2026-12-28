@@ -178,8 +178,8 @@ func lancer_case(index: int) -> bool:
 func lancer(id: String) -> bool:
 	# Avec une arme à distance, la case [param id] tire ; la recharge reste celle
 	# de la case : changer d'arme ne la remet pas à zéro.
-	var capacite := Catalogue.capacite_selon_arme(id,
-		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var capacite := heros.presser(Catalogue.capacite_selon_arme(id, heros.equipement.obtenir("arme")))
 	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
 			or Etourdissement.est_etourdi(_joueur):
 		return false
@@ -232,7 +232,7 @@ func lancer(id: String) -> bool:
 		mana_insuffisant.emit(capacite)
 		return false
 	_viser(capacite, designee)
-	_jouer(capacite.get("animation", ""))
+	_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
 	_partir(capacite, id)
 	return true
 
@@ -520,8 +520,7 @@ func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-	CoupDonne.porter(cible, degats)
-	var touches: Array = [[cible, degats, ecart]] \
+	var touches: Array = [[cible, CoupDonne.porter(cible, degats), ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
@@ -594,9 +593,9 @@ func _foudroyer() -> void:
 	var touches: Array = []
 	if touche != null:
 		var degats := _degats("degats")
-		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
+		var ecart := _joueur.global_position.distance_to(touche.global_position)
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-		CoupDonne.porter(touche, degats)
+		touches.append([touche, CoupDonne.porter(touche, degats), ecart])
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
@@ -762,13 +761,15 @@ func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	return meilleur
 
 
-# [param duree] : le geste est étiré ou pressé pour durer ce temps (0 : tel quel).
-func _jouer(clip: String, duree := 0.0) -> void:
+# [param duree] : le geste est étiré ou pressé pour durer ce temps (0 : à l'allure
+# [param allure], 1 : tel quel).
+func _jouer(clip: String, duree := 0.0, allure := 1.0) -> void:
 	var nom := "combat/" + clip
 	if _lecteur == null or not _lecteur.has_animation(nom):
 		return
 	_lecteur.stop()
-	var allure := 1.0 if duree <= 0.0 else _lecteur.get_animation(nom).length / duree
+	if duree > 0.0:
+		allure = _lecteur.get_animation(nom).length / duree
 	_lecteur.play(nom, -1, allure)
 	geste_joue.emit(clip, duree)
 

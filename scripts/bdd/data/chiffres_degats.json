@@ -1,5 +1,5 @@
 {
-	"_": "Les dégâts du héros, écrits au-dessus de l'ennemi (scripts/chiffres_degats.gd). Tailles et distances en pixels, pour une fenêtre de 720 de haut. « taille » multiplie toutes les autres. « gros_coup_part » : part de la vie de l'ennemi à partir de laquelle un coup s'écrit en gros.",
+	"_": "Les dégâts du héros, écrits au-dessus de l'ennemi (scripts/chiffres_degats.gd). Tailles et distances en pixels, pour une fenêtre de 720 de haut. « taille » multiplie toutes les autres. « gros_coup_part » : part de la vie de l'ennemi à partir de laquelle un coup s'écrit en gros. « critique » : un coup doublé (caracteristiques.json), suivi d'un « ! ».",
 	"taille": 1.0,
 	"duree_s": 0.8,
 	"montee": 46.0,
@@ -13,6 +13,7 @@
 		"auto": { "taille": 20, "couleur": "#ffffff" },
 		"sort": { "taille": 28, "couleur": "#ffd93b" },
 		"fort": { "taille": 40, "couleur": "#ff8a1f" },
+		"critique": { "taille": 46, "couleur": "#ffe98a" },
 		"mot": { "taille": 18, "couleur": "#c9d3e0" }
 	},
 	"mots": {

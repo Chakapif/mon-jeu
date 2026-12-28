@@ -457,6 +457,33 @@ func caracteristique(id: String) -> float:
 	return _valeurs[id]
 
 
+## La Hâte, en part de coups en plus (0.096 : 9,6 %) ; 0 sans les caractéristiques.
+func hate() -> float:
+	return caracteristique(Caracteristiques.HATE) if Caracteristiques.actif() else 0.0
+
+
+## [param capacite] (capacites.json) pressée par la Hâte : recharge, incantation, geste
+## et délai avant l'effet. Elle-même pour une esquive ou le bouclier.
+func presser(capacite: Dictionary) -> Dictionary:
+	var allure := 1.0 + hate()
+	if allure == 1.0 or capacite.is_empty() or capacite.get("effet", "") in Caracteristiques.reglage("sans_hate"):
+		return capacite
+	var pressee := capacite.duplicate()
+	for champ in ["delai_recharge", "incantation_s", "delai_impact", "duree_action"]:
+		if capacite.has(champ):
+			pressee[champ] = capacite[champ] / allure
+	if capacite.has("incantation_s"):
+		pressee["incantation_s"] = maxf(pressee["incantation_s"],
+			minf(capacite["incantation_s"], Caracteristiques.reglage("incantation_min_s")))
+	pressee["allure"] = float(capacite.get("allure", 1.0)) * allure
+	return pressee
+
+
+## Un tirage : ce coup est-il critique ? (coup_donne.gd)
+func reussit_un_critique() -> bool:
+	return Caracteristiques.actif() and randf() < caracteristique(Caracteristiques.CRITIQUE)
+
+
 ## Ses dégâts, sa vie, son armure avec ce qu'il porte (Caracteristiques.bilan).
 func bilan() -> Dictionary:
 	if _bilan.is_empty():

@@ -39,7 +39,7 @@ func _sur_coup(cible: Node3D, degats: int, joueur: Node3D) -> void:
 	if is_instance_valid(cible) and cible.is_inside_tree() and cible.est_vivant():
 		get_node("/root/Debug").annoncer_coup("ombre_neant")
 		var de_l_ombre := maxi(roundi(degats * float(_reglages["ombre_part"])), 1)
-		CoupDonne.porter(cible, de_l_ombre)
+		CoupDonne.porter(cible, de_l_ombre, false)
 		var ecart := joueur.global_position.distance_to(cible.global_position) if is_instance_valid(joueur) else 0.0
 		Projectile.journaliser(get_tree(), "ombre_neant", cible, [[cible, de_l_ombre, ecart]])
 
