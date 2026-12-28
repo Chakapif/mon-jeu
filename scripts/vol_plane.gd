@@ -535,10 +535,8 @@ func _ramener_au_sol() -> void:
 	var duree := Catalogue.reglage("retenu_message_s")  # 0 : aucun message (carte d'essai)
 	if ciblage != null and duree > 0.0:
 		ciblage.message(reglages["retenu_message"], duree)
-	var debug := get_node_or_null("/root/Debug")
-	if debug != null:
-		debug.noter("vol", "retenu %.1f s en l'air après le vol de combat, en %s : retour automatique au sol" % [
-			_retenu, _joueur.global_position.snappedf(0.1)])
+	_noter("retenu %.1f s en l'air après le vol de combat, en %s : retour automatique au sol" % [
+		_retenu, _lieu(_joueur.global_position)])
 
 
 # Ce qu'il y a sous [param point] : sa hauteur « y » (l'eau comprise), et
