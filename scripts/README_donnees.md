@@ -112,8 +112,11 @@ si une attaque s'en écarte de plus de 5 %.
 
 ### Les six caractéristiques (système `caracteristiques`)
 
-**Éteint partout pour l'instant** ; demande aussi `regle_degats`. Nombres dans
-`bdd/data/caracteristiques.json`, calcul dans `caracteristiques.gd`.
+**Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :
+une carte qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande
+aussi `regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
+`caracteristiques.gd`. Il dit ce que valent le héros et ses objets ; la force des ennemis
+reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
 
 - **Force, Agilité, Intelligence, Endurance** : 1000 au niveau 1, +100 par niveau, plus
   les objets. 1 point d'Endurance donne 1 de vie, 1 point d'Intelligence 1 de mana.
