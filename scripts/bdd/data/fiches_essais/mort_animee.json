@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se laisser battre par des squelettes.",
+	"trace": "\\[combat\\] (écran noir|retour après la mort)",
 	"reglages": [
 		{
 			"nom": "Temps au sol avant le noir (s)",
