@@ -67,6 +67,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
 - [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
+- [ ] Carte d'essai : dégâts reçus en gris sur la barre de vie : assez longtemps, nombre lisible en plein combat ? (#316)
 - [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ? Les trois colonnes sont-elles lisibles ?
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
 - [ ] Carte d'essai : ambiance spatiale : ciel, ombres, sol et dôme : est-ce beau, et voit-on bien les ennemis ? (issue #252)

@@ -9,6 +9,7 @@ const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const Curseur := preload("res://scripts/curseur.gd")
+const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
@@ -71,6 +72,8 @@ func _ready() -> void:
 		curseur.name = "Curseur"
 		curseur.configurer($Player/Ciblage, butin)
 		add_child(curseur)
+	if Catalogue.systeme_actif("degats_recus"):
+		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	if Catalogue.systeme_actif("vagues"):
