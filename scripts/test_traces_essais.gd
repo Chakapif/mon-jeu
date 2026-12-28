@@ -8,6 +8,7 @@ extends "res://scripts/test_fichier_de_partie.gd"
 ## nouvelle dont la trace n'a pas encore son geste ici donne un avertissement : chaque
 ## PR n'a pas à toucher ce test.
 
+const Emergence := preload("res://scripts/emergence.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
@@ -176,7 +177,15 @@ func _tester_tremplins() -> void:
 	_prouver(["vol_plane", "vent"])
 	await _sauter(current_scene.find_child("DonjonOuvert", true, false).get_node("Haut/Tremplin"),
 		Catalogue.reglage("tremplin_donjon_hauteur_m"))
-	var iles: Node = get_first_node_in_group("iles_volantes")
+	# Elles attendent sous l'eau que le combat du dragon les fasse monter.
+	var iles: Node3D = get_first_node_in_group("iles_volantes")
+	for noeud: Node in current_scene.find_children("*", "Node", true, false):
+		if noeud.get_script() == Emergence and noeud._cible() == iles:
+			noeud.poser()
+	_verifier(iles.can_process() and iles.visible, "les îles sont en place")
+	if iles.has_node("Gardiens"):
+		iles.get_node("Gardiens").free()
+	await _images(5)
 	var tremplin: Area3D = iles.find_children("*", "Area3D", true, false).filter(
 		func(zone: Node) -> bool: return zone.is_in_group("tremplin"))[0]
 	tremplin.eteint = true
@@ -191,7 +200,7 @@ func _tester_tremplins() -> void:
 
 	# Piquer : avancer, le regard vers le bas.
 	_recues.clear()
-	_poser(_moi.global_position + Vector3.UP * 60.0)
+	_poser(current_scene.get_node("SpawnPoint").global_position + Vector3.UP * 60.0)
 	_vol.decoller({}, false, "essai")
 	_vol._derniere_position = _moi.global_position
 	_vol._planer()
@@ -362,6 +371,7 @@ func _tester_objets() -> void:
 	var hud: Node = current_scene.get_node("Hud")
 	hud.grille_objets.poser(hud.grille_objets.prise(_rang(_sac, "potion_vie"), "potion_vie"), 9)
 	hud._barre_objets._poser("potion_vie", 0)
+	await _images(3)  # la case se remplit à l'image suivante
 	_joueur.personnage.definir_pv(1)
 	hud._barre_objets.utiliser(0)
 	current_scene.get_node("Bucheron")._donner(1)
@@ -449,7 +459,7 @@ func _tester_combat() -> void:
 	var dragon: Node3D = get_first_node_in_group("dragon_combat").cible
 	var gardien := _faire_venir("gardien_ogre", "")
 	var mannequin: Node3D = get_nodes_in_group("ennemis").filter(
-		func(e: Node) -> bool: return e.id_pnj == "mannequin")[0]
+		func(e: Node) -> bool: return e.get("id_pnj") == "mannequin")[0]
 	await _images(3)
 	for cas: Array in [[boss, ["boss_dragon", "vie_selon_niveau"]], [gardien, ["gardiens_iles"]], [mannequin, ["coin_essai"]],
 			[dragon, ["cible_libre", "dragon_toujours_ciblable", "dragon_volant"]]]:
