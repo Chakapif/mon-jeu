@@ -121,6 +121,24 @@ static func emprise_escalier(iles: Node3D) -> Array[PackedVector3Array]:
 	return emprise
 
 
+## La partie de l'escalier entre le sol et [param hauteur] : ce qui arrête quelqu'un
+## qui marche à côté. Plus large que les marches : la carte des chemins arrondit
+## les coins d'un demi-mètre, et une route qui mord sur elles y ferait monter.
+static func bas_de_l_escalier(iles: Node3D, hauteur: float) -> PackedVector3Array:
+	var coins := PackedVector3Array()
+	if iles.ile_escalier < 0 or iles.positions.is_empty():
+		return coins
+	var escalier: Array = iles._calculer_trajets()[0]
+	var bas: Vector3 = escalier[0]
+	var haut: Vector3 = escalier[2]
+	var pied := bas.lerp(haut, -bas.y / (haut.y - bas.y))
+	var fin := bas.lerp(haut, minf((hauteur - bas.y) / (haut.y - bas.y), 1.0))
+	var cote: Vector3 = (haut - bas).cross(Vector3.UP).normalized() * (iles.LARGEUR * 0.5 + 0.7)
+	for coin: Vector3 in [pied + cote, fin + cote, fin - cote, pied - cote]:
+		coins.append(iles.to_global(coin))
+	return coins
+
+
 # Trop près de l'escalier, ou sous une île ou un pont.
 static func _pres_des_iles(monde: Node3D, point: Vector3) -> bool:
 	var ici := Vector2(point.x, point.z)

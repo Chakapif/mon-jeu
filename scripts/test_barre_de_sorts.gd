@@ -43,6 +43,10 @@ func _lancer() -> void:
 	scene.free()
 	_joueur.reinitialiser()
 
+	# L'arbre de talents a sa propre barre de départ (test_arbre_talents.gd).
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("arbre_talents", false)
+	_joueur.relire_donnees()
 	scene = await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
 	_verifier(_barre() == DEPART, "carte d'essai : la barre de départ %s" % [_barre()])

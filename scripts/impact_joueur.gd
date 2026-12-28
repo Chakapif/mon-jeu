@@ -251,7 +251,7 @@ func _tracer(delta: float) -> void:
 		_trainee_de -= delta
 	elif _trainee_reste > 0.0:
 		_trainee_reste -= delta
-		var prise := _squelette.global_transform * _squelette.get_bone_global_pose(_main)
+		var prise := _squelette.global_transform * HerosVisible.pose(_squelette, "handslot.r")
 		var lame: float = reglages["trainee"]["longueur_m"]
 		_points.append([prise * Vector3(0.0, 0.2, 0.0), prise * Vector3(0.0, lame, 0.0), _temps])
 	var duree: float = reglages["trainee"]["duree_s"]
