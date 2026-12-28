@@ -248,6 +248,44 @@ func _tester_priorite() -> void:
 	await _images(2)
 	_verifier(not butin.clic_pour_un_corps(camera.unproject_position(visee)), "un corps au loin ne gêne pas la coupe")
 
+	# Le même corps, loin derrière le tronc : le clic est pour l'arbre, rien à dire du corps.
+	var vers := (visee - camera.global_position) * Vector3(1.0, 0.0, 1.0)
+	ennemi.global_position = arbre.global_position + vers.normalized() * 12.0
+	camera.look_at(visee)
+	await _images(2)
+	point = camera.unproject_position(visee)
+	_verifier(butin.corps_sous(point) == ennemi, "un corps loin derrière l'arbre, sous le clic")
+	await _clic_droit(point)
+	_verifier(_bucheron.coupe_en_cours() and not _messages().contains("Trop loin pour fouiller"),
+		"on coupe, sans « Trop loin pour fouiller » (%s)" % _messages())
+	_bucheron.interrompre()
+	# Sans arbre sous le clic, le message reste utile.
+	ennemi.global_position = _joueur.global_position + Vector3(0.0, 0.0, 12.0)
+	camera.look_at(ennemi.global_position + Vector3.UP * 0.5)
+	await _images(2)
+	await _clic_droit(camera.unproject_position(ennemi.global_position + Vector3.UP * 0.5))
+	_verifier(not _bucheron.coupe_en_cours() and _messages().contains("Trop loin pour fouiller"),
+		"sans arbre, le corps répond « Trop loin pour fouiller » (%s)" % _messages())
+
+
+## Un vrai clic droit bref : tout ce qui écoute la souris le reçoit.
+func _clic_droit(point: Vector2) -> void:
+	for ligne in _scene.get_node("ButinJoueur")._messages.get_children():
+		ligne.free()
+	for appui in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_RIGHT
+		clic.pressed = appui
+		clic.position = point
+		clic.global_position = point
+		root.push_input(clic, true)
+	await _images(2)
+
+
+func _messages() -> String:
+	return " | ".join(_scene.get_node("ButinJoueur")._messages.get_children().map(
+		func(ligne: Label) -> String: return ligne.text))
+
 
 func _tester_marchand_et_vitesse() -> void:
 	print("\n-- Gaspard, les PNJ et la course --")
