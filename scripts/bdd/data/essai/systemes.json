@@ -50,5 +50,6 @@
 	"longue_vue": true,
 	"textes_clic_droit": true,
 	"attaque_1_zone": true,
-	"construction": true
+	"construction": true,
+	"heros_rodeur": true
 }

@@ -88,6 +88,7 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	HerosVisible.habiller(knight)
 
 func _lire_la_vitesse() -> void:
 	vitesse = get_node("/root/Joueur").talents.valeur("vitesse", Catalogue.reglage("vitesse_joueur"))
