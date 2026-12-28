@@ -24,8 +24,6 @@ const VIDAGE_S := 1.0       # ce qu'un arrêt brutal peut faire perdre
 const SERIE_S := 1.0        # des coups sans arrêt : une ligne pour tous
 const SERIE_COUPE_S := 0.2  # sans nouveau coup : ce n'est plus sans arrêt
 
-const Mannequin := preload("res://scripts/mannequin.gd")
-
 
 ## Un personnage dont on suit la vie.
 class Suivi:
@@ -61,7 +59,7 @@ var _soin := {}     # annoncé : {personnage, par, image}
 var _repos := {}    # ligne ouverte, tant que le joueur se repose
 var _repos_ouvert := 0.0  # secondes de jeu depuis son premier point
 var _repos_muet := 0.0    # et depuis le dernier
-var _blesses := {}  # [ennemi, sort] -> sa ligne, pour y écrire ce que le sort voulait retirer
+var _blesses := {}  # ennemi -> sa ligne, pour y écrire ce que le sort voulait retirer
 
 @onready var _debug: Node = get_node("/root/Debug")
 @onready var _journal: Node = _debug.module("log")
@@ -118,6 +116,8 @@ func _suivre_le_joueur() -> void:
 	var personnage: Personnage = get_node("/root/Joueur").personnage
 	if _joueur == null or _joueur.personnage != personnage:
 		_joueur = _brancher(null, personnage)
+	if not get_node("/root/Joueur").coup_donne.is_connected(_sur_coup_donne):
+		get_node("/root/Joueur").coup_donne.connect(_sur_coup_donne)
 
 
 ## Appelé par debug_ennemis.gd pour chaque ennemi.
@@ -168,6 +168,8 @@ func noter_coup_recu(brut: int) -> void:
 	_finir_le_repos()
 	_coup = _ligne_de_coup(_joueur, brut, 0)
 	_attente.append(_coup)
+	if _debug.module("sorts") != null:
+		_debug.module("sorts").toucher(_coup["de"], _coup["avec"])
 
 
 ## Voir Debug.noter_parade().
@@ -177,34 +179,17 @@ func noter_parade() -> void:
 		_coup = {}
 
 
-## Voir Debug.noter_touches(). Un sort qui n'a rien retiré a aussi sa ligne.
-func noter_touches(sort: String, touches: Array) -> void:
-	for touche: Array in touches:
-		var noeud: Node = touche[0]
-		if _blesses.has([noeud, sort]):
-			_blesses[[noeud, sort]]["brut"] = touche[1]
-			continue
-		if noeud.get("personnage") == null:
-			continue
-		var evite := _pourquoi(noeud)
-		noter({"quoi": "coup", "de": "joueur", "a": _debug.id_de(noeud), "avec": sort,
-			"brut": touche[1], "pris": 0, "evite": evite,
-			"vie": noeud.personnage.obtenir_pv(), "max": noeud.personnage.obtenir_pv_max()})
-	_blesses.clear()
-
-
-func _pourquoi(noeud: Node) -> String:
-	if noeud is Mannequin:
-		return "mannequin"
-	if not noeud.personnage.est_vivant():
-		return "déjà mort"
-	if noeud.get("touchable") == false:
-		return "hors d'atteinte"
-	if noeud.get("sans_perte") == true:
-		return "sans perte"
-	if noeud.get("plancher") != null and noeud.plancher >= noeud.personnage.obtenir_pv():
-		return "palier"
-	return "intouchable"
+# Le signal coup_donne de l'autoload Joueur (coup_donne.gd) : la blessure est déjà
+# notée, il manque ce que le coup voulait retirer. Un coup qui n'a rien retiré a
+# aussi sa ligne.
+func _sur_coup_donne(cible: Node3D, sort: String, voulu: int, _pris: int, evite: String) -> void:
+	if _blesses.has(cible):
+		_blesses[cible]["brut"] = voulu
+		_blesses.erase(cible)
+	elif evite != "" and cible.get("personnage") != null:
+		noter({"quoi": "coup", "de": "joueur", "a": _debug.id_de(cible),
+			"avec": sort if sort != "?" else INCONNUE, "brut": voulu, "pris": 0, "evite": evite,
+			"vie": cible.personnage.obtenir_pv(), "max": cible.personnage.obtenir_pv_max()})
 
 
 # --- La vie a changé ------------------------------------------------------------
@@ -236,7 +221,7 @@ func _sur_pv(suivi: Suivi) -> void:
 		_etat(ligne, suivi)
 		_attente.append(ligne)
 		if not joueur:
-			_blesses[[suivi.noeud, ligne["avec"]]] = ligne
+			_blesses[suivi.noeud] = ligne
 	else:
 		if par == "":
 			par = "équipement" if suivi.personnage.change_d_equipement else "niveau" if monte else INCONNUE

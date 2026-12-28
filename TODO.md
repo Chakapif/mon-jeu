@@ -38,7 +38,6 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
 - [ ] Squelettes : plus de demi-tour en pente ni de blocage contre un tronc (issue #70)
 - [ ] Fluidité : nombre d'images par seconde sur la machine de jeu
-- [ ] Gorge de la rivière adoucie (issue #34)
 
 ### Arrivés ensuite
 
@@ -46,6 +45,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
 - [ ] Carte d'essai : tremplin du sommet éteint tant que Cethiel est en vie : se voit-il éteint, et la phrase se lit-elle à temps ?
 - [ ] Carte d'essai : deux barres de boss l'une sous l'autre, avec une annonce de vague : lisible ?
+- [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
 - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
 - [ ] Carte d'essai : arbre de talents (N) : fenêtre lisible ? icônes claires ? commencer sans poignards ni foudre, est-ce gênant ? (#239)

@@ -178,8 +178,6 @@ static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Arr
 ## point d'impact].
 static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
 	var debug := arbre.root.get_node_or_null("Debug")
-	if nom != "" and debug != null:
-		debug.noter_touches(nom, touches)
 	var journal: Node = debug.module("log") if debug != null else null
 	if nom == "" or journal == null:
 		return

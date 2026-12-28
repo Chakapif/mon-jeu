@@ -26,14 +26,19 @@ scenes/
   hud, minimap, carte, dialogue, cadre_cible, barre_vie_ennemi (.tscn)
   terrain.tscn       et les terrain_*.res
   chateau, decors, decors_forest, forest_far, decors_collines (.tscn)
+  boss, boss_dragon, dragon_volant, iles_volantes, tremplin, tremplin_combat, canon (.tscn)
+  donjon_ouvert, tour_ouverte, porte_battante, marche, coffre, coffre_personnel (.tscn)
+                     pour la carte d'essai : bâtiments, marchands, coffres
   effets/            éclair, feu, montée de niveau
   bench.tscn         mesure de performance
 scripts/             jeu, interface, données, sons, debug ; test_*.gd = tests
   bdd/               catalogue.gd, data/*.json, études de stockage
+  boss_final/        boss final, en construction (éteint)
 outils/              terrain, carte du monde, placement des ennemis, vérifications
 scenarios/           suites de commandes pour piloter le jeu
 docs/                conception, mesure de performance
-assets/              modèles, icônes, sons, musiques, effets, polices
+assets/              modèles, icônes, sons, musiques, effets, matières, ciel, polices
+banque/              modèles en réserve, que le jeu n'utilise pas (README.md)
 ```
 
 ## Comment c'est fait
@@ -44,7 +49,7 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 
 ### Carte d'essai : ce qu'elle a en plus
 
-Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Rien de ce qui suit n'est allumé sur la carte de jeu.
+Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Un système cité dans `systemes_reserves.json` n'existe que sur les cartes nommées : une carte qui reprend ces réglages n'en hérite pas. Rien de ce qui suit n'est allumé sur la carte de jeu.
 
 - Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
 - Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du toit du donjon aussi (`tremplin_donjon_hauteur_m` de `essai/reglages.json`), celui du sommet des îles à 12 m (`vol.json`).
@@ -63,6 +68,8 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
 - Traverser les personnages (`traverser_personnages`, `passage_libre.gd`) : comme dans WoW, le héros et les PNJ (ennemis, gardiens, marchands, Maëlle) ne se bloquent plus. Coups, tirs et clics touchent toujours. Un ennemi à moins de `ecart_heros_m` du héros recule d'un pas, sans le pousser. Cethiel garde son corps : dans lui, on échapperait à sa charge.
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
+- Un coup du héros passe par `CoupDonne.porter()` ou `Explosion.blesser()`, jamais par `subir_degats()` : sinon pas de chiffre à l'écran, et le journal ne sait pas d'où vient le coup ([détail](./scripts/README_donnees.md)). `test_coup_donne.gd` le vérifie.
+- Attaque `1` en zone (`attaque_1_zone`) : un outil de test. Elle touche aussi les ennemis à 5 m de la cible (`attaque_1_zone_m`, `reglages.json`), en dehors de la règle des dégâts. À ne pas passer sur la carte de jeu.
 - Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé est au niveau du joueur, jamais au-dessus ; sa rareté monte juste assez pour battre ce qu'il a de mieux, le légendaire une fois sur dix seulement. Si rien n'y est meilleur, l'objet est pour l'emplacement le plus en retard (`Butin.piece_pour`, coffre personnel compris). Tout est au maximum : de l'or et des potions à la place (`tout_au_maximum`). Squelettes, coffres et boss donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
 - Le héros est un rôdeur encapuchonné (système `heros_rodeur`, réservé à la carte d'essai par `systemes_reserves.json` ; corps dans `heros.json`). Le chevalier `Knight` reste le pilote : il joue tous les clips sans être dessiné, et `heros_visible.gd` les fait suivre au rôdeur. Ni collision, ni vitesse, ni portée ne changent.
 - Seize emplacements d'équipement (`equipement_16`, `emplacements.json`) : l'armure est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent de la vie ou de la mana au maximum. Clic droit dans le profil (`C`) : enlever.
@@ -148,7 +155,7 @@ Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quête
 
 Ces données sont celles de la carte de jeu ; `data/essai/` ne contient que ce qui diffère sur la carte d'essai ([règle des deux cartes](./scenes/essais/LISEZMOI.md)).
 
-Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles dans `scripts/bdd/schemas/`).
+Les autres fichiers de `data/` règlent chacun un seul système (`vagues`, `vol`, `canon`, `ambiance`…) ; `systemes.json` dit lesquels sont allumés. Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles dans `scripts/bdd/schemas/`).
 
 ### Sauvegarde, butin, marchand
 
@@ -207,7 +214,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 - `Knight.glb` n'a aucune animation : elles sont copiées depuis d'autres `.glb` (voir [`assets/README_assets.md`](./assets/README_assets.md)). Personnages et squelettes partagent le squelette `Rig_Medium`.
 - Les packs Adventurers et Medieval n'ont pas la même échelle : d'où le château agrandi dix fois.
-- Deux packs sont dans le dépôt sans être utilisés par le jeu : `character-animations` (131 animations) et `medieval-hexagon` (161 modèles de village, à agrandir dix fois aussi). Voir [`assets/README_assets.md`](./assets/README_assets.md).
+- Deux packs servent peu : `character-animations` (131 animations, quelques-unes jouées sur la carte d'essai) et `medieval-hexagon` (161 modèles de village, à agrandir dix fois aussi ; les tours du dôme en viennent). Voir [`assets/README_assets.md`](./assets/README_assets.md).
 
 ### Forest Nature Pack (`res://assets/kaykit/forest/Assets/gltf/`)
 - Arbres : `Tree_1_A_Color1`, `Tree_2_A_Color1`, `Tree_3_A_Color1`, `Tree_4_A_Color1`, `Tree_Bare_1_A_Color1`, `Tree_Bare_2_A_Color1`
@@ -251,7 +258,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 ## Décisions à ne pas défaire
 
-- Modèles KayKit uniquement, aucun modèle 3D généré ; icônes toutes faites.
+- Modèles tout faits, aucun modèle 3D généré ; icônes toutes faites. KayKit sur la carte de jeu ; la carte d'essai prend aussi d'autres modèles libres (Quaternius, dragons), chacun noté dans [`assets/CREDITS.md`](./assets/CREDITS.md).
 - Une seule ressource, la mana, jusqu'aux vraies classes (issue #7).
 - Niveau maximum 60.
 - Données en dictionnaires chargés depuis du JSON (`scripts/bdd/`).
@@ -267,7 +274,9 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 ## Outils de debug
 
-Inactifs sans `--debug` : journal, pilotage du jeu et banc d'essai. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
+Inactifs sans `--debug` : journal de partie, journal de combat (`combat_<date>.jsonl` : chaque coup, chaque point de vie), pilotage du jeu et banc d'essai. `outils/lire_partie.py` les résume. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
+
+Un nouvel essai laisse une trace dans le journal, et sa fiche dit laquelle (champ `trace`).
 
 ## Tenir ce fichier à jour
 
