@@ -1,0 +1,81 @@
+// Ce que partagent les annonces : où est le bord exact de la zone, et où en est chaque
+// morceau du sol. L'annonce ne remplit rien : c'est le sol qui travaille, de plus en plus
+// fort jusqu'au coup, d'abord près de celui qui frappe. Tout est dans le repère de la dalle.
+
+#include "relief.gdshaderinc"
+
+const float RETOMBE_S = 0.4;  // après le coup, si le sol a tenu
+
+uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
+uniform vec4 bords[48];      // un plan par bord : normale (x, z), distance, n° de zone
+uniform vec2 longs[48];      // le long de ce bord : son début, et ce qui le précède
+uniform int nombre = 0;
+uniform float tour_m = 10.0; // longueur du contour
+uniform vec2 origine;        // d'où vient le coup
+uniform float depart_m = 0.0;    // de là au point le plus proche de la zone
+uniform float portee = 10.0;     // et au plus loin
+uniform float bout_m = 1000.0;   // une zone qui s'allonge ou se raccourcit : rien au-delà (orbe.gd)
+uniform float rond_m = 0.0;  // les angles s'arrondissent, vers le dedans : 5 cm pour 0.2
+uniform vec3 lueur : source_color = vec3(0.3, 0.35, 0.5);  // la lumière de ce boss, au plus vif
+uniform vec3 autour : source_color = vec3(0.12, 0.14, 0.2);  // et sur la pierre, plus loin
+uniform float rayonne = 0.0;  // de 0 à 1 : elle sort des fentes et éclaire la pierre autour
+uniform float part = 0.0;
+uniform float age = -1.0;    // secondes depuis le coup ; négatif : pas encore
+
+// Mètres jusqu'au bord (négatif dehors), et place le long du contour.
+void mesurer(vec2 p, out float dedans, out float le_long) {
+	dedans = -1e6;
+	le_long = 0.0;
+	float ici = 1e6;
+	int pres = 0;
+	for (int i = 0; i < nombre; i++) {
+		float d = bords[i].z - dot(bords[i].xy, p);
+		float coin = max(rond_m - abs(d - ici), 0.0);
+		if (d < ici) {
+			ici = d;
+			pres = i;
+		}
+		ici -= coin * coin * 0.25 / max(rond_m, 0.001);
+		if (i == nombre - 1 || bords[i + 1].w != bords[i].w) {
+			if (ici > dedans) {
+				dedans = ici;
+				le_long = dot(vec2(-bords[pres].y, bords[pres].x), p) - longs[pres].x + longs[pres].y;
+			}
+			ici = 1e6;
+		}
+	}
+}
+
+// 1 pendant l'annonce ; si le sol a tenu, tout retombe après le coup.
+float tient() {
+	float reste = 1.0 - clamp(age / RETOMBE_S, 0.0, 1.0);
+	return reste * reste * (3.0 - 2.0 * reste);
+}
+
+// Toute la zone bouge dès le début du délai, puis de plus en plus. De 0 à 1.
+float travail_a(float loin) {
+	float gagne = clamp(part * 1.45 - loin * 0.4, 0.0, 1.05);
+	float dans = step(mix(depart_m, portee, loin), bout_m);
+	return (0.3 * smoothstep(0.0, 0.05, part) + 0.7 * gagne * gagne) * tient() * dans;
+}
+
+// Sa lumière est là dès la première image : c'est elle qui montre la zone au premier regard.
+float eclaire_a(float loin) {
+	float dans = step(mix(depart_m, portee, loin), bout_m);
+	float bat = 0.88 + 0.12 * sin(TIME * 7.0 - loin * 14.0);
+	return rayonne * smoothstep(0.0, 0.04, part) * (0.6 + 0.4 * part) * bat * tient() * dans;
+}
+
+float eclaire(vec2 p) {
+	return eclaire_a(clamp((length(p - origine) - depart_m) / max(portee - depart_m, 0.01), 0.0, 1.0));
+}
+
+float travail(vec2 p) {
+	return travail_a(clamp((length(p - origine) - depart_m) / max(portee - depart_m, 0.01), 0.0, 1.0));
+}
+
+// Où en est un morceau, selon son tirage : ils lâchent l'un après l'autre, d'un coup sec.
+float lache(vec2 p, float tirage) {
+	float seuil = 0.18 + 0.72 * fract(tirage * 7.31);
+	return smoothstep(seuil, seuil + 0.12, travail(p));
+}
