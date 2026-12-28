@@ -14,7 +14,7 @@ const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN := "user://test_jeanzantest.json"
 ## Une partie écrite par le code du 28/12/2026 (a467a3cf), avant le lever de bouclier
 ## réservé au chevalier : un elfe de niveau 12 l'avait encore en case 5.
-const ANCIENNE_PARTIE := '{"compte": {}, "partie": {"joueur": {"ameliorations": {"acquises": {"cadence_arc": 1, "degats_arc": 1, "double_saut": 1, "duree_fleches": 1, "vie": 1}, "offerts": 0, "paliers_choisis": 2}, "barre_objets": ["", "", "", "", "", ""], "cadeaux": [], "inventaire": {"dague_rouillee": 1, "potion_vie": 7}, "marchand": {"cycle": -1, "rachats": [], "stock": {}, "tenue_proposee": false}, "personnage": {"classe": "mj", "equipement": {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}, "experience": 345, "gains_de_classe": true, "mana": 2100, "mana_de_classe": 1000, "mana_max": 2100, "niveau": 12, "nom": "Héros", "points_de_vie": 2645, "points_de_vie_max": 2645, "sorts": {"barre": ["tir_rapide", "tir_puissant", "", "", "blocage", "pluie_fleches"], "connus": ["tir_rapide", "tir_puissant", "blocage", "pluie_fleches"]}}, "pieces": 4321, "quetes": {}, "style": {"barre": true, "bisous": 1, "depart_donne": true, "recompenses_dues": 0, "tenue_trouvee": true}, "vague": 0}, "position": {"x": 1.0, "y": 0.0, "z": 2.0}}, "version": 5}'
+const ANCIENNE_PARTIE := '{"compte": {}, "partie": {"joueur": {"ameliorations": {"acquises": {"cadence_arc": 1, "degats_arc": 1, "double_saut": 1, "duree_fleches": 1, "vie": 1}, "offerts": 0, "paliers_choisis": 2}, "barre_objets": ["", "", "", "", "", ""], "cadeaux": [], "inventaire": {"dague_rouillee": 1, "potion_vie": 7}, "marchand": {"cycle": 0, "rachats": [{"cle": "arc:epique", "prix": 440, "quantite": 1}], "stock": {"hache:legendaire": 1, "epee": 1, "dague:rare": 1, "potion_vie": 3}, "tenue_proposee": true}, "personnage": {"classe": "mj", "equipement": {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}, "experience": 345, "gains_de_classe": true, "mana": 2100, "mana_de_classe": 1000, "mana_max": 2100, "niveau": 12, "nom": "Héros", "points_de_vie": 2645, "points_de_vie_max": 2645, "sorts": {"barre": ["tir_rapide", "tir_puissant", "", "", "blocage", "pluie_fleches"], "connus": ["tir_rapide", "tir_puissant", "blocage", "pluie_fleches"]}}, "pieces": 4321, "quetes": {}, "style": {"barre": true, "bisous": 1, "depart_donne": true, "recompenses_dues": 0, "tenue_trouvee": true}, "vague": 0}, "position": {"x": 1.0, "y": 0.0, "z": 2.0}}, "version": 5}'
 
 var _echecs := 0
 var _joueur: Node
@@ -165,9 +165,9 @@ func _controler_ses_regles() -> void:
 	_verifier(["vie_par_vague", "degats_par_vague"].all(func(nom: String) -> bool: return Vagues.renfort(nom, 30) == 1.0),
 		"les vagues ne deviennent pas plus fortes : c'est le niveau du héros qui compte")
 	var gaspard := Catalogue.reglages_marchand()
-	_verifier(gaspard["taille_stock"] == 8 and gaspard["raretes_par_reputation"].is_empty() and gaspard["edition"] == 0
+	_verifier(gaspard["taille_stock"] == 8 and gaspard["raretes_par_reputation"].is_empty() and gaspard["legendaires"].is_empty()
 		and Catalogue.reglages_coffres()["liste_legendaire"] == "" and not Catalogue.reglages_coffres()["jamais_deux_sans_equipement"],
-		"Gaspard et les coffres comme avant")
+		"Gaspard sans légendaire, et les coffres comme avant")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var armes := {}
@@ -883,8 +883,33 @@ func _controler_gaspard() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2
 	var marchand := Marchand.new()
-	marchand.renouveler_si_besoin(_joueur.quetes, rng)
-	_verifier(marchand.stock.keys().any(func(c: String) -> bool: return c.ends_with(":legendaire")), "toujours une arme légendaire en vente")
+	var fautes := []
+	var nombres := {}
+	var vus := {}
+	var potions := 0
+	for i in 400:
+		marchand.cycle = -1
+		marchand.renouveler_si_besoin(_joueur.quetes, rng)
+		var pieces := _equipement_en_vente(marchand)
+		nombres[pieces.size()] = true
+		for cle: String in pieces:
+			vus[cle] = true
+			if Butin.objet_possede(cle)["rarete"] != "peu_commun" or marchand.stock[cle] != 1 \
+					or Butin.monnaie(Marchand.prix_achat(cle)) != {"or": 3, "argent": 0, "cuivre": 0}:
+				fautes.append(cle)
+		potions += marchand.stock.get("potion_vie", 0) + marchand.stock.get("potion_mana", 0)
+	_verifier(fautes.is_empty() and nombres.size() == 2 and nombres.has(2) and nombres.has(3) and vus.size() == 13,
+		"2 ou 3 objets verts différents à 3 or, parmi %d, et rien d'autre à porter %s %s" % [vus.size(), nombres.keys(), fautes.slice(0, 5)])
+	_verifier(absf(potions / 400.0 - 7.0) < 0.7 and Marchand.prix_achat("potion_vie") == 150 and Marchand.prix_achat("potion_mana") == 150,
+		"autant de potions qu'avant, au même prix (%.1f par stock)" % (potions / 400.0))
+	_verifier(marchand.stock.get("hache_bucheron", 0) == int(Catalogue.systeme_actif("bois")), "sa hache de bûcheron")
+	var rachats := []
+	for objet in Catalogue.lister_objets():
+		for rarete in Catalogue.lister_raretes():
+			var cle := Butin.cle(objet["id"], rarete["id"])
+			if Marchand.prix_rachat(cle) != clampi(floori(Butin.prix(cle) * 0.4), 0, maxi(Butin.prix(cle) - 1, 0)):
+				rachats.append(cle)
+	_verifier(rachats.is_empty() and Marchand.prix_rachat("epee:peu_commun") == 200, "ce qu'il donne pour un objet vendu ne change pas %s" % [rachats])
 	marchand.proposer_une_tenue(_joueur, rng)
 	var tenue := func(c: String) -> bool: return Styles.style_de_la_tenue(c) != ""
 	_verifier(not marchand.stock.keys().any(tenue), "aucune tenue avant le niveau 10")
@@ -898,6 +923,11 @@ func _controler_gaspard() -> void:
 	var avant := VieSelonNiveau.vie_pour(player, 120.0, "")
 	_joueur.personnage.equipement.equiper_objet("arme", "epee:legendaire")
 	_verifier(VieSelonNiveau.vie_pour(player, 120.0, "") == avant, "le dragon n'a pas plus de vie face à une meilleure arme (%d)" % avant)
+
+
+func _equipement_en_vente(marchand: Marchand) -> Array:
+	return marchand.stock.keys().filter(func(cle: String) -> bool:
+		return str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != "" and Styles.style_de_la_tenue(cle) == "")
 
 
 func _controler_la_sauvegarde() -> void:
@@ -947,6 +977,18 @@ func _controler_une_ancienne_partie() -> void:
 			and _joueur.ameliorations.acquises().size() == 5 and _joueur.ameliorations.choix_dus() == 0, "les 5 cartes, sans choix en plus")
 		_verifier(_barre() == ["tir_rapide", "tir_multiple", "bond", "coup_dague", "esquive", "pluie_fleches"], "les six sorts de l'elfe : l'écu ne se lève plus %s" % [_barre()])
 		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
+	# Gaspard avait un légendaire : sa liste est refaite à la première visite, une seule fois.
+	var stocks := []
+	for tour in 2:
+		current_scene.get_node("Boutique").ouvrir(current_scene.get_node("Pnjs/Gaspard"))
+		stocks.append(_joueur.marchand.stock.duplicate())
+		current_scene.get_node("Boutique").fermer()
+		_verifier(_equipement_en_vente(_joueur.marchand).all(func(cle: String) -> bool: return cle.ends_with(":peu_commun"))
+			and _equipement_en_vente(_joueur.marchand).size() in [2, 3], "Gaspard n'a plus que du vert %s" % [stocks[-1]])
+		_verifier(_joueur.marchand.rachats.size() == 1 and _joueur.marchand.rachats[0]["cle"] == "arc:epique", "ce qu'on lui a vendu y est toujours")
+		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
+		sauvegarde.charger(_joueur)
+	_verifier(stocks[0] == stocks[1], "la visite suivante garde sa liste")
 	_effacer_les_fichiers()
 	sauvegarde.chemin = chemin
 	_joueur.charger_dictionnaire(avant)

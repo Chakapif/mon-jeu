@@ -1,17 +1,19 @@
 {
-	"edition": 0,
+	"edition": 2,
 	"rayons": {},
 	"qualites_par_piece": {},
 	"taille_stock": 8,
 	"raretes_par_reputation": [],
 	"prix_par_niveau": 0.0,
-	"legendaires": [
-		"epee",
-		"hache",
-		"dague",
-		"arc",
-		"baton"
-	],
+	"equipements": {
+		"rarete": "peu_commun",
+		"nombre": [
+			2,
+			3
+		],
+		"prix": 30000
+	},
+	"_legendaires": "Aucun pour l'instant, à la demande du game designer (28/12). Pour en remettre un par stock, ajouter ici : \"legendaires\": [\"epee\", \"hache\", \"dague\", \"arc\", \"baton\"], et augmenter edition.",
 	"niveau_des_tenues": 10,
 	"stock": [
 		{

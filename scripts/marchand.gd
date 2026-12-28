@@ -12,6 +12,8 @@ extends RefCounted
 ## qualités voisines au lieu d'une (système « deux_qualites »).
 ## Système "trois_marchands" : le stock reste un seul, et "rayons" dit quel
 ## personnage vend quoi. Tous achètent tout ; les rachats sont communs.
+## "equipements" : à la place de l'équipement tiré, quelques objets d'une seule
+## couleur, au même prix.
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
@@ -66,12 +68,31 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 			for article: Dictionary in Butin.lignes(ligne["liste"]) if ligne.has("liste") else [ligne]:
 				for tire: Dictionary in _qualites(Butin.tirer([article.merged({"poids": 1}, true)], rng, parts.duplicate()), parts):
 					_ajouter(tire, arme, rng)
+	var choisis: Dictionary = reglages.get("equipements", {})
 	for i in int(reglages.get("taille_stock", 0)):
-		_ajouter(Butin.tirer(reglages.get("stock", []), rng, parts.duplicate()), arme, rng)
+		var tire := Butin.tirer(reglages.get("stock", []), rng, parts.duplicate())
+		# Un équipement tiré ne donne alors rien : il reste autant de potions.
+		if choisis.is_empty() or not _s_equipe(tire.get("id", "")):
+			_ajouter(tire, arme, rng)
+	if not choisis.is_empty():
+		_ajouter_l_equipement(choisis, reglages.get("stock", []), arme, rng)
 	tenue_proposee = false
 	var legendaires: Array = reglages.get("legendaires", [])
 	if not legendaires.is_empty():
 		stock[Butin.cle(legendaires[rng.randi_range(0, legendaires.size() - 1)], Butin.LEGENDAIRE)] = 1
+
+
+# "nombre" [min, max] objets de [param table], tous différents, de la même "rarete".
+func _ajouter_l_equipement(choisis: Dictionary, table: Array, arme: String, rng: RandomNumberGenerator) -> void:
+	var restants := table.filter(func(ligne: Dictionary) -> bool: return _s_equipe(ligne.get("objet", "")))
+	for i in rng.randi_range(int(choisis["nombre"][0]), int(choisis["nombre"][1])):
+		var tire := Butin.tirer(restants, rng, {choisis["rarete"]: 1})
+		_ajouter(tire, arme, rng)
+		restants = restants.filter(func(ligne: Dictionary) -> bool: return ligne["objet"] != tire.get("id"))
+
+
+static func _s_equipe(cle: String) -> bool:
+	return str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != ""
 
 
 func _ajouter(tire: Dictionary, arme: String, rng: RandomNumberGenerator) -> void:
@@ -142,7 +163,7 @@ func _mettre_au_niveau(niveau: int) -> void:
 	for cle: String in stock:
 		var objet := Butin.objet_possede(cle)
 		var voulue := cle
-		if str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != "":
+		if _s_equipe(cle):
 			voulue = Butin.cle(objet["id"], objet["rarete"], niveau, objet.get("tendance", ""))
 		au_niveau[voulue] = int(au_niveau.get(voulue, 0)) + int(stock[cle])
 	stock = au_niveau
@@ -164,9 +185,13 @@ static func parts_de_rarete(reputation: int) -> Dictionary:
 
 
 ## Ce que le joueur paie pour un exemplaire : sa valeur, rareté comprise, et
-## "prix_par_niveau" (0,02 : 2 % de plus) à chaque niveau de l'objet.
+## "prix_par_niveau" (0,02 : 2 % de plus) à chaque niveau de l'objet. L'équipement de
+## "equipements" a son prix à lui.
 static func prix_achat(cle: String) -> int:
 	var reglages := Catalogue.reglages_marchand()
+	var choisis: Dictionary = reglages.get("equipements", {})
+	if not choisis.is_empty() and _s_equipe(cle) and Catalogue.obtenir_objet(cle)["rarete"] == choisis["rarete"]:
+		return int(choisis["prix"])
 	var niveau := int(Catalogue.obtenir_objet(cle).get("niveau", 1))
 	return maxi(roundi(Butin.prix(cle) * float(reglages.get("multiplicateur_vente", 1.0))
 		* (1.0 + float(reglages.get("prix_par_niveau", 0.0)) * (niveau - 1))), 1)
@@ -262,7 +287,7 @@ func reprendre(rang: int, inventaire: Inventaire) -> String:
 ## reprend pas ici.
 func oublier_l_equipement() -> void:
 	rachats = rachats.filter(func(vente: Dictionary) -> bool:
-		return str(Catalogue.obtenir_objet(vente["cle"]).get("emplacement", "")) == "")
+		return not _s_equipe(vente["cle"]))
 
 
 # Ce qui s'empile rejoint la vente précédente du même objet : une pile vendue

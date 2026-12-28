@@ -247,7 +247,7 @@
 		"coffre": 3.0,
 		"maelle": 3.0
 	},
-	"_maelle": "or : en cuivre, de quoi s'offrir une belle arme légendaire.",
+	"_maelle": "or : en cuivre (10000 = 1 or).",
 	"maelle": {
 		"or": 2500,
 		"armes": [

@@ -76,7 +76,7 @@ func proposer(arme := "") -> void:
 		"titre": "%s : « Et choisis ta récompense »" % _son_nom(),
 		"cartes": [
 			{"nom": "Une bourse d'or", "effet": Butin.texte_monnaie(or_donne), "icone": "res://assets/icones/objets/piece.svg",
-				"phrase": "De quoi s'offrir une arme légendaire chez Gaspard. Il ne demande pas d'où vient l'argent."},
+				"phrase": "De quoi rendre Gaspard aimable. Il ne demande pas d'où vient l'argent."},
 			{"nom": "Une amélioration", "effet": "Trois cartes, tout de suite", "icone": "res://assets/icones/ameliorations/charge_ulti.svg",
 				"phrase": "Sans attendre le prochain palier. C'est de la triche, mais elle ne dira rien."},
 			{"nom": "Un bisou", "effet": "+%d %% de vie, jusqu'à ta mort" % part, "icone": "res://assets/icones/ameliorations/coeur.svg",

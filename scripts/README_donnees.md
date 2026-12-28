@@ -761,6 +761,11 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   vente à chaque fois avec `"toujours": true` ; pour une `liste`, chacun de ses objets.
 - `raretes_par_reputation` : une ligne de poids par palier, du premier au dernier. Vide :
   les chances de `raretes.json`, avec un peu plus de « peu commun » à chaque palier.
+- `equipements` : à la place de l'équipement tiré au sort, `nombre` [min, max] objets de
+  `stock`, tous différents, d'une seule `rarete` et à un seul `prix`, en cuivre (10000 pour
+  1 or). Les potions ne changent pas, ni ce que le marchand donne pour un objet vendu.
+  Vide : éteint. Allumé sur Jeanzantest : 2 ou 3 objets verts à 3 or.
+- `legendaires` : un objet de cette liste, légendaire, à chaque nouveau stock. Vide partout.
 - `prix_par_niveau` : ce que chaque niveau de l'objet ajoute au prix d'achat. Le prix de
   revente ne suit pas le niveau.
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
