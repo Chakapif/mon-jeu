@@ -110,6 +110,15 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
   ennemi des `resistances` (`{"feu": 0.5}` : la moitié du feu est retirée). Sans l'un
   ou sans l'autre, rien ne change. Jamais de soin, et 1 de dégât au moins.
 
+**Rythme des armes** (système `rythme_des_armes`, réservé à la carte d'essai, champs `rythme` et `balayage` de
+`objets.json`, calcul dans `Catalogue.au_rythme_de_l_arme()`). `rythme` multiplie les
+dégâts, la recharge, la mana et le recul des coups au contact : dague 0,6, épée 1,
+hache 1,5.
+Les dégâts par seconde sont donc les mêmes, et chaque arme reste dans la règle.
+Sous 1, le geste est plus vif ; au-dessus, il ne ralentit pas. `balayage` : part du
+coup que prennent les autres ennemis à portée, devant le héros (hache 0,3, épée
+0,15, dague rien). `test_rythme_armes.gd` mesure de vrais combats.
+
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.

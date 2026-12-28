@@ -1,0 +1,41 @@
+{
+	"id": "rythme_des_armes",
+	"nom": "Dague rapide, épée moyenne, hache lente",
+	"description": "La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux. Sur un seul ennemi, elles se valent. La hache touche aussi les ennemis voisins, pour une part du coup seulement ; l'épée un peu, la dague jamais. Une arme lente attend plus longtemps entre deux coups, mais ne ralentit ni le héros ni ses gestes.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Équiper une dague puis une hache, et frapper un mannequin du coin d'essai ; puis un groupe de squelettes. L'info-bulle de l'arme dit son rythme.",
+	"trace": "rythme de l'arme : (dague|hache)",
+	"reglages": [
+		{
+			"nom": "Dague : rythme (×)",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "dague.rythme"
+		},
+		{
+			"nom": "Épée : rythme (×)",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "epee.rythme"
+		},
+		{
+			"nom": "Hache : rythme (×)",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "hache.rythme"
+		},
+		{
+			"nom": "Épée : part du coup aux voisins",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "epee.balayage"
+		},
+		{
+			"nom": "Hache : part du coup aux voisins",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "hache.balayage"
+		}
+	],
+	"etat": "jouable",
+	"issue": 239,
+	"passer_au_jeu": "Mettre \"rythme_des_armes\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter « rythme » et « balayage » de scripts/bdd/data/essai/objets.json dans scripts/bdd/data/objets.json. Demande « regle_degats » pour que les trois armes se valent.",
+	"noeud": "",
+	"systeme": "rythme_des_armes"
+}
