@@ -5,6 +5,8 @@ extends "res://scripts/test_siege.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_mercenaires.gd
 ## Carte d'essai, « chateau_cassable » et « siege » forcés. Code 1 si échec.
 
+const MortDuChef := preload("res://scripts/mort_du_chef.gd")
+
 var _compagnie: Node3D
 var _sac: Inventaire
 
@@ -184,6 +186,23 @@ func _tester_mourir_avec_le_chef() -> void:
 		ennemi.subir_degats(10000000)
 	_verifier(await _attendre(func() -> bool: return not _siege.en_cours(), 30.0) >= 0.0, "gagné")
 	_verifier(_compagnie._texte_du_recruteur().contains("recruter"), "au siège suivant, il faut repayer")
+	await _tester_l_armure_se_vide()
+
+
+# Le seigneur draugr : la fumée d'abord, l'armure ensuite.
+func _tester_l_armure_se_vide() -> void:
+	var draugr: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	draugr.id_pnj = "squelette_hache"
+	draugr.position = _joueur.global_position + Vector3(4, 0, 0)
+	current_scene.add_child(draugr)
+	draugr.process_mode = Node.PROCESS_MODE_DISABLED
+	MortDuChef.jouer(current_scene, draugr, "armure")
+	await _images(5)
+	var scene: Node = current_scene.get_node("MortDuChef")
+	_verifier(scene.get_node("Fumee").emitting and draugr.modele_racine.visible, "la fumée bleue sort, l'armure tient encore debout")
+	_verifier(await _attendre(func() -> bool: return not draugr.modele_racine.visible, 2.0) > 0.4, "puis elle se vide")
+	_verifier(await _attendre(func() -> bool: return not is_instance_valid(scene), 10.0) >= 0.0, "et il n'en reste rien")
+	draugr.queue_free()
 
 
 func _tester_mourir_avec_le_coffre() -> void:
