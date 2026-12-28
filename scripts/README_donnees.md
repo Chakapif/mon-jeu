@@ -536,6 +536,15 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron perdue.
 
+## La fenêtre du marchand (système `boutique_a_onglets`)
+
+`fenetre_marchand.gd` fait le commerce : acheter, vendre, racheter, noter au journal.
+C'est la fenêtre de la carte de jeu. Sur la carte d'essai, `main.gd` donne au même nœud
+`boutique_onglets.gd`, qui en hérite et ne change que la présentation. La liste « Acheter »
+(`rayon_marchand.gd`) et les récompenses de Maëlle (`choix_recompense.gd`) héritent toutes
+deux de `liste_par_emplacement.gd` : colonnes, pièce portée en face, lignes, fond plein. Un
+changement là vaut pour les deux fenêtres.
+
 ## Seize emplacements d'équipement (système `equipement_16`)
 
 Les emplacements sont dans `data/emplacements.json` : nom, sorte d'objet acceptée

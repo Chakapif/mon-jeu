@@ -17,6 +17,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
+const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -27,6 +28,8 @@ func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	if Catalogue.systeme_actif("boutique_a_onglets"):
+		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 
 
 func _ready() -> void:

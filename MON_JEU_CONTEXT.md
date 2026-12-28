@@ -68,6 +68,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Barrière de foudre (`barriere_foudre.gd`) : celles des ponts sont solides des deux côtés pour tout le monde (`etanche`) ; celle de l'escalier n'arrête que le joueur, et le laisse ressortir. Tant qu'elle est fermée, qui se pose sur l'escalier est ramené devant elle (`redescente_m_s`, `evenement_manche.gd`) ; le survoler reste possible.
 - Tremplin du sommet : éteint tant que cette barrière est fermée (`eteint`). C'est `evenement_manche.gd` qui décide (`_boss_vaincu()`) : un vol parti alors que Cethiel n'est pas vaincu ne compte pas, d'où qu'il parte. Tout nouveau moyen de voler passe par `VolPlane.decoller()`, sans vol de combat s'il ne doit rien changer.
 - Gaspard (`essai/marchand.json`) : un exemplaire de chaque pièce au niveau du joueur, et des potions. La réputation fait la rareté (`raretes_par_reputation`), tout légendaire à 10 / 10. Stock refait à chaque quête rendue.
+- Boutique à deux onglets (`boutique_a_onglets`, `boutique_onglets.gd`) : Acheter et Vendre. Même base que la fenêtre de Maëlle, `liste_par_emplacement.gd` : colonnes par emplacement, pièce portée en face, fond plein.
 - Une seule fenêtre à la fois (`une_seule_fenetre`, dans `main.gd`) : parler ferme le profil, le sac, la carte, le coffre.
 - Coffres (`F`) : 70 % d'équipement, jamais deux de suite sans.
 - Aussi : barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
@@ -136,7 +137,7 @@ Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles 
 - Objets jetés : `Sauvegarde.au_sol`, dans la partie, écrite avec le sac. `objets_au_sol.gd` hérite de `butin_joueur.gd` pour le ramassage.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`. Un objet se note `epee`, `epee:rare` ou `epee:rare:25` (niveau 25). Pour donner un équipement au joueur : `Butin.creer_objet(joueur, id, rarete)`. Tout ce qui s'équipe : `Catalogue.lister_equipements()`, ou la liste `equipements` dans les données ; une pièce ajoutée à `objets.json` y entre toute seule.
 - Cadeaux de départ (arc, arbalète, hache de bûcheron : `fournis` dans `butin.json`) : donnés une fois par partie, notés dans `Joueur.cadeaux`. Gaspard a toujours une hache (`toujours` dans `marchand.json`).
-- Marchand : `marchand.gd`, `fenetre_marchand.gd`, réglages `marchand.json` et `reputation.json`.
+- Marchand : `marchand.gd`, `fenetre_marchand.gd` (`boutique_onglets.gd` en hérite sur la carte d'essai), réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).
 
 ### Terrain et carte

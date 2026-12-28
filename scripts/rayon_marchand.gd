@@ -1,0 +1,98 @@
+extends "res://scripts/liste_par_emplacement.gd"
+## =============================================================================
+## rayon_marchand.gd — Ce que vend un marchand, par emplacement, avec les prix
+## =============================================================================
+## L'onglet « Acheter » de boutique_onglets.gd. Prix en rouge : la bourse ne suffit
+## pas. Bord vert : l'objet vaut mieux que celui qui est porté (Butin.force).
+
+## Clic sur un article.
+signal demande(cle: String)
+
+const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
+const TROP_CHER := Color("#ff6659")
+const MIEUX := Color("#6fd66f")
+const LARGEUR_BORD := 4
+const MARGE_PRIX := 6.0
+
+var _stock := {}
+var _bourse := 0
+var _niveau := ""  # ", niveau 60" : celui du joueur, écrit une seule fois par la fenêtre
+
+
+## [param stock] : clé -> quantité restante. [param bourse] : ce qu'a le joueur.
+## Le [param niveau] du joueur n'est pas répété à chaque ligne.
+func montrer_stock(stock: Dictionary, bourse: int, niveau: int) -> void:
+	_stock = stock
+	_bourse = bourse
+	_niveau = ", niveau %d" % niveau
+	montrer(stock.keys())
+
+
+## Écrit un prix à droite de [param bouton], déjà dans la fenêtre.
+static func poser_prix(bouton: Button, montant: int, bourse: int) -> void:
+	var prix := AffichageMonnaie.new(true)
+	prix.name = "Prix"
+	prix.afficher(montant)
+	_poser_a_droite(bouton, prix)
+	bouton.set_meta("trop_cher", montant > bourse)
+	if montant > bourse:
+		prix.modulate = TROP_CHER
+		bouton.tooltip_text += "\nTrop cher : il manque %s." % Butin.texte_monnaie(montant - bourse)
+		for etat: String in COULEURS_DU_TEXTE:
+			bouton.add_theme_color_override(etat, bouton.get_theme_color(etat).darkened(0.35))
+
+
+func _texte(cle: String) -> String:
+	var nom := Butin.nom(cle).trim_suffix(_niveau)
+	if int(_stock[cle]) > 1:
+		nom += " ×%d" % _stock[cle]
+	# La parenthèse des potions (« 30 % du maximum ») ne tient pas avec le prix : elle
+	# est dans l'info-bulle.
+	var effets: Array = _donnees.effets_de(cle).map(func(effet: String) -> String: return effet.get_slice(" (", 0))
+	return nom if effets.is_empty() else "%s — %s" % [nom, ", ".join(effets)]
+
+
+func _adapter(bouton: Button, cle: String) -> void:
+	bouton.pressed.connect(demande.emit.bind(cle))
+	bouton.tooltip_text = "\n".join([bouton.tooltip_text] + _donnees.effets_de(cle))
+	if int(_stock[cle]) <= 0:
+		_marquer_epuise(bouton)
+		return
+	poser_prix(bouton, Marchand.prix_achat(cle), _bourse)
+	if _vaut_mieux(cle):
+		_marquer_mieux(bouton)
+
+
+# Deux places pour les anneaux : mieux que le moins bon des deux.
+func _vaut_mieux(cle: String) -> bool:
+	return Equipement.emplacements_pour(Catalogue.obtenir_objet(cle)["emplacement"]).any(func(place: String) -> bool:
+		return Butin.force(cle) > Butin.force(_equipement.get(place, {}).get("cle", "")))
+
+
+func _marquer_mieux(bouton: Button) -> void:
+	bouton.set_meta("mieux", true)
+	bouton.tooltip_text += "\nMieux que ce que vous portez."
+	for etat in ["normal", "hover", "pressed"]:
+		var style := bouton.get_theme_stylebox(etat).duplicate() as StyleBoxFlat
+		if style != null:
+			style.border_width_left = LARGEUR_BORD
+			style.border_color = MIEUX
+			bouton.add_theme_stylebox_override(etat, style)
+
+
+# Un article épuisé garde sa place : un double clic ne prend pas le voisin.
+func _marquer_epuise(bouton: Button) -> void:
+	bouton.disabled = true
+	var mot := Label.new()
+	mot.text = "épuisé"
+	mot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mot.add_theme_font_size_override("font_size", TAILLE_PORTE)
+	_poser_a_droite(bouton, mot)
+
+
+static func _poser_a_droite(bouton: Button, quoi: Control) -> void:
+	quoi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bouton.add_child(quoi)
+	quoi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	quoi.offset_right = -MARGE_PRIX

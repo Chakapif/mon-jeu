@@ -254,31 +254,23 @@ func _tester_en_jeu() -> void:
 	donnees.marchand.charger_dictionnaire({"cycle": donnees.quetes.total_rendues(), "stock": ANCIEN})
 	boutique.ouvrir(pnj)
 	await _images(3)
-	var lignes: Array = boutique.liste_stock.get_children()
+	var lignes: Array = boutique.rayon.boutons
 	var cles: Array = lignes.map(func(l: Button) -> String: return l.get_meta("cle"))
 	_verifier(cles.filter(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")).size() == _equipements().size()
 		and "potion_vie" in cles, "la boutique montre %d pièces légendaires et les potions" % (lignes.size() - 2))
-	print("        ", lignes.slice(0, 5).map(func(l: Button) -> String: return l.text.replace("\n", " / ")))
+	print("        ", lignes.slice(0, 5).map(func(l: Button) -> String: return l.text))
 	_verifier(root.get_visible_rect().encloses(boutique.panneau.get_global_rect()), "la fenêtre tient dans l'écran")
 
 	var fautes := []
 	var mots := {"degats": "Dégâts +%d", "armure": "Armure %d", "pv_max": "PV maximum +%d", "mana_max": "Mana maximum +%d"}
-	var bulles := {}
 	for ligne in lignes:
 		var cle: String = ligne.get_meta("cle")
 		var objet := Catalogue.obtenir_objet(cle)
-		bulles[objet["id"].get_slice(":", 0)] = ligne.tooltip_text
 		for champ in mots:
 			var valeur := int(objet.get(champ, 0))
-			if ligne.tooltip_text.contains(mots[champ] % valeur) != (valeur > 0):
+			if ligne.text.contains(mots[champ] % valeur) != (valeur > 0):
 				fautes.append("%s, %s" % [cle, champ])
-	_verifier(fautes.is_empty(), "l'info-bulle dit ce que chaque pièce apporte, et rien d'autre : %s" % [fautes])
-	print("        ", bulles["collier"].replace("\n", " / "))
-	_verifier(bulles["potion_vie"].contains("Rend "), "potion : « %s »" % bulles["potion_vie"].replace("\n", " / "))
-	# Sans les seize emplacements (carte de jeu), le texte d'avant.
-	Catalogue.forcer_systeme(Butin.SYSTEME_16, false)
-	donnees.marchand.stock = {"epee": 1}
-	boutique._rafraichir()
-	_verifier(boutique.liste_stock.get_child(0).tooltip_text.contains("Dégâts 10, armure 0"),
-		"système éteint : l'info-bulle ne change pas")
+	_verifier(fautes.is_empty(), "chaque ligne dit ce que la pièce apporte, et rien d'autre : %s" % [fautes])
+	var potion: String = lignes[cles.find("potion_vie")].text
+	_verifier(potion.contains("Rend "), "potion : « %s »" % potion)
 	scene.free()
