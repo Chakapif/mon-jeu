@@ -34,6 +34,7 @@
 	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
+	"chemins_ennemis": false,
 	"controles": false,
 	"chiffres_degats": false,
 	"curseur": false,

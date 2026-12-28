@@ -30,6 +30,7 @@
 	"traverser_personnages": true,
 	"animations_vivantes": true,
 	"impact": true,
+	"chemins_ennemis": true,
 	"controles": true,
 	"chiffres_degats": true,
 	"curseur": true,
