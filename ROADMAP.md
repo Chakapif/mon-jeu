@@ -11,9 +11,10 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 | Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, mort et retour au départ |
 | Inventaire et butin (2.1) | corps à fouiller, sac de 24 cases, rareté, équipement visible |
 | Sauvegarde (2.6) | automatique |
-| Marchand | Gaspard, au château ; réputation |
+| Marchand | Gaspard, au château ; réputation (trois marchands sur la carte d'essai) |
 | Sons (partie de 3) | musique, ambiance, bruitages |
-| Deux cartes | carte de jeu et carte d'essai ; sur la carte d'essai : îles volantes et tremplin, dragon dans le ciel, boss et gardiens des îles, hache et bois, coffres, arc et arbalète, vagues, terminal |
+| Deux cartes | carte de jeu et carte d'essai, chacune avec sa partie ; écran d'accueil et menu (Échap) |
+| Carte d'essai | le [résumé](./README.md#en-plus-sur-la-carte-dessai) et la [liste complète](./CARTE_D_ESSAI.md) |
 | Caméra | caméra et souris comme dans WoW |
 | Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
 
@@ -33,27 +34,31 @@ Répartition écrite dans [#127](https://github.com/Chakapif/mon-jeu/issues/127)
 
 ### Carte de jeu (Chakapif)
 
-Scénario, équilibrage et allumage des mécanismes. Décisions prises, pas toutes dans le jeu :
+Scénario, équilibrage et allumage des mécanismes. Le game designer travaille maintenant sur une troisième carte, **Jeanzantest** ([#276](https://github.com/Chakapif/mon-jeu/pull/276)), pas encore sur `main` : ses réponses les plus récentes valent pour elle, et la carte de jeu ne change pas en attendant. L'organisation des trois cartes est à décider (#127).
+
+Décisions prises pour la carte de jeu, pas toutes dans le jeu :
 
 | Sujet | Décision |
 |---|---|
-| Contenu actuel | gardé : butin, Gaspard, quête de Maëlle, niveaux, réputation, magie (#127, #44) |
+| Contenu actuel | gardé : butin, Gaspard, quête de Maëlle, niveaux, réputation (#127) |
+| Magie | plus de boule de feu ni de foudre pour le joueur ; squelettes mages et arbalétriers gardés (#44, #90) |
 | Mort | tout est perdu, sauvegarde effacée ; pas de points de passage (#7) |
 | Ressource | ni mana ni énergie ; les attaques ne coûtent que leur recharge (#7, #90) |
-| Niveaux | une amélioration au choix tous les 10 niveaux, rien entre deux ; expérience de tout (#47) |
-| Quête de Maëlle | or, amélioration ou bisou ; la suite envoie plus loin (#62) |
+| Niveaux | une amélioration au choix tous les 5 niveaux, rien entre deux ; expérience de tout (#47) |
+| Quête de Maëlle | 3 squelettes pour la première ; or, amélioration ou bisou (#62) |
 | Butin et sac | arme légendaire dans les coffres, lingot d'or ; 24 cases, potions par 20 (#9, #12) |
 | Monde | réputation gardée ; Gaspard au château, un marchand itinérant plus tard (#10) |
 | Vitesse | joueur 5 m/s, squelettes 3,5 m/s (#2) |
-| Combat | l'épée frappe toute seule ; règles définitives après un second essai (#90) |
+| Combat | le joueur frappe lui-même, aucune attaque automatique ; règles définitives après un second essai (#90) |
+| Boss | un dragon qui dort, facultatif ; le battre ne termine pas la partie (#131) |
 | Hache et bois | pas sur la carte de jeu (#121) |
 
 ### Mécanismes commencés par Chakapif (branche `chantier-carte-de-jeu`)
 
 D'après [#127](https://github.com/Chakapif/mon-jeu/issues/127). Ils passent par les réglages par carte, et doivent aussi pouvoir s'allumer sur la carte d'essai.
 
-- Combat : arme automatique, esquive, souffle, coups annoncés (#90).
-- Améliorations : un choix tous les 10 niveaux, et chez Maëlle (#47, #62).
+- Combat : esquive, souffle, coups annoncés (#90).
+- Améliorations : un choix tous les 5 niveaux, et chez Maëlle (#47, #62).
 
 ### Carte d'essai et mécaniques communes (`@jalcim`)
 
@@ -152,7 +157,7 @@ Test : fermer le jeu, relancer, retrouver sa progression.
 
 ## Étape 3 — Menu et sons
 
-> **État :** musique, ambiance et bruitages sont dans le jeu ; pas de menu.
+> **État :** dans le jeu, sauf le réglage du volume : `F9` coupe ou remet tout le son. Le menu principal est l'écran d'accueil, où l'on choisit sa carte.
 
 1. Menu principal : Jouer, Quitter.
 2. Menu pause avec la touche Échap.
