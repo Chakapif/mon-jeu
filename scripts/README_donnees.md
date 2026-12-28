@@ -347,6 +347,12 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
 l'ancienne sauvegarde intacte, soit le `.tmp` à moitié écrit — jamais la
 sauvegarde finale corrompue.
 
+Une valeur abîmée est ignorée, sans coûter le reste. Une quantité absurde (plus de
+`Inventaire.QUANTITE_MAX`, un million) est ramenée à cette borne, dans le sac, au coffre
+et au sol. Dans les deux cas le fichier d'origine est d'abord copié à côté
+(`*.abime-<date>`) et la copie vérifiée : tant qu'elle manque, rien ne l'écrase. Le
+journal de partie le dit : `[sauvegarde] quantité absurde : dague ×… (sac), ramené à 1000000`.
+
 #### Format du fichier
 
 ```json
