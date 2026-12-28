@@ -283,6 +283,8 @@ func _tester_en_jeu() -> void:
 	_verifier(sac.possede(baton), "cliquer dessus ne le vend pas")
 	menu.hide()
 	if _images_dans != "":
+		while get_first_node_in_group("prechauffage") != null:  # l'écran « Chargement… »
+			await process_frame
 		await _images(5)
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(_images_dans + "/vendre.png")
@@ -302,19 +304,20 @@ func _tester_en_jeu() -> void:
 
 	var avant: int = lignes.call().size()
 	var reste := {baton: 1, "potion_vie": 7, "potion_mana": 3, "hache_bucheron": 1}
-	var objets := 0
-	for cle: String in sac.vers_dictionnaire():
-		objets += 0 if reste.has(cle) else sac.compter(cle)
+	var partis: Array = sac.vers_dictionnaire().keys().filter(func(cle: String) -> bool: return not reste.has(cle))
+	var objets: int = partis.map(sac.compter).reduce(func(a: int, b: int) -> int: return a + b)
 	var pieces := sac.pieces
 	_verifier(boutique.bouton_tout_vendre.text.begins_with("Tout vendre : %d objets pour " % objets), "le bouton annonce : « %s »" % boutique.bouton_tout_vendre.text)
 	await _clic(boutique.bouton_tout_vendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	var bilan := "%d objets pour %s" % [objets, Butin.texte_monnaie(sac.pieces - pieces)]
 	_verifier(sac.vers_dictionnaire() == reste and boutique.message.text == "Vendu : %s." % bilan, "tout vendre : « %s »" % boutique.message.text)
 	var ecrites: Array = lignes.call().slice(avant)
-	_verifier(ecrites.size() == 19 and ecrites.slice(0, 18).all(func(l: String) -> bool: return l.begins_with("vendu : "))
-		and ecrites[18] == "tout vendre : %s, chez pnj_marchand" % bilan, "au journal : une ligne par objet, puis « %s »" % ecrites.back())
+	_verifier(ecrites.size() == partis.size() + 1
+		and ecrites.slice(0, -1).all(func(l: String) -> bool: return l.begins_with("vendu : "))
+		and ecrites.back() == "tout vendre : %s, chez pnj_marchand" % bilan, "au journal : une ligne par objet, puis « %s »" % ecrites.back())
 	_verifier(lignes.call().has("protégé de la vente : %s (Bâton) ×1, chez pnj_marchand" % baton), "la protection aussi est au journal")
-	_verifier(boutique.liste_rachat.get_child_count() == 19, "à côté, tout se rachète (18 lignes, et la hache d'avant)")
+	_verifier(boutique.liste_rachat.get_child_count() == partis.size() + 1,
+		"à côté, tout se rachète (%d lignes, et la hache d'avant)" % partis.size())
 	_verifier(root.get_visible_rect().encloses(boutique.panneau.get_global_rect()), "la fenêtre tient toujours dans l'écran")
 	await _clic(boutique.bouton_tout_vendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	_verifier(boutique.message.text.begins_with("Rien à vendre") and lignes.call().back() == "tout vendre : rien à vendre, chez pnj_marchand",
