@@ -37,6 +37,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
+| Des ennemis réglés pour un équipement donné | jouable |
 | Gardiens des îles | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Îles volantes | jouable |
@@ -58,6 +59,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -575,6 +577,27 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 | Vie d'un bijou | 40 | 40 | `scripts/bdd/data/objets.json` |
 | Nom de l'emplacement du casque | Casque | Tête | `scripts/bdd/data/emplacements.json` |
 
+## Des ennemis réglés pour un équipement donné
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un ennemi normal est réglé pour un équipement complet peu commun de ton niveau, un boss ou un gardien pour un rare, le Sorcier pour un épique. Mieux équipé, on gagne plus vite et on tient plus longtemps ; moins bien, c'est l'inverse. Dans une vague, où ils frappent à plusieurs, chaque squelette frappe moins fort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Affronter un squelette, puis Cethiel, avec une arme et une armure différentes.
+- **Pour le mettre dans le jeu** : Mettre "equipement_de_reference": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json ; reporter « part_du_coup » de scripts/bdd/data/essai/vagues.json dans scripts/bdd/data/vagues.json. Le système « regle_degats » doit être allumé.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
+| Gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
+| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
+
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -946,11 +969,25 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
+## Les vagues dures rapportent plus
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Plus la vague est dure, plus un squelette donne d'expérience, et plus il a de chances de laisser un second objet : rien de plus à la vague 1, moitié plus dès la vague 20. Les boss de vague ne donnent rien de plus.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /vague 15 ; fouiller les corps.
+- **Pour le mettre dans le jeu** : Mettre "recompenses_des_vagues": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Expérience et butin en plus, au plus (0.5 = +50 %) | 0.5 | 0.5 | `scripts/bdd/data/vagues.json` |
+
 ## Une seule règle pour les dégâts
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau. Un ennemi normal est réglé pour un équipement complet peu commun de ce niveau, un boss pour un rare : mieux équipé, on gagne plus vite et on tient plus longtemps.
+Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
@@ -965,12 +1002,6 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Coup automatique (×) | 0.83 | 0.83 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie retirée par seconde | 0.01 | 0.01 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie par seconde d'annonce | 0.4 | 0.4 | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
-| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Mort en un coup : annonce d'au moins (s) | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Dégâts : coup rapide | 25 | 32 | `scripts/bdd/data/capacites.json` |
 | Squelette guerrier : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
@@ -1152,7 +1183,6 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
 | Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |
 | Dégâts en plus à chaque vague (0.05 = +5 %) | 0.05 | 0.05 | `scripts/bdd/data/vagues.json` |
-| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
 | Vague où la hausse ralentit | 20 | 20 | `scripts/bdd/data/vagues.json` |
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
@@ -1177,7 +1207,7 @@ Le bruit du vent accompagne le vol plané.
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, avec un équipement complet peu commun, et un blessé garde la même part de vie.
+La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.
@@ -1185,7 +1215,7 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : vie par seconde voulue | 80 | 80 | `scripts/bdd/data/regle_degats.json` |
 | Squelette guerrier : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
 | Squelette à la hache : tient (s) | — | 5 | `scripts/bdd/data/pnjs.json` |
 | Squelette bretteur : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
@@ -1198,10 +1228,10 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-La vie des boss et des gardiens suit le niveau du héros, avec un équipement complet rare. Mieux équipé, le combat est plus court ; moins bien, plus long.
+La vie des boss et des gardiens suit le niveau du héros, pour que les combats gardent leur durée.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents, puis avec une meilleure arme.
+- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents.
 - **Pour le mettre dans le jeu** : Mettre "vie_selon_niveau": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
