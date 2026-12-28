@@ -55,9 +55,11 @@ static func vie_dragon(joueur: Node, rarete: String, vols := 3) -> int:
 ## qui dit ce que coûte une incantation. Sans rareté : son arme et sa barre du moment.
 static func possible(joueur: Node, duree: float, contact: float, rarete: String) -> Vector2:
 	var personnage: Personnage = joueur.get_node("/root/Joueur").personnage
-	var arme: int = joueur.get_node("CombatJoueur").bonus_degats
+	var arme := 0
 	var sorts: Array = personnage.sorts.obtenir_barre()
-	if rarete != "":
+	if rarete == "":
+		arme = joueur.get_node("CombatJoueur").bonus_degats
+	else:
 		var classe := Catalogue.obtenir_classe(personnage.obtenir_classe())
 		sorts = classe.get("barre", classe["capacites"])
 	var un_coup := func(base: int, attaque: Dictionary) -> int:
