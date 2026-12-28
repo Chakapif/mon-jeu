@@ -6,6 +6,7 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
@@ -98,6 +99,7 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 		var objet := Catalogue.obtenir_objet(pile["cle"])
 		var case := _apparence(pile["cle"])
 		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
+			"protege": _joueur.inventaire.est_protege(pile["cle"]),
 			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
 		objets.append(case)
 	return objets
@@ -193,6 +195,8 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if Outils.effet(str(objet.get("id", ""))) != "":
+		lignes.append(Outils.effet(objet["id"]))
 	return lignes
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.

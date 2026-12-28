@@ -7,6 +7,13 @@ extends CanvasLayer
 ## Émis à chaque ouverture (main.gd ferme alors les panneaux du HUD).
 signal ouverte
 
+## Vrai pendant le combat final : elle montrerait la forêt.
+var interdite := false:
+	set(valeur):
+		interdite = valeur
+		if interdite:
+			fermer()
+
 @onready var panneau: Panel = $Panneau
 @onready var vue: Control = $Panneau/Marge/Contenu/Cadre/Vue
 
@@ -27,10 +34,11 @@ func basculer() -> void:
 
 
 func ouvrir() -> void:
-	if est_ouverte():
+	if interdite or est_ouverte():
 		return
 	panneau.visible = true
 	vue.queue_redraw()
+	get_node("/root/Debug").noter("fenetre", "ouverte : carte")
 	ouverte.emit()
 
 

@@ -223,6 +223,7 @@ func _preparer_l_impact(delta: float) -> void:
 	if atteint:
 		var combat := _joueur.get_node("CombatJoueur")
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+		get_node("/root/Debug").annoncer_attaque(self, reglage["attaque"])
 		combat.recevoir_degats(roundi(maximum * float(reglage["degats_part"]) * force))
 
 
@@ -235,6 +236,10 @@ func _annuler() -> void:
 	zones.clear()
 	global_position = _ramener(global_position)
 	_attente = 1.0
+
+
+func repoussable() -> bool:
+	return false
 
 
 ## Rien ne l'interrompt.

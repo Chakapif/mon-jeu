@@ -586,6 +586,10 @@ func distance_bord(point: Vector3) -> float:
 
 # --- Colère et retour au calme ------------------------------------------------
 
+func repoussable() -> bool:
+	return false
+
+
 ## Appelé par les attaques du joueur. Jamais interrompu, jamais repoussé.
 func subir_degats(montant: int) -> void:
 	# En train de se relever, il n'encaisse rien.
@@ -658,6 +662,7 @@ func relever(part_de_vie: float, vitesse_relative := 1.0) -> bool:
 	_en_sursis = false
 	_annuler_attaque()
 	vitesse = float(donnees["vitesse"]) * vitesse_relative
+	get_node("/root/Debug").annoncer_soin(personnage, "relevé")
 	personnage.definir_pv(clampi(roundi(pv_max * part_de_vie), 1, pv_max))
 	etat = Etat.ATTAQUE
 	_combos = 0
@@ -741,7 +746,8 @@ func _combattre(delta: float, distance: float) -> void:
 				_noter_attaque("souffle", false)
 				_pause()
 			elif dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
-				if _tuer_le_joueur():
+				# Protégé (bouclier, /immortel), il peut y rester : pas une ligne par image.
+				if _tuer_le_joueur() and (not _joueur_vivant() or get_node("/root/Debug").une_par_seconde("souffle")):
 					_noter_attaque("souffle", true)
 		Phase.BALANCE:
 			if temps > float(reglages["charge"]["verrou_avant"]):
@@ -979,6 +985,7 @@ func _tuer_le_joueur() -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return false
+	get_node("/root/Debug").annoncer_attaque(self, Phase.keys()[phase].to_lower())
 	combat.tuer()  # la mort appelle oublier_joueur()
 	return true
 

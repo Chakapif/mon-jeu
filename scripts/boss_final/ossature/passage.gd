@@ -18,6 +18,14 @@ var hauteur := 5.0
 ## Hauteur et rayon de la colonne ; 0 : pas de colonne.
 var colonne := Vector2.ZERO
 var ouvert := false
+## Vrai : il reste visible mais éteint, et ne mène nulle part.
+var verrouille := false:
+	set(valeur):
+		if valeur == verrouille:
+			return
+		verrouille = valeur
+		if _portail != null:
+			_portail.endormi = valeur
 
 var _portail: Portail
 
@@ -27,6 +35,7 @@ func _ready() -> void:
 	_portail.couleur = couleur
 	_portail.largeur = largeur
 	_portail.hauteur = hauteur
+	_portail.endormi = verrouille
 	if colonne != Vector2.ZERO:
 		_portail.sons_ouverture = ["portail_grave_ouverture"]
 		_portail.sons_crepitement = ["portail_grave_boucle"]
@@ -52,7 +61,7 @@ func fermer() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if not ouvert:
+	if not ouvert or verrouille:
 		return
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var ici := to_local(joueur.global_position)
