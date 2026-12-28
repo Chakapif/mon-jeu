@@ -61,8 +61,6 @@ func _lignes(categorie: String) -> Array:
 
 
 func _lancer() -> void:
-	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
-	Catalogue.forcer_systeme("ennemis_dans_les_tours", false)
 	print("\n-- Carte de jeu : inchangée --")
 	await _ouvrir("jeu")
 	_verifier(_donjon.get_node_or_null("DonjonOuvert") == null and _donjon.rotation == Vector3.ZERO
@@ -71,6 +69,9 @@ func _lancer() -> void:
 		"donjon plein, non tourné, collisions d'origine")
 
 	print("\n-- Carte d'essai --")
+	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
+	Catalogue.choisir_reglages("essai")  # oublie ce qui était forcé
+	Catalogue.forcer_systeme("ennemis_dans_les_tours", false)
 	await _ouvrir("essai")
 	var ouvert: Node3D = _donjon.get_node_or_null("DonjonOuvert")
 	_verifier(ouvert != null and ouvert.ouvert, "le donjon est ouvert")
