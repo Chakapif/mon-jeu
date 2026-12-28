@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Plateforme de l'AIR : le Griffon (carte d'essai, système « boss_final »). Distances en mètres, durées en secondes. Une « part » est une part de 1 (0.15 : 15 % de la vie maximale). Ce que coûte une chute est dans commun.json. Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Plateforme de l'AIR : le Griffon (carte d'essai, système « boss_final »). Distances en mètres, durées en secondes. Une « part » est une part de 1 (0.15 : 15 % de la vie maximale). Ce que coûte une chute est dans commun.json.",
 	"arene": {
 		"_": "« ecart_m » : du centre de l'arène au centre d'un îlot. « chute_m » : plus bas que ça sous les îlots, l'Esprit du vent attrape le joueur. « rotation_deg_s » : après la mi-vie, atteinte en « rotation_elan_s ». « repit_retour_s » : remonté depuis moins longtemps, on n'a pas eu le temps de changer d'îlot, l'attaque épargne.",
 		"ecart_m": 22.0,
