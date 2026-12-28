@@ -148,6 +148,7 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 - Sauter évite les zones au sol des dragons : au-dessus de 2,5 m (un double saut), ni le piqué du dragon vert, ni ses flaques, ni les météorites de Cethiel ne touchent (`hauteur_des_zones_m` dans `styles.json`). Le mur de feu, la foudre et les autres attaques, si.
 - Squelettes plus nombreux : groupes de 3 à 5, 165 au lieu de 80 (`renforts_ennemis.json`, écrit par `outils/renforcer_les_groupes.gd`). Plus durs : vie et dégâts suivent le niveau du héros, jamais son arme, et sont fixés à l'apparition (`ennemis` dans `styles.json`).
 - `ameliorations.gd`, `ecran_choix.gd` : une carte tous les `niveaux_par_choix` niveaux. Une carte d'un autre style dort, elle n'est pas perdue.
+- Une carte de niveau n'interrompt jamais le combat : `compteur_cartes.gd` dit combien attendent, `R` ou un clic en ouvre une, `Échap` la garde pour plus tard avec les mêmes trois propositions. Celle offerte par Luthien (`offrir_choix()`) s'ouvre tout de suite (`test_compteur_cartes.gd`).
 - `tenues.gd`, `recompense_quete.gd` : trouver sa tenue, récompense de Maëlle.
 - `apparence_heros.gd` : le héros prend l'allure de sa tenue ; le squelette et les animations restent ceux de `Knight.glb`.
 - Seul l'arc tire sans appuyer (`armes_automatiques`). La vie du dragon ne suit plus l'arme : bien s'équiper raccourcit le combat.

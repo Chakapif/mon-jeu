@@ -847,7 +847,16 @@ func _tout_s_arrete() -> void:
 	await _temps(0.2)
 	var ouvert := _champ()
 	_donnees.personnage.modifier_pv(-999999)
-	await _temps(5.0)
+	await _temps(2.0)
+	_passer_l_ecran_de_fin()
+	await _temps(4.0)
 	_verifier(ouvert > 72.0 and _champ() == 70.0, "mourir en pleine charge remet l'image comme avant (%.1f puis %.2f)" % [ouvert, _champ()])
 	_verifier(_donnees.personnage.est_vivant() and is_equal_approx(_joueur.get_node("Knight").scale.x, 1.0)
 		and _pouvoirs.jauge == 0.0 and _joueur.collision_mask & 7 == 7, "mourir aussi, et tout redevient normal")
+
+
+# Sur Jeanzantest, l'écran de fin attend « Recommencer » (vagues_chateau.gd).
+func _passer_l_ecran_de_fin() -> void:
+	var vagues := current_scene.get_node_or_null("Vagues")
+	if vagues != null and vagues.get("_ecran") != null and vagues._ecran.est_ouvert():
+		vagues._ecran._fermer()

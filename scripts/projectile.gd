@@ -28,6 +28,8 @@ var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
+## Qui l'a tiré, pour l'écran de fin.
+var cause := ""
 var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var fiche := {}         # le sort : ce qu'il fait subir, en plus, de plein fouet (controles_ennemi.gd)
 var chemin_modele := ""
@@ -143,7 +145,7 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
 	_annoncer_l_attaque()
-	var donnes := Explosion.blesser(touche, degats)
+	var donnes := Explosion.blesser(touche, degats, true, cause)
 	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):

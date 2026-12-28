@@ -30,5 +30,6 @@
 	"numeros_d_objets": false,
 	"tours_du_dome": false,
 	"styles": true,
-	"ameliorations": true
+	"ameliorations": true,
+	"assauts": true
 }

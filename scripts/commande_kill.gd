@@ -20,9 +20,12 @@ static func executer(arbre: SceneTree) -> String:
 	var cible: Node3D = ciblage.cible_actuelle() if ciblage != null else null
 	var vises: Array = [cible] if cible != null else _ennemis_autour(arbre)
 	var tues := 0
+	arbre.root.get_node("Joueur").assaut.essai = true
 	var debout := {}  # leurs noms, une fois chacun
 	for ennemi in vises:
 		if not _scene_du_boss(ennemi):
+			if "coup_subi" in ennemi:
+				ennemi.coup_subi = Callable()  # os ensorcelés : un coup ne suffirait pas
 			arbre.root.get_node("Debug").annoncer_coup("/kill")
 			ennemi.subir_degats(ennemi.personnage.obtenir_pv())
 		if ennemi.est_vivant():

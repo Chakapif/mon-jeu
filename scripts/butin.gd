@@ -351,7 +351,7 @@ static func lignes(nom_liste: String) -> Array:
 ## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par
 ## catégorie puis dans la catégorie (data/butin.json). "sienne" : ce qu'il tient ;
 ## "arme" : n'importe laquelle.
-static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator, parts := {}) -> Dictionary:
 	var reglages := Catalogue.reglages_butin()
 	var siennes: Array = []
 	for porte in pnj.get("equipement", []):
@@ -369,7 +369,7 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var categories := _sortes(reglages.get("categories", [])).filter(
 		func(c: Dictionary) -> bool: return not tables[c["categorie"]].is_empty())
 	var choisie := _choisir(rng, categories)
-	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
+	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng, parts)
 
 
 # Les sortes de butin de [param lignes]. Là où rien ne se lance (système

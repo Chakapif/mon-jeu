@@ -12,7 +12,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
-const SOURCE := "cadeau de Maëlle"
+const Assaut := preload("res://scripts/assaut.gd")
 
 ## Les tests en fixent la graine.
 var hasard := RandomNumberGenerator.new()
@@ -35,8 +35,17 @@ func _reposer_les_questions() -> void:
 func _sur_quete_rendue(id_quete: String, _nombre: int) -> void:
 	if not Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("surprise", false):
 		return
+	if id_quete == Assaut.QUETE and _joueur.assaut.atteinte:
+		# Les squelettes l'ont atteinte : rien pour cette vague.
+		_joueur.assaut.atteinte = false
+		return
 	_joueur.recompenses_dues += 1
 	proposer(donner_une_arme())
+
+
+# Maëlle sur la carte d'essai, Luthien sur Jeanzantest.
+func _son_nom() -> String:
+	return Catalogue.obtenir_pnj("pnj_villageoise")["nom"]
 
 
 ## Une arme au hasard, bonne ou mauvaise ; avec un peu de chance, une tenue en plus.
@@ -46,7 +55,7 @@ func donner_une_arme() -> String:
 	var armes: Array = maelle["armes"]
 	var rarete := Butin.tirer_rarete(hasard, maelle["raretes"].duplicate())
 	var arme := Butin.cle(armes[hasard.randi_range(0, armes.size() - 1)], rarete)
-	_donner(arme, "Maëlle te tend")
+	_donner(arme, _son_nom() + " te tend")
 	var tenue := Tenues.ailleurs(_joueur, hasard, "maelle")
 	if not tenue.is_empty():
 		_joueur.tenue_trouvee = true
@@ -64,7 +73,7 @@ func proposer(arme := "") -> void:
 	var or_donne := int(Styles.reglages()["maelle"]["or"])
 	var part := roundi(float(Styles.reglages()["bisou_part_de_vie"]) * 100.0)
 	var question := {
-		"titre": "Maëlle : « Et choisis ta récompense »",
+		"titre": "%s : « Et choisis ta récompense »" % _son_nom(),
 		"cartes": [
 			{"nom": "Une bourse d'or", "effet": Butin.texte_monnaie(or_donne), "icone": "res://assets/icones/objets/piece.svg",
 				"phrase": "De quoi s'offrir une arme légendaire chez Gaspard. Il ne demande pas d'où vient l'argent."},
@@ -88,7 +97,7 @@ func _choisir(numero: int) -> void:
 	match numero:
 		0:
 			_joueur.inventaire.gagner_pieces(int(Styles.reglages()["maelle"]["or"]))
-			JournalObjets.noter({Butin.MONNAIE: int(Styles.reglages()["maelle"]["or"])}, SOURCE)
+			JournalObjets.noter({Butin.MONNAIE: int(Styles.reglages()["maelle"]["or"])}, "cadeau de " + _son_nom())
 			_dire("+ " + Butin.texte_monnaie(int(Styles.reglages()["maelle"]["or"])), Color(1.0, 0.85, 0.3))
 		1:
 			_joueur.ameliorations.offrir_choix()
@@ -100,7 +109,7 @@ func _choisir(numero: int) -> void:
 # ajouter() ne refuse jamais : un cadeau n'est pas perdu parce que le sac est plein.
 func _donner(cle: String, phrase: String) -> void:
 	_joueur.inventaire.ajouter(cle)
-	JournalObjets.noter({cle: 1}, SOURCE)
+	JournalObjets.noter({cle: 1}, "cadeau de " + _son_nom())
 	var objet := Catalogue.obtenir_objet(cle)
 	var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 	_dire("%s : %s (%s)" % [phrase, objet["nom"], str(rarete["nom"]).to_lower()], Color(rarete["couleur"]))

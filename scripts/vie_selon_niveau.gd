@@ -27,6 +27,7 @@ extends RefCounted
 const CHEMIN := "res://scripts/bdd/data/vie_selon_niveau.json"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SYSTEME_AUTO := "auto_attaque_joueur"
+const Assaut := preload("res://scripts/assaut.gd")
 
 
 static func reglage(nom: String) -> float:
@@ -44,6 +45,25 @@ static func vie_pour(joueur: Node, duree: float, rarete: String) -> int:
 	var degats := possible(joueur, duree, reglage("part_contact"), rarete)
 	return maxi(roundi(reglage("part_reelle") * degats.x
 			+ reglage("part_contact") * degats.y), 1)
+
+
+## Le combat final des vagues de Luthien : un nombre au niveau 1 (assauts.json,
+## « combat_final »), que seul le niveau du héros fait monter. Il remplace tout autre
+## calcul : aucune hausse de vague ne s'y ajoute. 0 : ce système est éteint.
+static func vie_du_final(joueur: Node, boss: String) -> int:
+	if not Assaut.actif():
+		return 0
+	var source := joueur.get_tree().get_first_node_in_group("vagues")
+	var ligne := Assaut.boss_de(int(source.get("numero")) if source != null else 0)
+	var facteur := float(ligne.get("vie", 1.0)) if boss == "cethiel" else 1.0
+	return joueur.get_node("/root/Joueur").personnage.degats_au_niveau(
+			roundi(float(Assaut.reglages()["combat_final"][boss]) * facteur))
+
+
+## Avec quelle part de sa vie Cethiel se relève, la [param fois]-ième fois.
+static func part_relevee(fois: int) -> float:
+	var parts: Array = Assaut.reglages()["combat_final"]["relevee"]
+	return float(parts[clampi(fois, 1, parts.size()) - 1])
 
 
 ## La vie du dragon vert : [param vols] vols à "dragon_part_du_vol" de la barre.

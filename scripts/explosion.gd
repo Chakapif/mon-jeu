@@ -69,11 +69,12 @@ static func obstacle(monde: Node3D, depuis: Vector3, vers: Vector3, cible: Node 
 
 ## Renvoie la force du coup : plus que [param degats] s'il est critique.
 ## [param critiquable] : faux quand le coup ne vient pas du héros (une météorite).
-static func blesser(cible: Node, degats: int, critiquable := true) -> int:
+## [param cause] : ce que dira l'écran de fin si le héros en meurt.
+static func blesser(cible: Node, degats: int, critiquable := true, cause := "") -> int:
 	if cible.has_method("subir_degats"):
 		return CoupDonne.porter(cible, degats, critiquable)
 	if cible.is_in_group("joueur"):
 		var combat := cible.get_node_or_null("CombatJoueur")
 		if combat != null:
-			combat.recevoir_degats(degats)
+			combat.recevoir_degats(degats, false, cause)
 	return degats

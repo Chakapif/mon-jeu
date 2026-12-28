@@ -9,6 +9,7 @@ extends Node3D
 ## partie, ses effets durables sont rejoués d'un coup.
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const Assaut := preload("res://scripts/assaut.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
@@ -78,6 +79,8 @@ var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
 
 
 func _ready() -> void:
+	if Assaut.actif():  # vagues de Luthien : quitter en plein combat ne sauve de rien
+		reprise_imposee = true
 	add_to_group("evenement_manche")
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
@@ -263,6 +266,12 @@ func _tourner_vers_la_scene() -> void:
 
 
 func _premier_depart() -> void:
+	_faire_le_premier_depart()
+	if Assaut.actif():
+		reprise_imposee = false  # la partie rouverte est reprise ; ensuite, une mort remet tout à neuf
+
+
+func _faire_le_premier_depart() -> void:
 	# Une série gardée avec le personnage sur une manche de l'évènement le
 	# relancerait seule. Les autres séries se reprennent comme avant.
 	var source := get_tree().get_first_node_in_group("vagues")
@@ -1235,6 +1244,8 @@ func _relever_le_boss(lieu: Vector3) -> void:
 	# La vie calculée va avec une résurrection entière.
 	if Catalogue.systeme_actif("vie_selon_niveau"):
 		part = 1.0
+	if Assaut.actif():
+		part = VieSelonNiveau.part_relevee(releves)
 	_regler_la_vie(corps)
 	if corps.relever(part, allure_boss):
 		return
@@ -1263,6 +1274,9 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
+	var du_final := VieSelonNiveau.vie_du_final(joueur, "cethiel")
+	if du_final > 0:
+		pv = du_final  # remplace tout le calcul : rien ne se multiplie deux fois
 	corps.set_meta("vie_reglee", true)
 	corps.pv_max = pv
 	corps.personnage.definir_pv_max(pv)

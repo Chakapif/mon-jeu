@@ -161,7 +161,7 @@ func _controler_ses_regles() -> void:
 	_verifier(tireur["portee_attaque"] == 12.0 and tireur["distance_detection"] == 15.0
 		and Catalogue.reglages_vagues()["part_tireurs"] == 0.0 and Catalogue.reglage("alerte_rayon_m") == 0.0,
 		"tireurs à 12 m, pas dans les vagues, et pas d'entraide")
-	_verifier(Catalogue.obtenir_pnj("pnj_villageoise")["rejoint"].is_empty(), "Maëlle reste à sa place")
+	_verifier(Catalogue.obtenir_pnj("pnj_villageoise")["rejoint"].is_empty(), "Luthien reste à sa place")
 	_verifier(["vie_par_vague", "degats_par_vague"].all(func(nom: String) -> bool: return Vagues.renfort(nom, 30) == 1.0),
 		"les vagues ne deviennent pas plus fortes : c'est le niveau du héros qui compte")
 	var gaspard := Catalogue.reglages_marchand()
@@ -177,8 +177,6 @@ func _controler_ses_regles() -> void:
 			armes[trouve["id"]] = true
 	_verifier(armes.size() == 2 and armes.has("epee") and armes.has("hache"), "sur le corps de Cethiel : épée ou hache %s" % [armes.keys()])
 	_verifier(Catalogue.reglage("iles_fermees_tuent") == 0.0, "la foudre des îles fermées ne tue pas")
-	var quete := Catalogue.obtenir_quete("quete_squelettes")
-	_verifier(quete["objectif"]["quantite"] == 10 and "dix" in quete["description"], "Maëlle demande toujours dix squelettes")
 	_verifier(["foudre", "tir_puissant", "coup_puissant"].all(func(id: String) -> bool:
 		var fiche := Catalogue.obtenir_capacite(id)
 		return fiche.get("recul", 0.0) == 0.0 and fiche.get("etourdit_s", 0.0) == 0.0 and not fiche.get("interrompt", false)),
@@ -238,10 +236,10 @@ func _controler_le_depart(carte: Node) -> void:
 	_verifier(Styles.force("epee:legendaire") >= 2.9 * Styles.force("epee"), "une arme légendaire frappe trois fois plus fort")
 	_verifier(not carte.get_node("Hud/Racine/JaugeUltime").visible, "pas de jauge sans tenue")
 	var quete: Dictionary = Catalogue.lister_quetes()[0]
-	var dix: Dictionary = Catalogue.obtenir_quete("quete_squelettes")["textes"]
-	_verifier(dix["proposition"].contains("ouest") and dix["en_cours"].contains("ouest"), "elle envoie vers l'ouest, là où ils sont")
+	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
+		"les vagues remplacent les dix squelettes")
 	_verifier(is_equal_approx(Catalogue.reglage("auto_attaque_intervalle_distance_s"), 1.0), "l'arc tire chaque seconde, comme à l'essai du 27/12")
-	_verifier(quete["id"] == "quete_premiers_os" and quete["objectif"]["quantite"] == 3, "Maëlle demande d'abord 3 squelettes")
+	_verifier(quete["id"] == "quete_premiers_os" and quete["objectif"]["quantite"] == 3, "Luthien demande d'abord 3 squelettes")
 
 
 func _controler_les_tenues(carte: Node) -> void:
@@ -409,9 +407,12 @@ func _controler_les_cartes(carte: Node) -> void:
 	await _porter("arme", "baton")
 	personnage.definir_niveau(4)
 	await _images(3)
+	ecran.ouvrir_un_choix()
 	_verifier(not ecran.est_ouvert(), "rien au niveau 4")
 	personnage.definir_niveau(5)
 	await _images(3)
+	_verifier(not ecran.est_ouvert() and not paused, "au niveau 5, le jeu continue : la carte attend la touche R")
+	ecran.ouvrir_un_choix()
 	_verifier(ecran.est_ouvert() and paused and ecran.cartes_affichees().size() == 3, "trois cartes au niveau 5, jeu en pause")
 	var etrangeres := 0
 	for i in 200:
@@ -684,11 +685,10 @@ func _controler_les_accessoires(carte: Node) -> void:
 		ennemi.queue_free()
 	gagnee[0] = 0
 	var quetes := GestionnaireQuetes.new()
-	quetes.accepter("quete_premiers_os")
-	for i in 3:
-		quetes.noter_mort("squelette")
-	quetes.rendre("quete_premiers_os", personnage)
-	_verifier(gagnee[0] == 120, "une quête aussi (%d)" % gagnee[0])
+	quetes.accepter("quete_vagues")
+	quetes.avancer("quete_vagues")
+	quetes.rendre("quete_vagues", personnage)
+	_verifier(gagnee[0] == 60, "une quête aussi (%d)" % gagnee[0])
 	await _au_niveau(10)
 
 	var squelette: Skeleton3D = carte.get_node("Player/Knight").find_children("*", "Skeleton3D", true, false)[0]
@@ -840,16 +840,20 @@ func _controler_l_anti_clic(carte: Node) -> void:
 
 
 func _controler_maelle(carte: Node) -> void:
-	print("\n-- Maëlle --")
+	print("\n-- Luthien --")
 	var ecran: Node = carte.get_node("EcranChoix")
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	for numero in 3:
 		var id := quetes.quete_du_donneur("pnj_villageoise")
-		_verifier(id == ("quete_premiers_os" if numero == 0 else "quete_squelettes"), "quête %d : %s" % [numero + 1, id])
+		_verifier(id == ("quete_premiers_os" if numero == 0 else "quete_vagues"), "quête %d : %s" % [numero + 1, id])
 		quetes.accepter(id)
 		_verifier(quetes.quete_du_donneur("pnj_villageoise") == id, "acceptée, elle en parle encore : pas d'autre quête avant la fin")
-		for i in Catalogue.obtenir_quete(id)["objectif"]["quantite"]:
-			quetes.noter_mort("squelette")
+		if numero == 0:
+			for i in Catalogue.obtenir_quete(id)["objectif"]["quantite"]:
+				quetes.noter_mort("squelette")
+		else:  # la vague est vraiment lancée : la dire repoussée, puis la retirer
+			quetes.avancer(id)
+			carte.get_node("Vagues").arreter()
 		var armes_avant: int = _joueur.inventaire.places_prises()
 		var or_avant: int = _joueur.inventaire.pieces
 		var pv_avant: int = _joueur.personnage.obtenir_pv_max()
@@ -955,6 +959,7 @@ func _controler_la_mort() -> void:
 	personnage.modifier_pv(-999999)
 	for i in 900:
 		await process_frame
+		_passer_l_ecran_de_fin()
 		if personnage.est_vivant() and personnage.obtenir_niveau() == 1:
 			break
 	await _images(10)
@@ -1100,7 +1105,7 @@ func _changer_de_carte(carte: String) -> Node:
 
 # Le jeu fermé devant l'écran de choix : la question revient à la reprise.
 func _controler_la_recompense_due() -> void:
-	print("\n-- Fermer le jeu devant la récompense de Maëlle --")
+	print("\n-- Fermer le jeu devant la récompense de Luthien --")
 	var carte := await _changer_de_carte("jeanzantest")
 	var quetes: GestionnaireQuetes = _joueur.quetes
 	var id := quetes.quete_du_donneur("pnj_villageoise")
@@ -1113,7 +1118,7 @@ func _controler_la_recompense_due() -> void:
 	var sac: Dictionary = _joueur.inventaire.vers_dictionnaire()
 	carte = await _fermer_et_reprendre()
 	var ecran: Node = carte.get_node("EcranChoix")
-	_verifier(ecran.est_ouvert() and ecran.cartes_affichees().size() == 3 and str(ecran._question.get("titre", "")).begins_with("Maëlle"),
+	_verifier(ecran.est_ouvert() and ecran.cartes_affichees().size() == 3 and str(ecran._question.get("titre", "")).begins_with("Luthien"),
 		"à la reprise, elle est posée de nouveau")
 	_verifier(_joueur.inventaire.vers_dictionnaire() == sac, "l'arme n'est pas donnée deux fois")
 	var pieces: int = _joueur.inventaire.pieces
@@ -1229,3 +1234,10 @@ func _regler_les_styles(carte: Node, allume: bool) -> Node:
 			break
 	await _images(10)
 	return current_scene
+
+
+# Sur Jeanzantest, l'écran de fin attend « Recommencer » (vagues_chateau.gd).
+func _passer_l_ecran_de_fin() -> void:
+	var vagues := current_scene.get_node_or_null("Vagues")
+	if vagues != null and vagues.get("_ecran") != null and vagues._ecran.est_ouvert():
+		vagues._ecran._fermer()

@@ -17,6 +17,7 @@ var _rang := 0  # ordre d'apparition
 var cadre: PanelContainer
 var _nom: Label
 var _barre: ProgressBar
+var _plein := StyleBoxFlat.new()
 
 
 func _init() -> void:
@@ -39,13 +40,17 @@ func _init() -> void:
 	_barre = ProgressBar.new()
 	_barre.custom_minimum_size = Vector2(0.0, 16.0)
 	_barre.show_percentage = false
-	var plein := StyleBoxFlat.new()
-	plein.bg_color = Color(0.75, 0.1, 0.1)
-	_barre.add_theme_stylebox_override("fill", plein)
+	_plein.bg_color = Color(0.75, 0.1, 0.1)
+	_barre.add_theme_stylebox_override("fill", _plein)
 	contenu.add_child(_barre)
 	add_child(cadre)
 	add_to_group(GROUPE)
 	visibility_changed.connect(_sur_visibilite)
+
+
+## Une autre couleur que le rouge des boss : la barre du château.
+func colorer(couleur: Color) -> void:
+	_plein.bg_color = couleur
 
 
 func _enter_tree() -> void:

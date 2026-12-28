@@ -37,6 +37,7 @@ func style(arguments: PackedStringArray) -> String:
 	var rarete := arguments[1].to_lower() if arguments.size() > 1 else Butin.RARETE_COMMUNE
 	if Catalogue.obtenir_rarete(rarete).is_empty():
 		return "Rareté inconnue : commun, peu_commun, rare, epique ou legendaire"
+	_joueur.assaut.essai = true  # pas de record avec un équipement offert
 	var tenue: String = reglages["tenues"].find_key(voulu)
 	for piece in [["torse", tenue], ["casque", reglages["tete_du_style"][voulu]], ["arme", reglages["arme_du_style"][voulu]],
 			["bouclier", reglages["accessoire_du_style"][voulu]]]:
@@ -56,6 +57,7 @@ func niveau(arguments: PackedStringArray) -> String:
 	personnage.perdre_les_niveaux()
 	_joueur.oublier_les_sorts_vus()
 	personnage.gagner_niveaux(voulu - 1)
+	_joueur.assaut.essai = true
 	return "Te voilà au niveau %d." % voulu
 
 
@@ -66,5 +68,6 @@ func ulti(_arguments: PackedStringArray) -> String:
 	var palier: int = Styles.reglages()["sorts"]["tenue"]["niveaux"][-1]
 	if _joueur.personnage.obtenir_niveau() < palier:
 		return "Ton coup ultime arrive au niveau %d : /niveau %d" % [palier, palier]
+	_joueur.assaut.essai = true
 	_combat.pouvoirs.remplir_la_jauge()
 	return "Jauge pleine : touche 6."

@@ -1,5 +1,9 @@
 {
 	"_lisez_moi": "Les trois styles du game designer (#239), système « styles ». Tous les chiffres sont provisoires.",
+	"_cartes": "battre_apres_s : après combien de secondes le compteur de cartes en attente se met à battre.",
+	"cartes": {
+		"battre_apres_s": 20
+	},
 	"tenues": {
 		"cuirasse": "guerrier",
 		"cape_elfe": "elfe",

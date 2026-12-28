@@ -1,0 +1,294 @@
+extends SceneTree
+## =============================================================================
+## test_assaut.gd — Les vagues de Luthien : données, formule, partie, phrases
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_assaut.gd
+## Rien n'est posé dans une carte ici : les vagues jouées sont dans
+## test_vagues_chateau.gd, la force des coups dans test_danger.gd.
+
+const Assaut := preload("res://scripts/assaut.gd")
+const NOMBRES := [12, 14, 17, 20, 24, 28, 32, 36, 40]
+const EXPERIENCES := [300, 400, 550, 700, 900, 1100, 1350, 1650, 2000]
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_les_donnees()
+	_la_formule()
+	_les_boss()
+	_la_partie()
+	_le_record()
+	_le_butin()
+	_les_phrases()
+	_la_sauvegarde()
+	_les_autres_cartes()
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _nombre(groupes: Array) -> int:
+	return groupes.reduce(func(somme: int, g: Dictionary) -> int: return somme + _taille(g), 0)
+
+
+func _taille(groupe: Dictionary) -> int:
+	return groupe["ennemis"].values().reduce(func(somme: int, n) -> int: return somme + int(n), 0)
+
+
+# Chaque route, chaque ennemi existe, et aucun groupe ne dépasse la place prévue.
+func _bien_formee(groupes: Array) -> bool:
+	var reglages := Assaut.reglages()
+	return groupes.all(func(g: Dictionary) -> bool:
+		return reglages["routes"].has(g["route"]) and float(g["apres_s"]) >= 0.0 \
+				and _taille(g) > 0 and _taille(g) <= int(reglages["maximum_vivants"]) \
+				and g["ennemis"].keys().all(func(id: String) -> bool:
+					return int(g["ennemis"][id]) > 0 and (reglages["speciaux"].has(id)
+						or not Catalogue.obtenir_pnj(id).is_empty())))
+
+
+func _les_donnees() -> void:
+	print("\n-- Les vagues écrites --")
+	_verifier(Assaut.actif() and Assaut.derniere() == 10, "allumé sur Jeanzantest, dernière vague 10")
+	var bonnes := true
+	for i in 9:
+		var groupes := Assaut.composition(i + 1, 5)
+		var gain := roundi(50.0 * Assaut.part_de_recompense(i + 1)) * _nombre(groupes)
+		bonnes = bonnes and _nombre(groupes) == NOMBRES[i] and _bien_formee(groupes) \
+				and absf(gain - EXPERIENCES[i]) <= EXPERIENCES[i] * 0.03
+	_verifier(bonnes, "%s ennemis, routes et ennemis connus, expérience inchangée à 3 %% près" % [NOMBRES])
+	_verifier(Assaut.composition(10, 5).is_empty(), "vague 10 : aucune foule, c'est Cethiel")
+	var copie := Assaut.composition(1, 5)
+	copie[0]["ennemis"]["squelette_guerrier"] = 99
+	_verifier(_nombre(Assaut.composition(1, 5)) == 12, "changer une vague reçue ne change pas les données")
+
+
+func _la_formule() -> void:
+	print("\n-- Les vagues calculées --")
+	for cas in [[11, 41], [25, 48], [59, 56], [98, 56], [499, 56]]:
+		var bonne := true
+		for graine in range(1, 51):
+			var groupes := Assaut.composition(cas[0], graine)
+			bonne = bonne and _nombre(groupes) == cas[1] and _bien_formee(groupes) \
+					and groupes.all(func(g: Dictionary) -> bool: return _taille(g) <= 22)
+		_verifier(bonne, "vague %d : %d ennemis, 50 graines" % cas)
+	_verifier(Assaut.composition(34, 7) == Assaut.composition(34, 7), "même graine, même foule")
+	var foules := {}
+	for graine in range(1, 21):
+		foules[str(Assaut.composition(34, graine))] = true
+	_verifier(foules.size() > 3, "d'autres graines, d'autres foules (%d sur 20)" % foules.size())
+	var routes := {}
+	for g in Assaut.composition(34, 7):
+		routes[g["route"]] = true
+	_verifier(routes.size() == 3, "ses trois paquets viennent de trois routes")
+	_verifier(is_equal_approx(Assaut.vie_de(9), 2.1) and is_equal_approx(Assaut.vie_de(11), 2.4)
+		and is_equal_approx(Assaut.vie_de(40), 6.75) and Assaut.vie_de(41) > 6.75 * 1.03
+		and is_equal_approx(Assaut.vie_de(999), 1000.0), "vie : 2,1 à la 9, 2,4 à la 11, 6,75 à la 40, 1000 au plus")
+
+
+func _les_boss() -> void:
+	print("\n-- Un boss toutes les dix vagues --")
+	var genres := []
+	for numero in [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]:
+		genres.append(Assaut.boss_de(numero).get("genre", ""))
+	_verifier(genres == ["cethiel", "gardiens", "cethiel", "gardiens", "cethiel", "gardiens", "cethiel",
+		"gardiens", "cethiel", "gardiens", "cethiel"], "Cethiel et les gardiens à tour de rôle")
+	_verifier(Assaut.boss_de(90) == Assaut.boss_de(70) and Assaut.boss_de(80) == Assaut.boss_de(60),
+		"après la dernière ligne, les deux dernières reviennent")
+	var sans := [0, -10, 1, 9, 11, 25, 98].all(func(n: int) -> bool: return Assaut.boss_de(n).is_empty())
+	_verifier(sans, "aucun boss ailleurs")
+
+
+func _la_partie() -> void:
+	print("\n-- La partie --")
+	var assaut := Assaut.new()
+	for i in 3:
+		assaut.reussir()
+	_verifier(assaut.prochaine == 4 and assaut.vague_pour_la_chance() == 4, "trois vagues repoussées : la quatrième")
+	assaut.vie = 0.6
+	assaut.reussir()
+	_verifier(is_equal_approx(assaut.vie, 0.6), "le château garde ses dégâts d'une vague à l'autre")
+	var changes := [0]
+	assaut.change.connect(func() -> void: changes[0] += 1)
+	assaut.soigner(0.15)
+	_verifier(is_equal_approx(assaut.vie, 0.75) and changes[0] == 1, "soigner(0.15) : 0,75, et le signal part")
+	assaut.soigner(0.5)
+	_verifier(is_equal_approx(assaut.vie, 1.0), "jamais plus qu'entier")
+	_verifier(not assaut.abimer(1.0, 0) and is_equal_approx(assaut.vie, 1.0), "personne dedans : rien")
+	assaut.abimer(1.0, 6)
+	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.017), "6 dedans, une seconde : 17 points")
+	assaut.abimer(1.0, 24)
+	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.057), "24 dedans : 40 points au plus")
+	_verifier(assaut.abimer(100.0, 24) and assaut.vie == 0.0 and not assaut.abimer(1.0, 24),
+		"il tombe une seule fois")
+	assaut.prochaine = 10
+	_verifier(assaut.vague_atteinte(0) == 9, "avant la 10 : neuf vagues repoussées")
+	assaut.reussir()
+	_verifier(assaut.gagnee and assaut.prochaine == 10 and assaut.vague_pour_la_chance() == 10,
+		"dernière vague repoussée : gagné")
+	_verifier(assaut.vague_atteinte(0) == 10 and assaut.vague_atteinte(7) == 7, "vague atteinte : la dernière repoussée, ou celle en cours")
+	assaut.meilleure_foule = 14
+	assaut.nouvelle_partie()
+	_verifier(assaut.prochaine == 1 and assaut.vie == 1.0 and not assaut.gagnee and assaut.meilleure_foule == 0
+		and assaut.vague_pour_la_chance() == 1, "nouvelle partie : tout repart")
+	# Sans fin, comme en livraison 1b-1.
+	Assaut.reglages()["derniere_vague"] = 0
+	assaut.prochaine = 10
+	assaut.reussir()
+	_verifier(assaut.prochaine == 11 and not assaut.gagnee, "sans fin : la vague 11 suit la 10")
+	assaut.prochaine = 98
+	assaut.reussir()
+	_verifier(assaut.prochaine == 99 and assaut.vague_pour_la_chance() == 99, "et la 99 suit la 98")
+	Assaut.reglages()["derniere_vague"] = 10
+
+
+func _bilan(victoire: bool, vague: int, tues: int, temps: float) -> Dictionary:
+	return {"victoire": victoire, "vague": vague, "tues": tues, "temps_s": temps}
+
+
+func _le_record() -> void:
+	print("\n-- Le record --")
+	for cas in [
+			["victoire en 25 min, vague 9", _bilan(true, 10, 200, 1500.0), _bilan(false, 9, 300, 900.0)],
+			["victoire en 20 min, en 25", _bilan(true, 10, 150, 1200.0), _bilan(true, 10, 200, 1500.0)],
+			["victoire à la 10, mort à la 10", _bilan(true, 10, 100, 1500.0), _bilan(false, 10, 200, 900.0)],
+			["vague 8 avec 10 tués, vague 7 avec 200", _bilan(false, 8, 10, 900.0), _bilan(false, 7, 200, 900.0)],
+			["vague 7 : 80 tués, 79", _bilan(false, 7, 80, 900.0), _bilan(false, 7, 79, 100.0)],
+			["mêmes tués, moins de temps", _bilan(false, 7, 80, 800.0), _bilan(false, 7, 80, 900.0)],
+			["vague 12, victoire à la 10", _bilan(false, 12, 100, 1500.0), _bilan(true, 10, 200, 900.0)],
+			["vague 34 : 900 tués, 880", _bilan(false, 34, 900, 5000.0), _bilan(false, 34, 880, 4000.0)]]:
+		_verifier(Assaut.bat(cas[1], cas[2]) and not Assaut.bat(cas[2], cas[1]), cas[0])
+	_verifier(Assaut.bat(_bilan(false, 1, 0, 5.0), {}), "tout bat un record vide")
+	_verifier(not Assaut.bat(_bilan(false, 7, 80, 900.0), _bilan(false, 7, 80, 900.0)), "égalité : pas un record")
+	_verifier(Assaut.bat(_bilan(false, 2, 0, 5.0), {"vague": "sept", "tues": -4}), "un record abîmé ne vaut rien")
+
+
+func _le_butin() -> void:
+	print("\n-- Un butin de plus en plus beau --")
+	var chances := {}
+	for rarete in ["commun", "peu_commun", "rare", "epique", "legendaire"]:
+		chances[rarete] = 0.0
+	var totaux := true
+	for vague in range(1, 100):
+		var parts := Assaut.raretes_du_butin(vague)
+		totaux = totaux and is_equal_approx(parts.values().reduce(func(s, p): return s + p, 0.0), 100.0)
+	_verifier(totaux, "total 100 à chaque vague, de 1 à 99")
+	for cas in [[1, [60, 28, 10, 2, 0]], [5, [42, 28, 19, 8.5, 2.5]], [9, [24, 28, 28, 15, 5]], [98, [24, 28, 28, 15, 5]]]:
+		var parts := Assaut.raretes_du_butin(cas[0])
+		var pareil := true
+		for i in 5:
+			pareil = pareil and is_equal_approx(parts[chances.keys()[i]], float(cas[1][i]))
+		_verifier(pareil, "vague %d : %s" % cas)
+
+
+func _toutes_les_phrases(noeud, chemin := "") -> Array:
+	if noeud is Array:
+		return [[chemin, noeud]]
+	var toutes := []
+	for cle in noeud:
+		if cle != "_":
+			toutes += _toutes_les_phrases(noeud[cle], cle if chemin == "" else chemin + "." + cle)
+	return toutes
+
+
+func _les_phrases() -> void:
+	print("\n-- Les phrases --")
+	var valeurs := {"nombre": 41, "route": "par l'ouest, puis par le sud", "vague": 34}
+	var longues := []
+	var repetees := []
+	var vides := []
+	var listes := _toutes_les_phrases(Assaut.textes())
+	for liste in listes:
+		var avant := ""
+		for i in 200:
+			var phrase := Assaut.phrase(liste[0], valeurs)
+			if phrase.length() > 110 or ";" in phrase or "—" in phrase or "{" in phrase:
+				longues.append(phrase)
+			if phrase == "":
+				vides.append(liste[0])
+			if phrase == avant and liste[1].size() > 1:
+				repetees.append(liste[0])
+			avant = phrase
+	_verifier(listes.size() > 40 and longues.is_empty(), "%d listes, 110 caractères au plus, rien d'interdit %s" % [listes.size(), longues])
+	_verifier(repetees.is_empty() and vides.is_empty(), "jamais deux fois de suite la même %s" % [repetees])
+	_verifier(Assaut.phrase("sans_fin.autres", valeurs).begins_with("Quarante et un, par l'ouest, puis par le sud."),
+		"un nombre en tête de phrase prend sa majuscule")
+	_verifier("32" in Assaut.phrase("moqueries.vague_3", {"vague": 34}), "le pari de Gaspard : deux vagues de moins")
+	# Assez de phrases pour ne rien réentendre pendant 40 vagues, d'une partie à l'autre aussi.
+	for cle in ["sans_fin.autres", "repoussee"]:
+		var proches := []
+		for graine in [3, 71, 900]:
+			var vues := {}
+			for numero in range(12, 99):
+				var dite := Assaut.phrase_de_vague(cle, numero, graine, {"nombre": 5, "route": "ici"})
+				if numero - vues.get(dite, -99) < 40:
+					proches.append(numero)
+				vues[dite] = numero
+		_verifier(proches.is_empty(), "%s : 40 vagues sans réentendre la même" % cle)
+	_verifier(Assaut.phrase_de_vague("repoussee", 34, 7) == Assaut.phrase_de_vague("repoussee", 34, 7)
+		and range(1, 9).any(func(n: int) -> bool: return Assaut.phrase_de_vague("repoussee", n, 7) != Assaut.phrase_de_vague("repoussee", n, 8)),
+		"rouvrir le dialogue ou le jeu redonne la même, une autre partie en donne une autre")
+	_verifier(Assaut.d_ou([{"route": "ouest"}, {"route": "sud"}, {"route": "ouest"}]) == "par l'ouest, puis par le sud"
+		and Assaut.d_ou([{"route": "nord"}]) == "par le nord"
+		and Assaut.d_ou([{"route": "ouest"}, {"route": "sud"}, {"route": "nord"}]) == "de partout" and Assaut.d_ou([]) == "",
+		"d'où ils viennent")
+	_verifier(Assaut.phrase("rien.du.tout") == "", "une clé inconnue ne casse rien")
+	var lettres := [1, 10, 16, 17, 20, 21, 31, 40, 56, 70, 71, 80, 81, 91, 99].map(Assaut.en_lettres)
+	_verifier(lettres == ["un", "dix", "seize", "dix-sept", "vingt", "vingt et un", "trente et un", "quarante",
+		"cinquante-six", "soixante-dix", "soixante et onze", "quatre-vingts", "quatre-vingt-un",
+		"quatre-vingt-onze", "quatre-vingt-dix-neuf"], "en lettres : %s" % [lettres])
+	_verifier(Assaut.en_lettres(140) == "140", "au-delà de 99, en chiffres")
+
+
+func _la_sauvegarde() -> void:
+	print("\n-- La sauvegarde --")
+	var assaut := Assaut.new()
+	assaut.prochaine = 7
+	assaut.vie = 0.42
+	assaut.atteinte = true
+	assaut.temps_s = 312.5
+	assaut.tues = 88
+	assaut.essai = true
+	assaut.meilleure_foule = 13
+	assaut.cethiel_battu = 2
+	assaut.foule = {"vague": 7, "vivants": [["squelette_guerrier", 0, 1.5, 2.5, 0.5, 0]]}
+	var graine: int = assaut.graine_de_la_partie()
+	_verifier(graine > 0 and assaut.graine_de_la_partie() == graine, "la graine est tirée une fois")
+	var ecrit: Dictionary = JSON.parse_string(JSON.stringify(assaut.vers_dictionnaire()))
+	var relu := Assaut.new()
+	for i in 3:
+		relu = Assaut.new()
+		relu.charger_dictionnaire(ecrit)
+		ecrit = JSON.parse_string(JSON.stringify(relu.vers_dictionnaire()))
+	_verifier(relu.prochaine == 7 and is_equal_approx(relu.vie, 0.42) and relu.atteinte and relu.tues == 88
+		and is_equal_approx(relu.temps_s, 312.5) and relu.essai and relu.meilleure_foule == 13
+		and relu.cethiel_battu == 2 and relu.graine_de_la_partie() == graine
+		and relu.foule["vivants"].size() == 1, "relue trois fois : pareille")
+	var abimee := Assaut.new()
+	abimee.charger_dictionnaire({"prochaine": "sept", "vie": [], "temps_s": -5.0, "tues": 1e30, "gagnee": 3,
+		"foule": "rien", "graine": -8})
+	_verifier(abimee.prochaine == 1 and abimee.vie == 1.0 and abimee.temps_s == 0.0 and abimee.tues >= 0
+		and not abimee.gagnee and abimee.foule == {} and abimee.graine_de_la_partie() > 0, "abîmée : valeurs sûres")
+	for cas in [[99.0, 10], [-3.0, 1], [1e9, 10], [4.0, 4]]:
+		abimee.charger_dictionnaire({"prochaine": cas[0]})
+		_verifier(abimee.prochaine == cas[1], "vague %s relue : %d" % cas)
+	Assaut.reglages()["derniere_vague"] = 0
+	abimee.charger_dictionnaire({"prochaine": 99.0})
+	_verifier(abimee.prochaine == 99, "sans fin, la vague 99 se garde")
+	Assaut.reglages()["derniere_vague"] = 10
+
+
+func _les_autres_cartes() -> void:
+	print("\n-- Les deux autres cartes --")
+	for couche in ["", "essai"]:
+		Catalogue.choisir_reglages(couche)
+		_verifier(not Assaut.actif() and Assaut.new().vague_pour_la_chance() == 1,
+			"éteint (%s)" % ("carte de jeu" if couche == "" else "carte d'essai"))
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])

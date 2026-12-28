@@ -24,6 +24,7 @@ const Talents := preload("res://scripts/talents.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const Assaut := preload("res://scripts/assaut.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -31,6 +32,8 @@ var inventaire: Inventaire
 var quetes: GestionnaireQuetes
 var marchand: Marchand
 var ameliorations: Ameliorations
+## Les vagues de Luthien : où en est la partie (système « assauts »).
+var assaut: Assaut
 
 ## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
 ## Émis une fois par image au plus.
@@ -92,6 +95,7 @@ func _init() -> void:
 	personnage.pv_change.connect(func(pv: int, _pv_max: int) -> void:
 		if pv <= 0:
 			personnage.effets.vider())
+	assaut = Assaut.new()
 	ameliorations = Ameliorations.new(self)
 	add_child(ameliorations)
 	personnage.equipement.change.connect(func() -> void:
@@ -126,7 +130,7 @@ func actualiser_le_style() -> void:
 	_annoncer_les_sorts()
 	_barre_des_styles = true
 	personnage.definir_maximums_en_plus(roundi(Styles.valeur(self, "vie_max", 0.0)),
-		pow(1.0 + float(Styles.reglages()["bisou_part_de_vie"]), bisous),
+		1.0 + float(Styles.reglages()["bisou_part_de_vie"]) * bisous,
 		Styles.valeur(self, "mana_max", 1.0), _equipement_change)
 	personnage.definir_part_experience(Styles.valeur(self, "experience", 1.0))
 	_equipement_change = false
@@ -462,6 +466,8 @@ func vers_dictionnaire() -> Dictionary:
 		"style": {"depart_donne": _depart_donne, "tenue_trouvee": tenue_trouvee, "bisous": bisous,
 			"recompenses_dues": recompenses_dues, "barre": _barre_des_styles},
 	}
+	if Assaut.actif():
+		donnees["assaut"] = assaut.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
 	if sorts_vus != null:
@@ -518,6 +524,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
+
+	var donnees_assaut = donnees.get("assaut", {})
+	assaut.charger_dictionnaire(donnees_assaut if typeof(donnees_assaut) == TYPE_DICTIONARY else {})
 
 	var donnees_style = donnees.get("style", {})
 	if typeof(donnees_style) != TYPE_DICTIONARY:

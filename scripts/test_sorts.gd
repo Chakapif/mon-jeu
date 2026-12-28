@@ -149,11 +149,6 @@ func _une_carte_disparue() -> void:
 		donnees = JSON.parse_string(JSON.stringify(cartes.vers_dictionnaire()))
 	_verifier(choix == [1, 1, 1, 1] and cartes.nombre("vie") == 2 and cartes.nombre("bouclier_magique") == 0, "elle est rendue une seule fois %s" % [choix])
 	await _temps(0.1)
-	var ecran: Node = current_scene.get_node("EcranChoix")
-	while ecran.est_ouvert():
-		ecran._ouvert_depuis = ecran.ATTENTE_S
-		ecran.choisir(0)
-		await process_frame
 	await _au_niveau(1)
 
 
@@ -257,15 +252,12 @@ func _les_annonces() -> void:
 	_donnees.personnage.definir_niveau(10)
 	for i in 5:
 		await process_frame
-	var ecran: Node = current_scene.get_node("EcranChoix")
-	_verifier(ecran.est_ouvert() and paused, "l'écran des cartes d'abord")
-	ecran._ouvert_depuis = ecran.ATTENTE_S
-	ecran.choisir(0)
+	_verifier(not current_scene.get_node("EcranChoix").est_ouvert() and not paused, "la carte du niveau 10 attend, sans rien couvrir")
 	await _temps(0.2)
 	var premier: String = annonce._titre.text
 	await _temps(5.0)
 	_verifier(recus == [["esquive", "pluie_fleches"]] and premier == "Nouveau sort : Esquive" and annonce._titre.text == "Nouveau sort : Pluie de flèches",
-		"puis les deux sorts, l'un après l'autre %s" % [[premier, annonce._titre.text]])
+		"les deux sorts s'annoncent, l'un après l'autre %s" % [[premier, annonce._titre.text]])
 
 	print("  partie relue, mort, chevalier")
 	recus.clear()
@@ -499,7 +491,7 @@ func _bond() -> void:
 		if cas[0] == "tremplin":
 			_verifier(_joueur.get_node("VolPlane").actif(), "et le tremplin emporte comme d'habitude")
 			_joueur.get_node("VolPlane").arreter()
-		await _temps(6.0)
+		await _laisser_revenir()
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(4)
 	await _style("cape_elfe", "arc")
@@ -647,7 +639,10 @@ func _coup_de_dague() -> void:
 		await cas[1].call()
 		await _temps(0.05)
 		_verifier(not squelette.has_node("DagueEnMain") and squelette.get_node("Equipement_arme").visible, "%s en plein geste : plus de dague en main" % cas[0])
-		await _temps(6.0 if cas[0] == "mort" else 1.0)
+		if cas[0] == "mort":
+			await _laisser_revenir()
+		else:
+			await _temps(1.0)
 		await _au_niveau(10)
 	await _style("cape_elfe", "arc")
 	await _preparer()
@@ -737,7 +732,10 @@ func _fin_d_esquive() -> void:
 		var apres: bool = not _donnees.personnage.protege and not voisin in _joueur.get_collision_exceptions() and _combat.facteur_vitesse() == 1.0 \
 			and chevalier.find_children("*_Body", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return m.material_override == null)
 		_verifier(pendant and apres, "%s : protection, foule, vitesse et allure comme avant" % cas[0])
-		await _temps(6.0 if cas[0] == "mort" else 0.2)
+		if cas[0] == "mort":
+			await _laisser_revenir()
+		else:
+			await _temps(0.2)
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(8)
 	await _style("cape_elfe", "arc")
@@ -891,3 +889,11 @@ func _trop_de_sons() -> void:
 	var phrases := ["", "guerrier", "elfe", "mage"].map(func(style: String) -> String: return Styles.explication(tourbillon, style))
 	_verifier(phrases[0].ends_with("pendant 2 s.") and phrases[1].ends_with(", puis charge.") and phrases[2].ends_with(", puis bondis.") and phrases[3].ends_with(", puis téléporte-toi."),
 		"le tourbillon dit quoi faire ensuite : %s" % phrases[3])
+
+
+# Mort, il revient au départ. Sur Jeanzantest, l'écran de fin attend d'abord
+# « Recommencer » (vagues_chateau.gd).
+func _laisser_revenir() -> void:
+	await _temps(2.0)
+	_passer_l_ecran_de_fin()
+	await _temps(4.0)

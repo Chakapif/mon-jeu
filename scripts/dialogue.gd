@@ -51,6 +51,7 @@ const DUREE_TROP_LOIN := 1.5    # s
 const DUREE_ANNONCE := 3.0      # s
 const SAC_PLEIN := "Sac plein : vends un objet ou prends l'argent."
 const ALERTE := Color("#ffb066")
+const APRES_UNE_VAGUE := 800    # ms sans pouvoir accepter la suivante
 
 @onready var invite: Label = $Invite
 @onready var panneau: PanelContainer = $Panneau
@@ -75,11 +76,14 @@ var _gauche_appui := -1             # instant de l'appui gauche, en ms (-1 : auc
 var _gauche_point := Vector2.ZERO
 var _gauche_vise: Node3D
 var _gauche_mouvement := 0.0
+var _sourd_jusqu_a := 0             # instant, en ms
+var _libelles: Array[String] = []   # « Accepter » et « Refuser », tels que dans la scène
 
 
 func _ready() -> void:
 	panneau.visible = false
 	invite.visible = false
+	_libelles = [bouton_accepter.text, bouton_refuser.text]
 	bouton_accepter.pressed.connect(_sur_accepter)
 	bouton_refuser.pressed.connect(_sur_refuser)
 	bouton_rendre.pressed.connect(_sur_rendre)
@@ -251,11 +255,10 @@ func _afficher() -> void:
 		texte.text = Catalogue.obtenir_dialogue(donnees.get("dialogue_id", "")).get("texte", "…")
 	else:
 		situation = quetes.situation(_quete)
-		var textes: Dictionary = Catalogue.obtenir_quete(_quete)["textes"]
-		var cle := "proposition" if situation == "a_donner" else situation
-		if cle == "proposition" and quetes.nombre_rendues(_quete) > 0:
-			cle = "proposition_suivante" if textes.has("proposition_suivante") else cle
-		texte.text = textes[cle]
+		texte.text = quetes.texte_de(_quete)
+	var une_vague: bool = _quete != "" and Catalogue.obtenir_quete(_quete)["objectif"]["type"] == "vague"
+	bouton_accepter.text = "Qu'ils viennent" if une_vague else _libelles[0]
+	bouton_refuser.text = "Plus tard" if une_vague else _libelles[1]
 	bouton_accepter.visible = situation == "a_donner"
 	bouton_refuser.visible = situation == "a_donner"
 	bouton_rendre.visible = situation == "a_rendre"
@@ -267,6 +270,10 @@ func _afficher() -> void:
 
 
 func _sur_accepter() -> void:
+	# La vague suivante se propose dans la même fenêtre : un double clic sur « Rendre »
+	# ne doit pas la lancer.
+	if Time.get_ticks_msec() < _sourd_jusqu_a:
+		return
 	if _donnees_joueur().quetes.accepter(_quete):
 		get_node("/root/Debug").noter("quete", "prise : %s" % Catalogue.obtenir_quete(_quete)["titre"])
 	_jouer_son("quete_acceptee")
@@ -307,6 +314,8 @@ func _rendre(choisi := "") -> bool:
 	var argent: int = joueur.quetes.argent_au_choix(_quete)
 	var rendue: bool = joueur.quetes.rendre(_quete, joueur.personnage, joueur.inventaire, choisi)
 	if rendue:
+		if Catalogue.obtenir_quete(_quete)["objectif"]["type"] == "vague":
+			_sourd_jusqu_a = Time.get_ticks_msec() + APRES_UNE_VAGUE
 		_jouer_son("quete_rendue")
 		if choisi == Butin.MONNAIE:
 			get_node("/root/Debug").noter("butin", "reçu : %s, à la place d'un objet, récompense de %s"

@@ -79,17 +79,22 @@ func _poser_la_couronne() -> void:
 
 
 func _poser_les_oreilles() -> void:
-	_oreilles = BoneAttachment3D.new()
-	_oreilles.name = "Oreilles"
-	_oreilles.bone_name = "head"
+	_oreilles = creer_oreilles(PEAU)
 	_squelette.add_child(_oreilles)
+
+
+## Une paire d'oreilles d'elfe, à accrocher au squelette d'un personnage KayKit.
+static func creer_oreilles(peau: Color) -> BoneAttachment3D:
+	var oreilles := BoneAttachment3D.new()
+	oreilles.name = "Oreilles"
+	oreilles.bone_name = "head"
 	var pointe := CylinderMesh.new()
 	pointe.top_radius = 0.0
 	pointe.bottom_radius = 0.1
 	pointe.height = 0.42
 	pointe.radial_segments = 6
 	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = PEAU
+	matiere.albedo_color = peau
 	pointe.material = matiere
 	for cote in [-1.0, 1.0]:
 		var oreille := MeshInstance3D.new()
@@ -97,7 +102,8 @@ func _poser_les_oreilles() -> void:
 		oreille.scale = Vector3(1.0, 1.0, 0.45)
 		oreille.position = Vector3(0.56 * cote, 0.46, -0.06)
 		oreille.rotation = Vector3(-0.35, 0.0, -0.95 * cote)
-		_oreilles.add_child(oreille)
+		oreilles.add_child(oreille)
+	return oreilles
 
 
 # Il est taillé pour la tête du magicien : les cheveux des autres le traverseraient.

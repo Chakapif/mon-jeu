@@ -1,6 +1,9 @@
 [
 	{
 		"id": "pnj_villageoise",
+		"nom": "Luthien",
+		"description": "Elle garde le château. Très pâle, et ce n'est pas la peur.",
+		"modele": "res://scenes/luthien.tscn",
 		"rejoint": null
 	},
 	{

@@ -75,5 +75,6 @@
 	"caracteristiques": false,
 	"murs_cassables": false,
 	"styles": false,
-	"ameliorations": false
+	"ameliorations": false,
+	"assauts": false
 }

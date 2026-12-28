@@ -17,6 +17,8 @@ extends Node
 
 ## Émis quand une carte est prise, qu'un choix devient dû, ou au chargement.
 signal change
+## Émis quand un choix est offert hors des niveaux : celui-là s'ouvre tout de suite.
+signal cadeau
 
 ## Les tests en fixent la graine.
 var hasard := RandomNumberGenerator.new()
@@ -25,6 +27,7 @@ var _joueur: Node
 var _acquises := {}        # identifiant -> nombre de fois prise
 var _paliers_choisis := 0  # choix de niveau déjà faits
 var _offerts := 0          # choix gagnés autrement (Maëlle), pas encore faits
+var _tirage: Array = []    # identifiants du choix en cours : le refermer garde ses cartes
 
 
 func _init(joueur: Node) -> void:
@@ -84,6 +87,15 @@ func tirer(combien: int) -> Array:
 	return tirage
 
 
+## Le choix en cours : tiré une fois, le même tant qu'on n'a rien pris. Retiré au sort
+## si une de ses cartes ne va plus (tenue changée, carte disparue du jeu).
+func tirage_en_cours(combien: int) -> Array:
+	var restent := possibles().filter(func(a: Dictionary) -> bool: return a["id"] in _tirage)
+	if _tirage.is_empty() or restent.size() < _tirage.size():
+		_tirage = tirer(combien).map(func(a: Dictionary) -> String: return a["id"])
+	return _tirage.map(func(id: String) -> Dictionary: return Catalogue.obtenir_amelioration(id))
+
+
 ## Combien de choix le joueur doit encore faire.
 func choix_dus() -> int:
 	if not Catalogue.systeme_actif("ameliorations") or possibles().is_empty():
@@ -100,6 +112,7 @@ func palier_du_choix() -> int:
 func offrir_choix() -> void:
 	_offerts += 1
 	change.emit()
+	cadeau.emit()
 
 
 ## Prend [param id] et décompte un choix dû. Renvoie false si c'est impossible.
@@ -111,6 +124,7 @@ func choisir(id: String) -> bool:
 	else:
 		_offerts -= 1
 	_acquises[id] = nombre(id) + 1
+	_tirage = []
 	change.emit()
 	return true
 
@@ -147,13 +161,16 @@ static func texte_style(definition: Dictionary) -> String:
 # --- Sérialisation -------------------------------------------------------------
 
 func vers_dictionnaire() -> Dictionary:
-	return {"acquises": _acquises.duplicate(), "paliers_choisis": _paliers_choisis, "offerts": _offerts}
+	return {"acquises": _acquises.duplicate(), "paliers_choisis": _paliers_choisis, "offerts": _offerts,
+		"tirage": _tirage.duplicate()}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	_acquises.clear()
 	_paliers_choisis = maxi(int(donnees.get("paliers_choisis", 0)), 0)
 	_offerts = maxi(int(donnees.get("offerts", 0)), 0)
+	var tirage = donnees.get("tirage", [])
+	_tirage = tirage.duplicate() if tirage is Array else []
 	var lues = donnees.get("acquises", {})
 	if typeof(lues) == TYPE_DICTIONARY:
 		for id in lues:

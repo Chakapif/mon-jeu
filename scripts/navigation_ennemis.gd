@@ -341,6 +341,11 @@ func point_praticable(point: Vector3) -> Vector3:
 	return NavigationServer3D.map_get_closest_point(_carte, point) if est_prete() else point
 
 
+## Le point praticable le plus proche de [param point].
+func au_plus_pres(point: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(_carte, point) if est_prete() else point
+
+
 ## Vrai si un chemin va jusqu'à ce point, à un pas près (sinon il s'arrête avant).
 func mene_a(depart: Vector3, arrivee: Vector3) -> bool:
 	var route := chemin(depart, arrivee)

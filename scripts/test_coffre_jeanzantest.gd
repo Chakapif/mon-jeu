@@ -247,6 +247,7 @@ func _attendre_le_retour() -> void:
 	var retour: Node = current_scene.get_node("Player/RetourAuSpawn")
 	for i in 3000:
 		await process_frame
+		_passer_l_ecran_de_fin()
 		if not retour.en_cours() and _joueur.personnage.est_vivant():
 			break
 	await _images(10)
@@ -289,6 +290,7 @@ func _tester_quitter_mort() -> void:
 			await _images(20)
 			var retour: Node = current_scene.get_node("Player/RetourAuSpawn")
 			while noir and (retour._voile == null or retour._voile.color.a < 1.0):
+				_passer_l_ecran_de_fin()
 				await process_frame
 			_verifier(retour.en_cours(), "la scène de la mort est en cours")
 			if fenetre:
@@ -355,3 +357,10 @@ func _touche(code: Key) -> void:
 		evenement.pressed = appui
 		root.push_input(evenement)
 	await _images()
+
+
+# Sur Jeanzantest, l'écran de fin attend « Recommencer » (vagues_chateau.gd).
+func _passer_l_ecran_de_fin() -> void:
+	var vagues := current_scene.get_node_or_null("Vagues")
+	if vagues != null and vagues.get("_ecran") != null and vagues._ecran.est_ouvert():
+		vagues._ecran._fermer()

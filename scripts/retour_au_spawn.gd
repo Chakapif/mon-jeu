@@ -56,6 +56,7 @@ var _phase := Phase.VIVANT
 var _temps := 0.0      # depuis le début de la phase
 var _pose := 0.0       # temps passé à terre
 var _revenu := false   # au noir : le joueur est déjà au point de départ
+var _retenu := false   # il reste au sol : un écran attend le joueur
 var _perdue := false   # partie neuve déjà écrite : la carte va se recharger
 var _recharge := false  # la carte part : l'écran noir est pour la suivante
 var _voile: ColorRect
@@ -96,8 +97,21 @@ func en_cours() -> bool:
 	return _phase != Phase.VIVANT
 
 
+## Vrai : le héros reste au sol et la scène attend, le temps qu'un écran soit lu.
+## Faux : elle continue. À appeler dès la mort.
+func retenir(oui: bool) -> void:
+	_retenu = oui
+
+
+## Perd ce que la mort fait perdre, sans mourir : une partie qui recommence.
+func perdre_comme_a_la_mort() -> void:
+	_lieu_de_la_mort = _corps.global_position
+	_perdre_a_la_mort()
+
+
 ## La partie se ferme en pleine scène : le retour se fait sur-le-champ.
 func terminer_maintenant() -> void:
+	_retenu = false
 	if en_cours() and not _revenu:
 		_revenir(true)
 	_finir()
@@ -212,9 +226,9 @@ func _physics_process(delta: float) -> void:
 			if _corps.is_on_floor():
 				_pose += delta
 			# Mort en l'air : on attend qu'il touche le sol, sans attendre toujours.
-			if (_temps >= Catalogue.reglage("mort_au_sol_s") \
+			if not _retenu and ((_temps >= Catalogue.reglage("mort_au_sol_s") \
 					and _pose >= Catalogue.reglage("mort_repos_s")) \
-					or _temps >= Catalogue.reglage("mort_chute_max_s"):
+					or _temps >= Catalogue.reglage("mort_chute_max_s")):
 				_phase = Phase.ASSOMBRIT
 				_temps = 0.0
 				_creer_voile()
@@ -330,7 +344,7 @@ func _creer_voile() -> void:
 # relâchements passent : rien ne reste enfoncé. Une phrase en train d'être
 # écrite (terminal) garde ses lettres : le jeu ne les reçoit pas.
 func _input(evenement: InputEvent) -> void:
-	if en_cours() and evenement.is_pressed() \
+	if en_cours() and not _retenu and evenement.is_pressed() \
 			and not get_viewport().gui_get_focus_owner() is LineEdit \
 			and (evenement is InputEventKey or evenement is InputEventMouseButton) \
 			and not evenement.is_action("pause") and not evenement.is_action("couper_son"):

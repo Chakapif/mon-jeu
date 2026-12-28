@@ -541,7 +541,8 @@ func _regler_la_vie() -> void:
 	# Sans « part_reelle » : trois vols d'un joueur qui ne rate rien.
 	var base := VieSelonNiveau.vie_dragon(_joueur, _reference()) if Catalogue.systeme_actif("vie_selon_niveau") \
 			else int(reglages["points_de_vie"])
-	var voulue := roundi(base * renfort_vie)
+	var du_final := VieSelonNiveau.vie_du_final(_joueur, "dragon")
+	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie)
 	var ancienne: int = cible.personnage.obtenir_pv_max()
 	if voulue == ancienne:
 		return

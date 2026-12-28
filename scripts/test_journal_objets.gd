@@ -179,11 +179,11 @@ func _sur_jeanzantest() -> void:
 	var arme: String = maelle.donner_une_arme()
 	var objet := Catalogue.obtenir_objet(arme)
 	var lignes := _oreille.lignes.duplicate()
-	_verifier(lignes.size() >= 1 and lignes[0].contains("objet : %s (%s), 1, cadeau de Maëlle" % [objet["nom"],
-		str(Catalogue.obtenir_rarete(objet["rarete"])["nom"]).to_lower()]), "le cadeau de Maëlle : %s" % [lignes])
+	_verifier(lignes.size() >= 1 and lignes[0].contains("objet : %s (%s), 1, cadeau de Luthien" % [objet["nom"],
+		str(Catalogue.obtenir_rarete(objet["rarete"])["nom"]).to_lower()]), "le cadeau de Luthien : %s" % [lignes])
 	_oreille.lignes.clear()
 	maelle._choisir(0)
-	_attendre_lignes(["objet : Pièces, 25 argent, cadeau de Maëlle"], "son or")
+	_attendre_lignes(["objet : Pièces, 25 argent, cadeau de Luthien"], "son or")
 
 	_joueur.reinitialiser()
 	_joueur.donner_le_depart()
@@ -205,6 +205,7 @@ func _sur_jeanzantest() -> void:
 	_joueur.personnage.definir_pv(0)
 	for i in 900:
 		await physics_frame
+		_passer_l_ecran_de_fin()
 		if _joueur.personnage.est_vivant() and _joueur.personnage.obtenir_niveau() == 1:
 			break
 	await _images(5)
@@ -246,3 +247,10 @@ func _jeter_et_ranger() -> void:
 	rangement.envoyer(0, sac)
 	_attendre_lignes(["objet : Épée (rare), 1, repris au coffre personnel"], "reprise du coffre")
 	coffre.fenetre.fermer()
+
+
+# Sur Jeanzantest, l'écran de fin attend « Recommencer » (vagues_chateau.gd).
+func _passer_l_ecran_de_fin() -> void:
+	var vagues := current_scene.get_node_or_null("Vagues")
+	if vagues != null and vagues.get("_ecran") != null and vagues._ecran.est_ouvert():
+		vagues._ecran._fermer()

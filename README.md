@@ -85,6 +85,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref dans le vide | lâcher la cible |
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
+| R, ou clic sur « +1 carte » | ouvrir une amélioration qui attend ; Échap la garde pour plus tard (Jeanzantest) |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) ; pour le changer, clic droit sur Roland, dans la cour du château |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |

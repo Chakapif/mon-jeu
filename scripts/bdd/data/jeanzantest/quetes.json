@@ -6,27 +6,5 @@
 			"experience": 100,
 			"surprise": true
 		}
-	},
-	{
-		"id": "quete_squelettes",
-		"description": "Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix.",
-		"objectif": {
-			"type": "tuer",
-			"cible": "squelette",
-			"quantite": 10,
-			"libelle": "Squelettes tués"
-		},
-		"recompense": {
-			"niveaux": 0,
-			"experience": 200,
-			"surprise": true
-		},
-		"textes": {
-			"proposition": "Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ?",
-			"en_cours": "Cherche les squelettes à l'ouest, dos au château. Reviens quand tu en auras abattu dix.",
-			"a_rendre": "Dix de moins ! Tiens, et choisis aussi ta récompense.",
-			"terminee": "Merci encore pour ton aide.",
-			"proposition_suivante": "Ils repoussent plus vite que mes salades. Dix autres ?"
-		}
 	}
 ]

@@ -451,6 +451,9 @@ func _les_autres_meurent() -> void:
 		await _temps(1.0)
 		for i in 1800:
 			await process_frame
+			var fin = current_scene.get_node("Vagues")._ecran  # l'écran de fin attend « Recommencer »
+			if fin != null and fin.est_ouvert():
+				fin._fermer()
 			if _donnees.personnage.est_vivant() and not _joueur.get_node("RetourAuSpawn").en_cours():
 				break
 		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})

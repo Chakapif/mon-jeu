@@ -1097,6 +1097,8 @@ static func _charger_quetes() -> Dictionary:
 	for q in _lire_json(CHEMIN_QUETES):
 		if q.get("systeme", "") != "" and not _systemes.get(q["systeme"], false):
 			continue
+		if q.get("sauf_systeme", "") != "" and _systemes.get(q["sauf_systeme"], false):
+			continue
 		var recompense := {
 			"niveaux": int(q.recompense.get("niveaux", 0)),
 			"experience": int(q.recompense.get("experience", 0)),

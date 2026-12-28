@@ -200,6 +200,18 @@ func _creer(poste: Poste) -> void:
 		fondu.tween_property(piece, "transparency", 0.0, DUREE_FONDU)
 
 
+## Le héros est redevenu faible : ceux qui sont là repartent entiers, à sa force du
+## moment (elle est fixée à l'apparition). Recréés un par image, comme d'habitude.
+func remettre_a_la_force() -> void:
+	for poste in _postes:
+		if not poste.vivant:
+			continue
+		if is_instance_valid(poste.noeud):
+			poste.noeud.free()
+			poste.noeud = null
+		poste.pv = -1
+
+
 func _suivre(poste: Poste) -> void:
 	poste.noeud.set_meta("poste_bulle", true)
 	poste.noeud.mort.connect(_sur_mort.bind(poste))

@@ -21,7 +21,8 @@
    "repetable": {
     "type": "boolean"
    },
-   "systeme": {
+   "sauf_systeme": {"type": "string"},
+			"systeme": {
     "type": "string"
    },
    "objectif": {

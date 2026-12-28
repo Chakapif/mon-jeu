@@ -3,9 +3,13 @@ extends CanvasLayer
 ## ecran_choix.gd — Trois cartes, on en choisit une (#47, #239)
 ## =============================================================================
 ## Créé par main.gd si le système "ameliorations" est actif sur la carte. Sert aux
-## améliorations (ameliorations.gd), dès qu'un choix est dû, et à toute autre
-## question posée par demander() : la récompense de Maëlle. Le jeu est en pause.
-## Choix à la souris ou avec 1, 2, 3. Une question suit l'autre.
+## améliorations (ameliorations.gd) et à toute autre question posée par demander() :
+## la récompense de Maëlle. Le jeu est en pause. Choix à la souris ou avec 1, 2, 3.
+##
+## Une carte de niveau n'interrompt jamais le combat : elle attend ouvrir_un_choix()
+## (compteur_cartes.gd, touche R). Une carte offerte s'ouvre tout de suite. S'il en
+## reste, R passe à la suivante et Échap rend au combat ; refermée, une carte attend
+## avec le même tirage.
 ##
 ## 1 est aussi la touche d'attaque, et on clique et on tape sans arrêt pendant un
 ## combat. Rien ne se choisit donc pendant ATTENTE_S, et une touche ne compte
@@ -22,6 +26,7 @@ const CALME_S := 0.8
 const TOUCHES := [KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3]
 const PALEUR := 0.45
 const FONDU_S := 0.2
+const TOUCHE_SUIVANTE := "choisir_carte"
 const TAILLE_CARTE := Vector2(270, 350)
 const OR := Color(1.0, 0.82, 0.35)
 const GRIS := Color(0.75, 0.75, 0.75)
@@ -31,6 +36,8 @@ const FOND_CARTE := Color(0.12, 0.11, 0.14, 0.97)
 var _ameliorations: Ameliorations
 var _file: Array = []       # questions en attente
 var _question := {}         # celle qui est affichée
+var _cadeaux := 0           # cartes offertes, à ouvrir dès que possible
+var _pause_mise := false    # la pause vient d'ici : la rendre en se fermant
 var _ouvert_depuis := 0.0
 var _calme := 0.0           # temps passé sans toucher à 1, 2 ni 3
 var _fond: ColorRect
@@ -50,8 +57,8 @@ func _ready() -> void:
 	_ameliorations = get_node("/root/Joueur").ameliorations
 	# Différé : plusieurs niveaux gagnés d'un coup n'ouvrent l'écran qu'une fois, et
 	# une tenue qu'on enfile est prise en compte avant le tirage.
+	_ameliorations.cadeau.connect(func() -> void: _cadeaux += 1)
 	_ameliorations.change.connect(_actualiser, CONNECT_DEFERRED)
-	_actualiser.call_deferred()  # choix restés en attente dans la sauvegarde
 
 
 ## Pose une question : {"titre", "cartes": [{"nom", "effet", "phrase", "icone",
@@ -66,6 +73,26 @@ func est_ouvert() -> bool:
 	return _fond.visible
 
 
+## Ouvre la plus ancienne carte en attente, à la demande du joueur. Sans effet s'il n'y
+## en a pas, ou si autre chose occupe l'écran.
+func ouvrir_un_choix() -> void:
+	if not est_ouvert() and not get_tree().paused and _joueur_debout() and _ameliorations.choix_dus() > 0 \
+			and not _autre_ecran_ouvert():
+		_ouvrir(_question_d_amelioration())
+
+
+## Rend au combat sans rien prendre. Sans effet sur une question de Maëlle.
+func refermer() -> void:
+	if est_ouvert() and _question.get("refermable", false):
+		_fermer()
+		_actualiser()
+
+
+## Ce qui est écrit en haut (tests).
+func titre() -> String:
+	return _titre.text if est_ouvert() else ""
+
+
 ## Les cartes affichées, dans l'ordre (tests).
 func cartes_affichees() -> Array:
 	return _question.get("cartes", [])
@@ -74,6 +101,8 @@ func cartes_affichees() -> Array:
 func _process(delta: float) -> void:
 	if not est_ouvert():
 		return
+	# En vrai temps : un coup de foule ralentit le jeu juste quand on gagne un niveau.
+	delta /= maxf(Engine.time_scale, 0.01)
 	_ouvert_depuis += delta
 	_calme = 0.0 if TOUCHES.any(Input.is_physical_key_pressed) else _calme + delta
 	# Invisible pour la souris plutôt que désactivée : un bouton réactivé prendrait le
@@ -98,6 +127,10 @@ func _input(evenement: InputEvent) -> void:
 		_calme = 0.0
 		if pretes:
 			choisir(rang % NOMBRE_CARTES)
+	elif evenement.is_action_pressed("pause"):
+		refermer()
+	elif evenement.is_action_pressed(TOUCHE_SUIVANTE) and _question.get("suite", false):
+		_ouvrir_la_suivante()
 	get_viewport().set_input_as_handled()
 
 
@@ -106,8 +139,11 @@ func _actualiser() -> void:
 		return
 	if not _file.is_empty():
 		_ouvrir(_file.pop_front())
-	elif _ameliorations.choix_dus() > 0 and _joueur_debout():
-		_ouvrir(_question_d_amelioration())
+		return
+	_cadeaux = mini(_cadeaux, _ameliorations.choix_dus())
+	if _cadeaux > 0 and _joueur_debout():
+		_cadeaux -= 1  # refermée, elle attend avec les autres
+		_ouvrir(_question_d_amelioration(true))
 
 
 # Pas de carte pendant la scène de la mort : tout y est remis à zéro.
@@ -115,9 +151,16 @@ func _joueur_debout() -> bool:
 	return _ameliorations.get_parent().personnage.est_vivant()
 
 
-func _question_d_amelioration() -> Dictionary:
-	var tirage := _ameliorations.tirer(NOMBRE_CARTES)
-	var palier := _ameliorations.palier_du_choix()
+func _autre_ecran_ouvert() -> bool:
+	var voisins := get_parent()
+	return get_tree().get_nodes_in_group("panneaux").any(func(p: Control) -> bool: return p.is_visible_in_tree()) \
+		or voisins.has_node("Carte") and voisins.get_node("Carte").est_ouverte() \
+		or voisins.has_node("Dialogue") and voisins.get_node("Dialogue").est_ouvert()
+
+
+func _question_d_amelioration(offerte := false) -> Dictionary:
+	var tirage := _ameliorations.tirage_en_cours(NOMBRE_CARTES)
+	var palier := 0 if offerte else _ameliorations.palier_du_choix()
 	var cartes := tirage.map(func(a: Dictionary) -> Dictionary:
 		var notes: PackedStringArray = []
 		var style := Ameliorations.texte_style(a)
@@ -130,8 +173,31 @@ func _question_d_amelioration() -> Dictionary:
 	return {
 		"titre": "Niveau %d ! Choisis une amélioration" % palier if palier > 0 else "Un cadeau. Choisis une amélioration",
 		"cartes": cartes,
-		"choisir": func(i: int) -> void: _ameliorations.choisir(tirage[i]["id"]),
+		"choisir": func(i: int) -> void: _prendre(tirage[i]["id"]),
+		"refermable": true,
+		"aide": "Clique sur une carte, ou touche 1, 2, 3. Échap : plus tard",
 	}
+
+
+func _prendre(id: String) -> void:
+	_ameliorations.choisir(id)
+	var restent := _ameliorations.choix_dus()
+	if restent > 0 and _cadeaux == 0 and _file.is_empty():
+		_ouvrir({
+			"titre": "Encore %d %s" % [restent, "carte" if restent == 1 else "cartes"],
+			"cartes": [], "boutons": ["La suivante", "Retour au combat"],
+			"choisir": func(i: int) -> void:
+				if i == 0:
+					_ouvrir_la_suivante(),
+			"refermable": true, "suite": true,
+			"aide": "R : la suivante. Échap : retour au combat",
+		})
+
+
+func _ouvrir_la_suivante() -> void:
+	if est_ouvert():
+		_fermer()
+	ouvrir_un_choix()
 
 
 func _ouvrir(question: Dictionary) -> void:
@@ -142,31 +208,41 @@ func _ouvrir(question: Dictionary) -> void:
 	_sous_titre.text = question.get("sous_titre", "")
 	_sous_titre.visible = _sous_titre.text != ""
 	_sous_titre.add_theme_color_override("font_color", question.get("couleur", Color.WHITE))
-	_aide.text = "Clique sur une carte, ou touche 1, 2, 3"
+	_aide.text = question.get("aide", "Clique sur une carte, ou touche 1, 2, 3")
 	for ancienne in _cartes.get_children():
 		_cartes.remove_child(ancienne)
 		ancienne.queue_free()
 	for i in cartes_affichees().size():
 		_cartes.add_child(_creer_carte(i, cartes_affichees()[i]))
+	for i in question.get("boutons", []).size():
+		_cartes.add_child(_creer_bouton(i, question["boutons"][i]))
 	_fond.visible = true
+	_pause_mise = not get_tree().paused
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_cartes.modulate.a = 0.0
 
 
-## Prend la carte [param index]. Sans effet pendant ATTENTE_S après l'ouverture.
-func choisir(index: int) -> void:
-	if not est_ouvert() or _ouvert_depuis < ATTENTE_S or index >= cartes_affichees().size():
-		return
-	var action: Callable = _question["choisir"]
+func _fermer() -> void:
 	_question = {}
 	_fond.visible = false
-	get_tree().paused = false
+	if _pause_mise:
+		get_tree().paused = false
+
+
+## Prend la carte [param index]. Sans effet pendant ATTENTE_S après l'ouverture.
+func choisir(index: int) -> void:
+	if not est_ouvert() or _ouvert_depuis < ATTENTE_S or index >= _cartes.get_child_count():
+		return
+	var action: Callable = _question["choisir"]
+	var suite: bool = _question.get("suite", false)
+	_fermer()
 	action.call(index)
-	var sons := get_node_or_null("/root/Sons")
-	if sons != null:
-		sons.jouer("amelioration")
-	get_node("/root/Sauvegarde").demander_sauvegarde()
+	if not suite:
+		var sons := get_node_or_null("/root/Sons")
+		if sons != null:
+			sons.jouer("amelioration")
+		get_node("/root/Sauvegarde").demander_sauvegarde()
 	_actualiser()
 
 
@@ -194,15 +270,28 @@ func _construire() -> void:
 	_aide = _texte(colonne, "", 18, Color.WHITE)
 
 
-func _creer_carte(index: int, contenu: Dictionary) -> Button:
+func _creer_bouton(index: int, texte: String) -> Button:
+	var bouton := _creer_cadre(index, Vector2(270, 70))
+	bouton.text = texte
+	bouton.add_theme_font_size_override("font_size", 22)
+	return bouton
+
+
+# Ce qui se clique : une carte, ou un simple bouton.
+func _creer_cadre(index: int, taille: Vector2) -> Button:
 	var carte := Button.new()
-	carte.custom_minimum_size = TAILLE_CARTE
+	carte.custom_minimum_size = taille
 	carte.focus_mode = Control.FOCUS_NONE  # la barre d'espace ne doit rien choisir
 	carte.mouse_filter = Control.MOUSE_FILTER_IGNORE  # voir _process
 	carte.add_theme_stylebox_override("normal", _cadre(Color(0.45, 0.4, 0.3), 2))
 	carte.add_theme_stylebox_override("hover", _cadre(OR, 5))
 	carte.add_theme_stylebox_override("pressed", _cadre(Color.WHITE, 5))
 	carte.pressed.connect(choisir.bind(index))
+	return carte
+
+
+func _creer_carte(index: int, contenu: Dictionary) -> Button:
+	var carte := _creer_cadre(index, TAILLE_CARTE)
 	var marge := MarginContainer.new()
 	marge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	marge.mouse_filter = Control.MOUSE_FILTER_IGNORE
