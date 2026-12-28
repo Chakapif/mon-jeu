@@ -51,6 +51,9 @@ func _lancer() -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_perso = root.get_node("Joueur").personnage
+	# Le héros est né avant le choix de la carte d'essai : il prend la barre de sa
+	# classe d'essai, comme au chargement d'une partie.
+	_perso.apprendre_capacites_de_classe()
 	for niveau: int in NIVEAUX:
 		_perso.perdre_les_niveaux()
 		_perso.gagner_niveaux(niveau - 1)
