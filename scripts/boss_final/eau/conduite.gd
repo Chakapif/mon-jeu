@@ -56,7 +56,7 @@ func prendre(corps: CharacterBody3D, courants: Node3D, valeurs: Dictionary) -> v
 	_avant = {
 		"physique": joueur.is_physics_processing(), "pivot": rig.vitesse_pivot_clavier,
 		"retour": rig.vitesse_retour, "douceur": rig.douceur_retour,
-		"champ": _camera().fov,
+		"champ": _camera().fov, "haut": _bras().get_parent().position.y,
 	}
 	joueur.set_physics_process(false)
 	rig.vitesse_pivot_clavier = 0.0  # A et D : c'est ici qu'ils tournent
@@ -80,7 +80,9 @@ func rendre() -> void:
 		rig.vitesse_retour = _avant["retour"]
 		rig.douceur_retour = _avant["douceur"]
 		_camera().fov = _avant["champ"]
+		_bras().get_parent().position.y = _avant["haut"]
 		_bras().spring_length -= _recul
+		rig.recul_ajoute -= _recul
 		joueur.set_physics_process(_avant["physique"])
 		joueur.get_node("Knight").rotation.x = 0.0
 		joueur.get_node("Knight").rotation.z = 0.0
@@ -280,7 +282,8 @@ func _poser_le_heros(delta: float) -> void:
 		lecteur.play(CLIP, 0.15)
 
 
-# La vue s'élargit et recule avec la vitesse.
+# La vue s'élargit et recule avec la vitesse. Courants arrêtés, elle recule tout à
+# fait et passe au-dessus du héros : sa bulle ne cache pas l'adversaire.
 func _process(delta: float) -> void:
 	if _avant.is_empty() or not is_instance_valid(joueur):
 		return
@@ -289,8 +292,13 @@ func _process(delta: float) -> void:
 	var camera := _camera()
 	camera.fov = lerpf(camera.fov, float(_avant["champ"]) + part * float(reglages["champ_en_plus_deg"]),
 		clampf(4.0 * delta, 0.0, 1.0))
-	var recul := move_toward(_recul, minf(part, 1.0) * float(reglages["recul_camera_m"]), 6.0 * delta)
+	var pivot: Node3D = _bras().get_parent()
+	pivot.position.y = lerpf(pivot.position.y, float(_avant["haut"]) + float(reglages["camera_haut_m"]),
+		clampf(4.0 * delta, 0.0, 1.0))
+	var recul := move_toward(_recul, float(reglages["recul_camera_m"])
+		* (minf(part, 1.0) if courants_en_marche else 1.0), 6.0 * delta)
 	_bras().spring_length = maxf(_bras().spring_length + recul - _recul, 2.0)
+	joueur.get_node("CameraPivot").recul_ajoute += recul - _recul  # la molette ne compte pas ce recul
 	_recul = recul
 
 

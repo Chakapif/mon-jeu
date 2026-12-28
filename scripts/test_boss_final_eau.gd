@@ -279,6 +279,11 @@ func _silence() -> void:
 		_donner_un_oursin()
 	_verifier(_p.etat == _p.Etat.SILENCE and absf(_part() - 0.7) < 0.001, "trois oursins : silence, 70 % de vie")
 	_verifier(_p.kraken.cible.touchable, "on peut le frapper")
+	_verifier(_p._barre.visible, "sa barre de vie se voit")
+	_joueur.get_node("Ciblage").choisir(_p.kraken.cible)
+	await _images(2)
+	_verifier(not _p._barre.visible, "et s'efface quand le cadre de cible la montre déjà")
+	_joueur.get_node("Ciblage").choisir(null)
 	Input.action_press("avancer")
 	_joueur.cap = atan2(-_joueur.global_position.x, -_joueur.global_position.z)
 	var t := await _jusqu_a(func() -> bool:
@@ -452,13 +457,20 @@ func _rend_tout() -> void:
 	var rig := _joueur.get_node("CameraPivot")
 	var camera: Camera3D = rig.get_node("PitchPivot/SpringArm3D/Camera3D")
 	var lire := func() -> Array: return [rig.vitesse_pivot_clavier, rig.vitesse_retour, camera.fov,
-		camera.environment, _joueur.is_physics_processing(),
-		rig.get_node("PitchPivot/SpringArm3D").spring_length]
+		camera.environment, _joueur.is_physics_processing(), rig.get_node("PitchPivot").position.y,
+		rig.recul_ajoute, rig.get_node("PitchPivot/SpringArm3D").spring_length]
 	var avant: Array = lire.call()
 	await _ouvrir(false)
 	await _images(60 * 3)
 	_p.renvoyer()
 	_verifier(_pareil(lire.call(), avant), "renvoyer() rend la marche et la caméra %s" % [[avant, lire.call()]])
+	await _ouvrir(false)
+	await _images(60 * 3)
+	rig._zoomer(-1.0)
+	_p.renvoyer()
+	_verifier(absf(rig.get_node("PitchPivot/SpringArm3D").spring_length - (avant[-1] - 1.0)) < 0.001,
+		"un cran de molette en conduisant reste un cran après")
+	rig._zoomer(1.0)
 	await _ouvrir(false, 1)
 	await _images(60 * 3)
 	_p.free()  # supprimée d'un coup
