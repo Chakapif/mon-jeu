@@ -9,6 +9,7 @@ extends RefCounted
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
+const Outils := preload("res://scripts/outils.gd")
 
 ## clé d'objet -> quantité restante. Un article épuisé reste à 0.
 var stock: Dictionary = {}
@@ -33,7 +34,7 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> 
 	if quetes.total_rendues() == cycle:
 		return
 	cycle = quetes.total_rendues()
-	stock = {}
+	stock = Outils.pour_le_marchand(quetes.reputation(), rng)
 	var reglages := Catalogue.reglages_marchand()
 	var parts := parts_de_rarete(quetes.reputation())
 	for i in int(reglages.get("taille_stock", 0)):
@@ -82,8 +83,8 @@ func acheter(cle: String, inventaire: Inventaire) -> String:
 
 
 func vendre(cle: String, inventaire: Inventaire) -> String:
-	# Un outil ne se vend pas : un clic droit de travers ferait perdre la hache.
-	if Catalogue.obtenir_objet(cle).get("type", "") == "outil":
+	# Un clic droit de travers ferait perdre la hache : le meilleur outil reste.
+	if Outils.est_un_outil(cle) and not Outils.est_en_trop(cle, inventaire):
 		return "Gardez votre outil, vous en aurez besoin."
 	if not inventaire.retirer(cle, 1):
 		return "Vous n'en avez plus."

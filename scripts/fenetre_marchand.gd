@@ -10,6 +10,7 @@ extends CanvasLayer
 const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const Outils := preload("res://scripts/outils.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
 const TAILLE_ICONE := 28
@@ -158,7 +159,8 @@ func _objets_du_sac(sac: Dictionary) -> Array:
 			objets.append({
 				"nom": _nom(cle), "quantite": mini(restant, pile), "cle": cle,
 				"icone": objet.get("icone", ""), "couleur": rarete.get("couleur", "#ffffff"),
-				"detail": "Un outil ne se vend pas." if objet.get("type", "") == "outil" \
+				"detail": "Un outil ne se vend pas, sauf s'il t'en reste un aussi bon." \
+					if Outils.est_un_outil(cle) and not Outils.est_en_trop(cle, _joueur().inventaire) \
 					else "Clic droit : vendre pour %s" % Butin.texte_monnaie(Marchand.prix_rachat(cle)),
 			})
 			restant -= pile
@@ -183,8 +185,10 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	if icone != "" and ResourceLoader.exists(icone):
 		bouton.icon = load(icone)
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
-	bouton.tooltip_text = "%s\nDégâts %d, armure %d\n%s" % [rarete.get("nom", ""),
-		objet.get("degats", 0), objet.get("armure", 0), objet.get("description", "")]
+	var effet := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
+	if Outils.effet(cle) != "":
+		effet = Outils.effet(cle)
+	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), effet, objet.get("description", "")]
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)
 	return bouton
