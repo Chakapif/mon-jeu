@@ -274,6 +274,8 @@ func _recharger() -> void:
 	await _ouvrir("res://scenes/essai.tscn")
 	await _attendre(2.0)
 	_verifier(_ecart(_maelle.global_position, _place) < 0.1, "relue quête en cours : elle est à sa place")
+	# Machine chargée : sans chemins, elle ne pourrait pas rejoindre dans la suite.
+	await _chemins_prets()
 
 
 func _joueur_perche() -> void:
