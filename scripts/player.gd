@@ -87,6 +87,7 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	HerosVisible.habiller(knight)
 
 ## Direction horizontale du cap.
 func devant() -> Vector3:

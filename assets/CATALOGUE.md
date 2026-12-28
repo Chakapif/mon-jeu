@@ -213,6 +213,18 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 - Utilisé dans le jeu (glb) : `cristal`
 
+### `assets/quaternius/maison-modulaire`
+
+Licence : CC0. 5 modèles, dont 5 utilisés.
+
+#### Bâtiments (4)
+
+- Utilisé dans le jeu (gltf) : `DoorFrame_Flat_WoodDark`, `Floor_WoodDark`, `Wall_UnevenBrick_Door_Flat`, `Wall_UnevenBrick_Straight`
+
+#### Objets (1)
+
+- Utilisé dans le jeu (gltf) : `Corner_Exterior_Wood`
+
 ### `assets/quaternius/marchands`
 
 Licence : CC0. 20 modèles, dont 20 utilisés.
@@ -225,18 +237,6 @@ Licence : CC0. 20 modèles, dont 20 utilisés.
 
 - Utilisé dans le jeu (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
 
-### `assets/quaternius/maison-modulaire`
-
-Licence : à vérifier (pas de fichier de licence dans le pack). 5 modèles, dont 5 utilisés.
-
-#### Bâtiments (4)
-
-- Utilisé dans le jeu (gltf) : `DoorFrame_Flat_WoodDark`, `Floor_WoodDark`, `Wall_UnevenBrick_Door_Flat`, `Wall_UnevenBrick_Straight`
-
-#### Objets (1)
-
-- Utilisé dans le jeu (gltf) : `Corner_Exterior_Wood`
-
 ### `assets/quaternius/objets`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -244,6 +244,14 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `pioche`
+
+### `assets/quaternius/rodeur`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `rodeur`
 
 ### `assets/quaternius/sorcier`
 
@@ -283,7 +291,7 @@ Licence : par fichier, voir `banque/quaternius/donjon-village/SOURCES.md`. 168 m
 
 ### `banque/quaternius/maison-modulaire`
 
-Licence : par fichier, voir `banque/quaternius/maison-modulaire/SOURCES.md`. 162 modèles, dont 0 utilisés.
+Licence : CC0. 162 modèles, dont 0 utilisés.
 
 #### Bâtiments (111)
 
@@ -359,11 +367,11 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 3 | 77 | CC0 |
+| `assets/effets/particules` | images | 4 | 76 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/interface` | images | 4 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/interface` | images | 5 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/objets` | images | 35 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
@@ -388,16 +396,17 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
-| `assets/quaternius/maison-modulaire` | images | 12 | 0 | à vérifier (pas de fichier de licence dans le pack) |
+| `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
+| `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
-| `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
-| `assets/sons/kenney_rpg` | sons | 27 | 24 | CC0 |
+| `assets/sons/kenney_interface` | sons | 6 | 94 | CC0 |
+| `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 20 | 60 | CC0 |
+| `assets/sons/rpg` | sons | 23 | 57 | CC0 |
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
-| `banque/quaternius/maison-modulaire` | images | 0 | 21 | par fichier, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
+| `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |

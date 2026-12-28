@@ -1,0 +1,18 @@
+{
+	"_": "Le corps que l'on voit du héros. Le système « heros_rodeur » choisit (F1) : le rôdeur s'il est allumé, sinon le chevalier. Longueurs en mètres, dans le modèle avant « echelle » ; « appuis » : distance de l'os au bord du corps, pour le poser au sol ; « paume » : du poignet vers les doigts, puis vers le creux de la main.",
+	"chevalier": {
+		"appuis": {"hips": 0.25, "chest": 0.3, "head": 0.3, "lowerleg.l": 0.12, "lowerleg.r": 0.12, "foot.l": 0.13, "foot.r": 0.13, "toes.l": 0.05, "toes.r": 0.05, "lowerarm.l": 0.1, "lowerarm.r": 0.1, "hand.l": 0.1, "hand.r": 0.1}
+	},
+	"rodeur": {
+		"nom": "Rôdeur encapuchonné",
+		"modele": "res://assets/quaternius/rodeur/rodeur.glb",
+		"echelle": 1.19,
+		"echelle_objets": 0.7,
+		"echelle_tete": 0.35,
+		"portee_outils": 0.66,
+		"avance_bouclier": 0.13,
+		"paume": [0.09, 0.03],
+		"doigts_degres": {"arme": 65, "vide": 25},
+		"appuis": {"hips": 0.12, "chest": 0.13, "head": 0.1, "lowerleg.l": 0.06, "lowerleg.r": 0.06, "foot.l": 0.08, "foot.r": 0.08, "toes.l": 0.045, "toes.r": 0.045, "lowerarm.l": 0.05, "lowerarm.r": 0.05, "hand.l": 0.04, "hand.r": 0.04}
+	}
+}

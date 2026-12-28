@@ -234,7 +234,8 @@ func _se_placer(delta: float) -> void:
 	if _coups > 0 or reste <= 0.0:
 		return
 	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
-	var ecart := vers.length() - _rayon(_arbre) - float(reglages["distance_au_tronc"])
+	var ecart := vers.length() - _rayon(_arbre) \
+		- float(reglages["distance_au_tronc"]) * HerosVisible.portee_outils(_joueur)
 	var avant := _joueur.global_position
 	var choc := _joueur.move_and_collide(vers.normalized() * ecart * minf(delta / reste, 1.0))
 	if choc != null:  # une pente : il la suit
