@@ -282,6 +282,7 @@ func _effets(objet: Dictionary) -> Array:
 			lignes.append("Coups rapides" if rythme < 1.0 else "Coups lents, dégâts lourds")
 	elif int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
+	lignes.append_array(_rythme(objet))
 	if objet.get("systeme", "") == Styles.SYSTEME and int(objet.get("degats", 0)) == 0:
 		lignes.append(Styles.description(objet, Styles.style_de(_joueur.personnage.equipement)))
 	if Styles.actif() and Styles.armure_de(objet["id"]) > 0.0:
@@ -322,6 +323,18 @@ func _effets(objet: Dictionary) -> Array:
 		var duree := " (pendant %d s)" % roundi(EffetsPotions.duree(objet["id"]))
 		lignes.append_array(EffetsPotions.lignes(objet["id"]).map(func(ligne: String) -> String: return ligne + duree))
 	return lignes
+
+# Ce qui distingue une dague, une épée et une hache.
+func _rythme(objet: Dictionary) -> Array:
+	if not Catalogue.systeme_actif("rythme_des_armes") or objet.get("emplacement", "") != "arme":
+		return []
+	var lignes: Array = []
+	if objet["rythme"] != 1.0:
+		lignes.append("Coups rapides, plus faibles" if objet["rythme"] < 1.0 else "Coups lents, plus forts")
+	if objet["balayage"] > 0.0:
+		lignes.append("Balayage : %d %% aux autres ennemis" % roundi(objet["balayage"] * 100.0))
+	return lignes
+
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.
 func _part_du_maximum(objet: Dictionary, champ: String) -> String:

@@ -158,6 +158,15 @@
      "rayon",
      "couleur"
     ]
+   },
+   "rythme": {
+    "type": "number",
+    "exclusiveMinimum": 0
+   },
+   "balayage": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
    }
   },
   "additionalProperties": false,
