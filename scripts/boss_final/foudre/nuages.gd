@@ -14,17 +14,7 @@ var _matieres: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
-	var relief := FastNoiseLite.new()
-	relief.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	relief.seed = 5
-	relief.frequency = 0.012
-	relief.fractal_octaves = 5
-	var bruit := NoiseTexture2D.new()
-	bruit.width = 512
-	bruit.height = 512
-	bruit.seamless = true
-	bruit.generate_mipmaps = true
-	bruit.noise = relief
+	var bruit := creer_bruit()
 	for rideau: Array in _r["rideaux_m"]:
 		var tour := CylinderMesh.new()
 		tour.top_radius = float(rideau[0])
@@ -38,6 +28,22 @@ func _ready() -> void:
 	var mer := PlaneMesh.new()
 	mer.size = Vector2.ONE * 340.0
 	_poser(mer, float(_r["mer_m"]), bruit, {"a_plat": 1.0})
+
+
+## La texture de tous les nuages : le ciel, et ceux où l'on saute (phase_circuit.gd).
+static func creer_bruit() -> NoiseTexture2D:
+	var relief := FastNoiseLite.new()
+	relief.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	relief.seed = 5
+	relief.frequency = 0.012
+	relief.fractal_octaves = 5
+	var bruit := NoiseTexture2D.new()
+	bruit.width = 512
+	bruit.height = 512
+	bruit.seamless = true
+	bruit.generate_mipmaps = true
+	bruit.noise = relief
+	return bruit
 
 
 ## Ils s'éloignent et se dissipent en [param duree] secondes : le ciel est dégagé.

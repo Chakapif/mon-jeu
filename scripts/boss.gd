@@ -289,7 +289,7 @@ func _ou_aller() -> Vector3:
 	var joueur := _joueur.global_position
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
 	var sol := _terrain_sous(joueur)
-	# "porte" compte depuis le niveau de l'eau : sous une île, la berge est plus haute.
+	# Sur les premières marches de l'escalier, il reste à sa portée.
 	_perche = iles != null and joueur.y - sol > HAUTEUR_PIEDS and iles.porte(joueur)
 	if not _perche:
 		_poste_de_tir = null
@@ -794,6 +794,7 @@ func _frapper_le_sol() -> void:
 	var touche := dans_le_coup_de_pied(_joueur.global_position)
 	_noter_attaque("coup de pied", touche)
 	if touche:
+		get_node("/root/Debug").noter_touche(self, "pied")
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
 		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
 	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.

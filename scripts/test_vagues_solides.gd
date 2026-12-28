@@ -51,9 +51,10 @@ func _images(nombre: int) -> void:
 func _lancer() -> void:
 	Catalogue.choisir_reglages("")
 	_ailleurs("carte de jeu")
-	CarteHeritiere.ouvrir()
+	CarteHeritiere.preparer()
+	Catalogue.choisir_reglages("essai")
 	_ailleurs("une carte qui reprend les réglages d'essai (Jeanzantest)")
-	CarteHeritiere.fermer()
+	CarteHeritiere.ranger()
 	_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
 		"carte d'essai : dans la liste de F1, éteint par défaut")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
