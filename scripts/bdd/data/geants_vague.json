@@ -5,9 +5,11 @@
 	"maximum": 1,
 	"petits_au_moins": 2,
 	"sauf_vagues": [],
+	"_chateau_apres_s": "Seulement pour les vagues qui attaquent le château (système « assauts ») : un seul géant, qui s'ajoute aux petits, tant de secondes après l'alerte. « tetu » : il va à la porte sans s'occuper du héros, sauf s'il est frappé.",
+	"chateau_apres_s": 10,
 	"_geants": "« ennemi » : sa fiche dans pnjs.json. « systeme » : éteint sur la carte, ce géant ne vient pas. « part » : ses chances face aux autres (2 = deux fois plus souvent). « loin_m » : il arrive à pied, à cette distance, là où il a la place. « arrivee » : \"meteorite\", il sort du cratère.",
 	"geants": [
-		{ "ennemi": "elephant_guerre", "systeme": "elephants_guerre", "part": 1, "places": 4, "loin_m": 26 },
+		{ "ennemi": "elephant_guerre", "systeme": "elephants_guerre", "part": 1, "places": 4, "loin_m": 26, "tetu": true },
 		{ "ennemi": "infernal", "systeme": "meteorites", "part": 1, "places": 4, "arrivee": "meteorite" }
 	]
 }
