@@ -89,6 +89,8 @@ const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
@@ -116,6 +118,7 @@ var _lecteur: AnimationPlayer
 var _recharges := {}       # id de capacité -> secondes restantes
 var _occupe := 0.0         # temps restant de l'action en cours
 var _en_cours := {}        # capacité dont l'effet n'est pas encore parti
+var _case_en_cours := ""   # et la case d'où elle part
 var _effet_dans := -1.0    # temps restant avant l'effet (-1 = aucun)
 # Ennemi visé par la dernière capacité. Mort, il finit par être libéré : lu ici,
 # il vaut alors null, jamais une instance libérée (GDScript la refuse).
@@ -139,6 +142,7 @@ var _barre_incantation: CanvasLayer
 var _bouclier := 0.0       # temps de bouclier levé restant
 var _blocage := {}         # la capacité qui l'a levé
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
+var _touches: Node         # touches_retenues.gd (système « combats_dynamiques »)
 var _bouclier_au_dos: BoneAttachment3D  # le sien, caché tant qu'il est devant
 ## Ce qui a porté le dernier coup, "" si ce n'est pas dit (journal de la partie).
 var derniere_attaque := ""
@@ -166,6 +170,10 @@ func _ready() -> void:
 		var automatique := CoupAutomatique.new()
 		automatique.name = "CoupAutomatique"
 		add_child(automatique)
+	if CombatsDynamiques.actifs():
+		_touches = TouchesRetenues.new()
+		_touches.name = "TouchesRetenues"
+		add_child(_touches)
 	if Styles.actif():
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
@@ -203,7 +211,7 @@ func lancer_case(index: int) -> bool:
 	var barre := _barre()
 	if index < 0 or index >= barre.size():
 		return false
-	return lancer(barre[index])
+	return lancer(barre[index]) if _touches == null else _touches.presser(barre[index])
 
 
 ## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
@@ -234,6 +242,9 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "mana")
 	if incante() and (deplace or urgent) and recharge_restante(id) == 0.0:
 		_annuler_incantation(id if urgent else "dash")  # l'esquive passe avant
+	elif _touches != null and capacite.get("effet", "") == "dash" and (_occupe > 0.0 or _effet_dans >= 0.0) \
+			and recharge_restante(id) == 0.0 and stats.mana_courante >= capacite["cout_mana"]:
+		_couper_l_attaque()
 	# La charge du chevalier coupe le coup simple : en martelant 1, un appui sur deux
 	# serait perdu. Un autre coup, déjà payé, porte d'abord : le sort part juste après.
 	if urgent and recharge_restante(id) == 0.0 and _effet_dans >= 0.0 \
@@ -329,6 +340,21 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	_signaler_case(capacite["id"], _bouclier)
 	capacite_lancee.emit(capacite)
 	return true
+
+
+# L'esquive coupe l'attaque en cours. Pas encore portée, elle est rendue : mana,
+# recharge et tirs chargés.
+func _couper_l_attaque() -> void:
+	var portee := _effet_dans < 0.0
+	if not portee:
+		stats.restaurer_mana(int(_en_cours["cout_mana"]))
+		_recharges[_case_en_cours] = 0.0
+		_signaler_recharge(_case_en_cours)
+		_charges = maxi(_charges, int(_en_cours.get("charges_requises", 0)))
+	_effet_dans = -1.0
+	_occupe = 0.0
+	get_node("/root/Debug").noter("combat", "dash : coupe %s, %s" % [
+		_en_cours.get("id", "?"), "déjà porté" if portee else "rendu"])
 
 
 func bouclier_leve() -> bool:
@@ -428,6 +454,8 @@ func _viser(capacite: Dictionary, designee: Node3D) -> void:
 func _partir(capacite: Dictionary, case := "") -> void:
 	# Avec une arme à distance, la recharge reste celle de la case.
 	var id: String = case if case != "" else capacite["id"]
+	capacite = CombatsDynamiques.presser(capacite)
+	_case_en_cours = id
 	if int(capacite.get("charges_requises", 0)) > 0:
 		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
@@ -530,6 +558,16 @@ func vise_un_ennemi() -> bool:
 func regarder(direction: Vector3) -> void:
 	_regard = direction
 	_tourner_vers(direction)
+
+
+## Secondes avant que le geste, l'incantation ou le bouclier en cours finisse.
+func reste_du_geste() -> float:
+	var reste := maxf(maxf(_occupe, _effet_dans), _bouclier)
+	if incante():
+		var apres := CombatsDynamiques.presser(_incantation)
+		reste = maxf(reste, _incantation["incantation_s"] - _incante
+			+ maxf(apres.get("duree_action", 0.0), apres.get("delai_impact", 0.0)))
+	return reste
 
 
 func recharge_restante(id: String) -> float:
@@ -798,8 +836,8 @@ func _degats(champ: String) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	if pouvoirs != null:
 		return roundi(pouvoirs.degats(int(_en_cours[champ]), _en_cours) * heros.effets.facteur("degats"))
-	return heros.degats_portes(int(_en_cours[champ]), bonus_degats,
-		heros.caracteristique_de(_en_cours))
+	return CombatsDynamiques.part(heros.degats_portes(int(_en_cours[champ]), bonus_degats,
+		heros.caracteristique_de(_en_cours)), _en_cours.get("part_du_coup", 1.0))
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
