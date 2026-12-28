@@ -10,6 +10,7 @@ extends "res://scripts/boss_final/terre/cible_ver.gd"
 enum Pose { RAMPE, PLONGE, DRESSE, MORD }
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Fondu := preload("res://scripts/fondu_arbres.gd")
 const RAYON := 0.55
 const SORTIE_S := 0.4
 const MORD_S := 0.25
@@ -40,6 +41,7 @@ func _init() -> void:
 	hauteur_visee = 1.1
 	_corps = Formes.petit_ver(RAYON)
 	_anneaux = _corps.get_children()
+	Fondu.effacer_aussi(_corps, float(Formes.reglages()["ver"]["opacite_devant"]))
 	_jaune = StandardMaterial3D.new()
 	_jaune.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_jaune.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -70,12 +72,12 @@ func placer(repere: Transform3D, vers: float, pret: float, delta: float) -> void
 	_dresse = lerpf(_dresse, 1.0 if pose == Pose.DRESSE else 0.0, minf(delta * 9.0, 1.0))
 	if pose == Pose.MORD:  # il se jette en avant
 		_corps.position += _corps.basis.z * 1.2 * sin(minf(depuis / MORD_S, 1.0) * PI)
-	_jaune.albedo_color.a = 0.8 * pret
+	_jaune.albedo_color.a = 0.6 * pret
 	# Il ondule en rampant ; dressé, il ne bouge plus.
 	for i in _anneaux.size():
-		_anneaux[i].position.x = sin(_temps - i * 0.9) * 0.22 * (0.3 + 0.2 * i) * (1.0 - _dresse)
-		_anneaux[i].position.y = RAYON * 0.7 + _dresse * maxf(1.3 - i * 0.55, 0.0)
-		_anneaux[i].position.z = -i * RAYON * lerpf(1.15, 0.75, _dresse)
+		_anneaux[i].position.x = sin(_temps - i * 0.7) * 0.22 * (0.3 + 0.15 * i) * (1.0 - _dresse)
+		_anneaux[i].position.y = RAYON * 0.7 + _dresse * maxf(1.3 - i * 0.4, 0.0)
+		_anneaux[i].position.z = -i * RAYON * lerpf(0.85, 0.55, _dresse)
 
 
 ## Une ruade l'emporte par-dessus bord.

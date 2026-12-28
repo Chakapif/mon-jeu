@@ -193,29 +193,12 @@ static func racines(rayon: float, bras: float) -> Node3D:
 	return racine
 
 
-## Un petit ver qui rampe vers +Z : quatre anneaux, la tête d'abord.
+## Un petit ver qui rampe vers +Z : le grand en miniature, la tête d'abord.
 static func petit_ver(rayon: float) -> Node3D:
 	var racine := Node3D.new()
-	var peau := matiere(Color(str(reglages()["ver"]["couleur"])).lightened(0.12))
-	var boule := SphereMesh.new()
-	boule.radius = rayon
-	boule.height = rayon * 2.0
-	boule.radial_segments = 10
-	boule.rings = 5
-	for i in 4:
-		var morceau := maille(boule, peau)
-		morceau.scale = Vector3.ONE * (1.0 - 0.16 * i)
-		morceau.position = Vector3(0.0, rayon * 0.7, -i * rayon * 1.15)
-		racine.add_child(morceau)
-	var gueule := CylinderMesh.new()
-	gueule.top_radius = rayon * 0.6
-	gueule.bottom_radius = rayon * 0.3
-	gueule.height = rayon * 0.5
-	gueule.radial_segments = 8
-	var trou := maille(gueule, matiere(Color("7d1512"), 0.6))
-	trou.rotation.x = PI / 2.0
-	trou.position.z = rayon * 0.82
-	racine.get_child(0).add_child(trou)
+	racine.add_child(tete(rayon))
+	for i in 5:
+		racine.add_child(anneau(rayon * lerpf(0.95, 0.4, i / 4.0), rayon))
 	return racine
 
 

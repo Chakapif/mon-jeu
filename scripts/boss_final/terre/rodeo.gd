@@ -246,7 +246,7 @@ func _annonce_fouette(part: float) -> void:
 	var abat := clampf((_temps - _duree + CINGLE_S) / CINGLE_S, 0.0, 1.0)
 	var dressee := smoothstep(0.0, 0.45, part)
 	_poser_la_queue(dressee, deg_to_rad(lerpf(lerpf(80.0, 118.0, part), 6.0, abat * abat)))
-	_rouge.albedo_color = Color(Formes.couleur("esquiver"), 0.75 * smoothstep(0.2, 0.7, part))
+	_rouge.albedo_color = Color(Formes.couleur("esquiver"), 0.6 * smoothstep(0.2, 0.7, part))
 	_queue.visible = true
 
 
