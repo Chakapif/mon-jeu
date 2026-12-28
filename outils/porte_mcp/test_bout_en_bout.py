@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Du client MCP au vrai jeu, sans fenêtre : le cas des objets de niveau 203.
+GODOT=<godot> <venv>/bin/python outils/porte_mcp/test_bout_en_bout.py
+
+Une partie écrite à l'avance contient des objets trop forts partout où le jeu en range.
+Le jeu tourne, un client MCP les ramène au niveau 60, puis on relit la sauvegarde."""
+import json
+import os
+import pathlib
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+import anyio
+from mcp import Client
+from mcp.client.stdio import StdioServerParameters
+
+ICI = pathlib.Path(__file__).resolve().parent
+RACINE = ICI.parents[1]
+GODOT = os.environ.get("GODOT", "godot")
+OUVERTURE_MAX = float(os.environ.get("OUVERTURE_MAX", 180))  # s, chargement de la carte compris
+EPEE, CASQUE, ARC = "epee:rare:203", "casque:epique:203", "arc:legendaire:203"
+PARTIE = {"version": 5, "compte": {"coffre": [{"cle": EPEE, "quantite": 1}, {}, {"cle": ARC, "quantite": 1}]}, "partie": {
+    "position": {"x": 0.0, "y": 1.0, "z": 0.0},
+    "joueur": {
+        "personnage": {"nom": "Essai", "classe": "mj", "niveau": 60, "experience": 0, "points_de_vie": 500,
+                       "points_de_vie_max": 500, "mana": 100, "mana_max": 100,
+                       "equipement": {"arme": EPEE, "casque": CASQUE}},
+        "inventaire": {EPEE: 1, "potion_vie": 4, ARC: 1, "dague:rare:12": 1},
+        "pieces": 77, "barre_objets": [ARC, "potion_vie"]},
+    "places_sac": [{"cle": EPEE, "quantite": 1}, {}, {"cle": "potion_vie", "quantite": 4}, {},
+                   {"cle": ARC, "quantite": 1}, {"cle": "dague:rare:12", "quantite": 1}],
+    "au_sol": [{"cle": CASQUE, "quantite": 1, "position": [3.0, 0.0, 3.0]}]}}
+
+echecs = 0
+
+
+def verifier(vrai, texte):
+    global echecs
+    print(("  [OK] " if vrai else "  [ECHEC] ") + texte, flush=True)
+    echecs += not vrai
+
+
+def lire(chemin):
+    return json.loads(pathlib.Path(chemin).read_text(encoding="utf-8"))
+
+
+async def appeler(client, outil, parametres=None):
+    debut = time.monotonic()
+    reponse = await client.call_tool(outil, parametres or {})
+    texte = reponse.content[0].text
+    print(f"  {outil} ({(time.monotonic() - debut) * 1000:.0f} ms) : {texte.splitlines()[0]}", flush=True)
+    return not reponse.is_error, json.loads(texte.split("\n", 1)[1]) if "\n{" in texte else {}
+
+
+async def essai(dossier, partie):
+    donnees = dossier / "donnees"
+    messages = donnees / "godot/app_userdata/Mon Jeu 3D/messages"
+    env = {**os.environ, "XDG_DATA_HOME": str(donnees)}
+    donnees.mkdir()
+    jeu = subprocess.Popen([GODOT, "--headless", "--path", str(RACINE), "res://scenes/essai.tscn", "--",
+                            "--terminal", "--debug", f"--sauvegarde={partie}"],
+                           env=env, stdout=open(dossier / "jeu.txt", "w"), stderr=subprocess.STDOUT)
+    try:
+        serveur = StdioServerParameters(command=sys.executable, args=[str(ICI / "serveur.py")],
+                                        env={"XDG_DATA_HOME": str(donnees), "PATH": "/usr/bin:/bin"})
+        async with Client(serveur, mode="legacy") as client:
+            fin = time.monotonic() + OUVERTURE_MAX
+            outils = []
+            while len(outils) < 2 and time.monotonic() < fin and jeu.poll() is None:
+                await anyio.sleep(1)
+                outils = [outil.name for outil in (await client.list_tools()).tools]
+            verifier("objets_plafonner" in outils, f"le jeu s'ouvre, {len(outils)} outils : {', '.join(outils)}")
+            _, avant = await appeler(client, "etat")
+            verifier(avant["equipement"]["arme"]["cle"] == EPEE, "les objets de niveau 203 sont bien là")
+            ok, _ = await appeler(client, "objets_plafonner", {"niveau": 60})
+            verifier(ok, "le jeu dit que c'est fait")
+            _, apres = await appeler(client, "etat")
+
+            def attendu(objet):
+                return {**objet, "cle": objet["cle"].replace(":203", ":60"), "force": None, "nom": None}
+
+            def sans_force(objet):
+                return {**objet, "force": None, "nom": None}
+            for ou in ("sac", "coffre"):
+                verifier([attendu(o) for o in avant[ou]] == [sans_force(o) for o in apres[ou]] and avant[ou],
+                         f"{ou} : {len(apres[ou])} objets, mêmes cases, aucun perdu")
+            verifier({e: attendu(o) for e, o in avant["equipement"].items()}
+                     == {e: sans_force(o) for e, o in apres["equipement"].items()}, "équipement : toujours porté")
+            verifier(apres["barre_objets"][:2] == [ARC.replace("203", "60"), "potion_vie"], "barre d'objets")
+            verifier(apres["heros"]["pieces"] == 77, "pièces intactes")
+            await appeler(client, "message", {"texte": "C'est fait."})
+            await appeler(client, "heros", {"pieces": 78})  # et la partie s'écrit
+        jeu.send_signal(signal.SIGTERM)
+        copies = list(dossier.glob("partie.json.avant-assistant-*"))
+        verifier(len(copies) == 1 and json.dumps(lire(copies[0])).count(":203") >= 8,
+                 "la copie de la partie, prise avant, garde les objets d'origine")
+        chat = (messages / "porte_reponses.jsonl").read_text(encoding="utf-8")
+        verifier("ramenés au niveau 60" in chat, "les réponses sont dans le fichier du passage")
+    finally:
+        jeu.terminate()
+        jeu.wait(30)
+        journal = (dossier / "jeu.txt").read_text(errors="replace")
+        verifier("SCRIPT ERROR" not in journal and "Invalid call" not in journal, "aucune erreur dans le jeu")
+        print("\n".join(ligne for ligne in journal.splitlines() if "[porte]" in ligne or "ERROR" in ligne))
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as temporaire:
+        partie = pathlib.Path(temporaire) / "partie.json"
+        partie.write_text(json.dumps(PARTIE))
+        anyio.run(essai, pathlib.Path(temporaire), partie)
+    print(f"\n=== {echecs} échec(s) ===")
+    sys.exit(1 if echecs else 0)
