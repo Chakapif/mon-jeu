@@ -143,6 +143,12 @@ func _a_plat(noeud: Node3D) -> Vector2:
 	return Vector2(noeud.position.x, noeud.position.z)
 
 
+# Où est l'oiseau, vu du joueur.
+func _vu_du_joueur() -> Vector2:
+	var ici: Vector3 = _p.to_local(_joueur.global_position)
+	return _a_plat(_boss()) - Vector2(ici.x, ici.z)
+
+
 func _poser(x: float, z: float) -> void:
 	_joueur.global_position = LIEU + Vector3(x, 0.05, z)
 	_joueur.velocity = Vector3.ZERO
@@ -291,6 +297,13 @@ func _attaques() -> void:
 	_verifier(recues == [["air", "aile", false]], "coup d'aile sans bouclier : petite erreur du vent %s" % [recues])
 	await _ouvrir()
 	_p.attaques.lancer("aile", _joueur, _boss())
+	var aile = _p.attaques.en_cours[0]
+	var avant: Vector2 = _vu_du_joueur()
+	await _images(roundi((aile.restant - aile.verrou) * 60.0) - 2)
+	var apres: Vector2 = _vu_du_joueur()
+	_verifier(absf(avant.angle_to(apres)) > 0.6 and apres.length() < 17.0,
+		"avant de frapper, il tourne autour du joueur (%.0f degrés, à %.0f m)" % [
+			rad_to_deg(absf(avant.angle_to(apres))), apres.length()])
 	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 4.0)
 	await _images(20)
 	_verifier(_joueur.global_position.y - LIEU.y > 2.0, "projeté en l'air (%.1f m)" % (_joueur.global_position.y - LIEU.y))

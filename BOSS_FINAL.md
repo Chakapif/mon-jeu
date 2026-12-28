@@ -197,14 +197,14 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 **Il faut parer pour avoir le droit de l'enfermer.** Il vole trop haut, et attaque plusieurs fois de suite. Si on pare son coup d'aile, il perd l'équilibre et vole bas pendant 5 s : c'est là qu'on ferme la boucle. Sinon, il reprend son vol et recommence.
 
-**Tout est affaire de place.** Paré, il repart **d'où il venait** : on se place avant le coup d'aile pour qu'il tombe là où la boucle est facile à fermer, loin du bord et des flammes. Il reste toujours au moins une place libre, à portée de dash.
+**Tout est affaire de place.** Avant son coup d'aile, il **tourne autour de nous**, et paré, il repart **d'où il venait** : on suit des yeux d'où il viendra, et on se place pour qu'il tombe là où la boucle est facile à fermer, loin du bord et des flammes. Il reste toujours au moins une place libre, à portée de dash.
 
 **Trois vies, trois oiseaux.** Une fois piégé : examen des 80 %. Ensuite il devient un œuf, et on a **8 secondes pour aller le briser**. Trop tard, il renaît avec un tiers de sa vie.
 
 | Vie | Ce qui change | Sa suite d'attaques | L'œuf |
 |---|---|---|---|
 | **Orange**, le feu | il traverse le lac **trois fois, dans trois directions** (dash), et chaque passage laisse un **mur de feu** qui brûle 12 s : on choisit de quel côté dasher pour garder de quoi fermer sa boucle. Ses plumes plantées au sol explosent | il traverse encore (dash), une vague basse (saut), l'aile (parade) | immobile, près du bord |
-| **Bleu**, la plongée | il nage **sous** la lave, on ne voit que sa lueur. Elle fonce sous nos pieds (dash), il **jaillit**, et sa chute fait partir une vague ronde (saut) : trois fois, de plus en plus vite. Puis une grande vague avec un passage | une vague basse (saut), il traverse (dash), l'aile (parade) | emporté par la lave, une boucle l'arrête |
+| **Bleu**, la plongée | il nage **sous** la lave, on ne voit que sa lueur. Elle fonce sous nos pieds (dash), il **jaillit**, et sa chute fait partir une vague ronde (saut) : quatre fois, de plus en plus vite. Puis une grande vague avec un passage | une vague basse (saut), il traverse (dash), l'aile (parade) | emporté par la lave, une boucle l'arrête |
 | **Blanc**, les mirages | trois Phénix, mais un seul a un **reflet** dans la lave | une vague basse (saut), puis **les trois foncent l'un après l'autre** : les faux en rouge (dash), le vrai en jaune (parade), dans un ordre différent à chaque tour | trois œufs, un seul a un reflet |
 
 **Même à terre, il se défend.** Pendant qu'on le frappe, une aile en feu fait le tour de l'île au ras du sol, toutes les 4 s, puis toutes les 2,5 s chez le blanc : on la saute sans arrêter d'attaquer. Autour de l'œuf, deux lignes de flammes tournent : on passe entre les deux, ou on dashe au travers.
