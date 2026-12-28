@@ -89,10 +89,10 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 			_jouer(anim_repos)
 
 
-# Le seul endroit où il décide de frapper.
+# Le seul endroit où il décide de frapper. Son coup annoncé passe avant les coups simples.
 func _peut_frapper(vers_joueur: Vector3) -> bool:
 	var devant := Vector2(vers_joueur.x, vers_joueur.z)
-	return _recharge <= 0.0 and absf(_devant().angle_to(devant)) < FACE and _son_tour()
+	return _recharge <= 0.0 and absf(_devant().angle_to(devant)) < FACE and _son_tour(true)
 
 
 func _annoncer_le_coup() -> void:

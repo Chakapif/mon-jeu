@@ -11,6 +11,14 @@ const Renforts := preload("res://scripts/renforts_vague.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 
+# Les tours de frappe d'une vague (tours_de_frappe.gd), jamais libres.
+class FauxTours extends RefCounted:
+	var d_abord := false
+	func demander(_ennemi: Node, presse := false) -> bool:
+		d_abord = presse
+		return false
+
+
 var _echecs := 0
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -279,6 +287,11 @@ func _vague() -> void:
 	_verifier(vagues.ennemis_vivants().size() - venus.size() == maxi(attendus, 0), "chacun prend la place de quatre squelettes")
 	for infernal: Node in venus:
 		_verifier(is_equal_approx(infernal.force, vagues.renfort("degats_par_vague", 2)), "renforcé comme la vague")
+	var tours := FauxTours.new()
+	venus[0].tours = tours
+	venus[0]._recharge = 0.0
+	_verifier(not venus[0]._peut_frapper(Vector3(venus[0]._devant().x, 0.0, venus[0]._devant().y)) and tours.d_abord,
+			"il attend son tour, et passe avant les coups simples")
 	# Sans le système, la règle ne vaut rien.
 	vagues.arreter()
 	await _images(3)
