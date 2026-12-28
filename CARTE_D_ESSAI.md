@@ -1384,7 +1384,7 @@ Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maë
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se laisser entourer par une vague (/vague 10), puis sortir du groupe en marchant.
-- **Pour le mettre dans le jeu** : Mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "traverser_personnages" dans scripts/bdd/data/systemes_reserves.json, mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
