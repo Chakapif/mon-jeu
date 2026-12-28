@@ -29,6 +29,8 @@ const MODELES := {
 }
 const GROUPE_OBSTACLES := "obstacles_volants"
 const GROUPE_JOUEUR := "joueur"
+## Lumières et voiles qu'on traverse (le dôme magique) : rien à survoler.
+const GROUPE_TRAVERSE := &"pas_un_obstacle"
 ## Voisins du joueur qui bougent : ce ne sont pas des obstacles.
 const IGNORES := ["Player", "Ennemis", "BulleEnnemis", "Pnjs"]
 const CASE := 10.0
@@ -252,6 +254,7 @@ func _est_du_decor(forme: Node, carte: Node) -> bool:
 	var noeud := forme
 	while noeud != carte and noeud != null:
 		if noeud == self or noeud is CharacterBody3D or noeud is CanvasLayer \
+				or noeud.is_in_group(GROUPE_TRAVERSE) \
 				or (noeud.get_parent() == carte and String(noeud.name) in IGNORES):
 			return false
 		noeud = noeud.get_parent()

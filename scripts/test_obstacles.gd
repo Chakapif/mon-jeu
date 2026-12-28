@@ -218,6 +218,9 @@ func _cause(m: CharacterBody3D, d: Vector3) -> String:
 		return "sans contact"
 	if _scene.get_node("Terrain").is_ancestor_of(contre) and contre.name != "Sol":
 		return "bord"
+	# Le dôme, très haut : seuls les départs posés sur le mur du bord le touchent.
+	if contre.name == "LimiteDuJoueur":
+		return "bord"
 	if _scene.get_node("Chateau").is_ancestor_of(contre):
 		return "château"
 	# Libre 0,6 m plus haut : ce qui arrête est un petit objet ou un rebord.

@@ -54,7 +54,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#244)
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
-- [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
+- [ ] Carte d'essai : barre d'objets, rachat chez le marchand
+- [ ] Carte d'essai : Gaspard : rareté à chaque palier, prix des légendaires, liste un peu longue ? (#10)
+- [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure, est-ce trop ? Assez de légendaires dans les coffres (5 %) ? (#9)
@@ -67,9 +69,11 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
 - [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
-- [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
+- [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ? Les trois colonnes sont-elles lisibles ?
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
+- [ ] Carte d'essai : ambiance spatiale : ciel, ombres, sol et dôme : est-ce beau, et voit-on bien les ennemis ? (issue #252)
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte à la touche F, vue du sommet (#263)
+- [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#274)
 - [ ] Carte d'essai : boss final, ossature avec des mannequins (système `boss_final`, éteint) : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
 - [ ] Carte d'essai : le Sorcier (`/phase 1` à `/phase 6`) : chaque attaque se comprend-elle du premier coup ? peut-on vraiment retourner ton ombre, la bascule et le regard contre lui ? trop dense, trop calme ?
 

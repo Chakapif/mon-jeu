@@ -47,6 +47,8 @@ func _ready() -> void:
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	_raccorder_cartes()
 	_raccorder_boutique()
+	if Catalogue.systeme_actif("une_seule_fenetre"):
+		_une_seule_fenetre()
 	if Catalogue.systeme_actif("coffres"):
 		add_child(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
@@ -108,6 +110,30 @@ func _raccorder_boutique() -> void:
 		if $Hud.panneau_ouvert != null:
 			$Boutique.fermer())
 	$Carte.ouverte.connect($Boutique.fermer)
+
+
+## Ouvrir une fenêtre ferme toutes les autres. Le coffre personnel le fait déjà
+## pour lui-même (fenetre_coffre.gd).
+func _une_seule_fenetre() -> void:
+	$Dialogue.conversation_ouverte.connect(_fermer_les_autres.bind($Dialogue))
+	$Dialogue.commerce_demande.connect(_fermer_les_autres.bind($Boutique).unbind(1))
+	$Carte.ouverte.connect(_fermer_les_autres.bind($Carte))
+	$Hud.panneau_ouvert_change.connect(func() -> void:
+		if $Hud.panneau_ouvert != null:
+			_fermer_les_autres($Hud))
+
+
+func _fermer_les_autres(ouverte: Node) -> void:
+	for fenetre in [$Dialogue, $Boutique, $Carte]:
+		if fenetre != ouverte:
+			fenetre.fermer()
+	if ouverte != $Hud:
+		$Hud._fermer_tous_les_panneaux()
+	for fenetre in get_tree().get_nodes_in_group("fenetres_ouvertes"):
+		if fenetre.has_method("fermer"):
+			fenetre.fermer()
+		elif ouverte in [$Dialogue, $Boutique]:  # F1 et F2 : au même endroit de l'écran
+			fenetre.basculer()
 
 
 ## Minimap et grande carte.
