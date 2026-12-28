@@ -576,6 +576,13 @@ func _nid() -> void:
 	await _attendre(2.0)
 	_verifier(_arene.ilots["nid"].contient(_griffon.global_position) and _griffon.corps.posture == "couve",
 		"il est posé au Nid, ailes refermées")
+	# L'autel n'est jamais entre lui et ceux qui arrivent.
+	for courant: Node3D in _arene.courants:
+		if courant.vers == _arene.ilots["nid"]:
+			_heros.global_position = courant.arrivee() + Vector3.UP * 0.05
+			await _attendre(0.05)
+			_verifier(_combat._en_vue(_griffon.cible), "en arrivant par %s, on le voit" % courant.name)
+	await _poser("roc")
 	var arretes := [0]
 	_griffon.cible.arrete.connect(func() -> void: arretes[0] += 1)
 	_griffon.cible.subir_degats(500)
@@ -623,7 +630,8 @@ func _nid() -> void:
 		if essai[0] == "bouclier":
 			_combat.lancer("blocage")
 		elif essai[0] == "courir":
-			_heros.cap = PI / 2.0
+			var loin: Vector3 = _heros.global_position - _griffon.global_position
+			_heros.cap = atan2(loin.x, loin.z)
 			Input.action_press("avancer")
 			await _attendre(0.45)
 			Pilote.tout_relacher()
@@ -927,8 +935,10 @@ func _fin() -> void:
 	_verifier(_arene.autel.allume, "l'autel s'allume")
 	var camera := root.get_camera_3d()
 	var milieu: Vector3 = _arene.autel.global_position + Vector3.UP * 1.2
-	# La caméra est derrière le héros : l'autel doit être devant elle.
-	var avant := (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
+	# Du côté opposé au Griffon, qui repousserait le héros ; la vue vers l'autel.
+	var avant: Vector3 = ((_griffon.global_position - _arene.autel.global_position) * Vector3(1, 0, 1)).normalized()
+	_heros.cap = atan2(avant.x, avant.z)
+	_heros.camera_rig.rotation.y = _heros.cap + PI
 	_heros.global_position = _arene.autel.global_position - avant * 6.0 + Vector3.UP * 0.05
 	await _attendre(0.5)
 	_arene.autel._sur_clic(camera.unproject_position(milieu))

@@ -247,11 +247,11 @@ func place_du_salut() -> Vector3:
 	return place_au_nid(A_COTE)
 
 
-## Au Nid, à [param ecart] mètres de l'autel, du côté du vide : jamais là où les
-## courants déposent.
+## Au Nid, à [param ecart] mètres de l'autel, sur le côté : ni là où les courants
+## déposent, ni derrière l'autel, qui arrêterait les flèches de ceux qui arrivent.
 func place_au_nid(ecart: float) -> Vector3:
 	var nid: Ilot = ilots["nid"]
-	return nid.to_global(nid.position.normalized() * ecart)
+	return nid.to_global(nid.position.normalized().rotated(Vector3.UP, PI / 2.0) * ecart)
 
 
 # --- Les attaques, côté joueurs ---------------------------------------------------
