@@ -48,6 +48,7 @@ func _lancer() -> void:
 	await _coup()
 	await _derriere_lui()
 	await _trop_lourd()
+	await _les_deux_a_la_fois()
 	await _chaleur()
 	await _mort()
 	await _commande()
@@ -165,6 +166,43 @@ func _trop_lourd() -> void:
 	if combat.bouclier_leve():
 		combat._baisser_le_bouclier()
 	infernal.free()
+
+
+# Au pire, une météorite et son coup touchent au même instant, tous deux centrés sur le
+# héros. Il comprend en une demi-seconde : chaque geste du jeu doit le sortir de là.
+func _les_deux_a_la_fois() -> void:
+	const REACTION := 30  # images
+	for geste: String in ["pas_droite", "reculer", "dash"]:
+		await _poser(Vector3(3.0, 0.0, 0.0))
+		var infernal := await _debout(Vector3.ZERO)
+		await _attendre_le_coup(infernal)
+		_joueur.global_position = infernal.zone["centre"] + Vector3.UP * 0.05
+		_joueur.cap = 0.0 if geste == "dash" else -PI / 2.0  # de côté, ou face à lui
+		var chute: Node3D = _ciel.faire_tomber(infernal.zone["centre"])
+		chute.temps = float(chute.reglages["annonce_s"]) - infernal.delai_impact
+		_perso.restaurer_tout()
+		var pv := _perso.obtenir_pv()
+		await _images(REACTION)
+		if geste == "dash":
+			_joueur.get_node("CombatJoueur").lancer_case(2)
+		else:
+			Input.action_press(geste)
+		var images := REACTION
+		var sorti := 0
+		while images < 300 and (not infernal.zone.is_empty() or chute.etape == chute.Etape.ANNONCE):
+			await physics_frame
+			images += 1
+			if sorti == 0 and not infernal.dans_la_zone(_joueur.global_position) \
+					and not chute.dans_la_zone(_joueur.global_position):
+				sorti = images
+		if geste != "dash":
+			Input.action_release(geste)
+		_verifier(sorti > 0 and _perso.obtenir_pv() >= pv,
+				"les deux coups à la fois, « %s » : dehors en %.2f s, réaction comprise, sur %.1f" % [
+				geste, sorti / 60.0, infernal.delai_impact])
+		chute.free()
+		infernal.free()
+		await _images(10)
 
 
 func _chaleur() -> void:
