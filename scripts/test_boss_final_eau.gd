@@ -166,7 +166,7 @@ func _oursins() -> void:
 	await _images(60)
 	_verifier(absf(_part() - 0.9) < 0.001 and _p.avales == 1, "gueule ouverte : 10 %% de vie (%.1f %%)" % (_part() * 100.0))
 	_verifier(_p.oursins.presents() == 2, "un oursin avalé ne revient pas")
-	# Pour de vrai : le joueur en heurte un au dash, en tournant vers la gueule.
+	# Pour de vrai : il fonce tout droit, et tourne vers la gueule juste avant de le heurter.
 	var but := _but()
 	var avant := -1
 	for i in _p.reseau.branches.size():
@@ -175,13 +175,15 @@ func _oursins() -> void:
 	var fin: float = _p.reseau.longueur(avant)
 	_p._gueule = float(_p.fiche["gueule"]["fermee_s"]) + float(_p.fiche["gueule"]["yeux_s"])
 	_p.oursins.poser(1, avant, fin - 6.0)
-	_c().placer(avant, fin - 11.0)
+	_c().placer(avant, fin - 18.0)
 	var route: Vector3 = _p.reseau.tangente(avant, fin)
 	var gueule: Vector3 = _p.reseau.point(but, 18.0) - _p.reseau.point(but, 0.0)
 	var cote := "pivoter_gauche" if route.cross(gueule).y > 0.0 else "pivoter_droite"
-	Input.action_press(cote)
 	_joueur.get_node("CombatJoueur")._recharges.clear()
 	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "le dash part")
+	await _jusqu_a(func() -> bool:
+		return _p.oursins.liste[1].noeud.global_position.distance_to(_joueur.global_position) < 6.0, 1.0)
+	Input.action_press(cote)
 	await _images(20)
 	Input.action_release(cote)
 	await _jusqu_a(func() -> bool: return _p.avales == 2, 3.0)
@@ -340,9 +342,11 @@ func _tourbillon() -> void:
 	# Bousculé par un oursin, on peut changer de courant : ici, l'eau seule.
 	for rang in _p.oursins.liste.size():
 		_p.oursins.retirer(rang)
+	var suivis := [_c().branche]
+	_c().courant_pris.connect(func(i: int) -> void: suivis.append(i))
 	var haut: float = _joueur.global_position.y
 	var t := await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 30.0)
-	_verifier(_punitions == [["eau", "avale", true]], "sans rien faire on glisse jusqu'à la gueule : avalé (%.1f s)" % t)
+	_verifier(_punitions == [["eau", "avale", true]], "sans rien faire on glisse jusqu'à la gueule : avalé (%.1f s, courants %s)" % [t, suivis])
 	print("  MESURE : du bord (y = %.0f) à la gueule en %.1f s" % [haut - LIEU.y, t])
 	await _ouvrir(true, 2)
 	await _images(100)
@@ -376,6 +380,10 @@ func _fin() -> void:
 	await _images(60)
 	_verifier(not _p.autel.toucher(_joueur) and _autels.is_empty(), "l'autel ne se touche pas de loin")
 	_joueur.global_position = _p.autel.global_position + Vector3(1.5, 0.0, 0.0)
+	_c().elan = Vector3.ZERO
+	await _images(20)
+	_verifier(_joueur.global_position.distance_to(_p.autel.global_position) < 3.0,
+		"son corps ne repousse plus loin de l'autel (%.1f m)" % _joueur.global_position.distance_to(_p.autel.global_position))
 	_p.autel.toucher(_joueur)
 	await _images(10)
 	_verifier(_autels == ["eau"], "touché : l'eau est acquise")

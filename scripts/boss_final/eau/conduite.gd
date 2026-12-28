@@ -120,6 +120,14 @@ func direction() -> Vector3:
 	return elan.normalized() if elan.length_squared() > 1.0 else joueur.devant()
 
 
+## Le sens du coup donné à un oursin : du côté où l'on tourne, même si l'on vient
+## juste de commencer à tourner.
+func coup() -> Vector3:
+	if _volant == 0.0 or branche < 0:
+		return direction()
+	return Vector3.BACK.rotated(Vector3.UP, _cap_courant + _volant * deg_to_rad(float(reglages["ecart_max_deg"])))
+
+
 func montrer_bulle(oui: bool) -> void:
 	_bulle.visible = oui
 	_bulles_filantes.emitting = oui
@@ -153,7 +161,7 @@ func avancer(delta: float) -> void:
 	var ici: Vector3 = reseau.to_local(joueur.global_position)
 	var prise := {}
 	if courants_en_marche:
-		prise = reseau.plus_proche(ici, direction(), branche)
+		prise = reseau.plus_proche(ici, direction(), branche, _volant == 0.0 and vertical == 0.0)
 	if prise.is_empty():
 		branche = -1
 		_nager(delta, vertical)

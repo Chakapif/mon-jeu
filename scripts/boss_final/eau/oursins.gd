@@ -108,7 +108,7 @@ func heurter(conduite: Node3D) -> void:
 				or centre.distance_to(o.noeud.position) > float(reglages["contact_m"]):
 			continue
 		if conduite.fonce():
-			pousser(rang, conduite.direction())
+			pousser(rang, conduite.coup())
 		else:
 			o.heurt = 0.5
 			o.vitesse = maxf(o.vitesse, conduite.elan.length() * 0.9)

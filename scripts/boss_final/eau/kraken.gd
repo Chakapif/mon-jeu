@@ -9,6 +9,7 @@ extends Node3D
 const Cible := preload("res://scripts/boss_final/eau/cible_kraken.gd")
 const MODELE := "res://assets/quaternius/creatures/squidle.glb"
 const TENTACULE := "res://assets/quaternius/creatures/tentacule.glb"
+const COULE := 5.0  # m/s, une fois mort : en trois secondes, l'autel est dégagé
 
 var fiche: Dictionary
 var cible: Cible
@@ -68,8 +69,11 @@ func se_taire(oui: bool) -> void:
 		lecteur.speed_scale = 0.15 if oui else 1.0
 
 
+## Il coule. Son corps ne repousse plus personne : l'autel est à sa place.
 func mourir() -> void:
 	_mort = true
+	cible.collision_layer = 0
+	cible.collision_mask = 0
 	_jouer("Death", false)
 	for lecteur in _lecteurs:
 		lecteur.speed_scale = 0.0
@@ -102,7 +106,7 @@ func _physics_process(delta: float) -> void:
 		cible.suivre(global_position, float(fiche["hauteur_m"]) * 0.5,
 			get_tree().get_nodes_in_group("joueur"))
 	if _mort:
-		position.y -= 1.5 * delta
+		position.y -= COULE * delta
 		return
 	_corps.rotation.y = lerp_angle(_corps.rotation.y, _regard, clampf(2.5 * delta, 0.0, 1.0))
 	_corps.scale = _corps.scale.lerp(Vector3.ONE * _gonfle, clampf(3.0 * delta, 0.0, 1.0))

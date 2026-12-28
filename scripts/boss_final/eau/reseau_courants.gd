@@ -74,6 +74,7 @@ class Branche:
 	var vers: int
 	var sorte := "courant"  # ou "but" : elle finit dans le but, les oursins n'y vont que poussés
 	var poids := 1.0        # part des oursins qui la choisissent
+	var attrait := 0.0      # mètres d'avance auprès d'un joueur qui ne touche à rien
 	var normale: Curve3D
 	var deviee: Curve3D
 	var est_deviee := false
@@ -115,6 +116,7 @@ func construire(plan: Dictionary, valeurs: Dictionary, rayon_de_la_boule: float)
 		b.vers = int(fiche["vers"])
 		b.sorte = fiche.get("sorte", "courant")
 		b.poids = fiche.get("poids", 1.0)
+		b.attrait = fiche.get("attrait_m", 0.0)
 		b.normale = _courbe(noeuds[b.de]["position"], noeuds[b.de]["sens"],
 			noeuds[b.vers]["position"], noeuds[b.vers]["sens"])
 		b.boite = _boite(b.normale)
@@ -162,7 +164,8 @@ func suivantes(branche: int) -> Array:
 ## Le courant où se trouve [param ici] (repère du réseau), ou {} hors de tout
 ## courant. [param direction] départage deux courants qui se touchent ;
 ## [param actuelle] est un peu favorisée : on ne saute pas de l'un à l'autre.
-func plus_proche(ici: Vector3, direction: Vector3, actuelle := -1) -> Dictionary:
+## [param libre] : il ne touche à rien, les courants qui attirent l'emportent.
+func plus_proche(ici: Vector3, direction: Vector3, actuelle := -1, libre := false) -> Dictionary:
 	var trouve := {}
 	var meilleure := INF
 	for i in branches.size():
@@ -178,6 +181,8 @@ func plus_proche(ici: Vector3, direction: Vector3, actuelle := -1) -> Dictionary
 		var note := ecart + (1.0 - t.dot(direction)) * 2.0
 		if i == actuelle:
 			note -= 0.8
+		if libre:
+			note -= b.attrait
 		# Au bout d'une branche, ou avant son début : celle qui continue passe avant.
 		if s < 0.05 or s > longueur(i) - 0.05:
 			note += 1.0

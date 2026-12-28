@@ -603,6 +603,7 @@ func _sur_examen_fini(_reussi: bool) -> void:
 func _sur_mort() -> void:
 	etat = Etat.VAINCU
 	_noter("vaincu")
+	punitions.voix.dire(element, "vaincu", 1)
 	coups.tout_effacer()
 	kraken.mourir()
 	encre.noircir(0.0)
