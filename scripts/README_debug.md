@@ -462,7 +462,9 @@ flèche haut reprend la dernière ligne. `/aide` liste les commandes. `/print
 fautes de frappe `-print`, `&print` et `/printq` marchent aussi.
 
 Le jeu est en pause tant que la ligne est ouverte (sauf si un menu l'y avait déjà
-mis) et repart dès qu'elle se ferme, avant d'exécuter la commande.
+mis) et repart dès qu'elle se ferme, avant d'exécuter la commande. Pendant la visée de
+la longue-vue, il est déjà en pause : on peut écrire, et il ne repart qu'à la fin de la
+visée.
 
 F3 (action `capture`) prend l'image tout de suite, puis ouvre la ligne pour un
 commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule. Un autre
