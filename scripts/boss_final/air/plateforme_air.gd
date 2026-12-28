@@ -6,11 +6,13 @@ extends PlateformeElement
 ## les morceaux ; chacun a son script :
 ##   griffon.gd      ce qu'il attaque et quand     ilot.gd         un îlot
 ##   serres.gd       celui qui ne bouge pas        courant_air.gd  d'un îlot à l'autre
-##   esprit_vent.gd  remonte celui qui tombe       autel_air.gd    la fin
+##   onde.gd         la rafale et ses abris        esprit_vent.gd  remonte celui qui tombe
+##   autel_air.gd    la fin
 ##
-## Le sens de chaque îlot : les RUINES abritent de la rafale, le ROC coince le bec
-## au piqué, le NID rend de la mana mais il le défend. Tout ce qui tourne à la
-## mi-vie est sous « Manege ». Nombres : scripts/bdd/data/boss_final/air.json.
+## Le sens de chaque îlot : les murs des RUINES arrêtent la rafale, le ROC coince
+## le bec au piqué, le NID rend de la mana, mais le Griffon y revient et il faut l'en
+## déloger. Tout ce qui tourne à la mi-vie est sous « Manege ».
+## Nombres : scripts/bdd/data/boss_final/air.json.
 
 const Autel := preload("res://scripts/boss_final/air/autel_air.gd")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
@@ -18,6 +20,7 @@ const Courant := preload("res://scripts/boss_final/air/courant_air.gd")
 const EspritVent := preload("res://scripts/boss_final/air/esprit_vent.gd")
 const Frappe := preload("res://scripts/boss_final/air/frappe.gd")
 const Griffon := preload("res://scripts/boss_final/air/griffon.gd")
+const Onde := preload("res://scripts/boss_final/air/onde.gd")
 const Ilot := preload("res://scripts/boss_final/air/ilot.gd")
 const Serres := preload("res://scripts/boss_final/air/serres.gd")
 ## Où l'on est reposé, et où le Griffon s'incline : à côté du centre (autel).
@@ -29,6 +32,7 @@ var ilots := {}       # usage -> Ilot
 var courants: Array[Courant] = []
 var griffon: Griffon
 var serres: Serres
+var onde: Onde
 var esprit: EspritVent
 var autel: Autel
 ## Degrés par seconde, en ce moment.
@@ -51,6 +55,11 @@ func _ready() -> void:
 	add_child(manege)
 	_poser_les_ilots()
 	_poser_les_courants()
+	onde = Onde.new()
+	onde.name = "Onde"
+	onde.vitesse = float(reglages["rafale"]["vitesse_m_s"])
+	onde.portee = float(reglages["arene"]["ecart_m"]) + ilots["ruines"].rayon + 1.0
+	manege.add_child(onde)
 	autel = Autel.new()
 	autel.fiche = reglages["autel"]
 	ilots["nid"].add_child(autel)
@@ -70,8 +79,15 @@ func _ready() -> void:
 	add_child(griffon)
 	griffon.mi_vie.connect(func() -> void:
 		_rotation_voulue = float(reglages["arene"]["rotation_deg_s"]))
+	# Les abris se voient dès l'annonce : c'est là qu'il faut courir.
+	griffon.annonce.connect(func(attaque: String) -> void:
+		if attaque == "rafale":
+			onde.preparer(ilots["ruines"], _presents()))
+	griffon.abandonnee.connect(func(_attaque: String) -> void: onde.annuler())
 	# Épargné quand elle commence, épargné jusqu'au bout.
-	griffon.souffle_commence.connect(func() -> void: _epargnes = joueurs.filter(epargne))
+	griffon.souffle_commence.connect(func() -> void:
+		_epargnes = joueurs.filter(epargne)
+		onde.partir())
 	griffon.vaincu.connect(_sur_vaincu)
 	griffon.incline.connect(autel.allumer)
 	serres = Serres.new()
@@ -80,6 +96,8 @@ func _ready() -> void:
 	serres.griffon = griffon
 	serres.reglages = reglages
 	add_child(serres)
+	serres.tombees.connect(griffon.sur_serres)
+	serres.retirees.connect(griffon.sur_serres_retirees)
 	serres.tombees.connect(func(joueur: Node3D, _jaune: bool, touche: bool, paree: bool) -> void:
 		if touche and not paree:
 			_dire("nid" if au_nid(joueur) else "serres"))
@@ -127,13 +145,17 @@ func arreter() -> void:
 	super()
 	griffon.endormir()
 	serres.tout_oublier()
-	get_tree().call_group("frappes_air", "queue_free")
+	onde.annuler()
 	for courant in courants:
 		courant.tout_lacher()
 	esprit.tout_lacher()
 
 
 # --- Ce que les autres scripts demandent ------------------------------------------
+
+func _presents() -> Array:
+	return joueurs.filter(func(j: Variant) -> bool: return is_instance_valid(j))
+
 
 ## Ceux que le Griffon peut viser : vivants, et pas aux mains de l'Esprit du vent.
 func disponibles() -> Array:
@@ -157,13 +179,21 @@ func au_nid(joueur: Node3D) -> bool:
 	return ilots["nid"].contient(joueur.global_position) and not en_courant(joueur)
 
 
-## Le seul abri contre la rafale.
+## Derrière un mur des Ruines, le seul abri contre la rafale.
 func a_l_abri(joueur: Node3D) -> bool:
-	return ilots["ruines"].contient(joueur.global_position) and not en_courant(joueur)
+	return ilots["ruines"].contient(joueur.global_position) and not en_courant(joueur) \
+		and onde.abrite(joueur.global_position)
 
 
-func abri_debout() -> bool:
-	return ilots["ruines"].solide()
+## Vrai si l'îlot où cette action appelle le joueur est debout.
+func possible(action: String) -> bool:
+	return ilots[{"pique": "roc", "rafale": "ruines", "nid": "nid"}[action]].solide()
+
+
+## Toutes les zones annoncées au sol disparaissent sans tomber.
+func effacer_les_zones() -> void:
+	if is_inside_tree():
+		get_tree().call_group("frappes_air", "annuler")
 
 
 func le_plus_proche(point: Vector3, parmi: Array) -> Node3D:
@@ -214,8 +244,14 @@ func _sous_les_pieds(joueur: Node3D) -> Vector3:
 
 ## Où le Griffon s'incline : au Nid, à côté de l'autel.
 func place_du_salut() -> Vector3:
+	return place_au_nid(A_COTE)
+
+
+## Au Nid, à [param ecart] mètres de l'autel, du côté du vide : jamais là où les
+## courants déposent.
+func place_au_nid(ecart: float) -> Vector3:
 	var nid: Ilot = ilots["nid"]
-	return nid.to_global(nid.position.normalized() * A_COTE)
+	return nid.to_global(nid.position.normalized() * ecart)
 
 
 # --- Les attaques, côté joueurs ---------------------------------------------------
@@ -228,11 +264,6 @@ func sur_impact(point: Vector3, ilot: Ilot, coince: bool, touches: Array) -> voi
 			fuite = ((point - global_position) * Vector3(1, 0, 1)).normalized()
 		_punir(joueur, "pique", fuite * 14.0 + Vector3.UP * 7.0)
 	if coince:
-		for joueur: Node3D in disponibles():
-			var lame := lancer_frappe(joueur, reglages["sursaut"])
-			lame.abattue.connect(func(_f: Frappe, pris: Array) -> void:
-				for touche: Node3D in pris:
-					Coups.rouge(touche, float(reglages["sursaut"]["part_vie"]), griffon, "sursaut"))
 		return
 	ilot.fissurer(point)
 	Coups.son(ilot, reglages["sons"]["fissure"])
@@ -241,14 +272,16 @@ func sur_impact(point: Vector3, ilot: Ilot, coince: bool, touches: Array) -> voi
 		_dire("hors_du_roc")
 
 
-## La rafale souffle : appelée à chaque image tant qu'elle dure.
-func souffler() -> void:
+## L'onde avance : appelée à chaque image tant qu'elle dure. Elle ne frappe qu'en
+## passant sur un joueur. Faux quand elle a fini sa course.
+func souffler(delta: float) -> bool:
 	var fiche: Dictionary = reglages["rafale"]
-	for joueur: Node3D in disponibles():
-		if a_l_abri(joueur) or joueur in _epargnes or epargne(joueur):
+	for joueur: Node3D in onde.avancer(delta, _presents()):
+		if not joueur in disponibles() or joueur in _epargnes or epargne(joueur):
 			continue
 		var fuite := ((joueur.global_position - global_position) * Vector3(1, 0, 1)).normalized()
 		_punir(joueur, "rafale", fuite * float(fiche["poussee_m_s"]) + Vector3.UP * float(fiche["elan_m_s"]))
+	return onde.en_route
 
 
 # Une erreur sans prix de l'Esprit : seulement un indice, de plus en plus clair.
@@ -327,7 +360,7 @@ func _sur_vaincu() -> void:
 	_termine = true
 	_rotation_voulue = 0.0
 	serres.tout_oublier()
-	get_tree().call_group("frappes_air", "queue_free")
+	onde.annuler()
 	for ilot: Ilot in ilots.values():
 		ilot.reparer()  # l'autel est au Nid : il doit être là
 	punitions.voix.dire(element, "vaincu", 1)

@@ -86,6 +86,14 @@ func _physics_process(delta: float) -> void:
 		_tomber()
 
 
+## Le Griffon fait autre chose : elle disparaît sans tomber.
+func annuler() -> void:
+	set_physics_process(false)
+	remove_from_group("frappes_air")
+	hide()
+	queue_free()
+
+
 func _suivre() -> void:
 	global_position = viseur.call(cible) + Vector3.UP * AU_DESSUS_DU_SOL
 

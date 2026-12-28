@@ -2,25 +2,36 @@ extends Node3D
 ## =============================================================================
 ## griffon.gd — Le miniboss de l'air : ce qu'il décide et quand
 ## =============================================================================
-## Il tourne au centre de l'arène, puis choisit entre deux attaques, chacune
-## annoncée cinq secondes par sa posture (corps_griffon.gd) :
+## Il tourne au centre de l'arène, puis choisit entre trois actions, chacune
+## annoncée cinq secondes par sa posture (corps_griffon.gd). Chacune appelle le
+## joueur sur un autre îlot, et chaque tour les contient toutes les trois :
 ##
 ##   FLECHE   il monte tout droit ; à la moitié son ombre apparaît sous un joueur
 ##            et le suit ; juste avant l'impact elle se fixe, rouge.
-##     sur le Roc  -> PLANTE : le bec coincé 5 s, avec un sursaut au milieu
+##     sur le Roc  -> PLANTE : le bec coincé 5 s
 ##     ailleurs    -> REBOND : aucune ouverture, l'îlot se fissure
-##   AILES    il ouvre les ailes ; RAFALE : hors des Ruines, on est emporté
+##   AILES    il ouvre les ailes ; RAFALE : l'onde part, un mur des Ruines l'arrête
+##   COUVE    posé au Nid, ailes refermées : rien ne le blesse, et il finit par
+##            reprendre de la vie. Il y reste jusqu'à ce qu'on vienne : il se défend
+##            d'un coup de serres ; paré -> SONNE, on peut frapper
 ##
-## Ses serres, elles, visent celui qui ne bouge pas (serres.gd). Il décide des
-## dégâts ; ce qu'on voit est dans le corps, les ombres et l'arène.
+##   SERRES   il griffe : au Nid, ou celui qui ne bouge plus (serres.gd). Il lâche
+##            alors ce qu'il préparait, et le recommencera.
+##
+## Un seul état, donc une seule attaque à la fois : en changer efface les zones au
+## sol. Ce qu'on voit est dans le corps, les ombres, l'onde et l'arène.
 
-## « pique » ou « rafale » commence.
+## « pique », « rafale » ou « nid » commence.
 signal annonce(attaque: String)
+## Il y renonce pour griffer quelqu'un, ou faute de joueur.
+signal abandonnee(attaque: String)
 ## La moitié de l'annonce est passée : c'est le moment de partir.
 signal presse(attaque: String)
 ## Il touche le sol. [param coince] : le bec est pris dans le Roc.
 signal impact(point: Vector3, ilot: Node3D, coince: bool)
 signal degage
+## Paré au Nid : il est par terre, on peut frapper.
+signal deloge
 signal souffle_commence
 signal souffle_fini
 signal mi_vie
@@ -28,7 +39,9 @@ signal vaincu
 ## Posé, tête basse : l'autel peut s'allumer.
 signal incline
 
-enum Etat { ENDORMI, VOL, FLECHE, PLANTE, REBOND, AILES, RAFALE, VAINCU }
+enum Etat { ENDORMI, VOL, FLECHE, PLANTE, REBOND, AILES, RAFALE, SERRES, COUVE, SONNE, VAINCU }
+
+const ACTIONS := ["pique", "rafale", "nid"]
 
 const Cible := preload("res://scripts/boss_final/air/cible_griffon.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
@@ -37,6 +50,11 @@ const Frappe := preload("res://scripts/boss_final/air/frappe.gd")
 ## Du milieu du corps à ses pattes, posé.
 const HAUTEUR_POSE := 1.9
 const MONTEE_S := 1.4  # le temps de prendre de la hauteur, bien visible
+const DESCENTE_S := 1.4  # du ciel au Nid
+## Marge pour que l'ombre du piqué passe avant les serres si tout tombe ensemble.
+const PRIORITE_S := 0.1
+## Où il se pose au Nid, du centre de l'îlot vers l'extérieur.
+const PLACE_AU_NID := 4.2
 
 var arene: Node3D      # plateforme_air.gd
 var reglages: Dictionary
@@ -44,7 +62,7 @@ var etat := Etat.ENDORMI
 var cible: Cible
 var corps: Corps
 var tirage := RandomNumberGenerator.new()
-## Les attaques déjà lancées, dans l'ordre.
+## Les actions déjà commencées, dans l'ordre.
 var historique: Array[String] = []
 
 var _temps := 0.0        # depuis le début de l'état
@@ -52,7 +70,11 @@ var _attente := 0.0      # avant la prochaine annonce
 var _presse := false
 var _ombre: Frappe       # celle du piqué
 var _depart := Vector3.ZERO
-var _point := Vector3.ZERO  # où il se plante, dans le repère des îlots
+var _point := Vector3.ZERO  # où il est posé, dans le repère des îlots
+var _sac: Array[String] = []  # ce qu'il reste à faire dans ce tour
+var _proie: Node3D       # celui qu'il griffe
+var _au_nid := false     # il griffe pour défendre son Nid
+var _soin := 0.0         # fraction de point de vie pas encore reprise
 var _tour := 0.0
 var _mi_vie_passee := false
 
@@ -75,6 +97,7 @@ func reveiller(joueurs: Array) -> void:
 	cible.touchable = true
 	cible.apparence = corps
 	add_child(cible)
+	cible.arrete.connect(corps.briller)
 	cible.personnage.pv_change.connect(_sur_pv)
 	cible.mort.connect(_sur_mort)
 	_attente = float(fiche["entree_s"])
@@ -82,24 +105,62 @@ func reveiller(joueurs: Array) -> void:
 
 
 func endormir() -> void:
-	_oublier_l_ombre()
 	if cible != null:
 		cible.touchable = false
 	if etat != Etat.VAINCU:
 		_passer(Etat.ENDORMI)
 
 
-## Secondes avant que le piqué tombe sur [param joueur], connues dès l'annonce
-## (INF : pas pour lui).
-func impact_sur(joueur: Node3D) -> float:
-	if etat != Etat.FLECHE or _viser() != joueur:
-		return INF
-	return float(reglages["pique"]["annonce_s"]) - _temps
+## Vrai s'il peut tout lâcher pour griffer [param joueur] : jamais une fois l'ombre
+## du piqué au sol, l'onde partie, ou lui-même par terre. Attendre l'onde derrière
+## un mur, ce n'est pas rester sans rien faire.
+func peut_griffer(joueur: Node3D) -> bool:
+	match etat:
+		Etat.VOL:
+			return true
+		Etat.FLECHE:
+			# Son ombre arrive : elle passe avant.
+			return _temps < float(reglages["pique"]["annonce_s"]) - float(reglages["pique"]["presse_s"]) - PRIORITE_S
+		Etat.AILES:
+			return not arene.a_l_abri(joueur)
+		Etat.COUVE:
+			return not arene.au_nid(joueur)  # là, il se défend de lui-même
+	return false
 
 
-## Vrai s'il a de quoi lancer ses serres.
-func peut_griffer() -> bool:
-	return etat in [Etat.VOL, Etat.FLECHE, Etat.REBOND, Etat.AILES, Etat.RAFALE]
+## Il lâche ce qu'il préparait et vient sur [param joueur].
+func griffer(joueur: Node3D) -> void:
+	_abandonner()
+	_attaquer_aux_serres(joueur, false)
+
+
+func defend_le_nid() -> bool:
+	return etat == Etat.SERRES and _au_nid
+
+
+## Ses serres sont tombées (serres.gd).
+func sur_serres(joueur: Node3D, jaune: bool, touche: bool, parees: bool) -> void:
+	if not defend_le_nid():
+		_attente = 0.0
+		_passer(Etat.VOL)
+	elif parees or (not jaune and not touche and arene.au_nid(joueur)):
+		_passer(Etat.SONNE)
+		corps.poser("sonne", 0.25)
+		Coups.son(self, reglages["sons"]["impact"])
+		Punitions.noter("Griffon délogé du Nid")
+		deloge.emit()
+	else:
+		_reprendre()  # il a eu le dernier mot : il s'envole
+
+
+## Sa proie s'est écartée à temps.
+func sur_serres_retirees(_joueur: Node3D) -> void:
+	if defend_le_nid():
+		_passer(Etat.COUVE)
+		_temps = DESCENTE_S  # il y est déjà : il se referme
+	else:
+		_attente = 0.0
+		_passer(Etat.VOL)
 
 
 # --- Le combat ------------------------------------------------------------------
@@ -117,7 +178,7 @@ func _physics_process(delta: float) -> void:
 		Etat.FLECHE:
 			_monter(delta)
 		Etat.PLANTE:
-			global_position = arene.manege.to_global(_point) + Vector3.UP * HAUTEUR_POSE
+			_rester_pose()
 			if _temps >= float(reglages["pique"]["plante_s"]):
 				degage.emit()
 				# Il s'arrache et enchaîne : pas de temps mort.
@@ -129,9 +190,17 @@ func _physics_process(delta: float) -> void:
 		Etat.AILES:
 			_ouvrir_les_ailes(delta)
 		Etat.RAFALE:
-			arene.souffler()
-			if _temps >= float(reglages["rafale"]["duree_s"]):
+			if not arene.souffler(delta):
 				souffle_fini.emit()
+				_reprendre()
+		Etat.SERRES:
+			_fondre_sur_la_proie(delta)
+		Etat.COUVE:
+			_couver(delta)
+		Etat.SONNE:
+			_rester_pose()
+			if _temps >= float(reglages["nid"]["sonne_s"]):
+				degage.emit()
 				_reprendre()
 		Etat.VAINCU:
 			_se_poser()
@@ -142,12 +211,33 @@ func _passer(nouvel: Etat) -> void:
 	etat = nouvel
 	_temps = 0.0
 	_presse = false
-	if cible != null:
-		var facteurs: Dictionary = reglages["griffon"]["facteurs"]
-		cible.au_sol = etat in [Etat.PLANTE, Etat.REBOND, Etat.VAINCU]
-		cible.facteur = facteurs["plante" if etat == Etat.PLANTE else "pose" if cible.au_sol else "vol"]
+	_ombre = null
+	# Une seule attaque à la fois : ce qui était annoncé au sol ne tombera pas.
+	arene.effacer_les_zones()
+	corps.montrer_le_soin(false)
+	_regler_la_cible()
 	if etat == Etat.VOL or etat == Etat.ENDORMI:
 		corps.poser("vol", 0.6)
+
+
+# Ce que ses dégâts deviennent, et s'il est au sol.
+func _regler_la_cible() -> void:
+	if cible == null:
+		return
+	var cas := "vol"
+	match etat:
+		Etat.PLANTE:
+			cas = "plante"
+		Etat.SONNE:
+			cas = "sonne"
+		Etat.REBOND, Etat.VAINCU:
+			cas = "pose"
+		Etat.COUVE:
+			cas = "couve" if _presse else "vol"
+		Etat.SERRES:
+			cas = "pose" if _au_nid else "vol"
+	cible.au_sol = cas != "vol"
+	cible.facteur = reglages["griffon"]["facteurs"][cas]
 
 
 func _reprendre() -> void:
@@ -155,36 +245,128 @@ func _reprendre() -> void:
 	_passer(Etat.VOL)
 
 
-# Les premières sont écrites ; ensuite au hasard, jamais trop de fois la même.
-# Sans les Ruines, pas de rafale : il n'y aurait aucun abri.
+# Chaque tour contient les trois actions, donc les trois îlots, dans un ordre
+# mélangé. Jamais deux fois de suite la même : il faut toujours changer d'îlot.
+# Une action impossible (son îlot est tombé) attend qu'il revienne.
 func _choisir() -> String:
-	var ouverture: Array = reglages["griffon"]["ouverture"]
-	var choix: String = ouverture[historique.size()] if historique.size() < ouverture.size() \
-		else ["pique", "rafale"][tirage.randi_range(0, 1)]
-	var suite := int(reglages["griffon"]["suite_max"])
-	if historique.size() >= suite and historique.slice(-suite).all(func(a: String) -> bool: return a == choix):
-		choix = "rafale" if choix == "pique" else "pique"
-	return "pique" if not arene.abri_debout() else choix
+	if _sac.is_empty():
+		_sac.assign(reglages["griffon"]["ouverture"] if historique.is_empty() else _melanger())
+	for action in _sac:
+		if arene.possible(action):
+			_sac.erase(action)
+			return action
+	for action: String in ACTIONS:
+		if arene.possible(action) and (historique.is_empty() or action != historique.back()):
+			return action
+	return "pique"  # le Roc ne tombe jamais
+
+
+func _melanger() -> Array:
+	var tour := ACTIONS.duplicate()
+	for i in range(tour.size() - 1, 0, -1):
+		var j := tirage.randi_range(0, i)
+		var garde: String = tour[i]
+		tour[i] = tour[j]
+		tour[j] = garde
+	if tour[0] == historique.back():
+		tour.append(tour.pop_front())
+	return tour
 
 
 func _annoncer(attaque: String) -> void:
 	historique.append(attaque)
 	_depart = position
-	if attaque == "pique":
-		_passer(Etat.FLECHE)
-		corps.poser("fleche", 0.5)
-	else:
-		_passer(Etat.AILES)
-		corps.poser("ailes", 0.5)
+	match attaque:
+		"pique":
+			_passer(Etat.FLECHE)
+			corps.poser("fleche", 0.5)
+		"rafale":
+			_passer(Etat.AILES)
+			corps.poser("ailes", 0.5)
+		"nid":
+			_point = arene.manege.to_local(arene.place_au_nid(PLACE_AU_NID))
+			_passer(Etat.COUVE)
+			corps.poser("vol", 0.3)
 	Coups.son(self, reglages["sons"]["cri_" + attaque])
+	Punitions.noter("Griffon : %s" % attaque)
 	annonce.emit(attaque)
+
+
+# Ce qu'il préparait reviendra en premier, avec son annonce entière.
+func _abandonner() -> void:
+	if etat in [Etat.FLECHE, Etat.AILES, Etat.COUVE]:
+		var attaque: String = historique.pop_back()
+		_sac.push_front(attaque)
+		abandonnee.emit(attaque)
 
 
 # Personne à attaquer (tous aux mains de l'Esprit du vent) : il attend.
 func _renoncer() -> void:
-	_oublier_l_ombre()
+	_abandonner()
 	_attente = 0.0
 	_passer(Etat.VOL)
+
+
+func _rester_pose() -> void:
+	global_position = arene.manege.to_global(_point) + Vector3.UP * HAUTEUR_POSE
+
+
+# --- Au Nid ---------------------------------------------------------------------
+
+func _couver(delta: float) -> void:
+	var fiche: Dictionary = reglages["nid"]
+	var pose: Vector3 = arene.manege.to_global(_point) + Vector3.UP * HAUTEUR_POSE
+	if _temps < DESCENTE_S:
+		var part := smoothstep(0.0, 1.0, _temps / DESCENTE_S)
+		global_position = arene.to_global(_depart).lerp(pose, part) + Vector3.UP * sin(part * PI) * 3.0
+		_regarder(delta)
+		return
+	global_position = pose
+	_regarder(delta)
+	if not _presse:
+		_presse = true
+		_regler_la_cible()
+		corps.poser("couve", 0.35)
+		presse.emit("nid")
+	var intrus: Array = arene.disponibles().filter(func(j: Node3D) -> bool:
+		return arene.au_nid(j) and not arene.epargne(j))
+	var soigne: bool = intrus.is_empty() and _temps >= float(fiche["annonce_s"]) and float(fiche["soin_part_s"]) > 0.0 \
+		and cible.personnage.obtenir_pv() < cible.personnage.obtenir_pv_max()
+	corps.montrer_le_soin(soigne)
+	if soigne:
+		_soin += cible.personnage.obtenir_pv_max() * float(fiche["soin_part_s"]) * delta
+		cible.personnage.modifier_pv(int(_soin))
+		_soin -= int(_soin)
+	elif not intrus.is_empty() and _temps >= DESCENTE_S + float(fiche["defense_s"]):
+		_attaquer_aux_serres(arene.le_plus_proche(global_position, intrus), true)
+
+
+# --- Les serres -----------------------------------------------------------------
+
+func _attaquer_aux_serres(joueur: Node3D, au_nid: bool) -> void:
+	_proie = joueur
+	_au_nid = au_nid
+	_passer(Etat.SERRES)
+	corps.poser("serres", 0.3)
+	arene.serres.lancer(joueur)
+
+
+# Au Nid, il se dresse sur place. Ailleurs il vient au-dessus de sa proie, un peu
+# vers le centre pour rester devant elle, et tombe avec le coup.
+func _fondre_sur_la_proie(delta: float) -> void:
+	if not is_instance_valid(_proie):
+		_renoncer()
+		return
+	if _au_nid:
+		_rester_pose()
+	else:
+		var fiche: Dictionary = reglages["serres"]
+		var vers_le_centre: Vector3 = ((arene.global_position - _proie.global_position) * Vector3(1, 0, 1)).normalized()
+		var chute := smoothstep(float(fiche["annonce_s"]) - 0.35, float(fiche["annonce_s"]), _temps)
+		var but := _proie.global_position + vers_le_centre * 4.0 + Vector3.UP * lerpf(6.5, 3.0, chute)
+		global_position = global_position.lerp(but, 1.0 - exp(-6.0 * delta))
+	var vers := _proie.global_position - global_position
+	rotation.y = lerp_angle(rotation.y, atan2(vers.x, vers.z), 1.0 - exp(-8.0 * delta))
 
 
 # --- Le piqué -------------------------------------------------------------------
@@ -249,12 +431,6 @@ func _sur_impact(frappe: Node3D, touches: Array) -> void:
 	impact.emit(global_position, ilot, coince)
 
 
-func _oublier_l_ombre() -> void:
-	if is_instance_valid(_ombre):
-		_ombre.queue_free()
-	_ombre = null
-
-
 # --- La rafale ------------------------------------------------------------------
 
 func _ouvrir_les_ailes(delta: float) -> void:
@@ -262,7 +438,7 @@ func _ouvrir_les_ailes(delta: float) -> void:
 	if arene.disponibles().is_empty():
 		_renoncer()
 		return
-	position = position.lerp(Vector3.UP * float(reglages["griffon"]["altitude_m"]), 1.0 - exp(-3.0 * delta))
+	position = position.lerp(Vector3.UP * float(fiche["altitude_m"]), 1.0 - exp(-3.0 * delta))
 	_regarder(delta)
 	if not _presse and _temps >= float(fiche["annonce_s"]) - float(fiche["presse_s"]):
 		_presse = true
@@ -322,7 +498,6 @@ func _sur_pv(pv: int, pv_max: int) -> void:
 
 
 func _sur_mort() -> void:
-	_oublier_l_ombre()
 	_depart = global_position
 	_passer(Etat.VAINCU)
 	corps.poser("vol", 0.4)

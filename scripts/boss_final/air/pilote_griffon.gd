@@ -62,6 +62,8 @@ func jouer(delta: float) -> void:
 			return
 		aller_sur(but)
 		return
+	if but == "ruines" and _se_mettre_a_l_abri():
+		return
 	_se_battre(delta)
 
 
@@ -81,9 +83,19 @@ func aller_sur(usage: String) -> void:
 func approcher(cible: Node3D) -> void:
 	tout_relacher()
 	if cible.distance_bord(_heros.global_position) > 1.4:
-		_marcher_vers(cible.global_position)
+		_marcher_vers(_contourner(_arene.ilot_le_plus_proche(_heros.global_position), cible.global_position))
 	else:
 		_faire_face(cible.global_position)
+
+
+## Marche jusque derrière un mur des Ruines. Vrai une fois à l'abri.
+func aller_a_l_abri() -> bool:
+	if not _sur("ruines"):
+		aller_sur("ruines")
+		return false
+	tout_relacher()
+	_se_mettre_a_l_abri()
+	return _arene.a_l_abri(_heros)
 
 
 # --- Ce qu'il décide --------------------------------------------------------------
@@ -99,11 +111,27 @@ func _ilot_voulu() -> String:
 		etats.FLECHE:
 			return "roc" if _griffon._temps > LECTURE else ""
 		etats.AILES, etats.RAFALE:
-			return "ruines" if _griffon._temps > LECTURE else ""
+			return "ruines" if _griffon._temps > LECTURE or _griffon.etat == etats.RAFALE else ""
 		etats.PLANTE:
 			return "roc" if _style == "epee" else ""  # un courant a pu l'emporter
+		etats.COUVE:
+			return "nid" if _griffon._temps > LECTURE else ""
+		etats.SERRES:
+			return "nid" if _griffon.defend_le_nid() else ""
 		_:
 			return ""
+
+
+# Derrière un mur, jusqu'à ce que l'onde soit passée.
+func _se_mettre_a_l_abri() -> bool:
+	var onde: Node3D = _arene.onde
+	if onde.en_route and onde.rayon > onde.distance(_heros.global_position) + 1.0:
+		return false
+	var place: Vector3 = onde.place_abritee(_heros.global_position)
+	if _a_plat(place - _heros.global_position).length() < 0.5:
+		return false
+	_marcher_vers(_contourner(_arene.ilots["ruines"], place))
+	return true
 
 
 func _parer() -> void:
@@ -156,14 +184,20 @@ func _choisir_la_sortie(ombre: Node3D) -> Vector3:
 
 
 func _se_battre(delta: float) -> void:
-	var plante: bool = _griffon.etat == _griffon.Etat.PLANTE
-	if _style == "epee" and plante:
+	var par_terre: bool = _griffon.etat == _griffon.Etat.PLANTE or (_griffon.etat == _griffon.Etat.SONNE and _sur("nid"))
+	if _style == "epee" and par_terre:
 		approcher(_griffon.cible)
 		_combat.lancer("coup_puissant")
 		return
 	if _combat.incante():
 		return
 	_faire_face(_griffon.global_position)
+	if _griffon.etat == _griffon.Etat.COUVE:
+		_se_decaler()  # ailes refermées : frapper ne sert à rien
+		return
+	# Derrière son mur, il attend sans s'écarter.
+	if _griffon.etat in [_griffon.Etat.AILES, _griffon.Etat.RAFALE] and _arene.a_l_abri(_heros):
+		return
 	if _style == "sorts":
 		# Un pas de côté entre deux sorts : rester sur place attire les serres.
 		if _pas > 0.0:
@@ -251,9 +285,14 @@ func _se_decaler() -> void:
 
 
 # Aux Ruines, des murs : il va droit au premier de ces points qu'aucun ne cache.
+# Au Nid, il passe à côté de l'autel.
 func _contourner(ilot: Node3D, but: Vector3) -> Vector3:
-	if ilot.usage != "ruines" or _voie_libre(but):
+	if ilot.usage == "roc" or _voie_libre(but):
 		return but
+	if ilot.usage == "nid":
+		var cote := _a_plat(ilot.to_local(_heros.global_position)).normalized()
+		var tour := 1.0 if cote.cross(_a_plat(ilot.to_local(but))).y >= 0.0 else -1.0
+		return ilot.to_global(cote.rotated(Vector3.UP, tour * 1.0) * 2.2)
 	var la: Vector3 = _a_plat(ilot.to_local(but))
 	var ici: Vector3 = _a_plat(ilot.to_local(_heros.global_position))
 	var etapes: Array[Vector3] = [la.normalized() * 5.5, Vector3.ZERO]

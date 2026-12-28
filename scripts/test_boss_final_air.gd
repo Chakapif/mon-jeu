@@ -14,8 +14,8 @@ const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/air/fantome.tscn"
-const PARTIES := ["postures", "trajets", "pique", "rafale", "serres", "degats", "esprit",
-	"mi_vie", "inactif", "fin", "fantome", "combats", "branchee"]
+const PARTIES := ["postures", "trajets", "tours", "pique", "rafale", "serres", "nid", "une_seule", "degats",
+	"esprit", "mi_vie", "inactif", "fin", "fantome", "combats", "branchee"]
 const PAS := 1.0 / 60.0
 const HAUT := Vector3(0.0, 600.0, 0.0)
 
@@ -161,6 +161,9 @@ func _postures() -> void:
 	_verifier(fleche.size.y > 1.6 * maxf(fleche.size.x, fleche.size.z), "flèche : plus haute que large")
 	_verifier(ailes.size.x > 12.0 and ailes.size.x > 2.0 * ailes.size.y, "ailes ouvertes : plus de 12 m de large")
 	_verifier(ailes.size.x > 2.5 * fleche.size.x, "les deux annonces ne se confondent pas de loin")
+	var couve: AABB = tailles["couve"]
+	_verifier(couve.size.x < 0.6 * ailes.size.x and couve.size.y < 0.6 * fleche.size.y,
+		"refermé au Nid, il est ramassé : ni croix, ni trait %v" % couve.size)
 	_verifier(tailles["salut"].size.x < 0.6 * ailes.size.x, "au salut, les ailes sont repliées")
 	corps.free()
 
@@ -168,12 +171,14 @@ func _postures() -> void:
 ## De n'importe où sur un îlot jusqu'à n'importe quel autre, touches enfoncées.
 func _trajets() -> void:
 	await _neuf()
+	_arene.onde.preparer(_arene.ilots["ruines"], [_heros])
 	var annonce: float = minf(_arene.reglages["pique"]["annonce_s"], _arene.reglages["rafale"]["annonce_s"])
 	for tourne: bool in [false, true]:
 		if tourne:
 			_griffon.mi_vie.emit()
 			await _attendre(5.0)
 		var pires := {}
+		var abri := 0.0
 		for de: String in _arene.ilots:
 			for vers: String in _arene.ilots:
 				if de == vers:
@@ -187,6 +192,8 @@ func _trajets() -> void:
 					var temps := await _jusqu_a(func() -> bool:
 						pilote.aller_sur(vers)
 						return but.contient(_heros.global_position) and not _arene.en_courant(_heros), 8.0)
+					if vers == "ruines":
+						abri = maxf(abri, temps + await _jusqu_a(pilote.aller_a_l_abri, 5.0))
 					Pilote.tout_relacher()
 					var cle := "%s vers %s" % [de, vers]
 					pires[cle] = maxf(pires.get(cle, 0.0), temps)
@@ -194,6 +201,7 @@ func _trajets() -> void:
 		var pire: float = pires.values().max()
 		_verifier(pire <= annonce - 1.0, "%s, du pire endroit : %.2f s, annonce %.1f s (une seconde au moins pour lire)"
 			% ["en tournant" if tourne else "à l'arrêt", pire, annonce])
+		_verifier(abri <= annonce - 1.0, "derrière un mur des Ruines, du pire endroit : %.2f s" % abri)
 	_verifier(_part_de_vie() == 1.0, "aucun trajet ne fait tomber")
 	# Le courant lui-même.
 	await _poser("roc")
@@ -204,6 +212,47 @@ func _trajets() -> void:
 	_verifier(absf(duree - 1.0) < 0.1, "un courant porte en 1 s : %.2f" % duree)
 	await _attendre(0.5)
 	_verifier(_heros.is_on_floor() and not _arene.en_courant(_heros), "déposé debout, sans repartir aussitôt")
+
+
+# --- Les trois îlots, à chaque tour --------------------------------------------------
+
+func _tours() -> void:
+	await _neuf()
+	var bons := true
+	var doubles := 0
+	for graine in 40:
+		_griffon.tirage.seed = graine
+		_griffon.historique.clear()
+		_griffon._sac.clear()
+		for i in 30:
+			_griffon.historique.append(_griffon._choisir())
+		for tour in 10:
+			var trois: Array = _griffon.historique.slice(tour * 3, tour * 3 + 3)
+			trois.sort()
+			bons = bons and trois == ["nid", "pique", "rafale"]
+		for i in 29:
+			doubles += int(_griffon.historique[i] == _griffon.historique[i + 1])
+	_verifier(bons, "400 tours : le Roc, les Ruines et le Nid à chaque tour, sans exception")
+	_verifier(doubles == 0, "jamais deux fois de suite la même : on change toujours d'îlot")
+	# Interrompu pour griffer, il recommence ce qu'il préparait.
+	for action: String in ["pique", "rafale", "nid"]:
+		await _neuf()
+		await _poser("roc")
+		_griffon._sac.assign([action, "pique", "rafale"])
+		_griffon._attente = 0.0
+		await _attendre(0.2)
+		_griffon.griffer(_heros)
+		_verifier(_griffon.etat == _griffon.Etat.SERRES and not action in _griffon.historique, "%s : il y renonce pour griffer" % action)
+		_verifier(_griffon._choisir() == action, "et le recommence juste après")
+	# Un îlot tombé : son action attend.
+	await _neuf()
+	_griffon.historique.assign(["pique"])
+	_griffon._sac.assign(["nid"])
+	_arene.ilots["nid"].fissurer(Vector3.ZERO)
+	_arene.ilots["nid"].fissurer(Vector3.ZERO)
+	_verifier(_griffon._choisir() == "rafale", "Nid tombé : il fait autre chose")
+	_arene.ilots["nid"].reparer()
+	_verifier(_griffon._choisir() == "nid", "Nid revenu : il y va")
 
 
 # --- Le piqué ---------------------------------------------------------------------
@@ -288,8 +337,11 @@ func _pique() -> void:
 		"plus aucun courant n'y mène")
 	_verifier(_arene.courants.any(func(c: Node3D) -> bool: return c.de == ruines and c.ouvert()),
 		"mais on peut encore en partir")
-	_griffon.historique.assign(["pique", "pique", "pique"])
-	_verifier(_griffon._choisir() == "pique", "sans les Ruines, jamais de rafale")
+	var choix := []
+	for i in 12:
+		choix.append(_griffon._choisir())
+		_griffon.historique.append(choix.back())
+	_verifier(not "rafale" in choix, "sans les Ruines, jamais de rafale")
 	var pilote := Pilote.new(_heros, _arene)
 	var fuite := await _jusqu_a(func() -> bool:
 		pilote.aller_sur("roc")
@@ -314,70 +366,115 @@ func _pique() -> void:
 	await _attendre(0.3)
 	_verifier(_arene.ilots["roc"].contient(_heros.global_position), "l'Esprit le repose alors sur le Roc")
 
-	# Le sursaut, au milieu de l'ouverture.
-	for bouge: bool in [true, false]:
-		await _neuf()
-		vu = await _essayer_un_pique("roc", esquive)
-		await _jusqu_a(func() -> bool:
-			return get_nodes_in_group("frappes_air").any(func(f: Node) -> bool: return f.est_coloree), 4.0)
-		await _attendre(0.25)
-		if bouge:
-			_combat._recharges.clear()
-			_dasher(Vector3.FORWARD)  # sur le côté : le Griffon planté est solide
-		await _attendre(1.0)
-		_verifier((_part_de_vie() == 1.0) == bouge, "sursaut, %s : reste %.2f" %
-			["dash" if bouge else "sans bouger", _part_de_vie()])
-
 
 # --- La rafale ---------------------------------------------------------------------
 
 func _rafale() -> void:
-	for lieu: String in ["ruines", "roc", "nid"]:
-		for bouclier: bool in ([false, true] if lieu == "roc" else [false]):
-			await _neuf()
-			await _poser(lieu, Vector3(0.0, 0.0, 3.0))
-			var erreurs := []
-			_arene.punitions.commencee.connect(func(_j: Node3D, esprit: String, erreur: String, m: bool) -> void:
-				erreurs.append([esprit, erreur, m]))
-			_attaquer("rafale")
-			await _attendre(4.8)
-			if bouclier:
-				_combat.lancer("blocage")
-			_verifier(erreurs.is_empty(), "rien avant 5 s (%s)" % lieu)
-			var attente := await _jusqu_a(func() -> bool: return _griffon.etat == _griffon.Etat.VOL, 4.0)
-			if lieu == "ruines":
-				_verifier(erreurs.is_empty() and _part_de_vie() == 1.0, "aux Ruines : à l'abri")
-				_verifier(absf(attente - 1.2) < 0.1, "elle souffle 1 s")
-			else:
-				_verifier(erreurs == [["air", "rafale", true]] and absf(_part_de_vie() - 0.75) < 0.002,
-					"%s%s : emporté, une seule punition %s" % [lieu, ", bouclier levé" if bouclier else "", erreurs])
-				_verifier(not _arene.ilots[lieu].contient(_heros.global_position), "il est projeté dans le vide")
-	# Dans un courant quand elle souffle : trop tard.
+	# [où, ce que fait le héros, touché ?]
+	for essai: Array in [["abri", "rien", false], ["passage", "rien", true], ["roc", "rien", true],
+			["roc", "blocage", true], ["roc", "dash", true], ["nid", "rien", true]]:
+		await _neuf()
+		var lieu: String = essai[0]
+		await _poser("ruines" if lieu in ["abri", "passage"] else lieu, Vector3(0.0, 0.0, 3.0))
+		var erreurs := []
+		_arene.punitions.commencee.connect(func(_j: Node3D, esprit: String, erreur: String, m: bool) -> void:
+			erreurs.append([esprit, erreur, m]))
+		_attaquer("rafale")
+		var onde: Node3D = _arene.onde
+		if lieu == "abri":
+			_heros.global_position = onde.place_abritee(_heros.global_position) + Vector3.UP * 0.05
+		elif lieu == "passage":
+			# Entre deux murs : aux Ruines, mais rien devant lui.
+			var i: int = onde.secteur(_heros.global_position)
+			while onde.arrets[i] < onde.LOIN or onde.arrets[i - 1] < onde.LOIN or onde.arrets[i + 1] < onde.LOIN:
+				i += 1
+			_heros.global_position = onde.to_global(onde.direction(i) * 20.0) + Vector3.UP * 0.05
+		await _attendre(0.1)
+		_verifier(_arene.a_l_abri(_heros) == (lieu == "abri"), "%s : %s" % [lieu, "un mur le protège" if lieu == "abri" else "aucun mur devant lui"])
+		await _jusqu_a(func() -> bool: return onde.en_route, 6.0)
+		_verifier(erreurs.is_empty(), "l'onde part, personne n'est encore touché (%s)" % lieu)
+		if essai[1] == "blocage":
+			await _attendre(0.8)
+			_combat.lancer("blocage")
+		elif essai[1] == "dash":
+			await _attendre(0.9)
+			_dasher(Vector3.RIGHT)
+		var devant := [0.0]  # jusqu'où elle est allée sans le toucher
+		var ou := [0.0]
+		await _jusqu_a(func() -> bool:
+			if erreurs.is_empty():
+				devant[0] = onde.rayon
+				ou[0] = onde.distance(_heros.global_position)
+			return not erreurs.is_empty() or not onde.en_route, 4.0)
+		if essai[2]:
+			_verifier(erreurs == [["air", "rafale", true]] and absf(_part_de_vie() - 0.75) < 0.002,
+				"%s, %s : emporté, une seule punition %s" % [lieu, essai[1], erreurs])
+			_verifier(absf(devant[0] - ou[0]) < 0.6, "au moment où elle l'atteint : front à %.1f m, lui à %.1f m" % [devant[0], ou[0]])
+			await _attendre(1.0)
+			_verifier(lieu == "passage" or not _arene.ilots[lieu].contient(_heros.global_position), "il est projeté dans le vide")
+		else:
+			_verifier(erreurs.is_empty() and _part_de_vie() == 1.0, "derrière un mur : l'onde passe sans le toucher")
+	# Sa vitesse, et les murs qui l'arrêtent.
+	await _neuf()
+	await _poser("ruines")
+	_attaquer("rafale")
+	await _attendre(0.1)
+	var abris: Array = _arene.onde.abris().filter(func(a: Dictionary) -> bool: return a["largeur"] >= 1.8)
+	_verifier(abris.size() >= 3, "au moins trois murs où se cacher : %d" % abris.size())
+	await _jusqu_a(func() -> bool: return _arene.onde.en_route, 6.0)
+	var depart: float = _arene.onde.rayon
+	await _attendre(1.0)
+	_verifier(absf(_arene.onde.rayon - depart - 14.0) < 0.3, "elle avance de %.1f m par seconde" % (_arene.onde.rayon - depart))
+	_verifier(_griffon.etat == _griffon.Etat.RAFALE, "il souffle tant qu'elle avance")
+	# Dans un courant quand elle passe : emporté aussi.
 	await _neuf()
 	await _poser("roc")
 	_attaquer("rafale")
-	await _attendre(4.6)
+	await _jusqu_a(func() -> bool: return _arene.onde.en_route, 6.0)
+	await _attendre(0.5)
 	_heros.global_position = _arene.courants[0].entree()
-	await _attendre(0.8)
+	await _attendre(1.2)
 	_verifier(_arene.punitions.en_cours(_heros), "encore en route : emporté aussi")
+	# Quand les îlots tournent, les murs protègent pareil.
+	await _neuf()
+	_griffon.mi_vie.emit()
+	await _attendre(5.0)
+	await _poser("ruines")
+	_attaquer("rafale")
+	await _attendre(0.1)
+	_heros.global_position = _arene.onde.place_abritee(_heros.global_position) + Vector3.UP * 0.05
+	await _attendre(8.0)
+	_verifier(_part_de_vie() == 1.0, "îlots en rotation : à l'abri du début à la fin")
 
 
 # --- Les serres ---------------------------------------------------------------------
 
+## Une plateforme où il ne fait que griffer.
+func _neuf_serres(usage: String, ecart := Vector3.ZERO) -> Array:
+	await _neuf()
+	_arene.serres.set_physics_process(true)
+	var coups := []
+	_arene.serres.tombees.connect(func(_j: Node3D, jaune: bool, touche: bool, parees: bool) -> void:
+		coups.append([jaune, touche, parees])
+		_griffon._attente = INF)
+	_arene.serres.retirees.connect(func(_j: Node3D) -> void: _griffon._attente = INF)
+	await _poser(usage, ecart)
+	return coups
+
+
+func _zones() -> Array:
+	return get_nodes_in_group("frappes_air")
+
+
 func _serres() -> void:
 	# Immobile : jaune, à parer.
 	for reponse: String in ["rien", "bouclier", "bouger"]:
-		await _neuf()
-		_arene.serres.set_physics_process(true)
-		await _poser("roc")
-		var coups := []
-		_arene.serres.tombees.connect(func(_j: Node3D, jaune: bool, touche: bool, parees: bool) -> void:
-			coups.append([jaune, touche, parees]))
-		var parti := [false]
-		_arene.serres.parties.connect(func(_j: Node3D, _jaune: bool) -> void: parti[0] = true)
-		var attente := await _jusqu_a(func() -> bool: return parti[0], 5.0)
+		var coups: Array = await _neuf_serres("roc")
+		var attente := await _jusqu_a(func() -> bool: return not _zones().is_empty(), 5.0)
 		if reponse == "rien":
-			_verifier(absf(attente - 2.4) < 0.25, "immobile 2,5 s : les serres partent (%.2f s)" % (attente + 0.1))
+			_verifier(absf(attente - 2.4) < 0.15, "immobile 2,5 s : il vient (%.2f s)" % (attente + 0.1))
+			_verifier(_griffon.etat == _griffon.Etat.SERRES, "c'est lui qui griffe, pas une zone toute seule")
+		var signe := await _jusqu_a(func() -> bool: return _zones()[0].est_coloree, 3.0)
 		if reponse == "bouger":
 			_heros.cap = 0.0
 			Input.action_press("avancer")
@@ -386,58 +483,48 @@ func _serres() -> void:
 		await _attendre(0.6)
 		if reponse == "bouclier":
 			_combat.lancer("blocage")
-		await _jusqu_a(func() -> bool: return not coups.is_empty(), 3.0)
+		var suite := await _jusqu_a(func() -> bool: return not coups.is_empty(), 3.0)
 		match reponse:
 			"rien":
+				_verifier(absf(signe + 0.6 + suite - 2.5) < 0.1, "annoncé 2,5 s avant : %.2f" % (signe + 0.6 + suite))
 				_verifier(coups[0] == [true, true, false] and _part_de_vie() < 0.9, "sans rien faire : touché, reste %.2f" % _part_de_vie())
 			"bouclier":
 				_verifier(coups[0] == [true, true, true] and _part_de_vie() == 1.0, "bouclier : paré, rien perdu")
 			"bouger":
 				_verifier(coups[0] == [true, true, false] and _part_de_vie() < 0.9, "jaune : fuir ne sert à rien")
-	# Le signe pâle s'efface si on bouge.
-	await _neuf()
-	_arene.serres.set_physics_process(true)
-	await _poser("roc")
-	await _attendre(1.6)
-	_verifier(get_nodes_in_group("frappes_air").size() == 1, "un signe pâle prévient")
+	# La zone pâle s'efface si on bouge.
+	await _neuf_serres("roc")
+	await _jusqu_a(func() -> bool: return not _zones().is_empty(), 5.0)
 	_heros.cap = 0.0
 	Input.action_press("avancer")
-	await _attendre(0.4)
+	await _attendre(0.5)
 	Pilote.tout_relacher()
-	_verifier(get_nodes_in_group("frappes_air").is_empty(), "bouger l'efface")
+	_verifier(_zones().is_empty() and _griffon.etat == _griffon.Etat.VOL, "bouger tout de suite : il renonce")
 	# Toujours immobile : jaune, puis rouge tant que le bouclier se recharge.
-	await _neuf()
+	var suite_coups: Array = await _neuf_serres("roc")
 	_personnage().invulnerable = true
-	_arene.serres.set_physics_process(true)
-	await _poser("roc")
-	var suite := []
 	var instants := []
 	var temps := [0.0]
-	_arene.serres.tombees.connect(func(_j: Node3D, jaune: bool, _t: bool, _p: bool) -> void:
-		suite.append(jaune)
-		instants.append(temps[0]))
+	_arene.serres.tombees.connect(func(_j: Node3D, _jaune: bool, _t: bool, _p: bool) -> void: instants.append(temps[0]))
 	while temps[0] < 30.0:
 		await physics_frame
 		temps[0] += PAS
 	_personnage().invulnerable = false
 	var jaunes := []
-	for i in suite.size():
-		if suite[i]:
+	for i in suite_coups.size():
+		if suite_coups[i][0]:
 			jaunes.append(instants[i])
 	var ecart := INF
 	for i in jaunes.size() - 1:
 		ecart = minf(ecart, jaunes[i + 1] - jaunes[i])
-	_verifier(ecart >= 7.0 and suite.has(false), "deux jaunes à %.1f s d'écart au moins, des rouges entre eux %s" % [ecart, suite])
+	_verifier(ecart >= 7.0 and suite_coups.any(func(c: Array) -> bool: return not c[0]),
+		"deux jaunes à %.1f s d'écart au moins, du rouge entre eux %s" % [ecart, suite_coups.map(func(c: Array) -> bool: return c[0])])
 	# Rouge : bouger suffit, le bouclier ne sert à rien.
 	for bouge: bool in [true, false]:
-		await _neuf()
-		_arene.serres.set_physics_process(true)
-		await _poser("roc")
-		await physics_frame
-		_arene.serres._suivis[_heros]["jaune"] = 20.0
-		var rouge := [false]
-		_arene.serres.parties.connect(func(_j: Node3D, jaune: bool) -> void: rouge[0] = not jaune)
-		await _jusqu_a(func() -> bool: return rouge[0], 5.0)
+		await _neuf_serres("roc")
+		_arene.serres._suivi(_heros)["jaune"] = 20.0
+		await _jusqu_a(func() -> bool: return not _zones().is_empty() and _zones()[0].est_coloree, 6.0)
+		_verifier(not _zones()[0].jaune, "bouclier pas prêt : rouge")
 		await _attendre(0.25)
 		if bouge:
 			_heros.cap = 0.0
@@ -449,23 +536,186 @@ func _serres() -> void:
 		await _attendre(0.4)
 		_verifier((_part_de_vie() == 1.0) == bouge, "serres rouges, %s : reste %.2f" %
 			["courir" if bouge else "bouclier", _part_de_vie()])
-	# Le Nid rend de la mana, et le Griffon le défend même contre celui qui bouge.
-	await _neuf()
-	_arene.serres.set_physics_process(true)
+
+
+# --- Le Nid ---------------------------------------------------------------------------
+
+func _nid() -> void:
+	# Le Nid rend de la mana, et le Griffon n'y laisse personne traîner.
+	await _neuf_serres("nid", Vector3(0.0, 0.0, 4.0))
 	_personnage().definir_mana(100)
-	await _poser("nid", Vector3(0.0, 0.0, 4.0))
-	var au_nid := [0]
-	_arene.serres.parties.connect(func(_j: Node3D, _jaune: bool) -> void: au_nid[0] += 1)
+	var venu := [false]
 	var tour := 0.0
 	while tour < 5.0:
 		_heros.cap += PAS * 3.0  # il court en rond
 		Input.action_press("avancer")
 		await physics_frame
 		tour += PAS
+		venu[0] = venu[0] or _griffon.etat == _griffon.Etat.SERRES
 	Pilote.tout_relacher()
 	var gain := _personnage().obtenir_mana() - 100
 	_verifier(gain > _personnage().obtenir_mana_max() * 0.2, "5 s au Nid : %d de mana rendus" % gain)
-	_verifier(au_nid[0] >= 1, "il le défend, même contre un héros qui court")
+	_verifier(venu[0], "il vient chasser celui qui s'y attarde, même s'il court")
+
+	# Il y revient et s'y referme : rien ne le blesse.
+	await _neuf_serres("roc")
+	var vie: int = _griffon.cible.personnage.obtenir_pv_max()
+	_griffon.cible.facteur = 1.0
+	_griffon.cible.subir_degats(vie / 4)
+	var avant: int = _griffon.cible.personnage.obtenir_pv()
+	_attaquer("nid")
+	await _attendre(2.0)
+	_verifier(_arene.ilots["nid"].contient(_griffon.global_position) and _griffon.corps.posture == "couve",
+		"il est posé au Nid, ailes refermées")
+	var arretes := [0]
+	_griffon.cible.arrete.connect(func() -> void: arretes[0] += 1)
+	_griffon.cible.subir_degats(500)
+	_verifier(_griffon.cible.personnage.obtenir_pv() == avant and arretes[0] == 1, "un coup sur ses ailes : rien, elles brillent")
+	# Personne ne vient. Le héros court au Roc : il n'est pas immobile.
+	var errer := func(duree: float) -> void:
+		var fini := duree
+		while fini > 0.0:
+			_heros.cap += PAS * 3.0
+			Input.action_press("avancer")
+			await physics_frame
+			fini -= PAS
+		Pilote.tout_relacher()
+	await errer.call(2.8)
+	_verifier(_griffon.cible.personnage.obtenir_pv() == avant, "avant 5 s, il ne reprend rien")
+	await errer.call(5.2)
+	var repris := float(_griffon.cible.personnage.obtenir_pv() - avant) / vie
+	_verifier(absf(repris - 0.05) < 0.005, "puis il reprend 1 %% de sa vie par seconde : %.3f en 5 s" % repris)
+	_verifier(_griffon.etat == _griffon.Etat.COUVE, "il y reste tant que personne ne vient")
+	_arene.reglages["nid"]["soin_part_s"] = 0.0
+	avant = _griffon.cible.personnage.obtenir_pv()
+	await errer.call(2.0)
+	_verifier(_griffon.cible.personnage.obtenir_pv() == avant, "réglage à zéro : il ne reprend rien")
+	_arene.reglages["nid"]["soin_part_s"] = 0.01
+
+	# Quelqu'un vient : [réponse, bouclier prêt ?, délogé ?]
+	for essai: Array in [["bouclier", true, true], ["rien", true, false], ["courir", false, true], ["partir", true, false]]:
+		var coups: Array = await _neuf_serres("nid", Vector3(0.0, 0.0, 3.5))
+		var vu := {"deloge": 0}
+		_griffon.deloge.connect(func() -> void: vu["deloge"] += 1)
+		_arene.serres._suivi(_heros)["jaune"] = 0.0 if essai[1] else 20.0
+		_attaquer("nid")
+		var defense := await _jusqu_a(func() -> bool: return not _zones().is_empty(), 4.0)
+		if essai[0] == "bouclier":
+			_verifier(absf(defense - 1.8) < 0.1 and _griffon.defend_le_nid(), "quelqu'un au Nid : il se défend (%.2f s)" % defense)
+		if essai[0] == "partir":
+			_heros.global_position = _arene.ilots["roc"].to_global(Vector3.UP * 0.05)
+			await _attendre(0.3)
+			_verifier(_zones().is_empty() and _griffon.etat == _griffon.Etat.COUVE and _griffon.cible.facteur == 0.0,
+				"parti avant la couleur : il se referme et attend")
+			continue
+		await _jusqu_a(func() -> bool: return _zones()[0].est_coloree, 3.0)
+		_verifier(_zones()[0].jaune == essai[1], "%s" % ["jaune" if essai[1] else "rouge : le bouclier n'est pas prêt"])
+		await _attendre(0.4)
+		if essai[0] == "bouclier":
+			_combat.lancer("blocage")
+		elif essai[0] == "courir":
+			_heros.cap = PI / 2.0
+			Input.action_press("avancer")
+			await _attendre(0.45)
+			Pilote.tout_relacher()
+		await _jusqu_a(func() -> bool: return not coups.is_empty(), 3.0)
+		await _attendre(0.05)
+		_verifier((vu["deloge"] == 1) == essai[2] and (_part_de_vie() == 1.0) == essai[2],
+			"au Nid, %s : %s, reste %.2f" % [essai[0], "délogé" if vu["deloge"] == 1 else "il s'envole", _part_de_vie()])
+		if essai[2]:
+			_verifier(_griffon.cible.facteur == 1.5, "par terre : ses dégâts reçus x 1,5")
+			var sonne := 0.05 + await _jusqu_a(func() -> bool: return _griffon.etat != _griffon.Etat.SONNE, 8.0)
+			_verifier(absf(sonne - 4.0) < 0.15, "4 s pour frapper : %.2f" % sonne)
+
+
+# --- Une seule attaque à la fois --------------------------------------------------------
+
+## Ce qui menace en ce moment : les zones au sol, et l'onde.
+func _menaces() -> int:
+	return _zones().size() + int(_arene.onde.en_route)
+
+
+func _une_seule() -> void:
+	# Bec planté, le héros ne bouge pas : rien ne se pose, rien ne se compte.
+	await _neuf(false)
+	_personnage().invulnerable = true
+	_griffon._sac.assign(["pique", "pique"])
+	await _poser("roc", Vector3(0.0, 0.0, 4.0))
+	await _jusqu_a(func() -> bool: return _griffon.etat == _griffon.Etat.PLANTE, 30.0)
+	_verifier(_griffon.etat == _griffon.Etat.PLANTE, "le voilà planté")
+	var zones := 0
+	var compte := 0.0
+	while _griffon.etat == _griffon.Etat.PLANTE:
+		zones += _menaces()
+		compte = maxf(compte, _arene.serres.attente(_heros))
+		await physics_frame
+	_verifier(zones == 0, "bec planté, héros immobile : aucune zone au sol pendant 5 s")
+	_verifier(compte == 0.0, "et l'attente des serres reste à zéro")
+	var libre := await _jusqu_a(func() -> bool: return _zones().any(func(z: Node) -> bool: return z.griffes), 2.4)
+	_verifier(libre >= 2.39, "dégagé : pas de coup de serres avant 2,5 s")
+	# Des serres déjà annoncées, pâles ou colorées, quand il se plante.
+	for coloree: bool in [false, true]:
+		await _neuf()
+		await _poser("roc")
+		_attaquer("pique")
+		await _jusqu_a(func() -> bool: return is_instance_valid(_griffon._ombre) and _griffon._ombre.restant < (1.8 if coloree else 0.5), 6.0)
+		_arene.serres.lancer(_heros)
+		_verifier(_zones().size() == 2, "(deux zones, forcées par le test)")
+		_personnage().invulnerable = true
+		await _jusqu_a(func() -> bool: return _griffon.etat == _griffon.Etat.PLANTE, 3.0)
+		_verifier(_zones().is_empty(), "il se plante : les serres %s disparaissent" % ["colorées" if coloree else "pâles"])
+		_personnage().invulnerable = false
+		_personnage().restaurer_tout()
+		var tombe := [false]
+		_arene.serres.tombees.connect(func(_j: Node3D, _a: bool, _b: bool, _c: bool) -> void: tombe[0] = true)
+		await _attendre(3.0)
+		_verifier(not tombe[0], "et ne tombent jamais")
+	# L'inverse : pendant qu'il griffe, ni piqué ni rafale ; il ne lâche pas non plus
+	# un piqué dont l'ombre est au sol, ni son onde.
+	await _neuf_serres("roc")
+	_attaquer("pique")
+	await _jusqu_a(func() -> bool: return is_instance_valid(_griffon._ombre), 6.0)
+	_verifier(not _griffon.peut_griffer(_heros), "ombre du piqué au sol : plus de serres")
+	await _neuf_serres("roc")
+	_attaquer("rafale")
+	await _attendre(2.6)
+	_verifier(_griffon.etat == _griffon.Etat.SERRES and not _arene.onde._dessin._abris.visible, "rafale annoncée, héros immobile : il y renonce et vient griffer")
+	await _jusqu_a(func() -> bool: return _griffon.etat != _griffon.Etat.SERRES, 4.0)
+	_griffon._attente = 0.0
+	await _attendre(0.1)
+	_verifier(_griffon.etat == _griffon.Etat.AILES and _griffon._temps < 0.2, "puis il recommence la rafale, avec ses 5 s entières")
+	await _neuf_serres("ruines")
+	_attaquer("rafale")
+	await _attendre(0.1)
+	_heros.global_position = _arene.onde.place_abritee(_heros.global_position) + Vector3.UP * 0.05
+	await _attendre(4.6)
+	_verifier(_griffon.etat == _griffon.Etat.AILES, "attendre derrière un mur n'attire pas les serres")
+	# Longtemps, partout : héros immobile, puis qui court au hasard ; un, puis deux.
+	var pire := 0
+	var au_sol := 0
+	var alea := RandomNumberGenerator.new()
+	alea.seed = 4
+	for essai: Array in [["roc", false], ["ruines", false], ["nid", false], ["roc", true], ["nid", true]]:
+		await _neuf(false)
+		_personnage().invulnerable = true
+		await _poser(essai[0], Vector3(0.0, 0.0, 4.5))
+		var temps := 0.0
+		while temps < 60.0:
+			if essai[1] and fmod(temps, 0.8) < PAS:
+				Pilote.tout_relacher()
+				_heros.cap = alea.randf_range(-PI, PI)
+				if alea.randf() < 0.7:
+					Input.action_press("avancer")
+			await physics_frame
+			temps += PAS
+			pire = maxi(pire, _menaces())
+			if _griffon.etat in [_griffon.Etat.PLANTE, _griffon.Etat.SONNE, _griffon.Etat.REBOND]:
+				au_sol = maxi(au_sol, _menaces())
+				compte = maxf(compte, _arene.serres.attente(_heros))
+		Pilote.tout_relacher()
+	_verifier(pire == 1, "5 minutes de combat : jamais plus d'une menace à la fois (%d)" % pire)
+	_verifier(au_sol == 0 and compte == 0.0, "et aucune quand il est par terre")
+	_personnage().invulnerable = false
 
 
 # --- Les dégâts, avec les vraies attaques -------------------------------------------
@@ -608,12 +858,14 @@ func _inactif() -> void:
 		_griffon.presse.connect(signaler)
 		_griffon.impact.connect(signaler)
 		_griffon.degage.connect(signaler)
+		_griffon.deloge.connect(signaler)
 		_griffon.souffle_commence.connect(signaler)
 		_griffon.souffle_fini.connect(signaler)
 		_arene.serres.parties.connect(signaler)
 		_arene.serres.tombees.connect(signaler)
 		var guetter := func(noeud: Node) -> void:
 			if noeud.has_signal("coloree"):
+				signaler.call()  # une zone sous ses pieds : il faut bouger
 				noeud.connect("coloree", signaler)
 		node_added.connect(guetter)
 		var temps := 0.0
@@ -804,15 +1056,24 @@ func _combats() -> void:
 				vu["pare"] += int(parees)
 				vu["touche"] += int(touche and not parees))
 			_arene.autel_touche.connect(func(_e: String) -> void: vu["autel"] = true)
+			var passages := {"roc": 0, "ruines": 0, "nid": 0}  # il y est au moment utile
+			_griffon.impact.connect(func(_p: Vector3, _i: Node3D, coince: bool) -> void: passages["roc"] += int(coince))
+			_griffon.deloge.connect(func() -> void: passages["nid"] += 1)
+			_griffon.souffle_fini.connect(func() -> void: passages["ruines"] += int(_arene.a_l_abri(_heros)))
+			var menaces := [0]
 			var duree := await _jusqu_a(func() -> bool:
 				pilote.jouer(PAS)
+				menaces[0] = maxi(menaces[0], _menaces())
 				return vu["autel"], 240.0)
 			Pilote.tout_relacher()
 			durees.append(duree)
 			print("     %s : %.0f s jusqu'à l'autel, %d ouvertures, attaques %d, vie %.0f %%, mana %d, parés %d, reçus %d, erreurs %s"
 				% [style, duree, vu["ouvertures"], _griffon.historique.size(), _part_de_vie() * 100.0,
 				_personnage().obtenir_mana(), vu["pare"], vu["touche"], vu["erreurs"]])
+			print("       passages utiles : ", passages)
 			_verifier(vu["autel"] and vu["erreurs"].size() <= 1, "%s, combat %d : gagné" % [style, graine + 1])
+			_verifier(passages.values().min() >= 2, "il a fallu passer par les trois îlots, plusieurs fois")
+			_verifier(menaces[0] == 1, "une seule attaque à la fois, tout le combat")
 		_verifier(durees.max() <= 180.0, "%s : toujours moins de 3 minutes, le temps d'un passage" % style)
 		toutes.append(_moyenne(durees))
 		print("     %s : %.0f s en moyenne" % [style, toutes.back()])

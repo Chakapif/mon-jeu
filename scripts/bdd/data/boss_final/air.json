@@ -25,7 +25,7 @@
 		"ecart_deg": 15.0
 	},
 	"griffon": {
-		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. « ouverture » : ses premières attaques, dans cet ordre ; ensuite au hasard, jamais plus de « suite_max » fois la même. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, et le bec planté.",
+		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. « ouverture » : son premier tour ; ensuite, chaque tour contient les trois actions (donc les trois îlots) dans un ordre mélangé, jamais deux fois de suite la même. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, le bec planté, délogé du Nid (« sonne ») et ailes refermées au Nid (« couve », 0 : rien ne le blesse).",
 		"nom": "Griffon",
 		"modele": "",
 		"animations": {},
@@ -37,9 +37,8 @@
 		"altitude_fleche_m": 26.0,
 		"entree_s": 2.0,
 		"entre_deux_s": 1.0,
-		"ouverture": ["pique", "rafale"],
-		"suite_max": 2,
-		"facteurs": { "vol": 0.5, "pose": 1.0, "plante": 2.0 },
+		"ouverture": ["pique", "rafale", "nid"],
+		"facteurs": { "vol": 0.5, "pose": 1.0, "plante": 2.0, "sonne": 1.5, "couve": 0.0 },
 		"couleur_fantome": "#ff5a4a"
 	},
 	"pique": {
@@ -52,13 +51,6 @@
 		"plante_s": 5.0,
 		"rebond_s": 1.0
 	},
-	"sursaut": {
-		"_": "Rouge. Bec planté, il se débat : une lame de vent tombe sur chaque joueur, une fois, au milieu de l'ouverture.",
-		"annonce_s": 2.5,
-		"verrou_s": 1.0,
-		"rayon_m": 4.0,
-		"part_vie": 0.15
-	},
 	"fissures": {
 		"_": "Un piqué hors du Roc fissure l'îlot. Au bout de « max », il tremble « tremble_s », tombe, et revient « absent_s » plus tard.",
 		"max": 2,
@@ -66,28 +58,32 @@
 		"absent_s": 20.0
 	},
 	"rafale": {
-		"_": "Seul abri : l'îlot des Ruines. Ailleurs, on est projeté dans le vide.",
+		"_": "Une onde de choc part du Griffon après « annonce_s » et avance à « vitesse_m_s ». Elle frappe en passant : on est projeté dans le vide. Seul abri : derrière un mur des Ruines, qui l'arrête. « altitude_m » : il descend pour souffler.",
 		"annonce_s": 5.0,
 		"presse_s": 2.5,
-		"duree_s": 1.0,
+		"vitesse_m_s": 14.0,
+		"altitude_m": 6.0,
 		"poussee_m_s": 18.0,
 		"elan_m_s": 7.0
 	},
 	"serres": {
-		"_": "Elles visent celui qui reste dans « immobile_m » pendant « apres_s », ou qui s'attarde autant au Nid. Un signe pâle « signe_s » avant, puis la couleur. Jaune : parer. Le bouclier dure 2 s et se recharge en 5 s : jamais deux jaunes à moins de « entre_jaunes_s », rouge (bouger) entre les deux. « ecart_pique_s » : au moins ce temps entre leur couleur et celle du piqué, une réaction à la fois.",
+		"_": "Elles visent celui qui reste dans « immobile_m » pendant « apres_s », ou qui s'attarde autant au Nid : le Griffon lâche ce qu'il préparait et vient. Elles défendent aussi le Nid. La zone est pâle, prend sa couleur « jaune_s » ou « rouge_s » avant la fin, et tombe « annonce_s » après être apparue. Jaune : parer. Le bouclier dure 2 s et se recharge en 5 s : jamais deux jaunes à moins de « entre_jaunes_s », rouge (bouger) entre les deux.",
 		"apres_s": 2.5,
 		"immobile_m": 1.5,
-		"signe_s": 1.5,
+		"annonce_s": 2.5,
 		"jaune_s": 1.5,
 		"rouge_s": 1.0,
 		"entre_jaunes_s": 7.0,
-		"ecart_pique_s": 0.3,
 		"rayon_m": 2.5,
 		"part_vie": 0.15
 	},
 	"nid": {
-		"_": "Part de la mana maximale rendue par seconde passée au Nid.",
-		"mana_part_s": 0.06
+		"_": "« mana_part_s » : part de la mana maximale rendue par seconde passée au Nid. Le Griffon y revient à chaque tour, ailes refermées. Au bout de « annonce_s » sans personne, il reprend « soin_part_s » de sa vie maximale par seconde (0 : jamais). Quelqu'un arrive : ses serres, « defense_s » plus tard. Paré, il reste par terre « sonne_s ».",
+		"mana_part_s": 0.06,
+		"annonce_s": 5.0,
+		"soin_part_s": 0.01,
+		"defense_s": 0.4,
+		"sonne_s": 4.0
 	},
 	"autel": { "portee_m": 4.0, "contact_m": 1.7, "clic_m": 1.5 },
 	"salut_s": 2.5,
@@ -102,6 +98,7 @@
 		"_": "Fichier, hauteur (1 : normale), volume en dB.",
 		"cri_pique": ["res://assets/sons/rpg/creature_roar_03.ogg", 1.7, 2.0],
 		"cri_rafale": ["res://assets/sons/rpg/creature_roar_02.ogg", 1.1, 2.0],
+		"cri_nid": ["res://assets/sons/rpg/creature_misc_05.ogg", 1.3, 0.0],
 		"cri_serres": ["res://assets/sons/rpg/creature_misc_02.ogg", 1.8, -4.0],
 		"impact": ["res://assets/sons/rpg/creature_roar_01.ogg", 0.8, 0.0],
 		"rafale": ["res://assets/sons/vent/vent_boucle.ogg", 1.5, 6.0],

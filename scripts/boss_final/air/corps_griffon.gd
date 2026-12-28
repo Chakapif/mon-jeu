@@ -10,6 +10,9 @@ extends Node3D
 ##   « ailes »    dressé, ailes grandes ouvertes : une croix immense (rafale)
 ##   « souffle »  il les rabat d'un coup
 ##   « plante »   bec dans la pierre, croupe en l'air, il se débat
+##   « serres »   cabré en l'air, pattes en avant (les griffes)
+##   « couve »    posé, ailes refermées devant lui comme un bouclier (au Nid)
+##   « sonne »    affalé, ailes à plat : on peut frapper
 ##   « salut »    posé, ailes repliées, tête basse
 ##
 ## Un vrai modèle plus tard : « modele » dans air.json, et « animations » (posture
@@ -31,6 +34,9 @@ const POSTURES := {
 	"ailes": {"corps": -62, "leve": 16, "avance": 0, "coude": 8, "cou": 55, "pattes": 10, "queue": 25, "bat": 5, "allure": 3},
 	"souffle": {"corps": -40, "leve": -20, "avance": 55, "coude": -20, "cou": 40, "pattes": 10, "queue": 30, "bat": 30, "allure": 22},
 	"plante": {"corps": 55, "leve": 30, "avance": -20, "coude": -30, "cou": 20, "pattes": 20, "queue": -50, "bat": 34, "allure": 17},
+	"serres": {"corps": -38, "leve": 40, "avance": 12, "coude": 12, "cou": 50, "pattes": -65, "queue": 15, "bat": 12, "allure": 9},
+	"couve": {"corps": 4, "leve": -6, "avance": 88, "coude": -4, "cou": 55, "pattes": 0, "queue": 35, "bat": 0, "allure": 0},
+	"sonne": {"corps": 6, "leve": -16, "avance": -8, "coude": 6, "cou": 40, "pattes": 85, "queue": -10, "bat": 3, "allure": 3},
 	"salut": {"corps": 14, "leve": -16, "avance": -80, "coude": -8, "cou": 48, "pattes": 0, "queue": 20, "bat": 0, "allure": 0},
 }
 
@@ -48,6 +54,7 @@ var _pattes: Array[Node3D] = []
 var _queue: Node3D
 var _lecteur: AnimationPlayer
 var _clips := {}
+var _lueurs: CPUParticles3D
 var _matieres := {}
 
 
@@ -86,6 +93,51 @@ func devenir_fantome(couleur: Color) -> void:
 	for maille: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		maille.material_override = lueur
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Un coup vient de s'arrêter sur ses ailes : elles brillent un instant.
+func briller() -> void:
+	var eclat := StandardMaterial3D.new()
+	eclat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eclat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	eclat.albedo_color = Color(1.0, 0.95, 0.7, 0.7)
+	for maille: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		maille.material_overlay = eclat
+	var fondu := create_tween()
+	fondu.tween_property(eclat, "albedo_color:a", 0.0, 0.25)
+	fondu.tween_callback(func() -> void:
+		for maille: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			if maille.material_overlay == eclat:
+				maille.material_overlay = null)
+
+
+## Il reprend de la vie : des lueurs vertes montent autour de lui.
+func montrer_le_soin(oui: bool) -> void:
+	if _lueurs == null:
+		if not oui:
+			return
+		var grain := SphereMesh.new()
+		grain.radius = 0.16
+		grain.height = 0.32
+		grain.radial_segments = 6
+		grain.rings = 3
+		var lueur := StandardMaterial3D.new()
+		lueur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		lueur.albedo_color = Color(0.25, 1.0, 0.4)
+		grain.material = lueur
+		_lueurs = CPUParticles3D.new()
+		_lueurs.mesh = grain
+		_lueurs.amount = 40
+		_lueurs.lifetime = 1.6
+		_lueurs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_lueurs.emission_sphere_radius = 3.0
+		_lueurs.direction = Vector3.UP
+		_lueurs.spread = 8.0
+		_lueurs.gravity = Vector3.ZERO
+		_lueurs.initial_velocity_min = 2.0
+		_lueurs.initial_velocity_max = 3.5
+		add_child(_lueurs)
+	_lueurs.emitting = oui
 
 
 ## Encombrement de la silhouette, dans le repère du corps : sert aux tests.

@@ -5,7 +5,10 @@ extends "res://scripts/dragon_cible.gd"
 ## Tout vient de dragon_cible.gd (cible volante, portée jugée au lancement). En
 ## plus : les dégâts dépendent de ce qu'il fait (« facteurs » d'air.json).
 
-## Par combien les dégâts reçus sont multipliés en ce moment.
+## Un coup arrive sur ses ailes refermées : il ne perd rien.
+signal arrete
+
+## Par combien les dégâts reçus sont multipliés en ce moment. 0 : rien ne passe.
 var facteur := 1.0
 
 
@@ -16,5 +19,7 @@ func _init(fiche: Dictionary = {}) -> void:
 
 
 func subir_degats(montant: int) -> void:
-	if montant > 0:
+	if montant > 0 and facteur <= 0.0:
+		arrete.emit()
+	elif montant > 0:
 		super(maxi(roundi(montant * facteur), 1))
