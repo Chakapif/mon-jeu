@@ -33,6 +33,7 @@
 	"chute_pv_part_par_m": 0.0,
 	"chute_sans_danger_m": 2.0,
 	"chute_sans_danger_comptee": 1.0,
+	"chute_ennemis": 0.0,
 	"kill_rayon_m": 0.0,
 	"mort_au_sol_s": 1.5,
 	"mort_repos_s": 0.4,
