@@ -1,50 +1,41 @@
 extends Node3D
 ## =============================================================================
-## arene.gd — Le sol en damier, en quatre morceaux
+## arene.gd — Le sanctuaire : un grand sol en damier, et l'orage autour
 ## =============================================================================
 ## Les cases s'allument, puis se déchargent « annonce_s » secondes plus tard :
-## qui est dessus est pris (signal electrocute), sauf s'il est en l'air. Pour le
-## circuit, les quatre morceaux s'écartent, puis se rejoignent à la fin.
-##
-## Vus de haut, dans l'ordre du circuit : 0 au nord-ouest, 1 au nord-est, 2 au
-## sud-est, 3 au sud-ouest (le nord est -Z). Une case est un Vector2i, comptée
-## depuis le coin nord-ouest ; HORS dit « pas de case ici ».
+## qui est dessus est pris (signal electrocute), sauf s'il est en l'air.
+## Une case est un Vector2i, comptée depuis le coin nord-ouest (le nord est -Z) ;
+## HORS dit « pas de case ici ».
 
 signal electrocute(joueur: Node3D)
 signal dechargee(cases: Array)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
-const Calques := preload("res://scripts/calques.gd")
 const Nuages := preload("res://scripts/boss_final/foudre/nuages.gd")
 const HORS := Vector2i(-1, -1)
-const COINS := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
 
 var joueurs: Array = []
-var morceaux: Array[AnimatableBody3D] = []
-var ecart := 0.0  # de combien chaque morceau s'est éloigné
 
 var _r: Dictionary = Formes.reglages()["arene"]
 var _cote := int(_r["cases_par_cote"])
 var _case := float(_r["case_m"])
 var _demi := _cote * _case / 2.0
-var _lueurs: Array[MultiMesh] = []
+var _lueurs: MultiMesh
 var _allumees: Array[Dictionary] = []  # {"cases": Array, "reste": secondes}
 var _eteignent := {}   # case -> secondes de lumière après la décharge
 var _au_repos := {}    # case -> secondes pendant lesquelles elle ne s'allume pas
 var _noir := true      # aucune case n'est peinte
-var _lampe: OmniLight3D
 var _nuages: Node3D
 
 
 func _ready() -> void:
-	for coin: Vector3 in COINS:
-		_creer_morceau(coin)
-	_lampe = OmniLight3D.new()
-	_lampe.light_color = Formes.couleur("case")
-	_lampe.omni_range = _demi * 4.0
-	_lampe.light_energy = 1.2
-	_lampe.position.y = 9.0
-	add_child(_lampe)
+	_creer_le_sol()
+	var lampe := OmniLight3D.new()
+	lampe.light_color = Formes.couleur("case")
+	lampe.omni_range = _demi * 2.2
+	lampe.light_energy = 1.2
+	lampe.position.y = 9.0
+	add_child(lampe)
 	_nuages = Nuages.new()
 	add_child(_nuages)
 
@@ -63,8 +54,8 @@ func allumer(cases: Array) -> void:
 ## Une case sur deux, comme sur un damier. [param parite] : 0 ou 1.
 func damier(parite: int) -> Array:
 	var cases := []
-	for x in _cote * 2:
-		for z in _cote * 2:
+	for x in _cote:
+		for z in _cote:
 			if (x + z) % 2 == parite:
 				cases.append(Vector2i(x, z))
 	return cases
@@ -100,50 +91,37 @@ func tout_eteindre() -> void:
 	_peindre()
 
 
-func morceau_sous(point: Vector3) -> int:
-	for i in morceaux.size():
-		var ici := morceaux[i].to_local(point)
-		if absf(ici.x) <= _demi and absf(ici.z) <= _demi:
-			return i
-	return -1
+## Vrai si [param point] est au-dessus du sanctuaire, à [param marge] mètres du bord.
+func dedans(point: Vector3, marge := 0.0) -> bool:
+	var ici := to_local(point)
+	return absf(ici.x) <= _demi - marge and absf(ici.z) <= _demi - marge
 
 
 func case_sous(point: Vector3) -> Vector2i:
-	var i := morceau_sous(point)
-	if i < 0:
+	if not dedans(point):
 		return HORS
-	var ici := morceaux[i].to_local(point)
-	var coin: Vector3 = COINS[i]
-	return Vector2i(
-		clampi(int((ici.x + _demi) / _case), 0, _cote - 1) + (_cote if coin.x > 0 else 0),
-		clampi(int((ici.z + _demi) / _case), 0, _cote - 1) + (_cote if coin.z > 0 else 0))
+	var ici := to_local(point)
+	return Vector2i(clampi(int((ici.x + _demi) / _case), 0, _cote - 1), clampi(int((ici.z + _demi) / _case), 0, _cote - 1))
 
 
 ## Le milieu d'une case, dans le monde.
 func milieu(case: Vector2i) -> Vector3:
-	var i := _morceau_de(case)
-	return morceaux[i].to_global(_dans_le_morceau(case))
+	return to_global(_place(case))
 
 
-## Ramène un point à l'intérieur de l'arène, à [param marge] mètres du bord.
+## Ramène un point à l'intérieur, à [param marge] mètres du bord.
 func ramener(point: Vector3, marge := 0.0) -> Vector3:
 	var ici := to_local(point)
-	var limite := _demi * 2.0 + ecart - marge
+	var limite := _demi - marge
 	return to_global(Vector3(clampf(ici.x, -limite, limite), ici.y, clampf(ici.z, -limite, limite)))
 
 
 func demi_cote() -> float:
-	return _demi * 2.0
+	return _demi
 
 
-func _morceau_de(case: Vector2i) -> int:
-	if case.y < _cote:
-		return 0 if case.x < _cote else 1
-	return 3 if case.x < _cote else 2
-
-
-func _dans_le_morceau(case: Vector2i) -> Vector3:
-	return Vector3((case.x % _cote + 0.5) * _case - _demi, 0.0, (case.y % _cote + 0.5) * _case - _demi)
+func _place(case: Vector2i) -> Vector3:
+	return Vector3((case.x + 0.5) * _case - _demi, 0.0, (case.y + 0.5) * _case - _demi)
 
 
 func _physics_process(delta: float) -> void:
@@ -187,70 +165,29 @@ func _peindre() -> void:
 		return
 	_noir = forces.is_empty()
 	var teinte := Formes.couleur("case")
-	for x in _cote * 2:
-		for z in _cote * 2:
-			var case := Vector2i(x, z)
-			_lueurs[_morceau_de(case)].set_instance_color(
-				(z % _cote) * _cote + x % _cote, Color(teinte, forces.get(case, 0.0)))
+	for x in _cote:
+		for z in _cote:
+			_lueurs.set_instance_color(z * _cote + x, Color(teinte, forces.get(Vector2i(x, z), 0.0)))
 
 
-# --- Les morceaux ----------------------------------------------------------------
+# --- Le sol ----------------------------------------------------------------------
 
-## Les quatre morceaux s'écartent, avec ceux qui sont dessus.
-func eclater() -> Tween:
-	tout_eteindre()
-	return _ecarter(float(_r["ecart_m"]), float(_r["eclatement_s"]))
-
-
-func reunir(duree: float) -> void:
-	_ecarter(0.0, duree)
-
-
-func _ecarter(voulu: float, duree: float) -> Tween:
-	var mouvement := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	mouvement.tween_method(_placer, ecart, voulu, maxf(duree, 0.02)).set_trans(Tween.TRANS_SINE)
-	return mouvement
-
-
-func _placer(nouvel_ecart: float) -> void:
-	ecart = nouvel_ecart
-	for i in morceaux.size():
-		morceaux[i].position = COINS[i] * (_demi + ecart)
-
-
-## Lumière de l'arène, de 0 (le tonnerre se tait) à 1.
-func eclairer(part: float) -> void:
-	_lampe.light_energy = lerpf(0.1, 1.2, part)
-
-
-func _creer_morceau(coin: Vector3) -> void:
+func _creer_le_sol() -> void:
 	var epaisseur := float(_r["epaisseur_m"])
-	var corps := AnimatableBody3D.new()
-	corps.name = "Morceau%d" % morceaux.size()
-	corps.sync_to_physics = false  # sinon il ne suit pas la plateforme qu'on déplace
-	corps.collision_layer = Calques.DECOR
-	corps.collision_mask = 0
-	corps.position = coin * _demi
-	var forme := CollisionShape3D.new()
-	var boite := BoxShape3D.new()
-	boite.size = Vector3(_demi * 2.0, epaisseur, _demi * 2.0)
-	forme.shape = boite
-	forme.position.y = -epaisseur / 2.0
-	corps.add_child(forme)
+	var corps := Formes.corps_en_boite(Vector3(_demi * 2.0, epaisseur, _demi * 2.0))
+	corps.name = "Sol"
+	corps.get_node("Forme").position.y = -epaisseur / 2.0
 	add_child(corps)
-	morceaux.append(corps)
 
 	var dalle := BoxMesh.new()
 	dalle.size = Vector3(_case * 0.97, epaisseur, _case * 0.97)
-	var pierre := StandardMaterial3D.new()
+	var pierre := Formes.metal(1.0)
+	pierre.albedo_color = Color.WHITE
 	pierre.vertex_color_use_as_albedo = true
-	pierre.metallic = 0.5
-	pierre.roughness = 0.45
 	dalle.material = pierre
 	var dalles := _poser_en_grille(corps, dalle, -epaisseur / 2.0)
-	var decalage := (_cote if coin.x > 0 else 0) + (_cote if coin.z > 0 else 0)
 	for i in dalles.instance_count:
-		var sombre := (i % _cote + i / _cote + decalage) % 2 == 0
+		var sombre := (i % _cote + i / _cote) % 2 == 0
 		dalles.set_instance_color(i, Color(0.13, 0.15, 0.22) if sombre else Color(0.2, 0.23, 0.32))
 
 	var lueur := BoxMesh.new()
@@ -258,7 +195,7 @@ func _creer_morceau(coin: Vector3) -> void:
 	var lumiere := Formes.lumineuse(Color(1, 1, 1, 0.99))
 	lumiere.vertex_color_use_as_albedo = true
 	lueur.material = lumiere
-	_lueurs.append(_poser_en_grille(corps, lueur, 0.03))
+	_lueurs = _poser_en_grille(corps, lueur, 0.03)
 
 
 func _poser_en_grille(corps: Node3D, forme: Mesh, hauteur: float) -> MultiMesh:
@@ -268,9 +205,8 @@ func _poser_en_grille(corps: Node3D, forme: Mesh, hauteur: float) -> MultiMesh:
 	grille.mesh = forme
 	grille.instance_count = _cote * _cote
 	for i in grille.instance_count:
-		var case := Vector2i(i % _cote, i / _cote)
 		grille.set_instance_transform(i, Transform3D(Basis.IDENTITY,
-			_dans_le_morceau(case) + Vector3.UP * hauteur))
+			_place(Vector2i(i % _cote, i / _cote)) + Vector3.UP * hauteur))
 		grille.set_instance_color(i, Color(0, 0, 0, 0))
 	var noeud := MultiMeshInstance3D.new()
 	noeud.multimesh = grille
