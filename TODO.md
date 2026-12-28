@@ -99,6 +99,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
 - [ ] Carte d'essai : boss final, ossature avec des mannequins (système `boss_final`, éteint) : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
 - [ ] Carte d'essai, à essayer : le Kraken, `/plateforme eau` (voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir)
+- [ ] Carte d'essai, à essayer : le Phénix, `/plateforme feu` (fermer la boucle autour de lui, reconnaître le vrai à son reflet, suivre la lueur de la vie bleue)
 - [ ] Carte d'essai : boss final, l'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
 
 ## Carte de jeu (Chakapif)

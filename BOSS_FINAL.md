@@ -327,7 +327,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
 | 4. Le Griffon | | `chantier-boss-air` |
 | 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
-| 6. Le Phénix | | à venir |
+| 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |
 | 7. Le Ver géant | | `chantier-boss-terre` |
 | 8. L'Élémentaire | l'aimant, les pylônes, les deux moitiés, le circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)) |
 | 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
@@ -347,6 +347,6 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 |---|---|
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
-| Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
 | Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
 | Ver, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
+| Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
