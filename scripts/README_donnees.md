@@ -573,6 +573,8 @@ Pour Jeanzantest, les trois systèmes sont permis (`"jeanzantest?"` dans
 - `elephants_guerre.json` : `{"postes": []}`, sinon celui de la carte d'essai est posé aussi ;
 - `meteorites.json` : `{"toutes_les_s": 0}`, sinon il en tombe une toutes les 90 s ;
 - `geants_vague.json` : `{"sauf_vagues": [7]}`, pour laisser une vague tranquille.
+- `pnjs.json` : `niveaux_donnes`, `experience_donnee` et `points_de_vie` de
+  `elephant_guerre` et `infernal`, si les squelettes n'y donnent pas de niveaux.
 
 Un autre script peut faire pareil : ajouter un ennemi à `composition` pendant
 `vague_preparee`, et dire comment il arrive avec `faire_arriver()` (`vagues.gd`).
