@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/iles_volantes.tscn" id="essai_iles"]
 [ext_resource type="PackedScene" path="res://scenes/essais/dragon_volant.tscn" id="essai_dragon_volant"]
 [ext_resource type="PackedScene" path="res://scenes/essais/tremplin.tscn" id="essai_tremplin"]
+[ext_resource type="PackedScene" path="res://scenes/essais/rochers.tscn" id="essai_rochers"]
 [ext_resource type="PackedScene" path="res://scenes/essais/panneau.tscn" id="essai_panneau"]
 [ext_resource type="PackedScene" path="res://scenes/essais/boss_dragon.tscn" id="essai_boss_dragon"]
 [ext_resource type="Script" path="res://scripts/evenement_manche.gd" id="evenement_manche"]
@@ -30,6 +31,8 @@ soleil = NodePath("../../Sun")
 [node name="DragonVolant" parent="Essais" instance=ExtResource("essai_dragon_volant")]
 
 [node name="Tremplin" parent="Essais" instance=ExtResource("essai_tremplin")]
+
+[node name="Rochers" parent="Essais" instance=ExtResource("essai_rochers")]
 
 [node name="PanneauEssais" parent="Essais" instance=ExtResource("essai_panneau")]
 
