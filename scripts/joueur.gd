@@ -130,6 +130,11 @@ func reprendre_l_arme() -> void:
 		equiper("arme", arme)
 
 
+## L'arme du sac que reprendre_l_arme() remettra en main, "" sans outil tenu.
+func arme_en_attente() -> String:
+	return personnage.arme_rangee if _est_un_outil(personnage.equipement.obtenir("arme")) else ""
+
+
 static func _est_un_outil(cle: String) -> bool:
 	return Catalogue.obtenir_objet(cle).get("type", "") == "outil"
 

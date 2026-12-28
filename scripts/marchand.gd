@@ -133,8 +133,9 @@ func vendre(cle: String, inventaire: Inventaire) -> String:
 
 ## Ce que « Tout vendre » prendrait dans le sac, une ligne par case : {"cle",
 ## "quantite", "prix"}. Restent les objets protégés et les types d'objets de
-## "tout_vendre_garde" (marchand.json) : potions, outils, objets de quête.
-static func a_vendre(inventaire: Inventaire) -> Array:
+## "tout_vendre_garde" (marchand.json) : potions, outils, objets de quête. Reste aussi
+## un exemplaire de [param arme], celle que le joueur reprendra (joueur.gd).
+static func a_vendre(inventaire: Inventaire, arme := "") -> Array:
 	var gardes: Array = Catalogue.reglages_marchand().get("tout_vendre_garde", [])
 	var ventes: Array = []
 	for pile in inventaire.cases():
@@ -142,14 +143,19 @@ static func a_vendre(inventaire: Inventaire) -> Array:
 		var objet := Catalogue.obtenir_objet(cle)
 		if objet.is_empty() or objet["type"] in gardes or inventaire.est_protege(cle):
 			continue
-		ventes.append(pile.merged({"prix": prix_rachat(cle) * int(pile["quantite"])}))
+		var quantite := int(pile["quantite"])
+		if cle == arme:
+			arme = ""
+			quantite -= 1
+		if quantite > 0:
+			ventes.append({"cle": cle, "quantite": quantite, "prix": prix_rachat(cle) * quantite})
 	return ventes
 
 
 ## Vend d'un coup tout ce que donne a_vendre(), et le renvoie ([] : rien à vendre).
 ## Tout reste à racheter, même au-delà de "rachats_max" lignes.
-func vendre_tout(inventaire: Inventaire) -> Array:
-	var ventes := a_vendre(inventaire)
+func vendre_tout(inventaire: Inventaire, arme := "") -> Array:
+	var ventes := a_vendre(inventaire, arme)
 	if ventes.is_empty() or not inventaire.retirer_piles(ventes):
 		return []
 	if Catalogue.systeme_actif("rachat_marchand"):

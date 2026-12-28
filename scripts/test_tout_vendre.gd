@@ -35,6 +35,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
 	_tester_tri()
+	_tester_arme_rangee()
 	_tester_grande_vente()
 	_tester_protection()
 	_tester_sauvegarde()
@@ -78,6 +79,24 @@ func _tester_tri() -> void:
 	_verifier(joueur.marchand.vendre_tout(sac).is_empty() and sac.pieces == 100 + attendu, "une deuxième fois : rien à vendre, rien ne change")
 	sac.vider()
 	_verifier(joueur.marchand.vendre_tout(sac).is_empty(), "sac vide : rien")
+	joueur.free()
+
+
+# La longue-vue en main, l'arme d'avant attend dans le sac.
+func _tester_arme_rangee() -> void:
+	print("-- La longue-vue en main --")
+	var joueur := Joueur.new()
+	var sac: Inventaire = joueur.inventaire
+	sac.charger_dictionnaire({"epee:rare:20": 2, "dague": 1, "longue_vue": 1})
+	joueur.equiper("arme", "epee:rare:20")
+	_verifier(joueur.arme_en_attente() == "", "l'épée en main : aucune arme en attente")
+	joueur.equiper("arme", "longue_vue")
+	joueur.marchand.vendre_tout(sac, joueur.arme_en_attente())
+	_verifier(sac.vers_dictionnaire() == {"epee:rare:20": 1}, "deux épées : celle d'avant reste, l'autre part : %s" % sac.vers_dictionnaire())
+	joueur.reprendre_l_arme()
+	_verifier(joueur.personnage.equipement.obtenir("arme") == "epee:rare:20" and sac.vers_dictionnaire() == {"longue_vue": 1},
+		"l'épée revient en main")
+	_verifier(joueur.marchand.vendre_tout(sac, joueur.arme_en_attente()).is_empty(), "la longue-vue ne part pas")
 	joueur.free()
 
 

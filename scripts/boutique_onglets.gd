@@ -64,7 +64,7 @@ func _rafraichir() -> void:
 	bouton_plus.visible = montrees < rachats.size()
 	bouton_plus.text = "Voir les %d lignes plus anciennes" % (rachats.size() - montrees)
 	grille_sac.afficher(_objets_du_sac(sac.vers_dictionnaire()), cases)
-	var ventes := Marchand.a_vendre(sac)
+	var ventes := Marchand.a_vendre(sac, joueur.arme_en_attente())
 	bouton_tout_vendre.text = "Tout vendre" if ventes.is_empty() else "Tout vendre : %s" % _bilan(ventes)
 
 
@@ -131,7 +131,7 @@ func _bilan(ventes: Array) -> String:
 func _vendre_tout() -> void:
 	var sac: Inventaire = _joueur().inventaire
 	var journal: Node = get_node("/root/Debug")
-	var ventes: Array = _joueur().marchand.vendre_tout(sac)
+	var ventes: Array = _joueur().marchand.vendre_tout(sac, _joueur().arme_en_attente())
 	if ventes.is_empty():
 		message.text = "Votre sac est vide." if sac.places_prises() == 0 \
 			else "Rien à vendre : potions, outils et objets protégés restent dans le sac."
@@ -278,7 +278,7 @@ func _onglet_vendre() -> Control:
 	var a_vendre := _rubrique(page, "Votre sac : clic droit sur une case pour vendre", grille_sac)
 	a_vendre.size_flags_horizontal = Control.SIZE_FILL
 	bouton_tout_vendre = _bouton_borde()
-	bouton_tout_vendre.tooltip_text = "Restent dans le sac : potions, outils et objets protégés."
+	bouton_tout_vendre.tooltip_text = "Restent dans le sac : potions, outils, objets protégés, et votre arme pendant que vous tenez un outil."
 	bouton_tout_vendre.pressed.connect(_vendre_tout)
 	bouton_tout_vendre.visible = Catalogue.systeme_actif(SYSTEME_TOUT_VENDRE)
 	a_vendre.add_child(bouton_tout_vendre)
