@@ -132,6 +132,8 @@ func _ready() -> void:
 		add_child(automatique)
 	if RegleDegats.active():
 		RegleDegats.declarer_la_commande()
+	if RegleDegats.zone_touche_1() > 0.0:
+		get_node("/root/Debug").noter("combat", "attaque 1 en zone (test) : allumée, %.1f m" % RegleDegats.zone_touche_1())
 
 
 func _preparer_animation() -> void:
@@ -324,7 +326,7 @@ func _partir(capacite: Dictionary, case := "") -> void:
 		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
-	_en_cours = capacite
+	_en_cours = RegleDegats.touche_1(capacite) if _barre().find(id) == 0 else capacite
 	_signaler_recharge(id)
 	capacite_lancee.emit(capacite)
 
@@ -505,7 +507,8 @@ func _frapper(cible: Node3D) -> void:
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	cible.subir_degats(degats)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position, degats)
-	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]])
+	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]]
+		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats))
 
 
 func _tirer() -> void:
@@ -540,6 +543,7 @@ func _tirer() -> void:
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
 	if projectile.rayon_explosion > 0.0:
 		projectile.degats_explosion = _degats("degats_explosion")
+	projectile.rayon_autour = _en_cours.get(RegleDegats.TOUCHE_1, 0.0)
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
 	projectile.add_to_group("projectiles_joueur")
@@ -578,6 +582,7 @@ func _foudroyer() -> void:
 		touche.subir_degats(degats)
 		Controles.appliquer(touche, _en_cours,
 			touche.global_position - _joueur.global_position, degats)
+		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
 

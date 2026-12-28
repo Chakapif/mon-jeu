@@ -64,6 +64,7 @@ func _ouvrir(carte: String) -> void:
 	while current_scene == null or current_scene.scene_file_path != chemin:
 		await process_frame
 	_scene = current_scene
+	Catalogue.forcer_systeme("attaque_1_zone", false)  # on compte les coups d'un seul ennemi
 	await _images(5)
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis"]:
 		var noeud := _scene.get_node_or_null(nom)
@@ -536,6 +537,21 @@ func _sorts() -> void:
 	await _secondes(0.4)
 	_verifier(not ControlesEnnemi.de(e).etourdi(), "libre après 1,5 s")
 	await _equiper("epee")
+
+	Catalogue.forcer_systeme("attaque_1_zone", true)
+	await _vider()
+	e = _poser(Vector3(0.0, 0.0, 2.0))
+	var voisin := _poser(Vector3(3.0, 0.0, 2.0))
+	await _images(5)
+	_choisir(e)
+	depart = e.global_position
+	var a_cote := voisin.global_position
+	await _touche(KEY_1)
+	await _secondes(0.9)
+	_verifier(absf(e.global_position.z - depart.z - 5.0) < 0.3 and _a_plat(a_cote, voisin.global_position) < 0.1
+		and voisin.personnage.obtenir_pv() == e.personnage.obtenir_pv() and e.personnage.obtenir_pv() < 1000000,
+		"touche 1 en zone (test) : le voisin est blessé autant, seule la cible recule")
+	Catalogue.forcer_systeme("attaque_1_zone", false)
 
 
 func _coup_simple() -> void:

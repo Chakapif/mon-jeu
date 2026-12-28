@@ -29,5 +29,11 @@
 	"donjon_ouvert": true,
 	"regle_degats": true,
 	"vie_en_secondes": true,
-	"tour_ouverte": true
+	"ciel_spatial": true,
+	"lumiere_spatiale": true,
+	"matieres_sobres": true,
+	"dome_magique": true,
+	"tour_ouverte": true,
+	"une_seule_fenetre": true,
+	"attaque_1_zone": true
 }
