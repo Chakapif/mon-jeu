@@ -72,6 +72,7 @@ signal mana_insuffisant(capacite: Dictionary)
 signal coup_porte(cible: Node3D, degats: int)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -519,7 +520,7 @@ func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-	cible.subir_degats(degats)
+	CoupDonne.porter(cible, degats)
 	var touches: Array = [[cible, degats, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
@@ -595,7 +596,7 @@ func _foudroyer() -> void:
 		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-		touche.subir_degats(degats)
+		CoupDonne.porter(touche, degats)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
