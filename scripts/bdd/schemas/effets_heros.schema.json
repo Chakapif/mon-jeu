@@ -1,0 +1,95 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "effets_heros",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "maximum",
+  "matieres",
+  "tirs",
+  "trainees",
+  "dash_filets",
+  "course",
+  "effets"
+ ],
+ "properties": {
+  "maximum": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "matieres": {
+   "type": "object"
+  },
+  "tirs": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "par_geste",
+    "autre",
+    "forts"
+   ],
+   "properties": {
+    "par_geste": {
+     "type": "object"
+    },
+    "autre": {
+     "type": "string"
+    },
+    "forts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "trainees": {
+   "type": "object"
+  },
+  "dash_filets": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 2,
+    "maxItems": 2
+   }
+  },
+  "effets": {
+   "type": "object"
+  },
+  "course": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "vie_s",
+    "taille_m",
+    "couleur",
+    "opacite",
+    "image"
+   ],
+   "properties": {
+    "vie_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "taille_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "couleur": {
+     "type": "string"
+    },
+    "opacite": {
+     "type": "number",
+     "minimum": 0
+    },
+    "image": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}
