@@ -55,7 +55,8 @@ func _tester_les_places() -> void:
 	var postes: Array = _scene.get_node("BulleEnnemis").obtenir_postes().map(
 		func(p: Dictionary) -> Vector2: return _a_plat(p["position"]))
 	var ronde := Array(_scene.get_node("Essais/BossDragon/BossDragon").circuit)
-	var genes := {"tunnel": [], "Cethiel": [], "postes": [], "nom": [], "petits": [], "calque": []}
+	var dome: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/ambiance.json"))["dome"]
+	var genes := {"tunnel": [], "Cethiel": [], "tours": [], "postes": [], "nom": [], "petits": [], "calque": []}
 	var abris := 0
 	var plus_haut := 0.0
 	for rocher: StaticBody3D in rochers:
@@ -65,6 +66,9 @@ func _tester_les_places() -> void:
 			genes["tunnel"].append(rocher.name)
 		if ronde.any(func(p: Vector3) -> bool: return _a_plat(p).distance_to(ici) < rayon + LOIN_DE_CETHIEL):
 			genes["Cethiel"].append(rocher.name)
+		if dome["tours"].values().any(func(t: Array) -> bool:
+				return Vector2(t[0], t[1]).distance_to(ici) < dome["rayon_tour_m"] + rayon + 3.0):
+			genes["tours"].append(rocher.name)
 		if postes.any(func(p: Vector2) -> bool: return p.distance_to(ici) < rayon + 2.0):
 			genes["postes"].append(rocher.name)
 		if not Arbres.est_un_arbre(rocher, Arbres.ROCHER):
@@ -79,6 +83,7 @@ func _tester_les_places() -> void:
 	_verifier(rochers.size() >= 12, "%d gros rochers posés" % rochers.size())
 	_verifier(genes["tunnel"].is_empty(), "aucun sur le passage du futur train %s" % [genes["tunnel"]])
 	_verifier(genes["Cethiel"].is_empty() and ronde.size() > 10, "aucun près de la ronde de Cethiel %s" % [genes["Cethiel"]])
+	_verifier(genes["tours"].is_empty(), "aucun contre une tour du dôme %s" % [genes["tours"]])
 	_verifier(genes["postes"].is_empty() and postes.size() > 30, "aucun sur le poste d'un ennemi %s" % [genes["postes"]])
 	_verifier(genes["nom"].is_empty() and genes["calque"].is_empty(), "tous se minent et arrêtent la caméra")
 	_verifier(genes["petits"].is_empty(), "tous cachent le héros debout (%.1f m) %s" % [HEROS_DEBOUT, genes["petits"]])
