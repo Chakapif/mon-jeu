@@ -10,7 +10,7 @@
 		{"nom": "Ventes gardées pour le rachat (une grande vente compte pour une)", "fichier": "scripts/bdd/data/marchand.json", "cle": "rachats_max"}
 	],
 	"etat": "jouable",
-	"issue": 184,
+	"issue": 12,
 	"passer_au_jeu": "Mettre \"tout_vendre\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi \"boutique_a_onglets\" (la fenêtre) et \"rachat_marchand\" (sinon une vente par erreur est perdue).",
 	"noeud": "",
 	"systeme": "tout_vendre"
