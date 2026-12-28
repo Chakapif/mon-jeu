@@ -96,7 +96,7 @@ func _ebranler(vers: Vector3) -> void:
 	if _coups == 1:  # si un seul coup suffit, _abattre() le fend
 		_fendre(vers)
 	var travers := vers.cross(Vector3.UP)
-	var ouverture := float(reglages["fente"]) * _coups / (int(reglages["coups"]) - 1) / 2.0
+	var ouverture := float(reglages["fente"]) * _coups / (_coups_prevus - 1) / 2.0
 	for i in 2:
 		var choc := _moities[i].create_tween()
 		var place := _arbre.global_position + travers * _cote(i) * _largeur

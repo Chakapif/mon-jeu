@@ -6,10 +6,13 @@ extends CanvasLayer
 ## case du sac en vend un. Ce qui est épuisé garde sa place (ligne grisée, case
 ## vide) : un double clic ne tombe jamais sur l'article voisin.
 ## Échap, l'éloignement ou l'ouverture d'un autre panneau ferment la fenêtre.
+## Sur la carte d'essai, boutique_onglets.gd en hérite : même commerce, autre
+## présentation.
 
 const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const Outils := preload("res://scripts/outils.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
@@ -22,10 +25,11 @@ var place: Label
 var message: Label
 var liste_stock: VBoxContainer
 var grille_sac: GridContainer  # grille_sac.gd
-var liste_rachat: VBoxContainer
+var liste_rachat: Container
 var bouton_fermer: Button
 
 var _donnees: FournisseurJoueur
+var _relecture_prevue := false
 var _pnj: Node3D
 var _ordre_sac: Array = []  # clés montrées côté joueur, dans l'ordre
 var _cases := {}  # clé -> nombre de cases qu'elle a occupées depuis l'ouverture
@@ -38,7 +42,7 @@ func _ready() -> void:
 	_donnees = FournisseurJoueur.new(_joueur())
 	_construire()
 	panneau.visible = false
-	_joueur().inventaire.change.connect(_rafraichir)
+	_joueur().inventaire.change.connect(_sur_changement)
 
 
 func est_ouvert() -> bool:
@@ -54,6 +58,12 @@ func ouvrir(pnj: Node3D) -> void:
 	message.text = ""
 	_ordre_sac.clear()
 	_cases.clear()
+	_mettre_en_page()
+	panneau.visible = true
+	_rafraichir()
+
+
+func _mettre_en_page() -> void:
 	# La colonne « Rachat » demande une fenêtre plus large.
 	var rachat := Catalogue.systeme_actif("rachat_marchand")
 	liste_rachat.get_parent().get_parent().visible = rachat
@@ -61,8 +71,6 @@ func ouvrir(pnj: Node3D) -> void:
 	panneau.offset_right = -panneau.offset_left
 	# Un nom d'objet long élargit une colonne : la fenêtre reste au milieu.
 	panneau.grow_horizontal = Control.GROW_DIRECTION_BOTH if rachat else Control.GROW_DIRECTION_END
-	panneau.visible = true
-	_rafraichir()
 
 
 func fermer() -> void:
@@ -115,8 +123,23 @@ func _conclure(refus: String, reussite: String) -> bool:
 	message.text = refus if refus != "" else reussite
 	if refus == "":
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+	_relecture_prevue = false
 	_rafraichir()
 	return refus == ""
+
+
+# Une vente retire l'objet, puis ajoute l'argent : une seule relecture, et aucune si
+# _conclure() l'a déjà faite.
+func _sur_changement() -> void:
+	if est_ouvert() and not _relecture_prevue:
+		_relecture_prevue = true
+		_relire.call_deferred()
+
+
+func _relire() -> void:
+	if _relecture_prevue:
+		_relecture_prevue = false
+		_rafraichir()
 
 
 func _rafraichir() -> void:
@@ -127,7 +150,7 @@ func _rafraichir() -> void:
 	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
 	place.text = "Sac : %d / %d" % [donnees.inventaire.places_prises(), cases]
 	_vider(liste_stock)
-	for cle in donnees.marchand.stock:
+	for cle in donnees.marchand.articles_de(_pnj.id_pnj):
 		_ligne(liste_stock, cle, donnees.marchand.stock[cle], Marchand.prix_achat(cle), _acheter)
 	_vider(liste_rachat)
 	var rang := 0
@@ -162,7 +185,8 @@ func _objets_du_sac(sac: Dictionary) -> Array:
 			objets.append({
 				"nom": _nom(cle), "quantite": mini(restant, pile), "cle": cle,
 				"icone": objet.get("icone", ""), "couleur": rarete.get("couleur", "#ffffff"),
-				"detail": "Un outil ne se vend pas." if objet.get("type", "") == "outil" \
+				"detail": "Un outil ne se vend pas, sauf s'il t'en reste un aussi bon." \
+					if Outils.est_un_outil(cle) and not Outils.est_en_trop(cle, _joueur().inventaire) \
 					else "Clic droit : vendre pour %s" % Butin.texte_monnaie(Marchand.prix_rachat(cle)),
 			})
 			restant -= pile
@@ -190,6 +214,8 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
 	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana
 		apports = "\n".join(_donnees.effets_de(cle))
+	if Outils.effet(cle) != "":
+		apports = Outils.effet(cle)
 	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports, objet.get("description", "")]
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)
@@ -204,7 +230,7 @@ func _nom(cle: String) -> String:
 	return "%s (%s)" % [Butin.nom(cle), Catalogue.obtenir_rarete(rarete).get("nom", rarete)]
 
 
-func _vider(liste: VBoxContainer) -> void:
+func _vider(liste: Container) -> void:
 	for enfant in liste.get_children():
 		liste.remove_child(enfant)
 		enfant.queue_free()

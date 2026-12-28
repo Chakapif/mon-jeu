@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Frapper un squelette.",
+	"trace": "\\[combat\\] sort (coup_|auto_attaque)",
 	"reglages": [
 		{
 			"nom": "Arrêt sur image (ms)",

@@ -1,21 +1,23 @@
 [
 	{
 		"id": "quete_squelettes",
-		"description": "Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix.",
+		"description": "Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en trois.",
+		"objectif": {"type": "tuer", "cible": "squelette", "quantite": 3, "libelle": "Squelettes tués"},
 		"recompense": {
 			"niveaux": 1,
 			"choix": {
 				"phrase": "Choisis une pièce de mon trésor : elle est à toi.",
 				"rarete": "legendaire",
-				"liste": "equipements"
+				"liste": "equipements",
+				"argent": 1.0
 			}
 		},
 		"textes": {
-			"proposition": "Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ?",
-			"en_cours": "Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu dix, je te rejoindrai.",
+			"proposition": "Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre trois ?",
+			"en_cours": "Cherche les squelettes à l'ouest, dos au château. Quand tu en auras abattu trois, je te rejoindrai.",
 			"a_rendre": "Tu as réussi ! J'ai de quoi te remercier.",
 			"terminee": "Merci encore pour ton aide.",
-			"proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre dix autres ?"
+			"proposition_suivante": "Bravo ! Gaspard, le marchand dans la cour du château, près de la porte, a du neuf pour toi. Peux-tu en abattre trois autres ?"
 		}
 	}
 ]

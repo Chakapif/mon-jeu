@@ -1,0 +1,19 @@
+{
+	"id": "trois_marchands",
+	"nom": "Trois marchands : armes, armures, potions",
+	"description": "Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les armures, les bijoux et le reste de l'équipement, Gaspard les potions, les outils et le reste. Chacun a son étal et son icône sur les cartes. Tous achètent tout, et ce qu'on a vendu à l'un se rachète chez les autres. Raretés, niveaux et prix : comme avant.",
+	"ou": "Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers le donjon.",
+	"lieu": [80, 0.5, -10],
+	"comment": "Clic droit sur chacun d'eux. Vendre un objet à l'un, puis le reprendre chez un autre.",
+	"trace": "\\[clic_droit\\] pnj_marchand(e_armes|_armures) en .* : utilisé",
+	"reglages": [
+		{"nom": "Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend)", "fichier": "scripts/bdd/data/marchand.json", "cle": "rayons"},
+		{"nom": "Nom de Gaspard sur la carte d'essai", "fichier": "scripts/bdd/data/pnjs.json", "cle": "pnj_marchand.nom"},
+		{"nom": "Icône de Gaspard sur les cartes", "fichier": "scripts/bdd/data/pnjs.json", "cle": "pnj_marchand.icone_carte"}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Poser scenes/marche.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre \"trois_marchands\": true dans scripts/bdd/data/systemes.json ; reporter \"rayons\" dans scripts/bdd/data/marchand.json, et le nom et l'icône de Gaspard dans scripts/bdd/data/pnjs.json.",
+	"noeud": "Marche",
+	"systeme": "trois_marchands"
+}

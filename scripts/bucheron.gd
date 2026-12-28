@@ -11,10 +11,12 @@ extends Node
 ##
 ## mineur.gd en hérite pour les rochers : il ne change que les variables de
 ## « Le métier » et les fonctions de « Ce qui change d'un métier à l'autre ».
+## Le meilleur outil du sac sert tout seul, et va plus vite (outils.gd).
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const Outils := preload("res://scripts/outils.gd")
 const HACHE := "hache_bucheron"
 const BUCHE := "buche"
 ## Hauteur du fer sur le manche du modèle, en mètres.
@@ -66,8 +68,12 @@ var _caches: Array = []
 var _hache: Node3D  # la hache montrée dans la main
 var _depart := Vector3.ZERO
 var _pv := 0
-var _temps := 0.0
+var _temps := 0.0  # dans le coup en cours, au rythme de l'outil
 var _coups := 0
+var _outil := ""  # la clé de celui qui sert
+var _coups_prevus := 0
+var _rythme := 1.0  # vitesse des gestes
+var _duree := 0.0  # depuis le début, en secondes
 var _profil := 0.0  # de combien il se tourne pour frapper de côté
 var _cap := 0.0  # son cap de profil
 var _frappe_faite := false
@@ -141,7 +147,8 @@ func couper(arbre: StaticBody3D) -> bool:
 		return false
 	var ecart := arbre.global_position - _joueur.global_position
 	var raison := ""
-	if not _donnees.inventaire.possede(outil):
+	var meilleur := Outils.meilleur(_donnees.inventaire, outil)
+	if meilleur == "":
 		raison = "outil"
 	elif Vector2(ecart.x, ecart.z).length() - _rayon(arbre) > float(reglages["portee"]):
 		raison = "loin"
@@ -159,6 +166,9 @@ func couper(arbre: StaticBody3D) -> bool:
 	_depart = _joueur.global_position
 	_pv = _donnees.personnage.obtenir_pv()
 	_coups = 0
+	_duree = 0.0
+	_outil = meilleur
+	_regler_le_rythme(Outils.vitesse(_outil))
 	var chevalier := _joueur.get_node("Knight") as Node3D
 	# De profil, le tronc sur sa droite : la lame arrive de côté et s'y arrête.
 	_profil = deg_to_rad(float(reglages["profil_degres"]))
@@ -200,6 +210,8 @@ func _physics_process(delta: float) -> void:
 	if _interrompu():
 		interrompre()
 		return
+	_duree += delta
+	delta *= _rythme
 	_se_placer(delta)
 	_temps += delta
 	if not _frappe_faite and _temps >= float(reglages["delai_impact"]):
@@ -235,6 +247,18 @@ func _se_placer(delta: float) -> void:
 	_depart += _joueur.global_position - avant  # ce pas-là n'interrompt pas la coupe
 
 
+# Un meilleur outil demande moins de coups. Le geste change à peine de vitesse, juste
+# assez pour que le temps jusqu'au dernier coup soit divisé par [param vitesse].
+func _regler_le_rythme(vitesse: float) -> void:
+	var coups := int(reglages["coups"])
+	_coups_prevus = maxi(ceili(coups / vitesse - 0.001), 1)
+	_rythme = vitesse * _temps_pour(_coups_prevus) / _temps_pour(coups)
+
+
+func _temps_pour(coups: int) -> float:
+	return (coups - 1) * float(reglages["duree_coup"]) + float(reglages["delai_impact"])
+
+
 func _commencer_coup() -> void:
 	_temps = 0.0
 	_frappe_faite = false
@@ -243,7 +267,8 @@ func _commencer_coup() -> void:
 		return
 	if _coups > 0:
 		_lecteur.stop()
-	_lecteur.play(geste, 0.15 if _coups == 0 else 0.0, float(reglages.get("vitesse_geste", 1.0)))
+	_lecteur.play(geste, 0.15 if _coups == 0 else 0.0,
+		float(reglages.get("vitesse_geste", 1.0)) * _rythme)
 	if reglages.has("debut_du_geste"):
 		_lecteur.seek(float(reglages["debut_du_geste"]))
 
@@ -257,7 +282,7 @@ func _frapper() -> void:
 	vers = vers.normalized()
 	_copeaux(_entaille(vers))
 	_son(bruits["coup"], _arbre.global_position)
-	if _coups >= int(reglages["coups"]):
+	if _coups >= _coups_prevus:
 		_abattre(vers)
 	else:
 		_ebranler(vers)
@@ -323,6 +348,9 @@ func _abattre(vers: Vector3) -> void:
 	var buches := _buches
 	var rayon := Arbres.rayon_tronc(arbre)
 	var taille := _taille
+	get_node("/root/Debug").noter("metier", "%s %s : %s (%s), %d coups en %.1f s" % [verbe,
+		get_node("/root/Debug").id_et_lieu(arbre), _outil,
+		Catalogue.obtenir_rarete(Catalogue.obtenir_objet(_outil)["rarete"])["nom"], _coups, _duree])
 	Arbres.activer_collision(arbre, false)
 	_coupes[arbre] = {"reste": float(reglages["repousse"]), "pivot": pivot,
 		"caches": _caches, "souche": _souche(arbre)}

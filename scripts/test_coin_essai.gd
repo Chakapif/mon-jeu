@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_coin_essai.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 
 const CHEMIN := "user://test_coin.json"
 const CARNET := "user://test_coin.cfg"
@@ -93,11 +94,12 @@ func _lancer() -> void:
 	var mannequin: Node3D = mannequins[0]
 	var place := mannequin.global_position
 	for i in 3:
-		mannequin.subir_degats(5000)
+		CoupDonne.porter(mannequin, 5000)
 	await _images(10)
 	_verifier(mannequin.est_vivant() and mannequin.personnage.obtenir_pv() == mannequin.pv_max,
 		"il ne meurt pas")
-	_verifier(get_nodes_in_group("chiffres_de_degats").size() == 3, "chaque coup s'affiche")
+	var chiffres: Array = essai.get_node("ChiffresDegats")._actifs
+	_verifier(chiffres.size() == 1 and chiffres[0].texte == "15000", "la force des trois coups s'affiche, additionnée")
 	corps.global_position = place + Vector3(0, 0.2, 2.0)
 	var pv: int = joueur.personnage.obtenir_pv()
 	await _images(120)

@@ -8,6 +8,7 @@ const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
 const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
+const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
 const Curseur := preload("res://scripts/curseur.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
@@ -19,6 +20,9 @@ const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
+const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
+const HorsCarte := preload("res://scripts/hors_carte.gd")
+const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -29,6 +33,8 @@ func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	if Catalogue.systeme_actif("boutique_a_onglets"):
+		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 
 
 func _ready() -> void:
@@ -68,9 +74,13 @@ func _ready() -> void:
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
 			butin.message("Reçu : %s (%s)" % [Butin.nom(cle), rarete["nom"]], Color(rarete["couleur"])))
+		$Dialogue.argent_recu.connect(func(montant: int) -> void:
+			butin.message("Reçu : %s" % Butin.texte_monnaie(montant)))
 	for metier: Node in [Bucheron.new(), Mineur.new()]:
 		add_child(metier)
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("chiffres_degats"):
+		add_child(ChiffresDegats.new())
 	if Catalogue.systeme_actif("construction"):
 		var construction: Node = load("res://scripts/construction.gd").new()
 		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
@@ -88,6 +98,13 @@ func _ready() -> void:
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
 		add_child(vagues)
+	var hors_carte := HorsCarte.new()
+	hors_carte.name = "HorsCarte"
+	add_child(hors_carte)
+	if Catalogue.systeme_actif("degats_de_chute"):
+		var degats_de_chute := DegatsDeChute.new()
+		degats_de_chute.name = "DegatsDeChute"
+		add_child(degats_de_chute)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()
