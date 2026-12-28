@@ -165,8 +165,8 @@ func _perdus() -> int:
 
 # Dégâts de la capacité, arme et niveau compris.
 func _attendu(id := "tir_rapide") -> int:
-	return mini(_donnees.personnage.degats_au_niveau(int(Catalogue.obtenir_capacite(id)["degats"]))
-		+ _combat.bonus_degats, _ennemi.pv_max)
+	return mini(_donnees.personnage.degats_de(int(Catalogue.obtenir_capacite(id)["degats"]),
+		_combat.bonus_degats), _ennemi.pv_max)
 
 
 func _tirer_et_attendre(id := "coup_rapide", duree := 2.5) -> bool:
@@ -346,7 +346,7 @@ func _tester_changement() -> void:
 	await _images(3)
 	_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "épée : aucun projectile")
 	await _secondes(1.0)
-	_verifier(_perdus() == _attendu(), "épée : le coup porte")
+	_verifier(_perdus() == _attendu("coup_rapide"), "épée : le coup porte (%d)" % _perdus())
 	await _placer(Vector3(0.0, 0.0, 10.0))
 	await _tirer_et_attendre()
 	_verifier(_perdus() == 0, "épée : rien à 10 m")
