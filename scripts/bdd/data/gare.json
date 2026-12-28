@@ -1,0 +1,16 @@
+{
+	"_": "La gare au sud du château et son train (gare.gd, voyage.gd). destinations : carte (cartes.gd), nom, et ce que dit le chauffeur avant le départ ; {etat} y devient l'état de la partie de l'autre carte. La liste d'une autre carte se remplace dans <carte>/gare.json. Vitesses en m/s, durées en secondes.",
+	"destinations": [
+		{
+			"carte": "essai",
+			"nom": "La carte d'essai",
+			"texte": "Ce train mène à la carte d'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d'ici ne bouge pas, elle t'attend sur le quai."
+		}
+	],
+	"vitesse_m_s": 12.0,
+	"freinage_m_s2": 2.5,
+	"porte_s": 1.6,
+	"tunnel_min_s": 6.0,
+	"attente_max_s": 60.0,
+	"apres_un_coup_s": 5.0
+}
