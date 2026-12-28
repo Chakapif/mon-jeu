@@ -45,7 +45,7 @@
 	"controles": false,
 	"chiffres_degats": true,
 	"curseur": false,
-	"degats_recus": false,
+	"degats_recus": true,
 	"donjon_ouvert": false,
 	"regle_degats": false,
 	"vie_en_secondes": false,
