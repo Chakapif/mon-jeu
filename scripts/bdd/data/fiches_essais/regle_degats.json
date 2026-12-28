@@ -1,0 +1,95 @@
+{
+	"id": "regle_degats",
+	"nom": "Une seule règle pour les dégâts",
+	"description": "Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.",
+	"reglages": [
+		{
+			"nom": "Dégâts par seconde, niveau 1 sans arme",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "budget_par_seconde"
+		},
+		{
+			"nom": "Au contact (×)",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "contact"
+		},
+		{
+			"nom": "Incantation menée au bout (×)",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "incantation"
+		},
+		{
+			"nom": "Zone, par cible (×)",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "zone"
+		},
+		{
+			"nom": "Coup automatique (×)",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "automatique"
+		},
+		{
+			"nom": "Ennemi : part de vie retirée par seconde",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "ennemi_part_par_seconde"
+		},
+		{
+			"nom": "Ennemi : part de vie par seconde d'annonce",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "ennemi_part_par_seconde_d_annonce"
+		},
+		{
+			"nom": "Mort en un coup : annonce d'au moins (s)",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "mortel_annonce_min_s"
+		},
+		{
+			"nom": "Dégâts : coup rapide",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "coup_rapide.degats"
+		},
+		{
+			"nom": "Squelette guerrier : dégâts pour 1000 de vie",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_guerrier.degats"
+		},
+		{
+			"nom": "Squelette à la hache : dégâts pour 1000 de vie",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.degats"
+		},
+		{
+			"nom": "Squelette bretteur : dégâts pour 1000 de vie",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_bretteur.degats"
+		},
+		{
+			"nom": "Squelette briseur : dégâts pour 1000 de vie",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache_bouclier.degats"
+		},
+		{
+			"nom": "Squelette arbalétrier : dégâts pour 1000 de vie",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_arbaletrier.degats"
+		},
+		{
+			"nom": "Squelette mage de feu : dégâts pour 1000 de vie",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_feu.degats"
+		},
+		{
+			"nom": "Squelette mage de foudre : dégâts pour 1000 de vie",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_foudre.degats"
+		}
+	],
+	"etat": "jouable",
+	"issue": 213,
+	"passer_au_jeu": "Mettre \"regle_degats\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les valeurs de scripts/bdd/data/essai/ (capacites.json, pnjs.json, reglages.json) dans les fichiers communs.",
+	"noeud": "",
+	"systeme": "regle_degats"
+}

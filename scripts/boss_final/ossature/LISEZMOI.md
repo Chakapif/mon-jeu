@@ -21,5 +21,7 @@ Le combat appelle `preparer`, `se_battre`, `cesser`, `incanter`, `tomber`, `gran
 ## Essayer
 Allumer `boss_final` (F1), recharger la carte, puis dans le terminal : `/phase 1` à `6`, `/plateforme feu`, `/element eau`, `/chrono`, `/phase 0`. Rien n'est perdu ni sauvegardé.
 
-## Phrases à prévoir pour les esprits
-Erreurs que l'ossature signale : `air/chute` (tombé de la dalle), `eau/touche` (touché par le Sorcier), `<élément>/explosion` (explosion pas parée au retour), `<élément>/fantome` (touché par le fantôme d'un mannequin).
+Dans un test : `combat.mannequins = true`, avant `entrer()`, garde le Sorcier simple, les mannequins et leurs fantômes, même quand les vrais existent.
+
+## Les phrases que l'ossature demande
+`air/bord` (tombé de la dalle), `<élément>/explosion` (explosion pas parée au retour), `<élément>/detruit` et `<élément>/appel`. Les mannequins demandent aussi `air/chute`, `eau/touche` et `<élément>/fantome`, qui disparaîtront avec eux. Les noms et les fichiers : `../commun/LISEZMOI.md`.

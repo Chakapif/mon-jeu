@@ -12,6 +12,8 @@ const CHEMIN := "res://scenes/boss_final/%s/fantome.tscn"
 
 var joueurs: Array = []
 var actifs := false
+## Vrai : jamais les vrais fantômes (tests). Voir combat_final.gd.
+var mannequins := false
 
 var _presents := {}  # élément -> Fantome, dans l'ordre d'arrivée
 var _attente := 0.0
@@ -22,7 +24,7 @@ func ajouter(element: String, lieu: Vector3) -> void:
 	if _presents.has(element):
 		return
 	var fantome: Fantome
-	if ResourceLoader.exists(CHEMIN % element):
+	if not mannequins and ResourceLoader.exists(CHEMIN % element):
 		fantome = (load(CHEMIN % element) as PackedScene).instantiate()
 	else:
 		fantome = Simple.new()

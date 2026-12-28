@@ -436,8 +436,12 @@ func _verifier_les_stats(scene: Node, hud: CanvasLayer, p: Personnage) -> void:
 	combat._en_cours = Catalogue.obtenir_capacite("coup_puissant")
 	var coup: int = combat._degats("degats")
 	combat._en_cours = {}
-	_verifier(coup == p.degats_au_niveau(int(Catalogue.obtenir_capacite("coup_puissant")["degats"])) + p.bonus_de_degats()
-		and texte.contains("+%d" % p.bonus_de_degats()), "coup puissant : %d dégâts, bonus annoncé compris" % coup)
+	# L'arme est dans le facteur (regle_degats.gd), écrit avec deux décimales.
+	var facteur := RegEx.create_from_string("Dégâts : ×([0-9,]+)").search(texte)
+	var base := int(Catalogue.obtenir_capacite("coup_puissant")["degats"])
+	_verifier(facteur != null and p.bonus_de_degats() > 0 and coup == p.degats_de(base, p.bonus_de_degats())
+		and absf(coup - base * facteur.get_string(1).replace(",", ".").to_float()) <= 1.0,
+		"coup puissant : %d dégâts, comme annoncé, arme comprise" % coup)
 
 
 # Le bonus de vie se gagne, se perd, et sert vraiment.

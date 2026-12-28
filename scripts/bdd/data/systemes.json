@@ -29,6 +29,8 @@
 	"impact": false,
 	"curseur": false,
 	"donjon_ouvert": false,
+	"regle_degats": false,
+	"vie_en_secondes": false,
 	"tour_ouverte": false,
 	"gestes_boss": false,
 	"boss_final": false

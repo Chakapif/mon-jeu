@@ -78,6 +78,7 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -131,6 +132,8 @@ func _ready() -> void:
 		var automatique := CoupAutomatique.new()
 		automatique.name = "CoupAutomatique"
 		add_child(automatique)
+	if RegleDegats.active():
+		RegleDegats.declarer_la_commande()
 
 
 func _preparer_animation() -> void:
@@ -589,10 +592,9 @@ func _foudroyer() -> void:
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
 
-# Dégâts de la capacité en cours au niveau du héros, arme comprise. Le bonus de
-# l'arme s'ajoute après : il n'est pas multiplié par le niveau.
+# Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
-	return get_node("/root/Joueur").personnage.degats_au_niveau(int(_en_cours[champ])) + bonus_degats
+	return get_node("/root/Joueur").personnage.degats_de(int(_en_cours[champ]), bonus_degats)
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
