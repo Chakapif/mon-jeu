@@ -32,7 +32,8 @@ def dossiers_possibles():
     elif shutil.which("cmd.exe") and shutil.which("wslpath"):
         try:
             windows = subprocess.run(["cmd.exe", "/c", "echo %APPDATA%"], capture_output=True, timeout=10,
-                                     cwd="/mnt/c", stdin=subprocess.DEVNULL).stdout.decode(errors="replace").strip()
+                                     cwd=os.path.dirname(shutil.which("cmd.exe")),  # un dossier de Windows
+                                     stdin=subprocess.DEVNULL).stdout.decode(errors="replace").strip()
             linux = subprocess.run(["wslpath", "-u", windows], capture_output=True, text=True, timeout=10,
                                    stdin=subprocess.DEVNULL).stdout.strip()
             bases.append(pathlib.Path(linux) / "Godot")
