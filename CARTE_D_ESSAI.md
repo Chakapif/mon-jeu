@@ -783,7 +783,7 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
+Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau. Un ennemi normal est réglé pour un équipement complet peu commun de ce niveau, un boss pour un rare : mieux équipé, on gagne plus vite et on tient plus longtemps.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
@@ -798,6 +798,12 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Coup automatique (×) | 0.83 | 0.83 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie retirée par seconde | 0.01 | 0.01 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie par seconde d'annonce | 0.4 | 0.4 | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
+| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Mort en un coup : annonce d'au moins (s) | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Dégâts : coup rapide | 25 | 32 | `scripts/bdd/data/capacites.json` |
 | Squelette guerrier : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
@@ -922,6 +928,7 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
 | Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |
 | Dégâts en plus à chaque vague (0.05 = +5 %) | 0.05 | 0.05 | `scripts/bdd/data/vagues.json` |
+| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
 | Vague où la hausse ralentit | 20 | 20 | `scripts/bdd/data/vagues.json` |
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
@@ -946,7 +953,7 @@ Le bruit du vent accompagne le vol plané.
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.
+La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, avec un équipement complet peu commun, et un blessé garde la même part de vie.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.
@@ -954,7 +961,7 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Ennemi : vie par seconde voulue | 80 | 80 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Squelette guerrier : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
 | Squelette à la hache : tient (s) | — | 5 | `scripts/bdd/data/pnjs.json` |
 | Squelette bretteur : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
@@ -967,10 +974,10 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-La vie des boss et des monstres suit le niveau et l'arme, pour que les combats gardent leur durée.
+La vie des boss et des gardiens suit le niveau du héros, avec un équipement complet rare. Mieux équipé, le combat est plus court ; moins bien, plus long.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents.
+- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents, puis avec une meilleure arme.
 - **Pour le mettre dans le jeu** : Mettre "vie_selon_niveau": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
