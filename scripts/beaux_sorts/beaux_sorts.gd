@@ -28,6 +28,7 @@ const ArcsCorps := preload("res://scripts/beaux_sorts/arcs_corps.gd")
 const Sol := preload("res://scripts/beaux_sorts/sol.gd")
 
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
+const Barres := preload("res://scripts/beaux_sorts/barres.gd")
 const TRAIT := preload("res://scripts/beaux_sorts/trait.gdshader")
 const SOL := preload("res://scripts/beaux_sorts/sol.gdshader")
 
@@ -57,6 +58,7 @@ var _lampes: Array[OmniLight3D] = []
 var _explosions: Array[Node3D] = []
 var _charges := {}     # combat du héros -> sa charge
 var _sorts_partis := {}  # combat du héros -> le sort a quitté l'incantation
+var _barres := Barres.new()
 
 
 func _enter_tree() -> void:
@@ -71,6 +73,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	add_child(_barres)
 	if is_in_group("beaux_sorts") and DisplayServer.get_name() != "headless":
 		_prechauffer()
 
@@ -155,6 +158,7 @@ func exploser(monde: Node3D, centre: Vector3, rayon: float, camp := "joueur") ->
 			"color": Color(0.3, 0.29, 0.28, r["fumee_opacite"])}, "fumee", true)
 		fumee.sorting_offset = -1.0  # derrière le feu
 	eclairer(racine, "feu", camp, r["lumiere"], rayon * 2.2, r["lumiere_s"])
+	_barres.montrer(centre, rayon, maxf(r["boule_s"], r["fumee_s"]))
 
 	var pied := Sol.sous(monde, centre, maxf(Sol.DESCENTE, rayon))
 	if pied.is_empty():
@@ -545,6 +549,12 @@ func _prechauffer() -> void:
 		carre.mesh = _rectangle(Vector2.ONE * 0.2)
 		carre.material_override = m
 		temoin.add_child(carre)
+	var barre := MeshInstance3D.new()
+	barre.mesh = _rectangle(Vector2.ONE * 0.1)
+	var devant := ShaderMaterial.new()
+	devant.shader = Barres.shader_devant()
+	barre.material_override = devant
+	temoin.add_child(barre)
 	for i in 8:
 		if not is_instance_valid(camera) or not is_instance_valid(temoin):
 			return
