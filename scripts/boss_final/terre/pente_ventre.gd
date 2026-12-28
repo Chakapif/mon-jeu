@@ -15,6 +15,11 @@ const DESSOUS := 50.0
 const FOND := -9.0
 const EPAISSEUR := 0.5
 const CORPS := 0.35  # rayon d'un héros
+## Un bourrelet de chair borde la pente au pied de la colonne : elle est plus loin, et
+## la caméra a la place de tourner derrière un héros qui la longe.
+const BOURRELET := 1.6
+## La peau se voit un peu derrière le mur qui arrête la caméra, sinon elle passe à travers.
+const PEAU_RECUL := 0.45
 ## Longueur de pente laissée ouverte sous la salle, pour arriver sans se cogner.
 const TRAPPE := 40.0
 
@@ -25,6 +30,7 @@ var longueur := 0.0
 var raideur := 0.0
 var peau: StandardMaterial3D
 
+var _colonne := 0.0
 var _interieur := 0.0
 var _exterieur := 0.0
 var _plafond := 0.0
@@ -34,6 +40,7 @@ var _trappe: StaticBody3D
 
 func construire(reglages: Dictionary) -> void:
 	_interieur = float(reglages["rayon_colonne"])
+	_colonne = _interieur - BOURRELET
 	_exterieur = float(reglages["rayon"])
 	_plafond = float(reglages["salle_hauteur"])
 	rayon_milieu = (_interieur + _exterieur) / 2.0
@@ -41,6 +48,7 @@ func construire(reglages: Dictionary) -> void:
 	longueur = float(reglages["longueur"])
 	raideur = tan(deg_to_rad(float(reglages["pente_degres"])))
 	_creer_la_pente()
+	_creer_le_bourrelet()
 	_creer_la_salle()
 	_creer_les_parois()
 	rendre_solide(false)
@@ -103,7 +111,7 @@ func dans_la_salle(point: Vector3) -> bool:
 
 ## Un héros glisse le long de la peau et de la colonne sans les traverser. De vrais murs
 ## ronds ne conviennent pas : move_and_slide() s'arrête net dès qu'il en touche deux
-## faces à la fois. Les leurs sont donc un peu derrière ce qu'on voit.
+## faces à la fois. Ceux-là sont plus loin et n'arrêtent que la caméra et les flèches.
 func retenir(joueur: Node3D) -> void:
 	var ici := to_local(joueur.global_position)
 	var loin := Vector2(ici.x, ici.z).length()
@@ -111,6 +119,14 @@ func retenir(joueur: Node3D) -> void:
 	var ecart := loin - clampf(loin, pres, _exterieur - CORPS)
 	if ecart != 0.0:
 		joueur.global_position -= global_basis * Vector3(ici.x, 0.0, ici.z).normalized() * ecart
+
+
+## Vrai si ce point est entre la colonne et la peau telles qu'on les voit : une caméra
+## posée ailleurs regarderait à travers.
+func se_voit(point: Vector3) -> bool:
+	var ici := to_local(point)
+	var loin := Vector2(ici.x, ici.z).length()
+	return loin < (_exterieur + PEAU_RECUL) * cos(PI / 40.0) and (loin > _colonne or ici.y > haut())
 
 
 ## Mètres de vide au-dessus de la pente, à cet endroit.
@@ -140,7 +156,7 @@ func _creer_la_pente() -> void:
 
 # Un bout de sol entre deux avances : dessus, dessous, et ses bords.
 func _tranche(outil: SurfaceTool, a: float, b: float) -> void:
-	var dedans := _interieur - 0.2 - rayon_milieu
+	var dedans := _colonne - 0.2 - rayon_milieu
 	var dehors := _exterieur + 0.6 - rayon_milieu
 	var bas := Vector3.DOWN * EPAISSEUR
 	var coins: Array[Vector3] = [repere_a(a, dedans).origin, repere_a(b, dedans).origin,
@@ -149,6 +165,26 @@ func _tranche(outil: SurfaceTool, a: float, b: float) -> void:
 	_carre(outil, coins[3] + bas, coins[2] + bas, coins[1] + bas, coins[0] + bas)
 	_carre(outil, coins[1], coins[1] + bas, coins[2] + bas, coins[2])
 	_carre(outil, coins[0] + bas, coins[0], coins[3], coins[3] + bas)
+
+
+# Il monte le long de la pente, et s'efface avant la salle. retenir() s'arrête à son pied.
+func _creer_le_bourrelet() -> void:
+	var profil: Array[Vector2] = [Vector2(_interieur, 0.0), Vector2(_interieur - 0.12, 0.35),
+		Vector2(_interieur - 0.6, 0.6), Vector2(_colonne - 0.1, 0.65)]
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in int(longueur + DESSOUS):
+		var a := -DESSOUS + i
+		for j in profil.size() - 1:
+			var coins: Array[Vector3] = []
+			for coin: Array in [[a, j], [a, j + 1], [a + 1.0, j + 1], [a + 1.0, j]]:
+				var point: Vector2 = profil[coin[1]]
+				coins.append(repere_a(coin[0], point.x - rayon_milieu).origin
+					+ Vector3.UP * point.y * clampf((longueur - float(coin[0])) / 8.0, 0.0, 1.0))
+			_carre(outil, coins[0], coins[1], coins[2], coins[3])
+	outil.index()
+	outil.generate_normals()
+	add_child(Formes.maille(outil.commit(), sombre(Color("8f4a3f"))))
 
 
 static func _carre(outil: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
@@ -173,7 +209,7 @@ func _plancher(de: float, jusqu_a: float) -> ArrayMesh:
 	for i in nombre:
 		outil.set_color(Color("a5523f") if posmod(i, 4) != 0 else Color("8a4334"))
 		var coins: Array[Vector3] = []
-		for coin: Array in [[i, _interieur - 0.2], [i + 1, _interieur - 0.2], [i + 1, _exterieur + 0.6], [i, _exterieur + 0.6]]:
+		for coin: Array in [[i, _colonne - 0.2], [i + 1, _colonne - 0.2], [i + 1, _exterieur + 0.6], [i, _exterieur + 0.6]]:
 			var angle := lerpf(de, jusqu_a, float(coin[0]) / nombre)
 			coins.append(Vector3(sin(angle), 0.0, cos(angle)) * float(coin[1]) + Vector3.UP * haut())
 		_carre(outil, coins[0], coins[1], coins[2], coins[3])
@@ -191,7 +227,7 @@ func _creer_les_parois() -> void:
 	var total := sommet - FOND
 	# Sa colonne, au milieu : personne ne tombe par là. Le cœur bat dessus.
 	var fut := CylinderShape3D.new()
-	fut.radius = _interieur - 0.4
+	fut.radius = _colonne
 	fut.height = haut() - FOND
 	var collision := CollisionShape3D.new()
 	collision.shape = fut
@@ -200,8 +236,8 @@ func _creer_les_parois() -> void:
 	colonne.add_child(collision)
 	colonne.position.y = (haut() + FOND) / 2.0
 	var tronc := CylinderMesh.new()
-	tronc.top_radius = _interieur
-	tronc.bottom_radius = _interieur
+	tronc.top_radius = _colonne - 0.05
+	tronc.bottom_radius = _colonne - 0.05
 	tronc.height = fut.height
 	tronc.radial_segments = 32
 	colonne.add_child(Formes.maille(tronc, sombre(Color("7a3b34"))))
@@ -217,8 +253,8 @@ func _creer_les_parois() -> void:
 		_solides.append(mur)
 		add_child(mur)
 	var boyau := CylinderMesh.new()
-	boyau.top_radius = _exterieur + 0.2
-	boyau.bottom_radius = _exterieur + 0.2
+	boyau.top_radius = _exterieur + PEAU_RECUL
+	boyau.bottom_radius = _exterieur + PEAU_RECUL
 	boyau.height = total
 	boyau.radial_segments = 40
 	peau = sombre(Color("6b2a26"))

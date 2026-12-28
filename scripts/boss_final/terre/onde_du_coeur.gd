@@ -8,6 +8,9 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
+## Plus près de la caméra, le mur s'efface : il ne remplit jamais l'écran.
+const PRES_M := 2.5
+const LOIN_M := 8.0
 
 var salle: Node3D
 var reglages: Dictionary
@@ -33,8 +36,11 @@ func commencer() -> void:
 		rideau.radial_segments = 48
 		rideau.cap_top = false
 		rideau.cap_bottom = false
-		var matiere: StandardMaterial3D = Formes.matiere(Color(jaune, 0.75 - 0.22 * i), 2.2 - 0.6 * i).duplicate()
+		var matiere: StandardMaterial3D = Formes.matiere(Color(jaune, 0.6 - 0.17 * i), 1.3 - 0.35 * i).duplicate()
 		matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+		matiere.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		matiere.distance_fade_min_distance = PRES_M
+		matiere.distance_fade_max_distance = LOIN_M
 		var mur := Formes.maille(rideau, matiere)
 		mur.position.y = rideau.height / 2.0
 		mur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -259,14 +259,14 @@ static func eclaboussure(parent: Node3D, point: Vector3, rayon: float) -> void:
 
 
 ## La griffe du mur : une lame d'os couchée au sol, la pointe à l'origine et la racine
-## à [param longueur] mètres vers +Z. Elle brille : on la suit des yeux.
+## à [param longueur] mètres vers +Z. Elle luit un peu : on la suit des yeux.
 static func griffe(longueur: float, hauteur: float) -> Node3D:
 	var racine := Node3D.new()
-	var os := matiere(Color("f3ead2"), 0.9)
+	var os := matiere(Color("f3ead2"), 0.45)
 	var sombre := matiere(Color("4a2a20"))
 	var rayon := hauteur / 2.0
 	var lame := CylinderMesh.new()
-	lame.top_radius = 0.06
+	lame.top_radius = rayon * 0.45
 	lame.bottom_radius = rayon
 	lame.height = longueur
 	lame.radial_segments = 8
@@ -277,8 +277,8 @@ static func griffe(longueur: float, hauteur: float) -> Node3D:
 	# Des crochets tout du long : elle racle le sol.
 	var crochet := CylinderMesh.new()
 	crochet.top_radius = 0.0
-	crochet.bottom_radius = 0.16
-	crochet.height = hauteur * 0.8
+	crochet.bottom_radius = 0.26
+	crochet.height = hauteur * 1.1
 	crochet.radial_segments = 6
 	var nombre := int(longueur / 1.6)
 	for i in nombre:
@@ -298,8 +298,8 @@ static func griffe(longueur: float, hauteur: float) -> Node3D:
 ## Un torrent d'acide couché, de l'origine à [param longueur] mètres vers +Z.
 static func torrent(demi_largeur: float, longueur: float) -> Node3D:
 	var racine := Node3D.new()
-	var acide := matiere(Color(couleur("acide"), 0.8), 1.8)
-	var coeur := matiere(couleur("acide").lightened(0.5), 2.2)
+	var acide := matiere(Color(couleur("acide"), 0.8), 1.2)
+	var coeur := matiere(couleur("acide").lightened(0.25), 1.0)
 	# Plusieurs filets serrés : on voit qu'il est plein, et qu'il file tout droit.
 	for i in 5:
 		var filet := CylinderMesh.new()

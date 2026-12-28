@@ -5,11 +5,14 @@ extends Node3D
 ## Les rangées ne se déplacent pas : elles sortent du dos l'une après l'autre au
 ## passage de la vague, puis rentrent. Elle suit le dernier héros, un peu moins
 ## vite que lui, et le laisse souffler après l'avoir touché ou pendant qu'il paie.
+## Elle arrive dans son dos, hors de la vue : devant elle, des pointes rouges percent
+## déjà la peau. Quand il les voit à ses pieds, elle est là.
 ## Réglages : terre.json, « dos », « vague ».
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const RANGEES := 5
 const ECART := 1.2
+const POUSSES := 5  # rangées rouges, devant elle
 ## Un héros qui paie garde au moins ça devant elle.
 const RESPIRE := 6.0
 
@@ -21,6 +24,7 @@ var _dos: Node3D
 var _reglages: Dictionary
 var _pause := 0.0
 var _rangees: Array = []
+var _pousses: Array = []
 
 
 func preparer(dos: Node3D) -> void:
@@ -30,12 +34,17 @@ func preparer(dos: Node3D) -> void:
 		var rangee := Formes.epines(float(dos.reglages["epines_hauteur"]) * 1.4, dos.RAYON_CORPS)
 		add_child(rangee)
 		_rangees.append(rangee)
+	for i in POUSSES:
+		var pousse := Formes.epines(float(dos.reglages["epines_hauteur"]) * 1.4, dos.RAYON_CORPS)
+		pousse.material_override = Formes.matiere(Formes.couleur("esquiver"), 1.0)
+		add_child(pousse)
+		_pousses.append(pousse)
 	arreter()
 
 
 func arreter() -> void:
 	active = false
-	for rangee in _rangees:
+	for rangee in _rangees + _pousses:
 		rangee.visible = false
 
 
@@ -79,3 +88,8 @@ func _montrer() -> void:
 		var part := (front - place) / ((RANGEES - 1) * ECART)
 		rangee.transform = _dos.repere_du_dos(place)
 		rangee.scale.y = maxf(sin(clampf(part, 0.02, 0.98) * PI) ** 0.5, 0.05)
+	for i in _pousses.size():
+		var place := (premiere + 1 + i) * ECART
+		_pousses[i].visible = true
+		_pousses[i].transform = _dos.repere_du_dos(place)
+		_pousses[i].scale.y = lerpf(0.4, 0.12, float(i) / POUSSES)

@@ -10,7 +10,7 @@
 		"modele_tete": "res://assets/boss_final/ver/tete.glb",
 		"modele_anneau": "res://assets/boss_final/ver/anneau.glb"
 	},
-	"couleurs": { "esquiver": "#ff1408", "parer": "#ffc814", "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#9be02a",
+	"couleurs": { "esquiver": "#ff1408", "parer": "#ffc814", "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#4fc81e",
 		"eboulis": "#fff3d6", "autel": "#c98a3c" },
 	"gestes": {
 		"_": "Ce qui s'entend : aller plus vite que « bruit_allure » (sauter compte). « esquive_marge_s » : le dash protège encore ce temps après sa fin.",
@@ -124,7 +124,7 @@
 	},
 	"ventre": {
 		"profondeur": 100.0,
-		"_pente": "Une pente lisse autour de sa colonne, large de « rayon » moins « rayon_colonne ». « pente_degres » et « longueur » se comptent au milieu.",
+		"_pente": "Une pente lisse autour de sa colonne, large de « rayon » moins « rayon_colonne » (le bourrelet à son pied commence là). « pente_degres » et « longueur » se comptent au milieu.",
 		"rayon": 19.0,
 		"rayon_colonne": 7.0,
 		"pente_degres": 7.0,
