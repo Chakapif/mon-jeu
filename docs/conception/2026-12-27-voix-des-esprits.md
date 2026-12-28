@@ -1,7 +1,7 @@
 # Fabriquer les voix des esprits (boss final)
 
-Les cinq esprits parlent à voix haute. Leurs phrases : [2026-12-27-phrases-esprits.md](2026-12-27-phrases-esprits.md). Discussion : issue #297.
-**Choix provisoire.** Cinq essais sont prêts, hors du dépôt. Aucun son n'est ajouté tant qu'ils n'ont pas été écoutés.
+Les cinq esprits parlent à voix haute. Leurs phrases : [2026-12-27-phrases-esprits.md](2026-12-27-phrases-esprits.md).
+Cinq essais sont prêts, hors du dépôt. Aucun son n'est ajouté tant qu'ils n'ont pas été écoutés.
 
 ## Ce qu'on cherchait
 Une voix française de synthèse, meilleure que Piper (déjà refusé), gratuite, sans compte, qui tourne sur un PC sans carte graphique et sans rien envoyer sur internet. Sa licence doit permettre un jeu public. Aucun clonage de la voix d'une vraie personne.
@@ -38,7 +38,7 @@ Une voix française de synthèse, meilleure que Piper (déjà refusé), gratuite
 
 Les bruits sont calculés et restent nettement sous la voix (14 dB ou plus), sauf une courte étincelle au début de la foudre. Tous les fichiers ont le même volume (−16 LUFS) et ne saturent pas.
 
-## À trancher
+## Reste à choisir, de notre côté
 1. Quelle voix pour chaque esprit ? L'eau est-elle une vieille femme ou un vieil homme ?
 2. Accepte-t-on la licence de Supertonic, ou veut-on seulement du plus libre (Pocket TTS, avec une seule voix française à transformer) ?
 3. Ou bien des volontaires qui prêtent leur voix ?
