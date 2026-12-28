@@ -111,7 +111,7 @@ static func _une_corne() -> ArrayMesh:
 		anneaux.append(anneau)
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
-	outil.set_smooth_group(-1)
+	outil.set_smooth_group(0)  # lisse : le contour court d'un trait ; le shader taille les facettes
 	for e in ETAGES:
 		for c in COTES:
 			for coin: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
