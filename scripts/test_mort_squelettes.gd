@@ -6,6 +6,17 @@ extends SceneTree
 const Effets := preload("res://scripts/effets_os.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 
+
+## Ce que Godot écrit en rouge quand un appel différé ne peut pas partir.
+class Erreurs extends Logger:
+	var vues: Array = []
+
+	func _log_error(_fonction: String, _fichier: String, _ligne: int, code: String, _raison: String,
+			_prevenir: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+		if "deferred" in code:
+			vues.append(code)
+
+
 var _echecs := 0
 var _nb := 0
 
@@ -50,6 +61,23 @@ func _squelettes(monde: Node, nombre: int) -> Array:
 	return poses
 
 
+## Détruit dans l'image où il arrive : sans erreur, et le suivant prépare les morceaux.
+func _detruit_aussitot(monde: Node) -> void:
+	var joueur := get_first_node_in_group("joueur")
+	Effets.pour(joueur).free()
+	var erreurs := Erreurs.new()
+	OS.add_logger(erreurs)
+	var bref: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	bref.set("id_pnj", "squelette_guerrier")
+	monde.add_child(bref)
+	bref.free()
+	await _images(2)
+	OS.remove_logger(erreurs)
+	_verifier(erreurs.vues.is_empty(), "détruit aussitôt : aucune erreur %s" % [erreurs.vues])
+	await _squelettes(monde, 1)
+	_verifier(Effets.pour(joueur)._chaud, "le squelette suivant prépare les morceaux")
+
+
 func _tout() -> void:
 	var monde := await _ouvrir("essai")
 	var un: Node3D = (await _squelettes(monde, 1))[0]
@@ -80,6 +108,7 @@ func _tout() -> void:
 	_verifier(get_nodes_in_group(Effets.GROUPE).size() == 1, "un seul nœud d'effets sur la carte")
 	for boss in get_nodes_in_group("boss"):
 		_verifier(not boss._vole_en_eclats(), "Cethiel garde sa mort")
+	await _detruit_aussitot(monde)
 	monde.queue_free()
 	await _images(5)
 
