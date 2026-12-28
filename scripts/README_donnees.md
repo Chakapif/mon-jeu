@@ -993,6 +993,18 @@ une case, un mur ou une porte est sur un bord. Pour une nouvelle pièce : l'ajou
 `PIECES` et à `refus()` dans `plan_maison.gd`, à `MODELES`, `_ready()` et `_boites()` dans `maison.gd`,
 à `NOMS` dans `bandeau_construction.gd`, et lui donner un coût.
 
+`attaque` sert au système `maison_attaquee` (`maison_attaquee.gd`, éteint, réservé à la carte
+d'essai). Allumé, une pièce close n'est plus un abri : les ennemis la cassent pour atteindre
+le héros. Un boss, lui, renonce toujours.
+
+- `tient_s` : temps qu'un ennemi seul met à casser une porte ou un mur. À deux, moitié moins.
+- `se_refait_s` : une pièce abîmée se remet seule après ce temps sans coup. Tombée, elle est
+  perdue avec ses matériaux, et le toit qui ne tient plus avec elle.
+- `detour_m` : ils préfèrent la porte au mur, et un trou aux deux, s'il rallonge leur chemin
+  de moins que ça. Une porte ouverte ne les arrête pas.
+- `charge_heros_m` : une charge d'éléphant casse une pièce d'un coup, si le héros est à moins
+  que ça. Loin de lui, rien ne se casse.
+
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
 d'essai.

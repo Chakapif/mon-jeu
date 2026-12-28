@@ -92,7 +92,7 @@ func _ready() -> void:
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
 	# Sans limite, un très long triangle peut sortir en double (« edge errors »).
 	# Ailleurs, la carte des chemins ne change pas.
-	if Catalogue.systeme_actif("murs_cassables") or Catalogue.systeme_actif("chateau_cassable"):
+	if ["murs_cassables", "chateau_cassable", "maison_attaquee"].any(Catalogue.systeme_actif):
 		_maillage.edge_max_length = 24.0
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
@@ -369,8 +369,13 @@ func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 
 ## Vrai si ce chemin passe par une ouverture faite depuis le calcul de la carte.
 func par_un_passage(route: PackedVector3Array) -> bool:
-	return _passages.values().any(func(passage: Dictionary) -> bool:
-		return range(route.size() - 1).any(func(i: int) -> bool: return _traverse(passage, route[i], route[i + 1])))
+	return _passages.keys().any(func(cle: String) -> bool: return passe_par(cle, route))
+
+
+## Vrai si ce chemin passe par cette ouverture-là.
+func passe_par(cle: String, route: PackedVector3Array) -> bool:
+	return _passages.has(cle) and range(route.size() - 1).any(func(i: int) -> bool:
+		return _traverse(_passages[cle], route[i], route[i + 1]))
 
 
 # Vrai si [param point] est dans l'ouverture ou juste devant, là où la carte est vide.

@@ -19,6 +19,7 @@ extends Node3D
 
 const Plan := preload("res://scripts/plan_maison.gd")
 const Maison := preload("res://scripts/maison.gd")
+const MaisonAttaquee := preload("res://scripts/maison_attaquee.gd")
 const Bandeau := preload("res://scripts/bandeau_construction.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -69,6 +70,12 @@ func _ready() -> void:
 	var perdues := maison.plan.lire(_sauvegarde.compte.get(CLE_COMPTE))
 	if perdues > 0:
 		push_warning("construction.gd : %d pièce(s) illisible(s) dans la maison enregistrée" % perdues)
+	if Catalogue.systeme_actif("maison_attaquee"):
+		maison.attaque = MaisonAttaquee.new()
+		maison.attaque.maison = maison
+		maison.attaque.reglages = reglages["attaque"]
+		maison.attaque.tombee.connect(_sur_piece_tombee)
+		maison.add_child(maison.attaque)
 	add_child(maison)
 	_bandeau = Bandeau.new()
 	add_child(_bandeau)
@@ -548,6 +555,13 @@ func _enregistrer() -> void:
 	_sauvegarde.compte[CLE_COMPTE] = maison.plan.vers_liste()
 	_sauvegarde.demander_sauvegarde()
 	_annoncer()
+
+
+# Cassée par un ennemi : les matériaux sont perdus.
+func _sur_piece_tombee(piece: String, perdues: int) -> void:
+	_enregistrer()
+	var texte := "La porte de ta maison est tombée" if piece == "porte" else "Un mur de ta maison est tombé"
+	_messages.message(texte + (", avec le toit" if perdues > 1 else ""), COULEUR_REFUS)
 
 
 func _refuser(raison: String) -> void:

@@ -1,0 +1,255 @@
+extends Node3D
+## =============================================================================
+## maison_attaquee.gd — Les ennemis cassent la maison pour atteindre le héros
+## =============================================================================
+## Système « maison_attaquee », posé par construction.gd ; réglages : « attaque » dans
+## data/construction.json. Sans lui, une pièce close est un abri et ils renoncent.
+##
+## Le héros dedans, leurs chemins traversent les murs : par une porte ouverte sinon par une
+## porte fermée, sinon par un mur ("detour_m"). Arrêtés, ils frappent. Une pièce frappée
+## se fend, puis tombe avec le toit qu'elle portait ; ses matériaux sont perdus. Une
+## charge (éléphant) la casse d'un coup. Laissée tranquille, elle se remet seule.
+##
+## Le héros parti, ils ne touchent à rien.
+
+## Une pièce est tombée ([param piece] : "mur" ou "porte"). [param perdues] : combien ne
+## tiennent plus, elle comprise.
+signal tombee(piece: String, perdues: int)
+
+const Plan := preload("res://scripts/plan_maison.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Bulle := preload("res://scripts/bulle_ennemis.gd")
+const Effets := preload("res://scripts/effets_danger.gd")
+const Fissures := preload("res://scripts/fissures.gd")
+const CRANS := 3          # une pièce se fend deux fois, puis tombe
+const NOMS := {"mur": "un mur", "porte": "la porte"}
+
+var reglages: Dictionary
+var maison: Node3D        # maison.gd
+
+var _usure := {}          # place -> part de la solidité perdue, de 0 à 1
+var _calme := {}          # place -> secondes depuis le dernier coup
+var _fissures := {}       # place -> MeshInstance3D
+var _tombent := {}        # place -> vrai : elle tombe à la fin de cette image
+var _trous := {}          # place -> passage laissé par une pièce tombée
+var _cles: Array[String] = []
+
+
+func _init() -> void:
+	name = "Attaque"
+
+
+func _ready() -> void:
+	add_to_group(Navigation.OUVERTURES)
+
+
+func _process(delta: float) -> void:
+	for ou: Vector3i in _calme.keys():
+		_calme[ou] += delta
+		if _calme[ou] >= float(reglages["se_refait_s"]):
+			_oublier(ou)
+
+
+# --- Les coups -----------------------------------------------------------------------
+
+## Un ennemi arrêté par cette pièce la frappe (ennemi.gd). Seul, il met "tient_s" secondes
+## à la casser ; à deux, deux fois moins. Faux s'il n'a pas à le faire : il rentre chez lui,
+## ou il longe ce mur en allant vers la porte.
+func forcer(ou: Vector3i, delta: float, ennemi: Node3D) -> bool:
+	if not ou.z in Plan.BORDS or _tombent.has(ou) or maison.porte_ouverte(ou) or not _heros_dedans() \
+			or ennemi.etat == ennemi.Etat.RETOUR or not ennemi._navigation.passe_par(_cle(ou), ennemi._chemin):
+		return false
+	var piece: String = maison.plan.pieces[ou]["piece"]
+	var avant := floori(_usure.get(ou, 0.0) * CRANS)
+	_usure[ou] = _usure.get(ou, 0.0) + delta / float(reglages["tient_s"][piece])
+	_calme[ou] = 0.0
+	if _usure[ou] >= 1.0:
+		_laisser_tomber(ou, maison.repere_du_bord(ou).origin - ennemi.global_position)
+	elif floori(_usure[ou] * CRANS) > avant:
+		_fendre(ou)
+	return true
+
+
+## Une charge : la pièce tombe d'un coup. Vrai si c'est fait.
+func encaisser(ou: Vector3i, force: int, direction: Vector3) -> bool:
+	if force <= 0 or not ou.z in Plan.BORDS or _tombent.has(ou) or not _heros_tout_pres(ou):
+		return false
+	_laisser_tomber(ou, direction)
+	return true
+
+
+## La part de solidité qu'il lui reste, de 1 à 0.
+func solidite(ou: Vector3i) -> float:
+	return 1.0 - _usure.get(ou, 0.0)
+
+
+func _heros() -> Node3D:
+	return get_tree().get_first_node_in_group("joueur") as Node3D
+
+
+func _heros_dedans() -> bool:
+	return _heros() != null and maison.se_force(_heros().global_position)
+
+
+func _heros_tout_pres(ou: Vector3i) -> bool:
+	return _heros() != null and Bulle.distance_a_plat(_heros().global_position, Plan.centre(ou)) <= float(reglages["charge_heros_m"])
+
+
+# --- Se fendre, tomber, se remettre ------------------------------------------------------
+
+func _fendre(ou: Vector3i) -> void:
+	_effacer_les_fissures(ou)
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash(ou)
+	var cran := floori(_usure[ou] * CRANS)
+	# Une porte se fend sur son battant, plus mince que le mur.
+	var porte: bool = maison.plan.pieces[ou]["piece"] == "porte"
+	var demi: float = maison.PASSAGE.x / 2.0 if porte else Plan.CASE / 2.0 - 0.15
+	var haut := 2.4 if porte else 3.2
+	var epaisseur: float = 0.1 if porte else maison.EPAISSEUR_MUR / 2.0
+	var vue := Fissures.tracer(hasard, Vector2(hasard.randf_range(-0.5, 0.5), haut), Rect2(-demi, 0.1, demi * 2.0, haut + 0.3),
+		0.5 + 0.4 * cran, func(_hauteur: float) -> float: return epaisseur)
+	add_child(vue)
+	vue.global_transform = maison.repere_du_bord(ou)
+	_fissures[ou] = vue
+	_son("coup_de_pioche", vue.global_position)
+	_poussiere(maison.repere_du_bord(ou), 1.0, 6)
+	_noter("%s se fend (%d sur %d)" % [_nom(ou), cran, CRANS])
+
+
+# Pas tout de suite : l'ennemi regarde encore ce qui l'arrête.
+func _laisser_tomber(ou: Vector3i, vers: Vector3) -> void:
+	_tombent[ou] = true
+	_tomber.call_deferred(ou, vers)
+
+
+func _tomber(ou: Vector3i, vers: Vector3) -> void:
+	_tombent.erase(ou)
+	if not maison.plan.pieces.has(ou):
+		return  # reprise par le joueur entre-temps
+	var nom := _nom(ou)
+	var piece: String = maison.plan.pieces[ou]["piece"]
+	var repere: Transform3D = maison.repere_du_bord(ou)
+	_eclats(repere, vers)
+	_poussiere(repere, 2.0, 12)
+	_son("arbre_tombe", repere.origin)
+	_trous[ou] = _passage(ou, piece)
+	var perdues: Array[Vector3i] = maison.plan.casser(ou)
+	for autre in perdues:
+		_oublier(autre)
+	_noter("%s tombe, %d pièce(s) perdue(s)" % [nom, perdues.size()])
+	tombee.emit(piece, perdues.size())
+
+
+func _oublier(ou: Vector3i) -> void:
+	_usure.erase(ou)
+	_calme.erase(ou)
+	_effacer_les_fissures(ou)
+
+
+func _effacer_les_fissures(ou: Vector3i) -> void:
+	if _fissures.has(ou):
+		_fissures[ou].queue_free()
+		_fissures.erase(ou)
+
+
+func _nom(ou: Vector3i) -> String:
+	return NOMS[maison.plan.pieces[ou]["piece"]]
+
+
+func _noter(texte: String) -> void:
+	get_node("/root/Debug").noter("maison", texte)
+
+
+func _son(evenement: String, ou: Vector3) -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer(evenement, ou)
+
+
+func _poussiere(repere: Transform3D, large: float, bouffees: int) -> void:
+	var debut := PackedVector3Array()
+	var fin := PackedVector3Array()
+	for i in bouffees:
+		debut.append(repere * Vector3(randf_range(-1.0, 1.0), randf_range(0.2, 2.8), 0.0) - global_position)
+		fin.append(debut[i] + Vector3(randf_range(-1, 1), randf_range(-0.2, 0.4), randf_range(-1, 1)) * large)
+	Effets.poussiere(self, debut, fin, large * 0.6, Effets.POUSSIERE_CLAIRE)
+
+
+# Des pierres du mur, dans le sens du coup.
+func _eclats(repere: Transform3D, vers: Vector3) -> void:
+	var bloc := BoxMesh.new()
+	bloc.size = Vector3(0.42, 0.24, 0.3)
+	bloc.material = maison.pierre()
+	var pierres := CPUParticles3D.new()
+	pierres.mesh = bloc
+	pierres.amount = 34
+	pierres.lifetime = 1.4
+	pierres.one_shot = true
+	pierres.explosiveness = 0.95
+	pierres.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	pierres.emission_box_extents = Vector3(Plan.CASE * 0.42, 1.4, 0.15)
+	pierres.direction = repere.basis.inverse() * vers.normalized() + Vector3.UP * 0.4
+	pierres.spread = 30.0
+	pierres.gravity = Vector3.DOWN * 16.0
+	pierres.initial_velocity_min = 1.5
+	pierres.initial_velocity_max = 5.0
+	pierres.angular_velocity_min = -250.0
+	pierres.angular_velocity_max = 250.0
+	pierres.scale_amount_min = 0.5
+	pierres.scale_amount_max = 1.2
+	add_child(pierres)
+	pierres.global_transform = repere.translated_local(Vector3.UP * 1.8)
+	pierres.finished.connect(pierres.queue_free)
+	pierres.emitting = true
+
+
+# --- Les chemins des ennemis --------------------------------------------------------------
+
+## La maison a changé (maison.gd, redessiner()).
+func actualiser() -> void:
+	for ou: Vector3i in _usure.keys():
+		if not maison.plan.pieces.has(ou):
+			_oublier(ou)
+	for ou: Vector3i in _trous.keys():
+		if maison.plan.pieces.has(ou) or not Plan.cases_de(ou).any(maison.plan.a_un_sol):
+			_trous.erase(ou)  # rebâtie, ou plus de maison ici
+	ouvrir_les_chemins()
+
+
+## Pour la carte des chemins, toute la maison est pleine (maison.gd, ajouter_aux_chemins()) :
+## on y passe par des raccourcis, un par mur d'une pièce close. Appelé aussi par une carte
+## qui vient de naître (navigation_ennemis.gd).
+func ouvrir_les_chemins() -> void:
+	var passages := {}
+	for ou: Vector3i in maison.plan.pieces:
+		if ou.z in Plan.BORDS and maison.borde_une_piece_close(ou):
+			passages[ou] = _passage(ou, maison.plan.pieces[ou]["piece"])
+	passages.merge(_trous)
+	var cles: Array[String] = []
+	for ou: Vector3i in passages:
+		cles.append(_cle(ou))
+	for ou: Vector3i in _fissures:
+		_fissures[ou].visible = not maison.porte_ouverte(ou)
+	for navigation: Node in get_tree().get_nodes_in_group(Navigation.GROUPE):
+		for cle in _cles:
+			if not cle in cles:
+				navigation.fermer_passage(cle)
+		for ou: Vector3i in passages:
+			var p: Dictionary = passages[ou]
+			navigation.ouvrir_passage(_cle(ou), p["milieu"], p["travers"], p["cote"],
+				0.0 if _trous.has(ou) else p["detour"])
+	_cles = cles
+
+
+func _cle(ou: Vector3i) -> String:
+	return "maison %s" % ou
+
+
+func _passage(ou: Vector3i, piece: String) -> Dictionary:
+	var repere: Transform3D = maison.repere_du_bord(ou)
+	var detour: Dictionary = reglages["detour_m"]
+	var large: float = maison.PASSAGE.x if piece == "porte" else Plan.CASE
+	return {"milieu": repere.origin, "travers": repere.basis.z * maison.EPAISSEUR_MUR / 2.0,
+		"cote": repere.basis.x * large / 2.0,
+		"detour": float(detour["mur"]) if piece == "mur" else 0.0 if maison.porte_ouverte(ou) else float(detour["porte"])}

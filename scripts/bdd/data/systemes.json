@@ -76,6 +76,7 @@
 	"murs_cassables": false,
 	"chateau_cassable": false,
 	"siege": false,
+	"maison_attaquee": false,
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,

@@ -15,5 +15,11 @@
 		"mur": {"pierre": 2},
 		"porte": {"buche": 1, "pierre": 2},
 		"toit": {"buche": 2}
+	},
+	"attaque": {
+		"tient_s": {"porte": 10.0, "mur": 20.0},
+		"se_refait_s": 20.0,
+		"detour_m": {"porte": 25.0, "mur": 60.0},
+		"charge_heros_m": 25.0
 	}
 }

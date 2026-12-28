@@ -565,15 +565,20 @@ func _est_perche(delta: float) -> bool:
 		var iles := get_tree().get_first_node_in_group("iles_volantes")
 		if iles != null and iles.porte(_joueur.global_position):
 			return true
-	# Dans un bâtiment ouvert ou sur son toit : il n'y entre pas non plus.
+	# Dans un bâtiment ouvert ou sur son toit : il n'y entre pas non plus, sauf s'il se casse.
 	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if batiment.porte(_joueur.global_position):
+		if batiment.porte(_joueur.global_position) and not _peut_y_entrer(batiment):
 			return true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
 		# Un tireur se passe de route, tant qu'il voit sa cible.
 		return route.inaccessible(delta, _joueur) and (attaque.is_empty() or not _voit_joueur())
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
+
+
+# Une maison qui se casse (maison_attaquee.gd) n'arrête pas un ennemi. Un boss, si.
+func _peut_y_entrer(batiment: Node) -> bool:
+	return batiment.has_method("se_force") and batiment.se_force(_joueur.global_position) and not is_in_group("boss")
 
 
 func _noter_s_il_renonce(renonce: bool) -> void:

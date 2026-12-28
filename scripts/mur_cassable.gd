@@ -31,6 +31,7 @@ signal change
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Fissures := preload("res://scripts/fissures.gd")
 const Arche := preload("res://scripts/arche_chateau.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
@@ -38,7 +39,6 @@ const NOM := "Cassable"
 const AU_DESSUS := 3.0      # m de vide taillés plus haut que la courtine
 const PROFIL := "profil_m"
 const IMAGE := "image_m"
-const FISSURE := Color(0.03, 0.035, 0.04)
 
 var reglages: Dictionary
 var pan: StaticBody3D
@@ -78,6 +78,8 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 static func de(corps: Node) -> Node:
 	if corps == null or corps.has_method("est_perce"):
 		return corps
+	if corps.get_parent() != null and corps.get_parent().has_method("est_perce"):
+		return corps.get_parent()  # le battant d'une porte de la maison (piece_de_maison.gd)
 	return corps.get_node_or_null(NOM)
 
 
@@ -359,39 +361,10 @@ func _pierre(de_plus: float) -> BaseMaterial3D:
 func _fissures(cote: int, part: float) -> MeshInstance3D:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([pan.name, cote, "fissures"])
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var centre: float = cote * float(reglages["centre_m"])
 	var haut := taille_courtine().y
-	var depart := Vector2(centre, haut * (1.0 - 0.75 * part))
-	for face: float in [1.0, -1.0]:
-		for i in 7:
-			var angle := lerpf(-PI * 0.95, -PI * 0.05, i / 6.0) + hasard.randf_range(-0.15, 0.15)
-			var ici := depart
-			var large := 0.11
-			for k in 5:
-				var suite := ici + Vector2(cos(angle), sin(angle)) * hasard.randf_range(0.35, 0.8) * (0.6 + part)
-				suite.y = maxf(suite.y, 0.05)
-				suite.x = clampf(suite.x, centre - 3.5, centre + 3.5)
-				var travers := (suite - ici).orthogonal().normalized() * large / 2.0
-				var fin := large * 0.7
-				for p: Vector2 in [ici - travers, ici + travers, suite + travers * 0.7,
-						ici - travers, suite + travers * 0.7, suite - travers * 0.7]:
-					st.set_normal(Vector3(0, 0, face))
-					st.add_vertex(Vector3(p.x, p.y, face * (_demi_epaisseur(p.y) + 0.02)))
-				ici = suite
-				large = fin
-				angle += hasard.randf_range(-0.7, 0.7)
-	var piece := MeshInstance3D.new()
-	piece.name = "Fissures"
-	piece.mesh = st.commit()
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = FISSURE
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	piece.material_override = matiere
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return piece
+	return Fissures.tracer(hasard, Vector2(centre, haut * (1.0 - 0.75 * part)),
+		Rect2(centre - 3.5, 0.05, 7.0, haut), 0.6 + part, _demi_epaisseur)
 
 
 # Bas dans le passage, plus gros de chaque côté : rien n'y arrête les pieds.

@@ -12,6 +12,7 @@ extends RefCounted
 
 enum { SOL, BORD_X, BORD_Z, TOIT }  # BORD_X : bord en x = i ; BORD_Z : en z = j
 
+const BORDS := [BORD_X, BORD_Z]
 const PIECES := ["sol", "mur", "porte", "toit"]
 ## Côté d'une case, en mètres : les pièces du kit font 2 m, agrandies 4/3 fois.
 const CASE := 8.0 / 3.0
@@ -133,6 +134,20 @@ func refus_de_reprendre(ou: Vector3i) -> String:
 			raison = "Ce qui reste du toit ne tiendrait plus"
 	pieces[ou] = gardee
 	return raison
+
+
+## Une pièce est détruite : elle s'en va, et le toit qui ne tient plus avec elle. Renvoie
+## les places vidées, la sienne d'abord.
+func casser(ou: Vector3i) -> Array[Vector3i]:
+	var perdues: Array[Vector3i] = [ou]
+	pieces.erase(ou)
+	# Un toit tient par ses voisins : ceux d'un même groupe tombent ensemble.
+	for autre: Vector3i in pieces.keys():
+		if autre.z == TOIT and not _toit_tenu(autre):
+			perdues.append(autre)
+	for autre in perdues:
+		pieces.erase(autre)
+	return perdues
 
 
 # Un toit tient si, de toit en toit, on arrive à une case avec un mur au bord.
