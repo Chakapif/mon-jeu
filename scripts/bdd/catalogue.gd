@@ -138,10 +138,11 @@ static func _assurer_chargement() -> void:
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_systemes.merge(_forces, true)
-	# Un outil sans qualité dans sa clé est de la première.
+	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
+	# longue-vue) n'en a pas.
 	if _systemes.get("outils_qualite", false) and not _qualites.is_empty():
 		for objet in _objets.values():
-			if objet["type"] == "outil":
+			if objet["type"] == "outil" and objet["emplacement"] == "":
 				objet["rarete"] = _qualites.keys()[0]
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
@@ -370,9 +371,10 @@ static func obtenir_objet(id: String) -> Dictionary:
 	return objet
 
 
-# "pioche:cuivre" (outils.gd). La première qualité n'a qu'une clé, "pioche".
+# "pioche:cuivre" (outils.gd). La première qualité n'a qu'une clé, "pioche". Un outil
+# qui se tient (la longue-vue) n'a pas de qualité.
 static func _outil_de_qualite(cle: String, id: String, qualite: String) -> Dictionary:
-	if not _qualites.has(qualite) or qualite == _qualites.keys()[0]:
+	if not _qualites.has(qualite) or qualite == _qualites.keys()[0] or _objets[id]["emplacement"] != "":
 		return {}
 	var outil: Dictionary = _objets[id].duplicate()
 	outil["id"] = cle
