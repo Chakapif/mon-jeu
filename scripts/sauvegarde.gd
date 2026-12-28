@@ -471,10 +471,10 @@ func _compte_a_ecrire() -> Dictionary:
 	var cases := coffre.cases()
 	if not cases.is_empty():
 		tout["coffre"] = cases
-	if is_inside_tree():
-		var arbres: Dictionary = get_node("/root/Joueur").talents.arbres_a_ecrire()
-		if not arbres.is_empty():
-			tout["talents"] = arbres
+	if is_inside_tree():  # hors du jeu (test, outil), les arbres lus repartent tels quels
+		tout["talents"] = get_node("/root/Joueur").talents.arbres_a_ecrire()
+		if tout["talents"].is_empty():
+			tout.erase("talents")
 	return tout
 
 
@@ -484,8 +484,7 @@ func _lire_compte(lu) -> bool:
 	var cases = compte.get("coffre", [])
 	compte.erase("coffre")
 	var arbres = compte.get("talents", {})
-	if is_inside_tree():  # hors du jeu (test, outil), ils restent dans le compte, tels quels
-		compte.erase("talents")
+	if is_inside_tree():
 		get_node("/root/Joueur").talents.relire_les_arbres(arbres if arbres is Dictionary else {})
 	return coffre.charger_cases(cases if cases is Array else []) \
 		and lu is Dictionary and cases is Array and arbres is Dictionary
