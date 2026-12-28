@@ -868,8 +868,8 @@ func _tester_les_petits_vers() -> void:
 	ver.distance = ici - 9.0
 	ver.recharge = 60.0
 	await _images(3)
-	_verifier(ver.etat == ver.Etat.PLONGE and not ver.touchable, "loin derrière, il plonge dans la peau")
-	await _attendre(func() -> bool: return ver.etat == ver.Etat.RAMPE, 2.0)
+	_verifier(ver.pose == ver.Pose.PLONGE and not ver.touchable, "loin derrière, il plonge dans la peau")
+	await _attendre(func() -> bool: return ver.pose == ver.Pose.RAMPE, 2.0)
 	_verifier(ver.distance > ici + 4.0 and ver.touchable, "et ressort %.1f m devant" % (ver.distance - ici))
 	# Aucune morsure quand il faut sauter ou dasher, même s'il est déjà dressé.
 	for ruade: String in ["cabre", "fouette"]:
@@ -882,7 +882,7 @@ func _tester_les_petits_vers() -> void:
 		ver = dos.petits_vers.vivants()[0]
 		ver.distance = dos.distance_de(_joueur.global_position) + 0.8
 		ver.ecart = dos.ecart_de(_joueur.global_position)
-		ver.passer(ver.Etat.DRESSE)
+		ver.passer(ver.Pose.DRESSE)
 		_combat._recharges.clear()
 		await _attendre(func() -> bool: return dos.rodeo.etape == dos.rodeo.Etape.COUP, 1.5, func() -> void:
 			_pilote.passer(IMAGE)
@@ -890,7 +890,7 @@ func _tester_les_petits_vers() -> void:
 				_pilote.sauter()
 			elif ruade == "fouette" and dos.rodeo.reste() < _pilote.DASH_AVANT_S:
 				_combat.lancer("dash"))
-		_verifier(_coups.is_empty() and _punitions.is_empty() and ver.etat == ver.Etat.DRESSE,
+		_verifier(_coups.is_empty() and _punitions.is_empty() and ver.pose == ver.Pose.DRESSE,
 			"%s : dressé contre lui, il attend (%s, %s)" % [ruade, _coups, _punitions])
 	# Une ruade emporte ceux qui ne s'accrochent pas, là où l'on tient bon.
 	for ruade: String in ["penche", "cabre", "fouette"]:
@@ -939,7 +939,7 @@ func _tester_cent_ruades() -> void:
 			_pilote.jouer_le_dos()
 			ensemble[0] = maxi(ensemble[0], dos.petits_vers.vivants().size())
 			for petit in dos.petits_vers.vivants():
-				if petit.etat == petit.Etat.MORD and petit.depuis < IMAGE * 1.5:
+				if petit.pose == petit.Pose.MORD and petit.depuis < IMAGE * 1.5:
 					attaques[0] += 1
 					attaques[1] += int(dos.rodeo.ruade != "")
 			_soigner())
