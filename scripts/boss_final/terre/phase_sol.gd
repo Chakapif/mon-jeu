@@ -284,7 +284,7 @@ func _lever_la_queue(part: float) -> void:
 	var pied := _au_sol(_vise.global_position + Vector3(4.0, 0.0, 0.0))
 	_queue.global_transform = Transform3D(
 		Basis.looking_at(Vector3(0.35, -1.0, 0.0), Vector3.BACK), pied + Vector3.DOWN * 7.0 * (1.0 - part))
-	_jaune.albedo_color = Color(Formes.couleur("parer"), 0.75 * smoothstep(0.3, 0.8, part))
+	_jaune.albedo_color = Color(Formes.couleur("parer"), 0.6 * smoothstep(0.3, 0.8, part))
 
 
 func _balayer() -> void:
@@ -315,11 +315,13 @@ func _se_taire() -> void:
 
 func _place_pour_ecouter(point: Vector3, cote: Vector3) -> Vector3:
 	var ecart := float(reglages["tete_ecoute_m"])
-	for i in 8:
-		var place := _au_sol(point - cote.rotated(Vector3.UP, i * TAU / 8.0) * ecart)
-		if a_plat(place, global_position) < float(reglages["rayon_arene"]) - 2.0 \
-				and _colonne_pres(place, 2.5).is_empty():
-			return place
+	# Loin des colonnes, la ligne a du chemin à faire : on a le temps de la guider.
+	for loin: float in [float(reglages["tete_des_colonnes_m"]), 2.5]:
+		for i in 16:
+			var place := _au_sol(point - cote.rotated(Vector3.UP, i * TAU / 16.0) * ecart)
+			if a_plat(place, global_position) < float(reglages["rayon_arene"]) - 2.0 \
+					and _colonne_pres(place, loin).is_empty():
+				return place
 	return _au_sol(point - cote * ecart)
 
 
