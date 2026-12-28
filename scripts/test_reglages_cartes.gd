@@ -41,6 +41,32 @@ func _json(chemin: String):
 	return JSON.parse_string(FileAccess.get_file_as_string(chemin)) if FileAccess.file_exists(chemin) else null
 
 
+# Les différences des couches de [param sous] ("essai+jeanzantest"), l'une sur
+# l'autre dans l'ordre ; null si aucune n'a ce fichier.
+func _somme(sous: String, table: String):
+	var somme = null
+	for couche in sous.split("+", false):
+		var ici = _json(DONNEES + couche + "/" + table + ".json")
+		if ici != null:
+			somme = ici if somme == null else _appliquer(somme, ici, true)
+	return somme
+
+
+# [param dessous] avec les différences [param dessus]. [param ajouter] : une entrée
+# de liste que dessous n'a pas est ajoutée.
+func _appliquer(dessous, dessus, ajouter := false):
+	if dessous is Dictionary:
+		return dessous.merged(dessus, true)
+	var resultat: Array = dessous.duplicate(true)
+	for difference in dessus:
+		var rang: int = resultat.find_custom(func(e) -> bool: return e.get("id") == difference.get("id"))
+		if rang >= 0:
+			resultat[rang].merge(difference, true)
+		elif ajouter:
+			resultat.append(difference)
+	return resultat
+
+
 # Ce que les données disent attendre : le fichier commun, puis, sur la carte
 # d'essai, ses différences. Rien ici ne fige le contenu du moment.
 func _controler_valeurs(carte: String, ou: String) -> void:
@@ -48,10 +74,10 @@ func _controler_valeurs(carte: String, ou: String) -> void:
 	var faux: Array = []
 	for table in ["systemes", "reglages", "capacites"]:
 		var commun = _json(DONNEES + table + ".json")
-		var ici = null if sous == "" else _json(DONNEES + sous + "/" + table + ".json")
+		var ici = _somme(sous, table) if sous != "" else null
 		if table == "capacites":
 			# Toute valeur différente sur une carte, vérifiée sur chacune.
-			for difference in _json(DONNEES + "essai/capacites.json") if FileAccess.file_exists(DONNEES + "essai/capacites.json") else []:
+			for difference in _somme("+".join(Cartes.CARTES.values().map(func(c) -> String: return c["reglages"])), table):
 				for cle in difference:
 					if cle == "id":
 						continue
@@ -86,6 +112,9 @@ func _lancer() -> void:
 	var avant := _sort_du_joueur()
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	_controler_valeurs("essai", "carte d'essai")
+	await _ouvrir(Cartes.CARTES["jeanzantest"]["scene"])
+	_controler_valeurs("jeanzantest", "Jeanzantest")
+	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	_verifier(_sort_du_joueur() != avant, "les capacités du joueur sont relues")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "différences valides %s" % [Catalogue.lister_erreurs()])
 	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
@@ -97,7 +126,7 @@ func _lancer() -> void:
 	print("\n-- Règles --")
 	for carte in Cartes.CARTES.values():
 		if carte["reglages"] != "":
-			_controler_differences(DONNEES + carte["reglages"] + "/")
+			_controler_differences(carte["reglages"])
 	var communs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + "systemes.json"))
 	var essais: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + "essai/systemes.json"))
 	# Tant que le panneau d'essai ne sait pas le rallumer, rien du jeu n'est éteint.
@@ -145,6 +174,7 @@ func _controler_les_reserves() -> void:
 		if not nom.begins_with("_"):
 			var citees: Array = _json(DONNEES + "systemes_reserves.json")[nom]
 			_verifier(citees.all(func(c) -> bool: return Cartes.CARTES.has(c)), "« %s » : cartes connues %s" % [nom, citees])
+	_controler_ceux_de_jeanzantest()
 	var copie := "user://test_reserves/"
 	DirAccess.make_dir_recursive_absolute(copie)
 	for fichier in DirAccess.get_files_at(DONNEES):
@@ -186,6 +216,25 @@ func _controler_les_reserves() -> void:
 		DirAccess.remove_absolute(copie + sous)
 
 
+# Cochés dans F1 sur la carte d'essai, ils y casseraient la barre de sorts et les vagues.
+func _controler_ceux_de_jeanzantest() -> void:
+	var siens := ["styles", "ameliorations", "blancs_en_or", "assauts", "touche_5_etourdi"]
+	for reglages in ["", "essai"]:
+		Catalogue.choisir_reglages(reglages)
+		for nom in siens:
+			Catalogue.forcer_systeme(nom, true)
+		var restes := siens.filter(func(nom: String) -> bool:
+			return Catalogue.systeme_actif(nom) or Catalogue.lister_systemes().has(nom))
+		_verifier(restes.is_empty(), "%s : ni F1 ni /systeme n'y allument ceux de Jeanzantest %s" % [
+			"carte d'essai" if reglages != "" else "carte de jeu", restes])
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	_verifier(siens.all(func(nom: String) -> bool: return Catalogue.systeme_actif(nom) and Catalogue.lister_systemes().has(nom)),
+		"sur Jeanzantest, ils sont allumés, et F1 les montre")
+	Catalogue.forcer_systeme("styles", false)
+	_verifier(not Catalogue.systeme_actif("styles"), "et F1 peut les y éteindre")
+	Catalogue.forcer_systeme("styles", true)
+
+
 func _ecrire_json(chemin: String, contenu: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(chemin.get_base_dir())
 	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
@@ -221,9 +270,18 @@ func _controler_inclusion() -> void:
 	_verifier(deux_fois.is_empty(), "aucun essai posé sur les deux cartes %s" % [deux_fois])
 
 
-# Chaque différence vise une valeur commune et la change vraiment.
-func _controler_differences(dossier: String) -> void:
-	for fichier in _fichiers(dossier, ["json"]):
+# Chaque différence vise une valeur commune. La première couche la change vraiment.
+# Une couche posée sur une autre ("essai+jeanzantest") peut répéter une valeur : elle la
+# garde quand la carte d'essai change la sienne.
+func _controler_differences(sous: String) -> void:
+	var couches := sous.split("+", false)
+	for rang in couches.size():
+		_verifier(DirAccess.dir_exists_absolute(DONNEES + couches[rang]), "%s : le dossier existe" % couches[rang])
+		_controler_une_couche(couches[rang], rang == 0)
+
+
+func _controler_une_couche(couche: String, premiere: bool) -> void:
+	for fichier in _fichiers(DONNEES + couche, ["json"]):
 		var ici = JSON.parse_string(FileAccess.get_file_as_string(fichier))
 		var commun = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + fichier.get_file()))
 		var inutiles: Array = []
@@ -231,15 +289,16 @@ func _controler_differences(dossier: String) -> void:
 			for difference in ici:
 				var origine: Array = commun.filter(func(e) -> bool: return e.get("id") == difference.get("id"))
 				for cle in difference:
-					if cle != "id" and (origine.is_empty() or _egal(origine[0].get(cle), difference[cle])):
+					if cle != "id" and (origine.is_empty() or premiere and _egal(origine[0].get(cle), difference[cle])):
 						inutiles.append("%s.%s" % [difference.get("id"), cle])
 		elif ici is Dictionary and commun is Dictionary:
 			for cle in ici:
-				if not commun.has(cle) or _egal(commun[cle], ici[cle]):
+				if not commun.has(cle) or premiere and _egal(commun[cle], ici[cle]):
 					inutiles.append(cle)
 		else:
 			inutiles.append("forme différente du fichier commun")
-		_verifier(inutiles.is_empty(), "%s : que des différences %s" % [fichier.get_file(), inutiles])
+		_verifier(inutiles.is_empty(), "%s/%s : %s %s" % [couche, fichier.get_file(),
+			"que des différences" if premiere else "que des valeurs connues", inutiles])
 
 
 func _egal(a, b) -> bool:

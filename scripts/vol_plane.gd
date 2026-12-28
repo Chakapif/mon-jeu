@@ -46,7 +46,9 @@ extends Node3D
 ## Aucun vol ne contourne la foudre qui ferme les îles (groupe "barriere_des_iles") :
 ## parti d'ailleurs, d'un tremplin ou du canon, qui s'y pose est foudroyé, et il
 ## meurt. Sans explication : seul le fichier de partie dit pourquoi. Rien pour qui
-## était déjà là-haut, ou déjà en vol, quand elle s'est fermée.
+## était déjà là-haut, ou déjà en vol, quand elle s'est fermée. Avec le réglage
+## « iles_fermees_tuent » à 0 (Jeanzantest), elle ne tue personne : seul un tir de canon
+## qui s'y pose est ramené au canon.
 ##
 ## Toutes les valeurs sont dans bdd/data/vol.json ; un tremplin peut en changer.
 
@@ -106,6 +108,7 @@ var _origine := ""        # ce qui a lancé ce vol, pour le fichier de partie
 var _duree := 0.0         # secondes de jeu depuis le décollage
 var _tir := Vector3.ZERO  # vitesse à plat d'un tir de canon, pendant la montée
 var _iles_defendues := false  # la foudre fermait déjà les îles au décollage
+var _au_canon := false        # ce vol, ou la chute qui le suit, vient d'un tir
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
 var _vitesse := 0.0    # vitesse horizontale en vol plané
 var _allure := 0.0     # celle qu'il doit avoir : elle garde ce que donne un piqué
@@ -204,6 +207,7 @@ func decoller(propres := {}, combat := false, origine := "?") -> void:
 	_derniere_position = _joueur.global_position
 	point_de_depart = _joueur.global_position
 	_iles_defendues = _iles_fermees() and not interdit(point_de_depart)
+	_au_canon = false
 	_origine = origine
 	_duree = 0.0
 	_jouer_clip()
@@ -216,6 +220,7 @@ func tirer(vitesse: Vector3) -> void:
 	decoller({}, false, "canon")
 	if etat != Etat.MONTEE:
 		return
+	_au_canon = true
 	_tir = Vector3(vitesse.x, 0.0, vitesse.z)
 	_joueur.cap = atan2(vitesse.x, vitesse.z)
 	_joueur.velocity = vitesse
@@ -699,7 +704,10 @@ func _physics_process(delta: float) -> void:
 	if _joueur.is_on_floor():
 		_chute_surveillee = false
 		_noter("posé en %s, à %d m du départ : %s" % [_lieu(_joueur.global_position), _loin_du_depart(), _origine])
-		if _iles_defendues and _iles_fermees() and _pose_sur_une_ile():
+		if Catalogue.reglage("iles_fermees_tuent") <= 0.0:
+			if _au_canon and interdit(_joueur.global_position):
+				_renvoyer()
+		elif _iles_defendues and _iles_fermees() and _pose_sur_une_ile():
 			_foudroyer()
 		if _atterrissage_attendu:
 			_atterrissage_attendu = false
@@ -715,6 +723,16 @@ func _physics_process(delta: float) -> void:
 func _pose_sur_une_ile() -> bool:
 	return get_tree().get_nodes_in_group("iles_volantes").any(
 		func(iles: Node) -> bool: return iles.pose_dessus(_joueur.global_position))
+
+
+func _renvoyer() -> void:
+	_noter("renvoyé au départ : la foudre ferme les îles")
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("foudre")
+	_joueur.global_position = point_de_depart
+	_joueur.velocity = Vector3.ZERO
+	_joueur.reset_physics_interpolation()
 
 
 # Venu en volant sur les îles fermées. Une vraie mort : ni l'armure ni le bouclier

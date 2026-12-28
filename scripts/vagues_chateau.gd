@@ -1,0 +1,924 @@
+extends "res://scripts/vagues.gd"
+## =============================================================================
+## vagues_chateau.gd — Les vagues de Luthien : tenir la porte du château
+## =============================================================================
+## Système « assauts » (Jeanzantest), à la place de vagues.gd : même nœud, mêmes
+## signaux, donc /vague et le combat du lac (evenement_manche.gd) marchent pareil.
+##
+## Une vague part quand on l'accepte auprès de Luthien (quête « quete_vagues »), jamais
+## toute seule. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château
+## et foncent vers elle. Où en est la partie : Joueur.assaut (assaut.gd). La force des
+## coups : danger_des_vagues.gd. Chiffres : assauts.json.
+
+## Ce qu'il y a à faire a changé (suivi_quetes.gd).
+signal change
+
+const Assaut := preload("res://scripts/assaut.gd")
+const Danger := preload("res://scripts/danger_des_vagues.gd")
+const Marche := preload("res://scripts/marche_foule.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const BarreBoss := preload("res://scripts/barre_boss.gd")
+const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
+const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
+const Fleches := preload("res://scripts/fleches_des_derniers.gd")
+const EcranBilan := preload("res://scripts/ecran_bilan.gd")
+const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
+const RECORD := "record_vagues"
+const TROPHEE := "cethiel_battu"
+const INTRODUCTION := "quete_premiers_os"
+const CHUTE := "chute du château"
+const VOLS := 3
+const ACIER := Color("#5B8DB8")
+const PAR_RANG := 5
+const ECART_RANGS := 1.3
+const ECART_FILES := 1.2
+const RYTHME_S := 0.25
+const SOUS_LE_SOL := -3.0
+
+var _assaut: Assaut
+var _quetes: GestionnaireQuetes
+var _navigation: Node
+var _paquets: Array[Dictionary] = []
+var _depuis := 0.0       # secondes depuis l'alerte
+var _total := 0
+var _abattus := 0
+var _places := {}        # ennemi qui frappe -> secondes avant de rendre sa place
+var _avant_le_suivant := 0.0  # secondes avant qu'un autre puisse frapper
+var _rythme := 0.0
+var _barre: BarreBoss
+var _luthien: Node3D
+var _sous_titre: Label
+var _quittee := {}       # la foule d'une partie rouverte, avant d'être remise en place
+var _a_remettre := []
+var _attente := 0.0      # secondes avant qu'elle reparte
+var _suite_dite := ""    # la dernière ligne montrée pendant le combat du lac
+var _dit_pour := ""      # la situation pour laquelle la phrase de Luthien est tirée
+var _ecran: EcranBilan
+var _bilan := {}         # la partie qui vient de finir, avant que tout soit perdu
+var _avant_l_ecran := -1.0  # secondes avant qu'il s'ouvre, -1 : rien de prévu
+
+
+func _ready() -> void:
+	var joueur := get_node("/root/Joueur")
+	_assaut = joueur.assaut
+	_quetes = joueur.quetes
+	super()
+	_navigation = Navigation.pour(self)
+	_placer_luthien()
+	_barre = BarreBoss.new()
+	_barre.name = "BarreChateau"
+	_barre.colorer(ACIER)
+	add_child(_barre)
+	add_child(BordDeVieBasse.new())
+	add_child(CoupDeFoule.new(_assaut, _en_ultime))
+	add_child(Fleches.new(_a_montrer, _joueur))
+	_quetes.change.connect(_sur_quetes)
+	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
+	_assaut.change.connect(_montrer_le_chateau)
+	_sur_quetes()
+
+
+# Partie rouverte en pleine vague : la même vague continue, chacun à sa place, avec sa vie.
+# Quitter ne sauve de rien. Une foule illisible : la vague reprend depuis son début.
+func _reprendre() -> void:
+	get_node("/root/Joueur").vague = 0
+	if _quetes.situation(Assaut.QUETE) != "en_cours":
+		_assaut.foule = {}
+		return
+	_quittee = _foule_lisible(_assaut.foule)
+	numero = _assaut.prochaine
+	_suite_dans = 0.01
+
+
+# Ce qui est écrit pour la vague en cours, {} si quoi que ce soit cloche.
+func _foule_lisible(lue: Dictionary) -> Dictionary:
+	var groupes := Assaut.composition(_assaut.prochaine, _assaut.graine_de_la_partie())
+	if groupes.is_empty() or lue.get("vague") != _assaut.prochaine or not lue.get("partis") is Array \
+			or not lue.get("vivants") is Array or not (lue.get("temps_s") is float or lue.get("temps_s") is int):
+		return {}
+	var nombre := func(v) -> bool: return (v is float or v is int) and is_finite(float(v))
+	if not lue["partis"].all(func(p) -> bool: return nombre.call(p) and p >= 0 and p < groupes.size()):
+		return {}
+	if not lue["vivants"].all(func(v) -> bool: return v is Array and v.size() == 5 and v[0] is String \
+			and v.slice(1).all(nombre) and v[1] >= 0 and v[1] < groupes.size() and groupes[int(v[1])]["ennemis"].has(v[0])):
+		return {}
+	return lue
+
+
+# --- Une vague --------------------------------------------------------------------
+
+func lancer(depart := 1) -> void:
+	_retirer_les_ennemis()
+	numero = maxi(depart, 1)
+	_suite_dans = 0.01  # à l'image suivante, une fois le dialogue refermé
+
+
+func arreter() -> void:
+	super()
+	if _quetes.situation(Assaut.QUETE) == "en_cours":
+		_quetes.abandonner(Assaut.QUETE)
+	_au_calme()
+
+
+# Le héros vient de tomber : le bilan se note tout de suite, sa tenue et son niveau vont
+# partir. L'écran attend qu'il soit au sol. Au noir seulement, la partie recommence ;
+# fermer le jeu devant l'écran y mène aussi (sauvegarde.gd, conclure()).
+func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
+	if pv > 0 or not _bilan.is_empty():
+		return
+	_bilan = _bilan_de_la_partie(false)
+	_avant_l_ecran = Catalogue.reglage("mort_au_sol_s")
+	_joueur.get_node("RetourAuSpawn").retenir(true)
+	RetourAuSpawn.quand_sombre(self, _tout_recommence)
+	_faire_danser.call_deferred()  # après oublier_joueur(), qui les renverrait marcher
+
+
+# Jusqu'au noir, où ils disparaissent tous. Ceux de la carte dansent aussi.
+func _faire_danser() -> void:
+	var fiche: Dictionary = Assaut.reglages()["plaisirs"]["danse"]
+	if not fiche["actif"] or _bilan.is_empty() or not is_inside_tree():
+		return
+	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+		if ennemi.has_method("feter") and ennemi.donnees.get("famille", "") == "squelette" \
+				and ennemi.global_position.distance_to(_joueur.global_position) <= float(fiche["rayon_m"]):
+			ennemi.feter()
+
+
+func _process(delta: float) -> void:
+	if _avant_l_ecran < 0.0:
+		return
+	_avant_l_ecran -= delta
+	# Un écran de carte ouvert passe d'abord. Les cartes dues, elles, attendent la touche.
+	var choix := get_parent().get_node_or_null("EcranChoix")
+	if _avant_l_ecran < 0.0 and choix != null and choix.est_ouvert():
+		_avant_l_ecran = 0.0
+	elif _avant_l_ecran < 0.0:
+		_montrer_l_ecran()
+
+
+func _montrer_l_ecran() -> void:
+	_ecran = EcranBilan.new()
+	add_child(_ecran)
+	_ecran.montrer(_bilan, _record(), _moquerie(_bilan), _sur_ecran_ferme.bind(_bilan["victoire"]))
+
+
+func _sur_ecran_ferme(victoire: bool) -> void:
+	_ecran.queue_free()
+	_ecran = null
+	if victoire:
+		_bilan = {}
+	else:
+		_joueur.get_node("RetourAuSpawn").retenir(false)
+
+
+# Au noir. Niveaux, cartes et équipement partent par retour_au_spawn.gd ; l'or, les
+# potions, le coffre et la réputation restent.
+func _tout_recommence() -> void:
+	_garder_le_record(_bilan)
+	arreter()
+	_nouvelle_partie()
+	_bilan = {}
+
+
+func _nouvelle_partie() -> void:
+	_assaut.nouvelle_partie()
+	get_node("/root/Joueur").recompenses_dues = 0
+	_quetes.abandonner(Assaut.QUETE)
+	if Assaut.reglages()["introduction"]:
+		_quetes.abandonner(INTRODUCTION)
+	# À la fin de l'image : les niveaux sont alors perdus.
+	var bulle := get_tree().get_first_node_in_group("postes_ennemis")
+	if bulle != null:
+		bulle.remettre_a_la_force.call_deferred()
+	_noter(0)
+
+
+func restants() -> int:
+	return _vivants.size() + _a_remettre.size() + _paquets.reduce(func(somme: int, p: Dictionary) -> int: return somme + p["a_creer"].size(), 0)
+
+
+# La partie est dans Joueur.assaut : le numéro de série de la carte d'essai ne sert pas.
+func _noter(_valeur: int) -> void:
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _demarrer_la_vague() -> void:
+	_depuis = 0.0
+	_abattus = 0
+	_places.clear()
+	_paquets.clear()
+	_a_remettre.clear()
+	var groupes := Assaut.composition(numero, _assaut.graine_de_la_partie())
+	for groupe in groupes:
+		var a_creer: Array[String] = []
+		for id: String in groupe["ennemis"]:
+			_precharger(_fiche_de(id))
+			for i in int(groupe["ennemis"][id]):
+				a_creer.append(id)
+		a_creer.shuffle()
+		_paquets.append({"points": _points_de(groupe["route"]), "apres_s": float(groupe["apres_s"]),
+			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": []})
+	_total = restants()
+	_nombre = _total
+	_duree = 0.0
+	if not _quittee.is_empty():
+		_remettre_la_foule()
+		return
+	vague_preparee.emit(numero, [])
+	_annoncer("VAGUE %d" % numero)
+	_sous_titre.text = "Ils arrivent %s" % Assaut.d_ou(groupes) if not groupes.is_empty() else ""
+	get_node("/root/Sons").jouer("alerte_chateau")
+	vague_commencee.emit(numero)
+	_montrer_le_chateau()
+	change.emit()
+
+
+func _remettre_la_foule() -> void:
+	_depuis = float(_quittee["temps_s"])
+	for i in _quittee["partis"]:
+		_paquets[int(i)]["parti"] = true
+		_paquets[int(i)]["a_creer"].clear()
+	_a_remettre = _quittee["vivants"].duplicate(true)
+	_quittee = {}
+	_attente = float(Assaut.reglages()["reprise_s"])
+	_abattus = _total - restants()
+	_annoncer("VAGUE %d" % numero)
+	_sous_titre.text = "Ils t'ont attendu."
+	_montrer_le_chateau()
+	change.emit()
+
+
+# De quoi reprendre : écrit avec chaque sauvegarde (Joueur.assaut).
+func _noter_la_foule() -> void:
+	if not _a_remettre.is_empty() or _attente > 0.0:
+		return  # pas encore tous remis : ce qui est écrit reste bon
+	var vivants := []
+	for i in _paquets.size():
+		for ennemi in _paquets[i]["membres"]:
+			if is_instance_valid(ennemi) and ennemi.est_vivant():
+				vivants.append([ennemi.get_meta("sorte"), i, snappedf(ennemi.global_position.x, 0.01),
+					snappedf(ennemi.global_position.z, 0.01), snappedf(float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max, 0.001)])
+		# Un paquet se crée en quelques images : quitter à ce moment-là n'en perd aucun.
+		if _paquets[i]["parti"]:
+			for id in _paquets[i]["a_creer"]:
+				var depart := _place_de_depart(_paquets[i]["points"], 0.0, 0.0)
+				vivants.append([id, i, snappedf(depart.x, 0.01), snappedf(depart.z, 0.01), 1.0])
+	_assaut.foule = {"vague": numero, "temps_s": _depuis, "vivants": vivants,
+		"partis": range(_paquets.size()).filter(func(i: int) -> bool: return _paquets[i]["parti"])}
+
+
+# Remis en place un par image, puis immobiles quelques secondes : le temps de se repérer.
+func _faire_attendre(delta: float) -> bool:
+	if not _a_remettre.is_empty():
+		var garde: Array = _a_remettre.pop_front()
+		_creer(_paquets[int(garde[1])], garde)
+		return true
+	if _attente <= 0.0:
+		return false
+	_attente -= delta
+	for ennemi in _vivants:
+		ennemi.set_physics_process(_attente <= 0.0)
+	return _attente > 0.0
+
+
+func _faire_entrer(delta: float) -> void:
+	if not _navigation.est_prete():
+		return
+	if _faire_attendre(delta):
+		return
+	_depuis += delta
+	_assaut.temps_s += delta
+	_rendre_les_places(delta)
+	for paquet in _paquets:
+		if not paquet["parti"]:
+			_faire_partir(paquet)
+		if paquet["parti"] and not paquet["a_creer"].is_empty():
+			_creer(paquet)
+			break  # un par image : pas d'à-coup
+	_rythme -= delta
+	if _rythme <= 0.0:
+		_rythme = RYTHME_S
+		if _total == 0:
+			_suivre_le_lac()
+			return
+		_paquets.map(_serrer)
+		_degager_les_coinces()
+		_noter_la_foule()
+	_abimer_le_chateau(delta)
+
+
+# Un paquet part entier ou pas du tout : un par un, ce ne serait plus une foule.
+func _faire_partir(paquet: Dictionary) -> void:
+	var reglages := Assaut.reglages()
+	if _depuis < float(reglages["depart_s"]) + paquet["apres_s"] or not _navigation.est_prete():
+		return
+	var en_route := _vivants.size()
+	for autre in _paquets:
+		if autre["parti"]:
+			en_route += autre["a_creer"].size()
+	if en_route + paquet["taille"] <= int(reglages["maximum_vivants"]):
+		paquet["parti"] = true
+
+
+func _finir_la_vague() -> void:
+	if not _bilan.is_empty():
+		return  # le héros est tombé avec le dernier : la vague n'est pas repoussée
+	var finie := numero
+	get_node("/root/Debug").noter("vagues", "vague %d repoussée en %d s, château %d %%, %s, niveau %d" % [finie,
+		roundi(_depuis), roundi(_assaut.vie * 100.0), "récompense perdue" if _assaut.atteinte else "récompense",
+		get_node("/root/Joueur").personnage.obtenir_niveau()])
+	vague_finie.emit(finie)
+	if numero != finie:
+		return
+	numero = 0
+	_au_calme()
+	_annoncer("VAGUE %d REPOUSSÉE" % finie)
+	if Assaut.boss_de(finie).get("genre", "") == "cethiel":
+		_garder_le_trophee()
+	_assaut.reussir()
+	_quetes.avancer(Assaut.QUETE)
+	if _assaut.gagnee:
+		_bilan = _bilan_de_la_partie(true)
+		_garder_le_record(_bilan)
+		_avant_l_ecran = 2.0
+	serie_arretee.emit(finie)  # après vague_finie : il remet le combat du lac à zéro
+	_noter(0)
+
+
+func _au_calme() -> void:
+	_paquets.clear()
+	_places.clear()
+	_a_remettre.clear()
+	_assaut.foule = {}
+	_montrer_luthien(true)
+	_montrer_le_chateau()
+	change.emit()
+
+
+func _retirer_les_ennemis() -> void:
+	super()
+	_paquets.clear()
+
+
+# --- Un ennemi --------------------------------------------------------------------
+
+# L'identifiant du catalogue : un spécial est bâti sur un ennemi ordinaire.
+func _fiche_de(id: String) -> String:
+	return Assaut.reglages()["speciaux"].get(id, {}).get("base", id)
+
+
+# [param garde] : celui d'une partie quittée (sorte, paquet, x, z, part de vie).
+func _creer(paquet: Dictionary, garde := []) -> void:
+	var id: String = paquet["a_creer"].pop_front() if garde.is_empty() else garde[0]
+	var rang: int = paquet["membres"].size()
+	var file: float = rang % PAR_RANG - (PAR_RANG - 1) / 2.0
+	var ennemi := Apparition.creer(_fiche_de(id))
+	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
+	if garde.is_empty():
+		ennemi.position = _place_de_depart(paquet["points"], rang / PAR_RANG * ECART_RANGS, file * ECART_FILES)
+	else:
+		ennemi.position = _navigation.au_plus_pres(_au_sol(Vector3(garde[2], 0.0, garde[3]))) + HAUT * 0.05
+	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
+	add_child(ennemi)
+	ennemi.distance_abandon = 0.0
+	var special: Dictionary = Assaut.reglages()["speciaux"].get(id, {})
+	var tetu: bool = special.get("tetu", id in Assaut.reglages()["tetus"])
+	var points: PackedVector3Array = paquet["points"]
+	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), tetu,
+		file / ((PAR_RANG - 1) / 2.0))
+	ennemi.marche.course = ennemi.vitesse
+	if ennemi.id_pnj == Catalogue.reglages_vagues()["ennemi_rapide"]:
+		ennemi.marche.course *= float(Catalogue.reglages_vagues()["facteur_rapide"])
+	ennemi.marche.reprendre_au_plus_pres()
+	if special.is_empty():
+		ennemi.renforcer(Assaut.vie_de(numero), 1.0)
+	else:
+		_rendre_special(ennemi, special)
+	var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
+	ennemi.set_meta("coup", Danger.coup(numero, niveau, ennemi.donnees["degats"]) * float(special.get("degats", 1.0)))
+	ennemi.raretes_du_butin = Assaut.raretes_du_butin(numero)
+	ennemi.set_meta("special", not special.is_empty())
+	ennemi.set_meta("sorte", id)
+	ennemi.peut_frapper = _prendre_une_place
+	ennemi.coup_final = _coup_final
+	ennemi.coup_subi = _coup_subi
+	ennemi.mort.connect(_sur_mort.bind(ennemi))
+	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
+	_vivants.append(ennemi)
+	paquet["membres"].append(ennemi)
+	if not garde.is_empty():
+		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
+		ennemi.set_physics_process(false)
+
+
+func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
+	ennemi.personnage.definir_nom(special["nom"])
+	ennemi.renforcer(float(special["vie"]) * (1.0 + float(special["vie_par_vague"]) * (numero - 1)), 1.0)
+	ennemi.inebranlable = special.get("inebranlable", false)
+	ennemi.portee_attaque = float(special["portee"])
+	ennemi.marche.pas_a_lui = float(special["allure"])
+	ennemi.marche.course = float(special["allure"]) * 2.0
+	var echelle := float(special["echelle"])
+	ennemi.modele_racine.scale = Vector3.ONE * echelle
+	# Une copie : la forme est commune à tous les squelettes.
+	var forme: CapsuleShape3D = ennemi.collision.shape.duplicate()
+	forme.radius *= 1.6  # il doit encore passer la porte
+	forme.height *= echelle
+	ennemi.collision.shape = forme
+	ennemi.collision.position.y = forme.height / 2.0
+	ennemi.rayon_corps = 0.5
+	ennemi.get_node("BarreVie").position.y *= echelle
+	ennemi.add_child(_halo(Color(special["halo"]), echelle))
+
+
+# Un anneau de lumière au sol : on le reconnaît de loin dans la foule.
+func _halo(couleur: Color, echelle: float) -> MeshInstance3D:
+	var halo := MeshInstance3D.new()
+	halo.name = "Halo"
+	var anneau := TorusMesh.new()
+	anneau.inner_radius = 0.62 * echelle
+	anneau.outer_radius = 0.75 * echelle
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.albedo_color = couleur
+	anneau.material = matiere
+	halo.mesh = anneau
+	halo.scale.y = 0.15
+	halo.position.y = 0.08
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return halo
+
+
+## Son coup, au moment de l'impact : jamais plus qu'une part de la vie du héros.
+func _coup_final(ennemi: CharacterBody3D) -> int:
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	return Danger.coup_recu(ennemi.get_meta("coup"), heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"))
+
+
+# Os ensorcelés : un gros coup ne suffit plus, sauf pendant un coup ultime.
+func _coup_subi(ennemi: CharacterBody3D, montant: int) -> int:
+	var fiche: Dictionary = Assaut.reglages()["os_ensorceles"]
+	if numero < int(fiche["des_la_vague"]) or ennemi.get_meta("special") or _en_ultime():
+		return montant
+	return mini(montant, ceili(ennemi.pv_max * float(fiche["part_max_d_un_coup"])))
+
+
+func _en_ultime() -> bool:
+	var pouvoirs = _joueur.get_node("CombatJoueur").pouvoirs
+	return pouvoirs != null and pouvoirs.ultimes.en_cours() != ""
+
+
+## Quelques-uns frappent à la fois, les autres attendent leur tour derrière. Et jamais
+## deux au même instant : ensemble, ils prendraient un quart de sa vie d'un coup.
+func _prendre_une_place(ennemi: Node3D) -> bool:
+	var attaquants := Danger.attaquants(numero)
+	if _avant_le_suivant > 0.0 or not _places.has(ennemi) and _places.size() >= attaquants:
+		return false
+	_places[ennemi] = ennemi.cadence_attaque
+	_avant_le_suivant = Danger.CADENCE / attaquants * 0.9
+	return true
+
+
+func _rendre_les_places(delta: float) -> void:
+	_avant_le_suivant -= delta
+	for ennemi in _places.keys():
+		_places[ennemi] -= delta
+		if _places[ennemi] <= 0.0 or not is_instance_valid(ennemi) or not ennemi.est_vivant():
+			_places.erase(ennemi)
+
+
+func _sur_mort(ennemi: Node) -> void:
+	super(ennemi)
+	_abattus += 1
+	change.emit()
+
+
+# Les derniers, une fois tous les paquets partis.
+func _a_montrer() -> Array:
+	return _vivants if en_cours() and restants() == _vivants.size() else []
+
+
+# --- La route ---------------------------------------------------------------------
+
+# La route, les trois points de la porte, puis le but dans la cour.
+func _points_de(route: String) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var reglages := Assaut.reglages()
+	for point in reglages["routes"][route]["points"] + reglages["porte"] + [reglages["luthien"]["place"]]:
+		points.append(_au_sol(Vector3(point[0], 0.0, point[1])))
+	return points
+
+
+func _au_sol(point: Vector3) -> Vector3:
+	var touche := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		point + HAUT * 40.0, point + HAUT * -20.0, 1, [_joueur.get_rid()]))
+	return touche.position if not touche.is_empty() else point
+
+
+# À « depart_m » de la porte le long de la route, plus loin de [param recul], décalé de
+# [param cote], et toujours sur un point où l'on peut marcher.
+func _place_de_depart(points: PackedVector3Array, recul: float, cote: float) -> Vector3:
+	var departs: Array = Assaut.reglages()["depart_m"]
+	var reste := float(departs[mini(numero, departs.size()) - 1]) + recul
+	for i in range(points.size() - 1 - Assaut.reglages()["porte"].size(), 0, -1):
+		var troncon := points[i - 1] - points[i]
+		if reste <= troncon.length() or i == 1:
+			var sens := troncon.normalized()
+			var ou := points[i] + sens * minf(reste, troncon.length()) + sens.cross(HAUT).normalized() * cote
+			return _navigation.au_plus_pres(_au_sol(ou)) + HAUT * 0.05
+		reste -= troncon.length()
+	return points[0]
+
+
+# Celui de tête ralentit, celui de queue se presse.
+func _serrer(paquet: Dictionary) -> void:
+	var marcheurs: Array = paquet["membres"].filter(func(e) -> bool:
+		return is_instance_valid(e) and e.est_vivant() and not e.marche.en_poursuite() and e.marche.pas_a_lui == 0.0)
+	if marcheurs.is_empty():
+		return
+	var restes := marcheurs.map(func(e: Node) -> float: return e.marche.restant())
+	var moyenne: float = restes.reduce(func(somme: float, r: float) -> float: return somme + r, 0.0) / restes.size()
+	var ecart := float(Marche.reglages()["ecart_du_groupe_m"])
+	for i in marcheurs.size():
+		marcheurs[i].marche.cadence = 0.7 if restes[i] < moyenne - ecart else 1.25 if restes[i] > moyenne + ecart else 1.0
+
+
+# Coincé ou tombé sous le sol : il réapparaît plus loin sur sa route, hors de la vue si
+# possible. Sans cela, la vague ne finirait jamais.
+func _degager_les_coinces() -> void:
+	var limite := float(Marche.reglages()["coince_s"])
+	var camera := get_viewport().get_camera_3d()
+	for ennemi in _vivants:
+		var tombe: bool = ennemi.global_position.y < SOUS_LE_SOL
+		if not tombe and ennemi.marche.coince < limite:
+			continue
+		var vu := camera != null and camera.is_position_in_frustum(ennemi.global_position + HAUT)
+		if tombe or not vu or ennemi.marche.coince > limite * 2.0:
+			ennemi.global_position = _navigation.au_plus_pres(ennemi.marche.sauter_un_point()) + HAUT * 0.05
+			ennemi.reset_physics_interpolation()
+
+
+# --- La cour, le château, Luthien ---------------------------------------------------
+
+func _placer_luthien() -> void:
+	_luthien = get_node_or_null("../Pnjs/Maelle")
+	if _luthien == null:
+		return
+	var place: Array = Assaut.reglages()["luthien"]["place"]
+	_luthien.global_position = _au_sol(Vector3(place[0], 0.0, place[1]))
+	var porte: Array = Assaut.reglages()["porte"][-1]
+	_luthien.tourner_vers(Vector3(porte[0], 0.0, porte[1]))
+	_luthien.reset_physics_interpolation()
+	add_child(CadreDeDialogue.new(get_node("../Dialogue"), _luthien, _joueur.camera_rig))
+
+
+# Cachée dans la cave : ni parole, ni clic, ni corps qui gêne.
+func _montrer_luthien(visible_: bool) -> void:
+	if _luthien == null or _luthien.visible == visible_:
+		return
+	_luthien.visible = visible_
+	_luthien.process_mode = Node.PROCESS_MODE_INHERIT if visible_ else Node.PROCESS_MODE_DISABLED
+	if visible_:
+		_luthien.add_to_group("pnj_amicaux")
+	else:
+		_luthien.remove_from_group("pnj_amicaux")
+
+
+## Combien de squelettes de la vague sont dans la cour.
+func dedans() -> int:
+	var cour: Array = Assaut.reglages()["chateau"]["cour"]
+	var rectangle := Rect2(cour[0], cour[1], cour[2] - cour[0], cour[3] - cour[1])
+	return _vivants.filter(func(e: Node3D) -> bool:
+		return e.est_vivant() and rectangle.has_point(Vector2(e.global_position.x, e.global_position.z))).size()
+
+
+func _abimer_le_chateau(delta: float) -> void:
+	var entres := dedans()
+	if entres == 0 or not get_node("/root/Joueur").personnage.est_vivant():
+		return
+	if not _luthien_atteinte() and not has_meta("entres"):
+		set_meta("entres", true)
+		_dire("Ils sont dans la cour !", Color(1.0, 0.5, 0.4))
+		get_node("/root/Sons").jouer("alerte_chateau")
+	if _assaut.abimer(delta, entres):
+		# Un seul chemin pour perdre : le héros tombe avec le château.
+		_joueur.get_node("CombatJoueur").tuer(true, CHUTE)
+
+
+func _luthien_atteinte() -> bool:
+	if _assaut.atteinte or _luthien == null:
+		return _assaut.atteinte
+	var pres := float(Assaut.reglages()["luthien"]["atteinte_m"])
+	if not _vivants.any(func(e: Node3D) -> bool:
+			return not e.marche.en_poursuite() and e.global_position.distance_to(_luthien.global_position) <= pres):
+		return false
+	_assaut.atteinte = true
+	_montrer_luthien(false)
+	_dire("Luthien s'est cachée dans la cave du donjon. Plus de récompense pour cette vague.", Color(1.0, 0.5, 0.4))
+	return true
+
+
+func _montrer_le_chateau() -> void:
+	if _barre == null:
+		return
+	var de_vie := int(Assaut.reglages()["chateau"]["vie"])
+	_barre.definir("Château", de_vie)
+	_barre.actualiser(ceili(_assaut.vie * de_vie))
+	_barre.visible = en_cours() and _total > 0
+	if not en_cours():
+		remove_meta("entres")
+
+
+func _dire(texte: String, couleur := Color.WHITE) -> void:
+	var messages := get_parent().get_node_or_null("ButinJoueur")
+	if messages != null:
+		messages.message(texte, couleur)
+
+
+# --- Le bilan ---------------------------------------------------------------------------
+
+func _bilan_de_la_partie(victoire: bool) -> Dictionary:
+	var rayon := float(Assaut.reglages()["fin"]["rayon_foule_m"])
+	var autour := get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e is Node3D and e.has_method("est_vivant") and e.est_vivant() \
+				and e.global_position.distance_to(_joueur.global_position) <= rayon).size()
+	var cause: String = _joueur.get_node("CombatJoueur").derniere_attaque
+	return {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
+		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre_de_la_cause(cause, autour), "autour": autour,
+		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
+
+
+## « chateau », « mur », « dragon », « gardien », « chute », « foule », « seul » ou "".
+static func genre_de_la_cause(cause: String, autour: int) -> String:
+	if cause == "":
+		return ""
+	if cause == CHUTE:
+		return "chateau"
+	if cause == "une chute":
+		return "chute"
+	if "mur de feu" in cause:
+		return "mur"
+	if "dragon" in cause.to_lower() or "Cethiel" in cause:
+		return "dragon"
+	for id in ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
+		if Catalogue.obtenir_pnj(id).get("nom", "-") == cause:
+			return "gardien"
+	return "foule" if autour >= int(Assaut.reglages()["fin"]["foule_des"]) else "seul" if autour <= 1 else ""
+
+
+func _moquerie(bilan: Dictionary) -> String:
+	var valeurs := {"vague": bilan["vague"], "nombre": bilan["autour"]}
+	if bilan["victoire"]:
+		return Assaut.phrase("ecran_victoire", valeurs)
+	if bilan["genre"] == "chateau":
+		return Assaut.phrase("moqueries.chateau", valeurs)
+	if bilan["vague"] < 1:
+		return Assaut.phrase("moqueries.avant_la_premiere", valeurs)
+	if not bilan["essai"] and Assaut.bat(bilan, _record()):
+		return Assaut.phrase("moqueries.record", valeurs)
+	if bilan["genre"] != "" and randf() < 0.6:
+		return Assaut.phrase("moqueries." + bilan["genre"], valeurs)
+	var autres := ["toujours", "toujours"]
+	if bilan["vague"] > 10:
+		autres.append("apres_10")
+	elif bilan["vague"] >= 3:
+		autres.append("vague_3")
+	if bilan["temps_s"] < float(Assaut.reglages()["fin"]["court_s"]):
+		autres.append("court")
+	return Assaut.phrase("moqueries." + autres.pick_random(), valeurs)
+
+
+# Un record abîmé dans la sauvegarde ne vaut rien.
+func _record() -> Dictionary:
+	var lu = get_node("/root/Sauvegarde").compte.get(RECORD)
+	if not lu is Dictionary or not ["vague", "tues", "temps_s"].all(func(cle: String) -> bool:
+			return (lu.get(cle) is float or lu.get(cle) is int) and lu[cle] >= 0):
+		return {}
+	return {"victoire": lu.get("victoire") is bool and lu["victoire"], "vague": int(lu["vague"]), "tues": int(lu["tues"]),
+		"temps_s": float(lu["temps_s"]), "foule": int(lu["foule"]) if lu.get("foule") is float or lu.get("foule") is int else 0}
+
+
+func _garder_le_record(bilan: Dictionary) -> void:
+	if bilan.is_empty() or bilan["essai"]:
+		return
+	var record := _record()
+	if Assaut.bat(bilan, record):
+		get_node("/root/Sauvegarde").compte[RECORD] = {"victoire": bilan["victoire"], "vague": bilan["vague"], "tues": bilan["tues"],
+			"temps_s": bilan["temps_s"], "foule": maxi(bilan["foule"], record.get("foule", 0))}
+	elif bilan["foule"] > int(record.get("foule", 0)):
+		get_node("/root/Sauvegarde").compte[RECORD]["foule"] = bilan["foule"]
+
+
+# La première victoire sur Cethiel laisse une trace, même après une mort.
+func _garder_le_trophee() -> void:
+	_assaut.cethiel_battu += 1
+	var joueur := get_node("/root/Joueur")
+	var lu = get_node("/root/Sauvegarde").compte.get(TROPHEE)
+	var trophee: Dictionary = lu if lu is Dictionary and lu.get("premiere") is Dictionary else {"total": 0, "premiere": {
+		"style": Styles.style_de(joueur.personnage.equipement), "niveau": joueur.personnage.obtenir_niveau(), "temps_s": _assaut.temps_s}}
+	trophee["total"] = int(trophee.get("total", 0)) + 1
+	get_node("/root/Sauvegarde").compte[TROPHEE] = trophee
+
+
+# --- Ce que dit Luthien, ce qu'il faut faire ----------------------------------------
+
+func _sur_quetes() -> void:
+	var situation := _quetes.situation(Assaut.QUETE)
+	if situation == "en_cours" and _assaut.gagnee:
+		_repartir_de_zero.call_deferred()  # la partie gagnée recommence quand on le demande
+	elif situation == "en_cours" and not en_cours():
+		lancer(_assaut.prochaine)
+	_faire_parler(situation)
+	change.emit()
+
+
+func _repartir_de_zero() -> void:
+	if not _assaut.gagnee:
+		return
+	_joueur.get_node("RetourAuSpawn").perdre_comme_a_la_mort()
+	_nouvelle_partie()
+	var dialogue := get_parent().get_node_or_null("Dialogue")
+	if dialogue != null:
+		dialogue.fermer()
+
+
+# La phrase est tirée une fois par situation, pas à chaque ouverture du dialogue.
+func _faire_parler(situation: String) -> void:
+	var pour := "%s %d %s %s" % [situation, _assaut.prochaine, _assaut.atteinte, _assaut.gagnee]
+	if pour == _dit_pour:
+		return
+	_dit_pour = pour
+	_quetes.textes_en_plus[Assaut.QUETE] = phrase_pour(situation)
+
+
+func phrase_pour(situation: String) -> String:
+	var n := _assaut.prochaine
+	var graine := _assaut.graine_de_la_partie()
+	var groupes := Assaut.composition(n, graine)
+	var valeurs := {"vague": n, "route": Assaut.d_ou(groupes), "nombre": groupes.reduce(func(somme: int, g: Dictionary) -> int:
+		return somme + g["ennemis"].values().reduce(func(s: int, k) -> int: return s + int(k), 0), 0)}
+	match situation:
+		"en_cours":
+			return Assaut.phrase("pendant" if not groupes.is_empty() else "pendant_10", valeurs)
+		"a_rendre":
+			if _assaut.atteinte:
+				return Assaut.phrase("trop_tard")
+			var finie := n if _assaut.gagnee else n - 1
+			if finie == 9:
+				return Assaut.phrase("repoussee_9")
+			return Assaut.phrase("victoire") if _assaut.gagnee else Assaut.phrase_de_vague("repoussee", finie, graine)
+	if _assaut.gagnee:
+		return Assaut.phrase("nouvelle_partie")
+	if n <= 10:
+		return Assaut.phrase_de_vague("avant.%d" % n, n, graine, valeurs)
+	for cle in ["sans_fin.%d" % n, "sans_fin." + str(Assaut.boss_de(n).get("genre", "-"))]:
+		var dite := Assaut.phrase(cle, valeurs)
+		if dite != "":
+			return dite
+	return Assaut.phrase_de_vague("sans_fin.autres", n, graine, valeurs)
+
+
+## Toujours une ligne pour guider (suivi_quetes.gd).
+func suivis() -> Array[Dictionary]:
+	if en_cours():
+		if _total > 0:
+			return [{"id": "vague", "titre": "Vague %d" % numero, "suite": "",
+				"objectifs": [{"texte": "Squelettes abattus", "fait": _abattus, "total": _total}]}]
+		return [{"id": "vague", "titre": "Vague %d" % numero, "suite": _suite_au_lac(), "objectifs": []}]
+	if _quetes.quete_du_donneur("pnj_villageoise") in [INTRODUCTION, Assaut.QUETE] \
+			and not _quetes.situation(INTRODUCTION) in ["en_cours", "a_rendre"] and _quetes.situation(Assaut.QUETE) == "a_donner":
+		return [{"id": "vague", "titre": "Tenir le château", "suite": "Va voir Luthien, dans la cour du château", "objectifs": []}]
+	return []
+
+
+# Le combat du lac : Cethiel, les îles, puis un vol contre le dragon vert, trois fois. Sa
+# vie se bloque à chaque vol ; sans le dire, on croit à une panne.
+func _suite_au_lac() -> String:
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	if evenement == null or int(evenement.memoire.etat.get("etape", 0)) < 2:
+		return "Va au lac, au nord du château"
+	var combat := _dragon_vert(evenement)
+	var gardee: Array = combat.vie_gardee() if combat != null else []
+	if gardee.is_empty():
+		return "Le dragon vert est mort"
+	var vol := mini(int(gardee[1]) + 1, VOLS)
+	if combat.en_vol_de_combat():
+		if combat.cible.plancher > 0 and gardee[0] <= combat.cible.plancher:
+			return "Sa vie est bloquée jusqu'au prochain vol. Redescends battre Cethiel."
+		return "Vol %d sur %d : frappe le dragon vert" % [vol, VOLS]
+	if evenement.memoire.etat.get("phase", "combat") == "montee":
+		return "Monte aux îles. Tremplin du sommet : vol %d sur %d" % [vol, VOLS]
+	return "Bats Cethiel (%d sur %d)" % [mini(int(evenement.memoire.etat.get("releves", 0)) + 1, VOLS), VOLS]
+
+
+func _dragon_vert(evenement: Node) -> Node:
+	var dragon: Node = evenement._acteur(evenement._cycle().get("dragon", "dragon_volant"))
+	return dragon.get_node_or_null("Combat") if dragon != null else null
+
+
+# Le combat du lac n'émet rien quand il avance : on regarde si la ligne a changé.
+func _suivre_le_lac() -> void:
+	var suite := _suite_au_lac()
+	if suite == _suite_dite:
+		return
+	_suite_dite = suite
+	change.emit()
+	if suite.begins_with("Sa vie est bloquée"):
+		var ciblage := _joueur.get_node_or_null("Ciblage")
+		if ciblage != null:
+			ciblage.message(suite, 4.0)
+
+
+# --- Commandes et titres --------------------------------------------------------------
+
+func _declarer_commandes() -> void:
+	super()
+	if not ResourceLoader.exists(Commandes):
+		return
+	var table: GDScript = load(Commandes)
+	table.ajouter("vague", "vague de Luthien (N : la vague N, porte : la foule devant la porte, stop : arrêter)", commande)
+	table.ajouter("chateau", "vie du château, de 1 à 100 : /chateau 10", _commande_chateau)
+	table.ajouter("fin", "montrer l'écran de fin, sans rien perdre : foule, seul, dragon, mur, gardien, chute, chateau, record, victoire", _commande_fin)
+
+
+func _commande_chateau(arguments: PackedStringArray) -> String:
+	if arguments.is_empty() or not arguments[0].is_valid_int() or int(arguments[0]) < 1 or int(arguments[0]) > 100:
+		return "Usage : /chateau 10, de 1 à 100"
+	_assaut.essai = true
+	_assaut.vie = int(arguments[0]) / 100.0
+	_montrer_le_chateau()
+	return "Château à %d %%" % int(arguments[0])
+
+
+func _commande_fin(arguments: PackedStringArray) -> String:
+	var genre := arguments[0].to_lower() if not arguments.is_empty() else "foule"
+	var causes := {"foule": "Squelette guerrier", "seul": "Squelette guerrier", "dragon": "souffle de Cethiel", "mur": "mur de feu du dragon vert",
+		"gardien": "Ogre des cimes", "chute": "une chute", "chateau": CHUTE, "record": "Squelette guerrier", "victoire": ""}
+	if not causes.has(genre):
+		return "Usage : /fin foule, seul, dragon, mur, gardien, chute, chateau, record ou victoire"
+	if _ecran != null or not _bilan.is_empty():
+		return "Un écran est déjà là."
+	var autour := 9 if genre in ["foule", "record"] else 1 if genre == "seul" else 0
+	var bilan := {"victoire": genre == "victoire", "vague": 10 if genre == "victoire" else 7, "tues": 84, "temps_s": 750.0,
+		"cause": causes[genre], "genre": genre if genre != "record" else "foule", "autour": autour, "essai": genre != "record",
+		"cethiel_battu": 1 if genre == "victoire" else 0, "foule": 15}
+	_ecran = EcranBilan.new()
+	add_child(_ecran)
+	var ancien := {} if genre == "record" else _record()
+	_ecran.montrer(bilan, ancien, Assaut.phrase("moqueries.record" if genre == "record" else "ecran_victoire" if genre == "victoire"
+		else "moqueries." + genre, {"vague": 7, "nombre": autour}), func() -> void:
+			_ecran.queue_free()
+			_ecran = null)
+	return "Exemple : rien n'est perdu ni gardé."
+
+
+# La foule en cours, posée devant la porte : pour essayer l'entrée dans la cour.
+func _mettre_a_la_porte() -> String:
+	if _vivants.is_empty():
+		return "Aucune foule en route : lance une vague, attends qu'elle parte."
+	_assaut.essai = true
+	var porte: Array = Assaut.reglages()["porte"][0]
+	for i in _vivants.size():
+		_vivants[i].global_position = _navigation.au_plus_pres(_au_sol(Vector3(porte[0] - 3.0 - i / PAR_RANG * ECART_RANGS, 0.0,
+			porte[1] + (i % PAR_RANG - 2) * ECART_FILES))) + HAUT * 0.05
+		_vivants[i].reset_physics_interpolation()
+		_vivants[i].marche.reprendre_au_plus_pres()
+	return "%d squelettes devant la porte" % _vivants.size()
+
+
+func commande(arguments: PackedStringArray) -> String:
+	if not arguments.is_empty() and arguments[0].to_lower() == "stop":
+		return super(arguments)
+	if not arguments.is_empty() and arguments[0].to_lower() == "porte":
+		return _mettre_a_la_porte()
+	var voulue := int(arguments[0]) if not arguments.is_empty() and arguments[0].is_valid_int() else _assaut.prochaine if arguments.is_empty() else 0
+	var derniere := Assaut.derniere() if Assaut.derniere() > 0 else 999
+	if voulue < 1 or voulue > derniere:
+		return "De 1 à %d" % derniere
+	_assaut.essai = true
+	if en_cours():
+		arreter()
+	_assaut.prochaine = voulue
+	_assaut.gagnee = false
+	_quetes.passer(INTRODUCTION)
+	_quetes.abandonner(Assaut.QUETE)
+	_quetes.accepter(Assaut.QUETE)
+	return "Vague %d" % voulue
+
+
+func _preparer_annonce() -> void:
+	super()
+	_sous_titre = Label.new()
+	_sous_titre.add_theme_font_size_override("font_size", 28)
+	_sous_titre.add_theme_constant_override("outline_size", 8)
+	_sous_titre.add_theme_color_override("font_outline_color", Color.BLACK)
+	_sous_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sous_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sous_titre.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)  # il suit le titre et son fondu
+	_titre.add_child(_sous_titre)
+
+
+func _annoncer(mots: String) -> void:
+	_sous_titre.text = ""
+	super(mots)

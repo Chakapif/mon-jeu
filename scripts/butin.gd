@@ -22,6 +22,7 @@ const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
 const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
 const LEGENDAIRE := "legendaire"  # rareté qu'aucun corps ne laisse
+const SYSTEME_OR := "blancs_en_or"  # un objet blanc inutile se change en pièces
 ## Système (data/systemes.json) : le niveau du joueur fait celui des trouvailles.
 const SYSTEME_NIVEAU := "butin_a_niveau"
 const SYSTEME_16 := "equipement_16"  # seize emplacements au lieu de quatre
@@ -264,6 +265,24 @@ static func _pour_le_plus_en_retard(joueur: Node, objets: Array, a_battre: Dicti
 	return choix[rng.randi() % choix.size()]["id"]
 
 
+## Vrai pour un objet blanc trouvé alors que [param joueur] porte une meilleure
+## couleur au même emplacement : il ne vaut plus que son or. Jamais une tenue d'un
+## autre style ni une arme d'une autre famille (mêlée, tir, magie) que les siennes :
+## elles servent aux mélanges.
+static func ne_vaut_que_l_or(joueur: Node, cle_objet: String) -> bool:
+	var objet := Catalogue.obtenir_objet(cle_objet)
+	var emplacement := str(objet.get("emplacement", ""))
+	if emplacement == "" or objet["rarete"] != RARETE_COMMUNE or not Catalogue.systeme_actif(SYSTEME_OR):
+		return false
+	var porte: String = joueur.personnage.equipement.obtenir(emplacement)
+	if porte == "" or objet_possede(porte)["rarete"] == RARETE_COMMUNE:
+		return false
+	if emplacement == "arme":
+		return Styles.famille(cle_objet) == Styles.famille(porte)
+	var style := Styles.style_de_la_tenue(cle_objet)
+	return style == "" or style == Styles.style_de_la_tenue(porte)
+
+
 ## Prix d'un exemplaire, en cuivre (0 pour un objet inconnu).
 static func prix(cle_objet: String) -> int:
 	return int(Catalogue.obtenir_objet(cle_objet).get("valeur", 0))
@@ -332,7 +351,7 @@ static func lignes(nom_liste: String) -> Array:
 ## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par
 ## catégorie puis dans la catégorie (data/butin.json). "sienne" : ce qu'il tient ;
 ## "arme" : n'importe laquelle.
-static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator, parts := {}) -> Dictionary:
 	var reglages := Catalogue.reglages_butin()
 	var siennes: Array = []
 	for porte in pnj.get("equipement", []):
@@ -350,7 +369,7 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var categories := _sortes(reglages.get("categories", [])).filter(
 		func(c: Dictionary) -> bool: return not tables[c["categorie"]].is_empty())
 	var choisie := _choisir(rng, categories)
-	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
+	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng, parts)
 
 
 # Les sortes de butin de [param lignes]. Là où rien ne se lance (système

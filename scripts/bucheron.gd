@@ -13,6 +13,7 @@ extends Node
 ## « Le métier » et les fonctions de « Ce qui change d'un métier à l'autre ».
 ## Le meilleur outil du sac sert tout seul, et va plus vite (outils.gd).
 
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
@@ -41,6 +42,7 @@ var debut_du_nom := Arbres.ARBRE  # ce qu'il sait travailler
 var nom_en_main := "HacheBucheron"
 var recolte := "bûche(s)"
 var verbe := "coupé"  # dans le fichier de partie
+var origine := "arbre coupé"  # au journal des objets
 var bruits := {"coup": "coupe_bois", "fin": "arbre_tombe"}
 var refus := {
 	"outil": "Il faut une hache pour couper un arbre",
@@ -367,6 +369,8 @@ func _donner(buches: int) -> void:
 	var pris := 0
 	while pris < buches and _donnees.inventaire.ramasser(ressource):
 		pris += 1
+	if pris > 0:
+		JournalObjets.noter({ressource: pris}, origine)
 	_en_attente += buches - pris
 	if pris < buches:
 		_messages.message("Sac plein : %d %s t'attendent" % [_en_attente, recolte], Color(1.0, 0.5, 0.4))

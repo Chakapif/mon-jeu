@@ -36,6 +36,7 @@ var sort_actuel: Dictionary = {}
 ## script les a, sans rien ajouter dans la scène.
 var voile: VoileRecharge
 var etiquette_recharge: Label
+var _motifs := {}  # pourquoi la case brille
 
 @onready var image_icone: TextureRect = $Icone
 @onready var etiquette_numero: Label = $EtiquetteNumero
@@ -73,6 +74,30 @@ func _creer_voile() -> void:
 func definir_sort(donnees: Dictionary) -> void:
 	sort_actuel = donnees
 	_rafraichir_affichage()
+
+## Un liseré doré autour de la case, tant qu'il reste une raison de briller.
+func briller(oui: bool, motif := "pret") -> void:
+	if oui:
+		_motifs[motif] = true
+	else:
+		_motifs.erase(motif)
+	oui = not _motifs.is_empty()
+	var lisere := get_node_or_null("Lisere") as Panel
+	if lisere == null:
+		if not oui:
+			return
+		lisere = Panel.new()
+		lisere.name = "Lisere"
+		lisere.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cadre := StyleBoxFlat.new()
+		cadre.draw_center = false
+		cadre.border_color = Color(1.0, 0.8, 0.25)
+		cadre.set_border_width_all(4)
+		cadre.set_corner_radius_all(6)
+		lisere.add_theme_stylebox_override("panel", cadre)
+		add_child(lisere)
+		lisere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lisere.visible = oui
 
 ## Temps de recharge restant, en secondes (0 = prête).
 func definir_recharge(restant: float) -> void:
@@ -130,6 +155,25 @@ func _drop_data(_position: Vector2, donnees: Variant) -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_DRAG_END:
 		modulate.a = 1.0
+
+
+# Avec les styles, l'info-bulle a plusieurs lignes : le nom du sort en grand et en
+# doré, le reste dessous. null : celle de Godot.
+func _make_custom_tooltip(texte: String) -> Object:
+	if not Styles.actif():
+		return null
+	var bulle := VBoxContainer.new()
+	var nom := Label.new()
+	nom.text = texte.get_slice("\n", 0)
+	nom.add_theme_font_size_override("font_size", 20)
+	nom.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+	bulle.add_child(nom)
+	if texte.contains("\n"):
+		var suite := Label.new()
+		suite.text = texte.substr(texte.find("\n") + 1)
+		suite.add_theme_font_size_override("font_size", 16)
+		bulle.add_child(suite)
+	return bulle
 
 
 func _get_tooltip(_position: Vector2) -> String:

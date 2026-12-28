@@ -109,6 +109,7 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 		_ennemi.personnage.restaurer_tout()
 		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -6)
 		await _attendre(0.1)
+		_combat._charges = 99  # le coup brutal se charge en frappant
 		_entendus()
 		var lance: bool = _combat.lancer(id)
 		var entendus := {}  # noms des fichiers joués
@@ -312,6 +313,7 @@ func _tester_capacites() -> void:
 		_combat._occupe = 0.0
 		_combat._effet_dans = -1.0
 		_combat._recharges.clear()
+		_combat._charges = 99
 		_entendus()
 		_combat.lancer(capacite["id"])
 		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])

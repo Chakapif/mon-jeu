@@ -80,7 +80,8 @@ func _tester_carte_de_jeu() -> void:
 func _tester_formule() -> void:
 	print("\n-- Niveau d'un objet --")
 	var degats := func(cle: String) -> int: return Catalogue.obtenir_objet(cle)["degats"]
-	var armes := Catalogue.filtrer_objets(func(o): return o["emplacement"] == "arme" and o["type"] != "outil")
+	# Pas ceux d'un système éteint ici (les tenues et la dague rouillée des styles).
+	var armes := Catalogue.filtrer_objets(func(o): return o["emplacement"] == "arme" and o["type"] != "outil" and Butin._existe({"objet": o["id"]}))
 	_verifier(armes.size() >= 6 and armes.all(func(o): return o["degats"] == 10)
 		and Catalogue.obtenir_objet("bouclier_rond")["armure"] == Catalogue.obtenir_objet("ecu")["armure"],
 		"à rareté et niveau égaux, %d armes et 2 boucliers se valent" % armes.size())
@@ -106,7 +107,7 @@ func _tester_toujours_mieux() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var joueur := Joueur.new()
-	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "" and o["type"] != "outil")
+	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "" and o["type"] != "outil" and Butin._existe({"objet": o["id"]}))
 	var eus := {}  # ce qu'il a déjà, par sorte
 	var fautes := []
 	var trop_haut := []

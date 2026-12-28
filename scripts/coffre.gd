@@ -7,6 +7,7 @@ extends StaticBody3D
 
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const Tenues := preload("res://scripts/tenues.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 
@@ -41,9 +42,11 @@ func _poser_au_sol() -> void:
 
 func remplir() -> void:
 	SigneButin.retirer(self)
-	butin = Butin.butin_de_coffre(tirage)
-	if est_sans_equipement() and _un_de_trop():
-		butin = Butin.butin_de_coffre(tirage, true)
+	butin = Tenues.ailleurs(get_node("/root/Joueur"), tirage, "coffre")
+	if butin.is_empty():
+		butin = Butin.butin_de_coffre(tirage)
+		if est_sans_equipement() and _un_de_trop():
+			butin = Butin.butin_de_coffre(tirage, true)
 	if not butin.is_empty():
 		SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("ouvrir"), 1.3)
 

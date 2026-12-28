@@ -123,6 +123,7 @@ func jeter(rang: int, cle: String) -> bool:
 	get_node("/root/Sons").jouer("objet_jete")
 	var debug := get_node("/root/Debug")
 	debug.noter_objet("jeté", cle, fiche["quantite"], "en " + debug.lieu(point))
+	JournalObjets.noter({cle: int(fiche["quantite"])}, "au sol", JournalObjets.JETE, point)
 	_sauvegarde.demander_sauvegarde()
 	return true
 
@@ -295,6 +296,7 @@ func fouiller(objet: Node3D) -> bool:
 	objet.queue_free()
 	_donnees.inventaire.ramasser(fiche["cle"], fiche["quantite"])
 	debug.noter_objet("ramassé", fiche["cle"], fiche["quantite"], "au sol en " + ou)
+	JournalObjets.noter({fiche["cle"]: int(fiche["quantite"])}, "repris au sol")
 	message("Ramassé : %s" % apparence["nom"], Color(apparence["couleur"]))
 	get_node("/root/Sons").jouer("butin")
 	_sauvegarde.demander_sauvegarde()

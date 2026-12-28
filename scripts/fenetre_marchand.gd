@@ -12,10 +12,12 @@ extends CanvasLayer
 const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Outils := preload("res://scripts/outils.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
+const ECHANGES := {"acheté": "achat", "vendu": "vente", "racheté": "rachat"}
 const TAILLE_ICONE := 28
 
 var panneau: PanelContainer
@@ -53,6 +55,7 @@ func ouvrir(pnj: Node3D) -> void:
 	_pnj = pnj
 	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng,
 		_joueur().personnage.obtenir_niveau(), _joueur().personnage.arme_de_combat())
+	_joueur().marchand.proposer_une_tenue(_joueur(), _rng)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
 	message.text = ""
@@ -113,10 +116,11 @@ func _reprendre(cle: String, rang: int) -> void:
 		_noter("racheté", vente["cle"], vente["quantite"], vente["prix"])
 
 
-# Fichier de partie : rien à l'écran.
+# Les deux journaux : rien à l'écran.
 func _noter(quoi: String, cle: String, quantite: int, prix: int) -> void:
 	get_node("/root/Debug").noter_objet(quoi, cle, quantite,
 		"chez %s, pour %s" % [get_node("/root/Debug").id_de(_pnj), Butin.texte_monnaie(prix)], "marchand")
+	JournalObjets.noter({cle: quantite}, "%s à %s pour %s" % [ECHANGES[quoi], titre.text, Butin.texte_monnaie(prix)])
 
 
 # Renvoie vrai si l'échange a eu lieu.
@@ -217,7 +221,11 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 		apports = "\n".join(_donnees.effets_de(cle) + [_donnees.comparaison(cle)]).strip_edges()
 	if Outils.effet(cle) != "":
 		apports = Outils.effet(cle)
-	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports, objet.get("description", "")]
+	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports,
+		Styles.description(objet, Styles.style_de(_joueur().personnage.equipement))]
+	for ligne in [Styles.precision(objet), Styles.ses_sorts(objet)]:
+		if ligne != "":
+			bouton.tooltip_text += "\n" + ligne
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)
 	return bouton
@@ -246,6 +254,8 @@ func _joueur() -> Node:
 
 func _construire() -> void:
 	panneau = PanelContainer.new()
+	panneau.theme = GrilleSac.theme_des_infobulles()
+	panneau.add_to_group("panneaux")
 	add_child(panneau)
 	# La molette reste dans la boutique : elle ne zoome pas la caméra derrière.
 	panneau.mouse_force_pass_scroll_events = false

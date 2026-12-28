@@ -51,6 +51,8 @@ const CLASSE_PAR_DEFAUT := "mj"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const RIEN_A_RENDRE := Vector2i(-1, -1)
+const BARRE_PLEINE := 1 << 30  # plus que tout maximum
 
 var equipement: Equipement
 ## Force, Agilité… : voir caracteristique(). C'est aussi là que les talents et les
@@ -69,6 +71,16 @@ var _points_de_vie_max: int
 var _mana: int
 var _mana_max: int
 var _mana_de_classe := 0  # mana de la classe au niveau 1
+# Ce que la tenue, les cartes et le bisou ajoutent aux maximums. Jamais enregistré :
+# joueur.gd le redonne, il ne peut donc pas être compté deux fois.
+var _pv_en_plus := 0
+var _part_pv_style := 1.0
+var _part_mana_style := 1.0
+# Ce que vaut un point d'expérience gagné, et la fraction de point pas encore donnée.
+var _part_experience := 1.0
+var _reste_experience := 0.0
+# (points de vie, mana) à rendre dès que les maximums seront complets.
+var _a_rendre := RIEN_A_RENDRE
 
 ## Vrai le temps qu'un objet mis ou enlevé, ou un talent, change les maximums : la
 ## vie et la mana qui baissent alors ne sont ni un coup reçu ni un sort payé.
@@ -150,6 +162,13 @@ func apprendre_capacites_de_classe() -> void:
 		var case_vide := sorts.obtenir_barre().find("")
 		if case_vide >= 0:
 			sorts.placer_dans_barre(case_vide, id_capacite)
+
+
+## Oublie toutes les capacités et reprend celles de la classe, rangées comme dans
+## une partie neuve.
+func reprendre_les_capacites_de_classe() -> void:
+	sorts.charger_dictionnaire({})
+	apprendre_capacites_de_classe()
 
 
 func _apprendre(id_capacite: String) -> bool:
@@ -234,11 +253,25 @@ func obtenir_experience_requise() -> int:
 	return Catalogue.experience_requise(_niveau)
 
 
+## Multiplie toute l'expérience gagnée à partir de maintenant (le livre du magicien).
+func definir_part_experience(part: float) -> void:
+	_part_experience = part
+
+
+## Ce que [param montant] points d'expérience donnés rapportent vraiment.
+func experience_rapportee(montant: int) -> int:
+	return floori(montant * _part_experience + _reste_experience + 0.0001)
+
+
 ## Ajoute de l'expérience. Un gros gain fait monter de plusieurs niveaux et le
 ## reste est conservé. Au niveau maximum, plus rien n'est compté.
 func ajouter_experience(montant: int) -> void:
 	if montant <= 0 or _niveau >= Catalogue.niveau_max():
 		return
+	var rapporte := experience_rapportee(montant)
+	# Rien ne se perd à l'arrondi : la fraction compte au gain suivant.
+	_reste_experience += montant * _part_experience - rapporte
+	montant = rapporte
 	_experience += montant
 	experience_gagnee.emit(montant)
 	while _niveau < Catalogue.niveau_max() and _experience >= obtenir_experience_requise():
@@ -263,9 +296,9 @@ func _monter_de_niveau() -> void:
 	var gain_pv := _gain(_niveau, "pv")
 	var gain_mana := _gain(_niveau, "mana")
 	if gain_pv != 0:
-		definir_pv_max(_points_de_vie_max + gain_pv)
+		definir_pv_max(_points_de_vie_max + roundi(gain_pv * _part_pv_style))
 	if gain_mana != 0:
-		definir_mana_max(_mana_max + gain_mana)
+		definir_mana_max(_mana_max + roundi(gain_mana * _part_mana_style))
 	niveau_change.emit(_niveau)
 	niveau_monte.emit(_niveau)
 
@@ -331,11 +364,15 @@ var invulnerable := false
 ## Jamais sauvegardé.
 var immortel := false
 
+## La bulle du magicien (pouvoirs.gd) : rien ne retire de points de vie, même une
+## attaque imparable. Tous les dégâts passent par modifier_pv. Jamais sauvegardé.
+var protege := false
+
 
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
-	if delta < 0 and invulnerable:
+	if delta < 0 and (invulnerable or protege):
 		return
 	if immortel and est_vivant() and _points_de_vie + delta < 1:
 		var avant := _points_de_vie
@@ -607,7 +644,10 @@ func _compter_l_equipement() -> void:
 ## seul calcul : le combat s'en sert et le profil l'affiche.
 ## Là où les objets ont un niveau, l'armure se juge à celui du joueur : une pièce
 ## de son niveau protège autant qu'une pièce de niveau 1 au niveau 1.
+## Avec les styles, chaque pièce a sa part, selon sa couleur (styles.json).
 func reduction_armure() -> float:
+	if Styles.actif():
+		return Styles.armure(equipement)
 	var reglages := Catalogue.reglages_butin()
 	var armure := float(armure_portee())
 	if Catalogue.systeme_actif("butin_a_niveau"):
@@ -631,22 +671,63 @@ func _gains_de_classe() -> bool:
 	return Catalogue.obtenir_classe(_classe).has("gain_pv_par_niveau")
 
 
+## Fixe ce qui s'ajoute aux maximums de la classe : [param pv] points, puis les
+## parts. Un maximum qui monte donne la différence ; s'il baisse, le surplus part.
+## [param garder_la_part] : les barres restent plutôt remplies de la même part,
+## sinon ôter et remettre une tenue rendrait de la vie ou de la mana.
+func definir_maximums_en_plus(pv: int, part_pv: float, part_mana: float, garder_la_part := false) -> void:
+	_pv_en_plus = pv
+	_part_pv_style = part_pv
+	_part_mana_style = part_mana
+	var classe := _maximums()
+	var avant := Vector2i(obtenir_pv_max(), obtenir_mana_max())
+	# Comme obtenir_pv_max() et obtenir_mana_max() : les talents multiplient le tout.
+	var voulus := Vector2i(roundi((classe.x + _pv_d_equipement) * _part_pv),
+		roundi((classe.y + _mana_d_equipement) * _part_mana))
+	var valeurs := Vector2i(_points_de_vie, _mana)
+	if _a_rendre != RIEN_A_RENDRE:
+		valeurs = _a_rendre
+		_a_rendre = RIEN_A_RENDRE
+	elif voulus == avant:
+		return
+	elif garder_la_part:
+		valeurs = Vector2i(roundi(float(valeurs.x) * voulus.x / avant.x),
+			roundi(float(valeurs.y) * voulus.y / maxi(avant.y, 1)))
+	else:
+		valeurs += (voulus - avant).max(Vector2i.ZERO)
+	if est_vivant():
+		valeurs.x = maxi(valeurs.x, 1)
+	else:
+		valeurs.x = 0
+	definir_pv_max(classe.x)
+	definir_mana_max(classe.y)
+	definir_pv(valeurs.x)
+	definir_mana(valeurs.y)
+
+
+# (points de vie, mana) de la classe à ce niveau, avec ce qui s'y ajoute.
+func _maximums() -> Vector2i:
+	var classe := Catalogue.obtenir_classe(_classe)
+	var pv: int = classe["points_de_vie"]
+	var mana: int = classe["mana"]
+	for niveau in range(2, _niveau + 1):
+		pv += _gain(niveau, "pv")
+		mana += _gain(niveau, "mana")
+	return Vector2i(roundi((pv + _pv_en_plus) * _part_pv_style), roundi(mana * _part_mana_style))
+
+
 # Les maximums se déduisent alors de la classe et du niveau : ils ne se relisent
 # pas, une ancienne partie ne garde ni doublon ni reste. Ce qui monte est rempli.
 func _recalculer_maximums(remplir := false) -> void:
 	var classe := Catalogue.obtenir_classe(_classe)
 	if classe.is_empty():
 		return
-	var pv: int = classe["points_de_vie"]
-	var mana: int = classe["mana"]
-	_mana_de_classe = mana
-	for niveau in range(2, _niveau + 1):
-		pv += _gain(niveau, "pv")
-		mana += _gain(niveau, "mana")
-	var plus_de_pv := pv > _points_de_vie_max
-	var plus_de_mana := mana > _mana_max
-	definir_pv_max(pv)
-	definir_mana_max(mana)
+	_mana_de_classe = classe["mana"]
+	var voulus := _maximums()
+	var plus_de_pv := voulus.x > _points_de_vie_max
+	var plus_de_mana := voulus.y > _mana_max
+	definir_pv_max(voulus.x)
+	definir_mana_max(voulus.y)
 	if plus_de_pv or remplir:
 		definir_pv(obtenir_pv_max())
 	if plus_de_mana or remplir:
@@ -668,6 +749,12 @@ func _suivre_mana_de_classe(donnees: Dictionary) -> void:
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
+	# Les bonus de la partie d'avant ne passent pas dans celle-ci.
+	_pv_en_plus = 0
+	_part_pv_style = 1.0
+	_part_mana_style = 1.0
+	_part_experience = 1.0
+	_reste_experience = 0.0
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))
 	_definir_experience(int(donnees.get("experience", 0)))
@@ -683,6 +770,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	definir_pv_max(int(donnees.get("points_de_vie_max", _points_de_vie_max)))
 	definir_mana_max(int(donnees.get("mana_max", _mana_max)))
 	definir_mana(int(donnees.get("mana", _mana)))
+	var maximums_lus := Vector2i(_points_de_vie_max, _mana_max)
+	_a_rendre = Vector2i(_points_de_vie, _mana)
 
 	# Avant les sorts : la classe fixe le nombre de cases à remplir.
 	_classe = String(donnees.get("classe", _classe))
@@ -694,6 +783,11 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 			_recalculer_maximums()
 		else:
 			_suivre_mana_de_classe(donnees)
+	# Un maximum de la classe qui a monté a rempli sa barre : elle le restera.
+	if _points_de_vie_max > maximums_lus.x:
+		_a_rendre.x = BARRE_PLEINE
+	if _mana_max > maximums_lus.y:
+		_a_rendre.y = BARRE_PLEINE
 
 	var donnees_sorts = donnees.get("sorts", {})
 	if typeof(donnees_sorts) == TYPE_DICTIONARY:

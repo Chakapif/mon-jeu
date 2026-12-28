@@ -14,6 +14,7 @@ extends Node
 ##  3. Il se resserre à chaque mur (18 à 10 m) et, hors combat contre le boss,
 ##     on ne le traverse pas. Il repart du plus
 ##     large à chaque étape. Un arc entièrement allumé éteint le précédent 2 s après.
+##     S'il est bas ("mur_de_feu_hauteur_m" de reglages.json), on saute par-dessus.
 ##  4. Annonce rouge de 5 s : un disque pour le piqué, un arc pour le mur.
 ##  5. Rien pendant le vol du joueur, au village, ni dans la cour du château.
 ## ÉTAPES, en boucle : lac, boss, montée à l'escalier et au tremplin, vol, chute
@@ -104,6 +105,7 @@ func _ready() -> void:
 	add_child(_ancre)
 	for i in 4:
 		var arc := Arc.new()
+		arc.hauteur = Catalogue.reglage("mur_de_feu_hauteur_m")
 		add_child(arc)
 		arcs.append(arc)
 	for i in 2:
@@ -494,11 +496,12 @@ func _impact() -> void:
 	_jouer_son("dragon_impact", zone_centre)
 	var ecart := _joueur.global_position - zone_centre
 	_secouer(_a_plat(ecart).length())
-	var touche: bool = _a_plat(ecart).length() <= rayon and ecart.y < fiche["hauteur_mortelle_m"]
+	var touche: bool = _a_plat(ecart).length() <= rayon and ecart.y < fiche["hauteur_mortelle_m"] \
+			and not Styles.saute_par_dessus(_joueur)
 	_journal("piqué du dragon volant en %s : joueur %s" % [_lieu(zone_centre),
 			"touché" if touche else "non touché"])
 	if touche:
-		_tuer()
+		_tuer(false, "piqué")
 
 
 ## Vrai quand le dragon est descendu : pendant le plongeon et posé au sol.
@@ -716,18 +719,20 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 					arc.eteindre(_horloge, 1.0)
 	for arc in arcs:
 		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
-				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
+				fiche["delai_mortel_s"], arc.hauteur if arc.hauteur > 0.0 else fiche["hauteur_feu_m"]):
 			if get_node("/root/Debug").une_par_seconde("arc de feu"):
 				_journal("arc de feu : joueur touché en %s" % _lieu(ici))
-			_tuer(true)  # le bouclier n'ouvre pas le mur
+			_tuer(true, "mur de feu")  # le bouclier n'ouvre pas le mur
 			return
+	if Styles.saute_par_dessus(_joueur):
+		return
 	var pique: Dictionary = reglages["pique"]
 	for flaque in flaques:
 		if flaque.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				pique["flaque"]["delai_mortel_s"], fiche["hauteur_feu_m"]):
 			if get_node("/root/Debug").une_par_seconde("flammes du piqué"):
 				_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
-			_tuer()
+			_tuer(false, "flammes du piqué")
 			return
 
 
@@ -909,13 +914,13 @@ func but_du_mur(point: Vector3) -> Vector3:
 
 # --- Outils -------------------------------------------------------------------
 
-func _tuer(imparable := false) -> void:
+func _tuer(imparable := false, attaque := "attaque") -> void:
 	var stats := _joueur.get_node("StatsVitales")
 	if stats.pv_courants > 0:
 		get_tree().call_group("dragon_combat", "annoncer_attaque", "mur" if imparable else "pique")
-		_joueur.get_node("CombatJoueur").tuer(imparable)
+		_joueur.get_node("CombatJoueur").tuer(imparable, "%s du dragon vert" % attaque)
 		if stats.pv_courants > 0:
-			return  # arrêté par le bouclier
+			return  # arrêté par le bouclier, ou encaissé par le chevalier
 		_journal("mort du joueur en %s (dragon volant)" % _lieu(_joueur.global_position))
 
 

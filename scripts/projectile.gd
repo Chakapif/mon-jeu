@@ -28,6 +28,8 @@ var direction := Vector3.FORWARD
 var vitesse := 0.0
 var portee := 0.0
 var degats := 0
+## Qui l'a tiré, pour l'écran de fin.
+var cause := ""
 var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var fiche := {}         # le sort : ce qu'il fait subir, en plus, de plein fouet (controles_ennemi.gd)
 var chemin_modele := ""
@@ -41,6 +43,8 @@ var rayon_explosion := 0.0
 var degats_explosion := 0
 var groupe_explosion := "ennemis"
 var rayon_autour := 0.0  # attaque 1 en zone (test) : voir autour()
+## Ce qu'il fait de plus à chaque famille d'ennemis, fixé au départ (Styles.contre).
+var contre := {}
 ## Tir du joueur : nom écrit au journal avec ce qu'il a touché ("" : rien).
 var sort := ""
 
@@ -143,14 +147,14 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
 	_annoncer_l_attaque()
-	var donnes := Explosion.blesser(touche, degats)
+	var donnes := Explosion.blesser(touche, Explosion.force_contre(touche, degats, contre), true, cause)
 	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
 		touches.append([touche, donnes, 0.0])
 	if rayon_explosion > 0.0:
 		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
-				groupe_explosion, touche, chemin_effet):
+				groupe_explosion, touche, chemin_effet, contre):
 			touches.append([blesse[0], blesse[2], blesse[1]])
 	if touche.has_method("subir_degats"):
 		touches += autour(get_parent(), touche, rayon_autour, degats)

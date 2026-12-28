@@ -45,9 +45,9 @@
 	},
 	"impact": {
 		"_lisez_moi": "0 = aucun. « discret » : coup automatique, sort ou projectile.",
-		"coups": ["coup_rapide", "coup_puissant"],
+		"coups": ["coup_rapide", "coup_puissant", "coup_simple", "coup_brutal"],
 		"arret": {"ms": 60},
-		"secousse": {"force_m": 0.04, "coups_puissants": ["coup_puissant"]},
+		"secousse": {"force_m": 0.04, "coups_puissants": ["coup_puissant", "coup_brutal"]},
 		"trainee": {"duree_s": 0.12, "longueur_m": 1.1},
 		"eclat": {"nombre": 10, "nombre_discret": 4},
 		"recul_visuel": {"m": 0.25, "m_discret": 0.08},

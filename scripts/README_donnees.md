@@ -577,9 +577,16 @@ contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1,
   le pose (vide : il reste sur place). `scenes/essais/boss_dragon.tscn` le pose
   autour du lac ; elle est écrite par `outils/tracer_circuit_boss.gd`.
 - **Étourdissement** : `Etourdissement.appliquer(joueur, secondes)`
-  (`scripts/etourdissement.gd`), pour toute attaque ou sort.
+  (`scripts/etourdissement.gd`), pour toute attaque ou sort. Avec le système
+  `touche_5_etourdi` (la seule Jeanzantest), le sort de la touche 5 part quand même,
+  à son coût et à sa recharge ordinaires, et met fin à l'étourdissement (`lever()`).
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
+
+`mur_de_feu_hauteur_m` (`reglages.json`) : jusqu'où le mur de feu du dragon vert brûle,
+monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui reste aussi la
+hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se
+compte depuis le plus haut des deux points du tronçon : elle est donc un minimum.
 
 ## Contrôles des ennemis (système `controles`)
 
@@ -614,6 +621,10 @@ un `tir` et `duree_visee` secondes après (`animations.json`). Un PNJ, lui, rest
 toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
+
+`explication` (`capacites.json`) : la phrase de l'info-bulle, montrée avec le système
+`styles` seulement. `{distance}`, `{duree}` ou un autre champ y est remplacé par la
+valeur de la capacité.
 
 ## Un numéro par objet (système `numeros_d_objets`)
 
@@ -747,12 +758,20 @@ même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 Une pièce ajoutée à `objets.json` y entre toute seule : chez son marchand, chez Maëlle et
 dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
+Les messages de butin (`butin_joueur.gd`, `message()`) : taille de l'écriture et nombre de
+lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_lignes`).
+
 ## Ce que vend le marchand (`marchand.json`)
 
 - `stock` : une ligne est tirée au sort selon son `poids` (`taille_stock` tirages), ou en
   vente à chaque fois avec `"toujours": true` ; pour une `liste`, chacun de ses objets.
 - `raretes_par_reputation` : une ligne de poids par palier, du premier au dernier. Vide :
   les chances de `raretes.json`, avec un peu plus de « peu commun » à chaque palier.
+- `equipements` : à la place de l'équipement tiré au sort, `nombre` [min, max] objets de
+  `stock`, tous différents, d'une seule `rarete` et à un seul `prix`, en cuivre (10000 pour
+  1 or). Les potions ne changent pas, ni ce que le marchand donne pour un objet vendu.
+  Vide : éteint. Allumé sur Jeanzantest : 2 ou 3 objets verts à 3 or.
+- `legendaires` : un objet de cette liste, légendaire, à chaque nouveau stock. Vide partout.
 - `prix_par_niveau` : ce que chaque niveau de l'objet ajoute au prix d'achat. Le prix de
   revente ne suit pas le niveau.
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
@@ -937,3 +956,7 @@ Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 et les murs du château. Les deux fichiers sont écrits par
 `outils/deplacer_ennemis.gd`, à relancer après `placer_ennemis.gd` (les noms
 `PosteNNN` suivent l'ordre de `postes_ennemis.json`).
+
+Une carte peut aussi grossir les groupes : `renforts_ennemis.json` (vide) et sa
+différence dans `jeanzantest/`, écrits par `outils/renforcer_les_groupes.gd`, à
+relancer en dernier.

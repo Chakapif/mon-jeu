@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/kaykit/adventurers/Characters/gltf/Mage.glb" id="1_mage"]
+[ext_resource type="Script" path="res://scripts/apparence_luthien.gd" id="2_allure"]
+
+[node name="Luthien" instance=ExtResource("1_mage")]
+script = ExtResource("2_allure")

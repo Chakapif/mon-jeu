@@ -21,6 +21,10 @@
    "repetable": {
     "type": "boolean"
    },
+   "sauf_systeme": {"type": "string"},
+			"systeme": {
+    "type": "string"
+   },
    "objectif": {
     "type": "object",
     "properties": {
@@ -50,6 +54,12 @@
     "properties": {
      "niveaux": {
       "type": "integer"
+     },
+     "experience": {
+      "type": "integer"
+     },
+     "surprise": {
+      "type": "boolean"
      },
      "choix": {
       "type": "object",

@@ -16,14 +16,16 @@ const MATERIAUX := 40
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
-const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const Outils := preload("res://scripts/outils.gd")
+const SOURCE := "panneau d'essai F1"
+const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"murs_cassables": "Murs qui se cassent", "heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
-const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son. H : construire."
+const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
 # Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
@@ -59,7 +61,7 @@ func _ready() -> void:
 
 	var touches := Label.new()
 	touches.name = "Touches"
-	touches.text = TOUCHES
+	touches.text = TOUCHES + (" H : construire." if Catalogue.systeme_actif("construction") else "")
 	touches.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_colonne.add_child(touches)
 	var perso := _rangee("Personnage")
@@ -237,6 +239,7 @@ func pleins() -> void:
 func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
 	get_node("/root/Debug").noter("butin", "reçu : %s, panneau F1" % Butin.texte_monnaie(PIECES))
+	JournalObjets.noter({Butin.MONNAIE: PIECES}, SOURCE)
 
 
 func taille_des_chiffres(taille: float) -> void:
@@ -254,11 +257,12 @@ func reputation() -> void:
 
 func objet(rarete: String) -> void:
 	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
-		return o["emplacement"] != "" and o["type"] != "outil")
+		return o["emplacement"] != "" and o["type"] != "outil" and Butin._existe({"objet": o["id"]}))
 	if not choix.is_empty():
 		var cle := Butin.au_niveau(_joueur, choix.pick_random()["id"], rarete)
 		_joueur.inventaire.ajouter(cle)
 		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
+		JournalObjets.noter({cle: 1}, SOURCE)
 
 
 func donner_outils(qualite: String) -> void:
@@ -352,6 +356,7 @@ func tout_effacer() -> void:
 	bouton.text = "Tout remettre à zéro"
 	_joueur.noter_tout_perdu()
 	_joueur.reinitialiser()
+	_joueur.donner_le_depart()
 	_poser(get_tree().current_scene.get_node("SpawnPoint").global_position)
 
 

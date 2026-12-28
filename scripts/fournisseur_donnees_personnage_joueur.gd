@@ -77,9 +77,14 @@ func obtenir_stats_vitales() -> Dictionary:
 
 ## Ce que valent le niveau et l'équipement réunis, tel que le combat le calcule :
 ## un coup fait base × facteur_degats + bonus_degats. Avec la règle des dégâts,
-## l'arme est déjà dans le facteur.
+## l'arme est déjà dans le facteur ; avec les styles aussi, et bonus_degats est absent.
 func obtenir_totaux() -> Dictionary:
 	var p: Personnage = _joueur.personnage
+	if Styles.actif():  # l'arme multiplie les dégâts, et des cartes protègent aussi
+		return {
+			"facteur_degats": p.facteur_de_degats() * Styles.force(p.equipement.obtenir("arme")),
+			"reduction": 1.0 - (1.0 - p.reduction_armure()) * Styles.part_des_cartes_d_armure(_joueur),
+		}
 	var regle := RegleDegats.active()
 	var totaux := {
 		"facteur_degats": RegleDegats.facteur(p.facteur_de_degats(), p.bonus_de_degats()) if regle else p.facteur_de_degats(),
@@ -234,24 +239,58 @@ func deplacer_sort(case: int, id_sort: String) -> bool:
 func obtenir_talents() -> RefCounted:
 	return _joueur.talents
 
-# Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
+
+# Ce que fait le sort, lu au moment où l'info-bulle s'ouvre : dégâts et recharge
+# suivent le niveau, l'arme, la tenue et les cartes. Sans les styles, les dégâts seuls.
 func _detail_du_sort(id: String) -> String:
 	var capacite: Dictionary = _joueur.capacite(id)
 	var lignes: Array = []
+	if Styles.actif():
+		lignes.append(Styles.explication(capacite, Styles.style_de(_joueur.personnage.equipement)))
+		if capacite.get("avec_la_dague", false):
+			var dague := Styles.meilleure_dague(_joueur)
+			lignes.append("Ta dague : %s (%s)" % [_nom_objet(dague), _apparence(dague)["rarete"].to_lower()])
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
-		if capacite.has(champ[0]):
+		if capacite.has(champ[0]) and Styles.actif():
+			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite)
+				* _joueur.personnage.effets.facteur("degats"))])
+		elif capacite.has(champ[0]):
 			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_portes(
 				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats(),
 				_joueur.personnage.caracteristique_de(capacite))])
+	if Styles.actif():
+		lignes.append_array(_prix_du_sort(capacite))
 	return "\n".join(lignes)
+
+
+func _prix_du_sort(capacite: Dictionary) -> Array:
+	if capacite.get("ultime", false):
+		return ["Prêt quand la jauge est pleine"]
+	if int(capacite.get("charges_requises", 0)) > 0:
+		return ["Prêt après %d coups simples qui touchent" % capacite["charges_requises"]]
+	var cout: int = capacite["cout_mana"]
+	# La recharge du bouclier part quand il se baisse.
+	var attente := Styles.recharge(_joueur, capacite) + float(capacite.get("duree_blocage", 0.0))
+	return ["Coût : %s" % ("%d mana" % cout if cout > 0 else "gratuit"), "Recharge : %s s" % Styles.nombre(attente)]
 
 
 func _effets(objet: Dictionary) -> Array:
 	var lignes: Array = []
-	if int(objet.get("degats", 0)) > 0:
+	if Styles.actif() and objet.get("emplacement", "") == "arme":
+		var rythme := Styles.rythme(objet["id"])
+		lignes.append("Dégâts ×%s" % str(snappedf(Styles.force(objet["id"]), 0.1)).replace(".", ","))
+		if rythme != 1.0:
+			lignes.append("Coups rapides" if rythme < 1.0 else "Coups lents, dégâts lourds")
+	elif int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
-	if int(objet.get("armure", 0)) > 0:
+	if objet.get("systeme", "") == Styles.SYSTEME and int(objet.get("degats", 0)) == 0:
+		lignes.append(Styles.description(objet, Styles.style_de(_joueur.personnage.equipement)))
+	if Styles.actif() and Styles.armure_de(objet["id"]) > 0.0:
+		lignes.append("Arrête %s %% des coups" % Styles.nombre(Styles.armure_de(objet["id"]) * 100.0))
+	elif int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if Styles.precision(objet) != "":
+		lignes.append(Styles.precision(objet))
 	if int(objet.get("pv_max", 0)) > 0:
 		lignes.append("PV maximum +%d" % objet["pv_max"])
 	if int(objet.get("mana_max", 0)) > 0:
@@ -289,6 +328,8 @@ func _part_du_maximum(objet: Dictionary, champ: String) -> String:
 # La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
 func _detail(objet: Dictionary) -> String:
 	var lignes := _effets(objet)
+	if Styles.ses_sorts(objet) != "":
+		lignes.append(Styles.ses_sorts(objet))
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
 	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO or not objet.get("effet", {}).is_empty():
@@ -340,4 +381,6 @@ func _texte_recompense(recompense: Dictionary) -> String:
 		parties.append("%d niveau%s" % [niveaux, "x" if niveaux > 1 else ""])
 	if recompense["experience"] > 0:
 		parties.append("%d points d'expérience" % recompense["experience"])
+	if recompense.get("surprise", false):
+		parties.append("une arme au hasard, et une surprise au choix")
 	return ", ".join(parties)

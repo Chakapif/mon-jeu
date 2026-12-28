@@ -7,7 +7,8 @@ extends Node
 ## mana, équipement, sorts). Ce script y ajoute ce qui n'a de sens QUE pour
 ## le joueur :
 ##   - un inventaire (sac à objets ramassés) ;
-##   - l'avancement des quêtes.
+##   - l'avancement des quêtes ;
+##   - ses cartes (ameliorations.gd, un nœud enfant) et son style (styles.gd).
 ##
 ## C'est aussi ICI, et nulle part ailleurs, qu'est garantie la règle
 ## « un objet équipé sort de l'inventaire, et y revient si on le
@@ -22,12 +23,37 @@ extends Node
 const Talents := preload("res://scripts/talents.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
+const Assaut := preload("res://scripts/assaut.gd")
 
 var personnage: Personnage
 var talents: Talents
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
 var marchand: Marchand
+var ameliorations: Ameliorations
+## Les vagues de Luthien : où en est la partie (système « assauts »).
+var assaut: Assaut
+
+## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
+## Émis une fois par image au plus.
+signal style_change
+## Des sorts entrent dans sa barre pour la première fois depuis sa dernière mort.
+signal sorts_nouveaux(ids: Array)
+## Ceux qui ont déjà été annoncés. null : partie neuve, ou d'avant cette note. Ceux du
+## moment y sont alors rangés sans rien annoncer.
+var sorts_vus = null
+## A déjà eu une tenue de style depuis sa dernière mort (tenues.gd).
+var tenue_trouvee := false
+## Les bisous de Maëlle : chacun ajoute une part de vie maximale, jusqu'à la mort.
+var bisous := 0
+## Récompenses de Maëlle pas encore choisies (recompense_quete.gd).
+var recompenses_dues := 0
+var _depart_donne := false
+# La barre vient des styles, pas de la classe ni du joueur.
+var _barre_des_styles := false
+var _style_prevu := false
+var _equipement_change := false  # depuis la dernière mise à jour du style
 ## Vague en cours (vagues.gd), 0 : aucune série.
 var vague := 0
 ## Secondes avant la prochaine potion, vie et mana ensemble (attente_potion_s
@@ -69,6 +95,98 @@ func _init() -> void:
 	personnage.pv_change.connect(func(pv: int, _pv_max: int) -> void:
 		if pv <= 0:
 			personnage.effets.vider())
+	assaut = Assaut.new()
+	ameliorations = Ameliorations.new(self)
+	add_child(ameliorations)
+	personnage.equipement.change.connect(func() -> void:
+		_equipement_change = true
+		prevoir_le_style())
+	personnage.niveau_change.connect(prevoir_le_style.unbind(1))
+	ameliorations.change.connect(prevoir_le_style)
+	# Un point mis dans l'arbre refait la barre : les styles reprennent la leur.
+	talents.change.connect(func() -> void:
+		if Talents.actif():
+			prevoir_le_style())
+
+
+# --- Styles (système « styles », #239) ----------------------------------------
+
+## Refait la barre et les maximums à la fin de l'image : changer de tenue passe un
+## instant par « rien au torse », il ne faut pas y réagir.
+func prevoir_le_style() -> void:
+	if _style_prevu:
+		return
+	_style_prevu = true
+	actualiser_le_style.call_deferred()
+
+
+func actualiser_le_style() -> void:
+	_style_prevu = false
+	if not Styles.actif():
+		return
+	if Styles.style_de(personnage.equipement) != "":
+		tenue_trouvee = true
+	personnage.sorts.remplacer(Styles.barre(self))
+	_annoncer_les_sorts()
+	_barre_des_styles = true
+	personnage.definir_maximums_en_plus(roundi(Styles.valeur(self, "vie_max", 0.0)),
+		1.0 + float(Styles.reglages()["bisou_part_de_vie"]) * bisous,
+		Styles.valeur(self, "mana_max", 1.0), _equipement_change)
+	personnage.definir_part_experience(Styles.valeur(self, "experience", 1.0))
+	_equipement_change = false
+	style_change.emit()
+
+
+# Le lever de bouclier s'annonce même sans bouclier : annonce_sort.gd dit d'en porter un.
+func _annoncer_les_sorts() -> void:
+	var appris := Styles.sorts_de(personnage.equipement.obtenir("arme"),
+		Styles.style_de(personnage.equipement), personnage.obtenir_niveau()).filter(func(id: String) -> bool: return id != "")
+	if sorts_vus == null:
+		sorts_vus = appris
+		return
+	var nouveaux := appris.filter(func(id: String) -> bool: return not id in sorts_vus)
+	sorts_vus.append_array(nouveaux)
+	# Le coup de base d'une autre arme n'est pas une nouveauté.
+	nouveaux = nouveaux.filter(func(id: String) -> bool: return not Styles.est_un_coup_de_base(id))
+	if not nouveaux.is_empty():
+		sorts_nouveaux.emit(nouveaux)
+
+
+## Les sorts seront annoncés de nouveau, sauf ceux qu'il a en ce moment.
+func oublier_les_sorts_vus() -> void:
+	sorts_vus = null
+	actualiser_le_style()
+
+
+## L'arme d'une partie neuve, une seule fois. Sans effet sans le système.
+func donner_le_depart() -> void:
+	if not Styles.actif():
+		return
+	if not _depart_donne:
+		_depart_donne = true
+		if personnage.equipement.obtenir("arme") == "":
+			var arme: String = Styles.reglages()["arme_de_depart"]
+			personnage.equipement.equiper_objet("arme", arme)
+			JournalObjets.noter({arme: 1}, "arme de départ")
+	actualiser_le_style()
+
+
+## Un baiser de Maëlle.
+func recevoir_un_bisou() -> void:
+	bisous += 1
+	prevoir_le_style()
+
+
+## Ce que la mort efface en plus de l'équipement : cartes, bisous, style.
+func perdre_le_style() -> void:
+	if not Styles.actif():
+		return
+	bisous = 0
+	tenue_trouvee = false
+	_depart_donne = false
+	sorts_vus = null
+	ameliorations.reinitialiser()
+	donner_le_depart()
 
 
 ## Ce que lance vraiment la case du sort [param id] : l'arme tenue peut changer
@@ -164,6 +282,17 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Tout ce qui s'équipe, porté ou dans le sac : clé -> quantité.
+func equipements() -> Dictionary:
+	var tous := {}
+	for id_objet: String in inventaire.vers_dictionnaire():
+		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+			tous[id_objet] = inventaire.compter(id_objet)
+	for id_objet: String in personnage.equipement.vers_dictionnaire().values():
+		tous[id_objet] = int(tous.get(id_objet, 0)) + 1
+	return tous
+
+
 ## Range l'outil tenu comme une arme (la longue-vue) et reprend l'arme d'avant. Si
 ## elle n'est plus dans le sac : la plus forte ; sans aucune arme, les mains vides.
 func reprendre_l_arme() -> void:
@@ -223,11 +352,12 @@ func meilleures_forces() -> Dictionary:
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
 ## et repart avec ce qu'a un joueur neuf. Or, consommables, outils et quêtes restent.
 func perdre_l_equipement() -> void:
-	var ventes := marchand.rachats
-	marchand.oublier_l_equipement()
-	for vente: Dictionary in ventes:
-		if not marchand.rachats.has(vente):
-			_noter("perdu", vente["cle"], vente["quantite"], "n'est plus à racheter")
+	if not Styles.actif():  # avec les styles, ce qui a été vendu se rachète encore
+		var ventes := marchand.rachats
+		marchand.oublier_l_equipement()
+		for vente: Dictionary in ventes:
+			if not marchand.rachats.has(vente):
+				_noter("perdu", vente["cle"], vente["quantite"], "n'est plus à racheter")
 	if _est_un_outil(personnage.equipement.obtenir("arme")):
 		desequiper("arme")
 	for emplacement in personnage.equipement.vers_dictionnaire():
@@ -334,9 +464,16 @@ func vers_dictionnaire() -> Dictionary:
 		"vague": vague,
 		"barre_objets": barre_objets.duplicate(),
 		"talents": talents.vers_dictionnaire(),
+		"ameliorations": ameliorations.vers_dictionnaire(),
+		"style": {"depart_donne": _depart_donne, "tenue_trouvee": tenue_trouvee, "bisous": bisous,
+			"recompenses_dues": recompenses_dues, "barre": _barre_des_styles},
 	}
+	if Assaut.actif():
+		donnees["assaut"] = assaut.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if sorts_vus != null:
+		donnees["style"]["sorts_vus"] = sorts_vus.duplicate()
 	if not inventaire.proteges.is_empty():
 		donnees["proteges"] = inventaire.proteges.duplicate()
 	return donnees
@@ -389,3 +526,27 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
+
+	var donnees_assaut = donnees.get("assaut", {})
+	assaut.charger_dictionnaire(donnees_assaut if typeof(donnees_assaut) == TYPE_DICTIONARY else {})
+
+	var donnees_style = donnees.get("style", {})
+	if typeof(donnees_style) != TYPE_DICTIONARY:
+		donnees_style = {}
+	_depart_donne = bool(donnees_style.get("depart_donne", false))
+	tenue_trouvee = bool(donnees_style.get("tenue_trouvee", false))
+	bisous = maxi(int(donnees_style.get("bisous", 0)), 0)
+	recompenses_dues = maxi(int(donnees_style.get("recompenses_dues", 0)), 0)
+	var vus = donnees_style.get("sorts_vus")
+	sorts_vus = vus.duplicate() if vus is Array else null
+	_barre_des_styles = false
+	if bool(donnees_style.get("barre", false)) and not Styles.actif():
+		# Les styles ont été coupés depuis : leurs coups ne feraient plus rien.
+		personnage.reprendre_les_capacites_de_classe()
+		# Sur une carte à arbre de talents, c'est lui qui dit lesquelles il connaît.
+		talents.charger_dictionnaire(donnees_talents if typeof(donnees_talents) == TYPE_DICTIONARY else {})
+	var donnees_ameliorations = donnees.get("ameliorations", {})
+	ameliorations.charger_dictionnaire(donnees_ameliorations if typeof(donnees_ameliorations) == TYPE_DICTIONARY else {})
+	# Tout de suite : la vie et la mana relues dépendent de la tenue, des cartes et
+	# des bisous, connus seulement maintenant.
+	actualiser_le_style()

@@ -298,9 +298,10 @@ func _exploser(i: int) -> bool:
 	get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
 	_son("son_impact", centre)
 	var joueur := _joueur()
-	var touche := joueur != null and dans_la_zone(i, joueur.global_position)
+	var touche := joueur != null and dans_la_zone(i, joueur.global_position) \
+			and not Styles.saute_par_dessus(joueur)
 	_boss._noter_attaque("météorite", touche)
-	return touche and _boss._tuer_le_joueur()
+	return touche and _boss._tuer_le_joueur("météorite")
 
 
 func _boule(depart: Vector3, taille: float) -> Node3D:

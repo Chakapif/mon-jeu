@@ -27,6 +27,7 @@ extends RefCounted
 const CHEMIN := "res://scripts/bdd/data/vie_selon_niveau.json"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SYSTEME_AUTO := "auto_attaque_joueur"
+const Assaut := preload("res://scripts/assaut.gd")
 
 
 static func reglage(nom: String) -> float:
@@ -46,6 +47,25 @@ static func vie_pour(joueur: Node, duree: float, rarete: String) -> int:
 			+ reglage("part_contact") * degats.y), 1)
 
 
+## Le combat final des vagues de Luthien : un nombre au niveau 1 (assauts.json,
+## « combat_final »), que seul le niveau du héros fait monter. Il remplace tout autre
+## calcul : aucune hausse de vague ne s'y ajoute. 0 : ce système est éteint.
+static func vie_du_final(joueur: Node, boss: String) -> int:
+	if not Assaut.actif():
+		return 0
+	var source := joueur.get_tree().get_first_node_in_group("vagues")
+	var ligne := Assaut.boss_de(int(source.get("numero")) if source != null else 0)
+	var facteur := float(ligne.get("vie", 1.0)) if boss == "cethiel" else 1.0
+	return joueur.get_node("/root/Joueur").personnage.degats_au_niveau(
+			roundi(float(Assaut.reglages()["combat_final"][boss]) * facteur))
+
+
+## Avec quelle part de sa vie Cethiel se relève, la [param fois]-ième fois.
+static func part_relevee(fois: int) -> float:
+	var parts: Array = Assaut.reglages()["combat_final"]["relevee"]
+	return float(parts[clampi(fois, 1, parts.size()) - 1])
+
+
 ## La vie du dragon vert : [param vols] vols à "dragon_part_du_vol" de la barre.
 ## En vol il vient au contact : l'auto-attaque compte "part_contact_en_vol".
 static func vie_dragon(joueur: Node, rarete: String, vols := 3) -> int:
@@ -60,6 +80,11 @@ static func vie_dragon(joueur: Node, rarete: String, vols := 3) -> int:
 ## qui dit ce que coûte une incantation. Sans rareté : son arme du moment.
 static func possible(joueur: Node, duree: float, contact: float, rarete: String) -> Vector2:
 	var personnage: Personnage = joueur.get_node("/root/Joueur").personnage
+	# Avec les styles, l'arme ne compte pas : bien s'équiper doit raccourcir le
+	# combat, et les trois styles affrontent le même dragon.
+	if Styles.actif():
+		return Vector2(personnage.degats_au_niveau(roundi(
+			float(Styles.reglages()["degats_par_seconde"]) * duree)), 0.0)
 	var arme: int = joueur.get_node("CombatJoueur").bonus_degats if rarete == "" else 0
 	var un_coup := func(base: int, attaque: Dictionary) -> int:
 		return personnage.degats_de(base, arme, personnage.caracteristique_de(attaque)) if rarete == "" \

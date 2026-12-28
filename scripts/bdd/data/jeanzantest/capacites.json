@@ -1,0 +1,55 @@
+[
+	{
+		"id": "boule_de_feu",
+		"explication": "Explose et touche aussi les ennemis autour. Se prépare même en fuyant.",
+		"annulee_en_bougeant": false,
+		"degats": 120,
+		"degats_explosion": 120,
+		"delai_recharge": 2.0,
+		"cout_mana": 20
+	},
+	{
+		"id": "foudre",
+		"degats": 330,
+		"delai_recharge": 2.0,
+		"cout_mana": 25,
+		"etourdit_s": 0.0,
+		"interrompt": false
+	},
+	{
+		"id": "coup_puissant",
+		"delai_impact": 0.8,
+		"duree_action": 0.8,
+		"recul": 0.0,
+		"interrompt": false
+	},
+	{
+		"id": "dash",
+		"delai_recharge": 3.0
+	},
+	{
+		"_recharge": "elle part quand le bouclier se baisse : 4 + 36 = 40 s entre deux levées",
+		"id": "blocage",
+		"duree_blocage": 4.0,
+		"delai_recharge": 36.0
+	},
+	{
+		"_arbalete": "lente et lourde : autant de dégâts par seconde qu'avec 90 toutes les 1,2 s. Son bruit : sons_des_tirs dans styles.json",
+		"id": "tir_rapide",
+		"nom": "Tir lourd",
+		"explication": "Un carreau lent à recharger, mais énorme.",
+		"degats": 150,
+		"delai_recharge": 2.0,
+		"cout_mana": 0,
+		"icone": "res://assets/icones/objets/arbalete.svg"
+	},
+	{
+		"id": "tir_puissant",
+		"degats": 120,
+		"delai_recharge": 2.5,
+		"cout_mana": 10,
+		"recul": 0.0,
+		"interrompt": false,
+		"icone": "res://assets/icones/capacites/lancer_poignards.svg"
+	}
+]

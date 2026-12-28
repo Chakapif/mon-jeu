@@ -48,6 +48,8 @@ var _lecteurs: Array[AudioStreamPlayer] = []
 var _lecteurs_3d: Array[AudioStreamPlayer3D] = []
 var _tour := 0
 var _tour_3d := 0
+var _image := -1       # image de jeu en cours, et sons situés déjà demandés dedans
+var _dans_l_image := 0
 
 ## Lecteurs en boucle : évènement -> AudioStreamPlayer, et volume voulu (0 à 1).
 var _boucles := {}
@@ -196,6 +198,8 @@ func jouer(evenement: String, position = null) -> Node:
 	if flux == null:
 		return null
 	var situe: bool = position != null and fiche.has("portee")
+	if situe and _trop_dans_cette_image():
+		return null
 	if not situe:
 		# Le même son demandé deux fois au même instant ne part qu'une fois.
 		var maintenant := Time.get_ticks_msec()
@@ -221,6 +225,19 @@ func jouer(evenement: String, position = null) -> Node:
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
 	lecteur.play()
 	return lecteur
+
+
+# Trente coups portés ensemble demandent 90 sons, et chacun coûte une demi-milliseconde :
+# au-delà de « sons_par_image », les suivants se tairaient l'un l'autre. 0 : aucune limite.
+func _trop_dans_cette_image() -> bool:
+	var plafond := int(Catalogue.reglage("sons_par_image"))
+	if plafond <= 0:
+		return false
+	if _image != Engine.get_physics_frames():
+		_image = Engine.get_physics_frames()
+		_dans_l_image = 0
+	_dans_l_image += 1
+	return _dans_l_image > plafond
 
 
 ## Fait suivre à [param noeud] un son situé, en boucle, qui disparaît avec lui.

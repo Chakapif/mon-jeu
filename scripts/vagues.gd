@@ -58,6 +58,11 @@ func _ready() -> void:
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv_joueur)
 	_preparer_annonce()
 	_declarer_commandes()
+	_reprendre()
+
+
+# Une série quittée repart au début de sa vague.
+func _reprendre() -> void:
 	if get_node("/root/Joueur").vague > 0:
 		lancer(get_node("/root/Joueur").vague)
 
@@ -235,6 +240,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_duree += delta
 	_vivants = _vivants.filter(func(e): return is_instance_valid(e) and e.est_vivant())
+	_faire_entrer(delta)
+	if restants() == 0 and _retenues.is_empty():
+		_finir_la_vague()
+
+
+func _faire_entrer(delta: float) -> void:
 	var reglages := Catalogue.reglages_vagues()
 	# Un par image : pas d'à-coup. Au-delà du maximum, les suivants attendent.
 	if not _a_creer.is_empty() and _vivants.size() < int(reglages["maximum_vivants"]):
@@ -243,19 +254,22 @@ func _physics_process(delta: float) -> void:
 	if _placement <= 0.0:
 		_placement = 0.2
 		_ramener_les_perdus()
-	if _a_creer.is_empty() and _vivants.is_empty() and _retenues.is_empty():
-		var finie := numero
-		var personnage: Personnage = get_node("/root/Joueur").personnage
-		get_node("/root/Debug").annoncer_soin(personnage, "soin_entre_vagues")
-		personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
-		get_node("/root/Debug").noter("vagues", "vague %d finie en %d s : %d ennemis" % [finie, roundi(_duree), _nombre])
-		vague_finie.emit(finie)
-		if numero != finie:  # un abonné a arrêté ou relancé
-			return
-		numero += 1
-		_noter(numero)
-		_suite_dans = float(reglages["delai_vagues"])
-		_annoncer("Vague %d vaincue" % finie)
+
+
+func _finir_la_vague() -> void:
+	var reglages := Catalogue.reglages_vagues()
+	var finie := numero
+	var personnage: Personnage = get_node("/root/Joueur").personnage
+	get_node("/root/Debug").annoncer_soin(personnage, "soin_entre_vagues")
+	personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
+	get_node("/root/Debug").noter("vagues", "vague %d finie en %d s : %d ennemis" % [finie, roundi(_duree), _nombre])
+	vague_finie.emit(finie)
+	if numero != finie:  # un abonné a arrêté ou relancé
+		return
+	numero += 1
+	_noter(numero)
+	_suite_dans = float(reglages["delai_vagues"])
+	_annoncer("Vague %d vaincue" % finie)
 
 
 func _creer_le_suivant() -> void:

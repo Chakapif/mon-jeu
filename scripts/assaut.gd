@@ -1,0 +1,354 @@
+extends RefCounted
+## =============================================================================
+## assaut.gd — Les vagues de Luthien : où en est la partie, et ce que vaut une vague
+## =============================================================================
+## Système « assauts » (Jeanzantest). Les chiffres sont dans bdd/data/assauts.json,
+## les phrases dans bdd/data/luthien.json. Le déroulé est dans vagues_chateau.gd, la
+## force des coups dans danger_des_vagues.gd.
+##
+## Aucun numéro de vague n'est écrit ici. Les premières vagues sont dans la table
+## « vagues » ; au-delà, la formule « sans_fin » les calcule. La même graine redonne
+## toujours la même foule : quitter puis revenir ne change rien.
+
+signal change
+
+const SYSTEME := "assauts"
+const QUETE := "quete_vagues"
+const CHEMIN := "res://scripts/bdd/data/assauts.json"
+const CHEMIN_TEXTES := "res://scripts/bdd/data/luthien.json"
+const VAGUE_MAX := 100000  # au-delà, une sauvegarde est abîmée
+
+const _UNITES := ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
+	"onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"]
+const _DIZAINES := ["", "dix", "vingt", "trente", "quarante", "cinquante", "soixante", "soixante", "quatre-vingt", "quatre-vingt"]
+
+static var _lus := {}
+static var _phrases := {}
+static var _derniere_dite := {}  # clé -> rang de la dernière phrase
+
+## La vague en cours, ou celle qu'on s'apprête à jouer.
+var prochaine := 1
+## Vie du château, de 0 à 1.
+var vie := 1.0
+## Luthien a été atteinte : pas de récompense pour cette vague.
+var atteinte := false
+var temps_s := 0.0
+var tues := 0
+## La dernière vague est battue. Jamais vrai quand les vagues sont sans fin.
+var gagnee := false
+## Une commande d'essai a servi : pas de record.
+var essai := false
+var meilleure_foule := 0
+var cethiel_battu := 0
+## La foule en route, pour reprendre une partie quittée (vagues_chateau.gd).
+var foule := {}
+
+var _graine := 0
+
+
+# --- Les données -----------------------------------------------------------------
+
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+static func reglages() -> Dictionary:
+	if _lus.is_empty():
+		_lus = _lire(CHEMIN)
+	return _lus
+
+
+static func textes() -> Dictionary:
+	if _phrases.is_empty():
+		_phrases = _lire(CHEMIN_TEXTES)
+	return _phrases
+
+
+static func _lire(chemin: String) -> Dictionary:
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+	if lu is Dictionary:
+		return lu
+	push_error("assaut.gd : %s illisible" % chemin)
+	return {}
+
+
+# --- Une vague -------------------------------------------------------------------
+
+## Le numéro de la dernière vague ; 0 : sans fin.
+static func derniere() -> int:
+	return int(reglages()["derniere_vague"])
+
+
+## Combien de vagues sont écrites à la main.
+static func ecrites() -> int:
+	return reglages()["vagues"].size()
+
+
+## La ligne de la table « boss », {} si ce n'est pas une vague de boss. Après la
+## dernière ligne, les deux dernières reviennent à tour de rôle.
+static func boss_de(numero: int) -> Dictionary:
+	var table: Dictionary = reglages()["boss"]
+	if table.has(str(numero)):
+		return table[str(numero)]
+	var numeros := table.keys().map(func(cle: String) -> int: return int(cle))
+	numeros.sort()
+	if numeros.size() < 2 or numero < numeros[-1]:
+		return {}
+	var pas: int = numeros[-1] - numeros[-2]
+	if (numero - numeros[-1]) % pas != 0:
+		return {}
+	return table[str(numeros[-2 if ((numero - numeros[-1]) / pas) % 2 == 1 else -1])]
+
+
+## Les paquets de la vague : [{"route", "apres_s", "ennemis": {id: nombre}}].
+static func composition(numero: int, graine: int) -> Array:
+	if boss_de(numero).get("genre", "") == "cethiel":
+		return []
+	if numero <= ecrites():
+		return reglages()["vagues"][str(numero)].duplicate(true)
+	return _calculer(numero, graine)
+
+
+static func _calculer(numero: int, graine: int) -> Array:
+	var fiche: Dictionary = reglages()["sans_fin"]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash([graine, numero])
+	var total := _nombre_de(numero)
+	var brutes := mini(numero / int(fiche["brutes"]["une_toutes_les"]), int(fiche["brutes"]["maximum"]))
+	var briseurs := mini(int(fiche["briseurs"]["depart"]) + numero / int(fiche["briseurs"]["un_toutes_les"]),
+			int(fiche["briseurs"]["maximum"]))
+	var reste := total - brutes - briseurs
+	var haches := roundi(reste * float(fiche["part_hache"]))
+	var bretteurs := roundi(reste * float(fiche["part_bretteur"]))
+	var ordre: Array[String] = []
+	for sorte in [["brute", brutes], ["squelette_hache_bouclier", briseurs], ["squelette_hache", haches],
+			["squelette_bretteur", bretteurs], ["squelette_guerrier", reste - haches - bretteurs]]:
+		for i in sorte[1]:
+			ordre.append(sorte[0])
+	_melanger(ordre, hasard)
+	var routes: Array = reglages()["routes"].keys()
+	_melanger(routes, hasard)
+	var paquets := []
+	var combien := ceili(total / float(fiche["groupe_max"]))
+	for i in combien:
+		paquets.append({"route": routes[i % routes.size()], "apres_s": i * float(fiche["entre_groupes_s"]), "ennemis": {}})
+	for i in ordre.size():
+		var ennemis: Dictionary = paquets[i % combien]["ennemis"]
+		ennemis[ordre[i]] = int(ennemis.get(ordre[i], 0)) + 1
+	return paquets
+
+
+static func _nombre_de(numero: int) -> int:
+	var fiche: Dictionary = reglages()["sans_fin"]["nombre"]
+	return mini(floori(float(fiche["depart"]) + float(fiche["par_vague"]) * (numero - ecrites())), int(fiche["maximum"]))
+
+
+# Array.shuffle() suit le hasard commun : la même graine ne donnerait pas la même foule.
+static func _melanger(liste: Array, hasard: RandomNumberGenerator) -> void:
+	for i in range(liste.size() - 1, 0, -1):
+		var j := hasard.randi_range(0, i)
+		var garde = liste[i]
+		liste[i] = liste[j]
+		liste[j] = garde
+
+
+## Par combien la vague multiplie la vie d'un ennemi, à part du niveau du héros.
+static func vie_de(numero: int) -> float:
+	var ecrite: Array = reglages()["renfort"]["vie"]
+	if numero <= ecrite.size():
+		return float(ecrite[maxi(numero, 1) - 1])
+	var fiche: Dictionary = reglages()["sans_fin"]
+	var valeur := float(ecrite[-1]) + (numero - ecrite.size()) * float(fiche["vie_par_vague"])
+	return minf(valeur * pow(float(fiche["vie_apres_40"]), maxi(numero - 40, 0)), float(fiche["vie_max"]))
+
+
+## L'expérience et le butin d'un ennemi : plus il y en a, moins chacun rapporte.
+static func part_de_recompense(numero: int) -> float:
+	var parts: Array = reglages()["renfort"]["part_de_recompense"]
+	return float(parts[clampi(numero, 1, parts.size()) - 1])
+
+
+## Les chances de chaque couleur, total 100 : de « depart » à « arrivee ».
+static func raretes_du_butin(vague: int) -> Dictionary:
+	var fiche: Dictionary = reglages()["butin"]
+	var chemin := clampf((vague - 1) / (float(fiche["a_la_vague"]) - 1.0), 0.0, 1.0)
+	var parts := {}
+	for rarete in fiche["depart"]:
+		parts[rarete] = lerpf(float(fiche["depart"][rarete]), float(fiche["arrivee"][rarete]), chemin)
+	return parts
+
+
+# --- La partie -------------------------------------------------------------------
+
+func graine_de_la_partie() -> int:
+	if _graine <= 0:
+		_graine = randi_range(1, 0x7fffffff)
+	return _graine
+
+
+## La vague est repoussée. La vie du château ne bouge pas.
+func reussir() -> void:
+	if prochaine == derniere():
+		gagnee = true
+	else:
+		prochaine += 1
+	change.emit()
+
+
+func nouvelle_partie() -> void:
+	charger_dictionnaire({})
+	change.emit()
+
+
+## La vague où l'on en est, pour les chances des cartes et du butin.
+func vague_pour_la_chance() -> int:
+	return prochaine if actif() else 1
+
+
+## Pour le bilan : la vague en cours, sinon la dernière repoussée.
+func vague_atteinte(en_cours: int) -> int:
+	if en_cours > 0:
+		return en_cours
+	return prochaine if gagnee else prochaine - 1
+
+
+## Le château perd de la vie. Vrai à l'instant où il tombe.
+func abimer(secondes: float, dedans: int) -> bool:
+	if dedans <= 0 or vie <= 0.0:
+		return false
+	var fiche: Dictionary = reglages()["chateau"]
+	var perte := minf(float(fiche["perte_s"]) + dedans * float(fiche["perte_par_squelette_s"]), float(fiche["perte_max_s"]))
+	vie = maxf(vie - perte * secondes / float(fiche["vie"]), 0.0)
+	change.emit()
+	return vie <= 0.0
+
+
+## Rend une part de sa vie au château (carte « Coup de truelle »).
+func soigner(part: float) -> void:
+	vie = clampf(vie + part, 0.0, 1.0)
+	change.emit()
+
+
+## Vrai si [param nouveau] bat [param ancien] : la vague, puis la victoire, puis le
+## temps entre deux victoires ; sinon le nombre de tués, et le temps à égalité.
+static func bat(nouveau: Dictionary, ancien: Dictionary) -> bool:
+	var a := _rang(nouveau)
+	var b := _rang(ancien)
+	for i in a.size():
+		if not is_equal_approx(a[i], b[i]):
+			return a[i] > b[i]
+	return false
+
+
+static func _rang(bilan: Dictionary) -> Array[float]:
+	var victoire: bool = bilan.get("victoire") is bool and bilan["victoire"]
+	var temps := -_nombre(bilan, "temps_s", INF)
+	var tues_alors := _nombre(bilan, "tues", 0.0)
+	var suite: Array[float] = [_nombre(bilan, "vague", 0.0), 1.0 if victoire else 0.0]
+	suite.append_array([temps, tues_alors] if victoire else [tues_alors, temps])
+	return suite
+
+
+# Un nombre positif, ou [param sinon] : une sauvegarde abîmée ne casse rien.
+static func _nombre(donnees: Dictionary, cle: String, sinon: float) -> float:
+	var lu = donnees.get(cle)
+	return float(lu) if (lu is float or lu is int) and lu >= 0 and is_finite(float(lu)) else sinon
+
+
+# --- Les phrases -----------------------------------------------------------------
+
+## Une phrase de luthien.json, jamais deux fois de suite la même. [param cle] :
+## « pendant », « avant.3 », « moqueries.foule ». [param valeurs] : nombre, route, vague.
+static func phrase(cle: String, valeurs := {}) -> String:
+	var liste := _liste_de(cle)
+	if liste.is_empty():
+		return ""
+	var rang: int = randi() % liste.size()
+	if rang == _derniere_dite.get(cle, -1):
+		rang = (rang + 1) % liste.size()
+	_derniere_dite[cle] = rang
+	return _remplir(liste[rang], valeurs)
+
+
+## La phrase de cette vague : la liste est battue une fois par partie, puis suivie dans
+## l'ordre. On ne réentend une phrase qu'après toutes les autres, même en rouvrant le jeu.
+static func phrase_de_vague(cle: String, numero: int, graine: int, valeurs := {}) -> String:
+	var liste := _liste_de(cle).duplicate()
+	if liste.is_empty():
+		return ""
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash([graine, cle])
+	_melanger(liste, hasard)
+	return _remplir(liste[numero % liste.size()], valeurs)
+
+
+static func _liste_de(cle: String) -> Array:
+	var noeud = textes()
+	for morceau in cle.split("."):
+		noeud = noeud.get(morceau) if noeud is Dictionary else null
+	return noeud if noeud is Array else []
+
+
+## « par l'ouest, puis par le sud ». Trois routes : « de partout ».
+static func d_ou(paquets: Array) -> String:
+	var noms := []
+	for paquet: Dictionary in paquets:
+		var nom: String = reglages()["routes"][paquet["route"]]["nom"]
+		if nom not in noms:
+			noms.append(nom)
+	return "de partout" if noms.size() > 2 else ", puis ".join(noms)
+
+
+static func _remplir(texte: String, valeurs: Dictionary) -> String:
+	var mots := valeurs.duplicate()
+	if mots.has("vague"):
+		mots["vague_2"] = int(mots["vague"]) - 2
+	if mots.has("nombre"):
+		mots["nombre"] = en_lettres(int(mots["nombre"]))
+	var dit := texte.format(mots)
+	return dit.left(1).to_upper() + dit.substr(1)
+
+
+## 41 -> « quarante et un ». Au-delà de 99, en chiffres.
+static func en_lettres(nombre: int) -> String:
+	if nombre < 1 or nombre > 99:
+		return str(nombre)
+	if nombre < 20:
+		return _UNITES[nombre]
+	var dizaine := nombre / 10
+	var unite := nombre % 10
+	if dizaine == 7 or dizaine == 9:  # soixante-dix, quatre-vingt-dix : on compte jusqu'à 19
+		unite += 10
+	var debut: String = _DIZAINES[dizaine]
+	if unite == 0:
+		return "quatre-vingts" if dizaine == 8 else debut
+	if (unite == 1 or unite == 11) and dizaine < 8:
+		return "%s et %s" % [debut, _UNITES[unite]]
+	return "%s-%s" % [debut, _UNITES[unite]]
+
+
+# --- La sauvegarde ---------------------------------------------------------------
+
+func vers_dictionnaire() -> Dictionary:
+	return {"prochaine": prochaine, "vie": vie, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
+		"gagnee": gagnee, "essai": essai, "meilleure_foule": meilleure_foule, "cethiel_battu": cethiel_battu,
+		"graine": _graine, "foule": foule.duplicate(true)}
+
+
+func charger_dictionnaire(donnees: Dictionary) -> void:
+	var fin := derniere() if derniere() > 0 else VAGUE_MAX
+	prochaine = clampi(int(_nombre(donnees, "prochaine", 1.0)), 1, fin)
+	vie = clampf(_nombre(donnees, "vie", 1.0), 0.0, 1.0)
+	temps_s = _nombre(donnees, "temps_s", 0.0)
+	tues = _entier(donnees, "tues")
+	meilleure_foule = _entier(donnees, "meilleure_foule")
+	cethiel_battu = _entier(donnees, "cethiel_battu")
+	_graine = _entier(donnees, "graine")
+	atteinte = donnees.get("atteinte") is bool and donnees["atteinte"]
+	gagnee = donnees.get("gagnee") is bool and donnees["gagnee"]
+	essai = donnees.get("essai") is bool and donnees["essai"]
+	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
+
+
+static func _entier(donnees: Dictionary, cle: String) -> int:
+	return int(minf(_nombre(donnees, cle, 0.0), 0x7fffffff))

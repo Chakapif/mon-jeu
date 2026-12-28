@@ -110,7 +110,9 @@ static func touche_1(attaque: Dictionary) -> Dictionary:
 ## Toutes les attaques du joueur, sous la forme de capacites.json : ses capacités,
 ## et l'arme qui frappe seule, à l'épée et à l'arc.
 static func attaques() -> Array:
-	var toutes := Catalogue.lister_capacites().filter(func(c): return c.has("degats"))
+	# Pas celles d'un système éteint sur cette carte (les styles).
+	var toutes := Catalogue.lister_capacites().filter(func(c): return c.has("degats") \
+		and (not c.has("systeme") or Catalogue.systeme_actif(c["systeme"])))
 	if Catalogue.systeme_actif("auto_attaque_joueur"):
 		for auto in [["Coup automatique (épée)", "frappe", ""], ["Tir automatique (arc)", "projectile", "_distance"]]:
 			toutes.append({"id": "auto_attaque" + auto[2], "nom": auto[0], "effet": auto[1], "automatique": true,

@@ -8,6 +8,7 @@ extends Node3D
 ## aller. Il part « duree_cadavre_fouille » secondes après (data/butin.json).
 
 const Butin := preload("res://scripts/butin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ECART_SOL := 1.5  # m : plus haut que ça au-dessus du sol, il est en l'air
@@ -28,6 +29,7 @@ static func recompenser(noeud: Node, nom: String, argent: Array, tirage: RandomN
 	noeud.get_node("/root/Joueur").inventaire.gagner_pieces(montant)
 	noeud.get_node("/root/Debug").noter("butin", "reçu : %s, de %s" % [
 		Butin.texte_monnaie(montant), noeud.get_node("/root/Debug").id_et_lieu(noeud)])
+	JournalObjets.noter({Butin.MONNAIE: montant}, "victoire contre " + nom)
 	var messages := noeud.get_tree().root.find_child("ButinJoueur", true, false)
 	if messages != null:
 		messages.message("%s est vaincu ! + %s" % [nom, Butin.texte_monnaie(montant)],

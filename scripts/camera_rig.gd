@@ -85,8 +85,9 @@ var vue_libre := false:
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
 var position_curseur := Vector2.ZERO
-## Ce que le vol ajoute au bras (vol_plane.gd) : la molette règle le zoom choisi,
-## sans compter ce recul.
+## Ce que le vol (vol_plane.gd) et le Géant (ultimes.gd) ajoutent au bras : la
+## molette règle le zoom choisi, sans compter ce recul. Chacun y ajoute le sien et ne
+## retire que lui.
 var recul_ajoute := 0.0
 ## La souris du système. Un test met la sienne : sans fenêtre, il n'y en a pas.
 var souris: Object = Input

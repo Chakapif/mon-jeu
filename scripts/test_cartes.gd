@@ -88,10 +88,11 @@ func _lancer() -> void:
 	var accueil := await _aller(Cartes.ACCUEIL)
 	accueil.chemin_choix = CHOIX
 	_verifier(accueil.boutons["jeu"].text == "Carte de jeu"
-		and accueil.boutons["essai"].text == "Carte d'essai", "deux boutons")
+		and accueil.boutons["essai"].text == "Carte d'essai"
+		and accueil.boutons["jeanzantest"].text == "Jeanzantest", "trois boutons")
 	_verifier(accueil.boutons["essai"].get_parent().get_node("Etat").text == "Nouvelle partie",
 		"sans sauvegarde : « Nouvelle partie »")
-	_verifier(accueil.boutons["jeu"].has_focus() or accueil.boutons["essai"].has_focus(),
+	_verifier(accueil.boutons.values().any(func(b: Button) -> bool: return b.has_focus()),
 		"un bouton a le clavier")
 
 	print("\n-- Carte d'essai, puis carte de jeu --")

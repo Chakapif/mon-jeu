@@ -5,7 +5,8 @@ extends CharacterBody3D
 ## - Le héros a sa propre direction, le CAP, comme dans WoW (#95). La caméra ne
 ##   la change pas, sauf quand le clic droit est maintenu (voir camera_rig.gd).
 ## - Gravité simple + saut avec l'action "sauter", uniquement au sol et sur
-##   appui (front montant via Input.is_action_just_pressed), pas de double saut
+##   appui (front montant via Input.is_action_just_pressed). Un second saut en
+##   l'air si la tenue ou une carte le donne (styles.gd, "nombre_sauts")
 ## - Le corps Player ne tourne JAMAIS ; seul Knight.rotation.y s'oriente. Il
 ##   suit le cap, sauf pendant une attaque : il regarde alors l'ennemi visé.
 ## - Animations KayKit chargées depuis les .glb séparés et appliquées au
@@ -40,6 +41,7 @@ const ANIM_IDLE := "kaykit/Idle_A"
 const ANIM_MARCHE := "kaykit/Walking_A"
 const ANIM_COURSE := "kaykit/Running_A"
 const ANIM_SAUT := "kaykit/Jump_Full_Short"
+const ANIM_PLANE := "vol/Jump_Idle"            # chargée par vol_plane.gd
 const ANIM_RECUL := "recul/Walking_Backwards"  # rangée dans les squelettes
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
@@ -74,13 +76,19 @@ var cap := 0.0
 ## Vrai quand une touche, la souris ou une capacité le déplace.
 var en_deplacement := false
 
+## Vitesse de chute à ne pas dépasser (m/s), 0 : aucune limite.
+var chute_max := 0.0
+
+var _elan := 0.0                    # vitesse verticale à prendre à la prochaine image
 var _recule := false
+var _sauts_en_air := 0              # sauts encore possibles sans toucher le sol
 var _animation_courante := ""       # évite de relancer la même animation
 var _cadence := 1.0                 # et sa vitesse
 
 func _ready() -> void:
-	_lire_la_vitesse()
-	get_node("/root/Joueur").talents.change.connect(_lire_la_vitesse)
+	_actualiser_vitesse()
+	get_node("/root/Joueur").talents.change.connect(_actualiser_vitesse)
+	get_node("/root/Joueur").style_change.connect(_actualiser_vitesse)
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
 	animation_player.root_node = animation_player.get_path_to(knight)
@@ -98,8 +106,22 @@ func _ready() -> void:
 		wall_min_slide_angle = deg_to_rad(Catalogue.reglage("fins_mur_bloquant_deg"))
 	HerosVisible.habiller(knight)
 
-func _lire_la_vitesse() -> void:
-	vitesse = get_node("/root/Joueur").talents.valeur("vitesse", Catalogue.reglage("vitesse_joueur"))
+# Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
+func _actualiser_vitesse() -> void:
+	if not is_inside_tree():  # la carte vient d'être quittée
+		return
+	var joueur := get_node("/root/Joueur")
+	vitesse = Styles.valeur(joueur, "vitesse", joueur.talents.valeur("vitesse", Catalogue.reglage("vitesse_joueur")))
+
+func _sauter() -> void:
+	velocity.y = _vitesse_de_saut()
+
+func _vitesse_de_saut() -> float:
+	return force_saut * sqrt(Styles.valeur(get_node("/root/Joueur"), "hauteur_saut", 1.0))
+
+## Part vers le haut à la prochaine image, même les pieds au sol.
+func s_elancer(vitesse_verticale: float) -> void:
+	_elan = vitesse_verticale
 
 ## Direction horizontale du cap.
 func devant() -> Vector3:
@@ -142,13 +164,27 @@ func _physics_process(delta: float) -> void:
 	# Mort, il ne fait que tomber : ni course ni saut.
 	var a_terre: bool = $RetourAuSpawn.en_cours()
 	var etourdi := a_terre or Etourdissement.est_etourdi(self)
-	if is_on_floor():
+	if _elan > 0.0:
+		velocity.y = _elan
+		_elan = 0.0
+	elif is_on_floor():
+		_sauts_en_air = roundi(Styles.valeur(get_node("/root/Joueur"), "nombre_sauts", 1.0)) - 1
 		if Input.is_action_just_pressed("sauter") and not etourdi:
-			velocity.y = force_saut
+			_sauter()
 		else:
 			velocity.y = 0.0
+	# Un saut plus lent que sa montée (bond de géant) la casserait : il est gardé pour après.
+	elif _sauts_en_air > 0 and not etourdi and Input.is_action_just_pressed("sauter") \
+			and velocity.y <= _vitesse_de_saut():
+		_sauts_en_air -= 1
+		_sauter()
+		# L'animation de saut est déjà en cours : on la relance.
+		animation_player.stop()
+		reprendre_animation()
 	else:
 		velocity.y -= gravite * delta
+	if chute_max > 0.0:
+		velocity.y = maxf(velocity.y, -chute_max)
 
 	# --- 2) Direction de déplacement (clavier et boutons de la souris) ----
 	var direction := Vector3.ZERO if etourdi else direction_demandee()
@@ -165,6 +201,8 @@ func _physics_process(delta: float) -> void:
 	var imposee := Vector3.ZERO
 	var combat := get_node_or_null("CombatJoueur")
 	if combat != null:
+		velocity.x *= combat.facteur_vitesse()
+		velocity.z *= combat.facteur_vitesse()
 		imposee = combat.vitesse_imposee(delta)
 	if imposee != Vector3.ZERO:
 		velocity.x = imposee.x
@@ -278,7 +316,7 @@ func _mettre_a_jour_animation() -> void:
 
 	if not is_on_floor() or velocity.y > 0.0:
 		# En l'air (montée, retombée ou tout juste décollé) : animation de saut.
-		anim_voulue = ANIM_SAUT
+		anim_voulue = ANIM_PLANE if $CombatJoueur.plane() else ANIM_SAUT
 	elif vitesse_horizontale > 0.1:
 		# Au sol et en mouvement : course si rapide, sinon marche. Le seuil est à
 		# mi-chemin des deux allures : il suit les réglages.

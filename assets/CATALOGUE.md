@@ -56,22 +56,22 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`)
 
 ### `assets/kaykit/adventurers`
 
-Licence : CC0. 39 modèles, dont 15 utilisés.
+Licence : CC0. 39 modèles, dont 18 utilisés.
 
 #### Personnages (8)
 
-- Utilisé dans le jeu (glb) : `Knight`, `Rig_Medium_General`, `Rig_Medium_MovementBasic`, `Rogue`, `Rogue_Hooded`
-- En réserve (glb) : `Barbarian`, `Mage`, `Ranger`
+- Utilisé dans le jeu (glb) : `Knight`, `Mage`, `Rig_Medium_General`, `Rig_Medium_MovementBasic`, `Rogue`, `Rogue_Hooded`
+- En réserve (glb) : `Barbarian`, `Ranger`
 
 #### Armes (26)
 
-- Utilisé dans le jeu (fbx, gltf) : `axe_1handed`, `bow_withString`, `crossbow_1handed`, `dagger`, `shield_badge`, `shield_round`, `shield_square`, `staff`, `sword_1handed`
-- En réserve (fbx, gltf) : `arrow_bow`, `arrow_bow_bundle`, `arrow_crossbow`, `arrow_crossbow_bundle`, `axe_2handed`, `bow`, `crossbow_2handed`, `quiver`, `shield_badge_color`, `shield_round_barbarian`, `shield_round_color`, `shield_spikes`, `shield_spikes_color`, `shield_square_color`, `sword_2handed`, `sword_2handed_color`, `wand`
+- Utilisé dans le jeu (fbx, gltf) : `arrow_bow`, `axe_1handed`, `bow_withString`, `crossbow_1handed`, `dagger`, `shield_badge`, `shield_round`, `shield_square`, `staff`, `sword_1handed`
+- En réserve (fbx, gltf) : `arrow_bow_bundle`, `arrow_crossbow`, `arrow_crossbow_bundle`, `axe_2handed`, `bow`, `crossbow_2handed`, `quiver`, `shield_badge_color`, `shield_round_barbarian`, `shield_round_color`, `shield_spikes`, `shield_spikes_color`, `shield_square_color`, `sword_2handed`, `sword_2handed_color`, `wand`
 
 #### Objets (5)
 
-- Utilisé dans le jeu (fbx, gltf) : `smokebomb`
-- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `spellbook_closed`, `spellbook_open`
+- Utilisé dans le jeu (fbx, gltf) : `smokebomb`, `spellbook_closed`
+- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `spellbook_open`
 
 ### `assets/kaykit/character-animations`
 
@@ -280,11 +280,11 @@ Licence : CC0. 20 modèles, dont 20 utilisés.
 
 ### `assets/quaternius/objets`
 
-Licence : CC0. 1 modèles, dont 1 utilisés.
+Licence : CC0. 2 modèles, dont 2 utilisés.
 
-#### Objets (1)
+#### Objets (2)
 
-- Utilisé dans le jeu (glb) : `pioche`
+- Utilisé dans le jeu (glb) : `couronne`, `pioche`
 
 ### `assets/quaternius/rodeur`
 
@@ -412,12 +412,13 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 6 | 74 | CC0 |
+| `assets/effets/particules` | images | 7 | 73 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
-| `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 47 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 48 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
@@ -451,7 +452,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 32 | 48 | CC0 |
+| `assets/sons/rpg` | sons | 34 | 46 | CC0 |
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |

@@ -4,7 +4,7 @@ extends Control
 ## =============================================================================
 ## Scène de démarrage du projet (scenes/accueil.tscn). Arriver ici ferme la
 ## carte précédente (sauvegarde.gd). Pour sauter cet écran, après "--" :
-##   --carte=jeu ou --carte=essai
+##   --carte=jeu, --carte=essai ou --carte=jeanzantest
 ## Le pilotage et le banc d'essai (--scenario=, --agent-port=, --bench) vont
 ## sur la carte de jeu.
 
@@ -21,6 +21,7 @@ var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://ac
 @onready var boutons := {
 	"jeu": $Centre/Panneau/Marge/Colonne/Cartes/Jeu/Bouton,
 	"essai": $Centre/Panneau/Marge/Colonne/Cartes/Essai/Bouton,
+	"jeanzantest": $Centre/Panneau/Marge/Colonne/Cartes/Jeanzantest/Bouton,
 }
 
 

@@ -135,6 +135,7 @@ var _relectures := {}
 
 func _ready() -> void:
 	fournisseur_donnees = BouchonDonnees.new()
+	$Racine.theme = GrilleSac.theme_des_infobulles()
 
 	stats_vitales.pv_change.connect(_sur_pv_change)
 	stats_vitales.mana_change.connect(_sur_mana_change)
@@ -148,6 +149,8 @@ func _ready() -> void:
 
 	for emplacement in emplacements_sorts:
 		_relier_case(emplacement)
+	for panneau: Panel in [panneau_journal, panneau_sac, panneau_profil]:
+		panneau.add_to_group("panneaux")
 
 	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
 	# cases et les boutons : elle se décale alors vers la gauche.
@@ -236,6 +239,11 @@ func _sur_mana_change(mana_courante: int, mana_max: int) -> void:
 
 
 ## --- Panneaux : ouverture/fermeture, un seul à la fois --------------------
+
+## Journal, sac, profil, boutique ou coffre : ce qui passerait par-dessus doit attendre.
+func un_panneau_est_ouvert() -> bool:
+	return get_tree().get_nodes_in_group("panneaux").any(func(panneau: Control) -> bool: return panneau.is_visible_in_tree())
+
 
 func _basculer_panneau(panneau: Panel) -> void:
 	var etait_ouvert := panneau.visible
@@ -427,9 +435,11 @@ func _peupler_profil() -> void:
 		return
 	for enfant in liste_equipement_profil.get_children():
 		enfant.queue_free()
+	# Avec les styles, la main gauche porte aussi un livre ou un anneau.
+	var autres_noms: Dictionary = Styles.reglages()["noms_des_emplacements"] if Styles.actif() else {}
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
 		liste_equipement_profil.add_child(_ligne_equipement(
-			LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], equipement.get(cle, {})))
+			autres_noms.get(cle, LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle]), equipement.get(cle, {})))
 
 
 # Sous la vie et la mana, une ligne chacune.
@@ -445,11 +455,14 @@ func _montrer_les_caracteristiques(lignes: Array) -> void:
 func _texte_totaux(totaux: Dictionary, ecart: String) -> String:
 	var facteur := String.num(totaux["facteur_degats"], 2).trim_suffix(".0")
 	var morceaux: PackedStringArray = []
-	if facteur != "1":
+	if facteur != "1" or not totaux.has("bonus_degats"):  # avec les styles, rien ne s'ajoute
 		morceaux.append("×" + facteur.replace(".", ","))
-	if totaux["bonus_degats"] != 0 or morceaux.is_empty():
-		morceaux.append("+%d" % totaux["bonus_degats"])
+	var bonus: int = totaux.get("bonus_degats", 0)
+	if bonus != 0 or morceaux.is_empty():
+		morceaux.append("+%d" % bonus)
 	var degats := "Dégâts : " + " ".join(morceaux)
+	if not totaux.has("armure"):  # avec les styles, une part et non des points
+		return degats + ecart + "Armure : %d %% des coups arrêtés" % roundi(totaux["reduction"] * 100.0)
 	var armure := "Armure : %d" % totaux["armure"]
 	if totaux["armure"] > 0:
 		armure += " (−%d %% de dégâts reçus)" % roundi(totaux["reduction"] * 100.0)
@@ -504,6 +517,12 @@ func _ligne_equipement(libelle: String, objet: Dictionary) -> HBoxContainer:
 		# Lisible sur n'importe quel thème.
 		etiquette.add_theme_constant_override("outline_size", 4)
 		etiquette.add_theme_color_override("font_outline_color", Color.BLACK)
+	if Styles.actif():  # leurs textes sont longs : ils vont à la ligne dans le panneau
+		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		etiquette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		etiquette.add_theme_font_size_override("font_size", 13)
+		etiquette.add_theme_constant_override("line_spacing", -3)
+		icone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ligne.add_child(etiquette)
 	return ligne
 
@@ -577,6 +596,12 @@ func bloquer_sorts(bloques: bool) -> void:
 func definir_recharge(index: int, restant: float) -> void:
 	if index >= 0 and index < emplacements_sorts.size():
 		emplacements_sorts[index].definir_recharge(restant)
+
+
+## Entoure la case [param index] d'un liseré doré : elle a mieux que d'habitude.
+func faire_briller(index: int, oui: bool, motif := "pret") -> void:
+	if index >= 0 and index < emplacements_sorts.size():
+		emplacements_sorts[index].briller(oui, motif)
 
 
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:

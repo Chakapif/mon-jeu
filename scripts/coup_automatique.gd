@@ -15,6 +15,9 @@ extends Node
 ## sort magique. Elle passe alors d'une cible à l'autre (clic gauche, Tab), sauf
 ## vers une créature neutre : celle-là, il faut la vouloir. Elle s'arrête quand
 ## la cible meurt ou est perdue, et à la mort du héros.
+##
+## Avec le système « styles », seules certaines armes le font (Styles.frappe_seule),
+## et choisir la cible suffit, sauf pour une créature neutre.
 
 const Projectile := preload("res://scripts/projectile.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
@@ -76,21 +79,30 @@ func _physics_process(delta: float) -> void:
 		_impact -= delta
 		if _impact < 0.0:
 			_porter()
-	if not engagee or _attente > 0.0 or _empeche() or not _atteint(_combat._cible_du_clic()):
+	if not _voulue() or _attente > 0.0 or _empeche() or not _atteint(_combat._cible_du_clic()):
 		return
 	_cible = _combat._cible_du_clic()
 	var tir := _tir()
 	var geste := "frappe_auto" if tir.is_empty() else "tir_auto"
 	var rythme := {"delai_recharge": _talents().valeur(geste + ".intervalle",
 		Catalogue.reglage("auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))}
+	var joueur := get_node("/root/Joueur")
 	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
-		else get_node("/root/Joueur").personnage.presser(rythme)["delai_recharge"]
+		else Styles.valeur(joueur, "cadence_arc", joueur.personnage.presser(rythme)["delai_recharge"])
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
+
+
+# Avec les styles, choisir un ennemi suffit ; une créature neutre, il faut la vouloir.
+func _voulue() -> bool:
+	if engagee or not Styles.actif():
+		return engagee
+	var cible: Node3D = _combat._cible_du_clic()
+	return cible != null and not (cible.has_method("est_neutre") and cible.est_neutre())
 
 
 # Ce que tire l'arme à distance en main ; vide avec une arme de mêlée.
@@ -110,7 +122,9 @@ func _talents() -> RefCounted:
 # Mort, étourdi, bouclier levé, vol plané, ou geste d'une capacité (dont
 # l'incantation).
 func _empeche() -> bool:
-	return not _combat.est_vivant() or _combat._en_mort() or _combat.en_action() \
+	return not Styles.frappe_seule(get_node("/root/Joueur").personnage.equipement.obtenir("arme")) \
+		or _combat.pouvoirs != null and _combat.pouvoirs.ultime_en_cours() == "pluie_fleches" \
+		or not _combat.est_vivant() or _combat._en_mort() or _combat.en_action() \
 		or _combat.has_method("bouclier_leve") and _combat.bouclier_leve() \
 		or Etourdissement.est_etourdi(_joueur) \
 		or _combat._vol_interdit(Catalogue.obtenir_capacite(PORTEE_DE))

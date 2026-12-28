@@ -34,9 +34,10 @@ static func part() -> float:
 
 ## [param joueur] : le corps du joueur (il porte CombatJoueur). Renvoie les
 ## dégâts envoyés, avant armure. [param force] les multiplie (boss de vague).
-static func frapper(joueur: Node, rarete: String, sa_part := -1.0, force := 1.0) -> int:
+## [param attaque] : son nom, pour le journal.
+static func frapper(joueur: Node, rarete: String, sa_part := -1.0, force := 1.0, attaque := "") -> int:
 	var personnage = joueur.get_node("/root/Joueur").personnage
 	var voulue := (sa_part if sa_part >= 0.0 else part()) * force
 	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * RegleDegats.avant_armure(voulue, rarete)), 1)
-	joueur.get_node("CombatJoueur").recevoir_degats(degats)
+	joueur.get_node("CombatJoueur").recevoir_degats(degats, false, attaque)
 	return degats

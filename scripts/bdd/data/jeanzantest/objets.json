@@ -1,0 +1,65 @@
+[
+	{
+		"id": "hache",
+		"degats": 16
+	},
+	{
+		"id": "dague",
+		"degats": 6
+	},
+	{
+		"id": "arbalete",
+		"degats": 14
+	},
+	{
+		"id": "arc",
+		"description": "Il tire tout seul sur ta cible."
+	},
+	{
+		"id": "bouclier_rond",
+		"armure": 4
+	},
+	{
+		"id": "ecu",
+		"armure": 7
+	},
+	{
+		"id": "casque",
+		"armure": 3
+	},
+	{
+		"id": "cuirasse",
+		"nom": "Cuirasse de chevalier",
+		"armure": 25,
+		"valeur": 2400,
+		"description": "Chevalier : la pièce d'armure la plus solide."
+	},
+	{
+		"_": "Les tenues de style : celles de la carte d'essai portent le même nom, avec une armure et l'arbre de talents.",
+		"id": "cape_elfe",
+		"valeur": 2400,
+		"armure": 0,
+		"description": "Elfe : +15 % de vitesse, double saut. Avec un arc ou une arbalète, une flèche sur cinq est dorée et fait le double de dégâts.",
+		"systeme": "styles"
+	},
+	{
+		"id": "robe_magicien",
+		"valeur": 2400,
+		"armure": 0,
+		"description": "Magicien : une boule de feu instantanée toutes les 10 s, sorts 15 % plus rapides, +15 % de mana.",
+		"icone": "res://assets/icones/objets/parchemin.svg",
+		"systeme": "styles"
+	},
+	{
+		"id": "potion_vie",
+		"rend_pv": 400,
+		"rend_pv_part": 0,
+		"description": "Rend 400 points de vie."
+	},
+	{
+		"id": "potion_mana",
+		"rend_mana": 600,
+		"rend_mana_part": 0,
+		"description": "Rend 600 points de mana."
+	}
+]

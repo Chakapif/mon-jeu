@@ -196,9 +196,11 @@ func _lancer() -> void:
 	await _echap()
 	_verifier(not panneau.est_ouvert() and not paused, "Échap ferme F1 sans ouvrir le menu")
 	var systemes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/systemes.json"))
-	_verifier(systemes.keys().all(func(nom: String) -> bool:
-		return nom.begins_with("_") or panneau.find_child("Systeme_" + nom, true, false) != null),
-		"un interrupteur par système de systemes.json")
+	var reserves: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/systemes_reserves.json"))
+	var mal_montres := systemes.keys().filter(func(nom: String) -> bool:
+		var attendu: bool = not reserves.has(nom) or "essai" in reserves[nom]
+		return not nom.begins_with("_") and (panneau.find_child("Systeme_" + nom, true, false) != null) != attendu)
+	_verifier(mal_montres.is_empty(), "un interrupteur par système, sauf ceux réservés à une autre carte %s" % [mal_montres])
 
 	var portee := func() -> float: return Catalogue.obtenir_capacite("foudre")["portee"]
 	# Les deux valeurs viennent des données : les portées se règlent souvent.

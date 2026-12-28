@@ -141,6 +141,11 @@ func _tester_fouille(scene: Node) -> void:
 	_touche_f(butin)
 	_verifier(sac.pieces == avant + 10 and not corps[0].butin.is_empty(), "sac plein : les pièces sont prises, l'épée reste")
 	_verifier(butin._messages.get_child_count() >= 2, "les deux nouvelles sont à l'écran")
+	for i in 8:
+		butin.message("Essai")
+	var ligne: Label = butin._messages.get_child(-1)
+	_verifier([butin._messages.get_child_count(), ligne.get_theme_font_size("font_size"), ligne.get_theme_constant("outline_size")] == [6, 24, 6],
+		"6 messages au plus, en taille 24")
 	sac.retirer("hache", 24)
 
 

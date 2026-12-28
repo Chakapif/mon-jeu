@@ -769,7 +769,7 @@ func _combattre(delta: float, distance: float) -> void:
 				_pause()
 			elif dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
 				# Protégé (bouclier, /immortel), il peut y rester : pas une ligne par image.
-				if _tuer_le_joueur() and (not _joueur_vivant() or get_node("/root/Debug").une_par_seconde("souffle")):
+				if _tuer_le_joueur("souffle") and (not _joueur_vivant() or get_node("/root/Debug").une_par_seconde("souffle")):
 					_noter_attaque("souffle", true)
 		Phase.BALANCE:
 			if temps > float(reglages["charge"]["verrou_avant"]):
@@ -986,7 +986,7 @@ func _foncer(delta: float) -> void:
 	if le_long >= museau - 0.01 and le_long <= museau + avance \
 			and absf(devant.cross(vers)) <= _demi_couloir() \
 			and absf(_joueur.global_position.y - global_position.y) < hauteur_visee:
-		if _tuer_le_joueur():
+		if _tuer_le_joueur("charge"):
 			_noter_attaque("charge", true)
 		return
 	# Un mur, un arbre, un rocher : il n'avance presque plus.
@@ -1004,12 +1004,12 @@ func _finir_charge() -> void:
 
 
 # Quels que soient le niveau et l'armure.
-func _tuer_le_joueur() -> bool:
+func _tuer_le_joueur(attaque := "attaque") -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return false
 	get_node("/root/Debug").annoncer_attaque(self, Phase.keys()[phase].to_lower())
-	combat.tuer()  # la mort appelle oublier_joueur()
+	combat.tuer(false, "%s de %s" % [attaque, personnage.obtenir_nom()])  # la mort appelle oublier_joueur()
 	return true
 
 

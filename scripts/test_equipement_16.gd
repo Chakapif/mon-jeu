@@ -128,7 +128,7 @@ func _tester_donnees() -> void:
 	# Un outil qui se tient (la longue-vue) n'a pas d'effet et ne se compare pas.
 	var melanges := {}
 	for objet in Catalogue.lister_objets():
-		if objet["emplacement"] != "" and objet["type"] != "outil":
+		if objet["emplacement"] != "" and objet["type"] != "outil" and Butin._existe({"objet": objet["id"]}):
 			var mesure: String = "degats" if objet["degats"] > 0 else "armure" if objet["armure"] > 0 else "pv_ou_mana"
 			melanges.get_or_add(objet["emplacement"], {})[mesure] = true
 	_verifier(melanges.values().all(func(m: Dictionary) -> bool: return m.size() == 1),

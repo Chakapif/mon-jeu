@@ -55,6 +55,10 @@ func _ready() -> void:
 	name = "Gardiens"
 	add_to_group("gardiens_iles")
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	if Styles.actif():
+		var parts: Dictionary = Styles.reglages()["gardiens_degats_part"]
+		for id: String in parts:
+			reglages["monstres"][id]["degats_part"] = parts[id]
 	_iles = get_parent()
 	var ponts: Array = _iles.liaisons
 	var premier := 1 if _iles.ile_escalier >= 0 else 0  # le trajet 0 est l'escalier

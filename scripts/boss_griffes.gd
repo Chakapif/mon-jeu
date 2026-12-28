@@ -39,7 +39,8 @@ func _physics_process(delta: float) -> void:
 	if libre:
 		_montrer(boss)
 	get_node("/root/Debug").annoncer_attaque(boss, "griffe")
-	a_griffe.emit(AutoAttaque.frapper(joueur, boss.rarete_de_reference(), -1.0, boss.force))
+	a_griffe.emit(AutoAttaque.frapper(joueur, boss.rarete_de_reference(), -1.0, boss.force,
+		"griffes de %s" % boss.personnage.obtenir_nom()))
 
 
 ## Devant lui et près du bord de son corps ; un joueur étourdi n'a pas besoin

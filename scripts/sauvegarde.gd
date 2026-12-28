@@ -92,6 +92,10 @@ const FORME_JOUEUR := {
 	"cadeaux": [],
 	"proteges": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
+	"ameliorations": {"acquises": {"*": TYPE_FLOAT}, "paliers_choisis": TYPE_FLOAT, "offerts": TYPE_FLOAT,
+		"tirage": []},
+	"style": {"depart_donne": TYPE_BOOL, "tenue_trouvee": TYPE_BOOL, "bisous": TYPE_FLOAT,
+		"recompenses_dues": TYPE_FLOAT, "barre": TYPE_BOOL, "sorts_vus": []},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
 		"statut": TYPE_FLOAT, "recompense_donnee": TYPE_BOOL, "fois_rendue": TYPE_FLOAT,
@@ -118,7 +122,7 @@ signal partie_perdue
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
 
-## La carte ouverte ("jeu" ou "essai"), "" sur l'accueil.
+## La carte ouverte (clé de cartes.gd), "" sur l'accueil.
 var carte := ""
 ## Numéros de manche, un par carte. Rien sans fenêtre, sauf si un test le dit : le
 ## carnet du joueur n'est ni lu ni écrit (#269).
@@ -168,7 +172,7 @@ func _ready() -> void:
 		and (_autre_chemin != "" or (DisplayServer.get_name() != "headless" and not scenario))
 
 
-## Fichier de la partie d'une carte ("jeu" ou "essai").
+## Fichier de la partie d'une carte (clé de cartes.gd).
 func chemin_de(carte: String) -> String:
 	if _autre_chemin == "":
 		return Cartes.CARTES[carte]["sauvegarde"]

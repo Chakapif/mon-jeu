@@ -9,6 +9,7 @@ extends Node3D
 ## partie, ses effets durables sont rejoués d'un coup.
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const Assaut := preload("res://scripts/assaut.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const EXTINCTION_S := 0.3  # la voix se tait à la mort
 const Memoire := preload("res://scripts/memoire_evenement.gd")
@@ -71,12 +72,15 @@ var _joueur_mort := false  # jusqu'à la remise à neuf qui suit
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
 var _vol_refuse := false   # le dernier vol est parti sans que le boss soit vaincu
 var _prechauffage: PrechauffageEvenement
+var _combat := {}      # le combat en cours contre le boss : {"nom", "niveau", "duree", "contact"}
 var _baisses := []  # [bus, effet] posés pendant la voix
 var _voix := []     # lecteurs de la voix en cours
 var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
 
 
 func _ready() -> void:
+	if Assaut.actif():  # vagues de Luthien : quitter en plein combat ne sauve de rien
+		reprise_imposee = true
 	add_to_group("evenement_manche")
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
@@ -209,6 +213,7 @@ func _process(delta: float) -> void:
 	if memoire != null:
 		_suivre_le_dragon()
 		_suivre_les_gardiens()
+		_suivre_le_combat(delta)
 	if memoire == null or _en_cours or not est_la_manche():
 		return
 	_avancer_le_cycle()
@@ -261,6 +266,12 @@ func _tourner_vers_la_scene() -> void:
 
 
 func _premier_depart() -> void:
+	_faire_le_premier_depart()
+	if Assaut.actif():
+		reprise_imposee = false  # la partie rouverte est reprise ; ensuite, une mort remet tout à neuf
+
+
+func _faire_le_premier_depart() -> void:
 	# Une série gardée avec le personnage sur une manche de l'évènement le
 	# relancerait seule. Les autres séries se reprennent comme avant.
 	var source := get_tree().get_first_node_in_group("vagues")
@@ -853,6 +864,7 @@ func _proteger(oui: bool) -> void:
 func _sur_pv(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
+	_noter_le_combat("perdu")  # tout de suite : sa tenue et son niveau vont partir
 	_joueur_mort = true
 	_taire_la_voix()
 	if not _reprise():
@@ -1232,6 +1244,8 @@ func _relever_le_boss(lieu: Vector3) -> void:
 	# La vie calculée va avec une résurrection entière.
 	if Catalogue.systeme_actif("vie_selon_niveau"):
 		part = 1.0
+	if Assaut.actif():
+		part = VieSelonNiveau.part_relevee(releves)
 	_regler_la_vie(corps)
 	if corps.relever(part, allure_boss):
 		return
@@ -1260,6 +1274,9 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
+	var du_final := VieSelonNiveau.vie_du_final(joueur, "cethiel")
+	if du_final > 0:
+		pv = du_final  # remplace tout le calcul : rien ne se multiplie deux fois
 	corps.set_meta("vie_reglee", true)
 	corps.pv_max = pv
 	corps.personnage.definir_pv_max(pv)
@@ -1270,6 +1287,53 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var rarete: String = corps.rarete_de_reference()
 	_noter("vie de %s : %d%s" % [get_node("/root/Debug").id_de(corps), pv,
 		"" if rarete == "" else ", réglée pour un équipement " + rarete])
+
+
+# Avec les styles : ce que dure le combat contre le boss, et la part de ce temps où
+# une épée le toucherait. Il oublie le joueur : ce combat ne compte pas.
+func _suivre_le_combat(delta: float) -> void:
+	var boss := _corps_du_boss()
+	if not Styles.actif() or boss == null or not boss.has_method("en_combat"):
+		return
+	if not boss.en_combat():
+		if not boss.est_vivant():
+			_noter_le_combat("gagné")
+		_combat = {}
+		return
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null:
+		return
+	var epee := Catalogue.obtenir_capacite("coup_simple")
+	_combat["nom"] = boss.personnage.obtenir_nom()
+	_combat["niveau"] = get_node("/root/Joueur").personnage.obtenir_niveau()  # avant ceux que sa mort donne
+	_combat["duree"] = float(_combat.get("duree", 0.0)) + delta
+	if joueur.get_node("CombatJoueur")._a_portee(boss, epee["portee"], epee["hauteur_max"]):
+		_combat["contact"] = float(_combat.get("contact", 0.0)) + delta
+
+
+# Une ligne au journal : elle dira si les trois styles se valent en vrai.
+func _noter_le_combat(issue: String) -> void:
+	if _combat.is_empty():
+		return
+	var duree: float = _combat["duree"]
+	var contact := float(_combat.get("contact", 0.0))
+	var nom: String = _combat["nom"]
+	var niveau: int = _combat["niveau"]
+	_combat = {}
+	var donnees := get_node("/root/Joueur")
+	var equipement: Equipement = donnees.personnage.equipement
+	var style := Styles.style_de(equipement)
+	var arme := Catalogue.obtenir_objet(equipement.obtenir("arme"))
+	var cartes: Array = donnees.ameliorations.acquises().map(func(id: String) -> String:
+		return "%s x%d" % [id, donnees.ameliorations.nombre(id)])
+	var ligne := "combat contre %s %s : %s, %s (%s), niveau %d, %d s, %d %% du temps à portée d'épée, cartes : %s" % [
+		nom, issue, Styles.reglages()["noms"].get(style, "sans tenue"),
+		arme.get("nom", "mains nues"), arme.get("rarete", "aucune"), niveau,
+		roundi(duree), roundi(100.0 * contact / maxf(duree, 0.001)), "aucune" if cartes.is_empty() else ", ".join(cartes)]
+	if issue == "perdu":
+		var attaque: String = get_tree().get_first_node_in_group("joueur").get_node("CombatJoueur").derniere_attaque
+		ligne += ", tué par : %s" % (attaque if attaque != "" else "autre coup")
+	_noter(ligne)
 
 
 ## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.

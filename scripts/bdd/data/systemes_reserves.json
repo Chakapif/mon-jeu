@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Les systèmes qui n'existent que sur certaines cartes : « jeu », « essai »... Ailleurs, un tel système reste éteint, même sur une carte qui reprend les réglages d'une carte citée, et F1 ne le montre pas. L'allumer se fait toujours dans systemes.json.",
+	"_lisez_moi": "Les systèmes qui n'existent que sur certaines cartes : « jeu », « essai », « jeanzantest ». Ailleurs, un tel système reste éteint, même sur une carte qui reprend les réglages d'une carte citée, et F1 ne le montre pas. L'allumer se fait toujours dans systemes.json.",
 	"boss_final": ["essai"],
 	"equipement_de_reference": ["essai"],
 	"recompenses_des_vagues": ["essai"],
@@ -18,5 +18,10 @@
 	"deplacements_fins": ["essai"],
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
-	"murs_cassables": ["essai"]
+	"murs_cassables": ["essai"],
+	"styles": ["jeanzantest"],
+	"ameliorations": ["jeanzantest"],
+	"blancs_en_or": ["jeanzantest"],
+	"assauts": ["jeanzantest"],
+	"touche_5_etourdi": ["jeanzantest"]
 }

@@ -7,6 +7,7 @@ extends Node
 ## équipe ou boit.
 
 const Butin := preload("res://scripts/butin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
@@ -85,17 +86,20 @@ func _garder_un_texte(proches: Array) -> void:
 			SigneButin.taire(c)
 
 
-## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles.
+## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles. Taille
+## et nombre de lignes : "messages_butin_*" dans reglages.json.
 func message(texte: String, couleur := Color.WHITE) -> void:
+	var taille := int(Catalogue.reglage("messages_butin_taille"))
 	var ligne := Label.new()
 	ligne.text = texte
 	ligne.modulate = couleur
 	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ligne.add_theme_font_size_override("font_size", 24)
-	ligne.add_theme_constant_override("outline_size", 6)
+	ligne.add_theme_font_size_override("font_size", taille)
+	@warning_ignore("integer_division")
+	ligne.add_theme_constant_override("outline_size", taille / 4)
 	ligne.add_theme_color_override("font_outline_color", Color.BLACK)
 	_messages.add_child(ligne)
-	while _messages.get_child_count() > 6:
+	while _messages.get_child_count() > int(Catalogue.reglage("messages_butin_lignes")):
 		_messages.get_child(0).free()
 	ligne.create_tween().tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
 
@@ -234,22 +238,41 @@ func fouiller(corps: Node3D) -> bool:
 	var tendance: String = objet.get("tendance", "")
 	var source: String = ("dans " if corps.is_in_group("coffres") else "sur ") \
 		+ get_node("/root/Debug").id_et_lieu(corps)
+	var provenance: String = "coffre " + corps.name if corps.is_in_group("coffres") \
+		else "corps de " + (corps.personnage.obtenir_nom() if "personnage" in corps else str(corps.name))
 	if tendance != "":
 		source += ", tendance : %s (%s)" % [tendance,
 			"arme en main" if tendance == Butin.tendance_utile(_donnees, cle) else "au hasard"]
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
 		_donnees.inventaire.gagner_pieces(quantite)
+		JournalObjets.noter({trouve["id"]: quantite}, provenance)
 		var quoi := "Lingot d'or : + " if trouve["id"] == Butin.LINGOT else "+ "
 		message(quoi + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
 		get_node("/root/Debug").noter("butin", "ramassé : %s%s, %s" % [Butin.texte_monnaie(quantite),
 			" (lingot d'or)" if trouve["id"] == Butin.LINGOT else "", source])
 	else:
-		if not _donnees.inventaire.ramasser(cle, quantite):
-			message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
-			return false
-		get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
-		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
-		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+		var en_or := _changer_en_or(cle, quantite, provenance, source)
+		if not en_or:
+			if not _donnees.inventaire.ramasser(cle, quantite):
+				message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
+				return false
+			get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
+			JournalObjets.noter({cle: quantite}, provenance)
+			var rarete := Catalogue.obtenir_rarete(objet["rarete"])
+			message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+		# Une tenue vient avec son arme : elle entre même dans un sac plein. Gardée,
+		# elle garde son arme ; changée en or, l'arme se juge à son tour.
+		for simple in trouve.get("avec", []):
+			if en_or and _changer_en_or(simple, 1, provenance, source):
+				continue
+			_donnees.inventaire.ajouter(simple)
+			get_node("/root/Debug").noter_objet("ramassé", simple, 1, source)
+			JournalObjets.noter({simple: 1}, provenance)
+			message("Avec : %s" % Butin.nom(simple))
+		if trouve.has("avec"):
+			_donnees.tenue_trouvee = true
+			if not en_or:
+				message("Ouvre ton sac (B), clic droit pour enfiler ta tenue", Color(1.0, 0.85, 0.3))
 	get_node("/root/Debug").raconter(corps, "fouillé", {"objet": cle, "quantite": quantite})
 	corps.prendre_butin()
 	_outil_en_plus(corps)
@@ -257,6 +280,19 @@ func fouiller(corps: Node3D) -> bool:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	if not corps.butin.is_empty():
 		fouiller(corps)  # un second objet : grande vague
+	return true
+
+
+# Un objet blanc moins bien que le sien : ce que Gaspard en donnerait, à la place.
+# Renvoie false, sans rien donner, s'il mérite d'aller dans le sac.
+func _changer_en_or(cle: String, quantite: int, provenance: String, source: String) -> bool:
+	if not Butin.ne_vaut_que_l_or(_donnees, cle):
+		return false
+	var montant := Marchand.prix_rachat(cle) * quantite
+	_donnees.inventaire.gagner_pieces(montant)
+	get_node("/root/Debug").noter_objet("changé en or", cle, quantite, "%s, %s" % [Butin.texte_monnaie(montant), source])
+	JournalObjets.noter({cle: quantite}, "%s, %s" % [provenance, Butin.texte_monnaie(montant)], JournalObjets.EN_OR)
+	message("Changé en or : %s, + %s" % [Butin.nom(cle), Butin.texte_monnaie(montant)], Color(1.0, 0.85, 0.3))
 	return true
 
 

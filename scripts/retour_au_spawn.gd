@@ -32,6 +32,7 @@ extends Node
 signal au_noir
 
 const EcranFin := preload("res://scripts/ecran_fin.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 const GROUPE := &"retour_au_spawn"
 ## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
 const GROUPE_ECRAN := &"ecran_mort"
@@ -50,10 +51,12 @@ enum Phase { VIVANT, AU_SOL, ASSOMBRIT, NOIR, ECLAIRCIT }
 @onready var _personnage: Personnage = $"../Regeneration".personnage
 
 var _depart: Vector3
+var _lieu_de_la_mort: Vector3
 var _phase := Phase.VIVANT
 var _temps := 0.0      # depuis le début de la phase
 var _pose := 0.0       # temps passé à terre
 var _revenu := false   # au noir : le joueur est déjà au point de départ
+var _retenu := false   # il reste au sol : un écran attend le joueur
 var _perdue := false   # partie neuve déjà écrite : la carte va se recharger
 var _recharge := false  # la carte part : l'écran noir est pour la suivante
 var _voile: ColorRect
@@ -94,8 +97,21 @@ func en_cours() -> bool:
 	return _phase != Phase.VIVANT
 
 
+## Vrai : le héros reste au sol et la scène attend, le temps qu'un écran soit lu.
+## Faux : elle continue. À appeler dès la mort.
+func retenir(oui: bool) -> void:
+	_retenu = oui
+
+
+## Perd ce que la mort fait perdre, sans mourir : une partie qui recommence.
+func perdre_comme_a_la_mort() -> void:
+	_lieu_de_la_mort = _corps.global_position
+	_perdre_a_la_mort()
+
+
 ## La partie se ferme en pleine scène : le retour se fait sur-le-champ.
 func terminer_maintenant() -> void:
+	_retenu = false
 	if en_cours() and not _revenu:
 		_revenir(true)
 	_finir()
@@ -104,6 +120,7 @@ func terminer_maintenant() -> void:
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
+	_lieu_de_la_mort = _corps.global_position
 	if not Catalogue.systeme_actif("mort_animee"):
 		# Différé : les autres abonnés (l'interface) reçoivent d'abord le 0,
 		# puis les nouvelles valeurs, et non l'inverse.
@@ -122,19 +139,26 @@ func _perdre_a_la_mort() -> void:
 	if has_node("EcranFin") or not (niveaux or equipement):
 		return
 	if equipement:
+		_noter_la_perte("mort")
 		get_node("/root/Joueur").perdre_l_equipement()
 	if niveaux:
 		_personnage.perdre_les_niveaux()
 		get_node("/root/Joueur").talents.perdre_les_points()
+	get_node("/root/Joueur").perdre_le_style()
 	get_node("/root/Debug").annoncer_soin(_personnage, "retour après la mort")
 	_personnage.restaurer_tout()
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _noter_la_perte(cause: String) -> void:
+	JournalObjets.noter(get_node("/root/Joueur").equipements(), cause, JournalObjets.PERDU, _lieu_de_la_mort)
 
 
 func _revenir_sans_scene() -> void:
 	if _personnage.est_vivant() or has_node("EcranFin"):
 		return
 	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart()):
+		_noter_la_perte("mort, partie perdue")
 		add_child(EcranFin.new())
 		get_tree().paused = true
 		return
@@ -163,6 +187,8 @@ func _tomber() -> void:
 	_pose = 0.0
 	_revenu = false
 	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart())
+	if _perdue:
+		_noter_la_perte("mort, partie perdue")
 	_fermer_les_fenetres()
 	# L'élan est coupé : il tombe à la verticale.
 	_corps.velocity = Vector3(0.0, minf(_corps.velocity.y, 0.0), 0.0)
@@ -200,9 +226,9 @@ func _physics_process(delta: float) -> void:
 			if _corps.is_on_floor():
 				_pose += delta
 			# Mort en l'air : on attend qu'il touche le sol, sans attendre toujours.
-			if (_temps >= Catalogue.reglage("mort_au_sol_s") \
+			if not _retenu and ((_temps >= Catalogue.reglage("mort_au_sol_s") \
 					and _pose >= Catalogue.reglage("mort_repos_s")) \
-					or _temps >= Catalogue.reglage("mort_chute_max_s"):
+					or _temps >= Catalogue.reglage("mort_chute_max_s")):
 				_phase = Phase.ASSOMBRIT
 				_temps = 0.0
 				_creer_voile()
@@ -309,6 +335,7 @@ func _creer_voile() -> void:
 	_texte.add_theme_color_override("font_color", Color(0.8, 0.15, 0.12))
 	_texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_texte.modulate.a = 0.0
+	_texte.visible = Catalogue.reglage("mort_noir_s") > 0.0  # sinon, pas le temps de le lire
 	_voile.add_child(_texte)
 	get_tree().root.add_child(calque)
 
@@ -317,7 +344,7 @@ func _creer_voile() -> void:
 # relâchements passent : rien ne reste enfoncé. Une phrase en train d'être
 # écrite (terminal) garde ses lettres : le jeu ne les reçoit pas.
 func _input(evenement: InputEvent) -> void:
-	if en_cours() and evenement.is_pressed() \
+	if en_cours() and not _retenu and evenement.is_pressed() \
 			and not get_viewport().gui_get_focus_owner() is LineEdit \
 			and (evenement is InputEventKey or evenement is InputEventMouseButton) \
 			and not evenement.is_action("pause") and not evenement.is_action("couper_son"):

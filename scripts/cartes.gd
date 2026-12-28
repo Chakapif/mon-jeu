@@ -4,7 +4,9 @@ extends RefCounted
 ## =============================================================================
 ## La CARTE DE JEU (scenes/main.tscn) appartient au game designer. La CARTE
 ## D'ESSAI (scenes/essai.tscn) hérite d'elle et reçoit ce qu'on veut essayer
-## (scenes/essais/LISEZMOI.md). Chacune a sa sauvegarde.
+## (scenes/essais/LISEZMOI.md). JEANZANTEST (scenes/jeanzantest.tscn) hérite de la
+## carte d'essai et y ajoute les styles du game designer (#239). Chacune a sa
+## sauvegarde.
 
 const ACCUEIL := "res://scenes/accueil.tscn"
 
@@ -16,7 +18,7 @@ const CARTES := {
 		"scene": "res://scenes/main.tscn",
 		"sauvegarde": "user://sauvegarde_jeu.json",
 		"suffixe": "_jeu",  # ajouté au fichier de --sauvegarde=
-		"reglages": "",     # sous-dossier de scripts/bdd/data/ appliqué par-dessus
+		"reglages": "",     # sous-dossiers de scripts/bdd/data/ appliqués par-dessus, "a+b" : a puis b
 	},
 	"essai": {
 		"nom": "Carte d'essai",
@@ -25,5 +27,13 @@ const CARTES := {
 		"sauvegarde": "user://sauvegarde.json",
 		"suffixe": "",
 		"reglages": "essai",
+	},
+	"jeanzantest": {
+		"nom": "Jeanzantest",
+		"explication": "La carte d'essai, avec le chevalier, l'elfe et le mage.",
+		"scene": "res://scenes/jeanzantest.tscn",
+		"sauvegarde": "user://sauvegarde_jeanzantest.json",
+		"suffixe": "_jeanzantest",
+		"reglages": "essai+jeanzantest",
 	},
 }

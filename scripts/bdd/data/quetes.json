@@ -1,6 +1,58 @@
 [
 	{
+		"id": "quete_premiers_os",
+		"titre": "Trois tas d'os",
+		"description": "Trois squelettes traînent près du départ. Abats-les.",
+		"donneur": "pnj_villageoise",
+		"repetable": false,
+		"systeme": "styles",
+		"objectif": {
+			"type": "tuer",
+			"cible": "squelette",
+			"quantite": 3,
+			"libelle": "Squelettes tués"
+		},
+		"recompense": {
+			"niveaux": 0,
+			"experience": 200,
+			"surprise": true
+		},
+		"textes": {
+			"proposition": "Avec cette dague, tu ferais peur à une carotte. Abats trois squelettes, et je te trouve mieux.",
+			"en_cours": "Trois squelettes. Ils sont déjà morts une fois, ça devrait t'aider.",
+			"a_rendre": "Toujours en vie ? Je n'avais pas prévu ça. Tiens, et choisis aussi ta récompense.",
+			"terminee": "Tu te débrouilles mieux qu'une carotte.",
+			"proposition_suivante": "Encore toi ? Même dague, même tête. Trois squelettes, et on oublie tout."
+		}
+	},
+	{
+		"id": "quete_vagues",
+		"titre": "Tenir le château",
+		"description": "Une foule de squelettes marche vers la porte du château. Repousse-la.",
+		"donneur": "pnj_villageoise",
+		"repetable": true,
+		"systeme": "assauts",
+		"objectif": {
+			"type": "vague",
+			"cible": "chateau",
+			"quantite": 1,
+			"libelle": "Vague repoussée"
+		},
+		"recompense": {
+			"niveaux": 0,
+			"experience": 50,
+			"surprise": true
+		},
+		"textes": {
+			"proposition": "Ils arrivent. Tu tiens la porte, je tiens la chaise.",
+			"en_cours": "Ils arrivent. Pourquoi tu me parles ?",
+			"a_rendre": "La porte tient encore. Zut, j'avais préparé un très beau discours.",
+			"terminee": "Le lac est calme. Je n'avais rien prévu pour ça, alors merci."
+		}
+	},
+	{
 		"id": "quete_squelettes",
+		"sauf_systeme": "assauts",
 		"titre": "Trop de squelettes",
 		"description": "Les squelettes envahissent les abords du château. Abats-en dix.",
 		"donneur": "pnj_villageoise",

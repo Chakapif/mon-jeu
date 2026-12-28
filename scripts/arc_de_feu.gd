@@ -68,11 +68,14 @@ void fragment() {
 
 const Calques := preload("res://scripts/calques.gd")
 const HAUTEUR_BARRAGE := 10.0
+const TAILLE_FLAMME := Vector2(3.5, 4.5)
 
 static var _codes := {}
 
 ## Vrai : on ne traverse pas la bande allumée (calque Calques.FEU).
 var bloquant := false
+## Un mur bas : hauteur (m) de ses flammes, avec sa barrière juste dessous. 0 : le grand feu.
+var hauteur := 0.0
 var _formes: Array[CollisionShape3D] = []
 var _rang_des_formes := PackedInt32Array()   # point qui allume chaque forme
 
@@ -159,14 +162,21 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 		for k in 2:
 			var t := hasard.randf_range(0.5, 1.5)
 			var p := points[i] + travers * (k * 0.45 - 0.22 + hasard.randf_range(-0.12, 0.12))
-			flammes.append([Transform3D(Basis().scaled(Vector3(t, t * hasard.randf_range(0.8, 1.6), 1.0)),
-					p + Vector3.UP * 2.0 * t), Color(hasard.randf(), heures[i], 0)])
+			var taille := Vector3(t, t * hasard.randf_range(0.8, 1.6), 1.0)
+			var milieu := 2.0 * t
+			if hauteur > 0.0:
+				# FLAMME étire de 0,25 à 1,25 fois : la pointe danse autour de "hauteur".
+				milieu = hauteur * hasard.randf_range(0.46, 0.54)
+				taille = Vector3(t * 0.6, milieu * 2.0 / TAILLE_FLAMME.y, 1.0)
+			flammes.append([Transform3D(Basis().scaled(taille), p + Vector3.UP * milieu),
+					Color(hasard.randf(), heures[i], 0)])
 		if fumee[i] == 1 and i % 3 == 0:
-			fumees.append([Transform3D(Basis(), points[i] + Vector3.UP * hasard.randf_range(8.0, 13.0)),
-					Color(hasard.randf(), heures[i] + 0.5, 0)])
+			var au_dessus := hasard.randf_range(8.0, 13.0) if hauteur <= 0.0 else hauteur + hasard.randf_range(2.0, 3.5)
+			fumees.append([Transform3D(Basis().scaled(Vector3.ONE * (1.0 if hauteur <= 0.0 else 0.5)),
+					points[i] + Vector3.UP * au_dessus), Color(hasard.randf(), heures[i] + 0.5, 0)])
 	if bloquant:
 		_barrer(coupures)
-	_nuee(flammes, Vector2(3.5, 4.5), Color(1.0, 0.85, 0.2), Color(0.9, 0.1, 0.0), 0.9)
+	_nuee(flammes, TAILLE_FLAMME, Color(1.0, 0.85, 0.2), Color(0.9, 0.1, 0.0), 0.9)
 	_nuee(fumees, Vector2(6.0, 6.0), Color(0.18, 0.14, 0.12), Color(0.1, 0.1, 0.1), 0.3)
 
 
@@ -211,7 +221,8 @@ func avancer(temps: float) -> void:
 
 ## Vrai si le trajet "avant"-"ici" passe dans la bande dessinée, rentrée de
 ## "marge" mètres, "delai" secondes après son allumage (les flammes poussent),
-## à moins de "hauteur" mètres du sol. Ce qu'on ne voit pas ne brûle pas.
+## à moins de "hauteur" mètres du sol. Ce qu'on ne voit pas ne brûle pas. En pente, le
+## sol d'un mur bas est le plus haut des deux points : il brûle ainsi à "hauteur" au moins.
 func touche(avant: Vector3, ici: Vector3, temps: float, marge: float, delai: float,
 		hauteur: float) -> bool:
 	if temps >= fin:
@@ -219,8 +230,9 @@ func touche(avant: Vector3, ici: Vector3, temps: float, marge: float, delai: flo
 	var a := Vector2(avant.x, avant.z)
 	var b := Vector2(ici.x, ici.z)
 	for i in range(1, points.size()):
+		var sol := maxf(points[i - 1].y, points[i].y) if self.hauteur > 0.0 else points[i].y
 		if _coupures.has(i) or temps < maxf(heures[i - 1], heures[i]) + delai \
-				or ici.y - points[i].y >= hauteur or ici.y - points[i].y < -4.0:
+				or ici.y - sol >= hauteur or ici.y - points[i].y < -4.0:
 			continue
 		var quad := _zone_du_troncon(i, marge)
 		if Geometry2D.is_point_in_polygon(b, quad) or Geometry2D.is_point_in_polygon(a, quad):
@@ -266,6 +278,7 @@ func menace(point: Vector3, temps: float, marge: float) -> bool:
 func _barrer(coupures: Dictionary) -> void:
 	var corps := StaticBody3D.new()
 	corps.collision_layer = Calques.FEU
+	corps.add_to_group("murs_de_feu")  # la bulle du magicien les traverse (pouvoirs.gd)
 	corps.collision_mask = 0
 	for i in range(1, points.size()):
 		if coupures.has(i):
@@ -275,9 +288,13 @@ func _barrer(coupures: Dictionary) -> void:
 		var forme := CollisionShape3D.new()
 		var boite := BoxShape3D.new()
 		var plat := Vector2(b.x - a.x, b.z - a.z).length()
-		boite.size = Vector3(1.0, HAUTEUR_BARRAGE + absf(b.y - a.y), plat + 1.0)
+		var bas := minf(a.y, b.y) - 2.0
+		# Celle d'un mur bas s'arrête sous ce que touche() brûle, même là où elle dépasse sur
+		# le tronçon voisin : debout dessus, on brûle, en pente aussi.
+		var haut := minf(a.y, b.y) + hauteur - 0.1 if hauteur > 0.0 else maxf(a.y, b.y) + HAUTEUR_BARRAGE - 2.0
+		boite.size = Vector3(1.0, haut - bas, plat + 1.0)
 		forme.shape = boite
-		forme.position = (a + b) / 2.0 + Vector3.UP * (HAUTEUR_BARRAGE / 2.0 - 2.0)
+		forme.position = Vector3((a.x + b.x) / 2.0, (bas + haut) / 2.0, (a.z + b.z) / 2.0)
 		forme.rotation.y = atan2(b.x - a.x, b.z - a.z)
 		forme.disabled = true
 		corps.add_child(forme)

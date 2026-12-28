@@ -1,0 +1,367 @@
+class_name Styles
+extends RefCounted
+## =============================================================================
+## styles.gd — Chevalier, elfe ou magicien : ce que donne ce qu'on porte (#239)
+## =============================================================================
+## Pas de classe à choisir : la tenue du torse fait le style, l'arme en main fait
+## les coups, et on peut en changer. Système « styles », chiffres dans
+## bdd/data/styles.json. Rien n'est gardé ici : tout se déduit du joueur (l'autoload
+## Joueur), de son équipement et de ses améliorations (ameliorations.gd).
+##
+## Noms lus par valeur() : vie_max, mana_max, armure (part des dégâts qui passe),
+## vitesse, nombre_sauts, hauteur_saut, degats_melee, degats_arc, degats_magie,
+## recharge_melee, portee_melee, cadence_arc, incantation, rayon_magie,
+## recharge_charge, degats_brutal, duree_geant, duree_pluie_fleches,
+## portee_pluie_fleches, recharge_teleportation, nombre_meteores,
+## experience, temps_ultime.
+
+const Calques := preload("res://scripts/calques.gd")
+const SYSTEME := "styles"
+const CHEMIN := "res://scripts/bdd/data/styles.json"
+const CASES := 6
+
+static var _lus := {}
+
+
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+static func reglages() -> Dictionary:
+	if _lus.is_empty():
+		var lu = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+		if typeof(lu) == TYPE_DICTIONARY:
+			_lus = lu
+		else:
+			push_error("styles.gd : %s illisible" % CHEMIN)
+	return _lus
+
+
+## L'identifiant d'un objet possédé, sans sa rareté ("epee:rare" -> "epee").
+static func sans_rarete(cle: String) -> String:
+	return cle.get_slice(":", 0)
+
+
+## "guerrier", "elfe", "mage", ou "" sans tenue.
+static func style_de(equipement: Equipement) -> String:
+	return style_de_la_tenue(equipement.obtenir("torse"))
+
+
+static func style_de_la_tenue(cle: String) -> String:
+	return str(reglages()["tenues"].get(sans_rarete(cle), ""))
+
+
+## Le bonus de set : vrai si l'arme et la tenue sont du même style. [param joueur] :
+## l'autoload Joueur.
+static func set_complet(joueur: Node) -> bool:
+	if not actif():
+		return false
+	var equipement: Equipement = joueur.personnage.equipement
+	var arme := equipement.obtenir("arme")
+	var style := style_de(equipement)
+	return style != "" and arme != "" and famille(arme) == famille(reglages()["arme_du_style"][style])
+
+
+## Par combien le set de [param joueur] multiplie ses dégâts, selon la famille de
+## l'ennemi. {} sans set complet. À lire au départ du coup, à compter une seule fois.
+static func contre(joueur: Node) -> Dictionary:
+	return reglages()["contre"].get(style_de(joueur.personnage.equipement), {}) if set_complet(joueur) else {}
+
+
+static func facteur_contre(joueur: Node, ennemi: Node) -> float:
+	return float(contre(joueur).get(ennemi.donnees.get("famille", ""), 1.0))
+
+
+## Ce que le set encaisse d'une attaque mortelle de dragon : {"part_de_vie",
+## "repit_s"}, ou {} s'il en meurt.
+static func encaisse(joueur: Node) -> Dictionary:
+	if not set_complet(joueur):
+		return {}
+	return reglages()["encaisse"].get(style_de(joueur.personnage.equipement), {})
+
+
+## Part des coups que cette pièce arrête, selon sa couleur : 0.27 pour une cuirasse
+## blanche. 0 pour ce qui ne protège pas.
+static func armure_de(cle: String) -> float:
+	var fiche: Dictionary = reglages()["armure"]
+	var rarete := str(Catalogue.obtenir_objet(cle).get("rarete", "commun"))
+	return float(fiche["part"].get(sans_rarete(cle), 0.0)) * float(fiche["pour_cent"].get(rarete, 0.0)) / 100.0
+
+
+## Part des coups arrêtée par tout ce qui est porté : la somme des pièces.
+static func armure(equipement: Equipement) -> float:
+	var total := 0.0
+	for cle: String in equipement.objets_actifs():
+		total += armure_de(cle)
+	return total
+
+
+## Ce que les cartes laissent encore passer, équipement déjà compté. Équipement et
+## cartes réunis n'arrêtent jamais plus que « totale_max ».
+static func part_des_cartes_d_armure(joueur: Node) -> float:
+	var passe: float = 1.0 - joueur.personnage.reduction_armure()
+	var plancher := (1.0 - float(reglages()["armure"]["totale_max"])) / passe
+	return clampf(plancher, valeur(joueur, "armure", 1.0), 1.0)
+
+
+## "melee", "arc" ou "magie" : ce que l'arme sait faire. À mains nues, "melee".
+static func famille(cle_arme: String) -> String:
+	if Catalogue.obtenir_objet(cle_arme).get("combat", "") == "distance":
+		return "arc"
+	return str(reglages()["familles"].get(sans_rarete(cle_arme), "melee"))
+
+
+## Celle d'une capacité : elle dit quels bonus de dégâts s'appliquent.
+static func famille_de_capacite(capacite: Dictionary) -> String:
+	if capacite.get("type", "") == "magique":
+		return "magie"
+	return "arc" if capacite.get("effet", "") in ["projectile", "tir_multiple", "pluie_fleches"] else "melee"
+
+
+## Seules les armes de la liste frappent sans appuyer (l'arc). Sans le système,
+## toutes le font : c'est la règle de la carte d'essai.
+static func frappe_seule(cle_arme: String) -> bool:
+	return not actif() or sans_rarete(cle_arme) in reglages()["armes_automatiques"]
+
+
+## Ce que vaut une arme, rareté comprise : 1.0 pour une épée commune.
+static func force(cle_arme: String) -> float:
+	var degats := int(Catalogue.obtenir_objet(cle_arme).get("degats", 0))
+	if degats <= 0:
+		return float(reglages()["force_a_mains_nues"])
+	return degats / float(reglages()["force_de_reference"])
+
+
+## L'arme qui porte ce coup : celle qu'il tient, sauf le coup de dague de l'elfe.
+static func arme_du_coup(joueur: Node, capacite: Dictionary) -> String:
+	return meilleure_dague(joueur) if capacite.get("avec_la_dague", false) else joueur.personnage.equipement.obtenir("arme")
+
+
+## Sa meilleure dague, portée ou dans le sac, rareté comprise. Sans aucune, celle du
+## départ : il en a toujours une sur lui.
+static func meilleure_dague(joueur: Node) -> String:
+	var meilleure: String = reglages()["arme_de_depart"]
+	for cle: String in joueur.equipements():
+		if sans_rarete(cle) in reglages()["dagues"] and force(cle) > force(meilleure):
+			meilleure = cle
+	return meilleure
+
+
+## Attente entre deux coups : 0,6 pour la dague, 1,5 pour la hache.
+static func rythme(cle_arme: String) -> float:
+	return float(reglages()["rythme"].get(sans_rarete(cle_arme), 1.0))
+
+
+## L'attente entre deux [param capacite], telle que ce héros la lance.
+static func recharge(joueur: Node, capacite: Dictionary) -> float:
+	var duree := float(capacite.get("delai_recharge", 0.0))
+	match capacite.get("effet", ""):
+		"eventail", "hache_lancee":
+			return duree * rythme(arme_du_coup(joueur, capacite)) * valeur(joueur, "recharge_melee", 1.0)
+		"charge":
+			return valeur(joueur, "recharge_charge", duree)
+		"teleportation":
+			return valeur(joueur, "recharge_teleportation", duree)
+		"projectile", "eclair":
+			return valeur(joueur, "cadence_arc", duree) if famille_de_capacite(capacite) == "arc" else duree
+	return duree
+
+
+## Le bonus d'un objet, sa rareté comprise si elle compte pour lui. Le livre et
+## l'anneau valent plus avec la tenue de leur [param style].
+static func bonus_de(cle: String, style := "") -> Dictionary:
+	var id := sans_rarete(cle)
+	var rarete := str(Catalogue.obtenir_objet(cle).get("rarete", ""))
+	var accessoires: Dictionary = reglages()["accessoires"]
+	if accessoires["donne"].has(id):
+		var fiche: Dictionary = accessoires["donne"][id]
+		var part := float(accessoires["pour_cent"].get(rarete, 0.0))
+		if style == fiche["style"]:
+			part += float(accessoires["de_plus_avec_sa_tenue"])
+		return {fiche["bonus"]: [1.0 + float(fiche["sens"]) * part / 100.0, 0]}
+	var bonus: Dictionary = reglages()["bonus"].get(id, {})
+	if not id in reglages()["bonus_selon_rarete"]:
+		return bonus
+	var facteur := float(Catalogue.obtenir_rarete(rarete).get("multiplicateur", 1.0))
+	var resultat := {}
+	for nom in bonus:
+		resultat[nom] = [1.0 + roundi((float(bonus[nom][0]) - 1.0) * 100.0 * facteur) / 100.0, bonus[nom][1]]
+	return resultat
+
+
+## [param base] modifiée par ce que [param joueur] porte, puis par ses cartes.
+static func valeur(joueur: Node, nom: String, base: float) -> float:
+	if not actif():
+		return joueur.ameliorations.valeur(nom, base)
+	var resultat := base
+	var style := style_de(joueur.personnage.equipement)
+	for porte in joueur.personnage.equipement.objets_actifs():
+		var bonus := bonus_de(porte, style)
+		if bonus.has(nom):
+			resultat = resultat * float(bonus[nom][0]) + float(bonus[nom][1])
+	return joueur.ameliorations.valeur(nom, resultat)
+
+
+## Vrai si le héros est assez haut pour qu'une zone dessinée au sol ne le touche pas.
+## Compté depuis le sol sous ses pieds, à cet instant.
+static func saute_par_dessus(joueur: CharacterBody3D) -> bool:
+	if not actif() or joueur.is_on_floor():
+		return false
+	var pieds := joueur.global_position
+	var rayon := PhysicsRayQueryParameters3D.create(pieds + Vector3.UP * 0.3,
+		pieds + Vector3.DOWN * float(reglages()["hauteur_des_zones_m"]), Calques.DECOR, [joueur.get_rid()])
+	return joueur.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty()
+
+
+## Ce qui multiplie (points de vie, dégâts) d'un ennemi de cette [param famille]
+## qui apparaît maintenant. Seul le niveau du héros compte : une meilleure arme doit
+## rester un avantage.
+static func force_des_ennemis(joueur: Node, famille: String) -> Vector2:
+	var force: Dictionary = reglages()["ennemis"].get(famille, {}) if actif() else {}
+	if force.is_empty():
+		return Vector2.ONE
+	var niveaux: int = joueur.personnage.obtenir_niveau() - 1
+	return Vector2(float(force["vie"]) * (1.0 + float(force["vie_par_niveau"]) * niveaux),
+		float(force["degats"]) * (1.0 + float(force["degats_par_niveau"]) * niveaux))
+
+
+## Les dégâts d'une capacité : niveau, arme, coiffe et cartes compris.
+static func degats(joueur: Node, base: int, capacite: Dictionary) -> float:
+	var resultat: float = joueur.personnage.degats_au_niveau(base) * force(arme_du_coup(joueur, capacite))
+	resultat = valeur(joueur, "degats_" + famille_de_capacite(capacite), resultat)
+	if capacite.get("id", "") == "coup_brutal":
+		resultat = valeur(joueur, "degats_brutal", resultat)
+	return resultat
+
+
+# --- Textes --------------------------------------------------------------------
+
+## « 4 », « 2,5 » : un nombre écrit pour le joueur, au dixième.
+static func nombre(quantite: float) -> String:
+	return str(snappedf(quantite, 0.1)).trim_suffix(".0").replace(".", ",")
+
+
+## La description d'un objet du catalogue. {n} : ce qu'il donne en ce moment, en pour
+## cent, à qui porte la tenue de ce [param style] ; {sien} : avec la tenue qui lui va.
+static func description(objet: Dictionary, style := "") -> String:
+	var texte := str(objet.get("description", ""))
+	if not texte.contains("{"):
+		return texte
+	var cle: String = objet["id"]
+	var son_style := str(reglages()["accessoires"]["donne"].get(sans_rarete(cle), {}).get("style", ""))
+	return texte.replace("{n}", _pour_cent(bonus_de(cle, style))).replace("{sien}", _pour_cent(bonus_de(cle, son_style)))
+
+
+static func _pour_cent(bonus: Dictionary) -> String:
+	return "" if bonus.is_empty() else nombre(absf(float(bonus.values()[0][0]) - 1.0) * 100.0)
+
+
+## Une ligne de plus dans l'info-bulle d'un objet commun à toutes les cartes, "" sinon.
+static func precision(objet: Dictionary) -> String:
+	if not actif():
+		return ""
+	var id := str(objet.get("id", ""))
+	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
+		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
+		"niveau": niveau_du_sort("blocage")})
+
+
+## Vrai pour le premier sort d'une arme, celui qu'elle a dès le niveau 1.
+static func est_un_coup_de_base(id: String) -> bool:
+	var armes: Dictionary = reglages()["sorts"]["arme"]
+	return armes.keys().any(func(cle: String) -> bool: return cle not in ["niveaux", "cases"] and armes[cle][0] == id)
+
+
+## Ce que fait une capacité, en une phrase : {champ} est remplacé par sa valeur.
+static func explication(capacite: Dictionary, style := "") -> String:
+	var texte := str(capacite.get("explication", "")).replace("{suite}", reglages()["suites"].get(style, ""))
+	for champ in capacite:
+		if typeof(capacite[champ]) in [TYPE_INT, TYPE_FLOAT]:
+			texte = texte.replace("{%s}" % champ, nombre(capacite[champ]))
+	return texte
+
+
+# --- La barre --------------------------------------------------------------------
+
+## Ce que sait faire une arme, l'arbalète à part de l'arc : la clé de sa liste de sorts.
+static func groupe(cle_arme: String) -> String:
+	var id := sans_rarete(cle_arme)
+	return id if reglages()["sorts"]["arme"].has(id) else famille(cle_arme)
+
+
+## Les six sorts de cette arme et de cette tenue à ce [param niveau], "" pour ceux qui
+## ne sont pas encore appris. Sans regarder s'il a un bouclier à lever.
+static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
+	var cases: Array = []
+	cases.resize(CASES)
+	cases.fill("")
+	for source in [["arme", groupe(cle_arme)], ["tenue", style]]:
+		var table: Dictionary = reglages()["sorts"][source[0]]
+		var sorts: Array = table.get(source[1], [])
+		for i in sorts.size():
+			if niveau >= int(table["niveaux"][i]):
+				cases[int(table["cases"][i])] = sorts[i]
+	return cases
+
+
+## Le niveau où ce sort arrive, 0 s'il ne vient d'aucune arme ni tenue.
+static func niveau_du_sort(id: String) -> int:
+	for table: Dictionary in reglages()["sorts"].values():
+		for source in _sources(table, id):
+			return int(table["niveaux"][table[source].find(id)])
+	return 0
+
+
+# Les listes de cette table où se trouve ce sort.
+static func _sources(table: Dictionary, id: String) -> Array:
+	return table.keys().filter(func(cle: String) -> bool: return not cle in ["niveaux", "cases"] and id in table[cle])
+
+
+## Vrai si l'arme ou la tenue portée apporte ce sort, à n'importe quel niveau.
+static func donne(equipement: Equipement, id_sort: String) -> bool:
+	var sorts: Dictionary = reglages()["sorts"]
+	return id_sort in sorts["arme"].get(groupe(equipement.obtenir("arme")), []) \
+		or id_sort in sorts["tenue"].get(style_de(equipement), [])
+
+
+## Avec quoi viennent ces sorts : « Arc, arbalète », « Cuirasse ».
+static func sources_de(sorts: Array) -> String:
+	var noms: PackedStringArray = []
+	for table: Dictionary in reglages()["sorts"].values():
+		for id: String in sorts:
+			for source in _sources(table, id):
+				var nom: String = reglages()["sources"][source]
+				if not nom in noms:
+					noms.append(nom)
+	var texte := ", ".join(noms)
+	return texte.left(1).to_upper() + texte.substr(1)
+
+
+## Les sorts qu'apporte une arme ou une tenue : « Niveau 4 : Charge. Niveau 8 : ... »,
+## "" pour un autre objet.
+static func ses_sorts(objet: Dictionary) -> String:
+	var cle := str(objet.get("id", ""))
+	var de_la_tenue := style_de_la_tenue(cle)
+	if not actif() or de_la_tenue == "" and objet.get("emplacement", "") != "arme":
+		return ""
+	var table: Dictionary = reglages()["sorts"]["tenue" if de_la_tenue != "" else "arme"]
+	var sorts: Array = table[de_la_tenue if de_la_tenue != "" else groupe(cle)]
+	var lignes: PackedStringArray = []
+	for i in sorts.size():
+		if sorts[i] != "":
+			lignes.append("Niveau %d : %s." % [table["niveaux"][i], Catalogue.obtenir_capacite(sorts[i])["nom"]])
+	return " ".join(lignes)
+
+
+# La main gauche porte aussi un livre ou un anneau : eux ne se lèvent pas.
+static func _a_un_bouclier(equipement: Equipement) -> bool:
+	return Catalogue.obtenir_objet(equipement.obtenir("bouclier")).get("type", "") == "armure"
+
+
+## La barre d'action : six cases, "" pour une case vide.
+static func barre(joueur: Node) -> Array:
+	var equipement: Equipement = joueur.personnage.equipement
+	var cases := sorts_de(equipement.obtenir("arme"), style_de(equipement), joueur.personnage.obtenir_niveau())
+	if not _a_un_bouclier(equipement):
+		cases = cases.map(func(id: String) -> String: return "" if id == "blocage" else id)
+	return cases

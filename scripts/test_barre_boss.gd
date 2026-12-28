@@ -38,6 +38,7 @@ func _lancer() -> void:
 		await _ordres(taille)
 		await _voisins(taille)
 	_scene.free()
+	await _sur_jeanzantest()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -100,6 +101,31 @@ func _voisins(taille: Vector2i) -> void:
 		"%s, plus de boss : l'annonce et le butin reprennent leur place (%d et %d)" % [taille,
 			annonce.global_position.y, _butin._messages.global_position.y])
 	_cible.cacher()
+
+
+# Cethiel et le dragon vert ensemble : le conseil du chevalier reste lisible.
+func _sur_jeanzantest() -> void:
+	_scene = load(Cartes.CARTES["jeanzantest"]["scene"]).instantiate()
+	root.add_child(_scene)
+	current_scene = _scene
+	await _images(20)
+	var encaisse: Node = get_first_node_in_group("joueur").get_node("CombatJoueur").pouvoirs.encaisse
+	for taille in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = taille
+		await _images(2)
+		var barres := _deux_barres()
+		encaisse._montrer()
+		for barre in barres:
+			barre.visible = true
+			await _images(2)
+			var couverts: Array = encaisse._texte.get_children().filter(func(ligne: Label) -> bool:
+				return barres.any(func(b: CanvasLayer) -> bool: return b.visible and b.cadre.get_global_rect().intersects(ligne.get_global_rect())))
+			_verifier(couverts.is_empty() and encaisse._texte.is_visible_in_tree(), "%s, %d barre(s) : « Ta cuirasse a encaissé ! » se lit dessous (%d)" % [
+				taille, barres.find(barre) + 1, encaisse._texte.get_global_rect().position.y])
+		for barre in barres:
+			barre.free()
+		encaisse.finir()
+	_scene.free()
 
 
 func _deux_barres() -> Array:

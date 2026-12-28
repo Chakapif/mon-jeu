@@ -26,6 +26,7 @@ class Poste:
 	var parent: Node
 	var noeud: Node3D          # null tant qu'il est hors de la bulle
 	var pv := -1               # -1 : en pleine forme
+	var pv_max := 0            # sur combien : sa force peut avoir changé au retour
 	var vivant := true
 	var retour_dans := -1.0    # secondes avant de revivre (-1 : jamais)
 	var cadavre_dans := 0.0
@@ -66,6 +67,11 @@ func _charger_postes() -> void:
 		if ici == Vector3.INF:
 			ici = Vector3(p["x"], p["y"] + 0.05, p["z"])
 		_nouveau_poste(p["pnj"], nom, Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
+	var renforts := Catalogue.renforts_ennemis()
+	for i in renforts.size():
+		var r: Dictionary = renforts[i]
+		_nouveau_poste(r["pnj"], "Renfort%03d" % i, Transform3D(Basis(Vector3.UP, r["angle"]),
+			Vector3(r["x"], r["y"] + 0.05, r["z"])), self)
 	_precharger()
 
 
@@ -147,8 +153,10 @@ func _engage(noeud: Node3D) -> bool:
 	var ciblage := get_tree().get_first_node_in_group("ciblage")
 	if ciblage != null and ciblage.cible_actuelle() == noeud:
 		return true
-	return get_tree().get_nodes_in_group("projectiles_joueur").any(
-		func(tir): return is_instance_valid(tir.cible) and tir.cible == noeud)
+	# La hache lancée et les météores ne suivent personne : ils n'ont pas de cible.
+	return get_tree().get_nodes_in_group("projectiles_joueur").any(func(tir) -> bool:
+		var cible = tir.get("cible")
+		return is_instance_valid(cible) and cible == noeud)
 
 
 func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
@@ -182,11 +190,26 @@ func _creer(poste: Poste) -> void:
 	poste.parent.add_child(noeud)
 	_suivre(poste)
 	if poste.pv >= 0:
-		noeud.personnage.modifier_pv(poste.pv - noeud.personnage.obtenir_pv())
+		var pv := poste.pv
+		if noeud.pv_max != poste.pv_max:  # plus fort qu'avant : blessé de la même part
+			pv = maxi(roundi(float(pv) * noeud.pv_max / poste.pv_max), 1)
+		noeud.personnage.modifier_pv(pv - noeud.personnage.obtenir_pv())
 	var fondu := noeud.create_tween().set_parallel()
 	for piece: GeometryInstance3D in noeud.modele_racine.find_children("*", "GeometryInstance3D", true, false):
 		piece.transparency = 1.0
 		fondu.tween_property(piece, "transparency", 0.0, DUREE_FONDU)
+
+
+## Le héros est redevenu faible : ceux qui sont là repartent entiers, à sa force du
+## moment (elle est fixée à l'apparition). Recréés un par image, comme d'habitude.
+func remettre_a_la_force() -> void:
+	for poste in _postes:
+		if not poste.vivant:
+			continue
+		if is_instance_valid(poste.noeud):
+			poste.noeud.free()
+			poste.noeud = null
+		poste.pv = -1
 
 
 func _suivre(poste: Poste) -> void:
@@ -199,6 +222,9 @@ func _retirer(poste: Poste) -> void:
 	# Un ennemi qui rentrait à son poste l'a, loin des yeux, déjà rejoint.
 	var rentrait: bool = poste.noeud.etat == poste.noeud.Etat.RETOUR
 	poste.pv = -1 if rentrait else poste.noeud.personnage.obtenir_pv()
+	if poste.pv == poste.noeud.pv_max:
+		poste.pv = -1
+	poste.pv_max = poste.noeud.pv_max
 	if poste.noeud.has_meta("apparu"):  # déjà dans le fichier de partie
 		poste.id_partie = get_node("/root/Debug").id_de(poste.noeud)
 	poste.noeud.free()

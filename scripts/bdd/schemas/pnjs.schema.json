@@ -139,7 +139,7 @@
     "x-reference": "dialogues"
    },
    "rejoint": {
-    "type": "object",
+    "type": ["object", "null"],
     "properties": {
      "vitesse": {
       "type": "number"

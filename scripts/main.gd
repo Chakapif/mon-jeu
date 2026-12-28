@@ -19,6 +19,8 @@ const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
+const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
+const Assaut := preload("res://scripts/assaut.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
@@ -26,8 +28,16 @@ const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
+const EcranChoix := preload("res://scripts/ecran_choix.gd")
+const CompteurCartes := preload("res://scripts/compteur_cartes.gd")
+const BarreAmeliorations := preload("res://scripts/barre_ameliorations.gd")
+const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
+const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
+const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
+const CommandesStyles := preload("res://scripts/commandes_styles.gd")
+const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
-## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
+## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"
 
 
@@ -41,6 +51,9 @@ func _enter_tree() -> void:
 	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
+	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
+		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
+	get_node("/root/Joueur").donner_le_depart()
 
 
 func _ready() -> void:
@@ -58,6 +71,8 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("suivi_quetes"):
 		var suivi := SuiviQuetes.new()
 		add_child(suivi)
+		if Catalogue.systeme_actif("ameliorations"):  # sous les cartes du joueur
+			suivi.panneau.position.y = BarreAmeliorations.POSITION.y + BarreAmeliorations.COTE + 8.0
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	if Catalogue.systeme_actif("potions_en_plus"):
 		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
@@ -114,9 +129,11 @@ func _ready() -> void:
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
 	if Catalogue.systeme_actif("vagues"):
-		var vagues := Vagues.new()
+		var vagues: Node3D = VaguesChateau.new() if Assaut.actif() else Vagues.new()
 		vagues.name = "Vagues"
 		add_child(vagues)
+		if Assaut.actif() and has_node("SuiviQuetes"):
+			$SuiviQuetes.ajouter_source(vagues)
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)
@@ -131,6 +148,24 @@ func _ready() -> void:
 	add_child(prechauffage)
 	# En dernier : son Échap passe avant celui des autres.
 	add_child(MenuPause.new(carte))
+	if Catalogue.systeme_actif("ameliorations"):
+		$Hud/Racine.add_child(BarreAmeliorations.new())
+		$Hud/Racine.add_child(CompteurCartes.new($Hud))
+		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
+	if Styles.actif():
+		_raccorder_les_styles()
+
+
+# Chevalier, elfe et magicien (#239) : voir styles.gd.
+func _raccorder_les_styles() -> void:
+	var combat := $Player/CombatJoueur
+	$Player.add_child(ApparenceHeros.new())
+	$Hud/Racine.add_child(JaugeUltime.new($Hud, combat))
+	add_child(RecompenseQuete.new())
+	add_child(CommandesStyles.new(combat))
+	add_child(AnnonceSort.new($Hud, combat))
+	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
+		$Hud.faire_briller(0, prete))
 
 
 # Le terminal est posé à la racine : il part avec la carte. Pas quand elle se

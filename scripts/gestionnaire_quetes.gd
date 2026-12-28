@@ -26,9 +26,13 @@ const Butin := preload("res://scripts/butin.gd")
 signal change
 ## Émis à chaque récompense donnée. [param nombre] : fois rendue en tout.
 signal quete_rendue(id_quete: String, nombre: int)
+## Un ennemi vient de tomber, compté ou non dans une quête.
+signal ennemi_tue(famille: String)
 
 ## String (id de la quête) -> EtatQuete
 var _quetes: Dictionary = {}
+## Ce que dit le donneur à la place des textes de la quête : id -> phrase.
+var textes_en_plus := {}
 
 
 ## Crée et enregistre une nouvelle quête. Si une quête avec cet id existait
@@ -70,6 +74,8 @@ func suivis() -> Array[Dictionary]:
 		var ou_en_est := situation(id_quete)
 		if definition.is_empty() or not ou_en_est in ["en_cours", "a_rendre"]:
 			continue
+		if ou_en_est == "en_cours" and definition["objectif"]["type"] == "vague":
+			continue  # vagues_chateau.gd compte lui-même les ennemis
 		var suite := ""
 		if ou_en_est == "a_rendre":
 			var donneur := Catalogue.obtenir_pnj(definition["donneur"])
@@ -122,6 +128,47 @@ func accepter(id_quete: String) -> bool:
 	return true
 
 
+## Un pas vers l'objectif d'une quête en cours, pour ce qui ne se compte pas en morts.
+func avancer(id_quete: String) -> void:
+	if situation(id_quete) == "en_cours":
+		_suivre(id_quete).avancer_etape()
+		change.emit()
+
+
+## La quête redevient à donner, sans récompense. Ce qui a été rendu avant reste compté.
+func abandonner(id_quete: String) -> void:
+	var quete := obtenir_quete(id_quete)
+	if quete == null:
+		return
+	var rendues := quete.fois_rendue
+	enregistrer_quete(id_quete, quete.nombre_etapes).fois_rendue = rendues
+	change.emit()
+
+
+## La quête est terminée sans rien donner : une commande d'essai la saute.
+func passer(id_quete: String) -> void:
+	if situation(id_quete) == "terminee" or Catalogue.obtenir_quete(id_quete).is_empty():
+		return
+	abandonner(id_quete)
+	var quete := _suivre(id_quete)
+	quete.commencer()
+	while situation(id_quete) == "en_cours":
+		quete.avancer_etape()
+	quete.donner_recompense()
+	change.emit()
+
+
+## Ce que dit le donneur de [param id_quete] en ce moment.
+func texte_de(id_quete: String) -> String:
+	if textes_en_plus.has(id_quete):
+		return textes_en_plus[id_quete]
+	var textes: Dictionary = Catalogue.obtenir_quete(id_quete)["textes"]
+	var cle := situation(id_quete)
+	if cle == "a_donner":
+		cle = "proposition_suivante" if nombre_rendues(id_quete) > 0 and textes.has("proposition_suivante") else "proposition"
+	return textes[cle]
+
+
 ## Le joueur ne veut pas (encore) de la quête : elle reste proposée.
 func refuser(id_quete: String) -> void:
 	var quete := obtenir_quete(id_quete)
@@ -153,6 +200,7 @@ func noter_mort(famille: String) -> void:
 			avance = true
 	if avance:
 		change.emit()
+	ennemi_tue.emit(famille)
 
 
 ## Les objets (clés de butin.gd) entre lesquels choisir en rendant la quête ; vide
@@ -214,10 +262,11 @@ func rendre(id_quete: String, personnage: Personnage, inventaire: Inventaire = n
 	return true
 
 
-## La quête dont [param id_pnj] doit parler : d'abord une à rendre, puis une à
-## donner, puis une en cours, puis une terminée. "" s'il n'en a aucune.
+## La quête dont [param id_pnj] doit parler : d'abord une à rendre, puis une en
+## cours (il n'en donne pas deux à la fois), puis une à donner, puis une terminée.
+## "" s'il n'en a aucune.
 func quete_du_donneur(id_pnj: String) -> String:
-	for voulue in ["a_rendre", "a_donner", "en_cours", "terminee"]:
+	for voulue in ["a_rendre", "en_cours", "a_donner", "terminee"]:
 		for definition in Catalogue.lister_quetes():
 			if definition["donneur"] == id_pnj and situation(definition["id"]) == voulue:
 				return definition["id"]

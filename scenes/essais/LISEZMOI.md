@@ -27,6 +27,11 @@ La **carte de jeu** (`scenes/main.tscn`) est celle du game designer : rien n'y
 entre sans son accord. La **carte d'essai** (`scenes/essai.tscn`) hérite d'elle :
 même terrain, mêmes systèmes. Une correction du monde profite donc aux deux.
 
+**Jeanzantest** (`scenes/jeanzantest.tscn`) est une troisième carte, celle des styles
+du game designer (#239). Elle hérite de la carte d'essai : tout ce qu'on y ajoute y
+arrive aussi. Ses différences sont dans `scripts/bdd/data/jeanzantest/`, appliquées
+après celles de `essai/`.
+
 ## Ajouter un essai
 
 1. Faire une petite scène dans ce dossier, par exemple `scenes/essais/dragon.tscn`.

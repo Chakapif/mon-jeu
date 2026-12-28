@@ -89,7 +89,7 @@ func entrer() -> void:
 	camera._tout_lacher()
 	for quoi: String in ["set_process", "set_process_input", "set_process_unhandled_input"]:
 		camera.call(quoi, false)
-	_zoom = camera.spring_arm.spring_length
+	_zoom = camera.spring_arm.spring_length - camera.recul_ajoute  # le Géant peut finir ici
 	camera.spring_arm.spring_length = float(reglages["recul_camera"])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_viewport().gui_release_focus()
@@ -132,7 +132,7 @@ func _liberer(sans_tirer := "") -> void:
 	var camera: Node3D = _joueur.camera_rig
 	for quoi: String in ["set_process", "set_process_input", "set_process_unhandled_input"]:
 		camera.call(quoi, true)
-	camera.spring_arm.spring_length = _zoom
+	camera.spring_arm.spring_length = _zoom + camera.recul_ajoute
 
 
 func tirer() -> void:

@@ -11,6 +11,7 @@ signal ouverture_change(ouverte: bool)
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+const JournalObjets := preload("res://scripts/journal_objets.gd")
 
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
@@ -111,7 +112,7 @@ func _sur_changement() -> void:
 		_rafraichir.call_deferred()
 
 
-# Fichier de partie : ce qui est entré au coffre ou en est sorti, glissé ou au clic
+# Les deux journaux : ce qui est entré au coffre ou en est sorti, glissé ou au clic
 # droit. Changer un objet de case ne change pas le compte : rien n'est noté.
 func _noter_les_echanges() -> void:
 	var avant := _au_coffre
@@ -120,8 +121,10 @@ func _noter_les_echanges() -> void:
 		var ecart: int = _au_coffre.get(cle, 0) - avant.get(cle, 0)
 		if ecart > 0:
 			get_node("/root/Debug").noter_objet("rangé", cle, ecart, "dans le coffre personnel")
+			JournalObjets.noter({cle: ecart}, "coffre personnel", JournalObjets.RANGE)
 		elif ecart < 0:
 			get_node("/root/Debug").noter_objet("repris", cle, -ecart, "dans le coffre personnel")
+			JournalObjets.noter({cle: -ecart}, "repris au coffre personnel")
 
 
 func _rafraichir() -> void:
@@ -143,6 +146,8 @@ func _envoyer(rang: int, depuis: Inventaire, vers: Inventaire) -> void:
 
 func _construire() -> void:
 	panneau = PanelContainer.new()
+	panneau.theme = GrilleSac.theme_des_infobulles()
+	panneau.add_to_group("panneaux")
 	add_child(panneau)
 	# La molette reste ici : elle ne zoome pas la caméra derrière.
 	panneau.mouse_force_pass_scroll_events = false

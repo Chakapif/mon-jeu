@@ -12,6 +12,11 @@
 	"tout_vendre_garde": ["consommable", "outil", "quete"],
 	"toujours": {"bois": ["hache_bucheron"], "pierre": ["pioche"]},
 	"qualites_par_piece": {},
+	"_equipements": "Vide : l'équipement est tiré au sort dans stock, à son prix. Sinon, à sa place : nombre [min, max] objets différents de stock, tous de cette rarete, à ce prix chacun, en cuivre (10000 = 1 or).",
+	"equipements": {},
+	"_legendaires": "Un objet de cette liste, légendaire, à chaque nouveau stock. niveau_des_tenues : à partir de ce niveau, une tenue de style en plus (0 : jamais).",
+	"legendaires": [],
+	"niveau_des_tenues": 0,
 	"stock": [
 		{"objet": "epee", "poids": 2},
 		{"objet": "hache", "poids": 2},

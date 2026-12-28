@@ -20,6 +20,7 @@ scenes/
   accueil.tscn       démarrage : choix de la carte
   main.tscn          carte de jeu
   essai.tscn         carte d'essai, héritée de main.tscn
+  jeanzantest.tscn   les styles du game designer, héritée de essai.tscn
   essais/            les essais, un par scène (LISEZMOI.md)
   player.tscn        chevalier (et rôdeur sur la carte d'essai), caméra, combat, cible
   ennemi.tscn, pnj.tscn, pnj_amical.tscn
@@ -45,7 +46,7 @@ banque/              modèles en réserve, que le jeu n'utilise pas (README.md)
 
 ### Cartes
 
-`accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) ou la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil. Le nom de la carte est écrit sous la minimap ; ce qui doit s'y ajouter va dans le groupe `zone_minimap`.
+`accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`) ou Jeanzantest (`jeanzantest.tscn`, qui hérite de la carte d'essai). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil. Le nom de la carte est écrit sous la minimap ; ce qui doit s'y ajouter va dans le groupe `zone_minimap`.
 
 ### Carte d'essai : ce qu'elle a en plus
 
@@ -112,6 +113,64 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
+### Jeanzantest : chevalier, elfe et magicien ([#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus quatre systèmes : `styles`, `ameliorations`, `assauts` (les vagues du château) et `touche_5_etourdi`. Ses réglages sont dans `scripts/bdd/data/jeanzantest/`, appliqués par-dessus ceux de l'essai (`"reglages": "essai+jeanzantest"` dans `cartes.gd`). Chiffres provisoires dans `styles.json`, `ameliorations.json` et `capacites.json`.
+
+- Ce qu'elle garde à elle, éteint ou remis à ses valeurs dans `jeanzantest/` : butin sans niveau, quatre emplacements d'équipement, sac rangé tout seul, mort qui laisse l'or, les potions et les quêtes, potions à nombre fixe sans attente, tireurs à 12 m, pas d'entraide, pas d'arbalétriers dans les vagues, vagues sans hausse de force (celle du niveau du héros suffit), ni règle des dégâts ni vie en secondes, coups des gardiens d'avant (`gardiens_degats_part` dans `styles.json`), liste de Gaspard à elle, coffres sans objet forcé, tremplin du donjon à 12 m, plusieurs fenêtres ouvertes à la fois, foule qui bloque le héros, attaque 1 sur sa seule cible, vol plané sans piqué, pas de longue-vue, textes « F : ... », ni pioche ni qualités d'outils ni construction, Gaspard seul marchand avec sa boutique d'avant, sans « Tout vendre », pas de chiffres de dégâts à l'écran (sauf sur le mannequin), ni dégâts de chute, ni retour automatique sous la carte, ni gros rochers (`gros_rochers`), ni objets à lancer ni potions en plus, ni maître d'armes, ni caractéristiques sur les objets, ni murs qui se cassent, tours du dôme fermées, îles fermées dont la foudre ne tue pas (`iles_fermees_tuent`), Maëlle reste à sa place. Les corps de boss ne laissent qu'épée et hache comme armes ; les gardiens, le butin d'un ennemi ordinaire (`gardien.gd`). Un nouveau réglage de l'essai s'y applique tant qu'elle ne dit pas autre chose.
+- Elle a l'ambiance spatiale, le dôme et ses quatre tours, le canon, le clic droit bref qui ouvre comme `F`, le donjon et la tour ouverts, et le coffre personnel : ce qu'on y range survit à la mort, qui prend le reste de l'équipement (`test_coffre_jeanzantest.gd`).
+- `styles.gd` : la tenue du torse fait le style, l'arme fait les coups. Tout se déduit de ce qu'on porte ; `valeur()` donne un chiffre avec tenue et cartes, `barre()` les six touches, `recharge()` l'attente d'un sort.
+- Six sorts par classe (`sorts` dans `styles.json`). L'arme donne ceux des niveaux 1, 2 et 6 (touches 1, 2, 4), la tenue ceux des niveaux 4, 8 et 10 (touches 3, 5, 6). Un mélange prend donc les coups de l'une et les pouvoirs de l'autre.
+
+| Niveau | Touche | Chevalier | Elfe | Magicien |
+|---|---|---|---|---|
+| 1 | 1 | Coup simple | Tir puissant (arc), Tir lourd (arbalète, `tir_rapide`) | Boule de feu |
+| 2 | 2 | Coup brutal | Tir multiple | Baiser de dragon |
+| 4 | 3 | Charge | Bond de géant | Téléportation |
+| 6 | 4 | Lancer de hache | Coup de dague | Tourbillon |
+| 8 | 5 | Lever de bouclier | Esquive | Bouclier magique |
+| 10 | 6 | Géant | Pluie de flèches | Pluie de météores |
+
+- Aucun appui perdu (`URGENTS`, `combat_joueur.gd`) : charge, bond, esquive, téléportation, bulle, tourbillon et Baiser de dragon coupent une préparation, passent pendant la fin d'un geste, et attendent qu'un coup déjà payé ait porté. Le bouclier se lève tout de suite, et le coup payé porte quand même.
+- Étourdi, seule la touche 5 part (esquive, lever de bouclier ou bouclier magique), si elle est prête et payée, et elle relève aussitôt : système `touche_5_etourdi`, allumé ici seulement. Tapées moins de 0,8 s après le coup de patte de Cethiel, l'esquive et la bulle finissent avant le feu : il faut sortir de la zone rouge. Le lever de bouclier couvre tout (`test_bulle.gd`).
+- L'arbalète est lente et lourde : 150 de base toutes les 2 s. L'arc est l'arme rapide.
+- Un sort appris s'annonce une seule fois, sauf le coup de base d'une arme : bandeau de 5 s et case qui brille (`annonce_sort.gd`). Les sorts déjà annoncés sont dans la partie enregistrée (`sorts_vus`).
+- Tir multiple : une flèche sur la cible et sur chaque ennemi à 15 m d'elle, 30 au plus. Bond de géant : 10 m de haut, descente lente, attaques permises. Coup de dague : plus fort avec la meilleure dague portée ou rangée dans le sac. Esquive : 3 s intouchable, à travers la foule.
+- Baiser de dragon (`baiser_dragon`, à l'essai, remplace la foudre ici seulement) : un souffle de feu en éventail (teinte : `couleur` dans `capacites.json`), 17 m, 30° de chaque côté et au moins 1,5 m de chaque côté juste devant lui, là où regarde la caméra. 300 dégâts au niveau 10 à chacun, sonné 2 s, 6 s de recharge, 25 de mana. Il part sans cible, en courant et en l'air. Ni à travers un mur, ni à 4 m de dénivelé. Dragons et gardiens : blessés, jamais sonnés. Tests : `test_magicien.gd`.
+- Boule de feu : ici, bouger ou sauter ne l'annule plus (`annulee_en_bougeant` dans `jeanzantest/capacites.json`) et il ne ralentit pas. Seul un étourdissement l'annule, ou un sort urgent. Le haut du corps prépare, les jambes courent (`prepare_en_bougeant()`). Si sa cible est derrière lui, il regarde où il court et ne se tourne qu'en lançant.
+- Tourbillon (`tourbillon.gd`) : attire et sonne les squelettes à 10 m, reste où il s'est ouvert, sans effet sur les dragons et les gardiens.
+- Flèche dorée : avec la cape et un arc ou une arbalète, une flèche sur cinq fait le double de dégâts (`fleche_doree`). Le tir multiple et la pluie de flèches ne comptent pas.
+- Rythme : deux fois plus de squelettes par niveau qu'avant, 90 pour le niveau 10.
+- Pas plus de `sons_par_image` sons situés à la fois (`reglages.json`, 6 ici, sans limite ailleurs) : trente coups portés ensemble en demandaient 90 et figeaient l'image.
+- Bonus de set (`set_complet()` : la tenue et une arme du même style). Le chevalier fait +50 % aux dragons et aux gardiens (`contre`), et survit à une attaque mortelle de dragon (`encaisse`, `encaisse.gd`) : elle prend la moitié de sa vie maximale, puis les suivantes ne touchent plus pendant 1,5 s. Le mur de feu tue toujours. À moitié de sa vie ou moins, il meurt. À l'écran : bord rouge, héros qui clignote en doré, texte qui dit de se soigner, sous les barres de boss.
+- Lever de bouclier (touche 5) : chevalier seulement, avec un vrai bouclier, à partir du niveau 8 ; 4 s levé, 40 s entre deux levées (`blocage` dans `jeanzantest/capacites.json`, la recharge part quand il se baisse).
+- Armure (`armure` dans `styles.json`) : l'équipement complet arrête 45, 50, 55, 60 ou 65 % des coups selon la couleur. La cuirasse en apporte 60 %, le casque et le bouclier 20 % chacun, et les parts s'ajoutent. Avec les cartes, 75 % au plus. Les points d'armure de `objets.json` ne servent plus ici.
+- Contre les dragons, set complet : chevalier × 1,5 (gardiens aussi), magicien × 1,25, elfe × 1,1 (`contre`). Le facteur est lu au départ du coup (`Styles.contre()`) et compté une seule fois en touchant, explosions comprises (`force_contre()`).
+- Main gauche (emplacement interne `bouclier`) : un bouclier, le livre du magicien (plus d'expérience) ou l'anneau elfique (coup ultime chargé en moins de temps). Un seul à la fois. De commun à légendaire : 15, 17, 19, 22 ou 25 %, et 5 points de plus avec la robe pour le livre, avec la cape pour l'anneau. Le taux suit la tenue du moment (`accessoires` dans `styles.json`).
+- Gaspard (`jeanzantest/marchand.json`) : 2 ou 3 objets verts différents à 3 or chacun (`equipements`), des potions, sa hache, et une tenue à partir du niveau 10. Ni légendaire, ni blanc, ni bleu, ni violet. Ce qu'il donne pour un objet vendu ne change pas.
+- Messages de butin plus petits : écriture de 16 au lieu de 24, 3 lignes au plus au lieu de 6, toujours 3 s (`messages_butin_*` dans `jeanzantest/reglages.json`).
+- Un objet blanc trouvé sur un corps ou dans un coffre se change en pièces, au prix de vente de Gaspard, si le héros porte une meilleure couleur au même endroit (système `blancs_en_or`, `Butin.ne_vaut_que_l_or()`). Jamais une tenue d'un autre style ni une arme d'une autre famille (mêlée, tir, magie), qui servent aux mélanges, ni un cadeau, un achat ou un objet repris au coffre ou au sol (`test_blancs_en_or.gd`).
+- Couronne et chapeau : 5, 6, 8, 11 ou 15 % selon la couleur (`bonus_selon_rarete`). Toutes les coiffes se voient avec toutes les tenues ; le chapeau est agrandi sur une autre tête que celle du magicien.
+- `pouvoirs.gd`, `ultimes.gd`, `hache_volante.gd` : les sorts de chaque classe, la jauge et les coups ultimes. Posés sous `CombatJoueur` seulement si `styles` est allumé.
+- La charge fait 14 m en 0,5 s, montées comprises, et passe devant un coup en cours ; `elan_charge.gd` en donne l'allure (corps penché, poussière, image qui s'ouvre).
+- La bulle du magicien (touche 5) rend invincible à tout pendant 3 s, attaques imparables comprises, et laisse traverser le mur de feu ; elle clignote pendant la dernière seconde. Protection en un seul endroit : `protege` dans `personnage.gd`.
+- Sauter évite les zones au sol des dragons : au-dessus de 2,5 m (un double saut), ni le piqué du dragon vert, ni ses flaques, ni les météorites de Cethiel ne touchent (`hauteur_des_zones_m` dans `styles.json`). La foudre et les autres attaques, si.
+- Le mur de feu du dragon vert brûle, monte et bloque jusqu'à 2 m, au lieu de 8 (`mur_de_feu_hauteur_m` dans `jeanzantest/reglages.json`). Sur du plat, un saut simple ne passe pas ; un double saut parti de 5 à 7,5 m avant le feu, ou le bond de l'elfe, passe. En descente, un saut simple parti de plus haut que le feu peut passer ; en forte montée, même un double saut peut brûler. Tests : `test_sauter_les_zones.gd`, `test_bande_de_feu.gd`.
+- Squelettes plus nombreux : groupes de 3 à 5, 165 au lieu de 80 (`renforts_ennemis.json`, écrit par `outils/renforcer_les_groupes.gd`). Plus durs : vie et dégâts suivent le niveau du héros, jamais son arme, et sont fixés à l'apparition (`ennemis` dans `styles.json`).
+- `ameliorations.gd`, `ecran_choix.gd` : une carte tous les `niveaux_par_choix` niveaux. Une carte d'un autre style dort, elle n'est pas perdue.
+- Une carte de niveau n'interrompt jamais le combat : `compteur_cartes.gd` dit combien attendent, `R` ou un clic en ouvre une, `Échap` la garde pour plus tard avec les mêmes trois propositions. Celle offerte par Luthien (`offrir_choix()`) s'ouvre tout de suite (`test_compteur_cartes.gd`).
+- `tenues.gd`, `recompense_quete.gd` : trouver sa tenue, récompense de Luthien.
+- Les vagues du château (`assauts`, `vagues_chateau.gd`, chiffres dans `assauts.json`) remplacent ici `vagues.gd` et la quête des dix squelettes. Luthien (Maëlle ailleurs) lance chaque vague quand on l'accepte, jusqu'à la dixième, le combat de Cethiel. La foule marche vers la porte ; dans la cour, elle abîme le château. Château tombé ou héros mort : écran de fin, puis on repart à la vague 1. Quitter en pleine vague la reprend telle quelle. Où en est la partie : `assaut.gd` ; la force des coups : `danger_des_vagues.gd` (`test_vagues_chateau.gd`, `test_assaut.gd`, `test_quitter_la_vague.gd`).
+- `styles`, `ameliorations`, `blancs_en_or`, `assauts` et `touche_5_etourdi` n'existent que sur Jeanzantest (`systemes_reserves.json`) : ailleurs, ni F1 ni `/systeme` ne les montrent.
+- `apparence_heros.gd` : le héros prend l'allure de sa tenue ; le squelette et les animations restent ceux de `Knight.glb`.
+- Seul l'arc tire sans appuyer (`armes_automatiques`). La vie du dragon ne suit plus l'arme : bien s'équiper raccourcit le combat.
+- Potions : un squelette sur quinze (`categories` de `jeanzantest/butin.json`) ; les coffres, 30 %.
+- Info-bulle d'un sort : une phrase (`explication` dans `capacites.json`), les dégâts, le coût et la recharge du moment. Fond presque opaque pour toutes celles du jeu (`theme_des_infobulles()`, `grille_sac.gd`). Seulement avec les styles.
+- La jauge du coup ultime se cache quand un panneau du groupe `panneaux` est ouvert (journal, sac, profil, boutique, coffre).
+- Dégâts par seconde mesurés sur un mannequin (niveau 10, armes communes, sans carte ni coup ultime) : épée 287, arc 200, arbalète 239, bâton 228. Arc et arbalète : sans le tir multiple ni la dague.
+- Chaque combat contre Cethiel laisse une ligne `[partie]` : gagné ou perdu, style, arme, niveau, durée, part du temps à portée d'épée, cartes, et l'attaque qui a tué (`evenement_manche.gd`).
+- Pour essayer, dans le terminal : `/style guerrier`, `/style elfe legendaire`, `/style mage`, `/niveau 8`, `/ulti` (à partir du niveau 10), `/vague 10`.
+
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 
 Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les décors et forêts, `Hud`, `Minimap`, `Carte`, `Dialogue`, `Pnjs` (Maëlle), `Ennemis` (les quatre squelettes de la porte) et `BulleEnnemis`.
@@ -137,7 +196,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
 - Éléphant de guerre (`elephant.gd`, système `elephants_guerre`, carte d'essai) : lent à tourner, il annonce un couloir rouge, charge en ligne droite, bouscule le héros et les ennemis, puis reste sonné. Un seul, derrière le château ; postes dans `elephants_guerre.json`.
 - Murs qui se cassent (`mur_cassable.gd`, système `murs_cassables`, carte d'essai) : un pan droit prend trois coups, puis une brèche s'ouvre et les ennemis y passent. Un seul mur d'essai, à part ; ceux du château tiennent. Refait au chargement de la carte, rien dans la sauvegarde. `/mur`, `/mur reparer`.
-- 80 au total : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
+- 80 au total (165 sur Jeanzantest) : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.
 - Sur la carte d'essai (système `chemins_ennemis`, `route_ennemi.gd`) : route refaite seulement si le joueur a bougé, devancée quand il court, et abandonnée quand aucune ne mène à lui (tour, toit, rocher haut). `outils/balayer_chemins.gd` dit où ils se coincent : à relancer après un changement de décor.
@@ -174,7 +233,7 @@ Les autres fichiers de `data/` règlent chacun un seul système (`vagues`, `vol`
 
 ### Sauvegarde, butin, marchand
 
-- `sauvegarde.gd` écrit tout seul un fichier par carte : `user://sauvegarde_jeu.json` (jeu) et `user://sauvegarde.json` (essai, la partie d'avant les deux cartes) ; coupée en `--headless` et avec `--scenario=`.
+- `sauvegarde.gd` écrit tout seul un fichier par carte : `user://sauvegarde_jeu.json` (jeu), `user://sauvegarde.json` (essai, la partie d'avant les deux cartes) et `user://sauvegarde_jeanzantest.json` ; coupée en `--headless` et avec `--scenario=`.
 - Sac et coffre personnel : deux `Inventaire`, montrés par `grille_sac.gd` (glisser-déposer de Godot). Le coffre (`coffre_personnel.gd`, `fenetre_coffre.gd`) vit dans la partie `compte` de la sauvegarde : il survit à une partie effacée ([détail](./scripts/README_donnees.md)).
 - Objets jetés : `Sauvegarde.au_sol`, dans la partie, écrite avec le sac. `objets_au_sol.gd` hérite de `butin_joueur.gd` pour le ramassage.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`. Un objet se note `epee`, `epee:rare` ou `epee:rare:25` (niveau 25), `epee:rare:25:force` avec les caractéristiques. Pour donner un équipement au joueur : `Butin.creer_objet(joueur, id, rarete)`. Tout ce qui s'équipe : `Catalogue.lister_equipements()`, ou la liste `equipements` dans les données ; une pièce ajoutée à `objets.json` y entre toute seule.
@@ -293,6 +352,8 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 Inactifs sans `--debug` : journal de partie, journal de combat (`combat_<date>.jsonl` : chaque coup, chaque point de vie, chaque sort lancé, prêt ou refusé), une fiche par ennemi avec toute son histoire (`mobs_<date>.jsonl`, `debug_historique.gd`), pilotage du jeu et banc d'essai. `outils/lire_partie.py` les résume. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
 
 Un nouvel essai laisse une trace dans le journal, et sa fiche dit laquelle (champ `trace`).
+
+Toujours écrites au journal normal de Godot, les lignes `[partie]` : les étapes du dragon, et chaque objet gagné ou perdu avec d'où il vient (`journal_objets.gd`).
 
 ## Tenir ce fichier à jour
 

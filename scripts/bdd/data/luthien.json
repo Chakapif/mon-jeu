@@ -1,0 +1,310 @@
+{
+	"_": "Ce que dit Luthien, et Gaspard. 110 caractères au plus, ni point-virgule ni tiret long. {nombre} s'écrit en lettres, {route} dit d'où ils viennent. Une même phrase ne sort jamais deux fois de suite.",
+	"avant": {
+		"1": [
+			"Tu es encore vivant ? J'avais déjà promis tes bottes à Gaspard. Douze squelettes, par l'ouest.",
+			"Douze squelettes, par l'ouest. J'ai parié sur eux. Ne le prends pas mal.",
+			"Douze tas d'os, par l'ouest. Si tu meurs, fais-le loin de mes fleurs."
+		],
+		"2": [
+			"Quatorze, par l'ouest, dont cinq très rapides. J'aime bien te regarder courir.",
+			"Quatorze, par l'ouest. Cinq courent plus vite que toi. Ma grand-mère aussi, remarque."
+		],
+		"3": [
+			"Dix-sept, par le nord, dont un énorme. Fonce-lui dedans, je n'ai jamais vu personne s'aplatir.",
+			"Dix-sept, par le nord. Le gros ne bouge pas quand on le pousse. Un peu comme Gaspard à table."
+		],
+		"4": [
+			"Vingt, par le sud, aux os ensorcelés. Il faudra taper deux fois. Compte avec moi : un, deux.",
+			"Vingt, par le sud. Leurs os sont ensorcelés. Les tiens, non. J'ai vérifié."
+		],
+		"5": [
+			"Vingt-quatre, et beaucoup de rapides. J'ai sorti une chaise. Fais durer, il fait beau.",
+			"Vingt-quatre. Si tu ne reviens pas, je garde ton or. Si tu reviens, on en parle."
+		],
+		"6": [
+			"Vingt-huit, et des grands boucliers. J'ai creusé un trou derrière la tour. J'ai pris large."
+		],
+		"7": [
+			"Trente-deux. L'ouest, puis le sud, avec un gros. Tu as deux jambes, utilise les deux."
+		],
+		"7_duo": [
+			"Deux monstres, deux routes, une foule. J'ai compté deux fois. En face, il n'y a que toi."
+		],
+		"7_elementaire": [
+			"Trente et un, et un Élémentaire de feu. Si tu brûles, fais-le près de ma cheminée."
+		],
+		"7_geant": [
+			"Trente et un, et un Géant derrière. Vise les genoux, tu n'atteindras rien d'autre."
+		],
+		"7_ogre": [
+			"Trente et un, et l'Ogre des cimes derrière. Il a faim. Tu as l'air tendre."
+		],
+		"7_roi": [
+			"Trente et un, avec leur roi. Rapporte-moi sa couronne. Elle m'irait mieux."
+		],
+		"7_yeti": [
+			"Trente et un, et un Yéti derrière. Il saute. Ne reste pas dessous, c'est tout bête."
+		],
+		"8": [
+			"Trente-six. Le nord, puis l'ouest. Mange avant. Mourir à jeun, c'est triste."
+		],
+		"9": [
+			"Quarante, de partout. Reviens. Gaspard pleure mal, et c'est moi qui devrais l'écouter."
+		],
+		"10": [
+			"Au lac, un dragon se tue en trois vols, par le tremplin. Reviens en un seul morceau. C'est un ordre."
+		]
+	},
+	"introduction": [
+		"Encore toi ? Même dague, même tête. Trois squelettes, et on oublie tout."
+	],
+	"pendant": [
+		"Ils arrivent {route}. Pourquoi tu me parles ?",
+		"J'ai dit {route}. Tu veux un dessin ?",
+		"Ils arrivent {route}. Moi, je reste avec les gens importants. C'est-à-dire moi.",
+		"L'hiver approche. J'ai prévu un pull. Toi, tu as prévu quoi ?",
+		"Tu ne sais rien, héros. Rien du tout. J'ai vérifié.",
+		"On n'entre pas chez moi comme ça, à pied, en marchant. Va le leur expliquer."
+	],
+	"pendant_10": [
+		"Trois vols, trois Cethiel. Je sais compter, moi. Et toi, tu en es où ?",
+		"Le lac est au nord. C'est la grande flaque avec un dragon dedans.",
+		"Au nord, le lac. Si tu me rapportes une écaille, je ne dirai pas merci."
+	],
+	"repoussee": [
+		"La porte tient encore. Zut, j'avais préparé un très beau discours.",
+		"Tu saignes sur mes pavés. Tiens, prends ça, et essuie-toi.",
+		"Pas mal. Ne le répète pas, j'ai une réputation.",
+		"Je n'ai pas eu peur. J'ai juste compté tes coups, un par un, à voix haute.",
+		"Ils ne passeront pas. Enfin, trois sont passés. Mais l'intention y était.",
+		"Tu es vivant. Je vais devoir rendre les fleurs.",
+		"Encore toi. Je commençais à m'habituer au silence.",
+		"Il y a des os jusque dans ma soupe. Bravo quand même.",
+		"Une heure de balayage. Merci de penser à moi.",
+		"Gaspard a perdu son pari. Il boude derrière ses casseroles.",
+		"J'ai vu ton dernier coup. J'ai presque applaudi. Presque.",
+		"Pas une égratignure ? Ah si, là. Et là. Et là aussi.",
+		"Bien joué. N'en fais pas une habitude, je finirais par t'apprécier.",
+		"Ils sont retournés dans la terre. Toi, pas encore. Tiens.",
+		"Tu as du crâne dans les cheveux. Ça te va assez bien.",
+		"J'avais fermé les yeux. Raconte, mais vite.",
+		"Le château tient debout. Toi, à peine. Assieds-toi deux secondes.",
+		"On t'a entendu crier jusqu'au donjon. De joie, j'imagine.",
+		"J'ai gagné trois pièces sur toi. Ne pose pas de questions.",
+		"Un jour, ils apprendront. Pas aujourd'hui. Choisis quelque chose.",
+		"Tu traînes la jambe gauche. Ou la droite. Enfin, une des deux.",
+		"Propre, rapide, un peu bruyant. Je note sept sur dix.",
+		"J'ai gardé le plus beau fémur. En souvenir.",
+		"Tu reviens toujours. C'est ton seul défaut, et ta seule qualité.",
+		"Les enfants t'ont dessiné. Tu as quatre bras, et tu gagnes.",
+		"Tu veux un merci ? Voilà une arme. C'est pareil, en plus pointu.",
+		"Je n'ai pas tremblé. C'était le plancher.",
+		"Le puits est plein d'os. On boira du vin.",
+		"Regarde-toi. Ta mère serait fière. Moi, je pense à mes pavés.",
+		"Ils étaient nombreux. Maintenant, ils sont petits.",
+		"J'ai compté ce qu'il te restait de sang. Sur les doigts d'une main.",
+		"Tiens, prends. C'était pour ton héritier, mais tu n'en as pas.",
+		"Tu respires fort. Fais-le un peu plus loin, et choisis.",
+		"Le corbeau de la tour est déçu. Il avait mis sa serviette.",
+		"Bon. On dira que c'était facile. Tu saignes, mais on le dira.",
+		"J'ai dit à tout le monde que tu avais fui. Je vais devoir m'excuser.",
+		"Te revoilà. Zut, j'avais déjà mangé ta part.",
+		"Ton ombre a l'air fatiguée. Donne-lui ta récompense.",
+		"J'ai appris un mot nouveau : soulagée. Je ne l'aime pas.",
+		"La porte grince, le mur penche, tu tiens. On s'en contentera."
+	],
+	"repoussee_9": [
+		"Te voilà. J'avais quelque chose dans l'œil. De la poussière d'os, sûrement."
+	],
+	"trop_tard": [
+		"J'ai fini dans la cave, avec un balai. Devine qui n'a pas de cadeau.",
+		"Ils m'ont couru après pendant que tu prenais l'air. Rien pour toi.",
+		"J'ai crié ton nom. C'est Gaspard qui est venu. Gaspard ! Pas de récompense.",
+		"Tu es en retard. Et ne me dis pas que tu es arrivé pile à l'heure prévue."
+	],
+	"victoire": [
+		"Le lac est calme. Je n'avais rien prévu pour ça, alors merci. Voilà, c'est dit, n'en parlons plus."
+	],
+	"ecran_victoire": [
+		"Le château est debout, et toi aussi. Gaspard a perdu beaucoup d'argent.",
+		"J'ai dû rendre tes bottes. Elles m'allaient bien.",
+		"Dix vagues. Bon, je vais apprendre ton nom."
+	],
+	"nouvelle_partie": [
+		"On recommence ? Tu gardes l'or et le coffre. Le reste, je le brûle. Range vite ce que tu aimes.",
+		"Ils reviennent, ils n'ont rien compris. On repart de zéro ? Mets d'abord tes affaires au coffre."
+	],
+	"gaspard": {
+		"boutique": [
+			"Un marchand paie toujours ses dettes. C'est pour ça que je n'en fais jamais."
+		],
+		"pari_pris": [
+			"Cinq argent ? Je prends. C'est comme voler un mort.",
+			"Tu paries contre moi ? J'ai déjà commandé le vin."
+		],
+		"pari_perdu": [
+			"Dix argent. Je les avais déjà dépensés.",
+			"Tiens. Compte-les loin de moi, ça fait mal."
+		],
+		"pari_gagne": [
+			"Un squelette dans la cour ! Merci pour mon dîner.",
+			"Perdu. Je pourrais te consoler, mais c'est payant."
+		]
+	},
+	"cethiel_battu": [
+		"Cethiel est mort. J'avais écrit ton discours, mais au passé. Je dois tout refaire.",
+		"Un dragon de moins. Gaspard demande s'il peut en faire des sacs."
+	],
+	"sans_fin": {
+		"11": [
+			"Tu croyais que c'était fini ? C'est mignon. {nombre}, {route}.",
+			"Vague onze. Il n'y a pas de dernière. Je ne voulais pas gâcher la surprise."
+		],
+		"autres": [
+			"{nombre}, {route}. Je ne compte plus tes chances. Les os, je les compte encore.",
+			"{nombre}, {route}. Gaspard a parié contre toi. Moi aussi, mais j'ai eu honte après.",
+			"{nombre}, {route}. Ils ne se lassent pas. Et toi ?",
+			"{nombre}, {route}. Si tu tombes, tombe utile. Vise la porte.",
+			"{nombre}, {route}. J'ai repeint ta tombe. Rien ne presse. Enfin, ça dépend de toi.",
+			"{nombre}, {route}. J'ai mis un couvert de moins. Par superstition.",
+			"{nombre}, {route}. Gaspard vend déjà des mouchoirs. Il prend les commandes.",
+			"{nombre}, {route}. Je serais bien venue, mais j'ai une tisane sur le feu.",
+			"{nombre}, {route}. Tu connais la chanson. Eux aussi, ils la chantent faux.",
+			"{nombre}, {route}. Si l'un d'eux te demande l'heure, c'est la tienne.",
+			"{nombre}, {route}. J'ai compté deux fois. Toi, tu es toujours tout seul.",
+			"{nombre}, {route}. Ne les regarde pas dans les yeux. Ils n'en ont plus.",
+			"{nombre}, {route}. Fais vite, on enterre quelqu'un à cinq heures. Peut-être toi.",
+			"{nombre}, {route}. Le boulanger te salue. De loin, et derrière une porte.",
+			"{nombre}, {route}. J'ai repassé ta chemise blanche. Pour le grand jour.",
+			"{nombre}, {route}. Ils n'ont faim de rien, ils n'ont plus d'estomac. Profites-en.",
+			"{nombre}, {route}. Essaie de ne pas mourir sur les salades, cette fois.",
+			"{nombre}, {route}. On m'a demandé ton âge, pour la pierre. J'ai dit vieux.",
+			"{nombre}, {route}. Tu boites un peu. C'est élégant. Eux boitent aussi.",
+			"{nombre}, {route}. J'ai vendu ta chaise. Tu ne t'assois jamais.",
+			"{nombre}, {route}. Le plus petit a l'air méchant. Commence par lui.",
+			"{nombre}, {route}. Reviens entier. Les morceaux, ça se range mal.",
+			"{nombre}, {route}. Ils font un bruit de vaisselle. Casse tout.",
+			"{nombre}, {route}. Je prie pour toi. Enfin, je tricote, c'est pareil.",
+			"{nombre}, {route}. Ne crie pas si tu gagnes, le château dort.",
+			"{nombre}, {route}. Gaspard te fait crédit. Il n'a jamais été aussi pessimiste.",
+			"{nombre}, {route}. Laisse-m'en un entier, il me faut un portemanteau.",
+			"{nombre}, {route}. Ça fait beaucoup de genoux. Vise les genoux.",
+			"{nombre}, {route}. Tu sens la poussière d'os. Ça devient ton parfum.",
+			"{nombre}, {route}. J'ai rêvé que tu gagnais. J'ai aussi rêvé d'un cheval bleu.",
+			"{nombre}, {route}. Si tu vois ma cuillère en argent, elle est dans l'un d'eux.",
+			"{nombre}, {route}. Ils marchent au pas. C'est presque beau. Abîme-moi ça.",
+			"{nombre}, {route}. Le croque-mort est en vacances. Ne meurs pas maintenant.",
+			"{nombre}, {route}. Je t'attends ici. Pas longtemps, j'ai froid aux oreilles.",
+			"{nombre}, {route}. Personne ne t'oblige. À part moi, et tous les autres.",
+			"{nombre}, {route}. Saute dedans, qu'on en finisse. J'ai une soupe qui attend.",
+			"{nombre}, {route}. Tu voulais de la compagnie. En voilà.",
+			"{nombre}, {route}. L'union fait la force. Toi, tu fais ce que tu peux.",
+			"{nombre}, {route}. J'ai caché tes potions. Non, je plaisante. Vérifie quand même.",
+			"{nombre}, {route}. Ils ont marché toute la nuit. Sois poli, reçois-les."
+		],
+		"20": [
+			"Deux gardiens ont quitté leurs îles. Ils ont vu ce que tu as fait à leur dragon."
+		],
+		"30": [
+			"Cethiel est revenu, plus gros, et vexé. J'avais bien dit de brûler les restes."
+		],
+		"40": [
+			"Trois gardiens. Un pour chaque fois où j'ai cru te perdre. Non, je n'ai rien dit."
+		],
+		"50": [
+			"Encore Cethiel. À ce stade, vous devriez vous marier."
+		],
+		"gardiens": [
+			"Encore trois gardiens. Ils ont fait la queue. C'est presque flatteur."
+		],
+		"cethiel": [
+			"Cethiel, encore. Je lui ai gardé une assiette, au cas où."
+		]
+	},
+	"neuf": [
+		"Neuf, en noir, et pressés. Ils cherchent sûrement un bijou."
+	],
+	"record_depasse": [
+		"Vague {vague}. Je commence à croire que tu le fais exprès.",
+		"Ton record est tombé. Reste en vie, je n'ai pas fini de graver la plaque."
+	],
+	"coup_de_foule": [
+		"{nombre} d'un coup. Garde-m'en, la prochaine fois.",
+		"{nombre} ! J'ai entendu les os d'ici. Joli bruit.",
+		"{nombre} d'un coup. Gaspard a lâché sa soupe.",
+		"{nombre}. Si tu fais ça pour m'impressionner, continue."
+	],
+	"entrainement": {
+		"propose": [
+			"Tu veux encore perdre contre Cethiel ? Je te prête un héros. Rends-le propre.",
+			"J'ai un héros de rechange. Il est mieux coiffé que toi. Tu veux l'abîmer ?"
+		],
+		"mort": [
+			"C'était un prêt. Je vais devoir le recoudre.",
+			"Celui-là aussi ? J'en ai d'autres. Enfin, j'en avais."
+		],
+		"victoire": [
+			"Bravo. Maintenant, fais pareil avec ta propre peau."
+		]
+	},
+	"piece_violette": [
+		"Ça traînait dans un coffre. Ne crois pas que je l'ai choisie pour toi.",
+		"Prends. La couleur te va mal, mais elle casse des os."
+	],
+	"moqueries": {
+		"vague_3": [
+			"Vague {vague}. Gaspard avait parié sur la {vague_2}."
+		],
+		"toujours": [
+			"Tes bottes sont à Gaspard. Il dit qu'elles sentent.",
+			"Ils dansent. Gaspard attend la fin de la chanson pour prendre tes bottes.",
+			"J'ai gardé ton or. Je l'ai compté deux fois. Pour toi, bien sûr.",
+			"Repose en paix. Pas trop longtemps, ils reviennent.",
+			"J'ai dit du bien de toi à l'enterrement. J'ai beaucoup menti.",
+			"Debout. La tombe est louée à l'heure.",
+			"À ce jeu-là, on gagne ou on nourrit les corbeaux. Ils avaient l'air maigres."
+		],
+		"court": [
+			"C'était courageux. C'était surtout très court."
+		],
+		"avant_la_premiere": [
+			"La foule n'était même pas partie. Tu leur facilites le travail."
+		],
+		"record": [
+			"Un record ! Quel dommage que personne de vivant ne l'ait vu."
+		],
+		"foule": [
+			"Ils étaient {nombre}. Tu voulais tous les prendre dans tes bras ?",
+			"Sauter dedans, oui. Y rester, non."
+		],
+		"seul": [
+			"Un seul squelette. Je ne dirai rien. Si, je le dirai à tout le monde."
+		],
+		"dragon": [
+			"Le dragon va bien, merci. Il a encore faim.",
+			"La cuisson était parfaite. Gaspard trouve que ça manque de sel."
+		],
+		"mur": [
+			"Un mur, ça se contourne. Un mur de feu aussi."
+		],
+		"mini_boss": [
+			"Il était gros, lent, et annoncé. Il fallait vraiment le vouloir.",
+			"Je t'avais dit son nom. Pas de lui faire un câlin."
+		],
+		"gardien": [
+			"Il gardait l'île. Toi, tu n'as pas gardé tes distances."
+		],
+		"chute": [
+			"Le sol a gagné. Il gagne souvent."
+		],
+		"chateau": [
+			"Je n'ai plus de toit. J'emménage dans ton coffre.",
+			"J'avais dit la porte. Pas à peu près la porte."
+		],
+		"apres_10": [
+			"Vague {vague}. C'était très long pour finir quand même par terre.",
+			"Un dragon mort, et ce sont des os qui t'ont eu. Je raconterai autre chose."
+		]
+	}
+}
