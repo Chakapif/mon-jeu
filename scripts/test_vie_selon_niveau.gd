@@ -68,6 +68,7 @@ func _possible(fiches: Array, duree: float, contact: float) -> Vector2:
 	var intervalle := 1.0
 	if systemes.get(VieSelonNiveau.SYSTEME_AUTO, false):
 		var reglages: Dictionary = _lire("res://scripts/bdd/data/reglages.json")
+		reglages.merge(_lire("res://scripts/bdd/data/essai/reglages.json"), true)
 		degats = reglages["auto_attaque_degats"]
 		intervalle = reglages["auto_attaque_intervalle_s"]
 	var compte := {}
@@ -110,7 +111,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 	var bonus: int = joueur.get_node("CombatJoueur").bonus_degats
 	var part := VieSelonNiveau.reglage("part_reelle")
 	var contact := VieSelonNiveau.reglage("part_contact")
-	var coup := perso.degats_au_niveau(int(Catalogue.reglage("auto_attaque_degats"))) + bonus
+	var coup := perso.degats_de(int(Catalogue.reglage("auto_attaque_degats")), bonus)
 	var intervalle := Catalogue.reglage("auto_attaque_intervalle_s")
 	var reste := float(pv)
 	var temps := 0.0
@@ -129,7 +130,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 					continue
 				var long := maxf(float(fiche.get("duree_action", 0.0))
 						+ float(fiche.get("incantation_s", 0.0)), 0.1)
-				var gain := (perso.degats_au_niveau(int(fiche["degats"])) + bonus) / long
+				var gain := perso.degats_de(int(fiche["degats"]), bonus) / long
 				if gain > meilleur:
 					meilleur = gain
 					choix = fiche
@@ -138,7 +139,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 				incante = temps + cast
 				geste = temps + maxf(float(choix.get("duree_action", 0.0)) + cast, 0.1)
 				pret[choix["id"]] = incante + float(choix.get("delai_recharge", 0.0))
-				reste -= part * (perso.degats_au_niveau(int(choix["degats"])) + bonus)
+				reste -= part * perso.degats_de(int(choix["degats"]), bonus)
 		if temps >= incante - 0.001 and fmod(temps, 10.0) < 10.0 * contact:
 			au_contact += PAS
 			if au_contact >= intervalle - 0.001:
