@@ -1210,30 +1210,32 @@ func _objets_au_hasard(carte: Node) -> int:
 	return des_styles.size()
 
 
-# Couper les styles dans F1 : la barre normale revient. La carte d'essai n'a pas ce bouton.
+# Couper les styles dans F1 : leurs sorts quittent la barre. La carte d'essai n'a pas ce bouton.
 func _controler_l_interrupteur() -> void:
 	print("\n-- L'interrupteur « styles » --")
 	var carte := await _changer_de_carte("essai")
 	_verifier(carte.get_node("Essais/PanneauF1").find_child("Systeme_styles", true, false) == null, "la carte d'essai n'a pas l'interrupteur")
 	carte = await _changer_de_carte("jeanzantest")
 	carte = await _regler_les_styles(carte, false)
+	await _au_niveau(20)
 	var normale := _barre()
+	_verifier(normale.count("") == normale.size(), "styles coupés : aucun sort, la classe n'en donne pas ici %s" % [normale])
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	var chemin: String = sauvegarde.chemin
 	for arme in ["", "arc", "baton", "epee"]:
 		if arme != "":
 			await _porter("arme", arme)
 		carte = await _regler_les_styles(carte, true)
-		_verifier(_barre() != normale and Styles.actif(), "allumé, %s : %s" % [arme if arme != "" else "sans arme", _barre()])
+		_verifier(_barre().count("") <= 3 and Styles.actif(), "allumé, %s : %s" % [arme if arme != "" else "sans arme", _barre()])
 		sauvegarde.chemin = CHEMIN
 		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
 		carte = await _regler_les_styles(carte, false)
-		_verifier(_barre() == normale, "éteint : la barre normale revient %s" % [_barre()])
+		_verifier(_barre() == normale, "éteint : ses sorts quittent la barre %s" % [_barre()])
 		# Le jeu fermé styles allumés : à la reprise, ils sont éteints.
 		_joueur.reinitialiser()
 		sauvegarde.charger(_joueur)
 		await _images(3)
-		_verifier(_barre() == normale, "partie reprise : la barre normale aussi %s" % [_barre()])
+		_verifier(_barre() == normale, "partie reprise : toujours aucun %s" % [_barre()])
 		_effacer_les_fichiers()
 		sauvegarde.chemin = chemin
 	carte = await _regler_les_styles(carte, true)
