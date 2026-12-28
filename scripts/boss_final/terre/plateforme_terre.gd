@@ -161,6 +161,7 @@ func _sur_phase_finie() -> void:
 		ver.mourir()
 		son("mort", ver.global_position)
 		noter("vaincu")
+		punitions.voix.dire(element, "vaincu", 1)
 		miniboss_vaincu.emit()
 	else:
 		ver.personnage.definir_pv(ver.plancher)
