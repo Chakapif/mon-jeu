@@ -28,9 +28,10 @@ const HAUTEUR_CASE := 0.5
 ## plus court. Son rayon est arrondi à la case du dessus.
 const CASE_GROS := 1.0
 const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
-## Dans un bâtiment, portes et volées sont étroites. Avec les découpages habituels de
-## Godot, les tours d'un escalier en colimaçon se mélangent : il faut des couches.
-const CASE_DEDANS := 0.25
+## Dans un bâtiment, portes et volées sont étroites : des cases plus fines, et la taille
+## d'un ennemi (sa capsule : 1,7 m) sous les planchers, qui passent à 2,1 m des marches.
+const CASE_DEDANS := 0.125
+const HAUTEUR_DEDANS := 1.75
 
 var duree_lecture_ms := 0  # lecture des collisions (bloque le jeu)
 var duree_calcul_ms := 0   # calcul de la carte (en tâche de fond)
@@ -264,7 +265,12 @@ func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector
 	maillage.clear()
 	maillage.cell_size = CASE_DEDANS
 	maillage.cell_height = CASE_DEDANS
+	maillage.agent_height = HAUTEUR_DEDANS
+	# Un escalier en colimaçon passe au-dessus de lui-même : le découpage habituel mêle
+	# ses étages. Et le relief fin ajoute, d'un seul côté d'une arête, des points que le
+	# polygone voisin n'a pas : ils ne se touchent plus, et la route s'arrête là.
 	maillage.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_LAYERS
+	maillage.detail_sample_max_error = 32.0
 	maillage.filter_baking_aabb = zone
 	_dedans[sorte] = {"maillage": maillage, "regions": [region], "pret": false}
 	var geometrie := NavigationMeshSourceGeometryData3D.new()
