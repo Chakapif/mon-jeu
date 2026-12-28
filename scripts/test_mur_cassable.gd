@@ -47,6 +47,7 @@ func _tout_tester() -> void:
 	await _tester_la_charge()
 	await _tester_contourner()
 	await _tester_un_pan_du_chateau()
+	await _tester_un_pan_en_morceaux()
 
 
 # Un point du mur : x le long du pan, y en hauteur, z devant (+) ou derrière (-).
@@ -333,3 +334,76 @@ func _tester_un_pan_du_chateau() -> void:
 	current_scene.add_child(murs)
 	_verifier([murs.get_child(0), current_scene.get_node("Chateau/Mur_Sud_1")].all(func(pan: Node) -> bool:
 		return MurCassable.de(pan) != null and MurCassable.de(pan).pan == pan), "Mur_Sud_1 et sa copie à part : chacun son mur")
+
+
+# Le pan d'un autre château : une courtine plus haute, élargie au pied, colorée par point,
+# et sa tour à part.
+func _tester_un_pan_en_morceaux() -> void:
+	print("-- Un pan en deux modèles, plus épais au pied --")
+	var pan := StaticBody3D.new()
+	pan.name = "PanDuNord"
+	pan.set_meta("profil_m", PackedVector2Array([Vector2(0, 1.3), Vector2(1.5, 0.95), Vector2(6.2, 0.95)]))
+	pan.set_meta("image_m", 3.0)
+	var forme := CollisionShape3D.new()
+	forme.name = "Collision"
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(20, 6.2, 1.9)
+	forme.position.y = 3.1
+	pan.add_child(forme)
+	var courtine := _boite(Vector3(20, 6.2, 2.6), Color.RED)
+	var tour := _boite(Vector3(4.3, 11.0, 4.3), Color.BLUE)
+	pan.add_child(courtine)
+	pan.add_child(tour)
+	current_scene.add_child(pan)
+	pan.global_position = Vector3(131, 80, 20)  # en l'air : rien d'autre n'y arrête un tir
+	var entiers := [courtine.mesh, tour.mesh]
+	_mur = MurCassable.rendre_cassable(pan, Catalogue.reglages_murs())
+	_mur.encaisser(2, _pres(COTE, 2, 1), Vector3.FORWARD)
+	await _images(3)
+	var fissures: PackedVector3Array = _mur.get_node("Fissures").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_verifier(Array(fissures).all(func(p: Vector3) -> bool: return absf(p.z) > 0.96 and absf(p.z) < 1.33),
+		"les fissures suivent la face du mur, jusqu'au pied")
+	_mur.encaisser(1, _pres(COTE, 2, 1), Vector3.FORWARD)
+	await _images(3)
+	_verifier(_mur.est_perce() and _libre(COTE, 1.0) and not _libre(-COTE, 1.0) and not _plein(COTE, 1.0) and _plein(-COTE, 1.0),
+		"percé d'un côté, entier de l'autre")
+	_verifier(tour.mesh == entiers[1] and courtine.mesh != entiers[0], "la tour garde son maillage, la courtine est taillée")
+	var tranche: MeshInstance3D = _mur.get_node("Tranche")
+	var points: PackedVector3Array = tranche.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var au_pied := Array(points).filter(func(p: Vector3) -> bool: return p.y < 0.1).map(func(p: Vector3) -> float: return absf(p.z))
+	var en_haut := Array(points).filter(func(p: Vector3) -> bool: return p.y > 1.6).map(func(p: Vector3) -> float: return absf(p.z))
+	_verifier(au_pied.min() > 1.25 and en_haut.max() < 0.951,
+		"la cassure est large au pied (%.2f m), étroite en haut (%.2f m)" % [au_pied.max(), en_haut.max()])
+	var couleurs: PackedColorArray = courtine.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	_verifier(Array(couleurs).all(func(c: Color) -> bool: return c.is_equal_approx(Color.RED)), "taillée, elle garde ses couleurs")
+	var pierre: BaseMaterial3D = tranche.material_override
+	_verifier(not pierre.vertex_color_use_as_albedo and pierre.uv1_triplanar and is_equal_approx(pierre.uv1_scale.x, 1.0 / 3.0),
+		"la cassure a l'image du mur, à la même taille")
+	_mur.reparer()
+	_verifier(courtine.mesh == entiers[0] and not _libre(COTE, 1.0), "réparé : le même qu'avant")
+	# Une porte de côté, quand le modèle a déjà son arche.
+	_mur.ouvrir_une_arche(-COTE, Vector2(2.4, 3.4), true)
+	await _images(3)
+	_verifier(courtine.mesh == entiers[0] and _libre(-COTE, 1.0) and not _libre(-COTE, 3.8) and not _libre(-COTE - 1.4, 1.0),
+		"arche déjà faite : seules les collisions s'ouvrent")
+	_verifier(not _mur.encaisser(99, _pres(-COTE, 1, 1), Vector3.FORWARD) and _mur.encaisser(99, _pres(COTE, 1, 1), Vector3.FORWARD),
+		"et seule l'autre moitié se casse")
+
+
+func _boite(taille: Vector3, couleur: Color) -> MeshInstance3D:
+	var modele := BoxMesh.new()
+	modele.size = taille
+	var tableaux := modele.surface_get_arrays(0)
+	var couleurs := PackedColorArray()
+	couleurs.resize((tableaux[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	couleurs.fill(couleur)
+	tableaux[Mesh.ARRAY_COLOR] = couleurs
+	var maillage := ArrayMesh.new()
+	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	var matiere := StandardMaterial3D.new()
+	matiere.vertex_color_use_as_albedo = true
+	maillage.surface_set_material(0, matiere)
+	var vue := MeshInstance3D.new()
+	vue.mesh = maillage
+	vue.position.y = taille.y / 2.0
+	return vue
