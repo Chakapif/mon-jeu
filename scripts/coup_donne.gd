@@ -66,10 +66,11 @@ static func _pourquoi(cible: Node3D, pv: int) -> String:
 
 
 # Un ennemi qui n'entre pas rentre à son poste dès que le héros est dans un bâtiment
-# ouvert : il mourrait en chemin sans se défendre. « abri_sans_tirs » dit d'où les coups
-# ne comptent pas ; le joueur voit alors « Bloqué ».
+# ouvert : il mourrait en chemin sans se défendre. Celui qui entre renonce aussi, si le
+# héros grimpe là où aucun coup ne l'atteint (un créneau). « abri_sans_tirs » dit d'où les
+# coups ne comptent pas ; le joueur voit alors « Bloqué ».
 static func _depuis_un_abri(cible: Node3D) -> bool:
 	var heros := cible.get_tree().get_first_node_in_group("joueur") as Node3D
 	return "poste" in cible and heros != null and cible.get_tree().get_nodes_in_group("batiments_ouverts").any(
 		func(batiment: Node) -> bool: return batiment.get("abri_sans_tirs") == true and batiment.porte(heros.global_position) \
-			and not batiment.laisse_entrer(cible))
+			and (not batiment.laisse_entrer(cible) or cible.get("route") != null and cible.route.renonce()))
