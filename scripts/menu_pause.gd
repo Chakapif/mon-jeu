@@ -17,6 +17,8 @@ var _fond: ColorRect
 var _reprendre: Button
 var _page: VBoxContainer     # reprendre, changer de carte, quitter
 var _options: VBoxContainer  # null sans le système « themes_interface »
+var _avis: Label
+var _prevenu := false
 
 
 func _init(carte := "jeu") -> void:
@@ -56,6 +58,11 @@ func _ready() -> void:
 	ThemeInterface.habiller(cadre, "menu")
 	centre.add_child(cadre)
 	_page = _colonne(cadre)
+	_avis = Label.new()
+	_avis.name = "Avis"
+	_avis.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_avis.visible = false
+	_page.add_child(_avis)
 	_reprendre = _bouton(_page, "Reprendre", fermer)
 	if ThemeInterface.actif():
 		_bouton(_page, "Options", montrer_les_options.bind(true))
@@ -116,16 +123,33 @@ func fermer() -> void:
 	if _options != null and _options.visible:
 		montrer_les_options(false)
 	_fond.visible = false
+	_avis.visible = false
+	_prevenu = false
 	get_tree().paused = false
 
 
+# Partir en plein siège le fait perdre (siege.gd) : le premier clic prévient seulement.
+func _prevenir() -> bool:
+	var siege := get_tree().get_first_node_in_group("siege")
+	if _prevenu or siege == null or not siege.en_cours():
+		return false
+	_prevenu = true
+	_avis.text = siege.avis_de_depart() + "\nClique encore pour partir."
+	_avis.visible = true
+	return true
+
+
 func changer_de_carte() -> void:
+	if _prevenir():
+		return
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().change_scene_to_file(Cartes.ACCUEIL)
 
 
 func _quitter() -> void:
+	if _prevenir():
+		return
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().quit()

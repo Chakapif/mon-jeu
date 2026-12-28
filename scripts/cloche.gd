@@ -4,10 +4,13 @@ extends Node3D
 ## =============================================================================
 ## Une cloche pendue à un portique de bois. sonner() la fait balancer. Son évènement
 ## sonore est un réglage, vide tant que le son n'est pas fourni.
+## Elle ne se clique que si quelqu'un lui donne une action : rendre_cliquable() (siege.gd).
 
 const MODELE := preload("res://assets/quaternius/chateau/cloche.glb")
 const BOIS := preload("res://assets/quaternius/maison-modulaire/T_WoodTrim_BaseColor.png")
 const Calques := preload("res://scripts/calques.gd")
+const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+const PORTEE := 4.0          # m, du héros au portique
 const ECHELLE := 1.5
 const HAUTEUR_POUTRE := 2.7  # m
 const ECART := 0.95          # m, du milieu à un poteau
@@ -16,6 +19,8 @@ const ALLER_RETOUR := 0.9    # s
 
 ## "position", "cap_degres", "duree_s", "son" (data/chateau_cassable.json).
 var reglages: Dictionary
+## Là où on la clique, null si elle ne fait rien d'un clic.
+var zone: ZoneACliquer
 
 var _battant: Node3D
 var _restant := 0.0
@@ -69,6 +74,10 @@ func _poutre(parent: Node3D, bois: Material, centre: Vector3, taille: Vector3, a
 	piece.position = centre
 	piece.rotation_degrees = angles
 	parent.add_child(piece)
+
+
+func rendre_cliquable(texte: Callable, action: Callable) -> void:
+	zone = ZoneACliquer.poser(self, Vector3(ECART * 2.0 + 0.4, HAUTEUR_POUTRE + 0.2, 0.9), PORTEE, texte, action)
 
 
 func sonne() -> bool:

@@ -1,0 +1,60 @@
+{
+	"_": "Le siège du château (siege.gd). PROVISOIRE. Distances en mètres, durées en secondes, points en [x, z]. confirmer_s : temps pour le second clic sur la cloche. entrees : d'où ils partent, et par quelle porte (chateau_cassable.json) ils arrivent. roles : ce que chacun vise ; heros : le joueur, coffre : le coffre personnel, porte : il s'arrête aux portes fermées et les frappe porte_x fois plus vite. vagues : debout_max ennemis à la fois ; les groupes partent l'un après l'autre, le suivant quand il reste reste_avant ennemis à venir ou debout du précédent, ou en même temps que lui (\"avec\": true).",
+	"alerte_s": 60,
+	"annonce_s": 5,
+	"pause_s": 30,
+	"confirmer_s": 5,
+	"reste_avant": 2,
+	"vie_du_coffre": 600,
+	"coffre_rayon_m": 1.1,
+	"defaite": {"coffre": true, "mort": false, "quitter": true},
+	"_defaite": "Dans quels cas une défaite vide le coffre personnel. mort : le joueur est tombé pendant le siège.",
+	"montee": {"vie": 0.12, "degats": 0.05},
+	"_montee": "Ce que chaque vague ajoute à la vie et aux dégâts, après la première.",
+	"entrees": {
+		"grande": {"nom": "par la grande porte", "porte": "GrandePorte", "depart": [22, -10]},
+		"gauche": {"nom": "par la porte de gauche", "porte": "PorteGauche", "depart": [93, -62]},
+		"droite": {"nom": "par la porte de droite", "porte": "PorteDroite", "depart": [80, 62]}
+	},
+	"roles": {
+		"squelette_arbaletrier": {"vise": "heros"},
+		"squelette_mage_feu": {"vise": "heros"},
+		"squelette_mage_foudre": {"vise": "heros"},
+		"elephant_guerre": {"vise": "heros"},
+		"squelette_hache_bouclier": {"vise": "coffre", "porte_x": 2.0, "repere_m": 2.5}
+	},
+	"brute": {"base": "squelette_hache", "nom": "Brute", "echelle": 1.8, "vie": 6.0, "degats": 1.6, "repere_m": 3.0},
+	"vagues": [
+		{"debout_max": 5, "groupes": [{"par": "grande", "ennemis": {"squelette_guerrier": 5}}]},
+		{"debout_max": 7, "groupes": [
+			{"par": "grande", "ennemis": {"squelette_guerrier": 4}},
+			{"par": "gauche", "ennemis": {"squelette_hache": 3}}]},
+		{"debout_max": 7, "groupes": [{"par": "droite", "ennemis": {"squelette_hache": 4, "squelette_arbaletrier": 3}}]},
+		{"debout_max": 8, "groupes": [
+			{"par": "gauche", "ennemis": {"squelette_hache_bouclier": 3}},
+			{"par": "grande", "ennemis": {"squelette_guerrier": 5}}]},
+		{"debout_max": 8, "groupes": [
+			{"par": "grande", "ennemis": {"squelette_guerrier": 5, "squelette_hache": 2}},
+			{"tombe": "infernal", "avec": true}]},
+		{"debout_max": 9, "groupes": [
+			{"par": "droite", "ennemis": {"elephant_guerre": 1}},
+			{"par": "droite", "avec": true, "ennemis": {"squelette_guerrier": 4, "squelette_bretteur": 4}}]},
+		{"debout_max": 10, "groupes": [
+			{"par": "droite", "ennemis": {"squelette_mage_feu": 1, "squelette_hache": 4}},
+			{"par": "gauche", "ennemis": {"squelette_bretteur": 4}},
+			{"tombe": "infernal", "avec": true}]},
+		{"debout_max": 11, "groupes": [
+			{"par": "grande", "ennemis": {"brute": 1, "squelette_guerrier": 5}},
+			{"par": "droite", "avec": true, "ennemis": {"squelette_arbaletrier": 3, "squelette_hache_bouclier": 2}}]},
+		{"debout_max": 12, "groupes": [
+			{"par": "grande", "ennemis": {"elephant_guerre": 1, "squelette_arbaletrier": 3}},
+			{"par": "gauche", "avec": true, "ennemis": {"squelette_hache": 3}},
+			{"par": "droite", "avec": true, "ennemis": {"squelette_hache_bouclier": 3, "squelette_mage_foudre": 1}},
+			{"tombe": "infernal"}]},
+		{"debout_max": 12, "chef": true, "groupes": [
+			{"tombe": "chef"},
+			{"par": "grande", "avec": true, "ennemis": {"squelette_mage_feu": 1, "squelette_mage_foudre": 1, "squelette_guerrier": 4, "squelette_hache_bouclier": 3, "squelette_hache": 2}}]}
+	],
+	"chef": {"pnj": "infernal", "sinon": "brute", "vie": 2.5, "echelle": 1.5},
+	"_chef": "En attendant la réponse du game designer (#423)."
+}
