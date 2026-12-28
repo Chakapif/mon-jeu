@@ -123,9 +123,12 @@ func _tester_les_chemins() -> void:
 		for i in int(_mur.reglages["coups"]):
 			_mur.encaisser(1, _pres(COTE, 2, 1), -_mur.pan.global_basis.z)
 		await _images(5)
+		var nom := "un gros" if gros else "un ennemi ordinaire"
 		_verifier(navigation.est_prete() and ouvert > 15.0 and ouvert < 21.0 and ferme > ouvert + 1.0,
-			"%s : %.1f m par la brèche, %.1f m quand le mur est entier" % [
-				"un gros" if gros else "un ennemi ordinaire", ouvert, ferme])
+			"%s : %.1f m par la brèche, %.1f m quand le mur est entier" % [nom, ouvert, ferme])
+		for sens: int in [1, -1]:
+			var suite: Vector3 = _mur.pan.to_local(navigation.chemin(_pres(COTE, 0, sens), a if sens < 0 else b)[1])
+			_verifier(suite.z * sens < 0.0, "%s engagé dans la brèche continue : prochain point à %.1f m" % [nom, suite.z])
 
 
 func _tester_le_passage() -> void:
@@ -173,8 +176,8 @@ func _tester_la_charge() -> void:
 		"héros caché derrière : il frappe le mur sans s'en éloigner, percé en %.0f s et %d charges : %s" % [
 			temps, _fins.size(), _fins.map(func(f: Array) -> String: return f[0])])
 	_verifier(_personnage.obtenir_pv() == pv, "derrière le mur, le héros n'a rien")
-	var passe := await _attendre(func() -> bool: return _mur.pan.to_local(_elephant.global_position).z < 0.0, 25.0)
-	_verifier(passe >= 0.0, "puis il passe par la brèche")
+	var passe := await _attendre(func() -> bool: return _mur.pan.to_local(_elephant.global_position).z < 0.0, 10.0)
+	_verifier(passe >= 0.0, "puis il passe par la brèche, en %.1f s" % passe)
 	_elephant.free()
 	_mur.reparer()
 	_personnage.restaurer_tout()

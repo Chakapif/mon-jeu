@@ -86,6 +86,8 @@ func _ready() -> void:
 	_maillage.agent_height = 2.0
 	_maillage.agent_max_climb = 0.5
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
+	# Sans limite, un très long triangle peut sortir en double (« edge errors »).
+	_maillage.edge_max_length = 24.0
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
 	var case := CASE
@@ -300,7 +302,21 @@ func est_prete() -> bool:
 func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	if not est_prete():
 		return PackedVector3Array()
-	return NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+	var route := NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+	# Dans une brèche, la carte est vide : engagé dedans, il ressortirait par
+	# l'entrée à chaque calcul. Il continue vers l'autre bout.
+	if not _liens.is_empty():
+		for i in range(1, mini(route.size() - 1, 4)):
+			if _entre(depart, route[i], route[i + 1]):
+				return route.slice(i)
+	return route
+
+
+# Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près.
+func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
+	var sur := Geometry3D.get_closest_point_to_segment(point, a, b)
+	var ecart := point - sur
+	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size
 
 
 ## Le point du sol praticable le plus proche ; [param point] lui-même tant que la
