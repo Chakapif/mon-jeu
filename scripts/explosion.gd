@@ -8,6 +8,7 @@ extends RefCounted
 
 const Effets := preload("res://scripts/effets_sorts.gd")
 const Calques := preload("res://scripts/calques.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 
 ## Hauteur, au-dessus des pieds, du point visé sur une cible.
 const HAUTEUR_CORPS := Vector3(0.0, 1.0, 0.0)
@@ -69,7 +70,7 @@ static func obstacle(monde: Node3D, depuis: Vector3, vers: Vector3, cible: Node 
 
 static func blesser(cible: Node, degats: int) -> void:
 	if cible.has_method("subir_degats"):
-		cible.subir_degats(degats)
+		CoupDonne.porter(cible, degats)
 	elif cible.is_in_group("joueur"):
 		var combat := cible.get_node_or_null("CombatJoueur")
 		if combat != null:

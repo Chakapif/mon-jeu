@@ -191,6 +191,7 @@ func decoller(propres := {}, combat := false) -> void:
 	point_de_depart = _joueur.global_position
 	_iles_defendues = _iles_fermees() and not interdit(point_de_depart)
 	_jouer_clip()
+	get_node("/root/Debug").noter("vol", "décollage en " + get_node("/root/Debug").lieu(point_de_depart))
 	vol_change.emit(true)
 
 
@@ -277,6 +278,7 @@ func arreter() -> void:
 	chevalier.rotation.x = 0.0
 	chevalier.rotation.z = 0.0
 	_joueur.reprendre_animation()
+	get_node("/root/Debug").noter("vol", "fin du vol en " + get_node("/root/Debug").lieu(_joueur.global_position))
 	vol_change.emit(false)
 
 

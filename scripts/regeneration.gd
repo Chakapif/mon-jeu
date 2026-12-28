@@ -83,6 +83,8 @@ func avancer_temps(duree: float) -> void:
 	if pv > 0:
 		_cumul_pv -= pv
 		if personnage.obtenir_pv() < personnage.obtenir_pv_max():
+			if is_inside_tree():  # un test s'en sert sans la scène
+				get_node("/root/Debug").annoncer_soin(personnage, "repos")
 			personnage.modifier_pv(pv)
 	var mana := int(_cumul_mana + 0.0001)
 	if mana > 0:
