@@ -15,9 +15,9 @@ signal dechargee(cases: Array)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Nuages := preload("res://scripts/boss_final/foudre/nuages.gd")
 const HORS := Vector2i(-1, -1)
 const COINS := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
-const NUAGES := 26
 
 var joueurs: Array = []
 var morceaux: Array[AnimatableBody3D] = []
@@ -33,7 +33,7 @@ var _eteignent := {}   # case -> secondes de lumière après la décharge
 var _au_repos := {}    # case -> secondes pendant lesquelles elle ne s'allume pas
 var _noir := true      # aucune case n'est peinte
 var _lampe: OmniLight3D
-var _nuages: MultiMeshInstance3D
+var _nuages: Node3D
 
 
 func _ready() -> void:
@@ -45,7 +45,8 @@ func _ready() -> void:
 	_lampe.light_energy = 1.2
 	_lampe.position.y = 9.0
 	add_child(_lampe)
-	_creer_nuages()
+	_nuages = Nuages.new()
+	add_child(_nuages)
 
 
 # --- Les cases ------------------------------------------------------------------
@@ -280,40 +281,9 @@ func _poser_en_grille(corps: Node3D, forme: Mesh, hauteur: float) -> MultiMesh:
 
 # --- Les nuages d'orage autour -----------------------------------------------------
 
-func _creer_nuages() -> void:
-	var boule := SphereMesh.new()
-	boule.radius = 1.0
-	boule.height = 2.0
-	boule.radial_segments = 16
-	boule.rings = 8
-	var brume := StandardMaterial3D.new()
-	brume.albedo_color = Color(0.17, 0.18, 0.25)
-	brume.roughness = 1.0
-	boule.material = brume
-	var tas := MultiMesh.new()
-	tas.transform_format = MultiMesh.TRANSFORM_3D
-	tas.mesh = boule
-	tas.instance_count = NUAGES
-	var hasard := RandomNumberGenerator.new()
-	hasard.seed = 5
-	for i in NUAGES:
-		var loin := hasard.randf_range(85.0, 130.0)
-		var place := Vector3(0, 0, loin).rotated(Vector3.UP, TAU * i / NUAGES) \
-			+ Vector3.UP * hasard.randf_range(-26.0, 10.0)
-		var grosseur := hasard.randf_range(12.0, 24.0)
-		tas.set_instance_transform(i, Transform3D(
-			Basis.from_scale(Vector3(grosseur, grosseur * 0.55, grosseur)), place))
-	_nuages = MultiMeshInstance3D.new()
-	_nuages.multimesh = tas
-	_nuages.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_nuages)
-
-
 ## Le tonnerre les chasse : ils s'éloignent, et le ciel est dégagé.
 func souffler_les_nuages(duree: float) -> void:
-	var souffle := create_tween()
-	souffle.tween_property(_nuages, "scale", Vector3(4.0, 0.2, 4.0), duree).set_ease(Tween.EASE_OUT)
-	souffle.tween_callback(_nuages.hide)
+	_nuages.souffler(duree)
 
 
 func ciel_degage() -> bool:
