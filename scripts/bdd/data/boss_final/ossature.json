@@ -88,6 +88,12 @@
 		"tient_s": 8.0
 	},
 	"fantome_simple": { "rayon": 4.0 },
+	"tentacules": {
+		"_": "Les tentacules du Kraken, sur sa plateforme et avec le Sorcier (ossature/tentacule.gd). « portee_m » : jusqu'où elle s'allonge. « grossit » : quand elle frappe. « part_leve » : la part de l'annonce où elle se lève ; ensuite elle vise. « coup_s » : le temps qu'elle met à s'abattre ; « balaie_s » : à traverser la zone. « fouet_s » : le retard du bout sur l'accroche.",
+		"portee_m": 62, "grossit": 1.6, "rayon_accroche_m": 1.3, "rayon_bout_m": 0.35,
+		"part_leve": 0.45, "quitte_s": 0.35, "coup_s": 0.22, "balaie_s": 0.3, "fouet_s": 0.1, "tient_s": 0.3, "revient_s": 1.1,
+		"arche": 0.3, "leve_m": 9, "ondule_m": 0.9, "depasse_m": 5
+	},
 	"filet": 200.0,
 	"recompense": {
 		"armes": ["epee_neant", "hache_neant", "dague_neant", "baton_neant", "arc_neant", "arbalete_neant"],
