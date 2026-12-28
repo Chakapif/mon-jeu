@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctdw67lt81b6q"
-path="res://.godot/imported/elephant_guerre_elephant_couleur.webp-624f7f3c194a6e778fcff7d422a023c8.ctex"
+path.s3tc="res://.godot/imported/elephant_guerre_elephant_couleur.webp-624f7f3c194a6e778fcff7d422a023c8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0e35ef56df7db6017b1d20773776e234"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/creatures/elephant_guerre/elephant_guerre_elephant_couleur.webp"
-dest_files=["res://.godot/imported/elephant_guerre_elephant_couleur.webp-624f7f3c194a6e778fcff7d422a023c8.ctex"]
+dest_files=["res://.godot/imported/elephant_guerre_elephant_couleur.webp-624f7f3c194a6e778fcff7d422a023c8.s3tc.ctex"]
 
 [params]
 

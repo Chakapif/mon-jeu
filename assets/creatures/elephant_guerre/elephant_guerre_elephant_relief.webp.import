@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr6rv28o7kupo"
-path="res://.godot/imported/elephant_guerre_elephant_relief.webp-15c39848af61360b6045fe1bba956bd9.ctex"
+path.s3tc="res://.godot/imported/elephant_guerre_elephant_relief.webp-15c39848af61360b6045fe1bba956bd9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9e9bcd0a586d25bb69c459f0d92b226b"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/creatures/elephant_guerre/elephant_guerre_elephant_relief.webp"
-dest_files=["res://.godot/imported/elephant_guerre_elephant_relief.webp-15c39848af61360b6045fe1bba956bd9.ctex"]
+dest_files=["res://.godot/imported/elephant_guerre_elephant_relief.webp-15c39848af61360b6045fe1bba956bd9.s3tc.ctex"]
 
 [params]
 
