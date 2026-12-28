@@ -36,11 +36,13 @@ var _traits: MeshInstance3D
 var _chute: Tween
 
 
-func installer(nom: String, le_rayon: float, fiche_fissures: Dictionary) -> void:
+## [param teinte] multiplie toutes ses couleurs.
+func installer(nom: String, le_rayon: float, fiche_fissures: Dictionary, teinte := Color.WHITE) -> void:
 	usage = nom
 	name = nom.capitalize()
 	rayon = le_rayon
 	_fiche = fiche_fissures
+	_matiere.albedo_color = teinte
 
 
 # Rien de l'archipel : ni groupe, ni carte des chemins, ni gardiens, ni arbres.
@@ -251,7 +253,7 @@ func _habiller_le_nid() -> void:
 	_solide(pilier, Vector3.UP * 1.2)
 	var st := _nouveau_dessin()
 	# Un fond brun : une zone jaune, à parer, doit s'y voir du premier coup d'œil.
-	_disque(st, rayon - 2.0, 0.03, PAILLE.darkened(0.62))
+	_disque(st, rayon - 2.0, 0.03, PAILLE.darkened(0.47))
 	for tour in 3:
 		for k in 26:
 			var angle := TAU * (k + 0.4 * tour) / 26.0
