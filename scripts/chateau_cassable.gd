@@ -1,0 +1,161 @@
+extends Node3D
+## =============================================================================
+## chateau_cassable.gd — Les murs et les portes du château se cassent, se réparent
+## =============================================================================
+## Système « chateau_cassable » (data/systemes.json), éteint par défaut ; réglages dans
+## data/chateau_cassable.json. Il pose :
+##   - un mur cassable sur chaque pan nommé (mur_cassable.gd) ;
+##   - les portes : la grande dans l'arche de l'entrée, et une à gauche et à droite, dans
+##     une arche percée dans le mur (porte_du_chateau.gd, arche_chateau.gd) ;
+##   - une place à réparer sur chaque moitié de pan et sur chaque porte (a_reparer.gd) ;
+##   - la cloche de la cour, qui sonne quand un mur ou une porte tombe (cloche.gd).
+## Les dégâts sont dans la partie (Sauvegarde.chateau) : ils restent en quittant le jeu,
+## et la mort qui fait tout perdre refait le château.
+##
+## Aucune place n'est écrite ici : un autre château ne change que les données.
+##
+## /mur et /mur reparer (murs_cassables.gd) valent aussi pour ces murs ; /porte frappe la
+## porte la plus proche, /porte reparer les relève toutes.
+
+const MurCassable := preload("res://scripts/mur_cassable.gd")
+const PorteDuChateau := preload("res://scripts/porte_du_chateau.gd")
+const AReparer := preload("res://scripts/a_reparer.gd")
+const Cloche := preload("res://scripts/cloche.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const SYSTEME := "chateau_cassable"
+const DONNEES := "res://scripts/bdd/data/chateau_cassable.json"
+const SCENE_PORTE := preload("res://scenes/porte_du_chateau.tscn")
+const MARGE := 0.2  # m : la zone de clic dépasse la pierre
+
+var reglages: Dictionary
+var murs := {}  # nom du pan -> son mur cassable
+var portes := {}  # nom dans les données -> sa porte
+var cloche: Cloche
+
+
+func _ready() -> void:
+	name = "ChateauCassable"
+	add_to_group(SYSTEME)
+	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
+	var chateau := get_parent().get_node("Chateau")
+	for nom: String in reglages["pans"]:
+		var pan := chateau.get_node_or_null(nom) as StaticBody3D
+		var mur := MurCassable.de(pan)  # murs_cassables.gd l'a peut-être déjà fait
+		if mur == null and pan != null:
+			mur = MurCassable.rendre_cassable(pan, Catalogue.reglages_murs())
+		if mur == null:
+			push_warning("chateau_cassable.json : aucun pan droit « %s »" % nom)
+		else:
+			murs[nom] = mur
+	for nom: String in reglages["portes"]:
+		_poser_une_porte(nom, reglages["portes"][nom], chateau)
+	for mur: Node in murs.values():
+		_rendre_reparable(mur)
+	cloche = Cloche.new()
+	cloche.reglages = reglages["cloche"]
+	add_child(cloche)
+	_relire()
+	# Après la relecture : ce qui est déjà tombé ne sonne pas.
+	for piece: Node in murs.values() + portes.values():
+		piece.perce.connect(cloche.sonner)
+		piece.change.connect(_enregistrer)
+	Commandes.ajouter("porte", "frappe la porte du château la plus proche (reparer : les relève toutes)", commande)
+
+
+# Une place par moitié : on répare la brèche devant laquelle on est.
+func _rendre_reparable(mur: Node) -> void:
+	var taille: Vector3 = mur.taille_courtine()
+	for cote: int in [-1, 1]:
+		if not mur.casse_ici(mur.milieu(cote)):
+			continue
+		var rang := 0 if cote < 0 else 1
+		AReparer.poser(mur, mur.to_local(mur.milieu(cote)) + Vector3.UP * taille.y / 2.0,
+			Vector3(float(mur.reglages["largeur_m"]), taille.y, taille.z + MARGE), {
+				"nom": "le mur",
+				"objet": reglages["mur"]["objet"],
+				"son": "coup_de_pioche",
+				"combien": func() -> int: return mur.etat()[rang] * int(reglages["mur"]["par_coup"]),
+				"reparer": mur.reparer.bind(cote),
+			})
+
+
+# Au milieu de l'arche, la rue vers +Z : les battants s'ouvrent dans la cour.
+func _poser_une_porte(nom: String, fiche: Dictionary, chateau: Node) -> void:
+	var pan := chateau.get_node_or_null(fiche["pan"]) as Node3D
+	if pan == null or fiche.has("arche_m") and not murs.has(fiche["pan"]):
+		push_warning("chateau_cassable.json : pas de mur « %s » pour %s" % [fiche["pan"], fiche["nom"]])
+		return
+	var le_long := float(fiche.get("arche_m", 0.0))
+	var porte: PorteDuChateau = SCENE_PORTE.instantiate()
+	porte.name = nom
+	porte.reglages = fiche
+	if fiche.has("arche_m"):
+		murs[fiche["pan"]].ouvrir_une_arche(le_long, Vector2(fiche["ouverture_m"][0], fiche["ouverture_m"][1]))
+		porte.mur_autour = murs[fiche["pan"]]
+	var repere := pan.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3(le_long, 0.0, 0.0))
+	var dehors := repere.origin - Vector3(reglages["centre"][0], 0.0, reglages["centre"][1])
+	if repere.basis.z.dot(dehors) < 0.0:
+		repere.basis = repere.basis.rotated(Vector3.UP, PI)
+	add_child(porte)
+	porte.global_transform = repere
+	porte.ouvrir_les_chemins()
+	portes[nom] = porte
+	AReparer.poser(porte, Vector3(0.0, porte.ouverture.y / 2.0, -float(fiche["recul_m"])),
+		Vector3(porte.ouverture.x, porte.ouverture.y, 1.0), {
+			"nom": fiche["nom"],
+			"objet": fiche["objet"],
+			"son": "coupe_bois",
+			"combien": func() -> int: return int(fiche["reparer"]) if porte.est_perce() else 0,
+			"reparer": porte.reparer,
+		})
+
+
+# --- La sauvegarde -------------------------------------------------------------------
+
+func _relire() -> void:
+	var lu: Dictionary = get_node("/root/Sauvegarde").chateau
+	if lu.is_empty():
+		return
+	for nom: String in lu["murs"]:
+		if murs.has(nom):
+			murs[nom].remettre(lu["murs"][nom])
+	for nom: String in lu["portes"]:
+		if portes.has(nom):
+			portes[nom].remettre(lu["portes"][nom])
+
+
+func _enregistrer() -> void:
+	var abimes := {}
+	for nom: String in murs:
+		var coups: Array = murs[nom].etat()
+		if coups != [0, 0]:
+			abimes[nom] = coups
+	var sauvegarde := get_node("/root/Sauvegarde")
+	sauvegarde.chateau = {"murs": abimes, "portes": {}}
+	for nom: String in portes:
+		sauvegarde.chateau["portes"][nom] = portes[nom].etat()
+	sauvegarde.demander_sauvegarde()
+
+
+# --- Au terminal ------------------------------------------------------------------------
+
+## Réponse à /porte.
+func commande(arguments: PackedStringArray) -> String:
+	if not arguments.is_empty():
+		if arguments[0].to_lower() != "reparer":
+			return "Usage : /porte, /porte reparer"
+		for porte: PorteDuChateau in portes.values():
+			porte.reparer()
+		return "Portes réparées."
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	var proches := portes.values()
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(joueur.global_position) \
+			< b.global_position.distance_squared_to(joueur.global_position))
+	var porte: PorteDuChateau = proches[0]
+	var nom: String = porte.reglages["nom"]
+	if porte.ouverte:
+		return "Ferme d'abord %s." % nom
+	if porte.est_perce():
+		return "Déjà enfoncée : %s." % nom
+	return "Enfoncée : %s." % nom if porte.encaisser(1, porte.global_position, Vector3.ZERO) else "Abîmée : %s." % nom

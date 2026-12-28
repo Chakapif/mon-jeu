@@ -26,6 +26,7 @@ signal change
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Arche := preload("res://scripts/arche_chateau.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
 const NOM := "Cassable"
@@ -39,6 +40,7 @@ var _coups := {-1: 0, 1: 0}  # par moitié : gauche et droite du contrefort
 var _maille: MeshInstance3D
 var _entier: Mesh
 var _courtine: CollisionShape3D
+var _arche := {}  # "x" le long du pan et "ouverture" en m, s'il porte une porte de côté
 var _refaits: Array[Node] = []  # collisions, tranches, fissures et gravats posés
 
 
@@ -86,7 +88,9 @@ static func en_travers(qui: Node3D, depuis: Vector3, vers: Vector3, portee: floa
 		requete.exclude += [joueur.get_rid()]
 	var touche := qui.get_world_3d().direct_space_state.intersect_ray(requete)
 	var mur := de(touche.get("collider"))
-	if mur == null or mur.est_perce() or not mur.assez_large_pour_un_gros():
+	if mur != null and not mur.assez_large_pour_un_gros():
+		mur = mur.get("mur_autour")  # une porte de côté : le mur où elle est percée
+	if mur == null or mur.est_perce():
 		return {}
 	return {"mur": mur, "point": touche["position"]}
 
@@ -104,12 +108,35 @@ func _cote(point: Vector3) -> int:
 	return 1 if pan.to_local(point).x >= 0.0 else -1
 
 
+## Perce une arche pour une porte de côté (porte_du_chateau.gd). [param x] : le long du
+## pan. Cette moitié-là ne se casse plus : c'est la porte qui cède. L'autre, si.
+func ouvrir_une_arche(x: float, ouverture: Vector2) -> void:
+	_arche = {"x": x, "ouverture": ouverture}
+	pan.add_child(Arche.construire(x, ouverture))
+	_refaire()
+
+
+## Faux là où le pan porte une porte.
+func casse_ici(point: Vector3) -> bool:
+	return _arche.is_empty() or _cote(point) != cote_de_l_arche()
+
+
+func cote_de_l_arche() -> int:
+	return 1 if _arche["x"] >= 0.0 else -1
+
+
+## Au sol, à [param recul] mètres du mur, du même côté que [param depuis].
+func en_face_de_la_moitie_qui_casse(depuis: Vector3, recul: float) -> Vector3:
+	var devant := signf(pan.to_local(depuis).z) * recul
+	return milieu(-cote_de_l_arche()) + pan.global_basis.z.normalized() * devant
+
+
 ## [param force] coups d'un choc reçu en [param point], venant de [param direction].
 ## Renvoie vrai si le mur vient de se percer.
 func encaisser(force: int, point: Vector3, direction: Vector3) -> bool:
 	var cote := _cote(point)
 	var maximum := int(reglages["coups"])
-	if force <= 0 or _coups[cote] >= maximum:
+	if force <= 0 or _coups[cote] >= maximum or not casse_ici(point):
 		return false
 	_coups[cote] = mini(_coups[cote] + force, maximum)
 	_refaire()
@@ -162,6 +189,10 @@ func _refaire() -> void:
 	var volumes: Array[Array] = []
 	var trous: Array[Vector2] = []  # largeurs ouvertes au sol, de gauche à droite
 	var vers := _maille.global_transform.affine_inverse() * pan.global_transform
+	if not _arche.is_empty():
+		var demi: float = _arche["ouverture"].x / 2.0
+		volumes.append(Arche.volume(_arche["x"], _arche["ouverture"], vers))
+		trous.append(Vector2(_arche["x"] - demi, _arche["x"] + demi))
 	for cote: int in [-1, 1]:
 		if _coups[cote] == 0:
 			continue
@@ -180,6 +211,7 @@ func _refaire() -> void:
 	if not volumes.is_empty():
 		for s in _entier.get_surface_count():
 			_maille.set_surface_override_material(s, _entier.surface_get_material(s))
+	trous.sort()
 	_ouvrir_les_collisions(trous)
 	ouvrir_les_chemins()
 
@@ -375,14 +407,21 @@ func _ouvrir_les_collisions(trous: Array[Vector2]) -> void:
 	var taille := taille_courtine()
 	var debut := -taille.x / 2.0
 	for trou: Vector2 in trous + [Vector2(taille.x / 2.0, taille.x / 2.0)]:
-		var bloc := BoxShape3D.new()
-		bloc.size = Vector3(trou.x - debut, taille.y, taille.z)
-		var forme := CollisionShape3D.new()
-		forme.shape = bloc
-		forme.position = Vector3((debut + trou.x) / 2.0, taille.y / 2.0, 0)
-		pan.add_child(forme)
-		_refaits.append(forme)
+		_bloc(Vector3((debut + trou.x) / 2.0, taille.y / 2.0, 0), Vector3(trou.x - debut, taille.y, taille.z))
 		debut = trou.y
+	if not _arche.is_empty():
+		var ouverture: Vector2 = _arche["ouverture"]
+		_bloc(Vector3(_arche["x"], (ouverture.y + taille.y) / 2.0, 0), Vector3(ouverture.x, taille.y - ouverture.y, taille.z))
+
+
+func _bloc(centre: Vector3, taille: Vector3) -> void:
+	var bloc := BoxShape3D.new()
+	bloc.size = taille
+	var forme := CollisionShape3D.new()
+	forme.shape = bloc
+	forme.position = centre
+	pan.add_child(forme)
+	_refaits.append(forme)
 
 
 ## Pour les ennemis ordinaires et pour les gros. Une carte des chemins qui vient de
