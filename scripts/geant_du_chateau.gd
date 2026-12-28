@@ -10,7 +10,7 @@ extends Node
 ##    la porte, trop gros pour y passer. « tetu » : il ne s'occupe du héros que s'il est
 ##    frappé.
 ##  - Par une météorite, il tombe près du héros et le poursuit.
-## Vague arrêtée : il s'en va. Une partie quittée en pleine vague reprend sans lui.
+## Vague arrêtée : il s'en va, et ses archers avec lui. Une partie quittée en pleine vague reprend sans lui.
 
 const Apparition := preload("res://scripts/apparition.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -108,9 +108,14 @@ func _suivre(ennemi: Node3D) -> void:
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 
 
+# Les archers descendus d'un éléphant comptent comme lui ; leur corps s'efface tout seul.
 func _sur_mort(ennemi: Node3D) -> void:
 	_debout.erase(ennemi)
-	get_tree().create_timer(ennemi.duree_cadavre, false).timeout.connect(ennemi.queue_free)
+	if ennemi.id_pnj == _geant["ennemi"]:
+		get_tree().create_timer(ennemi.duree_cadavre, false).timeout.connect(ennemi.queue_free)
+	for archer: Variant in ennemi.equipage if "equipage" in ennemi else []:
+		if is_instance_valid(archer) and archer.est_vivant():
+			_suivre(archer)
 	if _debout.is_empty():
 		_dans = -1.0
 		_vagues.liberer_fin(CLE)
