@@ -221,7 +221,9 @@ static func force_des_ennemis(joueur: Node, famille: String) -> Vector2:
 	if force.is_empty():
 		return Vector2.ONE
 	var niveaux: int = joueur.personnage.obtenir_niveau() - 1
-	return Vector2(float(force["vie"]) * (1.0 + float(force["vie_par_niveau"]) * niveaux),
+	var vie := float(force["vie"]) * (1.0 + float(force["vie_par_niveau"]) * niveaux)
+	var au_plus := float(force["vie_au_plus"]) * (1.0 + float(force["vie_au_plus_par_niveau"]) * niveaux)
+	return Vector2(minf(vie, au_plus),
 		float(force["degats"]) * (1.0 + float(force["degats_par_niveau"]) * niveaux))
 
 

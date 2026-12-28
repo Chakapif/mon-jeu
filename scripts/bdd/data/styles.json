@@ -232,11 +232,13 @@
 	},
 	"_hauteur_des_zones": "Au-dessus de cette hauteur, comptée depuis le sol sous le héros, le piqué du dragon vert, ses flaques de feu et les météorites de Cethiel ne touchent plus : un double saut les évite.",
 	"hauteur_des_zones_m": 2.5,
-	"_ennemis": "Force des ennemis par famille, fixée à leur apparition : vie et degats multiplient au niveau 1 du héros, puis la part par_niveau s'ajoute à chaque niveau.",
+	"_ennemis": "Force des ennemis par famille, fixée à leur apparition : vie et degats multiplient au niveau 1 du héros, puis la part par_niveau s'ajoute à chaque niveau. La vie ne dépasse jamais vie_au_plus, qu'elle rejoint vers le niveau 22.",
 	"ennemis": {
 		"squelette": {
-			"vie": 2.8,
-			"vie_par_niveau": 0.1,
+			"vie": 1.4,
+			"vie_par_niveau": 0.248,
+			"vie_au_plus": 2.8,
+			"vie_au_plus_par_niveau": 0.1,
 			"degats": 1.875,
 			"degats_par_niveau": 0.08
 		}

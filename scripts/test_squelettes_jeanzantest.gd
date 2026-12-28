@@ -164,22 +164,29 @@ func _controler_la_force() -> void:
 	_bulle.process_mode = Node.PROCESS_MODE_DISABLED
 	_corps.global_position = PLAINE
 	await _images(5)
-	for cas in [[1, 210, 75], [5, 294, 99], [10, 399, 129], [20, 609, 189]]:
+	for cas in [[1, 105, 75], [7, 261, 111], [12, 391, 141], [20, 600, 189], [22, 651, 201], [30, 819, 249], [60, 1449, 429]]:
 		_joueur.personnage.definir_niveau(cas[0])
 		var ennemi := await _poser(Vector3(0.0, 0.0, 6.0))
 		_verifier([ennemi.pv_max, ennemi.personnage.obtenir_pv(), ennemi.personnage.obtenir_pv_max(), ennemi.degats] == [cas[1], cas[1], cas[1], cas[2]],
 			"niveau %d : %d points de vie, %d dégâts (attendu %d et %d)" % [cas[0], ennemi.personnage.obtenir_pv(), ennemi.degats, cas[1], cas[2]])
 		ennemi.free()
+	_joueur.personnage.definir_niveau(1)
+	_joueur.personnage.equipement.equiper_objet("arme", "dague_rouillee")
+	await _images(2)
+	var coup: Dictionary = Catalogue.obtenir_capacite(_joueur.personnage.sorts.obtenir_barre()[0])
+	var force: int = _corps.get_node("CombatJoueur").pouvoirs.degats(int(coup["degats"]), coup)
+	_verifier(ceili(105.0 / force) == 6, "au niveau 1, six coups de dague rouillée (%d points chacun)" % force)
+	_joueur.personnage.definir_niveau(20)
 	var renforce := await _poser(Vector3(0.0, 0.0, 6.0))
 	renforce.renforcer(1.0, 1.0)
-	_verifier(renforce.pv_max == 609 and renforce.degats == 189, "une vague sans hausse les laisse tels quels (%d, %d)" % [renforce.pv_max, renforce.degats])
+	_verifier(renforce.pv_max == 600 and renforce.degats == 189, "une vague sans hausse les laisse tels quels (%d, %d)" % [renforce.pv_max, renforce.degats])
 	renforce.renforcer(1.5, 2.0)
-	_verifier(renforce.pv_max == 914 and renforce.degats == 378, "une hausse s'ajoute à celle du niveau (%d, %d)" % [renforce.pv_max, renforce.degats])
+	_verifier(renforce.pv_max == 900 and renforce.degats == 378, "une hausse s'ajoute à celle du niveau (%d, %d)" % [renforce.pv_max, renforce.degats])
 	renforce.free()
 	_joueur.personnage.definir_niveau(7)
 	var de_vague := await _poser(Vector3(0.0, 0.0, 6.0))
 	de_vague.renforcer(1.24, 1.2)
-	_verifier(de_vague.pv_max == 417 and de_vague.degats == 133, "niveau 7, vie x1,24 et dégâts x1,2 : %d et %d (attendu 417 et 133)" % [de_vague.pv_max, de_vague.degats])
+	_verifier(de_vague.pv_max == 324 and de_vague.degats == 133, "niveau 7, vie x1,24 et dégâts x1,2 : %d et %d (attendu 324 et 133)" % [de_vague.pv_max, de_vague.degats])
 	de_vague.free()
 	_joueur.personnage.definir_niveau(22)
 	var de_la_5 := await _poser(Vector3(0.0, 0.0, 6.0))
@@ -190,9 +197,9 @@ func _controler_la_force() -> void:
 	_joueur.personnage.definir_niveau(20)
 	_joueur.personnage.equipement.equiper_objet("arme", "epee:legendaire")
 	var arme := await _poser(Vector3(0.0, 0.0, 6.0))
-	_verifier(arme.pv_max == 609, "une arme légendaire ne les rend pas plus durs")
+	_verifier(arme.pv_max == 600, "une arme légendaire ne les rend pas plus durs")
 	_joueur.personnage.definir_niveau(30)
-	_verifier(arme.pv_max == 609 and arme.degats == 189, "leur force ne bouge plus une fois apparus")
+	_verifier(arme.pv_max == 600 and arme.degats == 189, "leur force ne bouge plus une fois apparus")
 	var mage := await _poser(Vector3(0.0, 0.0, 6.0), "squelette_mage_feu")
 	mage._joueur = _corps
 	mage._tirer()
@@ -245,7 +252,7 @@ func _controler_la_bulle() -> void:
 	var poste = _poste("Renfort000")
 	var base: int = Catalogue.obtenir_pnj(poste.id_pnj)["points_de_vie"]
 	await _s_eloigner_et_revenir(poste, 1)
-	var plein := roundi(base * 2.8)
+	var plein := roundi(base * 1.4)
 	_verifier(poste.noeud.pv_max == plein, "un renfort est là, avec %d points de vie" % poste.noeud.pv_max)
 	poste.noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	poste.noeud.personnage.definir_pv(41)
@@ -253,8 +260,8 @@ func _controler_la_bulle() -> void:
 	_verifier(poste.noeud.personnage.obtenir_pv() == 41 and poste.noeud.personnage.obtenir_pv_max() == plein, "blessé, il le reste au point près (%d / %d)" % [poste.noeud.personnage.obtenir_pv(), poste.noeud.pv_max])
 	poste.noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	await _s_eloigner_et_revenir(poste, 11)
-	var fort := roundi(base * 2.8 * 2.0)
-	_verifier(poste.noeud.pv_max == fort and absi(poste.noeud.personnage.obtenir_pv() - 82) <= 1,
+	var fort := roundi(base * 1.4 * 3.48)
+	_verifier(poste.noeud.pv_max == fort and absi(poste.noeud.personnage.obtenir_pv() - 143) <= 2,
 		"niveau 11 entre-temps : plus fort, blessé de la même part (%d / %d)" % [poste.noeud.personnage.obtenir_pv(), poste.noeud.pv_max])
 	poste.noeud.subir_degats(999999)
 	await _images(3)
@@ -264,7 +271,7 @@ func _controler_la_bulle() -> void:
 	await _s_eloigner_et_revenir(poste, 21)
 	await _images(60)
 	await _s_eloigner_et_revenir(poste, 21)
-	_verifier(poste.vivant and is_instance_valid(poste.noeud) and poste.noeud.pv_max == roundi(base * 2.8 * 3.0) and poste.noeud.personnage.obtenir_pv() == poste.noeud.pv_max,
+	_verifier(poste.vivant and is_instance_valid(poste.noeud) and poste.noeud.pv_max == roundi(base * 1.4 * 5.96) and poste.noeud.personnage.obtenir_pv() == poste.noeud.pv_max,
 		"il réapparaît en pleine forme, à la force du niveau 21")
 	_bulle.process_mode = Node.PROCESS_MODE_DISABLED
 	for p in _bulle._postes:
