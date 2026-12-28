@@ -28,11 +28,6 @@
 			"cle": "degats_par_vague"
 		},
 		{
-			"nom": "Ce qui reste du coup d'un squelette de vague (1 = tout)",
-			"fichier": "scripts/bdd/data/vagues.json",
-			"cle": "part_du_coup"
-		},
-		{
 			"nom": "Vague où la hausse ralentit",
 			"fichier": "scripts/bdd/data/vagues.json",
 			"cle": "vague_ralentie"

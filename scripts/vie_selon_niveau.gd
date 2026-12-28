@@ -5,7 +5,8 @@ extends RefCounted
 ## La vie d'un monstre = ce qu'un joueur moyen de ce niveau lui retire en tant de
 ## secondes, avec l'équipement de référence du monstre (regle_degats.json) et la
 ## barre de sorts de sa classe. Ce que porte le joueur n'y change rien : mieux
-## équipé, son combat est plus court ; moins bien, plus long.
+## équipé, son combat est plus court ; moins bien, plus long. Sur une carte sans
+## équipement de référence (rareté ""), c'est l'arme portée et la barre du joueur.
 ##
 ##   const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 ##   if Catalogue.systeme_actif("vie_selon_niveau"):
@@ -32,7 +33,8 @@ static func reglage(nom: String) -> float:
 
 
 ## Points de vie qu'un joueur moyen retire en [param duree] secondes avec un
-## équipement de cette [param rarete]. [param joueur] : le corps du joueur.
+## équipement de cette [param rarete] ("" : le sien). [param joueur] : le corps du
+## joueur (il porte CombatJoueur).
 static func vie_pour(joueur: Node, duree: float, rarete: String) -> int:
 	var degats := possible(joueur, duree, reglage("part_contact"), rarete)
 	return maxi(roundi(reglage("part_reelle") * degats.x
@@ -50,13 +52,17 @@ static func vie_dragon(joueur: Node, rarete: String, vols := 3) -> int:
 ## Ce qu'un joueur sans faute fait en [param duree] secondes avec un équipement de
 ## cette [param rarete] : x par la barre de sa classe, y par l'auto-attaque s'il
 ## restait tout le temps au contact. [param contact] : la part du temps au contact,
-## qui dit ce que coûte une incantation.
+## qui dit ce que coûte une incantation. Sans rareté : son arme et sa barre du moment.
 static func possible(joueur: Node, duree: float, contact: float, rarete: String) -> Vector2:
 	var personnage: Personnage = joueur.get_node("/root/Joueur").personnage
-	var arme := roundi(RegleDegats.arme_de_reference(rarete, personnage.obtenir_niveau()))
-	var classe := Catalogue.obtenir_classe(personnage.obtenir_classe())
+	var arme: int = joueur.get_node("CombatJoueur").bonus_degats
+	var sorts: Array = personnage.sorts.obtenir_barre()
+	if rarete != "":
+		arme = roundi(RegleDegats.arme_de_reference(rarete, personnage.obtenir_niveau()))
+		var classe := Catalogue.obtenir_classe(personnage.obtenir_classe())
+		sorts = classe.get("barre", classe["capacites"])
 	var fiches: Array = []
-	for id in classe.get("barre", classe["capacites"]):
+	for id in sorts:
 		var fiche: Dictionary = Catalogue.obtenir_capacite(id)
 		if not fiche.has("degats"):
 			continue

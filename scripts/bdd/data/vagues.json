@@ -22,7 +22,7 @@
 	"vague_ralentie": 20,
 	"vie_par_vague_ensuite": 0.02,
 	"degats_par_vague_ensuite": 0.01,
-	"_part_du_coup": "Ce qui reste du coup d'un squelette de vague (1 = comme hors des vagues) : ils frappent à plusieurs. Les boss de vague ne sont pas concernés.",
+	"_part_du_coup": "Ce qui reste du coup d'un squelette de vague (1 = comme hors des vagues) : ils frappent à plusieurs. Les boss de vague ne sont pas concernés. Compte seulement avec le système « equipement_de_reference ».",
 	"part_du_coup": 1.0,
 	"maximum_vivants": 20
 }
