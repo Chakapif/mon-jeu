@@ -15,15 +15,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Boss final : le Sorcier dans le Néant | en préparation |
 | Bouclier sur la touche 2 | jouable |
 | Butin à ton niveau | jouable |
+| Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
+| Ciel spatial | jouable |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
+| Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
@@ -33,7 +36,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
+| Le marchand vend de tout, selon la réputation | jouable |
+| Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
@@ -52,6 +58,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tout perdu à la mort | jouable |
+| Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
@@ -207,7 +214,7 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté ou dans le sac ; un légendaire n'arrive ainsi qu'une fois sur dix. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
 - **Comment l'essayer** : Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.
@@ -216,6 +223,7 @@ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pou
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
 | Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
@@ -225,6 +233,22 @@ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pou
 | Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+
+## Canon de la tour de guet
+
+**État** : jouable (suivi : [#274](https://github.com/Chakapif/mon-jeu/issues/274))
+
+Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
+
+- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Comment l'essayer** : Monter le colimaçon, F près du canon, viser à la souris, clic gauche pour partir. F ou Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
+- **Pour le mettre dans le jeu** : Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi "tour_ouverte": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Puissance (m/s) | 45 | 45 | `scripts/bdd/data/canon.json` |
+| Angle le plus bas (degrés) | 5 | 5 | `scripts/bdd/data/canon.json` |
+| Angle le plus haut (degrés) | 65 | 65 | `scripts/bdd/data/canon.json` |
 
 ## Cascades
 
@@ -264,6 +288,21 @@ La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon ve
 |---|---|---|---|
 | Portée de Tab (m) | 0 | 60 | `scripts/bdd/data/reglages.json` |
 
+## Ciel spatial
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géante à anneaux et deux lunes. Visible aussi vers le bas, au-delà des bords.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lever les yeux ; la géante est derrière le château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "ciel_spatial": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
+| Force de la nébuleuse | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+
 ## Cibler au clic gauche
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
@@ -281,7 +320,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
 - **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
-- **Comment l'essayer** : S'approcher, puis F. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
+- **Comment l'essayer** : S'approcher, puis F, ou clic droit sur le coffre. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
 - **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -292,7 +331,7 @@ Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la 
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement de rareté tirée au sort (25 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.
+Trois coffres (départ, plaine, château) : équipement de rareté tirée au sort (65 %), équipement légendaire (5 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau. L'équipement est pour l'un des seize emplacements. Jamais deux coffres de suite sans équipement.
 
 - **Où** : Près du départ, dans la plaine et dans la cour du château.
 - **Comment l'essayer** : S'approcher d'un coffre, puis F ou clic droit.
@@ -301,9 +340,10 @@ Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Temps de remplissage (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
-| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 25.0 }, { "categorie": "lingot", "poids": 30.0 }, { "categorie": "pieces", "poids": 20.0 }, { "categorie": "potion", "poids": 20.0 }] | `scripts/bdd/data/coffres.json` |
-| Armes légendaires possibles | ["epee", "hache", "dague"] | ["epee", "hache", "dague", "baton", "arc", "arbalete"] | `scripts/bdd/data/coffres.json` |
-| Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "objet": "epee", "poids": 5.0 }, { "objet": "hache", "poids": 5.0 }, { "objet": "dague", "poids": 5.0 }, { "objet": "baton", "poids": 5.0 }, { "objet": "arc", "poids": 5.0 }, { "objet": "arbalete", "poids": 5.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }] | `scripts/bdd/data/coffres.json` |
+| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 65.0 }, { "categorie": "lingot", "poids": 15.0 }, { "categorie": "pieces", "poids": 5.0 }, { "categorie": "potion", "poids": 10.0 }] | `scripts/bdd/data/coffres.json` |
+| Légendaires possibles (« equipements » : tout ce qui s'équipe) |  | equipements | `scripts/bdd/data/coffres.json` |
+| Jamais deux coffres de suite sans équipement | false | true | `scripts/bdd/data/coffres.json` |
+| Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "liste": "equipements", "poids": 1.0 }] | `scripts/bdd/data/coffres.json` |
 
 ## Coin d'essai
 
@@ -339,11 +379,30 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 - **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
 - **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Dôme magique
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. Elle est en quatre pans, un par tour. Elle n'arrête que le héros en vol, très haut.
+
+- **Où** : Une tour au milieu de chaque côté de la carte ; « Y aller » mène devant celle de l'est, derrière le château.
+- **Comment l'essayer** : Regarder le cristal en haut de la tour et son rayon.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "dome_magique": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place de la tour nord (x, z) | [0.0, -172.0] | [0.0, -172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour est (x, z) | [172.0, 0.0] | [172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour sud (x, z) | [0.0, 172.0] | [0.0, 172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour ouest (x, z) | [-172.0, 0.0] | [-172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Force de la barrière | 1.6 | 1.6 | `scripts/bdd/data/ambiance.json` |
+| Hauteur où elle arrête le héros (m, 0 = jamais) | 90 | 90 | `scripts/bdd/data/ambiance.json` |
+
 ## Donjon ouvert, on monte sur le toit
 
 **État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
-La grande tour du château a une vraie porte (F l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.
+La grande tour du château a une vraie porte (F ou un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.
 
 - **Où** : Dans la cour du château, en face de la porte.
 - **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
@@ -352,6 +411,7 @@ La grande tour du château a une vraie porte (F l'ouvre et la referme), tournée
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+| Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
 ## Dragon vert toujours ciblable
 
@@ -413,7 +473,7 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 
 - **Où** : Partout sur la carte d'essai ; les seize cases sont dans le profil.
 - **Comment l'essayer** : Fouiller des corps et des coffres (F), clic droit dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.
-- **Pour le mettre dans le jeu** : Mettre "equipement_16": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Reporter essai/butin.json, essai/emplacements.json, les "equipements" de essai/coffres.json et l'armure de essai/objets.json dans les fichiers du même nom de scripts/bdd/data/ : sans la nouvelle armure, seize pièces protégeraient beaucoup trop.
+- **Pour le mettre dans le jeu** : Mettre "equipement_16": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Reporter essai/butin.json, essai/emplacements.json, les lignes "equipements" de essai/coffres.json et l'armure de essai/objets.json dans les fichiers du même nom de scripts/bdd/data/ : sans la nouvelle armure, seize pièces protégeraient beaucoup trop.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -471,6 +531,22 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
+## Lumière spatiale
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et des couleurs moins vives.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "lumiere_spatiale": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Lumière dans les ombres | 0.95 | 0.95 | `scripts/bdd/data/ambiance.json` |
+| Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
+
 ## Mana : remontée rapide
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -486,6 +562,41 @@ Le mana remonte bien plus vite, même en combat.
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+
+## Le marchand vend de tout, selon la réputation
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Gaspard a toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Son stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.
+
+- **Où** : Chez Gaspard, dans le château.
+- **Comment l'essayer** : Clic droit sur Gaspard, faire défiler la colonne « Acheter », laisser la souris sur une ligne pour voir ce que la pièce apporte. Pour aller vite : F1, « Réputation », puis revenir le voir.
+- **Pour le mettre dans le jeu** : Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec "equipement_16" pour les nouvelles pièces et l'info-bulle, et "butin_a_niveau" pour le niveau : sans eux, il vend seulement les anciennes pièces, au niveau 1.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Raretés vendues, un palier de réputation par ligne (0 à 10) | [] | [{ "commun": 95.0, "peu_commun": 5.0 }, { "commun": 80.0, "peu_commun": 20.0 }, { "commun": 60.0, "peu_commun": 35.0, "rare": 5.0 }, { "commun": 40.0, "peu_commun": 45.0, "rare": 15.0 }, { "commun": 20.0, "peu_commun": 50.0, "rare": 30.0 }, { "commun": 5.0, "peu_commun": 45.0, "rare": 45.0, "epique": 5.0 }, { "peu_commun": 30.0, "rare": 55.0, "epique": 15.0 }, { "peu_commun": 10.0, "rare": 60.0, "epique": 30.0 }, { "rare": 50.0, "epique": 50.0 }, { "rare": 20.0, "epique": 80.0 }, { "legendaire": 100.0 }] | `scripts/bdd/data/marchand.json` |
+| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
+| Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
+| Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
+| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 1 | `scripts/bdd/data/marchand.json` |
+
+## Matières sobres
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des arbres et une eau plus sombres. Les modèles ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder le sol et les murs du château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "matieres_sobres": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Teinte de l'herbe | [0.34, 0.45, 0.33] | [0.34, 0.45, 0.33] | `scripts/bdd/data/ambiance.json` |
+| Clarté des arbres | 0.8 | 0.8 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des arbres | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+| Teinte de la pierre du château | [1.12, 1.14, 1.2] | [1.12, 1.14, 1.2] | `scripts/bdd/data/ambiance.json` |
 
 ## Météorites de Cethiel
 
@@ -674,7 +785,7 @@ Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un 
 
 **État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
 
-Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire parmi dix. Elle repart quand on accepte ou refuse la quête suivante.
+Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Elle repart quand on accepte ou refuse la quête suivante.
 
 - **Où** : Partout sur la carte d'essai ; sa place est près du départ.
 - **Comment l'essayer** : Accepter la quête de Maëlle, abattre dix squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
@@ -682,7 +793,7 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "objets": ["epee", "hache", "dague", "arbalete", "arc", "baton", "bouclier_rond", "ecu", "casque", "cuirasse"] } } | `scripts/bdd/data/quetes.json` |
+| Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements" } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
@@ -782,10 +893,10 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 **État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
 
-La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part en vol plané.
+La tour ronde de la cour a une vraie porte : F ou un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
-- **Comment l'essayer** : F devant la porte, entrer, prendre l'escalier par la droite. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : F ou clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -802,6 +913,16 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Une seule fenêtre à la fois
+
+**État** : jouable (suivi : [#76](https://github.com/Chakapif/mon-jeu/issues/76))
+
+Parler à quelqu'un ferme le profil, le sac, le journal, la carte, la boutique et le coffre personnel ; ouvrir l'une de ces fenêtres ferme la conversation. Avant, la fenêtre de Maëlle s'ouvrait par-dessus le profil et les deux textes se mélangeaient.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir le profil (C), puis clic droit sur Maëlle ou sur Gaspard.
+- **Pour le mettre dans le jeu** : Mettre "une_seule_fenetre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Vagues de squelettes
 

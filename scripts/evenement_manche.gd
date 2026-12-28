@@ -1021,6 +1021,7 @@ func _fermer_le_chemin() -> void:
 		_barriere.profondeur = 4.0
 		# Presque toujours solide : elle ne doit retenir que le joueur.
 		_barriere.calque = Calques.FEU
+		_barriere.add_to_group("barriere_des_iles")  # lu par vol_plane.gd
 		add_child(_barriere)
 		_barriere.global_position = pied
 		_barriere.rotation.y = atan2(-vers.x, -vers.z)
