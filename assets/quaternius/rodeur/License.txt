@@ -10,6 +10,7 @@ relues le 2026-12-27, toutes disent CC0 1.0) :
   https://quaternius.itch.io/universal-base-characters
 
 Changements faits pour ce jeu : tête et tenue réunies, corps caché sous la tenue
-retiré, tenue verte passée en gris ardoise, os renommés comme ceux de KayKit
-(hips, spine, hand.r...), un maillage par matière, images réduites.
+retiré, tenue verte passée en gris ardoise, ses tons sombres éclaircis, os renommés
+comme ceux de KayKit (hips, spine, hand.r...), un maillage par matière, images
+réduites.
 Crédit non obligatoire.
