@@ -29,6 +29,7 @@ const Arc := preload("res://scripts/arc_de_feu.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_attaques.json"
 const CHEMIN_TERRAIN := "res://outils/terrain_modifications.json"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
@@ -502,6 +503,10 @@ func _impact() -> void:
 			"touché" if touche else "non touché"])
 	if touche:
 		_tuer(false, "piqué")
+	else:
+		CoupEvite.juger(get_tree(), func(point: Vector3) -> bool:
+			return _a_plat(point - zone_centre).length() <= rayon \
+				and point.y - zone_centre.y < fiche["hauteur_mortelle_m"], _dragon, "piqué")
 
 
 ## Vrai quand le dragon est descendu : pendant le plongeon et posé au sol.

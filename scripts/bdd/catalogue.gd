@@ -81,6 +81,7 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_COMBATS := "res://scripts/bdd/data/combats_dynamiques.json"
 const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
+const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
@@ -106,6 +107,7 @@ static var _caracteristiques: Dictionary = {}
 static var _controles: Dictionary = {}
 static var _combats: Dictionary = {}
 static var _effets_heros: Dictionary = {}
+static var _adresse: Dictionary = {}
 static var _talents: Dictionary = {}
 static var _meteorites: Dictionary = {}
 static var _marchand: Dictionary = {}
@@ -162,6 +164,7 @@ static func _assurer_chargement() -> void:
 	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_combats = _lire_reglages(CHEMIN_COMBATS, "combats_dynamiques")
 	_effets_heros = _lire_reglages(CHEMIN_EFFETS_HEROS, "effets_heros")
+	_adresse = _lire_reglages(CHEMIN_ADRESSE, "coups_d_adresse")
 	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
@@ -591,6 +594,12 @@ static func reglages_combats() -> Dictionary:
 static func reglages_effets_heros() -> Dictionary:
 	_assurer_chargement()
 	return _effets_heros
+
+
+## Esquive au bon moment, coup de grâce (data/coups_d_adresse.json).
+static func reglages_adresse() -> Dictionary:
+	_assurer_chargement()
+	return _adresse
 
 
 static func reglages_meteorites() -> Dictionary:

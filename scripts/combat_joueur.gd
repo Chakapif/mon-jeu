@@ -88,6 +88,7 @@ const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
@@ -175,6 +176,10 @@ func _ready() -> void:
 		_touches = TouchesRetenues.new()
 		_touches.name = "TouchesRetenues"
 		add_child(_touches)
+	if CoupEvite.voulu():
+		var evite := CoupEvite.new()
+		evite.name = CoupEvite.NOM
+		add_child(evite)
 	if Styles.actif():
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
