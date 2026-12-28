@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "F1 pour l'éteindre et comparer.",
+	"trace": "\\[reglage\\] Système « lumiere_spatiale »",
 	"reglages": [
 		{
 			"nom": "Lumière dans les ombres",

@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Accepter la quête de Maëlle, abattre des squelettes et regarder à gauche de l'écran.",
+	"trace": "\\[quete\\] prise",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 62,

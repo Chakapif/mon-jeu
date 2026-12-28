@@ -232,6 +232,12 @@ func ouvrir() -> void:
 	_placer()
 	zoomer(crans)
 	camera.make_current()
+	_noter("visée ouverte en " + get_node("/root/Debug").lieu(joueur.global_position))
+
+
+# Pour le fichier de partie : la fiche de l'essai y cherche la visée.
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("longue_vue", message)
 
 
 func _oeil() -> Vector3:
@@ -365,6 +371,8 @@ func _capturer() -> void:
 	_placer()
 	var terminal := _terminal()
 	_fige = terminal != null and terminal.capturer_et_commenter({}, true)
+	var point := "le ciel" if vise.is_empty() else "%s en %s" % [vise["nom"], get_node("/root/Debug").lieu(vise["position"])]
+	_noter(("remarque sur %s" if _fige else "remarque impossible sur %s") % point)
 
 
 ## Ajouté par le terminal à chaque message envoyé pendant la visée.

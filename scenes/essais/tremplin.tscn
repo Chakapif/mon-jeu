@@ -4,4 +4,5 @@
 
 [node name="Tremplin" instance=ExtResource("1_tremplin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 8)
+nom = "grand tremplin près du départ"
 reglages_propres = {"hauteur_saut": 36.0}

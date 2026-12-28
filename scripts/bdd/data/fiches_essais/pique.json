@@ -9,6 +9,7 @@
 		12
 	],
 	"comment": "Sauter dans l'anneau. En vol, tenir le clic droit et avancer, ou les deux boutons de la souris : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Sans avancer, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.",
+	"trace": "\\[vol\\] vol plané de .* : piqué [1-9]",
 	"reglages": [
 		{
 			"nom": "Piqué : angle du regard qui le commence (degrés)",
