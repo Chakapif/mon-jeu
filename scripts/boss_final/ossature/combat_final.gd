@@ -488,6 +488,8 @@ func _finir() -> void:
 	sorcier.touchable = false
 	sorcier.cesser()
 	sorcier.jouer("RecieveHit")
+	for joueur in _vivants():
+		joueur.get_node("Ciblage").perdre()  # sa barre de vie ne reste pas, vide, pendant que les fantômes l'emportent
 	fantomes.activer(false)
 	punitions.tout_lever()
 	var pas := float(_reglages["combat"]["depart_fantome_s"])
