@@ -158,6 +158,50 @@
 			}
 		},
 		"salle_hauteur": 12.0,
+		"_examen": "Il faut enlever ce qu'un bon joueur enlève en « examen_s » ; « esquives_s » : secondes en plus, pour parer, sauter et dasher.",
+		"examen_s": 8.0,
+		"esquives_s": 16.0,
+		"salle": {
+			"_": "Devant le cœur, une attaque toutes les « toutes_les_s », la première « premiere_s » après l'entrée. « entre_s » : jamais deux fois la même en moins de temps ; l'onde et le jet attendent en plus que la recharge du bouclier ou du dash soit finie, avec « marge_s ». « au_hasard » : une fois sur trois environ, l'ordre change. « part » : part de la vie enlevée.",
+			"toutes_les_s": 2.0,
+			"premiere_s": 1.0,
+			"au_hasard": 0.35,
+			"marge_s": 0.7,
+			"onde": {
+				"_": "À parer. Le cœur enfle « annonce_s », puis le mur de lumière traverse la salle.",
+				"nom": "onde du cœur",
+				"entre_s": 6.0,
+				"annonce_s": 1.4,
+				"depart_m": 2.2,
+				"allure": 15.0,
+				"hauteur": 5.0,
+				"part": 0.15
+			},
+			"griffe": {
+				"_": "À sauter. Elle sort du mur en « annonce_s », recule de « elan » (radians), puis fait un tour en « tour_s ». Elle va jusqu'à « pointe_m » du milieu.",
+				"nom": "griffe",
+				"entre_s": 0.0,
+				"annonce_s": 1.2,
+				"elan": 0.2,
+				"tour_s": 1.8,
+				"pointe_m": 2.4,
+				"hauteur": 0.8,
+				"epaisseur": 1.4,
+				"part": 0.15
+			},
+			"jet": {
+				"_": "À dasher sur le côté. La bande rouge suit un héros « annonce_s », un peu devant lui s'il court (« devance_s »), puis se fixe « fixe_s » avant que le jet parte et dure « dure_s ».",
+				"nom": "jet d'acide",
+				"entre_s": 0.0,
+				"annonce_s": 1.1,
+				"fixe_s": 0.55,
+				"devance_s": 0.28,
+				"demi_largeur": 4.5,
+				"allure": 200.0,
+				"dure_s": 0.2,
+				"part": 0.15
+			}
+		},
 		"repos_s": 3.0,
 		"lumiere_portee": 14.0
 	},

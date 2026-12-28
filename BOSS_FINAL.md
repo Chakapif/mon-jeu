@@ -209,12 +209,15 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
    - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
    - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
    - **une vague d'épines** remonte derrière nous (15 % de vie). En courant, on garde un peu d'avance ; un dash la rend après une erreur.
-3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur. Des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge (15 % de vie, sans étourdir). Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
+3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur.
+   - **Pendant la montée**, des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge. Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
+   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 2 s, dans un ordre qui change. Le cœur enfle, puis un mur de lumière **jaune** en part : on le pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Une **bande rouge** nous vise, puis le cœur y crache un jet d'acide : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
+   - Chacun de ces coups enlève 15 % de vie, sans étourdir. Pour vider le cœur, on a 24 s au lieu de 8, puisqu'il faut aussi se défendre.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
 - **Punition majeure, la terre** : tomber dans un trou ou de son dos, ou être pris par l'acide. L'Esprit de la terre fait monter une colonne sous nos pieds et rebouche le trou.
 
-**Rythme** : environ 2 min 15.
+**Rythme** : environ 2 min 10, autel compris.
 
 ### 5. L'Élémentaire de foudre (foudre)
 

@@ -248,6 +248,63 @@ static func eclaboussure(parent: Node3D, point: Vector3, rayon: float) -> void:
 	fin.tween_callback(noeud.queue_free)
 
 
+## La griffe du mur : une lame d'os couchée au sol, la pointe à l'origine et la racine
+## à [param longueur] mètres vers +Z. Elle brille : on la suit des yeux.
+static func griffe(longueur: float, hauteur: float) -> Node3D:
+	var racine := Node3D.new()
+	var os := matiere(Color("f3ead2"), 0.9)
+	var sombre := matiere(Color("4a2a20"))
+	var rayon := hauteur / 2.0
+	var lame := CylinderMesh.new()
+	lame.top_radius = 0.06
+	lame.bottom_radius = rayon
+	lame.height = longueur
+	lame.radial_segments = 8
+	var corps := maille(lame, os)
+	corps.rotation.x = -PI / 2.0
+	corps.position = Vector3(0.0, rayon, longueur / 2.0)
+	racine.add_child(corps)
+	# Des crochets tout du long : elle racle le sol.
+	var crochet := CylinderMesh.new()
+	crochet.top_radius = 0.0
+	crochet.bottom_radius = 0.16
+	crochet.height = hauteur * 0.8
+	crochet.radial_segments = 6
+	var nombre := int(longueur / 1.6)
+	for i in nombre:
+		var dent := maille(crochet, os)
+		dent.position = Vector3(0.0, hauteur * 0.4, (i + 0.7) * longueur / nombre)
+		dent.rotation.x = 0.5
+		racine.add_child(dent)
+	var attache := SphereMesh.new()
+	attache.radius = hauteur
+	attache.height = hauteur * 1.6
+	var base := maille(attache, sombre)
+	base.position = Vector3(0.0, hauteur * 0.6, longueur)
+	racine.add_child(base)
+	return racine
+
+
+## Un torrent d'acide couché, de l'origine à [param longueur] mètres vers +Z.
+static func torrent(demi_largeur: float, longueur: float) -> Node3D:
+	var racine := Node3D.new()
+	var acide := matiere(Color(couleur("acide"), 0.8), 1.8)
+	var coeur := matiere(couleur("acide").lightened(0.5), 2.2)
+	# Plusieurs filets serrés : on voit qu'il est plein, et qu'il file tout droit.
+	for i in 5:
+		var filet := CylinderMesh.new()
+		filet.top_radius = demi_largeur * 0.3
+		filet.bottom_radius = demi_largeur * 0.16
+		filet.height = longueur
+		filet.radial_segments = 8
+		var tuyau := maille(filet, coeur if i % 2 == 0 else acide)
+		tuyau.rotation.x = PI / 2.0
+		tuyau.position = Vector3((i - 2) * demi_largeur * 0.37, demi_largeur * 0.22 + 0.3 * (i % 2), longueur / 2.0)
+		tuyau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		racine.add_child(tuyau)
+	return racine
+
+
 ## Bouffée de poussière qui retombe seule.
 static func nuage(parent: Node3D, point: Vector3, rayon: float) -> void:
 	var repere := Node3D.new()

@@ -138,10 +138,13 @@ func noter(message: String) -> void:
 	Punitions.noter("Ver géant, %.0f s : %s" % [_temps, message])
 
 
-## L'examen des dégâts ; [param corps] : ce qui se fissure.
-func ouvrir_examen(corps: Node3D) -> void:
+## L'examen des dégâts ; [param corps] : ce qui se fissure. [param duree] : le temps
+## dont le seuil est tiré, 0 pour celui du Ver ; [param en_plus] : secondes offertes à
+## qui doit aussi esquiver.
+func ouvrir_examen(corps: Node3D, duree := 0.0, en_plus := 0.0) -> void:
 	ver.apparence = corps
-	examen.ouvrir(ver, float(reglages["ver"]["examen_s"]))
+	examen.ouvrir(ver, duree if duree > 0.0 else float(reglages["ver"]["examen_s"]))
+	examen.restant += en_plus
 
 
 func _sur_examen_fini(reussi: bool) -> void:
