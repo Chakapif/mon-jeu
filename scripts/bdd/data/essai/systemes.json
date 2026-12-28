@@ -32,7 +32,6 @@
 	"impact": true,
 	"chemins_ennemis": true,
 	"controles": true,
-	"chiffres_degats": true,
 	"curseur": true,
 	"degats_recus": true,
 	"donjon_ouvert": true,
@@ -54,5 +53,7 @@
 	"textes_clic_droit": true,
 	"attaque_1_zone": true,
 	"construction": true,
-	"heros_rodeur": true
+	"heros_rodeur": true,
+	"meteorites": true,
+	"elephants_guerre": true
 }

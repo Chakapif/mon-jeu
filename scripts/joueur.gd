@@ -305,7 +305,10 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	else:
 		donnees_personnage = {}
 	var donnees_talents = donnees.get("talents", {})
-	talents.charger_dictionnaire(donnees_talents if typeof(donnees_talents) == TYPE_DICTIONARY else {})
+	var donnees_sorts = donnees_personnage.get("sorts")
+	var sus = donnees_sorts.get("connus") if donnees_sorts is Dictionary else null
+	talents.charger_dictionnaire(donnees_talents if typeof(donnees_talents) == TYPE_DICTIONARY else {},
+		sus if sus is Array else [])
 	# Relues avant les talents qui relèvent les maximums : elles ont pu être rognées.
 	personnage.definir_pv(maxi(personnage.obtenir_pv(), int(donnees_personnage.get("points_de_vie", 0))))
 	personnage.definir_mana(maxi(personnage.obtenir_mana(), int(donnees_personnage.get("mana", 0))))

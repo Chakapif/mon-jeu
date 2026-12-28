@@ -22,7 +22,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
-| Chiffres de dégâts | jouable |
+| Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -41,6 +41,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Éléphant de guerre | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
@@ -58,6 +59,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
+| Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
@@ -366,13 +368,13 @@ Ils passent la porte du château sans se coincer, coupent devant toi quand tu co
 
 ## Chiffres de dégâts
 
-**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+**État** : pris dans le jeu (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
 
 Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
 
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
-- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Où** : Partout, sur toutes les cartes.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : C'est fait. Pour les éteindre partout : "chiffres_degats": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -500,7 +502,7 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.
-- **Pour le mettre dans le jeu** : Mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "controles" dans scripts/bdd/data/systemes_reserves.json, mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -649,6 +651,29 @@ Les os volent quand un squelette meurt.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Éléphant de guerre
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper.
+
+- **Où** : Un seul, derrière le château, au sud-est.
+- **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il est posé (m) | [] | [{ "x": 115.0, "z": 55.0, "cap_degres": -90.0 }] | `scripts/bdd/data/elephants_guerre.json` |
+| temps pour sortir du couloir (s) | 1.5 | 1.5 | `scripts/bdd/data/pnjs.json` |
+| dégâts, en part de la vie | 0.4 | 0.4 | `scripts/bdd/data/pnjs.json` |
+| vitesse de marche (m/s) | 3 | 4.5 | `scripts/bdd/data/pnjs.json` |
+| vitesse de la charge, en fois sa marche | 3.4 | 3.4 | `scripts/bdd/data/pnjs.json` |
+| vitesse pour tourner (degrés par s) | 55 | 55 | `scripts/bdd/data/pnjs.json` |
+| héros projeté à (m) | 7 | 7 | `scripts/bdd/data/pnjs.json` |
+| sonné après avoir manqué (s) | 2.5 | 2.5 | `scripts/bdd/data/pnjs.json` |
+| sonné contre un mur (s) | 4 | 4 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
 
 ## Ennemis qui s'entraident
 
@@ -947,6 +972,25 @@ Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelle
 | Météorites | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
 | Rayon d'une zone (m) | 3 | 3 | `scripts/bdd/data/boss_meteores.json` |
 | Temps pour s'écarter (s) | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
+
+## Météorites
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes avant : le choc blesse et repousse ceux qui y sont restés. Il laisse un cratère qui fume, puis disparaît.
+
+- **Où** : Loin du départ et du château, une toutes les 90 secondes environ. Jamais pendant une vague ou un combat de boss.
+- **Comment l'essayer** : Se promener, ou écrire /meteorite dans le terminal (Entrée) pour en faire tomber une à quelques pas, /meteorite ici pour l'avoir sur la tête. Sortir de la zone rouge, ou se mettre derrière un mur : le bouclier n'y peut rien.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "meteorites" dans scripts/bdd/data/systemes_reserves.json, mettre "meteorites": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/meteorites.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Une météorite toutes les (s), 0 = jamais | 0 | 90 | `scripts/bdd/data/meteorites.json` |
+| Temps pour s'écarter (s) | 2.5 | 2.5 | `scripts/bdd/data/meteorites.json` |
+| Rayon de la zone (m) | 4 | 4 | `scripts/bdd/data/meteorites.json` |
+| Part de la vie perdue | 0.25 | 0.25 | `scripts/bdd/data/meteorites.json` |
+| Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
+| Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
 
 ## 1000 points de vie et de mana
 

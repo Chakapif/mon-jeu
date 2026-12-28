@@ -417,5 +417,49 @@
 		"distance_detection": 0.0,
 		"distance_abandon": 0.0,
 		"vitesse": 0.0
+	},
+	{
+		"id": "elephant_guerre",
+		"nom": "Éléphant de guerre",
+		"famille": "elephant",
+		"attitude": "hostile",
+		"niveau": 5,
+		"description": "Lent à tourner, il charge en ligne droite. Contre un mur, ou s'il manque son but, il reste sonné un moment.",
+		"scene": "res://scenes/elephant_guerre.tscn",
+		"modele": "res://assets/creatures/elephant_guerre/elephant_guerre.glb",
+		"animations": {"repos": "attente", "poursuite": "marche", "attaque": "annonce", "touche": "", "mort": "mort"},
+		"points_de_vie": 500,
+		"degats": 0,
+		"cadence_attaque": 2.5,
+		"portee_attaque": 24.0,
+		"attaque": {"effet": "charge"},
+		"distance_detection": 25.0,
+		"distance_abandon": 60.0,
+		"vitesse": 3.0,
+		"duree_reaction": 0.0,
+		"niveaux_donnes": 2,
+		"experience_donnee": 0,
+		"reapparition": 90.0,
+		"duree_cadavre": 20.0,
+		"elephant": {
+			"_": "Réglages d'elephant.gd. m : mètres, s : secondes, part : de la vie du héros. foulees_m_s : la vitesse à laquelle le modèle ne patine pas.",
+			"corps": {"rayon_m": 1.35, "avant_m": 1.65, "arriere_m": -1.55, "hauteur_m": 4.6},
+			"rotation_degres_s": 55,
+			"foulees_m_s": {"marche": 2.1, "charge": 9.2},
+			"charge": {
+				"annonce_s": 1.5,
+				"patience_s": 3.0,
+				"multiple_vitesse": 3.4,
+				"acceleration_s": 0.35,
+				"depassement_m": 8.0,
+				"distance_max_m": 30.0,
+				"marge_contact_m": 0.4,
+				"degats_part": 0.4,
+				"recul_m": 7.0,
+				"recul_ennemis_m": 5.0,
+				"etourdit_s": 0.8
+			},
+			"sonne_s": {"heros": 1.2, "vide": 2.5, "mur": 4.0}
+		}
 	}
 ]
