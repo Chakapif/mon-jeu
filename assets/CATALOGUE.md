@@ -213,6 +213,18 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 - Utilisé dans le jeu (glb) : `cristal`
 
+### `assets/quaternius/marchands`
+
+Licence : CC0. 20 modèles, dont 20 utilisés.
+
+#### Personnages (2)
+
+- Utilisé dans le jeu (glb) : `marchand_armures`, `marchande_armes`
+
+#### Objets (18)
+
+- Utilisé dans le jeu (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
+
 ### `assets/quaternius/rodeur`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -339,8 +351,8 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/interface` | images | 4 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 32 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/interface` | images | 5 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 33 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |

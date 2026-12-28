@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Perdre de la vie, puis boire depuis le sac (clic droit) ou la barre d'objets : le voile montre l'attente.",
+	"trace": "\\[butin\\] bu",
 	"reglages": [
 		{"nom": "Attente entre deux potions (s, 0 : aucune)", "fichier": "scripts/bdd/data/butin.json", "cle": "attente_potion_s"},
 		{"nom": "Vie rendue (part du maximum)", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_vie.rend_pv_part"},
