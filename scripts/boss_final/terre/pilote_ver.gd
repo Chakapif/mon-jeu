@@ -25,6 +25,7 @@ const DROIT_S := 0.6        # et se remet d'abord dans l'axe du dos : le dash pa
 const DASH_M := 6.0
 const RACINES_M := 1.7      # leur portée, et un peu de marge
 const PAS_DE_COTE_M := 2.0  # pour s'écarter d'un petit ver
+const DE_COTE_RAD := 0.6
 const DERRIERE_M := 4.0    # derrière la colonne où il attire la ligne
 const DANS_L_AXE_M := 1.3  # la ligne passera à moins que ça de son pied
 const GESTE_S := 0.95         # une attaque peut retarder un dash de 0,8 s
@@ -130,9 +131,10 @@ func _tourner_la_vue(delta: float) -> void:
 	if _heros.en_deplacement or not _heros.is_physics_processing():
 		return
 	var vers: float = _heros.cap
-	if _p.rang == 0 and _p.phase.etape == E.TRAQUE:  # il regarde la ligne venir
+	if _p.rang == 0 and _p.phase.etape == E.TRAQUE:
+		# Il regarde la ligne venir, un peu de côté : la colonne ne la cache pas.
 		var la: Vector3 = _p.phase.sillon.tete - _heros.global_position
-		vers = atan2(la.x, la.z)
+		vers = atan2(la.x, la.z) + DE_COTE_RAD
 	var ecart := angle_difference(_heros.camera_rig.rotation.y, vers + PI)
 	_heros.camera_rig.rotation.y += clampf(ecart * 3.0, -TOURNE_RAD_S, TOURNE_RAD_S) * delta
 
