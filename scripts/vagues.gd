@@ -301,7 +301,7 @@ func _creer_le_suivant() -> void:
 ## Un point au sol, sans mur entre lui et le joueur, et hors de la vue de la
 ## caméra si [param cache]. null s'il n'a rien trouvé cette fois.
 func _lieu_libre(cache: bool) -> Variant:
-	var ici := _joueur.global_position
+	var ici := _ou_arriver()
 	var distance_voulue := float(Catalogue.reglages_vagues()["distance_arrivee"])
 	var espace := get_world_3d().direct_space_state
 	var camera := get_viewport().get_camera_3d()
@@ -328,6 +328,19 @@ func _lieu_libre(cache: bool) -> Variant:
 	return null
 
 
+# Autour du héros ; devant la porte s'il est dans un bâtiment où les ennemis entrent.
+func _ou_arriver() -> Vector3:
+	var batiment := _batiment_du_heros()
+	return batiment.devant() if batiment != null and batiment.get("ennemis_entrent") == true else _joueur.global_position
+
+
+func _batiment_du_heros() -> Node3D:
+	for batiment: Node3D in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return batiment
+	return null
+
+
 # INF sans escalier sur la carte, ou quand la règle est éteinte.
 func _distance_escalier(point: Vector3) -> float:
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
@@ -341,18 +354,21 @@ func _ramener_les_perdus() -> void:
 	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
 	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
 		return
-	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if batiment.porte(_joueur.global_position):
-			return
+	var batiment := _batiment_du_heros()
+	if batiment != null and batiment.get("ennemis_entrent") != true:
+		return
+	var ici := _ou_arriver()
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:
+		if batiment != null and batiment.porte(ennemi.global_position):
+			continue  # il monte : ni semé, ni coincé
 		var vue := PhysicsRayQueryParameters3D.create(_joueur.global_position + HAUT,
 			ennemi.global_position + HAUT, 1, [_joueur.get_rid(), ennemi.get_rid()])
 		var cache: float = 0.0 if espace.intersect_ray(vue).is_empty() \
 			else float(ennemi.get_meta("cache", 0.0)) + 0.2
-		if cache > float(reglages["delai_retour"]) \
-				or ennemi.global_position.distance_to(_joueur.global_position) > semee:
+		if cache > float(reglages["delai_retour"]) and batiment == null \
+				or ennemi.global_position.distance_to(ici) > semee:
 			var lieu = _lieu_libre(true)
 			if lieu != null:
 				ennemi.global_position = lieu
