@@ -41,6 +41,7 @@ func _tout_tester() -> void:
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	await _tester_les_etats()
 	await _tester_les_chemins()
+	await _tester_les_places_du_mur()
 	await _tester_le_passage()
 	await _tester_reparer()
 	await _tester_la_charge()
@@ -160,9 +161,56 @@ func _tester_les_chemins() -> void:
 		var nom := "un gros" if gros else "un ennemi ordinaire"
 		_verifier(navigation.est_prete() and ouvert > 15.0 and ouvert < 21.0 and ferme > ouvert + 1.0,
 			"%s : %.1f m par la brèche, %.1f m quand le mur est entier" % [nom, ouvert, ferme])
-		for sens: int in [1, -1]:
-			var suite: Vector3 = _mur.pan.to_local(navigation.chemin(_pres(COTE, 0, sens), a if sens < 0 else b)[1])
-			_verifier(suite.z * sens < 0.0, "%s engagé dans la brèche continue : prochain point à %.1f m" % [nom, suite.z])
+
+
+# La carte des chemins est une grille : selon la place du mur, ses cases tombent
+# autrement, et un éléphant engagé dans la brèche ressortait.
+func _tester_les_places_du_mur() -> void:
+	print("-- Engagé dans la brèche, il continue, où que soit le mur --")
+	var pan: Node3D = _mur.pan
+	var depart := pan.global_position
+	for decalage: Vector3 in [Vector3.ZERO, Vector3(0.5, 0, 0), Vector3(0, 0, 0.5), Vector3(0.25, 0, 0.75), Vector3(1, 0, 1)]:
+		pan.global_position = depart + decalage
+		await _images(2)
+		for gros: bool in [false, true]:
+			var navigation := await _nouvelle_carte_des_chemins(gros)
+			var rates := _demi_tours(_mur.pan, navigation, COTE, 1.4 if gros else 2.4)
+			_verifier(rates.is_empty(), "mur décalé de %s, %s : aucun demi-tour (%d : %s)" % [
+				decalage, "un gros" if gros else "un ennemi ordinaire", rates.size(), rates.slice(0, 3)])
+	pan.global_position = depart
+	await _images(2)
+	for gros: bool in [false, true]:
+		await _nouvelle_carte_des_chemins(gros)
+
+
+func _nouvelle_carte_des_chemins(gros: bool) -> Node:
+	var nom := Navigation.NOM_GROS if gros else Navigation.NOM
+	if current_scene.has_meta(nom):
+		current_scene.get_meta(nom).free()
+		current_scene.remove_meta(nom)
+	var navigation: Node = Navigation.pour_un_gros(_mur, 1.35, 4.6, -0.5) if gros else Navigation.pour(_mur)
+	var debut := Time.get_ticks_msec()
+	while not navigation.est_prete() and Time.get_ticks_msec() - debut < 120000:
+		await process_frame
+	await _images(5)
+	return navigation
+
+
+# D'où, dans l'ouverture ou juste devant, le chemin vers l'autre côté repart en arrière.
+# [param passage] : le mur ou la porte. [param milieu] : m, de son milieu à celui de
+# l'ouverture. [param large] : m, de là au centre de l'ennemi le plus de côté.
+func _demi_tours(passage: Node3D, navigation: Node, milieu: float, large: float) -> Array[Vector2]:
+	var rates: Array[Vector2] = []
+	for sens: int in [1, -1]:
+		for but: float in [-4.0, 0.0, 4.0]:
+			for pas_z in range(-6, 7):
+				for pas_x in range(-4, 5):
+					var ici := Vector3(milieu + pas_x * large / 4.0, 0, pas_z * 0.4)
+					var route: PackedVector3Array = navigation.chemin(passage.to_global(ici),
+						passage.to_global(Vector3(milieu + but, 0, -9.0 * sens)))
+					if route.size() < 2 or (passage.to_local(route[1]).z - ici.z) * sens > 0.05:
+						rates.append(Vector2(ici.x - milieu, ici.z))
+	return rates
 
 
 func _tester_le_passage() -> void:

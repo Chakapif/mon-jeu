@@ -248,11 +248,13 @@ func _avancer(delta: float, cible: Vector3) -> void:
 # Un mur cassable, encore debout, le sépare du héros : il s'arrête en face et charge
 # dedans, sans chercher d'autre chemin. Entre deux charges, il recule pour reprendre
 # de l'élan : parti faire le tour, il verrait le héros avant d'avoir percé. Le héros
-# passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne.
+# passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne. Une
+# brèche déjà ouverte sur son chemin : il la prend, plutôt que d'en percer une autre.
 func _assieger(cible: Vector3) -> bool:
 	var fiche: Dictionary = reglages["charge"]
+	var y_mene := not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE
 	if Bulle.distance_a_plat(global_position, cible) > float(fiche["siege_heros_m"]) \
-			and (_chemin.is_empty() or Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE):
+			and (_chemin.is_empty() or y_mene) or y_mene and _navigation.par_un_passage(_chemin):
 		return false
 	var obstacle := MurCassable.en_travers(self, global_position, cible, float(fiche["siege_m"]), HAUTEUR_REGARD)
 	if obstacle.is_empty():
