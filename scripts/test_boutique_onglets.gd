@@ -61,6 +61,8 @@ func _lancer() -> void:
 	equipement.equiper_objet("arme", "epee:legendaire:60")
 	equipement.equiper_objet("anneau_1", "anneau_vie:legendaire:60")
 	_sac.charger_dictionnaire({"epee:rare:20": 1, "casque:epique:35": 1, "potion_vie": 7, "buche": 12, "hache_bucheron": 1})
+	# Gaspard vend tout : la fenêtre la plus remplie (sinon, voir test_trois_marchands.gd).
+	Catalogue.forcer_systeme("trois_marchands", false)
 	_boutique.ouvrir(pnj)
 	# De quoi acheter la moitié du stock.
 	var prix: Array = _joueur.marchand.stock.keys().map(Marchand.prix_achat)
