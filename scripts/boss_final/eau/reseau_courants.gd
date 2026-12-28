@@ -98,6 +98,7 @@ var branches: Array[Branche] = []
 var noeuds: Array = []       # [{"position": Vector3, "sens": Vector3}]
 var sorties: Array = []      # pour chaque carrefour, les branches qui en partent
 var _matieres := {}
+var _vers_le_but := {}       # branche -> son chemin, déjà calculé
 
 
 ## [param plan] : "carrefours" (angle, rayon, hauteur, sens) et "branches".
@@ -160,6 +161,27 @@ func tangente(branche: int, distance: float) -> Vector3:
 
 func suivantes(branche: int) -> Array:
 	return sorties[branches[branche].vers]
+
+
+## Les courants à suivre de [param depuis], compris, jusqu'à une branche « but » :
+## le moins de carrefours possible. [depuis] seul s'il n'y en a pas.
+func chemin_vers_le_but(depuis: int) -> Array:
+	if _vers_le_but.has(depuis):
+		return _vers_le_but[depuis]
+	var file: Array = [[depuis]]
+	var vues := {depuis: true}
+	var trouve: Array = [depuis]
+	while not file.is_empty():
+		var route: Array = file.pop_front()
+		if branches[route[-1]].sorte == "but":
+			trouve = route
+			break
+		for i: int in suivantes(route[-1]):
+			if not vues.has(i):
+				vues[i] = true
+				file.append(route + [i])
+	_vers_le_but[depuis] = trouve
+	return trouve
 
 
 ## Le courant où se trouve [param ici] (repère du réseau), ou {} hors de tout

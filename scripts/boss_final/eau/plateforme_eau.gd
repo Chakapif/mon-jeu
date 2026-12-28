@@ -2,16 +2,24 @@ extends PlateformeElement
 ## =============================================================================
 ## plateforme_eau.gd — Le Kraken, dans sa boule d'eau
 ## =============================================================================
-## On conduit dans les courants (conduite.gd) et on pousse des oursins au dash
-## dans la gueule du Kraken. Trois phases, trois oursins chacune :
+## Un combat d'observation : on conduit dans un circuit de courants, et il faut
+## garder un œil sur tout, les courants, les deux oursins et la gueule.
+##   - Deux oursins tournent autour de lui, face à face (oursins_en_orbite.gd). Un
+##     dash dans le dos de l'un d'eux l'envoie dans la gueule. Un par tour au plus.
+##   - Un seul courant mène derrière un oursin ; un autre mène à la gueule.
+##   - Gueule ouverte, il aspire. Ralentir ou lancer un sort fait glisser vers elle ;
+##     un dash en fait sortir ; avalé, l'esprit de l'eau nous ramène.
+##   - Des obstacles à parer ou à dasher (obstacles.gd).
+## Trois phases, trois oursins chacune :
 ##   0. TENTACULES : elles balaient, attrapent, et dévient les courants ;
-##   1. ENCRE : 5 s pour tout retenir, puis le noir ; le plancton bleu éclaire ;
-##   2. TOURBILLON : un entonnoir. Pousser un oursin fait remonter d'un cran.
+##   1. ENCRE : le même circuit, 5 s pour se repérer, puis le noir : de mémoire ;
+##   2. TOURBILLON : un entonnoir, il aspire sans arrêt. Pousser un oursin fait
+##      remonter d'un cran.
 ## Au troisième oursin tout s'arrête : 11 s de SILENCE pour frapper (l'examen des
 ## dégâts). Raté : un seul oursin suffit ensuite à rouvrir le silence.
 ##
-## Tous les nombres : data/boss_final/eau.json ; la conduite, les courants et les
-## oursins se règlent dans data/gestes/courant.json, avec l'essai du geste.
+## Tous les nombres : data/boss_final/eau.json ; la conduite et les courants se
+## règlent dans data/gestes/courant.json, avec l'essai du geste.
 
 signal phase_commencee(phase: int)
 signal silence_ouvert
@@ -21,12 +29,12 @@ enum Etat { ATTENTE, CONDUITE, SILENCE, VAINCU }
 
 const Reseau := preload("res://scripts/boss_final/eau/reseau_courants.gd")
 const Conduite := preload("res://scripts/boss_final/eau/conduite.gd")
-const Oursins := preload("res://scripts/boss_final/eau/oursins.gd")
+const Oursins := preload("res://scripts/boss_final/eau/oursins_en_orbite.gd")
+const Obstacles := preload("res://scripts/boss_final/eau/obstacles.gd")
 const BouleDEau := preload("res://scripts/boss_final/eau/boule_d_eau.gd")
 const Kraken := preload("res://scripts/boss_final/eau/kraken.gd")
 const Encre := preload("res://scripts/boss_final/eau/encre.gd")
 const Coups := preload("res://scripts/boss_final/eau/coups.gd")
-const Labyrinthe := preload("res://scripts/boss_final/eau/labyrinthe.gd")
 const Autel := preload("res://scripts/boss_final/eau/autel_eau.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const GESTE := "res://scripts/bdd/data/gestes/courant.json"
@@ -41,14 +49,16 @@ var avales := 0
 var voulus := 3
 var reseau: Node3D
 var oursins: Node3D
+var obstacles: Node3D
 var kraken: Node3D
 var encre: Node3D
 var coups: Node3D
 var examen: ExamenDegats
 var autel: Node3D
 var conduites: Node3D
-## Les courants qui trahissent pendant la phase de l'encre.
-var pieges: Array = []
+## Le circuit de ce combat, tourné dans un sens ou dans l'autre : tiré une fois au
+## départ, il ne change plus. -1 : au hasard.
+var miroir := -1
 var hasard := RandomNumberGenerator.new()
 
 var _boule: MeshInstance3D
@@ -56,13 +66,9 @@ var _barre: CanvasLayer
 var _reprise := false
 var _suivis := {}         # conduite -> ce qu'on sait d'elle (voir _suivre)
 var _meneur: Node3D       # celui qui heurte un oursin en ce moment
-var _gueule := 0.0        # où l'on en est du cycle de la gueule
 var _rouge := 0.0
 var _jaune := 0.0
 var _crispation := 0.0
-var _encre_dans := -1.0
-var _sillage: Array = []  # points que le Kraken va traverser
-var _sillage_dans := 0.0
 var _rates := {}          # erreurs sans prix : combien de fois
 
 
@@ -70,6 +76,8 @@ func _ready() -> void:
 	fiche = ReglagesBossFinal.lire("eau")
 	geste = JSON.parse_string(FileAccess.get_file_as_string(GESTE))
 	hasard.randomize()
+	if miroir < 0:
+		miroir = randi() % 2
 	_boule = BouleDEau.new(float(fiche["rayon_boule_m"]))
 	add_child(_boule)
 	_poser_les_courants(fiche["plan"])
@@ -85,6 +93,13 @@ func _ready() -> void:
 	coups.preparer(fiche["coups"])
 	coups.touche.connect(_sur_touche)
 	coups.lance.connect(kraken.frapper_vers)
+	obstacles = Obstacles.new()
+	add_child(obstacles)
+	obstacles.preparer(fiche["obstacles"], self)
+	obstacles.hasard = hasard
+	obstacles.passe.connect(func(_joueur: Node3D, sorte: String) -> void:
+		_noter("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé"))
+	obstacles.cogne.connect(_sur_obstacle)
 	conduites = Node3D.new()
 	conduites.name = "Conduites"
 	add_child(conduites)
@@ -131,6 +146,7 @@ func arreter() -> void:
 	super()
 	examen.annuler()
 	coups.tout_effacer()
+	obstacles.tout_effacer()
 	for conduite in _suivis.keys():
 		_debarquer(conduite)
 	if is_instance_valid(_barre):
@@ -148,9 +164,12 @@ func _embarquer(joueur: Node3D) -> void:
 	# choisi de dévier ou non ; "traine" : temps passé hors de tout courant.
 	_suivis[conduite] = {"ambiance": _camera(joueur).environment, "chute": -1.0, "porte": -1.0,
 		"duree": 1.0, "de": Vector3.ZERO, "vers": [0, 0.0], "vue": -1, "carrefours": 0, "traine": 0.0}
-	conduite.prendre(joueur, reseau, geste["conduite"].duplicate())
+	var reglages: Dictionary = geste["conduite"].merged(fiche["conduite"], true)
+	reglages["penche_deg"] = fiche["aspiration"]["penche_deg"]
+	reglages["recul_aspire_m"] = fiche["aspiration"]["recul_camera_m"]
+	conduite.prendre(joueur, reseau, reglages)
 	conduite.ejecte.connect(_sur_ejection.bind(conduite))
-	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite)
+	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite.bind(conduite))
 	_camera(joueur).environment = _boule.ambiance
 
 
@@ -173,10 +192,12 @@ func conduit(conduite: Node3D) -> bool:
 	return _suivis[conduite]["chute"] < 0.0 and _suivis[conduite]["porte"] < 0.0
 
 
-# La foudre éclaire toute la boule.
-func _sur_capacite(capacite: Dictionary) -> void:
+# La foudre éclaire toute la boule. Un dash arrache à la gueule.
+func _sur_capacite(capacite: Dictionary, conduite: Node3D) -> void:
 	if capacite.get("id", "") == "foudre":
 		encre.eclairer(float(fiche["encre"]["eclair_s"]))
+	if capacite.get("effet", "") == "dash" and etat == Etat.CONDUITE and conduit(conduite):
+		_echapper(conduite)
 
 
 func _mener(conduite: Node3D, delta: float) -> void:
@@ -197,6 +218,7 @@ func _mener(conduite: Node3D, delta: float) -> void:
 	if suivi["porte"] >= 0.0:
 		_avancer_le_porte(conduite, suivi, delta)
 		return
+	_aspirer(conduite, delta)
 	conduite.avancer(delta)
 	if etat != Etat.CONDUITE:
 		return
@@ -206,6 +228,75 @@ func _mener(conduite: Node3D, delta: float) -> void:
 	_choisir_une_deviation(conduite, suivi)
 	if _dans_la_gueule(conduite):
 		_punir_et_sortir(conduite, "avale")
+
+
+# --- L'aspiration -------------------------------------------------------------
+
+## Mètres par seconde vers la gueule, sur ce joueur, en ce moment.
+func force_d_aspiration(conduite: Node3D) -> float:
+	if etat != Etat.CONDUITE or not kraken.gueule_ouverte or conduite.fonce():
+		return 0.0
+	var reglage: Dictionary = fiche["aspiration"]
+	var force := float(fiche["phases"][phase]["aspiration"])
+	if phase == TOURBILLON:
+		force *= 1.0 + float(reglage["plus_par_oursin"]) * avales
+	if conduite.branche >= 0 and not conduite.joueur.get_node("CombatJoueur").incante():
+		force *= lerpf(1.0, float(reglage["dans_un_courant"]), conduite.part_d_allure())
+	return force
+
+
+# Il monte et retombe en douceur : on se sent pris, puis lâché.
+func _aspirer(conduite: Node3D, delta: float) -> void:
+	var pleine := float(fiche["phases"][phase]["aspiration"])
+	var force := force_d_aspiration(conduite)
+	var vers: Vector3 = (kraken.gueule() - conduite.joueur.global_position).normalized() * force
+	var pas := delta / float(fiche["aspiration"]["monte_en_s"])
+	conduite.aspiration = conduite.aspiration.move_toward(vers, 2.0 * maxf(pleine, force) * pas)
+	conduite.tire = move_toward(conduite.tire, clampf(force / pleine, 0.0, 1.0), pas)
+
+
+# Vers la gueule, ou hors de tout courant pendant qu'il aspire : le dash remonte dans
+# le courant qui s'en éloigne.
+func _echapper(conduite: Node3D) -> void:
+	var vers := [-1, float(fiche["aspiration"]["sortie_m"])]
+	if conduite.branche >= 0:
+		if reseau.branches[conduite.branche].sorte != "but":
+			return
+		vers[0] = _sortie(conduite.branche)
+	elif not kraken.gueule_ouverte:
+		return
+	elif phase == TOURBILLON:
+		vers = [_cran_au_dessus(conduite), 2.0]
+	else:
+		vers = _courant_le_plus_proche(conduite)
+	if vers[0] < 0:
+		return
+	_noter("échappé à la gueule, au dash")
+	_porter(conduite, vers[0], vers[1], float(fiche["aspiration"]["echappe_s"]))
+
+
+# Au carrefour d'où part ce courant, celui qui ne va pas à la gueule.
+func _sortie(branche: int) -> int:
+	for i: int in reseau.sorties[reseau.branches[branche].de]:
+		if reseau.branches[i].sorte != "but":
+			return i
+	return -1
+
+
+# [courant, mètres] ; jamais un qui mène à la gueule, ou qui sort de la boule.
+func _courant_le_plus_proche(conduite: Node3D) -> Array:
+	var ici: Vector3 = reseau.to_local(conduite.joueur.global_position)
+	var trouve := [-1, 0.0]
+	var pres := INF
+	for i in reseau.branches.size():
+		if reseau.branches[i].sorte == "but" or reseau.branches[i].est_deviee:
+			continue
+		var s: float = reseau.branches[i].courbe().get_closest_offset(ici)
+		var loin: float = reseau.point(i, s).distance_to(ici)
+		if loin < pres:
+			pres = loin
+			trouve = [i, minf(s + 8.0, reseau.longueur(i) - 1.0)]
+	return trouve
 
 
 # Porté d'un point à un autre par une grosse vague, puis relancé dans un courant.
@@ -250,6 +341,21 @@ func _sur_ejection(conduite: Node3D) -> void:
 	_punir_et_sortir(conduite, "encre" if phase == 1 else "courant_devie")
 
 
+# Obstacle heurté : un peu de vie, et surtout de l'allure.
+func _sur_obstacle(joueur: Node3D, sorte: String) -> void:
+	_noter("obstacle %s heurté" % sorte)
+	var combat := joueur.get_node("CombatJoueur")
+	combat.stats.blesser(ceili(get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+		* float(fiche["choc"]["part_vie"])))
+	for conduite in _suivis:
+		if conduite.joueur == joueur:
+			_ralentir(conduite)
+
+
+func _ralentir(conduite: Node3D) -> void:
+	conduite.cogner(float(fiche["choc"]["allure"]), float(fiche["choc"]["duree_s"]))
+
+
 # L'erreur de l'eau : on tombe hors de la boule, et l'esprit nous y ramène.
 func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	if not conduit(conduite):
@@ -287,8 +393,8 @@ func _dans_la_gueule(conduite: Node3D) -> bool:
 	if conduite.branche >= 0 and reseau.branches[conduite.branche].sorte == "but" \
 			and conduite.distance > reseau.longueur(conduite.branche) - pres:
 		return true
-	return phase == TOURBILLON \
-		and conduite.joueur.global_position.distance_to(kraken.global_position) < pres
+	return kraken.gueule_ouverte \
+		and conduite.joueur.global_position.distance_to(kraken.gueule()) < pres
 
 
 # --- Le déroulement -----------------------------------------------------------
@@ -298,10 +404,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if etat == Etat.CONDUITE:
 		reseau.avancer(delta)
-		_avancer_la_gueule(delta)
+		oursins.avancer(delta)
+		_avancer_la_gueule()
 		_avancer_les_coups(delta)
-		_avancer_l_encre(delta)
-	oursins.avancer(delta)
+		_avancer_l_encre()
+		obstacles.avancer(delta, _suivis.keys())
 	coups.avancer(delta)
 	for conduite in _suivis.keys():
 		_mener(conduite, delta)
@@ -330,38 +437,48 @@ func _commencer_phase() -> void:
 		_ouvrir_le_tourbillon()
 	_regler_la_conduite()
 	kraken.yeux_allumes = false
-	_gueule = 0.0
 	_rouge = 0.0
 	_jaune = 0.0
 	for conduite in _suivis:
 		conduite.courants_en_marche = true
 		_ramener(conduite, float(fiche["rebond_s"]))
 	if phase == 1:
-		if pieges.is_empty():
-			pieges = Labyrinthe.tirer(reseau, int(reglage["courants_pieges"]), hasard,
-				int(fiche["depart"]["branche"]))
-		_encre_dans = 0.0
 		encre.noircir(0.0)
 		encre.cracher(float(reglage["memoire_s"]), kraken.position, float(fiche["rayon_boule_m"]))
-		for i in pieges:
-			reseau.devier(i)
-			reseau.branches[i].reste = INF
-		_sillage_dans = float(reglage["memoire_s"]) + 1.0
-	_poser_les_oursins(reglage)
+	oursins.tourner(_plan()["oursins"], float(reglage["horloge_s"]))
 	_noter("commence" + (", après un silence raté" if _reprise else ""))
 	phase_commencee.emit(phase)
 
 
+func _plan() -> Dictionary:
+	return fiche["plan_tourbillon" if phase == TOURBILLON else "plan"]
+
+
+# Tous de la même couleur : c'est à leur tracé qu'on reconnaît où ils mènent.
 func _poser_les_courants(plan: Dictionary) -> void:
+	var aspect: Dictionary = geste["courants"].duplicate(true)
+	aspect["couleurs"]["but"] = aspect["couleurs"]["courant"]
 	reseau = Reseau.new()
 	add_child(reseau)
-	reseau.construire(plan, geste["courants"], float(fiche["rayon_boule_m"]))
+	reseau.construire(_dans_l_autre_sens(plan) if miroir == 1 else plan, aspect, float(fiche["rayon_boule_m"]))
 	oursins = Oursins.new()
 	add_child(oursins)
-	oursins.preparer(reseau, geste["oursins"])
-	oursins.retours = Labyrinthe.vers_la_gueule(reseau)
+	oursins.preparer(reseau, fiche["oursins"])
 	oursins.au_but.connect(_sur_oursin_arrive)
 	oursins.pousse.connect(_sur_oursin_pousse)
+	oursins.cogne.connect(func(_rang: int, conduite: Node3D) -> void:
+		_noter("oursin heurté sans dash")
+		_ralentir(conduite))
+
+
+# Le même circuit vu dans un miroir : il tourne dans l'autre sens.
+static func _dans_l_autre_sens(plan: Dictionary) -> Dictionary:
+	var autre := plan.duplicate(true)
+	for carrefour: Dictionary in autre["carrefours"]:
+		var angle := float(carrefour["angle"])
+		carrefour["sens"] = -float(carrefour.get("sens", angle + 90.0))
+		carrefour["angle"] = -angle
+	return autre
 
 
 # Les courants se resserrent en entonnoir autour de lui ; il avale son encre.
@@ -385,33 +502,21 @@ func _regler_la_conduite() -> void:
 	for conduite in _suivis:
 		conduite.reglages["vitesse_courant"] = float(reglage["vitesse_courant"]) * plus
 		for nom in ["vitesse_nage", "freinage", "recul_camera_m", "camera_haut_m"]:
-			conduite.reglages[nom] = silence[nom] if etat != Etat.CONDUITE else geste["conduite"][nom]
+			conduite.reglages[nom] = silence[nom] if etat != Etat.CONDUITE \
+				else fiche["conduite"].get(nom, geste["conduite"][nom])
+	oursins.allure = plus  # ils gardent leur avance sur le joueur
 
 
-func _poser_les_oursins(reglage: Dictionary) -> void:
-	var places: Array = []
-	for place in reglage["oursins"]:
-		places.append([int(place["branche"]), float(place["distance_m"])])
-	if places.is_empty():  # dans l'encre : au hasard, là où l'on peut les pousser
-		var libres := Labyrinthe.vers_la_gueule(reseau).filter(func(i: int) -> bool: return not i in pieges)
-		var premier := hasard.randi() % libres.size()
-		for n in int(reglage["oursins_au_hasard"]):
-			places.append([libres[(premier + n) % libres.size()], 12.0 + 25.0 * (n / libres.size())])
-	for n in places.size():
-		if n >= oursins.liste.size():
-			oursins.ajouter(places[n][0], places[n][1])
-		else:
-			oursins.poser(n, places[n][0], places[n][1])
-
-
-# Fermée, puis les yeux s'allument, puis ouverte. Au tourbillon, toujours ouverte.
-func _avancer_la_gueule(delta: float) -> void:
+# Elle suit l'horloge des oursins : les yeux s'allument, puis elle s'ouvre quand ils
+# passent devant elle. Celui qui arrive est attendu. Au tourbillon, toujours ouverte.
+func _avancer_la_gueule() -> void:
 	var temps: Dictionary = fiche["gueule"]
-	var yeux := float(temps["fermee_s"])
-	var ouverte := yeux + float(temps["yeux_s"])
-	_gueule = fmod(_gueule + delta, ouverte + float(temps["ouverte_s"]))
-	kraken.yeux_allumes = phase == TOURBILLON or _gueule >= yeux
-	kraken.ouvrir_gueule(phase == TOURBILLON or _gueule >= ouverte)
+	var demi_tour: float = oursins.tour_s() / oursins.liste.size()
+	var depuis := fposmod(oursins.horloge - float(temps["ouvre_apres_s"]), demi_tour)
+	var ouverte: bool = phase == TOURBILLON or depuis < float(temps["ouverte_s"]) \
+		or kraken.gueule_ouverte and oursins.en_course()
+	kraken.yeux_allumes = ouverte or depuis >= demi_tour - float(temps["yeux_s"])
+	kraken.ouvrir_gueule(ouverte)
 
 
 func _avancer_les_coups(delta: float) -> void:
@@ -419,45 +524,52 @@ func _avancer_les_coups(delta: float) -> void:
 	_rouge += delta
 	_jaune += delta
 	if float(reglage["rouge_toutes_les_s"]) > 0.0 and _rouge >= float(reglage["rouge_toutes_les_s"]):
-		_rouge = 0.0
 		for conduite in _suivis:
-			if _a_viser(conduite):
+			if a_viser(conduite) and obstacles.permis(conduite, "dash", float(fiche["coups"]["annonce_s"])):
+				_rouge = 0.0
 				coups.balayer(conduite)
 	if not coups.jaune_permis() or float(reglage["jaune_toutes_les_s"]) <= 0.0:
 		return
 	var tour := _jaune >= float(reglage["jaune_toutes_les_s"])
 	for conduite in _suivis:
 		# Celui qui traîne hors des courants se fait attraper sans attendre.
-		if _a_viser(conduite) and (tour or _suivis[conduite]["traine"] > float(fiche["traine_s"])):
+		if a_viser(conduite) and (tour or _suivis[conduite]["traine"] > float(fiche["traine_s"])) \
+				and obstacles.permis(conduite, "blocage", float(fiche["coups"]["annonce_s"])):
 			_jaune = 0.0
 			_suivis[conduite]["traine"] = 0.0
 			coups.etreindre(conduite)
 
 
-# On ne vise pas quelqu'un qui ne peut rien faire.
-func _a_viser(conduite: Node3D) -> bool:
+## On ne vise pas quelqu'un qui ne peut rien faire.
+func a_viser(conduite: Node3D) -> bool:
 	return conduit(conduite) and not punitions.en_cours(conduite.joueur)
 
 
-# Une tentacule vise un des courants du prochain carrefour, une fois sur N.
+# Une tentacule vise un des courants du prochain carrefour, une fois sur N. Jamais le
+# trajet des oursins : il reste toujours un bon choix.
 func _choisir_une_deviation(conduite: Node3D, suivi: Dictionary) -> void:
 	var un_sur := int(fiche["phases"][phase]["un_carrefour_sur"])
 	var ici: int = conduite.branche
-	if un_sur <= 0 or ici < 0 or ici == suivi["vue"] or not _a_viser(conduite) \
+	if un_sur <= 0 or ici < 0 or ici == suivi["vue"] or not a_viser(conduite) \
 			or reseau.longueur(ici) - conduite.distance > float(geste["deviation"]["vue_avant_m"]):
 		return
 	suivi["vue"] = ici
 	var choix: Array = reseau.suivantes(ici).filter(func(i: int) -> bool:
-		return reseau.branches[i].sorte != "but")
-	if choix.size() < 2:
+		return reseau.branches[i].sorte != "but" and not trajet_des_oursins(i))
+	if choix.is_empty() or reseau.suivantes(ici).size() < 2:
 		return
 	suivi["carrefours"] += 1
 	if suivi["carrefours"] % un_sur == 0:
 		reseau.annoncer(choix[hasard.randi() % choix.size()])
 
 
-# Le plancton, le sillage du Kraken, et les oursins qu'on ne voit que de près.
-func _avancer_l_encre(delta: float) -> void:
+## Vrai si les oursins passent par ce courant.
+func trajet_des_oursins(branche: int) -> bool:
+	return _plan()["oursins"].any(func(etape: Array) -> bool: return int(etape[0]) == branche)
+
+
+# Le plancton, et les oursins qu'on ne voit que de près.
+func _avancer_l_encre() -> void:
 	var reglage: Dictionary = fiche["encre"]
 	var yeux: Array = []
 	for conduite in _suivis:
@@ -465,44 +577,25 @@ func _avancer_l_encre(delta: float) -> void:
 			encre.suivre(conduite.joueur, float(reglage["trainee_joueur_s"]))
 		yeux.append(reseau.to_local(conduite.joueur.global_position))
 	oursins.montrer_pres_de(yeux, INF if encre.noir < 0.5 else float(reglage["oursin_visible_a_m"]))
-	if phase != 1:
-		return
-	_sillage_dans -= delta
-	if _sillage_dans <= 0.0:
-		_sillage_dans = float(reglage["trainee_kraken_toutes_les_s"])
-		_tracer_le_sillage()
-	var a_faire := ceili(float(reglage["vitesse_sillage"]) * delta / 3.0)
-	while a_faire > 0 and not _sillage.is_empty():
-		encre.remuer(_sillage.pop_front(), float(reglage["trainee_kraken_s"]), 6, 2.5)
-		a_faire -= 1
-
-
-# Il passe devant le premier joueur, par le bon chemin, jusqu'à sa place : la
-# suivre, c'est être sur la bonne route.
-func _tracer_le_sillage() -> void:
-	_sillage = []
-	var conduite := _premier()
-	if conduite == null or conduite.branche < 0 or not conduit(conduite):
-		return
-	var depart: float = conduite.distance + 15.0
-	for i in Labyrinthe.chemin(reseau, conduite.branche, pieges):
-		var s := depart
-		while s < reseau.longueur(i):
-			_sillage.append(reseau.point(i, s))
-			s += 3.0
-		depart = maxf(s - reseau.longueur(i), 0.0)
 
 
 # --- Les oursins --------------------------------------------------------------
 
-func _sur_oursin_pousse(rang: int) -> void:
-	if phase != TOURBILLON or etat != Etat.CONDUITE:
-		return
-	# Un seul geste, deux effets : il part dans la gueule, on remonte d'un cran.
-	oursins.lancer_vers(rang, kraken.position, float(fiche["vol_oursin_s"]))
-	if _meneur != null:
-		var haut := _cran_au_dessus(_meneur)
-		_porter(_meneur, haut, 2.0, float(fiche["rebond_s"]))
+func _sur_oursin_pousse(_rang: int) -> void:
+	_noter("oursin poussé")
+	# Un seul geste, deux effets : il descend vers la gueule, on remonte d'un cran.
+	if phase == TOURBILLON and etat == Etat.CONDUITE and _meneur != null:
+		_porter(_meneur, _courant_d_avant(_meneur), 2.0, float(fiche["rebond_s"]))
+
+
+# La descente qui l'a amené là : il devra la refaire, l'autre oursin est donc hors de
+# portée avant un tour.
+func _courant_d_avant(conduite: Node3D) -> int:
+	if conduite.branche >= 0:
+		for i in reseau.branches.size():
+			if reseau.branches[i].sorte == "descend" and reseau.branches[i].vers == reseau.branches[conduite.branche].de:
+				return i
+	return _cran_au_dessus(conduite)
 
 
 # Le courant de l'étage du dessus qui commence le plus près de ce joueur.
@@ -528,12 +621,11 @@ func _cran_au_dessus(conduite: Node3D) -> int:
 	return meilleur
 
 
-func _sur_oursin_arrive(rang: int) -> void:
+func _sur_oursin_arrive(_rang: int) -> void:
 	if etat != Etat.CONDUITE or avales >= voulus:
 		return
 	if not kraken.gueule_ouverte:
 		_dire_sans_prix("oursin_manque", "oursin perdu, gueule fermée")
-		oursins.faire_revenir(rang, float(geste["oursins"]["retour_s"]))
 		return
 	avales += 1
 	if not _reprise:
@@ -562,7 +654,7 @@ func _ouvrir_le_silence() -> void:
 	etat = Etat.SILENCE
 	_crispation = 0.0
 	coups.tout_effacer()
-	_sillage = []
+	obstacles.tout_effacer()
 	for rang in oursins.liste.size():
 		oursins.retirer(rang)
 	for i in reseau.branches.size():
@@ -587,7 +679,7 @@ func _se_crisper(delta: float) -> void:
 		return
 	_crispation = float(silence["crispation_toutes_les_s"])
 	for conduite in _suivis:
-		if _a_viser(conduite) and examen.restant > float(fiche["coups"]["annonce_s"]) \
+		if a_viser(conduite) and examen.restant > float(fiche["coups"]["annonce_s"]) \
 				and conduite.joueur.global_position.distance_to(kraken.global_position) < 25.0:
 			coups.crisper(conduite, float(silence["crispation_m"]))
 

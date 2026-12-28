@@ -80,6 +80,11 @@ func mourir() -> void:
 		lecteur.speed_scale = 0.0
 
 
+## Où est sa gueule, dans le monde : c'est de là qu'il aspire.
+func gueule() -> Vector3:
+	return _bouche.global_position
+
+
 ## Se tourne vers [param point] (monde).
 func regarder(point: Vector3) -> void:
 	var vers := point - global_position

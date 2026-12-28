@@ -168,25 +168,30 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 ### 2. Le Kraken (eau)
 
-**Le geste : conduire.** Le combat se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Quand une tentacule frappe un courant, elle le dévie.
+**Le geste : conduire, en gardant un œil sur tout.** C'est un combat d'**observation**. Il se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Rien n'indique le bon courant : il faut lire le circuit, les oursins et la gueule.
 
-**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** On pousse les oursins vers sa gueule, au dash. Chacun lui enlève **10 % de vie**. Au troisième, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté.
+**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** **Deux oursins** tournent autour de lui, toujours face à face, sur un trajet qui ne change jamais. On arrive dans le dos de l'un d'eux, on lui rentre dedans au dash, et il file le long du courant jusqu'à la gueule. Chacun enlève **10 % de vie** au Kraken, puis revient à sa place 3 s après.
 
-Cinq oursins roulent dans la boucle du milieu, sept dans l'entonnoir : il en faut trois. La gueule s'ouvre 5 s toutes les 9 s, et les yeux s'allument 2,5 s avant. Passer à côté ne suffit pas pour être avalé : il faut foncer dedans, ou se laisser glisser au fond de l'entonnoir (10 s).
+- **Le bon courant** mène derrière un oursin, face à la gueule. On en rattrape un par tour, pas plus : le rater coûte un tour, 10 s.
+- **Le mauvais courant** mène à la gueule. On a 2 s pour en sortir au dash, sinon on est avalé.
+- Le grand anneau, dehors, est sûr, mais il n'y passe aucun oursin.
 
-Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
+**Il aspire** chaque fois que sa gueule s'ouvre : l'eau et les bulles filent vers elle. Dans un courant, à pleine vitesse, on résiste. Si on ralentit, si on lance un sort ou si on sort des courants, on glisse vers elle ; un dash s'en arrache. La gueule s'ouvre 5 s à chaque passage des oursins, et ses yeux s'allument 2,5 s avant.
 
-1. **Les tentacules** : elles balaient (rouge) ou attrapent (jaune).
-2. **Le labyrinthe noir** : il crache son encre. On a quelques secondes pour retenir la place des courants et des oursins, puis il faut conduire **de mémoire**. Rien ne brille tout seul, mais tout ce qui remue l'eau (un tir, un sort, le joueur) laisse une **traînée bleue** de plancton. Un oursin n'apparaît que de près.
-3. **L'entonnoir** : il aspire tout, l'encre avec, et la lumière revient. Aller vite garde sur le bord, ralentir fait glisser vers la gueule. Pousser un oursin fait remonter le joueur, et le Kraken l'avale : un seul geste, deux effets.
+**Des obstacles** apparaissent au hasard dans les courants, visibles 2,5 s avant : une bête ronde et **jaune** se pare, des cristaux pointus et **rouges** se traversent au dash. Sinon on se cogne : on ralentit une seconde et on perd 10 % de vie. Ils n'apparaissent que si le bouclier ou le dash sera revenu à temps.
+
+Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté. Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
+
+1. **Les tentacules** : elles balaient (rouge), attrapent (jaune), et dévient un courant du grand anneau.
+2. **L'encre** : le même circuit et les mêmes oursins, mais dans le noir. On a 5 s pour se repérer, puis il faut conduire **de mémoire**. Rien ne brille tout seul, mais tout ce qui remue l'eau (un tir, un sort, le joueur) laisse une **traînée bleue** de plancton. Un oursin n'apparaît que de près.
+3. **L'entonnoir** : il aspire sans arrêt, l'encre avec, de plus en plus fort à chaque oursin. La lumière revient. Sans rien faire, on est avalé en 10 s. Pousser un oursin fait remonter d'un cran, et il descend la spirale jusqu'à la gueule : un seul geste, deux effets.
 
 - **Punition mineure, le vent** : touché, la bulle éclate, l'Esprit du vent en refait une ; 2 s étourdi, puis juste le temps d'un dash.
 - **Punition majeure, l'eau** : un mauvais courant éjecte de la boule, on tombe vers la carte, et l'Esprit de l'eau nous ramène. Pareil si on est avalé.
 
-**Rythme** : environ 1 min 45, mesuré avec le pilote qui joue le combat pendant les tests ; plus long pour un joueur.
+**Rythme** : environ 2 minutes, mesuré avec le pilote qui joue le combat pendant les tests ; plus long pour un joueur.
 
 - 💡 Attirer soi-même la tentacule sur un courant, pour qu'il le dévie vers sa propre gueule.
-- 💡 En fuyant dans le noir, le Kraken laisse aussi une traînée bleue, qui s'efface vite : c'est le fil à suivre.
 - 💡 Sous l'eau, la foudre se répand et éclaire tout un instant. La boule de feu s'éteint en un jet de vapeur, qui pousse fort mais blesse peu.
 
 ### 3. Le Phénix (feu)
