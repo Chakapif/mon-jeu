@@ -417,7 +417,7 @@ func _tester_en_jeu() -> void:
 	_verifier(boutique.liste_rachat.get_child(0).text.begins_with("Bouclier rond, niveau 60 (Légendaire)")
 		and root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
 		"marchand : « %s », la fenêtre tient dans l'écran" % boutique.liste_rachat.get_child(0).text.replace("\n", " / "))
-	_verifier(boutique.liste_stock.get_children().any(func(l): return l.icon.resource_path.ends_with("/potion_mana.svg")),
+	_verifier(boutique.rayon.boutons.any(func(l): return l.icon.resource_path.ends_with("/potion_mana.svg")),
 		"marchand : la même potion bleue")
 	boutique.fermer()
 

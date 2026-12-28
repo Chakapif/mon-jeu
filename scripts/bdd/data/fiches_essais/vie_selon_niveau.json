@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Affronter Cethiel à deux niveaux différents.",
+	"trace": "-> dragon_\\w+#",
 	"reglages": [
 		{
 			"nom": "Durée visée contre Cethiel (s)",

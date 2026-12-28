@@ -1,0 +1,4 @@
+Thème de l'interface (commun.tres), fait pour ce jeu : couleurs, bordures et coins
+dessinés par Godot, aucune image ni police reprise d'un autre auteur.
+
+Même licence que le code du jeu : AGPLv3 (fichier LICENSE, à la racine du dépôt).

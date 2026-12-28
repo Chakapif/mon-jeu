@@ -1,6 +1,11 @@
 {
 	"reduction_par_point_armure": 0.002,
 	"attente_potion_s": 10,
+	"tout_au_maximum": [
+		{"objet": "piece", "poids": 6, "quantite": [200, 400]},
+		{"objet": "potion_vie", "poids": 1},
+		{"objet": "potion_mana", "poids": 1}
+	],
 	"categories": [
 		{"categorie": "arme", "poids": 16},
 		{"categorie": "armure", "poids": 24},

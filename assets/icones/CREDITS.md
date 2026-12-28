@@ -13,6 +13,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `interface/sac.svg` | [knapsack](https://game-icons.net/1x1/lorc/knapsack.html) | Lorc |
 | `interface/journal.svg` | [scroll-quill](https://game-icons.net/1x1/delapouite/scroll-quill.html) | Delapouite |
 | `interface/equipement.svg` | [visored-helm](https://game-icons.net/1x1/lorc/visored-helm.html) | Lorc |
+| `interface/cadenas.svg` | [padlock](https://game-icons.net/1x1/lorc/padlock.html) | Lorc |
 | `interface/carte.svg` | [treasure-map](https://game-icons.net/1x1/lorc/treasure-map.html) | Lorc |
 | `objets/amulette.svg` | [gem-pendant](https://game-icons.net/1x1/lorc/gem-pendant.html) | Lorc |
 | `objets/anneau.svg` | [ring](https://game-icons.net/1x1/delapouite/ring.html) | Delapouite |
