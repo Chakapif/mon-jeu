@@ -479,7 +479,7 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
 
-Allumé sur la carte d'essai (et Jeanzantest, qui en hérite).
+Allumé sur la carte d'essai. Éteint, `repousser()` et `etourdir()` ne font rien.
 
 ## Arc et arbalète (système `armes_a_distance`)
 
