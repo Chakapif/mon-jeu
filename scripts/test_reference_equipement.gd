@@ -14,9 +14,8 @@ const Regle := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const Butin := preload("res://scripts/butin.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const NIVEAUX := [10, 30, 60]
-const DONNEES := "res://scripts/bdd/data/"
-const COPIE := "user://test_reference/"
 const RARETES := ["commun", "peu_commun", "rare", "epique", "legendaire"]
 
 var _echecs := 0
@@ -231,16 +230,9 @@ func _survie(guerrier: CharacterBody3D) -> float:
 
 # --- Les autres cartes ----------------------------------------------------------
 
-# « fille » : une copie des réglages de la carte d'essai, système allumé compris.
-# Elle n'est pas citée dans systemes_reserves.json.
 func _ailleurs() -> void:
 	print("\n-- Une carte qui reprend les réglages de la carte d'essai : rien ne change --")
-	for dossier in [["", ""], ["essai/", "essai+fille/"]]:
-		DirAccess.make_dir_recursive_absolute(COPIE + dossier[1])
-		for fichier in DirAccess.get_files_at(DONNEES + dossier[0]):
-			DirAccess.copy_absolute(DONNEES + dossier[0] + fichier, COPIE + dossier[1] + fichier)
-	Catalogue.dossier = COPIE
-	Catalogue.choisir_reglages("essai+fille")
+	CarteHeritiere.ouvrir()
 	_verifier(Regle.active() and Regle.vie_active() and not Regle.reference_active()
 		and Regle.rarete_de_reference("dragon_boss", "dragon") == "", "elle a la règle des dégâts, pas l'équipement de référence")
 	for niveau: int in NIVEAUX:
@@ -259,13 +251,7 @@ func _ailleurs() -> void:
 		_verifier(ennemi.pv_max == int(fiche["points_de_vie"]) and ennemi._degats_du_coup() == int(fiche["degats"]),
 			"%s : %d PV, un coup de %d, comme sa fiche" % [fiche["nom"], ennemi.pv_max, ennemi._degats_du_coup()])
 		ennemi.free()
-	Catalogue.dossier = ""
-	Catalogue.choisir_reglages("essai")
-	Catalogue.recharger()
-	for sous in ["essai+fille/", ""]:
-		for fichier in DirAccess.get_files_at(COPIE + sous):
-			DirAccess.remove_absolute(COPIE + sous + fichier)
-		DirAccess.remove_absolute(COPIE + sous)
+	CarteHeritiere.fermer()
 
 
 # Les formules d'avant l'équipement de référence, écrites ici une seconde fois : la
