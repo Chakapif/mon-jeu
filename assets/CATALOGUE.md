@@ -6,6 +6,14 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ## Modèles 3D
 
+### `assets/boss_final/kraken`
+
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`). 3 modèles, dont 3 utilisés.
+
+#### Objets (3)
+
+- Utilisé dans le jeu (glb) : `gueule`, `tentacule`, `tete`
+
 ### `assets/dragons/cethiel`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -16,7 +24,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/dragons/na3ee1`
 
-Licence : voir `assets/dragons/na3ee1/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -198,12 +206,12 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 14 modèles, dont 6 utilisés.
+Licence : CC0. 14 modèles, dont 4 utilisés.
 
 #### Objets (14)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `squidle`, `tentacule`, `yeti`
-- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
+- Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `yeti`
+- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `squidle`, `tentacule`
 
 ### `assets/quaternius/cristal`
 
@@ -215,7 +223,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/sorcier`
 
-Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -356,7 +364,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
-| `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
+| `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 27 | 24 | CC0 |
