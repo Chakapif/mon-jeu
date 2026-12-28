@@ -50,6 +50,8 @@ comme sous Windows vu de WSL ; sinon, `--dossier <chemin>` ou la variable `MON_J
   avait quitté le combat.
 - Une capture ne montre pas le chat, et aucune action ne lit ses onglets privés.
 - Chaque action s'affiche dans l'onglet 1 du chat, et au journal de partie avec `--debug`.
+  Celles de la liste « à tester » y sont notées sans leurs paramètres : la liste lit ce
+  journal, une ligne demandée ici se cocherait toute seule.
 
 ## Tester
 

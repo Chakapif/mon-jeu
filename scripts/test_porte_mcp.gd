@@ -361,10 +361,14 @@ func _lancer() -> void:
 	var liste := FausseListe.new()
 	liste.add_to_group("liste_a_tester")
 	root.add_child(liste)
-	await _demander("essai_ajouter", {"texte": "Ouvrir la porte", "id": "porte"})
+	var deja := journal.size()
+	await _demander("essai_ajouter", {"texte": "Ouvrir la porte", "id": "porte", "trace": "tour ouverte"})
+	var notees := journal.slice(deja)
+	_verifier(not notees.is_empty() and not notees.any(func(l: String) -> bool: return "tour ouverte" in l or "Ouvrir" in l),
+		"au journal, une ligne ajoutée ne se coche pas elle-même : %s" % [notees])
 	await _demander("essai_cocher", {"id": "porte"})
 	reponse = await _demander("essais_lire")
-	_verifier(reponse["donnees"].get("lignes") == [{"texte": "Ouvrir la porte", "id": "porte", "fiche": "", "trace": "",
+	_verifier(reponse["donnees"].get("lignes") == [{"texte": "Ouvrir la porte", "id": "porte", "fiche": "", "trace": "tour ouverte",
 		"coche": true}], "ajouter, cocher, lire : %s" % reponse["donnees"])
 	await _demander("essai_retirer", {"id": "porte"})
 	_verifier(liste.lignes.is_empty(), "retirer")

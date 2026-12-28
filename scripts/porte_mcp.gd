@@ -102,7 +102,11 @@ func _executer(nom: String, parametres: Variant) -> Dictionary:
 	var reponse: Dictionary = Commandes.reponse(false, refus) if refus != "" else await Commandes.appeler(nom, recus)
 	if reponse["ok"] and Commandes.change_la_partie(nom):
 		get_node("/root/Sauvegarde").demander_sauvegarde()
-	_noter("%s %s -> %s : %s" % [nom, JSON.stringify(recus), "fait" if reponse["ok"] else "refusé", reponse["texte"]])
+	var issue := "fait" if reponse["ok"] else "refusé"
+	# La liste « à tester » coche une ligne quand le journal contient sa trace : écrire
+	# ici la ligne demandée la cocherait toute seule.
+	_noter("%s -> %s" % [nom, issue] if nom.begins_with("essai")
+		else "%s %s -> %s : %s" % [nom, JSON.stringify(recus), issue, reponse["texte"]])
 	var terminal := get_tree().get_first_node_in_group("terminal")
 	if terminal != null:
 		terminal.dire_de_l_assistant(reponse["texte"] if reponse["ok"] else "%s refusé. %s" % [nom, reponse["texte"]])
