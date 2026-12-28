@@ -191,6 +191,16 @@ func _sur_vol(en_vol: bool, vol: Node3D) -> void:
 			if en_vol and Catalogue.reglage("vent_vol") > 0.0 else null
 
 
+# Il souffle plus fort et plus aigu avec la vitesse d'un piqué.
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_vent) or _vent.is_queued_for_deletion():
+		return
+	var fiche: Dictionary = _sons.evenements["vent_vol"]
+	var jauge: float = _vent.get_parent().jauge()
+	_vent.volume_db = float(fiche.get("volume_db", 0.0)) + float(fiche.get("pique_db", 0.0)) * jauge
+	_vent.pitch_scale = float(fiche.get("ton", 1.0)) + float(fiche.get("pique_ton", 0.0)) * jauge
+
+
 # --- Projectiles -------------------------------------------------------------
 
 # Les tirs des squelettes portent leur identifiant : "tirs" donne le son.
