@@ -349,6 +349,8 @@ Le joueur = un `Personnage` + ce qui lui est propre.
 
 - `personnage : Personnage`, `inventaire : Inventaire`,
   `quetes : GestionnaireQuetes` — accès direct.
+- `talents : Talents` (`talents.gd`) — points, branches et effets de l'arbre ;
+  `capacite(id)` rend ce que lance vraiment un sort, arme et talents compris.
 - `equiper(emplacement: String, id_objet: String) -> bool` — **c'est ici**
   qu'est garantie la règle « équiper sort l'objet de l'inventaire » :
   refuse si l'objet n'est pas dans l'inventaire ; si l'emplacement était
@@ -392,6 +394,12 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
 l'ancienne sauvegarde intacte, soit le `.tmp` à moitié écrit — jamais la
 sauvegarde finale corrompue.
 
+Une valeur abîmée est ignorée, sans coûter le reste. Une quantité absurde (plus de
+`Inventaire.QUANTITE_MAX`, un million) est ramenée à cette borne, dans le sac, au coffre
+et au sol. Dans les deux cas le fichier d'origine est d'abord copié à côté
+(`*.abime-<date>`) et la copie vérifiée : tant qu'elle manque, rien ne l'écrase. Le
+journal de partie le dit : `[sauvegarde] quantité absurde : dague ×… (sac), ramené à 1000000`.
+
 #### Format du fichier
 
 ```json
@@ -415,6 +423,10 @@ bûcheron, pioche) sont donnés une seule fois par partie. `joueur.cadeaux` note
 été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
 donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
 nulle part : sac, équipement, sol ou coffre.
+
+**Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
+éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
+système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est jamais parti.
 
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
@@ -492,6 +504,23 @@ tranchant ou son avant est du bon côté.
 Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
+
+## L'éléphant de guerre (`elephant.gd`)
+
+Un ennemi de `pnjs.json` (`elephant_guerre`) : vie, butin et retour au poste sont
+ceux de tous. Sa charge est sous la clé `"elephant"` de sa fiche : temps
+d'annonce, vitesse, longueur, dégâts en part de la vie du héros, durée de
+l'étourdissement selon la fin de la course (héros touché, manqué, mur).
+
+Pour en poser sur une carte :
+
+1. ajouter le nom de la carte à la ligne `elephants_guerre` de `systemes_reserves.json` ;
+2. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
+3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
+   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+
+`corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
+`bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
 
 ## Boss, créatures neutres, étourdissement
 
@@ -672,6 +701,38 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 
 Sur la carte d'essai, un point d'armure vaut 0,2 % et non 2 % : l'armure des trois
 pièces d'avant (36 % en commun) est répartie entre dix.
+
+## Le corps du héros (`heros_visible.gd`, `heros.json`)
+
+Le système `heros_rodeur` montre le rôdeur à la place du chevalier. Il est réservé
+à la carte d'essai (`systemes_reserves.json`) : une carte qui reprend ses réglages
+garde son propre héros. Éteint (`F1`), rien ne touche au chevalier. Le corps est
+décrit dans `heros.json` ; ses os portent les noms de KayKit (`hips`, `hand.r`...).
+
+Le chevalier (`Knight`) reste le pilote : il joue tous les clips et porte les
+points d'accroche, sans être dessiné. `RetargetModifier3D` (Godot) recopie ses
+poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
+`handslot.r`, `chest` et `head` dessus. Donc :
+
+- une nouvelle animation, ou un `SkeletonModifier3D` de plus sur le chevalier, est
+  suivie sans rien faire ;
+- une arme s'accroche comme avant, avec un `BoneAttachment3D` sur le chevalier ;
+- pour lire où est une main ou la tête : `HerosVisible.pose(squelette, os)`.
+
+| Clé de `heros.json` | Effet |
+|---|---|
+| `modele` | le fichier du corps |
+| `echelle` | taille du corps (1,19 : 2,15 m de haut) |
+| `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
+| `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
+| `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
+| `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
+| `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
+| `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
+| `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
+| `paume` | place du manche : vers les doigts, puis vers le creux de la main |
+| `doigts_degres` | pli des doigts, main pleine ou vide |
+| `appuis` | par os, distance jusqu'au bord du corps : il ne flotte ni ne s'enfonce |
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
