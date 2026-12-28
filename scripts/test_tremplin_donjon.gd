@@ -202,7 +202,7 @@ func _tester_iles_fermees() -> void:
 	await _vivant("parti en vol plané, puis venu à la longue-vue de MJ", func() -> void:
 		await _sauter(PI, false)
 		await _images(5)
-		var mj: Node3D = _joueur.get_node("VolMJ")
+		var mj: Node = _joueur.get_node("VolMJ")
 		mj.allumer()
 		_joueur.global_position = ile + Vector3.UP * 3.0
 		await _images(10)
