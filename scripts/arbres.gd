@@ -1,35 +1,49 @@
 extends RefCounted
 ## =============================================================================
-## arbres.gd — L'UNIQUE point d'accès aux arbres du monde
+## arbres.gd — L'UNIQUE point d'accès aux arbres et aux gros rochers du monde
 ## =============================================================================
 ## Un arbre est un StaticBody3D dont le nom commence par « Tree ». Son dessin est
 ## soit un enfant « Mesh » (decors, decors_forest), soit une instance d'un paquet
 ## MultiMesh « Arbres_* » voisin (forest_far), éventuellement redécoupé en cases.
+## Un gros rocher est pareil, avec un enfant « Mesh » et un nom en « Rocher ».
 ## Tout code qui cherche, cache ou remet un arbre passe par ici : un changement de
 ## rangement du décor (cases, calque des arbres) ne se corrige qu'à cet endroit.
 ##
 ##     const Arbres := preload("res://scripts/arbres.gd")
 
+## Le début de leur nom.
+const ARBRE := "Tree"
+const ROCHER := "Rocher"
+
 ## Calques physiques des troncs. Le calque 3 sert aussi s'ils passent à part.
 const MASQUE := 1 | 4
 
 
-static func est_un_arbre(noeud: Object) -> bool:
-	return noeud is StaticBody3D and String((noeud as Node).name).begins_with("Tree")
+static func est_un_arbre(noeud: Object, debut_du_nom := ARBRE) -> bool:
+	return noeud is StaticBody3D and String((noeud as Node).name).begins_with(debut_du_nom)
 
 
-## Le tronc sous ce point de l'écran, ou null. Un mur devant le masque.
-static func sous(camera: Camera3D, point: Vector2, exclus: Array[RID]) -> StaticBody3D:
+## Le tronc (ou le rocher) sous ce point de l'écran, ou null. Un mur devant le masque.
+static func sous(camera: Camera3D, point: Vector2, exclus: Array[RID],
+		debut_du_nom := ARBRE) -> StaticBody3D:
 	var depart := camera.project_ray_origin(point)
 	var rayon := PhysicsRayQueryParameters3D.create(depart,
 		depart + camera.project_ray_normal(point) * 100.0, MASQUE, exclus)
 	var touche := camera.get_world_3d().direct_space_state.intersect_ray(rayon)
-	return touche.collider if not touche.is_empty() and est_un_arbre(touche.collider) else null
+	return touche.collider if not touche.is_empty() \
+		and est_un_arbre(touche.collider, debut_du_nom) else null
 
 
+## Rayon du tronc ; d'un rocher, le plus large.
 static func rayon_tronc(arbre: StaticBody3D) -> float:
 	var forme := arbre.get_node("Collision") as CollisionShape3D
-	return (forme.shape as CapsuleShape3D).radius * forme.global_basis.x.length()
+	var large := 0.0
+	if forme.shape is ConvexPolygonShape3D:
+		for p in (forme.shape as ConvexPolygonShape3D).points:
+			large = maxf(large, Vector2(p.x, p.z).length())
+	else:
+		large = (forme.shape as CapsuleShape3D).radius
+	return large * forme.global_basis.x.length()
 
 
 ## Hauteur du feuillage au-dessus du pied, en mètres.
@@ -115,9 +129,13 @@ static func _dessins(arbre: StaticBody3D) -> Array:
 # get_instance_transform() de Godot ne rend rien.
 # 12 nombres par instance, plus les couleurs éventuelles.
 static func _lire(paquet: MultiMesh, i: int) -> Transform3D:
-	var d := paquet.buffer
+	return lire_dans(paquet.buffer, paquet.instance_count, i)
+
+
+## La même chose dans un tampon déjà lu : le relire à chaque instance est lent.
+static func lire_dans(d: PackedFloat32Array, instances: int, i: int) -> Transform3D:
 	@warning_ignore("integer_division")
-	var o := i * (d.size() / paquet.instance_count)
+	var o := i * (d.size() / instances)
 	return Transform3D(Basis(Vector3(d[o], d[o + 4], d[o + 8]), Vector3(d[o + 1], d[o + 5], d[o + 9]),
 		Vector3(d[o + 2], d[o + 6], d[o + 10])), Vector3(d[o + 3], d[o + 7], d[o + 11]))
 

@@ -31,6 +31,13 @@ var vague := 0
 ## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
 var attente_potion := 0.0
 
+## Un coup du héros vient d'arriver sur [param cible] (coup_donne.gd, le seul qui
+## l'émet). [param sort] : son nom, "auto_attaque" pour le coup automatique, "?" si
+## personne ne l'a annoncé. [param voulu] : la force du coup. [param pris] : la vie
+## vraiment perdue. [param evite] : pourquoi rien n'a été perdu, "" sinon.
+## À ne pas confondre avec ennemi.coup_donne : là, c'est l'ennemi qui frappe.
+signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String)
+
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
 const CASES_BARRE_OBJETS := 6
@@ -74,6 +81,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	if not inventaire.possede(id_objet, 1):
 		return false
 
+	if emplacement == "arme":
+		personnage.arme_rangee = personnage.equipement.obtenir("arme") if _est_un_outil(id_objet) else ""
 	# D'un coup : entre les deux, la vie d'un anneau remplacé serait perdue.
 	var ancien := personnage.equipement.obtenir(emplacement)
 	personnage.equipement.equiper_objet(emplacement, id_objet)
@@ -110,31 +119,73 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Range l'outil tenu comme une arme (la longue-vue) et reprend l'arme d'avant. Si
+## elle n'est plus dans le sac : la plus forte ; sans aucune arme, les mains vides.
+func reprendre_l_arme() -> void:
+	var arme := personnage.arme_rangee
+	if arme == "" or not inventaire.possede(arme):
+		arme = ""
+		var degats := -1
+		for cle: String in inventaire.vers_dictionnaire():
+			var objet := Catalogue.obtenir_objet(cle)
+			if objet.get("emplacement", "") == "arme" and not _est_un_outil(cle) and objet["degats"] > degats:
+				arme = cle
+				degats = objet["degats"]
+	if arme == "":
+		desequiper("arme")
+	else:
+		equiper("arme", arme)
+
+
+## L'arme du sac que reprendre_l_arme() remettra en main, "" sans outil tenu.
+func arme_en_attente() -> String:
+	return personnage.arme_rangee if _est_un_outil(personnage.equipement.obtenir("arme")) else ""
+
+
+static func _est_un_outil(cle: String) -> bool:
+	return Catalogue.obtenir_objet(cle).get("type", "") == "outil"
+
+
 ## La force (butin.gd) qu'un objet de cette sorte doit dépasser pour lui servir :
-## celle du meilleur qu'il a, porté ou dans le sac. Avec deux emplacements (les
-## anneaux), celle du deuxième. 0 s'il lui en manque un.
+## celle du meilleur qu'il a, porté, dans le sac ou au coffre personnel. Avec deux
+## emplacements (les anneaux), celle du deuxième. 0 s'il lui en manque un.
 func meilleure_force(sorte: String) -> int:
-	var places := Equipement.emplacements_pour(sorte)
-	var forces: Array = places.map(func(place: String) -> int:
-		return Butin.force(personnage.equipement.obtenir(place)))
-	var sac := inventaire.vers_dictionnaire()
-	for cle: String in sac:
-		if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
-			for i in mini(sac[cle], places.size()):
-				forces.append(Butin.force(cle))
-	forces.sort()
-	return 0 if places.is_empty() else forces[-places.size()]
+	return meilleures_forces().get(sorte, 0)
+
+
+## La même chose pour toutes les sortes, {sorte: force}, en lisant le sac une fois.
+func meilleures_forces() -> Dictionary:
+	var forces := {}  # sorte -> force de chaque objet ; 0 pour un emplacement vide
+	var places := {}
+	for emplacement: Dictionary in Catalogue.lister_emplacements():
+		var sorte: String = emplacement["accepte"]
+		places[sorte] = places.get(sorte, 0) + 1
+		forces.get_or_add(sorte, []).append(Butin.force(personnage.equipement.obtenir(emplacement["id"])))
+	var ranges := [inventaire.vers_dictionnaire()]
+	if is_inside_tree() and has_node("/root/Sauvegarde"):
+		ranges.append(get_node("/root/Sauvegarde").coffre.vers_dictionnaire())
+	for contenu: Dictionary in ranges:
+		for cle: String in contenu:
+			var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+			for i in mini(contenu[cle], places.get(sorte, 0)):
+				forces[sorte].append(Butin.force(cle))
+	for sorte: String in forces:
+		forces[sorte].sort()
+		forces[sorte] = forces[sorte][-places[sorte]]
+	return forces
 
 
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
-## et repart avec ce qu'a un joueur neuf. Or, consommables et quêtes restent.
+## et repart avec ce qu'a un joueur neuf. Or, consommables, outils et quêtes restent.
 func perdre_l_equipement() -> void:
 	marchand.oublier_l_equipement()
+	if _est_un_outil(personnage.equipement.obtenir("arme")):
+		desequiper("arme")
 	for emplacement in personnage.equipement.vers_dictionnaire():
 		_noter("perdu", personnage.equipement.retirer_objet(emplacement))
 	var sac := inventaire.vers_dictionnaire()
 	for id_objet: String in sac:
-		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "" and not _est_un_outil(id_objet):
 			inventaire.retirer(id_objet, sac[id_objet])
 			_noter("perdu", id_objet, sac[id_objet])
 	var neuf: Node = (get_script() as GDScript).new()
@@ -228,13 +279,25 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not inventaire.proteges.is_empty():
+		donnees["proteges"] = inventaire.proteges.duplicate()
 	return donnees
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
+	personnage.immortel = false  # jamais d'un personnage à l'autre
 	var donnees_personnage = donnees.get("personnage", {})
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
+		if is_inside_tree():
+			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
 		personnage.charger_dictionnaire(donnees_personnage)
+
+	# Deux clés ont pu devenir la même (niveau ramené au maximum, sauvegarde.gd).
+	inventaire.proteges = []
+	var proteges = donnees.get("proteges")
+	for cle in proteges if proteges is Array else []:
+		if cle is String and cle != "" and not cle in inventaire.proteges:
+			inventaire.proteges.append(cle)
 
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:

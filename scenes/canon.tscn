@@ -118,7 +118,6 @@ pixel_size = 0.001
 billboard = 1
 no_depth_test = true
 fixed_size = true
-text = "F : entrer dans le canon"
 font_size = 32
 outline_size = 8
 

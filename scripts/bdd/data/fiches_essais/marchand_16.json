@@ -1,10 +1,10 @@
 {
 	"id": "marchand_16",
-	"nom": "Le marchand vend de tout, selon la réputation",
-	"description": "Gaspard a toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Son stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.",
-	"ou": "Chez Gaspard, dans le château.",
+	"nom": "Les marchands vendent de tout, selon la réputation",
+	"description": "Les marchands du château ont toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Leur stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.",
+	"ou": "Chez les trois marchands, dans la cour du château.",
 	"lieu": null,
-	"comment": "Clic droit sur Gaspard, faire défiler la colonne « Acheter », laisser la souris sur une ligne pour voir ce que la pièce apporte. Pour aller vite : F1, « Réputation », puis revenir le voir.",
+	"comment": "Clic droit sur un marchand, onglet « Acheter ». Pour aller vite : F1, « Réputation », puis revenir les voir.",
 	"reglages": [
 		{"nom": "Raretés vendues, un palier de réputation par ligne (0 à 10)", "fichier": "scripts/bdd/data/marchand.json", "cle": "raretes_par_reputation"},
 		{"nom": "Ce qui est en vente", "fichier": "scripts/bdd/data/marchand.json", "cle": "stock"},
@@ -14,7 +14,7 @@
 	],
 	"etat": "jouable",
 	"issue": 10,
-	"passer_au_jeu": "Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec \"equipement_16\" pour les nouvelles pièces et l'info-bulle, et \"butin_a_niveau\" pour le niveau : sans eux, il vend seulement les anciennes pièces, au niveau 1.",
+	"passer_au_jeu": "Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec \"equipement_16\" pour les nouvelles pièces, et \"butin_a_niveau\" pour le niveau : sans eux, ils vendent seulement les anciennes pièces, au niveau 1.",
 	"noeud": "",
 	"systeme": ""
 }

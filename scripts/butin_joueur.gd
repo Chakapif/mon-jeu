@@ -8,6 +8,7 @@ extends Node
 
 const Butin := preload("res://scripts/butin.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const Outils := preload("res://scripts/outils.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
@@ -203,7 +204,11 @@ func fouiller(corps: Node3D) -> bool:
 		return false
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
-	trouve["id"] = Butin.piece_pour(_donnees, trouve["id"], _tirage)
+	var tire: String = trouve["id"]
+	trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
+	if trouve["id"] != tire:
+		var pourquoi := "tout est au maximum" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
+		get_node("/root/Debug").noter("butin", "%s : %s à la place de %s" % [pourquoi, trouve["id"], tire])
 	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
@@ -223,15 +228,38 @@ func fouiller(corps: Node3D) -> bool:
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
 	corps.prendre_butin()
+	_outil_en_plus(corps)
 	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return true
+
+
+# De temps en temps, une pioche ou une hache tombe à côté : en plus du butin,
+# jamais à sa place.
+func _outil_en_plus(corps: Node3D) -> void:
+	var cle := Outils.trouver(_donnees.inventaire, _tirage, corps.is_in_group("coffres"))
+	if cle == "":
+		return
+	for sol in get_tree().get_nodes_in_group("objets_au_sol"):
+		if sol.laisser(cle, corps.global_position):
+			var qualite := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
+			message("En plus : %s (%s), par terre" % [Butin.nom(cle), qualite["nom"].to_lower()],
+				Color(qualite["couleur"]))
+			get_node("/root/Debug").noter_objet("tombé", cle, 1,
+				"près de " + get_node("/root/Debug").id_et_lieu(corps))
+			return
 
 
 ## Clic droit sur un objet du sac : l'équiper, ou le boire.
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
+	# L'outil tenu, depuis la barre d'objets : l'arme d'avant revient.
+	if objet.get("type", "") == "outil" and personnage.equipement.obtenir("arme") == cle \
+			and personnage.est_vivant():
+		_donnees.reprendre_l_arme()
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
@@ -249,6 +277,7 @@ func utiliser(cle: String) -> void:
 		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
+		get_node("/root/Debug").annoncer_soin(personnage, cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
 	else:

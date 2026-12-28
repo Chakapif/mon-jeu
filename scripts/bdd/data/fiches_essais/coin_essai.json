@@ -9,6 +9,7 @@
 		-4
 	],
 	"comment": "Frapper un mannequin ; F1 ouvre les outils.",
+	"trace": "-> mannequin#",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 127,

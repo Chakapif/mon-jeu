@@ -27,6 +27,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const VolMJ := preload("res://scripts/vol_mj.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_attaques.json"
 const CHEMIN_TERRAIN := "res://outils/terrain_modifications.json"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
@@ -275,7 +276,7 @@ func choisir_cible(groupe: StringName, arret_m := 0.0) -> void:
 
 ## Faux : on n'attaque pas, et ce qui est en cours s'arrête.
 func _attaques_permises() -> bool:
-	if not reglages["actives"] or suspendu:
+	if not reglages["actives"] or suspendu or VolMJ.en_vol(_joueur):
 		return false
 	var vol := get_tree().get_first_node_in_group("vol_plane")
 	return vol == null or not vol.has_method("attaques_permises") or not vol.attaques_permises()
@@ -716,14 +717,16 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 	for arc in arcs:
 		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
-			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
+			if get_node("/root/Debug").une_par_seconde("arc de feu"):
+				_journal("arc de feu : joueur touché en %s" % _lieu(ici))
 			_tuer(true)  # le bouclier n'ouvre pas le mur
 			return
 	var pique: Dictionary = reglages["pique"]
 	for flaque in flaques:
 		if flaque.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				pique["flaque"]["delai_mortel_s"], fiche["hauteur_feu_m"]):
-			_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
+			if get_node("/root/Debug").une_par_seconde("flammes du piqué"):
+				_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
 			_tuer()
 			return
 
@@ -909,6 +912,7 @@ func but_du_mur(point: Vector3) -> Vector3:
 func _tuer(imparable := false) -> void:
 	var stats := _joueur.get_node("StatsVitales")
 	if stats.pv_courants > 0:
+		get_tree().call_group("dragon_combat", "annoncer_attaque", "mur" if imparable else "pique")
 		_joueur.get_node("CombatJoueur").tuer(imparable)
 		if stats.pv_courants > 0:
 			return  # arrêté par le bouclier

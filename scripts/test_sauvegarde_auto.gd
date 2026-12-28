@@ -8,6 +8,8 @@ const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
 const CHEMIN := "user://test_auto.json"
 const ICI := Vector3(3.0, 0.0, 3.0)
+## Les fichiers du joueur : aucun test ne les écrit (#269).
+const VRAIS := ["user://sauvegarde.json", "user://sauvegarde_jeu.json", "user://manches.cfg", "user://accueil.cfg"]
 
 var _nb := 0
 var _echecs := 0
@@ -25,7 +27,7 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
-	var partie := _empreinte(Sauvegarde.CHEMIN_SAUVEGARDE)
+	var vrais := VRAIS.map(_empreinte)
 	_nettoyer()
 	await process_frame
 	await _tester_quitter_et_relancer()
@@ -37,12 +39,14 @@ func _lancer() -> void:
 	_tester_version_refusee()
 	_tester_valeurs_abimees()
 	await _tester_zero_pv()
+	_tester_quittee_en_combat()
 	_tester_compte_et_capacites()
 	await _tester_quete()
 	await _tester_alerte_en_jeu()
 	await _tester_arret_brutal()
 	_tester_garde_fou()
-	_verifier(_empreinte(Sauvegarde.CHEMIN_SAUVEGARDE) == partie, "partie du joueur intacte (%s)" % partie)
+	for i in VRAIS.size():
+		_verifier(_empreinte(VRAIS[i]) == vrais[i], "%s intact (%s)" % [VRAIS[i], vrais[i]])
 	_nettoyer()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
@@ -164,8 +168,9 @@ func _tester_quitter_et_relancer() -> void:
 	], sortie, true)
 	var apres: Dictionary = _lire().get("joueur", {})
 	var sac: Dictionary = apres.get("inventaire", {}).duplicate()
-	# La carte d'essai, relancée ici, donne la hache, l'arc et l'arbalète.
-	for donnee in ["hache_bucheron", "arc", "arbalete"]:
+	# La carte d'essai, relancée ici, donne la hache, la pioche, l'arc, l'arbalète et la
+	# longue-vue.
+	for donnee in ["hache_bucheron", "pioche", "arc", "arbalete", "longue_vue"]:
 		if not avant["inventaire"].has(donnee):
 			_verifier(sac.erase(donnee), "donné par la carte d'essai : " + donnee)
 	_verifier(
@@ -356,6 +361,39 @@ func _tester_zero_pv() -> void:
 	auto.actif = false
 
 
+# Le combat final, sur une carte où la mort ne fait pas tout perdre. Quand elle fait
+# tout perdre : test_boss_final_ossature.gd.
+func _tester_quittee_en_combat() -> void:
+	print("\n-- Partie quittée en plein combat final --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var joueur: Node = root.get_node("Joueur")
+	var parti := Joueur.new()
+	parti.personnage.gagner_niveaux(7)
+	parti.personnage.modifier_pv(-50)
+	parti.inventaire.ajouter("potion_vie", 3)
+	auto.sauvegarder(ICI, parti)
+	_verifier(not _lire().has("quitter_tue"), "sans combat, aucune marque")
+	auto.quitter_tue = true
+	auto.sauvegarder(ICI, parti)
+	_verifier(_lire().get("quitter_tue") == true, "la marque est écrite")
+	auto.demarrer()
+	var neuf := Joueur.new()
+	_verifier(joueur.personnage.obtenir_niveau() == 1
+		and joueur.inventaire.vers_dictionnaire() == neuf.inventaire.vers_dictionnaire(), "relue, elle fait tout perdre")
+	neuf.free()
+	_verifier(auto.mort_en_quittant and auto._position_relue == null
+		and joueur.personnage.obtenir_pv() == joueur.personnage.obtenir_pv_max(), "retour au départ, tous les PV")
+	auto.sauvegarder(ICI, parti)
+	_verifier(not _lire().has("quitter_tue"), "payée une fois, elle a disparu")
+	var abimee := _relire_tout()
+	abimee["partie"]["quitter_tue"] = "oui"
+	_ecrire(abimee)
+	auto.demarrer()
+	_verifier(not auto.mort_en_quittant and joueur.personnage.obtenir_niveau() == 8, "une marque abîmée ne coûte rien")
+	parti.free()
+	auto.actif = false
+
+
 func _tester_compte_et_capacites() -> void:
 	print("\n-- Compte, et capacité ajoutée à la classe --")
 	var auto := Sauvegarde.new()
@@ -494,3 +532,5 @@ func _tester_garde_fou() -> void:
 	_verifier(not auto.sauvegarder(Vector3.ZERO, joueur), "en --headless, la partie du joueur est refusée à l'écriture")
 	auto.free()
 	joueur.free()
+	# Une manche recommencée, comme après une mort : la fin du test relit le carnet.
+	root.get_node("Sauvegarde").recommencer()

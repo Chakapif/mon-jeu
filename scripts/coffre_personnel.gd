@@ -28,6 +28,7 @@ var _f_a_servi := false
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
 	_invite.visible = false
+	_invite.text = ToucheFouiller.invite("ouvrir ton coffre")
 	_couvercle.rotation_degrees.x = COUVERCLE_AU_REPOS
 	fenetre = FenetreCoffre.new()
 	fenetre.ouverture_change.connect(_bouger_le_couvercle)

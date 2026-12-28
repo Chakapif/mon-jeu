@@ -141,6 +141,7 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `interface/cadres` | https://opengameart.org/content/fantasy-ui-borders | Kenney | CC0 |
 | `interface/rpg` | https://opengameart.org/content/ui-pack-rpg-extension | Kenney | CC0 |
 | `interface/curseurs` (`vecteur/` : les 3 SVG du pointeur, importés à l'échelle 4) | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
+| `interface/themes` | fait pour ce jeu | les auteurs du jeu | AGPLv3, comme le code |
 | `effets/pyrolux_fx`, `glacilux_fx`, `arcflux_fx` | https://github.com/kai777123/godot-4-free-vfx (commit `7549d83`) | gennai | MIT |
 | `effets/reeboo_vfx` | https://github.com/reeboolabs/reeboo-stylized-vfx-free (commit `fddedf6`) | REEBOO Labs | MIT |
 | `effets/buff_pickup_vfx_lite` | https://github.com/seloc0des/godot-pickup-buff-vfx-lite (commit `209f0ce`) | Sean Elovirta | MIT |
@@ -175,6 +176,7 @@ Aucun n'est encore placé dans les scènes du jeu. `scripts/test_modeles.gd` les
 | `kaykit/restaurant` | 144 modèles : nourriture, cuisine | [KayKit-Restaurant-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0), commit `153c8a7` |
 | `kaykit/furniture` | 53 modèles : meubles d'intérieur | [KayKit-Furniture-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0), commit `96d5930` |
 | `quaternius/creatures` | 14 créatures animées : gobelin, loup, orcs, dragons, démon, yéti, champignon, fantôme, blob, géant, Hywirl (Élémentaire de foudre), Goleling (ses gardiens) | Quaternius, via poly.pizza (pages listées dans son `License.txt`) |
+| `quaternius/maison-modulaire` | 5 pièces pour construire une maison (sol, murs, cadre de porte, poteau) et les matières du toit | Quaternius, « Medieval Village MegaKit » ; copie de la banque, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
 
 Les créatures ne sont pas du KayKit : KayKit n'a pas d'équivalent gratuit. Elles ont leur
 propre squelette (aucun os commun avec `Rig_Medium`) et leurs propres animations, et ne
