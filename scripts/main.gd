@@ -21,6 +21,7 @@ const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
+const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -95,6 +96,10 @@ func _ready() -> void:
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)
+	if Catalogue.systeme_actif("degats_de_chute"):
+		var degats_de_chute := DegatsDeChute.new()
+		degats_de_chute.name = "DegatsDeChute"
+		add_child(degats_de_chute)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()

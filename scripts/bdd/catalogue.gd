@@ -816,6 +816,7 @@ static func _charger_objets() -> Dictionary:
 			"rarete": o.rarete,
 			"degats": int(o.degats),
 			"armure": int(o.armure),
+			"chute_moins_pct": int(o.get("chute_moins_pct", 0)),  # dégâts de chute en moins
 			"pv_max": int(o.get("pv_max", 0)),      # s'ajoutent aux maximums
 			"mana_max": int(o.get("mana_max", 0)),  # de qui porte l'objet
 			"description": o.description,

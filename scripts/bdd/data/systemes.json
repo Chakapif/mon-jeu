@@ -18,6 +18,7 @@
 	"ciblage_tab": false,
 	"mort_animee": false,
 	"hors_carte": true,
+	"degats_de_chute": false,
 	"gardiens_iles": false,
 	"meteores_boss": false,
 	"vie_selon_niveau": false,
