@@ -843,6 +843,7 @@ func _mi_vie() -> void:
 ## Un héros qui ne fait rien, sur chaque îlot : combien de temps le laisse-t-on
 ## tranquille ? Compte ce qui demande de réagir : une annonce, le moment de partir,
 ## une ombre qui prend sa couleur, un coup qui tombe, le Griffon qui se dégage.
+## Pendant qu'il est par terre, rien ne menace exprès : c'est le moment de frapper.
 func _inactif() -> void:
 	_personnage().invulnerable = true
 	var pire := 0.0
@@ -874,6 +875,8 @@ func _inactif() -> void:
 			temps += PAS
 			if _arene.esprit.porte(_heros):
 				suivi["depuis"] = 0.0  # il est puni : ce n'est pas un temps mort
+			elif _griffon.etat in [_griffon.Etat.PLANTE, _griffon.Etat.SONNE]:
+				suivi["depuis"] = 0.0  # par terre : c'est au héros de frapper
 			suivi["depuis"] += PAS
 		node_added.disconnect(guetter)
 		signaler.call()

@@ -114,7 +114,7 @@ func _dessiner_la_vague() -> Mesh:
 	return maille
 
 
-# Derrière chaque mur, jusqu'au bord de l'îlot. Les bords sont plus vifs.
+# Derrière chaque mur, jusqu'au bord de l'îlot, avec un trait vif de chaque côté.
 func _dessiner_les_abris(ruines: Node3D) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -123,23 +123,27 @@ func _dessiner_les_abris(ruines: Node3D) -> Mesh:
 	var vide := true
 	for i: int in onde.SECTEURS:
 		var arret: float = onde.arrets[i]
-		if arret >= onde.LOIN:
-			continue
-		var bord: bool = i == 0 or onde.arrets[i - 1] >= onde.LOIN or onde.arrets[(i + 1) % onde.SECTEURS] >= onde.LOIN
 		var vers: Vector3 = onde.direction(i)
 		var loin := vers.dot(centre)
 		var sortie := loin + sqrt(maxf(limite * limite - (centre.length_squared() - loin * loin), 0.0))
-		if sortie <= arret + 1.0:
+		if arret >= onde.LOIN or sortie <= arret + 1.0:
 			continue
 		vide = false
 		var gauche: Vector3 = onde.direction(i - 0.5)
 		var droite: Vector3 = onde.direction(i + 0.5)
-		var haut := Vector3.UP * 0.1
-		st.set_color(Color(CALME, 0.8 if bord else 0.42))
-		for sommet: Vector3 in [gauche * (arret + 0.8), droite * (arret + 0.8), droite * sortie,
-				gauche * (arret + 0.8), droite * sortie, gauche * sortie]:
-			st.add_vertex(sommet + haut)
+		_bande(st, gauche, droite, arret + 0.8, sortie, 0.45)
+		if onde.arrets[posmod(i - 1, onde.SECTEURS)] >= onde.LOIN:
+			_bande(st, gauche, gauche.lerp(droite, 0.25), arret + 0.8, sortie, 1.0)
+		if onde.arrets[(i + 1) % onde.SECTEURS] >= onde.LOIN:
+			_bande(st, gauche.lerp(droite, 0.75), droite, arret + 0.8, sortie, 1.0)
 	return null if vide else st.commit()
+
+
+func _bande(st: SurfaceTool, gauche: Vector3, droite: Vector3, pres: float, loin: float, force: float) -> void:
+	var haut := Vector3.UP * (0.1 if force < 1.0 else 0.12)
+	st.set_color(Color(CALME, force))
+	for sommet: Vector3 in [gauche * pres, droite * pres, droite * loin, gauche * pres, droite * loin, gauche * loin]:
+		st.add_vertex(sommet + haut)
 
 
 # --- Les débris -----------------------------------------------------------------

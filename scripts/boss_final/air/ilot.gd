@@ -250,7 +250,8 @@ func _habiller_le_nid() -> void:
 	pilier.height = 2.4
 	_solide(pilier, Vector3.UP * 1.2)
 	var st := _nouveau_dessin()
-	_disque(st, rayon - 2.0, 0.03, PAILLE.lightened(0.25))
+	# Un fond brun : une zone jaune, à parer, doit s'y voir du premier coup d'œil.
+	_disque(st, rayon - 2.0, 0.03, PAILLE.darkened(0.62))
 	for tour in 3:
 		for k in 26:
 			var angle := TAU * (k + 0.4 * tour) / 26.0

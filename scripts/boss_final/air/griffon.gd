@@ -52,7 +52,7 @@ const HAUTEUR_POSE := 1.9
 const MONTEE_S := 1.4  # le temps de prendre de la hauteur, bien visible
 const DESCENTE_S := 1.4  # du ciel au Nid
 ## Marge pour que l'ombre du piqué passe avant les serres si tout tombe ensemble.
-const PRIORITE_S := 0.1
+const PRIORITE_S := 0.05
 ## Où il se pose au Nid, du centre de l'îlot vers l'extérieur.
 const PLACE_AU_NID := 4.2
 
