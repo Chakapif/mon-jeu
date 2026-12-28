@@ -149,7 +149,7 @@ func _rafraichir() -> void:
 	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
 	place.text = "Sac : %d / %d" % [donnees.inventaire.places_prises(), cases]
 	_vider(liste_stock)
-	for cle in donnees.marchand.stock:
+	for cle in donnees.marchand.articles_de(_pnj.id_pnj):
 		_ligne(liste_stock, cle, donnees.marchand.stock[cle], Marchand.prix_achat(cle), _acheter)
 	_vider(liste_rachat)
 	var rang := 0

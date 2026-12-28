@@ -279,6 +279,7 @@ func _recharger() -> void:
 	_donnees.quetes.accepter(QUETE)
 	_donnees.charger_dictionnaire(JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire())))
 	await _ouvrir("res://scenes/essai.tscn")
+	await _chemins_prets()
 	await _attendre(2.0)
 	_verifier(_ecart(_maelle.global_position, _place) < 0.1, "relue quête en cours : elle est à sa place")
 

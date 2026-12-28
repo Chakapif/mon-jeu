@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "S'approcher d'un arbalétrier ou d'un mage : il tire à 20 m et recule à moins de 5 m.",
+	"trace": "-> joueur : tir ",
 	"reglages": [
 		{
 			"nom": "Arbalétrier : tire à (m)",
