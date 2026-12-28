@@ -14,6 +14,16 @@ uniform float part_mousse = 0.3;
 uniform vec3 teinte : source_color = vec3(0.7, 0.85, 1.0);
 uniform float eveil = 1.0;       // 0 : gravures éteintes
 uniform float montage : hint_range(0.0, 1.0) = 1.0;    // 0 : les pierres sont encore sous le sol
+// Les gravures s'embrasent une à une, des deux pieds jusqu'à la clef ; 1 : toutes.
+uniform float allumage : hint_range(0.0, 1.0) = 1.0;
+// Ce qu'un esprit a laissé sur la pierre : sa poussière, ses brûlures, son signe sur la clef.
+uniform vec3 depot : source_color = vec3(0.0);
+uniform float part_depot = 0.0;
+uniform float brule = 0.0;
+uniform sampler2D emblemes : filter_linear_mipmap, repeat_disable;
+uniform float signe = -1.0;      // sa place dans emblemes.png ; -1 : aucun
+
+const float CLEF = 6.67;         // la place de la clef sur la bande, en mètres
 
 varying vec3 ici;
 varying vec3 dehors;
@@ -42,6 +52,12 @@ void fragment() {
 	float face = smoothstep(0.75, 0.92, abs(n.z)) * step(0.0, UV.y) * step(UV.y, 1.0);
 	vec2 g = vec2(UV.x / longueur_gravure, 1.0 - UV.y);
 	vec2 trace = texture(gravure, g).rg * face;
+	// Sur la clef, le signe de l'esprit remplace la bande ; il se lit des deux côtés.
+	vec2 e = vec2((CLEF - UV.x) * sign(n.z), (UV.y - 0.40) * 0.82) / 0.84 + 0.5;
+	if (signe >= 0.0 && abs(UV.x - CLEF) < 0.42 && UV.y < 2.0) {
+		vec2 dedans = step(abs(e - 0.5), vec2(0.49));
+		trace = texture(emblemes, vec2((signe + e.x) / 5.0, e.y)).rg * smoothstep(0.75, 0.92, abs(n.z)) * dedans.x * dedans.y;
+	}
 	float creux = trace.r;
 	vec2 pas = vec2(0.012 / longueur_gravure, 0.014);
 	vec2 pente = vec2(texture(gravure, g + vec2(pas.x, 0.0)).r - texture(gravure, g - vec2(pas.x, 0.0)).r,
@@ -50,6 +66,13 @@ void fragment() {
 	float vert = texture(bruit, p.xz * 0.35 + p.y * 0.2).b + n.y * 0.35 - clair * 0.35;
 	vert = smoothstep(0.62 - part_mousse * 0.25, 0.85 - part_mousse * 0.25, vert) * step(0.01, part_mousse);
 	couleur = mix(couleur, mousse * (0.25 + 3.2 * clair), vert * 0.8);
+	if (part_depot > 0.0 || brule > 0.0) {
+		vec4 b = texture(bruit, p.xy * 0.22 + p.z * 0.17);
+		couleur *= mix(1.0, 0.16 + 0.5 * smoothstep(0.45, 0.75, b.b), brule);
+		// Sur le dessus et dans les creux d'abord.
+		float pose = smoothstep(1.02 - part_depot, 1.32 - part_depot, n.y * 0.62 + b.a * 0.75 + (0.5 - clair) * 0.5);
+		couleur = mix(couleur, depot * (0.55 + 0.75 * clair), pose * 0.92);
+	}
 	couleur *= 1.0 - 0.72 * creux;
 	vec3 norme = normalize(n + grain * 1.5 + vec3(pente.x * 0.9, pente.y * 0.6, 0.0));
 	ALBEDO = couleur;
@@ -57,5 +80,13 @@ void fragment() {
 	ROUGHNESS = 0.86;
 	SPECULAR = 0.3;
 	float vie = texture(bruit, vec2(UV.x * 0.05 - TIME * 0.012, 0.4)).b;
-	EMISSION = teinte * trace.g * eveil * (0.02 + 0.55 * smoothstep(0.45, 0.8, vie));
+	float force = 0.02 + 0.55 * smoothstep(0.45, 0.8, vie);
+	if (signe >= 0.0) {
+		force = max(force, 0.5 * step(abs(UV.x - CLEF), 0.42));
+	}
+	if (allumage < 1.0) {
+		float tour = allumage * 1.15 - (1.0 - ceil(abs(UV.x - CLEF) / CLEF * 12.0) / 12.0);
+		force = smoothstep(0.0, 0.04, tour) * (max(force, 0.25) + 1.6 * exp(-max(tour, 0.0) * 9.0));
+	}
+	EMISSION = teinte * trace.g * eveil * force;
 }

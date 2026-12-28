@@ -13,6 +13,16 @@
 		"lumiere": 2.6,
 		"halo": 0.5
 	},
+	"arches": {
+		"_": "Les arches des esprits, éteintes au début du combat. « allumage_s » : le temps que ses gravures s'embrasent, puis qu'on voie le lieu. « loin_m » : au-delà, le modèle léger. « poussiere » : ce qui s'est posé sur la pierre, et « part_poussiere » sa quantité ; « brule » : la pierre noircie. « couleur » et « bout » : ce que l'esprit y a laissé (plumes, glaçons, braises, sable, éclats).",
+		"allumage_s": 2.2,
+		"loin_m": 16.0,
+		"air": { "poussiere": "#8d9194", "part_poussiere": 0.25, "brule": 0.0, "mousse": 0.0, "couleur": "#c9c2b2", "bout": "#6d6457" },
+		"eau": { "poussiere": "#b4c8d2", "part_poussiere": 0.5, "brule": 0.0, "mousse": 0.0, "couleur": "#a9c4d1", "bout": "#6f94a6" },
+		"feu": { "poussiere": "#6f4230", "part_poussiere": 0.42, "brule": 0.85, "mousse": 0.0, "couleur": "#1c1817", "bout": "#77706a" },
+		"terre": { "poussiere": "#a3834f", "part_poussiere": 0.58, "brule": 0.0, "mousse": 0.0, "couleur": "#a3834f", "bout": "#b99a63" },
+		"foudre": { "poussiere": "#a19a78", "part_poussiere": 0.24, "brule": 0.6, "mousse": 0.0, "couleur": "#17161d", "bout": "#8f8148" }
+	},
 	"fumee": {
 		"_": "La fumée du portail d'entrée ; sa hauteur et son rayon au pied : « colonne_hauteur » et « colonne_rayon » de ossature.json. « evasement » : tant de fois plus large en haut. « noir » : son cœur. « argent » : son côté éclairé, qui la détache d'un ciel de nuit.",
 		"evasement": 2.2,

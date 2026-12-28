@@ -4,7 +4,9 @@ Les portails du Néant : l'arche, sa pierre et les lieux qu'on devine au travers
 
 | Fichier | D'où il vient | Licence |
 |---|---|---|
-| `portail.glb` | taillé par `outils/neant/portail.py` | celle du projet |
+| `portail.glb`, `portail_loin.glb` | taillés par `outils/neant/portail.py` | celle du projet |
+| `depot_*.glb` | plumes, glaçons, braises, sable et éclats, par `outils/neant/depots.py` | celle du projet |
+| `emblemes.png` | dessiné par `outils/neant/emblemes.py` | celle du projet |
 | `bruit.png`, `gravure.png` | dessinés par `outils/neant/images_portail.py` ; les signes sont inventés | celle du projet |
 | `lieu_neant.jpg` | calculé par `outils/neant/images_portail.py` | celle du projet |
 | `lieu_feu.jpg` | lave calculée ; fumée tirée de « Quarry (Cloudy) » | CC0 |
