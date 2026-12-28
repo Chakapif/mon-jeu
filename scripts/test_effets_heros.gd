@@ -237,8 +237,24 @@ func _dash() -> void:
 	await _banc.images(6)
 	var filets: int = EffetsHeros.reglages()["dash_filets"].size()
 	_verifier(_effets("dash").size() == 1 and _trainees("dash").size() == filets, "poussière et %d filets d'air" % filets)
+	var depart: Vector3 = _effets("dash")[0].global_position
+	await _attendre(func() -> bool: return not _effets("dash_arrivee").is_empty(), 0.6)
+	var arrivee := _effets("dash_arrivee")
+	_verifier(arrivee.size() == 1 and arrivee[0].global_position.distance_to(_banc.joueur.global_position) < 0.7,
+		"poussière aussi là où il freine")
+	_verifier(absf(_banc.joueur.global_position.distance_to(depart) - Catalogue.obtenir_capacite("dash")["distance"]) < 0.4,
+		"le mouvement ne change pas : %.1f m" % _banc.joueur.global_position.distance_to(depart))
 	await _banc.secondes(1.6)
 	_verifier(_effets().is_empty() and _trainees("dash").is_empty(), "tout s'efface")
+	await _banc.secondes(1.0)
+	Input.action_press("sauter")
+	await _banc.images(8)
+	Input.action_release("sauter")
+	_banc.combat.lancer("dash")
+	await _banc.images(6)
+	_verifier(not _banc.joueur.is_on_floor() and _effets("dash").is_empty() and _trainees("dash").size() == filets,
+		"en l'air : l'air fendu, sans poussière")
+	await _banc.secondes(1.6)
 
 
 func _parade() -> void:

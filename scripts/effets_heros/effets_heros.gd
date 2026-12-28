@@ -128,18 +128,25 @@ static func tir_fort(capacite: Dictionary) -> bool:
 	return capacite.get("id", "") in reglages()["tirs"]["forts"]
 
 
-## Le départ d'une esquive, puis l'air fendu pendant [param duree] secondes.
-static func dash(monde: Node3D, heros: Node3D, sens: Vector3, duree: float) -> void:
-	jouer(monde, "dash", heros.global_position + Vector3.UP * 0.1, sens, heros.global_position.y)
+## Une esquive : la poussière du départ, l'air fendu pendant [param duree] secondes, puis la
+## poussière du freinage. En l'air, seulement l'air fendu.
+static func dash(monde: Node3D, heros: CharacterBody3D, sens: Vector3, duree: float) -> void:
+	_poussiere_du_dash("dash", heros, sens)
 	var minuteur := heros.get_tree().create_timer(duree, false)
 	var cote := sens.cross(Vector3.UP).normalized()
 	var lien: WeakRef = weakref(heros)
+	minuteur.timeout.connect(func() -> void: _poussiere_du_dash("dash_arrivee", lien.get_ref(), sens))
 	for place: Array in reglages()["dash_filets"]:
 		var ecart := cote * float(place[0]) + Vector3.UP * float(place[1])
 		monde.add_child(_trainee("dash", func() -> Array:
 			var suivi := lien.get_ref() as Node3D
 			return [] if suivi == null or minuteur.time_left <= 0.0 \
 				else [suivi.get_global_transform_interpolated().origin + ecart]), true)
+
+
+static func _poussiere_du_dash(nom: String, heros: CharacterBody3D, sens: Vector3) -> void:
+	if heros != null and heros.is_inside_tree() and heros.is_on_floor():
+		jouer(heros.get_parent(), nom, heros.global_position + Vector3.UP * 0.1, sens, heros.global_position.y)
 
 
 ## Le sol qui cède sous un gros coup annoncé, à la place d'un disque de couleur vive.

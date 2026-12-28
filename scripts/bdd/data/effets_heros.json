@@ -14,7 +14,7 @@
 		"carreau": { "duree_s": 0.12, "largeur_m": 0.08, "couleur": "b2b9be", "force": 0.8, "voile": 0.4, "finesse": 4.0 },
 		"carreau_fort": { "duree_s": 0.2, "largeur_m": 0.14, "couleur": "bfbeb6", "force": 0.75, "voile": 0.5, "finesse": 5.0 },
 		"lame_lancee": { "duree_s": 0.09, "largeur_m": 0.1, "couleur": "b6bdc4", "force": 0.75, "voile": 0.5, "finesse": 4.0 },
-		"dash": { "duree_s": 0.26, "largeur_m": 0.34, "couleur": "b0aea5", "force": 0.4, "voile": 0.8, "finesse": 9.0 }
+		"dash": { "duree_s": 0.38, "largeur_m": 0.34, "couleur": "b0aea5", "force": 0.4, "voile": 0.8, "finesse": 9.0 }
 	},
 	"_dash_filets": "Où l'air se fend autour du corps : [côté, hauteur].",
 	"dash_filets": [[-0.32, 1.25], [0.3, 0.75], [0.05, 1.55]],
@@ -26,7 +26,7 @@
 	},
 	"_course": "La poussière sous ses pas quand il court.",
 	"course": { "vie_s": 0.6, "taille_m": 0.7, "couleur": "a89c86", "opacite": 0.28, "image": "res://assets/effets/particules/smoke_05.png" },
-	"_effets": "annonce_sol : la terre qui tremble avant un gros coup, pour un cercle d'un mètre. a_plat : tout part du sol. glissade : celui qu'un coup repousse ; choc_sol : une arme, un saut ou un corps qui heurte le sol ou un mur. vers_haut relève la gerbe ; rebours la renvoie d'où vient le coup. Allure voulue : réaliste et sobre. Une lame sur un os arrache surtout des éclats et de la poussière ; sur un bouclier, des étincelles.",
+	"_effets": "annonce_sol : la terre qui tremble avant un gros coup, pour un cercle d'un mètre. a_plat : tout part du sol. glissade : celui qu'un coup repousse ; dash et dash_arrivee : le départ et le freinage d'une esquive ; choc_sol : une arme, un saut ou un corps qui heurte le sol ou un mur. vers_haut relève la gerbe ; rebours la renvoie d'où vient le coup. Allure voulue : réaliste et sobre. Une lame sur un os arrache surtout des éclats et de la poussière ; sur un bouclier, des étincelles.",
 	"effets": {
 		"impact_os": {
 			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.55 },
@@ -64,6 +64,10 @@
 		"dash": {
 			"poussiere": { "nombre": 24, "vitesse_m_s": [0.5, 7.0], "ouverture_degres": 40.0, "vie_s": [0.45, 1.0], "taille_m": [0.7, 1.6], "couleur": "8a7c5e", "opacite": 0.55, "image": "res://assets/effets/particules/smoke_07.png", "au_ras_du_sol": true, "autour_m": 0.35, "montee": 0.4, "frein": 2.6, "retard_s": 0.12 },
 			"debris": { "nombre": 12, "vitesse_m_s": [2.0, 5.5], "ouverture_degres": 40.0, "vie_s": [0.35, 0.6], "taille_m": [0.015, 0.045], "couleur": "5d5140", "rebours": true, "vers_haut": 0.6 }
+		},
+		"dash_arrivee": {
+			"poussiere": { "nombre": 18, "vitesse_m_s": [0.5, 6.0], "ouverture_degres": 45.0, "vie_s": [0.4, 0.9], "taille_m": [0.6, 1.4], "couleur": "8a7c5e", "opacite": 0.5, "image": "res://assets/effets/particules/smoke_07.png", "au_ras_du_sol": true, "autour_m": 0.35, "montee": 0.4, "frein": 3.2 },
+			"debris": { "nombre": 9, "vitesse_m_s": [2.0, 5.0], "ouverture_degres": 40.0, "vie_s": [0.3, 0.6], "taille_m": [0.015, 0.045], "couleur": "5d5140", "vers_haut": 0.5 }
 		},
 		"glissade": {
 			"poussiere": { "nombre": 20, "vitesse_m_s": [0.5, 9.0], "ouverture_degres": 30.0, "vie_s": [0.4, 1.0], "taille_m": [0.7, 1.5], "couleur": "86775a", "opacite": 0.5, "image": "res://assets/effets/particules/smoke_07.png", "au_ras_du_sol": true, "autour_m": 0.3, "montee": 0.35, "frein": 2.6, "retard_s": 0.2 },

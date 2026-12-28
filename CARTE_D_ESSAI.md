@@ -751,7 +751,7 @@ Les os volent quand un squelette meurt.
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont chacun leur traînée, plus forte pour le tir puissant. Au point touché : un éclat bref, des étincelles étirées, des morceaux d'os et de la poussière. Le dash soulève la poussière et fend l'air. Un coup paré fait jaillir une gerbe d'étincelles. Un ennemi projeté soulève la terre. Sous un gros coup annoncé, le sol noircit et se fend ; un mince liseré remplace le disque jaune : or, le bouclier l'arrête ; braise, il faut s'écarter. Rien ne change aux dégâts ni aux portées.
+L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont chacun leur traînée, plus forte pour le tir puissant. Au point touché : un éclat bref, des étincelles étirées, des morceaux d'os et de la poussière. Le dash fend l'air et soulève la poussière, au départ et là où il freine. Un coup paré fait jaillir une gerbe d'étincelles. Un ennemi projeté soulève la terre. Sous un gros coup annoncé, le sol noircit et se fend ; un mince liseré remplace le disque jaune : or, le bouclier l'arrête ; braise, il faut s'écarter. Rien ne change aux dégâts ni aux portées.
 
 - **Où** : Partout sur la carte d'essai, contre un boss aussi.
 - **Comment l'essayer** : Frapper un squelette à l'épée puis à l'arc, avec 1 pour le gros coup. Faire un dash avec 3. Lever le bouclier avec 2 juste avant qu'il frappe.
