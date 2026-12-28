@@ -234,7 +234,10 @@ Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est 
 
 **Le geste : se figer.** Ici, le terrain, c'est lui. Trois endroits, trois examens des 80 %. La flamme du Phénix passe dans l'arme qu'on porte, quelle qu'elle soit : chaque coup brûle les racines qui lui servent d'armure.
 
-1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme.
+1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Pendant le grondement, il balaie avec sa queue, qui sort à côté de nous et jaunit, ou crache du sable qui englue.
+   - **La ligne.** Il a entendu du bruit : il s'enfonce, et une ligne de sable part de là vers nous. Elle se fend sur son passage et sa trace reste quelques secondes. Sa tête tourne vers celui qui court, mais lentement. Si on s'arrête, elle continue tout droit.
+   - **Le piège** : la guider sur une colonne de pierre. On court pour la faire tourner, on se fige pour qu'elle garde son cap. Il s'assomme dessus. On brûle alors ses racines. Il faut l'y prendre cinq fois, et chaque choc brise une colonne : il en reste de moins en moins où l'attirer.
+   - **La fin** : elle avance un peu moins vite que nous, puis accélère. Tout près, le sable s'ouvre en rouge à un endroit fixe, et il jaillit 0,6 s après : un dash en sort. Si elle ne trouve personne, il ressort plus loin, et ce tour est perdu.
 2. **Sur son dos : le rodéo.** Il nous emporte, et fait tout pour nous éjecter. On court vers la tête en domptant ses ruades. Son corps les annonce, l'une après l'autre :
    - **il penche** doucement, puis se couche d'un coup : on court du côté le plus haut ;
    - **il se cabre** : une bosse descend son dos depuis la tête. On saute quand elle passe sous nos pieds ;
