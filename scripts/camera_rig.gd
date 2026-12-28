@@ -58,6 +58,21 @@ extends Node3D
 ## Boutons tenus dont l'appui a commencé dans le monde.
 var clic_gauche := false
 var clic_droit := false
+## La souris tourne la vue et le héros sans bouton tenu, curseur caché. Demandé par
+## longue_vue.gd ; une fenêtre qui montre le curseur, ou la pause, y met fin.
+var vue_libre := false:
+	set(libre):
+		if libre == vue_libre:
+			return
+		if libre and not en_rotation():
+			position_curseur = get_viewport().get_mouse_position()
+		vue_libre = libre
+		if libre:
+			_chemin = Catalogue.reglage("souris_seuil_rotation_px")  # tout mouvement compte
+			aligner_le_heros()
+			_cacher_curseur()
+		elif not en_rotation():
+			_rendre_curseur()
 ## Vrai pendant la rotation à la souris.
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
@@ -99,9 +114,9 @@ func _process(delta: float) -> void:
 	if _capturee and souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		_tout_lacher()
 
-	# A/D tournent le héros. Avec le clic droit, ce sont des pas de côté.
+	# A/D tournent le héros. Quand la souris le tourne, ce sont des pas de côté.
 	var pivot := Input.get_axis("pivoter_gauche", "pivoter_droite")
-	if pivot != 0.0 and not clic_droit:
+	if pivot != 0.0 and not tourne_le_heros():
 		tourner(-pivot * vitesse_pivot_clavier * delta, 0.0, true)
 
 	# En déplacement, la caméra revient derrière le héros, en ralentissant à la fin.
@@ -123,15 +138,19 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_suivre(event.relative)
 	elif event is InputEventMouseButton:
-		if event.pressed:
+		if not event.pressed:
+			_relacher(event.button_index)
+		elif clic_gauche or clic_droit:
 			_appuyer(event)
 			get_viewport().set_input_as_handled()
-		else:
-			_relacher(event.button_index)
 
-## Vrai tant qu'un bouton de la souris tient la caméra.
+## Vrai tant que la souris tient la caméra.
 func en_rotation() -> bool:
-	return clic_gauche or clic_droit
+	return clic_gauche or tourne_le_heros()
+
+## Vrai quand la souris tourne aussi le héros.
+func tourne_le_heros() -> bool:
+	return clic_droit or vue_libre
 
 # Seul ce qui dépasse le seuil tourne la vue : elle part de zéro, sans saut.
 func _suivre(mouvement: Vector2) -> void:
@@ -143,7 +162,7 @@ func _suivre(mouvement: Vector2) -> void:
 	if avant < seuil:
 		mouvement *= (_chemin - seuil) / mouvement.length()
 	_cacher_curseur()
-	tourner(-mouvement.x * sensibilite, -mouvement.y * sensibilite, clic_droit)
+	tourner(-mouvement.x * sensibilite, -mouvement.y * sensibilite, tourne_le_heros())
 
 ## Tourne la caméra (radians). [param avec_le_heros] : le cap tourne d'autant.
 func tourner(yaw: float, pitch: float, avec_le_heros: bool) -> void:
@@ -186,6 +205,7 @@ func _relacher(bouton: MouseButton) -> void:
 func _tout_lacher() -> void:
 	clic_gauche = false
 	clic_droit = false
+	vue_libre = false
 	_rendre_curseur()
 
 func _cacher_curseur() -> void:
