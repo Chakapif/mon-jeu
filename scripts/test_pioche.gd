@@ -363,7 +363,7 @@ func _tester_carte_de_jeu() -> void:
 	root.get_node("Joueur").reinitialiser()
 	_sac.ajouter("pioche")
 	await _ouvrir_scene("res://scenes/main.tscn")
-	_verifier(not Catalogue.systeme_actif("pierre") and _sac.compter("pioche") == 0 and not _scene.has_node("Mineur"),
-		"ni pioche, ni mineur")
+	_verifier(not Catalogue.systeme_actif("pierre") and _sac.compter("pioche") == 1 and not _scene.has_node("Mineur"),
+		"pas de mineur, une pioche déjà possédée reste au sac")
 	_verifier(_scene.find_children("Rocher*", "StaticBody3D", true, false).is_empty(), "ni gros rochers")
 	_scene.free()

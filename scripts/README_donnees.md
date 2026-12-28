@@ -377,6 +377,10 @@ bûcheron, pioche) sont donnés une seule fois par partie. `joueur.cadeaux` note
 donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
 nulle part : sac, équipement, sol ou coffre.
 
+**Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
+éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
+système est rallumé.
+
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
