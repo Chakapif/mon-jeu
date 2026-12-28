@@ -23,6 +23,7 @@ var _boss: CombatFinal
 var _echecs := 0
 var _journal: JournalEssai
 var _vrai_journal: Node
+var _ecart := 0.0  # entre deux fantômes, à la fin
 
 
 func _initialize() -> void:
@@ -252,6 +253,18 @@ func _finir_la_plateforme() -> void:
 	_verifier(_boss.dalle.is_visible_in_tree(), "au retour, le Néant est là")
 
 
+# Quand les cinq fantômes sont arrivés autour du Sorcier : les deux plus proches.
+func _mesurer_le_cercle() -> void:
+	while _boss.etape != Etape.FIN:
+		await physics_frame
+	await _secondes(1.2 * 5 + 0.3)
+	_ecart = INF
+	for un: String in TOUS:
+		for autre: String in TOUS:
+			if un != autre:
+				_ecart = minf(_ecart, _boss.fantomes.de(un).global_position.distance_to(_boss.fantomes.de(autre).global_position))
+
+
 func _tout_le_combat() -> void:
 	print("\n-- Du portail à la dernière arme --")
 	for scene in ["minimap", "carte"]:
@@ -335,6 +348,7 @@ func _tout_le_combat() -> void:
 	_verifier(_boss.etape == Etape.DERNIER_DUEL and _boss.sorcier.est_vivant(), "raté : il tient encore")
 	await _secondes(3.0)
 	_verifier(_boss.examen.ouvert() and _boss.examen.avance() > 0.55, "10 s de plus, les coups déjà donnés comptent")
+	_mesurer_le_cercle()  # pendant la suite
 	var niveau := _personnage.obtenir_niveau()
 	_verifier(sauvegarde.quitter_tue, "jusqu'au bout du dernier duel, quitter tue")
 	_ecouter_le_journal()
@@ -349,6 +363,7 @@ func _tout_le_combat() -> void:
 	_verifier(not sauvegarde.quitter_tue, "vaincu : quitter le jeu ne coûte plus rien")
 	_verifier(_boss.bonus.donnes().is_empty(), "les bonus s'arrêtent")
 	_verifier(_boss._armes.size() == 6, "six armes au choix")
+	_verifier(_ecart > 5.0, "ses cinq fantômes étaient en cercle autour de lui : %.1f m entre deux voisins" % _ecart)
 	_verifier(vie == _boss.sorcier.personnage.obtenir_pv_max(), "sa vie totale n'a pas bougé")
 	var fini := [null]
 	_boss.termine.connect(func(gagne: bool) -> void: fini[0] = gagne, CONNECT_ONE_SHOT)

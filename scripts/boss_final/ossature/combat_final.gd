@@ -491,13 +491,15 @@ func _finir() -> void:
 	fantomes.activer(false)
 	punitions.tout_lever()
 	var pas := float(_reglages["combat"]["depart_fantome_s"])
+	var vers := _regard_vers_le_sorcier()
 	for i in range(regles.poses.size() - 1, -1, -1):
 		punitions.voix.dire(regles.poses[i], "appel", 1)
 		var fantome := fantomes.de(regles.poses[i])
 		fantome.se_montrer()
 		var vol := fantome.create_tween()
-		vol.tween_property(fantome, "global_position",
-			sorcier.global_position + Vector3(0.0, 1.0, 0.0), pas)
+		vol.tween_property(fantome, "global_position", sorcier.global_position + place_en_cercle(
+			i, regles.poses.size(), vers, float(_reglages["combat"]["cercle_m"]),
+			deg_to_rad(float(_reglages["combat"]["cercle_penche_deg"]))), pas)
 		sorcier.grandir(float(_reglages["sorcier"]["taille"]) * pow(float(_reglages["sorcier"]["grandit"]), i), pas)
 		await _attendre(pas)
 		if tour != _tour:
@@ -517,6 +519,23 @@ func _finir() -> void:
 	sorcier.visible = false
 	bonus.tout_retirer()
 	_presenter_les_armes()
+
+
+# Du joueur le plus proche vers le Sorcier, à plat.
+func _regard_vers_le_sorcier() -> Vector3:
+	var joueur := OutilsJoueur.plus_proche(joueurs, sorcier.global_position)
+	var vers := Vector3.ZERO if joueur == null else (sorcier.global_position - joueur.global_position).slide(Vector3.UP)
+	return vers.normalized() if vers.length() > 0.5 else Vector3.FORWARD
+
+
+## La place du fantôme [param rang] sur [param combien], autour du Sorcier. Le cercle est
+## penché vers celui qui regarde dans la direction [param vers] : le fond est plus haut.
+## Un demi-pas de décalage : personne n'est juste derrière le Sorcier.
+static func place_en_cercle(rang: int, combien: int, vers: Vector3, rayon: float, penche: float) -> Vector3:
+	var angle := TAU * (rang + 0.5) / combien
+	var fond := vers * cos(penche) + Vector3.UP * sin(penche)
+	return Vector3.UP * (1.0 + rayon * sin(penche)) \
+		+ (fond * cos(angle) + vers.cross(Vector3.UP) * sin(angle)) * rayon
 
 
 func _presenter_les_armes() -> void:

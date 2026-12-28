@@ -8,7 +8,9 @@ extends SceneTree
 ## écrire _silhouette() (commun/fantome.gd).
 
 const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
+const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const LOIN := Vector3(200.0, 0.0, 0.0)
+const MILIEU := 2.2  # mètres entre le nœud d'un fantôme et le milieu de son corps
 const PRES := 8.0  # mètres entre un fantôme et ce qu'on voit de lui
 
 var _echecs := 0
@@ -75,10 +77,42 @@ func _lancer() -> void:
 	_verifier(_en_vue(complet) == 0, "arrêté, il disparaît")
 	complet.free()
 
+	await _le_cercle()
 	for element: String in ReglagesBossFinal.ELEMENTS:
 		await _un_fantome(element)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Le joueur regarde le Sorcier, de près ou de loin : les cinq fantômes sont à l'écran,
+# et aucun n'en cache un autre.
+func _le_cercle() -> void:
+	print("-- En cercle autour du Sorcier --")
+	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["combat"]
+	var camera := Camera3D.new()
+	_monde.add_child(camera)
+	camera.fov = (_joueur.camera_rig.spring_arm.get_node("Camera3D") as Camera3D).fov
+	var combien := ReglagesBossFinal.ELEMENTS.size()
+	for distance: float in [9.0, 15.0, 25.0]:
+		camera.look_at_from_position(Vector3(0.0, 3.0, distance), Vector3(0.0, 4.0, 0.0))
+		await process_frame
+		var a_l_ecran := true
+		var ecart := INF
+		var places: Array[Vector3] = []
+		for rang in combien:
+			var milieu := CombatFinal.place_en_cercle(rang, combien, Vector3.FORWARD, float(fiche["cercle_m"]),
+				deg_to_rad(float(fiche["cercle_penche_deg"]))) + Vector3.UP * MILIEU
+			for bord: float in [-MILIEU, MILIEU]:
+				a_l_ecran = a_l_ecran and camera.is_position_in_frustum(milieu + Vector3.UP * bord)
+			var vu := camera.global_transform.affine_inverse() * milieu
+			for autre in places:
+				# À la distance du plus proche des deux : ce qui les sépare aux yeux du joueur.
+				var pres := minf(-vu.z, -autre.z)
+				ecart = minf(ecart, (Vector2(vu.x, vu.y) / -vu.z - Vector2(autre.x, autre.y) / -autre.z).length() * pres)
+			places.append(vu)
+		_verifier(a_l_ecran and ecart > 3.0,
+			"vus à %d m : tous à l'écran, à %.1f m au moins l'un de l'autre pour l'œil" % [distance, ecart])
+	camera.free()
 
 
 func _monter() -> void:
