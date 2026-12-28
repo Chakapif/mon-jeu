@@ -80,6 +80,7 @@ var renfort_vie := 1.0          # hausse d'une vague : voir renforcer()
 var degats: int                 # PV retirés au joueur par coup (voir _degats_du_coup)
 ## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
 var force := 1.0
+var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plusieurs
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
@@ -192,9 +193,15 @@ func accorder_sa_vie() -> void:
 		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
 	var vie := float(donnees["points_de_vie"])
 	if _tient() > 0.0:
-		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
+		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.obtenir_niveau(), rarete_de_reference())
 	pv_max = roundi(vie * renfort_vie)
+	get_node("/root/Debug").annoncer_soin(personnage, "niveau du joueur")
 	personnage.etirer_pv_max(pv_max)
+
+
+## L'équipement pour lequel il est réglé (regle_degats.json).
+func rarete_de_reference() -> String:
+	return RegleDegats.rarete_de_reference(id_pnj, donnees["famille"])
 
 
 func _tient() -> float:
@@ -472,6 +479,7 @@ func _rentrer(delta: float, du_poste: float) -> void:
 
 func _soigner() -> void:
 	if personnage.obtenir_pv() < pv_max:
+		get_node("/root/Debug").annoncer_soin(personnage, "retour au calme")
 		personnage.definir_pv(pv_max)
 
 
@@ -580,7 +588,10 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 
 
 func _degats_du_coup() -> int:
-	return get_node("/root/Joueur").personnage.degats_subis(degats)
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var vie := heros.pv_max_sans_equipement()
+	return roundi(vie * part_du_coup
+		* RegleDegats.avant_armure(float(heros.degats_subis(degats)) / vie, rarete_de_reference()))
 
 
 func _voit_joueur() -> bool:
@@ -603,6 +614,7 @@ func _tirer() -> void:
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
 	projectile.masque = Projectile.MASQUE_ENNEMI
 	projectile.tireur = get_rid()
+	projectile.id_tireur = get_node("/root/Debug").id_de(self)
 	projectile.add_to_group("projectiles_ennemis")
 	var monde := get_tree().current_scene if get_tree().current_scene != null else owner
 	if monde == null:
@@ -663,11 +675,15 @@ func _appeler_les_voisins() -> void:
 	_trouver_le_joueur()
 	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
 		return
+	var debug := get_node("/root/Debug")
+	var venus := PackedStringArray()
 	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
 		if voisin != self and voisin.has_method("rejoindre") \
 				and global_position.distance_to(voisin.global_position) <= rayon \
-				and _se_fait_entendre(voisin.global_position):
-			voisin.rejoindre(_acharne)
+				and _se_fait_entendre(voisin.global_position) and voisin.rejoindre(_acharne):
+			venus.append("%s à %.1f m" % [debug.id_de(voisin), global_position.distance_to(voisin.global_position)])
+	if not venus.is_empty():
+		debug.noter("ennemi", "entraide : %s appelle, viennent %s" % [debug.id_et_lieu(self), ", ".join(venus)])
 
 
 ## Ni à travers un mur, ni entre une île et le sol. Les arbres n'arrêtent rien.
@@ -683,12 +699,14 @@ func _se_fait_entendre(point: Vector3) -> bool:
 
 ## Un voisin blessé l'appelle : il poursuit le joueur, au moins [param duree]
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
-func rejoindre(duree: float) -> void:
+## Vrai s'il vient.
+func rejoindre(duree: float) -> bool:
 	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0:
-		return
+		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
+	return true
 
 
 ## Appelé à la mort du joueur : retour au poste.

@@ -18,6 +18,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Butin à ton niveau | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
+| Chiffres de dégâts | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -235,16 +236,17 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
 - **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
-- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
+- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories, armures et tout_au_maximum de essai/butin.json dans butin.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
 | Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| À la place d'un objet quand tout est au maximum (poids de chacun, or en cuivre) | [] | [{ "objet": "piece", "poids": 6.0, "quantite": [200.0, 400.0] }, { "objet": "potion_vie", "poids": 1.0 }, { "objet": "potion_mana", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
@@ -284,6 +286,24 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Chiffres de dégâts
+
+**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+
+Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (multiplie tout) | 1 | 1 | `scripts/bdd/data/chiffres_degats.json` |
+| Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
+| Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Coup qui tue : écrire toute sa force | false | false | `scripts/bdd/data/chiffres_degats.json` |
 
 ## Cibler avec Tab
 
@@ -860,7 +880,7 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
+Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau. Un ennemi normal est réglé pour un équipement complet peu commun de ce niveau, un boss pour un rare : mieux équipé, on gagne plus vite et on tient plus longtemps.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
@@ -875,6 +895,12 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Coup automatique (×) | 0.83 | 0.83 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie retirée par seconde | 0.01 | 0.01 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie par seconde d'annonce | 0.4 | 0.4 | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Équipement de référence : Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
+| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Mort en un coup : annonce d'au moins (s) | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Dégâts : coup rapide | 25 | 32 | `scripts/bdd/data/capacites.json` |
 | Squelette guerrier : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
@@ -1025,6 +1051,7 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
 | Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |
 | Dégâts en plus à chaque vague (0.05 = +5 %) | 0.05 | 0.05 | `scripts/bdd/data/vagues.json` |
+| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
 | Vague où la hausse ralentit | 20 | 20 | `scripts/bdd/data/vagues.json` |
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
@@ -1049,7 +1076,7 @@ Le bruit du vent accompagne le vol plané.
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.
+La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, avec un équipement complet peu commun, et un blessé garde la même part de vie.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.
@@ -1057,7 +1084,7 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Ennemi : vie par seconde voulue | 80 | 80 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Squelette guerrier : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
 | Squelette à la hache : tient (s) | — | 5 | `scripts/bdd/data/pnjs.json` |
 | Squelette bretteur : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
@@ -1070,10 +1097,10 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-La vie des boss et des monstres suit le niveau et l'arme, pour que les combats gardent leur durée.
+La vie des boss et des gardiens suit le niveau du héros, avec un équipement complet rare. Mieux équipé, le combat est plus court ; moins bien, plus long.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents.
+- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents, puis avec une meilleure arme.
 - **Pour le mettre dans le jeu** : Mettre "vie_selon_niveau": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

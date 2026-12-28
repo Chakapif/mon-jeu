@@ -7,6 +7,7 @@ extends FournisseurDonneesPersonnage
 
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -74,11 +75,57 @@ func obtenir_stats_vitales() -> Dictionary:
 func obtenir_totaux() -> Dictionary:
 	var p: Personnage = _joueur.personnage
 	var regle := RegleDegats.active()
-	return {
+	var totaux := {
 		"facteur_degats": RegleDegats.facteur(p.facteur_de_degats(), p.bonus_de_degats()) if regle else p.facteur_de_degats(),
 		"bonus_degats": 0 if regle else p.bonus_de_degats(),
 		"armure": p.armure_portee(), "reduction": p.reduction_armure(),
 	}
+	if Caracteristiques.actif():
+		totaux["caracteristiques"] = _lignes_de_caracteristiques(p)
+	return totaux
+
+# Les six, puis l'armure. Info-bulle : « Force 9108 : 6900 du niveau, 2208 des objets. »
+func _lignes_de_caracteristiques(p: Personnage) -> Array:
+	var lignes: Array = []
+	var origines := p.caracteristiques.origines_de(p, p.objets_de_combat())
+	for fiche: Dictionary in Caracteristiques.reglage("liste"):
+		var id: String = fiche["id"]
+		var valeur := _en_texte(fiche, p.caracteristique(id))
+		var parts: Array = []
+		for origine: String in origines[id]:
+			if absf(origines[id][origine]) >= 0.0005:
+				parts.append("%s %s" % [_en_texte(fiche, origines[id][origine]),
+					"du niveau" if origine == "niveau" else "des " + origine])
+		var detail := "%s %s%s.\n%s" % [fiche["nom"], valeur, "" if parts.is_empty() else " : " + ", ".join(parts), fiche["effet"]]
+		if fiche.has("maximum"):
+			detail += " Au plus %s." % _en_texte(fiche, fiche["maximum"])
+		lignes.append({"nom": fiche["nom"], "valeur": valeur, "detail": detail})
+	lignes.append({"nom": "Armure", "valeur": "−%d %%" % roundi(p.reduction_armure() * 100.0),
+		"detail": "%d d'armure : %d %% de dégâts reçus en moins." % [p.armure_portee(), roundi(p.reduction_armure() * 100.0)]})
+	return lignes
+
+# "6900", ou "9,6 %" pour ce qui se compte en part.
+static func _en_texte(fiche: Dictionary, valeur: float) -> String:
+	return _pour_cent(valeur) if fiche.has("maximum") else str(roundi(valeur))
+
+static func _pour_cent(part: float) -> String:
+	return ("%.1f %%" % (part * 100.0)).replace(".", ",")
+
+## Ce que l'objet changerait, en texte : « épée +1,0 %, sorts +0,7 %, armure +61 ».
+## "" s'il n'y a rien à comparer.
+func comparaison(cle: String) -> String:
+	return _comparaison_en_texte(_joueur.comparer(cle))
+
+func _comparaison_en_texte(compare: Dictionary) -> String:
+	if compare.is_empty():
+		return ""
+	var morceaux: Array = []
+	for quoi: String in compare["ecarts"]:
+		var ecart: float = compare["ecarts"][quoi]
+		var signe := "+" if ecart > 0.0 else "−"
+		morceaux.append("%s %s%s" % [compare["arme"].to_lower() if quoi == "arme" else quoi, signe,
+			str(roundi(absf(ecart))) if quoi == "armure" else _pour_cent(absf(ecart))])
+	return "Par rapport à ce que tu portes :\n%s" % ("rien ne change" if morceaux.is_empty() else ", ".join(morceaux))
 
 func obtenir_inventaire() -> Array[Dictionary]:
 	return montrer_cases(_joueur.inventaire)
@@ -99,6 +146,11 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 		var case := _apparence(pile["cle"])
 		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
 			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
+		if Caracteristiques.actif():
+			var compare: Dictionary = _joueur.comparer(pile["cle"])
+			if not compare.is_empty():
+				case["avis"] = Caracteristiques.avis(compare["ecarts"])
+				case["detail"] += "\n" + _comparaison_en_texte(compare)
 		objets.append(case)
 	return objets
 
@@ -153,10 +205,11 @@ func obtenir_sorts() -> Array[Dictionary]:
 			var arme: String = _joueur.personnage.equipement.obtenir("arme")
 			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
+			var recharge: Dictionary = _joueur.personnage.presser(lancee.merged({"delai_recharge": sort.delai_recharge}, true))
 			emplacements.append({
 				"id": id_sort,
 				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
-				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
+				"temps_recharge": recharge["delai_recharge"], "temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
 			})
@@ -174,7 +227,8 @@ func _detail_du_sort(id: String) -> String:
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]):
 			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_de(
-				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats())])
+				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats(),
+				_joueur.personnage.caracteristique_de(capacite))])
 	return "\n".join(lignes)
 
 
@@ -188,6 +242,12 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("PV maximum +%d" % objet["pv_max"])
 	if int(objet.get("mana_max", 0)) > 0:
 		lignes.append("Mana maximum +%d" % objet["mana_max"])
+	var siennes: Dictionary = objet.get("caracteristiques", {})
+	for fiche: Dictionary in Caracteristiques.reglage("liste") if not siennes.is_empty() else []:
+		if siennes.has(fiche["id"]):
+			var points: float = siennes[fiche["id"]]
+			lignes.append("%s +%s" % [fiche["nom"], _en_texte(fiche, points if not fiche.has("maximum") \
+				else Caracteristiques.en_part(points, _joueur.personnage.obtenir_niveau()))])
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])

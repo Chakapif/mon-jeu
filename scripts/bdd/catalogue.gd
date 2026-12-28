@@ -47,6 +47,7 @@ extends RefCounted
 const Validateur := preload("res://scripts/bdd/validateur.gd")
 const DOSSIER_SCHEMAS := "res://scripts/bdd/schemas"
 const ENTREES_MAX := 10000
+const COMPOSES_MAX := 4000  # au-delà, la mémoire des objets calculés se vide
 const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
@@ -55,6 +56,7 @@ const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
+const CHEMIN_CARACTERISTIQUES := "res://scripts/bdd/data/caracteristiques.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
@@ -73,6 +75,7 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
+static var _objets_composes: Dictionary = {}  # "epee:rare:25" -> son objet, déjà calculé
 static var _emplacements: Array = []  # tous, dans l'ordre du fichier
 static var _emplacements_actifs: Array = []  # ceux de cette carte
 static var _sorts: Dictionary = {}
@@ -86,6 +89,7 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
+static var _caracteristiques: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
@@ -116,6 +120,7 @@ static func _assurer_chargement() -> void:
 	_ids = {}
 	_a_verifier = []
 	_objets = _charger_objets()
+	_objets_composes.clear()
 	_emplacements = _lire_json(CHEMIN_EMPLACEMENTS)
 	_sorts = _charger_sorts()
 	_pnjs = _charger_pnjs()
@@ -130,6 +135,7 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
+	_caracteristiques = _lire_reglages(CHEMIN_CARACTERISTIQUES, "caracteristiques")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
@@ -355,15 +361,23 @@ static func _appliquer_liste(entrees: Array, chemin: String, table: String) -> A
 ## ("epee:rare", "epee:rare:25", voir butin.gd), qui donne ses dégâts, son armure
 ## et son prix, et ce qu'il ajoute aux maximums. Le niveau de l'objet augmente tout
 ## sauf le prix.
+## "epee:rare:25:force" : il a en plus une tendance (caracteristiques.json). Le
+## système « caracteristiques » allumé, la qualité donne alors des
+## "caracteristiques" {id: points} et ne multiplie plus que l'armure et le prix.
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
 	if _objets.has(id):
 		return _objets[id]
+	if _objets_composes.has(id):
+		return _objets_composes[id]
 	var morceaux := id.split(":")
-	if morceaux.size() not in [2, 3] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3, 4] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
 		return {}
-	var niveau := morceaux[2].to_int() if morceaux.size() == 3 else 1
-	if morceaux.size() == 3 and (niveau < 2 or morceaux[2] != str(niveau)):
+	var niveau := morceaux[2].to_int() if morceaux.size() > 2 else 1
+	if morceaux.size() > 2 and (niveau < (2 if morceaux.size() == 3 else 1) or morceaux[2] != str(niveau)):
+		return {}
+	var tendance := morceaux[3] if morceaux.size() == 4 else ""
+	if tendance != "" and not _caracteristiques.get("tendances", {}).has(tendance) or morceaux.size() == 4 and tendance == "":
 		return {}
 	var objet: Dictionary = _objets[morceaux[0]].duplicate()
 	var facteur := float(_raretes[morceaux[1]]["multiplicateur"])
@@ -371,9 +385,28 @@ static func obtenir_objet(id: String) -> Dictionary:
 	objet["rarete"] = morceaux[1]
 	objet["niveau"] = niveau
 	objet["valeur"] = roundi(objet["valeur"] * facteur)
+	objet["tendance"] = tendance
+	var en_points := systeme_actif("caracteristiques") and systeme_actif("regle_degats")
 	for champ in ["degats", "armure", "pv_max", "mana_max"]:
-		objet[champ] = roundi(objet[champ] * facteur * facteur_de_niveau(niveau))
+		var qualite := 1.0 if en_points and champ != "armure" else facteur
+		objet[champ] = roundi(objet[champ] * qualite * facteur_de_niveau(niveau))
+	if en_points and tendance != "":
+		objet["caracteristiques"] = _points_de(objet)
+	if _objets_composes.size() >= COMPOSES_MAX:
+		_objets_composes.clear()
+	_objets_composes[id] = objet
 	return objet
+
+
+# {id: points} : autant de statistiques que la qualité en donne, dans l'ordre de la tendance.
+static func _points_de(objet: Dictionary) -> Dictionary:
+	var ids: Array = _caracteristiques["tendances"][objet["tendance"]]
+	var valeurs: Array = _caracteristiques["points"].get(objet["rarete"], [])
+	var poids := float(_caracteristiques["poids"].get(objet["emplacement"], 0.0))
+	var points := {}
+	for i in mini(ids.size(), valeurs.size()):
+		points[ids[i]] = roundi(valeurs[i] * poids * facteur_de_niveau(objet["niveau"]))
+	return points
 
 
 ## Ce que chaque niveau ajoute à un équipement (0,1 : 10 % du niveau 1).
@@ -453,6 +486,12 @@ static func reglages_butin() -> Dictionary:
 static func reglages_vagues() -> Dictionary:
 	_assurer_chargement()
 	return _vagues
+
+
+## Les six caractéristiques (data/caracteristiques.json), voir caracteristiques.gd.
+static func reglages_caracteristiques() -> Dictionary:
+	_assurer_chargement()
+	return _caracteristiques
 
 
 static func lister_objets() -> Array:

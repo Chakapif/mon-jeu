@@ -3,11 +3,12 @@ extends RefCounted
 ## butin.gd — Objets possédés, tirage au sort et prix (base commune butin/marchand)
 ## =============================================================================
 ## Un objet possédé se désigne par sa CLÉ : "epee" (commun), "epee:rare", ou
-## "epee:rare:25" avec son niveau (absent : niveau 1).
+## "epee:rare:25" avec son niveau (absent : niveau 1). Avec les caractéristiques,
+## une tendance en plus dès la qualité peu commune : "epee:rare:25:force".
 ## C'est elle que rangent le sac et l'équipement, et
 ## Catalogue.obtenir_objet(clé) en donne nom, dégâts, armure et prix, rareté et
 ## niveau compris. Sous forme détaillée : {"id", "rarete", "quantite"}, et
-## "niveau" au-dessus de 1.
+## "niveau" au-dessus de 1, "tendance" s'il en a une.
 ## Réglages : scripts/bdd/data/butin.json et raretes.json.
 ##
 ## Donner un équipement au joueur : creer_objet() s'il le trouve, au_niveau() s'il
@@ -29,13 +30,16 @@ const EQUIPEMENTS := "equipements"
 ## Deux emplacements à moins de 3 % l'un de l'autre sont autant en retard : les
 ## arrondis ne doivent pas toujours désigner le même.
 const ECART_EGAL := 0.03
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 
-static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1) -> String:
+static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1, tendance := "") -> String:
 	if rarete == "":
 		rarete = RARETE_COMMUNE
 	if Catalogue.niveau_max() > 0:  # 0 : table des niveaux abîmée
 		niveau = mini(niveau, Catalogue.niveau_max())
+	if tendance != "" and rarete != RARETE_COMMUNE:
+		return SEPARATEUR.join([id, rarete, str(maxi(niveau, 1)), tendance])
 	if niveau > 1:
 		return SEPARATEUR.join([id, rarete, str(niveau)])
 	return id if rarete == RARETE_COMMUNE else id + SEPARATEUR + rarete
@@ -43,10 +47,22 @@ static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1) ->
 
 ## [param cle_objet], ramenée au niveau maximum. Tout autre texte passe sans changer.
 static func cle_permise(cle_objet: String) -> String:
-	if cle_objet.count(SEPARATEUR) != 2 or Catalogue.obtenir_objet(cle_objet).is_empty():
+	if cle_objet.count(SEPARATEUR) < 2 or Catalogue.obtenir_objet(cle_objet).is_empty():
 		return cle_objet
 	var objet := objet_possede(cle_objet)
-	return cle(objet["id"], objet["rarete"], objet["niveau"])
+	return cle(objet["id"], objet["rarete"], objet["niveau"], objet.get("tendance", ""))
+
+
+## [param cle_objet] avec une tendance, s'il lui en faut une et qu'il n'en a pas : ce
+## qui s'équipe, à partir de peu commun. Une arme prend la sienne, le reste
+## [param tendance].
+static func avec_tendance(cle_objet: String, tendance: String) -> String:
+	var objet := objet_possede(cle_objet)
+	if objet["rarete"] == RARETE_COMMUNE or objet.has("tendance") or not a_un_niveau(cle_objet):
+		return cle_objet
+	if Catalogue.obtenir_objet(cle_objet)["emplacement"] == "arme":
+		tendance = Caracteristiques.de_l_arme(cle_objet)
+	return cle(objet["id"], objet["rarete"], objet.get("niveau", 1), tendance)
 
 
 static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
@@ -58,6 +74,8 @@ static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
 	}
 	if morceaux.size() > 2:
 		objet["niveau"] = morceaux[2].to_int()
+	if morceaux.size() > 3:
+		objet["tendance"] = morceaux[3]
 	return objet
 
 
@@ -81,19 +99,21 @@ static func a_un_niveau(cle_objet: String) -> bool:
 ## Ce qu'on compare entre deux objets d'un même emplacement : les dégâts d'une
 ## arme, l'armure d'une protection, la vie ou la mana d'un bijou (1 point de l'un
 ## vaut 1 point de l'autre). Un même emplacement ne mélange pas armure et vie.
-## 0 pour ce qui ne s'équipe pas.
+## 0 pour ce qui ne s'équipe pas. Les caractéristiques n'y changent rien : c'est une
+## cote, où la qualité compte toujours en entier, et pas la tendance.
 static func force(cle_objet: String) -> int:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	if str(objet.get("emplacement", "")) == "":
 		return 0
-	return objet["degats"] if objet["emplacement"] == "arme" \
-		else objet["armure"] + objet["pv_max"] + objet["mana_max"]
+	var qualite := float(Catalogue.obtenir_rarete(objet["rarete"])["multiplicateur"]) if Caracteristiques.actif() else 1.0
+	return roundi(objet["degats"] * qualite) if objet["emplacement"] == "arme" \
+		else objet["armure"] + roundi((objet["pv_max"] + objet["mana_max"]) * qualite)
 
 
 ## LA fonction qui crée un équipement trouvé par [param joueur] (l'autoload
 ## Joueur). Renvoie sa clé, à donner à inventaire.ramasser(). Il est au niveau du
 ## joueur ; sa rareté monte juste assez pour battre ce que le joueur a de mieux au
-## même emplacement. Avant, piece_pour() choisit quel objet lui servira.
+## même emplacement. Avant, trouvaille() choisit quel objet lui servira.
 static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE,
 		rng: RandomNumberGenerator = null) -> String:
 	var promis := au_niveau(joueur, id, rarete)
@@ -135,13 +155,15 @@ static func rarete_pour_battre(cle_objet: String, force_a_battre: int, rng: Rand
 ## butin.json). Un objet qui ne peut rien améliorer devient un objet pour
 ## l'emplacement le plus en retard, parmi ceux où une amélioration existe ; un
 ## légendaire n'est visé que si aucune autre rareté n'améliore quoi que ce soit.
+## Plus rien à améliorer nulle part : "".
 static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rarete := RARETE_COMMUNE) -> String:
 	var sorte := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
-	if sorte == "":
+	if sorte == "" or not (Catalogue.systeme_actif(SYSTEME_16) or Catalogue.systeme_actif(SYSTEME_NIVEAU)):
 		return id
-	if sorte != "arme" and Catalogue.systeme_actif(SYSTEME_16) and joueur.meilleure_force(sorte) > 0:
+	var a_battre: Dictionary = joueur.meilleures_forces()
+	if sorte != "arme" and Catalogue.systeme_actif(SYSTEME_16) and a_battre.get(sorte, 0) > 0:
 		var manquants: Array = Catalogue.reglages_butin().get("armures", []).filter(func(ligne: Dictionary) -> bool:
-			return _existe(ligne) and joueur.meilleure_force(Catalogue.obtenir_objet(ligne["objet"])["emplacement"]) == 0)
+			return _existe(ligne) and a_battre.get(Catalogue.obtenir_objet(ligne["objet"])["emplacement"], 0) == 0)
 		if not manquants.is_empty():
 			return str(_choisir(rng, manquants).get("objet", id))
 	if not Catalogue.systeme_actif(SYSTEME_NIVEAU):
@@ -149,32 +171,35 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rar
 	var plafonds: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
 	plafonds.erase(LEGENDAIRE)
 	for plafond: String in [LEGENDAIRE] if rarete == LEGENDAIRE else [plafonds.back(), LEGENDAIRE]:
-		if force(au_niveau(joueur, id, plafond)) > joueur.meilleure_force(sorte):
+		if force(au_niveau(joueur, id, plafond)) > a_battre.get(sorte, 0):
 			return id
-		var utiles := _ameliorations(joueur, plafond)
+		# Tout ce qui, avec cette rareté, battrait ce que le joueur a de mieux.
+		var utiles := Catalogue.lister_equipements().filter(func(o: Dictionary) -> bool:
+			return force(au_niveau(joueur, o["id"], plafond)) > a_battre[o["emplacement"]])
 		if not utiles.is_empty():
-			return _pour_le_plus_en_retard(joueur, utiles, rng)
-	return id  # tout est au maximum : l'objet tiré. À décider autrement ? C'est ici.
+			return _pour_le_plus_en_retard(joueur, utiles, a_battre, rng)
+	return ""
 
 
-# Tout ce qui, avec la rareté [param plafond], battrait ce que le joueur a de mieux.
-static func _ameliorations(joueur: Node, plafond: String) -> Array:
-	var a_battre := {}  # sorte d'emplacement -> force : compté une seule fois
-	return Catalogue.lister_equipements().filter(func(o: Dictionary) -> bool:
-		var sorte: String = o["emplacement"]
-		if not a_battre.has(sorte):
-			a_battre[sorte] = joueur.meilleure_force(sorte)
-		return force(au_niveau(joueur, o["id"], plafond)) > a_battre[sorte])
+## Ce que reçoit le joueur à la place de [param trouve] ({id, rarete, quantite}) :
+## l'objet choisi par piece_pour(), ou, quand tout est au maximum, une ligne de
+## "tout_au_maximum" (butin.json). Table vide : [param trouve], sans changer.
+static func trouvaille(joueur: Node, trouve: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var id := piece_pour(joueur, trouve["id"], rng, trouve["rarete"])
+	if id != "":
+		return trouve.merged({"id": id}, true)
+	return tirer(Catalogue.reglages_butin().get("tout_au_maximum", []), rng).merged(trouve)
 
 
 # En retard : ce qu'il a de mieux, comparé au légendaire de son niveau. À égalité, au
 # hasard. Une arme est du style de celle qu'il tient : de tir ou de mêlée.
-static func _pour_le_plus_en_retard(joueur: Node, objets: Array, rng: RandomNumberGenerator) -> String:
+static func _pour_le_plus_en_retard(joueur: Node, objets: Array, a_battre: Dictionary,
+		rng: RandomNumberGenerator) -> String:
 	var atteint := {}  # sorte d'emplacement -> part du légendaire déjà atteinte
 	for objet: Dictionary in objets:
 		var sorte: String = objet["emplacement"]
 		atteint[sorte] = minf(atteint.get(sorte, INF),
-			joueur.meilleure_force(sorte) / float(force(au_niveau(joueur, objet["id"], LEGENDAIRE))))
+			a_battre[sorte] / float(force(au_niveau(joueur, objet["id"], LEGENDAIRE))))
 	var seuil: float = atteint.values().min() + ECART_EGAL
 	var sortes := atteint.keys().filter(func(sorte: String) -> bool: return atteint[sorte] <= seuil)
 	var choisie: String = sortes[rng.randi() % sortes.size()]

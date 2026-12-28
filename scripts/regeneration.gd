@@ -83,6 +83,8 @@ func avancer_temps(duree: float) -> void:
 	if pv > 0:
 		_cumul_pv -= pv
 		if personnage.obtenir_pv() < personnage.obtenir_pv_max():
+			if is_inside_tree():  # un test s'en sert sans la scène
+				get_node("/root/Debug").annoncer_soin(personnage, "repos")
 			personnage.modifier_pv(pv)
 	var mana := int(_cumul_mana + 0.0001)
 	if mana > 0:
@@ -94,9 +96,11 @@ func avancer_temps(duree: float) -> void:
 # Points de mana rendus par seconde, [param quand] : "" ou "_en_combat".
 func _vitesse_mana(quand: String) -> float:
 	var secondes := Catalogue.reglage("mana_barre_pleine%s_s" % quand)
+	# La hâte fait partir plus de sorts : la mana suit.
+	var hate := 1.0 + personnage.hate()
 	if secondes > 0.0:
-		return personnage.obtenir_mana_max() / secondes
-	return Catalogue.reglage("mana_par_seconde" + quand)
+		return personnage.obtenir_mana_max() / secondes * hate
+	return Catalogue.reglage("mana_par_seconde" + quand) * hate
 
 
 func _sur_pv_change(pv: int, _pv_max: int) -> void:

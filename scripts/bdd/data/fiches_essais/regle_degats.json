@@ -1,7 +1,7 @@
 {
 	"id": "regle_degats",
 	"nom": "Une seule règle pour les dégâts",
-	"description": "Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.",
+	"description": "Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau. Un ennemi normal est réglé pour un équipement complet peu commun de ce niveau, un boss pour un rare : mieux équipé, on gagne plus vite et on tient plus longtemps.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.",
@@ -40,6 +40,36 @@
 			"nom": "Ennemi : part de vie par seconde d'annonce",
 			"fichier": "scripts/bdd/data/regle_degats.json",
 			"cle": "ennemi_part_par_seconde_d_annonce"
+		},
+		{
+			"nom": "Équipement de référence : ennemis normaux",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.defaut"
+		},
+		{
+			"nom": "Équipement de référence : gardiens des îles",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.gardien"
+		},
+		{
+			"nom": "Équipement de référence : Cethiel et le dragon vert",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.dragon"
+		},
+		{
+			"nom": "Équipement de référence : miniboss du boss final",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.miniboss"
+		},
+		{
+			"nom": "Équipement de référence : Sorcier",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.sorcier"
+		},
+		{
+			"nom": "Sans armure : part de vie qu'un coup retire au plus",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "coup_max_sans_armure"
 		},
 		{
 			"nom": "Mort en un coup : annonce d'au moins (s)",

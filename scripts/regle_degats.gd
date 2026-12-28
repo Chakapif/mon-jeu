@@ -117,6 +117,50 @@ static func dans_la_regle(attaque: Dictionary) -> bool:
 		and (exceptee(attaque) or not en_zone(attaque) or attaque["degats"] == attaque.get("degats_explosion"))
 
 
+# --- Le héros de référence ----------------------------------------------------
+# Du niveau du joueur, avec un équipement complet d'une rareté fixée par ennemi
+# (« equipement_de_reference »). Les ennemis sont réglés pour lui, jamais pour ce
+# que porte le joueur : mieux équipé, il gagne plus vite et encaisse mieux.
+
+## La rareté pour laquelle [param id] est réglé : la sienne, sinon celle de sa
+## [param famille], sinon « defaut ».
+static func rarete_de_reference(id: String, famille := "") -> String:
+	var table: Dictionary = _nombres()["equipement_de_reference"]
+	return table.get(id, table.get(famille, table["defaut"]))
+
+
+## Dégâts de son arme (les six sortes sont à égalité), sans arrondi.
+static func arme_de_reference(rarete: String, niveau: int) -> float:
+	return int(Catalogue.obtenir_objet("epee")["degats"]) * _multiplicateur(rarete) \
+		* Catalogue.facteur_de_niveau(niveau)
+
+
+## Part des dégâts que son armure arrête : une protection à chaque emplacement.
+static func armure_de_reference(rarete: String) -> float:
+	var reglages := Catalogue.reglages_butin()
+	var total := 0.0
+	for emplacement in Catalogue.lister_emplacements():
+		var mieux := 0
+		for objet in Catalogue.lister_objets():
+			if objet["emplacement"] == emplacement["accepte"]:
+				mieux = maxi(mieux, int(objet["armure"]))
+		total += mieux * _multiplicateur(rarete)
+	return minf(total * float(reglages["reduction_par_point_armure"]), float(reglages["reduction_armure_max"]))
+
+
+static func _multiplicateur(rarete: String) -> float:
+	return float(Catalogue.obtenir_rarete(rarete)["multiplicateur"])
+
+
+## Part de la vie à envoyer pour qu'il en perde [param part] une fois son armure
+## comptée. Un héros sans armure n'en perd jamais plus de « coup_max_sans_armure »,
+## sauf si la part écrite dépasse déjà ce plafond.
+static func avant_armure(part: float, rarete: String) -> float:
+	if not active():
+		return part
+	return minf(part / (1.0 - armure_de_reference(rarete)), maxf(part, reglage("coup_max_sans_armure")))
+
+
 # --- Les ennemis --------------------------------------------------------------
 
 ## Part de la vie du héros que retire un coup régulier.
@@ -129,10 +173,11 @@ static func part_annoncee(annonce_s: float) -> float:
 	return reglage("ennemi_part_par_seconde_d_annonce") * annonce_s * reglage("zone")
 
 
-## Vie d'un ennemi qui doit tenir [param tient_s] secondes. La référence est fixe,
-## au niveau du héros : ni son arme ni sa barre de sorts n'y changent rien.
-static func vie(tient_s: float, niveau: float) -> float:
-	return tient_s * reglage("ennemi_vie_par_seconde") * niveau
+## Vie d'un ennemi qui doit tenir [param tient_s] secondes face au héros de
+## référence du niveau [param niveau].
+static func vie(tient_s: float, niveau: int, rarete: String) -> float:
+	return tient_s * reglage("ennemi_budgets") \
+		* (reglage("budget_par_seconde") * facteur_du_niveau(niveau) + arme_de_reference(rarete, niveau))
 
 
 # --- Le tableau, dans le terminal du jeu ---------------------------------------
@@ -154,6 +199,8 @@ static func _commande(arguments: PackedStringArray) -> String:
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
 	for attaque in attaques():
+		if arguments.is_empty():
+			niveau_de_degats = heros.facteur_de_degats(heros.caracteristique_de(attaque))
 		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme))
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
 			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),
@@ -166,6 +213,6 @@ static func facteur_du_niveau(niveau: int) -> float:
 		"gain_degats_par_niveau", 0.0)) * (niveau - 1)
 
 
-## Dégâts d'une arme commune de ce niveau : les six sortes sont à égalité.
+## Dégâts d'une arme commune de ce niveau.
 static func arme_du_niveau(niveau: int) -> int:
-	return roundi(int(Catalogue.obtenir_objet("epee")["degats"]) * Catalogue.facteur_de_niveau(niveau))
+	return roundi(arme_de_reference("commun", niveau))

@@ -22,6 +22,9 @@ signal refuse(raison: String)
 
 const CaseObjet := preload("res://scripts/case_objet.gd")
 const TAILLE_CASE := Vector2(48, 48)
+## Coin d'une case, selon Caracteristiques.avis() : rien ne baisserait, ou une chose
+## monterait et une autre baisserait.
+const SIGNES := {"mieux": ["▲", Color(0.45, 0.95, 0.45)], "autre": ["≠", Color(1.0, 0.85, 0.4)]}
 
 var taille := TAILLE_CASE
 ## Vrai si les objets d'ici peuvent aller dans la barre d'objets, qui se sert
@@ -84,6 +87,10 @@ func poser(donnees: Dictionary, rang: int) -> void:
 		refuse.emit(refus)
 	else:
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+		# Du sac au coffre et retour : fenetre_coffre.gd. Dans le coffre : rien.
+		if depuis == _inventaire and depuis == get_node("/root/Joueur").inventaire:
+			get_node("/root/Debug").noter("butin", "déplacé : %s, case %d -> case %d" % [
+				donnees["cle"], donnees["rang"] + 1, rang + 1])
 
 
 ## La case d'un objet, icône et bord à la couleur de sa rareté ({} : case vide).
@@ -101,6 +108,15 @@ static func case_icone(objet: Dictionary) -> TextureRect:
 		icone.couleur = Color(String(objet.get("couleur", "#ffffff")))
 		icone.self_modulate = icone.couleur
 		icone.recharge = objet.get("recharge", Callable())
+	if SIGNES.has(objet.get("avis", "")):
+		var signe := Label.new()
+		signe.name = "Avis"
+		signe.text = SIGNES[objet["avis"]][0]
+		signe.add_theme_color_override("font_color", SIGNES[objet["avis"]][1])
+		signe.add_theme_constant_override("outline_size", 6)
+		signe.add_theme_color_override("font_outline_color", Color.BLACK)
+		signe.position = Vector2(3.0, -4.0)
+		icone.add_child(signe)
 	return icone
 
 

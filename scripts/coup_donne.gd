@@ -1,0 +1,57 @@
+extends RefCounted
+## =============================================================================
+## coup_donne.gd — Le seul endroit où un coup du héros blesse un ennemi
+## =============================================================================
+## Tout coup du héros passe par porter() : épée, coup automatique, tir, explosion.
+## Il mesure la vie vraiment perdue, puis prévient par UN signal, coup_donne de
+## l'autoload Joueur. Les chiffres à l'écran et le journal écoutent celui-là : un
+## nouveau sort n'a rien d'autre à brancher.
+##
+## Avant d'appeler porter() ou Explosion.blesser(), dire quel sort frappe :
+##   get_node("/root/Debug").annoncer_coup("foudre")
+##
+## C'est aussi ici que se tire le coup critique (caracteristiques.gd) : une fois par
+## ennemi touché.
+
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+
+## Pourquoi un coup n'a rien retiré (dernier paramètre du signal, "" sinon).
+const MANNEQUIN := "mannequin"  # il ne perd jamais de vie
+const DEJA_MORT := "déjà mort"
+const HORS_D_ATTEINTE := "hors d'atteinte"
+const PALIER := "palier"        # sa vie est retenue pour l'instant (dragon volant, Sorcier)
+const INTOUCHABLE := "intouchable"
+
+
+## Renvoie la force du coup, critique compris : c'est elle qui va au journal.
+## [param critiquable] : faux pour ce qui découle d'un autre coup (une brûlure).
+static func porter(cible: Node3D, voulu: int, critiquable := true) -> int:
+	if voulu <= 0:
+		return 0
+	var racine := cible.get_tree().root
+	var critique: bool = critiquable and racine.get_node("Joueur").personnage.reussit_un_critique()
+	if critique:
+		voulu = roundi(voulu * float(Caracteristiques.reglage("critique_multiplie")))
+	var personnage: Personnage = cible.get("personnage")
+	var avant := personnage.obtenir_pv() if personnage != null else 0
+	var evite := DEJA_MORT if personnage != null and avant <= 0 else ""
+	cible.subir_degats(voulu)
+	# Sans fiche de personnage, on ne sait pas mesurer : on croit le coup.
+	var pris := maxi(avant - personnage.obtenir_pv(), 0) if personnage != null else voulu
+	if pris == 0 and evite == "":
+		evite = _pourquoi(cible, avant)
+	var debug := racine.get_node("Debug")
+	if critique:
+		debug.noter("combat", "critique : %s, %d sur %s" % [debug.coup_en_cours(), voulu, debug.id_de(cible)])
+	racine.get_node("Joueur").coup_donne.emit(cible, debug.coup_en_cours(), voulu, pris, evite, critique)
+	return voulu
+
+
+static func _pourquoi(cible: Node3D, pv: int) -> String:
+	if cible.get("ne_perd_jamais_de_vie") == true:
+		return MANNEQUIN
+	if cible.get("touchable") == false:
+		return HORS_D_ATTEINTE
+	if cible.get("sans_perte") == true or cible.get("plancher") != null and cible.plancher >= pv:
+		return PALIER
+	return INTOUCHABLE

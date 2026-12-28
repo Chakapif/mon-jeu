@@ -192,7 +192,7 @@ func _frapper(chemin: String) -> void:
 		"explosion":
 			Explosion.declencher(_scene, _corps.global_position + Vector3.UP, 3.0, ENORME, "joueur")
 		"griffes de Cethiel":
-			AutoAttaque.frapper(_corps, 100.0)
+			AutoAttaque.frapper(_corps, "rare", 100.0)
 		"souffle de Cethiel":
 			await _provoquer()
 			_boss._entrer(_boss.Phase.RECUL, 0.05)

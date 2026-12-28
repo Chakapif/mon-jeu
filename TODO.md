@@ -45,6 +45,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
 - [ ] Carte d'essai : une seule règle de dégâts (`/degats`) : la foudre et la boule de feu donnent-elles envie de s'arrêter pour incanter ? Les squelettes tiennent 2 à 5 s : bien, trop long ?
+- [ ] Carte d'essai : squelettes réglés pour un équipement vert, boss pour un bleu ; leurs coups font près de deux fois plus mal qu'avant. Relire le journal après une partie en montant de niveau : durée et vie perdue de la vague 1 à la 9 (cible : 70 % de la vie à la 9, encerclé)
 - [ ] Carte d'essai : clic gauche pour choisir, clic droit pour attaquer, tir automatique toutes les 2 s : naturel ? (#157, #213)
 - [ ] Carte d'essai : mort : chute, écran noir, partie neuve et carte rechargée : assez court ?
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
@@ -59,11 +60,12 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
-- [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Que donner quand tout est légendaire ? Assez de légendaires dans les coffres (5 %) ? (#9)
+- [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Quand tout est légendaire, assez d'or et de potions ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : vent en vol : à écouter
+- [ ] Carte d'essai : chiffres de dégâts : bonne taille, lisibles de loin et dans une mêlée ? Le coup qui tue écrit la vie qui restait, pas toute sa force (`F1` pour la taille, #316)
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
 - [ ] Carte d'essai : longue-vue en main : vol (vitesse, traversée du décor, retombée), touches affichées, vue tournée par la souris seule, clic droit maintenu pour viser, point rouge, zoom gardé, remarque envoyée (#243)
@@ -92,6 +94,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 ## Carte d'essai et mécaniques communes (`@jalcim`)
 
 - [ ] Collisions du château, en place : 0,50 m de vide au maximum devant les murs, à valider par `Chakapif` (#86)
+- [ ] Caractéristiques : leur place dans le butin ; éteintes d'ici là
 
 ### Plus tard
 

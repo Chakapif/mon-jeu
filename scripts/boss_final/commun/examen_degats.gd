@@ -128,7 +128,7 @@ static func _reglages() -> Dictionary:
 static func _enchainement(personnage: Object, style: Dictionary, duree_s: float, rarete: String, contact: float,
 		resistances: Dictionary) -> Vector2:
 	var niveau: int = personnage.obtenir_niveau() if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else 1
-	var arme := Butin.force(Butin.cle(style["arme"], rarete, niveau))
+	var arme := int(Catalogue.obtenir_objet(Butin.cle(style["arme"], rarete, niveau))["degats"])
 	var fiches: Array = []
 	for id: String in style["attaques"]:
 		var fiche := Catalogue.obtenir_capacite(id).duplicate()

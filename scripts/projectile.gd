@@ -32,6 +32,7 @@ var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
+var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour le journal
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
 var rayon_explosion := 0.0
@@ -138,14 +139,16 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touche.provoquer(acharnement)
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
-	Explosion.blesser(touche, degats)
+	if id_tireur != "":
+		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
+	var donnes := Explosion.blesser(touche, degats)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
-		touches.append([touche, degats, 0.0])
+		touches.append([touche, donnes, 0.0])
 	if rayon_explosion > 0.0:
 		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
 				groupe_explosion, touche, chemin_effet):
-			touches.append([blesse[0], degats_explosion, blesse[1]])
+			touches.append([blesse[0], blesse[2], blesse[1]])
 	if touche.has_method("subir_degats"):
 		touches += autour(get_parent(), touche, rayon_autour, degats)
 	for t: Array in touches:
@@ -161,7 +164,7 @@ static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Arr
 	if rayon <= 0.0:
 		return []
 	var touches := Explosion.declencher(monde, cible.global_position + Explosion.HAUTEUR_CORPS,
-		rayon, coup, "ennemis", cible).map(func(t: Array) -> Array: return [t[0], coup, t[1]])
+		rayon, coup, "ennemis", cible).map(func(t: Array) -> Array: return [t[0], t[2], t[1]])
 	var debug := monde.get_node("/root/Debug")
 	debug.noter("combat", "attaque 1 en zone (test) : %.1f m autour de %s, %d en plus" % [
 		rayon, debug.id_de(cible), touches.size()])
@@ -172,6 +175,8 @@ static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Arr
 ## point d'impact].
 static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
 	var debug := arbre.root.get_node_or_null("Debug")
+	if nom != "" and debug != null:
+		debug.noter_touches(nom, touches)
 	var journal: Node = debug.module("log") if debug != null else null
 	if nom == "" or journal == null:
 		return

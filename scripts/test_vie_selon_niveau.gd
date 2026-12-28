@@ -8,6 +8,7 @@ extends SceneTree
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Cible := preload("res://scripts/dragon_cible.gd")
+const Butin := preload("res://scripts/butin.gd")
 const NIVEAUX := [1, 10, 30, 60]
 
 var _echecs := 0
@@ -86,15 +87,16 @@ func _tester_auto_comptee() -> void:
 	for i in 10:
 		await physics_frame
 	var joueur: Node = scene.get_node("Player")
-	var avec := VieSelonNiveau.vie_pour(joueur, 120.0)
+	var avec := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 	Catalogue._systemes[VieSelonNiveau.SYSTEME_AUTO] = false
-	var sans := VieSelonNiveau.vie_pour(joueur, 120.0)
+	var sans := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 	Catalogue._systemes[VieSelonNiveau.SYSTEME_AUTO] = true
 	_verifier(avec > sans, "l'auto-attaque allumée compte : %d PV contre %d sans elle" % [avec, sans])
 	var perso: Personnage = root.get_node("Joueur").personnage
 	for niveau in NIVEAUX:
 		perso.gagner_niveaux(niveau - perso.obtenir_niveau())
-		var pv := VieSelonNiveau.vie_pour(joueur, 120.0)
+		perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau))
+		var pv := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 		var duree := _combattre(joueur, pv)
 		_verifier(duree >= 110.0 and duree <= 130.0,
 				"niveau %d : combat simulé, Cethiel (%d PV) tombe en %.0f s" % [niveau, pv, duree])

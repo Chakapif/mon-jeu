@@ -49,8 +49,12 @@ signal mort_evitee(pv_avant: int)
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 var equipement: Equipement
+## Force, Agilité… : voir caracteristique(). C'est aussi là que les talents et les
+## enchantements ajoutent leur part (caracteristiques.gd).
+var caracteristiques := Caracteristiques.new()
 var sorts: CarnetSorts
 var arme_rangee := ""  # celle que remplace un outil tenu en main (la longue-vue)
 
@@ -71,6 +75,9 @@ var change_d_equipement := false
 # sauvegarde, où il ferait doublon.
 var _pv_d_equipement := 0
 var _mana_d_equipement := 0
+# Gardés jusqu'au prochain changement, {} : à recompter.
+var _valeurs := {}  # les six caractéristiques
+var _bilan := {}
 
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
@@ -78,6 +85,8 @@ var _mana_d_equipement := 0
 func _init(nom: String = "Personnage", niveau: int = 1, pv_max: int = 20, mana_max: int = 10) -> void:
 	equipement = Equipement.new()
 	equipement.change.connect(_compter_l_equipement)
+	caracteristiques.change.connect(_compter_l_equipement)
+	niveau_change.connect(_compter_l_equipement.unbind(1))
 	sorts = CarnetSorts.new()
 	_nom = nom
 	_niveau = _borner_niveau(niveau)
@@ -321,6 +330,7 @@ func modifier_pv(delta: int) -> void:
 ## courants si le nouveau maximum est plus bas qu'avant.
 func definir_pv_max(valeur: int) -> void:
 	_points_de_vie_max = maxi(valeur, 1)
+	_oublier_les_valeurs()  # l'Endurance en dépend
 	definir_pv(_points_de_vie)
 
 
@@ -329,6 +339,7 @@ func definir_pv_max(valeur: int) -> void:
 func etirer_pv_max(valeur: int) -> void:
 	var part := float(_points_de_vie) / obtenir_pv_max()
 	_points_de_vie_max = maxi(valeur, 1)
+	_oublier_les_valeurs()
 	definir_pv(maxi(roundi(obtenir_pv_max() * part), 1) if est_vivant() else 0)
 
 
@@ -340,6 +351,10 @@ func obtenir_mana() -> int:
 
 func obtenir_mana_max() -> int:
 	return _mana_max + _mana_d_equipement
+
+
+func mana_max_sans_equipement() -> int:
+	return _mana_max
 
 
 func definir_mana(valeur: int) -> void:
@@ -362,6 +377,7 @@ func depenser_mana(cout: int) -> bool:
 
 func definir_mana_max(valeur: int) -> void:
 	_mana_max = maxi(valeur, 0)
+	_oublier_les_valeurs()
 	definir_mana(_mana)
 
 
@@ -410,9 +426,11 @@ func degats_au_niveau(base: int) -> int:
 ## Dégâts réels d'une attaque de base [param base], [param bonus] étant ceux de
 ## l'arme (bonus_de_degats()). Avec la règle des dégâts (regle_degats.gd), l'arme
 ## compte en proportion de la base ; sans elle, elle s'ajoute telle quelle.
-func degats_de(base: int, bonus: int) -> int:
+## [param id_caracteristique] : celle de l'attaque (caracteristique_de()) ;
+## "" : le niveau seul, sans les objets (héros de référence).
+func degats_de(base: int, bonus: int, id_caracteristique := "") -> int:
 	if RegleDegats.active():
-		return roundi(base * RegleDegats.facteur(facteur_de_degats(), bonus))
+		return roundi(base * RegleDegats.facteur(facteur_de_degats(id_caracteristique), bonus))
 	return degats_au_niveau(base) + bonus
 
 
@@ -425,8 +443,64 @@ func degats_subis(degats: int) -> int:
 	return roundi(degats * float(pv_max_sans_equipement()) / int(Catalogue.obtenir_classe(_classe)["points_de_vie"]))
 
 
-## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet).
-func facteur_de_degats() -> float:
+## La caractéristique qui compte pour [param attaque] (capacites.json, {} : le coup
+## automatique), à donner à degats_de().
+func caracteristique_de(attaque: Dictionary) -> String:
+	return Caracteristiques.de_l_attaque(attaque, arme_de_combat())
+
+
+## Force, Agilité, Intelligence ou Endurance en points, Critique ou Hâte en part, tout
+## compris. Seulement quand Caracteristiques.actif().
+func caracteristique(id: String) -> float:
+	if _valeurs.is_empty():
+		_valeurs = caracteristiques.valeurs(self, objets_de_combat())
+	return _valeurs[id]
+
+
+## La Hâte, en part de coups en plus (0.096 : 9,6 %) ; 0 sans les caractéristiques.
+func hate() -> float:
+	return caracteristique(Caracteristiques.HATE) if Caracteristiques.actif() else 0.0
+
+
+## [param capacite] (capacites.json) pressée par la Hâte : recharge, incantation, geste
+## et délai avant l'effet. Elle-même pour une esquive ou le bouclier.
+func presser(capacite: Dictionary) -> Dictionary:
+	var allure := 1.0 + hate()
+	if allure == 1.0 or capacite.is_empty() or capacite.get("effet", "") in Caracteristiques.reglage("sans_hate"):
+		return capacite
+	var pressee := capacite.duplicate()
+	for champ in ["delai_recharge", "incantation_s", "delai_impact", "duree_action"]:
+		if capacite.has(champ):
+			pressee[champ] = capacite[champ] / allure
+	if capacite.has("incantation_s"):
+		pressee["incantation_s"] = maxf(pressee["incantation_s"],
+			minf(capacite["incantation_s"], Caracteristiques.reglage("incantation_min_s")))
+	pressee["allure"] = float(capacite.get("allure", 1.0)) * allure
+	return pressee
+
+
+## Un tirage : ce coup est-il critique ? (coup_donne.gd)
+func reussit_un_critique() -> bool:
+	return Caracteristiques.actif() and randf() < caracteristique(Caracteristiques.CRITIQUE)
+
+
+## Ses dégâts, sa vie, son armure avec ce qu'il porte (Caracteristiques.bilan).
+func bilan() -> Dictionary:
+	if _bilan.is_empty():
+		_bilan = caracteristiques.bilan(self, objets_de_combat())
+	return _bilan
+
+
+func _oublier_les_valeurs() -> void:
+	_valeurs = {}
+	_bilan = {}
+
+
+## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet), ou la
+## caractéristique [param id], niveau et objets compris.
+func facteur_de_degats(id := "") -> float:
+	if id != "":
+		return caracteristique(id) / float(Caracteristiques.reglage("base"))
 	var part := float(Catalogue.obtenir_classe(_classe).get("gain_degats_par_niveau", 0.0))
 	return 1.0 + part * (_niveau - 1)
 
@@ -448,6 +522,13 @@ func arme_de_combat() -> String:
 	return arme_rangee if Catalogue.obtenir_objet(tenue).get("type", "") == "outil" else tenue
 
 
+## Ce qu'il porte, avec l'arme qui compte à la place d'un outil tenu.
+func objets_de_combat() -> Array:
+	var portes := equipement.objets_actifs()
+	portes.erase(equipement.obtenir("arme"))
+	return portes + [arme_de_combat()]
+
+
 ## Points d'armure de tout ce qui est porté.
 func armure_portee() -> int:
 	return _total_porte("armure")
@@ -463,8 +544,13 @@ func _total_porte(champ: String) -> int:
 # Un objet mis ou enlevé : la vie et la mana gardent leur part du maximum. Une
 # barre pleine reste pleine, et changer d'anneau en plein combat ne soigne pas.
 func _compter_l_equipement() -> void:
+	_oublier_les_valeurs()
 	var pv := _total_porte("pv_max")
 	var mana := _total_porte("mana_max")
+	if Caracteristiques.actif():
+		pv += roundi(caracteristique(Caracteristiques.ENDURANCE)) - _points_de_vie_max
+		mana += roundi(caracteristique(Caracteristiques.INTELLIGENCE)
+			- Caracteristiques.du_niveau(self, Caracteristiques.INTELLIGENCE))
 	change_d_equipement = true
 	if pv != _pv_d_equipement:
 		var part := float(_points_de_vie) / obtenir_pv_max()

@@ -17,6 +17,7 @@ extends Node
 ## la cible meurt ou est perdue, et à la mort du héros.
 
 const Projectile := preload("res://scripts/projectile.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
@@ -79,8 +80,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_cible = _combat._cible_du_clic()
 	var tir := _tir()
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else Catalogue.reglage(
-		"auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s")
+	var rythme := {"delai_recharge": Catalogue.reglage(
+		"auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s")}
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
+		else get_node("/root/Joueur").personnage.presser(rythme)["delai_recharge"]
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
@@ -147,11 +150,12 @@ func _porter() -> void:
 		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
-	var degats: int = get_node("/root/Joueur").personnage.degats_de(
-		int(Catalogue.reglage("auto_attaque_degats")), _combat.bonus_degats)
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var degats := heros.degats_de(int(Catalogue.reglage("auto_attaque_degats")), _combat.bonus_degats,
+		heros.caracteristique_de({}))
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
-	_cible.subir_degats(degats)
+	degats = CoupDonne.porter(_cible, degats)
 	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
