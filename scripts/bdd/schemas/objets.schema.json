@@ -91,6 +91,19 @@
    },
    "tenue": {
     "type": "object"
+   },
+   "effet": {
+    "type": "object",
+    "properties": {
+     "duree_s": {"type": "number", "exclusiveMinimum": 0},
+     "nom": {"type": "string"},
+     "vitesse": {"type": "number", "exclusiveMinimum": 0},
+     "degats": {"type": "number", "exclusiveMinimum": 0},
+     "degats_recus": {"type": "number", "exclusiveMinimum": 0},
+     "pv_part_par_s": {"type": "number", "exclusiveMinimum": 0}
+    },
+    "required": ["duree_s", "nom"],
+    "additionalProperties": false
    }
   },
   "additionalProperties": false,

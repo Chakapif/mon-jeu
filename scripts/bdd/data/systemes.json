@@ -54,5 +54,6 @@
 	"textes_clic_droit": false,
 	"boss_final": false,
 	"attaque_1_zone": false,
-	"construction": false
+	"construction": false,
+	"potions_en_plus": false
 }

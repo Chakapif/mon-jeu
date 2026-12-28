@@ -49,9 +49,11 @@ signal mort_evitee(pv_avant: int)
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const EffetsPotions := preload("res://scripts/effets_potions.gd")
 
 var equipement: Equipement
 var sorts: CarnetSorts
+var effets := EffetsPotions.new()  # des potions bues ; ni sauvegardés, ni gardés à la mort
 var arme_rangee := ""  # celle que remplace un outil tenu en main (la longue-vue)
 
 var _nom: String
@@ -414,6 +416,20 @@ func degats_de(base: int, bonus: int) -> int:
 	if RegleDegats.active():
 		return roundi(base * RegleDegats.facteur(facteur_de_degats(), bonus))
 	return degats_au_niveau(base) + bonus
+
+
+## Points que fait vraiment un coup : degats_de(), potions comprises. Les calculs qui
+## règlent les ennemis sur le héros gardent degats_de() : une potion bue ne doit pas
+## les rendre plus solides.
+func degats_portes(base: int, bonus: int) -> int:
+	return roundi(degats_de(base, bonus) * effets.facteur("degats"))
+
+
+## Fait passer le temps des potions, et rend la vie qu'elles donnent.
+func avancer_effets(delta: float) -> void:
+	var part := effets.avancer(delta)
+	if part > 0.0 and est_vivant():
+		modifier_pv(roundi(obtenir_pv_max() * part))
 
 
 ## Points que retire le coup d'un ennemi, armure non comptée. Avec la règle des

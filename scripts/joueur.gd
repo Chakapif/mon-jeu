@@ -58,10 +58,14 @@ func _init() -> void:
 	var oublier := func() -> void: oublier_equipements_perdus.call_deferred()
 	inventaire.change.connect(oublier)
 	personnage.equipement.change.connect(oublier)
+	personnage.pv_change.connect(func(pv: int, _pv_max: int) -> void:
+		if pv <= 0:
+			personnage.effets.vider())
 
 
 func _process(delta: float) -> void:
 	attente_potion = maxf(attente_potion - delta, 0.0)
+	personnage.avancer_effets(delta)
 
 
 ## Équipe [param id_objet] dans [param emplacement] ("anneau_2"), ou dans un
@@ -305,6 +309,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
 	attente_potion = 0.0
+	personnage.effets.vider()
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
 	oublier_equipements_perdus()
 	barre_change.emit()

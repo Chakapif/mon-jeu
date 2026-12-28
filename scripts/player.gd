@@ -145,6 +145,7 @@ func _physics_process(delta: float) -> void:
 	var allure := vitesse_marche if Input.is_action_pressed("marcher") else vitesse
 	if _recule:
 		allure *= part_recul
+	allure *= get_node("/root/Joueur").personnage.effets.facteur("vitesse")
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.

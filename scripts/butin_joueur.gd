@@ -9,6 +9,7 @@ extends Node
 const Butin := preload("res://scripts/butin.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
+const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
@@ -54,6 +55,8 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
 	# Une potion peut rendre une part du maximum : son info-bulle suit le niveau.
 	_donnees.personnage.niveau_change.connect(hud.rafraichir_sac.unbind(1))
+	_donnees.personnage.effets.commence.connect(_sur_effet_commence)
+	_donnees.personnage.effets.fini.connect(_sur_effet_fini)
 	_fournir()
 	_montrer_equipement()
 	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
@@ -280,9 +283,28 @@ func utiliser(cle: String) -> void:
 		get_node("/root/Debug").annoncer_soin(personnage, cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
+	elif EffetsPotions.duree(cle) > 0.0:
+		if personnage.effets.restant(cle) > 0.0:
+			message("%s agit encore %d s" % [objet["nom"], ceili(personnage.effets.restant(cle))])
+			return
+		_donnees.inventaire.retirer(cle)
+		get_node("/root/Debug").noter_objet("bu", cle)
+		personnage.effets.commencer(cle)
 	else:
 		return
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _sur_effet_commence(cle: String) -> void:
+	var texte := ", ".join(EffetsPotions.lignes(cle))
+	message("%s pendant %d s" % [texte, roundi(EffetsPotions.duree(cle))])
+	get_node("/root/Debug").noter("potion", "effet commencé : %s, %s pendant %d s" % [
+		cle, texte, roundi(EffetsPotions.duree(cle))])
+
+
+func _sur_effet_fini(cle: String, reste: float) -> void:
+	get_node("/root/Debug").noter("potion", "effet fini : %s%s" % [
+		cle, ", arrêté %d s trop tôt" % ceili(reste) if reste > 0.0 else ""])
 
 
 ## Clic droit sur un objet porté, dans le profil : il va dans le sac.
