@@ -60,5 +60,6 @@
 	"construction": false,
 	"heros_rodeur": false,
 	"meteorites": false,
-	"elephants_guerre": false
+	"elephants_guerre": false,
+	"camera_dos_au_mur": false
 }
