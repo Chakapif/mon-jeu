@@ -311,9 +311,9 @@ func definir_pv_max(valeur: int) -> void:
 ## Change le maximum en gardant la part de vie restante. Un seul signal : ce
 ## n'est ni un coup ni un soin.
 func etirer_pv_max(valeur: int) -> void:
-	var part := float(_points_de_vie) / _points_de_vie_max
+	var part := float(_points_de_vie) / obtenir_pv_max()
 	_points_de_vie_max = maxi(valeur, 1)
-	definir_pv(maxi(roundi(_points_de_vie_max * part), 1) if est_vivant() else 0)
+	definir_pv(maxi(roundi(obtenir_pv_max() * part), 1) if est_vivant() else 0)
 
 
 # --- Mana ------------------------------------------------------------------
@@ -401,11 +401,11 @@ func degats_de(base: int, bonus: int) -> int:
 
 ## Points que retire le coup d'un ennemi, armure non comptée. Avec la règle des
 ## dégâts, sa fiche vaut pour la vie du niveau 1 : il prend la même part à tout
-## niveau.
+## niveau. Sans compter les bijoux de vie, qui ne protégeraient de rien.
 func degats_subis(degats: int) -> int:
 	if not RegleDegats.active():
 		return degats
-	return roundi(degats * float(_points_de_vie_max) / int(Catalogue.obtenir_classe(_classe)["points_de_vie"]))
+	return roundi(degats * float(pv_max_sans_equipement()) / int(Catalogue.obtenir_classe(_classe)["points_de_vie"]))
 
 
 ## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet).

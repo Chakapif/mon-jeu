@@ -834,6 +834,7 @@ func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
 	var ont_vole := 0
 	var chocs := 0
 	var revenus := 0
+	var ecartes := 0  # posés là où la carte des chemins ne passe pas (toit d'une tour)
 	var perdus: Array = []
 	for debut in range(0, points.size(), 40):
 		await _vider()
@@ -850,6 +851,10 @@ func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
 			if lot.keys().all(func(x) -> bool: return x.is_on_floor()):
 				break
 			await physics_frame
+		for e in lot.keys():
+			if not _connu(e.global_position, navigation):
+				ecartes += 1
+				lot.erase(e)
 		for e in lot:
 			ControlesEnnemi.de(e).repousser(AVANT.rotated(Vector3.UP, randf() * TAU), 5.0)
 			lot[e] = ControlesEnnemi.de(e)._dernier_sur
@@ -883,8 +888,8 @@ func _projeter_depuis(nom: String, points: Array, navigation: Node) -> void:
 		essais += lot.size()
 		for e in lot:
 			perdus.append(["jamais libre", lot[e], e.global_position])
-	_verifier(essais == points.size() and ont_vole > essais * 0.6,
-		"%s : %d projections, %d de plus de 1,5 m, %d chocs, %d ont dû regagner le sol praticable" % [
-		nom, essais, ont_vole, chocs, revenus])
+	_verifier(essais + ecartes == points.size() and ecartes < essais * 0.05 and ont_vole > essais * 0.6,
+		"%s : %d projections (%d départs écartés), %d de plus de 1,5 m, %d chocs, %d ont dû regagner le sol praticable" % [
+		nom, essais, ecartes, ont_vole, chocs, revenus])
 	_verifier(perdus.is_empty(), "    tous sur un sol praticable, d'où un chemin les ramène (%d perdus) %s" % [
 		perdus.size(), perdus.slice(0, 6)])
