@@ -1393,6 +1393,7 @@ Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; 
 | Chevalier mort : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : force du gros coup (0.24 = 24 % de la vie) | 0.293 | 0.293 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : son gros coup part à cette distance (m) | 4.5 | 4.5 | `scripts/bdd/data/essai/pnjs.json` |
 
 ## Vent en vol
 

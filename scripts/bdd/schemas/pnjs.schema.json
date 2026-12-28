@@ -247,6 +247,10 @@
      "parable": {
       "type": "boolean"
      },
+     "debut_m": {
+      "type": "number",
+      "minimum": 0
+     },
      "ouvert_x": {
       "type": "number",
       "minimum": 1

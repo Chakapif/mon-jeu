@@ -338,6 +338,17 @@ func _gros_coup(id: String) -> void:
 	_perso.definir_niveau(30)
 	_perso.restaurer_tout()
 	_perso.invulnerable = false
+	# Seul, donc sans tour à attendre : son gros coup part avant qu'il soit au contact.
+	geste.annuler()
+	geste._repos = 0.0
+	geste._attente = 0.0
+	solide.tours = null
+	solide._recharge = 0.0
+	solide.global_position = _moi.global_position + Vector3(0.0, 0.0, fiche["debut_m"] + 0.5)
+	await _attendre(func() -> bool: return geste.annonce > 0.0, 3.0)
+	var distance: float = solide.global_position.distance_to(_moi.global_position)
+	_verifier(geste.annonce > 0.0 and distance > solide.portee_attaque + 0.5 and distance <= fiche["debut_m"] + 0.3,
+		"son gros coup part de %.1f m, un coup simple de %.1f m" % [distance, solide.portee_attaque])
 	for essai in ["bouclier", "écart"]:
 		_verifier(await _attendre(func() -> bool: return geste.annonce > 0.0, 12.0), "%s : il annonce son gros coup" % essai)
 		var avant: int = _perso.obtenir_pv()

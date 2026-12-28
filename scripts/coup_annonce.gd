@@ -98,14 +98,19 @@ func touche(point: Vector3) -> bool:
 	return Vector2(ecart.x, ecart.z).length() <= fiche["rayon_m"] and absf(ecart.y) <= HAUTEUR_TOUCHEE
 
 
-# À la place d'un coup ordinaire, quand il en porterait un.
+# À la place d'un coup ordinaire, quand il en porterait un ; ou d'un peu plus loin, en
+# poursuivant, si sa fiche dit « debut_m ».
 func _peut_commencer() -> bool:
-	if _ennemi.etat != _ennemi.Etat.ATTAQUE or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
+	if not _ennemi.etat in [_ennemi.Etat.ATTAQUE, _ennemi.Etat.POURSUITE] or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
 			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
 		return false
 	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	var distance := Vector2(ecart.x, ecart.z).length()
+	var au_contact: bool = _ennemi.etat == _ennemi.Etat.ATTAQUE and distance <= _ennemi.portee_attaque
+	if not au_contact and (distance > fiche.get("debut_m", 0.0) or not _ennemi._voit_joueur()):
+		return false
 	# Son tour en dernier : demandé et obtenu, il est pris.
-	return Vector2(ecart.x, ecart.z).length() <= _ennemi.portee_attaque and absf(ecart.y) < HAUTEUR_TOUCHEE \
+	return absf(ecart.y) < HAUTEUR_TOUCHEE \
 		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
 		and _ennemi._son_tour(true, fiche["parable"])
 
@@ -116,6 +121,7 @@ func _annoncer() -> void:
 	centre = _ennemi.global_position + vers.normalized() * float(fiche["devant_m"])
 	annonce = fiche["annonce_s"]
 	add_to_group(GROUPE)
+	_ennemi._changer_etat(_ennemi.Etat.ATTAQUE)
 	_ennemi._regarder(vers)
 	_noter("annoncé")
 	commence.emit()

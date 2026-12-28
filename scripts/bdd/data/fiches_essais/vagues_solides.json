@@ -91,6 +91,11 @@
 			"nom": "Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus)",
 			"fichier": "scripts/bdd/data/essai/pnjs.json",
 			"cle": "squelette_golem.geste_annonce.ouvert_x"
+		},
+		{
+			"nom": "Golem d'os : son gros coup part à cette distance (m)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_golem.geste_annonce.debut_m"
 		}
 	],
 	"etat": "en préparation",

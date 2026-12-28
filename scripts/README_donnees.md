@@ -488,7 +488,9 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
   contrôle.
 - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
   `scripts/coup_annonce.gd`). `parable` : cercle jaune, le bouclier l'arrête ;
-  sinon rouge, il faut s'écarter.
+  sinon rouge, il faut s'écarter. `debut_m` : il peut partir de cette distance, avant
+  le contact. `ouvert_x` : manqué, il laisse l'ennemi ouvert, et chaque coup reçu est
+  multiplié d'autant.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
 
