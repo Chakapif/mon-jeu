@@ -41,6 +41,11 @@ signal change
 ## La bourse, en cuivre (voir Butin.monnaie) : elle ne prend pas de case.
 var pieces: int = 0
 
+## Les objets que le joueur ne veut pas vendre : des clés (butin.gd). Un objet n'a
+## pas de numéro à lui, donc deux objets de même clé sont protégés ensemble, même
+## portés ou au coffre. À lire par est_protege() ; écrit avec la partie (joueur.gd).
+var proteges: Array = []
+
 
 ## Sans argument, le sac du joueur. [param reglage_cases] : le nom du réglage
 ## (reglages.json) qui donne le nombre de cases d'un coffre.
@@ -142,6 +147,36 @@ func retirer(id_objet: String, quantite: int = 1) -> bool:
 		_objets.erase(id_objet)
 	change.emit()
 	return true
+
+
+## Retire d'un coup plusieurs piles (la forme de cases()), avec un seul signal.
+## Refuse (et ne change rien) s'il en manque.
+func retirer_piles(piles: Array) -> bool:
+	var reste := _objets.duplicate()
+	for pile: Dictionary in piles:
+		reste[pile["cle"]] = int(reste.get(pile["cle"], 0)) - int(pile["quantite"])
+		if reste[pile["cle"]] < 0:
+			return false
+	for cle in reste.keys():
+		if reste[cle] == 0:
+			reste.erase(cle)
+	_objets = reste
+	change.emit()
+	return true
+
+
+## Toujours faux sur une carte sans le système "tout_vendre" : rien n'y enlèverait
+## la protection.
+func est_protege(cle_objet: String) -> bool:
+	return cle_objet in proteges and Catalogue.systeme_actif("tout_vendre")
+
+
+## Protège [param cle_objet] de la vente, ou ne le protège plus.
+func proteger(cle_objet: String, oui := true) -> void:
+	proteges.erase(cle_objet)
+	if oui:
+		proteges.append(cle_objet)
+	change.emit()
 
 
 ## Nombre d'exemplaires de [param id_objet] actuellement en stock (0 si absent).

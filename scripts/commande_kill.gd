@@ -23,6 +23,7 @@ static func executer(arbre: SceneTree) -> String:
 	var debout := {}  # leurs noms, une fois chacun
 	for ennemi in vises:
 		if not _scene_du_boss(ennemi):
+			arbre.root.get_node("Debug").annoncer_coup("/kill")
 			ennemi.subir_degats(ennemi.personnage.obtenir_pv())
 		if ennemi.est_vivant():
 			debout[ennemi.personnage.obtenir_nom()] = true

@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "S'approcher d'un squelette et faire un clic droit dessus, ou lui lancer un coup, un tir ou des poignards. Échap, ou un clic dans le vide, arrête l'attaque.",
+	"trace": "\\[combat\\] sort auto_attaque ",
 	"reglages": [
 		{
 			"nom": "Dégâts du coup au niveau 1, au corps à corps",

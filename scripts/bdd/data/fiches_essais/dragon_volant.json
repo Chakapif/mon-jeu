@@ -5,6 +5,7 @@
 	"ou": "Dans le ciel, partout sur la carte.",
 	"lieu": null,
 	"comment": "Lever la caméra : il passe au-dessus du joueur et le suit.",
+	"trace": "(-> dragon_volant#|dragon_volant#\\d+ -> joueur|\\[cible\\] .*dragon_volant#)",
 	"reglages": [
 		{"nom": "Envergure (m)", "fichier": "scripts/dragon.gd", "cle": "envergure"},
 		{"nom": "Hauteur au-dessus du joueur (m)", "fichier": "scripts/dragon.gd", "cle": "hauteur"},
