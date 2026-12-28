@@ -1,18 +1,13 @@
 {
 	"_lisez_moi": "La plateforme de l'Élémentaire de foudre (carte d'essai, système « boss_final »). Mètres et secondes. Deux charges : 1, une boule pleine bleue ; 0, un anneau vide violet. Thème : logique et résolution de problème.",
 	"couleurs": {
-		"_": "positif : 1. negatif : 0. Le rouge veut toujours dire « dash », le jaune « parade » : aucun mur ni aucun dessin n'en a. case : l'électricité qui n'est ni l'un ni l'autre. cadre : autour du dessin du moment.",
+		"_": "positif : 1. negatif : 0. Le rouge veut toujours dire « dash », le jaune « parade » : aucun mur ni aucun signe n'en a. case : la foudre qui n'est ni l'un ni l'autre. fil : un fil où l'on n'a rien posé.",
 		"positif": "#2f9bff",
 		"negatif": "#b04bff",
 		"rouge": "#ff2a1a",
 		"jaune": "#ffd21f",
 		"case": "#c9ecff",
-		"dessin_allume": "#e8f6ff",
-		"dessin_eteint": "#10131b",
-		"signe_eteint": "#7d879c",
-		"cadre": "#2dffa0",
-		"fil_allume": "#8fe0ff",
-		"fil_eteint": "#262b3a"
+		"fil": "#3a4256"
 	},
 	"arene": {
 		"_": "Le sanctuaire, au milieu : cases_par_cote x cases_par_cote cases. annonce_s : entre l'allumage et la décharge. Au-dessus de hauteur_touchee_m, on a sauté par-dessus. case_au_repos_s : la case où l'on revient après une punition. chute_m : on est tombé, plus bas que ça.",
@@ -43,13 +38,13 @@
 	},
 	"prises": { "_": "Les entrées au sol : marcher dessus pose la charge.", "rayon_m": 1.1 },
 	"porte": {
-		"_": "Places [côté, devant] depuis le milieu de la plateforme. Mauvais dessin : un cercle rouge de rayon decharge_m sur les entrées, puis l'éclair.",
+		"_": "Places [côté, devant] depuis le milieu de la plateforme. Mauvaises charges : un cercle rouge de rayon decharge_m sur les entrées, puis l'éclair. echelle : celle du signe de la porte.",
 		"pylone_m": [5.4, 0.0],
 		"prise_m": [2.2, 3.4],
 		"arche_m": 7.4,
 		"demi_ouverture_m": 3.2,
 		"hauteur_m": 3.6,
-		"echelle": 1.35,
+		"echelle": 1.5,
 		"decharge_m": 4.6
 	},
 	"chemin": {
@@ -162,20 +157,19 @@
 		"cordes": { "annonce_s": 2.5, "vitesse_ms": 15.0, "decalage_s": 1.1, "hauteur_m": 0.7, "rayon_m": 0.35 }
 	},
 	"assemblage": {
-		"_": "Quatre entrées, sept portes. Sur les 16 combinaisons, de gagnants_min à gagnants_max allument le sommet, et il faut changer au moins changements_min entrées. Le reste : les places sur le tableau.",
+		"_": "Quatre entrées, sept portes. Sur les 16 combinaisons, de gagnants_min à gagnants_max allument le sommet. Quatre charges fausses : la même décharge que devant les portes, de rayon decharge_m. Le reste : les places sur le tableau.",
 		"gagnants_min": 3,
 		"gagnants_max": 4,
-		"changements_min": 2,
+		"decharge_m": 8.5,
 		"tableau_m": 18.0,
 		"prises_m": 6.5,
 		"pylone_m": [4.6, 13.0],
 		"pas_m": 4.6,
-		"rangee_m": 4.2,
-		"bas_m": 3.4,
-		"echelle": 0.72,
-		"echelle_non": 0.7,
-		"coude": 0.25,
-		"entre_deux_fils_m": 1.7,
+		"rangee_m": 4.6,
+		"bas_m": 3.6,
+		"echelle": 1.0,
+		"echelle_non": 0.74,
+		"coude": 0.2,
 		"fil_m": 0.16,
 		"sort_de_m": 15.0,
 		"sort_du_sol_s": 0.9,

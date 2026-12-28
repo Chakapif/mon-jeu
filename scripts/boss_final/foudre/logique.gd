@@ -2,9 +2,9 @@ extends RefCounted
 ## =============================================================================
 ## logique.gd — Les sept portes, et le grand assemblage du sanctuaire
 ## =============================================================================
-## Rien ne se voit ici, tout se calcule. Une porte est la liste de ses dessins qui
-## ouvrent : pour deux entrées, dans l'ordre ○○, ○●, ●○, ●● (○ vaut 0, ● vaut 1) ;
-## pour une seule, ○ puis ●. Le joueur ne voit jamais les noms, seulement les dessins.
+## Rien ne se voit ici, tout se calcule. Une porte est la liste de ce qui l'ouvre :
+## pour deux entrées, dans l'ordre 00, 01, 10, 11 ; pour une seule, 0 puis 1. Le joueur
+## ne voit ni ces listes ni ces noms : seulement le signe de la porte.
 ##
 ## L'assemblage est une pyramide sur quatre entrées : trois portes, puis deux, puis
 ## une. Chaque porte lit ses deux voisines du dessous. La septième, NON, est posée
@@ -31,8 +31,6 @@ const ESSAIS_MAX := 5000
 var portes: Array = []
 ## Le fil que NON retourne.
 var fil_retourne := 0
-## Ce que valent les entrées quand l'assemblage apparaît.
-var depart: Array = []
 
 
 ## Ce qui sort de la porte [param nom] : une valeur par entrée.
@@ -54,8 +52,7 @@ static func dessin(rang: int, combien: int) -> Array:
 
 
 ## Un assemblage au hasard, mais toujours possible : entre gagnants_min et
-## gagnants_max combinaisons sur seize allument le sommet, et il faut changer au
-## moins changements_min entrées. La même graine donne le même.
+## gagnants_max combinaisons sur seize allument le sommet. La même graine donne le même.
 static func tirer(graine: int, reglages: Dictionary) -> RefCounted:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = graine
@@ -65,15 +62,8 @@ static func tirer(graine: int, reglages: Dictionary) -> RefCounted:
 		nouveau.portes = _melanger(noms, hasard)
 		nouveau.fil_retourne = hasard.randi_range(0, FILS - 1)
 		var bons: int = nouveau.gagnants().size()
-		if bons < int(reglages["gagnants_min"]) or bons > int(reglages["gagnants_max"]):
-			continue
-		var loin := range(1 << ENTREES).map(func(rang: int) -> Array: return dessin(rang, ENTREES)).filter(
-			func(entrees: Array) -> bool:
-				return nouveau.changements(entrees) >= maxi(int(reglages["changements_min"]), 1))
-		if loin.is_empty():
-			continue
-		nouveau.depart = loin[hasard.randi_range(0, loin.size() - 1)]
-		return nouveau
+		if bons >= int(reglages["gagnants_min"]) and bons <= int(reglages["gagnants_max"]):
+			return nouveau
 	push_error("logique.gd : aucun assemblage ne convient à ces réglages")
 	return null
 
@@ -87,13 +77,10 @@ static func _melanger(noms: Array, hasard: RandomNumberGenerator) -> Array:
 
 
 ## Tout ce qui se passe avec ces quatre entrées : « fils » (douze valeurs, telles
-## qu'elles ARRIVENT aux portes), « avant » (avant que NON les retourne), « portes »
-## (ce qui sort de chacune) et « sortie ».
+## qu'elles arrivent aux portes) et « sortie ».
 func calculer(entrees: Array) -> Dictionary:
-	var avant := []
 	var fils := []
-	var sorties := []
-	var dessous := entrees
+	var dessous := entrees.map(func(entree: Variant) -> bool: return true if entree else false)
 	var porte := 0
 	for combien: int in [3, 2, 1]:
 		var rangee := []
@@ -101,25 +88,15 @@ func calculer(entrees: Array) -> Dictionary:
 			var recues := []
 			for cote in 2:
 				var valeur: bool = dessous[i + cote]
-				avant.append(valeur)
-				recues.append(not valeur if avant.size() - 1 == fil_retourne else valeur)
-			fils.append_array(recues)
+				recues.append(not valeur if fils.size() == fil_retourne else valeur)
+				fils.append(recues[-1])
 			rangee.append(sort_un(portes[porte], recues))
 			porte += 1
-		sorties.append_array(rangee)
 		dessous = rangee
-	return {"fils": fils, "avant": avant, "portes": sorties, "sortie": dessous[0]}
+	return {"fils": fils, "sortie": dessous[0]}
 
 
 ## Les combinaisons d'entrées qui allument le sommet.
 func gagnants() -> Array:
 	return range(1 << ENTREES).map(func(rang: int) -> Array: return dessin(rang, ENTREES)).filter(
 		func(entrees: Array) -> bool: return calculer(entrees)["sortie"])
-
-
-## Combien d'entrées il faut changer, au moins, pour allumer le sommet.
-func changements(entrees: Array) -> int:
-	var moins := ENTREES + 1
-	for gagnant: Array in gagnants():
-		moins = mini(moins, range(ENTREES).filter(func(i: int) -> bool: return gagnant[i] != entrees[i]).size())
-	return moins

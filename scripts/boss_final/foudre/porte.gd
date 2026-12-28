@@ -1,27 +1,20 @@
 extends "res://scripts/boss_final/foudre/circuit.gd"
 ## =============================================================================
-## porte.gd — La porte d'une plateforme : reproduire un dessin allumé
+## porte.gd — La porte d'une plateforme : trouver les charges qui l'ouvrent
 ## =============================================================================
-## Une arche, fermée par un rideau de foudre ; au-dessus, ses dessins (panneau.gd). Les
-## entrées sont au sol devant elle : celle de gauche est le signe de gauche du dessin.
-## De chaque côté, un pylône positif et un négatif.
-##   dessin allumé : elle s'ouvre (signal reussie), le passage apparaît ;
-##   dessin gris : les entrées se vident, et une décharge s'annonce (signal ratee).
+## Une arche, fermée par un rideau de foudre ; au-dessus, son signe électronique
+## (symbole_porte.gd). Les entrées sont au sol devant elle : celle de gauche est le trait
+## de gauche du signe. De chaque côté, un pylône positif et un négatif.
 ## Repère : -Z vers le passage, X à droite, l'origine au milieu de la plateforme.
 
-signal reussie
-## Le milieu de la zone que l'éclair va frapper.
-signal ratee(point: Vector3)
-
-const Panneau := preload("res://scripts/boss_final/foudre/panneau.gd")
+const Symbole := preload("res://scripts/boss_final/foudre/symbole_porte.gd")
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
 const PILIER_M := 0.8
 
 var nom := ""
-var ouverte := false
 ## Le passage peut commencer : le rideau est levé.
 var franchissable := false
-var panneau: Node3D
+var symbole: Node3D
 
 var _r: Dictionary = Formes.reglages()["porte"]
 var _rideau: StaticBody3D
@@ -43,9 +36,8 @@ func _ready() -> void:
 	_montrer()
 
 
-## Le milieu des entrées, dans le monde.
-func devant_les_entrees() -> Vector3:
-	return to_global(Vector3(0.0, 0.0, -float((_r["prise_m"] as Array)[1])))
+func ouvre(entrees: Array) -> bool:
+	return Logique.sort_un(nom, entrees)
 
 
 func lever_le_rideau() -> void:
@@ -60,32 +52,15 @@ func lever_le_rideau() -> void:
 	Formes.son(self, "ouverture", _rideau.global_position)
 
 
-func _sur_changement() -> void:
-	_montrer()
-	var entrees := charges()
-	if ouverte or entrees.has(Formes.RIEN):
-		return
-	if Logique.sort_un(nom, entrees):
-		ouverte = true
-		fige = true
-		Formes.eclair(self, devant_les_entrees() + Vector3.UP, panneau.global_position)
-		Formes.son(self, "juste", panneau.global_position)
-		reussie.emit()
-		return
-	# On recommence aussitôt : seules les entrées sont vides, la place est à quitter.
-	for prise in prises:
-		prise.vider()
-	_montrer()
-	Formes.son(self, "faux", panneau.global_position)
-	ratee.emit(devant_les_entrees())
+func _s_ouvrir() -> void:
+	Formes.eclair(self, devant_les_entrees() + Vector3.UP, symbole.global_position)
 
 
+# Le fil de chaque entrée prend la couleur de la charge posée.
 func _montrer() -> void:
-	if panneau == null:
-		return
-	panneau.montrer(charges())
 	for i in _fils.size():
-		_fils[i].albedo_color = Formes.couleur("fil_allume" if prises[i].valeur == Formes.UN else "fil_eteint")
+		var charge: int = prises[i].valeur
+		_fils[i].albedo_color = Formes.couleur("fil") if charge == Formes.RIEN else Formes.teinte(charge)
 
 
 func _construire_l_arche() -> void:
@@ -103,11 +78,13 @@ func _construire_l_arche() -> void:
 	var linteau := Formes.boite(Vector3((demi + PILIER_M) * 2.0, 0.5, PILIER_M), Formes.metal())
 	linteau.position = Vector3(0.0, haut - 0.25, loin)
 	add_child(linteau)
-	panneau = Panneau.new(nom)
-	var echelle := float(_r["echelle"])
-	panneau.scale = Vector3.ONE * echelle
-	panneau.position = Vector3(0.0, haut + (panneau.taille().y / 2.0 + 0.15) * echelle, loin + PILIER_M / 2.0)
-	add_child(panneau)
+	symbole = Symbole.new(nom, float(_r["echelle"]))
+	var stele := Vector3(symbole.taille().x + 0.9, symbole.taille().y + 0.7, 0.5)
+	symbole.position = Vector3(0.0, haut + stele.y / 2.0, loin + stele.z / 2.0 + 0.02)
+	add_child(symbole)
+	var pierre := Formes.boite(stele, Formes.metal(0.11))
+	pierre.position = Vector3(0.0, haut + stele.y / 2.0, loin)
+	add_child(pierre)
 	for prise in prises:
 		_fils.append(_poser_un_fil(prise.position, loin))
 
@@ -120,7 +97,7 @@ func _construire_l_arche() -> void:
 	add_child(_rideau)
 
 
-# De l'entrée au pied de l'arche : allumé quand un 1 y passe.
+# De l'entrée au pied de l'arche.
 func _poser_un_fil(depuis: Vector3, loin: float) -> StandardMaterial3D:
 	var matiere := Formes.lumineuse(Color.WHITE)
 	var depart := depuis.z - float((Formes.reglages()["prises"] as Dictionary)["rayon_m"])

@@ -25,10 +25,9 @@ func commencer() -> void:
 	assemblage.position.z = -float(_r["tableau_m"])
 	assemblage.fige = true
 	add_child(assemblage)
-	assemblage.resolu.connect(_sur_resolu)
-	p.noter("assemblage, graine %d, départ %s, %d solutions sur 16" % [assemblage.graine,
-		"".join(assemblage.logique.depart.map(func(un: bool) -> String: return "1" if un else "0")),
-		assemblage.logique.gagnants().size()])
+	assemblage.reussie.connect(_sur_resolu)
+	assemblage.ratee.connect(_sur_ratee)
+	p.noter("assemblage, graine %d, %d solutions sur 16" % [assemblage.graine, assemblage.logique.gagnants().size()])
 	p.elementaire.montrer(true)
 	p.elementaire.bondir(assemblage.to_global(Vector3(0.0, float(_r["plane_m"]), -4.0)))
 	# Il sort du sol ; pendant ce temps, on peut déjà le lire.
@@ -41,7 +40,7 @@ func commencer() -> void:
 
 func _physics_process(delta: float) -> void:
 	var proche: Node3D = p.le_plus_proche(p.elementaire.global_position)
-	if proche == null or assemblage.est_resolu:
+	if proche == null or assemblage.ouverte:
 		return
 	p.elementaire.regarder(proche.global_position)
 	_derouler(delta, p.elementaire)
@@ -51,3 +50,8 @@ func _sur_resolu() -> void:
 	p.noter("assemblage résolu")
 	fil = assemblage.courant()
 	finie.emit()
+
+
+func _sur_ratee(point: Vector3) -> void:
+	p.noter("assemblage : mauvaises charges")
+	p.ciel.annoncer(point, float(_r["decharge_m"]))
