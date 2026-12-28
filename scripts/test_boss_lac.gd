@@ -104,6 +104,7 @@ func _lancer() -> void:
 	await _rejoindre("perché sur la rampe", _au_sol(Vector2(66, -92)), Vector3(60.0, 1.5, -105.0), true)
 	await _rejoindre("sous l'escalier", _au_sol(Vector2(45, -80)), Vector3(73.0, -0.5, -105.5), true)
 
+	await _au_contact_dans_la_rampe()
 	await _joueur_perche()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -149,7 +150,7 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 	var arrive := false
 	var outre := 0
 	var passe := false
-	var perche := 0    # images d'attaque au-dessus du terrain
+	var perche := 0    # images d'attaque sur la rampe ou une île
 	var enfonce := 0.0
 	var murs := {}     # ce qu'il traverse en passant outre, îles exceptées
 	while images < DELAI_MAX_S * 60:
@@ -161,7 +162,7 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 			passe = not passe
 			outre += int(passe)
 		var du_sol: float = _boss.global_position.y - _terrain(_boss.global_position)
-		perche += int(_boss.phase != _boss.Phase.PAUSE and du_sol > 0.5)
+		perche += int(_boss.phase != _boss.Phase.PAUSE and du_sol > 0.3 and _sur_une_ile())
 		enfonce = minf(enfonce, du_sol)
 		if passe:
 			murs.merge(_traverse())
@@ -185,6 +186,15 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 		"%s : %d images d'attaque perché, au plus %.2f m sous le sol, murs traversés %s" % [nom, perche, -enfonce, murs.keys()])
 
 
+# Une pente le tient aussi au-dessus du terrain, mesuré sous son centre : ce qu'il
+# touche dit s'il est perché.
+func _sur_une_ile() -> bool:
+	for i in _boss.get_slide_collision_count():
+		if PlaceDeCombat._est_une_ile(_boss.get_slide_collision(i).get_collider()):
+			return true
+	return false
+
+
 # Le décor dans lequel est son corps, ni le terrain ni les îles : {nom: true}.
 func _traverse() -> Dictionary:
 	var corps := PhysicsShapeQueryParameters3D.new()
@@ -198,6 +208,21 @@ func _traverse() -> Dictionary:
 		if not PlaceDeCombat._est_une_ile(noeud) and noeud != _scene.get_node("Terrain/Sol"):
 			noms[str(_scene.get_path_to(noeud))] = true
 	return noms
+
+
+# Le héros l'attend tout contre la rampe : le boss n'a plus à marcher, il attaque.
+func _au_contact_dans_la_rampe() -> void:
+	var depart := Vector3(60.0, 1.5, -105.0)
+	await _placer(_au_sol(Vector2(depart.x, depart.z - _boss.rayon_corps - 1.0)), depart)
+	var loin := 0.0
+	for image in 480:
+		_personnage.invulnerable = true
+		await physics_frame
+		loin = maxf(loin, _boss.distance_bord(_joueur.global_position))
+		if _boss.phase != _boss.Phase.PAUSE:
+			_verifier(true, "au contact, dans la rampe : il attaque au bout de %.1f s" % (image / 60.0))
+			return
+	_verifier(false, "au contact, dans la rampe : aucune attaque en 8 s (joueur à %.1f m au plus)" % loin)
 
 
 # Sur les marches, puis sur la première île, le boss arrivant de chaque côté.
