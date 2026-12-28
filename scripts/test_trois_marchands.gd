@@ -320,8 +320,9 @@ func _tester_a_pied_et_clic() -> void:
 			pnj.donnees["nom"], images / 60.0])
 		await _clic_droit_sur(pnj)
 		_verifier(_boutique.est_ouvert() and _boutique.titre.text == pnj.donnees["nom"], "  clic droit : « %s »" % _boutique.titre.text)
-		var montres: Array = _boutique.liste_stock.get_children().map(func(l: Node) -> String: return l.get_meta("cle", ""))
+		var montres := _articles_montres()
 		var attendus: Array = _donnees.marchand.articles_de(id).keys()
+		attendus.sort()
 		_verifier(not montres.is_empty() and montres == attendus, "  la fenêtre montre ses %d articles, pas ceux des autres" % montres.size())
 		_boutique.fermer()
 	# De loin, l'invite le dit et rien ne s'ouvre.
@@ -342,6 +343,14 @@ func _tester_a_pied_et_clic() -> void:
 		_verifier(RegEx.create_from_string("\\[clic_droit\\] %s en .* : utilisé" % id).search(texte) != null,
 			"journal : %s, utilisé" % id)
 	_verifier(RegEx.create_from_string("\\[clic_droit\\] %s en .* : trop loin" % ARMES).search(texte) != null, "journal : trop loin")
+
+
+# Ce que montre la fenêtre, à onglets ("rayon") ou non.
+func _articles_montres() -> Array:
+	var lignes: Array = _boutique.rayon.boutons if "rayon" in _boutique else _boutique.liste_stock.get_children()
+	var cles := lignes.map(func(l: Node) -> String: return l.get_meta("cle", ""))
+	cles.sort()
+	return cles
 
 
 func _plat(v: Vector3) -> Vector2:
