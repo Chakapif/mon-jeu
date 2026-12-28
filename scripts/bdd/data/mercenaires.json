@@ -1,0 +1,40 @@
+{
+	"_": "Les mercenaires du siège (compagnie.gd, mercenaire.gd). PROVISOIRE. Distances en mètres, durées en secondes. prix : en cuivre (4000 = 40 argent), pour tout le groupe et un seul siège. vie : à la vague 1 ; vie_par_vague : ce que chaque vague ajoute. part_de_vie : ce qu'un coup enlève, en part de la vie totale de l'ennemi, multiplié par part_geant contre un éléphant, un infernal ou un chef. voit_m : ils s'éloignent d'autant de leur place pour se battre. attire_m : les ennemis en route vers le coffre, à cette distance, s'arrêtent pour lui. soin : part de la vie rendue ; au héros, soin_heros. place : devant la porte annoncée, à droite puis vers la cour.",
+	"prix": 4000,
+	"vie_par_vague": 0.10,
+	"part_geant": 0.15,
+	"voit_m": 14.0,
+	"suit_m": 4.0,
+	"recul_de_la_porte_m": 6.0,
+	"allure": 7.0,
+	"recruteur": {
+		"nom": "Le recruteur",
+		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue_Hooded.glb",
+		"position": [65.0, 0.0, -19.0],
+		"cap_degres": -90
+	},
+	"membres": [
+		{"nom": "Le bouclier", "modele": "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb", "coiffe": "Knight_Helmet",
+			"arme": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf", "autre_main": "res://assets/kaykit/adventurers/Assets/gltf/shield_square.gltf",
+			"repos": "Idle", "attaque": "1H_Melee_Attack_Chop",
+			"vie": 900, "part_de_vie": 0.05, "cadence_s": 1.6, "delai_s": 0.5, "portee_m": 1.8, "attire_m": 7.0, "place": [0, 0]},
+		{"nom": "L'épée", "modele": "res://assets/kaykit/adventurers/Characters/gltf/Rogue.glb", "coiffe": "",
+			"arme": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf", "autre_main": "",
+			"repos": "Idle", "attaque": "1H_Melee_Attack_Slice_Diagonal",
+			"vie": 350, "part_de_vie": 0.12, "cadence_s": 1.3, "delai_s": 0.45, "portee_m": 1.8, "attire_m": 2.0, "place": [2, 1]},
+		{"nom": "La hache", "modele": "res://assets/kaykit/adventurers/Characters/gltf/Barbarian.glb", "coiffe": "Barbarian_BearHat",
+			"arme": "res://assets/kaykit/adventurers/Assets/gltf/axe_2handed.gltf", "autre_main": "",
+			"repos": "2H_Melee_Idle", "attaque": "2H_Melee_Attack_Chop",
+			"vie": 450, "part_de_vie": 0.14, "cadence_s": 2.4, "delai_s": 0.7, "portee_m": 2.2, "autour_m": 2.5, "attire_m": 2.0, "place": [-2, 1]},
+		{"nom": "L'arc", "modele": "res://assets/kaykit/adventurers/Characters/gltf/Ranger.glb", "coiffe": "",
+			"arme": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf", "autre_main": "",
+			"os": "handslot.l", "repos": "Ranged_Bow_Idle", "attaque": "Ranged_Bow_Release",
+			"fleche": "res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf",
+			"vie": 250, "part_de_vie": 0.12, "cadence_s": 2.2, "delai_s": 0.3, "portee_m": 16.0, "attire_m": 1.5, "place": [1.5, 5]},
+		{"nom": "Le soigneur", "modele": "res://assets/kaykit/adventurers/Characters/gltf/Mage.glb", "coiffe": "Mage_Hat",
+			"arme": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf", "autre_main": "",
+			"repos": "Idle", "attaque": "Spellcast_Raise",
+			"vie": 250, "part_de_vie": 0.0, "cadence_s": 3.0, "delai_s": 0.6, "portee_m": 14.0, "attire_m": 1.5, "place": [-1.5, 5],
+			"soin": 0.12, "soin_heros": 0.03, "soigne_sous": 0.85}
+	]
+}
