@@ -630,6 +630,7 @@ Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, pu
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| où il est posé (m) | [] | [{ "x": 115.0, "z": 55.0, "cap_degres": -90.0 }] | `scripts/bdd/data/elephants_guerre.json` |
 | temps pour sortir du couloir (s) | 1.5 | 1.5 | `scripts/bdd/data/pnjs.json` |
 | dégâts, en part de la vie | 0.4 | 0.4 | `scripts/bdd/data/pnjs.json` |
 | vitesse de marche (m/s) | 3 | 4.5 | `scripts/bdd/data/pnjs.json` |
