@@ -51,6 +51,8 @@ var _attente: Array[Dictionary] = []  # les lignes de cette image
 var _depuis_le_vidage := 0.0
 var _a_vider := false
 var _carte := ""
+var _series := {}         # [de, avec, evite] -> Serie
+var _vie_des_series := 0  # la vie après le dernier coup réuni
 
 var _joueur: Suivi
 var _attaque := {}  # annoncée, pas encore reçue : {de, avec, image}
@@ -59,8 +61,6 @@ var _soin := {}     # annoncé : {personnage, par, image}
 var _repos := {}    # ligne ouverte, tant que le joueur se repose
 var _repos_ouvert := 0.0  # secondes de jeu depuis son premier point
 var _repos_muet := 0.0    # et depuis le dernier
-var _series := {}        # [de, avec, evite] -> Serie
-var _vie_des_series := 0  # la vie après le dernier coup réuni
 var _blesses := {}  # [ennemi, sort] -> sa ligne, pour y écrire ce que le sort voulait retirer
 
 @onready var _debug: Node = get_node("/root/Debug")
@@ -309,7 +309,7 @@ func _ecrire() -> void:
 	for ligne in _attente:
 		if ligne["quoi"] == "coup" and ligne["pris"] == 0 and not ligne.has("evite"):
 			ligne["evite"] = "immortel" if _joueur.personnage.immortel else "invincible"
-		if ligne.get("a", "joueur") == "joueur":  # sans « a » : la carte change
+		if ligne.get("a") == "joueur" and ligne.has("vie") or ligne["quoi"] == "carte":
 			if _reunir(ligne):
 				continue
 			_ecrire_les_series()  # avant ce qui suit : la vie se lit dans l'ordre

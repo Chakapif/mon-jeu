@@ -499,6 +499,12 @@ func _tester_le_feu() -> void:
 	_verifier(lignes.size() == 3 and lignes.all(func(l: Dictionary) -> bool: return not l.has("coups") and not l.has("depuis")),
 		"trois coups espacés d'une demi-seconde : trois lignes simples")
 
+	# La carte change : ce qui attendait passe avant.
+	await _bruler(10, "ogre#9", "acide", 1)
+	_module.noter({"quoi": "carte", "nom": "essai"})
+	lignes = _nouvelles()
+	_verifier(lignes[-1]["quoi"] == "carte" and _coups(lignes) == 10, "la carte change dans le feu : les dix coups sont avant")
+
 	# La mort n'attend pas, et ce qui attendait passe avant elle.
 	await _bruler(10, "ogre#9", "acide", 1)
 	_debug.annoncer_attaque("ogre#9", "acide")
