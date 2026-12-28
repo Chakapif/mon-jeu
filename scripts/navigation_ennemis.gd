@@ -36,6 +36,7 @@ const HAUTEUR_DEDANS := 1.75
 var duree_lecture_ms := 0  # lecture des collisions (bloque le jeu)
 var duree_calcul_ms := 0   # calcul de la carte (en tâche de fond)
 var duree_dedans_ms := 0   # lecture des bâtiments où l'on entre (bloque le jeu)
+var duree_calcul_dedans_ms := 0  # calcul de leurs cartes, au plus long (en tâche de fond)
 var nombre_polygones := 0
 
 var _racine: Node
@@ -231,7 +232,7 @@ func refermer(cle: Variant) -> void:
 ## faces, sans recalculer la carte.
 func relier(cle: Variant, a: Vector3, b: Vector3) -> void:
 	delier(cle)
-	var recul := (a - b).normalized() * (_maillage.agent_radius + _maillage.cell_size)
+	var recul := ((a - b) * Vector3(1, 0, 1)).normalized() * (_maillage.agent_radius + _maillage.cell_size)
 	var lien := NavigationServer3D.link_create()
 	NavigationServer3D.link_set_map(lien, _carte)
 	NavigationServer3D.link_set_bidirectional(lien, true)
@@ -278,8 +279,10 @@ func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector
 	NavigationServer3D.parse_source_geometry_data(maillage, geometrie, batiment)
 	duree_dedans_ms += Time.get_ticks_msec() - debut
 	# Rendu peut-être hors du fil principal : on repasse par lui.
-	NavigationServer3D.bake_from_source_geometry_data_async(maillage, geometrie,
-		func() -> void: _poser_dedans.call_deferred(sorte))
+	debut = Time.get_ticks_msec()
+	NavigationServer3D.bake_from_source_geometry_data_async(maillage, geometrie, func() -> void:
+		duree_calcul_dedans_ms = maxi(duree_calcul_dedans_ms, Time.get_ticks_msec() - debut)
+		_poser_dedans.call_deferred(sorte))
 
 
 ## Vrai quand les cartes de tous les bâtiments ouverts sont calculées.

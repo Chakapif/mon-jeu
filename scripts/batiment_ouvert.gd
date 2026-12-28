@@ -19,7 +19,8 @@ extends Node3D
 ##
 ## Ce que la scène ajoute dehors (un perron) doit donc être rangé sous Dehors : un
 ## corps, où les ennemis montent, et des NavigationObstacle3D là où ils ne passent pas
-## (un flanc trop haut). Elle lit les deux.
+## (un flanc trop haut). Elle lit les deux. Le bâtiment fermé est creux pour elle : un
+## NavigationObstacle3D bouche le sol qu'il cache, sinon un ennemi entré s'y croirait.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
