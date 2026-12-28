@@ -1,0 +1,19 @@
+{
+	"portee": 12.0,
+	"pieces_max": 100,
+	"marche": 0.3,
+	"denivele_max": 1.5,
+	"loin_des_ennemis": 10.0,
+	"loin_des_pnj": 4.0,
+	"zones_interdites": [
+		{"nom": "du point de départ", "x": [-6.0, 6.0], "z": [-6.0, 6.0]},
+		{"nom": "du château", "x": [50.0, 130.0], "z": [-40.0, 40.0]},
+		{"nom": "de la voie du train", "x": [96.0, 113.0], "z": [30.0, 225.0]}
+	],
+	"couts": {
+		"sol": {"buche": 2},
+		"mur": {"pierre": 2},
+		"porte": {"buche": 1, "pierre": 2},
+		"toit": {"buche": 2}
+	}
+}
