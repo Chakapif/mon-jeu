@@ -6,6 +6,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_journal_combat.gd
 ## Voir debug_combat.gd.
 
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 
@@ -449,8 +450,10 @@ func _tester_les_boss() -> void:
 	_une_ligne({"de": _debug.id_de(dragon.cible), "avec": "pique", "mortel": true}, "le dragon, en piqué")
 	await _remettre_debout()
 	dragon._blesser("morsure", {})
+	# Le coup brut compte l'armure de l'équipement de référence.
 	_une_ligne({"de": _debug.id_de(dragon.cible), "avec": "morsure", "brut": roundf(
-		dragon.AutoAttaque.part() * _heros.pv_max_sans_equipement())}, "le dragon, une morsure")
+		RegleDegats.avant_armure(dragon.AutoAttaque.part(), dragon._reference())
+		* _heros.pv_max_sans_equipement())}, "le dragon, une morsure")
 	_combat._en_cours = Catalogue.obtenir_capacite("foudre")
 	dragon.cible.touchable = false
 	_combat._frapper(dragon.cible)
