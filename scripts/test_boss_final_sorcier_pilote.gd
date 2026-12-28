@@ -5,8 +5,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_sorcier_pilote.gd
 ##   … -- 3 : à partir de la phase 3 seulement ; … -- 3 trace : une ligne par seconde
 ##
-## Dans le vrai jeu (carte d'essai), avec l'arc que le combat attend (épique, du niveau
-## du héros), par la commande /phase : à 1 point de vie, la phase recommence. Les
+## Dans le vrai jeu (carte d'essai), avec le héros que le combat attend (niveau 60, tout
+## en épique, à l'arc), par la commande /phase : à 1 point de vie, la phase recommence. Les
 ## plateformes sont les mannequins de l'ossature si les vraies n'ont pas de pilote.
 ## Code de sortie 1 si un test échoue.
 
@@ -16,8 +16,12 @@ const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Etape := CombatFinal.Etape
+const NIVEAU := 60  # celui qui ouvre le portail
+const PIECES := ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 const LIMITE_S := 1500.0
 const PAS_S := 1.0 / 60.0
+const MANA_D_UN_SORT := 35
 
 var _joueur: CharacterBody3D
 var _final: CombatFinal
@@ -29,6 +33,10 @@ var _phase := 1            # celle qui se joue
 var _reprises := {}        # phase -> fois où il a fallu la recommencer
 var _erreurs := {}         # phase -> erreurs
 var _durees := {}          # phase -> secondes passées contre le Sorcier
+var _a_sec := {}           # phase -> dont sans assez de mana pour la foudre
+var _suites := {}          # phase -> ce que le Sorcier lui a demandé, dans l'ordre
+var _avant := ""
+var _reste_avant := 0.0
 var _gagne := false
 
 
@@ -51,8 +59,9 @@ func _lancer() -> void:
 	var temps := await _jouer(depart)
 	_verifier(_gagne, "le pilote bat le Sorcier, de la phase %d à la fin, en %s" % [depart, _minutes(temps)])
 	for phase: int in _durees:
-		print("        phase %d : %.0f s contre lui, %d reprise(s), erreurs %s"
-			% [phase, _durees[phase], _reprises.get(phase, 0), _erreurs.get(phase, [])])
+		print("        phase %d : %.0f s contre lui, dont %.0f s sans mana, %d reprise(s), erreurs %s"
+			% [phase, _durees[phase], _a_sec.get(phase, 0.0), _reprises.get(phase, 0), _erreurs.get(phase, [])])
+		print("            %s" % " ".join(_suites.get(phase, [])))
 	_verifier(_reprises.is_empty(), "sans jamais tomber à 1 point de vie %s" % _reprises)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -72,9 +81,13 @@ func _ouvrir_la_carte() -> void:
 	_joueur = current_scene.get_node("Player")
 	_personnage = root.get_node("Joueur").personnage
 	_final = get_first_node_in_group("boss_final")
-	var arc := Butin.cle("arc", ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER), _personnage.obtenir_niveau())
-	root.get_node("Joueur").inventaire.ajouter(arc, 1)
-	root.get_node("Joueur").equiper("arme", arc)
+	_personnage.definir_niveau(NIVEAU)
+	for id: String in PIECES:
+		var objet := Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER), NIVEAU)
+		root.get_node("Joueur").inventaire.ajouter(objet, 1)
+		if not root.get_node("Joueur").equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
+			_verifier(false, "équipé : " + id)
+	_personnage.restaurer_tout()
 
 
 ## Joue de la phase [param depart] à la dernière arme. Rend la durée, en secondes.
@@ -94,9 +107,12 @@ func _jouer(depart: int) -> float:
 		if _final.etape != etape:
 			etape = _final.etape
 			_phase = _final.regles.poses.size() + 1
-			print("%s  %s, phase %d, vie %d %%, Sorcier %.0f %%" % [_minutes(temps), Etape.keys()[etape], _phase, _vie(), _vie_du_sorcier()])
+			print("%s  %s, phase %d, vie %d %%, mana %d %%, Sorcier %.0f %%" % [_minutes(temps), Etape.keys()[etape], _phase,
+				_vie(), _mana(), _vie_du_sorcier()])
 		if etape in [Etape.DUEL, Etape.A_TERRE, Etape.DERNIER_DUEL]:
 			_durees[_phase] = _durees.get(_phase, 0.0) + PAS_S
+			_a_sec[_phase] = _a_sec.get(_phase, 0.0) + (PAS_S if _personnage.obtenir_mana() < MANA_D_UN_SORT else 0.0)
+		_noter_l_attaque()
 		if _trace and fmod(temps, 1.0) < PAS_S:
 			_tracer(temps)
 		_pilote.jouer(PAS_S)
@@ -110,11 +126,39 @@ func _noter_l_erreur(_j: Node3D, esprit: String, erreur: String, majeure: bool) 
 	_erreurs[_phase] = _erreurs.get(_phase, []) + [esprit + "/" + erreur + (" !" if majeure else "")]
 
 
+# lances, griffe, implosion, orbe, rayon, sceau ; en majuscules, les grands gestes.
+func _noter_l_attaque() -> void:
+	var sorcier: Node3D = _final.sorcier
+	var nom := ""
+	if sorcier == null or not sorcier.se_bat:
+		nom = ""
+	elif sorcier.moment != sorcier.Moment.COMBAT:
+		nom = "(à terre)" if sorcier.moment == sorcier.Moment.A_TERRE else _avant
+	elif sorcier.terrain.eclaire() or sorcier.terrain.en_retournement:
+		nom = "BASCULE"
+	elif sorcier.magies["neant"].l_occupe():
+		nom = "REGARD"
+	elif sorcier._sorte != "":
+		nom = {"ombre": {"rouge": "lances", "jaune": "griffe"}, "vide": {"rouge": "implosion", "jaune": "orbe"},
+			"neant": {"rouge": "rayon", "jaune": "sceau"}}[sorcier._magie_en_cours][sorcier._sorte]
+		if sorcier._reste > _reste_avant:
+			_avant = ""  # une nouvelle annonce : deux fois la même de suite compte deux fois
+	else:
+		nom = _avant
+	if nom != "" and nom != _avant:
+		if sorcier.magies["ombre"].ton_ombre != null and nom == nom.to_lower():
+			nom += "+OMBRE"
+		_suites[_phase] = _suites.get(_phase, []) + [nom]
+		nom = nom.trim_suffix("+OMBRE")
+	_avant = nom
+	_reste_avant = sorcier._reste if sorcier != null else 0.0
+
+
 func _tracer(temps: float) -> void:
 	var sorcier: Node3D = _final.sorcier
 	var ici := _joueur.global_position - _final.dalle.global_position
-	print("   %s (%.0f %.1f %.0f) vie %d %% Sorcier %.1f %% à %.0f m, %s %s dans %.1f, %s%s%s sol %.0f m²" % [_minutes(temps),
-		ici.x, ici.y, ici.z, _vie(), _vie_du_sorcier(), sorcier.global_position.distance_to(_joueur.global_position),
+	print("   %s (%.0f %.1f %.0f) vie %d %% mana %d %% Sorcier %.1f %% à %.0f m, %s %s dans %.1f, %s%s%s sol %.0f m²" % [_minutes(temps),
+		ici.x, ici.y, ici.z, _vie(), _mana(), _vie_du_sorcier(), sorcier.global_position.distance_to(_joueur.global_position),
 		sorcier._magie_en_cours, sorcier._sorte, sorcier._reste, "incante " if _pilote._combat.incante() else "",
 		"court " if _joueur.en_deplacement else "", "bouclier " if _pilote._combat.bouclier_leve() else "",
 		sorcier.terrain.bas.surface()])
@@ -122,6 +166,10 @@ func _tracer(temps: float) -> void:
 
 func _vie() -> int:
 	return roundi(100.0 * _personnage.obtenir_pv() / _personnage.obtenir_pv_max())
+
+
+func _mana() -> int:
+	return roundi(100.0 * _personnage.obtenir_mana() / _personnage.obtenir_mana_max())
 
 
 func _vie_du_sorcier() -> float:

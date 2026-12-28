@@ -29,6 +29,7 @@ const BONNE_DISTANCE := 12.0
 const VUE_RAD_S := 2.5
 const DEMI_TOUR_RAD_S := 14.0
 const DEMI_COTE := 27       # la carte des trous, en cases d'un mètre
+const MANA_DU_BOUCLIER := 20  # jamais dépensée en sorts : sans elle, plus de parade
 
 ## élément -> Callable(delta), pour les vraies plateformes.
 var plateformes := {}
@@ -38,6 +39,7 @@ var _combat: Node
 var _final: CombatFinal
 var _touches := {}
 var _saut := 0
+var _atterrissage := Vector3.INF
 var _but := Vector3.INF
 var _avant_choix := 0.0
 var _dos := INF             # cap de la vue pendant le gong, INF sinon
@@ -90,6 +92,7 @@ func lacher_tout() -> void:
 	for action: String in _touches.keys():
 		_tenir(action, false)
 	_but = Vector3.INF
+	_atterrissage = Vector3.INF
 
 
 # --- Contre le Sorcier ------------------------------------------------------------
@@ -98,6 +101,7 @@ func _se_battre(delta: float) -> void:
 	var sorcier: Node3D = _final.sorcier
 	if sorcier.terrain.en_retournement:
 		_arreter()
+		_atterrissage = Vector3.INF
 		return
 	if _fuir_son_regard(delta):
 		return
@@ -108,7 +112,7 @@ func _se_battre(delta: float) -> void:
 	var dangers := _dangers()
 	var delai := _delai(_joueur.global_position, dangers)
 	var loin: float = _plat(sorcier.global_position - _joueur.global_position).length() > BONNE_DISTANCE + 8.0
-	if delai == INF and not loin:
+	if delai == INF and not loin and _atterrissage == Vector3.INF:
 		_arreter()
 		_attaquer(sorcier, avant_parade - PARADE_S)
 		return
@@ -116,6 +120,9 @@ func _se_battre(delta: float) -> void:
 	if _but == Vector3.INF or _avant_choix <= 0.0 or _delai(_but, dangers) < INF:
 		_but = _meilleure_place(dangers)
 		_avant_choix = 0.2
+	if _atterrissage != Vector3.INF:
+		_aller(_but)
+		return
 	var trajet := _plat(_but - _joueur.global_position).length() / COURSE + REFLEXE_S
 	# Encore le temps de finir, ou de lancer, un sort avant de courir.
 	if delai - trajet > _reste_d_incantation():
@@ -176,6 +183,7 @@ func _dangers() -> Array:
 				var rayon: float = float(fiche["rayon"]) + 1.0 + float(fiche["aspiration"]) * sorcier._reste
 				liste.append([_dans_le_rond.bind(sorcier.magies["vide"]._centre,
 					minf(rayon, float(fiche["portee_aspiration"]) + 0.5)), sorcier._reste])
+				liste.append([_aspire_dans_un_trou.bind(sorcier.magies["vide"]._centre, fiche), 0.0])
 			"neant":
 				liste.append([_dans_la_zone.bind(terrain._zone, 1.4), sorcier._reste])
 	if terrain.eclaire():
@@ -193,6 +201,15 @@ func _dangers() -> Array:
 func _dans_la_zone(point: Vector3, zone: Array, marge: float) -> bool:
 	var ici: Vector3 = _terrain().bas.to_local(point) * A_PLAT
 	return zone.all(func(bord: Plane) -> bool: return bord.distance_to(ici) < marge)
+
+
+# En restant là, l'implosion nous ferait glisser jusqu'à un trou.
+func _aspire_dans_un_trou(point: Vector3, centre: Vector3, fiche: Dictionary) -> bool:
+	var vers := _plat(centre - point)
+	if vers.length() > float(fiche["portee_aspiration"]):
+		return false
+	var glisse := minf(float(fiche["aspiration"]) * float(_final.sorcier._reste) + 0.6, vers.length())
+	return not _chemin_libre(point, point + vers.normalized() * glisse)
 
 
 func _dans_le_rond(point: Vector3, centre: Vector3, rayon: float) -> bool:
@@ -252,6 +269,8 @@ func _attaquer(cible: Node3D, temps: float) -> void:
 	var distance: float = _plat(cible.global_position - _joueur.global_position).length()
 	for sort: String in SORTS:
 		var fiche := Catalogue.capacite_selon_arme(sort, arme)
+		if _personnage().obtenir_mana() < int(fiche["cout_mana"]) + MANA_DU_BOUCLIER:
+			continue
 		var prepare: float = float(fiche.get("incantation_s", 0.0)) * (1.0 - _combat.incantation_en_moins)
 		if prepare > 0.0 and prepare > temps or distance > float(fiche["portee"]):
 			continue
@@ -299,8 +318,8 @@ func _prendre_une_arme() -> Vector3:
 	for autre: Node3D in _final._armes:
 		if autre.objet == "arc_neant":
 			socle = autre
-	if _aller(socle.global_position, 3.0):
-		socle.toucher(_joueur)
+	if _aller(socle.global_position, 3.0) or not _joueur.en_deplacement:
+		socle.toucher(_joueur)  # à portée, même par-dessus un trou
 	return socle.global_position
 
 
@@ -310,16 +329,26 @@ func _prendre_une_arme() -> Vector3:
 ## d'autre chemin. Vrai quand il y est.
 func _aller(but: Vector3, pres := 0.5) -> bool:
 	var ici := _joueur.global_position
+	if _atterrissage != Vector3.INF:  # en l'air : on ne change pas d'avis
+		if _joueur.is_on_floor() and _saut == 0:
+			_atterrissage = Vector3.INF
+		else:
+			_courir(_atterrissage, 0.3)
+			return false
 	if _plat(but - ici).length() <= pres:
 		_arreter()
 		return true
 	var etape := but if _chemin_libre(ici, but) else _contourner(ici, but)
 	var sens := _plat(etape - ici).normalized()
-	if _joueur.is_on_floor() and not _sol(ici + sens * 1.2):
-		if not range(3, 8).any(func(m: int) -> bool: return _sol(ici + sens * m)):
+	if _joueur.is_on_floor() and not _sol(ici + sens * minf(1.2, _plat(etape - ici).length())):
+		var bords := range(3, 8).filter(func(m: int) -> bool: return _sol(ici + sens * m) and _sol(ici + sens * (m + 0.8)))
+		if bords.is_empty():
 			_arreter(false)
 			return false
+		_atterrissage = ici + sens * (bords[0] + 0.5)
 		_sauter()
+		_courir(_atterrissage, 0.3)
+		return false
 	_courir(etape, 0.1)
 	return false
 
@@ -346,8 +375,9 @@ func _contourner(ici: Vector3, but: Vector3) -> Vector3:
 	_dessiner_la_carte()
 	var depart := _case(ici)
 	var fin := _case(but)
-	if not _carte.is_in_boundsv(depart) or not _carte.is_in_boundsv(fin) or _carte.is_point_solid(fin):
+	if not _carte.is_in_boundsv(depart) or not _carte.is_in_boundsv(fin):
 		return but
+	fin = _case_libre(fin)
 	var solide := _carte.is_point_solid(depart)
 	_carte.set_point_solid(depart, false)
 	var chemin := _carte.get_id_path(depart, fin)
@@ -372,6 +402,17 @@ func _dessiner_la_carte() -> void:
 		for z in range(-DEMI_COTE, DEMI_COTE + 1):
 			var point := terrain.global_position + Vector3(x, 0.0, z)
 			_carte.set_point_solid(Vector2i(x, z), not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)))
+
+
+# Un but au bord d'un trou, ou au-dessus : la case sûre la plus proche.
+func _case_libre(voulue: Vector2i) -> Vector2i:
+	for tour in 6:
+		for x in range(-tour, tour + 1):
+			for z in range(-tour, tour + 1):
+				var case := voulue + Vector2i(x, z)
+				if maxi(absi(x), absi(z)) == tour and _carte.is_in_boundsv(case) and not _carte.is_point_solid(case):
+					return case
+	return voulue
 
 
 func _case(point: Vector3) -> Vector2i:
