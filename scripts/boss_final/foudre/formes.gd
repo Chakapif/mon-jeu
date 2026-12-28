@@ -15,6 +15,7 @@ const IMAGES := "res://assets/boss_final/neant/"
 const PIERRES := preload("res://assets/boss_final/foudre/pierres.glb")
 const DALLE_M := 2.9  # le côté du modèle « Dalle3 »
 const RIEN := -1
+const REPOS := 0.22  # la foudre d'un fil sans charge : à peine une lueur, pour suivre son tracé
 const ZERO := 0
 const UN := 1
 
@@ -240,7 +241,7 @@ static func rond(rayon: float) -> PackedVector2Array:
 
 
 ## La foudre d'un trait gravé prend la couleur d'une charge ; sans charge, [param repos].
-static func charger(trait_grave: MeshInstance3D, charge: int, repos := 0.0) -> void:
+static func charger(trait_grave: MeshInstance3D, charge: int, repos := REPOS) -> void:
 	var matiere: ShaderMaterial = trait_grave.material_override
 	matiere.set_shader_parameter("teinte", teinte(charge))
 	matiere.set_shader_parameter("force", repos if charge == RIEN else 1.0)
