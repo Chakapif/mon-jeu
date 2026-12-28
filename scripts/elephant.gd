@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if charge != Charge.COURSE and charge != Charge.SONNE:
 		_cap = rotate_toward(_cap, _cap_voulu, deg_to_rad(reglages["rotation_degres_s"]) * delta)
-	_pente = _pente.slerp(get_floor_normal() if is_on_floor() else Vector3.UP, minf(delta * 4.0, 1.0)).normalized()
+	_pente = _pente.lerp(get_floor_normal() if is_on_floor() else Vector3.UP, minf(delta * 4.0, 1.0)).normalized()
 	_orienter()
 	for heros in get_tree().get_nodes_in_group("joueur"):
 		CorpsLong.ecarter(self, heros, delta)

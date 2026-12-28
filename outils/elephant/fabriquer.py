@@ -489,7 +489,7 @@ bpy.ops.object.join()
 actif(*nac)
 bpy.ops.object.join()
 nac = nac[0]
-nac.name = 'Nacelle'
+nac.name = 'NacelleBois'  # pas « Nacelle » : Godot renommerait l'os du même nom
 for ob in (o, nac):
     if not ob.data.uv_layers:
         ob.data.uv_layers.new(name='UVMap')
