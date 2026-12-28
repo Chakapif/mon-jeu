@@ -193,13 +193,16 @@ func accorder_sa_vie() -> void:
 		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
 	var vie := float(donnees["points_de_vie"])
 	if _tient() > 0.0:
-		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.obtenir_niveau(), rarete_de_reference())
+		var heros: Personnage = get_node("/root/Joueur").personnage
+		var rarete := rarete_de_reference()
+		vie = RegleDegats.vie(_tient(), heros.obtenir_niveau(), rarete) if rarete != "" \
+				else RegleDegats.vie_sans_reference(_tient(), heros.facteur_de_degats())
 	pv_max = roundi(vie * renfort_vie)
 	get_node("/root/Debug").annoncer_soin(personnage, "niveau du joueur")
 	personnage.etirer_pv_max(pv_max)
 
 
-## L'équipement pour lequel il est réglé (regle_degats.json).
+## L'équipement pour lequel il est réglé (regle_degats.json), "" s'il n'y en a pas.
 func rarete_de_reference() -> String:
 	return RegleDegats.rarete_de_reference(id_pnj, donnees["famille"])
 
