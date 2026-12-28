@@ -13,7 +13,8 @@ extends Node
 ##     1. scripts/debug_log.gd   (journalisation — toujours en premier,
 ##        pour que les modules suivants puissent s'en servir), puis
 ##        scripts/debug_ennemis.gd (qui apparaît, qui meurt) et
-##        scripts/debug_deplacements.gd (où ils vont, où ils se coincent)
+##        scripts/debug_deplacements.gd (où ils vont, où ils se coincent),
+##        scripts/debug_combat.gd (chaque coup, chaque point de vie)
 ##     2. scripts/bench.gd       (seulement si --bench est aussi présent)
 ##     3. scripts/debug_agent.gd (seulement si --agent-port=... ou
 ##        --scenario=... est présent)
@@ -46,6 +47,7 @@ extends Node
 signal ligne_notee(texte: String)
 
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
+const CHEMIN_COMBAT := "res://scripts/debug_combat.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
 const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
@@ -72,6 +74,7 @@ func _ready() -> void:
 
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
+	_charger_module(CHEMIN_COMBAT, "combat", "DebugCombat", "journal de combat (debug_combat.gd)")
 	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
 	_charger_module(CHEMIN_DEPLACEMENTS, "deplacements", "DebugDeplacements",
 		"déplacements (debug_deplacements.gd)")
@@ -131,6 +134,15 @@ func noter_objet(quoi: String, cle: String, quantite := 1, suite := "", categori
 		quantite, "" if suite == "" else ", " + suite])
 
 
+## Ce que le joueur possède, en nombre d'objets : écrit avant et après une mort.
+func possessions() -> String:
+	var compter := func(inventaire: Inventaire) -> int:
+		return inventaire.cases().reduce(func(n: int, pile: Dictionary) -> int:
+			return n + int(pile.get("quantite", 0)), 0)
+	return "sac %d objets, coffre personnel %d objets" % [compter.call(get_node("/root/Joueur").inventaire),
+		compter.call(get_node("/root/Sauvegarde").coffre)]
+
+
 ## Lequel exactement : "squelette_guerrier#37", "coffre#4". L'identifiant de la
 ## table, puis un numéro qui ne sert qu'une fois par lancement du jeu : il suffit
 ## pour suivre un ennemi dans tout le fichier. Un ennemi qui réapparaît en a un
@@ -170,6 +182,37 @@ func annoncer_coup(nom: String) -> void:
 ## Le coup porté en ce moment, "?" s'il n'y en a pas.
 func coup_en_cours() -> String:
 	return _coup if _image_du_coup == Engine.get_physics_frames() else "?"
+
+
+## À appeler juste avant qu'un ennemi blesse le joueur. [param qui] : le nœud, ou
+## son identifiant. Sans cet appel, le coup est noté « origine inconnue ».
+func annoncer_attaque(qui, nom: String) -> void:
+	if module("combat") != null:
+		module("combat").annoncer_attaque(qui, nom)
+
+
+## À appeler juste avant de changer la vie autrement que par un coup : potion...
+func annoncer_soin(personnage: Personnage, par: String) -> void:
+	if module("combat") != null:
+		module("combat").annoncer_soin(personnage, par)
+
+
+## Le joueur va encaisser [param brut], avant armure et bouclier (combat_joueur.gd).
+func noter_coup_recu(brut: int) -> void:
+	if module("combat") != null:
+		module("combat").noter_coup_recu(brut)
+
+
+## Le bouclier du joueur a arrêté le coup annoncé.
+func noter_parade() -> void:
+	if module("combat") != null:
+		module("combat").noter_parade()
+
+
+## Un sort du joueur vient de porter. [param touches] : voir Projectile.journaliser.
+func noter_touches(sort: String, touches: Array) -> void:
+	if module("combat") != null:
+		module("combat").noter_touches(sort, touches)
 
 
 ## Un acteur tenu en coulisses (coulisses.gd) entre en scène.

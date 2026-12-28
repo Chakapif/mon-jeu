@@ -381,6 +381,20 @@ static func emplacement_connu(id: String) -> bool:
 		or _emplacements.any(func(e: Dictionary) -> bool: return e["id"] == id)
 
 
+## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil. Un
+## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas.
+static func lister_equipements() -> Array:
+	var sortes: Array = []
+	for emplacement in lister_emplacements():
+		if emplacement["accepte"] not in sortes:
+			sortes.append(emplacement["accepte"])
+	var resultat: Array = []
+	for sorte: String in sortes:
+		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
+			return o["emplacement"] == sorte and o["type"] != "outil" and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+	return resultat
+
+
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
 ## qui la "remplace" pour une arme à distance, sinon elle-même.
 static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
@@ -512,6 +526,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"attitude": attitude,
 		"essai": bool(p.get("essai", false)),
 		"marchand": bool(p.get("marchand", false)),
+		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
 		"niveau": int(p.get("niveau", 1)),
@@ -534,6 +549,9 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"attaque": p.get("attaque", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
+		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
+		# regle_degats.gd) ; 0 : sa vie est "points_de_vie".
+		"tient_s": float(p.get("tient_s", 0.0)),
 		"degats": int(p.get("degats", 0)),
 		"cadence_attaque": float(p.get("cadence_attaque", 1.6)),
 		"delai_impact": float(p.get("delai_impact", 0.6)),
@@ -885,7 +903,7 @@ static func _charger_quetes() -> Dictionary:
 			"experience": int(q.recompense.get("experience", 0)),
 		}
 		# Un objet à choisir au moment de rendre (facultatif) :
-		# {"phrase", "rarete", "objets"}.
+		# {"phrase", "rarete", "objets"}, ou "liste" à la place des objets.
 		if q.recompense.has("choix"):
 			recompense["choix"] = q.recompense.choix
 		dict[q.id] = {

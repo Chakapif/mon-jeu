@@ -379,11 +379,15 @@ func _peupler_profil() -> void:
 
 
 # "Dégâts : ×2,6 +11    Armure : 24 (−48 % de dégâts reçus)". Le "×" n'est écrit
-# que si le niveau multiplie les dégâts.
+# que si quelque chose multiplie les dégâts, le "+" que si quelque chose s'ajoute.
 func _texte_totaux(totaux: Dictionary, ecart: String) -> String:
 	var facteur := String.num(totaux["facteur_degats"], 2).trim_suffix(".0")
-	var degats := "Dégâts : %s+%d" % [
-		"" if facteur == "1" else "×%s " % facteur.replace(".", ","), totaux["bonus_degats"]]
+	var morceaux: PackedStringArray = []
+	if facteur != "1":
+		morceaux.append("×" + facteur.replace(".", ","))
+	if totaux["bonus_degats"] != 0 or morceaux.is_empty():
+		morceaux.append("+%d" % totaux["bonus_degats"])
+	var degats := "Dégâts : " + " ".join(morceaux)
 	var armure := "Armure : %d" % totaux["armure"]
 	if totaux["armure"] > 0:
 		armure += " (−%d %% de dégâts reçus)" % roundi(totaux["reduction"] * 100.0)
@@ -519,9 +523,14 @@ func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 
 # L'affichage suit tout seul : la barre a changé (sorts_change).
 func _sur_sort_pose(id_sort: String, emplacement: EmplacementSort) -> void:
+	var avant: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+	var case := emplacement.index_emplacement
 	if fournisseur_donnees.has_method("deplacer_sort") \
-			and fournisseur_donnees.deplacer_sort(emplacement.index_emplacement, id_sort):
+			and fournisseur_donnees.deplacer_sort(case, id_sort):
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+		get_node("/root/Debug").noter("sorts", "rangé : %s, case %d -> case %d%s" % [id_sort,
+			avant.find(id_sort) + 1, case + 1,
+			", échangé avec " + avant[case] if avant[case] != "" else ""])
 
 
 func _declencher_emplacement_sort(index: int) -> void:

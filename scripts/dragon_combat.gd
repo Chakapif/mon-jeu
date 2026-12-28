@@ -87,6 +87,10 @@ var sans_soin := false
 ## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
 ## s'arrête au palier du sol, et ce vol n'est pas compté.
 var vol_compte := true
+## Manche plus forte que la première : multiplient sa vie (paliers compris) et
+## ses coups.
+var renfort_vie := 1.0
+var force := 1.0
 var _sol_chute := Vector3.ZERO
 var _fin_du_corps := 0.0   ## en secondes depuis la mort ; INF : une fois fouillé
 
@@ -206,6 +210,7 @@ func _combattre(delta: float) -> void:
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_sans_coup += delta
 	if not sans_soin and pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
+		get_node("/root/Debug").annoncer_soin(cible.personnage, "retour au calme")
 		cible.personnage.definir_pv(pv_max)
 		_vols = 0
 		_pv_vus = pv_max
@@ -231,6 +236,7 @@ func reprendre_vie(pv := -1, vols := 0) -> void:
 	_regler_la_vie()
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_pv_vus = pv_max if pv < 0 else clampi(pv, 1, pv_max)
+	get_node("/root/Debug").annoncer_soin(cible.personnage, "vie reprise")
 	cible.personnage.definir_pv(_pv_vus)
 	_vols = vols
 	_sans_coup = 0.0
@@ -435,7 +441,8 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
-	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0))))
+	annoncer_attaque(genre)
+	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0)), force))
 
 
 func _arreter_les_attaques() -> void:
@@ -522,14 +529,15 @@ func _scene_en_cours() -> bool:
 # Sa vie suit le niveau du joueur (trois tiers d'un vol) ; la part déjà retirée
 # reste retirée.
 func _regler_la_vie() -> void:
-	if not Catalogue.systeme_actif("vie_selon_niveau"):
-		return
 	# Sans « part_reelle » : trois vols d'un joueur qui ne rate rien.
-	var voulue := VieSelonNiveau.vie_dragon(_joueur)
+	var base := VieSelonNiveau.vie_dragon(_joueur) if Catalogue.systeme_actif("vie_selon_niveau") \
+			else int(reglages["points_de_vie"])
+	var voulue := roundi(base * renfort_vie)
 	var ancienne: int = cible.personnage.obtenir_pv_max()
 	if voulue == ancienne:
 		return
 	var reste := roundi(float(cible.personnage.obtenir_pv()) * voulue / ancienne)
+	get_node("/root/Debug").annoncer_soin(cible.personnage, "niveau du joueur")
 	cible.personnage.definir_pv_max(voulue)
 	cible.personnage.definir_pv(reste)
 	_pv_vus = reste
@@ -538,6 +546,11 @@ func _regler_la_vie() -> void:
 
 
 # --- Journal ----------------------------------------------------------------
+
+## Aussi appelé par dragon_attaques.gd, dont le feu ne connaît pas la cible.
+func annoncer_attaque(genre: String) -> void:
+	get_node("/root/Debug").annoncer_attaque(cible, genre)
+
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
 func _noter(quoi: String) -> void:

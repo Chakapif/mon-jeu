@@ -1,0 +1,52 @@
+extends "res://scripts/liste_par_emplacement.gd"
+## =============================================================================
+## choix_recompense.gd — Les objets au choix d'une quête, par emplacement
+## =============================================================================
+## Dans scenes/dialogue.tscn. Un clic choisit un objet, ou la somme d'argent
+## proposée à la place ; la fenêtre de dialogue le donne avec « Prendre ».
+
+## Un autre objet vient d'être choisi.
+signal change
+
+const CHOISI := Color("#3d3522")
+const BORD_CHOISI := Color("#e8c987")
+
+var _groupe: ButtonGroup
+var _argent := 0
+
+
+## [param argent] : la somme proposée à la place d'un objet, 0 pour aucune. Elle se
+## choisit comme un objet, avec la clé Butin.MONNAIE.
+func proposer(cles: Array[String], argent: int) -> void:
+	_groupe = ButtonGroup.new()
+	_argent = argent
+	titre_autres = "Ou de l'argent"
+	_montres.clear()  # la même liste revient sans rien de choisi
+	montrer(cles + [Butin.MONNAIE] if argent > 0 else cles)
+	scroll_vertical = 0
+
+
+## La clé de l'objet choisi, "" tant qu'il n'y en a pas.
+func choisi() -> String:
+	var bouton := _groupe.get_pressed_button() if _groupe != null else null
+	return "" if bouton == null else str(bouton.get_meta("cle"))
+
+
+func _texte(cle: String) -> String:
+	if cle == Butin.MONNAIE:
+		return "%s, à la place d'un objet" % Butin.texte_monnaie(_argent)
+	return super(cle)
+
+
+func _adapter(bouton: Button, _cle: String) -> void:
+	bouton.toggle_mode = true
+	bouton.button_group = _groupe
+	# Le fond d'un bouton enfoncé est presque noir : il ne se voit pas sur la fenêtre.
+	var style := bouton.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
+	if style != null:
+		style.bg_color = CHOISI
+		style.border_color = BORD_CHOISI
+		style.set_border_width_all(1)
+		for etat in ["pressed", "hover_pressed"]:
+			bouton.add_theme_stylebox_override(etat, style)
+	bouton.toggled.connect(func(_enfonce: bool) -> void: change.emit())

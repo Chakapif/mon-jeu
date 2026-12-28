@@ -1,10 +1,11 @@
 {
 	"id": "coffres",
 	"nom": "Coffres",
-	"description": "Trois coffres (départ, plaine, château) : arme légendaire (5 %), équipement de rareté tirée au sort (25 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau.",
+	"description": "Trois coffres (départ, plaine, château) : équipement de rareté tirée au sort (65 %), équipement légendaire (5 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau. L'équipement est pour l'un des seize emplacements. Jamais deux coffres de suite sans équipement.",
 	"ou": "Près du départ, dans la plaine et dans la cour du château.",
 	"lieu": null,
-	"comment": "S'approcher d'un coffre, puis F ou clic droit.",
+	"comment": "S'approcher d'un coffre, puis clic droit dessus.",
+	"trace": "\\[butin\\] ramassé .*dans coffre#",
 	"reglages": [
 		{
 			"nom": "Temps de remplissage (s)",
@@ -17,9 +18,14 @@
 			"cle": "contenu"
 		},
 		{
-			"nom": "Armes légendaires possibles",
+			"nom": "Légendaires possibles (« equipements » : tout ce qui s'équipe)",
 			"fichier": "scripts/bdd/data/coffres.json",
-			"cle": "armes_legendaires"
+			"cle": "liste_legendaire"
+		},
+		{
+			"nom": "Jamais deux coffres de suite sans équipement",
+			"fichier": "scripts/bdd/data/coffres.json",
+			"cle": "jamais_deux_sans_equipement"
 		},
 		{
 			"nom": "Autres équipements possibles",

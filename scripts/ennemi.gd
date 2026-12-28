@@ -53,8 +53,10 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -74,7 +76,10 @@ static var _reglages_animation := {}
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
-var degats: int                 # PV retirés au joueur par coup
+var renfort_vie := 1.0          # hausse d'une vague : voir renforcer()
+var degats: int                 # PV retirés au joueur par coup (voir _degats_du_coup)
+## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
+var force := 1.0
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
@@ -107,6 +112,8 @@ static var tirage := RandomNumberGenerator.new()
 ## Mètres au-dessus de lui à partir desquels il renonce (0 = jamais).
 var hauteur_abandon := 0.0
 var degagement_escalier := 0.0  # 0 : l'escalier des îles se monte
+var ecart_heros := 0.0          # plus près du héros, il fait un pas en arrière (m)
+var _traverse := false          # le héros est dans son corps
 
 ## La vitesse voulue à cette image, avant les chocs ; nulle s'il s'arrête exprès.
 ## Lue par debug_deplacements.gd.
@@ -141,7 +148,10 @@ func _ready() -> void:
 	super()
 	hauteur_abandon = Catalogue.reglage("hauteur_abandon")
 	degagement_escalier = Catalogue.reglage("degagement_escalier")
-	# Entre ennemis, pas de collision (voir _s_ecarter) ; murs et joueur, si.
+	if PassageLibre.ouvert():
+		ecart_heros = Catalogue.reglage("ecart_heros_m")
+	# Entre ennemis, pas de collision (voir _s_ecarter) ; les murs, si ; le joueur,
+	# selon la carte (passage_libre.gd).
 	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
 		if autre != self and autre is PhysicsBody3D:
 			add_collision_exception_with(autre)
@@ -165,10 +175,31 @@ func _ready() -> void:
 	distance_min = donnees["distance_min"]
 	_depart = transform
 	poste = global_position
+	if _tient() > 0.0:
+		accorder_sa_vie()
+		get_node("/root/Joueur").personnage.niveau_change.connect(accorder_sa_vie.unbind(1))
 	_navigation = Navigation.pour(self)
 	_choisir_la_course()
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)
+
+
+## Sa vie suit le niveau du héros : il tient « tient_s » secondes (pnjs.json) à
+## tout niveau (regle_degats.gd). Blessé, il garde la même part de vie. Sans cette
+## clé, sa vie est celle de sa fiche.
+func accorder_sa_vie() -> void:
+	if not personnage.est_vivant():
+		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
+	var vie := float(donnees["points_de_vie"])
+	if _tient() > 0.0:
+		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
+	pv_max = roundi(vie * renfort_vie)
+	get_node("/root/Debug").annoncer_soin(personnage, "niveau du joueur")
+	personnage.etirer_pv_max(pv_max)
+
+
+func _tient() -> float:
+	return donnees["tient_s"] if RegleDegats.vie_active() else 0.0
 
 
 # La course la mieux accordée à la vitesse réelle de ce squelette.
@@ -344,6 +375,8 @@ func _physics_process(delta: float) -> void:
 
 	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
 		_s_ecarter(_joueur.global_position - global_position)
+	if ecart_heros > 0.0 and _joueur != null:
+		_traverse = PassageLibre.traverse(self, _joueur, _traverse)
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR:
 		vitesse_voulue = velocity
 	move_and_slide()
@@ -405,6 +438,21 @@ func _s_ecarter(vers_joueur: Vector3) -> void:
 	var glisse := travers * clampf(poussee.dot(travers), -1.0, 1.0) * vitesse * 0.4
 	velocity.x += glisse.x
 	velocity.z += glisse.z
+	_reculer_du_heros(vers_joueur)
+
+
+## Le héros entre dans les corps : l'ennemi se remet devant lui, sans le pousser,
+## pour qu'on voie toujours ses gestes.
+func _reculer_du_heros(vers_joueur: Vector3) -> void:
+	var a_plat := Vector3(vers_joueur.x, 0.0, vers_joueur.z)
+	var distance := a_plat.length()
+	if distance >= ecart_heros or absf(vers_joueur.y) > 2.0:
+		return
+	# Exactement au même endroit : il recule droit derrière lui.
+	var recul := -a_plat / distance if distance > 0.05 \
+		else -modele_racine.global_basis.z.normalized()
+	velocity.x += recul.x * vitesse * 0.4
+	velocity.z += recul.z * vitesse * 0.4
 
 
 func _rentrer(delta: float, du_poste: float) -> void:
@@ -425,6 +473,7 @@ func _rentrer(delta: float, du_poste: float) -> void:
 
 func _soigner() -> void:
 	if personnage.obtenir_pv() < pv_max:
+		get_node("/root/Debug").annoncer_soin(personnage, "retour au calme")
 		personnage.definir_pv(pv_max)
 
 
@@ -496,7 +545,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		if _impact_dans < 0.0 and a_portee:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
-				combat.recevoir_degats(degats)
+				combat.recevoir_degats(_degats_du_coup())
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0:
@@ -532,6 +581,10 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		_jouer(anim_repos)
 
 
+func _degats_du_coup() -> int:
+	return get_node("/root/Joueur").personnage.degats_subis(degats)
+
+
 func _voit_joueur() -> bool:
 	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TIR,
 		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
@@ -546,18 +599,30 @@ func _tirer() -> void:
 	projectile.direction = (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
-	projectile.degats = degats
+	projectile.degats = _degats_du_coup()
 	projectile.son = id_pnj
 	projectile.chemin_modele = attaque.get("modele", "")
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
 	projectile.masque = Projectile.MASQUE_ENNEMI
 	projectile.tireur = get_rid()
+	projectile.id_tireur = get_node("/root/Debug").id_de(self)
 	projectile.add_to_group("projectiles_ennemis")
 	var monde := get_tree().current_scene if get_tree().current_scene != null else owner
 	if monde == null:
 		monde = get_tree().root
 	projectile.position = depart
 	monde.add_child(projectile)
+
+
+## Multiplie la vie qu'il a à son arrivée, et les dégâts de sa fiche, coups et
+## tirs. Sa barre repart pleine.
+func renforcer(vie: float, force_voulue: float) -> void:
+	force = force_voulue
+	degats = roundi(int(donnees["degats"]) * force)
+	renfort_vie = vie  # gardé quand le héros change de niveau (accorder_sa_vie)
+	pv_max = roundi(pv_max * vie)
+	personnage.definir_pv_max(pv_max)
+	personnage.definir_pv(pv_max)
 
 
 ## Appelé par l'attaque du joueur.
@@ -601,11 +666,15 @@ func _appeler_les_voisins() -> void:
 	_trouver_le_joueur()
 	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
 		return
+	var debug := get_node("/root/Debug")
+	var venus := PackedStringArray()
 	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
 		if voisin != self and voisin.has_method("rejoindre") \
 				and global_position.distance_to(voisin.global_position) <= rayon \
-				and _se_fait_entendre(voisin.global_position):
-			voisin.rejoindre(_acharne)
+				and _se_fait_entendre(voisin.global_position) and voisin.rejoindre(_acharne):
+			venus.append("%s à %.1f m" % [debug.id_de(voisin), global_position.distance_to(voisin.global_position)])
+	if not venus.is_empty():
+		debug.noter("ennemi", "entraide : %s appelle, viennent %s" % [debug.id_et_lieu(self), ", ".join(venus)])
 
 
 ## Ni à travers un mur, ni entre une île et le sol. Les arbres n'arrêtent rien.
@@ -621,12 +690,14 @@ func _se_fait_entendre(point: Vector3) -> bool:
 
 ## Un voisin blessé l'appelle : il poursuit le joueur, au moins [param duree]
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
-func rejoindre(duree: float) -> void:
+## Vrai s'il vient.
+func rejoindre(duree: float) -> bool:
 	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0:
-		return
+		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
+	return true
 
 
 ## Appelé à la mort du joueur : retour au poste.
@@ -706,7 +777,7 @@ func _laisser_butin() -> void:
 
 # Le signe au-dessus d'un corps qui porte quelque chose (boss.gd choisit sa hauteur).
 func _marquer_butin(hauteur: float) -> void:
-	SigneButin.poser(self, butin["rarete"], "F : fouiller", hauteur)
+	SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("fouiller"), hauteur)
 
 
 ## Le signe grossit et dit quoi faire quand le joueur est à portée.

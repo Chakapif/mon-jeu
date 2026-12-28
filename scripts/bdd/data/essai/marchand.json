@@ -1,0 +1,28 @@
+{
+	"edition": 1,
+	"rayons": {
+		"pnj_marchande_armes": ["arme", "bouclier"],
+		"pnj_marchand_armures": ["equipement"],
+		"pnj_marchand": ["tout"]
+	},
+	"taille_stock": 0,
+	"stock": [
+		{"objet": "potion_vie", "toujours": true, "quantite": [5, 10]},
+		{"objet": "potion_mana", "toujours": true, "quantite": [5, 10]},
+		{"liste": "equipements", "toujours": true}
+	],
+	"raretes_par_reputation": [
+		{"commun": 95, "peu_commun": 5},
+		{"commun": 80, "peu_commun": 20},
+		{"commun": 60, "peu_commun": 35, "rare": 5},
+		{"commun": 40, "peu_commun": 45, "rare": 15},
+		{"commun": 20, "peu_commun": 50, "rare": 30},
+		{"commun": 5, "peu_commun": 45, "rare": 45, "epique": 5},
+		{"peu_commun": 30, "rare": 55, "epique": 15},
+		{"peu_commun": 10, "rare": 60, "epique": 30},
+		{"rare": 50, "epique": 50},
+		{"rare": 20, "epique": 80},
+		{"legendaire": 100}
+	],
+	"prix_par_niveau": 0.02
+}

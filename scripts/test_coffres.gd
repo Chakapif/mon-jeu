@@ -43,6 +43,59 @@ func _parts(n: int) -> Dictionary:
 	return comptes
 
 
+func _sorte(b: Dictionary) -> String:
+	return Catalogue.obtenir_objet(b["id"]).get("emplacement", "")
+
+
+func _tester_equipement_des_coffres() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var equipements := 0
+	var sortes := {}
+	var legendaires := {}
+	for i in 20000:
+		var b := Butin.butin_de_coffre(rng)
+		if _sorte(b) != "":
+			equipements += 1
+			sortes[_sorte(b)] = true
+			if b["rarete"] == "legendaire":
+				legendaires[_sorte(b)] = true
+	_verifier(absf(equipements / 200.0 - 70.0) < 1.5, "équipement : %.1f %% des coffres (voulu 70)" % (equipements / 200.0))
+	var voulues := {}
+	for emplacement in Catalogue.lister_emplacements():
+		voulues[emplacement["accepte"]] = true
+	_verifier(sortes.size() == voulues.size() and legendaires.size() == voulues.size(),
+		"pour chacun des emplacements, légendaires compris (%d sortes)" % legendaires.size())
+
+
+# Ouverts et remplis dans n'importe quel ordre.
+func _tester_jamais_deux(coffres: Array) -> void:
+	var reglages := Catalogue.reglages_coffres()
+	var delai: float = reglages["remplissage_s"]
+	reglages["remplissage_s"] = 0  # c'est le test qui les remplit
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var secs := 0
+	var de_suite := 0
+	var dernier := false
+	for i in 5000:
+		var pleins := coffres.filter(func(c): return not c.butin.is_empty())
+		var coffre: Node = pleins[rng.randi_range(0, pleins.size() - 1)]
+		var sec := _sorte(coffre.butin) == ""
+		de_suite += int(sec and dernier)
+		secs += int(sec)
+		dernier = sec
+		coffre.prendre_butin()
+		for c in coffres:
+			if c.butin.is_empty() and (rng.randf() < 0.4 or pleins.size() == 1):
+				c.remplir()
+	reglages["remplissage_s"] = delai
+	for c in coffres:
+		if c.butin.is_empty():
+			c.remplir()
+	_verifier(de_suite == 0 and secs > 0, "5000 coffres ouverts, jamais deux de suite sans équipement (%.0f %% sans)" % (secs / 50.0))
+
+
 func _lancer() -> void:
 	var joueur: Node = root.get_node("Joueur")
 
@@ -92,6 +145,8 @@ func _lancer() -> void:
 	_verifier(absf(comptes["legendaire"] / 200.0 - 5.0) < 0.6, "arme légendaire : %.2f %% des coffres (voulu 5)" % (comptes["legendaire"] / 200.0))
 	_verifier(["arc", "arbalete", "baton", "cuirasse"].all(func(id): return comptes.has(id)),
 		"d'autres équipements aussi, arc et arbalète compris")
+	_tester_equipement_des_coffres()
+	_tester_jamais_deux(coffres)
 	var moi: Node3D = current_scene.get_node("Player")
 	var butin: Node = current_scene.get_node("ButinJoueur")
 	var coffre: Node3D = coffres[0]
@@ -100,7 +155,7 @@ func _lancer() -> void:
 	for i in 3:
 		await physics_frame
 		await process_frame
-	_verifier(coffre.get_node("SigneButin/Invite").visible, "à portée : « F : ouvrir »")
+	_verifier(coffre.get_node("SigneButin/Invite").visible, "à portée : « %s »" % coffre.get_node("SigneButin/Invite").text)
 	var touche := InputEventKey.new()
 	touche.physical_keycode = KEY_F
 	touche.pressed = true

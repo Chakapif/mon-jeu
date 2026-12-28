@@ -1,10 +1,15 @@
 {
 	"_note": "PROVISOIRE : a regler par le game designer (issues #10, #65).",
+	"edition": 0,
 	"taille_stock": 8,
 	"bonus_peu_commun_par_palier": 0.1,
+	"raretes_par_reputation": [],
 	"multiplicateur_vente": 1.0,
+	"prix_par_niveau": 0.0,
 	"multiplicateur_rachat": 0.4,
 	"rachats_max": 12,
+	"rayons": {},
+	"tout_vendre_garde": ["consommable", "outil", "quete"],
 	"toujours": {"bois": ["hache_bucheron"]},
 	"stock": [
 		{"objet": "epee", "poids": 2},

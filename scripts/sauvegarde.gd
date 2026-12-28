@@ -45,6 +45,7 @@ extends Node
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const Butin := preload("res://scripts/butin.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -84,6 +85,7 @@ const FORME_JOUEUR := {
 	"vague": TYPE_FLOAT,
 	"barre_objets": [],
 	"cadeaux": [],
+	"proteges": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
@@ -102,8 +104,9 @@ signal manche_commencee(numero: int)
 
 ## La carte ouverte ("jeu" ou "essai"), "" sur l'accueil.
 var carte := ""
-## Numéros de manche, un par carte.
-var chemin_carnet := "user://manches.cfg"
+## Numéros de manche, un par carte. Rien sans fenêtre, sauf si un test le dit : le
+## carnet du joueur n'est ni lu ni écrit (#269).
+var chemin_carnet := "" if DisplayServer.get_name() == "headless" else "user://manches.cfg"
 
 ## Le coffre personnel (scenes/coffre_personnel.tscn) : gardé d'une partie à
 ## l'autre, même quand la mort efface tout le reste.
@@ -189,6 +192,9 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		var jetes := au_sol
 		au_sol = []
 		var neuf := Joueur.new()
+		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
+		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
+			func(cle: String) -> bool: return coffre.possede(cle))
 		var ecrite := sauvegarder(depart, neuf)  # le compte part avec, coffre compris
 		neuf.free()
 		if not ecrite:
@@ -244,11 +250,14 @@ func _partie_reelle_interdite() -> bool:
 
 func _carnet() -> ConfigFile:
 	var fichier := ConfigFile.new()
-	fichier.load(chemin_carnet)  # absent : vide
+	if chemin_carnet != "":
+		fichier.load(chemin_carnet)  # absent : vide
 	return fichier
 
 
 func _noter_au_carnet(section: String, valeur) -> bool:
+	if chemin_carnet == "":
+		return false
 	var fichier := _carnet()
 	fichier.set_value(section, carte, valeur)
 	if fichier.save(chemin_carnet) != OK:
@@ -358,9 +367,10 @@ func _sauvegarder_partie() -> bool:
 			return false
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
-		var vol := _corps.get_node_or_null("VolPlane")
-		if vol != null and vol.actif():
-			position = vol.point_de_depart
+		for nom in ["VolPlane", "VolMJ"]:
+			var vol := _corps.get_node_or_null(nom)
+			if vol != null and vol.actif():
+				position = vol.point_de_depart
 		return sauvegarder(position, get_node("/root/Joueur"))
 	return false
 
@@ -519,7 +529,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(contenu) != TYPE_DICTIONARY:
 		return _refuser(resultat, "json_invalide")
 
-	var donnees: Dictionary = contenu
+	var donnees: Dictionary = _au_niveau_maximum(contenu)
 
 	var version_brute = donnees.get("version")
 	var version := int(version_brute) if typeof(version_brute) == TYPE_FLOAT else -1
@@ -563,6 +573,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
+		get_node("/root/Debug").annoncer_soin(joueur.personnage, "retour après la mort")
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 
@@ -652,6 +663,26 @@ func _filtrer(valeur, forme, chemin_champ: String, abimes: Array):
 		abimes.append(chemin_champ)
 		return null
 	return valeur
+
+
+## Copie de [param valeur] où aucun objet ne dépasse le niveau maximum, où qu'il
+## soit rangé : sac, portés, coffre, rachats, barre, sol. Deux objets qui deviennent
+## le même s'additionnent : rien ne se perd.
+func _au_niveau_maximum(valeur):
+	if valeur is String:
+		return Butin.cle_permise(valeur)
+	if valeur is Array:
+		return valeur.map(_au_niveau_maximum)
+	if not valeur is Dictionary:
+		return valeur
+	var copie := {}
+	for cle in valeur:
+		var voulue = _au_niveau_maximum(cle)
+		var lu = _au_niveau_maximum(valeur[cle])
+		if copie.get(voulue) is float and lu is float:
+			lu += copie[voulue]
+		copie[voulue] = lu
+	return copie
 
 
 ## Un objet retiré du catalogue ne reste ni dans le sac ni sur le joueur.

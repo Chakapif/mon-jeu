@@ -26,6 +26,19 @@ extends Node3D
 ## obstacle de face, avec la touche de saut, à la mort, ou si le joueur est
 ## déplacé (partie chargée, retour au départ). Ensuite la chute est normale.
 ##
+## Piqué (système « pique » de data/systemes.json) : en vol plané, avancer en
+## regardant vers le bas fait piquer, en regardant vers le haut fait remonter. La
+## vitesse et la hauteur s'échangent comme pour une bille sur une pente
+## (v² change de 2·g·h), avec une perte : voir _echanger(). La vitesse en plus de
+## « vitesse_plane » est la jauge du HUD (barre_vitesse.gd) ; vide, on plane comme
+## sans le système. Le vol de combat et sa descente n'ont pas de piqué.
+##
+## Tir de canon (tirer()) : le même vol, mais il part dans une direction donnée et
+## les touches ne comptent qu'après le sommet de la courbe.
+##
+## Il ne franchit pas la foudre qui ferme les îles (groupe "barriere_des_iles") :
+## qui s'y pose est ramené au canon.
+##
 ## Toutes les valeurs sont dans bdd/data/vol.json ; un tremplin peut en changer.
 
 ## Vrai au décollage, faux à la fin du vol.
@@ -71,8 +84,13 @@ var _contournement := 0.0
 var _restant := 0.0       # secondes de vol de combat
 var _pitch_max := 0.0
 var _compte: Label
+var _tir := Vector3.ZERO  # vitesse à plat d'un tir de canon, pendant la montée
+var _au_canon := false    # ce vol, ou la chute qui le suit, vient d'un tir
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
 var _vitesse := 0.0    # vitesse horizontale en vol plané
+var _allure := 0.0     # celle qu'il doit avoir : elle garde ce que donne un piqué
+var _bilan := {}       # mètres piqués et remontés, pour le journal : voir _echanger()
+var _elargi := 0.0     # degrés ajoutés à la vue par la vitesse
 var _derniere_position: Vector3
 var _repere: Vector3
 var _temps_repere := 0.0
@@ -160,11 +178,68 @@ func decoller(propres := {}, combat := false) -> void:
 	_chute_surveillee = false
 	_joueur.velocity = Vector3(0.0,
 		sqrt(2.0 * _joueur.gravite * reglages["hauteur_saut"]), 0.0)
+	_tir = Vector3.ZERO
+	_au_canon = false
 	_cap = _joueur.cap
 	_derniere_position = _joueur.global_position
 	point_de_depart = _joueur.global_position
 	_jouer_clip()
+	get_node("/root/Debug").noter("vol", "décollage en " + get_node("/root/Debug").lieu(point_de_depart))
 	vol_change.emit(true)
+
+
+## Tire le joueur comme un boulet, à [param vitesse] (m/s) ; vol plané ensuite.
+func tirer(vitesse: Vector3) -> void:
+	decoller()
+	if etat != Etat.MONTEE:
+		return
+	_au_canon = true
+	_tir = Vector3(vitesse.x, 0.0, vitesse.z)
+	_joueur.cap = atan2(vitesse.x, vitesse.z)
+	_joueur.velocity = vitesse
+
+
+## Le trajet d'un tir si le joueur ne touche à rien, un point tous les dixièmes
+## de seconde ; le dernier est l'arrivée (sol, toit, mur ou eau). Suit les mêmes
+## règles que avancer().
+func prevoir(depart: Vector3, vitesse: Vector3) -> PackedVector3Array:
+	const PAS := 1.0 / 60.0
+	var points := PackedVector3Array([depart])
+	var espace := get_world_3d().direct_space_state
+	var eau := _niveau_de_l_eau()
+	var ici := depart
+	var v := vitesse
+	var devant := Vector3(v.x, 0.0, v.z).normalized()
+	var allure := Vector2(v.x, v.z).length()
+	var plane := false
+	for i in range(1, int(DUREE_MAXIMALE_DESCENTE / PAS)):
+		if plane:
+			allure = move_toward(allure, _communs["vitesse_plane"], _communs["acceleration_plane"] * PAS)
+			v.y = move_toward(v.y, -float(_communs["chute_par_seconde"]), _joueur.gravite * PAS)
+		else:
+			v.y -= _joueur.gravite * PAS
+			plane = v.y <= 0.0
+		ici += (devant * allure + Vector3.UP * v.y) * PAS
+		if i % 6 != 0:
+			continue
+		var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(points[-1], ici,
+			_joueur.collision_mask, [_joueur.get_rid()]))
+		if not touche.is_empty():
+			points.append(touche["position"])
+			break
+		points.append(ici)
+		if ici.y <= eau:
+			break
+	return points
+
+
+## Vrai si [param point] est sur les îles alors que la foudre ferme leur escalier.
+func interdit(point: Vector3) -> bool:
+	if not get_tree().get_nodes_in_group("barriere_des_iles").any(
+			func(barriere: Node) -> bool: return barriere.fermee):
+		return false
+	return get_tree().get_nodes_in_group("iles_volantes").any(
+		func(iles: Node) -> bool: return iles.porte(point))
 
 
 ## Finit le vol ; le joueur retombe ou reprend pied.
@@ -173,6 +248,8 @@ func arreter() -> void:
 		return
 	if etat == Etat.COMBAT:
 		_finir_combat()
+	elif etat == Etat.PLANE and Catalogue.systeme_actif("pique"):
+		_noter_le_vol()
 	etat = Etat.SOL
 	_chute_surveillee = true
 	_repere = _joueur.global_position
@@ -183,6 +260,7 @@ func arreter() -> void:
 	chevalier.rotation.x = 0.0
 	chevalier.rotation.z = 0.0
 	_joueur.reprendre_animation()
+	get_node("/root/Debug").noter("vol", "fin du vol en " + get_node("/root/Debug").lieu(_joueur.global_position))
 	vol_change.emit(false)
 
 
@@ -203,6 +281,11 @@ func avancer(delta: float) -> void:
 
 	if etat == Etat.MONTEE:
 		var touches: Vector3 = _joueur.direction_demandee() * float(reglages["vitesse_montee"])
+		if _tir != Vector3.ZERO:
+			if _joueur.is_on_wall():
+				_tir = Vector3(_joueur.velocity.x, 0.0, _joueur.velocity.z)
+			_cap = _joueur.cap
+			touches = _tir
 		_joueur.velocity = Vector3(touches.x,
 			_joueur.velocity.y - _joueur.gravite * delta, touches.z)
 		if _joueur.velocity.y <= 0.0:
@@ -222,18 +305,26 @@ func avancer(delta: float) -> void:
 		if Input.is_action_just_pressed("sauter"):
 			arreter()
 			return
-		_vitesse = move_toward(_vitesse, reglages["vitesse_plane"],
+		_vitesse = move_toward(_vitesse, _allure,
 			reglages["acceleration_plane"] * delta)
+		var chute := -float(reglages["chute_par_seconde"])
+		var verticale := _verticale_voulue(chute)
+		var souplesse: float = _joueur.gravite
+		if verticale != chute or _joueur.velocity.y < chute:
+			souplesse = reglages["reactivite_pique"]
 		_joueur.velocity = Vector3(devant.x * _vitesse,
-			move_toward(_joueur.velocity.y, -float(reglages["chute_par_seconde"]),
-				_joueur.gravite * delta),
+			move_toward(_joueur.velocity.y, verticale, souplesse * delta),
 			devant.z * _vitesse)
 
 	_joueur.move_and_slide()
+	if etat == Etat.PLANE:
+		_echanger(_joueur.global_position.y - _derniere_position.y, delta)
 	_derniere_position = _joueur.global_position
 	_pencher(ancien_cap, delta)
 	if etat == Etat.PLANE and (_joueur.is_on_floor() or _dans_l_eau()
 			or _heurte_de_face(devant) or _coince(delta)):
+		# Même en plein piqué, il se pose ou entre dans l'eau comme en planant.
+		_joueur.velocity.y = maxf(_joueur.velocity.y, -float(reglages["chute_par_seconde"]))
 		arreter()
 	elif etat == Etat.COMBAT:
 		_tenir_la_pose()
@@ -250,6 +341,71 @@ func avancer(delta: float) -> void:
 				or _temps_descente > DUREE_MAXIMALE_DESCENTE:
 			_joueur.velocity = Vector3.ZERO
 			arreter()
+
+
+# La vitesse verticale demandée par le regard : [param chute] sans piqué. Seulement
+# en avançant : on peut admirer le paysage sans plonger.
+func _verticale_voulue(chute: float) -> float:
+	if not Catalogue.systeme_actif("pique") \
+			or _joueur.direction_demandee().dot(_joueur.devant()) < 0.5:
+		return chute
+	var regard := rad_to_deg(_joueur.camera_rig.pitch_pivot.rotation.x)
+	var pique := inverse_lerp(reglages["angle_pique"], reglages["angle_pique_plein"], -regard)
+	if pique > 0.0:
+		return lerpf(chute, -float(reglages["chute_pique"]), minf(pique, 1.0))
+	var montee := inverse_lerp(reglages["angle_remontee"], reglages["angle_remontee_pleine"], regard)
+	if montee <= 0.0:
+		return chute
+	# La fin de la réserve se dépense de plus en plus doucement : pas de décrochage.
+	return minf(lerpf(chute, reglages["remontee_par_seconde"], minf(montee, 1.0)),
+		chute + sqrt(2.0 * _joueur.gravite * hauteur_en_reserve()))
+
+
+## Les mètres que la jauge permet encore de remonter.
+func hauteur_en_reserve() -> float:
+	var normale := float(reglages["vitesse_plane"])
+	return float(reglages["part_regagnee"]) * maxf(_allure * _allure - normale * normale, 0.0) \
+		/ (2.0 * _joueur.gravite)
+
+
+## La jauge de vitesse : 0 à la vitesse normale, 1 au plus vite d'un piqué.
+func jauge() -> float:
+	if etat != Etat.PLANE:
+		return 0.0
+	return clampf(inverse_lerp(reglages["vitesse_plane"], reglages["vitesse_pique"], _allure), 0.0, 1.0)
+
+
+## Vrai pendant un vol où l'on peut piquer.
+func pique_possible() -> bool:
+	return actif() and not _combat_prevu and Catalogue.systeme_actif("pique")
+
+
+# Descendre plus bas qu'en planant donne de la vitesse, monter en coûte. Remonter
+# rend au plus « part_regagnee » de la hauteur descendue, et la vitesse se perd
+# aussi en planant : hauteur + réserve ne fait que baisser, il finit par se poser.
+func _echanger(montee: float, delta: float) -> void:
+	var normale := float(reglages["vitesse_plane"])
+	var carre := _allure * _allure
+	var en_plus := -montee - float(reglages["chute_par_seconde"]) * delta
+	if montee > 0.0:
+		_bilan["remonte"] += montee
+		carre -= 2.0 * _joueur.gravite * montee / float(reglages["part_regagnee"])
+	elif en_plus > 0.0 and Catalogue.systeme_actif("pique"):
+		_bilan["pique"] += maxf(-montee, 0.0)
+		carre += 2.0 * _joueur.gravite * en_plus
+	_allure = clampf(sqrt(maxf(carre, 0.0)), normale, maxf(normale, reglages["vitesse_pique"]))
+	if en_plus <= 0.001:
+		_allure = move_toward(_allure, normale, float(reglages["ralentissement_plane"]) * delta)
+	_bilan["jauge"] = maxf(_bilan["jauge"], jauge())
+	_bilan["duree"] += delta
+
+
+# Une ligne par vol plané dans le fichier de partie : a-t-il piqué, remonté ?
+func _noter_le_vol() -> void:
+	var debug := get_node_or_null("/root/Debug")
+	if debug != null:
+		debug.noter("vol", "vol plané de %.1f s : piqué %.0f m, remonté %.0f m, jauge jusqu'à %.0f %%, fini en %s" % [
+			_bilan["duree"], _bilan["pique"], _bilan["remonte"], _bilan["jauge"] * 100.0, _joueur.global_position.snappedf(0.1)])
 
 
 func _commencer_descente() -> void:
@@ -392,6 +548,8 @@ func _rayon_vers_le_bas(espace: PhysicsDirectSpaceState3D, depuis: Vector3) -> D
 func _planer() -> void:
 	etat = Etat.PLANE
 	_vitesse = Vector2(_joueur.velocity.x, _joueur.velocity.z).length()
+	_allure = reglages["vitesse_plane"]
+	_bilan = {"duree": 0.0, "pique": 0.0, "remonte": 0.0, "jauge": 0.0}
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
 	_voile.visible = true
@@ -451,6 +609,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _joueur.is_on_floor():
 		_chute_surveillee = false
+		if _au_canon and interdit(_joueur.global_position):
+			_renvoyer()
 		if _atterrissage_attendu:
 			_atterrissage_attendu = false
 			atterrissage.emit(_joueur.global_position)
@@ -462,17 +622,39 @@ func _physics_process(delta: float) -> void:
 		_joueur.velocity = Vector3.ZERO
 
 
+# La foudre ferme les îles : retour au canon.
+func _renvoyer() -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("foudre")
+	_joueur.global_position = point_de_depart
+	_joueur.velocity = Vector3.ZERO
+	_joueur.reset_physics_interpolation()
+
+
 # La caméra recule en vol, sans toucher au zoom choisi à la molette.
 func _process(delta: float) -> void:
 	if etat == Etat.COMBAT:
 		_compte.text = "Vol de combat : %d s" % ceili(_restant - 0.001)
+	_elargir_la_vue(delta)
 	var voulu: float = reglages["recul_camera"] if actif() else 0.0
 	if _recul == voulu:
 		return
 	var recul := move_toward(_recul, voulu, reglages["vitesse_recul_camera"] * delta)
 	var bras: SpringArm3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D")
 	bras.spring_length = maxf(bras.spring_length + recul - _recul, 2.0)
+	_joueur.get_node("CameraPivot").recul_ajoute += recul - _recul
 	_recul = recul
+
+
+# La vue s'élargit avec la vitesse, sans toucher à son réglage de départ.
+func _elargir_la_vue(delta: float) -> void:
+	var elargi := move_toward(_elargi, float(reglages["vue_pique_degres"]) * jauge(), 30.0 * delta)
+	if elargi == _elargi:
+		return
+	var camera: Camera3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D/Camera3D")
+	camera.fov += elargi - _elargi
+	_elargi = elargi
 
 
 func _camera() -> Camera3D:
@@ -532,10 +714,23 @@ func _pencher(ancien_cap: float, delta: float) -> void:
 		inclinaison = deg_to_rad(reglages["inclinaison_combat_degres"])
 	elif etat == Etat.PLANE or etat == Etat.RETOUR:
 		inclinaison = deg_to_rad(reglages["inclinaison_degres"])
+		if etat == Etat.PLANE:
+			inclinaison += _inclinaison_du_pique()
 		roulis = -virage * deg_to_rad(reglages["roulis_degres"])
 	chevalier.rotation.x = lerpf(chevalier.rotation.x, inclinaison, poids)
 	chevalier.rotation.z = lerpf(chevalier.rotation.z, roulis, poids)
 	rotation = Vector3(0.0, chevalier.rotation.y, chevalier.rotation.z)
+
+
+# Le nez suit la trajectoire : plus bas en piqué, relevé en remontant.
+func _inclinaison_du_pique() -> float:
+	var chute := -float(reglages["chute_par_seconde"])
+	var verticale := _joueur.velocity.y
+	if verticale < chute:
+		return deg_to_rad(reglages["inclinaison_pique_degres"]) \
+			* clampf(inverse_lerp(chute, -float(reglages["chute_pique"]), verticale), 0.0, 1.0)
+	return -deg_to_rad(reglages["inclinaison_remontee_degres"]) \
+		* clampf(verticale / float(reglages["remontee_par_seconde"]), 0.0, 1.0)
 
 
 func _charger_clip() -> void:

@@ -13,6 +13,8 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | `kaykit/skeletons` | 4 squelettes (95 animations chacun, dont les attaques), armes et boucliers |
 | `kaykit/dungeon` | 203 modèles d'intérieur et de donjon, dont les pièces, les clés et le coffre doré |
 | `kaykit/resources` | 64 modèles : lingots et pépites (or, argent, fer, cuivre), bois, pierre, tissus, palettes, engrenages |
+| `ciel` | images du ciel spatial (NASA, à citer) et nébuleuse calculée : `ciel/SOURCES.md` |
+| `matieres` | textures de sol et de mur de Poly Haven, CC0 : `matieres/SOURCES.md` |
 | `kaykit/weapons` | 31 modèles : épées, dagues, haches, marteaux, lances, arcs, flèches, bâtons, armes de poing, boucliers |
 
 Sources de `skeletons` et `dungeon` (copie du glTF seulement, sans FBX ni OBJ) :
@@ -139,6 +141,7 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `interface/cadres` | https://opengameart.org/content/fantasy-ui-borders | Kenney | CC0 |
 | `interface/rpg` | https://opengameart.org/content/ui-pack-rpg-extension | Kenney | CC0 |
 | `interface/curseurs` (`vecteur/` : les 3 SVG du pointeur, importés à l'échelle 4) | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
+| `interface/themes` | fait pour ce jeu | les auteurs du jeu | AGPLv3, comme le code |
 | `effets/pyrolux_fx`, `glacilux_fx`, `arcflux_fx` | https://github.com/kai777123/godot-4-free-vfx (commit `7549d83`) | gennai | MIT |
 | `effets/reeboo_vfx` | https://github.com/reeboolabs/reeboo-stylized-vfx-free (commit `fddedf6`) | REEBOO Labs | MIT |
 | `effets/buff_pickup_vfx_lite` | https://github.com/seloc0des/godot-pickup-buff-vfx-lite (commit `209f0ce`) | Sean Elovirta | MIT |

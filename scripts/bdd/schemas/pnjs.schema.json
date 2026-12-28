@@ -25,6 +25,9 @@
    "marchand": {
     "type": "boolean"
    },
+   "icone_carte": {
+    "type": "string"
+   },
    "niveau": {
     "type": "integer"
    },
@@ -60,6 +63,9 @@
    },
    "points_de_vie": {
     "type": "integer"
+   },
+   "tient_s": {
+    "type": "number"
    },
    "degats": {
     "type": "integer"

@@ -65,13 +65,18 @@
         "items": {
          "type": "string"
         }
+       },
+       "liste": {
+        "type": "string"
+       },
+       "argent": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
       "required": [
        "phrase",
-       "rarete",
-       "objets"
+       "rarete"
       ]
      }
     },
