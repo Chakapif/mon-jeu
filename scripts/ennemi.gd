@@ -188,6 +188,7 @@ func accorder_sa_vie() -> void:
 	if _tient() > 0.0:
 		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
 	pv_max = roundi(vie * renfort_vie)
+	get_node("/root/Debug").annoncer_soin(personnage, "niveau du joueur")
 	personnage.etirer_pv_max(pv_max)
 
 
