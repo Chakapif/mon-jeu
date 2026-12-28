@@ -886,7 +886,7 @@ Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelle
 Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes avant : le choc blesse et repousse ceux qui y sont restés. Il laisse un cratère qui fume, puis disparaît.
 
 - **Où** : Loin du départ et du château, une toutes les 90 secondes environ. Jamais pendant une vague ou un combat de boss.
-- **Comment l'essayer** : Se promener, ou écrire /meteorite dans le terminal (Entrée) pour en faire tomber une à quelques pas, /meteorite ici pour l'avoir sur la tête. Sortir de la zone rouge, ou se mettre derrière un mur.
+- **Comment l'essayer** : Se promener, ou écrire /meteorite dans le terminal (Entrée) pour en faire tomber une à quelques pas, /meteorite ici pour l'avoir sur la tête. Sortir de la zone rouge, ou se mettre derrière un mur : le bouclier n'y peut rien.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "meteorites" dans scripts/bdd/data/systemes_reserves.json, mettre "meteorites": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/meteorites.tscn dans la carte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
