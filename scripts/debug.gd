@@ -145,9 +145,13 @@ func une_par_seconde(sujet: String) -> bool:
 
 ## Un objet qui entre, sort ou change de place. [param cle] : voir butin.gd.
 ##     get_node("/root/Debug").noter_objet("jeté", cle, quantite)
-##     -> [INFO] [butin] jeté : epee:rare (Épée) ×1
+##     -> [INFO] [butin] jeté : epee:rare#104 (Épée) ×1
+## À appeler une fois le mouvement fait. Même sans --debug, il donne ou suit le
+## numéro de l'objet (exemplaires.gd) ; sans lui, rien ne s'écrit.
 func noter_objet(quoi: String, cle: String, quantite := 1, suite := "", categorie := "butin") -> void:
-	noter(categorie, "%s : %s (%s) ×%d%s" % [quoi, cle, Catalogue.obtenir_objet(cle).get("nom", "?"),
+	var numeros: Array = get_node("/root/Exemplaires").noter(quoi, cle, suite)
+	var lequel := cle + "".join(numeros.map(func(n: int) -> String: return "#%d" % n))
+	noter(categorie, "%s : %s (%s) ×%d%s" % [quoi, lequel, Catalogue.obtenir_objet(cle).get("nom", "?"),
 		quantite, "" if suite == "" else ", " + suite])
 
 

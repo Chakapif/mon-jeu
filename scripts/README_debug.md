@@ -215,8 +215,10 @@ get_node("/root/Debug").noter_objet("rangé", cle, quantite, "dans le coffre per
 get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
 ```
 
-La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`. Sans `--debug`,
-ces appels ne font rien.
+La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`, et sur la carte
+d'essai `epee:rare#104`, avec le numéro de l'objet. Sans `--debug`, aucune ligne
+ne s'écrit, mais `noter_objet` suit quand même l'objet (`exemplaires.gd`) :
+l'appeler une fois le mouvement fait.
 
 Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque image :
 `if get_node("/root/Debug").une_par_seconde("flammes du piqué"):` avant la ligne.
@@ -348,6 +350,9 @@ get_node("/root/Debug").annoncer_attaque(self, "griffe")   # manqué, touché ou
 ```
 
 Test : `scripts/test_historique_mobs.gd`.
+
+Les objets ont aussi leur fiche, avec ou sans `--debug` : voir « Un numéro par
+objet » dans [`README_donnees.md`](./README_donnees.md).
 
 ## Les combats : chaque coup, chaque point de vie
 

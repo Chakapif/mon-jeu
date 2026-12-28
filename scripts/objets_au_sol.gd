@@ -289,11 +289,12 @@ func fouiller(objet: Node3D) -> bool:
 		message("Sac plein : %s reste au sol" % apparence["nom"], COULEUR_REFUS)
 		return false
 	var debug := get_node("/root/Debug")
-	debug.noter_objet("ramassé", fiche["cle"], fiche["quantite"], "au sol en " + debug.lieu(objet.global_position))
+	var ou: String = debug.lieu(objet.global_position)
 	_sauvegarde.au_sol.erase(fiche)
 	remove_child(objet)
 	objet.queue_free()
 	_donnees.inventaire.ramasser(fiche["cle"], fiche["quantite"])
+	debug.noter_objet("ramassé", fiche["cle"], fiche["quantite"], "au sol en " + ou)
 	message("Ramassé : %s" % apparence["nom"], Color(apparence["couleur"]))
 	get_node("/root/Sons").jouer("butin")
 	_sauvegarde.demander_sauvegarde()

@@ -6,6 +6,7 @@
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,
+	"numeros_d_objets": false,
 	"trois_marchands": false,
 	"suivi_quetes": false,
 	"butin_a_niveau": false,

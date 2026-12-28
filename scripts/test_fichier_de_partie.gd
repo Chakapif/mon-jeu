@@ -17,6 +17,7 @@ var _echecs := 0
 var _journal: Node
 var _debug: Node
 var _lues := 0  # lignes du fichier déjà comparées
+var _numero_d_objet := RegEx.create_from_string("(#\\d+)+(?= \\()")
 var _joueur: Node
 var _sac: Inventaire
 var _epee := ""
@@ -75,7 +76,8 @@ func _verifier(condition: bool, intitule: String) -> void:
 	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
 
 
-# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure. Sans
+# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure, ni le
+# numéro des objets (« epee:rare#104 (Épée) », voir test_exemplaires.gd). Sans
 # l'entraide : test_journal_combat.gd la vérifie.
 func _nouvelles() -> Array:
 	var toutes := FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false)
@@ -84,7 +86,7 @@ func _nouvelles() -> Array:
 		var texte := ligne.get_slice("[INFO] ", 1) if "[INFO] " in ligne else ""
 		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)) \
 				and not texte.begins_with("[ennemi] entraide"):
-			suivies.append(texte)
+			suivies.append(_numero_d_objet.sub(texte, "", true))
 	_lues = toutes.size()
 	return suivies
 
@@ -197,6 +199,7 @@ func _tester_suivi() -> void:
 	var numero := RegEx.create_from_string("#%s\\b" % id.get_slice("#", 1))
 	var lignes: Array = []
 	for ligne in FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false):
+		ligne = _numero_d_objet.sub(ligne, "", true)
 		if numero.search(ligne) != null:
 			lignes.append(ligne.get_slice("[INFO] ", 1))
 	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A, en %s, vague 7"

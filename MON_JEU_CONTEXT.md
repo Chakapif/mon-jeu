@@ -15,7 +15,7 @@ Ce fichier décrit la branche `main`.
 ## Arborescence
 
 ```
-project.godot        table d'entrées ; autoloads Debug, Joueur, Sauvegarde, Sons
+project.godot        table d'entrées ; autoloads Debug, Joueur, Sauvegarde, Sons, Exemplaires
 scenes/
   accueil.tscn       démarrage : choix de la carte
   main.tscn          carte de jeu
@@ -165,6 +165,7 @@ Les autres fichiers de `data/` règlent chacun un seul système (`vagues`, `vol`
 - Sac et coffre personnel : deux `Inventaire`, montrés par `grille_sac.gd` (glisser-déposer de Godot). Le coffre (`coffre_personnel.gd`, `fenetre_coffre.gd`) vit dans la partie `compte` de la sauvegarde : il survit à une partie effacée ([détail](./scripts/README_donnees.md)).
 - Objets jetés : `Sauvegarde.au_sol`, dans la partie, écrite avec le sac. `objets_au_sol.gd` hérite de `butin_joueur.gd` pour le ramassage.
 - Butin : `butin.gd`, `butin_joueur.gd`, réglages `butin.json` et `raretes.json`. Un objet se note `epee`, `epee:rare` ou `epee:rare:25` (niveau 25). Pour donner un équipement au joueur : `Butin.creer_objet(joueur, id, rarete)`. Tout ce qui s'équipe : `Catalogue.lister_equipements()`, ou la liste `equipements` dans les données ; une pièce ajoutée à `objets.json` y entre toute seule.
+- Un numéro par objet (carte d'essai, `numeros_d_objets`) : `exemplaires.gd` suit chaque objet qui ne s'empile pas, dans un registre à côté de la sauvegarde. Il lit les quantités, ne les change jamais. Tout nouveau mouvement d'objet appelle `Debug.noter_objet` ([détail](./scripts/README_donnees.md)).
 - Cadeaux de départ (arc, arbalète, hache de bûcheron, pioche : `fournis` dans `butin.json`) : donnés une fois par partie, notés dans `Joueur.cadeaux`. Gaspard a toujours une hache et une pioche (`toujours` dans `marchand.json`).
 - Marchand : `marchand.gd`, `fenetre_marchand.gd` (`boutique_onglets.gd` en hérite sur la carte d'essai), réglages `marchand.json` et `reputation.json`.
 - Conception (provisoire) : [`docs/conception/2026-12-26-butin-marchands.md`](./docs/conception/2026-12-26-butin-marchands.md).

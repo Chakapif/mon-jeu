@@ -524,6 +524,43 @@ toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
+## Un numéro par objet (système `numeros_d_objets`)
+
+Le jeu compte des objets : « 2 × `epee:rare:25` ». `exemplaires.gd` (autoload
+`Exemplaires`) donne en plus un numéro à chacun, `#104`, et une fiche : où il est,
+d'où il vient, tout ce qui lui est arrivé. Seulement ce qui ne s'empile pas
+(`pile_max` 1) ; potions, bois et pièces restent comptés.
+
+Les quantités du jeu font foi : ce module les lit et ne les change jamais. S'il se
+trompe, un numéro est perdu, pas une épée. Il s'aligne à chaque
+`Debug.noter_objet`, à chaque écriture de la partie et à l'ouverture d'une carte.
+Un mouvement que personne ne note est donc rattrapé à la sauvegarde suivante, sans
+sa raison (« déplacé », « disparu »).
+
+```gdscript
+var exemplaires := get_node("/root/Exemplaires")
+exemplaires.numero_porte("arme")          # 104, 0 si rien
+exemplaires.numeros("epee:rare", "sac")   # [98, 104] ; lieux : sac, coffre, sol, marchand
+exemplaires.fiche(104)                    # sa fiche, même s'il n'existe plus
+```
+
+Ne passer que par ces fonctions : le jour où deux épées de même clé devront
+vraiment différer (forge, arme unique), le numéro ira dans la sauvegarde sans
+changer ceux qui les appellent.
+
+Deux objets de même clé sont pareils pour le jeu : si l'un part, c'est le plus
+ancien. À côté de la partie, et écrits avec elle : `sauvegarde_objets.json` (ceux
+du joueur) et `sauvegarde_objets_finis.jsonl` (les autres). Les effacer ne coûte
+aucun objet : ils reçoivent de nouveaux numéros, à partir du millier suivant. Une mort
+qui fait tout perdre clôt les fiches (« perdu »), sauf celles du coffre.
+
+```
+python3 outils/lire_partie.py objet 104 <sauvegarde_objets.json ou dossier>
+python3 outils/lire_partie.py objets <sauvegarde_objets.json ou dossier> [--sorte epee] [--lieu coffre] [--finis]
+```
+
+Test : `scripts/test_exemplaires.gd`.
+
 ## Rachat chez les marchands (système `rachat_marchand`)
 
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),

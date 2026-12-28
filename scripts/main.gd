@@ -36,6 +36,7 @@ func _enter_tree() -> void:
 		# Ce héros-là date d'avant la partie, lue juste après : il n'a perdu aucun sort.
 		get_node("/root/Joueur").talents.perdus = []
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 
@@ -126,6 +127,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if not get_node("/root/Sauvegarde").rechargement:
 		get_node("/root/Debug").regler_terminal(false)
+	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

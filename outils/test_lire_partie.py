@@ -2,6 +2,7 @@
 """Vérifie outils/lire_partie.py sur une petite partie inventée : python3 outils/test_lire_partie.py"""
 import contextlib
 import io
+import json
 import pathlib
 import tempfile
 import unittest
@@ -94,6 +95,34 @@ class Lecture(unittest.TestCase):
         self.assertEqual(vus("--sorte", "dragon_boss"), [])
         self.assertEqual(vus("--pres", "41,5"), ["#7 "])  # mort là, apparu ailleurs
         self.assertEqual(vus("--pres=-20,8", "--rayon", 2), [])
+
+    def test_objets(self):
+        def fiche(numero, cle, lieu, *histoire):
+            return {"numero": numero, "cle": cle, "lieu": lieu, "coupees": 0, "histoire": [
+                {"date": "2026-01-01 12:00:0%d" % i, "quoi": q, "lieu": l, "detail": d}
+                for i, (q, l, d) in enumerate(histoire)]}
+        epee = fiche(104, "epee:rare:25", "porté/arme", ("ramassé", "sac", "sur squelette_hache#7"),
+                     ("équipé", "porté/arme", ""))
+        registre = pathlib.Path(self.dossier.name) / "sauvegarde_objets.json"
+        registre.write_text(json.dumps({"dernier": 105, "objets": [epee, fiche(105, "ecu", "sac", ("reçu", "sac", ""))]}),
+                            encoding="utf-8")
+        logs = registre.parent / "logs"
+        logs.mkdir()
+        self.assertIn("0 objet(s).", self.lancer("objets", registre, "--finis"))
+        finis = [fiche(0, "", "", ("registre commencé", "", "")), fiche(104, "epee:rare:25", "", ("perdu", "", "")),
+                 fiche(12, "dague", "", ("reçu", "sac", ""), ("vendu", "", ""))]
+        registre.with_name("sauvegarde_objets_finis.jsonl").write_text(
+            "\n".join(json.dumps(f) for f in finis) + "\n{\"numero\": 9", encoding="utf-8")
+        texte = self.lancer("objets", logs)
+        self.assertIn("epee:rare:25#104  porté/arme ; ramassé le 2026-01-01 12:00:00, sur squelette_hache#7", texte)
+        self.assertIn("2 objet(s).", texte)
+        self.assertNotIn("#105", self.lancer("objets", registre, "--lieu", "porté"))
+        self.assertNotIn("#104", self.lancer("objets", registre, "--sorte", "ecu"))
+        texte = self.lancer("objets", registre, "--finis")
+        self.assertIn("dague#12  vendu le 2026-01-01 12:00:01 ; reçu le 2026-01-01 12:00:00\n1 objet(s).", texte)
+        self.assertIn("2026-01-01 12:00:01 équipé -> porté/arme\n", self.lancer("objet", "104", registre))
+        self.assertIn("le joueur ne l'a plus", self.lancer("objet", "dague#12", self.dossier.name))
+        self.assertIn("Aucun objet n° 3 ", self.lancer("objet", "3", registre))
 
     def test_partie_en_plusieurs_fichiers(self):
         lignes = PARTIE.splitlines(keepends=True)
