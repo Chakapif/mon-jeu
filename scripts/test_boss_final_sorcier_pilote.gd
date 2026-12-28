@@ -189,6 +189,10 @@ func _tracer(temps: float) -> void:
 		sorcier._magie_en_cours, sorcier._sorte, sorcier._reste, "incante " if _pilote._combat.incante() else "",
 		"court " if _joueur.en_deplacement else "", "bouclier " if _pilote._combat.bouclier_leve() else "",
 		sorcier.terrain.bas.surface()])
+	if is_instance_valid(_final.passage):
+		var lieu := _final.passage.global_position - _final.dalle.global_position
+		print("      passage (%.1f %.1f %.1f), au sec : %s, saut prévu %s, élan %s" % [lieu.x, lieu.y, lieu.z,
+			sorcier.terrain.porte(_final.passage.global_position), _pilote._saut_prevu, _pilote._elan])
 
 
 func _vie() -> int:

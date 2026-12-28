@@ -385,23 +385,26 @@ func _contourner(ici: Vector3, but: Vector3) -> Vector3:
 	if not _carte.is_in_boundsv(depart) or not _carte.is_in_boundsv(fin):
 		return but
 	fin = _case_libre(fin)
+	var etape := _etape_a_pied(ici, depart, fin)
+	return etape if etape != Vector3.INF else _vers_un_saut(ici, depart, fin, but)
+
+
+# Le point le plus loin qu'il peut rejoindre tout droit, sur le chemin ; INF : aucun chemin.
+func _etape_a_pied(ici: Vector3, depart: Vector2i, fin: Vector2i) -> Vector3:
 	var solide := _carte.is_point_solid(depart)
 	_carte.set_point_solid(depart, false)
 	var chemin := _carte.get_id_path(depart, fin)
 	_carte.set_point_solid(depart, solide)
-	if chemin.is_empty():
-		return _vers_un_saut(ici, depart, fin, but)
 	for i in range(chemin.size() - 1, 0, -1):
-		var point := _terrain().global_position + Vector3(chemin[i].x, 0.0, chemin[i].y)
-		if i == 1 or _chemin_libre(ici, point):
-			return point
-	return but
+		if i == 1 or _chemin_libre(ici, _point(chemin[i])):
+			return _point(chemin[i])
+	return Vector3.INF if chemin.is_empty() else _point(fin)
 
 
 # Aucun chemin à pied : il va là où un seul saut passe le trou, puis saute.
 func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) -> Vector3:
 	if _saut_prevu.is_empty() or _saut_prevu[2].distance_to(fin) > 3.0 \
-			or _elan and _plat(_point(_saut_prevu[1]) - ici).length() > 8.5:
+			or _elan and _etape_a_pied(ici, depart, _saut_prevu[1]) != Vector3.INF:  # il est passé
 		_elan = false
 		_saut_prevu = _chercher_un_saut(depart, fin)
 		if _saut_prevu.is_empty():
@@ -410,7 +413,11 @@ func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) 
 	if _elan or _plat(bord - ici).length() < 0.6:
 		_elan = true
 		return _point(_saut_prevu[1])
-	return bord if _chemin_libre(ici, bord) else _contourner(ici, bord)
+	var etape := _etape_a_pied(ici, depart, _saut_prevu[0])
+	if etape == Vector3.INF:  # il n'est plus du même côté : à revoir à l'image suivante
+		_saut_prevu.clear()
+		return but
+	return etape
 
 
 # [case d'où il part, case où il arrive, fin] : le plus court, à pied et en l'air.
