@@ -38,6 +38,9 @@ extends Node
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
+##   recul, etourdit_s, interrompt
+##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
+##                  secondes, coup arrêté (controles_ennemi.gd)
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
@@ -72,9 +75,11 @@ signal mana_insuffisant(capacite: Dictionary)
 signal coup_porte(cible: Node3D, degats: int)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
@@ -177,47 +182,52 @@ func lancer_case(index: int) -> bool:
 func lancer(id: String) -> bool:
 	# Avec une arme à distance, la case [param id] tire ; la recharge reste celle
 	# de la case : changer d'arme ne la remet pas à zéro.
-	var capacite := Catalogue.capacite_selon_arme(id,
-		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
-	if capacite.is_empty() or not est_vivant() or _en_mort() or _vol_interdit(capacite) \
-			or Etourdissement.est_etourdi(_joueur):
+	var capacite: Dictionary = get_node("/root/Joueur").capacite(id)
+	if capacite.is_empty():
 		return false
+	if not est_vivant() or _en_mort():
+		return _refuser(capacite, "mort")
+	if _vol_interdit(capacite):
+		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main else "vol")
+	if Etourdissement.est_etourdi(_joueur):
+		return _refuser(capacite, "étourdi")
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	if bouclier_leve() and capacite.get("effet", "") != "dash":
-		return false  # on se déplace, on n'attaque pas
+		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
 	if incante() and capacite.get("effet", "") == "dash" and recharge_restante(id) == 0.0:
-		_annuler_incantation()  # l'esquive passe avant
+		_annuler_incantation("dash")  # l'esquive passe avant
 	if en_action() or recharge_restante(id) > 0.0:
 		if recharge_restante(id) > 0.0:
 			capacite_refusee.emit(capacite)
-		return false
+			return _refuser(capacite, "recharge", recharge_restante(id))
+		return _refuser(capacite, "incantation en cours" if incante() else "geste en cours")
 	var designee := _cible_du_clic()
 	if capacite.get("cible_obligatoire", false):
 		if designee == null:
-			return false
+			return _refuser(capacite, "pas de cible")
 		if not _a_distance(capacite) and not _a_portee(designee, capacite.get("portee", 0.0),
 				capacite.get("hauteur_max", HAUTEUR_MELEE)):
 			_joueur.get_node("Ciblage").message("Trop loin")
 			capacite_refusee.emit(capacite)
-			return false
+			return _refuser(capacite, "trop loin")
 	if designee != null and _a_distance(capacite):
 		var refus := _refus_de_visee(designee, capacite)
 		if refus != "":
 			_joueur.get_node("Ciblage").message(refus)
 			capacite_refusee.emit(capacite)
-			return false
+			return _refuser(capacite, refus.to_lower())
 	var requises := int(capacite.get("charges_requises", 0))  # 0 : pas de charge
 	if _charges < requises:
 		_joueur.get_node("Ciblage").message("Pas chargé : %d / %d" % [_charges, requises])
 		capacite_refusee.emit(capacite)
-		return false
+		return _refuser(capacite, "pas chargé")
 	if capacite.get("incantation_s", 0.0) > 0.0 and not sans_recharge:
 		if capacite.get("annulee_en_bougeant", false) and _touche_de_deplacement():
-			return false
+			return _refuser(capacite, "mouvement")
 		if stats.mana_courante < capacite["cout_mana"]:
 			mana_insuffisant.emit(capacite)
-			return false
+			return _refuser(capacite, "mana")
 		_viser(capacite, designee)
 		if incantation_en_moins > 0.0:
 			capacite = capacite.merged({"incantation_s":
@@ -229,23 +239,30 @@ func lancer(id: String) -> bool:
 		return true
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
-		return false
+		return _refuser(capacite, "mana")
 	_viser(capacite, designee)
 	_jouer(capacite.get("animation", ""))
 	_partir(capacite, id)
 	return true
 
 
+# Le joueur l'a demandé, il ne part pas : le journal de combat dit pourquoi.
+func _refuser(capacite: Dictionary, pourquoi: String, reste := 0.0) -> bool:
+	get_node("/root/Debug").noter_refus(capacite["id"], pourquoi, reste)
+	return false
+
+
 # Le bouclier passe avant tout : il coupe l'attaque ou l'incantation en cours.
 func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	if bouclier_leve():
-		return false
+		return _refuser(capacite, "bouclier levé")
 	if recharge_restante(capacite["id"]) > 0.0:
 		capacite_refusee.emit(capacite)
-		return false
+		return _refuser(capacite, "recharge", recharge_restante(capacite["id"]))
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
-		return false
+		return _refuser(capacite, "mana")
+	_annuler_incantation("bouclier")
 	interrompre()
 	_blocage = capacite
 	_bouclier = capacite["duree_blocage"]
@@ -269,6 +286,7 @@ func bloque_le_coup() -> bool:
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("blocage", point)
+	get_node("/root/Debug").noter_parade()
 	return true
 
 
@@ -354,7 +372,8 @@ func _touche_de_deplacement() -> bool:
 func _incanter(delta: float) -> void:
 	if Etourdissement.est_etourdi(_joueur) or _vol_interdit(_incantation) \
 			or _incantation.get("annulee_en_bougeant", false) and _touche_de_deplacement():
-		_annuler_incantation()
+		_annuler_incantation("étourdi" if Etourdissement.est_etourdi(_joueur) \
+			else "vol" if _vol_interdit(_incantation) else "mouvement")
 		return
 	_incante += delta
 	if _incante < _incantation["incantation_s"]:
@@ -366,26 +385,27 @@ func _incanter(delta: float) -> void:
 	# lancement, il s'éloigne plus vite qu'on n'incante.
 	if _cible_retenue:
 		if _cible == null or not _cible.est_vivant():
-			_annuler_incantation()
+			_annuler_incantation("cible morte")
 			return
 		if not (_cible.has_method("suivi_en_vol") and _cible.suivi_en_vol()) \
 				and _refus_de_visee(_cible, capacite) == "Trop loin":
 			_joueur.get_node("Ciblage").message("Trop loin")
 			capacite_refusee.emit(capacite)
-			_annuler_incantation()
+			_annuler_incantation("trop loin")
 			return
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
-		_annuler_incantation()
+		_annuler_incantation("mana")
 		return
 	_incantation = {}
 	_barre_incantation.montrer(-1.0)
 	_partir(capacite)
 
 
-func _annuler_incantation() -> void:
+func _annuler_incantation(pourquoi: String) -> void:
 	if _incantation.is_empty():
 		return
+	get_node("/root/Debug").noter_coupure(pourquoi)
 	_incantation = {}
 	_barre_incantation.montrer(-1.0)
 	_joueur.reprendre_animation()
@@ -408,7 +428,7 @@ func recharge_restante(id: String) -> float:
 
 ## Annule l'action en cours : effet pas encore parti et dash.
 func interrompre() -> void:
-	_annuler_incantation()
+	_annuler_incantation("étourdi" if Etourdissement.est_etourdi(_joueur) else "vol")
 	if bouclier_leve():
 		_baisser_le_bouclier()
 	_effet_dans = -1.0
@@ -419,6 +439,7 @@ func interrompre() -> void:
 ## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
 ## le bouclier n'y peut rien.
 func tuer(imparable := false) -> void:
+	get_node("/root/Debug").noter_coup_recu(stats.pv_courants)
 	if _en_mort() or not imparable and bloque_le_coup():
 		return
 	stats.blesser(stats.pv_courants)
@@ -427,6 +448,20 @@ func tuer(imparable := false) -> void:
 ## Vrai tant que le geste de la dernière capacité n'est pas fini.
 func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
+
+
+## Vrai si le héros peut lancer un objet : même en courant ou en incantant.
+func mains_libres() -> bool:
+	return est_vivant() and not _en_mort() and not bouclier_leve() and not _vol_interdit({}) \
+		and not Etourdissement.est_etourdi(_joueur)
+
+
+## Le geste du lancer, sauf si une attaque ou un sort a déjà le sien.
+func geste_de_lancer(direction: Vector3, duree: float) -> void:
+	if en_action():
+		return
+	_tourner_vers(direction)
+	_jouer("Throw", duree)
 
 
 # Vrai pendant la scène de la mort, et dans le vol ou la visée de MJ : plus rien ne
@@ -517,7 +552,8 @@ func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-	cible.subir_degats(degats)
+	CoupDonne.porter(cible, degats)
+	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
 	var touches: Array = [[cible, degats, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
@@ -551,6 +587,7 @@ func _tirer() -> void:
 	if is_instance_valid(_cible):
 		projectile.portee += _epaisseur(_cible)
 	projectile.degats = _degats("degats")
+	projectile.fiche = _en_cours
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
@@ -593,7 +630,8 @@ func _foudroyer() -> void:
 		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-		touche.subir_degats(degats)
+		CoupDonne.porter(touche, degats)
+		Controles.appliquer(touche, _en_cours, touche.global_position - _joueur.global_position)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
@@ -602,7 +640,7 @@ func _foudroyer() -> void:
 
 # Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
-	return get_node("/root/Joueur").personnage.degats_de(int(_en_cours[champ]), bonus_degats)
+	return get_node("/root/Joueur").personnage.degats_portes(int(_en_cours[champ]), bonus_degats)
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
@@ -620,7 +658,7 @@ func _jouer_son() -> void:
 func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
-	_annuler_incantation()
+	_annuler_incantation("mort")
 	if bouclier_leve():
 		_baisser_le_bouclier()
 	_effet_dans = -1.0
@@ -632,11 +670,16 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
-func recevoir_degats(montant: int) -> void:
-	if _en_mort() or montant > 0 and bloque_le_coup():
+## [param imparable] : le bouclier n'y peut rien.
+func recevoir_degats(montant: int, imparable := false) -> void:
+	get_node("/root/Debug").noter_coup_recu(montant)
+	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(montant * (1.0 - reduction_armure()) * (1.0 - protection)), 1)
+		var joueur := get_node("/root/Joueur")
+		montant = maxi(roundi(joueur.talents.valeur("degats_recus",
+			montant * (1.0 - reduction_armure()) * (1.0 - protection)
+				* joueur.personnage.effets.facteur("degats_recus"))), 1)
 	stats.blesser(montant)
 
 

@@ -55,7 +55,9 @@ const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
+const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
+const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
 const CHEMIN_PNJS_ESSAI := "res://scripts/bdd/data/pnjs_essai.json"  # entrées générées
@@ -67,9 +69,12 @@ const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
+const CHEMIN_TALENTS := "res://scripts/bdd/data/talents.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
+const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
@@ -86,12 +91,18 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
+static var _controles: Dictionary = {}
+static var _talents: Dictionary = {}
+static var _meteorites: Dictionary = {}
 static var _marchand: Dictionary = {}
+static var _outils: Dictionary = {}
+static var _qualites: Dictionary = {}  # celles des outils, par identifiant
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
 static var _systemes_d_ailleurs := {}  # système réservé à d'autres cartes -> true
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
+static var _elephants: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
@@ -130,11 +141,25 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
+	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
+	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
+	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
+	_qualites = {}
+	for qualite in _outils.get("qualites", []):
+		_qualites[qualite["id"]] = qualite
+	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
+	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
+	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
+	# longue-vue) n'en a pas.
+	if _systemes.get("outils_qualite", false) and not _qualites.is_empty():
+		for objet in _objets.values():
+			if objet["type"] == "outil" and objet["emplacement"] == "":
+				objet["rarete"] = _qualites.keys()[0]
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
@@ -360,6 +385,8 @@ static func obtenir_objet(id: String) -> Dictionary:
 	if _objets.has(id):
 		return _objets[id]
 	var morceaux := id.split(":")
+	if morceaux.size() == 2 and _objets.has(morceaux[0]) and _objets[morceaux[0]]["type"] == "outil":
+		return _outil_de_qualite(id, morceaux[0], morceaux[1])
 	if morceaux.size() not in [2, 3] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
 		return {}
 	var niveau := morceaux[2].to_int() if morceaux.size() == 3 else 1
@@ -374,6 +401,18 @@ static func obtenir_objet(id: String) -> Dictionary:
 	for champ in ["degats", "armure", "pv_max", "mana_max"]:
 		objet[champ] = roundi(objet[champ] * facteur * facteur_de_niveau(niveau))
 	return objet
+
+
+# "pioche:cuivre" (outils.gd). La première qualité n'a qu'une clé, "pioche". Un outil
+# qui se tient (la longue-vue) n'a pas de qualité.
+static func _outil_de_qualite(cle: String, id: String, qualite: String) -> Dictionary:
+	if not _qualites.has(qualite) or qualite == _qualites.keys()[0] or _objets[id]["emplacement"] != "":
+		return {}
+	var outil: Dictionary = _objets[id].duplicate()
+	outil["id"] = cle
+	outil["rarete"] = qualite
+	outil["valeur"] = int(_qualites[qualite]["prix"])
+	return outil
 
 
 ## Ce que chaque niveau ajoute à un équipement (0,1 : 10 % du niveau 1).
@@ -455,6 +494,16 @@ static func reglages_vagues() -> Dictionary:
 	return _vagues
 
 
+static func reglages_controles() -> Dictionary:
+	_assurer_chargement()
+	return _controles
+
+
+static func reglages_meteorites() -> Dictionary:
+	_assurer_chargement()
+	return _meteorites
+
+
 static func lister_objets() -> Array:
 	_assurer_chargement()
 	return _objets.values()
@@ -469,12 +518,14 @@ static func filtrer_objets(predicat: Callable) -> Array:
 	return resultat
 
 
-## {id, nom, chance (en %), multiplicateur (des dégâts et de l'armure)}
+## {id, nom, chance (en %), multiplicateur (des dégâts et de l'armure), couleur}.
+## Pour la qualité d'un outil : {id, nom, vitesse, prix, couleur}.
 static func obtenir_rarete(id: String) -> Dictionary:
 	_assurer_chargement()
-	return _raretes.get(id, {})
+	return _raretes.get(id, _qualites.get(id, {}))
 
 
+## Celles de l'équipement seulement ; celles des outils : reglages_outils().
 static func lister_raretes() -> Array:
 	_assurer_chargement()
 	return _raretes.values()
@@ -546,10 +597,13 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"attitude": attitude,
 		"essai": bool(p.get("essai", false)),
 		"marchand": bool(p.get("marchand", false)),
+		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
+		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
+		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
 		"modele": p.get("modele", ""),
 		"orientation": float(p.get("orientation", 0.0)),  # radians
 		"animations": {
@@ -566,6 +620,8 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
+		# Insensible aux contrôles, et gros coup annoncé au sol (coup_annonce.gd).
+		"geste_annonce": p.get("geste_annonce", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
@@ -652,10 +708,28 @@ static func paliers_reputation() -> Array:
 	return _reputation
 
 
+## L'arbre de talents (data/talents.json) ; ses règles sont dans talents.gd.
+static func arbre_talents() -> Dictionary:
+	_assurer_chargement()
+	return _talents
+
+
 ## Réglages du marchand (data/marchand.json).
 static func reglages_marchand() -> Dictionary:
 	_assurer_chargement()
 	return _marchand
+
+
+## Les qualités de la pioche et de la hache (data/qualites_outils.json, outils.gd).
+static func reglages_outils() -> Dictionary:
+	_assurer_chargement()
+	return _outils
+
+
+## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).
+static func reglages_elephants() -> Dictionary:
+	_assurer_chargement()
+	return _elephants
 
 
 # ---------------------------------------------------------------------------
@@ -815,6 +889,7 @@ static func _charger_objets() -> Dictionary:
 			"rarete": o.rarete,
 			"degats": int(o.degats),
 			"armure": int(o.armure),
+			"chute_moins_pct": int(o.get("chute_moins_pct", 0)),  # dégâts de chute en moins
 			"pv_max": int(o.get("pv_max", 0)),      # s'ajoutent aux maximums
 			"mana_max": int(o.get("mana_max", 0)),  # de qui porte l'objet
 			"description": o.description,
@@ -828,12 +903,14 @@ static func _charger_objets() -> Dictionary:
 			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
 			"rend_pv_part": float(o.get("rend_pv_part", 0.0)),
 			"rend_mana_part": float(o.get("rend_mana_part", 0.0)),
+			"effet": o.get("effet", {}),  # d'une potion, pour un temps : effets_potions.gd
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
 			# {"repos", "haut": clips tenus, "tir": clip du tir, "deux_mains": pas de bouclier}
 			"tenue": o.get("tenue", {}),
 			"rotation_degres": o.get("rotation_degres", []),
+			"lancer": o.get("lancer", {}),  # {} : ne se lance pas (objets_a_lancer.json)
 		}
 	return dict
 

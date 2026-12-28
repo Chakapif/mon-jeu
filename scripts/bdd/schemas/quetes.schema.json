@@ -68,6 +68,9 @@
        },
        "liste": {
         "type": "string"
+       },
+       "argent": {
+        "type": "number"
        }
       },
       "additionalProperties": false,

@@ -9,6 +9,7 @@ extends Node3D
 
 const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
@@ -28,10 +29,12 @@ var vitesse := 0.0
 var portee := 0.0
 var degats := 0
 var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
+var fiche := {}         # le sort : ce qu'il fait subir, en plus, de plein fouet (controles_ennemi.gd)
 var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
+var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour le journal
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
 var rayon_explosion := 0.0
@@ -105,6 +108,7 @@ func _physics_process(delta: float) -> void:
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
+		_annoncer_l_attaque()
 		journaliser(get_tree(), sort, cible, [])
 		queue_free()
 
@@ -138,7 +142,9 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touche.provoquer(acharnement)
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
+	_annoncer_l_attaque()
 	Explosion.blesser(touche, degats)
+	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
 		touches.append([touche, degats, 0.0])
@@ -152,6 +158,11 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		coup_porte.emit(t[0], t[1])
 	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
+
+
+func _annoncer_l_attaque() -> void:
+	if id_tireur != "":
+		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
 
 
 ## Attaque 1 en zone, outil de test (regle_degats.gd) : les mêmes dégâts à

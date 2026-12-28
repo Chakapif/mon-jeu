@@ -1,7 +1,7 @@
 {
 	"id": "vol_plane",
 	"nom": "Tremplin et vol plané",
-	"description": "Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol.",
+	"description": "Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol. Après un vol de combat, qui insiste plus de 5 s pour se poser sur une île ou sur l'eau est ramené au sol.",
 	"ou": "Près du départ : l'anneau bleu.",
 	"lieu": [
 		-10,
@@ -9,6 +9,7 @@
 		12
 	],
 	"comment": "Marcher dans l'anneau ; touches de course ou caméra pour tourner ; Espace pour lâcher.",
+	"trace": "\\[vol\\] monté à .* : tremplin, grand tremplin",
 	"reglages": [
 		{
 			"nom": "Hauteur du saut au départ : 36 m (reglages_propres du nœud)",
@@ -29,6 +30,16 @@
 			"nom": "Descente (m par seconde)",
 			"fichier": "scripts/bdd/data/vol.json",
 			"cle": "chute_par_seconde"
+		},
+		{
+			"nom": "Après un vol de combat, secondes sans pouvoir se poser avant le retour au sol (0 : jamais)",
+			"fichier": "scripts/bdd/data/vol.json",
+			"cle": "retenu_max_s"
+		},
+		{
+			"nom": "Durée du message « Impossible de se poser ici » (s ; 0 : aucun, comme sur la carte d'essai)",
+			"fichier": "scripts/bdd/data/essai/reglages.json",
+			"cle": "retenu_message_s"
 		}
 	],
 	"etat": "jouable",

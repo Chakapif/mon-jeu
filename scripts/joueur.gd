@@ -19,9 +19,11 @@ extends Node
 ## tests en créent aussi des exemplaires séparés avec
 ## `preload("res://scripts/joueur.gd").new()`.
 
+const Talents := preload("res://scripts/talents.gd")
 const Butin := preload("res://scripts/butin.gd")
 
 var personnage: Personnage
+var talents: Talents
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
 var marchand: Marchand
@@ -30,6 +32,15 @@ var vague := 0
 ## Secondes avant la prochaine potion, vie et mana ensemble (attente_potion_s
 ## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
 var attente_potion := 0.0
+## Secondes avant le prochain objet à lancer (data/objets_a_lancer.json).
+var attente_objet := 0.0
+
+## Un coup du héros vient d'arriver sur [param cible] (coup_donne.gd, le seul qui
+## l'émet). [param sort] : son nom, "auto_attaque" pour le coup automatique, "?" si
+## personne ne l'a annoncé. [param voulu] : la force du coup. [param pris] : la vie
+## vraiment perdue. [param evite] : pourquoi rien n'a été perdu, "" sinon.
+## À ne pas confondre avec ennemi.coup_donne : là, c'est l'ennemi qui frappe.
+signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String)
 
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
@@ -44,6 +55,7 @@ var cadeaux = []
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
+	talents = Talents.new(personnage)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
 	marchand = Marchand.new()
@@ -51,10 +63,21 @@ func _init() -> void:
 	var oublier := func() -> void: oublier_equipements_perdus.call_deferred()
 	inventaire.change.connect(oublier)
 	personnage.equipement.change.connect(oublier)
+	personnage.pv_change.connect(func(pv: int, _pv_max: int) -> void:
+		if pv <= 0:
+			personnage.effets.vider())
+
+
+## Ce que lance vraiment la case du sort [param id] : l'arme tenue peut changer
+## la capacité (un tir), et les talents l'améliorent. {} : rien.
+func capacite(id: String) -> Dictionary:
+	return talents.capacite(Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme")))
 
 
 func _process(delta: float) -> void:
 	attente_potion = maxf(attente_potion - delta, 0.0)
+	personnage.avancer_effets(delta)
+	attente_objet = maxf(attente_objet - delta, 0.0)
 
 
 ## Équipe [param id_objet] dans [param emplacement] ("anneau_2"), ou dans un
@@ -130,6 +153,11 @@ func reprendre_l_arme() -> void:
 		equiper("arme", arme)
 
 
+## L'arme du sac que reprendre_l_arme() remettra en main, "" sans outil tenu.
+func arme_en_attente() -> String:
+	return personnage.arme_rangee if _est_un_outil(personnage.equipement.obtenir("arme")) else ""
+
+
 static func _est_un_outil(cle: String) -> bool:
 	return Catalogue.obtenir_objet(cle).get("type", "") == "outil"
 
@@ -138,25 +166,39 @@ static func _est_un_outil(cle: String) -> bool:
 ## celle du meilleur qu'il a, porté, dans le sac ou au coffre personnel. Avec deux
 ## emplacements (les anneaux), celle du deuxième. 0 s'il lui en manque un.
 func meilleure_force(sorte: String) -> int:
-	var places := Equipement.emplacements_pour(sorte)
-	var forces: Array = places.map(func(place: String) -> int:
-		return Butin.force(personnage.equipement.obtenir(place)))
+	return meilleures_forces().get(sorte, 0)
+
+
+## La même chose pour toutes les sortes, {sorte: force}, en lisant le sac une fois.
+func meilleures_forces() -> Dictionary:
+	var forces := {}  # sorte -> force de chaque objet ; 0 pour un emplacement vide
+	var places := {}
+	for emplacement: Dictionary in Catalogue.lister_emplacements():
+		var sorte: String = emplacement["accepte"]
+		places[sorte] = places.get(sorte, 0) + 1
+		forces.get_or_add(sorte, []).append(Butin.force(personnage.equipement.obtenir(emplacement["id"])))
 	var ranges := [inventaire.vers_dictionnaire()]
 	if is_inside_tree() and has_node("/root/Sauvegarde"):
 		ranges.append(get_node("/root/Sauvegarde").coffre.vers_dictionnaire())
 	for contenu: Dictionary in ranges:
 		for cle: String in contenu:
-			if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
-				for i in mini(contenu[cle], places.size()):
-					forces.append(Butin.force(cle))
-	forces.sort()
-	return 0 if places.is_empty() else forces[-places.size()]
+			var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+			for i in mini(contenu[cle], places.get(sorte, 0)):
+				forces[sorte].append(Butin.force(cle))
+	for sorte: String in forces:
+		forces[sorte].sort()
+		forces[sorte] = forces[sorte][-places[sorte]]
+	return forces
 
 
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
 ## et repart avec ce qu'a un joueur neuf. Or, consommables, outils et quêtes restent.
 func perdre_l_equipement() -> void:
+	var ventes := marchand.rachats
 	marchand.oublier_l_equipement()
+	for vente: Dictionary in ventes:
+		if not marchand.rachats.has(vente):
+			_noter("perdu", vente["cle"], vente["quantite"], "n'est plus à racheter")
 	if _est_un_outil(personnage.equipement.obtenir("arme")):
 		desequiper("arme")
 	for emplacement in personnage.equipement.vers_dictionnaire():
@@ -169,17 +211,19 @@ func perdre_l_equipement() -> void:
 	var neuf: Node = (get_script() as GDScript).new()
 	for emplacement: String in neuf.personnage.equipement.vers_dictionnaire():
 		personnage.equipement.equiper_objet(emplacement, neuf.personnage.equipement.obtenir(emplacement))
+		_noter("reçu", personnage.equipement.obtenir(emplacement), 1, "équipement de départ")
 	var depart: Dictionary = neuf.inventaire.vers_dictionnaire()
 	for id_objet: String in depart:
 		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
 			inventaire.ajouter(id_objet, depart[id_objet])
+			_noter("reçu", id_objet, depart[id_objet], "équipement de départ")
 	neuf.free()
 
 
 # Fichier de partie. Les exemplaires des tests, hors de l'arbre, n'y écrivent pas.
-func _noter(quoi: String, cle: String, quantite := 1) -> void:
+func _noter(quoi: String, cle: String, quantite := 1, suite := "") -> void:
 	if cle != "" and is_inside_tree():
-		get_node("/root/Debug").noter_objet(quoi, cle, quantite)
+		get_node("/root/Debug").noter_objet(quoi, cle, quantite, suite)
 
 
 ## Écrit dans le fichier de partie tout ce qu'il a, juste avant qu'il le perde.
@@ -254,17 +298,40 @@ func vers_dictionnaire() -> Dictionary:
 		"marchand": marchand.vers_dictionnaire(),
 		"vague": vague,
 		"barre_objets": barre_objets.duplicate(),
+		"talents": talents.vers_dictionnaire(),
 	}
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not inventaire.proteges.is_empty():
+		donnees["proteges"] = inventaire.proteges.duplicate()
 	return donnees
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	var donnees_personnage = donnees.get("personnage", {})
+	talents.commencer_le_chargement()
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
+		if is_inside_tree():
+			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
 		personnage.charger_dictionnaire(donnees_personnage)
+	else:
+		donnees_personnage = {}
+	var donnees_talents = donnees.get("talents", {})
+	var donnees_sorts = donnees_personnage.get("sorts")
+	var sus = donnees_sorts.get("connus") if donnees_sorts is Dictionary else null
+	talents.charger_dictionnaire(donnees_talents if typeof(donnees_talents) == TYPE_DICTIONARY else {},
+		sus if sus is Array else [])
+	# Relues avant les talents qui relèvent les maximums : elles ont pu être rognées.
+	personnage.definir_pv(maxi(personnage.obtenir_pv(), int(donnees_personnage.get("points_de_vie", 0))))
+	personnage.definir_mana(maxi(personnage.obtenir_mana(), int(donnees_personnage.get("mana", 0))))
+
+	# Deux clés ont pu devenir la même (niveau ramené au maximum, sauvegarde.gd).
+	inventaire.proteges = []
+	var proteges = donnees.get("proteges")
+	for cle in proteges if proteges is Array else []:
+		if cle is String and cle != "" and not cle in inventaire.proteges:
+			inventaire.proteges.append(cle)
 
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:
@@ -272,6 +339,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
 	attente_potion = 0.0
+	personnage.effets.vider()
+	attente_objet = 0.0
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
 	oublier_equipements_perdus()
 	barre_change.emit()

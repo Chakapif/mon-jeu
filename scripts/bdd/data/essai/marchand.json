@@ -1,9 +1,21 @@
 {
-	"edition": 1,
+	"edition": 3,
+	"rayons": {
+		"pnj_marchande_armes": ["arme", "bouclier"],
+		"pnj_marchand_armures": ["equipement"],
+		"pnj_marchand": ["tout"]
+	},
+	"qualites_par_piece": {"arme": 2, "bouclier": 2},
 	"taille_stock": 0,
 	"stock": [
 		{"objet": "potion_vie", "toujours": true, "quantite": [5, 10]},
 		{"objet": "potion_mana", "toujours": true, "quantite": [5, 10]},
+		{"objet": "grande_potion_vie", "toujours": true, "quantite": [2, 4]},
+		{"objet": "grande_potion_mana", "toujours": true, "quantite": [2, 4]},
+		{"objet": "potion_vitesse", "toujours": true, "quantite": [2, 4]},
+		{"objet": "potion_resistance", "toujours": true, "quantite": [2, 4]},
+		{"objet": "potion_force", "toujours": true, "quantite": [2, 4]},
+		{"objet": "potion_regeneration", "toujours": true, "quantite": [2, 4]},
 		{"liste": "equipements", "toujours": true}
 	],
 	"raretes_par_reputation": [

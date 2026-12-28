@@ -11,7 +11,10 @@
   "prix_par_niveau": {"type": "number"},
   "multiplicateur_rachat": {"type": "number"},
   "rachats_max": {"type": "integer"},
+  "tout_vendre_garde": {"type": "array", "items": {"type": "string"}},
   "toujours": {"type": "object"},
+  "rayons": {"type": "object"},
+  "qualites_par_piece": {"type": "object"},
   "stock": {
    "type": "array",
    "items": {

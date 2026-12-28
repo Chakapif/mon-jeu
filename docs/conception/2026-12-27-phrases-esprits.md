@@ -1,7 +1,7 @@
 # Les phrases des esprits (boss final)
 
 Cinq esprits expliquent au joueur ses erreurs, **à voix haute, jamais en texte à l'écran**. C'est le seul guide du combat : pas de tutoriel.
-Rien n'est enregistré : l'utilisateur choisit d'abord les voix. Textes provisoires. Combat défini de notre côté, pour la carte d'essai.
+Rien n'est enregistré : les sons du boss final se feront à la fin. Textes provisoires. Combat défini de notre côté, pour la carte d'essai.
 
 ## Les règles
 
@@ -46,7 +46,6 @@ Acquis : vent.
 |---|---|---|---|---|
 | ★ `tentacule` | balayage rouge | Pop, ta bulle ! Tiens, en voilà une neuve ! | La tentacule se lève avant de frapper. Regarde-la ! | Tentacule rouge : change de courant, ou esquive ! |
 | ★ `etreinte` | tentacule jaune, attrapé | Quel gros câlin ! Allez, respire ! | Quand elle est jaune, elle veut t'attraper ! | Tentacule jaune : lève ton bouclier, tout de suite ! |
-| `rocher` | rocher heurté en conduisant | Aïe ! Il était pourtant gros, ce rocher ! | À cette vitesse, regarde loin devant toi ! | Tourne avant le rocher, ou esquive sur le côté ! |
 
 **Eau, grosse erreur** (éjecté de la boule d'eau)
 

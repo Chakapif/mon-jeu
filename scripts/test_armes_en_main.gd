@@ -165,8 +165,10 @@ func _tester_coup_de_hache(arbre: StaticBody3D, ecart: float) -> void:
 		"%s : au coup, la lame mène (%.2f) et regarde le tronc (%.2f)" % [
 			nom, tranchant.dot((fer - avant).normalized()), tranchant.dot(vers)])
 	var hauteur := fer.y - _joueur.global_position.y
-	_verifier(absf(tranchant.y) < 0.3 and hauteur > 0.7 and hauteur < 1.3,
-		"%s : coup de côté, à %.2f m de haut" % [nom, hauteur])
+	var bassin := _hauteur_du_corps("hips")
+	var epaule := _hauteur_du_corps("upperarm.r")
+	_verifier(absf(tranchant.y) < 0.3 and hauteur > maxf(bassin, 0.7) and hauteur < epaule,
+		"%s : coup de côté, à %.2f m de haut, entre son bassin (%.2f) et son épaule (%.2f)" % [nom, hauteur, bassin, epaule])
 	var fond := 0.0
 	for i in 20:
 		await physics_frame
@@ -177,8 +179,19 @@ func _tester_coup_de_hache(arbre: StaticBody3D, ecart: float) -> void:
 	await _images(2)
 
 
+# Pendant un vrai coup : la hache que l'on voit, dans la main du rôdeur ou du chevalier.
 func _dans_le_monde(piece: Node3D) -> Transform3D:
-	return _squelette(_joueur).global_transform * _repere(piece)
+	var squelette := _squelette(_joueur)
+	var os: String = (piece.get_parent() as BoneAttachment3D).bone_name
+	return squelette.global_transform * HerosVisible.pose(squelette, os) * piece.transform
+
+
+# La hauteur d'un os du corps que l'on voit : le rôdeur, bien plus grand, ou le chevalier.
+func _hauteur_du_corps(os: String) -> float:
+	var corps := _squelette(_joueur)
+	for autre: Skeleton3D in corps.find_children("*", "Skeleton3D", true, false):
+		corps = autre
+	return (corps.global_transform * corps.get_bone_global_pose(corps.find_bone(os))).origin.y - _joueur.global_position.y
 
 
 # De combien la hache entre dans le tronc, un cylindre un peu plus fin que sa

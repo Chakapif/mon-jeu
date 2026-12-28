@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_final/air/plateforme_air.gd" id="1_air"]
+
+[node name="PlateformeAir" type="Node3D"]
+script = ExtResource("1_air")
+element = "air"
+
+[node name="Arrivee" type="Marker3D" parent="."]

@@ -20,6 +20,9 @@ const GROUPE := &"fenetres_ouvertes"
 ## Ces touches ouvrent une fenêtre : le héros ressort, et elles font leur travail.
 const FENETRES: Array[Key] = [KEY_F1, KEY_F2, KEY_F3, KEY_F9, KEY_ENTER, KEY_KP_ENTER]
 
+## Où pointe le fût, tous les 45° : un cap de 0 regarde vers +Z, le sud.
+const CAPS := ["sud", "sud-est", "est", "nord-est", "nord", "nord-ouest", "ouest", "sud-ouest"]
+
 ## Le héros vient d'être tiré.
 signal tire
 
@@ -90,6 +93,7 @@ func entrer() -> void:
 	camera.spring_arm.spring_length = float(reglages["recul_camera"])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_viewport().gui_release_focus()
+	_noter("entré en " + get_node("/root/Debug").lieu(global_position))
 	_viser(Vector2.ZERO)
 	_montrer(true)
 
@@ -103,18 +107,21 @@ func clic_droit() -> bool:
 
 
 ## Le héros ressort à côté du canon, sans tirer.
-func sortir() -> void:
+func sortir(pourquoi := "par le joueur") -> void:
 	if not occupe:
 		return
 	var place := _place_libre()
-	_liberer()
+	_liberer(pourquoi)
 	if place != Vector3.INF:
 		_joueur.global_position = place
 	_joueur.reset_physics_interpolation()
 
 
-func _liberer() -> void:
+# [param sans_tirer] : pourquoi, s'il n'est pas parti en boulet.
+func _liberer(sans_tirer := "") -> void:
 	occupe = false
+	if sans_tirer != "":
+		_noter("sorti sans tirer, " + sans_tirer)
 	remove_from_group(GROUPE)
 	_montrer(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -133,9 +140,11 @@ func tirer() -> void:
 		return
 	if not permis:
 		_jouer("refus")
+		_noter("tir refusé, %s" % _visee())
 		return
 	var vitesse := direction() * float(reglages["puissance"])
 	var place := _place_libre()
+	_noter("tiré, %s" % _visee())
 	_liberer()
 	_joueur.global_position = _bouche.global_position
 	_joueur.cap = lacet
@@ -151,6 +160,17 @@ func tirer() -> void:
 	recul.tween_property(_fut, "position:z", -0.25, 0.06)
 	recul.tween_property(_fut, "position:z", 0.0, 0.6)
 	tire.emit()
+
+
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("canon", message)
+
+
+func _visee() -> String:
+	var arrivee := "" if courbe.is_empty() else ", arrivée prévue à %d m" % roundi(
+		Vector2(courbe[-1].x - global_position.x, courbe[-1].z - global_position.z).length())
+	return "cap %s, angle %d°, force %d m/s%s" % [CAPS[posmod(roundi(lacet / (PI / 4.0)), 8)],
+		roundi(angle), roundi(float(reglages["puissance"])), arrivee]
 
 
 ## Là où pointe le fût.
@@ -183,15 +203,15 @@ func _physics_process(_delta: float) -> void:
 	if not occupe:
 		return
 	if not is_instance_valid(_joueur) or not _joueur.get_node("CombatJoueur").est_vivant():
-		_liberer()
+		_liberer("mort")
 		return
 	# Une fenêtre attend du texte (terminal) : le clavier et la souris sont à elle.
 	if get_viewport().gui_get_focus_owner() != null:
-		sortir()
+		sortir("une fenêtre s'ouvre")
 		return
 	# Emmené ailleurs (« Y aller », partie chargée) : il n'est plus dans le canon.
 	if _joueur.global_position.distance_to(global_position) > float(reglages["portee"]) + 1.0:
-		_liberer()
+		_liberer("emmené ailleurs")
 		return
 	# Sur le canon, pas dedans : une partie enregistrée ici se reprend debout.
 	_joueur.global_position = global_position + Vector3.UP * SELLE
@@ -209,7 +229,7 @@ func _prevoir() -> void:
 	var exclus: Array[RID] = [_joueur.get_rid()]
 	var mur := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.0, depart + direction() * 1.0, 1, exclus)
 	permis = courbe.size() > 1 and get_world_3d().direct_space_state.intersect_ray(mur).is_empty() \
-		and not vol.interdit(courbe[-1])
+		and not vol.trop_pres_des_iles(courbe)
 	var nombre := mini(courbe.size() - 1, _points.multimesh.instance_count)
 	_points.global_transform = Transform3D.IDENTITY
 	_points.multimesh.visible_instance_count = nombre
@@ -241,7 +261,7 @@ func _input(evenement: InputEvent) -> void:
 		sortir()
 	elif evenement is InputEventKey and evenement.physical_keycode in FENETRES:
 		if evenement.pressed:
-			sortir()
+			sortir("une fenêtre s'ouvre")
 		return
 	elif not evenement is InputEventKey:
 		return

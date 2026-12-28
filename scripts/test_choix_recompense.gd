@@ -6,6 +6,7 @@ extends SceneTree
 ## Carte d'essai, en 1280 x 720.
 
 const Butin := preload("res://scripts/butin.gd")
+const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const QUETE := "quete_squelettes"
 const NIVEAU := 60
 
@@ -80,7 +81,8 @@ func _tester_choix() -> void:
 	_dialogue._ouvrir(_maelle)
 	_dialogue.bouton_rendre.pressed.emit()
 	await _images()
-	var boutons: Array = _dialogue.choix.boutons
+	var tous: Array = _dialogue.choix.boutons
+	var boutons := tous.filter(func(b: Button) -> bool: return b.get_meta("cle") != Butin.MONNAIE)
 	var par_sorte := {}
 	for bouton: Button in boutons:
 		var objet := Catalogue.obtenir_objet(bouton.get_meta("cle"))
@@ -97,10 +99,11 @@ func _tester_choix() -> void:
 	var panneau: Rect2 = _dialogue.panneau.get_global_rect()
 	print("        fenêtre : ", panneau, ", choix : ", _dialogue.choix.size, " pour ", _dialogue.choix.get_child(0).get_combined_minimum_size())
 	_verifier(ecran.encloses(panneau), "la fenêtre tient en 1280 x 720")
-	_verifier(boutons.all(func(b: Button) -> bool: return _dialogue.choix.get_global_rect().encloses(b.get_global_rect())),
-		"les %d objets se voient sans faire défiler" % boutons.size())
-	_verifier(boutons.all(func(b: Button) -> bool: return _place_du_texte(b) >= 0.0),
-		"aucun texte coupé (la plus juste : %d pixels de reste)" % boutons.map(_place_du_texte).min())
+	_verifier(tous.all(func(b: Button) -> bool: return _dialogue.choix.get_global_rect().encloses(b.get_global_rect())),
+		"les %d objets et l'argent se voient sans faire défiler" % boutons.size())
+	_verifier(tous.all(func(b: Button) -> bool: return _place_du_texte(b) >= 0.0),
+		"aucun texte coupé (la plus juste : %d pixels de reste)" % tous.map(_place_du_texte).min())
+	_verifier(_dialogue.panneau.get_theme_stylebox("panel").bg_color.a == 1.0, "le fond cache ce qu'il y a derrière")
 	var fautes := boutons.filter(func(b: Button) -> bool:
 		var o := Catalogue.obtenir_objet(b.get_meta("cle"))
 		return b.text.contains("Dégâts") != (o["degats"] > 0) or b.text.contains("Armure") != (o["armure"] > 0) \
@@ -121,19 +124,72 @@ func _tester_choix() -> void:
 	var bague: Button = boutons.filter(func(b: Button) -> bool: return b.get_meta("cle").begins_with("anneau_esprit"))[0]
 	await _cliquer(bague)
 	_verifier(_dialogue.choix.choisi() == "anneau_esprit:legendaire:60" and not _dialogue.bouton_prendre.disabled, "clic : l'anneau est choisi")
+	_verifier(bague.get_theme_stylebox("pressed").bg_color.v > _dialogue.panneau.get_theme_stylebox("panel").bg_color.v + 0.1,
+		"ce qui est choisi ressort sur le fond")
 	await _cliquer(_dialogue.bouton_prendre)
 	_verifier(_donnees.inventaire.compter("anneau_esprit:legendaire:60") == 1, "il est dans le sac")
 	var ecrit: Array = Array(FileAccess.get_file_as_string(journal._chemin_fichier).split("\n")).filter(
 		func(l: String) -> bool: return l.contains("[butin] reçu : anneau_esprit"))
-	_verifier(ecrit.size() == 1 and ecrit[0].ends_with(
+	_verifier(ecrit.size() == 1 and RegEx.create_from_string("#\\d+").sub(ecrit[0], "").ends_with(  # sans son numéro
 		"[butin] reçu : anneau_esprit:legendaire:60 (Anneau d'esprit) ×1, récompense de pnj_villageoise"),
 		"une ligne au journal : %s" % [ecrit])
-	_verifier(_dialogue.panneau.size.x < 700.0, "la fenêtre reprend sa taille pour la suite")
+	_verifier(_dialogue.panneau.size.x < 700.0 and not _dialogue.panneau.has_theme_stylebox_override("panel"),
+		"la fenêtre reprend sa taille et son fond pour la suite")
 	_dialogue.fermer()
+	await _tester_argent(journal)
 	root.get_node("Debug")._modules.erase("log")
 	var fichier: String = journal._chemin_fichier
 	journal.free()
 	DirAccess.remove_absolute(fichier)
+
+
+func _tester_argent(journal: Node) -> void:
+	print("\n-- L'argent, sac plein --")
+	var lignes := func() -> Array:
+		return Array(FileAccess.get_file_as_string(journal._chemin_fichier).split("\n")).filter(
+			func(l: String) -> bool: return l.contains("[butin] reçu") or l.contains("[butin] refusé"))
+	var sac: Inventaire = _donnees.inventaire
+	sac.charger_dictionnaire({"dague": int(Catalogue.reglages_butin()["cases_sac"])})
+	var prix: Array = _donnees.quetes.objets_au_choix(QUETE).map(Marchand.prix_rachat)
+	var part := float(Catalogue.obtenir_quete(QUETE)["recompense"]["choix"]["argent"])
+	var somme: int = _donnees.quetes.argent_au_choix(QUETE)
+	_verifier(somme > 0 and somme == roundi(prix.max() * part), "la somme : %s, ce que Gaspard paierait la plus chère, fois %s"
+		% [Butin.texte_monnaie(somme), part])
+	_donnees.quetes.accepter(QUETE)
+	for i in 10:
+		_donnees.quetes.noter_mort("squelette")
+	_dialogue._ouvrir(_maelle)
+	_dialogue.bouton_rendre.pressed.emit()
+	await _images()
+	var avant: int = lignes.call().size()
+	var phrase: String = _dialogue.texte.text
+	var bouton := func(cle: String) -> Button:
+		return _dialogue.choix.boutons.filter(func(b: Button) -> bool: return b.get_meta("cle") == cle)[0]
+	await _cliquer(bouton.call("casque:legendaire:60"))
+	await _cliquer(_dialogue.bouton_prendre)
+	_verifier(_dialogue.texte.text == "Sac plein : vends un objet ou prends l'argent." and not sac.possede("casque:legendaire:60")
+		and _donnees.quetes.situation(QUETE) == "a_rendre", "une pièce : « %s »" % _dialogue.texte.text)
+	_verifier(lignes.call().slice(avant).map(func(l: String) -> String: return l.get_slice("[INFO] ", 1)) ==
+		["[butin] refusé, sac plein : casque:legendaire:60 (Casque) ×1, récompense de pnj_villageoise"],
+		"au journal : %s" % [lignes.call().slice(avant)])
+	_dialogue.fermer()
+	_dialogue._ouvrir(_maelle)
+	_dialogue.bouton_rendre.pressed.emit()
+	await _images()
+	_verifier(_dialogue.choix.is_visible_in_tree() and _dialogue.texte.text == phrase, "fermé puis rouvert : la récompense attend")
+	await _cliquer(bouton.call("casque:legendaire:60"))
+	await _cliquer(bouton.call(Butin.MONNAIE))
+	_verifier(_dialogue.texte.text == phrase and bouton.call(Butin.MONNAIE).text.begins_with(Butin.texte_monnaie(somme)),
+		"l'argent choisi : « %s »" % bouton.call(Butin.MONNAIE).text)
+	var pieces := sac.pieces
+	avant = lignes.call().size()
+	await _cliquer(_dialogue.bouton_prendre)
+	_verifier(sac.pieces == pieces + somme and _donnees.quetes.situation(QUETE) != "a_rendre"
+		and sac.vers_dictionnaire().keys() == ["dague"], "sac plein, l'argent est pris : +%d" % (sac.pieces - pieces))
+	_verifier(lignes.call().slice(avant).map(func(l: String) -> String: return l.get_slice("[INFO] ", 1)) ==
+		["[butin] reçu : %s, à la place d'un objet, récompense de pnj_villageoise" % Butin.texte_monnaie(somme)],
+		"une ligne au journal : %s" % [lignes.call().slice(avant)])
+	_dialogue.fermer()
 
 
 # Pixels qui restent dans le bouton une fois l'icône et le texte posés.
@@ -197,3 +253,16 @@ func _tester_fenetres() -> void:
 		await process_frame
 		_verifier(_dialogue.est_ouvert() and not panneau.est_ouvert(), "%s ouvert : parler le ferme" % nom)
 		_dialogue.fermer()
+	# De vrais boutons : un fond et un bord, sur cette carte seulement.
+	var boutons: Array = [coffre.bouton_fermer]
+	boutons.append_array(_dialogue.get_node("Panneau/Marge/Contenu/Boutons").get_children())
+	boutons.append_array(_scene.get_node("MenuPause/Fond").find_children("*", "Button", true, false))
+	var sans_bord: Array = boutons.filter(func(b: Button) -> bool:
+		return (b.get_theme_stylebox("normal") as StyleBoxFlat).border_width_top == 0)
+	_verifier(boutons.size() == 9 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons, sans bord : %s" % [boutons.size(), sans_bord])
+	var ordinaire := Button.new()
+	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, false)
+	BoutonCadre.habiller([ordinaire])
+	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, true)
+	_verifier(ordinaire.theme_type_variation == &"", "système éteint, comme sur la carte de jeu : l'aspect ne change pas")
+	ordinaire.free()

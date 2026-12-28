@@ -16,6 +16,8 @@ extends "res://scripts/batiment_ouvert.gd"
 ## Le fût rond : ce qui est dedans, plus le couloir, est à l'abri des ennemis.
 @export var rayon_fut := 4.35
 @export var rayon_sommet := 4.8
+## Le couloir de la porte : sa demi-largeur, et jusqu'où il va (z).
+@export var couloir := Vector2(1.5, 2.4)
 ## Des pierres d'angle et le cadre d'une fenêtre traversent la coque : ce qui
 ## dépasse dans l'escalier, en deçà des murs de la salle, est retiré.
 ## La coupe descend sous le sol : un rebord de 2 cm arrêtait le héros à la porte.
@@ -45,6 +47,11 @@ func porte(point: Vector3) -> bool:
 	var p := _batiment.to_local(point)
 	var axe: Vector3 = $Salle/Escalier.position
 	var ecart := Vector2(p.x - axe.x, p.z - axe.z).length()
-	if p.y > axe.y + $Salle/Escalier.hauteur - 1.0:
-		return ecart < rayon_sommet and p.y < 24.0
-	return p.y > 0.5 and (ecart < rayon_fut or absf(p.x) < 1.5 and p.z > axe.z and p.z < 2.4)
+	var haut: float = axe.y + $Salle/Escalier.hauteur
+	if p.y > haut - 1.0:
+		return ecart < rayon_sommet and p.y < haut + 5.5
+	return p.y > axe.y - 0.41 and (ecart < rayon_fut or absf(p.x) < couloir.x and p.z > axe.z and p.z < couloir.y)
+
+
+func au_sommet(point: Vector3) -> bool:
+	return _batiment.to_local(point).y > $Salle/Escalier.position.y + $Salle/Escalier.hauteur - 1.0

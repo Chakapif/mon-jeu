@@ -2,8 +2,9 @@ extends Node3D
 ## =============================================================================
 ## batiment_ouvert.gd — Un bâtiment du château s'ouvre : on entre et on monte
 ## =============================================================================
-## Base commune du donjon (donjon_ouvert.gd) et de la tour de guet
-## (tour_ouverte.gd). La scène est posée par main.gd sous le bâtiment, dont le
+## Base commune du donjon (donjon_ouvert.gd), de la tour de guet (tour_ouverte.gd)
+## et des quatre tours du dôme (tour_du_dome.gd). La scène est posée par main.gd, ou
+## dome_magique.gd, sous le bâtiment, dont le
 ## modèle KayKit est plein ou creux mais sans entrée : on le perce au chargement,
 ## la scène apporte murs, escalier, lumières et collisions. chateau.tscn ne
 ## change pas.
@@ -12,9 +13,13 @@ extends Node3D
 ##
 ## Les ennemis n'entrent pas : la carte des chemins est lue avant l'ouverture,
 ## comme pour les îles volantes (iles_volantes.gd), et porte() les fait renoncer.
+## Ce que la scène ajoute dehors (une rampe) doit donc avoir ses propres
+## NavigationObstacle3D : elle les lit, eux.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+
+enum Etage { DEHORS, DEDANS, EN_HAUT }
 
 ## Rotation du bâtiment entier.
 @export var orientation_degres := 0.0
@@ -27,9 +32,14 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 ## Au-delà de cette distance, l'intérieur n'est plus dessiné (m).
 @export var distance_interieur := 70.0
 
+## Dans le fichier de partie : « donjon ».
+@export var nom := ""
+
 ## Vrai quand on peut entrer.
 var ouvert := false
 
+var _etage := Etage.DEHORS   # où est le joueur, pour le fichier de partie
+var _entree_ms := 0
 var _calques := {}  # corps de la scène -> son calque, rendu une fois ouvert
 
 @onready var _batiment: StaticBody3D = get_parent()
@@ -57,6 +67,35 @@ func _ready() -> void:
 ## pas et rentrent chez eux (ennemi.gd, vagues.gd).
 func porte(_point: Vector3) -> bool:
 	return false
+
+
+## Vrai si ce point, déjà dans le bâtiment, est tout en haut.
+func au_sommet(_point: Vector3) -> bool:
+	return false
+
+
+# Quatre fois par seconde, et seulement les pieds au sol : passer au-dessus en
+# planant n'est pas monter.
+func _suivre_le_joueur() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
+	if joueur == null or not joueur.is_on_floor():
+		return
+	var ici := joueur.global_position
+	var etage := Etage.DEHORS
+	if porte(ici):
+		etage = Etage.EN_HAUT if au_sommet(ici) else Etage.DEDANS
+	if etage == _etage:
+		return
+	var debug := get_node("/root/Debug")
+	if etage == Etage.DEDANS and _etage == Etage.DEHORS:
+		_entree_ms = Time.get_ticks_msec()
+		debug.noter("tour", "entré : " + nom)
+	elif etage == Etage.EN_HAUT:
+		debug.noter("tour", "arrivé en haut : %s, %s" % [nom, "par les airs" if _etage == Etage.DEHORS
+			else "%d s après l'entrée" % roundi((Time.get_ticks_msec() - _entree_ms) / 1000.0)])
+	elif etage == Etage.DEHORS:
+		debug.noter("tour", "sorti : " + nom)
+	_etage = etage
 
 
 # Ce qui est propre à ce bâtiment, avant de le percer.
@@ -111,3 +150,8 @@ func _changer_les_collisions() -> void:
 	for corps: StaticBody3D in _calques:
 		corps.collision_layer = _calques[corps]
 	ouvert = true
+	var guet := Timer.new()
+	guet.wait_time = 0.25
+	guet.timeout.connect(_suivre_le_joueur)
+	add_child(guet)
+	guet.start()

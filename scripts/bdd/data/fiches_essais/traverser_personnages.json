@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se laisser entourer par une vague (/vague 10), puis sortir du groupe en marchant.",
+	"trace": "\\[passage\\] le héros traverse",
 	"reglages": [
 		{
 			"nom": "Recul d'un ennemi collé au héros (m)",
@@ -14,7 +15,7 @@
 	],
 	"etat": "jouable",
 	"issue": 146,
-	"passer_au_jeu": "Mettre \"traverser_personnages\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"passer_au_jeu": "Ajouter \"jeu\" à \"traverser_personnages\" dans scripts/bdd/data/systemes_reserves.json, mettre \"traverser_personnages\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
 	"noeud": "",
 	"systeme": "traverser_personnages"
 }

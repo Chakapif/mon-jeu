@@ -68,14 +68,14 @@ static func tenir_pendant(bibliotheque: AnimationLibrary, clip: String, visee: S
 		# Le bassin suit les jambes, pas la visée : le dos rattrape l'écart, sinon
 		# l'arme pointerait de côté.
 		var squelette := String(chemin.get_concatenated_names())
-		var dos: Quaternion = _bassin(pose, squelette, fin) * (valeur as Quaternion)
+		var dos: Quaternion = bassin(pose, squelette, fin) * (valeur as Quaternion)
 		for image in ceili(anim.length * IMAGES_PAR_SECONDE) + 1:
 			var t := minf(image / IMAGES_PAR_SECONDE, anim.length)
-			anim.rotation_track_insert_key(piste, t, _bassin(anim, squelette, t).inverse() * dos)
+			anim.rotation_track_insert_key(piste, t, bassin(anim, squelette, t).inverse() * dos)
 
 
 # L'orientation du bassin dans le squelette, à l'instant t.
-static func _bassin(anim: Animation, squelette: String, t: float) -> Quaternion:
+static func bassin(anim: Animation, squelette: String, t: float) -> Quaternion:
 	var total := Quaternion.IDENTITY
 	for os in ["root", "hips"]:
 		var piste := anim.find_track(NodePath(squelette + ":" + os), Animation.TYPE_ROTATION_3D)
