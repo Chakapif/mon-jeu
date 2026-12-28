@@ -1,0 +1,23 @@
+{
+	"portee": 1.6,
+	"coups": 5,
+	"animation": "Pickaxing",
+	"debut_du_geste": 1.2,
+	"vitesse_geste": 1.4,
+	"duree_coup": 1.333,
+	"delai_impact": 0.6,
+	"distance_au_tronc": 1.05,
+	"duree_placement": 0.3,
+	"profil_degres": 0,
+	"prise": 0.0,
+	"pierres_par_metre": 1.0,
+	"pierres_min": 2,
+	"pierres_max": 8,
+	"fente": 0.3,
+	"ouverture_degres": 40,
+	"duree_chute": 0.8,
+	"duree_au_sol": 1.6,
+	"duree_fumee": 1.6,
+	"gravats": 6,
+	"repousse": 180.0
+}

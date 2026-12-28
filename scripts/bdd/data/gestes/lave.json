@@ -1,0 +1,38 @@
+{
+	"_": "Geste à essayer : fabriquer son chemin sur la lave. Longueurs en mètres, durées en secondes, vitesses en mètres par seconde.",
+	"lieu": [0, 600, 0],
+	"depart": [0, 21],
+	"chute_s": 0.8,
+	"fin_s": 2.5,
+	"captures": 3,
+	"recul_camera_m": 5,
+	"vue_plongeante_deg": -34,
+	"phrase": "Cours en rond autour de la lueur pour l'enfermer, trois fois. Les pierres fondent : ne t'arrête pas.",
+	"lac": {
+		"rayon_m": 30,
+		"rive_m": 5,
+		"dalles": [[0, 21, 3.5], [-17, -4, 3], [15, -12, 3], [13, 9, 2.5]],
+		"pierre_s": 2.5,
+		"pierre_m": 1.8,
+		"pierre_large_m": 3,
+		"rougit_a": 0.55,
+		"repos_mortel_s": 0.5,
+		"saut_min_s": 0.15,
+		"pas_m": 0.4,
+		"tolerance_m": 1.5,
+		"trace_s": 3.0,
+		"tour_min_m": 9,
+		"aire_min_m2": 8,
+		"ile_s": 8,
+		"ile_rougit_s": 2.5
+	},
+	"lueur": {
+		"vitesse": 1.6,
+		"rayon_m": 2.2,
+		"depart": [0, 6],
+		"loin_du_bord_m": 8,
+		"loin_du_joueur_m": 12,
+		"retour_s": 1.5,
+		"couleur": "bfe9ff"
+	}
+}

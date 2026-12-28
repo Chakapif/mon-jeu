@@ -59,6 +59,7 @@ var _actif := false
 var _terminal: Node
 var _modules: Dictionary = {}
 var _dernier_numero := 0
+var _dernieres := {}  # sujet -> image de sa dernière ligne (une_par_seconde)
 var _coup := ""
 var _image_du_coup := -1
 
@@ -126,6 +127,17 @@ func noter(categorie: String, message: String) -> void:
 		module("log").info(categorie, message)  # il émet aussi
 	else:
 		ligne_notee.emit("[%s] %s" % [categorie, message])
+
+
+## Pour ce qui dure (rester dans le feu sans mourir) : vrai une fois par seconde de
+## jeu au plus pour un même [param sujet], faux entre deux.
+##     if get_node("/root/Debug").une_par_seconde("flammes"): ...
+func une_par_seconde(sujet: String) -> bool:
+	var image := Engine.get_physics_frames()
+	if image - int(_dernieres.get(sujet, -Engine.physics_ticks_per_second)) < Engine.physics_ticks_per_second:
+		return false
+	_dernieres[sujet] = image
+	return true
 
 
 ## Un objet qui entre, sort ou change de place. [param cle] : voir butin.gd.

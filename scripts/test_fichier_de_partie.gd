@@ -119,11 +119,15 @@ func _tester_depart(carte: String) -> void:
 		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
 		"[butin] reçu : arc (Arc) ×1, donné au départ",
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
+		"[butin] reçu : pioche (Pioche) ×1, donné au départ",
 		"[butin] reçu : longue_vue (Longue-vue) ×1, donné au départ",
 	]), "partie neuve, ce qui est donné au départ : %s" % [vues])
 
 
 func _tester_fouille() -> void:
+	# Un outil trouvé en plus ajouterait parfois une ligne : test_outils_qualite.gd le vérifie.
+	for chance in ["chance_sur_un_corps", "chance_dans_un_coffre"]:
+		Catalogue.reglages_outils()[chance] = 0.0
 	var fouille: Node = current_scene.get_node("ButinJoueur")
 	var moi: Node3D = current_scene.get_node("Player")
 	var corps: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
@@ -409,6 +413,8 @@ func _tester_bois() -> void:
 	var bucheron: Node = current_scene.get_node("Bucheron")
 	bucheron._donner(3)
 	_attendre(["[butin] coupé : buche (Bûche) ×3"], "bois coupé")
+	current_scene.get_node("Mineur")._donner(4)
+	_attendre(["[butin] miné : pierre (Pierre) ×4"], "rocher miné")
 	var place := int(Catalogue.reglages_butin()["cases_sac"])
 	_vider()
 	_sac.ajouter("dague", place)
@@ -426,7 +432,7 @@ func _tester_vagues() -> void:
 	vagues._suite_dans = -1.0
 	for i in 5:
 		await physics_frame
-	_attendre(["[vagues] vague 1 finie"], "vague finie")
+	_attendre(["[vagues] vague 1 finie en 0 s : 0 ennemis"], "vague finie")
 	vagues.arreter()
 
 

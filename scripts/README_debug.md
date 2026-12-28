@@ -218,11 +218,15 @@ d'essai `epee:rare#104`, avec le numéro de l'objet. Sans `--debug`, aucune lign
 ne s'écrit, mais `noter_objet` suit quand même l'objet (`exemplaires.gd`) :
 l'appeler une fois le mouvement fait.
 
+Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque image :
+`if get_node("/root/Debug").une_par_seconde("flammes du piqué"):` avant la ligne.
+
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, mort (position, ce qui l'a tué) |
-| `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
+| `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
+| `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
@@ -234,6 +238,7 @@ l'appeler une fois le mouvement fait.
 | `[porte]` | ouverte, refermée |
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
+| `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` |
 
 ### Un seul identifiant pour suivre un ennemi
 
@@ -438,11 +443,12 @@ scène du sorcier ni en se relevant.
 `/immortel` sert à essayer un boss sans mourir ; la même commande l'éteint. Les
 coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 : rien
 n'est perdu. « Immortel » s'affiche à droite de la barre de vie, et « coup mortel
-évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ.
+évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ,
+même si le système `hors_carte` est éteint.
 Éteint au lancement, quand la carte se recharge et quand le personnage est
 remplacé ; jamais enregistré. La protection est dans `Personnage.modifier_pv()`, par
-où passe toute perte de vie ; le reste dans `immortel.gd`. Réglages :
-`immortel_permis` (0 sur la carte de jeu) et `immortel_chute_y`. La case
+où passe toute perte de vie ; le reste dans `immortel.gd`. Réglage :
+`immortel_permis` (0 sur la carte de jeu). La case
 « Invincible » de `F1` est autre chose : les coups n'y font rien du tout.
 
 ### Les onglets

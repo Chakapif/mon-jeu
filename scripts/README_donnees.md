@@ -366,7 +366,7 @@ et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fich
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
 **Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
-bûcheron) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
+bûcheron, pioche) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
 été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
 donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
 nulle part : sac, équipement, sol ou coffre.
@@ -460,6 +460,26 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
   (`scripts/etourdissement.gd`), pour toute attaque ou sort.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
+
+## Contrôles des ennemis (système `controles`)
+
+Repousser, étourdir, ralentir, interrompre : `scripts/controles_ennemi.gd`, un
+composant créé sur l'ennemi à la première demande ; ce qu'on voit et entend est
+dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
+- **Depuis un script** : `ennemi.repousser(direction, metres)`,
+  `ennemi.etourdir(secondes)` ; le reste par `ControlesEnnemi.de(ennemi)`
+  (`null` : pas concerné). `repoussable()` à faux : il résiste à tout.
+- **Depuis un sort** : `recul` (m), `etourdit_s` et `interrompt` dans
+  `capacites.json`, sans code.
+- **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
+  contrôle.
+- **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune, le bouclier l'arrête ;
+  sinon rouge, il faut s'écarter.
+- **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
+  et jamais coup sur coup (`heros` dans `controles.json`).
+
+Allumé sur la carte d'essai. Éteint, `repousser()` et `etourdir()` ne font rien.
 
 ## Arc et arbalète (système `armes_a_distance`)
 
@@ -605,7 +625,7 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
-  qu'on retrouve une hache de bûcheron perdue.
+  qu'on retrouve une hache de bûcheron ou une pioche perdue.
 
 ## La fenêtre du marchand (système `boutique_a_onglets`)
 
@@ -654,6 +674,59 @@ dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
 bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
+
+## Miner les gros rochers (`mineur.gd`, `pierre.json`, `scenes/essais/rochers.tscn`)
+
+`mineur.gd` hérite de `bucheron.gd` : mêmes clic, refus, coups, sac plein, carte
+des chemins et retour. `data/pierre.json` a les mêmes réglages que `bois.json`,
+plus `debut_du_geste` et `vitesse_geste` (le clip `Pickaxing` de KayKit contient
+deux coups, on en joue un), `fente`, `ouverture_degres` et `gravats`.
+`distance_au_tronc` va du héros à la pierre. Un seul outil sert à la fois (groupe
+`metiers`). Système `pierre`, sur la seule carte d'essai.
+
+Un rocher est un `StaticBody3D` dont le nom commence par « Rocher », avec un
+dessin `Mesh`, une `Collision` convexe et le calque du décor : il arrête les tirs
+des deux camps, la caméra et les ennemis. Pour en ajouter un, en copier un autre
+dans la scène ; `test_pioche.gd` vérifie qu'il ne gêne rien (passage du futur
+train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
+décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
+minés ne sont pas sauvegardés (les pierres, si).
+
+## Qualités des outils (`outils.gd`, `qualites_outils.json`)
+
+Système `outils_qualite`, sur la seule carte d'essai. La pioche et la hache de
+bûcheron ont cinq qualités : pierre, cuivre, fer, or, cristal. Ce ne sont pas des
+raretés d'équipement : autres noms, autres couleurs, pas de niveau, et
+`Catalogue.lister_raretes()` ne les donne pas.
+
+- Clé : `pioche` (pierre, la première), `pioche:cuivre`… Une partie d'avant garde
+  donc ses outils. `Catalogue.obtenir_objet` et `obtenir_rarete` les connaissent.
+- `vitesse` divise le temps entre le clic et le dernier coup : moins de coups, et un
+  geste presque à la même vitesse (`_regler_le_rythme` dans `bucheron.gd`).
+- Le meilleur du sac sert tout seul (`Outils.meilleur`).
+- Gaspard : `marchand_par_reputation`, une ligne par palier. Il ne reprend un outil
+  que s'il en reste un aussi bon dans le sac.
+- Trouvés : `chance_sur_un_corps` et `chance_dans_un_coffre`, tirées à part du butin.
+  L'outil tombe par terre, en plus, et il est toujours meilleur que ceux du sac.
+- Un outil de plus : une ligne dans `outils` (son système, puis son identifiant), avec
+  `"type": "outil"` dans `objets.json`.
+
+## Construire une maison (`construction.gd`, `plan_maison.gd`, `maison.gd`, `construction.json`)
+
+- `couts` : ce que prend chaque pièce, `{"objet": nombre}`. Reprendre une pièce rend tout.
+- `zones_interdites` : des rectangles du sol, `x` et `z` de début et de fin. `nom` finit
+  la phrase « Trop près … ».
+- `portee`, `pieces_max`, `marche` (hauteur du plancher), `denivele_max` (pente sous une
+  case), `loin_des_ennemis`, `loin_des_pnj` : en mètres, sauf le nombre de pièces.
+
+Le monde est quadrillé en cases de 2,67 m, toujours les mêmes. Un sol ou un toit remplit
+une case, un mur ou une porte est sur un bord. Pour une nouvelle pièce : l'ajouter à
+`PIECES` et à `refus()` dans `plan_maison.gd`, à `MODELES`, `_ready()` et `_boites()` dans `maison.gd`,
+à `NOMS` dans `bandeau_construction.gd`, et lui donner un coût.
+
+La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
+après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
+d'essai.
 
 ## Longue-vue de MJ (`longue_vue.gd`, `vol_mj.gd`, `longue_vue.json`, système `longue_vue`)
 
