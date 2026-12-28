@@ -1,0 +1,28 @@
+{
+	"id": "pierre",
+	"nom": "Miner les gros rochers à la pioche",
+	"description": "Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d'abris près du départ et des squelettes : ils arrêtent les tirs des deux côtés. Les plus hauts se voient de loin. Une pioche permet de les miner : le rocher se fend, s'ouvre en deux, donne des pierres que Gaspard achète, puis revient au bout de 3 minutes. En attendant, il ne protège plus.",
+	"ou": "Autour du départ, près des groupes de squelettes et dans la plaine.",
+	"lieu": [13.4, 0.5, -15.4],
+	"comment": "La pioche est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Se mettre tout contre un gros rocher, clic droit bref dessus, puis ne pas bouger pendant les coups. Pour s'abriter : garder le rocher entre soi et un squelette arbalétrier.",
+	"trace": "\\[metier\\] miné ",
+	"reglages": [
+		{"nom": "Portée de la pioche (m)", "fichier": "pierre.json", "cle": "portee"},
+		{"nom": "Coups pour casser un rocher", "fichier": "pierre.json", "cle": "coups"},
+		{"nom": "Durée d'un coup (s)", "fichier": "pierre.json", "cle": "duree_coup"},
+		{"nom": "Geste (nom du clip)", "fichier": "pierre.json", "cle": "animation"},
+		{"nom": "Vitesse du geste", "fichier": "pierre.json", "cle": "vitesse_geste"},
+		{"nom": "Moment où la pointe touche (s)", "fichier": "pierre.json", "cle": "delai_impact"},
+		{"nom": "Place du mineur, du héros à la pierre (m)", "fichier": "pierre.json", "cle": "distance_au_tronc"},
+		{"nom": "Largeur de la fente avant le dernier coup (m)", "fichier": "pierre.json", "cle": "fente"},
+		{"nom": "Pierres par mètre de hauteur", "fichier": "pierre.json", "cle": "pierres_par_metre"},
+		{"nom": "Pierres au minimum", "fichier": "pierre.json", "cle": "pierres_min"},
+		{"nom": "Pierres au maximum", "fichier": "pierre.json", "cle": "pierres_max"},
+		{"nom": "Retour d'un rocher (s)", "fichier": "pierre.json", "cle": "repousse"}
+	],
+	"etat": "jouable",
+	"issue": 281,
+	"passer_au_jeu": "Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre \"pierre\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre est sa valeur dans objets.json. Un rocher se déplace dans la scène, avec Godot.",
+	"noeud": "Rochers",
+	"systeme": "pierre"
+}

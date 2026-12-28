@@ -150,13 +150,24 @@ func _tester_les_coups_recus() -> void:
 	await process_frame
 	_nouvelles()
 	var pv := _heros.obtenir_pv()
-	var ennemi := _faire_venir("squelette_hache", Vector3(1.5, 0.0, 0.0), true)
+	var ennemi := _faire_venir("squelette_bretteur", Vector3(1.5, 0.0, 0.0), true)
 	await _attendre(0.1)
 	await _attendre_que(func() -> bool: return _heros.obtenir_pv() < pv)
 	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	_une_ligne({"quoi": "coup", "de": _debug.id_de(ennemi), "a": "joueur", "avec": "coup",
 		"brut": float(ennemi._degats_du_coup()), "pris": float(pv - _heros.obtenir_pv()),
 		"vie": float(_heros.obtenir_pv()), "max": float(_heros.obtenir_pv_max())}, "un coup d'ennemi")
+	ennemi.free()
+
+	# Sur la carte d'essai, le porteur de hache commence par son gros coup annoncé.
+	pv = _heros.obtenir_pv()
+	ennemi = _faire_venir("squelette_hache", Vector3(1.5, 0.0, 0.0), true)
+	await _attendre(0.1)
+	await _attendre_que(func() -> bool: return _heros.obtenir_pv() < pv)
+	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	_une_ligne({"quoi": "coup", "de": _debug.id_de(ennemi), "a": "joueur",
+		"avec": "gros coup" if Catalogue.systeme_actif("controles") else "coup",
+		"pris": float(pv - _heros.obtenir_pv()), "vie": float(_heros.obtenir_pv())}, "le porteur de hache")
 
 	# Une armure : le brut ne change pas, le pris baisse.
 	_heros.equipement.equiper_objet("torse", "cuirasse")

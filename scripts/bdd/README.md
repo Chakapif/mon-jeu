@@ -17,6 +17,7 @@ connaître son nom, son poids, etc.).
   pas d'autoload, donc aucune modification de `project.godot`).
 - `data/objets.json` — les objets du jeu ; `data/emplacements.json` — où ils
   s'équipent ; `data/raretes.json` — chances et multiplicateurs ;
+  `data/qualites_outils.json` — celles de la pioche et de la hache ;
   `data/pnjs.json` — le vrai contenu des PNJ.
 - `data/objets_essai.json` (500 objets), `data/pnjs_essai.json` (50 PNJ),
   `data/sorts.json` (100) et `data/dialogues.json` (200) — données d'essai

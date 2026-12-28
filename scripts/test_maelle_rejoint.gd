@@ -3,12 +3,13 @@ extends SceneTree
 ## test_maelle_rejoint.gd — Maëlle rejoint le joueur, et l'objet au choix
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_maelle_rejoint.gd
-## Carte d'essai : dix squelettes tués, elle vient ; on choisit un objet légendaire
+## Carte d'essai : trois squelettes tués, elle vient ; on choisit un objet légendaire
 ## à la souris ; elle rentre quand on accepte ou refuse la suite. Carte de jeu :
 ## elle ne bouge pas.
 
 const Butin := preload("res://scripts/butin.gd")
 const QUETE := "quete_squelettes"
+const SQUELETTES := 3
 const ACCELERATION := 4
 ## Un terrain dégagé, à l'ouest, là où sont les squelettes.
 const CHAMP := Vector3(-30.0, 0.0, 0.0)
@@ -101,9 +102,9 @@ func _bouton(id: String) -> Button:
 		return Butin.objet_possede(b.get_meta("cle"))["id"] == id)[0]
 
 
-func _tuer_dix() -> void:
+func _quete_faite(squelettes := SQUELETTES) -> void:
 	_donnees.quetes.accepter(QUETE)
-	for i in 10:
+	for i in squelettes:
 		_donnees.quetes.noter_mort("squelette")
 
 
@@ -116,10 +117,10 @@ func _elle_rejoint() -> void:
 	_donnees.quetes.accepter(QUETE)
 	await _attendre(1.0)
 	_verifier(_ecart(_maelle.global_position, _place) < 0.1, "quête en cours : elle reste à sa place")
-	for i in 10:
+	for i in SQUELETTES:
 		_donnees.quetes.noter_mort("squelette")
 	await _attendre(0.5)
-	_verifier(_maelle.lecteur.current_animation == "course/Running_A", "dixième squelette : elle court")
+	_verifier(_maelle.lecteur.current_animation == "course/Running_A", "troisième squelette : elle court")
 	_verifier(await _jusqu_a(func() -> bool: return _loin() < 3.0, 12.0), "arrivée à %.1f m du joueur" % _loin())
 	await _attendre(1.0)
 	_verifier(_loin() > 2.0 and _loin() < 3.0 and _maelle.velocity.length() < 0.5
@@ -253,7 +254,7 @@ func _rentree() -> void:
 
 func _refuser() -> void:
 	print("-- Refuser --")
-	for i in 10:
+	for i in SQUELETTES:
 		_donnees.quetes.noter_mort("squelette")
 	await _poser(_place + Vector3(0.0, 0.0, 12.0))
 	await _jusqu_a(func() -> bool: return _loin() < 3.0, 9.0)
@@ -267,7 +268,7 @@ func _refuser() -> void:
 ## La partie est relue pendant qu'elle attend une réponse.
 func _recharger() -> void:
 	print("-- Recharger --")
-	_tuer_dix()
+	_quete_faite()
 	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	_donnees.charger_dictionnaire(partie)
 	await _ouvrir("res://scenes/essai.tscn")
@@ -282,11 +283,13 @@ func _recharger() -> void:
 	await _chemins_prets()
 	await _attendre(2.0)
 	_verifier(_ecart(_maelle.global_position, _place) < 0.1, "relue quête en cours : elle est à sa place")
+	# Machine chargée : sans chemins, elle ne pourrait pas rejoindre dans la suite.
+	await _chemins_prets()
 
 
 func _joueur_perche() -> void:
 	print("-- Joueur perché --")
-	for i in 10:
+	for i in SQUELETTES:
 		_donnees.quetes.noter_mort("squelette")
 	var socle := StaticBody3D.new()
 	var forme := CollisionShape3D.new()
@@ -335,7 +338,7 @@ func _tout_perdre() -> void:
 	await _poser(_scene.get_node("SpawnPoint").global_position)
 	await _rentree()
 	_verifier(_maelle.get_node("Marque").text == "!", "sa quête est à nouveau proposée")
-	_tuer_dix()
+	_quete_faite()
 	await _attendre(1.0)
 	_donnees.charger_dictionnaire(_debut)
 	await _ouvrir("res://scenes/essai.tscn")
@@ -343,10 +346,10 @@ func _tout_perdre() -> void:
 	_verifier(_ecart(_maelle.global_position, _place) < 0.1 and _suite.etat == _suite.Etat.A_SA_PLACE
 		and _maelle.get_node("Marque").text == "!", "carte rouverte : elle est à sa place, « ! »")
 	await _chemins_prets()
-	_tuer_dix()
+	_quete_faite()
 	await _poser(_place + Vector3(0.0, 0.0, 15.0))
 	_verifier(await _jusqu_a(func() -> bool: return _loin() < 3.0, 9.0),
-		"et elle rejoint de nouveau après dix squelettes (%.1f m)" % _loin())
+		"et elle rejoint de nouveau après trois squelettes (%.1f m)" % _loin())
 
 
 func _carte_de_jeu() -> void:
@@ -354,7 +357,7 @@ func _carte_de_jeu() -> void:
 	_donnees.charger_dictionnaire(_debut)
 	await _ouvrir("res://scenes/main.tscn")
 	await _attendre(1.0)
-	_tuer_dix()
+	_quete_faite(10)
 	await _attendre(3.0)
 	_verifier(_suite == null and _ecart(_maelle.global_position, _place) < 0.1, "elle ne bouge pas")
 	await _poser(_place + Vector3(0.0, 0.0, 2.5))
