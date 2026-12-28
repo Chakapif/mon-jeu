@@ -48,9 +48,11 @@ signal mort_evitee(pv_avant: int)
 
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var equipement: Equipement
 var sorts: CarnetSorts
+var arme_rangee := ""  # celle que remplace un outil tenu en main (la longue-vue)
 
 var _nom: String
 var _niveau: int
@@ -318,6 +320,14 @@ func definir_pv_max(valeur: int) -> void:
 	definir_pv(_points_de_vie)
 
 
+## Change le maximum en gardant la part de vie restante. Un seul signal : ce
+## n'est ni un coup ni un soin.
+func etirer_pv_max(valeur: int) -> void:
+	var part := float(_points_de_vie) / obtenir_pv_max()
+	_points_de_vie_max = maxi(valeur, 1)
+	definir_pv(maxi(roundi(obtenir_pv_max() * part), 1) if est_vivant() else 0)
+
+
 # --- Mana ------------------------------------------------------------------
 
 func obtenir_mana() -> int:
@@ -372,6 +382,7 @@ func vers_dictionnaire() -> Dictionary:
 		"mana_de_classe": _mana_de_classe,
 		"gains_de_classe": _gains_de_classe(),
 		"equipement": equipement.vers_dictionnaire(),
+		"arme_rangee": arme_rangee,
 		"sorts": sorts.vers_dictionnaire(),
 	}
 
@@ -392,6 +403,24 @@ func degats_au_niveau(base: int) -> int:
 	return roundi(base * facteur_de_degats())
 
 
+## Dégâts réels d'une attaque de base [param base], [param bonus] étant ceux de
+## l'arme (bonus_de_degats()). Avec la règle des dégâts (regle_degats.gd), l'arme
+## compte en proportion de la base ; sans elle, elle s'ajoute telle quelle.
+func degats_de(base: int, bonus: int) -> int:
+	if RegleDegats.active():
+		return roundi(base * RegleDegats.facteur(facteur_de_degats(), bonus))
+	return degats_au_niveau(base) + bonus
+
+
+## Points que retire le coup d'un ennemi, armure non comptée. Avec la règle des
+## dégâts, sa fiche vaut pour la vie du niveau 1 : il prend la même part à tout
+## niveau. Sans compter les bijoux de vie, qui ne protégeraient de rien.
+func degats_subis(degats: int) -> int:
+	if not RegleDegats.active():
+		return degats
+	return roundi(degats * float(pv_max_sans_equipement()) / int(Catalogue.obtenir_classe(_classe)["points_de_vie"]))
+
+
 ## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet).
 func facteur_de_degats() -> float:
 	var part := float(Catalogue.obtenir_classe(_classe).get("gain_degats_par_niveau", 0.0))
@@ -401,11 +430,18 @@ func facteur_de_degats() -> float:
 ## Ce qui s'ajoute aux dégâts : l'arme, et les gains des paliers quand la classe
 ## n'a pas sa propre part par niveau.
 func bonus_de_degats() -> int:
-	var bonus := int(Catalogue.obtenir_objet(equipement.obtenir("arme")).get("degats", 0))
+	var bonus := int(Catalogue.obtenir_objet(arme_de_combat()).get("degats", 0))
 	if not Catalogue.obtenir_classe(_classe).has("gain_degats_par_niveau"):
 		for palier in Catalogue.lister_niveaux().slice(0, _niveau):
 			bonus += palier["gain_degats"]
 	return bonus
+
+
+## L'arme qui compte pour la force du joueur : un outil tenu à sa place (la
+## longue-vue) n'affaiblit ni ne renforce les ennemis réglés sur elle.
+func arme_de_combat() -> String:
+	var tenue := equipement.obtenir("arme")
+	return arme_rangee if Catalogue.obtenir_objet(tenue).get("type", "") == "outil" else tenue
 
 
 ## Points d'armure de tout ce qui est porté.
@@ -506,6 +542,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))
 	_definir_experience(int(donnees.get("experience", 0)))
+	var rangee = donnees.get("arme_rangee")
+	arme_rangee = rangee if typeof(rangee) == TYPE_STRING else ""
 	# Avant la vie et la mana : l'équipement en relève les maximums.
 	var donnees_equipement = donnees.get("equipement", {})
 	if typeof(donnees_equipement) == TYPE_DICTIONARY:

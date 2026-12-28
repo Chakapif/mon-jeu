@@ -9,6 +9,7 @@ extends Node3D
 
 const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const PassageLibre := preload("res://scripts/passage_libre.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
 signal arrive(point: Vector3)
@@ -82,7 +83,9 @@ func _physics_process(delta: float) -> void:
 	var arrivee := global_position + direction * pas
 	var requete := PhysicsRayQueryParameters3D.create(
 		global_position, arrivee, _masque_en_vol(), [tireur] + _traverses)
-	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	var touche := _corps_au_depart(requete) if parcouru == 0.0 else {}
+	if touche.is_empty():
+		touche = get_world_3d().direct_space_state.intersect_ray(requete)
 	if not touche.is_empty():
 		if is_instance_valid(cible) and touche.collider != cible \
 				and touche.collider is CharacterBody3D:
@@ -101,6 +104,19 @@ func _physics_process(delta: float) -> void:
 	if parcouru >= limite:
 		journaliser(get_tree(), sort, cible, [])
 		queue_free()
+
+
+# Le héros se tient dans un ennemi (passage_libre.gd) : un rayon parti de
+# l'intérieur d'un corps ne le voit pas, sauf si on le demande.
+func _corps_au_depart(requete: PhysicsRayQueryParameters3D) -> Dictionary:
+	if not PassageLibre.ouvert():
+		return {}
+	requete.hit_from_inside = true
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	requete.hit_from_inside = false
+	var corps: Node = touche.get("collider")
+	return touche if corps != null and touche.normal == Vector3.ZERO \
+		and (corps.is_in_group("ennemis") or corps.is_in_group("joueur")) else {}
 
 
 # Dragon toujours ciblable en vol (carte d'essai) : le sort le suit jusqu'au bout,

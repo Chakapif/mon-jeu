@@ -4,7 +4,7 @@
 	"description": "Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, avec sa rareté et sa quantité. Il se reprend comme du butin. Lâché sur une fenêtre, il revient dans le sac. Un objet légendaire demande une confirmation. La mort efface ce qui est au sol ; quitter le jeu ne l'efface pas.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, F ou un clic droit dessus le reprend.",
+	"comment": "Ouvrir le sac (B), glisser un objet dans le décor et lâcher. Une seconde après, un clic droit dessus le reprend.",
 	"reglages": [
 		{
 			"nom": "Distance du jet (m)",
