@@ -177,9 +177,10 @@ func _tester_vrais_objets() -> void:
 		if o.modele != "":
 			complet = complet and ResourceLoader.exists(o.modele) and load(o.modele) is PackedScene
 		if o.emplacement != "":
-			# Une tenue de style agit autrement que par des dégâts ou de l'armure.
-			complet = complet and sortes.has(o.emplacement) \
-				and (o.degats + o.armure + o.pv_max + o.mana_max > 0 or not Styles.bonus_de(o.id).is_empty())
+			# Une tenue de style agit autrement que par des dégâts ou de l'armure, et un
+			# outil tenu (la longue-vue) n'a justement aucun effet.
+			var agit: bool = o.degats + o.armure + o.pv_max + o.mana_max > 0 or not Styles.bonus_de(o.id).is_empty()
+			complet = complet and sortes.has(o.emplacement) and agit != (o.type == "outil")
 		if not complet:
 			defauts.append(o.id)
 	_verifier("chaque vrai objet a icône, modèle, emplacement, effet et prix %s" % [defauts], defauts.is_empty())

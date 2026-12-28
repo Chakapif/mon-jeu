@@ -9,6 +9,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
+const Vagues := preload("res://scripts/vagues.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN := "user://test_jeanzantest.json"
 ## Une partie écrite par le code du 28/12/2026 (a467a3cf), avant le lever de bouclier
@@ -70,7 +71,7 @@ func _lancer() -> void:
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
-	_verifier(sorts_de_l_essai == {"boule_de_feu": [50, 3.0], "foudre": [150, 3.0]}
+	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 3.0], "foudre": [_degats_de_l_essai("foudre"), 3.0]}
 		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [120, 2.0], "foudre": [330, 2.0]},
 		"le magicien : foudre 330, les deux sorts en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
 	_controler_ses_regles()
@@ -88,11 +89,18 @@ func _lancer() -> void:
 	_verifier(carte.has_node("Essais/CoffrePersonnel") and get_nodes_in_group("batiments_ouverts").size() == 2,
 		"le donjon et la tour sont ouverts, avec le coffre personnel (test_coffre_jeanzantest.gd)")
 	_verifier(_joueur.inventaire.possede("hache_bucheron"), "la hache de bûcheron est dans le sac")
+	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
+	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
+	var monstres: Dictionary = carte.get_node("Essais/IlesVolantes/Gardiens").reglages["monstres"]
+	var parts: Dictionary = Styles.reglages()["gardiens_degats_part"]
+	_verifier(monstres.keys().all(func(id: String) -> bool: return monstres[id]["degats_part"] == parts.get(id)),
+		"chaque gardien frappe comme styles.json le dit %s" % [parts])
 	var cartes: Control = carte.get_node("Hud/Racine/BarreAmeliorations")
 	_verifier(carte.get_node("SuiviQuetes").panneau.position.y >= cartes.position.y + cartes.COTE, "le suivi de quête reste sous les cartes")
 
 	await _controler_le_depart(carte)
 	await _controler_les_tenues(carte)
+	await _controler_le_canon(carte)
 	_controler_les_coffres()
 	_controler_la_chance()
 	_controler_les_potions()
@@ -121,10 +129,13 @@ func _lancer() -> void:
 # Ce que la carte d'essai change et que Jeanzantest garde comme avant.
 func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
-	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts"].filter(
+	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
+		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
-		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ni butin à niveau, ni seize emplacements, ni partie effacée à la mort %s" % [allumes])
+		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
+	_verifier(["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"].all(
+		func(s: String) -> bool: return Catalogue.systeme_actif(s)), "l'ambiance spatiale et le dôme de la carte d'essai")
 	var butin := Catalogue.reglages_butin()
 	_verifier(is_equal_approx(butin["reduction_par_point_armure"], 0.02) and butin["attente_potion_s"] == 0.0
 		and butin["categories"].map(func(c: Dictionary) -> String: return "%s %d" % [c["categorie"], c["poids"]])
@@ -143,6 +154,12 @@ func _controler_ses_regles() -> void:
 		and Catalogue.reglages_vagues()["part_tireurs"] == 0.0 and Catalogue.reglage("alerte_rayon_m") == 0.0,
 		"tireurs à 12 m, pas dans les vagues, et pas d'entraide")
 	_verifier(Catalogue.obtenir_pnj("pnj_villageoise")["rejoint"].is_empty(), "Maëlle reste à sa place")
+	_verifier(["vie_par_vague", "degats_par_vague"].all(func(nom: String) -> bool: return Vagues.renfort(nom, 30) == 1.0),
+		"les vagues ne deviennent pas plus fortes : c'est le niveau du héros qui compte")
+	var gaspard := Catalogue.reglages_marchand()
+	_verifier(gaspard["taille_stock"] == 8 and gaspard["raretes_par_reputation"].is_empty() and gaspard["edition"] == 0
+		and Catalogue.reglages_coffres()["liste_legendaire"] == "" and not Catalogue.reglages_coffres()["jamais_deux_sans_equipement"],
+		"Gaspard et les coffres comme avant")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var armes := {}
@@ -155,6 +172,12 @@ func _controler_ses_regles() -> void:
 
 func _barre() -> Array:
 	return _joueur.personnage.sorts.obtenir_barre()
+
+
+# Ce qu'écrit la carte d'essai, lu dans son fichier : jalcim règle ces chiffres.
+func _degats_de_l_essai(id: String) -> int:
+	var fiches: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/essai/capacites.json"))
+	return int(fiches.filter(func(c: Dictionary) -> bool: return c["id"] == id)[0]["degats"])
 
 
 func _degats_et_recharge(ids: Array) -> Dictionary:
@@ -266,6 +289,31 @@ func _controler_les_tenues(carte: Node) -> void:
 
 
 # Les coffres de la carte de jeu, remplis plus souvent (choix du game designer).
+# Le Géant éloigne la caméra, le canon aussi : chacun ne rend que ce qu'il a pris.
+func _controler_le_canon(carte: Node) -> void:
+	print("\n-- Le Géant dans le canon --")
+	var canon := carte.get_node("Essais/Canon")
+	var heros: CharacterBody3D = carte.get_node("Player")
+	var ultimes: Node = heros.get_node("CombatJoueur/Pouvoirs").ultimes
+	var bras: SpringArm3D = heros.camera_rig.spring_arm
+	var place := heros.global_position
+	var recul := bras.spring_length
+	canon._joueur = heros
+	heros.global_position = canon._place_libre()
+	heros.velocity = Vector3.ZERO
+	await _images(10)
+	ultimes.commencer(Catalogue.obtenir_capacite("geant"))
+	await _images(40)
+	canon.entrer()
+	_verifier(canon.occupe and ultimes.en_cours() == "geant" and bras.spring_length > recul, "le Géant entre dans le canon")
+	ultimes.arreter()
+	await _images(40)
+	canon.sortir()
+	_verifier(is_equal_approx(bras.spring_length, recul), "fini dedans, la caméra revient à sa place (%.1f m, avant %.1f)" % [bras.spring_length, recul])
+	heros.global_position = place
+	await _images(5)
+
+
 func _controler_les_coffres() -> void:
 	print("\n-- Les coffres --")
 	var rng := RandomNumberGenerator.new()
@@ -976,9 +1024,10 @@ func _controler_les_autres_cartes() -> void:
 # Sur la carte d'essai, les info-bulles restent mot pour mot celles d'avant.
 func _controler_l_essai_au_survol() -> void:
 	var lues: Array = _barre().filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String: return _infobulle(current_scene, id))
-	var bonus: int = _joueur.personnage.bonus_de_degats()
-	var attendues := ["Coup puissant\nDégâts : %d" % (100 + bonus), "Lever de bouclier", "Dash", "Lancer de poignards\nDégâts : %d" % (30 + bonus),
-		"Boule de feu\nDégâts : %d\nExplosion : %d" % [50 + bonus, 50 + bonus], "Foudre\nDégâts : %d" % (150 + bonus)]
+	var vaut := func(id: String) -> int: return _joueur.personnage.degats_de(_degats_de_l_essai(id), _joueur.personnage.bonus_de_degats())
+	var boule: int = vaut.call("boule_de_feu")
+	var attendues := ["Coup puissant\nDégâts : %d" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash", "Lancer de poignards\nDégâts : %d" % vaut.call("lancer_poignards"),
+		"Boule de feu\nDégâts : %d\nExplosion : %d" % [boule, boule], "Foudre\nDégâts : %d" % vaut.call("foudre")]
 	_verifier(lues == attendues, "essai : les info-bulles des sorts n'ont pas changé %s" % [lues])
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
 	_verifier(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")) == ["Armure 30"] and fournisseur._effets(Catalogue.obtenir_objet("ecu")) == ["Armure 38"],

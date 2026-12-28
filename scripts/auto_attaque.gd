@@ -10,6 +10,7 @@ extends RefCounted
 ##   const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 ##   var degats := AutoAttaque.frapper(joueur)         # valeur commune
 ##   var degats := AutoAttaque.frapper(joueur, 0.05)   # sa propre part
+##   var degats := AutoAttaque.frapper(joueur, -1.0, 1.5)  # commune, moitié plus fort
 
 const CHEMIN := "res://scripts/bdd/data/auto_attaque.json"
 
@@ -27,10 +28,11 @@ static func part() -> float:
 	return float(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["degats_part"])
 
 
-## [param joueur] : le corps du joueur (il porte CombatJoueur). [param attaque] : son
-## nom, pour le journal. Renvoie les dégâts envoyés, avant armure.
-static func frapper(joueur: Node, sa_part := -1.0, attaque := "") -> int:
+## [param joueur] : le corps du joueur (il porte CombatJoueur). Renvoie les
+## dégâts envoyés, avant armure. [param force] les multiplie (boss de vague).
+## [param attaque] : son nom, pour le journal.
+static func frapper(joueur: Node, sa_part := -1.0, force := 1.0, attaque := "") -> int:
 	var personnage = joueur.get_node("/root/Joueur").personnage
-	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * (sa_part if sa_part >= 0.0 else part())), 1)
+	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * (sa_part if sa_part >= 0.0 else part()) * force), 1)
 	joueur.get_node("CombatJoueur").recevoir_degats(degats, attaque)
 	return degats

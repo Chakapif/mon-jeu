@@ -384,13 +384,16 @@ func _peupler_profil() -> void:
 
 
 # "Dégâts : ×2,6 +11    Armure : 24 (−48 % de dégâts reçus)". Le "×" n'est écrit
-# que si le niveau multiplie les dégâts.
+# que si quelque chose multiplie les dégâts, le "+" que si quelque chose s'ajoute.
 func _texte_totaux(totaux: Dictionary, ecart: String) -> String:
 	var facteur := String.num(totaux["facteur_degats"], 2).trim_suffix(".0")
-	var degats := "Dégâts : ×%s" % facteur.replace(".", ",")
-	if totaux.has("bonus_degats"):
-		degats = "Dégâts : %s+%d" % [
-			"" if facteur == "1" else "×%s " % facteur.replace(".", ","), totaux["bonus_degats"]]
+	var morceaux: PackedStringArray = []
+	if facteur != "1" or not totaux.has("bonus_degats"):  # avec les styles, rien ne s'ajoute
+		morceaux.append("×" + facteur.replace(".", ","))
+	var bonus: int = totaux.get("bonus_degats", 0)
+	if bonus != 0 or morceaux.is_empty():
+		morceaux.append("+%d" % bonus)
+	var degats := "Dégâts : " + " ".join(morceaux)
 	var armure := "Armure : %d" % totaux["armure"]
 	if totaux["armure"] > 0:
 		armure += " (−%d %% de dégâts reçus)" % roundi(totaux["reduction"] * 100.0)

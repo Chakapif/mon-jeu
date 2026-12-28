@@ -121,6 +121,7 @@
    "etourdit_s": {"type": "number"},
    "rayon": {"type": "number"},
    "ultime": {"type": "boolean"},
+   "systeme": {"type": "string"},
    "taille": {"type": "number"},
    "facteur_degats": {"type": "number"},
    "facteur_recus": {"type": "number"},

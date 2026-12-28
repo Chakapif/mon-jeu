@@ -11,6 +11,7 @@ const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
 const ECHANGES := {"acheté": "achat", "vendu": "vente", "racheté": "rachat"}
@@ -26,6 +27,7 @@ var grille_sac: GridContainer  # grille_sac.gd
 var liste_rachat: VBoxContainer
 var bouton_fermer: Button
 
+var _donnees: FournisseurJoueur
 var _pnj: Node3D
 var _ordre_sac: Array = []  # clés montrées côté joueur, dans l'ordre
 var _cases := {}  # clé -> nombre de cases qu'elle a occupées depuis l'ouverture
@@ -35,6 +37,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	layer = 3
 	_rng.randomize()
+	_donnees = FournisseurJoueur.new(_joueur())
 	_construire()
 	panneau.visible = false
 	_joueur().inventaire.change.connect(_rafraichir)
@@ -46,7 +49,8 @@ func est_ouvert() -> bool:
 
 func ouvrir(pnj: Node3D) -> void:
 	_pnj = pnj
-	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng)
+	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng,
+		_joueur().personnage.obtenir_niveau())
 	_joueur().marchand.proposer_une_tenue(_joueur(), _rng)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
@@ -187,8 +191,10 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	if icone != "" and ResourceLoader.exists(icone):
 		bouton.icon = load(icone)
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
-	bouton.tooltip_text = "%s\nDégâts %d, armure %d\n%s" % [rarete.get("nom", ""),
-		objet.get("degats", 0), objet.get("armure", 0),
+	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
+	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana
+		apports = "\n".join(_donnees.effets_de(cle))
+	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports,
 		Styles.description(objet, Styles.style_de(_joueur().personnage.equipement))]
 	for ligne in [Styles.precision(objet), Styles.ses_sorts(objet)]:
 		if ligne != "":

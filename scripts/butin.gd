@@ -10,7 +10,9 @@ extends RefCounted
 ## "niveau" au-dessus de 1.
 ## Réglages : scripts/bdd/data/butin.json et raretes.json.
 ##
-## Donner un équipement au joueur (corps, coffre, récompense) : creer_objet().
+## Donner un équipement au joueur : creer_objet() s'il le trouve, au_niveau() s'il
+## lui est promis (récompense au choix). cle() fabrique toutes les clés : aucun
+## objet ne dépasse le niveau maximum.
 ##
 ##     const Butin := preload("res://scripts/butin.gd")
 
@@ -18,19 +20,34 @@ const RARETE_COMMUNE := "commun"
 const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
 const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
-const LEGENDAIRE := "legendaire"  # rareté qu'on ne trouve que dans les coffres
+const LEGENDAIRE := "legendaire"  # rareté qu'aucun corps ne laisse
 const SYSTEME_OR := "blancs_en_or"  # un objet blanc inutile se change en pièces
 ## Système (data/systemes.json) : le niveau du joueur fait celui des trouvailles.
 const SYSTEME_NIVEAU := "butin_a_niveau"
 const SYSTEME_16 := "equipement_16"  # seize emplacements au lieu de quatre
+## Liste toute faite : tout ce qui s'équipe sur cette carte.
+const EQUIPEMENTS := "equipements"
+## Deux emplacements à moins de 3 % l'un de l'autre sont autant en retard : les
+## arrondis ne doivent pas toujours désigner le même.
+const ECART_EGAL := 0.03
 
 
 static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1) -> String:
 	if rarete == "":
 		rarete = RARETE_COMMUNE
+	if Catalogue.niveau_max() > 0:  # 0 : table des niveaux abîmée
+		niveau = mini(niveau, Catalogue.niveau_max())
 	if niveau > 1:
 		return SEPARATEUR.join([id, rarete, str(niveau)])
 	return id if rarete == RARETE_COMMUNE else id + SEPARATEUR + rarete
+
+
+## [param cle_objet], ramenée au niveau maximum. Tout autre texte passe sans changer.
+static func cle_permise(cle_objet: String) -> String:
+	if cle_objet.count(SEPARATEUR) != 2 or Catalogue.obtenir_objet(cle_objet).is_empty():
+		return cle_objet
+	var objet := objet_possede(cle_objet)
+	return cle(objet["id"], objet["rarete"], objet["niveau"])
 
 
 static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
@@ -46,14 +63,20 @@ static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
 
 
 ## Le nom à montrer : "Épée, niveau 25". Sans niveaux sur la carte, "Épée" ; un
-## objet inconnu garde son identifiant.
+## outil n'en a jamais, un objet inconnu garde son identifiant.
 static func nom(cle_objet: String) -> String:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	var niveau := int(objet.get("niveau", 1))
-	if str(objet.get("emplacement", "")) == "" \
+	if not a_un_niveau(cle_objet) \
 			or niveau == 1 and not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return objet.get("nom", cle_objet)
 	return "%s, niveau %d" % [objet["nom"], niveau]
+
+
+## Ce qui s'équipe a un niveau, sauf un outil qui se tient (la longue-vue).
+static func a_un_niveau(cle_objet: String) -> bool:
+	var objet := Catalogue.obtenir_objet(cle_objet)
+	return str(objet.get("emplacement", "")) != "" and objet["type"] != "outil"
 
 
 ## Ce qu'on compare entre deux objets d'un même emplacement : les dégâts d'une
@@ -68,43 +91,101 @@ static func force(cle_objet: String) -> int:
 		else objet["armure"] + objet["pv_max"] + objet["mana_max"]
 
 
-## LA fonction qui crée un équipement trouvé ou reçu par [param joueur]
-## (l'autoload Joueur). Renvoie sa clé, à donner à inventaire.ramasser().
-## La rareté est gardée ; le niveau est celui du joueur, monté juste assez pour
-## battre ce qu'il a de mieux, porté ou dans le sac, au même emplacement.
-## Système "butin_a_niveau" éteint, ou objet qui ne s'équipe pas : sans niveau.
-static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
-	var emplacement := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
-	if emplacement == "" or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+## LA fonction qui crée un équipement trouvé par [param joueur] (l'autoload
+## Joueur). Renvoie sa clé, à donner à inventaire.ramasser(). Il est au niveau du
+## joueur ; sa rareté monte juste assez pour battre ce que le joueur a de mieux au
+## même emplacement. Avant, piece_pour() choisit quel objet lui servira.
+static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE,
+		rng: RandomNumberGenerator = null) -> String:
+	var promis := au_niveau(joueur, id, rarete)
+	if not a_un_niveau(id) or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+		return promis
+	var emplacement: String = Catalogue.obtenir_objet(id)["emplacement"]
+	return cle(id, rarete_pour_battre(promis, joueur.meilleure_force(emplacement), rng),
+		joueur.personnage.obtenir_niveau())
+
+
+## Un équipement au niveau de [param joueur], avec la rareté annoncée. Système
+## "butin_a_niveau" éteint, ou objet qui ne s'équipe pas : sans niveau.
+static func au_niveau(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
+	if not a_un_niveau(id) or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return cle(id, rarete)
-	return cle(id, rarete, niveau_pour_battre(id, rarete,
-		joueur.meilleure_force(emplacement), joueur.personnage.obtenir_niveau()))
+	return cle(id, rarete, joueur.personnage.obtenir_niveau())
 
 
-## Le plus petit niveau, à partir de [param depart], où l'objet dépasse
-## [param force_a_battre].
-static func niveau_pour_battre(id: String, rarete: String, force_a_battre: int, depart: int) -> int:
-	var au_niveau_1: float = force(id) * float(Catalogue.obtenir_rarete(rarete).get("multiplicateur", 1.0))
-	var gain := Catalogue.gain_par_niveau_objet()
-	if au_niveau_1 <= 0.0 or gain <= 0.0:
-		return depart
-	# Saute près du but, puis finit pas à pas : l'arrondi fait foi.
-	var niveau := maxi(depart, floori((force_a_battre / au_niveau_1 - 1.0) / gain))
-	while force(cle(id, rarete, niveau)) <= force_a_battre:
-		niveau += 1
-	return niveau
+## La première rareté, à partir de celle de [param cle_objet], où il dépasse
+## [param force_a_battre] sans changer de niveau. Aucune n'y arrive : la sienne.
+## Le légendaire reste exceptionnel : il faut en plus la chance
+## "chance_de_monter_en_legendaire" (butin.json).
+static func rarete_pour_battre(cle_objet: String, force_a_battre: int, rng: RandomNumberGenerator = null) -> String:
+	var objet := objet_possede(cle_objet)
+	var raretes: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
+	for rarete: String in raretes.slice(maxi(raretes.find(objet["rarete"]), 0)):
+		if force(cle(objet["id"], rarete, objet.get("niveau", 1))) <= force_a_battre:
+			continue
+		if rarete == LEGENDAIRE and objet["rarete"] != LEGENDAIRE:
+			var tirage := randf() if rng == null else rng.randf()
+			if tirage >= float(Catalogue.reglages_butin().get("chance_de_monter_en_legendaire", 0.0)):
+				break
+		return rarete
+	return objet["rarete"]
 
 
-## La protection ou le bijou à donner à la place de [param id] : tant qu'il reste
-## un emplacement pour lequel le joueur n'a rien, ce qu'il trouve est pour un de
-## ceux-là ("armures" de butin.json). Le reste passe sans changer.
-static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator) -> String:
+## L'objet à donner à la place de [param id], trouvé avec la rareté [param rarete].
+## Une protection ou un bijou va d'abord à un emplacement vide ("armures" de
+## butin.json). Un objet qui ne peut rien améliorer devient un objet pour
+## l'emplacement le plus en retard, parmi ceux où une amélioration existe ; un
+## légendaire n'est visé que si aucune autre rareté n'améliore quoi que ce soit.
+static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rarete := RARETE_COMMUNE) -> String:
 	var sorte := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
-	if sorte in ["", "arme"] or not Catalogue.systeme_actif(SYSTEME_16) or joueur.meilleure_force(sorte) == 0:
+	if sorte == "":
 		return id
-	var manquants: Array = Catalogue.reglages_butin().get("armures", []).filter(func(ligne: Dictionary) -> bool:
-		return _existe(ligne) and joueur.meilleure_force(Catalogue.obtenir_objet(ligne["objet"])["emplacement"]) == 0)
-	return str(_choisir(rng, manquants).get("objet", id))
+	if sorte != "arme" and Catalogue.systeme_actif(SYSTEME_16) and joueur.meilleure_force(sorte) > 0:
+		var manquants: Array = Catalogue.reglages_butin().get("armures", []).filter(func(ligne: Dictionary) -> bool:
+			return _existe(ligne) and joueur.meilleure_force(Catalogue.obtenir_objet(ligne["objet"])["emplacement"]) == 0)
+		if not manquants.is_empty():
+			return str(_choisir(rng, manquants).get("objet", id))
+	if not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+		return id
+	var plafonds: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
+	plafonds.erase(LEGENDAIRE)
+	for plafond: String in [LEGENDAIRE] if rarete == LEGENDAIRE else [plafonds.back(), LEGENDAIRE]:
+		if force(au_niveau(joueur, id, plafond)) > joueur.meilleure_force(sorte):
+			return id
+		var utiles := _ameliorations(joueur, plafond)
+		if not utiles.is_empty():
+			return _pour_le_plus_en_retard(joueur, utiles, rng)
+	return id  # tout est au maximum : l'objet tiré. À décider autrement ? C'est ici.
+
+
+# Tout ce qui, avec la rareté [param plafond], battrait ce que le joueur a de mieux.
+static func _ameliorations(joueur: Node, plafond: String) -> Array:
+	var a_battre := {}  # sorte d'emplacement -> force : compté une seule fois
+	return Catalogue.lister_equipements().filter(func(o: Dictionary) -> bool:
+		var sorte: String = o["emplacement"]
+		if not a_battre.has(sorte):
+			a_battre[sorte] = joueur.meilleure_force(sorte)
+		return force(au_niveau(joueur, o["id"], plafond)) > a_battre[sorte])
+
+
+# En retard : ce qu'il a de mieux, comparé au légendaire de son niveau. À égalité, au
+# hasard. Une arme est du style de celle qu'il tient : de tir ou de mêlée.
+static func _pour_le_plus_en_retard(joueur: Node, objets: Array, rng: RandomNumberGenerator) -> String:
+	var atteint := {}  # sorte d'emplacement -> part du légendaire déjà atteinte
+	for objet: Dictionary in objets:
+		var sorte: String = objet["emplacement"]
+		atteint[sorte] = minf(atteint.get(sorte, INF),
+			joueur.meilleure_force(sorte) / float(force(au_niveau(joueur, objet["id"], LEGENDAIRE))))
+	var seuil: float = atteint.values().min() + ECART_EGAL
+	var sortes := atteint.keys().filter(func(sorte: String) -> bool: return atteint[sorte] <= seuil)
+	var choisie: String = sortes[rng.randi() % sortes.size()]
+	var choix := objets.filter(func(o: Dictionary) -> bool: return o["emplacement"] == choisie)
+	var tenue := Catalogue.obtenir_objet(joueur.personnage.arme_de_combat())
+	if choisie == "arme" and not tenue.is_empty():
+		var du_style := choix.filter(func(o: Dictionary) -> bool: return o["combat"] == tenue["combat"])
+		if not du_style.is_empty():
+			choix = du_style
+	return choix[rng.randi() % choix.size()]["id"]
 
 
 ## Vrai pour un objet blanc trouvé alors que [param joueur] porte une meilleure
@@ -164,14 +245,14 @@ static func tirer_rarete(rng: RandomNumberGenerator, parts: Dictionary = {}) -> 
 
 ## Un objet tiré dans [param table] : [{"objet": id, "poids": p, "quantite":
 ## [min, max] (facultatif)}]. Une ligne {"liste": "armes", "poids": p} fait tirer
-## dans cette liste de butin.json. Seul ce qui s'équipe peut être mieux que commun.
+## dans cette liste, voir lignes(). Seul ce qui s'équipe peut être mieux que commun.
 ## Renvoie un objet possédé, ou {} si la table est vide.
 static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = {}) -> Dictionary:
 	var ligne := _choisir(rng, table.filter(_existe))
 	if ligne.is_empty():
 		return {}
 	if ligne.has("liste"):
-		return tirer(Catalogue.reglages_butin()[ligne["liste"]], rng, parts)
+		return tirer(lignes(ligne["liste"]), rng, parts)
 	var id := str(ligne["objet"])
 	var intervalle: Array = ligne.get("quantite", [1, 1])
 	var quantite := rng.randi_range(int(intervalle[0]), int(intervalle[1]))
@@ -179,6 +260,15 @@ static func tirer(table: Array, rng: RandomNumberGenerator, parts: Dictionary = 
 	if str(Catalogue.obtenir_objet(id).get("emplacement", "")) != "":
 		rarete = tirer_rarete(rng, parts)
 	return {"id": id, "rarete": rarete, "quantite": quantite}
+
+
+## Les lignes de la liste [param nom_liste] : celle de butin.json, ou EQUIPEMENTS, où une
+## pièce ajoutée à objets.json entre toute seule.
+static func lignes(nom_liste: String) -> Array:
+	if nom_liste == EQUIPEMENTS:
+		return Catalogue.lister_equipements().map(
+			func(o: Dictionary) -> Dictionary: return {"objet": o["id"], "poids": 1})
+	return Catalogue.reglages_butin().get(nom_liste, [])
 
 
 ## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par
@@ -207,21 +297,27 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 # Faux pour un objet d'un système éteint sur cette carte, ou une liste sans rien.
 static func _existe(ligne: Dictionary) -> bool:
 	if ligne.has("liste"):
-		return (Catalogue.reglages_butin().get(ligne["liste"], []) as Array).any(_existe)
+		return lignes(ligne["liste"]).any(_existe)
 	if not ligne.has("objet"):
 		return false
 	var systeme := str(Catalogue.obtenir_objet(str(ligne["objet"])).get("systeme", ""))
 	return systeme == "" or Catalogue.systeme_actif(systeme)
 
 
-## Ce que contient un coffre (data/coffres.json) : une arme légendaire, très
-## rare, un équipement de rareté tirée au sort, un lingot d'or, des pièces ou une
-## potion.
-static func butin_de_coffre(rng: RandomNumberGenerator) -> Dictionary:
+## Ce que contient un coffre (data/coffres.json) : un légendaire, très rare (une des
+## "armes_legendaires", ou un objet de la "liste_legendaire"), un équipement de
+## rareté tirée au sort, un lingot d'or, des pièces ou une potion.
+## [param equipement_voulu] : seulement ce qui s'équipe.
+static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := false) -> Dictionary:
 	var reglages := Catalogue.reglages_coffres()
 	var butin := Catalogue.reglages_butin()
-	match str(_choisir(rng, reglages.get("contenu", [])).get("categorie", "")):
+	var contenu: Array = reglages.get("contenu", [])
+	if equipement_voulu:
+		contenu = contenu.filter(func(c: Dictionary) -> bool: return c["categorie"] in ["legendaire", "equipement"])
+	match str(_choisir(rng, contenu).get("categorie", "")):
 		"legendaire":
+			if str(reglages.get("liste_legendaire", "")) != "":
+				return tirer(lignes(reglages["liste_legendaire"]), rng, {LEGENDAIRE: 1})
 			var armes: Array = reglages["armes_legendaires"].filter(
 				func(id: String) -> bool: return _existe({"objet": id}))
 			return {"id": armes[rng.randi_range(0, armes.size() - 1)], "rarete": LEGENDAIRE, "quantite": 1}

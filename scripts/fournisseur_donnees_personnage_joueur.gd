@@ -6,6 +6,7 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -68,7 +69,8 @@ func obtenir_stats_vitales() -> Dictionary:
 	}
 
 ## Ce que valent le niveau et l'équipement réunis, tel que le combat le calcule :
-## un coup fait base × facteur_degats + bonus_degats (absent avec les styles).
+## un coup fait base × facteur_degats + bonus_degats. Avec la règle des dégâts,
+## l'arme est déjà dans le facteur ; avec les styles aussi, et bonus_degats est absent.
 func obtenir_totaux() -> Dictionary:
 	var p: Personnage = _joueur.personnage
 	if Styles.actif():  # l'arme multiplie les dégâts, et des cartes protègent aussi
@@ -77,8 +79,10 @@ func obtenir_totaux() -> Dictionary:
 			"armure": p.armure_portee(),
 			"reduction": 1.0 - (1.0 - p.reduction_armure()) * Styles.valeur(_joueur, "armure", 1.0),
 		}
+	var regle := RegleDegats.active()
 	return {
-		"facteur_degats": p.facteur_de_degats(), "bonus_degats": p.bonus_de_degats(),
+		"facteur_degats": RegleDegats.facteur(p.facteur_de_degats(), p.bonus_de_degats()) if regle else p.facteur_de_degats(),
+		"bonus_degats": 0 if regle else p.bonus_de_degats(),
 		"armure": p.armure_portee(), "reduction": p.reduction_armure(),
 	}
 
@@ -107,6 +111,10 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 ## Nom, icône, couleur et rareté d'un objet, comme dans le sac.
 func montrer_objet(cle: String) -> Dictionary:
 	return _apparence(cle)
+
+## Ce que l'objet apporte, une ligne par effet.
+func effets_de(cle: String) -> Array:
+	return _effets(Catalogue.obtenir_objet(cle))
 
 func obtenir_equipement() -> Dictionary:
 	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
@@ -179,8 +187,8 @@ func _detail_du_sort(id: String) -> String:
 		if capacite.has(champ[0]) and Styles.actif():
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite))])
 		elif capacite.has(champ[0]):
-			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_au_niveau(
-				int(capacite[champ[0]])) + _joueur.personnage.bonus_de_degats()])
+			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_de(
+				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats())])
 	if Styles.actif():
 		lignes.append_array(_prix_du_sort(capacite))
 	return "\n".join(lignes)

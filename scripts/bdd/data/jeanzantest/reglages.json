@@ -1,6 +1,8 @@
 {
 	"_": "0 : pas d'entraide entre ennemis, pas d'attente dans le noir.",
 	"niveaux_par_choix": 5,
+	"auto_attaque_degats": 50,
+	"tremplin_donjon_hauteur_m": 12.0,
 	"auto_attaque_intervalle_distance_s": 1.0,
 	"vie_par_seconde": 30.0,
 	"alerte_rayon_m": 0.0,

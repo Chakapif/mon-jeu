@@ -18,7 +18,17 @@ func montrer(nom_cible: String, pv: int, pv_max: int) -> void:
 	nom.text = nom_cible
 	barre.max_value = pv_max
 	barre.value = pv
-	chiffres.text = "%d / %d" % [pv, pv_max]
+	chiffres.text = "%s / %s" % [lisible(pv), lisible(pv_max)]
+
+
+## Par paquets de trois chiffres à partir de 10 000 : « 3 589 000 ».
+static func lisible(nombre: int) -> String:
+	var texte := str(nombre)
+	if nombre < 10000:
+		return texte
+	for place in range(texte.length() - 3, 0, -3):
+		texte = texte.insert(place, "\u00a0")
+	return texte
 
 
 func cacher() -> void:

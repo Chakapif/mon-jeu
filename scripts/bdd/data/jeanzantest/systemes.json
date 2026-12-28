@@ -1,5 +1,5 @@
 {
-	"_": "Jeanzantest garde ses règles : butin, équipement, mort et touches d'avant la réunion avec la carte d'essai.",
+	"_": "Jeanzantest garde ses règles, quoi que fasse la carte d'essai : butin, équipement, dégâts, mort et touches.",
 	"butin_a_niveau": false,
 	"blancs_en_or": true,
 	"equipement_16": false,
@@ -8,6 +8,14 @@
 	"equipement_perdu_a_la_mort": true,
 	"deplacer_sorts": false,
 	"ranger_sac": false,
+	"regle_degats": false,
+	"vie_en_secondes": false,
+	"une_seule_fenetre": false,
+	"traverser_personnages": false,
+	"attaque_1_zone": false,
+	"pique": false,
+	"longue_vue": false,
+	"textes_clic_droit": false,
 	"styles": true,
 	"ameliorations": true
 }

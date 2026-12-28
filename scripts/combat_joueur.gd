@@ -72,6 +72,8 @@ signal capacite_appliquee(capacite: Dictionary)
 signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
+## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
+signal coup_porte(cible: Node3D, degats: int)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
@@ -81,6 +83,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
@@ -92,6 +95,10 @@ const HAUTEUR_MELEE := 2.0
 var stats: StatsVitales
 ## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
 var bonus_degats := 0
+## Part des dégâts reçus en moins, après l'armure (0,2 : 20 %).
+var protection := 0.0
+## Part d'incantation en moins (0,2 : 20 % plus courte).
+var incantation_en_moins := 0.0
 
 var _joueur: CharacterBody3D
 var _lecteur: AnimationPlayer
@@ -111,6 +118,10 @@ var _charge_gardee := false  # l'appui attend que le coup en cours ait porté
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
+# Longue-vue de MJ (vol_mj.gd, longue_vue.gd), carte d'essai seulement.
+var intouchable := false         # ni coup reçu, ni capacité, ni auto-attaque
+var ignore_des_ennemis := false  # ils le croient mort : ils rentrent à leur poste
+var longue_vue_en_main := false  # ce n'est pas une arme : ni coup, ni sort
 var _incantation := {}     # capacité en préparation
 var _incante := 0.0        # secondes de préparation écoulées
 var _barre_incantation: CanvasLayer
@@ -147,6 +158,10 @@ func _ready() -> void:
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
 		add_child(pouvoirs)
+	if RegleDegats.active():
+		RegleDegats.declarer_la_commande()
+	if RegleDegats.zone_touche_1() > 0.0:
+		get_node("/root/Debug").noter("combat", "attaque 1 en zone (test) : allumée, %.1f m" % RegleDegats.zone_touche_1())
 
 
 func _preparer_animation() -> void:
@@ -240,6 +255,9 @@ func lancer(id: String) -> bool:
 			mana_insuffisant.emit(capacite)
 			return false
 		_viser(capacite, designee)
+		if incantation_en_moins > 0.0:
+			capacite = capacite.merged({"incantation_s":
+				capacite["incantation_s"] * (1.0 - incantation_en_moins)}, true)
 		_incantation = capacite
 		_incante = 0.0
 		_jouer(capacite.get("animation", ""), capacite["incantation_s"])
@@ -370,7 +388,7 @@ func _partir(capacite: Dictionary, case := "") -> void:
 		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
-	_en_cours = capacite
+	_en_cours = RegleDegats.touche_1(capacite) if _barre().find(id) == 0 else capacite
 	_signaler_recharge(id)
 	if pouvoirs != null:
 		pouvoirs.noter_le_depart(capacite)
@@ -495,15 +513,18 @@ func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
 
 
-# Vrai pendant la scène de la mort : plus rien ne touche le corps.
+# Vrai pendant la scène de la mort, et dans le vol ou la visée de MJ : plus rien ne
+# touche le corps.
 func _en_mort() -> bool:
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
-	return retour != null and retour.en_cours()
+	return intouchable or retour != null and retour.en_cours()
 
 
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
 # et pendant la descente qui suit, tout marche sauf le dash.
 func _vol_interdit(capacite: Dictionary) -> bool:
+	if longue_vue_en_main:
+		return true
 	if capacite.get("effet", "") == "blocage":
 		return false
 	var vol := _joueur.get_node_or_null("VolPlane")
@@ -590,7 +611,11 @@ func _frapper(cible: Node3D) -> void:
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	cible.subir_degats(degats)
-	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]])
+	var touches: Array = [[cible, degats, ecart]] \
+		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
+	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
 
 
 func _tirer() -> void:
@@ -624,8 +649,10 @@ func _tirer() -> void:
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
 	if projectile.rayon_explosion > 0.0:
 		projectile.degats_explosion = _degats("degats_explosion")
+	projectile.rayon_autour = _en_cours.get(RegleDegats.TOUCHE_1, 0.0)
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
+	projectile.coup_porte.connect(coup_porte.emit)
 	projectile.add_to_group("projectiles_joueur")
 	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
 		pouvoirs.dorer(projectile)
@@ -662,15 +689,17 @@ func _foudroyer() -> void:
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 		touche.subir_degats(degats)
+		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
 
-# Dégâts de la capacité en cours au niveau du héros, arme comprise. Le bonus de
-# l'arme s'ajoute après : il n'est pas multiplié par le niveau.
+# Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
 	if pouvoirs != null:
 		return pouvoirs.degats(int(_en_cours[champ]), _en_cours)
-	return get_node("/root/Joueur").personnage.degats_au_niveau(int(_en_cours[champ])) + bonus_degats
+	return get_node("/root/Joueur").personnage.degats_de(int(_en_cours[champ]), bonus_degats)
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
@@ -708,7 +737,7 @@ func recevoir_degats(montant: int, attaque := "") -> void:
 		return
 	if montant > 0:
 		derniere_attaque = attaque
-		var passe := 1.0 - reduction_armure()
+		var passe := (1.0 - reduction_armure()) * (1.0 - protection)
 		if pouvoirs != null:
 			passe *= pouvoirs.part_recue()
 		montant = maxi(roundi(montant * passe), 1)
@@ -721,7 +750,7 @@ func reduction_armure() -> float:
 
 
 func est_vivant() -> bool:
-	return stats != null and not stats.est_mort()
+	return stats != null and not stats.est_mort() and not ignore_des_ennemis
 
 
 func _barre() -> Array:

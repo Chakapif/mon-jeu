@@ -146,7 +146,7 @@ func _grandir(taille: float) -> void:
 func _ecarter_la_camera(ecart: Vector2) -> void:
 	var camera := _joueur.get_node("CameraPivot") as Node3D
 	camera.spring_arm.spring_length += ecart.x - _camera_ecartee.x
-	camera.recul_ajoute = ecart.x
+	camera.recul_ajoute += ecart.x - _camera_ecartee.x
 	camera.position.y += ecart.y - _camera_ecartee.y
 	_camera_ecartee = ecart
 

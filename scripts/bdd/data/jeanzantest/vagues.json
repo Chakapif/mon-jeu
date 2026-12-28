@@ -1,3 +1,8 @@
 {
-	"part_tireurs": 0.0
+	"_": "Aucune hausse d'une vague à l'autre : la force des squelettes suit le niveau du héros (styles.json).",
+	"part_tireurs": 0.0,
+	"vie_par_vague": 0.0,
+	"degats_par_vague": 0.0,
+	"vie_par_vague_ensuite": 0.0,
+	"degats_par_vague_ensuite": 0.0
 }

@@ -60,7 +60,10 @@ func _lancer() -> void:
 		var temoin := await _poser(Vector3(0.0, 0.0, 6.0))
 		_joueur.personnage.definir_niveau(20)
 		var second := await _poser(Vector3(0.0, 0.0, 8.0))
-		_verifier(temoin.pv_max == 75 and second.pv_max == 75 and second.degats == 6, "%s : un guerrier garde 75 points de vie et 6 dégâts à tout niveau" % carte)
+		var fiche: Dictionary = temoin.donnees
+		_verifier(Styles.force_des_ennemis(_joueur, "squelette") == Vector2.ONE and second.degats == fiche["degats"]
+			and (carte != "jeu" or temoin.pv_max == 75 and second.pv_max == 75 and second.degats == 6),
+			"%s : un guerrier garde sa fiche, sans la force des styles (%d, %d)" % [carte, second.pv_max, second.degats])
 
 	await _aller("jeanzantest")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
@@ -145,6 +148,10 @@ func _controler_les_groupes() -> void:
 		if membres.filter(func(m: Array) -> bool: return m[1] in TIREURS).size() > 2 and anciens[g].size() < membres.size() \
 				and anciens[g].filter(func(m: Array) -> bool: return m[1] in TIREURS).size() <= 2:
 			melange.append([g, "trop de tireurs"])
+	var tours: Array = get_nodes_in_group("dome_magique")[0].find_children("Tour*", "", false, false)
+	var dans_les_tours: Array = _bulle._postes.filter(func(p) -> bool: return tours.any(func(t: Node3D) -> bool:
+		return Vector2(t.global_position.x - p.transforme.origin.x, t.global_position.z - p.transforme.origin.z).length() < 11.0))
+	_verifier(tours.size() == 4 and dans_les_tours.is_empty(), "aucun dans les %d tours du dôme %s" % [tours.size(), dans_les_tours.map(func(p) -> String: return p.nom)])
 	_verifier(serres.is_empty(), "dans un groupe, entre 2 et 16 m les uns des autres %s" % [serres.slice(0, 3)])
 	_verifier(melange.is_empty(), "les variantes de leur zone, deux tireurs au plus %s" % [melange.slice(0, 5)])
 
@@ -162,6 +169,18 @@ func _controler_la_force() -> void:
 		_verifier([ennemi.pv_max, ennemi.personnage.obtenir_pv(), ennemi.personnage.obtenir_pv_max(), ennemi.degats] == [cas[1], cas[1], cas[1], cas[2]],
 			"niveau %d : %d points de vie, %d dégâts (attendu %d et %d)" % [cas[0], ennemi.personnage.obtenir_pv(), ennemi.degats, cas[1], cas[2]])
 		ennemi.free()
+	var renforce := await _poser(Vector3(0.0, 0.0, 6.0))
+	renforce.renforcer(1.0, 1.0)
+	_verifier(renforce.pv_max == 304 and renforce.degats == 126, "une vague sans hausse les laisse tels quels (%d, %d)" % [renforce.pv_max, renforce.degats])
+	renforce.renforcer(1.5, 2.0)
+	_verifier(renforce.pv_max == 456 and renforce.degats == 252, "une hausse s'ajoute à celle du niveau (%d, %d)" % [renforce.pv_max, renforce.degats])
+	renforce.free()
+	_joueur.personnage.definir_niveau(7)
+	var de_vague := await _poser(Vector3(0.0, 0.0, 6.0))
+	de_vague.renforcer(1.24, 1.2)
+	_verifier(de_vague.pv_max == 208 and de_vague.degats == 89, "niveau 7, vie x1,24 et dégâts x1,2 : %d et %d (attendu 208 et 89)" % [de_vague.pv_max, de_vague.degats])
+	de_vague.free()
+	_joueur.personnage.definir_niveau(20)
 	_joueur.personnage.equipement.equiper_objet("arme", "epee:legendaire")
 	var arme := await _poser(Vector3(0.0, 0.0, 6.0))
 	_verifier(arme.pv_max == 304, "une arme légendaire ne les rend pas plus durs")

@@ -14,7 +14,6 @@ extends "res://scripts/butin_joueur.gd"
 ## Réglages (data/reglages.json) : jeter_distance, jeter_chute_max, jeter_attente_s.
 
 const ObjetAuSol := preload("res://scripts/objet_au_sol.gd")
-const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")

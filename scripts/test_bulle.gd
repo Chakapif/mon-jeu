@@ -20,10 +20,12 @@ const PLAINE := Vector3(-110.0, 0.2, 60.0)
 ## Ce qui touche aux points de vie, à la place ou à l'état du héros sans passer par
 ## CombatJoueur ou StatsVitales, et pourquoi la bulle n'a pas à l'arrêter.
 const CONNUS := {
+	"canon.gd": "le joueur y entre de lui-même",
 	"boss.gd": "le corps de Cethiel est solide, on n'entre pas dedans",
 	"debug_agent.gd": "pilotage du jeu, pour les tests",
 	"etourdissement.gd": "appliquer() refuse sous la bulle",
 	"evenement_manche.gd": "met les acteurs et le héros en place",
+	"immortel.gd": "commande d'essai, ramène au départ après une chute hors de la carte",
 	"mise_en_scene.gd": "met les acteurs et le héros en place",
 	"panneau_essais.gd": "voyage choisi par le joueur",
 	"panneau_f1.gd": "voyage choisi par le joueur",
@@ -33,6 +35,7 @@ const CONNUS := {
 	"sauvegarde.gd": "partie relue",
 	"stats_vitales.gd": "passe par personnage.gd (stats_vitales_joueur.gd)",
 	"tremplin.gd": "le joueur y entre de lui-même",
+	"vol_mj.gd": "le vol de la longue-vue, que le joueur a choisi",
 	"vol_plane.gd": "le vol, que le joueur a choisi",
 }
 

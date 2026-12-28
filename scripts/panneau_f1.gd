@@ -18,6 +18,8 @@ const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const SOURCE := "panneau d'essai F1"
 const DUREE_ANNONCE := 6.0
+## Un nom plus clair que celui du système, dans la liste des cases.
+const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -126,7 +128,7 @@ func _remplir_reglages() -> void:
 		enfant.queue_free()
 	var systemes := _rangee("Systèmes (la carte se recharge, ta partie est gardée)", _reglages)
 	for nom in Catalogue.lister_systemes():
-		_case(systemes, "Systeme_" + nom, "système « %s »" % nom,
+		_case(systemes, "Systeme_" + nom, NOMS.get(nom, "système « %s »" % nom),
 			func(actif: bool) -> void: regler_systeme(nom, actif), Catalogue.systeme_actif(nom))
 	var rangee := _rangee("Réglages : coché = valeur de la carte d'essai (la carte se recharge aussi)", _reglages)
 	for difference in Catalogue.lister_differences():
@@ -160,6 +162,7 @@ func commande_systeme(arguments: PackedStringArray) -> String:
 
 # Recharge la carte pour que le choix vaille partout, et le dit.
 func _appliquer(dit: String) -> String:
+	get_node("/root/Debug").noter("reglage", dit)
 	_joueur.relire_donnees()
 	_annonce = dit + " : carte rechargée, ta partie est gardée."
 	if not get_node("/root/Sauvegarde").recharger_carte():
@@ -227,9 +230,9 @@ func reputation() -> void:
 
 func objet(rarete: String) -> void:
 	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
-		return o["emplacement"] != "" and Butin._existe({"objet": o["id"]}))
+		return o["emplacement"] != "" and o["type"] != "outil" and Butin._existe({"objet": o["id"]}))
 	if not choix.is_empty():
-		var cle := Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete)
+		var cle := Butin.au_niveau(_joueur, choix.pick_random()["id"], rarete)
 		_joueur.inventaire.ajouter(cle)
 		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
 		JournalObjets.noter({cle: 1}, SOURCE)

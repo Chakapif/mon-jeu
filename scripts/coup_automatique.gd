@@ -6,8 +6,8 @@ extends Node
 ## Attaque engagée, cible à portée d'épée et devant : un coup toutes les
 ## "auto_attaque_intervalle_s" secondes, sans touche ni mana. Il ne bloque aucune
 ## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
-## Avec un arc ou une arbalète, c'est le tir simple : mêmes dégâts, une flèche à
-## la portée de l'arme (celle des tirs), toutes les
+## Avec un arc ou une arbalète, c'est le tir simple : une flèche à la portée de
+## l'arme (celle des tirs), de "auto_attaque_degats_distance", toutes les
 ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
 ##
 ## Choisir une cible n'engage pas l'attaque. Ce qui l'engage : le clic droit sur
@@ -108,7 +108,7 @@ func _tir() -> Dictionary:
 	if fiche.get("id") != TIR_DE:
 		return {}
 	return fiche.merged({"id": "auto_attaque", "charge": false,
-		"degats": int(Catalogue.reglage("auto_attaque_degats"))}, true)
+		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true)
 
 
 # Mort, étourdi, bouclier levé, vol plané, ou geste d'une capacité (dont
@@ -161,8 +161,8 @@ func _porter() -> void:
 		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
-	var degats: int = get_node("/root/Joueur").personnage.degats_au_niveau(
-		int(Catalogue.reglage("auto_attaque_degats"))) + _combat.bonus_degats
+	var degats: int = get_node("/root/Joueur").personnage.degats_de(
+		int(Catalogue.reglage("auto_attaque_degats")), _combat.bonus_degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	_cible.subir_degats(degats)
@@ -171,3 +171,4 @@ func _porter() -> void:
 	if regeneration != null:
 		regeneration.signaler_combat()
 	frappe.emit(_cible, degats)
+	_combat.coup_porte.emit(_cible, degats)

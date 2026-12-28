@@ -8,6 +8,7 @@ extends StaticBody3D
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 
 signal butin_pris
@@ -19,6 +20,8 @@ var rayon_corps := 0.6
 var butin := {}
 ## Commun à tous les coffres ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
+## Le dernier coffre ouvert, sur toute la carte, n'avait rien qui s'équipe.
+static var dernier_sans_equipement := false
 
 
 func _ready() -> void:
@@ -42,8 +45,23 @@ func remplir() -> void:
 	butin = Tenues.ailleurs(get_node("/root/Joueur"), tirage, "coffre")
 	if butin.is_empty():
 		butin = Butin.butin_de_coffre(tirage)
+		if est_sans_equipement() and _un_de_trop():
+			butin = Butin.butin_de_coffre(tirage, true)
 	if not butin.is_empty():
-		SigneButin.poser(self, butin["rarete"], "F : ouvrir", 1.3)
+		SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("ouvrir"), 1.3)
+
+
+func est_sans_equipement() -> bool:
+	return not butin.is_empty() and str(Catalogue.obtenir_objet(butin["id"]).get("emplacement", "")) == ""
+
+
+# Jamais deux d'affilée sans équipement, dans n'importe quel ordre : un seul de ces
+# coffres à la fois sur la carte, et aucun juste après en avoir ouvert un.
+func _un_de_trop() -> bool:
+	if not Catalogue.reglages_coffres().get("jamais_deux_sans_equipement", false):
+		return false
+	return dernier_sans_equipement or get_tree().get_nodes_in_group("coffres").any(
+		func(c: Node) -> bool: return c != self and c.est_sans_equipement())
 
 
 ## Comme un corps (butin_joueur.gd) : un coffre n'a pas de rayon, on compte depuis son centre.
@@ -63,6 +81,7 @@ func signaler_butin(a_portee: bool) -> void:
 func prendre_butin() -> void:
 	if butin.is_empty():
 		return
+	dernier_sans_equipement = est_sans_equipement()
 	butin = {}
 	SigneButin.retirer(self)
 	butin_pris.emit()
