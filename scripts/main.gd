@@ -81,6 +81,10 @@ func _ready() -> void:
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
 	if Catalogue.systeme_actif("chiffres_degats"):
 		add_child(ChiffresDegats.new())
+	if Catalogue.systeme_actif("construction"):
+		var construction: Node = load("res://scripts/construction.gd").new()
+		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
+		add_child(construction)
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):

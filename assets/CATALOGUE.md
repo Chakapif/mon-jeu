@@ -225,6 +225,18 @@ Licence : CC0. 20 modèles, dont 20 utilisés.
 
 - Utilisé dans le jeu (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
 
+### `assets/quaternius/maison-modulaire`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 5 modèles, dont 5 utilisés.
+
+#### Bâtiments (4)
+
+- Utilisé dans le jeu (gltf) : `DoorFrame_Flat_WoodDark`, `Floor_WoodDark`, `Wall_UnevenBrick_Door_Flat`, `Wall_UnevenBrick_Straight`
+
+#### Objets (1)
+
+- Utilisé dans le jeu (gltf) : `Corner_Exterior_Wood`
+
 ### `assets/quaternius/objets`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -376,6 +388,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
+| `assets/quaternius/maison-modulaire` | images | 12 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |

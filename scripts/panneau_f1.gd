@@ -12,6 +12,7 @@ const LIEUX := "res://scripts/bdd/data/lieux.json"
 const ENNEMI := "res://scenes/ennemi.tscn"
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
+const MATERIAUX := 40
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -21,7 +22,7 @@ const Outils := preload("res://scripts/outils.gd")
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
-const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
+const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son. H : construire."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
 # Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
@@ -80,6 +81,10 @@ func _ready() -> void:
 		var outils := _rangee("Une pioche et une hache de bûcheron")
 		for qualite in Catalogue.reglages_outils()["qualites"]:
 			_bouton(outils, "Outils_" + qualite["id"], qualite["nom"], donner_outils.bind(qualite["id"]))
+	if Catalogue.systeme_actif("construction"):
+		var maison := _rangee("Construire (H)")
+		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
+		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
 	var squelettes := _rangee("Appeler un squelette")
 	for pnj in Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
 			return p["famille"] == "squelette" and not p["essai"]):
@@ -257,6 +262,19 @@ func donner_outils(qualite: String) -> void:
 		var cle := Outils.cle(id, qualite)
 		_joueur.inventaire.ajouter(cle)
 		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
+
+
+## De quoi construire, sans couper d'arbre ni casser de rocher.
+func materiaux() -> void:
+	for id: String in ["buche", "pierre"]:
+		_joueur.inventaire.ajouter(id, MATERIAUX)
+		get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+func reprendre_la_maison() -> void:
+	var construction := get_tree().current_scene.get_node_or_null("Construction")
+	if construction != null:
+		construction.tout_reprendre()
 
 
 # Carte quittée pour de bon : la suivante commence sans ces deux aides.
