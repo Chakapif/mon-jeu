@@ -82,6 +82,10 @@ Ajouter `"nom": false` à `data/systemes.json` et `"nom": true` à
 `Catalogue.systeme_actif("nom")`. **Passer au jeu** : `true` dans le commun, et
 enlever la ligne de `essai/`.
 
+**Réservé à certaines cartes** : ajouter en plus `"nom": ["essai"]` à
+`data/systemes_reserves.json`. Le système reste éteint sur les cartes qui ne sont
+pas citées, même sur une carte qui reprend les réglages de la carte d'essai.
+
 ## Ce qui est allumé sur la carte d'essai seulement
 
 La liste à jour est `scripts/bdd/data/essai/systemes.json`. Les réglages

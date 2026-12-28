@@ -27,6 +27,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Construire une maison | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
 | Dôme magique | jouable |
@@ -37,6 +38,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Gardiens des îles | jouable |
+| Sorti de la carte : on revient | pris dans le jeu |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Longue-vue : voler et viser | jouable |
@@ -49,6 +51,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Pioches et haches de bûcheron de cinq qualités | jouable |
+| Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
@@ -203,14 +207,16 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 
 Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
 
-- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin.
-- **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé.
-- **Pour le mettre dans le jeu** : Mettre "boss_final": true dans scripts/bdd/data/systemes.json.
+- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
+- **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+| Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
-| Durée d'un cinquième de sa vie, joueur moyen (s) | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+| Durée d'un cinquième de sa vie, joueur moyen (s) | 120 | 120 | `scripts/bdd/data/boss_final/ossature.json` |
 | Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
@@ -275,7 +281,7 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 
 ## Canon de la tour de guet
 
-**État** : jouable (suivi : [#274](https://github.com/Chakapif/mon-jeu/issues/274))
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
 Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
 
@@ -372,7 +378,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 
 ## Coffre personnel
 
-**État** : jouable (suivi : [#244](https://github.com/Chakapif/mon-jeu/issues/244))
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
@@ -411,6 +417,25 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Construire une maison
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Avec le bois des arbres et la pierre des rochers, on pose des pièces sur une grille : sols, murs, portes et toits. L'aperçu est vert quand la pièce tient, rouge sinon, et le bandeau dit pourquoi. Le toit prend tout seul la forme de la maison. Elle reste après la mort. Les ennemis la contournent ; dans une pièce fermée, on est à l'abri.
+
+- **Où** : Partout sur la terre ferme, sauf au départ, au château, sur la future voie du train et près des ennemis.
+- **Comment l'essayer** : H ouvre le mode construction. 1 : sol, 2 : mur, 3 : porte, 4 : toit. Montrer un endroit avec la souris, clic gauche bref pour poser, clic droit bref pour reprendre (tout est rendu), R pour retourner un mur ou une porte, H ou Échap pour finir. Commencer par un sol. Pour essayer tout de suite, F1 donne des bûches et des pierres, et peut reprendre toute la maison. La porte s'ouvre et se ferme d'un clic droit, une fois le mode fini.
+- **Pour le mettre dans le jeu** : Mettre "construction": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi "bois" et "pierre", sinon rien ne donne les matériaux. Les coûts (couts) et les endroits interdits (zones_interdites) sont dans construction.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Jusqu'où l'on pose (m) | 12 | 12 | `scripts/bdd/data/construction.json` |
+| Nombre de pièces au maximum | 100 | 100 | `scripts/bdd/data/construction.json` |
+| Hauteur du plancher au-dessus du terrain (m) | 0.3 | 0.3 | `scripts/bdd/data/construction.json` |
+| Pente permise sous une case (m) | 1.5 | 1.5 | `scripts/bdd/data/construction.json` |
+| Distance des endroits où des ennemis se tiennent (m) | 10 | 10 | `scripts/bdd/data/construction.json` |
+| Distance des personnages et de l'escalier des îles (m) | 4 | 4 | `scripts/bdd/data/construction.json` |
 
 ## Pointeur de la souris
 
@@ -558,6 +583,21 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
 
+## Sorti de la carte : on revient
+
+**État** : pris dans le jeu (suivi : [#339](https://github.com/Chakapif/mon-jeu/issues/339))
+
+Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est ramené au point de départ, sans rien perdre. Une carte peut choisir le dernier sol touché ; s'il retombe aussitôt au même endroit, c'est quand même le départ. Un ennemi revient à son poste ; à la troisième chute il meurt, pour qu'une vague puisse finir. Chaque chute laisse une ligne dans le journal de partie, avec le dernier sol touché.
+
+- **Où** : Partout, sur toutes les cartes.
+- **Comment l'essayer** : Rien à faire exprès : si on tombe à travers le sol ou par-dessus un bord, on revient en 2 s environ. Dans le journal de partie, chercher « hors de la carte ».
+- **Pour le mettre dans le jeu** : C'est fait : accord du game designer (issue 339). Pour l'éteindre partout : "hors_carte": false dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur sous laquelle on est hors de la carte (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
+| Retour du héros : départ (0) ou dernier sol touché (1) | 0 | 0 | `scripts/bdd/data/reglages.json` |
+
 ## Îles volantes
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -656,7 +696,7 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
-| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 1 | `scripts/bdd/data/marchand.json` |
+| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 2 | `scripts/bdd/data/marchand.json` |
 
 ## Matières sobres
 
@@ -757,6 +797,49 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
 
+## Pioches et haches de bûcheron de cinq qualités
+
+**État** : jouable (suivi : [#281](https://github.com/Chakapif/mon-jeu/issues/281))
+
+La pioche et la hache de bûcheron existent en pierre, en cuivre, en fer, en or et en cristal. Plus la qualité est haute, moins il faut de coups : le temps est divisé par 1, 1,25, 1,5, 2 puis 3. Leurs couleurs ne servent qu'à elles : gris pierre, rouge cuivre, gris-bleu, jaune et turquoise. Le meilleur outil du sac sert tout seul. Ils n'ont pas de niveau.
+
+- **Où** : Dans le sac, chez Gaspard, et parfois par terre à côté d'un corps ou d'un coffre qu'on vient de fouiller.
+- **Comment l'essayer** : Le plus rapide : F1, « Une pioche et une hache de bûcheron », choisir une qualité, puis clic droit bref sur un arbre ou un gros rocher tout proche. Gaspard en vend de meilleures à mesure que la réputation monte ; son stock change après chaque quête rendue. Un outil ne se vend que s'il en reste un aussi bon dans le sac.
+- **Pour le mettre dans le jeu** : Mettre "outils_qualite": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi les systèmes « bois » ou « pierre », et scenes/objets_au_sol.tscn dans la carte pour en trouver par terre.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Qualités : nom, vitesse, prix en cuivre et couleur | [{ "id": "pierre", "nom": "Pierre", "vitesse": 1.0, "prix": 1.0, "couleur": "#8f8a80" }, { "id": "cuivre", "nom": "Cuivre", "vitesse": 1.25, "prix": 300.0, "couleur": "#d4685a" }, { "id": "fer", "nom": "Fer", "vitesse": 1.5, "prix": 900.0, "couleur": "#a9b8c4" }, { "id": "or", "nom": "Or", "vitesse": 2.0, "prix": 2500.0, "couleur": "#ffe34d" }, { "id": "cristal", "nom": "Cristal", "vitesse": 3.0, "prix": 6000.0, "couleur": "#5ff2e6" }] | [{ "id": "pierre", "nom": "Pierre", "vitesse": 1.0, "prix": 1.0, "couleur": "#8f8a80" }, { "id": "cuivre", "nom": "Cuivre", "vitesse": 1.25, "prix": 300.0, "couleur": "#d4685a" }, { "id": "fer", "nom": "Fer", "vitesse": 1.5, "prix": 900.0, "couleur": "#a9b8c4" }, { "id": "or", "nom": "Or", "vitesse": 2.0, "prix": 2500.0, "couleur": "#ffe34d" }, { "id": "cristal", "nom": "Cristal", "vitesse": 3.0, "prix": 6000.0, "couleur": "#5ff2e6" }] | `scripts/bdd/data/qualites_outils.json` |
+| Ce que vend Gaspard, de la réputation 0 à 10 | [{ "pierre": 100.0 }, { "pierre": 60.0, "cuivre": 40.0 }, { "pierre": 30.0, "cuivre": 70.0 }, { "cuivre": 80.0, "fer": 20.0 }, { "cuivre": 50.0, "fer": 50.0 }, { "fer": 80.0, "or": 20.0 }, { "fer": 60.0, "or": 40.0 }, { "fer": 30.0, "or": 70.0 }, { "or": 90.0, "cristal": 10.0 }, { "or": 60.0, "cristal": 40.0 }, { "cristal": 100.0 }] | [{ "pierre": 100.0 }, { "pierre": 60.0, "cuivre": 40.0 }, { "pierre": 30.0, "cuivre": 70.0 }, { "cuivre": 80.0, "fer": 20.0 }, { "cuivre": 50.0, "fer": 50.0 }, { "fer": 80.0, "or": 20.0 }, { "fer": 60.0, "or": 40.0 }, { "fer": 30.0, "or": 70.0 }, { "or": 90.0, "cristal": 10.0 }, { "or": 60.0, "cristal": 40.0 }, { "cristal": 100.0 }] | `scripts/bdd/data/qualites_outils.json` |
+| Chance d'en trouver un en plus sur un corps (0,04 : 4 %) | 0.04 | 0.04 | `scripts/bdd/data/qualites_outils.json` |
+| Chance d'en trouver un en plus dans un coffre | 0.15 | 0.15 | `scripts/bdd/data/qualites_outils.json` |
+| Part de chaque qualité dans ce qu'on trouve | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | `scripts/bdd/data/qualites_outils.json` |
+
+## Miner les gros rochers à la pioche
+
+**État** : jouable (suivi : [#281](https://github.com/Chakapif/mon-jeu/issues/281))
+
+Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d'abris près du départ et des squelettes : ils arrêtent les tirs des deux côtés. Les plus hauts se voient de loin. Une pioche permet de les miner : le rocher se fend, s'ouvre en deux, donne des pierres que Gaspard achète, puis revient au bout de 3 minutes. En attendant, il ne protège plus.
+
+- **Où** : Autour du départ, près des groupes de squelettes et dans la plaine.
+- **Comment l'essayer** : La pioche est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Se mettre tout contre un gros rocher, clic droit bref dessus, puis ne pas bouger pendant les coups. Pour s'abriter : garder le rocher entre soi et un squelette arbalétrier.
+- **Pour le mettre dans le jeu** : Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre "pierre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre est sa valeur dans objets.json. Un rocher se déplace dans la scène, avec Godot.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de la pioche (m) | 1.6 | 1.6 | `scripts/bdd/data/pierre.json` |
+| Coups pour casser un rocher | 5 | 5 | `scripts/bdd/data/pierre.json` |
+| Durée d'un coup (s) | 1.333 | 1.333 | `scripts/bdd/data/pierre.json` |
+| Geste (nom du clip) | Pickaxing | Pickaxing | `scripts/bdd/data/pierre.json` |
+| Vitesse du geste | 1.4 | 1.4 | `scripts/bdd/data/pierre.json` |
+| Moment où la pointe touche (s) | 0.6 | 0.6 | `scripts/bdd/data/pierre.json` |
+| Place du mineur, du héros à la pierre (m) | 1.05 | 1.05 | `scripts/bdd/data/pierre.json` |
+| Largeur de la fente avant le dernier coup (m) | 0.3 | 0.3 | `scripts/bdd/data/pierre.json` |
+| Pierres par mètre de hauteur | 1 | 1 | `scripts/bdd/data/pierre.json` |
+| Pierres au minimum | 2 | 2 | `scripts/bdd/data/pierre.json` |
+| Pierres au maximum | 8 | 8 | `scripts/bdd/data/pierre.json` |
+| Retour d'un rocher (s) | 180 | 180 | `scripts/bdd/data/pierre.json` |
+
 ## Piquer et remonter en vol plané
 
 **État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
@@ -834,7 +917,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 
 ## Potions
 
-**État** : jouable (suivi : [#188](https://github.com/Chakapif/mon-jeu/issues/188))
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
 
 La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximum. Après une potion, il faut attendre 10 secondes avant la suivante, quelle qu'elle soit.
 
@@ -854,7 +937,7 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 
 ## Rachat chez les marchands
 
-**État** : jouable (suivi : [#184](https://github.com/Chakapif/mon-jeu/issues/184))
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
 
 La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 
@@ -959,7 +1042,6 @@ Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : comm
 |---|---|---|---|
 | Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
 | /immortel permis (1) ou éteint (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
-| Hauteur sous laquelle /immortel ramène au départ (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
 
 ## Les textes parlent du clic droit, plus de F
 
@@ -998,7 +1080,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 ## Tour de guet ouverte, on monte au sommet
 
-**État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
+**État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
 La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 

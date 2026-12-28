@@ -46,7 +46,11 @@ func commencer() -> void:
 		return
 	var sauvegarde := get_node("/root/Sauvegarde")
 	_sauvegardait = sauvegarde.actif
-	if _sauvegardait and not _combat.en_cours():
+	# Lancé pendant le vrai combat, l'essai en retire la marque : il ne coûte rien.
+	sauvegarde.quitter_tue = false
+	if _sauvegardait and _combat.en_cours():
+		sauvegarde.sauvegarder(_combat.sortie.origin, get_node("/root/Joueur"))
+	elif _sauvegardait:
 		sauvegarde._sauvegarder_partie()
 	sauvegarde.actif = false
 	var joueur_donnees := get_node("/root/Joueur")

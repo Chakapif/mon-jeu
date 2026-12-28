@@ -9,7 +9,9 @@ const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const Mineur := preload("res://scripts/mineur.gd")
 const Curseur := preload("res://scripts/curseur.gd")
+const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
@@ -20,6 +22,8 @@ const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
+const HorsCarte := preload("res://scripts/hors_carte.gd")
+const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -73,11 +77,15 @@ func _ready() -> void:
 			butin.message("Reçu : %s (%s)" % [Butin.nom(cle), rarete["nom"]], Color(rarete["couleur"])))
 		$Dialogue.argent_recu.connect(func(montant: int) -> void:
 			butin.message("Reçu : %s" % Butin.texte_monnaie(montant)))
-	var bucheron := Bucheron.new()
-	add_child(bucheron)
-	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+	for metier: Node in [Bucheron.new(), Mineur.new()]:
+		add_child(metier)
+		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
 	if Catalogue.systeme_actif("chiffres_degats"):
 		add_child(ChiffresDegats.new())
+	if Catalogue.systeme_actif("construction"):
+		var construction: Node = load("res://scripts/construction.gd").new()
+		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
+		add_child(construction)
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
@@ -85,12 +93,21 @@ func _ready() -> void:
 		curseur.name = "Curseur"
 		curseur.configurer($Player/Ciblage, butin)
 		add_child(curseur)
+	if Catalogue.systeme_actif("degats_recus"):
+		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	if Catalogue.systeme_actif("vagues"):
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
 		add_child(vagues)
+	var hors_carte := HorsCarte.new()
+	hors_carte.name = "HorsCarte"
+	add_child(hors_carte)
+	if Catalogue.systeme_actif("degats_de_chute"):
+		var degats_de_chute := DegatsDeChute.new()
+		degats_de_chute.name = "DegatsDeChute"
+		add_child(degats_de_chute)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()

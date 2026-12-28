@@ -24,7 +24,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 274,
+	"issue": 123,
 	"passer_au_jeu": "Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi \"tour_ouverte\": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.",
 	"noeud": "Canon",
 	"systeme": ""

@@ -21,6 +21,14 @@ const INTERVALLE_ARCS := 0.07
 @export var sons_crepitement: Array[String] = ["portail_boucle"]
 @export var sons_fermeture: Array[String] = ["portail_fermeture"]
 
+## Vrai : l'ovale reste là, éteint : ni arcs, ni lumière, ni crépitement.
+var endormi := false:
+	set(valeur):
+		endormi = valeur
+		if _lumiere != null:
+			_lumiere.visible = not valeur
+			_arcs.clear_surfaces()
+
 var _corps: Node3D
 var _arcs: ImmediateMesh
 var _lumiere: OmniLight3D
@@ -51,6 +59,7 @@ func _ready() -> void:
 	_lumiere.light_color = couleur
 	_lumiere.omni_range = hauteur * 3.0
 	_lumiere.position = Vector3(0.0, hauteur / 2.0, 0.6)
+	_lumiere.visible = not endormi
 	add_child(_lumiere)
 	visible = false
 	set_process(false)
@@ -84,6 +93,8 @@ func _eteindre() -> void:
 
 
 func _process(delta: float) -> void:
+	if endormi:
+		return
 	_attente -= delta
 	_crepitement -= delta
 	if _crepitement <= 0.0:
