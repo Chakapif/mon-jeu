@@ -138,6 +138,8 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `musiques/foret` | https://opengameart.org/content/forest-ambience | TinyWorlds | CC0 |
 | `musiques/riviere` | https://opengameart.org/content/sea-and-river-wave-sounds | RandomMind | CC0 |
 | `effets/particules` | https://opengameart.org/content/particle-pack-80-sprites | Kenney | CC0 |
+| `effets/unity_labs` (5 planches, converties en WebP) | https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks | Unity Technologies (Unity Labs) | CC0 |
+| `effets/beaux_sorts/marque_foudre.png` | faite pour le jeu | — | celle du jeu |
 | `interface/cadres` | https://opengameart.org/content/fantasy-ui-borders | Kenney | CC0 |
 | `interface/rpg` | https://opengameart.org/content/ui-pack-rpg-extension | Kenney | CC0 |
 | `interface/curseurs` (`vecteur/` : les 3 SVG du pointeur, importés à l'échelle 4) | https://opengameart.org/content/cursor-pack-1 | Kenney | CC0 |
