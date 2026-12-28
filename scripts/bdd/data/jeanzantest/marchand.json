@@ -1,6 +1,7 @@
 {
 	"edition": 0,
 	"rayons": {},
+	"qualites_par_piece": {},
 	"taille_stock": 8,
 	"raretes_par_reputation": [],
 	"prix_par_niveau": 0.0,

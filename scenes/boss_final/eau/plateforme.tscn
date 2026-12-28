@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_final/eau/plateforme_eau.gd" id="1"]
+
+[node name="PlateformeEau" type="Node3D"]
+script = ExtResource("1")
+element = "eau"
+
+[node name="Arrivee" type="Marker3D" parent="."]

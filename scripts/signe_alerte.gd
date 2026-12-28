@@ -7,13 +7,14 @@ const MONTEE := 0.5
 const DUREE := 1.2  # secondes
 
 
-static func poser(sur: Node3D) -> void:
+## [param texte] : « ? » pour un ennemi qui a perdu le joueur de vue.
+static func poser(sur: Node3D, texte := "!", couleur := Color(1.0, 0.25, 0.15)) -> void:
 	var signe := Label3D.new()
 	signe.name = "SigneAlerte"
-	signe.text = "!"
+	signe.text = texte
 	signe.font_size = 128
 	signe.outline_size = 24
-	signe.modulate = Color(1.0, 0.25, 0.15)
+	signe.modulate = couleur
 	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	signe.position = Vector3(0.0, HAUTEUR, 0.0)
 	sur.add_child(signe)

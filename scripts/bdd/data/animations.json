@@ -22,7 +22,16 @@
 		"fondu_entree": 0.1,
 		"fondu_sortie": 0.2,
 		"duree_visee": 3.0,
-		"fondu_visee": 0.3
+		"fondu_visee": 0.3,
+		"deplacements_fins": {
+			"_": "Système deplacements_fins. 'course_a_l_envers' : clip joué à l'envers pour reculer. 'recul_deg' : il recule au-delà du second angle, et repart vers l'avant sous le premier. 'bassin_s' : plus petit, le bassin tourne plus vite. 'part_buste' : part de l'angle du bassin que le buste suit.",
+			"course_a_l_envers": "Running_A",
+			"recul_deg": [100, 125],
+			"bassin_s": 0.04,
+			"part_buste": 0.35,
+			"fondu_depart_s": 0.08,
+			"fondu_arret_s": 0.12
+		}
 	},
 	"squelettes": {
 		"actif": true,

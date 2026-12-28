@@ -167,7 +167,7 @@ func _porter() -> void:
 		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
-	var degats: int = get_node("/root/Joueur").personnage.degats_de(
+	var degats: int = get_node("/root/Joueur").personnage.degats_portes(
 		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
 		_combat.bonus_degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)

@@ -953,12 +953,14 @@ static func _charger_objets() -> Dictionary:
 			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
 			"rend_pv_part": float(o.get("rend_pv_part", 0.0)),
 			"rend_mana_part": float(o.get("rend_mana_part", 0.0)),
+			"effet": o.get("effet", {}),  # d'une potion, pour un temps : effets_potions.gd
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
 			# {"repos", "haut": clips tenus, "tir": clip du tir, "deux_mains": pas de bouclier}
 			"tenue": o.get("tenue", {}),
 			"rotation_degres": o.get("rotation_degres", []),
+			"lancer": o.get("lancer", {}),  # {} : ne se lance pas (objets_a_lancer.json)
 		}
 	return dict
 

@@ -8,6 +8,8 @@ extends RefCounted
 ## la liste en vente a changé ("edition"), à l'ouverture de la boutique.
 ## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
 ## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
+## "qualites_par_piece" : {"arme": 2} vend chaque arme toujours en vente en deux
+## qualités voisines au lieu d'une (système « deux_qualites »).
 ## Système "trois_marchands" : le stock reste un seul, et "rayons" dit quel
 ## personnage vend quoi. Tous achètent tout ; les rachats sont communs.
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
@@ -60,7 +62,8 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> 
 	for ligne: Dictionary in reglages.get("stock", []):
 		if ligne.get("toujours", false):
 			for article: Dictionary in Butin.lignes(ligne["liste"]) if ligne.has("liste") else [ligne]:
-				_ajouter(Butin.tirer([article.merged({"poids": 1}, true)], rng, parts.duplicate()))
+				for tire: Dictionary in _qualites(Butin.tirer([article.merged({"poids": 1}, true)], rng, parts.duplicate()), parts):
+					_ajouter(tire)
 	for i in int(reglages.get("taille_stock", 0)):
 		_ajouter(Butin.tirer(reglages.get("stock", []), rng, parts.duplicate()))
 	tenue_proposee = false
@@ -82,6 +85,23 @@ func proposer_une_tenue(joueur: Node, rng: RandomNumberGenerator) -> void:
 		return
 	tenue_proposee = true
 	stock[Tenues.une_autre(joueur, rng)] = 1
+
+
+# [param tire], et les autres qualités à vendre de la même pièce, de la moins bonne à la
+# meilleure : celle juste au-dessus tant que la réputation la permet ([param parts]),
+# sinon celle juste en dessous.
+func _qualites(tire: Dictionary, parts: Dictionary) -> Array:
+	var emplacement := str(Catalogue.obtenir_objet(tire.get("id", "")).get("emplacement", ""))
+	var voulues := int(Catalogue.reglages_marchand().get("qualites_par_piece", {}).get(emplacement, 1))
+	if voulues < 2 or not Catalogue.systeme_actif("deux_qualites"):
+		return [tire]
+	var rangs: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
+	var plafond: int = parts.keys().filter(func(r: String) -> bool: return parts[r] > 0.0) \
+		.map(func(r: String) -> int: return rangs.find(r)).max()
+	var bas: int = rangs.find(tire["rarete"])
+	var haut := mini(bas + voulues - 1, maxi(plafond, bas))
+	bas = maxi(haut - voulues + 1, 0)
+	return range(bas, haut + 1).map(func(rang: int) -> Dictionary: return tire.merged({"rarete": rangs[rang]}, true))
 
 
 ## Ce que vend le personnage [param id_pnj] : clé -> quantité restante. Tout le

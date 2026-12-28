@@ -96,6 +96,14 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	if Catalogue.systeme_actif("deplacements_fins"):
+		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
+		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")
+		# En descente rapide, les pieds restent au sol (Godot : 0,1 m).
+		floor_snap_length = Catalogue.reglage("fins_accroche_sol")
+		# Presque face à un mur, Godot fige le corps sous 15°. À 0, il glisserait, mais
+		# il monte sur le rebord des parapets, vibre et ne peut presque plus sauter.
+		wall_min_slide_angle = deg_to_rad(Catalogue.reglage("fins_mur_bloquant_deg"))
 	HerosVisible.habiller(knight)
 
 # Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
@@ -181,6 +189,7 @@ func _physics_process(delta: float) -> void:
 	var allure := vitesse_marche if Input.is_action_pressed("marcher") else vitesse
 	if _recule:
 		allure *= part_recul
+	allure *= get_node("/root/Joueur").personnage.effets.facteur("vitesse")
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.

@@ -7,6 +7,7 @@ extends Node3D
 const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
 const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
@@ -24,6 +25,7 @@ const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
+const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
 const BarreAmeliorations := preload("res://scripts/barre_ameliorations.gd")
 const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
@@ -43,8 +45,11 @@ func _enter_tree() -> void:
 		# Ce héros-là date d'avant la partie, lue juste après : il n'a perdu aucun sort.
 		get_node("/root/Joueur").talents.perdus = []
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
+	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
+		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()
 
 
@@ -66,6 +71,8 @@ func _ready() -> void:
 		if Catalogue.systeme_actif("ameliorations"):  # sous les cartes du joueur
 			suivi.panneau.position.y = BarreAmeliorations.POSITION.y + BarreAmeliorations.COTE + 8.0
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
+	if Catalogue.systeme_actif("potions_en_plus"):
+		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("une_seule_fenetre"):
@@ -85,6 +92,10 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
+	if Catalogue.systeme_actif(LancerObjets.SYSTEME):
+		var lancer := LancerObjets.new()
+		add_child(lancer)
+		lancer.configurer($Player, $Hud, butin.message)
 	if has_node("Dialogue"):
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
@@ -111,6 +122,7 @@ func _ready() -> void:
 		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
+	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
 	if Catalogue.systeme_actif("vagues"):
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
@@ -153,6 +165,8 @@ func _raccorder_les_styles() -> void:
 func _exit_tree() -> void:
 	if not get_node("/root/Sauvegarde").rechargement:
 		get_node("/root/Debug").regler_terminal(false)
+		get_node("/root/Debug").regler_porte(false)
+	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

@@ -233,6 +233,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 		return
 	_question.hide()
 	_a_montrer.clear()
+	for fiche: Dictionary in _sauvegarde.au_sol:
+		get_node("/root/Debug").noter_objet("perdu", fiche["cle"], fiche["quantite"], "resté au sol")
 	_sauvegarde.au_sol.clear()
 	for objet in _objets():
 		objet.free()
@@ -288,12 +290,13 @@ func fouiller(objet: Node3D) -> bool:
 		message("Sac plein : %s reste au sol" % apparence["nom"], COULEUR_REFUS)
 		return false
 	var debug := get_node("/root/Debug")
-	debug.noter_objet("ramassé", fiche["cle"], fiche["quantite"], "au sol en " + debug.lieu(objet.global_position))
-	JournalObjets.noter({fiche["cle"]: int(fiche["quantite"])}, "repris au sol")
+	var ou: String = debug.lieu(objet.global_position)
 	_sauvegarde.au_sol.erase(fiche)
 	remove_child(objet)
 	objet.queue_free()
 	_donnees.inventaire.ramasser(fiche["cle"], fiche["quantite"])
+	debug.noter_objet("ramassé", fiche["cle"], fiche["quantite"], "au sol en " + ou)
+	JournalObjets.noter({fiche["cle"]: int(fiche["quantite"])}, "repris au sol")
 	message("Ramassé : %s" % apparence["nom"], Color(apparence["couleur"]))
 	get_node("/root/Sons").jouer("butin")
 	_sauvegarde.demander_sauvegarde()

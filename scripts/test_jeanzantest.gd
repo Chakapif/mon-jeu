@@ -91,6 +91,9 @@ func _lancer() -> void:
 	_verifier(_joueur.inventaire.possede("hache_bucheron"), "la hache de bûcheron est dans le sac")
 	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
 	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
+	_verifier(not carte.has_node("Essais/Rochers"), "pas les gros rochers de la carte d'essai")
+	_verifier(not "construire" in carte.get_node("Essais/PanneauF1").find_child("Touches", true, false).text,
+		"F1 ne parle pas de construire")
 	var monstres: Dictionary = carte.get_node("Essais/IlesVolantes/Gardiens").reglages["monstres"]
 	var parts: Dictionary = Styles.reglages()["gardiens_degats_part"]
 	_verifier(monstres.keys().all(func(id: String) -> bool: return monstres[id]["degats_part"] == parts.get(id)),
@@ -133,7 +136,8 @@ func _controler_ses_regles() -> void:
 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final",
 		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
-		"meteorites", "chemins_ennemis", "elephants_guerre"].filter(
+		"meteorites", "chemins_ennemis", "elephants_guerre", "numeros_d_objets", "tours_du_dome", "camera_dos_au_mur",
+		"actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
@@ -171,6 +175,7 @@ func _controler_ses_regles() -> void:
 		if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "arme":
 			armes[trouve["id"]] = true
 	_verifier(armes.size() == 2 and armes.has("epee") and armes.has("hache"), "sur le corps de Cethiel : épée ou hache %s" % [armes.keys()])
+	_verifier(Catalogue.reglage("iles_fermees_tuent") == 0.0, "la foudre des îles fermées ne tue pas")
 	var quete := Catalogue.obtenir_quete("quete_squelettes")
 	_verifier(quete["objectif"]["quantite"] == 10 and "dix" in quete["description"], "Maëlle demande toujours dix squelettes")
 	_verifier(["foudre", "tir_puissant", "coup_puissant"].all(func(id: String) -> bool:
@@ -1029,9 +1034,44 @@ func _controler_les_autres_cartes() -> void:
 		var personnage: Personnage = _joueur.personnage
 		if cas[0] == "essai":
 			_controler_l_essai_au_survol()
+			_verifier(current_scene.get_node("Essais/Rochers").get_child_count() > 0, "essai : ses gros rochers sont là")
 		_verifier([personnage.obtenir_pv(), personnage.obtenir_pv_max(), personnage.obtenir_mana(), personnage.obtenir_mana_max()]
 			== [cas[1], cas[1], 1000, 1000], "%s : vie et mana normales et pleines (%d / %d, %d / %d)" % [cas[0], personnage.obtenir_pv(),
 			personnage.obtenir_pv_max(), personnage.obtenir_mana(), personnage.obtenir_mana_max()])
+	await _controler_les_iles_fermees()
+
+
+# La foudre qui ferme les îles tue sur la carte d'essai. Ici, comme avant : seul un tir
+# de canon qui s'y pose est ramené au canon.
+func _controler_les_iles_fermees() -> void:
+	var iles: Node3D = current_scene.get_node("Essais/IlesVolantes")
+	iles.faire_surgir()
+	for i in 1200:
+		if iles.presentes:
+			break
+		await physics_frame
+	var evenement := current_scene.get_node("Essais/EvenementManche")
+	evenement._presenter("iles", true)
+	await _images(5)
+	evenement._fermer_le_chemin()
+	await _images(3)
+	var barriere := get_first_node_in_group("barriere_des_iles")
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	var vol: Node3D = heros.get_node("VolPlane")
+	var depart := heros.global_position
+	for au_canon: bool in [false, true]:
+		heros.global_position = iles.centre(iles.positions.size() - 1) + Vector3.UP * 1.5
+		heros.velocity = Vector3.ZERO
+		vol.point_de_depart = depart
+		vol._derniere_position = heros.global_position
+		vol._au_canon = au_canon
+		vol._iles_defendues = true
+		vol._chute_surveillee = true
+		await _images(60)
+		var ramene := heros.global_position.distance_to(depart) < 3.0
+		_verifier(not vol._chute_surveillee and ramene == au_canon and _joueur.personnage.obtenir_pv() == _joueur.personnage.obtenir_pv_max(),
+			"posé sur les îles fermées, %s : vivant, %s" % ["depuis le canon" if au_canon else "depuis un tremplin", "ramené au canon" if ramene else "resté en %s" % heros.global_position.snappedf(0.1)])
+	barriere.ouvrir(true)
 
 
 # Sur la carte d'essai, les info-bulles restent mot pour mot celles d'avant.
@@ -1145,6 +1185,9 @@ func _controler_l_interrupteur() -> void:
 		_verifier(_barre() == normale, "partie reprise : la barre normale aussi %s" % [_barre()])
 		_effacer_les_fichiers()
 		sauvegarde.chemin = chemin
+	carte = await _regler_les_styles(carte, true)
+	await _controler_les_styles_avec_l_arbre()
+	carte = await _regler_les_styles(carte, false)
 	# Une barre rangée par le joueur, elle, n'est pas touchée (sur la carte d'essai, l'arbre de talents la complète).
 	await _changer_de_carte("jeu")
 	_joueur.personnage.sorts.retirer_de_la_barre(0)
@@ -1152,6 +1195,29 @@ func _controler_l_interrupteur() -> void:
 	_joueur.relire_donnees()
 	_joueur.relire_donnees()
 	_verifier(_joueur.personnage.sorts.connait("coup_puissant") and _barre() == rangee, "sans y toucher, la barre du joueur reste la sienne")
+
+
+# Styles et arbre de talents allumés ensemble : un point mis ne change pas la barre, et
+# changer d'arme ne coûte pas de vie.
+func _controler_les_styles_avec_l_arbre() -> void:
+	await _au_niveau(20)
+	await _porter("torse", "cuirasse")
+	await _porter("arme", "epee")
+	var barre := _barre()
+	for i in 3:
+		_verifier(_joueur.talents.mettre("vigueur"), "un point dans l'arbre, styles allumés")
+	await _images(3)
+	_verifier(_barre() == barre and "coup_simple" in barre, "la barre reste celle du style %s" % [_barre()])
+	var personnage: Personnage = _joueur.personnage
+	personnage.restaurer_tout()
+	var pleins := [personnage.obtenir_pv_max(), personnage.obtenir_mana_max()]
+	for arme in ["hache", "epee", "hache"]:
+		await _porter("arme", arme)
+	_verifier([personnage.obtenir_pv(), personnage.obtenir_mana()] == pleins
+		and [personnage.obtenir_pv_max(), personnage.obtenir_mana_max()] == pleins,
+		"changer d'arme ne coûte ni vie ni mana (%d / %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
+	_joueur.reinitialiser()
+	await _images(3)
 
 
 func _regler_les_styles(carte: Node, allume: bool) -> Node:

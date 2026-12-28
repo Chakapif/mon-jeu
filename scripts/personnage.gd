@@ -49,11 +49,13 @@ signal mort_evitee(pv_avant: int)
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const RIEN_A_RENDRE := Vector2i(-1, -1)
 const BARRE_PLEINE := 1 << 30  # plus que tout maximum
 
 var equipement: Equipement
 var sorts: CarnetSorts
+var effets := EffetsPotions.new()  # des potions bues ; ni sauvegardés, ni gardés à la mort
 var arme_rangee := ""  # celle que remplace un outil tenu en main (la longue-vue)
 
 var _nom: String
@@ -470,6 +472,20 @@ func degats_de(base: int, bonus: int) -> int:
 	return degats_au_niveau(base) + bonus
 
 
+## Points que fait vraiment un coup : degats_de(), potions comprises. Les calculs qui
+## règlent les ennemis sur le héros gardent degats_de() : une potion bue ne doit pas
+## les rendre plus solides.
+func degats_portes(base: int, bonus: int) -> int:
+	return roundi(degats_de(base, bonus) * effets.facteur("degats"))
+
+
+## Fait passer le temps des potions, et rend la vie qu'elles donnent.
+func avancer_effets(delta: float) -> void:
+	var part := effets.avancer(delta)
+	if part > 0.0 and est_vivant():
+		modifier_pv(roundi(obtenir_pv_max() * part))
+
+
 ## Points que retire le coup d'un ennemi, armure non comptée. Avec la règle des
 ## dégâts, sa fiche vaut pour la vie du niveau 1 : il prend la même part à tout
 ## niveau. Sans compter les bijoux de vie, qui ne protégeraient de rien.
@@ -576,7 +592,9 @@ func definir_maximums_en_plus(pv: int, part_pv: float, part_mana: float, garder_
 	_part_mana_style = part_mana
 	var classe := _maximums()
 	var avant := Vector2i(obtenir_pv_max(), obtenir_mana_max())
-	var voulus := classe + Vector2i(_pv_d_equipement, _mana_d_equipement)
+	# Comme obtenir_pv_max() et obtenir_mana_max() : les talents multiplient le tout.
+	var voulus := Vector2i(roundi((classe.x + _pv_d_equipement) * _part_pv),
+		roundi((classe.y + _mana_d_equipement) * _part_mana))
 	var valeurs := Vector2i(_points_de_vie, _mana)
 	if _a_rendre != RIEN_A_RENDRE:
 		valeurs = _a_rendre

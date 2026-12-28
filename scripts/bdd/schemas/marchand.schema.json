@@ -16,6 +16,7 @@
   "niveau_des_tenues": {"type": "integer"},
   "toujours": {"type": "object"},
   "rayons": {"type": "object"},
+  "qualites_par_piece": {"type": "object"},
   "stock": {
    "type": "array",
    "items": {

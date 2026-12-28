@@ -27,6 +27,8 @@
 	"degats_recus": false,
 	"degats_de_chute": false,
 	"hors_carte": false,
+	"numeros_d_objets": false,
+	"tours_du_dome": false,
 	"styles": true,
 	"ameliorations": true
 }

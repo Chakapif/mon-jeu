@@ -6,9 +6,33 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ## Modèles 3D
 
+### `assets/boss_final/griffon`
+
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `griffon`
+
+### `assets/boss_final/kraken`
+
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`). 3 modèles, dont 3 utilisés.
+
+#### Objets (3)
+
+- Utilisé dans le jeu (glb) : `gueule`, `tentacule`, `tete`
+
+### `assets/boss_final/ver`
+
+Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `anneau`, `tete`
+
 ### `assets/creatures/elephant_guerre`
 
-Licence : voir `assets/creatures/elephant_guerre/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -24,7 +48,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/dragons/na3ee1`
 
-Licence : voir `assets/dragons/na3ee1/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -32,7 +56,7 @@ Licence : voir `assets/dragons/na3ee1/License.txt`. 1 modèles, dont 1 utilisés
 
 ### `assets/kaykit/adventurers`
 
-Licence : CC0. 39 modèles, dont 16 utilisés.
+Licence : CC0. 39 modèles, dont 17 utilisés.
 
 #### Personnages (8)
 
@@ -46,8 +70,8 @@ Licence : CC0. 39 modèles, dont 16 utilisés.
 
 #### Objets (5)
 
-- Utilisé dans le jeu (fbx, gltf) : `spellbook_closed`
-- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `smokebomb`, `spellbook_open`
+- Utilisé dans le jeu (fbx, gltf) : `smokebomb`, `spellbook_closed`
+- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `spellbook_open`
 
 ### `assets/kaykit/character-animations`
 
@@ -60,7 +84,7 @@ Licence : CC0. 8 modèles, dont 2 utilisés.
 
 ### `assets/kaykit/dungeon`
 
-Licence : CC0. 203 modèles, dont 20 utilisés.
+Licence : CC0. 203 modèles, dont 21 utilisés.
 
 #### Armes (10)
 
@@ -73,8 +97,8 @@ Licence : CC0. 203 modèles, dont 20 utilisés.
 
 #### Objets (115)
 
-- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
-- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `bottle_C_green`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
+- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `bottle_C_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
+- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
 
 ### `assets/kaykit/forest`
 
@@ -207,12 +231,12 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 14 modèles, dont 6 utilisés.
+Licence : CC0. 16 modèles, dont 6 utilisés.
 
-#### Objets (14)
+#### Objets (16)
 
 - Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `yeti`
-- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
+- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `squidle`, `tentacule`
 
 ### `assets/quaternius/cristal`
 
@@ -264,7 +288,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/sorcier`
 
-Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -370,9 +394,12 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
+| `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
+| `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
+| `assets/boss_final/ver` | images | 0 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
-| `assets/creatures/elephant_guerre` | images | 0 | 2 | voir `assets/creatures/elephant_guerre/License.txt` |
+| `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
@@ -383,7 +410,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 37 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 48 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
@@ -406,19 +433,19 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
-| `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
+| `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
 | `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
-| `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
+| `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
-| `assets/sons/kenney_interface` | sons | 6 | 94 | CC0 |
+| `assets/sons/kenney_interface` | sons | 8 | 92 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 29 | 51 | CC0 |
-| `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
+| `assets/sons/rpg` | sons | 33 | 47 | CC0 |
+| `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |

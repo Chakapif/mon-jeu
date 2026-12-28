@@ -139,6 +139,8 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
+	if not _attaques.attaque_annoncee.is_connected(_raconter_l_annonce):
+		_attaques.attaque_annoncee.connect(_raconter_l_annonce)
 	cible.add_collision_exception_with(_joueur)
 	_joueur.add_collision_exception_with(cible)
 	_pv_vus = cible.personnage.obtenir_pv()
@@ -551,6 +553,11 @@ func _regler_la_vie() -> void:
 ## Aussi appelé par dragon_attaques.gd, dont le feu ne connaît pas la cible.
 func annoncer_attaque(genre: String) -> void:
 	get_node("/root/Debug").annoncer_attaque(cible, genre)
+
+
+# L'histoire du dragon (debug_historique.gd).
+func _raconter_l_annonce(genre: String) -> void:
+	get_node("/root/Debug").raconter(cible, "annonce : " + genre)
 
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.

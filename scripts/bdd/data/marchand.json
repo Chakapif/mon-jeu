@@ -11,6 +11,7 @@
 	"rayons": {},
 	"tout_vendre_garde": ["consommable", "outil", "quete"],
 	"toujours": {"bois": ["hache_bucheron"], "pierre": ["pioche"]},
+	"qualites_par_piece": {},
 	"_legendaires": "Un objet de cette liste, légendaire, à chaque nouveau stock. niveau_des_tenues : à partir de ce niveau, une tenue de style en plus (0 : jamais).",
 	"legendaires": [],
 	"niveau_des_tenues": 0,
