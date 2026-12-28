@@ -204,17 +204,20 @@ func _case(grille: GridContainer, cle: String) -> Control:
 	return grille.get_children().filter(func(c: Control) -> bool: return c.get("cle") == cle)[0]
 
 
+# Par Input, comme une vraie souris : le menu s'ouvre là où elle est.
 func _clic(ou: Vector2, bouton: MouseButton) -> void:
 	var mouvement := InputEventMouseMotion.new()
 	mouvement.position = ou
-	root.push_input(mouvement, true)
+	mouvement.global_position = ou
+	Input.parse_input_event(mouvement)
 	await _images(2)
 	for enfonce in [true, false]:
 		var clic := InputEventMouseButton.new()
 		clic.button_index = bouton
 		clic.position = ou
+		clic.global_position = ou
 		clic.pressed = enfonce
-		root.push_input(clic, true)
+		Input.parse_input_event(clic)
 		await _images(2)
 
 
@@ -307,6 +310,8 @@ func _tester_en_jeu() -> void:
 	var partis: Array = sac.vers_dictionnaire().keys().filter(func(cle: String) -> bool: return not reste.has(cle))
 	var objets: int = partis.map(sac.compter).reduce(func(a: int, b: int) -> int: return a + b)
 	var pieces := sac.pieces
+	var restent := boutique.grille_sac.get_children().filter(func(c: Control) -> bool: return reste.has(c.cle))
+	var deja: Button = boutique.liste_rachat.get_child(0)
 	_verifier(boutique.bouton_tout_vendre.text.begins_with("Tout vendre : %d objets pour " % objets), "le bouton annonce : « %s »" % boutique.bouton_tout_vendre.text)
 	await _clic(boutique.bouton_tout_vendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	var bilan := "%d objets pour %s" % [objets, Butin.texte_monnaie(sac.pieces - pieces)]
@@ -318,6 +323,8 @@ func _tester_en_jeu() -> void:
 	_verifier(lignes.call().has("protégé de la vente : %s (Bâton) ×1, chez pnj_marchand" % baton), "la protection aussi est au journal")
 	_verifier(boutique.liste_rachat.get_child_count() == partis.size() + 1,
 		"à côté, tout se rachète (%d lignes, et la hache d'avant)" % partis.size())
+	_verifier(restent.size() == 4 and restent.all(func(c: Control) -> bool: return c.get_parent() == boutique.grille_sac)
+		and deja == boutique.liste_rachat.get_children().back(), "ce qui n'est pas vendu n'est pas refait")
 	_verifier(root.get_visible_rect().encloses(boutique.panneau.get_global_rect()), "la fenêtre tient toujours dans l'écran")
 	await _clic(boutique.bouton_tout_vendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	_verifier(boutique.message.text.begins_with("Rien à vendre") and lignes.call().back() == "tout vendre : rien à vendre, chez pnj_marchand",
@@ -330,9 +337,12 @@ func _tester_en_jeu() -> void:
 		sac.charger_dictionnaire(_sac_plein())
 		sac.proteges = []
 		joueur.marchand.vendre_tout(sac)
-	var debut := Time.get_ticks_usec()
 	boutique._rafraichir()
-	print("        %d lignes à racheter : la fenêtre se refait en %.1f ms" % [joueur.marchand.rachats.size(), (Time.get_ticks_usec() - debut) / 1000.0])
+	var plus: Button = boutique.bouton_plus
+	_verifier(joueur.marchand.rachats.size() == 288 and boutique.liste_rachat.get_child_count() == boutique.LIGNES_RACHAT
+		and plus.is_visible_in_tree() and plus.text.contains("248"), "douze grandes ventes : 40 lignes, et « %s »" % plus.text)
+	plus.pressed.emit()
+	_verifier(boutique.liste_rachat.get_child_count() == 288 and not plus.visible, "un clic les montre toutes")
 	joueur.marchand.rachats.clear()
 
 	sac.charger_dictionnaire({baton: 1, "potion_vie": 2})
