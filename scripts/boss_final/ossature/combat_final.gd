@@ -17,6 +17,10 @@ extends Node3D
 ## de vie ; sans élément, on meurt. Le compte est dans regles_combat.gd, les nombres
 ## dans ossature.json. La plateforme et le fantôme d'un module sont chargés dès que
 ## leur scène existe.
+##
+## On n'entre qu'au niveau 60 (« portail.niveau_min »), et quitter le jeu avant la fin
+## compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai par commande,
+## « Invincible » (F1) et /immortel n'y risquent rien.
 
 signal etape_changee(etape: Etape)
 signal element_pose(element: String)
@@ -41,6 +45,7 @@ const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
 const SCENE_SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
@@ -75,6 +80,7 @@ var _tour := 0           # change à chaque étape : une attente dépassée ne f
 var _surveille := 0.0
 var _rappel := 0.0
 var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
+var _panneau := ""       # ce que le portail dit au joueur tout proche
 var _armes: Array = []
 
 
@@ -131,6 +137,70 @@ func _surveiller_le_portail() -> void:
 	elif not voulu and portail != null and not en_cours():
 		portail.queue_free()
 		portail = null
+	if portail != null and not en_cours():
+		portail.verrouille = not _assez_fort()
+		_prevenir_au_portail()
+
+
+func _assez_fort() -> bool:
+	return get_node("/root/Joueur").personnage.obtenir_niveau() >= int(_reglages["portail"]["niveau_min"]) \
+		or _invincible()
+
+
+# Dit avant d'entrer, à qui s'approche : trop faible, ou ce que coûte la fuite.
+func _prevenir_au_portail() -> void:
+	var fiche: Dictionary = _reglages["portail"]
+	var proches := get_tree().get_nodes_in_group("joueur").filter(func(joueur: Node3D) -> bool:
+		return OutilsJoueur.vivant(joueur) \
+			and joueur.global_position.distance_to(portail.global_position) < float(fiche["prevenir_a_m"]))
+	var texte := ""
+	if portail.verrouille:
+		texte = str(fiche["texte_ferme"]) % int(fiche["niveau_min"])
+	elif not _sans_risque():
+		texte = fiche["texte_risque"]
+	if proches.is_empty() or texte == "":
+		_panneau = ""
+		return
+	for joueur in proches:
+		joueur.get_node("Ciblage").message(texte, float(fiche["message_s"]))
+	if texte != _panneau:
+		Punitions.noter("au portail : " + texte)
+	_panneau = texte
+
+
+# --- Quitter, c'est mourir ------------------------------------------------------
+
+# La sauvegarde porte la marque tant qu'on peut perdre. Une fois le Sorcier vaincu, on
+# ne risque plus rien.
+func _tenir_la_marque() -> void:
+	var sauvegarde := get_node("/root/Sauvegarde")
+	var risque := en_cours() and etape != Etape.FIN and not essai.en_essai and not _sans_risque()
+	if sauvegarde.quitter_tue == risque:
+		return
+	sauvegarde.quitter_tue = risque
+	sauvegarde.demander_sauvegarde()
+	Punitions.noter("quitter le jeu %s" % ("compte maintenant comme une mort" if risque else "ne coûte plus rien"))
+
+
+# « Invincible » ou /immortel (immortel.gd).
+func _sans_risque() -> bool:
+	return _invincible() or get_node("/root/Joueur").personnage.immortel
+
+
+# La case « Invincible » de F1.
+func _invincible() -> bool:
+	return get_tree().get_nodes_in_group("joueur").any(func(joueur: Node) -> bool:
+		return joueur.has_node("StatsVitales") and joueur.get_node("StatsVitales").invincible)
+
+
+# Le jeu avait été quitté en plein combat : on le dit dès que la carte se voit.
+func _dire_la_mort_en_quittant() -> void:
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if not sauvegarde.mort_en_quittant or get_tree().get_first_node_in_group("prechauffage") != null:
+		return
+	sauvegarde.mort_en_quittant = false
+	for joueur in get_tree().get_nodes_in_group("joueur"):
+		joueur.get_node("Ciblage").message(_reglages["portail"]["texte_quitte"], float(_reglages["portail"]["message_s"]))
 
 
 # --- Entrer, sortir -------------------------------------------------------------
@@ -282,9 +352,10 @@ func _aller_a_la_plateforme() -> void:
 	plateforme.autel_touche.connect(_sur_autel)
 	add_child(plateforme)
 	for joueur in _vivants():
+		joueur.get_node("Ciblage").perdre()
 		OutilsJoueur.poser(joueur, plateforme.arrivee())
 	plateforme.demarrer(joueurs, regles.poses.duplicate())
-	dalle.visible = false  # de loin, sa nuit est un grand disque noir dans le ciel
+	_montrer_le_neant(false)
 
 
 func _sur_autel(_element: String) -> void:
@@ -442,7 +513,7 @@ func _finir() -> void:
 	sorcier.sans_perte = false
 	sorcier.plancher = 0
 	sorcier.touchable = true
-	sorcier.subir_degats(sorcier.personnage.obtenir_pv())  # sa mort rapporte comme une autre
+	sorcier.subir_degats(sorcier.personnage.obtenir_pv())  # sa mort compte comme une autre
 	sorcier.visible = false
 	bonus.tout_retirer()
 	_presenter_les_armes()
@@ -596,6 +667,8 @@ func _physics_process(delta: float) -> void:
 	if _surveille <= 0.0:
 		_surveille = 0.5
 		_surveiller_le_portail()
+		_tenir_la_marque()
+		_dire_la_mort_en_quittant()
 	if not en_cours():
 		return
 	match etape:
@@ -636,7 +709,20 @@ func _passer_a(nouvelle: Etape) -> void:
 	etape = nouvelle
 	Punitions.noter("étape %s, posés : %s%s" % [Etape.keys()[etape], ", ".join(regles.poses),
 		" (essai)" if essai.en_essai else ""])
+	_tenir_la_marque()
+	_cacher_les_cartes(en_cours())
 	etape_changee.emit(etape)
+
+
+# La minicarte (avec ce qui est écrit dessous) et la grande carte montreraient la
+# forêt, et le combat laisse le moins possible à l'écran.
+func _cacher_les_cartes(oui: bool) -> void:
+	var minicarte := get_tree().get_first_node_in_group("zone_minimap")
+	if minicarte != null:
+		minicarte.visible = not oui
+	var grande := get_tree().get_first_node_in_group("joueur").get_parent().get_node_or_null("Carte")
+	if grande != null:
+		grande.interdite = oui
 
 
 # Ce qui dépend des éléments posés, quand leur nombre change.
@@ -662,8 +748,18 @@ func _retirer_la_plateforme() -> void:
 		plateforme = null
 
 
+# Depuis une plateforme, sa nuit serait un grand disque noir dans le ciel, et le
+# Sorcier une cible toujours trop loin : on ne le voit plus, on ne le vise plus.
+func _montrer_le_neant(oui: bool) -> void:
+	dalle.visible = oui
+	if not oui:
+		dalle.add_to_group(Coulisses.GROUPE)
+	elif dalle.is_in_group(Coulisses.GROUPE):
+		dalle.remove_from_group(Coulisses.GROUPE)
+
+
 func _poser_sur_la_dalle() -> void:
-	dalle.visible = true
+	_montrer_le_neant(true)
 	for joueur in _vivants():
 		OutilsJoueur.poser(joueur, dalle.arrivee())
 		(joueur.camera_rig.spring_arm.get_node("Camera3D") as Camera3D).environment = dalle.ciel()
