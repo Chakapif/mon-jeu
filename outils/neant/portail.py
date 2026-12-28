@@ -4,6 +4,7 @@ Une arche en ruine : deux piles, neuf claveaux dont un qui flotte, un seuil, des
 Le passage fait 3,6 m sur 5. Avec Blender en module Python (bpy 5) :
 
     python3 outils/neant/portail.py assets/boss_final/neant/portail.glb
+    python3 outils/neant/portail.py assets/boss_final/neant/portail_loin.glb 0.07     (vu de loin)
 
 Le modèle n'a pas d'image : la matière est scripts/boss_final/decor/passage_pierre.gdshader.
   UV : la place sur la bande gravée (x : mètres le long du passage ; y : 0 dedans, 1
@@ -19,14 +20,14 @@ import bpy      # en premier : c'est lui qui apporte bmesh et mathutils
 import bmesh
 from mathutils import Matrix, Vector, noise
 
-SORTIE = os.path.abspath(sys.argv[-1])
+SORTIE = os.path.abspath(sys.argv[1])
 LARGEUR, HAUTEUR = 3.6, 5.0
 DEMI = LARGEUR / 2
 NAISSANCE = HAUTEUR - DEMI      # là où l'arc commence
 EPAISSEUR = 0.55                # la moitié
 BANDE = 0.82                    # largeur des pierres autour du passage
 CLAVEAUX = 9
-GARDE = 0.34                    # part des triangles gardés
+GARDE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.34      # part des triangles gardés
 random.seed(5)
 hasard = random.uniform
 pierres = []                    # (maillage, hasard, gravée)
