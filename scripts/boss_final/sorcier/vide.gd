@@ -56,7 +56,7 @@ func _frapper_implosion() -> void:
 # --- Jaune : l'orbe ------------------------------------------------------------------
 
 func _annoncer_orbe() -> void:
-	_depart = sorcier.global_position + Vector3.UP * sorcier.taille * 0.7
+	_depart = sorcier.depart_des_sorts()
 	_coeur = dessiner(_boule(reglages["orbe"]["rayon"]), couleur("jaune"))
 	_coeur.global_position = _depart
 	sorcier.jouer("frappe")
