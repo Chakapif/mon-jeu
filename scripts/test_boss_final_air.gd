@@ -14,7 +14,7 @@ const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/air/fantome.tscn"
-const PARTIES := ["postures", "trajets", "tours", "pique", "rafale", "serres", "nid", "une_seule", "degats",
+const PARTIES := ["postures", "modele", "trajets", "tours", "pique", "rafale", "serres", "nid", "une_seule", "degats",
 	"esprit", "mi_vie", "inactif", "fin", "fantome", "combats",
 	"niveau_60", "branchee"]
 const PAS := 1.0 / 60.0
@@ -167,6 +167,71 @@ func _postures() -> void:
 		"refermé au Nid, il est ramassé : ni croix, ni trait %v" % couve.size)
 	_verifier(tailles["salut"].size.x < 0.6 * ailes.size.x, "au salut, les ailes sont repliées")
 	corps.free()
+
+
+## Le modèle de « air.json » : une animation par posture, et les mêmes silhouettes.
+func _modele() -> void:
+	var fiche: Dictionary = ReglagesBossFinal.lire("air")["griffon"]
+	var corps := Corps.new(fiche)
+	_monde.add_child(corps)
+	var mailles := corps.find_children("*", "MeshInstance3D", true, false)
+	var lecteurs := corps.find_children("*", "AnimationPlayer", true, false)
+	_verifier(mailles.size() == 1 and lecteurs.size() == 1, "%s : un seul maillage, animé" % fiche["modele"])
+	if mailles.size() != 1 or lecteurs.size() != 1:
+		corps.free()
+		return
+	var lecteur: AnimationPlayer = lecteurs[0]
+	var tailles := {}
+	for posture: String in Corps.POSTURES:
+		corps.poser(posture, 0.1)
+		var clip: String = fiche["animations"].get(posture, "")
+		if not lecteur.has_animation(clip):
+			_verifier(false, "posture « %s » : une animation" % posture)
+			corps.free()
+			return
+		# La chute garde sa pose, les serres frappent une fois : tout le reste tourne en boucle.
+		var une_fois := posture in ["chute", "serres"]
+		_verifier((lecteur.get_animation(clip).loop_mode == Animation.LOOP_NONE) == une_fois,
+			"posture « %s » : %s" % [posture, "jouée une fois" if une_fois else "en boucle"])
+		lecteur.play(clip, 0.0)
+		lecteur.seek(lecteur.current_animation_length if une_fois else 0.0, true)
+		tailles[posture] = _silhouette(mailles[0])
+	print("     modèle : flèche %v, ailes %v, vol %v" % [tailles["fleche"].size, tailles["ailes"].size, tailles["vol"].size])
+	_verifier(tailles["fleche"].size.y > 1.6 * maxf(tailles["fleche"].size.x, tailles["fleche"].size.z), "flèche : plus haute que large")
+	_verifier(tailles["ailes"].size.x > 12.0 and tailles["ailes"].size.x > 2.0 * tailles["ailes"].size.y, "ailes ouvertes : une croix")
+	_verifier(tailles["ailes"].size.x > 2.5 * tailles["fleche"].size.x, "les deux annonces ne se confondent pas de loin")
+	_verifier(tailles["couve"].size.x < 0.6 * tailles["ailes"].size.x, "refermé au Nid, il est ramassé")
+	_verifier(tailles["salut"].size.x < 0.6 * tailles["ailes"].size.x, "au salut, les ailes sont repliées")
+	# Au sol, le milieu du corps est à 1,90 m : les pattes ne flottent pas et ne s'enfoncent pas.
+	for posture in ["couve", "sonne", "salut"]:
+		var bas: float = tailles[posture].position.y + 1.9
+		_verifier(absf(bas) < 0.15, "posé, « %s » : rien ne flotte ni ne s'enfonce (%.2f m)" % [posture, bas])
+	_verifier(tailles["vol"].position.z + tailles["vol"].size.z > 3.0, "il regarde vers +Z")
+	corps.free()
+
+
+# L'encombrement d'un maillage tenu par des os, dans la pose du moment.
+func _silhouette(maille: MeshInstance3D) -> AABB:
+	var os: Skeleton3D = maille.get_node(maille.skeleton)
+	var poses: Array[Transform3D] = []
+	for lien in maille.skin.get_bind_count():
+		var numero := maille.skin.get_bind_bone(lien)
+		if numero < 0:
+			numero = os.find_bone(maille.skin.get_bind_name(lien))
+		poses.append(os.get_bone_global_pose(numero) * maille.skin.get_bind_pose(lien))
+	var tableaux := maille.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+	var liens: PackedInt32Array = tableaux[Mesh.ARRAY_BONES]
+	var poids: PackedFloat32Array = tableaux[Mesh.ARRAY_WEIGHTS]
+	var par_point := liens.size() / points.size()
+	var boite := AABB()
+	for i in points.size():
+		var ici := Vector3.ZERO
+		for k in par_point:
+			if poids[i * par_point + k] > 0.0:
+				ici += poses[liens[i * par_point + k]] * points[i] * poids[i * par_point + k]
+		boite = AABB(ici, Vector3.ZERO) if i == 0 else boite.expand(ici)
+	return boite
 
 
 ## De n'importe où sur un îlot jusqu'à n'importe quel autre, touches enfoncées.

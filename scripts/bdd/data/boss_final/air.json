@@ -27,8 +27,11 @@
 	"griffon": {
 		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau (commun.json), retire en tant de secondes. « ouverture » : son premier tour ; ensuite, chaque tour contient les trois actions (donc les trois îlots) dans un ordre mélangé, jamais deux fois de suite la même. « facteurs » : par combien ses dégâts reçus sont multipliés en vol, posé, le bec planté, délogé du Nid (« sonne ») et ailes refermées au Nid (« couve », 0 : rien ne le blesse).",
 		"nom": "Griffon",
-		"modele": "",
-		"animations": {},
+		"modele": "res://assets/boss_final/griffon/griffon.glb",
+		"animations": {
+			"vol": "vol", "fleche": "fleche", "chute": "chute", "ailes": "ailes", "souffle": "souffle",
+			"plante": "plante", "serres": "serres", "couve": "couve", "sonne": "sonne", "salut": "salut"
+		},
 		"echelle": 1.0,
 		"vie_s": 120.0,
 		"part_mi_vie": 0.5,
