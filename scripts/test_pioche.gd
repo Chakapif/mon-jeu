@@ -253,6 +253,12 @@ func _tester_minage() -> void:
 	_verifier(not Arbres.est_debout(rocher) and _scene.has_node("Gravats"), "au %de coup il cède, il reste des gravats" % int(r["coups"]))
 	_verifier(_pioche() == null, "la pioche est rangée")
 	await _secondes(float(r["duree_chute"]) + 0.2)
+	# Les images de fumée ont un fond noir : posées telles quelles, elles font des carrés.
+	var bouffees := get_nodes_in_group("effets_bois").filter(func(e: Node) -> bool: return e is CPUParticles3D).map(
+		func(e: CPUParticles3D) -> Material: return e.mesh.surface_get_material(0))
+	_verifier(bouffees.any(func(m: Material) -> bool: return m is ShaderMaterial and m.get_shader_parameter("image") in _mineur.FUMEES)
+		and not bouffees.any(func(m: Material) -> bool: return m is StandardMaterial3D and m.albedo_texture in _mineur.FUMEES),
+		"la poussière n'a pas de fond noir (%d effets)" % bouffees.size())
 	_verifier(_sac.compter("pierre") == avant + pierres, "%d pierres dans le sac" % (_sac.compter("pierre") - avant))
 	_verifier(_sur_la_carte(rocher) < 0.3, "sa place redevient praticable (%.2f m)" % _sur_la_carte(rocher))
 	for sens in [Vector3.RIGHT, Vector3.BACK]:

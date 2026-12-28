@@ -278,13 +278,15 @@ func _tester_fenetres() -> void:
 	for pnj: Node3D in get_nodes_in_group("pnj_amicaux"):
 		var fiche := Catalogue.obtenir_pnj(pnj.id_pnj)
 		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
+		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()
 		dialogue._ouvrir(pnj)
-		var attendues := ["[fenetre] ouverte : %s, %s" % [genre, fiche["nom"]], "[fenetre] fermée par une autre : profil"]
+		var attendues := ["[fenetre] ouverte : " + ouverte, "[fenetre] fermée par une autre : profil"]
 		_verifier(_lignes("[fenetre]").size() == 2 and attendues.all(func(l: String) -> bool: return l in _recues),
 			"%s par-dessus le profil : %s" % [fiche["nom"], _lignes("[fenetre]")])
-		_prouver(["une_seule_fenetre"] + (["marchand_16", "boutique_a_onglets"] if genre == "marchand" else []))
+		_prouver(["une_seule_fenetre"] + (["marchand_16", "boutique_a_onglets"] if genre == "marchand" else [])
+			+ (["maitre_d_armes"] if fiche["maitre_d_armes"] else []))
 		dialogue.fermer()
 		current_scene.get_node("Boutique").fermer()
 	_recues.clear()
@@ -357,10 +359,11 @@ func _tester_vagues() -> void:
 	await _images(60)
 	vagues.commande(PackedStringArray(["stop"]))
 	var lignes := _lignes("[vagues] ")
-	_verifier(lignes.size() == 2 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
+	_verifier(lignes.size() == 3 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
+		and RegEx.create_from_string("^\\[vagues\\] vague 2 : \\+\\d+ % d'expérience et de butin$").search(lignes[1]) != null
 		and RegEx.create_from_string("^\\[vagues\\] vague 2 abandonnée après \\d+ s : reste %d ennemis sur %d$" % [
-			nombre, nombre]).search(lignes[1]) != null, "lancée puis abandonnée : %s" % [lignes])
-	_prouver(["vagues"])
+			nombre, nombre]).search(lignes[2]) != null, "lancée, ce qu'elle rapporte en plus, puis abandonnée : %s" % [lignes])
+	_prouver(["vagues", "recompenses_des_vagues"])
 	_recues.clear()
 	vagues.lancer(1)
 	await _attendre_que(func() -> bool:

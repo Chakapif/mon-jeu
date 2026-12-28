@@ -353,7 +353,8 @@ func _creer_anneau(rang: int) -> Dictionary:
 		collision.transform = ici
 		corps.add_child(collision)
 		var vu := Formes.anneau(RAYON_CORPS, troncon + 0.6, 1.0)
-		vu.transform = ici
+		# Tourné d'un nombre entier de côtés : même forme, mais la peau ne se répète pas.
+		vu.transform = ici.rotated_local(Vector3.BACK, (rang * TRONCONS + k) * 5 % Formes.COTES * TAU / Formes.COTES)
 		habit.add_child(vu)
 	add_child(corps)
 	return {"corps": corps, "habit": habit, "epines": [], "noeuds": [], "objets": [], "sort": -1.0, "plonge": -1.0}

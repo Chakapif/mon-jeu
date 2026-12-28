@@ -241,7 +241,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
 | `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` ; ennemi blessé en tombant, si la carte le veut (`chute_ennemis`) : `chute d'un ennemi : squelette_guerrier#42 en (x, y, z) de 15 m, 30 points de vie, reste 45` |
-| `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris |
+| `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris, arbre changé ou refusé, points remis après une mort |
 
 ### Un seul identifiant pour suivre un ennemi
 
@@ -368,7 +368,8 @@ dernières parties sont gardées.
 ```
 
 - `brut` : le coup avant l'armure. `pris` : la vie vraiment perdue. L'écart est l'armure,
-  ou ce qui dépassait la vie qui restait (`"mortel":true`).
+  ou ce qui dépassait la vie qui restait (`"mortel":true`). `"critique":true` : un coup critique
+  du héros, `brut` est déjà doublé.
 - `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`
   comme le Sorcier du dernier duel, `déjà mort`, `intouchable`, `immortel` avec `/immortel` à
   1 point de vie, `mannequin` qui ne perd jamais de vie).

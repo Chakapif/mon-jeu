@@ -22,7 +22,7 @@ const Outils := preload("res://scripts/outils.gd")
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
-	"heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
+	"murs_cassables": "Murs qui se cassent", "heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son. H : construire."
 
 static var _annonce := ""  # à dire une fois la carte rechargée

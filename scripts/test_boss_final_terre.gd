@@ -278,7 +278,43 @@ func _tester_le_modele() -> void:
 		var mailles := simple.find_children("*", "MeshInstance3D", true, false)
 		_verifier(not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool: return m.mesh is PrimitiveMesh),
 			"sur son dos, forme simple (%d morceaux)" % mailles.size())
+		_verifier(mailles.any(func(m: MeshInstance3D) -> bool:
+			return (m.material_override as BaseMaterial3D).albedo_texture == load(str(fiche["peau"]))), "avec la peau du modèle")
 		simple.free()
+	_tester_la_peau(fiche)
+	# Chaque tronçon est tourné d'un nombre entier de côtés : le dos garde ses facettes.
+	await _monter(1)
+	var tours := []
+	for anneau_vu: Dictionary in _plateforme.phase.anneaux:
+		for vu: Node3D in anneau_vu["habit"].get_children():
+			var haut: Vector3 = vu.basis.inverse() * Vector3.UP
+			tours.append(atan2(haut.x, haut.y) / (TAU / Formes.COTES))
+	_verifier(tours.size() == 90 and tours.all(func(t: float) -> bool: return absf(t - roundf(t)) < 0.01),
+		"%d tronçons, tous le côté plat en haut" % tours.size())
+
+
+# Sur la peau, tout ce qui prévient se voit : le rouge au moins autant que sur la
+# couleur unie, les racines assez pour rester lisibles (1,3 sur la peau d'origine : trop peu).
+func _tester_la_peau(fiche: Dictionary) -> void:
+	var image: Image = (load(str(fiche["peau"])) as Texture2D).get_image()
+	if image.is_compressed():
+		image.decompress()
+	var moyenne := 0.0
+	for x in range(0, image.get_width(), 8):
+		for y in range(0, image.get_height(), 8):
+			moyenne += image.get_pixel(x, y).srgb_to_linear().get_luminance()
+	moyenne /= ceilf(image.get_width() / 8.0) * ceilf(image.get_height() / 8.0)
+	var eclat := float(fiche["peau_eclat"])
+	moyenne *= Color(eclat, eclat, eclat).srgb_to_linear().r
+	var unie := Color(str(fiche["couleur"])).srgb_to_linear().get_luminance()
+	var au_moins := {"racines": 1.8, "esquiver": _contraste(Formes.couleur("esquiver").srgb_to_linear().get_luminance(), unie)}
+	for quoi: String in au_moins:
+		var vue := _contraste(Formes.couleur(quoi).srgb_to_linear().get_luminance(), moyenne)
+		_verifier(vue >= au_moins[quoi], "« %s » se voit sur la peau (%.2f, au moins %.2f)" % [quoi, vue, au_moins[quoi]])
+
+
+func _contraste(a: float, b: float) -> float:
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 
 
 # L'encombrement de [param piece], qui est libérée.

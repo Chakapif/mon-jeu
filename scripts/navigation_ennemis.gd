@@ -15,6 +15,7 @@ extends Node
 
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const GROUPE := "navigations_ennemis"
 const NOM := "NavigationEnnemis"
 const NOM_GROS := "NavigationGros"
 ## Ce que le joueur a construit : ajouter_aux_chemins() et cacher_aux_chemins().
@@ -26,6 +27,7 @@ const HAUTEUR_CASE := 0.5
 ## Pour un gros : des cases plus grandes suffisent, et le calcul est dix fois
 ## plus court. Son rayon est arrondi à la case du dessus.
 const CASE_GROS := 1.0
+const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
 
 var duree_lecture_ms := 0  # lecture des collisions (bloque le jeu)
 var duree_calcul_ms := 0   # calcul de la carte (en tâche de fond)
@@ -43,6 +45,7 @@ var _prete := false
 var _base: Array[PackedInt32Array] = []  # les polygones calculés au lancement
 var _trous := {}  # clé -> {centre, rayon} : obstacles retirés depuis
 var _rustines := {}  # clé -> polygones qui comblent le trou
+var _liens := {}  # clé -> lien qui traverse un mur percé
 var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
 var _a_refaire := false
 
@@ -83,6 +86,10 @@ func _ready() -> void:
 	_maillage.agent_height = 2.0
 	_maillage.agent_max_climb = 0.5
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
+	# Sans limite, un très long triangle peut sortir en double (« edge errors »).
+	# Ailleurs, la carte des chemins ne change pas.
+	if Catalogue.systeme_actif("murs_cassables"):
+		_maillage.edge_max_length = 24.0
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
 	var case := CASE
@@ -101,7 +108,10 @@ func _ready() -> void:
 	# les arêtes très proches ; avec les grandes cases d'un gros, il la faut de 1 cm.
 	NavigationServer3D.map_set_use_edge_connections(_carte, false)
 	NavigationServer3D.map_set_merge_rasterizer_cell_scale(_carte, 0.1 if _gabarit.is_empty() else 0.01)
+	NavigationServer3D.map_set_link_connection_radius(_carte, PRISE_LIEN)
 	NavigationServer3D.map_set_active(_carte, true)
+	add_to_group(GROUPE)
+	get_tree().call_group("murs_cassables", "ouvrir_les_chemins")
 
 	var debut := Time.get_ticks_msec()
 	get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", true)
@@ -211,6 +221,26 @@ func refermer(cle: Variant) -> void:
 		_appliquer()
 
 
+## Un mur vient de se percer : on passe de [param a] à [param b], pris sur ses deux
+## faces, sans recalculer la carte.
+func relier(cle: Variant, a: Vector3, b: Vector3) -> void:
+	delier(cle)
+	var recul := (a - b).normalized() * (_maillage.agent_radius + _maillage.cell_size)
+	var lien := NavigationServer3D.link_create()
+	NavigationServer3D.link_set_map(lien, _carte)
+	NavigationServer3D.link_set_bidirectional(lien, true)
+	NavigationServer3D.link_set_start_position(lien, a + recul)
+	NavigationServer3D.link_set_end_position(lien, b - recul)
+	_liens[cle] = lien
+
+
+## Le mur est réparé.
+func delier(cle: Variant) -> void:
+	if _liens.has(cle):
+		NavigationServer3D.free_rid(_liens[cle])
+		_liens.erase(cle)
+
+
 # Le bord du trou (arêtes d'un seul polygone, près du tronc) est relié au centre
 # par des triangles. Une arête qu'un autre obstacle sépare du centre reste telle.
 func _combler(cle: Variant) -> void:
@@ -286,7 +316,23 @@ func est_prete() -> bool:
 func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	if not est_prete():
 		return PackedVector3Array()
-	return NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+	var route := NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+	# Dans une brèche, la carte est vide : engagé dedans, il ressortirait par
+	# l'entrée à chaque calcul. Il continue vers l'autre bout.
+	if not _liens.is_empty():
+		for i in range(1, mini(route.size() - 1, 4)):
+			if _entre(depart, route[i], route[i + 1]):
+				route = route.slice(i)
+				route[0] = depart
+				break
+	return route
+
+
+# Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près.
+func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
+	var sur := Geometry3D.get_closest_point_to_segment(point, a, b)
+	var ecart := point - sur
+	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size
 
 
 ## Le point du sol praticable le plus proche ; [param point] lui-même tant que la
@@ -302,6 +348,8 @@ func mene_a(depart: Vector3, arrivee: Vector3) -> bool:
 
 
 func _exit_tree() -> void:
+	for cle in _liens.keys():
+		delier(cle)
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 	if _carte.is_valid():

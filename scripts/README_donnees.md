@@ -89,13 +89,80 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
   `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
   (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
   d'annonce, × 0,667. Tuer d'un coup demande 2 s d'annonce au moins.
-- **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros.
-  Sans `tient_s`, c'est `points_de_vie`. Une vague plus forte change `renfort_vie`
-  puis appelle `accorder_sa_vie()`.
+- **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros ;
+  avec l'équipement de référence, × 2 × ce que valent une seconde et l'arme de
+  référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est `points_de_vie`. Une
+  vague plus forte change `renfort_vie` puis appelle `accorder_sa_vie()`. Dans une
+  vague, un squelette ne garde que `part_du_coup` de son coup (`vagues.json`), car ils
+  frappent à plusieurs.
+- **Équipement de référence** (système `equipement_de_reference`, réservé à la carte
+  d'essai par `systemes_reserves.json` ; ailleurs, vies et coups d'avant) : la rareté
+  de l'équipement complet, au niveau du joueur, pour laquelle un ennemi est réglé. Peu
+  commun pour les ennemis normaux ; rare pour les gardiens, Cethiel, le dragon vert et
+  les miniboss ; épique pour le Sorcier. Cherchée par identifiant, puis par famille,
+  puis `defaut` (`RegleDegats.rarete_de_reference()`). Elle fixe leur vie et leurs
+  coups : un héros équipé ainsi perd exactement la part écrite, armure comptée
+  (`avant_armure()`). Ce que porte le joueur n'y change rien : mieux équipé, il gagne
+  plus vite et tient plus longtemps. Sans armure, un coup d'ennemi ne retire jamais
+  plus de 90 % de la vie (`coup_max_sans_armure`), sauf ceux qui tuent exprès.
+- **Élément et résistance** (`resistances.gd`), facultatifs. Un sort peut avoir un
+  `element` (`air`, `eau`, `feu`, `terre` ou `foudre`, dans `capacites.json`), un
+  ennemi des `resistances` (`{"feu": 0.5}` : la moitié du feu est retirée). Sans l'un
+  ou sans l'autre, rien ne change. Jamais de soin, et 1 de dégât au moins.
 
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.
+
+### Les six caractéristiques (système `caracteristiques`)
+
+**Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :
+une carte qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande
+aussi `regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
+`caracteristiques.gd`. Il dit ce que valent le héros et ses objets ; la force des ennemis
+reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
+
+- **Force, Agilité, Intelligence, Endurance** : 1000 au niveau 1, +100 par niveau, plus
+  les objets. 1 point d'Endurance donne 1 de vie, 1 point d'Intelligence 1 de mana.
+  **Critique** et **Hâte** ne viennent que des objets, en pour cent, plafonnés à 35 et 25.
+- **Critique** : la chance qu'un coup fasse double dégât (`critique_multiplie`), tirée pour
+  chaque ennemi touché dans `coup_donne.gd`. Ni la brûlure ni l'ombre des armes du Néant
+  n'en font : elles suivent déjà la force du coup. Le chiffre s'écrit en gros, avec un « ! »,
+  et le journal garde `[combat] critique : <sort>, <dégâts> sur <ennemi>`.
+- **Hâte** : recharge, incantation, geste et coup automatique ÷ (1 + hâte), mana qui remonte
+  × (1 + hâte) (`Personnage.presser()`). Une incantation ne descend pas sous
+  `incantation_min_s` ; l'esquive et le bouclier ne changent pas (`sans_hate`).
+- **Dégâts** = base × (caractéristique + arme) ÷ 1000, une arme commune valant 333 au
+  niveau 1. L'arme en main décide de la caractéristique (`armes`), les sorts magiques
+  prennent l'Intelligence, `attaques` donne les exceptions (les poignards).
+- **Objets** : la qualité donne 0, 1, 2, 3 ou 4 statistiques (`points`), multipliées par le
+  poids de l'emplacement (`poids`) et le niveau. Lesquelles : la tendance de l'objet
+  (`tendances`), quatrième partie de sa clé, `epee:rare:25:force`. La qualité ne multiplie
+  alors plus que l'armure : les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
+- **Le mélange** (`Butin.tirer_tendance()`) : trois fois sur quatre, un objet trouvé ou en
+  vente a la tendance de l'arme en main (`tendance_selon_l_arme`), sinon une des six au
+  hasard. Une arme a la sienne, sinon critique ou hâte. Ce qui est donné (`Butin.au_niveau()` :
+  Maëlle, panneau F1) a toujours celle qui sert. À force égale, elle passe devant
+  (`Butin.cote()`) : un emplacement est « au maximum » avec un légendaire de niveau 60 et
+  de la bonne tendance. La mauvaise ne demande jamais une rareté de plus.
+- **Héros de référence** (`RegleDegats.bilan_de_reference()`) : ses seize pièces comptent, de la
+  tendance de son arme, critique et hâte en moyenne. La vie des ennemis bouge de moins de 3 %.
+  L'examen du dernier combat compte de la même façon.
+- **Journal** : `[butin] ramassé : …, tendance : force (arme en main)` ou `(au hasard)`, et
+  `[stats] force 9108, …` à chaque objet équipé.
+- **Comparer** : `Joueur.comparer(cle)` dit ce que devient le héros avec cet objet. L'info-bulle
+  du sac, la boutique et le choix de récompense affichent le même texte. Dans le sac, « ▲ »
+  si rien ne baisse, « ≠ » si une chose monte et une autre baisse.
+
+Un autre système (talents, enchantements) ajoute sa part ainsi :
+
+```gdscript
+# 50 points de Force, puis 5 % de Force et 3 % de chance de critique en plus.
+personnage.caracteristiques.ajouter("talents", {"force": 50}, {"force": 0.05, "critique": 0.03})
+```
+
+Rappeler la même source remplace ce qu'elle avait mis ; `{}` l'enlève. Rien n'est
+sauvegardé : chaque système redonne sa part au chargement.
 
 `gagner_niveaux(nombre)` monte directement de niveaux, avec les mêmes signaux et
 gains que l'expérience. **Provisoire** : un squelette donne 1 niveau et revient
@@ -312,7 +379,7 @@ Le joueur = un `Personnage` + ce qui lui est propre.
   déjà occupé, l'ancien objet retourne dans l'inventaire avant.
 - `desequiper(emplacement: String) -> bool` — rend l'objet à l'inventaire.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
-- `signal coup_donne(cible, sort, voulu, pris, evite)` — une fois par ennemi touché
+- `signal coup_donne(cible, sort, voulu, pris, evite, critique)` — une fois par ennemi touché
   par le héros. Les chiffres de dégâts l'écoutent ; tout ce qui réagit à ses coups
   doit faire de même. Pour frapper un ennemi : `CoupDonne.porter(cible, degats)`
   (`coup_donne.gd`) ou `Explosion.blesser()`, jamais `cible.subir_degats()`
@@ -339,7 +406,7 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
   `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`. En jeu, chaque carte a son fichier (`scripts/cartes.gd`) : `ouvrir_carte()` le relit, `fermer_carte()` remet le `Joueur` à neuf avant d'en ouvrir une autre.
+- `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux). Avec les caractéristiques, c'est la 6 : chaque objet de qualité a une tendance, celle de l'arme en main pour les objets d'avant. Elle se relit aussi système éteint. `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`. En jeu, chaque carte a son fichier (`scripts/cartes.gd`) : `ouvrir_carte()` le relit, `fermer_carte()` remet le `Joueur` à neuf avant d'en ouvrir une autre.
 - `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
   le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
@@ -361,16 +428,21 @@ journal de partie le dit : `[sauvegarde] quantité absurde : dague ×… (sac), 
 {
 	"version": 5,
 	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { }, "places_sac": [ ], "au_sol": [ ] },
-	"compte": { "coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ] }
+	"compte": {
+		"coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ],
+		"talents": { "utilise": 0, "arbres": [ ["vigueur", "vigueur"], [], [] ] }
+	}
 }
 ```
 
 `joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. `places_sac` et `coffre`
 ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
-`{"cle", "quantite", "position": [x, y, z]}`. Les trois manquent quand ils ne servent pas.
+`{"cle", "quantite", "position": [x, y, z]}`. `talents` : les arbres enregistrés, un
+identifiant par point dans l'ordre où ils ont été mis, et le numéro de l'arbre utilisé
+(0 : le premier). Tous manquent quand ils ne servent pas.
 
 **Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
-et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
+et garde `compte`, donc le coffre et les arbres de talents. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
 **Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
@@ -476,6 +548,25 @@ Pour en poser sur une carte :
 
 `corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
 `bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
+
+## Les murs qui se cassent (`mur_cassable.gd`)
+
+Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite
+ou à gauche du contrefort selon l'endroit frappé. Les ennemis, petits et gros, passent
+alors par la brèche. Aucune position ne change. Rien n'est enregistré : le mur est
+entier au prochain chargement de la carte.
+
+Pour une carte :
+
+1. ajouter son nom à la ligne `murs_cassables` de `systemes_reserves.json` ;
+2. allumer le système `murs_cassables` dans son `systemes.json` ;
+3. nommer les pans dans son `murs_cassables.json` : `{"murs": ["Mur_Nord_1", "Mur_Sud_2"]}`
+   (les pans droits de `chateau.tscn` ; les coins et la porte ne se cassent pas).
+   `"coups"` : 3 par défaut.
+
+L'éléphant charge tout seul un mur cassable qui le sépare du héros, à moins de
+`siege_m`. Si le héros est à plus de `siege_heros_m` et qu'un chemin mène à lui, il
+contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
 
 ## Boss, créatures neutres, étourdissement
 
@@ -609,7 +700,8 @@ plus doux, sont éteints partout.
 ## Niveau du butin (système `butin_a_niveau`)
 
 Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rare:25`
-(niveau 25 ; absent : niveau 1). Dégâts et armure = base × rareté ×
+(niveau 25 ; absent : niveau 1), et `epee:rare:25:force` avec les caractéristiques.
+Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
 Aucun objet ne dépasse le niveau maximum (`data/niveaux.json`) : `Butin.cle()`, qui

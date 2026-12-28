@@ -68,6 +68,7 @@ func _tout_tester() -> void:
 	await _tester_esquive()
 	await _tester_bouclier()
 	await _tester_mur()
+	await _tester_colle_au_mur()
 	await _tester_bord()
 	await _tester_ennemis_bouscules()
 	await _tester_lenteur()
@@ -254,10 +255,25 @@ func _tester_mur() -> void:
 	_joueur.global_position += Vector3(8, 0, 0)
 	await _attendre(_phase(_elephant.Charge.SONNE), 8.0)
 	_verifier(_fins == [["mur", mur]], "arrêté par le mur : %s" % [_fins])
-	_verifier(_elephant.global_position.z + _elephant._museau() < mur.global_position.z,
-		"il ne le traverse pas : museau à %.1f m du mur" % (mur.global_position.z - 1.0 - _elephant.global_position.z - _elephant._museau()))
+	var reste: float = mur.global_position.z - 1.0 - _elephant.global_position.z - _elephant._museau()
+	_verifier(absf(reste) < 0.1, "ses défenses s'arrêtent à la pierre : %.2f m" % reste)
 	var sonne := await _attendre(_phase(_elephant.Charge.AUCUNE), 8.0)
 	_verifier(absf(sonne - 4.0) < 0.1, "contre un mur : sonné %.1f s" % sonne)
+	mur.free()
+
+
+func _tester_colle_au_mur() -> void:
+	print("-- Le héros collé au mur --")
+	var mur := _boite(DALLE + Vector3(0, 3, 20), Vector3(20, 6, 2))
+	for x: float in [0.0, 1.2]:
+		await _neuf(Vector3(0, 0, 18.5))
+		await _attendre(_phase(_elephant.Charge.ANNONCE), 5.0)
+		_joueur.global_position = DALLE + Vector3(x, 0.05, 18.5)
+		var pv := _personnage.obtenir_pv()
+		await _attendre(_phase(_elephant.Charge.SONNE), 8.0)
+		_verifier(_fins == [["mur", mur]] and _personnage.obtenir_pv() < pv,
+			"à %.1f m de l'axe, touché quand même : %d de vie en moins" % [x, pv - _personnage.obtenir_pv()])
+		await _images(30)
 	mur.free()
 
 

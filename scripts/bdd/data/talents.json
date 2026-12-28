@@ -1,8 +1,9 @@
 {
-	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée de la branche. depart : les sorts connus sans point. tenue : l'objet porté au torse qui réveille la branche ; sans tenue, elle est toujours active. rangs : 1 si absent. pret faux : montré « Bientôt », ne prend pas de point. debloque : une capacité de capacites.json. agit_sur : « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, frappe_auto.intervalle, tir_auto.degats, tir_auto.portee, tir_auto.intervalle. multiplie et ajoute valent pour un rang, sans cumul : 1.1 au rang 4 donne +40 %. Les dégâts de l'arme s'ajoutent après. {n} dans effet : le total au rang montré.",
+	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée de la branche. depart : les sorts connus sans point. tenue : l'objet porté au torse qui réveille la branche ; sans tenue, elle est toujours active. rangs : 1 si absent. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). pret faux : montré « Bientôt », ne prend pas de point. debloque : une capacité de capacites.json. agit_sur : « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, frappe_auto.intervalle, tir_auto.degats, tir_auto.portee, tir_auto.intervalle. multiplie et ajoute valent pour un rang, sans cumul : 1.1 au rang 4 donne +40 %. Les dégâts de l'arme s'ajoutent après. {n} dans effet : le total au rang montré.",
 	"points_au_niveau_1": 1,
 	"points_par_niveau": 1,
 	"reprise": true,
+	"arbres_enregistres": 3,
 	"depart": ["coup_puissant", "blocage", "dash", "boule_de_feu"],
 	"paliers": [0, 3, 6, 10, 15, 20],
 	"branches": [

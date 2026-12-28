@@ -38,7 +38,7 @@ COMBAT = """\
 {"t":10.0,"quoi":"coup","de":"joueur","a":"mannequin#2","avec":"boule_de_feu","brut":60,"pris":0,"evite":"mannequin","vie":1,"max":1}
 {"t":12.0,"quoi":"coup","de":"squelette_hache#7","a":"joueur","avec":"coup","brut":120,"pris":85,"vie":215,"max":300}
 {"t":13.0,"quoi":"coup","de":"squelette_hache#7","a":"joueur","avec":"coup","brut":120,"pris":0,"vie":215,"max":300,"evite":"bouclier"}
-{"t":14.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"foudre","brut":90,"pris":40,"vie":0,"max":100,"mortel":true}
+{"t":14.0,"quoi":"coup","de":"joueur","a":"squelette_hache#7","avec":"foudre","brut":90,"critique":true,"pris":40,"vie":0,"max":100,"mortel":true}
 {"t":30.0,"quoi":"vie","a":"joueur","par":"potion_soin","change":50,"vie":265,"max":300}
 {"t":40.0,"quoi":"coup","de":"dragon_boss#9","a":"joueur","avec":"charge","brut":265,"pris":265,"vie":0,"max":300,"mortel":true}
 {"t":42.0,"quoi":"vie","a":"joueur","par":"retour après la mort","change":300,"vie":300,"max":300}
@@ -151,6 +151,7 @@ class Lecture(unittest.TestCase):
         self.assertIn("Compte de la vie : juste", texte)
         self.assertIn("0:12.0 [DEGATS] squelette_hache#7 -> joueur : coup 120, pris 85, vie 215/300",
                       self.lancer("combat", "--lignes", self.partie))
+        self.assertIn("foudre 90 critique, pris 40, vie 0/100, MORT", self.lancer("combat", "--lignes", self.partie))
         # Rester dans le feu : 60 coups en une ligne comptent pour 60.
         journal.write_text(COMBAT + '''
 {"t":50.0,"quoi":"coup","de":"dragon#9","a":"joueur","avec":"pique","brut":299,"pris":299,"vie":1,"max":300}

@@ -258,6 +258,14 @@ Licence : CC0. 5 modèles, dont 5 utilisés.
 
 - Utilisé dans le jeu (gltf) : `Corner_Exterior_Wood`
 
+### `assets/quaternius/maitre_d_armes`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Personnages (2)
+
+- Utilisé dans le jeu (glb) : `maitre_d_armes`, `mannequin_de_bois`
+
 ### `assets/quaternius/marchands`
 
 Licence : CC0. 20 modèles, dont 20 utilisés.
@@ -396,7 +404,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
-| `assets/boss_final/ver` | images | 0 | 2 | voir `assets/boss_final/ver/License.txt` |
+| `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
