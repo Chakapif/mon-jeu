@@ -27,6 +27,10 @@
     "minimum": 1
    }
   },
+  "chateau_apres_s": {
+   "type": "number",
+   "minimum": 0
+  },
   "geants": {
    "type": "array",
    "items": {
@@ -49,6 +53,9 @@
      "loin_m": {
       "type": "number",
       "minimum": 0
+     },
+     "tetu": {
+      "type": "boolean"
      },
      "arrivee": {
       "type": "string",
@@ -96,6 +103,7 @@
   "maximum",
   "petits_au_moins",
   "sauf_vagues",
+  "chateau_apres_s",
   "geants"
  ]
 }

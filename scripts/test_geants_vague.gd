@@ -4,12 +4,11 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_geants_vague.gd
 ## Le tirage, la place qu'il prend, sa venue dans de vraies vagues de la carte
-## d'essai, puis les cartes où rien ne doit bouger.
+## d'essai. Avec celles du château : test_geants_chateau.gd.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Geants := preload("res://scripts/geants_vague.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
-const DONNEES := "res://scripts/bdd/data/"
 const ELEPHANT := "elephant_guerre"
 const INFERNAL := "infernal"
 const TIRAGES := 4000
@@ -78,7 +77,6 @@ func _lancer() -> void:
 	await _un_infernal()
 	await _pas_de_place()
 	await _vague_videe()
-	await _chez_les_autres()
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -260,43 +258,6 @@ func _vague_videe() -> void:
 	_verifier(_finies.has(6), "et la vague peut finir")
 	_vagues.vague_preparee.disconnect(vider)
 	_vagues.arreter()
-
-
-# Jeanzantest reprend les réglages de la carte d'essai et n'est pas sur main : on en
-# fait une ici. Le droit d'allumer n'allume rien.
-func _chez_les_autres() -> void:
-	print("-- Jeanzantest : permis, mais éteint tant que cette carte ne le demande pas --")
-	var copie := "user://test_geants_%d/" % OS.get_process_id()
-	var sous := ["", "essai/", "essai+jeanzantest/", "jeanzantest/"]
-	for dossier in sous:
-		DirAccess.make_dir_recursive_absolute(copie + dossier)
-	for dossier in ["", "essai/"]:
-		for fichier in DirAccess.get_files_at(DONNEES + dossier):
-			DirAccess.copy_absolute(DONNEES + dossier + fichier, copie + dossier + fichier)
-	for fichier in DirAccess.get_files_at(DONNEES + "essai/"):
-		DirAccess.copy_absolute(DONNEES + "essai/" + fichier, copie + "essai+jeanzantest/" + fichier)
-	Catalogue.dossier = copie
-	Catalogue.choisir_reglages("essai+jeanzantest")
-	Catalogue.recharger()
-	var trois := [Geants.SYSTEME, "elephants_guerre", "meteorites"]
-	_verifier(Catalogue.systeme_actif("vagues") and trois.all(func(s: String) -> bool: return not Catalogue.systeme_actif(s)),
-		"elle a les vagues, et rien de nouveau ne s'allume tout seul")
-	var fichier := FileAccess.open(copie + "jeanzantest/systemes.json", FileAccess.WRITE)
-	fichier.store_string(JSON.stringify({Geants.SYSTEME: true, "elephants_guerre": true, "meteorites": true, "murs_cassables": true}))
-	fichier.close()
-	Catalogue.recharger()
-	_verifier(trois.all(func(s: String) -> bool: return Catalogue.systeme_actif(s)) and Geants.possibles().size() == 2,
-		"allumés dans son dossier : les deux géants peuvent venir")
-	_verifier(not Catalogue.systeme_actif("murs_cassables"), "les murs qui se cassent restent à la carte d'essai")
-	Catalogue.dossier = ""
-	Catalogue.choisir_reglages("essai")
-	Catalogue.recharger()
-	sous.reverse()
-	for dossier: String in sous:
-		for reste in DirAccess.get_files_at(copie + dossier):
-			DirAccess.remove_absolute(copie + dossier + reste)
-		DirAccess.remove_absolute(copie + dossier)
-	await _images(1)
 
 
 func _journal() -> String:

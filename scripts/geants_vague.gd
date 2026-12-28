@@ -10,6 +10,8 @@ extends Node
 ## Il ne s'ajoute pas à la foule : il prend la place de « places » petits, sans
 ## descendre sous « petits_au_moins ». Il passe par le signal vague_preparee
 ## (vagues.gd), et laisse tranquille une vague qu'un autre système a vidée.
+## Les vagues qui attaquent le château n'ont pas de liste à changer : là, il vient à
+## côté d'elles (geant_du_chateau.gd).
 ##
 ## Un géant dont le « systeme » est éteint sur la carte n'est jamais tiré.
 ## /geant : la prochaine vague en amène un.
@@ -17,12 +19,15 @@ extends Node
 const SYSTEME := "geants_vague"
 const HASARD := "hasard"
 const Commandes := "res://scripts/commandes_terminal.gd"
+const Assaut := preload("res://scripts/assaut.gd")
+const DuChateau := preload("res://scripts/geant_du_chateau.gd")
 
 var tirage := RandomNumberGenerator.new()
 
 var _impose := ""         # /geant : son identifiant, ou HASARD
 var _venus: Array = []    # ceux de la vague qui se prépare
 var _composition: Array = []
+var _chateau: DuChateau    # null : ces vagues n'attaquent pas de château
 
 @onready var _vagues: Node = get_parent()
 
@@ -30,6 +35,9 @@ var _composition: Array = []
 func _ready() -> void:
 	name = "GeantsVague"
 	tirage.randomize()
+	if Assaut.actif():
+		_chateau = DuChateau.new(_vagues)
+		add_child(_chateau)
 	_vagues.vague_preparee.connect(_sur_vague_preparee)
 	_vagues.vague_commencee.connect(_sur_vague_commencee)
 	# Le terminal de test est un autre système : sans lui, rien à déclarer.
@@ -91,6 +99,11 @@ func _un_parmi(choix: Array) -> Dictionary:
 func _sur_vague_preparee(numero: int, composition: Array) -> void:
 	_venus = []
 	_composition = composition
+	if _chateau != null:
+		var venus := tirer(numero) if _vagues.restants() > 0 else []
+		if not venus.is_empty():
+			_chateau.venir(venus[0], numero)
+		return
 	if composition.is_empty():
 		return
 	for geant: Dictionary in tirer(numero):
