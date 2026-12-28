@@ -220,8 +220,8 @@ ces appels ne font rien.
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, mort (position, ce qui l'a tué) |
-| `[butin]` | ramassé (sur qui ou au sol, où), reçu, coupé (bois), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
-| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
+| `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
+| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
 | `[combat]` | mort du joueur, écran noir et retour, avec le nombre d'objets du sac et du coffre personnel ; sorts du joueur, attaques des boss |

@@ -15,6 +15,8 @@ const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
+const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
@@ -65,6 +67,11 @@ func _ready() -> void:
 	_case(perso, "Invincible", "Invincible", invincible, _invincible)
 	_case(perso, "SansAttente", "Sorts sans attente", sans_attente, _sans_attente)
 	_remettre_les_aides.call_deferred()
+	if Catalogue.systeme_actif("chiffres_degats"):
+		var chiffres := _rangee("Taille des chiffres de dégâts (tout de suite)")
+		for nom: String in TAILLES_DES_CHIFFRES:
+			_bouton(chiffres, "Chiffres_%d" % roundi(TAILLES_DES_CHIFFRES[nom] * 100.0), nom,
+				taille_des_chiffres.bind(TAILLES_DES_CHIFFRES[nom]))
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
@@ -216,6 +223,11 @@ func pleins() -> void:
 func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
 	get_node("/root/Debug").noter("butin", "reçu : %s, panneau F1" % Butin.texte_monnaie(PIECES))
+
+
+func taille_des_chiffres(taille: float) -> void:
+	ChiffresDegats.taille_choisie = taille
+	get_node("/root/Debug").noter("chiffres", "taille : %.1f, panneau F1" % taille)
 
 
 func reputation() -> void:
