@@ -65,13 +65,15 @@
         "items": {
          "type": "string"
         }
+       },
+       "liste": {
+        "type": "string"
        }
       },
       "additionalProperties": false,
       "required": [
        "phrase",
-       "rarete",
-       "objets"
+       "rarete"
       ]
      }
     },

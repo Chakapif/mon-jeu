@@ -143,7 +143,9 @@ func _controler_inclusion() -> void:
 
 	var jeu: Node = load(Cartes.CARTES["jeu"]["scene"]).instantiate()
 	var essai: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
-	var absents: Array = jeu.find_children("*", "", true, false).map(
+	# Seulement les nœuds écrits dans les scènes : ceux que Godot ajoute (barres de
+	# défilement) n'ont pas de propriétaire, et leur nom change à chaque fois.
+	var absents: Array = jeu.find_children("*").map(
 		func(n: Node) -> String: return String(jeu.get_path_to(n))).filter(
 		func(chemin: String) -> bool: return not essai.has_node(chemin))
 	_verifier(absents.is_empty(), "chaque nœud de la carte de jeu est sur la carte d'essai %s" % [absents.slice(0, 5)])
