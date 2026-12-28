@@ -68,6 +68,8 @@ signal capacite_appliquee(capacite: Dictionary)
 signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
+## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
+signal coup_porte(cible: Node3D, degats: int)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
@@ -85,6 +87,10 @@ const HAUTEUR_MELEE := 2.0
 var stats: StatsVitales
 ## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
 var bonus_degats := 0
+## Part des dégâts reçus en moins, après l'armure (0,2 : 20 %).
+var protection := 0.0
+## Part d'incantation en moins (0,2 : 20 % plus courte).
+var incantation_en_moins := 0.0
 
 var _joueur: CharacterBody3D
 var _lecteur: AnimationPlayer
@@ -132,6 +138,8 @@ func _ready() -> void:
 		add_child(automatique)
 	if RegleDegats.active():
 		RegleDegats.declarer_la_commande()
+	if RegleDegats.zone_touche_1() > 0.0:
+		get_node("/root/Debug").noter("combat", "attaque 1 en zone (test) : allumée, %.1f m" % RegleDegats.zone_touche_1())
 
 
 func _preparer_animation() -> void:
@@ -211,6 +219,9 @@ func lancer(id: String) -> bool:
 			mana_insuffisant.emit(capacite)
 			return false
 		_viser(capacite, designee)
+		if incantation_en_moins > 0.0:
+			capacite = capacite.merged({"incantation_s":
+				capacite["incantation_s"] * (1.0 - incantation_en_moins)}, true)
 		_incantation = capacite
 		_incante = 0.0
 		_jouer(capacite.get("animation", ""), capacite["incantation_s"])
@@ -324,7 +335,7 @@ func _partir(capacite: Dictionary, case := "") -> void:
 		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
-	_en_cours = capacite
+	_en_cours = RegleDegats.touche_1(capacite) if _barre().find(id) == 0 else capacite
 	_signaler_recharge(id)
 	capacite_lancee.emit(capacite)
 
@@ -507,7 +518,11 @@ func _frapper(cible: Node3D) -> void:
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	cible.subir_degats(degats)
-	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]])
+	var touches: Array = [[cible, degats, ecart]] \
+		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
+	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
 
 
 func _tirer() -> void:
@@ -541,8 +556,10 @@ func _tirer() -> void:
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
 	if projectile.rayon_explosion > 0.0:
 		projectile.degats_explosion = _degats("degats_explosion")
+	projectile.rayon_autour = _en_cours.get(RegleDegats.TOUCHE_1, 0.0)
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
+	projectile.coup_porte.connect(coup_porte.emit)
 	projectile.add_to_group("projectiles_joueur")
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
 	projectile.position = depart
@@ -577,6 +594,9 @@ func _foudroyer() -> void:
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 		touche.subir_degats(degats)
+		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
 
@@ -616,7 +636,7 @@ func recevoir_degats(montant: int) -> void:
 	if _en_mort() or montant > 0 and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
+		montant = maxi(roundi(montant * (1.0 - reduction_armure()) * (1.0 - protection)), 1)
 	stats.blesser(montant)
 
 

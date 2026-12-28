@@ -203,7 +203,10 @@ func fouiller(corps: Node3D) -> bool:
 		return false
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
-	trouve["id"] = Butin.piece_pour(_donnees, trouve["id"], _tirage)
+	var tire: String = trouve["id"]
+	trouve["id"] = Butin.piece_pour(_donnees, tire, _tirage, trouve["rarete"])
+	if trouve["id"] != tire:
+		get_node("/root/Debug").noter("butin", "plus utile : %s à la place de %s" % [trouve["id"], tire])
 	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]

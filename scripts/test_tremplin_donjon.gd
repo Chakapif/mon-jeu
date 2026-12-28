@@ -149,11 +149,14 @@ func _tester_iles_fermees() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # mourir ici n'efface pas la partie
 	var personnage: Object = root.get_node("Joueur").personnage
 
-	# Protégé, comme par /immortel : la foudre tombe, il vit.
+	# Avec /immortel, la foudre tombe et il vit.
+	personnage.invulnerable = false
+	personnage.immortel = true
 	var atteintes: Array[int] = []
 	var frappees: Array[int] = []
 	for i in _iles.positions.size():
 		var avant := _foudres().size()
+		personnage.restaurer_tout()
 		await _viser(_iles.to_global(_iles.centre(i)))
 		await _images(5)
 		if _iles.pose_dessus(_joueur.global_position):
@@ -162,12 +165,12 @@ func _tester_iles_fermees() -> void:
 			frappees.append(i + 1)
 	_verifier(not atteintes.is_empty() and atteintes == frappees, "les sept îles visées depuis le grand tremplin : posé sur %s, foudroyé sur %s" % [atteintes, frappees])
 	_verifier(personnage.est_vivant() and _foudres().all(func(l: String) -> bool: return l.contains("protégé : foudroyé")),
-		"ce qui protège des dégâts protège aussi de cette foudre")
+		"avec /immortel, il survit à la foudre (vie : %d)" % personnage.obtenir_pv())
 	if atteintes.is_empty():
 		return
 	var ile: Vector3 = _iles.to_global(_iles.centre(atteintes[-1] - 1))
 
-	personnage.invulnerable = false
+	personnage.immortel = false
 	await _vivant("il vole ailleurs, îles fermées", func() -> void:
 		await _sauter(PI, true)
 		await _planer(func() -> float: return PI))
