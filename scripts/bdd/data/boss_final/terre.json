@@ -82,48 +82,61 @@
 		"houle_s": 4.0,
 		"chute_m": 4.0,
 		"accroche_sol": 0.6,
-		"_obstacles": "Une liste par anneau, de la queue vers la tête : rien, epines (sauter), racines (frapper), vers (de petits vers sortent au début de l'anneau). D'abord les vers, puis la torsion, puis tout avec la vague.",
-		"obstacles": [
-			[], ["epines"], ["racines"], ["vers"], ["epines"], ["vers", "epines"], ["racines"], ["vers"], ["epines", "racines"], ["vers"], [],
-			[], ["epines"], [], ["racines"], ["epines"], [], ["epines"], [],
-			["vers"], ["epines"], ["vers"], ["epines"], [], ["vers", "epines"], ["epines"], ["vers"], ["epines"], [], []
-		],
-		"epines_hauteur": 0.9,
-		"epines_demi_profondeur": 0.45,
+		"_racines": "Les anneaux, de la queue (0) à la tête, où un nœud de racines barre le dos : le frapper en courant. « racines_portee » : à cette distance, elles agrippent.",
+		"racines": [3, 6, 9, 12, 15, 18, 21, 24, 27],
 		"racines_portee": 1.4,
 		"reprise_anneaux": 4,
-		"torsion": {
-			"_": "Il se tord : son dos penche d'un côté, puis de l'autre, tant qu'un héros est entre ces deux anneaux. Il reste droit « droit_s », penche en « penche_s », tient « tient_s », revient en « revient_s ». On ne glisse que passé la part « glisse_des » de son angle, et jamais à plus de « a_l_abri_m » du milieu, du côté haut.",
-			"anneaux": [11, 27],
-			"angle": 22.0,
-			"droit_s": 0.8,
-			"penche_s": 1.2,
-			"tient_s": 1.8,
-			"revient_s": 0.7,
-			"glisse_des": 0.6,
-			"glisse_allure": 4.0,
-			"a_l_abri_m": 1.0
-		},
-		"vague": {
-			"_": "Des épines sortent derrière et remontent vers le héros. Elles ne sont jamais à plus de « avance_m » ; elles le touchent, puis repartent de là après « pause_s ». « part » : part de la vie enlevée.",
-			"anneaux": [19, 28],
-			"allure": 8.5,
-			"avance_m": 8.0,
-			"pause_s": 1.7,
-			"part": 0.15
+		"_immobile": "Sans bouger « immobile_s », on glisse vers le bord à « immobile_allure » mètres par seconde. « vacille_deg » : de combien le héros tremble quand le Ver remue.",
+		"immobile_s": 0.8,
+		"immobile_allure": 5.0,
+		"vacille_deg": 5.0,
+		"_ejecte": "Jeté par-dessus bord à ces vitesses ; le prix (25 % de vie, 5 s) est celui de la punition majeure, commun.json. On revient là où l'on était.",
+		"ejecte_cote_m_s": 11.0,
+		"ejecte_haut_m_s": 9.0,
+		"rodeo": {
+			"_": "Il rue entre ces deux anneaux, une ruade à la fois : d'abord une de chaque, puis au hasard, jamais deux fois la même. « annonce_s » et « repit_s » vont de leur première valeur, à la queue, à la seconde, à la tête. « apres_chute_s » : le répit de celui qui revient. « calme_s » : le répit gagné en brûlant des racines.",
+			"anneaux": [1, 28],
+			"annonce_s": [2.0, 1.1],
+			"repit_s": [1.2, 0.2],
+			"apres_chute_s": 1.5,
+			"calme_s": 0.8,
+			"_geste": "Tant avant qu'il faille sauter ou dasher, les petits vers ne mordent plus.",
+			"geste_s": 0.5,
+			"penche": {
+				"_": "Il s'incline à « annonce_part » de son angle, puis se couche en « tombe_s », tient « tient_s » et se redresse en « revient_s ». Passé la part « glisse_des » de l'angle, on glisse, sauf à « a_l_abri_m » du milieu, du côté haut.",
+				"angle": 28.0,
+				"annonce_part": 0.35,
+				"tombe_s": 0.3,
+				"tient_s": 0.7,
+				"revient_s": 0.5,
+				"glisse_des": 0.6,
+				"glisse_allure": 12.0,
+				"a_l_abri_m": 1.8
+			},
+			"cabre": {
+				"_": "Une bosse part « depart_m » devant et descend le dos ; elle passe sous le héros à la fin de l'annonce. Haute de « hauteur_loin_m » au loin, « hauteur_m » sous ses pieds. Ses pieds doivent être à « saut_m » du dos quand elle passe (un saut monte à 1,56 m et dure 0,83 s).",
+				"depart_m": 34.0,
+				"demi_largeur_m": 14.0,
+				"hauteur_loin_m": 3.5,
+				"hauteur_m": 1.0,
+				"saut_m": 0.3,
+				"retombe_s": 0.6
+			},
+			"fouette": {
+				"_": "Rouge. La queue sort du sable à côté du héros, le suit, puis s'abat à la fin de l'annonce sur tous ceux à moins de « portee_m » : seul le dash passe au travers.",
+				"longueur_m": 13.0,
+				"portee_m": 6.0,
+				"retire_s": 0.5
+			}
 		},
 		"petits_vers": {
-			"_": "Ils barrent la route, puis poursuivent qui les a laissés vivants. « vie_s » : le temps qu'un joueur moyen met à en tuer un. « morsure_elan_s » : il faut rester ce temps près de lui pour qu'il morde. « morsure_s » : entre deux morsures du même ; « entre_morsures_s » : entre deux morsures de n'importe lesquels.",
-			"par_sortie": 2,
-			"au_plus": 6,
-			"vie_s": 0.5,
-			"allure": 8.6,
-			"retard_max_m": 14.0,
-			"morsure_part": 0.05,
-			"morsure_m": 1.4,
-			"morsure_elan_s": 0.25,
-			"morsure_s": 3.0,
-			"entre_morsures_s": 1.0
+			"_": "Pendant tout le rodéo. S'il en reste moins de « au_moins », « par_sortie » sortent « reviennent_s » plus tard, à « devant_m » du héros, sans dépasser « au_plus ». Ils rampent à « allure » mètres par seconde derrière nous (le héros court à 10), à « allure_de_face » devant. Distancés de « plonge_des_m », ils plongent « plonge_s » et ressortent « ressort_m » devant. « accroche_part » : une fois sur tant, une ruade ne les éjecte pas. « fouettes_m » : la queue balaie ceux qui sont si près du héros.",
+			"au_moins": 2, "par_sortie": 2, "au_plus": 3, "reviennent_s": 1.0, "devant_m": 16.0,
+			"allure": 9.4, "allure_de_face": 4.0, "plonge_des_m": 7.0, "plonge_s": 0.6, "ressort_m": 7.0,
+			"accroche_part": 0.5, "fouettes_m": 3.0,
+			"_morsure": "Il se dresse « dresse_s », puis mord à « morsure_m » : « morsure_part » de la vie, et « etourdit_s » étourdi. Ensuite, « repit_etourdi_s » sans pouvoir être étourdi. « morsure_s » : entre deux morsures du même ; « entre_morsures_s » : de n'importe lesquels.",
+			"dresse_s": 0.7, "morsure_m": 1.5, "morsure_part": 0.05, "etourdit_s": 0.5, "repit_etourdi_s": 1.0,
+			"morsure_s": 2.5, "entre_morsures_s": 1.0
 		}
 	},
 	"ventre": {

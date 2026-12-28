@@ -13,7 +13,7 @@ extends PlateformeElement
 ## examen, sons. Réglages : bdd/data/boss_final/terre.json.
 ##
 ## Erreurs annoncées aux esprits (voix) : terre.trou, terre.dos, terre.acide ;
-## air.jaillissement, air.queue, air.epines ; eau.sable ; feu.racines. Sans punition :
+## air.jaillissement, air.queue ; eau.sable ; feu.racines. Sans punition :
 ## terre.colonne (longtemps sans l'assommer), terre.examen. Les autres coups ne font que
 ## du mal : blesser().
 
