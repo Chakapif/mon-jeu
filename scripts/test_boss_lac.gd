@@ -29,8 +29,8 @@ const AUTOUR_DE_L_ESCALIER := [
 ]
 
 ## Les fois où le boss est retenu au sol, comptées en images de jeu : une nouvelle ne
-## commence que s'il a été libre entre-temps. boss.gd, lui, les note au plus une fois
-## toutes les 2 s de temps réel : sur une machine lente, une seule en vaudrait deux.
+## commence que s'il a été libre entre-temps. boss.gd, lui, n'en note aucune pendant 2 s
+## de temps réel après la précédente : s'y fier dépendait de la vitesse de la machine.
 class Retenues:
 	var fois := 0
 	var _suites := PackedStringArray()  # quand, pour le message seulement
