@@ -122,11 +122,19 @@ func lancer_le_grand() -> bool:
 		return false
 	incantation.sols = [sorcier.terrain.bas]
 	incantation.commencer(_visee, points_du_sorcier)
-	if not incantation.vu():
+	if not incantation.vu() or _trop_pres():
 		_se_placer_devant()
 	_placer_l_oeil()
 	sorcier.tenir_le_geste()
 	return true
+
+
+# La caméra est derrière le joueur : à moins que ça, elle verrait encore le Sorcier une
+# fois le joueur retourné, et le geste serait impossible.
+func _trop_pres() -> bool:
+	var ecart: Vector3 = (sorcier.global_position - _visee.global_position) * Vector3(1, 0, 1)
+	return ecart.length() < _visee.camera_rig.spring_arm.spring_length + sorcier.rayon_corps \
+		+ float(reglages["regard"]["derriere_la_camera"])
 
 
 ## Ses pieds, son corps et sa tête, sur toute sa largeur.

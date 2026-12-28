@@ -48,17 +48,11 @@ func _lancer() -> void:
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_personnage = root.get_node("Joueur").personnage
-	await _tester_le_terrain()
-	await _tester_l_ombre()
-	await _tester_ton_ombre()
-	await _tester_le_vide()
-	await _tester_la_bascule()
-	await _tester_le_neant()
-	await _tester_le_sceau()
-	await _tester_le_regard()
-	await _tester_la_coupure()
-	await _tester_la_vue()
-	await _tester_le_rythme()
+	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
+	for nom: String in ["le_terrain", "l_ombre", "ton_ombre", "le_vide", "la_bascule", "le_neant",
+			"le_sceau", "le_regard", "la_coupure", "la_vue", "le_rythme"]:
+		if seuls.is_empty() or nom in seuls:
+			await call("_tester_" + nom)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -369,6 +363,15 @@ func _tester_le_regard() -> void:
 	_verifier(terrain.bas.nombre_de_cases_montrees() == terrain.bas.cases().size(), "tout le sol revient")
 	await _secondes(1.6)
 	_verifier(_sorcier.moment == _sorcier.Moment.A_TERRE, "puis il est à terre 8 s")
+	# Au corps à corps, il recule d'abord : sinon la caméra le verrait encore dans le dos.
+	await _dresser(2)
+	_poser(_sorcier.global_position - HAUT + Vector3(0.0, 0.0, 3.0))
+	await _images(5)
+	_sorcier.magies["neant"].lancer_le_grand()
+	await _secondes(2.4)
+	_joueur.camera_rig.tourner(PI, 0.0, true)
+	await _secondes(2.9)
+	_verifier(_sorcier.moment == _sorcier.Moment.CHUTE, "à 3 m de lui, se retourner suffit aussi")
 	await _dresser(2)
 	neant = _sorcier.magies["neant"]
 	terrain = _sorcier.terrain

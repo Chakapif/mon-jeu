@@ -40,7 +40,7 @@
 	"neant": {
 		"rayon": { "couleur": "rouge", "toutes_les_s": 20.0 },
 		"sceau": { "couleur": "jaune", "duree_s": 10.0, "rayon": 2.2, "erreur": ["eau", "sceau"] },
-		"regard": { "distance": 12.0, "distance_par_metre": 0.8, "trou": 4.0, "duree_s": 5.0 }
+		"regard": { "distance": 12.0, "distance_par_metre": 0.8, "derriere_la_camera": 2.0, "trou": 4.0, "duree_s": 5.0 }
 	},
 	"terrain": { "_": "« saut_sur_m » : le trou qu'un joueur saute sans peine ; le passage s'ouvre toujours là où il peut aller.", "rayon_dalle_m": 25.0, "saut_sur_m": 6.0 },
 	"regard": {},
