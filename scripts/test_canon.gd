@@ -226,7 +226,6 @@ func _tester_iles() -> void:
 		if vise:
 			break
 	_verifier(vise, "un tir peut arriver sur une île (%s, angle %.0f°)" % [_canon.courbe[-1].snappedf(0.1), _canon.angle])
-	var vers := Vector2(_canon.lacet, _canon.angle)
 	await _images(2)
 	await _clic()
 	_verifier(_canon.occupe and not _vol.actif(), "foudre fermée : ce tir est refusé")
@@ -235,6 +234,8 @@ func _tester_iles() -> void:
 	_ouvrir_le_journal()
 	root.get_node("Joueur").personnage.invulnerable = true  # la foudre se compte, sans recharger la carte
 	var tirs: Array[Vector2] = []
+	var vers := Vector2.INF  # le tir qui se pose le plus au milieu d'une île
+	var ecart := INF
 	await _entrer()
 	for ile in iles.positions.size():
 		var la: Vector3 = iles.centre(ile)
@@ -247,6 +248,10 @@ func _tester_iles() -> void:
 			if angle > int(_canon.reglages["angle_min"]) and _canon.permis != permis_avant:
 				tirs.append(Vector2(_canon.lacet, angle if _canon.permis else angle - 1))
 			permis_avant = _canon.permis
+			var fin: Vector3 = _canon.courbe[-1]
+			if absf(fin.y - la.y) < 0.5 and Vector2(fin.x - la.x, fin.z - la.z).length() < ecart:
+				ecart = Vector2(fin.x - la.x, fin.z - la.z).length()
+				vers = Vector2(_canon.lacet, angle)
 	_canon.sortir()
 	var foudroyes := []
 	for tir in tirs:
@@ -264,6 +269,7 @@ func _tester_iles() -> void:
 		if _foudres() > deja:
 			foudroyes.append(tir)
 	_verifier(tirs.size() >= 2 and foudroyes.is_empty(), "%d tirs permis, au ras de ceux qui sont refusés : la foudre ne tombe sur aucun (cap et angle : %s)" % [tirs.size(), foudroyes])
+	_verifier(ecart < 6.0, "un tir se poserait à %.1f m du milieu d'une île (cap et angle : %s)" % [ecart, vers])
 	# Tiré vers une île malgré le refus : la même foudre que depuis un tremplin.
 	await _entrer()
 	_canon.lacet = vers.x

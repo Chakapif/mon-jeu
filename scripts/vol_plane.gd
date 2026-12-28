@@ -427,6 +427,7 @@ func _noter_le_vol() -> void:
 
 func _commencer_descente() -> void:
 	etat = Etat.RETOUR
+	_iles_defendues = false  # le jeu le ramène au sol : la foudre des îles l'épargne
 	_terre = null
 	_retour = null
 	# Aucune touche tenue : le retour vers le point de chute part tout de suite.
