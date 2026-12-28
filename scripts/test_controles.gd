@@ -881,7 +881,7 @@ func _un_rebord(points: Array, navigation: Node) -> Dictionary:
 		if point.y < 5.0 or point.y > 25.0:
 			continue
 		var haut := _sol_sous(point, 3.0)
-		if haut == Vector3.INF or not _connu(haut, navigation):
+		if haut == Vector3.INF or not _connu(haut, navigation) or not _tient_debout(haut):
 			continue
 		for i in 8:
 			var vers := AVANT.rotated(Vector3.UP, i * TAU / 8.0)
@@ -893,6 +893,21 @@ func _un_rebord(points: Array, navigation: Node) -> Dictionary:
 					and _scene.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty():
 				return {"haut": haut, "bas": bas, "derriere": derriere, "vers": vers}
 	return {}
+
+
+# Un ennemi y tient debout, sans rien toucher. La carte des chemins a aussi des sommets
+# à la cime des arbres, d'où il glisse, et dans les créneaux, qui le repoussent.
+func _tient_debout(sol: Vector3) -> bool:
+	var corps := PhysicsShapeQueryParameters3D.new()
+	corps.shape = CapsuleShape3D.new()
+	corps.shape.radius = 0.5
+	corps.shape.height = 1.8
+	corps.transform.origin = sol + Vector3.UP * 1.0
+	corps.collision_mask = Calques.OBSTACLES
+	return _scene.get_world_3d().direct_space_state.intersect_shape(corps, 1).is_empty() \
+		and range(4).all(func(i: int) -> bool:
+			var a_cote := _sol_sous(sol + AVANT.rotated(Vector3.UP, i * TAU / 4.0 + TAU / 8.0) * 0.4, 0.3)
+			return a_cote != Vector3.INF and absf(a_cote.y - sol.y) < 0.1)
 
 
 func _sol_sous(point: Vector3, profondeur: float) -> Vector3:

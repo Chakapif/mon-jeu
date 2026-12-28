@@ -5,6 +5,7 @@
 	"ou": "Autour du départ, près des groupes de squelettes et dans la plaine.",
 	"lieu": [13.4, 0.5, -15.4],
 	"comment": "La pioche est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Se mettre tout contre un gros rocher, clic droit bref dessus, puis ne pas bouger pendant les coups. Pour s'abriter : garder le rocher entre soi et un squelette arbalétrier.",
+	"trace": "\\[metier\\] miné ",
 	"reglages": [
 		{"nom": "Portée de la pioche (m)", "fichier": "pierre.json", "cle": "portee"},
 		{"nom": "Coups pour casser un rocher", "fichier": "pierre.json", "cle": "coups"},

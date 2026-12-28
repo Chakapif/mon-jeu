@@ -234,6 +234,7 @@ func _ouvrir(pnj: Node3D) -> void:
 		pnj.tourner_vers(joueur.global_position)
 	_afficher()
 	panneau.visible = true
+	get_node("/root/Debug").noter("fenetre", "ouverte : conversation, %s" % nom.text)
 	conversation_ouverte.emit()
 
 
