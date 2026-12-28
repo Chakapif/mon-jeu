@@ -69,5 +69,6 @@
 	"elephants_guerre": false,
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,
-	"deux_qualites": false
+	"deux_qualites": false,
+	"caracteristiques": false
 }

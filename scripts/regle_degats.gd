@@ -215,6 +215,8 @@ static func _commande(arguments: PackedStringArray) -> String:
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
 	for attaque in attaques():
+		if arguments.is_empty():
+			niveau_de_degats = heros.facteur_de_degats(heros.caracteristique_de(attaque))
 		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme))
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
 			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),

@@ -110,6 +110,38 @@ Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans 
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.
 
+### Les six caractéristiques (système `caracteristiques`)
+
+**Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :
+une carte qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande
+aussi `regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
+`caracteristiques.gd`. Il dit ce que valent le héros et ses objets ; la force des ennemis
+reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
+
+- **Force, Agilité, Intelligence, Endurance** : 1000 au niveau 1, +100 par niveau, plus
+  les objets. 1 point d'Endurance donne 1 de vie, 1 point d'Intelligence 1 de mana.
+  **Critique** et **Hâte** ne viennent que des objets, en pour cent, plafonnés à 35 et 25.
+- **Dégâts** = base × (caractéristique + arme) ÷ 1000, une arme commune valant 333 au
+  niveau 1. L'arme en main décide de la caractéristique (`armes`), les sorts magiques
+  prennent l'Intelligence, `attaques` donne les exceptions (les poignards).
+- **Objets** : la qualité donne 0, 1, 2, 3 ou 4 statistiques (`points`), multipliées par le
+  poids de l'emplacement (`poids`) et le niveau. Lesquelles : la tendance de l'objet
+  (`tendances`), quatrième partie de sa clé, `epee:rare:25:force`. La qualité ne multiplie
+  alors plus que l'armure : les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
+- **Comparer** : `Joueur.comparer(cle)` dit ce que devient le héros avec cet objet. L'info-bulle
+  du sac, la boutique et le choix de récompense affichent le même texte. Dans le sac, « ▲ »
+  si rien ne baisse, « ≠ » si une chose monte et une autre baisse.
+
+Un autre système (talents, enchantements) ajoute sa part ainsi :
+
+```gdscript
+# 50 points de Force, puis 5 % de Force et 3 % de chance de critique en plus.
+personnage.caracteristiques.ajouter("talents", {"force": 50}, {"force": 0.05, "critique": 0.03})
+```
+
+Rappeler la même source remplace ce qu'elle avait mis ; `{}` l'enlève. Rien n'est
+sauvegardé : chaque système redonne sa part au chargement.
+
 `gagner_niveaux(nombre)` monte directement de niveaux, avec les mêmes signaux et
 gains que l'expérience. **Provisoire** : un squelette donne 1 niveau et revient
 après 60 s, pour tester vite.
@@ -352,7 +384,7 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
   `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
-- `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`. En jeu, chaque carte a son fichier (`scripts/cartes.gd`) : `ouvrir_carte()` le relit, `fermer_carte()` remet le `Joueur` à neuf avant d'en ouvrir une autre.
+- `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux). Avec les caractéristiques, c'est la 6 : chaque objet de qualité a une tendance, celle de l'arme en main pour les objets d'avant. Elle se relit aussi système éteint. `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`. En jeu, chaque carte a son fichier (`scripts/cartes.gd`) : `ouvrir_carte()` le relit, `fermer_carte()` remet le `Joueur` à neuf avant d'en ouvrir une autre.
 - `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
   le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
@@ -622,7 +654,8 @@ plus doux, sont éteints partout.
 ## Niveau du butin (système `butin_a_niveau`)
 
 Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rare:25`
-(niveau 25 ; absent : niveau 1). Dégâts et armure = base × rareté ×
+(niveau 25 ; absent : niveau 1), et `epee:rare:25:force` avec les caractéristiques.
+Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
 Aucun objet ne dépasse le niveau maximum (`data/niveaux.json`) : `Butin.cle()`, qui
