@@ -348,6 +348,18 @@ func _tester_socle() -> void:
 	await _secondes(0.6)
 	_verifier(_punitions == [["feu.etincelles", false]], "à y rester, les étincelles brûlent : %s" % [_punitions])
 
+	# Dos au socle, la caméra passe au travers au lieu de se coller à la tête.
+	_neuf()
+	var pied := Vector3(bleu.global_position.x, LIEU.y, bleu.global_position.z)
+	var dehors := (LIEU - pied).normalized()
+	_poser(pied + dehors * 4.2 + Vector3.UP * 0.05)
+	_joueur.cap = atan2(dehors.x, dehors.z)
+	_joueur.camera_rig.rotation.y = _joueur.cap + PI
+	await _secondes(0.3)
+	var bras: SpringArm3D = _joueur.camera_rig.spring_arm
+	_verifier(bras.get_hit_length() > bras.spring_length - 0.2,
+		"dos au socle, la caméra garde ses distances (%.1f m)" % bras.get_hit_length())
+
 
 func _tester_grand_eclair() -> void:
 	await _preparer()

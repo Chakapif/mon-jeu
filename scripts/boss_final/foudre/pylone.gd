@@ -50,7 +50,9 @@ func _ready() -> void:
 	add_child(forme)
 
 	var socle := StaticBody3D.new()
-	socle.collision_layer = Calques.DECOR
+	# La caméra le traverse, comme un arbre : dos au socle, elle se collait à la tête
+	# du joueur. Ce qui est tout près d'elle s'efface.
+	socle.collision_layer = Calques.ARBRES
 	socle.collision_mask = 0
 	var pied := CylinderShape3D.new()
 	pied.radius = rayon
@@ -64,6 +66,9 @@ func _ready() -> void:
 	roche.albedo_color = Color(0.16, 0.17, 0.24)
 	roche.metallic = 0.6
 	roche.roughness = 0.4
+	roche.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	roche.distance_fade_min_distance = 2.5
+	roche.distance_fade_max_distance = 5.5
 	socle.add_child(Formes.maille(_cylindre(rayon, rayon * 1.15, hauteur), roche))
 
 	_dessus = Formes.maille(_cylindre(rayon * 0.95, rayon * 0.95, 0.05), Formes.lumineuse(Color(1, 1, 1, 0.01)))
