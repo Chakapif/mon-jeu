@@ -11,7 +11,6 @@
 [ext_resource type="PackedScene" path="res://scenes/effets/flamme_torche.tscn" id="7_flamme_torche"]
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/Assets/gltf/barrel_large.gltf.glb" id="8_barrel_large"]
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/Assets/gltf/barrel_small.gltf.glb" id="9_barrel_small"]
-[ext_resource type="PackedScene" path="res://scenes/tremplin.tscn" id="10_tremplin"]
 
 [sub_resource type="StandardMaterial3D" id="Pierre"]
 albedo_color = Color(0.4, 0.43, 0.45, 1)
@@ -507,9 +506,6 @@ transform = Transform3D(0.6578, 0, 0.2394, 0, 0.7, 0, -0.2394, 0, 0.6578, -2.948
 
 [node name="PetitTonneau" parent="Salle/Decor" instance=ExtResource("9_barrel_small")]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -1.289, 0.91, -1.2658)
-
-[node name="Tremplin" parent="Haut" instance=ExtResource("10_tremplin")]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -1.4954, 18.52, -4.7273)
 
 [node name="Corps" type="StaticBody3D" parent="."]
 
