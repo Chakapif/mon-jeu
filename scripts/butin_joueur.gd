@@ -204,9 +204,10 @@ func fouiller(corps: Node3D) -> bool:
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
 	var tire: String = trouve["id"]
-	trouve["id"] = Butin.piece_pour(_donnees, tire, _tirage, trouve["rarete"])
+	trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
 	if trouve["id"] != tire:
-		get_node("/root/Debug").noter("butin", "plus utile : %s à la place de %s" % [trouve["id"], tire])
+		var pourquoi := "tout est au maximum" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
+		get_node("/root/Debug").noter("butin", "%s : %s à la place de %s" % [pourquoi, trouve["id"], tire])
 	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
@@ -260,6 +261,7 @@ func utiliser(cle: String) -> void:
 		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
+		get_node("/root/Debug").annoncer_soin(personnage, cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
 	else:

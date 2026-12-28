@@ -140,6 +140,7 @@ func _abattre() -> void:
 		var pare: bool = fiche["parable"] and combat.bouclier_leve()
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
+		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))

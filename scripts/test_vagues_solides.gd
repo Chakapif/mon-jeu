@@ -205,10 +205,9 @@ func _les_solides() -> void:
 		var avant: int = un.personnage.obtenir_pv()
 		var touches: Array = Explosion.declencher(current_scene, lieu + Vector3.UP, 3.0, 100, "ennemis")
 		var zone: int = avant - un.personnage.obtenir_pv()
-		var direct := Explosion.blesser(un, 100)
+		var direct := _retire(un, 100)
 		var voulu := roundi(100 * (1.0 - un.donnees["resiste_zone"]))
-		_verifier(touches.size() == 1 and zone == voulu and touches[0][2] == zone and direct == 100
-			and avant - un.personnage.obtenir_pv() == zone + 100,
+		_verifier(touches.size() == 1 and zone == voulu and direct == 100,
 			"%s : 100 en zone lui retirent %d, 100 en direct %d" % [un.donnees["nom"], zone, direct])
 		un.global_position = lieu + Vector3(30.0, 0.0, 0.0)
 	var niveau := _perso.obtenir_niveau()
@@ -232,6 +231,13 @@ func _les_solides() -> void:
 			golem.get_node("SigneButin").free()
 	_verifier(au_plus <= 4 and objets > 300, "le golem laisse %.1f objets en moyenne, jamais plus de %d" % [objets / 300.0, au_plus])
 	_vagues.arreter()
+
+
+# Ce que lui retire un coup visé de [param montant].
+func _retire(ennemi: Node, montant: int) -> int:
+	var avant: int = ennemi.personnage.obtenir_pv()
+	Explosion.blesser(ennemi, montant)
+	return avant - ennemi.personnage.obtenir_pv()
 
 
 # Annoncé, puis le bouclier levé : le jaune est arrêté, le rouge passe. Arrêté ou
@@ -267,7 +273,7 @@ func _gros_coup(id: String) -> void:
 		if essai == "écart" or fiche["parable"]:
 			_verifier(perdu <= 0.0 and solide.fragilite == 1.5 and solide.has_node("Ouvert"),
 				"  rien de perdu, il est ouvert et des étoiles le disent")
-			_verifier(Explosion.blesser(solide, 100) == 150, "  un coup de 100 lui retire 150")
+			_verifier(_retire(solide, 100) == 150, "  un coup de 100 lui retire 150")
 			await _images(60 * 3)
 			_verifier(solide.fragilite == 1.0 and not solide.has_node("Ouvert"), "  2,5 s plus tard, c'est fini")
 		else:

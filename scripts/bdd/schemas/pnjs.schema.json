@@ -25,6 +25,9 @@
    "marchand": {
     "type": "boolean"
    },
+   "icone_carte": {
+    "type": "string"
+   },
    "niveau": {
     "type": "integer"
    },

@@ -424,6 +424,26 @@
 		"animations": {"repos": "Idle_A"}
 	},
 	{
+		"id": "pnj_marchande_armes",
+		"nom": "Isaure, marchande d'armes",
+		"attitude": "amical",
+		"marchand": true,
+		"icone_carte": "res://assets/icones/objets/epee.svg",
+		"description": "Vend les armes et les boucliers, dans la cour du château.",
+		"modele": "res://assets/quaternius/marchands/marchande_armes.glb",
+		"animations": {"repos": "CharacterArmature|Idle_Neutral"}
+	},
+	{
+		"id": "pnj_marchand_armures",
+		"nom": "Thibault, marchand d'armures",
+		"attitude": "amical",
+		"marchand": true,
+		"icone_carte": "res://assets/icones/objets/cuirasse.svg",
+		"description": "Vend les armures et les bijoux, dans la cour du château.",
+		"modele": "res://assets/quaternius/marchands/marchand_armures.glb",
+		"animations": {"repos": "CharacterArmature|Idle_Neutral"}
+	},
+	{
 		"id": "dragon_boss",
 		"nom": "Cethiel",
 		"famille": "dragon",
