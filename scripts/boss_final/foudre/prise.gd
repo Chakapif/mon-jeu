@@ -2,8 +2,8 @@ extends Node3D
 ## =============================================================================
 ## prise.gd — Une entrée au sol : le joueur y pose la charge qu'il porte
 ## =============================================================================
-## Vide, c'est un socle sombre. Pleine, le signe de la charge flotte au-dessus, et le
-## fil qui en part s'allume si c'est un 1.
+## Vide, c'est un socle sombre. Pleine, le signe de la charge flotte au-dessus, et le fil
+## qui en part prend sa couleur : cela ne dit pas si elle est bonne.
 
 signal changee
 
