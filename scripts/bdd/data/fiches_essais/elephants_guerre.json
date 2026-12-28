@@ -18,7 +18,7 @@
 	],
 	"etat": "jouable",
 	"issue": 352,
-	"passer_au_jeu": "Mettre \"elephants_guerre\": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.",
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.",
 	"noeud": "",
 	"systeme": "elephants_guerre"
 }
