@@ -11,6 +11,7 @@ const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const Outils := preload("res://scripts/outils.gd")
+const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
 const TAILLE_ICONE := 28
@@ -25,6 +26,7 @@ var grille_sac: GridContainer  # grille_sac.gd
 var liste_rachat: VBoxContainer
 var bouton_fermer: Button
 
+var _donnees: FournisseurJoueur
 var _pnj: Node3D
 var _ordre_sac: Array = []  # clés montrées côté joueur, dans l'ordre
 var _cases := {}  # clé -> nombre de cases qu'elle a occupées depuis l'ouverture
@@ -34,6 +36,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	layer = 3
 	_rng.randomize()
+	_donnees = FournisseurJoueur.new(_joueur())
 	_construire()
 	panneau.visible = false
 	_joueur().inventaire.change.connect(_rafraichir)
@@ -45,7 +48,8 @@ func est_ouvert() -> bool:
 
 func ouvrir(pnj: Node3D) -> void:
 	_pnj = pnj
-	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng)
+	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng,
+		_joueur().personnage.obtenir_niveau())
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
 	message.text = ""
@@ -185,10 +189,12 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	if icone != "" and ResourceLoader.exists(icone):
 		bouton.icon = load(icone)
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
-	var effet := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
+	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
+	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana
+		apports = "\n".join(_donnees.effets_de(cle))
 	if Outils.effet(cle) != "":
-		effet = Outils.effet(cle)
-	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), effet, objet.get("description", "")]
+		apports = Outils.effet(cle)
+	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports, objet.get("description", "")]
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)
 	return bouton
