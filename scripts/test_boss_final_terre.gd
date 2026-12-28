@@ -1,7 +1,7 @@
 extends SceneTree
 ## La plateforme de la terre : le Ver géant, joué par le vrai héros.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
-## Une partie seulement : ajouter « -- sol », « dos », « ventre », « fantome »,
+## Une partie seulement : ajouter « -- modele », « sol », « dos », « ventre », « fantome »,
 ## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
 
 const SCENE := "res://scenes/boss_final/terre/plateforme.tscn"
@@ -15,6 +15,7 @@ const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd"
 const IMAGE := 1.0 / 60.0
 const LIEU := Vector3(0.0, 600.0, 0.0)
 const ACQUIS := ["air", "eau", "feu"]
+const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const E := PhaseSol.Etape
 
 var _monde: Node3D
@@ -38,7 +39,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	seed(_graine())
 	var choix := OS.get_cmdline_user_args()
-	var parties := {"sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre,
+	var parties := {"modele": _tester_le_modele, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre,
 		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
 		"branchement": _tester_le_branchement}
 	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
@@ -254,6 +255,39 @@ func _danger_en(point: Vector3) -> Dictionary:
 				and _sol().a_plat(point, flaque["centre"]) < float(_sol().reglages["sable_rayon"]) + 0.5:
 			return flaque
 	return {}
+
+
+## Les modèles de « terre.json » prennent la taille des formes simples ; le dos où
+## l'on court reste une forme simple.
+func _tester_le_modele() -> void:
+	await _monter(0, false)
+	var fiche: Dictionary = ReglagesBossFinal.lire("terre")["ver"]
+	for nom in ["modele_tete", "modele_anneau"]:
+		_verifier(ResourceLoader.exists(str(fiche[nom])), "%s : %s" % [nom, fiche[nom]])
+	var anneau := _boite(Formes.anneau(2.0, 3.0))
+	_verifier(absf(anneau.size.z - 3.0) < 0.6 and anneau.size.x > 3.6 and anneau.size.x < 5.2,
+		"un anneau de 2 m de rayon et 3 m de long (%v)" % anneau.size)
+	_verifier(absf(anneau.get_center().z) < 0.3, "centré sur son milieu")
+	var tete := _boite(Formes.tete(2.0))
+	_verifier(tete.size.x > 3.6 and tete.size.x < 6.0, "une tête de 2 m de rayon (%v)" % tete.size)
+	_verifier(tete.end.z > -tete.position.z, "la gueule vers +Z")
+	var dos := Formes.anneau(2.0, 3.0, 1.0)
+	_verifier(dos.find_children("*", "MeshInstance3D", true, false).all(
+		func(m: MeshInstance3D) -> bool: return m.mesh is PrimitiveMesh), "son dos, où l'on court, garde la forme simple")
+	dos.free()
+
+
+# L'encombrement de [param piece], qui est libérée.
+func _boite(piece: Node3D) -> AABB:
+	_monde.add_child(piece)
+	var boite := AABB()
+	var premiere := true
+	for maille: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+		var ici := maille.global_transform * maille.get_aabb()
+		boite = ici if premiere else boite.merge(ici)
+		premiere = false
+	piece.free()
+	return boite
 
 
 func _tester_le_sol() -> void:

@@ -7,8 +7,8 @@
 		"examen_s": 8.0,
 		"rayon": 2.2,
 		"couleur": "#8a6a45",
-		"modele_tete": "",
-		"modele_anneau": ""
+		"modele_tete": "res://assets/boss_final/ver/tete.glb",
+		"modele_anneau": "res://assets/boss_final/ver/anneau.glb"
 	},
 	"couleurs": { "esquiver": "#ff1408", "parer": "#ffc814", "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#9be02a", "autel": "#c98a3c" },
 	"gestes": {
