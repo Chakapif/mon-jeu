@@ -24,6 +24,7 @@ var _joueur: CharacterBody3D
 var _chevalier: Node3D
 var _squelette: Skeleton3D
 var _os := {}  # nom -> attache : la pose affichée, toutes corrections comprises
+var _journal: Node
 var _echecs := 0
 
 
@@ -45,7 +46,9 @@ func _lancer() -> void:
 		Catalogue.forcer_systeme("deplacements_fins", false)
 	await _ouvrir("essai")
 	_construire_les_dalles()
+	_ouvrir_le_journal()
 	await _tester_les_directions()
+	_tester_le_journal()
 	await _tester_les_departs_et_arrets()
 	await _tester_la_rotation()
 	await _tester_la_descente()
@@ -129,6 +132,31 @@ func _tester_la_carte_de_jeu() -> void:
 	_verifier(_joueur.vitesse_rotation == 12.0 and is_equal_approx(_joueur.floor_snap_length, 0.1)
 		and _joueur.get_node("CameraPivot").vitesse_pivot_clavier == 2.5, "rotation et accroche au sol d'avant")
 	_verifier(_squelette.find_child("BassinCourse", false, false) == null, "le bassin n'est pas touché")
+
+
+# --- Fichier de partie ---------------------------------------------------------
+
+func _ouvrir_le_journal() -> void:
+	_journal = load("res://scripts/debug_log.gd").new()
+	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	_journal.verbosite = "minimal"
+	root.add_child(_journal)
+	root.get_node("Debug")._modules["log"] = _journal
+
+
+func _tester_le_journal() -> void:
+	var lignes := Array(FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false)) \
+		.filter(func(l: String) -> bool: return "[déplacements]" in l)
+	var forme := RegEx.create_from_string("\\[INFO\\] \\[déplacements\\] bassin tourné de \\d+° vers sa (gauche|droite), (à reculons|en avant)$")
+	_verifier(not lignes.is_empty() and lignes.size() < 8
+		and lignes.all(func(l: String) -> bool: return forme.search(l) != null),
+		"le fichier de partie le note, sans se répéter : %d ligne(s), %s" % [
+			lignes.size(), "" if lignes.is_empty() else lignes[0]])
+	var fichiers := [_journal._premier_fichier, _journal._chemin_fichier]
+	root.get_node("Debug")._modules.clear()
+	_journal.free()
+	for fichier: String in fichiers:
+		DirAccess.remove_absolute(fichier)
 
 
 func _tester_les_directions() -> void:

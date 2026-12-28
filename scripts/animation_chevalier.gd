@@ -16,6 +16,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/animations.json"
 const BIBLIOTHEQUE := "vie"
+const ENTRE_DEUX_LIGNES := 10000  # ms, dans le fichier de partie
 const HAUT_DU_CORPS := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",
 	"handslot.l", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "head"]
 # Places dans les mélanges à deux dimensions : x vers la droite, y vers l'avant.
@@ -49,6 +50,7 @@ var _fin_visee := 0.0   # secondes avant de baisser l'arme
 var _visee := 0.0       # 0 : arme basse, 1 : en joue
 # Système « deplacements_fins » : ses réglages ({} s'il est éteint), et ce qu'il suit.
 var _fins := {}
+var _prochaine_ligne := 0  # ms : pas avant, dans le fichier de partie
 var _bassin: BassinCourse
 var _a_reculons := false
 var _sens_des_pieds := 1.0  # 1 : la course d'avant, -1 : celle du recul
@@ -381,6 +383,7 @@ func _suivre_la_marche(delta: float, garde: bool) -> void:
 		_a_reculons = absf(angle) > deg_to_rad(float(limites[0 if _a_reculons else 1]))
 		if _a_reculons:
 			angle = wrapf(angle + PI, -PI, PI)
+		_noter_la_direction(angle)
 	var suivi := 1.0 - exp(-delta / float(_fins["bassin_s"]))
 	_bassin.angle = lerpf(_bassin.angle, angle, suivi)
 	# Il frappe, vise ou se protège : le buste reste tourné vers l'ennemi.
@@ -407,6 +410,17 @@ func _suivre_la_marche(delta: float, garde: bool) -> void:
 	set("parameters/allure/blend_amount", part)
 	set("parameters/foulee/scale", (-1.0 if _a_reculons else 1.0)
 		* minf(vitesse / allure_au_sol, float(reglages["cadence_max"])))
+
+
+# Dans le fichier de partie, une ligne toutes les 10 s au plus :
+#   [INFO] [déplacements] bassin tourné de 45° vers sa gauche, à reculons
+func _noter_la_direction(angle: float) -> void:
+	var degres := roundi(rad_to_deg(angle))
+	if (absi(degres) < 20 and not _a_reculons) or Time.get_ticks_msec() < _prochaine_ligne:
+		return
+	_prochaine_ligne = Time.get_ticks_msec() + ENTRE_DEUX_LIGNES
+	get_node("/root/Debug").noter("déplacements", "bassin tourné de %d° vers sa %s, %s" % [
+		absi(degres), "gauche" if degres > 0 else "droite", "à reculons" if _a_reculons else "en avant"])
 
 
 ## Façon de tenir l'arme en main, par exemple
