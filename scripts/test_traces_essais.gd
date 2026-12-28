@@ -10,6 +10,8 @@ extends "res://scripts/test_fichier_de_partie.gd"
 
 const Emergence := preload("res://scripts/emergence.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
+const Arbres := preload("res://scripts/arbres.gd")
+const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
 const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "dome_magique", "mana",
@@ -49,7 +51,9 @@ func _lancer() -> void:
 	await _tester_longue_vue()
 	await _tester_vagues()
 	await _tester_objets()
+	await _tester_metiers()
 	await _tester_combat()
+	await _tester_chute()
 	_tester_quetes_et_terminal()
 	await _tester_mort_du_joueur()
 	await _tester_reglages()
@@ -430,6 +434,51 @@ func _tester_objets() -> void:
 	_prouver(["coffre_personnel", "textes_clic_droit", "rachat_marchand", "tout_vendre", "objets_au_sol"])
 
 
+# Un gros rocher miné avec une pioche en cuivre, puis un sol de maison.
+func _tester_metiers() -> void:
+	print("\n-- Pioche et maison --")
+	_vider()
+	_sac.ajouter("pioche:cuivre")
+	var mineur: Node = current_scene.get_node("Mineur")
+	var rocher: StaticBody3D = current_scene.get_node("Essais/Rochers").get_child(0)
+	_poser(rocher.global_position + Vector3(Arbres.rayon_tronc(rocher) + 1.0, 0.3, 0.0))
+	await _images(60)
+	_recues.clear()
+	_verifier(mineur.couper(rocher), "il mine %s" % rocher.name)
+	await _attendre_que(func() -> bool: return not mineur.coupe_en_cours(), 30.0)
+	_prouver(["pierre", "outils_qualite"])
+	var chantier: Node = current_scene.get_node("Construction")
+	var ou := _case_a_batir(chantier)
+	_poser(Plan.centre(ou) + Vector3(Plan.CASE * 1.5, chantier._mesurer(ou)["y"] + 0.3, 0.0))
+	await _images(30)
+	_sac.ajouter("buche", 2)
+	_recues.clear()
+	_verifier(chantier.poser("sol", ou), "un sol posé en %s" % ou)
+	_prouver(["construction"])
+	chantier.reprendre(ou)
+	_poser(current_scene.get_node("SpawnPoint").global_position)
+	await _images(30)
+
+
+func _case_a_batir(chantier: Node) -> Vector3i:
+	for x in range(3, 40):
+		for z in range(-x, x + 1):
+			var ou := Plan.sol(Vector2i(x, z))
+			if chantier._refus_du_lieu(ou) == "" and chantier._mesurer(ou)["refus"] == "":
+				return ou
+	return Vector3i.ZERO
+
+
+func _tester_chute() -> void:
+	print("\n-- Chute --")
+	_joueur.personnage.invulnerable = false
+	_joueur.personnage.restaurer_tout()
+	_poser(current_scene.get_node("SpawnPoint").global_position + Vector3.UP * 12.0)
+	_recues.clear()
+	await _attendre_que(func() -> bool: return not _lignes("[chute] ").is_empty(), 10.0)
+	_prouver(["degats_de_chute"])
+
+
 func _tester_combat() -> void:
 	print("\n-- Combat --")
 	var ciblage: Node = _moi.get_node("Ciblage")
@@ -519,6 +568,8 @@ func _tester_combat() -> void:
 		func(l: String) -> bool: return " -> joueur : tir " in l), 20.0)
 	_prouver(["tireurs"])
 	tireur.process_mode = Node.PROCESS_MODE_DISABLED
+	await _attendre_que(func() -> bool: return not _lignes("[degats_recus] ").is_empty(), 10.0)
+	_prouver(["degats_recus"])
 	_joueur.personnage.restaurer_tout()
 	await _attendre_que(func() -> bool: return not _combat.en_action(), 3.0)
 	_recues.clear()
