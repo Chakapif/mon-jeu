@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ln32hxpvynpo"
-path="res://.godot/imported/rodeur_rodeur_tenue_relief.png-e61cb5b3242508b3a020ce3f00438ae2.ctex"
+path.s3tc="res://.godot/imported/rodeur_rodeur_tenue_relief.png-e61cb5b3242508b3a020ce3f00438ae2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eca10ca09830ab4d6240f9ba48377dd6"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/quaternius/rodeur/rodeur_rodeur_tenue_relief.png"
-dest_files=["res://.godot/imported/rodeur_rodeur_tenue_relief.png-e61cb5b3242508b3a020ce3f00438ae2.ctex"]
+dest_files=["res://.godot/imported/rodeur_rodeur_tenue_relief.png-e61cb5b3242508b3a020ce3f00438ae2.s3tc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b84s5og2n1ifv"
-path="res://.godot/imported/rodeur_rodeur_tete_couleur.png-04e4d996f3f896cab061c4dbc1bd336c.ctex"
+path.s3tc="res://.godot/imported/rodeur_rodeur_tete_couleur.png-04e4d996f3f896cab061c4dbc1bd336c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cf4c835e057f0f275e9d70699713ae73"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/quaternius/rodeur/rodeur_rodeur_tete_couleur.png"
-dest_files=["res://.godot/imported/rodeur_rodeur_tete_couleur.png-04e4d996f3f896cab061c4dbc1bd336c.ctex"]
+dest_files=["res://.godot/imported/rodeur_rodeur_tete_couleur.png-04e4d996f3f896cab061c4dbc1bd336c.s3tc.ctex"]
 
 [params]
 
