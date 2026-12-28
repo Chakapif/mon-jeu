@@ -652,15 +652,12 @@ func _carte_d_essai() -> void:
 	print("\n-- Quitter, c'est mourir : la marque --")
 	await _secondes(0.2)
 	_verifier(_partie_ecrite().get("quitter_tue") == true, "la marque est écrite dès l'entrée")
-	if "immortel" in _personnage:
-		_personnage.set("immortel", true)
-		await _secondes(0.7)
-		_verifier(not _partie_ecrite().has("quitter_tue"), "/immortel : la marque s'en va")
-		_personnage.set("immortel", false)
-		await _secondes(0.7)
-		_verifier(_partie_ecrite().get("quitter_tue") == true, "éteint : elle revient")
-	else:
-		print("  (/immortel n'est pas dans cette version)")
+	Commandes.executer("/immortel")
+	await _secondes(0.7)
+	_verifier(not _partie_ecrite().has("quitter_tue"), "/immortel : la marque s'en va")
+	Commandes.executer("/immortel")
+	await _secondes(0.7)
+	_verifier(_partie_ecrite().get("quitter_tue") == true, "éteint : elle revient")
 	Commandes.executer("/phase 2")
 	_verifier(not _partie_ecrite().has("quitter_tue") and int(_partie_ecrite()["joueur"]["personnage"]["niveau"]) == 60,
 		"un essai lancé en plein combat : la marque s'en va, la partie est gardée")

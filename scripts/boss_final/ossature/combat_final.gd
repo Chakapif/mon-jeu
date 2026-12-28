@@ -182,9 +182,9 @@ func _tenir_la_marque() -> void:
 	Punitions.noter("quitter le jeu %s" % ("compte maintenant comme une mort" if risque else "ne coûte plus rien"))
 
 
-# /immortel (immortel.gd) n'est pas sur toutes les versions du jeu.
+# « Invincible » ou /immortel (immortel.gd).
 func _sans_risque() -> bool:
-	return _invincible() or get_node("/root/Joueur").personnage.get("immortel") == true
+	return _invincible() or get_node("/root/Joueur").personnage.immortel
 
 
 # La case « Invincible » de F1.
