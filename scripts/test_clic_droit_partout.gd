@@ -42,6 +42,7 @@ func _lancer() -> void:
 	root.get_node("Debug")._modules["log"] = _journal
 	await _tester_coffre_et_portes()
 	await _tester_corps()
+	await _tester_corps_voisins()
 	await _tester_objet_au_sol()
 	await _tester_personnages()
 	await _tester_canon()
@@ -157,6 +158,64 @@ func _tester_corps() -> void:
 		await _essayer(cas[0], corps.get_node_or_null("SigneButin/Invite"), cas[2], func() -> bool: return corps.butin.is_empty())
 		corps.global_transform = place
 	dragon.queue_free()
+
+
+# Trois corps à portée : seul celui que le clic droit viderait le dit.
+func _tester_corps_voisins() -> void:
+	print("\n-- Corps voisins : un seul texte --")
+	var corps := []
+	for i in 3:
+		corps.append(load("res://scenes/ennemi.tscn").instantiate())
+		corps[i].id_pnj = "squelette_bretteur"
+		corps[i].set_meta("poste_bulle", true)
+		_scene.add_child(corps[i])
+		corps[i].subir_degats(100000)
+		SigneButin.retirer(corps[i])
+		corps[i].butin = EPEE.duplicate()
+		corps[i]._marquer_butin(0.9)
+		corps[i].global_transform = Transform3D(Basis.IDENTITY, COUR + Vector3(1.2 * (i - 1), 0.0, 0.0))
+	await _devant(corps[1], 2.0, 0.4, 3.0)
+	_verifier(corps.all(_scene.get_node("ButinJoueur").a_portee), "témoin : trois corps à portée")
+	for vise: Node3D in corps:
+		await _placer_la_souris(_camera.unproject_position(vise.global_position + Vector3.UP * 0.5))
+		_verifier(_avec_texte(corps) == [vise], "curseur sur le corps %d : lui seul dit « %s »" % [
+			corps.find(vise) + 1, vise.get_node("SigneButin/Invite").text])
+	_verifier(corps.all(func(c: Node3D) -> bool: return c.get_node("SigneButin").font_size == SigneButin.TAILLE_PROCHE),
+		"les trois étoiles restent, en grand")
+
+	await _placer_la_souris(Vector2(4.0, 4.0))
+	_verifier(_scene.get_node("ButinJoueur").corps_sous(Vector2(4.0, 4.0)) == null and _avec_texte(corps) == [corps[1]],
+		"curseur loin de tous : le plus proche du héros")
+
+	var point := _camera.unproject_position(corps[2].global_position + Vector3.UP * 0.5)
+	await _placer_la_souris(point)
+	_verifier(_avec_texte(corps) == [corps[2]], "curseur revenu sur le corps 3 : le texte aussi")
+	_bouton(point, true, MOUSE_BUTTON_RIGHT)
+	_bouton(point, false, MOUSE_BUTTON_RIGHT)
+	_verifier(corps.map(func(c: Node3D) -> bool: return c.butin.is_empty()) == [false, false, true],
+		"le clic droit vide bien celui qui le disait")
+
+	# Quand les textes parlent de F, qui vide tout : chacun le sien, comme avant.
+	Catalogue.forcer_systeme(ToucheFouiller.SYSTEME_TEXTES, false)
+	await _images()
+	_verifier(_avec_texte([corps[0], corps[1]]).size() == 2, "textes du clic droit éteints : chaque corps garde le sien")
+	Catalogue.forcer_systeme(ToucheFouiller.SYSTEME_TEXTES, true)
+	for c: Variant in corps:
+		if is_instance_valid(c):
+			c.free()
+
+
+# Par Input : c'est de lui que le jeu apprend où est la souris, sans évènement.
+func _placer_la_souris(point: Vector2) -> void:
+	var geste := InputEventMouseMotion.new()
+	geste.position = root.get_final_transform() * point
+	geste.global_position = geste.position
+	Input.parse_input_event(geste)
+	await _images()
+
+
+func _avec_texte(corps: Array) -> Array:
+	return corps.filter(func(c: Node3D) -> bool: return c.get_node("SigneButin/Invite").visible)
 
 
 func _tester_objet_au_sol() -> void:
