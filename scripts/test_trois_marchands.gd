@@ -173,8 +173,9 @@ func _tester_reputation() -> void:
 		var apres := heros.marchand.articles_de(id)
 		_verifier(avant.keys().all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in ["commun", "peu_commun"])
 			and apres.size() == avant.size()
-			and apres.keys().all(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")),
-			"%s : commun au début, tout légendaire et niveau 60 à 10 / 10" % id)
+			and apres.keys().all(func(cle: String) -> bool:
+				return cle.ends_with(":legendaire:60") or id == ARMES and cle.ends_with(":epique:60")),
+			"%s : commun au début, légendaire et niveau 60 à 10 / 10" % id)
 	# Une quête rendue renouvelle les trois, quel que soit celui qu'on visite.
 	debut.marchand.stock[debut.marchand.articles_de(ARMES).keys()[0]] = 0
 	debut.quetes.enregistrer_quete(QUETE, 10).fois_rendue = 1
@@ -327,6 +328,10 @@ func _tester_a_pied_et_clic() -> void:
 		var attendus: Array = _donnees.marchand.articles_de(id).keys()
 		attendus.sort()
 		_verifier(not montres.is_empty() and montres == attendus, "  la fenêtre montre ses %d articles, pas ceux des autres" % montres.size())
+		if "rayon" in _boutique:
+			var barre: VScrollBar = _boutique.rayon.get_v_scroll_bar()
+			_verifier(barre.max_value <= barre.page, "  tout se voit sans défiler")
+			_verifier(_textes_trop_longs().is_empty(), "  aucun texte ne passe sous son prix %s" % [_textes_trop_longs()])
 		_boutique.fermer()
 	# De loin, l'invite le dit et rien ne s'ouvre.
 	var loin := _marchand(ARMES)
@@ -354,6 +359,14 @@ func _articles_montres() -> Array:
 	var cles := lignes.map(func(l: Node) -> String: return l.get_meta("cle", ""))
 	cles.sort()
 	return cles
+
+
+func _textes_trop_longs() -> Array:
+	return _boutique.rayon.boutons.filter(func(b: Button) -> bool:
+		var texte := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size"))
+		var icone := b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation")
+		return texte.x + icone > b.size.x - b.get_node("Prix").get_combined_minimum_size().x
+	).map(func(b: Button) -> String: return b.text)
 
 
 func _plat(v: Vector3) -> Vector2:

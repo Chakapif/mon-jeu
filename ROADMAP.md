@@ -24,11 +24,11 @@ Rien de cette liste n'est encore dans le jeu. Presque tout est pour la carte d'e
 
 - **Jeanzantest** : chevalier, elfe et magicien.
 - **Carte de jeu** : brouillon du combat et des améliorations.
-- **Héros et objets** : six caractéristiques, armes rapides ou lentes, objets à lancer, nouvelles potions, déplacements plus fins, sorts de feu et de foudre plus réalistes.
+- **Héros et objets** : six caractéristiques, armes rapides ou lentes, arbres de talents enregistrés, sorts de feu et de foudre plus réalistes.
 - **Ennemis** : force réglée sur l'équipement, vagues, infernal qui sort d'une météorite, archers sur l'éléphant de guerre et murs qui se cassent.
-- **Boss final** : en construction, voir [`BOSS_FINAL.md`](./BOSS_FINAL.md).
-- **Décor** : tours du dôme où l'on entre, caméra dos à un mur, brouillard au loin, découpage en cases.
-- **Outils et interface** : liste d'essais à cocher, assistant dans la partie, journaux plus complets, thèmes.
+- **Boss final** : en construction, éteint partout, voir [`BOSS_FINAL.md`](./BOSS_FINAL.md).
+- **Décor** : brouillard au loin, découpage en cases.
+- **Interface** : trois thèmes au choix.
 
 Le détail et l'avancement de chaque sujet sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
 

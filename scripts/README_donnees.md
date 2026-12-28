@@ -524,6 +524,57 @@ toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
+## Un numéro par objet (système `numeros_d_objets`)
+
+Le jeu compte des objets : « 2 × `epee:rare:25` ». `exemplaires.gd` (autoload
+`Exemplaires`) donne en plus un numéro à chacun, `#104`, et une fiche : où il est,
+d'où il vient, tout ce qui lui est arrivé. Seulement ce qui ne s'empile pas
+(`pile_max` 1) ; potions, bois et pièces restent comptés.
+
+Les quantités du jeu font foi : ce module les lit et ne les change jamais. S'il se
+trompe, un numéro est perdu, pas une épée. Il s'aligne à chaque
+`Debug.noter_objet`, à chaque écriture de la partie et à l'ouverture d'une carte.
+Un mouvement que personne ne note est donc rattrapé à la sauvegarde suivante, sans
+sa raison (« déplacé », « disparu »).
+
+```gdscript
+var exemplaires := get_node("/root/Exemplaires")
+exemplaires.numero_porte("arme")          # 104, 0 si rien
+exemplaires.numeros("epee:rare", "sac")   # [98, 104] ; lieux : sac, coffre, sol, marchand
+exemplaires.fiche(104)                    # sa fiche, même s'il n'existe plus
+```
+
+Ne passer que par ces fonctions : le jour où deux épées de même clé devront
+vraiment différer (forge, arme unique), le numéro ira dans la sauvegarde sans
+changer ceux qui les appellent.
+
+Deux objets de même clé sont pareils pour le jeu : si l'un part, c'est le plus
+ancien. À côté de la partie, et écrits avec elle : `sauvegarde_objets.json` (ceux
+du joueur) et `sauvegarde_objets_finis.jsonl` (les autres). Les effacer ne coûte
+aucun objet : ils reçoivent de nouveaux numéros, à partir du millier suivant. Une mort
+qui fait tout perdre clôt les fiches (« perdu »), sauf celles du coffre.
+
+```
+python3 outils/lire_partie.py objet 104 <sauvegarde_objets.json ou dossier>
+python3 outils/lire_partie.py objets <sauvegarde_objets.json ou dossier> [--sorte epee] [--lieu coffre] [--finis]
+```
+
+Test : `scripts/test_exemplaires.gd`.
+
+## Déplacements fins (système `deplacements_fins`)
+
+`player.gd` prend les réglages `fins_…` de `reglages.json` : rotation du héros et
+du clavier, accroche au sol en descente, glissade contre un mur. Pour les jambes,
+`animation_chevalier.gd` joue une seule foulée, à l'envers pour reculer, et
+`bassin_course.gd` tourne le bassin vers la marche (`chevalier.deplacements_fins`
+de `animations.json` ; il faut aussi `animations_vivantes`). Aucun fondu ne touche
+la vitesse : seule la pose en a. `test_deplacements_fins.gd` le vérifie, et
+`-- avant` le lance sans le système. Allumé sur la seule carte d'essai
+(`systemes_reserves.json`) : une carte qui reprend ses réglages ne l'a pas d'office.
+
+Tenir un arc ou viser est une pose où le bassin est de côté : `bassin_course.gd` tient
+le dos comme dans cette pose, sauf pendant un saut, un dash ou un coup reçu.
+
 ## Rachat chez les marchands (système `rachat_marchand`)
 
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
@@ -594,6 +645,10 @@ ne peut être amélioré, le joueur reçoit à la place une ligne de `tout_au_ma
 (`butin.json`, même format que `pieces`) : de l'or ou une potion sur la carte d'essai.
 Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
+Dans `categories` (`butin.json`) et `contenu` (`coffres.json`), une sorte peut avoir aussi un
+`poids_sans_a_lancer` : il remplace son `poids` sur une carte où les objets à lancer
+(système `objets_a_lancer`) sont éteints. La sorte `a_lancer` n'y est pas tirée.
+
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 "equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
@@ -616,6 +671,8 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
+- `qualites_par_piece` (système `deux_qualites`) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
+  qui se suivent, sans dépasser ce que la réputation permet. Rien d'écrit pour un emplacement : une seule.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron ou une pioche perdue.
 
@@ -645,6 +702,9 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 - `pv_max` et `mana_max` (`objets.json`) s'ajoutent aux maximums, avec la rareté et le
   niveau de l'objet. Ils ne sont pas sauvegardés : `personnage.gd` les recompte. En
   mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
+- `effet` (`objets.json`) fait d'un consommable une potion à effet : `duree_s`, `nom` (sous l'icône), puis
+  `vitesse`, `degats`, `degats_recus` (des multiplicateurs) ou `pv_part_par_s`. Aucun code à changer pour une
+  potion de plus. Les effets ne sont pas sauvegardés, et la mort les arrête (`effets_potions.gd`).
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.

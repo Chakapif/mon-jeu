@@ -1,7 +1,7 @@
 {
 	"id": "coffres",
 	"nom": "Coffres",
-	"description": "Trois coffres (départ, plaine, château) : équipement de rareté tirée au sort (65 %), équipement légendaire (5 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau. L'équipement est pour l'un des seize emplacements. Jamais deux coffres de suite sans équipement.",
+	"description": "Trois coffres (départ, plaine, château) : équipement de rareté tirée au sort (65 %), équipement légendaire (5 %), lingot d'or, pièces, potion ou objet à lancer, puis ils se remplissent à nouveau. L'équipement est pour l'un des seize emplacements. Jamais deux coffres de suite sans équipement.",
 	"ou": "Près du départ, dans la plaine et dans la cour du château.",
 	"lieu": null,
 	"comment": "S'approcher d'un coffre, puis clic droit dessus.",
