@@ -175,7 +175,8 @@ func _par_seconde() -> float:
 		+ _coup(int(Catalogue.reglage("auto_attaque_degats_distance"))) / Catalogue.reglage("auto_attaque_intervalle_distance_s")
 
 
-# Le joueur moyen de vie_selon_niveau.gd, avec l'arme vraiment portée.
+# Le joueur moyen de vie_selon_niveau.gd et ses quatre sorts (sans points de talent, un
+# héros en connaît moins), avec l'arme vraiment portée.
 func _contre_un_boss() -> float:
 	var duree := VieSelonNiveau.reglage("cethiel_duree_s")
 	var contact := VieSelonNiveau.reglage("part_contact")
@@ -192,7 +193,7 @@ func _en_vol() -> float:
 
 func _portes(duree: float, contact: float) -> Vector2:
 	var fiches := []
-	for id in _perso.sorts.obtenir_barre():
+	for id: String in VieSelonNiveau._reglages()["barre_de_reference"]:
 		var fiche := Catalogue.obtenir_capacite(id).duplicate()
 		if fiche.has("degats"):
 			fiche["degats"] = _coup(int(fiche["degats"]))
