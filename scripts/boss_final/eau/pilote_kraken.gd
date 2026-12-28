@@ -19,6 +19,7 @@ const PAS := 66
 const BOUSCULE_M_S := 15.0    # l'allure d'un oursin qu'on pousse sans dash
 const LOIN_DEVANT_M := 12.0   # le point qu'il suit des yeux
 const ELAN_DU_DASH_M := 13.0  # à cette distance d'un oursin, il fonce
+const AU_CHOC_M := 5.5        # et à celle-ci, il tourne vers la gueule
 const MARGE_GUEULE_S := 0.3
 const SEPARES_M := 28.0       # passé un carrefour, là où les courants ne se touchent plus
 const PROMIS_M := 14.0        # avant un carrefour, il ne change plus d'avis
@@ -189,7 +190,9 @@ func _choisir_la_route() -> void:
 
 
 func _prolonger(route: Array, metres: float, routes: Array) -> void:
-	if metres < HORIZON_M:
+	# Au bord de la gueule, il ne prévoit rien de plus : il n'y descend que pour un
+	# oursin qu'il rattrape avant le fond.
+	if metres < HORIZON_M and (route.size() == 1 or not _au_fond(route[-1])):
 		var suite: Array = _p.reseau.suivantes(route[-1]).filter(func(i: int) -> bool: return not _interdit(i))
 		for i: int in suite:
 			_prolonger(route + [i], metres + _longueur(i), routes)
@@ -270,6 +273,11 @@ func _bon_moment(branche: int, distance: float, quand: float) -> bool:
 	return alors > MARGE_GUEULE_S and alors < float(temps["ouverte_s"]) - MARGE_GUEULE_S
 
 
+# Le dernier étage de l'entonnoir : au bout, il y a la gueule.
+func _au_fond(branche: int) -> bool:
+	return _p.phase == _p.TOURBILLON and _vers_la_gueule(branche) >= 0
+
+
 # Le courant « but » qui part du bout de celui-ci, ou -1.
 func _vers_la_gueule(branche: int) -> int:
 	for i: int in _p.reseau.suivantes(branche):
@@ -284,6 +292,8 @@ func _espoir(route: Array) -> float:
 	if _p.phase != _p.TOURBILLON:
 		var bons := route.filter(func(i: int) -> bool: return _vers_la_gueule(i) >= 0)
 		return -100.0 * bons.size() / route.size()
+	if route.size() > 1 and _au_fond(route[-1]):
+		return 500.0
 	var pres := 200.0
 	for i: int in route.slice(1):
 		for o in _p.oursins.liste:
@@ -330,7 +340,7 @@ func _tourner_vers(vers: Vector3, marge: float) -> bool:
 
 
 # L'oursin est juste devant : on fonce, puis on tourne vers la gueule au moment du
-# choc.
+# choc, pas avant : à un carrefour, en tournant trop tôt, on y prendrait la gueule.
 func _foncer() -> void:
 	for o in _p.oursins.liste:
 		if o.branche < 0 or not o.noeud.visible or not o.branche in _route.slice(0, 2):
@@ -344,8 +354,12 @@ func _foncer() -> void:
 			if o.heurt <= 0.0 and _bon_moment(o.branche, o.distance, 0.25) and _dasher():
 				pousses += 1
 			continue
-		if _p.phase == _p.TOURBILLON or ecart > 9.0 or o.elan_restant > 0.0:
-			continue  # déjà parti : ne pas le suivre dans la gueule
+		if _p.phase == _p.TOURBILLON or o.elan_restant > 0.0 or o.heurt > 0.0:
+			continue  # déjà touché : ne pas le suivre dans la gueule
+		if _p.reseau.to_local(_heros.global_position + Vector3.UP * 0.9).distance_to(o.noeud.position) > AU_CHOC_M:
+			continue
+		if _longueur(o.branche) - o.distance < RECUL_M - 4.0:
+			continue  # trop près du carrefour
 		var gueule := _vers_la_gueule(o.branche)
 		if gueule >= 0:
 			var t: Vector3 = _p.reseau.tangente(gueule, 0.0)
@@ -391,6 +405,9 @@ func _frapper() -> void:
 	var cible: Node3D = _p.kraken.cible
 	if _heros.get_node("Ciblage").cible_actuelle() != cible:
 		_heros.get_node("Ciblage").attaquer(cible)
+	var vers := cible.global_position - _heros.global_position
+	if Vector2(vers.x, vers.z).length() > 3.0:
+		_tourner_vers(vers, 0.1)  # on regarde ce qu'on frappe
 	if _s_ecarter() or _combat.incante():
 		return
 	var loin: float = cible.distance_bord(_heros.global_position)
@@ -399,7 +416,6 @@ func _frapper() -> void:
 		if attaque != "" and _combat.recharge_restante(attaque) == 0.0 and _combat.lancer(attaque):
 			return
 		if attaque != "" and loin < A_L_AISE_M:
-			_tourner_vers(cible.global_position - _heros.global_position, 0.3)
 			return
 	if loin > A_L_AISE_M:
 		_nager_vers(cible.global_position, 1.0)
