@@ -20,8 +20,6 @@ var liens := {}
 var plots := {}
 var entree := Vector2i.ZERO
 var sortie := Vector2i.ZERO
-## Combien de tirages il a fallu.
-var essais := 0
 
 var _r: Dictionary = Formes.reglages()["labyrinthe"]
 var _colonnes := int(_r["colonnes"])
@@ -30,17 +28,36 @@ var _pas := float(_r["case_m"])
 var _portes := {0: [], 1: []}  # charge -> corps
 var _pylones: Array[Node3D] = []
 var _ouvertes := {}            # joueur -> charge dont les portes sont ouvertes
+var _hasard := RandomNumberGenerator.new()
+var _tache := -1               # le tirage, sur un autre fil d'exécution
+
+
+# Trouver un bon labyrinthe demande parfois un tiers de seconde : l'image se figerait.
+func preparer() -> void:
+	_hasard.seed = randi()
+	_tache = WorkerThreadPool.add_task(tirer, false, "labyrinthe de la Foudre")
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PREDELETE:
+		_attendre_le_tirage()
+
+
+func _attendre_le_tirage() -> void:
+	if _tache >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tache)
+		_tache = -1
 
 
 func commencer() -> void:
 	_poser_un_sol(_colonnes * _pas / 2.0 + 0.3)
-	tirer()
+	_attendre_le_tirage()
 	_construire()
 	prete.emit()
 
 
-static func cle(a: Vector2i, b: Vector2i) -> Array:
-	return [a, b] if a < b else [b, a]
+static func cle(a: Vector2i, b: Vector2i) -> Vector4i:
+	return Vector4i(a.x, a.y, b.x, b.y) if a < b else Vector4i(b.x, b.y, a.x, a.y)
 
 
 func lien(a: Vector2i, b: Vector2i) -> int:
@@ -62,7 +79,6 @@ func tirer() -> void:
 			portes += 1 if lien(solution[i - 1][0], solution[i][0]) >= 0 else 0
 		# Le plus long à vérifier en dernier.
 		if changements >= int(_r["changements_min"]) and portes >= int(_r["portes_min"]) and _toujours_possible():
-			essais = essai + 1
 			return
 	push_error("labyrinthe.gd : aucun tirage ne convient à ces réglages")
 
@@ -70,17 +86,21 @@ func tirer() -> void:
 ## Le plus court chemin d'une case à la sortie : une liste de [case, charge], départ
 ## compris ; vide s'il n'y en a pas.
 func chemin(depuis: Vector2i, charge: int) -> Array:
-	var debut_etat := [depuis, plots.get(depuis, charge)]
-	var d_ou := {debut_etat: null}
-	var file := [debut_etat]
-	while not file.is_empty():
-		var etat: Array = file.pop_front()
-		if etat[0] == sortie:
-			var retour := [etat]
-			while d_ou[retour[0]] != null:
-				retour.push_front(d_ou[retour[0]])
+	# Un état : la case, et la charge qu'on y porte.
+	var depart := Vector3i(depuis.x, depuis.y, plots.get(depuis, charge))
+	var d_ou := {depart: depart}
+	var file: Array[Vector3i] = [depart]
+	var i := 0
+	while i < file.size():
+		var etat := file[i]
+		i += 1
+		if etat.x == sortie.x and etat.y == sortie.y:
+			var retour := [[Vector2i(etat.x, etat.y), etat.z]]
+			while d_ou[etat] != etat:
+				etat = d_ou[etat]
+				retour.push_front([Vector2i(etat.x, etat.y), etat.z])
 			return retour
-		for suivant: Array in _voisins(etat):
+		for suivant in _voisins(etat):
 			if not d_ou.has(suivant):
 				d_ou[suivant] = etat
 				file.append(suivant)
@@ -97,43 +117,49 @@ func milieu(case: Vector2i) -> Vector3:
 	return en((case.x - (_colonnes - 1) / 2.0) * _pas, debut + (case.y + 0.5) * _pas)
 
 
-func _voisins(etat: Array) -> Array:
-	var suites := []
+func _voisins(etat: Vector3i) -> Array[Vector3i]:
+	var suites: Array[Vector3i] = []
+	var ici := Vector2i(etat.x, etat.y)
 	for sens: Vector2i in COTES:
-		var la: Vector2i = etat[0] + sens
-		var passe := lien(etat[0], la)
-		if passe == OUVERT or passe >= 0 and passe == etat[1]:
-			suites.append([la, plots.get(la, etat[1])])
+		var la: Vector2i = ici + sens
+		var passe := lien(ici, la)
+		if passe == OUVERT or passe >= 0 and passe == etat.z:
+			suites.append(Vector3i(la.x, la.y, plots.get(la, etat.z)))
 	return suites
 
 
-# De partout où l'on peut se retrouver, la sortie reste atteignable.
+# De partout où l'on peut se retrouver, la sortie reste atteignable. Un joueur adroit
+# peut aussi raser un mur sans toucher le pylône d'une case : ces états comptent.
 func _toujours_possible() -> bool:
-	var depart := [entree, plots.get(entree, Formes.RIEN)]
-	var vus := {depart: true}
-	var file := [depart]
-	while not file.is_empty():
-		for suivant: Array in _voisins(file.pop_front()):
-			if not vus.has(suivant):
-				vus[suivant] = true
-				file.append(suivant)
-	# À l'envers : qui mène à la sortie ?
+	var file: Array[Vector3i] = [Vector3i(entree.x, entree.y, Formes.RIEN)]
+	var vus := {file[0]: true}
+	var i := 0
+	while i < file.size():
+		var etat := file[i]
+		i += 1
+		for suivant in _voisins(etat):
+			for charge: int in [suivant.z, etat.z]:
+				var la := Vector3i(suivant.x, suivant.y, charge)
+				if not vus.has(la):
+					vus[la] = true
+					file.append(la)
 	var bons := {}
-	var change := true
-	while change:
-		change = false
-		for etat: Array in vus:
-			if not bons.has(etat) and (etat[0] == sortie or _voisins(etat).any(func(suivant: Array) -> bool: return bons.has(suivant))):
-				bons[etat] = true
-				change = true
-	return bons.size() == vus.size()
+	for etat in file:
+		if bons.has(etat):
+			continue
+		var trace := chemin(Vector2i(etat.x, etat.y), etat.z)
+		if trace.is_empty():
+			return false
+		for pas: Array in trace:
+			bons[Vector3i(pas[0].x, pas[0].y, pas[1])] = true
+	return true
 
 
 # Un labyrinthe complet (parcours en profondeur), puis quelques murs en moins.
 func _creuser() -> void:
 	liens.clear()
-	entree = Vector2i(randi() % _colonnes, 0)
-	sortie = Vector2i(randi() % _colonnes, _rangees - 1)
+	entree = Vector2i(_hasard.randi() % _colonnes, 0)
+	sortie = Vector2i(_hasard.randi() % _colonnes, _rangees - 1)
 	var vues := {entree: true}
 	var pile: Array[Vector2i] = [entree]
 	while not pile.is_empty():
@@ -142,13 +168,13 @@ func _creuser() -> void:
 		if libres.is_empty():
 			pile.pop_back()
 			continue
-		var la: Vector2i = libres.pick_random()
+		var la: Vector2i = libres[_hasard.randi() % libres.size()]
 		vues[la] = true
 		liens[cle(pile[-1], la)] = OUVERT
 		pile.append(la)
 	for i in int(_r["murs_en_moins"]):
-		var a := Vector2i(randi() % _colonnes, randi() % _rangees)
-		var b: Vector2i = a + COTES.pick_random()
+		var a := Vector2i(_hasard.randi() % _colonnes, _hasard.randi() % _rangees)
+		var b: Vector2i = a + COTES[_hasard.randi() % COTES.size()]
 		if _dedans(b):
 			liens[cle(a, b)] = OUVERT
 
@@ -160,7 +186,7 @@ func _dedans(case: Vector2i) -> bool:
 func _poser_portes_et_plots() -> void:
 	plots.clear()
 	var passages := liens.keys()
-	passages.shuffle()
+	_melanger(passages)
 	for i in mini(int(_r["portes"]), passages.size()):
 		liens[passages[i]] = i % 2
 	var cases := []
@@ -168,9 +194,17 @@ func _poser_portes_et_plots() -> void:
 		for y in _rangees:
 			if Vector2i(x, y) != sortie:
 				cases.append(Vector2i(x, y))
-	cases.shuffle()
+	_melanger(cases)
 	for i in int(_r["plots"]):
 		plots[cases[i]] = i % 2
+
+
+func _melanger(liste: Array) -> void:
+	for i in range(liste.size() - 1, 0, -1):
+		var k := _hasard.randi_range(0, i)
+		var garde: Variant = liste[i]
+		liste[i] = liste[k]
+		liste[k] = garde
 
 
 func _jouer(_delta: float) -> void:

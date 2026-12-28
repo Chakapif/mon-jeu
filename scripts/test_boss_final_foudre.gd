@@ -12,6 +12,7 @@ extends SceneTree
 ## Code de sortie 1 si un test échoue.
 
 const Butin := preload("res://scripts/butin.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Pilote := preload("res://scripts/boss_final/foudre/pilote_foudre.gd")
@@ -239,6 +240,18 @@ func _tester_donnees() -> void:
 	var avant: int = _p.elementaire.personnage.obtenir_pv()
 	_p.elementaire.subir_degats(500)
 	_verifier(_p.elementaire.personnage.obtenir_pv() == avant, "debout, il est intouchable")
+	# « Bloqué » est le mot d'une parade : un coup sur l'Élémentaire n'écrit jamais cela.
+	var mots := []
+	var ecouter := func(_c: Node3D, _s: String, _v: int, _p2: int, evite: String) -> void: mots.append(evite)
+	root.get_node("Joueur").coup_donne.connect(ecouter)
+	for touchable: bool in [false, true]:
+		_p.elementaire.touchable = touchable
+		_p.elementaire.plancher = avant
+		CoupDonne.porter(_p.elementaire, 500)
+	root.get_node("Joueur").coup_donne.disconnect(ecouter)
+	_p.elementaire.touchable = false
+	_p.elementaire.plancher = 0
+	_verifier(mots == [CoupDonne.HORS_D_ATTEINTE, CoupDonne.PALIER], "un coup pour rien n'écrit pas « Bloqué » : %s" % [mots])
 	var portes: Array = _p.chemin.etapes.map(func(etape: Array) -> String: return etape[0])
 	_verifier(portes.size() == 7 and Logique.DESSINS.keys().all(func(nom: String) -> bool: return nom in portes),
 		"les sept portes, une par plateforme")
@@ -380,7 +393,7 @@ func _courir(depart: Vector3, arrivee: Vector3, dash: bool) -> Array:
 		var ici := _joueur.global_position
 		if (ici - depart).dot(sens) > depart.distance_to(arrivee):
 			break
-		var part := (ici - avant).dot(sens) / PAS_S / _joueur.vitesse
+		var part: float = (ici - avant).dot(sens) / PAS_S / _joueur.vitesse
 		if part < pire:
 			pire = part
 			ou = ici
@@ -631,9 +644,11 @@ func _verifier_un_passage(nom: String, limite: float) -> void:
 	var arrive := false
 	var trop_loin := []
 	for i in 60 * 14:
-		# Un choc le repousse : jamais plus loin que là où il a croisé l'obstacle d'avant.
-		if passage._poussees.has(_joueur) and passage.ou(_joueur.global_position).y < passage._acquis[_joueur] - 0.5:
-			trop_loin.append(passage.ou(_joueur.global_position).y)
+		# Un choc le repousse : il ne reperd au plus que l'obstacle d'avant.
+		if passage._poussees.has(_joueur):
+			var ici: float = passage.ou(_joueur.global_position).y
+			if ici < passage._croises[_joueur][0] - 0.5 or ici < passage.debut - 1.5:
+				trop_loin.append(ici)
 		if i % 30 == 0:
 			root.get_node("Joueur").personnage.restaurer_tout()
 		_vers(passage.en(0.0, passage.fin + 4.0))
@@ -689,7 +704,7 @@ func _tester_obstacles() -> void:
 
 
 func _tester_memoire() -> void:
-	await _verifier_un_passage("memoire", 14.0)
+	await _verifier_un_passage("memoire", 24.0)
 	# Après une chute, le chemin déjà refait reste acquis, et la suite se remontre.
 	var passage := await _ouvrir("memoire")
 	_verifier(not _p.phase.porte.franchissable, "le rideau reste baissé tant que le chemin se montre")
@@ -722,13 +737,13 @@ func _tester_memoire() -> void:
 
 func _tester_mur() -> void:
 	await _verifier_un_passage("mur", 18.0)
-	# Resté dessous, le mur casse quand même, mais on paie.
+	# Resté dessous, c'est lui qui prend le choc, pas le mur.
 	var passage := await _ouvrir("mur")
 	_poser(passage.en(0.0, passage.murs[0]["devant"] - 1.2) + Vector3.UP * 0.05)
 	var murs: int = passage.murs.size()
 	await _secondes(2.8)
-	_verifier(passage.murs.size() == murs - 1 and _punitions == [["terre.plongeon", false]],
-		"resté dessous, le mur casse mais il est touché : %s" % [_punitions])
+	_verifier(passage.murs.size() == murs and _punitions == [["terre.plongeon", false]],
+		"resté dessous, il est touché et le mur tient : %s" % [_punitions])
 	passage = await _ouvrir("mur")
 	_poser(passage.en(0.0, passage.debut + 1.0) + Vector3.UP * 0.05)
 	await _secondes(6.0)
@@ -737,16 +752,11 @@ func _tester_mur() -> void:
 
 func _tester_balayage() -> void:
 	await _verifier_un_passage("balayage", 16.0)
-	# D'un mur au suivant, le trou est toujours à portée, même sans avancer.
+	# Du trou d'un mur au trou du suivant : au pire, d'un bord du pont à l'autre.
 	var passage := await _ouvrir("balayage")
-	var pire := 0.0
-	for i in 400:
-		var avant: float = passage.murs[-1]["trou"]
-		passage._ajouter(passage.fin)
-		pire = maxf(pire, absf(passage.murs[-1]["trou"] - avant))
 	var temps: float = float(passage._r["espacement_m"]) / float(passage._r["vitesse_ms"])
-	var besoin: float = pire + 2.0 * float(passage._r["glisse_ms"]) * temps - passage.demi_trou()
-	_verifier(besoin < _joueur.vitesse * temps, "au pire %.1f m de côté en %.1f s : on y arrive en courant (%.1f m)" % [besoin, temps, _joueur.vitesse * temps])
+	var besoin: float = 2.0 * (passage._demi - passage._demi_trou) - 2.0 * passage.demi_trou()
+	_verifier(besoin < _joueur.vitesse * (temps - 0.2), "au pire %.1f m de côté en %.1f s : sans avancer, on y arrive en courant (%.1f m), avec 0,2 s de marge" % [besoin, temps, _joueur.vitesse * temps])
 
 
 func _tester_labyrinthe() -> void:
@@ -756,7 +766,7 @@ func _tester_labyrinthe() -> void:
 	for i in 12:
 		var passage := await _ouvrir("labyrinthe")
 		var depart := Time.get_ticks_msec()
-		passage.tirer()
+		passage.tirer()  # d'habitude sur un autre fil, pendant qu'on lit la porte
 		plus_long_ms = maxi(plus_long_ms, Time.get_ticks_msec() - depart)
 		courts.append(passage.chemin(passage.entree, Formes.RIEN).size())
 		if not passage._toujours_possible():
@@ -765,7 +775,7 @@ func _tester_labyrinthe() -> void:
 
 
 func _tester_echiquier() -> void:
-	await _verifier_un_passage("echiquier", 14.0)
+	await _verifier_un_passage("echiquier", 24.0)
 	var passage := await _ouvrir("echiquier")
 	await _secondes(0.2)
 	_verifier(passage.porte(0) and not passage.porte(1), "les dalles apparaissent l'une après l'autre")
@@ -799,6 +809,7 @@ func _tester_morceaux() -> void:
 	await _secondes(9.0)
 	_verifier(["eau.corde", false] in _punitions, "sans sauter, une corde le prend : %s" % [_punitions])
 	_neuf()
+	phase._suite = []
 	phase._chasser()
 	_verifier(not _combat.lancer("dash") or phase.temps == phase.Temps.CHASSE, "un dash sans paire à portée ne fait rien")
 	await _secondes(4.0)
@@ -818,7 +829,7 @@ func _tester_morceaux() -> void:
 		_pilote.jouer(PAS_S)
 		await _pas()
 	_lacher_tout()
-	_verifier(_p.rang == 3 and examens[0] == 2, "le pilote les réunit en %.1f s, deux examens : %s" % [temps, _punitions])
+	_verifier(_p.rang == 3 and examens[0] == 2, "le pilote les réunit en %.1f s, deux examens (%d ouverts, vie %d) : %s" % [temps, examens[0], _vie(), _punitions])
 
 	# Un examen raté : la paire se reforme, les coups restent acquis.
 	await _preparer()
@@ -1018,7 +1029,8 @@ func _tester_journal() -> void:
 	var debug := root.get_node("Debug")
 	await _ouvrir("mur")
 	var lignes := []
-	debug.ligne_notee.connect(lignes.append)
+	var retenir := func(ligne: String) -> void: lignes.append(ligne)
+	debug.ligne_notee.connect(retenir)
 	_p.phase.aller_a(1)
 	await _mettre(_p.phase.porte, 0, Formes.ZERO)
 	await _mettre(_p.phase.porte, 1, Formes.ZERO)
@@ -1026,7 +1038,7 @@ func _tester_journal() -> void:
 	await _mettre(_p.phase.porte, 1, Formes.UN)
 	_p.commencer_phase(3)
 	await _secondes(0.2)
-	debug.ligne_notee.disconnect(lignes.append)
+	debug.ligne_notee.disconnect(retenir)
 	for attendu: String in ["porte « ou »", "mauvais dessin", "porte « ou » ouverte, passage « obstacles »", "assemblage, graine", "charge 1"]:
 		_verifier(lignes.any(func(ligne: String) -> bool: return ligne.contains("foudre, phase") and ligne.contains(attendu)),
 			"le journal dit « %s »" % attendu)
@@ -1047,14 +1059,25 @@ func _tester_combat() -> void:
 	_p.miniboss_vaincu.connect(func() -> void: vaincu[0] = true)
 	_p.phase_commencee.connect(func(rang: int) -> void: etapes.append("phase %d à %.0f s, vie %d" % [rang, _joue, _vie()]))
 	_p.examen.fini.connect(func(_reussi: bool) -> void: etapes.append("examen à %.0f s : %d %% du seuil" % [_joue, roundi(_p.examen.infliges * 100.0 / _p.examen.seuil)]))
+	var fige := {}  # où -> secondes immobile sans raison visible
+	var voltes := {}  # phase -> changements de direction brusques
+	var cap := 0.0
 	while not vaincu[0] and _joue < 180.0 and _combat.est_vivant():
 		_joue += PAS_S
 		_pilote.jouer(PAS_S)
 		await _pas()
+		if Vector2(_joueur.velocity.x, _joueur.velocity.z).length() < 0.5 and not _a_une_raison():
+			fige[_ou_en_est_on()] = snappedf(fige.get(_ou_en_est_on(), 0.0) + PAS_S, 0.001)
+		if absf(angle_difference(cap, _joueur.cap)) > 1.6:
+			voltes[_p.rang] = voltes.get(_p.rang, 0) + 1
+		cap = _joueur.cap
 	_lacher_tout()
+	_verifier(fige.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0) < 3.0,
+		"il ne reste pas planté sans raison visible (secondes, par endroit) : %s" % [fige])
 	_verifier(_combat.est_vivant(), "le pilote reste en vie : %d / %d" % [_vie(), personnage.obtenir_pv_max()])
 	_verifier(vaincu[0], "le pilote gagne en %.0f s (3 min au plus)" % _joue)
 	print("       ", etapes)
+	print("        demi-tours, par phase : ", voltes)
 	var touche := [false]
 	_p.autel_touche.connect(func(_element: String) -> void: touche[0] = true)
 	for i in 60 * 25:
@@ -1065,6 +1088,22 @@ func _tester_combat() -> void:
 	_lacher_tout()
 	_verifier(touche[0], "puis il va toucher l'autel")
 	print("       punitions : ", _punitions)
+
+
+# Immobile, mais on voit pourquoi : puni, il frappe, il lit, il attend qu'on lui montre.
+func _a_une_raison() -> bool:
+	if _p.phase == null or _p.vaincu or _p.elementaire.touchable or Etourdissement.est_etourdi(_joueur) or not _joueur.is_on_floor():
+		return true
+	match _p.rang:
+		1:
+			var passage: Node3D = _p.phase.passage
+			if passage == null:
+				return not _pilote._vu(_p.phase.porte, Pilote.LECTURE_PORTE_S + 0.1)
+			return not _p.phase.porte.franchissable or _p.chemin.etapes[_p.phase.etape][1] in ["memoire", "mur", "echiquier"] \
+				or not _pilote._vu(passage, Pilote.LECTURE_LABYRINTHE_S + 0.1)
+		2:
+			return _p.phase.temps != _p.phase.Temps.CHASSE
+	return _p.phase.assemblage.fige or not _pilote._vu(_p.phase.assemblage, Pilote.LECTURE_ASSEMBLAGE_S + 0.1)
 
 
 # --- Dans le vrai combat final ------------------------------------------------------

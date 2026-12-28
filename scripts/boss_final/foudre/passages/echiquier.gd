@@ -11,6 +11,11 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 const Dalle := preload("res://scripts/boss_final/foudre/dalle.gd")
 const Memoire := preload("res://scripts/boss_final/foudre/passages/memoire.gd")
 
+## Pour vérifier un tracé : la course sans bonus, un saut entier, le temps de voir.
+const COURSE_MS := 10.0
+const SAUT_S := 0.85
+const VOIR_S := 0.3
+
 ## Les cases du chemin, dans l'ordre.
 var chemin: Array[Vector2i] = []
 ## Une dalle par case du chemin ; tombée, elle n'est plus là.
@@ -22,6 +27,7 @@ var _r: Dictionary = Formes.reglages()["echiquier"]
 var _colonnes := int(_r["colonnes"])
 var _rangees := int(_r["rangees"])
 var _pas := float(_r["dalle_m"])
+var _seuil := float(_r["seuil_m"])
 var _suivante := 0           # rang de la prochaine à apparaître
 var _passe := 0.0
 var _reste: Array[float] = []  # par dalle, secondes avant qu'elle tombe ; -1 : pas là
@@ -29,7 +35,8 @@ var _attend := false         # un joueur est puni : sa dalle l'attend
 
 
 func commencer() -> void:
-	chemin = tracer(_colonnes, _rangees, int(_r["longueur"][0]), int(_r["longueur"][1]), float(_r["part_de_sauts"]))
+	while chemin.is_empty() or not tenable(chemin):
+		chemin = tracer(_colonnes, _rangees, int(_r["longueur"][0]), int(_r["longueur"][1]), float(_r["part_de_sauts"]))
 	for case in chemin:
 		var dalle := Dalle.new(_pas - 0.12, _pas)
 		dalle.case = case
@@ -39,6 +46,7 @@ func commencer() -> void:
 		dalle.hide()
 		dalles.append(dalle)
 		_reste.append(-1.0)
+	_poser_les_seuils(_colonnes * _pas / 2.0, _seuil)
 	_passe = float(_r["chaque_s"])
 	prete.emit()
 
@@ -47,7 +55,7 @@ func commencer() -> void:
 ## lui-même. [param part_de_sauts] : à quelle fréquence il manque une case. Au moins une.
 static func tracer(colonnes: int, rangees: int, court: int, long: int, part_de_sauts: float) -> Array[Vector2i]:
 	while true:
-		var trace: Array[Vector2i] = [Vector2i(randi() % colonnes, 0)]
+		var trace: Array[Vector2i] = [Vector2i(randi_range(1, colonnes - 2), 0)]
 		var sauts := 0
 		while trace[-1].y < rangees - 1 and trace.size() < long:
 			var pas := 2 if trace.size() > 1 and randf() < part_de_sauts else 1
@@ -64,8 +72,23 @@ static func tracer(colonnes: int, rangees: int, court: int, long: int, part_de_s
 	return []
 
 
+## Vrai si un joueur qui court sans bonus garde partout au moins « marge_s » avant que
+## la dalle tombe sous lui : un tirage plein de sauts ne doit pas suffire à le perdre.
+func tenable(trace: Array[Vector2i]) -> bool:
+	var heure := VOIR_S
+	for rang in range(1, trace.size()):
+		var loin := (trace[rang] - trace[rang - 1]).length() * _pas
+		# Un saut dure le même temps, qu'on arrive tôt ou tard au-dessus de la dalle.
+		var trajet := maxf(loin / COURSE_MS, SAUT_S) if loin > _pas * 1.5 else loin / COURSE_MS
+		var parue := rang * float(_r["chaque_s"])
+		heure = maxf(heure + trajet, parue + VOIR_S)
+		if heure > parue + float(_r["tient_s"]) - float(_r["marge_s"]):
+			return false
+	return true
+
+
 func _milieu(case: Vector2i) -> Vector2:
-	return Vector2((case.x - (_colonnes - 1) / 2.0) * _pas, debut + (case.y + 0.5) * _pas)
+	return Vector2((case.x - (_colonnes - 1) / 2.0) * _pas, debut + _seuil + (case.y + 0.5) * _pas)
 
 
 func place(rang: int) -> Vector3:
@@ -129,7 +152,7 @@ func _jouer(delta: float) -> void:
 
 # Personne sur les dalles.
 func _au_sec() -> bool:
-	return p.joueurs_debout().all(func(j: Node3D) -> bool: return ou(j.global_position).y < debut)
+	return p.joueurs_debout().all(func(j: Node3D) -> bool: return ou(j.global_position).y < debut + _seuil)
 
 
 func _dalle_sous(joueur: CharacterBody3D) -> int:

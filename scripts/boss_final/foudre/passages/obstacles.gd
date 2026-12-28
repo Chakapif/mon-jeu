@@ -54,7 +54,7 @@ func _jouer(delta: float) -> void:
 		for joueur: CharacterBody3D in p.joueurs_debout():
 			_croiser(obstacle, joueur)
 	_avant_le_prochain -= _vitesse * delta
-	if _avant_le_prochain <= 0.0:
+	if _avant_le_prochain <= 0.0 and _loin_de_tous(fin, float(_r["premier_s"]) * _rapprochement()):
 		_ajouter(fin)
 
 

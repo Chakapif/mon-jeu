@@ -32,7 +32,7 @@ static func longueur(passage: String) -> float:
 	var r: Dictionary = Formes.reglages()[passage]
 	if r.has("longueur_m"):
 		return float(r["longueur_m"])
-	return int(r["rangees"]) * float(r.get("dalle_m", r.get("case_m")))
+	return int(r["rangees"]) * float(r.get("dalle_m", r.get("case_m"))) + 2.0 * float(r.get("seuil_m", 0.0))
 
 
 func rayon() -> float:
