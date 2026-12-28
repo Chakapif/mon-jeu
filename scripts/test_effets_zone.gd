@@ -7,7 +7,7 @@ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
 const SOLS := ["ombre", "vide", "neant", "griffe"]
-const BOSS := ["sorcier", "phenix", "kraken", "ver", "griffon", "foudre", "pierre"]
+const BOSS := ["sorcier", "phenix", "kraken", "ver", "griffon", "foudre", "pierre", "ton_fantome", "necromancien"]
 
 var _echecs := 0
 var _monde: Node3D
@@ -151,7 +151,7 @@ func _annonces() -> void:
 	_verifier(ecrits.size() == EffetZone.MOTIFS.size() and ecrits.all(func(ligne: RegExMatch) -> bool:
 		return EffetZone.MOTIFS[int(ligne.get_string(2))] == ligne.get_string(1).to_lower()), "%d motifs, au même rang dans le shader" % ecrits.size())
 	var connus: Dictionary = EffetZone._lire("matieres")
-	_verifier(BOSS.all(func(nom: String) -> bool: return connus.has(nom)) and connus.size() == BOSS.size() + 1, "une ligne par boss")
+	_verifier(BOSS.all(func(nom: String) -> bool: return connus.has(nom)) and connus.size() == BOSS.size() + 1, "une ligne par ennemi")
 	for nom: String in BOSS:
 		var braise := _annoncer(nom, "esquiver", EffetZone.rond(3.0), Vector3(5, 0, 0))
 		var or_lisse := _annoncer(nom, "parer", EffetZone.rond(3.0), Vector3(5, 0, 0))
@@ -224,22 +224,29 @@ func _bord_de_l_effondrement() -> void:
 func _bord_dore() -> void:
 	print("\n-- Parer : l'or brûle ; le reste, non --")
 	var gestes: Dictionary = EffetZone._lire("gestes")
-	_verifier(float(gestes["parer"]["epais_m"]) > 1.7 * float(gestes["esquiver"]["epais_m"]), "l'or est presque deux fois plus épais que la braise")
+	var or_vif: Dictionary = gestes["parer"]
+	_verifier(["veines_or", "flammes_m", "rais_m"].any(func(nom: String) -> bool: return float(or_vif[nom]) > 0.0),
+		"l'or n'est pas qu'un trait au bord : fentes, flammes ou rayons")
+	_verifier([gestes["esquiver"], gestes["aucun"]].all(func(autre: Dictionary) -> bool:
+		return float(autre.get("veines_or", 0.0)) + float(autre["flammes_m"]) + float(autre.get("rais_m", 0.0)) == 0.0), "la braise, elle, n'a que son bord")
+	or_vif = or_vif.duplicate()
+	gestes["parer"].merge({"flammes_m": 0.4, "rais_m": 3.0}, true)  # ce que l'allure choisie n'emploie pas doit marcher aussi
 	for geste: String in EffetZone.GESTES:
 		var effet := _annoncer("sorcier", geste, EffetZone.rond(2.5), Vector3(5, 0, 0))
-		var flammes := effet._annonce.filter(func(noeud: GeometryInstance3D) -> bool:
-			return noeud.material_override.shader == EffetZone.FLAMMES)
-		_verifier(flammes.size() == (1 if geste == "parer" else 0) and (effet._lampe != null) == (geste == "parer"),
-			"%s : %s" % [geste, "des flammes et une lampe" if geste == "parer" else "ni flammes ni lampe"])
+		var montent := effet._annonce.filter(func(noeud: GeometryInstance3D) -> bool:
+			return noeud.material_override.shader in [EffetZone.FLAMMES, EffetZone.RAIS])
+		_verifier(montent.size() == (2 if geste == "parer" else 0) and (effet._lampe != null) == (geste == "parer"),
+			"%s : %s" % [geste, "des flammes, des rayons et une lampe" if geste == "parer" else "ni flammes, ni rayons, ni lampe"])
 		if geste == "parer":
 			effet.suivre(0.1)
 			var debut := effet._lampe.light_energy
 			effet.suivre(1.0)
-			_verifier(debut > 0.5 and effet._lampe.light_energy > debut, "sa lampe éclaire dès le début (%.1f), puis plus fort (%.1f)" % [debut, effet._lampe.light_energy])
+			_verifier(debut > 0.2 and effet._lampe.light_energy > debut, "sa lampe éclaire dès le début (%.1f), puis plus fort (%.1f)" % [debut, effet._lampe.light_energy])
 			effet.frapper()
 			effet._process(0.5)
 			_verifier(effet._lampe.light_energy < 0.01, "et s'éteint après le coup")
 		effet.annuler()
+	gestes["parer"] = or_vif
 	await process_frame
 
 

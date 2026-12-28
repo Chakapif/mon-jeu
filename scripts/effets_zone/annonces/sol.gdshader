@@ -33,12 +33,20 @@ void fragment() {
 	float w = travail(place);
 	float libre = souleve ? lache(place, UV.y) : 0.0;
 
+	// Parer, par la matière : près du bord, c'est l'or qui brûle au fond des fentes, même chez
+	// un boss sans fentes ni lumière. La sienne recule vers le milieu. Coupé net : mêlées, les
+	// deux feraient du rose.
+	float en_or = geste == PARER ? veines_or * smoothstep(-0.06, 0.06, eclaire_m * (0.55 + 0.9 * gros.r) - dedans) : 0.0;
+	vec3 vive = mix(lueur, lisere_vif, en_or);
+	vec3 diffuse = mix(autour, lisere * 0.6, en_or);
+	float fend = max(fend_m, 0.05 * en_or);
+
 	// Les fentes : un trait brisé, noir jusqu'au fond, au bord ébréché. Certaines bâillent,
 	// d'autres restent des cheveux : des fentes toutes pareilles feraient un carrelage.
 	float cote = UV.x + (fin.r - 0.5) * 0.2 * smoothstep(0.0, 0.12, UV.x) + (fin.g - 0.4) * 0.05;
-	float ouverte = fend_m * 0.5 * w * (0.08 + 2.2 * smoothstep(0.38, 0.7, gros.r));
-	float fente = (1.0 - smoothstep(ouverte * 0.7, ouverte + pixel, cote)) * step(0.001, fend_m) * step(0.001, w);
-	float ebreche = (1.0 - smoothstep(ouverte, ouverte + 0.05 + pixel, cote)) * step(0.001, fend_m) - fente;
+	float ouverte = fend * 0.5 * w * (0.08 + 2.2 * smoothstep(0.38, 0.7, gros.r));
+	float fente = (1.0 - smoothstep(ouverte * 0.7, ouverte + pixel, cote)) * step(0.001, fend) * step(0.001, w);
+	float ebreche = (1.0 - smoothstep(ouverte, ouverte + 0.05 + pixel, cote)) * step(0.001, fend) - fente;
 
 	// La suie part des fentes et du bord, puis gagne.
 	float suie = noircit * w * smoothstep(0.75, 0.25, fin.r * 0.45 + gros.r * 0.85 - 0.2 * exp(-UV.x * 7.0) - 0.35 * w);
@@ -100,21 +108,21 @@ void fragment() {
 
 	// La lumière du boss : vive au bord des fentes, elle s'étale sur la pierre autour. Le fond
 	// d'une fente large reste noir.
-	float e = eclaire(place);
+	float e = allume(place) * max(rayonne, en_or);
 	if (e > 0.0) {
-		float ecart = max(cote - ouverte, 0.0) * step(0.001, fend_m) + 0.5 * step(fend_m, 0.001);
+		float ecart = max(cote - ouverte, 0.0) * step(0.001, fend) + 0.5 * step(fend, 0.001);
 		float court = 0.55 + 0.9 * textureLod(bruit, place * 0.11 - vec2(TIME * 0.12, TIME * 0.07), 1.0).r;
 		float arete = 1.0 - smoothstep(0.0, 0.03 + pixel, abs(cote - ouverte));
 		float pres_de = 0.55 * exp(-ecart * 14.0);
 		float loin_de = 1.15 * exp(-ecart * 4.2);
 		float dedans_du_trou = exp(-max(UV.x, 0.0) * mix(26.0, 5.0, libre));
-		vec3 pierre_eclairee = (lueur * pres_de + autour * loin_de) * (0.55 + 0.75 * fin.r);
+		vec3 pierre_eclairee = (vive * pres_de + diffuse * loin_de) * (0.55 + 0.75 * fin.r);
 		// Loin des fentes la pierre va au noir : c'est lui qui fait briller le reste.
-		float nuit = 0.6 * e * smoothstep(0.05, 0.5, ecart) * step(0.001, fend_m) * (1.0 - trou);
+		float nuit = 0.6 * e * smoothstep(0.05, 0.5, ecart) * step(0.001, fend) * (1.0 - trou);
 		lumiere *= 1.0 - nuit;
 		voile = max(voile, nuit);
-		lumiere += e * court * (mix(pierre_eclairee, mix(autour, lueur, 0.4) * dedans_du_trou, trou)
-			+ lueur * arete * (1.0 - libre) * step(0.001, fend_m) * 0.85);
+		lumiere += e * court * (mix(pierre_eclairee, mix(diffuse, vive, 0.4) * dedans_du_trou, trou)
+			+ vive * arete * (1.0 - libre) * step(0.001, fend) * 0.85);
 	}
 
 	poser_le_lisere(dedans, le_long, pixel, lumiere, voile);
