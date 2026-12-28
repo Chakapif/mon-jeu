@@ -228,11 +228,13 @@ func _lancer() -> void:
 	touche.physical_keycode = KEY_F
 	touche.pressed = true
 	butin._unhandled_input(touche)
-	_verifier(joueur.inventaire.compter("hache:legendaire") == 1 and coffre.butin.is_empty() and not coffre.has_node("SigneButin"),
+	var haches := func() -> int:  # sa tendance se tire au sort
+		return joueur.inventaire.cases().filter(func(pile: Dictionary) -> bool: return pile.get("cle", "").begins_with("hache:legendaire")).size()
+	_verifier(haches.call() == 1 and coffre.butin.is_empty() and not coffre.has_node("SigneButin"),
 		"F : la hache légendaire est dans le sac, le coffre est vide")
 	var avant: int = joueur.inventaire.pieces
 	butin._unhandled_input(touche)
-	_verifier(joueur.inventaire.pieces == avant and joueur.inventaire.compter("hache:legendaire") == 1, "un coffre vide ne redonne rien")
+	_verifier(joueur.inventaire.pieces == avant and haches.call() == 1, "un coffre vide ne redonne rien")
 	coffre.remplir()
 	coffre.butin = {"id": "lingot_or", "rarete": "commun", "quantite": 300}
 	butin._unhandled_input(touche)

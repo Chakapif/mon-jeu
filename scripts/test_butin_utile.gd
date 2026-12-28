@@ -174,13 +174,22 @@ func _tester_le_frein() -> void:
 	var chance := float(Catalogue.reglages_butin()["chance_de_monter_en_legendaire"])
 	var legendaires := 0
 	var brassards := 0
+	var recus := {}
 	for i in 4000:
 		var cle := _trouver(joueur, "brassards", "commun", _rng)
 		legendaires += int(cle.contains(":legendaire:"))
 		brassards += int(cle.begins_with("brassards"))
+		recus[cle] = recus.get(cle, 0) + 1
 	_verifier(brassards == 0, "tout en épique : l'objet va là où un légendaire servirait")
 	_verifier(absf(legendaires / 4000.0 - chance) < 0.02, "et devient légendaire dans %.1f %% des cas, réglage %.0f %%" % [
 		legendaires / 40.0, chance * 100])
+	# Question 87 : le reste devient de l'argent ou une potion, comme quand tout est légendaire.
+	var equipements := recus.keys().filter(func(cle: String) -> bool: return Catalogue.obtenir_objet(cle)["emplacement"] != "")
+	_verifier(equipements.all(func(cle: String) -> bool: return _ameliore(joueur, cle)),
+		"tout en épique : plus aucun équipement inutile")
+	var potions: int = recus.get("potion_vie", 0) + recus.get("potion_mana", 0)
+	_verifier(absf(potions / float(4000 - legendaires) - 0.25) < 0.03 and recus.get(Butin.MONNAIE, 0) + potions + legendaires == 4000,
+		"à la place : une potion une fois sur quatre (%d), sinon de l'argent (%d)" % [potions, recus.get(Butin.MONNAIE, 0)])
 	_verifier(_fouilles(joueur, "brassards", "legendaire").keys().all(
 		func(cle: String) -> bool: return cle.contains(":legendaire:") and _ameliore(joueur, cle)),
 		"un légendaire tiré d'un coffre reste légendaire, à un emplacement où il sert")
@@ -273,6 +282,7 @@ func _compter() -> void:
 	var legendaires := [0, 0, 0, 0]
 	var trouvailles := [0, 0, 0, 0]
 	var utiles := [0, 0, 0, 0]
+	var remplacees := [0, 0, 0, 0]  # de l'argent ou une potion à la place
 	var gaches := 0  # pas mieux, alors qu'un épique l'aurait été quelque part
 	var squelettes := Catalogue.filtrer_pnjs(func(p): return p["famille"] == "squelette")
 	for partie in PARTIES:
@@ -289,6 +299,9 @@ func _compter() -> void:
 				if str(Catalogue.obtenir_objet(trouve.get("id", "")).get("emplacement", "")) == "":
 					continue
 				var cle := _trouver(joueur, trouve["id"], trouve["rarete"], rng)
+				if Catalogue.obtenir_objet(cle)["emplacement"] == "":
+					remplacees[etape] += 1
+					continue
 				trouvailles[etape] += 1
 				legendaires[etape] += int(Butin.objet_possede(cle)["rarete"] == Butin.LEGENDAIRE)
 				if _ameliore(joueur, cle):
@@ -309,5 +322,7 @@ func _compter() -> void:
 	print("| | %s |" % " | ".join(ETAPES.map(func(e): return "%d ennemis" % e)))
 	print("| Légendaires reçus depuis le début |%s" % lignes[0])
 	print("| Trouvailles utiles sur dix, depuis l'étape d'avant |%s" % lignes[1])
+	print("| Remplacées par de l'argent ou une potion | %s |" % " | ".join(remplacees.map(func(r): return "%.1f" % (r / float(PARTIES)))))
+	_verifier(utiles == trouvailles, "aucun équipement trouvé n'est inutile, du premier au dernier ennemi")
 	_verifier(gaches == 0, "aucune trouvaille perdue tant qu'un épique servait quelque part (%d)" % gaches)
 	_verifier(utiles[2] == trouvailles[2], "du 31e au 60e ennemi : toutes utiles")

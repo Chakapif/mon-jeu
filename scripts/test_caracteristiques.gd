@@ -56,11 +56,14 @@ func _verifier(condition: bool, texte: String) -> void:
 func _lancer() -> void:
 	for carte in ["", "essai"]:
 		Catalogue.choisir_reglages(carte)
+		_verifier(Catalogue.systeme_actif("caracteristiques") == (carte == "essai"), "allumé sur la carte d'essai, elle seule : « %s »" % carte)
+		Catalogue.forcer_systeme("caracteristiques", false)
 		_tester_eteint("carte de jeu" if carte == "" else "essai")
 		if carte == "":
 			_comparer_a_avant("carte de jeu")
 	_tester_une_carte_heritiere()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
+	Catalogue.forcer_systeme("caracteristiques", false)
 	var avant := _un_heros("legendaire", 60)
 	var vie_avant: int = avant.personnage.obtenir_pv_max()
 	Catalogue.forcer_systeme("caracteristiques", true)
@@ -125,18 +128,11 @@ func _tester_eteint(carte: String) -> void:
 	joueur.free()
 
 
-# Le jour où « caracteristiques » sera allumé à l'essai, cette carte en héritera.
+# Une carte qui reprend les réglages de la carte d'essai, comme Jeanzantest.
 func _tester_une_carte_heritiere() -> void:
 	CarteHeritiere.preparer()
-	var chemin: String = Catalogue.dossier + "essai/systemes.json"
-	var systemes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(chemin))
-	systemes["caracteristiques"] = true
-	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
-	fichier.store_string(JSON.stringify(systemes))
-	fichier.close()
-	Catalogue.recharger()
-	Catalogue.choisir_reglages("essai")
-	_tester_eteint("carte héritière, système écrit allumé")
+	Catalogue.revenir_aux_differences()
+	_tester_eteint("carte héritière")
 	_comparer_a_avant("carte héritière")
 	CarteHeritiere.ranger()
 
