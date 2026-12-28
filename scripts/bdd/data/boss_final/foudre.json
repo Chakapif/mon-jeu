@@ -1,0 +1,186 @@
+{
+	"_lisez_moi": "La plateforme de l'Élémentaire de foudre (carte d'essai, système « boss_final »). Mètres et secondes. Deux charges : bleue ou violette.",
+	"couleurs": {
+		"_": "Bleu : un anneau. Violet : deux anneaux. La forme dit la même chose que la couleur.",
+		"bleu": "#2f9bff",
+		"violet": "#b04bff",
+		"rouge": "#ff2a1a",
+		"jaune": "#ffd21f",
+		"case": "#eafcff"
+	},
+	"arene": {
+		"_": "Quatre morceaux de cases_par_cote x cases_par_cote cases. annonce_s : entre l'allumage et la décharge. Au-dessus de hauteur_touchee_m, on a sauté par-dessus. case_au_repos_s : la case où l'on revient après une punition.",
+		"cases_par_cote": 5,
+		"case_m": 4.0,
+		"epaisseur_m": 1.5,
+		"annonce_s": 2.5,
+		"decharge_s": 0.4,
+		"hauteur_touchee_m": 0.6,
+		"case_au_repos_s": 2.5,
+		"chute_m": 10.0,
+		"ecart_m": 12.0,
+		"eclatement_s": 2.5
+	},
+	"nuages_d_orage": {
+		"_": "rideaux_m : [rayon, bas, haut, motifs sur le tour, vitesse], du plus proche au plus loin. mer_m : hauteur de la mer de nuages, sous l'arène.",
+		"rideaux_m": [[120.0, -34.0, 14.0, 3.0, 0.006], [150.0, -34.0, 34.0, 4.0, 0.003]],
+		"mer_m": -24.0
+	},
+	"aimant": {
+		"_": "Sauter vers un pylône suffit : demi_angle dit à quel point il faut viser juste. Une même couleur ne repousse que de près.",
+		"couleur_au_depart": "violet",
+		"vitesse_ms": 40.0,
+		"demi_angle": 25.0,
+		"portee_m": 46.0,
+		"portee_repousse_m": 13.0,
+		"fleche_m": 3.0,
+		"repousse_ms": 12.0,
+		"repousse_haut_ms": 11.0,
+		"pilotage_ms": 10.0
+	},
+	"pylones": {
+		"_": "place_m : à cette distance du milieu, sur x et sur z. Couleurs dans l'ordre des morceaux. Il ne s'éteint que frappé par quelqu'un que son courant a amené.",
+		"place_m": 13.0,
+		"socle_rayon_m": 2.6,
+		"socle_hauteur_m": 3.5,
+		"accroche_m": 1.5,
+		"prise_m": 3.2,
+		"couleurs": ["bleu", "violet", "bleu", "violet"],
+		"rallume_s": 30.0,
+		"socle_decharge_s": 2.5
+	},
+	"elementaire": {
+		"nom": "Élémentaire de foudre",
+		"modele": "res://assets/quaternius/creatures/hywirl.glb",
+		"taille_m": 4.5,
+		"taille_moitie_m": 3.2,
+		"rayon_corps_m": 1.4,
+		"pv": 1000000,
+		"flotte_m": 0.6
+	},
+	"attaques": {
+		"_": "Annoncées annonce_s à l'avance. Boule : jaune, parer change la charge, esquiver la garde. Grand éclair : l'ombre au sol.",
+		"annonce_s": 2.5,
+		"grand_eclair": { "rayon_m": 5.0 },
+		"boule": { "vitesse_ms": 12.0, "virage_deg_s": 80.0, "rayon_m": 0.9, "charge_min_s": 0.6, "vie_s": 5.0, "lache_m": 3.5, "hauteur_m": 1.1 }
+	},
+	"eclairs_du_ciel": {
+		"_": "Un cercle rouge toutes les chaque_s secondes, l'éclair annonce_s plus tard. Que des dégâts : part_vie de la vie. Il vise en avant de la course : avance_s secondes de course, sauf sur le circuit, où il vise l'endroit exact du passage. hauteur_m : au-dessus, il ne touche pas. bord_m : distance au bord de l'arène. Sur le rail, plus petit, pour qu'on passe à côté.",
+		"annonce_s": 2.5,
+		"chaque_s": 2.5,
+		"rayon_m": 3.0,
+		"part_vie": 0.15,
+		"hauteur_m": 3.0,
+		"avance_s": 1.2,
+		"bord_m": 2.0,
+		"rail_rayon_m": 1.8,
+		"rail_cote_m": 1.0
+	},
+	"gardiens": {
+		"_": "Un par morceau du circuit, dans l'ordre du circuit : places_m, [x, z] depuis le milieu de son morceau. duree_s : sa vie, en secondes de combat d'un joueur moyen avec l'équipement de référence des miniboss. À 7,5, bien joué, il tient environ 6 s à l'épée et 4 s à l'arc : 5 en moyenne. Son coup : elan_s d'élan, le bouclier l'arrête.",
+		"nom": "Gardien de foudre",
+		"modele": "res://assets/quaternius/creatures/goleling.glb",
+		"taille_m": 2.8,
+		"rayon_corps_m": 0.9,
+		"flotte_m": 0.3,
+		"duree_s": 7.5,
+		"couleurs": ["bleu", "violet", "bleu", "violet"],
+		"places_m": [[4.0, -1.0], [-3.0, 1.0], [-2.0, -4.0], [2.0, -4.0]],
+		"vitesse_ms": 4.0,
+		"portee_m": 2.4,
+		"coup_chaque_s": 2.5,
+		"elan_s": 0.8,
+		"part_vie": 0.05
+	},
+	"punitions": {
+		"_": "Ce qui change des réglages communs (commun.json), par esprit et par erreur : touché par lui, 2 s étourdi. La corde, elle, ne fait que blesser.",
+		"eau.boule": { "etourdi_s": 2.0 },
+		"eau.moitie": { "etourdi_s": 2.0 },
+		"eau.plongeon": { "etourdi_s": 2.0 }
+	},
+	"examen_s": 8.0,
+	"entree_s": 2.0,
+	"phase_pylones": {
+		"_": "suite : ce qu'il lance, et combien de secondes avant l'attaque suivante. Une boule toutes les 5 s. Il change de pylône toutes les bond_s secondes. Plongeon : jaune, à parer ; il attend que le bouclier soit revenu (bouclier_s : 2 s levé, 5 s de recharge).",
+		"bond_s": 4.0,
+		"suite": [
+			["boule", 1.5], ["cases", 3.5],
+			["boule", 1.5], ["cases", 2.0], ["grand_eclair", 1.5]
+		],
+		"plongeon": { "annonce_s": 2.5, "fixe_s": 0.5, "rayon_m": 3.5, "encore_s": 2.0, "bouclier_s": 7.0, "hauteur_m": 14.0 }
+	},
+	"phase_moities": {
+		"_": "La moitié contraire suit le joueur, l'autre garde ses distances et tire. À moins de choc_m l'une de l'autre, un dash les fait se percuter.",
+		"separation_s": 1.0,
+		"chasse_ms": 8.5,
+		"contact_m": 1.7,
+		"fuite_ms": 5.0,
+		"distance_voulue_m": 18.0,
+		"bord_m": 3.0,
+		"choc_m": 10.0,
+		"choc_s": 0.35,
+		"chasse_s": 12.0,
+		"suite": [["boule", 2.5], ["cases", 4.5]],
+		"corde": { "passages": 2, "annonce_s": 2.5, "vitesse_ms": 14.0, "hauteur_m": 0.7, "rayon_m": 0.35 }
+	},
+	"phase_circuit": {
+		"_": "Quatre morceaux d'arène, un gardien puis un geste par morceau. Le passage s'ouvre quand le gardien est mort ; pendant ce combat, l'Élémentaire attend. Il remonte le fil à poursuite_ms : avance_s de retard au départ et après une reprise, jamais plus de laisse_m derrière.",
+		"avance_s": 5.0,
+		"laisse_m": 45.0,
+		"poursuite_ms": 8.0,
+		"rattrape_m": 1.5,
+		"attente_haut_m": 9.0,
+		"attente_ms": 9.0,
+		"borne_m": [-24.0, -16.0],
+		"borne_rayon_m": 2.2,
+		"nuages": {
+			"_": "[x, z, hauteur], du premier au dernier morceau. On saute de l'un à l'autre.",
+			"rayon_m": 1.9,
+			"places_m": [[-8.5, -26.0, 0.4], [-4.0, -31.5, 0.8], [2.5, -34.0, 1.1], [8.5, -30.5, 0.7]]
+		},
+		"rail": {
+			"_": "Les points [x, z, hauteur] du rail, du deuxième au troisième morceau. On dirige à gauche et à droite, pour passer à côté des éclairs du ciel.",
+			"vitesse_ms": 20.0,
+			"cote_ms": 11.0,
+			"demi_largeur_m": 3.0,
+			"prise_m": 2.5,
+			"points_m": [[29.0, -14.0, 0.2], [37.0, -8.0, 2.0], [54.0, -16.0, 5.0], [68.0, 0.0, 7.0], [54.0, 16.0, 5.0], [37.0, 8.0, 2.0], [28.0, 15.0, 0.2]]
+		},
+		"boucle": { "_": "Un tour complet autour du pylône.", "rayon_min_m": 2.6, "rayon_max_m": 9.0, "tour": 1.0 },
+		"silence": {
+			"_": "Le tonnerre gronde : on court. Il baisse : baisse_s pour s'arrêter. Il se tait silence_s : ne plus bouger.",
+			"pont_demi_m": 2.0,
+			"gronde_s": [2.4, 3.0],
+			"baisse_s": 0.8,
+			"silence_s": 1.6,
+			"bouge_ms": 0.8
+		}
+	},
+	"mort": {
+		"_": "Un seul grand éclair, sans aucun bruit, puis le noir, puis le tonnerre en retard. Rien ne clignote.",
+		"tours_s": [1.4, 0.9, 0.5],
+		"montee_s": 0.12,
+		"blanc_s": 0.25,
+		"force_du_blanc": 0.85,
+		"vers_le_noir_s": 0.6,
+		"noir_s": 3.0,
+		"retour_s": 1.5,
+		"etincelle_s": 2.0
+	},
+	"fantome": { "hauteur_m": 3.0 },
+	"sons": {
+		"_": "Évènements de sons.json.",
+		"allumage": "barriere_boucle",
+		"decharge": "foudre",
+		"eclair": "foudre",
+		"attire": "foudre_effet",
+		"repousse": "portail_fermeture",
+		"change": "portail_ouverture",
+		"eteint": "portail_grave_fermeture",
+		"boule": "foudre_effet",
+		"cri": "dragon_impact",
+		"choc": "boule_de_feu_impact",
+		"tonnerre": "foudre_echo",
+		"plongeon": "rugissement"
+	}
+}
