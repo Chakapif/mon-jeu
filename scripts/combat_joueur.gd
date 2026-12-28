@@ -72,6 +72,7 @@ signal mana_insuffisant(capacite: Dictionary)
 signal coup_porte(cible: Node3D, degats: int)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -269,6 +270,7 @@ func bloque_le_coup() -> bool:
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("blocage", point)
+	get_node("/root/Debug").noter_parade()
 	return true
 
 
@@ -419,6 +421,7 @@ func interrompre() -> void:
 ## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
 ## le bouclier n'y peut rien.
 func tuer(imparable := false) -> void:
+	get_node("/root/Debug").noter_coup_recu(stats.pv_courants)
 	if _en_mort() or not imparable and bloque_le_coup():
 		return
 	stats.blesser(stats.pv_courants)
@@ -517,7 +520,7 @@ func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-	cible.subir_degats(degats)
+	CoupDonne.porter(cible, degats)
 	var touches: Array = [[cible, degats, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
@@ -593,7 +596,7 @@ func _foudroyer() -> void:
 		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-		touche.subir_degats(degats)
+		CoupDonne.porter(touche, degats)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
@@ -633,6 +636,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 
 func recevoir_degats(montant: int) -> void:
+	get_node("/root/Debug").noter_coup_recu(montant)
 	if _en_mort() or montant > 0 and bloque_le_coup():
 		return
 	if montant > 0:

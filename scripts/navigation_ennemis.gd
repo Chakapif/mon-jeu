@@ -18,6 +18,8 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const GROUPE := "navigations_ennemis"
 const NOM := "NavigationEnnemis"
 const NOM_GROS := "NavigationGros"
+## Ce que le joueur a construit : ajouter_aux_chemins() et cacher_aux_chemins().
+const CONSTRUCTIONS := &"constructions"
 ## Taille des cases du calcul, en mètres. Plus petit = plus précis mais plus long.
 const CASE := 0.5
 ## À 0,25 m, Godot signale des arêtes en trop sur le relief (« edge errors »).
@@ -44,6 +46,8 @@ var _base: Array[PackedInt32Array] = []  # les polygones calculés au lancement
 var _trous := {}  # clé -> {centre, rayon} : obstacles retirés depuis
 var _rustines := {}  # clé -> polygones qui comblent le trou
 var _liens := {}  # clé -> lien qui traverse un mur percé
+var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
+var _a_refaire := false
 
 
 ## Renvoie le nœud de la scène qui contient "noeud", en le créant au besoin.
@@ -106,12 +110,42 @@ func _ready() -> void:
 	get_tree().call_group("murs_cassables", "ouvrir_les_chemins")
 
 	var debut := Time.get_ticks_msec()
+	get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", true)
 	NavigationServer3D.parse_source_geometry_data(_maillage, _geometrie, _racine)
+	get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", false)
 	if not _gabarit.is_empty():
 		_ecarter_l_eau_et_l_escalier()
 	duree_lecture_ms = Time.get_ticks_msec() - debut
+	_calculer()
+
+
+## Le joueur a construit (maison.gd) : chaque carte des chemins de la scène se
+## refait en tâche de fond, et l'ancienne sert en attendant.
+static func refaire(noeud: Node) -> void:
+	var racine := noeud
+	while racine.get_parent() != noeud.get_tree().root:
+		racine = racine.get_parent()
+	for nom: String in [NOM, NOM_GROS]:
+		if racine.has_meta(nom) and racine.get_meta(nom).is_inside_tree():
+			racine.get_meta(nom)._calculer()
+
+
+# Le décor lu au lancement, plus ce que le joueur a construit.
+func _calculer() -> void:
+	if _futur != null:
+		_a_refaire = true
+		return
+	var geometrie := _geometrie
+	var constructions := get_tree().get_nodes_in_group(CONSTRUCTIONS)
+	if not constructions.is_empty():
+		geometrie = NavigationMeshSourceGeometryData3D.new()
+		geometrie.merge(_geometrie)
+		for construction in constructions:
+			construction.ajouter_aux_chemins(geometrie)
+	_futur = _maillage.duplicate()
+	_futur.clear()
 	_debut_calcul = Time.get_ticks_msec()
-	NavigationServer3D.bake_from_source_geometry_data_async(_maillage, _geometrie, _calcul_fini)
+	NavigationServer3D.bake_from_source_geometry_data_async(_futur, geometrie, _calcul_fini)
 
 
 # Le terrain plus bas que l'eau n'est pas calculé, et l'escalier des îles devient
@@ -133,17 +167,25 @@ func _calcul_fini() -> void:
 
 func _poser() -> void:
 	duree_calcul_ms = Time.get_ticks_msec() - _debut_calcul
+	_maillage = _futur
+	_futur = null
 	nombre_polygones = _maillage.get_polygon_count()
 	if nombre_polygones == 0:
 		push_error("navigation_ennemis.gd : carte vide, les ennemis iront tout droit.")
 		return
-	_region = NavigationServer3D.region_create()
-	NavigationServer3D.region_set_map(_region, _carte)
+	if not _region.is_valid():
+		_region = NavigationServer3D.region_create()
+		NavigationServer3D.region_set_map(_region, _carte)
 	NavigationServer3D.region_set_navigation_mesh(_region, _maillage)
 	_posee = true
+	_base.clear()
+	_rustines.clear()
 	for cle in _trous.keys():
 		_combler(cle)
 	_appliquer()
+	if _a_refaire:
+		_a_refaire = false
+		_calculer()
 
 
 ## Un obstacle à peu près rond (un tronc) vient de disparaître : on comble le

@@ -12,13 +12,17 @@ const LIEUX := "res://scripts/bdd/data/lieux.json"
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
+const MATERIAUX := 40
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
+const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
+const Outils := preload("res://scripts/outils.gd")
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre", "murs_cassables": "Murs qui se cassent"}
-const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
+const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son. H : construire."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
 # Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
@@ -65,9 +69,22 @@ func _ready() -> void:
 	_case(perso, "Invincible", "Invincible", invincible, _invincible)
 	_case(perso, "SansAttente", "Sorts sans attente", sans_attente, _sans_attente)
 	_remettre_les_aides.call_deferred()
+	if Catalogue.systeme_actif("chiffres_degats"):
+		var chiffres := _rangee("Taille des chiffres de dégâts (tout de suite)")
+		for nom: String in TAILLES_DES_CHIFFRES:
+			_bouton(chiffres, "Chiffres_%d" % roundi(TAILLES_DES_CHIFFRES[nom] * 100.0), nom,
+				taille_des_chiffres.bind(TAILLES_DES_CHIFFRES[nom]))
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
+	if Catalogue.systeme_actif(Outils.SYSTEME):
+		var outils := _rangee("Une pioche et une hache de bûcheron")
+		for qualite in Catalogue.reglages_outils()["qualites"]:
+			_bouton(outils, "Outils_" + qualite["id"], qualite["nom"], donner_outils.bind(qualite["id"]))
+	if Catalogue.systeme_actif("construction"):
+		var maison := _rangee("Construire (H)")
+		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
+		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
 	var squelettes := _rangee("Appeler un squelette")
 	for pnj in Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
 			return p["famille"] == "squelette" and not p["essai"]):
@@ -211,12 +228,18 @@ func niveaux(nombre: int) -> void:
 
 
 func pleins() -> void:
+	get_node("/root/Debug").annoncer_soin(_joueur.personnage, "panneau F1")
 	_joueur.personnage.restaurer_tout()
 
 
 func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
 	get_node("/root/Debug").noter("butin", "reçu : %s, panneau F1" % Butin.texte_monnaie(PIECES))
+
+
+func taille_des_chiffres(taille: float) -> void:
+	ChiffresDegats.taille_choisie = taille
+	get_node("/root/Debug").noter("chiffres", "taille : %.1f, panneau F1" % taille)
 
 
 func reputation() -> void:
@@ -234,6 +257,26 @@ func objet(rarete: String) -> void:
 		var cle := Butin.au_niveau(_joueur, choix.pick_random()["id"], rarete)
 		_joueur.inventaire.ajouter(cle)
 		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
+
+
+func donner_outils(qualite: String) -> void:
+	for id: String in Catalogue.reglages_outils()["outils"].values():
+		var cle := Outils.cle(id, qualite)
+		_joueur.inventaire.ajouter(cle)
+		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
+
+
+## De quoi construire, sans couper d'arbre ni casser de rocher.
+func materiaux() -> void:
+	for id: String in ["buche", "pierre"]:
+		_joueur.inventaire.ajouter(id, MATERIAUX)
+		get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+func reprendre_la_maison() -> void:
+	var construction := get_tree().current_scene.get_node_or_null("Construction")
+	if construction != null:
+		construction.tout_reprendre()
 
 
 # Carte quittée pour de bon : la suivante commence sans ces deux aides.

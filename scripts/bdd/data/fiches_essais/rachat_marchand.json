@@ -4,12 +4,13 @@
 	"description": "La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.",
 	"ou": "Chez n'importe quel marchand de la carte d'essai.",
 	"lieu": null,
-	"comment": "Vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne dans la colonne « Rachat ».",
+	"comment": "Chez le marchand, onglet « Vendre » : vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne, à côté, sous « Racheter ».",
+	"trace": "\\[marchand\\] racheté",
 	"reglages": [
 		{"nom": "Objets gardés", "fichier": "scripts/bdd/data/marchand.json", "cle": "rachats_max"}
 	],
 	"etat": "jouable",
-	"issue": 184,
+	"issue": 12,
 	"passer_au_jeu": "Mettre \"rachat_marchand\": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.",
 	"noeud": "",
 	"systeme": "rachat_marchand"

@@ -9,6 +9,7 @@
 		26
 	],
 	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.",
+	"trace": "\\[porte\\] ouverte : Tour",
 	"reglages": [
 		{
 			"nom": "Ouverture de la porte (degrés)",
@@ -22,7 +23,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 263,
+	"issue": 245,
 	"passer_au_jeu": "Mettre \"tour_ouverte\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
 	"noeud": "",
 	"systeme": "tour_ouverte"

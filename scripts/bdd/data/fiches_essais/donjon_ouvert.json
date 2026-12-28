@@ -9,6 +9,7 @@
 		0
 	],
 	"comment": "Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.",
+	"trace": "\\[porte\\] ouverte : Donjon",
 	"reglages": [
 		{
 			"nom": "Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu)",

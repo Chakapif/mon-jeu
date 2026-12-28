@@ -38,12 +38,14 @@ func afficher(fournisseur: FournisseurDonneesPersonnage) -> void:
 func utiliser(index: int) -> void:
 	var objet: Dictionary = get_child(index).objet
 	if not objet.is_empty():
+		get_node("/root/Debug").noter("barre", "utilisé : %s, case %d" % [objet["cle"], index + 1])
 		objet_utilise.emit(String(objet["cle"]))
 
 
 func _poser(cle: String, index: int) -> void:
 	if _fournisseur.has_method("poser_dans_barre"):
 		_fournisseur.poser_dans_barre(index, cle)
+		get_node("/root/Debug").noter("barre", "posé : %s, case %d" % [cle, index + 1])
 		composition_changee.emit()
 
 

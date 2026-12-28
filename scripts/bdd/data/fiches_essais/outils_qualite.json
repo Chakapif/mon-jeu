@@ -1,0 +1,20 @@
+{
+	"id": "outils_qualite",
+	"nom": "Pioches et haches de bûcheron de cinq qualités",
+	"description": "La pioche et la hache de bûcheron existent en pierre, en cuivre, en fer, en or et en cristal. Plus la qualité est haute, moins il faut de coups : le temps est divisé par 1, 1,25, 1,5, 2 puis 3. Leurs couleurs ne servent qu'à elles : gris pierre, rouge cuivre, gris-bleu, jaune et turquoise. Le meilleur outil du sac sert tout seul. Ils n'ont pas de niveau.",
+	"ou": "Dans le sac, chez Gaspard, et parfois par terre à côté d'un corps ou d'un coffre qu'on vient de fouiller.",
+	"lieu": [13.4, 0.5, -15.4],
+	"comment": "Le plus rapide : F1, « Une pioche et une hache de bûcheron », choisir une qualité, puis clic droit bref sur un arbre ou un gros rocher tout proche. Gaspard en vend de meilleures à mesure que la réputation monte ; son stock change après chaque quête rendue. Un outil ne se vend que s'il en reste un aussi bon dans le sac.",
+	"reglages": [
+		{"nom": "Qualités : nom, vitesse, prix en cuivre et couleur", "fichier": "qualites_outils.json", "cle": "qualites"},
+		{"nom": "Ce que vend Gaspard, de la réputation 0 à 10", "fichier": "qualites_outils.json", "cle": "marchand_par_reputation"},
+		{"nom": "Chance d'en trouver un en plus sur un corps (0,04 : 4 %)", "fichier": "qualites_outils.json", "cle": "chance_sur_un_corps"},
+		{"nom": "Chance d'en trouver un en plus dans un coffre", "fichier": "qualites_outils.json", "cle": "chance_dans_un_coffre"},
+		{"nom": "Part de chaque qualité dans ce qu'on trouve", "fichier": "qualites_outils.json", "cle": "trouvailles"}
+	],
+	"etat": "jouable",
+	"issue": 281,
+	"passer_au_jeu": "Mettre \"outils_qualite\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi les systèmes « bois » ou « pierre », et scenes/objets_au_sol.tscn dans la carte pour en trouver par terre.",
+	"noeud": "",
+	"systeme": "outils_qualite"
+}
