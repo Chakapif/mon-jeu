@@ -23,7 +23,7 @@
 		"elephant_guerre": {"vise": "heros"},
 		"squelette_hache_bouclier": {"vise": "coffre", "porte_x": 2.0, "repere_m": 2.5}
 	},
-	"brute": {"base": "squelette_hache", "nom": "Brute", "echelle": 1.8, "vie": 6.0, "degats": 1.6, "repere_m": 3.0},
+	"brute": {"pnj": "squelette_hache", "nom": "Brute", "echelle": 1.8, "vie": 6.0, "degats": 1.6, "repere_m": 3.0},
 	"vagues": [
 		{"debout_max": 5, "groupes": [{"par": "grande", "ennemis": {"squelette_guerrier": 5}}]},
 		{"debout_max": 7, "groupes": [
@@ -55,6 +55,7 @@
 			{"tombe": "chef"},
 			{"par": "grande", "avec": true, "ennemis": {"squelette_mage_feu": 1, "squelette_mage_foudre": 1, "squelette_guerrier": 4, "squelette_hache_bouclier": 3, "squelette_hache": 2}}]}
 	],
-	"chef": {"pnj": "infernal", "sinon": "brute", "vie": 2.5, "echelle": 1.5},
-	"_chef": "En attendant la réponse du game designer (#423)."
+	"chef": {"pnj": "seigneur_draugr", "sinon": "gros_infernal", "nom": "Le seigneur draugr"},
+	"gros_infernal": {"pnj": "infernal", "sinon": "brute", "nom": "Le chef", "vie": 2.5, "echelle": 1.5},
+	"_chef": "Le seigneur draugr au masque de crâne, choisi par l'utilisateur. Tant que son modèle n'est pas prêt, un infernal plus gros le remplace. Sa vie et ses dégâts restent à régler avec lui."
 }

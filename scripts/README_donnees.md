@@ -621,8 +621,9 @@ Système `siege`, réservé à la carte d'essai ; il a besoin de `chateau_cassab
 - **`entrees`** : d'où ils partent, et la porte de `chateau_cassable.json` où ils vont.
 - **`roles`** : `vise` le coffre ou le héros ; `porte_x` : il enfonce les portes tant de fois
   plus vite. Le reste passe à sa mission.
-- **`brute`, `chef`** : un ennemi de `pnjs.json` (`base` ou `pnj`), plus gros et plus fort.
-  `sinon` : qui le remplace s'il n'existe pas.
+- **`brute`, `chef`, `gros_infernal`** : un ennemi de `pnjs.json` (`pnj`), plus gros ou plus
+  fort. `sinon` : qui le remplace s'il n'existe pas encore (le chef est le seigneur draugr ;
+  sans lui, un infernal plus gros).
 - **`defaite`** : dans quels cas une défaite vide le coffre personnel.
 - **Récompense** : aucune (`recompense` de `chateau_cassable.json` est vide), le game
   designer décide.

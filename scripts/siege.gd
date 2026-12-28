@@ -213,7 +213,7 @@ func _annoncer_le_suivant(titre := "") -> void:
 	_dernier_groupe.clear()
 	while not _a_venir.is_empty() and (cotes.is_empty() or _a_venir[0].get("avec", false)):
 		var groupe: Dictionary = _a_venir.pop_front()
-		if groupe.has("tombe") and _pnj_de(groupe["tombe"]) == "":
+		if groupe.has("tombe") and _fiche(groupe["tombe"]).is_empty():
 			continue  # l'infernal n'est pas encore dans ce jeu
 		var reste: Array[String] = []
 		for id: String in groupe.get("ennemis", {}):
@@ -236,9 +236,11 @@ func _annoncer_le_suivant(titre := "") -> void:
 func _faire_entrer(approche: Dictionary) -> void:
 	var id: String = approche["reste"].pop_front()
 	var groupe: Dictionary = approche["groupe"]
-	var ennemi := _creer(id)
-	if ennemi == null:
+	var fiche := _fiche(id)
+	if fiche.is_empty():
+		push_warning("siege.json : pas d'ennemi « %s » dans ce jeu" % id)
 		return
+	var ennemi := Apparition.creer(fiche["pnj"])
 	var rang: int = approche["rang"]
 	approche["rang"] += 1
 	var navigation := Navigation.pour(self)
@@ -255,29 +257,20 @@ func _faire_entrer(approche: Dictionary) -> void:
 	ennemi.set_meta("poste_bulle", true)          # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "siège, vague %d" % numero)
 	add_child(ennemi)
-	_preparer(ennemi, id)
+	_preparer(ennemi, id, fiche)
 	if groupe.has("tombe") and ennemi.has_method("sortir"):
 		ennemi.sortir()  # infernal.gd
 	_vivants.append(ennemi)
 	_dernier_groupe.append(ennemi)
 
 
-func _creer(id: String) -> CharacterBody3D:
-	var pnj := _pnj_de(id)
-	if pnj == "":
-		push_warning("siege.json : pas d'ennemi « %s » dans ce jeu" % id)
-		return null
-	return Apparition.creer(pnj)
-
-
-# Un ennemi de pnjs.json, ou un nom de siege.json (« brute », « chef ») fait à partir de
-# lui. "" : il n'est pas dans ce jeu.
-func _pnj_de(id: String) -> String:
-	var special: Dictionary = reglages.get(id, {})
-	var pnj: String = special.get("base", special.get("pnj", id))
-	if not Catalogue.obtenir_pnj(pnj).is_empty():
-		return pnj
-	return _pnj_de(special["sinon"]) if special.has("sinon") else ""
+# Un ennemi de pnjs.json ({"pnj": id}), ou un nom de siege.json (« brute », « chef ») fait à
+# partir de lui. "sinon" dit qui le remplace s'il n'est pas dans ce jeu ; {} : personne.
+func _fiche(id: String) -> Dictionary:
+	var fiche: Dictionary = reglages.get(id, {"pnj": id})
+	if not Catalogue.obtenir_pnj(fiche["pnj"]).is_empty():
+		return fiche
+	return _fiche(fiche["sinon"]) if fiche.has("sinon") else {}
 
 
 ## Où ils vont arriver, pour la carte : [x, z] de chaque porte annoncée.
@@ -290,8 +283,7 @@ func marques() -> Array[Vector2]:
 	return liste
 
 
-func _preparer(ennemi: CharacterBody3D, id: String) -> void:
-	var special: Dictionary = reglages.get(id, {})
+func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary) -> void:
 	var role: Dictionary = reglages["roles"].get(id, {}).merged(special)
 	ennemi.renforcer((1.0 + float(reglages["montee"]["vie"]) * (numero - 1)) * float(special.get("vie", 1.0)),
 		(1.0 + float(reglages["montee"]["degats"]) * (numero - 1)) * float(special.get("degats", 1.0)))

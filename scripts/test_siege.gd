@@ -88,7 +88,7 @@ func _tester_les_donnees() -> void:
 			if groupe.has("par") and not _siege.reglages["entrees"].has(groupe["par"]):
 				faux.append(groupe["par"])
 	for id: String in ids:
-		if _siege._pnj_de(id) == "" and id != "infernal":  # il arrive avec la PR #384
+		if _siege._fiche(id).is_empty() and id != "infernal":  # il arrive avec la PR #384
 			faux.append(id)
 	_verifier(faux.is_empty(), "de plus en plus de monde, des ennemis et des portes qui existent (%s)" % [faux])
 	_verifier(int(vagues[-1]["debout_max"]) == 12 and vagues[-1].get("chef", false), "douze debout au plus, un chef à la fin")
@@ -160,7 +160,7 @@ func _une_vague(i: int, faux: Array) -> void:
 			for ennemi: Node in _siege.ennemis_vivants():
 				ennemi.subir_degats(100000)
 	var sans_infernal: int = vague["groupes"].filter(func(g: Dictionary) -> bool: return g.has("tombe")
-		and _siege._pnj_de(g["tombe"]) != "").size()
+		and not _siege._fiche(g["tombe"]).is_empty()).size()
 	if vus.size() != voulu + sans_infernal:
 		faux.append("vague %d : %d ennemis au lieu de %d" % [i + 1, vus.size(), voulu + sans_infernal])
 	if trop > int(vague["debout_max"]):
