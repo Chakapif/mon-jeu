@@ -174,6 +174,7 @@ func _controler_les_reserves() -> void:
 		if not nom.begins_with("_"):
 			var citees: Array = _json(DONNEES + "systemes_reserves.json")[nom]
 			_verifier(citees.all(func(c) -> bool: return Cartes.CARTES.has(c)), "« %s » : cartes connues %s" % [nom, citees])
+	_controler_ceux_de_jeanzantest()
 	var copie := "user://test_reserves/"
 	DirAccess.make_dir_recursive_absolute(copie)
 	for fichier in DirAccess.get_files_at(DONNEES):
@@ -213,6 +214,25 @@ func _controler_les_reserves() -> void:
 		for fichier in DirAccess.get_files_at(copie + sous):
 			DirAccess.remove_absolute(copie + sous + fichier)
 		DirAccess.remove_absolute(copie + sous)
+
+
+# Cochés dans F1 sur la carte d'essai, ils y casseraient la barre de sorts et les vagues.
+func _controler_ceux_de_jeanzantest() -> void:
+	var siens := ["styles", "ameliorations", "blancs_en_or", "assauts", "touche_5_etourdi"]
+	for reglages in ["", "essai"]:
+		Catalogue.choisir_reglages(reglages)
+		for nom in siens:
+			Catalogue.forcer_systeme(nom, true)
+		var restes := siens.filter(func(nom: String) -> bool:
+			return Catalogue.systeme_actif(nom) or Catalogue.lister_systemes().has(nom))
+		_verifier(restes.is_empty(), "%s : ni F1 ni /systeme n'y allument ceux de Jeanzantest %s" % [
+			"carte d'essai" if reglages != "" else "carte de jeu", restes])
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	_verifier(siens.all(func(nom: String) -> bool: return Catalogue.systeme_actif(nom) and Catalogue.lister_systemes().has(nom)),
+		"sur Jeanzantest, ils sont allumés, et F1 les montre")
+	Catalogue.forcer_systeme("styles", false)
+	_verifier(not Catalogue.systeme_actif("styles"), "et F1 peut les y éteindre")
+	Catalogue.forcer_systeme("styles", true)
 
 
 func _ecrire_json(chemin: String, contenu: Dictionary) -> void:
