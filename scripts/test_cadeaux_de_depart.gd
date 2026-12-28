@@ -316,6 +316,10 @@ func _ecarts(voulue: Dictionary) -> Array:
 		for cle: String in chemin:
 			voulu = voulu[cle]
 			vu = vu.get(cle, {})
+		if chemin[-1] == "au_sol":  # posés par terre en s'affichant : la hauteur change
+			var sans_place := func(f: Dictionary) -> Array: return [f["cle"], f["quantite"]]
+			voulu = voulu.map(sans_place)
+			vu = vu.map(sans_place)
 		if voulu != vu:
 			ecarts.append(chemin)
 			print("        %s : %s au lieu de %s" % [chemin, vu, voulu])
