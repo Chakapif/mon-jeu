@@ -88,6 +88,7 @@ func allumer() -> void:
 			"bas": _joueur.camera_rig.pitch_min_deg, "haut": _joueur.camera_rig.pitch_max_deg,
 			"mode": _joueur.motion_mode}
 		change.emit(true)
+		get_node("/root/Debug").noter("longue_vue", "envol en " + get_node("/root/Debug").lieu(point_de_depart))
 	etat = Etat.VOL
 	_combat.intouchable = true
 	_combat.ignore_des_ennemis = true
@@ -128,6 +129,7 @@ func _physics_process(delta: float) -> void:
 		_combat.intouchable = false
 		_combat.ignore_des_ennemis = false
 		change.emit(false)
+		get_node("/root/Debug").noter("longue_vue", "posé en " + get_node("/root/Debug").lieu(_joueur.global_position))
 	if etat != Etat.VOL:
 		return
 	var direction: Vector3 = _joueur.direction_demandee()
