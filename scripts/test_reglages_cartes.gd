@@ -270,37 +270,35 @@ func _controler_inclusion() -> void:
 	_verifier(deux_fois.is_empty(), "aucun essai posé sur les deux cartes %s" % [deux_fois])
 
 
-# Chaque différence vise une valeur commune et la change vraiment, par rapport aux
-# couches posées avant la sienne ("essai+jeanzantest" : l'essai, puis Jeanzantest).
+# Chaque différence vise une valeur commune. La première couche la change vraiment.
+# Une couche posée sur une autre ("essai+jeanzantest") peut répéter une valeur : elle la
+# garde quand la carte d'essai change la sienne.
 func _controler_differences(sous: String) -> void:
-	var dessous := ""
-	for couche in sous.split("+", false):
-		_verifier(DirAccess.dir_exists_absolute(DONNEES + couche), "%s : le dossier existe" % couche)
-		_controler_une_couche(couche, dessous)
-		dessous += "+" + couche
+	var couches := sous.split("+", false)
+	for rang in couches.size():
+		_verifier(DirAccess.dir_exists_absolute(DONNEES + couches[rang]), "%s : le dossier existe" % couches[rang])
+		_controler_une_couche(couches[rang], rang == 0)
 
 
-func _controler_une_couche(couche: String, dessous: String) -> void:
+func _controler_une_couche(couche: String, premiere: bool) -> void:
 	for fichier in _fichiers(DONNEES + couche, ["json"]):
 		var ici = JSON.parse_string(FileAccess.get_file_as_string(fichier))
 		var commun = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + fichier.get_file()))
-		var avant = _somme(dessous, fichier.get_file().get_basename())
-		if avant != null:
-			commun = _appliquer(commun, avant)
 		var inutiles: Array = []
 		if ici is Array and commun is Array:
 			for difference in ici:
 				var origine: Array = commun.filter(func(e) -> bool: return e.get("id") == difference.get("id"))
 				for cle in difference:
-					if cle != "id" and (origine.is_empty() or _egal(origine[0].get(cle), difference[cle])):
+					if cle != "id" and (origine.is_empty() or premiere and _egal(origine[0].get(cle), difference[cle])):
 						inutiles.append("%s.%s" % [difference.get("id"), cle])
 		elif ici is Dictionary and commun is Dictionary:
 			for cle in ici:
-				if not commun.has(cle) or _egal(commun[cle], ici[cle]):
+				if not commun.has(cle) or premiere and _egal(commun[cle], ici[cle]):
 					inutiles.append(cle)
 		else:
 			inutiles.append("forme différente du fichier commun")
-		_verifier(inutiles.is_empty(), "%s : que des différences %s" % [fichier.get_file(), inutiles])
+		_verifier(inutiles.is_empty(), "%s/%s : %s %s" % [couche, fichier.get_file(),
+			"que des différences" if premiere else "que des valeurs connues", inutiles])
 
 
 func _egal(a, b) -> bool:
