@@ -58,9 +58,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : Gaspard : rareté à chaque palier, prix des légendaires, liste un peu longue ? (#10)
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
-- [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape ne se voient que sur le chevalier (`F1`), le rôdeur garde sa capuche (#9)
-- [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure, est-ce trop ? Assez de légendaires dans les coffres (5 %) ? (#9)
+- [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Que donner quand tout est légendaire ? Assez de légendaires dans les coffres (5 %) ? (#9)
+- [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran

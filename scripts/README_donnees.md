@@ -503,7 +503,7 @@ joueur.inventaire.ramasser(cle)  # false si le sac est plein
 ```
 
 Le niveau est celui du joueur. La rareté monte juste assez pour dépasser ce qu'il a de
-mieux au même emplacement, porté ou dans le sac. Quand seul un légendaire y arriverait,
+mieux au même emplacement, porté, dans le sac ou au coffre personnel. Quand seul un légendaire y arriverait,
 il ne l'obtient qu'avec la chance `chance_de_monter_en_legendaire` (`butin.json`, 0,1 :
 une fois sur dix) ; sinon l'objet garde sa rareté. Système éteint : la clé simple.
 Pour un objet promis d'avance (récompense au choix), `Butin.au_niveau()` donne le même
@@ -511,7 +511,17 @@ niveau sans toucher à la rareté.
 L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
-`id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
+`id` et sa `rarete`.
+
+Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng,
+rarete)`, qui choisit l'objet à donner. Elle garde celui qui est tiré s'il peut être
+meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour l'emplacement le plus en
+retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
+légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
+visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Tout est au maximum : l'objet
+tiré, sans changer (dernière ligne de la fonction, le seul endroit où cela se décide).
+Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
@@ -549,8 +559,8 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
-- Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng)` :
-  tant qu'un emplacement est vide, la protection trouvée est pour lui.
+- Tant qu'un emplacement est vide, la protection trouvée est pour lui
+  (`Butin.piece_pour`).
 - Système éteint, ce qui est porté aux emplacements en plus reste dans la sauvegarde,
   sans effet.
 
