@@ -34,7 +34,9 @@ func _lancer() -> void:
 	await _tester_refus()
 	await _tester_un_seul_metier()
 	await _tester_carte_neuve()
+	await _tester_eteindre_et_rallumer()
 	auto.actif = false
+	auto._automatique = false
 	await _tester_carte_de_jeu()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
@@ -358,12 +360,100 @@ func _tester_carte_neuve() -> void:
 	_scene.free()
 
 
+# Par F1, comme un joueur : la carte se recharge, la partie passe par le fichier.
+# Ni perte, ni double, ni cadeau de départ redonné.
+func _tester_eteindre_et_rallumer() -> void:
+	print("\n-- « bois » et « pierre » éteints puis rallumés --")
+	var auto: Node = root.get_node("Sauvegarde")
+	auto._automatique = true
+	auto._autre_chemin = CHEMIN
+	var tous := ["arbalete", "arc", "hache_bucheron", "pioche", "longue_vue"]
+	var en_plus := {"hache_bucheron": 3, "hache_bucheron:cuivre": 1, "pioche": 2, "buche": 12}
+	var outils := {"hache_bucheron": 1, "pioche": 1}
+	# le cas, le sac, le coffre, les cadeaux déjà reçus (null : sauvegarde d'avant), combien de fois
+	for cas: Array in [
+			["sac plein, outils dedans", {"epee": 22}.merged(outils), [], null, 3],
+			["sac plein, outils jamais reçus", {"epee": 24}, [], [], 3],
+			["hache au coffre, pioche partie", {"epee": 1}, [{"cle": "hache_bucheron", "quantite": 1}], tous, 1],
+			["des outils en plus", en_plus, [], tous, 3]]:
+		await _ouvrir_une_partie(cas[1], cas[2], cas[3])
+		var avant := _possessions()
+		_verifier(_sac.vers_dictionnaire() == cas[1], "%s : %s" % [cas[0], _sac.vers_dictionnaire()])
+		for fois in cas[4]:
+			for allume: bool in [false, true]:
+				await _regler_les_metiers(allume)
+				var apres := _possessions()
+				_verifier(_scene.has_node("Bucheron") == allume and _scene.has_node("Mineur") == allume and apres == avant,
+					"%s, fois %d : rien n'a bougé" % ["rallumés" if allume else "éteints", fois + 1])
+				if apres != avant:
+					print("        %s\n        au lieu de %s" % [apres, avant])
+
+	var pierres := _sac.compter("pierre")
+	var buches := _sac.compter("buche")
+	await _contre(_rochers()[0])
+	_verifier(_mineur.couper(_rochers()[0]), "la pioche sert de nouveau")
+	while _mineur.coupe_en_cours():
+		await physics_frame
+	await _secondes(3.0)
+	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_01")
+	await _devant(arbre)
+	_verifier(_bucheron.couper(arbre), "la hache aussi")
+	while _bucheron.coupe_en_cours():
+		await physics_frame
+	await _secondes(3.0)
+	_verifier(_sac.compter("pierre") > pierres and _sac.compter("buche") > buches,
+		"%d pierres et %d bûches de plus" % [_sac.compter("pierre") - pierres, _sac.compter("buche") - buches])
+
+	await _ouvrir_une_partie({"epee": 24}, [], [])
+	await _regler_les_metiers(false)
+	_sac.retirer("epee", 10)
+	await _regler_les_metiers(true)
+	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1, "de la place : les outils de départ arrivent")
+	await _regler_les_metiers(false)
+	await _regler_les_metiers(true)
+	_verifier(_sac.compter("hache_bucheron") == 1 and _sac.compter("pioche") == 1, "une seule fois")
+	_scene.free()
+
+
+func _ouvrir_une_partie(sac: Dictionary, coffre: Array, cadeaux: Variant) -> void:
+	if is_instance_valid(_scene):
+		_scene.free()
+	var joueur := {"inventaire": sac, "proteges": ["hache_bucheron"]}
+	if cadeaux != null:
+		joueur["cadeaux"] = cadeaux
+	FileAccess.open(CHEMIN, FileAccess.WRITE).store_string(JSON.stringify({"version": 5, "compte": {"coffre": coffre},
+		"partie": {"position": {"x": 0.0, "y": 1.0, "z": 0.0}, "joueur": joueur}}))
+	root.get_node("Joueur").reinitialiser()
+	await _ouvrir_scene()
+	_mineur = _scene.get_node("Mineur")
+
+
+func _regler_les_metiers(allume: bool) -> void:
+	var ancienne: Node = _scene
+	Catalogue.forcer_systeme("bois", allume)
+	ancienne.get_node("Essais/PanneauF1").regler_systeme("pierre", allume)
+	while is_instance_valid(ancienne) or current_scene == null or not current_scene.is_node_ready():
+		await process_frame
+	await _suivre_la_scene(current_scene)
+	_mineur = _scene.get_node_or_null("Mineur")
+
+
+func _possessions() -> Dictionary:
+	var joueur: Node = root.get_node("Joueur")
+	var cases := _sac.cases()
+	while not cases.is_empty() and cases.back().is_empty():
+		cases.pop_back()
+	return {"cases": cases, "sac": _sac.vers_dictionnaire(), "proteges": _sac.proteges.duplicate(),
+		"cadeaux": joueur.cadeaux.duplicate(), "porte": joueur.personnage.equipement.vers_dictionnaire(),
+		"coffre": root.get_node("Sauvegarde").coffre.vers_dictionnaire(), "or": _sac.pieces}
+
+
 func _tester_carte_de_jeu() -> void:
 	print("\n-- La carte de jeu ne change pas --")
 	root.get_node("Joueur").reinitialiser()
 	_sac.ajouter("pioche")
 	await _ouvrir_scene("res://scenes/main.tscn")
-	_verifier(not Catalogue.systeme_actif("pierre") and _sac.compter("pioche") == 0 and not _scene.has_node("Mineur"),
-		"ni pioche, ni mineur")
+	_verifier(not Catalogue.systeme_actif("pierre") and _sac.compter("pioche") == 1 and not _scene.has_node("Mineur"),
+		"pas de mineur, une pioche déjà possédée reste au sac")
 	_verifier(_scene.find_children("Rocher*", "StaticBody3D", true, false).is_empty(), "ni gros rochers")
 	_scene.free()

@@ -119,6 +119,9 @@ func _tester_depart(carte: String) -> void:
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
 		"[butin] reçu : pioche (Pioche) ×1, donné au départ",
 		"[butin] reçu : longue_vue (Longue-vue) ×1, donné au départ",
+		"[butin] reçu : cuirasse (Cuirasse) ×1, donné au départ",
+		"[butin] reçu : cape_elfe (Cape d'elfe) ×1, donné au départ",
+		"[butin] reçu : robe_magicien (Robe de magicien) ×1, donné au départ",
 	]), "partie neuve, ce qui est donné au départ : %s" % [vues])
 
 

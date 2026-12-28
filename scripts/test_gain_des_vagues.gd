@@ -37,9 +37,10 @@ func _lancer() -> void:
 	var rien := func(n: int) -> bool: return Vagues.gain_en_plus(n) == 0.0
 	Catalogue.choisir_reglages("")
 	_verifier([1, 9, 20, 500].all(rien), "carte de jeu : aucune vague ne rapporte plus")
-	CarteHeritiere.ouvrir()
+	CarteHeritiere.preparer()
+	Catalogue.choisir_reglages("essai")
 	_verifier([1, 9, 20, 500].all(rien), "une carte qui reprend les réglages d'essai (Jeanzantest) : non plus")
-	CarteHeritiere.fermer()
+	CarteHeritiere.ranger()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_la_part()
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
