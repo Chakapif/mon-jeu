@@ -8,6 +8,7 @@ extends SceneTree
 ## Il est réservé à la carte d'essai : une carte qui en reprend les réglages
 ## (Jeanzantest) garde ses nombres, même quand il sera allumé à l'essai.
 
+const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const Butin := preload("res://scripts/butin.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
@@ -75,6 +76,7 @@ func _lancer() -> void:
 	_tester_la_comparaison()
 	_tester_la_cote()
 	_tester_la_sauvegarde()
+	_tester_les_actions_d_essai()
 	await _tester_l_affichage()
 	_verifier(_affichage_vu, "le test est allé au bout")
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -422,6 +424,17 @@ func _tester_la_sauvegarde() -> void:
 	for fichier in DirAccess.get_files_at("user://"):
 		if fichier.begins_with(CHEMIN.get_file()):
 			DirAccess.remove_absolute("user://" + fichier)
+
+
+# Changer la qualité ou le niveau d'un objet pendant un essai lui laisse sa tendance.
+func _tester_les_actions_d_essai() -> void:
+	var sac: Inventaire = root.get_node("Joueur").inventaire
+	sac.ajouter("casque:rare:25:agilite")
+	ActionsEssai._objet_changer(self, {"cle": "casque:rare:25:agilite", "rarete": "epique", "niveau": 30})
+	var change := sac.compter("casque:epique:30:agilite")
+	ActionsEssai._objets_plafonner(self, {"niveau": 10})
+	_verifier(change == 1 and sac.compter("casque:epique:10:agilite") == 1, "un objet changé ou ramené à un niveau garde sa tendance")
+	sac.retirer("casque:epique:10:agilite")
 
 
 func _version() -> int:
