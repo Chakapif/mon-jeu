@@ -1,7 +1,7 @@
 {
 	"id": "infernal",
 	"nom": "Infernal",
-	"description": "Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt.",
+	"description": "Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.",
 	"ou": "Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).",
 	"lieu": null,
 	"comment": "Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.",
@@ -41,6 +41,11 @@
 			"nom": "Squelettes qu'il remplace dans une vague",
 			"fichier": "scripts/bdd/data/pnjs.json",
 			"cle": "infernal.poids_vague"
+		},
+		{
+			"nom": "Transparent quand il cache le héros (0 = jamais)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "geant_transparence"
 		}
 	],
 	"etat": "jouable",
