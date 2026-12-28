@@ -107,7 +107,7 @@ func _peut_commencer() -> bool:
 	# Son tour en dernier : demandé et obtenu, il est pris.
 	return Vector2(ecart.x, ecart.z).length() <= _ennemi.portee_attaque and absf(ecart.y) < HAUTEUR_TOUCHEE \
 		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
-		and _ennemi._son_tour()
+		and _ennemi._son_tour(true)
 
 
 func _annoncer() -> void:

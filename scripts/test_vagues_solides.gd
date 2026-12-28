@@ -107,6 +107,11 @@ func _les_tours() -> void:
 	for debut in toutes:
 		au_plus = maxi(au_plus, toutes.filter(func(t: float) -> bool: return t >= debut and t < debut + 3.0).size())
 	_verifier(au_plus == 2, "jamais plus de deux coups en trois secondes")
+	tours.avancer(10.0)
+	for un in faux:
+		tours.demander(un, un == faux[3])
+	tours.avancer(0.1)
+	_verifier(tours.demander(faux[3], true), "un gros coup annoncé passe avant les coups simples")
 	var seul: Faux = faux.pop_back()
 	seul.free()
 	tours.avancer(10.0)
@@ -190,6 +195,28 @@ func _a_deux() -> void:
 	for debut: float in apres[1]:
 		au_plus = maxi(au_plus, apres[1].filter(func(t: float) -> bool: return t >= debut and t < debut + 2.5).size())
 	_verifier(au_plus <= 2, "jamais plus de deux coups en deux secondes et demie (%d)" % au_plus)
+	await _gros_coups_sous_les_coups()
+
+
+# Frappé sans arrêt, avec tous les autres autour : son gros coup vient quand même. C'est
+# lui qu'on pare et qu'on esquive.
+func _gros_coups_sous_les_coups() -> void:
+	Catalogue.forcer_systeme(SYSTEME, true)
+	_vagues.lancer(9)
+	await _images(120)
+	var annonces := {CHEVALIER: 0, GOLEM: 0}
+	for id: String in annonces:
+		_solide(id).get_node("CoupAnnonce").commence.connect(func() -> void: annonces[id] += 1)
+	for i in 60 * 20:
+		_perso.invulnerable = true
+		if i % 30 == 0:
+			for id: String in annonces:
+				_retire(_solide(id), 1)
+		await physics_frame
+	_verifier(annonces[CHEVALIER] >= 2 and annonces[GOLEM] >= 2,
+		"frappés deux fois par seconde pendant 20 s : %d gros coups du chevalier, %d du golem" % [annonces[CHEVALIER], annonces[GOLEM]])
+	_vagues.arreter()
+	await _images(5)
 
 
 func _solide(id: String) -> CharacterBody3D:

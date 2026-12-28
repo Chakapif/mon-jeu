@@ -623,8 +623,8 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		_jouer(anim_repos)
 
 
-func _son_tour() -> bool:
-	return tours == null or tours.demander(self)
+func _son_tour(d_abord := false) -> bool:
+	return tours == null or tours.demander(self, d_abord)
 
 
 func _degats_du_coup() -> int:
