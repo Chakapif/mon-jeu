@@ -20,3 +20,4 @@ fantome.glb : https://poly.pizza/m/Iip30bDHmu
 blob_vert.glb : https://poly.pizza/m/y4kJh8EeYS
 geant.glb : https://poly.pizza/m/BldaiPtyJa
 hywirl.glb : https://poly.pizza/m/zjr7CmWGER
+goleling.glb : https://poly.pizza/m/iHEuXiH6Aj

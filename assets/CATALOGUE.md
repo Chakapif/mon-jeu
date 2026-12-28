@@ -198,11 +198,11 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 13 modèles, dont 5 utilisés.
+Licence : CC0. 14 modèles, dont 6 utilisés.
 
-#### Objets (13)
+#### Objets (14)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `hywirl`, `orc`, `yeti`
+- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `yeti`
 - En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
 
 ### `assets/quaternius/cristal`
