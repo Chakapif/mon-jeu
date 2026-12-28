@@ -158,6 +158,9 @@ var lieux: Dictionary = {}
 ## Les coffres vidés (coffre.gd) : chemin du coffre -> secondes avant qu'il se remplisse. Dans
 ## la partie, donc perdu avec elle.
 var coffres: Dictionary = {}
+## Les camps pris (points_tenus.gd) : identifiant -> {"retour_s", "coffre", "graine"}.
+## La mort qui fait tout perdre les rend aux ennemis.
+var camps_pris := {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -234,7 +237,7 @@ func ouvrir_carte(nom: String) -> void:
 	demarrer()
 	if en_visite():
 		_position_relue = null  # sa place est sur l'autre carte
-		visite["garde"] = {"au_sol": au_sol, "chateau": chateau, "lieux": lieux, "coffres": coffres}
+		visite["garde"] = {"au_sol": au_sol, "chateau": chateau, "lieux": lieux, "coffres": coffres, "camps_pris": camps_pris}
 		_vider_la_carte()
 
 
@@ -314,6 +317,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 		var visites := lieux
 		var vides := coffres
 		var garde: Dictionary = visite.get("garde", {})
+		var pris := camps_pris
 		_vider_la_carte()
 		if en_visite():
 			visite["garde"] = {}
@@ -335,6 +339,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 			if en_visite():
 				visite["garde"] = garde
 			compte = compte_d_avant
+			camps_pris = pris
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -350,6 +355,7 @@ func _vider_la_carte() -> void:
 	chateau = {}
 	lieux = {}
 	coffres = {}
+	camps_pris = {}
 
 
 # Le secours est encore la partie perdue.
@@ -726,7 +732,7 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 			partie["quitte_expres"] = true
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
-	for quoi: String in ["au_sol", "chateau", "lieux", "coffres"]:
+	for quoi: String in ["au_sol", "chateau", "lieux", "coffres", "camps_pris"]:
 		var garde: Variant = _de_sa_carte(quoi)
 		if not garde.is_empty():
 			partie[quoi] = garde
@@ -907,6 +913,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
 	lieux = _lire_lieux(partie.get("lieux", {}), abimes)
 	coffres = _lire_coffres(partie.get("coffres", {}), abimes)
+	camps_pris = _lire_les_camps(partie.get("camps_pris", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -979,6 +986,17 @@ func _lire_coffres(lus, abimes: Array) -> Dictionary:
 			bons[cle] = lus[cle]
 	if not lus is Dictionary or bons.size() < lus.size():
 		abimes.append("coffres")
+	return bons
+
+
+func _lire_les_camps(lu, abimes: Array) -> Dictionary:
+	var bons := {}
+	for camp: String in lu if lu is Dictionary else {}:
+		if lu[camp] is Dictionary and typeof(lu[camp].get("retour_s")) in [TYPE_FLOAT, TYPE_INT]:
+			bons[camp] = {"retour_s": float(lu[camp]["retour_s"]), "coffre": lu[camp].get("coffre") == true,
+				"graine": int(lu[camp].get("graine", 0))}
+	if not lu is Dictionary or bons.size() != lu.size():
+		abimes.append("camps_pris")
 	return bons
 
 

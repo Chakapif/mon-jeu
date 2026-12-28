@@ -1,0 +1,40 @@
+{
+	"_": "Les camps tenus par des ennemis (points_tenus.gd, système « camps »). PROVISOIRE. Distances en mètres, durées en secondes. cor_s : temps que met un guetteur à sonner l'alerte ; frappé avant, il s'arrête. alerte_s : combien de temps ils poursuivent ensuite. renforts_a_m : d'où viennent les renforts, du côté opposé au héros. fuite_s : le chef mort, ils s'enfuient pendant ce temps, puis disparaissent. retour_s : un camp pris est repris après ce temps, si le héros est à plus de retour_a_m. choix : combien d'objets au choix dans le coffre ; raretes : leurs parts. camps : centre [x, z] ; remplace : les postes de postes_ennemis.json retirés de la carte ; ennemis : une ligne chacun, x et z depuis le centre, role « guetteur », « garde » ou « chef » ; decor : modèle, place depuis le centre, angle en degrés, echelle, et bloc (largeur, hauteur, profondeur) pour ce qui arrête les gens.",
+	"cor_s": 3.0,
+	"alerte_s": 20.0,
+	"renforts_a_m": 26.0,
+	"fuite_s": 6.0,
+	"retour_s": 600.0,
+	"retour_a_m": 90.0,
+	"choix": 3,
+	"raretes": {"rare": 75, "epique": 25},
+	"chef": {"nom": "Le chef du camp", "vie": 2.5, "degats": 1.3, "echelle": 1.2},
+	"camps": [
+		{
+			"id": "camp_ouest",
+			"nom": "Le camp de l'ouest",
+			"centre": [-100.0, -22.0],
+			"remplace": ["Poste007", "Poste008", "Poste015", "Poste002", "Poste044", "Poste063", "Poste020", "Poste003", "Poste058"],
+			"coffre": [0.0, 0.0, 90.0],
+			"banniere": [-2.6, -1.8],
+			"feu": [4.5, 1.5],
+			"ennemis": [
+				{"pnj": "squelette_bretteur", "role": "guetteur", "x": 14.0, "z": -5.0},
+				{"pnj": "squelette_bretteur", "role": "guetteur", "x": 11.0, "z": 9.0},
+				{"pnj": "squelette_guerrier", "role": "garde", "x": 2.4, "z": -3.2},
+				{"pnj": "squelette_guerrier", "role": "garde", "x": 2.4, "z": 3.6},
+				{"pnj": "squelette_guerrier", "role": "garde", "x": -3.0, "z": 3.2},
+				{"pnj": "squelette_guerrier", "role": "garde", "x": -1.0, "z": -4.6},
+				{"pnj": "squelette_arbaletrier", "role": "garde", "x": -7.5, "z": -3.0},
+				{"pnj": "squelette_arbaletrier", "role": "garde", "x": -7.5, "z": 3.5},
+				{"pnj": "squelette_hache", "role": "chef", "x": -3.4, "z": 0.4}
+			],
+			"renforts": ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur", "squelette_hache_bouclier"],
+			"decor": [
+				{"modele": "tente", "x": -9.0, "z": -9.5, "angle": 40, "echelle": 0.22, "bloc": [3.0, 2.0, 5.2]},
+				{"modele": "tente", "x": -10.5, "z": 8.5, "angle": 130, "echelle": 0.22, "bloc": [3.0, 2.0, 5.2]},
+				{"modele": "tente", "x": 0.5, "z": 11.5, "angle": 190, "echelle": 0.22, "bloc": [3.0, 2.0, 5.2]}
+			]
+		}
+	]
+}

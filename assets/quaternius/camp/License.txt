@@ -1,0 +1,3 @@
+tente.glb, feu_de_camp.glb et banniere.glb par Quaternius : pages et licence dans
+banque/quaternius/donjon-village/SOURCES.md
+Fichiers renommés ; copies de tent_5Q7qIrfDxA.glb, bonfire_k1e0cOzi8A.glb et banner_svYG8KZxjq.glb.
