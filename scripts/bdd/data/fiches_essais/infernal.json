@@ -5,6 +5,7 @@
 	"ou": "Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).",
 	"lieu": null,
 	"comment": "Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.",
+	"trace": "\\[infernal\\] (sort de terre|frappe le sol)",
 	"reglages": [
 		{
 			"nom": "Combien de temps il tient (s)",
