@@ -292,10 +292,14 @@ func _s_ecarter(a: Object) -> void:
 	Input.action_press("avancer")
 
 
+# On regarde ce qu'on frappe : à l'arrêt, la vue ne revient pas seule derrière le
+# héros, il la tourne comme à la souris.
 func _regarder(cible: Node3D) -> void:
 	var vers: Vector2 = _p.lac.a_plat(cible) - _ici()
 	if vers.length() > 0.2:
 		_heros.cap = rotate_toward(_heros.cap, _cap_vers(vers), TOURNE_RAD_S * _delta)
+	var vue := _heros.get_node("CameraPivot")
+	vue.tourner(clampf(angle_difference(vue.rotation.y, _heros.cap + PI) * 4.0, -3.0, 3.0) * _delta, 0.0, false)
 
 
 # Trois coups, n'importe lesquels. Le vrai œuf a une tache claire à ses pieds.
