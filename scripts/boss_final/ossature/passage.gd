@@ -33,7 +33,7 @@ var _portail: Portail
 
 
 func _ready() -> void:
-	_portail = Portail.new()
+	_portail = _creer_le_portail()
 	_portail.couleur = couleur
 	_portail.lieu = lieu
 	_portail.largeur = largeur
@@ -49,6 +49,11 @@ func _ready() -> void:
 		fumee.position.y = hauteur
 		add_child(fumee)
 	visible = false
+
+
+## Pour un passage qui a une autre allure (decor/arche.gd).
+func _creer_le_portail() -> Portail:
+	return Portail.new()
 
 
 func ouvrir() -> void:
