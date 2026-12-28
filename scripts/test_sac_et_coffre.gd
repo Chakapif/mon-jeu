@@ -11,6 +11,7 @@ const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 const CHEMIN := "user://test_coffre.json"
 const POTION := "potion_vie"
 const MANA := "potion_mana"
+const BOIS := "buche"
 ## Une clé que le catalogue ne connaît pas : le code la traite comme un texte.
 const INCONNU := "objet_disparu:rare:25"
 const DE_QUETE := "relique_de_test"
@@ -45,6 +46,8 @@ func _lancer() -> void:
 	_tester_sauvegarde()
 	_tester_anciennes()
 	_tester_abimees()
+	_tester_quantites_normales()
+	_tester_quantites_absurdes()
 	_tester_partie_perdue()
 	await _tester_en_jeu()
 	await _tester_mort_en_jeu()
@@ -405,8 +408,102 @@ func _tester_abimees() -> void:
 
 
 func _copies() -> int:
+	return _noms_des_copies().size()
+
+
+func _noms_des_copies() -> Array:
 	return Array(DirAccess.get_files_at("user://")).filter(
-		func(f: String) -> bool: return f.begins_with(CHEMIN.get_file() + ".abime")).size()
+		func(f: String) -> bool: return f.begins_with(CHEMIN.get_file() + ".abime"))
+
+
+# Tout ce qu'on peut vraiment posséder, et bien plus : rien ne se perd.
+func _tester_quantites_normales() -> void:
+	print("\n-- Beaucoup d'objets --")
+	var auto := Sauvegarde.new()
+	auto.chemin = CHEMIN
+	for cas: Array in [[BOIS, 480, 2000], [BOIS, 100000, 100000], [BOIS, Inventaire.QUANTITE_MAX, Inventaire.QUANTITE_MAX],
+			["dague", 24, 100], ["dague", 5000, 5000]]:
+		var source := Joueur.new()
+		source.inventaire.vider()
+		source.inventaire.ajouter(cas[0], cas[1])
+		source.inventaire.pieces = 2000000000000
+		auto.coffre.vider()
+		auto.coffre.ajouter(cas[0], cas[2])
+		auto.sauvegarder(Vector3.ZERO, source)
+		var relu := Joueur.new()
+		_verifier(auto.charger(relu)["reussite"] and relu.inventaire.vers_dictionnaire() == {cas[0]: cas[1]}
+			and auto.coffre.vers_dictionnaire() == {cas[0]: cas[2]} and relu.inventaire.pieces == 2000000000000
+			and _totaux([relu.inventaire]) == {cas[0]: cas[1]} and _totaux([auto.coffre]) == {cas[0]: cas[2]}
+			and relu.inventaire.cases().size() <= Inventaire.CASES_MAX and auto.coffre.cases().size() <= Inventaire.CASES_MAX
+			and _copies() == 0, "%s ×%d dans le sac, ×%d au coffre, une bourse énorme : tout est là" % cas)
+		source.free()
+		relu.free()
+	auto.free()
+	_nettoyer()
+
+
+# Un fichier abîmé : la quantité est bornée, l'original gardé, la mémoire intacte.
+func _tester_quantites_absurdes() -> void:
+	print("\n-- Quantités absurdes --")
+	var avant := OS.get_static_memory_usage()
+	var borne := Inventaire.QUANTITE_MAX
+	_auto.chemin = CHEMIN
+	_joueur.reinitialiser()
+	_joueur.inventaire.ajouter("epee:rare")
+	_auto.coffre.vider()
+	_auto.sauvegarder(Vector3.ZERO, _joueur)
+	var saine := _lire()
+	var lignes: Array[String] = []
+	var ecouter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	for cas: Array in [["dague", float(1 << 30)], [BOIS, 1e18], ["dague", 1e300]]:
+		_nettoyer()
+		lignes.clear()
+		var donnees := saine.duplicate(true)
+		donnees["partie"]["joueur"]["inventaire"][cas[0]] = cas[1]
+		donnees["partie"]["au_sol"] = [{"cle": cas[0], "quantite": cas[1], "position": [1.0, 0.0, 1.0]}]
+		donnees["compte"]["coffre"] = [{"cle": cas[0], "quantite": cas[1]}, {"cle": "casque", "quantite": 1.0}]
+		_ecrire(donnees)
+		var original := FileAccess.get_sha256(CHEMIN)
+		var titre := "%s ×%s" % [cas[0], String.num_scientific(cas[1])]
+		_verifier(_auto.charger(_joueur)["reussite"] and _joueur.inventaire.compter(cas[0]) == borne
+			and _auto.coffre.compter(cas[0]) == borne and _auto.au_sol[0]["quantite"] == borne
+			and _joueur.inventaire.compter("epee:rare") == 1 and _auto.coffre.compter("casque") == 1,
+			"%s : ramené à %d dans le sac, au coffre et au sol, le reste intact" % [titre, borne])
+		_verifier(lignes.filter(func(l: String) -> bool: return l.begins_with("[sauvegarde] quantité absurde : %s" % cas[0])).size() == 3,
+			"une ligne chacun : %s" % [lignes.map(func(l: String) -> String: return l.left(90))])
+		_verifier(_auto.sauvegarder(Vector3.ZERO, _joueur) and _auto.sauvegarder(Vector3.ZERO, _joueur) and _copies() == 1
+			and FileAccess.get_sha256("user://" + _noms_des_copies()[0]) == original
+			and FileAccess.get_sha256(CHEMIN) != original, "deux écritures plus tard, l'original est toujours en copie")
+		_verifier(_auto.charger(_joueur)["reussite"] and _joueur.inventaire.compter(cas[0]) == borne and _copies() == 1,
+			"relu : plus rien d'absurde")
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+	_joueur.inventaire.retirer("dague", borne - 3)
+	_verifier(_totaux([_joueur.inventaire]).get("dague") == 3 and _joueur.inventaire.cases().size() < 24,
+		"presque tout retiré : il en reste trois")
+
+	# La copie a raté : elle se refait avant d'écraser.
+	var copies := _copies()
+	_auto._original_a_copier = true
+	_verifier(_auto.sauvegarder(Vector3.ZERO, _joueur) and _copies() == copies + 1 and not _auto._original_a_copier,
+		"copie manquée : refaite avant la première écriture")
+
+	# Sans passer par une sauvegarde, sur les deux façons de ranger.
+	for reglages in ["", "essai"]:
+		Catalogue.choisir_reglages(reglages)
+		var sac := Inventaire.new()
+		sac.ajouter("dague", 1 << 30)
+		_verifier(sac.cases().size() <= Inventaire.CASES_MAX + 1 and _totaux([sac]) == {"dague": 1 << 30}
+			and not sac.peut_recevoir("epee"), "un milliard de dagues, réglages « %s » : %d cases, aucune perdue" % [
+			reglages, sac.cases().size()])
+		sac.ajouter("dague")
+		_verifier(sac.cases().size() <= Inventaire.CASES_MAX + 1 and sac.compter("dague") == (1 << 30) + 1, "une de plus : pas une case de plus")
+	var pris := (OS.get_static_memory_peak_usage() - avant) / 1048576.0
+	_verifier(pris < 300.0, "mémoire : %.0f Mo de plus au maximum" % pris)
+	_auto.coffre.vider()
+	_auto.au_sol = []
+	_joueur.reinitialiser()
+	_nettoyer()
 
 
 func _tester_partie_perdue() -> void:

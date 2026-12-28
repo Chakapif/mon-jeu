@@ -108,6 +108,7 @@ func _physics_process(delta: float) -> void:
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
+		_annoncer_l_attaque()
 		journaliser(get_tree(), sort, cible, [])
 		queue_free()
 
@@ -141,8 +142,7 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touche.provoquer(acharnement)
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
-	if id_tireur != "":
-		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
+	_annoncer_l_attaque()
 	Explosion.blesser(touche, degats)
 	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
@@ -158,6 +158,11 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		coup_porte.emit(t[0], t[1])
 	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
+
+
+func _annoncer_l_attaque() -> void:
+	if id_tireur != "":
+		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
 
 
 ## Attaque 1 en zone, outil de test (regle_degats.gd) : les mêmes dégâts à
@@ -178,8 +183,6 @@ static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Arr
 ## point d'impact].
 static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
 	var debug := arbre.root.get_node_or_null("Debug")
-	if nom != "" and debug != null:
-		debug.noter_touches(nom, touches)
 	var journal: Node = debug.module("log") if debug != null else null
 	if nom == "" or journal == null:
 		return
