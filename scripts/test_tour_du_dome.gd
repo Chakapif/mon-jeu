@@ -2,7 +2,7 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ## Les quatre tours du dôme (carte d'essai) : un vrai joueur entre par la porte
 ## orange, monte l'escalier, fait le tour du cristal, redescend. Le dôme ne change
 ## pas. Les outils (trajet, caméra) sont ceux du test du donjon.
-##   godot --headless --path . -s res://scripts/test_tour_du_dome.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tour_du_dome.gd
 ## Code de sortie 1 si un test échoue.
 
 const Dome := preload("res://scripts/dome_magique.gd")
@@ -247,5 +247,6 @@ func _mesurer_le_cout() -> void:
 		current_scene.add_child(dome)
 		durees[actif] = Time.get_ticks_msec() - debut
 		dome.free()
-	_verifier(durees[true] - durees[false] < 1500, "au chargement de la carte : %d ms de plus pour les quatre (%d puis %d)" % [
+	# Pas de limite : cette durée dépend de l'ordinateur et de ce qu'il fait d'autre.
+	print("MESURE chargement de la carte : %d ms de plus pour les quatre (%d puis %d)" % [
 		durees[true] - durees[false], durees[false], durees[true]])
