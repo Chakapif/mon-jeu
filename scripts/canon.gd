@@ -2,7 +2,7 @@ extends Node3D
 ## =============================================================================
 ## canon.gd — Le canon : on entre dedans, on vise, on part en vol plané
 ## =============================================================================
-## À poser sur un sol plat (scenes/canon.tscn). F à côté : le héros entre. La
+## À poser sur un sol plat (scenes/canon.tscn). F ou clic droit : le héros entre. La
 ## souris vise, des points montrent la courbe et un anneau le point d'arrivée si
 ## l'on ne touche plus à rien. Clic gauche : il part ; en haut de la courbe,
 ## vol_plane.gd ouvre la voile et le joueur dirige. F ou Échap : il ressort.
@@ -48,6 +48,8 @@ var _f_a_servi := false
 
 
 func _ready() -> void:
+	add_to_group(ToucheFouiller.GROUPE)
+	_invite.text = ToucheFouiller.invite("entrer dans le canon")
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 	angle = float(reglages["angle_repos"])
 	lacet = _tourelle.global_rotation.y
@@ -94,6 +96,14 @@ func entrer() -> void:
 	_noter("entré en " + get_node("/root/Debug").lieu(global_position))
 	_viser(Vector2.ZERO)
 	_montrer(true)
+
+
+# Une fois le clic fini : la caméra le reçoit aussi, et rendrait le curseur.
+func clic_droit() -> bool:
+	if occupe:
+		return false
+	entrer.call_deferred()
+	return true
 
 
 ## Le héros ressort à côté du canon, sans tirer.

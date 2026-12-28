@@ -4,7 +4,7 @@
 	"description": "Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.",
 	"ou": "Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.",
 	"lieu": [70, 0.5, 26],
-	"comment": "Monter le colimaçon, F près du canon, viser à la souris, clic gauche pour partir. F ou Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.",
+	"comment": "Monter le colimaçon, clic droit sur le canon, viser à la souris, clic gauche pour partir. Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.",
 	"trace": "\\[canon\\] tiré",
 	"reglages": [
 		{

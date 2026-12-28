@@ -4,7 +4,7 @@
 	"description": "Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier.",
 	"ou": "Partout sur la carte d'essai ; les seize cases sont dans le profil.",
 	"lieu": null,
-	"comment": "Fouiller des corps et des coffres (F), clic droit dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.",
+	"comment": "Fouiller des corps et des coffres d'un clic droit, un autre dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.",
 	"trace": "\\[butin\\] (équipé|retiré)",
 	"reglages": [
 		{"nom": "Dégâts arrêtés par point d'armure (0,002 : 0,2 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "reduction_par_point_armure"},
