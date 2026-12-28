@@ -83,6 +83,9 @@ var degats: int                 # PV retirés au joueur par coup (voir _degats_d
 ## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
 var force := 1.0
 var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plusieurs
+var part_du_gros_coup := 1.0   # la même chose pour un coup annoncé (coup_annonce.gd)
+## Par combien il encaisse en ce moment : plus de 1 après un gros coup manqué.
+var fragilite := 1.0
 ## Chacun son tour (tours_de_frappe.gd), partagé avec d'autres ; null : il frappe
 ## dès qu'il peut.
 var tours: RefCounted = null
@@ -668,7 +671,7 @@ func renforcer(vie: float, force_voulue: float) -> void:
 ## Ce qu'un coup de [param montant] lui retire vraiment. À demander avant
 ## subir_degats(), pour afficher le bon nombre (explosion.gd, blesser()).
 func degats_encaisses(montant: int, en_zone: bool) -> int:
-	return roundi(montant * (1.0 - donnees["resiste_zone"])) if en_zone else montant
+	return roundi(montant * fragilite * (1.0 - donnees["resiste_zone"] if en_zone else 1.0))
 
 
 ## Appelé par l'attaque du joueur.

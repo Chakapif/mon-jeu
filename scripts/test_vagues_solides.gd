@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vagues_solides.gd
 ## Système « vagues_solides », éteint par défaut. D'abord les calculs, puis la vraie
 ## carte d'essai : la vague 9, deux attaquants à la fois, la résistance aux zones,
-## l'expérience et la fouille.
+## l'expérience, la fouille, et les gros coups annoncés : parer, s'écarter, punir.
 
 const Vagues := preload("res://scripts/vagues.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
@@ -67,6 +67,8 @@ func _lancer() -> void:
 	await _compositions()
 	await _a_deux()
 	await _les_solides()
+	await _gros_coup(CHEVALIER)
+	await _gros_coup(GOLEM)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -230,6 +232,61 @@ func _les_solides() -> void:
 			golem.get_node("SigneButin").free()
 	_verifier(au_plus <= 4 and objets > 300, "le golem laisse %.1f objets en moyenne, jamais plus de %d" % [objets / 300.0, au_plus])
 	_vagues.arreter()
+
+
+# Annoncé, puis le bouclier levé : le jaune est arrêté, le rouge passe. Arrêté ou
+# évité, le coup laisse l'ennemi ouvert.
+func _gros_coup(id: String) -> void:
+	print("\n-- Le gros coup : %s --" % id)
+	_vagues.lancer(9)
+	await _images(120)
+	var solide := _solide(id)
+	for ennemi: Node in _vagues.ennemis_vivants():
+		if ennemi != solide:
+			ennemi.set_physics_process(false)
+			ennemi.global_position += Vector3(0.0, 0.0, 60.0)
+	var combat: Node = _moi.get_node("CombatJoueur")
+	var geste: Node = solide.get_node("CoupAnnonce")
+	var fiche: Dictionary = geste.fiche
+	_moi.global_position = Vector3(30.0, 1.0, -20.0)
+	solide.global_position = _moi.global_position + Vector3(0.0, 0.0, 2.5)
+	_perso.definir_niveau(30)
+	_perso.restaurer_tout()
+	_perso.invulnerable = false
+	for essai in ["bouclier", "écart"]:
+		_verifier(await _attendre(func() -> bool: return geste.annonce > 0.0, 12.0), "%s : il annonce son gros coup" % essai)
+		var avant: int = _perso.obtenir_pv()
+		if essai == "bouclier":
+			await _attendre(func() -> bool: return geste.annonce < 0.4, 2.0)
+			_verifier(combat.lancer("blocage"), "  le bouclier se lève")
+		else:
+			_moi.global_position += Vector3(0.0, 0.0, -12.0)
+		await _attendre(func() -> bool: return geste.annonce <= 0.0, 2.0)
+		await _images(2)
+		var perdu := float(avant - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
+		if essai == "écart" or fiche["parable"]:
+			_verifier(perdu <= 0.0 and solide.fragilite == 1.5 and solide.has_node("Ouvert"),
+				"  rien de perdu, il est ouvert et des étoiles le disent")
+			_verifier(Explosion.blesser(solide, 100) == 150, "  un coup de 100 lui retire 150")
+			await _images(60 * 3)
+			_verifier(solide.fragilite == 1.0 and not solide.has_node("Ouvert"), "  2,5 s plus tard, c'est fini")
+		else:
+			var plein := float(fiche["degats_part"]) * solide.part_du_gros_coup * solide.force
+			_verifier(perdu > plein and perdu < plein / 0.5 and solide.fragilite == 1.0,
+				"  rouge : le bouclier n'y peut rien, %.0f %% de la vie sans armure" % (perdu * 100.0))
+		_perso.restaurer_tout()
+		solide.global_position = _moi.global_position + Vector3(0.0, 0.0, 2.5)
+	_perso.invulnerable = true
+	_vagues.arreter()
+	await _images(5)
+
+
+func _attendre(condition: Callable, secondes: float) -> bool:
+	for i in roundi(secondes * 60.0):
+		if condition.call():
+			return true
+		await physics_frame
+	return condition.call()
 
 
 func _hauteur(un: CharacterBody3D) -> float:

@@ -13,6 +13,8 @@ extends Node
 signal commence
 ## [param abattu] : faux s'il a été arrêté.
 signal fini(abattu: bool)
+## Son gros coup n'a touché personne : il est ouvert pendant [param duree] secondes.
+signal ouvert(duree: float)
 
 const NOM := "CoupAnnonce"
 const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
@@ -53,6 +55,8 @@ func tenir(delta: float) -> bool:
 	_attente = maxf(_attente - delta, 0.0)
 	if _repos > 0.0:
 		_repos = maxf(_repos - delta, 0.0)
+		if _repos <= 0.0:
+			_ennemi.fragilite = 1.0
 		_rester_sur_place(delta)
 		return true
 	if annonce <= 0.0:
@@ -78,6 +82,7 @@ func tient() -> bool:
 ## si celui-ci était parti.
 func annuler() -> bool:
 	_repos = 0.0
+	_ennemi.fragilite = 1.0
 	if annonce <= 0.0:
 		return false
 	annonce = 0.0
@@ -99,8 +104,10 @@ func _peut_commencer() -> bool:
 			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
 		return false
 	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	# Son tour en dernier : demandé et obtenu, il est pris.
 	return Vector2(ecart.x, ecart.z).length() <= _ennemi.portee_attaque and absf(ecart.y) < HAUTEUR_TOUCHEE \
-		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"])
+		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
+		and _ennemi._son_tour()
 
 
 func _annoncer() -> void:
@@ -122,17 +129,23 @@ func _abattre() -> void:
 	_ennemi.coup_donne.emit()
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var suites := PackedStringArray()
+	var blesse := false
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
 		# La part écrite est celle qu'il perd, son armure comptée (regle_degats.gd).
-		var degats := roundi(maximum * _ennemi.force
+		var degats := roundi(maximum * _ennemi.force * _ennemi.part_du_gros_coup
 			* RegleDegats.avant_armure(fiche["degats_part"], _ennemi.rarete_de_reference()))
-		suites.append("paré" if fiche["parable"] and combat.bouclier_leve() else "touché")
+		var pare: bool = fiche["parable"] and combat.bouclier_leve()
+		suites.append("paré" if pare else "touché")
+		blesse = blesse or not pare
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
+	if not blesse and fiche.get("ouvert_x", 1.0) > 1.0:
+		_ennemi.fragilite = fiche["ouvert_x"]
+		ouvert.emit(_repos)
 	fini.emit(true)
 
 

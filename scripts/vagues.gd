@@ -265,6 +265,7 @@ func _creer_le_suivant() -> void:
 	add_child(ennemi)
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
 	ennemi.part_du_coup = float(Renforts.reglages().get("part_du_coup", Catalogue.reglages_vagues()["part_du_coup"]))
+	ennemi.part_du_gros_coup = float(Renforts.reglages().get("part_du_gros_coup", 1.0))
 	ennemi.tours = _tours
 	ennemi.gain_en_plus = gain_en_plus(numero)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.

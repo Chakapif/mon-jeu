@@ -16,6 +16,7 @@ extends Node
 ## vers une créature neutre : celle-là, il faut la vouloir. Elle s'arrête quand
 ## la cible meurt ou est perdue, et à la mort du héros.
 
+const Explosion := preload("res://scripts/explosion.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
@@ -151,7 +152,7 @@ func _porter() -> void:
 		int(Catalogue.reglage("auto_attaque_degats")), _combat.bonus_degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
-	_cible.subir_degats(degats)
+	degats = Explosion.blesser(_cible, degats)
 	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:

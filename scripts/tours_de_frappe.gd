@@ -40,7 +40,8 @@ func avancer(delta: float) -> void:
 ## l'image suivante.
 func demander(ennemi: Node) -> bool:
 	if not _elus.has(ennemi):
-		_demandes.append(ennemi)
+		if not ennemi in _demandes:
+			_demandes.append(ennemi)
 		return false
 	_attentes[_elus[ennemi]] = _durees[_elus[ennemi]]
 	_elus.erase(ennemi)

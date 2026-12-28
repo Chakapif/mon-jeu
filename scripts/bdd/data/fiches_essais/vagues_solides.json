@@ -1,7 +1,7 @@
 {
 	"id": "vagues_solides",
 	"nom": "Vagues : moins d'ennemis, plus solides",
-	"description": "Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Éteint pour l'instant ; les modèles sont provisoires.",
+	"description": "Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Éteint pour l'instant ; les modèles sont provisoires.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.",
@@ -61,6 +61,26 @@
 			"nom": "Golem d'os : dégâts de son petit coup",
 			"fichier": "scripts/bdd/data/essai/pnjs.json",
 			"cle": "squelette_golem.degats"
+		},
+		{
+			"nom": "Chevalier mort : force du gros coup (0.24 = 24 % de la vie)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_chevalier.geste_annonce.degats_part"
+		},
+		{
+			"nom": "Chevalier mort : dégâts pris quand il est ouvert (1.5 = moitié plus)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_chevalier.geste_annonce.ouvert_x"
+		},
+		{
+			"nom": "Golem d'os : force du gros coup (0.24 = 24 % de la vie)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_golem.geste_annonce.degats_part"
+		},
+		{
+			"nom": "Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_golem.geste_annonce.ouvert_x"
 		}
 	],
 	"etat": "en préparation",
