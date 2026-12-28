@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Butin à ton niveau | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
+| Chiffres de dégâts | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -41,7 +42,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
-| Le marchand vend de tout, selon la réputation | jouable |
+| Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
@@ -63,7 +64,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tout perdu à la mort | jouable |
+| Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
+| Trois marchands : armes, armures, potions | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
@@ -249,16 +252,17 @@ Chez un marchand, deux onglets. « Acheter » range les pièces par emplacement,
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
 - **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
-- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
+- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories, armures et tout_au_maximum de essai/butin.json dans butin.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
 | Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| À la place d'un objet quand tout est au maximum (poids de chacun, or en cuivre) | [] | [{ "objet": "piece", "poids": 6.0, "quantite": [200.0, 400.0] }, { "objet": "potion_vie", "poids": 1.0 }, { "objet": "potion_mana", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
@@ -298,6 +302,24 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Chiffres de dégâts
+
+**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+
+Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (multiplie tout) | 1 | 1 | `scripts/bdd/data/chiffres_degats.json` |
+| Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
+| Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Coup qui tue : écrire toute sa force | false | false | `scripts/bdd/data/chiffres_degats.json` |
 
 ## Cibler avec Tab
 
@@ -618,15 +640,15 @@ Le mana remonte bien plus vite, même en combat.
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
 
-## Le marchand vend de tout, selon la réputation
+## Les marchands vendent de tout, selon la réputation
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
 
-Gaspard a toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Son stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. Chaque ligne dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.
+Les marchands du château ont toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Leur stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.
 
-- **Où** : Chez Gaspard, dans le château.
-- **Comment l'essayer** : Clic droit sur Gaspard, onglet « Acheter ». Pour aller vite : F1, « Réputation », puis revenir le voir.
-- **Pour le mettre dans le jeu** : Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec "equipement_16" pour les nouvelles pièces, et "butin_a_niveau" pour le niveau : sans eux, il vend seulement les anciennes pièces, au niveau 1.
+- **Où** : Chez les trois marchands, dans la cour du château.
+- **Comment l'essayer** : Clic droit sur un marchand, onglet « Acheter ». Pour aller vite : F1, « Réputation », puis revenir les voir.
+- **Pour le mettre dans le jeu** : Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec "equipement_16" pour les nouvelles pièces, et "butin_a_niveau" pour le niveau : sans eux, ils vendent seulement les anciennes pièces, au niveau 1.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -999,6 +1021,21 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 - **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Tout vendre, et protéger un objet de la vente
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets protégés, et l'arme à reprendre quand on tient la longue-vue ; il annonce d'avance combien d'objets et pour combien. Rien ne se perd : tout reste à racheter au même prix, et une grande vente compte pour une seule des douze dernières. Un clic droit sur un objet ouvre un petit menu : le vendre, ou le protéger de la vente. Un objet protégé porte un cadenas dans le sac, chez le marchand et dans le coffre ; il ne se vend plus, même un par un, et le reste après avoir quitté le jeu. Deux objets identiques (même nom, même qualité, même niveau) sont protégés ensemble. Après une mort, seul ce qui est au coffre reste protégé.
+
+- **Où** : Chez n'importe quel marchand de la carte d'essai, onglet « Vendre ».
+- **Comment l'essayer** : Clic droit sur un objet du sac, « Protéger de la vente », puis « Tout vendre ». À côté, sous « Racheter », tout peut être repris.
+- **Pour le mettre dans le jeu** : Mettre "tout_vendre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi "boutique_a_onglets" (la fenêtre) et "rachat_marchand" (sinon une vente par erreur est perdue).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete"] | ["consommable", "outil", "quete"] | `scripts/bdd/data/marchand.json` |
+| Ventes gardées pour le rachat (une grande vente compte pour une) | 12 | 12 | `scripts/bdd/data/marchand.json` |
+
 ## Traverser les personnages
 
 **État** : jouable (suivi : [#146](https://github.com/Chakapif/mon-jeu/issues/146))
@@ -1012,6 +1049,22 @@ Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maë
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Recul d'un ennemi collé au héros (m) | 0.9 | 0.9 | `scripts/bdd/data/reglages.json` |
+
+## Trois marchands : armes, armures, potions
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les armures, les bijoux et le reste de l'équipement, Gaspard les potions, les outils et le reste. Chacun a son étal et son icône sur les cartes. Tous achètent tout, et ce qu'on a vendu à l'un se rachète chez les autres. Raretés, niveaux et prix : comme avant.
+
+- **Où** : Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers le donjon.
+- **Comment l'essayer** : Clic droit sur chacun d'eux. Vendre un objet à l'un, puis le reprendre chez un autre.
+- **Pour le mettre dans le jeu** : Poser scenes/marche.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre "trois_marchands": true dans scripts/bdd/data/systemes.json ; reporter "rayons" dans scripts/bdd/data/marchand.json, et le nom et l'icône de Gaspard dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
+| Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
+| Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
 
 ## Une seule fenêtre à la fois
 

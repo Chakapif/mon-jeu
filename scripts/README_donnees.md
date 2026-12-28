@@ -310,6 +310,11 @@ Le joueur = un `Personnage` + ce qui lui est propre.
   déjà occupé, l'ancien objet retourne dans l'inventaire avant.
 - `desequiper(emplacement: String) -> bool` — rend l'objet à l'inventaire.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
+- `signal coup_donne(cible, sort, voulu, pris, evite)` — une fois par ennemi touché
+  par le héros. Les chiffres de dégâts l'écoutent ; tout ce qui réagit à ses coups
+  doit faire de même. Pour frapper un ennemi : `CoupDonne.porter(cible, degats)`
+  (`coup_donne.gd`) ou `Explosion.blesser()`, jamais `cible.subir_degats()`
+  directement (`test_coup_donne.gd` le vérifie), après `Debug.annoncer_coup(sort)`.
 
 Pas de `class_name` **volontairement** : ce script est l'autoload "Joueur".
 Si on lui donnait aussi un `class_name Joueur`, Godot aurait deux symboles
@@ -529,20 +534,21 @@ L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
 Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
 `id` et sa `rarete`.
 
-Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng,
-rarete)`, qui choisit l'objet à donner. Elle garde celui qui est tiré s'il peut être
-meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour l'emplacement le plus en
+Avant `Butin.creer_objet`, la fouille passe par `Butin.trouvaille(joueur, trouve, rng)`,
+qui choisit l'objet à donner (avec `Butin.piece_pour()`). Elle garde celui qui est tiré
+s'il peut être meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour l'emplacement le plus en
 retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
 légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
 visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
-main : arc ou arbalète, sinon épée, hache, dague ou bâton. Tout est au maximum : l'objet
-tiré, sans changer (dernière ligne de la fonction, le seul endroit où cela se décide).
-Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Quand plus rien
+ne peut être amélioré, le joueur reçoit à la place une ligne de `tout_au_maximum`
+(`butin.json`, même format que `pieces`) : de l'or ou une potion sur la carte d'essai.
+Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 "equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
-Une pièce ajoutée à `objets.json` y entre toute seule : chez Gaspard, chez Maëlle et
+Une pièce ajoutée à `objets.json` y entre toute seule : chez son marchand, chez Maëlle et
 dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
 ## Ce que vend le marchand (`marchand.json`)
@@ -556,6 +562,11 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
 - Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
   parties déjà commencées.
+- `rayons` (système `trois_marchands`, carte d'essai) : qui vend quoi. Le stock reste un
+  seul, tiré d'un coup ; `marchand.articles_de(id_pnj)` en donne la part d'un personnage.
+  Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
+  qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
+  vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron perdue.
 

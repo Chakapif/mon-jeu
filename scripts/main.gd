@@ -8,6 +8,7 @@ const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
 const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
+const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Curseur := preload("res://scripts/curseur.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
@@ -75,6 +76,8 @@ func _ready() -> void:
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("chiffres_degats"):
+		add_child(ChiffresDegats.new())
 	if Catalogue.systeme_actif("longue_vue"):
 		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
