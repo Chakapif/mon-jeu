@@ -17,5 +17,6 @@
 	"objets_a_lancer": ["essai"],
 	"deplacements_fins": ["essai"],
 	"caracteristiques": ["essai"],
-	"maitre_d_armes": ["essai"]
+	"maitre_d_armes": ["essai"],
+	"murs_cassables": ["essai"]
 }
