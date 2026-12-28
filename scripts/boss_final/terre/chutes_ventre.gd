@@ -15,6 +15,7 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const Fondu := preload("res://scripts/fondu_arbres.gd")
 const PIERRE := "res://assets/kaykit/forest/Assets/gltf/Rock_2_D_Color1.gltf"
 const MODELE_DIAMETRE := 1.74  # celui du modèle ; son origine est dessous
 
@@ -124,6 +125,8 @@ func _lancer_une_pierre(cote: int) -> void:
 		modele.scale = Vector3.ONE * 2.0 * rayon / MODELE_DIAMETRE
 		modele.position.y = -rayon
 		moitie.add_child(modele)
+	# Elle passe entre la caméra et le héros.
+	Fondu.effacer_aussi(boule, float(Formes.reglages()["ver"]["opacite_devant"]))
 	var marque := _marque(cote)
 	noeud.add_child(marque)
 	var pierre := {"avance": avance, "cote": cote, "noeud": noeud, "boule": boule, "marque": marque, "touches": []}
@@ -229,6 +232,7 @@ func _poser_une_goutte(joueur: Node3D, ecart: float) -> void:
 	Effets.lisere(ancre, bord, 0.5, Formes.couleur("esquiver", 0.8), 2.0)
 	var depuis: float = _pente.plafond_a(avance)
 	var goutte := Formes.goutte(1.1)
+	Fondu.effacer_aussi(goutte, float(Formes.reglages()["ver"]["opacite_devant"]))
 	ancre.add_child(goutte)
 	goutte.position.y = depuis
 	gouttes.append({"point": ancre.position, "avance": avance, "ecart": ecart, "reste": float(fiche["annonce_s"]),

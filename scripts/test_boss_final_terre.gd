@@ -1,7 +1,7 @@
 extends SceneTree
 ## La plateforme de la terre : le Ver géant, joué par le vrai héros.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
-## Une partie seulement : ajouter « -- modele », « sol », « dos », « ventre », « coeur », « fantome »,
+## Une partie seulement : ajouter « -- modele », « vue », « sol », « dos », « ventre », « coeur », « fantome »,
 ## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
 
 const SCENE := "res://scenes/boss_final/terre/plateforme.tscn"
@@ -55,7 +55,7 @@ func _lancer() -> void:
 	seed(_graine())
 	_ecouter_le_journal()
 	var choix := OS.get_cmdline_user_args()
-	var parties := {"modele": _tester_le_modele, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
+	var parties := {"modele": _tester_le_modele, "vue": _tester_la_vue, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
 		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
 		"branchement": _tester_le_branchement}
 	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
@@ -292,6 +292,69 @@ func _boite(piece: Node3D) -> AABB:
 		premiere = false
 	piece.free()
 	return boite
+
+
+## On voit toujours le héros : rien n'arrête la caméra sur l'île, et ce qui passe devant
+## lui s'efface.
+func _tester_la_vue() -> void:
+	await _monter()
+	var bras: SpringArm3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D")
+	var pres := [0, 0]  # images à moins de 3 m du héros, images en tout
+	var touches := {}
+	await _attendre(func() -> bool: return _plateforme.rang != 0, 45.0, func() -> void:
+		_pilote.jouer(IMAGE)
+		pres[1] += 1
+		if bras.get_hit_length() < 3.0:
+			pres[0] += 1
+			for nom in _devant_la_camera(bras):
+				touches[nom] = touches.get(nom, 0) + 1)
+	_lacher()
+	_verifier(pres[0] == 0, "sous nos pieds : la caméra se colle au héros %d images sur %d %s" % [pres[0], pres[1], touches])
+
+	await _monter()
+	await _images(10)
+	var decor := [_sol().colonnes[0]["noeud"]]
+	decor.append_array(_sol().get_children().filter(func(n: Node) -> bool:
+		return PhaseSol.ROCHERS.has(n.scene_file_path)))
+	_verifier(decor.size() == 27, "%d objets sur l'île : une colonne, le bord" % decor.size())
+	_verifier(decor.all(_s_efface), "de près, ils s'effacent devant la caméra")
+	_verifier([_sol().corps, _sol()._bosse].all(_s_efface.bind(true)), "le Ver et sa bosse aussi, mais il en reste une trace")
+	_verifier(not _s_efface(_sol()._ile), "pas le sol")
+
+	await _monter(2)
+	_plateforme.phase.chutes._lancer("les_deux")
+	await _images(10)
+	var chutes: Node3D = _plateforme.phase.chutes
+	_verifier(_s_efface(chutes.pierres[0]["boule"], true) and _s_efface(chutes.gouttes[0]["goutte"], true),
+		"dans son ventre : la pierre et la goutte aussi, il en reste une trace")
+	_verifier(not _s_efface(chutes.pierres[0]["marque"]), "l'annonce au sol reste entière")
+
+
+# Ce que touche le bras de la caméra.
+func _devant_la_camera(bras: SpringArm3D) -> Array:
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = bras.shape
+	requete.transform.origin = bras.global_position + bras.global_basis.z * (bras.get_hit_length() + 0.1)
+	requete.collision_mask = bras.collision_mask
+	requete.exclude = [_joueur.get_rid()]
+	return bras.get_world_3d().direct_space_state.intersect_shape(requete).map(func(r) -> String:
+		var forme = r["collider"].find_children("*", "CollisionShape3D", true, false)
+		return "%s %s" % [r["collider"].get_parent().name, forme[0].shape.get_class() if not forme.is_empty() else ""])
+
+
+# Toutes ses matières s'effacent jusqu'au héros, au bout du bras de la caméra. D'un
+# danger, il reste toujours quelque chose.
+func _s_efface(objet: Node3D, danger := false) -> bool:
+	var bras: SpringArm3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D")
+	var mailles := objet.find_children("*", "MeshInstance3D", true, false)
+	if objet is MeshInstance3D:
+		mailles.append(objet)
+	return not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool:
+		var matiere := m.get_active_material(0) as BaseMaterial3D
+		var reste := matiere.next_pass as BaseMaterial3D
+		return matiere.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER \
+			and (reste != null and reste.albedo_color.a >= 0.25 and reste.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_DISABLED) == danger \
+			and absf(matiere.distance_fade_max_distance - (bras.get_hit_length() - 0.3)) < 0.1)
 
 
 func _tester_le_sol() -> void:
