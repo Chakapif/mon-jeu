@@ -43,6 +43,7 @@
 	"deplacements_fins": false,
 	"impact": false,
 	"chemins_ennemis": false,
+	"ennemis_dans_les_tours": false,
 	"controles": false,
 	"chiffres_degats": true,
 	"curseur": false,

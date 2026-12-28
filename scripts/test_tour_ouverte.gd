@@ -14,6 +14,8 @@ var _porte: Node3D
 
 
 func _lancer() -> void:
+	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
+	Catalogue.forcer_systeme("ennemis_dans_les_tours", false)
 	print("\n-- Carte de jeu : inchangée --")
 	await _ouvrir("jeu", "Tour_Guet")
 	_verifier(_donjon.get_node_or_null("TourOuverte") == null and get_nodes_in_group("batiments_ouverts").is_empty()

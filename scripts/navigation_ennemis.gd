@@ -28,9 +28,13 @@ const HAUTEUR_CASE := 0.5
 ## plus court. Son rayon est arrondi à la case du dessus.
 const CASE_GROS := 1.0
 const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
+## Dans un bâtiment, portes et volées sont étroites. Avec les découpages habituels de
+## Godot, les tours d'un escalier en colimaçon se mélangent : il faut des couches.
+const CASE_DEDANS := 0.25
 
 var duree_lecture_ms := 0  # lecture des collisions (bloque le jeu)
 var duree_calcul_ms := 0   # calcul de la carte (en tâche de fond)
+var duree_dedans_ms := 0   # lecture des bâtiments où l'on entre (bloque le jeu)
 var nombre_polygones := 0
 
 var _racine: Node
@@ -45,7 +49,8 @@ var _prete := false
 var _base: Array[PackedInt32Array] = []  # les polygones calculés au lancement
 var _trous := {}  # clé -> {centre, rayon} : obstacles retirés depuis
 var _rustines := {}  # clé -> polygones qui comblent le trou
-var _liens := {}  # clé -> lien qui traverse un mur percé
+var _liens := {}  # clé -> lien qui traverse un mur percé ou une porte
+var _dedans := {}  # sorte de bâtiment -> {maillage, regions} : voir ouvrir_batiment()
 var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
 var _a_refaire := false
 
@@ -241,6 +246,51 @@ func delier(cle: Variant) -> void:
 		_liens.erase(cle)
 
 
+## Les ennemis entrent dans [param batiment] : son intérieur a sa propre carte, plus
+## fine, que la porte relie à la grande. [param zone] : ce qu'elle couvre ; [param dehors]
+## et [param dedans] : les deux côtés de l'entrée ; tout est dans le repère du bâtiment.
+## Les bâtiments de même [param sorte] partagent un seul calcul.
+func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector3, dedans: Vector3) -> void:
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(region, _carte)
+	NavigationServer3D.region_set_transform(region, batiment.global_transform)
+	relier(batiment, batiment.to_global(dehors), batiment.to_global(dedans))
+	if _dedans.has(sorte):
+		_dedans[sorte]["regions"].append(region)
+		if _dedans[sorte]["pret"]:
+			_poser_dedans(sorte)
+		return
+	var maillage := _maillage.duplicate() as NavigationMesh
+	maillage.clear()
+	maillage.cell_size = CASE_DEDANS
+	maillage.cell_height = CASE_DEDANS
+	maillage.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_LAYERS
+	maillage.filter_baking_aabb = zone
+	_dedans[sorte] = {"maillage": maillage, "regions": [region], "pret": false}
+	var geometrie := NavigationMeshSourceGeometryData3D.new()
+	var debut := Time.get_ticks_msec()
+	NavigationServer3D.parse_source_geometry_data(maillage, geometrie, batiment)
+	duree_dedans_ms += Time.get_ticks_msec() - debut
+	# Rendu peut-être hors du fil principal : on repasse par lui.
+	NavigationServer3D.bake_from_source_geometry_data_async(maillage, geometrie,
+		func() -> void: _poser_dedans.call_deferred(sorte))
+
+
+## Vrai quand les cartes de tous les bâtiments ouverts sont calculées.
+func batiments_prets() -> bool:
+	return est_prete() and _dedans.values().all(func(b: Dictionary) -> bool: return b["pret"])
+
+
+func _poser_dedans(sorte: String) -> void:
+	var maillage: NavigationMesh = _dedans[sorte]["maillage"]
+	_dedans[sorte]["pret"] = true
+	# Toutes les régions d'une carte doivent annoncer les mêmes cases qu'elle.
+	maillage.cell_size = _maillage.cell_size
+	maillage.cell_height = _maillage.cell_height
+	for region: RID in _dedans[sorte]["regions"]:
+		NavigationServer3D.region_set_navigation_mesh(region, maillage)
+
+
 # Le bord du trou (arêtes d'un seul polygone, près du tronc) est relié au centre
 # par des triangles. Une arête qu'un autre obstacle sépare du centre reste telle.
 func _combler(cle: Variant) -> void:
@@ -355,6 +405,8 @@ func mene_a(depart: Vector3, arrivee: Vector3) -> bool:
 func _exit_tree() -> void:
 	for cle in _liens.keys():
 		delier(cle)
+	for sorte in _dedans:
+		_dedans[sorte]["regions"].map(NavigationServer3D.free_rid)
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 	if _carte.is_valid():

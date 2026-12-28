@@ -71,6 +71,10 @@ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const DANSES := ["Cheer", "Taunt_Longer"]
 const RECALCUL_EN_MARCHE := 2.0  # en foule, le but ne bouge pas
+## En rentrant, coincé tout ce temps hors de vue du héros (dans une tour, derrière une
+## porte), il est remis à son poste. Il a bougé quand il s'est éloigné d'autant de mètres.
+const RETOUR_BLOQUE_S := 10.0
+const RETOUR_BLOQUE_M := 2.0
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
 const ECART_VOISINS := 1.0
@@ -184,6 +188,9 @@ var _etoiles_sonne: Label3D           # au-dessus d'un ennemi sonné
 var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
+var _force_la_porte := false
+var _retour_ici := Vector3.INF    # là où il est peut-être coincé en rentrant
+var _retour_bloque := 0.0         # et depuis combien de temps
 var _navigation: Node
 var _chemin := PackedVector3Array()
 var _point := 0                 # prochain point du chemin à atteindre
@@ -602,9 +609,10 @@ func _est_perche(delta: float) -> bool:
 		var iles := get_tree().get_first_node_in_group("iles_volantes")
 		if iles != null and iles.porte(_joueur.global_position):
 			return true
-	# Dans un bâtiment ouvert ou sur son toit : il n'y entre pas non plus.
+	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer.
 	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if batiment.porte(_joueur.global_position):
+		if batiment.porte(_joueur.global_position) \
+				and not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)):
 			return true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
 		# Un tireur se passe de route, tant qu'il voit sa cible.
@@ -669,10 +677,25 @@ func _rentrer(delta: float, du_poste: float) -> void:
 		_regarder(sortie)
 		return
 	if du_poste > 0.5:
-		_avancer(delta, poste)
+		if route == null or not _remis_au_poste(delta):
+			_avancer(delta, poste)
 		return
 	_changer_etat(Etat.REPOS)
 	_regarder(_depart.basis.z)
+
+
+func _remis_au_poste(delta: float) -> bool:
+	if global_position.distance_to(_retour_ici) > RETOUR_BLOQUE_M:
+		_retour_ici = global_position
+		_retour_bloque = 0.0
+	_retour_bloque += delta
+	if _retour_bloque < RETOUR_BLOQUE_S or (_joueur != null and _voit_joueur()):
+		return false
+	var debug := get_node("/root/Debug")
+	debug.noter("ennemi", "coincé en rentrant, remis à son poste : %s" % debug.id_et_lieu(self))
+	global_position = poste
+	reset_physics_interpolation()
+	return true
 
 
 func _soigner() -> void:
@@ -716,6 +739,11 @@ func _contourner(delta: float, cible: Vector3) -> void:
 	var reelle := get_real_velocity()
 	if Vector2(reelle.x, reelle.z).length() > vitesse * 0.5:
 		_bloque = 0.0
+		if _force_la_porte:
+			_force_la_porte = false
+			_jouer(anim_poursuite)
+		return
+	if _forcer_la_porte(delta):
 		return
 	_bloque += delta
 	if _bloque < 0.2:
@@ -739,6 +767,20 @@ func _contourner(delta: float, cible: Vector3) -> void:
 		_detour_restant = 0.5
 		_bloque = 0.0
 		return
+
+
+## Une porte fermée l'arrête : il frappe dessus jusqu'à ce qu'elle cède.
+func _forcer_la_porte(delta: float) -> bool:
+	for i in get_slide_collision_count():
+		var porte := get_slide_collision(i).get_collider()
+		if porte != null and porte.has_method("forcer") and porte.forcer(delta, self):
+			_bloque = 0.0
+			_detour_restant = 0.0
+			if not _force_la_porte or not lecteur.is_playing():
+				_jouer(anim_attaque, true)
+			_force_la_porte = true
+			return true
+	return false
 
 
 func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:

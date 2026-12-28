@@ -69,6 +69,9 @@ ouvertures = Array[AABB]([AABB(-1.75, 1.19, 4, 3.5, 7.11, 4.06)])
 sans_collision = Array[AABB]([AABB(-3.3, -0.5, 8.05, 6.6, 1.72, 1.5)])
 collisions_gardees = Array[String](["CollisionCristal"])
 abri_sans_tirs = true
+zone_des_ennemis = AABB(-6.7, 0.5, -6.7, 13.4, 37, 14.6)
+entree_dehors = Vector3(0, 1.2, 8.1)
+entree_dedans = Vector3(0, 1.2, 7.6)
 distance_interieur = 45.0
 
 [node name="Dehors" type="Node3D" parent="."]
