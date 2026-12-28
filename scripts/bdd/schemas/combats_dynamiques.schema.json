@@ -10,7 +10,8 @@
   "arret",
   "forts",
   "secousse",
-  "reaction"
+  "reaction",
+  "ennemis"
  ],
  "properties": {
   "touches": {
@@ -150,6 +151,192 @@
     "duree_s": {
      "type": "number",
      "minimum": 0
+    }
+   }
+  },
+  "ennemis": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "bond",
+    "tour",
+    "enchainement",
+    "esquive",
+    "pas_de_cote"
+   ],
+   "properties": {
+    "bond": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "de_m",
+      "a_m",
+      "annonce_s",
+      "vol_s",
+      "rayon_m",
+      "devant_m",
+      "hauteur_m",
+      "repos_s",
+      "recharge_s",
+      "clip_frappe_s",
+      "parable"
+     ],
+     "properties": {
+      "de_m": {
+       "type": "number",
+       "minimum": 0
+      },
+      "a_m": {
+       "type": "number",
+       "minimum": 0
+      },
+      "annonce_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "vol_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "rayon_m": {
+       "type": "number",
+       "minimum": 0
+      },
+      "devant_m": {
+       "type": "number",
+       "minimum": 0
+      },
+      "hauteur_m": {
+       "type": "number",
+       "minimum": 0
+      },
+      "repos_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "recharge_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "clip_frappe_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "parable": {
+       "type": "boolean"
+      }
+     }
+    },
+    "tour": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "part_vitesse",
+      "part_portee",
+      "apres_coup_s",
+      "angle_vise_degres",
+      "angle_degres"
+     ],
+     "properties": {
+      "part_vitesse": {
+       "type": "number",
+       "minimum": 0
+      },
+      "part_portee": {
+       "type": "number",
+       "minimum": 0
+      },
+      "apres_coup_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "angle_vise_degres": {
+       "type": "number",
+       "minimum": 0
+      },
+      "angle_degres": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
+    },
+    "enchainement": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "chance",
+      "entre_deux_s",
+      "repos_en_plus_s"
+     ],
+     "properties": {
+      "chance": {
+       "type": "number",
+       "minimum": 0
+      },
+      "entre_deux_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "repos_en_plus_s": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
+    },
+    "esquive": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "chance",
+      "recul_m",
+      "duree_s",
+      "recharge_s",
+      "clip"
+     ],
+     "properties": {
+      "chance": {
+       "type": "number",
+       "minimum": 0
+      },
+      "recul_m": {
+       "type": "number",
+       "minimum": 0
+      },
+      "duree_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "recharge_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "clip": {
+       "type": "string"
+      }
+     }
+    },
+    "pas_de_cote": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "part_vitesse",
+      "duree_s",
+      "recharge_s"
+     ],
+     "properties": {
+      "part_vitesse": {
+       "type": "number",
+       "minimum": 0
+      },
+      "duree_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "recharge_s": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
     }
    }
   }
