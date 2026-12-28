@@ -61,7 +61,7 @@ func debout() -> Array[Mercenaire]:
 
 func _poser_le_recruteur() -> void:
 	var lui: Dictionary = reglages["recruteur"]
-	var homme := StaticBody3D.new()
+	var homme := Node3D.new()
 	homme.name = "Recruteur"
 	var modele: Node3D = (load(lui["modele"]) as PackedScene).instantiate()
 	homme.add_child(modele)
