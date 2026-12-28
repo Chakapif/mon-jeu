@@ -16,6 +16,7 @@ extends RefCounted
 const EffetBref := preload("res://scripts/effets_heros/effet_bref.gd")
 const Trainee := preload("res://scripts/effets_heros/trainee.gd")
 const POUSSIERE_DOUCE := preload("res://scripts/particule_douce.gdshader")
+const ANNONCE := preload("res://scripts/effets_heros/annonce.gdshader")
 const SYSTEME := "effets_heros"
 const GROUPE := "effets_heros"
 
@@ -141,6 +142,29 @@ static func dash(monde: Node3D, heros: Node3D, sens: Vector3, duree: float) -> v
 				else [suivi.get_global_transform_interpolated().origin + ecart]), true)
 
 
+## Le sol qui cède sous un gros coup annoncé, à la place d'un disque de couleur vive.
+## [param zone] : le disque d'effets_danger.gd, à la taille exacte de ce qui touche.
+static func annoncer(zone: MeshInstance3D, centre: Vector3, rayon: float, duree: float, parable: bool) -> void:
+	var fiche: Dictionary = reglages()["annonce"]
+	var matiere := ShaderMaterial.new()
+	matiere.shader = ANNONCE
+	matiere.set_shader_parameter("bruit", bruit())
+	matiere.set_shader_parameter("centre", centre)
+	matiere.set_shader_parameter("rayon", rayon)
+	var bord: Dictionary = fiche["parer" if parable else "esquiver"]
+	for nom: String in ["epais_m", "eclaire_m"]:
+		matiere.set_shader_parameter(nom, bord[nom])
+	for nom: String in ["couleur", "coeur"]:
+		matiere.set_shader_parameter(nom, Color(str(bord[nom])))
+	matiere.set_shader_parameter("terre", Color(str(fiche["terre"])))
+	matiere.set_shader_parameter("avance", 0.0)
+	zone.material_override = matiere
+	zone.create_tween().tween_property(matiere, "shader_parameter/avance", 1.0, duree).from(0.0)
+	var terre := jouer(zone.get_parent(), "annonce_sol", centre, Vector3.UP, centre.y)
+	if terre != null:
+		terre.scale = Vector3.ONE * rayon
+
+
 static func _trainee(nom: String, bords: Callable) -> Trainee:
 	var trainee := Trainee.new()
 	trainee.name = "Trainee_" + nom
@@ -193,13 +217,18 @@ static func bruit() -> Texture2D:
 ## fait pas de saccade.
 static func prechauffer(monde: Node3D, lieu: Vector3) -> void:
 	var deja := _vus.duplicate()
+	_vus["annonce_sol"] = true  # personne ne les voit
 	for nom in ["impact_os_fort", "parade", "dash"]:
-		_vus[nom] = true  # personne ne les voit
+		_vus[nom] = true
 		jouer(monde, nom, lieu)
-	_vus = deja
 	var temoin := Node3D.new()
 	temoin.position = lieu
 	monde.add_child(temoin)
+	var zone := MeshInstance3D.new()
+	zone.mesh = QuadMesh.new()
+	temoin.add_child(zone)
+	annoncer(zone, lieu, 1.0, 0.2, true)
+	_vus = deja
 	suivre(monde, temoin, "fleche")
 	var geste := temoin.create_tween()
 	geste.tween_property(temoin, "position", lieu + Vector3.RIGHT, 0.2)
