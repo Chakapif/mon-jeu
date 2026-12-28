@@ -5,6 +5,7 @@
 	"ou": "Partout, sur toutes les cartes.",
 	"lieu": null,
 	"comment": "Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].",
+	"trace": "\\[chiffres\\] affichés : ",
 	"reglages": [
 		{
 			"nom": "Taille (multiplie tout)",

@@ -12,7 +12,10 @@ static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.
 	signe.text = "✦"
 	signe.font_size = TAILLE
 	signe.outline_size = 16
-	signe.modulate = Color(Catalogue.obtenir_rarete(rarete)["couleur"]).lerp(Color(1.0, 0.85, 0.3), 0.4)
+	var qualite := Catalogue.obtenir_rarete(rarete)
+	signe.modulate = Color(qualite["couleur"])
+	if not qualite.has("vitesse"):  # la couleur d'un outil reste pure, on ne le confond pas
+		signe.modulate = signe.modulate.lerp(Color(1.0, 0.85, 0.3), 0.4)
 	signe.position = Vector3(0.0, hauteur, 0.0)
 	_regler(signe)
 	sur.add_child(signe)
