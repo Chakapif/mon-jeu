@@ -148,6 +148,8 @@ func noter_coup_recu(brut: int) -> void:
 	_finir_le_repos()
 	_coup = _ligne_de_coup(_joueur, brut, 0)
 	_attente.append(_coup)
+	if _debug.module("sorts") != null:
+		_debug.module("sorts").toucher(_coup["de"], _coup["avec"])
 
 
 ## Voir Debug.noter_parade().
