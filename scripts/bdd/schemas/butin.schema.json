@@ -48,6 +48,9 @@
      },
      "poids": {
       "type": "number"
+     },
+     "poids_sans_a_lancer": {
+      "type": "number"
      }
     },
     "required": [

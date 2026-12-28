@@ -6,6 +6,7 @@ extends SceneTree
 
 const Joueur := preload("res://scripts/joueur.gd")
 const Butin := preload("res://scripts/butin.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const QUETE := "quete_squelettes"
 ## Un stock tiré avant les nouvelles pièces, comme dans une partie déjà commencée.
 const ANCIEN := {"epee": 1, "casque:peu_commun": 2, "potion_vie": 4}
@@ -36,6 +37,7 @@ func _lancer() -> void:
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
 	_tester_reputation()
 	_tester_deux_qualites()
+	_tester_carte_heritiere()
 	_tester_ancien_stock()
 	_tester_niveau()
 	_tester_prix()
@@ -222,6 +224,18 @@ func _tester_deux_qualites() -> void:
 		_verifier(vues == mini(nombre, 2), "réglage à %d : %d qualité(s) d'épée au début (il n'y en a que deux de permises)" % [nombre, vues])
 	joueur.free()
 	Catalogue.recharger()
+
+
+func _tester_carte_heritiere() -> void:
+	print("-- Une carte qui reprend les réglages de la carte d'essai --")
+	CarteHeritiere.preparer()
+	var joueur := Joueur.new()
+	_rendre(joueur, 10)
+	var pieces := _pieces(_visiter(joueur))
+	_verifier(pieces.size() == _equipements().size() and _tries(_ids(pieces)) == _tries(_equipements()),
+		"une seule qualité par pièce, comme avant : %d pièces" % pieces.size())
+	joueur.free()
+	CarteHeritiere.ranger()
 
 
 func _tester_ancien_stock() -> void:

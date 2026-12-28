@@ -93,7 +93,8 @@ func _ready() -> void:
 		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")
 		# En descente rapide, les pieds restent au sol (Godot : 0,1 m).
 		floor_snap_length = Catalogue.reglage("fins_accroche_sol")
-		# Presque face à un mur, Godot fige le corps sous 15° : ici il glisse encore.
+		# Presque face à un mur, Godot fige le corps sous 15°. À 0, il glisserait, mais
+		# il monte sur le rebord des parapets, vibre et ne peut presque plus sauter.
 		wall_min_slide_angle = deg_to_rad(Catalogue.reglage("fins_mur_bloquant_deg"))
 	HerosVisible.habiller(knight)
 

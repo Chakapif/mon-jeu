@@ -9,6 +9,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
 const EffetsObjets := preload("res://scripts/effets_objets.gd")
@@ -51,7 +52,7 @@ func _tout() -> void:
 	for partie: Array in [["jeu", _carte_de_jeu], ["donnees", _donnees_et_butin], ["bref", _appui_bref],
 			["garde", _touche_gardee], ["sol", _s_arreter_au_sol], ["course", _en_courant], ["refus", _refus], ["feu", _feu],
 			["choc", _choc], ["givre", _givre], ["fumee", _fumee], ["aimant", _aimant],
-			["boss", _boss], ["ecran", _a_l_ecran]]:
+			["boss", _boss], ["ecran", _a_l_ecran], ["heritiere", _carte_heritiere]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
 		var carte := "jeu" if partie[0] == "jeu" else "essai"
@@ -233,6 +234,31 @@ func _carte_de_jeu() -> void:
 		trouves[Butin.butin_de(Catalogue.obtenir_pnj("squelette_guerrier"), des).get("id", "")] = true
 		trouves[Butin.butin_de_coffre(des).get("id", "")] = true
 	_verifier(not OBJETS.any(func(o: String) -> bool: return trouves.has(o)), "ni butin ni coffre n'en donnent")
+
+
+func _carte_heritiere() -> void:
+	print("-- Une carte qui reprend les réglages de la carte d'essai --")
+	CarteHeritiere.preparer()
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	var des := RandomNumberGenerator.new()
+	des.seed = 7
+	var vides := 0
+	for i in 3000:
+		vides += int(Butin.butin_de_coffre(des).is_empty())
+	_verifier(not Catalogue.systeme_actif("objets_a_lancer") and vides == 0, "éteints chez elle, et aucun coffre vide (%d sur 3000)" % vides)
+	# Ses gains sont ceux d'avant les objets à lancer.
+	_verifier(_parts(Catalogue.reglages_butin()["categories"]) == {"arme": 20, "armure": 30, "potion": 25, "pieces": 25},
+		"ennemis, les parts d'avant : %s" % _parts(Catalogue.reglages_butin()["categories"]))
+	_verifier(_parts(Catalogue.reglages_coffres()["contenu"]) == {"legendaire": 5, "equipement": 65, "lingot": 15, "pieces": 5, "potion": 10},
+		"coffres, les parts d'avant : %s" % _parts(Catalogue.reglages_coffres()["contenu"]))
+	CarteHeritiere.ranger()
+
+
+func _parts(lignes: Array) -> Dictionary:
+	var parts := {}
+	for ligne: Dictionary in Butin._sortes(lignes):
+		parts[ligne["categorie"]] = int(ligne["poids"])
+	return parts
 
 
 func _donnees_et_butin() -> void:

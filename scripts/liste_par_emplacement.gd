@@ -25,6 +25,9 @@ const COULEURS_DU_TEXTE := ["font_color", "font_hover_color", "font_pressed_colo
 ## Au-delà, la liste défile. Par défaut, le panneau s'arrête au-dessus de la barre de
 ## sorts (1280 x 720).
 var hauteur_max := 440.0
+## Plus haute que cela, une colonne passe sa dernière rubrique à la moins remplie.
+## 0 : comme hauteur_max.
+var hauteur_colonne := 0.0
 var largeur_colonne := 392.0
 ## Le nom de la rubrique de ce qui ne s'équipe pas.
 var titre_autres := "Potions et divers"
@@ -69,22 +72,22 @@ func montrer(cles: Array) -> bool:
 	for cle: String in cles:
 		par_sorte.get_or_add(str(Catalogue.obtenir_objet(cle).get("emplacement", "")), []).append(cle)
 	for cote: String in COLONNES:
-		var colonne := _nouvelle_colonne()
+		var colonne := VBoxContainer.new()
+		colonne.custom_minimum_size.x = largeur_colonne
+		colonne.add_theme_constant_override("separation", 2)
+		_colonnes.add_child(colonne)
 		var faites: Array = []
 		for emplacement in Catalogue.lister_emplacements():
 			var sorte: String = emplacement["accepte"]
 			if emplacement["colonne"] == cote and not sorte in faites and par_sorte.has(sorte):
 				faites.append(sorte)
 				_rubrique(colonne, emplacement["nom"], sorte, par_sorte[sorte])
-	if hauteur_max > 0.0:
-		_equilibrer()
+	_equilibrer(hauteur_colonne if hauteur_colonne > 0.0 else hauteur_max)
 	if par_sorte.has(""):
 		_rubrique(_la_moins_remplie(), titre_autres, "", par_sorte[""])
 	for colonne in _colonnes.get_children():
 		if colonne.get_child_count() == 0:
 			colonne.free()
-	if _colonnes.get_child_count() == 1 and _colonnes.get_combined_minimum_size().y > hauteur_max:
-		_partager(_colonnes.get_child(0))
 	var besoin := _colonnes.get_combined_minimum_size()
 	custom_minimum_size = Vector2(besoin.x + 12.0, minf(besoin.y, hauteur_max))
 	return true
@@ -102,38 +105,18 @@ func refaire(rang: int) -> void:
 	_adapter(bouton, cle)
 
 
-func _nouvelle_colonne() -> VBoxContainer:
-	var colonne := VBoxContainer.new()
-	colonne.custom_minimum_size.x = largeur_colonne
-	colonne.add_theme_constant_override("separation", 2)
-	_colonnes.add_child(colonne)
-	return colonne
-
-
-# Une colonne seule et trop haute (la marchande d'armes) : sa dernière rubrique passe à
-# côté, au lieu de défiler dans une fenêtre à moitié vide.
-func _partager(colonne: Node) -> void:
-	var lignes := colonne.get_children()
-	var debut := lignes.rfind_custom(func(l: Node) -> bool: return l.has_meta("sorte"))
-	if debut <= 0:
-		return
-	var voisine := _nouvelle_colonne()
-	for l: Node in lignes.slice(debut):
-		l.reparent(voisine, false)
-
-
 # Une colonne trop haute pour l'écran : sa dernière rubrique passe dans la moins
 # remplie, si elle y tient. Sinon la liste défile.
-func _equilibrer() -> void:
+func _equilibrer(limite: float) -> void:
 	for colonne: Control in _colonnes.get_children():
-		while colonne.get_combined_minimum_size().y > hauteur_max:
+		while colonne.get_combined_minimum_size().y > limite:
 			var lignes := colonne.get_children()
 			var rubrique := lignes.slice(lignes.rfind_custom(func(l: Node) -> bool: return l.has_meta("sorte")))
 			var voisine: Control = _la_moins_remplie()
 			var hauteur := voisine.get_combined_minimum_size().y
 			for l: Control in rubrique:
 				hauteur += l.get_combined_minimum_size().y + colonne.get_theme_constant("separation")
-			if voisine == colonne or rubrique.size() == lignes.size() or hauteur > hauteur_max:
+			if voisine == colonne or rubrique.size() == lignes.size() or hauteur > limite:
 				break
 			for l: Control in rubrique:
 				l.reparent(voisine, false)

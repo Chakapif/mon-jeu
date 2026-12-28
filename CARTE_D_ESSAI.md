@@ -39,6 +39,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dégâts reçus, sur la barre de vie | jouable |
 | Déplacements fins | jouable |
 | Ranger sa barre de sorts | jouable |
+| Isaure : chaque arme et chaque bouclier en deux qualités | jouable |
 | Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
@@ -64,6 +65,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
+| Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
@@ -73,6 +75,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
+| Six potions de plus chez Gaspard | jouable |
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
@@ -331,7 +334,7 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 | Dégâts de l'arc | 9 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de l'arbalète | 11 | 10 | `scripts/bdd/data/objets.json` |
 | Armure du bouclier rond | 4 | 38 | `scripts/bdd/data/objets.json` |
-| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 16.0 }, { "categorie": "armure", "poids": 24.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 15.0 }, { "categorie": "a_lancer", "poids": 20.0 }] | `scripts/bdd/data/butin.json` |
+| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 16.0, "poids_sans_a_lancer": 20.0 }, { "categorie": "armure", "poids": 24.0, "poids_sans_a_lancer": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 15.0, "poids_sans_a_lancer": 25.0 }, { "categorie": "a_lancer", "poids": 20.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "cape_elfe", "poids": 2.0 }, { "objet": "robe_magicien", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 
@@ -490,7 +493,7 @@ Trois coffres (départ, plaine, château) : équipement de rareté tirée au sor
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Temps de remplissage (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
-| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 65.0 }, { "categorie": "lingot", "poids": 10.0 }, { "categorie": "pieces", "poids": 3.0 }, { "categorie": "potion", "poids": 7.0 }, { "categorie": "a_lancer", "poids": 10.0 }] | `scripts/bdd/data/coffres.json` |
+| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 65.0 }, { "categorie": "lingot", "poids": 10.0, "poids_sans_a_lancer": 15.0 }, { "categorie": "pieces", "poids": 3.0, "poids_sans_a_lancer": 5.0 }, { "categorie": "potion", "poids": 7.0, "poids_sans_a_lancer": 10.0 }, { "categorie": "a_lancer", "poids": 10.0 }] | `scripts/bdd/data/coffres.json` |
 | Légendaires possibles (« equipements » : tout ce qui s'équipe) |  | equipements | `scripts/bdd/data/coffres.json` |
 | Jamais deux coffres de suite sans équipement | false | true | `scripts/bdd/data/coffres.json` |
 | Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "liste": "equipements", "poids": 1.0 }] | `scripts/bdd/data/coffres.json` |
@@ -606,18 +609,18 @@ La vie que le héros vient de perdre reste grise un court instant sur sa barre, 
 
 **État** : jouable (suivi : [#283](https://github.com/Chakapif/mon-jeu/issues/283))
 
-Les jambes vont dans le sens de la marche, même en diagonale, de côté et à reculons, et le regard reste devant. Les armes pointent devant en courant. Le héros se tourne plus vite, s'arrête sans que ses pieds continuent, garde les pieds au sol en descente et ne se fige plus contre un mur.
+Les jambes vont dans le sens de la marche, même en diagonale, de côté et à reculons, et le regard reste devant. Les armes pointent devant en courant. Le héros se tourne plus vite, s'arrête sans que ses pieds continuent et garde les pieds au sol en descente.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Clic droit tenu, courir en diagonale, de côté puis à reculons. Lâcher les touches d'un coup. Descendre une colline en sautant. Courir presque face à un mur du château. Tirer à l'arbalète en courant de côté.
-- **Pour le mettre dans le jeu** : Mettre "deplacements_fins": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Pour les jambes, faire de même avec "animations_vivantes".
+- **Comment l'essayer** : Clic droit tenu, courir en diagonale, de côté puis à reculons. Lâcher les touches d'un coup. Descendre une colline en sautant. Tirer à l'arbalète en courant de côté.
+- **Pour le mettre dans le jeu** : Mettre "deplacements_fins": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Pour les jambes, faire de même avec "animations_vivantes".
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Rotation avec A et D (radians par seconde) | 3.14 | 3.14 | `scripts/bdd/data/reglages.json` |
 | Rapidité du héros à se tourner (plus grand, plus rapide) | 30 | 30 | `scripts/bdd/data/reglages.json` |
 | Accroche au sol en descente (m) | 0.3 | 0.3 | `scripts/bdd/data/reglages.json` |
-| Angle sous lequel un mur fige le héros (degrés) | 0 | 0 | `scripts/bdd/data/reglages.json` |
+| Angle sous lequel un mur fige le héros (degrés ; à 0, il vibre contre le parapet de la tour de guet et n'arrive plus à sauter) | 15 | 15 | `scripts/bdd/data/reglages.json` |
 | Part du virage des jambes que le buste suit (0 à 1) | 0.35 | 0.35 | `scripts/bdd/data/animations.json` |
 | Fondu des jambes à l'arrêt (s) | 0.12 | 0.12 | `scripts/bdd/data/animations.json` |
 
@@ -630,6 +633,20 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
 - **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Isaure : chaque arme et chaque bouclier en deux qualités
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre, sans dépasser ce que la réputation permet. À 10 / 10 « Héros », les deux sont épique et légendaire.
+
+- **Où** : Chez Isaure, dans la cour du château.
+- **Comment l'essayer** : Clic droit sur Isaure, onglet « Acheter » : chaque arme y est deux fois.
+- **Pour le mettre dans le jeu** : Mettre "deux_qualites": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Reporter "qualites_par_piece" dans scripts/bdd/data/marchand.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre de qualités pour chaque pièce, selon son emplacement (1 si rien n'est écrit) | {  } | { "arme": 2.0, "bouclier": 2.0 } | `scripts/bdd/data/marchand.json` |
 
 ## Dôme magique
 
@@ -963,10 +980,10 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Raretés vendues, un palier de réputation par ligne (0 à 10) | [] | [{ "commun": 95.0, "peu_commun": 5.0 }, { "commun": 80.0, "peu_commun": 20.0 }, { "commun": 60.0, "peu_commun": 35.0, "rare": 5.0 }, { "commun": 40.0, "peu_commun": 45.0, "rare": 15.0 }, { "commun": 20.0, "peu_commun": 50.0, "rare": 30.0 }, { "commun": 5.0, "peu_commun": 45.0, "rare": 45.0, "epique": 5.0 }, { "peu_commun": 30.0, "rare": 55.0, "epique": 15.0 }, { "peu_commun": 10.0, "rare": 60.0, "epique": 30.0 }, { "rare": 50.0, "epique": 50.0 }, { "rare": 20.0, "epique": 80.0 }, { "legendaire": 100.0 }] | `scripts/bdd/data/marchand.json` |
-| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
+| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_vitesse", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_resistance", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_force", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_regeneration", "toujours": true, "quantite": [2.0, 4.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
-| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 2 | `scripts/bdd/data/marchand.json` |
+| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 3 | `scripts/bdd/data/marchand.json` |
 
 ## Matières sobres
 
@@ -1056,6 +1073,16 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 
+## Un numéro par objet
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Chaque arme, armure ou outil a son numéro et sa fiche : d'où il vient, où il est, tout ce qui lui est arrivé. Le numéro ne change pas, qu'on le porte, le range, le jette, le vende ou le rachète. Rien ne se voit à l'écran.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ramasser, équiper, jeter, vendre, puis lire la fiche hors du jeu : python3 outils/lire_partie.py objets (voir scripts/README_debug.md).
+- **Pour le mettre dans le jeu** : Mettre "numeros_d_objets": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.
+
 ## Objets à lancer
 
 **État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
@@ -1063,7 +1090,7 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : l'arc et le rond bleu montrent où l'objet va tomber, il part au relâchement. On peut lancer en courant.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (F) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas.
+- **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (clic droit) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas.
 - **Pour le mettre dans le jeu** : Mettre "objets_a_lancer", "barre_objets" et "controles" à true dans scripts/bdd/data/systemes.json et les enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json, puis reporter la sorte « a_lancer » de essai/butin.json et essai/coffres.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1245,6 +1272,25 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 | Texte de la potion de mana | Rend 200 points de mana. | Rend 30 % du mana maximum. | `scripts/bdd/data/objets.json` |
 | Image de la potion de vie | res://assets/icones/objets/potion.svg | res://assets/icones/objets/potion_vie.svg | `scripts/bdd/data/objets.json` |
 | Image de la potion de mana | res://assets/icones/objets/fiole.svg | res://assets/icones/objets/potion_mana.svg | `scripts/bdd/data/objets.json` |
+
+## Six potions de plus chez Gaspard
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. On peut en avoir plusieurs à la fois, mais la même ne se reboit qu'une fois finie. La mort les arrête.
+
+- **Où** : Chez Gaspard, dans la cour du château, près de la porte.
+- **Comment l'essayer** : Clic droit sur Gaspard, acheter une potion, puis clic droit dessus dans le sac (B). On peut aussi la glisser dans la barre d'objets et la boire avec Alt + 1 à 6.
+- **Pour le mettre dans le jeu** : Mettre "potions_en_plus": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Ajouter les six lignes à "stock" dans scripts/bdd/data/marchand.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Potion de vitesse : durée (s) et vitesse (1,3 : +30 %) | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | `scripts/bdd/data/objets.json` |
+| Potion de résistance : durée (s) et dégâts reçus (0,7 : -30 %) | { "duree_s": 20.0, "nom": "Résistance", "degats_recus": 0.7 } | { "duree_s": 20.0, "nom": "Résistance", "degats_recus": 0.7 } | `scripts/bdd/data/objets.json` |
+| Potion de force : durée (s) et dégâts (1,25 : +25 %) | { "duree_s": 20.0, "nom": "Force", "degats": 1.25 } | { "duree_s": 20.0, "nom": "Force", "degats": 1.25 } | `scripts/bdd/data/objets.json` |
+| Potion de régénération : durée (s) et part de la vie par seconde | { "duree_s": 20.0, "nom": "Régénération", "pv_part_par_s": 0.02 } | { "duree_s": 20.0, "nom": "Régénération", "pv_part_par_s": 0.02 } | `scripts/bdd/data/objets.json` |
+| Part de la vie que rend la grande potion de vie | 0.6 | 0.6 | `scripts/bdd/data/objets.json` |
+| Ce que vend Gaspard, et combien | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_vitesse", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_resistance", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_force", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_regeneration", "toujours": true, "quantite": [2.0, 4.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
 
 ## Rachat chez les marchands
 

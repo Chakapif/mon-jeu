@@ -1,10 +1,10 @@
 {
 	"id": "deplacements_fins",
 	"nom": "Déplacements fins",
-	"description": "Les jambes vont dans le sens de la marche, même en diagonale, de côté et à reculons, et le regard reste devant. Les armes pointent devant en courant. Le héros se tourne plus vite, s'arrête sans que ses pieds continuent, garde les pieds au sol en descente et ne se fige plus contre un mur.",
+	"description": "Les jambes vont dans le sens de la marche, même en diagonale, de côté et à reculons, et le regard reste devant. Les armes pointent devant en courant. Le héros se tourne plus vite, s'arrête sans que ses pieds continuent et garde les pieds au sol en descente.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Clic droit tenu, courir en diagonale, de côté puis à reculons. Lâcher les touches d'un coup. Descendre une colline en sautant. Courir presque face à un mur du château. Tirer à l'arbalète en courant de côté.",
+	"comment": "Clic droit tenu, courir en diagonale, de côté puis à reculons. Lâcher les touches d'un coup. Descendre une colline en sautant. Tirer à l'arbalète en courant de côté.",
 	"reglages": [
 		{
 			"nom": "Rotation avec A et D (radians par seconde)",
@@ -22,7 +22,7 @@
 			"cle": "fins_accroche_sol"
 		},
 		{
-			"nom": "Angle sous lequel un mur fige le héros (degrés)",
+			"nom": "Angle sous lequel un mur fige le héros (degrés ; à 0, il vibre contre le parapet de la tour de guet et n'arrive plus à sauter)",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "fins_mur_bloquant_deg"
 		},
@@ -39,7 +39,7 @@
 	],
 	"etat": "jouable",
 	"issue": 283,
-	"passer_au_jeu": "Mettre \"deplacements_fins\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Pour les jambes, faire de même avec \"animations_vivantes\".",
+	"passer_au_jeu": "Mettre \"deplacements_fins\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Pour les jambes, faire de même avec \"animations_vivantes\".",
 	"noeud": "",
 	"systeme": "deplacements_fins"
 }

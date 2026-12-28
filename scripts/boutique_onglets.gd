@@ -22,6 +22,7 @@ const TAILLE := Vector2(1256.0, 572.0)
 const BAS := 140.0
 const TAILLE_CASE := Vector2(60, 60)
 const LARGEUR_COLONNE := 400.0
+const HAUTEUR_COLONNE := 430.0  # la place entre les onglets et la légende
 const TAILLE_LEGENDE := 12
 ## Au-delà, un bouton montre la suite : douze grandes ventes font près de 300 lignes.
 const LIGNES_RACHAT := 40
@@ -276,6 +277,7 @@ func _onglet_acheter() -> Control:
 	rayon = RayonMarchand.new()
 	rayon.largeur_colonne = LARGEUR_COLONNE
 	rayon.hauteur_max = 0.0  # elle prend la place qui reste
+	rayon.hauteur_colonne = HAUTEUR_COLONNE
 	rayon.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rayon.demande.connect(_acheter)
 	page.add_child(rayon)

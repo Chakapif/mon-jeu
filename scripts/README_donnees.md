@@ -645,6 +645,10 @@ ne peut être amélioré, le joueur reçoit à la place une ligne de `tout_au_ma
 (`butin.json`, même format que `pieces`) : de l'or ou une potion sur la carte d'essai.
 Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
+Dans `categories` (`butin.json`) et `contenu` (`coffres.json`), une sorte peut avoir aussi un
+`poids_sans_a_lancer` : il remplace son `poids` sur une carte où les objets à lancer
+(système `objets_a_lancer`) sont éteints. La sorte `a_lancer` n'y est pas tirée.
+
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 "equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
@@ -667,7 +671,7 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
-- `qualites_par_piece` : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
+- `qualites_par_piece` (système `deux_qualites`) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
   qui se suivent, sans dépasser ce que la réputation permet. Rien d'écrit pour un emplacement : une seule.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron ou une pioche perdue.

@@ -14,7 +14,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
-const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "dome_magique",
+const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "deplacements_fins", "dome_magique",
 	"heros_rodeur", "mana", "obstacles_visibles", "porte_chateau", "squelette_perche", "vitesses"]
 
 var _traces := {}      # fiche -> RegEx
@@ -387,7 +387,7 @@ func _tester_objets() -> void:
 	# Le hasard et « plus utile » peuvent changer l'objet : on équipe celui qu'il a reçu.
 	var ramasse := _lignes("[butin] ramassé : ")
 	_verifier(ramasse.size() == 1, "un corps, un objet : %s" % [ramasse])
-	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0))
+	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0).get_slice("#", 0))  # sans son numéro
 	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
 	_recues.clear()
 	var coffre: Node3D = load("res://scripts/coffre.gd").new()
