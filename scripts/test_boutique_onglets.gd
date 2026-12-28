@@ -182,6 +182,8 @@ func _tester_vendre() -> void:
 func _photo(nom: String) -> void:
 	if _images_dans == "":
 		return
+	while get_first_node_in_group("prechauffage") != null:  # l'écran « Chargement… »
+		await process_frame
 	await _images(5)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [_images_dans, nom])
