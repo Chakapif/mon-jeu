@@ -219,11 +219,17 @@ func _squelette(angle: float) -> Node3D:
 	e.id_pnj = "squelette_guerrier"
 	_scene.get_node("Ennemis").add_child(e)
 	e.set_physics_process(false)
-	e.personnage.definir_pv_max(100000)
-	e.personnage.definir_pv(100000)
+	_rendre_solide(e)
 	_poser(e, angle)
 	await _images(3)
 	return e
+
+
+# Une cible qui ne meurt pas. À refaire quand le héros change de niveau : la vie
+# d'un squelette le suit.
+func _rendre_solide(e: Node3D) -> void:
+	e.personnage.definir_pv_max(100000)
+	e.personnage.definir_pv(100000)
 
 
 ## Pose [param e] à 2 m du héros, tourné de [param angle] degrés.
@@ -252,6 +258,8 @@ func _neuf() -> void:
 	_combat._recharges.clear()
 	_auto._attente = 0.0
 	root.get_node("Joueur").personnage.restaurer_tout()
+	_rendre_solide(_gauche)
+	_rendre_solide(_droite)
 	await _placer()
 
 
