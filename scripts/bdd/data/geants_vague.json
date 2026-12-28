@@ -1,0 +1,13 @@
+{
+	"_": "Système « geants_vague » (geants_vague.gd) : un géant, au hasard, dans certaines vagues. À partir de « premiere_vague », chaque vague a « chance » (0.4 = 4 fois sur 10) d'en amener un, « maximum » au plus. Il prend la place de « places » petits squelettes ; il en reste toujours « petits_au_moins ». « sauf_vagues » : les vagues à laisser tranquilles. Une carte met ses propres réglages dans son dossier.",
+	"premiere_vague": 3,
+	"chance": 0.4,
+	"maximum": 1,
+	"petits_au_moins": 2,
+	"sauf_vagues": [],
+	"_geants": "« ennemi » : sa fiche dans pnjs.json. « systeme » : éteint sur la carte, ce géant ne vient pas. « part » : ses chances face aux autres (2 = deux fois plus souvent). « loin_m » : il arrive à pied, à cette distance, là où il a la place. « arrivee » : \"meteorite\", il sort du cratère.",
+	"geants": [
+		{ "ennemi": "elephant_guerre", "systeme": "elephants_guerre", "part": 1, "places": 4, "loin_m": 26 },
+		{ "ennemi": "infernal", "systeme": "meteorites", "part": 1, "places": 4, "arrivee": "meteorite" }
+	]
+}

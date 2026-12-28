@@ -147,6 +147,11 @@ func distance_bord(point: Vector3) -> float:
 	return CorpsLong.distance_bord(axe_visee(), rayon_corps, point)
 
 
+## Il annonce, court ou reste sonné : ce n'est pas le moment de le déplacer (vagues.gd).
+func occupe() -> bool:
+	return charge != Charge.AUCUNE
+
+
 ## Rien ne le pousse ni ne l'étourdit (voir bousculade.gd).
 func repoussable() -> bool:
 	return false
