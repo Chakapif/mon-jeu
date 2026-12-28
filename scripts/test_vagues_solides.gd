@@ -289,7 +289,7 @@ func _gros_coup(id: String) -> void:
 			await _images(60 * 3)
 			_verifier(solide.fragilite == 1.0 and not solide.has_node("Ouvert"), "  2,5 s plus tard, c'est fini")
 		else:
-			var plein := float(fiche["degats_part"]) * solide.part_du_gros_coup * solide.force
+			var plein: float = float(fiche["degats_part"]) * solide.part_du_gros_coup * solide.force
 			_verifier(perdu > plein and perdu < plein / 0.5 and solide.fragilite == 1.0,
 				"  rouge : le bouclier n'y peut rien, %.0f %% de la vie sans armure" % (perdu * 100.0))
 		_perso.restaurer_tout()
