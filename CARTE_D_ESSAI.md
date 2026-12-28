@@ -48,6 +48,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Une seule règle pour les dégâts | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -56,6 +57,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tout perdu à la mort | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
+| Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
@@ -85,7 +87,7 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Portée du tir rapide (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
 | Portée du tir puissant (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
 | Dégâts du tir rapide | 25 | 25 | `scripts/bdd/data/capacites.json` |
-| Dégâts du tir puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Dégâts du tir puissant | 50 | 60 | `scripts/bdd/data/capacites.json` |
 | Tirs au but avant le tir puissant (0 = éteint) | 0 | 0 | `scripts/bdd/data/capacites.json` |
 | Recharge du tir puissant (s) | 4 | 2 | `scripts/bdd/data/capacites.json` |
 | Arbalète redressée (rotation en degrés) | — | [0.0, 90.0, 0.0] | `scripts/bdd/data/objets.json` |
@@ -105,7 +107,8 @@ Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Dégâts du coup au niveau 1 | 50 | 50 | `scripts/bdd/data/reglages.json` |
+| Dégâts du coup au niveau 1, au corps à corps | 50 | 33 | `scripts/bdd/data/reglages.json` |
+| Dégâts du tir au niveau 1, à l'arc ou à l'arbalète | 50 | 50 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
 
@@ -651,7 +654,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Cible obligatoire : coup puissant | — | true | `scripts/bdd/data/capacites.json` |
 | Marge à l'impact (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
 | Hauteur maximale (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
-| Dégâts : coup puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Dégâts : coup puissant | 50 | 80 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : coup puissant | 4 | 2 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : poignards | 12 | 20 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : poignards | — | 20 | `scripts/bdd/data/capacites.json` |
@@ -659,9 +662,9 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Recharge (s) : poignards | 2 | 1 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : boule de feu | 14 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : boule de feu | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : boule de feu | 30 | 50 | `scripts/bdd/data/capacites.json` |
+| Dégâts : boule de feu | 30 | 135 | `scripts/bdd/data/capacites.json` |
 | Rayon d'explosion (m) : boule de feu | 2.5 | 5 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'explosion : boule de feu | 20 | 50 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'explosion : boule de feu | 20 | 135 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : boule de feu | 5 | 3 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : boule de feu | — | 1.5 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : boule de feu | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
@@ -669,7 +672,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Annulée en bougeant : boule de feu | — | true | `scripts/bdd/data/capacites.json` |
 | Portée (m) : foudre | 10 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : foudre | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : foudre | 40 | 150 | `scripts/bdd/data/capacites.json` |
+| Dégâts : foudre | 40 | 225 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : foudre | 6 | 3 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : foudre | — | 2 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : foudre | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
@@ -735,6 +738,35 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 | Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "objets": ["epee", "hache", "dague", "arbalete", "arc", "baton", "bouclier_rond", "ecu", "casque", "cuirasse"] } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+
+## Une seule règle pour les dégâts
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
+- **Pour le mettre dans le jeu** : Mettre "regle_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les valeurs de scripts/bdd/data/essai/ (capacites.json, pnjs.json, reglages.json) dans les fichiers communs.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dégâts par seconde, niveau 1 sans arme | 30 | 30 | `scripts/bdd/data/regle_degats.json` |
+| Au contact (×) | 1.33 | 1.33 | `scripts/bdd/data/regle_degats.json` |
+| Incantation menée au bout (×) | 1.5 | 1.5 | `scripts/bdd/data/regle_degats.json` |
+| Zone, par cible (×) | 0.667 | 0.667 | `scripts/bdd/data/regle_degats.json` |
+| Coup automatique (×) | 0.83 | 0.83 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : part de vie retirée par seconde | 0.01 | 0.01 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : part de vie par seconde d'annonce | 0.4 | 0.4 | `scripts/bdd/data/regle_degats.json` |
+| Mort en un coup : annonce d'au moins (s) | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Dégâts : coup rapide | 25 | 32 | `scripts/bdd/data/capacites.json` |
+| Squelette guerrier : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
+| Squelette à la hache : dégâts pour 1000 de vie | 7 | 18 | `scripts/bdd/data/pnjs.json` |
+| Squelette bretteur : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
+| Squelette briseur : dégâts pour 1000 de vie | 6 | 18 | `scripts/bdd/data/pnjs.json` |
+| Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 
 ## Squelettes et joueur perché
 
@@ -828,7 +860,7 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
+Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
@@ -838,6 +870,9 @@ Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squele
 |---|---|---|---|
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
+| Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |
+| Dégâts en plus à chaque vague (0.05 = +5 %) | 0.05 | 0.05 | `scripts/bdd/data/vagues.json` |
+| Vague où la hausse ralentit | 20 | 20 | `scripts/bdd/data/vagues.json` |
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
@@ -856,6 +891,27 @@ Le bruit du vent accompagne le vol plané.
 |---|---|---|---|
 | Volume (dB) | -6 | -6 | `scripts/bdd/data/sons.json` |
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Des squelettes qui tiennent 2 à 5 secondes
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.
+- **Pour le mettre dans le jeu** : Mettre "vie_en_secondes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les « tient_s » de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemi : vie par seconde voulue | 80 | 80 | `scripts/bdd/data/regle_degats.json` |
+| Squelette guerrier : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
+| Squelette à la hache : tient (s) | — | 5 | `scripts/bdd/data/pnjs.json` |
+| Squelette bretteur : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
+| Squelette briseur : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
+| Squelette arbalétrier : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de feu : tient (s) | — | 3 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de foudre : tient (s) | — | 3 | `scripts/bdd/data/pnjs.json` |
 
 ## Vie des boss selon le niveau
 
