@@ -62,10 +62,7 @@ func niveau(arguments: PackedStringArray) -> String:
 
 
 func ulti(_arguments: PackedStringArray) -> String:
-	var style := Styles.style_de(_joueur.personnage.equipement)
-	if style == "":
-		return "Il te faut une tenue : /style guerrier, elfe ou mage"
-	var palier: int = Styles.reglages()["sorts"]["tenue"]["niveaux"][-1]
+	var palier := Styles.niveau_du_sort(Styles.ultime_de(_joueur.personnage.equipement))
 	if _joueur.personnage.obtenir_niveau() < palier:
 		return "Ton coup ultime arrive au niveau %d : /niveau %d" % [palier, palier]
 	_joueur.assaut.essai = true

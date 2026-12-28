@@ -171,7 +171,7 @@ func _tirer_comme_un_fou(delta: float) -> void:
 	var cible: Node3D = null if vises.is_empty() else vises[_rang % vises.size()]
 	_rang += 1
 	_decocher(direction, cible)
-	if _rang % 2 == 1:
+	if _rang % 2 == 1 and not _combat.bouclier_leve():  # en garde, elles partent sans le geste
 		var arme: Dictionary = Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
 		_combat._jouer(arme.get("tenue", {}).get("tir", _capacite["animation"]), 0.3)
 

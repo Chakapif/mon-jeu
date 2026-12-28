@@ -137,10 +137,8 @@ func actualiser_le_style() -> void:
 	style_change.emit()
 
 
-# Le lever de bouclier s'annonce même sans bouclier : annonce_sort.gd dit d'en porter un.
 func _annoncer_les_sorts() -> void:
-	var appris := Styles.sorts_de(personnage.equipement.obtenir("arme"),
-		Styles.style_de(personnage.equipement), personnage.obtenir_niveau()).filter(func(id: String) -> bool: return id != "")
+	var appris := Styles.barre(self).filter(func(id: String) -> bool: return id != "")
 	if sorts_vus == null:
 		sorts_vus = appris
 		return

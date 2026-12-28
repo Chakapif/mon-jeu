@@ -135,6 +135,7 @@
    "rayon": {"type": "number"},
    "ultime": {"type": "boolean"},
    "systeme": {"type": "string"},
+   "survie": {"type": "boolean"},
    "taille": {"type": "number"},
    "facteur_degats": {"type": "number"},
    "facteur_recus": {"type": "number"},

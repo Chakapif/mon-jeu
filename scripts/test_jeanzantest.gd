@@ -234,7 +234,7 @@ func _controler_le_depart(carte: Node) -> void:
 	_verifier(Styles.rythme("dague") < Styles.rythme("epee") and Styles.rythme("epee") < Styles.rythme("hache"),
 		"la dague est rapide, la hache lente")
 	_verifier(Styles.force("epee:legendaire") >= 2.9 * Styles.force("epee"), "une arme légendaire frappe trois fois plus fort")
-	_verifier(not carte.get_node("Hud/Racine/JaugeUltime").visible, "pas de jauge sans tenue")
+	_verifier(not carte.get_node("Hud/Racine/JaugeUltime").visible, "pas de jauge au premier niveau")
 	var quete: Dictionary = Catalogue.lister_quetes()[0]
 	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
 		"les vagues remplacent les dix squelettes")
@@ -604,7 +604,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 	var cuirasse: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")))
 	_verifier("Arrête 27 % des coups" in cuirasse and "plus de la moitié de ta vie" in cuirasse and "sauf le mur de feu" in cuirasse and "+50 %" in cuirasse, "cuirasse : %s" % cuirasse)
 	for id in ["ecu", "bouclier_rond:rare"]:
-		_verifier("Chevalier, niveau 8 : touche 5" in fournisseur._effets(Catalogue.obtenir_objet(id)), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
+		_verifier("Chevalier, niveau 8 : la touche 5 protège 4 s au lieu de 2 s" in fournisseur._effets(Catalogue.obtenir_objet(id)), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
 	await _tout_ranger()
 
 
@@ -638,7 +638,7 @@ func _controler_les_accessoires(carte: Node) -> void:
 		pouvoirs._vider_la_jauge()
 		pouvoirs._remplir(0.4)
 		var jauge: float = pouvoirs.jauge
-		if gagnee[0] != 100 or cas[0] != "" and not is_equal_approx(jauge, 0.4 / cas[3]) or not "en %d %%" % roundi(100 - 100 * cas[3]) in anneau:
+		if gagnee[0] != 100 or not is_equal_approx(jauge, 0.4 / cas[3]) or not "en %d %%" % roundi(100 - 100 * cas[3]) in anneau:
 			fautes.append("%s, anneau : %d, jauge %.3f, « %s »" % [cas[0], gagnee[0], jauge, anneau])
 		if "blocage" in avec_livre or "blocage" in _barre():
 			fautes.append("%s : la touche 5 ne lève pas un livre ni un anneau" % cas[0])

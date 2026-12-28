@@ -189,6 +189,8 @@ func _charger_les_clips() -> void:
 		noms.append_array(suite)
 	for capacite in Catalogue.lister_capacites():
 		noms.append(capacite.get("animation", ""))
+		if capacite.get("effet", "") == "blocage":
+			boucles.append(capacite["animation"])
 	noms.append_array(Catalogue.clips_de_tir())
 	var uniques := []
 	for nom in noms:
@@ -551,6 +553,8 @@ func _sur_capacite(capacite: Dictionary) -> void:
 		for couche in ["action", "jambes"]:
 			_demander(couche, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 		return
+	if capacite.get("effet", "") == "blocage":  # le bouclier levé ou l'arme en travers
+		(tree_root as AnimationNodeBlendTree).get_node("clip_garde").animation = BIBLIOTHEQUE + "/" + clip
 	# Après une incantation le geste est déjà fait ; la garde a sa couche.
 	if clip == "" or float(capacite.get("incantation_s", 0.0)) > 0.0 \
 			or capacite.get("effet", "") == "blocage":

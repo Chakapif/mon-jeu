@@ -303,7 +303,7 @@ func _ancienne_partie() -> void:
 	await _au_niveau(10)
 	await _style("cuirasse", "baton")
 	await _porter("bouclier", "ecu")
-	_verifier(_barre() == ["boule_de_feu", BAISER, "charge", "tourbillon", "blocage", "geant"], "bâton et cuirasse : il vient avec le bâton %s" % [_barre()])
+	_verifier(_barre() == ["boule_de_feu", BAISER, "charge", "lancer_hache", "blocage", "pluie_meteores"], "bâton et cuirasse : il vient avec le bâton %s" % [_barre()])
 	_donnees.desequiper("bouclier")
 	await _style("robe_magicien", "baton")
 

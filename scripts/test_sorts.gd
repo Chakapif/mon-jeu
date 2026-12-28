@@ -73,8 +73,8 @@ func _la_table() -> void:
 						fautes.append("%s, %s, %d : %s" % [arme, tenue, niveau, id])
 	_verifier(fautes.is_empty(), "jamais deux fois le même, jamais avant son niveau, jamais un inconnu %s" % [fautes])
 	_verifier(Styles.niveau_du_sort("esquive") == 8 and Styles.niveau_du_sort("dash") == 0, "chaque sort a son niveau")
-	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe:rare")) == "Niveau 4 : Bond de géant. Niveau 8 : Esquive. Niveau 10 : Pluie de flèches."
-		and Styles.ses_sorts(Catalogue.obtenir_objet("arc")).begins_with("Niveau 1 : Tir puissant. Niveau 2 : Tir multiple.") and Styles.ses_sorts(Catalogue.obtenir_objet("casque")) == "",
+	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe:rare")) == "Niveau 4 : Bond de géant. Niveau 6 : Coup de dague. Niveau 8 : Esquive."
+		and Styles.ses_sorts(Catalogue.obtenir_objet("arc")) == "Niveau 1 : Tir puissant. Niveau 2 : Tir multiple. Niveau 10 : Pluie de flèches." and Styles.ses_sorts(Catalogue.obtenir_objet("casque")) == "",
 		"la cape dit ses sorts : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe")))
 
 
@@ -82,11 +82,11 @@ func _les_cartes_eveillees() -> void:
 	print("\n-- Une carte sert si son sort vient de ce qu'on porte --")
 	await _au_niveau(1)
 	var fautes := []
-	for cas in [["cape_elfe", "epee", ["degats_brutal", "degats_melee", "duree_fleches", "vie"], ["duree_geant", "degats_arc", "recharge_charge"]],
-			["cuirasse", "arc", ["duree_geant", "degats_arc", "recharge_charge"], ["degats_brutal", "cone_elfe"]],
+	for cas in [["cape_elfe", "epee", ["degats_brutal", "degats_melee", "duree_geant", "vie"], ["duree_fleches", "degats_arc", "recharge_charge"]],
+			["cuirasse", "arc", ["duree_fleches", "cone_elfe", "degats_arc", "recharge_charge"], ["degats_brutal", "duree_geant"]],
 			["cape_elfe", "arbalete", ["degats_arc", "cadence_arc", "cone_elfe"], ["degats_magie"]],
-			["robe_magicien", "epee", ["rayon_magie", "nombre_meteores", "recharge_teleportation"], ["degats_magie", "incantation"]],
-			["", "epee", ["degats_melee", "vitesse"], ["recharge_charge", "rayon_magie"]]]:
+			["robe_magicien", "epee", ["duree_geant", "recharge_teleportation"], ["rayon_magie", "nombre_meteores", "degats_magie", "incantation"]],
+			["", "epee", ["degats_melee", "duree_geant", "vitesse"], ["recharge_charge", "rayon_magie"]]]:
 		if cas[0] == "":
 			_donnees.desequiper("torse")
 		else:
@@ -98,14 +98,14 @@ func _les_cartes_eveillees() -> void:
 					fautes.append("%s, %s : %s" % [cas[0], cas[1], id])
 	_verifier(fautes.is_empty(), "éveillée ou endormie, même avant d'avoir appris le sort %s" % [fautes])
 	await _style("cape_elfe", "epee")
-	_donnees.ameliorations.charger_dictionnaire({"acquises": {"degats_brutal": 1, "duree_geant": 1}})
-	_verifier(is_equal_approx(Styles.valeur(_donnees, "degats_brutal", 100.0), 130.0) and Styles.valeur(_donnees, "duree_geant", 20.0) == 20.0, "une carte endormie n'a aucun effet")
+	_donnees.ameliorations.charger_dictionnaire({"acquises": {"degats_brutal": 1, "duree_fleches": 1}})
+	_verifier(is_equal_approx(Styles.valeur(_donnees, "degats_brutal", 100.0), 130.0) and Styles.valeur(_donnees, "duree_fleches", 8.0) == 8.0, "une carte endormie n'a aucun effet")
 	_donnees.ameliorations.reinitialiser()
 	var textes := {}
 	for id in ["degats_melee", "degats_arc", "degats_magie", "recharge_charge", "cone_elfe", "nombre_meteores", "vie"]:
 		textes[id] = Ameliorations.texte_style(Catalogue.obtenir_amelioration(id))
 	_verifier(textes == {"degats_melee": "Épée, hache, dague", "degats_arc": "Arc, arbalète", "degats_magie": "Bâton", "recharge_charge": "Cuirasse",
-		"cone_elfe": "Cape d'elfe", "nombre_meteores": "Robe de magicien", "vie": ""}, "elle dit avec quoi elle se réveille %s" % [textes])
+		"cone_elfe": "Arc, arbalète", "nombre_meteores": "Bâton", "vie": ""}, "elle dit avec quoi elle se réveille %s" % [textes])
 
 
 func _la_charge_attend_son_tour() -> void:
@@ -299,7 +299,13 @@ func _les_annonces() -> void:
 	while not annonce._file.is_empty():
 		annonce._reste = 0.0
 		await process_frame
-	_verifier(annonce._titre.text == "Nouveau sort : Lever de bouclier" and annonce._touche.text == "Porte un bouclier pour l'avoir", "sans bouclier : « %s »" % annonce._touche.text)
+	_verifier(annonce._titre.text == "Nouveau sort : Parade" and annonce._touche.text == "Touche 5", "sans bouclier : « %s », %s" % [annonce._titre.text, annonce._touche.text])
+	await _porter("bouclier", "ecu")
+	await _temps(0.1)
+	while not annonce._file.is_empty():
+		annonce._reste = 0.0
+		await process_frame
+	_verifier(annonce._titre.text == "Nouveau sort : Lever de bouclier" and annonce._touche.text == "Touche 5", "le premier bouclier : « %s », %s" % [annonce._titre.text, annonce._touche.text])
 	annonce._reste = 0.0
 
 
