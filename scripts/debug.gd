@@ -14,7 +14,8 @@ extends Node
 ##        pour que les modules suivants puissent s'en servir), puis
 ##        scripts/debug_ennemis.gd (qui apparaît, qui meurt) et
 ##        scripts/debug_deplacements.gd (où ils vont, où ils se coincent),
-##        scripts/debug_combat.gd (chaque coup, chaque point de vie)
+##        scripts/debug_combat.gd (chaque coup, chaque point de vie) et
+##        scripts/debug_sorts.gd (chaque sort : lancé, prêt, refusé)
 ##     2. scripts/bench.gd       (seulement si --bench est aussi présent)
 ##     3. scripts/debug_agent.gd (seulement si --agent-port=... ou
 ##        --scenario=... est présent)
@@ -48,6 +49,7 @@ signal ligne_notee(texte: String)
 
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
 const CHEMIN_COMBAT := "res://scripts/debug_combat.gd"
+const CHEMIN_SORTS := "res://scripts/debug_sorts.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
 const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
@@ -76,6 +78,7 @@ func _ready() -> void:
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
 	_charger_module(CHEMIN_COMBAT, "combat", "DebugCombat", "journal de combat (debug_combat.gd)")
+	_charger_module(CHEMIN_SORTS, "sorts", "DebugSorts", "sorts (debug_sorts.gd)")
 	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
 	_charger_module(CHEMIN_DEPLACEMENTS, "deplacements", "DebugDeplacements",
 		"déplacements (debug_deplacements.gd)")
@@ -221,10 +224,29 @@ func noter_parade() -> void:
 		module("combat").noter_parade()
 
 
-## Un sort du joueur vient de porter. [param touches] : voir Projectile.journaliser.
-func noter_touches(sort: String, touches: Array) -> void:
-	if module("combat") != null:
-		module("combat").noter_touches(sort, touches)
+## Un sort demandé ne part pas. [param reste] : secondes de recharge restantes.
+func noter_refus(sort: String, pourquoi: String, reste := 0.0) -> void:
+	if module("sorts") != null:
+		module("sorts").noter_refus(sort, pourquoi, reste)
+
+
+## L'incantation en cours s'arrête.
+func noter_coupure(pourquoi: String) -> void:
+	if module("sorts") != null:
+		module("sorts").noter_coupure(pourquoi)
+
+
+## Un effet qui dure commence ou finit : ralenti, renforcé... [param qui] : le nœud,
+## ou "joueur". L'étourdissement et le bouclier du joueur sont déjà suivis.
+func noter_effet(qui, nom: String, actif: bool) -> void:
+	if module("sorts") != null:
+		module("sorts").noter_effet(qui, nom, actif)
+
+
+## L'attaque d'un boss atteint le joueur sans le blesser. Une blessure se note seule.
+func noter_touche(qui: Node, attaque: String) -> void:
+	if module("sorts") != null:
+		module("sorts").toucher(id_de(qui), attaque)
 
 
 ## Un acteur tenu en coulisses (coulisses.gd) entre en scène.

@@ -81,8 +81,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_cible = _combat._cible_du_clic()
 	var tir := _tir()
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else (_coup()["delai_recharge"]
-		if tir.is_empty() else Catalogue.reglage("auto_attaque_intervalle_distance_s"))
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else (_coup()["delai_recharge"] if tir.is_empty()
+		else _talents().valeur("tir_auto.intervalle", Catalogue.reglage("auto_attaque_intervalle_distance_s")))
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
@@ -91,12 +91,12 @@ func _physics_process(delta: float) -> void:
 		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
 
 
-# Le coup simple de l'arme de mêlée en main, à son rythme.
+# Le coup simple de l'arme de mêlée en main : les talents, puis le rythme de l'arme.
 func _coup() -> Dictionary:
 	var melee := Catalogue.obtenir_capacite(PORTEE_DE)
 	return Catalogue.au_rythme_de_l_arme({"id": "auto_attaque", "effet": "frappe",
-		"degats": int(Catalogue.reglage("auto_attaque_degats")),
-		"delai_recharge": Catalogue.reglage("auto_attaque_intervalle_s"),
+		"degats": roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
+		"delai_recharge": _talents().valeur("frappe_auto.intervalle", Catalogue.reglage("auto_attaque_intervalle_s")),
 		"portee": melee["portee"], "hauteur_max": melee.get("hauteur_max", _combat.HAUTEUR_MELEE)},
 		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
 
@@ -107,8 +107,12 @@ func _tir() -> Dictionary:
 	var fiche := Catalogue.capacite_selon_arme("coup_rapide", arme)
 	if fiche.get("id") != TIR_DE:
 		return {}
-	return fiche.merged({"id": "auto_attaque", "charge": false,
-		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true)
+	return _talents().capacite(fiche.merged({"id": "auto_attaque", "charge": false,
+		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true), "tir_auto")
+
+
+func _talents() -> RefCounted:
+	return get_node("/root/Joueur").talents
 
 
 # Mort, étourdi, bouclier levé, vol plané, ou geste d'une capacité (dont
