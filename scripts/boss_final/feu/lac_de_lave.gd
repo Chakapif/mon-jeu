@@ -441,6 +441,7 @@ func _creer_vapeur() -> void:
 	var blanc := StandardMaterial3D.new()
 	blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	blanc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	blanc.blend_mode = BaseMaterial3D.BLEND_MODE_ADD  # l'image est sur fond noir
 	blanc.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	blanc.vertex_color_use_as_albedo = true
 	blanc.albedo_texture = FUMEE

@@ -22,7 +22,7 @@ func _ready() -> void:
 	_oiseau.top_level = true
 	add_child(_oiseau)
 	_oiseau.preparer(float(_reglages["phenix"]["envergure_m"]),
-		Color(_reglages["vies"][0]["couleur"]), 0.45)
+		Color(_reglages["vies"][0]["couleur"]), Color(_reglages["vies"][0]["couleur_bord"]), 0.45)
 	_oiseau.a_un_reflet = false
 	var tore := TorusMesh.new()
 	tore.inner_radius = 0.9

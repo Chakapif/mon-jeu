@@ -15,19 +15,19 @@
 	"sans_boucle_s": 30,
 	"vies": [
 		{
-			"nom": "orange", "couleur": "ff8a1e", "vitesse": 1.6, "mirages": 0, "sous_la_lave": false,
+			"nom": "orange", "couleur": "ffa83a", "couleur_bord": "e02a08", "vitesse": 1.6, "mirages": 0, "sous_la_lave": false,
 			"attaque_toutes_les_s": 4.5, "attaques": ["traversee", "plumes", "aile"],
 			"dalles": [[0, 21, 3.5], [-17, -4, 3.5], [15, -12, 3.5], [13, 9, 3]],
 			"oeufs": [[0, -24]], "oeuf_derive": 0
 		},
 		{
-			"nom": "bleu", "couleur": "4fb4ff", "vitesse": 2.4, "mirages": 0, "sous_la_lave": true,
+			"nom": "bleu", "couleur": "4fb4ff", "couleur_bord": "1c3fd0", "vitesse": 2.4, "mirages": 0, "sous_la_lave": true,
 			"attaque_toutes_les_s": 4.5, "attaques": ["geyser", "vague", "geyser", "aile"],
 			"dalles": [[-17, -4, 2.5], [13, 9, 2.5]],
 			"oeufs": [[14, -14]], "oeuf_derive": 3
 		},
 		{
-			"nom": "blanc", "couleur": "f4f8ff", "vitesse": 1.8, "mirages": 2, "sous_la_lave": false,
+			"nom": "blanc", "couleur": "f4f8ff", "couleur_bord": "6f7ff0", "vitesse": 1.8, "mirages": 2, "sous_la_lave": false,
 			"attaque_toutes_les_s": 4, "attaques": ["traversee", "aile", "plumes"],
 			"dalles": [],
 			"oeufs": [[0, -13], [11, 7], [-11, 7]], "oeuf_derive": 0

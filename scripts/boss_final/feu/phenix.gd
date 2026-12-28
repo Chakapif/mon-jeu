@@ -34,7 +34,8 @@ var _matieres: Array[StandardMaterial3D] = []
 var _temps := 0.0
 
 
-func preparer(envergure: float, couleur: Color, opacite := 1.0) -> void:
+## [param bord] : la couleur de ses longues plumes ; sans elle, on ne voit qu'une tache.
+func preparer(envergure: float, couleur: Color, bord: Color, opacite := 1.0) -> void:
 	_corps = corps(envergure, _matieres, _ailes)
 	add_child(_corps)
 	# Le reflet : le même oiseau, écrasé sur la lave.
@@ -60,14 +61,16 @@ func preparer(envergure: float, couleur: Color, opacite := 1.0) -> void:
 	_lueur.top_level = true
 	_lueur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lueur)
-	colorer(couleur, opacite)
+	_colorer(couleur, bord, opacite)
 	_placer_au_sol()
 
 
-func colorer(couleur: Color, opacite := 1.0) -> void:
-	for m in _matieres:
-		m.albedo_color = Color(couleur, opacite)
-		m.emission = couleur
+func _colorer(couleur: Color, bord: Color, opacite: float) -> void:
+	for n in _matieres.size():
+		var m := _matieres[n]
+		var teinte := couleur if n == 0 else bord
+		m.albedo_color = Color(teinte.darkened(0.25), opacite)
+		m.emission = teinte
 		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if opacite >= 1.0 \
 			else BaseMaterial3D.TRANSPARENCY_ALPHA
 	((_lueur.mesh as PlaneMesh).material as ShaderMaterial).set_shader_parameter("couleur", couleur)
@@ -106,54 +109,68 @@ func se_tourner(direction: Vector3) -> void:
 		global_basis = Basis.looking_at(Vector3(direction.x, 0.0, direction.z).normalized())
 
 
-# Le bec vers -Z. Deux pivots pour les ailes.
+# Le bec vers -Z. Deux pivots pour les ailes. Deux matières : le duvet, puis les
+# longues plumes. Elles brillent peu : c'est la lumière du décor qui donne le relief.
 static func corps(envergure: float, matieres: Array[StandardMaterial3D], ailes: Array[Node3D]) -> Node3D:
 	var racine := Node3D.new()
-	var plume := StandardMaterial3D.new()
-	plume.emission_enabled = true
-	plume.emission_energy_multiplier = 1.6
-	plume.cull_mode = BaseMaterial3D.CULL_DISABLED
-	matieres.append(plume)
+	for n in 2:
+		var m := StandardMaterial3D.new()
+		m.emission_enabled = true
+		m.emission_energy_multiplier = 0.3 if n == 0 else 0.6
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		matieres.append(m)
+	var duvet := matieres[0]
+	var plume := matieres[1]
 	var e := envergure / 9.0
 	var ventre := CapsuleMesh.new()
 	ventre.radius = 0.7 * e
 	ventre.height = 3.4 * e
-	_maille(racine, ventre, plume, Vector3.ZERO, Vector3(PI / 2.0, 0.0, 0.0))
+	_maille(racine, ventre, duvet, Vector3.ZERO, Vector3(PI / 2.0, 0.0, 0.0))
 	var tete := SphereMesh.new()
 	tete.radius = 0.5 * e
 	tete.height = 1.0 * e
-	_maille(racine, tete, plume, Vector3(0.0, 0.55, -1.9) * e)
+	_maille(racine, tete, duvet, Vector3(0.0, 0.55, -1.9) * e)
 	var bec := CylinderMesh.new()
 	bec.top_radius = 0.0
 	bec.bottom_radius = 0.22 * e
 	bec.height = 0.8 * e
 	_maille(racine, bec, plume, Vector3(0.0, 0.5, -2.6) * e, Vector3(-PI / 2.0, 0.0, 0.0))
-	# Trois longues plumes de queue.
+	# Une huppe, et trois longues plumes de queue.
 	for i in 3:
-		var queue := PrismMesh.new()
-		queue.size = Vector3(0.7, 3.6, 0.1) * e
-		_maille(racine, queue, plume, Vector3((i - 1) * 0.6, 0.0, 3.0) * e,
+		_maille(racine, _plume(0.22 * e, 1.1 * e), plume, Vector3((i - 1) * 0.2, 1.0, -1.5) * e,
+			Vector3(0.9, 0.0, (1 - i) * 0.4))
+		_maille(racine, _plume(0.7 * e, 3.6 * e), plume, Vector3((i - 1) * 0.6, 0.0, 3.0) * e,
 			Vector3(PI / 2.0, (i - 1) * 0.3, 0.0))
 	for cote: float in [1.0, -1.0]:
 		var pivot := Node3D.new()
 		pivot.position = Vector3(cote * 0.5, 0.3, -0.4) * e
 		racine.add_child(pivot)
 		ailes.append(pivot)
-		var points := PackedVector3Array([Vector3.ZERO, Vector3(cote * 2.2, 0.0, -1.0) * e,
-			Vector3(cote * 4.1, 0.0, 0.3) * e, Vector3(cote * 3.0, 0.0, 1.1) * e,
-			Vector3(cote * 1.8, 0.0, 1.5) * e, Vector3(0.0, 0.0, 1.6) * e])
-		var normales := PackedVector3Array()
-		normales.resize(points.size())
-		normales.fill(Vector3.UP)
-		var tableau := []
-		tableau.resize(Mesh.ARRAY_MAX)
-		tableau[Mesh.ARRAY_VERTEX] = points
-		tableau[Mesh.ARRAY_NORMAL] = normales
-		tableau[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 5, 1, 4, 5, 1, 3, 4, 1, 2, 3])
-		var aile := ArrayMesh.new()
-		aile.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableau)
-		_maille(pivot, aile, plume, Vector3.ZERO)
+		# Le bras de l'aile, à facettes, puis sept plumes en éventail jusqu'au bout.
+		var points: Array[Vector3] = [Vector3(0.0, 0.0, -0.3), Vector3(cote * 1.9, 0.25, -1.0),
+			Vector3(cote * 3.3, 0.0, -0.4), Vector3(cote * 2.0, -0.1, 0.5), Vector3(0.0, -0.1, 1.2)]
+		var facettes := SurfaceTool.new()
+		facettes.begin(Mesh.PRIMITIVE_TRIANGLES)
+		facettes.set_smooth_group(-1)
+		for n: int in [0, 1, 4, 1, 3, 4, 1, 2, 3]:
+			facettes.add_vertex(points[n] * e)
+		facettes.generate_normals()
+		_maille(pivot, facettes.commit(), duvet, Vector3.ZERO)
+		for n in 7:
+			var part := n / 6.0
+			var angle := cote * lerpf(0.05, 1.25, part)
+			var longueur := lerpf(1.2, 1.7, part)
+			var racine_plume := Vector3(cote * lerpf(0.4, 2.8, part), -0.05 * (n % 2), lerpf(0.7, -0.3, part))
+			_maille(pivot, _plume(0.62 * e, longueur * e), plume,
+				(racine_plume + Vector3(sin(angle), 0.0, cos(angle)) * longueur * 0.5) * e,
+				Vector3(PI / 2.0, angle, 0.25 if n % 2 == 0 else -0.25))
 	return racine
+
+
+static func _plume(largeur: float, longueur: float) -> PrismMesh:
+	var forme := PrismMesh.new()
+	forme.size = Vector3(largeur, longueur, largeur * 0.14)
+	return forme
 
 
 static func _maille(parent: Node3D, forme: Mesh, matiere: Material, place: Vector3,

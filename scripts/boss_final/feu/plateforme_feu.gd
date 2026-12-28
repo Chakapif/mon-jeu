@@ -26,7 +26,6 @@ const Cible := preload("res://scripts/boss_final/feu/cible_feu.gd")
 const Attaques := preload("res://scripts/boss_final/feu/attaques_feu.gd")
 const Oeuf := preload("res://scripts/boss_final/feu/oeuf.gd")
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
-const BarreBoss := preload("res://scripts/barre_boss.gd")
 const GESTE := "res://scripts/bdd/data/gestes/lave.json"
 
 
@@ -49,7 +48,6 @@ var oeufs: Array[Oeuf] = []
 var autel: Node3D
 var hasard := RandomNumberGenerator.new()
 
-var _barre: CanvasLayer
 var _avant := {}          # joueur -> sa caméra d'avant
 var _brulures := {}       # joueur -> [brûlures restantes, secondes avant la prochaine]
 var _attaque_dans := 0.0
@@ -107,11 +105,6 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	cible.blesse.connect(func(_degats: int) -> void:
 		if etat == Etat.VOL and cible.personnage.obtenir_pv() <= 1:
 			_devenir_un_oeuf())
-	_barre = BarreBoss.new()
-	add_child(_barre)
-	_barre.definir(fiche["phenix"]["nom"], pv)
-	_barre.visible = true
-	cible.personnage.pv_change.connect(func(reste: int, _max: int) -> void: _barre.actualiser(reste))
 	punitions.commencee.connect(func(_joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
 	attaques.pare.connect(func(_joueur: Node3D) -> void: _noter("coup d'aile paré"))
@@ -128,8 +121,6 @@ func arreter() -> void:
 	attaques.tout_effacer()
 	for joueur in _avant.keys():
 		_laisser(joueur)
-	if is_instance_valid(_barre):
-		_barre.visible = false
 	cible.touchable = false
 	for oeuf in oeufs:
 		if is_instance_valid(oeuf):
@@ -289,7 +280,8 @@ func _s_envoler() -> void:
 		o.vrai = n == 0
 		o.corps = Phenix.new()
 		lac.add_child(o.corps)
-		o.corps.preparer(float(fiche["phenix"]["envergure_m"]), Color(reglage()["couleur"]))
+		o.corps.preparer(float(fiche["phenix"]["envergure_m"]), Color(reglage()["couleur"]),
+			Color(reglage()["couleur_bord"]))
 		o.corps.a_un_reflet = o.vrai
 		o.corps.sous_la_lave = reglage()["sous_la_lave"]
 		var place := _place_au_hasard()
@@ -496,7 +488,6 @@ func _sur_oeuf_brise() -> void:
 	cible.touchable = true
 	cible.facteur = 1.0
 	cible.subir_degats(cible.personnage.obtenir_pv())  # sa mort, pour tout le jeu
-	_barre.visible = false
 	# Le lac entier refroidit : on peut marcher jusqu'à l'autel.
 	lac.changer_dalles([[0.0, 0.0, rayon()]])
 	autel = Autel.new()
