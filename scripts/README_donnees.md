@@ -580,6 +580,13 @@ contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1,
   (`scripts/etourdissement.gd`), pour toute attaque ou sort. Avec le système
   `touche_5_etourdi` (la seule Jeanzantest), le sort de la touche 5 part quand même,
   à son coût et à sa recharge ordinaires, et met fin à l'étourdissement (`lever()`).
+- **Étourdi, sans étoiles** (système `etourdi_sans_etoiles`, la seule carte d'essai) :
+  `scripts/signe_etourdi.gd`, pour le héros, un ennemi ou un boss. Le corps titube, la
+  tête tombe et se secoue, de la matière en retombe, une jauge claire se vide. Une
+  matière de plus : une ligne dans `matieres` de `etourdi.json`, et la famille de
+  l'ennemi dans `familles`. Un corps à part appelle lui-même
+  `SigneEtourdi.montrer(self, secondes, {"matiere": "sable", "ampleur": 3.0})` ; les
+  autres options sont en tête du script.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
