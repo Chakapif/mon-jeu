@@ -8,9 +8,15 @@ extends RefCounted
 ## la liste en vente a changé ("edition"), à l'ouverture de la boutique.
 ## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
 ## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
+## Système "trois_marchands" : le stock reste un seul, et "rayons" dit quel
+## personnage vend quoi. Tous achètent tout ; les rachats sont communs.
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
+const SYSTEME_TROIS := "trois_marchands"
+## Mots de "rayons", en plus des noms d'emplacement (arme, bouclier, torse...).
+const TOUT_L_EQUIPEMENT := "equipement"
+const TOUT := "tout"
 
 ## clé d'objet -> quantité restante. Un article épuisé reste à 0.
 var stock: Dictionary = {}
@@ -58,6 +64,31 @@ func _ajouter(tire: Dictionary) -> void:
 	if not tire.is_empty():
 		var cle := Butin.cle(tire["id"], tire["rarete"])
 		stock[cle] = int(stock.get(cle, 0)) + int(tire["quantite"])
+
+
+## Ce que vend le personnage [param id_pnj] : clé -> quantité restante. Tout le
+## stock s'il n'a pas de rayon à lui, comme sur la carte de jeu.
+func articles_de(id_pnj: String) -> Dictionary:
+	if not Catalogue.systeme_actif(SYSTEME_TROIS) \
+			or not Catalogue.reglages_marchand().get("rayons", {}).has(id_pnj):
+		return stock
+	var articles := {}
+	for cle: String in stock:
+		if vendeur_de(cle) == id_pnj:
+			articles[cle] = stock[cle]
+	return articles
+
+
+## Le seul marchand qui vend cet objet : le premier de "rayons" qui en veut. Il se
+## décide sur l'emplacement : une pièce ajoutée à objets.json trouve le sien seule.
+static func vendeur_de(cle: String) -> String:
+	var emplacement := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+	var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
+	for id_pnj: String in rayons:
+		var voulus: Array = rayons[id_pnj]
+		if TOUT in voulus or emplacement != "" and (TOUT_L_EQUIPEMENT in voulus or emplacement in voulus):
+			return id_pnj
+	return ""
 
 
 # Le joueur a pu gagner des niveaux depuis le tirage : mêmes articles, à son niveau.
