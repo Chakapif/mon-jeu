@@ -721,7 +721,8 @@ func _carte_d_essai() -> void:
 	_verifier(plus_haute, "c'est l'île la plus haute")
 	var degagement: float = CombatFinal.Place._degagement(iles, sommet, lieu)
 	_verifier(degagement >= 2.0, "rien ne pousse dessus (%.1f m)" % degagement)
-	_verifier(_boss.portail.find_children("Colonne*", "MeshInstance3D", true, false).size() == 2, "une colonne noire bordée de violet")
+	var fumee := _boss.portail.get_node_or_null("Fumee") as MeshInstance3D
+	_verifier(fumee != null and fumee.is_visible_in_tree() and fumee.mesh.get_aabb().size.y > 300.0, "une fumée noire monte très haut au-dessus")
 
 	print("\n-- Réservé au niveau 60 --")
 	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["portail"]
