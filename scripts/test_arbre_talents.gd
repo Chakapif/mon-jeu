@@ -51,6 +51,7 @@ func _lancer() -> void:
 	await _tester_points()
 	await _tester_sorts()
 	await _tester_rangees()
+	await _tester_journal()
 	await _tester_tenues()
 	await _tester_bientot()
 	await _tester_effets()
@@ -298,6 +299,57 @@ func _tester_rangees() -> void:
 		await _clic(_centre(_case("vigueur")))
 	_verifier(_talents.rang("vigueur") == 4 and _message() == "Déjà au maximum", "4 rangs au plus : « %s »" % _message())
 	_joueur.reinitialiser()
+
+
+# --- Le fichier de partie -----------------------------------------------------
+
+## Tient la place du module de journal (debug_log.gd) et garde ses lignes.
+class FauxJournal extends Node:
+	var lignes: Array = []
+
+	func info(categorie: String, message: String) -> void:
+		if categorie == "talents":
+			lignes.append(message)
+
+
+func _tester_journal() -> void:
+	print("-- Le fichier de partie --")
+	var modules: Dictionary = root.get_node("Debug")._modules
+	var avant = modules.get("log")
+	var faux := FauxJournal.new()
+	root.add_child(faux)
+	modules["log"] = faux
+	_perso.gagner_niveaux(1)
+	if _hud.panneau_talents.visible:
+		await _touche(KEY_N)
+	await _touche(KEY_N)
+	_verifier_ligne(faux, "fenêtre ouverte : 0 point mis, 2 à placer")
+	await _clic(_centre(_case("vigueur")))
+	_verifier_ligne(faux, "point mis : vigueur (Vigueur) 1/4, reste 1")
+	await _clic(_centre(_case("pied_leger")))
+	_verifier_ligne(faux, "refusé : pied_leger (Pied léger), " + _message())
+	await _clic(_centre(_case("vigueur")), MOUSE_BUTTON_RIGHT)
+	_verifier_ligne(faux, "point repris : vigueur (Vigueur) 0/4, reste 2")
+	await _clic(_centre(_case("vigueur")), MOUSE_BUTTON_RIGHT)
+	_verifier_ligne(faux, "reprise refusée : vigueur (Vigueur), Aucun point à reprendre ici")
+	await _clic(_centre(_case("vigueur")))
+	faux.lignes.clear()
+	await _clic(_centre(_hud.panneau_talents._tout_reprendre))
+	_verifier_ligne(faux, "tout repris : 1 point rendu")
+	await _images()
+	_verifier(faux.lignes.is_empty(), "rien d'autre ne s'écrit tout seul %s" % [faux.lignes])
+	if avant == null:
+		modules.erase("log")
+	else:
+		modules["log"] = avant
+	faux.free()
+	_joueur.reinitialiser()
+
+
+# Une seule ligne depuis la dernière lecture, et c'est celle-là.
+func _verifier_ligne(journal: FauxJournal, attendue: String) -> void:
+	_verifier(journal.lignes == [attendue], "[talents] %s" % " | ".join(journal.lignes))
+	journal.lignes.clear()
 
 
 # --- Les tenues ---------------------------------------------------------------

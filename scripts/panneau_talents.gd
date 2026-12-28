@@ -51,7 +51,10 @@ func _init(talents: RefCounted) -> void:
 	talents.change.connect(rafraichir)
 	visibility_changed.connect(func() -> void:
 		_dire("")
-		rafraichir())
+		rafraichir()
+		if visible:
+			_noter("fenêtre ouverte : %s, %d à placer" % [
+				_compter_points(_talents.points_mis(), "mis"), _talents.points_restants()]))
 
 
 func _ready() -> void:
@@ -103,6 +106,7 @@ func _haut() -> HBoxContainer:
 	_tout_reprendre.focus_mode = Control.FOCUS_NONE
 	_tout_reprendre.visible = Catalogue.arbre_talents().get("reprise", false)
 	_tout_reprendre.pressed.connect(func() -> void:
+		_noter("tout repris : " + _compter_points(_talents.points_mis(), "rendu"))
 		_talents.vider()
 		_dire("Tous les points sont rendus")
 		modifie.emit())
@@ -159,19 +163,43 @@ func _mettre(id: String) -> void:
 	var refus: String = _talents.refus(id)
 	if _talents.mettre(id):
 		_dire("")
+		_noter_point("point mis", id)
 		modifie.emit()
 	else:
 		_dire(refus)
+		_noter("refusé : %s, %s" % [_designer(id), refus])
 
 
 func _reprendre(id: String) -> void:
 	var refus: String = _talents.refus_de_reprise(id)
 	if _talents.reprendre(id):
 		_dire("")
+		_noter_point("point repris", id)
 		modifie.emit()
 	else:
 		_dire(refus)
+		_noter("reprise refusée : %s, %s" % [_designer(id), refus])
 
 
 func _dire(texte: String) -> void:
 	_message.text = texte
+
+
+# --- Fichier de partie --------------------------------------------------------
+
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("talents", message)
+
+
+func _noter_point(quoi: String, id: String) -> void:
+	_noter("%s : %s %d/%d, reste %d" % [quoi, _designer(id), _talents.rang(id),
+		_talents.rang_max(_talents.talent(id)), _talents.points_restants()])
+
+
+func _designer(id: String) -> String:
+	return "%s (%s)" % [id, _talents.talent(id)["nom"]]
+
+
+static func _compter_points(nombre: int, etat: String) -> String:
+	var s := "s" if nombre > 1 else ""
+	return "%d point%s %s" % [nombre, s, etat if etat == "mis" else etat + s]

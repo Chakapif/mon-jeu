@@ -222,6 +222,7 @@ ces appels ne font rien.
 | `[progression]` | expérience, niveau atteint |
 | `[combat]` | mort du joueur (et le détail des combats) |
 | `[vagues]` | vague finie |
+| `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris |
 
 ### Un seul identifiant pour suivre un ennemi
 
