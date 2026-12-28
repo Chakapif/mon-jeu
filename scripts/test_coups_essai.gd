@@ -58,6 +58,10 @@ func _images(n: int) -> void:
 func _charger(chemin: String) -> void:
 	if _scene != null:
 		_scene.free()
+	# L'arbre de talents a sa propre barre de départ (test_arbre_talents.gd).
+	if Catalogue.choisir_reglages("essai" if chemin == ESSAI else ""):
+		Catalogue.forcer_systeme("arbre_talents", false)
+		root.get_node("Joueur").relire_donnees()
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
