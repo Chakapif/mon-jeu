@@ -1210,32 +1210,36 @@ func _objets_au_hasard(carte: Node) -> int:
 	return des_styles.size()
 
 
-# Essayer les styles sur la carte d'essai, puis les couper : la barre revient.
+# Couper les styles dans F1 : leurs sorts quittent la barre. La carte d'essai n'a pas ce bouton.
 func _controler_l_interrupteur() -> void:
-	print("\n-- L'interrupteur « styles » de la carte d'essai --")
+	print("\n-- L'interrupteur « styles » --")
 	var carte := await _changer_de_carte("essai")
+	_verifier(carte.get_node("Essais/PanneauF1").find_child("Systeme_styles", true, false) == null, "la carte d'essai n'a pas l'interrupteur")
+	carte = await _changer_de_carte("jeanzantest")
+	carte = await _regler_les_styles(carte, false)
+	await _au_niveau(20)
 	var normale := _barre()
+	_verifier(normale.count("") == normale.size(), "styles coupés : aucun sort, la classe n'en donne pas ici %s" % [normale])
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	var chemin: String = sauvegarde.chemin
 	for arme in ["", "arc", "baton", "epee"]:
 		if arme != "":
 			await _porter("arme", arme)
 		carte = await _regler_les_styles(carte, true)
-		_verifier(_barre() != normale and Styles.actif(), "allumé, %s : %s" % [arme if arme != "" else "sans arme", _barre()])
+		_verifier(_barre().count("") <= 3 and Styles.actif(), "allumé, %s : %s" % [arme if arme != "" else "sans arme", _barre()])
 		sauvegarde.chemin = CHEMIN
 		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
 		carte = await _regler_les_styles(carte, false)
-		_verifier(_barre() == normale, "éteint : la barre normale revient %s" % [_barre()])
+		_verifier(_barre() == normale, "éteint : ses sorts quittent la barre %s" % [_barre()])
 		# Le jeu fermé styles allumés : à la reprise, ils sont éteints.
 		_joueur.reinitialiser()
 		sauvegarde.charger(_joueur)
 		await _images(3)
-		_verifier(_barre() == normale, "partie reprise : la barre normale aussi %s" % [_barre()])
+		_verifier(_barre() == normale, "partie reprise : toujours aucun %s" % [_barre()])
 		_effacer_les_fichiers()
 		sauvegarde.chemin = chemin
 	carte = await _regler_les_styles(carte, true)
-	await _controler_les_styles_avec_l_arbre()
-	carte = await _regler_les_styles(carte, false)
+	await _controler_le_changement_d_arme()
 	# Une barre rangée par le joueur, elle, n'est pas touchée (sur la carte d'essai, l'arbre de talents la complète).
 	await _changer_de_carte("jeu")
 	_joueur.personnage.sorts.retirer_de_la_barre(0)
@@ -1245,17 +1249,10 @@ func _controler_l_interrupteur() -> void:
 	_verifier(_joueur.personnage.sorts.connait("coup_puissant") and _barre() == rangee, "sans y toucher, la barre du joueur reste la sienne")
 
 
-# Styles et arbre de talents allumés ensemble : un point mis ne change pas la barre, et
-# changer d'arme ne coûte pas de vie.
-func _controler_les_styles_avec_l_arbre() -> void:
+func _controler_le_changement_d_arme() -> void:
 	await _au_niveau(20)
 	await _porter("torse", "cuirasse")
 	await _porter("arme", "epee")
-	var barre := _barre()
-	for i in 3:
-		_verifier(_joueur.talents.mettre("vigueur"), "un point dans l'arbre, styles allumés")
-	await _images(3)
-	_verifier(_barre() == barre and "coup_simple" in barre, "la barre reste celle du style %s" % [_barre()])
 	var personnage: Personnage = _joueur.personnage
 	personnage.restaurer_tout()
 	var pleins := [personnage.obtenir_pv_max(), personnage.obtenir_mana_max()]
