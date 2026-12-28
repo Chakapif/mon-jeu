@@ -264,7 +264,6 @@ func _tester_bois_eteint() -> void:
 	_verifier(not marchand.stock.has(HACHE) and not marchand.stock.has(PIOCHE), "Gaspard n'en vend pas")
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	_verifier(not _lire()["partie"]["joueur"].has("cadeaux"), "l'ancienne sauvegarde reste sans note")
-	_joueur.cadeaux = [HACHE, PIOCHE]
 	await _rouvrir({}, "jeu")
 	await _rouvrir()
 	_attendu(UN_DE_CHAQUE, "les systèmes rallumés : la même hache et la même pioche")

@@ -62,6 +62,12 @@ func _ouvrir_scene(carte := "res://scenes/essai.tscn") -> void:
 	_scene = load(carte).instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
+	await _suivre_la_scene(_scene)
+
+
+# [param scene] : ouverte par le test, ou rechargée par le jeu.
+func _suivre_la_scene(scene: Node) -> void:
+	_scene = scene
 	await _images(5)
 	_joueur = _scene.get_node("Player")
 	_bucheron = _scene.get_node_or_null("Bucheron")

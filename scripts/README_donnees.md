@@ -379,7 +379,7 @@ nulle part : sac, équipement, sol ou coffre.
 
 **Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
 éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
-système est rallumé.
+système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est jamais parti.
 
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
