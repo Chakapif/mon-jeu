@@ -87,7 +87,7 @@ func _tester_objet_au_choix() -> void:
 	var personnage: Personnage = joueur.personnage
 	var sac: Inventaire = joueur.inventaire
 	var cles := quetes.objets_au_choix(QUETE)
-	_verifier(cles.size() == 10 and cles.all(func(cle: String) -> bool:
+	_verifier(cles.size() == Catalogue.lister_equipements().size() and cles.all(func(cle: String) -> bool:
 		var objet := Catalogue.obtenir_objet(cle)
 		return objet.get("rarete", "") == "legendaire" and objet.get("emplacement", "") != ""),
 		"carte d'essai : %d objets légendaires, tous équipables" % cles.size())
