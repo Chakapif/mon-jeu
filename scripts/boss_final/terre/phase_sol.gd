@@ -11,7 +11,7 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 ##   TRAQUE   quelqu'un a bougé : le rond rouge le suit, se fige, et il jaillit.
 ##            Il laisse un trou.
 ## Le piège : bouger exprès près d'une colonne, puis s'écarter. Il s'y assomme. On
-## brûle ses racines en faisant le tour de lui (deux fois) ; l'assommage d'après,
+## brûle ses racines en faisant le tour de lui (« noeuds ») ; l'assommage d'après,
 ## c'est l'examen des dégâts.
 
 signal etape_change(etape: Etape)
