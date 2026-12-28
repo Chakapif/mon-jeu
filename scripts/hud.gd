@@ -235,7 +235,12 @@ func _ouvrir_panneau(panneau: Panel) -> void:
 	panneau.visible = true
 	panneau_ouvert = panneau
 	_rafraichir_panneau(panneau)
+	get_node("/root/Debug").noter("fenetre", "ouverte : " + _nom_du_panneau(panneau))
 	panneau_ouvert_change.emit()
+
+
+func _nom_du_panneau(panneau: Panel) -> String:
+	return {panneau_journal: "journal", panneau_sac: "sac", panneau_profil: "profil"}[panneau]
 
 
 func _demander_carte() -> void:
@@ -523,9 +528,14 @@ func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 
 # L'affichage suit tout seul : la barre a changé (sorts_change).
 func _sur_sort_pose(id_sort: String, emplacement: EmplacementSort) -> void:
+	var avant: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+	var case := emplacement.index_emplacement
 	if fournisseur_donnees.has_method("deplacer_sort") \
-			and fournisseur_donnees.deplacer_sort(emplacement.index_emplacement, id_sort):
+			and fournisseur_donnees.deplacer_sort(case, id_sort):
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+		get_node("/root/Debug").noter("sorts", "rangé : %s, case %d -> case %d%s" % [id_sort,
+			avant.find(id_sort) + 1, case + 1,
+			", échangé avec " + avant[case] if avant[case] != "" else ""])
 
 
 func _declencher_emplacement_sort(index: int) -> void:
