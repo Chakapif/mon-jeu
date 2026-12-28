@@ -59,17 +59,13 @@ func dans_la_zone(point: Vector3) -> bool:
 
 
 func _frapper() -> void:
-	var debug := get_node("/root/Debug")
-	debug.annoncer_coup("météorite")
-	if debug.has_method("annoncer_attaque"):
-		debug.annoncer_attaque(self, "météorite")
 	var touches: Array = []
 	for groupe in reglages["blesse"]:
 		for cible: Node3D in get_tree().get_nodes_in_group(groupe):
 			if dans_la_zone(cible.global_position) and _a_decouvert(cible):
 				touches.append(cible)
 	for cible: Node3D in touches:
-		Explosion.blesser(cible, roundi(_vie_max(cible) * float(reglages["part_de_vie"])))
+		_blesser(cible)
 		Bousculade.bousculer(cible, _fuite(cible), float(reglages["recul_m"]))
 	_noter("choc en %s, %d touché(s)" % [get_node("/root/Debug").lieu(global_position), touches.size()])
 	tombee.emit(touches)
@@ -90,10 +86,17 @@ func _fuite(cible: Node3D) -> Vector3:
 	return sens if sens.length() > 0.05 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 
 
-func _vie_max(cible: Node) -> int:
+# Zone rouge : le bouclier n'y peut rien.
+func _blesser(cible: Node3D) -> void:
+	var debug := get_node("/root/Debug")
+	var part := float(reglages["part_de_vie"])
 	if cible.is_in_group("joueur"):
-		return get_node("/root/Joueur").personnage.obtenir_pv_max()
-	return cible.personnage.obtenir_pv_max() if "personnage" in cible else 0
+		debug.annoncer_attaque("météorite", "choc")
+		cible.get_node("CombatJoueur").recevoir_degats(
+				roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * part), true)
+	elif "personnage" in cible:
+		debug.annoncer_coup("météorite")
+		Explosion.blesser(cible, roundi(cible.personnage.obtenir_pv_max() * part))
 
 
 func _noter(message: String) -> void:

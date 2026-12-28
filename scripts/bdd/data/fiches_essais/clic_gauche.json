@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cliquer brièvement sur un squelette, puis dans le vide.",
+	"trace": "\\[cible\\] clic gauche",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 95,

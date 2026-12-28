@@ -572,6 +572,7 @@ func envoyer(texte: String) -> void:
 	if texte.begins_with("/"):
 		var resultat := Commandes.executer(texte)
 		ligne["resultat"] = resultat
+		get_node("/root/Debug").noter("terminal", "%s -> %s" % [texte, resultat.get_slice("\n", 0)])
 		_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
 		_ecrire(ligne)
 	elif _ecrire(ligne):

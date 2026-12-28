@@ -1,0 +1,78 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="normal"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.2392, 0.2078, 0.1333, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.6471, 0.5412, 0.3216, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="survole"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.3608, 0.302, 0.1686, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.9098, 0.7882, 0.5294, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="appuye"]
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 5.0
+bg_color = Color(0.1333, 0.1137, 0.07059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9098, 0.7882, 0.5294, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="grise"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.1216, 0.1216, 0.1412, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.2353, 0.2353, 0.2588, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[resource]
+BoutonCadre/base_type = &"Button"
+BoutonCadre/colors/font_color = Color(0.949, 0.902, 0.7843, 1)
+BoutonCadre/colors/font_hover_color = Color(1, 1, 1, 1)
+BoutonCadre/colors/font_pressed_color = Color(0.9098, 0.7882, 0.5294, 1)
+BoutonCadre/colors/font_hover_pressed_color = Color(0.9098, 0.7882, 0.5294, 1)
+BoutonCadre/colors/font_disabled_color = Color(0.5412, 0.5412, 0.5647, 1)
+BoutonCadre/styles/normal = SubResource("normal")
+BoutonCadre/styles/hover = SubResource("survole")
+BoutonCadre/styles/pressed = SubResource("appuye")
+BoutonCadre/styles/hover_pressed = SubResource("appuye")
+BoutonCadre/styles/disabled = SubResource("grise")
