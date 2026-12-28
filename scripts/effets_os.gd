@@ -36,9 +36,10 @@ static func pour(ennemi: Node) -> Node3D:
 	return neuf
 
 
-## Au chargement : les morceaux et les éclats sont dessinés une fois.
-static func preparer(ennemi: Node3D) -> void:
-	if ennemi.is_inside_tree():
+## Au chargement : les morceaux et les éclats sont dessinés une fois. Sans type :
+## l'appel est différé, l'ennemi peut être détruit entre-temps.
+static func preparer(ennemi) -> void:
+	if is_instance_valid(ennemi) and ennemi.is_inside_tree():
 		pour(ennemi)._chauffer(ennemi)
 
 
