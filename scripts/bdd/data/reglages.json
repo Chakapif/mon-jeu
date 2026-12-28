@@ -30,6 +30,7 @@
 	"auto_attaque_intervalle_distance_s": 2.0,
 	"attaque_1_zone_m": 5.0,
 	"ciblage_tab_libre_m": 0.0,
+	"anticipation_ennemis_s": 0.0,
 	"immortel_permis": 0.0,
 	"hors_carte_y": -30.0,
 	"hors_carte_dernier_sol": 0.0,
