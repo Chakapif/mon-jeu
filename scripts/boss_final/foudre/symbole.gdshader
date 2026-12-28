@@ -53,7 +53,7 @@ void fragment() {
 		(1.0 - smoothstep(0.0, 0.13, abs(r - 0.54))) * 0.25, creux);
 	float bord = (1.0 - smoothstep(0.0, 0.07, abs(r - 0.62))) * 0.25;
 	float blanc = clamp(coeur + filets * 0.55 + bord, 0.0, 1.0);
-	float fond = mix(0.55, 0.8, creux);
+	float fond = mix(0.75, 0.85, creux);
 	ALBEDO = mix(teinte * mix(fond, 1.0, clamp(coeur + filets + bord, 0.0, 1.0)), vec3(1.0), blanc);
 	ALPHA = clamp(signe + halo, 0.0, 1.0);
 }
