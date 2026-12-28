@@ -29,6 +29,7 @@ const BONNE_DISTANCE := 12.0
 const VUE_RAD_S := 2.5
 const DEMI_TOUR_RAD_S := 14.0
 const TOUR_DU_SOCLE := 1.5   # son rayon et celui du héros
+const MARGE_M := 0.7         # autour du coup d'un fantôme
 const PLONGEE_DEG := -30.0
 const HAUT_DE_L_ECRAN_DEG := 31.0  # la caméra voit à 35° au-dessus de son axe
 const DEMI_COTE := 27       # la carte des trous, en cases d'un mètre
@@ -112,12 +113,12 @@ func _se_battre(delta: float) -> void:
 		_arreter()
 		_atterrissage = Vector3.INF
 		return
-	if _fuir_son_regard(delta):
-		return
-	_designer(sorcier)
 	var avant_parade := _avant_le_jaune()
 	if avant_parade <= PARADE_S:
 		_combat.lancer("blocage")
+	if _fuir_son_regard(delta):
+		return
+	_designer(sorcier)
 	var dangers := _dangers()
 	var delai := _delai(_joueur.global_position, dangers)
 	var loin: float = _plat(sorcier.global_position - _joueur.global_position).length() > BONNE_DISTANCE + 8.0
@@ -126,6 +127,9 @@ func _se_battre(delta: float) -> void:
 		_attaquer(sorcier, avant_parade - PARADE_S)
 		return
 	_avant_choix -= delta
+	if delai > 0.8 and _atterrissage == Vector3.INF and _le_ver_ecoute():
+		_arreter()
+		return
 	if _but == Vector3.INF or _avant_choix <= 0.0 or _delai(_but, dangers) < INF:
 		_but = _meilleure_place(dangers)
 		_avant_choix = 0.2
@@ -161,7 +165,23 @@ func _fuir_son_regard(delta: float) -> bool:
 		_dos = vue.rotation.y + PI
 	vue.rotation.y = rotate_toward(vue.rotation.y, _dos, DEMI_TOUR_RAD_S * delta)
 	_joueur.cap = vue.rotation.y + PI
+	if absf(angle_difference(vue.rotation.y, _dos)) < 0.1:
+		_s_ecarter_de_dos()
 	return true
+
+
+# Un fantôme frappe pendant le gong : il court droit devant lui, sans tourner la vue.
+func _s_ecarter_de_dos() -> void:
+	var ici := _joueur.global_position
+	var dangers := _dangers()
+	if _delai(ici, dangers) == INF:
+		return
+	for angle: float in [0.0, 0.4, -0.4, 0.8, -0.8]:
+		for loin: float in [4.0, 6.5, 9.0]:
+			var but: Vector3 = ici + _joueur.devant().rotated(Vector3.UP, angle) * loin
+			if _delai(but, dangers) == INF and _chemin_libre(ici, but):
+				_courir(but, 0.3)
+				return
 
 
 # Secondes avant le prochain coup à parer.
@@ -204,7 +224,38 @@ func _dangers() -> Array:
 		var fantome: Fantome = _final.fantomes.de(element)
 		if fantome is FantomeSimple and fantome._repere != null:
 			liste.append([_dans_le_rond.bind(fantome._repere.global_position, 4.8), maxf(fantome._attente, 0.0)])
+		elif not fantome is FantomeSimple and fantome.en_attaque():
+			liste.append_array(_dangers_du_fantome(element, fantome))
 	return liste
+
+
+# Les vrais fantômes suivent le héros, puis se fixent : c'est là qu'il faut sortir.
+func _dangers_du_fantome(element: String, fantome: Fantome) -> Array:
+	match element:
+		"air":
+			if is_instance_valid(fantome._ombre) and fantome._ombre.est_coloree:
+				return [[_dans_le_rond.bind(fantome._ombre.global_position, float(fantome._fiche["rayon_m"]) + MARGE_M),
+					fantome._ombre.restant]]
+		"eau":
+			if fantome._attente > 0.0 and fantome._attente <= float(fantome._fiche["verrou_s"]):
+				return [[_sous_la_bande.bind(fantome), fantome._attente]]
+		"terre":
+			if fantome._rond.visible:
+				return [[_dans_le_rond.bind(fantome._rond.global_position, float(fantome._reglages["jaillir_rayon"]) + MARGE_M), 0.3]]
+	return []
+
+
+func _sous_la_bande(point: Vector3, fantome: Fantome) -> bool:
+	var ici: Vector3 = fantome._bande.global_transform.affine_inverse() * point
+	return absf(ici.x) < float(fantome._fiche["largeur_m"]) / 2.0 + MARGE_M \
+		and absf(ici.z) < float(fantome._fiche["longueur_m"]) / 2.0 + MARGE_M
+
+
+# Le Ver écoute : ne plus bouger jusqu'à ce qu'il s'en aille.
+func _le_ver_ecoute() -> bool:
+	var ver: Fantome = _final.fantomes.de("terre")
+	return ver != null and not ver is FantomeSimple and ver.en_attaque() and ver._attente < 0.15 \
+		and not ver._rond.visible and not ver._corps.visible
 
 
 func _dans_la_zone(point: Vector3, zone: Array, marge: float) -> bool:

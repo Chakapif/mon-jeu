@@ -9,7 +9,7 @@ extends SceneTree
 ##
 ## Dans le vrai jeu (carte d'essai), avec le héros que le combat attend (niveau 60, tout
 ## en épique, à l'arc), par la commande /phase : à 1 point de vie, la phase recommence. Les
-## plateformes sont les mannequins de l'ossature si les vraies n'ont pas de pilote.
+## plateformes sont les mannequins de l'ossature ; les fantômes sont les vrais, s'ils existent.
 ## Code de sortie 1 si un test échoue.
 
 const Pilote := preload("res://scripts/boss_final/sorcier/pilote.gd")
@@ -117,6 +117,7 @@ func _jouer(depart: int) -> float:
 	_final.essai.vaincu.connect(func() -> void: _reprises[_phase] = _reprises.get(_phase, 0) + 1)
 	print(Commandes.executer("/phase %d" % depart))
 	_pilote = Pilote.new(_joueur, _final)
+	_final.mannequins = true  # le Sorcier est là ; pour les plateformes, voir plus haut
 	var ecoutees: Punitions
 	var etape := -1
 	var temps := 0.0
@@ -232,6 +233,14 @@ func _force_du_heros() -> Array:
 
 func _noter_l_erreur(_j: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 	_erreurs[_phase] = _erreurs.get(_phase, []) + [esprit + "/" + erreur + (" !" if majeure else "")]
+	if _trace:
+		var combat := _joueur.get_node("CombatJoueur")
+		var fantomes := _final.fantomes.elements().filter(func(element: String) -> bool:
+			return _final.fantomes.de(element).en_attaque())
+		print("      ERREUR %s/%s : %s, Sorcier à %.0f m, fantômes %s, incante %s, en action %s, but %s, atterrissage %s" % [esprit, erreur,
+			_joueur.global_position - _final.dalle.global_position,
+			_joueur.global_position.distance_to(_final.sorcier.global_position), fantomes,
+			combat.incante(), combat.en_action(), _pilote._but - _final.dalle.global_position, _pilote._atterrissage])
 
 
 # lances, griffe, implosion, orbe, rayon, sceau ; en majuscules, les grands gestes.
