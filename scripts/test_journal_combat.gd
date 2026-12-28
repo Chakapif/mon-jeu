@@ -281,14 +281,16 @@ func _tester_les_soins() -> void:
 	await _attendre(1.5)
 	_une_ligne({"par": "repos", "change": float(_heros.obtenir_pv() - pv), "vie": float(_heros.obtenir_pv())},
 		"dix points de repos, une seule ligne")
+	# Un niveau monte le maximum du héros, pas sa vie : une ligne seulement si elle bouge.
+	pv = _heros.obtenir_pv()
 	_heros.gagner_niveaux(1)
+	var attendues := 0 if _heros.obtenir_pv() == pv else 1
 	var lignes := _nouvelles()
 	var joueur := lignes.filter(func(l: Dictionary) -> bool: return l["a"] == "joueur" and l.get("par") == "niveau")
 	var ennemis := lignes.filter(func(l: Dictionary) -> bool: return l["a"] != "joueur" and l.get("par") == "niveau du joueur")
-	_verifier(joueur.size() == 1 and joueur.size() + ennemis.size() == lignes.size(),
-		"un niveau : la vie du joueur, et celle de %d ennemis qui la suit" % ennemis.size())
-	if joueur.size() + ennemis.size() != lignes.size():
-		print("        ", lignes)
+	var bonne := joueur.size() == attendues and joueur.size() + ennemis.size() == lignes.size()
+	_verifier(bonne, "un niveau : %d ligne pour le héros, et la vie de %d ennemis qui la suit%s" % [
+		joueur.size(), ennemis.size(), "" if bonne else " %s" % [lignes]])
 
 
 # Ce que la fiche de chaque essai fait chercher (outils/lire_partie.py essais).
