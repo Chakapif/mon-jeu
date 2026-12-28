@@ -75,7 +75,7 @@ func _sur_coup(cible: Node3D, degats: int) -> void:
 	if "feu" in _donnes and cible.est_vivant():
 		var brulure := roundi(degats * float(_reglages["feu"]["brulure"]))
 		get_node("/root/Debug").annoncer_coup("bonus_feu")
-		CoupDonne.porter(cible, brulure)
+		CoupDonne.porter(cible, brulure, false)
 		total += brulure
 	if "eau" in _donnes:
 		var personnage: Personnage = get_node("/root/Joueur").personnage

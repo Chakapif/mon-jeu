@@ -182,7 +182,8 @@ func lancer_case(index: int) -> bool:
 func lancer(id: String) -> bool:
 	# Avec une arme à distance, la case [param id] tire ; la recharge reste celle
 	# de la case : changer d'arme ne la remet pas à zéro.
-	var capacite: Dictionary = get_node("/root/Joueur").capacite(id)
+	var joueur := get_node("/root/Joueur")
+	var capacite: Dictionary = joueur.personnage.presser(joueur.capacite(id))
 	if capacite.is_empty():
 		return false
 	if not est_vivant() or _en_mort():
@@ -241,7 +242,7 @@ func lancer(id: String) -> bool:
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
 	_viser(capacite, designee)
-	_jouer(capacite.get("animation", ""))
+	_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
 	_partir(capacite, id)
 	return true
 
@@ -450,6 +451,20 @@ func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
 
 
+## Vrai si le héros peut lancer un objet : même en courant ou en incantant.
+func mains_libres() -> bool:
+	return est_vivant() and not _en_mort() and not bouclier_leve() and not _vol_interdit({}) \
+		and not Etourdissement.est_etourdi(_joueur)
+
+
+## Le geste du lancer, sauf si une attaque ou un sort a déjà le sien.
+func geste_de_lancer(direction: Vector3, duree: float) -> void:
+	if en_action():
+		return
+	_tourner_vers(direction)
+	_jouer("Throw", duree)
+
+
 # Vrai pendant la scène de la mort, et dans le vol ou la visée de MJ : plus rien ne
 # touche le corps.
 func _en_mort() -> bool:
@@ -538,9 +553,9 @@ func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-	CoupDonne.porter(cible, degats)
+	var donnes := CoupDonne.porter(cible, degats)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
-	var touches: Array = [[cible, degats, ecart]] \
+	var touches: Array = [[cible, donnes, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
@@ -614,9 +629,9 @@ func _foudroyer() -> void:
 	var touches: Array = []
 	if touche != null:
 		var degats := _degats("degats")
-		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
+		var ecart := _joueur.global_position.distance_to(touche.global_position)
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-		CoupDonne.porter(touche, degats)
+		touches.append([touche, CoupDonne.porter(touche, degats), ecart])
 		Controles.appliquer(touche, _en_cours, touche.global_position - _joueur.global_position)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
@@ -626,7 +641,9 @@ func _foudroyer() -> void:
 
 # Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
-	return get_node("/root/Joueur").personnage.degats_de(int(_en_cours[champ]), bonus_degats)
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	return heros.degats_portes(int(_en_cours[champ]), bonus_degats,
+		heros.caracteristique_de(_en_cours))
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
@@ -662,8 +679,10 @@ func recevoir_degats(montant: int, imparable := false) -> void:
 	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(get_node("/root/Joueur").talents.valeur("degats_recus",
-			montant * (1.0 - reduction_armure()) * (1.0 - protection))), 1)
+		var joueur := get_node("/root/Joueur")
+		montant = maxi(roundi(joueur.talents.valeur("degats_recus",
+			montant * (1.0 - reduction_armure()) * (1.0 - protection)
+				* joueur.personnage.effets.facteur("degats_recus"))), 1)
 	stats.blesser(montant)
 
 
@@ -783,13 +802,15 @@ func _ennemi_le_plus_proche(capacite: Dictionary) -> Node3D:
 	return meilleur
 
 
-# [param duree] : le geste est étiré ou pressé pour durer ce temps (0 : tel quel).
-func _jouer(clip: String, duree := 0.0) -> void:
+# [param duree] : le geste est étiré ou pressé pour durer ce temps (0 : à l'allure
+# [param allure], 1 : tel quel).
+func _jouer(clip: String, duree := 0.0, allure := 1.0) -> void:
 	var nom := "combat/" + clip
 	if _lecteur == null or not _lecteur.has_animation(nom):
 		return
 	_lecteur.stop()
-	var allure := 1.0 if duree <= 0.0 else _lecteur.get_animation(nom).length / duree
+	if duree > 0.0:
+		allure = _lecteur.get_animation(nom).length / duree
 	_lecteur.play(nom, -1, allure)
 	geste_joue.emit(clip, duree)
 

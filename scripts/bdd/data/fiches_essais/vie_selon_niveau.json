@@ -1,7 +1,7 @@
 {
 	"id": "vie_selon_niveau",
 	"nom": "Vie des boss selon le niveau",
-	"description": "La vie des boss et des monstres suit le niveau et l'arme, pour que les combats gardent leur durée.",
+	"description": "La vie des boss et des gardiens suit le niveau du héros, pour que les combats gardent leur durée.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Affronter Cethiel à deux niveaux différents.",

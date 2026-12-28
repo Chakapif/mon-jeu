@@ -485,13 +485,6 @@ func subir_degats(montant: int) -> void:
 		_changer_etat(avant_le_coup if avant_le_coup == Etat.ATTAQUE else Etat.POURSUITE)
 
 
-## La carte se ferme : il en est déjà sorti quand le héros retrouve son niveau
-## (essai_mj.gd), et n'a plus rien à accorder.
-func accorder_sa_vie() -> void:
-	if is_inside_tree():
-		super()
-
-
 func oublier_joueur() -> void:
 	_annuler_la_charge()
 	super()

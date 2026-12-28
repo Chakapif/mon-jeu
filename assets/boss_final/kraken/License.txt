@@ -1,0 +1,16 @@
+Le Kraken est fait de trois fichiers.
+
+1. tete.glb : tirée de « Octopus » par Poly by Google
+   Page : https://poly.pizza/m/26XWuxd1G4R (consultée le 2026-12-28)
+   Licence : Creative Commons Attribution 3.0 (CC-BY 3.0)
+   https://creativecommons.org/licenses/by/3.0/
+   Crédit obligatoire.
+   Modifications : tentacules retirées, surface lissée, arrière raccourci, couleurs
+   et ombres repeintes, pupilles, os et quatre animations ajoutés.
+
+2. tentacule.glb : tentacule de Quaternius (https://quaternius.com)
+   Fichier : banque/quaternius/monstres/tentacle_BR1vpIvvvv.glb
+   Licence : CC0 1.0, aucune citation obligatoire.
+   Modifications : image repeinte, matière moins métallique.
+
+3. gueule.glb : faite pour ce jeu.

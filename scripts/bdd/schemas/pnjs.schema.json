@@ -28,11 +28,35 @@
    "icone_carte": {
     "type": "string"
    },
+   "maitre_d_armes": {
+    "type": "boolean"
+   },
    "niveau": {
     "type": "integer"
    },
    "description": {
     "type": "string"
+   },
+   "resistances": {
+    "type": "object",
+    "properties": {
+     "air": {
+      "type": "number"
+     },
+     "eau": {
+      "type": "number"
+     },
+     "feu": {
+      "type": "number"
+     },
+     "terre": {
+      "type": "number"
+     },
+     "foudre": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false
    },
    "modele": {
     "type": "string"

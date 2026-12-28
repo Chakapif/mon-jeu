@@ -9,6 +9,8 @@ extends Node
 const Butin := preload("res://scripts/butin.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
+const EffetsPotions := preload("res://scripts/effets_potions.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
@@ -54,6 +56,8 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
 	# Une potion peut rendre une part du maximum : son info-bulle suit le niveau.
 	_donnees.personnage.niveau_change.connect(hud.rafraichir_sac.unbind(1))
+	_donnees.personnage.effets.commence.connect(_sur_effet_commence)
+	_donnees.personnage.effets.fini.connect(_sur_effet_fini)
 	_fournir()
 	_montrer_equipement()
 	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
@@ -62,8 +66,23 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 func _process(_delta: float) -> void:
 	if _joueur == null:
 		return
-	for corps in _corps_marques():
-		corps.signaler_butin(a_portee(corps))
+	var corps := _corps_marques()
+	for c in corps:
+		c.signaler_butin(a_portee(c))
+	_garder_un_texte(corps.filter(a_portee))
+
+
+# Un clic droit n'ouvre qu'un corps : lui seul le dit. Curseur loin de tous : le plus
+# proche du héros. Quand les textes parlent de F, qui les vide tous, chacun garde le sien.
+func _garder_un_texte(proches: Array) -> void:
+	if proches.size() < 2 or not Catalogue.systeme_actif(ToucheFouiller.SYSTEME_TEXTES):
+		return
+	var choisi := corps_sous(get_viewport().get_mouse_position())
+	if choisi == null or not choisi in proches:
+		choisi = proches.reduce(func(a: Node3D, b: Node3D) -> Node3D: return b if _distance(b) < _distance(a) else a)
+	for c in proches:
+		if c != choisi:
+			SigneButin.taire(c)
 
 
 ## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles.
@@ -227,10 +246,13 @@ func fouiller(corps: Node3D) -> bool:
 		get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+	get_node("/root/Debug").raconter(corps, "fouillé", {"objet": cle, "quantite": quantite})
 	corps.prendre_butin()
 	_outil_en_plus(corps)
 	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+	if not corps.butin.is_empty():
+		fouiller(corps)  # un second objet : grande vague
 	return true
 
 
@@ -280,9 +302,28 @@ func utiliser(cle: String) -> void:
 		get_node("/root/Debug").annoncer_soin(personnage, cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
+	elif EffetsPotions.duree(cle) > 0.0:
+		if personnage.effets.restant(cle) > 0.0:
+			message("%s agit encore %d s" % [objet["nom"], ceili(personnage.effets.restant(cle))])
+			return
+		_donnees.inventaire.retirer(cle)
+		get_node("/root/Debug").noter_objet("bu", cle)
+		personnage.effets.commencer(cle)
 	else:
 		return
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _sur_effet_commence(cle: String) -> void:
+	var texte := ", ".join(EffetsPotions.lignes(cle))
+	message("%s pendant %d s" % [texte, roundi(EffetsPotions.duree(cle))])
+	get_node("/root/Debug").noter("potion", "effet commencé : %s, %s pendant %d s" % [
+		cle, texte, roundi(EffetsPotions.duree(cle))])
+
+
+func _sur_effet_fini(cle: String, reste: float) -> void:
+	get_node("/root/Debug").noter("potion", "effet fini : %s%s" % [
+		cle, ", arrêté %d s trop tôt" % ceili(reste) if reste > 0.0 else ""])
 
 
 ## Clic droit sur un objet porté, dans le profil : il va dans le sac.

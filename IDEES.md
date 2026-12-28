@@ -202,7 +202,7 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **En jeu** : un météore tombe de temps en temps. À l'impact, on trouve un monstre rare et un métal que la forge peut utiliser.
 - **Modèles** : `banque/quaternius/objets/mineral_STixpWYaTd.glb` (le métal, non animé).
 - **On réutilise** : les météores (sur la carte d'essai), les ennemis, la forge ([fiche 7](#7-la-forge)).
-- **État** : retenue, pour la carte d'essai
+- **État** : en partie en essai : la météorite tombe (`/meteorite`) ; le monstre et le métal restent à faire
 
 ## 19. L'œuf de dragon
 
@@ -314,8 +314,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 ## 31. Le boss final : le Sorcier et le Néant
 
-- **En jeu** : au sommet des îles volantes, un portail noir mène au Sorcier. Pour briser sa barrière, il faut battre cinq minibosses sur cinq plateformes et rapporter l'air, l'eau, le feu, la terre et la foudre.
-- **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md) : le déroulement, les règles, chaque combat et le plan de réalisation.
+- **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md).
 - **État** : retenue, pour la carte d'essai. En construction, pas encore jouable. Combat défini de notre côté
 
 ## Modèle de fiche

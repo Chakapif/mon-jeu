@@ -1,0 +1,30 @@
+{
+	"id": "tours_du_dome",
+	"nom": "Tours du dôme ouvertes, on monte au cristal",
+	"description": "On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.",
+	"ou": "Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.",
+	"lieu": [
+		0,
+		1.5,
+		154
+	],
+	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis n'entrent pas.",
+	"trace": "\\[tour\\] arrivé en haut : tour \\w+ du dôme",
+	"reglages": [
+		{
+			"nom": "Longueur de l'escalier (degrés ; plus grand = pente plus douce)",
+			"fichier": "scripts/escalier_colimacon.gd",
+			"cle": "angle_total"
+		},
+		{
+			"nom": "Rayon du cristal, au plus large (m)",
+			"fichier": "scripts/tour_du_dome.gd",
+			"cle": "rayon_cristal"
+		}
+	],
+	"etat": "jouable",
+	"issue": 252,
+	"passer_au_jeu": "Avec le dôme (fiche « Dôme magique »), mettre aussi \"tours_du_dome\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "tours_du_dome"
+}

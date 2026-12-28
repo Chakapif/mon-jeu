@@ -7,10 +7,11 @@
 		{"objet": "potion_mana", "poids": 1}
 	],
 	"categories": [
-		{"categorie": "arme", "poids": 20},
-		{"categorie": "armure", "poids": 30},
+		{"categorie": "arme", "poids": 16, "poids_sans_a_lancer": 20},
+		{"categorie": "armure", "poids": 24, "poids_sans_a_lancer": 30},
 		{"categorie": "potion", "poids": 25},
-		{"categorie": "pieces", "poids": 25}
+		{"categorie": "pieces", "poids": 15, "poids_sans_a_lancer": 25},
+		{"categorie": "a_lancer", "poids": 20}
 	],
 	"armures": [
 		{"objet": "casque", "poids": 2},

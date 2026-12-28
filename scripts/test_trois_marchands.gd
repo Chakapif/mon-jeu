@@ -173,8 +173,9 @@ func _tester_reputation() -> void:
 		var apres := heros.marchand.articles_de(id)
 		_verifier(avant.keys().all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in ["commun", "peu_commun"])
 			and apres.size() == avant.size()
-			and apres.keys().all(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")),
-			"%s : commun au début, tout légendaire et niveau 60 à 10 / 10" % id)
+			and apres.keys().all(func(cle: String) -> bool:
+				return cle.ends_with(":legendaire:60") or id == ARMES and cle.ends_with(":epique:60")),
+			"%s : commun au début, légendaire et niveau 60 à 10 / 10" % id)
 	# Une quête rendue renouvelle les trois, quel que soit celui qu'on visite.
 	debut.marchand.stock[debut.marchand.articles_de(ARMES).keys()[0]] = 0
 	debut.quetes.enregistrer_quete(QUETE, 10).fois_rendue = 1
@@ -266,19 +267,22 @@ func _tester_cartes() -> void:
 		var vue: Control = cas[1]
 		if vue.size.x < 1.0:
 			vue.size = Vector2(600, 600)
-		var reperes: Array = vue.reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "marchand")
+		# Le maître d'armes, tout près, a son icône aussi.
+		var dessines: Array = vue.reperes().filter(func(r: Dictionary) -> bool: return r.has("icone"))
+		var reperes: Array = dessines.filter(func(r: Dictionary) -> bool: return r["genre"] == "marchand")
 		var icones: Array = reperes.map(func(r: Dictionary) -> String: return r.get("icone", ""))
 		_verifier(reperes.size() == 3 and icones.all(func(i: String) -> bool: return ResourceLoader.exists(i) and icones.count(i) == 1),
 			"%s : trois icônes différentes" % cas[0])
 		var serres := false
-		for i in 3:
+		for i in dessines.size():
 			for j in i:
-				serres = serres or reperes[i]["ecran"].distance_to(reperes[j]["ecran"]) < 2.0 * vue.RAYON_ICONE - 0.1
+				serres = serres or dessines[i]["ecran"].distance_to(dessines[j]["ecran"]) < 2.0 * vue.RAYON_ICONE - 0.1
 		_verifier(not serres, "%s : elles ne se couvrent pas %s" % [cas[0],
-			reperes.map(func(r: Dictionary) -> Vector2: return r["ecran"].round())])
+			dessines.map(func(r: Dictionary) -> Vector2: return r["ecran"].round())])
 		# Une image chargée sans être gardée s'affiche en carré plein.
 		if vue.is_visible_in_tree():
-			_verifier(vue._icones.size() == 3 and vue._icones.values().all(func(i: Texture2D) -> bool: return i != null),
+			_verifier(icones.all(func(i: String) -> bool: return vue._icones.get(i) != null)
+				and vue._icones.values().all(func(i: Texture2D) -> bool: return i != null),
 				"%s : les trois images restent chargées" % cas[0])
 
 
@@ -327,6 +331,10 @@ func _tester_a_pied_et_clic() -> void:
 		var attendus: Array = _donnees.marchand.articles_de(id).keys()
 		attendus.sort()
 		_verifier(not montres.is_empty() and montres == attendus, "  la fenêtre montre ses %d articles, pas ceux des autres" % montres.size())
+		if "rayon" in _boutique:
+			var barre: VScrollBar = _boutique.rayon.get_v_scroll_bar()
+			_verifier(barre.max_value <= barre.page, "  tout se voit sans défiler")
+			_verifier(_textes_trop_longs().is_empty(), "  aucun texte ne passe sous son prix %s" % [_textes_trop_longs()])
 		_boutique.fermer()
 	# De loin, l'invite le dit et rien ne s'ouvre.
 	var loin := _marchand(ARMES)
@@ -354,6 +362,14 @@ func _articles_montres() -> Array:
 	var cles := lignes.map(func(l: Node) -> String: return l.get_meta("cle", ""))
 	cles.sort()
 	return cles
+
+
+func _textes_trop_longs() -> Array:
+	return _boutique.rayon.boutons.filter(func(b: Button) -> bool:
+		var texte := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size"))
+		var icone := b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation")
+		return texte.x + icone > b.size.x - b.get_node("Prix").get_combined_minimum_size().x
+	).map(func(b: Button) -> String: return b.text)
 
 
 func _plat(v: Vector3) -> Vector2:

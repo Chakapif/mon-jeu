@@ -182,9 +182,11 @@ func noter_parade() -> void:
 # Le signal coup_donne de l'autoload Joueur (coup_donne.gd) : la blessure est déjà
 # notée, il manque ce que le coup voulait retirer. Un coup qui n'a rien retiré a
 # aussi sa ligne.
-func _sur_coup_donne(cible: Node3D, sort: String, voulu: int, _pris: int, evite: String) -> void:
+func _sur_coup_donne(cible: Node3D, sort: String, voulu: int, _pris: int, evite: String, critique: bool) -> void:
 	if _blesses.has(cible):
 		_blesses[cible]["brut"] = voulu
+		if critique:
+			_blesses[cible]["critique"] = true
 		_blesses.erase(cible)
 	elif evite != "" and cible.get("personnage") != null:
 		noter({"quoi": "coup", "de": "joueur", "a": _debug.id_de(cible),
@@ -370,7 +372,7 @@ func _ecrire_les_series() -> void:
 # Le même texte que en_clair() dans outils/lire_partie.py : le champ « trace » d'une
 # fiche d'essai se cherche dans l'un et dans l'autre.
 func _en_clair(coup: Dictionary) -> String:
-	return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s%s" % [coup["de"], coup["a"], coup["avec"],
-		coup["brut"], coup["pris"], " (%s)" % coup["evite"] if coup.has("evite") else "",
+	return "[DEGATS] %s -> %s : %s %d%s, pris %d%s, vie %d/%d%s%s" % [coup["de"], coup["a"], coup["avec"],
+		coup["brut"], " critique" if coup.has("critique") else "", coup["pris"], " (%s)" % coup["evite"] if coup.has("evite") else "",
 		coup["vie"], coup["max"], ", en %d coups" % coup["coups"] if coup.has("coups") else "",
 		", MORT" if coup.has("mortel") else ""]

@@ -10,9 +10,11 @@ extends "res://scripts/test_fichier_de_partie.gd"
 
 const Emergence := preload("res://scripts/emergence.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
+const Arbres := preload("res://scripts/arbres.gd")
+const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
-const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "dome_magique",
+const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "deplacements_fins", "dome_magique",
 	"heros_rodeur", "mana", "obstacles_visibles", "porte_chateau", "squelette_perche", "vitesses"]
 
 var _traces := {}      # fiche -> RegEx
@@ -49,7 +51,9 @@ func _lancer() -> void:
 	await _tester_longue_vue()
 	await _tester_vagues()
 	await _tester_objets()
+	await _tester_metiers()
 	await _tester_combat()
+	await _tester_chute()
 	_tester_quetes_et_terminal()
 	await _tester_mort_du_joueur()
 	await _tester_reglages()
@@ -274,13 +278,15 @@ func _tester_fenetres() -> void:
 	for pnj: Node3D in get_nodes_in_group("pnj_amicaux"):
 		var fiche := Catalogue.obtenir_pnj(pnj.id_pnj)
 		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
+		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()
 		dialogue._ouvrir(pnj)
-		var attendues := ["[fenetre] ouverte : %s, %s" % [genre, fiche["nom"]], "[fenetre] fermée par une autre : profil"]
+		var attendues := ["[fenetre] ouverte : " + ouverte, "[fenetre] fermée par une autre : profil"]
 		_verifier(_lignes("[fenetre]").size() == 2 and attendues.all(func(l: String) -> bool: return l in _recues),
 			"%s par-dessus le profil : %s" % [fiche["nom"], _lignes("[fenetre]")])
-		_prouver(["une_seule_fenetre"] + (["marchand_16", "boutique_a_onglets"] if genre == "marchand" else []))
+		_prouver(["une_seule_fenetre"] + (["marchand_16", "boutique_a_onglets"] if genre == "marchand" else [])
+			+ (["maitre_d_armes"] if fiche["maitre_d_armes"] else []))
 		dialogue.fermer()
 		current_scene.get_node("Boutique").fermer()
 	_recues.clear()
@@ -353,10 +359,11 @@ func _tester_vagues() -> void:
 	await _images(60)
 	vagues.commande(PackedStringArray(["stop"]))
 	var lignes := _lignes("[vagues] ")
-	_verifier(lignes.size() == 2 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
+	_verifier(lignes.size() == 3 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
+		and RegEx.create_from_string("^\\[vagues\\] vague 2 : \\+\\d+ % d'expérience et de butin$").search(lignes[1]) != null
 		and RegEx.create_from_string("^\\[vagues\\] vague 2 abandonnée après \\d+ s : reste %d ennemis sur %d$" % [
-			nombre, nombre]).search(lignes[1]) != null, "lancée puis abandonnée : %s" % [lignes])
-	_prouver(["vagues"])
+			nombre, nombre]).search(lignes[2]) != null, "lancée, ce qu'elle rapporte en plus, puis abandonnée : %s" % [lignes])
+	_prouver(["vagues", "recompenses_des_vagues"])
 	_recues.clear()
 	vagues.lancer(1)
 	await _attendre_que(func() -> bool:
@@ -383,7 +390,7 @@ func _tester_objets() -> void:
 	# Le hasard et « plus utile » peuvent changer l'objet : on équipe celui qu'il a reçu.
 	var ramasse := _lignes("[butin] ramassé : ")
 	_verifier(ramasse.size() == 1, "un corps, un objet : %s" % [ramasse])
-	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0))
+	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0).get_slice("#", 0))  # sans son numéro
 	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
 	_recues.clear()
 	var coffre: Node3D = load("res://scripts/coffre.gd").new()
@@ -428,6 +435,61 @@ func _tester_objets() -> void:
 	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
 	await _attendre_que(func() -> bool: return sol.jeter(_rang(_sac, "potion_vie"), "potion_vie"), 5.0)
 	_prouver(["coffre_personnel", "textes_clic_droit", "rachat_marchand", "tout_vendre", "objets_au_sol"])
+
+
+# Un gros rocher miné avec une pioche en cuivre, puis un sol de maison.
+func _tester_metiers() -> void:
+	print("\n-- Pioche et maison --")
+	_vider()
+	_sac.ajouter("pioche:cuivre")
+	var mineur: Node = current_scene.get_node("Mineur")
+	var rocher: StaticBody3D = current_scene.get_node("Essais/Rochers").get_child(0)
+	_poser(rocher.global_position + Vector3(Arbres.rayon_tronc(rocher) + 1.0, 0.3, 0.0))
+	await _images(60)
+	_recues.clear()
+	_verifier(mineur.couper(rocher), "il mine %s" % rocher.name)
+	await _attendre_que(func() -> bool: return not mineur.coupe_en_cours(), 30.0)
+	_prouver(["pierre", "outils_qualite"])
+	var chantier: Node = current_scene.get_node("Construction")
+	var ou := _case_a_batir(chantier)
+	_poser(Plan.centre(ou) + Vector3(Plan.CASE * 1.5, chantier._mesurer(ou)["y"] + 0.3, 0.0))
+	await _images(30)
+	_sac.ajouter("buche", 2)
+	_recues.clear()
+	var raison: String = chantier.refus("sol", ou)
+	_verifier(chantier.poser("sol", ou), "un sol posé en %s %s" % [ou, raison])
+	_prouver(["construction"])
+	chantier.reprendre(ou)
+	_poser(current_scene.get_node("SpawnPoint").global_position)
+	await _images(30)
+
+
+func _case_a_batir(chantier: Node) -> Vector3i:
+	for x in range(3, 40):
+		for z in range(-x, x + 1):
+			var ou := Plan.sol(Vector2i(x, z))
+			if chantier._refus_du_lieu(ou) == "" and chantier._mesurer(ou)["refus"] == "" \
+					and chantier._refus_des_presents("sol", ou) == "":
+				return ou
+	return Vector3i.ZERO
+
+
+func _tester_chute() -> void:
+	print("\n-- Chute --")
+	_joueur.personnage.invulnerable = false
+	_joueur.personnage.restaurer_tout()
+	_poser(current_scene.get_node("SpawnPoint").global_position + Vector3.UP * 12.0)
+	_recues.clear()
+	await _attendre_que(func() -> bool: return not _lignes("[chute] ").is_empty(), 10.0)
+	_prouver(["degats_de_chute"])
+	# Puis à travers le sol.
+	_joueur.personnage.restaurer_tout()
+	_recues.clear()
+	_poser(current_scene.get_node("SpawnPoint").global_position * Vector3(1.0, 0.0, 1.0)
+		+ Vector3.UP * (Catalogue.reglage("hors_carte_y") - 1.0))
+	await _attendre_que(func() -> bool: return not _lignes("[chute] hors").is_empty(), 5.0)
+	_prouver(["hors_carte"])
+	await _images(30)
 
 
 func _tester_combat() -> void:
@@ -519,6 +581,8 @@ func _tester_combat() -> void:
 		func(l: String) -> bool: return " -> joueur : tir " in l), 20.0)
 	_prouver(["tireurs"])
 	tireur.process_mode = Node.PROCESS_MODE_DISABLED
+	await _attendre_que(func() -> bool: return not _lignes("[degats_recus] ").is_empty(), 10.0)
+	_prouver(["degats_recus"])
 	_joueur.personnage.restaurer_tout()
 	await _attendre_que(func() -> bool: return not _combat.en_action(), 3.0)
 	_recues.clear()
@@ -527,6 +591,25 @@ func _tester_combat() -> void:
 	_combat.recevoir_degats(5)
 	_prouver(["bouclier"])
 	tireur.free()
+
+	# Un squelette à la hache lève son arme, l'abat, puis il est repoussé.
+	_joueur.personnage.restaurer_tout()
+	var brute := _faire_venir("squelette_hache", "")
+	brute.global_position = _moi.global_position + Vector3(0.0, 0.0, 1.8)
+	brute.poste = brute.global_position
+	brute.process_mode = Node.PROCESS_MODE_INHERIT
+	_recues.clear()
+	await _attendre_que(func() -> bool: return _recues.any(
+		func(l: String) -> bool: return _traces["gros_coup"].search(l) != null), 20.0)
+	_prouver(["gros_coup"])
+	brute.process_mode = Node.PROCESS_MODE_DISABLED
+	brute.personnage.restaurer_tout()
+	_recues.clear()
+	_combat._en_cours = Catalogue.obtenir_capacite("coup_puissant")
+	_combat._frapper(brute)
+	_combat._en_cours = {}
+	_prouver(["controles"])
+	brute.free()
 
 
 func _tester_quetes_et_terminal() -> void:

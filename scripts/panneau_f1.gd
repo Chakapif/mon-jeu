@@ -40,6 +40,7 @@ var _effacement_demande := false
 
 func _ready() -> void:
 	layer = 41
+	add_to_group("panneau_f1")  # actions_essai.gd
 	_fenetre = CenterContainer.new()
 	_fenetre.name = "PanneauF1"
 	_fenetre.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -86,12 +87,11 @@ func _ready() -> void:
 		var maison := _rangee("Construire (H)")
 		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
 		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
-	var squelettes := _rangee("Appeler un squelette")
-	for pnj in Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
-			return p["famille"] == "squelette" and not p["essai"]):
-		_bouton(squelettes, "Appeler_" + pnj["id"], pnj["nom"], appeler.bind(pnj["id"]))
+	var appels := _rangee("Appeler un squelette")
+	for id_pnj: String in squelettes():
+		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
 	if Catalogue.systeme_actif("elephants_guerre"):
-		_bouton(squelettes, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
+		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
@@ -208,14 +208,15 @@ func _dire_l_annonce() -> void:
 	get_tree().create_timer(DUREE_ANNONCE).timeout.connect(label.queue_free)
 
 
-func appliquer_difference(actif: bool, fichier: String, cle: String) -> void:
+func appliquer_difference(actif: bool, fichier: String, cle: String) -> String:
 	Catalogue.ecarter(fichier, cle, not actif)
-	_appliquer("Réglage « %s » : valeur de la carte %s" % [cle, "d'essai" if actif else "de jeu"])
+	return _appliquer("Réglage « %s » : valeur de la carte %s" % [cle, "d'essai" if actif else "de jeu"])
 
 
 func comme_le_jeu() -> void:
 	Catalogue.comme_les_donnees_communes()
-	Catalogue.forcer_systeme("terminal", true)  # outil d'essai, pas une règle du jeu
+	for outil in ["terminal", "actions_essai"]:  # outils d'essai, pas des règles du jeu
+		Catalogue.forcer_systeme(outil, true)
 	_appliquer("Comme sur la carte de jeu")
 
 
@@ -306,14 +307,20 @@ func sans_attente(actif: bool) -> void:
 	_corps().get_node("CombatJoueur").sans_recharge = actif
 
 
-## Devant le joueur ; il ne réapparaît pas.
-func appeler(id_pnj: String) -> Node3D:
+## Ceux que ce panneau sait appeler.
+func squelettes() -> Array:
+	return Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
+		return p["famille"] == "squelette" and not p["essai"]).map(func(p: Dictionary) -> String: return p["id"])
+
+
+## Devant le joueur, [param cote] mètres à côté ; il ne réapparaît pas.
+func appeler(id_pnj: String, cote := 0.0) -> Node3D:
 	var ennemi := Apparition.creer(id_pnj)
 	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
 	ennemi.set_meta("origine", "panneau F1")
 	var corps := _corps()
-	var devant: Vector3 = -corps.get_node("Knight").global_basis.z
-	var point := corps.global_position - devant.normalized() * 8.0
+	var tourne: Basis = corps.get_node("Knight").global_basis
+	var point := corps.global_position + tourne.z.normalized() * 8.0 + tourne.x.normalized() * cote
 	get_tree().current_scene.add_child(ennemi)
 	ennemi.global_position = _au_sol(Vector2(point.x, point.z), point)
 	ennemi.poste = ennemi.global_position

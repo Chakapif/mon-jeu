@@ -6,10 +6,12 @@ extends SceneTree
 
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Explosion := preload("res://scripts/explosion.gd")
-## Les seuls à avoir le droit d'appeler subir_degats() : le coup lui-même, et trois
-## morts qui ne viennent pas d'un coup du héros (/kill, la fin du Sorcier, et la
-## troisième chute hors de la carte).
-const PERMIS := ["coup_donne.gd", "commande_kill.gd", "combat_final.gd", "hors_carte.gd"]
+## Les seuls à avoir le droit d'appeler subir_degats() : le coup lui-même, et ce qui
+## ne vient pas d'un coup du héros (/kill, la fin du Sorcier, celle du Phénix une fois
+## son œuf brisé, la troisième chute hors de la carte, et la chute d'un ennemi, qui
+## écrit sa propre ligne au journal : test_chute_des_ennemis.gd).
+const PERMIS := ["coup_donne.gd", "commande_kill.gd", "combat_final.gd", "plateforme_feu.gd", "hors_carte.gd",
+	"degats_de_chute.gd"]
 
 var _echecs := 0
 var _recus: Array = []
@@ -33,7 +35,7 @@ func _verifier(condition: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
-	root.get_node("Joueur").coup_donne.connect(func(cible: Node3D, sort: String, voulu: int, pris: int, evite: String) -> void:
+	root.get_node("Joueur").coup_donne.connect(func(cible: Node3D, sort: String, voulu: int, pris: int, evite: String, _critique: bool) -> void:
 		_recus.append([cible, sort, voulu, pris, evite]))
 	change_scene_to_file("res://scenes/essai.tscn")
 	for i in 900:

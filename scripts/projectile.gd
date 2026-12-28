@@ -108,6 +108,7 @@ func _physics_process(delta: float) -> void:
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
+		_annoncer_l_attaque()
 		journaliser(get_tree(), sort, cible, [])
 		queue_free()
 
@@ -141,23 +142,27 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touche.provoquer(acharnement)
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
-	if id_tireur != "":
-		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
-	Explosion.blesser(touche, degats)
+	_annoncer_l_attaque()
+	var donnes := Explosion.blesser(touche, degats)
 	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
-		touches.append([touche, degats, 0.0])
+		touches.append([touche, donnes, 0.0])
 	if rayon_explosion > 0.0:
 		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
 				groupe_explosion, touche, chemin_effet):
-			touches.append([blesse[0], degats_explosion, blesse[1]])
+			touches.append([blesse[0], blesse[2], blesse[1]])
 	if touche.has_method("subir_degats"):
 		touches += autour(get_parent(), touche, rayon_autour, degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
+
+
+func _annoncer_l_attaque() -> void:
+	if id_tireur != "":
+		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
 
 
 ## Attaque 1 en zone, outil de test (regle_degats.gd) : les mêmes dégâts à
@@ -167,7 +172,7 @@ static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Arr
 	if rayon <= 0.0:
 		return []
 	var touches := Explosion.declencher(monde, cible.global_position + Explosion.HAUTEUR_CORPS,
-		rayon, coup, "ennemis", cible).map(func(t: Array) -> Array: return [t[0], coup, t[1]])
+		rayon, coup, "ennemis", cible).map(func(t: Array) -> Array: return [t[0], t[2], t[1]])
 	var debug := monde.get_node("/root/Debug")
 	debug.noter("combat", "attaque 1 en zone (test) : %.1f m autour de %s, %d en plus" % [
 		rayon, debug.id_de(cible), touches.size()])

@@ -20,8 +20,8 @@ extends Node
 ## Le fichier sépare deux choses :
 ##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
-##              perdre : le coffre personnel. Le reste est recopié tel quel à
-##              chaque écriture.
+##              perdre : le coffre personnel, les arbres de talents. Le reste
+##              est recopié tel quel à chaque écriture.
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
 ##
@@ -46,6 +46,7 @@ const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -58,7 +59,10 @@ const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 ##   4 : les capacités ne sont plus que des identifiants ; le sac et
 ##       l'équipement contiennent des identifiants d'objets, plus des noms
 ##   5 : "position" et "joueur" passent dans "partie" ; ajout de "compte"
+##   6 : les objets de qualité ont une tendance ("epee:rare:25:force"). Écrite
+##       seulement avec les caractéristiques : ailleurs, c'est encore la 5
 const VERSION_SAUVEGARDE := 5
+const VERSION_TENDANCES := 6
 ## Les versions 1 à 4 se lisent encore : les champs absents prennent une valeur
 ## sûre (voir Personnage.charger_dictionnaire) et le reste est converti par
 ## _convertir ci-dessous.
@@ -95,12 +99,21 @@ const FORME_JOUEUR := {
 	}},
 }
 const SUFFIXE_SECOURS := ".precedent"
+const SUFFIXE_COPIE := ".avant-assistant-"  # puis l'heure ; voir copier_la_partie()
+const COPIES_GARDEES := 10
 const SAUVEGARDE_MAX_MS := 100
 
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
 # Le fichier lu est abîmé et sa copie a raté : rien ne l'écrase tant qu'elle manque.
 var _original_a_copier := false
+
+## Émis quand la partie en cours vient d'être écrite (exemplaires.gd s'écrit avec elle).
+signal partie_ecrite
+
+## Émis à la mort qui fait tout perdre, la partie neuve déjà écrite. Le Joueur garde
+## encore ses valeurs.
+signal partie_perdue
 
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
@@ -213,6 +226,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		_remplacer_le_secours()
 		actif = false
 		_minuterie.stop()
+	partie_perdue.emit()
 	return true
 
 
@@ -319,6 +333,7 @@ func demarrer() -> void:
 	au_sol = []
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
+	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
 	if resultat["reussite"]:
 		# Mort enregistrée : retour au départ.
 		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
@@ -403,8 +418,27 @@ func _sauvegarder_partie() -> bool:
 			var vol := _corps.get_node_or_null(nom)
 			if vol != null and vol.actif():
 				position = vol.point_de_depart
-		return sauvegarder(position, get_node("/root/Joueur"))
+		if sauvegarder(position, get_node("/root/Joueur")):
+			partie_ecrite.emit()
+			return true
 	return false
+
+
+## Écrit la partie, puis en garde une copie à côté : à appeler avant qu'un outil
+## extérieur la modifie (porte_mcp.gd). Renvoie son chemin, "" si c'est impossible.
+func copier_la_partie() -> String:
+	if not _sauvegarder_partie():
+		return ""
+	var copie := "%s%s%d" % [chemin, SUFFIXE_COPIE, int(Time.get_unix_time_from_system())]
+	if DirAccess.copy_absolute(chemin, copie) != OK:
+		return ""
+	var debut := chemin.get_file() + SUFFIXE_COPIE
+	var copies := Array(DirAccess.get_files_at(chemin.get_base_dir())).filter(
+		func(nom: String) -> bool: return nom.begins_with(debut))
+	copies.sort()
+	for ancienne in copies.slice(0, maxi(copies.size() - COPIES_GARDEES, 0)):
+		DirAccess.remove_absolute(chemin.get_base_dir().path_join(ancienne))
+	return copie
 
 
 func _quitter_partie() -> void:
@@ -462,7 +496,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
 		partie["au_sol"] = au_sol
-	return _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie})
+	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
+	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
 
 func _compte_a_ecrire() -> Dictionary:
@@ -470,6 +505,10 @@ func _compte_a_ecrire() -> Dictionary:
 	var cases := coffre.cases()
 	if not cases.is_empty():
 		tout["coffre"] = cases
+	if is_inside_tree():  # hors du jeu (test, outil), les arbres lus repartent tels quels
+		tout["talents"] = get_node("/root/Joueur").talents.arbres_a_ecrire()
+		if tout["talents"].is_empty():
+			tout.erase("talents")
 	return tout
 
 
@@ -478,8 +517,11 @@ func _lire_compte(lu) -> bool:
 	compte = lu.duplicate() if lu is Dictionary else {}
 	var cases = compte.get("coffre", [])
 	compte.erase("coffre")
+	var arbres = compte.get("talents", {})
+	if is_inside_tree():
+		get_node("/root/Joueur").talents.relire_les_arbres(arbres if arbres is Dictionary else {})
 	return coffre.charger_cases(cases if cases is Array else []) \
-		and lu is Dictionary and cases is Array
+		and lu is Dictionary and cases is Array and arbres is Dictionary
 
 
 ## Écrit d'abord dans un fichier temporaire, puis le renomme en fichier final :
@@ -570,11 +612,15 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(contenu) != TYPE_DICTIONARY:
 		return _refuser(resultat, "json_invalide")
 
-	var donnees: Dictionary = _au_niveau_maximum(contenu)
+	# Aucun objet ne dépasse le niveau maximum.
+	var donnees: Dictionary = _refaire_les_cles(contenu, Butin.cle_permise)
+	if Caracteristiques.actif():
+		var tendance := _tendance_de_l_arme(donnees)
+		donnees = _refaire_les_cles(donnees, func(cle: String) -> String: return Butin.avec_tendance(cle, tendance))
 
 	var version_brute = donnees.get("version")
 	var version := int(version_brute) if typeof(version_brute) == TYPE_FLOAT else -1
-	if version < VERSION_MINIMALE or version > VERSION_SAUVEGARDE:
+	if version < VERSION_MINIMALE or version > VERSION_TENDANCES:
 		return _refuser(resultat, "version_incompatible")
 
 	var partie = donnees.get("partie") if version >= 5 else donnees
@@ -754,20 +800,35 @@ func _filtrer(valeur, forme, chemin_champ: String, abimes: Array):
 	return valeur
 
 
-## Copie de [param valeur] où aucun objet ne dépasse le niveau maximum, où qu'il
-## soit rangé : sac, portés, coffre, rachats, barre, sol. Deux objets qui deviennent
-## le même s'additionnent : rien ne se perd.
-func _au_niveau_maximum(valeur):
+# Celle que prennent les objets trouvés avant les caractéristiques : elle va avec
+# l'arme en main, ou avec celle qu'un outil remplace.
+func _tendance_de_l_arme(donnees: Dictionary) -> String:
+	var lu = donnees.get("partie", donnees)
+	for champ in ["joueur", "personnage"]:
+		lu = lu.get(champ) if lu is Dictionary else null
+	if not lu is Dictionary:
+		return Caracteristiques.FORCE
+	var portes = lu.get("equipement")
+	var tenue := str(portes.get("arme", "")) if portes is Dictionary else ""
+	if Catalogue.obtenir_objet(tenue).get("type", "") == "outil":
+		tenue = str(lu.get("arme_rangee", ""))
+	return Caracteristiques.de_l_arme(tenue)
+
+
+## Copie de [param valeur] où [param refaire] a refait chaque texte, donc chaque
+## objet, où qu'il soit rangé : sac, portés, coffre, rachats, barre, sol. Deux objets
+## qui deviennent le même s'additionnent : rien ne se perd.
+func _refaire_les_cles(valeur, refaire: Callable):
 	if valeur is String:
-		return Butin.cle_permise(valeur)
+		return refaire.call(valeur)
 	if valeur is Array:
-		return valeur.map(_au_niveau_maximum)
+		return valeur.map(_refaire_les_cles.bind(refaire))
 	if not valeur is Dictionary:
 		return valeur
 	var copie := {}
 	for cle in valeur:
-		var voulue = _au_niveau_maximum(cle)
-		var lu = _au_niveau_maximum(valeur[cle])
+		var voulue = _refaire_les_cles(cle, refaire)
+		var lu = _refaire_les_cles(valeur[cle], refaire)
 		if copie.get(voulue) is float and lu is float:
 			lu += copie[voulue]
 		copie[voulue] = lu

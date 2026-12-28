@@ -1,10 +1,10 @@
 extends RefCounted
 ## =============================================================================
-## formes_ver.gd — Les morceaux du Ver, en formes simples
+## formes_ver.gd — Les morceaux du Ver
 ## =============================================================================
-## Un vrai modèle plus tard : écrire le chemin de sa scène dans terre.json
-## (« modele_tete », « modele_anneau »). Même taille et même sens que les formes
-## d'ici : l'avant vers +Z, l'anneau centré sur son milieu.
+## La tête et les anneaux sont des modèles : leur chemin est dans terre.json
+## (« modele_tete », « modele_anneau »). Ils font 1 m de rayon et l'anneau 1 m de
+## long, centré ; l'avant vers +Z. Chemin vide : les formes simples d'ici.
 
 const Effets := preload("res://scripts/effets_danger.gd")
 
@@ -39,6 +39,25 @@ static func matiere(teinte: Color, lueur := 0.0) -> StandardMaterial3D:
 	return _matieres[cle]
 
 
+## La peau des modèles, pour les formes simples : [param fois], combien de fois l'image
+## fait le tour et la hauteur. Un peu éclaircie (« peau_eclat »), sinon les racines,
+## brunes elles aussi, ne s'y voient plus.
+static func peau(fois: Vector2) -> StandardMaterial3D:
+	var fiche: Dictionary = reglages()["ver"]
+	if str(fiche["peau"]) == "":
+		return matiere(Color(str(fiche["couleur"])))
+	var cle := "peau %v" % fois
+	if not _matieres.has(cle):
+		var neuve := StandardMaterial3D.new()
+		var eclat := float(fiche["peau_eclat"])
+		neuve.albedo_color = Color(eclat, eclat, eclat)
+		neuve.albedo_texture = load(str(fiche["peau"]))
+		neuve.uv1_scale = Vector3(fois.x, fois.y, 1.0)
+		neuve.roughness = 0.95
+		_matieres[cle] = neuve
+	return _matieres[cle]
+
+
 static func maille(forme: Mesh, teinte: Material) -> MeshInstance3D:
 	var noeud := MeshInstance3D.new()
 	noeud.mesh = forme
@@ -46,21 +65,31 @@ static func maille(forme: Mesh, teinte: Material) -> MeshInstance3D:
 	return noeud
 
 
+# Un modèle mis à la taille voulue, dans un repère qu'on peut poser et tourner.
+static func _modele(chemin: String, taille: Vector3) -> Node3D:
+	var racine := Node3D.new()
+	var modele: Node3D = (load(chemin) as PackedScene).instantiate()
+	modele.scale = taille
+	racine.add_child(modele)
+	return racine
+
+
 ## Un anneau du corps, à douze côtés. [param effile] : 1, un tuyau droit (son dos,
 ## où l'on court) ; moins, il se resserre vers l'avant.
 static func anneau(rayon: float, longueur: float, effile := 0.88) -> Node3D:
 	var fiche: Dictionary = reglages()["ver"]
-	if str(fiche["modele_anneau"]) != "":
-		return (load(fiche["modele_anneau"]) as PackedScene).instantiate()
+	# Son dos garde la forme simple, avec la même peau : c'est un sol, plat là où l'on
+	# court (dos_a).
+	if str(fiche["modele_anneau"]) != "" and effile < 1.0:
+		return _modele(fiche["modele_anneau"], Vector3(rayon, rayon, longueur))
 	var racine := Node3D.new()
-	var peau := matiere(Color(str(fiche["couleur"])))
 	var tonneau := CylinderMesh.new()
 	tonneau.top_radius = rayon * effile
 	tonneau.bottom_radius = rayon
 	tonneau.height = longueur
 	tonneau.radial_segments = COTES
 	tonneau.rings = 1
-	var corps := maille(tonneau, peau)
+	var corps := maille(tonneau, peau(Vector2(2.0, 2.0)))  # le côté prend la moitié d'une image
 	corps.basis = Basis(Vector3.BACK, PI / COTES) * Basis(Vector3.RIGHT, PI / 2.0)  # un côté plat en haut
 	racine.add_child(corps)
 	var bague := TorusMesh.new()
@@ -76,17 +105,18 @@ static func anneau(rayon: float, longueur: float, effile := 0.88) -> Node3D:
 
 
 ## La tête : pas d'yeux, une gueule ronde pleine de dents.
-static func tete(rayon: float) -> Node3D:
+## [param modele] : non au bout du dos, où l'on voit l'arrière, ouvert sur le modèle.
+static func tete(rayon: float, modele := true) -> Node3D:
 	var fiche: Dictionary = reglages()["ver"]
-	if str(fiche["modele_tete"]) != "":
-		return (load(fiche["modele_tete"]) as PackedScene).instantiate()
+	if modele and str(fiche["modele_tete"]) != "":
+		return _modele(fiche["modele_tete"], Vector3.ONE * rayon)
 	var racine := Node3D.new()
 	var boule := SphereMesh.new()
 	boule.radius = rayon * 1.1
 	boule.height = rayon * 2.4
 	boule.radial_segments = 14
 	boule.rings = 8
-	racine.add_child(maille(boule, matiere(Color(str(fiche["couleur"])))))
+	racine.add_child(maille(boule, peau(Vector2(2.0, 1.0))))
 	var gueule := CylinderMesh.new()
 	gueule.top_radius = rayon * 0.85
 	gueule.bottom_radius = rayon * 0.5
