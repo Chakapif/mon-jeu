@@ -11,6 +11,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const COTES := 12
 
 static var _matieres := {}
+static var _mailles := {}
 
 
 static func reglages() -> Dictionary:
@@ -160,6 +161,52 @@ static func racines(rayon: float, bras: float) -> Node3D:
 		brin.rotation = Vector3(0.0, -angle, -PI / 2.0 + 0.06)
 		brin.position = Vector3(cos(angle), 0.0, sin(angle)) * longueur * 0.5 + Vector3.UP * 0.25
 		racine.add_child(brin)
+	return racine
+
+
+## Une rangée d'épines en travers d'un dos de rayon [param rayon], origine en haut du
+## dos. Une seule maille, partagée par toutes les rangées de même hauteur.
+static func epines(hauteur: float, rayon: float) -> MeshInstance3D:
+	var cle := "epines %.2f %.2f" % [hauteur, rayon]
+	if not _mailles.has(cle):
+		var pointe := CylinderMesh.new()
+		pointe.top_radius = 0.0
+		pointe.bottom_radius = 0.28
+		pointe.height = hauteur + 0.2
+		pointe.radial_segments = 6
+		pointe.rings = 0
+		var outil := SurfaceTool.new()
+		for i in 15:
+			var x := (i - 7) * 0.6
+			outil.append_from(pointe, 0, Transform3D(Basis.IDENTITY, Vector3(x,
+				dos_a(x, rayon) - rayon * cos(PI / COTES) + hauteur / 2.0, 0.18 if i % 2 == 0 else -0.18)))
+		_mailles[cle] = outil.commit()
+	return maille(_mailles[cle], matiere(Color("e9dcc0")))
+
+
+## Un petit ver qui rampe vers +Z : quatre anneaux, la tête d'abord.
+static func petit_ver(rayon: float) -> Node3D:
+	var racine := Node3D.new()
+	var peau := matiere(Color(str(reglages()["ver"]["couleur"])).lightened(0.12))
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 2.0
+	boule.radial_segments = 10
+	boule.rings = 5
+	for i in 4:
+		var morceau := maille(boule, peau)
+		morceau.scale = Vector3.ONE * (1.0 - 0.16 * i)
+		morceau.position = Vector3(0.0, rayon * 0.7, -i * rayon * 1.15)
+		racine.add_child(morceau)
+	var gueule := CylinderMesh.new()
+	gueule.top_radius = rayon * 0.6
+	gueule.bottom_radius = rayon * 0.3
+	gueule.height = rayon * 0.5
+	gueule.radial_segments = 8
+	var trou := maille(gueule, matiere(Color("7d1512"), 0.6))
+	trou.rotation.x = PI / 2.0
+	trou.position.z = rayon * 0.82
+	racine.get_child(0).add_child(trou)
 	return racine
 
 

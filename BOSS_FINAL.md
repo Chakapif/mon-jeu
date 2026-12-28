@@ -205,7 +205,10 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 **Le geste : se figer.** Ici, le terrain, c'est lui. Trois endroits, trois examens des 80 %. La flamme du Phénix passe dans l'arme qu'on porte, quelle qu'elle soit : chaque coup brûle les racines qui lui servent d'armure.
 
 1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme.
-2. **Sur son dos.** Il nous emporte. L'anneau sous nos pieds s'enfonce toutes les 2,5 s : on court vers la tête, on saute les épines, on frappe les nœuds de racines.
+2. **Sur son dos.** Il nous emporte. L'anneau de queue s'enfonce toutes les 2,5 s ; devant, les anneaux sortent assez tôt pour ne jamais attendre. On court vers la tête, on saute les épines, on frappe les nœuds de racines. En chemin :
+   - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
+   - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
+   - **une vague d'épines** remonte derrière nous (15 % de vie). En courant, on garde un peu d'avance ; un dash la rend après une erreur.
 3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte. On grimpe de côte en côte jusqu'à son cœur, qui bat une onde rouge, puis une jaune, à tour de rôle.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).

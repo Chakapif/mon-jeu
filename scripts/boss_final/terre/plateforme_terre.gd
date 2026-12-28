@@ -21,6 +21,8 @@ signal phase_commencee(rang: int)
 signal autel_ouvert
 ## L'Esprit de la terre explique, sans punir.
 signal conseil_donne(erreur: String)
+## Un coup sans punition a porté (blesser()).
+signal blesse(joueur: Node3D, nom: String)
 
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Cible := preload("res://scripts/boss_final/terre/cible_ver.gd")
@@ -222,6 +224,19 @@ func punir(joueur: Node3D, esprit: String, erreur: String) -> bool:
 		return false
 	if esprit == "air" and Gestes.vivant(joueur):
 		lancer(joueur, float(reglages["punitions"]["lancer_vitesse"]))
+	return true
+
+
+## Un coup qui ne fait que du mal : ni étourdi, ni déplacé. [param part] : part de sa
+## vie, comme le prix des punitions. Jamais sur un héros puni, porté ou protégé.
+func blesser(joueur: Node3D, part: float, nom: String) -> bool:
+	if not en_cours or not Gestes.vivant(joueur) or occupe(joueur) or punitions.protege(joueur):
+		return false
+	Punitions.annoncer(ver, nom)
+	noter("%s, %d %% de vie" % [nom, roundi(part * 100.0)])
+	joueur.get_node("CombatJoueur").stats.blesser(
+		ceili(get_node("/root/Joueur").personnage.pv_max_sans_equipement() * part))
+	blesse.emit(joueur, nom)
 	return true
 
 
