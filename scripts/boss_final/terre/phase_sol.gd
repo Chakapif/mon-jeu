@@ -24,6 +24,7 @@ enum Etape { ATTEND, ENTREE, GRONDE, ECOUTE, TRAQUE, REPOS, ASSOMME, EXAMEN }
 const Corps := preload("res://scripts/boss_final/terre/corps_ver.gd")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
+const Sillon := preload("res://scripts/boss_final/terre/sillon.gd")
 const ROCHERS := ["res://assets/kaykit/forest/Assets/gltf/Rock_2_E_Color1.gltf",
 	"res://assets/kaykit/forest/Assets/gltf/Rock_2_G_Color1.gltf"]
 const HAUTEUR_TOUCHEE := 3.0
@@ -57,11 +58,13 @@ var _pousses := {}               # héros -> racines qui montent à ses pieds
 var _noeuds: Array = []
 var _ile: StaticBody3D
 var _murs: Node3D
-var _bosse: MeshInstance3D
 var _grains: CPUParticles3D
-var _rond: MeshInstance3D        # rouge : il va jaillir
-var _rond_queue: MeshInstance3D  # jaune : la queue
+var sillon: Node3D               # la ligne : il rampe sous le sable
+var _rond: MeshInstance3D        # rouge, sans bouger : il va jaillir là
 var _queue: Node3D
+var _jaune: StandardMaterial3D   # elle jaunit à mesure qu'elle va s'abattre
+var _centre_queue := Vector3.ZERO
+var _depuis_fige := 0.0
 
 
 func _ready() -> void:
@@ -75,9 +78,17 @@ func _ready() -> void:
 	Fondu.effacer_aussi(corps, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(corps)
 	_rond = _cache(Formes.rond(Formes.couleur("esquiver", 0.5)))
-	_rond_queue = _cache(Formes.rond(Formes.couleur("parer", 0.5)))
+	sillon = Sillon.new()
+	add_child(sillon)
+	sillon.preparer(reglages["ligne"])
 	_queue = Formes.queue(1.0, 7.0)
+	Fondu.effacer_aussi(_queue, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(_queue)
+	_jaune = StandardMaterial3D.new()
+	_jaune.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_jaune.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for morceau: MeshInstance3D in _queue.find_children("*", "MeshInstance3D", true, false):
+		morceau.material_overlay = _jaune
 	_queue.visible = false
 
 
@@ -96,7 +107,7 @@ func arreter() -> void:
 	corps.cacher()
 	_ranger_les_annonces()
 	_grains.emitting = false
-	_bosse.visible = false
+	sillon.cacher()
 	for flaque in flaques:
 		flaque["noeud"].queue_free()
 	flaques.clear()
@@ -139,7 +150,7 @@ func _avancer(delta: float) -> void:
 		Etape.ECOUTE:
 			_pendant_l_ecoute()
 		Etape.TRAQUE:
-			_pendant_la_traque()
+			_pendant_la_traque(delta)
 		Etape.REPOS:
 			if _temps >= float(reglages["repos_s"]):
 				_gronder()
@@ -175,22 +186,20 @@ func _gronder() -> void:
 	ver.touchable = false
 	corps.rentrer()
 	_grains.emitting = true
-	_bosse.visible = true
 	plateforme.son_continu("grondement", true)
 	if _vise != null and _attaque == "sable":
 		_cracher(_vise.global_position)
 	elif _vise != null and _attaque == "queue":
-		_rond_queue.visible = true
-		_rond_queue.scale = Vector3(float(reglages["queue_rayon"]), 1.0, float(reglages["queue_rayon"]))
 		_queue.visible = true
 	_passer(Etape.GRONDE)
 
 
 func _pendant_le_grondement(delta: float) -> void:
 	if Gestes.vivant(_vise):
-		_ramper(_vise.global_position, delta)
+		# Trop profond pour qu'on le voie : il s'approche.
+		_sous_terre = _sous_terre.move_toward(_au_sol(_vise.global_position), ALLURE_SOUS_TERRE * delta)
 		if _attaque == "queue":
-			_rond_queue.global_position = _au_sol(_vise.global_position)
+			_centre_queue = _au_sol(_vise.global_position)
 			_lever_la_queue(_temps / float(reglages["gronde_s"]))
 	_faire_pousser_les_racines()
 	if _temps < float(reglages["gronde_s"]):
@@ -198,11 +207,6 @@ func _pendant_le_grondement(delta: float) -> void:
 	if _attaque == "queue":
 		_balayer()
 	_se_taire()
-
-
-func _ramper(vers: Vector3, delta: float) -> void:
-	_sous_terre = _sous_terre.move_toward(_au_sol(vers), ALLURE_SOUS_TERRE * delta)
-	_bosse.global_position = _sous_terre
 
 
 # Le grondement veut qu'on coure : sur place, les racines montent puis agrippent.
@@ -280,14 +284,14 @@ func _lever_la_queue(part: float) -> void:
 	var pied := _au_sol(_vise.global_position + Vector3(4.0, 0.0, 0.0))
 	_queue.global_transform = Transform3D(
 		Basis.looking_at(Vector3(0.35, -1.0, 0.0), Vector3.BACK), pied + Vector3.DOWN * 7.0 * (1.0 - part))
+	_jaune.albedo_color = Color(Formes.couleur("parer"), 0.75 * smoothstep(0.3, 0.8, part))
 
 
 func _balayer() -> void:
-	var centre := _rond_queue.global_position
-	plateforme.son("queue", centre)
-	Formes.nuage(self, centre, float(reglages["queue_rayon"]))
+	plateforme.son("queue", _centre_queue)
+	Formes.nuage(self, _centre_queue, float(reglages["queue_rayon"]))
 	for joueur in exposes():
-		if a_plat(joueur.global_position, centre) <= float(reglages["queue_rayon"]) \
+		if a_plat(joueur.global_position, _centre_queue) <= float(reglages["queue_rayon"]) \
 				and not Gestes.pare(joueur):
 			punir(joueur, "air", "queue")
 
@@ -297,7 +301,6 @@ func _balayer() -> void:
 func _se_taire() -> void:
 	_ranger_les_annonces()
 	_grains.emitting = false
-	_bosse.visible = false
 	plateforme.son_continu("grondement", false)
 	if Gestes.vivant(_vise):
 		# Tout près, sans toucher : l'épée porte sans faire un pas.
@@ -343,47 +346,81 @@ func _entendre(joueur: Node3D) -> void:
 	_fige = false
 	ver.touchable = false
 	corps.rentrer()
-	_point = _au_sol(joueur.global_position)
-	_rond.visible = true
-	_rond.global_position = _point
-	_rond.scale = Vector3(float(reglages["jaillir_rayon"]), 1.0, float(reglages["jaillir_rayon"]))
-	_bosse.visible = true
+	sillon.partir(_sous_terre, joueur.global_position)
+	Formes.nuage(self, _sous_terre, 3.0)
 	plateforme.son("entendu", _sous_terre)
 	bruit_entendu.emit(joueur)
 	_passer(Etape.TRAQUE)
 
 
-func _pendant_la_traque() -> void:
-	var reste := float(reglages["traque_s"]) - _temps
-	_fige = reste <= float(reglages["verrou_s"])
-	if not _fige and Gestes.vivant(_vise):
-		_point = _au_sol(_vise.global_position)
-	_rond.global_position = _point
-	_sous_terre = _sous_terre.lerp(_point, 0.1)
-	_bosse.global_position = _sous_terre
-	if reste <= 0.0:
+# Le temps de s'enfoncer, puis la ligne avance. Sur une colonne, il s'assomme ; tout
+# près d'un héros, il ne le lâche plus et jaillit. Perdu, il ressort là où il est.
+func _pendant_la_traque(delta: float) -> void:
+	var fiche: Dictionary = reglages["ligne"]
+	if _temps < float(fiche["plonge_s"]):
+		return
+	var avant: Vector3 = sillon.tete
+	if _fige:
+		_depuis_fige += delta
+		sillon.aller(_point, sillon.allure, delta)
+	else:
+		sillon.avancer(delta, _bruit_le_plus_proche())
+	_sous_terre = sillon.tete
+	for colonne in colonnes:
+		if colonne["debout"] and sillon.passe_sur(to_global(colonne["place"]),
+				float(reglages["colonne_rayon"]) + float(fiche["corps_m"]), avant):
+			_s_assommer(colonne)
+			return
+	if _fige:
+		if _depuis_fige >= float(reglages["verrou_s"]):
+			_jaillir()
+		return
+	for joueur in exposes():
+		if a_plat(joueur.global_position, sillon.tete) <= float(fiche["frappe_m"]):
+			_viser(joueur.global_position)
+			return
+	if a_plat(sillon.tete, global_position) > float(reglages["rayon_arene"]) - 1.5 \
+			or _temps > float(fiche["perdu_s"]):
+		plateforme.noter("ligne perdue après %.1f s" % _temps)
+		_point = _au_sol(sillon.tete)
 		_jaillir()
+
+
+# Il suit celui qui court le plus près. Personne ne bouge : null, tout droit.
+func _bruit_le_plus_proche() -> Variant:
+	var bruit: Variant = null
+	for joueur in exposes():
+		if gestes().bruyant(joueur) and (bruit == null \
+				or a_plat(joueur.global_position, sillon.tete) < a_plat(bruit, sillon.tete)):
+			bruit = joueur.global_position
+	return bruit
+
+
+# Le sable s'ouvre en rouge, et ne bouge plus : un dash en sort.
+func _viser(point: Vector3) -> void:
+	_fige = true
+	_depuis_fige = 0.0
+	_point = _dans_l_arene(point)
+	_rond.visible = true
+	_rond.global_position = _point
+	_rond.scale = Vector3(float(reglages["jaillir_rayon"]), 1.0, float(reglages["jaillir_rayon"]))
 
 
 func _jaillir() -> void:
 	_rond.visible = false
-	_bosse.visible = false
+	sillon.finir()
 	_sous_terre = _point
 	plateforme.son("jaillit", _point)
 	Formes.nuage(self, _point, float(reglages["jaillir_rayon"]))
-	var colonne := _colonne_pres(_point, float(reglages["jaillir_rayon"]))
 	for joueur in exposes():
 		if a_plat(joueur.global_position, _point) <= float(reglages["jaillir_rayon"]) \
 				and joueur.global_position.y - global_position.y < HAUTEUR_TOUCHEE \
 				and not gestes().esquive(joueur):
 			punir(joueur, "air", "jaillissement")
 	jailli.emit(_point)
-	if colonne.is_empty():
-		corps.jaillir(_point)
-		_creuser(_point)
-		_passer(Etape.REPOS)
-	else:
-		_s_assommer(colonne)
+	corps.jaillir(_point)
+	_creuser(_point)
+	_passer(Etape.REPOS)
 
 
 # --- Les trous ---------------------------------------------------------------------------
@@ -499,6 +536,8 @@ func _colonne_pres(point: Vector3, rayon: float) -> Dictionary:
 
 func _s_assommer(colonne: Dictionary) -> void:
 	var pied: Vector3 = to_global(colonne["place"])
+	_rond.visible = false
+	sillon.finir()
 	_sans_assommage = 0
 	colonne["debout"] = false
 	colonne["noeud"].queue_free()
@@ -588,7 +627,6 @@ func _cache(noeud: MeshInstance3D) -> MeshInstance3D:
 
 func _ranger_les_annonces() -> void:
 	_rond.visible = false
-	_rond_queue.visible = false
 	_queue.visible = false
 
 
@@ -639,12 +677,6 @@ func _construire_l_ile() -> void:
 		rocher.scale = Vector3.ONE * (0.8 + 0.25 * (i % 3))
 		Fondu.effacer_aussi(rocher)
 		add_child(rocher)
-	var dome := SphereMesh.new()
-	dome.radius = 1.8
-	dome.height = 1.6
-	dome.is_hemisphere = true
-	_bosse = _cache(Formes.maille(dome, Formes.matiere(Formes.couleur("sable").darkened(0.12))))
-	Fondu.effacer_aussi(_bosse, float(Formes.reglages()["ver"]["opacite_devant"]))
 	_grains = CPUParticles3D.new()
 	_grains.emitting = false
 	_grains.amount = 160
