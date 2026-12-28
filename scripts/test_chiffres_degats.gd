@@ -82,7 +82,7 @@ func _lancer() -> void:
 		await _tester_le_journal()
 		await _tester_f1()
 	await _ouvrir("jeu")
-	_verifier(_affichage == null, "carte de jeu : rien")
+	await _tester_la_carte_de_jeu()
 	_debug._modules.erase("log")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -381,6 +381,31 @@ func _tester_le_journal() -> void:
 	_verifier(bilan == ["[chiffres] affichés : 2 chiffres, 0 mots, 0 coups additionnés, au plus 1 ensemble, le plus gros 90 (boule_de_feu)"],
 		"une ligne après 5 s de calme : %s" % [bilan])
 	cible.free()
+
+
+## Les mêmes chiffres, sur ses propres squelettes.
+func _tester_la_carte_de_jeu() -> void:
+	print("-- Carte de jeu --")
+	_verifier(_affichage != null and _affichage.layer < current_scene.get_node("Hud").layer, "posé, sous l'interface")
+	if _affichage == null:
+		return
+	var squelettes := get_nodes_in_group("ennemis").filter(
+		func(e: Node) -> bool: return String(e.id_pnj).begins_with("squelette_"))
+	_verifier(squelettes.size() > 0, "%d squelettes" % squelettes.size())
+	for squelette: Node3D in squelettes:
+		var ici := squelette.global_position
+		_regarder(ici + Vector3(0, 2, 6), ici + Vector3.UP)
+		await _images(2)
+		var vie: int = squelette.personnage.obtenir_pv()
+		var textes: Array = []
+		for degats in [10, 25, vie]:
+			_frapper(squelette, degats, "coup_rapide")
+			await _images(1)
+			textes.append(_actifs()[0].texte if _actifs().size() == 1 and _actifs()[0].ecran != Vector2.INF else "rien")
+			print("     %s, %d PV : coup de %d, « %s », %d pixels" % [
+				squelette.id_pnj, vie, degats, textes[-1], _actifs()[0].taille if not _actifs().is_empty() else 0])
+			await _vider()
+		_verifier(textes == ["10", "25", str(vie - 35)], "%s : ce qu'il perd s'écrit, %s" % [squelette.id_pnj, textes])
 
 
 func _tester_f1() -> void:

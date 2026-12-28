@@ -547,6 +547,137 @@
      "corps_avant",
      "corps_arriere"
     ]
+   },
+   "scene": {
+    "type": "string"
+   },
+   "elephant": {
+    "type": "object",
+    "properties": {
+     "corps": {
+      "type": "object",
+      "properties": {
+       "rayon_m": {
+        "type": "number"
+       },
+       "avant_m": {
+        "type": "number"
+       },
+       "arriere_m": {
+        "type": "number"
+       },
+       "hauteur_m": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "rayon_m",
+       "avant_m",
+       "arriere_m",
+       "hauteur_m"
+      ]
+     },
+     "rotation_degres_s": {
+      "type": "number"
+     },
+     "foulees_m_s": {
+      "type": "object",
+      "properties": {
+       "marche": {
+        "type": "number"
+       },
+       "charge": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "marche",
+       "charge"
+      ]
+     },
+     "charge": {
+      "type": "object",
+      "properties": {
+       "annonce_s": {
+        "type": "number"
+       },
+       "patience_s": {
+        "type": "number"
+       },
+       "multiple_vitesse": {
+        "type": "number"
+       },
+       "acceleration_s": {
+        "type": "number"
+       },
+       "depassement_m": {
+        "type": "number"
+       },
+       "distance_max_m": {
+        "type": "number"
+       },
+       "marge_contact_m": {
+        "type": "number"
+       },
+       "degats_part": {
+        "type": "number"
+       },
+       "recul_m": {
+        "type": "number"
+       },
+       "recul_ennemis_m": {
+        "type": "number"
+       },
+       "etourdit_s": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "annonce_s",
+       "patience_s",
+       "multiple_vitesse",
+       "acceleration_s",
+       "depassement_m",
+       "distance_max_m",
+       "marge_contact_m",
+       "degats_part",
+       "recul_m",
+       "recul_ennemis_m",
+       "etourdit_s"
+      ]
+     },
+     "sonne_s": {
+      "type": "object",
+      "properties": {
+       "heros": {
+        "type": "number"
+       },
+       "vide": {
+        "type": "number"
+       },
+       "mur": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "heros",
+       "vide",
+       "mur"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "corps",
+     "rotation_degres_s",
+     "foulees_m_s",
+     "charge",
+     "sonne_s"
+    ]
    }
   },
   "additionalProperties": false,

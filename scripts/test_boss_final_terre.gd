@@ -1,0 +1,1254 @@
+extends SceneTree
+## La plateforme de la terre : le Ver géant, joué par le vrai héros.
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
+## Une partie seulement : ajouter « -- sol », « dos », « ventre », « coeur », « fantome »,
+## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
+
+const SCENE := "res://scenes/boss_final/terre/plateforme.tscn"
+const FANTOME := "res://scenes/boss_final/terre/fantome.tscn"
+const PhaseSol := preload("res://scripts/boss_final/terre/phase_sol.gd")
+const Butin := preload("res://scripts/butin.gd")
+const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const Pilote := preload("res://scripts/boss_final/terre/pilote_ver.gd")
+const NoeudRacines := preload("res://scripts/boss_final/terre/noeud_racines.gd")
+const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
+const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
+const IMAGE := 1.0 / 60.0
+const LIEU := Vector3(0.0, 600.0, 0.0)
+const ACQUIS := ["air", "eau", "feu"]
+const E := PhaseSol.Etape
+
+var _monde: Node3D
+var _joueur: CharacterBody3D
+var _combat: Node
+var _plateforme: Node3D
+var _pilote: RefCounted     # qui sait bien jouer (pilote_ver.gd)
+var _arme := "epee"         # ce que le héros du prochain essai a en main
+var _niveau := 1            # 60 : en équipement rare complet
+var _punitions: Array = []  # "esprit.erreur" dans l'ordre
+var _instants: Array = []   # quand chacune a commencé
+var _conseils: Array = []
+var _coups: Array = []      # coups sans punition reçus, par leur nom
+var _temps := 0.0
+var _echecs := 0
+var _journal := false
+var _notes: Array = []      # ce qui s'écrit au journal de partie (--debug)
+
+
+# Le journal de partie, le temps du test.
+class JournalEssai extends Node:
+	var notes: Array = []
+
+	func info(categorie: String, message: String) -> void:
+		notes.append("[%s] %s" % [categorie, message])
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	Catalogue.choisir_reglages("essai")
+	seed(_graine())
+	_ecouter_le_journal()
+	var choix := OS.get_cmdline_user_args()
+	var parties := {"sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
+		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
+		"branchement": _tester_le_branchement}
+	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
+	for nom: String in parties:
+		if tout or nom in choix:
+			print("=== ", nom, " ===")
+			await parties[nom].call()
+	_lacher()
+	_monde.free()
+	await _images(5)
+	print("Terminé : %d échec(s)" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _ecouter_le_journal() -> void:
+	var journal := JournalEssai.new()
+	root.add_child(journal)
+	root.get_node("Debug")._modules["log"] = journal
+	_notes = journal.notes
+
+
+# Vrai si une ligne du journal contient ce texte.
+func _note(texte: String) -> bool:
+	return _notes.any(func(ligne: String) -> bool: return texte in ligne)
+
+
+# Le sable tombe au hasard : « graine=3 » rejoue un autre tirage.
+func _graine() -> int:
+	for mot in OS.get_cmdline_user_args():
+		if mot.begins_with("graine="):
+			return int(mot.trim_prefix("graine="))
+	return 1
+
+
+func _verifier(ok: bool, texte: String) -> void:
+	print("[OK] " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+# --- Outils ------------------------------------------------------------------------
+
+func _monter(rang := 0, avec_plateforme := true) -> void:
+	_lacher()
+	if _monde != null:
+		_monde.free()
+	var modele = root.get_node("Joueur")
+	modele.reinitialiser()
+	modele.personnage.gagner_niveaux(_niveau - 1)
+	for id: String in [_arme] + (PIECES if _niveau == 60 else []):
+		var objet := Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _niveau)
+		modele.inventaire.ajouter(objet, 1)
+		if not modele.equiper(str(Catalogue.obtenir_objet(id)["emplacement"]), objet):
+			_verifier(false, "%s ne se porte pas" % objet)
+	modele.personnage.restaurer_tout()
+	_monde = Node3D.new()
+	root.add_child(_monde)
+	_joueur = load("res://scenes/player.tscn").instantiate()
+	_monde.add_child(_joueur)
+	_combat = _joueur.get_node("CombatJoueur")
+	# La vraie fouille du jeu : à chaque image, elle lit tous les ennemis morts.
+	var fouille := ButinJoueur.new()
+	fouille._joueur = _joueur
+	_monde.add_child(fouille)
+	_joueur.vitesse = 10.0
+	_pilote = null
+	_punitions = []
+	_instants = []
+	_conseils = []
+	_coups = []
+	if not avec_plateforme:
+		return
+	_plateforme = load(SCENE).instantiate()
+	_plateforme.position = LIEU
+	_monde.add_child(_plateforme)
+	_joueur.global_position = _plateforme.arrivee().origin
+	_joueur.reset_physics_interpolation()
+	await _images(3)
+	_plateforme.demarrer([_joueur], ACQUIS)
+	_noter(_plateforme.punitions)
+	_plateforme.conseil_donne.connect(func(erreur: String) -> void: _conseils.append(erreur))
+	_plateforme.blesse.connect(func(_j, nom: String) -> void: _coups.append(nom))
+	_pilote = Pilote.new(_joueur, _plateforme)
+	if rang > 0:
+		_plateforme.phase.arreter()
+		_plateforme._phases[0].montrer_l_ile(false)
+		_plateforme._commencer_la_phase(rang)
+
+
+func _noter(punitions: Punitions) -> void:
+	punitions.commencee.connect(func(_j, esprit: String, erreur: String, majeure: bool) -> void:
+		_punitions.append(esprit + "." + erreur)
+		_instants.append(_temps)
+		if _journal:
+			print("    %.1f s : %s.%s%s, %s" % [_temps, esprit, erreur, " (majeure)" if majeure else "", _ou_est_il()]))
+
+
+# Pour comprendre une faute du pilote.
+func _ou_est_il() -> String:
+	if _plateforme == null or not is_instance_valid(_plateforme) or _plateforme.rang != 1:
+		return ""
+	var dos: Node3D = _plateforme.phase
+	return "à %.1f m de la queue, %.1f du milieu, le dos penche de %.2f, la vague %.1f m derrière" % [
+		dos.distance_de(_joueur.global_position), dos.ecart_de(_joueur.global_position), dos.torsion.penche,
+		dos.distance_de(_joueur.global_position) - dos.vague.front if dos.vague.active else INF]
+
+
+func _images(n: int) -> void:
+	for i in n:
+		_temps += IMAGE
+		await physics_frame
+		if _pilote != null:
+			_pilote.passer(IMAGE)
+
+
+## Attend que [param condition] soit vraie, au plus [param limite] secondes.
+## [param agir] est appelée à chaque image.
+func _attendre(condition: Callable, limite: float, agir := Callable()) -> bool:
+	var fin := _temps + limite
+	while _temps < fin:
+		if condition.call():
+			return true
+		if agir.is_valid():
+			agir.call()
+		await _images(1)
+	return condition.call()
+
+
+func _vie() -> float:
+	return float(_combat.stats.pv_courants) / _combat.stats.pv_max
+
+
+func _soigner() -> void:
+	root.get_node("Joueur").personnage.restaurer_tout()
+
+
+## Plus de punition ni de protection, et la vie pleine.
+func _repartir_propre() -> void:
+	await _attendre(func() -> bool: return not _plateforme.punitions.en_cours(_joueur) \
+		and not _plateforme.punitions.protege(_joueur) and not _plateforme.porte(_joueur), 12.0, _sans_faute)
+	_soigner()
+	_combat._recharges.clear()
+	_punitions.clear()
+	_instants.clear()
+
+
+func _lacher() -> void:
+	Pilote.tout_relacher()
+
+
+# Tourner en rond, sans s'éloigner : ce que demande le grondement.
+func _pietiner() -> void:
+	_joueur.cap += 0.12
+	Input.action_press("avancer")
+
+
+# --- Sous nos pieds ---------------------------------------------------------------------
+
+func _sol() -> Node3D:
+	return _plateforme.phase
+
+
+## Mène à l'étape voulue sans faute : on court quand il gronde, on se fige après.
+func _jusqu_a(etape: int, attaque := "") -> bool:
+	return await _attendre(func() -> bool:
+		return _sol().etape == etape and (attaque == "" or _sol()._attaque == attaque), 40.0,
+		_sans_faute)
+
+
+# Obéir au Ver : courir quand il gronde, se figer quand il écoute, fuir le rond.
+func _sans_faute() -> void:
+	if _plateforme.rang != 0:
+		_lacher()
+		return
+	match _sol().etape:
+		E.GRONDE:
+			if _sol()._attaque == "queue" and _sol()._temps > 1.6:
+				_combat.lancer("blocage")
+			_courir_sans_risque()
+		E.TRAQUE:
+			_pilote.courir_vers(LIEU if _joueur.global_position.distance_to(LIEU) > 8.0 else LIEU + Vector3.BACK * 14.0)
+			if _sol()._fige:
+				_combat._recharges.clear()
+				_combat.lancer("dash")
+		_:
+			_lacher()
+
+
+# Au milieu de l'île, loin des colonnes, des trous et du sable.
+func _courir_sans_risque() -> void:
+	if _joueur.global_position.distance_to(LIEU) > 6.0:
+		_pilote.courir_en_evitant(LIEU)
+	else:
+		_pilote.courir_en_evitant(_joueur.global_position + _joueur.devant().rotated(Vector3.UP, 0.12) * 3.0)
+
+
+# Une île neuve : les trous des essais d'avant ne comptent pas.
+func _reboucher_tout() -> void:
+	for ancien in _sol().trous.duplicate():
+		_sol()._reboucher(ancien)
+
+
+func _tester_le_sol() -> void:
+	await _monter()
+	var entendus := []
+	var jaillis := []
+	_sol().bruit_entendu.connect(func(_j) -> void: entendus.append(_temps))
+	_sol().jailli.connect(func(p) -> void: jaillis.append(p))
+
+	# Le silence respecté, puis un sort incanté pendant l'écoute.
+	await _jusqu_a(E.ECOUTE)
+	_lacher()
+	_verifier(_plateforme.ver.touchable, "il écoute : sa tête sort, on peut le frapper")
+	var vie_avant: int = _plateforme.ver.personnage.obtenir_pv()
+	var incante := [false]
+	var suite := await _attendre(func() -> bool: return _sol().etape != E.ECOUTE, 4.0, func() -> void:
+		if not incante[0]:
+			incante[0] = _combat.lancer("foudre"))
+	_verifier(suite and _sol().etape == E.GRONDE and entendus.is_empty(), "sans un pas, il n'entend rien et repart")
+	_verifier(incante[0], "un sort a été incanté pendant l'écoute sans faire de bruit")
+	await _images(5)
+	_verifier(_plateforme.ver.personnage.obtenir_pv() <= vie_avant, "les coups pendant l'écoute comptent (%d -> %d)" \
+		% [vie_avant, _plateforme.ver.personnage.obtenir_pv()])
+	_verifier(_punitions.is_empty(), "aucune punition jusqu'ici (%s)" % [_punitions])
+
+	# Bouger pendant l'écoute, puis s'écarter au dash. Un tour sans attaque : un héros
+	# déjà puni par le sable ne s'entend pas.
+	await _jusqu_a(E.GRONDE, "rien")
+	await _attendre(func() -> bool: return not _plateforme.punitions.en_cours(_joueur), 3.0, _sans_faute)
+	await _jusqu_a(E.ECOUTE)
+	# Loin des colonnes, et de l'autre côté du Ver.
+	var loin: Vector3 = LIEU - _plateforme.ver.global_position
+	loin.y = 0.0
+	_plateforme.poser(_joueur, LIEU + (loin.normalized() if loin.length() > 0.1 else Vector3.RIGHT) * 4.0)
+	_punitions.clear()
+	entendus.clear()
+	jaillis.clear()
+	var bruit := await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
+	_verifier(bruit, "bouger pendant l'écoute : il entend")
+	var debut := _temps
+	await _attendre(func() -> bool: return _sol()._fige, 5.0, _pietiner)
+	_combat._recharges.clear()
+	_combat.lancer("dash")
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 3.0)
+	_verifier(absf(_temps - debut - 2.5) < 0.1, "il jaillit 2,5 s après le bruit (%.2f s)" % (_temps - debut))
+	_verifier(not "air.jaillissement" in _punitions, "au dash, on lui échappe")
+	_verifier(_sol().trous.size() == 1, "sa sortie laisse un trou")
+
+	# Bouger et rester dessus.
+	await _repartir_propre()
+	await _jusqu_a(E.ECOUTE)
+	jaillis.clear()
+	var haut := [0.0]
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
+		if _sol().etape == E.ECOUTE:
+			_pietiner()
+		else:
+			_lacher())
+	var pv := _vie()
+	await _attendre(func() -> bool: return haut[0] > 1.0 and _joueur.is_on_floor(), 4.0, func() -> void:
+		haut[0] = maxf(haut[0], _joueur.global_position.y - LIEU.y)
+		if haut[0] > 3.0:
+			_pilote.courir_vers(_sol()._point + Vector3(8.0, 0.0, 0.0)))
+	_verifier(_punitions == ["air.jaillissement"], "resté dessus : le vent (%s)" % [_punitions])
+	_verifier(absf(1.0 - pv - 0.15) < 0.02, "mineure : 15 %% de vie (%d %%)" % roundi((1.0 - pv) * 100.0))
+	_verifier(haut[0] > 6.0, "il est lancé en l'air (%.1f m)" % haut[0])
+	_verifier(not _sol()._tombes.has(_joueur) and _joueur.global_position.y > LIEU.y - 0.5,
+		"il a choisi où retomber, à côté du trou")
+
+	# Le même, qui ne fait rien en l'air : jamais dans le trou d'où il vient.
+	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "rien")
+	await _jusqu_a(E.ECOUTE)
+	_reboucher_tout()
+	jaillis.clear()
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
+		if _sol().etape == E.ECOUTE:
+			_pietiner()
+		else:
+			_lacher())
+	_lacher()
+	await _images(30)
+	await _attendre(func() -> bool: return _joueur.is_on_floor(), 4.0)
+	await _images(20)
+	_verifier(_punitions == ["air.jaillissement"] and absf(_joueur.global_position.y - LIEU.y) < 0.2,
+		"projeté sans rien faire : le trou est rebouché sous lui (%s, %.2f m)" % [_punitions, _joueur.global_position.y - LIEU.y])
+
+	# Rester sur place pendant le grondement.
+	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "rien")
+	_lacher()
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 2.4)
+	_verifier(_punitions == ["feu.racines"], "immobile pendant le grondement : les racines (%s)" % [_punitions])
+
+	# Le sable.
+	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "sable")
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 5.0, func() -> void:
+		var flaque: Dictionary = _sol().flaques[0] if not _sol().flaques.is_empty() else {}
+		if flaque.is_empty():
+			return
+		var autour: Vector3 = _joueur.global_position - flaque["centre"]
+		if autour.length() > 1.5:
+			_pilote.courir_vers(flaque["centre"])
+		else:
+			_pietiner())
+	_verifier(_punitions == ["eau.sable"], "dans le sable : l'Esprit de l'eau (%s)" % [_punitions])
+	_verifier(_plateforme.gestes.etourdi(_joueur), "englué : 2 s étourdi")
+
+	# La queue, parée puis non.
+	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "queue")
+	await _attendre(func() -> bool: return _sol().etape == E.ECOUTE, 4.0, func() -> void:
+		_courir_sans_risque()
+		if _sol()._temps > 1.6:
+			_combat.lancer("blocage"))
+	_verifier(_punitions.is_empty(), "la queue, bouclier levé : rien")
+	_lacher()
+	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "queue")
+	await _attendre(func() -> bool: return _sol().etape == E.ECOUTE, 4.0, _courir_sans_risque)
+	_verifier(_punitions == ["air.queue"], "la queue, sans parer (%s)" % [_punitions])
+
+	# Tomber dans un trou.
+	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "rien")
+	_reboucher_tout()
+	_sol()._creuser(_sol()._au_sol(LIEU + Vector3(0.0, 0.0, -6.0)))
+	var trou: Dictionary = _sol().trous[-1]
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 5.0, func() -> void:
+		_pilote.courir_vers(trou["centre"]))
+	_lacher()
+	_verifier(_punitions == ["terre.trou"], "tombé dans un trou : l'Esprit de la terre (%s)" % [_punitions])
+	_verifier(absf(1.0 - _vie() - 0.25) < 0.02, "majeure : 25 %% de vie (%d %%)" % roundi((1.0 - _vie()) * 100.0))
+	await _images(100)
+	_verifier(absf(_joueur.global_position.y - LIEU.y) < 0.2 and _joueur.is_on_floor(),
+		"une colonne l'a remonté (%.2f m)" % (_joueur.global_position.y - LIEU.y))
+	_verifier(_sol().trous.is_empty(), "et le trou est rebouché")
+	await _attendre(func() -> bool: return not _plateforme.punitions.en_cours(_joueur), 6.0)
+	_verifier(_punitions.size() == 1, "une seule punition pour une chute (%s)" % [_punitions])
+
+	# Le piège de la colonne : racines, puis examen.
+	await _repartir_propre()
+	var assommes := []
+	_sol().assomme.connect(func(n: int) -> void: assommes.append(n))
+	await _attendre(func() -> bool: return _sol().etape == E.ASSOMME, 40.0, _pilote.jouer_le_sol)
+	_verifier(assommes == [3], "il fonce dans la colonne et s'assomme (%s)" % [assommes])
+	_verifier(get_nodes_in_group("ennemis").size() == 4, "trois nœuds de racines autour de lui")
+	await _attendre(func() -> bool: return _sol().etape != E.ASSOMME, 12.0, _pilote.jouer_le_sol)
+	_verifier(_sol()._manche == 1, "les racines brûlées avec n'importe quelle attaque")
+	await _attendre(func() -> bool: return _sol().etape == E.EXAMEN, 60.0, _pilote.jouer_le_sol)
+	_verifier(assommes == [3, 3, 0] and _plateforme.examen.ouvert(), "assommé encore deux fois : l'examen des dégâts (%s)" % [assommes])
+	# Raté, puis réussi.
+	_lacher()
+	_conseils.clear()
+	await _attendre(func() -> bool: return _sol().etape != E.EXAMEN, 9.0)
+	_verifier(_sol().etape == E.GRONDE and _plateforme.rang == 0, "examen raté : il repart, rien n'est rendu")
+	_verifier(_conseils == ["examen"], "l'Esprit de la terre explique, sans punir (%s)" % [_conseils])
+	await _attendre(func() -> bool: return _plateforme.examen.ouvert(), 60.0, _pilote.jouer_le_sol)
+	_plateforme.ver.subir_degats(100000)
+	await _attendre(func() -> bool: return _plateforme.rang == 1, 3.0)
+	_verifier(_plateforme.rang == 1, "examen réussi : il nous emporte sur son dos")
+	_verifier(_plateforme.ver.personnage.obtenir_pv() == _plateforme.vie_par_phase * 2, "un tiers de sa vie est parti")
+
+	# Tout est rendu en partant.
+	_plateforme.arreter()
+	_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, 0.1) \
+		and _joueur.is_physics_processing(), "arreter() : le héros est rendu comme il est venu")
+
+
+# --- Sur son dos ------------------------------------------------------------------------------
+
+func _tester_le_dos() -> void:
+	for vitesse: float in [10.0, 12.0]:
+		await _monter(1)
+		_joueur.vitesse = vitesse
+		_journal = true
+		var dos: Node3D = _plateforme.phase
+		var suivi := {"prets": 99, "avance": INF, "vers": 0, "loin": 0.0}
+		var arrive := await _attendre(func() -> bool: return dos.a_la_tete, 90.0, func() -> void:
+			_pilote.jouer_le_dos()
+			_suivre_la_course(dos, suivi))
+		_journal = false
+		_verifier(arrive, "à %d m/s, la tête est atteinte (%.1f s de course)" % [vitesse, dos.horloge])
+		_verifier(_pilote.attente == 0.0 and suivi["prets"] >= 1,
+			"il n'attend jamais un anneau (%.1f s ; toujours au moins %d prêts devant lui)" % [_pilote.attente, suivi["prets"]])
+		_verifier(_punitions.is_empty(), "sans une seule punition (%s)" % [_punitions])
+		_verifier(suivi["avance"] > 2.0 and suivi["avance"] < 14.0 and not "vague d'épines" in _coups,
+			"la vague reste derrière lui (au plus près : %.1f m)" % suivi["avance"])
+		_verifier(suivi["vers"] > 0 and dos.petits_vers.vivants().is_empty() and _coups.size() <= 3,
+			"les petits vers tués en courant (jusqu'à %d à la fois, %d morsures)" % [suivi["vers"], _coups.size()])
+		_verifier(suivi["loin"] < 0.1, "et toujours posés sur son dos (au pire à %.2f m)" % suivi["loin"])
+		_lacher()
+		# Debout sur le cou pendant 3 s de houle : il ne glisse ni ne traverse.
+		await _images(30)
+		var avant: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
+		var au_sol := 0
+		for i in 180:
+			await _images(1)
+			au_sol += 1 if _joueur.is_on_floor() else 0
+		var apres: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
+		_verifier(avant.distance_to(apres) < 0.15 and au_sol > 170,
+			"immobile sur son dos, il ne glisse pas (%.2f m en 3 s, au sol %d %%)" % [avant.distance_to(apres), au_sol * 100 / 180])
+
+	# Ne rien faire : l'anneau s'enfonce, une colonne remonte, et on a le temps de repartir.
+	await _monter(1)
+	var dos: Node3D = _plateforme.phase
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0)
+	_verifier(_punitions == ["terre.dos"], "resté sur l'anneau de queue : tombé (%s)" % [_punitions])
+	await _attendre(func() -> bool: return not _plateforme.occupe(_joueur), 8.0)
+	var pose := _temps
+	_verifier(dos.enfoncement(dos.rang_de(_joueur.global_position)) < 0.05, "reposé sur un anneau sorti")
+	_soigner()
+	await _attendre(func() -> bool: return _joueur.global_position.y < LIEU.y + 1.0, 12.0)
+	_verifier(_temps - pose >= 2.4, "avec %.1f s devant lui avant qu'il s'enfonce" % (_temps - pose))
+
+	# Les épines et les racines.
+	await _monter(1)
+	dos = _plateforme.phase
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0, func() -> void:
+		_pilote.courir_vers(dos.place_a(dos.distance_de(_joueur.global_position) + 4.0)))
+	_verifier(_punitions == ["air.epines"], "sans sauter : les épines (%s)" % [_punitions])
+	await _repartir_propre()
+	await _monter(1)
+	_pilote.frapper = false
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0, _pilote.jouer_le_dos)
+	_verifier(_punitions == ["feu.racines"], "sans frapper : les racines agrippent (%s)" % [_punitions])
+	await _images(70)
+	_verifier(_joueur.global_position.y > LIEU.y + 3.0, "et il n'est pas tombé pour autant")
+	_lacher()
+
+	# L'examen raté : renvoyé en arrière.
+	await _monter(1)
+	dos = _plateforme.phase
+	await _attendre(func() -> bool: return dos.a_la_tete, 90.0, _pilote.jouer_le_dos)
+	_lacher()
+	await _attendre(func() -> bool: return not dos.a_la_tete, 9.0)
+	_verifier(_plateforme.rang == 1 and dos._premier == dos.anneaux.size() - 5, "examen raté : renvoyé quatre anneaux en arrière")
+	_verifier(await _attendre(func() -> bool: return dos.a_la_tete, 30.0, _pilote.jouer_le_dos), "et la tête se rejoint de nouveau")
+	_plateforme.ver.subir_degats(100000)
+	await _attendre(func() -> bool: return _plateforme.rang == 2, 3.0)
+	_verifier(_plateforme.rang == 2, "examen réussi : il nous avale")
+	await _tester_la_torsion()
+	await _tester_la_vague()
+	await _tester_les_petits_vers()
+
+
+## Le dos, à partir de cet anneau.
+func _monter_au_dos(rang: int) -> Node3D:
+	await _monter(1)
+	var dos: Node3D = _plateforme.phase
+	dos._repartir_de(rang)
+	dos._porter_les_heros()
+	await _attendre(func() -> bool: return dos._entree <= 0.0 and not _plateforme.porte(_joueur), 5.0)
+	return dos
+
+
+func _suivre_la_course(dos: Node3D, suivi: Dictionary) -> void:
+	if dos._entree > 0.0 or dos.a_la_tete:
+		return
+	var rang: int = dos.rang_de(_joueur.global_position)
+	var prets := 0
+	while rang + prets + 1 < dos.anneaux.size() and dos.enfoncement(rang + prets + 1) < 0.05:
+		prets += 1
+	if rang + prets + 1 < dos.anneaux.size():
+		suivi["prets"] = mini(suivi["prets"], prets)
+	if dos.vague.active:
+		suivi["avance"] = minf(suivi["avance"], dos.distance_de(_joueur.global_position) - dos.vague.front)
+	var vivants: Array = dos.petits_vers.vivants()
+	suivi["vers"] = maxi(suivi["vers"], vivants.size())
+	for ver in vivants:
+		if dos.enfoncement(dos.rang_a(ver.distance)) < 0.05:
+			suivi["loin"] = maxf(suivi["loin"], absf(dos.hauteur_au_dessus(ver)))
+
+
+func _tester_la_torsion() -> void:
+	# Rester au milieu sans rien faire : on voit venir, puis on glisse et on tombe.
+	var dos: Node3D = await _monter_au_dos(11)
+	dos.reglages["pas_s"] = 60.0  # seule la torsion compte ici
+	var debut := [0.0, 0.0]
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0, func() -> void:
+		if debut[0] == 0.0 and absf(dos.torsion.penche) > 0.1:
+			debut[0] = _temps
+		if debut[1] == 0.0 and absf(dos.torsion.glissade(0.0)) > 0.1:
+			debut[1] = _temps)
+	_verifier(_punitions == ["terre.dos"], "il penche et on ne fait rien : tombé (%s)" % [_punitions])
+	_verifier(debut[1] - debut[0] >= 0.4 and _temps - debut[0] >= 1.5,
+		"il penche %.1f s avant qu'on glisse, et %.1f s avant qu'on soit tombé" % [debut[1] - debut[0], _temps - debut[0]])
+	# Du côté haut, on tient, quel que soit le côté.
+	dos = await _monter_au_dos(11)
+	dos.reglages["pas_s"] = 60.0
+	var cotes := {}
+	await _attendre(func() -> bool: return false, 11.0, func() -> void:
+		var haut: float = dos.torsion.cote_haut()
+		if absf(dos.torsion.penche) > 0.9:
+			cotes[haut] = true
+		var ecart: float = dos.ecart_de(_joueur.global_position)
+		if absf(haut * 1.0 - ecart) > 0.25:
+			_pilote.courir_vers(dos.place_a(dos.distance_de(_joueur.global_position), ecart + signf(haut - ecart) * 2.0))
+		else:
+			_lacher())
+	_verifier(_punitions.is_empty() and cotes.size() == 2, "du côté haut, on tient à gauche comme à droite (%s)" % [_punitions])
+	dos.reglages["pas_s"] = 2.5
+
+
+func _tester_la_vague() -> void:
+	var dos: Node3D = await _monter_au_dos(20)
+	dos.reglages["torsion"]["anneaux"] = [99, 99]
+	dos.petits_vers.vider()
+	dos.reglages["petits_vers"]["au_plus"] = 0
+	dos.reglages["pas_s"] = 60.0
+	var touches := []
+	_plateforme.blesse.connect(func(_j, nom: String) -> void:
+		if nom == "vague d'épines":
+			touches.append(_temps))
+	var debut := _temps
+	var vie := _vie()
+	await _attendre(func() -> bool: return touches.size() == 1, 8.0)
+	_verifier(touches.size() == 1 and is_equal_approx(vie - _vie(), 0.15),
+		"il traîne : la vague le rattrape en %.1f s, %d %% de vie, sans étourdir" % [_temps - debut, roundi((vie - _vie()) * 100.0)])
+	_verifier(_punitions.is_empty() and not _plateforme.occupe(_joueur), "il peut repartir tout de suite")
+	await _attendre(func() -> bool: return touches.size() == 2, 8.0)
+	_verifier(touches.size() == 2 and touches[1] - touches[0] >= 2.5, "%.1f s avant qu'elle revienne" % (touches[-1] - touches[0]))
+	# Une erreur : elle est sur ses talons. En courant il la tient, le dash rend l'avance.
+	dos = await _monter_au_dos(20)
+	dos.reglages["torsion"]["anneaux"] = [99, 99]
+	dos.petits_vers.vider()
+	dos.reglages["petits_vers"]["au_plus"] = 0
+	await _attendre(func() -> bool: return dos.vague.active and dos.distance_de(_joueur.global_position) - dos.vague.front < 3.0, 8.0)
+	var serre: float = dos.distance_de(_joueur.global_position) - dos.vague.front
+	_combat._recharges.clear()
+	var parti := _temps
+	await _attendre(func() -> bool: return _temps - parti > 1.0, 2.0, func() -> void:
+		_pilote.jouer_le_dos()
+		if _temps - parti < 0.1:
+			_combat.lancer("dash"))
+	var rendu: float = dos.distance_de(_joueur.global_position) - dos.vague.front
+	_verifier(rendu > serre + 3.0 and not "vague d'épines" in _coups, "rattrapé à %.1f m, un dash et il a repris %.1f m" % [serre, rendu - serre])
+	dos.reglages["torsion"]["anneaux"] = [11, 27]
+	dos.reglages["petits_vers"]["au_plus"] = 6
+	dos.reglages["pas_s"] = 2.5
+	_lacher()
+
+
+func _tester_les_petits_vers() -> void:
+	# Combien de coups pour en tuer un.
+	var dos: Node3D = await _monter_au_dos(3)
+	var ver: Node3D = dos.petits_vers.vivants()[0]
+	var recus := []
+	ver.blesse.connect(func(degats: int) -> void: recus.append(degats))
+	await _attendre(func() -> bool: return not ver.est_vivant(), 6.0, _pilote.approcher_et_attaquer.bind(ver))
+	_verifier(recus.size() in [1, 2], "un petit ver meurt en %d coup(s) (%s)" % [recus.size(), recus])
+	# Qui n'en tue aucun les a tous derrière lui, jusqu'à l'examen. Il gagne quand même.
+	for tuer: bool in [true, false]:
+		await _monter(1)
+		dos = _plateforme.phase
+		_pilote.tuer = tuer
+		var suivi := {"prets": 99, "avance": INF, "vers": 0, "loin": 0.0}
+		var examens := []
+		_plateforme.examen.fini.connect(func(reussi: bool) -> void: examens.append(reussi))
+		await _attendre(func() -> bool: return dos.a_la_tete, 90.0, func() -> void:
+			_pilote.jouer_le_dos()
+			_suivre_la_course(dos, suivi))
+		var restants: int = dos.petits_vers.vivants().size()
+		await _attendre(func() -> bool: return not examens.is_empty(), 9.0, func() -> void:
+			_pilote.approcher_et_attaquer(_plateforme.ver))
+		var morsures := _coups.count("morsure d'un petit ver")
+		_verifier(examens == [true] and _vie() > 0.3 and suivi["loin"] < 0.1,
+			"%s : gagné, %d %% de vie, %d morsures, %d encore là à la tête" % ["il les tue" if tuer else "il n'en tue aucun",
+			roundi(_vie() * 100.0), morsures, restants])
+		_verifier(suivi["vers"] <= 6 and (restants == 0 if tuer else restants >= 4),
+			"%s, jamais plus de six à la fois (%d)" % ["aucun ne reste" if tuer else "ils l'ont suivi", suivi["vers"]])
+		await _attendre(func() -> bool: return _plateforme.rang == 2, 4.0)
+		_verifier(dos.petits_vers.vivants().is_empty(), "avalé : les petits vers ne suivent pas")
+	var lignes := ["petit ver tué", "morsure d'un petit ver, 5 % de vie", "la vague d'épines part", "vague d'épines, 15 % de vie"]
+	_verifier(lignes.all(_note), "au journal : %s" % [lignes.filter(_note)])
+
+
+# --- Dans son ventre -----------------------------------------------------------------------------
+
+func _tester_le_ventre() -> void:
+	# La montée, bien jouée.
+	await _monter(2)
+	var ventre: Node3D = _plateforme.phase
+	var suivi := _suivi_de_la_montee()
+	var debut := _temps
+	var monte := await _attendre(func() -> bool: return ventre.au_coeur, 90.0, func() -> void:
+		_pilote.decider()
+		_suivre_la_montee(ventre, suivi))
+	print("    pente : %.0f m de large, %.0f degrés ; montée : %.1f s" % [ventre.pente.demi_largeur * 2.0,
+		rad_to_deg(atan(ventre.pente.raideur)), _temps - debut])
+	_verifier(monte, "le cœur est atteint en %.1f s, dont %.1f s à attendre ou à reculer" % [_temps - debut, suivi["perdu"]])
+	_verifier(_punitions.is_empty() and _coups.is_empty(), "sans un coup (%s, %s)" % [_punitions, _coups])
+	_verifier(suivi["pierres"].size() >= 4 and suivi["dash"] == 0 and suivi["ecart"] > ventre.chutes.portee_pierre(),
+		"%d pierres croisées en se décalant, sans dash (la plus proche à %.1f m, elle touche à %.1f m)" % [
+		suivi["pierres"].size(), suivi["ecart"], ventre.chutes.portee_pierre()])
+	_verifier(suivi["cotes"].size() == 2, "tantôt à gauche, tantôt à droite")
+	_verifier(suivi["acide"] > 3.0, "l'acide du bas laisse la place de reculer (au plus près : %.1f m sous lui)" % suivi["acide"])
+	_verifier(suivi["max"] <= 8, "jamais plus de %d pierres et gouttes à la fois" % suivi["max"])
+	await _images(120)
+	_verifier(ventre.chutes.gouttes.is_empty(), "devant le cœur, plus rien ne tombe du plafond")
+
+	# Un joueur moyen : il s'arrête un tiers du temps.
+	await _monter(2)
+	ventre = _plateforme.phase
+	debut = _temps
+	suivi = _suivi_de_la_montee()
+	var arrive := await _attendre(func() -> bool: return ventre.au_coeur, 120.0, func() -> void:
+		if fmod(_temps, 1.5) < 0.5:
+			_lacher()
+		else:
+			_pilote.decider()
+		_suivre_la_montee(ventre, suivi)
+		_soigner())
+	_verifier(arrive and not "terre.acide" in _punitions, "même en s'arrêtant un tiers du temps (%.1f s, acide au plus près : %.1f m, %d coups)" \
+		% [_temps - debut, suivi["acide"], _coups.size()])
+	await _tester_les_chutes()
+	var lignes := ["pierre qui dévale, 15 % de vie", "acide du plafond, 15 % de vie"]
+	_verifier(lignes.all(_note), "au journal : %s" % [lignes.filter(_note)])
+	await _tester_les_bords()
+
+	# Ne pas grimper : l'acide, une seule punition, et une vraie avance ensuite.
+	await _monter(2)
+	ventre = _plateforme.phase
+	var pris := await _attendre(func() -> bool: return "terre.acide" in _punitions, 30.0, _soigner)
+	_verifier(pris, "resté en bas : pris par l'acide (%s)" % [_punitions])
+	await _attendre(func() -> bool: return not _plateforme.occupe(_joueur), 8.0)
+	var repris := _temps
+	_punitions.clear()
+	await _attendre(func() -> bool: return "terre.acide" in _punitions \
+		or ventre.to_local(_joueur.global_position).y < ventre.acide, 20.0, _soigner)
+	_verifier(_temps - repris >= 2.5, "remonté avec %.1f s d'avance sur l'acide" % (_temps - repris))
+
+	# Le cœur : raté, puis réussi, et la sortie.
+	await _au_coeur()
+	ventre = _plateforme.phase
+	await _attendre(func() -> bool: return _plateforme.ver.distance_bord(_joueur.global_position) <= 2.0, 3.0,
+		func() -> void: _pilote.courir_vers(_plateforme.ver.global_position))
+	_lacher()
+	_verifier(_plateforme.ver.distance_bord(_joueur.global_position) <= 2.0, "le cœur est à portée d'épée (%.1f m)" \
+		% _plateforme.ver.distance_bord(_joueur.global_position))
+	_verifier(await _attendre(func() -> bool: return not ventre.au_coeur, 27.0, _soigner), "examen raté : le cœur se referme")
+	_verifier(await _attendre(func() -> bool: return ventre.au_coeur, 9.0, _soigner), "puis il s'ouvre encore")
+	var vaincu := []
+	var touche := []
+	_plateforme.miniboss_vaincu.connect(func() -> void: vaincu.append(true))
+	_plateforme.autel_touche.connect(func(e: String) -> void: touche.append(e))
+	_plateforme.ver.subir_degats(100000)
+	await _attendre(func() -> bool: return _plateforme.has_node("Autel"), 6.0)
+	_verifier(vaincu == [true], "le Ver est mort, une seule fois")
+	_verifier(_joueur.global_position.y > LIEU.y - 0.5, "le héros est recraché sur l'île")
+	await _images(70)
+	await _attendre(func() -> bool: return _joueur.global_position.distance_to(LIEU) < 3.0, 6.0, _pilote.courir_vers.bind(LIEU))
+	_lacher()
+	_appuyer_sur_f()
+	await _attendre(func() -> bool: return not touche.is_empty(), 2.0)
+	_verifier(touche == ["terre"], "F devant l'autel : l'élément est pris (%s)" % [touche])
+
+
+## Dans la salle, le cœur ouvert.
+func _au_coeur(en_main := "epee") -> void:
+	_arme = en_main
+	await _monter(2)
+	_arme = "epee"
+	var ventre: Node3D = _plateforme.phase
+	ventre._entree = 0.0
+	_plateforme.ver.personnage.definir_pv(_plateforme.vie_par_phase)  # les deux autres tiers sont déjà partis
+	_plateforme.poser(_joueur, ventre.pente.place(ventre.pente.longueur) + Vector3.UP * 0.1)
+	await _attendre(func() -> bool: return ventre.au_coeur, 5.0)
+
+
+func _suivi_de_la_montee() -> Dictionary:
+	return {"pierres": [], "cotes": {}, "ecart": INF, "dash": 0, "perdu": 0.0, "avance": INF, "acide": INF, "max": 0}
+
+
+func _suivre_la_montee(ventre: Node3D, suivi: Dictionary) -> void:
+	if ventre._entree > 0.0 or ventre.au_coeur:
+		return
+	var ici: Vector3 = ventre.pente.to_local(_joueur.global_position)
+	suivi["acide"] = minf(suivi["acide"], ici.y - ventre.acide)
+	suivi["max"] = maxi(suivi["max"], ventre.chutes.pierres.size() + ventre.chutes.gouttes.size())
+	var avance: float = ventre.pente.avance_de(_joueur.global_position)
+	if avance - suivi["avance"] < 0.5 * _joueur.vitesse * IMAGE:
+		suivi["perdu"] += IMAGE
+	suivi["avance"] = avance
+	for pierre in ventre.chutes.pierres:
+		var la: Vector3 = pierre["noeud"].position
+		var ecart := Vector2(la.x - ici.x, la.z - ici.z).length()
+		if absf(pierre["avance"] - avance) < 1.0:
+			suivi["ecart"] = minf(suivi["ecart"], ecart)
+			suivi["cotes"][pierre["cote"]] = true
+			if not pierre["noeud"] in suivi["pierres"]:
+				suivi["pierres"].append(pierre["noeud"])
+			if _plateforme.gestes.esquive(_joueur):
+				suivi["dash"] += 1
+
+
+## Seul sur la pente, sans rien qui tombe tout seul.
+func _sur_la_pente(avance: float, ecart: float) -> Node3D:
+	await _monter(2)
+	var ventre: Node3D = _plateforme.phase
+	ventre._entree = 0.0
+	ventre.chutes._depuis = -9999.0
+	_plateforme.poser(_joueur, ventre.pente.place(avance, ecart))
+	ventre.acide = -50.0
+	await _images(20)
+	return ventre
+
+
+func _tester_les_chutes() -> void:
+	for cote: int in [-1, 1]:
+		# Le pire départ : en pleine course dans son couloir, contre le bord. Il réagit
+		# 0,7 s après l'avoir vue.
+		for bord: float in [5.4, 2.7, 0.0]:
+			var ventre: Node3D = await _sur_la_pente(60.0, cote * bord)
+			var courir := func(ecart: float) -> void:
+				_pilote.courir_vers(ventre.pente.place(ventre.pente.avance_de(_joueur.global_position) + 3.0, ecart))
+			for i in 30:
+				courir.call(cote * bord)
+				await _images(1)
+			ventre.chutes._lancer_une_pierre(cote)
+			var pierre: Dictionary = ventre.chutes.pierres[0]
+			var vue: float = pierre["avance"] - ventre.pente.avance_de(_joueur.global_position)
+			var debut := _temps
+			await _attendre(func() -> bool: return pierre["avance"] < ventre.pente.avance_de(_joueur.global_position) - 4.0, 6.0,
+				func() -> void: courir.call(cote * bord if _temps - debut < 0.7 else -cote * 3.0))
+			_verifier(_coups.is_empty() and vue > 40.0, "pierre à %s, héros à %.1f m du milieu en pleine course : évitée (vue à %.0f m, croisée en %.1f s)" % [
+				"droite" if cote > 0 else "gauche", bord, vue, _temps - debut])
+	# Rester devant : 15 %, rien d'autre. Et elle disparaît.
+	var ventre: Node3D = await _sur_la_pente(60.0, 0.0)
+	ventre.chutes._lancer_une_pierre(1)
+	var place := _joueur.global_position
+	_lacher()
+	await _attendre(func() -> bool: return not _coups.is_empty(), 8.0)
+	await _images(10)
+	_verifier(_coups == ["pierre qui dévale"] and is_equal_approx(_vie(), 0.85), "restée en face : %d %% de vie, une seule fois (%s)" % [
+		roundi((1.0 - _vie()) * 100.0), _coups])
+	_verifier(_joueur.global_position.distance_to(place) < 0.2 and not _plateforme.occupe(_joueur) and _punitions.is_empty(),
+		"ni repoussé ni étourdi")
+	await _attendre(func() -> bool: return ventre.chutes.pierres.is_empty(), 8.0)
+	await _images(3)
+	_verifier(ventre.chutes.pierres.is_empty() and ventre.chutes.get_children().all(func(n: Node) -> bool: return n is not Node3D or n.is_queued_for_deletion() or n.get_child_count() == 0),
+		"une fois passée, elle disparaît")
+
+	# L'acide du plafond : arrêté, puis en pleine course ; il réagit une seconde après.
+	ventre = await _sur_la_pente(60.0, 0.0)
+	ventre.chutes._poser_une_goutte(_joueur, 0.0)
+	var goutte: Dictionary = ventre.chutes.gouttes[0]
+	_verifier(_joueur.global_position.distance_to(goutte["ancre"].global_position) < 1.0 and goutte["depuis"] > 6.0,
+		"arrêté : la zone est sous lui, la goutte pend %.1f m plus haut" % goutte["depuis"])
+	var haut := [INF]
+	await _attendre(func() -> bool: return ventre.chutes.gouttes.is_empty(), 4.0, func() -> void:
+		if goutte["reste"] < 1.5:
+			_pilote.courir_vers(ventre.pente.place(54.0))
+		if goutte["reste"] > 0.05:
+			haut[0] = goutte["goutte"].global_position.y - goutte["ancre"].global_position.y)
+	_lacher()
+	_verifier(_coups.is_empty() and haut[0] < 3.0, "il recule de quelques pas : évitée (on la voit tomber jusqu'à %.1f m du sol)" % haut[0])
+	ventre = await _sur_la_pente(60.0, 0.0)
+	ventre.chutes._poser_une_goutte(_joueur, 0.0)
+	await _attendre(func() -> bool: return ventre.chutes.gouttes.is_empty(), 4.0)
+	_verifier(_coups == ["acide du plafond"] and is_equal_approx(_vie(), 0.85) and not _plateforme.occupe(_joueur),
+		"resté dessous : %d %% de vie, sans étourdir" % roundi((1.0 - _vie()) * 100.0))
+	await _attendre(func() -> bool: return false, 1.0)
+	_verifier(_coups.size() == 1 and is_equal_approx(_vie(), 0.85), "et aucune flaque ne reste")
+
+	# Les deux ensemble. Tout droit à pleine vitesse, chaque côté a son coup ; un pas en
+	# arrière ou un arrêt, et on passe.
+	for cote: int in [-1, 1]:
+		for droit: float in [cote * 2.7, -cote * 2.7, INF]:
+			ventre = await _sur_la_pente(60.0, 0.0 if droit == INF else droit)
+			for i in 40:
+				_pilote.courir_vers(ventre.pente.place(ventre.pente.avance_de(_joueur.global_position) + 3.0, 0.0 if droit == INF else droit))
+				await _images(1)
+			ventre.chutes._lancer_une_pierre(cote)
+			ventre.chutes._poser_une_goutte(_joueur, -cote * 2.7)
+			var suivi := _suivi_de_la_montee()
+			var fin := _temps + 5.0
+			await _attendre(func() -> bool: return _temps > fin, 6.0, func() -> void:
+				if droit == INF:
+					_pilote.decider()
+				else:
+					_pilote.courir_vers(ventre.pente.place(ventre.pente.avance_de(_joueur.global_position) + 3.0, droit))
+				_suivre_la_montee(ventre, suivi))
+			_lacher()
+			if droit == INF:
+				_verifier(_coups.is_empty() and suivi["perdu"] > 0.1, "pierre et acide ensemble : il ralentit ou recule %.1f s et passe (%s)" % [
+					suivi["perdu"], _coups])
+			else:
+				_verifier(_coups == ["pierre qui dévale" if droit * cote > 0.0 else "acide du plafond"],
+					"pierre et acide ensemble, tout droit sans ralentir : touché (%s)" % [_coups])
+
+
+# Le long de la colonne et le long de la peau : rien n'accroche.
+func _tester_les_bords() -> void:
+	for cas: Array in [[-5.6, 40.0], [-5.6, 52.0], [-5.6, 66.0], [5.6, 40.0], [5.6, 52.0], [5.6, 66.0]]:
+		var bord: float = cas[0]
+		var ventre: Node3D = await _sur_la_pente(cas[1], bord)
+		var parti: float = ventre.pente.avance_de(_joueur.global_position)
+		var en_l_air := 0
+		for i in 240:
+			# Il appuie vers le mur en courant.
+			_pilote.courir_vers(ventre.pente.place(ventre.pente.avance_de(_joueur.global_position) + 3.0, bord * 1.2))
+			await _images(1)
+			en_l_air += 0 if _joueur.is_on_floor() else 1
+		_lacher()
+		var fait: float = (ventre.pente.avance_de(_joueur.global_position) - parti) * (ventre.pente.rayon_milieu + bord) / ventre.pente.rayon_milieu
+		_verifier(fait > 28.0 and en_l_air < 5, "le long du bord %s : %.0f m en 4 s, sans accrocher ni sauter (%d images en l'air)" % [
+			"de la peau" if bord > 0.0 else "de la colonne", fait, en_l_air])
+	# Collé à un mur, à l'arrêt, il regarde tout autour : la caméra n'entre jamais dedans.
+	for ou: String in ["la colonne", "la peau", "la peau, dans la salle"]:
+		var ventre: Node3D = await _sur_la_pente(66.0, -5.6 if ou == "la colonne" else 5.6)
+		if "salle" in ou:
+			ventre.pente.fermer_la_trappe(true)
+			_plateforme.poser(_joueur, ventre.to_global(Vector3(0.0, ventre.pente.haut() + 0.05, float(ventre.reglages["rayon"]) - 0.4)))
+		await _images(20)
+		var vue: Node3D = _joueur.camera_rig
+		var bras: SpringArm3D = vue.spring_arm
+		var dedans := []
+		var court := INF
+		for i in 48:
+			vue.rotation.y = i * TAU / 48.0
+			await _images(2)
+			court = minf(court, bras.get_hit_length())
+			if not ventre.pente.se_voit(bras.global_position + bras.global_basis.z * bras.get_hit_length()):
+				dedans.append(roundi(i * 7.5))
+		_verifier(dedans.is_empty(), "collé contre %s, il regarde tout autour : la caméra reste du bon côté (au plus près de lui : %.1f m ; dans le mur : %s)" % [ou, court, dedans])
+
+
+# --- Devant le cœur -------------------------------------------------------------------------------
+
+func _tester_la_salle() -> void:
+	await _tester_les_reponses()
+	var lignes := ["onde du cœur, 15 % de vie", "onde du cœur : parée", "griffe, 15 % de vie", "griffe : sautée",
+		"jet d'acide, 15 % de vie", "jet d'acide : évité"]
+	_verifier(lignes.all(_note), "au journal : %s" % [lignes.filter(_note)])
+	await _tester_l_ordre()
+	# L'examen, à l'épée et à l'arc, en répondant à tout.
+	for style: String in ["epee", "arc"]:
+		await _au_coeur(style)
+		var fini := []
+		_plateforme.examen.fini.connect(func(reussi: bool) -> void: fini.append(reussi))
+		var debut := _temps
+		await _attendre(func() -> bool: return not fini.is_empty(), 30.0, _pilote.jouer_le_coeur)
+		_verifier(fini == [true] and _coups.is_empty() and _punitions.is_empty(),
+			"%s : le cœur cède en %.1f s sur %.0f, sans un coup (%s)" % ["à l'épée" if style == "epee" else "à l'arc", _temps - debut,
+			_plateforme.phase.reglages["examen_s"] + _plateforme.phase.reglages["esquives_s"], _coups])
+	# Sans jamais toucher à son arme : plus long, mais ce qui est fait reste fait.
+	await _au_coeur()
+	_pilote.sorts_seuls = true
+	var vaincu := []
+	_plateforme.miniboss_vaincu.connect(func() -> void: vaincu.append(true))
+	var debut := _temps
+	await _attendre(func() -> bool: return not vaincu.is_empty(), 90.0, _pilote.jouer_le_coeur)
+	_verifier(vaincu == [true] and _coups.is_empty(), "avec les sorts seuls : le cœur cède en %.1f s, sans un coup (%s)" % [_temps - debut, _coups])
+
+
+# Chaque attaque, seule, de tout près, au milieu et contre le mur.
+func _tester_les_reponses() -> void:
+	for quoi: String in ["onde", "griffe", "jet"]:
+		for ou: float in [3.2, 10.0, 18.3]:
+			# Sans rien faire : 15 %, une seule fois, ni étourdi ni déplacé.
+			var salle: Node3D = await _seul_au_coeur(ou)
+			var place := _joueur.global_position
+			salle.lancer(quoi)
+			await _attendre(func() -> bool: return salle.attaques.is_empty(), 6.0)
+			_verifier(_coups.size() == 1 and is_equal_approx(_vie(), 0.85) and _punitions.is_empty() \
+				and not _plateforme.occupe(_joueur) and _joueur.global_position.distance_to(place) < 0.1,
+				"%s à %.0f m du cœur, sans rien faire : %d %% de vie, une fois, sans étourdir ni pousser (%s)" % [
+				quoi, ou, roundi((1.0 - _vie()) * 100.0), _coups])
+			# Le bon geste suffit, et le journal le dit.
+			salle = await _seul_au_coeur(ou)
+			var juges := []
+			salle.jugee.connect(func(_j, _quoi, comment: String) -> void: juges.append(comment))
+			salle.lancer(quoi)
+			await _attendre(func() -> bool: return salle.attaques.is_empty(), 6.0, _pilote.repondre)
+			_lacher()
+			_verifier(_coups.is_empty() and juges.size() == 1 and juges[0] != "touché",
+				"%s à %.0f m : %s" % [quoi, ou, juges])
+	# L'onde ne se saute ni ne se dashe.
+	for geste: String in ["dash", "saut"]:
+		var salle: Node3D = await _seul_au_coeur(8.0)
+		var onde: Node3D = salle.lancer("onde")
+		await _attendre(func() -> bool: return salle.attaques.is_empty(), 5.0, func() -> void:
+			if onde.arrive_dans(_joueur) < 0.2 and onde.arrive_dans(_joueur) > 0.0:
+				if geste == "saut":
+					_pilote.sauter()
+				else:
+					_combat.lancer("dash"))
+		_verifier(_coups.size() == 1, "l'onde ne s'évite pas d'un %s : elle se pare" % geste)
+	# Elle ne touche qu'au passage : la vie part quand le mur est sur lui.
+	var salle: Node3D = await _seul_au_coeur(15.0)
+	var onde: Node3D = salle.lancer("onde")
+	await _attendre(func() -> bool: return not _coups.is_empty(), 5.0)
+	_verifier(absf(onde.front - onde.distance_de(_joueur)) < 0.3 and onde._murs[0].visible,
+		"l'onde touche quand le mur est sur lui, pas avant (à %.1f m du cœur, mur à %.1f m)" % [onde.distance_de(_joueur), onde.front])
+	# Jaune veut dire parer : le cœur ne l'est qu'avant l'onde, jamais avant le jet.
+	for quoi: String in ["onde", "jet"]:
+		salle = await _seul_au_coeur(10.0)
+		var attaque: Node3D = salle.lancer(quoi)
+		await _attendre(func() -> bool: return attaque._temps >= float(attaque.reglages["annonce_s"]) - 0.05, 3.0)
+		var vue := _teinte_vue(salle.coeur.material_override)
+		_verifier(vue.g > 0.7 and (vue.r > 0.9 if quoi == "onde" else vue.r < 0.6), "avant %s, le cœur est %s (rouge %.1f, vert %.1f)" % [
+			"l'onde" if quoi == "onde" else "le jet", "jaune" if quoi == "onde" else "vert acide", vue.r, vue.g])
+	await _tester_le_jet()
+
+
+# Ce que l'œil voit d'une matière qui brille : trop forte, elle tourne au jaune ou au blanc.
+func _teinte_vue(matiere: StandardMaterial3D) -> Color:
+	var vue := matiere.emission.srgb_to_linear() * matiere.emission_energy_multiplier
+	return vue.clamp().linear_to_srgb()
+
+
+# Courir ne suffit pas, un dash suffit, d'un côté comme de l'autre.
+func _tester_le_jet() -> void:
+	for ou: float in [3.2, 10.0, 18.3]:
+		var rates := []
+		for cas: String in ["court toujours", "court ensuite", "s'arrête", "fait demi-tour", "dash", "dash tard"]:
+			for cote: float in [-1.0, 1.0]:
+				var salle: Node3D = await _seul_au_coeur(ou)
+				var jet: Node3D = salle.lancer("jet")
+				var depuis := [-1.0]
+				await _attendre(func() -> bool: return salle.attaques.is_empty(), 5.0, func() -> void:
+					if jet.fixe and depuis[0] < 0.0:
+						depuis[0] = _temps
+					var apres: float = _temps - depuis[0] if depuis[0] >= 0.0 else -1.0
+					# Où il court, ou 0 : il s'arrête. Le dash part 0,25 s ou 0,42 s après.
+					var va := cote
+					if cas == "court ensuite" and apres <= 0.25:
+						va = 0.0
+					elif cas == "s'arrête" and apres >= 0.15:
+						va = 0.0
+					elif cas == "fait demi-tour" and apres >= 0.25:
+						va = -cote
+					elif cas.begins_with("dash"):
+						va = cote if apres > (0.25 if cas == "dash" else 0.42) else 0.0
+					if va == 0.0:
+						_lacher()
+						return
+					_pilote.tourner_autour(va)
+					if cas.begins_with("dash"):
+						_combat.lancer("dash"))
+				_lacher()
+				if _coups.is_empty() == not cas.begins_with("dash"):
+					rates.append("%s %d" % [cas, cote])
+		_verifier(rates.is_empty(), "jet à %.0f m : courir, s'arrêter ou faire demi-tour ne suffit pas, un dash oui, des deux côtés (%s)" % [ou, rates])
+
+
+# Une longue série : jamais deux gestes ensemble, jamais plus vite que les recharges.
+func _tester_l_ordre() -> void:
+	await _au_coeur()
+	var salle: Node3D = _plateforme.phase.salle
+	var parties := []
+	var juges := []
+	var sens := {}
+	salle.lancee.connect(func(quoi: String) -> void:
+		parties.append([quoi, _temps])
+		if quoi == "griffe":
+			sens[salle.attaques[-1].sens] = true)
+	salle.jugee.connect(func(_j, quoi: String, comment: String) -> void: juges.append([quoi, _temps, comment]))
+	var debut := _temps
+	await _attendre(func() -> bool: return _temps - debut > 90.0, 100.0, func() -> void:
+		_pilote.repondre()
+		root.get_node("Joueur").personnage.restaurer_tout())
+	var compte := {"onde": 0, "griffe": 0, "jet": 0}
+	var ecarts := {"onde": INF, "jet": INF}
+	var vues := {}
+	var attente: float = parties[0][1] - debut
+	for i in parties.size():
+		compte[parties[i][0]] += 1
+		if ecarts.has(parties[i][0]):
+			ecarts[parties[i][0]] = minf(ecarts[parties[i][0]], parties[i][1] - vues.get(parties[i][0], -INF))
+		vues[parties[i][0]] = parties[i][1]
+		if i > 0:
+			attente = maxf(attente, parties[i][1] - parties[i - 1][1])
+	print("    90 s devant le cœur : %s, au plus court %s" % [compte, ecarts])
+	_verifier(_coups.is_empty(), "90 s devant le cœur : tout s'évite (%s)" % [_coups])
+	_verifier(compte.values().min() >= 5 and sens.size() == 2, "les trois attaques reviennent, la griffe dans les deux sens")
+	_verifier(ecarts["onde"] >= 7.0 and ecarts["jet"] >= 3.3, "jamais plus vite que le bouclier (7 s) et le dash (3,3 s)")
+	_verifier(attente <= 2.1, "une attaque toutes les 2 s, sans trou (au pire %.1f s)" % attente)
+	var serre := INF
+	for i in range(1, juges.size()):
+		if juges[i][0] != juges[i - 1][0]:
+			serre = minf(serre, juges[i][1] - juges[i - 1][1])
+	_verifier(serre >= 0.5, "jamais deux gestes en même temps (au plus serré : %.1f s)" % serre)
+	# Un bouclier levé pour rien : l'onde attend qu'il soit de nouveau prêt.
+	await _au_coeur()
+	salle = _plateforme.phase.salle
+	_combat.lancer("blocage")
+	var leve := _temps
+	var ondes := []
+	salle.lancee.connect(func(quoi: String) -> void:
+		if quoi == "onde":
+			ondes.append(_temps + float(salle.reglages["onde"]["annonce_s"]) - leve))
+	await _images(5)
+	_verifier(not salle.possible("onde"), "bouclier levé pour rien : pas d'onde tout de suite")
+	await _attendre(func() -> bool: return not ondes.is_empty(), 20.0, func() -> void:
+		if _temps - leve > 2.5:
+			_pilote.repondre())
+	_verifier(not ondes.is_empty() and ondes[0] >= 7.0, "la première onde part du cœur %.1f s après, bouclier prêt" % (ondes[0] if not ondes.is_empty() else 0.0))
+
+
+## Au cœur, à [param ou] mètres du milieu, sans attaque : on les lance une à une.
+func _seul_au_coeur(ou: float) -> Node3D:
+	await _au_coeur()
+	var salle: Node3D = _plateforme.phase.salle
+	salle._prochaine = INF
+	_plateforme.poser(_joueur, salle.to_global(Vector3(sin(1.0), 0.0, cos(1.0)) * ou + Vector3.UP * 0.05))
+	await _images(10)
+	_soigner()
+	_coups.clear()
+	return salle
+
+
+# La vraie touche : autel.gd écoute le clavier, pas les actions fabriquées.
+func _appuyer_sur_f() -> void:
+	for enfoncee: bool in [true, false]:
+		var f: InputEventKey = InputMap.action_get_events("fouiller")[0].duplicate()
+		f.pressed = enfoncee
+		Input.parse_input_event(f)
+
+
+# --- Le fantôme --------------------------------------------------------------------------------------
+
+func _tester_le_fantome() -> void:
+	for cas: String in ["immobile", "bouge", "dash"]:
+		await _monter(0, false)
+		var sol := StaticBody3D.new()
+		var forme := CollisionShape3D.new()
+		forme.shape = BoxShape3D.new()
+		forme.shape.size = Vector3(80.0, 2.0, 80.0)
+		forme.position.y = -1.0
+		sol.add_child(forme)
+		_monde.add_child(sol)
+		var punitions := Punitions.new()
+		_monde.add_child(punitions)
+		punitions.acquis = ["air", "eau", "feu", "terre"]
+		_noter(punitions)
+		var fantome: Node3D = load(FANTOME).instantiate()
+		_monde.add_child(fantome)
+		await _images(10)
+		var finies := []
+		var cris := []
+		var bruits := []
+		fantome.finie.connect(func() -> void: finies.append(_temps))
+		fantome.crie.connect(func() -> void: cris.append(_temps))
+		fantome.bruit_entendu.connect(func(_j) -> void: bruits.append(_temps))
+		var debut := _temps
+		fantome.attaquer(_joueur)
+		await _attendre(func() -> bool: return _temps - debut > 2.4, 4.0, _pietiner)
+		await _attendre(func() -> bool: return not finies.is_empty(), 6.0, func() -> void:
+			if cas == "immobile":
+				_lacher()
+			elif cas == "bouge" or bruits.is_empty():
+				_pietiner()
+			elif _temps - bruits[0] > 0.45:
+				_combat.lancer("dash"))
+		_lacher()
+		_verifier(cris.size() == 1 and finies.size() == 1, "fantôme, %s : un cri, une attaque, c'est fini" % cas)
+		match cas:
+			"immobile":
+				_verifier(bruits.is_empty() and _punitions.is_empty(), "il ne trouve pas celui qui ne bouge plus")
+			"bouge":
+				_verifier(_punitions == ["terre.bruit"], "il jaillit sous celui qui bouge (%s)" % [_punitions])
+			"dash":
+				_verifier(bruits.size() == 1 and _punitions.is_empty(), "le dash rattrape l'erreur (%s)" % [_punitions])
+		_verifier(not fantome.visible, "et il disparaît")
+
+
+# --- Ne rien faire du tout ---------------------------------------------------------------------------------
+
+# Le pire joueur : puni souvent, mais toujours avec un vrai temps pour réagir.
+func _tester_sans_rien_faire() -> void:
+	for rang in 3:
+		await _monter(rang)
+		var fins := []
+		_plateforme.punitions.terminee.connect(func(_j) -> void: fins.append(_temps))
+		await _attendre(func() -> bool: return false, 40.0, _soigner)
+		var repit := INF
+		for i in range(1, _instants.size()):
+			repit = minf(repit, _instants[i] - fins[i - 1])
+		_verifier(_punitions.size() >= 2 and repit >= 2.5,
+			"phase %d, immobile 40 s : au moins %.1f s de répit après chaque punition (%s)" % [rang + 1, repit, _punitions])
+		if rang == 0:
+			_verifier("colonne" in _conseils, "longtemps sans l'assommer : on lui parle de la colonne (%s)" % [_conseils])
+
+
+# --- Le combat entier ------------------------------------------------------------------------------------
+
+func _tester_le_combat() -> void:
+	# Le héros du début, à l'épée ; puis celui que le boss final attend, à l'arc.
+	for heros: Array in [["epee", 1], ["arc", 60]]:
+		_arme = heros[0]
+		_niveau = heros[1]
+		await _un_combat()
+	_arme = "epee"
+	_niveau = 1
+	var racines := NoeudRacines.new()
+	_monde.add_child(racines)
+	racines.bruler()
+	for corps: Node in [_plateforme.ver, racines]:
+		_verifier(not corps.est_vivant() and "butin" in corps and corps.butin.is_empty(),
+			"%s : mort, et la fouille n'y trouve rien" % corps.personnage.obtenir_nom())
+	await _images(5)
+
+
+# Son arme, son niveau, et ce que vaut un coup de 100.
+func _forces() -> Array:
+	var personnage: Object = root.get_node("Joueur").personnage
+	return [personnage.equipement.obtenir("arme"), personnage.obtenir_niveau(),
+		personnage.degats_de(100, _combat.bonus_degats)]
+
+
+# De l'arrivée à l'autel, comme dans le combat complet.
+func _un_combat() -> void:
+	_journal = true
+	await _monter()
+	print("  à l'%s, niveau %d, %d points de vie" % ["épée" if _arme == "epee" else _arme, _niveau, _combat.stats.pv_max])
+	var pilote := _pilote
+	_pilote = null  # il compte son temps lui-même
+	var debut := _temps
+	var phases := []
+	_plateforme.phase_commencee.connect(func(rang: int) -> void: phases.append(snappedf(_temps - debut, 0.1)))
+	var vaincu := []
+	_plateforme.miniboss_vaincu.connect(func() -> void: vaincu.append(_temps - debut))
+	var autels := []
+	_plateforme.autel_touche.connect(func(_e: String) -> void: autels.append(_temps - debut))
+	var examens := []
+	_plateforme.examen.fini.connect(func(reussi: bool) -> void:
+		examens.append(reussi)
+		print("    %.1f s : examen %s (%d %%)" % [_temps - debut, "réussi" if reussi else "raté",
+			roundi(_plateforme.examen.avance() * 100.0)]))
+	# Une mort lui prendrait son arme et ses niveaux : la victoire ne compterait plus.
+	var depart := _forces()
+	var pire := [1.0, depart]
+	await _attendre(func() -> bool: return not autels.is_empty() or not _combat.est_vivant(), 240.0, func() -> void:
+		pilote.jouer(IMAGE)
+		pire[0] = minf(pire[0], _vie())
+		if _forces() != depart:
+			pire[1] = _forces())
+	_lacher()
+	_verifier(_combat.est_vivant() and pire[0] > 0.0, "jamais mort : %d %% de vie à la fin, %d %% au plus bas" % [
+		roundi(_vie() * 100.0), roundi(pire[0] * 100.0)])
+	_verifier(pire[1] == depart, "la même arme et des coups aussi forts du début à la fin (%s)" % [pire[1]])
+	print("    le dos à %s s, le ventre à %s s ; vie %d %%, mana %d / %d ; coups %s" % (phases + [roundi(_vie() * 100.0),
+		_combat.stats.mana_courante, _combat.stats.mana_max, _coups]) if phases.size() == 2 else "    phases : %s" % [phases])
+	_verifier(not vaincu.is_empty() and not autels.is_empty(), "le pilote tue le Ver et touche l'autel")
+	if autels.is_empty():
+		return
+	_verifier(vaincu[0] >= 90.0 and autels[0] <= 165.0, "en %.0f s, autel touché à %.0f s (3 min au plus)" % [vaincu[0], autels[0]])
+	_verifier(not false in examens, "les trois examens du premier coup (%s)" % [examens])
+	_verifier(_punitions.is_empty(), "sans une faute (%s)" % [_punitions])
+	_journal = false
+
+
+# --- Dans le vrai combat final --------------------------------------------------------------------------
+
+# L'ossature crée la plateforme, y pose le héros, et reprend la main à l'autel.
+func _tester_le_branchement() -> void:
+	Catalogue.forcer_systeme("boss_final", true)
+	await _monter(0, false)
+	current_scene = _monde
+	var sol := PhaseSol.boite(Vector3(60.0, 1.0, 60.0))
+	sol.position.y = -0.5
+	_monde.add_child(sol)
+	var boss := CombatFinal.new()
+	_monde.add_child(boss)
+	await _images(20)
+	for abandon: bool in [true, false]:
+		boss.aller_a_la_plateforme("terre")
+		await _images(5)
+		_plateforme = boss.plateforme
+		_pilote = Pilote.new(_joueur, _plateforme)
+		_verifier(_plateforme != null and _plateforme.scene_file_path == SCENE and _plateforme.en_cours,
+			"le combat final ouvre la plateforme du Ver")
+		if _plateforme == null:
+			return
+		_verifier(_joueur.global_position.distance_to(_plateforme.global_position) < 20.0 \
+			and _plateforme.acquis == ACQUIS, "le héros y est, avec %s" % [_plateforme.acquis])
+		if abandon:
+			await _images(200)
+			_plateforme.renvoyer()
+			_verifier(_joueur.collision_mask == 7 and _joueur.is_physics_processing(), "temps écoulé : le héros est rendu intact")
+			continue
+		for rang in 3:
+			await _attendre(func() -> bool: return _plateforme.rang == rang and not _plateforme._change, 5.0, _soigner)
+			await _images(30)
+			_plateforme.phase.finie.emit()
+		await _attendre(func() -> bool: return _plateforme.has_node("Autel") and _plateforme.get_node("Autel").ouvert,
+			8.0, _soigner)
+		await _attendre(func() -> bool: return _joueur.global_position.distance_to(_plateforme.global_position) < 3.0, 6.0,
+			func() -> void: _pilote.courir_vers(_plateforme.global_position))
+		_lacher()
+		_appuyer_sur_f()
+		await _attendre(func() -> bool: return "terre" in boss.regles.poses, 30.0, _soigner)
+		_verifier("terre" in boss.regles.poses, "l'autel touché : la terre est posée dans le Néant (%s)" % [boss.regles.poses])
+		_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, 0.1), "et le héros est rendu intact")
+	Catalogue.forcer_systeme("boss_final", false)

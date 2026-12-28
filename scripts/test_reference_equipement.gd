@@ -175,7 +175,8 @@ func _par_seconde() -> float:
 		+ _coup(int(Catalogue.reglage("auto_attaque_degats_distance"))) / Catalogue.reglage("auto_attaque_intervalle_distance_s")
 
 
-# Le joueur moyen de vie_selon_niveau.gd, avec l'arme vraiment portée.
+# Le joueur moyen de vie_selon_niveau.gd et ses quatre sorts (sans points de talent, un
+# héros en connaît moins), avec l'arme vraiment portée.
 func _contre_un_boss() -> float:
 	var duree := VieSelonNiveau.reglage("cethiel_duree_s")
 	var contact := VieSelonNiveau.reglage("part_contact")
@@ -192,7 +193,7 @@ func _en_vol() -> float:
 
 func _portes(duree: float, contact: float) -> Vector2:
 	var fiches := []
-	for id in _perso.sorts.obtenir_barre():
+	for id: String in VieSelonNiveau._reglages()["barre_de_reference"]:
 		var fiche := Catalogue.obtenir_capacite(id).duplicate()
 		if fiche.has("degats"):
 			fiche["degats"] = _coup(int(fiche["degats"]))
@@ -244,7 +245,7 @@ func _survie(guerrier: CharacterBody3D) -> float:
 
 func _ailleurs() -> void:
 	print("\n-- Une carte qui reprend les réglages de la carte d'essai : rien ne change --")
-	CarteHeritiere.ouvrir()
+	CarteHeritiere.preparer()
 	_verifier(Regle.active() and Regle.vie_active() and not Regle.reference_active()
 		and Regle.rarete_de_reference("dragon_boss", "dragon") == "", "elle a la règle des dégâts, pas l'équipement de référence")
 	for niveau: int in NIVEAUX:
@@ -268,7 +269,8 @@ func _ailleurs() -> void:
 		_verifier(ennemi.pv_max == int(fiche["points_de_vie"]) and ennemi._degats_du_coup() == int(fiche["degats"]),
 			"%s : %d PV, un coup de %d, comme sa fiche" % [fiche["nom"], ennemi.pv_max, ennemi._degats_du_coup()])
 		ennemi.free()
-	CarteHeritiere.fermer()
+	CarteHeritiere.ranger()
+	Catalogue.choisir_reglages("essai")
 
 
 # Les formules d'avant l'équipement de référence, écrites ici une seconde fois : la

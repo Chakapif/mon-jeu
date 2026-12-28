@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://scripts/test_escalier.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 
 var _nb := 0
 var _echecs := 0
@@ -126,6 +127,18 @@ func _lancer() -> void:
 	var escalier: Array = iles.trajets[0]
 	var marche: Vector3 = iles.to_global(escalier[0].lerp(escalier[2], 0.6))
 	_verifier(iles.porte(marche) and not iles.porte(pied), "les marches comptent, pas le sol au pied")
+	var lieux: Array = range(iles.positions.size()).map(func(i): return iles.to_global(iles.centre(i)))
+	lieux.append_array(iles.trajets.slice(1).map(func(t): return iles.to_global(t[1].lerp(t[2], 0.5))))
+	var oublies := lieux.filter(func(l): return not iles.porte(l + Vector3.UP * 0.1))
+	_verifier(oublies.is_empty(), "%d îles et ponts : dessus, on est perché %s" % [lieux.size(), oublies])
+	var berges := []
+	for lieu: Vector3 in lieux:
+		for i in 8:
+			var ou := lieu + Vector3(4.0 * (i % 3 - 1), 0.0, 4.0 * (i / 3 - 1))
+			var sol: Variant = PlaceDeCombat.terrain(iles, ou)
+			if sol != null and iles.porte(Vector3(ou.x, sol, ou.z)):
+				berges.append(Vector3(ou.x, sol, ou.z).snappedf(0.1))
+	_verifier(berges.is_empty(), "au sol dessous, on ne l'est pas %s" % [berges])
 	var plus_haut := 0.0
 	moi.global_position = marche + Vector3.UP * 0.3
 	moi.velocity = Vector3.ZERO
@@ -157,6 +170,13 @@ func _lancer() -> void:
 			"posé %s : il en sort (à %.1f m du pied)" % [essai[0], _a_plat(e.global_position, pied)])
 	_verifier(iles.redescente(pied + cote * 12.0) == Vector3.ZERO
 		and iles.redescente(Vector3.ZERO) == Vector3.ZERO, "loin de l'escalier : rien ne change")
+	var tires := []
+	for d in range(12, 100, 2):  # avant, le pied : il s'en écarte
+		var ici: Vector3 = pied + sens * d
+		var sol: Variant = PlaceDeCombat.terrain(iles, ici + Vector3.UP * 10.0)
+		if sol != null and iles.redescente(Vector3(ici.x, sol, ici.z)) != Vector3.ZERO:
+			tires.append(Vector3(ici.x, sol, ici.z).snappedf(0.1))
+	_verifier(tires.is_empty(), "au sol dessous et plus loin dans son axe non plus %s" % [tires])
 
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)

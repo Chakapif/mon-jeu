@@ -68,8 +68,8 @@ var _mana: int
 var _mana_max: int
 var _mana_de_classe := 0  # mana de la classe au niveau 1
 
-## Vrai le temps qu'un objet mis ou enlevé change les maximums : la vie et la mana
-## qui baissent alors ne sont ni un coup reçu ni un sort payé.
+## Vrai le temps qu'un objet mis ou enlevé, ou un talent, change les maximums : la
+## vie et la mana qui baissent alors ne sont ni un coup reçu ni un sort payé.
 var change_d_equipement := false
 # Ce que l'équipement ajoute aux maximums ; ni dans _points_de_vie_max ni dans la
 # sauvegarde, où il ferait doublon.
@@ -78,6 +78,9 @@ var _mana_d_equipement := 0
 # Gardés jusqu'au prochain changement, {} : à recompter.
 var _valeurs := {}  # les six caractéristiques
 var _bilan := {}
+# Par combien les talents multiplient le tout (1 : rien) ; à part, comme l'équipement.
+var _part_pv := 1.0
+var _part_mana := 1.0
 
 
 ## Les valeurs par défaut suffisent pour un essai rapide ; un PNJ passera
@@ -281,13 +284,27 @@ func obtenir_pv() -> int:
 
 
 func obtenir_pv_max() -> int:
-	return _points_de_vie_max + _pv_d_equipement
+	return roundi((_points_de_vie_max + _pv_d_equipement) * _part_pv)
 
 
-## Sert aux coups qui prennent une part de la vie : sinon un bijou de vie les
-## ferait grossir d'autant et ne protégerait de rien.
+## Sans l'équipement ni les talents. Sert aux coups qui prennent une part de la
+## vie : sinon un bijou de vie les ferait grossir d'autant et ne protégerait de rien.
 func pv_max_sans_equipement() -> int:
 	return _points_de_vie_max
+
+
+## Talents (talents.gd) : multiplient la vie et la mana maximales. Les valeurs
+## courantes ne montent pas, elles sont seulement ramenées au nouveau maximum.
+func definir_parts_max(pv: float, mana: float) -> void:
+	if pv == _part_pv and mana == _part_mana:
+		return
+	_part_pv = pv
+	_part_mana = mana
+	change_d_equipement = true
+	if est_vivant():  # un mort n'annonce pas sa mort une seconde fois
+		definir_pv(_points_de_vie)
+	definir_mana(_mana)
+	change_d_equipement = false
 
 
 func est_vivant() -> bool:
@@ -326,7 +343,7 @@ func modifier_pv(delta: int) -> void:
 	definir_pv(_points_de_vie + delta)
 
 
-## Change le maximum de PV, sans compter l'équipement. Reclampe aussitôt les PV
+## Change le maximum de PV, sans compter l'équipement ni les talents. Reclampe aussitôt les PV
 ## courants si le nouveau maximum est plus bas qu'avant.
 func definir_pv_max(valeur: int) -> void:
 	_points_de_vie_max = maxi(valeur, 1)
@@ -350,7 +367,7 @@ func obtenir_mana() -> int:
 
 
 func obtenir_mana_max() -> int:
-	return _mana_max + _mana_d_equipement
+	return roundi((_mana_max + _mana_d_equipement) * _part_mana)
 
 
 func mana_max_sans_equipement() -> int:

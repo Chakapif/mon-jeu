@@ -23,6 +23,8 @@ func _init(joueur: Node) -> void:
 	p.pv_change.connect(profil.unbind(2))
 	p.mana_change.connect(profil.unbind(2))
 	p.sorts.change.connect(_signaler_sorts)
+	joueur.talents.change.connect(_signaler_sorts)
+	joueur.talents.change.connect(_signaler_profil)
 	joueur.barre_change.connect(_signaler_barre)
 	joueur.inventaire.change.connect(_signaler_barre)
 
@@ -205,15 +207,14 @@ func obtenir_sorts() -> Array[Dictionary]:
 			emplacements.append({})
 		else:
 			var arme: String = _joueur.personnage.equipement.obtenir("arme")
-			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
+			var lancee: Dictionary = _joueur.personnage.presser(_joueur.capacite(id_sort))
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
-			var recharge: Dictionary = _joueur.personnage.presser(lancee.merged({"delai_recharge": sort.delai_recharge}, true))
 			emplacements.append({
 				"id": id_sort,
-				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
-				"temps_recharge": recharge["delai_recharge"], "temps_recharge_restant": 0.0,
+				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"],
+				"temps_recharge": lancee["delai_recharge"], "temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
-				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
+				"detail": _detail_du_sort.bind(id_sort),
 			})
 	return emplacements
 
@@ -222,9 +223,13 @@ func obtenir_sorts() -> Array[Dictionary]:
 func deplacer_sort(case: int, id_sort: String) -> bool:
 	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
+## L'arbre de talents du joueur, pour son bouton et sa fenêtre.
+func obtenir_talents() -> RefCounted:
+	return _joueur.talents
+
 # Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
 func _detail_du_sort(id: String) -> String:
-	var capacite := Catalogue.obtenir_capacite(id)
+	var capacite: Dictionary = _joueur.capacite(id)
 	var lignes: Array = []
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]):

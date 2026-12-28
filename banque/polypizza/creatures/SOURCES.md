@@ -16,6 +16,7 @@ d'origine sont ceux que la page annonce.
 | `dragon_VBvzjFIYws.glb` | Dragon | Quaternius | CC0 1.0 | https://poly.pizza/m/VBvzjFIYws | 5 |
 | `dragon_aQ6YU1JK1wC.glb` | Dragon | Poly by Google | CC-BY 3.0 | https://poly.pizza/m/aQ6YU1JK1wC | 0 |
 | `dragon-surveying_esNK-8cq6mr.glb` | Dragon Surveying | Emmett “TawpShelf” Baber | CC-BY 3.0 | https://poly.pizza/m/esNK-8cq6mr | 0 |
+| `elephant_a27MA0rXyyj.glb` | Elephant | Poly by Google | CC-BY 3.0 | https://poly.pizza/m/a27MA0rXyyj | 0 |
 | `giant-spider_9fqCbuOA75f.glb` | Giant Spider | Thomas DR | CC-BY 3.0 | https://poly.pizza/m/9fqCbuOA75f | 0 |
 | `giant-spider_cbFePDoI8yi.glb` | Giant Spider | Zane Brant | CC-BY 3.0 | https://poly.pizza/m/cbFePDoI8yi | 0 |
 | `goat_bSetPnvQB5G.glb` | Goat | Poly by Google | CC-BY 3.0 | https://poly.pizza/m/bSetPnvQB5G | 0 |
