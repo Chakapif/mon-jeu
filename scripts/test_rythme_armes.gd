@@ -195,6 +195,11 @@ func _liberer(groupe: Array) -> void:
 
 func _dix_secondes() -> void:
 	print("\n-- Une cible, dix secondes, arme commune puis légendaire --")
+	var lignes: Array[String] = []
+	var ecouter := func(ligne: String) -> void:
+		if ligne.contains("rythme de l'arme"):
+			lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
 	for rarete in ["commun", "legendaire"]:
 		var totaux := []
 		for arme: String in ARMES:
@@ -206,6 +211,11 @@ func _dix_secondes() -> void:
 			_liberer(cible)
 		_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.15,
 			"%s : les trois armes se valent (%d, %d, %d)" % [rarete, totaux[0], totaux[1], totaux[2]])
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/fiches_essais/rythme_des_armes.json"))
+	var trace := RegEx.create_from_string(fiche["trace"])
+	_verifier(lignes.size() == 6 and lignes.filter(func(l: String) -> bool: return trace.search(l) != null).size() == 4,
+		"au journal, une ligne par arme prise en main : %s" % ["" if lignes.is_empty() else lignes[-1]])
 
 
 # Il est poussé, il revient : la dague ne doit pas y perdre plus que les autres.

@@ -45,6 +45,7 @@ var _joueur: CharacterBody3D
 var _attente := 0.0   # secondes avant le prochain coup
 var _impact := -1.0   # secondes avant que le coup parti porte
 var _cible: Node3D
+var _arme_notee := ""
 
 
 func _ready() -> void:
@@ -164,6 +165,7 @@ func _porter() -> void:
 		_combat._cible_designee = designee
 		return
 	var coup := _coup()
+	_noter_le_rythme(coup)
 	var degats: int = get_node("/root/Joueur").personnage.degats_de(coup["degats"], _combat.bonus_degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
@@ -176,3 +178,14 @@ func _porter() -> void:
 	frappe.emit(_cible, degats)
 	for t: Array in touches:
 		_combat.coup_porte.emit(t[0], t[1])
+
+
+# Au journal de partie, au premier coup de chaque arme prise en main : son rythme
+# explique les nombres qui suivent.
+func _noter_le_rythme(coup: Dictionary) -> void:
+	var arme: String = get_node("/root/Joueur").personnage.equipement.obtenir("arme")
+	if not coup.has("balayage") or arme == _arme_notee:
+		return
+	_arme_notee = arme
+	get_node("/root/Debug").noter("combat", "rythme de l'arme : %s, un coup toutes les %.1f s, balayage %d %%" % [
+		arme, coup["delai_recharge"], roundi(coup["balayage"] * 100.0)])

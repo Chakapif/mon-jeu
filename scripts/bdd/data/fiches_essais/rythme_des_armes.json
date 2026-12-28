@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Équiper une dague puis une hache, et frapper un mannequin du coin d'essai ; puis un groupe de squelettes. L'info-bulle de l'arme dit son rythme.",
+	"trace": "rythme de l'arme : (dague|hache)",
 	"reglages": [
 		{
 			"nom": "Dague : rythme (×)",
