@@ -24,6 +24,7 @@ const FIN_D_EXAMEN_S := 0.4  # entre la fin d'une incantation et le coup, avec u
 const DASH_M := 6.4
 const ANTICIPE_S := 1.8
 const GARDE_LE_CAP := 0.5
+const PRES_DU_CHOC_M := 11.0
 const TOURNE_RAD_S := 2.2    # la vue, à l'arrêt : pas plus vite qu'une main
 ## Ce qu'il lui faut pour lire : une porte, le grand circuit, le labyrinthe.
 const LECTURE_PORTE_S := 0.6
@@ -227,6 +228,8 @@ func _esquiver_vers(but: Vector3, poursuivants: Array = []) -> void:
 		var note := (0.5 if arrive else 0.1) if angle == INF else (0.0 if arrive else cos(angle))
 		var loin := vers.length() if absf(angle) < 1.5 and not arrive else INF
 		note += 4.0 * minf(_touche_dans(ici, sens, loin), ANTICIPE_S)
+		if angle != INF and _pylone_devant(ici, sens, loin):
+			continue
 		if angle != INF and (not _du_sol(ici + sens * minf(1.5, loin)) or not _du_sol(ici + sens * minf(3.0, loin))):
 			continue
 		if _trop_pres(ici + sens * 3.0, poursuivants):
@@ -240,6 +243,18 @@ func _esquiver_vers(but: Vector3, poursuivants: Array = []) -> void:
 		tenir("avancer", false)
 	else:
 		aller_vers(ici + choix * minf(5.0, maxf(vers.length(), 0.3)) if choix == devant else ici + choix * 5.0, 0.2)
+
+
+# On bute contre un pylône : il en fait le tour.
+func _pylone_devant(ici: Vector3, sens: Vector3, loin: float) -> bool:
+	var circuit: Node3D = _p.phase.porte if _p.rang == 1 else (_p.phase.assemblage if _p.rang == 3 else null)
+	if circuit == null:
+		return false
+	return circuit.pylones.any(func(pylone: Node3D) -> bool:
+		var vers := pylone.global_position - ici
+		vers.y = 0.0
+		var devant := vers.dot(sens)
+		return devant > 0.0 and devant < minf(loin, 3.0) + 0.8 and (vers - sens * devant).length() < 0.85)
 
 
 func _trop_pres(point: Vector3, poursuivants: Array) -> bool:
@@ -554,8 +569,12 @@ func _sortir_du_labyrinthe(passage: Node3D, _delta: float) -> void:
 		aller_vers(passage.en(ici.x if ici.y < passage.fin + 0.6 else 0.0, passage.fin + 4.0))
 		return
 	var case: Vector2i = passage.case_sous(ici)
-	if case.x < 0:
-		aller_vers(passage.milieu(passage.entree), 0.3)
+	if case.x < 0:  # d'abord en face de l'entrée, sinon il longe le mur
+		var devant_l_entree: float = passage.ou(passage.milieu(passage.entree)).x
+		if absf(ici.x - devant_l_entree) > 0.7:
+			aller_vers(passage.en(devant_l_entree, passage.debut - 1.2), 0.2)
+		else:
+			aller_vers(passage.milieu(passage.entree), 0.3)
 		return
 	var charge: int = _p.aimants[_joueur].charge
 	if passage.plots.get(case, charge) != charge:  # d'abord la charge du pylône d'ici
@@ -672,7 +691,7 @@ func _faire_se_percuter(phase: Node3D) -> void:
 	var pretes: Array = phase.pretes()
 	if pretes.is_empty():
 		_vus.erase("pretes")
-	elif _vu("pretes") and not _rate([phase, "dash", roundi(_temps)]):
+	elif _vu("pretes") and _loin_du_choc(pretes) < PRES_DU_CHOC_M and not _rate([phase, "dash", roundi(_temps)]):
 		_dasher()
 	_repondre_aux_boules()
 	var fuyards: Array = phase.morceaux.filter(func(m: Node3D) -> bool: return m.charge == charge)
@@ -680,11 +699,19 @@ func _faire_se_percuter(phase: Node3D) -> void:
 	if fuyards.is_empty():
 		_esquiver_vers(_p.arene.global_position, poursuivants)
 		return
+	if not pretes.is_empty():  # trop loin pour frapper à temps : il s'approche
+		_esquiver_vers((pretes[0].global_position + pretes[1].global_position) / 2.0, poursuivants)
+		return
 	var proche := _le_plus_pres(fuyards)
-	if not _fuyard in fuyards or Formes.a_plat(_fuyard.global_position, _joueur.global_position) \
+	if not is_instance_valid(_fuyard) or not _fuyard in fuyards or Formes.a_plat(_fuyard.global_position, _joueur.global_position) \
 			> Formes.a_plat(proche.global_position, _joueur.global_position) + 4.0:
 		_fuyard = proche
 	_esquiver_vers(_fuyard.global_position, poursuivants)
+
+
+# Le temps de frapper part dès le choc : le trajet compte.
+func _loin_du_choc(pretes: Array) -> float:
+	return Formes.a_plat((pretes[0].global_position + pretes[1].global_position) / 2.0, _joueur.global_position)
 
 
 # --- Frapper ------------------------------------------------------------------------------
