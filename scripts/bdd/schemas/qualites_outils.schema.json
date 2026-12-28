@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "qualites_outils",
+ "type": "object",
+ "properties": {
+  "_note": {"type": "string"},
+  "outils": {"type": "object"},
+  "qualites": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {"type": "string"},
+     "nom": {"type": "string"},
+     "vitesse": {"type": "number"},
+     "prix": {"type": "integer"},
+     "couleur": {"type": "string"}
+    },
+    "additionalProperties": false,
+    "required": ["id", "nom", "vitesse", "prix", "couleur"]
+   }
+  },
+  "marchand_par_reputation": {"type": "array", "items": {"type": "object"}},
+  "chance_sur_un_corps": {"type": "number"},
+  "chance_dans_un_coffre": {"type": "number"},
+  "trouvailles": {"type": "object"}
+ },
+ "additionalProperties": false,
+ "required": ["outils", "qualites", "marchand_par_reputation", "chance_sur_un_corps", "chance_dans_un_coffre", "trouvailles"]
+}

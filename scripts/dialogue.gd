@@ -41,6 +41,7 @@ signal argent_recu(montant: int)
 const PORTEE := 4.0             # m, à l'horizontale
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
+const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const APPUI_BREF := 250         # ms
 ## Pixels : au-delà, ce n'est plus un clic, la caméra tourne (camera_rig.gd).
 const MOUVEMENT_MAX := "souris_seuil_rotation_px"
@@ -82,6 +83,7 @@ func _ready() -> void:
 	bouton_rendre.pressed.connect(_sur_rendre)
 	bouton_prendre.pressed.connect(_sur_prendre)
 	bouton_fermer.pressed.connect(fermer)
+	BoutonCadre.habiller([bouton_accepter, bouton_refuser, bouton_rendre, bouton_prendre, bouton_fermer])
 	choix.change.connect(_actualiser_prendre)
 	$AnnonceReputation.visible = false
 	$MinuterieAnnonce.timeout.connect($AnnonceReputation.hide)
@@ -232,6 +234,7 @@ func _ouvrir(pnj: Node3D) -> void:
 		pnj.tourner_vers(joueur.global_position)
 	_afficher()
 	panneau.visible = true
+	get_node("/root/Debug").noter("fenetre", "ouverte : conversation, %s" % nom.text)
 	conversation_ouverte.emit()
 
 

@@ -8,6 +8,8 @@ extends Area3D
 ## Quelqu'un entre dans l'anneau éteint : celui qui l'a éteint dit pourquoi.
 signal refuse(corps: Node3D)
 
+## Lequel, dans le fichier de partie : « toit du donjon ».
+@export var nom := ""
 ## Vol de combat (10 s libres, attaques permises) avant le vol plané.
 @export var vol_de_combat := false
 ## Valeurs de vol.json remplacées pour ce tremplin seulement, par exemple
@@ -43,9 +45,14 @@ func _sur_entree(corps: Node3D) -> void:
 	if vol == null:
 		return
 	if eteint:
+		get_node("/root/Debug").noter("tremplin", "éteint, il ne lance pas : " + _lequel())
 		refuse.emit(corps)
 	else:
-		vol.decoller(reglages_propres, vol_de_combat)
+		vol.decoller(reglages_propres, vol_de_combat, "tremplin, " + _lequel())
+
+
+func _lequel() -> String:
+	return nom if nom != "" else String(get_path())
 
 
 func _montrer() -> void:
