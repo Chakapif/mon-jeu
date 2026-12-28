@@ -57,6 +57,11 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/potion_resistance.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) en gris et [shield](https://game-icons.net/1x1/sbed/shield.html) | Lorc, Sbed |
 | `objets/potion_force.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) en orange et [biceps](https://game-icons.net/1x1/delapouite/biceps.html) | Lorc, Delapouite |
 | `objets/potion_regeneration.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) en vert et [heart-plus](https://game-icons.net/1x1/zeromancer/heart-plus.html) | Lorc, Zeromancer (CC0) |
+| `objets/bombe_feu.svg` | [fire-bomb](https://game-icons.net/1x1/lorc/fire-bomb.html), en orange | Lorc |
+| `objets/bombe_choc.svg` | [unlit-bomb](https://game-icons.net/1x1/lorc/unlit-bomb.html), en jaune | Lorc |
+| `objets/fiole_givre.svg` | [snow-bottle](https://game-icons.net/1x1/lorc/snow-bottle.html), en bleu clair | Lorc |
+| `objets/bombe_fumigene.svg` | [bottle-vapors](https://game-icons.net/1x1/lorc/bottle-vapors.html), en gris | Lorc |
+| `objets/aimant.svg` | [magnet](https://game-icons.net/1x1/lorc/magnet.html), en rouge | Lorc |
 | `capacites/coup_rapide.svg` | [quick-slash](https://game-icons.net/1x1/lorc/quick-slash.html) | Lorc |
 | `capacites/coup_puissant.svg` | [sword-brandish](https://game-icons.net/1x1/delapouite/sword-brandish.html) | Delapouite |
 | `capacites/dash.svg` | [sprint](https://game-icons.net/1x1/lorc/sprint.html) | Lorc |

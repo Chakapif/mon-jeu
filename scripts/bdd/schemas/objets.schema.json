@@ -104,6 +104,54 @@
     },
     "required": ["duree_s", "nom"],
     "additionalProperties": false
+   },
+   "lancer": {
+    "type": "object",
+    "properties": {
+     "effet": {
+      "type": "string",
+      "enum": [
+       "degats",
+       "repousser",
+       "givre",
+       "fumee",
+       "attirer"
+      ]
+     },
+     "rayon": {
+      "type": "number"
+     },
+     "degats": {
+      "type": "integer"
+     },
+     "metres": {
+      "type": "number"
+     },
+     "part_vitesse": {
+      "type": "number"
+     },
+     "ralentir_s": {
+      "type": "number"
+     },
+     "immobiliser_s": {
+      "type": "number"
+     },
+     "duree_s": {
+      "type": "number"
+     },
+     "couleur": {
+      "type": "string"
+     },
+     "effet_visuel": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "effet",
+     "rayon",
+     "couleur"
+    ]
    }
   },
   "additionalProperties": false,

@@ -57,7 +57,8 @@
        "equipement",
        "lingot",
        "pieces",
-       "potion"
+       "potion",
+       "a_lancer"
       ]
      },
      "poids": {

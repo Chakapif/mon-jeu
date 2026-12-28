@@ -56,7 +56,7 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`)
 
 ### `assets/kaykit/adventurers`
 
-Licence : CC0. 39 modèles, dont 14 utilisés.
+Licence : CC0. 39 modèles, dont 15 utilisés.
 
 #### Personnages (8)
 
@@ -70,7 +70,8 @@ Licence : CC0. 39 modèles, dont 14 utilisés.
 
 #### Objets (5)
 
-- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `smokebomb`, `spellbook_closed`, `spellbook_open`
+- Utilisé dans le jeu (fbx, gltf) : `smokebomb`
+- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `spellbook_closed`, `spellbook_open`
 
 ### `assets/kaykit/character-animations`
 
@@ -83,7 +84,7 @@ Licence : CC0. 8 modèles, dont 2 utilisés.
 
 ### `assets/kaykit/dungeon`
 
-Licence : CC0. 203 modèles, dont 20 utilisés.
+Licence : CC0. 203 modèles, dont 21 utilisés.
 
 #### Armes (10)
 
@@ -96,8 +97,8 @@ Licence : CC0. 203 modèles, dont 20 utilisés.
 
 #### Objets (115)
 
-- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
-- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `bottle_C_green`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
+- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `bottle_C_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
+- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
 
 ### `assets/kaykit/forest`
 
@@ -408,7 +409,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 36 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 47 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
@@ -438,12 +439,12 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
-| `assets/sons/kenney_interface` | sons | 6 | 94 | CC0 |
+| `assets/sons/kenney_interface` | sons | 8 | 92 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
 | `assets/sons/rpg` | sons | 32 | 48 | CC0 |
-| `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
+| `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |

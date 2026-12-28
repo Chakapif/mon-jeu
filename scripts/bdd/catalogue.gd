@@ -910,6 +910,7 @@ static func _charger_objets() -> Dictionary:
 			# {"repos", "haut": clips tenus, "tir": clip du tir, "deux_mains": pas de bouclier}
 			"tenue": o.get("tenue", {}),
 			"rotation_degres": o.get("rotation_degres", []),
+			"lancer": o.get("lancer", {}),  # {} : ne se lance pas (objets_a_lancer.json)
 		}
 	return dict
 

@@ -42,7 +42,8 @@
        "arme",
        "armure",
        "potion",
-       "pieces"
+       "pieces",
+       "a_lancer"
       ]
      },
      "poids": {
@@ -107,6 +108,31 @@
    }
   },
   "potions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     },
+     "quantite": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "objet",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "a_lancer": {
    "type": "array",
    "items": {
     "type": "object",

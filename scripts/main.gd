@@ -7,6 +7,7 @@ extends Node3D
 const SCENE_COFFRES := preload("res://scenes/coffres.tscn")
 const Butin := preload("res://scripts/butin.gd")
 const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
@@ -79,6 +80,10 @@ func _ready() -> void:
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
+	if Catalogue.systeme_actif(LancerObjets.SYSTEME):
+		var lancer := LancerObjets.new()
+		add_child(lancer)
+		lancer.configurer($Player, $Hud, butin.message)
 	if has_node("Dialogue"):
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])

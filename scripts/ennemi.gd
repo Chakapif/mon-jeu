@@ -137,6 +137,7 @@ var _patiente := false # à sa place, il attend debout (route_ennemi.gd)
 var _renonce := false  # RETOUR parce que le joueur était inaccessible
 var poste: Vector3       # là où il a été posé (position dans le monde)
 var _acharne := 0.0      # secondes sans abandon, après un tir reçu
+var _perdu_de_vue := 0.0 # secondes sans savoir où est le joueur (fumigène)
 
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
@@ -343,13 +344,16 @@ func _physics_process(delta: float) -> void:
 	_trouver_le_joueur()
 
 	# La distance seule décide, jamais ce que voit la caméra.
-	var endormi := etat == Etat.REPOS and is_on_floor() and _joueur != null \
+	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
 		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
 	lecteur.active = not endormi
 	if endormi:
 		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
+	if _perdu_de_vue > 0.0:
+		_chercher_dans_la_fumee(delta, du_poste)
+		return
 	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
 		_abandon = true
 		_changer_etat(Etat.RETOUR)
@@ -409,6 +413,17 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, _joueur.global_position)
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+# Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
+func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
+	_perdu_de_vue -= delta
+	move_and_slide()
+	if _perdu_de_vue > 0.0 or du_poste <= RAYON_REPRISE:
+		return
+	if donnees["attitude"] != "hostile" or _joueur == null \
+			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
+		_changer_etat(Etat.RETOUR)
 
 
 func _trouver_le_joueur() -> void:
@@ -669,6 +684,7 @@ func renforcer(vie: float, force_voulue: float) -> void:
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
+	_perdu_de_vue = 0.0
 	personnage.modifier_pv(-montant)
 	# Différé : après la réaction ou la mort, que l'arrêt sur image doit figer.
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
@@ -751,12 +767,23 @@ func _se_fait_entendre(point: Vector3) -> bool:
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
 ## Vrai s'il vient.
 func rejoindre(duree: float) -> bool:
-	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0:
+	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0 \
+			or _perdu_de_vue > 0.0:
 		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
 	return true
+
+
+## Bombe fumigène : pendant [param secondes], il ne sait plus où est le joueur et
+## lâche ce qu'il faisait. Un coup reçu le réveille.
+func perdre_de_vue(secondes: float) -> void:
+	if etat == Etat.MORT:
+		return
+	_perdu_de_vue = maxf(_perdu_de_vue, secondes)
+	_acharne = 0.0
+	_changer_etat(Etat.REPOS)
 
 
 ## Appelé à la mort du joueur : retour au poste.

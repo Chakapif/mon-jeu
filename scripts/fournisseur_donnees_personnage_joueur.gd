@@ -6,6 +6,8 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const LancerObjets := preload("res://scripts/lancer_objets.gd")
+const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
@@ -144,6 +146,8 @@ func _apparence(cle: String) -> Dictionary:
 		apparence["recharge"] = _attente_des_potions
 	elif EffetsPotions.duree(cle) > 0.0:
 		apparence["recharge"] = _reste_de_l_effet.bind(cle)
+	elif not LancerObjets.fiche(cle).is_empty():
+		apparence["recharge"] = _attente_des_objets
 	return apparence
 
 # Une potion à effet se reboit quand il est fini.
@@ -152,6 +156,9 @@ func _reste_de_l_effet(cle: String) -> Vector2:
 
 func _attente_des_potions() -> Vector2:
 	return Vector2(_joueur.attente_potion, float(Catalogue.reglages_butin().get("attente_potion_s", 0.0)))
+
+func _attente_des_objets() -> Vector2:
+	return Vector2(_joueur.attente_objet, float(LancerObjets.reglages()["recharge_s"]))
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -208,6 +215,12 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if not LancerObjets.fiche(str(objet.get("id", ""))).is_empty():
+		var degats := EffetObjet.degats(_joueur.personnage, objet["lancer"])
+		if degats > 0:
+			lignes.append("Dégâts %d à chaque ennemi" % degats)
+		lignes.append(objet["description"])
+		lignes.append("Appui bref : vers la cible. Touche gardée : viser à la souris")
 	if Outils.effet(str(objet.get("id", ""))) != "":
 		lignes.append(Outils.effet(objet["id"]))
 	if not objet.get("effet", {}).is_empty():

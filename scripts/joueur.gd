@@ -32,6 +32,8 @@ var vague := 0
 ## Secondes avant la prochaine potion, vie et mana ensemble (attente_potion_s
 ## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
 var attente_potion := 0.0
+## Secondes avant le prochain objet à lancer (data/objets_a_lancer.json).
+var attente_objet := 0.0
 
 ## Un coup du héros vient d'arriver sur [param cible] (coup_donne.gd, le seul qui
 ## l'émet). [param sort] : son nom, "auto_attaque" pour le coup automatique, "?" si
@@ -75,6 +77,7 @@ func capacite(id: String) -> Dictionary:
 func _process(delta: float) -> void:
 	attente_potion = maxf(attente_potion - delta, 0.0)
 	personnage.avancer_effets(delta)
+	attente_objet = maxf(attente_objet - delta, 0.0)
 
 
 ## Équipe [param id_objet] dans [param emplacement] ("anneau_2"), ou dans un
@@ -337,6 +340,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	vague = maxi(int(donnees.get("vague", 0)), 0)
 	attente_potion = 0.0
 	personnage.effets.vider()
+	attente_objet = 0.0
 	barre_objets = _barre_lue(donnees.get("barre_objets"))
 	oublier_equipements_perdus()
 	barre_change.emit()
