@@ -58,3 +58,10 @@ static func _avec_les_mondes(cartes: Dictionary) -> Dictionary:
 			"menu": carte.get("menu", true),
 		}
 	return cartes
+
+
+## Une carte vient de sortir de l'arbre : rien n'en reste, ni réglages ni partie. Le même
+## chemin pour l'accueil et pour le train (voyage.gd).
+static func quitter(arbre: SceneTree) -> void:
+	Catalogue.choisir_reglages("")  # avant que le Joueur redevienne neuf
+	arbre.root.get_node("Sauvegarde").fermer_carte()

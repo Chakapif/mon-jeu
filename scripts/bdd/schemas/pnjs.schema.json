@@ -31,6 +31,9 @@
    "maitre_d_armes": {
     "type": "boolean"
    },
+   "chauffeur": {
+    "type": "boolean"
+   },
    "niveau": {
     "type": "integer"
    },

@@ -422,6 +422,12 @@ func demander_sauvegarde() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
+## Tout de suite, et dit si c'est fait : avant de quitter la carte pour une autre
+## (voyage.gd).
+func ecrire_maintenant() -> bool:
+	return _sauvegarder_partie()
+
+
 func _sauvegarder_partie() -> bool:
 	_demandee = false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
@@ -435,6 +441,8 @@ func _sauvegarder_partie() -> bool:
 			var vol := _corps.get_node_or_null(nom)
 			if vol != null and vol.actif():
 				position = vol.point_de_depart
+		# Dans le train, on reprendra au quai (gare.gd).
+		position = _corps.get_meta(&"position_a_ecrire", position)
 		if sauvegarder(position, get_node("/root/Joueur")):
 			partie_ecrite.emit()
 			return true

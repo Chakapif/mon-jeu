@@ -49,6 +49,8 @@ banque/              modèles en réserve, que le jeu n'utilise pas (README.md)
 
 `accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`) ou Jeanzantest (`jeanzantest.tscn`, qui hérite de la carte d'essai). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil. Le nom de la carte est écrit sous la minimap ; ce qui doit s'y ajouter va dans le groupe `zone_minimap`.
 
+Le train (`gare.gd`, système `gare`, sur les deux cartes) mène de l'une à l'autre sans repasser par l'accueil : une porte dans le mur sud du château, un quai, le chauffeur qui prévient, puis une galerie où la carte change (`voyage.gd`). La carte quittée s'écrit puis se ferme avant que l'autre s'ouvre : jamais deux cartes ensemble. Si l'autre ne s'ouvre pas, le train fait demi-tour.
+
 ### Carte d'essai : ce qu'elle a en plus
 
 Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Un système cité dans `systemes_reserves.json` n'existe que sur les cartes nommées : une carte qui reprend ces réglages n'en hérite pas (`"x?"` : la carte x a le droit de l'allumer dans son propre dossier). Rien de ce qui suit n'est allumé sur la carte de jeu.
@@ -288,7 +290,7 @@ Grille de 201 × 201 sommets tous les 2,5 m, eau à −0,6 m, lac autour de (100
 | Mur_Nord_1 | (80, 0, -30) | 0° |
 | Mur_Nord_2 | (100, 0, -30) | 0° |
 | Mur_Sud_1 | (80, 0, 30) | 0° |
-| Mur_Sud_2 | (100, 0, 30) | 0° |
+| Mur_Sud_2 | (100, 0, 30) | 0° (une arche y est percée à x = 93,7 : `gare.gd`, ou `PorteDroite` si `chateau_cassable` est allumé) |
 | Mur_Est_1 | (120, 0, -10) | 90° |
 | Mur_Est_2 | (120, 0, 10) | 90° |
 | Mur_Ouest | (60, 0, 10) | 90° |
