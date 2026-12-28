@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_attaque_engagee.gd
 ## Comme dans WoW : clic gauche et Tab choisissent, clic droit attaque.
 
+const BancCombat := preload("res://scripts/banc_combat.gd")
 const PLAINE := Vector3(30, 0, -20)
 const VIDE := Vector2(120, 500)  # loin de tout ennemi et de l'interface
 ## Images pour qu'un coup dont le geste a commencé porte : il touche encore
@@ -24,6 +25,7 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
+	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
 	await _charger("res://scenes/essai.tscn")
 	await _tester_clics()
 	await _tester_changement()

@@ -7,6 +7,7 @@ extends SceneTree
 ## `-- --plan=/chemin.json` écrit la place de chaque élément de la fenêtre.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const BancCombat := preload("res://scripts/banc_combat.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Talents := preload("res://scripts/talents.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
@@ -43,6 +44,7 @@ func _lancer() -> void:
 	await _tester_carte_de_jeu()
 
 	_joueur.reinitialiser()  # comme au lancement : un héros neuf, qui sait tous ses sorts
+	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
 	await _ouvrir("essai")
 	_verifier(_talents.perdus.is_empty() and not _annonce().visible, "carte ouverte sans partie à lire : aucun sort à reprendre")
 	# Sans les arbres enregistrés, qui ont leur test (test_maitre_d_armes.gd).
