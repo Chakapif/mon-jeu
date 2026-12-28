@@ -482,6 +482,19 @@ communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
 au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
 liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'essai.
 
+## Tout vendre et protéger (système `tout_vendre`)
+
+- `Marchand.a_vendre(sac)` dit ce que « Tout vendre » prendrait, `vendre_tout(sac)` le
+  vend d'un coup. Restent dans le sac les objets protégés et les types d'objets de
+  `tout_vendre_garde` (`marchand.json`). Un outil en main (la longue-vue), l'arme d'avant
+  est dans le sac : `joueur.arme_en_attente()` la désigne, et elle reste aussi.
+- Dans `rachats`, les lignes d'une même grande vente portent le même `lot` : elles comptent
+  pour une seule des `rachats_max` ventes, donc aucune ne pousse les autres dehors.
+- La protection vaut pour une clé (`epee:rare:25`), pas pour un exemplaire :
+  `Inventaire.est_protege(cle)` et `proteger(cle, oui)` du sac du joueur, les deux seules
+  portes. La liste est écrite dans la partie (`joueur.proteges`). À la mort, elle ne garde
+  que ce qui est au coffre personnel.
+
 ## La mort (systèmes `mort_animee` et `tout_perdu_a_la_mort`)
 
 `retour_au_spawn.gd` joue la scène : chute, noir, « Tu es mort », retour au

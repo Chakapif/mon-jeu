@@ -41,6 +41,7 @@
 	"tour_ouverte": false,
 	"une_seule_fenetre": false,
 	"boutique_a_onglets": false,
+	"tout_vendre": false,
 	"pique": false,
 	"longue_vue": false,
 	"textes_clic_droit": false,

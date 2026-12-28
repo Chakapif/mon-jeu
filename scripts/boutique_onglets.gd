@@ -8,9 +8,14 @@ extends "res://scripts/fenetre_marchand.gd"
 ##   Acheter : rayon_marchand.gd, rangé comme les récompenses de Maëlle ;
 ##   Vendre  : le sac, et à côté ce qu'on peut racheter.
 ## La bourse et le sac se lisent en haut, quel que soit l'onglet.
+## Système "tout_vendre" : le clic droit sur le sac ouvre un menu (vendre, protéger de
+## la vente) au lieu de vendre, et un bouton vend tout ce qui n'est ni une potion, ni un
+## outil, ni protégé.
 
 const RayonMarchand := preload("res://scripts/rayon_marchand.gd")
+const SYSTEME_TOUT_VENDRE := "tout_vendre"
 enum {ACHETER, VENDRE}
+enum {MENU_VENDRE, MENU_PROTEGER}  # les lignes du menu, dans l'ordre
 
 ## Le panneau : jusqu'à la barre de sorts, en 1280 x 720.
 const TAILLE := Vector2(1256.0, 572.0)
@@ -18,14 +23,28 @@ const BAS := 140.0
 const TAILLE_CASE := Vector2(60, 60)
 const LARGEUR_COLONNE := 400.0
 const TAILLE_LEGENDE := 12
+## Au-delà, un bouton montre la suite : douze grandes ventes font près de 300 lignes.
+const LIGNES_RACHAT := 40
 
 var onglets: TabContainer
 var rayon: RayonMarchand
 var niveau: Label
+var bouton_tout_vendre: Button
+var bouton_plus: Button
+var menu: PopupMenu
+
+var _cle_du_menu := ""
+var _toutes_les_ventes := false
 
 
 func _mettre_en_page() -> void:
 	onglets.current_tab = ACHETER
+	_toutes_les_ventes = false
+
+
+func fermer() -> void:
+	super()
+	menu.hide()
 
 
 func _rafraichir() -> void:
@@ -39,8 +58,15 @@ func _rafraichir() -> void:
 	niveau.text = "équipement de niveau %d" % joueur.personnage.obtenir_niveau() \
 		if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else ""
 	rayon.montrer_stock(_articles(), sac.pieces, joueur.personnage.obtenir_niveau())
-	_montrer_rachats(joueur.marchand.rachats, sac.pieces)
+	var rachats: Array = joueur.marchand.rachats
+	var montrees := rachats.size() if _toutes_les_ventes else mini(rachats.size(), LIGNES_RACHAT)
+	_montrer_rachats(rachats.slice(0, montrees), sac.pieces)
+	bouton_plus.visible = montrees < rachats.size()
+	bouton_plus.text = "Voir les %d lignes plus anciennes" % (rachats.size() - montrees)
 	grille_sac.afficher(_objets_du_sac(sac.vers_dictionnaire()), cases)
+	var ventes := Marchand.a_vendre(sac, joueur.arme_en_attente())
+	bouton_tout_vendre.disabled = ventes.is_empty()
+	bouton_tout_vendre.text = "Tout vendre : %s" % ("rien à vendre" if ventes.is_empty() else _bilan(ventes))
 
 
 # Une ligne par vente, qui reste la même tant que sa vente ne change pas.
@@ -78,6 +104,83 @@ func _ligne_de_rachat(vente: Dictionary, dit: String) -> Button:
 func _articles() -> Dictionary:
 	var marchand: Marchand = _joueur().marchand
 	return marchand.call("articles_de", _pnj.id_pnj) if marchand.has_method("articles_de") else marchand.stock
+
+
+# Le cadenas, et ce que propose le clic droit.
+func _objets_du_sac(sac: Dictionary) -> Array:
+	var objets := super(sac)
+	if Catalogue.systeme_actif(SYSTEME_TOUT_VENDRE):
+		for objet: Dictionary in objets.filter(func(o: Dictionary) -> bool: return not o.is_empty()):
+			objet["protege"] = _joueur().inventaire.est_protege(objet["cle"])
+			if objet["protege"]:
+				objet["detail"] = "Clic droit : ne plus protéger"
+			elif objet["detail"].begins_with("Clic droit"):
+				objet["detail"] += ", ou protéger de la vente"
+	return objets
+
+
+# "12 objets pour 3 argent 20 cuivre"
+func _bilan(ventes: Array) -> String:
+	var objets := 0
+	var prix := 0
+	for vente: Dictionary in ventes:
+		objets += vente["quantite"]
+		prix += vente["prix"]
+	return "%d objet%s pour %s" % [objets, "s" if objets > 1 else "", Butin.texte_monnaie(prix)]
+
+
+func _vendre_tout() -> void:
+	var sac: Inventaire = _joueur().inventaire
+	var journal: Node = get_node("/root/Debug")
+	var ventes: Array = _joueur().marchand.vendre_tout(sac, _joueur().arme_en_attente())
+	if ventes.is_empty():
+		return
+	var quantites := {}
+	for vente: Dictionary in ventes:
+		quantites[vente["cle"]] = int(quantites.get(vente["cle"], 0)) + vente["quantite"]
+	for cle: String in quantites:
+		_noter("vendu", cle, quantites[cle], Marchand.prix_rachat(cle) * quantites[cle])
+	journal.noter("marchand", "tout vendre : %s, chez %s" % [_bilan(ventes), journal.id_de(_pnj)])
+	_conclure("", "Vendu : %s." % _bilan(ventes))
+
+
+# Clic droit sur une case du sac.
+func _ouvrir_menu(cle: String) -> void:
+	if not Catalogue.systeme_actif(SYSTEME_TOUT_VENDRE):
+		_vendre(cle)
+		return
+	# Un PopupMenu ouvert bouton enfoncé prend le relâchement pour un choix : un clic
+	# un peu long vendrait l'objet.
+	while Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		await get_tree().process_frame
+	if not est_ouvert():
+		return
+	_cle_du_menu = cle
+	var protege: bool = _joueur().inventaire.est_protege(cle)
+	menu.clear()
+	menu.add_item("Vendre pour %s" % Butin.texte_monnaie(Marchand.prix_rachat(cle)), MENU_VENDRE)
+	menu.set_item_disabled(MENU_VENDRE, protege)
+	menu.add_item("Ne plus protéger" if protege else "Protéger de la vente", MENU_PROTEGER)
+	menu.reset_size()
+	# La souris tombe au milieu de la première des deux lignes.
+	var coin := get_viewport().get_mouse_position() - Vector2(16.0, menu.size.y / 4.0)
+	menu.popup(Rect2i(Vector2i(coin), menu.size))
+
+
+func _sur_choix(choix: int) -> void:
+	if choix == MENU_VENDRE:
+		_vendre(_cle_du_menu)
+	else:
+		_proteger(_cle_du_menu, not _joueur().inventaire.est_protege(_cle_du_menu))
+
+
+func _proteger(cle: String, oui: bool) -> void:
+	var sac: Inventaire = _joueur().inventaire
+	var journal: Node = get_node("/root/Debug")
+	sac.proteger(cle, oui)
+	journal.noter_objet("protégé de la vente" if oui else "plus protégé de la vente",
+		cle, sac.compter(cle), "chez %s" % journal.id_de(_pnj), "marchand")
+	_conclure("", "%s : %s" % ["Protégé de la vente" if oui else "Peut de nouveau se vendre", _nom(cle)])
 
 
 # Les cases vidées par des ventes se resserrent en changeant d'onglet.
@@ -122,6 +225,9 @@ func _construire() -> void:
 	message = Label.new()
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenu.add_child(message)
+	menu = PopupMenu.new()
+	menu.id_pressed.connect(_sur_choix)
+	add_child(menu)
 
 
 func _entete() -> HBoxContainer:
@@ -138,9 +244,8 @@ func _entete() -> HBoxContainer:
 	entete.add_child(bourse)
 	place = Label.new()
 	entete.add_child(place)
-	bouton_fermer = Button.new()
+	bouton_fermer = _bouton_cadre()
 	bouton_fermer.text = "Fermer"
-	bouton_fermer.focus_mode = Control.FOCUS_NONE
 	bouton_fermer.pressed.connect(fermer)
 	entete.add_child(bouton_fermer)
 	return entete
@@ -166,13 +271,34 @@ func _onglet_vendre() -> Control:
 	page.add_theme_constant_override("separation", 24)
 	grille_sac = GrilleSac.new()
 	grille_sac.taille = TAILLE_CASE
-	grille_sac.utilise.connect(_vendre)
-	_rubrique(page, "Votre sac : clic droit sur une case pour vendre", grille_sac).size_flags_horizontal = Control.SIZE_FILL
+	grille_sac.utilise.connect(_ouvrir_menu)
+	var a_vendre := _rubrique(page, "Votre sac : clic droit sur une case pour vendre", grille_sac)
+	a_vendre.size_flags_horizontal = Control.SIZE_FILL
+	bouton_tout_vendre = _bouton_cadre()
+	bouton_tout_vendre.tooltip_text = "Restent dans le sac : potions, outils, objets protégés, et votre arme pendant que vous tenez un outil."
+	bouton_tout_vendre.pressed.connect(_vendre_tout)
+	bouton_tout_vendre.visible = Catalogue.systeme_actif(SYSTEME_TOUT_VENDRE)
+	a_vendre.add_child(bouton_tout_vendre)
 	var liste := GridContainer.new()
 	liste.columns = 2
 	liste_rachat = liste
-	_rubrique(page, "Racheter, au prix de vente", liste).visible = Catalogue.systeme_actif("rachat_marchand")
+	var a_racheter := _rubrique(page, "Racheter, au prix de vente", liste)
+	a_racheter.visible = Catalogue.systeme_actif("rachat_marchand")
+	bouton_plus = _bouton_cadre()
+	bouton_plus.pressed.connect(func() -> void:
+		_toutes_les_ventes = true
+		_rafraichir())
+	a_racheter.add_child(bouton_plus)
 	return page
+
+
+# Le fond d'un bouton ordinaire se confond avec celui de la fenêtre : l'aspect vient du
+# thème commun (assets/interface/themes/commun.tres).
+func _bouton_cadre() -> Button:
+	var bouton := Button.new()
+	bouton.theme_type_variation = &"BoutonCadre"
+	bouton.focus_mode = Control.FOCUS_NONE
+	return bouton
 
 
 # Un titre, et dessous [param liste], qui défile si elle est longue.
