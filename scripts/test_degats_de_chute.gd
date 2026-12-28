@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const DALLE := Vector3(0.0, 100.0, 0.0)
+const CHATEAU := Rect2(45.0, -45.0, 90.0, 90.0)
 
 
 ## Le journal de partie, gardé en mémoire.
@@ -152,6 +153,18 @@ func _perte(action: Callable) -> int:
 	return perdu[0]
 
 
+# Un vol, du départ au sol : aucune chute comptée. Le dragon vert, lui, peut
+# griffer pendant un vol de combat : ce qui est perdu est dit, avec sa cause.
+func _vol_sans_chute(nom: String, action: Callable, condition := func() -> bool: return true) -> void:
+	var chutes := _chutes().size()
+	var lignes := _journal.lignes.size()
+	var perdu := await _perte(action)
+	var ok: bool = condition.call() and _chutes().size() == chutes
+	_verifier(ok, "%s : rien" % nom)
+	if perdu > 0 or not ok:
+		print("       perdu : %d ; journal : %s" % [perdu, _journal.lignes.slice(lignes)])
+
+
 # Lâché de [param hauteur] mètres au-dessus de la dalle, jusqu'au sol.
 func _lacher(hauteur: float, depuis := DALLE) -> void:
 	_poser(depuis + Vector3.UP * hauteur)
@@ -282,7 +295,8 @@ func _pentes() -> void:
 			for sens: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
 				var bas := Vector3(x, 0.0, z) + sens * 12.0
 				var y2: Variant = PlaceDeCombat.terrain(_scene, bas + Vector3.UP * 60.0)
-				if y != null and y2 != null and y2 > 0.0 and y < 40.0:
+				# Pas le château : du haut d'un toit, c'est une vraie chute.
+				if y != null and y2 != null and y2 > 0.0 and not CHATEAU.has_point(Vector2(x, z)):
 					pentes.append([y - y2, Vector3(x, y, z), Vector3(bas.x, y2, bas.z)])
 	pentes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for pente: Array in pentes.slice(0, 6):
@@ -323,20 +337,17 @@ func _se_poser_en_planant() -> void:
 	_poser(DALLE + Vector3.UP * 60.0)
 	_vol.decoller()
 	_vol._planer()
-	var perdu := await _perte(_jusqu_au_sol)
-	_verifier(perdu == 0, "posé voile ouverte, après 60 m de descente : rien")
+	await _vol_sans_chute("posé voile ouverte, après 60 m de descente", _jusqu_au_sol)
 	_poser(DALLE + Vector3.UP * 60.0)
 	_vol.decoller()
 	_vol._planer()
-	_corps.velocity.y = -40.0
-	perdu = await _perte(func() -> void:
+	await _vol_sans_chute("posé voile ouverte à 40 m/s vers le bas", func() -> void:
 		for i in 400:
 			_corps.velocity.y = -40.0  # plus vite que tout piqué
 			await physics_frame
 			if not _vol.actif():
 				break
 		await _jusqu_au_sol())
-	_verifier(perdu == 0, "posé voile ouverte à 40 m/s vers le bas : rien")
 
 
 func _tremplins() -> void:
@@ -344,32 +355,29 @@ func _tremplins() -> void:
 		tremplin.eteint = false
 		_corps.cap = PI
 		var parti := [false]
-		var perdu := await _perte(func() -> void:
+		await _vol_sans_chute("tremplin %s, du départ au sol" % tremplin.get_parent().name, func() -> void:
 			_poser(tremplin.global_position + Vector3.UP * 0.1)
 			await _images(5)
 			parti[0] = _vol.actif()
-			await _jusqu_au_sol())
-		_verifier(parti[0] and perdu == 0, "tremplin %s, du départ au sol : %d" % [tremplin.get_parent().name, perdu])
+			await _jusqu_au_sol(), func() -> bool: return parti[0])
 	# Avant que la voile s'ouvre : lancé, puis arrêté net en pleine montée.
 	_poser(DALLE + Vector3.UP * 0.05)
 	await _images(10)
 	var haut := [0.0]
-	var perdu := await _perte(func() -> void:
+	await _vol_sans_chute("tremplin, arrêté en pleine montée, voile encore fermée", func() -> void:
 		_vol.decoller({"hauteur_saut": 36.0})
 		await _images(60)
 		haut[0] = _corps.global_position.y - DALLE.y
 		_vol.arreter()
-		await _jusqu_au_sol())
-	_verifier(haut[0] > 20.0 and perdu == 0, "tremplin, arrêté en pleine montée à %.0f m, voile encore fermée : rien" % haut[0])
+		await _jusqu_au_sol(), func() -> bool: return haut[0] > 20.0)
 
 
 func _vol_de_combat() -> void:
 	_poser(DALLE + Vector3.UP * 0.05)
 	await _images(10)
-	var perdu := await _perte(func() -> void:
+	await _vol_sans_chute("vol de combat et sa descente", func() -> void:
 		_vol.decoller({}, true)
-		await _jusqu_au_sol())
-	_verifier(perdu == 0, "vol de combat et sa descente : rien")
+		await _jusqu_au_sol(), func() -> bool: return _corps.is_on_floor() and not _vol.actif())
 
 
 func _vol_arrete_par_un_mur() -> void:
@@ -379,14 +387,13 @@ func _vol_arrete_par_un_mur() -> void:
 	_vol.decoller()
 	_vol._planer()
 	var haut := [0.0]
-	var perdu := await _perte(func() -> void:
+	await _vol_sans_chute("vol arrêté par un mur, loin du sol", func() -> void:
 		for i in 600:
 			await physics_frame
 			if not _vol.actif():
 				break
 		haut[0] = _corps.global_position.y - DALLE.y
-		await _jusqu_au_sol())
-	_verifier(haut[0] > 5.0 and perdu == 0, "vol arrêté par un mur à %.0f m du sol : rien" % haut[0])
+		await _jusqu_au_sol(), func() -> bool: return haut[0] > 5.0)
 	mur.free()
 	await _images(2)
 
@@ -397,7 +404,7 @@ func _voile_fermee() -> void:
 	_poser(DALLE + Vector3(0.0, 40.0, -50.0))
 	_vol.decoller()
 	_vol._planer()
-	await _images(30)
+	await _images(110)  # l'élan du départ est fini, il descend
 	var haut := [0.0]
 	var perdu := await _perte(func() -> void:
 		Input.action_press("sauter")
@@ -420,7 +427,7 @@ func _pique() -> void:
 	_vol._planer()
 	var plus_vite := [0.0]
 	Input.action_press("avancer")
-	var perdu := await _perte(func() -> void:
+	await _vol_sans_chute("piqué jusqu'au sol", func() -> void:
 		for i in 900:
 			_corps.camera_rig.pitch_pivot.rotation.x = deg_to_rad(-60.0)
 			plus_vite[0] = minf(plus_vite[0], _corps.velocity.y)
@@ -428,8 +435,8 @@ func _pique() -> void:
 			if not _vol.actif():
 				break
 		Input.action_release("avancer")
-		await _jusqu_au_sol())
-	_verifier(plus_vite[0] < -10.0 and perdu == 0, "piqué jusqu'au sol, à %.0f m/s vers le bas : rien" % -plus_vite[0])
+		await _jusqu_au_sol(), func() -> bool: return plus_vite[0] < -10.0)
+	print("       (vitesse vers le bas : %.0f m/s)" % -plus_vite[0])
 
 
 # Le canon de la tour de guet (PR 288).
@@ -444,7 +451,6 @@ func _canon() -> void:
 		canon._orienter()
 		await _images(1)
 		_poser(canon._bouche.global_position)
-		var perdu := await _perte(func() -> void:
+		await _vol_sans_chute("canon à %d°, du tir au sol" % angle, func() -> void:
 			_vol.tirer(canon.direction() * float(canon.reglages["puissance"]))
 			await _jusqu_au_sol())
-		_verifier(perdu == 0, "canon à %d° : rien" % angle)
