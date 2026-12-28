@@ -17,6 +17,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
+const HorsCarte := preload("res://scripts/hors_carte.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -75,6 +76,9 @@ func _ready() -> void:
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
 		add_child(vagues)
+	var hors_carte := HorsCarte.new()
+	hors_carte.name = "HorsCarte"
+	add_child(hors_carte)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
 	var prechauffage := Prechauffage.new()

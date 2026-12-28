@@ -302,7 +302,7 @@ func _etourdi() -> void:
 
 func _chute() -> void:
 	await _replacer()
-	var seuil := Catalogue.reglage("immortel_chute_y")
+	var seuil := Catalogue.reglage("hors_carte_y")
 	var sol: CollisionShape3D = _scene.get_node("Terrain/Sol/Collision")
 	var plus_bas: float = (sol.global_transform * sol.shape.get_debug_mesh().get_aabb()).position.y
 	_verifier(seuil < plus_bas - 5.0, "on n'est repris que sous le terrain (%.0f, sol le plus bas %.1f)" % [seuil, plus_bas])

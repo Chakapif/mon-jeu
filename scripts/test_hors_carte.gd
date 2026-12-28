@@ -288,6 +288,12 @@ func _creer_ennemi() -> CharacterBody3D:
 	return ennemi
 
 
+# Réveillé : endormi loin du joueur, il ne tomberait pas (ennemi.gd).
+func _jeter(ennemi: CharacterBody3D) -> void:
+	ennemi.global_position = DEHORS
+	ennemi._changer_etat(ennemi.Etat.POURSUITE)
+
+
 func _ennemi_ramene() -> void:
 	_poser(_depart())
 	var ennemi := _creer_ennemi()
@@ -295,7 +301,7 @@ func _ennemi_ramene() -> void:
 	var poste: Vector3 = ennemi.poste
 	for fois in 2:
 		var lignes := _chutes().size()
-		ennemi.global_position = DEHORS
+		_jeter(ennemi)
 		await _images(60 * 4)
 		_verifier(is_instance_valid(ennemi) and ennemi.est_vivant() and ennemi.is_on_floor()
 			and ennemi.global_position.y > -5.0, "squelette tombé (%d) : revenu sur la carte, en vie" % (fois + 1))
@@ -303,7 +309,7 @@ func _ennemi_ramene() -> void:
 		_verifier(neuves.size() == 1 and "squelette_guerrier#" in neuves[0], "squelette tombé : une ligne, avec son numéro : %s" % [neuves])
 	_verifier(ennemi.poste.distance_to(poste) < 0.1, "son poste n'a pas bougé")
 	# Son poste est au-dessus d'un trou : il ne tombe pas en boucle.
-	ennemi.global_position = DEHORS
+	_jeter(ennemi)
 	await _images(60 * 4)
 	_verifier(not is_instance_valid(ennemi) or not ennemi.est_vivant(), "troisième chute : il meurt, il ne tombe pas en boucle")
 	if is_instance_valid(ennemi):
@@ -332,7 +338,7 @@ func _vague() -> void:
 	await _images(60 * 3)
 	var troupe: Array = vagues.ennemis_vivants()
 	for ennemi: Node3D in troupe:
-		ennemi.global_position = DEHORS
+		_jeter(ennemi)
 	await _images(60 * 5)
 	_verifier(not troupe.is_empty() and vagues.ennemis_vivants().all(func(e: Node3D) -> bool: return e.global_position.y > -10.0),
 		"vague de %d tombée tout entière : aucun ne tombe encore" % troupe.size())

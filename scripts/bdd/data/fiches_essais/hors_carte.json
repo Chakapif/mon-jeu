@@ -1,0 +1,20 @@
+{
+	"id": "hors_carte",
+	"nom": "Sorti de la carte : on revient",
+	"description": "Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est ramené au point de départ, sans rien perdre. Un ennemi revient à son poste ; à la troisième chute il meurt, pour qu'une vague puisse finir. Chaque chute laisse une ligne dans le journal de partie, avec le dernier sol touché.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Rien à faire exprès : si on tombe à travers le sol ou par-dessus un bord, on revient en 2 s environ. Dans le journal de partie, chercher « hors de la carte ».",
+	"reglages": [
+		{
+			"nom": "Hauteur sous laquelle on est hors de la carte (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "hors_carte_y"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"hors_carte\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "hors_carte"
+}
