@@ -60,6 +60,8 @@ var _charges := {}     # combat du héros -> sa charge
 var _sorts_partis := {}  # combat du héros -> le sort a quitté l'incantation
 var _barres := Barres.new()
 var _tour_du_sol := 0  # image du dernier calcul de Sol.maille(), voir marquer()
+var _a_poser: Array[Array] = []  # [rang, image, explosion, couche], voir _poser_ensuite()
+var _image_du_coeur := -1        # image où une explosion a commencé
 
 
 func _enter_tree() -> void:
@@ -130,45 +132,88 @@ func exploser(monde: Node3D, centre: Vector3, rayon: float, camp := "joueur") ->
 	marqueur.create_tween().tween_callback(marqueur.queue_free).set_delay(r["boule_s"])
 	_explosions.append(marqueur)
 
-	_halo(racine, "feu", camp, rayon * r["part_eclair"], r["eclair_s"])
-	# La boule : une grande explosion au centre, des petites autour. Tout reste
-	# dans la zone.
-	var boule: float = rayon * r["part_boule"]
-	particules(racine, matiere("explosion", "feu", camp, 1.0, 2.0), {
-		"amount": 1, "lifetime": r["boule_s"], "scale_amount_min": boule * 2.0,
-		"scale_amount_max": boule * 2.0, "angle_max": 360.0}, "gonfle", true)
-	particules(racine, matiere("explosion_sombre", "feu", camp, 1.0, 1.5), {
-		"amount": 7 if complete else 3, "lifetime": r["boule_s"] * 0.9, "lifetime_randomness": 0.35,
-		"scale_amount_min": rayon * 0.55, "scale_amount_max": rayon * 0.85, "angle_max": 360.0,
-		"direction": Vector3.UP, "spread": 100.0, "initial_velocity_min": rayon * 0.9,
-		"initial_velocity_max": rayon * 1.7, "damping_min": rayon * 2.2, "damping_max": rayon * 2.6,
-		"gravity": Vector3.UP}, "gonfle", true)
-	particules(racine, matiere_trait("feu", camp), {
-		"amount": int(r["etincelles"]) if complete else int(r["etincelles"] / 3.0),
-		"lifetime": 0.75, "lifetime_randomness": 0.5, "direction": Vector3.UP, "spread": 85.0,
-		"initial_velocity_min": rayon * 0.8, "initial_velocity_max": rayon * 1.9,
-		"damping_min": rayon * 0.6, "damping_max": rayon * 1.0, "gravity": Vector3.DOWN * 7.0,
-		"scale_amount_min": 0.6, "scale_amount_max": 1.3}, "eteint", true, Vector2(0.07, 0.55))
+	# La boule d'abord ; le reste suit, image après image.
+	if _image_du_coeur != Engine.get_process_frames():
+		_image_du_coeur = Engine.get_process_frames()
+		_coeur_d_explosion(racine, rayon, camp)
+	else:
+		_poser_ensuite(0, racine, _coeur_d_explosion.bind(racine, rayon, camp))
+	_poser_ensuite(1, racine, _petites_explosions.bind(racine, rayon, camp, complete))
+	_poser_ensuite(2, racine, _etincelles.bind(racine, rayon, camp, complete))
 	if complete:
-		var fumee := particules(racine, matiere("fumee", "", camp, 1.0, 1.0), {
-			"amount": 6, "lifetime": r["fumee_s"], "lifetime_randomness": 0.3, "explosiveness": 0.8,
-			"emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": rayon * 0.35,
-			"scale_amount_min": rayon * 0.6, "scale_amount_max": rayon * 0.95, "angle_max": 360.0,
-			"direction": Vector3.UP, "spread": 25.0, "initial_velocity_min": 2.0,
-			"initial_velocity_max": 3.5, "gravity": Vector3.UP * 2.0,  # vite au-dessus des têtes
-			"color": Color(0.3, 0.29, 0.28, r["fumee_opacite"])}, "fumee", true)
-		fumee.sorting_offset = -1.0  # derrière le feu
-	eclairer(racine, "feu", camp, r["lumiere"], rayon * 2.2, r["lumiere_s"])
+		_poser_ensuite(4, racine, _fumee.bind(racine, rayon, camp))
 	_barres.montrer(centre, rayon, maxf(r["boule_s"], r["fumee_s"]))
 
 	var pied := Sol.sous(monde, centre, maxf(Sol.DESCENTE, rayon))
 	if pied.is_empty():
 		return 0.0
 	var au_sol := Sol.rayon_au_sol(rayon, centre.y - pied.position.y)
-	marquer(racine, monde, centre, au_sol, "brulure", "feu", camp, {"rayon_marque": au_sol * r["part_marque"],
-		"duree_onde": r["onde_s"], "duree_anneau": r["anneau_s"], "duree_braises": r["braises_s"],
-		"duree_marque": r["marque_s"]})
+	_poser_ensuite(3, racine, marquer.bind(racine, monde, centre, au_sol, "brulure", "feu", camp, {
+		"rayon_marque": au_sol * r["part_marque"], "duree_onde": r["onde_s"], "duree_anneau": r["anneau_s"],
+		"duree_braises": r["braises_s"], "duree_marque": r["marque_s"]}))
 	return au_sol
+
+
+# Une grande explosion au centre et sa lumière. Tout reste dans la zone.
+func _coeur_d_explosion(racine: Node3D, rayon: float, camp: String) -> void:
+	var r: Dictionary = reglages["feu"]["explosion"]
+	_halo(racine, "feu", camp, rayon * r["part_eclair"], r["eclair_s"])
+	var boule: float = rayon * r["part_boule"]
+	particules(racine, matiere("explosion", "feu", camp, 1.0, 2.0), {
+		"amount": 1, "lifetime": r["boule_s"], "scale_amount_min": boule * 2.0,
+		"scale_amount_max": boule * 2.0, "angle_max": 360.0}, "gonfle", true)
+	eclairer(racine, "feu", camp, r["lumiere"], rayon * 2.2, r["lumiere_s"])
+
+
+func _petites_explosions(racine: Node3D, rayon: float, camp: String, complete: bool) -> void:
+	var r: Dictionary = reglages["feu"]["explosion"]
+	particules(racine, matiere("explosion_sombre", "feu", camp, 1.0, 1.5), {
+		"amount": 7 if complete else 3, "lifetime": r["boule_s"] * 0.9, "lifetime_randomness": 0.35,
+		"scale_amount_min": rayon * 0.55, "scale_amount_max": rayon * 0.85, "angle_max": 360.0,
+		"direction": Vector3.UP, "spread": 100.0, "initial_velocity_min": rayon * 0.9,
+		"initial_velocity_max": rayon * 1.7, "damping_min": rayon * 2.2, "damping_max": rayon * 2.6,
+		"gravity": Vector3.UP}, "gonfle", true)
+
+
+func _etincelles(racine: Node3D, rayon: float, camp: String, complete: bool) -> void:
+	var r: Dictionary = reglages["feu"]["explosion"]
+	particules(racine, matiere_trait("feu", camp), {
+		"amount": int(r["etincelles"]) if complete else int(r["etincelles"] / 3.0),
+		"lifetime": 0.75, "lifetime_randomness": 0.5, "direction": Vector3.UP, "spread": 85.0,
+		"initial_velocity_min": rayon * 0.8, "initial_velocity_max": rayon * 1.9,
+		"damping_min": rayon * 0.6, "damping_max": rayon * 1.0, "gravity": Vector3.DOWN * 7.0,
+		"scale_amount_min": 0.6, "scale_amount_max": 1.3}, "eteint", true, Vector2(0.07, 0.55))
+
+
+func _fumee(racine: Node3D, rayon: float, camp: String) -> void:
+	var r: Dictionary = reglages["feu"]["explosion"]
+	var fumee := particules(racine, matiere("fumee", "", camp, 1.0, 1.0), {
+		"amount": 6, "lifetime": r["fumee_s"], "lifetime_randomness": 0.3, "explosiveness": 0.8,
+		"emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": rayon * 0.35,
+		"scale_amount_min": rayon * 0.6, "scale_amount_max": rayon * 0.95, "angle_max": 360.0,
+		"direction": Vector3.UP, "spread": 25.0, "initial_velocity_min": 2.0,
+		"initial_velocity_max": 3.5, "gravity": Vector3.UP * 2.0,  # vite au-dessus des têtes
+		"color": Color(0.3, 0.29, 0.28, r["fumee_opacite"])}, "fumee", true)
+	fumee.sorting_offset = -1.0  # derrière le feu
+
+
+# Trois boules qui éclatent au même instant feraient une saccade : leurs couches se posent
+# sur les images suivantes, « couches_par_image » à la fois, les plus voyantes d'abord.
+func _poser_ensuite(rang: int, racine: Node3D, couche: Callable) -> void:
+	_a_poser.append([rang, Engine.get_process_frames(), racine, couche])
+
+
+func _poser_la_suite() -> void:
+	for n in int(reglages["couches_par_image"]):
+		var choix := -1
+		for i in _a_poser.size():
+			if _a_poser[i][1] < Engine.get_process_frames() and (choix < 0 or _a_poser[i][0] < _a_poser[choix][0]):
+				choix = i
+		if choix < 0:
+			return
+		var suivante: Array = _a_poser.pop_at(choix)
+		if is_instance_valid(suivante[2]):
+			suivante[3].call()
 
 
 ## Un seul éclair, ramifié, tiré au sort à chaque coup (extension ArcFlux).
@@ -455,6 +500,7 @@ func _voile(nom: String, temps: Array, opacites: Array) -> Gradient:
 # --- L'incantation ------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	_poser_la_suite()
 	if not is_in_group("beaux_sorts"):
 		return
 	for joueur in get_tree().get_nodes_in_group("joueur"):

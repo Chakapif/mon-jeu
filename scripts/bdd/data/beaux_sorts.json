@@ -6,6 +6,7 @@
 	},
 	"lumieres_max": 4,
 	"explosions_completes_max": 3,
+	"couches_par_image": 2,
 	"feu": {
 		"charge": {"taille_debut": 0.18, "taille_fin": 0.75, "lumiere": 2.2, "portee_lumiere": 5.0},
 		"vol": {"taille": 1.15, "lumiere": 3.0, "portee_lumiere": 8.0, "trainee_s": 0.5},

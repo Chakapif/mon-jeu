@@ -187,7 +187,7 @@ func _tester_boule() -> void:
 		await physics_frame
 		if not is_instance_valid(tir):
 			break
-	await _images(2)
+	await _images(6)  # ses couches se posent l'une après l'autre
 	_verifier(_compter("BelleExplosion") == 1 and _compter("Explosion") == 0, "une nouvelle explosion, une seule")
 	# On doit voir les ennemis derrière : la fumée noire des images est rendue translucide.
 	var fumees := 0
@@ -239,7 +239,7 @@ func _tester_zone_exacte() -> void:
 		await _attendre(0.1)
 		var blesses := Explosion.declencher(_scene, centre, rayon, 1, "ennemis", null, FEU).map(
 			func(b) -> Node: return b[0])
-		await _images(1)
+		await _images(6)
 		var trace := _dernier("BelleExplosion").get_node_or_null("Sol") as MeshInstance3D
 		_verifier(trace != null, "zone de %.1f m : une trace au sol" % rayon)
 		if trace == null:
@@ -389,6 +389,14 @@ func _tester_lumieres() -> void:
 	_beaux._lampes = _beaux._lampes.filter(func(l) -> bool: return is_instance_valid(l))
 	_verifier(_beaux._lampes.size() <= int(_beaux.reglages["lumieres_max"]),
 		"6 explosions : %d lampes au plus" % _beaux._lampes.size())
+	# Étalées sur quelques images, elles finissent toutes, avec leur zone au sol.
+	var debut: int = _beaux._a_poser.size()
+	_verifier(debut > 20 and _premier("BelleExplosion").find_children("*", "CPUParticles3D", true, false).size() == 2,
+		"6 explosions au même instant : une seule commence, %d couches attendent" % debut)
+	await _images(20)
+	var entieres := get_nodes_in_group("effets_sorts").filter(func(e: Node) -> bool:
+		return e.name.begins_with("BelleExplosion") and e.has_node("Sol") and e.find_children("*", "CPUParticles3D", true, false).size() >= 4)
+	_verifier(_beaux._a_poser.is_empty() and entieres.size() == 6, "20 images plus tard, les 6 sont entières (%d)" % entieres.size())
 
 
 func _tester_journal() -> void:
