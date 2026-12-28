@@ -15,7 +15,7 @@ func _lancer() -> void:
 	print("\n-- Une carte qui hérite de la carte d'essai : ils restent dehors --")
 	CarteHeritiere.preparer()
 	await _ouvrir("essai")
-	var ouverts := get_nodes_in_group("batiments_ouverts")
+	var ouverts := get_nodes_in_group("batiments_ouverts").filter(func(b: Node) -> bool: return b.has_method("devant"))  # pas la maison
 	_verifier(not Catalogue.systeme_actif(SYSTEME) and ouverts.size() == 6 and ouverts.all(func(b: Node) -> bool: return not b.ennemis_entrent),
 		"six bâtiments ouverts, aucun où ils entrent %s" % [ouverts.map(func(b: Node) -> String: return "%s : %s" % [b.get_parent().name, b.ennemis_entrent])])
 	await _tester_chemins_vers([_au(200, 4.0, SOL_TOUR), _au(30, 4.1, SOMMET)])
@@ -122,12 +122,14 @@ func _tester_batiment(nom: String, lieu: Dictionary) -> void:
 		var ou: Vector3 = noeud.to_local(e.global_position).snappedf(0.1)
 		_verifier(suivi.arrive and suivi.blocages.is_empty(), "%s : le squelette rejoint le héros en %.1f s, %d fois coincé (il est en %s)" % [but, suivi.temps, suivi.blocages.size(), ou])
 	# Du dernier endroit, le plus haut, le héros s'en va : il redescend et rentre.
+	e.global_position = lieu["buts"].values()[-1]
+	await physics_frame
 	_poser(lieu["depart"] + (lieu["depart"] - noeud.global_position) * Vector3(1, 0, 1) * 6.0)
 	var images := 0
 	while e.etat != e.Etat.REPOS and images < 90 * 60:
 		await physics_frame
 		images += 1
-	_verifier(e.etat == e.Etat.REPOS and e.global_position.distance_to(e.poste) < 2.0, "héros parti : il redescend et rentre à son poste en %.0f s (il en est à %.1f m)" % [images / 60.0, e.global_position.distance_to(e.poste)])
+	_verifier(images > 60 and e.etat == e.Etat.REPOS and e.global_position.distance_to(e.poste) < 2.0, "héros parti : il redescend et rentre à son poste en %.0f s (il en est à %.1f m)" % [images / 60.0, e.global_position.distance_to(e.poste)])
 
 	await _mettre_la_porte(noeud, false)
 	_poser(lieu["buts"]["la salle"])
@@ -145,7 +147,8 @@ func _tester_batiment(nom: String, lieu: Dictionary) -> void:
 		await physics_frame
 		images += 1
 	_verifier(e.etat == e.Etat.ATTAQUE, "puis il attaque %.1f s plus tard" % (images / 60.0))
-	var lignes := _lignes("tour").filter(func(l: String) -> bool: return l.contains("ennemi entré"))
+	var ici: Node = noeud.get_children().filter(func(n: Node) -> bool: return n.has_method("devant"))[0]
+	var lignes := _lignes("tour").filter(func(l: String) -> bool: return l.contains("ennemi entré : " + ici.nom))
 	_verifier(not lignes.is_empty() and _lignes("porte").any(func(l: String) -> bool: return l.contains("forcée par")),
 		"le fichier de partie le note : %s" % [lignes.slice(-1)])
 	e.free()

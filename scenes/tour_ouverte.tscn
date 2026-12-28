@@ -114,7 +114,7 @@ ouvertures = Array[AABB]([AABB(-1.51, 0.89, -1.2, 3.02, 3.08, 3.5)])
 sans_collision = Array[AABB]([AABB(-3, -0.5, 3.8, 6, 1.1, 5.2)])
 collisions_gardees = Array[String](["CollisionSocle", "CollisionPorche"])
 zone_des_ennemis = AABB(-5, 0.5, -9.1, 10, 22, 13.6)
-entree_dehors = Vector3(0, 0, 5)
+entree_dehors = Vector3(0, 0.92, 5)
 entree_dedans = Vector3(0, 0.92, 4.4)
 distance_interieur = 35.0
 
