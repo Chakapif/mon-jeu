@@ -34,7 +34,8 @@ func _lancer() -> void:
 		await physics_frame
 	for i in 10:
 		await physics_frame
-	print("MESURE lecture des bâtiments au chargement : %d ms" % _navigation.duree_dedans_ms)
+	print("MESURE lecture des bâtiments au chargement : %d ms, puis calcul en tâche de fond : %d ms (la grande carte : %d ms et %d ms)" % [
+		_navigation.duree_dedans_ms, _navigation.duree_calcul_dedans_ms, _navigation.duree_lecture_ms, _navigation.duree_calcul_ms])
 	var lieux := _lieux()
 	for nom: String in lieux:
 		await _tester_batiment(nom, lieux[nom])
