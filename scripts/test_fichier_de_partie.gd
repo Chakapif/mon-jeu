@@ -4,6 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_fichier_de_partie.gd
 ## Le vrai module de journal écrit un vrai fichier, relu après chaque geste.
+## Le hasard du jeu est fixé : même résultat à chaque lancement. Pour en essayer un
+## autre, ajouter « -- --graine=7 » à la fin de la commande.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
@@ -22,6 +24,7 @@ var _joueur: Node
 var _sac: Inventaire
 var _epee := ""
 var _hache := ""
+var _graine := 1
 
 
 func _initialize() -> void:
@@ -29,6 +32,9 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--graine="):
+			_graine = int(argument.get_slice("=", 1))
 	_joueur = root.get_node("Joueur")
 	_sac = _joueur.inventaire
 	_journal = load("res://scripts/debug_log.gd").new()
@@ -106,6 +112,23 @@ func _ouvrir(carte: String) -> void:
 			break
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	seed(_graine)
+	_tirage_de_la_fouille().seed = _graine
+
+
+func _tirage_de_la_fouille() -> RandomNumberGenerator:
+	return current_scene.get_node("ButinJoueur")._tirage
+
+
+# L'objet que la prochaine fouille donnera pour celui-ci. Les mêmes fonctions que
+# butin_joueur.gd, avec une copie de son tirage : avec un autre, le même objet rare
+# deviendrait légendaire ici et pas là (une fois sur dix, voir butin.json).
+func _prevoir(id: String, rarete: String) -> String:
+	var copie := RandomNumberGenerator.new()
+	copie.seed = _tirage_de_la_fouille().seed
+	copie.state = _tirage_de_la_fouille().state
+	var trouve := Butin.trouvaille(_joueur, {"id": id, "rarete": rarete, "quantite": 1}, copie)
+	return Butin.creer_objet(_joueur, trouve["id"], trouve["rarete"], copie)
 
 
 func _tester_depart(carte: String) -> void:
@@ -149,7 +172,7 @@ func _tester_fouille() -> void:
 		corps.butin = {"id": id, "rarete": rarete, "quantite": quantite}
 		return fouille.fouiller(corps)
 	# Sur la carte d'essai, un objet trouvé porte aussi son niveau.
-	_epee = Butin.creer_objet(_joueur, "epee", "rare")
+	_epee = _prevoir("epee", "rare")
 	prendre.call("epee", "rare", 1)
 	_attendre(["[butin] ramassé : %s (Épée) ×1, sur %s" % [_epee, ou.call()]], "arme ramassée : " + _epee)
 	prendre.call("potion_vie", "commun", 2)
@@ -170,7 +193,7 @@ func _tester_fouille() -> void:
 	current_scene.add_child(coffre)
 	coffre.global_position = moi.global_position
 	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
-	_hache = Butin.creer_objet(_joueur, "hache", "legendaire")
+	_hache = _prevoir("hache", "legendaire")
 	fouille.fouiller(coffre)
 	_attendre(["[butin] ramassé : %s (Hache) ×1, dans %s en %s"
 		% [_hache, _debug.id_de(coffre), _debug.lieu(coffre.global_position)]], "coffre ouvert")
@@ -193,6 +216,7 @@ func _tester_suivi() -> void:
 	combat._frapper(ennemi)
 	combat._en_cours = {}
 	ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	var prevu := _prevoir("epee", "rare")
 	current_scene.get_node("ButinJoueur").fouiller(ennemi)
 	var id: String = _debug.id_de(ennemi)
 	var ici: String = _debug.lieu(ennemi.global_position)
@@ -214,10 +238,9 @@ func _tester_suivi() -> void:
 	for i in attendus.size():
 		_verifier(i < lignes.size() and lignes[i].begins_with(attendus[i]), attendus[i])
 	print("        ", "\n        ".join(lignes))
-	# L'épée tirée, ou une pièce plus utile à sa place (Butin.piece_pour).
-	var recu: String = lignes.back().trim_prefix("[butin] ramassé : ").get_slice(" ", 0)
-	_verifier(_sac.retirer(recu) and lignes.back().ends_with(" ×1, sur %s en %s" % [id, ici]),
-		"%s ramassé sur lui" % recu)
+	# L'épée tirée, ou une pièce plus utile à sa place (Butin.trouvaille).
+	_verifier(lignes.back() == "[butin] ramassé : %s (%s) ×1, sur %s en %s" % [prevu, _nom(prevu), id, ici]
+		and _sac.retirer(prevu), "%s ramassé sur lui" % prevu)
 
 	_nouvelles()
 	autre.retenir_mort = true
