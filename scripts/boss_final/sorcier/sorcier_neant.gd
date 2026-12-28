@@ -53,6 +53,9 @@ var _scelles := {}           # magie -> secondes sans elle
 var _temps := 0.0            # ce qui reste du moment en cours
 var _vitesse_de_chute := 0.0
 var _cap_couche := 0.0
+var _conseils := {}          # erreur sans prix -> combien de fois
+var _sol_parti := ""
+var _depuis_sol_parti := JAMAIS
 var _pose: Tween
 
 
@@ -159,9 +162,35 @@ func sonner(cle: String, point: Vector3) -> void:
 		get_node("/root/Sons").jouer(evenement, point)
 
 
-## Une ligne dans le journal de partie : « [sorcier] phase 3, neant rouge ».
+## Une ligne dans le journal de partie : « [boss final] Sorcier, phase 3 : neant rouge ».
 func noter(texte: String) -> void:
-	get_node("/root/Debug").noter("sorcier", "phase %d, %s" % [phase() + 1, texte])
+	Punitions.noter("Sorcier, phase %d : %s" % [phase() + 1, texte])
+
+
+## Une erreur qui ne coûte pas de vie : l'esprit l'explique, s'il est là, avec un
+## indice de plus en plus clair. [param erreur] : [esprit, nom], comme pour punir.
+func conseiller(erreur: Array) -> void:
+	if not erreur[0] in elements:
+		return
+	_conseils[erreur] = _conseils.get(erreur, 0) + 1
+	punitions.voix.dire(erreur[0], erreur[1], _conseils[erreur])
+
+
+## Pourquoi un joueur vient de tomber, avec les noms des phrases de l'Esprit du vent :
+## « bascule », « rayon », « regard », « sol_efface » ou « bord ».
+func cause_de_chute(joueur: Node3D) -> String:
+	if _depuis_sol_parti < float(reglages["cause_de_chute_s"]):
+		return _sol_parti
+	var ici := (joueur.global_position - terrain.global_position) * Vector3(1, 0, 1)
+	return "sol_efface" if ici.length() < float(terrain.reglages["rayon_dalle_m"]) else "bord"
+
+
+## Du sol vient de disparaître. Si un joueur était dessus : voir cause_de_chute().
+func sol_parti(cause: String) -> void:
+	for joueur in joueurs:
+		if OutilsJoueur.vivant(joueur) and not terrain.porte(joueur.global_position):
+			_sol_parti = cause
+			_depuis_sol_parti = 0.0
 
 
 func tenir_le_geste() -> void:
@@ -172,6 +201,7 @@ func tenir_le_geste() -> void:
 
 func _attaquer(delta: float) -> void:
 	_depuis_jaune += delta
+	_depuis_sol_parti += delta
 	for nom in _scelles.keys():
 		_scelles[nom] -= delta
 		if _scelles[nom] <= 0.0:
@@ -346,6 +376,7 @@ func _apres_la_bascule() -> void:
 	if not se_bat or moment != Moment.COMBAT:
 		return
 	noter("bascule %d" % terrain.fois)
+	sol_parti("bascule")
 	if not terrain.porte(global_position):
 		perdre_son_sol()
 		return
@@ -400,4 +431,6 @@ func _se_relever() -> void:
 	_attente = reglages["rythme"]["debut_s"]
 	jouer("Idle_Attacking")
 	noter("il se relève, examen %s" % ("réussi" if reussi else "raté"))
+	if not reussi:
+		conseiller(["feu", "sorcier_debout"])
 	releve.emit(reussi)

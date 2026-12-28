@@ -144,7 +144,7 @@ func _tester_l_ombre() -> void:
 	await _secondes(2.3)
 	_verifier(_erreurs.is_empty(), "rien avant 2,5 s")
 	await _secondes(0.3)
-	_verifier(_erreurs == ["eau.touche"], "resté devant : touché par les lances %s" % [_erreurs])
+	_verifier(_erreurs == ["eau.lances"], "resté devant : touché par les lances %s" % [_erreurs])
 	_oublier()
 	_sorcier._annoncer("ombre", "rouge")
 	await _secondes(1.0)
@@ -160,7 +160,7 @@ func _tester_l_ombre() -> void:
 	_combat.interrompre()
 	_sorcier._annoncer("ombre", "jaune")
 	await _secondes(2.7)
-	_verifier(_erreurs == ["eau.touche"], "griffe sans parer : touché %s" % [_erreurs])
+	_verifier(_erreurs == ["eau.griffe"], "griffe sans parer : touché %s" % [_erreurs])
 
 
 func _tester_ton_ombre() -> void:
@@ -231,7 +231,7 @@ func _tester_le_vide() -> void:
 	_combat.interrompre()
 	_sorcier._annoncer("vide", "jaune")
 	await _secondes(2.7)
-	_verifier(_erreurs == ["eau.touche"], "sans parer : touché %s" % [_erreurs])
+	_verifier(_erreurs == ["terre.orbe"], "sans parer : touché %s" % [_erreurs])
 
 
 # Un point sous la dalle du haut, ou sous un de ses trous.
@@ -283,7 +283,16 @@ func _tester_le_neant() -> void:
 	var perdu := pleine - bas.surface()
 	_verifier(perdu > 70.0 and perdu < 80.5, "une bande de 4 m sur 20 m est effacée (%.0f m²)" % perdu)
 	_verifier(not bas.porte(Vector3(0.0, 0.0, 12.0)) and not bas.porte(Vector3(0.0, 0.0, 1.0)), "du Sorcier jusque là où était le joueur")
+	_verifier(_sorcier.cause_de_chute(_joueur) == "sol_efface", "esquivé : une chute, ensuite, viendrait d'un trou")
 	_verifier(not _sorcier.magies["neant"].prete("rouge") and _sorcier.magies["neant"].prete("jaune"), "pas d'autre rayon avant 20 s")
+	_poser(Vector3(0.0, 0.0, -14.0))
+	_sorcier._annoncer("neant", "rouge")
+	await _secondes(2.6)
+	_verifier(_sorcier.cause_de_chute(_joueur) == "rayon", "resté dessous : il tombe à cause du rayon")
+	_joueur.global_position = HAUT + Vector3(40.0, -3.0, 0.0)
+	await _secondes(3.1)
+	_verifier(_sorcier.cause_de_chute(_joueur) == "bord", "plus loin que la dalle : tombé du bord")
+	perdu = pleine - bas.surface()
 	_sorcier.cesser()
 	_sorcier.se_battre()
 	_figer()

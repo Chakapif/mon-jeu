@@ -75,6 +75,7 @@ func frapper(sorte: String) -> void:
 	effacer_les_dessins()
 	if sorte == "rouge":
 		sorcier.terrain.effacer_le_rayon()
+		sorcier.sol_parti("rayon")
 		sonner("rayon", sorcier.global_position)
 	elif OutilsJoueur.vivant(_visee):
 		_poser_le_sceau()
@@ -109,6 +110,7 @@ func _poser_le_sceau() -> void:
 	elif _dernier_sort.has(_visee):
 		sorcier.noter("sort scellé : %s" % _dernier_sort[_visee])
 		OutilsJoueur.combat(_visee).geler(_dernier_sort[_visee], reglages["sceau"]["duree_s"])
+		sorcier.conseiller(reglages["sceau"]["erreur"])
 
 
 # --- Grand sort : le regard ----------------------------------------------------------------
@@ -145,9 +147,10 @@ func points_du_sorcier() -> Array:
 
 
 func _juger(nom: String) -> void:
-	sorcier.noter("regard : %s" % nom)
+	sorcier.noter("regard %s, %s" % [nom, incantation.marge])
 	match nom:
 		"trop_tot":
+			sorcier.conseiller(["air", "regard_trop_tot"])
 			_se_placer_devant()
 			if sorcier.temps_libre() > duree_du_grand():
 				lancer_le_grand()
@@ -159,6 +162,7 @@ func _juger(nom: String) -> void:
 			var cote: float = reglages["regard"]["trou"]
 			bas.effacer(Dalle.rectangle(bas.to_local(_visee.global_position) * Vector3(1, 0, 1),
 				Vector3.BACK, cote, cote))
+			sorcier.sol_parti("regard")
 
 
 func _se_placer_devant() -> void:

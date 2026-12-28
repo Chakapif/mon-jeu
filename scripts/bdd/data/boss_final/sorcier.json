@@ -20,11 +20,12 @@
 	},
 	"bascule": { "toutes_les_s": 30.0, "annonce_s": 2.5, "fige_avant_s": 1.0, "retombe_s": 0.5 },
 	"deplacement": { "vitesse": 5.0, "distance": 5.0, "distance_par_metre": 0.5, "rayon_max": 21.0 },
+	"cause_de_chute_s": 3.0,
 	"a_terre": { "duree_s": 8.0, "chute_s": 1.5 },
 	"couleurs": { "rouge": "#ff2a1f", "jaune": "#ffd21f", "ombre": "#1a0f2e", "vide": "#5b3dff" },
 	"ombre": {
-		"lances": { "nombre": 3, "ecart_deg": 24.0, "longueur": 14.0, "longueur_par_metre": 1.0, "largeur": 3.0, "hauteur": 2.5, "pas": 1.6, "erreur": ["eau", "touche"] },
-		"griffe": { "portee": 12.0, "portee_par_metre": 1.5, "rayon": 2.2, "erreur": ["eau", "touche"] },
+		"lances": { "nombre": 3, "ecart_deg": 24.0, "longueur": 14.0, "longueur_par_metre": 1.0, "largeur": 3.0, "hauteur": 2.5, "pas": 1.6, "erreur": ["eau", "lances"] },
+		"griffe": { "portee": 12.0, "portee_par_metre": 1.5, "rayon": 2.2, "erreur": ["eau", "griffe"] },
 		"ton_ombre": {
 			"_": "« part_sur_lui » : ce que ses coups font au Sorcier, par rapport à ceux du joueur. « coups_pour_tomber » : à ce nombre de coups reçus d'elle, il est à terre.",
 			"retard_s": 2.5, "duree_s": 12.0, "contact": 0.9, "part_sur_lui": 0.5, "coups_pour_tomber": 3, "largeur_du_tir": 1.2, "erreur": ["feu", "ombre"]
@@ -32,11 +33,11 @@
 	},
 	"vide": {
 		"implosion": { "rayon": 5.0, "portee_aspiration": 14.0, "aspiration": 4.0, "erreur": ["terre", "implosion"] },
-		"orbe": { "rayon": 0.9, "avale_a": 1.6, "retour_s": 0.5, "part_de_vie": 0.01, "erreur": ["eau", "touche"] }
+		"orbe": { "rayon": 0.9, "avale_a": 1.6, "retour_s": 0.5, "part_de_vie": 0.01, "erreur": ["terre", "orbe"] }
 	},
 	"neant": {
 		"rayon": { "toutes_les_s": 20.0 },
-		"sceau": { "duree_s": 10.0, "portee": 40.0, "rayon": 2.2 },
+		"sceau": { "duree_s": 10.0, "rayon": 2.2, "erreur": ["eau", "sceau"] },
 		"regard": { "distance": 12.0, "distance_par_metre": 0.8, "trou": 4.0, "duree_s": 5.0 }
 	},
 	"terrain": { "rayon_dalle_m": 25.0 },
