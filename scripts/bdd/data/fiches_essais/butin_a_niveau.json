@@ -4,7 +4,7 @@
 	"description": "Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.",
 	"ou": "Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.",
 	"lieu": null,
-	"comment": "Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.",
+	"comment": "Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.",
 	"reglages": [
 		{"nom": "Force ajoutée par niveau (0,1 : 10 %)", "fichier": "scripts/bdd/data/butin.json", "cle": "gain_par_niveau_objet"},
 		{"nom": "Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix)", "fichier": "scripts/bdd/data/butin.json", "cle": "chance_de_monter_en_legendaire"},
