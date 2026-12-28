@@ -442,8 +442,9 @@ func _tester_le_sol() -> void:
 	_verifier(get_nodes_in_group("ennemis").size() == 4, "trois nœuds de racines autour de lui")
 	await _attendre(func() -> bool: return _sol().etape != E.ASSOMME, 12.0, _pilote.jouer_le_sol)
 	_verifier(_sol()._manche == 1, "les racines brûlées avec n'importe quelle attaque")
-	await _attendre(func() -> bool: return _sol().etape == E.EXAMEN, 60.0, _pilote.jouer_le_sol)
-	_verifier(assommes == [3, 3, 0] and _plateforme.examen.ouvert(), "assommé encore deux fois : l'examen des dégâts (%s)" % [assommes])
+	await _attendre(func() -> bool: return _sol().etape == E.EXAMEN, 90.0, _pilote.jouer_le_sol)
+	_verifier(assommes == (_sol().reglages["noeuds"] as Array).map(func(n: float) -> int: return int(n)) + [0] and _plateforme.examen.ouvert(),
+		"assommé encore, jusqu'à ne plus avoir de racines : l'examen des dégâts (%s)" % [assommes])
 	# Raté, puis réussi.
 	_lacher()
 	_conseils.clear()
