@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://beuyolg5wp3j8"
-path="res://.godot/imported/T_RoundTiles_Roughness.png-52ff3bdcaaa17bcdbc316b37699505a3.ctex"
+path.s3tc="res://.godot/imported/T_RoundTiles_Roughness.png-52ff3bdcaaa17bcdbc316b37699505a3.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/quaternius/maison-modulaire/T_RoundTiles_Roughness.png"
-dest_files=["res://.godot/imported/T_RoundTiles_Roughness.png-52ff3bdcaaa17bcdbc316b37699505a3.ctex"]
+dest_files=["res://.godot/imported/T_RoundTiles_Roughness.png-52ff3bdcaaa17bcdbc316b37699505a3.s3tc.ctex"]
 
 [params]
 

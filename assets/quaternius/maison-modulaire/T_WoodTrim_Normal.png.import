@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c637parytar57"
-path="res://.godot/imported/T_WoodTrim_Normal.png-ca12bd8589be8fc2e9e1c14d3d369b3e.ctex"
+path.s3tc="res://.godot/imported/T_WoodTrim_Normal.png-ca12bd8589be8fc2e9e1c14d3d369b3e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/quaternius/maison-modulaire/T_WoodTrim_Normal.png"
-dest_files=["res://.godot/imported/T_WoodTrim_Normal.png-ca12bd8589be8fc2e9e1c14d3d369b3e.ctex"]
+dest_files=["res://.godot/imported/T_WoodTrim_Normal.png-ca12bd8589be8fc2e9e1c14d3d369b3e.s3tc.ctex"]
 
 [params]
 

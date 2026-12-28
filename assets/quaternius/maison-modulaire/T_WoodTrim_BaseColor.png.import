@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4mdak8cjkga1"
-path="res://.godot/imported/T_WoodTrim_BaseColor.png-aa4c6ab580563a70a5f68245cca805a0.ctex"
+path.s3tc="res://.godot/imported/T_WoodTrim_BaseColor.png-aa4c6ab580563a70a5f68245cca805a0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/quaternius/maison-modulaire/T_WoodTrim_BaseColor.png"
-dest_files=["res://.godot/imported/T_WoodTrim_BaseColor.png-aa4c6ab580563a70a5f68245cca805a0.ctex"]
+dest_files=["res://.godot/imported/T_WoodTrim_BaseColor.png-aa4c6ab580563a70a5f68245cca805a0.s3tc.ctex"]
 
 [params]
 

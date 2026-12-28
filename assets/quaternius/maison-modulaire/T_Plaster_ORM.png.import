@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gboeyab32y87"
-path="res://.godot/imported/T_Plaster_ORM.png-e441421fdd350bd771171fbc55f89342.ctex"
+path.s3tc="res://.godot/imported/T_Plaster_ORM.png-e441421fdd350bd771171fbc55f89342.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/quaternius/maison-modulaire/T_Plaster_ORM.png"
-dest_files=["res://.godot/imported/T_Plaster_ORM.png-e441421fdd350bd771171fbc55f89342.ctex"]
+dest_files=["res://.godot/imported/T_Plaster_ORM.png-e441421fdd350bd771171fbc55f89342.s3tc.ctex"]
 
 [params]
 

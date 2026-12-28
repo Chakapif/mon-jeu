@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://33oohemijqq5"
-path="res://.godot/imported/T_UnevenBrick_Roughness.png-6c0968cb938e6025aed65164989a111a.ctex"
+path.s3tc="res://.godot/imported/T_UnevenBrick_Roughness.png-6c0968cb938e6025aed65164989a111a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/quaternius/maison-modulaire/T_UnevenBrick_Roughness.png"
-dest_files=["res://.godot/imported/T_UnevenBrick_Roughness.png-6c0968cb938e6025aed65164989a111a.ctex"]
+dest_files=["res://.godot/imported/T_UnevenBrick_Roughness.png-6c0968cb938e6025aed65164989a111a.s3tc.ctex"]
 
 [params]
 
