@@ -125,6 +125,12 @@ func _ou_l_on_se_pose() -> void:
 			await physics_frame
 			gagne = maxf(gagne, ((_joueur.global_position - fin) * Vector3(1, 0, 1)).length())
 		Input.action_release("avancer")
+		# En haut d'une tour du dôme, les créneaux l'arrêtent : on en part par
+		# l'escalier ou en sautant, voir test_tour_du_dome.gd.
+		if get_nodes_in_group("batiments_ouverts").any(func(b: Node) -> bool: return b.porte(fin)):
+			_verifier(gagne > 1.5, "cap %.0f° : posé en haut d'une tour du dôme, en %s ; il y marche (%.1f m)" % [
+				rad_to_deg(cap), fin.snappedf(0.1), gagne])
+			continue
 		_verifier(absf(fin.x) < 245.0 and absf(fin.z) < 245.0 and gagne > 10.0,
 			"cap %.0f° : dans la carte, posé en %s à %.0f m ; il en repart à pied" % [
 			rad_to_deg(cap), fin.snappedf(0.1), _loin(fin)])

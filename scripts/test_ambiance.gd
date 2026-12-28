@@ -151,9 +151,9 @@ func _controler_essai(carte: Node) -> void:
 		var bas := INF
 		var haut := -INF
 		var gene: Array = []
-		# Le sol tout autour, du pied de la tour à 15 m de ses murs.
+		# Le sol tout autour, du bas de ses marches à 15 m de ses murs.
 		for k in 32:
-			for rayon in [10.0, 15.0, 20.0, 24.0]:
+			for rayon in [12.0, 15.0, 20.0, 24.0]:
 				var ou := place + Vector3(rayon, 0, 0).rotated(Vector3.UP, TAU * k / 32.0)
 				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
 					ou + Vector3.UP * 60.0, ou + Vector3.DOWN * 30.0, Calques.OBSTACLES, [joueur.get_rid()]))
