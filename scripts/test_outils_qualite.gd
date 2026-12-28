@@ -202,6 +202,8 @@ func _tester_gaspard() -> void:
 	_sac.charger_dictionnaire({"pioche:fer": 2})
 	_verifier(marchand.vendre("pioche:fer", _sac) == "" and marchand.vendre("pioche:fer", _sac) != "",
 		"deux pareilles : une se vend, l'autre reste")
+	_sac.charger_dictionnaire({"longue_vue": 1})
+	_verifier(marchand.vendre("longue_vue", _sac) != "" and _sac.compter("longue_vue") == 1, "la longue-vue ne se vend pas")
 
 	# La vraie boutique : le nom, la qualité et la couleur.
 	_sac.charger_dictionnaire({"pioche:cuivre": 1, "pioche": 1})
