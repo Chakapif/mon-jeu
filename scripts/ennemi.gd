@@ -383,7 +383,7 @@ func _physics_process(delta: float) -> void:
 	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte(delta):
 		if etat != Etat.REPOS:
 			_changer_etat(Etat.RETOUR)
-			_renonce = route != null and route.renonce()
+			_noter_s_il_renonce(route != null and route.renonce())
 		if etat == Etat.RETOUR:
 			_rentrer(delta, du_poste)
 	elif etat == Etat.RETOUR:
@@ -460,6 +460,13 @@ func _hors_d_atteinte(delta := 0.0) -> bool:
 		return route.inaccessible(delta, _joueur) and (attaque.is_empty() or not _voit_joueur())
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
+
+
+func _noter_s_il_renonce(renonce: bool) -> void:
+	if renonce and not _renonce:
+		var debug := get_node("/root/Debug")
+		debug.noter("ennemi", "renonce, joueur inaccessible : %s" % debug.id_et_lieu(self))
+	_renonce = renonce
 
 
 func _avancer(delta: float, cible: Vector3) -> void:

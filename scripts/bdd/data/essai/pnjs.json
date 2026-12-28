@@ -55,5 +55,6 @@
 				"raretes": {"rare": 75, "epique": 25},
 				"argent": [500, 900]
 			}
-		} }
+		} },
+	{"id": "elephant_guerre", "vitesse": 4.5, "tient_s": 12.0}
 ]

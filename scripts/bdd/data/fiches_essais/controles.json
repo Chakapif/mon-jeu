@@ -95,7 +95,7 @@
 	],
 	"etat": "jouable",
 	"issue": 291,
-	"passer_au_jeu": "Mettre \"controles\": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.",
+	"passer_au_jeu": "Ajouter \"jeu\" à \"controles\" dans scripts/bdd/data/systemes_reserves.json, mettre \"controles\": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.",
 	"noeud": "",
 	"systeme": "controles"
 }

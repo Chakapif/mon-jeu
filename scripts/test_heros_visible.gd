@@ -277,8 +277,8 @@ func _tester_la_hache_du_bucheron() -> void:
 	const Arbres := preload("res://scripts/arbres.gd")
 	var bucheron: Node = _scene.get_node("Bucheron")
 	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_01")
-	if not _donnees.inventaire.possede("hache_bucheron"):
-		_donnees.inventaire.ajouter("hache_bucheron")
+	_donnees.inventaire.vider()  # toutes les armes y sont passées : plus de place pour le bois
+	_donnees.inventaire.ajouter("hache_bucheron")
 	var avant := _joueur.global_position
 	_joueur.global_position = arbre.global_position + Vector3(Arbres.rayon_tronc(arbre) + 0.9, 0.3, 0.0)
 	_joueur.velocity = Vector3.ZERO
