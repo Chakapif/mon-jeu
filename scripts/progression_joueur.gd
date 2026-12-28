@@ -6,6 +6,7 @@ extends Node
 ## expérience (tout est dans Joueur.personnage), il fait les raccords :
 ##   - un ennemi (groupe "ennemis") qui tombe à 0 PV donne les niveaux et
 ##     l'expérience écrits dans son entrée de PNJ, une seule fois ;
+##   - plus dur (grande vague), il en donne un peu plus : son « gain_en_plus » ;
 ##   - sa mort compte pour les quêtes en cours, d'après sa famille ;
 ##   - le bonus de dégâts du niveau est ajouté à l'attaque du joueur ;
 ##   - le fichier de partie (debug.gd) reçoit les gains, les montées de niveau, les
@@ -68,7 +69,10 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
 		return  # mort en sursis : rien n'est donné avant achever()
 	_ennemis_comptes[id_ennemi] = true
 	_personnage.gagner_niveaux(niveaux)
-	_personnage.ajouter_experience(experience)
+	# Un squelette donne un niveau entier : la part en plus se compte sur le suivant.
+	var en_plus: float = ennemi.gain_en_plus if ennemi != null and "gain_en_plus" in ennemi else 0.0
+	_personnage.ajouter_experience(roundi(experience * (1.0 + en_plus)
+		+ niveaux * en_plus * _personnage.obtenir_experience_requise()))
 	get_node("/root/Joueur").quetes.noter_mort(famille)
 
 

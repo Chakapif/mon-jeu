@@ -1,7 +1,7 @@
 {
 	"id": "vagues",
 	"nom": "Vagues de squelettes",
-	"description": "Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.",
+	"description": "Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme. Plus la vague est dure, plus elle rapporte d'expérience et de butin.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.",
@@ -30,6 +30,11 @@
 			"nom": "Ce qui reste du coup d'un squelette de vague (1 = tout)",
 			"fichier": "scripts/bdd/data/vagues.json",
 			"cle": "part_du_coup"
+		},
+		{
+			"nom": "Expérience et butin en plus, au plus (0.5 = +50 %)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "gain_en_plus_max"
 		},
 		{
 			"nom": "Vague où la hausse ralentit",

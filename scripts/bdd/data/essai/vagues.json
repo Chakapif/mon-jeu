@@ -1,4 +1,5 @@
 {
 	"part_tireurs": 0.2,
-	"part_du_coup": 0.35
+	"part_du_coup": 0.35,
+	"gain_en_plus_max": 0.5
 }
