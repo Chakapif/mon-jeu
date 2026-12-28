@@ -5,6 +5,7 @@
 	"ou": "Chez les trois marchands, dans la cour du château.",
 	"lieu": null,
 	"comment": "Clic droit sur un marchand, onglet « Acheter ». Pour aller vite : F1, « Réputation », puis revenir les voir.",
+	"trace": "\\[fenetre\\] ouverte : marchand",
 	"reglages": [
 		{"nom": "Raretés vendues, un palier de réputation par ligne (0 à 10)", "fichier": "scripts/bdd/data/marchand.json", "cle": "raretes_par_reputation"},
 		{"nom": "Ce qui est en vente", "fichier": "scripts/bdd/data/marchand.json", "cle": "stock"},

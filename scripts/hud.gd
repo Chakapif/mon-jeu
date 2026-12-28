@@ -237,7 +237,12 @@ func _ouvrir_panneau(panneau: Panel) -> void:
 	panneau.visible = true
 	panneau_ouvert = panneau
 	_rafraichir_panneau(panneau)
+	get_node("/root/Debug").noter("fenetre", "ouverte : " + _nom_du_panneau(panneau))
 	panneau_ouvert_change.emit()
+
+
+func _nom_du_panneau(panneau: Panel) -> String:
+	return {panneau_journal: "journal", panneau_sac: "sac", panneau_profil: "profil"}[panneau]
 
 
 func _demander_carte() -> void:

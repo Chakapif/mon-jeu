@@ -10,7 +10,7 @@
 	"rachats_max": 12,
 	"rayons": {},
 	"tout_vendre_garde": ["consommable", "outil", "quete"],
-	"toujours": {"bois": ["hache_bucheron"]},
+	"toujours": {"bois": ["hache_bucheron"], "pierre": ["pioche"]},
 	"stock": [
 		{"objet": "epee", "poids": 2},
 		{"objet": "hache", "poids": 2},

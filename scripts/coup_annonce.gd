@@ -1,0 +1,152 @@
+extends Node
+## =============================================================================
+## coup_annonce.gd — Le gros coup d'un ennemi ordinaire, annoncé au sol
+## =============================================================================
+## Pour tout ennemi qui a un « geste_annonce » dans pnjs.json : au contact, il
+## lève son arme, un cercle se dessine, et le coup s'abat sur ce qui y est resté.
+## Jaune, le bouclier l'arrête ; rouge, il faut s'écarter. Un contrôle
+## (controles_ennemi.gd) l'arrête avant, un coup simple non.
+##
+## Ici, ce qui décide ; le cercle, le geste et les sons sont dans
+## signes_coup_annonce.gd. Système « controles ».
+
+signal commence
+## [param abattu] : faux s'il a été arrêté.
+signal fini(abattu: bool)
+
+const NOM := "CoupAnnonce"
+const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
+const HAUTEUR_TOUCHEE := 2.0
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Signes := preload("res://scripts/signes_coup_annonce.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
+
+var fiche: Dictionary       ## « geste_annonce » de pnjs.json
+var annonce := 0.0          ## secondes avant que le coup s'abatte
+var centre := Vector3.ZERO  ## le milieu du cercle
+
+var _ennemi: CharacterBody3D
+var _repos := 0.0    # il reprend son souffle : c'est le moment de frapper
+var _attente := 0.0  # secondes avant le prochain gros coup
+
+
+## Appelé par ennemi.gd. Sans gros coup dans sa fiche : rien.
+static func poser(ennemi: Node) -> void:
+	if ennemi.donnees["geste_annonce"].is_empty() or not Catalogue.systeme_actif("controles"):
+		return
+	var geste: Node = (load("res://scripts/coup_annonce.gd") as GDScript).new()
+	geste.name = NOM
+	ennemi.add_child(geste)
+
+
+func _ready() -> void:
+	_ennemi = get_parent()
+	fiche = _ennemi.donnees["geste_annonce"]
+	_ennemi.gestes.append(self)
+	_ennemi.mort.connect(annuler)
+	add_child(Signes.new())
+
+
+## Appelé par ennemi.gd au début de chaque image. Vrai : l'ennemi ne décide de
+## rien cette fois.
+func tenir(delta: float) -> bool:
+	_attente = maxf(_attente - delta, 0.0)
+	if _repos > 0.0:
+		_repos = maxf(_repos - delta, 0.0)
+		_rester_sur_place(delta)
+		return true
+	if annonce <= 0.0:
+		if _attente > 0.0 or not _peut_commencer():
+			return false
+		_annoncer()
+		return true
+	if _ennemi.etat != _ennemi.Etat.ATTAQUE:  # le héros est mort
+		annuler()
+		return false
+	annonce = maxf(annonce - delta, 0.0)
+	_rester_sur_place(delta)
+	if annonce <= 0.0:
+		_abattre()
+	return true
+
+
+func tient() -> bool:
+	return annonce > 0.0 or _repos > 0.0
+
+
+## Vrai s'il levait son arme. Le prochain gros coup se fait attendre autant que
+## si celui-ci était parti.
+func annuler() -> bool:
+	_repos = 0.0
+	if annonce <= 0.0:
+		return false
+	annonce = 0.0
+	_attente = fiche["recharge_s"]
+	remove_from_group(GROUPE)
+	fini.emit(false)
+	return true
+
+
+## Vrai si [param point] est dans le cercle dessiné.
+func touche(point: Vector3) -> bool:
+	var ecart := point - centre
+	return Vector2(ecart.x, ecart.z).length() <= fiche["rayon_m"] and absf(ecart.y) <= HAUTEUR_TOUCHEE
+
+
+# À la place d'un coup ordinaire, quand il en porterait un.
+func _peut_commencer() -> bool:
+	if _ennemi.etat != _ennemi.Etat.ATTAQUE or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
+			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
+		return false
+	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	return Vector2(ecart.x, ecart.z).length() <= _ennemi.portee_attaque and absf(ecart.y) < HAUTEUR_TOUCHEE \
+		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"])
+
+
+func _annoncer() -> void:
+	var vers: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	vers.y = 0.0
+	centre = _ennemi.global_position + vers.normalized() * float(fiche["devant_m"])
+	annonce = fiche["annonce_s"]
+	add_to_group(GROUPE)
+	_ennemi._regarder(vers)
+	_noter("annoncé")
+	commence.emit()
+
+
+func _abattre() -> void:
+	remove_from_group(GROUPE)
+	_attente = fiche["recharge_s"]
+	_repos = fiche["repos_s"]
+	_ennemi._recharge = _ennemi.cadence_attaque
+	_ennemi.coup_donne.emit()
+	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+	var rarete: String = _ennemi.rarete_de_reference()
+	var suites := PackedStringArray()
+	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
+		var combat := joueur.get_node_or_null("CombatJoueur")
+		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
+			continue
+		# La part écrite est celle que perd le héros de référence, son armure comptée ;
+		# elle suit la force de la vague. Sans référence sur cette carte : la part écrite.
+		var degats := roundi(maximum * float(fiche["degats_part"])) if rarete == "" \
+			else roundi(maximum * _ennemi.force * RegleDegats.avant_armure(fiche["degats_part"], rarete))
+		suites.append("paré" if fiche["parable"] and combat.bouclier_leve() else "touché")
+		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
+		combat.recevoir_degats(degats, not fiche["parable"])
+		Etourdissement.sonner(joueur, fiche["etourdi_s"])
+	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
+	fini.emit(true)
+
+
+# Au journal de partie : annoncé, puis touché, paré ou esquivé. Arrêté, c'est
+# controles_ennemi.gd qui l'écrit.
+func _noter(suite: String) -> void:
+	var debug := get_node("/root/Debug")
+	debug.noter("combat", "gros coup de %s : %s" % [debug.id_de(_ennemi), suite])
+
+
+func _rester_sur_place(delta: float) -> void:
+	_ennemi.velocity = Vector3(0.0,
+		0.0 if _ennemi.is_on_floor() else _ennemi.velocity.y - _ennemi.gravite * delta, 0.0)
+	_ennemi.move_and_slide()
