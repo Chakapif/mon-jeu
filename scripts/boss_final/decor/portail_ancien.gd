@@ -21,6 +21,7 @@ var _reglages: Dictionary = ReglagesBossFinal.lire("decor")["portail"]
 var _nappe: ShaderMaterial
 var _pierre: ShaderMaterial
 var _halo: ShaderMaterial
+var _voiles: Array[Node3D] = []      # la nappe, puis la lueur
 var _eveil := 1.0
 
 
@@ -36,14 +37,11 @@ func _ready() -> void:
 	_nappe = _faire("passage_surface", {"teinte": teinte, "bruit": bruit, "vue": load(DOSSIER + "lieu_%s.jpg" % lieu),
 		"milieu": Vector2(0.0, HAUTEUR / 2.0), "eclairs": 1.0 if lieu == "foudre" else 0.0})
 	_halo = _faire("passage_halo", {"teinte": teinte})
-	var cadre: Node3D = (load(DOSSIER + "portail.glb") as PackedScene).instantiate()
-	_corps.add_child(cadre)
-	for piece: MeshInstance3D in cadre.find_children("*", "MeshInstance3D", true, false):
-		piece.material_override = _pierre
-	_poser(_tendre_la_nappe(), _nappe, Vector3.ZERO)
+	_dresser_le_cadre()
+	_voiles.append(_poser(_tendre_la_nappe(), _nappe, Vector3.ZERO))
 	var lueur := QuadMesh.new()
 	lueur.size = Vector2(2.6 * HAUTEUR, 3.0 * HAUTEUR)
-	_poser(lueur, _halo, Vector3(0.0, HAUTEUR / 2.0, -0.02))
+	_voiles.append(_poser(lueur, _halo, Vector3(0.0, HAUTEUR / 2.0, -0.02)))
 	_lumiere = OmniLight3D.new()
 	_lumiere.light_color = teinte
 	_lumiere.omni_range = hauteur * 2.2
@@ -55,6 +53,18 @@ func _ready() -> void:
 	_montrer(0.0)
 	visible = false
 	set_process(false)
+
+
+func _dresser_le_cadre() -> void:
+	_poser(_maillage("portail"), _pierre, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Le maillage d'un modèle du dossier.
+func _maillage(nom: String) -> Mesh:
+	var modele: Node = (load(DOSSIER + nom + ".glb") as PackedScene).instantiate()
+	var maillage: Mesh = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	modele.free()
+	return maillage
 
 
 ## Les pierres montent du sol et s'assemblent, puis le passage s'ouvre du milieu vers le bord.
@@ -113,13 +123,14 @@ func _faire(nom: String, valeurs: Dictionary) -> ShaderMaterial:
 	return matiere
 
 
-func _poser(forme: Mesh, matiere: Material, place: Vector3) -> void:
+func _poser(forme: Mesh, matiere: Material, place: Vector3) -> MeshInstance3D:
 	var maille := MeshInstance3D.new()
 	maille.mesh = forme
 	maille.material_override = matiere
 	maille.position = place
 	maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_corps.add_child(maille)
+	return maille
 
 
 # Le tour du passage, dans le sens des aiguilles inverse, en mètres.
