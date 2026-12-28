@@ -30,6 +30,9 @@ var _joueur: CharacterBody3D
 var _points: Callable      # les points du corps à ne plus voir, dans le monde
 var _temps := 0.0          # depuis le début de la phase
 var _detourne := false     # il s'est retourné depuis le gong
+var _demi_tour := 0.0      # secondes entre le gong et ce demi-tour (négatif : avant)
+## Pour le journal : de combien la dernière incantation a été réussie ou ratée.
+var marge := ""
 var _montee: Node          # le lecteur du son qui monte
 var _flux_montee: AudioStream
 var _effets := []          # [nom du bus, effet] posés pendant le gong
@@ -108,8 +111,14 @@ func _ouvrir() -> void:
 	var duree: float = reglages["ouverture_s"]
 	scale.y = lerpf(OEIL_FERME, scale.x, clampf(_temps / duree, 0.0, 1.0))
 	if _temps < duree - float(reglages["tolerance_gong_s"]) and not vu():
+		marge = "%.2f s avant le gong" % (duree - _temps)
 		_finir("trop_tot")
-	elif _temps >= duree:
+		return
+	if vu():
+		_demi_tour = 0.0
+	elif _demi_tour == 0.0:
+		_demi_tour = _temps - duree
+	if _temps >= duree:
 		phase = Phase.RESONANCE
 		_temps = 0.0
 		_detourne = not vu()
@@ -118,11 +127,16 @@ func _ouvrir() -> void:
 
 func _resonner() -> void:
 	var encore := vu()
+	if not encore and not _detourne:
+		_demi_tour = _temps
 	_detourne = _detourne or not encore
 	if encore and _temps > float(reglages["tolerance_gong_s"]) \
 			and _temps < float(reglages["resonance_s"]) - float(reglages["tolerance_fin_s"]):
+		marge = "demi-tour à %+.2f s du gong, puis revu à %+.2f s" % [_demi_tour, _temps] if _detourne \
+			else "encore vu à %+.2f s du gong" % _temps
 		_finir("coup_d_oeil" if _detourne else "trop_tard")
 	elif _temps >= float(reglages["resonance_s"]):
+		marge = "demi-tour à %+.2f s du gong, %.2f s permises" % [_demi_tour, reglages["tolerance_gong_s"]]
 		_finir("reussi")
 
 
