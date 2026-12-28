@@ -12,7 +12,7 @@
 	],
 	"etat": "jouable",
 	"issue": 239,
-	"passer_au_jeu": "Mettre \"arbre_talents\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Tous les talents sont dans scripts/bdd/data/talents.json.",
+	"passer_au_jeu": "Il n'y passe pas : l'arbre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Tous les talents sont dans scripts/bdd/data/talents.json.",
 	"noeud": "",
 	"systeme": "arbre_talents"
 }
