@@ -1,10 +1,10 @@
 shader_type spatial;
-render_mode unshaded, cull_front, blend_add, depth_draw_never, shadows_disabled;
+render_mode unshaded, cull_front, blend_mix, depth_draw_never, shadows_disabled;
 // Un filet de lumière violette autour du Sorcier, de la même épaisseur à toute distance :
 // de loin, sur le noir, on lit encore ses gestes.
 
 uniform vec3 vif : source_color = vec3(0.7, 0.42, 1.0);
-uniform float force = 0.8;
+uniform float force = 0.8;      // 1 : opaque. Posé, pas ajouté : il reste violet sur un sol clair
 uniform float epaisseur = 1.7;  // en points, pour une image de 720 lignes
 uniform float recul = 0.45;     // mètres, à sa taille de départ : le filet passe derrière lui, il
                                 // borde sa silhouette sans dessiner de traits sur son armure
@@ -24,5 +24,6 @@ void fragment() {
 	if (bas > -0.5 && UV2.y < bas) {
 		discard;
 	}
-	ALBEDO = vif * force;
+	ALBEDO = vif;
+	ALPHA = force;
 }
