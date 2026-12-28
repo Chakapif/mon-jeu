@@ -232,6 +232,8 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 		return
 	_question.hide()
 	_a_montrer.clear()
+	for fiche: Dictionary in _sauvegarde.au_sol:
+		get_node("/root/Debug").noter_objet("perdu", fiche["cle"], fiche["quantite"], "resté au sol")
 	_sauvegarde.au_sol.clear()
 	for objet in _objets():
 		objet.free()

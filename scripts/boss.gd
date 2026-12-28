@@ -1008,6 +1008,7 @@ func _journal(message: String) -> void:
 	if debug != null and debug.module("log") != null:
 		debug.module("log").info("combat", "Boss %s : %s, en %s" % [
 			debug.id_de(self), message, debug.lieu(global_position)])
+		debug.raconter(self, message)
 
 
 func _noter_attaque(type: String, touche: bool) -> void:

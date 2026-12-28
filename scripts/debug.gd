@@ -48,6 +48,7 @@ extends Node
 signal ligne_notee(texte: String)
 
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
+const CHEMIN_HISTORIQUE := "res://scripts/debug_historique.gd"
 const CHEMIN_COMBAT := "res://scripts/debug_combat.gd"
 const CHEMIN_SORTS := "res://scripts/debug_sorts.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
@@ -77,6 +78,7 @@ func _ready() -> void:
 
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
+	_charger_module(CHEMIN_HISTORIQUE, "historique", "DebugHistorique", "fiches des ennemis (debug_historique.gd)")
 	_charger_module(CHEMIN_COMBAT, "combat", "DebugCombat", "journal de combat (debug_combat.gd)")
 	_charger_module(CHEMIN_SORTS, "sorts", "DebugSorts", "sorts (debug_sorts.gd)")
 	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
@@ -200,10 +202,13 @@ func coup_en_cours() -> String:
 
 
 ## À appeler juste avant qu'un ennemi blesse le joueur. [param qui] : le nœud, ou
-## son identifiant. Sans cet appel, le coup est noté « origine inconnue ».
+## son identifiant. Sans cet appel, le coup est noté « origine inconnue ». Dans
+## l'histoire de l'ennemi, l'attaque est « manqué », puis « touché » si le joueur
+## perd de la vie dans la même image.
 func annoncer_attaque(qui, nom: String) -> void:
-	if module("combat") != null:
-		module("combat").annoncer_attaque(qui, nom)
+	for journal in ["combat", "historique"]:
+		if module(journal) != null:
+			module(journal).annoncer_attaque(qui, nom)
 
 
 ## À appeler juste avant de changer la vie autrement que par un coup : potion...
@@ -220,8 +225,9 @@ func noter_coup_recu(brut: int) -> void:
 
 ## Le bouclier du joueur a arrêté le coup annoncé.
 func noter_parade() -> void:
-	if module("combat") != null:
-		module("combat").noter_parade()
+	for journal in ["combat", "historique"]:
+		if module(journal) != null:
+			module(journal).noter_parade()
 
 
 ## Un sort demandé ne part pas. [param reste] : secondes de recharge restantes.
@@ -253,6 +259,14 @@ func noter_touche(qui: Node, attaque: String) -> void:
 func noter_entree(acteur: Node, origine: String) -> void:
 	if module("ennemis") != null:
 		module("ennemis").entrer(acteur, origine)
+
+
+## Une étape de plus dans l'histoire d'un ennemi (debug_historique.gd), avec l'heure
+## et sa position. [param qui] : le nœud, ou son identifiant.
+##     get_node("/root/Debug").raconter(ennemi, "étourdi", {"duree": 1.5})
+func raconter(qui, quoi: String, plus := {}) -> void:
+	if module("historique") != null:
+		module("historique").raconter(qui, quoi, plus)
 
 
 # --- Chargement tolérant d'un module ---------------------------------------

@@ -4,6 +4,7 @@ Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
 et ses sept modules :
 
 - `scripts/debug_log.gd` — journalisation
+- `scripts/debug_historique.gd` — une fiche par ennemi, avec son histoire
 - `scripts/debug_ennemis.gd` — qui apparaît, qui meurt
 - `scripts/debug_deplacements.gd` — où ils vont, où ils se coincent
 - `scripts/debug_combat.gd` — chaque coup, chaque point de vie
@@ -37,6 +38,7 @@ Pour chaque module, dans l'ordre : journalisation, combats, ennemis et déplacem
    Sinon le module est signalé invalide et ignoré.
 4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
    - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
+   - `debug_historique.gd` → nœud nommé `DebugHistorique`, clé `"historique"`
    - `debug_combat.gd` → nœud nommé `DebugCombat`, clé `"combat"`
    - `debug_sorts.gd` → nœud nommé `DebugSorts`, clé `"sorts"`
    - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
@@ -309,6 +311,43 @@ python3 outils/lire_partie.py image <partie.log ou dossier>      # vue de dessus
 ```
 
 Test : `scripts/test_ennemis_coinces.gd`.
+
+## Une fiche par ennemi, avec toute son histoire
+
+`debug_historique.gd` écrit `mobs_<date>.jsonl` à côté du fichier de partie : une
+ligne JSON par ennemi, une seule, avec le même numéro. Un ennemi qui réapparaît a
+un nouveau numéro, donc une nouvelle fiche ; sorti de la bulle puis revenu, c'est
+la même. On y trouve :
+
+- `id`, `sorte`, `partie`, `carte`, `origine` (« vague 3 », « poste Poste012 »),
+  `apparu` (heure, position), `vie`, `arme` ;
+- `histoire` : repère le joueur, le perd, rentré, attaque (`manqué`, `touché` ou
+  `paré` ; `coups` : combien de fois de suite, dans les flammes), touché (par quoi,
+  dégâts, vie restante, étourdi), soigné, coincé,
+  dégagé, fouillé ; un boss et le dragon y ajoutent leurs attaques. Chaque étape
+  a son heure et sa position. 200 au plus : les 20 premières et les dernières
+  (`etapes_coupees` dit combien manquent) ;
+- `mort` (heure, position, par quoi), `butin` (objet, `pris_par`), `fin`.
+
+La fiche s'écrit quand le corps disparaît, celle d'un vivant quand la carte se
+ferme : si le jeu s'arrête brutalement, celles des vivants manquent. Autant de
+fichiers gardés que de fichiers de partie. Réglage `historique_ennemis`
+(`data/reglages.json`), 0 pour l'éteindre. Le jeu ne relit jamais ce fichier.
+
+```
+python3 outils/lire_partie.py mob 37 <mobs.jsonl ou dossier>
+python3 outils/lire_partie.py mobs <mobs.jsonl ou dossier> [--sorte squelette_hache] [--vague 3] [--pres 12,-30] [--vivants]
+```
+
+Une nouvelle étape s'ajoute en une ligne, là où elle arrive ; une nouvelle attaque
+s'annonce juste avant de blesser :
+
+```gdscript
+get_node("/root/Debug").raconter(ennemi, "étourdi", {"duree": 1.5})
+get_node("/root/Debug").annoncer_attaque(self, "griffe")   # manqué, touché ou paré : trouvé tout seul
+```
+
+Test : `scripts/test_historique_mobs.gd`.
 
 ## Les combats : chaque coup, chaque point de vie
 
