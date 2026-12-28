@@ -14,6 +14,7 @@
 	"clic_gauche_cible": true,
 	"tout_perdu_a_la_mort": true,
 	"terminal": true,
+	"actions_essai": true,
 	"vagues": true,
 	"ciblage_tab": true,
 	"mort_animee": true,

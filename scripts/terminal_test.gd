@@ -19,6 +19,8 @@ extends CanvasLayer
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CommandeKill := preload("res://scripts/commande_kill.gd")
+const ActionsEssai := preload("res://scripts/actions_essai.gd")
+const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
@@ -33,6 +35,7 @@ const PAS_ICI := "Les commandes marchent dans l'onglet 1"
 const INVITE_CAPTURE := "Capture prise. Commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule"
 const LARGEUR_CAPTURE := 1280
 const CAPTURES_GARDEES := 30
+const ATTENTE_IMAGE_MAX := 2000  # ms : fenêtre réduite, plus rien ne se dessine
 const GRIS := Color(0.65, 0.68, 0.72)
 const NOMS := {"moi": "Toi", "claude": "Claude", "jeu": "Jeu"}
 const COULEURS := {"moi": Color(0.55, 0.8, 1.0), "claude": Color(1.0, 0.72, 0.4), "jeu": Color(0.6, 0.9, 0.6)}
@@ -56,7 +59,7 @@ var _minuterie: Timer
 var _touches := {}  # actions du jeu retirées pendant la saisie
 var _pause_posee := false  # vrai : la pause en cours est la nôtre
 var _numero := -1
-var _lu := -1  # octets de reponses.jsonl déjà lus
+var _reponses: LignesAjoutees  # reponses.jsonl
 var _tache := -1  # écriture de la capture, hors de l'image en cours
 var _en_cours := {}   # la capture que _tache écrit
 var _resultat := {}   # rempli par _tache, lu une fois qu'elle est finie
@@ -93,6 +96,12 @@ func _ready() -> void:
 	Commandes.ajouter("p", "comme /print", Callable())
 	Commandes.ajouter("kill", "tue la cible, sinon tous les ennemis autour (carte d'essai)",
 		func(_arguments): return CommandeKill.executer(get_tree()))
+	ActionsEssai.declarer(get_tree())
+	Commandes.ajouter("message", "écrit au joueur, dans l'onglet 1 du chat",
+		func(recus: Dictionary) -> Dictionary: return Commandes.reponse(true, recus["texte"]),
+		{"parametres": {"texte": {"type": "texte", "description": "ce que le joueur lira"}}, "hors_partie": true, "chat": false})
+	Commandes.ajouter("capture", "l'image du jeu en ce moment", _capture_de_l_assistant,
+		{"parametres": {}, "lecture": true, "chat": false})
 	Commandes.ajouter("immortel", "ta vie s'arrête à 1, pour essayer un boss (carte d'essai)",
 		func(_arguments): return Immortel.executer(get_tree()))
 	Commandes.ajouter("aide", "liste les commandes", func(_arguments): return "\n".join(Commandes.lister()))
@@ -470,6 +479,35 @@ func _image_ecran() -> Image:
 	return get_viewport().get_texture().get_image()
 
 
+# Demandée par la porte. Sans le chat : ses autres onglets sont privés.
+func _capture_de_l_assistant(_recus: Dictionary) -> Dictionary:
+	visible = false
+	if DisplayServer.get_name() != "headless":
+		var dessinee := [false]
+		var noter_l_image := func() -> void: dessinee[0] = true
+		RenderingServer.frame_post_draw.connect(noter_l_image, CONNECT_ONE_SHOT)
+		var fin := Time.get_ticks_msec() + ATTENTE_IMAGE_MAX
+		while not dessinee[0] and Time.get_ticks_msec() < fin:
+			await get_tree().process_frame
+		if not dessinee[0]:
+			visible = true
+			RenderingServer.frame_post_draw.disconnect(noter_l_image)
+			return Commandes.reponse(false, "Pas d'image : la fenêtre du jeu est réduite")
+	var image: Image = prendre_image.call()
+	visible = true
+	if image == null or image.is_empty():
+		return Commandes.reponse(false, "Pas d'image : le jeu tourne sans fenêtre")
+	var fichier := "capture_%d_%03d.png" % [int(Time.get_unix_time_from_system()), Time.get_ticks_msec() % 1000]
+	var resultat := {"erreur": OK}
+	var tache := WorkerThreadPool.add_task(_ecrire_capture.bind(image, dossier.path_join(fichier), resultat))
+	while not WorkerThreadPool.is_task_completed(tache):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(tache)
+	if resultat["erreur"] != OK:
+		return Commandes.reponse(false, "Image non écrite : %s" % error_string(resultat["erreur"]))
+	return Commandes.reponse(true, "Regarde l'écran", {"image": fichier})
+
+
 # Hors de l'image en cours, pour ne pas figer le jeu.
 func _ecrire_capture(image: Image, chemin: String, resultat: Dictionary) -> void:
 	if image.get_width() > LARGEUR_CAPTURE:
@@ -643,27 +681,16 @@ func _ecrire(ligne: Dictionary) -> bool:
 ## Affiche les lignes complètes {"texte": "..."} ajoutées depuis la dernière
 ## lecture. Une ligne abîmée est ignorée.
 func lire_reponses() -> void:
-	var fichier := FileAccess.open(dossier.path_join("reponses.jsonl"), FileAccess.READ)
-	if fichier == null:
-		_lu = 0  # pas encore de fichier : tout ce qui viendra est nouveau
-		return
-	var taille := fichier.get_length()
-	if _lu < 0:
-		_lu = taille  # les réponses d'une partie précédente
-	elif taille < _lu:
-		_lu = 0  # fichier recommencé
-	if taille == _lu:
-		return
-	fichier.seek(_lu)
-	var octets := fichier.get_buffer(taille - _lu)
-	var fin := octets.rfind(10)  # la ligne en cours d'écriture attendra
-	if fin < 0:
-		return
-	_lu += fin + 1
-	for ligne in octets.slice(0, fin).get_string_from_utf8().split("\n", false):
+	if _reponses == null or _reponses.chemin.get_base_dir() != dossier:
+		_reponses = LignesAjoutees.new(dossier.path_join("reponses.jsonl"))
+	for ligne in _reponses.lire():
 		var json := JSON.new()
 		if json.parse(ligne) == OK and json.data is Dictionary and json.data.get("texte") is String:
-			_ajouter(ONGLET_ASSISTANT, Conversations.CLAUDE, json.data["texte"])
+			dire_de_l_assistant(json.data["texte"])
+
+
+func dire_de_l_assistant(texte: String) -> void:
+	_ajouter(ONGLET_ASSISTANT, Conversations.CLAUDE, texte)
 
 
 func _version() -> String:

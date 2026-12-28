@@ -29,7 +29,9 @@ extends Node
 ##   --debug                 active ce bootstrap (sinon : rien ne se passe)
 ##   --terminal              terminal de test en jeu (terminal_test.gd) sur toutes
 ##                            les cartes ; sans lui, seules les cartes au
-##                            système "terminal" l'ont (voir regler_terminal)
+##                            système "terminal" l'ont (voir regler_terminal).
+##                            Ouvre aussi la porte de l'assistant (porte_mcp.gd)
+##                            sur les cartes au système "actions_essai"
 ##   --bench                 instancie scripts/bench.gd
 ##   --agent-port=NNNN       instancie scripts/debug_agent.gd (le module lit
 ##                            lui-même ce port ; défaut 7777 s'il est absent)
@@ -56,9 +58,11 @@ const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
 const CHEMIN_AGENT := "res://scripts/debug_agent.gd"
 const CHEMIN_TERMINAL := "res://scripts/terminal_test.gd"
+const CHEMIN_PORTE := "res://scripts/porte_mcp.gd"
 
 var _actif := false
 var _terminal: Node
+var _porte: Node
 var _modules: Dictionary = {}
 var _dernier_numero := 0
 var _dernieres := {}  # sujet -> image de sa dernière ligne (une_par_seconde)
@@ -106,6 +110,23 @@ func regler_terminal(voulu: bool) -> void:
 	elif not voulu and is_instance_valid(_terminal):
 		_terminal.queue_free()
 		_terminal = null
+
+
+## La porte de l'assistant (porte_mcp.gd), aux mêmes moments. [param voulu] est le
+## système "actions_essai" de la carte ; il faut en plus --terminal, et un jeu lancé
+## depuis ses sources : une version publiée ne l'ouvre jamais.
+func regler_porte(voulu: bool) -> void:
+	voulu = porte_permise(voulu, OS.get_cmdline_user_args(), OS.has_feature("template"))
+	if voulu and not is_instance_valid(_porte):
+		_porte = load(CHEMIN_PORTE).new()
+		get_tree().root.add_child.call_deferred(_porte)
+	elif not voulu and is_instance_valid(_porte):
+		_porte.queue_free()
+		_porte = null
+
+
+static func porte_permise(systeme: bool, options: PackedStringArray, publiee: bool) -> bool:
+	return systeme and options.has("--terminal") and not publiee
 
 
 ## Accès aux modules chargés, pour le reste du jeu comme pour les modules

@@ -512,4 +512,18 @@ Dans `user://messages/` (rien n'est envoyé ailleurs) :
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`
-(`scripts/commandes_terminal.gd`).
+(`scripts/commandes_terminal.gd`). Avec une fiche en plus, ses paramètres sont vérifiés
+et l'assistant peut s'en servir mieux : voir le haut de ce fichier.
+
+### La porte de l'assistant
+
+Sur la carte d'essai, avec `--terminal`, l'assistant demande lui-même les commandes de
+cette liste, par un serveur MCP : `outils/porte_mcp/LISEZMOI.md`. Les commandes qui
+changent la partie sont dans `scripts/actions_essai.gd` (système `actions_essai`) et
+marchent aussi au chat : `/objets_plafonner 60`, `/heros niveau=12`.
+
+Trois fichiers de plus dans `user://messages/` : `porte.json` (ouverte ou non, secret du
+lancement, actions), `porte_demandes.jsonl` et `porte_reponses.jsonl`, vidés à chaque
+ouverture.
+
+Tests : `scripts/test_porte_mcp.gd`, et les deux du dossier `outils/porte_mcp/`.

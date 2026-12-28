@@ -6,6 +6,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 
 | Essai | État |
 |---|---|
+| Changer la partie sans fermer le jeu | jouable |
 | Animations | jouable |
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
@@ -93,6 +94,16 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
+
+## Changer la partie sans fermer le jeu
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Donner, retirer ou changer un objet, régler le niveau, la vie ou les pièces, se déplacer, appeler des ennemis, cocher un réglage : au chat, ou demandé à l'assistant quand le jeu est lancé avec --terminal. Chaque action de l'assistant s'affiche dans l'onglet 1, et la partie est copiée avant la première.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /objets_plafonner 60, /heros niveau=12 ou /objet_donner epee rarete=rare ; /aide donne la liste. Pour l'assistant : outils/porte_mcp/LISEZMOI.md.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai. "actions_essai" reste à false dans scripts/bdd/data/systemes.json.
 
 ## Animations
 
