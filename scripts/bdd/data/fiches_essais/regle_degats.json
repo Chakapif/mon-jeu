@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.",
+	"trace": "\\[terminal\\] /degats",
 	"reglages": [
 		{
 			"nom": "Dégâts par seconde, niveau 1 sans arme",

@@ -13,6 +13,7 @@ extends RefCounted
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
+const Outils := preload("res://scripts/outils.gd")
 const SYSTEME_TROIS := "trois_marchands"
 ## Mots de "rayons", en plus des noms d'emplacement (arme, bouclier, torse...).
 const TOUT_L_EQUIPEMENT := "equipement"
@@ -51,7 +52,7 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> 
 		return
 	cycle = quetes.total_rendues()
 	edition = edition_en_vente
-	stock = {}
+	stock = Outils.pour_le_marchand(quetes.reputation(), rng)
 	var parts := parts_de_rarete(quetes.reputation())
 	for ligne: Dictionary in reglages.get("stock", []):
 		if ligne.get("toujours", false):
@@ -150,8 +151,8 @@ func acheter(cle: String, inventaire: Inventaire) -> String:
 
 
 func vendre(cle: String, inventaire: Inventaire) -> String:
-	# Un outil ne se vend pas : un clic droit de travers ferait perdre la hache.
-	if Catalogue.obtenir_objet(cle).get("type", "") == "outil":
+	# Un clic droit de travers ferait perdre la hache : le meilleur outil reste.
+	if Outils.est_un_outil(cle) and not Outils.est_en_trop(cle, inventaire):
 		return "Gardez votre outil, vous en aurez besoin."
 	if inventaire.est_protege(cle):
 		return "Cet objet est protégé de la vente."

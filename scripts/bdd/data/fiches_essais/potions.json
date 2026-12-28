@@ -16,7 +16,7 @@
 		{"nom": "Image de la potion de mana", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_mana.icone"}
 	],
 	"etat": "jouable",
-	"issue": 188,
+	"issue": 12,
 	"passer_au_jeu": "Reporter les lignes des deux potions de scripts/bdd/data/essai/objets.json dans objets.json, et attente_potion_s de essai/butin.json dans butin.json.",
 	"noeud": "",
 	"systeme": ""
