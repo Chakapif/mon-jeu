@@ -98,6 +98,8 @@ const SAUVEGARDE_MAX_MS := 100
 
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
+# Le fichier lu est abîmé et sa copie a raté : rien ne l'écrase tant qu'elle manque.
+var _original_a_copier := false
 
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
@@ -119,6 +121,11 @@ var au_sol: Array = []
 var compte: Dictionary = {}
 ## Vrai de _recharger() à la réouverture de la même carte.
 var rechargement := false
+## Vrai pendant le combat final (combat_final.gd) : la partie s'écrit avec une
+## marque. Relue au lancement, même après une coupure, elle compte comme une mort.
+var quitter_tue := false
+## Vrai si la partie relue portait la marque : la mort est payée, il reste à le dire.
+var mort_en_quittant := false
 
 var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
@@ -189,6 +196,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 	if not tout_perdu():
 		return false
 	if actif:
+		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
 		au_sol = []
 		var neuf := Joueur.new()
@@ -201,12 +209,30 @@ func perdre_la_partie(depart: Vector3) -> bool:
 			au_sol = jetes
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
-		# Le secours est encore la partie perdue.
-		if DirAccess.copy_absolute(chemin, chemin + SUFFIXE_SECOURS) != OK:
-			DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
+		_remplacer_le_secours()
 		actif = false
 		_minuterie.stop()
 	return true
+
+
+# Le secours est encore la partie perdue.
+func _remplacer_le_secours() -> void:
+	if DirAccess.copy_absolute(chemin, chemin + SUFFIXE_SECOURS) != OK:
+		DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
+
+
+# La partie relue a été quittée en plein combat final : tout est perdu, comme à toute
+# mort sur la carte d'essai, la seule où ce combat existe. Le jeu coupé entre-temps,
+# le fichier garde sa marque et rien n'y échappe.
+func _payer_la_mort(joueur: Joueur) -> void:
+	mort_en_quittant = true
+	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
+	joueur.noter_tout_perdu()
+	joueur.reinitialiser()
+	au_sol = []
+	_noter_au_carnet("manches", manche() + 1)
+	if _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire()}):
+		_remplacer_le_secours()
 
 
 ## Une nouvelle manche : joueur neuf, carte rechargée.
@@ -222,6 +248,7 @@ func recommencer() -> void:
 ## sans rien faire, si elle n'a pas pu être écrite.
 func recharger_carte() -> bool:
 	var relue := false
+	quitter_tue = false  # ce n'est pas le joueur qui fuit le combat
 	if actif:
 		relue = _sauvegarder_partie()
 		if not relue:
@@ -284,6 +311,8 @@ func fermer_carte() -> void:
 ## mis de côté (jamais écrasé) et une nouvelle partie commence.
 func demarrer() -> void:
 	actif = true
+	quitter_tue = false
+	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
 	au_sol = []
@@ -291,7 +320,9 @@ func demarrer() -> void:
 	var resultat := charger(joueur)
 	if resultat["reussite"]:
 		# Mort enregistrée : retour au départ.
-		_position_relue = null if resultat["mort"] else resultat["position"]
+		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
+		if resultat["quitter_tue"]:
+			_payer_la_mort(joueur)
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")
@@ -395,6 +426,7 @@ func conclure() -> void:
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours():
 			retour.terminer_maintenant()
+			quitter_tue = false  # déjà mort : il ne paie pas deux fois
 	_sauvegarder_partie()
 
 
@@ -423,6 +455,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		"position": {"x": position.x, "y": position.y, "z": position.z},
 		"joueur": joueur.vers_dictionnaire(),
 	}
+	if quitter_tue:
+		partie["quitter_tue"] = true
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
@@ -454,6 +488,9 @@ func _ecrire(donnees: Dictionary) -> bool:
 	# Garde-fou : ni test ni vérification n'écrit dans la partie du joueur.
 	if _partie_reelle_interdite():
 		push_warning("sauvegarde.gd : --headless, la partie du joueur n'est pas écrite")
+		return false
+	if _original_a_copier and FileAccess.file_exists(chemin) and _copier_l_original() == "":
+		push_error("sauvegarde.gd : rien n'est écrit, le fichier d'origine abîmé n'a pas pu être copié")
 		return false
 	var debut := Time.get_ticks_msec()
 	var chemin_temporaire := chemin + ".tmp"
@@ -501,6 +538,7 @@ func _ecrire(donnees: Dictionary) -> bool:
 ##   - "position" : Vector3 du joueur (Vector3.ZERO si pas de réussite,
 ##     Vector3.INF si elle est abîmée)
 ##   - "mort"     : la partie avait été enregistrée à 0 PV
+##   - "quitter_tue" : elle a été quittée en plein combat final
 ## Un fichier refusé est mis de côté. Ne plante JAMAIS, quel que soit son état.
 func charger(joueur: Joueur) -> Dictionary:
 	var resultat := {
@@ -509,8 +547,10 @@ func charger(joueur: Joueur) -> Dictionary:
 		"raison": "",
 		"position": Vector3.ZERO,
 		"mort": false,
+		"quitter_tue": false,
 	}
 
+	_original_a_copier = false
 	if not FileAccess.file_exists(chemin):
 		resultat["raison"] = "aucune_sauvegarde"
 		return resultat
@@ -536,8 +576,10 @@ func charger(joueur: Joueur) -> Dictionary:
 	if version < VERSION_MINIMALE or version > VERSION_SAUVEGARDE:
 		return _refuser(resultat, "version_incompatible")
 
-	# Avant la partie : le coffre se relit même si elle est perdue ou abîmée.
+	var partie = donnees.get("partie") if version >= 5 else donnees
 	var abimes: Array = []
+	_borner_les_quantites(partie, donnees.get("compte"), abimes)
+	# Avant la partie : le coffre se relit même si elle est perdue ou abîmée.
 	if not _lire_compte(donnees.get("compte", {})):
 		abimes.append("compte")
 	if version >= 5 and donnees.has("compte") and not donnees.has("partie"):
@@ -546,7 +588,6 @@ func charger(joueur: Joueur) -> Dictionary:
 		_garder_une_copie(abimes)
 		return resultat
 
-	var partie = donnees.get("partie") if version >= 5 else donnees
 	if typeof(partie) != TYPE_DICTIONARY or typeof(partie.get("joueur")) != TYPE_DICTIONARY:
 		return _refuser(resultat, "structure_invalide")
 
@@ -577,8 +618,39 @@ func charger(joueur: Joueur) -> Dictionary:
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 
+	resultat["quitter_tue"] = partie.get("quitter_tue") is bool and partie["quitter_tue"]
 	resultat["reussite"] = true
 	return resultat
+
+
+# Le sac, le coffre et le sol, corrigés sur place avant d'être lus. La bourse n'a pas
+# de borne : elle ne prend pas de case.
+func _borner_les_quantites(partie, lu_compte, abimes: Array) -> void:
+	var joueur = partie.get("joueur") if partie is Dictionary else null
+	var sac = joueur.get("inventaire") if joueur is Dictionary else null
+	for cle in sac if sac is Dictionary else {}:
+		_borner(sac, cle, cle, "sac", abimes)
+	for lieu: Array in [[lu_compte, "coffre", "coffre"], [partie, "au_sol", "au sol"]]:
+		var piles = lieu[0].get(lieu[1]) if lieu[0] is Dictionary else null
+		for pile in piles if piles is Array else []:
+			if pile is Dictionary:
+				_borner(pile, "quantite", pile.get("cle"), lieu[2], abimes)
+
+
+func _borner(contenu: Dictionary, champ, cle, lieu: String, abimes: Array) -> void:
+	if not contenu.get(champ) is float or contenu[champ] <= Inventaire.QUANTITE_MAX:
+		return
+	# minf : au-delà, un nombre peut avoir 300 chiffres.
+	var dit := "%s ×%d (%s), ramené à %d" % [cle, minf(contenu[champ], 1e18), lieu, Inventaire.QUANTITE_MAX]
+	contenu[champ] = float(Inventaire.QUANTITE_MAX)
+	abimes.append(dit)
+	_journal("quantité absurde : " + dit)
+
+
+# Les tests en créent qui ne sont pas dans l'arbre.
+func _journal(message: String) -> void:
+	if is_inside_tree():
+		get_node("/root/Debug").noter("sauvegarde", message)
 
 
 # Un objet abîmé est ignoré et noté dans [param abimes].
@@ -602,9 +674,23 @@ func _est_au_sol(fiche) -> bool:
 func _garder_une_copie(abimes: Array) -> void:
 	if abimes.is_empty():
 		return
+	var copie := _copier_l_original()
+	var suite := "fichier d'origine copié dans %s" % copie if copie != "" \
+		else "fichier d'origine pas encore copié, rien ne l'écrasera avant"
+	push_warning("sauvegarde.gd : valeurs abîmées ignorées ou bornées (%s), %s" % [", ".join(abimes), suite])
+	_journal("valeurs abîmées : %d, %s" % [abimes.size(), suite])
+
+
+# Renvoie le nom de la copie, "" si elle n'est pas pareille.
+func _copier_l_original() -> String:
 	var copie := _nom_de_cote()
-	DirAccess.copy_absolute(chemin, copie)
-	push_warning("sauvegarde.gd : valeurs abîmées ignorées (%s). Fichier d'origine copié dans %s." % [", ".join(abimes), copie])
+	_original_a_copier = DirAccess.copy_absolute(chemin, copie) != OK \
+		or FileAccess.get_sha256(copie) != FileAccess.get_sha256(chemin)
+	if not _original_a_copier:
+		return copie
+	if FileAccess.file_exists(copie):
+		DirAccess.remove_absolute(copie)
+	return ""
 
 
 ## Met le fichier refusé de côté, pour que la prochaine écriture ne l'écrase pas.
@@ -616,6 +702,8 @@ func _refuser(resultat: Dictionary, raison: String) -> Dictionary:
 		if FileAccess.file_exists(chemin + SUFFIXE_SECOURS):
 			DirAccess.copy_absolute(chemin + SUFFIXE_SECOURS, mis_de_cote + SUFFIXE_SECOURS)
 		push_warning("sauvegarde.gd : sauvegarde refusée (%s), mise de côté dans %s" % [raison, mis_de_cote])
+	else:
+		_original_a_copier = true
 	return resultat
 
 

@@ -8,12 +8,11 @@ extends Node
 ## arrivant et l'éteint en partant : elle ne survit ni à la carte, ni à un
 ## personnage remplacé (joueur.gd), et n'est jamais enregistrée.
 ##
-## Il montre aussi que c'est actif, à droite de la barre de vie, dit quand un coup
-## aurait tué, et ramène au départ après une chute hors de la carte.
+## Il montre aussi que c'est actif, à droite de la barre de vie, et dit quand un
+## coup aurait tué. Une chute hors de la carte : voir hors_carte.gd.
 ##
-## Réglages (data/reglages.json) : « immortel_permis » (0, comme sur la carte de
-## jeu : commande éteinte) et « immortel_chute_y », la hauteur sous laquelle on
-## est hors de la carte.
+## Réglage (data/reglages.json) : « immortel_permis » (0, comme sur la carte de
+## jeu : commande éteinte).
 
 const NOM := "Immortel"
 const PLACE := Vector2(228.0, 0.0)  # dans ZoneVitales (hud.tscn), après la barre de vie
@@ -80,8 +79,6 @@ func _physics_process(delta: float) -> void:
 		_message -= delta
 		if _message <= 0.0:
 			_dire("")
-	if _joueur.global_position.y < Catalogue.reglage("immortel_chute_y"):
-		_ramener()
 
 
 func _dire(quoi: String) -> void:
@@ -102,11 +99,3 @@ func _sur_mort_evitee(pv_avant: int) -> void:
 	get_node("/root/Sons").jouer("joueur_blesse")
 	# La couche « recu » de animation_chevalier.gd.
 	_joueur.get_node("ArbreAnimation").set("parameters/recu/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-
-
-func _ramener() -> void:
-	_joueur.get_node("VolPlane").arreter()
-	_joueur.global_position = _joueur.get_node("RetourAuSpawn")._point_de_depart()
-	_joueur.velocity = Vector3.ZERO
-	_joueur.reset_physics_interpolation()  # saut, pas glissade
-	_dire("ramené au départ")

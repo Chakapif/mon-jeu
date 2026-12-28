@@ -1,15 +1,18 @@
 extends "res://scripts/test_sac_et_coffre.gd"
 ## =============================================================================
-## test_cadeaux_de_depart.gd — L'arc, l'arbalète et la hache de bûcheron, donnés
-## une seule fois par partie
+## test_cadeaux_de_depart.gd — L'arc, l'arbalète, la hache de bûcheron et la
+## pioche, donnés une seule fois par partie
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_cadeaux_de_depart.gd
 ## Chaque cas ferme le jeu et le rouvre : tout repasse par le fichier.
 
 const HACHE := "hache_bucheron"
-const CADEAUX := ["arbalete", "arc", HACHE]
-const UN_DE_CHAQUE := {"arbalete": 1, "arc": 1, HACHE: 1}
-const AUCUN := {"arbalete": 0, "arc": 0, HACHE: 0}
+const PIOCHE := "pioche"
+const CADEAUX := ["arbalete", "arc", HACHE, PIOCHE]
+const UN_DE_CHAQUE := {"arbalete": 1, "arc": 1, HACHE: 1, PIOCHE: 1}
+const AUCUN := {"arbalete": 0, "arc": 0, HACHE: 0, PIOCHE: 0}
+## Gaspard refuse les outils : eux restent au sac.
+const SEULS_LES_OUTILS := {"arbalete": 0, "arc": 0, HACHE: 1, PIOCHE: 1}
 
 
 func _lancer() -> void:
@@ -32,6 +35,7 @@ func _lancer() -> void:
 	_tester_note_gardee()
 	await _tester_gaspard()
 	await _tester_bois_eteint()
+	await _tester_rien_ne_s_efface()
 
 	_nettoyer()
 	print("\n=== %d échec(s) ===" % _echecs)
@@ -110,7 +114,7 @@ func _tester_nouvelle_partie() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
 	await _nouvelle_partie()
-	_verifier(_dans_le_sac() == UN_DE_CHAQUE, "arbalète, arc et hache dans le sac")
+	_verifier(_dans_le_sac() == UN_DE_CHAQUE, "arbalète, arc, hache et pioche dans le sac")
 	await _rouvrir()
 	_attendu(UN_DE_CHAQUE, "relancé : toujours un seul de chaque")
 
@@ -135,7 +139,7 @@ func _tester_au_sol() -> void:
 		_verifier(sol.jeter(_rang(id), id), "jeté : " + id)
 	await _rouvrir()
 	_attendu(UN_DE_CHAQUE, "jetés : ils ne sont qu'au sol")
-	_verifier(_auto.au_sol.size() == 3 and _dans_le_sac() == AUCUN, "et le sac ne les a plus")
+	_verifier(_auto.au_sol.size() == CADEAUX.size() and _dans_le_sac() == AUCUN, "et le sac ne les a plus")
 
 
 func _tester_partis() -> void:
@@ -144,13 +148,14 @@ func _tester_partis() -> void:
 	var marchand: Marchand = _joueur.marchand
 	_verifier(marchand.vendre("arc", _joueur.inventaire) == "" and marchand.vendre("arbalete", _joueur.inventaire) == "",
 		"arc et arbalète vendus à Gaspard")
-	_verifier(marchand.vendre(HACHE, _joueur.inventaire) != "", "la hache, il la refuse : elle ne se vend pas")
+	for outil in [HACHE, PIOCHE]:
+		_verifier(marchand.vendre(outil, _joueur.inventaire) != "", "%s : il la refuse, elle ne se vend pas" % outil)
 	await _rouvrir()
-	_attendu({"arbalete": 0, "arc": 0, HACHE: 1}, "vendus : ils ne reviennent pas")
+	_attendu(SEULS_LES_OUTILS, "vendus : ils ne reviennent pas")
 	await _nouvelle_partie()
 	_joueur.perdre_l_equipement()
 	await _rouvrir()
-	_attendu({"arbalete": 0, "arc": 0, HACHE: 1}, "équipement perdu, partie gardée : ils ne reviennent pas")
+	_attendu(SEULS_LES_OUTILS, "équipement perdu, partie gardée : ils ne reviennent pas")
 
 
 func _tester_porte() -> void:
@@ -198,8 +203,8 @@ func _tester_apres_la_mort() -> void:
 func _tester_ancienne_sauvegarde() -> void:
 	print("\n-- Une sauvegarde d'avant --")
 	var piles := CADEAUX.map(func(id: String) -> Dictionary: return {"cle": id, "quantite": 1})
-	var au_sol := range(3).map(func(i: int) -> Dictionary: return _fiche_au_sol(CADEAUX[i], i))
-	await _rouvrir(_ancienne({"arbalete": 1, "arc": 1, HACHE: 1}))
+	var au_sol := range(CADEAUX.size()).map(func(i: int) -> Dictionary: return _fiche_au_sol(CADEAUX[i], i))
+	await _rouvrir(_ancienne(UN_DE_CHAQUE))
 	_attendu(UN_DE_CHAQUE, "dans le sac : rien de plus")
 	await _rouvrir(_ancienne({}, {}, piles))
 	_attendu(UN_DE_CHAQUE, "au coffre : rien de plus")
@@ -213,7 +218,7 @@ func _tester_ancienne_sauvegarde() -> void:
 	_auto.coffre.vider()
 	_auto.au_sol.clear()
 	await _rouvrir()
-	_attendu({"arbalete": 0, "arc": 0, HACHE: 1}, "la note est prise : ce qui part ensuite ne revient pas")
+	_attendu(SEULS_LES_OUTILS, "la note est prise : ce qui part ensuite ne revient pas")
 	var abimee := _ancienne({}, {}, piles)
 	abimee["partie"]["joueur"]["cadeaux"] = 3
 	await _rouvrir(abimee)
@@ -231,36 +236,93 @@ func _tester_note_gardee() -> void:
 
 
 func _tester_gaspard() -> void:
-	print("\n-- Gaspard vend une hache --")
+	print("\n-- Gaspard vend une hache et une pioche --")
 	await _nouvelle_partie()
 	var marchand: Marchand = _joueur.marchand
 	var sac: Inventaire = _joueur.inventaire
 	var hasard := RandomNumberGenerator.new()
 	marchand.renouveler_si_besoin(_joueur.quetes, hasard)
-	sac.retirer(HACHE)
 	sac.gagner_pieces(1000)
-	_verifier(marchand.acheter(HACHE, sac) == "" and sac.compter(HACHE) == 1, "rachetée")
-	_verifier(sac.pieces >= 900, "pour presque rien : %d cuivre" % Marchand.prix_achat(HACHE))
-	_verifier(marchand.stock[HACHE] == 0, "épuisée")
-	marchand.renouveler_si_besoin(_joueur.quetes, hasard)
-	_verifier(marchand.stock[HACHE] == 1, "de retour à la visite suivante, sans quête rendue")
+	for outil: String in [HACHE, PIOCHE]:
+		sac.retirer(outil)
+		_verifier(marchand.acheter(outil, sac) == "" and sac.compter(outil) == 1, outil + " : rachetée")
+		_verifier(sac.pieces >= 900, "pour presque rien : %d cuivre" % Marchand.prix_achat(outil))
+		_verifier(marchand.stock[outil] == 0, "épuisée")
+		marchand.renouveler_si_besoin(_joueur.quetes, hasard)
+		_verifier(marchand.stock[outil] == 1, "de retour à la visite suivante, sans quête rendue")
 	marchand.stock = {"epee": 2}
 	marchand.renouveler_si_besoin(_joueur.quetes, hasard)
-	_verifier(marchand.stock == {"epee": 2, HACHE: 1}, "le stock d'une ancienne sauvegarde la reçoit aussi")
+	_verifier(marchand.stock == {"epee": 2, HACHE: 1, PIOCHE: 1}, "le stock d'une ancienne sauvegarde les reçoit aussi")
 
 
 func _tester_bois_eteint() -> void:
 	print("\n-- La carte de jeu --")
-	await _rouvrir(_ancienne({"epee": 1, HACHE: 1}), "jeu")
-	_attendu(AUCUN, "rien n'est donné, la hache s'en va avec le système")
+	await _rouvrir(_ancienne({"epee": 1, HACHE: 1, PIOCHE: 1}), "jeu")
+	_attendu(SEULS_LES_OUTILS, "rien n'est donné, la hache et la pioche déjà possédées restent au sac")
 	var marchand: Marchand = _joueur.marchand
 	marchand.renouveler_si_besoin(_joueur.quetes, RandomNumberGenerator.new())
-	_verifier(not marchand.stock.has(HACHE), "Gaspard n'en vend pas")
+	_verifier(not marchand.stock.has(HACHE) and not marchand.stock.has(PIOCHE), "Gaspard n'en vend pas")
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	_verifier(not _lire()["partie"]["joueur"].has("cadeaux"), "l'ancienne sauvegarde reste sans note")
-	_joueur.cadeaux = [HACHE]
-	_joueur.inventaire.ajouter(HACHE)
 	await _rouvrir({}, "jeu")
 	await _rouvrir()
-	_attendu(UN_DE_CHAQUE, "le système rallumé : la hache reprise est rendue")
+	_attendu(UN_DE_CHAQUE, "les systèmes rallumés : la même hache et la même pioche")
 	_auto.actif = false
+
+
+# Tout ce qui existe, partout où ça se range, ouvert là où presque tout est éteint.
+func _tester_rien_ne_s_efface() -> void:
+	print("\n-- Un système éteint n'efface rien --")
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	var sac := {}
+	for objet: Dictionary in Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["type"] != "monnaie"):
+		sac[objet["id"]] = 2.0
+	for qualite: String in ["cuivre", "fer", "or", "cristal"]:
+		sac[HACHE + ":" + qualite] = 1.0
+		sac[PIOCHE + ":" + qualite] = 1.0
+	var porte := {}
+	for emplacement: Dictionary in Catalogue.lister_emplacements():
+		var va: Array = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"] and o["type"] != "outil")
+		if not va.is_empty():
+			porte[emplacement["id"]] = "%s:rare:20" % va[0]["id"]
+	var partie := _ancienne(sac, porte, [{"cle": HACHE, "quantite": 1.0}, {"cle": "longue_vue", "quantite": 1.0}],
+		[_fiche_au_sol(PIOCHE, 0), _fiche_au_sol(HACHE + ":or", 1)])
+	partie["partie"]["joueur"]["cadeaux"] = CADEAUX + ["longue_vue"]
+	partie["partie"]["joueur"]["proteges"] = [HACHE, PIOCHE + ":fer"]
+	partie["partie"]["joueur"]["marchand"] = {"rachats": [{"cle": "arc", "quantite": 1.0, "prix": 3.0}]}
+	partie["compte"]["maison"] = [{"piece": "sol", "place": [2.0, 3.0, 0.0], "tour": 1.0, "y": 0.5, "bas": 0.0}]
+	partie = JSON.parse_string(JSON.stringify(partie))  # tout nombre à virgule, comme relu
+	await _rouvrir(partie, "jeu")
+	var eteints: Array = Catalogue.lister_systemes().filter(
+		func(nom: String) -> bool: return not Catalogue.systeme_actif(nom))
+	_verifier(["bois", "pierre", "outils_qualite", "construction", "longue_vue", "equipement_16"].all(
+		func(nom: String) -> bool: return nom in eteints), "%d systèmes éteints" % eteints.size())
+	_verifier(_ecarts(partie) == [], "écrit par la carte de jeu : %d sortes d'objets, rien ne manque" % sac.size())
+	await _rouvrir()
+	_auto.sauvegarder(Vector3.ZERO, _joueur)
+	_verifier(_ecarts(partie) == [], "relu sur la carte d'essai : tout est revenu")
+	_auto.actif = false
+
+
+# Ce qui diffère entre [param voulue] et la partie écrite maintenant.
+func _ecarts(voulue: Dictionary) -> Array:
+	_auto.sauvegarder(Vector3.ZERO, _joueur)
+	var vue := _lire()
+	var ecarts := []
+	for chemin: Array in [["partie", "joueur", "inventaire"], ["partie", "joueur", "personnage", "equipement"],
+			["partie", "joueur", "proteges"], ["partie", "au_sol"], ["compte", "coffre"], ["compte", "maison"]]:
+		var voulu = voulue
+		var vu = vue
+		for cle: String in chemin:
+			voulu = voulu[cle]
+			vu = vu.get(cle, {})
+		if chemin[-1] == "au_sol":  # posés par terre en s'affichant : la hauteur change
+			var sans_place := func(f: Dictionary) -> Array: return [f["cle"], f["quantite"]]
+			voulu = voulu.map(sans_place)
+			vu = vu.map(sans_place)
+		if voulu != vu:
+			ecarts.append(chemin)
+			print("        %s : %s au lieu de %s" % [chemin, vu, voulu])
+	if vue["partie"]["joueur"]["marchand"]["rachats"].size() != 1:
+		ecarts.append("rachats")
+	return ecarts

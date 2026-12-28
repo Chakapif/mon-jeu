@@ -28,9 +28,11 @@ func _sur_chute(joueur: Node3D) -> void:
 - **Équipement de référence** : rare contre un miniboss, épique contre le Sorcier, au niveau du héros. `ExamenDegats.vie_pour(self, 60.0)` donne la vie d'un miniboss qui doit tenir 60 s face à un joueur moyen ; `examen.ouvrir(cible, 8.0)` et `ExamenDegats.seuil_pour(self, 8.0)`, le seuil des 80 %. Rien à préciser pour un miniboss ; pour le Sorcier, ajouter `ReglagesBossFinal.SORCIER`. N'écrire de rareté nulle part ailleurs. Ne pas appeler `VieSelonNiveau.vie_pour()` : elle suit l'arme portée.
 - `ExamenDegats` : la cible a `personnage` (comme `ennemi.gd`) ou le signal `blesse(degats)`. `fini` arrive à la fin du temps ; `seuil_atteint` dès que le seuil est passé, et `fermer()` conclut tout de suite.
 - `Fantome` : écrire `_annoncer()`, `_frapper()` et `_effacer()`. Le cri, l'attente de 2,5 s et le signal `finie` sont déjà faits.
+- **Étourdi** : dès qu'un nœud `Punitions` existe, « Étourdi : 5.0 s » ne s'écrit plus. De grandes étoiles tournent autour de la tête. Rien à faire dans les modules.
+- **Quitter le jeu** : la marque « quitter, c'est mourir » est tenue par l'ossature. Ne pas y toucher.
 
 ## Les voix : un emplacement vide, des noms fixes
-L'utilisateur fournira les sons. Jusque-là, silence : chaque phrase laisse seulement son nom au journal de partie, `[boss final] voix prévue : air/chute_1`. Ni voix de synthèse, ni texte à l'écran à la place.
+L'utilisateur fournira les sons. Jusque-là, silence : chaque phrase laisse seulement son nom au journal de partie, `[boss final] voix prévue : air/chute_1`. Ni voix de synthèse, ni texte à l'écran à la place, ni réglage pour en afficher.
 
 Un fichier par phrase : `assets/voix/boss_final/<esprit>/<nom>_<n>.ogg` (ou `.wav`, `.mp3`). Il suffit de le déposer là. `<n>` va de 1 à 3, du premier indice au plus clair ; s'il manque un indice, le précédent est rejoué.
 
