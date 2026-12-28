@@ -1,0 +1,171 @@
+extends RefCounted
+## =============================================================================
+## regle_degats.gd — Une seule règle pour les dégâts de toutes les attaques
+## =============================================================================
+## Système « regle_degats » (data/systemes.json), nombres dans
+## data/regle_degats.json. capacites.json garde les dégâts de base de chaque
+## attaque : cette règle dit ce qu'ils doivent valoir.
+##
+##   base, par cible = budget par seconde × (incantation + recharge) × coefficients
+##   dégâts réels    = base × (niveau + arme ÷ budget par seconde)
+##
+## L'arme ajoute ses dégâts au budget de chaque seconde : elle compte autant pour
+## un gros coup lent que pour dix petits.
+##
+## La vie des ennemis en secondes (« tient_s ») a son propre système,
+## « vie_en_secondes » : une carte peut garder l'un et éteindre l'autre.
+##
+## Une attaque de plus : lancer « /degats » (ou test_regle_degats.gd), qui donne le
+## nombre attendu à côté de celui des données.
+
+const CHEMIN := "res://scripts/bdd/data/regle_degats.json"
+const SYSTEME := "regle_degats"
+const SYSTEME_VIE := "vie_en_secondes"
+## Outil de test, et seule exception à la règle : voir touche_1().
+const TOUCHE_1 := "attaque_1_zone"
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+
+static var _reglages := {}
+
+
+static func active() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+static func vie_active() -> bool:
+	return Catalogue.systeme_actif(SYSTEME_VIE)
+
+
+static func reglage(nom: String) -> float:
+	return float(_nombres()[nom])
+
+
+static func _nombres() -> Dictionary:
+	if _reglages.is_empty():
+		_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return _reglages
+
+
+# --- Le héros -----------------------------------------------------------------
+
+## Par combien le niveau et l'arme multiplient une base.
+static func facteur(niveau: float, arme: int) -> float:
+	return niveau + arme / reglage("budget_par_seconde")
+
+
+## Secondes avant de pouvoir relancer l'attaque.
+static func cycle(attaque: Dictionary) -> float:
+	return float(attaque.get("incantation_s", 0.0)) + float(attaque["delai_recharge"])
+
+
+## La base que la règle donne à une attaque, par cible touchée.
+static func attendu(attaque: Dictionary) -> float:
+	var base := reglage("budget_par_seconde") * cycle(attaque)
+	if attaque["effet"] == "frappe":
+		base *= reglage("contact")
+	if float(attaque.get("incantation_s", 0.0)) > 0.0 and attaque.get("annulee_en_bougeant", false):
+		base *= reglage("incantation")
+	if en_zone(attaque) and not exceptee(attaque):
+		base *= reglage("zone")
+	if attaque.get("automatique", false):
+		base *= reglage("automatique")
+	return base
+
+
+static func en_zone(attaque: Dictionary) -> bool:
+	return float(attaque.get("rayon_explosion", 0.0)) > 0.0 or attaque.has(TOUCHE_1)
+
+
+## Vrai pour une attaque en zone à dégâts pleins, si « exceptions » la déclare.
+static func exceptee(attaque: Dictionary) -> bool:
+	return attaque.has(TOUCHE_1) and TOUCHE_1 in _nombres()["exceptions"]
+
+
+## Rayon de l'outil de test, en mètres ; 0 : éteint.
+static func zone_touche_1() -> float:
+	return Catalogue.reglage("attaque_1_zone_m") if Catalogue.systeme_actif(TOUCHE_1) else 0.0
+
+
+## L'attaque telle que la touche 1 la lance. Outil de test allumé, elle touche aussi
+## les ennemis autour de sa cible, sans la réduction des zones. Celle qui a déjà sa
+## propre zone garde la plus grande des deux, et ses dégâts.
+static func touche_1(attaque: Dictionary) -> Dictionary:
+	var rayon := zone_touche_1()
+	if not attaque.has("degats") or rayon <= float(attaque.get("rayon_explosion", 0.0)):
+		return attaque
+	if attaque.has("rayon_explosion"):
+		return attaque.merged({"rayon_explosion": rayon}, true)
+	return attaque.merged({TOUCHE_1: rayon})
+
+
+## Toutes les attaques du joueur, sous la forme de capacites.json : ses capacités,
+## et l'arme qui frappe seule, à l'épée et à l'arc.
+static func attaques() -> Array:
+	var toutes := Catalogue.lister_capacites().filter(func(c): return c.has("degats"))
+	if Catalogue.systeme_actif("auto_attaque_joueur"):
+		for auto in [["Coup automatique (épée)", "frappe", ""], ["Tir automatique (arc)", "projectile", "_distance"]]:
+			toutes.append({"id": "auto_attaque" + auto[2], "nom": auto[0], "effet": auto[1], "automatique": true,
+				"degats": int(Catalogue.reglage("auto_attaque_degats" + auto[2])),
+				"delai_recharge": Catalogue.reglage("auto_attaque_intervalle%s_s" % auto[2]), "cout_mana": 0})
+	return toutes
+
+
+## Vrai si la base de l'attaque suit la règle, à la marge près.
+static func dans_la_regle(attaque: Dictionary) -> bool:
+	var voulu := attendu(attaque)
+	return absf(int(attaque["degats"]) - voulu) <= maxf(voulu * reglage("marge"), 0.5) \
+		and (exceptee(attaque) or not en_zone(attaque) or attaque["degats"] == attaque.get("degats_explosion"))
+
+
+# --- Les ennemis --------------------------------------------------------------
+
+## Part de la vie du héros que retire un coup régulier.
+static func part_reguliere(intervalle_s: float) -> float:
+	return reglage("ennemi_part_par_seconde") * intervalle_s
+
+
+## Part de la vie du héros que retire un coup annoncé par une zone au sol.
+static func part_annoncee(annonce_s: float) -> float:
+	return reglage("ennemi_part_par_seconde_d_annonce") * annonce_s * reglage("zone")
+
+
+## Vie d'un ennemi qui doit tenir [param tient_s] secondes. La référence est fixe,
+## au niveau du héros : ni son arme ni sa barre de sorts n'y changent rien.
+static func vie(tient_s: float, niveau: float) -> float:
+	return tient_s * reglage("ennemi_vie_par_seconde") * niveau
+
+
+# --- Le tableau, dans le terminal du jeu ---------------------------------------
+
+static func declarer_la_commande() -> void:
+	Commandes.ajouter("degats", "dégâts de chaque attaque (N : au niveau N, avec une arme commune à niveau)", _commande)
+
+
+static func _commande(arguments: PackedStringArray) -> String:
+	var heros: Personnage = Engine.get_main_loop().root.get_node("Joueur").personnage
+	var niveau := heros.obtenir_niveau()
+	var niveau_de_degats := heros.facteur_de_degats()
+	var arme := heros.bonus_de_degats()
+	if not arguments.is_empty():
+		if not arguments[0].is_valid_int() or int(arguments[0]) < 1:
+			return "Usage : /degats, /degats 30"
+		niveau = mini(int(arguments[0]), Catalogue.niveau_max())
+		niveau_de_degats = facteur_du_niveau(niveau)
+		arme = arme_du_niveau(niveau)
+	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
+	for attaque in attaques():
+		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme))
+		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
+			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),
+			attaque["degats"], roundi(attendu(attaque)), "" if dans_la_regle(attaque) else " HORS RÈGLE"])
+	return "\n".join(lignes)
+
+
+static func facteur_du_niveau(niveau: int) -> float:
+	return 1.0 + float(Catalogue.obtenir_classe(Personnage.CLASSE_PAR_DEFAUT).get(
+		"gain_degats_par_niveau", 0.0)) * (niveau - 1)
+
+
+## Dégâts d'une arme commune de ce niveau : les six sortes sont à égalité.
+static func arme_du_niveau(niveau: int) -> int:
+	return roundi(int(Catalogue.obtenir_objet("epee")["degats"]) * Catalogue.facteur_de_niveau(niveau))

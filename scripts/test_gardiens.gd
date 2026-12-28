@@ -139,8 +139,10 @@ func _combattre() -> float:
 		_joueur.get_node("Knight").rotation.y = atan2(-sens.x, -sens.z)
 		for id in ["coup_puissant", "foudre", "boule_de_feu", "coup_rapide"]:
 			if _combat.lancer(id):
-				# Un joueur moyen, pas la barre enchaînée sans faute.
-				var geste := float(Catalogue.obtenir_capacite(id).get("duree_action", 0.6))
+				# Un joueur moyen, pas la barre enchaînée sans faute : comme dans
+				# vie_selon_niveau.gd, un geste comprend son incantation.
+				var fiche := Catalogue.obtenir_capacite(id)
+				var geste := float(fiche.get("duree_action", 0.6)) + float(fiche.get("incantation_s", 0.0))
 				pause = int(geste / VieSelonNiveau.reglage("part_reelle") * 60.0)
 				break
 		while pause > 0 and is_instance_valid(monstre) and monstre.est_vivant():
@@ -279,6 +281,7 @@ func _ouvrir(chemin: String) -> void:
 	change_scene_to_file(chemin)
 	while current_scene == null or current_scene.scene_file_path != chemin:
 		await process_frame
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	await _images(5)
 
 

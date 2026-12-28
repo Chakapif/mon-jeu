@@ -1,5 +1,6 @@
 extends SceneTree
-## Tests headless : sur la carte d'essai, la mort coûte les niveaux et l'équipement.
+## Tests headless : la mort qui coûte les niveaux et l'équipement, sans recharger
+## la carte (deux interrupteurs éteints partout, à allumer dans F1).
 ##   godot --headless --path . --script res://scripts/test_niveaux_a_la_mort.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -63,6 +64,10 @@ func _lancer() -> void:
 		print("\n-- Carte %s --" % carte)
 		joueur.reinitialiser()
 		await _ouvrir(carte)
+		if carte == "essai":
+			Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+			Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
+			Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 		var p = joueur.personnage
 		var neuf := [p.obtenir_niveau(), p.obtenir_pv_max(), p.obtenir_mana_max()]
 		var combat: Node = current_scene.get_node("Player/CombatJoueur")
@@ -102,7 +107,8 @@ func _lancer() -> void:
 		else:
 			var restes: Dictionary = garde[1].duplicate()
 			for id_objet: String in restes.keys():
-				if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+				var fiche := Catalogue.obtenir_objet(id_objet)
+				if str(fiche.get("emplacement", "")) != "" and fiche["type"] != "outil":
 					restes.erase(id_objet)
 			_verifier(apres[0] == garde[0] and apres[3] == garde[3] and apres[1] == restes,
 				"or, potions et quêtes gardés, sac vidé de l'équipement %s" % [apres[1]])

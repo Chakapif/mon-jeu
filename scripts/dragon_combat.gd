@@ -87,6 +87,10 @@ var sans_soin := false
 ## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
 ## s'arrête au palier du sol, et ce vol n'est pas compté.
 var vol_compte := true
+## Manche plus forte que la première : multiplient sa vie (paliers compris) et
+## ses coups.
+var renfort_vie := 1.0
+var force := 1.0
 var _sol_chute := Vector3.ZERO
 var _fin_du_corps := 0.0   ## en secondes depuis la mort ; INF : une fois fouillé
 
@@ -123,6 +127,7 @@ func _ready() -> void:
 
 func _creer_la_cible() -> void:
 	cible = Cible.new(reglages)
+	cible.set_meta("origine", "en vol")  # fichier de partie
 	cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 	cible.mort.connect(_mourir)
 	cible.coup_dans_le_vide.connect(_dire_qu_il_faut_voler)
@@ -434,7 +439,7 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
-	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0))))
+	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0)), force))
 
 
 func _arreter_les_attaques() -> void:
@@ -521,10 +526,10 @@ func _scene_en_cours() -> bool:
 # Sa vie suit le niveau du joueur (trois tiers d'un vol) ; la part déjà retirée
 # reste retirée.
 func _regler_la_vie() -> void:
-	if not Catalogue.systeme_actif("vie_selon_niveau"):
-		return
 	# Sans « part_reelle » : trois vols d'un joueur qui ne rate rien.
-	var voulue := VieSelonNiveau.vie_dragon(_joueur)
+	var base := VieSelonNiveau.vie_dragon(_joueur) if Catalogue.systeme_actif("vie_selon_niveau") \
+			else int(reglages["points_de_vie"])
+	var voulue := roundi(base * renfort_vie)
 	var ancienne: int = cible.personnage.obtenir_pv_max()
 	if voulue == ancienne:
 		return
@@ -540,7 +545,7 @@ func _regler_la_vie() -> void:
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
 func _noter(quoi: String) -> void:
-	_attaques._journal("dragon vert %s ; vie %d/%d, joueur %s" % [quoi,
+	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [get_node("/root/Debug").id_de(cible), quoi,
 			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),
 			"en vol" if en_vol_de_combat() else "au sol"])
 
@@ -640,7 +645,7 @@ func _s_ecraser() -> void:
 	cible.butin_pris.connect(_sur_fouille)
 	if cible.butin.is_empty():
 		_sur_fouille()
-	CorpsBoss.recompenser(self, cible.personnage.obtenir_nom(), gains["argent"], tirage)
+	CorpsBoss.recompenser(cible, cible.personnage.obtenir_nom(), gains["argent"], tirage)
 
 
 # Vide, il part sans tarder.

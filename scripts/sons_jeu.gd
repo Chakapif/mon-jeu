@@ -24,7 +24,7 @@ var _sons: Node
 var _personnage: Personnage
 var _joueur: CharacterBody3D
 var _pv := 0
-var _pv_ennemis := {}  # identifiant d'instance -> derniers points de vie vus
+var _pv_ennemis := {}  # identifiant d'instance -> derniers points de vie vus, et leur maximum
 var _pas_ennemis := {}  # identifiant d'instance -> temps avant le prochain pas
 var _au_sol := true
 var _avant_pas := 0.0
@@ -84,7 +84,7 @@ func _observer(noeud) -> void:
 	elif noeud.is_in_group("ennemis") and _est_un_ennemi(noeud):
 		var id: int = noeud.get_instance_id()
 		var modele: Personnage = noeud.personnage
-		_pv_ennemis[id] = modele.obtenir_pv()
+		_pv_ennemis[id] = Vector2i(modele.obtenir_pv(), modele.obtenir_pv_max())
 		modele.pv_change.connect(_sur_pv_ennemi.bind(id))
 		if noeud.has_signal("coup_donne"):
 			noeud.connect("coup_donne", _sur_coup_ennemi.bind(id))
@@ -132,7 +132,7 @@ func _suivre_les_pas(delta: float) -> void:
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	var avant := _pv
 	_pv = pv
-	if pv >= avant or _trouver_joueur() == null:
+	if pv >= avant or _personnage.change_d_equipement or _trouver_joueur() == null:
 		return
 	_sons.jouer("joueur_mort" if pv <= 0 else "joueur_blesse")
 
@@ -191,6 +191,16 @@ func _sur_vol(en_vol: bool, vol: Node3D) -> void:
 			if en_vol and Catalogue.reglage("vent_vol") > 0.0 else null
 
 
+# Il souffle plus fort et plus aigu avec la vitesse d'un piqué.
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_vent) or _vent.is_queued_for_deletion():
+		return
+	var fiche: Dictionary = _sons.evenements["vent_vol"]
+	var jauge: float = _vent.get_parent().jauge()
+	_vent.volume_db = float(fiche.get("volume_db", 0.0)) + float(fiche.get("pique_db", 0.0)) * jauge
+	_vent.pitch_scale = float(fiche.get("ton", 1.0)) + float(fiche.get("pique_ton", 0.0)) * jauge
+
+
 # --- Projectiles -------------------------------------------------------------
 
 # Les tirs des squelettes portent leur identifiant : "tirs" donne le son.
@@ -212,11 +222,12 @@ func _sur_arrivee(point: Vector3, projectile: Node) -> void:
 
 # --- Ennemis -----------------------------------------------------------------
 
-func _sur_pv_ennemi(pv: int, _pv_max: int, id: int) -> void:
-	var avant: int = _pv_ennemis.get(id, pv)
-	_pv_ennemis[id] = pv
+func _sur_pv_ennemi(pv: int, pv_max: int, id: int) -> void:
+	var avant: Vector2i = _pv_ennemis.get(id, Vector2i(pv, pv_max))
+	_pv_ennemis[id] = Vector2i(pv, pv_max)
 	var ennemi := instance_from_id(id) as Node3D
-	if pv >= avant or ennemi == null or not ennemi.is_inside_tree():
+	# Un maximum qui change (niveau du héros) n'est pas un coup.
+	if pv >= avant.x or pv_max != avant.y or ennemi == null or not ennemi.is_inside_tree():
 		return
 	var position := ennemi.global_position + Vector3.UP
 	_sons.jouer("impact", position)

@@ -1,0 +1,335 @@
+# Boss final : le Sorcier et le Néant
+
+Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
+Le combat est en construction et reste éteint. Rien ne change sur la carte de jeu.
+
+**Comment lire ce document**
+- Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé**.
+- Ce qui porte la marque 💡 est une **proposition**, pas encore validée.
+- Les durées, les tailles et les distances sont des points de départ, à régler en jouant.
+
+**Aller à** : [l'idée](#lidée) · [le déroulement](#le-déroulement) · [les règles](#les-règles-générales) · [les esprits et les punitions](#les-esprits-et-les-punitions) · [les combats](#les-cinq-minibosses) · [le Sorcier](#le-sorcier) · [la fin et la récompense](#la-fin-et-la-récompense) · [la réalisation](#la-réalisation)
+
+---
+
+## L'idée
+
+Le Sorcier est le boss de fin. On l'affronte dans le **Néant**, une plateforme noire et vide, haut dans le ciel, où une barrière finit toujours par le protéger.
+Pour briser cette barrière, il faut passer cinq portails, battre cinq minibosses et rapporter cinq éléments : l'air, l'eau, le feu, la terre et la foudre.
+Peu à peu, le Néant se remplit de vie. Le cinquième élément le détruit, et le Sorcier avec lui.
+
+C'est le combat le plus long et le plus technique du jeu.
+
+## Le déroulement
+
+### On entre
+Un **portail noir** attend au sommet de l'île volante la plus haute, à côté du tremplin. On le voit de partout. Là-haut, il y a donc deux sorties côte à côte : le tremplin pour repartir, le portail pour affronter le Sorcier.
+
+- 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
+- 💡 Une fois franchi, on ne revient plus en arrière.
+- 💡 Une colonne noire bordée de violet monte jusqu'au ciel, pour le repérer sans texte ni flèche.
+- 💡 Il se trouve à plus de 7 m du tremplin, pour ne pas y tomber par erreur.
+
+### La boucle
+1. Le combat commence contre le Sorcier, **sans barrière**.
+2. À **80, 60, 40, 20 et 0 %** de sa vie, il lève sa barrière. Plus rien ne le touche.
+3. Un portail de la couleur d'un élément s'ouvre. Il mène à une plateforme volante, avec un **miniboss** et un **autel**.
+4. On bat le miniboss, puis on clique sur l'autel : on reçoit l'élément et son bonus.
+5. On revient poser l'élément dans le Néant. **La barrière explose, et il faut parer le coup.** C'est toujours la même explosion, qu'on apprend une seule fois.
+6. Le combat contre le Sorcier reprend. À chaque retour, le **fantôme** du miniboss vaincu l'a rejoint, et il reste.
+
+| Barrière à | Élément | Miniboss | L'autel donne la clé du passage suivant | et un bonus |
+|---|---|---|---|---|
+| 80 % | Air | Griffon | une bulle, pour respirer sous l'eau | + 20 % de vitesse |
+| 60 % | Eau | Kraken | un manteau d'eau, qui durcit la lave | 20 % des dégâts rendus en vie, ou + 20 % de soins |
+| 40 % | Feu | Phénix | une flamme, qui brûle les racines | + 20 % de dégâts |
+| 20 % | Terre | Ver géant | une armure de pierre, contre les éclairs | − 20 % de dégâts reçus |
+| 0 % | Foudre | Élémentaire de foudre | l'énergie qui détruit le Néant | incantations 20 % plus courtes |
+
+L'ordre est fixe, puisque chaque élément ouvre le suivant. Les bonus s'ajoutent et durent tant que l'élément est posé dans le Néant.
+
+À 0 %, le Sorcier ne meurt pas : le Néant le rend immortel. Il faut encore rapporter la foudre.
+
+### Le temps : 3 minutes par passage
+Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'est le temps qu'on a pour battre le miniboss et revenir. S'il arrive au bout :
+
+- il **détruit au hasard un des éléments posés** et **regagne 20 % de vie**, puis **remet sa barrière tout de suite** ;
+- il faut retourner chercher l'élément perdu et refaire **tout** le combat de son miniboss, avec un nouveau chrono de 3 minutes ;
+- si aucun élément n'est posé, la plateforme explose et on meurt. Le Griffon, le premier, se joue donc sans filet.
+
+**Aucun compteur de vies à l'écran** : les éléments posés se voient dans le décor du Néant.
+
+💡 Les détails d'un échec :
+- Avec ses 20 % rendus, le Sorcier revient juste à la barrière d'avant. Exemple : le temps s'écoule chez le Phénix (barrière à 40 %), et l'eau est détruite. Le Sorcier remonte à 60 % et lève sa barrière. On refait le Kraken, on combat le Sorcier de 60 à 40 %, puis on retourne chez le Phénix.
+- Le miniboss qu'on était en train de combattre reprend toute sa vie.
+- L'élément perdu emporte son bonus et son esprit, mais son fantôme quitte aussi le Sorcier.
+- Le nombre d'échecs n'est pas limité par un compteur : le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)), et après deux ou trois échecs il n'en reste presque plus.
+
+### Mourir
+Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre personnel, et la partie recommence. Aucune exception pour ce combat.
+
+### La durée
+💡 Environ 23 minutes bien jouées : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
+
+## Les règles générales
+
+Elles valent pour les six combats. Il y en a peu, exprès : trop de variété rendrait le combat injouable.
+
+- **Jamais plus de 2,5 secondes sans rien avoir à faire.** Se déplacer compte. C'est aussi le temps d'incanter un sort.
+- **Une couleur, une réponse.** Rouge : on esquive (dash, prêt toutes les 2 s). Jaune : on pare (bouclier, prêt toutes les 5 s).
+- **Le terrain est actif.** On le lit, on choisit le bon endroit au bon moment, et un mauvais choix se paie.
+- **Aucun sort ni aucune arme obligatoire.** Tout se fait en bougeant, en esquivant, en parant et en frappant avec ce qu'on a. Incanter rapporte plus, mais n'est jamais exigé.
+- **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout.
+
+### L'examen des 80 %
+L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, toujours à son niveau.
+
+- Réussi : le combat avance.
+- Raté : la phase recommence. **Les dégâts déjà faits restent acquis**, on perd seulement du temps.
+- La référence est la même pour tous, donc l'équipement compte vraiment. Elle fixe aussi la vie de l'adversaire : mieux équipé, le combat est plus court.
+- Le trajet et les esquives comptent aussi : bien se placer avant l'ouverture fait partie de l'examen.
+- Le Griffon, premier miniboss, n'a pas d'examen : on le bat à son rythme, dans les 3 minutes.
+- 💡 On voit où on en est sans chiffre : sa peau se fissure et s'éclaire à l'approche des 80 %.
+
+💡 D'après le calcul fait avec la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)), voici la part de la perfection qu'il faut atteindre selon son arme :
+
+| Son arme | commune | peu commune | rare | épique | légendaire |
+|---|---|---|---|---|---|
+| Contre un miniboss | 92 % | 87 % | **80 %** | 71 % | 61 % |
+| Contre le Sorcier | 104 % | 98 % | 90 % | **80 %** | 69 % |
+
+Avec une arme commune contre le Sorcier, il faut donc au moins deux ouvertures. C'est à mesurer en jeu.
+
+## Les esprits et les punitions
+
+**Deux mots à ne pas mélanger**
+- Les **esprits** aident le joueur. Il y en a un par autel : vent, eau, feu, terre, foudre.
+- Les **fantômes** aident le Sorcier. Ce sont les minibosses déjà vaincus.
+
+### Ils sauvent, mais ça coûte
+Un esprit rattrape le joueur après une erreur. Ce n'est pas un garde-fou, il y a toujours un prix.
+
+| Punition | Quand | Prix |
+|---|---|---|
+| **Mineure** | l'esprit concerné est **déjà acquis** | 15 % de vie, et de quoi se rattraper par l'adresse (souvent 2 s étourdi, puis un dash) |
+| **Majeure** | c'est l'esprit **du lieu**, pas encore acquis | 25 % de vie et 5 secondes perdues |
+
+**Pas assez de vie pour payer : on meurt.** Avec moins de 25 % de vie pour une majeure, ou moins de 15 % pour une mineure, l'esprit ne sauve pas. La règle est la même sur les cinq plateformes et dans le Néant.
+💡 L'esprit prévient avant, quand il ne reste plus assez de vie pour payer.
+
+Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre chez l'Élémentaire.
+
+**Jamais deux punitions à la suite sans pouvoir réagir** : après chacune, on repart avec 2,5 s de répit, sur une pierre neuve chez le Phénix par exemple.
+
+### Ils parlent, et c'est le seul guide
+Après chaque erreur, l'esprit explique ce qui n'allait pas, à sa façon, **à voix haute et jamais par écrit**. C'est ainsi qu'on apprend le combat.
+L'utilisateur fournira les voix à la fin du travail. D'ici là, les esprits se taisent.
+
+- 💡 Trois indices par erreur, de plus en plus clairs : une remarque, puis un vrai indice, puis exactement quoi faire. Qui ne se trompe pas n'entend rien.
+- 💡 Une phrase courte, dite pendant la punition, jamais pendant qu'il faut réagir. Environ 60 phrases en tout.
+- 💡 Cinq caractères : le **vent**, jeune et joueur ; l'**eau**, vieille et calme ; le **feu**, fier et moqueur ; la **terre**, très lente, trois mots à la fois ; la **foudre**, qui parle beaucoup trop vite.
+- 💡 Chaque miniboss était le gardien de son esprit, avant que le Sorcier le rende fou.
+
+---
+
+## Les cinq minibosses
+
+Chaque plateforme apprend un geste nouveau, et un seul : **sauter**, **conduire**, **tracer**, **se figer**, puis **l'aimant**.
+
+### 1. Le Griffon (air)
+
+**Le geste : sauter d'îlot en îlot.** Trois îlots flottent dans le ciel, reliés par des courants d'air qui emportent le joueur en une seconde. Chacun sert à quelque chose :
+
+| Îlot | À quoi il sert |
+|---|---|
+| Les **Ruines** | leurs murs sont le seul abri contre la rafale |
+| Le **Roc** | son sol est assez dur pour coincer le bec du Griffon |
+| Le **Nid** | il rend de la mana, mais le Griffon le défend aussitôt |
+
+**Lire son corps.** Il annonce son attaque 5 secondes avant, le temps de choisir :
+- il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 5 s. C'est l'ouverture ;
+- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines ;
+- il griffe (jaune) celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid.
+
+**Se tromper.** Rafale hors des Ruines : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
+
+**À mi-vie**, rien de nouveau à apprendre, mais les îlots se mettent à tourner : il faut retrouver le bon.
+
+**Punition majeure, le vent** : on tombe, l'Esprit du vent nous rattrape et nous remonte.
+
+**Rythme** : une boucle d'environ 17 s, à finir en 1 min 30.
+
+### 2. Le Kraken (eau)
+
+**Le geste : conduire.** Le combat se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Quand une tentacule frappe un courant, elle le dévie.
+
+**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** On pousse les oursins vers sa gueule, au dash. Chacun lui enlève **10 % de vie**. Au troisième, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %.
+
+Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
+
+1. **Les tentacules** : elles balaient (rouge) ou attrapent (jaune).
+2. **Le labyrinthe noir** : il crache son encre. On a quelques secondes pour retenir la place des courants et des oursins, puis il faut conduire **de mémoire**. Rien ne brille tout seul, mais tout ce qui remue l'eau (un tir, un sort, le joueur) laisse une **traînée bleue** de plancton. Un oursin n'apparaît que de près.
+3. **L'entonnoir** : il aspire tout, l'encre avec, et la lumière revient. Aller vite garde sur le bord, ralentir fait glisser vers la gueule. Pousser un oursin fait remonter le joueur, et le Kraken l'avale : un seul geste, deux effets.
+
+- **Punition mineure, le vent** : touché, la bulle éclate, l'Esprit du vent en refait une ; 2 s étourdi, puis juste le temps d'un dash.
+- **Punition majeure, l'eau** : un mauvais courant éjecte de la boule, on tombe vers la carte, et l'Esprit de l'eau nous ramène. Pareil si on est avalé.
+
+**Rythme** : environ 2 min 10.
+
+- 💡 Attirer soi-même la tentacule sur un courant, pour qu'il le dévie vers sa propre gueule.
+- 💡 En fuyant dans le noir, le Kraken laisse aussi une traînée bleue, qui s'efface vite : c'est le fil à suivre.
+- 💡 Sous l'eau, la foudre se répand et éclaire tout un instant. La boule de feu s'éteint en un jet de vapeur, qui pousse fort mais blesse peu.
+
+### 3. Le Phénix (feu)
+
+**Le geste : tracer son chemin.** Un lac de lave dans un cratère. Le manteau d'eau **durcit la lave sous nos pas**, mais chaque pierre refond en 2,5 s. **Fermer une boucle** avec ses pas durcit tout l'intérieur : une île qui tient 8 s, et un jet de vapeur qui **piège le Phénix** s'il est à cet endroit.
+
+**Trois vies, trois oiseaux.** Une fois piégé : examen des 80 %. Ensuite il devient un œuf, et on a **8 secondes pour aller le briser**. Trop tard, il renaît avec un tiers de sa vie.
+
+| Vie | Ce qui change | L'œuf |
+|---|---|---|
+| **Orange**, le feu | il traverse l'arène en flammes (rouge) et laisse un mur de feu ; coup d'aile (jaune) ; ses plumes plantées au sol explosent | immobile, près du bord |
+| **Bleu**, la plongée | il nage **sous** la lave, on ne voit que sa lueur ; des geysers et une vague de lave | emporté par la lave, une boucle l'arrête |
+| **Blanc**, les mirages | trois Phénix, mais un seul a un **reflet** dans la lave | trois œufs, un seul a un reflet |
+
+- **Punitions mineures** : le vent (un coup d'aile non paré nous projette, on choisit où retomber) ; l'eau (touché, le manteau éclate ; 2 s étourdi, sur une pierre neuve).
+- **Punition majeure, le feu** : une plume, un mur de flammes ou la lave. On brûle 5 s sans pouvoir attaquer. Fermer une boucle n'éteint pas les flammes. Si on tombe dans la lave, l'Esprit du feu nous recrache très haut, et on dirige sa chute.
+
+**Rythme** : environ 2 min 15.
+
+- 💡 Fermer une boucle doit pardonner : se recouper à 1,5 m près suffit.
+- 💡 Les sorts de feu lui font moitié moins de dégâts, mais ne le soignent pas.
+
+### 4. Le Ver géant (terre)
+
+**Le geste : se figer.** Ici, le terrain, c'est lui. Trois endroits, trois examens des 80 %. La flamme du Phénix passe dans l'arme qu'on porte, quelle qu'elle soit : chaque coup brûle les racines qui lui servent d'armure.
+
+1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme.
+2. **Sur son dos.** Il nous emporte. L'anneau sous nos pieds s'enfonce toutes les 2,5 s : on court vers la tête, on saute les épines, on frappe les nœuds de racines.
+3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte. On grimpe de côte en côte jusqu'à son cœur, qui bat une onde rouge, puis une jaune, à tour de rôle.
+
+- **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
+- **Punition majeure, la terre** : tomber dans un trou ou de son dos, ou être pris par l'acide. L'Esprit de la terre fait monter une colonne sous nos pieds et rebouche le trou.
+
+**Rythme** : environ 2 min 15.
+
+### 5. L'Élémentaire de foudre (foudre)
+
+**Le geste : l'aimant.** On porte une charge, bleue ou violette. La couleur contraire **attire** à toute vitesse, la même couleur **repousse**, et **une parade change notre couleur**. Le sol est un damier : une case s'allume, puis se décharge 2,5 s plus tard.
+
+1. **Les pylônes.** Quatre pylônes, deux bleus et deux violets, où il se recharge, intouchable. On se fait tirer jusqu'à un pylône de couleur contraire pour l'éteindre d'un coup. Il envoie des boules de foudre lentes : les parer change notre couleur, les esquiver la garde. On choisit donc où on pourra aller. Les quatre éteints, il plonge : on pare, et l'armure de pierre le vide dans le sol.
+2. **Les deux moitiés.** Il se coupe en deux, une bleue et une violette. L'une fonce sur nous, l'autre tire, et une corde de foudre tendue entre elles balaie l'arène : on la saute. **Le piège** : les amener l'une près de l'autre, puis s'écarter. Elles s'attirent aussi, et se percutent.
+3. **Le circuit.** L'arène éclate en quatre morceaux. On tire un fil de foudre à travers les quatre, avec les gestes déjà appris : sauter de nuage en nuage, conduire sur un rail, tracer une boucle, se figer quand le tonnerre se tait. Il remonte le fil derrière nous, comme le feu sur une mèche.
+
+**Sa mort** : un immense éclair blanc, **sans aucun bruit**. Le noir, le silence. Puis le tonnerre, en retard, comme dans un vrai orage. L'autel est là, dans un ciel dégagé.
+
+- **Punitions mineures** : le vent (repoussé dans les airs), l'eau (touché par lui), le feu (des étincelles nous brûlent), la terre (une case électrique fait craquer l'armure).
+- **Punition majeure, la foudre** : le grand éclair, annoncé 2,5 s avant par une ombre au sol, ou une chute de l'arène.
+
+**Rythme** : environ 1 min 50, un peu plus de marge que les autres, car c'est le dernier.
+
+- 💡 Pas de touche nouvelle : sauter vers un pylône de couleur contraire suffit pour être attiré.
+- 💡 Dernier examen raté : seul le dernier morceau du circuit est à refaire.
+
+---
+
+## Le Sorcier
+
+On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fantômes des minibosses l'accompagnent, ils ne la remplacent pas.
+
+### Ses trois magies
+
+**L'ombre : il nous copie.** Notre ombre se détache et refait tous nos gestes 2,5 s plus tard, coups compris. Elle nous blesse, mais elle peut aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
+
+**Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers et en morceaux. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
+- 💡 Le sol luit en violet là où il y a une dalle au-dessus, pour ne pas devoir lever la caméra.
+- 💡 Le Sorcier obéit à la même règle : attiré là où rien ne luit, il tombe aussi.
+- 💡 À partir de 80 %, la dalle se retourne environ toutes les 30 s.
+
+**Le néant : il efface.**
+- Son **rayon** efface une bande de sol, **pour tout le combat**. Un trou se saute toujours, mais la place diminue, et des deux côtés : ce qui manque en bas manquera aussi quand tout se retournera. Bien choisir où l'on fait passer le rayon est le cœur du combat.
+- Son **sceau** (jaune) efface un de nos sorts pendant 10 s. Paré, c'est lui qui perd une de ses magies pendant 10 s.
+- **Le regard** est son grand sort : pendant qu'il l'incante, le sol n'existe que là où l'on regarde. Un **gong** lourd et grave résonne : on se retourne et on ne le regarde plus. Il perd son propre sol et tombe.
+
+💡 Les détails :
+- Le rayon part vers l'endroit où se trouve le joueur, annoncé 2,5 s avant. On peut donc le gâcher en l'emmenant vers un bord ou vers un trou déjà fait.
+- Deux trous l'un au-dessus de l'autre ne coûtent qu'une place : c'est la stratégie à découvrir.
+- Le sceau vise le dernier sort utilisé, donc varier ses sorts protège. Il ne touche jamais le dash ni le bouclier.
+- Le gong résonne exactement 2,5 s, le temps de rester retourné. Se retourner trop tôt ne sert à rien, trop tard fait tomber.
+- Chaque magie a aussi deux petites attaques. Ombre : des lances au sol (rouge) et une griffe (jaune). Vide : un point qui aspire puis éclate (rouge) et un orbe à renvoyer (jaune).
+
+### Quand le frapper
+💡 Chaque grand sort retourné contre lui le met à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+
+### Il grandit
+Le Sorcier **grandit de 50 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 3, 4,5, 6,8, 10 et enfin 15 m. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.
+- 💡 Son rayon ne grandit pas (4 m de large), pour qu'un trou se saute toujours. Les annonces restent à 2,5 s.
+- 💡 Après un échec, il rapetisse d'un cran : sa taille montre où l'on en est.
+
+### Ses fantômes
+Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus difficile, sans règle nouvelle.
+- 💡 Chacun n'a qu'une attaque, déjà apprise sur sa plateforme et annoncée par son cri : le piqué du Griffon, la tentacule du Kraken, le coup d'aile du Phénix, le Ver qui jaillit sous celui qui bouge, la boule de l'Élémentaire.
+- 💡 Chacun attaque toutes les 20 s, à tour de rôle, jamais deux ensemble.
+
+### Les six morceaux
+💡 Une chose nouvelle à la fois :
+
+| Vie du Sorcier | Ses magies | Fantômes |
+|---|---|---|
+| 100 à 80 % | ombre | aucun |
+| 80 à 60 % | vide | Griffon |
+| 60 à 40 % | néant | + Kraken |
+| 40 à 20 % | ombre et vide | + Phénix |
+| 20 à 0 % | les trois | + Ver géant |
+| 0 %, dernier duel | le Néant se déchire | + Élémentaire |
+
+### Se tromper contre lui
+Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
+
+💡 Les autres esprits font pareil avec une sorte d'erreur chacun : l'eau quand on est touché, le feu contre notre propre ombre, la terre contre les points qui aspirent. Tant que l'esprit n'est pas acquis, l'erreur coûte 25 % de vie.
+
+## La fin et la récompense
+
+La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dernier duel de 10 secondes** : nos cinq bonus contre ses cinq fantômes.
+Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes se retournent contre le Sorcier et l'emportent.
+
+**Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
+- 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
+
+---
+
+## La réalisation
+
+Carte d'essai seulement. Tout le combat dépend d'un seul interrupteur, `boss_final`, éteint tant que tout n'est pas prêt. On commence avec des formes simples, les vrais modèles viennent après.
+
+Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches marquées « à venir » n'existaient pas encore quand ce document a été écrit, leur nom peut changer.
+
+| Étape | Ce qu'on fait | Branche |
+|---|---|---|
+| 1. Les gestes | quatre petits essais séparés : la dalle qui se retourne et le regard ; le courant et la lave | `chantier-gestes-neant`, `chantier-gestes-eau-feu` |
+| 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
+| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
+| 4. Le Griffon | | `chantier-boss-air` |
+| 5. Le Kraken | | à venir |
+| 6. Le Phénix | | à venir |
+| 7. Le Ver géant | | `chantier-boss-terre` |
+| 8. L'Élémentaire | | `chantier-boss-foudre` |
+| 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
+
+**Il faut d'abord** : étourdir, repousser et le dash toutes les 2 s (`chantier-ca-cogne`, [#291](https://github.com/Chakapif/mon-jeu/issues/291)), et la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)). Sans elle, l'arme ne compte presque pas dans l'examen des 80 %.
+
+**Où changer les chiffres** : dans `scripts/bdd/data/boss_final/`, un fichier par partie, qui arrive avec chaque branche. Les règles partagées (15 %, 25 %, 80 %, 2,5 s de répit) sont dans `commun.json`. Aucun nombre ne doit être écrit dans le code.
+
+**Ce qui peut mal tourner**
+- La dalle qui se retourne peut donner la nausée, le regard dépend de la caméra, et le dos du Ver bouge sous les pieds. Les deux premiers font partie des essais de l'étape 1. Chacun aura une solution de repli.
+- Cinq fantômes et un Sorcier de 15 m : il faudra mesurer les images par seconde.
+- La mana doit suffire à esquiver, parer et incanter à ce rythme. À vérifier.
+
+**Les modèles**
+
+| Personnage | Où on en est |
+|---|---|
+| Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
+| Élémentaire | en réserve : `banque/quaternius/monstres/hywirl_zjr7CmWGER.glb`, avec un effet d'énergie |
+| Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
+| Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |

@@ -1,11 +1,15 @@
 {
 	"remplissage_s": 30,
-	"armes_legendaires": ["epee", "hache", "dague", "baton", "arc", "arbalete"],
+	"liste_legendaire": "equipements",
+	"jamais_deux_sans_equipement": true,
+	"equipements": [
+		{"liste": "equipements", "poids": 1}
+	],
 	"contenu": [
 		{"categorie": "legendaire", "poids": 5},
-		{"categorie": "equipement", "poids": 25},
-		{"categorie": "lingot", "poids": 30},
-		{"categorie": "pieces", "poids": 20},
-		{"categorie": "potion", "poids": 20}
+		{"categorie": "equipement", "poids": 65},
+		{"categorie": "lingot", "poids": 15},
+		{"categorie": "pieces", "poids": 5},
+		{"categorie": "potion", "poids": 10}
 	]
 }

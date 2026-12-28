@@ -96,8 +96,8 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Modèles** : aucun à ajouter.
 - **Sons** : le vent (`banque/opengameart/vent/vent_boucle.ogg`).
 - **On réutilise** : le vol plané (sur la carte d'essai).
-- **À construire** : la façon de s'élancer sans tremplin, les commandes pour monter et piquer.
-- **État** : idée
+- **À construire** : la façon de s'élancer sans tremplin.
+- **État** : piquer et remonter sont en essai ([#123](https://github.com/Chakapif/mon-jeu/issues/123)) ; s'élancer sans tremplin reste une idée
 - **Issue** : [#123](https://github.com/Chakapif/mon-jeu/issues/123)
 
 ## Fiches 7 à 14 : rendre le château intéressant
@@ -157,10 +157,10 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 ## 13. Le canon
 
 - **En jeu** : le canon tire le joueur dans les airs, et le voyage finit en vol plané.
-- **Modèles** : `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (non animé).
+- **Modèles** : `banque/quaternius/donjon-village/cannon_qIAvoaawib.glb` (non animé), copié dans `assets/quaternius/canon/`.
 - **On réutilise** : le vol plané, comme la [fiche 6](#6-planer-ailleurs-monter-et-piquer).
 - **Variante** : un canon qui tire sur les ennemis, dans la [fiche 25](#25-le-décor-comme-arme).
-- **État** : idée
+- **État** : en essai, au sommet de la tour de guet (#274)
 
 ## 14. La cave secrète
 
@@ -318,6 +318,12 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **On réutilise** : le bois des arbres coupés (sur la carte d'essai, voir la [fiche 4](#4-que-faire-du-bois-)), le sac, la sauvegarde, et l'outil de Godot qui range des pièces dans une grille (GridMap).
 - **À construire** : la pierre à récolter (seul le bois se ramasse aujourd'hui), l'aperçu avant de poser, le prix de chaque pièce, la sauvegarde de la maison. Pour la variante : un mur qui a de la vie, et des ennemis qui l'attaquent.
 - **État** : proposée, mécanique en discussion
+
+## 31. Le boss final : le Sorcier et le Néant
+
+- **En jeu** : au sommet des îles volantes, un portail noir mène au Sorcier. Pour briser sa barrière, il faut battre cinq minibosses sur cinq plateformes et rapporter l'air, l'eau, le feu, la terre et la foudre.
+- **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md) : le déroulement, les règles, chaque combat et le plan de réalisation.
+- **État** : retenue, pour la carte d'essai. En construction, pas encore jouable. Combat défini de notre côté
 
 ## Modèle de fiche
 

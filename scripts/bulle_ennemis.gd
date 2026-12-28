@@ -29,6 +29,7 @@ class Poste:
 	var vivant := true
 	var retour_dans := -1.0    # secondes avant de revivre (-1 : jamais)
 	var cadavre_dans := 0.0
+	var id_partie := ""        # fichier de partie : le même au retour dans la bulle
 
 
 var _postes: Array[Poste] = []
@@ -118,6 +119,7 @@ func _physics_process(delta: float) -> void:
 		if _joueur == null:
 			return
 	var ici := _joueur.global_position
+	var vues := get_tree().get_nodes_in_group("points_de_vue")  # longue_vue.gd
 	var a_creer: Poste = null
 	var plus_proche := INF
 	for poste in _postes:
@@ -126,6 +128,8 @@ func _physics_process(delta: float) -> void:
 			_attendre_le_retour(poste, delta, ici)
 			continue
 		var distance := Bulle.distance_a_plat(_position(poste), ici)
+		for vue: Node3D in vues:
+			distance = minf(distance, Bulle.distance_a_plat(_position(poste), vue.global_position))
 		if charge:
 			if not Bulle.doit_charger(distance, true) and not _engage(poste.noeud):
 				_retirer(poste)
@@ -163,6 +167,7 @@ func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
 			and Bulle.distance_a_plat(poste.transforme.origin, ici) >= DISTANCE_RETOUR:
 		poste.vivant = true
 		poste.pv = -1
+		poste.id_partie = ""   # un nouvel ennemi, un nouveau numéro
 
 
 func _creer(poste: Poste) -> void:
@@ -170,6 +175,9 @@ func _creer(poste: Poste) -> void:
 	noeud.id_pnj = poste.id_pnj
 	noeud.name = poste.nom
 	noeud.transform = poste.transforme
+	if poste.id_partie != "":
+		noeud.set_meta("id_partie", poste.id_partie)
+		noeud.set_meta("apparu", true)
 	poste.noeud = noeud
 	poste.parent.add_child(noeud)
 	_suivre(poste)
@@ -191,6 +199,8 @@ func _retirer(poste: Poste) -> void:
 	# Un ennemi qui rentrait à son poste l'a, loin des yeux, déjà rejoint.
 	var rentrait: bool = poste.noeud.etat == poste.noeud.Etat.RETOUR
 	poste.pv = -1 if rentrait else poste.noeud.personnage.obtenir_pv()
+	if poste.noeud.has_meta("apparu"):  # déjà dans le fichier de partie
+		poste.id_partie = get_node("/root/Debug").id_de(poste.noeud)
 	poste.noeud.free()
 	poste.noeud = null
 

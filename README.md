@@ -47,8 +47,10 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Maj maintenue | marcher |
 | Espace | sauter |
 | X | descendre (pendant le vol de combat ; Espace monte) |
+| W (ou les deux boutons de la souris) en regardant vers le bas / vers le haut, en vol plané | piquer et prendre de la vitesse / remonter en la dépensant (carte d'essai) |
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
+| (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, la souris tourne la vue sans rien maintenir ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
 | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
 | Clic gauche bref sur un squelette, ou dans le vide | le prendre pour cible sans l'attaquer, ou lâcher la cible (carte d'essai) |
@@ -57,26 +59,27 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) ; sur la carte d'essai, lancer aussi l'attaque automatique |
 | Tab / Maj+Tab | cibler l'ennemi suivant / précédent, à l'écran et à 30 m au plus (carte d'essai seulement) |
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
-| Clic droit bref sur un corps (tout près) | le fouiller |
+| Clic droit bref sur un corps ou un coffre à butin (tout près) | le fouiller, l'ouvrir |
+| Clic droit bref sur ton coffre, une porte, le canon ou un objet au sol | l'ouvrir ; ouvrir ou refermer ; entrer ; le ramasser (carte d'essai) |
 | Clic droit bref sur Gaspard | commercer |
-| F | fouiller tout ce qui est à portée ; ouvrir ton coffre, dans le donjon du château (carte d'essai) |
+| F | comme le clic droit, sans viser : fouille tout ce qui est à portée, ouvre ce qui est devant toi |
 | Clic droit dans le sac | équiper ou boire |
 | Glisser un objet dans le sac | le changer de case, l'échanger ou compléter une pile (carte d'essai) |
-| Glisser un objet hors du sac, dans le décor | le jeter au sol ; `F` ou clic droit pour le reprendre (carte d'essai) |
+| Glisser un objet hors du sac, dans le décor | le jeter au sol ; clic droit dessus pour le reprendre (carte d'essai) |
 | (arc ou arbalète en main) | l'arme tire seule et `1` donne le tir puissant, à 40 m (carte d'essai) |
 | Clic droit bref dans le vide | lâcher la cible |
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
-| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
+| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
 | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
-Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible, `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge) ; ses dégâts et ceux des poignards sont doublés. La boule de feu (40 m, 50 dégâts, et 50 aux autres ennemis à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 150 dégâts) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 3 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée.
+Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible, `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge). La boule de feu (40 m, 135 dégâts à la cible et à chaque ennemi à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 225 dégâts sur un seul) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 3 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée. Tous les dégâts suivent une seule règle ([détail](./scripts/README_donnees.md)) ; Entrée puis `/degats` les affiche.
 
 ## Pour contribuer
 
@@ -98,4 +101,4 @@ La licence du code ne couvre pas les fichiers de [`assets/`](./assets/), qui gar
 | polices Alegreya et Cinzel | SIL OFL 1.1 | garder le fichier de licence |
 | icônes de [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | **citer les auteurs** |
 
-Icônes de **Lorc, Delapouite, Faithtoken, Willdabeast et Carl Olsen** ([détail](./assets/icones/CREDITS.md)). Les autres auteurs sont dans [`assets/CREDITS.md`](./assets/CREDITS.md), les sources dans [`assets/README_assets.md`](./assets/README_assets.md).
+Icônes de **Lorc, Delapouite, Faithtoken, Willdabeast, Carl Olsen, Skoll, Lucas et Irongamer** ([détail](./assets/icones/CREDITS.md)). Les autres auteurs sont dans [`assets/CREDITS.md`](./assets/CREDITS.md), les sources dans [`assets/README_assets.md`](./assets/README_assets.md).

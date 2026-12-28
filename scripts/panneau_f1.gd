@@ -15,12 +15,15 @@ const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
-# Ce système-là passe par la sauvegarde, qui met la partie à l'abri.
-const TOUT_PERDU := "tout_perdu_a_la_mort"
 const DUREE_ANNONCE := 6.0
+## Un nom plus clair que celui du système, dans la liste des cases.
+const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
+# Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
+static var _invincible := false
+static var _sans_attente := false
 
 var _fenetre: CenterContainer
 var _colonne: VBoxContainer
@@ -59,8 +62,9 @@ func _ready() -> void:
 	_bouton(perso, "Pleins", "Vie et mana pleins", pleins)
 	_bouton(perso, "Pieces", "+ 1 pièce d'or", pieces)
 	_bouton(perso, "Reputation", "+1 réputation", reputation)
-	_case(perso, "Invincible", "Invincible", invincible)
-	_case(perso, "SansAttente", "Sorts sans attente", sans_attente)
+	_case(perso, "Invincible", "Invincible", invincible, _invincible)
+	_case(perso, "SansAttente", "Sorts sans attente", sans_attente, _sans_attente)
+	_remettre_les_aides.call_deferred()
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
@@ -122,8 +126,8 @@ func _remplir_reglages() -> void:
 		enfant.queue_free()
 	var systemes := _rangee("Systèmes (la carte se recharge, ta partie est gardée)", _reglages)
 	for nom in Catalogue.lister_systemes():
-		_case(systemes, "Systeme_" + nom, "système « %s »" % nom,
-			func(actif: bool) -> void: regler_systeme(nom, actif), systeme_allume(nom))
+		_case(systemes, "Systeme_" + nom, NOMS.get(nom, "système « %s »" % nom),
+			func(actif: bool) -> void: regler_systeme(nom, actif), Catalogue.systeme_actif(nom))
 	var rangee := _rangee("Réglages : coché = valeur de la carte d'essai (la carte se recharge aussi)", _reglages)
 	for difference in Catalogue.lister_differences():
 		_case(rangee, "Reglage_" + String(difference["cle"]).replace(".", "_"), difference["cle"],
@@ -133,31 +137,13 @@ func _remplir_reglages() -> void:
 	_bouton(rangee, "CommeLEssai", "Comme sur la carte d'essai", comme_l_essai)
 
 
-func systeme_allume(nom: String) -> bool:
-	if nom == TOUT_PERDU:
-		return get_node("/root/Sauvegarde").tout_perdu()
-	return Catalogue.systeme_actif(nom)
-
-
 ## La seule fonction qui allume ou éteint un système : F1 et /systeme.
 func regler_systeme(nom: String, actif: bool) -> String:
 	if not Catalogue.lister_systemes().has(nom):
 		return "Système inconnu : %s (/systeme les liste)" % nom
 	var dit := "Système « %s » %s" % [nom, "allumé" if actif else "éteint"]
-	if actif == systeme_allume(nom):
+	if actif == Catalogue.systeme_actif(nom):
 		return dit + " : rien à changer."
-	if nom == TOUT_PERDU:
-		var sauvegarde: Node = get_node("/root/Sauvegarde")
-		_annonce = dit + "."
-		sauvegarde.essayer_tout_perdu(actif)
-		if sauvegarde.tout_perdu() != actif:
-			_annonce = ""
-			return "Impossible : la partie n'a pas pu être mise à l'abri."
-		if actif:  # pas de rechargement dans ce sens
-			_annonce = ""
-			_remplir_reglages()
-			return dit + " : ta partie d'avant est à l'abri."
-		return dit + " : ta partie d'avant revient, la carte se recharge."
 	Catalogue.forcer_systeme(nom, actif)
 	return _appliquer(dit)
 
@@ -166,7 +152,7 @@ func regler_systeme(nom: String, actif: bool) -> String:
 func commande_systeme(arguments: PackedStringArray) -> String:
 	if arguments.is_empty():
 		return "\n".join(Catalogue.lister_systemes().map(
-			func(nom: String) -> String: return "%s : %s" % [nom, "oui" if systeme_allume(nom) else "non"]))
+			func(nom: String) -> String: return "%s : %s" % [nom, "oui" if Catalogue.systeme_actif(nom) else "non"]))
 	if arguments.size() != 2 or arguments[1].to_lower() not in ["oui", "non"]:
 		return "Usage : /systeme, ou /systeme nom oui, ou /systeme nom non."
 	return regler_systeme(arguments[0].to_lower(), arguments[1].to_lower() == "oui")
@@ -174,6 +160,7 @@ func commande_systeme(arguments: PackedStringArray) -> String:
 
 # Recharge la carte pour que le choix vaille partout, et le dit.
 func _appliquer(dit: String) -> String:
+	get_node("/root/Debug").noter("reglage", dit)
 	_joueur.relire_donnees()
 	_annonce = dit + " : carte rechargée, ta partie est gardée."
 	if not get_node("/root/Sauvegarde").recharger_carte():
@@ -227,6 +214,7 @@ func pleins() -> void:
 
 func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
+	get_node("/root/Debug").noter("butin", "reçu : %s, panneau F1" % Butin.texte_monnaie(PIECES))
 
 
 func reputation() -> void:
@@ -238,16 +226,37 @@ func reputation() -> void:
 
 
 func objet(rarete: String) -> void:
-	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
+	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
+		return o["emplacement"] != "" and o["type"] != "outil")
 	if not choix.is_empty():
-		_joueur.inventaire.ajouter(Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete))
+		var cle := Butin.au_niveau(_joueur, choix.pick_random()["id"], rarete)
+		_joueur.inventaire.ajouter(cle)
+		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
+
+
+# Carte quittée pour de bon : la suivante commence sans ces deux aides.
+func _exit_tree() -> void:
+	if not get_node("/root/Sauvegarde").rechargement:
+		_invincible = false
+		_sans_attente = false
+
+
+func _remettre_les_aides() -> void:
+	if _corps() == null:
+		return
+	if _invincible:
+		invincible(true)
+	if _sans_attente:
+		sans_attente(true)
 
 
 func invincible(actif: bool) -> void:
+	_invincible = actif
 	_corps().get_node("StatsVitales").invincible = actif
 
 
 func sans_attente(actif: bool) -> void:
+	_sans_attente = actif
 	_corps().get_node("CombatJoueur").sans_recharge = actif
 
 
@@ -256,6 +265,7 @@ func appeler(id_pnj: String) -> Node3D:
 	var ennemi: Node3D = (load(ENNEMI) as PackedScene).instantiate()
 	ennemi.id_pnj = id_pnj
 	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
+	ennemi.set_meta("origine", "panneau F1")
 	var corps := _corps()
 	var devant: Vector3 = -corps.get_node("Knight").global_basis.z
 	var point := corps.global_position - devant.normalized() * 8.0
@@ -288,6 +298,7 @@ func tout_effacer() -> void:
 		return
 	_effacement_demande = false
 	bouton.text = "Tout remettre à zéro"
+	_joueur.noter_tout_perdu()
 	_joueur.reinitialiser()
 	_poser(get_tree().current_scene.get_node("SpawnPoint").global_position)
 

@@ -81,8 +81,9 @@ func _lancer() -> void:
 	var pied: Vector3 = get_first_node_in_group("pied_escalier_iles").global_position
 	var moi: CharacterBody3D = current_scene.get_node("Player")
 	var personnage = joueur.personnage
-	personnage.definir_pv_max(1000000)
-	personnage.definir_pv(1000000)
+	# Beaucoup de vie ne suffit pas : un coup en retire une part. Mort, il ferait
+	# recharger la carte au milieu du test.
+	personnage.invulnerable = true
 
 	var postes: Array = get_first_node_in_group("postes_ennemis").obtenir_postes()
 	_verifier(postes.size() == postes_jeu, "autant de postes qu'avant (%d)" % postes.size())

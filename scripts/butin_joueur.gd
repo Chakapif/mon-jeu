@@ -8,6 +8,7 @@ extends Node
 
 const Butin := preload("res://scripts/butin.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -23,6 +24,7 @@ var _appui := -1  # instant de l'appui droit, -1 sinon
 var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
+var _tirage := RandomNumberGenerator.new()
 
 
 func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
@@ -41,7 +43,12 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_messages.add_to_group("sous_les_barres_boss")  # barre_boss.gd les tient dessous
 	calque.add_child(_messages)
 
+	var dialogue := joueur.get_parent().get_node_or_null("Dialogue")
+	if dialogue != null:
+		dialogue.clic_dans_le_vide.connect(_ouvrir_sous)
 	hud.objet_utilise.connect(utiliser)
+	hud.objet_retire.connect(enlever)
+	_tirage.randomize()
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
 	# Une potion peut rendre une part du maximum : son info-bulle suit le niveau.
@@ -126,7 +133,25 @@ func _sur_clic(point: Vector2) -> void:
 	if corps != null:
 		if a_portee(corps):
 			_image_du_clic_pris = Engine.get_process_frames()
+		elif ToucheFouiller.sous(self, point) != null:
+			return  # le clic est pour ce coffre ou cette porte
 		fouiller(corps)
+
+
+# Coffre personnel, portes. Le clic vient de dialogue.gd, bref et souris immobile :
+# tourner la vue n'ouvre rien.
+func _ouvrir_sous(point: Vector2) -> void:
+	var objet := ToucheFouiller.sous(self, point)
+	if objet == null or not _donnees.personnage.est_vivant() \
+			or _ciblage != null and _ciblage.ennemi_sous(point) != null:
+		return
+	var suite := "trop loin"
+	if objet.a_portee():
+		suite = "utilisé" if objet.clic_droit() else "refusé"
+	else:
+		message("Trop loin")
+	var debug := get_node("/root/Debug")
+	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
 
 
 ## Vrai si le clic de cette image revient à un corps : le corps passe avant
@@ -177,17 +202,27 @@ func fouiller(corps: Node3D) -> bool:
 		message("Trop loin pour fouiller")
 		return false
 	var trouve: Dictionary = corps.butin
-	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"])
+	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
+	var tire: String = trouve["id"]
+	trouve["id"] = Butin.piece_pour(_donnees, tire, _tirage, trouve["rarete"])
+	if trouve["id"] != tire:
+		get_node("/root/Debug").noter("butin", "plus utile : %s à la place de %s" % [trouve["id"], tire])
+	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
+	var source: String = ("dans " if corps.is_in_group("coffres") else "sur ") \
+		+ get_node("/root/Debug").id_et_lieu(corps)
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
 		_donnees.inventaire.gagner_pieces(quantite)
 		var quoi := "Lingot d'or : + " if trouve["id"] == Butin.LINGOT else "+ "
 		message(quoi + Butin.texte_monnaie(quantite), Color(1.0, 0.85, 0.3))
+		get_node("/root/Debug").noter("butin", "ramassé : %s%s, %s" % [Butin.texte_monnaie(quantite),
+			" (lingot d'or)" if trouve["id"] == Butin.LINGOT else "", source])
 	else:
 		if not _donnees.inventaire.ramasser(cle, quantite):
 			message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
 			return false
+		get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
 	corps.prendre_butin()
@@ -200,6 +235,12 @@ func fouiller(corps: Node3D) -> bool:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
+	# L'outil tenu, depuis la barre d'objets : l'arme d'avant revient.
+	if objet.get("type", "") == "outil" and personnage.equipement.obtenir("arme") == cle \
+			and personnage.est_vivant():
+		_donnees.reprendre_l_arme()
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
@@ -216,6 +257,7 @@ func utiliser(cle: String) -> void:
 			return
 		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
 		_donnees.inventaire.retirer(cle)
+		get_node("/root/Debug").noter_objet("bu", cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
 	else:
@@ -223,21 +265,48 @@ func utiliser(cle: String) -> void:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
-# Les objets d'un système à essayer sont donnés d'emblée (data/butin.json).
+## Clic droit sur un objet porté, dans le profil : il va dans le sac.
+func enlever(emplacement: String) -> void:
+	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
+	if cle == "" or not _donnees.personnage.est_vivant():
+		return
+	if not _donnees.inventaire.peut_recevoir(cle):
+		message("Sac plein : %s reste sur toi" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
+		return
+	_donnees.desequiper(emplacement)
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+# Les objets d'un système à essayer sont donnés d'emblée (data/butin.json), une
+# fois par partie : vendus, jetés ou rangés, ils ne reviennent pas.
 func _fournir() -> void:
 	var fournis: Dictionary = Catalogue.reglages_butin().get("fournis", {})
+	var ancienne: bool = _donnees.cadeaux == null
 	for systeme in fournis:
 		if not Catalogue.systeme_actif(systeme):
 			continue
-		for id in fournis[systeme]:
-			if not _possede(id):
-				_donnees.inventaire.ramasser(id)
+		if _donnees.cadeaux == null:
+			_donnees.cadeaux = []
+		for id: String in fournis[systeme]:
+			if _donnees.cadeaux.has(id):
+				continue
+			# Sac plein : rien n'est noté, il viendra au prochain chargement.
+			if not _est_quelque_part(id, ancienne):
+				if not _donnees.inventaire.ramasser(id):
+					continue
+				get_node("/root/Debug").noter_objet("reçu", id, 1, "donné au départ")
+			_donnees.cadeaux.append(id)
 
 
-# Dans le sac ou en main, quelle que soit sa rareté.
-func _possede(id: String) -> bool:
+# Dans le sac, porté ou au sol, quels que soient sa rareté et son niveau. Au coffre
+# seulement pour une sauvegarde d'avant la note : sinon il vient d'une autre partie.
+func _est_quelque_part(id: String, coffre_aussi: bool) -> bool:
+	var sauvegarde := get_node("/root/Sauvegarde")
 	var cles: Array = _donnees.inventaire.vers_dictionnaire().keys()
-	cles.append(_donnees.personnage.equipement.obtenir("arme"))
+	cles.append_array(_donnees.personnage.equipement.vers_dictionnaire().values())
+	cles.append_array(sauvegarde.au_sol.map(func(fiche: Dictionary) -> String: return fiche["cle"]))
+	if coffre_aussi:
+		cles.append_array(sauvegarde.coffre.vers_dictionnaire().keys())
 	return cles.any(func(c: String) -> bool: return c.get_slice(":", 0) == id)
 
 
@@ -258,7 +327,20 @@ func _tenue() -> Dictionary:
 	return ArmeEnMain.tenue(Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")))
 
 
+# Le casque et la cape font partie du modèle : montrés s'ils sont portés, là où
+# le joueur peut les enlever (data/emplacements.json, "pieces_du_modele").
+func _montrer_les_pieces() -> void:
+	if not Catalogue.systeme_actif(Butin.SYSTEME_16):
+		return
+	for emplacement in Catalogue.lister_emplacements():
+		for nom in emplacement.get("pieces_du_modele", []):
+			var piece := _joueur.get_node("Knight").find_child(nom, true, false) as Node3D
+			if piece != null:
+				piece.visible = _donnees.personnage.equipement.obtenir(emplacement["id"]) != ""
+
+
 func _montrer_equipement() -> void:
+	_montrer_les_pieces()
 	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
 	for emplacement in OS_PAR_EMPLACEMENT:
 		if _attaches.has(emplacement):

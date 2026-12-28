@@ -7,9 +7,14 @@
 	"comment": "S'approcher d'un squelette et faire un clic droit dessus, ou lui lancer un coup, un tir ou des poignards. Échap, ou un clic dans le vide, arrête l'attaque.",
 	"reglages": [
 		{
-			"nom": "Dégâts du coup au niveau 1",
+			"nom": "Dégâts du coup au niveau 1, au corps à corps",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "auto_attaque_degats"
+		},
+		{
+			"nom": "Dégâts du tir au niveau 1, à l'arc ou à l'arbalète",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "auto_attaque_degats_distance"
 		},
 		{
 			"nom": "Secondes entre deux coups, au corps à corps",

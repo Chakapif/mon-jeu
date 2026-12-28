@@ -3,22 +3,27 @@
  "title": "marchand",
  "type": "object",
  "properties": {
+  "edition": {"type": "integer"},
   "taille_stock": {"type": "integer"},
   "bonus_peu_commun_par_palier": {"type": "number"},
+  "raretes_par_reputation": {"type": "array", "items": {"type": "object"}},
   "multiplicateur_vente": {"type": "number"},
+  "prix_par_niveau": {"type": "number"},
   "multiplicateur_rachat": {"type": "number"},
   "rachats_max": {"type": "integer"},
+  "toujours": {"type": "object"},
   "stock": {
    "type": "array",
    "items": {
     "type": "object",
     "properties": {
      "objet": {"type": "string"},
+     "liste": {"type": "string"},
+     "toujours": {"type": "boolean"},
      "poids": {"type": "number"},
      "quantite": {"type": "array", "items": {"type": "integer"}}
     },
-    "additionalProperties": false,
-    "required": ["objet", "poids"]
+    "additionalProperties": false
    }
   }
  },

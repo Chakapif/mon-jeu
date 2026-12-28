@@ -51,7 +51,7 @@ Licence : CC0. 8 modèles, dont 1 utilisés.
 
 ### `assets/kaykit/dungeon`
 
-Licence : CC0. 203 modèles, dont 17 utilisés.
+Licence : CC0. 203 modèles, dont 20 utilisés.
 
 #### Armes (10)
 
@@ -59,13 +59,13 @@ Licence : CC0. 203 modèles, dont 17 utilisés.
 
 #### Bâtiments (78)
 
-- Utilisé dans le jeu (glb) : `floor_foundation_allsides`, `floor_tile_large`, `floor_wood_large`, `pillar`, `stairs_wood`, `stairs_wood_decorated`, `wall`, `wall_doorway`, `wall_half`
-- En réserve (glb) : `barrier_column`, `bed_floor`, `column`, `floor_dirt_large`, `floor_dirt_large_rocky`, `floor_dirt_small_A`, `floor_dirt_small_B`, `floor_dirt_small_C`, `floor_dirt_small_D`, `floor_dirt_small_corner`, `floor_dirt_small_weeds`, `floor_foundation_corner`, `floor_foundation_diagonal_corner`, `floor_foundation_front`, `floor_foundation_front_and_back`, `floor_foundation_front_and_sides`, `floor_tile_big_grate`, `floor_tile_big_grate_open`, `floor_tile_big_spikes`, `floor_tile_extralarge_grates`, `floor_tile_extralarge_grates_open`, `floor_tile_grate`, `floor_tile_grate_open`, `floor_tile_large_rocks`, `floor_tile_small`, `floor_tile_small_broken_A`, `floor_tile_small_broken_B`, `floor_tile_small_corner`, `floor_tile_small_decorated`, `floor_tile_small_weeds_A`, `floor_tile_small_weeds_B`, `floor_wood_large_dark`, `floor_wood_small`, `floor_wood_small_dark`, `pillar_decorated`, `stairs`, `stairs_wall_left`, `stairs_wall_right`, `stairs_walled`, `stairs_wide`, `wall_Tsplit`, `wall_Tsplit_sloped`, `wall_arched`, `wall_archedwindow_gated`, `wall_archedwindow_gated_scaffold`, `wall_archedwindow_open`, `wall_broken`, `wall_corner`, `wall_corner_gated`, `wall_corner_scaffold`, `wall_corner_small`, `wall_cracked`, `wall_crossing`, `wall_doorway_Tsplit`, `wall_doorway_scaffold`, `wall_doorway_sides`, `wall_endcap`, `wall_gated`, `wall_half_endcap`, `wall_half_endcap_sloped`, `wall_open_scaffold`, `wall_pillar`, `wall_scaffold`, `wall_shelves`, `wall_sloped`, `wall_window_closed`, `wall_window_closed_scaffold`, `wall_window_open`, `wall_window_open_scaffold`
+- Utilisé dans le jeu (glb) : `floor_foundation_allsides`, `floor_tile_large`, `floor_tile_small`, `floor_wood_large`, `pillar`, `stairs_wood`, `stairs_wood_decorated`, `wall`, `wall_doorway`, `wall_half`
+- En réserve (glb) : `barrier_column`, `bed_floor`, `column`, `floor_dirt_large`, `floor_dirt_large_rocky`, `floor_dirt_small_A`, `floor_dirt_small_B`, `floor_dirt_small_C`, `floor_dirt_small_D`, `floor_dirt_small_corner`, `floor_dirt_small_weeds`, `floor_foundation_corner`, `floor_foundation_diagonal_corner`, `floor_foundation_front`, `floor_foundation_front_and_back`, `floor_foundation_front_and_sides`, `floor_tile_big_grate`, `floor_tile_big_grate_open`, `floor_tile_big_spikes`, `floor_tile_extralarge_grates`, `floor_tile_extralarge_grates_open`, `floor_tile_grate`, `floor_tile_grate_open`, `floor_tile_large_rocks`, `floor_tile_small_broken_A`, `floor_tile_small_broken_B`, `floor_tile_small_corner`, `floor_tile_small_decorated`, `floor_tile_small_weeds_A`, `floor_tile_small_weeds_B`, `floor_wood_large_dark`, `floor_wood_small`, `floor_wood_small_dark`, `pillar_decorated`, `stairs`, `stairs_wall_left`, `stairs_wall_right`, `stairs_walled`, `stairs_wide`, `wall_Tsplit`, `wall_Tsplit_sloped`, `wall_arched`, `wall_archedwindow_gated`, `wall_archedwindow_gated_scaffold`, `wall_archedwindow_open`, `wall_broken`, `wall_corner`, `wall_corner_gated`, `wall_corner_scaffold`, `wall_corner_small`, `wall_cracked`, `wall_crossing`, `wall_doorway_Tsplit`, `wall_doorway_scaffold`, `wall_doorway_sides`, `wall_endcap`, `wall_gated`, `wall_half_endcap`, `wall_half_endcap_sloped`, `wall_open_scaffold`, `wall_pillar`, `wall_scaffold`, `wall_shelves`, `wall_sloped`, `wall_window_closed`, `wall_window_closed_scaffold`, `wall_window_open`, `wall_window_open_scaffold`
 
 #### Objets (115)
 
-- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
-- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large`, `barrel_large_decorated`, `barrel_small`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `bottle_C_green`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
+- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
+- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `bottle_C_green`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
 
 ### `assets/kaykit/forest`
 
@@ -120,7 +120,7 @@ Licence : CC0. 229 modèles, dont 6 utilisés.
 
 ### `assets/kaykit/medieval-hexagon`
 
-Licence : CC0. 161 modèles, dont 0 utilisés.
+Licence : CC0. 161 modèles, dont 1 utilisés.
 
 #### Armes (7)
 
@@ -128,7 +128,8 @@ Licence : CC0. 161 modèles, dont 0 utilisés.
 
 #### Bâtiments (58)
 
-- En réserve (gltf) : `building_archeryrange_blue`, `building_archeryrange_green`, `building_archeryrange_red`, `building_archeryrange_yellow`, `building_barracks_blue`, `building_barracks_green`, `building_barracks_red`, `building_barracks_yellow`, `building_bridge_A`, `building_bridge_B`, `building_castle_blue`, `building_castle_green`, `building_castle_red`, `building_castle_yellow`, `building_lumbermill_blue`, `building_lumbermill_green`, `building_lumbermill_red`, `building_lumbermill_yellow`, `building_market_blue`, `building_market_green`, `building_market_red`, `building_market_yellow`, `building_mine_blue`, `building_mine_green`, `building_mine_red`, `building_mine_yellow`, `building_tower_A_blue`, `building_tower_A_green`, `building_tower_A_red`, `building_tower_A_yellow`, `building_tower_B_blue`, `building_tower_B_green`, `building_tower_B_red`, `building_tower_B_yellow`, `building_tower_base_blue`, `building_tower_base_green`, `building_tower_base_red`, `building_tower_base_yellow`, `building_well_blue`, `building_well_green`, `building_well_red`, `building_well_yellow`, `building_windmill_blue`, `building_windmill_green`, `building_windmill_red`, `building_windmill_yellow`, `fence_stone_straight`, `fence_stone_straight_gate`, `fence_wood_straight`, `fence_wood_straight_gate`, `resource_lumber`, `wall_corner_A_gate`, `wall_corner_A_inside`, `wall_corner_A_outside`, `wall_corner_B_inside`, `wall_corner_B_outside`, `wall_straight`, `wall_straight_gate`
+- Utilisé dans le jeu (gltf) : `building_tower_base_blue`
+- En réserve (gltf) : `building_archeryrange_blue`, `building_archeryrange_green`, `building_archeryrange_red`, `building_archeryrange_yellow`, `building_barracks_blue`, `building_barracks_green`, `building_barracks_red`, `building_barracks_yellow`, `building_bridge_A`, `building_bridge_B`, `building_castle_blue`, `building_castle_green`, `building_castle_red`, `building_castle_yellow`, `building_lumbermill_blue`, `building_lumbermill_green`, `building_lumbermill_red`, `building_lumbermill_yellow`, `building_market_blue`, `building_market_green`, `building_market_red`, `building_market_yellow`, `building_mine_blue`, `building_mine_green`, `building_mine_red`, `building_mine_yellow`, `building_tower_A_blue`, `building_tower_A_green`, `building_tower_A_red`, `building_tower_A_yellow`, `building_tower_B_blue`, `building_tower_B_green`, `building_tower_B_red`, `building_tower_B_yellow`, `building_tower_base_green`, `building_tower_base_red`, `building_tower_base_yellow`, `building_well_blue`, `building_well_green`, `building_well_red`, `building_well_yellow`, `building_windmill_blue`, `building_windmill_green`, `building_windmill_red`, `building_windmill_yellow`, `fence_stone_straight`, `fence_stone_straight_gate`, `fence_wood_straight`, `fence_wood_straight_gate`, `resource_lumber`, `wall_corner_A_gate`, `wall_corner_A_inside`, `wall_corner_A_outside`, `wall_corner_B_inside`, `wall_corner_B_outside`, `wall_straight`, `wall_straight_gate`
 
 #### Nature (45)
 
@@ -187,6 +188,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/quaternius/canon`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `canon`
+
 ### `assets/quaternius/creatures`
 
 Licence : CC0. 12 modèles, dont 4 utilisés.
@@ -195,6 +204,14 @@ Licence : CC0. 12 modèles, dont 4 utilisés.
 
 - Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `yeti`
 - En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
+
+### `assets/quaternius/cristal`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `cristal`
 
 ### `assets/quaternius/sorcier`
 
@@ -305,6 +322,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
+| `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
@@ -314,7 +332,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 4 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 27 | 2 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 32 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
@@ -324,11 +342,12 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/kaykit/furniture` | images | 0 | 1 | CC0 |
 | `assets/kaykit/halloween` | images | 0 | 1 | CC0 |
 | `assets/kaykit/medieval` | images | 0 | 14 | CC0 |
-| `assets/kaykit/medieval-hexagon` | images | 0 | 7 | CC0 |
+| `assets/kaykit/medieval-hexagon` | images | 1 | 6 | CC0 |
 | `assets/kaykit/resources` | images | 0 | 1 | CC0 |
 | `assets/kaykit/restaurant` | images | 0 | 1 | CC0 |
 | `assets/kaykit/skeletons` | images | 1 | 5 | CC0 |
 | `assets/kaykit/weapons` | images | 0 | 1 | CC0 |
+| `assets/matieres` | images | 8 | 0 | par fichier, voir `assets/matieres/SOURCES.md` |
 | `assets/musiques/combat` | sons | 1 | 0 | CC0 |
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
@@ -336,10 +355,11 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
+| `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
-| `assets/sons/kenney_rpg` | sons | 22 | 29 | CC0 |
+| `assets/sons/kenney_rpg` | sons | 27 | 24 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
 | `assets/sons/rpg` | sons | 16 | 64 | CC0 |

@@ -29,6 +29,8 @@ var ile := -1              ## l'île du combat en cours
 var gardien: Node3D
 var dernier := ""          ## le monstre tiré la dernière fois
 var en_garde := true       ## faux : plus de monstre, plus de barrière
+var renfort_vie := 1.0     ## multiplie la vie des prochains monstres
+var force := 1.0           ## et leurs dégâts
 
 var _iles: Node3D
 var _portail: Portail
@@ -194,6 +196,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.gains = reglages["butin"]
 	noeud.duree_corps = reglages["duree_cadavre_s"]
 	noeud.position = to_local(lieu)
+	noeud.set_meta("origine", "île %d" % ile)  # fichier de partie
 	add_child(noeud)
 	# La vie suit ce que le joueur peut faire : un combat dure toujours autant.
 	if Catalogue.systeme_actif("vie_selon_niveau"):
@@ -202,6 +205,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 		noeud.pv_max = vie
 		noeud.personnage.definir_pv_max(vie)
 		noeud.personnage.definir_pv(vie)
+	noeud.renforcer(renfort_vie, force)
 	noeud.mort.connect(_gagner)
 	gardien = noeud
 
@@ -227,7 +231,8 @@ func _fermer_le_portail() -> void:
 
 ## Nouvelle montée : tout se referme, chaque île redemande un monstre.
 func reinitialiser() -> void:
-	if not en_garde:
+	# Hors de l'arbre : la mort l'a demandé, mais la carte s'est fermée avant.
+	if not en_garde or not is_inside_tree():
 		return
 	_a_vole = false
 	for noeud in [gardien, _sorcier]:

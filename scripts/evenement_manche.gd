@@ -21,7 +21,9 @@ const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Vagues := preload("res://scripts/vagues.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
+const VolMJ := preload("res://scripts/vol_mj.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 
@@ -165,6 +167,11 @@ func numero_de_manche() -> int:
 	return memoire.manche
 
 
+## Vrai depuis la victoire sur le dragon volant, jusqu'à la prochaine mort.
+func victoire() -> bool:
+	return _victoire or memoire != null and memoire.etat.get("cycle_fini", false)
+
+
 ## La manche ne finit pas tant que l'évènement n'est pas gagné.
 func _retenir(oui: bool) -> void:
 	var source := get_tree().get_first_node_in_group("vagues")
@@ -223,7 +230,8 @@ func _process(delta: float) -> void:
 ## après « delai_ideal_s » à la meilleure place autour du joueur.
 func _scene_prete(quand: Dictionary, delta: float) -> bool:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	if joueur == null or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
+	if joueur == null or VolMJ.en_vol(joueur) \
+			or distance_a_la_rive(joueur.global_position) > float(quand["pres_du_lac_m"]):
 		_attente_lac = 0.0
 		return false
 	_attente_lac += delta
@@ -376,6 +384,7 @@ func _rendre(nom: String) -> void:
 	_entrer_en_scene(nom, acteur)
 	acteur.visible = true
 	acteur.process_mode = Node.PROCESS_MODE_INHERIT
+	get_node("/root/Debug").noter_entree(acteur, "sur la carte")
 	_montrer_sur_la_carte(acteur)
 	var corps := _corps(acteur)
 	if corps != null and "retenir_mort" in corps:
@@ -475,6 +484,7 @@ func _presenter(nom: String, d_un_coup: bool) -> void:
 	if reglage.get("par_le_portail", false):
 		await _sortir_du_portail(noeud, d_un_coup)
 		return
+	get_node("/root/Debug").noter_entree(noeud, "évènement")
 	if reglage.get("une_par_une", false) and not d_un_coup and not deja_la:
 		_lever_les_iles(noeud)  # sans attendre : la scène continue derrière
 		return
@@ -574,6 +584,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 		if lieu.size() == 3:
 			corps.global_position = Vector3(lieu[0], lieu[1], lieu[2])
 		noeud.process_mode = Node.PROCESS_MODE_INHERIT
+		get_node("/root/Debug").noter_entree(noeud, "évènement")
 		_lancer_la_traque.call_deferred(corps)
 		return
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -620,6 +631,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	if tour != _tour:
 		return
 	noeud.process_mode = Node.PROCESS_MODE_INHERIT
+	get_node("/root/Debug").noter_entree(noeud, "évènement")
 	_noter("boss en place %s" % [fin])
 	_lancer_la_traque(corps)
 
@@ -1011,6 +1023,7 @@ func _fermer_le_chemin() -> void:
 		_barriere.profondeur = 4.0
 		# Presque toujours solide : elle ne doit retenir que le joueur.
 		_barriere.calque = Calques.FEU
+		_barriere.add_to_group("barriere_des_iles")  # lu par vol_plane.gd
 		add_child(_barriere)
 		_barriere.global_position = pied
 		_barriere.rotation.y = atan2(-vers.x, -vers.z)
@@ -1059,6 +1072,14 @@ func _oublier_la_barriere() -> void:
 	_barriere = null
 
 
+## Ce que la manche ajoute à ses boss et à leurs monstres (data/vagues.json) :
+## rien à la première manche de l'évènement, puis autant qu'aux squelettes.
+func _renfort(reglage: String) -> float:
+	if not est_la_manche():
+		return 1.0
+	return Vagues.renfort(reglage, memoire.manche, int(_fiche.get("premiere_manche", 10)))
+
+
 ## La vie du dragon volant tient toute la manche : pas de soin, et elle est
 ## gardée avec la partie. Une mort du joueur la rend entière.
 func _suivre_le_dragon() -> void:
@@ -1069,6 +1090,8 @@ func _suivre_le_dragon() -> void:
 	var tenue: bool = est_la_manche() and not memoire.etat.get("cycle_fini", false)
 	combat.sans_soin = tenue
 	combat.vol_compte = not (tenue and _vol_refuse)
+	combat.renfort_vie = _renfort("vie_par_vague")
+	combat.force = _renfort("degats_par_vague")
 	if not tenue:
 		return
 	var actuelle: Array = combat.vie_gardee()
@@ -1092,6 +1115,8 @@ func _suivre_les_gardiens() -> void:
 	var iles := _acteur(_cycle().get("iles", "iles"))
 	var gardiens := iles.get_node_or_null("Gardiens") if iles != null else null
 	if gardiens != null:
+		gardiens.renfort_vie = _renfort("vie_par_vague")
+		gardiens.force = _renfort("degats_par_vague")
 		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
 
 
@@ -1223,14 +1248,18 @@ func _relever_le_boss(lieu: Vector3) -> void:
 
 
 ## Cethiel dure « cethiel_duree_s » pour un joueur moyen de ce niveau, à son
-## arrivée comme à chaque résurrection. Ni minuteur, ni invincibilité.
+## arrivée comme à chaque résurrection. Ni minuteur, ni invincibilité. Les
+## manches suivantes multiplient cette vie, et ses coups.
 func _regler_la_vie(corps: Node3D) -> void:
-	if not Catalogue.systeme_actif("vie_selon_niveau") or not "pv_max" in corps:
+	if not "pv_max" in corps or not "force" in corps:
 		return
 	var joueur := get_tree().get_first_node_in_group("joueur")
 	if joueur == null:
 		return
-	var pv := VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"))
+	corps.force = _renfort("degats_par_vague")
+	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s")) \
+			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
+	pv = roundi(pv * _renfort("vie_par_vague"))
 	corps.set_meta("vie_reglee", true)
 	corps.pv_max = pv
 	corps.personnage.definir_pv_max(pv)
@@ -1238,7 +1267,7 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var barre = corps.get("_barre")
 	if barre != null:
 		barre.definir(corps.personnage.obtenir_nom(), pv)
-	_noter("vie de %s : %d" % [corps.personnage.obtenir_nom(), pv])
+	_noter("vie de %s : %d" % [get_node("/root/Debug").id_de(corps), pv])
 
 
 ## Le boss tombe en sursis : sa récompense n'est donnée qu'à la fin.
