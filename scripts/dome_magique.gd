@@ -195,6 +195,7 @@ func _construire_tour(i: int, y: float) -> void:
 	if Catalogue.systeme_actif("tours_du_dome"):
 		var interieur := (load(INTERIEUR) as PackedScene).instantiate()
 		interieur.orientation_degres = tour.rotation_degrees.y
+		interieur.nom = "tour %s du dôme" % nom.to_lower()
 		tour.add_child(interieur)
 
 

@@ -9,6 +9,7 @@
 		154
 	],
 	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis n'entrent pas.",
+	"trace": "\\[tour\\] arrivé en haut : tour \\w+ du dôme",
 	"reglages": [
 		{
 			"nom": "Longueur de l'escalier (degrés ; plus grand = pente plus douce)",

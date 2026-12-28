@@ -37,10 +37,13 @@ func _lancer() -> void:
 	_choisir("Sud")
 	_ouvrir_le_journal()
 	await _tester_porte(_donjon.get_node("TourDuDome/PorteBattante"), 3.0)
-	var deja := _lignes("tours").size()
+	_poser(_monde(0, 1.0, 16))  # dehors : on ne compte que ce qui suit
+	for i in 60:
+		await physics_frame
+	var deja := _lignes("tour").size()
 	await _tester_montee()
-	var ecrites := _lignes("tours").slice(deja)
-	_verifier(ecrites.size() >= 2 and ecrites[0].contains("tour sud du dôme : entré") and ecrites[1].contains("tour sud du dôme : arrivé en haut"),
+	var ecrites := _lignes("tour").slice(deja)
+	_verifier(ecrites.size() >= 2 and ecrites[0].contains("[tour] entré : tour sud du dôme") and ecrites[1].contains("[tour] arrivé en haut : tour sud du dôme, "),
 		"le fichier de partie note l'entrée, puis l'arrivée en haut %s" % [ecrites.slice(0, 2)])
 	await _tester_saut()
 	_tester_abri()

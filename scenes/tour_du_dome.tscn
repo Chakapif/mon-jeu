@@ -55,14 +55,6 @@ size = Vector3(3.6, 0.5, 8.75)
 [sub_resource type="ConvexPolygonShape3D" id="FormePerron"]
 points = PackedVector3Array(-2.75, 1.21, 8, -2.75, 1.21, 8.75, -2.75, -0.29, 11.35, -2.75, -1, 11.35, -2.75, -1, 8, 2.75, 1.21, 8, 2.75, 1.21, 8.75, 2.75, -0.29, 11.35, 2.75, -1, 11.35, 2.75, -1, 8)
 
-[sub_resource type="CylinderShape3D" id="FormeEntree"]
-height = 3.0
-radius = 5.0
-
-[sub_resource type="CylinderShape3D" id="FormeSommet"]
-height = 1.8
-radius = 6.6
-
 [node name="TourDuDome" type="Node3D"]
 script = ExtResource("script")
 porte_du_modele = AABB(-1.24, 1.19, 7.9, 2.48, 7.08, 0.45)
@@ -201,19 +193,3 @@ shape = SubResource("FormeSolCouloir")
 
 [node name="Perron" type="CollisionShape3D" parent="Corps"]
 shape = SubResource("FormePerron")
-
-[node name="Zones" type="Node3D" parent="."]
-
-[node name="Entree" type="Area3D" parent="Zones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
-collision_layer = 0
-
-[node name="Forme" type="CollisionShape3D" parent="Zones/Entree"]
-shape = SubResource("FormeEntree")
-
-[node name="Sommet" type="Area3D" parent="Zones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 36.1, 0)
-collision_layer = 0
-
-[node name="Forme" type="CollisionShape3D" parent="Zones/Sommet"]
-shape = SubResource("FormeSommet")

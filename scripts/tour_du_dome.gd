@@ -9,11 +9,6 @@ extends "res://scripts/tour_ouverte.gd"
 ## La porte orange est celle du modèle : elle est détachée, reçoit une épaisseur,
 ## et devient le battant de porte_battante.gd. Le cristal est aminci et posé sur le
 ## toit, pour qu'on tourne autour ; il garde sa hauteur, son rayon et le dôme.
-##
-## Entrer et arriver en haut laissent une ligne [tours] dans le fichier de partie.
-
-## Quelqu'un entre dans la tour, ou arrive en haut.
-signal visitee(corps: Node3D, en_haut: bool)
 
 ## La porte dans le modèle, et le contour de son panneau (origine au milieu du bas).
 @export var porte_du_modele: AABB
@@ -42,8 +37,6 @@ func _amenager() -> void:
 	mur.set_faces($Salle/Murs/Fut.transform * $Salle/Murs/Fut.mesh.get_faces())
 	$Corps/Fut.shape = mur
 	_amincir_le_cristal()
-	$Zones/Entree.body_entered.connect(_noter.bind(false))
-	$Zones/Sommet.body_entered.connect(_noter.bind(true))
 
 
 func _percer(modele: Node3D, volumes: Array[Array], au_batiment := true) -> void:
@@ -131,11 +124,3 @@ func _devant_du_panneau(porte: Mesh, modele: MeshInstance3D) -> float:
 
 func _en_3d(p: Vector2) -> Vector3:
 	return Vector3(p.x, p.y, 0.0)
-
-
-func _noter(corps: Node3D, en_haut: bool) -> void:
-	if not corps.is_in_group("joueur"):
-		return
-	visitee.emit(corps, en_haut)
-	get_node("/root/Debug").noter("tours", "tour %s du dôme : %s" % [
-		String(_batiment.name).trim_prefix("Tour").to_lower(), "arrivé en haut" if en_haut else "entré"])
