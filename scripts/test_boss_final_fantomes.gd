@@ -11,6 +11,7 @@ const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const LOIN := Vector3(200.0, 0.0, 0.0)
 const MILIEU := 2.2  # mètres entre le nœud d'un fantôme et le milieu de son corps
+const TAILLE := Vector2(2.0, 7.0)  # mètres, le plus grand côté du corps d'un fantôme qui part
 const PRES := 8.0  # mètres entre un fantôme et ce qu'on voit de lui
 
 var _echecs := 0
@@ -142,6 +143,8 @@ func _un_fantome(element: String) -> void:
 	_verifier(_en_vue(fantome) == 0, "caché entre deux attaques")
 	fantome.se_montrer()
 	_verifier(_en_vue(fantome) > 0, "le Sorcier vaincu, on le voit")
+	var taille := _taille(fantome)
+	_verifier(taille > TAILLE.x and taille < TAILLE.y, "son corps fait %.1f m (entre %d et %d)" % [taille, TAILLE.x, TAILLE.y])
 	fantome.global_position = Vector3(-60.0, 40.0, 25.0)
 	for i in 3:
 		await physics_frame
@@ -185,3 +188,13 @@ func _en_vue(fantome: Node3D) -> int:
 		if maille.is_visible_in_tree() and milieu.distance_to(fantome.global_position) < PRES:
 			vus += 1
 	return vus
+
+
+# Le plus grand côté de ce qu'on voit de lui.
+func _taille(fantome: Node3D) -> float:
+	var boite := AABB()
+	for maille: MeshInstance3D in fantome.find_children("*", "MeshInstance3D", true, false):
+		if maille.is_visible_in_tree():
+			var morceau := maille.global_transform * maille.get_aabb()
+			boite = morceau if boite.size == Vector3.ZERO else boite.merge(morceau)
+	return boite.get_longest_axis_size()
