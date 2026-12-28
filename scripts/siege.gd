@@ -292,6 +292,7 @@ func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary) -> void
 	if special.has("echelle"):
 		ennemi.modele_racine.scale = Vector3.ONE * float(special["echelle"])
 	ennemi.distance_abandon = 0.0
+	ennemi.inebranlable = special.get("inebranlable", ennemi.inebranlable)
 	ennemi.set_meta("porte_x", float(role.get("porte_x", 1.0)))  # porte_du_chateau.gd
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	if role.get("vise", "coffre") == "coffre":
