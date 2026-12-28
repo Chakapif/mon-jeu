@@ -192,7 +192,12 @@ func degats(base: int, capacite: Dictionary) -> int:
 
 ## Part des dégâts qui passe encore, armure déjà comptée.
 func part_recue() -> float:
-	var part: float = Styles.part_des_cartes_d_armure(_donnees) * ultimes.facteur_recus()
+	return Styles.part_des_cartes_d_armure(_donnees) * part_du_moment()
+
+
+## Ce que la charge et le Géant laissent passer.
+func part_du_moment() -> float:
+	var part: float = ultimes.facteur_recus()
 	return part * float(_charge["facteur_recus"]) if en_charge() else part
 
 

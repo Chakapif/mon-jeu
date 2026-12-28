@@ -162,6 +162,8 @@ var part_de_recompense := 1.0
 var raretes_du_butin := {}
 ## Rien ne le repousse ni ne l'étourdit : la Charge s'arrête sur lui.
 var inebranlable := false
+## Le coup levé de la Brute : voir coup_de_brute.gd.
+var coup_leve: Node = null
 
 var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 
@@ -412,6 +414,10 @@ func _physics_process(delta: float) -> void:
 		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
 	lecteur.active = not endormi
 	if endormi:
+		return
+	if coup_leve != null and coup_leve.leve():
+		coup_leve.avancer(delta)
+		move_and_slide()
 		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
@@ -728,6 +734,9 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)):
 		_recharge = cadence_attaque
+		if coup_leve != null:
+			coup_leve.lever(vers_joueur)
+			return
 		_impact_dans = delai_impact
 		_jouer(anim_attaque, true)
 	elif not lecteur.is_playing():
@@ -830,7 +839,7 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if renonce or Controles.encaisse_sans_broncher(self):
+	if renonce or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.leve():
 		return
 	# Frappé pendant qu'il est sonné : il le reste au moins aussi longtemps.
 	var deja := _reaction if etat == Etat.TOUCHE else 0.0
@@ -1066,6 +1075,8 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 		return
 	etat = nouvel_etat
 	_impact_dans = -1.0  # changer d'état annule le coup en cours
+	if coup_leve != null:
+		coup_leve.baisser()
 	_chemin_perime_dans = 0.0
 	if marche != null and etat != Etat.MORT:
 		vitesse = marche.allure() if etat == Etat.MARCHE else marche.course

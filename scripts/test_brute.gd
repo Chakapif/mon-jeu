@@ -1,0 +1,258 @@
+extends SceneTree
+## =============================================================================
+## test_brute.gd — La Brute lève sa hache, puis enlève 80 % de la vie (Jeanzantest)
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_brute.gd
+## De vraies Brutes de vague, posées devant le héros. Code de sortie 1 si un test échoue.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Assaut := preload("res://scripts/assaut.gd")
+const PLAINE := Vector3(-110.0, 0.6, 60.0)
+
+var _echecs := 0
+var _joueur: Node
+var _corps: CharacterBody3D
+var _combat: Node
+var _vagues: Node
+var _heros: Personnage
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _images(combien: int) -> void:
+	for i in combien:
+		await physics_frame
+
+
+func _lancer() -> void:
+	_joueur = root.get_node("Joueur")
+	change_scene_to_file(Cartes.CARTES["jeanzantest"]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.has_node("Vagues"):
+			break
+	_corps = current_scene.get_node("Player")
+	_combat = _corps.get_node("CombatJoueur")
+	_vagues = current_scene.get_node("Vagues")
+	_heros = _joueur.personnage
+	for i in 1200:
+		await physics_frame
+		if _vagues._navigation.est_prete():
+			break
+		OS.delay_msec(10)  # calculée en tâche de fond, en temps réel
+	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.free()
+	_joueur.ameliorations.charger_dictionnaire({"paliers_choisis": 12})  # aucune carte à choisir
+	await _le_coup()
+	await _la_zone()
+	await _s_en_proteger()
+	await _rien_ne_l_arrete()
+	await _deux_brutes()
+	await _les_autres()
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+# [param ennemis] d'une vague 9, posés à [param distance] m autour du héros, en pleine vie.
+func _poser(ennemis: Dictionary, distance := 2.2) -> Array:
+	_vagues._retirer_les_ennemis()
+	_joueur.assaut.nouvelle_partie()
+	_joueur.assaut.vie = 1.0
+	_heros.restaurer_tout()
+	Assaut.reglages()["vagues"]["9"] = [{"route": "ouest", "apres_s": 0, "ennemis": ennemis}]
+	_vagues.lancer(9)
+	for i in 400:
+		await physics_frame
+		if _vagues._total > 0 and _vagues._vivants.size() == _vagues._total:
+			break
+	_corps.global_position = PLAINE
+	_corps.velocity = Vector3.ZERO
+	await _images(5)
+	var foule: Array = _vagues.ennemis_vivants()
+	for i in foule.size():
+		foule[i].global_position = _corps.global_position + Vector3(distance, 0.0, 0.0).rotated(Vector3.UP, i * TAU / foule.size())
+		foule[i].velocity = Vector3.ZERO
+		foule[i].marche.frappe()
+	return foule
+
+
+func _zones() -> Array:
+	return get_nodes_in_group("annonce_sol").filter(func(z: Node) -> bool: return not z.is_queued_for_deletion())
+
+
+# Attend la zone rouge. Rend les secondes attendues, ou -1.
+func _attendre_la_zone() -> float:
+	for i in 600:
+		if not _zones().is_empty():
+			return i / 60.0
+		await physics_frame
+	return -1.0
+
+
+# Attend que la zone parte. Rend les secondes attendues et la vie perdue, en pour cent.
+func _attendre_le_coup() -> Vector2:
+	var vie := _heros.obtenir_pv()
+	for i in 300:
+		if _zones().is_empty():
+			return Vector2(i / 60.0, 100.0 * (vie - _heros.obtenir_pv()) / _heros.obtenir_pv_max())
+		await physics_frame
+	return Vector2(-1.0, 0.0)
+
+
+func _habiller(style: String, rarete := "") -> void:
+	for emplacement in ["arme", "bouclier", "casque", "torse"]:
+		_joueur.desequiper(emplacement)
+	if style != "":
+		current_scene.find_child("CommandesStyles", true, false).style(PackedStringArray([style, rarete] if rarete != "" else [style]))
+	await _images(5)
+
+
+func _le_coup() -> void:
+	print("\n-- 80 % de la vie, quels que soient le niveau et l'armure --")
+	for cas in [[1, "", ""], [12, "", ""], [12, "guerrier", "legendaire"], [22, "mage", "rare"], [40, "guerrier", "epique"]]:
+		_heros.definir_niveau(cas[0])
+		await _habiller(cas[1], cas[2])
+		await _poser({"brute": 1})
+		await _attendre_la_zone()
+		_heros.definir_pv(_heros.obtenir_pv_max())
+		var coup := await _attendre_le_coup()
+		_verifier(absf(coup.y - 80.0) < 0.2 and _heros.est_vivant(), "niveau %d, %s, armure %d %% : %.1f %% de la vie, debout" % [cas[0],
+			"sans tenue" if cas[1] == "" else cas[1] + " " + cas[2], roundi(_heros.reduction_armure() * 100.0), coup.y])
+	_heros.definir_niveau(12)
+	await _habiller("")
+
+
+func _la_zone() -> void:
+	print("\n-- La hache levée et la zone rouge --")
+	var brute: Node3D = (await _poser({"brute": 1}))[0]
+	await _attendre_la_zone()
+	var depart := brute.global_position * Vector3(1, 0, 1)
+	var regard: float = brute.modele_racine.global_rotation.y
+	for i in 80:  # il tourne autour d'elle : elle ne le suit plus
+		_corps.global_position = brute.global_position + Vector3(2.2, 0.0, 0.0).rotated(Vector3.UP, i * 0.05)
+		await physics_frame
+	_verifier((brute.global_position * Vector3(1, 0, 1)).distance_to(depart) < 0.1 and is_equal_approx(brute.modele_racine.global_rotation.y, regard), "elle reste plantée, tournée du même côté")
+	var coup := await _attendre_le_coup()
+	_verifier(absf(coup.x + 80.0 / 60.0 - 1.5) < 0.05, "%.2f s entre la hache levée et le coup" % (coup.x + 80.0 / 60.0))
+	for cas in [["derrière elle", Vector3(-2.0, 0.0, 0.0), 0.0], ["à côté d'elle", Vector3(0.0, 0.0, 2.5), 0.0], ["trop loin", Vector3(6.0, 0.0, 0.0), 0.0],
+			["en l'air, après un double saut", Vector3(2.0, 3.0, 0.0), 0.0], ["resté dedans", Vector3(2.5, 0.0, 0.0), 80.0]]:
+		brute = (await _poser({"brute": 1}))[0]
+		await _attendre_la_zone()
+		_heros.definir_pv(_heros.obtenir_pv_max())
+		# Repère de la Brute : X vers le héros qu'elle visait.
+		var devant := (_corps.global_position - brute.global_position) * Vector3(1, 0, 1)
+		var angle := Vector3.RIGHT.signed_angle_to(devant.normalized(), Vector3.UP)
+		var ou: Vector3 = brute.global_position + (cas[1] as Vector3).rotated(Vector3.UP, angle)
+		var attendre := func() -> void:
+			_corps.global_position = ou
+			_corps.velocity = Vector3.ZERO
+		physics_frame.connect(attendre)
+		coup = await _attendre_le_coup()
+		physics_frame.disconnect(attendre)
+		_verifier(coup.x > 1.4 and absf(coup.y - cas[2]) < 0.2, "%s : %.0f %% de la vie" % [cas[0], coup.y])
+	# À pied, par de vraies touches, face à elle : du départ jusqu'au bord de la zone.
+	for cas in [["reculer", "de face"], ["pas_droite", "de face"], ["avancer", "en lui tournant le dos"]]:
+		var touche: String = cas[0]
+		brute = (await _poser({"brute": 1}))[0]
+		await _attendre_la_zone()
+		_heros.definir_pv(_heros.obtenir_pv_max())
+		var vers: Vector3 = brute.global_position - _corps.global_position
+		if touche == "avancer":
+			vers = -vers
+		_corps.cap = atan2(vers.x, vers.z)
+		_corps.get_node("CameraPivot").rotation.y = _corps.cap + PI
+		Input.action_press(touche)
+		var sorti := -1.0
+		for i in 90:
+			if not brute.coup_leve.touche(_corps.global_position):
+				sorti = i / 60.0
+				break
+			await physics_frame
+		coup = await _attendre_le_coup()
+		Input.action_release(touche)
+		_verifier(sorti > 0.0 and sorti < 0.6 and coup.y == 0.0, "à pied, touche « %s », %s : dehors en %.2f s, %.0f %% de la vie perdus en tout" % [touche, cas[1], sorti, coup.y])
+
+
+func _s_en_proteger() -> void:
+	print("\n-- Bouclier, parade, esquive et bulle --")
+	for cas in [["guerrier", "blocage"], ["guerrier", "parade"], ["elfe", "esquive"], ["mage", "bouclier_magique"]]:
+		await _habiller(cas[0])
+		await _poser({"brute": 1})
+		await _attendre_la_zone()
+		await _images(75)
+		_heros.definir_pv(_heros.obtenir_pv_max())
+		_combat._recharges.clear()
+		if cas[1] == "parade":
+			_combat.appuyer_garde("blocage") if _combat.has_method("appuyer_garde") else _combat.lancer("blocage")
+		else:
+			_combat.lancer(cas[1])
+		var coup := await _attendre_le_coup()
+		_verifier(coup.x > 0.1 and coup.y == 0.0, "%s : %.0f %% de la vie" % [cas[1], coup.y])
+		await _images(90)
+	await _habiller("")
+
+
+func _rien_ne_l_arrete() -> void:
+	print("\n-- Frappée ou tuée, la hache levée --")
+	var brute: Node3D = (await _poser({"brute": 1}))[0]
+	await _attendre_la_zone()
+	_heros.definir_pv(_heros.obtenir_pv_max())
+	for i in 8:
+		brute.subir_degats(1)
+		await _images(6)
+	var coup := await _attendre_le_coup()
+	_verifier(absf(coup.y - 80.0) < 0.2, "huit coups reçus ne l'arrêtent pas : %.0f %% de la vie" % coup.y)
+	brute = (await _poser({"brute": 1}))[0]
+	await _attendre_la_zone()
+	_heros.definir_pv(_heros.obtenir_pv_max())
+	await _images(30)
+	brute.subir_degats(99999999)
+	await _images(3)
+	_verifier(_zones().is_empty(), "tuée : la zone disparaît")
+	await _images(90)
+	_verifier(_heros.obtenir_pv() == _heros.obtenir_pv_max(), "et le coup ne part plus")
+
+
+func _deux_brutes() -> void:
+	print("\n-- Deux Brutes --")
+	var brutes := await _poser({"brute": 2})
+	var temps := [0.0]
+	var coups := []
+	for brute in brutes:
+		brute.coup_donne.connect(func() -> void: coups.append(snappedf(temps[0], 0.01)))
+	var ensemble := 0
+	for i in 1500:
+		_heros.definir_pv(_heros.obtenir_pv_max())
+		_joueur.assaut.vie = 1.0
+		await physics_frame
+		temps[0] += 1.0 / 60.0
+		ensemble = maxi(ensemble, _zones().size())
+	var ecart := INF
+	for i in range(1, coups.size()):
+		ecart = minf(ecart, coups[i] - coups[i - 1])
+	_verifier(coups.size() >= 8 and ecart > 1.4 and ensemble == 1, "%d coups en 25 s, jamais à moins de %.1f s, une seule hache levée à la fois %s" % [coups.size(), ecart, coups])
+
+
+func _les_autres() -> void:
+	print("\n-- Les autres squelettes ne changent pas --")
+	await _poser({"squelette_hache": 1, "squelette_guerrier": 1}, 1.4)
+	var pire := 0
+	var zones := 0
+	for i in 600:
+		var avant := _heros.obtenir_pv()
+		await physics_frame
+		pire = maxi(pire, avant - _heros.obtenir_pv())
+		zones = maxi(zones, _zones().size())
+		_heros.definir_pv(_heros.obtenir_pv_max())
+	var part := 100.0 * pire / _heros.obtenir_pv_max()
+	_verifier(pire > 0 and part <= 24.1 and zones == 0, "pas de zone rouge, %.1f %% de la vie au plus à une même image" % part)
+	_verifier(Assaut.reglages()["danger"]["coup_max_special"] == 0.25, "un autre spécial garderait ses 25 %")
