@@ -116,6 +116,13 @@ si une attaque s'en écarte de plus de 5 %.
 - **Force, Agilité, Intelligence, Endurance** : 1000 au niveau 1, +100 par niveau, plus
   les objets. 1 point d'Endurance donne 1 de vie, 1 point d'Intelligence 1 de mana.
   **Critique** et **Hâte** ne viennent que des objets, en pour cent, plafonnés à 35 et 25.
+- **Critique** : la chance qu'un coup fasse double dégât (`critique_multiplie`), tirée pour
+  chaque ennemi touché dans `coup_donne.gd`. Ni la brûlure ni l'ombre des armes du Néant
+  n'en font : elles suivent déjà la force du coup. Le chiffre s'écrit en gros, avec un « ! »,
+  et le journal garde `[combat] critique : <sort>, <dégâts> sur <ennemi>`.
+- **Hâte** : recharge, incantation, geste et coup automatique ÷ (1 + hâte), mana qui remonte
+  × (1 + hâte) (`Personnage.presser()`). Une incantation ne descend pas sous
+  `incantation_min_s` ; l'esquive et le bouclier ne changent pas (`sans_hate`).
 - **Dégâts** = base × (caractéristique + arme) ÷ 1000, une arme commune valant 333 au
   niveau 1. L'arme en main décide de la caractéristique (`armes`), les sorts magiques
   prennent l'Intelligence, `attaques` donne les exceptions (les poignards).
@@ -347,7 +354,7 @@ Le joueur = un `Personnage` + ce qui lui est propre.
   déjà occupé, l'ancien objet retourne dans l'inventaire avant.
 - `desequiper(emplacement: String) -> bool` — rend l'objet à l'inventaire.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
-- `signal coup_donne(cible, sort, voulu, pris, evite)` — une fois par ennemi touché
+- `signal coup_donne(cible, sort, voulu, pris, evite, critique)` — une fois par ennemi touché
   par le héros. Les chiffres de dégâts l'écoutent ; tout ce qui réagit à ses coups
   doit faire de même. Pour frapper un ennemi : `CoupDonne.porter(cible, degats)`
   (`coup_donne.gd`) ou `Explosion.blesser()`, jamais `cible.subir_degats()`
