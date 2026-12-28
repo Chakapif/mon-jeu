@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Tirer de loin sur un squelette d'un groupe : ses voisins ont un « ! » rouge et accourent.",
+	"trace": "\\[ennemi\\] entraide",
 	"reglages": [
 		{
 			"nom": "Il appelle jusqu'à (m, 0 = jamais)",

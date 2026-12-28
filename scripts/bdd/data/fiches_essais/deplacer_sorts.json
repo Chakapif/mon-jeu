@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.",
+	"trace": "\\[sorts\\] rangé",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 213,

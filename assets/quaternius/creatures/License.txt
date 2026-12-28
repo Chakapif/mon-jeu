@@ -21,3 +21,5 @@ blob_vert.glb : https://poly.pizza/m/y4kJh8EeYS
 squidle.glb : https://poly.pizza/m/54QyRcsogk
 tentacule.glb : https://poly.pizza/m/BR1vpIvvvv
 geant.glb : https://poly.pizza/m/BldaiPtyJa
+hywirl.glb : https://poly.pizza/m/zjr7CmWGER
+goleling.glb : https://poly.pizza/m/iHEuXiH6Aj
