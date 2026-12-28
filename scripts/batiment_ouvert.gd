@@ -2,8 +2,9 @@ extends Node3D
 ## =============================================================================
 ## batiment_ouvert.gd — Un bâtiment du château s'ouvre : on entre et on monte
 ## =============================================================================
-## Base commune du donjon (donjon_ouvert.gd) et de la tour de guet
-## (tour_ouverte.gd). La scène est posée par main.gd sous le bâtiment, dont le
+## Base commune du donjon (donjon_ouvert.gd), de la tour de guet (tour_ouverte.gd)
+## et des quatre tours du dôme (tour_du_dome.gd). La scène est posée par main.gd, ou
+## dome_magique.gd, sous le bâtiment, dont le
 ## modèle KayKit est plein ou creux mais sans entrée : on le perce au chargement,
 ## la scène apporte murs, escalier, lumières et collisions. chateau.tscn ne
 ## change pas.
@@ -12,6 +13,8 @@ extends Node3D
 ##
 ## Les ennemis n'entrent pas : la carte des chemins est lue avant l'ouverture,
 ## comme pour les îles volantes (iles_volantes.gd), et porte() les fait renoncer.
+## Ce que la scène ajoute dehors (une rampe) doit donc avoir ses propres
+## NavigationObstacle3D : elle les lit, eux.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")

@@ -34,7 +34,10 @@ const BarreEffets := preload("res://scripts/barre_effets.gd")
 func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
+		# Ce héros-là date d'avant la partie, lue juste après : il n'a perdu aucun sort.
+		get_node("/root/Joueur").talents.perdus = []
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
 
@@ -69,6 +72,8 @@ func _ready() -> void:
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
 	if Catalogue.systeme_actif("boss_final"):
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
+	if Catalogue.systeme_actif("elephants_guerre"):
+		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()
@@ -100,6 +105,7 @@ func _ready() -> void:
 		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
+	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
 	if Catalogue.systeme_actif("vagues"):
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
@@ -125,6 +131,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if not get_node("/root/Sauvegarde").rechargement:
 		get_node("/root/Debug").regler_terminal(false)
+		get_node("/root/Debug").regler_porte(false)
+	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.

@@ -19,9 +19,11 @@ extends Node
 ## tests en créent aussi des exemplaires séparés avec
 ## `preload("res://scripts/joueur.gd").new()`.
 
+const Talents := preload("res://scripts/talents.gd")
 const Butin := preload("res://scripts/butin.gd")
 
 var personnage: Personnage
+var talents: Talents
 var inventaire: Inventaire
 var quetes: GestionnaireQuetes
 var marchand: Marchand
@@ -51,6 +53,7 @@ var cadeaux = []
 
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
+	talents = Talents.new(personnage)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
 	marchand = Marchand.new()
@@ -61,6 +64,12 @@ func _init() -> void:
 	personnage.pv_change.connect(func(pv: int, _pv_max: int) -> void:
 		if pv <= 0:
 			personnage.effets.vider())
+
+
+## Ce que lance vraiment la case du sort [param id] : l'arme tenue peut changer
+## la capacité (un tir), et les talents l'améliorent. {} : rien.
+func capacite(id: String) -> Dictionary:
+	return talents.capacite(Catalogue.capacite_selon_arme(id, personnage.equipement.obtenir("arme")))
 
 
 func _process(delta: float) -> void:
@@ -182,7 +191,11 @@ func meilleures_forces() -> Dictionary:
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
 ## et repart avec ce qu'a un joueur neuf. Or, consommables, outils et quêtes restent.
 func perdre_l_equipement() -> void:
+	var ventes := marchand.rachats
 	marchand.oublier_l_equipement()
+	for vente: Dictionary in ventes:
+		if not marchand.rachats.has(vente):
+			_noter("perdu", vente["cle"], vente["quantite"], "n'est plus à racheter")
 	if _est_un_outil(personnage.equipement.obtenir("arme")):
 		desequiper("arme")
 	for emplacement in personnage.equipement.vers_dictionnaire():
@@ -195,17 +208,19 @@ func perdre_l_equipement() -> void:
 	var neuf: Node = (get_script() as GDScript).new()
 	for emplacement: String in neuf.personnage.equipement.vers_dictionnaire():
 		personnage.equipement.equiper_objet(emplacement, neuf.personnage.equipement.obtenir(emplacement))
+		_noter("reçu", personnage.equipement.obtenir(emplacement), 1, "équipement de départ")
 	var depart: Dictionary = neuf.inventaire.vers_dictionnaire()
 	for id_objet: String in depart:
 		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
 			inventaire.ajouter(id_objet, depart[id_objet])
+			_noter("reçu", id_objet, depart[id_objet], "équipement de départ")
 	neuf.free()
 
 
 # Fichier de partie. Les exemplaires des tests, hors de l'arbre, n'y écrivent pas.
-func _noter(quoi: String, cle: String, quantite := 1) -> void:
+func _noter(quoi: String, cle: String, quantite := 1, suite := "") -> void:
 	if cle != "" and is_inside_tree():
-		get_node("/root/Debug").noter_objet(quoi, cle, quantite)
+		get_node("/root/Debug").noter_objet(quoi, cle, quantite, suite)
 
 
 ## Écrit dans le fichier de partie tout ce qu'il a, juste avant qu'il le perde.
@@ -280,6 +295,7 @@ func vers_dictionnaire() -> Dictionary:
 		"marchand": marchand.vers_dictionnaire(),
 		"vague": vague,
 		"barre_objets": barre_objets.duplicate(),
+		"talents": talents.vers_dictionnaire(),
 	}
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
@@ -291,10 +307,21 @@ func vers_dictionnaire() -> Dictionary:
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	var donnees_personnage = donnees.get("personnage", {})
+	talents.commencer_le_chargement()
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
 		if is_inside_tree():
 			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
 		personnage.charger_dictionnaire(donnees_personnage)
+	else:
+		donnees_personnage = {}
+	var donnees_talents = donnees.get("talents", {})
+	var donnees_sorts = donnees_personnage.get("sorts")
+	var sus = donnees_sorts.get("connus") if donnees_sorts is Dictionary else null
+	talents.charger_dictionnaire(donnees_talents if typeof(donnees_talents) == TYPE_DICTIONARY else {},
+		sus if sus is Array else [])
+	# Relues avant les talents qui relèvent les maximums : elles ont pu être rognées.
+	personnage.definir_pv(maxi(personnage.obtenir_pv(), int(donnees_personnage.get("points_de_vie", 0))))
+	personnage.definir_mana(maxi(personnage.obtenir_mana(), int(donnees_personnage.get("mana", 0))))
 
 	# Deux clés ont pu devenir la même (niveau ramené au maximum, sauvegarde.gd).
 	inventaire.proteges = []

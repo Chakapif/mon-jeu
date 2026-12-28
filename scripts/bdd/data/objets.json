@@ -157,6 +157,38 @@
   "modele": ""
  },
  {
+  "id": "cape_elfe",
+  "nom": "Cape d'elfe",
+  "type": "armure",
+  "emplacement": "torse",
+  "valeur": 700,
+  "poids": 1.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 8,
+  "description": "Légère : la tenue des elfes.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/cape.svg",
+  "modele": "",
+  "systeme": "arbre_talents"
+ },
+ {
+  "id": "robe_magicien",
+  "nom": "Robe de magicien",
+  "type": "armure",
+  "emplacement": "torse",
+  "valeur": 700,
+  "poids": 1.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 8,
+  "description": "Fine : la tenue des magiciens.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/robe.svg",
+  "modele": "",
+  "systeme": "arbre_talents"
+ },
+ {
   "id": "collier",
   "nom": "Collier de vie",
   "type": "bijou",

@@ -23,6 +23,8 @@
 		{"objet": "ecu", "poids": 1},
 		{"objet": "casque", "poids": 2},
 		{"objet": "cuirasse", "poids": 1},
+		{"objet": "cape_elfe", "poids": 1},
+		{"objet": "robe_magicien", "poids": 1},
 		{"objet": "potion_vie", "poids": 4, "quantite": [2, 5]},
 		{"objet": "potion_mana", "poids": 2, "quantite": [2, 5]}
 	]

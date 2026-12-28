@@ -19,17 +19,28 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 
 ## Ce qu'on peut faire
 
-- Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château.
-- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes, contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
+- Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château. Tombé hors de la carte, on revient au départ sans rien perdre.
+- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes (trois sur la carte d'essai), contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
 - Combattre **80 squelettes** répartis sur la carte : au corps à corps, arbalétriers, mages de feu et de foudre. Leurs tirs s'esquivent en bougeant.
 - Utiliser six capacités : coup rapide, coup puissant, dash, lancer de poignards, boule de feu, foudre.
-- Monter de niveau (60 au maximum). Les niveaux ne donnent pas encore de bonus.
+- Monter de niveau (60 au maximum). Sur la carte de jeu, les niveaux ne donnent pas encore de bonus.
 - Fouiller les corps : armes, boucliers, armures, potions et pièces, de commun à épique. L'arme et le bouclier équipés se voient sur le chevalier.
 - Acheter et vendre chez **Gaspard**, dans la cour du château, près de la porte ouest.
 - Se repérer avec la minimap (en haut à droite) et la grande carte.
 - Entendre la musique (exploration, puis combat), la forêt, l'eau et les bruitages.
 
-La carte d'essai a en plus des îles volantes avec leur tremplin, un dragon dans le ciel, le boss Cethiel au bord du lac, la coupe du bois et des vagues de squelettes : la liste complète est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
+### En plus, sur la carte d'essai
+
+La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu avec `F2`. Pour choisir ce qui ira sur la carte de jeu : [#130](https://github.com/Chakapif/mon-jeu/issues/130).
+
+- **Le décor** : un ciel de l'espace, un dôme violet porté par quatre tours, des îles volantes et leurs cascades. On entre dans le donjon et dans la tour de guet, jusqu'en haut.
+- **Voler** : des tremplins, un canon au sommet de la tour de guet, et un vol plané où l'on pique pour prendre de la vitesse.
+- **Les ennemis** : des gardiens sur les îles, un dragon dans le ciel, le boss Cethiel au bord du lac, et des vagues de squelettes de plus en plus fortes (`/vague`). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
+- **Le combat** : arc et arbalète, bouclier à lever, sorts à incanter, arme qui frappe seule. Les coups forts repoussent ou étourdissent, et un squelette à la hache annonce son gros coup par un cercle jaune. Les dégâts s'écrivent au-dessus des ennemis, et la vie perdue reste grise un instant sur la barre du héros. Chaque niveau rend plus fort.
+- **L'équipement** : seize emplacements, un butin à ton niveau, jusqu'au légendaire. À la mort, tout est perdu, sauf la maison et ce qui est dans le coffre personnel du donjon.
+- **Les marchands** : trois, dans la cour du château (armes, armures, potions et outils). La boutique a deux onglets, un bouton « Tout vendre » et un cadenas pour protéger un objet de la vente.
+- **Bois, pierre et maison** : couper les arbres, miner de gros rochers qui servent aussi d'abris, avec des outils de cinq qualités, puis bâtir une maison (`H`).
+- **Et aussi** : des coffres à ouvrir, des chutes qui blessent un peu, et une longue-vue pour voler partout et envoyer une remarque.
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
@@ -61,9 +72,11 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
 | Clic droit bref sur un corps ou un coffre à butin (tout près) | le fouiller, l'ouvrir |
 | Clic droit bref sur ton coffre, une porte, le canon ou un objet au sol | l'ouvrir ; ouvrir ou refermer ; entrer ; le ramasser (carte d'essai) |
-| Clic droit bref sur Gaspard | commercer |
+| Clic droit bref sur un marchand | commercer |
+| Clic droit bref sur un arbre ou un gros rocher (tout près) | le couper ou le miner, l'outil vient seul en main (carte d'essai) |
+| H | construire : `1` à `4` choisissent la pièce, clic gauche bref pour la poser, clic droit bref pour la reprendre, `R` pour la tourner, `H` pour finir (carte d'essai) |
 | F | comme le clic droit, sans viser : fouille tout ce qui est à portée, ouvre ce qui est devant toi |
-| Clic droit dans le sac | équiper ou boire |
+| Clic droit dans le sac | équiper ou boire ; chez un marchand : vendre, ou protéger de la vente (le cadenas : carte d'essai) |
 | Glisser un objet dans le sac | le changer de case, l'échanger ou compléter une pile (carte d'essai) |
 | Glisser un objet hors du sac, dans le décor | le jeter au sol ; clic droit dessus pour le reprendre (carte d'essai) |
 | (arc ou arbalète en main) | l'arme tire seule et `1` donne le tir puissant, à 40 m (carte d'essai) |
@@ -71,15 +84,17 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
 | B / C / J / M | sac / profil / journal de quête / carte |
+| N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
-| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
+| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/heros niveau=12`, `/objets_plafonner 60`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
 | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
+| F2 | liste des essais, avec un bouton « Y aller » (carte d'essai) |
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
-Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible, `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge). La boule de feu (40 m, 135 dégâts à la cible et à chaque ennemi à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 225 dégâts sur un seul) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 3 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée. Tous les dégâts suivent une seule règle ([détail](./scripts/README_donnees.md)) ; Entrée puis `/degats` les affiche.
+Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible ; pour tester plus vite, il touche aussi les ennemis à 5 m d'elle ; `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge). La boule de feu (40 m, 135 dégâts à la cible et à chaque ennemi à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 225 dégâts sur un seul) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 2 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée. Tous les dégâts suivent une seule règle ([détail](./scripts/README_donnees.md)) ; Entrée puis `/degats` les affiche.
 
 ## Pour contribuer
 
@@ -96,7 +111,9 @@ La licence du code ne couvre pas les fichiers de [`assets/`](./assets/), qui gar
 
 | Contenu | Licence | Obligation |
 |---|---|---|
-| modèles et animations KayKit (Kay Lousberg), sons, musiques, images d'interface, particules | CC0 | aucune |
+| modèles et animations KayKit (Kay Lousberg), modèles Quaternius (sauf le sorcier), dragon Cethiel (Drummyfish), matières Poly Haven, sons, musiques, images d'interface, particules | CC0 | aucune |
+| dragon volant (na3ee1) et sorcier (Quaternius) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | **citer les auteurs** |
+| images du ciel (NASA) | libre d'usage | **citer la NASA** |
 | effets visuels | MIT | garder le fichier de licence |
 | polices Alegreya et Cinzel | SIL OFL 1.1 | garder le fichier de licence |
 | icônes de [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | **citer les auteurs** |

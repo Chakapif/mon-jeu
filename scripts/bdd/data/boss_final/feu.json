@@ -1,0 +1,50 @@
+{
+	"_": "Le Phénix (boss final, troisième passage). La lave, les pierres et la boucle se règlent dans data/gestes/lave.json, le geste d'essai : ici, seulement ce qui change pendant le combat. Mètres, secondes, mètres par seconde ; une « part » est une part de 1.",
+	"camera": {"recul_m": 5, "plongee_deg": -34},
+	"phenix": {
+		"nom": "Phénix",
+		"rayon_m": 2.2,
+		"envergure_m": 9,
+		"hauteur_vol_m": 4.5,
+		"facteur_en_vol": 0.25,
+		"loin_du_bord_m": 9,
+		"ile_fraiche_s": 1.5
+	},
+	"piege": {"duree_s": 8, "geyser_toutes_les_s": 2.6, "geyser_m": 2.2},
+	"oeuf": {"duree_s": 8, "coups": 3, "renait_avec": 0.34, "rayon_m": 1.2},
+	"sans_boucle_s": 30,
+	"vies": [
+		{
+			"nom": "orange", "couleur": "ffa83a", "couleur_bord": "e02a08", "vitesse": 1.6, "mirages": 0, "sous_la_lave": false,
+			"attaque_toutes_les_s": 4.5, "attaques": ["traversee", "plumes", "aile"],
+			"dalles": [[0, 21, 3.5], [-17, -4, 3.5], [15, -12, 3.5], [13, 9, 3]],
+			"oeufs": [[0, -24]], "oeuf_derive": 0
+		},
+		{
+			"nom": "bleu", "couleur": "4fb4ff", "couleur_bord": "1c3fd0", "vitesse": 2.4, "mirages": 0, "sous_la_lave": true,
+			"attaque_toutes_les_s": 4.5, "attaques": ["geyser", "vague", "geyser", "aile"],
+			"dalles": [[-17, -4, 2.5], [13, 9, 2.5]],
+			"oeufs": [[14, -14]], "oeuf_derive": 3
+		},
+		{
+			"nom": "blanc", "couleur": "f4f8ff", "couleur_bord": "6f7ff0", "vitesse": 1.8, "mirages": 2, "sous_la_lave": false,
+			"attaque_toutes_les_s": 4, "attaques": ["traversee", "aile", "plumes"],
+			"dalles": [],
+			"oeufs": [[0, -13], [11, 7], [-11, 7]], "oeuf_derive": 0
+		}
+	],
+	"attaques": {
+		"annonce_s": 2.5,
+		"verrou_s": 0.8,
+		"couleur_rouge": "ff2618",
+		"couleur_jaune": "ffd21a",
+		"traversee": {"largeur_m": 4, "vitesse": 70},
+		"mur": {"duree_s": 5, "epaisseur_m": 1.2, "hauteur_m": 2.5},
+		"aile": {"projette": 17},
+		"plumes": {"nombre": 6, "cercle_m": 2, "rayon_m": 2.2},
+		"geyser": {"rayon_m": 3.5},
+		"vague": {"vitesse": 13, "passage_m": 8, "epaisseur_m": 1.4, "hauteur_m": 2.5}
+	},
+	"feu": {"part_par_s": 0.05, "duree_s": 5, "recrache": 20},
+	"fantome": {"approche_s": 0.6, "hauteur_m": 9, "projette": 9}
+}

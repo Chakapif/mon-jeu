@@ -6,8 +6,9 @@ extends ScrollContainer
 ## vend un marchand (rayon_marchand.gd). Trois colonnes, celles du profil
 ## ("colonne" dans emplacements.json). Pour chaque emplacement : son nom, ce que le
 ## joueur y porte, et un bouton par objet avec ce qu'il apporte. Ce qui ne s'équipe
-## pas a sa rubrique, dans la colonne la moins remplie. Trop d'objets pour
-## l'écran : la liste défile.
+## pas a sa rubrique, dans la colonne la moins remplie. Une colonne trop haute donne
+## sa dernière rubrique à la moins remplie ; s'il y a vraiment trop d'objets, la
+## liste défile.
 ## Une liste qui en hérite change _texte() et _adapter().
 ## Les mêmes objets montrés deux fois : les lignes restent, rien n'est recréé.
 
@@ -75,6 +76,8 @@ func montrer(cles: Array) -> bool:
 			if emplacement["colonne"] == cote and not sorte in faites and par_sorte.has(sorte):
 				faites.append(sorte)
 				_rubrique(colonne, emplacement["nom"], sorte, par_sorte[sorte])
+	if hauteur_max > 0.0:
+		_equilibrer()
 	if par_sorte.has(""):
 		_rubrique(_la_moins_remplie(), titre_autres, "", par_sorte[""])
 	for colonne in _colonnes.get_children():
@@ -117,6 +120,23 @@ func _partager(colonne: Node) -> void:
 	var voisine := _nouvelle_colonne()
 	for l: Node in lignes.slice(debut):
 		l.reparent(voisine, false)
+
+
+# Une colonne trop haute pour l'écran : sa dernière rubrique passe dans la moins
+# remplie, si elle y tient. Sinon la liste défile.
+func _equilibrer() -> void:
+	for colonne: Control in _colonnes.get_children():
+		while colonne.get_combined_minimum_size().y > hauteur_max:
+			var lignes := colonne.get_children()
+			var rubrique := lignes.slice(lignes.rfind_custom(func(l: Node) -> bool: return l.has_meta("sorte")))
+			var voisine: Control = _la_moins_remplie()
+			var hauteur := voisine.get_combined_minimum_size().y
+			for l: Control in rubrique:
+				hauteur += l.get_combined_minimum_size().y + colonne.get_theme_constant("separation")
+			if voisine == colonne or rubrique.size() == lignes.size() or hauteur > hauteur_max:
+				break
+			for l: Control in rubrique:
+				l.reparent(voisine, false)
 
 
 func _la_moins_remplie() -> Node:

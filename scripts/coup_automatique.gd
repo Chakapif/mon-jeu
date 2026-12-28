@@ -80,8 +80,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_cible = _combat._cible_du_clic()
 	var tir := _tir()
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else Catalogue.reglage(
-		"auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s")
+	var geste := "frappe_auto" if tir.is_empty() else "tir_auto"
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else _talents().valeur(geste + ".intervalle",
+		Catalogue.reglage("auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
@@ -96,8 +97,12 @@ func _tir() -> Dictionary:
 	var fiche := Catalogue.capacite_selon_arme("coup_rapide", arme)
 	if fiche.get("id") != TIR_DE:
 		return {}
-	return fiche.merged({"id": "auto_attaque", "charge": false,
-		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true)
+	return _talents().capacite(fiche.merged({"id": "auto_attaque", "charge": false,
+		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true), "tir_auto")
+
+
+func _talents() -> RefCounted:
+	return get_node("/root/Joueur").talents
 
 
 # Mort, étourdi, bouclier levé, vol plané, ou geste d'une capacité (dont
@@ -149,7 +154,8 @@ func _porter() -> void:
 		_combat._cible_designee = designee
 		return
 	var degats: int = get_node("/root/Joueur").personnage.degats_portes(
-		int(Catalogue.reglage("auto_attaque_degats")), _combat.bonus_degats)
+		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
+		_combat.bonus_degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	CoupDonne.porter(_cible, degats)

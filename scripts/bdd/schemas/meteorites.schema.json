@@ -1,0 +1,96 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "meteorites",
+ "type": "object",
+ "properties": {
+  "_lisez_moi": {
+   "type": "string"
+  },
+  "annonce_s": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "rayon_m": {
+   "type": "number",
+   "minimum": 0.5
+  },
+  "hauteur_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "part_de_vie": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "recul_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "blesse": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "cratere_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "toutes_les_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "distance_min_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "distance_max_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "niveau_eau": {
+   "type": "number"
+  },
+  "a_l_ecart": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nom": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "z": {
+      "type": "number"
+     },
+     "rayon": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "x",
+     "z",
+     "rayon"
+    ]
+   }
+  }
+ },
+ "required": [
+  "annonce_s",
+  "rayon_m",
+  "hauteur_m",
+  "part_de_vie",
+  "recul_m",
+  "blesse",
+  "cratere_s",
+  "toutes_les_s",
+  "distance_min_m",
+  "distance_max_m",
+  "niveau_eau",
+  "a_l_ecart"
+ ]
+}
