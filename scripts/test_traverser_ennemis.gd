@@ -6,6 +6,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const Butin := preload("res://scripts/butin.gd")
 const SYSTEME := "traverser_personnages"
 const DALLE := Vector3(0, 300, 0)  # dans le ciel : rien d'autre ne gêne
@@ -52,6 +53,8 @@ func _lancer() -> void:
 
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	# Un gros coup étourdit le héros et fige son porteur : c'est à test_controles.gd.
+	Catalogue.forcer_systeme("controles", false)
 	if "avant" in OS.get_cmdline_user_args():
 		Catalogue.forcer_systeme(SYSTEME, false)
 	print("-- Carte d'essai --")
@@ -63,8 +66,21 @@ func _lancer() -> void:
 	await _tester_les_autres_personnages()
 	_tester_le_journal()
 	_fermer_le_journal()
+	await _tester_une_carte_qui_herite()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Jeanzantest reprend tous les réglages de la carte d'essai, mais son auteur veut
+# qu'un groupe y piège le héros (#146).
+func _tester_une_carte_qui_herite() -> void:
+	print("-- Une carte qui hérite de la carte d'essai --")
+	CarteHeritiere.preparer()
+	await _ouvrir("essai")
+	_verifier(not Catalogue.systeme_actif(SYSTEME), "système éteint, sans rien écrire dans ses réglages")
+	var sorti := await _sortir_du_cercle(0.0)
+	_verifier(sorti < 1.0, "un groupe y retient toujours le héros : %.1f m en 1 s" % sorti)
+	CarteHeritiere.ranger()
 
 
 func _ouvrir(carte: String) -> void:

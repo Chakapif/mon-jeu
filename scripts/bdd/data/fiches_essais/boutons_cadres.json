@@ -1,0 +1,16 @@
+{
+	"id": "boutons_cadres",
+	"nom": "De vrais boutons dans les fenêtres",
+	"description": "Dans la fenêtre de Maëlle, le coffre personnel et le menu d'Échap, les boutons ont un fond, un bord doré et des coins. Ils s'éclairent sous la souris, foncent quand on appuie, et sont gris quand ils ne servent pas. C'est l'aspect de « Tout vendre » chez les marchands.",
+	"ou": "Chez Maëlle, au coffre personnel, et dans le menu d'Échap.",
+	"lieu": null,
+	"comment": "Échap, ou clic droit sur Maëlle ou sur le coffre.",
+	"reglages": [
+		{"nom": "Les couleurs, le bord, les coins et les marges de tous ces boutons", "fichier": "assets/interface/themes/commun.tres"}
+	],
+	"etat": "jouable",
+	"issue": 64,
+	"passer_au_jeu": "Mettre \"boutons_cadres\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "boutons_cadres"
+}

@@ -1,0 +1,45 @@
+{
+	"id": "deplacements_fins",
+	"nom": "Déplacements fins",
+	"description": "Les jambes vont dans le sens de la marche, même en diagonale, de côté et à reculons, et le regard reste devant. Les armes pointent devant en courant. Le héros se tourne plus vite, s'arrête sans que ses pieds continuent, garde les pieds au sol en descente et ne se fige plus contre un mur.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Clic droit tenu, courir en diagonale, de côté puis à reculons. Lâcher les touches d'un coup. Descendre une colline en sautant. Courir presque face à un mur du château. Tirer à l'arbalète en courant de côté.",
+	"reglages": [
+		{
+			"nom": "Rotation avec A et D (radians par seconde)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "fins_rotation_clavier"
+		},
+		{
+			"nom": "Rapidité du héros à se tourner (plus grand, plus rapide)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "fins_rotation_heros"
+		},
+		{
+			"nom": "Accroche au sol en descente (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "fins_accroche_sol"
+		},
+		{
+			"nom": "Angle sous lequel un mur fige le héros (degrés)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "fins_mur_bloquant_deg"
+		},
+		{
+			"nom": "Part du virage des jambes que le buste suit (0 à 1)",
+			"fichier": "scripts/bdd/data/animations.json",
+			"cle": "chevalier.deplacements_fins.part_buste"
+		},
+		{
+			"nom": "Fondu des jambes à l'arrêt (s)",
+			"fichier": "scripts/bdd/data/animations.json",
+			"cle": "chevalier.deplacements_fins.fondu_arret_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 283,
+	"passer_au_jeu": "Mettre \"deplacements_fins\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Pour les jambes, faire de même avec \"animations_vivantes\".",
+	"noeud": "",
+	"systeme": "deplacements_fins"
+}

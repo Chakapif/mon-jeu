@@ -17,6 +17,7 @@ connaître son nom, son poids, etc.).
   pas d'autoload, donc aucune modification de `project.godot`).
 - `data/objets.json` — les objets du jeu ; `data/emplacements.json` — où ils
   s'équipent ; `data/raretes.json` — chances et multiplicateurs ;
+  `data/qualites_outils.json` — celles de la pioche et de la hache ;
   `data/pnjs.json` — le vrai contenu des PNJ.
 - `data/objets_essai.json` (500 objets), `data/pnjs_essai.json` (50 PNJ),
   `data/sorts.json` (100) et `data/dialogues.json` (200) — données d'essai
@@ -51,6 +52,10 @@ Dans l'entrée : `distance_abandon` est la distance à son poste au-delà de
 laquelle il renonce et rentre ; `niveaux_donnes` et `experience_donnee` sont ce que le joueur
 gagne en le tuant ; `reapparition` est le délai de retour en secondes (0 =
 jamais), `duree_cadavre` le temps avant que le corps disparaisse.
+
+Un ennemi qui ne se bat pas comme les autres a sa propre scène : clé `scene`
+(vide : `scenes/ennemi.tscn`). Pour en faire apparaître un par le code, sans
+connaître sa sorte : `Apparition.creer("id")` (`scripts/apparition.gd`).
 
 Un PNJ sans combat (marchand) : `"attitude": "neutre"` ou `"amical"`, sans
 aucune valeur de combat, avec la scène `scenes/pnj.tscn`.

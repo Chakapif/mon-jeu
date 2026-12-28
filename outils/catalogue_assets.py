@@ -80,11 +80,13 @@ def licence(nom_pack):
         return "CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`)"
     if nom_pack == "assets/carte":
         return "fabriquée par le projet (`outils/generer_carte.gd`)"
-    for fichier in ("License.txt", "LICENSE", "LICENSE.txt"):
+    for fichier in ("License.txt", "License_Standard.txt", "LICENSE", "LICENSE.txt"):
         chemin = f"{nom_pack}/{fichier}"
         if chemin in fichiers:
             with open(chemin, encoding="utf-8", errors="replace") as f:
                 texte = f.read().lower()
+            if "cc-by 3.0" in texte:  # à regarder d'abord : un assemblage peut aussi contenir du CC0
+                return f"CC-BY 3.0 (auteurs à citer, voir `{chemin}`)"
             if "cc0" in texte or "creative commons zero" in texte:
                 return "CC0"
             if "mit license" in texte:
@@ -99,7 +101,7 @@ def type_modele(chemin, nom):
     nom = nom.lower()
     if "/skeletons/characters/" in chemin.lower():
         return "Créatures"
-    if re.search(r"/(characters|animations)/", chemin, re.I):
+    if re.search(r"/(characters|animations)/|/marchande?_", chemin, re.I):
         return "Personnages"
     if "/tiles/" in chemin or "/forest/" in chemin:
         return "Nature"

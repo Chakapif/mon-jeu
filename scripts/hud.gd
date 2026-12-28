@@ -51,6 +51,9 @@ const GrilleSac := preload("res://scripts/grille_sac.gd")
 const BarreObjets := preload("res://scripts/barre_objets.gd")
 const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
+const PanneauTalents := preload("res://scripts/panneau_talents.gd")
+const BoutonTalents := preload("res://scripts/bouton_talents.gd")
+const AnnonceTalents := preload("res://scripts/annonce_talents.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
@@ -106,6 +109,12 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 ## sorts, quêtes - les stats vitales des barres passent par stats_vitales,
 ## pas par ici). Voir fournisseur_donnees_personnage.gd pour le contrat.
 var fournisseur_donnees: FournisseurDonneesPersonnage
+
+## Le bouton et la fenêtre de l'arbre de talents ; null sur une carte sans arbre.
+var bouton_talents: Button = null
+var panneau_talents: Panel = null
+## Le message des sorts à reprendre dans l'arbre (partie d'avant les talents).
+var annonce_talents: PanelContainer = null
 
 var _bourse: Control  # en bas à gauche du sac
 var _barre_objets: HBoxContainer
@@ -189,6 +198,8 @@ func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
 	grille_objets.relier(nouveau.obtenir_sac() if nouveau.has_method("obtenir_sac") else null)
 	_peupler_barre_objets()
 	_peupler_barre_sorts()
+	if Catalogue.systeme_actif("arbre_talents") and nouveau.has_method("obtenir_talents"):
+		_ajouter_les_talents(nouveau.obtenir_talents())
 	if panneau_ouvert != null:
 		_rafraichir_panneau(panneau_ouvert)
 
@@ -235,7 +246,13 @@ func _ouvrir_panneau(panneau: Panel) -> void:
 	panneau.visible = true
 	panneau_ouvert = panneau
 	_rafraichir_panneau(panneau)
+	get_node("/root/Debug").noter("fenetre", "ouverte : " + _nom_du_panneau(panneau))
 	panneau_ouvert_change.emit()
+
+
+func _nom_du_panneau(panneau: Panel) -> String:
+	return {panneau_journal: "journal", panneau_sac: "sac", panneau_profil: "profil",
+		panneau_talents: "talents"}[panneau]
 
 
 func _demander_carte() -> void:
@@ -247,6 +264,8 @@ func _fermer_tous_les_panneaux() -> void:
 	panneau_journal.visible = false
 	panneau_sac.visible = false
 	panneau_profil.visible = false
+	if panneau_talents != null:
+		panneau_talents.visible = false
 	panneau_ouvert = null
 
 
@@ -257,6 +276,24 @@ func _rafraichir_panneau(panneau: Panel) -> void:
 		_peupler_sac()
 	elif panneau == panneau_profil:
 		_peupler_profil()
+
+
+# Le bouton prend place dans BarreActions : la barre de sorts se décale toute
+# seule. La fenêtre se relit elle-même quand elle s'ouvre.
+func _ajouter_les_talents(talents: RefCounted) -> void:
+	if panneau_talents != null:
+		annonce_talents.free()
+		panneau_talents.free()
+		bouton_talents.free()
+	panneau_talents = PanneauTalents.new(talents)
+	panneau_talents.modifie.connect(func() -> void: get_node("/root/Sauvegarde").demander_sauvegarde())
+	$Racine.add_child(panneau_talents)
+	bouton_talents = BoutonTalents.new(talents, bouton_carte)
+	bouton_talents.pressed.connect(_basculer_panneau.bind(panneau_talents))
+	barre_actions.add_child(bouton_talents)
+	annonce_talents = AnnonceTalents.new(talents, panneau_talents)
+	$Racine.add_child(annonce_talents)
+	$Racine.move_child(annonce_talents, 0)  # derrière les fenêtres
 
 
 ## À appeler quand une quête change (voir main.gd) : un journal ouvert se met
@@ -523,9 +560,14 @@ func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 
 # L'affichage suit tout seul : la barre a changé (sorts_change).
 func _sur_sort_pose(id_sort: String, emplacement: EmplacementSort) -> void:
+	var avant: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+	var case := emplacement.index_emplacement
 	if fournisseur_donnees.has_method("deplacer_sort") \
-			and fournisseur_donnees.deplacer_sort(emplacement.index_emplacement, id_sort):
+			and fournisseur_donnees.deplacer_sort(case, id_sort):
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+		get_node("/root/Debug").noter("sorts", "rangé : %s, case %d -> case %d%s" % [id_sort,
+			avant.find(id_sort) + 1, case + 1,
+			", échangé avec " + avant[case] if avant[case] != "" else ""])
 
 
 func _declencher_emplacement_sort(index: int) -> void:
@@ -560,6 +602,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_basculer_panneau(panneau_journal)
 	elif touche.physical_keycode == KEY_M:
 		_demander_carte()
+	elif touche.physical_keycode == KEY_N and panneau_talents != null:
+		_basculer_panneau(panneau_talents)
 	elif touche.physical_keycode >= KEY_1 \
 			and touche.physical_keycode < KEY_1 + mini(emplacements_sorts.size(), 9):
 		_declencher_emplacement_sort(touche.physical_keycode - KEY_1)

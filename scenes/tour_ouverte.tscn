@@ -107,6 +107,7 @@ points = PackedVector3Array(-1.7, 0.92, 3.77, -1.7, 0, 3.77, -1.7, 0, 5.4277, -1
 
 [node name="TourOuverte" type="Node3D"]
 script = ExtResource("script")
+nom = "tour de guet"
 arche = PackedVector2Array(-0.9272, 0.89, -0.9272, 2.59, -0.7976, 3.05, -0.4586, 3.39, 0, 3.51, 0.4586, 3.39, 0.7976, 3.05, 0.9272, 2.59, 0.9272, 0.89)
 arche_z = Vector2(1.9, 2.95)
 ouvertures = Array[AABB]([AABB(-1.51, 0.89, -1.2, 3.02, 3.08, 3.5)])

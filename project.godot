@@ -20,6 +20,7 @@ Debug="*res://scripts/debug.gd"
 Joueur="*res://scripts/joueur.gd"
 Sauvegarde="*res://scripts/sauvegarde.gd"
 Sons="*res://scripts/sons.gd"
+Exemplaires="*res://scripts/exemplaires.gd"
 
 [display]
 
@@ -27,6 +28,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://assets/interface/themes/commun.tres"
 
 [input]
 

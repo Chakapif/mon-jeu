@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Ouvrir le profil (C), puis clic droit sur Maëlle ou sur Gaspard.",
+	"trace": "\\[fenetre\\] fermée par une autre",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 76,

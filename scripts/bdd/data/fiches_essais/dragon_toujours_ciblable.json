@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Pendant un vol de combat, viser le dragon vert.",
+	"trace": "\\[combat\\] sort .* : cible dragon_volant#",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 131,

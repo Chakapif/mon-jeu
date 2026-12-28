@@ -145,22 +145,24 @@ Chaque plateforme apprend un geste nouveau, et un seul : **sauter**, **conduire*
 
 | Îlot | À quoi il sert |
 |---|---|
-| Les **Ruines** | leurs murs sont le seul abri contre la rafale |
+| Les **Ruines** | leurs murs sont le seul abri contre la rafale : il faut être derrière |
 | Le **Roc** | son sol est assez dur pour coincer le bec du Griffon |
-| Le **Nid** | il rend de la mana, mais le Griffon le défend aussitôt |
+| Le **Nid** | il rend de la mana, mais le Griffon y revient, et il faut l'en déloger |
 
-**Lire son corps.** Il annonce son attaque 5 secondes avant, le temps de choisir :
+**Lire son corps.** Il annonce ce qu'il va faire 5 secondes avant, le temps de choisir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
 - il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 5 s. C'est l'ouverture ;
-- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines ;
-- il griffe (jaune) celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid.
+- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines, derrière un mur. Une onde de choc part de lui et avance ; elle s'arrête sur les murs et frappe en passant ;
+- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 4 s. C'est la deuxième ouverture.
 
-**Se tromper.** Rafale hors des Ruines : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
+Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid. Mais **une seule attaque à la fois** : tant que son bec est planté, rien d'autre ne menace.
+
+**Se tromper.** Rafale sans mur devant soi : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
 
 **À mi-vie**, rien de nouveau à apprendre, mais les îlots se mettent à tourner : il faut retrouver le bon.
 
 **Punition majeure, le vent** : on tombe, l'Esprit du vent nous rattrape et nous remonte.
 
-**Rythme** : une boucle d'environ 17 s, à finir en 1 min 30.
+**Rythme** : un tour d'environ 30 s, trois ou quatre tours, environ 2 minutes en tout.
 
 ### 2. Le Kraken (eau)
 
@@ -226,9 +228,11 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 **Le geste : l'aimant.** On porte une charge, bleue ou violette. La couleur contraire **attire** à toute vitesse, la même couleur **repousse**, et **une parade change notre couleur**. Le sol est un damier : une case s'allume, puis se décharge 2,5 s plus tard.
 
+**La foudre tombe du ciel**, pendant tout le combat. Un cercle rouge se remplit au sol, là où l'on va passer, et l'éclair tombe 2,5 s après. Un nouveau cercle toutes les 2,5 s. Il ne fait que des dégâts (15 % de la vie) : ni étourdissement, ni recul, ni punition. Il épargne celui qui ne peut pas bouger, et il n'en tombe pas pendant les examens, ni quand l'Élémentaire plonge.
+
 1. **Les pylônes.** Quatre pylônes, deux bleus et deux violets, où il se recharge, intouchable. On se fait tirer jusqu'à un pylône de couleur contraire pour l'éteindre d'un coup. Il envoie des boules de foudre lentes : les parer change notre couleur, les esquiver la garde. On choisit donc où on pourra aller. Les quatre éteints, il plonge : on pare, et l'armure de pierre le vide dans le sol.
 2. **Les deux moitiés.** Il se coupe en deux, une bleue et une violette. L'une fonce sur nous, l'autre tire, et une corde de foudre tendue entre elles balaie l'arène : on la saute. **Le piège** : les amener l'une près de l'autre, puis s'écarter. Elles s'attirent aussi, et se percutent.
-3. **Le circuit.** L'arène éclate en quatre morceaux. On tire un fil de foudre à travers les quatre, avec les gestes déjà appris : sauter de nuage en nuage, conduire sur un rail, tracer une boucle, se figer quand le tonnerre se tait. Il remonte le fil derrière nous, comme le feu sur une mèche.
+3. **Le circuit.** L'arène éclate en quatre morceaux. On tire un fil de foudre à travers les quatre, avec les gestes déjà appris : sauter de nuage en nuage, conduire sur un rail, tracer une boucle, se figer quand le tonnerre se tait. Il remonte le fil derrière nous, comme le feu sur une mèche. Sur chaque morceau, un **gardien de foudre** barre la route : il se tue en 5 s, et sa mort ouvre le passage suivant. Pendant ce combat-là, l'Élémentaire attend. Sur le rail, on passe à côté des éclairs du ciel.
 
 **Sa mort** : un immense éclair blanc, **sans aucun bruit**. Le noir, le silence. Puis le tonnerre, en retard, comme dans un vrai orage. L'autel est là, dans un ciel dégagé.
 
@@ -323,7 +327,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 5. Le Kraken | | à venir |
 | 6. Le Phénix | | à venir |
 | 7. Le Ver géant | | `chantier-boss-terre` |
-| 8. L'Élémentaire | | `chantier-boss-foudre` |
+| 8. L'Élémentaire | l'aimant, les pylônes, les deux moitiés, le circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)) |
 | 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
 
 **Il faut d'abord** : étourdir, repousser et le dash toutes les 2 s (`chantier-ca-cogne`, [#291](https://github.com/Chakapif/mon-jeu/issues/291)), et la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)). Sans elle, l'arme ne compte presque pas dans l'examen des 80 %.
@@ -340,6 +344,6 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Personnage | Où on en est |
 |---|---|
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
-| Élémentaire | en réserve : `banque/quaternius/monstres/hywirl_zjr7CmWGER.glb`, avec un effet d'énergie |
+| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
 | Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
 | Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |

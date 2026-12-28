@@ -1,0 +1,41 @@
+{
+	"id": "chiffres_degats",
+	"nom": "Chiffres de dégâts",
+	"description": "Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.",
+	"ou": "Partout, sur toutes les cartes.",
+	"lieu": null,
+	"comment": "Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].",
+	"trace": "\\[chiffres\\] affichés : ",
+	"reglages": [
+		{
+			"nom": "Taille (multiplie tout)",
+			"fichier": "scripts/bdd/data/chiffres_degats.json",
+			"cle": "taille"
+		},
+		{
+			"nom": "Durée à l'écran (s)",
+			"fichier": "scripts/bdd/data/chiffres_degats.json",
+			"cle": "duree_s"
+		},
+		{
+			"nom": "Coups additionnés s'ils se suivent à moins de (s)",
+			"fichier": "scripts/bdd/data/chiffres_degats.json",
+			"cle": "regrouper_s"
+		},
+		{
+			"nom": "Très gros coup, à partir de cette part de sa vie",
+			"fichier": "scripts/bdd/data/chiffres_degats.json",
+			"cle": "gros_coup_part"
+		},
+		{
+			"nom": "Coup qui tue : écrire toute sa force",
+			"fichier": "scripts/bdd/data/chiffres_degats.json",
+			"cle": "coup_mortel_entier"
+		}
+	],
+	"etat": "pris dans le jeu",
+	"issue": 316,
+	"passer_au_jeu": "C'est fait. Pour les éteindre partout : \"chiffres_degats\": false dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "chiffres_degats"
+}
