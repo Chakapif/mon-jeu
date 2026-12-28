@@ -4,31 +4,26 @@ extends "res://scripts/boss_final/foudre/circuit.gd"
 ## =============================================================================
 ## Un tableau de sept portes, tiré au hasard mais toujours possible (logique.gd). Quatre
 ## entrées au sol, trois portes au-dessus, puis deux, puis une ; la porte à une seule
-## entrée est posée sur un des fils et retourne ce qui y passe. Tout se voit aussitôt :
-## un fil s'allume quand un 1 y passe, et chaque porte encadre son dessin du moment.
-## Le sommet allumé, le sanctuaire s'active (signal resolu).
+## entrée est posée sur un des fils et retourne ce qui y passe. Les fils partis des
+## entrées prennent la couleur de la charge posée ; plus haut, rien ne dit ce qui sort de
+## chaque porte. Les quatre entrées pleines, le sommet s'allume, ou tout est à refaire.
 ## Repère : le tableau est à l'origine et regarde vers +Z, d'où vient le joueur.
 
-signal resolu
-
-const Panneau := preload("res://scripts/boss_final/foudre/panneau.gd")
+const Symbole := preload("res://scripts/boss_final/foudre/symbole_porte.gd")
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
 const Fil := preload("res://scripts/boss_final/foudre/fil.gd")
 
 var logique: RefCounted
 var graine := 0
-var est_resolu := false
-## Une par porte, dans l'ordre de logique.gd, puis celle qui retourne un fil.
-var panneaux: Array[Node3D] = []
+## Un par porte, dans l'ordre de logique.gd, puis celle qui retourne un fil.
+var symboles: Array[Node3D] = []
 
 var _r: Dictionary = Formes.reglages()["assemblage"]
 var _pas := float(_r["pas_m"])
 var _rangee := float(_r["rangee_m"])
 var _echelle := float(_r["echelle"])
-## Par fil : ce qu'il montre avant la porte qui retourne, et après.
-var _avant: Array[StandardMaterial3D] = []
-var _apres: Array[StandardMaterial3D] = []
-var _entrees: Array[StandardMaterial3D] = []
+## [matière, entrée] : les morceaux de fil qui partent d'une entrée.
+var _colores: Array = []
 var _tableau: Node3D
 var _sommet: MeshInstance3D
 
@@ -44,20 +39,16 @@ func _ready() -> void:
 	_poser_le_fond()
 	for i in Logique.ENTREES:
 		var x := _x_entree(i)
-		_poser_une_prise(Vector3(x, 0.0, float(_r["prises_m"])), Formes.UN if logique.depart[i] else Formes.ZERO)
-		_entrees.append(_poser_une_bande(self, [Vector3(x, 0.05, float(_r["prises_m"]) - 1.1), Vector3(x, 0.05, 0.3)]))
+		_poser_une_prise(Vector3(x, 0.0, float(_r["prises_m"])))
+		_colores.append([_poser_une_bande(self, [Vector3(x, 0.05, float(_r["prises_m"]) - 1.1), Vector3(x, 0.05, 0.3)]), i])
 	for i in 6:
-		var panneau := Panneau.new(logique.portes[i])
-		panneau.scale = Vector3.ONE * _echelle
-		panneau.position = _place(i)
-		_tableau.add_child(panneau)
-		panneaux.append(panneau)
+		_poser_un_symbole(logique.portes[i], _echelle, _place(i))
 	for fil in Logique.FILS:
 		_poser_un_fil(fil)
 	var pylone: Array = _r["pylone_m"]
 	_poser_un_pylone(Formes.UN, Vector3(-float(pylone[0]), 0.0, float(pylone[1])))
 	_poser_un_pylone(Formes.ZERO, Vector3(float(pylone[0]), 0.0, float(pylone[1])))
-	_sommet = Formes.symbole(Formes.ZERO, 0.95)
+	_sommet = Formes.symbole(Formes.RIEN, 0.95)
 	_sommet.position = _haut_du_sommet() + Vector3.UP * 1.1
 	_tableau.add_child(_sommet)
 	_montrer()
@@ -70,7 +61,7 @@ func sommet() -> Vector3:
 
 ## Le chemin du courant, d'une entrée jusqu'au sommet : de préférence par des 1.
 func courant() -> MeshInstance3D:
-	var etat: Dictionary = logique.calculer(_valeurs())
+	var etat: Dictionary = logique.calculer(charges())
 	var points: Array[Vector3] = [_sommet.position]
 	var porte := 5
 	while true:
@@ -92,42 +83,19 @@ func courant() -> MeshInstance3D:
 	return fil
 
 
-func _sur_changement() -> void:
-	_montrer()
-	if est_resolu or fige or not logique.calculer(_valeurs())["sortie"]:
-		return
-	est_resolu = true
-	fige = true
-	Formes.eclair(self, _tableau.to_global(_sommet.position), _tableau.to_global(_sommet.position + Vector3.UP * 20.0))
-	Formes.son(self, "juste", global_position)
-	resolu.emit()
+func ouvre(entrees: Array) -> bool:
+	return logique.calculer(entrees)["sortie"]
 
 
-func _valeurs() -> Array:
-	return charges().map(func(charge: int) -> bool: return charge == Formes.UN)
+func _s_ouvrir() -> void:
+	Formes.regler_symbole(_sommet, Formes.UN)
+	Formes.eclair(self, sommet(), sommet() + Vector3.UP * 20.0)
 
 
 func _montrer() -> void:
-	if _sommet == null:
-		return
-	var etat: Dictionary = logique.calculer(_valeurs())
-	for i in Logique.ENTREES:
-		_allumer(_entrees[i], _valeurs()[i])
-	for fil in Logique.FILS:
-		_allumer(_avant[fil], etat["avant"][fil])
-		_allumer(_apres[fil], etat["fils"][fil])
-	for i in 6:
-		panneaux[i].montrer(_en_charges([etat["fils"][2 * i], etat["fils"][2 * i + 1]]))
-	panneaux[6].montrer(_en_charges([etat["avant"][logique.fil_retourne]]))
-	Formes.regler_symbole(_sommet, Formes.UN if etat["sortie"] else Formes.ZERO, 1.0 if etat["sortie"] else 0.35)
-
-
-func _en_charges(valeurs: Array) -> Array:
-	return valeurs.map(func(un: bool) -> int: return Formes.UN if un else Formes.ZERO)
-
-
-func _allumer(matiere: StandardMaterial3D, un: bool) -> void:
-	matiere.albedo_color = Formes.couleur("fil_allume" if un else "fil_eteint")
+	for colore: Array in _colores:
+		var charge: int = prises[colore[1]].valeur
+		colore[0].albedo_color = Formes.couleur("fil") if charge == Formes.RIEN else Formes.teinte(charge)
 
 
 # --- Où est chaque chose sur le tableau -----------------------------------------
@@ -144,7 +112,7 @@ func _place(i: int) -> Vector3:
 
 
 func _demi_haut() -> float:
-	return (Panneau.CASE.y + Panneau.ECART) * _echelle
+	return Symbole.TAILLE.y / 2.0 * _echelle
 
 
 func _haut_du_sommet() -> Vector3:
@@ -168,33 +136,36 @@ func _source(fil: int) -> int:
 func _trace(fil: int) -> Array[Vector3]:
 	var source := _source(fil)
 	var depart := Vector3(_x_entree(-source - 1), 0.05, 0.3) if source < 0 else _place(source) + Vector3.UP * _demi_haut()
-	var arrivee := _place(fil / 2) + Vector3((fil % 2 - 0.5) * float(_r["entre_deux_fils_m"]), -_demi_haut(), 0.0)
+	var pied: Vector2 = symboles[fil / 2].pied(fil % 2)
+	var arrivee := _place(fil / 2) + Vector3(pied.x, pied.y, 0.0)
 	var milieu := depart.y + (arrivee.y - depart.y) * float(_r["coude"])
 	return [depart, Vector3(depart.x, milieu, 0.3), Vector3(arrivee.x, milieu, 0.3), arrivee]
 
 
 func _poser_un_fil(fil: int) -> void:
 	var trace := _trace(fil)
-	if fil != logique.fil_retourne:
-		_avant.append(_poser_une_bande(_tableau, trace))
-		_apres.append(_avant[fil])
-		return
-	# La porte à une entrée coupe le fil, juste sous la porte où il arrive.
-	var bout: Vector3 = trace[3]
-	var panneau := Panneau.new(Logique.NON)
-	panneau.scale = Vector3.ONE * float(_r["echelle_non"])
-	var demi: float = panneau.taille().y / 2.0 * float(_r["echelle_non"])
-	var ou := Vector3(bout.x, bout.y - 0.22 - demi, 0.42)
-	panneau.position = ou
-	_avant.append(_poser_une_bande(_tableau, [trace[0], trace[1], trace[2], ou + Vector3(0, 0, -0.12)]))
-	_apres.append(_poser_une_bande(_tableau, [ou + Vector3(0, demi, -0.12), bout]))
-	_tableau.add_child(panneau)
-	panneaux.append(panneau)
+	if fil == logique.fil_retourne:
+		# La porte à une entrée coupe le fil, juste sous la porte où il arrive.
+		var echelle := float(_r["echelle_non"])
+		var milieu := trace[3] + Vector3.DOWN * Symbole.TAILLE.y / 2.0 * echelle
+		var signe := _poser_un_symbole(Logique.NON, echelle, milieu)
+		trace[3] = milieu + Vector3(0.0, signe.pied(0).y, 0.0)
+	var matiere := _poser_une_bande(_tableau, trace)
+	if _source(fil) < 0:
+		_colores.append([matiere, -_source(fil) - 1])
+
+
+func _poser_un_symbole(nom: String, echelle: float, place: Vector3) -> Node3D:
+	var symbole := Symbole.new(nom, echelle)
+	symbole.position = place
+	_tableau.add_child(symbole)
+	symboles.append(symbole)
+	return symbole
 
 
 # Des barres bout à bout, toutes de la même matière.
 func _poser_une_bande(parent: Node3D, points: Array) -> StandardMaterial3D:
-	var matiere := Formes.lumineuse(Color.WHITE)
+	var matiere := Formes.lumineuse(Formes.couleur("fil"))
 	for i in points.size() - 1:
 		var a: Vector3 = points[i]
 		var b: Vector3 = points[i + 1]

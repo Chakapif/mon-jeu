@@ -3,8 +3,9 @@ extends RefCounted
 ## pilote_foudre.gd — Un joueur appliqué, pour les tests et les films de la Foudre
 ## =============================================================================
 ## Il joue avec les vraies touches et les vraies capacités, et ne sait que ce qu'un
-## joueur voit : les dessins allumés, les fils, les dalles qui brillent, les zones
-## annoncées, sa charge. Il ne connaît jamais la réponse d'une porte : il la lit.
+## joueur voit : les dalles qui brillent, les zones annoncées, sa charge. Une exception :
+## il connaît la réponse des portes. Il attend donc, devant chacune, le temps qu'il
+## faudrait à un joueur pour y réfléchir (« reflexion »).
 ##   var pilote := Pilote.new(heros, plateforme)   une fois la plateforme démarrée
 ##   pilote.jouer(delta)       à chaque image physique, jusqu'à l'autel compris
 ##   pilote.lacher_tout()      à la fin
@@ -26,14 +27,13 @@ const ANTICIPE_S := 1.8
 const GARDE_LE_CAP := 0.5
 const PRES_DU_CHOC_M := 11.0
 const TOURNE_RAD_S := 2.2    # la vue, à l'arrêt : pas plus vite qu'une main
-## Ce qu'il lui faut pour lire : une porte, le grand circuit, le labyrinthe.
-const LECTURE_PORTE_S := 0.6
-const LECTURE_ASSEMBLAGE_S := 2.0
 const LECTURE_LABYRINTHE_S := 0.8
 
 ## Secondes entre ce qu'il voit et ce qu'il fait ; part des gestes qu'il rate.
 var reaction := 0.25
 var part_ratee := 0.0
+## Secondes de réflexion par porte, au moins et au plus. Le grand circuit en a sept.
+var reflexion := Vector2(2.0, 4.0)
 ## Ce qu'il a raté exprès, pour le compte rendu.
 var gestes := 0
 var rates := 0
@@ -46,7 +46,8 @@ var _touches := {}        # action -> tenue
 var _saut := 0            # pas avant de relâcher la touche
 var _vus := {}            # chose -> quand il l'a vue
 var _tirages := {}        # geste à faire -> il va le rater
-var _cible: Array = []    # le dessin qu'il a choisi de former
+var _reflexions := {}     # circuit -> secondes avant d'y toucher
+var _cible: Array = []    # les charges qu'il a choisi de poser
 var _cible_de: Object     # pour quelle porte
 var _retenu: Array[Vector2i] = []  # les dalles qu'il a vues s'allumer
 var _sens := Vector3.ZERO  # vers où il court en esquivant : il n'en change pas pour rien
@@ -80,11 +81,11 @@ func jouer(delta: float) -> void:
 		elif _p.phase.passage != null:
 			_attendre_le_passage()
 		else:
-			_un_pas_de_porte(_p.phase.porte, LECTURE_PORTE_S)
+			_un_pas_de_porte(_p.phase.porte, 1)
 	elif _p.rang == 2:
 		_un_pas_de_morceaux()
 	elif _p.rang == 3:
-		_un_pas_de_porte(_p.phase.assemblage, LECTURE_ASSEMBLAGE_S)
+		_un_pas_de_porte(_p.phase.assemblage, 7)
 	_tourner_la_vue(delta)
 
 
@@ -321,11 +322,18 @@ func _repondre_aux_boules() -> bool:
 
 # --- Les portes et le grand circuit ---------------------------------------------------
 
-func _un_pas_de_porte(circuit: Node3D, lecture_s: float) -> void:
+# [param portes] : combien il y en a à comprendre. Il y pense dès qu'il les voit.
+func _un_pas_de_porte(circuit: Node3D, portes: int) -> void:
+	if not _reflexions.has(circuit):
+		_reflexions[circuit] = 0.0
+		for i in portes:
+			_reflexions[circuit] += randf_range(reflexion.x, reflexion.y)
+		circuit.ratee.connect(func(_point: Vector3) -> void: _cible = [])
+	var compris := _vu(circuit, _reflexions[circuit])
 	if _repondre_aux_boules() and _p.rang == 1:
 		_esquiver_vers(_p.chemin.centre(_p.phase.etape))
 		return
-	if circuit.fige or not _vu(circuit, lecture_s):
+	if circuit.fige or not compris:
 		_esquiver_vers(_joueur.global_position)
 		return
 	if _cible_de != circuit or _cible.is_empty():
@@ -334,41 +342,24 @@ func _un_pas_de_porte(circuit: Node3D, lecture_s: float) -> void:
 	_remplir(circuit)
 
 
-# Parmi ce qui marche, ce qui lui fait faire le moins de chemin. Distrait, il lit mal.
+## Vrai tant qu'il cherche la réponse de ce circuit.
+func reflechit(circuit: Node3D) -> bool:
+	return not _reflexions.has(circuit) or not _vu(circuit, _reflexions[circuit] + 0.1)
+
+
+# Parmi ce qui marche, ce qui lui fait faire le moins de chemin. Distrait, il se trompe.
 func _choisir(circuit: Node3D) -> Array:
-	var bons: Array = circuit.panneau.allumes() if "panneau" in circuit else _lire_l_assemblage(circuit)
-	if "panneau" in circuit and _rate([circuit, _temps]):
-		var tous: Array = range(1 << circuit.prises.size()).map(func(i: int) -> Array:
-			return Logique.dessin(i, circuit.prises.size()).map(func(un: bool) -> int: return 1 if un else 0))
+	var combien: int = circuit.prises.size()
+	var tous: Array = range(1 << combien).map(func(i: int) -> Array:
+		return Logique.dessin(i, combien).map(func(un: bool) -> int: return 1 if un else 0))
+	if _rate([circuit, _temps]):
 		return tous.pick_random()
+	var bons := tous.filter(circuit.ouvre)
 	var choix: Array = bons[0]
 	for bon: Array in bons:
 		if _trajet(circuit, bon) < _trajet(circuit, choix):
 			choix = bon
 	return choix
-
-
-# Il suit les fils : chaque porte lit ses deux voisines du dessous, et la petite porte à
-# une entrée retourne le fil où elle est posée.
-func _lire_l_assemblage(circuit: Node3D) -> Array:
-	var bons := []
-	for i in 16:
-		var valeurs: Array = Logique.dessin(i, 4).map(func(un: bool) -> int: return 1 if un else 0)
-		var dessous := valeurs
-		var porte := 0
-		for combien: int in [3, 2, 1]:
-			var rangee := []
-			for k in combien:
-				var recues := [dessous[k], dessous[k + 1]]
-				for cote in 2:
-					if circuit.logique.fil_retourne == porte * 2 + cote:
-						recues[cote] = 1 - recues[cote]
-				rangee.append(1 if recues in circuit.panneaux[porte].allumes() else 0)
-				porte += 1
-			dessous = rangee
-		if dessous[0] == 1:
-			bons.append(valeurs)
-	return bons
 
 
 # En mètres, à peu près : d'un pylône à une entrée, autant de fois qu'il le faut.
@@ -413,9 +404,6 @@ func _prochaine(circuit: Node3D, cible: Array, reste: Array, ici: Vector3, charg
 
 func _remplir(circuit: Node3D) -> void:
 	var reste := _a_changer(circuit, _cible)
-	if reste.is_empty():  # il s'était trompé : il relit
-		_cible = []
-		return
 	var charge: int = _p.aimants[_joueur].charge
 	var i := _prochaine(circuit, _cible, reste, _joueur.global_position, charge)
 	if charge == _cible[i]:

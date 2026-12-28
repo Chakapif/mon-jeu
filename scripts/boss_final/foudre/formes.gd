@@ -1,12 +1,13 @@
 extends RefCounted
 ## Petites formes, matières et sons communs à la plateforme de foudre, et les deux
 ## charges : 1, une boule pleine ; 0, un anneau vide. Partout le même signe : pylône,
-## entrée, dessin, joueur, morceau de l'Élémentaire.
+## entrée, fil, joueur, morceau de l'Élémentaire.
 
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Calques := preload("res://scripts/calques.gd")
 const SYMBOLE := preload("res://scripts/boss_final/foudre/symbole.gdshader")
 const RIDEAU := preload("res://scripts/boss_final/foudre/rideau.gdshader")
+const GRAVURE := preload("res://scripts/boss_final/foudre/gravure.gdshader")
 const RIEN := -1
 const ZERO := 0
 const UN := 1
@@ -96,14 +97,11 @@ static func symbole(charge: int, rayon: float, de_face := false) -> MeshInstance
 	return noeud
 
 
-static func regler_symbole(noeud: MeshInstance3D, charge: int, force := 1.0) -> void:
+static func regler_symbole(noeud: MeshInstance3D, charge: int) -> void:
 	noeud.visible = charge != RIEN
 	var matiere: ShaderMaterial = noeud.material_override
-	var couleur_du_signe := teinte(charge)
-	matiere.set_shader_parameter("teinte", couleur_du_signe)
-	matiere.set_shader_parameter("teinte_eteinte", couleur("signe_eteint"))
+	matiere.set_shader_parameter("teinte", teinte(charge))
 	matiere.set_shader_parameter("creux", 1.0 if charge == ZERO else 0.0)
-	matiere.set_shader_parameter("force", force)
 
 
 ## Un mur d'électricité, debout, vu de devant comme de derrière.
@@ -117,6 +115,44 @@ static func rideau(taille: Vector2, teinte_voulue: Color, voile := 0.22) -> Mesh
 	matiere.set_shader_parameter("voile", voile)
 	matiere.render_priority = 1
 	return maille(carre, matiere)
+
+
+## Des traits gravés, où la foudre court : [param traits] est une liste de points à plat
+## (y vers le haut), vus de devant (+Z).
+static func gravure(traits: Array, demi_largeur: float, teinte_voulue: Color) -> MeshInstance3D:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for points: PackedVector2Array in traits:
+		_graver(outil, points, demi_largeur)
+	var matiere := ShaderMaterial.new()
+	matiere.shader = GRAVURE
+	matiere.set_shader_parameter("teinte", teinte_voulue)
+	return maille(outil.commit(), matiere)
+
+
+# Un ruban à plat ; aux angles, les deux bords se rejoignent.
+static func _graver(outil: SurfaceTool, points: PackedVector2Array, demi_largeur: float) -> void:
+	var fin := points.size() - 1
+	var ferme := points[0].is_equal_approx(points[fin])
+	var bords := []
+	var long := 0.0
+	for i in points.size():
+		if i > 0:
+			long += points[i].distance_to(points[i - 1])
+		var avant := points[i] - points[i - 1] if i > 0 else (points[fin] - points[fin - 1] if ferme else points[1] - points[0])
+		var apres := points[i + 1] - points[i] if i < fin else (points[1] - points[0] if ferme else avant)
+		var cote := (avant.normalized() + apres.normalized()).normalized().orthogonal()
+		# Dans un angle aigu, la pointe serait sans fin.
+		var large := demi_largeur / maxf(cote.dot(apres.normalized().orthogonal()), 0.5)
+		bords.append([points[i], cote * large, long, cote.y])
+	for i in range(1, bords.size()):
+		for coin: Array in [[i - 1, -1.0], [i - 1, 1.0], [i, 1.0], [i - 1, -1.0], [i, 1.0], [i, -1.0]]:
+			var bord: Array = bords[coin[0]]
+			var place: Vector2 = bord[0] + bord[1] * coin[1]
+			outil.set_uv(Vector2(bord[2], coin[1]))
+			outil.set_color(Color(clampf(0.5 - 0.5 * bord[3] * coin[1], 0.0, 1.0), 0.0, 0.0))
+			outil.set_normal(Vector3.BACK)
+			outil.add_vertex(Vector3(place.x, place.y, 0.0))
 
 
 ## Un corps immobile. [param calque] : ARBRES, la caméra passe au travers.

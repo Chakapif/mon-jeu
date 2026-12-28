@@ -205,16 +205,12 @@ func _tester_logique() -> void:
 
 	var reglages: Dictionary = Formes.reglages()["assemblage"]
 	var tailles := {}
-	var resolus := 0
-	var trop_pres := 0
 	var portes_en_double := 0
 	var tirages := {}
 	for graine in 1000:
 		var tire: RefCounted = Logique.tirer(graine, reglages)
 		var gagnants: Array = tire.gagnants()
 		tailles[gagnants.size()] = tailles.get(gagnants.size(), 0) + 1
-		resolus += 1 if tire.calculer(tire.depart)["sortie"] else 0
-		trop_pres += 1 if tire.changements(tire.depart) < 2 else 0
 		var noms := {}
 		for nom: String in tire.portes:
 			noms[nom] = true
@@ -222,11 +218,10 @@ func _tester_logique() -> void:
 		tirages[[tire.portes, tire.fil_retourne]] = true
 	_verifier(tailles.keys().all(func(n: int) -> bool: return n == 3 or n == 4),
 		"mille assemblages, tous possibles : 3 ou 4 solutions sur 16 (%s)" % tailles)
-	_verifier(resolus == 0 and trop_pres == 0, "aucun déjà résolu, toujours au moins deux entrées à changer")
 	_verifier(portes_en_double == 0 and tirages.size() > 300, "toujours les sept portes, et %d assemblages différents" % tirages.size())
 	var un: RefCounted = Logique.tirer(42, reglages)
 	var autre: RefCounted = Logique.tirer(42, reglages)
-	_verifier(un.portes == autre.portes and un.depart == autre.depart, "la même graine donne le même")
+	_verifier(un.portes == autre.portes and un.fil_retourne == autre.fil_retourne, "la même graine donne le même")
 
 
 # --- Données, cases, boule, ciel ---------------------------------------------------
@@ -544,6 +539,33 @@ func _mettre(circuit: Node3D, prise: int, charge: int) -> void:
 	await _secondes(0.1)
 
 
+## Tout ce qu'un circuit montre, sauf les charges posées et le fil qui en part.
+func _apparence(circuit: Node3D) -> Array:
+	var fils := []
+	fils.append_array(circuit._fils if "_fils" in circuit else circuit._colores.map(func(colore: Array) -> Material: return colore[0]))
+	var vu := []
+	for maille: MeshInstance3D in circuit.find_children("*", "MeshInstance3D", true, false):
+		var matiere := maille.material_override
+		if matiere in fils or circuit.prises.any(func(prise: Node3D) -> bool: return prise.is_ancestor_of(maille)):
+			continue
+		vu.append([maille.is_visible_in_tree(), matiere.albedo_color if matiere is StandardMaterial3D else null])
+	return vu
+
+
+## Rien ne souffle la réponse : ni texte, ni signe qui change avant la dernière charge.
+func _verifier_le_silence(circuit: Node3D, nom: String) -> void:
+	var avant := _apparence(circuit)
+	var pareils := true
+	for prise in circuit.prises.size() - 1:
+		for charge in 2:
+			circuit.prises[prise].poser(charge)
+			pareils = pareils and _apparence(circuit) == avant and not circuit.ouverte
+	_verifier(pareils and circuit.find_children("*", "Label3D", true, false).is_empty(),
+		"%s : ni texte, ni rien qui réagisse avant la dernière charge" % nom)
+	for prise: Node3D in circuit.prises:
+		prise.vider()
+
+
 func _tester_portes() -> void:
 	await _preparer()
 	_p.commencer_phase(1)
@@ -555,9 +577,10 @@ func _tester_portes() -> void:
 		_p.calmer_le_ciel()
 		var tous: Array = range(1 << porte.prises.size()).map(func(i: int) -> Array:
 			return Logique.dessin(i, porte.prises.size()).map(func(un: bool) -> int: return 1 if un else 0))
-		var bons: Array = porte.panneau.allumes()
+		var bons := tous.filter(porte.ouvre)
+		_verifier_le_silence(porte, "porte « %s »" % porte.nom)
 		var justes := true
-		# D'abord tous les mauvais dessins : rien ne s'ouvre, et on peut toujours recommencer.
+		# D'abord tout ce qui est faux : rien ne s'ouvre, et on peut toujours recommencer.
 		for dessin: Array in tous:
 			if dessin in bons:
 				continue
@@ -566,13 +589,13 @@ func _tester_portes() -> void:
 				await _mettre(porte, i, dessin[i])
 			justes = justes and not porte.ouverte and _p.ciel._annonces.size() == annonces + 1 \
 				and porte.charges().all(func(c: int) -> bool: return c == Formes.RIEN)
-		_verifier(justes, "porte « %s » : %d mauvais dessins, aucun ne l'ouvre, chacun annonce une décharge et vide les entrées" % [porte.nom, tous.size() - bons.size()])
+		_verifier(justes, "        %d mauvaises réponses, aucune ne l'ouvre, chacune annonce une décharge et vide les entrées" % (tous.size() - bons.size()))
 		_poser(porte.global_position + Vector3.UP * 0.1)
 		_verifier(_p.phase.passage == null and not porte.franchissable, "        fermée, il n'y a pas de passage")
 		var bon: Array = bons.pick_random()
 		for i in bon.size():
 			await _mettre(porte, i, bon[i])
-		_verifier(porte.ouverte and _p.phase.passage != null, "        le dessin allumé %s l'ouvre" % [bon])
+		_verifier(porte.ouverte and _p.phase.passage != null, "        la bonne réponse %s l'ouvre" % [bon])
 
 	# La décharge se voit, puis tombe sur les entrées.
 	_p.phase.aller_a(1)
@@ -582,7 +605,7 @@ func _tester_portes() -> void:
 	await _mettre(_p.phase.porte, 1, Formes.ZERO)
 	var vie := _vie()
 	await _secondes(2.2)
-	_verifier(_vie() == vie, "mauvais dessin : la décharge est annoncée")
+	_verifier(_vie() == vie, "mauvaises charges : la décharge est annoncée")
 	await _secondes(0.5)
 	_verifier(_vie() < vie, "resté sur les entrées, il la prend")
 
@@ -868,9 +891,10 @@ func _tester_assemblage() -> void:
 		_p.commencer_phase(3)
 		_poser(_en(0, 6))
 		var circuit: Node3D = _p.phase.assemblage
-		_verifier(circuit.panneaux.size() == 7 and not circuit.est_resolu, "sept portes au tableau, pas encore résolu")
+		_verifier(circuit.symboles.size() == 7 and not circuit.ouverte, "sept portes au tableau, quatre entrées vides")
+		_verifier_le_silence(circuit, "assemblage")
 		var temps := 0.0
-		while not _p.vaincu and temps < 40.0 and _combat.est_vivant():
+		while not _p.vaincu and temps < 60.0 and _combat.est_vivant():
 			temps += PAS_S
 			_pilote.jouer(PAS_S)
 			await _pas()
@@ -885,16 +909,19 @@ func _tester_assemblage() -> void:
 	var circuit: Node3D = _p.phase.assemblage
 	var perdants := range(16).map(func(i: int) -> Array: return Logique.dessin(i, 4)).filter(
 		func(entrees: Array) -> bool: return not circuit.logique.calculer(entrees)["sortie"])
+	var recommence := true
 	for entrees: Array in perdants:
+		_p.calmer_le_ciel()
 		for i in 4:
-			circuit.prises[i].valeur = 1 if entrees[i] else 0
-		circuit._sur_changement()
-	_verifier(not circuit.est_resolu and perdants.size() >= 12, "%d mauvaises combinaisons : rien ne s'active, rien ne se bloque" % perdants.size())
+			circuit.prises[i].poser(1 if entrees[i] else 0)
+		recommence = recommence and circuit.charges() == [-1, -1, -1, -1] and _p.ciel._annonces.size() == 1
+	_verifier(not circuit.ouverte and perdants.size() >= 12 and recommence,
+		"%d mauvaises réponses : une décharge s'annonce, les entrées se vident, on recommence" % perdants.size())
+	_p.calmer_le_ciel()
 	for i in 4:
-		circuit.prises[i].valeur = 1 if circuit.logique.gagnants()[0][i] else 0
-	circuit._sur_changement()
+		circuit.prises[i].poser(1 if circuit.logique.gagnants()[0][i] else 0)
 	await _secondes(0.2)
-	_verifier(circuit.est_resolu and _p.vaincu, "la bonne active le sanctuaire")
+	_verifier(circuit.ouverte and _p.vaincu, "la bonne active le sanctuaire")
 
 
 # --- La mort, l'autel ----------------------------------------------------------------
@@ -1039,7 +1066,7 @@ func _tester_journal() -> void:
 	_p.commencer_phase(3)
 	await _secondes(0.2)
 	debug.ligne_notee.disconnect(retenir)
-	for attendu: String in ["porte « ou »", "mauvais dessin", "porte « ou » ouverte, passage « obstacles »", "assemblage, graine", "charge 1"]:
+	for attendu: String in ["porte « ou »", "mauvaises charges", "porte « ou » ouverte, passage « obstacles »", "assemblage, graine", "charge 1"]:
 		_verifier(lignes.any(func(ligne: String) -> bool: return ligne.contains("foudre, phase") and ligne.contains(attendu)),
 			"le journal dit « %s »" % attendu)
 
@@ -1098,12 +1125,12 @@ func _a_une_raison() -> bool:
 		1:
 			var passage: Node3D = _p.phase.passage
 			if passage == null:
-				return not _pilote._vu(_p.phase.porte, Pilote.LECTURE_PORTE_S + 0.1)
+				return _pilote.reflechit(_p.phase.porte)
 			return not _p.phase.porte.franchissable or _p.chemin.etapes[_p.phase.etape][1] in ["memoire", "mur", "echiquier"] \
 				or not _pilote._vu(passage, Pilote.LECTURE_LABYRINTHE_S + 0.1)
 		2:
 			return _p.phase.temps != _p.phase.Temps.CHASSE
-	return _p.phase.assemblage.fige or not _pilote._vu(_p.phase.assemblage, Pilote.LECTURE_ASSEMBLAGE_S + 0.1)
+	return _p.phase.assemblage.fige or _pilote.reflechit(_p.phase.assemblage)
 
 
 # --- Dans le vrai combat final ------------------------------------------------------

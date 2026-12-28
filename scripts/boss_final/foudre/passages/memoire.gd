@@ -48,8 +48,9 @@ func commencer() -> void:
 	_montrer(0)
 
 
-## Un chemin au hasard, qui part d'en face de la porte : d'une case à sa voisine, sans jamais longer un endroit déjà
-## pris. Une dalle du chemin n'en touche donc que deux autres : aucune ambiguïté.
+## Un chemin au hasard, qui part d'en face de la porte : d'une case à sa voisine, sans
+## jamais longer un endroit déjà pris. Une dalle du chemin n'en touche donc que deux
+## autres : aucune ambiguïté.
 static func tracer(colonnes: int, rangees: int, court: int, long: int) -> Array[Vector2i]:
 	while true:
 		var trace: Array[Vector2i] = [Vector2i(randi_range(1, colonnes - 2), 0)]

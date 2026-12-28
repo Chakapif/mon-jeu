@@ -120,9 +120,9 @@ func _sur_reussie() -> void:
 	passage.commencer()
 
 
-# Le mauvais dessin : une décharge à esquiver, et on peut recommencer tout de suite.
+# Les mauvaises charges : une décharge à esquiver, et on peut recommencer tout de suite.
 func _sur_ratee(point: Vector3) -> void:
-	p.noter("porte « %s » : mauvais dessin" % porte.nom)
+	p.noter("porte « %s » : mauvaises charges" % porte.nom)
 	p.ciel.annoncer(point, float(Formes.reglages()["porte"]["decharge_m"]))
 
 
