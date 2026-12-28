@@ -17,6 +17,9 @@ var etat := Etat.ATTAQUE
 var donnees := {"famille": "ver_geant"}
 var niveaux_donnes := 0
 var experience_donnee := 0
+## Toujours vide : la fouille (butin_joueur.gd) lit ces deux champs sur chaque mort.
+var butin := {}
+var duree_cadavre := 0.0
 var rayon_corps := 1.0
 var hauteur_visee := 2.0
 ## Ce qui se fissure pendant l'examen des dégâts.

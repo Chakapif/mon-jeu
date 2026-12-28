@@ -9,6 +9,8 @@ const FANTOME := "res://scenes/boss_final/terre/fantome.tscn"
 const PhaseSol := preload("res://scripts/boss_final/terre/phase_sol.gd")
 const PhaseVentre := preload("res://scripts/boss_final/terre/phase_ventre.gd")
 const Butin := preload("res://scripts/butin.gd")
+const ButinJoueur := preload("res://scripts/butin_joueur.gd")
+const NoeudRacines := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const IMAGE := 1.0 / 60.0
 const LIEU := Vector3(0.0, 600.0, 0.0)
@@ -81,6 +83,10 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	_joueur = load("res://scenes/player.tscn").instantiate()
 	_monde.add_child(_joueur)
 	_combat = _joueur.get_node("CombatJoueur")
+	# La vraie fouille du jeu : à chaque image, elle lit tous les ennemis morts.
+	var fouille := ButinJoueur.new()
+	fouille._joueur = _joueur
+	_monde.add_child(fouille)
 	_joueur.vitesse = 10.0
 	_punitions = []
 	_instants = []
@@ -815,6 +821,13 @@ func _tester_le_combat() -> void:
 	_verifier(not false in examens, "les trois examens du premier coup (%s)" % [examens])
 	_verifier(_punitions.is_empty(), "sans une faute (%s)" % [_punitions])
 	_journal = false
+	var racines := NoeudRacines.new()
+	_monde.add_child(racines)
+	racines.bruler()
+	for corps: Node in [_plateforme.ver, racines]:
+		_verifier(not corps.est_vivant() and "butin" in corps and corps.butin.is_empty(),
+			"%s : mort, et la fouille n'y trouve rien" % corps.personnage.obtenir_nom())
+	await _images(5)
 
 
 func _bien_jouer() -> void:
