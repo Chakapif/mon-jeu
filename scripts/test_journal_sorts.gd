@@ -185,11 +185,15 @@ func _tester_les_refus() -> void:
 func _tester_l_incantation() -> void:
 	print("\n-- L'incantation --")
 	var ennemi := _faire_venir(_joueur.devant() * 8.0)
-	await _attendre(0.1)
+	for i in 8:  # le décor autour du départ peut le cacher
+		ennemi.global_position = _joueur.global_position + (_joueur.devant() * 8.0).rotated(Vector3.UP, i * PI / 4.0)
+		await _attendre(0.1)
+		if _combat._en_vue(ennemi):
+			break
 	_joueur.get_node("Ciblage").choisir(ennemi)
 	var fiche := Catalogue.obtenir_capacite("foudre")
 	_nouvelles("")
-	_verifier(_combat.lancer("foudre"), "la foudre se prépare")
+	_verifier(_combat.lancer("foudre"), "la foudre se prépare %s" % [_sorts._refus])
 	await _attendre(0.5)
 	Input.action_press("avancer")
 	await _attendre(0.1)
