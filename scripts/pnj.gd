@@ -36,7 +36,7 @@ static var _bibliotheques := {}
 
 func _ready() -> void:
 	add_to_group("pnj")
-	donnees = Catalogue.obtenir_pnj(id_pnj)
+	donnees = _lire_les_donnees()
 	if donnees.is_empty():
 		push_error("pnj.gd : PNJ inconnu '%s' (voir pnjs.json)" % id_pnj)
 		donnees = Catalogue.completer_pnj({"id": id_pnj})
@@ -53,6 +53,11 @@ func _ready() -> void:
 	_installer_modele()
 	_jouer(anim_repos)
 	_laisser_passer.call_deferred()  # au chargement, le joueur n'est pas encore là
+
+
+## Pour une sous-classe décrite ailleurs que dans pnjs.json.
+func _lire_les_donnees() -> Dictionary:
+	return Catalogue.obtenir_pnj(id_pnj)
 
 
 func _laisser_passer() -> void:

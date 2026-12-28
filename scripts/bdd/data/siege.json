@@ -55,7 +55,7 @@
 			{"tombe": "chef"},
 			{"par": "grande", "avec": true, "ennemis": {"squelette_mage_feu": 1, "squelette_mage_foudre": 1, "squelette_guerrier": 4, "squelette_hache_bouclier": 3, "squelette_hache": 2}}]}
 	],
-	"chef": {"pnj": "seigneur_draugr", "sinon": "gros_infernal", "nom": "Le seigneur draugr", "inebranlable": true},
+	"chef": {"pnj": "seigneur_draugr", "sinon": "gros_infernal", "nom": "Le seigneur draugr", "inebranlable": true, "mort": "armure"},
 	"gros_infernal": {"pnj": "infernal", "sinon": "brute", "nom": "Le chef", "vie": 2.5, "echelle": 1.5, "inebranlable": true},
-	"_chef": "Le seigneur draugr au masque de crâne, choisi par l'utilisateur. Tant que son modèle n'est pas prêt, un infernal plus gros le remplace. Sa vie, ses dégâts et ses coups sont dans pnjs.json. inebranlable : ni repoussé, ni étourdi."
+	"_chef": "Le seigneur draugr au masque de crâne, choisi par l'utilisateur. Tant que son modèle n'est pas prêt, un infernal plus gros le remplace. Sa vie, ses dégâts et ses coups sont dans pnjs.json. inebranlable : ni repoussé, ni étourdi. mort : armure (la fumée de son casque s'échappe, puis l'armure se vide) ou roche (il éclate en rochers, si la clé manque)."
 }

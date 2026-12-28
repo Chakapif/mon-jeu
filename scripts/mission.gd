@@ -28,6 +28,7 @@ var coince := 0.0
 var reglages: Dictionary
 
 var _ennemi: CharacterBody3D
+var _par_un_autre := false  # le coup en cours ne vient pas du héros
 var _poursuit := false
 var _rancune := 0.0
 var _impact_dans := -1.0
@@ -50,6 +51,17 @@ static func _donnees() -> Dictionary:
 	if _lus.is_empty():
 		_lus = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
 	return _lus
+
+
+## Un coup donné par un autre que le héros : l'ennemi ne se retourne pas contre lui.
+static func blesser(ennemi: CharacterBody3D, montant: int) -> void:
+	var mission: RefCounted = ennemi.marche
+	if mission == null or not "_par_un_autre" in mission:
+		ennemi.subir_degats(montant)
+		return
+	mission._par_un_autre = true
+	ennemi.subir_degats(montant)
+	mission._par_un_autre = false
 
 
 func viser(autre: Node3D) -> void:
@@ -111,6 +123,8 @@ func restant() -> float:
 
 ## Un coup reçu : il se retourne contre le héros, même de loin.
 func frappe() -> void:
+	if _par_un_autre:
+		return
 	_rancune = float(reglages["rancune_s"])
 
 

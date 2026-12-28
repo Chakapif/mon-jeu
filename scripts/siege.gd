@@ -21,6 +21,7 @@ enum Etat { CALME, ALERTE, VAGUE, PAUSE }
 
 const Apparition := preload("res://scripts/apparition.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const Compagnie := preload("res://scripts/compagnie.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
@@ -46,6 +47,7 @@ var _en_approche: Array[Dictionary] = []  # groupes annoncés : {"groupe", "dans
 var _vivants: Array[Node] = []
 var _dernier_groupe: Array[Node] = []
 var _corps: Array[Node] = []  # à fouiller jusqu'à la vague suivante
+var compagnie: Compagnie    # les mercenaires
 var _cible: Node3D
 var _barre: BarreBoss
 var _titre: Label
@@ -70,6 +72,8 @@ func _ready() -> void:
 	chateau.cloche.rendre_cliquable(_texte_de_la_cloche, _cliquer_la_cloche)
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv_du_heros)
 	Commandes.ajouter("siege", "le siège du château (N : à la vague N, stop : arrêter sans rien perdre)", commande)
+	compagnie = Compagnie.new(self)
+	add_child(compagnie)
 	_perdre_s_il_a_ete_quitte()
 
 
@@ -78,7 +82,12 @@ func en_cours() -> bool:
 
 
 func ennemis_vivants() -> Array[Node]:
-	return _vivants.duplicate()
+	return _vivants.filter(_est_debout)
+
+
+## La vie du coffre à défendre.
+func cible() -> Node3D:
+	return _cible
 
 
 # --- Commencer -------------------------------------------------------------------------
@@ -184,6 +193,7 @@ func _lancer_la_vague() -> void:
 	_a_venir.assign(reglages["vagues"][numero - 1]["groupes"].duplicate(true))
 	_dernier_groupe.clear()
 	_noter("vague %d" % numero)
+	compagnie.nouvelle_vague(numero)
 	vague_commencee.emit(numero)
 	_annoncer_le_suivant("Vague %d sur %d" % [numero, reglages["vagues"].size()])
 
@@ -223,6 +233,8 @@ func _annoncer_le_suivant(titre := "") -> void:
 			reste.append(groupe["tombe"])
 		_en_approche.append({"groupe": groupe, "dans": float(reglages["annonce_s"]), "reste": reste, "rang": 0})
 		var cote: String = reglages["entrees"][groupe["par"]]["nom"] if groupe.has("par") else "du ciel"
+		if groupe.has("par") and cotes.is_empty():
+			compagnie.defendre(chateau.portes[reglages["entrees"][groupe["par"]]["porte"]])
 		if not cote in cotes:
 			cotes.append(cote)
 	if cotes.is_empty():
@@ -293,6 +305,9 @@ func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary) -> void
 		ennemi.modele_racine.scale = Vector3.ONE * float(special["echelle"])
 	ennemi.distance_abandon = 0.0
 	ennemi.inebranlable = special.get("inebranlable", ennemi.inebranlable)
+	if id in ["brute", "chef"] or ennemi.has_method("sortir"):
+		ennemi.set_meta("geant", true)  # les mercenaires le blessent peu (compagnie.gd)
+	ennemi.set_meta("chef", special.get("mort", "roche") if id == "chef" else "")  # comment il meurt
 	ennemi.set_meta("porte_x", float(role.get("porte_x", 1.0)))  # porte_du_chateau.gd
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	if role.get("vise", "coffre") == "coffre":
@@ -305,6 +320,8 @@ func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary) -> void
 func _sur_mort(ennemi: Node) -> void:
 	_tues += 1
 	_corps.append(ennemi)
+	if ennemi.get_meta("chef") != "":
+		compagnie.mourir_avec_le_chef(ennemi, ennemi.get_meta("chef"))
 
 
 func _retirer_les_corps() -> void:
@@ -359,6 +376,12 @@ func _finir(gagne: bool, ils_restent := false) -> void:
 	_changer(Etat.CALME)
 	_en_approche.clear()
 	_a_venir.clear()
+	if gagne:
+		pass  # morts avec le chef
+	elif ils_restent or not get_node("/root/Joueur").personnage.est_vivant():
+		compagnie.mourir_avec_le_coffre()
+	else:
+		compagnie.renvoyer()
 	if ils_restent:
 		for ennemi: Node in _vivants:
 			if is_instance_valid(ennemi) and ennemi.marche != null:

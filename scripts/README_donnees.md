@@ -631,6 +631,15 @@ Système `siege`, réservé à la carte d'essai ; il a besoin de `chateau_cassab
   est perdu : le jeu a été quitté.
 - **Pour un autre système** : signaux `commence`, `vague_commencee(numero)`, `fini(gagne)`.
 
+**Les mercenaires** (`compagnie.gd`, `mercenaire.gd`, réglés dans `mercenaires.json`) : un
+recruteur près de la cloche vend un groupe de cinq, `prix` en cuivre, pour un seul siège.
+- Une ligne par homme : `vie`, `part_de_vie` (ce qu'un coup enlève, en part de la vie de
+  l'ennemi ; `part_geant` fois moins contre un géant ou le chef), `attire_m` (les ennemis en
+  route vers le coffre s'arrêtent pour lui), `soin`.
+- Ils tiennent la porte annoncée, ou suivent le héros (clic droit sur le bouclier).
+- Leurs coups passent par `Mission.blesser()` : l'ennemi ne se retourne pas contre le héros.
+- Aucun ne survit au siège : avec le chef s'il est gagné, avec le coffre s'il est perdu.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
