@@ -11,6 +11,7 @@ extends SceneTree
 const Butin := preload("res://scripts/butin.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Fournisseur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
@@ -69,6 +70,7 @@ func _lancer() -> void:
 	_tester_la_vie_et_la_mana(avant, vie_avant)
 	_tester_critique_et_hate()
 	_tester_les_ajouts()
+	_tester_la_potion_et_la_bombe()
 	_tester_la_longue_vue()
 	_tester_la_comparaison()
 	_tester_la_cote()
@@ -288,6 +290,27 @@ func _tester_les_ajouts() -> void:
 	_verifier(p.caracteristique("force") == force, "vide : la part s'en va")
 	_verifier(not JSON.stringify(p.vers_dictionnaire()).contains("talents"), "rien dans la sauvegarde")
 	joueur.free()
+
+
+# La potion de force multiplie le coup déjà compté avec la caractéristique ; une bombe
+# lancée suit le niveau et l'arme, pas les objets d'une seule caractéristique.
+func _tester_la_potion_et_la_bombe() -> void:
+	var bombe: Dictionary = Catalogue.obtenir_objet("bombe_feu")["lancer"]
+	var bombes: Array = []
+	for id in ["force", "intelligence"]:
+		var joueur := _un_heros("legendaire", 60, id)
+		bombes.append(EffetObjet.degats(joueur.personnage, bombe))
+		joueur.free()
+	_verifier(bombes[0] > 0 and bombes[0] == bombes[1], "une bombe fait autant de dégâts avec des objets de force ou d'intelligence : %s" % [bombes])
+	var heros := _un_heros("legendaire", 60, "force")
+	var p := heros.personnage
+	var sans := p.degats_portes(100, p.bonus_de_degats(), "force")
+	var reference := p.degats_de(100, p.bonus_de_degats(), "force")
+	p.effets.commencer("potion_force")
+	var avec := p.degats_portes(100, p.bonus_de_degats(), "force")
+	_verifier(sans == reference and avec == roundi(sans * 1.25) and p.degats_de(100, p.bonus_de_degats(), "force") == reference,
+		"potion de force : l'épée passe de %d à %d, les ennemis ne durcissent pas" % [sans, avec])
+	heros.free()
 
 
 func _tester_la_longue_vue() -> void:

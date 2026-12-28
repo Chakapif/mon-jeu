@@ -4,6 +4,7 @@ Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
 et ses sept modules :
 
 - `scripts/debug_log.gd` — journalisation
+- `scripts/debug_historique.gd` — une fiche par ennemi, avec son histoire
 - `scripts/debug_ennemis.gd` — qui apparaît, qui meurt
 - `scripts/debug_deplacements.gd` — où ils vont, où ils se coincent
 - `scripts/debug_combat.gd` — chaque coup, chaque point de vie
@@ -37,6 +38,7 @@ Pour chaque module, dans l'ordre : journalisation, combats, ennemis et déplacem
    Sinon le module est signalé invalide et ignoré.
 4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
    - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
+   - `debug_historique.gd` → nœud nommé `DebugHistorique`, clé `"historique"`
    - `debug_combat.gd` → nœud nommé `DebugCombat`, clé `"combat"`
    - `debug_sorts.gd` → nœud nommé `DebugSorts`, clé `"sorts"`
    - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
@@ -213,8 +215,10 @@ get_node("/root/Debug").noter_objet("rangé", cle, quantite, "dans le coffre per
 get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
 ```
 
-La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`. Sans `--debug`,
-ces appels ne font rien.
+La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`, et sur la carte
+d'essai `epee:rare#104`, avec le numéro de l'objet. Sans `--debug`, aucune ligne
+ne s'écrit, mais `noter_objet` suit quand même l'objet (`exemplaires.gd`) :
+l'appeler une fois le mouvement fait.
 
 Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque image :
 `if get_node("/root/Debug").une_par_seconde("flammes du piqué"):` avant la ligne.
@@ -236,7 +240,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[porte]` | ouverte, refermée |
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
-| `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` |
+| `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` ; ennemi blessé en tombant, si la carte le veut (`chute_ennemis`) : `chute d'un ennemi : squelette_guerrier#42 en (x, y, z) de 15 m, 30 points de vie, reste 45` |
 | `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris |
 
 ### Un seul identifiant pour suivre un ennemi
@@ -309,6 +313,46 @@ python3 outils/lire_partie.py image <partie.log ou dossier>      # vue de dessus
 ```
 
 Test : `scripts/test_ennemis_coinces.gd`.
+
+## Une fiche par ennemi, avec toute son histoire
+
+`debug_historique.gd` écrit `mobs_<date>.jsonl` à côté du fichier de partie : une
+ligne JSON par ennemi, une seule, avec le même numéro. Un ennemi qui réapparaît a
+un nouveau numéro, donc une nouvelle fiche ; sorti de la bulle puis revenu, c'est
+la même. On y trouve :
+
+- `id`, `sorte`, `partie`, `carte`, `origine` (« vague 3 », « poste Poste012 »),
+  `apparu` (heure, position), `vie`, `arme` ;
+- `histoire` : repère le joueur, le perd, rentré, attaque (`manqué`, `touché` ou
+  `paré` ; `coups` : combien de fois de suite, dans les flammes), touché (par quoi,
+  dégâts, vie restante, étourdi), soigné, coincé,
+  dégagé, fouillé ; un boss et le dragon y ajoutent leurs attaques. Chaque étape
+  a son heure et sa position. 200 au plus : les 20 premières et les dernières
+  (`etapes_coupees` dit combien manquent) ;
+- `mort` (heure, position, par quoi), `butin` (objet, `pris_par`), `fin`.
+
+La fiche s'écrit quand le corps disparaît, celle d'un vivant quand la carte se
+ferme : si le jeu s'arrête brutalement, celles des vivants manquent. Autant de
+fichiers gardés que de fichiers de partie. Réglage `historique_ennemis`
+(`data/reglages.json`), 0 pour l'éteindre. Le jeu ne relit jamais ce fichier.
+
+```
+python3 outils/lire_partie.py mob 37 <mobs.jsonl ou dossier>
+python3 outils/lire_partie.py mobs <mobs.jsonl ou dossier> [--sorte squelette_hache] [--vague 3] [--pres 12,-30] [--vivants]
+```
+
+Une nouvelle étape s'ajoute en une ligne, là où elle arrive ; une nouvelle attaque
+s'annonce juste avant de blesser :
+
+```gdscript
+get_node("/root/Debug").raconter(ennemi, "étourdi", {"duree": 1.5})
+get_node("/root/Debug").annoncer_attaque(self, "griffe")   # manqué, touché ou paré : trouvé tout seul
+```
+
+Test : `scripts/test_historique_mobs.gd`.
+
+Les objets ont aussi leur fiche, avec ou sans `--debug` : voir « Un numéro par
+objet » dans [`README_donnees.md`](./README_donnees.md).
 
 ## Les combats : chaque coup, chaque point de vie
 
@@ -465,7 +509,62 @@ Dans `user://messages/` (rien n'est envoyé ailleurs) :
   seconde, cible, version, résultat de la commande, chemin de l'image) ;
 - `reponses.jsonl` : lignes `{"texte": "..."}` affichées en jeu, jamais exécutées ;
 - `capture_*.png` : les 30 dernières images de `/print` et de F3.
+- `a_tester.jsonl` et `a_tester_etat.json` : la liste à tester, ci-dessous.
+
+### La liste à tester
+
+Sur la carte d'essai, à droite sous la minimap (`F2` la cache ou la montre ; elle se
+cache avec la minimap pendant le combat final). Avec
+`--terminal`, elle montre `messages/a_tester.jsonl`, relu chaque seconde : on peut
+ajouter, changer ou retirer une ligne pendant la partie. Une ligne par essai :
+
+```
+{"id": "coffre", "texte": "Range un objet dans ton coffre", "trace": "\\[butin\\] rangé"}
+{"id": "ciel", "texte": "Regarde le ciel : est-il trop sombre ?"}
+{"fiche": "tour_ouverte"}
+```
+
+| Champ | Rôle |
+|---|---|
+| `texte` | la phrase affichée ; sans elle, le nom de la fiche |
+| `id` | un mot, pour s'y retrouver ; sans lui, il vient de la fiche ou du texte |
+| `fiche` | une fiche d'essai : elle donne le nom, la trace et le bouton « Y aller » |
+| `trace` | expression cherchée dans les lignes `[categorie] message` du fichier de partie : la première trouvée coche la ligne |
+| `coche` | `true` ou `false` : cocher ou décocher depuis le fichier ; n'agit que lorsqu'il change |
+
+Pour faire refaire un essai déjà coché, lui donner un nouvel `id`. Un clic sur la case
+coche ou décoche ; décochée au clic, une ligne ne se recoche plus toute seule.
+
+Le jeu écrit `a_tester_etat.json` à chaque changement et le relit au lancement : chaque
+ligne avec `coche`, `heure`, `facon` et `preuve` (l'évènement trouvé), puis `erreurs`
+(les lignes illisibles). Au fichier de partie :
+
+```
+[essai] coché : coffre, par le journal, à 22:10:05
+[essai] coché : tour_ouverte, au clic, fiche tour_ouverte, à 22:11:40
+[essai] décoché : coffre, au clic, à 22:12:03
+```
+
+La façon est `par le journal`, `au clic` ou `par l'assistant`. Sans `--terminal`, la
+même liste montre les fiches d'essai jouables, et `F2` l'ouvre.
+
+Code : `scripts/liste_a_tester.gd` (la liste), `scripts/panneau_essais.gd` (l'écran).
+Test : `scripts/test_liste_a_tester.gd`.
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`
-(`scripts/commandes_terminal.gd`).
+(`scripts/commandes_terminal.gd`). Avec une fiche en plus, ses paramètres sont vérifiés
+et l'assistant peut s'en servir mieux : voir le haut de ce fichier.
+
+### La porte de l'assistant
+
+Sur la carte d'essai, avec `--terminal`, l'assistant demande lui-même les commandes de
+cette liste, par un serveur MCP : `outils/porte_mcp/LISEZMOI.md`. Les commandes qui
+changent la partie sont dans `scripts/actions_essai.gd` (système `actions_essai`) et
+marchent aussi au chat : `/objets_plafonner 60`, `/heros niveau=12`.
+
+Trois fichiers de plus dans `user://messages/` : `porte.json` (ouverte ou non, secret du
+lancement, actions), `porte_demandes.jsonl` et `porte_reponses.jsonl`, vidés à chaque
+ouverture.
+
+Tests : `scripts/test_porte_mcp.gd`, et les deux du dossier `outils/porte_mcp/`.

@@ -35,5 +35,7 @@
 	"chute_descente": 7.0,
 	"hauteur_aide": 15.0,
 	"garde_aide": 3.0,
-	"recherche_terre": 160.0
+	"recherche_terre": 160.0,
+	"retenu_max_s": 5.0,
+	"retenu_message": "Impossible de se poser ici"
 }

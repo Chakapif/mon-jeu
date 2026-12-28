@@ -1,0 +1,17 @@
+{
+	"id": "deux_qualites",
+	"nom": "Isaure : chaque arme et chaque bouclier en deux qualités",
+	"description": "Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre, sans dépasser ce que la réputation permet. À 10 / 10 « Héros », les deux sont épique et légendaire.",
+	"ou": "Chez Isaure, dans la cour du château.",
+	"lieu": [80, 0.5, -10],
+	"comment": "Clic droit sur Isaure, onglet « Acheter » : chaque arme y est deux fois.",
+	"trace": "\\[fenetre\\] ouverte : marchand",
+	"reglages": [
+		{"nom": "Nombre de qualités pour chaque pièce, selon son emplacement (1 si rien n'est écrit)", "fichier": "scripts/bdd/data/marchand.json", "cle": "qualites_par_piece"}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Mettre \"deux_qualites\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Reporter \"qualites_par_piece\" dans scripts/bdd/data/marchand.json.",
+	"noeud": "",
+	"systeme": "deux_qualites"
+}

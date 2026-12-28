@@ -9,6 +9,9 @@ extends Node
 ##     S'il retombe aussitôt au même endroit, c'est le départ ;
 ##   - un ennemi revient à son poste ; à la troisième chute il meurt : son poste
 ##     est au-dessus d'un trou, et une vague ne finirait jamais. Pas un boss.
+##     Si la carte blesse les ennemis qui tombent (« chute_ennemis »), il meurt dès
+##     la première : le joueur l'a poussé dans le vide. Son corps est ramené aussi,
+##     pour que son butin soit à portée.
 ## Aucun vol n'est surveillé : on ne regarde que la hauteur, pour que ni un vol
 ## plané, ni un tremplin, ni un passage sous les îles ne compte. Seule la
 ## longue-vue de MJ (vol_mj.gd) peut aller sous la carte : elle en revient seule.
@@ -91,12 +94,13 @@ func _reprendre_au_dernier_sol(joueur: CharacterBody3D) -> bool:
 func _ramener_l_ennemi(ennemi: CharacterBody3D) -> void:
 	var chutes: int = ennemi.get_meta("chutes", 0) + 1
 	ennemi.set_meta("chutes", chutes)
-	var condamne := chutes >= CHUTES_MAX and not ennemi.is_in_group("boss")
+	var pousse := Catalogue.reglage("chute_ennemis") > 0.0
+	var condamne := (pousse or chutes >= CHUTES_MAX) and not ennemi.is_in_group("boss")
 	_noter(get_node("/root/Debug").id_de(ennemi), ennemi, ", chute n° %d%s" % [chutes, " : il meurt" if condamne else ""])
+	_poser(ennemi, ennemi.get_meta("dernier_sol", ennemi.poste) if pousse and condamne else ennemi.poste)
 	if condamne:
+		get_node("/root/Debug").annoncer_coup("chute")
 		ennemi.subir_degats(ennemi.personnage.obtenir_pv())
-	else:
-		_poser(ennemi, ennemi.poste)
 
 
 func _poser(corps: CharacterBody3D, ou: Vector3) -> void:

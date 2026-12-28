@@ -60,6 +60,13 @@ func _lignes(chemin: String) -> Array:
 	return Array(FileAccess.get_file_as_string(chemin).split("\n", false)).map(JSON.parse_string)
 
 
+# Les réponses déjà dans le fichier comptent comme nouvelles.
+func _tout_relire(terminal: CanvasLayer) -> void:
+	terminal._reponses = null
+	terminal.lire_reponses()
+	terminal._reponses._lu = 0
+
+
 func _lancer() -> void:
 	var dossier := OS.get_cache_dir().path_join("test_terminal_%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(dossier)
@@ -74,7 +81,7 @@ func _lancer() -> void:
 	_verifier(presents.size() == 1, "carte d'essai : terminal d'office, un seul")
 	var terminal: CanvasLayer = presents[0]
 	terminal.dossier = dossier.path_join("messages")
-	terminal._lu = -1
+	terminal._reponses = null
 	var envois: String = terminal.dossier.path_join("du_joueur.jsonl")
 
 	# Les chiffres lancent les sorts par la touche elle-même, sans action.
@@ -437,7 +444,7 @@ func _essayer_les_onglets(terminal: CanvasLayer, envois: String) -> void:
 	var f := FileAccess.open(terminal.dossier.path_join("reponses.jsonl"), FileAccess.WRITE)
 	f.store_line(JSON.stringify({"texte": "pour l'onglet un"}))
 	f.close()
-	terminal._lu = 0
+	_tout_relire(terminal)
 	terminal.lire_reponses()
 	_verifier(c.courant == 1 and barre.get_tab_icon(0) != null and barre.get_tab_icon(1) == null,
 		"réponse reçue ailleurs : pastille sur l'onglet 1, sans changer d'onglet")
@@ -553,7 +560,7 @@ func _essayer_la_pause(terminal: CanvasLayer) -> void:
 	var f := FileAccess.open(terminal.dossier.path_join("reponses.jsonl"), FileAccess.WRITE)
 	f.store_line(JSON.stringify({"texte": "réponse pendant la pause"}))
 	f.close()
-	terminal._lu = 0
+	_tout_relire(terminal)
 	await create_timer(1.5).timeout
 	_verifier("réponse pendant la pause" in terminal._journal.get_parsed_text(), "les réponses arrivent pendant la pause")
 	_touche(KEY_ESCAPE)
@@ -584,4 +591,4 @@ func _essayer_la_pause(terminal: CanvasLayer) -> void:
 	_verifier(paused, "la pause d'un autre n'est jamais levée")
 	menu.fermer()
 	DirAccess.remove_absolute(terminal.dossier.path_join("reponses.jsonl"))
-	terminal._lu = -1
+	terminal._reponses = null

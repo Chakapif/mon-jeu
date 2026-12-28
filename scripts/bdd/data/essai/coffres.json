@@ -8,8 +8,9 @@
 	"contenu": [
 		{"categorie": "legendaire", "poids": 5},
 		{"categorie": "equipement", "poids": 65},
-		{"categorie": "lingot", "poids": 15},
-		{"categorie": "pieces", "poids": 5},
-		{"categorie": "potion", "poids": 10}
+		{"categorie": "lingot", "poids": 10, "poids_sans_a_lancer": 15},
+		{"categorie": "pieces", "poids": 3, "poids_sans_a_lancer": 5},
+		{"categorie": "potion", "poids": 7, "poids_sans_a_lancer": 10},
+		{"categorie": "a_lancer", "poids": 10}
 	]
 }

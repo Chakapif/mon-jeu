@@ -293,11 +293,21 @@ static func butin_de(pnj: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var tables := {
 		"sienne": siennes, "arme": reglages.get("armes", []), "armure": reglages.get("armures", []),
 		"potion": reglages.get("potions", []), "pieces": reglages.get("pieces", []),
+		"a_lancer": reglages.get("a_lancer", []).filter(_existe),
 	}
-	var categories: Array = reglages.get("categories", []).filter(
+	var categories := _sortes(reglages.get("categories", [])).filter(
 		func(c: Dictionary) -> bool: return not tables[c["categorie"]].is_empty())
 	var choisie := _choisir(rng, categories)
 	return {} if choisie.is_empty() else tirer(tables[choisie["categorie"]], rng)
+
+
+# Les sortes de butin de [param lignes]. Là où rien ne se lance (système
+# « objets_a_lancer »), sans « a_lancer », et les autres à leur "poids_sans_a_lancer".
+static func _sortes(lignes: Array) -> Array:
+	if Catalogue.reglages_butin().get("a_lancer", []).any(_existe):
+		return lignes
+	return lignes.filter(func(c: Dictionary) -> bool: return c["categorie"] != "a_lancer").map(
+		func(c: Dictionary) -> Dictionary: return c.merged({"poids": c.get("poids_sans_a_lancer", c["poids"])}, true))
 
 
 # Faux pour un objet d'un système éteint sur cette carte, ou une liste sans rien.
@@ -312,12 +322,12 @@ static func _existe(ligne: Dictionary) -> bool:
 
 ## Ce que contient un coffre (data/coffres.json) : un légendaire, très rare (une des
 ## "armes_legendaires", ou un objet de la "liste_legendaire"), un équipement de
-## rareté tirée au sort, un lingot d'or, des pièces ou une potion.
+## rareté tirée au sort, un lingot d'or, des pièces, une potion ou un objet à lancer.
 ## [param equipement_voulu] : seulement ce qui s'équipe.
 static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := false) -> Dictionary:
 	var reglages := Catalogue.reglages_coffres()
 	var butin := Catalogue.reglages_butin()
-	var contenu: Array = reglages.get("contenu", [])
+	var contenu := _sortes(reglages.get("contenu", []))
 	if equipement_voulu:
 		contenu = contenu.filter(func(c: Dictionary) -> bool: return c["categorie"] in ["legendaire", "equipement"])
 	match str(_choisir(rng, contenu).get("categorie", "")):
@@ -337,6 +347,8 @@ static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := fals
 			return tirer(butin.get("pieces", []), rng)
 		"potion":
 			return tirer(butin.get("potions", []), rng)
+		"a_lancer":
+			return tirer(butin.get("a_lancer", []), rng)
 	return {}
 
 

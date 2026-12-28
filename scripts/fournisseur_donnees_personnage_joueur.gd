@@ -6,8 +6,11 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const LancerObjets := preload("res://scripts/lancer_objets.gd")
+const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
@@ -193,10 +196,21 @@ func _apparence(cle: String) -> Dictionary:
 	}
 	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
 		apparence["recharge"] = _attente_des_potions
+	elif EffetsPotions.duree(cle) > 0.0:
+		apparence["recharge"] = _reste_de_l_effet.bind(cle)
+	elif not LancerObjets.fiche(cle).is_empty():
+		apparence["recharge"] = _attente_des_objets
 	return apparence
+
+# Une potion à effet se reboit quand il est fini.
+func _reste_de_l_effet(cle: String) -> Vector2:
+	return Vector2(_joueur.personnage.effets.restant(cle), EffetsPotions.duree(cle))
 
 func _attente_des_potions() -> Vector2:
 	return Vector2(_joueur.attente_potion, float(Catalogue.reglages_butin().get("attente_potion_s", 0.0)))
+
+func _attente_des_objets() -> Vector2:
+	return Vector2(_joueur.attente_objet, float(LancerObjets.reglages()["recharge_s"]))
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -233,7 +247,7 @@ func _detail_du_sort(id: String) -> String:
 	var lignes: Array = []
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]):
-			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_de(
+			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_portes(
 				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats(),
 				_joueur.personnage.caracteristique_de(capacite))])
 	return "\n".join(lignes)
@@ -260,8 +274,18 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if not LancerObjets.fiche(str(objet.get("id", ""))).is_empty():
+		var degats := EffetObjet.degats(_joueur.personnage, objet["lancer"])
+		if degats > 0:
+			lignes.append("Dégâts %d à chaque ennemi" % degats)
+		lignes.append(objet["description"])
+		lignes.append("Appui bref : vers la cible. Touche gardée : viser à la souris")
 	if Outils.effet(str(objet.get("id", ""))) != "":
 		lignes.append(Outils.effet(objet["id"]))
+	if not objet.get("effet", {}).is_empty():
+		# Entre parenthèses, comme la part du maximum : la boutique, trop étroite, l'enlève.
+		var duree := " (pendant %d s)" % roundi(EffetsPotions.duree(objet["id"]))
+		lignes.append_array(EffetsPotions.lignes(objet["id"]).map(func(ligne: String) -> String: return ligne + duree))
 	return lignes
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.
@@ -274,7 +298,7 @@ func _detail(objet: Dictionary) -> String:
 	var lignes := _effets(objet)
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
-	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
+	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO or not objet.get("effet", {}).is_empty():
 		lignes.append("Clic droit : boire")
 	return "\n".join(lignes)
 

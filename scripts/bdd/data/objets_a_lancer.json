@@ -1,0 +1,17 @@
+{
+	"_lisez_moi": "Réglages communs des objets à lancer (système « objets_a_lancer », scripts/lancer_objets.gd). PROVISOIRE. Chaque objet a sa ligne dans objets.json : son champ « lancer » dit l'effet, le rayon et les durées.",
+	"recharge_s": 4.0,
+	"_recharge_s": "Secondes entre deux objets lancés, tous ensemble. La bombe de feu suit la règle des dégâts : 30 par seconde × 4 s × 0,667 (zone) = 80.",
+	"appui_long_s": 0.2,
+	"_appui_long_s": "Touche gardée plus longtemps : l'arc et le rond d'arrivée se montrent.",
+	"portee": 20.0,
+	"sans_cible": 12.0,
+	"_sans_cible": "Appui bref sans cible : mètres devant le héros.",
+	"vitesse": 24.0,
+	"gravite": 22.0,
+	"duree_min_s": 0.3,
+	"hauteur_depart": 1.6,
+	"geste_s": 0.4,
+	"effets_max": 4,
+	"_effets_max": "Effets d'objets à l'écran en même temps : au-delà, le plus ancien s'efface."
+}
