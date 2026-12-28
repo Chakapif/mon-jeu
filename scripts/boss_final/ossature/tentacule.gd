@@ -30,7 +30,7 @@ uniform float force = 0.0;
 void fragment() {
 	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 	ALBEDO = couleur.rgb;
-	ALPHA = force * (0.06 + 0.7 * bord);  // sa peau se voit encore
+	ALPHA = force * (0.16 + 0.7 * bord);  // sa peau se voit encore
 }"
 
 
