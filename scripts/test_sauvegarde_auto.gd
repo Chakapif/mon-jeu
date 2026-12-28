@@ -373,18 +373,18 @@ func _tester_quittee_en_combat() -> void:
 	parti.inventaire.ajouter("potion_vie", 3)
 	auto.sauvegarder(ICI, parti)
 	_verifier(not _lire().has("quitter_tue"), "sans combat, aucune marque")
-	for niveaux_perdus in [false, true]:
-		Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", niveaux_perdus)
-		auto.quitter_tue = true
-		auto.sauvegarder(ICI, parti)
-		_verifier(_lire().get("quitter_tue") == true, "la marque est écrite")
-		auto.demarrer()
-		_verifier(joueur.personnage.obtenir_niveau() == (1 if niveaux_perdus else 8)
-			and int(joueur.inventaire.vers_dictionnaire().get("potion_vie", 0)) >= 3,
-			"elle coûte ce que coûte la mort sur cette carte : niveau %d, sac gardé" % joueur.personnage.obtenir_niveau())
-		_verifier(auto.mort_en_quittant and auto._position_relue == null
-			and joueur.personnage.obtenir_pv() == joueur.personnage.obtenir_pv_max(), "retour au départ, tous les PV")
-	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", false)
+	auto.quitter_tue = true
+	auto.sauvegarder(ICI, parti)
+	_verifier(_lire().get("quitter_tue") == true, "la marque est écrite")
+	auto.demarrer()
+	var neuf := Joueur.new()
+	_verifier(joueur.personnage.obtenir_niveau() == 1
+		and joueur.inventaire.vers_dictionnaire() == neuf.inventaire.vers_dictionnaire(), "relue, elle fait tout perdre")
+	neuf.free()
+	_verifier(auto.mort_en_quittant and auto._position_relue == null
+		and joueur.personnage.obtenir_pv() == joueur.personnage.obtenir_pv_max(), "retour au départ, tous les PV")
+	auto.sauvegarder(ICI, parti)
+	_verifier(not _lire().has("quitter_tue"), "payée une fois, elle a disparu")
 	var abimee := _relire_tout()
 	abimee["partie"]["quitter_tue"] = "oui"
 	_ecrire(abimee)

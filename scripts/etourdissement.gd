@@ -9,12 +9,12 @@ extends Node
 ## Lu par player.gd (déplacement, saut) et combat_joueur.gd (sorts, dash).
 ## Le chevalier tombe à la renverse, reste au sol puis se relève : il est debout
 ## quand il peut bouger. Des étoiles tournent au-dessus de sa tête et le temps
-## restant s'affiche. Pendant le combat final, rien n'est écrit : les étoiles, plus
-## grandes, tournent autour de la tête.
+## restant s'affiche.
 
 const NOM := "Etourdissement"
 const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
-## Tant qu'un nœud de ce groupe existe, rien n'est écrit (punitions.gd du boss final).
+## Tant qu'un nœud de ce groupe existe (le combat final : punitions.gd), rien n'est
+## écrit : les étoiles, plus grandes, tournent autour de la tête.
 const SANS_TEXTE := &"etourdi_sans_texte"
 const TAILLE_SANS_TEXTE := 1.8
 const HAUTEUR_SANS_TEXTE := 0.4

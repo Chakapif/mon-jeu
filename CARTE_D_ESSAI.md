@@ -208,7 +208,7 @@ Le combat final, en construction : tout l'enchaînement est là, avec des manneq
 | Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
 | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
-| Durée d'un cinquième de sa vie, joueur moyen (s) | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+| Durée d'un cinquième de sa vie, joueur moyen (s) | 120 | 120 | `scripts/bdd/data/boss_final/ossature.json` |
 | Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 

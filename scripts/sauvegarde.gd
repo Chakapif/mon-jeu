@@ -215,15 +215,12 @@ func _remplacer_le_secours() -> void:
 		DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
 
 
-# La partie relue a été quittée en plein combat final : elle paie ici ce que coûte
-# une mort. Le jeu coupé entre-temps, le fichier garde sa marque et rien n'y échappe.
+# La partie relue a été quittée en plein combat final : tout est perdu, comme à toute
+# mort sur la carte d'essai, la seule où ce combat existe. Le jeu coupé entre-temps,
+# le fichier garde sa marque et rien n'y échappe.
 func _payer_la_mort(joueur: Joueur) -> void:
 	mort_en_quittant = true
 	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
-	if not tout_perdu():
-		RetourAuSpawn.faire_payer(joueur)
-		joueur.personnage.restaurer_tout()
-		return
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
 	au_sol = []
@@ -452,12 +449,12 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		"position": {"x": position.x, "y": position.y, "z": position.z},
 		"joueur": joueur.vers_dictionnaire(),
 	}
+	if quitter_tue:
+		partie["quitter_tue"] = true
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
 		partie["au_sol"] = au_sol
-	if quitter_tue:
-		partie["quitter_tue"] = true
 	return _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie})
 
 
