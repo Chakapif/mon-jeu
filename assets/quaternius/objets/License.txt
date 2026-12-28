@@ -1,0 +1,8 @@
+Objets de Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Credit non obligatoire. Modele telecharge sur https://poly.pizza le 2026-12-27.
+
+pioche.glb : https://poly.pizza/m/Ip2iXOq381 (« Pickaxe Wood »), copie de
+banque/quaternius/objets/pickaxe-wood_Ip2iXOq381.glb avec le fer repeint en gris.

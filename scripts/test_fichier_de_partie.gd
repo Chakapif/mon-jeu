@@ -75,13 +75,15 @@ func _verifier(condition: bool, intitule: String) -> void:
 	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
 
 
-# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure.
+# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure. Sans
+# l'entraide : test_journal_combat.gd la vérifie.
 func _nouvelles() -> Array:
 	var toutes := FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false)
 	var suivies: Array = []
 	for ligne in toutes.slice(_lues):
 		var texte := ligne.get_slice("[INFO] ", 1) if "[INFO] " in ligne else ""
-		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)):
+		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)) \
+				and not texte.begins_with("[ennemi] entraide"):
 			suivies.append(texte)
 	_lues = toutes.size()
 	return suivies
@@ -115,11 +117,15 @@ func _tester_depart(carte: String) -> void:
 		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
 		"[butin] reçu : arc (Arc) ×1, donné au départ",
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
+		"[butin] reçu : pioche (Pioche) ×1, donné au départ",
 		"[butin] reçu : longue_vue (Longue-vue) ×1, donné au départ",
 	]), "partie neuve, ce qui est donné au départ : %s" % [vues])
 
 
 func _tester_fouille() -> void:
+	# Un outil trouvé en plus ajouterait parfois une ligne : test_outils_qualite.gd le vérifie.
+	for chance in ["chance_sur_un_corps", "chance_dans_un_coffre"]:
+		Catalogue.reglages_outils()[chance] = 0.0
 	var fouille: Node = current_scene.get_node("ButinJoueur")
 	var moi: Node3D = current_scene.get_node("Player")
 	var corps: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
@@ -190,12 +196,15 @@ func _tester_suivi() -> void:
 	for ligne in FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false):
 		if numero.search(ligne) != null:
 			lignes.append(ligne.get_slice("[INFO] ", 1))
-	_verifier(lignes.size() == 5 and lignes.all(func(l: String) -> bool: return id in l),
-		"suivi de %s : %d lignes" % [id, lignes.size()])
 	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A, en %s, vague 7"
-			% [id, ennemi.pv_max, ici], "[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
+			% [id, ennemi.pv_max, ici], "[ennemi] entraide : %s en %s appelle, viennent %s" % [id, ici, _debug.id_de(autre)],
+		"[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
 		"[ennemi] mort : %s en %s, par coup_rapide" % [id, ici], "[combat] sort coup_rapide : cible %s" % id,
 		"[butin] ramassé : "]
+	if Catalogue.reglage("alerte_rayon_m") <= 0.0:
+		attendus.remove_at(1)
+	_verifier(lignes.size() == attendus.size() and lignes.all(func(l: String) -> bool: return id in l),
+		"suivi de %s : %d lignes" % [id, lignes.size()])
 	for i in attendus.size():
 		_verifier(i < lignes.size() and lignes[i].begins_with(attendus[i]), attendus[i])
 	print("        ", "\n        ".join(lignes))
@@ -401,6 +410,8 @@ func _tester_bois() -> void:
 	var bucheron: Node = current_scene.get_node("Bucheron")
 	bucheron._donner(3)
 	_attendre(["[butin] coupé : buche (Bûche) ×3"], "bois coupé")
+	current_scene.get_node("Mineur")._donner(4)
+	_attendre(["[butin] miné : pierre (Pierre) ×4"], "rocher miné")
 	var place := int(Catalogue.reglages_butin()["cases_sac"])
 	_vider()
 	_sac.ajouter("dague", place)
@@ -418,7 +429,7 @@ func _tester_vagues() -> void:
 	vagues._suite_dans = -1.0
 	for i in 5:
 		await physics_frame
-	_attendre(["[vagues] vague 1 finie"], "vague finie")
+	_attendre(["[vagues] vague 1 finie en 0 s : 0 ennemis"], "vague finie")
 	vagues.arreter()
 
 
@@ -466,7 +477,8 @@ func _tester_mort() -> void:
 	for i in 10:
 		await process_frame
 	var morts := _nouvelles().filter(func(l: String) -> bool: return l.begins_with("[combat]"))
-	_verifier(morts == ["[combat] mort du joueur"], "mort du joueur : %s" % [morts])
+	_verifier(morts.size() == 1 and morts[0].begins_with("[combat] mort du joueur, sac ")
+		and " objets, coffre personnel " in morts[0], "mort du joueur : %s" % [morts])
 
 
 func _vider() -> void:
