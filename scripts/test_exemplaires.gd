@@ -190,7 +190,10 @@ func _tester_le_depart() -> void:
 	print("\n-- Partie neuve --")
 	_verifier(root.get_node("Debug").module("log") == null, "sans --debug")
 	_d_accord("au départ")
+	_sac.ajouter("epee")
+	_joueur.equiper("arme", "epee")
 	_verifier(_registre.numero_porte("arme") > 0, "l'arme portée est #%d" % _registre.numero_porte("arme"))
+	_joueur.desequiper("arme")
 	_sac.ajouter("potion_vie", 3)
 	await _enregistrer()
 	_verifier(_registre.numeros("potion_vie").is_empty(), "une potion n'a pas de numéro")
@@ -209,10 +212,14 @@ func _tester_les_mouvements() -> void:
 	corps.process_mode = Node.PROCESS_MODE_DISABLED
 	current_scene.add_child(corps)
 	corps.global_position = current_scene.get_node("Player").global_position + Vector3(1.0, 0.0, 0.0)
+	corps.subir_degats(1000000)
 	corps.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
-	var cle := Butin.creer_objet(_joueur, "hache", "legendaire")
-	fouille.fouiller(corps)
+	_verifier(fouille.fouiller(corps), "le corps est fouillé")
 	corps.free()
+	# Le jeu peut donner un objet plus utile que la hache : on suit celui qu'il a donné.
+	var cle: String = _sac.vers_dictionnaire().keys()[0]
+	var id := cle.get_slice(":", 0)
+	var place: String = Equipement.emplacements_pour(Catalogue.obtenir_objet(cle)["emplacement"])[0]
 	var numeros: Array = _registre.numeros(cle)
 	_verifier(numeros.size() == 1 and _ou(numeros[0]) == "sac", "ramassée : %s %s" % [cle, numeros])
 	var n: int = numeros[0]
@@ -220,12 +227,14 @@ func _tester_les_mouvements() -> void:
 	_verifier(naissance["quoi"] == "ramassé" and "squelette_guerrier" in naissance["detail"],
 		"d'où elle vient : %s" % naissance["detail"])
 
-	var ancienne: int = _registre.numero_porte("arme")
-	_joueur.equiper("arme", cle)
-	_verifier(_registre.numero_porte("arme") == n and _ou(ancienne) == "sac", "équipée, l'ancienne #%d va au sac" % ancienne)
+	_sac.ajouter(id)
+	_joueur.equiper(place, id)
+	var ancienne: int = _registre.numero_porte(place)
+	_joueur.equiper(place, cle)
+	_verifier(_registre.numero_porte(place) == n and _ou(ancienne) == "sac", "équipée, l'ancienne #%d va au sac" % ancienne)
 	_d_accord("équipée")
-	_joueur.desequiper("arme")
-	_verifier(_ou(n) == "sac" and _registre.numero_porte("arme") == 0, "retirée")
+	_joueur.desequiper(place)
+	_verifier(_ou(n) == "sac" and _registre.numero_porte(place) == 0, "retirée")
 
 	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
 	_verifier(sol.jeter(_case(_sac, cle), cle) and _ou(n) == "sol", "jetée")
@@ -265,11 +274,11 @@ func _tester_les_mouvements() -> void:
 		"vendu", "racheté"]
 	_verifier(_etapes(n) == attendues, "son histoire : %s" % [_etapes(n)])
 
-	_joueur.equiper("arme", cle)
+	_joueur.equiper(place, cle)
 	var avant := _objets()
 	await _rouvrir()
 	_verifier(_objets() == avant, "partie fermée puis rouverte : mêmes objets")
-	_verifier(_registre.numero_porte("arme") == n and _etapes(n) == attendues + ["équipé"],
+	_verifier(_registre.numero_porte(place) == n and _etapes(n) == attendues + ["équipé"],
 		"toujours #%d, même histoire" % n)
 	_verifier(_ou(ancienne) == "sac", "et l'autre toujours #%d" % ancienne)
 	_d_accord("rouverte")
@@ -424,7 +433,7 @@ func _tester_le_registre_abime() -> void:
 		_verifier(ecrite["partie"]["joueur"]["inventaire"] == partie["partie"]["joueur"]["inventaire"]
 			and ecrite["partie"]["joueur"]["personnage"]["equipement"] == partie["partie"]["joueur"]["personnage"]["equipement"]
 			and ecrite["partie"]["joueur"]["marchand"]["rachats"] == partie["partie"]["joueur"]["marchand"]["rachats"]
-			and ecrite["partie"].get("au_sol") == partie["partie"].get("au_sol")
+			and _au_sol(ecrite) == _au_sol(partie)
 			and ecrite["compte"] == partie["compte"], "%s : pas un objet de plus ni de moins" % nom)
 		_d_accord(nom)
 		if nom.begins_with("fiches"):
@@ -432,6 +441,11 @@ func _tester_le_registre_abime() -> void:
 		else:
 			_verifier(_registre.numeros().min() > dernier, "de nouveaux numéros, à partir de #%d (avant : #%d)"
 				% [_registre.numeros().min(), dernier])
+
+
+# Sans la place : un objet affiché se pose par terre.
+func _au_sol(lue: Dictionary) -> Array:
+	return lue["partie"].get("au_sol", []).map(func(f: Dictionary) -> Array: return [f["cle"], f["quantite"]])
 
 
 func _tester_une_ancienne_sauvegarde() -> void:

@@ -147,7 +147,7 @@ func _sur_partie_perdue() -> void:
 	_actif = false
 
 
-# Sauf ce qui est au coffre. L'épée du départ sera une autre épée.
+# Sauf ce qui est au coffre. Ce que donne la partie neuve aura d'autres numéros.
 func _tout_perdre() -> void:
 	for fiches: Array in _fiches.values():
 		for une: Dictionary in fiches.duplicate():
