@@ -17,10 +17,9 @@ extends SkeletonModifier3D
 ##
 ## Pour lire en script où est un de ces os, passer par HerosVisible.pose().
 ##
-## Choix : « heros » dans bdd/data/reglages.json. Corps : bdd/data/heros.json.
+## Choix : le système « heros_rodeur », réservé à la carte d'essai ; éteint, rien ici
+## ne touche au chevalier. Corps : bdd/data/heros.json.
 
-const FICHES := "res://scripts/bdd/data/heros.json"
-const CHEVALIER := "chevalier"
 const DOIGTS := ["index", "middle", "ring", "pinky"]
 const COTES := ["l", "r"]
 const TRONC := ["hips", "chest", "head"]
@@ -30,6 +29,9 @@ const MEMBRES := [["upperleg.l", "lowerleg.l", "foot.l", "toes.l"], ["upperleg.r
 ## Le dos est couché en dessous de cette pente (hauteur du buste pour 1 m), debout au-dessus.
 const DOS_COUCHE := 0.35
 const DOS_DEBOUT := 0.7
+
+## Seuls les tests le changent.
+static var chemin_fiches := "res://scripts/bdd/data/heros.json"
 
 var _corps: Skeleton3D
 var _fiche: Dictionary
@@ -44,30 +46,29 @@ var _places := {}   # os du chevalier -> sa place sur le corps visible
 var _serrees := {}  # "l"/"r" -> la main tient quelque chose
 
 
-## Habille [param chevalier] du corps choisi pour cette carte. Sans choix, ou si
-## le modèle manque, il reste tel quel. Renvoie le nœud ajouté, ou null.
+## Habille [param chevalier] du rôdeur. Système éteint, ou modèle introuvable : il
+## reste tel quel. Renvoie le nœud ajouté, ou null.
 static func habiller(chevalier: Node3D) -> HerosVisible:
-	var id := Catalogue.reglage_texte("heros")
-	if id == CHEVALIER:
+	if not Catalogue.systeme_actif("heros_rodeur"):
 		return null
-	var fiches := lire_fiches()
-	var fiche: Dictionary = fiches.get(id, {})
-	var modele: String = fiche.get("modele", "")
+	var fiches := _lire_fiches()
+	var fiche: Dictionary = fiches["rodeur"]
+	var modele: String = fiche["modele"]
 	var scene := load(modele) as PackedScene if ResourceLoader.exists(modele) else null
 	var pilotes := chevalier.find_children("*", "Skeleton3D", true, false)
 	if scene == null or pilotes.is_empty():
-		push_warning("heros_visible.gd : corps « %s » introuvable" % id)
-		_noter(chevalier, "corps « %s » introuvable : le chevalier reste" % id)
+		push_warning("heros_visible.gd : corps « %s » introuvable" % modele)
+		_noter(chevalier, "corps « %s » introuvable : le chevalier reste" % modele)
 		return null
 	var heros := HerosVisible.new()
 	heros.name = "HerosVisible"
-	heros._installer(pilotes[0], scene.instantiate(), fiche, fiches[CHEVALIER]["appuis"])
+	heros._installer(pilotes[0], scene.instantiate(), fiche, fiches["chevalier"]["appuis"])
 	_noter(chevalier, "corps visible : %s" % fiche["nom"])
 	return heros
 
 
-static func lire_fiches() -> Dictionary:
-	var lu = JSON.parse_string(FileAccess.get_file_as_string(FICHES))
+static func _lire_fiches() -> Dictionary:
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin_fiches))
 	return lu if lu is Dictionary else {}
 
 

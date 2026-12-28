@@ -19,7 +19,7 @@ const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
-const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
+const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -131,20 +131,12 @@ func _remplir_reglages() -> void:
 	for enfant in _reglages.get_children():
 		_reglages.remove_child(enfant)
 		enfant.queue_free()
-	var heros := _rangee("Héros (la carte se recharge, ta partie est gardée)", _reglages)
-	var corps := HerosVisible.lire_fiches()
-	for id: String in corps:
-		if not id.begins_with("_"):
-			var bouton := _bouton(heros, "Heros_" + id, corps[id]["nom"], choisir_le_heros.bind(id))
-			bouton.disabled = id == Catalogue.reglage_texte("heros")  # déjà lui
 	var systemes := _rangee("Systèmes (la carte se recharge, ta partie est gardée)", _reglages)
 	for nom in Catalogue.lister_systemes():
 		_case(systemes, "Systeme_" + nom, NOMS.get(nom, "système « %s »" % nom),
 			func(actif: bool) -> void: regler_systeme(nom, actif), Catalogue.systeme_actif(nom))
 	var rangee := _rangee("Réglages : coché = valeur de la carte d'essai (la carte se recharge aussi)", _reglages)
 	for difference in Catalogue.lister_differences():
-		if difference["cle"] in Catalogue.REGLAGES_TEXTE:
-			continue  # choisi plus haut, par son nom
 		_case(rangee, "Reglage_" + String(difference["cle"]).replace(".", "_"), difference["cle"],
 			appliquer_difference.bind(difference["fichier"], difference["cle"]),
 			not Catalogue.est_ecarte(difference["fichier"], difference["cle"]))
@@ -206,13 +198,6 @@ func _dire_l_annonce() -> void:
 func appliquer_difference(actif: bool, fichier: String, cle: String) -> void:
 	Catalogue.ecarter(fichier, cle, not actif)
 	_appliquer("Réglage « %s » : valeur de la carte %s" % [cle, "d'essai" if actif else "de jeu"])
-
-
-## Le corps que l'on voit : une entrée de data/heros.json.
-func choisir_le_heros(id: String) -> void:
-	Catalogue.forcer_reglage("heros", id)
-	get_node("/root/Debug").noter("heros", "choisi avec F1 : %s" % id)
-	_appliquer("Héros « %s »" % HerosVisible.lire_fiches()[id]["nom"])
 
 
 func comme_le_jeu() -> void:

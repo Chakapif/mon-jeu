@@ -4,7 +4,6 @@
 	"obstacles_visibles": 1.0,
 	"degagement_escalier": 25.0,
 	"vitesse_joueur": 10.0,
-	"heros": "rodeur",
 	"releve_deplacements_s": 0.5,
 	"vent_vol": 1.0,
 	"auto_attaque_degats": 33,

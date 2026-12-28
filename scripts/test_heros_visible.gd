@@ -3,10 +3,11 @@ extends SceneTree
 ## test_heros_visible.gd — Le rôdeur à la place du chevalier (carte d'essai)
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_heros_visible.gd
-## Le rôdeur suit tous les clips du chevalier, tient toutes les armes, et la
-## carte de jeu garde son chevalier au nœud près.
+## Le rôdeur suit tous les clips du chevalier et tient toutes les armes. La carte
+## de jeu, et une carte qui hérite de l'essai, gardent le chevalier au nœud près.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const KNIGHT := "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb"
 ## Des segments du corps, comparés entre le chevalier et le rôdeur.
 const SEGMENTS := [["upperarm.l", "lowerarm.l"], ["upperarm.r", "lowerarm.r"],
@@ -45,8 +46,18 @@ func _lancer() -> void:
 	await _tester_la_mort()
 	await _tester_f1()
 	await _tester_corps_introuvable()
+	print("\n-- Carte de jeu --")
 	await _ouvrir("jeu")
-	_tester_la_carte_de_jeu()
+	_tester_le_chevalier()
+	print("\n-- Une carte qui hérite de la carte d'essai --")
+	CarteHeritiere.preparer()
+	await _ouvrir("essai")
+	_verifier(Catalogue.systeme_actif("pique") and not Catalogue.systeme_actif("heros_rodeur"),
+		"elle a les réglages de la carte d'essai, pas son héros")
+	_verifier(current_scene.get_node("Essais/PanneauF1").find_child("Systeme_heros_rodeur", true, false) == null,
+		"F1 ne propose pas le rôdeur")
+	_tester_le_chevalier()
+	CarteHeritiere.ranger()
 	var fichier: String = _journal._chemin_fichier
 	root.get_node("Debug")._modules.erase("log")
 	_journal.free()
@@ -71,8 +82,8 @@ func _ouvrir_un_journal() -> void:
 	root.get_node("Debug")._modules["log"] = _journal
 
 
-func _est_note(texte: String) -> bool:
-	return FileAccess.get_file_as_string(_journal._chemin_fichier).contains("[heros] " + texte)
+func _est_note(texte: String, module := "heros") -> bool:
+	return FileAccess.get_file_as_string(_journal._chemin_fichier).contains("[%s] %s" % [module, texte])
 
 
 func _images(n: int) -> void:
@@ -114,7 +125,7 @@ func _dessins(noeud: Node) -> Array:
 func _tester_le_corps() -> void:
 	print("\n-- Le corps --")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
-	_verifier(Catalogue.reglage_texte("heros") == "rodeur" and _corps != null, "la carte d'essai montre le rôdeur")
+	_verifier(Catalogue.systeme_actif("heros_rodeur") and _corps != null, "la carte d'essai montre le rôdeur")
 	var vus := _dessins(_corps)
 	_verifier(vus.size() == 4 and vus.all(func(m) -> bool: return m.is_visible_in_tree() and m.layers == 1),
 		"ses 4 morceaux se voient")
@@ -213,7 +224,7 @@ func _attache(place: String) -> BoneAttachment3D:
 # L'arme est dans la paume, réduite, et pointe comme celle du chevalier.
 func _tester_les_armes() -> void:
 	print("\n-- Les armes --")
-	var fiche: Dictionary = HerosVisible.lire_fiches()["rodeur"]
+	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["rodeur"]
 	for objet: Dictionary in Catalogue.lister_objets():
 		var place: String = objet.get("emplacement", "")
 		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
@@ -352,38 +363,50 @@ func _tester_la_mort() -> void:
 
 func _tester_f1() -> void:
 	print("\n-- F1 --")
-	for id in ["chevalier", "rodeur"]:
+	for allume in [false, true]:
 		var ancienne := current_scene.get_instance_id()
-		var bouton := current_scene.get_node("Essais/PanneauF1").find_child("Heros_" + id, true, false) as Button
-		bouton.pressed.emit()
+		var coche := current_scene.get_node("Essais/PanneauF1").find_child("Systeme_heros_rodeur", true, false) as CheckBox
+		_verifier(coche.button_pressed != allume, "la case dit ce que l'on voit")
+		coche.button_pressed = allume
 		for i in 1200:
 			await physics_frame
 			if current_scene != null and current_scene.get_instance_id() != ancienne and current_scene.is_node_ready():
 				break
 		await _retrouver()
-		_verifier((_corps != null) == (id == "rodeur") and Catalogue.reglage_texte("heros") == id, "F1 montre le %s" % id)
-		_verifier(_est_note("choisi avec F1 : %s" % id), "journal : le choix « %s » est écrit" % id)
-	_verifier(current_scene.get_node("Essais/PanneauF1").find_child("Reglage_heros", true, false) == null,
-		"un seul endroit pour le choisir")
+		_verifier((_corps != null) == allume, "F1 montre le %s" % ("rôdeur" if allume else "chevalier"))
+		_verifier(_est_note("Système « heros_rodeur » %s" % ("allumé" if allume else "éteint"), "reglage"),
+			"journal : le choix est écrit")
+		if not allume:
+			_tester_le_chevalier()
 
 
 func _tester_corps_introuvable() -> void:
-	Catalogue.forcer_reglage("heros", "personne")
+	var fiches: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))
+	fiches["rodeur"]["modele"] = "res://personne.glb"
+	var vraies := HerosVisible.chemin_fiches
+	HerosVisible.chemin_fiches = "user://heros_introuvable.json"
+	var fichier := FileAccess.open(HerosVisible.chemin_fiches, FileAccess.WRITE)
+	fichier.store_string(JSON.stringify(fiches))
+	fichier.close()
 	var chevalier: Node3D = load(KNIGHT).instantiate()
 	root.add_child(chevalier)
 	_verifier(HerosVisible.habiller(chevalier) == null and _dessins(chevalier).all(func(m) -> bool: return m.layers == 1),
 		"corps introuvable : le chevalier reste, visible")
-	_verifier(_est_note("corps « personne » introuvable : le chevalier reste"), "journal : le corps introuvable est écrit")
+	_verifier(_est_note("corps « res://personne.glb » introuvable : le chevalier reste"), "journal : le corps introuvable est écrit")
 	chevalier.free()
-	Catalogue.revenir_aux_differences()
+	DirAccess.remove_absolute(HerosVisible.chemin_fiches)
+	HerosVisible.chemin_fiches = vraies
 
 
-# Le chevalier de la carte de jeu, comparé nœud par nœud à son fichier.
-func _tester_la_carte_de_jeu() -> void:
-	print("\n-- Carte de jeu --")
-	_verifier(Catalogue.reglage_texte("heros") == "chevalier" and _corps == null, "elle garde le chevalier")
+# Système éteint : le chevalier, comparé nœud par nœud à son fichier.
+func _tester_le_chevalier() -> void:
+	_verifier(_corps == null and _pilote.get_node_or_null("HerosVisible") == null, "elle garde le chevalier")
 	var neuf: Node = load(KNIGHT).instantiate()
 	root.add_child(neuf)
+	if Catalogue.systeme_actif("equipement_16"):  # seize emplacements : casque et cape se retirent
+		for emplacement in Catalogue.lister_emplacements():
+			for nom in emplacement.get("pieces_du_modele", []):
+				neuf.find_child(nom, true, false).visible = _donnees.personnage.equipement.obtenir(emplacement["id"]) != ""
 	var attendu := _decrire(neuf)
 	var vu := _decrire(_joueur.get_node("Knight"))
 	for ligne in vu + attendu:

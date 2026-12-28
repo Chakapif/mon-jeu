@@ -11,7 +11,6 @@
 	"obstacles_visibles": 0.0,
 	"degagement_escalier": 0.0,
 	"vitesse_joueur": 5.0,
-	"heros": "chevalier",
 	"releve_deplacements_s": 0.0,
 	"souris_seuil_rotation_px": 6.0,
 	"vie_par_seconde": 5.0,
