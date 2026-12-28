@@ -12,6 +12,8 @@ extends Node3D
 ##
 ## Les ennemis n'entrent pas : la carte des chemins est lue avant l'ouverture,
 ## comme pour les îles volantes (iles_volantes.gd), et porte() les fait renoncer.
+## Ce que la scène ajoute dehors (une rampe) doit donc avoir ses propres
+## NavigationObstacle3D : elle les lit, eux.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")

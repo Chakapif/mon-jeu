@@ -1,12 +1,13 @@
 # Outils de debug — contrat du bootstrap
 
 Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
-et ses six modules :
+et ses sept modules :
 
 - `scripts/debug_log.gd` — journalisation
 - `scripts/debug_ennemis.gd` — qui apparaît, qui meurt
 - `scripts/debug_deplacements.gd` — où ils vont, où ils se coincent
 - `scripts/debug_combat.gd` — chaque coup, chaque point de vie
+- `scripts/debug_sorts.gd` — chaque sort : lancé, prêt, refusé
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
@@ -37,6 +38,7 @@ Pour chaque module, dans l'ordre : journalisation, combats, ennemis et déplacem
 4. Le nœud instancié est ajouté comme enfant de `Debug`, avec un nom fixe :
    - `debug_log.gd` → nœud nommé `DebugLog`, clé `"log"`
    - `debug_combat.gd` → nœud nommé `DebugCombat`, clé `"combat"`
+   - `debug_sorts.gd` → nœud nommé `DebugSorts`, clé `"sorts"`
    - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
    - `debug_deplacements.gd` → nœud nommé `DebugDeplacements`, clé `"deplacements"`
    - `bench.gd` → nœud nommé `DebugBench`, clé `"bench"`
@@ -220,7 +222,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
-| `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, mort (position, ce qui l'a tué) |
+| `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
@@ -235,6 +237,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
 | `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` |
+| `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris |
 
 ### Un seul identifiant pour suivre un ennemi
 
@@ -322,11 +325,15 @@ dernières parties sont gardées.
 
 - `brut` : le coup avant l'armure. `pris` : la vie vraiment perdue. L'écart est l'armure,
   ou ce qui dépassait la vie qui restait (`"mortel":true`).
-- `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`,
-  `déjà mort`, `intouchable`, `immortel` avec `/immortel` à 1 point de vie, `sans perte` pour le
-  Sorcier du dernier duel, `mannequin` qui ne perd jamais de vie).
+- `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`
+  comme le Sorcier du dernier duel, `déjà mort`, `intouchable`, `immortel` avec `/immortel` à
+  1 point de vie, `mannequin` qui ne perd jamais de vie).
 - Un coup peut en entraîner d'autres, chacun a sa ligne : les voisins de la touche 1 en zone (même
   nom de sort), la brûlure `bonus_feu` et la vie rendue `bonus_eau` des autels, `ombre_neant`.
+- Rester dans le feu touche à chaque image. Le premier coup a sa ligne tout de suite ; les
+  suivants, de la même source à moins de 0,2 s, tiennent en une ligne par seconde : `coups`
+  est leur nombre, `depuis` l'heure du premier, `brut` et `pris` leurs totaux. Ce qui attend
+  s'écrit avant tout autre changement de vie du joueur, à la mort et à la fermeture du jeu.
 - `vie` : tout ce qui n'est pas un coup (potion, repos, niveau, équipement, retour après la
   mort...). Le repos tient en une ligne toutes les 5 s, `depuis` dit son début.
 - Pour un même personnage, `vie` vaut toujours la précédente, moins `pris`, ou plus
@@ -351,6 +358,37 @@ python3 outils/lire_partie.py combat <partie.log ou dossier> --lignes   # chaque
 ```
 
 Test : `scripts/test_journal_combat.gd`.
+
+### Les sorts, dans le même fichier
+
+```
+{"t":3.0,"quoi":"barre","cases":["coup_rapide","blocage","dash","coup_puissant","boule_de_feu","foudre"]}
+{"t":9.1,"quoi":"incantation","sort":"foudre","etat":"début","duree_s":2,"cible":"squelette_hache#42"}
+{"t":11.1,"quoi":"incantation","sort":"foudre","etat":"finie","apres_s":2}
+{"t":11.1,"quoi":"sort","sort":"foudre","case":"foudre","etat":"utilisé","cible":"squelette_hache#42","mana_avant":1000,"mana":965,"recharge_s":3}
+{"t":14.1,"quoi":"sort","sort":"foudre","case":"foudre","etat":"prêt","apres_s":3}
+{"t":13.6,"quoi":"refus","sort":"foudre","pourquoi":"recharge","appuis":12,"reste_s":2.1,"pendant_s":1.6}
+{"t":20.0,"quoi":"effet","a":"joueur","nom":"étourdi","etat":"début"}
+{"t":21.0,"quoi":"attaque","de":"dragon_boss#3","avec":"souffle","etat":"lancée"}
+```
+
+- `sort` : le nom des données, `auto_attaque` et le bouclier (`blocage`) compris. `case` :
+  celui de la case, qui porte la recharge ; avec un arc, `tir_puissant` part de `coup_puissant`.
+- `prêt` : la fin de la recharge, `apres_s` secondes après le lancement. Un effet l'a raccourcie
+  ou remise à zéro : `gagne_s` dit de combien (`raccourci` tant qu'elle n'est pas finie).
+- `incantation` : `début`, puis `finie`, ou `interrompue` avec `pourquoi` (mouvement, étourdi,
+  bouclier, dash, cible morte, trop loin, mana, vol, mort).
+- `refus` : la touche a été appuyée et rien n'est parti ; les appuis répétés tiennent en une ligne.
+- `effet` : `début` et `fin` (`duree_s`). L'étourdissement et le bouclier du joueur sont suivis
+  tout seuls ; un autre effet appelle `Debug.noter_effet(noeud, "ralenti", vrai ou faux)`.
+- `attaque` : celles des boss, des gardiens et du dragon volant, `lancée`, puis `touchée` ou
+  `évitée`.
+- Les durées (`..._s`) sont en secondes de jeu, sans les pauses.
+
+`lire_partie.py combat` en tire, par sort : combien de fois, les dégâts, la part du combat où il
+était prêt sans servir, et le temps moyen entre « prêt » et « utilisé ».
+
+Test : `scripts/test_journal_sorts.gd`.
 
 ## Ce que le joueur a essayé
 

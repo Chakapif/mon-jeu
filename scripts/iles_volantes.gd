@@ -47,6 +47,7 @@ const BAS_ESCALIER := -2.0    # l'escalier s'enfonce jusque-là : pas de marche 
 const LARGEUR := 4.0          # largeur des ponts et de l'escalier (m)
 const HAUTEUR_GARDE_CORPS := 1.2
 const HAUTEUR_PERCHE := 0.8     # au-dessus : on a quitté le sol
+const SOUS_PLANCHER := 2.0      # plus bas que ça sous le plancher : on est dessous
 const COTES := 16             # côtés du contour d'une île
 
 const HERBE := Color(0.33, 0.6, 0.3)
@@ -194,7 +195,9 @@ func distance_escalier(point: Vector3) -> float:
 
 ## Direction à plat pour sortir de l'escalier par son pied, dans son axe
 ## (Vector3.ZERO : le point n'est ni sur les marches ni contre les premières).
-func redescente(point: Vector3) -> Vector3:
+## [param contourne] : il sait passer à côté (route_ennemi.gd), on ne le ramène
+## que de là où il ne peut pas descendre d'un pas.
+func redescente(point: Vector3, contourne := false) -> Vector3:
 	if ile_escalier < 0 or not presentes or not is_visible_in_tree():
 		return Vector3.ZERO
 	var bas: Vector3 = trajets[0][0]
@@ -207,8 +210,10 @@ func redescente(point: Vector3) -> Vector3:
 	var travers := ecart - axe * avance
 	if avance <= 0.0:
 		return Vector3.ZERO
-	var sur_les_marches := p.y > 0.15 and travers.length() <= LARGEUR * 0.5
+	var sur_les_marches := p.y > 0.15 and travers.length() <= LARGEUR * 0.5 and sur_l_escalier(point)
 	var contre_le_cote := travers.length() <= LARGEUR * 0.5 + 1.0 and avance < 10.0
+	if contourne and (not sur_les_marches or p.y < 0.5):
+		return Vector3.ZERO
 	if not sur_les_marches and not contre_le_cote:
 		return Vector3.ZERO
 	# Sur les marches, il revient au milieu ; à côté, il s'en écarte un peu.
@@ -229,17 +234,21 @@ func sur_l_escalier(point: Vector3) -> bool:
 		and Vector2(p.x - marche.x, p.z - marche.z).length() < LARGEUR * 0.5 + 0.6
 
 
-## Vrai si ce point est perché sur l'escalier, un pont ou une île présente.
+## Vrai si ce point est perché sur l'escalier, un pont ou une île présente. Au sol
+## dessous, non : la berge y est plus haute que HAUTEUR_PERCHE.
 func porte(point: Vector3) -> bool:
 	var p := to_local(point)
 	if not presentes or not is_visible_in_tree() or p.y < HAUTEUR_PERCHE:
 		return false
 	var a_plat := p * Vector3(1, 0, 1)
 	for i in positions.size():
-		if a_plat.distance_to(centre(i) * Vector3(1, 0, 1)) <= positions[i].w:
+		if a_plat.distance_to(centre(i) * Vector3(1, 0, 1)) <= positions[i].w and p.y > positions[i].z - SOUS_PLANCHER:
 			return true
-	return trajets.any(func(t: Array): return a_plat.distance_to(Geometry3D.get_closest_point_to_segment(
-		a_plat, t[0] * Vector3(1, 0, 1), t[3] * Vector3(1, 0, 1))) <= LARGEUR * 0.5 + 0.5)
+	return trajets.any(func(t: Array) -> bool:
+		var trace: Vector3 = Geometry3D.get_closest_point_to_segment(a_plat, t[0] * Vector3(1, 0, 1), t[3] * Vector3(1, 0, 1))
+		var pente: Vector3 = (t[2] - t[1]) * Vector3(1, 0, 1)
+		var part := clampf((trace - t[1] * Vector3(1, 0, 1)).dot(pente) / pente.length_squared(), 0.0, 1.0)
+		return a_plat.distance_to(trace) <= LARGEUR * 0.5 + 0.5 and p.y > lerpf(t[1].y, t[2].y, part) - SOUS_PLANCHER)
 
 
 ## Vrai si on tient sur le dessus d'une île ou d'un pont : ni dessous, ni sur
