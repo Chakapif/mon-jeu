@@ -20,8 +20,8 @@ extends Node
 ## Le fichier sépare deux choses :
 ##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
-##              perdre : le coffre personnel. Le reste est recopié tel quel à
-##              chaque écriture.
+##              perdre : le coffre personnel, les arbres de talents. Le reste
+##              est recopié tel quel à chaque écriture.
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
 ##
@@ -319,6 +319,7 @@ func demarrer() -> void:
 	au_sol = []
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
+	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
 	if resultat["reussite"]:
 		# Mort enregistrée : retour au départ.
 		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
@@ -470,6 +471,10 @@ func _compte_a_ecrire() -> Dictionary:
 	var cases := coffre.cases()
 	if not cases.is_empty():
 		tout["coffre"] = cases
+	if is_inside_tree():
+		var arbres: Dictionary = get_node("/root/Joueur").talents.arbres_a_ecrire()
+		if not arbres.is_empty():
+			tout["talents"] = arbres
 	return tout
 
 
@@ -478,8 +483,12 @@ func _lire_compte(lu) -> bool:
 	compte = lu.duplicate() if lu is Dictionary else {}
 	var cases = compte.get("coffre", [])
 	compte.erase("coffre")
+	var arbres = compte.get("talents", {})
+	if is_inside_tree():  # hors du jeu (test, outil), ils restent dans le compte, tels quels
+		compte.erase("talents")
+		get_node("/root/Joueur").talents.relire_les_arbres(arbres if arbres is Dictionary else {})
 	return coffre.charger_cases(cases if cases is Array else []) \
-		and lu is Dictionary and cases is Array
+		and lu is Dictionary and cases is Array and arbres is Dictionary
 
 
 ## Écrit d'abord dans un fichier temporaire, puis le renomme en fichier final :

@@ -6,9 +6,15 @@ extends Panel
 ## colonne par branche de data/talents.json, une ligne par palier. De simples
 ## Control : les paliers remplacent les liens, il n'y a pas de graphe à dessiner
 ## (GraphEdit est un éditeur, trop pour une grille fixe).
+##
+## Système "maitre_d_armes" : un bouton par arbre enregistré, en haut. Ouverte par
+## le maître (aller_chez), la fenêtre permet de changer d'arbre et de reprendre des
+## points ; elle se ferme quand le joueur s'éloigne de lui, comme la boutique.
 
-## Le joueur a mis ou repris un point.
+## Le joueur a mis ou repris un point, ou changé d'arbre.
 signal modifie
+## Le joueur s'est éloigné du maître d'armes : à fermer.
+signal trop_loin
 
 const CaseTalent := preload("res://scripts/case_talent.gd")
 const TAILLE := Vector2(1044, 472)
@@ -17,6 +23,7 @@ const HAUT := 96.0
 ## Place laissée à droite pour la minimap.
 const MARGE_DROITE := 216.0
 const ECART := 7
+const PORTEE_FERMETURE := 4.5  # m, comme la boutique
 
 var _talents: RefCounted  # talents.gd
 var _cases: Array = []
@@ -24,6 +31,9 @@ var _entetes := {}  # id de branche -> [nom, consigne]
 var _points := Label.new()
 var _message := Label.new()
 var _tout_reprendre := Button.new()
+var _titre := Label.new()
+var _boutons_d_arbre: Array = []
+var _maitre: Node3D = null  # celui à qui le joueur parle
 
 
 func _init(talents: RefCounted) -> void:
@@ -51,15 +61,37 @@ func _init(talents: RefCounted) -> void:
 	talents.change.connect(rafraichir)
 	visibility_changed.connect(func() -> void:
 		_dire("")
-		rafraichir()
 		if visible:
-			_noter("fenêtre ouverte : %s, %d à placer" % [
-				_compter_points(_talents.points_mis(), "mis"), _talents.points_restants()]))
+			rafraichir()
+			_noter("fenêtre ouverte%s : %s, %d à placer" % [" chez " + _maitre.id_pnj if _maitre != null else "",
+				_compter_points(_talents.points_mis(), "mis"), _talents.points_restants()])
+		else:
+			_maitre = null
+			_talents.chez_le_maitre = false)
 
 
 func _ready() -> void:
 	get_parent().resized.connect(_se_placer)
 	_se_placer()
+
+
+## Avant d'ouvrir la fenêtre : le joueur parle au maître d'armes [param pnj].
+func aller_chez(pnj: Node3D) -> void:
+	_maitre = pnj
+	_talents.chez_le_maitre = true
+
+
+func _exit_tree() -> void:
+	_talents.chez_le_maitre = false
+
+
+func _process(_delta: float) -> void:
+	if not visible or not _talents.chez_le_maitre:
+		return
+	var corps := get_tree().get_first_node_in_group("joueur") as Node3D
+	if corps == null or not is_instance_valid(_maitre) \
+			or corps.global_position.distance_to(_maitre.global_position) > PORTEE_FERMETURE:
+		trop_loin.emit()
 
 
 # Centrée, sauf quand la fenêtre du jeu est trop étroite : à gauche de la minimap.
@@ -72,9 +104,17 @@ func rafraichir() -> void:
 	if not visible:
 		return
 	var restants: int = _talents.points_restants()
+	# Son prénom seulement : la ligne porte aussi les points et les arbres.
+	_titre.text = "Talents" if _maitre == null else "Talents — " + _maitre.donnees["nom"].get_slice(",", 0)
 	_points.text = "%d point%s à placer" % [restants, "s" if restants > 1 else ""]
+	var attendent: int = _talents.points_en_attente()
+	if attendent > 0:
+		_points.text += ", %d en attente" % attendent
+	for i in _boutons_d_arbre.size():
+		_boutons_d_arbre[i].text = "Arbre %d (%d)" % [i + 1, _talents.points_enregistres(i)]
+		_boutons_d_arbre[i].set_pressed_no_signal(i == _talents.utilise)
 	_points.add_theme_color_override("font_color", CaseTalent.LIBRE if restants > 0 else CaseTalent.FERME)
-	_tout_reprendre.disabled = _talents.points_mis() == 0
+	_tout_reprendre.disabled = _talents.points_mis() == 0 and attendent == 0
 	for id: String in _entetes:
 		var eveillee: bool = _talents.est_eveillee(id)
 		_entetes[id][0].text = "%s — %d" % [_talents.branche(id)["nom"], _talents.points_mis(id)]
@@ -94,24 +134,37 @@ func _consigne(id: String, eveillee: bool) -> String:
 func _haut() -> HBoxContainer:
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 24)
-	var titre := Label.new()
-	titre.text = "Talents"
-	titre.add_theme_font_size_override("font_size", 20)
-	ligne.add_child(titre)
+	_titre.name = "Titre"
+	_titre.text = "Talents"
+	_titre.add_theme_font_size_override("font_size", 20)
+	ligne.add_child(_titre)
 	_points.name = "Points"
 	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ligne.add_child(_points)
+	if _talents.s_enregistre():
+		ligne.add_child(_choix_d_arbre())
 	_tout_reprendre.name = "ToutReprendre"
 	_tout_reprendre.text = "Tout reprendre"
 	_tout_reprendre.focus_mode = Control.FOCUS_NONE
 	_tout_reprendre.visible = Catalogue.arbre_talents().get("reprise", false)
-	_tout_reprendre.pressed.connect(func() -> void:
-		_noter("tout repris : " + _compter_points(_talents.points_mis(), "rendu"))
-		_talents.vider()
-		_dire("Tous les points sont rendus")
-		modifie.emit())
+	_tout_reprendre.pressed.connect(_vider)
 	ligne.add_child(_tout_reprendre)
 	return ligne
+
+
+# Un bouton par arbre enregistré ; celui de l'arbre utilisé reste enfoncé.
+func _choix_d_arbre() -> HBoxContainer:
+	var rangee := HBoxContainer.new()
+	rangee.name = "Arbres"
+	for i in _talents.combien_d_arbres():
+		var bouton := Button.new()
+		bouton.name = "Arbre_%d" % (i + 1)
+		bouton.toggle_mode = true
+		bouton.focus_mode = Control.FOCUS_NONE
+		bouton.pressed.connect(_utiliser.bind(i))
+		rangee.add_child(bouton)
+		_boutons_d_arbre.append(bouton)
+	return rangee
 
 
 # Une branche : son nom, ce qui la réveille, puis deux cases par palier.
@@ -149,7 +202,9 @@ func _mode_d_emploi() -> Label:
 	for palier in Catalogue.arbre_talents()["paliers"]:
 		paliers.append(str(int(palier)))
 	var texte := Label.new()
-	texte.text = "Clic gauche : mettre un point.\nClic droit : le reprendre.\n" \
+	texte.text = "Clic gauche : mettre un point.\nClic droit : le reprendre%s.\n" \
+		% (", chez le maître d'armes" if _talents.s_enregistre() else "") \
+		+ ("Après une mort, ton arbre se remet niveau après niveau.\n" if _talents.s_enregistre() else "") \
 		+ "La tenue portée au torse choisit la branche. Les autres gardent leurs points.\n" \
 		+ "Les rangées s'ouvrent à %s points dans la branche." % ", ".join(paliers)
 	texte.add_theme_font_size_override("font_size", 12)
@@ -179,6 +234,31 @@ func _reprendre(id: String) -> void:
 	else:
 		_dire(refus)
 		_noter("reprise refusée : %s, %s" % [_designer(id), refus])
+
+
+func _vider() -> void:
+	var refus: String = _talents.refus_de_vider()
+	var rendus: int = _talents.points_mis()
+	if _talents.vider():
+		_dire("Tous les points sont rendus")
+		_noter("tout repris : " + _compter_points(rendus, "rendu"))
+		modifie.emit()
+	else:
+		_dire(refus)
+		_noter("tout reprendre refusé : " + refus)
+
+
+func _utiliser(numero: int) -> void:
+	var refus: String = _talents.refus_d_arbre(numero)
+	if _talents.utiliser(numero):
+		_dire("Tu utilises maintenant l'arbre %d" % (numero + 1))
+		_noter("arbre changé : %d, %s, %d à placer" % [numero + 1,
+			_compter_points(_talents.points_mis(), "mis"), _talents.points_restants()])
+		modifie.emit()
+	else:
+		_dire(refus)
+		_noter("changement refusé : arbre %d, %s" % [numero + 1, refus])
+	rafraichir()  # refusé : l'ancien bouton reste enfoncé
 
 
 func _dire(texte: String) -> void:

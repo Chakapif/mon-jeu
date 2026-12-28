@@ -287,6 +287,7 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 		bouton_talents.free()
 	panneau_talents = PanneauTalents.new(talents)
 	panneau_talents.modifie.connect(func() -> void: get_node("/root/Sauvegarde").demander_sauvegarde())
+	panneau_talents.trop_loin.connect(_fermer_tous_les_panneaux)
 	$Racine.add_child(panneau_talents)
 	bouton_talents = BoutonTalents.new(talents, bouton_carte)
 	bouton_talents.pressed.connect(_basculer_panneau.bind(panneau_talents))
@@ -294,6 +295,16 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 	annonce_talents = AnnonceTalents.new(talents, panneau_talents)
 	$Racine.add_child(annonce_talents)
 	$Racine.move_child(annonce_talents, 0)  # derrière les fenêtres
+
+
+## La fenêtre des talents, ouverte par le maître d'armes [param pnj] : on peut y
+## reprendre des points.
+func ouvrir_talents_chez(pnj: Node3D) -> void:
+	if panneau_talents == null:
+		return
+	_fermer_tous_les_panneaux()
+	panneau_talents.aller_chez(pnj)
+	_ouvrir_panneau(panneau_talents)
 
 
 ## À appeler quand une quête change (voir main.gd) : un journal ouvert se met

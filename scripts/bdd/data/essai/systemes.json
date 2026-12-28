@@ -23,6 +23,7 @@
 	"cible_libre": true,
 	"deplacer_sorts": true,
 	"arbre_talents": true,
+	"maitre_d_armes": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
 	"barre_objets": true,

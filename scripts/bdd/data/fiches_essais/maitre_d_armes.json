@@ -1,0 +1,15 @@
+{
+	"id": "maitre_d_armes",
+	"nom": "Maître d'armes et arbres enregistrés",
+	"description": "L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, à chaque niveau regagné. On garde trois arbres, avec chacun sa barre de sorts. Mettre un nouveau point est libre partout ; reprendre un point, tout reprendre ou passer à un autre arbre se fait chez Roland, gratuitement.",
+	"ou": "Dans la cour du château, au sud du passage, entre ses deux mannequins de bois.",
+	"lieu": [86, 0.5, 3],
+	"comment": "Mettre quelques points (N), mourir, puis regagner des niveaux : l'arbre revient. Clic droit sur Roland : la fenêtre s'ouvre à son nom, on peut y reprendre des points et choisir l'arbre 1, 2 ou 3.",
+	"trace": "\\[talents\\] (arbre|fenêtre ouverte chez)",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 239,
+	"passer_au_jeu": "Il n'y passe pas : comme l'arbre de talents, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Le nombre d'arbres est dans scripts/bdd/data/talents.json (arbres_enregistres).",
+	"noeud": "MaitreDArmes",
+	"systeme": "maitre_d_armes"
+}

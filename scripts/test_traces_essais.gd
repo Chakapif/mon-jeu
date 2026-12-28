@@ -274,13 +274,15 @@ func _tester_fenetres() -> void:
 	for pnj: Node3D in get_nodes_in_group("pnj_amicaux"):
 		var fiche := Catalogue.obtenir_pnj(pnj.id_pnj)
 		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
+		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()
 		dialogue._ouvrir(pnj)
-		var attendues := ["[fenetre] ouverte : %s, %s" % [genre, fiche["nom"]], "[fenetre] fermée par une autre : profil"]
+		var attendues := ["[fenetre] ouverte : " + ouverte, "[fenetre] fermée par une autre : profil"]
 		_verifier(_lignes("[fenetre]").size() == 2 and attendues.all(func(l: String) -> bool: return l in _recues),
 			"%s par-dessus le profil : %s" % [fiche["nom"], _lignes("[fenetre]")])
-		_prouver(["une_seule_fenetre"] + (["marchand_16", "boutique_a_onglets"] if genre == "marchand" else []))
+		_prouver(["une_seule_fenetre"] + (["marchand_16", "boutique_a_onglets"] if genre == "marchand" else [])
+			+ (["maitre_d_armes"] if fiche["maitre_d_armes"] else []))
 		dialogue.fermer()
 		current_scene.get_node("Boutique").fermer()
 	_recues.clear()

@@ -24,6 +24,8 @@ extends CanvasLayer
 signal personnage_clique(personnage: Node3D)
 ## Clic droit bref à portée sur un marchand : la boutique s'ouvre, pas le dialogue.
 signal commerce_demande(pnj: Node3D)
+## Le même clic sur un maître d'armes : la fenêtre des talents s'ouvre.
+signal maitre_demande(pnj: Node3D)
 ## Le même clic bref quand il ne vise aucun personnage ; [param point] est
 ## l'endroit de l'écran où le bouton a été enfoncé.
 signal clic_dans_le_vide(point: Vector2)
@@ -221,12 +223,13 @@ func _personnage_sous(point: Vector2) -> Node3D:
 
 func _ouvrir(pnj: Node3D) -> void:
 	var joueur := _joueur()
-	if _donnees(pnj).get("marchand", false):
-		fermer()
-		if joueur != null:
-			pnj.tourner_vers(joueur.global_position)
-		commerce_demande.emit(pnj)
-		return
+	for metier: Array in [["marchand", commerce_demande], ["maitre_d_armes", maitre_demande]]:
+		if _donnees(pnj).get(metier[0], false):
+			fermer()
+			if joueur != null:
+				pnj.tourner_vers(joueur.global_position)
+			metier[1].emit(pnj)
+			return
 	_signaler_dialogue(false)  # au précédent, si on change de personnage
 	_interlocuteur = pnj
 	_signaler_dialogue(true)

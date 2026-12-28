@@ -128,13 +128,19 @@ func _exit_tree() -> void:
 		get_node("/root/Debug").regler_terminal(false)
 
 
-## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.
+## La boutique et les talents du maître d'armes s'ouvrent depuis le dialogue ; un
+## seul panneau à la fois.
 func _raccorder_boutique() -> void:
 	$Dialogue.commerce_demande.connect(func(pnj: Node3D) -> void:
 		_noter_les_fermees($Boutique)
 		$Hud._fermer_tous_les_panneaux()
 		$Carte.fermer()
 		$Boutique.ouvrir(pnj))
+	$Dialogue.maitre_demande.connect(func(pnj: Node3D) -> void:
+		_noter_les_fermees(null)
+		$Boutique.fermer()
+		$Carte.fermer()
+		$Hud.ouvrir_talents_chez(pnj))
 	$Hud.panneau_ouvert_change.connect(func() -> void:
 		if $Hud.panneau_ouvert != null:
 			$Boutique.fermer())
