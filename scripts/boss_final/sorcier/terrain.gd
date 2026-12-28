@@ -13,6 +13,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const SAUT_M := 5.0       # au-delà, en une image, c'est qu'on a été posé là
 const SOUS_LE_SOL_M := 1.5  # avant que le combat final ne le rattrape
 const LOIN_M := 100.0       # au-delà, il est sur une plateforme, pas dans le Néant
+const PAS_M := 1.5         # la carte de « place_a_portee »
 const PART_SOMBRE := 0.55 # le milieu de la dalle n'est à aucun élément
 
 ## Ceux qui se battent, et les éléments posés, donnés par le Sorcier à chaque image.
@@ -70,6 +71,44 @@ func _decaler_ceux_qu_on_pose() -> void:
 				joueur.global_position = ici
 				joueur.reset_physics_interpolation()
 		_places[joueur] = ici
+
+
+## La place sûre la plus proche de [param but] où un joueur, en [param depuis], peut
+## aller à pied et en sautant (« saut_sur_m » au plus). INF : il n'y en a pas.
+func place_a_portee(but: Vector3, depuis: Vector3) -> Vector3:
+	var restantes := {}  # les cases sûres où il n'est pas encore allé
+	var demi := ceili(float(reglages["rayon_dalle_m"]) / PAS_M)
+	for x in range(-demi, demi + 1):
+		for z in range(-demi, demi + 1):
+			if entoure(bas, bas.to_local(_au_pas(Vector2i(x, z)))):
+				restantes[Vector2i(x, z)] = true
+	var sauts := []
+	var portee := float(reglages["saut_sur_m"]) / PAS_M
+	for x in range(-floori(portee), floori(portee) + 1):
+		for z in range(-floori(portee), floori(portee) + 1):
+			if Vector2(x, z).length() <= portee:
+				sauts.append(Vector2i(x, z))
+	var suite := restantes.keys()
+	suite.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return _a_plat(_au_pas(a), depuis) < _a_plat(_au_pas(b), depuis))
+	suite.resize(mini(suite.size(), 1))  # il part de la plus proche de lui
+	var choisie := Vector3.INF
+	while not suite.is_empty():
+		var case: Vector2i = suite.pop_back()
+		if choisie == Vector3.INF or _a_plat(_au_pas(case), but) < _a_plat(choisie, but):
+			choisie = _au_pas(case)
+		for saut: Vector2i in sauts:
+			if restantes.erase(case + saut):
+				suite.append(case + saut)
+	return choisie
+
+
+func _au_pas(case: Vector2i) -> Vector3:
+	return global_position + Vector3(case.x, 0.0, case.y) * PAS_M
+
+
+static func _a_plat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 # Le secteur de chaque élément se peint sur les cases elles-mêmes : une image posée

@@ -101,16 +101,20 @@ func reglages_du_geste(nom: String) -> Dictionary:
 	return Gestes.lire_reglages(nom).merged(propres, true)
 
 
-# Le portail de couleur s'ouvre à un endroit fixe : s'il n'y a plus de sol là, il est
-# mis à la place sûre la plus proche.
+# Le portail de couleur s'ouvre à un endroit fixe : s'il n'y a plus de sol là, ou si le
+# joueur ne peut plus y aller, il est mis à la place la plus proche où il le peut.
 func _garder_le_passage_au_sec(_etape: int, combat: Node) -> void:
 	var passage: Node3D = combat.get("passage")
-	if not is_instance_valid(passage) or passage.is_queued_for_deletion() \
-			or terrain.entoure(terrain.bas, terrain.bas.to_local(passage.global_position)):
+	var vivants := joueurs.filter(OutilsJoueur.vivant)
+	if not is_instance_valid(passage) or passage.is_queued_for_deletion() or vivants.is_empty():
 		return
-	var place := terrain.place_sure(passage.global_position)
-	if place != Vector3.INF:
-		passage.global_position = Vector3(place.x, terrain.global_position.y, place.z)
+	var la := passage.global_position
+	var place := terrain.place_a_portee(la, vivants[0].global_position)
+	if place == Vector3.INF or terrain.entoure(terrain.bas, terrain.bas.to_local(la)) \
+			and la.distance_to(place) < float(terrain.reglages["saut_sur_m"]) / 2.0:
+		return
+	passage.global_position = Vector3(place.x, terrain.global_position.y, place.z)
+	noter("passage déplacé de %.0f m : le sol manquait" % la.distance_to(place))
 
 
 # --- Ce que le combat final demande ---------------------------------------------

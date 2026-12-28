@@ -137,6 +137,14 @@ func _tester_le_terrain() -> void:
 	await _images(20)
 	_verifier(_joueur.is_on_floor() and _joueur.global_position.distance_to(HAUT + Vector3(0, 0, -18)) < 12.0,
 		"posé au-dessus d'un trou : mis à côté")
+	# Une bande de 4 m se saute ; de 8 m, non.
+	var ici := HAUT + Vector3(0, 0, -10)
+	var la := HAUT + Vector3(0, 0, 18)
+	bas.effacer(Dalle.rectangle(Vector3.ZERO, Vector3.RIGHT, 4.0, 60.0))
+	_verifier(_sorcier.terrain.place_a_portee(la, ici).distance_to(la) < 2.0, "un trou de 4 m : on peut aller de l'autre côté")
+	bas.effacer(Dalle.rectangle(Vector3(0, 0, 4), Vector3.RIGHT, 4.0, 60.0))
+	var place: Vector3 = _sorcier.terrain.place_a_portee(la, ici)
+	_verifier(place.z < HAUT.z - 1.0 and place.distance_to(la) < 24.0, "un trou de 8 m : le passage s'ouvrira de notre côté %s" % place)
 
 
 func _tester_l_ombre() -> void:
