@@ -225,10 +225,10 @@ func _tester_esquive() -> void:
 		"des étoiles au-dessus de sa tête, à %.1f m du sol" % au_dessus.y)
 	var sonne := await _attendre(_phase(_elephant.Charge.AUCUNE), 8.0)
 	_verifier(absf(sonne - 2.5) < 0.1, "manqué : sonné %.1f s" % sonne)
-	await _images(2)
-	_verifier(_elephant._etoiles == null and not is_instance_valid(etoiles), "elles partent quand il se reprend")
 	_verifier(ici.distance_to(_elephant.global_position) < 0.1 and is_equal_approx(cap, _elephant._cap),
 		"sonné, il ne bouge ni ne tourne")
+	await _images(2)
+	_verifier(_elephant._etoiles == null and not is_instance_valid(etoiles), "elles partent quand il se reprend")
 
 
 func _tester_bouclier() -> void:
