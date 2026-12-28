@@ -189,6 +189,7 @@ var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
 var _force_la_porte := false
+var _heros_a_l_interieur := false  # dans un bâtiment où il va le chercher
 var _retour_ici := Vector3.INF    # là où il est peut-être coincé en rentrant
 var _retour_bloque := 0.0         # et depuis combien de temps
 var _navigation: Node
@@ -494,7 +495,9 @@ func _physics_process(delta: float) -> void:
 				if a_portee:
 					_changer_etat(Etat.ATTAQUE)
 				else:
-					_avancer(delta, route.but(_joueur) if route != null else _joueur.global_position)
+					# Entre des murs, il va droit sur lui : le devancer mènerait dehors.
+					_avancer(delta, route.but(_joueur) if route != null and not _heros_a_l_interieur
+						else _joueur.global_position)
 			Etat.ATTAQUE:
 				if attaque.is_empty():
 					_attaquer(delta, vers_joueur, a_portee)
@@ -610,13 +613,18 @@ func _est_perche(delta: float) -> bool:
 		if iles != null and iles.porte(_joueur.global_position):
 			return true
 	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer.
+	_heros_a_l_interieur = false
 	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if batiment.porte(_joueur.global_position) \
-				and not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)):
+		if not batiment.porte(_joueur.global_position):
+			continue
+		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)):
 			return true
+		_heros_a_l_interieur = true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
 		# Un tireur se passe de route, tant qu'il voit sa cible.
 		return route.inaccessible(delta, _joueur) and (attaque.is_empty() or not _voit_joueur())
+	if _heros_a_l_interieur:
+		return false  # si haut qu'il soit, un escalier y mène
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
@@ -1164,6 +1172,7 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 			_jouer(anim_repos)  # en attaque : le coup remplace le repos
 		Etat.POURSUITE, Etat.RETOUR, Etat.MARCHE:
 			_patiente = false
+			_retour_ici = Vector3.INF
 			_jouer(anim_poursuite)
 
 
