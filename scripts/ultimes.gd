@@ -16,6 +16,9 @@ const ROUGE := Color(0.9, 0.0, 0.0, 0.68)
 const OR := Color(1.0, 0.82, 0.25, 0.9)
 const HAUTEUR_CHUTE := 20.0
 const DUREE_CHUTE := 0.55
+## Épouser le relief coûte cher : la zone suit le héros à chaque image, mais n'est
+## redessinée qu'à ce rythme (secondes), et seulement s'il bouge.
+const REDESSIN_S := 0.05
 ## Ce que le Géant ajoute à la caméra (mètres).
 const RECUL_CAMERA := 3.0
 const HAUSSE_CAMERA := 1.2
@@ -25,6 +28,8 @@ var _restant := 0.0
 var _salve := 0.0          # temps avant la prochaine flèche ou le prochain météore
 var _rang := 0             # tour des ennemis visés
 var _zone: Array = []      # maillages du cône ou du cercle
+var _dessin := {}          # là où elle a été dessinée : point, angle ; vide en vol
+var _depuis_dessin := 0.0
 var _ancre: Node3D         # centre de la zone dessinée
 var _aura: Node3D
 var _voile: CanvasLayer    # le ciel rouge
@@ -121,7 +126,8 @@ func _physics_process(delta: float) -> void:
 
 
 # Le dessin suit l'image affichée, plus fluide que la physique.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_depuis_dessin += delta
 	if en_cours() == "pluie_fleches":
 		_dessiner_le_cone()
 	elif en_cours() == "pluie_meteores":
@@ -193,6 +199,8 @@ func _decocher(direction: Vector3, cible: Node3D) -> void:
 func _dessiner_le_cone() -> void:
 	var direction: Vector3 = _pouvoirs.direction_de_coup()
 	_poser_l_ancre(_point_affiche())
+	if _zone_suit(atan2(direction.x, direction.z)):
+		return
 	var portee_cone := float(_capacite["portee"])
 	var demi_angle := float(_capacite["demi_angle"])
 	_effacer_la_zone()
@@ -202,6 +210,28 @@ func _dessiner_le_cone() -> void:
 		bord.append(_ancre.global_position + direction.rotated(Vector3.UP,
 			deg_to_rad(lerpf(-demi_angle, demi_angle, i / 8.0))) * portee_cone)
 	_garder(EffetsDanger.lisere(_ancre, bord, 0.12, OR))
+	_noter_le_dessin(atan2(direction.x, direction.z))
+
+
+# Vrai si la zone déjà dessinée suffit : elle glisse et tourne avec le héros.
+func _zone_suit(angle: float) -> bool:
+	if _zone.is_empty() or _dessin.is_empty():
+		return false
+	var glisse: Vector3 = _ancre.global_position - _dessin["point"]
+	glisse.y = 0.0  # il saute, elle reste au sol
+	var tour := angle_difference(_dessin["angle"], angle)
+	if (glisse.length() > 0.02 or absf(tour) > 0.005) and _depuis_dessin >= REDESSIN_S:
+		return false
+	var pivot := Vector3(_dessin["point"].x, 0.0, _dessin["point"].z)
+	var rotation := Basis(Vector3.UP, tour)
+	for maillage: Node3D in _zone:
+		maillage.global_transform = Transform3D(rotation, pivot + glisse - rotation * pivot)
+	return true
+
+
+func _noter_le_dessin(angle: float) -> void:
+	_dessin = {"point": _ancre.global_position, "angle": angle}
+	_depuis_dessin = 0.0
 
 
 # --- Pluie de météores -----------------------------------------------------------
@@ -278,6 +308,8 @@ func _lacher(but: Vector3) -> void:
 func _dessiner_le_cercle() -> void:
 	var rayon := float(_capacite["rayon"])
 	_poser_l_ancre(centre_du_cercle(_point_affiche()))
+	if not _combat._en_vol_de_combat() and _zone_suit(0.0):
+		return
 	_effacer_la_zone()
 	if _combat._en_vol_de_combat():
 		# En l'air, aucun sol à épouser : à plat, là où les météores éclatent.
@@ -296,6 +328,7 @@ func _dessiner_le_cercle() -> void:
 	for i in 32:
 		bord.append(_ancre.global_position + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0) * rayon)
 	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, OR, 8.0))
+	_noter_le_dessin(0.0)
 
 
 func _rougir_le_ciel() -> void:
@@ -348,6 +381,7 @@ func _effacer_la_zone() -> void:
 		if is_instance_valid(maillage):
 			maillage.free()
 	_zone = []
+	_dessin = {}
 
 
 func _allumer_l_aura(couleur: Color, rayon: float) -> void:

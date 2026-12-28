@@ -3,6 +3,7 @@ extends Node3D
 ## Repris du brouillon de combat (#156, scripts/essai_combat/effets.gd), réduit
 ## à la mort des squelettes. Un seul nœud par carte, tout est plafonné.
 
+const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 const GROUPE := "effets_os"
 const MAX_ECLATS := 120
 const MAX_MORCEAUX := 70
@@ -126,7 +127,8 @@ func _chauffer(ennemi: Node3D) -> void:
 
 func _pieces(ennemi: Node3D) -> Array:
 	return ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
-			func(p): return p.mesh != null and p.visible and not ("Eyes" in p.name or "Cloak" in p.name))
+			func(p): return p.mesh != null and (p.visible or p.has_meta(CorpsReuni.MARQUE)) \
+				and p.name != CorpsReuni.NOM and not ("Eyes" in p.name or "Cloak" in p.name))
 
 
 # --- Os et morceaux ---------------------------------------------------------

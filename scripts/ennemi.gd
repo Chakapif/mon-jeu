@@ -63,6 +63,8 @@ const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Voisinage := preload("res://scripts/voisinage.gd")
+const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -298,6 +300,14 @@ func _variete() -> Dictionary:
 		return {}
 	var reglages: Dictionary = reglages_animation().get("squelettes", {})
 	return reglages if reglages.get("actif", false) else {}
+
+
+# La même image pour moins cher : une vague en montre des dizaines à la fois.
+func _installer_modele() -> void:
+	super()
+	if donnees.get("famille", "") == "squelette":
+		CorpsReuni.reunir(modele_racine)
+		CorpsReuni.alleger_les_gestes(lecteur.get_animation_library(bibliotheque_animations), modele_racine)
 
 
 # Les clips changent, pas les règles : dégâts, cadence et portée viennent du catalogue.
@@ -599,18 +609,7 @@ func _avancer(delta: float, cible: Vector3) -> void:
 ## Pour ne pas s'empiler, chacun glisse à côté de ses voisins, autour du joueur,
 ## sans s'en éloigner.
 func _s_ecarter(vers_joueur: Vector3) -> void:
-	var poussee := Vector3.ZERO
-	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
-		if voisin == self or not voisin.est_vivant():
-			continue
-		var ecart := global_position - voisin.global_position
-		ecart.y = 0.0
-		var distance := ecart.length()
-		if distance >= ECART_VOISINS:
-			continue
-		if distance < 0.01:  # exactement l'un sur l'autre
-			ecart = Vector3.RIGHT.rotated(Vector3.UP, float(get_instance_id() % 628) / 100.0)
-		poussee += ecart.normalized() * (1.0 - distance / ECART_VOISINS)
+	var poussee := Voisinage.poussee(self, ECART_VOISINS)
 	var travers := Vector3(-vers_joueur.z, 0.0, vers_joueur.x).normalized()
 	var glisse := travers * clampf(poussee.dot(travers), -1.0, 1.0) * vitesse * 0.4
 	velocity.x += glisse.x
