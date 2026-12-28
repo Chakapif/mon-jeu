@@ -9,6 +9,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Apparition := preload("res://scripts/apparition.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const ID := "elephant_guerre"
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const COUP_PUISSANT := {"recul": 5.0, "etourdit_s": 2.0, "interrompt": true}
@@ -357,7 +358,9 @@ func _tester_coups() -> void:
 	_elephant.subir_degats(10)
 	await _images(2)
 	_verifier(_elephant.charge == _elephant.Charge.COURSE, "même coup en pleine course : il ne s'arrête pas")
-	var attendu := roundi(Catalogue.obtenir_pnj(ID)["tient_s"] * 80.0 * _personnage.facteur_de_degats())
+	var fiche := Catalogue.obtenir_pnj(ID)
+	var attendu := roundi(RegleDegats.vie(fiche["tient_s"], _personnage.obtenir_niveau(),
+		RegleDegats.rarete_de_reference(ID, fiche["famille"])))
 	_verifier(_elephant.pv_max == attendu, "sa vie suit le niveau du héros : %d" % _elephant.pv_max)
 	_elephant.renforcer(2.0, 1.5)
 	_verifier(_elephant.pv_max == attendu * 2 and is_equal_approx(_elephant.force, 1.5), "une vague le renforce comme les autres")

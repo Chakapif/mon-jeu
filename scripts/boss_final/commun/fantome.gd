@@ -10,6 +10,7 @@ extends Node3D
 ##
 ## Un module hérite de cette classe et écrit _annoncer() (le dessin au sol) et
 ## _frapper() (l'attaque ; « await » permis). Entre deux attaques il est caché.
+## Il écrit aussi _silhouette() : à la fin, les fantômes emportent le Sorcier.
 
 signal crie
 signal finie
@@ -57,6 +58,20 @@ func arreter() -> void:
 	_effacer()
 
 
+## Le Sorcier est vaincu : il se montre sans attaquer, pour partir avec lui. Son corps
+## suit de nouveau ce nœud, car une attaque l'a souvent laissé au loin, ou caché.
+func se_montrer() -> void:
+	visible = true
+	var corps := _silhouette()
+	if corps == null:
+		return
+	corps.top_level = false
+	corps.position = Vector3.ZERO
+	corps.rotation = Vector3.ZERO
+	corps.visible = true
+	corps.reset_physics_interpolation()
+
+
 # --- À écrire dans le module --------------------------------------------------
 
 ## L'annonce : dessin au sol, silhouette qui apparaît.
@@ -72,6 +87,12 @@ func _frapper(_joueur: Node3D) -> void:
 ## Retire ce que _annoncer() et _frapper() ont dessiné.
 func _effacer() -> void:
 	pass
+
+
+## Son corps, prêt à partir avec le Sorcier : 3 à 5 m, en vol, rien au sol. À écrire si
+## _effacer() le cache ou s'il est en « top_level ». null : il suit déjà ce nœud.
+func _silhouette() -> Node3D:
+	return null
 
 
 # ------------------------------------------------------------------------------
