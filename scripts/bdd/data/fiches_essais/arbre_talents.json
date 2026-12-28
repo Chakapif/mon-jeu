@@ -5,7 +5,11 @@
 	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.",
 	"lieu": null,
 	"comment": "Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.",
-	"reglages": [],
+	"trace": "\\[talents\\]",
+	"reglages": [
+		{"nom": "Armure de la cape d'elfe", "fichier": "scripts/bdd/data/objets.json", "cle": "cape_elfe.armure"},
+		{"nom": "Armure de la robe de magicien", "fichier": "scripts/bdd/data/objets.json", "cle": "robe_magicien.armure"}
+	],
 	"etat": "jouable",
 	"issue": 239,
 	"passer_au_jeu": "Mettre \"arbre_talents\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Tous les talents sont dans scripts/bdd/data/talents.json.",
