@@ -5,6 +5,7 @@
 	"ou": "Chez n'importe quel marchand de la carte d'essai, onglet « Vendre ».",
 	"lieu": null,
 	"comment": "Clic droit sur un objet du sac, « Protéger de la vente », puis « Tout vendre ». À côté, sous « Racheter », tout peut être repris.",
+	"trace": "\\[marchand\\] tout vendre : ",
 	"reglages": [
 		{"nom": "Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json)", "fichier": "scripts/bdd/data/marchand.json", "cle": "tout_vendre_garde"},
 		{"nom": "Ventes gardées pour le rachat (une grande vente compte pour une)", "fichier": "scripts/bdd/data/marchand.json", "cle": "rachats_max"}
