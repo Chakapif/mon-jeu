@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se placer face à des squelettes et appuyer sur Tab.",
+	"trace": "\\[cible\\] Tab",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 137,

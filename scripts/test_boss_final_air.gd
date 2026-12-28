@@ -564,6 +564,14 @@ func _serres() -> void:
 	await _attendre(0.5)
 	Pilote.tout_relacher()
 	_verifier(_zones().is_empty() and _griffon.etat == _griffon.Etat.VOL, "bouger tout de suite : il renonce")
+	# Tout juste remonté par l'Esprit et immobile : prévenu comme les autres, mais
+	# frappé seulement une fois son répit fini.
+	var remis: Array = await _neuf_serres("roc")
+	_arene._remonte_depuis[_heros] = 0.0
+	var prevenu := await _jusqu_a(func() -> bool: return not _zones().is_empty(), 6.0)
+	await _jusqu_a(func() -> bool: return not remis.is_empty(), 6.0)
+	_verifier(prevenu < 2.6 and not _arene.epargne(_heros) and remis == [[true, true, false]],
+		"remonté puis immobile : prévenu en %.1f s, frappé %.1f s après" % [prevenu, _arene._remonte_depuis[_heros]])
 	# Toujours immobile : jaune, puis rouge tant que le bouclier se recharge.
 	var suite_coups: Array = await _neuf_serres("roc")
 	_personnage().invulnerable = true
@@ -737,6 +745,7 @@ func _une_seule() -> void:
 	# L'inverse : pendant qu'il griffe, ni piqué ni rafale ; il ne lâche pas non plus
 	# un piqué dont l'ombre est au sol, ni son onde.
 	await _neuf_serres("roc")
+	_arene.serres.tout_oublier()  # il vient tout juste de s'arrêter
 	_attaquer("pique")
 	await _jusqu_a(func() -> bool: return is_instance_valid(_griffon._ombre), 6.0)
 	_verifier(not _griffon.peut_griffer(_heros), "ombre du piqué au sol : plus de serres")

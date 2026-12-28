@@ -221,6 +221,18 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 - Utilisé dans le jeu (glb) : `cristal`
 
+### `assets/quaternius/marchands`
+
+Licence : CC0. 20 modèles, dont 20 utilisés.
+
+#### Personnages (2)
+
+- Utilisé dans le jeu (glb) : `marchand_armures`, `marchande_armes`
+
+#### Objets (18)
+
+- Utilisé dans le jeu (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
+
 ### `assets/quaternius/sorcier`
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`). 1 modèles, dont 1 utilisés.

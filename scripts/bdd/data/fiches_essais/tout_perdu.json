@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Monter d'un niveau, ramasser de l'or, puis se laisser battre.",
+	"trace": "\\[combat\\] mort du joueur",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 7,
