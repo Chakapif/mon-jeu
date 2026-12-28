@@ -57,7 +57,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand
 - [ ] Carte d'essai : Gaspard : rareté à chaque palier, prix des légendaires, liste un peu longue ? (#10)
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
-- [ ] Carte d'essai : objets à lancer : l'arc et le rond, le geste, les cinq effets et leurs sons ; 4 s entre deux et une trouvaille sur cinq, est-ce bien ? (#285)
+- [ ] Carte d'essai : objets à lancer : l'arc et le rond, le geste, les cinq effets et leurs sons ; 4 s entre deux et une trouvaille sur cinq (une sur dix dans les coffres), est-ce bien ? (#285)
 - [ ] Carte d'essai : coups qui repoussent et étourdissent : force des reculs, étoiles, sons, chiffres (#291)
 - [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
 - [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
