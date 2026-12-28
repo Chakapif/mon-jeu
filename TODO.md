@@ -73,6 +73,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte à la touche F, vue du sommet (#263)
 - [ ] Carte d'essai : tours du dôme ouvertes : porte orange, grande salle, caméra dans l'escalier, cristal aminci vu de loin et d'en haut (#252)
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#274)
+- [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
 
 ## Carte de jeu (Chakapif)
 

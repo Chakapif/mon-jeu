@@ -34,5 +34,6 @@
 	"dome_magique": true,
 	"tours_du_dome": true,
 	"tour_ouverte": true,
-	"une_seule_fenetre": true
+	"une_seule_fenetre": true,
+	"pique": true
 }

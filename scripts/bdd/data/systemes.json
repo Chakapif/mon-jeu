@@ -37,5 +37,6 @@
 	"dome_magique": false,
 	"tours_du_dome": false,
 	"tour_ouverte": false,
-	"une_seule_fenetre": false
+	"une_seule_fenetre": false,
+	"pique": false
 }
