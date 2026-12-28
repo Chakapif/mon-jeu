@@ -161,6 +161,11 @@ func reprendre_l_arme() -> void:
 		equiper("arme", arme)
 
 
+## L'arme du sac que reprendre_l_arme() remettra en main, "" sans outil tenu.
+func arme_en_attente() -> String:
+	return personnage.arme_rangee if _est_un_outil(personnage.equipement.obtenir("arme")) else ""
+
+
 static func _est_un_outil(cle: String) -> bool:
 	return Catalogue.obtenir_objet(cle).get("type", "") == "outil"
 
@@ -298,6 +303,8 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not inventaire.proteges.is_empty():
+		donnees["proteges"] = inventaire.proteges.duplicate()
 	return donnees
 
 
@@ -308,6 +315,13 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		if is_inside_tree():
 			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
 		personnage.charger_dictionnaire(donnees_personnage)
+
+	# Deux clés ont pu devenir la même (niveau ramené au maximum, sauvegarde.gd).
+	inventaire.proteges = []
+	var proteges = donnees.get("proteges")
+	for cle in proteges if proteges is Array else []:
+		if cle is String and cle != "" and not cle in inventaire.proteges:
+			inventaire.proteges.append(cle)
 
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:

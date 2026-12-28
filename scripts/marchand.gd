@@ -8,9 +8,15 @@ extends RefCounted
 ## la liste en vente a changé ("edition"), à l'ouverture de la boutique.
 ## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
 ## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
+## Système "trois_marchands" : le stock reste un seul, et "rayons" dit quel
+## personnage vend quoi. Tous achètent tout ; les rachats sont communs.
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
+const SYSTEME_TROIS := "trois_marchands"
+## Mots de "rayons", en plus des noms d'emplacement (arme, bouclier, torse...).
+const TOUT_L_EQUIPEMENT := "equipement"
+const TOUT := "tout"
 
 ## clé d'objet -> quantité restante. Un article épuisé reste à 0.
 var stock: Dictionary = {}
@@ -19,7 +25,8 @@ var cycle := -1
 ## "edition" de la liste au dernier tirage ; 0 : une partie d'avant ce réglage.
 var edition := 0
 ## Ventes qu'on peut reprendre, la plus récente d'abord, communes à tous les
-## marchands : {"cle", "quantite", "prix" (reçu à la vente)}.
+## marchands : {"cle", "quantite", "prix" (reçu à la vente)}. Ce qui est parti d'un
+## seul « Tout vendre » porte en plus le même numéro, "lot".
 var rachats: Array = []
 
 
@@ -58,6 +65,32 @@ func _ajouter(tire: Dictionary) -> void:
 	if not tire.is_empty():
 		var cle := Butin.cle(tire["id"], tire["rarete"])
 		stock[cle] = int(stock.get(cle, 0)) + int(tire["quantite"])
+
+
+## Ce que vend le personnage [param id_pnj] : clé -> quantité restante. Tout le
+## stock s'il n'a pas de rayon à lui, comme sur la carte de jeu.
+func articles_de(id_pnj: String) -> Dictionary:
+	if not Catalogue.systeme_actif(SYSTEME_TROIS) \
+			or not Catalogue.reglages_marchand().get("rayons", {}).has(id_pnj):
+		return stock
+	var articles := {}
+	for cle: String in stock:
+		if vendeur_de(cle) == id_pnj:
+			articles[cle] = stock[cle]
+	return articles
+
+
+## Le seul marchand qui vend cet objet : le premier de "rayons" qui en veut. Il se
+## décide sur l'emplacement : une pièce ajoutée à objets.json trouve le sien seule.
+## Un outil qui se tient (la longue-vue) reste un outil, pas une arme.
+static func vendeur_de(cle: String) -> String:
+	var emplacement: String = Catalogue.obtenir_objet(cle)["emplacement"] if Butin.a_un_niveau(cle) else ""
+	var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
+	for id_pnj: String in rayons:
+		var voulus: Array = rayons[id_pnj]
+		if TOUT in voulus or emplacement != "" and (TOUT_L_EQUIPEMENT in voulus or emplacement in voulus):
+			return id_pnj
+	return ""
 
 
 # Le joueur a pu gagner des niveaux depuis le tirage : mêmes articles, à son niveau.
@@ -120,12 +153,51 @@ func vendre(cle: String, inventaire: Inventaire) -> String:
 	# Un outil ne se vend pas : un clic droit de travers ferait perdre la hache.
 	if Catalogue.obtenir_objet(cle).get("type", "") == "outil":
 		return "Gardez votre outil, vous en aurez besoin."
+	if inventaire.est_protege(cle):
+		return "Cet objet est protégé de la vente."
 	if not inventaire.retirer(cle, 1):
 		return "Vous n'en avez plus."
 	inventaire.gagner_pieces(prix_rachat(cle))
 	if Catalogue.systeme_actif("rachat_marchand"):
 		_noter_vente(cle, 1, prix_rachat(cle))
 	return ""
+
+
+## Ce que « Tout vendre » prendrait dans le sac, une ligne par case : {"cle",
+## "quantite", "prix"}. Restent les objets protégés et les types d'objets de
+## "tout_vendre_garde" (marchand.json) : potions, outils, objets de quête. Reste aussi
+## un exemplaire de [param arme], celle que le joueur reprendra (joueur.gd).
+static func a_vendre(inventaire: Inventaire, arme := "") -> Array:
+	var gardes: Array = Catalogue.reglages_marchand().get("tout_vendre_garde", [])
+	var ventes: Array = []
+	for pile in inventaire.cases():
+		var cle: String = pile.get("cle", "")
+		var objet := Catalogue.obtenir_objet(cle)
+		if objet.is_empty() or objet["type"] in gardes or inventaire.est_protege(cle):
+			continue
+		var quantite := int(pile["quantite"])
+		if cle == arme:
+			arme = ""
+			quantite -= 1
+		if quantite > 0:
+			ventes.append({"cle": cle, "quantite": quantite, "prix": prix_rachat(cle) * quantite})
+	return ventes
+
+
+## Vend d'un coup tout ce que donne a_vendre(), et le renvoie ([] : rien à vendre).
+## Tout reste à racheter, même au-delà de "rachats_max" lignes.
+func vendre_tout(inventaire: Inventaire, arme := "") -> Array:
+	var ventes := a_vendre(inventaire, arme)
+	if ventes.is_empty() or not inventaire.retirer_piles(ventes):
+		return []
+	if Catalogue.systeme_actif("rachat_marchand"):
+		var lot := 1
+		for vente: Dictionary in rachats:
+			lot = maxi(lot, int(vente.get("lot", 0)) + 1)
+		rachats = ventes.map(func(v: Dictionary) -> Dictionary: return v.merged({"lot": lot})) + rachats
+		_borner_rachats()
+	inventaire.gagner_pieces(ventes.reduce(func(total: int, v: Dictionary) -> int: return total + v["prix"], 0))
+	return ventes
 
 
 ## Reprend la vente de rang [param rang], au prix reçu.
@@ -162,9 +234,20 @@ func _noter_vente(cle: String, quantite: int, prix: int) -> void:
 	_borner_rachats()
 
 
+# Garde les "rachats_max" dernières ventes. Un « Tout vendre » n'en fait qu'une, quel
+# que soit son nombre de lignes : il ne pousse pas ses propres objets hors de la liste.
 func _borner_rachats() -> void:
 	var limite := int(Catalogue.reglages_marchand().get("rachats_max", 12))
-	rachats.resize(mini(rachats.size(), maxi(limite, 0)))
+	var ventes := 0
+	var lot := 0
+	for rang in rachats.size():
+		var sien := int(rachats[rang].get("lot", 0))
+		if sien == 0 or sien != lot:
+			ventes += 1
+		lot = sien
+		if ventes > limite:
+			rachats.resize(rang)
+			return
 
 
 func vers_dictionnaire() -> Dictionary:
@@ -196,6 +279,8 @@ func _charger_rachats(lu) -> void:
 			continue
 		if int(vente["quantite"]) <= 0 or Catalogue.obtenir_objet(vente["cle"]).is_empty():
 			continue
-		rachats.append({"cle": vente["cle"], "quantite": int(vente["quantite"]),
-			"prix": maxi(int(vente["prix"]), 0)})
+		var lue := {"cle": vente["cle"], "quantite": int(vente["quantite"]), "prix": maxi(int(vente["prix"]), 0)}
+		if vente.get("lot") is int or vente.get("lot") is float:
+			lue["lot"] = int(vente["lot"])
+		rachats.append(lue)
 	_borner_rachats()
