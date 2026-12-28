@@ -761,8 +761,12 @@ func _garnir(element: String) -> void:
 	sorcier.personnage.definir_pv(maxi(_pv(regles.debut()), 1))
 
 
+# Elle s'arrête tout de suite, et rend les joueurs : elle ne disparaît qu'à la fin de
+# l'image, quand les punitions du Néant n'existent peut-être déjà plus.
 func _retirer_la_plateforme() -> void:
 	if plateforme != null:
+		if plateforme.en_cours:
+			plateforme.arreter()
 		plateforme.queue_free()
 		plateforme = null
 

@@ -13,6 +13,10 @@ extends Node3D
 ## Sa forme sphérique évite qu'il rate le terrain. CameraPivot n'est pas
 ## interpolé (il tourne à chaque image) ; la caméra, elle, l'est.
 ##
+## Dos au mur, le bras n'a plus de place et la caméra finit dans la tête du héros.
+## Système « camera_dos_au_mur » : elle passe alors au-dessus de lui, peu à peu, et
+## regarde un peu plus bas. Jamais de côté : gauche et droite restent au joueur.
+##
 ## Commandes :
 ##   - Clic gauche MAINTENU : la caméra tourne autour du héros, qui garde son cap
 ##   - Clic droit MAINTENU  : la caméra et le héros tournent ensemble
@@ -40,6 +44,9 @@ extends Node3D
 ## Le corps Player ne tourne JAMAIS : ce nœud tourne autour de lui, et le cap du
 ## héros est une valeur de player.gd.
 
+const VITESSE_MONTEE := 8.0   # m/s, au plus ; trois fois plus pour redescendre
+const VITESSE_RECUL := 15.0   # m/s, quand il y a de nouveau de la place
+
 # --- Réglages modifiables dans l'Inspecteur (nœud CameraPivot) ------------
 @export var sensibilite: float = 0.003          # radians par pixel de souris
 @export var pitch_min_deg: float = -60.0        # limite basse (caméra haute)
@@ -53,6 +60,7 @@ extends Node3D
 
 @onready var pitch_pivot: Node3D = $PitchPivot
 @onready var spring_arm: SpringArm3D = $PitchPivot/SpringArm3D
+@onready var _camera: Camera3D = $PitchPivot/SpringArm3D/Camera3D
 @onready var _joueur := get_parent() as CharacterBody3D
 
 ## Boutons tenus dont l'appui a commencé dans le monde.
@@ -85,6 +93,9 @@ var souris: Object = Input
 
 var _chemin := 0.0       # pixels parcourus par la souris depuis l'appui
 var _capturee := false   # le système a bien capturé la souris (pas sans fenêtre)
+var _serree := 0.0       # 0 : de la place derrière le héros ; 1 : dos au mur
+var _retenue := INF      # longueur du bras à ne pas dépasser (m)
+var _montee_notee := false
 
 func _ready() -> void:
 	# Au démarrage, la souris est visible et non capturée.
@@ -94,9 +105,11 @@ func _ready() -> void:
 	# sinon le bras s'arrêterait sur le joueur lui-même.
 	if _joueur != null:
 		spring_arm.add_excluded_object(_joueur.get_rid())
+		process_physics_priority = 1
 	else:
 		# Posée sans héros (un test, par exemple) : rien à piloter.
 		set_process(false)
+		set_physics_process(false)
 		set_process_input(false)
 		set_process_unhandled_input(false)
 
@@ -129,6 +142,63 @@ func _process(delta: float) -> void:
 	if _joueur.en_deplacement and not en_rotation():
 		var ecart := angle_difference(rotation.y, _joueur.cap + PI)
 		rotation.y += clampf(ecart * douceur_retour, -vitesse_retour, vitesse_retour) * delta
+
+# Après le bras, qui vient de placer la caméra (process_physics_priority).
+func _physics_process(delta: float) -> void:
+	var court := Catalogue.reglage("camera_bras_court_m")
+	var place := _place_derriere(court)
+	if place >= court and _serree == 0.0 and _retenue == INF:
+		return
+	# Tout de suite : elle ne passe pas par-dessus le mur, qui cacherait le héros.
+	if place < court:
+		_retenue = place
+	else:
+		_retenue += VITESSE_RECUL * delta
+		if _retenue >= spring_arm.spring_length:
+			_retenue = INF
+	_camera.position.z = minf(_camera.position.z, _retenue)
+
+	# Peu à peu : elle monte, sans traverser le plafond, et regarde plus bas.
+	var rayon: float = spring_arm.shape.radius
+	_serree = move_toward(_serree, 1.0 - clampf((place - rayon) / (court - rayon), 0.0, 1.0),
+		delta / Catalogue.reglage("camera_montee_s"))
+	var part := smoothstep(0.0, 1.0, _serree)
+	var hauteur := part * _libre(Vector3.UP, Catalogue.reglage("camera_montee_m"))
+	pitch_pivot.position.y = move_toward(pitch_pivot.position.y, hauteur,
+		VITESSE_MONTEE * delta * (1.0 if hauteur > pitch_pivot.position.y else 3.0))
+	var regard := pitch_pivot.rotation.x
+	spring_arm.rotation.x = part * (minf(regard, deg_to_rad(Catalogue.reglage("camera_regard_bas_deg"))) - regard)
+	_noter_la_montee()
+
+# Une ligne au journal de partie à chaque fois qu'elle est montée.
+func _noter_la_montee() -> void:
+	if _serree == 0.0:
+		_montee_notee = false
+	elif _serree > 0.9 and not _montee_notee:
+		_montee_notee = true
+		var debug := get_node("/root/Debug")
+		debug.noter("camera", "dos au mur : au-dessus du héros (+%.1f m) en %s" % [
+			pitch_pivot.position.y, debug.lieu(_joueur.global_position)])
+
+# Mètres libres derrière le héros, au plus [param court]. Mesurés à la hauteur
+# normale, pas à celle où elle est montée : au-dessus d'un muret, elle retrouverait
+# de la place, et redescendrait sans fin. En vol, les tirs suivent la caméra : elle
+# n'y change rien. Le héros figé (canon, trajet), la caméra est à un autre script.
+func _place_derriere(court: float) -> float:
+	if not Catalogue.systeme_actif("camera_dos_au_mur") or not _joueur.is_physics_processing() \
+			or spring_arm.spring_length <= court or _joueur.get_node("VolPlane").actif():
+		return court
+	return _libre(pitch_pivot.global_basis.z, court)
+
+# Mètres libres depuis le héros vers [param sens], au plus [param longueur].
+func _libre(sens: Vector3, longueur: float) -> float:
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = spring_arm.shape
+	requete.transform.origin = global_position
+	requete.motion = sens * longueur
+	requete.collision_mask = spring_arm.collision_mask
+	requete.exclude = [_joueur.get_rid()]
+	return get_world_3d().direct_space_state.cast_motion(requete)[0] * longueur
 
 # Un appui n'arrive ici que si l'interface ne l'a pas pris.
 func _unhandled_input(event: InputEvent) -> void:

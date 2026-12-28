@@ -43,12 +43,15 @@ signal butin_pris
 
 ## Émis quand un coup s'abat ou qu'un tir part, qu'il touche ou non.
 signal coup_donne
+## Lu par debug_historique.gd.
+signal etat_change(ancien: Etat, nouveau: Etat)
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
 const EffetsOs := preload("res://scripts/effets_os.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
+const RouteEnnemi := preload("res://scripts/route_ennemi.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -123,10 +126,18 @@ var _traverse := false          # le héros est dans son corps
 ## La vitesse voulue à cette image, avant les chocs ; nulle s'il s'arrête exprès.
 ## Lue par debug_deplacements.gd.
 var vitesse_voulue := Vector3.ZERO
-var etat: Etat = Etat.REPOS
+var etat: Etat = Etat.REPOS:
+	set(nouveau):
+		var ancien := etat
+		etat = nouveau
+		if nouveau != ancien:
+			etat_change.emit(ancien, nouveau)
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
+var _patiente := false # à sa place, il attend debout (route_ennemi.gd)
+var _renonce := false  # RETOUR parce que le joueur était inaccessible
 var poste: Vector3       # là où il a été posé (position dans le monde)
 var _acharne := 0.0      # secondes sans abandon, après un tir reçu
+var _perdu_de_vue := 0.0 # secondes sans savoir où est le joueur (fumigène)
 
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
@@ -140,6 +151,7 @@ var _navigation: Node
 var _chemin := PackedVector3Array()
 var _point := 0                 # prochain point du chemin à atteindre
 var _chemin_perime_dans := 0.0
+var route: RouteEnnemi  # système "chemins_ennemis" ; null : sa conduite d'origine
 
 @onready var collision: CollisionShape3D = $Collision
 
@@ -186,6 +198,8 @@ func _ready() -> void:
 	_navigation = Navigation.pour(self)
 	CoupAnnonce.poser(self)
 	_choisir_la_course()
+	if Catalogue.systeme_actif("chemins_ennemis"):
+		route = RouteEnnemi.new(self)
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)
 
@@ -196,6 +210,8 @@ func _ready() -> void:
 func accorder_sa_vie() -> void:
 	if not personnage.est_vivant():
 		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
+	if not is_inside_tree():
+		return  # la carte se ferme : le héros retrouve son niveau après (essai_mj.gd)
 	var vie := float(donnees["points_de_vie"])
 	if _tient() > 0.0:
 		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
@@ -330,27 +346,33 @@ func _physics_process(delta: float) -> void:
 	_trouver_le_joueur()
 
 	# La distance seule décide, jamais ce que voit la caméra.
-	var endormi := etat == Etat.REPOS and is_on_floor() and _joueur != null \
+	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
 		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
 	lecteur.active = not endormi
 	if endormi:
 		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
+	if _perdu_de_vue > 0.0:
+		_chercher_dans_la_fumee(delta, du_poste)
+		return
 	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
 		_abandon = true
 		_changer_etat(Etat.RETOUR)
 
-	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
+	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte(delta):
 		if etat != Etat.REPOS:
 			_changer_etat(Etat.RETOUR)
+			_noter_s_il_renonce(route != null and route.renonce())
 		if etat == Etat.RETOUR:
 			_rentrer(delta, du_poste)
 	elif etat == Etat.RETOUR:
 		var ecart := _joueur.global_position - global_position
-		if du_poste <= RAYON_REPRISE and Vector2(ecart.x, ecart.z).length() <= distance_detection \
+		if (du_poste <= RAYON_REPRISE or _renonce and not _abandon) \
+				and Vector2(ecart.x, ecart.z).length() <= distance_detection \
 				and donnees["attitude"] == "hostile":
-			_soigner()
+			if du_poste <= RAYON_REPRISE:
+				_soigner()
 			_changer_etat(Etat.POURSUITE)
 		else:
 			_rentrer(delta, du_poste)
@@ -371,7 +393,7 @@ func _physics_process(delta: float) -> void:
 				if a_portee:
 					_changer_etat(Etat.ATTAQUE)
 				else:
-					_avancer(delta, _joueur.global_position)
+					_avancer(delta, route.but(_joueur) if route != null else _joueur.global_position)
 			Etat.ATTAQUE:
 				if attaque.is_empty():
 					_attaquer(delta, vers_joueur, a_portee)
@@ -395,6 +417,17 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, poste)
 
 
+# Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
+func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
+	_perdu_de_vue -= delta
+	move_and_slide()
+	if _perdu_de_vue > 0.0 or du_poste <= RAYON_REPRISE:
+		return
+	if donnees["attitude"] != "hostile" or _joueur == null \
+			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
+		_changer_etat(Etat.RETOUR)
+
+
 func _trouver_le_joueur() -> void:
 	if _joueur == null or not is_instance_valid(_joueur):
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
@@ -403,7 +436,7 @@ func _trouver_le_joueur() -> void:
 ## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
 ## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
 ## réglage "hauteur_abandon" de la carte.
-func _hors_d_atteinte() -> bool:
+func _hors_d_atteinte(delta := 0.0) -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
 	if degagement_escalier > 0.0:
 		var iles := get_tree().get_first_node_in_group("iles_volantes")
@@ -413,18 +446,31 @@ func _hors_d_atteinte() -> bool:
 	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
 		if batiment.porte(_joueur.global_position):
 			return true
+	if route != null and (etat == Etat.POURSUITE or route.renonce()):
+		# Un tireur se passe de route, tant qu'il voit sa cible.
+		return route.inaccessible(delta, _joueur) and (attaque.is_empty() or not _voit_joueur())
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
 
+func _noter_s_il_renonce(renonce: bool) -> void:
+	if renonce and not _renonce:
+		var debug := get_node("/root/Debug")
+		debug.noter("ennemi", "renonce, joueur inaccessible : %s" % debug.id_et_lieu(self))
+	_renonce = renonce
+
+
 func _avancer(delta: float, cible: Vector3) -> void:
-	var direction := _vers_prochain_point(delta, cible)
+	var direction := route.direction(delta, cible) if route != null else _vers_prochain_point(delta, cible)
 	if _detour_restant > 0.0:
 		_detour_restant -= delta
 		direction = _detour
 	velocity.x = direction.x * vitesse
 	velocity.z = direction.z * vitesse
-	_regarder(direction)
+	if route != null and (direction == Vector3.ZERO) != _patiente:
+		_patiente = not _patiente
+		_jouer(anim_repos if _patiente else anim_poursuite)
+	_regarder(cible - global_position if _patiente else direction)
 
 
 ## Les ennemis se traversent : ceux de derrière atteignent toujours le joueur.
@@ -487,12 +533,13 @@ func _soigner() -> void:
 
 
 # La carte des chemins ne connaît pas l'escalier : en rentrant, il en sort dans
-# son axe. Vector3.ZERO ailleurs.
+# son axe. Vector3.ZERO ailleurs. Avec "chemins_ennemis", elle connaît les
+# premières marches : le repousser d'à côté le ferait aller et venir sans fin.
 func _sortie_de_l_escalier() -> Vector3:
 	if degagement_escalier <= 0.0:
 		return Vector3.ZERO
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
-	return iles.redescente(global_position) if iles != null else Vector3.ZERO
+	return iles.redescente(global_position, route != null) if iles != null else Vector3.ZERO
 
 
 ## Direction à suivre : le prochain point du chemin, sinon tout droit.
@@ -535,7 +582,8 @@ func _contourner(delta: float, cible: Vector3) -> void:
 		if absf(normale.y) > 0.7:
 			continue  # c'est le sol
 		var longer := Vector3(-normale.z, 0.0, normale.x).normalized()
-		var vers := cible - global_position
+		# Vers le prochain tournant : vers le but, il s'éloignerait de la porte.
+		var vers := (route.prochain_point(cible) if route != null else cible) - global_position
 		if longer.dot(vers) < 0.0:
 			longer = -longer
 		_detour = longer
@@ -638,6 +686,7 @@ func renforcer(vie: float, force_voulue: float) -> void:
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
+	_perdu_de_vue = 0.0
 	personnage.modifier_pv(-montant)
 	# Différé : après la réaction ou la mort, que l'arrêt sur image doit figer.
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
@@ -720,12 +769,23 @@ func _se_fait_entendre(point: Vector3) -> bool:
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
 ## Vrai s'il vient.
 func rejoindre(duree: float) -> bool:
-	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0:
+	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0 \
+			or _perdu_de_vue > 0.0:
 		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
 	return true
+
+
+## Bombe fumigène : pendant [param secondes], il ne sait plus où est le joueur et
+## lâche ce qu'il faisait. Un coup reçu le réveille.
+func perdre_de_vue(secondes: float) -> void:
+	if etat == Etat.MORT:
+		return
+	_perdu_de_vue = maxf(_perdu_de_vue, secondes)
+	_acharne = 0.0
+	_changer_etat(Etat.REPOS)
 
 
 ## Appelé à la mort du joueur : retour au poste.
@@ -826,6 +886,7 @@ func prendre_butin() -> void:
 func _changer_etat(nouvel_etat: Etat) -> void:
 	if nouvel_etat != Etat.RETOUR:
 		_abandon = false
+		_renonce = false
 	if nouvel_etat == etat:
 		return
 	etat = nouvel_etat
@@ -835,6 +896,7 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 		Etat.REPOS, Etat.ATTAQUE:
 			_jouer(anim_repos)  # en attaque : le coup remplace le repos
 		Etat.POURSUITE, Etat.RETOUR:
+			_patiente = false
 			_jouer(anim_poursuite)
 
 

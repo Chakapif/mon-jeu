@@ -49,7 +49,7 @@ const ALLURE_COURSE := 5.0
 const CADENCE_MAX := 2.0
 
 ## Vitesse horizontale (m/s) : "vitesse_joueur" de data/reglages.json, qui peut
-## différer d'une carte à l'autre.
+## différer d'une carte à l'autre, et ce qu'y ajoutent les talents.
 var vitesse := 0.0
 
 # --- Réglages modifiables dans l'Inspecteur (nœud Player) ----------------
@@ -79,7 +79,8 @@ var _animation_courante := ""       # évite de relancer la même animation
 var _cadence := 1.0                 # et sa vitesse
 
 func _ready() -> void:
-	vitesse = Catalogue.reglage("vitesse_joueur")
+	_lire_la_vitesse()
+	get_node("/root/Joueur").talents.change.connect(_lire_la_vitesse)
 	# L'AnimationPlayer est enfant de Player mais ses pistes ciblent Knight
 	# (les chemins sont relatifs au nœud Knight, ex. "Skeleton3D:hips").
 	animation_player.root_node = animation_player.get_path_to(knight)
@@ -87,6 +88,18 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	if Catalogue.systeme_actif("deplacements_fins"):
+		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
+		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")
+		# En descente rapide, les pieds restent au sol (Godot : 0,1 m).
+		floor_snap_length = Catalogue.reglage("fins_accroche_sol")
+		# Presque face à un mur, Godot fige le corps sous 15°. À 0, il glisserait, mais
+		# il monte sur le rebord des parapets, vibre et ne peut presque plus sauter.
+		wall_min_slide_angle = deg_to_rad(Catalogue.reglage("fins_mur_bloquant_deg"))
+	HerosVisible.habiller(knight)
+
+func _lire_la_vitesse() -> void:
+	vitesse = get_node("/root/Joueur").talents.valeur("vitesse", Catalogue.reglage("vitesse_joueur"))
 
 ## Direction horizontale du cap.
 func devant() -> Vector3:
@@ -145,6 +158,7 @@ func _physics_process(delta: float) -> void:
 	var allure := vitesse_marche if Input.is_action_pressed("marcher") else vitesse
 	if _recule:
 		allure *= part_recul
+	allure *= get_node("/root/Joueur").personnage.effets.facteur("vitesse")
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.

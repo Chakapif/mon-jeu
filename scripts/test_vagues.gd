@@ -102,6 +102,26 @@ func _lancer() -> void:
 	_verifier(vagues.restants() == 11, "vague 9 : 11 squelettes")
 	_verifier(vagues.commande(PackedStringArray(["abc"])).begins_with("Usage") and vagues.numero == 9, "argument inconnu : usage")
 
+	print("\n-- Joueur en haut d'une tour : ils renoncent, et reviennent quand il descend --")
+	vagues.lancer(2)
+	await _secondes(2.0)
+	var en_bas := moi.global_position
+	moi.global_position = Vector3(100.0, 12.0, -30.0)
+	await _secondes(5.0)  # le temps d'être ramenés près de lui, puis de renoncer
+	var ramenes := 0
+	var places := {}
+	for i in 60 * 30:
+		for e: Node3D in vagues.ennemis_vivants():
+			ramenes += int(places.has(e) and e.global_position.distance_to(places[e]) > 3.0)
+			places[e] = e.global_position
+		await physics_frame
+	_verifier(moi.global_position.y > 8.0 and ramenes == 0, "en haut (%.0f m), personne n'est ramené sous lui (%d fois en 30 s)" % [
+		moi.global_position.y, ramenes])
+	_verifier(vagues.ennemis_vivants().all(func(e): return e.etat != e.Etat.POURSUITE), "aucun ne court contre le mur")
+	moi.global_position = en_bas
+	await _secondes(8.0)
+	_verifier(vagues.ennemis_vivants().all(func(e): return e.global_position.distance_to(en_bas) < 6.0), "il redescend : ils sont là")
+
 	print("\n-- Des arbalétriers à partir de la vague 3 --")
 	var tireurs := {}
 	var compter := func(n: int, composition: Array):

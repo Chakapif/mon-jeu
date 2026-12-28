@@ -6,8 +6,9 @@ extends ScrollContainer
 ## vend un marchand (rayon_marchand.gd). Trois colonnes, celles du profil
 ## ("colonne" dans emplacements.json). Pour chaque emplacement : son nom, ce que le
 ## joueur y porte, et un bouton par objet avec ce qu'il apporte. Ce qui ne s'équipe
-## pas a sa rubrique, dans la colonne la moins remplie. Trop d'objets pour
-## l'écran : la liste défile.
+## pas a sa rubrique, dans la colonne la moins remplie. Une colonne trop haute donne
+## sa dernière rubrique à la moins remplie ; s'il y a vraiment trop d'objets, la
+## liste défile.
 ## Une liste qui en hérite change _texte() et _adapter().
 ## Les mêmes objets montrés deux fois : les lignes restent, rien n'est recréé.
 
@@ -24,6 +25,9 @@ const COULEURS_DU_TEXTE := ["font_color", "font_hover_color", "font_pressed_colo
 ## Au-delà, la liste défile. Par défaut, le panneau s'arrête au-dessus de la barre de
 ## sorts (1280 x 720).
 var hauteur_max := 440.0
+## Plus haute que cela, une colonne passe sa dernière rubrique à la moins remplie.
+## 0 : comme hauteur_max.
+var hauteur_colonne := 0.0
 var largeur_colonne := 392.0
 ## Le nom de la rubrique de ce qui ne s'équipe pas.
 var titre_autres := "Potions et divers"
@@ -78,6 +82,7 @@ func montrer(cles: Array) -> bool:
 			if emplacement["colonne"] == cote and not sorte in faites and par_sorte.has(sorte):
 				faites.append(sorte)
 				_rubrique(colonne, emplacement["nom"], sorte, par_sorte[sorte])
+	_equilibrer(hauteur_colonne if hauteur_colonne > 0.0 else hauteur_max)
 	if par_sorte.has(""):
 		_rubrique(_la_moins_remplie(), titre_autres, "", par_sorte[""])
 	for colonne in _colonnes.get_children():
@@ -98,6 +103,23 @@ func refaire(rang: int) -> void:
 	ancien.queue_free()
 	boutons[rang] = bouton
 	_adapter(bouton, cle)
+
+
+# Une colonne trop haute pour l'écran : sa dernière rubrique passe dans la moins
+# remplie, si elle y tient. Sinon la liste défile.
+func _equilibrer(limite: float) -> void:
+	for colonne: Control in _colonnes.get_children():
+		while colonne.get_combined_minimum_size().y > limite:
+			var lignes := colonne.get_children()
+			var rubrique := lignes.slice(lignes.rfind_custom(func(l: Node) -> bool: return l.has_meta("sorte")))
+			var voisine: Control = _la_moins_remplie()
+			var hauteur := voisine.get_combined_minimum_size().y
+			for l: Control in rubrique:
+				hauteur += l.get_combined_minimum_size().y + colonne.get_theme_constant("separation")
+			if voisine == colonne or rubrique.size() == lignes.size() or hauteur > limite:
+				break
+			for l: Control in rubrique:
+				l.reparent(voisine, false)
 
 
 func _la_moins_remplie() -> Node:
