@@ -329,7 +329,7 @@ func _tester_en_jeu() -> void:
 	var partis: Array = sac.vers_dictionnaire().keys().filter(func(cle: String) -> bool: return not reste.has(cle))
 	var objets: int = partis.map(sac.compter).reduce(func(a: int, b: int) -> int: return a + b)
 	var pieces := sac.pieces
-	var restent := boutique.grille_sac.get_children().filter(func(c: Control) -> bool: return reste.has(c.cle))
+	var restent: Array = boutique.grille_sac.get_children().filter(func(c: Control) -> bool: return reste.has(c.cle))
 	var deja: Button = boutique.liste_rachat.get_child(0)
 	_verifier(boutique.bouton_tout_vendre.text.begins_with("Tout vendre : %d objets pour " % objets), "le bouton annonce : « %s »" % boutique.bouton_tout_vendre.text)
 	await _clic(boutique.bouton_tout_vendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
