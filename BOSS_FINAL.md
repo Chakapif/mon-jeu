@@ -142,22 +142,24 @@ Chaque plateforme apprend un geste nouveau, et un seul : **sauter**, **conduire*
 
 | Îlot | À quoi il sert |
 |---|---|
-| Les **Ruines** | leurs murs sont le seul abri contre la rafale |
+| Les **Ruines** | leurs murs sont le seul abri contre la rafale : il faut être derrière |
 | Le **Roc** | son sol est assez dur pour coincer le bec du Griffon |
-| Le **Nid** | il rend de la mana, mais le Griffon le défend aussitôt |
+| Le **Nid** | il rend de la mana, mais le Griffon y revient, et il faut l'en déloger |
 
-**Lire son corps.** Il annonce son attaque 5 secondes avant, le temps de choisir :
+**Lire son corps.** Il annonce ce qu'il va faire 5 secondes avant, le temps de choisir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
 - il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 5 s. C'est l'ouverture ;
-- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines ;
-- il griffe (jaune) celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid.
+- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines, derrière un mur. Une onde de choc part de lui et avance ; elle s'arrête sur les murs et frappe en passant ;
+- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 4 s. C'est la deuxième ouverture.
 
-**Se tromper.** Rafale hors des Ruines : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
+Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid. Mais **une seule attaque à la fois** : tant que son bec est planté, rien d'autre ne menace.
+
+**Se tromper.** Rafale sans mur devant soi : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
 
 **À mi-vie**, rien de nouveau à apprendre, mais les îlots se mettent à tourner : il faut retrouver le bon.
 
 **Punition majeure, le vent** : on tombe, l'Esprit du vent nous rattrape et nous remonte.
 
-**Rythme** : une boucle d'environ 17 s, à finir en 1 min 30.
+**Rythme** : un tour d'environ 30 s, trois ou quatre tours, environ 2 minutes en tout.
 
 ### 2. Le Kraken (eau)
 

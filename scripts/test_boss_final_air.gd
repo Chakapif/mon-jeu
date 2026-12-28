@@ -15,7 +15,8 @@ const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/air/fantome.tscn"
 const PARTIES := ["postures", "trajets", "tours", "pique", "rafale", "serres", "nid", "une_seule", "degats",
-	"esprit", "mi_vie", "inactif", "fin", "fantome", "combats", "branchee"]
+	"esprit", "mi_vie", "inactif", "fin", "fantome", "combats",
+	"niveau_60", "branchee"]
 const PAS := 1.0 / 60.0
 const HAUT := Vector3(0.0, 600.0, 0.0)
 
@@ -1045,41 +1046,93 @@ func _combats() -> void:
 	for style: String in ["epee", "arc", "sorts"]:
 		var durees := []
 		for graine in 3:
-			await _neuf(false)
-			_griffon.tirage.seed = 11 + graine
 			# L'arme de référence contre un miniboss, au niveau du héros.
 			_personnage().equipement.equiper_objet("arme", Butin.cle("arc" if style == "arc" else "epee",
 				ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _personnage().obtenir_niveau()))
-			var pilote := Pilote.new(_heros, _arene, style)
-			var vu := {"ouvertures": 0, "erreurs": [], "autel": false, "pare": 0, "touche": 0}
-			_griffon.impact.connect(func(_p: Vector3, _i: Node3D, coince: bool) -> void: vu["ouvertures"] += int(coince))
-			_arene.punitions.commencee.connect(func(_j: Node3D, _e: String, erreur: String, _m: bool) -> void:
-				vu["erreurs"].append(erreur))
-			_arene.serres.tombees.connect(func(_j: Node3D, _jaune: bool, touche: bool, parees: bool) -> void:
-				vu["pare"] += int(parees)
-				vu["touche"] += int(touche and not parees))
-			_arene.autel_touche.connect(func(_e: String) -> void: vu["autel"] = true)
-			var passages := {"roc": 0, "ruines": 0, "nid": 0}  # il y est au moment utile
-			_griffon.impact.connect(func(_p: Vector3, _i: Node3D, coince: bool) -> void: passages["roc"] += int(coince))
-			_griffon.deloge.connect(func() -> void: passages["nid"] += 1)
-			_griffon.souffle_fini.connect(func() -> void: passages["ruines"] += int(_arene.a_l_abri(_heros)))
-			var menaces := [0]
-			var duree := await _jusqu_a(func() -> bool:
-				pilote.jouer(PAS)
-				menaces[0] = maxi(menaces[0], _menaces())
-				return vu["autel"], 240.0)
-			Pilote.tout_relacher()
-			durees.append(duree)
-			print("     %s : %.0f s jusqu'à l'autel, %d ouvertures, attaques %d, vie %.0f %%, mana %d, parés %d, reçus %d, erreurs %s"
-				% [style, duree, vu["ouvertures"], _griffon.historique.size(), _part_de_vie() * 100.0,
-				_personnage().obtenir_mana(), vu["pare"], vu["touche"], vu["erreurs"]])
-			print("       passages utiles : ", passages)
-			_verifier(vu["autel"] and vu["erreurs"].size() <= 1, "%s, combat %d : gagné" % [style, graine + 1])
-			_verifier(passages.values().min() >= 2, "il a fallu passer par les trois îlots, plusieurs fois")
-			_verifier(menaces[0] == 1, "une seule attaque à la fois, tout le combat")
+			durees.append(await _un_combat(style, graine))
 		_verifier(durees.max() <= 180.0, "%s : toujours moins de 3 minutes, le temps d'un passage" % style)
 		toutes.append(_moyenne(durees))
 		print("     %s : %.0f s en moyenne" % [style, toutes.back()])
 	_verifier(_moyenne(toutes) >= 90.0 and _moyenne(toutes) <= 135.0,
 		"les trois styles : %.0f s en moyenne (viser 1 min 30 à 2 min 15)" % _moyenne(toutes))
 	_personnage().equipement.equiper_objet("arme", "epee")
+
+
+## Le héros qui arrive vraiment devant le Sorcier : niveau 60, tout en violet.
+func _niveau_60() -> void:
+	var joueur := root.get_node("Joueur")
+	joueur.reinitialiser()
+	_personnage().gagner_niveaux(59)  # comme en jouant : avec la vie de chaque niveau
+	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
+	var refus := []
+	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
+		var objet: String = Butin.cle(id, rarete, 60)
+		joueur.inventaire.ajouter(objet, 1)
+		if not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
+			refus.append(id)
+	_verifier(_personnage().obtenir_niveau() == 60 and refus.is_empty(),
+		"niveau 60, %d de vie, équipé de la tête aux pieds %s" % [_personnage().obtenir_pv_max(), refus])
+	for style: String in ["arc", "epee"]:
+		if style == "epee":
+			var lame: String = Butin.cle("epee", rarete, 60)
+			joueur.inventaire.ajouter(lame, 1)
+			_verifier(joueur.equiper(Catalogue.obtenir_objet("epee").get("emplacement", ""), lame), "l'épée en main")
+		var durees := [await _un_combat(style, 0), await _un_combat(style, 1)]
+		_verifier(_moyenne(durees) >= 90.0 and _moyenne(durees) <= 135.0,
+			"niveau 60 en violet, %s : %.0f s en moyenne, autel compris (viser 2 minutes)" % [style, _moyenne(durees)])
+	joueur.reinitialiser()
+
+
+# Ce qui fait la force de ses coups.
+func _tenue() -> Dictionary:
+	return {"niveau": _personnage().obtenir_niveau(), "porte": _personnage().equipement.vers_dictionnaire().duplicate(true)}
+
+
+# Un combat entier joué par le pilote, de l'arrivée à l'autel. Rend sa durée.
+func _un_combat(style: String, graine: int) -> float:
+	await _neuf(false)
+	_griffon.tirage.seed = 11 + graine
+	var pilote := Pilote.new(_heros, _arene, style)
+	var vu := {"ouvertures": 0, "erreurs": [], "autel": false, "pare": 0, "touche": 0, "menaces": 0}
+	var passages := {"roc": 0, "ruines": 0, "nid": 0}  # il y est au moment utile
+	var temps := {}  # état du Griffon -> secondes
+	# Mourir rendrait toute sa vie au héros, sans son équipement : la vie de fin ne
+	# suffit pas, on garde la plus basse et ce qu'il portait au départ.
+	var tenue := _tenue()
+	var sante := {"min": 1.0, "morts": 0}
+	var noter := func(pv: int, pv_max: int) -> void:
+		sante["min"] = minf(sante["min"], float(pv) / pv_max)
+		sante["morts"] += int(pv <= 0)
+	_personnage().pv_change.connect(noter)
+	_griffon.impact.connect(func(_p: Vector3, _i: Node3D, coince: bool) -> void:
+		vu["ouvertures"] += int(coince)
+		passages["roc"] += int(coince))
+	_griffon.deloge.connect(func() -> void: passages["nid"] += 1)
+	_griffon.souffle_fini.connect(func() -> void: passages["ruines"] += int(_arene.a_l_abri(_heros)))
+	_arene.punitions.commencee.connect(func(_j: Node3D, _e: String, erreur: String, _m: bool) -> void:
+		vu["erreurs"].append(erreur))
+	_arene.serres.tombees.connect(func(_j: Node3D, _jaune: bool, touche: bool, parees: bool) -> void:
+		vu["pare"] += int(parees)
+		vu["touche"] += int(touche and not parees))
+	_arene.autel_touche.connect(func(_e: String) -> void: vu["autel"] = true)
+	var duree := await _jusqu_a(func() -> bool:
+		pilote.jouer(PAS)
+		vu["menaces"] = maxi(vu["menaces"], _menaces())
+		var nom: String = _griffon.Etat.keys()[_griffon.etat]
+		temps[nom] = temps.get(nom, 0.0) + PAS
+		return vu["autel"], 240.0)
+	Pilote.tout_relacher()
+	_personnage().pv_change.disconnect(noter)
+	print("     %s : %.0f s jusqu'à l'autel, %d ouvertures, attaques %d, vie %.0f %% (au plus bas %.0f %%), mana %d, parés %d, reçus %d, erreurs %s"
+		% [style, duree, vu["ouvertures"], _griffon.historique.size(), _part_de_vie() * 100.0, sante["min"] * 100.0,
+		_personnage().obtenir_mana(), vu["pare"], vu["touche"], vu["erreurs"]])
+	print("       passages utiles : ", passages)
+	print("       temps passé : ", ", ".join(temps.keys().map(func(nom: String) -> String:
+		return "%s %.0f s" % [nom.to_lower(), temps[nom]])))
+	_verifier(vu["autel"] and vu["erreurs"].size() <= 1, "%s, combat %d : gagné" % [style, graine + 1])
+	_verifier(sante["morts"] == 0 and sante["min"] > 0.0 and not _personnage().immortel, "jamais mort en route")
+	_verifier(_tenue() == tenue, "la même arme, le même équipement et le même niveau à la fin")
+	_verifier(passages.values().min() >= 2, "il a fallu passer par les trois îlots, plusieurs fois")
+	_verifier(vu["menaces"] == 1, "une seule attaque à la fois, tout le combat")
+	return duree

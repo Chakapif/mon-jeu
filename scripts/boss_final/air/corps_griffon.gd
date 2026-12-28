@@ -111,14 +111,14 @@ func briller() -> void:
 				maille.material_overlay = null)
 
 
-## Il reprend de la vie : des lueurs vertes montent autour de lui.
+## Il reprend de la vie : de grosses lueurs vertes montent haut, à voir du Roc.
 func montrer_le_soin(oui: bool) -> void:
 	if _lueurs == null:
 		if not oui:
 			return
 		var grain := SphereMesh.new()
-		grain.radius = 0.16
-		grain.height = 0.32
+		grain.radius = 0.32
+		grain.height = 0.64
 		grain.radial_segments = 6
 		grain.rings = 3
 		var lueur := StandardMaterial3D.new()
@@ -128,14 +128,14 @@ func montrer_le_soin(oui: bool) -> void:
 		_lueurs = CPUParticles3D.new()
 		_lueurs.mesh = grain
 		_lueurs.amount = 40
-		_lueurs.lifetime = 1.6
+		_lueurs.lifetime = 2.4
 		_lueurs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		_lueurs.emission_sphere_radius = 3.0
 		_lueurs.direction = Vector3.UP
 		_lueurs.spread = 8.0
 		_lueurs.gravity = Vector3.ZERO
-		_lueurs.initial_velocity_min = 2.0
-		_lueurs.initial_velocity_max = 3.5
+		_lueurs.initial_velocity_min = 4.0
+		_lueurs.initial_velocity_max = 6.0
 		add_child(_lueurs)
 	_lueurs.emitting = oui
 
