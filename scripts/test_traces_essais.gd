@@ -391,7 +391,7 @@ func _tester_objets() -> void:
 	var ramasse := _lignes("[butin] ramassé : ")
 	_verifier(ramasse.size() == 1, "un corps, un objet : %s" % [ramasse])
 	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0).get_slice("#", 0))  # sans son numéro
-	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
+	_prouver(["butin_a_niveau", "caracteristiques", "equipement_16", "eclats_os", "vie_en_secondes"])
 	_recues.clear()
 	var coffre: Node3D = load("res://scripts/coffre.gd").new()
 	current_scene.add_child(coffre)

@@ -9,6 +9,8 @@ const Butin := preload("res://scripts/butin.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const QUETE := "quete_squelettes"
 const NIVEAU := 60
+const ANNEAU := "anneau_esprit:legendaire:60:force"
+const CASQUE := "casque:legendaire:60:force"
 
 var _nb := 0
 var _echecs := 0
@@ -93,7 +95,7 @@ func _tester_choix() -> void:
 		"chacun des 16 emplacements a son objet : manque %s" % [manquants])
 	_verifier(par_sorte["arme"].size() == 6 and par_sorte["bouclier"].size() == 2, "six armes et deux boucliers au choix")
 	_verifier(boutons.all(func(b: Button) -> bool:
-		return b.get_meta("cle").ends_with(":legendaire:%d" % NIVEAU)), "tout est légendaire, au niveau du joueur")
+		return b.get_meta("cle").contains(":legendaire:%d:" % NIVEAU)), "tout est légendaire, au niveau du joueur")
 
 	var ecran := root.get_visible_rect()
 	var panneau: Rect2 = _dialogue.panneau.get_global_rect()
@@ -123,15 +125,15 @@ func _tester_choix() -> void:
 	_verifier(_dialogue.bouton_prendre.disabled, "« Prendre » attend un choix")
 	var bague: Button = boutons.filter(func(b: Button) -> bool: return b.get_meta("cle").begins_with("anneau_esprit"))[0]
 	await _cliquer(bague)
-	_verifier(_dialogue.choix.choisi() == "anneau_esprit:legendaire:60" and not _dialogue.bouton_prendre.disabled, "clic : l'anneau est choisi")
+	_verifier(_dialogue.choix.choisi() == ANNEAU and not _dialogue.bouton_prendre.disabled, "clic : l'anneau est choisi")
 	_verifier(bague.get_theme_stylebox("pressed").bg_color.v > _dialogue.panneau.get_theme_stylebox("panel").bg_color.v + 0.1,
 		"ce qui est choisi ressort sur le fond")
 	await _cliquer(_dialogue.bouton_prendre)
-	_verifier(_donnees.inventaire.compter("anneau_esprit:legendaire:60") == 1, "il est dans le sac")
+	_verifier(_donnees.inventaire.compter(ANNEAU) == 1, "il est dans le sac")
 	var ecrit: Array = Array(FileAccess.get_file_as_string(journal._chemin_fichier).split("\n")).filter(
 		func(l: String) -> bool: return l.contains("[butin] reçu : anneau_esprit"))
 	_verifier(ecrit.size() == 1 and RegEx.create_from_string("#\\d+").sub(ecrit[0], "").ends_with(  # sans son numéro
-		"[butin] reçu : anneau_esprit:legendaire:60 (Anneau d'esprit) ×1, récompense de pnj_villageoise"),
+		"[butin] reçu : " + ANNEAU + " (Anneau d'esprit) ×1, récompense de pnj_villageoise"),
 		"une ligne au journal : %s" % [ecrit])
 	_verifier(_dialogue.panneau.size.x < 700.0 and not _dialogue.panneau.has_theme_stylebox_override("panel"),
 		"la fenêtre reprend sa taille et son fond pour la suite")
@@ -165,19 +167,19 @@ func _tester_argent(journal: Node) -> void:
 	var phrase: String = _dialogue.texte.text
 	var bouton := func(cle: String) -> Button:
 		return _dialogue.choix.boutons.filter(func(b: Button) -> bool: return b.get_meta("cle") == cle)[0]
-	await _cliquer(bouton.call("casque:legendaire:60"))
+	await _cliquer(bouton.call(CASQUE))
 	await _cliquer(_dialogue.bouton_prendre)
-	_verifier(_dialogue.texte.text == "Sac plein : vends un objet ou prends l'argent." and not sac.possede("casque:legendaire:60")
+	_verifier(_dialogue.texte.text == "Sac plein : vends un objet ou prends l'argent." and not sac.possede(CASQUE)
 		and _donnees.quetes.situation(QUETE) == "a_rendre", "une pièce : « %s »" % _dialogue.texte.text)
 	_verifier(lignes.call().slice(avant).map(func(l: String) -> String: return l.get_slice("[INFO] ", 1)) ==
-		["[butin] refusé, sac plein : casque:legendaire:60 (Casque) ×1, récompense de pnj_villageoise"],
+		["[butin] refusé, sac plein : " + CASQUE + " (Casque) ×1, récompense de pnj_villageoise"],
 		"au journal : %s" % [lignes.call().slice(avant)])
 	_dialogue.fermer()
 	_dialogue._ouvrir(_maelle)
 	_dialogue.bouton_rendre.pressed.emit()
 	await _images()
 	_verifier(_dialogue.choix.is_visible_in_tree() and _dialogue.texte.text == phrase, "fermé puis rouvert : la récompense attend")
-	await _cliquer(bouton.call("casque:legendaire:60"))
+	await _cliquer(bouton.call(CASQUE))
 	await _cliquer(bouton.call(Butin.MONNAIE))
 	_verifier(_dialogue.texte.text == phrase and bouton.call(Butin.MONNAIE).text.begins_with(Butin.texte_monnaie(somme)),
 		"l'argent choisi : « %s »" % bouton.call(Butin.MONNAIE).text)
