@@ -9,7 +9,6 @@ const Dalle := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
 const Cible := preload("res://scripts/boss_final/ossature/cible.gd")
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
-const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Calques := preload("res://scripts/calques.gd")
 
 var mannequin: Cible
@@ -53,7 +52,7 @@ func _ready() -> void:
 
 func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	super(les_joueurs, les_acquis)
-	var vie := VieSelonNiveau.vie_pour(joueurs[0], float(_reglages["plateforme_simple"]["tient_s"]))
+	var vie := ExamenDegats.vie_pour(self, float(_reglages["plateforme_simple"]["tient_s"]))
 	mannequin = Cible.new({"nom": "Mannequin", "points_de_vie": vie, "rayon_corps": 0.8})
 	mannequin.name = "Mannequin"
 	var corps := CapsuleMesh.new()
@@ -88,4 +87,4 @@ func _physics_process(_delta: float) -> void:
 		if OutilsJoueur.vivant(joueur) \
 				and joueur.global_position.y < global_position.y - float(_reglages["plateforme_simple"]["chute"]):
 			OutilsJoueur.poser(joueur, arrivee())
-			punitions.appliquer(joueur, "air", "chute")
+			punitions.appliquer(joueur, "air", "chute", self)

@@ -39,7 +39,6 @@ const ChoixArme := preload("res://scripts/boss_final/ossature/choix_arme.gd")
 const ArmeNeant := preload("res://scripts/boss_final/ossature/arme_neant.gd")
 const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
-const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
@@ -126,6 +125,7 @@ func _surveiller_le_portail() -> void:
 		portail.global_transform = Place.trouver(iles)
 		portail.traverse.connect(func(_joueur: Node3D) -> void: entrer())
 		portail.ouvrir()
+		Punitions.noter("portail noir ouvert")
 	elif not voulu and portail != null and not en_cours():
 		portail.queue_free()
 		portail = null
@@ -171,8 +171,8 @@ func _preparer() -> void:
 	sorcier = (load(SCENE_SORCIER) as PackedScene).instantiate() if ResourceLoader.exists(SCENE_SORCIER) \
 		else SorcierSimple.new()
 	dalle.add_child(sorcier)
-	sorcier.preparer(joueurs, maxi(roundi(VieSelonNiveau.vie_pour(joueurs[0],
-		float(_reglages["sorcier"]["morceau_s"])) * joueurs.size() / _part_par_phase()), 10), punitions)
+	sorcier.preparer(joueurs, maxi(roundi(ExamenDegats.vie_pour(self, float(_reglages["sorcier"]["morceau_s"]),
+		ReglagesBossFinal.SORCIER) / _part_par_phase()), 10), punitions)
 	sorcier.au_plancher.connect(_sur_plancher)
 	barriere = Barriere.new()
 	dalle.add_child(barriere)
@@ -320,8 +320,10 @@ func _revenir_avec_l_element() -> void:
 func _exploser(element: String) -> void:
 	barriere.eclater(float(_reglages["dalle"]["diametre"]) / 2.0)
 	for joueur in _vivants():
-		if not OutilsJoueur.combat(joueur).bloque_le_coup():
-			punitions.appliquer(joueur, element, "explosion")
+		if OutilsJoueur.combat(joueur).bloque_le_coup():
+			Punitions.noter("explosion parée")
+		else:
+			punitions.appliquer(joueur, element, "explosion", "barriere")
 	if not _vivants().is_empty():
 		fantomes.ajouter(element, dalle.lieu(element))
 		_mettre_a_jour()
@@ -348,11 +350,13 @@ func _chrono_fini() -> void:
 	_fermer_le_passage()
 	punitions.tout_lever()
 	var perdu := regles.echouer()
+	Punitions.noter("chrono fini, élément détruit : %s" % (perdu if perdu != "" else "aucun, mort"))
 	if perdu == "":
 		_passer_a(Etape.BARRIERE)
 		chrono = INF
 		barriere.eclater(float(_reglages["dalle"]["diametre"]) / 2.0)
 		for joueur in _vivants():
+			Punitions.annoncer(sorcier, "chrono fini")
 			OutilsJoueur.combat(joueur).tuer(true)
 		return
 	dalle.retirer(perdu)
@@ -377,12 +381,13 @@ func _dernier_duel() -> void:
 	sorcier.sans_perte = true
 	sorcier.se_battre()
 	fantomes.activer(true)
-	examen.ouvrir(sorcier, float(_reglages["combat"]["duel_s"]))
+	examen.ouvrir(sorcier, float(_reglages["combat"]["duel_s"]), ReglagesBossFinal.SORCIER)
 
 
 func _sur_examen(reussi: bool) -> void:
 	if etape != Etape.DERNIER_DUEL:
 		return
+	Punitions.noter("dernier duel " + ("réussi" if reussi else "raté"))
 	if reussi:
 		_finir.call_deferred()
 		return
@@ -392,7 +397,7 @@ func _sur_examen(reussi: bool) -> void:
 		return
 	# Comme sur les plateformes, ce qui est fait reste fait.
 	var deja := examen.infliges
-	examen.ouvrir(sorcier, float(_reglages["combat"]["duel_s"]))
+	examen.ouvrir(sorcier, float(_reglages["combat"]["duel_s"]), ReglagesBossFinal.SORCIER)
 	examen.infliges = deja
 
 
@@ -453,7 +458,9 @@ func _prendre(joueur: Node3D, socle: ChoixArme) -> void:
 	if not donnees.inventaire.ramasser(cle):
 		joueur.get_node("Ciblage").message("Sac plein")
 		socle.ouvrir()
+		Punitions.noter("arme refusée, sac plein : " + cle)
 		return
+	Punitions.noter("arme choisie : " + cle)
 	for autre: ChoixArme in _armes:
 		autre.queue_free()
 	_armes.clear()
@@ -495,8 +502,9 @@ func _surveiller_les_chutes() -> void:
 		elif dalle.tombe(joueur.global_position):
 			if "air" in regles.poses:
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
-				punitions.appliquer(joueur, "air", "chute")
+				punitions.appliquer(joueur, "air", "chute", "neant")
 			else:
+				Punitions.annoncer("neant", "chute mortelle")
 				OutilsJoueur.combat(joueur).tuer(true)
 		elif joueur.global_position.distance_to(ici) > float(_reglages["lieu"]["nuit_rayon"]):
 			OutilsJoueur.poser(joueur, dalle.arrivee())
@@ -614,6 +622,8 @@ func _rappeler(delta: float) -> void:
 func _passer_a(nouvelle: Etape) -> void:
 	_tour += 1
 	etape = nouvelle
+	Punitions.noter("étape %s, posés : %s%s" % [Etape.keys()[etape], ", ".join(regles.poses),
+		" (essai)" if essai.en_essai else ""])
 	etape_changee.emit(etape)
 
 
