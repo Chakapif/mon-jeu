@@ -30,7 +30,7 @@ uniform float force = 0.0;
 void fragment() {
 	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 	ALBEDO = couleur.rgb;
-	ALPHA = force * (0.12 + 0.88 * bord);
+	ALPHA = force * (0.06 + 0.7 * bord);  // sa peau se voit encore
 }"
 
 
@@ -47,18 +47,23 @@ class Plieur extends SkeletonModifier3D:
 			return
 		var vers := squelette.global_transform.affine_inverse()
 		# Le repère suit la courbe sans se tordre, à partir de celui du premier os.
-		var axe := (repos[1].origin - repos[0].origin).normalized()
 		var tourne := Quaternion.IDENTITY
 		for i in os.size():
-			var avant := vers * points[maxi(i - 1, 0)]
-			var apres := vers * points[mini(i + 1, os.size() - 1)]
-			var sens := (apres - avant).normalized()
+			var de := mini(i, os.size() - 2)
+			var axe := (repos[de + 1].origin - repos[de].origin).normalized()
+			var sens := (vers * points[mini(i + 1, os.size() - 1)] - vers * points[maxi(i - 1, 0)]).normalized()
 			var actuel := tourne * axe
 			if not sens.is_zero_approx() and actuel.dot(sens) > -0.999:
 				tourne = Quaternion(actuel, sens) * tourne
-			var base := Basis(tourne) * repos[i].basis
-			squelette.set_bone_global_pose(os[i],
-				Transform3D(base.scaled(Vector3.ONE * grosseur), vers * points[i]))
+			# Dans sa longueur, chaque os s'étire autant que la courbe : sinon elle fait des
+			# bosses. En travers, il grossit.
+			var etire := (vers * points[de + 1]).distance_to(vers * points[de]) \
+				/ maxf(repos[de + 1].origin.distance_to(repos[de].origin), 0.0001)
+			var long := (repos[i].basis.inverse() * axe).abs()
+			var taille := Vector3.ONE * grosseur
+			taille[long.max_axis_index()] = etire
+			squelette.set_bone_global_pose(os[i], Transform3D(
+				Basis(tourne) * repos[i].basis * Basis.from_scale(taille), vers * points[i]))
 
 
 ## Là où elle se dresse et d'où elle s'abat.
