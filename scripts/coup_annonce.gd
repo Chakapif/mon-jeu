@@ -18,7 +18,6 @@ const NOM := "CoupAnnonce"
 const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
 const HAUTEUR_TOUCHEE := 2.0
 const Etourdissement := preload("res://scripts/etourdissement.gd")
-const Projectile := preload("res://scripts/projectile.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 
 var fiche: Dictionary       ## « geste_annonce » de pnjs.json
@@ -110,6 +109,7 @@ func _annoncer() -> void:
 	annonce = fiche["annonce_s"]
 	add_to_group(GROUPE)
 	_ennemi._regarder(vers)
+	_noter("annoncé")
 	commence.emit()
 
 
@@ -120,17 +120,24 @@ func _abattre() -> void:
 	_ennemi._recharge = _ennemi.cadence_attaque
 	_ennemi.coup_donne.emit()
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	var touches: Array = []
+	var suites := PackedStringArray()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
 		var degats := roundi(maximum * float(fiche["degats_part"]))
+		suites.append("paré" if fiche["parable"] and combat.bouclier_leve() else "touché")
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
-		touches.append([joueur, degats, joueur.global_position.distance_to(centre)])
-	Projectile.journaliser(get_tree(), "gros coup de " + _ennemi.id_pnj, _ennemi._joueur, touches)
+	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
 	fini.emit(true)
+
+
+# Au journal de partie : annoncé, puis touché, paré ou esquivé. Arrêté, c'est
+# controles_ennemi.gd qui l'écrit.
+func _noter(suite: String) -> void:
+	var debug := get_node("/root/Debug")
+	debug.noter("combat", "gros coup de %s : %s" % [debug.id_de(_ennemi), suite])
 
 
 func _rester_sur_place(delta: float) -> void:

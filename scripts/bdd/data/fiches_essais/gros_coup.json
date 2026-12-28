@@ -5,6 +5,7 @@
 	"ou": "Tous les squelettes à la hache de la carte d'essai, et les vagues.",
 	"lieu": null,
 	"comment": "Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».",
+	"trace": "gros coup de .* : (touché|paré|esquivé)|arrêté dans son gros coup",
 	"reglages": [
 		{
 			"nom": "Annoncé avant (s)",

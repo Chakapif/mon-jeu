@@ -45,7 +45,7 @@ func _lancer() -> void:
 	for partie: Array in [["jeu", _carte_de_jeu], ["repousser", _repousser], ["repetition", _repetition],
 			["petit", _petit_recul], ["appels", _appels], ["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
 			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["parade", _parades],
-			["heros", _heros], ["signes", _signes], ["mort", _mort], ["sol", _vrai_sol]]:
+			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
 		var carte := "jeu" if partie[0] == "jeu" else "essai"
@@ -738,6 +738,49 @@ func _signes() -> void:
 	_verifier(givre != null and not givre.visible, "qui disparaît")
 	await _secondes(1.5)
 	_verifier(get_nodes_in_group("textes_de_combat").is_empty(), "aucun texte ne reste")
+
+
+# Ce que la partie garde de ces essais : outils/lire_partie.py les cherche.
+func _traces() -> void:
+	print("-- Le journal de partie --")
+	var journal: Node = load("res://scripts/debug_log.gd").new()
+	journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	journal.verbosite = "minimal"
+	root.add_child(journal)
+	var modules: Dictionary = root.get_node("Debug")._modules
+	modules["log"] = journal
+
+	await _vider()
+	var e := _poser(Vector3(0.0, 0.0, 5.0))
+	_poser(Vector3(0.0, 0.0, 9.0))
+	var seul := _poser(Vector3(8.0, 0.0, 5.0))
+	await _images(5)
+	ControlesEnnemi.de(e).repousser(AVANT, 5.0)
+	await _secondes(0.6)
+	var c := ControlesEnnemi.de(seul)
+	c.repousser(AVANT, 2.0)
+	c.ralentir(0.5, 1.0)
+	for i in 3:
+		c.etourdir(1.0)
+	for suite in ["touché", "paré", "esquivé", "arrêté"]:
+		await _vider()
+		var hache := _poser(Vector3(0.0, 0.0, 3.0), "squelette_hache", true)
+		if await _attendre_l_annonce(hache) == null:
+			break
+		match suite:
+			"paré": _combat.lancer("blocage")
+			"esquivé": _joueur.global_position -= AVANT * 10.0
+			"arrêté": ControlesEnnemi.de(hache).repousser(AVANT, 5.0)
+		await _secondes(1.0)
+
+	var lignes := FileAccess.get_file_as_string(journal._chemin_fichier)
+	for voulue in ["contrôle : squelette_guerrier#\\d+ repoussé de 5.0 m, en ", "projeté contre squelette_guerrier#\\d+",
+			"reculé de 2.0 m", "ralenti 1.0 s", "étourdi 1.0 s", "résiste", "gros coup de squelette_hache#\\d+ : annoncé",
+			" : touché", " : paré", " : esquivé", "arrêté dans son gros coup"]:
+		_verifier(RegEx.create_from_string("\\[combat\\] .*" + voulue).search(lignes) != null, "au journal : « %s »" % voulue)
+	modules.erase("log")
+	DirAccess.remove_absolute(journal._chemin_fichier)
+	journal.free()
 
 
 func _mort() -> void:
