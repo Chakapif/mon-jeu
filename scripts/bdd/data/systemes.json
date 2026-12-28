@@ -25,6 +25,7 @@
 	"eclats_os": false,
 	"barre_objets": false,
 	"ranger_sac": false,
+	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
 	"curseur": false,
@@ -37,5 +38,9 @@
 	"dome_magique": false,
 	"tour_ouverte": false,
 	"une_seule_fenetre": false,
-	"boss_final": false
+	"pique": false,
+	"longue_vue": false,
+	"textes_clic_droit": false,
+	"boss_final": false,
+	"attaque_1_zone": false
 }
