@@ -251,6 +251,25 @@ func porte(point: Vector3) -> bool:
 		return a_plat.distance_to(trace) <= LARGEUR * 0.5 + 0.5 and p.y > lerpf(t[1].y, t[2].y, part) - SOUS_PLANCHER)
 
 
+## Vrai si on tient sur le dessus d'une île ou d'un pont, sans compter l'escalier :
+## porte() le compte. [param marge] élargit ce dessus, et [param hauteur] le
+## limite : pour savoir si un vol le frôle.
+func pose_dessus(point: Vector3, marge := 0.0, hauteur := INF) -> bool:
+	if not presentes or not is_visible_in_tree():
+		return false
+	var p := to_local(point)
+	for i in positions.size():
+		var ile := centre(i)
+		if p.y > ile.y - 1.0 - marge and p.y < ile.y + hauteur \
+				and Vector2(p.x - ile.x, p.z - ile.z).length() <= positions[i].w + marge:
+			return true
+	for t: Array in trajets.slice(1 if ile_escalier >= 0 else 0):
+		var pres := Geometry3D.get_closest_point_to_segment(p, t[0], t[3])
+		if absf(p.y - pres.y) < 2.0 + marge and Vector2(p.x - pres.x, p.z - pres.z).length() <= LARGEUR * 0.5 + 0.5 + marge:
+			return true
+	return false
+
+
 func centre(i: int) -> Vector3:
 	return Vector3(positions[i].x, positions[i].z, positions[i].y)
 

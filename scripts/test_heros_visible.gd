@@ -407,6 +407,10 @@ func _tester_le_chevalier() -> void:
 		for emplacement in Catalogue.lister_emplacements():
 			for nom in emplacement.get("pieces_du_modele", []):
 				neuf.find_child(nom, true, false).visible = _donnees.personnage.equipement.obtenir(emplacement["id"]) != ""
+	if Catalogue.systeme_actif("deplacements_fins"):  # un nœud de plus, qui tourne le bassin
+		var bassin := BassinCourse.new()
+		bassin.name = "BassinCourse"
+		neuf.find_children("*", "Skeleton3D", true, false)[0].add_child(bassin)
 	var attendu := _decrire(neuf)
 	var vu := _decrire(_joueur.get_node("Knight"))
 	for ligne in vu + attendu:
