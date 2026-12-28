@@ -24,6 +24,7 @@ enum Charge { AUCUNE, ANNONCE, COURSE, SONNE }
 
 const CorpsLong := preload("res://scripts/corps_long.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
@@ -307,13 +308,15 @@ func _balayer(depart: Vector3, avance: float) -> void:
 func _bousculer(cible: Node3D, direction: Vector3) -> void:
 	var fiche: Dictionary = reglages["charge"]
 	if not cible.is_in_group("joueur"):
-		if cible.has_method("est_vivant") and cible.est_vivant():
-			Bousculade.bousculer(cible, direction, fiche["recul_ennemis_m"], fiche["etourdit_s"])
+		if cible.has_method("est_vivant") and cible.est_vivant() \
+				and Bousculade.bousculer(cible, direction, fiche["recul_ennemis_m"]) and cible.has_method("etourdir"):
+			cible.etourdir(fiche["etourdit_s"])
 		return
 	var combat := cible.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return
-	Bousculade.bousculer(cible, direction, fiche["recul_m"], fiche["etourdit_s"])
+	if Bousculade.bousculer(cible, direction, fiche["recul_m"]):  # pas derrière son bouclier
+		Etourdissement.appliquer(cible, fiche["etourdit_s"])
 	coup_donne.emit()
 	var debug := get_node("/root/Debug")
 	if debug.has_method("annoncer_attaque"):
