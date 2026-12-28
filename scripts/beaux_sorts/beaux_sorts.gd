@@ -59,6 +59,7 @@ var _explosions: Array[Node3D] = []
 var _charges := {}     # combat du héros -> sa charge
 var _sorts_partis := {}  # combat du héros -> le sort a quitté l'incantation
 var _barres := Barres.new()
+var _tour_du_sol := 0  # image du dernier calcul de Sol.maille(), voir marquer()
 
 
 func _enter_tree() -> void:
@@ -352,6 +353,13 @@ func eclairer(racine: Node3D, genre: String, camp: String, force: float, portee:
 ## dégâts, coupée par les murs.
 func marquer(racine: Node3D, monde: Node3D, centre: Vector3, rayon: float, texture: String,
 		genre: String, camp: String, valeurs: Dictionary, coupee := true) -> void:
+	# Un seul calcul par image : cinq boules au même instant feraient une saccade.
+	_tour_du_sol = maxi(_tour_du_sol + 1, Engine.get_process_frames())
+	var tour := _tour_du_sol
+	while Engine.get_process_frames() < tour:
+		await get_tree().process_frame
+	if not is_instance_valid(racine):
+		return
 	var forme := Sol.maille(monde, centre, rayon, coupee)
 	if forme == null:
 		return
