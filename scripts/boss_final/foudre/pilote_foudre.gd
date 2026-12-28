@@ -49,7 +49,7 @@ var _tirages := {}        # geste à faire -> il va le rater
 var _reflexions := {}     # circuit -> secondes avant d'y toucher
 var _cible: Array = []    # les charges qu'il a choisi de poser
 var _cible_de: Object     # pour quelle porte
-var _retenu: Array[Vector2i] = []  # les dalles qu'il a vues s'allumer
+var _retenu := {}              # rang sur le chemin de mémoire -> dalle vue
 var _sens := Vector3.ZERO  # vers où il court en esquivant : il n'en change pas pour rien
 var _fuyard: Node3D        # le morceau qu'il a choisi d'approcher
 
@@ -473,17 +473,16 @@ func _regarder_les_dalles() -> void:
 		return
 	if passage._montre < 0:
 		_retenu.clear()
-	for case: Vector2i in passage.dalles:
-		if passage.dalles[case].lueur() >= 1.0 and not case in _retenu:
-			_retenu.append(case)
+	elif passage._montre < passage.chemin.size():
+		_retenu[passage._montre] = passage.chemin[passage._montre]
 
 
 func _refaire_le_chemin(passage: Node3D) -> void:
 	var rang: int = passage.atteinte + 1
-	if rang >= _retenu.size():
+	if not _retenu.has(rang):
 		aller_vers(passage.en(0.0, passage.fin + 4.0))
 		return
-	var case := _retenu[rang]
+	var case: Vector2i = _retenu[rang]
 	if rang == 0 and passage.ou(_joueur.global_position).y < passage.debut + 0.3:
 		# D'abord en face de la première, sur le bord solide.
 		aller_vers(passage.en(passage.ou(passage.dalles[case].global_position).x, passage.debut + 0.6), 0.2)
