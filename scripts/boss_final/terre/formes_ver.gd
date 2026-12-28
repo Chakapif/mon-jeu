@@ -6,7 +6,7 @@ extends RefCounted
 ## (« modele_tete », « modele_anneau »). Ils font 1 m de rayon et l'anneau 1 m de
 ## long, centré ; l'avant vers +Z. Chemin vide : les formes simples d'ici.
 
-const Effets := preload("res://scripts/effets_danger.gd")
+const FUMEE := preload("res://assets/effets/particules/smoke_04.png")
 
 const COTES := 12
 
@@ -297,13 +297,57 @@ static func torrent(demi_largeur: float, longueur: float) -> Node3D:
 	return racine
 
 
-## Bouffée de poussière qui retombe seule.
+## Le sable soulevé : il s'écarte en rond, jusqu'à [param rayon] mètres, et retombe seul.
 static func nuage(parent: Node3D, point: Vector3, rayon: float) -> void:
-	var repere := Node3D.new()
-	parent.add_child(repere)
-	repere.global_position = point
-	Effets.poussiere_ronde(repere, rayon * 0.2, rayon, 1.6)
-	repere.get_tree().create_timer(2.0).timeout.connect(repere.queue_free)
+	var matiere_fumee := StandardMaterial3D.new()
+	matiere_fumee.albedo_texture = FUMEE
+	matiere_fumee.vertex_color_use_as_albedo = true
+	matiere_fumee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere_fumee.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere_fumee.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere_fumee.billboard_keep_scale = true
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2.ONE * rayon * 0.9
+	bouffee.material = matiere_fumee
+	var nuee := CPUParticles3D.new()
+	nuee.mesh = bouffee
+	nuee.amount = 26
+	nuee.lifetime = 1.5
+	nuee.one_shot = true
+	nuee.explosiveness = 0.95
+	nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	nuee.emission_ring_axis = Vector3.UP
+	nuee.emission_ring_radius = rayon * 0.35
+	nuee.emission_ring_inner_radius = 0.0
+	nuee.emission_ring_height = 0.3
+	nuee.direction = Vector3.UP
+	nuee.spread = 90.0
+	nuee.flatness = 0.5
+	nuee.initial_velocity_min = rayon * 0.4
+	nuee.initial_velocity_max = rayon * 1.1
+	nuee.damping_min = rayon * 0.6
+	nuee.damping_max = rayon * 0.9
+	nuee.gravity = Vector3.DOWN * 0.6
+	nuee.angle_max = 360.0
+	nuee.angular_velocity_min = -25.0
+	nuee.angular_velocity_max = 25.0
+	var gonfle := Curve.new()
+	gonfle.add_point(Vector2(0.0, 0.35))
+	gonfle.add_point(Vector2(1.0, 1.0))
+	nuee.scale_amount_curve = gonfle
+	nuee.scale_amount_min = 0.7
+	nuee.scale_amount_max = 1.2
+	var sable := couleur("sable")
+	var voile := Gradient.new()
+	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.1), 0.55), Color(sable, 0.0)]
+	voile.offsets = [0.0, 0.12, 1.0]
+	nuee.color_ramp = voile
+	nuee.finished.connect(nuee.queue_free)
+	parent.add_child(nuee)
+	nuee.global_position = point + Vector3.UP * 0.4
+	nuee.reset_physics_interpolation()
+	nuee.emitting = true
 
 
 ## Hauteur du dos à [param x] mètres de son axe, comptée depuis l'axe du corps.
