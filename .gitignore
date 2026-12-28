@@ -3,3 +3,6 @@
 
 # Dossiers d'export / builds
 build/
+
+# Cache de Python (outils/)
+__pycache__/

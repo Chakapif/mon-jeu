@@ -1,0 +1,44 @@
+{
+	"_lisez_moi": "Les six caractéristiques (système « caracteristiques », qui demande aussi « regle_degats »). Force, Agilité, Intelligence et Endurance suivent le niveau (« base » au niveau 1), plus les objets. Critique et Hâte viennent des objets, en pour cent. OBJETS : « points » donne, par qualité, ce que vaut chaque statistique au niveau 1, dans l'ordre de la « tendance » de l'objet ; la longueur de la liste est le nombre de statistiques. Ces points sont multipliés par le « poids » de l'emplacement, puis par le niveau de l'objet. « armes » : la tendance de chaque arme, donc la caractéristique qui compte pour ses coups. « attaques » : les attaques qui ne suivent ni l'arme en main, ni l'intelligence des sorts magiques. « incantation_min_s » : la hâte ne fait jamais descendre une incantation plus bas. « sans_hate » : les effets (capacites.json) qu'elle ne touche pas ; sinon on parerait et on esquiverait sans arrêt. Valeurs provisoires : le game designer tranche.",
+	"base": 1000,
+	"liste": [
+		{"id": "force", "nom": "Force", "effet": "Dégâts à l'épée et à la hache."},
+		{"id": "agilite", "nom": "Agilité", "effet": "Dégâts à l'arc, à l'arbalète, à la dague et aux poignards."},
+		{"id": "intelligence", "nom": "Intelligence", "effet": "Dégâts des sorts et du bâton. 1 point : 1 de mana."},
+		{"id": "endurance", "nom": "Endurance", "effet": "1 point : 1 point de vie."},
+		{"id": "critique", "nom": "Critique", "effet": "Chance de faire double dégât.", "maximum": 0.35},
+		{"id": "hate", "nom": "Hâte", "effet": "Coups et recharges plus rapides.", "maximum": 0.25}
+	],
+	"pour_cent_points": 0.06,
+	"critique_multiplie": 2.0,
+	"incantation_min_s": 1.0,
+	"sans_hate": ["dash", "blocage"],
+	"points": {
+		"commun": [],
+		"peu_commun": [6],
+		"rare": [12, 6],
+		"epique": [16, 8, 8],
+		"legendaire": [20, 10, 10, 10]
+	},
+	"poids": {
+		"arme": 6, "casque": 1, "epaules": 1, "torse": 1, "jambes": 1, "bouclier": 1,
+		"cou": 0.5, "cape": 0.5, "poignets": 0.5, "mains": 0.5, "ceinture": 0.5, "pieds": 0.5, "anneau": 0.5, "bijou": 0.5
+	},
+	"tendances": {
+		"force": ["force", "endurance", "critique", "hate"],
+		"agilite": ["agilite", "critique", "endurance", "hate"],
+		"intelligence": ["intelligence", "endurance", "hate", "critique"],
+		"critique": ["critique", "hate", "endurance", "intelligence"],
+		"hate": ["hate", "critique", "endurance", "intelligence"],
+		"endurance": ["endurance", "intelligence", "critique", "hate"]
+	},
+	"armes": {
+		"epee": "force", "hache": "force", "hache_bucheron": "force",
+		"arc": "agilite", "arbalete": "agilite", "dague": "agilite",
+		"baton": "intelligence",
+		"epee_neant": "force", "hache_neant": "force",
+		"arc_neant": "agilite", "arbalete_neant": "agilite", "dague_neant": "agilite",
+		"baton_neant": "intelligence"
+	},
+	"attaques": {"lancer_poignards": "agilite"}
+}

@@ -86,7 +86,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
 | B / C / J / M | sac / profil / journal de quête / carte |
-| N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) |
+| N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) ; pour le changer, clic droit sur Roland, dans la cour du château |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
 | Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/heros niveau=12`, `/objets_plafonner 60`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |

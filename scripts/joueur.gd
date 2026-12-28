@@ -21,6 +21,7 @@ extends Node
 
 const Talents := preload("res://scripts/talents.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -39,8 +40,9 @@ var attente_objet := 0.0
 ## l'émet). [param sort] : son nom, "auto_attaque" pour le coup automatique, "?" si
 ## personne ne l'a annoncé. [param voulu] : la force du coup. [param pris] : la vie
 ## vraiment perdue. [param evite] : pourquoi rien n'a été perdu, "" sinon.
+## [param critique] : le coup a été doublé, « voulu » compris.
 ## À ne pas confondre avec ennemi.coup_donne : là, c'est l'ennemi qui frappe.
-signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String)
+signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String, critique: bool)
 
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
@@ -56,6 +58,7 @@ var cadeaux = []
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
 	talents = Talents.new(personnage)
+	talents.points_remis.connect(_noter_talents_remis)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
 	marchand = Marchand.new()
@@ -108,6 +111,28 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	inventaire.retirer(id_objet, 1)
 	_noter("équipé", id_objet)
 	return true
+
+
+## Ce qui changerait en équipant [param cle] : {} s'il n'y a rien à comparer, sinon
+## "ecarts" (voir Caracteristiques.ecarts()) et "arme", le nom de celle qu'il aurait
+## alors en main.
+func comparer(cle: String) -> Dictionary:
+	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+	if not Caracteristiques.actif() or not Butin.a_un_niveau(cle) or Equipement.emplacements_pour(sorte).is_empty():
+		return {}
+	var portes := {}
+	for place: String in Equipement.emplacements():
+		portes[place] = personnage.equipement.obtenir(place)
+	portes["arme"] = personnage.arme_de_combat()
+	var place := _emplacement_a_remplir(sorte)
+	if portes[place] == cle:
+		return {}
+	var avant := personnage.bilan()
+	portes[place] = cle
+	return {
+		"ecarts": Caracteristiques.ecarts(avant, personnage.caracteristiques.bilan(personnage, portes.values())),
+		"arme": Catalogue.obtenir_objet(portes["arme"]).get("nom", "mains nues"),
+	}
 
 
 # "" si cette carte n'a pas d'emplacement pour ça.
@@ -224,6 +249,12 @@ func perdre_l_equipement() -> void:
 func _noter(quoi: String, cle: String, quantite := 1, suite := "") -> void:
 	if cle != "" and is_inside_tree():
 		get_node("/root/Debug").noter_objet(quoi, cle, quantite, suite)
+
+
+func _noter_talents_remis(nombre: int) -> void:
+	if is_inside_tree():
+		get_node("/root/Debug").noter("talents", "arbre %d remis : %d de plus, %d en attente"
+			% [talents.utilise + 1, nombre, talents.points_en_attente()])
 
 
 ## Écrit dans le fichier de partie tout ce qu'il a, juste avant qu'il le perde.

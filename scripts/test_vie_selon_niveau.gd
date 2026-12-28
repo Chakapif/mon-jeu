@@ -8,6 +8,7 @@ extends SceneTree
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Cible := preload("res://scripts/dragon_cible.gd")
+const Butin := preload("res://scripts/butin.gd")
 const NIVEAUX := [1, 10, 30, 60]
 
 var _echecs := 0
@@ -86,38 +87,65 @@ func _tester_auto_comptee() -> void:
 	for i in 10:
 		await physics_frame
 	var joueur: Node = scene.get_node("Player")
-	var avec := VieSelonNiveau.vie_pour(joueur, 120.0)
+	var avec := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 	Catalogue._systemes[VieSelonNiveau.SYSTEME_AUTO] = false
-	var sans := VieSelonNiveau.vie_pour(joueur, 120.0)
+	var sans := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 	Catalogue._systemes[VieSelonNiveau.SYSTEME_AUTO] = true
 	_verifier(avec > sans, "l'auto-attaque allumée compte : %d PV contre %d sans elle" % [avec, sans])
 	var perso: Personnage = root.get_node("Joueur").personnage
 	for niveau in NIVEAUX:
 		perso.gagner_niveaux(niveau - perso.obtenir_niveau())
-		var pv := VieSelonNiveau.vie_pour(joueur, 120.0)
+		perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau))
+		var pv := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 		var duree := _combattre(joueur, pv)
 		_verifier(duree >= 110.0 and duree <= 130.0,
 				"niveau %d : combat simulé, Cethiel (%d PV) tombe en %.0f s" % [niveau, pv, duree])
 	_tester_barre_sans_effet(joueur, perso)
+	_tester_boss_blesses(scene, perso)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
 
 # Ranger ou vider sa barre avant un boss ne doit pas l'affaiblir.
 func _tester_barre_sans_effet(joueur: Node, perso: Personnage) -> void:
-	var cethiel := VieSelonNiveau.vie_pour(joueur, 120.0)
-	var dragon := VieSelonNiveau.vie_dragon(joueur)
+	var cethiel := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
+	var dragon := VieSelonNiveau.vie_dragon(joueur, "rare")
 	var barre := perso.sorts.obtenir_barre()
 	perso.sorts.deplacer_dans_barre(0, barre[5])
-	var rangee := VieSelonNiveau.vie_pour(joueur, 120.0)
+	var rangee := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
 	for i in barre.size():
 		perso.sorts.retirer_de_la_barre(i)
-	_verifier(rangee == cethiel and VieSelonNiveau.vie_pour(joueur, 120.0) == cethiel
-			and VieSelonNiveau.vie_dragon(joueur) == dragon,
+	_verifier(rangee == cethiel and VieSelonNiveau.vie_pour(joueur, 120.0, "rare") == cethiel
+			and VieSelonNiveau.vie_dragon(joueur, "rare") == dragon,
 			"barre rangée ou vide : Cethiel garde %d PV (%d, %d), le dragon %d (%d)" % [cethiel, rangee,
-			VieSelonNiveau.vie_pour(joueur, 120.0), dragon, VieSelonNiveau.vie_dragon(joueur)])
+			VieSelonNiveau.vie_pour(joueur, 120.0, "rare"), dragon, VieSelonNiveau.vie_dragon(joueur, "rare")])
 	for i in barre.size():
 		perso.sorts.placer_dans_barre(i, barre[i])
+
+
+# Boss blessés à 40 % : ils y restent quand le héros gagne des niveaux. La vie du
+# dragon volant suit ; celle de Cethiel est fixée à son arrivée.
+func _tester_boss_blesses(scene: Node, perso: Personnage) -> void:
+	var vol: Node = scene.get_node("Essais/DragonVolant/Combat")
+	var evenement := get_first_node_in_group("evenement_manche")
+	var cethiel: Node3D = evenement._corps_du_boss()
+	perso.perdre_les_niveaux()
+	vol._regler_la_vie()
+	evenement._regler_la_vie(cethiel)
+	for boss: Node3D in [vol.cible, cethiel]:
+		var vie: Personnage = boss.personnage
+		var au_depart := vie.obtenir_pv_max()
+		vie.definir_pv(roundi(au_depart * 0.4))
+		var ecart := 0.0
+		for niveau in Catalogue.niveau_max() - 1:
+			perso.gagner_niveaux(1)
+			vol._regler_la_vie()  # à chaque image, en jeu
+			ecart = maxf(ecart, absf(vie.obtenir_pv() / float(vie.obtenir_pv_max()) - 0.4))
+		_verifier(ecart < 0.01 and (vie.obtenir_pv_max() > au_depart) == (boss == vol.cible),
+				"%s : de %d à %d PV en %d niveaux, il reste à 40 %% (au pire %.1f point d'écart)" % [
+				vie.obtenir_nom(), au_depart, vie.obtenir_pv_max(), Catalogue.niveau_max() - 1, ecart * 100.0])
+		perso.perdre_les_niveaux()
+		vol._regler_la_vie()
 
 
 # Secondes pour retirer « pv », pas à pas : la barre enchaînée (la capacité

@@ -1,6 +1,8 @@
 {
 	"_lisez_moi": "Les systèmes qui n'existent que sur certaines cartes : « jeu », « essai »... Ailleurs, un tel système reste éteint, même sur une carte qui reprend les réglages d'une carte citée, et F1 ne le montre pas. L'allumer se fait toujours dans systemes.json.",
 	"boss_final": ["essai"],
+	"equipement_de_reference": ["essai"],
+	"recompenses_des_vagues": ["essai"],
 	"controles": ["essai"],
 	"heros_rodeur": ["essai"],
 	"traverser_personnages": ["essai"],
@@ -13,5 +15,7 @@
 	"potions_en_plus": ["essai"],
 	"deux_qualites": ["essai"],
 	"objets_a_lancer": ["essai"],
-	"deplacements_fins": ["essai"]
+	"deplacements_fins": ["essai"],
+	"caracteristiques": ["essai"],
+	"maitre_d_armes": ["essai"]
 }

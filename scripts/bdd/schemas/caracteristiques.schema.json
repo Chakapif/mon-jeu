@@ -1,0 +1,80 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "caracteristiques",
+ "type": "object",
+ "properties": {
+  "base": {
+   "type": "number"
+  },
+  "liste": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "effet": {
+      "type": "string"
+     },
+     "maximum": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "nom",
+     "effet"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "pour_cent_points": {
+   "type": "number"
+  },
+  "critique_multiplie": {
+   "type": "number"
+  },
+  "incantation_min_s": {
+   "type": "number"
+  },
+  "sans_hate": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "points": {
+   "type": "object"
+  },
+  "poids": {
+   "type": "object"
+  },
+  "tendances": {
+   "type": "object"
+  },
+  "armes": {
+   "type": "object"
+  },
+  "attaques": {
+   "type": "object"
+  }
+ },
+ "required": [
+  "base",
+  "liste",
+  "pour_cent_points",
+  "critique_multiplie",
+  "incantation_min_s",
+  "sans_hate",
+  "points",
+  "poids",
+  "tendances",
+  "armes",
+  "attaques"
+ ],
+ "additionalProperties": false
+}

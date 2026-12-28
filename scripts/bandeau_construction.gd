@@ -9,7 +9,9 @@ extends CanvasLayer
 const Plan := preload("res://scripts/plan_maison.gd")
 const NOMS := {"sol": "Sol", "mur": "Mur", "porte": "Porte", "toit": "Toit"}
 const TOUCHES := "Clic gauche : poser   ·   Clic droit : reprendre   ·   R : tourner   ·   H : finir"
-const AU_DESSUS_DES_SORTS := -100.0  # la barre de sorts commence à -88 (hud.tscn)
+# La barre de sorts commence à -88 (hud.tscn). La barre d'objets, juste au-dessus, prend 38
+# (hud.gd, _placer_barre_sorts).
+const AU_DESSUS_DES_SORTS := -134.0
 const COULEUR_CHOISIE := Color("#ffd23f")
 const COULEUR_MANQUE := Color(1.0, 0.55, 0.5)
 

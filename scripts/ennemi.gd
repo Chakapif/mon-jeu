@@ -85,6 +85,8 @@ var renfort_vie := 1.0          # hausse d'une vague : voir renforcer()
 var degats: int                 # PV retirés au joueur par coup (voir _degats_du_coup)
 ## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
 var force := 1.0
+var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plusieurs
+var gain_en_plus := 0.0        # part d'expérience et de butin en plus (vagues.gd)
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
@@ -111,6 +113,7 @@ var _recul_a_l_envers := false
 var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
+var second_butin := {}  # trouvé après le premier, dans la même fouille
 ## Ce qui peut le tenir à la place de son comportement : contrôles subis
 ## (controles_ennemi.gd), gros coup (coup_annonce.gd). Vide le plus souvent.
 var gestes: Array[Node] = []
@@ -214,10 +217,18 @@ func accorder_sa_vie() -> void:
 		return  # la carte se ferme : le héros retrouve son niveau après (essai_mj.gd)
 	var vie := float(donnees["points_de_vie"])
 	if _tient() > 0.0:
-		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
+		var heros: Personnage = get_node("/root/Joueur").personnage
+		var rarete := rarete_de_reference()
+		vie = RegleDegats.vie(_tient(), heros.obtenir_niveau(), rarete) if rarete != "" \
+				else RegleDegats.vie_sans_reference(_tient(), heros.facteur_de_degats())
 	pv_max = roundi(vie * renfort_vie)
 	get_node("/root/Debug").annoncer_soin(personnage, "niveau du joueur")
 	personnage.etirer_pv_max(pv_max)
+
+
+## L'équipement pour lequel il est réglé (regle_degats.json), "" s'il n'y en a pas.
+func rarete_de_reference() -> String:
+	return RegleDegats.rarete_de_reference(id_pnj, donnees["famille"])
 
 
 func _tient() -> float:
@@ -639,7 +650,10 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 
 
 func _degats_du_coup() -> int:
-	return get_node("/root/Joueur").personnage.degats_subis(degats)
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var vie := heros.pv_max_sans_equipement()
+	return roundi(vie * part_du_coup
+		* RegleDegats.avant_armure(float(heros.degats_subis(degats)) / vie, rarete_de_reference()))
 
 
 func _voit_joueur() -> bool:
@@ -858,6 +872,8 @@ func _laisser_butin() -> void:
 	butin = Butin.butin_de(donnees, tirage)
 	if butin.is_empty():
 		return
+	if gain_en_plus > 0.0 and tirage.randf() < gain_en_plus:
+		second_butin = Butin.butin_de(donnees, tirage)
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
 	_marquer_butin(0.9)
@@ -873,13 +889,17 @@ func signaler_butin(a_portee: bool) -> void:
 	SigneButin.montrer_portee(self, a_portee)
 
 
-## Vide le corps : il disparaît ensuite sans tarder.
+## Prend l'objet montré. Vide, le corps disparaît ensuite sans tarder.
 func prendre_butin() -> void:
 	if butin.is_empty():
 		return
-	butin = {}
-	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
 	SigneButin.retirer(self)
+	butin = second_butin
+	second_butin = {}
+	if not butin.is_empty():
+		_marquer_butin(0.9)
+		return
+	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
 	butin_pris.emit()
 
 
