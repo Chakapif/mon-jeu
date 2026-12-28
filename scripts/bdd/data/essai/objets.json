@@ -20,5 +20,7 @@
 	{ "id": "bouclier_rond", "armure": 38 },
 	{ "id": "ecu", "armure": 38 },
 	{ "id": "casque", "armure": 20 },
-	{ "id": "cuirasse", "armure": 30 }
+	{ "id": "cuirasse", "armure": 30 },
+	{ "id": "cape_elfe", "armure": 30 },
+	{ "id": "robe_magicien", "armure": 30 }
 ]

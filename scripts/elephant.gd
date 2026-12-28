@@ -1,0 +1,426 @@
+extends "res://scripts/ennemi.gd"
+## =============================================================================
+## elephant.gd — L'éléphant de guerre : lent à tourner, il charge en ligne droite
+## =============================================================================
+## Un ennemi de la table (pnjs.json) : vie, butin, retour au poste et vagues sont
+## ceux de tous les ennemis (ennemi.gd). Ses réglages propres sont sous la clé
+## "elephant" de sa fiche. À portée ("attaque" : "charge"), au lieu de tirer :
+##
+##   il se tourne -> ANNONCE (couloir rouge au sol) -> COURSE -> SONNE
+##
+## Le couloir ne bouge plus dès qu'il apparaît : on en sort. La course va au-delà
+## du héros, bouscule ce qu'elle rencontre et s'arrête contre un mur ou avant l'eau.
+## Il reste ensuite sonné : peu s'il a touché le héros, plus s'il l'a manqué, plus
+## encore contre un mur. C'est le moment de le frapper.
+##
+## Comme les autres gros, il traverse les arbres et suit la carte des chemins à
+## leur gabarit. La charge va jusqu'au bout sans plus regarder le héros : elle ne
+## vise qu'une direction.
+
+## La course est finie : "heros", "mur" ou "vide". [param contre] : le mur, ou null.
+signal charge_finie(resultat: String, contre: Node)
+
+enum Charge { AUCUNE, ANNONCE, COURSE, SONNE }
+
+const CorpsLong := preload("res://scripts/corps_long.gd")
+const Bousculade := preload("res://scripts/bousculade.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Effets := preload("res://scripts/effets_danger.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
+const ANIM_CHARGE := "charge"
+const ANIM_SONNE := "sonne"
+const OS_TETE := "Tete"
+const TAILLE_ETOILES := 3.0     # fois celles du héros étourdi
+const HAUTEUR_ETOILES := 1.9    # m au-dessus de l'os de la tête
+const CONTACT := 1.5            # m du héros au bord de son corps : il s'arrête
+const ALIGNE := deg_to_rad(8.0)  # le héros est assez en face pour charger
+const DENIVELE := 1.2           # m d'un mètre au suivant : une falaise
+const HAUTEUR_REGARD := 2.0
+const ARRETE := 0.4             # part de son allure en dessous de laquelle un mur l'arrête
+
+var reglages: Dictionary   # la clé "elephant" de sa fiche
+var charge: Charge = Charge.AUCUNE
+var hauteur_visee := 3.0   # pour le viser à la souris
+
+var _cap := 0.0            # direction regardée, en radians autour de Y
+var _cap_voulu := 0.0
+var _pente := Vector3.UP   # le sol sous lui : son corps s'y incline
+var _temps := 0.0          # restant dans l'annonce ou l'étourdissement
+var _attend_depuis := 0.0  # prêt à charger, mais le héros n'est pas en face
+var _elan := 0.0           # secondes depuis le départ de la course
+var _longueur := 0.0       # distance que la course doit couvrir
+var _parcouru := 0.0
+var _touches: Array[Node] = []  # déjà bousculés par cette course
+var _zone: Node3D
+var _etoiles: Node3D       # au-dessus de sa tête, tant qu'il est sonné
+
+
+func _ready() -> void:
+	super()
+	reglages = donnees["elephant"]
+	var corps: Dictionary = reglages["corps"]
+	rayon_corps = corps["rayon_m"]
+	hauteur_visee = corps["hauteur_m"]
+	ecart_heros = 0.0  # le héros est tenu hors de lui (corps_long.gd)
+	var forme := CapsuleShape3D.new()
+	forme.radius = rayon_corps
+	forme.height = float(corps["avant_m"]) - float(corps["arriere_m"]) + rayon_corps * 2.0
+	collision.shape = forme
+	_cap = atan2(global_basis.z.x, global_basis.z.z)
+	_cap_voulu = _cap
+	_orienter()
+	lecteur.playback_default_blend_time = 0.2
+	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU)
+	# Après la barre elle-même, qui se poserait au-dessus des bannières.
+	ready.connect(func() -> void: $BarreVie.position.y = hauteur_visee + 2.4, CONNECT_ONE_SHOT)
+
+
+## Pas de choc avec le héros, sur aucune carte : un corps rond l'écraserait par le
+## dessus. Il en est tenu à l'écart à plat.
+func _laisser_passer() -> void:
+	for joueur in get_tree().get_nodes_in_group("joueur"):
+		if joueur is PhysicsBody3D:
+			add_collision_exception_with(joueur)
+			(joueur as PhysicsBody3D).add_collision_exception_with(self)
+
+
+func _clips_en_plus() -> Array:
+	return [ANIM_CHARGE, ANIM_SONNE]
+
+
+func _boucles_en_plus() -> Array:
+	return [ANIM_CHARGE, ANIM_SONNE]
+
+
+func _physics_process(delta: float) -> void:
+	if charge == Charge.AUCUNE:
+		super(delta)
+	else:
+		_poursuivre_la_charge(delta)
+	if etat == Etat.MORT or not lecteur.active:
+		return
+	if charge != Charge.COURSE and charge != Charge.SONNE:
+		_cap = rotate_toward(_cap, _cap_voulu, deg_to_rad(reglages["rotation_degres_s"]) * delta)
+	_pente = _pente.lerp(get_floor_normal() if is_on_floor() else Vector3.UP, minf(delta * 4.0, 1.0)).normalized()
+	_orienter()
+	for heros in get_tree().get_nodes_in_group("joueur"):
+		CorpsLong.ecarter(self, heros, delta)
+	CorpsLong.degager(self, delta)
+
+
+# --- Son corps ------------------------------------------------------------------
+
+func avant() -> Vector3:
+	return Vector3(sin(_cap), 0.0, cos(_cap))
+
+
+## Il ne se retourne jamais d'un coup : voir _physics_process().
+func _regarder(direction: Vector3) -> void:
+	if Vector2(direction.x, direction.z).length_squared() > 0.0001:
+		_cap_voulu = atan2(direction.x, direction.z)
+
+
+# La collision suit le regard ; le corps (CharacterBody3D) ne tourne pas.
+func _orienter() -> void:
+	modele_racine.global_basis = Basis(Quaternion(Vector3.UP, _pente)) \
+		* Basis(Vector3.UP, _cap + decalage_orientation)
+	var corps: Dictionary = reglages["corps"]
+	collision.global_transform = Transform3D(Basis(Vector3.UP, _cap) * Basis(Vector3.RIGHT, PI / 2.0),
+		global_position + avant() * (float(corps["avant_m"]) + float(corps["arriere_m"])) / 2.0
+			+ Vector3.UP * rayon_corps)
+
+
+## Segment du dos, pour le viser à la souris (ciblage.gd).
+func axe_visee() -> PackedVector3Array:
+	var dos := global_position + Vector3.UP * hauteur_visee * 0.6
+	return PackedVector3Array([dos + avant() * float(reglages["corps"]["arriere_m"]),
+		dos + avant() * float(reglages["corps"]["avant_m"])])
+
+
+func distance_bord(point: Vector3) -> float:
+	return CorpsLong.distance_bord(axe_visee(), rayon_corps, point)
+
+
+## Rien ne le pousse ni ne l'étourdit (voir bousculade.gd).
+func repoussable() -> bool:
+	return false
+
+
+# --- Se déplacer ----------------------------------------------------------------
+
+# Il va là où il regarde, et ralentit le temps de se tourner : il ne marche pas en
+# crabe.
+func _avancer(delta: float, cible: Vector3) -> void:
+	var direction := _vers_prochain_point(delta, cible)
+	if _detour_restant > 0.0:
+		_detour_restant -= delta
+		direction = _detour
+	_regarder(direction)
+	var allure := vitesse * clampf(avant().dot(direction), 0.1, 1.0)
+	velocity.x = avant().x * allure
+	velocity.z = avant().z * allure
+
+
+# Ses voisins s'écartent de lui, pas l'inverse (corps_long.gd).
+func _s_ecarter(_vers_joueur: Vector3) -> void:
+	pass
+
+
+# La foulée suit la vitesse réelle.
+func _regler_la_cadence(nom: String, _recule: bool, _variete_lue: Dictionary) -> void:
+	var foulee := float(reglages.get("foulees_m_s", {}).get(nom, 0.0))
+	var allure := vitesse * float(reglages["charge"]["multiple_vitesse"]) if nom == ANIM_CHARGE else vitesse
+	lecteur.speed_scale = allure / foulee if foulee > 0.0 and allure > 0.0 else 1.0
+
+
+# --- La charge ------------------------------------------------------------------
+
+# Appelé par ennemi.gd comme pour un tireur : il voit le héros, à portée, plus haut
+# ou plus bas que lui.
+func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
+	if not a_portee:
+		_changer_etat(Etat.POURSUITE)
+		return
+	if distance_bord(_joueur.global_position) > CONTACT:
+		_avancer(delta, _joueur.global_position)
+		_jouer(anim_poursuite)
+	else:
+		_regarder(vers_joueur)
+		_jouer(anim_repos)
+	if _recharge > 0.0:
+		_attend_depuis = 0.0
+		return
+	# Un héros qui lui tourne autour n'est jamais en face : il part droit devant et
+	# reprend du champ.
+	_attend_depuis += delta
+	var ecart := absf(angle_difference(_cap, atan2(vers_joueur.x, vers_joueur.z)))
+	if ecart <= ALIGNE or _attend_depuis >= float(reglages["charge"]["patience_s"]):
+		charger(avant(), Vector2(vers_joueur.x, vers_joueur.z).length())
+
+
+# À hauteur de poitrail : un muret ne lui cache pas le héros.
+func _voit_joueur() -> bool:
+	var depart := global_position + Vector3.UP * HAUTEUR_REGARD
+	var requete := PhysicsRayQueryParameters3D.create(depart,
+		_joueur.global_position + HAUTEUR_TIR, Calques.DECOR)
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	return touche.is_empty() or touche.collider == _joueur
+
+
+## Annonce une charge dans [param direction], jusqu'un peu après [param distance]
+## mètres. Il doit déjà regarder par là, à peu près.
+func charger(direction: Vector3, distance: float) -> void:
+	_annuler_la_charge()
+	var fiche: Dictionary = reglages["charge"]
+	_cap = atan2(direction.x, direction.z)
+	_cap_voulu = _cap
+	var museau := _museau()
+	_longueur = _course_au_sec(minf(distance - museau + float(fiche["depassement_m"]), float(fiche["distance_max_m"])))
+	charge = Charge.ANNONCE
+	_temps = fiche["annonce_s"]
+	_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(), ROUGE, Effets.RECHERCHE_SOL, museau)
+	_jouer(anim_attaque, true)
+	var geste := lecteur.current_animation_length
+	if geste > 0.0:
+		lecteur.speed_scale = geste / _temps
+
+
+func _museau() -> float:
+	return float(reglages["corps"]["avant_m"]) + rayon_corps
+
+
+func _demi_couloir() -> float:
+	return rayon_corps + float(reglages["charge"]["marge_contact_m"])
+
+
+# Écourtée avant l'eau et les falaises. Un mur ne compte pas : il le percute.
+func _course_au_sec(voulue: float) -> float:
+	voulue = maxf(voulue, 1.0)
+	var sol := global_position.y
+	var x := 0.0
+	while x < voulue:
+		var point := global_position + avant() * (_museau() + x)
+		var y: Variant = PlaceDeCombat.terrain(self, Vector3(point.x, sol + DENIVELE, point.z))
+		if y == null or y < PlaceDeCombat.NIVEAU_EAU or y < sol - DENIVELE:
+			return maxf(x - 1.0, 0.0)
+		if y < sol + DENIVELE:  # plus haut : un mur, sur lequel il va buter
+			sol = y
+		x += 1.0
+	return voulue
+
+
+func _poursuivre_la_charge(delta: float) -> void:
+	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
+	vitesse_voulue = Vector3.ZERO
+	if charge == Charge.COURSE:
+		_courir(delta)
+		return
+	move_and_slide()
+	_temps -= delta
+	if _temps > 0.0:
+		_tourner_les_etoiles(delta)
+		return
+	if charge == Charge.ANNONCE:
+		charge = Charge.COURSE
+		_elan = 0.0
+		_parcouru = 0.0
+		_touches.clear()
+		_jouer(ANIM_CHARGE)
+	else:
+		_annuler_la_charge()
+		_recharge = cadence_attaque
+		_jouer(anim_repos)
+
+
+func _courir(delta: float) -> void:
+	var fiche: Dictionary = reglages["charge"]
+	_elan += delta
+	var allure := vitesse * float(fiche["multiple_vitesse"]) \
+		* clampf(_elan / maxf(float(fiche["acceleration_s"]), 0.001), 0.3, 1.0)
+	allure = minf(allure, maxf(_longueur - _parcouru, 0.0) / delta)
+	var depart := global_position
+	velocity.x = avant().x * allure
+	velocity.z = avant().z * allure
+	vitesse_voulue = velocity
+	move_and_slide()
+	var avance := Bulle.distance_a_plat(depart, global_position)
+	_parcouru += avance
+	_balayer(depart, avance)
+	if charge != Charge.COURSE:
+		return  # la mort qu'il vient de donner l'a fait rentrer
+	if _parcouru >= _longueur - 0.05:
+		_finir_la_course("heros" if _a_touche_un_heros() else "vide")
+	elif avance < allure * delta * ARRETE:
+		_finir_la_course("mur", _mur_touche())
+
+
+# Ce que son avant vient de balayer, dans le couloir.
+func _balayer(depart: Vector3, avance: float) -> void:
+	for cible: Node3D in get_tree().get_nodes_in_group("joueur") + get_tree().get_nodes_in_group("ennemis"):
+		if cible == self or cible in _touches:
+			continue
+		var vers := cible.global_position - depart
+		var le_long := vers.dot(avant())
+		var cote := avant().cross(Vector3.UP)
+		if le_long < 0.0 or le_long > _museau() + avance or absf(vers.dot(cote)) > _demi_couloir() \
+				or vers.y < -2.0 or vers.y > hauteur_visee:
+			continue
+		_touches.append(cible)
+		_bousculer(cible, (avant() + cote * (1.0 if vers.dot(cote) >= 0.0 else -1.0)).normalized())
+
+
+func _bousculer(cible: Node3D, direction: Vector3) -> void:
+	var fiche: Dictionary = reglages["charge"]
+	if not cible.is_in_group("joueur"):
+		if cible.has_method("est_vivant") and cible.est_vivant() \
+				and Bousculade.bousculer(cible, direction, fiche["recul_ennemis_m"]) and cible.has_method("etourdir"):
+			cible.etourdir(fiche["etourdit_s"])
+		return
+	var combat := cible.get_node_or_null("CombatJoueur")
+	if combat == null or not combat.est_vivant():
+		return
+	if Bousculade.bousculer(cible, direction, fiche["recul_m"]):  # pas derrière son bouclier
+		Etourdissement.sonner(cible, fiche["etourdit_s"])
+	coup_donne.emit()
+	var debug := get_node("/root/Debug")
+	if debug.has_method("annoncer_attaque"):
+		debug.annoncer_attaque(self, "charge")
+	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+	combat.recevoir_degats(roundi(maximum * float(fiche["degats_part"]) * force))
+
+
+func _a_touche_un_heros() -> bool:
+	return _touches.any(func(c: Node) -> bool: return is_instance_valid(c) and c.is_in_group("joueur"))
+
+
+# Le décor qui lui fait face, null si c'est autre chose (un autre gros...).
+func _mur_touche() -> Node:
+	for i in get_slide_collision_count():
+		var choc := get_slide_collision(i)
+		for c in choc.get_collision_count():
+			if choc.get_normal(c).dot(avant()) < -0.3 and choc.get_collider(c) is StaticBody3D:
+				return choc.get_collider(c)
+	return null
+
+
+func _finir_la_course(resultat: String, contre: Node = null) -> void:
+	_annuler_la_charge()
+	charge = Charge.SONNE
+	_temps = reglages["sonne_s"][resultat]
+	velocity = Vector3.ZERO
+	_jouer(ANIM_SONNE)
+	_etoiles = Etourdissement.creer_etoiles(true)
+	_etoiles.scale = Vector3.ONE * TAILLE_ETOILES
+	add_child(_etoiles)
+	_tourner_les_etoiles(0.0)
+	_etoiles.reset_physics_interpolation()
+	if resultat == "mur":
+		var bords := PackedVector3Array()
+		var loin := PackedVector3Array()
+		for i in 9:  # devant le mur, vers les côtés et vers lui
+			var retour := (-avant()).rotated(Vector3.UP, deg_to_rad(-80.0 + i * 20.0))
+			bords.append(avant() * (_museau() - 0.6))
+			loin.append(bords[i] + retour * 2.5 + Vector3.UP * 0.5)
+		Effets.poussiere(self, bords, loin, 1.3)
+	_noter("charge, %s, sonné %.1f s" % [{"heros": "héros touché", "mur": "arrêtée par %s" % (
+		str(contre.name) if contre != null else "un obstacle"), "vide": "héros manqué"}[resultat], _temps])
+	charge_finie.emit(resultat, contre)
+
+
+# Au-dessus de son corps couché.
+func _marquer_butin(_hauteur: float) -> void:
+	super(hauteur_visee * 0.7)
+
+
+func _annuler_la_charge() -> void:
+	charge = Charge.AUCUNE
+	_attend_depuis = 0.0
+	for signe: Variant in [_zone, _etoiles]:
+		if is_instance_valid(signe):
+			signe.queue_free()
+	_zone = null
+	_etoiles = null
+
+
+# Elles suivent sa tête qui se balance, sans pencher avec elle.
+func _tourner_les_etoiles(delta: float) -> void:
+	if _etoiles == null:
+		return
+	_etoiles.rotate_y(delta * 5.0)
+	var squelette: Skeleton3D = modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	_etoiles.global_position = (squelette.global_transform
+		* squelette.get_bone_global_pose(squelette.find_bone(OS_TETE))).origin + Vector3.UP * HAUTEUR_ETOILES
+
+
+func _noter(message: String) -> void:
+	var debug := get_node("/root/Debug")
+	debug.noter("combat", "%s : %s" % [debug.id_et_lieu(self), message])
+
+
+# --- Blessé, oublié, mort --------------------------------------------------------
+
+## Un coup ne l'arrête pas : seul un mur ou une charge manquée le fait.
+func subir_degats(montant: int) -> void:
+	var avant_le_coup := etat
+	super(montant)
+	if etat == Etat.TOUCHE:
+		_changer_etat(avant_le_coup if avant_le_coup == Etat.ATTAQUE else Etat.POURSUITE)
+
+
+## La carte se ferme : il en est déjà sorti quand le héros retrouve son niveau
+## (essai_mj.gd), et n'a plus rien à accorder.
+func accorder_sa_vie() -> void:
+	if is_inside_tree():
+		super()
+
+
+func oublier_joueur() -> void:
+	_annuler_la_charge()
+	super()
+
+
+func _mourir() -> void:
+	_annuler_la_charge()
+	super()
+	lecteur.speed_scale = 1.0

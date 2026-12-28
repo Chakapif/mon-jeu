@@ -9,7 +9,7 @@ extends CanvasLayer
 ## Les lieux sont dans bdd/data/lieux.json.
 
 const LIEUX := "res://scripts/bdd/data/lieux.json"
-const ENNEMI := "res://scenes/ennemi.tscn"
+const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
 const MATERIAUX := 40
@@ -21,7 +21,8 @@ const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Tr
 const Outils := preload("res://scripts/outils.gd")
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
-const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
+const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
+	"heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son. H : construire."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -89,6 +90,8 @@ func _ready() -> void:
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
+	if Catalogue.systeme_actif("elephants_guerre"):
+		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
@@ -312,8 +315,7 @@ func squelettes() -> Array:
 
 ## Devant le joueur, [param cote] mètres à côté ; il ne réapparaît pas.
 func appeler(id_pnj: String, cote := 0.0) -> Node3D:
-	var ennemi: Node3D = (load(ENNEMI) as PackedScene).instantiate()
-	ennemi.id_pnj = id_pnj
+	var ennemi := Apparition.creer(id_pnj)
 	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
 	ennemi.set_meta("origine", "panneau F1")
 	var corps := _corps()

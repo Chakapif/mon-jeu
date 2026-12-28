@@ -34,6 +34,8 @@ func _suivre(noeud: Node) -> void:
 		return
 	if _debug.module("combat") != null:
 		_debug.module("combat").suivre(noeud)
+	if _debug.module("sorts") != null:
+		_debug.module("sorts").suivre(noeud)
 	noeud.personnage.pv_change.connect(_sur_pv.bind(noeud))
 	# Qui le crée règle souvent sa place et sa vie juste après.
 	await get_tree().process_frame
@@ -50,13 +52,18 @@ func entrer(acteur: Node, origine: String) -> void:
 
 func _apparaitre(ennemi: Node3D, origine := "") -> void:
 	# Sorti de la bulle puis revenu (bulle_ennemis.gd), c'est toujours le même.
+	var historique: Node = _debug.module("historique")
 	if ennemi.has_meta("apparu"):
+		if historique != null:
+			historique.revenir(ennemi)
 		return
 	ennemi.set_meta("apparu", true)
 	if origine == "":
 		origine = ennemi.get_meta("origine", "poste %s" % ennemi.name)
 	_debug.noter("ennemi", "apparu : %s, vie %d, arme %s, en %s, %s" % [_debug.id_de(ennemi),
 		ennemi.personnage.obtenir_pv(), _arme(ennemi), _debug.lieu(ennemi.global_position), origine])
+	if historique != null:
+		historique.ouvrir(ennemi, origine, _arme(ennemi))
 
 
 func _arme(ennemi: Node) -> String:
@@ -67,14 +74,21 @@ func _arme(ennemi: Node) -> String:
 
 
 func _sur_pv(pv: int, _pv_max: int, ennemi: Node3D) -> void:
-	if pv > 0 or ennemi.has_meta("mort_notee"):
+	if ennemi.has_meta("mort_notee"):
 		return
 	var coup: String = _debug.coup_en_cours()
+	var historique: Node = _debug.module("historique")
+	if historique != null:
+		historique.changer_la_vie(ennemi, pv, coup)
+	if pv > 0:
+		return
 	# Mort en sursis (ennemi.gd) : il peut être relevé, rien n'est joué.
 	if ennemi.get("retenir_mort") == true:
 		_en_sursis[ennemi.get_instance_id()] = coup
 		return
 	ennemi.set_meta("mort_notee", true)
 	_apparaitre(ennemi)  # tué avant même d'avoir été noté
-	_debug.noter("ennemi", "mort : %s, par %s" % [_debug.id_et_lieu(ennemi),
-		_en_sursis.get(ennemi.get_instance_id(), coup)])
+	var par: String = _en_sursis.get(ennemi.get_instance_id(), coup)
+	_debug.noter("ennemi", "mort : %s, par %s" % [_debug.id_et_lieu(ennemi), par])
+	if historique != null:
+		historique.mourir(ennemi, par)

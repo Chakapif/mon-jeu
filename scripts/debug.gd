@@ -14,7 +14,8 @@ extends Node
 ##        pour que les modules suivants puissent s'en servir), puis
 ##        scripts/debug_ennemis.gd (qui apparaît, qui meurt) et
 ##        scripts/debug_deplacements.gd (où ils vont, où ils se coincent),
-##        scripts/debug_combat.gd (chaque coup, chaque point de vie)
+##        scripts/debug_combat.gd (chaque coup, chaque point de vie) et
+##        scripts/debug_sorts.gd (chaque sort : lancé, prêt, refusé)
 ##     2. scripts/bench.gd       (seulement si --bench est aussi présent)
 ##     3. scripts/debug_agent.gd (seulement si --agent-port=... ou
 ##        --scenario=... est présent)
@@ -49,7 +50,9 @@ extends Node
 signal ligne_notee(texte: String)
 
 const CHEMIN_LOG := "res://scripts/debug_log.gd"
+const CHEMIN_HISTORIQUE := "res://scripts/debug_historique.gd"
 const CHEMIN_COMBAT := "res://scripts/debug_combat.gd"
+const CHEMIN_SORTS := "res://scripts/debug_sorts.gd"
 const CHEMIN_ENNEMIS := "res://scripts/debug_ennemis.gd"
 const CHEMIN_DEPLACEMENTS := "res://scripts/debug_deplacements.gd"
 const CHEMIN_BENCH := "res://scripts/bench.gd"
@@ -79,7 +82,9 @@ func _ready() -> void:
 
 	# 1) Journalisation d'abord, pour que les autres modules puissent l'utiliser.
 	_charger_module(CHEMIN_LOG, "log", "DebugLog", "journalisation (debug_log.gd)")
+	_charger_module(CHEMIN_HISTORIQUE, "historique", "DebugHistorique", "fiches des ennemis (debug_historique.gd)")
 	_charger_module(CHEMIN_COMBAT, "combat", "DebugCombat", "journal de combat (debug_combat.gd)")
+	_charger_module(CHEMIN_SORTS, "sorts", "DebugSorts", "sorts (debug_sorts.gd)")
 	_charger_module(CHEMIN_ENNEMIS, "ennemis", "DebugEnnemis", "ennemis (debug_ennemis.gd)")
 	_charger_module(CHEMIN_DEPLACEMENTS, "deplacements", "DebugDeplacements",
 		"déplacements (debug_deplacements.gd)")
@@ -161,9 +166,13 @@ func une_par_seconde(sujet: String) -> bool:
 
 ## Un objet qui entre, sort ou change de place. [param cle] : voir butin.gd.
 ##     get_node("/root/Debug").noter_objet("jeté", cle, quantite)
-##     -> [INFO] [butin] jeté : epee:rare (Épée) ×1
+##     -> [INFO] [butin] jeté : epee:rare#104 (Épée) ×1
+## À appeler une fois le mouvement fait. Même sans --debug, il donne ou suit le
+## numéro de l'objet (exemplaires.gd) ; sans lui, rien ne s'écrit.
 func noter_objet(quoi: String, cle: String, quantite := 1, suite := "", categorie := "butin") -> void:
-	noter(categorie, "%s : %s (%s) ×%d%s" % [quoi, cle, Catalogue.obtenir_objet(cle).get("nom", "?"),
+	var numeros: Array = get_node("/root/Exemplaires").noter(quoi, cle, suite)
+	var lequel := cle + "".join(numeros.map(func(n: int) -> String: return "#%d" % n))
+	noter(categorie, "%s : %s (%s) ×%d%s" % [quoi, lequel, Catalogue.obtenir_objet(cle).get("nom", "?"),
 		quantite, "" if suite == "" else ", " + suite])
 
 
@@ -218,10 +227,13 @@ func coup_en_cours() -> String:
 
 
 ## À appeler juste avant qu'un ennemi blesse le joueur. [param qui] : le nœud, ou
-## son identifiant. Sans cet appel, le coup est noté « origine inconnue ».
+## son identifiant. Sans cet appel, le coup est noté « origine inconnue ». Dans
+## l'histoire de l'ennemi, l'attaque est « manqué », puis « touché » si le joueur
+## perd de la vie dans la même image.
 func annoncer_attaque(qui, nom: String) -> void:
-	if module("combat") != null:
-		module("combat").annoncer_attaque(qui, nom)
+	for journal in ["combat", "historique"]:
+		if module(journal) != null:
+			module(journal).annoncer_attaque(qui, nom)
 
 
 ## À appeler juste avant de changer la vie autrement que par un coup : potion...
@@ -238,20 +250,48 @@ func noter_coup_recu(brut: int) -> void:
 
 ## Le bouclier du joueur a arrêté le coup annoncé.
 func noter_parade() -> void:
-	if module("combat") != null:
-		module("combat").noter_parade()
+	for journal in ["combat", "historique"]:
+		if module(journal) != null:
+			module(journal).noter_parade()
 
 
-## Un sort du joueur vient de porter. [param touches] : voir Projectile.journaliser.
-func noter_touches(sort: String, touches: Array) -> void:
-	if module("combat") != null:
-		module("combat").noter_touches(sort, touches)
+## Un sort demandé ne part pas. [param reste] : secondes de recharge restantes.
+func noter_refus(sort: String, pourquoi: String, reste := 0.0) -> void:
+	if module("sorts") != null:
+		module("sorts").noter_refus(sort, pourquoi, reste)
+
+
+## L'incantation en cours s'arrête.
+func noter_coupure(pourquoi: String) -> void:
+	if module("sorts") != null:
+		module("sorts").noter_coupure(pourquoi)
+
+
+## Un effet qui dure commence ou finit : ralenti, renforcé... [param qui] : le nœud,
+## ou "joueur". L'étourdissement et le bouclier du joueur sont déjà suivis.
+func noter_effet(qui, nom: String, actif: bool) -> void:
+	if module("sorts") != null:
+		module("sorts").noter_effet(qui, nom, actif)
+
+
+## L'attaque d'un boss atteint le joueur sans le blesser. Une blessure se note seule.
+func noter_touche(qui: Node, attaque: String) -> void:
+	if module("sorts") != null:
+		module("sorts").toucher(id_de(qui), attaque)
 
 
 ## Un acteur tenu en coulisses (coulisses.gd) entre en scène.
 func noter_entree(acteur: Node, origine: String) -> void:
 	if module("ennemis") != null:
 		module("ennemis").entrer(acteur, origine)
+
+
+## Une étape de plus dans l'histoire d'un ennemi (debug_historique.gd), avec l'heure
+## et sa position. [param qui] : le nœud, ou son identifiant.
+##     get_node("/root/Debug").raconter(ennemi, "étourdi", {"duree": 1.5})
+func raconter(qui, quoi: String, plus := {}) -> void:
+	if module("historique") != null:
+		module("historique").raconter(qui, quoi, plus)
 
 
 # --- Chargement tolérant d'un module ---------------------------------------

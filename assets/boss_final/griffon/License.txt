@@ -1,0 +1,16 @@
+Le Griffon est un assemblage de deux modèles.
+
+1. Tête, poitrail et ailes : « Hawk Lp Rigged » par Sherkiz
+   Page : https://poly.pizza/m/RkN6MEbP6g (consultée le 2026-12-28)
+   Licence : Creative Commons Attribution 3.0 (CC-BY 3.0)
+   https://creativecommons.org/licenses/by/3.0/
+   Crédit obligatoire.
+
+2. Corps, pattes et queue : renard de Quaternius (https://quaternius.com)
+   Fichier : banque/quaternius/animaux/fox_Bc97C66HKi.glb
+   Licence : CC0 1.0, aucune citation obligatoire.
+
+Modifications : les deux modèles réunis en un seul maillage et un seul squelette,
+couleurs assombries, serres dorées, queue à pinceau, ombres peintes dans les creux.
+Le battement d'ailes du clip « vol » vient du faucon ; les autres animations ont
+été faites pour ce combat.

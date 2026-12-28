@@ -41,6 +41,31 @@ static func retirer(maillage: Mesh, volumes: Array[Array]) -> ArrayMesh:
 	return resultat
 
 
+## Copie de [param maillage] avec seulement les triangles entièrement dans
+## [param ici] (repère du maillage), ou seulement les autres : pour détacher un
+## morceau posé sur le modèle, comme une porte, sans rien couper.
+static func trier(maillage: Mesh, ici: AABB, dedans: bool) -> ArrayMesh:
+	var resultat := ArrayMesh.new()
+	var large := ici.grow(0.0001)
+	for s in maillage.get_surface_count():
+		var tableaux := maillage.surface_get_arrays(s)
+		var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+		var ordre: PackedInt32Array = tableaux[Mesh.ARRAY_INDEX]
+		var gardes := PackedInt32Array()
+		for t in range(0, ordre.size(), 3):
+			var a := ordre[t]
+			var b := ordre[t + 1]
+			var c := ordre[t + 2]
+			if (large.has_point(sommets[a]) and large.has_point(sommets[b]) and large.has_point(sommets[c])) == dedans:
+				gardes.append_array([a, b, c])
+		if gardes.is_empty():
+			continue
+		tableaux[Mesh.ARRAY_INDEX] = gardes
+		resultat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+		resultat.surface_set_material(resultat.get_surface_count() - 1, maillage.surface_get_material(s))
+	return resultat
+
+
 ## Une boîte, vue par [param vers] (du repère de la boîte à celui du maillage).
 static func boite(ici: AABB, vers := Transform3D.IDENTITY) -> Array:
 	var plans := []
