@@ -29,6 +29,7 @@ var _portes := {0: [], 1: []}  # charge -> corps
 var _pylones: Array[Node3D] = []
 var _ouvertes := {}            # joueur -> charge dont les portes sont ouvertes
 var _hasard := RandomNumberGenerator.new()
+var _pierre := Formes.pierre(Formes.couleur("case"))
 var _tache := -1               # le tirage, sur un autre fil d'exécution
 
 
@@ -268,8 +269,8 @@ func _poser_une_cloison(ici: Vector2i, sens: Vector2i, passe: int) -> void:
 	signe.position.y = haut / 2.0 + 0.9
 	corps.add_child(signe)
 	for cote: float in [-1.0, 1.0]:
-		var montant := Formes.boite(Vector3(0.3, haut + 0.2, 0.36), Formes.metal(0.24))
-		montant.position.x = (_pas / 2.0 - 0.1) * cote
+		var montant := Formes.borne(haut + 0.2, Formes.teinte(passe))
+		montant.position = Vector3((_pas / 2.0 - 0.1) * cote, -haut / 2.0, 0.0)
 		cadre.add_child(montant)
 	add_child(corps)
 	_portes[passe].append(corps)
@@ -279,8 +280,13 @@ func _poser_un_mur(la: Vector2, taille: Vector2) -> void:
 	var haut := float(_r["mur_m"])
 	var mur := Formes.corps_en_boite(Vector3(taille.x, haut, taille.y), Formes.Calques.ARBRES)
 	mur.position = Vector3(la.x, haut / 2.0, -la.y)
-	mur.add_child(Formes.boite(Vector3(taille.x, haut, taille.y), Formes.metal(0.15)))
-	var arete := Formes.boite(Vector3(taille.x, 0.06, taille.y) * 1.01, Formes.lumineuse(Formes.couleur("case")))
-	arete.position.y = haut / 2.0 + 0.03
-	mur.add_child(arete)
 	add_child(mur)
+	var en_long := taille.y > taille.x
+	var long := maxf(taille.x, taille.y)
+	var pierres := Formes.bloc(Vector3(long, haut, minf(taille.x, taille.y)), _pierre, 0.8)
+	# D'en haut, on lit le plan : la foudre court aussi sur le dessus.
+	var arete := Formes.sillon([PackedVector2Array([Vector2(-long / 2.0, 0.0), Vector2(long / 2.0, 0.0)])], 0.1, Formes.couleur("case"))
+	arete.position.y = haut / 2.0 + 0.02
+	pierres.add_child(arete)
+	pierres.rotation.y = PI / 2.0 if en_long else 0.0
+	mur.add_child(pierres)

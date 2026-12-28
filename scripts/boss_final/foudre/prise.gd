@@ -13,18 +13,15 @@ var valeur := Formes.RIEN
 
 var _r: Dictionary = Formes.reglages()["prises"]
 var _signe: MeshInstance3D
-var _rond: StandardMaterial3D
+var _rond: MeshInstance3D
 
 
 func _ready() -> void:
 	var rayon := float(_r["rayon_m"])
-	var socle := Formes.cylindre(rayon, rayon * 1.12, 0.12, Formes.metal(0.09))
-	socle.position.y = 0.04
-	add_child(socle)
-	_rond = Formes.lumineuse(Color(Formes.couleur("case"), 0.55))
-	var bord := Formes.anneau(rayon, 0.12, _rond)
-	bord.position.y = 0.11
-	add_child(bord)
+	add_child(Formes.modele("Socle", Formes.pierre(Formes.couleur("case"))))
+	_rond = Formes.sillon([Formes.rond(rayon - 0.24)], 0.13, Formes.couleur("case"))
+	_rond.position.y = 0.1
+	add_child(_rond)
 	_signe = Formes.symbole(valeur, 0.55, true)
 	_signe.position.y = 1.5
 	add_child(_signe)
@@ -56,5 +53,4 @@ func _montrer() -> void:
 	if _signe == null:
 		return
 	Formes.regler_symbole(_signe, valeur)
-	var teinte := Formes.teinte(valeur)
-	_rond.albedo_color = Color(teinte, 0.55 if valeur == Formes.RIEN else 1.0)
+	Formes.charger(_rond, valeur, 0.4)

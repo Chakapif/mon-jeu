@@ -116,12 +116,12 @@ func _dessiner(sorte: String) -> Node3D:
 	voile.position.y = haut / 2.0
 	noeud.add_child(voile)
 	if sorte == "saut":  # une barre épaisse, posée au sol
-		var barre := Formes.boite(Vector3(_demi * 2.0, haut * 0.5, haut * 0.5), Formes.lumineuse(teinte))
+		var barre := Formes.bloc(Vector3(_demi * 2.0, haut * 0.55, haut * 0.5), Formes.pierre(teinte, 3.0), haut * 0.5)
 		barre.position.y = haut * 0.3
 		noeud.add_child(barre)
 	for cote: float in [-1.0, 1.0]:
-		var poteau := Formes.boite(Vector3(0.25, haut + 0.2, 0.25), Formes.metal())
-		poteau.position = Vector3(_demi * cote, haut / 2.0, 0.0)
+		var poteau := Formes.borne(haut + 0.2, teinte)
+		poteau.position.x = _demi * cote
 		noeud.add_child(poteau)
 	return noeud
 

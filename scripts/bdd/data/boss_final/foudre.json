@@ -1,13 +1,13 @@
 {
 	"_lisez_moi": "La plateforme de l'Élémentaire de foudre (carte d'essai, système « boss_final »). Mètres et secondes. Deux charges : 1, une boule pleine bleue ; 0, un anneau vide violet. Thème : logique et résolution de problème.",
 	"couleurs": {
-		"_": "positif : 1. negatif : 0. Le rouge veut toujours dire « dash », le jaune « parade » : aucun mur ni aucun signe n'en a. case : la foudre qui n'est ni l'un ni l'autre. fil : un fil où l'on n'a rien posé.",
+		"_": "positif : 1. negatif : 0. Le rouge veut toujours dire « dash », le jaune « parade » : aucun mur ni aucun signe n'en a. case : la foudre qui n'est ni l'un ni l'autre. pierre : la teinte de la vieille pierre.",
 		"positif": "#2f9bff",
 		"negatif": "#b04bff",
 		"rouge": "#ff2a1a",
 		"jaune": "#ffd21f",
 		"case": "#c9ecff",
-		"fil": "#3a4256"
+		"pierre": "#b9c2da"
 	},
 	"arene": {
 		"_": "Le sanctuaire, au milieu : cases_par_cote x cases_par_cote cases. annonce_s : entre l'allumage et la décharge. Au-dessus de hauteur_touchee_m, on a sauté par-dessus. case_au_repos_s : la case où l'on revient après une punition. chute_m : on est tombé, plus bas que ça.",
@@ -170,7 +170,6 @@
 		"echelle": 1.0,
 		"echelle_non": 0.74,
 		"coude": 0.2,
-		"fil_m": 0.16,
 		"sort_de_m": 15.0,
 		"sort_du_sol_s": 0.9,
 		"plane_m": 15.0,

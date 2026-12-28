@@ -9,7 +9,9 @@ extends "res://scripts/boss_final/foudre/circuit.gd"
 
 const Symbole := preload("res://scripts/boss_final/foudre/symbole_porte.gd")
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
-const PILIER_M := 0.8
+const PILIER := Vector2(1.4, 1.1)  # sa largeur et sa profondeur
+const FACE_M := 0.4  # du milieu de l'arche à la face de la stèle, où le signe est gravé
+const STELE_M := 6.15  # la hauteur du milieu de la stèle
 
 var nom := ""
 ## Le passage peut commencer : le rideau est levé.
@@ -18,7 +20,7 @@ var symbole: Node3D
 
 var _r: Dictionary = Formes.reglages()["porte"]
 var _rideau: StaticBody3D
-var _fils: Array[StandardMaterial3D] = []
+var _fils: Array[MeshInstance3D] = []
 
 
 func _init(le_nom: String) -> void:
@@ -60,7 +62,7 @@ func _s_ouvrir() -> void:
 func _montrer() -> void:
 	for i in _fils.size():
 		var charge: int = prises[i].valeur
-		_fils[i].albedo_color = Formes.couleur("fil") if charge == Formes.RIEN else Formes.teinte(charge)
+		Formes.charger(_fils[i], charge)
 
 
 func _construire_l_arche() -> void:
@@ -68,23 +70,15 @@ func _construire_l_arche() -> void:
 	var demi := float(_r["demi_ouverture_m"])
 	var haut := float(_r["hauteur_m"])
 	for cote: float in [-1.0, 1.0]:
-		var pilier := Formes.corps_en_boite(Vector3(PILIER_M, haut, PILIER_M), Formes.Calques.ARBRES)
-		pilier.position = Vector3((demi + PILIER_M / 2.0) * cote, haut / 2.0, loin)
-		pilier.add_child(Formes.boite(Vector3(PILIER_M, haut, PILIER_M), Formes.metal()))
-		var trait_de_lumiere := Formes.boite(Vector3(0.1, haut * 0.8, 0.06), Formes.lumineuse(Formes.couleur("case")))
-		trait_de_lumiere.position = Vector3(0.0, 0.0, PILIER_M / 2.0 + 0.02)
-		pilier.add_child(trait_de_lumiere)
+		var pilier := Formes.corps_en_boite(Vector3(PILIER.x, haut, PILIER.y), Formes.Calques.ARBRES)
+		pilier.position = Vector3((demi + PILIER.x / 2.0) * cote, haut / 2.0, loin)
 		add_child(pilier)
-	var linteau := Formes.boite(Vector3((demi + PILIER_M) * 2.0, 0.5, PILIER_M), Formes.metal())
-	linteau.position = Vector3(0.0, haut - 0.25, loin)
-	add_child(linteau)
+	var arche := Formes.modele("Porte", Formes.pierre(Formes.couleur("case")))
+	arche.position.z = loin
+	add_child(arche)
 	symbole = Symbole.new(nom, float(_r["echelle"]))
-	var stele := Vector3(symbole.taille().x + 0.9, symbole.taille().y + 0.7, 0.5)
-	symbole.position = Vector3(0.0, haut + stele.y / 2.0, loin + stele.z / 2.0 + 0.02)
+	symbole.position = Vector3(0.0, STELE_M, loin + FACE_M)
 	add_child(symbole)
-	var pierre := Formes.boite(stele, Formes.metal(0.11))
-	pierre.position = Vector3(0.0, haut + stele.y / 2.0, loin)
-	add_child(pierre)
 	for prise in prises:
 		_fils.append(_poser_un_fil(prise.position, loin))
 
@@ -98,11 +92,9 @@ func _construire_l_arche() -> void:
 
 
 # De l'entrée au pied de l'arche.
-func _poser_un_fil(depuis: Vector3, loin: float) -> StandardMaterial3D:
-	var matiere := Formes.lumineuse(Color.WHITE)
+func _poser_un_fil(depuis: Vector3, loin: float) -> MeshInstance3D:
 	var depart := depuis.z - float((Formes.reglages()["prises"] as Dictionary)["rayon_m"])
-	var long := absf(loin - depart)
-	var bande := Formes.boite(Vector3(0.22, 0.06, long), matiere)
-	bande.position = Vector3(depuis.x, 0.04, (loin + depart) / 2.0)
-	add_child(bande)
-	return matiere
+	var fil := Formes.sillon([PackedVector2Array([Vector2(depuis.x, -depart), Vector2(depuis.x, -loin)])], 0.16, Color.WHITE)
+	fil.position.y = 0.03
+	add_child(fil)
+	return fil

@@ -142,29 +142,25 @@ func _poser_les_seuils(demi_largeur: float, long: float) -> void:
 		var taille := Vector3(demi_largeur * 2.0, 0.8, long + DEBORDE_M)
 		var corps := Formes.corps_en_boite(taille)
 		corps.position = Vector3(0.0, -0.4, -(bout + sens * (long - DEBORDE_M) / 2.0))
-		var planche := Formes.boite(taille, Formes.metal(0.13))
-		planche.position.y = -0.02
-		corps.add_child(planche)
+		var dalles := Formes.pavage(taille.x, taille.z, 0.6, Formes.pierre(Formes.couleur("case")))
+		dalles.position.y = 0.38
+		corps.add_child(dalles)
 		add_child(corps)
 
 
-## Un pont droit, avec un trait de lumière de chaque côté pour voir le vide.
+## Un pont droit, en vieilles dalles ; de chaque côté, un sillon de foudre montre le vide.
 func _poser_un_sol(demi_largeur: float) -> void:
 	var long := fin - debut + DEBORDE_M * 2.0
 	var corps := Formes.corps_en_boite(Vector3(demi_largeur * 2.0, 0.8, long))
 	corps.position = Vector3(0.0, -0.4, -(debut + fin) / 2.0)
 	add_child(corps)
-	var planche := Formes.boite(Vector3(demi_largeur * 2.0, 0.8, long), Formes.metal(0.13))
-	planche.position.y = -0.02  # sous le sol des plateformes, qu'il recouvre un peu
-	corps.add_child(planche)
-	var lumiere := Formes.lumineuse(Formes.couleur("case"))
+	var dalles := Formes.pavage(demi_largeur * 2.0, long, 0.6, Formes.pierre(Formes.couleur("case")))
+	dalles.position.y = 0.38  # sous le sol des plateformes, qu'il recouvre un peu
+	corps.add_child(dalles)
+	var bords := []
 	for cote: float in [-1.0, 1.0]:
-		var bord := Formes.boite(Vector3(0.12, 0.12, fin - debut), lumiere)
-		bord.position = Vector3((demi_largeur - 0.06) * cote, 0.42, 0.0)
-		corps.add_child(bord)
-	# Des lignes en travers : on sent sa vitesse et la distance qui reste.
-	var trait_sombre := Formes.lumineuse(Color(Formes.couleur("case"), 0.16))
-	for i in range(1, int((fin - debut) / 4.0)):
-		var ligne := Formes.boite(Vector3(demi_largeur * 2.0 - 0.4, 0.02, 0.1), trait_sombre)
-		ligne.position = Vector3(0.0, 0.4, (fin - debut) / 2.0 - i * 4.0)
-		corps.add_child(ligne)
+		var x := (demi_largeur - 0.25) * cote
+		bords.append(PackedVector2Array([Vector2(x, -(fin - debut) / 2.0), Vector2(x, (fin - debut) / 2.0)]))
+	var sillons := Formes.sillon(bords, 0.12, Formes.couleur("case"))
+	sillons.position.y = 0.42
+	corps.add_child(sillons)

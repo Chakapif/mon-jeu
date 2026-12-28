@@ -24,7 +24,6 @@ func _init(la_charge := Formes.UN, petit := false) -> void:
 func _ready() -> void:
 	var haut := hauteur()
 	var teinte := Formes.teinte(charge)
-	var rayon := 0.16 if _petit else 0.34
 	if not _petit:
 		# On bute contre le grand ; le petit, au milieu d'un couloir, laisse passer.
 		var forme := CylinderShape3D.new()
@@ -33,17 +32,12 @@ func _ready() -> void:
 		var tronc := Formes.corps(forme, Formes.Calques.ARBRES)
 		tronc.position.y = haut / 2.0
 		add_child(tronc)
-	var mat := Formes.cylindre(rayon * 0.55, rayon * 1.3, haut, Formes.metal(), 6)
-	mat.position.y = haut / 2.0
-	add_child(mat)
-	# Des bagues qui portent sa couleur jusqu'en bas.
-	for i in 3:
-		var bague := Formes.anneau(rayon * (1.55 - 0.22 * i), 0.06, Formes.lumineuse(teinte))
-		bague.position.y = haut * (0.25 + 0.25 * i)
-		add_child(bague)
+		add_child(Formes.modele("Griffes", Formes.fer()))
+	# Ses runes portent sa couleur jusqu'en bas.
+	add_child(Formes.modele("Borne" if _petit else "Pylone", Formes.pierre(teinte, 3.0)))
 	# Au sol, jusqu'où il donne.
-	var rond := Formes.anneau(float(_r["prise_m"]), 0.07, Formes.lumineuse(Color(teinte, 0.8)))
-	rond.position.y = 0.05
+	var rond := Formes.sillon([Formes.rond(float(_r["prise_m"]))], 0.08, teinte)
+	rond.position.y = 0.03
 	add_child(rond)
 	_signe = Formes.symbole(charge, 0.42 if _petit else 0.62, true)
 	add_child(_signe)
@@ -71,4 +65,4 @@ func _process(delta: float) -> void:
 
 func _flotter(delta: float) -> void:
 	_temps += delta
-	_signe.position.y = hauteur() + (0.6 if _petit else 0.95) + sin(_temps * 2.0) * 0.1
+	_signe.position.y = hauteur() + (0.35 if _petit else 0.5) + sin(_temps * 2.0) * (0.08 if _petit else 0.04)

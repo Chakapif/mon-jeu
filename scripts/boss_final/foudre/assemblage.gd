@@ -12,6 +12,7 @@ extends "res://scripts/boss_final/foudre/circuit.gd"
 const Symbole := preload("res://scripts/boss_final/foudre/symbole_porte.gd")
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
 const Fil := preload("res://scripts/boss_final/foudre/fil.gd")
+const FIL_M := 0.13  # la demi-largeur d'un fil gravé
 
 var logique: RefCounted
 var graine := 0
@@ -22,7 +23,7 @@ var _r: Dictionary = Formes.reglages()["assemblage"]
 var _pas := float(_r["pas_m"])
 var _rangee := float(_r["rangee_m"])
 var _echelle := float(_r["echelle"])
-## [matière, entrée] : les morceaux de fil qui partent d'une entrée.
+## [trait gravé, entrée] : les morceaux de fil qui partent d'une entrée.
 var _colores: Array = []
 var _tableau: Node3D
 var _sommet: MeshInstance3D
@@ -40,7 +41,10 @@ func _ready() -> void:
 	for i in Logique.ENTREES:
 		var x := _x_entree(i)
 		_poser_une_prise(Vector3(x, 0.0, float(_r["prises_m"])))
-		_colores.append([_poser_une_bande(self, [Vector3(x, 0.05, float(_r["prises_m"]) - 1.1), Vector3(x, 0.05, 0.3)]), i])
+		var au_sol := Formes.sillon([PackedVector2Array([Vector2(x, 1.1 - float(_r["prises_m"])), Vector2(x, -0.3)])], FIL_M, Color.WHITE)
+		au_sol.position.y = 0.03
+		add_child(au_sol)
+		_colores.append([au_sol, i])
 	for i in 6:
 		_poser_un_symbole(logique.portes[i], _echelle, _place(i))
 	for fil in Logique.FILS:
@@ -95,7 +99,7 @@ func _s_ouvrir() -> void:
 func _montrer() -> void:
 	for colore: Array in _colores:
 		var charge: int = prises[colore[1]].valeur
-		colore[0].albedo_color = Formes.couleur("fil") if charge == Formes.RIEN else Formes.teinte(charge)
+		Formes.charger(colore[0], charge)
 
 
 # --- Où est chaque chose sur le tableau -----------------------------------------
@@ -150,9 +154,15 @@ func _poser_un_fil(fil: int) -> void:
 		var milieu := trace[3] + Vector3.DOWN * Symbole.TAILLE.y / 2.0 * echelle
 		var signe := _poser_un_symbole(Logique.NON, echelle, milieu)
 		trace[3] = milieu + Vector3(0.0, signe.pied(0).y, 0.0)
-	var matiere := _poser_une_bande(_tableau, trace)
+	var points := PackedVector2Array()
+	for point in trace:
+		if points.is_empty() or not points[-1].is_equal_approx(Vector2(point.x, point.y)):
+			points.append(Vector2(point.x, point.y))
+	var grave := Formes.gravure([points], FIL_M, Color.WHITE, 0.0)
+	grave.position.z = 0.28
+	_tableau.add_child(grave)
 	if _source(fil) < 0:
-		_colores.append([matiere, -_source(fil) - 1])
+		_colores.append([grave, -_source(fil) - 1])
 
 
 func _poser_un_symbole(nom: String, echelle: float, place: Vector3) -> Node3D:
@@ -163,29 +173,8 @@ func _poser_un_symbole(nom: String, echelle: float, place: Vector3) -> Node3D:
 	return symbole
 
 
-# Des barres bout à bout, toutes de la même matière.
-func _poser_une_bande(parent: Node3D, points: Array) -> StandardMaterial3D:
-	var matiere := Formes.lumineuse(Formes.couleur("fil"))
-	for i in points.size() - 1:
-		var a: Vector3 = points[i]
-		var b: Vector3 = points[i + 1]
-		var ecart := (b - a).abs()
-		var barre := Formes.boite(ecart + Vector3.ONE * float(_r["fil_m"]), matiere)
-		barre.position = (a + b) / 2.0
-		parent.add_child(barre)
-	return matiere
-
-
 func _poser_le_fond() -> void:
-	var haut := _haut_du_sommet().y + 2.4
-	for rangee in 3:
-		var large := (3 - rangee) * _pas + 0.8
-		var y := float(_r["bas_m"]) + rangee * _rangee
-		var bas := 0.0 if rangee == 0 else y - _rangee / 2.0
-		var dessus := y + _rangee / 2.0 if rangee < 2 else haut
-		var dalle := Formes.boite(Vector3(large, dessus - bas, 0.4), Formes.metal(0.08))
-		dalle.position = Vector3(0.0, (bas + dessus) / 2.0, -0.15)
-		_tableau.add_child(dalle)
+	_tableau.add_child(Formes.modele("Mur", Formes.pierre(Formes.couleur("case"))))
 	var mur := Formes.corps_en_boite(Vector3(3 * _pas + 0.8, 4.0, 0.6), Formes.Calques.ARBRES)
 	mur.position.y = 2.0
 	_tableau.add_child(mur)
