@@ -8,7 +8,7 @@
 		0.5,
 		26
 	],
-	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.",
+	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes y entrent et montent te chercher.",
 	"trace": "\\[tour\\] arrivé en haut : tour de guet",
 	"reglages": [
 		{
