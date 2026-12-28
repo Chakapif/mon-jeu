@@ -59,8 +59,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
-- [ ] Carte d'essai : `/geste courant` : amusant ? tourner d'un courant à l'autre est-il naturel ? 25 m/s, trop rapide ? la corne rouge se voit-elle à temps ? (#297)
-- [ ] Carte d'essai : `/geste lave` : amusant ? fermer une boucle est-il facile au clavier ? les pierres fondent-elles trop vite ? (#297)
+- [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
+- [ ] Carte d'essai, à essayer : `/geste lave` (fermer une boucle au clavier, le temps avant que les pierres fondent)
 - [ ] Carte d'essai : vent en vol : à écouter
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
