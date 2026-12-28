@@ -29,6 +29,8 @@ const LIGNES_RACHAT := 40
 ## l'image du pointeur (« taille » dans curseurs.json : 36).
 const POINTE_DANS_LE_MENU := 6.0
 const TEXTE_APRES_LE_POINTEUR := 44
+## Une info-bulle s'ouvre à 10 pixels de la pointe (Godot) : son texte aussi commence après.
+const MARGE_DES_BULLES := 34
 
 var onglets: TabContainer
 var rayon: RayonMarchand
@@ -245,6 +247,7 @@ func _construire() -> void:
 func _info_bulles_opaques() -> Theme:
 	var style := RayonMarchand.fond()
 	style.set_content_margin_all(8)
+	style.content_margin_left = MARGE_DES_BULLES
 	var theme := Theme.new()
 	theme.set_stylebox("panel", "TooltipPanel", style)
 	return theme

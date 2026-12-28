@@ -287,7 +287,9 @@ func _tester_en_jeu() -> void:
 	_verifier([Vector2.ZERO, ecran.size, Vector2(ecran.size.x, 0.0), Vector2(0.0, ecran.size.y), ou].all(func(souris: Vector2) -> bool:
 		return ecran.encloses(Rect2(boutique._coin_du_menu(souris), menu.size))), "aux quatre coins aussi, le menu reste dans l'écran")
 	for controle: Control in [_case(boutique.grille_sac, hache), boutique.rayon.boutons[0]]:
-		_verifier((controle.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat).bg_color.a == 1.0, "info-bulle : fond opaque")
+		var fond := controle.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
+		var ecart: Vector2 = ProjectSettings.get_setting("display/mouse_cursor/tooltip_position_offset")
+		_verifier(fond.bg_color.a == 1.0 and ecart.x + fond.content_margin_left >= pointeur, "info-bulle : fond opaque, texte à côté du pointeur")
 	await create_timer(0.6).timeout
 	await _clic(ou, MOUSE_BUTTON_LEFT)
 	_verifier(not menu.visible and not sac.possede(hache) and boutique.message.text.begins_with("Vendu : Hache"),
