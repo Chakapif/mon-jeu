@@ -115,6 +115,7 @@ Un esprit rattrape le joueur après une erreur. Ce n'est pas un garde-fou, il y 
 | **Majeure** | c'est l'esprit **du lieu**, pas encore acquis | 25 % de vie et 5 secondes perdues |
 
 **Pas assez de vie pour payer : on meurt.** Avec moins de 25 % de vie pour une majeure, ou moins de 15 % pour une mineure, l'esprit ne sauve pas. La règle est la même sur les cinq plateformes et dans le Néant.
+💡 L'esprit prévient avant, quand il ne reste plus assez de vie pour payer.
 
 Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre chez l'Élémentaire.
 
