@@ -254,7 +254,31 @@ func _tester_le_mode() -> void:
 	await _touche(KEY_H)
 	await _touche(KEY_H)
 	_verifier(not _chantier.actif(), "H le ferme aussi")
+	await _tester_avec_la_longue_vue()
 	await _touche(KEY_H)
+	_verifier(_chantier.actif(), "rangée : H l'ouvre de nouveau")
+
+
+# Longue-vue en main, la souris tourne la vue et le clic droit vise.
+func _tester_avec_la_longue_vue() -> void:
+	var joueur: Node = root.get_node("Joueur")
+	if not _sac.possede("longue_vue"):
+		_sac.ajouter("longue_vue")
+	joueur.equiper("arme", "longue_vue")
+	await _images(5)
+	_verifier(_joueur.get_node("VolMJ").tenue, "la longue-vue est en main")
+	await _touche(KEY_H)
+	_verifier(not _chantier.actif(), "longue-vue en main : pas de construction")
+	_chantier.fermer()
+	joueur.reprendre_l_arme()
+	await _images(5)
+	await _touche(KEY_H)
+	joueur.equiper("arme", "longue_vue")
+	await _images(5)
+	_verifier(not _chantier.actif(), "la prendre en main ferme le mode")
+	_chantier.fermer()
+	joueur.reprendre_l_arme()
+	await _images(5)
 
 
 func _tester_les_lieux_interdits() -> void:
