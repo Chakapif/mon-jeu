@@ -33,6 +33,7 @@ var _punitions: Array = []  # "esprit.erreur" dans l'ordre
 var _instants: Array = []   # quand chacune a commencé
 var _conseils: Array = []
 var _coups: Array = []      # coups sans punition reçus, par leur nom
+var _coup_a := 0.0          # quand le dernier est tombé
 var _temps := 0.0
 var _echecs := 0
 var _journal := false
@@ -140,7 +141,9 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	_plateforme.demarrer([_joueur], ACQUIS)
 	_noter(_plateforme.punitions)
 	_plateforme.conseil_donne.connect(func(erreur: String) -> void: _conseils.append(erreur))
-	_plateforme.blesse.connect(func(_j, nom: String) -> void: _coups.append(nom))
+	_plateforme.blesse.connect(func(_j, nom: String) -> void:
+		_coups.append(nom)
+		_coup_a = _temps)
 	_pilote = Pilote.new(_joueur, _plateforme)
 	if rang > 0:
 		_plateforme.phase.arreter()
@@ -154,6 +157,16 @@ func _noter(punitions: Punitions) -> void:
 		_instants.append(_temps)
 		if _journal:
 			print("    %.1f s : %s.%s%s, %s" % [_temps, esprit, erreur, " (majeure)" if majeure else "", _ou_est_il()]))
+
+
+# Ce qui vient de lui coûter de la vie, et où il en est.
+func _pourquoi() -> String:
+	var cause: String = "?"
+	if not _coups.is_empty() and _temps - _coup_a < 0.1:
+		cause = _coups.back()
+	elif not _punitions.is_empty() and _temps - _instants.back() < 0.1:
+		cause = _punitions.back()
+	return cause + (", " + _ou_est_il() if _plateforme.rang == 1 else "")
 
 
 # Pour comprendre une faute du pilote.
@@ -1588,14 +1601,21 @@ func _tester_un_combat_maladroit() -> void:
 		var fini := [false]
 		_plateforme.autel_touche.connect(func(_e: String) -> void: fini[0] = true)
 		var perdu := [0.0]
+		var pertes := []  # [quand, combien, pourquoi]
 		var debut := _temps
 		await _attendre(func() -> bool: return fini[0], 300.0, func() -> void:
 			pilote.jouer(IMAGE)
-			perdu[0] += 1.0 - _vie()
+			if _vie() < 1.0:
+				perdu[0] += 1.0 - _vie()
+				pertes.append([_temps - debut, 1.0 - _vie(), _pourquoi()])
 			_soigner())
 		_lacher()
 		perdus += int(perdu[0] >= 1.0 or _temps - debut > 180.0)
-		print("    maladroit %d : %d %% de vie perdue, %.0f s, %s, %s" % [graine + 1, roundi(perdu[0] * 100.0), _temps - debut, _punitions, _coups])
+		print("    maladroit %d : %d %% de vie perdue, %.0f s" % [graine + 1, roundi(perdu[0] * 100.0), _temps - debut])
+		for i in pertes.size():
+			# Moins d'une seconde après la précédente : a-t-il eu le temps de répondre ?
+			var enchaine: bool = i > 0 and pertes[i][0] - pertes[i - 1][0] < 1.0
+			print("      %5.1f s : -%d %%, %s%s" % [pertes[i][0], roundi(pertes[i][1] * 100.0), pertes[i][2], " (ENCHAINE)" if enchaine else ""])
 	_arme = "epee"
 	_niveau = 1
 	_verifier(perdus * 2 > ESSAIS, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
