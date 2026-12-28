@@ -3,7 +3,8 @@ extends RefCounted
 ## vie_selon_niveau.gd — Des monstres qui durent le même temps à tout niveau
 ## =========================================================================
 ## La vie d'un monstre = ce qu'un joueur moyen lui retire en tant de secondes,
-## avec son niveau, son arme et sa barre de sorts du moment :
+## avec son niveau, son arme et la barre de référence du fichier de réglages
+## ("barre_de_reference"). Pas celle du joueur : la vider affaiblirait les boss.
 ##
 ##   const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 ##   if Catalogue.systeme_actif("vie_selon_niveau"):
@@ -23,7 +24,11 @@ const SYSTEME_AUTO := "auto_attaque_joueur"
 
 
 static func reglage(nom: String) -> float:
-	return float(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))[nom])
+	return float(_reglages()[nom])
+
+
+static func _reglages() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 
 
 ## Points de vie qu'un joueur moyen retire en [param duree] secondes.
@@ -49,7 +54,7 @@ static func possible(joueur: Node, duree: float, contact: float) -> Vector2:
 	var combat := joueur.get_node("CombatJoueur")
 	var personnage = joueur.get_node("/root/Joueur").personnage
 	var fiches: Array = []
-	for id in personnage.sorts.obtenir_barre():
+	for id: String in _reglages()["barre_de_reference"]:
 		var fiche: Dictionary = Catalogue.obtenir_capacite(id)
 		if not fiche.has("degats"):
 			continue

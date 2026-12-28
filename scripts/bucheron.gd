@@ -94,12 +94,7 @@ func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void
 	_messages = messages
 	_donnees = get_node("/root/Joueur")
 	if not Catalogue.systeme_actif(systeme):
-		# Une partie qui a déjà l'outil : il est donné, rien n'est perdu. Le
-		# système rallumé, butin_joueur.gd le redonnera.
-		if _donnees.inventaire.possede(outil):
-			_donnees.inventaire.retirer(outil, _donnees.inventaire.compter(outil))
-			if _donnees.cadeaux != null:
-				_donnees.cadeaux.erase(outil)
+		# L'outil du joueur reste dans son sac, sans servir : le système peut se rallumer.
 		queue_free()
 		return
 	_ciblage = joueur.get_node_or_null("Ciblage")
@@ -239,7 +234,8 @@ func _se_placer(delta: float) -> void:
 	if _coups > 0 or reste <= 0.0:
 		return
 	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
-	var ecart := vers.length() - _rayon(_arbre) - float(reglages["distance_au_tronc"])
+	var ecart := vers.length() - _rayon(_arbre) \
+		- float(reglages["distance_au_tronc"]) * HerosVisible.portee_outils(_joueur)
 	var avant := _joueur.global_position
 	var choc := _joueur.move_and_collide(vers.normalized() * ecart * minf(delta / reste, 1.0))
 	if choc != null:  # une pente : il la suit

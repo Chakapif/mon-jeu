@@ -21,19 +21,24 @@ scenes/
   main.tscn          carte de jeu
   essai.tscn         carte d'essai, héritée de main.tscn
   essais/            les essais, un par scène (LISEZMOI.md)
-  player.tscn        chevalier, caméra, combat, cible
+  player.tscn        chevalier (et rôdeur sur la carte d'essai), caméra, combat, cible
   ennemi.tscn, pnj.tscn, pnj_amical.tscn
   hud, minimap, carte, dialogue, cadre_cible, barre_vie_ennemi (.tscn)
   terrain.tscn       et les terrain_*.res
   chateau, decors, decors_forest, forest_far, decors_collines (.tscn)
+  boss, boss_dragon, dragon_volant, iles_volantes, tremplin, tremplin_combat, canon (.tscn)
+  donjon_ouvert, tour_ouverte, porte_battante, marche, coffre, coffre_personnel (.tscn)
+                     pour la carte d'essai : bâtiments, marchands, coffres
   effets/            éclair, feu, montée de niveau
   bench.tscn         mesure de performance
 scripts/             jeu, interface, données, sons, debug ; test_*.gd = tests
   bdd/               catalogue.gd, data/*.json, études de stockage
+  boss_final/        boss final, en construction (éteint)
 outils/              terrain, carte du monde, placement des ennemis, vérifications
 scenarios/           suites de commandes pour piloter le jeu
 docs/                conception, mesure de performance
-assets/              modèles, icônes, sons, musiques, effets, polices
+assets/              modèles, icônes, sons, musiques, effets, matières, ciel, polices
+banque/              modèles en réserve, que le jeu n'utilise pas (README.md)
 ```
 
 ## Comment c'est fait
@@ -44,7 +49,7 @@ assets/              modèles, icônes, sons, musiques, effets, polices
 
 ### Carte d'essai : ce qu'elle a en plus
 
-Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Rien de ce qui suit n'est allumé sur la carte de jeu.
+Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, les valeurs qui diffèrent dans les autres fichiers de `essai/`. Un système cité dans `systemes_reserves.json` n'existe que sur les cartes nommées : une carte qui reprend ces réglages n'en hérite pas. Rien de ce qui suit n'est allumé sur la carte de jeu.
 
 - Essais posés sous `Essais` : îles volantes et tremplin, dragon dans le ciel, boss Cethiel, coin d'essai (mannequins). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac. La liste des essais (`F2`) est aussi un bouton sous la minimap ; aucun nom de lieu n'est écrit dans le décor.
 - Le tremplin du départ monte à 36 m (`reglages_propres` du nœud), celui du toit du donjon aussi (`tremplin_donjon_hauteur_m` de `essai/reglages.json`), celui du sommet des îles à 12 m (`vol.json`).
@@ -63,7 +68,10 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
 - Traverser les personnages (`traverser_personnages`, `passage_libre.gd`) : comme dans WoW, le héros et les PNJ (ennemis, gardiens, marchands, Maëlle) ne se bloquent plus. Coups, tirs et clics touchent toujours. Un ennemi à moins de `ecart_heros_m` du héros recule d'un pas, sans le pousser. Cethiel garde son corps : dans lui, on échapperait à sa charge.
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
+- Un coup du héros passe par `CoupDonne.porter()` ou `Explosion.blesser()`, jamais par `subir_degats()` : sinon pas de chiffre à l'écran, et le journal ne sait pas d'où vient le coup ([détail](./scripts/README_donnees.md)). `test_coup_donne.gd` le vérifie.
+- Attaque `1` en zone (`attaque_1_zone`) : un outil de test. Elle touche aussi les ennemis à 5 m de la cible (`attaque_1_zone_m`, `reglages.json`), en dehors de la règle des dégâts. À ne pas passer sur la carte de jeu.
 - Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé est au niveau du joueur, jamais au-dessus ; sa rareté monte juste assez pour battre ce qu'il a de mieux, le légendaire une fois sur dix seulement. Si rien n'y est meilleur, l'objet est pour l'emplacement le plus en retard (`Butin.piece_pour`, coffre personnel compris). Tout est au maximum : de l'or et des potions à la place (`tout_au_maximum`). Squelettes, coffres et boss donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
+- Le héros est un rôdeur encapuchonné (système `heros_rodeur`, réservé à la carte d'essai par `systemes_reserves.json` ; corps dans `heros.json`). Le chevalier `Knight` reste le pilote : il joue tous les clips sans être dessiné, et `heros_visible.gd` les fait suivre au rôdeur. Ni collision, ni vitesse, ni portée ne changent.
 - Seize emplacements d'équipement (`equipement_16`, `emplacements.json`) : l'armure est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent de la vie ou de la mana au maximum. Clic droit dans le profil (`C`) : enlever.
 - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
 - Mort du héros : il tombe, l'écran devient noir avec « Tu es mort », puis tout repart de zéro : partie neuve et carte rechargée au départ. Seule la partie `compte` de la sauvegarde reste : le coffre personnel. Les squelettes abattus volent en morceaux.
@@ -82,7 +90,6 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Coffres (clic droit ou `F`) : 70 % d'équipement, jamais deux de suite sans.
 - Aussi : barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
 - Ambiance spatiale (nœud `Ambiance`, valeurs dans `ambiance.json`) : ciel, lumière, matières du sol et du château, et dôme violet entre quatre tours (`TourNord`, `TourEst`, `TourSud`, `TourOuest`). Le groupe `dome_magique` donne le dôme : `eteindre_pan("Nord")` et `rallumer_pan("Nord")`. Les matières sont partagées avec la carte de jeu : `ambiance_matieres.gd` les remet comme avant en quittant la carte.
-- Chiffres de dégâts (système `chiffres_degats`, `chiffres_degats.gd`, `chiffres_degats.json`) : les dégâts vraiment faits s'écrivent au-dessus de l'ennemi, sur l'écran et non dans le monde, donc à la même taille de loin. Trois sortes (coup automatique, sort, coup qui tue ou très gros), un mot quand rien ne passe, des coups rapprochés additionnés. Une réserve de 48 chiffres : un coup ne crée aucun nœud. Taille et interrupteur dans `F1`.
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Longue-vue, un outil de MJ donné à chaque partie (système `longue_vue`, réglages `longue_vue.json`) : prise en main à la place de l'arme, elle permet de voler (`Espace`, `Maj`) et de viser un point (clic droit maintenu, comme dans les jeux de tir) pour envoyer une remarque avec sa capture (clic gauche). Ni coup ni sort avec elle.
 - Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd`, sur la base commune `batiment_ouvert.gd`, perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
@@ -90,6 +97,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Portes qui s'ouvrent (`porte_battante.gd`, `scenes/porte_battante.tscn`) : `F` ouvre et referme, au donjon et à la tour. `F` y suit l'ordre commun de `touche_fouiller.gd`. Un clic droit bref fait comme `F` sur tout ce qui entre dans son `GROUPE` (coffre personnel, portes, canon). Les textes à portée viennent de `ToucheFouiller.invite()` : « Clic droit : … » sur la carte d'essai (`textes_clic_droit`), « F : … » sur la carte de jeu. `test_clic_droit_partout.gd` échoue si on en oublie un.
 - Boss final (système `boss_final`, éteint, #300) : après la victoire sur le dragon volant, un portail noir s'ouvre au sommet des îles et mène au Sorcier, dans le Néant. `scripts/boss_final/ossature/combat_final.gd` décide de tout l'enchaînement ; les plateformes, les fantômes et le vrai Sorcier se branchent tout seuls dès que leur scène existe (`LISEZMOI.md` du même dossier). Règles partagées : `scripts/boss_final/commun/`. Nombres : `scripts/bdd/data/boss_final/`. Commandes d'essai, sans perte ni sauvegarde : `/phase`, `/plateforme`, `/element`, `/chrono`. `combat_joueur.gd` signale chaque coup porté (`coup_porte`).
 - Vagues (`vagues.gd`, `vagues.json`) : chaque vague ajoute 10 % de vie et 5 % de dégâts, cinq fois moins après la vague 20, sans plafond (`Vagues.renfort()`, donné à l'ennemi par `renforcer()`). Toutes les dix vagues, des boss à la place des squelettes : la même hausse, comptée depuis la vague 10. Expérience et butin ne changent pas.
+- Météorites (système `meteorites`, `meteorites.json`) : `meteorites.gd` choisit quand et où (toutes les 90 s sur la carte d'essai, à l'écart du départ et du château, ou `/meteorite`), `meteorite.gd` décide du choc (zone annoncée 2,5 s, 25 % de la vie, recul), `meteorite_vue.gd` montre la chute et le cratère, sans collision. `bousculade.gd` : le recul, commun au héros et aux ennemis.
 - Canon (`canon.gd`, `scenes/canon.tscn`, nœud `Essais/Canon`, réglages `canon.json`) au sommet de la tour de guet : clic droit ou `F` pour entrer, la souris vise, clic gauche pour partir. La courbe montrée et le vol viennent de `vol_plane.gd` (`prevoir()`, `tirer()`). Barrière de l'escalier des îles fermée : on ne peut ni viser les îles, ni y rester en planant depuis le canon.
 - Piqué (système `pique`, dans `vol_plane.gd`, réglages `vol.json`) : en vol plané, avancer en regardant vers le bas (dès 25°) descend et accélère, vers le haut remonte en dépensant la vitesse. La jauge (`barre_vitesse.gd`, sous la mana) est la vitesse au-dessus de 20 m/s. On regagne au plus 70 % de la hauteur descendue : pas de vol infini. Le vol de combat ne change pas.
 - Dégâts de chute (système `degats_de_chute`, `degats_de_chute.gd`) : 1 point de vie par mètre au-delà d'un saut, héros seulement. Le vol ne blesse jamais (`VolPlane.actif()`), même s'il s'arrête contre un mur ; une voile fermée par le joueur, si. Tout nouveau moyen de voler passe par `VolPlane`. Chaque carte peut avoir sa règle (réglages `chute_*`, `chute_moins_pct` d'un objet) ; un geste qui rattrape une chute appelle `se_rattraper()`.
@@ -120,9 +128,11 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 ### Ennemis
 
 - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
+- Éléphant de guerre (`elephant.gd`, système `elephants_guerre`, carte d'essai) : lent à tourner, il annonce un couloir rouge, charge en ligne droite, bouscule le héros et les ennemis, puis reste sonné. Un seul, derrière le château ; postes dans `elephants_guerre.json`.
 - 80 au total : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.
+- Sur la carte d'essai (système `chemins_ennemis`, `route_ennemi.gd`) : route refaite seulement si le joueur a bougé, devancée quand il court, et abandonnée quand aucune ne mène à lui (tour, toit, rocher haut). `outils/balayer_chemins.gd` dit où ils se coincent : à relancer après un changement de décor.
 
 ### Sons
 
@@ -134,17 +144,21 @@ Suivi des quêtes (système `suivi_quetes`, carte d'essai) : à gauche, sous la 
 
 Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
 
+Chiffres de dégâts (système `chiffres_degats`, toutes les cartes, `chiffres_degats.gd`, `chiffres_degats.json`) : les dégâts vraiment faits s'écrivent au-dessus de l'ennemi, sur l'écran et non dans le monde, donc à la même taille de loin. Trois sortes (coup automatique, sort, coup qui tue ou très gros), un mot quand rien ne passe, des coups rapprochés additionnés. Une réserve de 48 chiffres : un coup ne crée aucun nœud. Taille : `chiffres_degats.json`, ou `F1` sur la carte d'essai.
+
 Barres de boss (`barre_boss.gd`) : à plusieurs, elles se rangent l'une sous l'autre. Un texte du haut de l'écran reste dessous s'il est dans le groupe `sous_les_barres_boss`.
 
 Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur sa case, avec le temps restant par-dessus ; le coût reste affiché.
 
 Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
 
-Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
+Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N. Un point par niveau, trois branches réveillées par la tenue portée au torse (cuirasse, cape, robe) et une partie commune. Tout est dans `data/talents.json` ; les règles dans `talents.gd`, l'écran dans `panneau_talents.gd`. Une capacité se lit par `Joueur.capacite(id)`, jamais directement dans le catalogue : sinon les talents sont oubliés. `"pret": false` : montré « Bientôt », sans effet. Une partie d'avant l'arbre perd les sorts qui s'y apprennent : un message à l'ouverture les nomme et dit quoi faire (`annonce_talents.gd`), jusqu'à ce qu'ils soient repris ou qu'il n'y ait plus de point.
+
+Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `talents`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 
 Ces données sont celles de la carte de jeu ; `data/essai/` ne contient que ce qui diffère sur la carte d'essai ([règle des deux cartes](./scenes/essais/LISEZMOI.md)).
 
-Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles dans `scripts/bdd/schemas/`).
+Les autres fichiers de `data/` règlent chacun un seul système (`vagues`, `vol`, `canon`, `ambiance`…) ; `systemes.json` dit lesquels sont allumés. Une faute dans une table n'écarte que son entrée et s'affiche en jeu (règles dans `scripts/bdd/schemas/`).
 
 ### Sauvegarde, butin, marchand
 
@@ -203,7 +217,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 - `Knight.glb` n'a aucune animation : elles sont copiées depuis d'autres `.glb` (voir [`assets/README_assets.md`](./assets/README_assets.md)). Personnages et squelettes partagent le squelette `Rig_Medium`.
 - Les packs Adventurers et Medieval n'ont pas la même échelle : d'où le château agrandi dix fois.
-- Deux packs sont dans le dépôt sans être utilisés par le jeu : `character-animations` (131 animations) et `medieval-hexagon` (161 modèles de village, à agrandir dix fois aussi). Voir [`assets/README_assets.md`](./assets/README_assets.md).
+- Deux packs servent peu : `character-animations` (131 animations, quelques-unes jouées sur la carte d'essai) et `medieval-hexagon` (161 modèles de village, à agrandir dix fois aussi ; les tours du dôme en viennent). Voir [`assets/README_assets.md`](./assets/README_assets.md).
 
 ### Forest Nature Pack (`res://assets/kaykit/forest/Assets/gltf/`)
 - Arbres : `Tree_1_A_Color1`, `Tree_2_A_Color1`, `Tree_3_A_Color1`, `Tree_4_A_Color1`, `Tree_Bare_1_A_Color1`, `Tree_Bare_2_A_Color1`
@@ -225,6 +239,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 1. **Touches** : passer par les actions de la table d'entrées (`Input.is_action_pressed`), définies en codes physiques. Jamais `is_key_pressed`. J, M et 1 à 6 sont lues par leur code physique dans `scripts/hud.gd`.
 2. **KayKit orienté +Z** : `atan2(direction.x, direction.z)` OK. Si marche à reculons → `decalage_orientation = PI`.
 3. **Animations séparées** : pas dans `Knight.glb` ; chargées depuis d'autres `.glb` et redirigées vers son `Skeleton3D`. Depuis les squelettes, retirer les pistes des os absents.
+   Où est une main ou la tête du héros **que l'on voit** : `HerosVisible.pose(squelette, os)`, pas `get_bone_global_pose` ; une arme s'accroche toujours à `handslot.r` du chevalier.
 4. **SpringArm3D** : le joueur doit rester exclu (`add_excluded_object`, déjà fait).
 5. **`Player` ne tourne jamais** : seul `Knight.rotation.y`. W suit `cap` dans `player.gd`, pas la caméra : un test qui tourne `CameraPivot` à la main doit appeler `aligner_le_heros()` avant d'avancer.
 6. **`.gltf.glb`** : extension réelle `.glb`, Godot importe comme scène.
@@ -246,7 +261,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 ## Décisions à ne pas défaire
 
-- Modèles KayKit uniquement, aucun modèle 3D généré ; icônes toutes faites.
+- Modèles tout faits, aucun modèle 3D généré ; icônes toutes faites. KayKit sur la carte de jeu ; la carte d'essai prend aussi d'autres modèles libres (Quaternius, dragons), chacun noté dans [`assets/CREDITS.md`](./assets/CREDITS.md).
 - Une seule ressource, la mana, jusqu'aux vraies classes (issue #7).
 - Niveau maximum 60.
 - Données en dictionnaires chargés depuis du JSON (`scripts/bdd/`).
@@ -262,7 +277,9 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 ## Outils de debug
 
-Inactifs sans `--debug` : journal, pilotage du jeu et banc d'essai. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
+Inactifs sans `--debug` : journal de partie, journal de combat (`combat_<date>.jsonl` : chaque coup, chaque point de vie), pilotage du jeu et banc d'essai. `outils/lire_partie.py` les résume. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
+
+Un nouvel essai laisse une trace dans le journal, et sa fiche dit laquelle (champ `trace`).
 
 ## Tenir ce fichier à jour
 

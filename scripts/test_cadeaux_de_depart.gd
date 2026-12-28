@@ -35,6 +35,7 @@ func _lancer() -> void:
 	_tester_note_gardee()
 	await _tester_gaspard()
 	await _tester_bois_eteint()
+	await _tester_rien_ne_s_efface()
 
 	_nettoyer()
 	print("\n=== %d échec(s) ===" % _echecs)
@@ -257,16 +258,71 @@ func _tester_gaspard() -> void:
 func _tester_bois_eteint() -> void:
 	print("\n-- La carte de jeu --")
 	await _rouvrir(_ancienne({"epee": 1, HACHE: 1, PIOCHE: 1}), "jeu")
-	_attendu(AUCUN, "rien n'est donné, la hache et la pioche s'en vont avec leur système")
+	_attendu(SEULS_LES_OUTILS, "rien n'est donné, la hache et la pioche déjà possédées restent au sac")
 	var marchand: Marchand = _joueur.marchand
 	marchand.renouveler_si_besoin(_joueur.quetes, RandomNumberGenerator.new())
 	_verifier(not marchand.stock.has(HACHE) and not marchand.stock.has(PIOCHE), "Gaspard n'en vend pas")
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	_verifier(not _lire()["partie"]["joueur"].has("cadeaux"), "l'ancienne sauvegarde reste sans note")
-	_joueur.cadeaux = [HACHE, PIOCHE]
-	_joueur.inventaire.ajouter(HACHE)
-	_joueur.inventaire.ajouter(PIOCHE)
 	await _rouvrir({}, "jeu")
 	await _rouvrir()
-	_attendu(UN_DE_CHAQUE, "les systèmes rallumés : la hache et la pioche reprises sont rendues")
+	_attendu(UN_DE_CHAQUE, "les systèmes rallumés : la même hache et la même pioche")
 	_auto.actif = false
+
+
+# Tout ce qui existe, partout où ça se range, ouvert là où presque tout est éteint.
+func _tester_rien_ne_s_efface() -> void:
+	print("\n-- Un système éteint n'efface rien --")
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	var sac := {}
+	for objet: Dictionary in Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["type"] != "monnaie"):
+		sac[objet["id"]] = 2.0
+	for qualite: String in ["cuivre", "fer", "or", "cristal"]:
+		sac[HACHE + ":" + qualite] = 1.0
+		sac[PIOCHE + ":" + qualite] = 1.0
+	var porte := {}
+	for emplacement: Dictionary in Catalogue.lister_emplacements():
+		var va: Array = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"] and o["type"] != "outil")
+		if not va.is_empty():
+			porte[emplacement["id"]] = "%s:rare:20" % va[0]["id"]
+	var partie := _ancienne(sac, porte, [{"cle": HACHE, "quantite": 1.0}, {"cle": "longue_vue", "quantite": 1.0}],
+		[_fiche_au_sol(PIOCHE, 0), _fiche_au_sol(HACHE + ":or", 1)])
+	partie["partie"]["joueur"]["cadeaux"] = CADEAUX + ["longue_vue"]
+	partie["partie"]["joueur"]["proteges"] = [HACHE, PIOCHE + ":fer"]
+	partie["partie"]["joueur"]["marchand"] = {"rachats": [{"cle": "arc", "quantite": 1.0, "prix": 3.0}]}
+	partie["compte"]["maison"] = [{"piece": "sol", "place": [2.0, 3.0, 0.0], "tour": 1.0, "y": 0.5, "bas": 0.0}]
+	partie = JSON.parse_string(JSON.stringify(partie))  # tout nombre à virgule, comme relu
+	await _rouvrir(partie, "jeu")
+	var eteints: Array = Catalogue.lister_systemes().filter(
+		func(nom: String) -> bool: return not Catalogue.systeme_actif(nom))
+	_verifier(["bois", "pierre", "outils_qualite", "construction", "longue_vue", "equipement_16"].all(
+		func(nom: String) -> bool: return nom in eteints), "%d systèmes éteints" % eteints.size())
+	_verifier(_ecarts(partie) == [], "écrit par la carte de jeu : %d sortes d'objets, rien ne manque" % sac.size())
+	await _rouvrir()
+	_auto.sauvegarder(Vector3.ZERO, _joueur)
+	_verifier(_ecarts(partie) == [], "relu sur la carte d'essai : tout est revenu")
+	_auto.actif = false
+
+
+# Ce qui diffère entre [param voulue] et la partie écrite maintenant.
+func _ecarts(voulue: Dictionary) -> Array:
+	_auto.sauvegarder(Vector3.ZERO, _joueur)
+	var vue := _lire()
+	var ecarts := []
+	for chemin: Array in [["partie", "joueur", "inventaire"], ["partie", "joueur", "personnage", "equipement"],
+			["partie", "joueur", "proteges"], ["partie", "au_sol"], ["compte", "coffre"], ["compte", "maison"]]:
+		var voulu = voulue
+		var vu = vue
+		for cle: String in chemin:
+			voulu = voulu[cle]
+			vu = vu.get(cle, {})
+		if chemin[-1] == "au_sol":  # posés par terre en s'affichant : la hauteur change
+			var sans_place := func(f: Dictionary) -> Array: return [f["cle"], f["quantite"]]
+			voulu = voulu.map(sans_place)
+			vu = vu.map(sans_place)
+		if voulu != vu:
+			ecarts.append(chemin)
+			print("        %s : %s au lieu de %s" % [chemin, vu, voulu])
+	if vue["partie"]["joueur"]["marchand"]["rachats"].size() != 1:
+		ecarts.append("rachats")
+	return ecarts
