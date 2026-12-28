@@ -12,6 +12,7 @@ extends CanvasLayer
 const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const Outils := preload("res://scripts/outils.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
@@ -59,6 +60,7 @@ func ouvrir(pnj: Node3D) -> void:
 	_cases.clear()
 	_mettre_en_page()
 	panneau.visible = true
+	get_node("/root/Debug").noter("fenetre", "ouverte : marchand, %s" % titre.text)
 	_rafraichir()
 
 
@@ -184,7 +186,8 @@ func _objets_du_sac(sac: Dictionary) -> Array:
 			objets.append({
 				"nom": _nom(cle), "quantite": mini(restant, pile), "cle": cle,
 				"icone": objet.get("icone", ""), "couleur": rarete.get("couleur", "#ffffff"),
-				"detail": "Un outil ne se vend pas." if objet.get("type", "") == "outil" \
+				"detail": "Un outil ne se vend pas, sauf s'il t'en reste un aussi bon." \
+					if Outils.est_un_outil(cle) and not Outils.est_en_trop(cle, _joueur().inventaire) \
 					else "Clic droit : vendre pour %s" % Butin.texte_monnaie(Marchand.prix_rachat(cle)),
 			})
 			restant -= pile
@@ -212,6 +215,8 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
 	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana
 		apports = "\n".join(_donnees.effets_de(cle))
+	if Outils.effet(cle) != "":
+		apports = Outils.effet(cle)
 	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports, objet.get("description", "")]
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)

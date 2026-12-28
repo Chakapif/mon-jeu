@@ -16,6 +16,9 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Boss dragon sur la carte d'essai ===")
+	# On pose le joueur en l'air à côté du boss : sa chute ne doit pas passer pour un coup.
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("degats_de_chute", false)
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(scene)
 	current_scene = scene
@@ -51,7 +54,8 @@ func _lancer() -> void:
 	var pv: int = root.get_node("Joueur").personnage.obtenir_pv()
 	await _attendre(2.0)
 	_verifier(depart.distance_to(boss.global_position) > 4.0, "près du joueur, il marche (%.1f m en 2 s)" % depart.distance_to(boss.global_position))
-	_verifier(boss.est_neutre() and root.get_node("Joueur").personnage.obtenir_pv() == pv, "il reste neutre")
+	_verifier(boss.est_neutre(), "il reste neutre")
+	_verifier(root.get_node("Joueur").personnage.obtenir_pv() == pv, "et le joueur n'a rien perdu")
 
 	joueur.global_position = boss.global_position + boss.avant().cross(Vector3.UP) * 8.0 + Vector3.UP
 	boss.subir_degats(10)

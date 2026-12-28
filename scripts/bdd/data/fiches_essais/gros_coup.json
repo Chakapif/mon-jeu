@@ -1,0 +1,61 @@
+{
+	"id": "gros_coup",
+	"nom": "Le gros coup du porteur de hache",
+	"description": "Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Jaune : le bouclier l'arrête. Rouge : il faudra s'écarter (aucun ennemi ordinaire pour l'instant).",
+	"ou": "Tous les squelettes à la hache de la carte d'essai, et les vagues.",
+	"lieu": null,
+	"comment": "Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».",
+	"trace": "gros coup de .* : (touché|paré|esquivé)|arrêté dans son gros coup",
+	"reglages": [
+		{
+			"nom": "Annoncé avant (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.geste_annonce.annonce_s"
+		},
+		{
+			"nom": "Rayon (m)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.geste_annonce.rayon_m"
+		},
+		{
+			"nom": "Part de vie retirée",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.geste_annonce.degats_part"
+		},
+		{
+			"nom": "Étourdit (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.geste_annonce.etourdi_s"
+		},
+		{
+			"nom": "Entre deux gros coups (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.geste_annonce.recharge_s"
+		},
+		{
+			"nom": "Le bouclier l'arrête",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.geste_annonce.parable"
+		},
+		{
+			"nom": "Gros coups à la fois",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "annonces.a_la_fois"
+		},
+		{
+			"nom": "Héros étourdi, au plus (s)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "heros.etourdi_max_s"
+		},
+		{
+			"nom": "Puis à l'abri pendant (s)",
+			"fichier": "scripts/bdd/data/controles.json",
+			"cle": "heros.repit_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 291,
+	"passer_au_jeu": "Avec le système « controles » : reporter « geste_annonce » de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json.",
+	"noeud": "",
+	"systeme": "controles"
+}

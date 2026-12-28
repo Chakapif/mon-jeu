@@ -8,6 +8,7 @@ shading_mode = 0
 albedo_color = Color(1, 0.65, 0.15, 0.9)
 
 [node name="TremplinCombat" instance=ExtResource("1_base")]
+nom = "combat"
 vol_de_combat = true
 
 [node name="Anneau" parent="." index="1"]

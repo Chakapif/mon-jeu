@@ -5,6 +5,7 @@
 	"ou": "Chez n'importe quel marchand de la carte d'essai.",
 	"lieu": null,
 	"comment": "Clic droit sur Gaspard, un clic sur une ligne pour acheter ; onglet « Vendre », clic droit sur une case du sac.",
+	"trace": "\\[fenetre\\] ouverte : marchand",
 	"reglages": [
 		{"nom": "La fenêtre : taille, largeur des colonnes, taille des cases", "fichier": "scripts/boutique_onglets.gd"},
 		{"nom": "Les couleurs « mieux » et « trop cher »", "fichier": "scripts/rayon_marchand.gd"}
