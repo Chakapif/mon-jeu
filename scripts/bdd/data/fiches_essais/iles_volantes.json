@@ -5,7 +5,7 @@
 	"ou": "Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.",
 	"lieu": [57, 0.5, -104],
 	"comment": "Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin du donjon, canon) tue.",
-	"trace": "(-> gardien_\\w+#|gardien_\\w+#\\d+ -> joueur)",
+	"trace": "(éteint, il ne lance pas|\\[vol\\] monté à .*) : (tremplin, )?îles volantes",
 	"reglages": [
 		{"nom": "Hauteur à partir de laquelle un squelette renonce (m)", "fichier": "scripts/bdd/data/reglages.json", "cle": "hauteur_abandon"},
 		{"nom": "Distance des squelettes à l'escalier (m, 0 = aucune)", "fichier": "scripts/bdd/data/reglages.json", "cle": "degagement_escalier"}

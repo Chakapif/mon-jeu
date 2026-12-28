@@ -9,6 +9,10 @@ extends "res://scripts/ennemi.gd"
 var ne_perd_jamais_de_vie := true  # lu par coup_donne.gd
 
 
+func repoussable() -> bool:
+	return false
+
+
 func subir_degats(montant: int) -> void:
 	if montant <= 0:
 		return

@@ -160,6 +160,7 @@ func _terminer() -> void:
 	if tremplin != null:
 		var noeud: Node3D = tremplin.instantiate()
 		noeud.transform = get_node("EmplacementTremplin").transform
+		noeud.set("nom", "îles volantes")  # fichier de partie
 		add_child(noeud)
 	if not cascades.is_empty():
 		Cascades.animer(self, cascades, niveau_eau)
