@@ -196,6 +196,16 @@ func _tester_iles_fermees() -> void:
 		_poser(ile + Vector3.UP * 0.5)
 		await _toucher_le_sol())
 	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
+	await _vivant("parti en vol plané, puis venu à la longue-vue de MJ", func() -> void:
+		await _sauter(PI, false)
+		await _images(5)
+		var mj: Node3D = _joueur.get_node("VolMJ")
+		mj.allumer()
+		_joueur.global_position = ile + Vector3.UP * 3.0
+		await _images(10)
+		mj.eteindre()
+		await _toucher_le_sol())
+	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
 	_verifier(not _iles.pose_dessus(ile + Vector3.DOWN * 5.0) and _iles.porte(ile + Vector3.DOWN * 5.0), "sous une île, sur une berge, la foudre ne compte pas")
 
 	_evenement._ouvrir_le_chemin(true)
