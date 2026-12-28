@@ -45,6 +45,7 @@ func _lancer() -> void:
 	await _tester_tremplins()
 	await _tester_tours()
 	_tester_fenetres()
+	await _tester_marche()
 	await _tester_longue_vue()
 	await _tester_vagues()
 	await _tester_objets()
@@ -279,7 +280,7 @@ func _tester_fenetres() -> void:
 		var attendues := ["[fenetre] ouverte : %s, %s" % [genre, fiche["nom"]], "[fenetre] fermée par une autre : profil"]
 		_verifier(_lignes("[fenetre]").size() == 2 and attendues.all(func(l: String) -> bool: return l in _recues),
 			"%s par-dessus le profil : %s" % [fiche["nom"], _lignes("[fenetre]")])
-		_prouver(["une_seule_fenetre"] + (["marchand_16"] if pnj.id_pnj == "pnj_marchand" else []))
+		_prouver(["une_seule_fenetre"] + (["marchand_16", "boutique_a_onglets"] if genre == "marchand" else []))
 		dialogue.fermer()
 		current_scene.get_node("Boutique").fermer()
 	_recues.clear()
@@ -287,6 +288,30 @@ func _tester_fenetres() -> void:
 	coffre.ouvrir()
 	coffre.fermer()
 	_verifier(_lignes("[fenetre]") == ["[fenetre] ouverte : coffre personnel"], "coffre : %s" % [_lignes("[fenetre]")])
+
+
+# Un vrai clic droit sur Isaure : il prouve les trois marchands, pas les textes.
+func _tester_marche() -> void:
+	print("\n-- Marché --")
+	var isaure := _pnj("pnj_marchande_armes")
+	_poser(isaure.global_position + Vector3(0.0, 0.05, 2.6))
+	await _images(10)
+	var camera := root.get_camera_3d()
+	var ancien := camera.global_transform
+	var visage := isaure.global_position + Vector3.UP * 1.6
+	camera.look_at_from_position(visage + Vector3(0.0, 0.4, 2.2), visage)
+	_recues.clear()
+	for appuye: bool in [true, false]:
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_RIGHT
+		clic.pressed = appuye
+		clic.position = camera.unproject_position(visage)
+		current_scene.get_node("Dialogue")._unhandled_input(clic)
+	camera.global_transform = ancien
+	_prouver(["trois_marchands"])
+	_verifier(_recues.all(func(l: String) -> bool: return _traces["textes_clic_droit"].search(l) == null),
+		"un marchand ne coche pas « textes_clic_droit »")
+	current_scene.get_node("Boutique").fermer()
 
 
 func _tester_longue_vue() -> void:
@@ -398,10 +423,11 @@ func _tester_objets() -> void:
 	_sac.ajouter("casque")
 	boutique._vendre("casque")
 	boutique._reprendre("casque", 0)
+	boutique._vendre_tout()
 	boutique.fermer()
 	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
 	await _attendre_que(func() -> bool: return sol.jeter(_rang(_sac, "potion_vie"), "potion_vie"), 5.0)
-	_prouver(["coffre_personnel", "textes_clic_droit", "rachat_marchand", "objets_au_sol"])
+	_prouver(["coffre_personnel", "textes_clic_droit", "rachat_marchand", "tout_vendre", "objets_au_sol"])
 
 
 func _tester_combat() -> void:
@@ -452,6 +478,8 @@ func _tester_combat() -> void:
 	automatique._cible = cible
 	automatique._porter()
 	_prouver(["auto_attaque"])
+	await _attendre_que(func() -> bool: return not _lignes("[chiffres] ").is_empty(), 15.0)
+	_prouver(["chiffres_degats"])
 	cible.free()
 	voisin.free()
 

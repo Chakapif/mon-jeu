@@ -52,6 +52,11 @@ func est_marchand() -> bool:
 	return donnees.get("marchand", false)
 
 
+## Chemin de son icône sur les cartes, "" : le repère ordinaire.
+func icone_carte() -> String:
+	return donnees.get("icone_carte", "")
+
+
 func tourner_vers(position_visee: Vector3) -> void:
 	var direction := position_visee - global_position
 	modele_racine.global_rotation.y = atan2(direction.x, direction.z) + decalage_orientation
