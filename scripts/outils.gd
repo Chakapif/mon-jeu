@@ -45,7 +45,7 @@ static func vitesse(cle_outil: String) -> float:
 ## "Vitesse × 1,25", ou rien si l'outil ne va pas plus vite.
 static func effet(cle_outil: String) -> String:
 	var gain := vitesse(cle_outil) if est_un_outil(cle_outil) else 1.0
-	return "" if is_equal_approx(gain, 1.0) else "Vitesse × " + String.num(gain, 2).replace(".", ",")
+	return "" if is_equal_approx(gain, 1.0) else "Vitesse × " + String.num(gain, 2).trim_suffix(".0").replace(".", ",")
 
 
 ## La clé du meilleur [param id] ("pioche") de ce sac, "" s'il n'y en a pas.
