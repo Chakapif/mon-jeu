@@ -22,6 +22,7 @@ enum Etat { CALME, ALERTE, VAGUE, PAUSE }
 const Apparition := preload("res://scripts/apparition.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Compagnie := preload("res://scripts/compagnie.gd")
+const MortDuChef := preload("res://scripts/mort_du_chef.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
@@ -321,7 +322,8 @@ func _sur_mort(ennemi: Node) -> void:
 	_tues += 1
 	_corps.append(ennemi)
 	if ennemi.get_meta("chef") != "":
-		compagnie.mourir_avec_le_chef(ennemi, ennemi.get_meta("chef"))
+		MortDuChef.jouer(self, ennemi, ennemi.get_meta("chef"))
+		compagnie.mourir_avec_le_chef(ennemi)
 
 
 func _retirer_les_corps() -> void:
