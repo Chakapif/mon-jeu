@@ -3,14 +3,21 @@ extends StaticBody3D
 ## coffre.gd — Un coffre à ouvrir (touche F ou clic droit, comme un corps)
 ## =============================================================================
 ## Contenu et délai de remplissage : data/coffres.json. Placés par
-## scenes/coffres.tscn, que main.gd pose quand le système "coffres" est allumé.
+## scenes/coffres.tscn, que main.gd pose quand le système "coffres" est allumé, et
+## par tour_du_dome.gd (système "coffres_des_tours").
 
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 
+## Plus haut ou plus bas que cela (m), il est à un autre étage : hors de portée.
+const ETAGE := 3.0
+
 signal butin_pris
+
+## Une des « sortes » de data/coffres.json ("tour"), vide pour un coffre ordinaire.
+@export var sorte := ""
 
 ## Demi-largeur : on le clique sur toute sa largeur, comme un gros corps.
 var rayon_corps := 0.6
@@ -41,9 +48,9 @@ func _poser_au_sol() -> void:
 
 func remplir() -> void:
 	SigneButin.retirer(self)
-	butin = Butin.butin_de_coffre(tirage)
+	butin = Butin.butin_de_coffre(tirage, false, sorte)
 	if est_sans_equipement() and _un_de_trop():
-		butin = Butin.butin_de_coffre(tirage, true)
+		butin = Butin.butin_de_coffre(tirage, true, sorte)
 	if not butin.is_empty():
 		SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("ouvrir"), 1.3)
 
@@ -63,7 +70,7 @@ func _un_de_trop() -> bool:
 
 ## Comme un corps (butin_joueur.gd) : un coffre n'a pas de rayon, on compte depuis son centre.
 func distance_bord(point: Vector3) -> float:
-	return Bulle.distance_a_plat(global_position, point)
+	return Bulle.distance_a_plat(global_position, point) if absf(point.y - global_position.y) < ETAGE else INF
 
 
 ## Jamais : butin_joueur.gd traite coffres et corps de la même façon.
@@ -82,6 +89,6 @@ func prendre_butin() -> void:
 	butin = {}
 	SigneButin.retirer(self)
 	butin_pris.emit()
-	var delai := float(Catalogue.reglages_coffres().get("remplissage_s", 0.0))
+	var delai := float(Catalogue.reglages_coffres(sorte).get("remplissage_s", 0.0))
 	if delai > 0.0:
 		get_tree().create_timer(delai, false).timeout.connect(remplir)

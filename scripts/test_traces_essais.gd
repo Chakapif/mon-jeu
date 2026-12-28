@@ -393,12 +393,14 @@ func _tester_objets() -> void:
 	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0).get_slice("#", 0))  # sans son numéro
 	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
 	_recues.clear()
-	var coffre: Node3D = load("res://scripts/coffre.gd").new()
-	current_scene.add_child(coffre)
-	coffre.global_position = _moi.global_position
-	coffre.butin = {"id": "hache", "rarete": "rare", "quantite": 1}
-	fouille.fouiller(coffre)
-	coffre.free()
+	for sorte in ["", "tour"]:
+		var coffre: Node3D = load("res://scripts/coffre.gd").new()
+		coffre.sorte = sorte
+		current_scene.add_child(coffre)
+		coffre.global_position = _moi.global_position
+		coffre.butin = {"id": "hache", "rarete": "rare", "quantite": 1}
+		fouille.fouiller(coffre)
+		coffre.free()
 	_sac.ajouter("potion_vie", 3)
 	var hud: Node = current_scene.get_node("Hud")
 	hud.grille_objets.poser(hud.grille_objets.prise(_rang(_sac, "potion_vie"), "potion_vie"), 9)
@@ -407,7 +409,7 @@ func _tester_objets() -> void:
 	_joueur.personnage.definir_pv(1)
 	hud._barre_objets.utiliser(0)
 	current_scene.get_node("Bucheron")._donner(1)
-	_prouver(["coffres", "ranger_sac", "barre_objets", "potions", "bois"])
+	_prouver(["coffres", "coffres_des_tours", "ranger_sac", "barre_objets", "potions", "bois"])
 	_recues.clear()
 	var personnel: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
 	personnel.ouvrir()

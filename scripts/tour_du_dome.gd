@@ -9,6 +9,10 @@ extends "res://scripts/tour_ouverte.gd"
 ## La porte orange est celle du modèle : elle est détachée, reçoit une épaisseur,
 ## et devient le battant de porte_battante.gd. Le cristal est aminci et posé sur le
 ## toit, pour qu'on tourne autour ; il garde sa hauteur, son rayon et le dôme.
+##
+## Système « coffres_des_tours » : un coffre au sommet, au repère PlaceCoffre.
+
+const SCENE_COFFRE := preload("res://scenes/coffre.tscn")
 
 ## La porte dans le modèle, et le contour de son panneau (origine au milieu du bas).
 @export var porte_du_modele: AABB
@@ -48,6 +52,15 @@ func _percer(modele: Node3D, volumes: Array[Array], au_batiment := true) -> void
 		return
 	super(modele, volumes, au_batiment)
 	_deja_perces[cle] = mailles.map(func(maille: MeshInstance3D) -> Mesh: return maille.mesh)
+
+
+# Le coffre cherche le sol sous lui : il faut que le toit soit déjà là.
+func _changer_les_collisions() -> void:
+	super()
+	if Catalogue.systeme_actif("coffres_des_tours"):
+		var coffre := SCENE_COFFRE.instantiate()
+		coffre.sorte = "tour"
+		$PlaceCoffre.add_child(coffre)
 
 
 func _amincir_le_cristal() -> void:

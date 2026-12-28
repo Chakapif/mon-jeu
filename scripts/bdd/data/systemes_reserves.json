@@ -18,5 +18,6 @@
 	"deplacements_fins": ["essai"],
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
-	"murs_cassables": ["essai"]
+	"murs_cassables": ["essai"],
+	"coffres_des_tours": ["essai"]
 }
