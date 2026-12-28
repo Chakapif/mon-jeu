@@ -10,6 +10,33 @@
 		"elfe": "Elfe",
 		"mage": "Magicien"
 	},
+	"_sorts": "D'où vient chaque sort : l'arme donne ceux des niveaux 1, 2 et 6, la tenue ceux des niveaux 4, 8 et 10. cases : la touche de chacun, à partir de 0. Une arme qui a sa propre liste passe avant sa famille. sources : avec quoi une carte se réveille.",
+	"sorts": {
+		"arme": {
+			"niveaux": [1, 2, 6],
+			"cases": [0, 1, 3],
+			"melee": ["coup_simple", "coup_brutal", "lancer_hache"],
+			"arc": ["tir_puissant", "tir_multiple", "coup_dague"],
+			"arbalete": ["tir_rapide", "tir_multiple", "coup_dague"],
+			"magie": ["boule_de_feu", "foudre", "tourbillon"]
+		},
+		"tenue": {
+			"niveaux": [4, 8, 10],
+			"cases": [2, 4, 5],
+			"guerrier": ["charge", "blocage", "geant"],
+			"elfe": ["bond", "esquive", "pluie_fleches"],
+			"mage": ["teleportation", "bouclier_magique", "pluie_meteores"]
+		}
+	},
+	"sources": {
+		"melee": "épée, hache, dague",
+		"arc": "arc",
+		"arbalete": "arbalète",
+		"magie": "bâton",
+		"guerrier": "cuirasse",
+		"elfe": "cape d'elfe",
+		"mage": "robe de magicien"
+	},
 	"arme_du_style": {
 		"guerrier": "epee",
 		"elfe": "arc",
@@ -51,10 +78,6 @@
 			"nombre_sauts": [
 				1,
 				1
-			],
-			"cadence_arc": [
-				0.87,
-				0
 			]
 		},
 		"robe_magicien": {
@@ -127,10 +150,26 @@
 		"bouclier_rond": "Chevalier, niveau {niveau} : touche 5",
 		"ecu": "Chevalier, niveau {niveau} : touche 5"
 	},
+	"_suites": "Ce que {suite} devient dans l'explication d'un sort, selon la tenue portée.",
+	"suites": {
+		"guerrier": ", puis charge",
+		"elfe": ", puis bondis",
+		"mage": ", puis téléporte-toi"
+	},
 	"noms_des_emplacements": {
 		"bouclier": "Main gauche"
 	},
 	"boule_instantanee_s": 10.0,
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas.",
+	"fleche_doree": {
+		"toutes_les": 5,
+		"facteur": 2.0
+	},
+	"_dagues": "Ce qui sert au coup de dague de l'elfe : la meilleure du sac, sinon arme_de_depart.",
+	"dagues": [
+		"dague",
+		"dague_rouillee"
+	],
 	"bisou_part_de_vie": 0.15,
 	"_jauge": "guerrier : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : elfe et mage, part de jauge pour toute la vie d'un ennemi, selon sa famille.",
 	"jauge": {
@@ -160,7 +199,7 @@
 	},
 	"_tenue": "Chance qu'un ennemi lâche une tenue. Au niveau garantie_niveau, la première est sûre. coffre et maelle multiplient cette chance.",
 	"trouver": {
-		"garantie_niveau": 5,
+		"garantie_niveau": 4,
 		"libre_niveau": 10,
 		"avant": 0.03,
 		"entre": 0.01,

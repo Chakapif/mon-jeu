@@ -171,7 +171,10 @@ func _detail_du_sort(id: String) -> String:
 	var capacite := Catalogue.obtenir_capacite(id)
 	var lignes: Array = []
 	if Styles.actif():
-		lignes.append(Styles.explication(capacite))
+		lignes.append(Styles.explication(capacite, Styles.style_de(_joueur.personnage.equipement)))
+		if capacite.get("avec_la_dague", false):
+			var dague := Styles.meilleure_dague(_joueur)
+			lignes.append("Ta dague : %s (%s)" % [_nom_objet(dague), _apparence(dague)["rarete"].to_lower()])
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]) and Styles.actif():
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite))])
@@ -228,6 +231,8 @@ func _part_du_maximum(objet: Dictionary, champ: String) -> String:
 # La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
 func _detail(objet: Dictionary) -> String:
 	var lignes := _effets(objet)
+	if Styles.ses_sorts(objet) != "":
+		lignes.append(Styles.ses_sorts(objet))
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
 	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:

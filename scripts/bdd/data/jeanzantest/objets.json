@@ -12,6 +12,10 @@
 		"degats": 14
 	},
 	{
+		"id": "arc",
+		"description": "Il tire tout seul sur ta cible."
+	},
+	{
 		"id": "bouclier_rond",
 		"armure": 4
 	},
@@ -28,7 +32,7 @@
 		"nom": "Cuirasse de chevalier",
 		"armure": 25,
 		"valeur": 2400,
-		"description": "Chevalier : la moitié des dégâts arrêtés, la Charge, le Coup brutal et le Géant."
+		"description": "Chevalier : la moitié des dégâts arrêtés."
 	},
 	{
 		"id": "potion_vie",

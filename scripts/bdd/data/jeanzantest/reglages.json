@@ -4,6 +4,7 @@
 	"auto_attaque_intervalle_distance_s": 1.0,
 	"vie_par_seconde": 30.0,
 	"alerte_rayon_m": 0.0,
+	"sons_par_image": 6,
 	"mort_au_sol_s": 1.2,
 	"mort_chute_max_s": 5.0,
 	"mort_fondu_s": 0.4,

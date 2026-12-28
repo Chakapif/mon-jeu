@@ -36,6 +36,7 @@ var sort_actuel: Dictionary = {}
 ## script les a, sans rien ajouter dans la scène.
 var voile: VoileRecharge
 var etiquette_recharge: Label
+var _motifs := {}  # pourquoi la case brille
 
 @onready var image_icone: TextureRect = $Icone
 @onready var etiquette_numero: Label = $EtiquetteNumero
@@ -74,8 +75,13 @@ func definir_sort(donnees: Dictionary) -> void:
 	sort_actuel = donnees
 	_rafraichir_affichage()
 
-## Un liseré doré autour de la case.
-func briller(oui: bool) -> void:
+## Un liseré doré autour de la case, tant qu'il reste une raison de briller.
+func briller(oui: bool, motif := "pret") -> void:
+	if oui:
+		_motifs[motif] = true
+	else:
+		_motifs.erase(motif)
+	oui = not _motifs.is_empty()
 	var lisere := get_node_or_null("Lisere") as Panel
 	if lisere == null:
 		if not oui:

@@ -15,6 +15,7 @@ const OBTENU := "objet"
 const PERDU := "équipement perdu"
 const JETE := "objet jeté"
 const RANGE := "objet rangé"
+const EN_OR := "objet changé en or"
 
 
 ## [param contenu] : clé d'objet -> quantité (en cuivre pour les pièces et les

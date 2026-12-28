@@ -1,7 +1,7 @@
 extends Node
 ## Commandes du terminal pour essayer les styles sans jouer des heures :
-## /style guerrier | elfe | mage | rien, et /ulti (jauge pleine). Créé par main.gd
-## avec le système « styles ».
+## /style guerrier | elfe | mage | rien, /niveau 10 et /ulti (jauge pleine). Créé par
+## main.gd avec le système « styles ».
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -20,6 +20,7 @@ func _init(combat: Node) -> void:
 
 func _ready() -> void:
 	Commandes.ajouter("style", "enfiler un style : guerrier, elfe, mage ou rien (ajoute une rareté : /style elfe legendaire)", style)
+	Commandes.ajouter("niveau", "changer de niveau et revoir l'arrivée des sorts : /niveau 10", niveau)
 	Commandes.ajouter("ulti", "remplir la jauge de coup ultime", ulti)
 
 
@@ -47,8 +48,23 @@ func style(arguments: PackedStringArray) -> String:
 	return "Te voilà %s. /ulti remplit la jauge." % str(reglages["noms"][voulu]).to_lower()
 
 
+func niveau(arguments: PackedStringArray) -> String:
+	var voulu := arguments[0].to_int() if arguments.size() == 1 and arguments[0].is_valid_int() else 0
+	if voulu < 1 or voulu > Catalogue.niveau_max():
+		return "Usage : /niveau suivi d'un nombre de 1 à %d" % Catalogue.niveau_max()
+	var personnage: Personnage = _joueur.personnage
+	personnage.perdre_les_niveaux()
+	_joueur.oublier_les_sorts_vus()
+	personnage.gagner_niveaux(voulu - 1)
+	return "Te voilà au niveau %d." % voulu
+
+
 func ulti(_arguments: PackedStringArray) -> String:
-	if Styles.style_de(_joueur.personnage.equipement) == "":
+	var style := Styles.style_de(_joueur.personnage.equipement)
+	if style == "":
 		return "Il te faut une tenue : /style guerrier, elfe ou mage"
+	var palier: int = Styles.reglages()["sorts"]["tenue"]["niveaux"][-1]
+	if _joueur.personnage.obtenir_niveau() < palier:
+		return "Ton coup ultime arrive au niveau %d : /niveau %d" % [palier, palier]
 	_combat.pouvoirs.remplir_la_jauge()
 	return "Jauge pleine : touche 6."

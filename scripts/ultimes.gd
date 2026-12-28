@@ -12,7 +12,6 @@ extends Node
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
-const Projectile := preload("res://scripts/projectile.gd")
 const ROUGE := Color(0.9, 0.0, 0.0, 0.68)
 const OR := Color(1.0, 0.82, 0.25, 0.9)
 const HAUTEUR_CHUTE := 20.0
@@ -185,26 +184,10 @@ func _dans_le_cone(direction: Vector3) -> Array:
 
 
 func _decocher(direction: Vector3, cible: Node3D) -> void:
-	var fleche := Projectile.new()
-	var depart := _joueur.global_position + Vector3(randf_range(-0.3, 0.3), 1.25 + randf_range(-0.2, 0.3), randf_range(-0.3, 0.3))
-	if cible != null:
-		fleche.cible = cible
-		fleche.distance_guidee = float(_capacite["portee"]) * 2.0
-		direction = (cible.global_position + Vector3.UP - depart).normalized()
-	else:
+	if cible == null:
 		var ecart := deg_to_rad(float(_capacite["demi_angle"]))
 		direction = direction.rotated(Vector3.UP, randf_range(-ecart, ecart))
-	fleche.direction = direction
-	fleche.vitesse = _capacite["vitesse_projectile"]
-	fleche.portee = _capacite["portee"]
-	fleche.degats = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
-	fleche.chemin_modele = _capacite["modele"]
-	fleche.son = "arbalete"
-	fleche.sort = _capacite["id"]
-	fleche.tireur = _joueur.get_rid()
-	fleche.add_to_group("projectiles_joueur")
-	fleche.position = depart
-	_joueur.get_parent().add_child(fleche)
+	_pouvoirs.tirer_une_fleche(_capacite, direction, cible)
 
 
 func _dessiner_le_cone() -> void:

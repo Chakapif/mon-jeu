@@ -12,7 +12,7 @@ extends RefCounted
 ## vitesse, nombre_sauts, hauteur_saut, degats_melee, degats_arc, degats_magie,
 ## recharge_melee, portee_melee, cadence_arc, incantation, rayon_magie,
 ## recharge_charge, degats_brutal, duree_geant, duree_pluie_fleches,
-## portee_pluie_fleches, bouclier_magique, recharge_teleportation, nombre_meteores,
+## portee_pluie_fleches, recharge_teleportation, nombre_meteores,
 ## experience, temps_ultime.
 
 const Calques := preload("res://scripts/calques.gd")
@@ -90,7 +90,7 @@ static func famille(cle_arme: String) -> String:
 static func famille_de_capacite(capacite: Dictionary) -> String:
 	if capacite.get("type", "") == "magique":
 		return "magie"
-	return "arc" if capacite.get("effet", "") in ["projectile", "pluie_fleches"] else "melee"
+	return "arc" if capacite.get("effet", "") in ["projectile", "tir_multiple", "pluie_fleches"] else "melee"
 
 
 ## Seules les armes de la liste frappent sans appuyer (l'arc). Sans le système,
@@ -107,6 +107,21 @@ static func force(cle_arme: String) -> float:
 	return degats / float(reglages()["force_de_reference"])
 
 
+## L'arme qui porte ce coup : celle qu'il tient, sauf le coup de dague de l'elfe.
+static func arme_du_coup(joueur: Node, capacite: Dictionary) -> String:
+	return meilleure_dague(joueur) if capacite.get("avec_la_dague", false) else joueur.personnage.equipement.obtenir("arme")
+
+
+## Sa meilleure dague, portée ou dans le sac, rareté comprise. Sans aucune, celle du
+## départ : il en a toujours une sur lui.
+static func meilleure_dague(joueur: Node) -> String:
+	var meilleure: String = reglages()["arme_de_depart"]
+	for cle: String in joueur.equipements():
+		if sans_rarete(cle) in reglages()["dagues"] and force(cle) > force(meilleure):
+			meilleure = cle
+	return meilleure
+
+
 ## Attente entre deux coups : 0,6 pour la dague, 1,5 pour la hache.
 static func rythme(cle_arme: String) -> float:
 	return float(reglages()["rythme"].get(sans_rarete(cle_arme), 1.0))
@@ -117,7 +132,7 @@ static func recharge(joueur: Node, capacite: Dictionary) -> float:
 	var duree := float(capacite.get("delai_recharge", 0.0))
 	match capacite.get("effet", ""):
 		"eventail", "hache_lancee":
-			return duree * rythme(joueur.personnage.equipement.obtenir("arme")) * valeur(joueur, "recharge_melee", 1.0)
+			return duree * rythme(arme_du_coup(joueur, capacite)) * valeur(joueur, "recharge_melee", 1.0)
 		"charge":
 			return valeur(joueur, "recharge_charge", duree)
 		"teleportation":
@@ -187,7 +202,7 @@ static func force_des_ennemis(joueur: Node, famille: String) -> Vector2:
 
 ## Les dégâts d'une capacité : niveau, arme, coiffe et cartes compris.
 static func degats(joueur: Node, base: int, capacite: Dictionary) -> float:
-	var resultat: float = joueur.personnage.degats_au_niveau(base) * force(joueur.personnage.equipement.obtenir("arme"))
+	var resultat: float = joueur.personnage.degats_au_niveau(base) * force(arme_du_coup(joueur, capacite))
 	resultat = valeur(joueur, "degats_" + famille_de_capacite(capacite), resultat)
 	if capacite.get("id", "") == "coup_brutal":
 		resultat = valeur(joueur, "degats_brutal", resultat)
@@ -222,12 +237,12 @@ static func precision(objet: Dictionary) -> String:
 		return ""
 	return str(reglages()["precisions"].get(sans_rarete(str(objet.get("id", ""))), "")).format({
 		"contre": _pour_cent({"dragon": [reglages()["contre"]["guerrier"]["dragon"]]}),
-		"niveau": int(Catalogue.obtenir_capacite("blocage").get("niveau_requis", 1))})
+		"niveau": niveau_du_sort("blocage")})
 
 
 ## Ce que fait une capacité, en une phrase : {champ} est remplacé par sa valeur.
-static func explication(capacite: Dictionary) -> String:
-	var texte := str(capacite.get("explication", ""))
+static func explication(capacite: Dictionary, style := "") -> String:
+	var texte := str(capacite.get("explication", "")).replace("{suite}", reglages()["suites"].get(style, ""))
 	for champ in capacite:
 		if typeof(capacite[champ]) in [TYPE_INT, TYPE_FLOAT]:
 			texte = texte.replace("{%s}" % champ, nombre(capacite[champ]))
@@ -236,8 +251,74 @@ static func explication(capacite: Dictionary) -> String:
 
 # --- La barre --------------------------------------------------------------------
 
-static func _appris(joueur: Node, id: String) -> bool:
-	return joueur.personnage.obtenir_niveau() >= int(Catalogue.obtenir_capacite(id).get("niveau_requis", 0))
+## Ce que sait faire une arme, l'arbalète à part de l'arc : la clé de sa liste de sorts.
+static func groupe(cle_arme: String) -> String:
+	var id := sans_rarete(cle_arme)
+	return id if reglages()["sorts"]["arme"].has(id) else famille(cle_arme)
+
+
+## Les six sorts de cette arme et de cette tenue à ce [param niveau], "" pour ceux qui
+## ne sont pas encore appris. Sans regarder s'il a un bouclier à lever.
+static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
+	var cases: Array = []
+	cases.resize(CASES)
+	cases.fill("")
+	for source in [["arme", groupe(cle_arme)], ["tenue", style]]:
+		var table: Dictionary = reglages()["sorts"][source[0]]
+		var sorts: Array = table.get(source[1], [])
+		for i in sorts.size():
+			if niveau >= int(table["niveaux"][i]):
+				cases[int(table["cases"][i])] = sorts[i]
+	return cases
+
+
+## Le niveau où ce sort arrive, 0 s'il ne vient d'aucune arme ni tenue.
+static func niveau_du_sort(id: String) -> int:
+	for table: Dictionary in reglages()["sorts"].values():
+		for source in _sources(table, id):
+			return int(table["niveaux"][table[source].find(id)])
+	return 0
+
+
+# Les listes de cette table où se trouve ce sort.
+static func _sources(table: Dictionary, id: String) -> Array:
+	return table.keys().filter(func(cle: String) -> bool: return not cle in ["niveaux", "cases"] and id in table[cle])
+
+
+## Vrai si l'arme ou la tenue portée apporte ce sort, à n'importe quel niveau.
+static func donne(equipement: Equipement, id_sort: String) -> bool:
+	var sorts: Dictionary = reglages()["sorts"]
+	return id_sort in sorts["arme"].get(groupe(equipement.obtenir("arme")), []) \
+		or id_sort in sorts["tenue"].get(style_de(equipement), [])
+
+
+## Avec quoi viennent ces sorts : « Arc, arbalète », « Cuirasse ».
+static func sources_de(sorts: Array) -> String:
+	var noms: PackedStringArray = []
+	for table: Dictionary in reglages()["sorts"].values():
+		for id: String in sorts:
+			for source in _sources(table, id):
+				var nom: String = reglages()["sources"][source]
+				if not nom in noms:
+					noms.append(nom)
+	var texte := ", ".join(noms)
+	return texte.left(1).to_upper() + texte.substr(1)
+
+
+## Les sorts qu'apporte une arme ou une tenue : « Niveau 4 : Charge. Niveau 8 : ... »,
+## "" pour un autre objet.
+static func ses_sorts(objet: Dictionary) -> String:
+	var cle := str(objet.get("id", ""))
+	var de_la_tenue := style_de_la_tenue(cle)
+	if not actif() or de_la_tenue == "" and objet.get("emplacement", "") != "arme":
+		return ""
+	var table: Dictionary = reglages()["sorts"]["tenue" if de_la_tenue != "" else "arme"]
+	var sorts: Array = table[de_la_tenue if de_la_tenue != "" else groupe(cle)]
+	var lignes: PackedStringArray = []
+	for i in sorts.size():
+		if sorts[i] != "":
+			lignes.append("Niveau %d : %s." % [table["niveaux"][i], Catalogue.obtenir_capacite(sorts[i])["nom"]])
+	return " ".join(lignes)
 
 
 # La main gauche porte aussi un livre ou un anneau : eux ne se lèvent pas.
@@ -245,36 +326,10 @@ static func _a_un_bouclier(equipement: Equipement) -> bool:
 	return Catalogue.obtenir_objet(equipement.obtenir("bouclier")).get("type", "") == "armure"
 
 
-## La barre d'action : 1 et 2 viennent de l'arme, 3 et 4 de la tenue, 5 est le
-## bouclier du chevalier, 6 le coup ultime. "" : rien dans cette case.
+## La barre d'action : six cases, "" pour une case vide.
 static func barre(joueur: Node) -> Array:
 	var equipement: Equipement = joueur.personnage.equipement
-	var arme := equipement.obtenir("arme")
-	var cases: Array = ["", "", "", "", "", ""]
-	match famille(arme):
-		"magie":
-			cases[0] = "boule_de_feu"
-			cases[1] = "foudre"
-		"arc":
-			# L'arc tire déjà seul : 1 est son tir puissant. L'arbalète a les deux.
-			cases[0] = "tir_puissant" if frappe_seule(arme) else "tir_rapide"
-			cases[1] = "" if frappe_seule(arme) else "tir_puissant"
-		_:
-			cases[0] = "coup_simple"
-			cases[1] = "lancer_hache" if sans_rarete(arme) == "hache" else ""
-	match style_de(equipement):
-		"guerrier":
-			cases[2] = "charge"
-			cases[3] = "coup_brutal"
-			if _a_un_bouclier(equipement) and _appris(joueur, "blocage"):
-				cases[4] = "blocage"
-			cases[5] = "geant"
-		"elfe":
-			cases[5] = "pluie_fleches"
-		"mage":
-			if _appris(joueur, "teleportation"):
-				cases[2] = "teleportation"
-			if valeur(joueur, "bouclier_magique", 0.0) > 0.0:
-				cases[3] = "bouclier_magique"
-			cases[5] = "pluie_meteores"
+	var cases := sorts_de(equipement.obtenir("arme"), style_de(equipement), joueur.personnage.obtenir_niveau())
+	if not _a_un_bouclier(equipement):
+		cases = cases.map(func(id: String) -> String: return "" if id == "blocage" else id)
 	return cases

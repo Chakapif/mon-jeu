@@ -974,8 +974,8 @@ static func _charger_ameliorations() -> Dictionary:
 			"multiplie": float(a.get("multiplie", 1.0)),
 			"ajoute": float(a.get("ajoute", 0.0)),
 			"maximum": int(a.maximum),
-			"style": a.get("style", ""),  # ne sert qu'avec cette tenue
-			"arme": a.get("arme", ""),    # ou avec cette sorte d'arme
+			"style": a.get("style", ""),  # sa classe, "" pour tous
+			"sorts": a.get("sorts", []),  # ne sert qu'avec l'arme ou la tenue qui en donne un
 		}
 	return dict
 

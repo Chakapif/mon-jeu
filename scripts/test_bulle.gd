@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_bulle.gd — La bulle du magicien arrête tout ; le chevalier encaisse
+## test_bulle.gd — La bulle et l'esquive arrêtent tout ; le chevalier encaisse
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_bulle.gd
 ## Règle du game designer (#239). La protection est en un seul endroit,
@@ -45,6 +45,7 @@ var _pouvoirs: Node
 var _attaques: Node
 var _boss: Node3D
 var _sol: Vector3
+var _sort := "bouclier_magique"  # la protection à l'essai
 
 
 func _initialize() -> void:
@@ -87,8 +88,9 @@ func _ouvrir() -> void:
 	_attaques.set_physics_process(false)
 	_boss = get_first_node_in_group("boss")
 	_boss._joueur = _joueur
-	_donnees.ameliorations.charger_dictionnaire({"acquises": {"bouclier_magique": 1}, "paliers_choisis": 1})
-	for piece in [["torse", "robe_magicien"], ["arme", "baton"]]:
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 1})
+	_donnees.personnage.definir_niveau(8)
+	for piece in ([["torse", "robe_magicien"], ["arme", "baton"]] if _sort == "bouclier_magique" else [["torse", "cape_elfe"], ["arme", "arc"]]):
 		_donnees.inventaire.ajouter(piece[1])
 		_donnees.equiper(piece[0], piece[1])
 	_sol = _attaques._sol(PLAINE + Vector3.UP * 5.0)
@@ -105,20 +107,25 @@ func _placer(ou: Vector3) -> void:
 
 func _lever() -> bool:
 	_pouvoirs._baisser_la_bulle()
+	_pouvoirs._finir_l_esquive()
 	_combat.interrompre()
 	_combat._recharges.clear()
 	_donnees.personnage.restaurer_tout()
-	return _combat.lancer("bouclier_magique")
+	return _combat.lancer(_sort)
 
 
 func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
 	_donnees.personnage.pv_change.connect(func(pv: int, _maximum: int) -> void: _morts += int(pv <= 0))
-	await _ouvrir()
-	await _chaque_attaque()
-	await _a_l_ecran()
-	await _le_mur_de_feu()
-	await _changer_de_carte()
+	for sort in ["bouclier_magique", "esquive"]:
+		_sort = sort
+		print("\n===== %s =====" % Catalogue.obtenir_capacite(sort)["nom"])
+		await _ouvrir()
+		await _chaque_attaque()
+		if sort == "bouclier_magique":
+			await _a_l_ecran()
+		await _le_mur_de_feu()
+		await _changer_de_carte()
 	await _le_chevalier_encaisse()
 	await _les_autres_meurent()
 	await _le_journal_du_combat()
@@ -203,7 +210,7 @@ func _chaque_attaque() -> void:
 			var levee := _lever()
 			if moment == "fin":
 				await _temps(0.2)
-				_pouvoirs._bulle = 0.0001
+				_pouvoirs.set("_bulle" if _sort == "bouclier_magique" else "_esquive", 0.0001)
 			var morts := _morts
 			var place := _joueur.global_position
 			attaques[nom].call()
@@ -215,14 +222,14 @@ func _chaque_attaque() -> void:
 	await _placer(_sol)
 	_lever()
 	await _temps(3.1)
-	_verifier(not _donnees.personnage.protege and not is_instance_valid(_pouvoirs._bulle_vue), "bulle disparue, protection finie, dans la même image")
+	_verifier(not _donnees.personnage.protege and not _pouvoirs.protege() and not is_instance_valid(_pouvoirs._bulle_vue), "bulle disparue, protection finie, dans la même image")
 	_combat.recevoir_degats(100)
 	_verifier(_donnees.personnage.obtenir_pv() == _donnees.personnage.obtenir_pv_max() - 100, "les coups portent de nouveau")
 
 
 func _a_l_ecran() -> void:
 	print("\n-- On voit quand elle finit --")
-	var touche: Node = current_scene.get_node("Hud").emplacements_sorts[3]
+	var touche: Node = current_scene.get_node("Hud").emplacements_sorts[4]
 	await _placer(_sol)
 	_lever()
 	await _temps(0.1)
@@ -244,7 +251,7 @@ func _a_l_ecran() -> void:
 	_verifier(changements >= 6, "elle clignote pendant la dernière (%d changements)" % changements)
 	await _temps(0.1)
 	textes.append(touche.etiquette_recharge.text)
-	_verifier(textes == ["3s", "1s", "27s"], "la touche 4 dit le temps qui reste, puis la recharge %s" % [textes])
+	_verifier(textes == ["3s", "1s", "27s"], "la touche 5 dit le temps qui reste, puis la recharge %s" % [textes])
 
 
 # Une bande de feu allumée, solide comme pendant la chasse, en travers du chemin.
@@ -299,7 +306,7 @@ func _le_mur_de_feu() -> void:
 	_verifier(not course[1] and course[2] > 2.8 and course[2] < 3.2, "bulle finie au milieu du feu : mort (à %.2f s)" % course[2])
 	await _ouvrir()
 	_allumer_le_mur()
-	_pouvoirs._baisser_la_bulle()
+	_pouvoirs.tout_arreter()
 	course = await _courir(2.0)
 	_verifier(not course[1] and course[0] < 9.0, "sans bulle : il ne passe pas et meurt (%.1f m)" % course[0])
 

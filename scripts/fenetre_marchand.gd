@@ -190,8 +190,9 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	bouton.tooltip_text = "%s\nDégâts %d, armure %d\n%s" % [rarete.get("nom", ""),
 		objet.get("degats", 0), objet.get("armure", 0),
 		Styles.description(objet, Styles.style_de(_joueur().personnage.equipement))]
-	if Styles.precision(objet) != "":
-		bouton.tooltip_text += "\n" + Styles.precision(objet)
+	for ligne in [Styles.precision(objet), Styles.ses_sorts(objet)]:
+		if ligne != "":
+			bouton.tooltip_text += "\n" + ligne
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)
 	return bouton

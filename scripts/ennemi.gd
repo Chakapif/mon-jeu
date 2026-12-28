@@ -85,6 +85,7 @@ var distance_abandon: float     # mètres depuis son poste (0 = n'abandonne jama
 var vitesse: float              # m/s (plus lent que le joueur : on peut fuir)
 var duree_reaction: float       # immobilisation quand il est touché
 var niveaux_donnes: int         # niveaux gagnés par le joueur quand il meurt
+var _avis_perche := false       # le joueur est hors d'atteinte, vu pour la dernière fois
 var experience_donnee: int      # expérience gagnée par le joueur quand il meurt
 var reapparition: float         # secondes avant le retour (0 = jamais)
 var duree_cadavre: float        # secondes avant que le corps disparaisse
@@ -385,7 +386,16 @@ func _trouver_le_joueur() -> void:
 ## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
 ## mène. Sans cela, le squelette courrait sur place en dessous. Activé par le
 ## réglage "hauteur_abandon" de la carte.
+# Un héros qui bondit au-dessus de la foule n'est pas perché, il va retomber : pendant
+# ce temps, l'ennemi garde l'avis qu'il avait.
 func _hors_d_atteinte() -> bool:
+	var combat := _joueur.get_node_or_null("CombatJoueur")
+	if combat == null or not combat.has_method("en_bond") or not combat.en_bond():
+		_avis_perche = _est_perche()
+	return _avis_perche
+
+
+func _est_perche() -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
 	if degagement_escalier > 0.0:
 		var iles := get_tree().get_first_node_in_group("iles_volantes")

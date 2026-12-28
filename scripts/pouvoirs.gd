@@ -6,8 +6,8 @@ extends Node
 ## est allumé. CombatJoueur garde les recharges, la mana et les gestes ; ici :
 ##   - adapter() plie chaque capacité à l'arme, à la tenue et aux cartes ;
 ##   - appliquer() fait les effets propres aux styles : "eventail" (coup simple et
-##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle", et les
-##     coups ultimes (ultimes.gd) ;
+##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle",
+##     "tir_multiple", "bond", "esquive", et les coups ultimes (ultimes.gd) ;
 ##   - la jauge de coup ultime se remplit.
 ## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
 ##
@@ -26,7 +26,11 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const ElanCharge := preload("res://scripts/elan_charge.gd")
 const Encaisse := preload("res://scripts/encaisse.gd")
+const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const Explosion := preload("res://scripts/explosion.gd")
 const HacheVolante := preload("res://scripts/hache_volante.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+const Tourbillon := preload("res://scripts/tourbillon.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
 const BOULE := "boule_de_feu"
 ## La hache part et revient à hauteur de poitrine.
@@ -34,6 +38,8 @@ const HAUTEUR := Vector3(0.0, 1.1, 0.0)
 const NIVEAU_EAU := -0.55
 const BLEU := Color(0.45, 0.75, 1.0)
 const VIOLET := Color(0.75, 0.5, 1.0)
+const VERT := Color(0.45, 1.0, 0.55)
+const OR := Color(1.0, 0.82, 0.25)
 const BULLE := "bouclier_magique"
 ## Opacité de la bulle ; elle clignote pendant sa dernière seconde.
 const OPACITE_BULLE := 0.28
@@ -53,10 +59,19 @@ var _charge_direction := Vector3.ZERO
 var _charge_ici := Vector3.ZERO  # où il était à l'image d'avant
 var _charge_fait := 0.0          # mètres parcourus, à plat
 var _charge_touches := {}
-var _charge_traverses: Array = []  # corps que la charge ne heurte pas
+var _traverses: Array = []         # corps que la charge ou l'esquive ne heurte pas
 var _bulle := 0.0
 var _bulle_vue: MeshInstance3D
 var _feux_traverses: Array = []  # murs de feu que la bulle laisse passer
+var _esquive := 0.0           # secondes d'esquive restantes
+var _fiche_esquive := {}
+var _fantome: StandardMaterial3D  # le héros pendant l'esquive
+var _trainee: CPUParticles3D
+var _bond := -1.0             # secondes depuis le départ du bond, -1 : aucun
+var _dague_dans := 0.0        # avant de ranger la dague
+var _dague_en_main: BoneAttachment3D
+var _arme_cachee: Node3D
+var _fleches := 0             # tirées depuis la dernière dorée
 var _instantanee_dans := 0.0
 var _vies := {}               # ennemi -> [pv, pv_max] vus la dernière fois
 
@@ -82,7 +97,7 @@ func _ready() -> void:
 ## La capacité telle que ce héros la lance.
 func adapter(capacite: Dictionary) -> Dictionary:
 	var c := capacite.duplicate()
-	var arme: String = _donnees.personnage.equipement.obtenir("arme")
+	var arme := Styles.arme_du_coup(_donnees, capacite)
 	c["delai_recharge"] = Styles.recharge(_donnees, capacite)
 	match c.get("effet", ""):
 		"eventail", "hache_lancee":
@@ -92,7 +107,7 @@ func adapter(capacite: Dictionary) -> Dictionary:
 				c["duree_action"] = float(c["duree_action"]) * rythme
 			if c.has("portee"):
 				c["portee"] = _valeur("portee_melee", c["portee"]) * ultimes.portee()
-		"projectile", "eclair":
+		"projectile", "eclair", "tir_multiple":
 			if Styles.famille_de_capacite(c) == "arc":
 				# Chaque arme a son geste de tir.
 				var geste: String = Catalogue.obtenir_objet(arme).get("tenue", {}).get("tir", "")
@@ -113,6 +128,8 @@ func adapter(capacite: Dictionary) -> Dictionary:
 
 ## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
 func refus(capacite: Dictionary) -> String:
+	if capacite.get("effet", "") == "tir_multiple":
+		return "Personne à portée" if cibles_du_tir_multiple(capacite).is_empty() else ""
 	if not capacite.get("ultime", false):
 		return ""
 	if ultimes.en_cours() != "":
@@ -140,6 +157,17 @@ func appliquer(capacite: Dictionary) -> bool:
 			_se_teleporter(capacite)
 		"bulle":
 			_lever_la_bulle(float(capacite["duree"]))
+		"tir_multiple":
+			_tirer_sur_tous(capacite)
+		"bond":
+			_bondir(capacite)
+		"esquive":
+			_esquiver(capacite)
+		"tourbillon":
+			var tourbillon := Tourbillon.new()
+			tourbillon.capacite = capacite
+			tourbillon.position = _joueur.global_position
+			_joueur.get_parent().add_child(tourbillon)
 		"geant", "pluie_fleches", "pluie_meteores":
 			_vider_la_jauge()
 			ultimes.commencer(capacite)
@@ -158,9 +186,27 @@ func part_recue() -> float:
 	return part * float(_charge["facteur_recus"]) if en_charge() else part
 
 
-## La bulle du magicien arrête tout.
+## La bulle du magicien et l'esquive de l'elfe arrêtent tout.
 func protege() -> bool:
-	return _bulle > 0.0
+	return _bulle > 0.0 or en_esquive()
+
+
+func en_esquive() -> bool:
+	return _esquive > 0.0
+
+
+## Par combien il court plus vite, cartes déjà comptées.
+func facteur_vitesse() -> float:
+	return float(_fiche_esquive["facteur_vitesse"]) if en_esquive() else 1.0
+
+
+func en_bond() -> bool:
+	return _bond >= 0.0
+
+
+## Vrai quand le bond a assez duré pour que le saut ordinaire soit fini.
+func plane() -> bool:
+	return _bond > 1.0
 
 
 func en_charge() -> bool:
@@ -179,7 +225,11 @@ func ultime_en_cours() -> String:
 ## Mort, changement de tenue, carte quittée : plus rien ne reste en l'air.
 func tout_arreter() -> void:
 	finir_la_charge()
+	finir_le_bond()
+	ranger_la_dague()
+	_finir_l_esquive()
 	_baisser_la_bulle()
+	_fleches = 0
 	encaisse.finir()
 	ultimes.arreter()
 	_vider_la_jauge()
@@ -246,7 +296,8 @@ func _frapper_en_eventail(capacite: Dictionary) -> void:
 	if brutal:
 		EffetsDanger.poussiere_ronde(_joueur, 0.8, float(capacite["portee"]), 1.2)
 	elif not touches.is_empty():
-		_combat._charges += 1
+		if capacite["id"] == "coup_simple":  # la dague ne charge pas le coup brutal
+			_combat._charges += 1
 		if _style == "guerrier":
 			_remplir(float(Styles.reglages()["jauge"]["par_coup"]) * touches.size())
 
@@ -293,11 +344,25 @@ func _charger(capacite: Dictionary) -> void:
 	_combat._dash_restant = float(capacite["duree"])
 	_combat._dash_vitesse = _charge_direction * float(capacite["distance"]) / float(capacite["duree"])
 	_combat.regarder(_charge_direction)
-	# Elle passe à travers la foule, mais s'écrase sur ce que rien n'ébranle.
+	_traverser_la_foule()
+
+
+# À travers la foule, mais pas ce que rien n'ébranle : dragons et gardiens.
+func _traverser_la_foule() -> void:
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi is PhysicsBody3D and ennemi.has_method("repoussable") and ennemi.repoussable():
+		if ennemi is PhysicsBody3D and not ennemi in _traverses and ennemi.has_method("repoussable") and ennemi.repoussable():
 			_joueur.add_collision_exception_with(ennemi)
-			_charge_traverses.append(ennemi)
+			_traverses.append(ennemi)
+
+
+# Bondir en esquivant : la foule redevient solide quand les deux sont finis.
+func _ne_plus_traverser() -> void:
+	if en_charge() or en_bond() or en_esquive():
+		return
+	for ennemi in _traverses:
+		if is_instance_valid(ennemi):
+			_joueur.remove_collision_exception_with(ennemi)
+	_traverses = []
 
 
 func _avancer_la_charge(delta: float) -> void:
@@ -331,10 +396,7 @@ func finir_la_charge() -> void:
 		return
 	_charge = {}
 	_combat._dash_restant = 0.0
-	for ennemi in _charge_traverses:
-		if is_instance_valid(ennemi):
-			_joueur.remove_collision_exception_with(ennemi)
-	_charge_traverses = []
+	_ne_plus_traverser()
 
 
 # --- Téléportation ------------------------------------------------------------
@@ -427,17 +489,21 @@ func _lever_la_bulle(duree: float) -> void:
 
 func _baisser_la_bulle() -> void:
 	_bulle = 0.0
-	_donnees.personnage.protege = false
-	for mur in _feux_traverses:
-		if is_instance_valid(mur):
-			_joueur.remove_collision_exception_with(mur)
-	_feux_traverses = []
+	_ne_plus_proteger()
 	if is_instance_valid(_bulle_vue):
 		_bulle_vue.queue_free()
 	_bulle_vue = null
 
 
-# Un mur de feu est solide (arc_de_feu.gd) : sous la bulle, on passe. La barrière de
+func _ne_plus_proteger() -> void:
+	_donnees.personnage.protege = false
+	for mur in _feux_traverses:
+		if is_instance_valid(mur):
+			_joueur.remove_collision_exception_with(mur)
+	_feux_traverses = []
+
+
+# Un mur de feu est solide (arc_de_feu.gd) : sous la bulle ou en esquivant, on passe. La barrière de
 # foudre, elle, reste un mur.
 func _traverser_le_feu() -> void:
 	for mur in get_tree().get_nodes_in_group("murs_de_feu"):
@@ -458,9 +524,237 @@ func _faire_vivre_la_bulle(delta: float) -> void:
 	_bulle_vue.mesh.material.albedo_color.a = OPACITE_BULLE * (0.25 if pale else 1.0)
 
 
-# La carte quittée sous la bulle : la protection ne suit pas le héros.
+# La carte quittée sous la bulle ou en esquivant : la protection ne suit pas le héros.
 func _exit_tree() -> void:
-	_baisser_la_bulle()
+	_donnees.personnage.protege = false
+
+
+# --- Tir multiple ----------------------------------------------------------------
+
+## Ceux qu'il touche : autour de l'ennemi désigné s'il est à portée et en vue, sinon
+## autour du héros. Les plus proches du centre d'abord.
+func cibles_du_tir_multiple(capacite: Dictionary) -> Array:
+	var centre := _centre_du_tir(capacite)
+	var rayon := float(capacite["rayon"])
+	var vises := ennemis_atteignables().filter(func(e: Node3D) -> bool:
+		return Explosion.distance_au_corps(centre + Explosion.HAUTEUR_CORPS, e) <= rayon and _combat._en_vue(e))
+	vises.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return centre.distance_squared_to(a.global_position) < centre.distance_squared_to(b.global_position))
+	return vises.slice(0, int(capacite["nombre"]))
+
+
+func _centre_du_tir(capacite: Dictionary) -> Vector3:
+	var designe: Node3D = _combat._cible_du_clic()
+	if designe != null and designe.est_vivant() and _combat._refus_de_visee(designe, capacite) == "":
+		return designe.global_position
+	return _joueur.global_position
+
+
+func _tirer_sur_tous(capacite: Dictionary) -> void:
+	var vises := cibles_du_tir_multiple(capacite)
+	if vises.is_empty():  # partis pendant le geste
+		return
+	_combat.regarder(_depuis_le_heros(vises[0], _joueur.devant()))
+	for ennemi: Node3D in vises:
+		tirer_une_fleche(capacite, Vector3.FORWARD, ennemi, 3.0)
+	if not _combat._en_vol_de_combat():
+		_cercler(_centre_du_tir(capacite), float(capacite["rayon"]))
+
+
+## Une flèche, droit devant dans [param direction] ou sur [param cible], qu'elle suit
+## jusqu'à [param guidage] fois sa portée.
+func tirer_une_fleche(capacite: Dictionary, direction: Vector3, cible: Node3D, guidage := 2.0) -> void:
+	var fleche := Projectile.new()
+	var depart := _joueur.global_position + Vector3(randf_range(-0.3, 0.3), 1.25 + randf_range(-0.2, 0.3), randf_range(-0.3, 0.3))
+	if cible != null:
+		fleche.cible = cible
+		fleche.distance_guidee = float(capacite["portee"]) * guidage
+		direction = (cible.global_position + Vector3.UP - depart).normalized()
+	fleche.direction = direction
+	fleche.vitesse = capacite["vitesse_projectile"]
+	fleche.portee = capacite["portee"]
+	fleche.degats = degats(int(capacite["degats"]), capacite)
+	fleche.chemin_modele = capacite["modele"]
+	fleche.son = "arbalete"
+	fleche.sort = capacite["id"]
+	fleche.tireur = _joueur.get_rid()
+	fleche.add_to_group("projectiles_joueur")
+	fleche.position = depart
+	_joueur.get_parent().add_child(fleche)
+
+
+# Un bref cercle d'or au sol : jusqu'où le tir a porté.
+func _cercler(centre: Vector3, rayon: float) -> void:
+	var ancre := Node3D.new()
+	ancre.name = "CercleDeTir"
+	_joueur.get_parent().add_child(ancre)
+	ancre.global_position = centre
+	var bord := PackedVector3Array()
+	for i in 41:
+		bord.append(centre + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 40.0) * rayon)
+	# Pas une menace : rien ne doit croire que cette zone vise le joueur.
+	EffetsDanger.lisere(ancre, bord, 0.25, Color(OR, 0.9), 8.0).remove_from_group("annonce_sol")
+	get_tree().create_timer(0.3, false).timeout.connect(ancre.queue_free)
+
+
+# --- La flèche dorée ----------------------------------------------------------------
+
+## À appeler pour chaque flèche tirée une à une, touchée ou non : vrai si c'est une
+## dorée. Il faut la cape et un arc ou une arbalète.
+func compter_une_fleche() -> bool:
+	if _style != "elfe" or not Styles.set_complet(_donnees):
+		return false
+	_fleches += 1
+	if _fleches < int(Styles.reglages()["fleche_doree"]["toutes_les"]):
+		return false
+	_fleches = 0
+	return true
+
+
+## Plus grosse, en or, avec une traînée et un éclat à l'impact : on la reconnaît d'un
+## coup d'œil. À appeler avant de la poser dans la scène.
+func dorer(fleche: Node3D) -> void:
+	fleche.degats = roundi(fleche.degats * float(Styles.reglages()["fleche_doree"]["facteur"]))
+	fleche.add_to_group("fleches_dorees")
+	fleche.ready.connect(func() -> void:
+		for maillage: MeshInstance3D in fleche.find_children("*", "MeshInstance3D", true, false):
+			maillage.material_override = _lueur(OR)
+		for enfant: Node3D in fleche.get_children():
+			enfant.scale *= 1.5
+		fleche.add_child(_trainee_de(OR, 40, 0.16)))
+	fleche.arrive.connect(func(point: Vector3) -> void: Effets.etincelle(_joueur.get_parent(), point))
+	get_node("/root/Sons").jouer("fleche_doree", _joueur.global_position)
+
+
+# Des éclats lumineux qui restent derrière ce qui bouge.
+static func _trainee_de(couleur: Color, nombre: int, cote: float) -> CPUParticles3D:
+	var eclat := BoxMesh.new()
+	eclat.size = Vector3.ONE * cote
+	eclat.material = _lueur(couleur)
+	var trainee := CPUParticles3D.new()
+	trainee.mesh = eclat
+	trainee.amount = nombre
+	trainee.lifetime = 0.45
+	trainee.local_coords = false
+	trainee.spread = 180.0
+	trainee.gravity = Vector3.ZERO
+	trainee.initial_velocity_min = 0.2
+	trainee.initial_velocity_max = 0.8
+	trainee.scale_amount_min = 0.3
+	trainee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return trainee
+
+
+# --- Bond de géant ------------------------------------------------------------------
+
+# Le sommet est toujours à la même hauteur au-dessus du sol sous ses pieds, même
+# lancé en l'air : plus haut que ça, il n'y a que la chute lente.
+func _bondir(capacite: Dictionary) -> void:
+	var manque := float(capacite["hauteur"]) - _hauteur_sous_les_pieds()
+	_joueur.chute_max = float(capacite["chute_m_s"])
+	if manque > 0.0:
+		_joueur.s_elancer(sqrt(2.0 * _joueur.gravite * manque))
+	_bond = 0.0
+	_traverser_la_foule()  # sinon il resterait debout sur les têtes
+	EffetsDanger.poussiere_ronde(_joueur, 0.4, 2.0, 0.8)
+
+
+func _hauteur_sous_les_pieds() -> float:
+	var pieds := _joueur.global_position
+	var sol := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		pieds + Vector3.UP * 0.3, pieds + Vector3.DOWN * 200.0, Calques.DECOR, [_joueur.get_rid()]))
+	return INF if sol.is_empty() else pieds.y - (sol.position as Vector3).y
+
+
+func _suivre_le_bond(delta: float) -> void:
+	_bond += delta
+	_traverser_la_foule()
+	if _joueur.get_node("VolPlane").actif() or _bond > 0.1 and _joueur.is_on_floor():
+		finir_le_bond()
+
+
+func finir_le_bond() -> void:
+	if not en_bond():
+		return
+	_bond = -1.0
+	_joueur.chute_max = 0.0
+	_ne_plus_traverser()
+	_joueur.reprendre_animation()
+
+
+# --- Coup de dague --------------------------------------------------------------------
+
+# Visible en main droite le temps du geste ; l'arbalète, tenue de la même main, se cache.
+func _sortir_la_dague(duree: float) -> void:
+	ranger_la_dague()
+	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
+	if squelettes.is_empty():
+		return
+	_dague_dans = duree
+	_dague_en_main = BoneAttachment3D.new()
+	_dague_en_main.name = "DagueEnMain"
+	_dague_en_main.bone_name = "handslot.r"
+	squelettes[0].add_child(_dague_en_main)
+	_dague_en_main.add_child(ArmeEnMain.modele(Catalogue.obtenir_objet(Styles.meilleure_dague(_donnees))))
+	var arme := squelettes[0].get_node_or_null("Equipement_arme") as BoneAttachment3D
+	if arme != null and arme.bone_name == "handslot.r":
+		_arme_cachee = arme
+		arme.hide()
+
+
+func ranger_la_dague() -> void:
+	_dague_dans = 0.0
+	if is_instance_valid(_dague_en_main):
+		_dague_en_main.free()
+	if is_instance_valid(_arme_cachee):
+		_arme_cachee.show()
+	_dague_en_main = null
+	_arme_cachee = null
+
+
+# --- Esquive ------------------------------------------------------------------------
+
+func _esquiver(capacite: Dictionary) -> void:
+	_finir_l_esquive()
+	_fiche_esquive = capacite
+	_esquive = float(capacite["duree"])
+	_donnees.personnage.protege = true
+	_traverser_le_feu()
+	_traverser_la_foule()
+	_fantome = _lueur(Color(VERT, 0.45))
+	_habiller_de(_fantome)
+	_trainee = _trainee_de(Color(VERT, 0.7), 60, 0.2)
+	_trainee.position = HAUTEUR
+	_joueur.add_child(_trainee)
+
+
+func _finir_l_esquive() -> void:
+	if not en_esquive():
+		return
+	_esquive = 0.0
+	_ne_plus_proteger()
+	_ne_plus_traverser()
+	_habiller_de(null)
+	if is_instance_valid(_trainee):
+		_trainee.queue_free()
+
+
+func _habiller_de(matiere: Material) -> void:
+	for maillage: MeshInstance3D in _joueur.get_node("Knight").find_children("*", "MeshInstance3D", true, false):
+		maillage.material_override = matiere
+
+
+func _faire_vivre_l_esquive(delta: float) -> void:
+	if _esquive <= delta:
+		_finir_l_esquive()
+		return
+	_esquive -= delta
+	# Ceux qui apparaissent en route aussi.
+	_traverser_le_feu()
+	_traverser_la_foule()
+	_combat._signaler_case(_fiche_esquive["id"], _esquive)
+	var pale := _esquive < DERNIERS_INSTANTS_S and fmod(_esquive, CLIGNOTEMENT_S) < CLIGNOTEMENT_S / 2.0
+	_fantome.albedo_color.a = 0.15 if pale else 0.45
 
 
 # --- Boule de feu instantanée ---------------------------------------------------
@@ -472,6 +766,8 @@ func instantanee_prete() -> bool:
 
 ## Appelé par CombatJoueur quand une capacité est partie.
 func noter_le_depart(capacite: Dictionary) -> void:
+	if capacite.get("avec_la_dague", false):
+		_sortir_la_dague(float(capacite["duree_action"]))
 	if capacite.get("instantanee", false):
 		_instantanee_dans = float(Styles.reglages()["boule_instantanee_s"])
 		instantanee_change.emit(false)
@@ -561,6 +857,14 @@ func _physics_process(delta: float) -> void:
 		_avancer_la_charge(delta)
 	if _bulle > 0.0:
 		_faire_vivre_la_bulle(delta)
+	if en_esquive():
+		_faire_vivre_l_esquive(delta)
+	if en_bond():
+		_suivre_le_bond(delta)
+	if _dague_dans > 0.0:
+		_dague_dans -= delta
+		if _dague_dans <= 0.0:
+			ranger_la_dague()
 	if _instantanee_dans > 0.0:
 		_instantanee_dans -= delta
 		if _instantanee_dans <= 0.0 and _style == "mage":
@@ -575,6 +879,8 @@ func _sur_style_change() -> void:
 		tout_arreter()
 	elif not Styles.set_complet(_donnees):
 		encaisse.finir()
+		_fleches = 0
+	ranger_la_dague()  # l'arme a pu être refaite en plein geste
 	# Sans sa cuirasse, son bouclier ou son niveau, il ne tient plus la garde. La
 	# recharge part, comme à la fin d'une garde.
 	if _combat.bouclier_leve() and not _combat._blocage["id"] in _donnees.personnage.sorts.obtenir_barre():

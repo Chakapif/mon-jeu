@@ -70,11 +70,17 @@ func _etiquette(taille: int) -> Label:
 func _process(delta: float) -> void:
 	var pouvoirs: Node = _combat.pouvoirs
 	var barre: Array = _joueur.personnage.sorts.obtenir_barre()
-	visible = pouvoirs != null and barre.size() >= TOUCHE and barre[TOUCHE - 1] != "" and not _un_panneau_est_ouvert()
+	# Les points du coup brutal arrivent bien avant le coup ultime.
+	var ultime: bool = barre.size() >= TOUCHE and barre[TOUCHE - 1] != ""
+	visible = pouvoirs != null and (ultime or "coup_brutal" in barre) and not _un_panneau_est_ouvert()
 	if not visible:
 		return
 	_temps += delta
+	_montrer_le_coup_brutal(barre)
+	_barre.visible = ultime
 	_placer()
+	if not ultime:
+		return
 	var nom: String = Catalogue.obtenir_capacite(barre[TOUCHE - 1])["nom"]
 	if pouvoirs.ultime_en_cours() != "":
 		var temps: Vector2 = pouvoirs.ultimes.temps()
@@ -89,7 +95,6 @@ func _process(delta: float) -> void:
 		_barre.value = pouvoirs.jauge
 		_remplissage.bg_color = OR.darkened(0.25)
 		_texte.text = "%s  %d %%" % [nom, floori(pouvoirs.jauge * 100.0)]
-	_montrer_le_coup_brutal(barre)
 
 
 func _un_panneau_est_ouvert() -> bool:

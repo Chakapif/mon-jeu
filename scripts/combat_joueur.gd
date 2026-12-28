@@ -83,7 +83,7 @@ const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "teleportation"]
+const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -107,6 +107,7 @@ var _cible: Node3D:
 var _cible_designee := false  # _cible vient de ciblage.gd
 var _cible_retenue := false   # la capacité est partie sur un ennemi, même libéré depuis
 var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
+var _charge_gardee := false  # l'appui attend que le coup en cours ait porté
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
@@ -197,9 +198,12 @@ func lancer(id: String) -> bool:
 		return false  # on se déplace, on n'attaque pas
 	if incante() and deplace and recharge_restante(id) == 0.0:
 		_annuler_incantation()  # l'esquive passe avant
-	# La charge du chevalier passe devant le coup en cours : en martelant 1, un appui
-	# sur deux serait perdu.
+	# La charge du chevalier coupe le coup simple : en martelant 1, un appui sur deux
+	# serait perdu. Un autre coup, déjà payé, porte d'abord : elle part juste après.
 	var passe_devant: bool = pouvoirs != null and capacite.get("effet", "") == "charge"
+	if passe_devant and recharge_restante(id) == 0.0 and _effet_dans >= 0.0 and _en_cours.get("id", "") != "coup_simple":
+		_charge_gardee = true
+		return true
 	if en_action() and not passe_devant or recharge_restante(id) > 0.0:
 		if recharge_restante(id) > 0.0:
 			capacite_refusee.emit(capacite)
@@ -279,6 +283,8 @@ func bloque_le_coup() -> bool:
 	if not bouclier_leve():
 		if pouvoirs == null or not pouvoirs.protege():
 			return false
+		if pouvoirs.en_esquive():  # le coup le traverse : ni choc ni étincelle
+			return true
 		# Dans le feu, la bulle arrête un coup à chaque image : une étincelle suffit.
 		if Engine.get_physics_frames() - _derniere_etincelle < 10:
 			return true
@@ -452,8 +458,25 @@ func interrompre() -> void:
 	_effet_dans = -1.0
 	_occupe = 0.0
 	_dash_restant = 0.0
+	_charge_gardee = false
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
+		pouvoirs.ranger_la_dague()
+
+
+## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
+func en_bond() -> bool:
+	return pouvoirs != null and pouvoirs.en_bond()
+
+
+## Vrai quand il redescend doucement après un bond.
+func plane() -> bool:
+	return pouvoirs != null and pouvoirs.plane()
+
+
+## Ce qui multiplie sa vitesse en ce moment (l'esquive).
+func facteur_vitesse() -> float:
+	return pouvoirs.facteur_vitesse() if pouvoirs != null else 1.0
 
 
 ## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
@@ -530,6 +553,9 @@ func _physics_process(delta: float) -> void:
 	_effet_dans -= delta
 	if _effet_dans < 0.0:
 		_appliquer_effet()
+		if _charge_gardee:
+			_charge_gardee = false
+			lancer("charge")
 
 
 func _appliquer_effet() -> void:
@@ -601,6 +627,8 @@ func _tirer() -> void:
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
 	projectile.add_to_group("projectiles_joueur")
+	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
+		pouvoirs.dorer(projectile)
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
 	projectile.position = depart
 	_joueur.get_parent().add_child(projectile)
@@ -666,6 +694,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_effet_dans = -1.0
 	_occupe = 0.0
 	_dash_restant = 0.0
+	_charge_gardee = false
 	_cible = null
 	if pouvoirs != null:
 		pouvoirs.tout_arreter()

@@ -198,25 +198,44 @@ func fouiller(corps: Node3D) -> bool:
 		get_node("/root/Debug").noter("butin", "ramassé : %s%s, %s" % [Butin.texte_monnaie(quantite),
 			" (lingot d'or)" if trouve["id"] == Butin.LINGOT else "", source])
 	else:
-		if not _donnees.inventaire.ramasser(cle, quantite):
-			message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
-			return false
-		get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
-		JournalObjets.noter({cle: quantite}, provenance)
-		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
-		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
-		# Une tenue vient avec son arme : elle entre même dans un sac plein.
+		var en_or := _changer_en_or(cle, quantite, provenance, source)
+		if not en_or:
+			if not _donnees.inventaire.ramasser(cle, quantite):
+				message("Sac plein : %s reste sur le corps" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
+				return false
+			get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
+			JournalObjets.noter({cle: quantite}, provenance)
+			var rarete := Catalogue.obtenir_rarete(objet["rarete"])
+			message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+		# Une tenue vient avec son arme : elle entre même dans un sac plein. Gardée,
+		# elle garde son arme ; changée en or, l'arme se juge à son tour.
 		for simple in trouve.get("avec", []):
+			if en_or and _changer_en_or(simple, 1, provenance, source):
+				continue
 			_donnees.inventaire.ajouter(simple)
 			get_node("/root/Debug").noter_objet("ramassé", simple, 1, source)
 			JournalObjets.noter({simple: 1}, provenance)
 			message("Avec : %s" % Butin.nom(simple))
 		if trouve.has("avec"):
 			_donnees.tenue_trouvee = true
-			message("Ouvre ton sac (B), clic droit pour enfiler ta tenue", Color(1.0, 0.85, 0.3))
+			if not en_or:
+				message("Ouvre ton sac (B), clic droit pour enfiler ta tenue", Color(1.0, 0.85, 0.3))
 	corps.prendre_butin()
 	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+	return true
+
+
+# Un objet blanc moins bien que le sien : ce que Gaspard en donnerait, à la place.
+# Renvoie false, sans rien donner, s'il mérite d'aller dans le sac.
+func _changer_en_or(cle: String, quantite: int, provenance: String, source: String) -> bool:
+	if not Butin.ne_vaut_que_l_or(_donnees, cle):
+		return false
+	var montant := Marchand.prix_rachat(cle) * quantite
+	_donnees.inventaire.gagner_pieces(montant)
+	get_node("/root/Debug").noter_objet("changé en or", cle, quantite, "%s, %s" % [Butin.texte_monnaie(montant), source])
+	JournalObjets.noter({cle: quantite}, "%s, %s" % [provenance, Butin.texte_monnaie(montant)], JournalObjets.EN_OR)
+	message("Changé en or : %s, + %s" % [Butin.nom(cle), Butin.texte_monnaie(montant)], Color(1.0, 0.85, 0.3))
 	return true
 
 

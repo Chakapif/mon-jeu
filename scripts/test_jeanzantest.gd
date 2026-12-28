@@ -60,11 +60,13 @@ func _lancer() -> void:
 	var essai := {"dash": Catalogue.obtenir_capacite("dash")["duree"], "vitesse": Catalogue.reglage("vitesse_joueur")}
 	_verifier(not Styles.actif() and not Catalogue.systeme_actif("ameliorations")
 		and Catalogue.obtenir_objet("hache")["degats"] != 16, "la carte d'essai n'a ni ses styles ni sa hache")
+	var experience_de_l_essai: int = Catalogue.obtenir_pnj("squelette_guerrier")["experience_donnee"]
 	var sorts_de_l_essai := _degats_et_recharge(["boule_de_feu", "foudre"])
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	_verifier(Catalogue.obtenir_capacite("dash")["duree"] == essai["dash"] and essai["dash"] != commun["dash"]
 		and Catalogue.reglage("vitesse_joueur") == essai["vitesse"] and Catalogue.systeme_actif("vagues"),
 		"Jeanzantest garde les réglages de l'essai")
+	_verifier(experience_de_l_essai != 50 and Catalogue.obtenir_pnj("squelette_guerrier")["experience_donnee"] == 50, "l'expérience divisée par deux ici seulement (essai : %d)" % experience_de_l_essai)
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
@@ -208,12 +210,10 @@ func _controler_les_tenues(carte: Node) -> void:
 	var mana: int = _joueur.personnage.obtenir_mana_max()
 	await _porter("torse", "cuirasse")
 	await _porter("arme", "epee")
-	_verifier(_barre() == ["coup_simple", "", "charge", "coup_brutal", "", "geant"], "chevalier : charge, coup brutal, Géant %s" % [_barre()])
+	_verifier(_barre() == ["coup_simple", "", "", "", "", ""], "au niveau 1, un seul sort ; les autres sont dans test_sorts.gd %s" % [_barre()])
 	_verifier(is_equal_approx(combat.reduction_armure(), 0.5), "la cuirasse arrête la moitié des dégâts")
 	_verifier(player.vitesse == vitesse, "le chevalier n'est pas ralenti")
-	_verifier(carte.get_node("Hud/Racine/JaugeUltime").visible, "la jauge apparaît")
 	await _porter("arme", "hache")
-	_verifier(_barre()[1] == "lancer_hache", "la hache se lance")
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"armure": 1}})
 	var totaux: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur).obtenir_totaux()
 	_verifier(is_equal_approx(60.0 * totaux["facteur_degats"], combat.pouvoirs.degats(60, Catalogue.obtenir_capacite("coup_simple")))
@@ -228,8 +228,8 @@ func _controler_les_tenues(carte: Node) -> void:
 	_verifier(combat.reduction_armure() == 0.0, "l'elfe renonce à l'armure du torse")
 	_verifier(is_equal_approx(player.vitesse, vitesse * 1.15), "l'elfe court 15 % plus vite")
 	_verifier(Styles.valeur(_joueur, "nombre_sauts", 1.0) == 2.0, "double saut")
-	_verifier(is_equal_approx(Styles.valeur(_joueur, "cadence_arc", 1.0), 0.87), "15 % de flèches en plus")
-	_verifier(_barre() == ["tir_puissant", "", "", "", "", "pluie_fleches"], "barre de l'elfe %s" % [_barre()])
+	_verifier(Styles.valeur(_joueur, "cadence_arc", 1.0) == 1.0, "la flèche dorée remplace les 15 % de flèches en plus")
+	_verifier(_barre()[0] == "tir_puissant", "l'arc donne le tir puissant")
 	var sans_couronne := Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("tir_puissant"))
 	await _porter("casque", "couronne_elfe")
 	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("tir_puissant")), sans_couronne * 1.05), "couronne : +5 % à l'arc")
@@ -237,14 +237,14 @@ func _controler_les_tenues(carte: Node) -> void:
 	await _porter("torse", "robe_magicien")
 	_verifier("boule_de_feu" not in _barre() and "foudre" not in _barre(), "robe sans bâton : aucun sort")
 	await _porter("arme", "baton")
-	_verifier(_barre() == ["boule_de_feu", "foudre", "", "", "", "pluie_meteores"], "le bâton donne les sorts, pas de téléportation avant le niveau 7 %s" % [_barre()])
+	_verifier(_barre()[0] == "boule_de_feu", "le bâton donne la boule de feu")
 	_verifier(_joueur.personnage.obtenir_mana_max() == roundi(mana * 1.15), "+15 % de mana")
 	var sans_chapeau := Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("foudre"))
 	await _porter("casque", "chapeau_magicien")
 	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("foudre")), sans_chapeau * 1.05), "chapeau : +5 % de magie")
-	_joueur.personnage.definir_niveau(7)
+	_joueur.personnage.definir_niveau(4)
 	await _images(2)
-	_verifier(_barre()[2] == "teleportation", "téléportation au niveau 7")
+	_verifier(_barre() == ["boule_de_feu", "foudre", "teleportation", "", "", ""], "téléportation au niveau 4 %s" % [_barre()])
 	await _porter("arme", "epee")
 	_verifier(_barre()[0] == "coup_simple", "épée en main : plus de sort, même en robe")
 	_joueur.personnage.definir_niveau(1)
@@ -300,24 +300,23 @@ func _controler_la_chance() -> void:
 	var tombees := 0
 	for i in 2000:
 		tombees += 1 if not Tenues.d_un_ennemi(_joueur, rng, 100).is_empty() else 0
-	_verifier(tombees > 20 and tombees < 120, "avant le niveau 5, c'est rare (%d sur 2000)" % tombees)
-	_joueur.personnage.definir_niveau(5)
+	_verifier(tombees > 20 and tombees < 120, "avant le niveau 4, c'est rare (%d sur 2000)" % tombees)
+	_joueur.personnage.definir_niveau(4)
 	var ids := {}
 	var complet := true
 	for i in 60:
 		var butin := Tenues.d_un_ennemi(_joueur, rng, 100)
 		complet = complet and not butin.is_empty() and butin["avec"].size() == 1
 		ids[butin.get("id", "")] = true
-	_verifier(complet and ids.size() == 3, "au niveau 5, la première est sûre, au hasard parmi trois, avec son arme %s" % [ids.keys()])
-	_joueur.personnage.definir_niveau(4)
-	_joueur.personnage.definir_niveau(4)
+	_verifier(complet and ids.size() == 3, "au niveau 4, la première est sûre, au hasard parmi trois, avec son arme %s" % [ids.keys()])
+	_joueur.personnage.definir_niveau(3)
 	var reste: int = _joueur.personnage.obtenir_experience_requise()
-	_verifier(not Tenues.d_un_ennemi(_joueur, rng, reste).is_empty(), "le monstre qui fait passer niveau 5 la lâche déjà")
+	_verifier(not Tenues.d_un_ennemi(_joueur, rng, reste).is_empty(), "le squelette qui fait passer du 3 au 4 la lâche déjà")
 	_joueur.tenue_trouvee = true
 	_joueur.personnage.definir_niveau(7)
 	var entre := Tenues.chance(_joueur)
 	_joueur.personnage.definir_niveau(10)
-	_verifier(entre < 0.02 and Tenues.chance(_joueur) > 4.0 * entre, "presque rien entre 5 et 10, normal ensuite")
+	_verifier(entre < 0.02 and Tenues.chance(_joueur) > 4.0 * entre, "presque rien entre 4 et 10, normal ensuite")
 	_joueur.personnage.definir_niveau(1)
 	_joueur.tenue_trouvee = false
 
@@ -350,23 +349,22 @@ func _controler_les_cartes(carte: Node) -> void:
 	var etrangeres := 0
 	for i in 200:
 		for a in ameliorations.tirer(3):
-			etrangeres += 1 if a["style"] in ["guerrier", "elfe"] or a["arme"] in ["melee", "arc"] else 0
+			etrangeres += 1 if a["style"] in ["guerrier", "elfe"] else 0
 	_verifier(etrangeres == 0, "un magicien ne voit jamais une carte de chevalier, d'elfe ou d'épée")
 	var dues := ameliorations.choix_dus()
 	await _prendre(ecran, 0)
 	_verifier(dues == 1 and ameliorations.choix_dus() == 0 and not ecran.est_ouvert() and not paused, "une carte prise, le jeu reprend")
 
-	ameliorations.charger_dictionnaire({"acquises": {"bouclier_magique": 1, "vie": 2, "degats_magie": 1}, "paliers_choisis": 1})
+	ameliorations.charger_dictionnaire({"acquises": {"vie": 2, "degats_magie": 1}, "paliers_choisis": 1})
 	await _images(2)
 	var pv: int = Catalogue.obtenir_classe("mj")["points_de_vie"] + 4 * int(Catalogue.obtenir_classe("mj")["gain_pv_par_niveau"])
-	_verifier(_barre()[3] == "bouclier_magique", "la carte donne le bouclier magique (4)")
 	_verifier(personnage.obtenir_pv_max() == pv + 400, "deux cartes de vie : +400 (%d)" % personnage.obtenir_pv_max())
 	await _porter("torse", "cuirasse")
 	await _porter("arme", "epee")
-	_verifier(_barre()[3] == "coup_brutal" and Styles.valeur(_joueur, "degats_magie", 1.0) == 1.0, "en cuirasse, les cartes de magie dorment")
-	_verifier(personnage.obtenir_pv_max() == pv + 400 and ameliorations.nombre("bouclier_magique") == 1, "les cartes pour tous restent, rien n'est perdu")
-	await _porter("torse", "robe_magicien")
-	_verifier(_barre()[3] == "bouclier_magique", "la robe remise, elles se réveillent")
+	_verifier(Styles.valeur(_joueur, "degats_magie", 1.0) == 1.0, "l'épée en main, les cartes de magie dorment")
+	_verifier(personnage.obtenir_pv_max() == pv + 400 and ameliorations.nombre("degats_magie") == 1, "les cartes pour tous restent, rien n'est perdu")
+	await _porter("arme", "baton")
+	_verifier(is_equal_approx(Styles.valeur(_joueur, "degats_magie", 1.0), 1.2), "le bâton repris, elles se réveillent")
 
 	# Choix du game designer : « Double saut » est pour tous et s'ajoute à la cape.
 	ameliorations.charger_dictionnaire({"acquises": {"double_saut": 1}, "paliers_choisis": 1})
@@ -391,8 +389,8 @@ func _controler_le_bouclier(carte: Node) -> void:
 	for cas in [["cuirasse", 7], ["cuirasse", 8], ["cape_elfe", 8], ["robe_magicien", 8], ["", 8]]:
 		await _au_niveau(cas[1])
 		await _mettre("torse", cas[0])
-		cases["%s %d" % cas] = _barre()[4]
-	_verifier(cases == {"cuirasse 7": "", "cuirasse 8": "blocage", "cape_elfe 8": "", "robe_magicien 8": "", " 8": ""}, "touche 5 %s" % [cases])
+		cases["%s %d" % cas] = _barre().find("blocage")
+	_verifier(cases == {"cuirasse 7": -1, "cuirasse 8": 4, "cape_elfe 8": -1, "robe_magicien 8": -1, " 8": -1}, "touche 5, avec la cuirasse seulement %s" % [cases])
 	await _porter("torse", "cuirasse")
 	_verifier(combat.lancer_case(4) and combat.bouclier_leve(), "il le lève")
 	await _porter("torse", "cape_elfe")
@@ -493,9 +491,8 @@ func _controler_les_infobulles(carte: Node) -> void:
 	print("\n-- Ce que dit chaque sort au survol --")
 	var pouvoirs: Node = carte.get_node("Player/CombatJoueur").pouvoirs
 	var sorts := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "foudre", "teleportation", "bouclier_magique",
-		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores"]
+		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "tir_multiple", "bond", "coup_dague", "esquive", "tourbillon"]
 	await _au_niveau(10)
-	_joueur.ameliorations.charger_dictionnaire({"acquises": {"bouclier_magique": 1}, "paliers_choisis": 2})
 	await _porter("bouclier", "ecu")
 	var lus := {}
 	var ecarts := []
@@ -509,16 +506,17 @@ func _controler_les_infobulles(carte: Node) -> void:
 			var capacite := Catalogue.obtenir_capacite(id)
 			if not is_equal_approx(Styles.recharge(_joueur, capacite), pouvoirs.adapter(capacite)["delai_recharge"]):
 				ecarts.append("%s, %s" % [id, cas])
-	_verifier(ecarts.is_empty(), "la recharge écrite est la vraie, pour les 14 sorts et les 4 tenues %s" % [ecarts])
+	_verifier(ecarts.is_empty(), "la recharge écrite est la vraie, pour tous les sorts et les 4 tenues %s" % [ecarts])
 	var muets := sorts.filter(func(id: String) -> bool:
 		return not lus.has(id) or lus[id][0] != Catalogue.obtenir_capacite(id)["nom"] or not lus[id][1].ends_with(".") or "{" in "".join(lus[id]))
 	_verifier(muets.is_empty(), "un nom, puis une phrase pour chacun ; muets : %s" % [muets])
 	var tir: PackedStringArray = lus["tir_puissant"]
 	_verifier(tir[1] == "Une flèche plus forte, pour les ennemis solides." and tir[2].begins_with("Dégâts : ")
-		and tir[3] == "Coût : 10 mana" and tir[4] == "Recharge : 2,5 s", "tir puissant à l'arbalète, sans cape : %s" % [tir])
+		and tir[3] == "Coût : 10 mana" and tir[4] == "Recharge : 2,5 s", "tir puissant : %s" % [tir])
 	_verifier("Coût : gratuit" in lus["tir_rapide"] and lus["tir_rapide"][1] != tir[1], "tir rapide : %s" % [lus["tir_rapide"]])
 	_verifier("Recharge : 40 s" in lus["blocage"] and "4 s" in lus["blocage"][1], "bouclier : %s" % [lus["blocage"]])
-	_verifier("14 m" in lus["charge"][1] and "15 m" in lus["teleportation"][1], "les distances sont dites")
+	_verifier("14 m" in lus["charge"][1] and "15 m" in lus["teleportation"][1] and "15 m" in lus["tir_multiple"][1] and "10 m" in lus["bond"][1], "les distances sont dites")
+	_verifier(lus["coup_dague"][2].begins_with("Ta dague : Dague"), "le coup de dague dit laquelle : %s" % [lus["coup_dague"]])
 	var opacites: Array = [carte.get_node("Hud/Racine"), carte.get_node("Boutique").panneau, carte.get_node("Essais/CoffrePersonnel").fenetre.panneau].map(
 		func(c: Control) -> float: return c.get_theme_stylebox("panel", "TooltipPanel").bg_color.a)
 	_verifier(opacites.min() >= 0.9, "les info-bulles ont un fond presque opaque : touches, sac, boutique et coffre %s" % [opacites])
@@ -574,7 +572,7 @@ func _controler_les_accessoires(carte: Node) -> void:
 		var jauge: float = pouvoirs.jauge
 		if gagnee[0] != 100 or cas[0] != "" and not is_equal_approx(jauge, 0.4 / cas[3]) or not "en %d %%" % roundi(100 - 100 * cas[3]) in anneau:
 			fautes.append("%s, anneau : %d, jauge %.3f, « %s »" % [cas[0], gagnee[0], jauge, anneau])
-		if avec_livre[4] != "" or _barre()[4] != "":
+		if "blocage" in avec_livre or "blocage" in _barre():
 			fautes.append("%s : la touche 5 ne lève pas un livre ni un anneau" % cas[0])
 		if not _joueur.inventaire.possede("livre_magicien") or personnage.equipement.obtenir("bouclier") != "anneau_elfique":
 			fautes.append("%s : l'anneau prend la place du livre" % cas[0])
@@ -605,7 +603,7 @@ func _controler_les_accessoires(carte: Node) -> void:
 	await _porter("torse", "robe_magicien")
 	await _porter("bouclier", "livre_magicien")
 	var progression: Node = carte.get_node("Player/Progression")
-	for cas in [["squelette_guerrier", 120], ["gardien_ogre", 144]]:
+	for cas in [["squelette_guerrier", 60], ["gardien_ogre", 72]]:
 		gagnee[0] = 0
 		var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 		ennemi.id_pnj = cas[0]
@@ -619,12 +617,12 @@ func _controler_les_accessoires(carte: Node) -> void:
 		ennemi.queue_free()
 	gagnee[0] = 0
 	var quetes := GestionnaireQuetes.new()
-	quetes.accepter("quete_squelettes")
-	for i in 10:
+	quetes.accepter("quete_premiers_os")
+	for i in 3:
 		quetes.noter_mort("squelette")
-	quetes.rendre("quete_squelettes", personnage)
-	_verifier(gagnee[0] == 480, "une quête aussi (%d)" % gagnee[0])
-	await _au_niveau(8)
+	quetes.rendre("quete_premiers_os", personnage)
+	_verifier(gagnee[0] == 120, "une quête aussi (%d)" % gagnee[0])
+	await _au_niveau(10)
 
 	var squelette: Skeleton3D = carte.get_node("Player/Knight").find_children("*", "Skeleton3D", true, false)[0]
 	var places := []
@@ -851,7 +849,7 @@ func _controler_la_sauvegarde() -> void:
 		await _images(3)
 	_verifier(personnage.obtenir_pv_max() == pv_max and _joueur.bisous == 1 and _joueur.ameliorations.nombre("vie") == 1,
 		"bisou et cartes comptés une seule fois après trois reprises (%d, attendu %d)" % [personnage.obtenir_pv_max(), pv_max])
-	_verifier(Styles.style_de(personnage.equipement) == "elfe" and _barre()[5] == "pluie_fleches", "la tenue et la barre reviennent")
+	_verifier(Styles.style_de(personnage.equipement) == "elfe" and _barre()[2] == "bond", "la tenue et la barre reviennent")
 	_verifier(personnage.equipement.obtenir("bouclier") == "livre_magicien:epique" and personnage.experience_rapportee(100) == 122,
 		"le livre aussi, compté une seule fois (+%d %%)" % (personnage.experience_rapportee(100) - 100))
 	_effacer_les_fichiers()
@@ -876,7 +874,7 @@ func _controler_une_ancienne_partie() -> void:
 			and _joueur.inventaire.vers_dictionnaire() == {"dague_rouillee": 1, "potion_vie": 7}, "tout l'équipement et le sac")
 		_verifier(["vie", "degats_arc", "cadence_arc", "double_saut", "duree_fleches"].all(func(id: String) -> bool: return _joueur.ameliorations.nombre(id) == 1)
 			and _joueur.ameliorations.acquises().size() == 5 and _joueur.ameliorations.choix_dus() == 0, "les 5 cartes, sans choix en plus")
-		_verifier(_barre() == ["tir_rapide", "tir_puissant", "", "", "", "pluie_fleches"], "la case 5 est vide : l'écu ne se lève plus %s" % [_barre()])
+		_verifier(_barre() == ["tir_rapide", "tir_multiple", "bond", "coup_dague", "esquive", "pluie_fleches"], "les six sorts de l'elfe : l'écu ne se lève plus %s" % [_barre()])
 		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
 	_effacer_les_fichiers()
 	sauvegarde.chemin = chemin

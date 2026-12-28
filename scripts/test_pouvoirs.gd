@@ -105,7 +105,8 @@ func _perdu(ennemi: Node) -> int:
 	return ennemi.pv_max - ennemi.personnage.obtenir_pv()
 
 
-func _lancer() -> void:
+# La carte, sans ses squelettes. test_sorts.gd s'en sert aussi.
+func _ouvrir() -> void:
 	OS.add_logger(_oreille)
 	_donnees = root.get_node("Joueur")
 	var scene: String = Cartes.CARTES["jeanzantest"]["scene"]
@@ -124,6 +125,14 @@ func _lancer() -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	_pouvoirs = _combat.pouvoirs
 
+
+func _conclure() -> void:
+	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _lancer() -> void:
+	await _ouvrir()
 	await _coups_de_melee()
 	await _combat_sans_mana()
 	await _attaque_automatique()
@@ -149,9 +158,7 @@ func _lancer() -> void:
 	var tus := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "pluie_fleches", "pluie_meteores"].filter(
 		func(id: String) -> bool: return not _coups.has(id))
 	_verifier(tus.is_empty(), "chaque coup des styles s'annonce ; muets : %s" % [tus])
-
-	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
-	quit(1 if _echecs > 0 else 0)
+	_conclure()
 
 
 func _coups_de_melee() -> void:
@@ -460,8 +467,8 @@ func _elfe() -> void:
 
 func _magicien() -> void:
 	print("\n-- Le magicien --")
-	_donnees.personnage.definir_niveau(7)
-	_donnees.ameliorations.charger_dictionnaire({"acquises": {"bouclier_magique": 1}, "paliers_choisis": 1})
+	_donnees.personnage.definir_niveau(8)
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 1})
 	await _style("robe_magicien", "baton")
 	await _preparer()
 	var depart := _joueur.global_position

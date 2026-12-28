@@ -87,7 +87,7 @@ const FORME_JOUEUR := {
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"ameliorations": {"acquises": {"*": TYPE_FLOAT}, "paliers_choisis": TYPE_FLOAT, "offerts": TYPE_FLOAT},
 	"style": {"depart_donne": TYPE_BOOL, "tenue_trouvee": TYPE_BOOL, "bisous": TYPE_FLOAT,
-		"recompenses_dues": TYPE_FLOAT, "barre": TYPE_BOOL},
+		"recompenses_dues": TYPE_FLOAT, "barre": TYPE_BOOL, "sorts_vus": []},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
 		"statut": TYPE_FLOAT, "recompense_donnee": TYPE_BOOL, "fois_rendue": TYPE_FLOAT,

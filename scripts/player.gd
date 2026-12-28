@@ -41,6 +41,7 @@ const ANIM_IDLE := "kaykit/Idle_A"
 const ANIM_MARCHE := "kaykit/Walking_A"
 const ANIM_COURSE := "kaykit/Running_A"
 const ANIM_SAUT := "kaykit/Jump_Full_Short"
+const ANIM_PLANE := "vol/Jump_Idle"            # chargée par vol_plane.gd
 const ANIM_RECUL := "recul/Walking_Backwards"  # rangée dans les squelettes
 const ANIMS_A_CHARGER := ["Idle_A", "Walking_A", "Running_A", "Jump_Full_Short"]
 const ANIMS_EN_BOUCLE := ["Idle_A", "Walking_A", "Running_A"]
@@ -75,6 +76,10 @@ var cap := 0.0
 ## Vrai quand une touche, la souris ou une capacité le déplace.
 var en_deplacement := false
 
+## Vitesse de chute à ne pas dépasser (m/s), 0 : aucune limite.
+var chute_max := 0.0
+
+var _elan := 0.0                    # vitesse verticale à prendre à la prochaine image
 var _recule := false
 var _sauts_en_air := 0              # sauts encore possibles sans toucher le sol
 var _animation_courante := ""       # évite de relancer la même animation
@@ -99,6 +104,10 @@ func _actualiser_vitesse() -> void:
 
 func _sauter() -> void:
 	velocity.y = force_saut * sqrt(Styles.valeur(get_node("/root/Joueur"), "hauteur_saut", 1.0))
+
+## Part vers le haut à la prochaine image, même les pieds au sol.
+func s_elancer(vitesse_verticale: float) -> void:
+	_elan = vitesse_verticale
 
 ## Direction horizontale du cap.
 func devant() -> Vector3:
@@ -141,7 +150,10 @@ func _physics_process(delta: float) -> void:
 	# Mort, il ne fait que tomber : ni course ni saut.
 	var a_terre: bool = $RetourAuSpawn.en_cours()
 	var etourdi := a_terre or Etourdissement.est_etourdi(self)
-	if is_on_floor():
+	if _elan > 0.0:
+		velocity.y = _elan
+		_elan = 0.0
+	elif is_on_floor():
 		_sauts_en_air = roundi(Styles.valeur(get_node("/root/Joueur"), "nombre_sauts", 1.0)) - 1
 		if Input.is_action_just_pressed("sauter") and not etourdi:
 			_sauter()
@@ -155,6 +167,8 @@ func _physics_process(delta: float) -> void:
 		reprendre_animation()
 	else:
 		velocity.y -= gravite * delta
+	if chute_max > 0.0:
+		velocity.y = maxf(velocity.y, -chute_max)
 
 	# --- 2) Direction de déplacement (clavier et boutons de la souris) ----
 	var direction := Vector3.ZERO if etourdi else direction_demandee()
@@ -170,6 +184,8 @@ func _physics_process(delta: float) -> void:
 	var imposee := Vector3.ZERO
 	var combat := get_node_or_null("CombatJoueur")
 	if combat != null:
+		velocity.x *= combat.facteur_vitesse()
+		velocity.z *= combat.facteur_vitesse()
 		imposee = combat.vitesse_imposee(delta)
 	if imposee != Vector3.ZERO:
 		velocity.x = imposee.x
@@ -283,7 +299,7 @@ func _mettre_a_jour_animation() -> void:
 
 	if not is_on_floor() or velocity.y > 0.0:
 		# En l'air (montée, retombée ou tout juste décollé) : animation de saut.
-		anim_voulue = ANIM_SAUT
+		anim_voulue = ANIM_PLANE if $CombatJoueur.plane() else ANIM_SAUT
 	elif vitesse_horizontale > 0.1:
 		# Au sol et en mouvement : course si rapide, sinon marche. Le seuil est à
 		# mi-chemin des deux allures : il suit les réglages.

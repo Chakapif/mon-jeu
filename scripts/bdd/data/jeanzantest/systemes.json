@@ -1,6 +1,7 @@
 {
 	"_": "Jeanzantest garde ses règles : butin, équipement, mort et touches d'avant la réunion avec la carte d'essai.",
 	"butin_a_niveau": false,
+	"blancs_en_or": true,
 	"equipement_16": false,
 	"tout_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": true,

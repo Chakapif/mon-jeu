@@ -15,7 +15,7 @@
    "ajoute": {"type": "number"},
    "maximum": {"type": "integer"},
    "style": {"type": "string", "enum": ["guerrier", "elfe", "mage"]},
-   "arme": {"type": "string", "enum": ["melee", "arc", "magie"]}
+   "sorts": {"type": "array", "items": {"type": "string", "x-reference": "capacites"}}
   },
   "additionalProperties": false,
   "required": ["id", "nom", "phrase", "effet", "icone", "agit_sur", "maximum"]

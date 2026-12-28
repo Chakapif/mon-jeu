@@ -7,9 +7,10 @@ extends Node
 ## qu'une carte change est dans bdd/data/ameliorations.json ("agit_sur" : les noms
 ## sont dans styles.gd). L'écran est dans ecran_choix.gd.
 ##
-## Une carte peut appartenir à un style (« style ») ou à une sorte d'arme
-## (« arme ») : elle n'est proposée que là, et elle DORT dès qu'on porte autre
-## chose. Elle n'est pas perdue : elle se réveille quand on y revient.
+## Une carte de classe améliore un ou plusieurs sorts (« sorts ») : elle n'est proposée
+## que si l'arme ou la tenue portée en donne un, même pas encore appris, et elle DORT
+## dès qu'on porte autre chose. Elle n'est pas perdue : elle se réveille quand on y
+## revient. « style » dit seulement sa classe.
 ##
 ## Un choix est dû tous les "niveaux_par_choix" niveaux (reglages.json), plus ceux
 ## qu'on offre (offrir_choix). Système « ameliorations ».
@@ -47,9 +48,8 @@ func valeur(nom: String, base: float) -> float:
 ## Vrai si la carte va avec la tenue et l'arme portées en ce moment.
 func eveillee(definition: Dictionary) -> bool:
 	var equipement: Equipement = _joueur.personnage.equipement
-	if definition["style"] != "" and definition["style"] != Styles.style_de(equipement):
-		return false
-	return definition["arme"] == "" or definition["arme"] == Styles.famille(equipement.obtenir("arme"))
+	return definition["sorts"].is_empty() \
+		or definition["sorts"].any(func(id: String) -> bool: return Styles.donne(equipement, id))
 
 
 ## Combien de fois [param id] a été prise.
@@ -71,11 +71,11 @@ func possibles() -> Array:
 		return nombre(a["id"]) < a["maximum"] and eveillee(a))
 
 
-## [param combien] cartes différentes. Celles du style ou de l'arme passent
+## [param combien] cartes différentes. Celles de classe passent
 ## d'abord, sauf la dernière : il y a toujours une carte pour tous.
 func tirer(combien: int) -> Array:
-	var propres := possibles().filter(func(a: Dictionary) -> bool: return a["style"] != "" or a["arme"] != "")
-	var communes := possibles().filter(func(a: Dictionary) -> bool: return a["style"] == "" and a["arme"] == "")
+	var propres := possibles().filter(func(a: Dictionary) -> bool: return a["style"] != "")
+	var communes := possibles().filter(func(a: Dictionary) -> bool: return a["style"] == "")
 	var tirage: Array = []
 	while tirage.size() < combien and not (propres.is_empty() and communes.is_empty()):
 		var derniere := tirage.size() == combien - 1
@@ -139,11 +139,9 @@ static func texte_effet(definition: Dictionary) -> String:
 	return definition["effet"].replace("{n}", str(roundi(chiffre)))
 
 
-## Quand la carte sert : « Chevalier », « Arc »... ou "" si elle sert toujours.
+## Avec quoi la carte sert : « Cuirasse », « Arc, arbalète »... ou "" si c'est toujours.
 static func texte_style(definition: Dictionary) -> String:
-	if definition["style"] != "":
-		return str(Styles.reglages()["noms"][definition["style"]])
-	return {"": "", "melee": "Épée, hache, dague", "arc": "Arc, arbalète", "magie": "Bâton"}[definition["arme"]]
+	return Styles.sources_de(definition["sorts"])
 
 
 # --- Sérialisation -------------------------------------------------------------
@@ -154,11 +152,15 @@ func vers_dictionnaire() -> Dictionary:
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	_acquises.clear()
+	_paliers_choisis = maxi(int(donnees.get("paliers_choisis", 0)), 0)
+	_offerts = maxi(int(donnees.get("offerts", 0)), 0)
 	var lues = donnees.get("acquises", {})
 	if typeof(lues) == TYPE_DICTIONARY:
 		for id in lues:
-			if int(lues[id]) > 0:
+			if int(lues[id]) <= 0:
+				continue
+			if Catalogue.obtenir_amelioration(id).is_empty() and not Catalogue.table_abimee("ameliorations"):
+				_offerts += int(lues[id])  # une carte retirée du jeu : on en choisit une autre
+			else:
 				_acquises[id] = int(lues[id])
-	_paliers_choisis = maxi(int(donnees.get("paliers_choisis", 0)), 0)
-	_offerts = maxi(int(donnees.get("offerts", 0)), 0)
 	change.emit()

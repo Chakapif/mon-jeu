@@ -16,8 +16,7 @@
 		"_recharge": "elle part quand le bouclier se baisse : 4 + 36 = 40 s entre deux levées",
 		"id": "blocage",
 		"duree_blocage": 4.0,
-		"delai_recharge": 36.0,
-		"niveau_requis": 8
+		"delai_recharge": 36.0
 	},
 	{
 		"id": "tir_rapide",

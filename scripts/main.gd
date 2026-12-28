@@ -23,6 +23,7 @@ const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
+const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"
@@ -105,6 +106,7 @@ func _raccorder_les_styles() -> void:
 	$Hud/Racine.add_child(JaugeUltime.new($Hud, combat))
 	add_child(RecompenseQuete.new())
 	add_child(CommandesStyles.new(combat))
+	add_child(AnnonceSort.new($Hud, combat))
 	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
 		$Hud.faire_briller(0, prete))
 

@@ -83,13 +83,31 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 - Ce qu'elle garde à elle, éteint ou remis à ses valeurs dans `jeanzantest/` : butin sans niveau, quatre emplacements d'équipement, sac rangé tout seul, mort qui laisse l'or, les potions et les quêtes, potions à nombre fixe sans attente, tireurs à 12 m, pas d'entraide, pas d'arbalétriers dans les vagues, Maëlle reste à sa place. Les corps de boss ne laissent qu'épée et hache comme armes ; les gardiens, le butin d'un ennemi ordinaire (`gardien.gd`). Un nouveau réglage de l'essai s'y applique tant qu'elle ne dit pas autre chose.
 - Elle a le donjon et la tour ouverts, et le coffre personnel : ce qu'on y range survit à la mort, qui prend le reste de l'équipement (`test_coffre_jeanzantest.gd`).
 - `styles.gd` : la tenue du torse fait le style, l'arme fait les coups. Tout se déduit de ce qu'on porte ; `valeur()` donne un chiffre avec tenue et cartes, `barre()` les six touches, `recharge()` l'attente d'un sort.
+- Six sorts par classe (`sorts` dans `styles.json`). L'arme donne ceux des niveaux 1, 2 et 6 (touches 1, 2, 4), la tenue ceux des niveaux 4, 8 et 10 (touches 3, 5, 6). Un mélange prend donc les coups de l'une et les pouvoirs de l'autre.
+
+| Niveau | Touche | Chevalier | Elfe | Magicien |
+|---|---|---|---|---|
+| 1 | 1 | Coup simple | Tir puissant (arc), Tir rapide (arbalète) | Boule de feu |
+| 2 | 2 | Coup brutal | Tir multiple | Foudre |
+| 4 | 3 | Charge | Bond de géant | Téléportation |
+| 6 | 4 | Lancer de hache | Coup de dague | Tourbillon |
+| 8 | 5 | Lever de bouclier | Esquive | Bouclier magique |
+| 10 | 6 | Géant | Pluie de flèches | Pluie de météores |
+
+- Un sort appris s'annonce une seule fois : bandeau de 5 s et case qui brille (`annonce_sort.gd`). Les sorts déjà annoncés sont dans la partie enregistrée (`sorts_vus`).
+- Tir multiple : une flèche sur la cible et sur chaque ennemi à 15 m d'elle, 30 au plus. Bond de géant : 10 m de haut, descente lente, attaques permises. Coup de dague : plus fort avec la meilleure dague portée ou rangée dans le sac. Esquive : 3 s intouchable, à travers la foule.
+- Tourbillon (`tourbillon.gd`) : attire et sonne les squelettes à 10 m, reste où il s'est ouvert, sans effet sur les dragons et les gardiens.
+- Flèche dorée : avec la cape et un arc ou une arbalète, une flèche sur cinq fait le double de dégâts (`fleche_doree`). Le tir multiple et la pluie de flèches ne comptent pas.
+- Rythme : deux fois plus de squelettes par niveau qu'avant, 90 pour le niveau 10.
+- Pas plus de `sons_par_image` sons situés à la fois (`reglages.json`, 6 ici, sans limite ailleurs) : trente coups portés ensemble en demandaient 90 et figeaient l'image.
 - Bonus de set (`set_complet()` : la tenue et une arme du même style). Le chevalier fait +50 % aux dragons et aux gardiens (`contre`), et survit à une attaque mortelle de dragon (`encaisse`, `encaisse.gd`) : elle prend la moitié de sa vie maximale, puis les suivantes ne touchent plus pendant 1,5 s. Le mur de feu tue toujours. À moitié de sa vie ou moins, il meurt. À l'écran : bord rouge, héros qui clignote en doré, texte qui dit de se soigner, sous les barres de boss.
 - Lever de bouclier (touche 5) : chevalier seulement, avec un vrai bouclier, à partir du niveau 8 ; 4 s levé, 40 s entre deux levées (`blocage` dans `jeanzantest/capacites.json`, la recharge part quand il se baisse).
 - Main gauche (emplacement interne `bouclier`) : un bouclier, le livre du magicien (plus d'expérience) ou l'anneau elfique (coup ultime chargé en moins de temps). Un seul à la fois. De commun à légendaire : 15, 17, 19, 22 ou 25 %, et 5 points de plus avec la robe pour le livre, avec la cape pour l'anneau. Le taux suit la tenue du moment (`accessoires` dans `styles.json`).
+- Un objet blanc trouvé sur un corps ou dans un coffre se change en pièces, au prix de vente de Gaspard, si le héros porte une meilleure couleur au même endroit (système `blancs_en_or`, `Butin.ne_vaut_que_l_or()`). Jamais une tenue d'un autre style ni une arme d'une autre famille (mêlée, tir, magie), qui servent aux mélanges, ni un cadeau, un achat ou un objet repris au coffre ou au sol (`test_blancs_en_or.gd`).
 - Couronne et chapeau : 5, 6, 8, 11 ou 15 % selon la couleur (`bonus_selon_rarete`). Toutes les coiffes se voient avec toutes les tenues ; le chapeau est agrandi sur une autre tête que celle du magicien.
-- `pouvoirs.gd`, `ultimes.gd`, `hache_volante.gd` : coups en éventail, charge, téléportation, bouclier magique, jauge et coups ultimes. Posés sous `CombatJoueur` seulement si `styles` est allumé.
+- `pouvoirs.gd`, `ultimes.gd`, `hache_volante.gd` : les sorts de chaque classe, la jauge et les coups ultimes. Posés sous `CombatJoueur` seulement si `styles` est allumé.
 - La charge fait 14 m en 0,5 s, montées comprises, et passe devant un coup en cours ; `elan_charge.gd` en donne l'allure (corps penché, poussière, image qui s'ouvre).
-- La bulle du magicien (touche 4) rend invincible à tout pendant 3 s, attaques imparables comprises, et laisse traverser le mur de feu ; elle clignote pendant la dernière seconde. Protection en un seul endroit : `protege` dans `personnage.gd`.
+- La bulle du magicien (touche 5) rend invincible à tout pendant 3 s, attaques imparables comprises, et laisse traverser le mur de feu ; elle clignote pendant la dernière seconde. Protection en un seul endroit : `protege` dans `personnage.gd`.
 - Sauter évite les zones au sol des dragons : au-dessus de 2,5 m (un double saut), ni le piqué du dragon vert, ni ses flaques, ni les météorites de Cethiel ne touchent (`hauteur_des_zones_m` dans `styles.json`). Le mur de feu, la foudre et les autres attaques, si.
 - Squelettes plus nombreux : groupes de 3 à 5, 165 au lieu de 80 (`renforts_ennemis.json`, écrit par `outils/renforcer_les_groupes.gd`). Plus durs : vie et dégâts suivent le niveau du héros, jamais son arme, et sont fixés à l'apparition (`ennemis` dans `styles.json`).
 - `ameliorations.gd`, `ecran_choix.gd` : une carte tous les `niveaux_par_choix` niveaux. Une carte d'un autre style dort, elle n'est pas perdue.
@@ -99,9 +117,9 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 - Potions : un squelette sur quinze (`categories` de `jeanzantest/butin.json`) ; les coffres, 30 %.
 - Info-bulle d'un sort : une phrase (`explication` dans `capacites.json`), les dégâts, le coût et la recharge du moment. Fond presque opaque pour toutes celles du jeu (`theme_des_infobulles()`, `grille_sac.gd`). Seulement avec les styles.
 - La jauge du coup ultime se cache quand un panneau du groupe `panneaux` est ouvert (journal, sac, profil, boutique, coffre).
-- Dégâts par seconde mesurés sur un mannequin (niveau 10, armes communes, sans carte ni coup ultime) : épée 287, arc 193, arbalète 324, bâton 228.
+- Dégâts par seconde mesurés sur un mannequin (niveau 10, armes communes, sans carte ni coup ultime) : épée 287, arc 200, arbalète 239, bâton 228. Arc et arbalète : sans le tir multiple ni la dague.
 - Chaque combat contre Cethiel laisse une ligne `[partie]` : gagné ou perdu, style, arme, niveau, durée, part du temps à portée d'épée, cartes, et l'attaque qui a tué (`evenement_manche.gd`).
-- Pour essayer, dans le terminal : `/style guerrier`, `/style elfe legendaire`, `/style mage`, `/ulti`, `/vague 10`.
+- Pour essayer, dans le terminal : `/style guerrier`, `/style elfe legendaire`, `/style mage`, `/niveau 8`, `/ulti` (à partir du niveau 10), `/vague 10`.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)
 

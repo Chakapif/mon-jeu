@@ -32,6 +32,11 @@ var ameliorations: Ameliorations
 ## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
 ## Émis une fois par image au plus.
 signal style_change
+## Des sorts entrent dans sa barre pour la première fois depuis sa dernière mort.
+signal sorts_nouveaux(ids: Array)
+## Ceux qui ont déjà été annoncés. null : partie neuve, ou d'avant cette note. Ceux du
+## moment y sont alors rangés sans rien annoncer.
+var sorts_vus = null
 ## A déjà eu une tenue de style depuis sa dernière mort (tenues.gd).
 var tenue_trouvee := false
 ## Les bisous de Maëlle : chacun ajoute une part de vie maximale, jusqu'à la mort.
@@ -96,6 +101,7 @@ func actualiser_le_style() -> void:
 	if Styles.style_de(personnage.equipement) != "":
 		tenue_trouvee = true
 	personnage.sorts.remplacer(Styles.barre(self))
+	_annoncer_les_sorts()
 	_barre_des_styles = true
 	personnage.definir_maximums_en_plus(roundi(Styles.valeur(self, "vie_max", 0.0)),
 		pow(1.0 + float(Styles.reglages()["bisou_part_de_vie"]), bisous),
@@ -103,6 +109,25 @@ func actualiser_le_style() -> void:
 	personnage.definir_part_experience(Styles.valeur(self, "experience", 1.0))
 	_equipement_change = false
 	style_change.emit()
+
+
+# Le lever de bouclier s'annonce même sans bouclier : annonce_sort.gd dit d'en porter un.
+func _annoncer_les_sorts() -> void:
+	var appris := Styles.sorts_de(personnage.equipement.obtenir("arme"),
+		Styles.style_de(personnage.equipement), personnage.obtenir_niveau()).filter(func(id: String) -> bool: return id != "")
+	if sorts_vus == null:
+		sorts_vus = appris
+		return
+	var nouveaux := appris.filter(func(id: String) -> bool: return not id in sorts_vus)
+	if not nouveaux.is_empty():
+		sorts_vus.append_array(nouveaux)
+		sorts_nouveaux.emit(nouveaux)
+
+
+## Les sorts seront annoncés de nouveau, sauf ceux qu'il a en ce moment.
+func oublier_les_sorts_vus() -> void:
+	sorts_vus = null
+	actualiser_le_style()
 
 
 ## L'arme d'une partie neuve, une seule fois. Sans effet sans le système.
@@ -131,6 +156,7 @@ func perdre_le_style() -> void:
 	bisous = 0
 	tenue_trouvee = false
 	_depart_donne = false
+	sorts_vus = null
 	ameliorations.reinitialiser()
 	donner_le_depart()
 
@@ -325,6 +351,8 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if sorts_vus != null:
+		donnees["style"]["sorts_vus"] = sorts_vus.duplicate()
 	return donnees
 
 
@@ -360,6 +388,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	tenue_trouvee = bool(donnees_style.get("tenue_trouvee", false))
 	bisous = maxi(int(donnees_style.get("bisous", 0)), 0)
 	recompenses_dues = maxi(int(donnees_style.get("recompenses_dues", 0)), 0)
+	var vus = donnees_style.get("sorts_vus")
+	sorts_vus = vus.duplicate() if vus is Array else null
 	_barre_des_styles = false
 	if bool(donnees_style.get("barre", false)) and not Styles.actif():
 		# Les styles ont été coupés depuis : leurs coups ne feraient plus rien.

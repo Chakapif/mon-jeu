@@ -19,6 +19,7 @@ const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
 const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
 const LEGENDAIRE := "legendaire"  # rareté qu'on ne trouve que dans les coffres
+const SYSTEME_OR := "blancs_en_or"  # un objet blanc inutile se change en pièces
 ## Système (data/systemes.json) : le niveau du joueur fait celui des trouvailles.
 const SYSTEME_NIVEAU := "butin_a_niveau"
 const SYSTEME_16 := "equipement_16"  # seize emplacements au lieu de quatre
@@ -104,6 +105,24 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator) -> 
 	var manquants: Array = Catalogue.reglages_butin().get("armures", []).filter(func(ligne: Dictionary) -> bool:
 		return _existe(ligne) and joueur.meilleure_force(Catalogue.obtenir_objet(ligne["objet"])["emplacement"]) == 0)
 	return str(_choisir(rng, manquants).get("objet", id))
+
+
+## Vrai pour un objet blanc trouvé alors que [param joueur] porte une meilleure
+## couleur au même emplacement : il ne vaut plus que son or. Jamais une tenue d'un
+## autre style ni une arme d'une autre famille (mêlée, tir, magie) que les siennes :
+## elles servent aux mélanges.
+static func ne_vaut_que_l_or(joueur: Node, cle_objet: String) -> bool:
+	var objet := Catalogue.obtenir_objet(cle_objet)
+	var emplacement := str(objet.get("emplacement", ""))
+	if emplacement == "" or objet["rarete"] != RARETE_COMMUNE or not Catalogue.systeme_actif(SYSTEME_OR):
+		return false
+	var porte: String = joueur.personnage.equipement.obtenir(emplacement)
+	if porte == "" or objet_possede(porte)["rarete"] == RARETE_COMMUNE:
+		return false
+	if emplacement == "arme":
+		return Styles.famille(cle_objet) == Styles.famille(porte)
+	var style := Styles.style_de_la_tenue(cle_objet)
+	return style == "" or style == Styles.style_de_la_tenue(porte)
 
 
 ## Prix d'un exemplaire, en cuivre (0 pour un objet inconnu).

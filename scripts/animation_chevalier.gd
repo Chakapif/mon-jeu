@@ -223,6 +223,7 @@ func _process(delta: float) -> void:
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
 	var efface: bool = (vol != null and vol.actif()) or (retour != null and retour.en_cours()) \
 		or Etourdissement.est_etourdi(_joueur) or _combat.incante() \
+		or (_combat.has_method("plane") and _combat.plane()) \
 		or _lecteur.current_animation.begins_with("bois/")
 	if active == efface:
 		active = not efface

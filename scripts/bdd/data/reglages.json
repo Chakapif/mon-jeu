@@ -15,6 +15,7 @@
 	"vie_par_seconde": 5.0,
 	"mana_par_seconde": 5.0,
 	"vent_vol": 0.0,
+	"sons_par_image": 0,
 	"mana_par_seconde_en_combat": 0.0,
 	"mana_barre_pleine_s": 0.0,
 	"mana_barre_pleine_en_combat_s": 0.0,
