@@ -105,7 +105,7 @@ class Lecture(unittest.TestCase):
 {"t":51.0,"quoi":"coup","de":"dragon#9","a":"joueur","avec":"pique","brut":60,"pris":0,"evite":"immortel","vie":1,"max":300,"depuis":50.0,"coups":60}
 ''', encoding="utf-8")
         texte = self.lancer("combat", self.partie)
-        self.assertRegex(texte, r"dragon, pique +61 +299 .* +299 immortel \(60\)\n")
+        self.assertRegex(texte, r"dragon, pique +61 +299 .* +299 immortel ×60\n")
         self.assertIn("Compte de la vie : juste", texte)
         self.assertIn("0:51.0 [DEGATS] dragon#9 -> joueur : pique 60, pris 0 (immortel), vie 1/300, en 60 coups",
                       self.lancer("combat", "--lignes", self.partie))
