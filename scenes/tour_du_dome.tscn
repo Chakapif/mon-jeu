@@ -88,6 +88,22 @@ collision_mask = 0
 [node name="Forme" type="CollisionShape3D" parent="Dehors/Perron"]
 shape = SubResource("FormePerron")
 
+[node name="NavSalle" type="NavigationObstacle3D" parent="Dehors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+radius = 0.0
+height = 42.0
+vertices = PackedVector3Array(0, 0, 5.7, 2.85, 0, 4.936, 4.936, 0, 2.85, 5.7, 0, 0, 4.936, 0, -2.85, 2.85, 0, -4.936, 0, 0, -5.7, -2.85, 0, -4.936, -4.936, 0, -2.85, -5.7, 0, 0, -4.936, 0, 2.85, -2.85, 0, 4.936)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+[node name="NavCouloir" type="NavigationObstacle3D" parent="Dehors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 6)
+radius = 0.0
+height = 42.0
+vertices = PackedVector3Array(-1.75, 0, -2, 1.75, 0, -2, 1.75, 0, 1.9, -1.75, 0, 1.9)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
 [node name="NavFlancGauche" type="NavigationObstacle3D" parent="Dehors"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, -1, 9.05)
 radius = 0.0
