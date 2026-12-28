@@ -55,7 +55,7 @@ func _frapper() -> void:
 			continue
 		if _jaune and OutilsJoueur.combat(joueur).bloque_le_coup():
 			continue
-		punitions.appliquer(joueur, "eau", "touche")
+		punitions.appliquer(joueur, "eau", "touche", self)
 	_effacer()
 	_attente = float(_reglages["entre_deux_s"])
 
