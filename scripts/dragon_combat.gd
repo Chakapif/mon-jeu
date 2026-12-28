@@ -87,6 +87,10 @@ var sans_soin := false
 ## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
 ## s'arrête au palier du sol, et ce vol n'est pas compté.
 var vol_compte := true
+## Manche plus forte que la première : multiplient sa vie (paliers compris) et
+## ses coups.
+var renfort_vie := 1.0
+var force := 1.0
 var _sol_chute := Vector3.ZERO
 var _fin_du_corps := 0.0   ## en secondes depuis la mort ; INF : une fois fouillé
 
@@ -438,7 +442,7 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
 	annoncer_attaque(genre)
-	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0))))
+	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0)), force))
 
 
 func _arreter_les_attaques() -> void:
@@ -525,10 +529,10 @@ func _scene_en_cours() -> bool:
 # Sa vie suit le niveau du joueur (trois tiers d'un vol) ; la part déjà retirée
 # reste retirée.
 func _regler_la_vie() -> void:
-	if not Catalogue.systeme_actif("vie_selon_niveau"):
-		return
 	# Sans « part_reelle » : trois vols d'un joueur qui ne rate rien.
-	var voulue := VieSelonNiveau.vie_dragon(_joueur)
+	var base := VieSelonNiveau.vie_dragon(_joueur) if Catalogue.systeme_actif("vie_selon_niveau") \
+			else int(reglages["points_de_vie"])
+	var voulue := roundi(base * renfort_vie)
 	var ancienne: int = cible.personnage.obtenir_pv_max()
 	if voulue == ancienne:
 		return

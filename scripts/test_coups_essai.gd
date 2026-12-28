@@ -165,7 +165,7 @@ func _tester_barre() -> void:
 	var pv := _pv()
 	await _touche(KEY_1)
 	await _images(70)
-	_verifier(_pv() == pv - 100, "la touche 1 donne le coup puissant (PV %d -> %d)" % [pv, _pv()])
+	_verifier(_pv() == pv - 80, "la touche 1 donne le coup puissant (PV %d -> %d)" % [pv, _pv()])
 
 
 func _tester_sans_cible() -> void:
@@ -192,7 +192,7 @@ func _tester_sans_cible() -> void:
 	_ciblage.choisir(_ennemi)
 	parti = _combat.lancer_case(0)
 	await _images(70)
-	_verifier(parti and _pv() == pv - 100, "cible à portée : le coup part (PV %d -> %d)" % [pv, _pv()])
+	_verifier(parti and _pv() == pv - 80, "cible à portée : le coup part (PV %d -> %d)" % [pv, _pv()])
 
 
 func _tester_degats() -> void:
@@ -202,7 +202,7 @@ func _tester_degats() -> void:
 		"res://scripts/bdd/data/dragon_combat.json"))["points_de_vie"]) / 3.0
 	var squelette: int = Catalogue.obtenir_pnj("squelette_guerrier")["points_de_vie"]
 	var boss: int = Catalogue.obtenir_pnj("dragon_boss")["points_de_vie"]
-	for essai in [["coup_puissant", 100], ["lancer_poignards", 30]]:
+	for essai in [["coup_puissant", 80], ["lancer_poignards", 30]]:
 		var d: int = Catalogue.obtenir_capacite(essai[0])["degats"]
 		_verifier(d == essai[1], "%s : %d dégâts ; squelette (%d PV) %d coups, palier du dragon (%.0f) %d, boss (%d) %d" % [
 			essai[0], d, squelette, ceili(float(squelette) / d), dragon, ceili(dragon / d), boss, ceili(float(boss) / d)])
@@ -324,8 +324,8 @@ func _tester_explosion() -> void:
 			await _touche(KEY_5)
 			await _images(160)
 			var pris: Array = voisins.keys().map(func(v): return v.personnage.obtenir_pv_max() - v.personnage.obtenir_pv())
-			_verifier(avant - _pv() == 50 and pris.all(func(d): return d == 50),
-				"%s : cible %d (attendu 50, sans la zone en plus), voisins %s" % [terrain, avant - _pv(), pris])
+			_verifier(avant - _pv() == 135 and pris.all(func(d): return d == 135),
+				"%s : cible %d (attendu 135, sans la zone en plus), voisins %s" % [terrain, avant - _pv(), pris])
 			var oublies: Array = []
 			for voisin in voisins:
 				if voisin.personnage.obtenir_pv() == voisin.personnage.obtenir_pv_max():
@@ -343,7 +343,7 @@ func _tester_gros_ennemi() -> void:
 	var gros: Node3D = _scene.get_node("Ennemis").get_child(1)
 	gros.rayon_corps = 2.5
 	gros.personnage.definir_pv_max(1000)
-	for essai in [[6.8, 50], [8.5, 0]]:
+	for essai in [[6.8, 135], [8.5, 0]]:
 		await _viser_de_pres()
 		gros.personnage.definir_pv(1000)
 		var travers := (_ennemi.global_position - _joueur.global_position).cross(Vector3.UP).normalized()
@@ -468,7 +468,9 @@ func _tester_incantation(case: int, id: String, duree: float) -> void:
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
 	while retour != null and retour.en_cours():
 		await process_frame
-	_verifier(not _combat.incante() and _pv() == pv_max and not barre.visible, "mort : incantation annulée")
+	# La mort rend le niveau 1 au héros : la vie de l'ennemi suit, mais reste entière.
+	_verifier(not _combat.incante() and _pv() == _ennemi.personnage.obtenir_pv_max() and not barre.visible,
+		"mort : incantation annulée (PV %d sur %d)" % [_pv(), _ennemi.personnage.obtenir_pv_max()])
 
 	# En vol de combat : la dérive n'annule pas, les touches si.
 	await _charger(ESSAI)

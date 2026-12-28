@@ -18,7 +18,7 @@
 	],
 	"etat": "jouable",
 	"issue": 9,
-	"passer_au_jeu": "Mettre \"equipement_16\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Reporter essai/butin.json, essai/emplacements.json, les \"equipements\" de essai/coffres.json et l'armure de essai/objets.json dans les fichiers du même nom de scripts/bdd/data/ : sans la nouvelle armure, seize pièces protégeraient beaucoup trop.",
+	"passer_au_jeu": "Mettre \"equipement_16\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Reporter essai/butin.json, essai/emplacements.json, les lignes \"equipements\" de essai/coffres.json et l'armure de essai/objets.json dans les fichiers du même nom de scripts/bdd/data/ : sans la nouvelle armure, seize pièces protégeraient beaucoup trop.",
 	"noeud": "",
 	"systeme": "equipement_16"
 }

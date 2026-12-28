@@ -1,0 +1,35 @@
+{
+	"id": "matieres_sobres",
+	"nom": "Matières sobres",
+	"description": "De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des arbres et une eau plus sombres. Les modèles ne changent pas.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Regarder le sol et les murs du château. F1 pour l'éteindre et comparer.",
+	"reglages": [
+		{
+			"nom": "Teinte de l'herbe",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "matieres.sol.herbe.teinte"
+		},
+		{
+			"nom": "Clarté des arbres",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "matieres.vegetation.luminosite"
+		},
+		{
+			"nom": "Vivacité des arbres",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "matieres.vegetation.saturation"
+		},
+		{
+			"nom": "Teinte de la pierre du château",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "matieres.pierre.teinte"
+		}
+	],
+	"etat": "jouable",
+	"issue": 252,
+	"passer_au_jeu": "Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre \"matieres_sobres\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "",
+	"systeme": "matieres_sobres"
+}

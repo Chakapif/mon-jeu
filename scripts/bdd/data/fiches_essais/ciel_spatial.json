@@ -1,0 +1,25 @@
+{
+	"id": "ciel_spatial",
+	"nom": "Ciel spatial",
+	"description": "L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géante à anneaux et deux lunes. Visible aussi vers le bas, au-delà des bords.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Lever les yeux ; la géante est derrière le château. F1 pour l'éteindre et comparer.",
+	"reglages": [
+		{
+			"nom": "Force des étoiles",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "ciel.force_etoiles"
+		},
+		{
+			"nom": "Force de la nébuleuse",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "ciel.force_nebuleuse"
+		}
+	],
+	"etat": "jouable",
+	"issue": 252,
+	"passer_au_jeu": "Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre \"ciel_spatial\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "Ambiance",
+	"systeme": "ciel_spatial"
+}
