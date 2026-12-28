@@ -10,7 +10,8 @@ extends Node3D
 ## Chaque vague est plus forte que la précédente : renfort(), appliqué à la vie et
 ## aux dégâts de l'ennemi quand il apparaît (ennemi.gd, renforcer()). Ils frappent à
 ## plusieurs : « part_du_coup » dit ce qui reste de chacun de leurs coups (système
-## « equipement_de_reference », regle_degats.gd).
+## « equipement_de_reference », regle_degats.gd). Plus dure, une vague rapporte un peu
+## plus : gain_en_plus() (système « recompenses_des_vagues »).
 ##
 ## Accroches pour les autres systèmes (nœud du groupe "vagues") :
 ##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
@@ -69,6 +70,18 @@ static func renfort(reglage: String, n: int, depuis := 1) -> float:
 	var pas := maxi(n - depuis, 0)
 	var lents := clampi(n - int(reglages["vague_ralentie"]), 0, pas)
 	return 1.0 + float(reglages[reglage]) * (pas - lents) + float(reglages[reglage + "_ensuite"]) * lents
+
+
+## Part d'expérience et de butin en plus à la vague [param n]. Elle suit la hausse de
+## vie : 0 à la première vague, « gain_en_plus_max » dès que la hausse ralentit.
+static func gain_en_plus(n: int) -> float:
+	if not Catalogue.systeme_actif("recompenses_des_vagues"):
+		return 0.0
+	var reglages := Catalogue.reglages_vagues()
+	var hausse_max := renfort("vie_par_vague", int(reglages["vague_ralentie"])) - 1.0
+	if hausse_max <= 0.0:
+		return 0.0
+	return float(reglages["gain_en_plus_max"]) * minf((renfort("vie_par_vague", n) - 1.0) / hausse_max, 1.0)
 
 
 func en_cours() -> bool:
@@ -194,6 +207,9 @@ func _demarrer_la_vague() -> void:
 	_nombre = _a_creer.size()
 	get_node("/root/Debug").noter("vagues", "vague %d lancée : %d ennemis" % [numero, _nombre])
 	_annoncer("VAGUE %d" % numero)
+	var gain := gain_en_plus(numero)
+	if gain > 0.0:
+		get_node("/root/Debug").noter("vagues", "vague %d : +%d %% d'expérience et de butin" % [numero, roundi(gain * 100.0)])
 	vague_commencee.emit(numero)
 
 
@@ -257,6 +273,7 @@ func _creer_le_suivant() -> void:
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
 	if RegleDegats.reference_active():
 		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
+	ennemi.gain_en_plus = gain_en_plus(numero)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
 	ennemi.distance_abandon = 0.0

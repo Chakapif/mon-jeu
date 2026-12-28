@@ -357,10 +357,11 @@ func _tester_vagues() -> void:
 	await _images(60)
 	vagues.commande(PackedStringArray(["stop"]))
 	var lignes := _lignes("[vagues] ")
-	_verifier(lignes.size() == 2 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
+	_verifier(lignes.size() == 3 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
+		and RegEx.create_from_string("^\\[vagues\\] vague 2 : \\+\\d+ % d'expérience et de butin$").search(lignes[1]) != null
 		and RegEx.create_from_string("^\\[vagues\\] vague 2 abandonnée après \\d+ s : reste %d ennemis sur %d$" % [
-			nombre, nombre]).search(lignes[1]) != null, "lancée puis abandonnée : %s" % [lignes])
-	_prouver(["vagues"])
+			nombre, nombre]).search(lignes[2]) != null, "lancée, ce qu'elle rapporte en plus, puis abandonnée : %s" % [lignes])
+	_prouver(["vagues", "recompenses_des_vagues"])
 	_recues.clear()
 	vagues.lancer(1)
 	await _attendre_que(func() -> bool:
