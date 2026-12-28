@@ -27,3 +27,8 @@ func _amenager() -> void:
 func porte(point: Vector3) -> bool:
 	var p := _batiment.to_local(point)
 	return abris.any(func(abri: AABB) -> bool: return abri.has_point(p))
+
+
+# Le dernier abri est le toit.
+func au_sommet(point: Vector3) -> bool:
+	return abris[-1].has_point(_batiment.to_local(point))

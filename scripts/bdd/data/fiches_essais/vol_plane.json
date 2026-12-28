@@ -9,7 +9,7 @@
 		12
 	],
 	"comment": "Marcher dans l'anneau ; touches de course ou caméra pour tourner ; Espace pour lâcher.",
-	"trace": "\\[vol\\] décollage",
+	"trace": "\\[vol\\] monté à .* : tremplin, grand tremplin",
 	"reglages": [
 		{
 			"nom": "Hauteur du saut au départ : 36 m (reglages_propres du nœud)",

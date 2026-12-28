@@ -16,11 +16,6 @@
 			"nom": "/immortel permis (1) ou éteint (0)",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "immortel_permis"
-		},
-		{
-			"nom": "Hauteur sous laquelle /immortel ramène au départ (m)",
-			"fichier": "scripts/bdd/data/reglages.json",
-			"cle": "immortel_chute_y"
 		}
 	],
 	"etat": "jouable",
