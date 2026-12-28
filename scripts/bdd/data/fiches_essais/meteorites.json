@@ -1,0 +1,45 @@
+{
+	"id": "meteorites",
+	"nom": "Météorites",
+	"description": "Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes avant : le choc blesse et repousse ceux qui y sont restés. Il laisse un cratère qui fume, puis disparaît.",
+	"ou": "Loin du départ et du château, une toutes les 90 secondes environ. Jamais pendant une vague ou un combat de boss.",
+	"lieu": null,
+	"comment": "Se promener, ou écrire /meteorite dans le terminal (Entrée) pour en faire tomber une à quelques pas, /meteorite ici pour l'avoir sur la tête. Sortir de la zone rouge, ou se mettre derrière un mur.",
+	"reglages": [
+		{
+			"nom": "Une météorite toutes les (s), 0 = jamais",
+			"fichier": "scripts/bdd/data/meteorites.json",
+			"cle": "toutes_les_s"
+		},
+		{
+			"nom": "Temps pour s'écarter (s)",
+			"fichier": "scripts/bdd/data/meteorites.json",
+			"cle": "annonce_s"
+		},
+		{
+			"nom": "Rayon de la zone (m)",
+			"fichier": "scripts/bdd/data/meteorites.json",
+			"cle": "rayon_m"
+		},
+		{
+			"nom": "Part de la vie perdue",
+			"fichier": "scripts/bdd/data/meteorites.json",
+			"cle": "part_de_vie"
+		},
+		{
+			"nom": "Recul (m)",
+			"fichier": "scripts/bdd/data/meteorites.json",
+			"cle": "recul_m"
+		},
+		{
+			"nom": "Durée du cratère (s)",
+			"fichier": "scripts/bdd/data/meteorites.json",
+			"cle": "cratere_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"meteorites\" dans scripts/bdd/data/systemes_reserves.json, mettre \"meteorites\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/meteorites.tscn dans la carte.",
+	"noeud": "Meteorites",
+	"systeme": "meteorites"
+}

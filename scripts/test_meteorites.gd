@@ -3,7 +3,8 @@ extends SceneTree
 ## test_meteorites.gd — Les météorites : annonce, choc, recul, cratère
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_meteorites.gd
-## Sur une plate-forme en l'air (sol plat et sec), puis sur le vrai terrain.
+## Il ouvre scenes/main.tscn (rien ne doit tomber), puis scenes/essai.tscn (nœud
+## Essais/Meteorites) : sur une plate-forme en l'air, puis sur le vrai terrain.
 
 const ARENE := Vector3(-180.0, 60.0, -180.0)
 const Bousculade := preload("res://scripts/bousculade.gd")
@@ -40,7 +41,7 @@ func _lancer() -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_perso = root.get_node("Joueur").personnage
-	_ciel = get_first_node_in_group("meteorites")
+	_ciel = _scene.get_node("Essais/Meteorites")
 	_ciel.set_physics_process(false)  # aucune météorite de hasard pendant le test
 	_reglages = Catalogue.reglages_meteorites()
 	_plateforme()
