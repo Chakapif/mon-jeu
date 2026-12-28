@@ -17,6 +17,7 @@ const ELAN_S := 0.1          # il naît plus gros, et reprend sa taille
 const ELAN := 0.35
 const EFFACEMENT := 0.45     # part de sa vie pendant laquelle il s'efface
 const BORD := 12.0           # pixels gardés entre un chiffre et le bord de l'écran
+const ESPACE := 8.0          # pixels entre deux chiffres côte à côte
 const HAUTEUR_SANS_BARRE := 1.9  # mètres, pour qui n'a ni barre ni hauteur connue
 ## Places essayées, en largeurs et hauteurs de texte : jamais plus bas, la barre de
 ## vie y est.
@@ -57,6 +58,7 @@ var _reserve: Array[Chiffre] = []
 var _actifs: Array[Chiffre] = []  # du plus ancien au plus récent
 var _dessin: Control
 var _police: Font
+var _caracteres_prets := false
 var _bilan := {}      # depuis le dernier bilan écrit au journal
 var _silence := 0.0
 
@@ -227,7 +229,7 @@ func _placer(chiffre: Chiffre, camera: Camera3D, rang: int) -> void:
 # La première place libre parmi les chiffres déjà posés. [param haut] : au-dessus, il
 # sortirait de l'écran en montant.
 func _choisir_la_place(chiffre: Chiffre, base: Vector2, rang: int, haut: float) -> void:
-	var pas := Vector2(chiffre.largeur + 6.0, chiffre.taille)
+	var pas := Vector2(chiffre.largeur + ESPACE + 1.0, chiffre.taille)
 	chiffre.place = Vector2.ZERO
 	for place in PLACES:
 		if place.y < 0.0 and base.y + place.y * pas.y < haut:
@@ -244,10 +246,14 @@ func _choisir_la_place(chiffre: Chiffre, base: Vector2, rang: int, haut: float) 
 
 
 func _cadre(bas: Vector2, chiffre: Chiffre) -> Rect2:
-	return Rect2(bas.x - chiffre.largeur / 2.0, bas.y - chiffre.taille * 0.8, chiffre.largeur, chiffre.taille * 0.85)
+	var largeur := chiffre.largeur + ESPACE
+	return Rect2(bas.x - largeur / 2.0, bas.y - chiffre.taille * 0.8, largeur, chiffre.taille * 0.85)
 
 
 func _dessiner() -> void:
+	if not _caracteres_prets:
+		_caracteres_prets = true
+		_preparer_les_caracteres()
 	for chiffre in _actifs:
 		if chiffre.ecran == Vector2.INF:
 			continue
@@ -256,10 +262,26 @@ func _dessiner() -> void:
 		_dessin.draw_set_transform(chiffre.ecran, 0.0, Vector2.ONE * echelle)
 		var origine := Vector2(-chiffre.largeur / 2.0, 0.0)
 		_dessin.draw_string_outline(_police, origine, chiffre.texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			chiffre.taille, maxi(roundi(chiffre.taille * CONTOUR), 3), Color(0.0, 0.0, 0.0, opacite))
+			chiffre.taille, _contour(chiffre.taille), Color(0.0, 0.0, 0.0, opacite))
 		_dessin.draw_string(_police, origine, chiffre.texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			chiffre.taille, Color(chiffre.couleur, opacite))
 	_dessin.draw_set_transform(Vector2.ZERO)
+
+
+# Godot fabrique l'image d'un caractère la première fois qu'il l'écrit : on les écrit
+# tous à l'ouverture de la carte, invisibles, et le premier coup ne coûte rien de plus.
+func _preparer_les_caracteres() -> void:
+	for genre: String in reglages["styles"]:
+		var corps := maxi(roundi(float(reglages["styles"][genre]["taille"]) * taille()), 1)
+		var texte := "0123456789" if genre != "mot" else "".join(reglages["mots"].values())
+		_dessin.draw_string_outline(_police, Vector2(0.0, corps), texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			corps, _contour(corps), Color.TRANSPARENT)
+		_dessin.draw_string(_police, Vector2(0.0, corps), texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			corps, Color.TRANSPARENT)
+
+
+func _contour(corps: int) -> int:
+	return maxi(roundi(corps * CONTOUR), 3)
 
 
 # --- Journal de partie ------------------------------------------------------------

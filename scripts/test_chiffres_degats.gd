@@ -303,12 +303,12 @@ func _tester_la_zone() -> void:
 	_regarder(Vector3(0, 65, 11), Vector3(0, 61, 0))
 	await _images(3)
 	var noeuds := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
-	var pires := {"coups": 0, "placer": 0, "suite": 0, "dessin": 0}
+	var mesures := {"coups": [], "placer": [], "suite": [], "dessin": []}
 	var dessin: Control = _affichage._dessin
 	var mesurer := func() -> void:
 		var depart := Time.get_ticks_usec()
 		_affichage._dessiner()
-		pires["dessin"] = maxi(pires["dessin"], Time.get_ticks_usec() - depart)
+		mesures["dessin"].append(Time.get_ticks_usec() - depart)
 	dessin.draw.disconnect(_affichage._dessiner)
 	dessin.draw.connect(mesurer)
 	for tour in 5:
@@ -317,13 +317,13 @@ func _tester_la_zone() -> void:
 		var debut := Time.get_ticks_usec()
 		for ennemi in foule:
 			root.get_node("Joueur").coup_donne.emit(ennemi, "boule_de_feu", 135, 135, "")
-		pires["coups"] = maxi(pires["coups"], Time.get_ticks_usec() - debut)
+		mesures["coups"].append(Time.get_ticks_usec() - debut)
 		debut = Time.get_ticks_usec()
 		_affichage._process(1.0 / 60.0)
-		pires["placer"] = maxi(pires["placer"], Time.get_ticks_usec() - debut)
+		mesures["placer"].append(Time.get_ticks_usec() - debut)
 		debut = Time.get_ticks_usec()
 		_affichage._process(1.0 / 60.0)
-		pires["suite"] = maxi(pires["suite"], Time.get_ticks_usec() - debut)
+		mesures["suite"].append(Time.get_ticks_usec() - debut)
 		if tour == 0:
 			_verifier(_actifs().size() == 25, "un chiffre par ennemi")
 			var visibles := _actifs().filter(func(c) -> bool: return c.ecran != Vector2.INF).size()
@@ -332,8 +332,12 @@ func _tester_la_zone() -> void:
 		_affichage.set_process(true)
 		await _images(1)
 		await _vider()
-	print("     mesuré, au pire sur 5 tours (processeur seul) : 25 coups %.2f ms, première image %.2f ms, les suivantes %.2f ms, dessin %.2f ms" % [
-		pires["coups"] / 1000.0, pires["placer"] / 1000.0, pires["suite"] / 1000.0, pires["dessin"] / 1000.0])
+	print("     mesuré (processeur seul), au milieu et au pire :")
+	for quoi: String in mesures:
+		mesures[quoi].sort()
+		print("       %s : %.2f et %.2f ms" % [{"coups": "25 coups", "placer": "leur première image",
+			"suite": "les images suivantes", "dessin": "le dessin de 25 chiffres"}[quoi],
+			mesures[quoi][mesures[quoi].size() / 2] / 1000.0, mesures[quoi].back() / 1000.0])
 	dessin.draw.disconnect(mesurer)
 	dessin.draw.connect(_affichage._dessiner)
 	_verifier(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) == noeuds, "125 coups : aucun nœud créé")
