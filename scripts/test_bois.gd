@@ -62,6 +62,12 @@ func _ouvrir_scene(carte := "res://scenes/essai.tscn") -> void:
 	_scene = load(carte).instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
+	await _suivre_la_scene(_scene)
+
+
+# [param scene] : ouverte par le test, ou rechargée par le jeu.
+func _suivre_la_scene(scene: Node) -> void:
+	_scene = scene
 	await _images(5)
 	_joueur = _scene.get_node("Player")
 	_bucheron = _scene.get_node_or_null("Bucheron")
@@ -89,14 +95,14 @@ func _tester_cartes() -> void:
 	auto.chemin = auto.chemin_de("jeu")
 	joueur.reinitialiser()  # sans le bois des essais précédents
 	auto.demarrer()
-	joueur.inventaire.ajouter("hache_bucheron")
+	joueur.inventaire.ajouter("hache_bucheron", 2)
 	joueur.inventaire.ajouter("potion_vie", 3)
 	auto.sauvegarder(Vector3(0.0, 1.0, 0.0), joueur)
 	auto.fermer_carte()
 
 	await _ouvrir_scene("res://scenes/main.tscn")
-	_verifier(not Catalogue.systeme_actif("bois") and _sac.compter("hache_bucheron") == 0
-		and _sac.compter("potion_vie") == 3, "jeu : la hache enregistrée disparaît, le reste est là")
+	_verifier(not Catalogue.systeme_actif("bois") and _sac.compter("hache_bucheron") == 2
+		and _sac.compter("potion_vie") == 3, "jeu : les haches enregistrées restent dans le sac")
 	_verifier(not _scene.has_node("Bucheron"), "jeu : pas de bûcheron")
 	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_01")
 	await _devant(arbre)
@@ -111,7 +117,7 @@ func _tester_cartes() -> void:
 
 	await _ouvrir_scene()
 	_verifier(Catalogue.systeme_actif("bois") and _sac.compter("hache_bucheron") == 1,
-		"essai : la hache revient, une seule")
+		"essai : l'autre partie n'a que la sienne")
 	arbre = _scene.get_node("DecorsForest/Tree_01")
 	await _devant(arbre)
 	_verifier(_bucheron.couper(arbre), "essai : on coupe")

@@ -99,6 +99,16 @@ class Lecture(unittest.TestCase):
         self.assertIn("Compte de la vie : juste", texte)
         self.assertIn("0:12.0 [DEGATS] squelette_hache#7 -> joueur : coup 120, pris 85, vie 215/300",
                       self.lancer("combat", "--lignes", self.partie))
+        # Rester dans le feu : 60 coups en une ligne comptent pour 60.
+        journal.write_text(COMBAT + '''
+{"t":50.0,"quoi":"coup","de":"dragon#9","a":"joueur","avec":"pique","brut":299,"pris":299,"vie":1,"max":300}
+{"t":51.0,"quoi":"coup","de":"dragon#9","a":"joueur","avec":"pique","brut":60,"pris":0,"evite":"immortel","vie":1,"max":300,"depuis":50.0,"coups":60}
+''', encoding="utf-8")
+        texte = self.lancer("combat", self.partie)
+        self.assertRegex(texte, r"dragon, pique +61 +299 .* +299 immortel ×60\n")
+        self.assertIn("Compte de la vie : juste", texte)
+        self.assertIn("0:51.0 [DEGATS] dragon#9 -> joueur : pique 60, pris 0 (immortel), vie 1/300, en 60 coups",
+                      self.lancer("combat", "--lignes", self.partie))
         # Une ligne perdue se voit.
         journal.write_text("".join(l for l in COMBAT.splitlines(True) if "potion" not in l), encoding="utf-8")
         self.assertIn("1 trou(s), le premier à 0:40.0 pour joueur", self.lancer("combat", self.partie))

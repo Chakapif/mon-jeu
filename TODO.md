@@ -48,6 +48,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : deux barres de boss l'une sous l'autre, avec une annonce de vague : lisible ?
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
 - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
+- [ ] Carte d'essai : arbre de talents (N) : fenêtre lisible ? icônes claires ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
 - [ ] Carte d'essai : une seule règle de dégâts (`/degats`) : la foudre et la boule de feu donnent-elles envie de s'arrêter pour incanter ? Les squelettes tiennent 2 à 5 s : bien, trop long ?
@@ -68,8 +69,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
 - [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#12)
-- [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
+- [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape ne se voient que sur le chevalier (`F1`), le rôdeur garde sa capuche (#9)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Quand tout est légendaire, assez d'or et de potions ? Assez de légendaires dans les coffres (5 %) ? (#9)
+- [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran

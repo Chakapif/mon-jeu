@@ -300,9 +300,10 @@ def trous(evenements):
 
 def en_clair(e):
     if e["quoi"] == "coup":
-        return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s" % (
+        return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s%s" % (
             e["de"], e["a"], e["avec"], e["brut"], e["pris"],
-            " (%s)" % e["evite"] if "evite" in e else "", e["vie"], e["max"], ", MORT" if "mortel" in e else "")
+            " (%s)" % e["evite"] if "evite" in e else "", e["vie"], e["max"],
+            ", en %d coups" % e["coups"] if "coups" in e else "", ", MORT" if "mortel" in e else "")
     if e["quoi"] == "vie":
         return "[VIE] %s : %+d par %s, vie %d/%d" % (e["a"], e["change"], e["par"], e["vie"], e["max"])
     return "[%s] %s" % (e["quoi"].upper(), ", ".join("%s %s" % (c, v) for c, v in e.items() if c not in ("t", "quoi")))
@@ -319,9 +320,13 @@ def tableau(titre, coups, cle, duree):
         return
     print("  %-38s %6s %8s %7s %8s %7s" % ("", "coups", "dégâts", "par s", "moyenne", "évités"))
     for nom, liste in sorted(sorts.items(), key=lambda s: -total(s[1])):
-        rates = collections.Counter(e["evite"] for e in liste if "evite" in e and e["evite"] != "mannequin")
-        print("  %-38s %6d %8d %7.1f %8.0f %7s" % (nom, len(liste), total(liste), total(liste) / max(duree, 1.0),
-              total(liste) / max(len(liste) - sum(rates.values()), 1), compte(rates.elements()) or "0"))
+        # Une ligne peut réunir les coups d'une seconde passée dans le feu.
+        nombre, rates = sum(e.get("coups", 1) for e in liste), collections.Counter()
+        for e in liste:
+            if e.get("evite", "mannequin") != "mannequin":
+                rates[e["evite"]] += e.get("coups", 1)
+        print("  %-38s %6d %8d %7.1f %8.0f %7s" % (nom, nombre, total(liste), total(liste) / max(duree, 1.0),
+              total(liste) / max(nombre - sum(rates.values()), 1), compte(rates.elements()) or "0"))
 
 
 def degats(e):
