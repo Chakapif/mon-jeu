@@ -26,14 +26,19 @@ scenes/
   hud, minimap, carte, dialogue, cadre_cible, barre_vie_ennemi (.tscn)
   terrain.tscn       et les terrain_*.res
   chateau, decors, decors_forest, forest_far, decors_collines (.tscn)
+  boss, boss_dragon, dragon_volant, iles_volantes, tremplin, tremplin_combat, canon (.tscn)
+  donjon_ouvert, tour_ouverte, porte_battante, marche, coffre, coffre_personnel (.tscn)
+                     pour la carte d'essai : bâtiments, marchands, coffres
   effets/            éclair, feu, montée de niveau
   bench.tscn         mesure de performance
 scripts/             jeu, interface, données, sons, debug ; test_*.gd = tests
   bdd/               catalogue.gd, data/*.json, études de stockage
+  boss_final/        boss final, en construction (éteint)
 outils/              terrain, carte du monde, placement des ennemis, vérifications
 scenarios/           suites de commandes pour piloter le jeu
 docs/                conception, mesure de performance
-assets/              modèles, icônes, sons, musiques, effets, polices
+assets/              modèles, icônes, sons, musiques, effets, matières, ciel, polices
+banque/              modèles en réserve, que le jeu n'utilise pas (README.md)
 ```
 
 ## Comment c'est fait
@@ -53,6 +58,8 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Héros : 1000 PV et 1000 de mana au niveau 1 (+100 de chaque par niveau), dégâts +10 % par niveau.
 - Combat : coup puissant sur `1`, bouclier sur `2`, boule de feu et foudre à 40 m avec incantation. Attaque automatique comme dans WoW : le clic droit, ou une attaque physique (coup, tir, poignards), la lance ; choisir une cible ou lui jeter un sort magique, non. L'arme frappe alors seule la cible à portée et devant le héros (33 toutes les 1 s au niveau 1 ; 50 toutes les 2 s à l'arc et à l'arbalète, `reglages.json`).
 - Dégâts (`regle_degats`) et vie des squelettes (`vie_en_secondes`), deux systèmes séparés : une seule règle pour toutes les attaques, des deux côtés, dans `regle_degats.json` ([détail](./scripts/README_donnees.md)). Un sort incanté rapporte la moitié en plus, une zone les deux tiers par cible, l'arme compte autant pour toutes. Un squelette tient 2 à 5 s à tout niveau (`tient_s`). `test_regle_degats.gd` refuse une attaque hors de la règle ; `/degats` montre le tableau.
+- Un coup du héros passe par `CoupDonne.porter()` ou `Explosion.blesser()`, jamais par `subir_degats()` : sinon pas de chiffre à l'écran, et le journal ne sait pas d'où vient le coup ([détail](./scripts/README_donnees.md)). `test_coup_donne.gd` le vérifie.
+- Attaque `1` en zone (`attaque_1_zone`) : un outil de test. Elle touche aussi les ennemis à 5 m de la cible (`attaque_1_zone_m`, `reglages.json`), en dehors de la règle des dégâts. À ne pas passer sur la carte de jeu.
 - Arc et arbalète : l'attaque automatique devient un tir et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète, les haches et le sabre des squelettes sont redressés par `essai/objets.json`, et `arme_en_main.gd` l'applique au héros, au bûcheron et aux PNJ. Sans combat, l'arc et l'arbalète sont tenus bas ; ils montent en joue avec un tir.
 - Squelettes tireurs (arbalétrier, mages) : ils tirent à 20 m et reculent sous 5 m (`essai/pnjs.json`). Dans les vagues, un squelette sur cinq est un arbalétrier dès la troisième (`essai/vagues.json`).
 - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
@@ -130,7 +137,7 @@ Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur
 
 Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
 
-Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
+Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées. Les autres fichiers sont les réglages d'un seul système, à son nom (`vagues`, `vol`, `canon`, `ambiance`…) ; `systemes.json` dit lesquels sont allumés.
 
 Ces données sont celles de la carte de jeu ; `data/essai/` ne contient que ce qui diffère sur la carte d'essai ([règle des deux cartes](./scenes/essais/LISEZMOI.md)).
 
@@ -193,7 +200,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 - `Knight.glb` n'a aucune animation : elles sont copiées depuis d'autres `.glb` (voir [`assets/README_assets.md`](./assets/README_assets.md)). Personnages et squelettes partagent le squelette `Rig_Medium`.
 - Les packs Adventurers et Medieval n'ont pas la même échelle : d'où le château agrandi dix fois.
-- Deux packs sont dans le dépôt sans être utilisés par le jeu : `character-animations` (131 animations) et `medieval-hexagon` (161 modèles de village, à agrandir dix fois aussi). Voir [`assets/README_assets.md`](./assets/README_assets.md).
+- Deux packs servent peu : `character-animations` (131 animations, quelques-unes jouées sur la carte d'essai) et `medieval-hexagon` (161 modèles de village, à agrandir dix fois aussi ; les tours du dôme en viennent). Voir [`assets/README_assets.md`](./assets/README_assets.md).
 
 ### Forest Nature Pack (`res://assets/kaykit/forest/Assets/gltf/`)
 - Arbres : `Tree_1_A_Color1`, `Tree_2_A_Color1`, `Tree_3_A_Color1`, `Tree_4_A_Color1`, `Tree_Bare_1_A_Color1`, `Tree_Bare_2_A_Color1`
@@ -236,7 +243,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 ## Décisions à ne pas défaire
 
-- Modèles KayKit uniquement, aucun modèle 3D généré ; icônes toutes faites.
+- Modèles tout faits, aucun modèle 3D généré ; icônes toutes faites. KayKit sur la carte de jeu ; la carte d'essai prend aussi d'autres modèles libres (Quaternius, dragons), chacun noté dans [`assets/CREDITS.md`](./assets/CREDITS.md).
 - Une seule ressource, la mana, jusqu'aux vraies classes (issue #7).
 - Niveau maximum 60.
 - Données en dictionnaires chargés depuis du JSON (`scripts/bdd/`).
@@ -252,7 +259,9 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 
 ## Outils de debug
 
-Inactifs sans `--debug` : journal, pilotage du jeu et banc d'essai. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
+Inactifs sans `--debug` : journal de partie, journal de combat (`combat_<date>.jsonl` : chaque coup, chaque point de vie), pilotage du jeu et banc d'essai. `outils/lire_partie.py` les résume. Voir [`scripts/README_debug.md`](./scripts/README_debug.md).
+
+Un nouvel essai laisse une trace dans le journal, et sa fiche dit laquelle (champ `trace`).
 
 ## Tenir ce fichier à jour
 
