@@ -716,14 +716,16 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 	for arc in arcs:
 		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
-			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
+			if get_node("/root/Debug").une_par_seconde("arc de feu"):
+				_journal("arc de feu : joueur touché en %s" % _lieu(ici))
 			_tuer(true)  # le bouclier n'ouvre pas le mur
 			return
 	var pique: Dictionary = reglages["pique"]
 	for flaque in flaques:
 		if flaque.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				pique["flaque"]["delai_mortel_s"], fiche["hauteur_feu_m"]):
-			_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
+			if get_node("/root/Debug").une_par_seconde("flammes du piqué"):
+				_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
 			_tuer()
 			return
 

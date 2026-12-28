@@ -79,6 +79,7 @@ func _lancer() -> void:
 	await _au_dernier_point()
 	await _etourdi()
 	await _chute()
+	await _journal_calme()
 	_rien_dans_la_sauvegarde()
 
 	var reponse := Commandes.executer("/immortel")
@@ -314,6 +315,49 @@ func _chute() -> void:
 	await _images(60)
 	_verifier(_corps.global_position.distance_to(_depart()) < 2.0 and _corps.is_on_floor(), "chute hors de la carte : ramené au départ")
 	_verifier(_morts == 0 and _perso.obtenir_pv() >= pv and _biens() == biens, "chute : rien de perdu, vie comprise")
+
+
+# Le journal de partie, gardé en mémoire.
+class FauxJournal extends Node:
+	var lignes: Array[String] = []
+
+	func info(_categorie: String, message: String) -> void:
+		lignes.append(message)
+
+
+# Rester dans le feu : une ligne par seconde au plus, pas une par image.
+func _journal_calme() -> void:
+	var journal := FauxJournal.new()
+	root.add_child(journal)
+	var debug: Node = root.get_node("Debug")
+	debug._modules["log"] = journal
+	var compter := func(debut: String) -> int:
+		return journal.lignes.filter(func(l: String) -> bool: return debut in l).size()
+	for mur in [false, true]:
+		await _replacer()
+		_corps.global_position = _dragon._sol(Vector3(10.0, 30.0, -60.0)) + Vector3.UP * 0.1
+		await _images(5)
+		_dragon.zone_centre = _corps.global_position + Vector3.RIGHT * 3.0
+		_dragon._allumer_la_flaque()
+		var feu = _dragon.flaques.filter(func(f): return not f.libre())[0]
+		if mur:  # le même feu, traité comme un arc
+			_dragon.flaques.erase(feu)
+			_dragon.arcs.append(feu)
+		await _images(60 * 5)
+		var nombre: int = compter.call("arc de feu : joueur touché" if mur else "flammes du piqué")
+		_verifier(nombre >= 3 and nombre <= 5, "5 s dans %s : %d lignes au journal" % ["un arc de feu" if mur else "les flammes", nombre])
+		feu.eteindre(0.0)
+		if mur:
+			_dragon.arcs.erase(feu)
+			_dragon.flaques.append(feu)
+	await _replacer()
+	await _provoquer()
+	_boss._entrer(_boss.Phase.RECUL, 0.05)
+	await _images(60 * 3)
+	var souffles: int = compter.call("souffle, joueur touché")
+	_verifier(souffles >= 1 and souffles <= 3, "un souffle entier : %d lignes au journal" % souffles)
+	debug._modules.erase("log")
+	journal.free()
 
 
 # --- Jamais gardé -------------------------------------------------------------
