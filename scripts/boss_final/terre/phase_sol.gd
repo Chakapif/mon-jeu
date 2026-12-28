@@ -146,6 +146,11 @@ func _avancer(delta: float) -> void:
 				_se_reveiller()
 
 
+## Celui qui tombe dans un trou a déjà sa punition : il ne s'entend plus.
+func exposes() -> Array:
+	return super().filter(func(j) -> bool: return not _tombes.has(j))
+
+
 func _passer(suivante: Etape) -> void:
 	etape = suivante
 	_temps = 0.0
@@ -419,11 +424,15 @@ func _surveiller_les_trous() -> void:
 		if _tombes.has(joueur) or plateforme.porte(joueur) or not _pose(joueur) \
 				or gestes().esquive(joueur):
 			continue
-		for trou in trous:
-			if a_plat(joueur.global_position, trou["centre"]) < float(reglages["trou_rayon"]) - 0.3:
-				_tombes[joueur] = trou
-				joueur.add_collision_exception_with(_ile)  # le sol s'ouvre pour lui seul
-				break
+		for trou: Dictionary in trous.duplicate():
+			if a_plat(joueur.global_position, trou["centre"]) >= float(reglages["trou_rayon"]) - 0.3:
+				continue
+			if plateforme.occupe(joueur) or plateforme.punitions.protege(joueur):
+				_reboucher(trou)  # il paie déjà : l'Esprit de la terre le lui épargne
+				continue
+			_tombes[joueur] = trou
+			joueur.add_collision_exception_with(_ile)  # le sol s'ouvre pour lui seul
+			break
 
 
 func _pendant_la_chute(joueur) -> void:

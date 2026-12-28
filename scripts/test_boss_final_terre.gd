@@ -208,16 +208,40 @@ func _sans_faute() -> void:
 
 # Au milieu de l'île, loin des colonnes, des trous et du sable.
 func _courir_sans_risque() -> void:
-	for danger in _sol().flaques + _sol().trous:
-		var ecart: Vector3 = _joueur.global_position - danger["centre"]
-		ecart.y = 0.0
-		if ecart.length() < 4.5:
-			_courir_vers(_joueur.global_position + (ecart.normalized() if ecart.length() > 0.1 else Vector3.RIGHT) * 3.0)
-			return
 	if _joueur.global_position.distance_to(LIEU) > 6.0:
-		_courir_vers(LIEU)
+		_courir_en_evitant(LIEU)
 	else:
-		_pietiner()
+		_courir_en_evitant(_joueur.global_position + _joueur.devant().rotated(Vector3.UP, 0.12) * 3.0)
+
+
+# Vers [param but], par la direction la plus proche qui ne traverse ni trou ni sable.
+func _courir_en_evitant(but: Vector3) -> void:
+	var ici := _joueur.global_position
+	var vers := but - ici
+	vers.y = 0.0
+	vers = vers.normalized()
+	for i in 17:
+		var essai := vers.rotated(Vector3.UP, ceilf(i / 2.0) * (1.0 if i % 2 == 0 else -1.0) * TAU / 16.0)
+		if [1.0, 2.0, 3.0].all(func(pas: float) -> bool: return _danger_en(ici + essai * pas).is_empty()):
+			_courir_vers(ici + essai * 3.0)
+			return
+	# Dedans : au plus court.
+	var danger := _danger_en(ici)
+	var loin: Vector3 = ici - danger.get("centre", ici - vers)
+	loin.y = 0.0
+	_courir_vers(ici + (loin.normalized() if loin.length() > 0.1 else vers) * 3.0)
+
+
+# Le trou ou le sable à cet endroit, ou {}. Le sable compte un peu avant de tomber.
+func _danger_en(point: Vector3) -> Dictionary:
+	for trou: Dictionary in _sol().trous:
+		if _sol().a_plat(point, trou["centre"]) < float(_sol().reglages["trou_rayon"]) + 0.4:
+			return trou
+	for flaque: Dictionary in _sol().flaques:
+		if flaque["reste"] < float(_sol().reglages["sable_reste_s"]) + 0.9 \
+				and _sol().a_plat(point, flaque["centre"]) < float(_sol().reglages["sable_rayon"]) + 0.5:
+			return flaque
+	return {}
 
 
 func _tester_le_sol() -> void:
@@ -286,6 +310,23 @@ func _tester_le_sol() -> void:
 	_verifier(haut[0] > 6.0, "il est lancé en l'air (%.1f m)" % haut[0])
 	_verifier(not _sol()._tombes.has(_joueur) and _joueur.global_position.y > LIEU.y - 0.5,
 		"il a choisi où retomber, à côté du trou")
+
+	# Le même, qui ne fait rien en l'air : jamais dans le trou d'où il vient.
+	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "rien")
+	await _jusqu_a(E.ECOUTE)
+	jaillis.clear()
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
+		if _sol().etape == E.ECOUTE:
+			_pietiner()
+		else:
+			_lacher())
+	_lacher()
+	await _images(30)
+	await _attendre(func() -> bool: return _joueur.is_on_floor(), 4.0)
+	await _images(20)
+	_verifier(_punitions == ["air.jaillissement"] and absf(_joueur.global_position.y - LIEU.y) < 0.2,
+		"projeté sans rien faire : le trou est rebouché sous lui (%s, %.2f m)" % [_punitions, _joueur.global_position.y - LIEU.y])
 
 	# Rester sur place pendant le grondement.
 	await _repartir_propre()
@@ -422,13 +463,7 @@ func _rejoindre_la_colonne() -> void:
 	var centre := _colonne_proche()
 	var ecart := ici - centre
 	ecart.y = 0.0
-	var but := centre + ecart.normalized().rotated(Vector3.UP, 0.5) * 3.0
-	for danger in _sol().trous + _sol().flaques:
-		var loin: Vector3 = ici - danger["centre"]
-		loin.y = 0.0
-		if loin.length() < 4.2:
-			but = ici + loin.normalized().rotated(Vector3.UP, 0.7) * 4.0
-	_courir_vers(but)
+	_courir_en_evitant(centre + ecart.normalized().rotated(Vector3.UP, 0.5) * 3.0)
 
 
 func _approcher_et_attaquer(cible: Node3D) -> void:
