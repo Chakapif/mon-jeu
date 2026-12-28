@@ -6,14 +6,6 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ## Modèles 3D
 
-### `assets/creatures/infernal`
-
-Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles, dont 1 utilisés.
-
-#### Objets (1)
-
-- Utilisé dans le jeu (glb) : `infernal`
-
 ### `assets/dragons/cethiel`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -223,7 +215,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/maison-modulaire`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 5 modèles, dont 5 utilisés.
+Licence : CC0. 5 modèles, dont 5 utilisés.
 
 #### Bâtiments (4)
 
@@ -252,6 +244,14 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `pioche`
+
+### `assets/quaternius/rodeur`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `rodeur`
 
 ### `assets/quaternius/sorcier`
 
@@ -291,7 +291,7 @@ Licence : par fichier, voir `banque/quaternius/donjon-village/SOURCES.md`. 168 m
 
 ### `banque/quaternius/maison-modulaire`
 
-Licence : par fichier, voir `banque/quaternius/maison-modulaire/SOURCES.md`. 162 modèles, dont 0 utilisés.
+Licence : CC0. 162 modèles, dont 0 utilisés.
 
 #### Bâtiments (111)
 
@@ -363,7 +363,6 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
-| `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
@@ -372,8 +371,9 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/interface` | images | 5 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 35 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 36 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
@@ -397,8 +397,9 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
-| `assets/quaternius/maison-modulaire` | images | 12 | 0 | à vérifier (pas de fichier de licence dans le pack) |
+| `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
+| `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 6 | 94 | CC0 |
@@ -409,4 +410,4 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
-| `banque/quaternius/maison-modulaire` | images | 0 | 21 | par fichier, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
+| `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |

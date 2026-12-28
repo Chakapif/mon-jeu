@@ -19,14 +19,18 @@ var _elus := {}                    # ennemi -> son tour, pour cette image
 var _derniere_frappe := {}         # numéro d'instance -> rang de sa dernière frappe
 var _rang := 0
 var _entre_gros_coups := 0.0
+var _entre_parades := 0.0
 var _avant_un_gros_coup := 0.0    # secondes
+var _avant_une_parade := 0.0
 
 
 ## [param entre_gros_coups] : secondes au moins entre deux gros coups annoncés, pour que
-## chacun puisse se lire, se parer ou s'éviter.
-func _init(durees: Array, entre_gros_coups := 0.0) -> void:
+## chacun se lise et s'évite. [param entre_parades] : entre deux qui se parent, le temps
+## que le bouclier revienne.
+func _init(durees: Array, entre_gros_coups := 0.0, entre_parades := 0.0) -> void:
 	_durees = durees
 	_entre_gros_coups = entre_gros_coups
+	_entre_parades = entre_parades
 	_attentes.resize(durees.size())
 	_attentes.fill(0.0)
 
@@ -34,6 +38,7 @@ func _init(durees: Array, entre_gros_coups := 0.0) -> void:
 func avancer(delta: float) -> void:
 	_elus.clear()
 	_avant_un_gros_coup = maxf(_avant_un_gros_coup - delta, 0.0)
+	_avant_une_parade = maxf(_avant_une_parade - delta, 0.0)
 	_demandes = _demandes.filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.est_vivant())
 	_demandes.sort_custom(func(a: Node, b: Node) -> bool:
 		if _presses.has(a) != _presses.has(b):
@@ -49,8 +54,9 @@ func avancer(delta: float) -> void:
 
 ## Vrai : c'est à [param ennemi], et son tour est pris. Sinon, il redemande à
 ## l'image suivante. [param gros_coup] : annoncé au sol, il passe avant les coups simples.
-func demander(ennemi: Node, gros_coup := false) -> bool:
-	if gros_coup and _avant_un_gros_coup > 0.0:
+## [param parable] : celui-là se pare au bouclier.
+func demander(ennemi: Node, gros_coup := false, parable := false) -> bool:
+	if gros_coup and (_avant_un_gros_coup > 0.0 or parable and _avant_une_parade > 0.0):
 		return false
 	if not _elus.has(ennemi):
 		if not ennemi in _demandes:
@@ -62,6 +68,8 @@ func demander(ennemi: Node, gros_coup := false) -> bool:
 	_elus.erase(ennemi)
 	if gros_coup:
 		_avant_un_gros_coup = _entre_gros_coups
+		if parable:
+			_avant_une_parade = _entre_parades
 	_rang += 1
 	_derniere_frappe[ennemi.get_instance_id()] = _rang
 	return true

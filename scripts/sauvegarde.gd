@@ -84,6 +84,7 @@ const FORME_JOUEUR := {
 	"pieces": TYPE_FLOAT,
 	"vague": TYPE_FLOAT,
 	"barre_objets": [],
+	"talents": {"rangs": {"*": TYPE_FLOAT}, "barres": {"*": []}},
 	"cadeaux": [],
 	"proteges": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
@@ -98,6 +99,8 @@ const SAUVEGARDE_MAX_MS := 100
 
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
+# Le fichier lu est abîmé et sa copie a raté : rien ne l'écrase tant qu'elle manque.
+var _original_a_copier := false
 
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
@@ -487,6 +490,9 @@ func _ecrire(donnees: Dictionary) -> bool:
 	if _partie_reelle_interdite():
 		push_warning("sauvegarde.gd : --headless, la partie du joueur n'est pas écrite")
 		return false
+	if _original_a_copier and FileAccess.file_exists(chemin) and _copier_l_original() == "":
+		push_error("sauvegarde.gd : rien n'est écrit, le fichier d'origine abîmé n'a pas pu être copié")
+		return false
 	var debut := Time.get_ticks_msec()
 	var chemin_temporaire := chemin + ".tmp"
 	var fichier := FileAccess.open(chemin_temporaire, FileAccess.WRITE)
@@ -545,6 +551,7 @@ func charger(joueur: Joueur) -> Dictionary:
 		"quitter_tue": false,
 	}
 
+	_original_a_copier = false
 	if not FileAccess.file_exists(chemin):
 		resultat["raison"] = "aucune_sauvegarde"
 		return resultat
@@ -570,8 +577,10 @@ func charger(joueur: Joueur) -> Dictionary:
 	if version < VERSION_MINIMALE or version > VERSION_SAUVEGARDE:
 		return _refuser(resultat, "version_incompatible")
 
-	# Avant la partie : le coffre se relit même si elle est perdue ou abîmée.
+	var partie = donnees.get("partie") if version >= 5 else donnees
 	var abimes: Array = []
+	_borner_les_quantites(partie, donnees.get("compte"), abimes)
+	# Avant la partie : le coffre se relit même si elle est perdue ou abîmée.
 	if not _lire_compte(donnees.get("compte", {})):
 		abimes.append("compte")
 	if version >= 5 and donnees.has("compte") and not donnees.has("partie"):
@@ -580,7 +589,6 @@ func charger(joueur: Joueur) -> Dictionary:
 		_garder_une_copie(abimes)
 		return resultat
 
-	var partie = donnees.get("partie") if version >= 5 else donnees
 	if typeof(partie) != TYPE_DICTIONARY or typeof(partie.get("joueur")) != TYPE_DICTIONARY:
 		return _refuser(resultat, "structure_invalide")
 
@@ -616,6 +624,36 @@ func charger(joueur: Joueur) -> Dictionary:
 	return resultat
 
 
+# Le sac, le coffre et le sol, corrigés sur place avant d'être lus. La bourse n'a pas
+# de borne : elle ne prend pas de case.
+func _borner_les_quantites(partie, lu_compte, abimes: Array) -> void:
+	var joueur = partie.get("joueur") if partie is Dictionary else null
+	var sac = joueur.get("inventaire") if joueur is Dictionary else null
+	for cle in sac if sac is Dictionary else {}:
+		_borner(sac, cle, cle, "sac", abimes)
+	for lieu: Array in [[lu_compte, "coffre", "coffre"], [partie, "au_sol", "au sol"]]:
+		var piles = lieu[0].get(lieu[1]) if lieu[0] is Dictionary else null
+		for pile in piles if piles is Array else []:
+			if pile is Dictionary:
+				_borner(pile, "quantite", pile.get("cle"), lieu[2], abimes)
+
+
+func _borner(contenu: Dictionary, champ, cle, lieu: String, abimes: Array) -> void:
+	if not contenu.get(champ) is float or contenu[champ] <= Inventaire.QUANTITE_MAX:
+		return
+	# minf : au-delà, un nombre peut avoir 300 chiffres.
+	var dit := "%s ×%d (%s), ramené à %d" % [cle, minf(contenu[champ], 1e18), lieu, Inventaire.QUANTITE_MAX]
+	contenu[champ] = float(Inventaire.QUANTITE_MAX)
+	abimes.append(dit)
+	_journal("quantité absurde : " + dit)
+
+
+# Les tests en créent qui ne sont pas dans l'arbre.
+func _journal(message: String) -> void:
+	if is_inside_tree():
+		get_node("/root/Debug").noter("sauvegarde", message)
+
+
 # Un objet abîmé est ignoré et noté dans [param abimes].
 func _lire_au_sol(lu, abimes: Array) -> Array:
 	var bons: Array = (lu if lu is Array else []).filter(_est_au_sol)
@@ -637,9 +675,23 @@ func _est_au_sol(fiche) -> bool:
 func _garder_une_copie(abimes: Array) -> void:
 	if abimes.is_empty():
 		return
+	var copie := _copier_l_original()
+	var suite := "fichier d'origine copié dans %s" % copie if copie != "" \
+		else "fichier d'origine pas encore copié, rien ne l'écrasera avant"
+	push_warning("sauvegarde.gd : valeurs abîmées ignorées ou bornées (%s), %s" % [", ".join(abimes), suite])
+	_journal("valeurs abîmées : %d, %s" % [abimes.size(), suite])
+
+
+# Renvoie le nom de la copie, "" si elle n'est pas pareille.
+func _copier_l_original() -> String:
 	var copie := _nom_de_cote()
-	DirAccess.copy_absolute(chemin, copie)
-	push_warning("sauvegarde.gd : valeurs abîmées ignorées (%s). Fichier d'origine copié dans %s." % [", ".join(abimes), copie])
+	_original_a_copier = DirAccess.copy_absolute(chemin, copie) != OK \
+		or FileAccess.get_sha256(copie) != FileAccess.get_sha256(chemin)
+	if not _original_a_copier:
+		return copie
+	if FileAccess.file_exists(copie):
+		DirAccess.remove_absolute(copie)
+	return ""
 
 
 ## Met le fichier refusé de côté, pour que la prochaine écriture ne l'écrase pas.
@@ -651,6 +703,8 @@ func _refuser(resultat: Dictionary, raison: String) -> Dictionary:
 		if FileAccess.file_exists(chemin + SUFFIXE_SECOURS):
 			DirAccess.copy_absolute(chemin + SUFFIXE_SECOURS, mis_de_cote + SUFFIXE_SECOURS)
 		push_warning("sauvegarde.gd : sauvegarde refusée (%s), mise de côté dans %s" % [raison, mis_de_cote])
+	else:
+		_original_a_copier = true
 	return resultat
 
 

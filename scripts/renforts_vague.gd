@@ -67,4 +67,5 @@ static func tours(numero: int) -> RefCounted:
 	var durees: Array = reglages()["tours_s"]
 	if numero < int(reglages()["vague_de_tous_les_tours"]):
 		durees = durees.slice(0, 1)
-	return preload("res://scripts/tours_de_frappe.gd").new(durees, float(reglages()["entre_gros_coups_s"]))
+	return preload("res://scripts/tours_de_frappe.gd").new(
+		durees, float(reglages()["entre_gros_coups_s"]), float(reglages()["entre_parades_s"]))

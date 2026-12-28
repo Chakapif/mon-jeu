@@ -28,6 +28,11 @@
 			"cle": "solides.entre_gros_coups_s"
 		},
 		{
+			"nom": "Au moins ce temps entre deux gros coups jaunes, à parer (s)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "solides.entre_parades_s"
+		},
+		{
 			"nom": "Ce qui reste d'un petit coup (1 = comme hors des vagues)",
 			"fichier": "scripts/bdd/data/vagues.json",
 			"cle": "solides.part_du_coup"
@@ -86,6 +91,11 @@
 			"nom": "Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus)",
 			"fichier": "scripts/bdd/data/essai/pnjs.json",
 			"cle": "squelette_golem.geste_annonce.ouvert_x"
+		},
+		{
+			"nom": "Golem d'os : son gros coup part à cette distance (m)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_golem.geste_annonce.debut_m"
 		}
 	],
 	"etat": "en préparation",

@@ -51,9 +51,10 @@ func _images(nombre: int) -> void:
 func _lancer() -> void:
 	Catalogue.choisir_reglages("")
 	_ailleurs("carte de jeu")
-	CarteHeritiere.ouvrir()
+	CarteHeritiere.preparer()
+	Catalogue.choisir_reglages("essai")
 	_ailleurs("une carte qui reprend les réglages d'essai (Jeanzantest)")
-	CarteHeritiere.fermer()
+	CarteHeritiere.ranger()
 	_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
 		"carte d'essai : dans la liste de F1, éteint par défaut")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
@@ -108,18 +109,26 @@ func _les_tours() -> void:
 		au_plus = maxi(au_plus, toutes.filter(func(t: float) -> bool: return t >= debut and t < debut + 3.0).size())
 	_verifier(au_plus == 2, "jamais plus de deux coups en trois secondes")
 	tours.avancer(10.0)
+	tours.avancer(0.1)  # les demandes de la dernière image sont oubliées
 	for un in faux:
 		tours.demander(un, un == faux[3])
 	tours.avancer(0.1)
 	_verifier(tours.demander(faux[3], true), "un gros coup annoncé passe avant les coups simples")
-	var espaces: RefCounted = Tours.new([0.5, 0.5], 5.0)
+	var espaces: RefCounted = Tours.new([0.5, 0.5], 4.0, 7.0)
 	var gros: Array[float] = []
-	for image in 60 * 30:
+	var jaunes: Array[float] = []
+	for image in 60 * 60:
 		espaces.avancer(1.0 / 60.0)
 		for un in faux:
-			if espaces.demander(un, true):
+			var jaune: bool = un != faux[0]
+			if espaces.demander(un, true, jaune):
 				gros.append(image / 60.0)
-	_verifier(_ecart_min(gros) >= 4.98 and gros.size() == 6, "tous prêts à un gros coup : un toutes les 5 s %s" % [gros])
+				if jaune:
+					jaunes.append(image / 60.0)
+	_verifier(_ecart_min(gros) >= 3.98 and gros.size() >= 13, "tous prêts à un gros coup : %d en une minute, à %.1f s d'écart au moins" % [
+		gros.size(), _ecart_min(gros)])
+	_verifier(_ecart_min(jaunes) >= 6.98 and jaunes.size() >= 7, "dont %d à parer, à %.1f s d'écart au moins : le bouclier est revenu" % [
+		jaunes.size(), _ecart_min(jaunes)])
 	var seul: Faux = faux.pop_back()
 	seul.free()
 	tours.avancer(10.0)
@@ -221,11 +230,14 @@ func _gros_coups_sous_les_coups() -> void:
 	await _images(120)
 	var annonces := {CHEVALIER: 0, GOLEM: 0}
 	var quand: Array[float] = []
+	var a_parer: Array[float] = []
 	var temps := [0.0]
 	for id: String in annonces:
 		_solide(id).get_node("CoupAnnonce").commence.connect(func() -> void:
 			annonces[id] += 1
-			quand.append(temps[0]))
+			quand.append(temps[0])
+			if id == CHEVALIER:
+				a_parer.append(temps[0]))
 	for i in 60 * 30:
 		temps[0] = i / 60.0
 		_perso.invulnerable = true
@@ -235,7 +247,8 @@ func _gros_coups_sous_les_coups() -> void:
 		await physics_frame
 	_verifier(annonces[CHEVALIER] >= 2 and annonces[GOLEM] >= 2 and quand.size() >= 5,
 		"frappés deux fois par seconde pendant 30 s : %d gros coups du chevalier, %d du golem" % [annonces[CHEVALIER], annonces[GOLEM]])
-	_verifier(_ecart_min(quand) >= 4.9, "jamais deux gros coups à moins de 5 s l'un de l'autre (%.1f s)" % _ecart_min(quand))
+	_verifier(_ecart_min(quand) >= 3.9, "jamais deux gros coups à moins de 4 s l'un de l'autre (%.1f s)" % _ecart_min(quand))
+	_verifier(_ecart_min(a_parer) >= 6.9, "ni deux à parer à moins de 7 s (%.1f s)" % _ecart_min(a_parer))
 	_vagues.arreter()
 	await _images(5)
 
@@ -326,6 +339,17 @@ func _gros_coup(id: String) -> void:
 	_perso.definir_niveau(30)
 	_perso.restaurer_tout()
 	_perso.invulnerable = false
+	# Seul, donc sans tour à attendre : son gros coup part avant qu'il soit au contact.
+	geste.annuler()
+	geste._repos = 0.0
+	geste._attente = 0.0
+	solide.tours = null
+	solide._recharge = 0.0
+	solide.global_position = _moi.global_position + Vector3(0.0, 0.0, fiche["debut_m"] + 0.5)
+	await _attendre(func() -> bool: return geste.annonce > 0.0, 3.0)
+	var distance: float = solide.global_position.distance_to(_moi.global_position)
+	_verifier(geste.annonce > 0.0 and distance > solide.portee_attaque + 0.5 and distance <= fiche["debut_m"] + 0.3,
+		"son gros coup part de %.1f m, un coup simple de %.1f m" % [distance, solide.portee_attaque])
 	for essai in ["bouclier", "écart"]:
 		_verifier(await _attendre(func() -> bool: return geste.annonce > 0.0, 12.0), "%s : il annonce son gros coup" % essai)
 		var avant: int = _perso.obtenir_pv()

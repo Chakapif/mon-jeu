@@ -7,7 +7,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 
 **Les états possibles** : idée · proposée · retenue · en essai · prise dans le jeu · écartée.
 
-**Les fichiers cités** : ceux du dossier `banque/` sont rangés pour plus tard, le jeu ne les utilise pas encore. Ils arrivent avec les demandes de fusion [#129](https://github.com/Chakapif/mon-jeu/pull/129) et [#139](https://github.com/Chakapif/mon-jeu/pull/139). Aucun n'a encore été essayé dans le jeu. « Animé » veut dire que le modèle sait déjà bouger.
+**Les fichiers cités** : ceux du dossier `banque/` sont rangés pour plus tard, le jeu ne les utilise pas encore. Un modèle qui sert est copié dans `assets/`. « Animé » veut dire que le modèle sait déjà bouger.
 
 ---
 
@@ -62,7 +62,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 
 ## 4. Que faire du bois ?
 
-- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Par exemple fabriquer une arme, réparer un pont, bâtir une maison ([fiche 30](#30-construire-une-maison)), allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
+- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Bâtir une maison est en essai ([fiche 30](#30-construire-une-maison)). On peut aussi fabriquer une arme, réparer un pont, allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
 - **Pourquoi c'est amusant** : couper un arbre rapproche d'un but qu'on a choisi.
 - **Modèles**, non animés :
   - `banque/quaternius/nature/wood-log_L4E32Wee6C.glb`
@@ -72,8 +72,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Sons** : un coup de hache (`assets/sons/kenney_rpg/chop.ogg`).
 - **On réutilise** : la coupe des arbres (sur la carte d'essai, voir [#130](https://github.com/Chakapif/mon-jeu/issues/130)), le sac, le marchand, les quêtes.
 - **À construire** : selon le choix, une façon de fabriquer, des recettes, ou de nouvelles quêtes.
-- **État** : idée
-- **Issue** : [#121](https://github.com/Chakapif/mon-jeu/issues/121)
+- **État** : en partie en essai (la maison), sur la carte d'essai (pas de bois sur la carte de jeu, [#121](https://github.com/Chakapif/mon-jeu/issues/121))
 
 ## 5. Que trouver sur les îles volantes ?
 
@@ -84,9 +83,9 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
   - `banque/quaternius/objets/gem-blue_QgQ4rESqNc.glb` (gemme, non animée)
   - `banque/quaternius/monstres/yeti_xtMYEVzyw0.glb` (un gardien, animé)
 - **Sons** : des pièces qu'on ramasse (`assets/sons/kenney_rpg/handleCoins.ogg`).
-- **On réutilise** : les îles (sur la carte d'essai), le butin, les ennemis, les quêtes.
-- **À construire** : choisir la récompense, et permettre aux ennemis de vivre sur les îles.
-- **État** : idée
+- **On réutilise** : les îles et leurs gardiens (sur la carte d'essai), le butin, les quêtes.
+- **À construire** : choisir la récompense de l'île du sommet, qui est libre.
+- **État** : en partie en essai (des gardiens à battre, qui laissent du butin) ; le coffre et la quête restent des idées
 - **Issue** : [#126](https://github.com/Chakapif/mon-jeu/issues/126)
 
 ## 6. Planer ailleurs, monter et piquer
@@ -111,7 +110,7 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
   - `banque/quaternius/donjon-village/blacksmith_bV52eTG1Aj.glb`
   - `banque/quaternius/objets/doublesided-hammer_UIXvQ73DS1.glb`
 - **On réutilise** : le bois coupé, une réponse à la [fiche 4](#4-que-faire-du-bois-), le sac et les objets.
-- **À construire** : ramasser de la pierre, les prix, la fenêtre de la forge.
+- **À construire** : les prix, la fenêtre de la forge. La pierre se ramasse déjà, sur la carte d'essai.
 - **État** : retenue, en premier
 
 ## 8. L'arène
@@ -160,11 +159,11 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **Modèles** : `banque/quaternius/donjon-village/cannon_qIAvoaawib.glb` (non animé), copié dans `assets/quaternius/canon/`.
 - **On réutilise** : le vol plané, comme la [fiche 6](#6-planer-ailleurs-monter-et-piquer).
 - **Variante** : un canon qui tire sur les ennemis, dans la [fiche 25](#25-le-décor-comme-arme).
-- **État** : en essai, au sommet de la tour de guet (#123)
+- **État** : en essai, au sommet de la tour de guet ([#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
 ## 14. La cave secrète
 
-- **En jeu** : sous le donjon, une énigme garde un gros coffre.
+- **En jeu** : sous le donjon, qui s'ouvre déjà sur la carte d'essai, une énigme garde un gros coffre.
 - **Modèles**, non animés :
   - `banque/quaternius/donjon-village/trapdoor_Ph6MpmwySS.glb`
   - `banque/quaternius/objets/chest-with-gold_haqf9qoiOG.glb`
@@ -179,15 +178,15 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
   - `alien_RRliSQBP7r.glb`
   - `alien_sUTLXji0aL.glb`
 - **On réutilise** : les vagues d'ennemis, le tremplin et le vol plané ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
-- **À construire** : le dôme et ses tours, la vie des tours, les réparer ou non. Vérifier que le tremplin porte jusqu'à chaque tour.
-- **État** : retenue, pour la carte d'essai
+- **À construire** : l'attaque, la vie des tours, les réparer ou non. Vérifier que le tremplin porte jusqu'à chaque tour.
+- **État** : retenue, pour la carte d'essai. Le dôme et ses quatre tours y sont déjà ([#252](https://github.com/Chakapif/mon-jeu/issues/252)), un pan sait s'éteindre ; l'attaque reste à faire
 
 ## 16. Ton fantôme
 
 - **En jeu** : quand on meurt, on perd tout, mais son ancien héros apparaît là où il est tombé, avec son équipement. Le battre rend un objet au choix.
 - **Pourquoi c'est amusant** : la mort laisse une revanche à prendre.
 - **Modèles** : celui du héros, rendu transparent.
-- **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#215](https://github.com/Chakapif/mon-jeu/issues/215)), les ennemis.
+- **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#7](https://github.com/Chakapif/mon-jeu/issues/7)), les ennemis.
 - **À construire** : retenir le lieu et l'équipement, faire combattre le fantôme comme un joueur.
 - **État** : retenue, pour la carte d'essai
 
@@ -236,13 +235,13 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## Fiches 22 à 29 : combats
 
-Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout est proposé, rien n'est encore choisi.
+Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout est proposé, rien n'est encore choisi, sauf la fiche 28, en partie en essai.
 
 ## 22. La parade parfaite
 
 - **En jeu** : lever le bouclier au dernier moment étourdit l'attaquant et renvoie les projectiles.
 - **On réutilise** : le lever de bouclier de la carte d'essai, qui arrête déjà les coups pendant 2 secondes, et les tirs des squelettes.
-- **À construire** : le court instant où la parade est parfaite, et l'étourdissement des ennemis (aujourd'hui, seul le joueur peut être étourdi).
+- **À construire** : le court instant où la parade est parfaite. Les ennemis savent déjà être étourdis, sur la carte d'essai.
 - **État** : proposée, pas encore choisie
 
 ## 23. L'esquive parfaite
@@ -257,7 +256,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 - **En jeu** : un ennemi presque mort et étourdi peut être achevé d'un geste, qui rend de la vie et du mana.
 - **On réutilise** : le geste du coup puissant, et les barres de vie et de mana.
-- **À construire** : l'étourdissement des ennemis (comme la [fiche 22](#22-la-parade-parfaite)), le signe qui dit « maintenant », le geste.
+- **À construire** : le signe qui dit « maintenant », le geste.
 - **État** : proposée, pas encore choisie
 
 ## 25. Le décor comme arme
@@ -265,9 +264,9 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **En jeu** : un arbre coupé tombe sur les ennemis, des barils explosent, le canon de la tour de guet tire sur ce qu'on vise.
 - **Modèles**, non animés :
   - `assets/kaykit/dungeon/Assets/gltf/barrel_large.gltf.glb`
-  - `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (celui de la [fiche 13](#13-le-canon))
+  - `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (un autre que celui de la [fiche 13](#13-le-canon))
 - **On réutilise** : la chute des arbres coupés (sur la carte d'essai), et l'explosion de la boule de feu, qui blesse déjà tout un groupe.
-- **À construire** : les dégâts de l'arbre, les barils à placer, monter sur la tour et viser.
+- **À construire** : les dégâts de l'arbre, les barils à placer, et des tirs pour le canon : aujourd'hui, c'est le héros qu'il lance ([fiche 13](#13-le-canon)).
 - **État** : proposée, pas encore choisie
 
 ## 26. Les réactions entre sorts
@@ -281,7 +280,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 - **En jeu** : un chef renforce les ennemis qui l'entourent. Le tuer d'abord les affole quelques secondes.
 - **Pourquoi c'est amusant** : on choisit sa cible au lieu de frapper le plus proche.
-- **On réutilise** : les groupes de squelettes déjà placés dans le monde, et l'appel des voisins en préparation ([#268](https://github.com/Chakapif/mon-jeu/pull/268)).
+- **On réutilise** : les groupes de squelettes déjà placés dans le monde, et l'appel des voisins, déjà sur la carte d'essai.
 - **À construire** : reconnaître le chef d'un coup d'œil, son effet sur les autres, l'affolement.
 - **État** : proposée, pas encore choisie
 
@@ -289,8 +288,8 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 - **En jeu** : un coup annoncé en jaune peut être paré, un coup annoncé en rouge doit être esquivé.
 - **On réutilise** : les zones de danger dessinées au sol avant les attaques des boss et des gardiens des îles.
-- **À construire** : une annonce pour les coups des squelettes, et la règle qui dit quel coup se pare. Prévoir aussi un signe différent, pour qui distingue mal les couleurs.
-- **État** : proposée, pas encore choisie
+- **À construire** : des coups rouges pour les squelettes, et un signe différent pour qui distingue mal les couleurs.
+- **État** : en partie en essai : le gros coup du squelette à la hache est annoncé en jaune ([#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
 ## 29. Le voleur de trésor
 

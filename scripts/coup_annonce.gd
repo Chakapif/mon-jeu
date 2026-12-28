@@ -98,16 +98,21 @@ func touche(point: Vector3) -> bool:
 	return Vector2(ecart.x, ecart.z).length() <= fiche["rayon_m"] and absf(ecart.y) <= HAUTEUR_TOUCHEE
 
 
-# À la place d'un coup ordinaire, quand il en porterait un.
+# À la place d'un coup ordinaire, quand il en porterait un ; ou d'un peu plus loin, en
+# poursuivant, si sa fiche dit « debut_m ».
 func _peut_commencer() -> bool:
-	if _ennemi.etat != _ennemi.Etat.ATTAQUE or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
+	if not _ennemi.etat in [_ennemi.Etat.ATTAQUE, _ennemi.Etat.POURSUITE] or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
 			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
 		return false
 	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	var distance := Vector2(ecart.x, ecart.z).length()
+	var au_contact: bool = _ennemi.etat == _ennemi.Etat.ATTAQUE and distance <= _ennemi.portee_attaque
+	if not au_contact and (distance > fiche.get("debut_m", 0.0) or not _ennemi._voit_joueur()):
+		return false
 	# Son tour en dernier : demandé et obtenu, il est pris.
-	return Vector2(ecart.x, ecart.z).length() <= _ennemi.portee_attaque and absf(ecart.y) < HAUTEUR_TOUCHEE \
+	return absf(ecart.y) < HAUTEUR_TOUCHEE \
 		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
-		and _ennemi._son_tour(true)
+		and _ennemi._son_tour(true, fiche["parable"])
 
 
 func _annoncer() -> void:
@@ -116,6 +121,7 @@ func _annoncer() -> void:
 	centre = _ennemi.global_position + vers.normalized() * float(fiche["devant_m"])
 	annonce = fiche["annonce_s"]
 	add_to_group(GROUPE)
+	_ennemi._changer_etat(_ennemi.Etat.ATTAQUE)
 	_ennemi._regarder(vers)
 	_noter("annoncé")
 	commence.emit()
@@ -128,15 +134,18 @@ func _abattre() -> void:
 	_ennemi._recharge = _ennemi.cadence_attaque
 	_ennemi.coup_donne.emit()
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+	var rarete: String = _ennemi.rarete_de_reference()
 	var suites := PackedStringArray()
 	var blesse := false
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
-		# La part écrite est celle qu'il perd, son armure comptée (regle_degats.gd).
-		var degats := roundi(maximum * _ennemi.force * _ennemi.part_du_gros_coup
-			* RegleDegats.avant_armure(fiche["degats_part"], _ennemi.rarete_de_reference()))
+		# La part écrite est celle que perd le héros de référence, son armure comptée ;
+		# elle suit la force de la vague. Sans référence sur cette carte : la part écrite.
+		var part: float = fiche["degats_part"] if rarete == "" \
+			else _ennemi.force * RegleDegats.avant_armure(fiche["degats_part"], rarete)
+		var degats := roundi(maximum * _ennemi.part_du_gros_coup * part)
 		var pare: bool = fiche["parable"] and combat.bouclier_leve()
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
