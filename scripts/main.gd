@@ -63,6 +63,8 @@ func _ready() -> void:
 		$Dialogue.objet_recu.connect(func(cle: String) -> void:
 			var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
 			butin.message("Reçu : %s (%s)" % [Butin.nom(cle), rarete["nom"]], Color(rarete["couleur"])))
+		$Dialogue.argent_recu.connect(func(montant: int) -> void:
+			butin.message("Reçu : %s" % Butin.texte_monnaie(montant)))
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)

@@ -115,7 +115,10 @@ quête de plus du même genre ne demande aucune ligne de code.
 s'équipe). « Rendre la quête » montre alors ces objets, par emplacement
 (`choix_recompense.gd`), et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
 qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
-choix et la place dans le sac, puis donne tout d'un coup.
+choix et la place dans le sac, puis donne tout d'un coup. `argent` (absent ou 0 :
+pas d'argent) propose aussi une somme à la place d'un objet : ce qu'un marchand
+paierait le plus cher de la liste, fois ce nombre (`argent_au_choix(id)`). Elle se
+choisit avec `Butin.MONNAIE` et se prend même sac plein.
 
 - Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
   (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation

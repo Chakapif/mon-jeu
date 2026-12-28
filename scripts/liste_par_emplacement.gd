@@ -1,0 +1,154 @@
+extends ScrollContainer
+## =============================================================================
+## liste_par_emplacement.gd — Des objets rangés par emplacement d'équipement
+## =============================================================================
+## La base commune du choix d'une récompense (choix_recompense.gd) et de ce que
+## vend un marchand (rayon_marchand.gd). Trois colonnes, celles du profil
+## ("colonne" dans emplacements.json). Pour chaque emplacement : son nom, ce que le
+## joueur y porte, et un bouton par objet avec ce qu'il apporte. Ce qui ne s'équipe
+## pas a sa rubrique, dans la colonne la moins remplie. Trop d'objets pour
+## l'écran : la liste défile.
+## Une liste qui en hérite change _texte() et _adapter().
+
+const Butin := preload("res://scripts/butin.gd")
+const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+const COLONNES := ["gauche", "droite", "bas"]
+const ECART := 12
+const TAILLE_ICONE := 22
+const TAILLE_TITRE := 14
+const TAILLE_OBJET := 13
+const TAILLE_PORTE := 12
+const COULEURS_DU_TEXTE := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]
+
+## Au-delà, la liste défile. Par défaut, le panneau s'arrête au-dessus de la barre de
+## sorts (1280 x 720).
+var hauteur_max := 440.0
+var largeur_colonne := 392.0
+## Le nom de la rubrique de ce qui ne s'équipe pas.
+var titre_autres := "Potions et divers"
+var boutons: Array[Button] = []
+
+var _donnees: FournisseurJoueur
+var _equipement := {}  # emplacement -> ce que le joueur y porte
+var _colonnes := HBoxContainer.new()
+
+
+func _ready() -> void:
+	_donnees = FournisseurJoueur.new(get_node("/root/Joueur"))
+	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_colonnes.add_theme_constant_override("separation", ECART)
+	add_child(_colonnes)
+
+
+## Le fond d'une fenêtre qui montre une telle liste : elle couvre les barres de vie,
+## les quêtes et la minimap, qui ne doivent pas se lire au travers.
+static func fond() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#15151a")
+	style.border_color = Color("#4a4436")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	return style
+
+
+## [param cles] : les objets à montrer (clés de butin.gd).
+func montrer(cles: Array) -> void:
+	for ancienne in _colonnes.get_children():
+		_colonnes.remove_child(ancienne)
+		ancienne.queue_free()
+	boutons.clear()
+	_equipement = _donnees.obtenir_equipement_detaille()
+	var par_sorte := {}
+	for cle: String in cles:
+		par_sorte.get_or_add(str(Catalogue.obtenir_objet(cle).get("emplacement", "")), []).append(cle)
+	for cote: String in COLONNES:
+		var colonne := VBoxContainer.new()
+		colonne.custom_minimum_size.x = largeur_colonne
+		colonne.add_theme_constant_override("separation", 2)
+		_colonnes.add_child(colonne)
+		var faites: Array = []
+		for emplacement in Catalogue.lister_emplacements():
+			var sorte: String = emplacement["accepte"]
+			if emplacement["colonne"] == cote and not sorte in faites and par_sorte.has(sorte):
+				faites.append(sorte)
+				_rubrique(colonne, emplacement["nom"], sorte, par_sorte[sorte])
+	if par_sorte.has(""):
+		_rubrique(_la_moins_remplie(), titre_autres, "", par_sorte[""])
+	for colonne in _colonnes.get_children():
+		if colonne.get_child_count() == 0:
+			colonne.free()
+	var besoin := _colonnes.get_combined_minimum_size()
+	custom_minimum_size = Vector2(besoin.x + 12.0, minf(besoin.y, hauteur_max))
+
+
+func _la_moins_remplie() -> Node:
+	return _colonnes.get_children().reduce(func(a: Control, b: Control) -> Control:
+		return b if b.get_combined_minimum_size().y < a.get_combined_minimum_size().y else a)
+
+
+func _rubrique(colonne: Node, nom: String, sorte: String, cles: Array) -> void:
+	colonne.add_child(_entete(nom, sorte))
+	for cle: String in cles:
+		var bouton := ligne(cle, _texte(cle))
+		boutons.append(bouton)
+		colonne.add_child(bouton)
+		_adapter(bouton, cle)
+
+
+# « Anneau », et en face ce qui est porté : une ligne par place, deux pour les anneaux.
+func _entete(nom: String, sorte: String) -> HBoxContainer:
+	var entete := HBoxContainer.new()
+	entete.set_meta("sorte", sorte)
+	var titre := Label.new()
+	titre.text = nom
+	titre.add_theme_font_size_override("font_size", TAILLE_TITRE)
+	titre.add_theme_color_override("font_color", Color("#e8c987"))
+	titre.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	entete.add_child(titre)
+	var portes := VBoxContainer.new()
+	portes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	portes.add_theme_constant_override("separation", 0)
+	entete.add_child(portes)
+	for place: String in Equipement.emplacements_pour(sorte):
+		var porte: Dictionary = _equipement.get(place, {})
+		var etiquette := Label.new()
+		etiquette.text = "rien de porté" if porte.is_empty() \
+			else "porté : %s, %s" % [porte["nom"], porte["detail"].replace("\n", ", ")]
+		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		etiquette.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		etiquette.tooltip_text = etiquette.text
+		etiquette.mouse_filter = Control.MOUSE_FILTER_PASS
+		etiquette.add_theme_font_size_override("font_size", TAILLE_PORTE)
+		etiquette.add_theme_color_override("font_color", Color(porte.get("couleur", "#9a9a9a")))
+		portes.add_child(etiquette)
+	return entete
+
+
+## Un objet : son icône, [param texte] à la couleur de sa rareté, et sa description
+## en info-bulle.
+func ligne(cle: String, texte: String) -> Button:
+	var apparence := _donnees.montrer_objet(cle)
+	var bouton := Button.new()
+	bouton.set_meta("cle", cle)
+	bouton.text = texte
+	bouton.tooltip_text = "%s\n%s" % [apparence["rarete"], Catalogue.obtenir_objet(cle).get("description", "")]
+	bouton.focus_mode = Control.FOCUS_NONE
+	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	bouton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	bouton.add_theme_font_size_override("font_size", TAILLE_OBJET)
+	for etat: String in COULEURS_DU_TEXTE:
+		bouton.add_theme_color_override(etat, Color(apparence["couleur"]))
+	if apparence["icone"] != "" and ResourceLoader.exists(apparence["icone"]):
+		bouton.icon = load(apparence["icone"])
+		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
+	return bouton
+
+
+# « Épée, niveau 60 — Dégâts +125 »
+func _texte(cle: String) -> String:
+	return "%s — %s" % [Butin.nom(cle), ", ".join(_donnees.effets_de(cle))]
+
+
+# Ce que fait le bouton, déjà dans la liste, et ce qu'il montre en plus.
+func _adapter(_bouton: Button, _cle: String) -> void:
+	pass
