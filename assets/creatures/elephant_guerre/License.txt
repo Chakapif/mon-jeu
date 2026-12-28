@@ -1,0 +1,11 @@
+« Elephant » par Poly by Google
+Page : https://poly.pizza/m/a27MA0rXyyj (consultee le 2026-12-28)
+Licence : Creative Commons Attribution 3.0 (CC-BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Credit obligatoire.
+
+Modifications : maillage arrondi, defenses agrandies, peau et relief refaits ;
+ajout de la plaque de front, de la couverture, de la nacelle, d'un squelette et
+de six gestes (attente, marche, annonce, charge, sonne, mort)
+(outils/elephant/, a lancer avec Blender en module Python).

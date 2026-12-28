@@ -14,7 +14,7 @@ const Apparition := preload("res://scripts/apparition.gd")
 # Les tours de frappe d'une vague (tours_de_frappe.gd), jamais libres.
 class FauxTours extends RefCounted:
 	var d_abord := false
-	func demander(_ennemi: Node, presse := false) -> bool:
+	func demander(_ennemi: Node, presse := false, _parable := false) -> bool:
 		d_abord = presse
 		return false
 

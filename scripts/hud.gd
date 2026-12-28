@@ -53,6 +53,7 @@ const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const PanneauTalents := preload("res://scripts/panneau_talents.gd")
 const BoutonTalents := preload("res://scripts/bouton_talents.gd")
+const AnnonceTalents := preload("res://scripts/annonce_talents.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
@@ -112,6 +113,8 @@ var fournisseur_donnees: FournisseurDonneesPersonnage
 ## Le bouton et la fenêtre de l'arbre de talents ; null sur une carte sans arbre.
 var bouton_talents: Button = null
 var panneau_talents: Panel = null
+## Le message des sorts à reprendre dans l'arbre (partie d'avant les talents).
+var annonce_talents: PanelContainer = null
 
 var _bourse: Control  # en bas à gauche du sac
 var _barre_objets: HBoxContainer
@@ -248,7 +251,8 @@ func _ouvrir_panneau(panneau: Panel) -> void:
 
 
 func _nom_du_panneau(panneau: Panel) -> String:
-	return {panneau_journal: "journal", panneau_sac: "sac", panneau_profil: "profil"}[panneau]
+	return {panneau_journal: "journal", panneau_sac: "sac", panneau_profil: "profil",
+		panneau_talents: "talents"}[panneau]
 
 
 func _demander_carte() -> void:
@@ -278,6 +282,7 @@ func _rafraichir_panneau(panneau: Panel) -> void:
 # seule. La fenêtre se relit elle-même quand elle s'ouvre.
 func _ajouter_les_talents(talents: RefCounted) -> void:
 	if panneau_talents != null:
+		annonce_talents.free()
 		panneau_talents.free()
 		bouton_talents.free()
 	panneau_talents = PanneauTalents.new(talents)
@@ -286,6 +291,9 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 	bouton_talents = BoutonTalents.new(talents, bouton_carte)
 	bouton_talents.pressed.connect(_basculer_panneau.bind(panneau_talents))
 	barre_actions.add_child(bouton_talents)
+	annonce_talents = AnnonceTalents.new(talents, panneau_talents)
+	$Racine.add_child(annonce_talents)
+	$Racine.move_child(annonce_talents, 0)  # derrière les fenêtres
 
 
 ## À appeler quand une quête change (voir main.gd) : un journal ouvert se met

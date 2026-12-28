@@ -90,7 +90,6 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Coffres (clic droit ou `F`) : 70 % d'équipement, jamais deux de suite sans.
 - Aussi : barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
 - Ambiance spatiale (nœud `Ambiance`, valeurs dans `ambiance.json`) : ciel, lumière, matières du sol et du château, et dôme violet entre quatre tours (`TourNord`, `TourEst`, `TourSud`, `TourOuest`). Le groupe `dome_magique` donne le dôme : `eteindre_pan("Nord")` et `rallumer_pan("Nord")`. Les matières sont partagées avec la carte de jeu : `ambiance_matieres.gd` les remet comme avant en quittant la carte.
-- Chiffres de dégâts (système `chiffres_degats`, `chiffres_degats.gd`, `chiffres_degats.json`) : les dégâts vraiment faits s'écrivent au-dessus de l'ennemi, sur l'écran et non dans le monde, donc à la même taille de loin. Trois sortes (coup automatique, sort, coup qui tue ou très gros), un mot quand rien ne passe, des coups rapprochés additionnés. Une réserve de 48 chiffres : un coup ne crée aucun nœud. Taille et interrupteur dans `F1`.
 - Des cascades tombent de trois îles dans le lac et la rivière.
 - Longue-vue, un outil de MJ donné à chaque partie (système `longue_vue`, réglages `longue_vue.json`) : prise en main à la place de l'arme, elle permet de voler (`Espace`, `Maj`) et de viser un point (clic droit maintenu, comme dans les jeux de tir) pour envoyer une remarque avec sa capture (clic gauche). Ni coup ni sort avec elle.
 - Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd`, sur la base commune `batiment_ouvert.gd`, perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
@@ -130,6 +129,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 ### Ennemis
 
 - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
+- Éléphant de guerre (`elephant.gd`, système `elephants_guerre`, carte d'essai) : lent à tourner, il annonce un couloir rouge, charge en ligne droite, bouscule le héros et les ennemis, puis reste sonné. Un seul, derrière le château ; postes dans `elephants_guerre.json`.
 - 80 au total : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.
@@ -145,13 +145,15 @@ Suivi des quêtes (système `suivi_quetes`, carte d'essai) : à gauche, sous la 
 
 Barre d'objets (système `barre_objets`, carte d'essai) : au-dessus des sorts, 6 cases remplies en glissant depuis le sac, `Alt` + `1` à `6`. Son contenu est dans `joueur.gd` (sauvegardé) ; l'usage passe par `butin_joueur.utiliser`.
 
+Chiffres de dégâts (système `chiffres_degats`, toutes les cartes, `chiffres_degats.gd`, `chiffres_degats.json`) : les dégâts vraiment faits s'écrivent au-dessus de l'ennemi, sur l'écran et non dans le monde, donc à la même taille de loin. Trois sortes (coup automatique, sort, coup qui tue ou très gros), un mot quand rien ne passe, des coups rapprochés additionnés. Une réserve de 48 chiffres : un coup ne crée aucun nœud. Taille : `chiffres_degats.json`, ou `F1` sur la carte d'essai.
+
 Barres de boss (`barre_boss.gd`) : à plusieurs, elles se rangent l'une sous l'autre. Un texte du haut de l'écran reste dessous s'il est dans le groupe `sous_les_barres_boss`.
 
 Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur sa case, avec le temps restant par-dessus ; le coût reste affiché.
 
 Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
 
-Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N. Un point par niveau, trois branches réveillées par la tenue portée au torse (cuirasse, cape, robe) et une partie commune. Tout est dans `data/talents.json` ; les règles dans `talents.gd`, l'écran dans `panneau_talents.gd`. Une capacité se lit par `Joueur.capacite(id)`, jamais directement dans le catalogue : sinon les talents sont oubliés. `"pret": false` : montré « Bientôt », sans effet.
+Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N. Un point par niveau, trois branches réveillées par la tenue portée au torse (cuirasse, cape, robe) et une partie commune. Tout est dans `data/talents.json` ; les règles dans `talents.gd`, l'écran dans `panneau_talents.gd`. Une capacité se lit par `Joueur.capacite(id)`, jamais directement dans le catalogue : sinon les talents sont oubliés. `"pret": false` : montré « Bientôt », sans effet. Une partie d'avant l'arbre perd les sorts qui s'y apprennent : un message à l'ouverture les nomme et dit quoi faire (`annonce_talents.gd`), jusqu'à ce qu'ils soient repris ou qu'il n'y ait plus de point.
 
 Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `talents`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 

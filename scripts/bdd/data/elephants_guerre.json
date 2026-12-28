@@ -1,0 +1,4 @@
+{
+	"_": "Les éléphants de guerre posés sur la carte (elephants_guerre.gd), système « elephants_guerre ». Une carte met sa propre liste dans son dossier (essai/elephants_guerre.json). x et z en mètres, la hauteur est celle du sol ; cap_degres : 0 regarde vers +Z, 90 vers +X. Ses forces sont dans pnjs.json, « elephant_guerre ».",
+	"postes": []
+}

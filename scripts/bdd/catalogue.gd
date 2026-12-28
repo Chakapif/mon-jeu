@@ -74,6 +74,7 @@ const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
+const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
@@ -90,9 +91,9 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
-static var _meteorites: Dictionary = {}
 static var _controles: Dictionary = {}
 static var _talents: Dictionary = {}
+static var _meteorites: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _outils: Dictionary = {}
 static var _qualites: Dictionary = {}  # celles des outils, par identifiant
@@ -101,6 +102,7 @@ static var _systemes: Dictionary = {}
 static var _systemes_d_ailleurs := {}  # système réservé à d'autres cartes -> true
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
+static var _elephants: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
@@ -139,14 +141,15 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
-	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
+	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
 	_qualites = {}
 	for qualite in _outils.get("qualites", []):
 		_qualites[qualite["id"]] = qualite
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
+	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
@@ -491,14 +494,14 @@ static func reglages_vagues() -> Dictionary:
 	return _vagues
 
 
-static func reglages_meteorites() -> Dictionary:
-	_assurer_chargement()
-	return _meteorites
-
-
 static func reglages_controles() -> Dictionary:
 	_assurer_chargement()
 	return _controles
+
+
+static func reglages_meteorites() -> Dictionary:
+	_assurer_chargement()
+	return _meteorites
 
 
 static func lister_objets() -> Array:
@@ -597,6 +600,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
+		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
 		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
@@ -725,6 +729,12 @@ static func reglages_marchand() -> Dictionary:
 static func reglages_outils() -> Dictionary:
 	_assurer_chargement()
 	return _outils
+
+
+## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).
+static func reglages_elephants() -> Dictionary:
+	_assurer_chargement()
+	return _elephants
 
 
 # ---------------------------------------------------------------------------

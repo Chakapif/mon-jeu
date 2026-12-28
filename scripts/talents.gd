@@ -22,6 +22,11 @@ signal change
 const SYSTEME := "arbre_talents"
 const EMPLACEMENT_TENUE := "torse"
 
+## Les sorts que ce héros savait et qui s'apprennent maintenant ici : sa partie date
+## d'avant l'arbre, ou ses points lui ont été rendus. Un sort en sort une fois
+## repris, et tous quand il n'y a plus de point. Montrés par annonce_talents.gd.
+var perdus: Array = []
+
 var _personnage: Personnage
 var _rangs := {}      # id du talent -> points mis
 var _barres := {}     # branche à tenue ("" : aucune) -> sa barre de sorts
@@ -84,6 +89,12 @@ func rang(id: String) -> int:
 ## Vrai si les talents de la branche agissent : pas de tenue à porter, ou portée.
 func est_eveillee(id_branche: String) -> bool:
 	return id_branche == _eveillee or not branche(id_branche).has("tenue")
+
+
+## Les talents qui rendraient les sorts de [member perdus].
+func talents_perdus() -> Array:
+	return talents().filter(func(t: Dictionary) -> bool: return est_pret(t) and t.get("debloque", "") in perdus) \
+		if actif() else []
 
 
 ## L'effet du talent au rang donné, en français.
@@ -204,7 +215,10 @@ func capacite(fiche: Dictionary, nom := "") -> Dictionary:
 # --- Sauvegarde ---------------------------------------------------------------
 
 func vers_dictionnaire() -> Dictionary:
-	return {"rangs": _rangs.duplicate(), "barres": _barres.duplicate(true)}
+	var donnees := {"rangs": _rangs.duplicate(), "barres": _barres.duplicate(true)}
+	if not perdus.is_empty():
+		donnees["perdus"] = perdus.duplicate()
+	return donnees
 
 
 ## À encadrer : joueur.gd relit d'abord le personnage, dont chaque signal ferait
@@ -214,8 +228,9 @@ func commencer_le_chargement() -> void:
 
 
 ## Un talent disparu ou une rangée qui ne tient plus (données changées) : les
-## points sont rendus.
-func charger_dictionnaire(donnees: Dictionary) -> void:
+## points sont rendus. [param sus] : les sorts que la partie dit connus ; ceux que
+## l'arbre ne rend pas sont perdus (voir [member perdus]).
+func charger_dictionnaire(donnees: Dictionary, sus: Array = []) -> void:
 	_charge = false
 	_rangs = {}
 	var lus = donnees.get("rangs")
@@ -232,7 +247,12 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	if not _tient(_rangs):
 		_rangs = {}
 	_eveillee = _branche_de_la_tenue()
-	_accorder()
+	var deja = donnees.get("perdus")
+	perdus = []
+	for id in (deja if deja is Array else []) + sus:
+		if not str(id) in perdus:
+			perdus.append(str(id))
+	_accorder()  # n'y laisse que les perdus
 
 
 # --- Interne ------------------------------------------------------------------
@@ -300,6 +320,7 @@ func _accorder(barre: Array = []) -> void:
 	_effets = {}
 	if not actif():
 		_personnage.definir_parts_max(1.0, 1.0)
+		perdus = []
 		change.emit()
 		return
 	var sorts_voulus: Array = Catalogue.arbre_talents().get("depart", []).duplicate()
@@ -316,4 +337,8 @@ func _accorder(barre: Array = []) -> void:
 			_effets[nom] = Vector2(deja.x * effet.x, deja.y + effet.y)
 	_personnage.definir_parts_max(valeur("vie_max", 1.0), valeur("mana_max", 1.0))
 	_personnage.sorts.connaitre_seulement(sorts_voulus, barre)
+	if points_restants() == 0:
+		perdus = []
+	perdus = perdus.filter(func(id: String) -> bool: return not _personnage.sorts.connait(id) \
+		and talents().any(func(t: Dictionary) -> bool: return est_pret(t) and t.get("debloque", "") == id))
 	change.emit()

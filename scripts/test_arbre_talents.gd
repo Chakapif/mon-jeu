@@ -42,7 +42,9 @@ func _lancer() -> void:
 	_talents = _joueur.talents
 	await _tester_carte_de_jeu()
 
+	_joueur.reinitialiser()  # comme au lancement : un héros neuf, qui sait tous ses sorts
 	await _ouvrir("essai")
+	_verifier(_talents.perdus.is_empty() and not _annonce().visible, "carte ouverte sans partie à lire : aucun sort à reprendre")
 	_joueur.reinitialiser()
 	_tester_donnees()
 	await _tester_bouton()
@@ -58,6 +60,7 @@ func _lancer() -> void:
 	await _tester_coups()
 	_tester_boss()
 	await _tester_sauvegarde()
+	await _tester_annonce()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--plan="):
 			await _dessiner_le_plan(argument.trim_prefix("--plan="))
@@ -90,6 +93,8 @@ func _tester_carte_de_jeu() -> void:
 		and _perso.obtenir_pv_max() == _perso.pv_max_sans_equipement(),
 		"les points d'essai n'y valent rien (%d PV)" % _perso.obtenir_pv_max())
 	_verifier(_talents.rang("vigueur") == 1, "mais ils sont gardés")
+	_verifier(_hud.annonce_talents == null and not _joueur.vers_dictionnaire()["talents"].has("perdus"),
+		"aucun message, et rien de plus dans la partie")
 	_verifier(_perso.sorts.obtenir_barre() == Catalogue.obtenir_classe("mj")["capacites"],
 		"la barre est celle de la classe %s" % [_perso.sorts.obtenir_barre()])
 	_verifier(not _joueur.inventaire.possede("cape_elfe") and not _joueur.inventaire.possede("robe_magicien"),
@@ -623,6 +628,105 @@ func _tester_sauvegarde() -> void:
 		DirAccess.remove_absolute(fichier)
 	sauvegarde.chemin = ancien_chemin
 	_joueur.reinitialiser()
+
+
+# --- Le message d'une partie d'avant l'arbre ----------------------------------
+
+# Ses sorts partis de la barre ne doivent pas sembler perdus.
+func _tester_annonce() -> void:
+	print("-- Le message d'une partie d'avant les talents --")
+	_hud._fermer_tous_les_panneaux()
+	_perso.gagner_niveaux(22)
+	await _images()
+	_verifier(_talents.perdus.is_empty() and not _annonce().visible, "partie neuve : aucun message")
+
+	var anciens: Array = Catalogue.obtenir_classe("mj")["capacites"]
+	var ancienne: Dictionary = _joueur.vers_dictionnaire()
+	ancienne.erase("talents")
+	ancienne["cadeaux"] = []
+	ancienne["personnage"]["sorts"] = {"connus": anciens.duplicate(), "barre": anciens.duplicate()}
+	await _rouvrir(ancienne)
+	print("        " + _annonce().texte.text.replace("\n", " / "))
+	_verifier(_barre() == DEPART and _talents.perdus.size() == 2 and "foudre" in _talents.perdus
+		and "lancer_poignards" in _talents.perdus, "deux sorts partis de la barre, et notés %s" % [_talents.perdus])
+	_verifier(_annonce().is_visible_in_tree() and _dit(["Lancer de poignards et Foudre", "Touche N", "23 points", "porte d'abord « Robe de magicien »"]),
+		"il les nomme, avec la touche, les points et la robe à porter")
+	_verifier(_dit(["sac est plein"]), "robe pas encore reçue : il dit qu'elle attend une place")
+	await _verifier_sa_place()
+	_joueur.cadeaux = TENUES.values()
+	_joueur.inventaire.ajouter("robe_magicien")
+	await _images()
+	_verifier(not _dit(["sac est plein"]) and _dit(["Robe de magicien"]), "robe reçue : il ne parle plus du sac")
+
+	_hud._basculer_panneau(_hud.panneau_talents)
+	await _images()
+	_verifier(not _annonce().visible, "l'arbre ouvert : il se retire")
+	_talents.mettre("lancer_poignards")
+	_hud._fermer_tous_les_panneaux()
+	await _images()
+	_verifier(_annonce().visible and _dit(["Foudre s'apprend maintenant", "22 points"]) and not _dit(["poignards"]),
+		"un sort repris : il ne parle plus que de l'autre")
+	_annonce()._process(_annonce().DUREE)
+	_verifier(not _annonce().visible, "il part seul après %d s" % _annonce().DUREE)
+
+	# Quittée ainsi puis rouverte : ce qui reste à reprendre est dans la partie.
+	var quittee: Dictionary = JSON.parse_string(JSON.stringify(_joueur.vers_dictionnaire()))
+	await _rouvrir(quittee)
+	_verifier(_annonce().visible and _talents.perdus == ["foudre"], "il revient à l'ouverture suivante %s" % [_talents.perdus])
+	_joueur.equiper("torse", "robe_magicien")
+	_talents.mettre("foudre")
+	await _images()
+	_verifier("foudre" in _barre() and _talents.perdus.is_empty() and not _annonce().visible, "tout est repris : plus de message")
+	_talents.reprendre("foudre")
+	await _rouvrir(_joueur.vers_dictionnaire())
+	_verifier(not _annonce().visible and not _joueur.vers_dictionnaire()["talents"].has("perdus"),
+		"un point repris exprès ne le ramène pas, même en rouvrant")
+
+	# Plus de point : il n'y a plus rien à lui conseiller.
+	_joueur.reinitialiser()
+	_perso.gagner_niveaux(3)
+	var petite: Dictionary = _joueur.vers_dictionnaire()
+	petite.erase("talents")
+	petite["personnage"]["sorts"] = {"connus": DEPART.filter(func(id: String) -> bool: return id != "") + ["foudre"], "barre": DEPART}
+	await _rouvrir(petite)
+	_verifier(_talents.perdus == ["foudre"] and _annonce().visible and not _dit(["poignards"]),
+		"il ne cite que ce que ce héros savait %s" % [_talents.perdus])
+	for i in 4:
+		_talents.mettre("vigueur")
+	await _rouvrir(_joueur.vers_dictionnaire())
+	_verifier(_talents.points_restants() == 0 and not _annonce().visible, "tous les points placés ailleurs : plus de message")
+	_perso.gagner_niveaux(1)
+	await _rouvrir(_joueur.vers_dictionnaire())
+	_verifier(not _annonce().visible, "un niveau de plus ne le ramène pas")
+	_joueur.reinitialiser()
+	await _images()
+
+
+func _annonce() -> PanelContainer:
+	return _hud.annonce_talents
+
+
+func _dit(mots: Array) -> bool:
+	return mots.all(func(m: String) -> bool: return m in _annonce().texte.text)
+
+
+# Comme à l'ouverture d'une partie : le joueur est relu, puis la carte arrive.
+func _rouvrir(donnees: Dictionary) -> void:
+	_joueur.charger_dictionnaire(donnees.duplicate(true))
+	_hud._ajouter_les_talents(_talents)
+	await _images()
+
+
+# Lisible, entier à l'écran, et sans rien couvrir de ce qui sert à jouer.
+func _verifier_sa_place() -> void:
+	var place := _annonce().get_global_rect()
+	var soucis := []
+	if not _annonce().get_viewport_rect().encloses(place):
+		soucis.append("sort de l'écran")
+	for autre: Control in [_hud.get_node("Racine/BarreSorts"), _hud.barre_actions, _hud.get_node("Racine/BarreExperience")]:
+		if place.intersects(autre.get_global_rect()):
+			soucis.append("couvre " + autre.name)
+	_verifier(soucis.is_empty() and _annonce().mouse_filter == Control.MOUSE_FILTER_IGNORE, "sa place : %s %s" % [place, soucis])
 
 
 func _tester_mort() -> void:
