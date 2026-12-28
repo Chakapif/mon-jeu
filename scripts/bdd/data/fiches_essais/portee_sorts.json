@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cibler un ennemi, puis les touches 1, 4, 5 ou 6 ; bouger pendant une incantation l'annule.",
+	"trace": "\\[combat\\] sort (coup_|lancer_|boule_|foudre)",
 	"reglages": [
 		{
 			"nom": "Cible obligatoire : coup puissant",
