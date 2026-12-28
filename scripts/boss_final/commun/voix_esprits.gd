@@ -9,7 +9,10 @@ extends Node
 ##
 ## Une seule voix à la fois. Un esprit pas encore acquis (erreur majeure) coupe la
 ## parole à un esprit acquis ; sinon la phrase en cours finit et l'autre se tait.
-## Pas de fichier : rien ne se passe. Rien ne s'écrit à l'écran.
+## Pas de fichier : silence. Rien ne s'écrit à l'écran.
+##
+## Les sons viendront à la fin. En attendant, chaque phrase laisse son nom au journal
+## de partie (--debug) : « voix prévue : air/chute_1 ».
 
 ## Une phrase commence vraiment (fichier trouvé).
 signal phrase_dite(esprit: String, erreur: String, indice: int)
@@ -42,6 +45,7 @@ func dire(esprit: String, erreur: String, fois: int) -> void:
 	if _lecteur == null or parle() and (_majeure or not majeure):
 		return
 	var indice := clampi(fois, 1, INDICES)
+	Punitions.noter("voix prévue : %s/%s_%d" % [esprit, erreur, indice])
 	var flux := _flux(esprit, erreur, indice)
 	if flux == null:
 		return

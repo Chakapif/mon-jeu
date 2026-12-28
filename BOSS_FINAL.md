@@ -123,6 +123,7 @@ Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre ch
 
 ### Ils parlent, et c'est le seul guide
 Après chaque erreur, l'esprit explique ce qui n'allait pas, à sa façon, **à voix haute et jamais par écrit**. C'est ainsi qu'on apprend le combat.
+Les voix seront faites à la fin du travail. D'ici là, les esprits se taisent.
 
 - 💡 Trois indices par erreur, de plus en plus clairs : une remarque, puis un vrai indice, puis exactement quoi faire. Qui ne se trompe pas n'entend rien.
 - 💡 Une phrase courte, dite pendant la punition, jamais pendant qu'il faut réagir. Environ 60 phrases en tout.
