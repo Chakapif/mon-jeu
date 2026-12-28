@@ -946,7 +946,7 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt.
+Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.
 
 - **Où** : Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).
 - **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.
@@ -961,6 +961,7 @@ Une grande créature de roche en feu, qui sort du cratère d'une météorite et 
 | Part de la vie perdue par coup | 0.35 | 0.35 | `scripts/bdd/data/pnjs.json` |
 | Part de la vie perdue par seconde, collé à lui | 0.03 | 0.03 | `scripts/bdd/data/pnjs.json` |
 | Squelettes qu'il remplace dans une vague | 4 | 4 | `scripts/bdd/data/pnjs.json` |
+| Transparent quand il cache le héros (0 = jamais) | 0.7 | 0.7 | `scripts/bdd/data/reglages.json` |
 
 ## Longue-vue : voler et viser
 
