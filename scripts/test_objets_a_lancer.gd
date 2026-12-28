@@ -245,18 +245,19 @@ func _donnees_et_butin() -> void:
 		_verifier(root.get_node("Sons").evenements.has(cle + "_impact"), "%s : un son à l'arrivée" % cle)
 	var des := RandomNumberGenerator.new()
 	des.seed = 7
-	for source: Array in [["ennemis", func() -> Dictionary: return Butin.butin_de(Catalogue.obtenir_pnj("squelette_guerrier"), des)],
-			["coffres", func() -> Dictionary: return Butin.butin_de_coffre(des)]]:
+	for source: Array in [
+			["ennemis", 20, func() -> Dictionary: return Butin.butin_de(Catalogue.obtenir_pnj("squelette_guerrier"), des)],
+			["coffres", 10, func() -> Dictionary: return Butin.butin_de_coffre(des)]]:
 		var nombres := {}
 		var trop := 0
 		for i in 5000:
-			var trouve: Dictionary = source[1].call()
+			var trouve: Dictionary = source[2].call()
 			if trouve.get("id", "") in OBJETS:
 				nombres[trouve["id"]] = nombres.get(trouve["id"], 0) + 1
 				trop += int(trouve["quantite"] < 1 or trouve["quantite"] > 3)
 		var total: int = nombres.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
-		_verifier(nombres.size() == 5 and trop == 0 and absf(total / 5000.0 - 0.2) < 0.03,
-			"%s : les cinq, 1 à 3 à la fois, une trouvaille sur cinq (%.0f %%)" % [source[0], total / 50.0])
+		_verifier(nombres.size() == 5 and trop == 0 and absf(total / 50.0 - source[1]) < 2.0,
+			"%s : les cinq, 1 à 3 à la fois, %d trouvailles sur 100 (%.1f)" % [source[0], source[1], total / 50.0])
 	await _vider()
 	var hud: CanvasLayer = _scene.get_node("Hud")
 	var case: Control = hud.get_node("Racine/BarreObjets").get_child(0)

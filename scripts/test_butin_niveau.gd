@@ -286,8 +286,8 @@ func _mesurer_les_chances() -> void:
 			func(sorte): return "%s %.1f %%" % [sorte, voulu[sorte]])))
 	_verifier(int(mesures["Squelettes"].get("legendaire", 0)) == 0 and proche.call("Squelettes", "Potion", 25.0),
 		"squelettes : jamais de légendaire, une potion sur quatre")
-	_verifier(proche.call("Squelettes", "À lancer", 20.0) and proche.call("Coffres", "À lancer", 20.0),
-		"squelettes et coffres : un objet à lancer sur cinq trouvailles")
+	_verifier(proche.call("Squelettes", "À lancer", 20.0) and proche.call("Coffres", "À lancer", 10.0),
+		"un objet à lancer sur cinq trouvailles des squelettes, sur dix des coffres")
 	_verifier(["Cethiel", "Dragon vert"].all(func(s): return proche.call(s, "rare", 75.0) and proche.call(s, "epique", 25.0)),
 		"Cethiel et dragon vert : rare ou épique, à chaque fois")
 
