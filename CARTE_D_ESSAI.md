@@ -442,13 +442,13 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 
 ## Geste : conduire dans les courants
 
-**État** : jouable (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
+**État** : jouable (suivi : [#317](https://github.com/Chakapif/mon-jeu/issues/317))
 
 Une grande boule d'eau dans le ciel. Les courants portent le joueur dans sa bulle, à 25 m/s, et on passe de l'un à l'autre comme on change de voie en voiture. But : envoyer trois oursins dans l'anneau vert en leur rentrant dedans au dash. On n'y perd rien.
 
 - **Où** : Au-dessus de la carte ; on y est transporté, puis ramené.
 - **Comment l'essayer** : Entrée, puis /geste courant ; /geste stop pour arrêter. Gauche et droite tournent, Espace et X montent et descendent. Quitter un courant quand une corne rouge se dresse au-dessus : il part hors de la boule.
-- **Pour le mettre dans le jeu** : Rien à faire : c'est un essai de sensation. Ce qui plaît sert au boss final (#297).
+- **Pour le mettre dans le jeu** : Rien à faire : c'est un essai de sensation. Ce qui plaît servira au boss final.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -462,13 +462,13 @@ Une grande boule d'eau dans le ciel. Les courants portent le joueur dans sa bull
 
 ## Geste : fabriquer son chemin sur la lave
 
-**État** : jouable (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
+**État** : jouable (suivi : [#317](https://github.com/Chakapif/mon-jeu/issues/317))
 
 Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis fond, et prend celui qui ne bouge plus. Fermer une boucle avec ses pas fait une île dans un jet de vapeur. But : enfermer trois fois la lueur qui se promène sous la lave. On n'y perd rien.
 
 - **Où** : Au-dessus de la carte ; on y est transporté, puis ramené.
 - **Comment l'essayer** : Entrée, puis /geste lave ; /geste stop pour arrêter. Courir en rond autour de la lueur, sans s'arrêter.
-- **Pour le mettre dans le jeu** : Rien à faire : c'est un essai de sensation. Ce qui plaît sert au boss final (#297).
+- **Pour le mettre dans le jeu** : Rien à faire : c'est un essai de sensation. Ce qui plaît servira au boss final.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
