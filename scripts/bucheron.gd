@@ -23,6 +23,7 @@ const BUCHE := "buche"
 const FER := 0.65
 ## Ce que le héros range pour prendre la hache à deux mains.
 const RANGES := ["Equipement_arme", "Equipement_bouclier"]
+const PARTICULE_DOUCE := preload("res://scripts/particule_douce.gdshader")
 const FUMEES := [
 	preload("res://assets/effets/particules/smoke_01.png"),
 	preload("res://assets/effets/particules/smoke_02.png"),
@@ -511,13 +512,9 @@ func _copeaux(position: Vector3) -> void:
 # Un nuage le long du tronc couché, qui cache sa disparition.
 func _fumee(position: Vector3, vers: Vector3, taille: float) -> void:
 	for texture: Texture2D in FUMEES:
-		var matiere := StandardMaterial3D.new()
-		matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		matiere.billboard_keep_scale = true
-		matiere.vertex_color_use_as_albedo = true
-		matiere.albedo_texture = texture
+		var matiere := ShaderMaterial.new()
+		matiere.shader = PARTICULE_DOUCE
+		matiere.set_shader_parameter("image", texture)
 		var carre := QuadMesh.new()
 		carre.size = Vector2.ONE * taille * 0.45
 		carre.material = matiere
