@@ -50,9 +50,9 @@ static func est_etourdi(joueur: Node) -> bool:
 	return etat != null and etat.restant > 0.0
 
 
-func _ready() -> void:
-	_etoiles = Node3D.new()
-	_etoiles.position = Vector3(0.0, HAUTEUR_ETOILES, 0.0)
+## Trois étoiles en rond : le signe de tout ce qui est étourdi (elephant.gd aussi).
+static func etoiles() -> Node3D:
+	var rond := Node3D.new()
 	for i in 3:
 		var etoile := Label3D.new()
 		etoile.text = "★"
@@ -62,7 +62,13 @@ func _ready() -> void:
 		etoile.no_depth_test = true  # visibles même derrière le corps du boss
 		etoile.modulate = Color(1.0, 0.9, 0.2)
 		etoile.position = Vector3(0.45, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
-		_etoiles.add_child(etoile)
+		rond.add_child(etoile)
+	return rond
+
+
+func _ready() -> void:
+	_etoiles = etoiles()
+	_etoiles.position = Vector3(0.0, HAUTEUR_ETOILES, 0.0)
 	add_child(_etoiles)
 	_calque = CanvasLayer.new()
 	_texte = Label.new()

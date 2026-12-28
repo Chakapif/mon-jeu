@@ -218,8 +218,15 @@ func _tester_esquive() -> void:
 	_verifier(_elephant.global_position.z - DALLE.z > 14.0, "il va au-delà du héros : %.1f m" % (_elephant.global_position.z - DALLE.z))
 	var ici := _elephant.global_position
 	var cap: float = _elephant._cap
+	await _images(2)
+	var etoiles: Node3D = _elephant._etoiles
+	var au_dessus := etoiles.global_position - ici if etoiles != null else Vector3.ZERO
+	_verifier(au_dessus.y > 4.5 and au_dessus.y < 7.0 and au_dessus.dot(_elephant.avant()) > 0.5,
+		"des étoiles au-dessus de sa tête, à %.1f m du sol" % au_dessus.y)
 	var sonne := await _attendre(_phase(_elephant.Charge.AUCUNE), 8.0)
 	_verifier(absf(sonne - 2.5) < 0.1, "manqué : sonné %.1f s" % sonne)
+	await _images(2)
+	_verifier(_elephant._etoiles == null and not is_instance_valid(etoiles), "elles partent quand il se reprend")
 	_verifier(ici.distance_to(_elephant.global_position) < 0.1 and is_equal_approx(cap, _elephant._cap),
 		"sonné, il ne bouge ni ne tourne")
 

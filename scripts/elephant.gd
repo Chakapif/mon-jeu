@@ -30,6 +30,9 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
 const ANIM_CHARGE := "charge"
 const ANIM_SONNE := "sonne"
+const OS_TETE := "Tete"
+const TAILLE_ETOILES := 3.0     # fois celles du héros étourdi
+const HAUTEUR_ETOILES := 1.9    # m au-dessus de l'os de la tête
 const CONTACT := 1.5            # m du héros au bord de son corps : il s'arrête
 const ALIGNE := deg_to_rad(8.0)  # le héros est assez en face pour charger
 const DENIVELE := 1.2           # m d'un mètre au suivant : une falaise
@@ -50,6 +53,7 @@ var _longueur := 0.0       # distance que la course doit couvrir
 var _parcouru := 0.0
 var _touches: Array[Node] = []  # déjà bousculés par cette course
 var _zone: Node3D
+var _etoiles: Node3D       # au-dessus de sa tête, tant qu'il est sonné
 
 
 func _ready() -> void:
@@ -255,6 +259,7 @@ func _poursuivre_la_charge(delta: float) -> void:
 	move_and_slide()
 	_temps -= delta
 	if _temps > 0.0:
+		_tourner_les_etoiles(delta)
 		return
 	if charge == Charge.ANNONCE:
 		charge = Charge.COURSE
@@ -263,7 +268,7 @@ func _poursuivre_la_charge(delta: float) -> void:
 		_touches.clear()
 		_jouer(ANIM_CHARGE)
 	else:
-		charge = Charge.AUCUNE
+		_annuler_la_charge()
 		_recharge = cadence_attaque
 		_jouer(anim_repos)
 
@@ -345,6 +350,11 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 	_temps = reglages["sonne_s"][resultat]
 	velocity = Vector3.ZERO
 	_jouer(ANIM_SONNE)
+	_etoiles = Etourdissement.etoiles()
+	_etoiles.scale = Vector3.ONE * TAILLE_ETOILES
+	add_child(_etoiles)
+	_tourner_les_etoiles(0.0)
+	_etoiles.reset_physics_interpolation()
 	if resultat == "mur":
 		var bords := PackedVector3Array()
 		var loin := PackedVector3Array()
@@ -366,9 +376,21 @@ func _marquer_butin(_hauteur: float) -> void:
 func _annuler_la_charge() -> void:
 	charge = Charge.AUCUNE
 	_attend_depuis = 0.0
-	if is_instance_valid(_zone):
-		_zone.queue_free()
+	for signe: Variant in [_zone, _etoiles]:
+		if is_instance_valid(signe):
+			signe.queue_free()
 	_zone = null
+	_etoiles = null
+
+
+# Elles suivent sa tête qui se balance, sans pencher avec elle.
+func _tourner_les_etoiles(delta: float) -> void:
+	if _etoiles == null:
+		return
+	_etoiles.rotate_y(delta * 5.0)
+	var squelette: Skeleton3D = modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	_etoiles.global_position = (squelette.global_transform
+		* squelette.get_bone_global_pose(squelette.find_bone(OS_TETE))).origin + Vector3.UP * HAUTEUR_ETOILES
 
 
 func _noter(message: String) -> void:
