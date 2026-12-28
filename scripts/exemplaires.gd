@@ -118,6 +118,8 @@ func ouvrir(carte: String) -> void:
 		return
 	if _sur_disque:
 		_lire(_fichier())
+		if _sauvegarde.mort_en_quittant:  # le combat final quitté : perdue à la relecture
+			_tout_perdre()
 	_tout_accorder("à l'ouverture de la carte")
 
 
@@ -135,19 +137,23 @@ func _sur_partie_ecrite() -> void:
 		_ecrire()
 
 
-# Tout est perdu, sauf ce qui est au coffre. Le Joueur a encore ses objets jusqu'à la
-# carte suivante : d'ici là, plus rien ne se suit. L'épée du départ sera une autre épée.
+# Le Joueur a encore ses objets jusqu'à la carte suivante : d'ici là, plus rien ne se suit.
 func _sur_partie_perdue() -> void:
 	if not _actif:
 		return
+	_tout_perdre()
+	if _sur_disque:
+		_ecrire()
+	_actif = false
+
+
+# Sauf ce qui est au coffre. L'épée du départ sera une autre épée.
+func _tout_perdre() -> void:
 	for fiches: Array in _fiches.values():
 		for une: Dictionary in fiches.duplicate():
 			if une["lieu"] != "coffre":
 				_terminer(une, "perdu", "partie perdue")
 	_annonces.clear()
-	if _sur_disque:
-		_ecrire()
-	_actif = false
 
 
 func _vider() -> void:

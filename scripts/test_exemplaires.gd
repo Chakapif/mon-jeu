@@ -456,7 +456,7 @@ func _tester_tout_perdre() -> void:
 	print("\n-- Mort qui fait tout perdre --")
 	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
-	for fermer: bool in [false, true]:
+	for quand: String in ["partie recommencée", "jeu fermé pendant la mort", "combat final quitté"]:
 		await _vider_tout()
 		_coffre.ajouter(EPEE)
 		_sac.ajouter("ecu")
@@ -469,12 +469,19 @@ func _tester_tout_perdre() -> void:
 		var plus_grand: int = _registre.numeros().max()
 		_verifier(au_coffre.size() == 1 and ["sac", "marchand", "sol"].all(
 			func(lieu: String) -> bool: return not _registre.numeros("", lieu).is_empty()), "%d objets à perdre" % perdus.size())
-		_joueur.personnage.definir_pv(0)
-		await _images(5)
-		if fermer:
+		if quand == "combat final quitté":
+			await _fermer()
+			var ecrite := _lire(PARTIE)
+			ecrite["partie"]["quitter_tue"] = true
+			_ecrire(PARTIE, JSON.stringify(ecrite))
+			await _ouvrir("essai")
+		else:
+			_joueur.personnage.definir_pv(0)
+			await _images(5)
+		if quand == "jeu fermé pendant la mort":
 			_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 			await _rouvrir()
-		else:
+		elif quand == "partie recommencée":
 			for i in 100000:
 				if get_first_node_in_group("ecran_mort") == null and current_scene != null and current_scene.is_node_ready() \
 						and not current_scene.get_node("Player/RetourAuSpawn").en_cours():
@@ -482,7 +489,6 @@ func _tester_tout_perdre() -> void:
 				await process_frame
 			await _attendre_la_carte()
 		await _enregistrer()
-		var quand := "jeu fermé pendant la mort" if fermer else "partie recommencée"
 		_verifier(_registre.numeros("", "coffre") == au_coffre, "%s : le coffre garde les siens %s" % [quand, au_coffre])
 		_verifier(perdus.all(func(n: int) -> bool: return _ou(n) == "" and _etapes(n).back() == "perdu"),
 			"les autres sont « perdu » : %s" % [perdus.map(func(n: int) -> String: return "#%d %s" % [n, _etapes(n).back()])])
