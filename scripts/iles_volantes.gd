@@ -251,9 +251,9 @@ func porte(point: Vector3) -> bool:
 		return a_plat.distance_to(trace) <= LARGEUR * 0.5 + 0.5 and p.y > lerpf(t[1].y, t[2].y, part) - SOUS_PLANCHER)
 
 
-## Vrai si on tient sur le dessus d'une île ou d'un pont : ni dessous, ni sur
-## l'escalier. Plus strict que porte(). [param marge] élargit ce dessus, et
-## [param hauteur] le limite : pour savoir si un vol le frôle.
+## Vrai si on tient sur le dessus d'une île ou d'un pont, sans compter l'escalier :
+## porte() le compte. [param marge] élargit ce dessus, et [param hauteur] le
+## limite : pour savoir si un vol le frôle.
 func pose_dessus(point: Vector3, marge := 0.0, hauteur := INF) -> bool:
 	if not presentes or not is_visible_in_tree():
 		return false

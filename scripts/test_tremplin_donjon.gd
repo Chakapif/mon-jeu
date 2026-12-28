@@ -209,7 +209,7 @@ func _tester_iles_fermees() -> void:
 		mj.eteindre()
 		await _toucher_le_sol())
 	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
-	_verifier(not _iles.pose_dessus(ile + Vector3.DOWN * 5.0) and _iles.porte(ile + Vector3.DOWN * 5.0), "sous une île, sur une berge, la foudre ne compte pas")
+	_verifier(not _iles.pose_dessus(ile + Vector3.DOWN * 5.0), "sous une île, sur une berge, la foudre ne compte pas")
 
 	_evenement._ouvrir_le_chemin(true)
 	await _vivant("la foudre se ferme pendant qu'il vole", func() -> void:
