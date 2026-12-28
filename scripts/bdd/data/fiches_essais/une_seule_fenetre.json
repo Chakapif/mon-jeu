@@ -1,0 +1,14 @@
+{
+	"id": "une_seule_fenetre",
+	"nom": "Une seule fenêtre à la fois",
+	"description": "Parler à quelqu'un ferme le profil, le sac, le journal, la carte, la boutique et le coffre personnel ; ouvrir l'une de ces fenêtres ferme la conversation. Avant, la fenêtre de Maëlle s'ouvrait par-dessus le profil et les deux textes se mélangeaient.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Ouvrir le profil (C), puis clic droit sur Maëlle ou sur Gaspard.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 76,
+	"passer_au_jeu": "Mettre \"une_seule_fenetre\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "une_seule_fenetre"
+}

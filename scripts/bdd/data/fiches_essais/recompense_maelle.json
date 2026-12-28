@@ -1,7 +1,7 @@
 {
 	"id": "recompense_maelle",
 	"nom": "Maëlle vient à toi, avec un objet au choix",
-	"description": "Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire parmi dix. Elle repart quand on accepte ou refuse la quête suivante.",
+	"description": "Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Elle repart quand on accepte ou refuse la quête suivante.",
 	"ou": "Partout sur la carte d'essai ; sa place est près du départ.",
 	"lieu": null,
 	"comment": "Accepter la quête de Maëlle, abattre trois squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».",
