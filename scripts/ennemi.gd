@@ -174,6 +174,7 @@ var _etoiles_sonne: Label3D           # au-dessus d'un ennemi sonné
 var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
+var _force_la_porte := false
 var _navigation: Node
 var _chemin := PackedVector3Array()
 var _point := 0                 # prochain point du chemin à atteindre
@@ -689,6 +690,11 @@ func _contourner(delta: float, cible: Vector3) -> void:
 	var reelle := get_real_velocity()
 	if Vector2(reelle.x, reelle.z).length() > vitesse * 0.5:
 		_bloque = 0.0
+		if _force_la_porte:
+			_force_la_porte = false
+			_jouer(anim_poursuite)
+		return
+	if _forcer_la_porte(delta):
 		return
 	_bloque += delta
 	if _bloque < 0.2:
@@ -712,6 +718,20 @@ func _contourner(delta: float, cible: Vector3) -> void:
 		_detour_restant = 0.5
 		_bloque = 0.0
 		return
+
+
+## Une porte fermée l'arrête : il frappe dessus jusqu'à ce qu'elle cède.
+func _forcer_la_porte(delta: float) -> bool:
+	for i in get_slide_collision_count():
+		var porte := get_slide_collision(i).get_collider()
+		if porte != null and porte.has_method("forcer") and porte.forcer(delta, self):
+			_bloque = 0.0
+			_detour_restant = 0.0
+			if not _force_la_porte or not lecteur.is_playing():
+				_jouer(anim_attaque, true)
+			_force_la_porte = true
+			return true
+	return false
 
 
 func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
