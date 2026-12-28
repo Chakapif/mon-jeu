@@ -143,9 +143,9 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rar
 	var plafonds: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
 	plafonds.erase(LEGENDAIRE)
 	for plafond: String in [LEGENDAIRE] if rarete == LEGENDAIRE else [plafonds.back(), LEGENDAIRE]:
-		var utiles := _ameliorations(joueur, plafond)
-		if utiles.any(func(o: Dictionary) -> bool: return o["id"] == id):
+		if force(au_niveau(joueur, id, plafond)) > joueur.meilleure_force(sorte):
 			return id
+		var utiles := _ameliorations(joueur, plafond)
 		if not utiles.is_empty():
 			return _pour_le_plus_en_retard(joueur, utiles, rng)
 	return id  # tout est au maximum : l'objet tiré. À décider autrement ? C'est ici.
@@ -153,8 +153,12 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rar
 
 # Tout ce qui, avec la rareté [param plafond], battrait ce que le joueur a de mieux.
 static func _ameliorations(joueur: Node, plafond: String) -> Array:
+	var a_battre := {}  # sorte d'emplacement -> force : compté une seule fois
 	return Catalogue.lister_equipements().filter(func(o: Dictionary) -> bool:
-		return force(au_niveau(joueur, o["id"], plafond)) > joueur.meilleure_force(o["emplacement"]))
+		var sorte: String = o["emplacement"]
+		if not a_battre.has(sorte):
+			a_battre[sorte] = joueur.meilleure_force(sorte)
+		return force(au_niveau(joueur, o["id"], plafond)) > a_battre[sorte])
 
 
 # En retard : ce qu'il a de mieux, comparé au légendaire de son niveau. À égalité, au
