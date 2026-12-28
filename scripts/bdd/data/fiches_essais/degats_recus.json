@@ -5,6 +5,7 @@
 	"ou": "La barre de vie, en haut à gauche, partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se laisser frapper par un squelette, puis par plusieurs à la fois. Dans le journal de partie, chercher [degats_recus].",
+	"trace": "\\[degats_recus\\] barre grise",
 	"reglages": [
 		{
 			"nom": "Temps où la partie perdue reste grise (s)",

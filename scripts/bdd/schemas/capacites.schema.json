@@ -107,7 +107,10 @@
    },
    "portee_auto": {
     "type": "number"
-   }
+   },
+   "recul": {"type": "number"},
+   "etourdit_s": {"type": "number"},
+   "interrompt": {"type": "boolean"}
   },
   "additionalProperties": false,
   "required": [

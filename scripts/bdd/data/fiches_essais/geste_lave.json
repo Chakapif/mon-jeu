@@ -5,6 +5,7 @@
 	"ou": "Au-dessus de la carte ; on y est transporté, puis ramené.",
 	"lieu": null,
 	"comment": "Entrée, puis /geste lave ; /geste stop pour arrêter. Courir en rond autour de la lueur, sans s'arrêter.",
+	"trace": "\\[gestes\\] lave :",
 	"reglages": [
 		{
 			"nom": "Une pierre tient (s)",

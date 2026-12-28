@@ -215,8 +215,7 @@ func _tester_gaspard() -> void:
 	# La vraie boutique : le nom, la qualité et la couleur.
 	_sac.charger_dictionnaire({"pioche:cuivre": 1, "pioche": 1})
 	marchand.stock = {"hache_bucheron:or": 1}
-	var boutique: Node = _scene.find_children("*", "", true, false).filter(
-		func(n: Node) -> bool: return n.get_script() != null and n.get_script().resource_path.ends_with("fenetre_marchand.gd"))[0]
+	var boutique: Node = _scene.get_node("Boutique")
 	var ligne: Button = boutique._ligne(VBoxContainer.new(), "hache_bucheron:or", 1, 2500, func(_c: String) -> void: pass)
 	_verifier(ligne.text.contains("Hache de bûcheron (Or)") and ligne.tooltip_text.contains("Vitesse × 2")
 		and ligne.get_theme_color("font_color") == Color(Catalogue.obtenir_rarete("or")["couleur"]),

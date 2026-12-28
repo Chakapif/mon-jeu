@@ -71,6 +71,7 @@ const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
@@ -89,6 +90,7 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
+static var _controles: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _outils: Dictionary = {}
 static var _qualites: Dictionary = {}  # celles des outils, par identifiant
@@ -137,6 +139,7 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
+	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
 	_qualites = {}
@@ -488,6 +491,11 @@ static func reglages_vagues() -> Dictionary:
 	return _vagues
 
 
+static func reglages_controles() -> Dictionary:
+	_assurer_chargement()
+	return _controles
+
+
 static func lister_objets() -> Array:
 	_assurer_chargement()
 	return _objets.values()
@@ -604,6 +612,8 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
+		# Insensible aux contrôles, et gros coup annoncé au sol (coup_annonce.gd).
+		"geste_annonce": p.get("geste_annonce", {}),
 		"distance_min": float(p.get("distance_min", 0.0)),  # un tireur recule en deçà
 		"points_de_vie": int(p.get("points_de_vie", 20)),
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir

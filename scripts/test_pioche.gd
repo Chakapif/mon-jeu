@@ -9,6 +9,7 @@ const CHEMIN := "user://test_pioche.json"
 ## Ce qui doit rester libre : le futur tunnel du train (x), et l'arène de Cethiel.
 const TUNNEL := [100.2, 108.8]
 const LOIN_DE_CETHIEL := 12.0  # de sa ronde, en plus du rocher
+const LOIN_DES_TOURS := 15.0  # leurs murs veulent un sol dégagé : test_ambiance.gd
 const HEROS_DEBOUT := 2.2  # ce qu'un abri doit cacher, en mètres
 
 var _mineur: Node
@@ -67,7 +68,7 @@ func _tester_les_places() -> void:
 		if ronde.any(func(p: Vector3) -> bool: return _a_plat(p).distance_to(ici) < rayon + LOIN_DE_CETHIEL):
 			genes["Cethiel"].append(rocher.name)
 		if dome["tours"].values().any(func(t: Array) -> bool:
-				return Vector2(t[0], t[1]).distance_to(ici) < dome["rayon_tour_m"] + rayon + 3.0):
+				return Vector2(t[0], t[1]).distance_to(ici) < dome["rayon_tour_m"] + rayon + LOIN_DES_TOURS):
 			genes["tours"].append(rocher.name)
 		if postes.any(func(p: Vector2) -> bool: return p.distance_to(ici) < rayon + 2.0):
 			genes["postes"].append(rocher.name)

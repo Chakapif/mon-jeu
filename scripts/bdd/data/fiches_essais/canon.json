@@ -5,6 +5,7 @@
 	"ou": "Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.",
 	"lieu": [70, 0.5, 26],
 	"comment": "Monter le colimaçon, clic droit sur le canon, viser à la souris, clic gauche pour partir. Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.",
+	"trace": "\\[canon\\] tiré",
 	"reglages": [
 		{
 			"nom": "Puissance (m/s)",

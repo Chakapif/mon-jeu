@@ -340,7 +340,7 @@ func _bousculer(cible: Node3D, direction: Vector3) -> void:
 	if combat == null or not combat.est_vivant():
 		return
 	if Bousculade.bousculer(cible, direction, fiche["recul_m"]):  # pas derrière son bouclier
-		Etourdissement.appliquer(cible, fiche["etourdit_s"])
+		Etourdissement.sonner(cible, fiche["etourdit_s"])
 	coup_donne.emit()
 	var debug := get_node("/root/Debug")
 	if debug.has_method("annoncer_attaque"):
@@ -369,7 +369,7 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 	_temps = reglages["sonne_s"][resultat]
 	velocity = Vector3.ZERO
 	_jouer(ANIM_SONNE)
-	_etoiles = Etourdissement.etoiles()
+	_etoiles = Etourdissement.creer_etoiles(true)
 	_etoiles.scale = Vector3.ONE * TAILLE_ETOILES
 	add_child(_etoiles)
 	_tourner_les_etoiles(0.0)

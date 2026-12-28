@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Lever les yeux ; la géante est derrière le château. F1 pour l'éteindre et comparer.",
+	"trace": "\\[reglage\\] Système « ciel_spatial »",
 	"reglages": [
 		{
 			"nom": "Force des étoiles",
