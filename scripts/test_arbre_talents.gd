@@ -443,10 +443,11 @@ func _tester_effets() -> void:
 	_joueur.equiper("torse", "cuirasse")
 	_remplir("guerrier")
 	var coup := Catalogue.obtenir_capacite("coup_puissant")
+	var intact: Dictionary = coup.duplicate(true)
 	var fort: Dictionary = _joueur.capacite("coup_puissant")
 	_verifier(fort["degats"] == roundi(coup["degats"] * 1.4) and is_equal_approx(fort["delai_recharge"], coup["delai_recharge"] * 0.68),
 		"coup puissant : %d -> %d de base, recharge %.2f -> %.2f s" % [coup["degats"], fort["degats"], coup["delai_recharge"], fort["delai_recharge"]])
-	_verifier(Catalogue.obtenir_capacite("coup_puissant") == coup and coup["degats"] == 100, "le catalogue n'a pas bougé")
+	_verifier(Catalogue.obtenir_capacite("coup_puissant") == intact, "le catalogue n'a pas bougé")
 	_verifier(is_equal_approx(_joueur.capacite("blocage")["duree_blocage"], 3.0), "bouclier : 2 -> 3 s")
 	var bulle: String = _hud.emplacements_sorts[0]._get_tooltip(Vector2.ZERO)
 	await _images()
@@ -493,10 +494,11 @@ func _tester_coups() -> void:
 	for e in groupe.get_children():
 		e.set_physics_process(false)
 	_ennemi = groupe.get_child(0)
-	_ennemi.personnage.definir_pv_max(100000)
-	_ennemi.personnage.definir_pv(100000)
 	_perso.gagner_niveaux(59)
 	_joueur.equiper("torse", "cuirasse")
+	# Après les niveaux : sa vie les suit.
+	_ennemi.personnage.definir_pv_max(100000)
+	_ennemi.personnage.definir_pv(100000)
 	var avant := await _degats_du_coup("coup_puissant")
 	var auto_avant := await _degats_automatiques()
 	var recu_avant := await _degats_recus()
@@ -504,13 +506,18 @@ func _tester_coups() -> void:
 	var apres := await _degats_du_coup("coup_puissant")
 	var auto_apres := await _degats_automatiques()
 	var recu_apres := await _degats_recus()
-	_verifier(avant > 0 and apres - avant == _perso.degats_au_niveau(140) - _perso.degats_au_niveau(100),
+	_verifier(avant > 0 and apres - avant == _gain(Catalogue.obtenir_capacite("coup_puissant")["degats"]),
 		"un vrai coup puissant : %d -> %d" % [avant, apres])
-	_verifier(auto_avant > 0 and auto_apres - auto_avant == _perso.degats_au_niveau(70) - _perso.degats_au_niveau(50),
+	_verifier(auto_avant > 0 and auto_apres - auto_avant == _gain(Catalogue.reglage("auto_attaque_degats")),
 		"la frappe automatique : %d -> %d" % [auto_avant, auto_apres])
 	_verifier(recu_avant > 0 and absi(recu_apres - roundi(recu_avant * 0.9 * 0.84)) <= 1,
 		"1000 dégâts en cuirasse : %d -> %d reçus" % [recu_avant, recu_apres])
 	_joueur.reinitialiser()
+
+
+# Ce que 40 % de dégâts en plus ajoutent à un coup de cette base.
+func _gain(base: int) -> int:
+	return _perso.degats_de(roundi(base * 1.4), _combat.bonus_degats) - _perso.degats_de(base, _combat.bonus_degats)
 
 
 func _degats_du_coup(id: String) -> int:
