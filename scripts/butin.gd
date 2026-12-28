@@ -179,7 +179,7 @@ static func _pour_le_plus_en_retard(joueur: Node, objets: Array, rng: RandomNumb
 	var sortes := atteint.keys().filter(func(sorte: String) -> bool: return atteint[sorte] <= seuil)
 	var choisie: String = sortes[rng.randi() % sortes.size()]
 	var choix := objets.filter(func(o: Dictionary) -> bool: return o["emplacement"] == choisie)
-	var tenue := Catalogue.obtenir_objet(joueur.personnage.equipement.obtenir("arme"))
+	var tenue := Catalogue.obtenir_objet(joueur.personnage.arme_de_combat())
 	if choisie == "arme" and not tenue.is_empty():
 		var du_style := choix.filter(func(o: Dictionary) -> bool: return o["combat"] == tenue["combat"])
 		if not du_style.is_empty():
