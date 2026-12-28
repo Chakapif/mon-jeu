@@ -60,8 +60,8 @@ async def essai(dossier, partie):
     messages = donnees / "godot/app_userdata/Mon Jeu 3D/messages"
     env = {**os.environ, "XDG_DATA_HOME": str(donnees)}
     donnees.mkdir()
-    jeu = subprocess.Popen([GODOT, "--headless", "--path", str(RACINE), "res://scenes/essai.tscn", "--",
-                            "--terminal", "--debug", f"--sauvegarde={partie}"],
+    jeu = subprocess.Popen([GODOT, "--headless", "--path", str(RACINE), "--",
+                            "--carte=essai", "--terminal", "--debug", f"--sauvegarde={partie}"],
                            env=env, stdout=open(dossier / "jeu.txt", "w"), stderr=subprocess.STDOUT)
     try:
         serveur = StdioServerParameters(command=sys.executable, args=[str(ICI / "serveur.py")],
@@ -104,7 +104,7 @@ async def essai(dossier, partie):
         jeu.wait(30)
         journal = (dossier / "jeu.txt").read_text(errors="replace")
         verifier("SCRIPT ERROR" not in journal and "Invalid call" not in journal, "aucune erreur dans le jeu")
-        print("\n".join(ligne for ligne in journal.splitlines() if "[porte]" in ligne or "ERROR" in ligne))
+        print("\n".join(ligne for ligne in journal.splitlines() if "[porte]" in ligne or "ERROR" in ligne or "sauvegarde.gd" in ligne))
 
 
 if __name__ == "__main__":

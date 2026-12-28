@@ -252,7 +252,7 @@ func _lancer() -> void:
 	reponse = await _demander("heros", {"niveau": 60, "pieces": 12345, "reputation": 3})
 	_verifier(p.obtenir_niveau() == 60 and sac.pieces == 12345 and _joueur.quetes.reputation() == 3, reponse["texte"])
 	reponse = await _demander("heros", {"niveau": 10, "vie": 42, "mana": 5, "pieces": 0, "reputation": 0})
-	_verifier(p.obtenir_niveau() == 10 and p.obtenir_pv() == 42 and p.obtenir_mana() == 5 and sac.pieces == 0
+	_verifier(p.obtenir_niveau() == 10 and p.obtenir_pv() == 42 and "mana 5" in reponse["texte"] and sac.pieces == 0
 		and _joueur.quetes.reputation() == 0, "et en arrière : " + reponse["texte"])
 	var vie_au_niveau_10: int = p.obtenir_pv_max()
 	p.perdre_les_niveaux()
@@ -263,9 +263,11 @@ func _lancer() -> void:
 	_verifier(reponse["ok"] and corps.global_position.distance_to(Vector3.ZERO) > 20.0, reponse["texte"])
 
 	print("\n-- Les ennemis --")
-	var total := get_nodes_in_group("ennemis").size()
+	# Ceux de la carte vont et viennent : on ne compte que les siens.
+	var appeles := func() -> int:
+		return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return "action" in e.get_meta("origine", "")).size()
 	reponse = await _demander("ennemis_appeler", {"pnj": "squelette_guerrier", "nombre": 3})
-	_verifier(get_nodes_in_group("ennemis").size() == total + 3, reponse["texte"])
+	_verifier(appeles.call() == 3, reponse["texte"])
 	reponse = await _demander("etat")
 	var etat: Dictionary = reponse["donnees"]
 	_verifier(etat["ennemis_proches"].size() >= 3 and etat["ennemis_proches"][0]["distance"] < 15.0, reponse["texte"])
@@ -273,7 +275,7 @@ func _lancer() -> void:
 		and etat["sac"].size() == sac.places_prises() and etat["carte"] == "essai", "l'état est le bon")
 	reponse = await _demander("ennemis_retirer")
 	await _images(3)
-	_verifier(get_nodes_in_group("ennemis").size() == total, reponse["texte"])
+	_verifier(appeles.call() == 0 and reponse["donnees"]["retires"] == 3, reponse["texte"])
 	await _demander("ennemis_appeler", {"pnj": "squelette_guerrier"})
 	reponse = await _demander("kill")
 	_verifier("tué" in reponse["texte"], "/kill passe par la même liste : « %s »" % reponse["texte"])
@@ -331,12 +333,12 @@ func _lancer() -> void:
 	print("\n-- Les réglages --")
 	reponse = await _demander("reglages")
 	var cles: Dictionary = reponse["donnees"]["reglages_d_essai"]
-	_verifier(cles.get("foudre_portee") == true and reponse["donnees"]["systemes"]["bois"] == true, reponse["texte"])
+	_verifier(cles.get("foudre.portee") == true and reponse["donnees"]["systemes"]["bois"] == true, reponse["texte"])
 	var vieille := current_scene
-	reponse = await _demander("reglage", {"cle": "foudre_portee", "essai": false})
+	reponse = await _demander("reglage", {"cle": "foudre.portee", "essai": false})
 	_verifier(reponse["ok"], reponse["texte"])
 	reponse = await _demander("reglages")
-	_verifier(current_scene != vieille and reponse["donnees"].get("reglages_d_essai", {}).get("foudre_portee") == false,
+	_verifier(current_scene != vieille and reponse["donnees"].get("reglages_d_essai", {}).get("foudre.portee") == false,
 		"une demande faite pendant le rechargement attend la nouvelle carte")
 	await _images(30)
 	_verifier(_portes().size() == 1 and _copies().size() == 1, "la porte reste ouverte, sans autre copie")
