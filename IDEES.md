@@ -7,7 +7,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 
 **Les états possibles** : idée · proposée · retenue · en essai · prise dans le jeu · écartée.
 
-**Les fichiers cités** : ceux du dossier `banque/` sont rangés pour plus tard, le jeu ne les utilise pas encore. Ils arrivent avec les demandes de fusion [#129](https://github.com/Chakapif/mon-jeu/pull/129) et [#139](https://github.com/Chakapif/mon-jeu/pull/139). Aucun n'a encore été essayé dans le jeu. « Animé » veut dire que le modèle sait déjà bouger.
+**Les fichiers cités** : ceux du dossier `banque/` sont rangés pour plus tard, le jeu ne les utilise pas encore. Un modèle qui sert est copié dans `assets/`. « Animé » veut dire que le modèle sait déjà bouger.
 
 ---
 
@@ -72,8 +72,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Sons** : un coup de hache (`assets/sons/kenney_rpg/chop.ogg`).
 - **On réutilise** : la coupe des arbres (sur la carte d'essai, voir [#130](https://github.com/Chakapif/mon-jeu/issues/130)), le sac, le marchand, les quêtes.
 - **À construire** : selon le choix, une façon de fabriquer, des recettes, ou de nouvelles quêtes.
-- **État** : idée
-- **Issue** : [#121](https://github.com/Chakapif/mon-jeu/issues/121)
+- **État** : idée, pour la carte d'essai (pas de bois sur la carte de jeu, [#121](https://github.com/Chakapif/mon-jeu/issues/121))
 
 ## 5. Que trouver sur les îles volantes ?
 
@@ -84,9 +83,9 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
   - `banque/quaternius/objets/gem-blue_QgQ4rESqNc.glb` (gemme, non animée)
   - `banque/quaternius/monstres/yeti_xtMYEVzyw0.glb` (un gardien, animé)
 - **Sons** : des pièces qu'on ramasse (`assets/sons/kenney_rpg/handleCoins.ogg`).
-- **On réutilise** : les îles (sur la carte d'essai), le butin, les ennemis, les quêtes.
-- **À construire** : choisir la récompense, et permettre aux ennemis de vivre sur les îles.
-- **État** : idée
+- **On réutilise** : les îles et leurs gardiens (sur la carte d'essai), le butin, les quêtes.
+- **À construire** : choisir la récompense de l'île du sommet, qui est libre.
+- **État** : en partie en essai (des gardiens à battre, qui laissent du butin) ; le coffre et la quête restent des idées
 - **Issue** : [#126](https://github.com/Chakapif/mon-jeu/issues/126)
 
 ## 6. Planer ailleurs, monter et piquer
@@ -160,11 +159,11 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **Modèles** : `banque/quaternius/donjon-village/cannon_qIAvoaawib.glb` (non animé), copié dans `assets/quaternius/canon/`.
 - **On réutilise** : le vol plané, comme la [fiche 6](#6-planer-ailleurs-monter-et-piquer).
 - **Variante** : un canon qui tire sur les ennemis, dans la [fiche 25](#25-le-décor-comme-arme).
-- **État** : en essai, au sommet de la tour de guet (#123)
+- **État** : en essai, au sommet de la tour de guet ([#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
 ## 14. La cave secrète
 
-- **En jeu** : sous le donjon, une énigme garde un gros coffre.
+- **En jeu** : sous le donjon, qui s'ouvre déjà sur la carte d'essai, une énigme garde un gros coffre.
 - **Modèles**, non animés :
   - `banque/quaternius/donjon-village/trapdoor_Ph6MpmwySS.glb`
   - `banque/quaternius/objets/chest-with-gold_haqf9qoiOG.glb`
@@ -179,15 +178,15 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
   - `alien_RRliSQBP7r.glb`
   - `alien_sUTLXji0aL.glb`
 - **On réutilise** : les vagues d'ennemis, le tremplin et le vol plané ([#123](https://github.com/Chakapif/mon-jeu/issues/123)).
-- **À construire** : le dôme et ses tours, la vie des tours, les réparer ou non. Vérifier que le tremplin porte jusqu'à chaque tour.
-- **État** : retenue, pour la carte d'essai
+- **À construire** : l'attaque, la vie des tours, les réparer ou non. Vérifier que le tremplin porte jusqu'à chaque tour.
+- **État** : retenue, pour la carte d'essai. Le dôme et ses quatre tours y sont déjà ([#252](https://github.com/Chakapif/mon-jeu/issues/252)), un pan sait s'éteindre ; l'attaque reste à faire
 
 ## 16. Ton fantôme
 
 - **En jeu** : quand on meurt, on perd tout, mais son ancien héros apparaît là où il est tombé, avec son équipement. Le battre rend un objet au choix.
 - **Pourquoi c'est amusant** : la mort laisse une revanche à prendre.
 - **Modèles** : celui du héros, rendu transparent.
-- **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#215](https://github.com/Chakapif/mon-jeu/issues/215)), les ennemis.
+- **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#7](https://github.com/Chakapif/mon-jeu/issues/7)), les ennemis.
 - **À construire** : retenir le lieu et l'équipement, faire combattre le fantôme comme un joueur.
 - **État** : retenue, pour la carte d'essai
 
@@ -265,9 +264,9 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **En jeu** : un arbre coupé tombe sur les ennemis, des barils explosent, le canon de la tour de guet tire sur ce qu'on vise.
 - **Modèles**, non animés :
   - `assets/kaykit/dungeon/Assets/gltf/barrel_large.gltf.glb`
-  - `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (celui de la [fiche 13](#13-le-canon))
+  - `banque/quaternius/donjon-village/cannon_J15vlPVvKK.glb` (un autre que celui de la [fiche 13](#13-le-canon))
 - **On réutilise** : la chute des arbres coupés (sur la carte d'essai), et l'explosion de la boule de feu, qui blesse déjà tout un groupe.
-- **À construire** : les dégâts de l'arbre, les barils à placer, monter sur la tour et viser.
+- **À construire** : les dégâts de l'arbre, les barils à placer, et des tirs pour le canon : aujourd'hui, c'est le héros qu'il lance ([fiche 13](#13-le-canon)).
 - **État** : proposée, pas encore choisie
 
 ## 26. Les réactions entre sorts
@@ -281,7 +280,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 - **En jeu** : un chef renforce les ennemis qui l'entourent. Le tuer d'abord les affole quelques secondes.
 - **Pourquoi c'est amusant** : on choisit sa cible au lieu de frapper le plus proche.
-- **On réutilise** : les groupes de squelettes déjà placés dans le monde, et l'appel des voisins en préparation ([#268](https://github.com/Chakapif/mon-jeu/pull/268)).
+- **On réutilise** : les groupes de squelettes déjà placés dans le monde, et l'appel des voisins, déjà sur la carte d'essai.
 - **À construire** : reconnaître le chef d'un coup d'œil, son effet sur les autres, l'affolement.
 - **État** : proposée, pas encore choisie
 
@@ -314,7 +313,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
   - des murs, fenêtres et portes de 4 m de large et 4 m de haut, comme `assets/kaykit/dungeon/Assets/gltf/wall.gltf.glb` et `assets/kaykit/restaurant/Assets/gltf/wall_doorway.gltf`
   - des sols de 4 m sur 4, comme `assets/kaykit/dungeon/Assets/gltf/floor_wood_large.gltf.glb`
   - des escaliers qui montent d'un étage, comme `assets/kaykit/dungeon/Assets/gltf/stairs_narrow.gltf.glb`
-- **Il manque** dans KayKit : les toits, et un mur plein en bois. Un kit libre (CC0) a les murs, les toits, les portes et les escaliers : Medieval Village MegaKit, de Quaternius. Sa partie gratuite est prête à entrer dans la banque ([#278](https://github.com/Chakapif/mon-jeu/pull/278)). Il faut l'agrandir 1,33 fois pour que le héros passe la porte. Le mur plein en bois n'y est pas.
+- **Il manque** dans KayKit : les toits, et un mur plein en bois. Un kit libre (CC0) a les murs, les toits, les portes et les escaliers : Medieval Village MegaKit, de Quaternius. Sa partie gratuite est dans la banque (`banque/quaternius/maison-modulaire/`). Il faut l'agrandir 1,33 fois pour que le héros passe la porte. Le mur plein en bois n'y est pas.
 - **On réutilise** : le bois des arbres coupés (sur la carte d'essai, voir la [fiche 4](#4-que-faire-du-bois-)), le sac, la sauvegarde, et l'outil de Godot qui range des pièces dans une grille (GridMap).
 - **À construire** : la pierre à récolter (seul le bois se ramasse aujourd'hui), l'aperçu avant de poser, le prix de chaque pièce, la sauvegarde de la maison. Pour la variante : un mur qui a de la vie, et des ennemis qui l'attaquent.
 - **État** : proposée, mécanique en discussion
