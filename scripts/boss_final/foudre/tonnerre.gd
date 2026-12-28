@@ -2,8 +2,8 @@ extends Node3D
 ## =============================================================================
 ## tonnerre.gd — Sa mort : l'éclair d'abord, le tonnerre bien après
 ## =============================================================================
-## Son énergie fait le tour du fil, de plus en plus vite, et il rapetisse jusqu'à
-## une étincelle. Un éclair blanc, sans aucun bruit. Le noir et le silence. Puis le
+## Son énergie parcourt le circuit, de plus en plus vite, et il rapetisse jusqu'à une
+## étincelle. Un éclair blanc, sans aucun bruit. Le noir et le silence. Puis le
 ## tonnerre arrive en retard et souffle les nuages.
 ##
 ## Confort (épilepsie) : un SEUL éclair d'écran, qui monte et descend sans à-coup.

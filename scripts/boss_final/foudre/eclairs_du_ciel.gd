@@ -2,8 +2,9 @@ extends Node3D
 ## =============================================================================
 ## eclairs_du_ciel.gd — Un cercle rouge au sol, puis l'éclair : à esquiver
 ## =============================================================================
-## Un nouveau toutes les « chaque_s » secondes, qui tombe « annonce_s » plus tard,
-## là où le héros va passer : c'est la phase qui le dit (phase.gd, ou_frapper).
+## Contre les morceaux, un nouveau toutes les « chaque_s » secondes, qui tombe
+## « annonce_s » plus tard, là où le héros va passer : c'est la phase qui le dit
+## (phase.gd, ou_frapper). Les portes en appellent un à la fois, avec annoncer().
 ## Il ne fait que des dégâts : ni étourdissement, ni recul, ni punition. Le bouclier
 ## ne l'arrête pas : rouge, on esquive.
 ## Réglages : « eclairs_du_ciel » dans foudre.json.
@@ -18,8 +19,7 @@ const AU_DESSUS_DU_SOL := 0.08
 var joueurs: Array = []
 ## Rend vrai pour un joueur qui ne peut pas bouger : rien ne le touche.
 var epargne := Callable()
-## (joueur, secondes) -> {"point", et facultatifs "rayon", "base"} ; {} : pas
-## maintenant, on redemande au pas suivant.
+## (joueur) -> {"point"} ; {} : pas maintenant, on redemande au pas suivant.
 var viser := Callable()
 var tombes := 0
 var recus := 0
@@ -56,11 +56,11 @@ func menace(point: Vector3) -> float:
 	return plus_tot
 
 
-func annoncer(point: Vector3, rayon := float(_r["rayon_m"]), base := Basis.IDENTITY) -> void:
+func annoncer(point: Vector3, rayon := float(_r["rayon_m"])) -> void:
 	var dessin := Node3D.new()
 	dessin.top_level = true
 	add_child(dessin)
-	dessin.global_transform = Transform3D(base, point + base.y * AU_DESSUS_DU_SOL)
+	dessin.global_position = point + Vector3.UP * AU_DESSUS_DU_SOL
 	dessin.add_child(Formes.anneau(rayon, 0.18, Formes.lumineuse(Formes.couleur("rouge"))))
 	var rond := CylinderMesh.new()
 	rond.top_radius = rayon
@@ -87,12 +87,12 @@ func _physics_process(delta: float) -> void:
 	var debout := joueurs.filter(Conduite.vivant)
 	if debout.is_empty():
 		return
-	var place: Dictionary = viser.call(debout[_rang % debout.size()], float(_r["annonce_s"]))
+	var place: Dictionary = viser.call(debout[_rang % debout.size()])
 	if place.is_empty():
 		return
 	_rang += 1
 	_avant_le_prochain = float(_r["chaque_s"])
-	annoncer(place["point"], place.get("rayon", float(_r["rayon_m"])), place.get("base", Basis.IDENTITY))
+	annoncer(place["point"])
 
 
 # Le disque grandit jusqu'au cercle : plein, l'éclair tombe. Rien ne clignote.
