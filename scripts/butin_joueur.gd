@@ -8,6 +8,7 @@ extends Node
 
 const Butin := preload("res://scripts/butin.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -42,6 +43,9 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_messages.add_to_group("sous_les_barres_boss")  # barre_boss.gd les tient dessous
 	calque.add_child(_messages)
 
+	var dialogue := joueur.get_parent().get_node_or_null("Dialogue")
+	if dialogue != null:
+		dialogue.clic_dans_le_vide.connect(_ouvrir_sous)
 	hud.objet_utilise.connect(utiliser)
 	hud.objet_retire.connect(enlever)
 	_tirage.randomize()
@@ -129,7 +133,25 @@ func _sur_clic(point: Vector2) -> void:
 	if corps != null:
 		if a_portee(corps):
 			_image_du_clic_pris = Engine.get_process_frames()
+		elif ToucheFouiller.sous(self, point) != null:
+			return  # le clic est pour ce coffre ou cette porte
 		fouiller(corps)
+
+
+# Coffre personnel, portes. Le clic vient de dialogue.gd, bref et souris immobile :
+# tourner la vue n'ouvre rien.
+func _ouvrir_sous(point: Vector2) -> void:
+	var objet := ToucheFouiller.sous(self, point)
+	if objet == null or not _donnees.personnage.est_vivant() \
+			or _ciblage != null and _ciblage.ennemi_sous(point) != null:
+		return
+	var suite := "trop loin"
+	if objet.a_portee():
+		suite = "utilisé" if objet.clic_droit() else "refusé"
+	else:
+		message("Trop loin")
+	var debug := get_node("/root/Debug")
+	debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(objet), suite])
 
 
 ## Vrai si le clic de cette image revient à un corps : le corps passe avant
