@@ -139,6 +139,9 @@ var au_sol: Array = []
 ## {"murs": {nom du pan: [coups à gauche, à droite]}, "portes": {nom: {"coups", "ouverte"}}},
 ## et "siege" : la vague, tant qu'un siège n'est pas fini (siege.gd).
 var chateau := {}
+## Les camps pris (points_tenus.gd) : identifiant -> {"retour_s", "coffre", "graine"}.
+## La mort qui fait tout perdre les rend aux ennemis.
+var camps_pris := {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -222,6 +225,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
 		var degats := chateau
+		var pris := camps_pris
 		_vider_la_carte()
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
@@ -232,6 +236,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		if not ecrite:
 			au_sol = jetes
 			chateau = degats
+			camps_pris = pris
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -245,6 +250,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 func _vider_la_carte() -> void:
 	au_sol = []
 	chateau = {}
+	camps_pris = {}
 
 
 # Le secours est encore la partie perdue.
@@ -515,6 +521,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["au_sol"] = au_sol
 	if not chateau.is_empty():
 		partie["chateau"] = chateau
+	if not camps_pris.is_empty():
+		partie["camps_pris"] = camps_pris
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
@@ -678,6 +686,7 @@ func charger(joueur: Joueur) -> Dictionary:
 		joueur.inventaire.ranger_comme(partie["places_sac"])
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
 	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
+	camps_pris = _lire_les_camps(partie.get("camps_pris", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -727,6 +736,17 @@ func _lire_au_sol(lu, abimes: Array) -> Array:
 		abimes.append("au_sol")
 	return bons.map(func(fiche: Dictionary) -> Dictionary:
 		return {"cle": fiche["cle"], "quantite": int(fiche["quantite"]), "position": fiche["position"]})
+
+
+func _lire_les_camps(lu, abimes: Array) -> Dictionary:
+	var bons := {}
+	for camp: String in lu if lu is Dictionary else {}:
+		if lu[camp] is Dictionary and typeof(lu[camp].get("retour_s")) in [TYPE_FLOAT, TYPE_INT]:
+			bons[camp] = {"retour_s": float(lu[camp]["retour_s"]), "coffre": lu[camp].get("coffre") == true,
+				"graine": int(lu[camp].get("graine", 0))}
+	if not lu is Dictionary or bons.size() != lu.size():
+		abimes.append("camps_pris")
+	return bons
 
 
 func _est_au_sol(fiche) -> bool:

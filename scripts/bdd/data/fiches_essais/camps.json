@@ -1,0 +1,21 @@
+{
+	"id": "camps",
+	"nom": "Le camp de l'ouest",
+	"description": "Neuf squelettes tiennent un camp, avec un coffre au milieu. Un guetteur qui te voit lève les bras et sonne l'alerte : frappe-le en moins de 3 secondes, sinon tout le camp arrive avec quatre renforts. Bats le chef : les autres s'enfuient et le coffre s'ouvre, avec un équipement à choisir parmi trois. Les ennemis reprennent le camp après 10 minutes.",
+	"ou": "Dans la plaine à l'ouest. La colonne de fumée se voit de loin, et une bannière rouge le marque sur la carte (M).",
+	"lieu": [-70, 1, -22],
+	"comment": "Approcher du camp et regarder les deux guetteurs, à l'est. Essayer une fois d'arrêter l'alerte, une fois de la laisser sonner. Battre le chef, plus grand que les autres, puis ouvrir le coffre d'un clic droit.",
+	"trace": "\\[camp\\] .* : (pris|alerte)",
+	"reglages": [
+		{"nom": "temps qu'un guetteur met à sonner l'alerte (s)", "fichier": "points_tenus.json", "cle": "cor_s"},
+		{"nom": "vie du chef, multipliée par", "fichier": "points_tenus.json", "cle": "chef.vie"},
+		{"nom": "dégâts du chef, multipliés par", "fichier": "points_tenus.json", "cle": "chef.degats"},
+		{"nom": "objets au choix dans le coffre", "fichier": "points_tenus.json", "cle": "choix"},
+		{"nom": "les ennemis reviennent après (s)", "fichier": "points_tenus.json", "cle": "retour_s"}
+	],
+	"etat": "en préparation",
+	"issue": 0,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « camps » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Vérifier d'abord la place du camp sur la carte de jeu : les postes à retirer n'y sont pas au même endroit.",
+	"noeud": "",
+	"systeme": "camps"
+}

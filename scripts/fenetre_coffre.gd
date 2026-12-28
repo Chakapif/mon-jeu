@@ -55,7 +55,7 @@ func est_ouverte() -> bool:
 func ouvrir() -> void:
 	if est_ouverte():
 		return
-	_fermer_les_autres()
+	fermer_les_autres(self)
 	add_to_group(GROUPE)
 	message.text = ""
 	_au_coffre = _coffre.vers_dictionnaire()
@@ -76,10 +76,11 @@ func fermer() -> void:
 	ouverture_change.emit(false)
 
 
-# Un seul panneau à la fois : ceux de la carte se ferment, et ouvrir l'un d'eux
-# ferme le coffre.
-func _fermer_les_autres() -> void:
-	var monde := get_tree().get_first_node_in_group("joueur").get_parent()
+## Un seul panneau à la fois : ceux de la carte se ferment, et ouvrir l'un d'eux
+## ferme [param fenetre] (sa méthode fermer()).
+static func fermer_les_autres(fenetre: CanvasLayer) -> void:
+	var fermer: Callable = fenetre.fermer
+	var monde := fenetre.get_tree().get_first_node_in_group("joueur").get_parent()
 	for nom in ["Dialogue", "Boutique", "Carte"]:
 		var autre := monde.get_node_or_null(nom)
 		if autre != null:

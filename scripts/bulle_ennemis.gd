@@ -18,6 +18,10 @@ const DISTANCE_RETOUR := 10.0
 const DUREE_FONDU := 0.6  # secondes
 
 
+## Un ennemi vient d'être créé à son poste.
+signal apparu(nom: String, noeud: CharacterBody3D)
+
+
 class Poste:
 	var id_pnj: String
 	var famille: String
@@ -91,6 +95,54 @@ func _nouveau_poste(id_pnj: String, nom: StringName, transforme: Transform3D,
 	poste.parent = parent
 	_postes.append(poste)
 	return poste
+
+
+# --- Des postes tenus par autre chose (points_tenus.gd) ------------------------------------
+
+func ajouter_poste(id_pnj: String, nom: StringName, transforme: Transform3D) -> void:
+	_nouveau_poste(id_pnj, nom, transforme, self)
+
+
+## Ces postes n'existent plus sur cette carte.
+func oublier_postes(noms: Array) -> void:
+	for poste: Poste in _postes.filter(func(p: Poste) -> bool: return String(p.nom) in noms):
+		if is_instance_valid(poste.noeud):
+			poste.noeud.free()
+		_postes.erase(poste)
+
+
+## Son ennemi, mort ou vif, ou null hors de la bulle.
+func noeud_de(nom: String) -> CharacterBody3D:
+	var poste := _poste(nom)
+	return poste.noeud if poste != null and is_instance_valid(poste.noeud) else null
+
+
+## Il s'en va et ne revient pas. Déjà mort, son corps reste.
+func congedier(nom: String) -> void:
+	var poste := _poste(nom)
+	if poste.vivant and is_instance_valid(poste.noeud):
+		poste.noeud.free()
+		poste.noeud = null
+	poste.vivant = false
+	poste.retour_dans = -1.0
+
+
+## Un ennemi neuf à ce poste.
+func ranimer(nom: String) -> void:
+	var poste := _poste(nom)
+	if is_instance_valid(poste.noeud):
+		poste.noeud.free()
+	poste.noeud = null
+	poste.vivant = true
+	poste.pv = -1
+	poste.id_partie = ""
+
+
+func _poste(nom: String) -> Poste:
+	for poste in _postes:
+		if String(poste.nom) == nom:
+			return poste
+	return null
 
 
 func _precharger() -> void:
@@ -189,6 +241,7 @@ func _creer(poste: Poste) -> void:
 	poste.noeud = noeud
 	poste.parent.add_child(noeud)
 	_suivre(poste)
+	apparu.emit(String(poste.nom), noeud)
 	if poste.pv >= 0:
 		var pv := poste.pv
 		if noeud.pv_max != poste.pv_max:  # plus fort qu'avant : blessé de la même part

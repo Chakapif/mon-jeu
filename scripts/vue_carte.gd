@@ -25,6 +25,7 @@ const COULEUR_JOUEUR := Color(1.00, 0.88, 0.15)
 const COULEUR_QUETE := Color(1.00, 0.85, 0.10)
 const COULEUR_BOSS_NEUTRE := Color(0.95, 0.90, 0.70)
 const COULEUR_ATTAQUE := Color(1.00, 0.45, 0.10)
+const COULEUR_PRIS := Color(0.62, 0.62, 0.60)
 const COULEUR_SOMBRE := Color(0.05, 0.05, 0.06)
 const COULEUR_HORS_MONDE := Color(0.08, 0.10, 0.12)
 const SYMBOLES_QUETE := {"a_donner": "!", "a_rendre": "?"}
@@ -124,6 +125,13 @@ func reperes() -> Array[Dictionary]:
 				_ajouter(liste, zone, "ennemi", au_sol(ennemi))
 	if montrer_postes:
 		_ajouter_postes(liste, zone)
+	for points in get_tree().get_nodes_in_group("points_tenus"):
+		for point: Dictionary in points.obtenir_points():
+			var avant := liste.size()
+			_ajouter(liste, zone, "camp", Vector2(point["position"].x, point["position"].z),
+				"tenu" if point["tenu"] else "")
+			if liste.size() > avant:
+				liste[-1]["nom"] = point["nom"]
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if pnj is Node3D:
 			var etat: String = pnj.etat_quete() if pnj.has_method("etat_quete") else ""
@@ -199,6 +207,10 @@ func _draw() -> void:
 				_dessiner_crane(p, COULEUR_BOSS_NEUTRE if repere["symbole"] == "neutre" else COULEUR_ENNEMI)
 				if noms_des_lieux:
 					_ecrire_nom(p, "Dragon")
+			"camp":
+				_dessiner_banniere(p, COULEUR_ENNEMI if repere["symbole"] == "tenu" else COULEUR_PRIS)
+				if noms_des_lieux:
+					_ecrire_nom(p + Vector2(0.0, 10.0), repere["nom"])
 			"pnj":
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":
@@ -245,6 +257,17 @@ func _dessiner_icone(p: Vector2, chemin: String) -> void:
 	draw_circle(p, RAYON_ICONE - 1.5, COULEUR_SOMBRE)
 	draw_texture_rect(_icones[chemin], Rect2(p - Vector2.ONE * COTE_ICONE / 2.0, Vector2.ONE * COTE_ICONE),
 		false, COULEUR_QUETE)
+
+
+## Un camp : une bannière à deux pointes, rouge tant que des ennemis le tiennent.
+func _dessiner_banniere(p: Vector2, couleur: Color) -> void:
+	var toile := PackedVector2Array([Vector2(-4, -10), Vector2(8, -10), Vector2(5, -5.5), Vector2(8, -1), Vector2(-4, -1)])
+	for i in toile.size():
+		toile[i] += p
+	draw_line(p + Vector2(-5, -12), p + Vector2(-5, 8), COULEUR_SOMBRE, 4.0)
+	draw_line(p + Vector2(-5, -11), p + Vector2(-5, 7), Color.WHITE, 1.5)
+	draw_colored_polygon(toile, couleur)
+	draw_polyline(toile + PackedVector2Array([toile[0]]), COULEUR_SOMBRE, 1.5, true)
 
 
 func _texture_point(couleur: Color) -> ImageTexture:
