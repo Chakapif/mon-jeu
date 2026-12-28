@@ -38,7 +38,6 @@
 	"chemins_ennemis": true,
 	"controles": true,
 	"curseur": true,
-	"degats_recus": true,
 	"donjon_ouvert": true,
 	"regle_degats": true,
 	"vie_en_secondes": true,
