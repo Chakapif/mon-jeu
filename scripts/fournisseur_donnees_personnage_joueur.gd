@@ -138,6 +138,7 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 		var objet := Catalogue.obtenir_objet(pile["cle"])
 		var case := _apparence(pile["cle"])
 		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
+			"protege": _joueur.inventaire.est_protege(pile["cle"]),
 			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
 		if Caracteristiques.actif():
 			var compare: Dictionary = _joueur.comparer(pile["cle"])

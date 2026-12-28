@@ -350,6 +350,7 @@ func _version() -> int:
 
 
 func _tester_l_affichage() -> void:
+	root.size = Vector2i(1280, 720)  # sans fenêtre, elle est plus haute
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(scene)
 	current_scene = scene
@@ -377,8 +378,9 @@ func _tester_l_affichage() -> void:
 	_verifier(lignes[0] == "Force %d" % roundi(joueur.personnage.caracteristique("force")) and not hud.etiquette_stats_profil.text.contains("Dégâts"),
 		"la force du héros, à la place de la ligne des dégâts")
 	var cadre: Rect2 = hud.panneau_profil.get_global_rect()
-	_verifier(cadre.encloses(liste.get_global_rect()) and Rect2(0, 0, 1280, 720).encloses(cadre)
-		and cadre.encloses(hud.panneau_equipement.get_global_rect()), "tout tient dans le cadre %s, liste %s" % [cadre, liste.get_global_rect()])
+	var pieces: Rect2 = hud.panneau_equipement.get_global_rect()
+	_verifier(root.get_visible_rect().encloses(cadre) and cadre.encloses(pieces) and pieces.encloses(liste.get_global_rect()),
+		"tout tient : liste %s dans %s, dans le cadre %s, dans l'écran %s" % [liste.get_global_rect(), pieces, cadre, root.get_visible_rect()])
 	var donnees: RefCounted = hud.fournisseur_donnees
 	var effets: Array = donnees.effets_de("jambieres:legendaire:60:force")
 	_verifier(effets.any(func(l: String) -> bool: return l.begins_with("Force +")) and effets.any(func(l: String) -> bool: return l.begins_with("Critique +") and l.ends_with(" %")),
