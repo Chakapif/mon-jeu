@@ -77,6 +77,7 @@ func _lancer() -> void:
 	await _sous_les_iles()
 	await _tremplins()
 	await _canon()
+	await _longue_vue()
 	_verifier(_chutes().is_empty(), "aucun de ces trajets n'est pris pour une sortie : %s" % [_chutes()])
 
 	print("-- Le héros --")
@@ -239,6 +240,25 @@ func _canon() -> void:
 			_poser(canon._bouche.global_position)
 			_vol.tirer(canon.direction() * float(canon.reglages["puissance"]))
 			await _trajet("canon, vers %d°, %d° de haut" % [quart * 90, angle])
+
+
+# Le MJ vole où il veut, même sous la carte ; longue-vue rangée, il en revient.
+func _longue_vue() -> void:
+	var vol := _corps.get_node_or_null("VolMJ")
+	if vol == null:
+		_verifier(false, "la longue-vue est sur la carte d'essai")
+		return
+	_poser(_depart())
+	await _images(30)
+	vol.tenir(true)
+	vol.allumer()
+	_corps.global_position = DEHORS + Vector3.DOWN * 70.0
+	await _images(60)
+	_verifier(vol.actif() and _corps.global_position.distance_to(DEHORS + Vector3.DOWN * 70.0) < 1.0,
+		"longue-vue en main, sous la carte : il y reste (%s)" % _corps.global_position.snappedf(0.1))
+	vol.tenir(false)
+	await _images(60)
+	_verifier(not vol.actif() and _au_depart(), "longue-vue rangée sous la carte : revenu d'où il s'était envolé")
 
 
 # --- Le héros -------------------------------------------------------------------

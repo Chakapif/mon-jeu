@@ -10,7 +10,8 @@ extends Node
 ##   - un ennemi revient à son poste ; à la troisième chute il meurt : son poste
 ##     est au-dessus d'un trou, et une vague ne finirait jamais. Pas un boss.
 ## Aucun vol n'est surveillé : on ne regarde que la hauteur, pour que ni un vol
-## plané, ni un tremplin, ni un passage sous les îles ne compte.
+## plané, ni un tremplin, ni un passage sous les îles ne compte. Seule la
+## longue-vue de MJ (vol_mj.gd) peut aller sous la carte : elle en revient seule.
 ##
 ## Une ligne par chute dans le journal de partie, pour retrouver le trou :
 ##   [chute] hors de la carte : joueur, dernier sol (x, y, z), repris en (x, y, z), retour au départ
@@ -20,6 +21,7 @@ extends Node
 
 const Ennemi := preload("res://scripts/ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const VolMJ := preload("res://scripts/vol_mj.gd")
 const MESSAGE := "Sorti de la carte : %s"
 const DUREE_MESSAGE := 4.0
 const RONDE_ENNEMIS := 0.5  # secondes entre deux regards sur les ennemis
@@ -35,7 +37,7 @@ func _physics_process(delta: float) -> void:
 	var allume := Catalogue.systeme_actif("hors_carte")
 	for joueur: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
 		# Mort, c'est la scène de la mort qui le ramène.
-		if _est_sorti(joueur) and joueur.get_node("CombatJoueur").est_vivant() \
+		if _est_sorti(joueur) and not _observe(joueur) and joueur.get_node("CombatJoueur").est_vivant() \
 				and (allume or get_node("/root/Joueur").personnage.immortel):
 			_ramener_le_heros(joueur)
 	_avant_ronde -= delta
@@ -45,6 +47,12 @@ func _physics_process(delta: float) -> void:
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi is Ennemi and ennemi.est_vivant() and not Coulisses.y_est(ennemi) and _est_sorti(ennemi):
 			_ramener_l_ennemi(ennemi)
+
+
+# En vol avec la longue-vue. Rangée, il retombe : là, il est ramené comme un autre.
+func _observe(joueur: CharacterBody3D) -> bool:
+	var vol := joueur.get_node_or_null("VolMJ") as VolMJ
+	return vol != null and vol.etat == VolMJ.Etat.VOL
 
 
 # Retient au passage le dernier sol où il a posé les pieds.
