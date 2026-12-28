@@ -19,6 +19,7 @@ var _heros: Personnage
 var _joueur: CharacterBody3D
 var _combat: Node
 var _cible: Node3D
+var _recharge := 0.0  # celle du dernier sort, juste après son départ
 
 
 ## Garde les lignes du journal au lieu de les écrire.
@@ -86,7 +87,7 @@ func _tester_eteint() -> void:
 		and range(200).all(func(_i: int) -> bool: return not _heros.reussit_un_critique()), "éteint : ni hâte ni critique")
 	var degats := await _lancer_et_attendre("coup_puissant")
 	_verifier(degats[1] == _attendu("coup_puissant") and not degats[3]
-		and absf(_combat.recharge_restante("coup_puissant") - fiche["delai_recharge"]) < 0.5, "éteint : le coup et la recharge d'avant")
+		and absf(_recharge - fiche["delai_recharge"]) < 0.05, "éteint : le coup et la recharge d'avant (%s, %.2f s)" % [degats, _recharge])
 	_donner(0.0, 0.0)
 
 
@@ -152,6 +153,9 @@ func _lancer_et_attendre(id: String) -> Array:
 	_recus.clear()
 	if not _combat.lancer(id):
 		return []
+	while _combat.incante():  # la recharge part avec le sort
+		await physics_frame
+	_recharge = _combat.recharge_restante(id)
 	for i in 300:
 		await physics_frame
 		for recu: Array in _recus:
@@ -179,8 +183,7 @@ func _tester_en_combat() -> void:
 			if normal and critique:
 				break
 		_verifier(juste and normal and critique, "%s : %d, ou %d critique" % [id, attendu, attendu * 2])
-		_verifier(absf(_combat.recharge_restante(id) - _heros.presser(fiche)["delai_recharge"]) < 1.0
-			and _combat.recharge_restante(id) <= _heros.presser(fiche)["delai_recharge"], "%s : la recharge suit la hâte" % id)
+		_verifier(absf(_recharge - fiche["delai_recharge"] / 1.25) < 0.05, "%s : la recharge suit la hâte (%.2f s)" % [id, _recharge])
 	# Le temps d'incantation, mesuré.
 	var fiche := Catalogue.obtenir_capacite("foudre")
 	_combat._recharges.clear()
