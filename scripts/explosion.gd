@@ -25,7 +25,8 @@ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 ## chacun sous la forme [nœud, distance].
 static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int,
 		groupe_cibles: String, epargne: Node = null, chemin_effet := "") -> Array:
-	Effets.explosion(monde, centre, rayon, chemin_effet)
+	Effets.explosion(monde, centre, rayon, chemin_effet,
+		"ennemi" if groupe_cibles == "joueur" else "joueur")
 	var blesses: Array = []
 	for cible in monde.get_tree().get_nodes_in_group(groupe_cibles):
 		if cible == epargne:
