@@ -226,6 +226,10 @@ func _tester_iles_fermees() -> void:
 	await _images(10)
 	personnage.restaurer_tout()
 	_vider_le_message()
+	var combat: Node = load("res://scripts/debug_combat.gd").new()
+	root.add_child(combat)
+	root.get_node("Debug")._modules["combat"] = combat
+	var combat_ecrit: String = combat.chemin
 	await _viser(ile)
 	await _images(5)
 	_verifier(not personnage.est_vivant() and _retour().en_cours(), "sans protection : il meurt, la scène de la mort commence, comme pour une autre mort")
@@ -233,6 +237,12 @@ func _tester_iles_fermees() -> void:
 	_verifier(_foudres()[-1].contains("[vol] mort : foudroyé, posé en volant sur les îles fermées"), "le fichier de partie, si : « %s »" % _foudres()[-1])
 	await _images(120)
 	_verifier(_message() == "", "et toujours aucun texte deux secondes plus tard")
+	root.get_node("Debug")._modules.erase("combat")
+	combat.free()  # il finit d'écrire
+	var coups := Array(FileAccess.get_file_as_string(combat_ecrit).split("\n", false)).filter(
+		func(ligne: String) -> bool: return ligne.contains("mortel"))
+	DirAccess.remove_absolute(combat_ecrit)
+	_verifier(coups.size() == 1 and coups[0].contains("iles_fermees") and coups[0].contains("foudre"), "le journal de combat dit ce qui l'a tué : %s" % [coups])
 	await _revenir_a_la_vie()
 
 

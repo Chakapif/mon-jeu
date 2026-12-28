@@ -659,11 +659,11 @@ func _foudroyer() -> void:
 	if sons != null:
 		sons.jouer("foudre", ici)
 	var stats: StatsVitales = _joueur.get_node("StatsVitales")
+	var debug := get_node("/root/Debug")
+	debug.annoncer_attaque("iles_fermees", "foudre")
 	stats.blesser(stats.pv_courants)
-	var debug := get_node_or_null("/root/Debug")
-	if debug != null:
-		debug.noter("vol", "%s : foudroyé, posé en volant sur les îles fermées, en %s" % [
-			"mort" if stats.est_mort() else "protégé", ici.snappedf(0.1)])
+	debug.noter("vol", "%s : foudroyé, posé en volant sur les îles fermées, en %s" % [
+		"mort" if stats.est_mort() else "protégé", debug.lieu(ici)])
 
 
 # La caméra recule en vol, sans toucher au zoom choisi à la molette.
