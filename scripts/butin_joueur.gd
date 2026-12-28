@@ -227,6 +227,7 @@ func fouiller(corps: Node3D) -> bool:
 		get_node("/root/Debug").noter_objet("ramassé", cle, quantite, source)
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 		message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+	get_node("/root/Debug").raconter(corps, "fouillé", {"objet": cle, "quantite": quantite})
 	corps.prendre_butin()
 	_outil_en_plus(corps)
 	get_node("/root/Sons").jouer("butin")

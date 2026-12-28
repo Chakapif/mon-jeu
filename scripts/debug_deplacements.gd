@@ -165,10 +165,11 @@ func _juger(ennemi: Node3D, suivi: Suivi, etat: String, joueur: Node3D) -> void:
 		suivi.coince = true
 		suivi.ancre = suivi.ici
 		suivi.depuis = regle[0]
+		var quoi := " + ".join(contre.keys()) if not contre.is_empty() else "rien"
 		_debug.noter("ennemi", "coincé : %s en %s, voulait aller en %s, joueur en %s, contre %s" % [
 			suivi.id, _debug.lieu(suivi.ici), _debug.lieu(_but(ennemi, etat, joueur)),
-			_debug.lieu(joueur.global_position) if joueur != null else "?",
-			" + ".join(contre.keys()) if not contre.is_empty() else "rien"])
+			_debug.lieu(joueur.global_position) if joueur != null else "?", quoi])
+		_debug.raconter(suivi.id, "coincé", {"contre": quoi})
 		return
 	suivi.passages.resize(mini(suivi.passages.size(), roundi(COINCE[-1][0] / PAS)))
 
@@ -185,6 +186,7 @@ func _oublier(suivi: Suivi) -> void:
 func _finir(suivi: Suivi, comment: String) -> void:
 	_debug.noter("ennemi", "dégagé : %s en %s, après %.1f s, %s" % [
 		suivi.id, _debug.lieu(suivi.ici), suivi.depuis, comment])
+	_debug.raconter(suivi.id, "dégagé", {"apres_s": suivi.depuis, "comment": comment})
 
 
 # Le détour d'ennemi.gd, ou boss.gd qui passe à travers ce qui le retient.

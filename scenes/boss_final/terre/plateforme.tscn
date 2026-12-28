@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_final/terre/plateforme_terre.gd" id="1_plateforme"]
+[ext_resource type="Script" path="res://scripts/boss_final/terre/phase_sol.gd" id="2_sol"]
+[ext_resource type="Script" path="res://scripts/boss_final/terre/phase_dos.gd" id="3_dos"]
+[ext_resource type="Script" path="res://scripts/boss_final/terre/phase_ventre.gd" id="4_ventre"]
+
+[node name="PlateformeTerre" type="Node3D"]
+script = ExtResource("1_plateforme")
+element = "terre"
+
+[node name="Arrivee" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 18)
+
+[node name="Sol" type="Node3D" parent="."]
+script = ExtResource("2_sol")
+
+[node name="Dos" type="Node3D" parent="."]
+script = ExtResource("3_dos")
+
+[node name="Ventre" type="Node3D" parent="."]
+script = ExtResource("4_ventre")

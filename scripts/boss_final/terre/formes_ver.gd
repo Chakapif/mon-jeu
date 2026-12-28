@@ -1,0 +1,322 @@
+extends RefCounted
+## =============================================================================
+## formes_ver.gd — Les morceaux du Ver, en formes simples
+## =============================================================================
+## Un vrai modèle plus tard : écrire le chemin de sa scène dans terre.json
+## (« modele_tete », « modele_anneau »). Même taille et même sens que les formes
+## d'ici : l'avant vers +Z, l'anneau centré sur son milieu.
+
+const Effets := preload("res://scripts/effets_danger.gd")
+
+const COTES := 12
+
+static var _matieres := {}
+static var _mailles := {}
+
+
+static func reglages() -> Dictionary:
+	return ReglagesBossFinal.lire("terre")
+
+
+static func couleur(nom: String, opacite := 1.0) -> Color:
+	return Color(Color(str(reglages()["couleurs"][nom])), opacite)
+
+
+## Une matière par couleur, partagée par tous les morceaux.
+static func matiere(teinte: Color, lueur := 0.0) -> StandardMaterial3D:
+	var cle := "%s %.2f" % [teinte.to_html(), lueur]
+	if not _matieres.has(cle):
+		var neuve := StandardMaterial3D.new()
+		neuve.albedo_color = teinte
+		neuve.roughness = 0.95
+		if teinte.a < 1.0:
+			neuve.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		if lueur > 0.0:
+			neuve.emission_enabled = true
+			neuve.emission = teinte
+			neuve.emission_energy_multiplier = lueur
+		_matieres[cle] = neuve
+	return _matieres[cle]
+
+
+static func maille(forme: Mesh, teinte: Material) -> MeshInstance3D:
+	var noeud := MeshInstance3D.new()
+	noeud.mesh = forme
+	noeud.material_override = teinte
+	return noeud
+
+
+## Un anneau du corps, à douze côtés. [param effile] : 1, un tuyau droit (son dos,
+## où l'on court) ; moins, il se resserre vers l'avant.
+static func anneau(rayon: float, longueur: float, effile := 0.88) -> Node3D:
+	var fiche: Dictionary = reglages()["ver"]
+	if str(fiche["modele_anneau"]) != "":
+		return (load(fiche["modele_anneau"]) as PackedScene).instantiate()
+	var racine := Node3D.new()
+	var peau := matiere(Color(str(fiche["couleur"])))
+	var tonneau := CylinderMesh.new()
+	tonneau.top_radius = rayon * effile
+	tonneau.bottom_radius = rayon
+	tonneau.height = longueur
+	tonneau.radial_segments = COTES
+	tonneau.rings = 1
+	var corps := maille(tonneau, peau)
+	corps.basis = Basis(Vector3.BACK, PI / COTES) * Basis(Vector3.RIGHT, PI / 2.0)  # un côté plat en haut
+	racine.add_child(corps)
+	var bague := TorusMesh.new()
+	bague.inner_radius = rayon * 0.82
+	bague.outer_radius = rayon * lerpf(1.02, 1.08, 1.0 if effile < 1.0 else 0.0)
+	bague.rings = 24
+	bague.ring_segments = 6
+	var pli := maille(bague, matiere(Color(str(fiche["couleur"])).darkened(0.35)))
+	pli.rotation.x = PI / 2.0
+	pli.position.z = -longueur * 0.5
+	racine.add_child(pli)
+	return racine
+
+
+## La tête : pas d'yeux, une gueule ronde pleine de dents.
+static func tete(rayon: float) -> Node3D:
+	var fiche: Dictionary = reglages()["ver"]
+	if str(fiche["modele_tete"]) != "":
+		return (load(fiche["modele_tete"]) as PackedScene).instantiate()
+	var racine := Node3D.new()
+	var boule := SphereMesh.new()
+	boule.radius = rayon * 1.1
+	boule.height = rayon * 2.4
+	boule.radial_segments = 14
+	boule.rings = 8
+	racine.add_child(maille(boule, matiere(Color(str(fiche["couleur"])))))
+	var gueule := CylinderMesh.new()
+	gueule.top_radius = rayon * 0.85
+	gueule.bottom_radius = rayon * 0.5
+	gueule.height = rayon * 0.5
+	gueule.radial_segments = 14
+	var trou := maille(gueule, matiere(Color("2a0f0c")))
+	trou.rotation.x = PI / 2.0
+	trou.position.z = rayon * 0.95
+	racine.add_child(trou)
+	var pointe := CylinderMesh.new()
+	pointe.top_radius = 0.0
+	pointe.bottom_radius = rayon * 0.13
+	pointe.height = rayon * 0.55
+	pointe.radial_segments = 5
+	for i in 8:
+		var angle := i * TAU / 8.0
+		var dent := maille(pointe, matiere(Color("e9dcc0")))
+		dent.position = Vector3(cos(angle) * rayon * 0.75, sin(angle) * rayon * 0.75, rayon * 1.2)
+		dent.basis = Basis(Vector3(-sin(angle), cos(angle), 0.0), 0.5) * Basis(Vector3.RIGHT, PI / 2.0)
+		racine.add_child(dent)
+	return racine
+
+
+## La queue : une pointe qui balaie.
+static func queue(rayon: float, longueur: float) -> Node3D:
+	var racine := Node3D.new()
+	var nombre := 6
+	for i in nombre:
+		var part := 1.0 - float(i) / nombre
+		var morceau := anneau(rayon * part, longueur / nombre)
+		morceau.position.z = (i + 0.5) * longueur / nombre
+		racine.add_child(morceau)
+	return racine
+
+
+## Un rond plat posé au sol, de rayon 1 : on l'agrandit.
+static func rond(teinte: Color, lueur := 0.0) -> MeshInstance3D:
+	var forme := CylinderMesh.new()
+	forme.top_radius = 1.0
+	forme.bottom_radius = 1.0
+	forme.height = 0.04
+	forme.radial_segments = 40
+	forme.rings = 0
+	var noeud := maille(forme, matiere(teinte, lueur))
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return noeud
+
+
+## Un nœud de racines : une boule et des bras couchés.
+static func racines(rayon: float, bras: float) -> Node3D:
+	var racine := Node3D.new()
+	var bois := matiere(couleur("racines"))
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 1.8
+	boule.radial_segments = 8
+	boule.rings = 5
+	var coeur := maille(boule, bois)
+	coeur.position.y = rayon * 0.6
+	racine.add_child(coeur)
+	var tige := CylinderMesh.new()
+	tige.top_radius = 0.05
+	tige.bottom_radius = rayon * 0.35
+	tige.height = 1.0
+	tige.radial_segments = 6
+	for i in 6:
+		var brin := maille(tige, bois)
+		# Deux longs bras barrent la largeur ; les autres sont courts.
+		var angle := i * PI / 3.0
+		var longueur := bras if i % 3 == 0 else rayon * 2.0
+		brin.scale.y = longueur
+		brin.rotation = Vector3(0.0, -angle, -PI / 2.0 + 0.06)
+		brin.position = Vector3(cos(angle), 0.0, sin(angle)) * longueur * 0.5 + Vector3.UP * 0.25
+		racine.add_child(brin)
+	return racine
+
+
+## Une rangée d'épines en travers d'un dos de rayon [param rayon], origine en haut du
+## dos. Une seule maille, partagée par toutes les rangées de même hauteur.
+static func epines(hauteur: float, rayon: float) -> MeshInstance3D:
+	var cle := "epines %.2f %.2f" % [hauteur, rayon]
+	if not _mailles.has(cle):
+		var pointe := CylinderMesh.new()
+		pointe.top_radius = 0.0
+		pointe.bottom_radius = 0.28
+		pointe.height = hauteur + 0.2
+		pointe.radial_segments = 6
+		pointe.rings = 0
+		var outil := SurfaceTool.new()
+		for i in 15:
+			var x := (i - 7) * 0.6
+			outil.append_from(pointe, 0, Transform3D(Basis.IDENTITY, Vector3(x,
+				dos_a(x, rayon) - rayon * cos(PI / COTES) + hauteur / 2.0, 0.18 if i % 2 == 0 else -0.18)))
+		_mailles[cle] = outil.commit()
+	return maille(_mailles[cle], matiere(Color("e9dcc0")))
+
+
+## Un petit ver qui rampe vers +Z : quatre anneaux, la tête d'abord.
+static func petit_ver(rayon: float) -> Node3D:
+	var racine := Node3D.new()
+	var peau := matiere(Color(str(reglages()["ver"]["couleur"])).lightened(0.12))
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 2.0
+	boule.radial_segments = 10
+	boule.rings = 5
+	for i in 4:
+		var morceau := maille(boule, peau)
+		morceau.scale = Vector3.ONE * (1.0 - 0.16 * i)
+		morceau.position = Vector3(0.0, rayon * 0.7, -i * rayon * 1.15)
+		racine.add_child(morceau)
+	var gueule := CylinderMesh.new()
+	gueule.top_radius = rayon * 0.6
+	gueule.bottom_radius = rayon * 0.3
+	gueule.height = rayon * 0.5
+	gueule.radial_segments = 8
+	var trou := maille(gueule, matiere(Color("7d1512"), 0.6))
+	trou.rotation.x = PI / 2.0
+	trou.position.z = rayon * 0.82
+	racine.get_child(0).add_child(trou)
+	return racine
+
+
+## Une grosse goutte d'acide de rayon [param rayon], et sa traîne vers le haut.
+static func goutte(rayon: float) -> Node3D:
+	var racine := Node3D.new()
+	var acide := matiere(couleur("acide"), 1.6)
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 2.0
+	boule.radial_segments = 14
+	boule.rings = 7
+	racine.add_child(maille(boule, acide))
+	var pointe := CylinderMesh.new()
+	pointe.top_radius = 0.0
+	pointe.bottom_radius = rayon * 0.8
+	pointe.height = rayon * 2.2
+	pointe.radial_segments = 10
+	var traine := maille(pointe, acide)
+	traine.position.y = rayon * 1.5
+	racine.add_child(traine)
+	return racine
+
+
+## L'acide qui s'écrase : une couronne qui s'ouvre et disparaît, sans rien laisser.
+static func eclaboussure(parent: Node3D, point: Vector3, rayon: float) -> void:
+	var couronne := TorusMesh.new()
+	couronne.inner_radius = 0.75
+	couronne.outer_radius = 1.0
+	couronne.rings = 24
+	couronne.ring_segments = 6
+	var noeud := maille(couronne, matiere(couleur("acide"), 1.6))
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(noeud)
+	noeud.global_position = point + Vector3.UP * 0.2
+	noeud.scale = Vector3(0.3, 2.0, 0.3) * rayon
+	var fin := noeud.create_tween()
+	fin.tween_property(noeud, "scale", Vector3(rayon, 0.05, rayon), 0.35).set_ease(Tween.EASE_OUT)
+	fin.tween_callback(noeud.queue_free)
+
+
+## La griffe du mur : une lame d'os couchée au sol, la pointe à l'origine et la racine
+## à [param longueur] mètres vers +Z. Elle luit un peu : on la suit des yeux.
+static func griffe(longueur: float, hauteur: float) -> Node3D:
+	var racine := Node3D.new()
+	var os := matiere(Color("f3ead2"), 0.45)
+	var sombre := matiere(Color("4a2a20"))
+	var rayon := hauteur / 2.0
+	var lame := CylinderMesh.new()
+	lame.top_radius = rayon * 0.45
+	lame.bottom_radius = rayon
+	lame.height = longueur
+	lame.radial_segments = 8
+	var corps := maille(lame, os)
+	corps.rotation.x = -PI / 2.0
+	corps.position = Vector3(0.0, rayon, longueur / 2.0)
+	racine.add_child(corps)
+	# Des crochets tout du long : elle racle le sol.
+	var crochet := CylinderMesh.new()
+	crochet.top_radius = 0.0
+	crochet.bottom_radius = 0.26
+	crochet.height = hauteur * 1.1
+	crochet.radial_segments = 6
+	var nombre := int(longueur / 1.6)
+	for i in nombre:
+		var dent := maille(crochet, os)
+		dent.position = Vector3(0.0, hauteur * 0.4, (i + 0.7) * longueur / nombre)
+		dent.rotation.x = 0.5
+		racine.add_child(dent)
+	var attache := SphereMesh.new()
+	attache.radius = hauteur
+	attache.height = hauteur * 1.6
+	var base := maille(attache, sombre)
+	base.position = Vector3(0.0, hauteur * 0.6, longueur)
+	racine.add_child(base)
+	return racine
+
+
+## Un torrent d'acide couché, de l'origine à [param longueur] mètres vers +Z.
+static func torrent(demi_largeur: float, longueur: float) -> Node3D:
+	var racine := Node3D.new()
+	var acide := matiere(Color(couleur("acide"), 0.8), 1.2)
+	var coeur := matiere(couleur("acide").lightened(0.25), 1.0)
+	# Plusieurs filets serrés : on voit qu'il est plein, et qu'il file tout droit.
+	for i in 5:
+		var filet := CylinderMesh.new()
+		filet.top_radius = demi_largeur * 0.3
+		filet.bottom_radius = demi_largeur * 0.16
+		filet.height = longueur
+		filet.radial_segments = 8
+		var tuyau := maille(filet, coeur if i % 2 == 0 else acide)
+		tuyau.rotation.x = PI / 2.0
+		tuyau.position = Vector3((i - 2) * demi_largeur * 0.37, demi_largeur * 0.22 + 0.3 * (i % 2), longueur / 2.0)
+		tuyau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		racine.add_child(tuyau)
+	return racine
+
+
+## Bouffée de poussière qui retombe seule.
+static func nuage(parent: Node3D, point: Vector3, rayon: float) -> void:
+	var repere := Node3D.new()
+	parent.add_child(repere)
+	repere.global_position = point
+	Effets.poussiere_ronde(repere, rayon * 0.2, rayon, 1.6)
+	repere.get_tree().create_timer(2.0).timeout.connect(repere.queue_free)
+
+
+## Hauteur du dos à [param x] mètres de son axe, comptée depuis l'axe du corps.
+static func dos_a(x: float, rayon: float) -> float:
+	var pas := TAU / COTES
+	var angle := asin(clampf(x / rayon, -0.98, 0.98))
+	var milieu := roundf(angle / pas) * pas  # le côté sur lequel on est
+	return (rayon * cos(pas / 2.0) - x * sin(milieu)) / cos(milieu)
