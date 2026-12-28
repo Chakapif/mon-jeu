@@ -29,7 +29,7 @@
 		}
 	],
 	"etat": "en préparation",
-	"issue": 297,
+	"issue": 300,
 	"passer_au_jeu": "Mettre \"boss_final\": true dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
 	"systeme": "boss_final"
