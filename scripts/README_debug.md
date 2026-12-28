@@ -310,6 +310,7 @@ F3 (action `capture`) prend l'image tout de suite, puis ouvre la ligne pour un
 commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule. Un autre
 système peut demander la même chose, avec ses propres informations sur la ligne :
 `get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})`.
+Avec un second argument `true`, Échap n'envoie rien, comme pour la longue-vue.
 
 Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
 l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
@@ -319,6 +320,16 @@ dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par
 quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
 le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
 scène du sorcier ni en se relevant.
+
+`/immortel` sert à essayer un boss sans mourir ; la même commande l'éteint. Les
+coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 : rien
+n'est perdu. « Immortel » s'affiche à droite de la barre de vie, et « coup mortel
+évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ.
+Éteint au lancement, quand la carte se recharge et quand le personnage est
+remplacé ; jamais enregistré. La protection est dans `Personnage.modifier_pv()`, par
+où passe toute perte de vie ; le reste dans `immortel.gd`. Réglages :
+`immortel_permis` (0 sur la carte de jeu) et `immortel_chute_y`. La case
+« Invincible » de `F1` est autre chose : les coups n'y font rien du tout.
 
 ### Les onglets
 

@@ -71,6 +71,8 @@ signal capacite_appliquee(capacite: Dictionary)
 signal capacite_refusee(capacite: Dictionary)
 ## Une capacité est refusée faute de mana.
 signal mana_insuffisant(capacite: Dictionary)
+## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
+signal coup_porte(cible: Node3D, degats: int)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Projectile := preload("res://scripts/projectile.gd")
@@ -89,6 +91,10 @@ const HAUTEUR_MELEE := 2.0
 var stats: StatsVitales
 ## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
 var bonus_degats := 0
+## Part des dégâts reçus en moins, après l'armure (0,2 : 20 %).
+var protection := 0.0
+## Part d'incantation en moins (0,2 : 20 % plus courte).
+var incantation_en_moins := 0.0
 
 var _joueur: CharacterBody3D
 var _lecteur: AnimationPlayer
@@ -107,6 +113,10 @@ var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requis
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
+# Longue-vue de MJ (vol_mj.gd, longue_vue.gd), carte d'essai seulement.
+var intouchable := false         # ni coup reçu, ni capacité, ni auto-attaque
+var ignore_des_ennemis := false  # ils le croient mort : ils rentrent à leur poste
+var longue_vue_en_main := false  # ce n'est pas une arme : ni coup, ni sort
 var _incantation := {}     # capacité en préparation
 var _incante := 0.0        # secondes de préparation écoulées
 var _barre_incantation: CanvasLayer
@@ -213,6 +223,9 @@ func lancer(id: String) -> bool:
 			mana_insuffisant.emit(capacite)
 			return false
 		_viser(capacite, designee)
+		if incantation_en_moins > 0.0:
+			capacite = capacite.merged({"incantation_s":
+				capacite["incantation_s"] * (1.0 - incantation_en_moins)}, true)
 		_incantation = capacite
 		_incante = 0.0
 		_jouer(capacite.get("animation", ""), capacite["incantation_s"])
@@ -420,15 +433,18 @@ func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
 
 
-# Vrai pendant la scène de la mort : plus rien ne touche le corps.
+# Vrai pendant la scène de la mort, et dans le vol ou la visée de MJ : plus rien ne
+# touche le corps.
 func _en_mort() -> bool:
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
-	return retour != null and retour.en_cours()
+	return intouchable or retour != null and retour.en_cours()
 
 
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
 # et pendant la descente qui suit, tout marche sauf le dash.
 func _vol_interdit(capacite: Dictionary) -> bool:
+	if longue_vue_en_main:
+		return true
 	if capacite.get("effet", "") == "blocage":
 		return false
 	var vol := _joueur.get_node_or_null("VolPlane")
@@ -507,8 +523,11 @@ func _frapper(cible: Node3D) -> void:
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	cible.subir_degats(degats)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position, degats)
-	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]]
-		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats))
+	var touches: Array = [[cible, degats, ecart]] \
+		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
+	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
 
 
 func _tirer() -> void:
@@ -546,6 +565,7 @@ func _tirer() -> void:
 	projectile.rayon_autour = _en_cours.get(RegleDegats.TOUCHE_1, 0.0)
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
+	projectile.coup_porte.connect(coup_porte.emit)
 	projectile.add_to_group("projectiles_joueur")
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
 	projectile.position = depart
@@ -583,6 +603,8 @@ func _foudroyer() -> void:
 		Controles.appliquer(touche, _en_cours,
 			touche.global_position - _joueur.global_position, degats)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
 
@@ -623,7 +645,7 @@ func recevoir_degats(montant: int, imparable := false) -> void:
 	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(montant * (1.0 - reduction_armure())), 1)
+		montant = maxi(roundi(montant * (1.0 - reduction_armure()) * (1.0 - protection)), 1)
 	stats.blesser(montant)
 
 
@@ -633,7 +655,7 @@ func reduction_armure() -> float:
 
 
 func est_vivant() -> bool:
-	return stats != null and not stats.est_mort()
+	return stats != null and not stats.est_mort() and not ignore_des_ennemis
 
 
 func _barre() -> Array:
