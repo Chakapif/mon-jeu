@@ -37,7 +37,9 @@ static func calculer(monde: Node3D, depart: Vector3, but: Vector3, reglages: Dic
 		if arret:
 			t = minf(t, duree)
 		var point := depart + elan * t + Vector3.DOWN * gravite * t * t / 2.0
-		var mur := Explosion.obstacle(monde, points[-1], point)
+		# Un peu plus loin que le point : posé pile sur le sol, le rayon suivant partirait
+		# de sa surface et ne la verrait pas.
+		var mur := Explosion.obstacle(monde, points[-1], point + (point - points[-1]) * 0.1)
 		if not mur.is_empty():
 			points.append(mur.position + mur.normal * RETRAIT)
 			break

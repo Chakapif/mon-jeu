@@ -49,7 +49,7 @@ func _tout() -> void:
 	print("=== Objets à lancer ===")
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["donnees", _donnees_et_butin], ["bref", _appui_bref],
-			["garde", _touche_gardee], ["course", _en_courant], ["refus", _refus], ["feu", _feu],
+			["garde", _touche_gardee], ["sol", _s_arreter_au_sol], ["course", _en_courant], ["refus", _refus], ["feu", _feu],
 			["choc", _choc], ["givre", _givre], ["fumee", _fumee], ["aimant", _aimant],
 			["boss", _boss], ["ecran", _a_l_ecran]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
@@ -362,6 +362,32 @@ func _touche_gardee() -> void:
 	_clavier(KEY_2, false)
 	await _images(2)
 	_verifier(_reste("bombe_choc") == 8, "puis le chiffre : l'objet part")
+
+
+# Sur le vrai terrain, pas sur la plateforme : il ne se touche que par-dessus. À moins de
+# 7 m, un point du chemin tombe pile sur le but, et l'objet passait au travers.
+func _s_arreter_au_sol() -> void:
+	print("-- Viser le sol, de près comme de loin --")
+	await _vider()
+	var essais := 0
+	var traverses := []
+	for lieu: Vector3 in [Vector3(102, 0, -66), Vector3(-96, 0, -48), Vector3(30, 0, -20)]:
+		var ici := _au_sol(lieu)
+		_joueur.global_position = ici
+		for tour in 16:
+			for pas in range(6, 79):
+				var but := _au_sol(ici + Vector3(0.0, 0.0, pas * 0.25).rotated(Vector3.UP, tour * TAU / 16.0))
+				essais += 1
+				var bout: Vector3 = _lancer._chemin(but)[-1]
+				if bout.y < but.y - 10.0:  # quelques mètres : le flanc d'un rocher visé au sommet
+					traverses.append("%.2f m : %.0f m trop bas" % [pas * 0.25, but.y - bout.y])
+	_verifier(traverses.is_empty(), "aucun ne traverse le sol (%d sur %d : %s)" % [
+		traverses.size(), essais, traverses.slice(0, 5)])
+	await _vider()
+
+
+func _au_sol(lieu: Vector3) -> Vector3:
+	return Explosion.obstacle(_scene, Vector3(lieu.x, 60.0, lieu.z), Vector3(lieu.x, -60.0, lieu.z)).position
 
 
 func _en_courant() -> void:
