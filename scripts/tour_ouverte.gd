@@ -48,3 +48,7 @@ func porte(point: Vector3) -> bool:
 	if p.y > axe.y + $Salle/Escalier.hauteur - 1.0:
 		return ecart < rayon_sommet and p.y < 24.0
 	return p.y > 0.5 and (ecart < rayon_fut or absf(p.x) < 1.5 and p.z > axe.z and p.z < 2.4)
+
+
+func au_sommet(point: Vector3) -> bool:
+	return _batiment.to_local(point).y > $Salle/Escalier.position.y + $Salle/Escalier.hauteur - 1.0
