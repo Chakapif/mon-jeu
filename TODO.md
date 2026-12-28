@@ -44,6 +44,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
 - [ ] Carte d'essai : tremplin du sommet éteint tant que Cethiel est en vie : se voit-il éteint, et la phrase se lit-elle à temps ?
 - [ ] Carte d'essai : deux barres de boss l'une sous l'autre, avec une annonce de vague : lisible ?
+- [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
 - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
@@ -74,7 +75,6 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
 - [ ] Carte d'essai, à essayer : `/geste lave` (fermer une boucle au clavier, le temps avant que les pierres fondent)
 - [ ] Carte d'essai : vent en vol : à écouter
-- [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
 - [ ] Carte d'essai : chiffres de dégâts : bonne taille, lisibles de loin et dans une mêlée ? Le coup qui tue écrit la vie qui restait, pas toute sa force (`F1` pour la taille, #316)
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
