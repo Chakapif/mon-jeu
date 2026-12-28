@@ -23,6 +23,7 @@ signal fini(abattu: bool)
 const NOM := "ConduiteVive"
 const SYSTEME := "ennemis_agressifs"
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const Reglages := preload("res://scripts/combats_dynamiques.gd")
 const CLIP_BOND := "1H_Melee_Attack_Jump_Chop"
@@ -204,6 +205,8 @@ func _retomber() -> void:
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "bond")
 		combat.recevoir_degats(_ennemi._degats_du_coup())
 	_noter("bond", "esquivé" if suites.is_empty() else ", ".join(suites))
+	if _ennemi.global_position.distance_to(_arrivee) <= 1.5:  # sinon un mur l'a arrêté, personne n'a rien évité
+		CoupEvite.juger(get_tree(), touche, _ennemi, "bond")
 	fini.emit(true)
 
 
