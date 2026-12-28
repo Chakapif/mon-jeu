@@ -23,6 +23,13 @@ const FICHES := "res://scripts/bdd/data/heros.json"
 const CHEVALIER := "chevalier"
 const DOIGTS := ["index", "middle", "ring", "pinky"]
 const COTES := ["l", "r"]
+const TRONC := ["hips", "chest", "head"]
+## Un membre pivote sur son premier os ; les autres ne doivent pas passer sous le sol.
+const MEMBRES := [["upperleg.l", "lowerleg.l", "foot.l", "toes.l"], ["upperleg.r", "lowerleg.r", "foot.r", "toes.r"],
+	["upperarm.l", "lowerarm.l", "hand.l"], ["upperarm.r", "lowerarm.r", "hand.r"]]
+## Le dos est couché en dessous de cette pente (hauteur du buste pour 1 m), debout au-dessus.
+const DOS_COUCHE := 0.35
+const DOS_DEBOUT := 0.7
 
 var _corps: Skeleton3D
 var _fiche: Dictionary
@@ -30,6 +37,8 @@ var _echelle := 1.0
 var _bassins := Vector2i(-1, -1)  # os du bassin : chevalier, corps
 var _appuis_pilote: Array = []    # [os, distance au bord du corps]
 var _appuis_corps: Array = []
+var _appuis_tronc: Array = []
+var _membres: Array = []          # [os du pivot, ses appuis]
 var _mains := {}    # "l"/"r" -> ce qui ne change pas d'une image à l'autre
 var _places := {}   # os du chevalier -> sa place sur le corps visible
 var _serrees := {}  # "l"/"r" -> la main tient quelque chose
@@ -119,16 +128,19 @@ func _installer(pilote: Skeleton3D, scene: Node, fiche: Dictionary, appuis: Dict
 	_bassins = Vector2i(pilote.find_bone("hips"), _corps.find_bone("hips"))
 	_appuis_pilote = _lire_appuis(pilote, appuis)
 	_appuis_corps = _lire_appuis(_corps, fiche["appuis"])
+	_appuis_tronc = _lire_appuis(_corps, fiche["appuis"], TRONC)
+	for membre: Array in MEMBRES:
+		_membres.append([_corps.find_bone(membre[0]), _lire_appuis(_corps, fiche["appuis"], membre.slice(1))])
 	for cote: String in COTES:
 		_preparer_la_main(pilote, cote)
 	pilote.add_child(self)
 	pilote.child_entered_tree.connect(_sur_nouvel_enfant)
 
 
-static func _lire_appuis(squelette: Skeleton3D, appuis: Dictionary) -> Array:
+static func _lire_appuis(squelette: Skeleton3D, appuis: Dictionary, choisis: Array = appuis.keys()) -> Array:
 	var liste := []
-	for os: String in appuis:
-		if squelette.find_bone(os) >= 0:
+	for os: String in choisis:
+		if appuis.has(os) and squelette.find_bone(os) >= 0:
 			liste.append([squelette.find_bone(os), float(appuis[os])])
 	return liste
 
@@ -165,17 +177,52 @@ func _process_modification_with_delta(_delta: float) -> void:
 # s'enfonce de quelques centimètres dans certains clips : ça, on ne le copie pas.
 func _poser_au_sol(pilote: Skeleton3D) -> void:
 	var voulu := pilote.get_bone_global_pose(_bassins.x).origin / _echelle
+	var sol := maxf(_plus_bas(pilote, _appuis_pilote), 0.0) / _echelle
+	var buste := _corps.get_bone_global_pose(_appuis_tronc[1][0]).origin
+	var dos := buste - _corps.get_bone_global_pose(_bassins.y).origin
+	var couche := 1.0 - smoothstep(DOS_COUCHE, DOS_DEBOUT, dos.normalized().y)
+	if couche > 0.0:  # le dos à plat, du bassin aux épaules
+		_lever(_bassins.y, buste, _bas(_corps, _appuis_tronc[0]) - _bas(_corps, _appuis_tronc[1]), couche)
 	var bassin := _corps.get_bone_global_pose(_bassins.y)
-	var bas := maxf(_plus_bas(pilote, _appuis_pilote), 0.0) / _echelle
-	bassin.origin = Vector3(voulu.x, bassin.origin.y + bas - _plus_bas(_corps, _appuis_corps), voulu.z)
+	var bas := lerpf(_plus_bas(_corps, _appuis_corps), _plus_bas(_corps, _appuis_tronc), couche)
+	bassin.origin = Vector3(voulu.x, bassin.origin.y + sol - bas, voulu.z)
 	_corps.set_bone_global_pose(_bassins.y, bassin)
+	if couche > 0.0:
+		for membre: Array in _membres:
+			_sortir_du_sol(membre[0], membre[1], sol, couche)
+
+
+# Couché, le dos se pose : ses jambes, bien plus longues que celles du chevalier,
+# passeraient alors sous le sol. Elles remontent, comme les bras.
+func _sortir_du_sol(pivot: int, appuis: Array, sol: float, part: float) -> void:
+	for appui: Array in appuis:
+		var manque := sol - _bas(_corps, appui)
+		if manque > 0.0:
+			_lever(pivot, _corps.get_bone_global_pose(appui[0]).origin, manque, part)
+
+
+# Tourne [param os] pour que [param point], qu'il porte, monte de [param hauteur].
+func _lever(os: int, point: Vector3, hauteur: float, part: float) -> void:
+	var place := _corps.get_bone_global_pose(os)
+	var bras := point - place.origin
+	var axe := bras.cross(Vector3.UP)
+	if axe.length_squared() < 0.000001:
+		return  # à la verticale : aucun côté où tourner
+	var pente := bras.y / bras.length()
+	var angle := asin(clampf(pente + hauteur / bras.length(), -1.0, 1.0)) - asin(clampf(pente, -1.0, 1.0))
+	place.basis = Basis(axe.normalized(), angle * part) * place.basis
+	_corps.set_bone_global_pose(os, place)
 
 
 static func _plus_bas(squelette: Skeleton3D, appuis: Array) -> float:
 	var bas := INF
 	for appui: Array in appuis:
-		bas = minf(bas, squelette.get_bone_global_pose(appui[0]).origin.y - appui[1])
+		bas = minf(bas, _bas(squelette, appui))
 	return bas
+
+
+static func _bas(squelette: Skeleton3D, appui: Array) -> float:
+	return squelette.get_bone_global_pose(appui[0]).origin.y - appui[1]
 
 
 # Ramène l'os du chevalier sur celui du corps, orienté comme dans son squelette.
@@ -224,20 +271,24 @@ func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
 	var main := _corps.get_bone_global_pose(fiche["corps"])
 	main.basis = (main.basis * fiche["ecart"]).orthonormalized()
 	var creux: Vector3 = fiche["paume"] * _echelle + (prise.origin - fiche["repos"]) * taille
-	_poser_os(pilote, "handslot." + cote, Transform3D(
-		(main.basis * prise.basis.orthonormalized()).scaled(Vector3.ONE * taille),
-		main.origin * _echelle + main.basis * creux))
-	var tient := _tient(pilote, "handslot." + cote)
-	if tient != _serrees.get(cote, false):
-		_plier_les_doigts(cote, tient)
+	var objet := _tenu(pilote, "handslot." + cote)
+	var place := Transform3D((main.basis * prise.basis.orthonormalized()).scaled(Vector3.ONE * taille),
+		main.origin * _echelle + main.basis * creux)
+	if objet != null and String(objet.name).containsn("bouclier"):
+		# Le bras derrière lui, au lieu de le traverser.
+		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
+	_poser_os(pilote, "handslot." + cote, place)
+	if (objet != null) != _serrees.get(cote, false):
+		_plier_les_doigts(cote, objet != null)
 
 
-static func _tient(pilote: Skeleton3D, os: String) -> bool:
+# Ce qui est accroché à [param os] et se voit, ou null.
+static func _tenu(pilote: Skeleton3D, os: String) -> BoneAttachment3D:
 	for enfant in pilote.get_children():
 		if enfant is BoneAttachment3D and enfant.bone_name == os and enfant.visible \
 				and enfant.get_child_count() > 0:
-			return true
-	return false
+			return enfant
+	return null
 
 
 # Le chevalier n'a pas de doigts. Bras en croix, paumes vers le sol, ils se

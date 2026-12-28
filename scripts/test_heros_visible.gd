@@ -223,8 +223,10 @@ func _tester_les_armes() -> void:
 		await _images(20)
 		var attache := _attache(place)
 		var cote := attache.bone_name.right(1)
-		var loin := attache.global_position.distance_to(
-			_place("hand." + cote).lerp(_place("middle_01_" + cote), 0.8))
+		var prise := attache.global_position
+		if place == "bouclier":
+			prise -= attache.global_basis.z.normalized() * float(fiche["avance_bouclier"])
+		var loin := prise.distance_to(_place("hand." + cote).lerp(_place("middle_01_" + cote), 0.8))
 		_verifier(loin < 0.08, "%s : dans la paume (%.0f mm)" % [objet["id"], loin * 1000.0])
 		_verifier(is_equal_approx(snappedf(attache.global_basis.get_scale().y, 0.001), fiche["echelle_objets"]),
 			"%s : à sa taille" % objet["id"])
@@ -234,6 +236,10 @@ func _tester_les_armes() -> void:
 		var os := _corps.find_bone("middle_02_" + cote)
 		_verifier(_corps.get_bone_pose_rotation(os).angle_to(_corps.get_bone_rest(os).basis.get_rotation_quaternion()) > 0.8,
 			"%s : les doigts serrent" % objet["id"])
+		if place == "bouclier":
+			for os in ["hand.", "lowerarm."]:  # au dos du bouclier, son +Z est la face
+				var devant := (attache.global_transform.affine_inverse() * _place(os + cote)).z
+				_verifier(devant < -0.08, "%s : le bras reste derrière lui (%.2f)" % [objet["id"], devant])
 		_donnees.desequiper(place)
 	await _images(3)
 	var libre := _corps.find_bone("middle_02_r")
@@ -326,14 +332,20 @@ func _tester_la_mort() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	_joueur.get_node("StatsVitales").invincible = false
 	_joueur.get_node("StatsVitales").blesser(100000)
-	await _images(80)
-	var hauteurs := [_hauteur("head"), _hauteur("hips"), _hauteur("foot.l")]
-	_verifier(hauteurs.min() > -0.05 and hauteurs.max() < 0.45, "mort : couché sur le sol %s" % [hauteurs])
+	var retour: Node = _joueur.get_node("RetourAuSpawn")
+	var hauteurs := []
+	for i in 300:  # le temps de tomber
+		await _images(1)
+		hauteurs = [_hauteur("head"), _hauteur("hips"), _hauteur("foot.l")]
+		if hauteurs.max() < 0.45 or _donnees.personnage.est_vivant():
+			break
+	_verifier(not _donnees.personnage.est_vivant() and hauteurs.min() > -0.02 and hauteurs.max() < 0.45,
+		"mort : couché sur le sol %s" % [hauteurs])
 	for i in 600:
 		await physics_frame
-		if _donnees.personnage.est_vivant():
+		if not retour.en_cours():  # l'image est revenue
 			break
-	await _images(60)
+	await _images(30)
 	var debout := _hauteur("head")
 	_verifier(debout > 1.6, "revenu : debout (%.2f m)" % debout)
 
@@ -393,7 +405,9 @@ func _decrire(modele: Node) -> Array:
 	for noeud in modele.find_children("*", "", true, false):
 		if _est_accroche(noeud):
 			continue
-		var ligne := [str(modele.get_path_to(noeud)), noeud.get_class()]
+		# Godot numérote lui-même les nœuds sans nom : « @...@2020 ».
+		var nom: String = noeud.name if not "@" in noeud.name else ""
+		var ligne := [str(modele.get_path_to(noeud.get_parent())), nom, noeud.get_class()]
 		if noeud is MeshInstance3D:
 			ligne.append_array([noeud.mesh, noeud.visible, noeud.layers, noeud.cast_shadow, noeud.transform])
 		if noeud is Skeleton3D:
