@@ -139,6 +139,7 @@ func _tester_un_combat() -> void:
 	var ennemi := _faire_venir("squelette_guerrier", Vector3(4.0, 0.0, 0.0), "vague 7")
 	await _attendre(0.1)
 	var id: String = _debug.id_de(ennemi)
+	var vie: int = ennemi.pv_max  # chaque carte a la sienne
 	var a_attaque := func(resultat: String) -> bool:
 		var e := _derniere(ennemi)
 		return e.get("quoi") == "attaque" and e["joueur"] == resultat
@@ -182,7 +183,7 @@ func _tester_un_combat() -> void:
 	var fiche: Dictionary = vues[0]
 	print("        ", JSON.stringify(fiche))
 	_verifier(fiche["sorte"] == "squelette_guerrier" and fiche["origine"] == "vague 7"
-		and fiche["carte"] == root.get_node("Sauvegarde").carte and fiche["vie"] == 75
+		and fiche["carte"] == root.get_node("Sauvegarde").carte and fiche["vie"] == vie
 		and fiche["partie"] in _journal._chemin_fichier, "sorte, origine, carte, vie, partie")
 	var etapes: Array = _quoi(fiche["histoire"])
 	_verifier(etapes[0] == "repère le joueur" and etapes[-1] == "fouillé" and etapes[-2] == "touché",
