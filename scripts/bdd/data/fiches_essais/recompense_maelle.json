@@ -1,11 +1,16 @@
 {
 	"id": "recompense_maelle",
 	"nom": "Maëlle vient à toi, avec un objet au choix",
-	"description": "Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire parmi dix. Elle repart quand on accepte ou refuse la quête suivante.",
+	"description": "Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire parmi dix. Elle repart quand on accepte ou refuse la quête suivante.",
 	"ou": "Partout sur la carte d'essai ; sa place est près du départ.",
 	"lieu": null,
-	"comment": "Accepter la quête de Maëlle, abattre dix squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».",
+	"comment": "Accepter la quête de Maëlle, abattre trois squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».",
 	"reglages": [
+		{
+			"nom": "Squelettes à abattre, à chaque quête (quantite)",
+			"fichier": "scripts/bdd/data/quetes.json",
+			"cle": "quete_squelettes.objectif"
+		},
 		{
 			"nom": "Récompense : phrase, rareté et objets au choix",
 			"fichier": "scripts/bdd/data/quetes.json",
@@ -24,7 +29,7 @@
 	],
 	"etat": "jouable",
 	"issue": 62,
-	"passer_au_jeu": "Copier « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.",
+	"passer_au_jeu": "Copier « objectif », « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.",
 	"noeud": "",
 	"systeme": ""
 }

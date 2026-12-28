@@ -61,8 +61,8 @@ func _tester_donnees() -> void:
 			func(cle): return String(textes.get(cle, "")) != ""), "%s : les 4 textes" % quete["id"])
 
 
-## Sur la carte d'essai, les squelettes sont à l'ouest : Maëlle le dit, et le
-## reste de la quête est celui de la carte de jeu.
+## Sur la carte d'essai, les squelettes sont à l'ouest : Maëlle le dit, et elle
+## n'en demande que trois, pour essayer vite.
 func _tester_textes_d_essai() -> void:
 	var commune: Dictionary = Catalogue.obtenir_quete(QUETE).duplicate(true)
 	Catalogue.choisir_reglages("essai")
@@ -71,8 +71,10 @@ func _tester_textes_d_essai() -> void:
 	_verifier(phrases.all(func(t: String) -> bool:
 		return "à l'ouest" in t and not "abords" in t and not "du côté du château" in t),
 		"carte d'essai : les squelettes sont annoncés à l'ouest")
-	_verifier(essai["textes"].keys() == commune["textes"].keys()
-		and essai["objectif"] == commune["objectif"], "carte d'essai : aucun texte oublié, même objectif")
+	_verifier(essai["textes"].keys() == commune["textes"].keys(), "carte d'essai : aucun texte oublié")
+	_verifier(int(essai["objectif"]["quantite"]) == 3 and "trois" in essai["description"]
+		and ["proposition", "en_cours", "proposition_suivante"].all(func(cle: String) -> bool:
+			return "trois" in essai["textes"][cle]), "carte d'essai : trois squelettes, et Maëlle dit trois")
 	Catalogue.choisir_reglages("")
 	_verifier(Catalogue.obtenir_quete(QUETE) == commune and not "ouest" in commune["description"],
 		"carte de jeu : la quête du game designer ne change pas")
@@ -92,8 +94,8 @@ func _tester_objet_au_choix() -> void:
 		return objet.get("rarete", "") == "legendaire" and objet.get("emplacement", "") != ""),
 		"carte d'essai : %d objets légendaires, tous équipables" % cles.size())
 	quetes.accepter(QUETE)
-	_verifier(not quetes.rendre(QUETE, personnage, sac, "epee:legendaire"), "pas avant les 10 squelettes")
-	_tuer(quetes, 10)
+	_verifier(not quetes.rendre(QUETE, personnage, sac, "epee:legendaire"), "pas avant les squelettes")
+	_tuer(quetes, 3)
 	var refuses := func(choisi: String) -> bool:
 		return not quetes.rendre(QUETE, personnage, sac, choisi) \
 			and quetes.situation(QUETE) == "a_rendre" and personnage.obtenir_niveau() == 1
@@ -110,6 +112,14 @@ func _tester_objet_au_choix() -> void:
 		and sac.compter("ecu:legendaire") == 1, "rendue : 1 niveau et l'objet choisi")
 	_verifier(not quetes.rendre(QUETE, personnage, sac, "ecu:legendaire")
 		and sac.compter("ecu:legendaire") == 1, "rendre deux fois : un seul objet")
+	sac.retirer("dague", 23)  # de la place pour les récompenses suivantes
+	for tour in [2, 3, 4]:
+		quetes.accepter(QUETE)
+		_tuer(quetes, 2)
+		var avant := quetes.situation(QUETE)
+		_tuer(quetes, 1)
+		_verifier(avant == "en_cours" and quetes.situation(QUETE) == "a_rendre"
+			and quetes.rendre(QUETE, personnage, sac, "arc:legendaire"), "quête n° %d : toujours trois squelettes" % tour)
 	joueur.free()
 	Catalogue.choisir_reglages("")
 
