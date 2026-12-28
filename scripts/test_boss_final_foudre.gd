@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_foudre.gd
 ##   ... -- --seulement=combat    une seule partie (voir PARTIES)
+##   ... -- --arme=arc            le héros a un arc, pas une épée
 ##   ... -- --trace               ce que fait le pilote, deux fois par seconde
 ##
 ## Un pilote joue avec les vraies touches : courir, sauter, parer, dasher, et les
@@ -31,6 +32,7 @@ var _p: Node3D  # la plateforme
 var _echecs := 0
 var _pilote: Pilote
 var _punitions: Array = []
+var _arme := "epee"
 var _trace := false
 var _pas_de_trace := 0
 
@@ -56,6 +58,8 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument == "--trace":
 			_trace = true
+		if argument.begins_with("--arme="):
+			_arme = argument.get_slice("=", 1)
 		if argument.begins_with("--seulement="):
 			parties = Array(argument.get_slice("=", 1).split(","))
 	for partie: String in parties:
@@ -667,9 +671,9 @@ func _tester_gardiens() -> void:
 
 ## L'arme attendue contre un miniboss, celle qui sert à calculer l'examen.
 func _armer() -> void:
-	var epee := Butin.cle("epee", ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), 1)
-	root.get_node("Joueur").inventaire.ajouter(epee, 1)
-	root.get_node("Joueur").equiper("arme", epee)
+	var arme := Butin.cle(_arme, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), 1)
+	root.get_node("Joueur").inventaire.ajouter(arme, 1)
+	root.get_node("Joueur").equiper("arme", arme)
 
 
 func _tester_circuit() -> void:

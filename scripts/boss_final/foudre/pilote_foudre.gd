@@ -38,7 +38,9 @@ func _init(joueur: CharacterBody3D, plateforme: Node3D) -> void:
 	_joueur = joueur
 	_combat = joueur.get_node("CombatJoueur")
 	_p = plateforme
-	_p.phase_commencee.connect(func(_rang: int, _rappel: bool) -> void: _etape = 0)
+	_p.phase_commencee.connect(func(_rang: int, _rappel: bool) -> void:
+		_etape = 0
+		lacher_tout())
 	# Une grosse erreur ramène au début du morceau : lui aussi recommence.
 	_p.punitions.commencee.connect(func(_j: Node3D, _esprit: String, _erreur: String, majeure: bool) -> void:
 		if majeure:
