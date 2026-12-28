@@ -621,7 +621,7 @@ lui : `"a_pied": true`, ils se relèvent et se battent, et une vague ne finit pa
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite
 ou à gauche du contrefort selon l'endroit frappé. Les ennemis, petits et gros, passent
 alors par la brèche. Aucune position ne change. Rien n'est enregistré : le mur est
-entier au prochain chargement de la carte.
+entier au prochain chargement de la carte (sauf ceux de `chateau_cassable.gd`, plus bas).
 
 Pour une carte :
 
@@ -634,6 +634,32 @@ Pour une carte :
 L'éléphant charge tout seul un mur cassable qui le sépare du héros, à moins de
 `siege_m`. Si le héros est à plus de `siege_heros_m` et qu'un chemin mène à lui, il
 contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
+
+## Le château qui se casse et se répare (`chateau_cassable.gd`)
+
+Système `chateau_cassable`, réservé à la carte d'essai, réglé dans
+`chateau_cassable.json`. Il rend cassables les pans nommés dans `"pans"`, pose les
+portes (`porte_du_chateau.gd`) et la cloche (`cloche.gd`) dans la cour. Aucune place
+n'est écrite dans le code : pour un autre château, seules les données changent.
+
+- **Portes** : une ligne chacune dans `"portes"`. `pan` : le mur qui la porte ;
+  `arche_m` : où percer l'arche (`arche_chateau.gd`), à tant de mètres du milieu du pan.
+  Sans cette clé, l'arche existe déjà, comme à l'entrée. Le côté dehors se déduit de
+  `"centre"`, le milieu de la cour.
+- **Ouvrir, fermer** : F ou clic droit. Fermée, les ennemis y viennent quand même et la
+  frappent (`forcer()`) : seul, l'un d'eux met `tient_s` secondes à l'enfoncer. Si une
+  brèche ou une porte ouverte rallonge leur chemin de moins de `detour_m`, ils la
+  préfèrent. Abîmée mais debout, elle se remet seule après `se_refait_s`.
+- **Éléphant** : il ne passe par aucune porte. La moitié de pan qui en porte une ne se
+  casse pas (`casse_ici()`) : il va percer l'autre.
+- **Réparer** (`a_reparer.gd`) : clic droit, hors combat, contre `par_coup` pierres par
+  coup reçu, ou `reparer` bûches pour une porte.
+- **Sauvegarde** : `Sauvegarde.chateau`, dans la partie. La mort qui fait tout perdre
+  refait le château.
+- **Son de la cloche** : `"son"` est vide. Y écrire le nom d'un évènement de `sons.json`.
+
+Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
+`Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
 
 ## Boss, créatures neutres, étourdissement
 

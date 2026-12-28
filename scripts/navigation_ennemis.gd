@@ -102,7 +102,7 @@ func _ready() -> void:
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
 	# Sans limite, un très long triangle peut sortir en double (« edge errors »).
 	# Ailleurs, la carte des chemins ne change pas.
-	if Catalogue.systeme_actif("murs_cassables"):
+	if Catalogue.systeme_actif("murs_cassables") or Catalogue.systeme_actif("chateau_cassable"):
 		_maillage.edge_max_length = 24.0
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
