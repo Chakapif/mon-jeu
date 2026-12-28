@@ -188,6 +188,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/quaternius/canon`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `canon`
+
 ### `assets/quaternius/creatures`
 
 Licence : CC0. 12 modèles, dont 4 utilisés.

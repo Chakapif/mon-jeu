@@ -462,7 +462,7 @@ func _presenter_les_armes() -> void:
 
 func _prendre(joueur: Node3D, socle: ChoixArme) -> void:
 	var donnees := get_node("/root/Joueur")
-	var cle := Butin.creer_objet(donnees, socle.objet, _reglages["recompense"]["rarete"])
+	var cle := Butin.au_niveau(donnees, socle.objet, _reglages["recompense"]["rarete"])
 	if not donnees.inventaire.ramasser(cle):
 		joueur.get_node("Ciblage").message("Sac plein")
 		socle.ouvrir()
