@@ -11,8 +11,10 @@ extends Node
 ## relève aussitôt : combat_joueur.gd appelle lever().
 ## Le chevalier tombe à la renverse, reste au sol puis se relève : il est debout
 ## quand il peut bouger. Trop court pour cela, il vacille debout. Des étoiles
-## tournent au-dessus de sa tête et le temps restant s'affiche.
+## tournent au-dessus de sa tête et le temps restant s'affiche ; avec le système
+## « etourdi_sans_etoiles », signe_etourdi.gd et une jauge les remplacent.
 
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const NOM := "Etourdissement"
 const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
 ## Tant qu'un nœud de ce groupe existe (le combat final : punitions.gd), rien n'est
@@ -30,9 +32,11 @@ var restant := 0.0
 
 var _repit := 0.0  # secondes sans pouvoir être étourdi par un ennemi ordinaire
 
-var _etoiles: Node3D
+var _etoiles: Node3D         # null avec « etourdi_sans_etoiles »
 var _texte: Label
 var _calque: CanvasLayer
+var _jauge: ProgressBar      # le temps qui reste, à la place des secondes écrites
+var _total := 0.0
 var _lecteur: AnimationPlayer
 var _squelette: Skeleton3D
 var _tete := -1
@@ -98,9 +102,10 @@ static func creer_etoiles(a_travers_tout: bool) -> Node3D:
 
 func _ready() -> void:
 	# Visibles même derrière le corps du boss.
-	_etoiles = creer_etoiles(true)
-	_etoiles.position = Vector3(0.0, HAUTEUR_ETOILES, 0.0)
-	add_child(_etoiles)
+	if not SigneEtourdi.actif():
+		_etoiles = creer_etoiles(true)
+		_etoiles.position = Vector3(0.0, HAUTEUR_ETOILES, 0.0)
+		add_child(_etoiles)
 	_calque = CanvasLayer.new()
 	_texte = Label.new()
 	_texte.set_anchors_preset(Control.PRESET_CENTER)
@@ -111,6 +116,9 @@ func _ready() -> void:
 	_texte.add_theme_constant_override("outline_size", 8)
 	_texte.add_theme_color_override("font_outline_color", Color.BLACK)
 	_calque.add_child(_texte)
+	if _etoiles == null:
+		_jauge = _creer_la_jauge()
+		_calque.add_child(_jauge)
 	add_child(_calque)
 	_preparer()
 	_afficher()
@@ -147,6 +155,10 @@ func _tomber() -> void:
 			_jouer(VACILLE, 0.1, _longueur(VACILLE) / restant)
 		else:
 			_jouer(CHUTE, 0.1, 1.0)
+	_total = restant
+	if _etoiles == null:
+		SigneEtourdi.montrer(get_parent(), restant)
+		return
 	_placer_les_etoiles()
 	_etoiles.visible = true
 
@@ -177,15 +189,19 @@ func _physics_process(delta: float) -> void:
 	if restant <= DUREE_RELEVE and _geste == CHUTE:
 		# La relève est calée pour finir avec l'étourdissement.
 		_jouer(RELEVE, 0.15, maxf(_longueur(RELEVE) / restant, 0.1))
-	_etoiles.rotate_y(delta * 5.0)
-	_placer_les_etoiles()
+	if _etoiles != null:
+		_etoiles.rotate_y(delta * 5.0)
+		_placer_les_etoiles()
 	_afficher()
 
 
 # Tout s'arrête net : il peut bouger, player.gd reprend la main.
 func _finir() -> void:
 	_repit = Catalogue.reglages_controles()["heros"]["repit_s"]
-	_etoiles.visible = false
+	if _etoiles != null:
+		_etoiles.visible = false
+	else:
+		SigneEtourdi.finir(get_parent())
 	_calque.visible = false
 	_geste = ""
 	# Sans arrêter le lecteur : à la mort, la chute est peut-être déjà lancée.
@@ -196,8 +212,39 @@ func _finir() -> void:
 func _afficher() -> void:
 	if _texte == null:
 		return
+	if _jauge != null:  # aucun mot dans le combat final : la jauge suffit
+		_texte.text = "Étourdi"
+		_texte.visible = not _sans_texte()
+		_jauge.value = restant / maxf(_total, restant)
+		_calque.visible = restant > 0.0
+		return
 	_texte.text = "Étourdi : %.1f s" % restant
 	_calque.visible = restant > 0.0 and not _sans_texte()
+
+
+## Quelque chose le montre-t-il, dans le monde ?
+func se_voit() -> bool:
+	return _etoiles.visible if _etoiles != null else SigneEtourdi.de(get_parent()) != null
+
+
+# Au milieu de l'écran, sous le mot : fine et claire, elle se vide.
+func _creer_la_jauge() -> ProgressBar:
+	var fiche: Dictionary = SigneEtourdi.reglages()["jauge"]
+	var jauge := ProgressBar.new()
+	jauge.max_value = 1.0
+	jauge.step = 0.0
+	jauge.show_percentage = false
+	jauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for etat: Array in [["fill", "couleur"], ["background", "fond"]]:
+		var fond := StyleBoxFlat.new()
+		fond.bg_color = Color(str(fiche[etat[1]]))
+		jauge.add_theme_stylebox_override(etat[0], fond)
+	jauge.set_anchors_preset(Control.PRESET_CENTER)
+	jauge.offset_left = -float(fiche["largeur_px"]) / 2.0
+	jauge.offset_right = float(fiche["largeur_px"]) / 2.0
+	jauge.offset_top = 130.0
+	jauge.offset_bottom = 130.0 + float(fiche["hauteur_px"])
+	return jauge
 
 
 func _sans_texte() -> bool:
