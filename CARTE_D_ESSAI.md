@@ -7,6 +7,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Essai | État |
 |---|---|
 | Animations | jouable |
+| Arbre de talents | jouable |
 | Arc et arbalète | jouable |
 | Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
@@ -18,9 +19,11 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
 | De vrais boutons dans les fenêtres | jouable |
 | Butin à ton niveau | jouable |
+| Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
-| Chiffres de dégâts | jouable |
+| Ennemis qui trouvent leur chemin | jouable |
+| Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -39,12 +42,14 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Éléphant de guerre | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Gardiens des îles | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
 | Le gros coup du porteur de hache | jouable |
+| Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
@@ -54,6 +59,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
+| Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
@@ -95,6 +101,21 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Courir, attaquer en courant, regarder les squelettes.
 - **Pour le mettre dans le jeu** : Mettre "animations_vivantes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Arbre de talents
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards et la foudre s'apprennent ici. Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort efface l'arbre.
+
+- **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
+- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : l'arbre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Tous les talents sont dans scripts/bdd/data/talents.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
+| Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
 
 ## Arc et arbalète
 
@@ -298,7 +319,24 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 | Armure du bouclier rond | 4 | 38 | `scripts/bdd/data/objets.json` |
 | Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
-| Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+| Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "cape_elfe", "poids": 2.0 }, { "objet": "robe_magicien", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+
+## Caméra : dos à un mur, elle passe au-dessus
+
+**État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
+
+Quand le héros a un mur dans le dos, la caméra n'entre plus dans sa tête : elle monte au-dessus de lui, peu à peu, et regarde un peu plus bas. Dès qu'il y a de la place, elle revient derrière lui. Sous un plafond bas, elle reste dessous. Elle ne tourne jamais toute seule à gauche ou à droite pour ça.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Coller le dos du héros à un mur du château, puis avancer.
+- **Pour le mettre dans le jeu** : Enlever "camera_dos_au_mur" de scripts/bdd/data/systemes_reserves.json (ou y ajouter le nom de l'autre carte), puis le mettre à true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Elle monte s'il y a moins de place que ça derrière (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
+| De combien elle monte (m) | 2.2 | 2.2 | `scripts/bdd/data/reglages.json` |
+| Elle regarde au moins aussi bas (degrés) | -45 | -45 | `scripts/bdd/data/reglages.json` |
+| Le temps de monter (s) | 0.4 | 0.4 | `scripts/bdd/data/reglages.json` |
 
 ## Canon de la tour de guet
 
@@ -330,15 +368,29 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
 
+## Ennemis qui trouvent leur chemin
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Ils passent la porte du château sans se coincer, coupent devant toi quand tu cours, et rentrent si tu es perché là où ils ne peuvent pas monter.
+
+- **Où** : Partout sur la carte d'essai ; le plus net : la porte ouest du château.
+- **Comment l'essayer** : Attirer des squelettes, entrer dans la cour et se mettre derrière un mur : ils font le tour par la porte. Puis courir en travers devant eux, ou monter sur une tour.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "chemins_ennemis" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et la valeur du réglage dans scripts/bdd/data/reglages.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Il vise là où tu seras (s, 0 = là où tu es) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
 ## Chiffres de dégâts
 
-**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+**État** : pris dans le jeu (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
 
 Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
 
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
-- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Où** : Partout, sur toutes les cartes.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : C'est fait. Pour les éteindre partout : "chiffres_degats": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -466,7 +518,7 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.
-- **Pour le mettre dans le jeu** : Mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "controles" dans scripts/bdd/data/systemes_reserves.json, mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -617,6 +669,29 @@ Les os volent quand un squelette meurt.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Éléphant de guerre
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper.
+
+- **Où** : Un seul, derrière le château, au sud-est.
+- **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il est posé (m) | [] | [{ "x": 115.0, "z": 55.0, "cap_degres": -90.0 }] | `scripts/bdd/data/elephants_guerre.json` |
+| temps pour sortir du couloir (s) | 1.5 | 1.5 | `scripts/bdd/data/pnjs.json` |
+| dégâts, en part de la vie | 0.4 | 0.4 | `scripts/bdd/data/pnjs.json` |
+| vitesse de marche (m/s) | 3 | 4.5 | `scripts/bdd/data/pnjs.json` |
+| vitesse de la charge, en fois sa marche | 3.4 | 3.4 | `scripts/bdd/data/pnjs.json` |
+| vitesse pour tourner (degrés par s) | 55 | 55 | `scripts/bdd/data/pnjs.json` |
+| héros projeté à (m) | 7 | 7 | `scripts/bdd/data/pnjs.json` |
+| sonné après avoir manqué (s) | 2.5 | 2.5 | `scripts/bdd/data/pnjs.json` |
+| sonné contre un mur (s) | 4 | 4 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
+
 ## Ennemis qui s'entraident
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
@@ -636,7 +711,7 @@ Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, m�
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier.
+Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier (F1, « Héros »), pas sur le rôdeur.
 
 - **Où** : Partout sur la carte d'essai ; les seize cases sont dans le profil.
 - **Comment l'essayer** : Fouiller des corps et des coffres d'un clic droit, un autre dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.
@@ -729,6 +804,21 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 | Gros coups à la fois | 2 | 2 | `scripts/bdd/data/controles.json` |
 | Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
 | Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+
+## Le héros est un rôdeur encapuchonné
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+À la place du chevalier, un corps moins cartoon, avec une capuche et de vraies mains. Il fait les mêmes gestes que lui : course, saut, coups, tir, vol, mort. Collision, vitesse et portée ne changent pas. L'arme et le bouclier équipés se voient ; pas le casque ni la cape, sa capuche reste toujours là.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rien à faire pour le voir. Pour comparer avec le chevalier : F1, décocher « Héros rôdeur ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "heros_rodeur" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
+| Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
 
 ## Sorti de la carte : on revient
 
@@ -840,7 +930,7 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Raretés vendues, un palier de réputation par ligne (0 à 10) | [] | [{ "commun": 95.0, "peu_commun": 5.0 }, { "commun": 80.0, "peu_commun": 20.0 }, { "commun": 60.0, "peu_commun": 35.0, "rare": 5.0 }, { "commun": 40.0, "peu_commun": 45.0, "rare": 15.0 }, { "commun": 20.0, "peu_commun": 50.0, "rare": 30.0 }, { "commun": 5.0, "peu_commun": 45.0, "rare": 45.0, "epique": 5.0 }, { "peu_commun": 30.0, "rare": 55.0, "epique": 15.0 }, { "peu_commun": 10.0, "rare": 60.0, "epique": 30.0 }, { "rare": 50.0, "epique": 50.0 }, { "rare": 20.0, "epique": 80.0 }, { "legendaire": 100.0 }] | `scripts/bdd/data/marchand.json` |
-| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
+| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
 | Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 2 | `scripts/bdd/data/marchand.json` |
@@ -878,6 +968,25 @@ Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelle
 | Météorites | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
 | Rayon d'une zone (m) | 3 | 3 | `scripts/bdd/data/boss_meteores.json` |
 | Temps pour s'écarter (s) | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
+
+## Météorites
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes avant : le choc blesse et repousse ceux qui y sont restés. Il laisse un cratère qui fume, puis disparaît.
+
+- **Où** : Loin du départ et du château, une toutes les 90 secondes environ. Jamais pendant une vague ou un combat de boss.
+- **Comment l'essayer** : Se promener, ou écrire /meteorite dans le terminal (Entrée) pour en faire tomber une à quelques pas, /meteorite ici pour l'avoir sur la tête. Sortir de la zone rouge, ou se mettre derrière un mur : le bouclier n'y peut rien.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "meteorites" dans scripts/bdd/data/systemes_reserves.json, mettre "meteorites": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/meteorites.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Une météorite toutes les (s), 0 = jamais | 0 | 90 | `scripts/bdd/data/meteorites.json` |
+| Temps pour s'écarter (s) | 2.5 | 2.5 | `scripts/bdd/data/meteorites.json` |
+| Rayon de la zone (m) | 4 | 4 | `scripts/bdd/data/meteorites.json` |
+| Part de la vie perdue | 0.25 | 0.25 | `scripts/bdd/data/meteorites.json` |
+| Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
+| Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
 
 ## 1000 points de vie et de mana
 

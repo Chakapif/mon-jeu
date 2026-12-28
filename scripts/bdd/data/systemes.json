@@ -6,6 +6,7 @@
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,
+	"numeros_d_objets": false,
 	"trois_marchands": false,
 	"suivi_quetes": false,
 	"butin_a_niveau": false,
@@ -26,6 +27,7 @@
 	"vie_selon_niveau": false,
 	"cible_libre": false,
 	"deplacer_sorts": false,
+	"arbre_talents": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
 	"barre_objets": false,
@@ -33,8 +35,9 @@
 	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
+	"chemins_ennemis": false,
 	"controles": false,
-	"chiffres_degats": false,
+	"chiffres_degats": true,
 	"curseur": false,
 	"degats_recus": false,
 	"donjon_ouvert": false,
@@ -54,5 +57,9 @@
 	"textes_clic_droit": false,
 	"boss_final": false,
 	"attaque_1_zone": false,
-	"construction": false
+	"construction": false,
+	"heros_rodeur": false,
+	"meteorites": false,
+	"elephants_guerre": false,
+	"camera_dos_au_mur": false
 }

@@ -145,22 +145,24 @@ Chaque plateforme apprend un geste nouveau, et un seul : **sauter**, **conduire*
 
 | Îlot | À quoi il sert |
 |---|---|
-| Les **Ruines** | leurs murs sont le seul abri contre la rafale |
+| Les **Ruines** | leurs murs sont le seul abri contre la rafale : il faut être derrière |
 | Le **Roc** | son sol est assez dur pour coincer le bec du Griffon |
-| Le **Nid** | il rend de la mana, mais le Griffon le défend aussitôt |
+| Le **Nid** | il rend de la mana, mais le Griffon y revient, et il faut l'en déloger |
 
-**Lire son corps.** Il annonce son attaque 5 secondes avant, le temps de choisir :
+**Lire son corps.** Il annonce ce qu'il va faire 5 secondes avant, le temps de choisir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
 - il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 5 s. C'est l'ouverture ;
-- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines ;
-- il griffe (jaune) celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid.
+- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines, derrière un mur. Une onde de choc part de lui et avance ; elle s'arrête sur les murs et frappe en passant ;
+- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 4 s. C'est la deuxième ouverture.
 
-**Se tromper.** Rafale hors des Ruines : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
+Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid. Mais **une seule attaque à la fois** : tant que son bec est planté, rien d'autre ne menace.
+
+**Se tromper.** Rafale sans mur devant soi : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
 
 **À mi-vie**, rien de nouveau à apprendre, mais les îlots se mettent à tourner : il faut retrouver le bon.
 
 **Punition majeure, le vent** : on tombe, l'Esprit du vent nous rattrape et nous remonte.
 
-**Rythme** : une boucle d'environ 17 s, à finir en 1 min 30.
+**Rythme** : un tour d'environ 30 s, trois ou quatre tours, environ 2 minutes en tout.
 
 ### 2. Le Kraken (eau)
 
@@ -208,13 +210,19 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 **Le geste : se figer.** Ici, le terrain, c'est lui. Trois endroits, trois examens des 80 %. La flamme du Phénix passe dans l'arme qu'on porte, quelle qu'elle soit : chaque coup brûle les racines qui lui servent d'armure.
 
 1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme.
-2. **Sur son dos.** Il nous emporte. L'anneau sous nos pieds s'enfonce toutes les 2,5 s : on court vers la tête, on saute les épines, on frappe les nœuds de racines.
-3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte. On grimpe de côte en côte jusqu'à son cœur, qui bat une onde rouge, puis une jaune, à tour de rôle.
+2. **Sur son dos.** Il nous emporte. L'anneau de queue s'enfonce toutes les 2,5 s ; devant, les anneaux sortent assez tôt pour ne jamais attendre. On court vers la tête, on saute les épines, on frappe les nœuds de racines. En chemin :
+   - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
+   - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
+   - **une vague d'épines** remonte derrière nous (15 % de vie). En courant, on garde un peu d'avance ; un dash la rend après une erreur.
+3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur.
+   - **Pendant la montée**, des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge. Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
+   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 2 s, dans un ordre qui change. Le cœur enfle, puis un mur de lumière **jaune** en part : on le pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Une **bande rouge** nous vise, puis le cœur y crache un jet d'acide : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
+   - Chacun de ces coups enlève 15 % de vie, sans étourdir. Pour vider le cœur, on a 24 s au lieu de 8, puisqu'il faut aussi se défendre.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
 - **Punition majeure, la terre** : tomber dans un trou ou de son dos, ou être pris par l'acide. L'Esprit de la terre fait monter une colonne sous nos pieds et rebouche le trou.
 
-**Rythme** : environ 2 min 15.
+**Rythme** : environ 2 min 10, autel compris.
 
 ### 5. L'Élémentaire de foudre (foudre)
 
