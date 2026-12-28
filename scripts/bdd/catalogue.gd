@@ -74,6 +74,7 @@ const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
+const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
@@ -101,6 +102,7 @@ static var _systemes: Dictionary = {}
 static var _systemes_d_ailleurs := {}  # système réservé à d'autres cartes -> true
 static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
+static var _elephants: Dictionary = {}
 static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
@@ -147,6 +149,7 @@ static func _assurer_chargement() -> void:
 	for qualite in _outils.get("qualites", []):
 		_qualites[qualite["id"]] = qualite
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
+	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
@@ -597,8 +600,10 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
+		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
+		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
 		"modele": p.get("modele", ""),
 		"orientation": float(p.get("orientation", 0.0)),  # radians
 		"animations": {
@@ -719,6 +724,12 @@ static func reglages_marchand() -> Dictionary:
 static func reglages_outils() -> Dictionary:
 	_assurer_chargement()
 	return _outils
+
+
+## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).
+static func reglages_elephants() -> Dictionary:
+	_assurer_chargement()
+	return _elephants
 
 
 # ---------------------------------------------------------------------------

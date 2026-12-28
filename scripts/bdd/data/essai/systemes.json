@@ -52,5 +52,6 @@
 	"attaque_1_zone": true,
 	"construction": true,
 	"heros_rodeur": true,
-	"meteorites": true
+	"meteorites": true,
+	"elephants_guerre": true
 }

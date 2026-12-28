@@ -6,6 +6,14 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ## Modèles 3D
 
+### `assets/creatures/elephant_guerre`
+
+Licence : voir `assets/creatures/elephant_guerre/License.txt`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `elephant_guerre`
+
 ### `assets/dragons/cethiel`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -215,7 +223,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/maison-modulaire`
 
-Licence : CC0. 5 modèles, dont 5 utilisés.
+Licence : à vérifier (pas de fichier de licence dans le pack). 5 modèles, dont 5 utilisés.
 
 #### Bâtiments (4)
 
@@ -263,11 +271,11 @@ Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utili
 
 ### `banque/polypizza/creatures`
 
-Licence : par fichier, voir `banque/polypizza/creatures/SOURCES.md`. 19 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/polypizza/creatures/SOURCES.md`. 20 modèles, dont 0 utilisés.
 
-#### Objets (19)
+#### Objets (20)
 
-- En réserve (glb) : `bear_0PXWfxfb0Hu`, `bear_evjB26aGfTh`, `bison_30FwRBwJ-rC`, `boar_57fSWum6F1P`, `dragon-surveying_esNK-8cq6mr`, `dragon_3ZuMS3IRb0C`, `dragon_VBvzjFIYws`, `dragon_aQ6YU1JK1wC`, `giant-spider_9fqCbuOA75f`, `giant-spider_cbFePDoI8yi`, `goat_bSetPnvQB5G`, `goblin_lhgboAh1QL`, `golem_aqrX9Hly1W`, `ogre_7oO8liwQv6`, `ram_fm86jjk4m7D`, `red-dragon_5SgYrV6nhws`, `scorpion_6Bu7d_Pkm5o`, `unicorn_6pM6hFiGolw`, `wolf_45wMLZn4kj1`
+- En réserve (glb) : `bear_0PXWfxfb0Hu`, `bear_evjB26aGfTh`, `bison_30FwRBwJ-rC`, `boar_57fSWum6F1P`, `dragon-surveying_esNK-8cq6mr`, `dragon_3ZuMS3IRb0C`, `dragon_VBvzjFIYws`, `dragon_aQ6YU1JK1wC`, `elephant_a27MA0rXyyj`, `giant-spider_9fqCbuOA75f`, `giant-spider_cbFePDoI8yi`, `goat_bSetPnvQB5G`, `goblin_lhgboAh1QL`, `golem_aqrX9Hly1W`, `ogre_7oO8liwQv6`, `ram_fm86jjk4m7D`, `red-dragon_5SgYrV6nhws`, `scorpion_6Bu7d_Pkm5o`, `unicorn_6pM6hFiGolw`, `wolf_45wMLZn4kj1`
 
 ### `banque/quaternius/animaux`
 
@@ -291,7 +299,7 @@ Licence : par fichier, voir `banque/quaternius/donjon-village/SOURCES.md`. 168 m
 
 ### `banque/quaternius/maison-modulaire`
 
-Licence : CC0. 162 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/quaternius/maison-modulaire/SOURCES.md`. 162 modèles, dont 0 utilisés.
 
 #### Bâtiments (111)
 
@@ -363,6 +371,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
+| `assets/creatures/elephant_guerre` | images | 0 | 2 | voir `assets/creatures/elephant_guerre/License.txt` |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
@@ -397,7 +406,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
-| `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
+| `assets/quaternius/maison-modulaire` | images | 12 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
 | `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
@@ -410,4 +419,4 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
-| `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |
+| `banque/quaternius/maison-modulaire` | images | 0 | 21 | par fichier, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
