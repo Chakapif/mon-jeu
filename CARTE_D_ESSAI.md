@@ -8,10 +8,12 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 |---|---|
 | Animations | jouable |
 | Arc et arbalète | jouable |
+| Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
+| Boss final : le Sorcier dans le Néant | en préparation |
 | Bouclier sur la touche 2 | jouable |
 | Butin à ton niveau | jouable |
 | Canon de la tour de guet | jouable |
@@ -102,6 +104,20 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Poses avec l'arc (noms des clips) | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Temps en joue après un tir (s) | 3 | 3 | `scripts/bdd/data/animations.json` |
 
+## Attaque 1 en zone (test)
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les armes, touche aussi les ennemis à 5 m de sa cible, avec les mêmes dégâts pour chacun. Une boule orange montre la zone. L'arme qui frappe seule ne change pas. Un sort qui a déjà une zone plus grande la garde.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Cibler un squelette au milieu d'un groupe, puis 1, à l'arc ou à l'épée : ses voisins perdent autant de vie que lui. Pour l'éteindre : F1, « Attaque 1 en zone (test) ».
+- **Pour le mettre dans le jeu** : Ne pas le passer : c'est un outil de test, en dehors de la règle des dégâts.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rayon autour de la cible (m) | 5 | 5 | `scripts/bdd/data/reglages.json` |
+
 ## L'arme frappe seule
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
@@ -177,6 +193,23 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 | Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "liste": "armes", "poids": 4.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
 | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
 
+## Boss final : le Sorcier dans le Néant
+
+**État** : en préparation (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
+
+Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
+
+- **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin.
+- **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé.
+- **Pour le mettre dans le jeu** : Mettre "boss_final": true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
+| Durée d'un cinquième de sa vie, joueur moyen (s) | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+| Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+| Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
+
 ## Bouclier sur la touche 2
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
@@ -200,7 +233,7 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté ou dans le sac ; un légendaire n'arrive ainsi qu'une fois sur dix. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
 - **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
@@ -881,12 +914,14 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. F3 : capture d'écran, avec un commentaire si on veut.
+- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. /immortel : les coups comptent mais la vie s'arrête à 1, pour essayer les boss ; la même commande l'éteint. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
+| /immortel permis (1) ou éteint (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+| Hauteur sous laquelle /immortel ramène au départ (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
 
 ## Les textes parlent du clic droit, plus de F
 

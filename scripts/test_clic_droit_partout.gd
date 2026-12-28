@@ -19,6 +19,7 @@ const REPONDENT_A_F := {
 	"coffre_personnel.gd": "coffre personnel",
 	"porte_battante.gd": "porte de la tour, porte du donjon",
 	"canon.gd": "canon",
+	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }
 ## Le seul script qui a le droit d'écrire « F : ».
 const TEXTES := "touche_fouiller.gd"
