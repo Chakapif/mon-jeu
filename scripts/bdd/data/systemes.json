@@ -12,6 +12,7 @@
 	"niveaux_perdus_a_la_mort": false,
 	"equipement_perdu_a_la_mort": false,
 	"terminal": false,
+	"actions_essai": false,
 	"vagues": false,
 	"armes_a_distance": false,
 	"ciblage_tab": false,
