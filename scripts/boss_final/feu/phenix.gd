@@ -8,7 +8,8 @@ extends Node3D
 ##
 ## « reflet » : seul le vrai en a un, posé à plat sur la lave.
 
-enum Pose { PLANE, FLECHE, A_TERRE }
+## SONNE : paré, il a perdu l'équilibre et tangue au ras de la lave.
+enum Pose { PLANE, FLECHE, A_TERRE, SONNE }
 
 const LUEUR := "shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never;
@@ -85,6 +86,10 @@ func _process(delta: float) -> void:
 		battement = -0.9
 	elif pose == Pose.A_TERRE:
 		battement = -0.35 + sin(_temps * 11.0) * 0.06
+	elif pose == Pose.SONNE:
+		battement = 0.5 + sin(_temps * 13.0) * 0.25
+	_corps.rotation.z = lerp_angle(_corps.rotation.z,
+		sin(_temps * 4.5) * 0.45 if pose == Pose.SONNE else 0.0, clampf(8.0 * delta, 0.0, 1.0))
 	for i in _ailes.size():
 		_ailes[i].rotation.z = lerp_angle(_ailes[i].rotation.z,
 			battement if i == 0 else -battement, clampf(12.0 * delta, 0.0, 1.0))
