@@ -354,10 +354,6 @@ func _essayer_la_place() -> void:
 						continue
 					if c.get_global_rect().intersects(cadre.get_global_rect()):
 						genes.append(_essai.get_path_to(c))
-				# Une fenêtre étroite n'a pas la place pour le profil et la liste.
-				if taille == Vector2i(1024, 768) and vue != null:
-					genes = genes.filter(func(chemin: NodePath) -> bool:
-						return not String(chemin).begins_with("Hud/Racine/" + vue.name))
 				_verifier(genes.is_empty() and root.get_visible_rect().encloses(cadre.get_global_rect()),
 					"%d lignes, %d × %d%s : %s %s" % [nombre, taille.x, taille.y, "" if vue == null else ", " + vue.name,
 					cadre.get_global_rect(), genes])
