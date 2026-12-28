@@ -4,16 +4,19 @@ extends RefCounted
 ## =============================================================================
 ## Rien que des cases et des règles : ni dessin, ni souris, ni matériaux. Le sol
 ## du monde est quadrillé en cases carrées, toujours les mêmes. Un sol ou un toit
-## remplit une case ; un mur ou une porte est sur un bord, entre deux cases.
+## remplit une case ; un mur ou une porte est sur un bord, entre deux cases ; un meuble est
+## sur un sol.
 ##
 ## Une pièce a une place (Vector3i : case x, case z, genre) et ses données :
 ##   {"piece": "sol", "tour": 0 à 3, "y": dessus du sol, "bas": pied du soubassement}
 ## "y" et "bas" ne servent qu'aux sols : le reste suit le sol voisin.
 
-enum { SOL, BORD_X, BORD_Z, TOIT }  # BORD_X : bord en x = i ; BORD_Z : en z = j
+enum { SOL, BORD_X, BORD_Z, TOIT, MEUBLE }  # BORD_X : bord en x = i ; BORD_Z : en z = j
 
 const BORDS := [BORD_X, BORD_Z]
 const PIECES := ["sol", "mur", "porte", "toit"]
+## Système « lit_et_coffre ». Un seul de chaque, sur un sol.
+const MEUBLES := ["lit", "coffre"]
 ## Côté d'une case, en mètres : les pièces du kit font 2 m, agrandies 4/3 fois.
 const CASE := 8.0 / 3.0
 const VOISINES: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
@@ -33,6 +36,10 @@ static func toit(case: Vector2i) -> Vector3i:
 	return Vector3i(case.x, case.y, TOIT)
 
 
+static func meuble(case: Vector2i) -> Vector3i:
+	return Vector3i(case.x, case.y, MEUBLE)
+
+
 ## Le bord entre une case et sa voisine du côté [param cote] (voir VOISINES).
 static func bord(case: Vector2i, cote: Vector2i) -> Vector3i:
 	var de := case + Vector2i(maxi(cote.x, 0), maxi(cote.y, 0))
@@ -47,6 +54,8 @@ static func place(piece: String, point: Vector3) -> Vector3i:
 		return sol(case)
 	if piece == "toit":
 		return toit(case)
+	if piece in MEUBLES:
+		return meuble(case)
 	var dedans := Vector2(point.x / CASE - case.x - 0.5, point.z / CASE - case.y - 0.5)
 	if absf(dedans.x) > absf(dedans.y):
 		return bord(case, Vector2i(1 if dedans.x > 0.0 else -1, 0))
@@ -76,6 +85,14 @@ func a_un_sol(case: Vector2i) -> bool:
 
 func a_un_toit(case: Vector2i) -> bool:
 	return pieces.has(toit(case))
+
+
+## Où est ce meuble, ou null.
+func place_du_meuble(nom: String) -> Variant:
+	for ou: Vector3i in pieces:
+		if pieces[ou]["piece"] == nom:
+			return ou
+	return null
 
 
 ## La hauteur du sol que touche cette place, ou null.
@@ -112,7 +129,9 @@ func refus(piece: String, ou: Vector3i) -> String:
 	if piece == "sol":
 		return ""
 	if cases_de(ou).all(func(c: Vector2i) -> bool: return not a_un_sol(c)):
-		return "Il faut un sol en dessous" if piece == "toit" else "Il faut un sol à côté"
+		return "Il faut un sol à côté" if ou.z in BORDS else "Il faut un sol en dessous"
+	if piece in MEUBLES and place_du_meuble(piece) != null:
+		return "Ta maison a déjà un %s" % piece
 	if piece == "toit" and not _toit_tenu(ou):
 		return "Il faut un mur au bord, ou un toit à côté"
 	return ""
@@ -129,7 +148,8 @@ func refus_de_reprendre(ou: Vector3i) -> String:
 		if autre.z == SOL:
 			continue
 		if cases_de(autre).all(func(c: Vector2i) -> bool: return not a_un_sol(c)):
-			raison = "Reprends d'abord le toit" if autre.z == TOIT else "Reprends d'abord le mur ou la porte"
+			raison = "Reprends d'abord " + ("le toit" if autre.z == TOIT
+				else "le " + String(pieces[autre]["piece"]) if autre.z == MEUBLE else "le mur ou la porte")
 		elif autre.z == TOIT and not _toit_tenu(autre):
 			raison = "Ce qui reste du toit ne tiendrait plus"
 	pieces[ou] = gardee
@@ -212,8 +232,8 @@ func lire(liste: Variant) -> int:
 		var piece := _lire_piece(ligne)
 		if not piece.is_empty():
 			lues[piece["place"]] = piece
-	# Les sols, puis les murs, puis les toits : chacun a besoin des précédents.
-	for genres: Array in [[SOL], [BORD_X, BORD_Z], [TOIT]]:
+	# Les sols, puis les murs, puis les toits et les meubles : chacun a besoin des précédents.
+	for genres: Array in [[SOL], BORDS, [TOIT, MEUBLE]]:
 		for ou: Vector3i in lues:
 			if ou.z in genres:
 				pieces[ou] = lues[ou]
@@ -228,14 +248,15 @@ func lire(liste: Variant) -> int:
 
 
 static func _lire_piece(ligne: Variant) -> Dictionary:
-	if not ligne is Dictionary or not ligne.get("piece") in PIECES:
+	if not ligne is Dictionary or not ligne.get("piece") in PIECES + MEUBLES:
 		return {}
 	var nombres: Variant = ligne.get("place")
 	if not nombres is Array or nombres.size() != 3 \
 			or not nombres.all(func(n: Variant) -> bool: return n is float or n is int):
 		return {}
 	var ou := Vector3i(int(nombres[0]), int(nombres[1]), int(nombres[2]))
-	var genres := {"sol": [SOL], "mur": [BORD_X, BORD_Z], "porte": [BORD_X, BORD_Z], "toit": [TOIT]}
+	var genres := {"sol": [SOL], "mur": [BORD_X, BORD_Z], "porte": [BORD_X, BORD_Z], "toit": [TOIT],
+		"lit": [MEUBLE], "coffre": [MEUBLE]}
 	if not ou.z in genres[ligne["piece"]]:
 		return {}
 	var tour: Variant = ligne.get("tour", 0)

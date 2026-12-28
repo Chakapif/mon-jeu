@@ -1,0 +1,20 @@
+{
+	"id": "lit_et_coffre",
+	"nom": "Un lit et un coffre chez toi",
+	"description": "Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu repars de là et non du départ. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Coffre détruit, tout ce qu'il contient est perdu, au château aussi.",
+	"ou": "Dans la maison que tu construis (touche H).",
+	"lieu": null,
+	"comment": "H, puis 5 pour le lit et 6 pour le coffre, sur un sol déjà posé. R les tourne. Pour le lit : mourir, puis regarder d'où l'on repart. Pour le coffre : y ranger un objet sans valeur, attirer deux squelettes dans la maison et rester près d'eux.",
+	"trace": "\\[maison\\] (le coffre est (attaqué|détruit)|retour au lit)",
+	"reglages": [
+		{"nom": "vie du coffre de la maison", "fichier": "construction.json", "cle": "attaque.coffre.vie"},
+		{"nom": "part des ennemis entrés qui frappent le coffre", "fichier": "construction.json", "cle": "attaque.coffre.part"},
+		{"nom": "le coffre abîmé se répare seul après (s)", "fichier": "construction.json", "cle": "attaque.coffre.se_refait_s"},
+		{"nom": "le héros plus loin que ça, ils laissent le coffre (m)", "fichier": "construction.json", "cle": "attaque.coffre.heros_m"}
+	],
+	"etat": "en préparation",
+	"issue": 319,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lit_et_coffre » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction », et « maison_attaquee » pour que le coffre puisse être détruit.",
+	"noeud": "",
+	"systeme": "lit_et_coffre"
+}
