@@ -7,6 +7,7 @@ extends "res://scripts/test_fichier_de_partie.gd"
 ## Une fiche nouvelle avec une « trace » demande ici son geste ; une fiche sans
 ## trace doit être dans SANS_TRACE, avec sa raison.
 
+const PassageLibre := preload("res://scripts/passage_libre.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
 const SANS_TRACE := ["animations_vivantes", "cascades", "curseur", "dome_magique", "mana",
@@ -42,6 +43,7 @@ func _lancer() -> void:
 	await _tester_tremplins()
 	await _tester_tours()
 	_tester_fenetres()
+	await _tester_longue_vue()
 	await _tester_vagues()
 	await _tester_objets()
 	await _tester_combat()
@@ -155,8 +157,8 @@ func _tester_canon() -> void:
 	_verifier(_lignes("[canon] tiré, cap ").size() == 1 and ", angle 45°, force %d m/s, arrivée prévue à " % roundi(
 		float(canon.reglages["puissance"])) in _lignes("[canon] tiré")[0], "tiré : %s" % [_lignes("[canon] tiré")])
 	await _attendre_que(func() -> bool: return not _lignes("[vol] posé en ").is_empty(), 60.0)
-	_verifier(_lignes("[vol] ").size() == 4 and _lignes("[vol] posé")[0].ends_with(" : canon"),
-		"un vol, quatre lignes : %s" % [_lignes("[vol] ")])
+	_verifier(_lignes("[vol] ").size() == 5 and _lignes("[vol] posé")[0].ends_with(" : canon"),
+		"un vol, cinq lignes : %s" % [_lignes("[vol] ")])
 	_prouver(["canon"])
 
 
@@ -181,6 +183,23 @@ func _tester_tremplins() -> void:
 	tremplin.eteint = false
 	await _sauter(tremplin, float(_vol._communs["hauteur_saut"]))
 	_prouver(["iles_volantes"])
+
+	# Piquer : avancer, le regard vers le bas.
+	_recues.clear()
+	_poser(_moi.global_position + Vector3.UP * 60.0)
+	_vol.decoller({}, false, "essai")
+	_vol._derniere_position = _moi.global_position
+	_vol._planer()
+	var regard: Node3D = _moi.camera_rig.pitch_pivot
+	var avant := regard.rotation.x
+	regard.rotation.x = deg_to_rad(-60.0)
+	Input.action_press("avancer")
+	await _images(90)
+	Input.action_release("avancer")
+	regard.rotation.x = avant
+	_vol.arreter("fin du test")
+	_prouver(["pique"])
+	await _images(120)
 
 
 func _sauter(tremplin: Area3D, hauteur: float) -> void:
@@ -256,6 +275,34 @@ func _tester_fenetres() -> void:
 	_verifier(_lignes("[fenetre]") == ["[fenetre] ouverte : coffre personnel"], "coffre : %s" % [_lignes("[fenetre]")])
 
 
+func _tester_longue_vue() -> void:
+	print("\n-- Longue-vue --")
+	_poser(current_scene.get_node("SpawnPoint").global_position)
+	await _images(60)
+	_sac.ajouter("longue_vue")
+	_joueur.equiper("arme", "longue_vue")
+	await _images(3)
+	_recues.clear()
+	var vue: CanvasLayer = current_scene.get_node("LongueVue")
+	vue.ouvrir()
+	var terminal := get_first_node_in_group("terminal")
+	terminal.remove_from_group("terminal")  # sinon la saisie s'ouvre et met le jeu en pause
+	vue._capturer()
+	terminal.add_to_group("terminal")
+	vue.fermer()
+	var vol: Node = _moi.get_node("VolMJ")
+	vol.allumer()
+	await _images(5)
+	vol.eteindre()
+	await _attendre_que(func() -> bool: return not vol.actif(), 20.0)
+	var lignes := _lignes("[longue_vue] ")
+	_verifier(lignes.size() == 4 and lignes[1].begins_with("[longue_vue] remarque impossible sur ")
+		and lignes[2].begins_with("[longue_vue] envol en ") and lignes[3].begins_with("[longue_vue] posé en "),
+		"visée, remarque, envol, posé : %s" % [lignes])
+	_prouver(["longue_vue"])
+	_joueur.desequiper("arme")
+
+
 # Abandonnée au milieu, puis gagnée.
 func _tester_vagues() -> void:
 	print("\n-- Vagues --")
@@ -317,6 +364,18 @@ func _tester_objets() -> void:
 	personnel.ouvrir()
 	personnel._envoyer(_rang(_sac, "buche"), _sac, root.get_node("Sauvegarde").coffre)
 	personnel.fermer()
+	var dore: Node3D = current_scene.get_node("Essais/CoffrePersonnel")
+	_poser(dore.global_position + dore.global_basis.z * 2.5)
+	await _images(10)
+	var camera := root.get_camera_3d()
+	var ancien := camera.global_transform
+	camera.look_at_from_position(dore.global_position + dore.global_basis.z * 4.0 + Vector3.UP * 2.0, dore.global_position + Vector3.UP * 0.4)
+	fouille._ouvrir_sous(camera.unproject_position(dore.global_position + Vector3.UP * 0.4))
+	camera.global_transform = ancien
+	_verifier(_lignes("[clic_droit] ").size() == 1, "clic droit sur le coffre doré : %s" % [_lignes("[clic_droit]")])
+	personnel.fermer()
+	_poser(current_scene.get_node("SpawnPoint").global_position)
+	await _images(30)
 	var boutique: Node = current_scene.get_node("Boutique")
 	boutique.ouvrir(_pnj("pnj_marchand"))
 	_sac.ajouter("casque")
@@ -325,7 +384,7 @@ func _tester_objets() -> void:
 	boutique.fermer()
 	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
 	await _attendre_que(func() -> bool: return sol.jeter(_rang(_sac, "potion_vie"), "potion_vie"), 5.0)
-	_prouver(["coffre_personnel", "rachat_marchand", "objets_au_sol"])
+	_prouver(["coffre_personnel", "textes_clic_droit", "rachat_marchand", "objets_au_sol"])
 
 
 func _tester_combat() -> void:
@@ -362,6 +421,13 @@ func _tester_combat() -> void:
 		await _attendre_que(func() -> bool: return not _lignes("[combat] sort ").is_empty(), 3.0)
 		_prouver(cas[2])
 	_joueur.desequiper("arme")
+	_recues.clear()
+	cible.personnage.restaurer_tout()
+	_combat._en_cours = Catalogue.obtenir_capacite("coup_rapide").merged({"attaque_1_zone": 5.0})
+	_combat._frapper(cible)
+	_combat._en_cours = {}
+	PassageLibre.traverse(cible, cible, false)
+	_prouver(["attaque_1_zone", "traverser_personnages"])
 	var automatique: Node = _moi.find_children("*", "Node", true, false).filter(
 		func(n: Node) -> bool: return n.get_script() == load("res://scripts/coup_automatique.gd"))[0]
 	_recues.clear()
@@ -448,7 +514,7 @@ func _tester_mort_du_joueur() -> void:
 	_prouver(["mort_animee", "tout_perdu"])
 
 
-# En dernier : chaque changement recharge la carte.
+# En dernier : chaque changement recharge la carte. Le boss final n'est là qu'allumé.
 func _tester_reglages() -> void:
 	print("\n-- Réglages F1 --")
 	for id: String in ["ciel_spatial", "lumiere_spatiale", "matieres_sobres"]:
@@ -460,6 +526,16 @@ func _tester_reglages() -> void:
 		await process_frame
 		await _attendre_que(_autre_carte.bind(ancienne), 60.0)
 		await _images(10)
+	var sans_boss := current_scene
+	current_scene.get_node("Essais/PanneauF1").regler_systeme("boss_final", true)
+	await process_frame
+	await _attendre_que(_autre_carte.bind(sans_boss), 60.0)
+	await _images(30)
+	_recues.clear()
+	for combat: Node in current_scene.get_children().filter(func(n: Node) -> bool: return n.has_method("aller_a_la_phase")):
+		combat.aller_a_la_phase(1)
+	await _images(60)
+	_prouver(["boss_final"])
 
 
 func _autre_carte(ancienne) -> bool:

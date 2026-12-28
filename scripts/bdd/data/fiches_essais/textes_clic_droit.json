@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "S'approcher d'une porte, du canon ou d'un corps, lire le texte, puis clic droit dessus.",
+	"trace": "\\[clic_droit\\] .* : utilisé",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 64,
