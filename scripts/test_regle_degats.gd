@@ -78,6 +78,7 @@ func _heros() -> void:
 	var fausse := Catalogue.obtenir_capacite("foudre").duplicate()
 	fausse["degats"] = 150
 	_verifier(not Regle.dans_la_regle(fausse), "une foudre à 150 serait refusée")
+	_l_exception()
 	print("\n-- L'arme compte autant pour toutes --")
 	for niveau: int in NIVEAUX:
 		var parts := Regle.attaques().map(func(a) -> float:
@@ -94,6 +95,18 @@ func _heros() -> void:
 		avant = ici
 	_verifier(pas.min() > 0.05 and pas.max() < 0.2, "du niveau 1 au 60 : chaque niveau ajoute de %.0f à %.0f %% de la base, sans saut" % [
 		pas.min() * 100.0, pas.max() * 100.0])
+
+
+# La touche 1 en zone, à dégâts pleins : un outil de test, déclaré par son nom.
+func _l_exception() -> void:
+	_verifier(_json("regle_degats.json")["exceptions"] == [Regle.TOUCHE_1], "une seule exception déclarée : %s" % Regle.TOUCHE_1)
+	for id in ["coup_puissant", "tir_puissant", "foudre"]:
+		var fiche := Catalogue.obtenir_capacite(id)
+		var en_zone := Regle.touche_1(fiche)
+		_verifier(Regle.en_zone(en_zone) and Regle.dans_la_regle(en_zone) and Regle.attendu(en_zone) == Regle.attendu(fiche),
+			"%s en zone par la touche 1 : acceptée" % fiche["nom"])
+		var non_declaree := fiche.merged({"rayon_explosion": 5.0, "degats_explosion": fiche["degats"]})
+		_verifier(not Regle.dans_la_regle(non_declaree), "%s avec la même zone, sans l'exception : refusée" % fiche["nom"])
 
 
 # Les nombres donnés par l'utilisateur, et l'ordre voulu entre les attaques.

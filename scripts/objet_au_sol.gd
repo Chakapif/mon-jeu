@@ -4,6 +4,7 @@ extends Node3D
 ## que coffre.gd. Il n'a pas de collision et ne gêne donc personne.
 
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 
 const HAUTEUR_JET := 0.8   # de l'arc, au-dessus de la ligne droite
 const DUREE_JET := 0.45
@@ -42,7 +43,8 @@ func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
 		icone.position.y = TAILLE_ICONE / 2.0
 		_visuel.add_child(icone)
 	var nombre: int = fiche["quantite"]
-	SigneButin.poser(self, objet["rarete"], "F : ramasser\n%s%s" % [
+	SigneButin.poser(self, objet["rarete"], "%s\n%s%s" % [
+		ToucheFouiller.invite("ramasser"),
 		apparence["nom"], "  x%d" % nombre if nombre > 1 else ""], HAUTEUR_SIGNE)
 	$SigneButin.visible = false
 

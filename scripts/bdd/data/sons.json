@@ -65,7 +65,7 @@
 		"arbalete_impact": {"fichiers": ["res://assets/sons/kenney_rpg/chop.ogg"], "volume_db": -6, "hauteur": 0.1, "portee": 30},
 		"gong": {"fichiers": ["res://assets/sons/gong/gong.wav"], "bus": "Master", "volume_db": 0, "hauteur": 0},
 		"gong_montee": {"fichiers": ["res://assets/sons/gong/gong_montee.wav"], "bus": "Master", "volume_db": -6, "hauteur": 0},
-		"vent_vol": {"fichiers": ["res://assets/sons/vent/vent_boucle.ogg"], "volume_db": -6, "portee": 40},
+		"vent_vol": {"fichiers": ["res://assets/sons/vent/vent_boucle.ogg"], "volume_db": -6, "portee": 40, "pique_db": 8, "pique_ton": 0.35},
 		"musique_exploration": {"fichiers": ["res://assets/musiques/exploration/exploration_theme.ogg"], "bus": "Musique", "volume_db": -6, "continue": true},
 		"musique_combat": {"fichiers": ["res://assets/musiques/combat/battle_theme_boucle.ogg"], "bus": "Musique", "volume_db": -6},
 		"ambiance_foret": {"fichiers": ["res://assets/musiques/foret/foret.mp3"], "bus": "Ambiance", "volume_db": -10},
