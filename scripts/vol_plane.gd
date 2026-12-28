@@ -26,6 +26,12 @@ extends Node3D
 ## obstacle de face, avec la touche de saut, à la mort, ou si le joueur est
 ## déplacé (partie chargée, retour au départ). Ensuite la chute est normale.
 ##
+## Tir de canon (tirer()) : le même vol, mais il part dans une direction donnée et
+## les touches ne comptent qu'après le sommet de la courbe.
+##
+## Il ne franchit pas la foudre qui ferme les îles (groupe "barriere_des_iles") :
+## qui s'y pose est ramené au canon.
+##
 ## Toutes les valeurs sont dans bdd/data/vol.json ; un tremplin peut en changer.
 
 ## Vrai au décollage, faux à la fin du vol.
@@ -71,6 +77,8 @@ var _contournement := 0.0
 var _restant := 0.0       # secondes de vol de combat
 var _pitch_max := 0.0
 var _compte: Label
+var _tir := Vector3.ZERO  # vitesse à plat d'un tir de canon, pendant la montée
+var _au_canon := false    # ce vol, ou la chute qui le suit, vient d'un tir
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
 var _vitesse := 0.0    # vitesse horizontale en vol plané
 var _derniere_position: Vector3
@@ -160,12 +168,68 @@ func decoller(propres := {}, combat := false) -> void:
 	_chute_surveillee = false
 	_joueur.velocity = Vector3(0.0,
 		sqrt(2.0 * _joueur.gravite * reglages["hauteur_saut"]), 0.0)
+	_tir = Vector3.ZERO
+	_au_canon = false
 	_cap = _joueur.cap
 	_derniere_position = _joueur.global_position
 	point_de_depart = _joueur.global_position
 	_jouer_clip()
 	get_node("/root/Debug").noter("vol", "décollage en " + get_node("/root/Debug").lieu(point_de_depart))
 	vol_change.emit(true)
+
+
+## Tire le joueur comme un boulet, à [param vitesse] (m/s) ; vol plané ensuite.
+func tirer(vitesse: Vector3) -> void:
+	decoller()
+	if etat != Etat.MONTEE:
+		return
+	_au_canon = true
+	_tir = Vector3(vitesse.x, 0.0, vitesse.z)
+	_joueur.cap = atan2(vitesse.x, vitesse.z)
+	_joueur.velocity = vitesse
+
+
+## Le trajet d'un tir si le joueur ne touche à rien, un point tous les dixièmes
+## de seconde ; le dernier est l'arrivée (sol, toit, mur ou eau). Suit les mêmes
+## règles que avancer().
+func prevoir(depart: Vector3, vitesse: Vector3) -> PackedVector3Array:
+	const PAS := 1.0 / 60.0
+	var points := PackedVector3Array([depart])
+	var espace := get_world_3d().direct_space_state
+	var eau := _niveau_de_l_eau()
+	var ici := depart
+	var v := vitesse
+	var devant := Vector3(v.x, 0.0, v.z).normalized()
+	var allure := Vector2(v.x, v.z).length()
+	var plane := false
+	for i in range(1, int(DUREE_MAXIMALE_DESCENTE / PAS)):
+		if plane:
+			allure = move_toward(allure, _communs["vitesse_plane"], _communs["acceleration_plane"] * PAS)
+			v.y = move_toward(v.y, -float(_communs["chute_par_seconde"]), _joueur.gravite * PAS)
+		else:
+			v.y -= _joueur.gravite * PAS
+			plane = v.y <= 0.0
+		ici += (devant * allure + Vector3.UP * v.y) * PAS
+		if i % 6 != 0:
+			continue
+		var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(points[-1], ici,
+			_joueur.collision_mask, [_joueur.get_rid()]))
+		if not touche.is_empty():
+			points.append(touche["position"])
+			break
+		points.append(ici)
+		if ici.y <= eau:
+			break
+	return points
+
+
+## Vrai si [param point] est sur les îles alors que la foudre ferme leur escalier.
+func interdit(point: Vector3) -> bool:
+	if not get_tree().get_nodes_in_group("barriere_des_iles").any(
+			func(barriere: Node) -> bool: return barriere.fermee):
+		return false
+	return get_tree().get_nodes_in_group("iles_volantes").any(
+		func(iles: Node) -> bool: return iles.porte(point))
 
 
 ## Finit le vol ; le joueur retombe ou reprend pied.
@@ -205,6 +269,11 @@ func avancer(delta: float) -> void:
 
 	if etat == Etat.MONTEE:
 		var touches: Vector3 = _joueur.direction_demandee() * float(reglages["vitesse_montee"])
+		if _tir != Vector3.ZERO:
+			if _joueur.is_on_wall():
+				_tir = Vector3(_joueur.velocity.x, 0.0, _joueur.velocity.z)
+			_cap = _joueur.cap
+			touches = _tir
 		_joueur.velocity = Vector3(touches.x,
 			_joueur.velocity.y - _joueur.gravite * delta, touches.z)
 		if _joueur.velocity.y <= 0.0:
@@ -453,6 +522,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _joueur.is_on_floor():
 		_chute_surveillee = false
+		if _au_canon and interdit(_joueur.global_position):
+			_renvoyer()
 		if _atterrissage_attendu:
 			_atterrissage_attendu = false
 			atterrissage.emit(_joueur.global_position)
@@ -462,6 +533,16 @@ func _physics_process(delta: float) -> void:
 			ecart += _joueur.get_slide_collision(0).get_normal()
 		_joueur.global_position += ecart * 0.5
 		_joueur.velocity = Vector3.ZERO
+
+
+# La foudre ferme les îles : retour au canon.
+func _renvoyer() -> void:
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("foudre")
+	_joueur.global_position = point_de_depart
+	_joueur.velocity = Vector3.ZERO
+	_joueur.reset_physics_interpolation()
 
 
 # La caméra recule en vol, sans toucher au zoom choisi à la molette.

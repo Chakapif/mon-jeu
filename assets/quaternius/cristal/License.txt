@@ -1,0 +1,10 @@
+Cristal de Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ce fichier a ete redige pour ce depot : copie de
+banque/quaternius/nature/big-crystal_pf5lzmgr2J.glb, fichier renomme.
+Credit non obligatoire.
+
+fichier : page d'origine
+cristal.glb : https://poly.pizza/m/pf5lzmgr2J

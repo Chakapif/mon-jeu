@@ -7,6 +7,9 @@ extends Node3D
 ## Aucune vague ne part toute seule : seule une série lancée puis quittée reprend,
 ## au début de la même vague (Joueur.vague, dans la sauvegarde de la carte).
 ##
+## Chaque vague est plus forte que la précédente : renfort(), appliqué à la vie et
+## aux dégâts de l'ennemi quand il apparaît (ennemi.gd, renforcer()).
+##
 ## Accroches pour les autres systèmes (nœud du groupe "vagues") :
 ##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
 ##       d'identifiants de PNJ) peut être modifiée sur place ;
@@ -38,6 +41,7 @@ var _echecs := 0
 ## Aucun squelette n'arrive à moins de cette distance de l'escalier des îles.
 var degagement := 0.0
 var _ressources: Array[Resource] = []
+var _prechargees := {}  # id de PNJ -> vrai
 var _titre: Label
 
 
@@ -50,6 +54,16 @@ func _ready() -> void:
 	_declarer_commandes()
 	if get_node("/root/Joueur").vague > 0:
 		lancer(get_node("/root/Joueur").vague)
+
+
+## Par combien la vague [param n] multiplie la vie ("vie_par_vague") ou les
+## dégâts ("degats_par_vague") : 1 à la vague [param depuis], puis en ligne droite,
+## moins vite après "vague_ralentie", sans jamais s'arrêter.
+static func renfort(reglage: String, n: int, depuis := 1) -> float:
+	var reglages := Catalogue.reglages_vagues()
+	var pas := maxi(n - depuis, 0)
+	var lents := clampi(n - int(reglages["vague_ralentie"]), 0, pas)
+	return 1.0 + float(reglages[reglage]) * (pas - lents) + float(reglages[reglage + "_ensuite"]) * lents
 
 
 func en_cours() -> bool:
@@ -163,6 +177,9 @@ func _demarrer_la_vague() -> void:
 
 
 func _precharger(id_pnj: String) -> void:
+	if _prechargees.has(id_pnj):
+		return
+	_prechargees[id_pnj] = true
 	var donnees := Catalogue.obtenir_pnj(id_pnj)
 	for objet in [donnees] + donnees.get("equipement", []):
 		var chemin: String = objet.get("modele", "")
@@ -216,6 +233,7 @@ func _creer_le_suivant() -> void:
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
+	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
 	ennemi.distance_abandon = 0.0
