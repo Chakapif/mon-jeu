@@ -17,6 +17,7 @@ extends Node
 ## la cible meurt ou est perdue, et à la mort du héros.
 
 const Projectile := preload("res://scripts/projectile.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
@@ -157,9 +158,10 @@ func _porter() -> void:
 		_combat.bonus_degats)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
-	_cible.subir_degats(degats)
+	CoupDonne.porter(_cible, degats)
 	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
 		regeneration.signaler_combat()
 	frappe.emit(_cible, degats)
+	_combat.coup_porte.emit(_cible, degats)

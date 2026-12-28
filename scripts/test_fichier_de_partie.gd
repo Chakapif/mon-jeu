@@ -75,13 +75,15 @@ func _verifier(condition: bool, intitule: String) -> void:
 	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
 
 
-# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure.
+# Les lignes suivies écrites depuis le dernier appel, sans préfixe ni heure. Sans
+# l'entraide : test_journal_combat.gd la vérifie.
 func _nouvelles() -> Array:
 	var toutes := FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false)
 	var suivies: Array = []
 	for ligne in toutes.slice(_lues):
 		var texte := ligne.get_slice("[INFO] ", 1) if "[INFO] " in ligne else ""
-		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)):
+		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)) \
+				and not texte.begins_with("[ennemi] entraide"):
 			suivies.append(texte)
 	_lues = toutes.size()
 	return suivies
@@ -115,6 +117,7 @@ func _tester_depart(carte: String) -> void:
 		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
 		"[butin] reçu : arc (Arc) ×1, donné au départ",
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
+		"[butin] reçu : longue_vue (Longue-vue) ×1, donné au départ",
 	]), "partie neuve, ce qui est donné au départ : %s" % [vues])
 
 
@@ -181,7 +184,6 @@ func _tester_suivi() -> void:
 	combat._frapper(ennemi)
 	combat._en_cours = {}
 	ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
-	var epee := Butin.creer_objet(_joueur, "epee", "rare")
 	current_scene.get_node("ButinJoueur").fouiller(ennemi)
 	var id: String = _debug.id_de(ennemi)
 	var ici: String = _debug.lieu(ennemi.global_position)
@@ -190,16 +192,22 @@ func _tester_suivi() -> void:
 	for ligne in FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false):
 		if numero.search(ligne) != null:
 			lignes.append(ligne.get_slice("[INFO] ", 1))
-	_verifier(lignes.size() == 5 and lignes.all(func(l: String) -> bool: return id in l),
-		"suivi de %s : %d lignes" % [id, lignes.size()])
 	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A, en %s, vague 7"
-			% [id, ennemi.pv_max, ici], "[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
+			% [id, ennemi.pv_max, ici], "[ennemi] entraide : %s en %s appelle, viennent %s" % [id, ici, _debug.id_de(autre)],
+		"[combat] sort coup_rapide : cible %s ; touchés : %s " % [id, id],
 		"[ennemi] mort : %s en %s, par coup_rapide" % [id, ici], "[combat] sort coup_rapide : cible %s" % id,
-		"[butin] ramassé : %s (Épée) ×1, sur %s en %s" % [epee, id, ici]]
+		"[butin] ramassé : "]
+	if Catalogue.reglage("alerte_rayon_m") <= 0.0:
+		attendus.remove_at(1)
+	_verifier(lignes.size() == attendus.size() and lignes.all(func(l: String) -> bool: return id in l),
+		"suivi de %s : %d lignes" % [id, lignes.size()])
 	for i in attendus.size():
 		_verifier(i < lignes.size() and lignes[i].begins_with(attendus[i]), attendus[i])
 	print("        ", "\n        ".join(lignes))
-	_sac.retirer(epee)
+	# L'épée tirée, ou une pièce plus utile à sa place (Butin.piece_pour).
+	var recu: String = lignes.back().trim_prefix("[butin] ramassé : ").get_slice(" ", 0)
+	_verifier(_sac.retirer(recu) and lignes.back().ends_with(" ×1, sur %s en %s" % [id, ici]),
+		"%s ramassé sur lui" % recu)
 
 	_nouvelles()
 	autre.retenir_mort = true
@@ -463,7 +471,8 @@ func _tester_mort() -> void:
 	for i in 10:
 		await process_frame
 	var morts := _nouvelles().filter(func(l: String) -> bool: return l.begins_with("[combat]"))
-	_verifier(morts == ["[combat] mort du joueur"], "mort du joueur : %s" % [morts])
+	_verifier(morts.size() == 1 and morts[0].begins_with("[combat] mort du joueur, sac ")
+		and " objets, coffre personnel " in morts[0], "mort du joueur : %s" % [morts])
 
 
 func _vider() -> void:

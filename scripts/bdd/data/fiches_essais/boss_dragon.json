@@ -8,7 +8,8 @@
   3.42,
   -101.5
  ],
- "comment": "Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.",
+ "comment": "Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.",
+ "trace": "\\[combat\\] sort .*touchés : .*dragon_boss#",
  "reglages": [
   {
    "nom": "Points de vie",

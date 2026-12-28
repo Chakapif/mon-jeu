@@ -9,6 +9,7 @@ extends CharacterBody3D
 ## scenes/ennemi.tscn : PNJ hostile, ennemi.gd ajoute le combat par-dessus.
 
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const PassageLibre := preload("res://scripts/passage_libre.gd")
 
 ## Identifiant de l'entrée dans pnjs.json.
 @export var id_pnj: String = ""
@@ -51,6 +52,11 @@ func _ready() -> void:
 	personnage = Personnage.new(donnees["nom"], donnees["niveau"], donnees["points_de_vie"], 0)
 	_installer_modele()
 	_jouer(anim_repos)
+	_laisser_passer.call_deferred()  # au chargement, le joueur n'est pas encore là
+
+
+func _laisser_passer() -> void:
+	PassageLibre.ouvrir(self)
 
 
 ## Pour les sous-classes : changer de clips avant qu'ils soient chargés.

@@ -80,7 +80,7 @@ func _tester_carte_de_jeu() -> void:
 func _tester_formule() -> void:
 	print("\n-- Niveau d'un objet --")
 	var degats := func(cle: String) -> int: return Catalogue.obtenir_objet(cle)["degats"]
-	var armes := Catalogue.filtrer_objets(func(o): return o["emplacement"] == "arme")
+	var armes := Catalogue.filtrer_objets(func(o): return o["emplacement"] == "arme" and o["type"] != "outil")
 	_verifier(armes.size() >= 6 and armes.all(func(o): return o["degats"] == 10)
 		and Catalogue.obtenir_objet("bouclier_rond")["armure"] == Catalogue.obtenir_objet("ecu")["armure"],
 		"à rareté et niveau égaux, %d armes et 2 boucliers se valent" % armes.size())
@@ -106,7 +106,7 @@ func _tester_toujours_mieux() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var joueur := Joueur.new()
-	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "")
+	var equipement := Catalogue.filtrer_objets(func(o): return o["emplacement"] != "" and o["type"] != "outil")
 	var eus := {}  # ce qu'il a déjà, par sorte
 	var fautes := []
 	var trop_haut := []
@@ -139,6 +139,7 @@ func _tester_toujours_mieux() -> void:
 	_verifier(trop_rare.is_empty(), "la rareté ne monte que si elle le doit %s" % [trop_rare.slice(0, 5)])
 	_verifier(joueur.personnage.obtenir_niveau() == 60 and trop_haut.is_empty(), "toujours au niveau du joueur, jusqu'à 60 %s" % [trop_haut.slice(0, 5)])
 	_verifier(Butin.creer_objet(joueur, "hache_bucheron") == "hache_bucheron" and Butin.creer_objet(joueur, "buche") == "buche"
+		and Butin.creer_objet(joueur, "longue_vue") == "longue_vue"
 		and Butin.creer_objet(joueur, "potion_vie") == "potion_vie", "outil, bûche et potion : pas de niveau")
 	joueur.free()
 
@@ -412,7 +413,7 @@ func _tester_en_jeu() -> void:
 	_verifier(boutique.liste_rachat.get_child(0).text.begins_with("Bouclier rond, niveau 60 (Légendaire)")
 		and root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
 		"marchand : « %s », la fenêtre tient dans l'écran" % boutique.liste_rachat.get_child(0).text.replace("\n", " / "))
-	_verifier(boutique.liste_stock.get_children().any(func(l): return l.icon.resource_path.ends_with("/potion_mana.svg")),
+	_verifier(boutique.rayon.boutons.any(func(l): return l.icon.resource_path.ends_with("/potion_mana.svg")),
 		"marchand : la même potion bleue")
 	boutique.fermer()
 

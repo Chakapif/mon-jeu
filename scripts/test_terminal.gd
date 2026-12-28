@@ -417,6 +417,7 @@ func _essayer_les_onglets(terminal: CanvasLayer, envois: String) -> void:
 
 	# Le journal de partie ne note pas les touches du chat.
 	var journal: Node = load("res://scripts/debug_log.gd").new()
+	journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
 	root.add_child(journal)
 	await _images(2)
 	var e := InputEventKey.new()

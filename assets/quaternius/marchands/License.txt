@@ -1,0 +1,34 @@
+Marchands du chateau et leurs etals, par Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ce fichier a ete redige pour ce depot : les modeles viennent de notre banque
+(banque/quaternius/, voir ses SOURCES.md), telecharges un par un sur
+https://poly.pizza le 2026-12-27. Chaque page indique l'auteur et la licence
+CC0 1.0. Credit non obligatoire.
+
+Modifications : fichiers renommes ; personnages alleges de leurs animations de
+combat ; couronne du roi enlevee (marchand_armures.glb) ; verre des fioles teinte
+en rouge et en bleu. Les originaux restent dans la banque.
+
+fichier : page d'origine
+marchande_armes.glb : https://poly.pizza/m/y9KWOVG21R
+marchand_armures.glb : https://poly.pizza/m/I1gTjmuK2m
+toit.glb : https://poly.pizza/m/xYZB1TmGMv
+table.glb : https://poly.pizza/m/gQFkiM8PlM
+ratelier.glb : https://poly.pizza/m/3LyJaWgoJG
+epee.glb : https://poly.pizza/m/ajOJ2NLz5m
+hache_double.glb : https://poly.pizza/m/uHXdfMmO8g
+arc.glb : https://poly.pizza/m/QnpqjLSKFU
+ecu.glb : https://poly.pizza/m/srN1KGAO7f
+bouclier_rond.glb : https://poly.pizza/m/lWajrVXcnA
+cuirasse_acier.glb : https://poly.pizza/m/TMUoxILh9w
+cuirasse_cuir.glb : https://poly.pizza/m/na9KfWiKN8
+gant.glb : https://poly.pizza/m/l1zv4LaA4I
+collier.glb : https://poly.pizza/m/Jvhs8DCNDZ
+fiole_vie.glb : https://poly.pizza/m/WJxYta4Z96
+fiole_mana.glb : https://poly.pizza/m/7qbuf1TS8C
+livre.glb : https://poly.pizza/m/h3Wh4fxSQX
+tonneau.glb : https://poly.pizza/m/ONdghDBByN
+caisse.glb : https://poly.pizza/m/3VGWnZPXmG
+sac_a_dos.glb : https://poly.pizza/m/vF7TuXCPDH

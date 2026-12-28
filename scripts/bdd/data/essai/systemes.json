@@ -4,6 +4,7 @@
 	"auto_attaque_joueur": true,
 	"coffres": true,
 	"rachat_marchand": true,
+	"trois_marchands": true,
 	"suivi_quetes": true,
 	"butin_a_niveau": true,
 	"equipement_16": true,
@@ -23,8 +24,10 @@
 	"eclats_os": true,
 	"barre_objets": true,
 	"ranger_sac": true,
+	"traverser_personnages": true,
 	"animations_vivantes": true,
 	"impact": true,
+	"chiffres_degats": true,
 	"curseur": true,
 	"donjon_ouvert": true,
 	"regle_degats": true,
@@ -34,5 +37,11 @@
 	"matieres_sobres": true,
 	"dome_magique": true,
 	"tour_ouverte": true,
-	"une_seule_fenetre": true
+	"une_seule_fenetre": true,
+	"boutique_a_onglets": true,
+	"tout_vendre": true,
+	"pique": true,
+	"longue_vue": true,
+	"textes_clic_droit": true,
+	"attaque_1_zone": true
 }

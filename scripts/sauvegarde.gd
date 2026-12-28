@@ -86,6 +86,7 @@ const FORME_JOUEUR := {
 	"barre_objets": [],
 	"talents": {"rangs": {"*": TYPE_FLOAT}, "barres": {"*": []}},
 	"cadeaux": [],
+	"proteges": [],
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"quetes": {"*": {
 		"id": TYPE_STRING, "nombre_etapes": TYPE_FLOAT, "etape_actuelle": TYPE_FLOAT,
@@ -104,8 +105,9 @@ signal manche_commencee(numero: int)
 
 ## La carte ouverte ("jeu" ou "essai"), "" sur l'accueil.
 var carte := ""
-## Numéros de manche, un par carte.
-var chemin_carnet := "user://manches.cfg"
+## Numéros de manche, un par carte. Rien sans fenêtre, sauf si un test le dit : le
+## carnet du joueur n'est ni lu ni écrit (#269).
+var chemin_carnet := "" if DisplayServer.get_name() == "headless" else "user://manches.cfg"
 
 ## Le coffre personnel (scenes/coffre_personnel.tscn) : gardé d'une partie à
 ## l'autre, même quand la mort efface tout le reste.
@@ -191,6 +193,9 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		var jetes := au_sol
 		au_sol = []
 		var neuf := Joueur.new()
+		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
+		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
+			func(cle: String) -> bool: return coffre.possede(cle))
 		var ecrite := sauvegarder(depart, neuf)  # le compte part avec, coffre compris
 		neuf.free()
 		if not ecrite:
@@ -246,11 +251,14 @@ func _partie_reelle_interdite() -> bool:
 
 func _carnet() -> ConfigFile:
 	var fichier := ConfigFile.new()
-	fichier.load(chemin_carnet)  # absent : vide
+	if chemin_carnet != "":
+		fichier.load(chemin_carnet)  # absent : vide
 	return fichier
 
 
 func _noter_au_carnet(section: String, valeur) -> bool:
+	if chemin_carnet == "":
+		return false
 	var fichier := _carnet()
 	fichier.set_value(section, carte, valeur)
 	if fichier.save(chemin_carnet) != OK:
@@ -360,9 +368,10 @@ func _sauvegarder_partie() -> bool:
 			return false
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
-		var vol := _corps.get_node_or_null("VolPlane")
-		if vol != null and vol.actif():
-			position = vol.point_de_depart
+		for nom in ["VolPlane", "VolMJ"]:
+			var vol := _corps.get_node_or_null(nom)
+			if vol != null and vol.actif():
+				position = vol.point_de_depart
 		return sauvegarder(position, get_node("/root/Joueur"))
 	return false
 
@@ -565,6 +574,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
+		get_node("/root/Debug").annoncer_soin(joueur.personnage, "retour après la mort")
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 

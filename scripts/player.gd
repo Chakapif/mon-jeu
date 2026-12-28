@@ -103,7 +103,7 @@ func direction_demandee() -> Vector3:
 	var lateral := Input.get_axis("pas_gauche", "pas_droite")
 	if camera_rig.clic_gauche and camera_rig.clic_droit:
 		avance += 1.0
-	if camera_rig.clic_droit:
+	if camera_rig.tourne_le_heros():
 		lateral += Input.get_axis("pivoter_gauche", "pivoter_droite")
 	# Normalisée pour ne pas aller plus vite en diagonale.
 	return (devant() * clampf(avance, -1.0, 1.0)
