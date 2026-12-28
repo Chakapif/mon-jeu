@@ -1,7 +1,7 @@
 {
 	"id": "coffres_des_tours",
 	"nom": "Un coffre en haut de chaque tour",
-	"description": "En haut de chacune des quatre tours du dôme, un coffre contre les créneaux, de l'autre côté du cristal. Il contient toujours un équipement, légendaire une fois sur dix, et se remplit à nouveau au bout de 5 minutes.",
+	"description": "En haut de chacune des quatre tours du dôme, un coffre contre les créneaux, de l'autre côté du cristal. Il contient toujours un équipement, légendaire une fois sur dix, et se remplit à nouveau comme les autres coffres.",
 	"ou": "Au sommet des tours du dôme ; « Y aller » mène devant la tour Sud.",
 	"lieu": [
 		0,
@@ -12,9 +12,9 @@
 	"trace": "\\[butin\\] ramassé .*dans coffre_tour#",
 	"reglages": [
 		{
-			"nom": "Temps de remplissage (s)",
+			"nom": "Temps de remplissage, le même pour tous les coffres (s)",
 			"fichier": "scripts/bdd/data/coffres.json",
-			"cle": "sortes.tour.remplissage_s"
+			"cle": "remplissage_s"
 		},
 		{
 			"nom": "Tout ce qui change dans ces coffres (« tour »), contenu compris",

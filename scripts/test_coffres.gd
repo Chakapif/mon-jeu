@@ -133,8 +133,8 @@ func _tester_coffres_des_tours(touche: InputEventKey) -> void:
 	var legendaires := trouves.filter(func(b: Dictionary) -> bool: return b["rarete"] == "legendaire").size()
 	_verifier(trouves.all(func(b: Dictionary) -> bool: return _sorte(b) != "") and absf(legendaires / 50.0 - 10.0) < 1.5,
 		"toujours un équipement, légendaire dans %.1f %% des coffres (voulu 10)" % (legendaires / 50.0))
-	_verifier(float(Catalogue.reglages_coffres("tour")["remplissage_s"]) == 300.0 and float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0,
-		"plein à nouveau après 300 s ; les coffres ordinaires, toujours 30 s")
+	_verifier(Catalogue.reglages_coffres("tour")["remplissage_s"] == Catalogue.reglages_coffres()["remplissage_s"],
+		"plein à nouveau au bout du même temps que les autres")
 
 	var moi: Node3D = current_scene.get_node("Player")
 	var butin: Node = current_scene.get_node("ButinJoueur")
