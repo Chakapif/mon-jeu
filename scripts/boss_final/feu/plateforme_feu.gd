@@ -491,6 +491,7 @@ func _sur_oeuf_brise() -> void:
 	vie -= 1
 	etat = Etat.VAINCU
 	_noter("vaincu")
+	punitions.voix.dire(element, "vaincu", 1)
 	cible.plancher = 0
 	cible.touchable = true
 	cible.facteur = 1.0
