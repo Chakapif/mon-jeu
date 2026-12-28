@@ -609,7 +609,8 @@
 				"recul_ennemis_m": 5.0,
 				"etourdit_s": 0.8
 			},
-			"sonne_s": {"heros": 1.2, "vide": 2.5, "mur": 4.0}
+			"sonne_s": {"heros": 1.2, "vide": 2.5, "mur": 4.0},
+			"equipage": {"pnj": "squelette_arbaletrier", "nombre": 2, "a_pied": true, "places_m": [[0.5, 0.22, 0.75], [-0.5, 0.22, 0.75], [0.0, 0.22, -0.65]], "cadence": 1.6}
 		}
 	}
 ]

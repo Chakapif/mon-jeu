@@ -39,7 +39,7 @@ static func degager(gros: Node3D, delta: float) -> void:
 	for autre: Node in gros.get_tree().get_nodes_in_group("ennemis"):
 		var corps := autre as CharacterBody3D
 		if corps == null or corps == gros or not corps.est_vivant() \
-				or Bulle.distance_a_plat(gros.global_position, corps.global_position) > 10.0:
+				or corps.get_parent() == gros or Bulle.distance_a_plat(gros.global_position, corps.global_position) > 10.0:
 			continue
 		var manque := _manque(gros, corps)
 		if manque > 0.0:
