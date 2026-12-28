@@ -20,33 +20,33 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 
 ## En cours
 
-Rien de ce tableau n'est encore dans le jeu. Presque tout est pour la carte d'essai.
+Rien de cette liste n'est encore dans le jeu. Presque tout est pour la carte d'essai.
 
-| Sujet | Pull requests |
+- **Jeanzantest** : chevalier, elfe et magicien.
+- **Carte de jeu** : chiffres de dégâts ; brouillon du combat et des améliorations.
+- **Héros et objets** : héros en rôdeur, six caractéristiques, arbre de talents, armes rapides ou lentes, objets à lancer, déplacements plus fins.
+- **Ennemis** : force réglée sur l'équipement, vagues, chemins, éléphant de guerre, murs qui se cassent, météorites.
+- **Boss final** : en construction et éteint ; les autres plateformes et le Sorcier.
+- **Décor** : tours du dôme où l'on entre, brouillard au loin, découpage en cases.
+- **Outils et interface** : liste d'essais à cocher, assistant dans la partie, journaux plus complets, thèmes.
+
+Le détail et l'avancement de chaque sujet sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
+
+## Trois cartes : qui décide quoi
+
+C'est décidé : on garde les trois cartes ([#127](https://github.com/Chakapif/mon-jeu/issues/127)).
+
+| Carte | Son rôle |
 |---|---|
-| Jeanzantest, une troisième carte : chevalier, elfe et magicien | [#276](https://github.com/Chakapif/mon-jeu/pull/276) |
-| Carte de jeu : chiffres de dégâts ; brouillon du combat et des améliorations | [#375](https://github.com/Chakapif/mon-jeu/pull/375), [#155](https://github.com/Chakapif/mon-jeu/pull/155) |
-| Boss final, en construction et éteint : les autres plateformes et le Sorcier | [#307](https://github.com/Chakapif/mon-jeu/pull/307), [#308](https://github.com/Chakapif/mon-jeu/pull/308), [#336](https://github.com/Chakapif/mon-jeu/pull/336), [#340](https://github.com/Chakapif/mon-jeu/pull/340), [#370](https://github.com/Chakapif/mon-jeu/pull/370) |
-| Le héros en rôdeur | [#363](https://github.com/Chakapif/mon-jeu/pull/363) |
-| Six caractéristiques, arbre de talents, armes rapides ou lentes | [#359](https://github.com/Chakapif/mon-jeu/pull/359), [#368](https://github.com/Chakapif/mon-jeu/pull/368), [#373](https://github.com/Chakapif/mon-jeu/pull/373), [#287](https://github.com/Chakapif/mon-jeu/pull/287), [#314](https://github.com/Chakapif/mon-jeu/pull/314) |
-| Force des ennemis et des vagues, selon l'équipement | [#327](https://github.com/Chakapif/mon-jeu/pull/327), [#366](https://github.com/Chakapif/mon-jeu/pull/366), [#367](https://github.com/Chakapif/mon-jeu/pull/367) |
-| Ennemis : chemins, éléphant de guerre, murs qui se cassent | [#311](https://github.com/Chakapif/mon-jeu/pull/311), [#361](https://github.com/Chakapif/mon-jeu/pull/361), [#377](https://github.com/Chakapif/mon-jeu/pull/377) |
-| Météorites, objets à lancer | [#374](https://github.com/Chakapif/mon-jeu/pull/374), [#304](https://github.com/Chakapif/mon-jeu/pull/304) |
-| Tours du dôme : on y entre et on monte au cristal | [#328](https://github.com/Chakapif/mon-jeu/pull/328) |
-| Déplacements plus fins | [#292](https://github.com/Chakapif/mon-jeu/pull/292) |
-| Outils d'essai : liste à cocher, assistant dans la partie, journaux | [#364](https://github.com/Chakapif/mon-jeu/pull/364), [#329](https://github.com/Chakapif/mon-jeu/pull/329), [#294](https://github.com/Chakapif/mon-jeu/pull/294), [#371](https://github.com/Chakapif/mon-jeu/pull/371), [#372](https://github.com/Chakapif/mon-jeu/pull/372) |
-| Décor : brouillard, découpage en cases | [#116](https://github.com/Chakapif/mon-jeu/pull/116), [#88](https://github.com/Chakapif/mon-jeu/pull/88) |
-| Interface : thèmes | [#92](https://github.com/Chakapif/mon-jeu/pull/92) |
+| Carte de jeu | elle reprend ce qui marche ailleurs, avec l'accord du game designer |
+| Carte d'essai | on y essaie les idées et les mécanismes ; elle est de notre côté |
+| Jeanzantest | à part, avec les choix du game designer ; pas encore sur `main` ([#276](https://github.com/Chakapif/mon-jeu/pull/276)) |
 
-La liste complète est dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
-
-## Deux cartes : qui décide quoi
-
-Répartition écrite dans [#127](https://github.com/Chakapif/mon-jeu/issues/127). La liste de la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
+La liste de la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
 
 ### Carte de jeu (Chakapif)
 
-Scénario, équilibrage et allumage des mécanismes. Le game designer travaille maintenant sur une troisième carte, **Jeanzantest** ([#276](https://github.com/Chakapif/mon-jeu/pull/276)), pas encore sur `main` : ses réponses les plus récentes valent pour elle, et la carte de jeu ne change pas en attendant. L'organisation des trois cartes est à décider (#127).
+Scénario, équilibrage et allumage des mécanismes. Le game designer travaille en ce moment sur Jeanzantest : ses réponses récentes valent pour elle, et la carte de jeu ne change pas en attendant.
 
 Décisions prises pour la carte de jeu, pas toutes dans le jeu :
 
