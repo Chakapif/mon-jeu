@@ -125,9 +125,12 @@ func _ou_l_on_se_pose() -> void:
 			await physics_frame
 			gagne = maxf(gagne, ((_joueur.global_position - fin) * Vector3(1, 0, 1)).length())
 		Input.action_release("avancer")
-		_verifier(absf(fin.x) < 245.0 and absf(fin.z) < 245.0 and gagne > 10.0,
-			"cap %.0f° : dans la carte, posé en %s à %.0f m ; il en repart à pied" % [
-			rad_to_deg(cap), fin.snappedf(0.1), _loin(fin)])
+		# En haut d'une tour du dôme, les créneaux l'arrêtent : il en part par l'escalier
+		# ou en sautant (test_tour_du_dome.gd). Ici, il doit seulement pouvoir marcher.
+		var sur_une_tour := get_nodes_in_group("batiments_ouverts").any(func(b: Node) -> bool: return b.porte(fin))
+		_verifier(absf(fin.x) < 245.0 and absf(fin.z) < 245.0 and gagne > (1.5 if sur_une_tour else 10.0),
+			"cap %.0f° : dans la carte, posé en %s à %.0f m%s ; il en repart à pied (%.1f m)" % [
+			rad_to_deg(cap), fin.snappedf(0.1), _loin(fin), ", en haut d'une tour" if sur_une_tour else "", gagne])
 	# Les îles sorties du lac, leur escalier fermé par la foudre.
 	var evenement := current_scene.get_node("Essais/EvenementManche")
 	evenement.process_mode = Node.PROCESS_MODE_INHERIT
