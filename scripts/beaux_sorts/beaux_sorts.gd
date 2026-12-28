@@ -479,7 +479,8 @@ func _finir_charge(combat: Node, lancee: bool) -> void:
 		charge.finir(lancee)
 
 
-## Où est la main droite d'un personnage (celle qui lance les sorts).
+## Où est la main droite d'un personnage (celle qui lance les sorts) : celle que l'on
+## voit, même si le chevalier porte un autre corps (heros_visible.gd).
 func main_de(personnage: Node3D) -> Vector3:
 	var squelette = personnage.get_meta(&"squelette_main") if personnage.has_meta(&"squelette_main") else null
 	if not is_instance_valid(squelette):
@@ -492,7 +493,7 @@ func main_de(personnage: Node3D) -> Vector3:
 	if squelette == null:
 		return personnage.global_position + Vector3.UP * 1.3
 	return squelette.get_global_transform_interpolated() \
-			* squelette.get_bone_global_pose(squelette.find_bone(OS_MAIN)).origin
+			* HerosVisible.pose(squelette, OS_MAIN).origin
 
 
 func _main_proche(depart: Vector3) -> Vector3:
