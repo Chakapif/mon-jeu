@@ -28,6 +28,7 @@ const PARADE_S := 0.3       # le bouclier se lève à ce moment avant le coup
 const BONNE_DISTANCE := 12.0
 const VUE_RAD_S := 2.5
 const DEMI_TOUR_RAD_S := 14.0
+const TOUR_DU_SOCLE := 1.5   # son rayon et celui du héros
 const PLONGEE_DEG := -30.0
 const HAUT_DE_L_ECRAN_DEG := 31.0  # la caméra voit à 35° au-dessus de son axe
 const DEMI_COTE := 27       # la carte des trous, en cases d'un mètre
@@ -48,6 +49,7 @@ var _dos := INF             # cap de la vue pendant le gong, INF sinon
 var _vue_tenue := false
 var _carte := AStarGrid2D.new()
 var _carte_de := []         # le sol que montre _carte
+var _socles: Array = []     # où sont les armes de la fin : il en fait le tour
 var _saut_prevu := []       # [case d'où sauter, case où arriver, case voulue]
 var _elan := false          # il court vers le trou pour sauter
 
@@ -61,6 +63,7 @@ func _init(joueur: CharacterBody3D, combat_final: CombatFinal) -> void:
 func jouer(delta: float) -> void:
 	_relacher_le_saut()
 	_vue_tenue = false
+	_socles = _final._armes.map(func(socle: Node3D) -> Vector3: return socle.global_position)
 	if not _final.en_cours() or not OutilsJoueur.vivant(_joueur):
 		lacher_tout()
 		return
@@ -348,11 +351,12 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 	var etape := but if _chemin_libre(ici, but) else _contourner(ici, but)
 	var sens := _plat(etape - ici).normalized()
 	if _joueur.is_on_floor() and not _sol(ici + sens * minf(1.2, _plat(etape - ici).length())):
-		var bords := range(3, 8).filter(func(m: int) -> bool: return _sol(ici + sens * m) and _sol(ici + sens * (m + 0.8)))
+		var bords := range(4, 15).map(func(i: int) -> float: return i * 0.5).filter(
+			func(m: float) -> bool: return _sol(ici + sens * m) and _sol(ici + sens * (m + 0.8)))
 		if bords.is_empty():
 			_arreter(false)
 			return false
-		_atterrissage = ici + sens * (bords[0] + 0.5)
+		_atterrissage = ici + sens * (bords[0] + 0.4)
 		_sauter()
 		_courir(_atterrissage, 0.3)
 		return false
@@ -380,25 +384,44 @@ func _arreter(oublier := true) -> void:
 # chemin : tout droit, en sautant.
 func _contourner(ici: Vector3, but: Vector3) -> Vector3:
 	_dessiner_la_carte()
-	var depart := _case(ici)
-	var fin := _case(but)
-	if not _carte.is_in_boundsv(depart) or not _carte.is_in_boundsv(fin):
+	if not _carte.is_in_boundsv(_case(ici)) or not _carte.is_in_boundsv(_case(but)):
 		return but
+	var depart := _case_de_depart(ici)
+	var fin := _case(but)
 	fin = _case_libre(fin)
 	var etape := _etape_a_pied(ici, depart, fin)
 	return etape if etape != Vector3.INF else _vers_un_saut(ici, depart, fin, but)
 
 
+# Au bord d'un trou, sa case ne compte pas comme du sol : la plus proche qu'il rejoint
+# sans passer au-dessus du vide.
+func _case_de_depart(ici: Vector3) -> Vector2i:
+	var ici_meme := _case(ici)
+	if not _carte.is_point_solid(ici_meme):
+		return ici_meme
+	var meilleure := _case_libre(ici_meme)
+	var prix := INF
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			var case := ici_meme + Vector2i(x, z)
+			var loin := _plat(_point(case) - ici).length()
+			if loin < prix and _carte.is_in_boundsv(case) and not _carte.is_point_solid(case) and _chemin_libre(ici, _point(case)):
+				prix = loin
+				meilleure = case
+	return meilleure
+
+
 # Le point le plus loin qu'il peut rejoindre tout droit, sur le chemin ; INF : aucun chemin.
 func _etape_a_pied(ici: Vector3, depart: Vector2i, fin: Vector2i) -> Vector3:
-	var solide := _carte.is_point_solid(depart)
-	_carte.set_point_solid(depart, false)
 	var chemin := _carte.get_id_path(depart, fin)
-	_carte.set_point_solid(depart, solide)
+	if chemin.is_empty():
+		return Vector3.INF
 	for i in range(chemin.size() - 1, 0, -1):
-		if i == 1 or _chemin_libre(ici, _point(chemin[i])):
+		if _chemin_libre(ici, _point(chemin[i])):
 			return _point(chemin[i])
-	return Vector3.INF if chemin.is_empty() else _point(fin)
+	if chemin.size() == 1 or _plat(_point(depart) - ici).length() > 0.3:
+		return _point(depart)
+	return _point(chemin[1])
 
 
 # Aucun chemin à pied : il va là où un seul saut passe le trou, puis saute.
@@ -458,7 +481,7 @@ func _point(case: Vector2i) -> Vector3:
 
 func _dessiner_la_carte() -> void:
 	var terrain := _terrain()
-	var sol := [terrain, terrain.fois, snappedf(terrain.bas.surface(), 0.1)]
+	var sol := [terrain, terrain.fois, snappedf(terrain.bas.surface(), 0.1), _socles.size()]
 	if sol == _carte_de:
 		return
 	_carte_de = sol
@@ -469,7 +492,7 @@ func _dessiner_la_carte() -> void:
 	for x in range(-DEMI_COTE, DEMI_COTE + 1):
 		for z in range(-DEMI_COTE, DEMI_COTE + 1):
 			var point := terrain.global_position + Vector3(x, 0.0, z)
-			_carte.set_point_solid(Vector2i(x, z), not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)))
+			_carte.set_point_solid(Vector2i(x, z), _dans_un_socle(point) or not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)))
 
 
 # Un but au bord d'un trou, ou au-dessus : la case sûre la plus proche.
@@ -490,7 +513,13 @@ func _case(point: Vector3) -> Vector2i:
 
 func _chemin_libre(depart: Vector3, fin: Vector3) -> bool:
 	var pas := ceili(_plat(fin - depart).length() / 0.6)
-	return range(1, pas + 1).all(func(i: int) -> bool: return _sol(depart.lerp(fin, float(i) / pas)))
+	return range(1, pas + 1).all(func(i: int) -> bool:
+		var point := depart.lerp(fin, float(i) / pas)
+		return _sol(point) and not _dans_un_socle(point))
+
+
+func _dans_un_socle(point: Vector3) -> bool:
+	return _socles.any(func(socle: Vector3) -> bool: return _plat(socle - point).length() < TOUR_DU_SOCLE)
 
 
 func _sol(point: Vector3) -> bool:

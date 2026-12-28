@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_sorcier_pilote.gd
 ##   … -- 3 : à partir de la phase 3 seulement ; … -- 3 trace : une ligne par seconde ;
 ##   … -- 1 graine=12 : un autre tirage des attaques
+##   … -- trajets : ses déplacements seulement, autour des armes et par-dessus des trous
 ##
 ## Dans le vrai jeu (carte d'essai), avec le héros que le combat attend (niveau 60, tout
 ## en épique, à l'arc), par la commande /phase : à 1 point de vie, la phase recommence. Les
@@ -15,6 +16,7 @@ const Pilote := preload("res://scripts/boss_final/sorcier/pilote.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Etape := CombatFinal.Etape
 const NIVEAU := 60  # celui qui ouvre le portail
@@ -65,6 +67,12 @@ func _lancer() -> void:
 			graine = int(argument.trim_prefix("graine="))
 	seed(graine)
 	await _ouvrir_la_carte()
+	if "trajets" in arguments:
+		await _tester_les_armes()
+		await _tester_les_trous()
+		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+		quit(1 if _echecs > 0 else 0)
+		return
 	var temps := await _jouer(depart)
 	_verifier(_gagne, "le pilote bat le Sorcier, de la phase %d à la fin, en %s" % [depart, _minutes(temps)])
 	for phase: int in _durees:
@@ -144,6 +152,78 @@ func _jouer(depart: int) -> float:
 		temps += PAS_S
 	_pilote.lacher_tout()
 	return temps
+
+
+# D'où qu'il parte, il doit atteindre l'arc : les autres armes sont sur son chemin.
+func _tester_les_armes() -> void:
+	print(Commandes.executer("/phase 6"))
+	_pilote = Pilote.new(_joueur, _final)
+	for i in 90 * 60:
+		if _final._armes.size() > 1:
+			break
+		_pilote.jouer(PAS_S)
+		await physics_frame
+	_pilote.lacher_tout()
+	var arc: Node3D = _final._armes.filter(func(socle: Node3D) -> bool: return socle.objet == "arc_neant")[0]
+	arc.ouvert = false  # il l'atteint sans la prendre, pour recommencer
+	for socle: Node3D in _final._armes:
+		if socle == arc:
+			continue
+		var derriere := socle.global_position + (socle.global_position - arc.global_position).normalized() * 1.5
+		OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, derriere))
+		var temps := 0.0
+		while temps < 10.0 and _joueur.global_position.distance_to(arc.global_position) > 3.1:
+			_pilote.jouer(PAS_S)
+			await physics_frame
+			temps += PAS_S
+		_pilote.lacher_tout()
+		_verifier(temps < 10.0, "parti de derrière %s, il atteint l'arc en %.1f s" % [socle.objet, temps])
+
+
+# Des bandes effacées au hasard, comme par le rayon, et des trajets au hasard.
+func _tester_les_trous() -> void:
+	var terrain: Node3D = _final.sorcier.terrain
+	for socle: Node3D in _final._armes:  # le sol doit être libre
+		socle.queue_free()
+	_final._armes.clear()
+	_pilote._socles = []
+	var faits := 0
+	var hors_d_atteinte := 0
+	var rates := []
+	for bande in 14:
+		var angle := randf() * TAU
+		terrain.annoncer_le_rayon(terrain.global_position + Vector3(randf_range(-14, 14), 0, randf_range(-14, 14)),
+			Vector3.RIGHT.rotated(Vector3.UP, angle))
+		terrain.effacer_le_rayon()
+		for trajet in 6:
+			var depart: Vector3 = terrain.place_sure(terrain.global_position + _au_hasard(20.0))
+			var but: Vector3 = terrain.place_sure(terrain.global_position + _au_hasard(20.0))
+			OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, depart))
+			_pilote.lacher_tout()
+			var temps := 0.0
+			var tombe := false
+			while temps < 12.0 and not tombe and not _pilote._aller(but):
+				_pilote._relacher_le_saut()
+				await physics_frame
+				temps += PAS_S
+				tombe = _joueur.global_position.y < terrain.global_position.y - 1.0
+			_pilote.lacher_tout()
+			if temps < 12.0 and not tombe:
+				faits += 1
+			elif not tombe and _pilote._etape_a_pied(depart, _pilote._case(depart), _pilote._case(but)) == Vector3.INF \
+					and _pilote._chercher_un_saut(_pilote._case(depart), _pilote._case(but)).is_empty():
+				hors_d_atteinte += 1
+			else:
+				rates.append("%s : de %s à %s, resté en %s, %s" % ["tombé" if tombe else "bloqué", _pilote._case(depart),
+					_pilote._case(but), _joueur.global_position - terrain.global_position, _pilote._saut_prevu])
+	for rate: String in rates:
+		print("        ", rate)
+	_verifier(rates.is_empty(), "%d trajets réussis entre les trous, %d hors d'atteinte, %d ratés (il reste %.0f m² de sol)" % [
+		faits, hors_d_atteinte, rates.size(), terrain.bas.surface()])
+
+
+func _au_hasard(rayon: float) -> Vector3:
+	return Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * rayon * sqrt(randf())
 
 
 func _force_du_heros() -> Array:
