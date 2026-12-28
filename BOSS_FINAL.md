@@ -182,7 +182,7 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **Il frappe, et les courants changent.** Toutes les 10 s environ, deux tentacules se lèvent sur les deux carrefours et s'abattent ensemble : le courant de la gueule passe de l'un à l'autre. Rien d'autre ne change les courants, et il reste toujours 2 s pour choisir.
 
-**Ses attaques partent de ses propres tentacules.** On voit laquelle se lève, et ce qu'elle touche est exactement ce qu'on voit.
+**Ses attaques partent de ses propres tentacules.** On voit laquelle se lève, et ce qu'elle touche est exactement ce qu'on voit. Aucune zone n'est dessinée : la tentacule **rougeoie sous sa peau**, le long des ventouses et des bords, et l'eau se creuse et bouillonne là où elle va frapper. **Braise sombre, on dashe ; vieil or, on pare.** La forme le dit aussi : tranchante et hérissée dans un cas, ronde et fermée dans l'autre.
 
 **Il aspire** chaque fois que sa gueule s'ouvre : l'eau et les bulles filent vers elle. Dans un courant, à pleine vitesse, on résiste. Si on ralentit, si on lance un sort ou si on sort des courants, on glisse vers elle ; un dash s'en arrache. La gueule s'ouvre 4 s toutes les 10 s, ses yeux allumés 2,5 s avant, et toujours quand un oursin arrive.
 
@@ -190,7 +190,7 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté. Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
 
-1. **Les tentacules** : elles balaient (rouge), s'enroulent autour du joueur (jaune), et changent les courants.
+1. **Les tentacules** : elles balaient (braise), s'enroulent autour du joueur (vieil or), et changent les courants.
 2. **L'encre** : le même circuit et les mêmes oursins, mais dans le noir. On a 5 s pour se repérer, puis il faut conduire **de mémoire**. Aucune tentacule ne frappe : le dernier circuit vu reste le bon. Rien ne brille tout seul, mais tout ce qui remue l'eau (un tir, un sort, le joueur) laisse une **traînée bleue** de plancton. Un oursin n'apparaît que de près.
 3. **L'entonnoir** : il aspire sans arrêt, l'encre avec, de plus en plus fort à chaque oursin. La lumière revient. Sans rien faire, on est avalé en 10 s. Le coup qui envoie l'oursin dans la gueule fait remonter le joueur d'un cran : un seul geste, deux effets.
 

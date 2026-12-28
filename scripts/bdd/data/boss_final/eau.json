@@ -63,8 +63,9 @@
 		"enlace_m": [6, 1.8],
 		"corps_m": 0.9,
 		"entre_deux_jaunes_s": 5,
-		"couleur_rouge": "ff2618",
-		"couleur_jaune": "ffd21a"
+		"couleur_rouge": "e2330c",
+		"couleur_jaune": "dba13a",
+		"couleur_bascule": "9fd8e8"
 	},
 	"encre": {
 		"brouillard_clair": 0.006,

@@ -23,15 +23,30 @@ signal impact(point: Vector3)
 ## Elle est revenue contre le corps : on peut s'en servir de nouveau.
 signal revenue
 
+# La peau reste sombre et brûle par en dessous : des veines de braise ou d'or, les
+# ventouses, et les bords. Son image n'a que quatre couleurs : UV.x dit si l'on est sur le
+# dos (0,015), le ventre (0,04), le flanc (0,08) ou le bout d'une ventouse (0,11).
 const LUEUR := "shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, fog_disabled;
 uniform vec4 couleur : source_color = vec4(1.0, 0.8, 0.2, 1.0);
 uniform float force = 0.0;
+varying vec3 ici;
+void vertex() {
+	ici = VERTEX;
+}
 void fragment() {
+	float ventre = step(0.025, UV.x);
+	float ventouse = step(0.095, UV.x);
 	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	ALBEDO = couleur.rgb;
-	ALPHA = force * (0.16 + 0.7 * bord);  // sa peau se voit encore
+	vec3 p = ici * 420.0 + vec3(0.0, 0.0, TIME * 1.5);
+	float veine = smoothstep(0.3, 0.0, abs(dot(sin(p), cos(p.yzx))));
+	float croute = smoothstep(-0.7, 0.9, dot(sin(p * 0.6), cos(p.zxy * 0.6)));  // la braise couve par plaques
+	float feu = clamp(max(bord * mix(0.35, 1.2, croute), veine * mix(0.5, 0.85, ventre) + 0.15 * ventre), 0.0, 1.0);
+	feu = max(feu, ventouse);
+	ALBEDO = mix(couleur.rgb * 0.05, couleur.rgb, feu) + couleur.rgb * vec3(0.4, 1.0, 1.0) * ventouse * force;
+	ALPHA = clamp(force * 1.3, 0.0, 1.0) * mix(0.6, 1.0, feu);
 }"
+const LAMPES := [0.6, 1.0]  # où elles sont sur la tentacule, du corps au bout
 
 
 ## Range les os du modèle le long de « points » (monde), un point par os.
@@ -79,6 +94,9 @@ var _squelette: Skeleton3D
 var _plieur: Plieur
 var _parts: Array[float] = []     # la place de chaque os, de 0 (accroche) à 1 (bout)
 var _lueur: ShaderMaterial
+var _halo: MultiMeshInstance3D    # sa lumière dans l'eau ou dans l'air, vue de loin
+var _halo_matiere: StandardMaterial3D
+var _lampes: Array[OmniLight3D] = []  # et ce qu'elle éclaire autour d'elle
 var _cible: Variant = null        # Vector3 ou Callable ; null : au repos
 var _forme := ""
 var _options := {}
@@ -119,6 +137,7 @@ func preparer(bras: Node3D, valeurs: Dictionary) -> void:
 	for maille: MeshInstance3D in bras.find_children("*", "MeshInstance3D", true, false):
 		maille.material_overlay = _lueur
 		maille.extra_cull_margin = float(_reglages["portee_m"])  # elle s'allonge loin de sa boîte
+	_preparer_la_lumiere()
 	_au_repos()
 
 
@@ -140,6 +159,65 @@ func _chaine() -> Array[int]:
 			.is_equal_approx(_squelette.get_bone_global_rest(meilleure[1]).origin):
 		meilleure.remove_at(0)
 	return meilleure
+
+
+# Un rond de lumière douce sur chaque os, et deux lampes.
+func _preparer_la_lumiere() -> void:
+	var degrade := Gradient.new()
+	degrade.set_color(0, Color.WHITE)
+	degrade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	degrade.add_point(0.35, Color(1.0, 1.0, 1.0, 0.3))
+	var rond := GradientTexture2D.new()
+	rond.gradient = degrade
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(1.0, 0.5)
+	_halo_matiere = StandardMaterial3D.new()
+	_halo_matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_halo_matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_halo_matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_halo_matiere.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_halo_matiere.billboard_keep_scale = true
+	_halo_matiere.albedo_texture = rond
+	_halo_matiere.disable_fog = true
+	var carre := QuadMesh.new()
+	carre.material = _halo_matiere
+	_halo = MultiMeshInstance3D.new()
+	_halo.multimesh = MultiMesh.new()
+	_halo.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_halo.multimesh.mesh = carre
+	_halo.multimesh.instance_count = _parts.size()
+	_halo.top_level = true
+	_halo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_halo)
+	for part in LAMPES:
+		var lampe := OmniLight3D.new()
+		lampe.omni_range = float(_reglages["lampe_m"])
+		lampe.top_level = true
+		lampe.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(lampe)
+		_lampes.append(lampe)
+
+
+# [param force] : 0 éteinte, 1 au moment du coup.
+func _eclairer(force: float) -> void:
+	_lueur.set_shader_parameter("force", force)
+	_halo.visible = force > 0.01
+	for lampe in _lampes:
+		lampe.visible = force > 0.01
+		lampe.light_energy = force * float(_reglages["lampe_force"])
+	if force <= 0.01:
+		return
+	_halo_matiere.albedo_color.a = force * float(_reglages["halo_force"])
+	var large := float(_reglages["halo_m"])
+	_halo.multimesh.custom_aabb = AABB(accroche(), Vector3.ZERO).grow(float(_reglages["portee_m"]) * 1.5)
+	for i in _parts.size():
+		# Près du corps, rien : c'est la tentacule qu'on doit regarder, pas lui.
+		var taille := large * smoothstep(0.1, 0.5, _parts[i]) + 0.01
+		_halo.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * taille), _plieur.points[i]))
+	for n in LAMPES.size():
+		_lampes[n].global_position = _plieur.points[roundi(LAMPES[n] * (_parts.size() - 1))]
 
 
 # --- S'en servir --------------------------------------------------------------
@@ -170,7 +248,11 @@ func frapper(point: Variant, dans: float, forme: String, options := {}) -> void:
 	_restant = _duree
 	_frappe = false
 	_vise = _lire_la_cible()
-	_lueur.set_shader_parameter("couleur", Color(options.get("couleur", Color.WHITE)))
+	var teinte := Color(options.get("couleur", Color.WHITE))
+	_lueur.set_shader_parameter("couleur", teinte)
+	_halo_matiere.albedo_color = teinte
+	for lampe in _lampes:
+		lampe.light_color = teinte
 	_plieur.active = true
 	_poser_les_os()
 
@@ -230,7 +312,7 @@ func _au_repos() -> void:
 	_cible = null
 	_plieur.influence = 0.0
 	_plieur.active = false
-	_lueur.set_shader_parameter("force", 0.0)
+	_eclairer(0.0)
 	for nom in _lecteur.get_animation_list():
 		if "Idle" in nom:
 			_lecteur.get_animation(nom).loop_mode = Animation.LOOP_LINEAR
@@ -264,10 +346,10 @@ func _physics_process(delta: float) -> void:
 		part = 1.0 - smoothstep(0.0, 1.0, fini / revient)
 	_plieur.influence = part
 	_grosseur = lerpf(1.0, float(_reglages["grossit"]), part)
-	var annonce := clampf(1.0 - _restant / _duree, 0.0, 1.0)
-	_lueur.set_shader_parameter("force", 0.0 if not _options.has("couleur") \
-		else (0.75 * annonce if _restant > 0.0 else part))
 	_poser_les_os()
+	# Allumée dès qu'elle se lève, brûlante quand elle frappe.
+	var annonce := clampf(1.0 - _restant / _duree, 0.0, 1.0)
+	_eclairer(part * lerpf(0.6, 1.0, annonce * annonce) if _options.has("couleur") else 0.0)
 
 
 # Chaque os suit la même courbe avec un petit retard : l'accroche part la première, le
