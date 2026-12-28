@@ -10,7 +10,8 @@ extends CanvasLayer
 ##   en_dialogue : bool         (facultatif) mis à vrai tant que le panneau est ouvert
 ## Les textes viennent des données (quetes.json, pnjs.json). Aucune branche :
 ## une réplique, et au plus deux boutons. Si la récompense est au choix, « Rendre »
-## montre d'abord les objets ; rien n'est rendu avant « Prendre ».
+## montre d'abord les objets, et la somme d'argent proposée à la place ; rien n'est
+## rendu avant « Prendre ». Fermer garde la récompense pour plus tard.
 ##
 ## Le clic droit sert aussi à tourner la caméra (camera_rig.gd, qui reçoit les
 ## mêmes évènements) : on ne parle que si l'appui est bref et la souris presque
@@ -34,6 +35,8 @@ signal clic_gauche_bref(personnage: Node3D, point: Vector2)
 signal conversation_ouverte
 ## L'objet choisi en rendant une quête vient d'entrer dans le sac.
 signal objet_recu(cle: String)
+## Ou l'argent pris à la place, en cuivre.
+signal argent_recu(montant: int)
 
 const PORTEE := 4.0             # m, à l'horizontale
 const Calques := preload("res://scripts/calques.gd")
@@ -43,6 +46,8 @@ const APPUI_BREF := 250         # ms
 const MOUVEMENT_MAX := "souris_seuil_rotation_px"
 const DUREE_TROP_LOIN := 1.5    # s
 const DUREE_ANNONCE := 3.0      # s
+const SAC_PLEIN := "Sac plein : vends un objet ou prends l'argent."
+const ALERTE := Color("#ffb066")
 
 @onready var invite: Label = $Invite
 @onready var panneau: PanelContainer = $Panneau
@@ -155,6 +160,9 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if bref and is_instance_valid(_vise):
 		personnage_clique.emit(_vise)
 		if _vise.is_in_group("pnj_amicaux"):
+			var debug := get_node("/root/Debug")
+			debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(_vise),
+				"utilisé" if _a_portee(_vise) else "trop loin"])
 			if _a_portee(_vise):
 				_ouvrir(_vise)
 			else:
@@ -248,6 +256,8 @@ func _afficher() -> void:
 	bouton_fermer.visible = situation != "a_donner"
 	bouton_prendre.visible = false
 	choix.visible = false
+	texte.remove_theme_color_override("font_color")
+	panneau.remove_theme_stylebox_override("panel")
 
 
 func _sur_accepter() -> void:
@@ -271,16 +281,31 @@ func _sur_rendre() -> void:
 
 func _sur_prendre() -> void:
 	var choisi: String = choix.choisi()
-	if choisi != "" and _rendre(choisi):
+	if choisi == "":
+		return
+	if _sac_plein_pour(choisi):
+		get_node("/root/Debug").noter_objet("refusé, sac plein", choisi, 1,
+			"récompense de " + get_node("/root/Debug").id_de(_interlocuteur))
+		return
+	var argent: int = _donnees_joueur().quetes.argent_au_choix(_quete)
+	if not _rendre(choisi):
+		return
+	if choisi == Butin.MONNAIE:
+		argent_recu.emit(argent)
+	else:
 		objet_recu.emit(choisi)
 
 
 func _rendre(choisi := "") -> bool:
 	var joueur := _donnees_joueur()
+	var argent: int = joueur.quetes.argent_au_choix(_quete)
 	var rendue: bool = joueur.quetes.rendre(_quete, joueur.personnage, joueur.inventaire, choisi)
 	if rendue:
 		_jouer_son("quete_rendue")
-		if choisi != "":
+		if choisi == Butin.MONNAIE:
+			get_node("/root/Debug").noter("butin", "reçu : %s, à la place d'un objet, récompense de %s"
+				% [Butin.texte_monnaie(argent), get_node("/root/Debug").id_de(_interlocuteur)])
+		elif choisi != "":
 			get_node("/root/Debug").noter_objet("reçu", choisi, 1,
 				"récompense de " + get_node("/root/Debug").id_de(_interlocuteur))
 	if est_ouvert():
@@ -296,9 +321,9 @@ func _montrer_le_choix() -> void:
 		# Au niveau du joueur, comme tout ce qu'il trouve : il voit ce qu'il aura.
 		var objet := Butin.objet_possede(cle)
 		cles.append(Butin.au_niveau(joueur, objet["id"], objet["rarete"]))
-	choix.montrer(cles)
-	texte.text = Catalogue.obtenir_quete(_quete)["recompense"]["choix"]["phrase"]
+	choix.proposer(cles, joueur.quetes.argent_au_choix(_quete))
 	choix.visible = true
+	panneau.add_theme_stylebox_override("panel", choix.fond())
 	bouton_rendre.visible = false
 	bouton_prendre.visible = true
 	_actualiser_prendre()
@@ -306,9 +331,18 @@ func _montrer_le_choix() -> void:
 
 func _actualiser_prendre() -> void:
 	var choisi: String = choix.choisi()
-	var plein: bool = choisi != "" and not _donnees_joueur().inventaire.peut_recevoir(choisi)
-	bouton_prendre.disabled = choisi == "" or plein
-	bouton_prendre.text = "Sac plein" if plein else "Prendre"
+	bouton_prendre.disabled = choisi == ""
+	if _sac_plein_pour(choisi):
+		texte.text = SAC_PLEIN
+		texte.add_theme_color_override("font_color", ALERTE)
+	else:
+		texte.text = Catalogue.obtenir_quete(_quete)["recompense"]["choix"]["phrase"]
+		texte.remove_theme_color_override("font_color")
+
+
+# L'argent va dans la bourse : il entre toujours.
+func _sac_plein_pour(choisi: String) -> bool:
+	return choisi != "" and choisi != Butin.MONNAIE and not _donnees_joueur().inventaire.peut_recevoir(choisi)
 
 
 func _a_portee(pnj: Node3D) -> bool:
