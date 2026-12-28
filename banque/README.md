@@ -20,4 +20,5 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
+| `neant/sols` | cinq sols de pierre pour une arène ronde : images, shaders et générateurs |
 | `opengameart/vent` | boucle de vent |
