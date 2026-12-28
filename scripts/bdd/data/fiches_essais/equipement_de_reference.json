@@ -1,0 +1,56 @@
+{
+	"id": "equipement_de_reference",
+	"nom": "Des ennemis réglés pour un équipement donné",
+	"description": "Un ennemi normal est réglé pour un équipement complet peu commun de ton niveau, un boss ou un gardien pour un rare, le Sorcier pour un épique. Mieux équipé, on gagne plus vite et on tient plus longtemps ; moins bien, c'est l'inverse. Dans une vague, où ils frappent à plusieurs, chaque squelette frappe moins fort.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Affronter un squelette, puis Cethiel, avec une arme et une armure différentes.",
+	"trace": "réglée pour un équipement",
+	"reglages": [
+		{
+			"nom": "Ennemis normaux",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.defaut"
+		},
+		{
+			"nom": "Gardiens des îles",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.gardien"
+		},
+		{
+			"nom": "Cethiel et le dragon vert",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.dragon"
+		},
+		{
+			"nom": "Miniboss du boss final",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.miniboss"
+		},
+		{
+			"nom": "Sorcier",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "equipement_de_reference.sorcier"
+		},
+		{
+			"nom": "Sans armure : part de vie qu'un coup retire au plus",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "coup_max_sans_armure"
+		},
+		{
+			"nom": "Ennemi : budgets de dégâts par seconde voulue",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "ennemi_budgets"
+		},
+		{
+			"nom": "Ce qui reste du coup d'un squelette de vague (1 = tout)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "part_du_coup"
+		}
+	],
+	"etat": "jouable",
+	"issue": 213,
+	"passer_au_jeu": "Mettre \"equipement_de_reference\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json ; reporter « part_du_coup » de scripts/bdd/data/essai/vagues.json dans scripts/bdd/data/vagues.json. Le système « regle_degats » doit être allumé.",
+	"noeud": "",
+	"systeme": "equipement_de_reference"
+}
