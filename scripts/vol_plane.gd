@@ -95,6 +95,8 @@ var _ramene := false         # trop longtemps : le retour automatique, jusqu'au 
 var _restant := 0.0       # secondes de vol de combat
 var _pitch_max := 0.0
 var _compte: Label
+var _origine := ""        # ce qui a lancé ce vol, pour le fichier de partie
+var _duree := 0.0         # secondes de jeu depuis le décollage
 var _tir := Vector3.ZERO  # vitesse à plat d'un tir de canon, pendant la montée
 var _au_canon := false    # ce vol, ou la chute qui le suit, vient d'un tir
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
@@ -177,8 +179,9 @@ func point_de_chute():
 
 
 ## Projette le joueur en l'air. [param propres] remplace des valeurs de vol.json
-## pour ce vol ; [param combat] : vol de combat avant le vol plané.
-func decoller(propres := {}, combat := false) -> void:
+## pour ce vol ; [param combat] : vol de combat avant le vol plané ; [param origine] :
+## ce qui le lance, pour le fichier de partie.
+func decoller(propres := {}, combat := false, origine := "?") -> void:
 	if actif() or not _joueur.get_node("CombatJoueur").est_vivant():
 		return
 	_joueur.get_node("CombatJoueur").interrompre()
@@ -194,14 +197,16 @@ func decoller(propres := {}, combat := false) -> void:
 	_cap = _joueur.cap
 	_derniere_position = _joueur.global_position
 	point_de_depart = _joueur.global_position
+	_origine = origine
+	_duree = 0.0
 	_jouer_clip()
-	get_node("/root/Debug").noter("vol", "décollage en " + get_node("/root/Debug").lieu(point_de_depart))
+	_noter("décollage en %s : %s" % [_lieu(point_de_depart), origine])
 	vol_change.emit(true)
 
 
 ## Tire le joueur comme un boulet, à [param vitesse] (m/s) ; vol plané ensuite.
 func tirer(vitesse: Vector3) -> void:
-	decoller()
+	decoller({}, false, "canon")
 	if etat != Etat.MONTEE:
 		return
 	_au_canon = true
@@ -253,8 +258,9 @@ func interdit(point: Vector3) -> bool:
 		func(iles: Node) -> bool: return iles.porte(point))
 
 
-## Finit le vol ; le joueur retombe ou reprend pied.
-func arreter() -> void:
+## Finit le vol ; le joueur retombe ou reprend pied. [param pourquoi] : pour le
+## fichier de partie.
+func arreter(pourquoi := "interrompu") -> void:
 	if not actif():
 		return
 	if etat == Etat.COMBAT:
@@ -271,15 +277,31 @@ func arreter() -> void:
 	chevalier.rotation.x = 0.0
 	chevalier.rotation.z = 0.0
 	_joueur.reprendre_animation()
-	get_node("/root/Debug").noter("vol", "fin du vol en " + get_node("/root/Debug").lieu(_joueur.global_position))
+	_noter("fin du vol en %s : %s, %.1f s, %d m parcourus" % [_lieu(_joueur.global_position), pourquoi, _duree,
+		_loin_du_depart()])
 	vol_change.emit(false)
+
+
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("vol", message)
+
+
+func _lieu(point: Vector3) -> String:
+	return get_node("/root/Debug").lieu(point)
+
+
+# À plat, en mètres.
+func _loin_du_depart() -> int:
+	var ecart := _joueur.global_position - point_de_depart
+	return roundi(Vector2(ecart.x, ecart.z).length())
 
 
 ## Une image de vol. Appelée par player.gd tant que actif() est vrai.
 func avancer(delta: float) -> void:
+	_duree += delta
 	if _joueur.global_position.distance_to(_derniere_position) > SAUT_DE_POSITION:
 		_joueur.velocity = Vector3.ZERO
-		arreter()
+		arreter("emmené ailleurs")
 		return
 	var voulue := _direction_voulue()
 	if attaques_permises():
@@ -300,6 +322,7 @@ func avancer(delta: float) -> void:
 		_joueur.velocity = Vector3(touches.x,
 			_joueur.velocity.y - _joueur.gravite * delta, touches.z)
 		if _joueur.velocity.y <= 0.0:
+			_noter("monté à %.1f m : %s" % [_joueur.global_position.y - point_de_depart.y, _origine])
 			if _combat_prevu:
 				_commencer_combat()
 			else:
@@ -314,7 +337,7 @@ func avancer(delta: float) -> void:
 		_piloter_la_descente(delta)
 	else:
 		if Input.is_action_just_pressed("sauter"):
-			arreter()
+			arreter("voile fermée par le joueur")
 			return
 		_vitesse = move_toward(_vitesse, _allure,
 			reglages["acceleration_plane"] * delta)
@@ -332,15 +355,16 @@ func avancer(delta: float) -> void:
 		_echanger(_joueur.global_position.y - _derniere_position.y, delta)
 	_derniere_position = _joueur.global_position
 	_pencher(ancien_cap, delta)
-	if etat == Etat.PLANE and (_joueur.is_on_floor() or _dans_l_eau()
-			or _heurte_de_face(devant) or _coince(delta)):
-		# Même en plein piqué, il se pose ou entre dans l'eau comme en planant.
-		_joueur.velocity.y = maxf(_joueur.velocity.y, -float(reglages["chute_par_seconde"]))
-		arreter()
+	if etat == Etat.PLANE:
+		var pourquoi := _fin_du_plane(devant, delta)
+		if pourquoi != "":
+			# Même en plein piqué, il se pose ou entre dans l'eau comme en planant.
+			_joueur.velocity.y = maxf(_joueur.velocity.y, -float(reglages["chute_par_seconde"]))
+			arreter(pourquoi)
 	elif etat == Etat.COMBAT:
 		_tenir_la_pose()
 		if _joueur.is_on_floor():
-			arreter()
+			arreter("sol touché")
 		elif _restant < delta * 0.5 or _dans_l_eau():
 			_finir_combat()
 			_commencer_descente()
@@ -351,7 +375,18 @@ func avancer(delta: float) -> void:
 		if (_joueur.is_on_floor() and _surface_sous(_joueur.global_position)["terre"]) \
 				or _temps_descente > DUREE_MAXIMALE_DESCENTE:
 			_joueur.velocity = Vector3.ZERO
-			arreter()
+			arreter("sol touché" if _joueur.is_on_floor() else "descente trop longue")
+
+
+# Ce qui met fin au vol plané à cette image, "" si rien.
+func _fin_du_plane(devant: Vector3, delta: float) -> String:
+	if _joueur.is_on_floor():
+		return "sol touché"
+	if _dans_l_eau():
+		return "eau touchée"
+	if _heurte_de_face(devant):
+		return "obstacle de face"
+	return "coincé" if _coince(delta) else ""
 
 
 # La vitesse verticale demandée par le regard : [param chute] sans piqué. Seulement
@@ -642,7 +677,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _joueur.is_on_floor():
 		_chute_surveillee = false
+		_noter("posé en %s, à %d m du départ : %s" % [_lieu(_joueur.global_position), _loin_du_depart(), _origine])
 		if _au_canon and interdit(_joueur.global_position):
+			_noter("renvoyé au départ : la foudre ferme les îles")
 			_renvoyer()
 		if _atterrissage_attendu:
 			_atterrissage_attendu = false

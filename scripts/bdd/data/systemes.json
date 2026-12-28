@@ -1,6 +1,8 @@
 {
 	"_": "Systèmes activables. Ici : la carte de jeu. essai/systemes.json ne liste que ce qui diffère.",
 	"bois": false,
+	"pierre": false,
+	"outils_qualite": false,
 	"auto_attaque_joueur": false,
 	"coffres": false,
 	"rachat_marchand": false,
@@ -17,6 +19,8 @@
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"mort_animee": false,
+	"hors_carte": true,
+	"degats_de_chute": false,
 	"gardiens_iles": false,
 	"meteores_boss": false,
 	"vie_selon_niveau": false,
@@ -29,8 +33,10 @@
 	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
+	"controles": false,
 	"chiffres_degats": false,
 	"curseur": false,
+	"degats_recus": false,
 	"donjon_ouvert": false,
 	"regle_degats": false,
 	"vie_en_secondes": false,
@@ -42,9 +48,11 @@
 	"une_seule_fenetre": false,
 	"boutique_a_onglets": false,
 	"tout_vendre": false,
+	"boutons_cadres": false,
 	"pique": false,
 	"longue_vue": false,
 	"textes_clic_droit": false,
 	"boss_final": false,
-	"attaque_1_zone": false
+	"attaque_1_zone": false,
+	"construction": false
 }

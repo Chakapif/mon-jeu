@@ -22,6 +22,11 @@
 			"cle": "dash.duree"
 		},
 		{
+			"nom": "Recharge du dash (s)",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "dash.delai_recharge"
+		},
+		{
 			"nom": "Vitesse du squelette guerrier (m/s)",
 			"fichier": "scripts/bdd/data/pnjs.json",
 			"cle": "squelette_guerrier.vitesse"
