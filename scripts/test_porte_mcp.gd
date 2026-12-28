@@ -12,6 +12,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const DOSSIER := "user://test_porte"
 const PARTIE := "user://test_porte/partie.json"
 const TROP_FORT := 203
+const DUREE_MAX := 400.0  # s
 
 
 class FausseListe extends Node:
@@ -130,6 +131,9 @@ func _effacer() -> void:
 
 
 func _lancer() -> void:
+	create_timer(DUREE_MAX).timeout.connect(func() -> void:
+		print("  [ECHEC] test arrêté en route : une erreur plus haut")
+		quit(1))
 	_effacer()
 	_joueur = root.get_node("Joueur")
 	_sauvegarde = root.get_node("Sauvegarde")

@@ -392,7 +392,7 @@ static func _ennemis_appeler(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	if recus["pnj"] not in possibles:
 		return _inconnu("Ennemi", recus["pnj"], possibles)
 	for rang: int in recus["nombre"]:
-		var cote := (rang - (recus["nombre"] - 1) / 2.0) * ECART
+		var cote: float = (rang - (recus["nombre"] - 1) / 2.0) * ECART
 		panneau.appeler(recus["pnj"], cote).set_meta("origine", ORIGINE)
 	return _oui("%d × %s devant le héros" % [recus["nombre"], Catalogue.obtenir_pnj(recus["pnj"])["nom"]])
 

@@ -270,8 +270,8 @@ func appeler(id_pnj: String, cote := 0.0) -> Node3D:
 	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
 	ennemi.set_meta("origine", "panneau F1")
 	var corps := _corps()
-	var devant: Vector3 = -corps.get_node("Knight").global_basis.z
-	var point := corps.global_position - devant.normalized() * 8.0 + corps.get_node("Knight").global_basis.x.normalized() * cote
+	var tourne: Basis = corps.get_node("Knight").global_basis
+	var point := corps.global_position + tourne.z.normalized() * 8.0 + tourne.x.normalized() * cote
 	get_tree().current_scene.add_child(ennemi)
 	ennemi.global_position = _au_sol(Vector2(point.x, point.z), point)
 	ennemi.poste = ennemi.global_position
