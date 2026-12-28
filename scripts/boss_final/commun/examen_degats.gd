@@ -25,6 +25,7 @@ signal fini(reussi: bool)
 ## Le seuil vient d'être passé : pour qui veut conclure sans attendre (fermer()).
 signal seuil_atteint
 
+const Resistances := preload("res://scripts/resistances.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
@@ -47,7 +48,7 @@ func ouvrir(la_cible: Node3D, duree_s: float, adversaire := ReglagesBossFinal.MI
 	cible = la_cible
 	restant = duree_s
 	infliges = 0.0
-	seuil = maxf(seuil_pour(self, duree_s, adversaire), 1.0)
+	seuil = maxf(seuil_pour(self, duree_s, adversaire, Resistances.de(cible)), 1.0)
 	_ouvert = true
 	if cible.has_signal("blesse"):
 		cible.connect("blesse", _compter)
@@ -81,23 +82,27 @@ func annuler() -> void:
 
 
 ## Ce qu'il faut infliger en [param duree_s] secondes, tous joueurs réunis.
-static func seuil_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS) -> float:
+## [param resistances] : celles de la cible, pour que le joueur parfait les subisse aussi.
+static func seuil_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
+		resistances := {}) -> float:
 	return _joueurs(noeud) * float(_reglages()["part"]) \
-		* degats_parfaits(noeud.get_node("/root/Joueur").personnage, duree_s, adversaire)
+		* degats_parfaits(noeud.get_node("/root/Joueur").personnage, duree_s, adversaire, resistances)
 
 
 ## La vie d'un combattant qui doit tenir [param duree_s] secondes face à des joueurs
 ## moyens (vie_selon_niveau.json), avec l'équipement de référence. À remplacer par
 ## VieSelonNiveau.vie_pour(joueur, duree, rareté) quand elle prendra une rareté.
-static func vie_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS) -> int:
+static func vie_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
+		resistances := {}) -> int:
 	return maxi(roundi(_joueurs(noeud) * _degats(noeud.get_node("/root/Joueur").personnage, duree_s, adversaire,
-		VieSelonNiveau.reglage("part_reelle"), VieSelonNiveau.reglage("part_contact"))), 1)
+		VieSelonNiveau.reglage("part_reelle"), VieSelonNiveau.reglage("part_contact"), resistances)), 1)
 
 
 ## Dégâts d'un joueur parfait du niveau de [param personnage], avec l'arme de
 ## référence.
-static func degats_parfaits(personnage: Object, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS) -> float:
-	return _degats(personnage, duree_s, adversaire, 1.0, 1.0)
+static func degats_parfaits(personnage: Object, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
+		resistances := {}) -> float:
+	return _degats(personnage, duree_s, adversaire, 1.0, 1.0, resistances)
 
 
 static func _joueurs(noeud: Node) -> int:
@@ -107,10 +112,12 @@ static func _joueurs(noeud: Node) -> int:
 # [param part_sorts] : part de l'enchaînement parfait vraiment faite ; [param contact] :
 # part du temps où l'attaque automatique touche. Le plus petit des styles : personne
 # n'est désavantagé.
-static func _degats(personnage: Object, duree_s: float, adversaire: String, part_sorts: float, contact: float) -> float:
+static func _degats(personnage: Object, duree_s: float, adversaire: String, part_sorts: float, contact: float,
+		resistances: Dictionary) -> float:
 	var resultat := INF
 	for style: Dictionary in _reglages()["styles"]:
-		var possible := _enchainement(personnage, style, duree_s, ReglagesBossFinal.rarete(adversaire), contact)
+		var possible := _enchainement(personnage, style, duree_s, ReglagesBossFinal.rarete(adversaire), contact,
+			resistances)
 		resultat = minf(resultat, part_sorts * possible.x + contact * possible.y)
 	return resultat
 
@@ -120,7 +127,8 @@ static func _reglages() -> Dictionary:
 
 
 # x : les sorts et les coups ; y : l'attaque automatique, si elle touchait toujours.
-static func _enchainement(personnage: Object, style: Dictionary, duree_s: float, rarete: String, contact: float) -> Vector2:
+static func _enchainement(personnage: Object, style: Dictionary, duree_s: float, rarete: String, contact: float,
+		resistances: Dictionary) -> Vector2:
 	var niveau: int = personnage.obtenir_niveau() if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else 1
 	var arme := int(Catalogue.obtenir_objet(Butin.cle(style["arme"], rarete, niveau))["degats"])
 	# Avec les caractéristiques, l'arme seule ne dit plus tout : les seize pièces comptent.
@@ -141,6 +149,8 @@ static func _enchainement(personnage: Object, style: Dictionary, duree_s: float,
 			else RegleDegats.coup_de_reference(personnage, base, rarete, {}, style["arme"])
 		intervalle = Catalogue.reglage("auto_attaque_intervalle%s_s" % style["automatique"])
 	var compte := {}
+	for fiche: Dictionary in fiches:
+		fiche["degats"] = Resistances.appliquer(resistances, fiche["degats"], fiche.get("element", ""))
 	var barre := VieSelonNiveau.enchainer(fiches, duree_s, compte, contact * auto / intervalle if auto > 0 else 0.0)
 	return Vector2(barre, VieSelonNiveau.auto_attaques(auto, intervalle, duree_s - compte.get("incantation_s", 0.0)))
 

@@ -11,9 +11,10 @@ extends RefCounted
 ##   get_node("/root/Debug").annoncer_coup("foudre")
 ##
 ## C'est aussi ici que se tire le coup critique (caracteristiques.gd) : une fois par
-## ennemi touché.
+## ennemi touché. Et ici qu'un ennemi résiste à l'élément du sort (resistances.gd).
 
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const Resistances := preload("res://scripts/resistances.gd")
 
 ## Pourquoi un coup n'a rien retiré (dernier paramètre du signal, "" sinon).
 const MANNEQUIN := "mannequin"  # il ne perd jamais de vie
@@ -23,7 +24,8 @@ const PALIER := "palier"        # sa vie est retenue pour l'instant (dragon vola
 const INTOUCHABLE := "intouchable"
 
 
-## Renvoie la force du coup, critique compris : c'est elle qui va au journal.
+## Renvoie la force du coup, critique et résistance compris : c'est elle qui va au
+## journal.
 ## [param critiquable] : faux pour ce qui découle d'un autre coup (une brûlure).
 static func porter(cible: Node3D, voulu: int, critiquable := true) -> int:
 	if voulu <= 0:
@@ -32,6 +34,7 @@ static func porter(cible: Node3D, voulu: int, critiquable := true) -> int:
 	var critique: bool = critiquable and racine.get_node("Joueur").personnage.reussit_un_critique()
 	if critique:
 		voulu = roundi(voulu * float(Caracteristiques.reglage("critique_multiplie")))
+	voulu = Resistances.reduire(cible, voulu, racine.get_node("Debug").coup_en_cours())
 	var personnage: Personnage = cible.get("personnage")
 	var avant := personnage.obtenir_pv() if personnage != null else 0
 	var evite := DEJA_MORT if personnage != null and avant <= 0 else ""

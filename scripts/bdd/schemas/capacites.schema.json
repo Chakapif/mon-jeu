@@ -17,6 +17,16 @@
    "type": {
     "type": "string"
    },
+   "element": {
+    "type": "string",
+    "enum": [
+     "air",
+     "eau",
+     "feu",
+     "terre",
+     "foudre"
+    ]
+   },
    "cout_mana": {
     "type": "integer"
    },
