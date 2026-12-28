@@ -217,6 +217,7 @@ ces appels ne font rien.
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, position, d'où il vient), coincé, dégagé, mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu, coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), rangé et repris (coffre personnel), perdu |
+| `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
