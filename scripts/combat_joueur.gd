@@ -109,6 +109,10 @@ var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requis
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
+# Longue-vue de MJ (vol_mj.gd, longue_vue.gd), carte d'essai seulement.
+var intouchable := false         # ni coup reçu, ni capacité, ni auto-attaque
+var ignore_des_ennemis := false  # ils le croient mort : ils rentrent à leur poste
+var longue_vue_en_main := false  # ce n'est pas une arme : ni coup, ni sort
 var _incantation := {}     # capacité en préparation
 var _incante := 0.0        # secondes de préparation écoulées
 var _barre_incantation: CanvasLayer
@@ -423,15 +427,18 @@ func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
 
 
-# Vrai pendant la scène de la mort : plus rien ne touche le corps.
+# Vrai pendant la scène de la mort, et dans le vol ou la visée de MJ : plus rien ne
+# touche le corps.
 func _en_mort() -> bool:
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
-	return retour != null and retour.en_cours()
+	return intouchable or retour != null and retour.en_cours()
 
 
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
 # et pendant la descente qui suit, tout marche sauf le dash.
 func _vol_interdit(capacite: Dictionary) -> bool:
+	if longue_vue_en_main:
+		return true
 	if capacite.get("effet", "") == "blocage":
 		return false
 	var vol := _joueur.get_node_or_null("VolPlane")
@@ -631,7 +638,7 @@ func reduction_armure() -> float:
 
 
 func est_vivant() -> bool:
-	return stats != null and not stats.est_mort()
+	return stats != null and not stats.est_mort() and not ignore_des_ennemis
 
 
 func _barre() -> Array:
