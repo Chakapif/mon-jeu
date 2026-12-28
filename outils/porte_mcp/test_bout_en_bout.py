@@ -88,6 +88,35 @@ async def appeler(client, outil, parametres=None):
     return not reponse.is_error, json.loads(texte.split("\n", 1)[1]) if "\n{" in texte else {}
 
 
+async def essayer_la_liste(client, messages):
+    """La liste « à tester » du jeu (F2) : ajouter une ligne, la voir se cocher, la relire, la retirer."""
+    presente, _ = await appeler(client, "essais_lire")
+    if not presente:
+        print("  (cette version du jeu n'a pas de liste « à tester »)")
+        return
+    fichier = messages / "a_tester.jsonl"
+    # Sa trace est aussi dans son texte : l'ajouter ne doit pas la cocher.
+    ligne = {"id": "bourse", "texte": "Changer la bourse : 79 cuivre", "trace": "79 cuivre"}
+    ok, etat = await appeler(client, "essai_ajouter", ligne)
+    vues = {vue["id"]: vue for vue in etat.get("lignes", [])}
+    verifier(ok and list(vues) == ["bourse"] and json.loads(fichier.read_text(encoding="utf-8")) == ligne,
+             "ligne ajoutée au fichier du jeu")
+    with open(fichier, "a", encoding="utf-8") as suite:  # sans passer par la porte, en même temps
+        suite.write(json.dumps({"id": "clic", "texte": "Cocher à la main"}) + "\n")
+    await anyio.sleep(1.5)
+    _, etat = await appeler(client, "essais_lire")
+    verifier([(vue["id"], vue["coche"]) for vue in etat["lignes"]] == [("bourse", False), ("clic", False)],
+             "relue avec celle écrite à la main, rien n'est coché d'avance")
+    await appeler(client, "heros", {"pieces": 79})
+    _, etat = await appeler(client, "essais_lire")
+    verifier([vue["coche"] for vue in etat["lignes"]] == [True, False] and etat["lignes"][0]["facon"] == "par le journal",
+             "l'essai fait se coche tout seul, et l'assistant le voit")
+    await appeler(client, "essai_cocher", {"id": "clic"})
+    _, etat = await appeler(client, "essai_retirer", {"id": "bourse"})
+    verifier([(vue["id"], vue["coche"]) for vue in etat["lignes"]] == [("clic", True)]
+             and "bourse" not in fichier.read_text(encoding="utf-8"), "cocher et retirer")
+
+
 async def essai(dossier, partie):
     donnees = dossier / "donnees"
     messages = donnees / "godot/app_userdata/Mon Jeu 3D/messages"
@@ -126,6 +155,7 @@ async def essai(dossier, partie):
             verifier(apres["barre_objets"][:2] == [ARC.replace("60", "40"), "potion_vie"], "barre d'objets")
             verifier(apres["heros"]["pieces"] == 77, "pièces intactes")
             await appeler(client, "message", {"texte": "C'est fait."})
+            await essayer_la_liste(client, messages)
             await appeler(client, "heros", {"pieces": 78})
             await anyio.sleep(2)  # la partie s'écrit
             # GODOT peut être un lanceur : on cherche Godot lui-même.
