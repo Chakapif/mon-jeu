@@ -323,6 +323,7 @@ func _ouvrir_le_passage() -> void:
 	passage = Passage.new()
 	passage.name = "Passage"
 	passage.couleur = Color(_reglages["couleurs"][element])
+	passage.lieu = element
 	dalle.add_child(passage)
 	var lieu := dalle.lieu(element)
 	passage.global_transform = Transform3D(Basis.looking_at(lieu - dalle.global_position), lieu)
