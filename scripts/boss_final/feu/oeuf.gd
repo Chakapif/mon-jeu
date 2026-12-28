@@ -17,6 +17,7 @@ var direction := Vector2.RIGHT
 var cible: Cible
 
 var _coquille: StandardMaterial3D
+static var _veines: NoiseTexture2D  # les mêmes pour tous les œufs
 
 
 func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float) -> void:
@@ -24,10 +25,13 @@ func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float)
 	derive = vitesse
 	var rayon := float(fiche["rayon_m"])
 	_coquille = StandardMaterial3D.new()
-	_coquille.albedo_color = couleur.lerp(Color(0.3, 0.1, 0.05), 0.35)
+	# Une coquille sombre, parcourue de veines de braise : chaque coup les ravive.
+	_coquille.albedo_color = couleur.darkened(0.7)
 	_coquille.emission_enabled = true
 	_coquille.emission = couleur
-	_coquille.emission_energy_multiplier = 0.7
+	_coquille.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	_coquille.emission_texture = _les_veines()
+	_coquille.emission_energy_multiplier = 1.4
 	var forme := SphereMesh.new()
 	forme.radius = rayon
 	forme.height = rayon * 2.7
@@ -58,6 +62,25 @@ func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float)
 	cible.global_position = global_position
 	cible.blesse.connect(_sur_coup)
 	cible.mort.connect(func() -> void: brise.emit())
+
+
+static func _les_veines() -> NoiseTexture2D:
+	if _veines == null:
+		var bruit := FastNoiseLite.new()
+		bruit.noise_type = FastNoiseLite.TYPE_CELLULAR
+		bruit.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		bruit.frequency = 0.025
+		var teinte := Gradient.new()  # clair au bord des cellules, éteint au milieu
+		teinte.set_color(0, Color.WHITE)
+		teinte.set_offset(1, 0.3)
+		teinte.set_color(1, Color(0.06, 0.06, 0.06))
+		_veines = NoiseTexture2D.new()
+		_veines.width = 256
+		_veines.height = 128
+		_veines.seamless = true
+		_veines.noise = bruit
+		_veines.color_ramp = teinte
+	return _veines
 
 
 func a_plat() -> Vector2:
