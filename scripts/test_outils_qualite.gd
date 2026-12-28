@@ -69,6 +69,13 @@ func _tester_les_cles() -> void:
 	_verifier(["pioche:pierre", "pioche:rare", "epee:cuivre", "pioche:cuivre:5"].all(
 		func(cle: String) -> bool: return Catalogue.obtenir_objet(cle).is_empty()),
 		"ni pioche rare, ni épée en cuivre, ni pioche de niveau 5")
+	# La longue-vue : un outil, mais ni pioche ni hache.
+	var outils: Array = Catalogue.reglages_outils()["outils"].values()
+	var autres := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["type"] == "outil" and not o["id"] in outils)
+	_verifier(not autres.is_empty() and autres.all(func(o: Dictionary) -> bool:
+		return not o["rarete"] in QUALITES and Outils.effet(o["id"]) == "" and QUALITES.all(
+			func(q: String) -> bool: return Catalogue.obtenir_objet(o["id"] + ":" + q).is_empty())),
+		"un outil sans qualité n'en reçoit jamais : %s" % [autres.map(func(o: Dictionary) -> String: return o["id"] + " " + o["rarete"])])
 	_verifier(Catalogue.lister_raretes().size() == 5 and not Catalogue.lister_raretes().any(
 		func(r: Dictionary) -> bool: return r["id"] in QUALITES), "les raretés de l'équipement sont les mêmes")
 	var prix: Array = QUALITES.map(func(q: String) -> int: return Butin.prix(Outils.cle("pioche", q)))
