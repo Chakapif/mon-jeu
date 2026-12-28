@@ -47,6 +47,7 @@ func _lancer() -> void:
 	await _poursuite()
 	await _coup()
 	await _derriere_lui()
+	await _trop_lourd()
 	await _chaleur()
 	await _mort()
 	await _commande()
@@ -138,6 +139,27 @@ func _derriere_lui() -> void:
 	infernal.oublier_joueur()
 	await _images(3)
 	_verifier(infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").is_empty(), "coup abandonné : la zone rouge part avec lui")
+	infernal.free()
+
+
+func _trop_lourd() -> void:
+	await _poser(Vector3(3.0, 0.0, 0.0))
+	var infernal := await _debout(Vector3.ZERO)
+	await _attendre_le_coup(infernal)
+	var place: Vector3 = infernal.global_position
+	infernal.repousser(Vector3.LEFT, 5.0)
+	infernal.etourdir(2.0)
+	await _images(20)
+	_verifier(not infernal.zone.is_empty() and infernal.global_position.distance_to(place) < 0.1,
+			"trop lourd : ni repoussé, ni étourdi")
+	var combat: Node = _joueur.get_node("CombatJoueur")
+	combat._bouclier = 10.0
+	_perso.restaurer_tout()
+	var pv := _perso.obtenir_pv()
+	while not infernal.zone.is_empty():
+		await physics_frame
+	combat._bouclier = 0.0
+	_verifier(_perso.obtenir_pv() < pv, "zone rouge : le bouclier n'arrête pas son coup")
 	infernal.free()
 
 

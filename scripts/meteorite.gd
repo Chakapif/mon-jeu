@@ -60,17 +60,13 @@ func dans_la_zone(point: Vector3) -> bool:
 
 
 func _frapper() -> void:
-	var debug := get_node("/root/Debug")
-	debug.annoncer_coup("météorite")
-	if debug.has_method("annoncer_attaque"):
-		debug.annoncer_attaque(self, "météorite")
 	var touches: Array = []
 	for groupe in reglages["blesse"]:
 		for cible: Node3D in get_tree().get_nodes_in_group(groupe):
 			if dans_la_zone(cible.global_position) and _a_decouvert(cible):
 				touches.append(cible)
 	for cible: Node3D in touches:
-		Explosion.blesser(cible, _degats_pour(cible))
+		_blesser(cible)
 		Bousculade.bousculer(cible, _fuite(cible), float(reglages["recul_m"]))
 	_noter("choc en %s, %d touché(s)" % [get_node("/root/Debug").lieu(global_position), touches.size()])
 	tombee.emit(touches)
@@ -91,13 +87,19 @@ func _fuite(cible: Node3D) -> Vector3:
 	return sens if sens.length() > 0.05 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 
 
-# Pour le héros, comme tout coup d'ennemi : la part voulue, armure de référence comptée.
-func _degats_pour(cible: Node) -> int:
+# Pour le héros, comme tout coup d'ennemi : la part voulue, armure de référence
+# comptée. Zone rouge : le bouclier n'y peut rien.
+func _blesser(cible: Node3D) -> void:
+	var debug := get_node("/root/Debug")
 	var part := float(reglages["part_de_vie"])
 	if cible.is_in_group("joueur"):
-		return roundi(get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-				* RegleDegats.avant_armure(part, RegleDegats.rarete_de_reference("meteorite")))
-	return roundi(cible.personnage.obtenir_pv_max() * part) if "personnage" in cible else 0
+		debug.annoncer_attaque("météorite", "choc")
+		cible.get_node("CombatJoueur").recevoir_degats(roundi(
+				get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+				* RegleDegats.avant_armure(part, RegleDegats.rarete_de_reference("meteorite"))), true)
+	elif "personnage" in cible:
+		debug.annoncer_coup("météorite")
+		Explosion.blesser(cible, roundi(cible.personnage.obtenir_pv_max() * part))
 
 
 func _noter(message: String) -> void:

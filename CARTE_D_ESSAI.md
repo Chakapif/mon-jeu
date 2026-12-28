@@ -15,9 +15,11 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Boss : le dragon Cethiel | jouable |
 | Boss final : le Sorcier dans le Néant | en préparation |
 | Bouclier sur la touche 2 | jouable |
+| La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
 | Butin à ton niveau | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
+| Chiffres de dégâts | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -25,6 +27,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Ça cogne : repousser, étourdir, arrêter un coup | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
 | Dôme magique | jouable |
@@ -34,13 +37,15 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
+| Des ennemis réglés pour un équipement donné | jouable |
 | Gardiens des îles | jouable |
+| Le gros coup du porteur de hache | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
-| Le marchand vend de tout, selon la réputation | jouable |
+| Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
@@ -55,6 +60,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -63,9 +69,12 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tout perdu à la mort | jouable |
+| Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
+| Trois marchands : armes, armures, potions | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
+| Vagues : moins d'ennemis, plus solides | en préparation |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -230,20 +239,36 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 | Coût en mana | 10 | 10 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) | 5 | 5 | `scripts/bdd/data/capacites.json` |
 
+## La boutique à deux onglets, comme la fenêtre de Maëlle
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Chez un marchand, deux onglets. « Acheter » range les pièces par emplacement, comme les récompenses de Maëlle, avec ce qui est porté en face et le prix à droite ; les potions et le reste ont leur rubrique. Un bord vert marque ce qui vaut mieux que la pièce portée, un prix en rouge ce qui est trop cher. « Vendre » montre le sac, et à côté ce qu'on peut racheter. Les pièces du joueur se lisent dans les deux. Le fond est plein : rien ne se lit au travers.
+
+- **Où** : Chez n'importe quel marchand de la carte d'essai.
+- **Comment l'essayer** : Clic droit sur Gaspard, un clic sur une ligne pour acheter ; onglet « Vendre », clic droit sur une case du sac.
+- **Pour le mettre dans le jeu** : Mettre "boutique_a_onglets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. L'ancienne fenêtre, scripts/fenetre_marchand.gd, reste la base.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| La fenêtre : taille, largeur des colonnes, taille des cases | voir le fichier | voir le fichier | `scripts/boutique_onglets.gd` |
+| Les couleurs « mieux » et « trop cher » | voir le fichier | voir le fichier | `scripts/rayon_marchand.gd` |
+
 ## Butin à ton niveau
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
 - **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
-- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
+- **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories, armures et tout_au_maximum de essai/butin.json dans butin.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
 | Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| À la place d'un objet quand tout est au maximum (poids de chacun, or en cuivre) | [] | [{ "objet": "piece", "poids": 6.0, "quantite": [200.0, 400.0] }, { "objet": "potion_vie", "poids": 1.0 }, { "objet": "potion_mana", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
@@ -283,6 +308,24 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Chiffres de dégâts
+
+**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+
+Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (multiplie tout) | 1 | 1 | `scripts/bdd/data/chiffres_degats.json` |
+| Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
+| Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+| Coup qui tue : écrire toute sa force | false | false | `scripts/bdd/data/chiffres_degats.json` |
 
 ## Cibler avec Tab
 
@@ -374,6 +417,36 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Ça cogne : repousser, étourdir, arrêter un coup
+
+**État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+
+Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de 2 m, la foudre étourdit 1,5 s. Projeté contre un autre ennemi, un mur, un arbre ou un rocher, un ennemi est étourdi, l'autre aussi. Répété, un contrôle dure moitié moins, puis « Résiste » ; un recul de 2 m au plus n'est jamais refusé. Boss et gardiens résistent.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.
+- **Pour le mettre dans le jeu** : Mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Coup puissant : repousse de (m) | — | 5 | `scripts/bdd/data/capacites.json` |
+| Coup puissant : touche après (s) | 0.8 | 0.3 | `scripts/bdd/data/capacites.json` |
+| Coup puissant : durée du geste (s) | 0.8 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Coup puissant : arrête un coup | — | true | `scripts/bdd/data/capacites.json` |
+| Tir puissant : repousse de (m) | — | 2 | `scripts/bdd/data/capacites.json` |
+| Tir puissant : arrête un coup | — | true | `scripts/bdd/data/capacites.json` |
+| Foudre : étourdit (s) | — | 1.5 | `scripts/bdd/data/capacites.json` |
+| Foudre : arrête un coup | — | true | `scripts/bdd/data/capacites.json` |
+| Ce qui reste d'un contrôle répété | [1.0, 0.5] | [1.0, 0.5] | `scripts/bdd/data/controles.json` |
+| Oublié après (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+| Petit recul, jamais refusé, jusqu'à (m) | 2 | 2 | `scripts/bdd/data/controles.json` |
+| Durée du recul (s) | 0.35 | 0.35 | `scripts/bdd/data/controles.json` |
+| Aide à viser un autre ennemi (degrés, 0 = aucune) | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Choc à partir d'un recul de (m) | 2 | 2 | `scripts/bdd/data/controles.json` |
+| Choc entre ennemis à (m) | 1.2 | 1.2 | `scripts/bdd/data/controles.json` |
+| Étourdi par un choc (s) | 1.5 | 1.5 | `scripts/bdd/data/controles.json` |
+| L'ennemi heurté recule de (m) | 1 | 1 | `scripts/bdd/data/controles.json` |
 
 ## Pointeur de la souris
 
@@ -506,6 +579,27 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 | Vie d'un bijou | 40 | 40 | `scripts/bdd/data/objets.json` |
 | Nom de l'emplacement du casque | Casque | Tête | `scripts/bdd/data/emplacements.json` |
 
+## Des ennemis réglés pour un équipement donné
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un ennemi normal est réglé pour un équipement complet peu commun de ton niveau, un boss ou un gardien pour un rare, le Sorcier pour un épique. Mieux équipé, on gagne plus vite et on tient plus longtemps ; moins bien, c'est l'inverse. Dans une vague, où ils frappent à plusieurs, chaque squelette frappe moins fort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Affronter un squelette, puis Cethiel, avec une arme et une armure différentes.
+- **Pour le mettre dans le jeu** : Mettre "equipement_de_reference": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json ; reporter « part_du_coup » de scripts/bdd/data/essai/vagues.json dans scripts/bdd/data/vagues.json. Le système « regle_degats » doit être allumé.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
+| Gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
+| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
+
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -520,6 +614,28 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
+## Le gros coup du porteur de hache
+
+**État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+
+Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Jaune : le bouclier l'arrête. Rouge : il faudra s'écarter (aucun ennemi ordinaire pour l'instant).
+
+- **Où** : Tous les squelettes à la hache de la carte d'essai, et les vagues.
+- **Comment l'essayer** : Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».
+- **Pour le mettre dans le jeu** : Avec le système « controles » : reporter « geste_annonce » de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Annoncé avant (s) | — | 0.9 | `scripts/bdd/data/pnjs.json` |
+| Rayon (m) | — | 2.5 | `scripts/bdd/data/pnjs.json` |
+| Part de vie retirée | — | 0.24 | `scripts/bdd/data/pnjs.json` |
+| Étourdit (s) | — | 0.8 | `scripts/bdd/data/pnjs.json` |
+| Entre deux gros coups (s) | — | 6 | `scripts/bdd/data/pnjs.json` |
+| Le bouclier l'arrête | — | true | `scripts/bdd/data/pnjs.json` |
+| Gros coups à la fois | 2 | 2 | `scripts/bdd/data/controles.json` |
+| Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
+| Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
 
 ## Îles volantes
 
@@ -603,15 +719,15 @@ Le mana remonte bien plus vite, même en combat.
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
 
-## Le marchand vend de tout, selon la réputation
+## Les marchands vendent de tout, selon la réputation
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
 
-Gaspard a toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Son stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.
+Les marchands du château ont toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Leur stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.
 
-- **Où** : Chez Gaspard, dans le château.
-- **Comment l'essayer** : Clic droit sur Gaspard, faire défiler la colonne « Acheter », laisser la souris sur une ligne pour voir ce que la pièce apporte. Pour aller vite : F1, « Réputation », puis revenir le voir.
-- **Pour le mettre dans le jeu** : Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec "equipement_16" pour les nouvelles pièces et l'info-bulle, et "butin_a_niveau" pour le niveau : sans eux, il vend seulement les anciennes pièces, au niveau 1.
+- **Où** : Chez les trois marchands, dans la cour du château.
+- **Comment l'essayer** : Clic droit sur un marchand, onglet « Acheter ». Pour aller vite : F1, « Réputation », puis revenir les voir.
+- **Pour le mettre dans le jeu** : Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec "equipement_16" pour les nouvelles pièces, et "butin_a_niveau" pour le niveau : sans eux, ils vendent seulement les anciennes pièces, au niveau 1.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -841,7 +957,7 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 
 - **Où** : Chez n'importe quel marchand de la carte d'essai.
-- **Comment l'essayer** : Vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne dans la colonne « Rachat ».
+- **Comment l'essayer** : Chez le marchand, onglet « Vendre » : vendre un objet (clic droit dans le sac), puis cliquer sur sa ligne, à côté, sous « Racheter ».
 - **Pour le mettre dans le jeu** : Mettre "rachat_marchand": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -862,7 +978,7 @@ Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un 
 
 **État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
 
-Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Elle repart quand on accepte ou refuse la quête suivante.
+Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.
 
 - **Où** : Partout sur la carte d'essai ; sa place est près du départ.
 - **Comment l'essayer** : Accepter la quête de Maëlle, abattre dix squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
@@ -870,15 +986,29 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements" } } | `scripts/bdd/data/quetes.json` |
+| Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+
+## Les vagues dures rapportent plus
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Plus la vague est dure, plus un squelette donne d'expérience, et plus il a de chances de laisser un second objet : rien de plus à la vague 1, moitié plus dès la vague 20. Les boss de vague ne donnent rien de plus.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /vague 15 ; fouiller les corps.
+- **Pour le mettre dans le jeu** : Mettre "recompenses_des_vagues": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Expérience et butin en plus, au plus (0.5 = +50 %) | 0.5 | 0.5 | `scripts/bdd/data/vagues.json` |
 
 ## Une seule règle pour les dégâts
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau. Un ennemi normal est réglé pour un équipement complet peu commun de ce niveau, un boss pour un rare : mieux équipé, on gagne plus vite et on tient plus longtemps.
+Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
@@ -893,12 +1023,6 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Coup automatique (×) | 0.83 | 0.83 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie retirée par seconde | 0.01 | 0.01 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : part de vie par seconde d'annonce | 0.4 | 0.4 | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Équipement de référence : Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
-| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Mort en un coup : annonce d'au moins (s) | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Dégâts : coup rapide | 25 | 32 | `scripts/bdd/data/capacites.json` |
 | Squelette guerrier : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
@@ -1009,6 +1133,21 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 - **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Tout vendre, et protéger un objet de la vente
+
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
+
+Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets protégés, et l'arme à reprendre quand on tient la longue-vue ; il annonce d'avance combien d'objets et pour combien. Rien ne se perd : tout reste à racheter au même prix, et une grande vente compte pour une seule des douze dernières. Un clic droit sur un objet ouvre un petit menu : le vendre, ou le protéger de la vente. Un objet protégé porte un cadenas dans le sac, chez le marchand et dans le coffre ; il ne se vend plus, même un par un, et le reste après avoir quitté le jeu. Deux objets identiques (même nom, même qualité, même niveau) sont protégés ensemble. Après une mort, seul ce qui est au coffre reste protégé.
+
+- **Où** : Chez n'importe quel marchand de la carte d'essai, onglet « Vendre ».
+- **Comment l'essayer** : Clic droit sur un objet du sac, « Protéger de la vente », puis « Tout vendre ». À côté, sous « Racheter », tout peut être repris.
+- **Pour le mettre dans le jeu** : Mettre "tout_vendre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi "boutique_a_onglets" (la fenêtre) et "rachat_marchand" (sinon une vente par erreur est perdue).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete"] | ["consommable", "outil", "quete"] | `scripts/bdd/data/marchand.json` |
+| Ventes gardées pour le rachat (une grande vente compte pour une) | 12 | 12 | `scripts/bdd/data/marchand.json` |
+
 ## Traverser les personnages
 
 **État** : jouable (suivi : [#146](https://github.com/Chakapif/mon-jeu/issues/146))
@@ -1022,6 +1161,22 @@ Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maë
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Recul d'un ennemi collé au héros (m) | 0.9 | 0.9 | `scripts/bdd/data/reglages.json` |
+
+## Trois marchands : armes, armures, potions
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les armures, les bijoux et le reste de l'équipement, Gaspard les potions, les outils et le reste. Chacun a son étal et son icône sur les cartes. Tous achètent tout, et ce qu'on a vendu à l'un se rachète chez les autres. Raretés, niveaux et prix : comme avant.
+
+- **Où** : Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers le donjon.
+- **Comment l'essayer** : Clic droit sur chacun d'eux. Vendre un objet à l'un, puis le reprendre chez un autre.
+- **Pour le mettre dans le jeu** : Poser scenes/marche.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre "trois_marchands": true dans scripts/bdd/data/systemes.json ; reporter "rayons" dans scripts/bdd/data/marchand.json, et le nom et l'icône de Gaspard dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
+| Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
+| Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
 
 ## Une seule fenêtre à la fois
 
@@ -1049,11 +1204,38 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
 | Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |
 | Dégâts en plus à chaque vague (0.05 = +5 %) | 0.05 | 0.05 | `scripts/bdd/data/vagues.json` |
-| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
 | Vague où la hausse ralentit | 20 | 20 | `scripts/bdd/data/vagues.json` |
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
+
+## Vagues : moins d'ennemis, plus solides
+
+**État** : en préparation (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Éteint pour l'instant ; les modèles sont provisoires.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.
+- **Pour le mettre dans le jeu** : Mettre "vagues_solides": true dans scripts/bdd/data/systemes.json, avec « vagues ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | `scripts/bdd/data/vagues.json` |
+| Ennemis au plus dans une vague | 7 | 7 | `scripts/bdd/data/vagues.json` |
+| Tours d'attaque : un par attaquant, et leur durée (s) | [3.5, 5.0] | [3.5, 5.0] | `scripts/bdd/data/vagues.json` |
+| Ce qui reste d'un petit coup (1 = comme hors des vagues) | 1.8 | 1.8 | `scripts/bdd/data/vagues.json` |
+| Ce qui reste d'un gros coup annoncé | 0.3 | 0.3 | `scripts/bdd/data/vagues.json` |
+| Chevalier mort : secondes qu'il tient | 5 | 5 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : vitesse (m/s) | 6 | 6 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : dégâts de son petit coup | 20 | 20 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : secondes qu'il tient | 8 | 8 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : vitesse (m/s) | 5 | 5 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : dégâts de son petit coup | 24 | 24 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : force du gros coup (0.24 = 24 % de la vie) | 0.24 | 0.24 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : force du gros coup (0.24 = 24 % de la vie) | 0.293 | 0.293 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
 
 ## Vent en vol
 
@@ -1074,7 +1256,7 @@ Le bruit du vent accompagne le vol plané.
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, avec un équipement complet peu commun, et un blessé garde la même part de vie.
+La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.
@@ -1082,7 +1264,7 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : vie par seconde voulue | 80 | 80 | `scripts/bdd/data/regle_degats.json` |
 | Squelette guerrier : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
 | Squelette à la hache : tient (s) | — | 5 | `scripts/bdd/data/pnjs.json` |
 | Squelette bretteur : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
@@ -1095,10 +1277,10 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-La vie des boss et des gardiens suit le niveau du héros, avec un équipement complet rare. Mieux équipé, le combat est plus court ; moins bien, plus long.
+La vie des boss et des gardiens suit le niveau du héros, pour que les combats gardent leur durée.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents, puis avec une meilleure arme.
+- **Comment l'essayer** : Affronter Cethiel à deux niveaux différents.
 - **Pour le mettre dans le jeu** : Mettre "vie_selon_niveau": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1120,6 +1302,7 @@ Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plu
 | Vitesse du joueur (m/s) | 5 | 10 | `scripts/bdd/data/reglages.json` |
 | Longueur du dash (m) | 4 | 6 | `scripts/bdd/data/capacites.json` |
 | Durée du dash (s) | 0.4 | 0.3 | `scripts/bdd/data/capacites.json` |
+| Recharge du dash (s) | 3 | 2 | `scripts/bdd/data/capacites.json` |
 | Vitesse du squelette guerrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette à hache (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette bretteur (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |

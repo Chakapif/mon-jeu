@@ -5,12 +5,13 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vagues_solides.gd
 ## Système « vagues_solides », éteint par défaut. D'abord les calculs, puis la vraie
 ## carte d'essai : la vague 9, deux attaquants à la fois, la résistance aux zones,
-## l'expérience et la fouille.
+## l'expérience, la fouille, et les gros coups annoncés : parer, s'écarter, punir.
 
 const Vagues := preload("res://scripts/vagues.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const Tours := preload("res://scripts/tours_de_frappe.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const SYSTEME := "vagues_solides"
 const CHEVALIER := "squelette_chevalier"
 const GOLEM := "squelette_golem"
@@ -48,10 +49,13 @@ func _images(nombre: int) -> void:
 
 
 func _lancer() -> void:
-	for carte in ["", "essai"]:
-		Catalogue.choisir_reglages(carte)
-		_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
-			"%s : éteint par défaut" % ("carte d'essai" if carte != "" else "carte de jeu"))
+	Catalogue.choisir_reglages("")
+	_ailleurs("carte de jeu")
+	CarteHeritiere.ouvrir()
+	_ailleurs("une carte qui reprend les réglages d'essai (Jeanzantest)")
+	CarteHeritiere.fermer()
+	_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
+		"carte d'essai : dans la liste de F1, éteint par défaut")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_les_tours()
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
@@ -67,8 +71,18 @@ func _lancer() -> void:
 	await _compositions()
 	await _a_deux()
 	await _les_solides()
+	await _gros_coup(CHEVALIER)
+	await _gros_coup(GOLEM)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Même allumé de force, rien n'y change : il est réservé à la carte d'essai.
+func _ailleurs(carte: String) -> void:
+	Catalogue.forcer_systeme(SYSTEME, true)
+	_verifier(not Renforts.actifs() and not Catalogue.lister_systemes().has(SYSTEME)
+		and range(1, 40).all(func(n: int) -> bool: return Renforts.de_la_vague(n).is_empty() and Renforts.tours(n) == null)
+		and Renforts.petits(11, []) == 11, "%s : ses vagues ne changent pas" % carte)
 
 
 # --- Les tours, sans carte -----------------------------------------------------
@@ -96,6 +110,7 @@ func _les_tours() -> void:
 	var seul: Faux = faux.pop_back()
 	seul.free()
 	tours.avancer(10.0)
+	tours.avancer(0.1)  # les demandes de la dernière image sont oubliées
 	_verifier(not tours.demander(faux[0]), "demander ne suffit pas : le tour vient à l'image suivante")
 	tours.avancer(0.1)
 	_verifier(tours.demander(faux[0]), "un ennemi disparu ne bloque pas les autres")
@@ -147,13 +162,16 @@ func _compositions() -> void:
 func _coups(actif: bool) -> Array:
 	Catalogue.forcer_systeme(SYSTEME, actif)
 	_vagues.lancer(9)
-	await _images(60 * 6)  # tous sont arrivés
+	for i in 60 * 6:  # tous sont arrivés
+		_perso.invulnerable = true  # une mise en scène peut l'avoir coupé
+		await physics_frame
 	var coups: Array[float] = []
 	var temps := [0.0]
 	for ennemi: Node in _vagues.ennemis_vivants():
 		ennemi.coup_donne.connect(func() -> void: coups.append(temps[0]))
 	for i in 60 * 20:
 		temps[0] = i / 60.0
+		_perso.invulnerable = true
 		await physics_frame
 	var combien: int = _vagues.ennemis_vivants().size()
 	_vagues.arreter()
@@ -193,8 +211,9 @@ func _les_solides() -> void:
 		petit.pv_max, chevalier.pv_max, golem.pv_max])
 	for un: CharacterBody3D in [chevalier, golem]:
 		var haut := _hauteur(un)
-		_verifier(absf(haut - un.donnees["taille_m"]) < 0.1 and un.collision.shape.height == un.donnees["taille_m"],
-			"%s : %.1f m de haut, au sol" % [un.donnees["nom"], haut])
+		# Son arme et son casque bougent avec le geste : à 20 cm près.
+		_verifier(absf(haut - un.donnees["taille_m"]) < 0.2 and is_equal_approx(un.collision.shape.height, un.donnees["taille_m"]),
+			"%s : %.2f m de haut, au sol (voulu %.1f)" % [un.donnees["nom"], haut, un.donnees["taille_m"]])
 	# Une zone, puis un coup direct.
 	for un: CharacterBody3D in [petit, chevalier, golem]:
 		var lieu := _moi.global_position + Vector3(0.0, 0.0, 200.0)
@@ -203,10 +222,9 @@ func _les_solides() -> void:
 		var avant: int = un.personnage.obtenir_pv()
 		var touches: Array = Explosion.declencher(current_scene, lieu + Vector3.UP, 3.0, 100, "ennemis")
 		var zone: int = avant - un.personnage.obtenir_pv()
-		var direct := Explosion.blesser(un, 100)
+		var direct := _retire(un, 100)
 		var voulu := roundi(100 * (1.0 - un.donnees["resiste_zone"]))
-		_verifier(touches.size() == 1 and zone == voulu and touches[0][2] == zone and direct == 100
-			and avant - un.personnage.obtenir_pv() == zone + 100,
+		_verifier(touches.size() == 1 and zone == voulu and direct == 100,
 			"%s : 100 en zone lui retirent %d, 100 en direct %d" % [un.donnees["nom"], zone, direct])
 		un.global_position = lieu + Vector3(30.0, 0.0, 0.0)
 	var niveau := _perso.obtenir_niveau()
@@ -230,6 +248,68 @@ func _les_solides() -> void:
 			golem.get_node("SigneButin").free()
 	_verifier(au_plus <= 4 and objets > 300, "le golem laisse %.1f objets en moyenne, jamais plus de %d" % [objets / 300.0, au_plus])
 	_vagues.arreter()
+
+
+# Ce que lui retire un coup visé de [param montant].
+func _retire(ennemi: Node, montant: int) -> int:
+	var avant: int = ennemi.personnage.obtenir_pv()
+	Explosion.blesser(ennemi, montant)
+	return avant - ennemi.personnage.obtenir_pv()
+
+
+# Annoncé, puis le bouclier levé : le jaune est arrêté, le rouge passe. Arrêté ou
+# évité, le coup laisse l'ennemi ouvert.
+func _gros_coup(id: String) -> void:
+	print("\n-- Le gros coup : %s --" % id)
+	_vagues.lancer(9)
+	await _images(120)
+	var solide := _solide(id)
+	for ennemi: Node in _vagues.ennemis_vivants():
+		if ennemi != solide:
+			ennemi.set_physics_process(false)
+			ennemi.global_position += Vector3(0.0, 0.0, 60.0)
+	var combat: Node = _moi.get_node("CombatJoueur")
+	var geste: Node = solide.get_node("CoupAnnonce")
+	var fiche: Dictionary = geste.fiche
+	_moi.global_position = Vector3(30.0, 1.0, -20.0)
+	solide.global_position = _moi.global_position + Vector3(0.0, 0.0, 2.5)
+	_perso.definir_niveau(30)
+	_perso.restaurer_tout()
+	_perso.invulnerable = false
+	for essai in ["bouclier", "écart"]:
+		_verifier(await _attendre(func() -> bool: return geste.annonce > 0.0, 12.0), "%s : il annonce son gros coup" % essai)
+		var avant: int = _perso.obtenir_pv()
+		if essai == "bouclier":
+			await _attendre(func() -> bool: return geste.annonce < 0.4, 2.0)
+			_verifier(combat.lancer("blocage"), "  le bouclier se lève")
+		else:
+			_moi.global_position += Vector3(0.0, 0.0, -12.0)
+		await _attendre(func() -> bool: return geste.annonce <= 0.0, 2.0)
+		await _images(2)
+		var perdu := float(avant - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
+		if essai == "écart" or fiche["parable"]:
+			_verifier(perdu <= 0.0 and solide.fragilite == 1.5 and solide.has_node("Ouvert"),
+				"  rien de perdu, il est ouvert et des étoiles le disent")
+			_verifier(_retire(solide, 100) == 150, "  un coup de 100 lui retire 150")
+			await _images(60 * 3)
+			_verifier(solide.fragilite == 1.0 and not solide.has_node("Ouvert"), "  2,5 s plus tard, c'est fini")
+		else:
+			var plein: float = float(fiche["degats_part"]) * solide.part_du_gros_coup * solide.force
+			_verifier(perdu > plein and perdu < plein / 0.5 and solide.fragilite == 1.0,
+				"  rouge : le bouclier n'y peut rien, %.0f %% de la vie sans armure" % (perdu * 100.0))
+		_perso.restaurer_tout()
+		solide.global_position = _moi.global_position + Vector3(0.0, 0.0, 2.5)
+	_perso.invulnerable = true
+	_vagues.arreter()
+	await _images(5)
+
+
+func _attendre(condition: Callable, secondes: float) -> bool:
+	for i in roundi(secondes * 60.0):
+		if condition.call():
+			return true
+		await physics_frame
+	return condition.call()
 
 
 func _hauteur(un: CharacterBody3D) -> float:

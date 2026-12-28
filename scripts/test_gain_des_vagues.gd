@@ -7,6 +7,7 @@ extends SceneTree
 ## fouille d'un corps qui porte deux objets.
 
 const Vagues := preload("res://scripts/vagues.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const TIRAGES := 1000
 
 var _echecs := 0
@@ -33,10 +34,12 @@ func _images(nombre: int) -> void:
 
 
 func _lancer() -> void:
+	var rien := func(n: int) -> bool: return Vagues.gain_en_plus(n) == 0.0
 	Catalogue.choisir_reglages("")
-	_verifier([1, 9, 20, 500].all(func(n: int) -> bool: return Vagues.gain_en_plus(n) == 0.0),
-		"carte de jeu : aucune vague ne rapporte plus")
-	Catalogue.choisir_reglages("essai")
+	_verifier([1, 9, 20, 500].all(rien), "carte de jeu : aucune vague ne rapporte plus")
+	CarteHeritiere.ouvrir()
+	_verifier([1, 9, 20, 500].all(rien), "une carte qui reprend les réglages d'essai (Jeanzantest) : non plus")
+	CarteHeritiere.fermer()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_la_part()
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()

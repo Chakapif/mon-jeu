@@ -13,7 +13,9 @@ extends RefCounted
 ## un gros coup lent que pour dix petits.
 ##
 ## La vie des ennemis en secondes (« tient_s ») a son propre système,
-## « vie_en_secondes » : une carte peut garder l'un et éteindre l'autre.
+## « vie_en_secondes » : une carte peut garder l'un et éteindre l'autre. Le héros
+## de référence aussi, « equipement_de_reference », et il est réservé aux cartes
+## citées dans data/systemes_reserves.json.
 ##
 ## Une attaque de plus : lancer « /degats » (ou test_regle_degats.gd), qui donne le
 ## nombre attendu à côté de celui des données.
@@ -21,6 +23,7 @@ extends RefCounted
 const CHEMIN := "res://scripts/bdd/data/regle_degats.json"
 const SYSTEME := "regle_degats"
 const SYSTEME_VIE := "vie_en_secondes"
+const SYSTEME_REFERENCE := "equipement_de_reference"
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -34,6 +37,10 @@ static func active() -> bool:
 
 static func vie_active() -> bool:
 	return Catalogue.systeme_actif(SYSTEME_VIE)
+
+
+static func reference_active() -> bool:
+	return Catalogue.systeme_actif(SYSTEME_REFERENCE)
 
 
 static func reglage(nom: String) -> float:
@@ -121,10 +128,13 @@ static func dans_la_regle(attaque: Dictionary) -> bool:
 # Du niveau du joueur, avec un équipement complet d'une rareté fixée par ennemi
 # (« equipement_de_reference »). Les ennemis sont réglés pour lui, jamais pour ce
 # que porte le joueur : mieux équipé, il gagne plus vite et encaisse mieux.
+# Système éteint : rareté "", et les ennemis gardent leur vie et leurs coups d'avant.
 
 ## La rareté pour laquelle [param id] est réglé : la sienne, sinon celle de sa
-## [param famille], sinon « defaut ».
+## [param famille], sinon « defaut ». "" : pas de référence sur cette carte.
 static func rarete_de_reference(id: String, famille := "") -> String:
+	if not reference_active():
+		return ""
 	var table: Dictionary = _nombres()["equipement_de_reference"]
 	return table.get(id, table.get(famille, table["defaut"]))
 
@@ -154,9 +164,9 @@ static func _multiplicateur(rarete: String) -> float:
 
 ## Part de la vie à envoyer pour qu'il en perde [param part] une fois son armure
 ## comptée. Un héros sans armure n'en perd jamais plus de « coup_max_sans_armure »,
-## sauf si la part écrite dépasse déjà ce plafond.
+## sauf si la part écrite dépasse déjà ce plafond. Sans rareté : la part écrite.
 static func avant_armure(part: float, rarete: String) -> float:
-	if not active():
+	if rarete == "" or not active():
 		return part
 	return minf(part / (1.0 - armure_de_reference(rarete)), maxf(part, reglage("coup_max_sans_armure")))
 
@@ -178,6 +188,12 @@ static func part_annoncee(annonce_s: float) -> float:
 static func vie(tient_s: float, niveau: int, rarete: String) -> float:
 	return tient_s * reglage("ennemi_budgets") \
 		* (reglage("budget_par_seconde") * facteur_du_niveau(niveau) + arme_de_reference(rarete, niveau))
+
+
+## La même, sur une carte sans héros de référence : [param facteur], ce que le
+## niveau du héros ajoute à ses dégâts (Personnage.facteur_de_degats).
+static func vie_sans_reference(tient_s: float, facteur: float) -> float:
+	return tient_s * reglage("ennemi_vie_par_seconde") * facteur
 
 
 # --- Le tableau, dans le terminal du jeu ---------------------------------------

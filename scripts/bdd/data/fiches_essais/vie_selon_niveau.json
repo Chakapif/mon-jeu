@@ -1,10 +1,11 @@
 {
 	"id": "vie_selon_niveau",
 	"nom": "Vie des boss selon le niveau",
-	"description": "La vie des boss et des gardiens suit le niveau du héros, avec un équipement complet rare. Mieux équipé, le combat est plus court ; moins bien, plus long.",
+	"description": "La vie des boss et des gardiens suit le niveau du héros, pour que les combats gardent leur durée.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Affronter Cethiel à deux niveaux différents, puis avec une meilleure arme.",
+	"comment": "Affronter Cethiel à deux niveaux différents.",
+	"trace": "-> dragon_\\w+#",
 	"reglages": [
 		{
 			"nom": "Durée visée contre Cethiel (s)",

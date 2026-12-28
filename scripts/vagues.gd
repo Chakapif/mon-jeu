@@ -9,8 +9,9 @@ extends Node3D
 ##
 ## Chaque vague est plus forte que la précédente : renfort(), appliqué à la vie et
 ## aux dégâts de l'ennemi quand il apparaît (ennemi.gd, renforcer()). Ils frappent à
-## plusieurs : « part_du_coup » dit ce qui reste de chacun de leurs coups.
-## Plus dure, une vague rapporte un peu plus : gain_en_plus().
+## plusieurs : « part_du_coup » dit ce qui reste de chacun de leurs coups (système
+## « equipement_de_reference », regle_degats.gd). Plus dure, une vague rapporte un peu
+## plus : gain_en_plus() (système « recompenses_des_vagues »).
 ## Moins de monde, mais des ennemis plus solides et qui frappent chacun leur tour :
 ## renforts_vague.gd, système « vagues_solides ».
 ##
@@ -27,6 +28,7 @@ signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const Apparition := preload("res://scripts/apparition.gd")
@@ -76,6 +78,8 @@ static func renfort(reglage: String, n: int, depuis := 1) -> float:
 ## Part d'expérience et de butin en plus à la vague [param n]. Elle suit la hausse de
 ## vie : 0 à la première vague, « gain_en_plus_max » dès que la hausse ralentit.
 static func gain_en_plus(n: int) -> float:
+	if not Catalogue.systeme_actif("recompenses_des_vagues"):
+		return 0.0
 	var reglages := Catalogue.reglages_vagues()
 	var hausse_max := renfort("vie_par_vague", int(reglages["vague_ralentie"])) - 1.0
 	if hausse_max <= 0.0:
@@ -240,7 +244,9 @@ func _physics_process(delta: float) -> void:
 		_ramener_les_perdus()
 	if _a_creer.is_empty() and _vivants.is_empty() and _retenues.is_empty():
 		var finie := numero
-		get_node("/root/Joueur").personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
+		var personnage: Personnage = get_node("/root/Joueur").personnage
+		get_node("/root/Debug").annoncer_soin(personnage, "soin_entre_vagues")
+		personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
 		get_node("/root/Debug").noter("vagues", "vague %d finie" % finie)
 		vague_finie.emit(finie)
 		if numero != finie:  # un abonné a arrêté ou relancé
@@ -289,7 +295,11 @@ func _placer(id_pnj: String, lieu: Vector3, rapide: bool) -> Node3D:
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
-	ennemi.part_du_coup = float(Renforts.reglages().get("part_du_coup", Catalogue.reglages_vagues()["part_du_coup"]))
+	if RegleDegats.reference_active():
+		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
+	var solides := Renforts.reglages()
+	ennemi.part_du_coup = float(solides.get("part_du_coup", ennemi.part_du_coup))
+	ennemi.part_du_gros_coup = float(solides.get("part_du_gros_coup", 1.0))
 	ennemi.tours = _tours
 	ennemi.gain_en_plus = gain_en_plus(numero)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.

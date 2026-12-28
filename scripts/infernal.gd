@@ -109,13 +109,11 @@ func _annoncer_le_coup() -> void:
 
 
 func _frapper() -> void:
-	var debug := get_node("/root/Debug")
-	debug.annoncer_coup(personnage.obtenir_nom())
 	var touches := 0
 	for cible: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if dans_la_zone(cible.global_position):
 			touches += 1
-			_blesser(cible, float(infernal["part_de_vie"]))
+			_blesser(cible, float(infernal["part_de_vie"]), "ses poings")
 			Bousculade.bousculer(cible, cible.global_position - global_position, float(infernal["recul_m"]))
 	_noter("frappe le sol, %d touché(s)" % touches)
 	zone = {}
@@ -142,8 +140,7 @@ func _chauffer(delta: float) -> void:
 		_colle[cible] = float(_colle.get(cible, 0.0)) + delta
 		if _colle[cible] >= float(infernal["chaleur_delai_s"]) + 1.0:
 			_colle[cible] -= 1.0
-			get_node("/root/Debug").annoncer_coup("chaleur de l'infernal")
-			_blesser(cible, float(infernal["chaleur_part_par_s"]))
+			_blesser(cible, float(infernal["chaleur_part_par_s"]), "sa chaleur")
 			brule.emit(cible)
 
 
@@ -153,12 +150,19 @@ func trop_pres(point: Vector3) -> bool:
 
 # --- Ce qui le distingue des autres ennemis -------------------------------------------
 
-func _blesser(cible: Node3D, part: float) -> void:
+# Zone rouge et chaleur : le bouclier n'y peut rien, il faut s'écarter.
+func _blesser(cible: Node3D, part: float, avec: String) -> void:
 	var combat := cible.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	combat.recevoir_degats(roundi(maximum * force * RegleDegats.avant_armure(part, rarete_de_reference())))
+	get_node("/root/Debug").annoncer_attaque(self, avec)
+	combat.recevoir_degats(roundi(maximum * force * RegleDegats.avant_armure(part, rarete_de_reference())), true)
+
+
+## Trop lourd : ni repoussé, ni étourdi, ni arrêté (controles_ennemi.gd).
+func repoussable() -> bool:
+	return false
 
 
 ## Rien ne l'interrompt.

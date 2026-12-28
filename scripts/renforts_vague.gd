@@ -6,7 +6,8 @@ extends RefCounted
 ## place de « poids_vague » petits squelettes (pnjs.json) : la vague a moins de
 ## monde, pour le même travail. vagues.gd compose le reste comme d'habitude.
 ##
-## Système « vagues_solides », éteint partout pour l'instant (F1 l'allume). Une règle
+## Système « vagues_solides », réservé à la carte d'essai et éteint pour l'instant (F1
+## l'allume). Une règle
 ## peut appartenir à un autre système (« systeme ») : elle ne vaut qu'avec lui.
 
 const SYSTEME := "vagues_solides"
