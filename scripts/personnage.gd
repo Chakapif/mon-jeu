@@ -42,6 +42,9 @@ signal niveau_monte(niveau: int)
 signal pv_change(pv: int, pv_max: int)
 ## Émis à chaque changement de mana (valeur courante ET maximum).
 signal mana_change(mana: int, mana_max: int)
+## « immortel » vient d'arrêter un coup qui aurait tué. [param pv_avant] : la vie
+## avant ce coup.
+signal mort_evitee(pv_avant: int)
 
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
@@ -292,12 +295,20 @@ func definir_pv(valeur: int) -> void:
 
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
 var invulnerable := false
+## Vrai : les dégâts comptent, mais la vie s'arrête à 1 (/immortel, immortel.gd).
+## Jamais sauvegardé.
+var immortel := false
 
 
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
 	if delta < 0 and invulnerable:
+		return
+	if immortel and est_vivant() and _points_de_vie + delta < 1:
+		var avant := _points_de_vie
+		definir_pv(1)
+		mort_evitee.emit(avant)
 		return
 	definir_pv(_points_de_vie + delta)
 
