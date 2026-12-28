@@ -509,6 +509,47 @@ Dans `user://messages/` (rien n'est envoyé ailleurs) :
   seconde, cible, version, résultat de la commande, chemin de l'image) ;
 - `reponses.jsonl` : lignes `{"texte": "..."}` affichées en jeu, jamais exécutées ;
 - `capture_*.png` : les 30 dernières images de `/print` et de F3.
+- `a_tester.jsonl` et `a_tester_etat.json` : la liste à tester, ci-dessous.
+
+### La liste à tester
+
+Sur la carte d'essai, à droite sous la minimap (`F2` la cache ou la montre ; elle se
+cache avec la minimap pendant le combat final). Avec
+`--terminal`, elle montre `messages/a_tester.jsonl`, relu chaque seconde : on peut
+ajouter, changer ou retirer une ligne pendant la partie. Une ligne par essai :
+
+```
+{"id": "coffre", "texte": "Range un objet dans ton coffre", "trace": "\\[butin\\] rangé"}
+{"id": "ciel", "texte": "Regarde le ciel : est-il trop sombre ?"}
+{"fiche": "tour_ouverte"}
+```
+
+| Champ | Rôle |
+|---|---|
+| `texte` | la phrase affichée ; sans elle, le nom de la fiche |
+| `id` | un mot, pour s'y retrouver ; sans lui, il vient de la fiche ou du texte |
+| `fiche` | une fiche d'essai : elle donne le nom, la trace et le bouton « Y aller » |
+| `trace` | expression cherchée dans les lignes `[categorie] message` du fichier de partie : la première trouvée coche la ligne |
+| `coche` | `true` ou `false` : cocher ou décocher depuis le fichier ; n'agit que lorsqu'il change |
+
+Pour faire refaire un essai déjà coché, lui donner un nouvel `id`. Un clic sur la case
+coche ou décoche ; décochée au clic, une ligne ne se recoche plus toute seule.
+
+Le jeu écrit `a_tester_etat.json` à chaque changement et le relit au lancement : chaque
+ligne avec `coche`, `heure`, `facon` et `preuve` (l'évènement trouvé), puis `erreurs`
+(les lignes illisibles). Au fichier de partie :
+
+```
+[essai] coché : coffre, par le journal, à 22:10:05
+[essai] coché : tour_ouverte, au clic, fiche tour_ouverte, à 22:11:40
+[essai] décoché : coffre, au clic, à 22:12:03
+```
+
+La façon est `par le journal`, `au clic` ou `par l'assistant`. Sans `--terminal`, la
+même liste montre les fiches d'essai jouables, et `F2` l'ouvre.
+
+Code : `scripts/liste_a_tester.gd` (la liste), `scripts/panneau_essais.gd` (l'écran).
+Test : `scripts/test_liste_a_tester.gd`.
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`
