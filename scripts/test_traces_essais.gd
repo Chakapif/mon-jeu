@@ -458,9 +458,12 @@ func _tester_reglages() -> void:
 		_prouver([id])
 		var ancienne := current_scene
 		await process_frame
-		await _attendre_que(func() -> bool: return current_scene != null and current_scene != ancienne \
-			and current_scene.is_node_ready(), 60.0)
+		await _attendre_que(_autre_carte.bind(ancienne), 60.0)
 		await _images(10)
+
+
+func _autre_carte(ancienne) -> bool:
+	return current_scene != null and not is_same(current_scene, ancienne) and current_scene.is_node_ready()
 
 
 func _poser(ou: Vector3) -> void:
