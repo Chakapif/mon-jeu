@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 	_corps.scale = _corps.scale.lerp(Vector3.ONE * _gonfle, clampf(3.0 * delta, 0.0, 1.0))
 	var ouverte := 1.0 if gueule_ouverte and not assomme else 0.12
 	# Fermée, elle est écrasée et rentrée dans la peau : deux lèvres serrées.
-	var forme := Vector3(lerpf(0.8, 1.0, ouverte), ouverte, lerpf(0.3, 1.0, ouverte))
+	var forme := Vector3(lerpf(0.55, 1.0, ouverte), ouverte, lerpf(0.05, 1.0, ouverte))
 	_bouche.scale = _bouche.scale.lerp(forme, clampf(8.0 * delta, 0.0, 1.0))
 	_yeux.emission_energy_multiplier = move_toward(_yeux.emission_energy_multiplier,
 		4.0 if yeux_allumes else 0.1, 8.0 * delta)
