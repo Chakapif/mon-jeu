@@ -1,7 +1,7 @@
 {
 	"id": "donjon_ouvert",
 	"nom": "Donjon ouvert, on monte sur le toit",
-	"description": "La grande tour du château a une vraie porte (F l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.",
+	"description": "La grande tour du château a une vraie porte (F ou un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.",
 	"ou": "Dans la cour du château, en face de la porte.",
 	"lieu": [
 		93,
