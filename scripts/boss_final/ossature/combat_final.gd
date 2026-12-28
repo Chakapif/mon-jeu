@@ -41,6 +41,7 @@ const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
 const SCENE_SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
@@ -282,9 +283,10 @@ func _aller_a_la_plateforme() -> void:
 	plateforme.autel_touche.connect(_sur_autel)
 	add_child(plateforme)
 	for joueur in _vivants():
+		joueur.get_node("Ciblage").perdre()
 		OutilsJoueur.poser(joueur, plateforme.arrivee())
 	plateforme.demarrer(joueurs, regles.poses.duplicate())
-	dalle.visible = false  # de loin, sa nuit est un grand disque noir dans le ciel
+	_montrer_le_neant(false)
 
 
 func _sur_autel(_element: String) -> void:
@@ -658,8 +660,18 @@ func _retirer_la_plateforme() -> void:
 		plateforme = null
 
 
+# Depuis une plateforme, sa nuit serait un grand disque noir dans le ciel, et le
+# Sorcier une cible toujours trop loin : on ne le voit plus, on ne le vise plus.
+func _montrer_le_neant(oui: bool) -> void:
+	dalle.visible = oui
+	if not oui:
+		dalle.add_to_group(Coulisses.GROUPE)
+	elif dalle.is_in_group(Coulisses.GROUPE):
+		dalle.remove_from_group(Coulisses.GROUPE)
+
+
 func _poser_sur_la_dalle() -> void:
-	dalle.visible = true
+	_montrer_le_neant(true)
 	for joueur in _vivants():
 		OutilsJoueur.poser(joueur, dalle.arrivee())
 		(joueur.camera_rig.spring_arm.get_node("Camera3D") as Camera3D).environment = dalle.ciel()

@@ -198,6 +198,17 @@ func _calmer() -> void:
 	_boss.fantomes.set_physics_process(false)
 
 
+# Le Sorcier posé 5 m devant nous : [Tab le prend, un sort à distance le prend].
+func _se_vise() -> Array:
+	var place := _boss.sorcier.global_position
+	_boss.sorcier.global_position = _joueur.global_position + _joueur.knight.global_basis.z * 5.0
+	var sort := {"effet": "projectile", "portee": 30.0}
+	var vus := [_boss.sorcier in _joueur.get_node("Ciblage")._candidats(),
+		_combat._ennemi_le_plus_proche(sort) == _boss.sorcier]
+	_boss.sorcier.global_position = place
+	return vus
+
+
 func _vers_la_barriere() -> void:
 	_personnage.restaurer_tout()
 	_boss.sorcier.subir_degats(9999999)
@@ -226,6 +237,8 @@ func _tout_le_combat() -> void:
 	_verifier(_boss.etape == Etape.DUEL and _joueur.global_position.y > 800.0 and _joueur.is_on_floor(),
 		"on arrive sur la dalle du Néant, debout (hauteur %.1f)" % _joueur.global_position.y)
 	_verifier(_presque(_boss.sorcier.taille, 2.0), "le Sorcier fait 2 m")
+	_verifier(_se_vise() == [true, true], "dans le Néant, Tab et les sorts visent le Sorcier")
+	_joueur.get_node("Ciblage").choisir(_boss.sorcier)
 	var camera: Camera3D = _joueur.camera_rig.spring_arm.get_node("Camera3D")
 	_verifier(camera.environment != null, "le ciel est noir")
 	_calmer()
@@ -247,6 +260,8 @@ func _tout_le_combat() -> void:
 			"on est sur la plateforme « %s »" % element)
 		_verifier(camera.environment == null, "là-bas, le ciel est celui de la carte")
 		_verifier(_boss.plateforme.acquis == TOUS.slice(0, i), "elle sait ce qui est posé")
+		_verifier(_joueur.get_node("Ciblage").cible_actuelle() == null and _se_vise() == [false, false],
+			"le Sorcier n'est plus la cible, et ni Tab ni un sort ne le reprennent")
 		_verifier(not _boss.plateforme.autel.toucher(_joueur), "l'autel est scellé tant que le miniboss vit")
 		await _finir_la_plateforme()
 		_verifier(_boss.etape == Etape.RETOUR and element in _boss.bonus.donnes(), "l'autel donne son bonus et ramène")
