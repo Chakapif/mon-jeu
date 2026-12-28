@@ -11,49 +11,67 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 | Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, mort et retour au départ |
 | Inventaire et butin (2.1) | corps à fouiller, sac de 24 cases, rareté, équipement visible |
 | Sauvegarde (2.6) | automatique |
-| Marchand | Gaspard, au château ; réputation |
+| Marchand | Gaspard, au château ; réputation (trois marchands sur la carte d'essai) |
 | Sons (partie de 3) | musique, ambiance, bruitages |
-| Deux cartes | carte de jeu et carte d'essai ; sur la carte d'essai : îles volantes et tremplin, dragon dans le ciel, boss et gardiens des îles, hache et bois, coffres, arc et arbalète, vagues, terminal |
+| Deux cartes | carte de jeu et carte d'essai, chacune avec sa partie ; écran d'accueil et menu (Échap) |
+| Carte d'essai | le [résumé](./README.md#en-plus-sur-la-carte-dessai) et la [liste complète](./CARTE_D_ESSAI.md) |
 | Caméra | caméra et souris comme dans WoW |
 | Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
 
 ## En cours
 
-Rien de ce tableau n'est encore dans le jeu.
+Rien de cette liste n'est encore dans le jeu. Presque tout est pour la carte d'essai.
 
-| Sujet | Pull request |
+- **Jeanzantest** : chevalier, elfe et magicien.
+- **Carte de jeu** : chiffres de dégâts ; brouillon du combat et des améliorations.
+- **Héros et objets** : héros en rôdeur, six caractéristiques, arbre de talents, armes rapides ou lentes, objets à lancer, déplacements plus fins.
+- **Ennemis** : force réglée sur l'équipement, vagues, chemins, éléphant de guerre, murs qui se cassent, météorites.
+- **Boss final** : en construction et éteint ; les autres plateformes et le Sorcier.
+- **Décor** : tours du dôme où l'on entre, brouillard au loin, découpage en cases.
+- **Outils et interface** : liste d'essais à cocher, assistant dans la partie, journaux plus complets, thèmes.
+
+Le détail et l'avancement de chaque sujet sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
+
+## Trois cartes : qui décide quoi
+
+C'est décidé : on garde les trois cartes ([#127](https://github.com/Chakapif/mon-jeu/issues/127)).
+
+| Carte | Son rôle |
 |---|---|
-| Interface : thèmes | [#92](https://github.com/Chakapif/mon-jeu/pull/92) |
+| Carte de jeu | elle reprend ce qui marche ailleurs, avec l'accord du game designer |
+| Carte d'essai | on y essaie les idées et les mécanismes ; elle est de notre côté |
+| Jeanzantest | à part, avec les choix du game designer ; pas encore sur `main` ([#276](https://github.com/Chakapif/mon-jeu/pull/276)) |
 
-Les autres corrections en attente sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
-
-## Deux cartes : qui décide quoi
-
-Répartition écrite dans [#127](https://github.com/Chakapif/mon-jeu/issues/127). La liste de la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
+La liste de la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
 
 ### Carte de jeu (Chakapif)
 
-Scénario, équilibrage et allumage des mécanismes. Décisions prises, pas toutes dans le jeu :
+Scénario, équilibrage et allumage des mécanismes. Le game designer travaille en ce moment sur Jeanzantest : ses réponses récentes valent pour elle, et la carte de jeu ne change pas en attendant.
+
+Décisions prises pour la carte de jeu, pas toutes dans le jeu :
 
 | Sujet | Décision |
 |---|---|
-| Contenu actuel | gardé : butin, Gaspard, quête de Maëlle, niveaux, réputation, magie (#127, #44) |
+| Contenu actuel | gardé : butin, Gaspard, quête de Maëlle, niveaux, réputation (#127) |
+| Magie | plus de boule de feu ni de foudre pour le joueur ; squelettes mages et arbalétriers gardés (#44, #90) |
 | Mort | tout est perdu, sauvegarde effacée ; pas de points de passage (#7) |
 | Ressource | ni mana ni énergie ; les attaques ne coûtent que leur recharge (#7, #90) |
-| Niveaux | une amélioration au choix tous les 10 niveaux, rien entre deux ; expérience de tout (#47) |
-| Quête de Maëlle | or, amélioration ou bisou ; la suite envoie plus loin (#62) |
+| Niveaux | une amélioration au choix tous les 5 niveaux, rien entre deux ; expérience de tout (#47) |
+| Quête de Maëlle | 3 squelettes pour la première ; or, amélioration ou bisou (#62) |
 | Butin et sac | arme légendaire dans les coffres, lingot d'or ; 24 cases, potions par 20 (#9, #12) |
 | Monde | réputation gardée ; Gaspard au château, un marchand itinérant plus tard (#10) |
 | Vitesse | joueur 5 m/s, squelettes 3,5 m/s (#2) |
-| Combat | l'épée frappe toute seule ; règles définitives après un second essai (#90) |
+| Combat | le joueur frappe lui-même, aucune attaque automatique ; règles définitives après un second essai (#90) |
+| Chiffres de dégâts | oui (#316) |
+| Boss | un dragon qui dort, facultatif ; le battre ne termine pas la partie (#131) |
 | Hache et bois | pas sur la carte de jeu (#121) |
 
 ### Mécanismes commencés par Chakapif (branche `chantier-carte-de-jeu`)
 
 D'après [#127](https://github.com/Chakapif/mon-jeu/issues/127). Ils passent par les réglages par carte, et doivent aussi pouvoir s'allumer sur la carte d'essai.
 
-- Combat : arme automatique, esquive, souffle, coups annoncés (#90).
-- Améliorations : un choix tous les 10 niveaux, et chez Maëlle (#47, #62).
+- Combat : esquive, souffle, coups annoncés (#90).
+- Améliorations : un choix tous les 5 niveaux, et chez Maëlle (#47, #62).
 
 ### Carte d'essai et mécaniques communes (`@jalcim`)
 
@@ -152,7 +170,7 @@ Test : fermer le jeu, relancer, retrouver sa progression.
 
 ## Étape 3 — Menu et sons
 
-> **État :** musique, ambiance et bruitages sont dans le jeu ; pas de menu.
+> **État :** dans le jeu, sauf le réglage du volume : `F9` coupe ou remet tout le son. Le menu principal est l'écran d'accueil, où l'on choisit sa carte.
 
 1. Menu principal : Jouer, Quitter.
 2. Menu pause avec la touche Échap.

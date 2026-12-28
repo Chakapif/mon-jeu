@@ -53,6 +53,10 @@ laquelle il renonce et rentre ; `niveaux_donnes` et `experience_donnee` sont ce 
 gagne en le tuant ; `reapparition` est le délai de retour en secondes (0 =
 jamais), `duree_cadavre` le temps avant que le corps disparaisse.
 
+Un ennemi qui ne se bat pas comme les autres a sa propre scène : clé `scene`
+(vide : `scenes/ennemi.tscn`). Pour en faire apparaître un par le code, sans
+connaître sa sorte : `Apparition.creer("id")` (`scripts/apparition.gd`).
+
 Un PNJ sans combat (marchand) : `"attitude": "neutre"` ou `"amical"`, sans
 aucune valeur de combat, avec la scène `scenes/pnj.tscn`.
 

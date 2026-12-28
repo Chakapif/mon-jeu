@@ -38,6 +38,7 @@ func _lancer() -> void:
 	await _tester_voisins()
 	await _tester_porte("Tour_Guet")
 	await _tester_porte("Donjon")
+	await _tester_porte("TourSud")
 	await _tester_mort()
 	await _tester_sur_la_carte_de_jeu()
 

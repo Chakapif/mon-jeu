@@ -1,7 +1,7 @@
 {
 	"id": "marchand_16",
 	"nom": "Les marchands vendent de tout, selon la réputation",
-	"description": "Les marchands du château ont toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Leur stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.",
+	"description": "Les marchands du château ont toujours des potions et un exemplaire de chaque pièce d'équipement, pour les seize emplacements, au niveau du joueur. Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre. La réputation fait la rareté : presque tout commun au début, de mieux en mieux à chaque palier, et tout légendaire à 10 / 10 « Héros ». Le prix suit la rareté et le niveau. Leur stock change à chaque quête rendue, donc à chaque palier gagné ; dans une partie déjà commencée, il est refait à la première visite. L'info-bulle dit ce que la pièce apporte : dégâts, armure, vie ou mana. Une pièce ajoutée à objets.json est en vente toute seule.",
 	"ou": "Chez les trois marchands, dans la cour du château.",
 	"lieu": null,
 	"comment": "Clic droit sur un marchand, onglet « Acheter ». Pour aller vite : F1, « Réputation », puis revenir les voir.",
@@ -9,6 +9,7 @@
 	"reglages": [
 		{"nom": "Raretés vendues, un palier de réputation par ligne (0 à 10)", "fichier": "scripts/bdd/data/marchand.json", "cle": "raretes_par_reputation"},
 		{"nom": "Ce qui est en vente", "fichier": "scripts/bdd/data/marchand.json", "cle": "stock"},
+		{"nom": "Nombre de qualités pour chaque pièce, selon son emplacement (1 si rien n'est écrit)", "fichier": "scripts/bdd/data/marchand.json", "cle": "qualites_par_piece"},
 		{"nom": "Tirages au sort en plus", "fichier": "scripts/bdd/data/marchand.json", "cle": "taille_stock"},
 		{"nom": "Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %)", "fichier": "scripts/bdd/data/marchand.json", "cle": "prix_par_niveau"},
 		{"nom": "Édition de la liste (l'augmenter refait le stock des parties en cours)", "fichier": "scripts/bdd/data/marchand.json", "cle": "edition"}
