@@ -11,6 +11,7 @@ const Vagues := preload("res://scripts/vagues.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const Tours := preload("res://scripts/tours_de_frappe.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const SYSTEME := "vagues_solides"
 const CHEVALIER := "squelette_chevalier"
 const GOLEM := "squelette_golem"
@@ -48,10 +49,13 @@ func _images(nombre: int) -> void:
 
 
 func _lancer() -> void:
-	for carte in ["", "essai"]:
-		Catalogue.choisir_reglages(carte)
-		_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
-			"%s : éteint par défaut" % ("carte d'essai" if carte != "" else "carte de jeu"))
+	Catalogue.choisir_reglages("")
+	_ailleurs("carte de jeu")
+	CarteHeritiere.ouvrir()
+	_ailleurs("une carte qui reprend les réglages d'essai (Jeanzantest)")
+	CarteHeritiere.fermer()
+	_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
+		"carte d'essai : dans la liste de F1, éteint par défaut")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_les_tours()
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
@@ -71,6 +75,14 @@ func _lancer() -> void:
 	await _gros_coup(GOLEM)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Même allumé de force, rien n'y change : il est réservé à la carte d'essai.
+func _ailleurs(carte: String) -> void:
+	Catalogue.forcer_systeme(SYSTEME, true)
+	_verifier(not Renforts.actifs() and not Catalogue.lister_systemes().has(SYSTEME)
+		and range(1, 40).all(func(n: int) -> bool: return Renforts.de_la_vague(n).is_empty() and Renforts.tours(n) == null)
+		and Renforts.petits(11, []) == 11, "%s : ses vagues ne changent pas" % carte)
 
 
 # --- Les tours, sans carte -----------------------------------------------------
