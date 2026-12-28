@@ -174,6 +174,7 @@ func _sur_phase_finie() -> void:
 	for joueur: Node3D in joueurs_debout():
 		if joueur.get_node("CombatJoueur").bouclier_leve():
 			joueur.get_node("CombatJoueur").interrompre()
+		_viser(joueur, elementaire)  # à terre : pas de temps perdu à le désigner
 	examen.ouvrir(elementaire, float(_r["examen_s"]))
 	examen_ouvert.emit(rang)
 
@@ -314,9 +315,23 @@ func _sur_parade(joueur: Node3D) -> void:
 
 # Arrivé sur un pylône : il devient la cible, un seul coup suffit.
 func _sur_accroche(pole: Node3D, joueur: Node3D) -> void:
+	if pole in pylones:
+		_viser(joueur, pole)
+
+
+func _viser(joueur: Node3D, cible: Node3D) -> void:
 	var ciblage := joueur.get_node_or_null("Ciblage")
-	if ciblage != null and pole in pylones:
-		ciblage.choisir(pole)
+	if ciblage != null:
+		ciblage.choisir(cible)
+
+
+## L'Élémentaire disparaît : sans cela, l'anneau rouge de la cible resterait au sol,
+## comme une attaque.
+func perdre_de_vue() -> void:
+	for joueur: Node3D in joueurs_debout():
+		var ciblage := joueur.get_node_or_null("Ciblage")
+		if ciblage != null and ciblage.cible_actuelle() == elementaire:
+			ciblage.perdre()
 
 
 func _sur_punition(joueur: Node3D, _esprit: String, _erreur: String, majeure: bool) -> void:

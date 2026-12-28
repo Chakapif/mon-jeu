@@ -33,6 +33,7 @@ var _avant_plis := 0.0
 func commencer(rappel: bool) -> void:
 	_suite = _r["suite"]
 	p.elementaire.montrer(false)
+	p.perdre_de_vue()
 	var centre: Vector3 = p.elementaire.global_position
 	centre.y = p.arene.global_position.y
 	for couleur: String in ["bleu", "violet"]:

@@ -552,7 +552,10 @@ func _tester_moities() -> void:
 	await _preparer()
 	_eteindre_tout()
 	_poser(_en(0, 0))
+	var ciblage := _joueur.get_node("Ciblage")
+	ciblage.choisir(_p.elementaire)
 	_p.commencer_phase(2)
+	_verifier(ciblage.cible_actuelle() == null, "il se coupe en deux : plus d'anneau de cible au sol")
 	var phase: Node3D = _p.phase
 	# La corde, sans sauter.
 	while phase.temps != phase.Temps.CORDE:
@@ -603,6 +606,7 @@ func _tester_moities() -> void:
 	_combat.lancer("dash")
 	await _secondes(0.6)
 	_verifier(ouvert[0] == 2 and _p.elementaire.touchable, "le dash les fait se percuter : l'examen s'ouvre")
+	_verifier(ciblage.cible_actuelle() == _p.elementaire, "à terre, il est la cible sans avoir à le désigner")
 
 	await _preparer()
 	_eteindre_tout()
