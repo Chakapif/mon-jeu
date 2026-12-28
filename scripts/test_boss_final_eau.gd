@@ -45,6 +45,7 @@ func _lancer() -> void:
 	_joueur.position = Vector3(0.0, 1.0, 0.0)
 	_monde.add_child(_joueur)
 	await _images(30)
+	await _modele()
 	await _arrivee()
 	await _oursins()
 	await _erreurs()
@@ -133,6 +134,33 @@ func _but() -> int:
 func _donner_un_oursin() -> void:
 	_p.kraken.ouvrir_gueule(true)
 	_p._sur_oursin_arrive(0)
+
+
+## Chaque morceau a les animations que kraken.gd lui demande, et la bonne taille.
+func _modele() -> void:
+	print("\n-- Le modèle --")
+	await _ouvrir()
+	var kraken = _p.kraken
+	var manque := []
+	for clip in ["Flying_Idle", "HitReact", "Headbutt", "Death"]:
+		if not Array(kraken._lecteur.get_animation_list()).any(func(nom: String) -> bool: return clip in nom):
+			manque.append(clip)
+	for clip in ["Idle", "Attack"]:
+		if not Array(kraken._lecteurs[0].get_animation_list()).any(func(nom: String) -> bool: return clip in nom):
+			manque.append(clip)
+	_verifier(manque.is_empty(), "toutes ses animations sont là %s" % [manque])
+	_verifier(kraken._tentacules.size() == 8, "huit tentacules")
+	var haut := 0.0
+	for maille: MeshInstance3D in kraken._corps.get_child(0).find_children("*", "MeshInstance3D", true, false):
+		haut = maxf(haut, maille.mesh.get_aabb().size.y * maille.global_basis.get_scale().y)
+	_verifier(absf(haut - float(_p.kraken.fiche["hauteur_m"])) < 2.0, "sa tête fait %.1f m de haut" % haut)
+	_p.set_physics_process(false)  # sinon, c'est elle qui ouvre et ferme la gueule
+	kraken.ouvrir_gueule(false)
+	await _images(60)
+	var fermee: Vector3 = kraken._bouche.scale
+	kraken.ouvrir_gueule(true)
+	await _images(60)
+	_verifier(kraken._bouche.scale.y > 5.0 * fermee.y, "la gueule s'ouvre grand (%.2f → %.2f)" % [fermee.y, kraken._bouche.scale.y])
 
 
 func _arrivee() -> void:

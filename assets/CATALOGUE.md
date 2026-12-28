@@ -6,6 +6,14 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ## Modèles 3D
 
+### `assets/boss_final/kraken`
+
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`). 3 modèles, dont 3 utilisés.
+
+#### Objets (3)
+
+- Utilisé dans le jeu (glb) : `gueule`, `tentacule`, `tete`
+
 ### `assets/dragons/cethiel`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -16,7 +24,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/dragons/na3ee1`
 
-Licence : voir `assets/dragons/na3ee1/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -198,12 +206,12 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 16 modèles, dont 8 utilisés.
+Licence : CC0. 16 modèles, dont 6 utilisés.
 
 #### Objets (16)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `squidle`, `tentacule`, `yeti`
-- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
+- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `yeti`
+- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `squidle`, `tentacule`
 
 ### `assets/quaternius/cristal`
 
@@ -247,7 +255,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/sorcier`
 
-Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -353,6 +361,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
+| `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
@@ -390,7 +399,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
-| `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
+| `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 6 | 94 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
