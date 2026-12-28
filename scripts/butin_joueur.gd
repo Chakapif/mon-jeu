@@ -86,17 +86,20 @@ func _garder_un_texte(proches: Array) -> void:
 			SigneButin.taire(c)
 
 
-## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles.
+## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles. Taille
+## et nombre de lignes : "messages_butin_*" dans reglages.json.
 func message(texte: String, couleur := Color.WHITE) -> void:
+	var taille := int(Catalogue.reglage("messages_butin_taille"))
 	var ligne := Label.new()
 	ligne.text = texte
 	ligne.modulate = couleur
 	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ligne.add_theme_font_size_override("font_size", 24)
-	ligne.add_theme_constant_override("outline_size", 6)
+	ligne.add_theme_font_size_override("font_size", taille)
+	@warning_ignore("integer_division")
+	ligne.add_theme_constant_override("outline_size", taille / 4)
 	ligne.add_theme_color_override("font_outline_color", Color.BLACK)
 	_messages.add_child(ligne)
-	while _messages.get_child_count() > 6:
+	while _messages.get_child_count() > int(Catalogue.reglage("messages_butin_lignes")):
 		_messages.get_child(0).free()
 	ligne.create_tween().tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
 
@@ -291,6 +294,8 @@ func _changer_en_or(cle: String, quantite: int, provenance: String, source: Stri
 	JournalObjets.noter({cle: quantite}, "%s, %s" % [provenance, Butin.texte_monnaie(montant)], JournalObjets.EN_OR)
 	message("Changé en or : %s, + %s" % [Butin.nom(cle), Butin.texte_monnaie(montant)], Color(1.0, 0.85, 0.3))
 	return true
+
+
 # De temps en temps, une pioche ou une hache tombe à côté : en plus du butin,
 # jamais à sa place.
 func _outil_en_plus(corps: Node3D) -> void:

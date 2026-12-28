@@ -6,6 +6,8 @@
 	"gros_rochers": 0.0,
 	"iles_fermees_tuent": 0.0,
 	"mur_de_feu_hauteur_m": 2.0,
+	"messages_butin_taille": 16,
+	"messages_butin_lignes": 3,
 	"auto_attaque_intervalle_distance_s": 1.0,
 	"vie_par_seconde": 30.0,
 	"alerte_rayon_m": 0.0,

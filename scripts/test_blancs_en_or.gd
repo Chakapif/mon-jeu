@@ -235,8 +235,17 @@ func _plusieurs_corps() -> void:
 	_verifier(_sac() == {"casque": 1, "arc:peu_commun": 1, "potion_vie": 1}
 		and _joueur.inventaire.pieces == _prix_chez_gaspard("hache") + _prix_chez_gaspard("dague"),
 		"chacun pour soi : %s, %d cuivre" % [_sac(), _joueur.inventaire.pieces])
-	_verifier(_messages().size() == 5 and _messages().filter(func(texte: String) -> bool:
-		return texte.begins_with("Changé en or : ")).size() == 2, "un message par objet : %s" % [_messages()])
+	var notes := Array(_oreille.lignes).filter(func(ligne: String) -> bool: return ligne.contains(" objet"))
+	_verifier(notes.size() == 5 and notes.filter(func(ligne: String) -> bool: return ligne.contains("objet changé en or")).size() == 2,
+		"une ligne par objet au journal (%d)" % notes.size())
+	var ligne: Label = _butin._messages.get_child(-1)
+	_verifier(_messages().size() == 3 and ligne.get_theme_font_size("font_size") == 16 and ligne.get_theme_constant("outline_size") == 4,
+		"à l'écran, les 3 derniers messages, en petit (taille %d, contour %d) : %s" % [ligne.get_theme_font_size("font_size"),
+		ligne.get_theme_constant("outline_size"), _messages()])
+	await _images(170)
+	var encore := _messages().size()
+	await _images(20)
+	_verifier(encore == 3 and _messages().is_empty(), "ils restent 3 secondes")
 
 
 func _ce_qui_ne_se_fouille_pas() -> void:

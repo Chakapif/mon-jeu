@@ -755,6 +755,9 @@ même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 Une pièce ajoutée à `objets.json` y entre toute seule : chez son marchand, chez Maëlle et
 dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
+Les messages de butin (`butin_joueur.gd`, `message()`) : taille de l'écriture et nombre de
+lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_lignes`).
+
 ## Ce que vend le marchand (`marchand.json`)
 
 - `stock` : une ligne est tirée au sort selon son `poids` (`taille_stock` tirages), ou en
