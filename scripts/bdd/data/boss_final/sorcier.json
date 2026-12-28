@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Le Sorcier dans le Néant (scripts/boss_final/sorcier/). Durées en secondes, distances en mètres, angles en degrés, « part » : part de 1. Les gestes de la bascule et du regard gardent leurs propres nombres (data/gestes/bascule.json et regard.json) ; « terrain » et « regard » ci-dessous remplacent ceux qui diffèrent. Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Le Sorcier dans le Néant (scripts/boss_final/sorcier/). Durées en secondes, distances en mètres, angles en degrés, « part » : part de 1. Les gestes de la bascule et du regard gardent leurs propres nombres (data/gestes/bascule.json et regard.json) ; « terrain » et « regard » ci-dessous remplacent ceux qui diffèrent.",
 	"phases": [
 		{ "_": "100 à 80 % : l'ombre", "magies": { "ombre": 1 }, "bascule": false, "grands": ["ombre"] },
 		{ "_": "80 à 60 % : le vide", "magies": { "vide": 3, "ombre": 1 }, "bascule": true, "grands": [] },

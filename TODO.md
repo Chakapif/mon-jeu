@@ -70,7 +70,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte à la touche F, vue du sommet (#263)
 - [ ] Carte d'essai : boss final, ossature avec des mannequins (système `boss_final`, éteint) : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#297)
-- [ ] Carte d'essai : le Sorcier (`/phase 1` à `/phase 6`) : chaque attaque se comprend-elle du premier coup ? peut-on vraiment retourner ton ombre, la bascule et le regard contre lui ? trop dense, trop calme ? (#297)
+- [ ] Carte d'essai : le Sorcier (`/phase 1` à `/phase 6`) : chaque attaque se comprend-elle du premier coup ? peut-on vraiment retourner ton ombre, la bascule et le regard contre lui ? trop dense, trop calme ?
 
 ## Carte de jeu (Chakapif)
 
