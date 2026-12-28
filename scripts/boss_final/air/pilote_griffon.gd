@@ -16,6 +16,11 @@ const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const VUE := 4.0          # rad/s, la main sur la souris
 const RAYON_DES_MURS := 7.8  # aux Ruines, du centre aux murs
 
+## Le temps qu'il met à réagir à une couleur, et la part des attaques où il se trompe.
+var reaction := REACTION
+var rate := 0.0
+var hasard := RandomNumberGenerator.new()
+
 var _heros: CharacterBody3D
 var _combat: Node
 var _arene: Node3D
@@ -26,6 +31,8 @@ var _vues := {}      # ombre colorée -> instant où il l'a vue
 var _sorties := {}   # ombre rouge -> où il en sort, dans son repère
 var _pas := 0.0
 var _sens := 1.0
+var _attaques_vues := 0
+var _se_trompe := false
 
 
 func _init(heros: CharacterBody3D, arene: Node3D, style := "epee") -> void:
@@ -55,6 +62,9 @@ func jouer(delta: float) -> void:
 func _decider(delta: float) -> void:
 	if _arene.esprit.porte(_heros):
 		return
+	if _griffon.historique.size() != _attaques_vues:
+		_attaques_vues = _griffon.historique.size()
+		_se_trompe = hasard.randf() < rate
 	_parer()
 	if _arene.en_courant(_heros):
 		return
@@ -116,6 +126,8 @@ func _sur(usage: String) -> bool:
 
 # La posture dit l'îlot ; il lui faut un instant pour la lire.
 func _ilot_voulu() -> String:
+	if _se_trompe:
+		return ""
 	var etats: Dictionary = _griffon.Etat
 	match _griffon.etat:
 		etats.FLECHE:
@@ -145,16 +157,20 @@ func _se_mettre_a_l_abri() -> bool:
 
 
 func _parer() -> void:
+	if _se_trompe:
+		return
 	for ombre: Node3D in _ombres():
-		if ombre.jaune and ombre.cible == _heros and _vue_depuis(ombre) > REACTION and ombre.restant < 1.0:
+		if ombre.jaune and ombre.cible == _heros and _vue_depuis(ombre) > reaction and ombre.restant < 1.0:
 			_combat.lancer("blocage")
 
 
 # Rouge sous les pieds : il choisit une fois la sortie la plus proche, y court, au
 # dash s'il peut, et n'y revient pas avant que ce soit tombé.
 func _esquiver() -> bool:
+	if _se_trompe:
+		return false
 	for ombre: Node3D in _ombres():
-		if ombre.jaune or _vue_depuis(ombre) < REACTION \
+		if ombre.jaune or _vue_depuis(ombre) < reaction \
 				or _a_plat(_heros.global_position - ombre.global_position).length() > ombre.rayon + 0.8:
 			continue
 		# Le sort presque fini part avant l'esquive, s'il reste de quoi sortir.

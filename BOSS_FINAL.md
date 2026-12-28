@@ -149,10 +149,10 @@ Chaque plateforme apprend un geste nouveau, et un seul : **sauter**, **conduire*
 | Le **Roc** | son sol est assez dur pour coincer le bec du Griffon |
 | Le **Nid** | il rend de la mana, mais le Griffon y revient, et il faut l'en déloger |
 
-**Lire son corps.** Il annonce ce qu'il va faire 5 secondes avant, le temps de choisir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
-- il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 5 s. C'est l'ouverture ;
+**Réagir.** Son corps annonce ce qu'il va faire 4 secondes avant : du pire endroit, il reste une seconde pour comprendre et partir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
+- il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 4,5 s. C'est l'ouverture ;
 - il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines, derrière un mur. Une onde de choc part de lui et avance ; elle s'arrête sur les murs et frappe en passant ;
-- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 4 s. C'est la deuxième ouverture.
+- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 3 s. C'est la deuxième ouverture.
 
 Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid. Mais **une seule attaque à la fois** : tant que son bec est planté, rien d'autre ne menace.
 
@@ -160,9 +160,11 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **À mi-vie**, rien de nouveau à apprendre, mais les îlots se mettent à tourner : il faut retrouver le bon.
 
+**Sous 30 % de sa vie**, il accélère : plus que 3 secondes d'annonce. Il faut partir au premier geste.
+
 **Punition majeure, le vent** : on tombe, l'Esprit du vent nous rattrape et nous remonte.
 
-**Rythme** : un tour d'environ 30 s, trois ou quatre tours, environ 2 minutes en tout.
+**Rythme** : un tour d'environ 25 s, quatre ou cinq tours, environ 2 minutes en tout, autel compris.
 
 ### 2. Le Kraken (eau)
 
