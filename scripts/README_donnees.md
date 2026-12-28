@@ -552,6 +552,10 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
   `poids_vague` squelettes, puis marche vers le joueur comme les autres.
 - Tout ennemi de `pnjs.json` peut arriver ainsi. S'il a une fonction `sortir()`, elle
   est appelée quand il apparaît dans le cratère.
+- **Par son nom, sur n'importe quelle carte, sans allumer aucun système** : `"infernal": 1`
+  dans un paquet d'`assauts.json` (`"ennemis": {"squelette_guerrier": 5, "infernal": 1}`),
+  ou `Apparition.creer("infernal")` dans un script. Il arrive alors à pied. Pareil pour
+  `"elephant_guerre"`. Essayé par `test_geants_par_nom.gd`.
 - L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
   son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
 
