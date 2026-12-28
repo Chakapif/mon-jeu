@@ -516,12 +516,12 @@ func charger(joueur: Joueur) -> Dictionary:
 		"mort": false,
 	}
 
+	_original_a_copier = false
 	if not FileAccess.file_exists(chemin):
 		resultat["raison"] = "aucune_sauvegarde"
 		return resultat
 
 	resultat["existe"] = true
-	_original_a_copier = false
 
 	var fichier := FileAccess.open(chemin, FileAccess.READ)
 	if fichier == null:
