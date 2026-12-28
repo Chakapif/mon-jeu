@@ -69,7 +69,7 @@ func _colorer(couleur: Color, bord: Color, opacite: float) -> void:
 	for n in _matieres.size():
 		var m := _matieres[n]
 		var teinte := couleur if n == 0 else bord
-		m.albedo_color = Color(teinte.darkened(0.25), opacite)
+		m.albedo_color = Color(teinte.darkened(0.5 if n == 0 else 0.3), opacite)
 		m.emission = teinte
 		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if opacite >= 1.0 \
 			else BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -116,7 +116,7 @@ static func corps(envergure: float, matieres: Array[StandardMaterial3D], ailes: 
 	for n in 2:
 		var m := StandardMaterial3D.new()
 		m.emission_enabled = true
-		m.emission_energy_multiplier = 0.3 if n == 0 else 0.6
+		m.emission_energy_multiplier = 0.1 if n == 0 else 0.25
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		matieres.append(m)
 	var duvet := matieres[0]

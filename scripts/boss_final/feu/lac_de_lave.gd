@@ -24,6 +24,20 @@ signal tombe(joueur: Node3D)
 const Calques := preload("res://scripts/calques.gd")
 const PIERRES_MAX := 160
 const FUMEE := preload("res://assets/effets/particules/smoke_04.png")
+# L'image est grise sur fond noir : c'est sa clarté qui rend la vapeur visible. Elle
+# s'efface de près, pour ne jamais cacher le héros.
+const VAPEUR := "shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never;
+uniform sampler2D fumee : repeat_disable;
+void vertex() {
+	VERTEX *= length(MODEL_MATRIX[0].xyz);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1],
+		INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	ALBEDO = vec3(0.78, 0.8, 0.84);
+	ALPHA = texture(fumee, UV).r * COLOR.a * smoothstep(8.0, 20.0, -VERTEX.z);
+}"
 const NOIR := Color(0.07, 0.06, 0.07)
 const ROUGE := Color(1.0, 0.22, 0.05)
 
@@ -438,19 +452,16 @@ func _disque(centre: Vector2, rayon: float, haut: float, epaisseur: float,
 func _creer_vapeur() -> void:
 	var bouffee := QuadMesh.new()
 	bouffee.size = Vector2(3.0, 3.0)
-	var blanc := StandardMaterial3D.new()
-	blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blanc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	blanc.blend_mode = BaseMaterial3D.BLEND_MODE_ADD  # l'image est sur fond noir
-	blanc.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	blanc.vertex_color_use_as_albedo = true
-	blanc.albedo_texture = FUMEE
-	bouffee.material = blanc
+	var gris := ShaderMaterial.new()
+	gris.shader = Shader.new()
+	gris.shader.code = VAPEUR
+	gris.set_shader_parameter("fumee", FUMEE)
+	bouffee.material = gris
 	_vapeur = CPUParticles3D.new()
 	_vapeur.mesh = bouffee
 	_vapeur.emitting = false
 	_vapeur.one_shot = true
-	_vapeur.amount = 70
+	_vapeur.amount = 45
 	_vapeur.lifetime = 2.2
 	_vapeur.explosiveness = 0.8
 	_vapeur.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -464,7 +475,7 @@ func _creer_vapeur() -> void:
 	_vapeur.scale_amount_min = 0.7
 	_vapeur.scale_amount_max = 1.8
 	var fondu := Gradient.new()
-	fondu.set_color(0, Color(1.0, 1.0, 1.0, 0.55))
+	fondu.set_color(0, Color(1.0, 1.0, 1.0, 0.4))
 	fondu.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
 	_vapeur.color_ramp = fondu
 	_vapeur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
