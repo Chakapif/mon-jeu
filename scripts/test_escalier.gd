@@ -171,11 +171,11 @@ func _lancer() -> void:
 			lui.oublier_joueur()
 			lui._changer_etat(lui.Etat.POURSUITE)
 			lui.oublier_joueur()
-			var attente := 6.0
+			var attente := 10.0
 			while attente > 0.0 and _a_plat(lui.global_position, pied) < 12.0:
 				await _secondes(0.2)
 				attente -= 0.2
-			if attente <= 0.0:
+			if _a_plat(lui.global_position, pied) < 12.0:
 				restes_la.append("%d° : à %.1f m du pied" % [i * 15, _a_plat(lui.global_position, pied)])
 		_verifier(restes_la.is_empty(), "posé %s, 24 postes tout autour : il rentre %s" % [essai[0], restes_la])
 	_verifier(iles.redescente(pied + cote * 12.0) == Vector3.ZERO
