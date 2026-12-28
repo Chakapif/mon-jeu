@@ -34,6 +34,7 @@ var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
+var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour le journal
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
 var rayon_explosion := 0.0
@@ -140,8 +141,10 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		touche.provoquer(acharnement)
 	if sort != "":
 		get_node("/root/Debug").annoncer_coup(sort)
+	if id_tireur != "":
+		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
 	Explosion.blesser(touche, degats)
-	Controles.appliquer(touche, fiche, direction, degats)
+	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
 		touches.append([touche, degats, 0.0])
@@ -175,6 +178,8 @@ static func autour(monde: Node3D, cible: Node3D, rayon: float, coup: int) -> Arr
 ## point d'impact].
 static func journaliser(arbre: SceneTree, nom: String, vise, touches: Array) -> void:
 	var debug := arbre.root.get_node_or_null("Debug")
+	if nom != "" and debug != null:
+		debug.noter_touches(nom, touches)
 	var journal: Node = debug.module("log") if debug != null else null
 	if nom == "" or journal == null:
 		return

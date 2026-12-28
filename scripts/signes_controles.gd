@@ -3,13 +3,13 @@ extends Node
 ## signes_controles.gd — Ce qu'on voit et entend d'un contrôle
 ## =============================================================================
 ## Posé par controles_ennemi.gd, dont il suit les signaux. Rien ici ne touche au
-## jeu. Peu de signes, mais nets : étoiles, choc, chiffres, « Interrompu »,
-## « Résiste ». Une seule icône d'état au-dessus de l'ennemi.
+## jeu. Peu de signes, mais nets : étoiles, choc, « Interrompu »,
+## « Résiste ». Une seule icône d'état au-dessus de l'ennemi. Les dégâts s'écrivent
+## ailleurs, pour tous les coups : chiffres_degats.gd.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
-const JAUNE := Color(1.0, 0.85, 0.3)
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
 const DUREE_TEXTE := 0.9
 const GRANDS_EFFETS := "grands_effets"
@@ -34,8 +34,6 @@ func _ready() -> void:
 		_texte("Interrompu", Color(0.7, 0.95, 1.0), 0.45)
 		_son("interrompu"))
 	_controles.refuse.connect(func() -> void: _texte("Résiste", Color(0.85, 0.85, 0.85), 0.45))
-	_controles.frappe.connect(func(degats: int) -> void:
-		_texte(str(degats), JAUNE, 0.0, randf_range(-0.4, 0.4)))
 	set_process(false)
 
 
@@ -111,7 +109,7 @@ func _hauteur() -> float:
 	return barre.position.y if barre != null else float(_ennemi.donnees["boss"].get("hauteur", 2.2))
 
 
-func _texte(mots: String, couleur: Color, plus_haut: float, cote := 0.0) -> void:
+func _texte(mots: String, couleur: Color, plus_haut: float) -> void:
 	var texte := Label3D.new()
 	texte.text = mots
 	texte.add_to_group("textes_de_combat")
@@ -121,7 +119,7 @@ func _texte(mots: String, couleur: Color, plus_haut: float, cote := 0.0) -> void
 	texte.font_size = 64
 	texte.outline_size = 14
 	texte.modulate = couleur
-	texte.position = Vector3(cote, _hauteur() + 0.35 + plus_haut, 0.0)
+	texte.position = Vector3(0.0, _hauteur() + 0.35 + plus_haut, 0.0)
 	_ennemi.add_child(texte)
 	var glisse := texte.create_tween()
 	glisse.tween_property(texte, "position:y", texte.position.y + 0.8, DUREE_TEXTE).set_ease(Tween.EASE_OUT)

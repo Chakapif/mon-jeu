@@ -127,6 +127,7 @@ func _abattre() -> void:
 			continue
 		var degats := roundi(maximum * float(fiche["degats_part"]))
 		suites.append("paré" if fiche["parable"] and combat.bouclier_leve() else "touché")
+		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))

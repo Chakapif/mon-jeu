@@ -185,6 +185,7 @@ func _tester_en_jeu() -> void:
 		donnees.marchand.vendre("potion_vie", sac)
 	sac.gagner_pieces(2000)
 	boutique.ouvrir(pnj)
+	boutique.onglets.current_tab = boutique.VENDRE
 	await _images(5)
 	_verifier(boutique.liste_rachat.is_visible_in_tree() and boutique.liste_rachat.get_child_count() == 5,
 		"la partie « Rachat » montre les 5 ventes")
