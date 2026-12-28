@@ -82,6 +82,10 @@ func _tester_pique() -> void:
 	await _images(60)
 	_verifier(is_equal_approx(_joueur.velocity.y, -4.0) and _vol.jauge() == 0.0, "regarder vers le bas sans avancer ne pique pas")
 	_verifier(_barre.visible and _barre.value == 0.0, "en vol : la jauge se voit, vide")
+	var fond := _barre.get_theme_stylebox("background") as StyleBoxFlat
+	_verifier(_barre.size.y >= 9.0 and fond.border_width_top > 0 and fond.border_width_bottom > 0
+		and fond.border_color.a > 0.8 and fond.border_color.get_luminance() > 0.5,
+		"même vide, son contour clair la dessine (%.0f px de haut)" % _barre.size.y)
 	var mana: Control = _barre.get_node("../BarreMana")
 	_verifier(_barre.get_global_rect().position.y >= mana.get_global_rect().end.y
 		and _barre.get_global_rect().end.y <= SuiviQuetes.PLACE.y, "elle tient entre la mana et le suivi des quêtes (%s)" % _barre.get_global_rect())
