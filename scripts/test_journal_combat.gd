@@ -134,9 +134,10 @@ func _nouvelles() -> Array:
 	return lignes
 
 
-## La seule ligne nouvelle : [param voulu] y est, et rien d'autre n'a été noté.
+## La seule ligne nouvelle : [param voulu] y est, et rien d'autre n'a été noté. Sauf la
+## vie des ennemis, qui suit le niveau du héros : un seul mort peut les changer tous.
 func _une_ligne(voulu: Dictionary, intitule: String) -> void:
-	var lignes := _nouvelles()
+	var lignes := _nouvelles().filter(func(l: Dictionary) -> bool: return l.get("par") != "niveau du joueur")
 	var bonne := lignes.size() == 1 and voulu.keys().all(func(c: String) -> bool:
 		return lignes[0].get(c) == voulu[c])
 	_verifier(bonne, "%s : %s" % [intitule, lignes if not bonne else lignes[0]])
@@ -152,7 +153,7 @@ func _tester_les_coups_recus() -> void:
 	await _attendre_que(func() -> bool: return _heros.obtenir_pv() < pv)
 	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	_une_ligne({"quoi": "coup", "de": _debug.id_de(ennemi), "a": "joueur", "avec": "coup",
-		"brut": float(ennemi.degats), "pris": float(pv - _heros.obtenir_pv()),
+		"brut": float(ennemi._degats_du_coup()), "pris": float(pv - _heros.obtenir_pv()),
 		"vie": float(_heros.obtenir_pv()), "max": float(_heros.obtenir_pv_max())}, "un coup d'ennemi")
 
 	# Une armure : le brut ne change pas, le pris baisse.
@@ -191,7 +192,7 @@ func _tester_les_coups_recus() -> void:
 	pv = _heros.obtenir_pv()
 	await _attendre_que(func() -> bool: return _heros.obtenir_pv() < pv, 15.0)
 	archer.process_mode = Node.PROCESS_MODE_DISABLED
-	_une_ligne({"de": _debug.id_de(archer), "avec": "tir", "brut": float(archer.degats)}, "un carreau")
+	_une_ligne({"de": _debug.id_de(archer), "avec": "tir", "brut": float(archer._degats_du_coup())}, "un carreau")
 	get_nodes_in_group("projectiles_ennemis").map(func(p: Node) -> void: p.free())
 	archer.free()
 
@@ -282,8 +283,12 @@ func _tester_les_soins() -> void:
 		"dix points de repos, une seule ligne")
 	_heros.gagner_niveaux(1)
 	var lignes := _nouvelles()
-	_verifier(lignes.all(func(l: Dictionary) -> bool: return l["quoi"] == "vie" and l["par"] == "niveau"),
-		"un niveau : %s" % [lignes])
+	var joueur := lignes.filter(func(l: Dictionary) -> bool: return l["a"] == "joueur" and l.get("par") == "niveau")
+	var ennemis := lignes.filter(func(l: Dictionary) -> bool: return l["a"] != "joueur" and l.get("par") == "niveau du joueur")
+	_verifier(joueur.size() == 1 and joueur.size() + ennemis.size() == lignes.size(),
+		"un niveau : la vie du joueur, et celle de %d ennemis qui la suit" % ennemis.size())
+	if joueur.size() + ennemis.size() != lignes.size():
+		print("        ", lignes)
 
 
 # Ce que la fiche de chaque essai fait chercher (outils/lire_partie.py essais).
