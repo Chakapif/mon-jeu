@@ -2,10 +2,14 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 ## =============================================================================
 ## phase_dos.gd — SUR SON DOS : courir de la queue à la tête
 ## =============================================================================
-## Le Ver nage en rond dans une mer de sable. Toutes les « pas_s » secondes,
-## l'anneau de queue tremble puis s'enfonce, et un nouveau sort devant. En chemin :
-## des épines (sauter), des nœuds de racines (un coup de n'importe quelle arme ;
-## passer sans les brûler, c'est se faire agripper). À la tête : l'examen.
+## Le Ver nage en rond dans une mer de sable. Ses anneaux sortent devant les héros,
+## toujours assez tôt pour qu'on n'attende jamais ; ceux de derrière tremblent puis
+## s'enfoncent. En chemin : des épines (sauter), des nœuds de racines (un coup de
+## n'importe quelle arme ; passer sans les brûler, c'est se faire agripper). Puis
+## viennent les petits vers (petits_vers.gd), la torsion (torsion.gd) et la vague
+## d'épines (vague_epines.gd). À la tête : l'examen.
+##
+## La course peut faire plus d'un tour : les anneaux du tour d'avant sont au fond.
 ##
 ## Comment ça tient sous un CharacterBody3D : les anneaux (AnimatableBody3D) ne se
 ## déplacent pas à plat, ils montent, descendent et ondulent. C'est le sable et la
@@ -17,6 +21,9 @@ signal anneau_atteint(rang: int)
 signal arrive_a_la_tete
 
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
+const Torsion := preload("res://scripts/boss_final/terre/torsion.gd")
+const VagueEpines := preload("res://scripts/boss_final/terre/vague_epines.gd")
+const PetitsVers := preload("res://scripts/boss_final/terre/petits_vers.gd")
 const SABLE_QUI_FILE := preload("res://scripts/boss_final/terre/sable_qui_file.gdshader")
 const TRONCONS := 3
 const RAYON_CORPS := 5.0
@@ -27,14 +34,22 @@ const RECUL_POSE := -4.8
 ## La tête, après le dernier anneau : l'épée porte sans se tenir au bord.
 const AVANCE_TETE := 3.0
 
-## Chaque anneau : {corps, habit, epines: [z], noeuds: [{z, noeud}]}.
+## Chaque anneau : {corps, habit, epines: [z], noeuds: [{z, noeud}], sort, plonge}.
+## « sort » et « plonge » : secondes depuis qu'il sort ou s'enfonce, -1 sinon.
 var anneaux: Array = []
+var torsion: RefCounted
+var vague: Node3D
+var petits_vers: Node3D
 ## Secondes de course ; arrêtée tant que quelqu'un paie une punition.
 var horloge := 0.0
 ## L'examen est ouvert.
 var a_la_tete := false
 
 var _premier := 0     # rang de l'anneau de queue au début de la course
+var _queue := 0       # le dernier anneau encore dehors
+var _devant := 0      # le plus avancé qui sort ou est sorti
+var _depuis_pas := 0.0
+var _rangs := {}      # héros -> le dernier anneau où il a posé le pied
 var _entree := 0.0    # secondes avant que la course parte
 var _houle := 0.0
 var _tete: Node3D
@@ -46,6 +61,12 @@ func _ready() -> void:
 	visible = false
 	for i in int(reglages["anneaux"]):
 		anneaux.append(_creer_anneau(i))
+	torsion = Torsion.new(reglages["torsion"])
+	vague = VagueEpines.new()
+	petits_vers = PetitsVers.new()
+	for noeud: Node3D in [vague, petits_vers]:
+		add_child(noeud)
+		noeud.preparer(self)
 	_tete = Formes.tete(RAYON_CORPS * 0.9)
 	add_child(_tete)
 	_creer_la_tempete()
@@ -71,28 +92,42 @@ func arreter() -> void:
 		if is_instance_valid(joueur):
 			joueur.floor_snap_length = _accroches[joueur]
 	_accroches.clear()
+	petits_vers.vider()
+	vague.arreter()
 	_ranger()
 	visible = false
 
 
 # Tout au fond, sans obstacle ni cible.
 func _ranger() -> void:
-	for i in anneaux.size():
-		_vider(anneaux[i])
-		anneaux[i]["corps"].collision_layer = 0
+	for anneau in anneaux:
+		_au_fond(anneau)
+
+
+func _au_fond(anneau: Dictionary) -> void:
+	_vider(anneau)
+	anneau["corps"].collision_layer = 0
+	anneau["sort"] = -1.0
+	anneau["plonge"] = -1.0
 
 
 # La course part de l'anneau [param rang].
 func _repartir_de(rang: int) -> void:
+	_ranger()
 	_premier = rang
+	_queue = rang
+	_devant = rang - 1
+	_depuis_pas = 0.0
+	for joueur in joueurs():
+		_rangs[joueur] = rang
 	horloge = 0.0
 	a_la_tete = false
 	_entree = float(reglages["entree_s"])
 	ver.touchable = false
-	for i in anneaux.size():
-		anneaux[i]["corps"].collision_layer = Calques.DECOR
-		if i >= rang:
-			_garnir(anneaux[i], reglages["obstacles"][i])
+	torsion.arreter()
+	vague.arreter()
+	petits_vers.ramener(rang * float(reglages["anneau_longueur"]))
+	_mouvoir_les_anneaux(0.0)
 	_placer_les_anneaux()
 
 
@@ -107,51 +142,88 @@ func _porter_les_heros() -> void:
 
 func _avancer(delta: float) -> void:
 	_houle += delta
+	var paie: bool = plateforme.quelqu_un_paie()
 	if _entree > 0.0:
 		_entree -= delta
-	elif not plateforme.quelqu_un_paie():
+	elif not paie:
 		horloge += delta
+		_depuis_pas += delta
+	for joueur in _rangs.keys():
+		if not joueur in joueurs():
+			_rangs.erase(joueur)
+	_mouvoir_les_anneaux(delta)
+	torsion.avancer(delta, _entre(reglages["torsion"]["anneaux"]) and not paie)
 	_placer_les_anneaux()
 	for joueur in joueurs():
 		if not plateforme.porte(joueur):
-			_suivre(joueur)
+			_suivre(joueur, delta)
+	vague.avancer(delta, _entre(reglages["vague"]["anneaux"]))
+	petits_vers.avancer(delta)
+
+
+# Vrai si la course en est à ces anneaux-là ([de, à]).
+func _entre(bornes: Array) -> bool:
+	return not a_la_tete and _entree <= 0.0 and _premier_heros() >= int(bornes[0]) \
+		and _premier_heros() <= int(bornes[1])
 
 
 # --- Les anneaux --------------------------------------------------------------------
 
-## De combien l'anneau est enfoncé (0 : dehors). Tout vient de l'horloge.
+# Devant, ils sortent dès qu'un héros approche ; derrière, la queue s'enfonce à son
+# rythme, ou tout de suite si plus personne n'est près d'elle.
+func _mouvoir_les_anneaux(delta: float) -> void:
+	var un_tour := int(TAU * float(reglages["rayon_piste"]) / float(reglages["anneau_longueur"])) - 2
+	var voulu := mini(maxi(_premier_heros() + int(reglages["devant"]), _queue + 2), _queue + un_tour)
+	while _devant < mini(voulu, anneaux.size() - 1):
+		_devant += 1
+		_sortir(_devant)
+	# Tous les premiers sortent ensemble, le temps de l'entrée.
+	var vite := float(reglages["sortie_s"]) / float(reglages["entree_s"]) if _entree > 0.0 else 1.0
+	var rangs := _rangs.values()
+	var dernier: int = rangs.min() if not rangs.is_empty() else _premier
+	if _queue < anneaux.size() - 1 \
+			and (_depuis_pas >= float(reglages["pas_s"]) or dernier - _queue > int(reglages["derriere"])):
+		anneaux[_queue]["plonge"] = 0.0
+		_queue += 1
+		_depuis_pas = 0.0
+	for i in range(_premier, _devant + 1):
+		var anneau: Dictionary = anneaux[i]
+		if anneau["plonge"] >= 0.0:
+			anneau["plonge"] += delta
+			if anneau["plonge"] > float(reglages["plongee_s"]) + 0.5:
+				_au_fond(anneau)
+		elif anneau["sort"] >= 0.0:
+			anneau["sort"] += delta * vite
+
+
+func _sortir(rang: int) -> void:
+	var anneau: Dictionary = anneaux[rang]
+	anneau["sort"] = 0.0
+	anneau["corps"].collision_layer = Calques.DECOR
+	_garnir(anneau, reglages["obstacles"][rang], rang)
+
+
+## De combien l'anneau est enfoncé (0 : dehors).
 func enfoncement(rang: int) -> float:
-	var j := rang - _premier
 	var fond := float(reglages["profondeur"])
-	if j < 0:
+	if rang < 0 or rang >= anneaux.size() or anneaux[rang]["sort"] < 0.0:
 		return fond
-	if j < 2 and _entree > 0.0:
-		return fond * smoothstep(0.0, 1.0, _entree / float(reglages["entree_s"]))
-	var pas := float(reglages["pas_s"])
-	var sortie := float(reglages["sortie_s"])
-	# Il finit de sortir quand le précédent commence à trembler.
-	var debut := (j - 1) * pas - sortie
-	if j >= 2 and horloge < debut + sortie:
-		return fond * (1.0 - smoothstep(0.0, 1.0, (horloge - debut) / sortie))
-	if rang == anneaux.size() - 1:
-		return 0.0  # le cou, contre la tête
-	var chute := (horloge - (j + 1) * pas) / float(reglages["plongee_s"])
-	return fond * clampf(chute, 0.0, 1.0) ** 2.0
+	if anneaux[rang]["plonge"] >= 0.0:
+		return fond * clampf(anneaux[rang]["plonge"] / float(reglages["plongee_s"]), 0.0, 1.0) ** 2.0
+	return fond * (1.0 - smoothstep(0.0, 1.0, anneaux[rang]["sort"] / float(reglages["sortie_s"])))
 
 
 func tremble(rang: int) -> bool:
-	var pas := float(reglages["pas_s"])
-	var j := rang - _premier
-	return j >= 0 and rang < anneaux.size() - 1 and _entree <= 0.0 \
-		and horloge >= j * pas and horloge < (j + 1) * pas
+	return rang == _queue and rang < anneaux.size() - 1 and _entree <= 0.0
 
 
-## Le dernier anneau entièrement sorti : c'est là qu'on repose qui est tombé.
-func plus_sur() -> int:
-	for i in range(anneaux.size() - 1, _premier, -1):
-		if enfoncement(i) <= 0.01:
-			return i
-	return _premier
+## Là où l'on repose qui est tombé : son dernier anneau, ou celui d'après la queue.
+func plus_sur(joueur: Node3D = null) -> int:
+	return mini(maxi(_rangs.get(joueur, _queue), _queue + 1), anneaux.size() - 1)
+
+
+func _premier_heros() -> int:
+	return _rangs.values().max() if not _rangs.is_empty() else _premier
 
 
 ## Où l'on pose un héros sur l'anneau, dans le monde.
@@ -173,8 +245,64 @@ func repere_a(distance: float) -> Transform3D:
 		Vector3(sin(angle) * rayon, float(reglages["hauteur"]), cos(angle) * rayon))
 
 
+## La surface du dos à [param distance] mètres de la queue et [param ecart] mètres du
+## milieu, telle qu'elle est maintenant (houle, torsion, anneau qui plonge) : +Z vers
+## la tête, +Y vers le haut du dos. Dans le repère de la phase.
+func repere_du_dos(distance: float, ecart := 0.0) -> Transform3D:
+	var repere := repere_a(distance)
+	repere.origin.y += _houle_a(distance) - enfoncement(rang_a(distance))
+	repere = _rouler(repere)
+	return repere.translated_local(Vector3(ecart, Formes.dos_a(ecart, RAYON_CORPS) - _haut(), 0.0))
+
+
+# Tourné autour de l'axe du corps, _haut() mètres plus bas.
+func _rouler(repere: Transform3D) -> Transform3D:
+	return repere.translated_local(Vector3.DOWN * _haut()).rotated_local(Vector3.BACK, torsion.angle()) \
+		.translated_local(Vector3.UP * _haut())
+
+
+## Un point du dos, dans le monde.
+func place_a(distance: float, ecart := 0.0) -> Vector3:
+	return to_global(repere_du_dos(distance, ecart).origin)
+
+
+## Mètres depuis la queue, le long du dos. La course fait plus d'un tour : c'est le
+## tour dont l'anneau est dehors.
+func distance_de(point: Vector3) -> float:
+	var ici := to_local(point)
+	var tour := TAU * float(reglages["rayon_piste"])
+	var distance := fposmod(atan2(ici.x, ici.z), TAU) * tour / TAU
+	while rang_a(distance) < _queue - 1 and rang_a(distance + tour) <= _devant + 1:
+		distance += tour
+	# Reculé avant la queue de départ : pas à la fin du tour, juste avant zéro.
+	return distance - tour if rang_a(distance) > _devant + 1 else distance
+
+
+## Mètres depuis le milieu du dos, vers +X du repère de la course (sans la torsion).
+func ecart_de(point: Vector3) -> float:
+	var ici := to_local(point)
+	return float(reglages["rayon_piste"]) - Vector2(ici.x, ici.z).length()
+
+
+func rang_a(distance: float) -> int:
+	return floori(distance / float(reglages["anneau_longueur"]))
+
+
+## Mètres entre les pieds du héros et le dos, sous lui.
+func hauteur_au_dessus(joueur: Node3D) -> float:
+	var ici: Vector3 = (global_transform * repere_du_dos(distance_de(joueur.global_position))).affine_inverse() \
+		* joueur.global_position
+	return ici.y - (Formes.dos_a(ici.x, RAYON_CORPS) - _haut())
+
+
+## Où en est le dernier des héros, en mètres.
+func dernier_heros() -> float:
+	var ici := joueurs().map(func(j) -> float: return distance_de(j.global_position))
+	return ici.min() if not ici.is_empty() else 0.0
+
+
 # Une vague court le long du dos : la même hauteur au bord de deux anneaux voisins.
-func _vague(distance: float) -> float:
+func _houle_a(distance: float) -> float:
 	return float(reglages["houle_m"]) * sin(TAU * _houle / float(reglages["houle_s"]) - distance * 0.09)
 
 
@@ -183,17 +311,17 @@ func _placer_les_anneaux() -> void:
 	for i in anneaux.size():
 		var anneau: Dictionary = anneaux[i]
 		var milieu := (i + 0.5) * longueur
-		var arriere := _vague(milieu - longueur / 2.0)
-		var devant := _vague(milieu + longueur / 2.0)
+		var arriere := _houle_a(milieu - longueur / 2.0)
+		var devant := _houle_a(milieu + longueur / 2.0)
 		var repere := repere_a(milieu)
 		repere.origin.y += (arriere + devant) / 2.0 - enfoncement(i)
 		repere.basis = repere.basis * Basis(Vector3.RIGHT, -atan2(devant - arriere, longueur))
-		anneau["corps"].transform = repere
+		anneau["corps"].transform = _rouler(repere)
 		anneau["habit"].position = Vector3(randf_range(-0.07, 0.07), randf_range(-0.05, 0.02), 0.0) \
 			if tremble(i) else Vector3.ZERO
 	var fin := repere_a(anneaux.size() * longueur + AVANCE_TETE)
 	var cou: float = enfoncement(anneaux.size() - 1)
-	_tete.transform = fin.translated(Vector3(0.0, 1.5 + _vague(anneaux.size() * longueur) - cou, 0.0))
+	_tete.transform = fin.translated(Vector3(0.0, 1.5 + _houle_a(anneaux.size() * longueur) - cou, 0.0))
 	if a_la_tete:
 		ver.global_position = to_global(fin.origin)
 
@@ -228,19 +356,25 @@ func _creer_anneau(rang: int) -> Dictionary:
 		vu.transform = ici
 		habit.add_child(vu)
 	add_child(corps)
-	return {"corps": corps, "habit": habit, "epines": [], "noeuds": [], "objets": []}
+	return {"corps": corps, "habit": habit, "epines": [], "noeuds": [], "objets": [], "sort": -1.0, "plonge": -1.0}
 
 
 # --- Les obstacles ------------------------------------------------------------------------
 
-func _garnir(anneau: Dictionary, obstacles: Array) -> void:
+func _garnir(anneau: Dictionary, prevus: Array, rang: int) -> void:
 	_vider(anneau)
+	if "vers" in prevus:
+		petits_vers.sortir(rang * float(reglages["anneau_longueur"]))
+	var obstacles := prevus.filter(func(o: String) -> bool: return o != "vers")
 	for i in obstacles.size():
 		# Seul, au milieu ; à deux, bien séparés : le temps de retomber.
 		var z := 0.0 if obstacles.size() == 1 else lerpf(-1.5, 4.5, float(i))
 		if obstacles[i] == "epines":
 			anneau["epines"].append(z)
-			anneau["objets"].append(_planter_les_epines(anneau["corps"], z))
+			var rangee := Formes.epines(float(reglages["epines_hauteur"]), RAYON_CORPS)
+			anneau["corps"].add_child(rangee)
+			rangee.position.z = z
+			anneau["objets"].append(rangee)
 		else:
 			var noeud := Noeud.new(1.0, 3.6)
 			anneau["corps"].add_child(noeud)
@@ -260,25 +394,6 @@ func _vider(anneau: Dictionary) -> void:
 	anneau["noeuds"] = []
 
 
-func _planter_les_epines(corps: Node3D, z: float) -> Node3D:
-	var rangee := Node3D.new()
-	corps.add_child(rangee)
-	rangee.position.z = z
-	var hauteur := float(reglages["epines_hauteur"])
-	var pointe := CylinderMesh.new()
-	pointe.top_radius = 0.0
-	pointe.bottom_radius = 0.28
-	pointe.height = hauteur + 0.2
-	pointe.radial_segments = 6
-	for i in 15:
-		var x := (i - 7) * 0.6
-		var epine := Formes.maille(pointe, Formes.matiere(Color("e9dcc0")))
-		epine.position = Vector3(x, Formes.dos_a(x, RAYON_CORPS) - _haut() + hauteur / 2.0,
-			0.18 if i % 2 == 0 else -0.18)
-		rangee.add_child(epine)
-	return rangee
-
-
 func _sur_noeud_brule(degats: int) -> void:
 	plateforme.son("brule", ver.global_position)
 	ver.encaisser(degats)  # ses racines, c'est lui
@@ -286,15 +401,17 @@ func _sur_noeud_brule(degats: int) -> void:
 
 # --- Les héros sur son dos --------------------------------------------------------------------
 
-func _suivre(joueur: Node3D) -> void:
+func _suivre(joueur: CharacterBody3D, delta: float) -> void:
 	if joueur.global_position.y < to_global(Vector3.UP * float(reglages["hauteur"])).y - float(reglages["chute_m"]):
 		_repecher(joueur)
 		return
 	var rang := rang_de(joueur.global_position)
 	if rang < 0:
 		return
+	_rangs[joueur] = maxi(rang, _rangs.get(joueur, rang))
 	anneau_atteint.emit(rang)
 	if not plateforme.occupe(joueur):
+		_glisser(joueur, delta)
 		_heurter(joueur, anneaux[rang])
 	if rang == anneaux.size() - 1 and not a_la_tete and _entree <= 0.0:
 		_ouvrir_l_examen()
@@ -302,10 +419,18 @@ func _suivre(joueur: Node3D) -> void:
 
 ## L'anneau sous ce point (-1 : aucun).
 func rang_de(point: Vector3) -> int:
-	var ici := to_local(point)
-	var angle := fposmod(atan2(ici.x, ici.z), TAU)
-	var rang := int(angle * float(reglages["rayon_piste"]) / float(reglages["anneau_longueur"]))
+	var rang := rang_a(distance_de(point))
 	return rang if rang < anneaux.size() else -1
+
+
+# Son dos penche : ce qui n'est pas du côté haut glisse vers le bas.
+func _glisser(joueur: CharacterBody3D, delta: float) -> void:
+	if not joueur.is_on_floor() or plateforme.punitions.protege(joueur):
+		return
+	var allure: float = torsion.glissade(ecart_de(joueur.global_position))
+	if allure != 0.0:
+		var travers := global_basis * repere_a(distance_de(joueur.global_position)).basis.x
+		joueur.move_and_collide(travers * allure * delta)
 
 
 func _heurter(joueur: Node3D, anneau: Dictionary) -> void:
@@ -324,11 +449,11 @@ func _heurter(joueur: Node3D, anneau: Dictionary) -> void:
 			return
 
 
-# Tombé dans le sable : une colonne le remonte sur l'anneau le plus sûr. La course
-# est arrêtée tant qu'il paie : il repart avec un anneau entier devant lui.
+# Tombé dans le sable : une colonne le remonte. La queue ne s'enfonce pas tant qu'il
+# paie, et il repart d'un anneau qui ne tremble pas encore.
 func _repecher(joueur: Node3D) -> void:
 	punir(joueur, "terre", "dos")
-	plateforme.porter(joueur, place_sur.bind(plus_sur()))
+	plateforme.porter(joueur, place_sur.bind(plus_sur(joueur)))
 
 
 # --- À la tête -------------------------------------------------------------------------------------

@@ -11,6 +11,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const COTES := 12
 
 static var _matieres := {}
+static var _mailles := {}
 
 
 static func reglages() -> Dictionary:
@@ -173,6 +174,90 @@ static func racines(rayon: float, bras: float) -> Node3D:
 	return racine
 
 
+## Une rangée d'épines en travers d'un dos de rayon [param rayon], origine en haut du
+## dos. Une seule maille, partagée par toutes les rangées de même hauteur.
+static func epines(hauteur: float, rayon: float) -> MeshInstance3D:
+	var cle := "epines %.2f %.2f" % [hauteur, rayon]
+	if not _mailles.has(cle):
+		var pointe := CylinderMesh.new()
+		pointe.top_radius = 0.0
+		pointe.bottom_radius = 0.28
+		pointe.height = hauteur + 0.2
+		pointe.radial_segments = 6
+		pointe.rings = 0
+		var outil := SurfaceTool.new()
+		for i in 15:
+			var x := (i - 7) * 0.6
+			outil.append_from(pointe, 0, Transform3D(Basis.IDENTITY, Vector3(x,
+				dos_a(x, rayon) - rayon * cos(PI / COTES) + hauteur / 2.0, 0.18 if i % 2 == 0 else -0.18)))
+		_mailles[cle] = outil.commit()
+	return maille(_mailles[cle], matiere(Color("e9dcc0")))
+
+
+## Un petit ver qui rampe vers +Z : quatre anneaux, la tête d'abord.
+static func petit_ver(rayon: float) -> Node3D:
+	var racine := Node3D.new()
+	var peau := matiere(Color(str(reglages()["ver"]["couleur"])).lightened(0.12))
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 2.0
+	boule.radial_segments = 10
+	boule.rings = 5
+	for i in 4:
+		var morceau := maille(boule, peau)
+		morceau.scale = Vector3.ONE * (1.0 - 0.16 * i)
+		morceau.position = Vector3(0.0, rayon * 0.7, -i * rayon * 1.15)
+		racine.add_child(morceau)
+	var gueule := CylinderMesh.new()
+	gueule.top_radius = rayon * 0.6
+	gueule.bottom_radius = rayon * 0.3
+	gueule.height = rayon * 0.5
+	gueule.radial_segments = 8
+	var trou := maille(gueule, matiere(Color("7d1512"), 0.6))
+	trou.rotation.x = PI / 2.0
+	trou.position.z = rayon * 0.82
+	racine.get_child(0).add_child(trou)
+	return racine
+
+
+## Une grosse goutte d'acide de rayon [param rayon], et sa traîne vers le haut.
+static func goutte(rayon: float) -> Node3D:
+	var racine := Node3D.new()
+	var acide := matiere(couleur("acide"), 1.6)
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 2.0
+	boule.radial_segments = 14
+	boule.rings = 7
+	racine.add_child(maille(boule, acide))
+	var pointe := CylinderMesh.new()
+	pointe.top_radius = 0.0
+	pointe.bottom_radius = rayon * 0.8
+	pointe.height = rayon * 2.2
+	pointe.radial_segments = 10
+	var traine := maille(pointe, acide)
+	traine.position.y = rayon * 1.5
+	racine.add_child(traine)
+	return racine
+
+
+## L'acide qui s'écrase : une couronne qui s'ouvre et disparaît, sans rien laisser.
+static func eclaboussure(parent: Node3D, point: Vector3, rayon: float) -> void:
+	var couronne := TorusMesh.new()
+	couronne.inner_radius = 0.75
+	couronne.outer_radius = 1.0
+	couronne.rings = 24
+	couronne.ring_segments = 6
+	var noeud := maille(couronne, matiere(couleur("acide"), 1.6))
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(noeud)
+	noeud.global_position = point + Vector3.UP * 0.2
+	noeud.scale = Vector3(0.3, 2.0, 0.3) * rayon
+	var fin := noeud.create_tween()
+	fin.tween_property(noeud, "scale", Vector3(rayon, 0.05, rayon), 0.35).set_ease(Tween.EASE_OUT)
+	fin.tween_callback(noeud.queue_free)
+
+
 ## Bouffée de poussière qui retombe seule.
 static func nuage(parent: Node3D, point: Vector3, rayon: float) -> void:
 	var repere := Node3D.new()
@@ -188,20 +273,3 @@ static func dos_a(x: float, rayon: float) -> float:
 	var angle := asin(clampf(x / rayon, -0.98, 0.98))
 	var milieu := roundf(angle / pas) * pas  # le côté sur lequel on est
 	return (rayon * cos(pas / 2.0) - x * sin(milieu)) / cos(milieu)
-
-
-## Un bloc plein à partir de deux contours de même longueur (dessous, dessus).
-static func bloc(dessous: PackedVector3Array, dessus: PackedVector3Array) -> ArrayMesh:
-	var outil := SurfaceTool.new()
-	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
-	outil.set_smooth_group(-1)
-	var n := dessous.size()
-	for i in n:
-		var j := (i + 1) % n
-		for sommet in [dessous[i], dessus[i], dessus[j], dessous[i], dessus[j], dessous[j]]:
-			outil.add_vertex(sommet)
-		if i > 0 and i < n - 1:
-			for sommet in [dessus[0], dessus[i + 1], dessus[i], dessous[0], dessous[i], dessous[i + 1]]:
-				outil.add_vertex(sommet)
-	outil.generate_normals()
-	return outil.commit()

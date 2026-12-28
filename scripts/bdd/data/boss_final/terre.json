@@ -10,7 +10,8 @@
 		"modele_tete": "res://assets/boss_final/ver/tete.glb",
 		"modele_anneau": "res://assets/boss_final/ver/anneau.glb"
 	},
-	"couleurs": { "esquiver": "#ff1408", "parer": "#ffc814", "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#9be02a", "autel": "#c98a3c" },
+	"couleurs": { "esquiver": "#ff1408", "parer": "#ffc814", "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#9be02a",
+		"eboulis": "#fff3d6", "autel": "#c98a3c" },
 	"gestes": {
 		"_": "Ce qui s'entend : aller plus vite que « bruit_allure » (sauter compte). « esquive_marge_s » : le dash protège encore ce temps après sa fin.",
 		"bruit_allure": 0.6,
@@ -21,8 +22,8 @@
 		"lancer_vitesse": 18.0,
 		"colonne_montee_s": 1.2,
 		"reglages": {
-			"eau": { "sable": { "etourdi_s": 2.0 }, "onde": { "etourdi_s": 2.0 } },
-			"feu": { "racines": { "etourdi_s": 2.0 }, "onde": { "etourdi_s": 2.0 } }
+			"eau": { "sable": { "etourdi_s": 2.0 } },
+			"feu": { "racines": { "etourdi_s": 2.0 } }
 		}
 	},
 	"sol": {
@@ -63,41 +64,101 @@
 	"dos": {
 		"rayon_piste": 42.0,
 		"hauteur": 4.0,
-		"anneaux": 16,
+		"anneaux": 30,
 		"anneau_longueur": 12.0,
 		"entree_s": 1.5,
-		"_rythme": "Toutes les « pas_s », l'anneau de queue s'enfonce ; il tremble tout ce temps avant. Le suivant finit de sortir quand il commence à trembler.",
+		"_rythme": "Le héros n'attend jamais : « devant » anneaux sont toujours sortis (ou sortent, en « sortie_s ») devant le premier héros. Derrière, l'anneau de queue tremble « pas_s » puis s'enfonce ; plus de « derriere » anneaux après le dernier héros, il s'enfonce tout de suite.",
 		"pas_s": 2.5,
-		"sortie_s": 1.0,
+		"devant": 3,
+		"derriere": 2,
+		"sortie_s": 0.5,
 		"plongee_s": 1.2,
 		"profondeur": 12.0,
 		"houle_m": 0.35,
 		"houle_s": 4.0,
 		"chute_m": 4.0,
 		"accroche_sol": 0.6,
-		"_obstacles": "Un par anneau, de la queue vers la tête : rien, epines (sauter), racines (frapper), ou les deux.",
-		"obstacles": [[], ["epines"], ["racines"], ["epines"], ["racines"], ["epines", "racines"], ["epines"], ["racines"], ["epines", "racines"], ["epines"], ["racines"], ["epines", "racines"], ["epines"], ["racines"], ["epines"], []],
+		"_obstacles": "Une liste par anneau, de la queue vers la tête : rien, epines (sauter), racines (frapper), vers (de petits vers sortent au début de l'anneau). D'abord les vers, puis la torsion, puis tout avec la vague.",
+		"obstacles": [
+			[], ["epines"], ["racines"], ["vers"], ["epines"], ["vers", "epines"], ["racines"], ["vers"], ["epines", "racines"], ["vers"], [],
+			[], ["epines"], [], ["racines"], ["epines"], [], ["epines"], [],
+			["vers"], ["epines"], ["vers"], ["epines"], [], ["vers", "epines"], ["epines"], ["vers"], ["epines"], [], []
+		],
 		"epines_hauteur": 0.9,
 		"epines_demi_profondeur": 0.45,
 		"racines_portee": 1.4,
-		"reprise_anneaux": 4
+		"reprise_anneaux": 4,
+		"torsion": {
+			"_": "Il se tord : son dos penche d'un côté, puis de l'autre, tant qu'un héros est entre ces deux anneaux. Il reste droit « droit_s », penche en « penche_s », tient « tient_s », revient en « revient_s ». On ne glisse que passé la part « glisse_des » de son angle, et jamais à plus de « a_l_abri_m » du milieu, du côté haut.",
+			"anneaux": [11, 27],
+			"angle": 22.0,
+			"droit_s": 0.8,
+			"penche_s": 1.2,
+			"tient_s": 1.8,
+			"revient_s": 0.7,
+			"glisse_des": 0.6,
+			"glisse_allure": 4.0,
+			"a_l_abri_m": 1.0
+		},
+		"vague": {
+			"_": "Des épines sortent derrière et remontent vers le héros. Elles ne sont jamais à plus de « avance_m » ; elles le touchent, puis repartent de là après « pause_s ». « part » : part de la vie enlevée.",
+			"anneaux": [19, 28],
+			"allure": 8.5,
+			"avance_m": 8.0,
+			"pause_s": 1.7,
+			"part": 0.15
+		},
+		"petits_vers": {
+			"_": "Ils barrent la route, puis poursuivent qui les a laissés vivants. « vie_s » : le temps qu'un joueur moyen met à en tuer un. « morsure_elan_s » : il faut rester ce temps près de lui pour qu'il morde. « morsure_s » : entre deux morsures du même ; « entre_morsures_s » : entre deux morsures de n'importe lesquels.",
+			"par_sortie": 2,
+			"au_plus": 6,
+			"vie_s": 0.5,
+			"allure": 8.6,
+			"retard_max_m": 14.0,
+			"morsure_part": 0.05,
+			"morsure_m": 1.4,
+			"morsure_elan_s": 0.25,
+			"morsure_s": 3.0,
+			"entre_morsures_s": 1.0
+		}
 	},
 	"ventre": {
 		"profondeur": 100.0,
-		"rayon": 9.0,
-		"rayon_colonne": 3.0,
+		"_pente": "Une pente lisse autour de sa colonne, large de « rayon » moins « rayon_colonne ». « pente_degres » et « longueur » se comptent au milieu.",
+		"rayon": 19.0,
+		"rayon_colonne": 7.0,
+		"pente_degres": 7.0,
+		"longueur": 300.0,
 		"entree_s": 1.5,
-		"cotes": 52,
-		"cotes_par_tour": 8,
-		"cote_hauteur": 1.2,
-		"palier_cotes": 4,
-		"_acide": "Il monte à « acide_allure », sauf quand quelqu'un paie une punition. « acide_retard » : sous la première côte au départ.",
-		"acide_allure": 1.35,
+		"_acide": "Il monte à « acide_allure » (en hauteur), sauf quand quelqu'un paie une punition. « acide_retard » : sous le bas de la pente au départ.",
+		"acide_allure": 0.5,
 		"acide_retard": 5.0,
 		"acide_marge": 3.0,
-		"_coeur": "Un battement toutes les « battement_s » : une onde rouge (dash), une onde jaune (parer), à tour de rôle.",
-		"battement_s": 2.5,
-		"ondes_apres_echec": 2,
+		"chutes": {
+			"_": "Une chose à éviter toutes les « toutes_les_s », dans cet « ordre » qui recommence : pierre, goutte, les_deux. « part » : part de la vie enlevée.",
+			"toutes_les_s": 2.5,
+			"ordre": ["pierre", "goutte", "les_deux", "pierre", "les_deux", "goutte"],
+			"pierre": {
+				"_": "Elle part « distance » mètres devant le premier héros et dévale à « allure », « ecart » mètres à gauche ou à droite du milieu. « corps_m » : ce que prend le corps du héros en plus.",
+				"rayon": 2.4,
+				"allure": 8.0,
+				"distance": 45.0,
+				"ecart": 2.7,
+				"corps_m": 0.5,
+				"oubli_m": 25.0,
+				"part": 0.15
+			},
+			"goutte": {
+				"_": "« devance_s » : posée là où sera, dans ce temps, un héros qui court ; sous lui s'il est arrêté.",
+				"annonce_s": 2.5,
+				"chute_s": 0.6,
+				"devance_s": 2.5,
+				"rayon": 3.0,
+				"part": 0.15
+			}
+		},
+		"salle_hauteur": 12.0,
+		"repos_s": 3.0,
 		"lumiere_portee": 14.0
 	},
 	"fin": { "recrache_vitesse": 16.0, "autel_apres_s": 2.0 },
