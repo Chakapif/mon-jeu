@@ -302,7 +302,7 @@ func _retenir(nom: String) -> void:
 	_magie_en_cours = nom
 
 
-# La parade met 5 s à revenir ; les fantômes ont aussi des attaques jaunes.
+# Le bouclier dure 2 s et met 5 s à revenir ; les fantômes ont aussi des attaques jaunes.
 func _jaune_permise() -> bool:
 	var rythme: Dictionary = reglages["rythme"]
 	if _depuis_jaune + float(rythme["annonce_s"]) < float(rythme["entre_deux_jaunes_s"]):

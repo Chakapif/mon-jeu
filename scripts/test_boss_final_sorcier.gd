@@ -448,7 +448,7 @@ func _tester_le_rythme() -> void:
 			phase + 1, vues, jaunes, rayons, bascules, grands.keys(), plus_long_vide / 60.0])
 		_verifier(vues.keys().all(func(nom: String) -> bool: return fiche["magies"].has(nom)) and vues.size() == fiche["magies"].size(),
 			"phase %d : ses magies, et elles seules" % (phase + 1))
-		_verifier(range(1, jaunes.size()).all(func(k: int) -> bool: return jaunes[k] - jaunes[k - 1] >= 4.99), "au moins 5 s entre deux jaunes")
+		_verifier(range(1, jaunes.size()).all(func(k: int) -> bool: return jaunes[k] - jaunes[k - 1] >= 7.49), "au moins 7,5 s entre deux jaunes")
 		_verifier((bascules >= 1) == fiche["bascule"] and bascules <= 2, "bascule : %s" % fiche["bascule"])
 		_verifier(rayons <= 4 and pendant_la_lueur == 0, "au plus un rayon toutes les 20 s, et aucune attaque pendant la lueur")
 		_verifier(plus_long_vide <= 155, "jamais plus de 2,5 s de calme")

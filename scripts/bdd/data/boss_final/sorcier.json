@@ -9,11 +9,11 @@
 		{ "_": "dernier duel : 10 s, un examen des dégâts, donc ni sceau ni bascule", "magies": { "ombre": 1, "vide": 1 }, "bascule": false, "grands": [] }
 	],
 	"rythme": {
-		"_": "Une attaque part dès que la précédente a touché : jamais plus de 2,5 s sans rien à faire. « suite » : l'ordre des couleurs. « grand_apres_s » puis « grand_toutes_les_s » : les grands sorts.",
+		"_": "Une attaque part dès que la précédente a touché : jamais plus de 2,5 s sans rien à faire. « suite » : l'ordre des couleurs. « grand_apres_s » puis « grand_toutes_les_s » : les grands sorts. « entre_deux_jaunes_s » : le bouclier dure 2 s puis met 5 s à revenir.",
 		"annonce_s": 2.5,
 		"debut_s": 1.0,
 		"suite": ["rouge", "jaune", "rouge"],
-		"entre_deux_jaunes_s": 5.0,
+		"entre_deux_jaunes_s": 7.5,
 		"fantomes_jaunes": ["feu", "foudre"],
 		"grand_apres_s": 12.0,
 		"grand_toutes_les_s": 22.0
