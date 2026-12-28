@@ -55,6 +55,7 @@ const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -74,7 +75,8 @@ static var _reglages_animation := {}
 
 # Recopiés du catalogue au démarrage (voir pnjs.json).
 var pv_max: int
-var degats: int                 # PV retirés au joueur par coup
+var renfort_vie := 1.0          # hausse d'une vague : appeler ensuite accorder_sa_vie()
+var degats: int                 # PV retirés au joueur par coup (voir _degats_du_coup)
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
@@ -165,10 +167,30 @@ func _ready() -> void:
 	distance_min = donnees["distance_min"]
 	_depart = transform
 	poste = global_position
+	if _tient() > 0.0:
+		accorder_sa_vie()
+		get_node("/root/Joueur").personnage.niveau_change.connect(accorder_sa_vie.unbind(1))
 	_navigation = Navigation.pour(self)
 	_choisir_la_course()
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)
+
+
+## Sa vie suit le niveau du héros : il tient « tient_s » secondes (pnjs.json) à
+## tout niveau (regle_degats.gd). Blessé, il garde la même part de vie. Sans cette
+## clé, sa vie est celle de sa fiche.
+func accorder_sa_vie() -> void:
+	if not personnage.est_vivant():
+		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
+	var vie := float(donnees["points_de_vie"])
+	if _tient() > 0.0:
+		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
+	pv_max = roundi(vie * renfort_vie)
+	personnage.etirer_pv_max(pv_max)
+
+
+func _tient() -> float:
+	return donnees["tient_s"] if RegleDegats.vie_active() else 0.0
 
 
 # La course la mieux accordée à la vitesse réelle de ce squelette.
@@ -496,7 +518,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		if _impact_dans < 0.0 and a_portee:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
-				combat.recevoir_degats(degats)
+				combat.recevoir_degats(_degats_du_coup())
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0:
@@ -532,6 +554,10 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		_jouer(anim_repos)
 
 
+func _degats_du_coup() -> int:
+	return get_node("/root/Joueur").personnage.degats_subis(degats)
+
+
 func _voit_joueur() -> bool:
 	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TIR,
 		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
@@ -546,7 +572,7 @@ func _tirer() -> void:
 	projectile.direction = (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
-	projectile.degats = degats
+	projectile.degats = _degats_du_coup()
 	projectile.son = id_pnj
 	projectile.chemin_modele = attaque.get("modele", "")
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
