@@ -31,7 +31,7 @@ const DEMI_TOUR_RAD_S := 14.0
 const TOUR_DU_SOCLE := 1.5   # son rayon et celui du héros
 const MARGE_M := 0.7         # autour du coup d'un fantôme
 const PLONGEE_DEG := -30.0
-const HAUT_DE_L_ECRAN_DEG := 31.0  # la caméra voit à 35° au-dessus de son axe
+const HAUT_DE_L_ECRAN_DEG := 27.0  # la caméra voit à 35° au-dessus de son axe ; en haut, sa barre de vie
 const DEMI_COTE := 27       # la carte des trous, en cases d'un mètre
 const MANA_DU_BOUCLIER := 20  # jamais dépensée en sorts : sans elle, plus de parade
 

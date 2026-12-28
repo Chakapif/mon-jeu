@@ -417,10 +417,27 @@ func _tester_la_vue() -> void:
 	var vue: Node3D = _joueur.camera_rig
 	var avant: float = vue.spring_arm.spring_length
 	_sorcier.grandir(15.0)
-	await _secondes(3.0)
-	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + 10.0), "à 15 m de haut, la vue est 10 m plus loin")
+	await _secondes(5.0)
+	var recul := 10.0 * float(_sorcier.reglages["camera"]["recul_par_metre"])
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + recul), "à 15 m de haut, la vue est %.0f m plus loin" % recul)
+	# Un joueur qui n'a rien réglé : 5 m derrière, 20° de plongée. La barre finit à 8 % du haut.
+	vue.spring_arm.spring_length = 5.0 + recul
+	vue.pitch_pivot.rotation.x = deg_to_rad(-20.0)
+	for taille: float in [6.75, 10.1]:
+		_sorcier.grandir(taille)
+		await _secondes(4.0)
+		var loin: Dictionary = _sorcier.reglages["deplacement"]
+		_sorcier.global_position = _joueur.global_position - vue.global_basis.z * Vector3(1, 0, 1) * (float(loin["distance"]) + float(loin["distance_par_metre"]) * taille)
+		await _images(3)
+		var camera: Camera3D = vue.get_node("PitchPivot/SpringArm3D/Camera3D")
+		var tete := camera.unproject_position(_sorcier.global_position + Vector3.UP * taille)
+		var part := tete.y / camera.get_viewport().get_visible_rect().size.y
+		_verifier(part > 0.08 and part < 0.5, "haut de %.0f m, sa tête est sous sa barre de vie (à %.0f %% du haut)" % [taille, part * 100.0])
+	_sorcier.grandir(15.0)
+	await _secondes(5.0)
+	avant = vue.spring_arm.spring_length - recul
 	vue._zoomer(-vue.zoom_pas)
-	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + 10.0 - vue.zoom_pas), "la molette marche toujours")
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + recul - vue.zoom_pas), "la molette marche toujours")
 	_neant.free()
 	_neant = null
 	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant - vue.zoom_pas) and is_zero_approx(vue.recul_ajoute), "combat fini : la vue du joueur est rendue")

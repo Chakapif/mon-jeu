@@ -21,7 +21,7 @@
 	"bascule": { "toutes_les_s": 30.0, "annonce_s": 2.5, "fige_avant_s": 1.0, "retombe_s": 0.5 },
 	"deplacement": { "vitesse": 5.0, "distance": 5.0, "distance_par_metre": 0.5, "rayon_max": 21.0 },
 	"cause_de_chute_s": 3.0,
-	"camera": { "_": "Plus il est grand, plus la vue recule, pour garder sa tête à l'écran. La molette et la souris restent libres.", "des_m": 5.0, "recul_par_metre": 1.0, "vitesse": 4.0 },
+	"camera": { "_": "Plus il est grand, plus la vue recule, pour garder sa tête à l'écran, sous sa barre de vie. La molette et la souris restent libres.", "des_m": 5.0, "recul_par_metre": 1.8, "vitesse": 4.0 },
 	"a_terre": { "duree_s": 8.0, "chute_s": 1.5 },
 	"couleurs": { "rouge": "#ff2a1f", "jaune": "#ffd21f", "ombre": "#1a0f2e", "vide": "#5b3dff" },
 	"_attaques": "Une fiche avec une « couleur » est une attaque, tirée au sort parmi celles de sa magie et de sa couleur : celle qui a le moins servi d'abord. En ajouter une : sa fiche ici, ses fonctions dans la magie (magie.gd).",
