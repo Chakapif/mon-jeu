@@ -641,6 +641,7 @@ func _process(delta: float) -> void:
 	var recul := move_toward(_recul, voulu, reglages["vitesse_recul_camera"] * delta)
 	var bras: SpringArm3D = _joueur.get_node("CameraPivot/PitchPivot/SpringArm3D")
 	bras.spring_length = maxf(bras.spring_length + recul - _recul, 2.0)
+	_joueur.get_node("CameraPivot").recul_ajoute += recul - _recul
 	_recul = recul
 
 

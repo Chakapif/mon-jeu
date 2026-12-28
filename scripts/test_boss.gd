@@ -518,7 +518,7 @@ func _mort_butin_retour() -> void:
 	_joueur.global_position = _boss.global_position + Vector3(3.8, 0.1, 0.0)
 	await _images(3)
 	var invite := _boss.get_node_or_null("SigneButin/Invite") as Label3D
-	_verifier(invite != null and invite.visible, "à côté du corps, « F : fouiller » s'affiche")
+	_verifier(invite != null and invite.visible, "à côté du corps, l'invite à fouiller s'affiche")
 	var cle: String = preload("res://scripts/butin.gd").cle(butin["id"], butin["rarete"])
 	_verifier(_scene.get_node("ButinJoueur").fouiller(_boss) and sac.possede(cle), "on le fouille depuis le bord de son corps")
 

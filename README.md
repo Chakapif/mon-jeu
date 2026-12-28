@@ -59,20 +59,20 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur un squelette | le prendre pour cible (anneau rouge) ; sur la carte d'essai, lancer aussi l'attaque automatique |
 | Tab / Maj+Tab | cibler l'ennemi suivant / précédent, à l'écran et à 30 m au plus (carte d'essai seulement) |
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
-| Clic droit bref sur un corps (tout près) | le fouiller |
+| Clic droit bref sur un corps ou un coffre à butin (tout près) | le fouiller, l'ouvrir |
+| Clic droit bref sur ton coffre, une porte, le canon ou un objet au sol | l'ouvrir ; ouvrir ou refermer ; entrer ; le ramasser (carte d'essai) |
 | Clic droit bref sur Gaspard | commercer |
-| F | fouiller tout ce qui est à portée ; ouvrir ou fermer la porte du donjon, de la tour de guet et des tours du dôme, entrer dans le canon (carte d'essai) ; ouvrir ton coffre, dans le donjon du château (carte d'essai) |
-| Clic droit bref sur ton coffre ou une porte | comme `F` : l'ouvrir ; la porte se referme pareil (carte d'essai) |
+| F | comme le clic droit, sans viser : fouille tout ce qui est à portée, ouvre ce qui est devant toi |
 | Clic droit dans le sac | équiper ou boire |
 | Glisser un objet dans le sac | le changer de case, l'échanger ou compléter une pile (carte d'essai) |
-| Glisser un objet hors du sac, dans le décor | le jeter au sol ; `F` ou clic droit pour le reprendre (carte d'essai) |
+| Glisser un objet hors du sac, dans le décor | le jeter au sol ; clic droit dessus pour le reprendre (carte d'essai) |
 | (arc ou arbalète en main) | l'arme tire seule et `1` donne le tir puissant, à 40 m (carte d'essai) |
 | Clic droit bref dans le vide | lâcher la cible |
 | 1 à 6, ou clic sur la case | lancer une capacité |
 | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
 | B / C / J / M | sac / profil / journal de quête / carte |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
-| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
+| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
 | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
