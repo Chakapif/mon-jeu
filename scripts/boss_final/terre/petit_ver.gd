@@ -7,7 +7,7 @@ extends "res://scripts/boss_final/terre/cible_ver.gd"
 ## dos (« distance ») et en travers (« ecart »), donc il en suit tous les mouvements.
 ## petits_vers.gd le conduit.
 
-enum Etat { RAMPE, PLONGE, DRESSE, MORD }
+enum Pose { RAMPE, PLONGE, DRESSE, MORD }
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const RAYON := 0.55
@@ -16,11 +16,11 @@ const MORD_S := 0.25
 ## Éjecté : il tombe jusque-là, sous le dos, puis disparaît dans le sable.
 const CHUTE_M := 5.0
 
-var etat := Etat.RAMPE
+var pose := Pose.RAMPE
 var distance := 0.0
 var ecart := 0.0
 var recharge := 0.0
-## Secondes depuis le début de cet état.
+## Secondes depuis le début de cette pose.
 var depuis := 0.0
 ## Il tient pendant cette ruade ; sinon, elle l'emporte.
 var accroche := false
@@ -50,25 +50,25 @@ func _init() -> void:
 	touchable = true
 
 
-func passer(suivant: Etat) -> void:
-	etat = suivant
+func passer(suivant: Pose) -> void:
+	pose = suivant
 	depuis = 0.0
 	if est_vivant():
-		touchable = suivant != Etat.PLONGE
+		touchable = suivant != Pose.PLONGE
 
 
 ## Sur le dos, à cet endroit : [param repere] (celui de la phase) a son +Z vers la tête
 ## du grand Ver. [param vers] : le sens où il regarde, 1 vers la tête, -1 vers la queue.
 ## [param pret] : de 0 à 1, à quel point il est prêt à mordre.
 func placer(repere: Transform3D, vers: float, pret: float, delta: float) -> void:
-	_temps += delta * (9.0 if etat == Etat.RAMPE else 3.0)
+	_temps += delta * (9.0 if pose == Pose.RAMPE else 3.0)
 	depuis += delta
 	transform = repere
 	_corps.rotation.y = lerp_angle(_corps.rotation.y, 0.0 if vers > 0.0 else PI, minf(delta * 10.0, 1.0))
-	_sorti = move_toward(_sorti, 0.0 if etat == Etat.PLONGE else 1.0, delta / SORTIE_S)
+	_sorti = move_toward(_sorti, 0.0 if pose == Pose.PLONGE else 1.0, delta / SORTIE_S)
 	_corps.position = Vector3(0.0, -1.6 * (1.0 - _sorti), 0.0)
-	_dresse = lerpf(_dresse, 1.0 if etat == Etat.DRESSE else 0.0, minf(delta * 9.0, 1.0))
-	if etat == Etat.MORD:  # il se jette en avant
+	_dresse = lerpf(_dresse, 1.0 if pose == Pose.DRESSE else 0.0, minf(delta * 9.0, 1.0))
+	if pose == Pose.MORD:  # il se jette en avant
 		_corps.position += _corps.basis.z * 1.2 * sin(minf(depuis / MORD_S, 1.0) * PI)
 	_jaune.albedo_color.a = 0.8 * pret
 	# Il ondule en rampant ; dressé, il ne bouge plus.
