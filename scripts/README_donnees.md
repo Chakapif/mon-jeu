@@ -581,12 +581,17 @@ compte pour la force du joueur ; la longue-vue n'y change rien.
 - `vol_mj.gd` : le vol, tant qu'elle est en main. Tout se traverse sauf le terrain
   (calque `SOL`). Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au
   retour au sol.
-- `longue_vue.gd` : la visée, avec une deuxième caméra ; le jeu garde la sienne. Le
+- `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
+  héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
+- `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
+  caméra ; le jeu garde la sienne. `duree_visee` : le temps d'y aller et d'en
+  revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
   caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
   `noms` associe un bout de nom de nœud au nom affiché.
 
-Pendant la visée, chaque message du terminal reçoit `point_vise` (x, y, z),
+Le clic gauche ouvre la saisie du terminal ; Échap n'envoie rien. Pendant la visée,
+chaque message du terminal reçoit `point_vise` (x, y, z),
 `objet_vise` (nom et chemin du nœud), `position_camera` et `zoom`.
 
 Allumé sur la seule carte d'essai. Valeurs provisoires (#243).

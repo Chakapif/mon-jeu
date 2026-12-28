@@ -4,16 +4,19 @@ extends CanvasLayer
 ## =============================================================================
 ## Système « longue_vue » (data/systemes.json), réglages data/longue_vue.json. Elle
 ## s'équipe à la place de l'arme (type "outil", aucun dégât : ni coup ni sort avec
-## elle). Tant qu'elle est en main, vol_mj.gd permet de voler et l'action « viser »
-## ouvre la visée, tenue par ce script. Enfant de la carte, posé par main.gd.
+## elle). Enfant de la carte, posé par main.gd. Tant qu'elle est en main, vol_mj.gd
+## permet de voler, et la souris suit les habitudes des jeux de tir : elle tourne la
+## vue sans rien maintenir (camera_rig.gd, vue_libre), curseur caché tant qu'aucune
+## fenêtre n'est ouverte.
 ##
-## La visée : « viser » ou Échap la ferme. Le joueur est figé et intouchable,
-## l'interface est cachée. Un point rouge est au centre ; le bandeau dit ce qu'il
-## touche. Clic gauche : capture et saisie du terminal de test, dont chaque message
-## reçoit alors contexte_terminal().
+## Clic droit maintenu : la visée, jusqu'au relâchement (ou Échap). Le joueur est
+## figé et intouchable, l'interface est cachée. Un point rouge est au centre ; le
+## bandeau dit ce qu'il touche. Clic gauche : capture et saisie du terminal de test,
+## dont chaque message reçoit alors contexte_terminal() ; la vue ne bouge plus
+## jusqu'à l'envoi, même clic droit relâché.
 ##
-## Le zoom est un grossissement, multiplié par « pas_zoom » à chaque cran. La vue
-## part de l'œil (_origine), le long du regard :
+## Le zoom, gardé d'une visée à l'autre, est un grossissement, multiplié par
+## « pas_zoom » à chaque cran. La vue part de l'œil (_origine), le long du regard :
 ##   - au-dessus de 1, l'angle de la caméra se ferme jusqu'à la limite de Godot
 ##     (1 degré), puis la caméra avance vers le point visé sans l'atteindre ;
 ##   - en dessous de 1, elle recule du point visé (_pivot) et passe au-dessus.
@@ -37,7 +40,8 @@ const PORTEE := 3000.0         # plus que la diagonale de la carte
 const TANGAGE_MAX := 89.0
 ## Groupe lu par bulle_ennemis.gd : les ennemis existent aussi là où l'on regarde.
 const GROUPE_VUES := &"points_de_vue"
-const AIDE := "Molette : zoom   ·   Clic gauche : capture et commentaire   ·   V ou Échap : quitter"
+const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
+const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
 
 var reglages: Dictionary  # longue_vue.json
 var joueur: CharacterBody3D
@@ -45,6 +49,13 @@ var camera: Camera3D
 ## Ce que touche le point rouge : {position, distance, nom, chemin}, ou {} (ciel).
 var vise := {}
 
+var _tenue := false         # la longue-vue est en main
+var _fige := false          # du clic gauche à la fin de la saisie
+var _jeu: Camera3D          # la caméra du jeu
+var _part := 0.0            # de la caméra du jeu (0) à la visée (1)
+var _pose: Transform3D      # la caméra de la visée, une fois arrivée
+var _angle := 70.0          # et son angle
+var _regard_ouvert: Vector2 # _lacet et _tangage à l'ouverture
 var _cran := 0.0            # zoom : pas_zoom puissance _cran
 var _origine: Vector3       # d'où part le regard
 var _lacet := 0.0
@@ -76,6 +87,7 @@ static func poser(carte: Node3D) -> void:
 	var longue_vue := new()
 	longue_vue.name = "LongueVue"
 	longue_vue.reglages = fiche
+	longue_vue._cran = fiche["crans_au_depart"]
 	longue_vue.joueur = joueur_de_la_carte
 	carte.add_child(longue_vue)
 
@@ -128,13 +140,22 @@ func _exit_tree() -> void:
 
 # La longue-vue vient d'être prise ou quittée, dans le sac ou par la barre d'objets.
 func _suivre_la_main() -> void:
-	var tenue: bool = get_node("/root/Joueur").personnage.equipement.obtenir("arme") == OBJET
-	if not tenue:
+	_tenue = get_node("/root/Joueur").personnage.equipement.obtenir("arme") == OBJET
+	if _tenue:
+		set_process(true)
+	else:
 		fermer()
-	joueur.get_node("CombatJoueur").longue_vue_en_main = tenue
-	joueur.get_node("VolMJ").tenir(tenue)
-	set_process_input(tenue)
+		joueur.camera_rig.vue_libre = false
+	joueur.get_node("CombatJoueur").longue_vue_en_main = _tenue
+	joueur.get_node("VolMJ").tenir(_tenue)
+	set_process_unhandled_input(_tenue)
 	_voiler_les_sorts()
+
+
+# La souris est à la vue : ni pause, ni fenêtre, et le jeu est au premier plan.
+func _souris_a_la_vue() -> bool:
+	return _tenue and _fenetre_active and not get_tree().paused \
+		and not get_parent().get_node("MenuPause").fenetre_ouverte()
 
 
 func _voiler_les_sorts() -> void:
@@ -145,10 +166,14 @@ func _voiler_les_sorts() -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		_fenetre_active = true
-	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT or quoi == NOTIFICATION_PAUSED:
-		_fenetre_active = _fenetre_active and quoi == NOTIFICATION_PAUSED
-		if est_ouverte():
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_fenetre_active = false
+		if not _terminal_ouvert():
+			fermer()
+	elif quoi == NOTIFICATION_PAUSED and est_ouverte():
+		joueur.camera_rig.souris.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif quoi == NOTIFICATION_UNPAUSED:
+		_fige = false
 
 
 func est_ouverte() -> bool:
@@ -156,16 +181,20 @@ func est_ouverte() -> bool:
 
 
 func ouvrir() -> void:
-	if est_ouverte() or joueur.get_node("RetourAuSpawn").en_cours():
+	# Ni pendant une scène qui retient le joueur (dans le canon, par exemple).
+	if est_ouverte() or joueur.get_node("RetourAuSpawn").en_cours() \
+			or not (joueur.is_physics_processing() or VolMJ.en_vol(joueur)):
 		return
-	var ancienne := get_viewport().get_camera_3d()
+	if not camera.current:  # sinon, la visée d'avant finit de se fermer
+		_jeu = get_viewport().get_camera_3d()
 	var rig: Node3D = joueur.camera_rig
+	rig.vue_libre = true  # cache le curseur
 	var combat: Node = joueur.get_node("CombatJoueur")
 	combat.interrompre()
-	_avant = {"camera": ancienne, "mode": joueur.process_mode, "corps": joueur.disable_mode,
+	_avant = {"mode": joueur.process_mode, "corps": joueur.disable_mode,
 		"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
 		"calques": [], "portees": [], "fondus": []}
-	# Figé, mais toujours là pour les autres. La caméra du jeu lâche la souris.
+	# Figé, mais toujours là pour les autres.
 	joueur.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	joueur.process_mode = Node.PROCESS_MODE_DISABLED
 	combat.intouchable = true
@@ -183,19 +212,21 @@ func ouvrir() -> void:
 		_exclus.append(murs.get_rid())
 
 	_sensibilite = rig.sensibilite
-	_fov = ancienne.fov
-	_cran = 0.0
-	_cran_ancre = 0.0
+	_fov = _jeu.fov
 	_origine = _oeil()
-	var regard := ancienne.global_basis.get_euler()
+	var regard := _jeu.global_basis.get_euler()
 	_lacet = regard.y
 	_tangage = regard.x
-	camera.make_current()
+	_regard_ouvert = Vector2(_lacet, _tangage)
 	_repere.add_to_group(GROUPE_VUES)
 	add_to_group("contexte_terminal")
 	visible = true
+	# Le zoom de la dernière visée, refait depuis l'œil.
+	var crans := _cran
+	_cran = 0.0
 	_placer()
-	set_process(true)
+	zoomer(crans)
+	camera.make_current()
 
 
 func _oeil() -> Vector3:
@@ -206,10 +237,9 @@ func fermer() -> void:
 	if not est_ouverte():
 		return
 	visible = false
-	set_process(false)
+	_fige = false
 	remove_from_group("contexte_terminal")
 	_repere.remove_from_group(GROUPE_VUES)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	for calque in _avant["calques"]:
 		if is_instance_valid(calque):
 			calque.visible = true
@@ -227,8 +257,10 @@ func fermer() -> void:
 		joueur.get_node("CombatJoueur").intouchable = _avant["intouchable"]
 		joueur.process_mode = _avant["mode"]
 		joueur.disable_mode = _avant["corps"]
-	if is_instance_valid(_avant["camera"]) and _avant["camera"].is_inside_tree():
-		_avant["camera"].make_current()
+		# Le jeu regarde maintenant là où l'on visait.
+		joueur.camera_rig.tourner(angle_difference(_regard_ouvert.x, _lacet),
+			_tangage - _regard_ouvert.y, true)
+		joueur.camera_rig.vue_libre = _souris_a_la_vue()
 	_avant = {}
 
 
@@ -253,24 +285,48 @@ func _tout_montrer(carte: Node) -> void:
 		camera.environment.volumetric_fog_enabled = false
 
 
-func _process(_delta: float) -> void:
-	if _fenetre_active and not _terminal_ouvert() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_placer()
-
-
-# Le terminal passe avant (il reste le dernier enfant de la racine). Ici, rien ne
-# descend plus jusqu'au jeu, sauf ce qui est relâché : l'interface attend la fin
-# d'un clic commencé avant.
-func _input(evenement: InputEvent) -> void:
-	if _terminal_ouvert():
-		return  # la frappe va à sa ligne de saisie
+func _process(delta: float) -> void:
+	var rig: Node3D = joueur.camera_rig
 	if not est_ouverte():
-		if evenement.is_action_pressed("viser"):
-			ouvrir()
-			get_viewport().set_input_as_handled()
+		rig.vue_libre = _souris_a_la_vue()
+	elif not _fige and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		fermer()
+	elif rig.souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:  # au retour de la saisie
+		rig.souris.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_part = move_toward(_part, float(est_ouverte()), delta / float(reglages["duree_visee"]))
+	if est_ouverte():
+		_placer()
+	elif camera.current:
+		if _part > 0.0:
+			_cadrer()
+		else:
+			_jeu.make_current()
+	elif not _tenue:
+		set_process(false)
+
+
+# Le clic droit dans le monde est à elle : ni cible, ni coffre, ni porte. Le gauche
+# ne fait rien sans viser ; avec une fenêtre ouverte, il garde son rôle.
+func _unhandled_input(evenement: InputEvent) -> void:
+	var clic := evenement as InputEventMouseButton
+	if clic == null or not clic.pressed:
 		return
-	if evenement is InputEventMouseMotion:
+	if clic.button_index == MOUSE_BUTTON_RIGHT:
+		ouvrir()
+	elif clic.button_index != MOUSE_BUTTON_LEFT or not joueur.camera_rig.vue_libre:
+		return
+	get_viewport().set_input_as_handled()
+
+
+# Pendant la visée. Le terminal passe avant (il reste le dernier enfant de la
+# racine). Rien ne descend plus jusqu'au jeu, sauf ce qui est relâché : l'interface
+# attend la fin d'un clic commencé avant.
+func _input(evenement: InputEvent) -> void:
+	if not est_ouverte() or _terminal_ouvert():
+		return
+	if _fige:
+		pass  # la saisie s'ouvre à l'image suivante
+	elif evenement is InputEventMouseMotion:
 		tourner(evenement.relative)
 	elif evenement.is_pressed() and not evenement.is_echo():
 		var clic := evenement as InputEventMouseButton
@@ -283,7 +339,7 @@ func _input(evenement: InputEvent) -> void:
 					zoomer(-crans)
 				MOUSE_BUTTON_LEFT:
 					_capturer()
-		elif evenement.is_action_pressed("pause") or evenement.is_action_pressed("viser"):
+		elif evenement.is_action_pressed("pause"):
 			fermer()
 	if evenement.is_pressed() or evenement is InputEventMouseMotion:
 		get_viewport().set_input_as_handled()
@@ -299,9 +355,10 @@ func _terminal_ouvert() -> bool:
 
 
 func _capturer() -> void:
+	_part = 1.0  # l'image montre la visée, pas le chemin vers elle
+	_placer()
 	var terminal := _terminal()
-	if terminal != null:
-		terminal.capturer_et_commenter()
+	_fige = terminal != null and terminal.capturer_et_commenter({}, true)
 
 
 ## Ajouté par le terminal à chaque message envoyé pendant la visée.
@@ -310,7 +367,7 @@ func contexte_terminal() -> Dictionary:
 	return {
 		"point_vise": null if ciel else _en_liste(vise["position"]),
 		"objet_vise": null if ciel else {"nom": vise["nom"], "chemin": vise["chemin"]},
-		"position_camera": _en_liste(camera.global_position),
+		"position_camera": _en_liste(_pose.origin),
 		"zoom": zoom(),
 	}
 
@@ -360,9 +417,9 @@ func tourner(pixels: Vector2) -> void:
 		_placer()
 		return
 	# En vue reculée, la caméra tourne sur elle-même et choisit un autre pivot.
-	var ici := camera.global_position
+	var ici := _pose.origin
 	var distance := ici.distance_to(_pivot)
-	_tangage = _borner(camera.global_basis.get_euler().x + angle.y)
+	_tangage = _borner(_pose.basis.get_euler().x + angle.y)
 	_lacet = wrapf(_lacet + angle.x, -PI, PI)
 	var regard := _direction(_tangage)
 	var touche := _lancer(ici, regard, distance)
@@ -383,7 +440,7 @@ func _direction(tangage: float) -> Vector3:
 	return Basis.from_euler(Vector3(tangage, _lacet, 0.0)) * Vector3.FORWARD
 
 
-# Place la caméra selon le regard et le zoom, puis relève ce qu'elle vise.
+# Place la visée selon le regard et le zoom, puis relève ce qu'elle touche.
 func _placer() -> void:
 	var grossi := zoom()
 	var tangage := _tangage
@@ -393,27 +450,40 @@ func _placer() -> void:
 		distance = DISTANCE_CIEL if vise.is_empty() else vise["distance"]
 		var cible := _origine + _direction(tangage) * distance
 		var limite := _zoom_de_l_angle()
-		camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_fov) / 2.0) / minf(grossi, limite)))
+		_angle = rad_to_deg(2.0 * atan(tan(deg_to_rad(_fov) / 2.0) / minf(grossi, limite)))
 		if grossi > limite:
 			distance = maxf(distance * limite / grossi, minf(DISTANCE_MIN, distance))
-			camera.global_position = cible - _direction(tangage) * distance
+			_pose.origin = cible - _direction(tangage) * distance
 		else:
-			camera.global_position = _origine
+			_pose.origin = _origine
 	else:
 		distance = _recul / grossi
 		tangage = _tangage_recule(distance)
-		camera.fov = _fov
-		camera.global_position = _pivot - _direction(tangage) * distance
-	camera.global_basis = Basis.from_euler(Vector3(tangage, _lacet, 0.0))
+		_angle = _fov
+		_pose.origin = _pivot - _direction(tangage) * distance
+	_pose.basis = Basis.from_euler(Vector3(tangage, _lacet, 0.0))
 	camera.near = clampf(distance * 0.05, 0.001, 0.05) if _cran >= 0.0 \
 		else clampf(distance * 0.002, 0.05, 50.0)
 	camera.far = distance + PORTEE + DISTANCE_CIEL
 	if _cran < 0.0:
-		vise = _lancer(camera.global_position, _direction(tangage), distance)
+		vise = _lancer(_pose.origin, _direction(tangage), distance)
 	joueur.knight.visible = _avant["chevalier"] \
-		and camera.global_position.distance_to(joueur.global_position) > 4.0
+		and _pose.origin.distance_to(joueur.global_position) > 4.0
 	_repere.global_position = vise.get("position", joueur.global_position)
+	_cadrer()
 	_ecrire_le_bandeau()
+
+
+# La caméra, quelque part entre celle du jeu et la visée : elle part et arrive en
+# douceur.
+func _cadrer() -> void:
+	if _part == 1.0:
+		camera.global_transform = _pose
+		camera.fov = _angle
+		return
+	var part := smoothstep(0.0, 1.0, _part)
+	camera.global_transform = _jeu.get_global_transform_interpolated().interpolate_with(_pose, part)
+	camera.fov = _jeu.fov * pow(_angle / _jeu.fov, part)
 
 
 # En reculant, la vue s'élève jusqu'à « plongee_degres » ; plus vite si le terrain
@@ -564,10 +634,11 @@ func _chemin(noeud: Node, indice: int) -> String:
 
 func _ecrire_le_bandeau() -> void:
 	var grossi := zoom()
+	var aide := (AIDE_ENVOI if _terminal() != null else "") + AIDE
 	var fois := "zoom ×%s" % (str(roundi(grossi)) if grossi >= 10.0 else String.num(grossi, 2 if grossi >= 0.1 else 5))
 	if vise.is_empty():
-		_texte.text = "ciel   ·   %s\n%s" % [fois, AIDE]
+		_texte.text = "ciel   ·   %s\n%s" % [fois, aide]
 		return
 	var p: Vector3 = vise["position"]
 	_texte.text = "x %.2f   y %.2f   z %.2f   ·   %.1f m   ·   %s (%s)   ·   %s\n%s" % [
-		p.x, p.y, p.z, _oeil().distance_to(p), vise["nom"], String(vise["chemin"]).get_file(), fois, AIDE]
+		p.x, p.y, p.z, _oeil().distance_to(p), vise["nom"], String(vise["chemin"]).get_file(), fois, aide]

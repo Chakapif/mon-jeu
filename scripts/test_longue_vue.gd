@@ -8,6 +8,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Calques := preload("res://scripts/calques.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const OBJET := "longue_vue"
 const CHEMIN := "user://test_longue_vue.json"
 const CARNET := "user://test_longue_vue_manches.cfg"  # la mort y compte les manches
@@ -22,6 +23,15 @@ var _joueur: CharacterBody3D
 var _combat: Node
 var _vol: Node
 var _vue: CanvasLayer
+var _souris_du_jeu: FausseSouris
+
+
+## Sans fenêtre, Godot n'a pas de curseur : retient ce que camera_rig.gd en fait.
+class FausseSouris extends RefCounted:
+	var mouse_mode := Input.MOUSE_MODE_VISIBLE
+
+	func warp_mouse(_ou: Vector2) -> void:
+		pass
 
 
 func _initialize() -> void:
@@ -49,6 +59,10 @@ func _lancer() -> void:
 	_tester_objet()
 	_tester_force()
 	await _tester_en_main()
+	await _tester_souris()
+	await _tester_mouvement()
+	await _tester_clic_droit()
+	await _tester_canon()
 	await _tester_vol()
 	await _tester_vol_decor()
 	await _tester_ennemis()
@@ -82,6 +96,8 @@ func _retrouver_la_carte() -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	_vol = _joueur.get_node_or_null("VolMJ")
 	_vue = _carte.get_node_or_null("LongueVue")
+	_souris_du_jeu = FausseSouris.new()
+	_joueur.camera_rig.souris = _souris_du_jeu
 
 
 func _physique(n: int) -> void:
@@ -141,6 +157,38 @@ func _clic(bouton: MouseButton) -> void:
 		root.push_input(e, true)
 
 
+# Le clic droit tenu ou relâché, comme le système l'annonce.
+func _droit(enfonce: bool, ou := Vector2(640, 300)) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_RIGHT
+	e.pressed = enfonce
+	e.position = root.get_final_transform() * ou
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+# Vise au grossissement demandé, et attend que la caméra soit arrivée.
+func _viser(crans := 0.0) -> void:
+	_vue._cran = crans
+	_droit(true)
+	for i in 600:
+		await process_frame
+		if _vue._part == 1.0:
+			return
+
+
+func _lacher() -> void:
+	_droit(false)
+	await _attendre_la_camera_du_jeu()
+
+
+func _attendre_la_camera_du_jeu() -> void:
+	for i in 600:
+		await process_frame
+		if not _vue.camera.current:
+			return
+
+
 func _souris(relatif: Vector2) -> void:
 	var e := InputEventMouseMotion.new()
 	e.relative = relatif
@@ -198,7 +246,7 @@ func _etat_du_jeu() -> Dictionary:
 	return {
 		"camera": root.get_camera_3d().get_path(), "fov": root.get_camera_3d().fov,
 		"far": root.get_camera_3d().far, "near": root.get_camera_3d().near,
-		"bras": rig.spring_arm.spring_length, "lacet": rig.rotation, "tangage": rig.pitch_pivot.rotation,
+		"bras": rig.spring_arm.spring_length,
 		"position": _joueur.global_position, "mode": _joueur.process_mode, "corps": _joueur.disable_mode,
 		"chevalier": _joueur.knight.visible, "intouchable": _combat.intouchable,
 		"environnement": environnement, "brouillard": environnement.fog_enabled,
@@ -207,7 +255,7 @@ func _etat_du_jeu() -> Dictionary:
 			func(g): return g.visibility_range_end > 0.0).map(func(g): return [g.get_path(), g.visibility_range_end]),
 		"fondus": _joueur.get_node("FonduArbres").materiaux.map(
 			func(m): return [m.distance_fade_mode, m.distance_fade_min_distance, m.distance_fade_max_distance]),
-		"souris": Input.mouse_mode,
+		"souris": _souris_du_jeu.mouse_mode, "vue_libre": rig.vue_libre,
 	}
 
 
@@ -273,9 +321,10 @@ func _tester_en_main() -> void:
 		_donner(_donnees, "epee")
 	var avant := _arme()
 	_touche(KEY_SPACE)
-	_touche(KEY_V)
+	_droit(true)
 	_verifier(not _vol.actif() and not _vue.est_ouverte() and not _vol._touches.is_visible_in_tree(),
 		"arme en main : ni vol ni visée, pas de touches affichées")
+	_droit(false)
 	hud.bouton_sac.pressed.emit()
 	await _images()
 	var case: Control
@@ -292,7 +341,7 @@ func _tester_en_main() -> void:
 	_donnees.poser_dans_barre(2, OBJET)
 	await _images()
 	var texte: String = _vol._touches.text
-	_verifier(_vol._touches.is_visible_in_tree() and ["Espace", "1 / 2", "V : viser", "Molette", "Alt + 3"].all(
+	_verifier(_vol._touches.is_visible_in_tree() and ["Espace", "1 / 2", "Maintenir clic droit : viser", "Molette", "Alt + 3"].all(
 		func(t): return texte.contains(t)), "ses touches sont à l'écran : %s" % texte.replace("\n", " | "))
 	_verifier(hud.barre_sorts.modulate.a < 1.0, "les sorts sont voilés")
 	_verifier_place_des_touches("au sol")
@@ -319,16 +368,243 @@ func _tester_en_main() -> void:
 	_verifier(not coups.is_empty(), "témoin : avec l'arme, le mannequin est frappé (%s)" % [coups])
 	_touche(KEY_3, true)
 	await _placer_le_joueur(ICI)
-	_touche(KEY_V)
-	_verifier(_vue.est_ouverte(), "V : la visée s'ouvre")
+
+
+# --- La souris ----------------------------------------------------------------
+
+# Longue-vue en main, la souris tourne la vue sans bouton ; une fenêtre rend le curseur.
+func _tester_souris() -> void:
+	var rig: Node3D = _joueur.camera_rig
+	var hud: Node = _carte.get_node("Hud")
 	await _images()
-	_touche(KEY_V)
-	_verifier(not _vue.est_ouverte(), "V encore : elle se ferme")
-	_touche(KEY_V)
+	_verifier(_curseur_cache() and rig.vue_libre, "longue-vue en main : le curseur est caché")
+	var lacet := rig.rotation.y
+	_souris(Vector2(100.0, 0.0))
+	_verifier(absf(angle_difference(lacet, rig.rotation.y) + 100.0 * rig.sensibilite) < 0.001
+		and absf(angle_difference(_joueur.cap, rig.rotation.y + PI)) < 0.001,
+		"la souris tourne la vue et le héros sans rien maintenir")
+	var ici := _joueur.global_position
+	Input.action_press("pivoter_droite")
+	lacet = rig.rotation.y
+	await _physique(20)
+	Input.action_release("pivoter_droite")
+	_verifier(rig.rotation.y == lacet and (_joueur.global_position - ici).normalized().dot(
+		_joueur.devant().cross(Vector3.UP)) > 0.9, "D fait un pas de côté, comme avec le clic droit")
+	var terminal := get_first_node_in_group("terminal")
+	var fenetres := {
+		"le sac": [hud.bouton_sac.pressed.emit, hud._fermer_tous_les_panneaux],
+		"la carte": [_carte.get_node("Carte").basculer, _carte.get_node("Carte").fermer],
+		"le menu": [_carte.get_node("MenuPause").ouvrir, _carte.get_node("MenuPause").fermer],
+		"le chat": [terminal.ouvrir, terminal.fermer],
+		"les essais (F2)": [_touche.bind(KEY_F2), _touche.bind(KEY_F2)],
+		"le coffre": [_carte.get_node("Essais/CoffrePersonnel").fenetre.ouvrir, _carte.get_node("Essais/CoffrePersonnel").fenetre.fermer],
+	}
+	for nom: String in fenetres:
+		if nom == "le coffre":  # il se ferme seul de loin
+			await _placer_le_joueur(_carte.get_node("Essais/CoffrePersonnel").global_position + Vector3(0.0, 0.3, 1.4))
+		fenetres[nom][0].call()
+		await _images()
+		var rendu := not _curseur_cache()
+		fenetres[nom][1].call()
+		await _images()
+		_verifier(rendu and _curseur_cache(), "%s : le curseur revient, puis se cache de nouveau" % nom)
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	ciblage.perdre()
+	await _placer_le_joueur(ICI)
+	_clic(MOUSE_BUTTON_LEFT)
+	await _images(5)
+	_verifier(not terminal.est_ouvert() and not _vue.est_ouverte() and ciblage.cible_actuelle() == null,
+		"clic gauche sans viser : rien")
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	await _images()
+	var rendu := not _curseur_cache()
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	await _images()
+	_verifier(rendu and _curseur_cache(), "une autre application devant : le curseur est rendu")
+	_utiliser()
+	await _images()
+	lacet = rig.rotation.y
+	_souris(Vector2(100.0, 0.0))
+	_verifier(not _curseur_cache() and rig.rotation.y == lacet, "l'arme reprise : le curseur revient, la souris ne tourne plus la vue")
+	_utiliser()
+
+
+func _curseur_cache() -> bool:
+	return _souris_du_jeu.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+# Clic droit maintenu : la caméra va à la visée en 0,2 s, et revient au relâchement.
+func _tester_mouvement() -> void:
+	await _placer_le_joueur(ICI)
+	await _images()
+	var jeu := root.get_camera_3d()
+	var debut := Time.get_ticks_usec()
+	_vue._cran = _vue.reglages["crans_au_depart"]
+	_droit(true)
+	print("        ouverture en %.1f ms" % [(Time.get_ticks_usec() - debut) / 1000.0])
+	_verifier(_vue.est_ouverte() and root.get_camera_3d() == _vue.camera
+		and _vue.camera.global_position.distance_to(jeu.global_position) < 0.01
+		and is_equal_approx(_vue.camera.fov, jeu.fov), "clic droit tenu : la visée part de la vue du jeu")
+	var duree := 0.0
+	var milieu := false
+	var saccade := 0.0
+	var total: float = jeu.global_position.distance_to(_vue._pose.origin)
+	while _vue._part < 1.0 and duree < 2.0:
+		var avant: Vector3 = _vue.camera.global_position
+		await process_frame
+		var pas := root.get_process_delta_time()
+		duree += pas
+		if _vue._part < 1.0:
+			milieu = milieu or _vue.camera.fov < jeu.fov and _vue.camera.fov > _vue._angle
+			# Une course en douceur ne dépasse jamais 1,5 fois sa vitesse moyenne.
+			saccade = maxf(saccade, _vue.camera.global_position.distance_to(avant) / total / (pas / 0.2))
+	_verifier(milieu and saccade < 1.6 and duree >= 0.19 and duree < 0.3,
+		"elle avance en douceur et arrive en %.2f s (au plus %.2f fois la vitesse moyenne)" % [duree, saccade])
+	_verifier(_vue.camera.global_transform == _vue._pose and absf(_vue.zoom() - 2.07) < 0.01,
+		"la vue s'est rapprochée : zoom ×%.2f la première fois" % _vue.zoom())
+	_verifier(_vue._texte.text.contains("Clic gauche : envoyer une remarque"), "l'aide : %s" % _vue._texte.text.get_slice("\n", 1))
+	for i in 5:
+		_clic(MOUSE_BUTTON_WHEEL_UP)
+	_souris(Vector2(80.0, -20.0))
+	var regard := Vector2(_vue._lacet, _vue._tangage)
+	_droit(false)
+	await _images(1)
+	_verifier(not _vue.est_ouverte() and _joueur.process_mode == Node.PROCESS_MODE_INHERIT,
+		"relâché : on sort tout de suite, le héros répond")
+	await _attendre_la_camera_du_jeu()
+	var rig: Node3D = _joueur.camera_rig
+	_verifier(root.get_camera_3d() == jeu and absf(angle_difference(rig.rotation.y, regard.x)) < 0.001
+		and absf(rig.pitch_pivot.rotation.x - regard.y) < 0.001 and _curseur_cache(),
+		"retour à la vue du jeu, tournée vers ce qu'on visait")
+	_droit(true)
+	await _images()
+	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, 9)), "le zoom choisi est gardé : ×%.1f" % _vue.zoom())
+	for i in 20:
+		_clic(MOUSE_BUTTON_WHEEL_DOWN)
+	await _lacher()
+	_droit(true)
+	await _images()
+	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, -11)) and _valide()
+		and _vue._pose.origin.distance_to(_vue._pivot) > _vue._recul, "en vue reculée aussi : ×%.2f" % _vue.zoom())
+	# Un nouvel appui pendant que la vue revient.
+	_droit(false)
+	await _images()
+	_droit(true)
+	await _images()
+	_verifier(_vue.est_ouverte() and _vue._jeu == jeu, "viser de nouveau avant la fin du retour")
 	_touche(KEY_ESCAPE)
 	await _images()
 	_verifier(not _vue.est_ouverte() and not paused and not _carte.get_node("MenuPause").est_ouvert(),
-		"Échap la ferme, sans ouvrir le menu")
+		"Échap sort de la visée, sans ouvrir le menu")
+	await _images(20)
+	_verifier(not _vue.est_ouverte(), "le clic droit encore tenu ne la rouvre pas")
+	await _lacher()
+
+
+# Le même clic droit bref : longue-vue en main, puis arme en main.
+func _tester_clic_droit() -> void:
+	var coffre: Node3D = _carte.get_node("Essais/CoffrePersonnel")
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	await _placer_le_joueur(coffre.global_position + Vector3(0.0, 0.3, 1.6))
+	await _regarder_en_jeu(coffre)
+	await _clic_droit_bref(_a_l_ecran(coffre.global_position + Vector3.UP * 0.4))
+	_verifier(_vue_ouverte_au_clic and not coffre.fenetre.est_ouverte(), "clic droit sur le coffre, longue-vue en main : on vise, il reste fermé")
+	_utiliser()
+	await _images()
+	await _clic_droit_bref(_a_l_ecran(coffre.global_position + Vector3.UP * 0.4))
+	_verifier(not _vue_ouverte_au_clic and coffre.fenetre.est_ouverte(), "témoin : arme en main, le même clic l'ouvre")
+	coffre.fenetre.fermer()
+
+	var poste: Dictionary = _carte.get_node("BulleEnnemis").obtenir_postes().filter(
+		func(p): return p["vivant"] and String(p["id_pnj"]).begins_with("squelette"))[0]
+	var la: Vector3 = poste["position"]
+	_combat.intouchable = true
+	await _placer_le_joueur(Vector3(la.x + 5.0, _sol_sous(la) + 0.3, la.z))
+	await _physique(60)
+	var proches := get_nodes_in_group("ennemis").filter(func(e): return String(e.get("id_pnj")).begins_with("squelette"))
+	proches.sort_custom(func(a, b): return a.global_position.distance_to(_joueur.global_position) \
+		< b.global_position.distance_to(_joueur.global_position))
+	var squelette: Node3D = proches[0]
+	for e in proches:
+		e.set_physics_process(false)
+	for main in ["longue-vue", "arme"]:
+		_utiliser()
+		await _regarder_en_jeu(squelette)
+		ciblage.perdre()
+		await _clic_droit_bref(_a_l_ecran(squelette.global_position + Vector3.UP * 1.0))
+		if main == "longue-vue":
+			_verifier(_vue_ouverte_au_clic and ciblage.cible_actuelle() == null, "clic droit sur un squelette, longue-vue en main : on vise, il n'est pas ciblé")
+		else:
+			_verifier(not _vue_ouverte_au_clic and ciblage.cible_actuelle() == squelette, "témoin : arme en main, le même clic le cible")
+	ciblage.perdre()
+	for e in proches:
+		e.set_physics_process(true)
+	_combat.intouchable = false
+	_utiliser()
+	await _placer_le_joueur(ICI)
+
+
+var _vue_ouverte_au_clic := false
+
+
+func _clic_droit_bref(ou: Vector2) -> void:
+	_droit(true, ou)
+	await _images(1)
+	_vue_ouverte_au_clic = _vue.est_ouverte()
+	_droit(false, ou)
+	await _images()
+	await _attendre_la_camera_du_jeu()
+
+
+# Tourne la caméra du jeu vers une cible, comme le ferait la souris.
+func _regarder_en_jeu(cible: Node3D) -> void:
+	var rig: Node3D = _joueur.camera_rig
+	var vers := cible.global_position - _joueur.global_position
+	rig.rotation.y = atan2(vers.x, vers.z) + PI
+	rig.pitch_pivot.rotation.x = deg_to_rad(-35.0)
+	rig.aligner_le_heros()
+	await _physique(5)
+	await _images()
+
+
+func _a_l_ecran(point: Vector3) -> Vector2:
+	return root.get_camera_3d().unproject_position(point)
+
+
+# Dans le canon, tout est au canon : ni visée, ni vol. Après le tir, elle sert de nouveau.
+func _tester_canon() -> void:
+	var canon: Node3D = _carte.get_node("Essais/Canon")
+	canon._joueur = _joueur
+	_joueur.global_position = canon._place_libre()
+	_joueur.velocity = Vector3.ZERO
+	await _physique(5)
+	canon.entrer()
+	await _images()
+	_droit(true)
+	_touche(KEY_SPACE)
+	await _images()
+	_verifier(canon.occupe and not _vue.est_ouverte() and not _vol.actif() and not _joueur.camera_rig.vue_libre,
+		"dans le canon : ni visée, ni vol")
+	_vue.ouvrir()
+	_verifier(not _vue.est_ouverte(), "même demandée autrement")
+	_droit(false)
+	canon.angle = 60.0
+	canon._orienter()
+	await _physique(3)
+	canon.tirer()
+	_verifier(not canon.occupe and _joueur.get_node("VolPlane").actif(), "témoin : le canon l'a tiré")
+	await _physique(20)
+	_touche(KEY_SPACE)
+	var haut := _joueur.global_position.y
+	await _physique(60)
+	_verifier(_vol.actif() and not _joueur.get_node("VolPlane").actif() and absf(_joueur.global_position.y - haut) < 0.5,
+		"Espace pendant le vol du canon : elle prend le relais")
+	await _placer_le_joueur(ICI + Vector3.UP * 5.0)
+	_utiliser()
+	await _attendre_le_sol()
+	_verifier(_joueur.is_on_floor() and _joueur.global_position.distance_to(ICI) < 4.0,
+		"et il se pose où on le lâche (%s)" % _joueur.global_position)
+	_utiliser()
 
 
 # --- Le vol -------------------------------------------------------------------
@@ -490,8 +766,7 @@ func _tester_ennemis() -> void:
 
 func _tester_visee() -> void:
 	await _placer_le_joueur(ICI)
-	_touche(KEY_V)
-	await _images()
+	await _viser()
 	_verifier(root.get_camera_3d() == _vue.camera and not _joueur.knight.visible, "première personne")
 	_verifier(_carte.find_children("*", "CanvasLayer", true, false).filter(
 		func(c): return c.visible).map(func(c): return c.name) == [&"LongueVue"], "l'interface est cachée, sauf le bandeau")
@@ -545,12 +820,12 @@ func _tester_visee() -> void:
 	_touche(KEY_B)
 	_carte.get_node("Hud").sort_demande.disconnect(noter)
 	_verifier(sorts.is_empty() and _carte.get_node("Hud").panneau_ouvert == null, "les touches du jeu ne répondent plus")
-	_touche(KEY_V)
+	await _lacher()
 
 
 func _tester_zoom() -> void:
 	await _placer_le_joueur(ICI)
-	_touche(KEY_V)
+	await _viser()
 	for but in [["le terrain", ICI + Vector3(3.0, -1.0, 6.0)], ["le donjon", _carte.get_node("Chateau/Donjon").global_position + Vector3.UP * 3.0]]:
 		_vue._cran = 0.0
 		if but[0] == "le donjon":  # de plus haut, sans arbre devant
@@ -630,7 +905,7 @@ func _tester_zoom() -> void:
 	for i in 900:
 		_vue.zoomer(1.0)
 	_verifier(valide and _valide(), "des centaines de crans : toujours valide")
-	_touche(KEY_V)
+	await _lacher()
 
 
 # Combien de fois la hauteur de l'écran un objet d'un mètre au point visé.
@@ -656,7 +931,7 @@ func _toute_la_carte() -> bool:
 
 func _tester_regard_recule() -> void:
 	await _placer_le_joueur(ICI)
-	_touche(KEY_V)
+	await _viser()
 	_regarder(ICI + Vector3(3.0, -1.0, 6.0))
 	var fov_deux := _angle_pour_100_pixels(0)
 	_verifier(absf(_angle_pour_100_pixels(12) * pow(1.2, 12) / fov_deux - 1.0) < 0.05,
@@ -675,7 +950,7 @@ func _tester_regard_recule() -> void:
 		_vue.zoomer(1.0)
 	_verifier(_vue.vise["position"].distance_to(nouveau) < 0.05 and _vue.zoom() > 10.0,
 		"zoomer descend vers ce point (%.3f m d'écart)" % _vue.vise["position"].distance_to(nouveau))
-	_touche(KEY_V)
+	await _lacher()
 
 
 func _angle_pour_100_pixels(crans: int) -> float:
@@ -690,7 +965,7 @@ func _angle_pour_100_pixels(crans: int) -> float:
 
 func _tester_noms() -> void:
 	await _placer_le_joueur(ICI)
-	_touche(KEY_V)
+	await _viser()
 	_regarder(ICI + Vector3(1.0, -1.0, 3.0))
 	_verifier(_vue.vise["nom"] == "terrain" and _vue.vise["chemin"] == "Terrain", "terrain : %s" % [_vue.vise])
 	var cas := {
@@ -723,20 +998,20 @@ func _tester_noms() -> void:
 	_vue._tangage = deg_to_rad(-89.0)
 	_vue._placer()
 	_verifier(_vue.vise.get("nom") == "eau", "eau du lac : %s" % [_vue.vise])
-	_touche(KEY_V)
+	await _lacher()
 	# Un ennemi loin du joueur apparaît quand on le vise.
 	var poste: Dictionary = {}
 	for p in _carte.get_node("BulleEnnemis").obtenir_postes():
 		if not p["charge"] and p["vivant"]:
 			poste = p
 			break
-	_touche(KEY_V)
+	await _viser()
 	_viser_de_pres(poste["position"] + Vector3.UP * 0.2)
 	for i in 120:
 		await physics_frame
 		_viser_de_pres(poste["position"] + Vector3.UP * 0.9)
 	_verifier(_vue.vise.get("nom") == Catalogue.obtenir_pnj(poste["id_pnj"])["nom"], "ennemi au loin : %s" % [_vue.vise])
-	_touche(KEY_V)
+	await _lacher()
 	await _physique(5)
 	_verifier(get_nodes_in_group("points_de_vue").is_empty(), "fermée, elle ne garde plus d'ennemis au loin")
 
@@ -756,7 +1031,7 @@ func _tester_retour() -> void:
 	await _images(5)
 	var avant := _etat_du_jeu()
 	_verifier(avant["portees"].size() > 0 and avant["fondus"].size() > 0, "témoin : distances d'affichage et fondus à remettre")
-	_touche(KEY_V)
+	await _viser()
 	for i in 30:
 		_vue.zoomer(1.0)
 	await _images(5)
@@ -767,7 +1042,7 @@ func _tester_retour() -> void:
 	_verifier(_joueur.knight.visible, "de loin, on voit le chevalier")
 	var pendant := _etat_du_jeu()
 	_verifier(pendant["portees"].is_empty() and pendant["calques"] != avant["calques"], "témoin : la visée change bien le jeu")
-	_touche(KEY_V)
+	await _lacher()
 	var apres := _etat_du_jeu()
 	for cle in avant:
 		_verifier(apres[cle] == avant[cle], "tout revient en place : %s" % cle)
@@ -781,19 +1056,22 @@ func _tester_retour() -> void:
 	_touche(KEY_SPACE)
 	await _placer_le_joueur(ICI + Vector3.UP * 30.0)
 	var ici := _joueur.global_position
-	_touche(KEY_V)
+	await _viser()
 	Input.action_press("sauter")
 	await _physique(30)
 	_verifier(_joueur.global_position == ici, "longue-vue en plein vol : il reste sur place")
-	_touche(KEY_V)
+	await _lacher()
 	await _physique(30)
 	Input.action_release("sauter")
 	_verifier(_vol.actif() and _combat.intouchable and _joueur.global_position.y > ici.y + 5.0, "le vol reprend ensuite")
 	# Désarmé en pleine visée (un autre système) : tout se referme.
-	_touche(KEY_V)
+	await _viser()
 	_donnees.reprendre_l_arme()
 	_verifier(not _vue.est_ouverte() and _joueur.process_mode == Node.PROCESS_MODE_INHERIT
 		and _vol.etat == _vol.Etat.CHUTE, "arme changée pendant la visée : elle se ferme et le vol s'arrête")
+	await _lacher()
+	_verifier(root.get_camera_3d() == _vue._jeu and not _curseur_cache() and not _vue.is_processing(),
+		"et la vue du jeu revient, curseur visible")
 	await _attendre_le_sol()
 	_utiliser()
 
@@ -810,7 +1088,7 @@ func _tester_message() -> void:
 	terminal._numero = -1
 	terminal.prendre_image = func() -> Image: return Image.create(64, 36, false, Image.FORMAT_RGB8)
 	await _placer_le_joueur(ICI)
-	_touche(KEY_V)
+	await _viser()
 	var donjon: Vector3 = _carte.get_node("Chateau/Donjon").global_position + Vector3.UP * 3.0
 	_vue._origine = donjon + Vector3(-40.0, 35.0, 0.0)  # sans arbre devant
 	_regarder(donjon)
@@ -823,15 +1101,19 @@ func _tester_message() -> void:
 		await process_frame
 		if terminal.est_ouvert():
 			break
-	_verifier(terminal.est_ouvert() and _vue.est_ouverte(), "clic gauche : la saisie s'ouvre, la longue-vue reste")
+	_verifier(terminal.est_ouvert() and _vue.est_ouverte() and not _curseur_cache(),
+		"clic gauche : la saisie s'ouvre, le curseur revient")
+	_droit(false)
 	_souris(Vector2(200.0, 0.0))
 	_clic(MOUSE_BUTTON_WHEEL_UP)
-	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, 5)) and _vue.vise["position"] == vise["position"],
-		"pendant la saisie, la vue ne bouge pas")
+	await _images(5)
+	_verifier(_vue.est_ouverte() and is_equal_approx(_vue.zoom(), pow(1.2, 5)) and _vue.vise["position"] == vise["position"]
+		and _vue.camera.global_position == camera, "clic droit relâché, la vue reste sur le point pendant la saisie")
 	terminal._ligne.text = "ce mur est trop haut"
 	_touche(KEY_ENTER)
 	await _images(20)
-	_verifier(not terminal.est_ouvert() and _vue.est_ouverte(), "envoyé : on vise toujours")
+	_verifier(not terminal.est_ouvert() and not _vue.est_ouverte() and _curseur_cache(),
+		"Entrée : envoyé, on retrouve le jeu")
 	var ligne := _derniere_ligne(dossier)
 	print("        ", JSON.stringify(ligne))
 	_verifier(ligne.get("texte") == "ce mur est trop haut" and ligne.get("carte") == "essai" \
@@ -845,27 +1127,40 @@ func _tester_message() -> void:
 	_verifier(ligne.get("position_camera") is Array and _vecteur(ligne["position_camera"]).distance_to(camera) < 0.01,
 		"position_camera : %s" % [ligne.get("position_camera")])
 	_verifier(ligne.get("zoom") is float and absf(ligne["zoom"] - pow(1.2, 5)) < 0.001, "zoom : %s" % [ligne.get("zoom")])
-	# Échap pendant la saisie n'envoie que la capture et ne ferme pas la longue-vue.
+	# Échap annule tout ; le clic droit toujours tenu, on vise encore.
+	var fichiers := DirAccess.get_files_at(dossier).size()
+	var envoyees := _lignes(dossier)
+	await _attendre_la_camera_du_jeu()
+	await _viser()
 	_clic(MOUSE_BUTTON_LEFT)
 	for i in 60:
 		await process_frame
 		if terminal.est_ouvert():
 			break
+	terminal._ligne.text = "non, rien"
+	_verifier(terminal.est_ouvert(), "témoin : une deuxième remarque")
 	_touche(KEY_ESCAPE)
 	await _images(20)
-	_verifier(_vue.est_ouverte() and _derniere_ligne(dossier).has("point_vise"), "Échap pendant la saisie : on vise toujours")
+	_verifier(not terminal.est_ouvert() and _lignes(dossier) == envoyees and DirAccess.get_files_at(dossier).size() == fichiers,
+		"Échap : rien n'est envoyé, ni gardé")
+	_verifier(_vue.est_ouverte() and _curseur_cache(), "clic droit toujours tenu : on vise encore")
 	_vue._tangage = deg_to_rad(80.0)
 	_vue._placer()
 	terminal.envoyer("le ciel")
 	ligne = _derniere_ligne(dossier)
 	_verifier(ligne["texte"] == "le ciel" and ligne["point_vise"] == null and ligne["objet_vise"] == null,
 		"un message tapé en visant part aussi avec la visée ; vers le ciel, point nul")
-	_touche(KEY_V)
+	_verifier(ligne["numero"] == envoyees + 1, "les numéros se suivent malgré l'annulation (%d)" % ligne["numero"])
+	await _lacher()
 	terminal.envoyer("sans longue-vue")
 	_verifier(not _derniere_ligne(dossier).has("point_vise"), "longue-vue fermée : message ordinaire")
 	for fichier in DirAccess.get_files_at(dossier):
 		DirAccess.remove_absolute(dossier.path_join(fichier))
 	DirAccess.remove_absolute(dossier)
+
+
+func _lignes(dossier: String) -> int:
+	return FileAccess.get_file_as_string(dossier.path_join("du_joueur.jsonl")).count("\n")
 
 
 func _derniere_ligne(dossier: String) -> Dictionary:

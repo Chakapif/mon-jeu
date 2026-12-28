@@ -168,7 +168,7 @@ func changer_la_vitesse(crans: float) -> void:
 
 func _montrer_les_touches() -> void:
 	_touches.visible = tenue
-	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nV : viser   ·   Molette : zoom   ·   %s : ranger la longue-vue" % [
+	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nMaintenir clic droit : viser   ·   Molette : zoom   ·   %s : ranger la longue-vue" % [
 		"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Espace : s'envoler",
 		roundi(vitesse), _touche_pour_ranger()]
 

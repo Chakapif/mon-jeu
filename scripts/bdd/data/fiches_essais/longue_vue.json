@@ -4,11 +4,13 @@
 	"description": "Un outil de MJ, donné au début de chaque partie, qui se prend en main à la place de l'arme. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. Espace : s'envoler et monter, Maj : descendre et se poser, 1 et 2 : vol moins vite ou plus vite. V : viser, puis molette pour zoomer sans fin, clic gauche pour la capture, V ou Échap pour quitter. Alt + le même chiffre reprend l'arme d'avant.",
+	"comment": "Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. Espace : s'envoler et monter, Maj : descendre et se poser, 1 et 2 : vol moins vite ou plus vite. La souris tourne la vue sans rien maintenir. Maintenir clic droit : viser, la vue se rapproche ; molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant.",
 	"reglages": [
 		{"nom": "vitesse du vol au départ (m/s)", "fichier": "longue_vue.json", "cle": "vitesse_vol"},
 		{"nom": "vitesse du vol au plus (m/s)", "fichier": "longue_vue.json", "cle": "vitesse_vol_max"},
 		{"nom": "effet des touches 1 et 2 sur la vitesse", "fichier": "longue_vue.json", "cle": "pas_vitesse_vol"},
+		{"nom": "durée du mouvement vers la visée (s)", "fichier": "longue_vue.json", "cle": "duree_visee"},
+		{"nom": "zoom de la première visée (crans de molette)", "fichier": "longue_vue.json", "cle": "crans_au_depart"},
 		{"nom": "effet d'un cran de molette sur le zoom", "fichier": "longue_vue.json", "cle": "pas_zoom"},
 		{"nom": "inclinaison de la vue reculée (degrés)", "fichier": "longue_vue.json", "cle": "plongee_degres"}
 	],
