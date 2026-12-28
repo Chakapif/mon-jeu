@@ -71,6 +71,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
 - [ ] Carte d'essai : ambiance spatiale : ciel, ombres, sol et dôme : est-ce beau, et voit-on bien les ennemis ? (issue #252)
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte à la touche F, vue du sommet (#263)
+- [ ] Carte d'essai : entouré par une vague, sortir du groupe en marchant : assez libre ? Voit-on encore bien les gestes des squelettes quand on se tient au milieu d'eux ? (#146)
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#274)
 
 ## Carte de jeu (Chakapif)
