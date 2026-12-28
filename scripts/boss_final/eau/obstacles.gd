@@ -7,16 +7,16 @@ extends Node3D
 ## on les traverse au dash. Sans le bon geste, on se cogne (plateforme_eau.gd).
 ##
 ## Jamais injuste : avant d'en poser un, on regarde toutes les routes que le joueur
-## peut prendre, et tout ce qui y demandera le même geste (tentacule, oursin à
-## pousser, sortie de la gueule). Il n'apparaît que si la recharge, lue dans les
-## capacités, sera finie à temps. permis() sert aussi aux tentacules.
+## peut prendre, et tout ce qui y demandera le même geste (tentacule, sortie de la
+## gueule). Il n'apparaît que si la recharge, lue dans les capacités, sera finie à temps.
+## permis() sert aussi aux tentacules. Parer ou dasher ne fait jamais perdre un oursin :
+## ce temps-là ne lui compte pas (oursins_a_frapper.gd).
 
 signal passe(joueur: Node3D, sorte: String)
 signal cogne(joueur: Node3D, sorte: String)
 signal apparu(joueur: Node3D, sorte: String, dans_s: float)
 
 const GESTES := {"jaune": "blocage", "rouge": "dash"}
-const PAS_S := 0.1            # l'avenir est regardé par petits pas
 
 
 class Obstacle:
@@ -91,76 +91,57 @@ func permis(conduite: Node3D, geste: String, dans: float, sur := -1) -> bool:
 	for route: Array in routes(conduite, dans + recharge):
 		if sur >= 0 and not route.any(func(etape: Array) -> bool: return etape[0] == sur):
 			continue
-		for demande: Array in demandes(conduite, route, dans + recharge):
+		for demande: Array in demandes(conduite, route):
 			var ecart := absf(demande[0] - dans)
 			if demande[1] == geste and ecart < recharge or ecart < float(fiche["entre_gestes_s"]):
 				return false
 	return true
 
 
-## Toutes les routes possibles pendant [param secondes] : [[courant, mètres d'ici à son
-## début], ...]. Celui d'ici compte aussi, avec un début négatif.
+## Toutes les routes possibles pendant [param secondes] : [[courant, secondes d'ici à
+## son début], ...]. Celui d'ici compte aussi, avec un début négatif.
 func routes(conduite: Node3D, secondes: float) -> Array:
 	var trouvees: Array = []
 	if conduite.branche >= 0:
-		_prolonger([[conduite.branche, -conduite.distance]], secondes * _allure(conduite), trouvees)
+		_prolonger(conduite, [[conduite.branche, -duree(conduite, conduite.branche, conduite.distance)]],
+			secondes, trouvees)
 	return trouvees
 
 
-func _prolonger(route: Array, horizon: float, trouvees: Array) -> void:
+func _prolonger(conduite: Node3D, route: Array, horizon: float, trouvees: Array) -> void:
 	var reseau: Node3D = plateforme.reseau
-	var fin: float = route[-1][1] + reseau.longueur(route[-1][0])
-	var suite: Array = reseau.suivantes(route[-1][0])
-	if fin >= horizon or suite.is_empty() or reseau.branches[route[-1][0]].sorte == "but":
+	var ici: int = route[-1][0]
+	var fin: float = route[-1][1] + duree(conduite, ici, reseau.longueur(ici))
+	var suite: Array = reseau.suivantes(ici)
+	if fin >= horizon or suite.is_empty() or reseau.branches[ici].sorte == "but":
 		trouvees.append(route)
 		return
 	for i: int in suite:
-		_prolonger(route + [[i, fin]], horizon, trouvees)
+		_prolonger(conduite, route + [[i, fin]], horizon, trouvees)
+
+
+## Secondes pour parcourir [param metres] de ce courant.
+func duree(conduite: Node3D, branche: int, metres: float) -> float:
+	return metres / (float(conduite.reglages["vitesse_courant"]) * plateforme.reseau.facteur(branche))
 
 
 ## Ce que cette route demandera : [[secondes, geste], ...].
-func demandes(conduite: Node3D, route: Array, horizon_s: float) -> Array:
+func demandes(conduite: Node3D, route: Array) -> Array:
 	var trouvees: Array = []
-	var allure := _allure(conduite)
 	var reseau: Node3D = plateforme.reseau
 	for coup in plateforme.coups.en_cours:
 		if coup.conduite == conduite and coup.sorte != "crispation":
 			trouvees.append([coup.restant, "blocage" if coup.sorte == "etreinte" else "dash"])
 	for etape: Array in route:
 		for o in liste:
-			if o.conduite == conduite and o.branche == etape[0] and etape[1] + o.distance > 0.0:
-				trouvees.append([(etape[1] + o.distance) / allure, GESTES[o.sorte]])
+			var quand: float = etape[1] + duree(conduite, o.branche, o.distance)
+			if o.conduite == conduite and o.branche == etape[0] and quand > 0.0:
+				trouvees.append([quand, GESTES[o.sorte]])
 		# Pris dans un courant qui mène à la gueule, il lui faudra un dash avant le bout.
 		if reseau.branches[etape[0]].sorte == "but":
-			trouvees.append([(etape[1] + reseau.longueur(etape[0])
-				- float(plateforme.fiche["kraken"]["gueule_m"])) / allure, "dash"])
-	for rang: int in plateforme.oursins.liste.size():
-		var quand := rattrape_dans(conduite, route, rang, horizon_s)
-		if quand < INF:
-			trouvees.append([quand, "dash"])
+			trouvees.append([etape[1] + duree(conduite, etape[0], reseau.longueur(etape[0])
+				- float(plateforme.fiche["kraken"]["gueule_m"])), "dash"])
 	return trouvees
-
-
-## Dans combien de secondes il rattrape cet oursin sur cette route ; INF sinon.
-func rattrape_dans(conduite: Node3D, route: Array, rang: int, horizon_s: float) -> float:
-	var oursins: Node3D = plateforme.oursins
-	var absent := 0.0
-	if not oursins.en_place(rang):
-		absent = maxf(oursins.liste[rang].retour, 0.0) if oursins.liste[rang].branche < 0 \
-			else float(oursins.reglages["retour_s"])
-	var allure := _allure(conduite)
-	var quand := absent
-	while quand <= horizon_s:
-		var ici: Array = oursins.place(rang, quand)
-		for etape: Array in route:
-			if etape[0] == ici[0] and absf(etape[1] + ici[1] - quand * allure - 1.0) < 3.0:
-				return quand
-		quand += PAS_S
-	return INF
-
-
-func _allure(conduite: Node3D) -> float:
-	return float(conduite.reglages["vitesse_courant"])
 
 
 # --- Poser, passer --------------------------------------------------------------
@@ -172,17 +153,16 @@ func _semer(conduite: Node3D) -> void:
 		return
 	var dans := hasard.randf_range(float(fiche["vu_s"][0]), float(fiche["vu_s"][1]))
 	var choix := routes(conduite, dans)
-	var metres := dans * _allure(conduite)
-	# Plus souvent là où passent les oursins : c'est la route qu'il cherche.
-	var utiles := choix.filter(func(r: Array) -> bool: return plateforme.trajet_des_oursins(r[-1][0]))
+	# Plus souvent dans les courants forts : c'est là qu'il suit un oursin.
+	var utiles := choix.filter(func(r: Array) -> bool: return plateforme.reseau.branches[r[-1][0]].force >= 1.0)
 	if not utiles.is_empty() and hasard.randf() < float(fiche["part_utile"]):
 		choix = utiles
 	var route: Array = choix[hasard.randi() % choix.size()]
 	var branche: int = route[-1][0]
-	var distance: float = metres - route[-1][1]
 	var reseau: Node3D = plateforme.reseau
+	var distance: float = (dans - route[-1][1]) * float(conduite.reglages["vitesse_courant"]) * reseau.facteur(branche)
 	var bord := float(fiche["loin_du_carrefour_m"])
-	if reseau.branches[branche].sorte == "but" or reseau.branches[branche].est_deviee \
+	if reseau.au_fond(branche) or reseau.branches[branche].est_deviee \
 			or distance < bord or distance > reseau.longueur(branche) - bord:
 		return
 	var avant: Array = _dernier.get(conduite, [-1, 0.0])

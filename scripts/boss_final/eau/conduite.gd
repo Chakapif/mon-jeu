@@ -123,7 +123,7 @@ func placer(dans: int, a: float) -> void:
 	_bulle.reset_physics_interpolation()
 
 
-## Vrai pendant le coup d'accélérateur : c'est ce qui pousse un oursin.
+## Vrai pendant le coup d'accélérateur : on passe à travers ce qui est rouge.
 func fonce() -> bool:
 	return _dash > 0.0
 
@@ -234,7 +234,7 @@ func _se_laisser_porter(delta: float, vertical: float, ici: Vector3, prise: Dict
 		ecart = move_toward(ecart, 0.0, deg_to_rad(float(reglages["redressement_deg_s"])) * delta)
 	joueur.cap = cap_du_courant + ecart
 
-	var allure := float(reglages["vitesse_courant"])
+	var allure: float = float(reglages["vitesse_courant"]) * reseau.facteur(branche)
 	if fonce():
 		allure *= float(reglages["dash_facteur"])
 	elif _choc > 0.0:
