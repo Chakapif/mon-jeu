@@ -115,6 +115,7 @@
 				"vitesse_relevee": 1.15,
 				"redescente_m_s": 8.0,
 				"tremplin_eteint": "Il s'allumera quand Cethiel sera vaincu",
+				"iles_fermees": "La foudre protège les îles tant que Cethiel est en vie",
 				"tremplin_eteint_s": 4.0
 			},
 			"voix": {

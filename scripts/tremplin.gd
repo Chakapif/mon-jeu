@@ -44,7 +44,7 @@ func _sur_entree(corps: Node3D) -> void:
 		return
 	if eteint:
 		refuse.emit(corps)
-	else:
+	elif not vol.vient_d_etre_ramene():
 		vol.decoller(reglages_propres, vol_de_combat)
 
 

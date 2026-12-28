@@ -1131,17 +1131,18 @@ func _preparer_le_tremplin(combat: bool) -> void:
 	if not vol.atterrissage.is_connected(_sur_atterrissage):
 		vol.atterrissage.connect(_sur_atterrissage)
 		vol.vol_change.connect(_sur_vol)
+		vol.repousse.connect(_dire_pourquoi.bind(joueur, "iles_fermees"))
 	# Fouillé, son corps a pu partir : il ne reste alors que le nœud qui le portait.
 	var corps := _corps_du_boss()
 	vol.definir_point_de_chute(corps if combat and corps != null
 			and corps.has_method("est_vivant") else null)
 
 
-## Un joueur entre dans le tremplin éteint.
-func _dire_pourquoi(corps: Node3D) -> void:
+## Un joueur entre dans le tremplin éteint, ou la foudre le ramène des îles.
+func _dire_pourquoi(corps: Node3D, texte := "tremplin_eteint") -> void:
 	var ciblage := corps.get_node_or_null("Ciblage")
 	if ciblage != null:
-		ciblage.message(_cycle().get("tremplin_eteint", ""), float(_cycle().get("tremplin_eteint_s", 4.0)))
+		ciblage.message(_cycle().get(texte, ""), float(_cycle().get("tremplin_eteint_s", 4.0)))
 
 
 ## Tout se décide au décollage, d'où qu'il vienne : parti sans que le boss soit

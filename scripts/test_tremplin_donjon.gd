@@ -2,7 +2,7 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ## Le tremplin du toit du donjon monte trois fois plus haut (carte d'essai).
 ##   godot --headless --path . -s res://scripts/test_tremplin_donjon.gd
 ## Code de sortie 1 si un test échoue. Les outils sont ceux du test du donjon.
-## Affiche aussi où l'on peut se poser depuis là-haut, îles et boss compris.
+## Vérifie aussi que la foudre des îles ramène qui s'y pose depuis là-haut.
 
 const HAUTEUR := 36.0
 
@@ -28,6 +28,7 @@ func _lancer() -> void:
 	await _tester_hauteur()
 	await _tester_montee()
 	await _ou_l_on_se_pose()
+	await _tester_iles_fermees()
 	_finir()
 
 
@@ -128,7 +129,12 @@ func _ou_l_on_se_pose() -> void:
 		_verifier(absf(fin.x) < 245.0 and absf(fin.z) < 245.0 and gagne > 10.0,
 			"cap %.0f° : dans la carte, posé en %s à %.0f m ; il en repart à pied" % [
 			rad_to_deg(cap), fin.snappedf(0.1), _loin(fin)])
-	# Les îles sorties du lac, leur escalier fermé par la foudre.
+
+
+## La foudre ferme l'escalier des îles : par les airs non plus, on n'y va pas. Il est
+## ramené près du tremplin, sans dégât, et sait pourquoi. Ouvertes, on s'y pose.
+func _tester_iles_fermees() -> void:
+	print("\n-- Îles fermées par la foudre --")
 	var evenement := current_scene.get_node("Essais/EvenementManche")
 	evenement.process_mode = Node.PROCESS_MODE_INHERIT
 	evenement.set_process(false)
@@ -138,18 +144,95 @@ func _ou_l_on_se_pose() -> void:
 	evenement._presenter("iles", true)
 	evenement._fermer_le_chemin()
 	await _images(10)
+	_ouvrir_le_journal()
+	var personnage: Object = root.get_node("Joueur").personnage
+	personnage.restaurer_tout()
+	personnage.invulnerable = false
+	var ramene := [0, 0]  # combien de fois, et sa vie à ce moment-là
+	var perdue := 0
+	_vol.repousse.connect(func() -> void:
+		ramene[0] += 1
+		ramene[1] = personnage.obtenir_pv())
+	var atteintes: Array[int] = []
+	var restees: Array[int] = []
+	var retours := []
 	for i in _iles.positions.size():
-		var but: Vector3 = _iles.to_global(_iles.centre(i))
-		await _viser(but)
-		await _images(600)  # assez pour que l'escalier le ramène, s'il doit le faire
-		var fin := _joueur.global_position
-		print("MESURE île %d (%.0f m de haut, à %.0f m), escalier fermé : %s en %s" % [
-			i + 1, but.y, _loin(but), "POSÉ DESSUS" if _iles.porte(fin) else "pas atteinte, posé", fin.snappedf(0.1)])
-	for boss in current_scene.get_node("Essais").get_children().filter(func(n: Node) -> bool: return "boss" in String(n.name).to_lower()):
-		var but: Vector3 = boss.global_position
-		await _viser(but)
-		print("MESURE %s en %s, à %.0f m : posé à %.0f m de lui" % [boss.name, but.snappedf(0.1), _loin(but),
-			((_joueur.global_position - but) * Vector3(1, 0, 1)).length()])
+		var avant: int = ramene[0]
+		personnage.restaurer_tout()
+		await _viser(_iles.to_global(_iles.centre(i)))
+		await _images(3)
+		if ramene[0] > avant:
+			atteintes.append(i + 1)
+			retours.append(_donjon.to_local(_joueur.global_position))
+		await _images(300)
+		if ramene[0] > avant:
+			perdue += maxi(ramene[1] - personnage.obtenir_pv(), 0)
+		if _iles.porte(_joueur.global_position) or _vol.actif():
+			restees.append(i + 1)
+	_verifier(not atteintes.is_empty() and restees.is_empty(),
+		"les sept îles visées : posé sur %s, ramené à chaque fois (reste sur %s)" % [atteintes, restees])
+	_verifier(retours.all(func(p: Vector3) -> bool: return absf(p.y - 13.25) < 0.6 and Vector2(p.x, p.z).length() < 7.5
+		and Vector2(p.x - 0.8, p.z - 1.0).length() > 1.5),
+		"ramené sur le toit du donjon, hors de l'anneau %s" % [retours.map(func(p: Vector3) -> Vector3: return p.snappedf(0.1))])
+	_verifier(personnage.est_vivant() and perdue == 0, "la foudre ne lui prend aucune vie")
+	var ecrites := _lignes("vol").filter(func(l: String) -> bool: return l.contains("îles fermées par la foudre : posé en"))
+	_verifier(ecrites.size() == ramene[0] and ramene[0] > 0, "le fichier de partie le note : « %s »" % (ecrites[-1] if not ecrites.is_empty() else ""))
+	if atteintes.is_empty():
+		return
+
+	# Il tient toujours « avancer », face au tremplin : pas de boucle.
+	var ile: Vector3 = _iles.to_global(_iles.centre(atteintes[-1] - 1))
+	await _viser(ile)
+	await _images(3)
+	var etiquette: Label = _joueur.get_node("Ciblage")._cadre.etiquette_message
+	_verifier(etiquette.visible and etiquette.text.contains("La foudre protège les îles"), "le héros sait pourquoi : « %s »" % etiquette.text)
+	var vers: Vector3 = _tremplin.global_position - _joueur.global_position
+	_joueur.cap = atan2(vers.x, vers.z)
+	Input.action_press("avancer")
+	var relance := false
+	for i in 80:
+		await physics_frame
+		relance = relance or _vol.actif()
+	Input.action_release("avancer")
+	_verifier(not relance, "ramené en courant vers l'anneau, il n'est pas relancé aussitôt")
+	await _images(60)
+	_poser(_donjon.to_global(Vector3(-1.5, 13.4, 4.8)))
+	await _images(20)
+	await _sauter(PI, false)
+	_verifier(_vol.actif(), "un peu plus tard, le tremplin marche de nouveau")
+
+	# Posé en vol sur l'escalier : il redescend à pied devant la barrière.
+	await _images(5)
+	var bas: Vector3 = _iles.to_global(_iles.trajets[0][0])
+	var haut: Vector3 = _iles.to_global(_iles.trajets[0][2])
+	var compte: int = ramene[0]
+	_joueur.global_position = bas.lerp(haut, 0.6) + Vector3.UP * 2.0
+	_vol.arreter()
+	await _images(900)
+	_verifier(ramene[0] == compte + 1 and not _iles.porte(_joueur.global_position) and not evenement._barriere.derriere(_joueur),
+		"posé sur l'escalier : il redescend devant la barrière, et le message le dit (en %s)" % _joueur.global_position.snappedf(0.1))
+
+	# Déjà là-haut quand la foudre ferme : il y reste, même s'il vole d'une île à l'autre.
+	compte = ramene[0]
+	_vol.arreter()
+	_poser(_iles.to_global(_iles.centre(0)) + Vector3.UP * 0.3)
+	await _images(20)
+	_vol.decoller()
+	while _vol.etat == _vol.Etat.MONTEE:
+		await physics_frame
+	_vol.arreter()
+	while not _joueur.is_on_floor():
+		await physics_frame
+	await _images(10)
+	_verifier(ramene[0] == compte and _iles.porte(_joueur.global_position), "parti d'une île, il y retombe : la foudre le laisse")
+
+	evenement._ouvrir_le_chemin(true)
+	await _images(5)
+	await _viser(ile)
+	await _images(3)
+	await _images(120)
+	_verifier(ramene[0] == compte and _iles.porte(_joueur.global_position), "Cethiel vaincu, la foudre s'ouvre : il se pose sur l'île")
+	personnage.invulnerable = true
 
 
 func _loin(point: Vector3) -> float:
