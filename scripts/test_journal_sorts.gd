@@ -137,11 +137,11 @@ func _tester_lance_et_pret() -> void:
 		and _pres(lignes[0]["apres_s"], fiche["delai_recharge"]) and not lignes[0].has("gagne_s"),
 		"prêt, après sa recharge : %s" % [lignes])
 	_combat.lancer("dash")
-	await _attendre(1.0)
-	_combat._recharges["dash"] -= 1.0
+	await _attendre(0.5)
+	_combat._recharges["dash"] -= 0.5
 	await _attendre(0.1)
 	lignes = _nouvelles("sort")
-	_verifier(lignes.size() == 2 and lignes[1]["etat"] == "raccourci" and _pres(lignes[1]["gagne_s"], 1.0),
+	_verifier(lignes.size() == 2 and lignes[1]["etat"] == "raccourci" and _pres(lignes[1]["gagne_s"], 0.5),
 		"une recharge raccourcie : %s" % [lignes])
 	_combat._recharges["dash"] = 0.0
 	await _attendre(0.1)
