@@ -235,6 +235,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
 | `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` |
+| `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris |
 
 ### Un seul identifiant pour suivre un ennemi
 

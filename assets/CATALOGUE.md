@@ -367,12 +367,13 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 4 | 76 | CC0 |
+| `assets/effets/particules` | images | 6 | 74 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/interface` | images | 5 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 35 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 36 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |

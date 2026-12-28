@@ -68,6 +68,7 @@ const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
+const CHEMIN_TALENTS := "res://scripts/bdd/data/talents.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
@@ -89,6 +90,7 @@ static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
 static var _controles: Dictionary = {}
+static var _talents: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _outils: Dictionary = {}
 static var _qualites: Dictionary = {}  # celles des outils, par identifiant
@@ -141,6 +143,7 @@ static func _assurer_chargement() -> void:
 	_qualites = {}
 	for qualite in _outils.get("qualites", []):
 		_qualites[qualite["id"]] = qualite
+	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
@@ -690,6 +693,12 @@ static func lister_quetes() -> Array:
 static func paliers_reputation() -> Array:
 	_assurer_chargement()
 	return _reputation
+
+
+## L'arbre de talents (data/talents.json) ; ses règles sont dans talents.gd.
+static func arbre_talents() -> Dictionary:
+	_assurer_chargement()
+	return _talents
 
 
 ## Réglages du marchand (data/marchand.json).
