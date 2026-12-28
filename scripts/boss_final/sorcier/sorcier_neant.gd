@@ -392,6 +392,15 @@ func avant_le_coup() -> float:
 	return _reste
 
 
+func delai_du_coup() -> float:
+	if _sorte == "":
+		return 0.0
+	if _reste > 0.0:
+		return _reste
+	var temps := _temps_de(_attaque)  # un coup tombe à cette image : le geste vise le suivant
+	return temps[coup + 1] if coup + 1 < temps.size() else 0.0
+
+
 func _fiche_de(attaque: String) -> Dictionary:
 	return reglages[_magie_de[attaque]][attaque]
 

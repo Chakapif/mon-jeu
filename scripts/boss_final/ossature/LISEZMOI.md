@@ -13,7 +13,7 @@ Le combat pose les joueurs à l'arrivée **avant** d'appeler `demarrer()`. Le ch
 ## Le Sorcier (`sorcier_combat.gd`)
 Le combat appelle `preparer`, `se_battre`, `cesser`, `incanter`, `tomber`, `grandir(mètres, durée)`. À écrire dans le module : `_attaquer(delta)` et `_cesser()` ; au besoin `_creer_apparence()` et `briser_le_sol(centre, durée)`. À lire : `taille`, `joueurs`, `elements` (posés), `punitions`. Modèle : `sorcier_simple.gd`.
 
-Son corps, dans un seul endroit : ses animations sont la liste « gestes » d'`ossature.json`, sa taille « taille » et « rayon_par_metre ». Partout ailleurs, on écrit `jouer("frappe")`. Changer de modèle : cette liste, et `_creer_apparence()`.
+Son corps, dans un seul endroit : `sorcier/corps_sorcier.gd`, réglé par `corps_sorcier.json` (gestes, fissures de chaque duel, contour, cape). Sa taille et ce qu'on touche restent dans `ossature.json` : « taille » et « rayon_par_metre ». Partout ailleurs, on écrit `jouer("frappe")` : le geste tombe à l'instant où le coup touche. Un sort que l'on voit part de `depart_des_sorts()`, la pointe de son épée. Changer un geste : le JSON, puis `outils/gestes_roi_dechu.gd`. Changer de modèle : le JSON, l'outil, et `_creer_apparence()`.
 
 ## La fin
 - `mort_du_sorcier.gd` : la scène, du dernier coup à l'écran blanc. Ses durées : « fin ». Ses dessins (rayons, lumière, explosion) : `effets_fin.gd`, à refaire sans toucher au reste.
