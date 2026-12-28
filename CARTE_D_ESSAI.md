@@ -792,11 +792,11 @@ Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, pu
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-De loin, un squelette bondit dans un cercle jaune : le bouclier l'arrête, un dash en sort. Au contact, il tourne autour de toi au lieu d'attendre, et enchaîne parfois deux coups avant de souffler. De temps en temps, il recule devant un coup simple. Un tireur fait un pas de côté entre deux tirs. Ni plus d'ennemis, ni plus de coups.
+De loin, un squelette bondit là où la terre se fend, dans un cercle au liseré doré : le bouclier l'arrête, un dash en sort. Au contact, il tourne autour de toi au lieu d'attendre, et enchaîne parfois deux coups avant de souffler. De temps en temps, il recule devant un coup simple. Un tireur fait un pas de côté entre deux tirs. Ni plus d'ennemis, ni plus de coups.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : S'approcher d'un squelette et rester à 5 m : il bondit. Lever le bouclier (2) quand le cercle est presque plein. Au contact, attendre son second coup, puis frapper pendant qu'il souffle.
-- **Pour le mettre dans le jeu** : Mettre "ennemis_agressifs": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "controles", pour le cercle jaune.
+- **Pour le mettre dans le jeu** : Mettre "ennemis_agressifs": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "controles", pour le cercle au sol.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|

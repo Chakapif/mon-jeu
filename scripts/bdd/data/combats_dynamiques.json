@@ -15,7 +15,7 @@
 	"_reaction": "L'ennemi touché bascule dans le sens du coup.",
 	"reaction": { "leger_degres": 11.0, "fort_degres": 20.0, "duree_s": 0.22 },
 	"_ennemis": "Squelettes plus vifs : système « ennemis_agressifs », scripts/conduite_vive.gd.",
-	"_ennemis_bond": "De loin (de_m à a_m), il saute dans un cercle jaune, que le bouclier arrête. annonce_s : du cercle au choc, comme le gros coup, dont vol_s en l'air. Dégâts : ceux d'un coup ordinaire. clip_frappe_s : quand l'arme retombe, dans le geste.",
+	"_ennemis_bond": "De loin (de_m à a_m), il saute dans un cercle annoncé au sol, que le bouclier arrête. annonce_s : du cercle au choc, comme le gros coup, dont vol_s en l'air. Dégâts : ceux d'un coup ordinaire. clip_frappe_s : quand l'arme retombe, dans le geste.",
 	"_ennemis_tour": "Entre deux coups. part_vitesse : de sa course ; part_portee : la distance qu'il garde ; angle_vise_degres : celui que tu vises reste devant toi.",
 	"_ennemis_enchainement": "chance d'un second coup ; entre_deux_s : avant qu'il se lève ; ensuite il souffle repos_en_plus_s de plus.",
 	"_ennemis_esquive": "Devant un coup simple à l'épée seulement.",

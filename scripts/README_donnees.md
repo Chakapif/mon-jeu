@@ -634,7 +634,7 @@ ses réglages ne l'a pas.
 
 `scripts/conduite_vive.gd`, réglé par « ennemis » dans `combats_dynamiques.json`. C'est un
 « geste » d'`ennemi.gd`, posé sur la famille « squelette ».
-- **Bond** : de loin, annoncé par un cercle jaune (`signes_coup_annonce.gd`), que le
+- **Bond** : de loin, annoncé au sol (`signes_coup_annonce.gd`), que le
   bouclier arrête. Il partage la limite de deux cercles à la fois avec les gros coups.
 - **Tour** : entre deux coups, il tourne autour du héros. Celui qui est visé reste devant,
   les autres passent sur les flancs, jamais dans le dos.
