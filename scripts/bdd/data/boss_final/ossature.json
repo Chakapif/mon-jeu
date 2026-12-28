@@ -32,9 +32,9 @@
 		"emporte_s": 4.0
 	},
 	"sorcier": {
-		"_": "« morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). 60 pour essayer l'ossature ; la conception vise 120 avec le vrai Sorcier.",
+		"_": "« morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). La conception vise 120, soit 2 min par morceau.",
 		"nom": "Le Sorcier",
-		"morceau_s": 60.0,
+		"morceau_s": 120.0,
 		"taille": 2.0,
 		"grandit": 1.5,
 		"grandit_en_s": 1.5,

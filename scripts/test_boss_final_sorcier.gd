@@ -400,6 +400,7 @@ func _tester_la_coupure() -> void:
 ## Il joue seul une minute à chaque phase. On note chaque attaque et chaque bascule.
 func _tester_le_rythme() -> void:
 	print("\n-- Le rythme --")
+	seed(7)
 	for phase in 6:
 		await _dresser(phase, true)
 		var fiche: Dictionary = _sorcier.reglages["phases"][phase]
@@ -413,6 +414,7 @@ func _tester_le_rythme() -> void:
 		var avant := ""
 		var eclairait := false
 		var grands := {}
+		var cycles: Array = [""]  # une lettre par attaque, coupé après chaque jaune
 		for i in 62 * 60:
 			await _images(1)
 			if i % 6 == 0:  # il court en rond : ni chute, ni place fixe
@@ -427,7 +429,9 @@ func _tester_le_rythme() -> void:
 			var eclaire: bool = _sorcier.terrain.eclaire()
 			if sorte != "" and avant == "":
 				vues[_sorcier._magie_en_cours] = vues.get(_sorcier._magie_en_cours, 0) + 1
+				cycles[-1] += _sorcier._magie_en_cours[0] + sorte[0] + " "
 				if sorte == "jaune":
+					cycles.append("")
 					jaunes.append(i / 60.0)
 				elif _sorcier._magie_en_cours == "neant":
 					rayons += 1
@@ -449,6 +453,7 @@ func _tester_le_rythme() -> void:
 		_verifier(vues.keys().all(func(nom: String) -> bool: return fiche["magies"].has(nom)) and vues.size() == fiche["magies"].size(),
 			"phase %d : ses magies, et elles seules" % (phase + 1))
 		_verifier(range(1, jaunes.size()).all(func(k: int) -> bool: return jaunes[k] - jaunes[k - 1] >= 7.49), "au moins 7,5 s entre deux jaunes")
+		_verifier(range(1, cycles.size()).all(func(k: int) -> bool: return cycles[k] != cycles[k - 1]), "jamais deux cycles pareils de suite %s" % [cycles])
 		_verifier((bascules >= 1) == fiche["bascule"] and bascules <= 2, "bascule : %s" % fiche["bascule"])
 		_verifier(rayons <= 4 and pendant_la_lueur == 0, "au plus un rayon toutes les 20 s, et aucune attaque pendant la lueur")
 		_verifier(plus_long_vide <= 155, "jamais plus de 2,5 s de calme")

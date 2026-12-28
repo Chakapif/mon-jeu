@@ -43,8 +43,10 @@ var _magie_en_cours := ""
 var _sorte := ""             # couleur de l'attaque annoncée, "" sinon
 var _reste := 0.0            # avant qu'elle touche
 var _attente := 0.0          # avant la prochaine
-var _rang := 0
-var _faits := {}             # magie -> attaques déjà faites, pesées
+var _cycle: Array = []       # la suite prévue : [[magie, couleur], ...], une jaune à la fin
+var _sac_des_magies: Array = []
+var _sac_des_rouges: Array = []
+var _rouges := 0             # combien de rouges dans le dernier cycle tiré
 var _depuis_jaune := JAMAIS  # depuis que la dernière jaune a touché
 var _avant_bascule := 0.0
 var _avant_grand := 0.0
@@ -117,7 +119,8 @@ func se_battre() -> void:
 	_avant_bascule = reglages["bascule"]["toutes_les_s"]
 	_avant_grand = reglages["rythme"]["grand_apres_s"]
 	_depuis_jaune = JAMAIS
-	_faits.clear()
+	_cycle.clear()
+	_sac_des_magies.clear()
 
 
 func _cesser() -> void:
@@ -272,22 +275,55 @@ func _choisir() -> void:
 		return
 	if temps_libre() < float(reglages["rythme"]["annonce_s"]):
 		return
-	var suite: Array = reglages["rythme"]["suite"]
-	var voulue: String = suite[_rang % suite.size()]
-	for sorte: String in [voulue, "rouge", "jaune"]:
+	if _cycle.is_empty():
+		_cycle = _tirer_un_cycle()
+	var voulue: Array = _cycle.pop_front()
+	for sorte: String in [voulue[1], "rouge", "jaune"]:
 		if sorte == "jaune" and not _jaune_permise():
 			continue
-		var nom := _magie_pour(sorte)
+		var nom: String = voulue[0]
+		if not _disponible(nom, sorte):
+			nom = _magie_pour(sorte)
 		if nom != "":
+			if sorte != voulue[1]:
+				_cycle.push_front(voulue)  # ce n'est que partie remise
 			_annoncer(nom, sorte)
 			return
+	_cycle.push_front(voulue)
+
+
+# Des rouges, puis une jaune. Jamais autant de rouges que la fois d'avant : deux cycles
+# de suite ne se ressemblent donc jamais.
+func _tirer_un_cycle() -> Array:
+	var poids: Dictionary = reglages["phases"][phase()]["magies"]
+	var contenu: Array = []
+	for nom: String in poids:
+		for i in int(poids[nom]):
+			contenu.append(nom)
+	_rouges = _tirer(_sac_des_rouges, reglages["rythme"]["rouges_par_cycle"], _rouges)
+	var cycle := []
+	var avant := ""
+	for i in _rouges + 1:
+		avant = _tirer(_sac_des_magies, contenu, avant)
+		cycle.append([avant, "rouge" if i < _rouges else "jaune"])
+	return cycle
+
+
+# Au sort, sans remise : tout sort avant de revenir. Pas deux fois de suite la même
+# chose, si on peut l'éviter.
+func _tirer(sac: Array, contenu: Array, avant: Variant) -> Variant:
+	if sac.is_empty():
+		sac.append_array(contenu)
+		sac.shuffle()
+	for i in sac.size():
+		if sac[i] != avant:
+			return sac.pop_at(i)
+	return sac.pop_front()
 
 
 func _annoncer(nom: String, sorte: String) -> void:
 	var annonce: float = reglages["rythme"]["annonce_s"]
-	_rang += 1
 	_retenir(nom)
-	_faits[nom] = _faits.get(nom, 0.0) + 1.0 / float(reglages["phases"][phase()]["magies"][nom])
 	_sorte = sorte
 	_reste = annonce
 	if sorte == "jaune":
@@ -315,14 +351,17 @@ func _jaune_permise() -> bool:
 		return fantome != null and fantome.en_attaque())
 
 
-# Celle qui a le moins servi, d'après le poids que lui donne la phase.
+func _disponible(nom: String, sorte: String) -> bool:
+	return not _scelles.has(nom) and magies[nom].prete(sorte)
+
+
+# Une autre que celle prévue ; si possible, pas celle qui vient de servir.
 func _magie_pour(sorte: String) -> String:
-	var choisie := ""
-	for nom: String in reglages["phases"][phase()]["magies"]:
-		if not _scelles.has(nom) and magies[nom].prete(sorte) \
-				and (choisie == "" or _faits.get(nom, 0.0) < _faits.get(choisie, 0.0)):
-			choisie = nom
-	return choisie
+	var possibles: Array = reglages["phases"][phase()]["magies"].keys().filter(_disponible.bind(sorte))
+	var autres := possibles.filter(func(nom: String) -> bool: return nom != _magie_en_cours)
+	if not autres.is_empty():
+		return autres.pick_random()
+	return possibles[0] if not possibles.is_empty() else ""
 
 
 func _lancer_un_grand() -> bool:
@@ -331,7 +370,7 @@ func _lancer_un_grand() -> bool:
 		var nom: String = grands[(_rang_grand + i) % grands.size()]
 		if not _scelles.has(nom) and temps_libre() > magies[nom].duree_du_grand() and magies[nom].lancer_le_grand():
 			_rang_grand += i + 1
-			_avant_grand = reglages["rythme"]["grand_toutes_les_s"]
+			_avant_grand = randf_range(reglages["rythme"]["grand_toutes_les_s"][0], reglages["rythme"]["grand_toutes_les_s"][1])
 			_retenir(nom)
 			noter("grand sort : %s" % nom)
 			return true
