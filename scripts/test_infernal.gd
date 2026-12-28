@@ -153,13 +153,17 @@ func _trop_lourd() -> void:
 	_verifier(not infernal.zone.is_empty() and infernal.global_position.distance_to(place) < 0.1,
 			"trop lourd : ni repoussé, ni étourdi")
 	var combat: Node = _joueur.get_node("CombatJoueur")
-	combat._bouclier = 10.0
 	_perso.restaurer_tout()
+	combat.lancer_case(1)
+	await physics_frame
+	var garde: bool = combat.bouclier_leve()
 	var pv := _perso.obtenir_pv()
 	while not infernal.zone.is_empty():
+		garde = garde and combat.bouclier_leve()
 		await physics_frame
-	combat._bouclier = 0.0
-	_verifier(_perso.obtenir_pv() < pv, "zone rouge : le bouclier n'arrête pas son coup")
+	_verifier(garde and _perso.obtenir_pv() < pv, "zone rouge : le bouclier n'arrête pas son coup")
+	if combat.bouclier_leve():
+		combat._baisser_le_bouclier()
 	infernal.free()
 
 

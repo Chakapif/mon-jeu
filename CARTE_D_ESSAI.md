@@ -42,6 +42,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le gros coup du porteur de hache | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Infernal | jouable |
 | Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
@@ -666,6 +667,26 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 |---|---|---|---|
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
+
+## Infernal
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt.
+
+- **Où** : Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).
+- **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.
+- **Pour le mettre dans le jeu** : Comme les météorites, dont il a besoin.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de temps il tient (s) | — | 16 | `scripts/bdd/data/pnjs.json` |
+| Vitesse (m/s) | 3 | 5 | `scripts/bdd/data/pnjs.json` |
+| Temps pour esquiver son coup (s) | 1.3 | 1.3 | `scripts/bdd/data/pnjs.json` |
+| Secondes entre deux coups | 3.6 | 3.6 | `scripts/bdd/data/pnjs.json` |
+| Part de la vie perdue par coup | 0.35 | 0.35 | `scripts/bdd/data/pnjs.json` |
+| Part de la vie perdue par seconde, collé à lui | 0.03 | 0.03 | `scripts/bdd/data/pnjs.json` |
+| Squelettes qu'il remplace dans une vague | 4 | 4 | `scripts/bdd/data/pnjs.json` |
 
 ## Longue-vue : voler et viser
 
