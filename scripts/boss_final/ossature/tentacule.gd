@@ -46,22 +46,26 @@ class Plieur extends SkeletonModifier3D:
 		if squelette == null or os.size() < 2 or points.size() < os.size():
 			return
 		var vers := squelette.global_transform.affine_inverse()
+		var sens := PackedVector3Array()
+		for i in os.size():
+			sens.append((vers * points[mini(i + 1, os.size() - 1)] - vers * points[maxi(i - 1, 0)]).normalized())
 		# Le repère suit la courbe sans se tordre, à partir de celui du premier os.
 		var tourne := Quaternion.IDENTITY
 		for i in os.size():
 			var de := mini(i, os.size() - 2)
 			var axe := (repos[de + 1].origin - repos[de].origin).normalized()
-			var sens := (vers * points[mini(i + 1, os.size() - 1)] - vers * points[maxi(i - 1, 0)]).normalized()
 			var actuel := tourne * axe
-			if not sens.is_zero_approx() and actuel.dot(sens) > -0.999:
-				tourne = Quaternion(actuel, sens) * tourne
+			if not sens[i].is_zero_approx() and actuel.dot(sens[i]) > -0.999:
+				tourne = Quaternion(actuel, sens[i]) * tourne
 			# Dans sa longueur, chaque os s'étire autant que la courbe : sinon elle fait des
-			# bosses. En travers, il grossit.
+			# bosses. Là où elle tourne, non : un os étiré déforme de travers ceux qui le
+			# suivent. En travers, il grossit.
 			var etire := (vers * points[de + 1]).distance_to(vers * points[de]) \
 				/ maxf(repos[de + 1].origin.distance_to(repos[de].origin), 0.0001)
+			var droite := minf(sens[i].dot(sens[maxi(i - 1, 0)]), sens[i].dot(sens[mini(i + 1, os.size() - 1)]))
 			var long := (repos[i].basis.inverse() * axe).abs()
 			var taille := Vector3.ONE * grosseur
-			taille[long.max_axis_index()] = etire
+			taille[long.max_axis_index()] = lerpf(grosseur, etire, smoothstep(0.93, 0.99, droite))
 			squelette.set_bone_global_pose(os[i], Transform3D(
 				Basis(tourne) * repos[i].basis * Basis.from_scale(taille), vers * points[i]))
 
