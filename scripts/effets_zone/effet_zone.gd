@@ -1,0 +1,743 @@
+extends Node3D
+## =============================================================================
+## effet_zone.gd — Une zone d'attaque en trois temps : l'annonce, le coup, le reste
+## =============================================================================
+## Purement visuel : l'attaque décide de la zone, du moment et des dégâts. Rien n'est
+## dessiné ni rempli : le sol lui-même prévient. Il se fend, se soulève, se tord ou noircit,
+## dans la matière du boss, et un liseré suit le bord exact : braise sombre et déchirée, il
+## faut sortir ; or brûlant, avec ses flammes et sa lumière, il faut parer. Une scène par
+## coup dans scenes/effets_zone/ : ombre, vide, neant, griffe (Sauron), et annonce, sans
+## rien après le coup, pour tous les autres. Réglages : bdd/data/effets_zone.json.
+##
+##     var effet := preload("res://scenes/effets_zone/annonce.tscn").instantiate()
+##     effet.boss = "kraken"           # sa matière : une ligne de « matieres »
+##     effet.geste = "parer"           # ou « esquiver », ou « aucun » : pas de bord
+##     effet.relief = effet.relief_du_monde(self)  # dehors : tout suit le terrain
+##     add_child(effet)
+##     effet.annoncer(dalle.global_transform, zones, morceaux, boss.global_position)
+##     effet.suivre(part)              # à chaque image, de 0 à 1
+##     effet.frapper(morceaux_autour)  # le coup tombe ; l'effet s'efface ensuite tout seul
+##     effet.annuler()                 # ou bien l'attaque est coupée
+##
+## [param zones] : chacune une liste de plans verticaux tournés vers l'extérieur, comme
+## dans gestes/dalle.gd. [param morceaux] : le sol frappé, en polygones convexes. Les deux
+## dans le repère donné en premier. Seul ce sol est peint : le bord dessiné est le bord
+## qui blesse. Pour un sol plein, rond(), bande() et cone() donnent les deux.
+
+const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
+const Roche := preload("res://scripts/effets_zone/roche.gd")
+const Terrain := preload("res://scripts/effets_zone/terrain.gd")
+const Pics := preload("res://scripts/effets_zone/pics.gd")
+const SOL := preload("res://scripts/effets_zone/annonces/sol.gdshader")
+const PLAQUES := preload("res://scripts/effets_zone/annonces/plaques.gdshader")
+const PLAQUES_SIMPLES := preload("res://scripts/effets_zone/annonces/plaques_simple.gdshader")
+const GRAVATS := preload("res://scripts/effets_zone/annonces/gravats.gdshader")
+const VOLUTES := preload("res://scripts/effets_zone/annonces/volutes.gdshader")
+const LUEUR := preload("res://scripts/effets_zone/annonces/lueur.gdshader")
+const FLAMMES := preload("res://scripts/effets_zone/annonces/flammes.gdshader")
+const COLONNES := preload("res://scripts/effets_zone/annonces/colonnes.gdshader")
+const GRAINS := preload("res://scripts/effets_zone/annonces/grains.gdshader")
+const RESTE := preload("res://scripts/effets_zone/reste.gdshader")
+const SOL_BRISE := preload("res://scripts/effets_zone/sol_brise.gdshader")
+const POUSSIERE := preload("res://scripts/effets_zone/poussiere.gdshader")
+const BLOCS_LEVES := preload("res://scripts/effets_zone/blocs_leves.gdshader")
+const POINT_NOIR := preload("res://scripts/effets_zone/point_noir.gdshader")
+const POUSSIERE_ASPIREE := preload("res://scripts/effets_zone/poussiere_aspiree.gdshader")
+const PIERRES_ASPIREES := preload("res://scripts/effets_zone/pierres_aspirees.gdshader")
+const PENOMBRE := preload("res://scripts/effets_zone/penombre.gdshader")
+const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const MOTIFS := ["rien", "poussiere", "croute", "fentes", "givre", "vagues", "rides", "vent", "arcs", "etoiles"]  # comme dans matiere.gdshaderinc
+const GESTES := ["esquiver", "parer", "aucun"]  # comme dans lisere.gdshaderinc
+const CHEMIN_REGLAGES := "res://scripts/bdd/data/effets_zone.json"
+const AU_SOL := 0.08
+const BORDS_MAX := 48  # comme dans annonce.gdshaderinc et reste.gdshader
+const TOUR_DU_TROU := 0.6  # largeur de sol qui rougeoie autour d'un trou
+
+@export var style := "ombre"
+## Qui frappe : sa ligne dans « matieres ». Sans la sienne, un ennemi a celle de « pierre ».
+@export var boss := "sorcier"
+## Ce que le joueur doit faire : « esquiver », « parer », ou « aucun ». Vide : comme dit la fiche.
+@export var geste := ""
+
+## La couleur du sol qui part : Color, ou Callable(point du repère) -> Color.
+var teinte_du_sol: Variant = Color(0.32, 0.31, 0.39)
+var epaisseur_du_sol := 1.0
+## Un sol qui n'est pas plat : Callable(point du monde) -> hauteur du sol, dans le monde.
+var relief := Callable()
+## La hauteur du plus haut des pics, comme dans l'attaque. 0 : celle des réglages.
+var hauteur := 0.0
+
+var fiche := {}
+var pieces: Array = []    # les morceaux du sol, une fois découpés (sol_brise.gd)
+var origine := Vector3.ZERO  # d'où vient le coup, dans le repère de la zone
+var portee := 1.0            # de là au point le plus loin
+var age := -1.0              # secondes depuis le coup
+
+var _nappe: MeshInstance3D
+var _blocs: MeshInstance3D   # ses morceaux : soulevés pendant l'annonce, puis envolés
+var _annonce: Array[GeometryInstance3D] = []  # tout ce qui prévient, nappe comprise
+var _tour: MeshInstance3D
+var _grains: Array[MultiMeshInstance3D] = []  # éclats et fumée
+var _zones: Array = []
+var _mesures := {}
+var _tache := -1
+var _coupe := {}          # ce que rend le fil : la nappe et les blocs
+var _part := 0.0
+var _terrain := {}        # l'image du relief et son cadre, pour les shaders
+var _pics: Array[MultiMeshInstance3D] = []
+var _lampe: OmniLight3D
+static var _fiches := {}
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	top_level = true
+
+
+func _exit_tree() -> void:
+	_attendre()
+
+
+## Un rond en zone et en sol : [zones, morceaux], pour ce qui n'a pas de dalle.
+static func rond(rayon: float, cotes := 48) -> Array:
+	var contour := PackedVector3Array()
+	var plans: Array[Plane] = []
+	for i in cotes:
+		contour.append(Vector3(rayon, 0.0, 0.0).rotated(Vector3.UP, -TAU * i / cotes))
+		var normale := Vector3.RIGHT.rotated(Vector3.UP, -TAU * (i + 0.5) / cotes)
+		plans.append(Plane(normale, rayon * cos(PI / cotes)))
+	return [[plans], [contour]]
+
+
+## Un rectangle posé devant celui qui frappe : [zones, morceaux].
+static func bande(depart: Vector3, sens: Vector3, largeur: float, longueur: float) -> Array:
+	var travers := sens.cross(Vector3.UP).normalized() * largeur / 2.0
+	return _en_zone([depart - travers, depart + travers, depart + travers + sens * longueur, depart - travers + sens * longueur])
+
+
+## Une part de disque devant celui qui frappe, de moins d'un demi-tour : [zones, morceaux].
+static func cone(depart: Vector3, sens: Vector3, angle_deg: float, rayon: float) -> Array:
+	var points := [depart]
+	var parts := maxi(ceili(angle_deg / 8.0), 2)
+	for i in parts + 1:
+		points.append(depart + sens.rotated(Vector3.UP, deg_to_rad(angle_deg) * (0.5 - float(i) / parts)) * rayon)
+	return _en_zone(points)
+
+
+# Un polygone convexe à plat, en zone et en sol.
+static func _en_zone(points: Array) -> Array:
+	var milieu := Vector3.ZERO
+	for point: Vector3 in points:
+		milieu += point / points.size()
+	var plans: Array[Plane] = []
+	for i in points.size():
+		var normale: Vector3 = (points[(i + 1) % points.size()] - points[i]).cross(Vector3.UP).normalized()
+		if normale.dot(points[i] - milieu) < 0.0:
+			normale = -normale
+		plans.append(Plane(normale, points[i]))
+	return [[plans], [PackedVector3Array(points)]]
+
+
+## De quoi suivre le vrai sol, par des rayons vers le bas : pour « relief ».
+static func relief_du_monde(quelqu_un: Node3D, masque := 1) -> Callable:
+	return Terrain.du_monde(quelqu_un, masque)
+
+
+## La même zone, plus grande : le sol qui rougeoie autour du trou.
+static func elargir(zone: Array, marge := TOUR_DU_TROU) -> Array[Plane]:
+	var grande: Array[Plane] = []
+	for bord: Plane in zone:
+		grande.append(Plane(bord.normal, bord.d + marge))
+	return grande
+
+
+func annoncer(repere: Transform3D, zones: Array, morceaux: Array, depuis: Vector3) -> void:
+	global_transform = repere
+	_zones = zones
+	fiche = _lire(style)
+	if geste == "":
+		geste = fiche["geste"]
+	origine = (repere.affine_inverse() * depuis) * Vector3(1, 0, 1)
+	if fiche["vers_le_centre"]:
+		origine = _centre(morceaux)
+	portee = 0.1
+	for morceau: PackedVector3Array in morceaux:
+		for point in morceau:
+			portee = maxf(portee, (point * Vector3(1, 0, 1)).distance_to(origine))
+	_mesures = _mesurer_la_zone()
+	if relief.is_valid():
+		_terrain = Terrain.lever(morceaux, hauteur_ici)
+	_nappe = image(null, _peinture(_shader_du_sol()))
+	_annonce = [_nappe]
+	_tache = WorkerThreadPool.add_task(_decouper.bind(morceaux), true, "sol d'une zone")
+	_preparer()
+	suivre(0.0)
+
+
+func suivre(part: float) -> void:
+	_part = part
+	if _tache >= 0 and WorkerThreadPool.is_task_completed(_tache):
+		_recevoir()
+	for noeuds: Array in [_annonce, _pics]:
+		for noeud: GeometryInstance3D in noeuds:
+			noeud.material_override.set_shader_parameter("part", part)
+	_allumer()
+	_suivre(part)
+
+
+## [param autour] : le sol qui reste au bord du trou (elargir()), dans le même repère.
+func frapper(autour: Array = []) -> void:
+	_recevoir()
+	suivre(1.0)
+	age = 0.0
+	if fiche["casse"]:
+		for noeud in _annonce:
+			noeud.visible = false
+		_annonce.clear()
+		_blocs.material_override = matiere(SOL_BRISE)
+		_blocs.visible = true
+		if not autour.is_empty():
+			_tour = image(SolBrise.maillage(SolBrise.nappe(autour.map(_piece_entiere), AU_SOL * 0.5)), matiere(RESTE))
+			_donner_les_bords(_tour.material_override)
+	for sorte in ["eclats", "fumee"]:
+		if fiche.has(sorte) and not pieces.is_empty():
+			_soulever(fiche[sorte], sorte == "fumee")
+	_frapper()
+	_process(0.0)
+
+
+func annuler() -> void:
+	queue_free()
+
+
+## Ce que l'effet dure encore après le coup.
+func duree_apres() -> float:
+	return maxf(maxf(fiche["chute_s"] if fiche["casse"] else 0.0, fiche["reste_s"]), _fin_des_pics() if not _pics.is_empty() else 0.0)
+
+
+func _fin_des_pics() -> float:
+	return float(fiche["onde_s"]) + float(_ses_pics()["tient_s"]) + float(_ses_pics()["defait_s"]) * 1.4
+
+
+# --- À écrire dans une allure ----------------------------------------------------------
+
+func _preparer() -> void:
+	pass
+
+
+## Ce qui peint le sol pendant l'annonce.
+func _shader_du_sol() -> Shader:
+	return SOL
+
+
+## Le sol vient d'être découpé : « pieces » est rempli.
+func _sol_pret() -> void:
+	pass
+
+
+func _suivre(_part_de_l_annonce: float) -> void:
+	pass
+
+
+func _frapper() -> void:
+	pass
+
+
+## Après le coup, à chaque image ; « age » dit depuis quand.
+func _apres() -> void:
+	pass
+
+
+# --- Outils ---------------------------------------------------------------------------
+
+func image(forme: Mesh, avec: Material) -> MeshInstance3D:
+	var noeud := MeshInstance3D.new()
+	noeud.mesh = forme
+	noeud.material_override = avec
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(noeud)
+	return noeud
+
+
+## Une matière déjà aux couleurs du coup.
+func matiere(shader: Shader) -> ShaderMaterial:
+	var nouvelle := ShaderMaterial.new()
+	nouvelle.shader = shader
+	for nom in ["allure", "onde_s", "reste_s", "vers_le_centre"]:
+		nouvelle.set_shader_parameter(nom, fiche[nom])
+	nouvelle.set_shader_parameter("duree_s", fiche["chute_s"])
+	nouvelle.set_shader_parameter("couleur", Color(fiche["couleur"]))
+	nouvelle.set_shader_parameter("magie", Color(fiche["magie"]))
+	nouvelle.set_shader_parameter("bruit", BRUIT)
+	nouvelle.set_shader_parameter("origine", Vector2(origine.x, origine.z))
+	nouvelle.set_shader_parameter("portee", portee)
+	for nom: String in _terrain:
+		nouvelle.set_shader_parameter(nom, _terrain[nom])
+	return nouvelle
+
+
+## Un carré que son shader tourne vers la caméra.
+func carre(shader: Shader) -> MeshInstance3D:
+	var noeud := image(carre_nu(), matiere(shader))
+	noeud.custom_aabb = AABB(Vector3.ONE * -8.0, Vector3.ONE * 16.0)
+	return noeud
+
+
+## De quoi baisser la lumière du décor : le réglage « force », de 0 à 1.
+func penombre() -> MeshInstance3D:
+	var noeud := image(carre_nu(), matiere(PENOMBRE))
+	noeud.material_override.render_priority = -2
+	noeud.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
+	return noeud
+
+
+## Des grains qui filent en spirale vers un point, depuis [param jusqu_a] mètres autour.
+func aspirer(forme: Mesh, shader: Shader, nombre: int, jusqu_a: float) -> MultiMeshInstance3D:
+	var semis := MultiMesh.new()
+	semis.transform_format = MultiMesh.TRANSFORM_3D
+	semis.use_custom_data = true
+	semis.mesh = forme
+	semis.instance_count = nombre
+	for i in nombre:
+		semis.set_instance_transform(i, Transform3D.IDENTITY)
+		semis.set_instance_custom_data(i, Color(randf(), randf(), randf(), randf()))
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = semis
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	noeud.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(jusqu_a + 3.0)
+	noeud.material_override = matiere(shader)
+	noeud.material_override.set_shader_parameter("aspiration_m", jusqu_a)
+	noeud.material_override.set_shader_parameter("pierre", _couleur_du_sol())
+	add_child(noeud)
+	return noeud
+
+
+static func carre_nu() -> QuadMesh:
+	var un := QuadMesh.new()
+	un.size = Vector2.ONE
+	return un
+
+
+## Un éclat de pierre à quelques faces.
+static func caillou() -> SphereMesh:
+	var un := SphereMesh.new()
+	un.radius = 0.5
+	un.height = 1.0
+	un.radial_segments = 5
+	un.rings = 1
+	return un
+
+
+func _process(delta: float) -> void:
+	if age < 0.0:
+		return
+	age += delta
+	for noeuds: Array in [_annonce, [_blocs, _tour], _grains, _pics]:
+		for noeud: GeometryInstance3D in noeuds:
+			if noeud != null:
+				noeud.material_override.set_shader_parameter("age", age)
+	_allumer()
+	if _blocs != null and age > float(fiche["chute_s"]) + 0.3:
+		_blocs.visible = false
+	for foret in _pics:
+		foret.visible = age < _fin_des_pics()
+	_apres()
+	if age > duree_apres() + 0.3:
+		queue_free()
+
+
+# --- L'annonce --------------------------------------------------------------------------
+
+## La ligne de ce boss, ou celle de la pierre.
+static func matiere_de(qui: String) -> Dictionary:
+	var toutes := _lire("matieres")
+	return toutes.get(qui, toutes["pierre"])
+
+
+# Comment le sol travaille : comme le dit ce coup, sinon comme chez ce boss.
+func _travail() -> Dictionary:
+	return (_lire("sol") as Dictionary).merged(fiche.get("sol", matiere_de(boss)["sol"]), true)
+
+
+func _couleur_du_sol() -> Color:
+	return teinte_du_sol.call(origine) if teinte_du_sol is Callable else teinte_du_sol
+
+
+# Une matière qui sait où est le bord, quoi faire et de qui ça vient.
+func _peinture(shader: Shader) -> ShaderMaterial:
+	var peinture := matiere(shader)
+	_donner_les_bords(peinture)
+	var couleurs: Dictionary = _lire("gestes")[geste]
+	peinture.set_shader_parameter("geste", GESTES.find(geste))
+	peinture.set_shader_parameter("lisere", Color(couleurs["lisere"]))
+	peinture.set_shader_parameter("lisere_vif", Color(couleurs["vif"]))
+	for nom in ["epais_m", "eclaire_m", "flammes_m"]:
+		peinture.set_shader_parameter(nom, couleurs[nom])
+	peinture.set_shader_parameter("pierre", _couleur_du_sol())
+	var sienne := matiere_de(boss)
+	for nom in ["fond", "poudre", "lueur"]:
+		peinture.set_shader_parameter(nom, Color(sienne[nom]))
+	peinture.set_shader_parameter("autour", Color(sienne.get("autour", sienne["lueur"])))
+	peinture.set_shader_parameter("rayonne", sienne.get("rayonne", 0.0))
+	for couche in ["depot", "fil"]:
+		var r: Array = sienne[couche]
+		peinture.set_shader_parameter(couche + "_motif", MOTIFS.find(r[0]))
+		peinture.set_shader_parameter(couche, Color(r[1]))
+		peinture.set_shader_parameter(couche + "_force", r[2])
+	var travail := _travail()
+	for nom: String in travail:
+		peinture.set_shader_parameter(nom, travail[nom])
+	peinture.set_shader_parameter("souleve", travail["leve_m"] > 0.0)
+	return peinture
+
+
+# Le sol est découpé : ce qui s'en soulève, ce qui roule dessus, ce qui en monte.
+func _finir_l_annonce() -> void:
+	var travail := _travail()
+	var surface := 0.0
+	for piece: Array in pieces:
+		surface += absf(SolBrise._aire(piece[0]))
+	if travail["leve_m"] > 0.0:
+		_blocs.material_override = _peinture(PLAQUES if _lire("sol")["relit_ecran"] else PLAQUES_SIMPLES)
+		_blocs.material_override.render_priority = 1  # par-dessus le trou noir qu'ils laissent
+		_blocs.visible = true
+		_annonce.append(_blocs)
+	if travail["lueur_m"] > 0.0:
+		var lueur := image(SolBrise.maillage(SolBrise.rideaux(pieces, [], true)), _peinture(LUEUR))
+		lueur.material_override.set_shader_parameter("haut_m", travail["lueur_m"])
+		lueur.material_override.render_priority = 1
+		_annonce.append(lueur)
+	_annonce.append(_semer(caillou(), GRAVATS, surface * float(travail["gravats_par_m2"]), not travail["glisse"]))
+	if travail["pierres_au_bord"] > 0:
+		var au_bord := _semer(caillou(), GRAVATS, travail["pierres_au_bord"], true, _coins_du_bord())
+		var a_part := {"glisse": false, "saute_m": 0.05, "taille_m": 0.5}
+		for nom: String in a_part:
+			au_bord.material_override.set_shader_parameter(nom, a_part[nom])
+		_annonce.append(au_bord)
+	var volutes := _semer(carre_nu(), VOLUTES, surface * float(travail["poussiere_par_m2"]))
+	volutes.material_override.set_shader_parameter("planche", FUMEE)
+	volutes.material_override.render_priority = 2
+	_annonce.append(volutes)
+	var r: Dictionary = matiere_de(boss)["grains"]
+	var volants := _semer(carre_nu(), GRAINS, r["nombre"])
+	volants.material_override.set_shader_parameter("teinte", Color(r["teinte"]))
+	for nom in ["brille", "monte_m", "file_m", "taille_m", "etire"]:
+		volants.material_override.set_shader_parameter(nom, r[nom])
+	_annonce.append(volants)
+	_annonce.append_array(_son_volume(surface))
+	_finir_le_bord()
+	if not _ses_pics().is_empty():
+		_pics = Pics.planter(self, _ses_pics(), hauteur if hauteur > 0.0 else float(_ses_pics()["hauteur"]))
+	for noeud in _annonce:
+		noeud.custom_aabb = _nappe.mesh.get_aabb().grow(3.0)
+
+
+# Ce qui se dresse sur la zone selon la matière du boss : des colonnes, des blocs qui flottent.
+func _son_volume(surface: float) -> Array[GeometryInstance3D]:
+	var volume: Array[GeometryInstance3D] = []
+	var sienne := matiere_de(boss)
+	if sienne.has("colonnes"):
+		var c: Dictionary = sienne["colonnes"]
+		var colonnes := _semer(carre_nu(), COLONNES, minf(surface * float(c["par_m2"]), c["max"]))
+		colonnes.material_override.set_shader_parameter("teinte", Color(c["teinte"]))
+		for nom in ["hauteur_m", "large_m", "opacite", "tourbillon"]:
+			colonnes.material_override.set_shader_parameter(nom, c[nom])
+		volume.append(colonnes)
+	if sienne.has("blocs"):
+		var b: Dictionary = sienne["blocs"]
+		var places := []
+		for i in ceili(minf(surface * float(b["par_m2"]), b["max"])):
+			var ici := _au_hasard()
+			places.append([ici, (ici - origine).normalized()])
+		volume.append_array(lever_des_blocs(places, {"taille_m": b["bloc_m"], "monte_m": b["monte_m"],
+				"pierre": Color(b["roche"]), "magie": Color(b["dessous"])}))
+	return volume
+
+
+# Ce qui monte du bord : à parer, des flammes de lumière, leurs étincelles et leur lampe.
+func _finir_le_bord() -> void:
+	var g: Dictionary = _lire("gestes")[geste]
+	if float(g["flammes_m"]) > 0.0:
+		var flammes := image(SolBrise.maillage(SolBrise.rideaux([], _zones, false)), _peinture(FLAMMES))
+		flammes.material_override.render_priority = 2
+		_annonce.append(flammes)
+	if int(g["etincelles"]) > 0:
+		var montent := _semer(carre_nu(), GRAINS, g["etincelles"], true, _le_long_du_bord(int(g["etincelles"])))
+		for nom in ["teinte", "brille", "monte_m", "file_m", "taille_m", "etire"]:
+			montent.material_override.set_shader_parameter(nom, Color(g["lisere"]) if nom == "teinte" else g["grain"][nom])
+		_annonce.append(montent)
+	if float(g["lampe"]) > 0.0:
+		_lampe = lampe(Color(g["lisere"]), portee * 1.5 + float(g["lampe_m"]))
+		_lampe.position = _centre([_coins()]) + Vector3.UP * float(g["lampe_haut_m"])
+
+
+# La lampe du bord : elle monte avec l'annonce, brûle au coup, puis s'éteint.
+func _allumer() -> void:
+	if _lampe != null:
+		var bat := 0.88 + 0.12 * sin(_part * 40.0)
+		_lampe.light_energy = float(_lire("gestes")[geste]["lampe"]) * bat * smoothstep(0.0, 0.05, _part) * lerpf(0.55, 1.0, _part) * (1.0 - smoothstep(0.05, 0.45, age))
+
+
+## Une vraie lumière, éteinte : son énergie est à régler. Sans ombre, pour rester légère.
+func lampe(teinte: Color, loin: float) -> OmniLight3D:
+	var une := OmniLight3D.new()
+	une.light_color = teinte
+	une.omni_range = loin
+	une.omni_attenuation = 1.2
+	une.light_specular = 0.6
+	une.light_energy = 0.0
+	add_child(une)
+	return une
+
+
+func _ses_pics() -> Dictionary:
+	return fiche.get("pics", matiere_de(boss).get("pics", {}))
+
+
+## Beaucoup de fois la même forme, en un dessin. [param places] : [Transform3D, Color].
+func semer_des_formes(forme: Mesh, places: Array, habit: Material) -> MultiMeshInstance3D:
+	var semis := MultiMesh.new()
+	semis.transform_format = MultiMesh.TRANSFORM_3D
+	semis.use_custom_data = true
+	semis.mesh = forme
+	semis.instance_count = places.size()
+	for i in places.size():
+		semis.set_instance_transform(i, places[i][0])
+		semis.set_instance_custom_data(i, places[i][1])
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = semis
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	noeud.material_override = habit
+	noeud.custom_aabb = AABB(origine, Vector3.ZERO).grow(portee + 5.0)
+	add_child(noeud)
+	return noeud
+
+
+## Des blocs arrachés au sol, à [param places] : [point, sens], comme le veut
+## blocs_leves.gdshader. [param reglages] : ce qui change dans ce shader.
+func lever_des_blocs(places: Array, reglages: Dictionary) -> Array[MultiMeshInstance3D]:
+	var habit := matiere(BLOCS_LEVES)
+	habit.set_shader_parameter("pierre", _couleur_du_sol())
+	for nom: String in reglages:
+		habit.set_shader_parameter(nom, reglages[nom])
+	var tas := []
+	for i in Roche.FORMES:
+		tas.append([])
+	for i in places.size():
+		var ici: Vector3 = places[i][0]
+		var sens: Vector3 = places[i][1]
+		tas[i % Roche.FORMES].append([Transform3D(Basis.IDENTITY, Vector3(ici.x, hauteur_ici(ici), ici.z)),
+			Color(ici.distance_to(origine) / portee, randf(), sens.x, sens.z)])
+	var leves: Array[MultiMeshInstance3D] = []
+	for i in Roche.FORMES:
+		if not tas[i].is_empty():
+			leves.append(semer_des_formes(Roche.bloc(i), tas[i], habit))
+	return leves
+
+
+## Le plus de mètres jusqu'à un bord, parmi les zones qui contiennent [param point].
+func jusqu_au_bord(point: Vector3) -> float:
+	var mieux := -INF
+	for zone: Array in _zones:
+		var ici := INF
+		for bord: Plane in zone:
+			ici = minf(ici, -bord.distance_to(point))
+		mieux = maxf(mieux, ici)
+	return mieux
+
+
+# Des points espacés pareil sur tout le contour.
+func _le_long_du_bord(nombre: int) -> PackedVector3Array:
+	var traits := []
+	var tour := 0.0
+	for zone: Array in _zones:
+		var coins := SolBrise.contour(zone)
+		for i in coins.size():
+			var suivant := coins[(i + 1) % coins.size()]
+			traits.append([coins[i], suivant])
+			tour += coins[i].distance_to(suivant)
+	var points := PackedVector3Array()
+	for bout: Array in traits:
+		var combien := maxi(roundi(nombre * (bout[0] as Vector2).distance_to(bout[1]) / maxf(tour, 0.01)), 1)
+		for n in combien:
+			var ici: Vector2 = (bout[0] as Vector2).lerp(bout[1], (n + randf()) / combien)
+			points.append(Vector3(ici.x, 0.0, ici.y))
+	return points
+
+
+# Les angles des zones, l'une après l'autre.
+func _coins() -> PackedVector3Array:
+	var coins := PackedVector3Array()
+	for zone: Array in _zones:
+		for point in SolBrise.contour(zone):
+			coins.append(Vector3(point.x, 0.0, point.y))
+	return coins
+
+
+## La hauteur du sol à cet endroit, dans le repère de la zone.
+func hauteur_ici(point: Vector3) -> float:
+	if not relief.is_valid():
+		return 0.0
+	var la := global_transform * (point * Vector3(1, 0, 1))
+	return (global_transform.affine_inverse() * Vector3(la.x, relief.call(la), la.z)).y
+
+
+# Là où une fente rejoint le bord, et aux angles : les pierres s'y arrachent.
+func _coins_du_bord() -> PackedVector3Array:
+	var coins := PackedVector3Array()
+	for piece: Array in pieces:
+		for point: Vector2 in piece[0]:
+			var ici := Vector3(point.x, 0.0, point.y)
+			for zone: Array in _zones:
+				var dedans := INF
+				for bord: Plane in zone:
+					dedans = minf(dedans, bord.d - bord.normal.dot(ici))
+				if absf(dedans) < 0.03:
+					coins.append(ici)
+	return coins
+
+
+# Des grains semés sur le sol frappé, ou autour de [param places]. INSTANCE_CUSTOM : tirage,
+# distance à celui qui frappe, deux tirages.
+func _semer(forme: Mesh, shader: Shader, nombre: float, sur_place := true, places := PackedVector3Array()) -> MultiMeshInstance3D:
+	var combien := mini(ceili(nombre), int(_lire("sol")["grains_max"])) if not pieces.is_empty() else 0
+	var noeud := aspirer(forme, shader, combien, portee)
+	noeud.material_override = _peinture(shader)
+	var depart := float(_mesures["depart_m"])
+	for i in combien:
+		var ici := _au_hasard() if sur_place else Vector3.ZERO
+		if not places.is_empty():
+			ici = places[i % places.size()] + Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
+		if sur_place:
+			ici.y = hauteur_ici(ici)
+		var loin := (ici.distance_to(origine) - depart) / maxf(portee - depart, 0.01)
+		noeud.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, ici))
+		noeud.multimesh.set_instance_custom_data(i, Color(randf(), clampf(loin, 0.0, 1.0), randf(), randf()))
+	return noeud
+
+
+# Un point pris sur le sol peint.
+func _au_hasard() -> Vector3:
+	var points: PackedVector2Array = pieces.pick_random()[0]
+	var place := points[randi() % points.size()].lerp(points[randi() % points.size()], randf())
+	return Vector3(place.x, 0.0, place.y)
+
+
+# Des grains tirés au hasard sur tout le sol frappé.
+func _soulever(r: Dictionary, en_fumee: bool) -> void:
+	var grain := QuadMesh.new()
+	var semis := MultiMesh.new()
+	semis.transform_format = MultiMesh.TRANSFORM_3D
+	semis.use_custom_data = true
+	semis.mesh = grain
+	semis.instance_count = int(r["nombre"])
+	for i in semis.instance_count:
+		var ici := _au_hasard()
+		semis.set_instance_transform(i, Transform3D(Basis.IDENTITY, ici + Vector3.UP * 0.05))
+		semis.set_instance_custom_data(i, Color(ici.distance_to(origine) / portee,
+			randf(), randf(), float(r["taille"]) * randf_range(0.6, 1.3)))
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = semis
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	noeud.custom_aabb = AABB(origine, Vector3.ZERO).grow(portee + 4.0)
+	noeud.material_override = matiere(POUSSIERE)
+	noeud.material_override.set_shader_parameter("vie_s", r["vie_s"])
+	noeud.material_override.set_shader_parameter("fumee", en_fumee)
+	noeud.material_override.set_shader_parameter("opacite", r.get("opacite", 1.0))
+	noeud.material_override.set_shader_parameter("planche", FUMEE)
+	add_child(noeud)
+	_grains.append(noeud)
+
+
+# Dans un fil : rien ici ne touche à la scène.
+func _decouper(morceaux: Array) -> void:
+	var trouves := SolBrise.decouper(morceaux, fiche["morceau_m"])
+	_coupe = {"pieces": trouves, "nappe": SolBrise.nappe(trouves, AU_SOL)}
+	if fiche["casse"] or _travail()["leve_m"] > 0.0:
+		_coupe["blocs"] = SolBrise.blocs(trouves, epaisseur_du_sol, teinte_du_sol)
+
+
+func _attendre() -> void:
+	if _tache >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tache)
+		_tache = -1
+
+
+func _recevoir() -> void:
+	if _tache < 0:
+		return
+	_attendre()
+	pieces = _coupe["pieces"]
+	_nappe.mesh = SolBrise.maillage(_coupe["nappe"])
+	if _coupe.has("blocs"):
+		_blocs = image(SolBrise.maillage(_coupe["blocs"]), matiere(SOL_BRISE))
+		# Les morceaux volent plus loin que leur maillage au repos.
+		_blocs.custom_aabb = _blocs.mesh.get_aabb().grow(12.0)
+		_blocs.visible = false
+	_coupe = {}
+	_finir_l_annonce()
+	_sol_pret()
+
+
+func _donner_les_bords(a: ShaderMaterial) -> void:
+	for nom: String in _mesures:
+		a.set_shader_parameter(nom, _mesures[nom])
+
+
+# Tout ce que les shaders savent de la forme de la zone.
+func _mesurer_la_zone() -> Dictionary:
+	var bords := PackedVector4Array()
+	var longs := PackedVector2Array()  # pour dessiner le long du contour
+	var tour := 0.0
+	var depart := INF
+	for i in _zones.size():
+		var contour := SolBrise.contour(_zones[i])
+		tour = 0.0
+		for n in contour.size():
+			var vers := contour[(n + 1) % contour.size()] - contour[n]
+			if bords.size() == BORDS_MAX or vers.length() < 0.001:
+				continue
+			var normale := Vector2(vers.y, -vers.x).normalized()
+			bords.append(Vector4(normale.x, normale.y, normale.dot(contour[n]), i))
+			longs.append(Vector2(vers.normalized().dot(contour[n]), tour))
+			tour += vers.length()
+		depart = minf(depart, maxf(-_jusqu_au_contour(contour, Vector2(origine.x, origine.z)), 0.0))
+	var nombre := bords.size()
+	bords.resize(BORDS_MAX)
+	longs.resize(BORDS_MAX)
+	return {"nombre": nombre, "bords": bords, "longs": longs, "tour_m": tour,
+		"depart_m": depart if _zones.size() > 0 else 0.0}
+
+
+static func _jusqu_au_contour(contour: PackedVector2Array, point: Vector2) -> float:
+	var pres := INF
+	for n in contour.size():
+		var vers := contour[(n + 1) % contour.size()] - contour[n]
+		if vers.length() > 0.001:
+			pres = minf(pres, Vector2(vers.y, -vers.x).normalized().dot(contour[n] - point))
+	return pres
+
+
+static func _piece_entiere(morceau: PackedVector3Array) -> Array:
+	var plat := PackedVector2Array()
+	for point in morceau:
+		plat.append(Vector2(point.x, point.z))
+	var loin := PackedFloat32Array()
+	loin.resize(plat.size() + 1)
+	loin.fill(1.0)
+	return [plat, Vector2.ZERO, 0.0, loin]
+
+
+static func _centre(morceaux: Array) -> Vector3:
+	var cadre := AABB(morceaux[0][0], Vector3.ZERO) if not morceaux.is_empty() else AABB()
+	for morceau: PackedVector3Array in morceaux:
+		for point in morceau:
+			cadre = cadre.expand(point)
+	return cadre.get_center() * Vector3(1, 0, 1)
+
+
+static func _lire(nom: String) -> Dictionary:
+	if _fiches.is_empty():
+		_fiches = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	return _fiches[nom]

@@ -412,6 +412,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/beaux_sorts` | images | 1 | 0 | voir `assets/effets/beaux_sorts/License.txt` |
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
+| `assets/effets/effets_zone` | images | 1 | 0 | voir `assets/effets/effets_zone/License.txt` |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
 | `assets/effets/particules` | images | 8 | 72 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |

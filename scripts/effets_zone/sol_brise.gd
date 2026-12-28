@@ -1,0 +1,289 @@
+extends RefCounted
+## =============================================================================
+## sol_brise.gd — Découpe un sol en morceaux, comme une vitre cassée
+## =============================================================================
+## Reçoit des polygones convexes à plat (ceux de la dalle de Sauron, ou un rond) et rend
+## deux maillages : la nappe, à peindre pendant l'annonce, et les blocs, qui s'envolent.
+## Ce sont les mêmes morceaux : on voit d'avance où le sol va se fendre.
+##
+## Les morceaux sont des cellules de Voronoï. Pas d'extension : celles qui existent
+## (VoronoiShatter, Smash the Mesh) découpent un objet en volume et font un corps
+## physique par morceau ; ici, c'est un sol plat et un seul dessin.
+## Rien ne touche à la scène avant maillage() : tout le reste peut tourner dans un fil.
+
+const AIRE_MIN := 0.002  # m² : en dessous, un éclat est oublié
+
+
+## Un morceau : [polygone, centre de sa cellule, tirage de 0 à 1, distances au bord].
+## [param pas] : leur taille, en mètres.
+static func decouper(sols: Array, pas: float) -> Array:
+	var pieces := []
+	for sol: PackedVector2Array in _sans_doublons(sols):
+		var cadre := _cadre(sol)
+		var de := Vector2i((cadre.position / pas).floor()) - Vector2i.ONE
+		var a := Vector2i((cadre.end / pas).floor()) + Vector2i.ONE
+		for x in range(de.x, a.x + 1):
+			for y in range(de.y, a.y + 1):
+				var cellule := _cellule(Vector2i(x, y), pas)
+				if not cadre.intersects(_cadre(cellule)):
+					continue
+				for morceau: PackedVector2Array in Geometry2D.intersect_polygons(cellule, sol):
+					if absf(_aire(morceau)) > AIRE_MIN:
+						if _aire(morceau) < 0.0:
+							morceau.reverse()
+						pieces.append([morceau, _germe(Vector2i(x, y), pas), _tirage(Vector2i(x, y), 3),
+							_distances(morceau, cellule)])
+	return pieces
+
+
+## Le maillage à plat, à [param hauteur]. UV.x : distance au bord du morceau.
+static func nappe(pieces: Array, hauteur: float) -> Array:
+	var sommets := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for piece: Array in pieces:
+		var points: PackedVector2Array = piece[0]
+		var bords: PackedFloat32Array = piece[3]
+		var milieu := _milieu(points)
+		for i in points.size():
+			var j := (i + 1) % points.size()
+			sommets.append(Vector3(milieu.x, hauteur, milieu.y))
+			sommets.append(Vector3(points[i].x, hauteur, points[i].y))
+			sommets.append(Vector3(points[j].x, hauteur, points[j].y))
+			uv.append_array([Vector2(bords[points.size()], piece[2]), Vector2(bords[i], piece[2]), Vector2(bords[j], piece[2])])
+	return _tableaux(sommets, uv)
+
+
+## Les morceaux en volume. [param teinte] : Color, ou Callable(point) -> Color.
+static func blocs(pieces: Array, epaisseur: float, teinte: Variant) -> Array:
+	var sommets := PackedVector3Array()
+	var normales := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var couleurs := PackedColorArray()
+	var centres := PackedFloat32Array()
+	for piece: Array in pieces:
+		var points: PackedVector2Array = piece[0]
+		var bords: PackedFloat32Array = piece[3]
+		var milieu := _milieu(points)
+		var bas := -epaisseur * lerpf(0.35, 0.8, piece[2])
+		var avant := sommets.size()
+		for i in points.size():
+			var j := (i + 1) % points.size()
+			var p := Vector3(points[i].x, 0.0, points[i].y)
+			var q := Vector3(points[j].x, 0.0, points[j].y)
+			var sous := Vector3(0.0, bas, 0.0)
+			# Le dessous rétrécit : un bloc arraché, pas une part de gâteau.
+			var p_bas := p.lerp(Vector3(milieu.x, 0.0, milieu.y), 0.25) + sous
+			var q_bas := q.lerp(Vector3(milieu.x, 0.0, milieu.y), 0.25) + sous
+			sommets.append_array([Vector3(milieu.x, 0.0, milieu.y), p, q,
+				p, p_bas, q, q, p_bas, q_bas,
+				Vector3(milieu.x, bas, milieu.y), q_bas, p_bas])
+			var cote := (q_bas - p).cross(p_bas - p).normalized()
+			for n in 3:
+				normales.append(Vector3.UP)
+			for n in 6:
+				normales.append(cote)
+			for n in 3:
+				normales.append(Vector3.DOWN)
+			uv.append_array([Vector2(bords[points.size()], 0.0), Vector2(bords[i], 0.0), Vector2(bords[j], 0.0),
+				Vector2(0.0, 1.0), Vector2(0.4, 1.0), Vector2(0.0, 1.0), Vector2(0.0, 1.0), Vector2(0.4, 1.0), Vector2(0.4, 1.0),
+				Vector2(0.5, 1.0), Vector2(0.4, 1.0), Vector2(0.4, 1.0)])
+		var couleur: Color = teinte.call(Vector3(milieu.x, 0.0, milieu.y)) if teinte is Callable else teinte
+		for n in range(avant, sommets.size()):
+			couleurs.append(couleur)
+			uv2.append(Vector2(sommets[n].x + sommets[n].y, sommets[n].z))
+			centres.append_array([piece[1].x, bas * 0.5, piece[1].y, piece[2]])
+	var tableaux := _tableaux(sommets, uv)
+	tableaux[Mesh.ARRAY_NORMAL] = normales
+	tableaux[Mesh.ARRAY_TEX_UV2] = uv2
+	tableaux[Mesh.ARRAY_COLOR] = couleurs
+	tableaux[Mesh.ARRAY_CUSTOM0] = centres
+	return tableaux
+
+
+## Des carrés debout sur le bord de la zone (UV.x = 1) et, si [param fentes], sur celui de
+## chaque morceau (UV.x = 0). UV.y : hauteur, de 0 à 1. UV2.x : place le long du contour.
+static func rideaux(pieces: Array, zones: Array, fentes: bool) -> Array:
+	var sommets := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var traits := []  # [début, fin, genre, place le long du contour]
+	for zone: Array in zones:
+		var tour := contour(zone)
+		var long := 0.0
+		for i in tour.size():
+			var suivant := tour[(i + 1) % tour.size()]
+			traits.append([tour[i], suivant, 1.0, long])
+			long += tour[i].distance_to(suivant)
+	if fentes:
+		for piece: Array in pieces:
+			var points: PackedVector2Array = piece[0]
+			for i in points.size():
+				var j := (i + 1) % points.size()
+				# Seulement là où deux morceaux se séparent, et une fois pour les deux.
+				if piece[3][i] < 0.01 and piece[3][j] < 0.01 and points[i] < points[j]:
+					traits.append([points[i], points[j], 0.0, 0.0])
+	for t: Array in traits:
+		for coin: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var point: Vector2 = t[0].lerp(t[1], coin.x)
+			sommets.append(Vector3(point.x, 0.05, point.y))
+			uv.append(Vector2(t[2], coin.y))
+			uv2.append(Vector2(t[3] + t[0].distance_to(t[1]) * coin.x, 0.0))
+	var tableaux := _tableaux(sommets, uv)
+	tableaux[Mesh.ARRAY_TEX_UV2] = uv2
+	return tableaux
+
+
+## Le contour d'une zone, coin après coin.
+static func contour(zone: Array) -> PackedVector2Array:
+	var grand := 500.0
+	var tour := PackedVector2Array([Vector2(-grand, -grand), Vector2(grand, -grand), Vector2(grand, grand), Vector2(-grand, grand)])
+	for bord: Plane in zone:
+		var normale := Vector2(bord.normal.x, bord.normal.z)
+		tour = _couper(tour, normale * bord.d, normale)
+	return tour
+
+
+static func maillage(tableaux: Array) -> ArrayMesh:
+	var forme := ArrayMesh.new()
+	if tableaux[Mesh.ARRAY_VERTEX].is_empty():
+		return forme
+	var genre := 0
+	if tableaux[Mesh.ARRAY_CUSTOM0] != null:
+		genre = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux, [], {}, genre)
+	return forme
+
+
+static func _tableaux(sommets: PackedVector3Array, uv: PackedVector2Array) -> Array:
+	var tableaux := []
+	tableaux.resize(Mesh.ARRAY_MAX)
+	tableaux[Mesh.ARRAY_VERTEX] = sommets
+	tableaux[Mesh.ARRAY_TEX_UV] = uv
+	return tableaux
+
+
+# --- Les cellules ----------------------------------------------------------------
+
+# La cellule de cette case : les points plus près de son germe que de tout autre.
+static func _cellule(case: Vector2i, pas: float) -> PackedVector2Array:
+	var germe := _germe(case, pas)
+	var grand := pas * 2.0
+	var contour := PackedVector2Array([germe + Vector2(-grand, -grand), germe + Vector2(grand, -grand),
+		germe + Vector2(grand, grand), germe + Vector2(-grand, grand)])
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			if x != 0 or y != 0:
+				var autre := _germe(case + Vector2i(x, y), pas)
+				contour = _couper(contour, (germe + autre) / 2.0, (autre - germe).normalized())
+	return contour
+
+
+# Toujours la même pour une case : deux zones voisines cassent le long des mêmes traits.
+static func _germe(case: Vector2i, pas: float) -> Vector2:
+	return (Vector2(case) + Vector2(0.12, 0.12) + Vector2(_tirage(case, 1), _tirage(case, 2)) * 0.76) * pas
+
+
+static func _tirage(case: Vector2i, sorte: int) -> float:
+	return fposmod(sin(case.x * 127.1 + case.y * 311.7 + sorte * 74.7) * 43758.5453, 1.0)
+
+
+# Garde le côté du polygone d'où part [param normale].
+static func _couper(contour: PackedVector2Array, point: Vector2, normale: Vector2) -> PackedVector2Array:
+	var garde := PackedVector2Array()
+	for i in contour.size():
+		var a := contour[i]
+		var b := contour[(i + 1) % contour.size()]
+		var da := (a - point).dot(normale)
+		var db := (b - point).dot(normale)
+		if da <= 0.0:
+			garde.append(a)
+		if (da < 0.0 and db > 0.0) or (da > 0.0 and db < 0.0):
+			garde.append(a.lerp(b, da / (da - db)))
+	return garde
+
+
+# Distance de chaque coin au bord de la cellule entière, puis celle du milieu. Un trait
+# de coupe entre deux sols n'est pas une fissure.
+static func _distances(morceau: PackedVector2Array, cellule: PackedVector2Array) -> PackedFloat32Array:
+	var distances := PackedFloat32Array()
+	var points := morceau.duplicate()
+	points.append(_milieu(morceau))
+	for point in points:
+		var pres := INF
+		for i in cellule.size():
+			var bord := Geometry2D.get_closest_point_to_segment(point, cellule[i], cellule[(i + 1) % cellule.size()])
+			pres = minf(pres, point.distance_to(bord))
+		distances.append(pres)
+	return distances
+
+
+# --- Les polygones ------------------------------------------------------------------
+
+# Là où deux zones se croisent, le sol ne se dessine et ne casse qu'une fois.
+static func _sans_doublons(sols: Array) -> Array:
+	var gardes := []
+	var cadres := []
+	for sol: PackedVector3Array in sols:
+		var plat := PackedVector2Array()
+		for point in sol:
+			plat.append(Vector2(point.x, point.z))
+		if _aire(plat) < 0.0:
+			plat.reverse()
+		var restes := [plat]
+		var cadre := _cadre(plat)
+		for i in range(gardes.size()):
+			if not cadre.intersects(cadres[i]):
+				continue
+			var suite := []
+			for reste: PackedVector2Array in restes:
+				if _se_touchent(reste, gardes[i]):
+					suite.append_array(_enlever(reste, gardes[i]))
+				else:
+					suite.append(reste)
+			restes = suite
+		for reste: PackedVector2Array in restes:
+			gardes.append(reste)
+			cadres.append(_cadre(reste))
+	return gardes
+
+
+static func _se_touchent(a: PackedVector2Array, b: PackedVector2Array) -> bool:
+	return Geometry2D.intersect_polygons(a, b).any(func(commun: PackedVector2Array) -> bool:
+		return absf(_aire(commun)) > AIRE_MIN / 2.0)
+
+
+# Ce qui dépasse de chaque bord, l'un après l'autre : chaque reste est encore convexe.
+static func _enlever(sol: PackedVector2Array, trou: PackedVector2Array) -> Array:
+	var restes := []
+	for i in trou.size():
+		var bord := trou[(i + 1) % trou.size()] - trou[i]
+		if bord.length_squared() < 0.000001:
+			continue
+		var dehors := Vector2(bord.y, -bord.x).normalized()  # trou est dans le sens direct
+		var depasse := _couper(sol, trou[i], -dehors)
+		if absf(_aire(depasse)) > AIRE_MIN / 2.0:
+			restes.append(depasse)
+		sol = _couper(sol, trou[i], dehors)
+	return restes
+
+
+static func _aire(points: PackedVector2Array) -> float:
+	var somme := 0.0
+	for i in points.size():
+		somme += points[i].cross(points[(i + 1) % points.size()])
+	return somme / 2.0
+
+
+static func _milieu(points: PackedVector2Array) -> Vector2:
+	var somme := Vector2.ZERO
+	for point in points:
+		somme += point
+	return somme / points.size()
+
+
+static func _cadre(points: PackedVector2Array) -> Rect2:
+	var cadre := Rect2(points[0], Vector2.ZERO)
+	for point in points:
+		cadre = cadre.expand(point)
+	return cadre
