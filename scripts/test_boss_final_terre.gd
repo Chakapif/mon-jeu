@@ -57,6 +57,7 @@ func _lancer() -> void:
 	var choix := OS.get_cmdline_user_args()
 	var parties := {"modele": _tester_le_modele, "vue": _tester_la_vue, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
 		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
+		"maladroit": _tester_un_combat_maladroit,
 		"branchement": _tester_le_branchement}
 	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
 	for nom: String in parties:
@@ -354,7 +355,7 @@ func _tester_la_vue() -> void:
 		return PhaseSol.ROCHERS.has(n.scene_file_path)))
 	_verifier(decor.size() == 27, "%d objets sur l'île : une colonne, le bord" % decor.size())
 	_verifier(decor.all(_s_efface), "de près, ils s'effacent devant la caméra")
-	_verifier([_sol().corps, _sol()._bosse].all(_s_efface.bind(true)), "le Ver et sa bosse aussi, mais il en reste une trace")
+	_verifier([_sol().corps, _sol().sillon._bosse, _sol()._queue].all(_s_efface.bind(true)), "le Ver, sa bosse et sa queue aussi, mais il en reste une trace")
 	_verifier(not _s_efface(_sol()._ile), "pas le sol")
 
 	var ventre := await _sur_la_pente(30.0, 0.0)
@@ -416,67 +417,7 @@ func _tester_le_sol() -> void:
 		% [vie_avant, _plateforme.ver.personnage.obtenir_pv()])
 	_verifier(_punitions.is_empty(), "aucune punition jusqu'ici (%s)" % [_punitions])
 
-	# Bouger pendant l'écoute, puis s'écarter au dash. Un tour sans attaque : un héros
-	# déjà puni par le sable ne s'entend pas.
-	await _jusqu_a(E.GRONDE, "rien")
-	await _attendre(func() -> bool: return not _plateforme.punitions.en_cours(_joueur), 3.0, _sans_faute)
-	await _jusqu_a(E.ECOUTE)
-	# Loin des colonnes, et de l'autre côté du Ver.
-	var loin: Vector3 = LIEU - _plateforme.ver.global_position
-	loin.y = 0.0
-	_plateforme.poser(_joueur, LIEU + (loin.normalized() if loin.length() > 0.1 else Vector3.RIGHT) * 4.0)
-	_punitions.clear()
-	entendus.clear()
-	jaillis.clear()
-	var bruit := await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
-	_verifier(bruit, "bouger pendant l'écoute : il entend")
-	var debut := _temps
-	await _attendre(func() -> bool: return _sol()._fige, 5.0, _pietiner)
-	_combat._recharges.clear()
-	_combat.lancer("dash")
-	await _attendre(func() -> bool: return not jaillis.is_empty(), 3.0)
-	_verifier(absf(_temps - debut - 2.5) < 0.1, "il jaillit 2,5 s après le bruit (%.2f s)" % (_temps - debut))
-	_verifier(not "air.jaillissement" in _punitions, "au dash, on lui échappe")
-	_verifier(_sol().trous.size() == 1, "sa sortie laisse un trou")
-
-	# Bouger et rester dessus.
-	await _repartir_propre()
-	await _jusqu_a(E.ECOUTE)
-	jaillis.clear()
-	var haut := [0.0]
-	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
-		if _sol().etape == E.ECOUTE:
-			_pietiner()
-		else:
-			_lacher())
-	var pv := _vie()
-	await _attendre(func() -> bool: return haut[0] > 1.0 and _joueur.is_on_floor(), 4.0, func() -> void:
-		haut[0] = maxf(haut[0], _joueur.global_position.y - LIEU.y)
-		if haut[0] > 3.0:
-			_pilote.courir_vers(_sol()._point + Vector3(8.0, 0.0, 0.0)))
-	_verifier(_punitions == ["air.jaillissement"], "resté dessus : le vent (%s)" % [_punitions])
-	_verifier(absf(1.0 - pv - 0.15) < 0.02, "mineure : 15 %% de vie (%d %%)" % roundi((1.0 - pv) * 100.0))
-	_verifier(haut[0] > 6.0, "il est lancé en l'air (%.1f m)" % haut[0])
-	_verifier(not _sol()._tombes.has(_joueur) and _joueur.global_position.y > LIEU.y - 0.5,
-		"il a choisi où retomber, à côté du trou")
-
-	# Le même, qui ne fait rien en l'air : jamais dans le trou d'où il vient.
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "rien")
-	await _jusqu_a(E.ECOUTE)
-	_reboucher_tout()
-	jaillis.clear()
-	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
-		if _sol().etape == E.ECOUTE:
-			_pietiner()
-		else:
-			_lacher())
-	_lacher()
-	await _images(30)
-	await _attendre(func() -> bool: return _joueur.is_on_floor(), 4.0)
-	await _images(20)
-	_verifier(_punitions == ["air.jaillissement"] and absf(_joueur.global_position.y - LIEU.y) < 0.2,
-		"projeté sans rien faire : le trou est rebouché sous lui (%s, %.2f m)" % [_punitions, _joueur.global_position.y - LIEU.y])
+	await _tester_la_ligne(entendus, jaillis)
 
 	# Rester sur place pendant le grondement.
 	await _repartir_propre()
@@ -560,6 +501,122 @@ func _tester_le_sol() -> void:
 	_plateforme.arreter()
 	_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, _accroche) \
 		and _joueur.is_physics_processing(), "arreter() : le héros est rendu comme il est venu")
+
+
+# Il a entendu : une ligne de sable part de lui, et on la guide.
+func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
+	var fiche: Dictionary = _sol().reglages["ligne"]
+	var sillon: Node3D = _sol().sillon
+
+	# Elle part de l'endroit où il s'enfonce et suit celui qui court, sans tourner trop vite.
+	await _au_milieu(entendus, jaillis)
+	var ou: Vector3 = _plateforme.ver.global_position
+	_verifier(await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner), "bouger pendant l'écoute : il entend")
+	_verifier(_sol().etape == E.TRAQUE and sillon.tete.distance_to(ou) < 0.5, "la ligne part de l'endroit où il s'enfonce")
+	_verifier(not _sol()._rond.visible, "aucun rond ne suit le héros")
+	var suivi := {"cap": sillon.cap, "vire": 0.0, "total": 0.0, "rapide": 0.0}
+	await _attendre(func() -> bool: return _sol()._fige or _sol()._temps > 2.8, 5.0, func() -> void:
+		_tourner_autour_du_milieu()
+		var pas: float = absf(angle_difference(suivi["cap"], sillon.cap))
+		suivi["vire"] = maxf(suivi["vire"], rad_to_deg(pas) / IMAGE)
+		suivi["total"] += rad_to_deg(pas)
+		suivi["rapide"] = maxf(suivi["rapide"], sillon.allure)
+		suivi["cap"] = sillon.cap)
+	_verifier(suivi["total"] > 25.0, "elle suit celui qui court : elle a tourné de %.0f°" % suivi["total"])
+	_verifier(suivi["vire"] <= float(fiche["virage_deg_s"]) + 0.5, "mais jamais plus vite que %.0f° par seconde" % suivi["vire"])
+	_verifier(suivi["rapide"] < 10.0, "elle avance moins vite que nous (%.1f m/s)" % suivi["rapide"])
+	_verifier(sillon._trace.size() > 20, "sa trace reste derrière elle (%d points)" % sillon._trace.size())
+	# Il s'arrête : tout droit.
+	_lacher()
+	await _images(12)
+	var garde: float = sillon.cap
+	await _images(20)
+	_verifier(_sol()._fige or absf(angle_difference(garde, sillon.cap)) < 0.001, "sans bruit, elle va tout droit")
+
+	# Elle finit par nous rattraper ; au dash, on lui échappe.
+	await _repartir_propre()
+	await _au_milieu(entendus, jaillis)
+	await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
+	var debut := _temps
+	_verifier(await _attendre(func() -> bool: return _sol()._fige, 12.0, _tourner_autour_du_milieu), "à courir en rond, elle nous rattrape en %.1f s" % (_temps - debut))
+	var la: Vector3 = _sol()._point
+	_verifier(_sol()._rond.visible and _sol().a_plat(la, _joueur.global_position) < 0.5, "tout près, le sable s'ouvre en rouge")
+	debut = _temps
+	_combat._recharges.clear()
+	_combat.lancer("dash")
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 3.0, func() -> void:
+		if _sol().a_plat(la, _joueur.global_position) < 7.0:
+			_pilote.courir_vers(_joueur.global_position + _joueur.devant()))
+	_verifier(absf(_temps - debut - 0.6) < 0.05 and _sol()._point == la, "il jaillit là, 0,6 s après, sans nous suivre (%.2f s)" % (_temps - debut))
+	_verifier(not "air.jaillissement" in _punitions, "au dash, on lui échappe")
+	_verifier(_sol().trous.size() == 1, "sa sortie laisse un trou")
+
+	# Bouger, puis rester dessus.
+	await _repartir_propre()
+	await _au_milieu(entendus, jaillis)
+	var haut := [0.0]
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 12.0, func() -> void:
+		if _sol().etape == E.ECOUTE:
+			_pietiner()
+		else:
+			_lacher())
+	var pv := _vie()
+	await _attendre(func() -> bool: return haut[0] > 1.0 and _joueur.is_on_floor(), 4.0, func() -> void:
+		haut[0] = maxf(haut[0], _joueur.global_position.y - LIEU.y)
+		if haut[0] > 3.0:
+			_pilote.courir_vers(_sol()._point + Vector3(8.0, 0.0, 0.0)))
+	_verifier(_punitions == ["air.jaillissement"], "resté dessus : le vent (%s)" % [_punitions])
+	_verifier(absf(1.0 - pv - 0.15) < 0.02, "mineure : 15 %% de vie (%d %%)" % roundi((1.0 - pv) * 100.0))
+	_verifier(haut[0] > 6.0, "il est lancé en l'air (%.1f m)" % haut[0])
+	_verifier(not _sol()._tombes.has(_joueur) and _joueur.global_position.y > LIEU.y - 0.5,
+		"il a choisi où retomber, à côté du trou")
+
+	# Le même, qui ne fait rien en l'air : jamais dans le trou d'où il vient.
+	await _repartir_propre()
+	await _au_milieu(entendus, jaillis)
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 12.0, func() -> void:
+		if _sol().etape == E.ECOUTE:
+			_pietiner()
+		else:
+			_lacher())
+	_lacher()
+	await _images(30)
+	await _attendre(func() -> bool: return _joueur.is_on_floor(), 4.0)
+	await _images(20)
+	_verifier(_punitions == ["air.jaillissement"] and absf(_joueur.global_position.y - LIEU.y) < 0.2,
+		"projeté sans rien faire : le trou est rebouché sous lui (%s, %.2f m)" % [_punitions, _joueur.global_position.y - LIEU.y])
+
+	# Un écart, puis plus un bruit : elle passe à côté et ressort au bord, pour rien.
+	await _repartir_propre()
+	await _au_milieu(entendus, jaillis)
+	await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
+	_lacher()
+	_plateforme.poser(_joueur, sillon.tete + Vector3(cos(sillon.cap), 0.0, -sin(sillon.cap)) * 8.0)
+	await _attendre(func() -> bool: return not jaillis.is_empty(), 12.0)
+	_verifier(_punitions.is_empty() and _sol().a_plat(_sol()._point, LIEU) > 20.0 or _sol().etape == E.ASSOMME,
+		"silencieux, à côté : elle le manque (%s, à %.0f m du milieu)" % [_punitions, _sol().a_plat(_sol()._point, LIEU)])
+
+
+# Un tour sans attaque, le Ver à l'écoute et le héros au milieu, sans trou.
+func _au_milieu(entendus: Array, jaillis: Array) -> void:
+	await _jusqu_a(E.GRONDE, "rien")
+	await _attendre(func() -> bool: return not _plateforme.punitions.en_cours(_joueur), 3.0, _sans_faute)
+	await _jusqu_a(E.ECOUTE)
+	_lacher()
+	_reboucher_tout()
+	var loin: Vector3 = LIEU - _plateforme.ver.global_position
+	loin.y = 0.0
+	_plateforme.poser(_joueur, LIEU + (loin.normalized() if loin.length() > 0.1 else Vector3.RIGHT) * 4.0)
+	_punitions.clear()
+	entendus.clear()
+	jaillis.clear()
+
+
+# Un cercle de 7 m autour du milieu, à l'intérieur des colonnes.
+func _tourner_autour_du_milieu() -> void:
+	var ici := _joueur.global_position - LIEU
+	ici.y = 0.0
+	_pilote.courir_vers(LIEU + ici.normalized().rotated(Vector3.UP, 0.4) * 7.0)
 
 
 # --- Sur son dos ------------------------------------------------------------------------------
@@ -1494,6 +1551,37 @@ func _un_combat() -> void:
 	_verifier(not false in examens, "les trois examens du premier coup (%s)" % [examens])
 	_verifier(_punitions.is_empty(), "sans une faute (%s)" % [_punitions])
 	_journal = false
+
+
+## Le repère de difficulté : il réagit en 0,4 s et rate un geste sur cinq. Il perd s'il n'a
+## plus de vie, rendue ici à mesure pour finir le combat, ou plus de temps.
+func _tester_un_combat_maladroit() -> void:
+	const ESSAIS := 5
+	var perdus := 0
+	_arme = "arc"
+	_niveau = 60
+	for graine in ESSAIS:
+		seed(graine)
+		await _monter()
+		var pilote := _pilote
+		_pilote = null
+		pilote.hasard.seed = graine
+		pilote.reaction = 0.4
+		pilote.rate = 0.2
+		var fini := [false]
+		_plateforme.autel_touche.connect(func(_e: String) -> void: fini[0] = true)
+		var perdu := [0.0]
+		var debut := _temps
+		await _attendre(func() -> bool: return fini[0], 300.0, func() -> void:
+			pilote.jouer(IMAGE)
+			perdu[0] += 1.0 - _vie()
+			_soigner())
+		_lacher()
+		perdus += int(perdu[0] >= 1.0 or _temps - debut > 180.0)
+		print("    maladroit %d : %d %% de vie perdue, %.0f s, %s" % [graine + 1, roundi(perdu[0] * 100.0), _temps - debut, _punitions])
+	_arme = "epee"
+	_niveau = 1
+	_verifier(perdus * 2 > ESSAIS, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
 
 
 # --- Dans le vrai combat final --------------------------------------------------------------------------

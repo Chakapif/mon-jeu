@@ -18,6 +18,7 @@ signal ejecte(joueur: Node3D, ruade: String, vers: float)
 enum Etape { ATTEND, ANNONCE, COUP }
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Fondu := preload("res://scripts/fondu_arbres.gd")
 const RUADES := ["penche", "cabre", "fouette"]
 ## La queue s'abat sur la fin de l'annonce : elle touche quand l'annonce s'achève.
 const CINGLE_S := 0.15
@@ -50,6 +51,7 @@ func preparer(dos: Node3D) -> void:
 	_reglages = dos.reglages["rodeo"]
 	tirage.randomize()
 	_queue = Formes.queue(1.3, float(_reglages["fouette"]["longueur_m"]))
+	Fondu.effacer_aussi(_queue, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(_queue)
 	# Rouge : un dash. Elle rougit à mesure qu'elle va s'abattre.
 	_rouge = StandardMaterial3D.new()
