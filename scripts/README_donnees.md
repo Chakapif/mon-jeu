@@ -577,8 +577,12 @@ n'est écrite dans le code : pour un autre château, seules les données changen
 
 - **Portes** : une ligne chacune dans `"portes"`. `pan` : le mur qui la porte ;
   `arche_m` : où percer l'arche (`arche_chateau.gd`), à tant de mètres du milieu du pan.
-  Sans cette clé, l'arche existe déjà, comme à l'entrée. Le côté dehors se déduit de
-  `"centre"`, le milieu de la cour.
+  Sans cette clé, la porte est au milieu d'une entrée déjà ouverte. Le côté dehors se
+  déduit de `"centre"`, le milieu de la cour.
+- **Un autre château** : sa scène garde les noms des pans de `chateau.tscn` et donne ses
+  propres cotes en métadonnées, sur chaque pan. `porte` : les clés de sa porte qui
+  changent (`arche_faite` : true si le modèle a déjà l'arche). `profil_m` : l'épaisseur du
+  mur selon la hauteur. `image_m` : la taille de son image de pierre. Voir `mur_cassable.gd`.
 - **Ouvrir, fermer** : F ou clic droit. Fermée, les ennemis y viennent quand même et la
   frappent (`forcer()`) : seul, l'un d'eux met `tient_s` secondes à l'enfoncer. Si une
   brèche ou une porte ouverte rallonge leur chemin de moins de `detour_m`, ils la
