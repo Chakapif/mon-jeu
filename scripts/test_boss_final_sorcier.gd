@@ -44,6 +44,7 @@ func _lancer() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _images(60)
 	root.get_node("Sauvegarde").actif = false
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # mourir rechargerait la carte
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_personnage = root.get_node("Joueur").personnage
@@ -294,14 +295,14 @@ func _tester_le_neant() -> void:
 	_poser(Vector3(14.0, 0.0, 0.0))
 	await _secondes(3.1)
 	_oublier()
-	_poser(Vector3(27.0, 0.0, 0.0))
+	_poser(Vector3(27.0, -1.3, 0.0))  # plus haut, on le croirait posé là par le combat
 	await _secondes(0.6)
 	_verifier(_erreurs == ["air.bord"], "plus loin que la dalle : tombé du bord %s" % [_erreurs])
 	_sorcier.elements = []
 	_oublier()
 	_poser(Vector3(0.0, 0.0, 14.0))
 	await _images(3)
-	_poser(Vector3(27.0, 0.0, 0.0))
+	_poser(Vector3(27.0, -1.3, 0.0))  # plus haut, on le croirait posé là par le combat
 	await _secondes(0.6)
 	_verifier(_erreurs.is_empty(), "sans l'air, aucun esprit ne parle")
 	perdu = pleine - bas.surface()
@@ -415,6 +416,7 @@ func _tester_le_rythme() -> void:
 		for i in 62 * 60:
 			await _images(1)
 			if i % 6 == 0:  # il court en rond : ni chute, ni place fixe
+				_personnage.restaurer_tout()
 				var angle := i / 60.0 * 0.5
 				if _joueur.global_position.y < HAUT.y - 1.0 or not _sorcier.terrain.porte(_joueur.global_position):
 					_poser(_sorcier.terrain.place_sure(HAUT) - HAUT)

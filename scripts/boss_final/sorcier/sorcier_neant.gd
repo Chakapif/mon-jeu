@@ -207,6 +207,12 @@ func tenir_le_geste() -> void:
 
 # --- Le combat -------------------------------------------------------------------
 
+func _physics_process(delta: float) -> void:
+	if terrain != null:
+		terrain.elements = elements  # aussi pendant un passage, quand un élément se pose
+	super(delta)
+
+
 func _attaquer(delta: float) -> void:
 	_depuis_jaune += delta
 	_depuis_sol_parti += delta
@@ -246,6 +252,7 @@ func _combattre(delta: float) -> void:
 		var sorte := _sorte
 		_sorte = ""
 		magies[_magie_en_cours].frapper(sorte)
+		return  # ce coup a pu tuer le dernier joueur : la suite à l'image d'après
 	_attente -= delta
 	if _attente <= 0.0 and moment == Moment.COMBAT and se_bat:
 		_choisir()

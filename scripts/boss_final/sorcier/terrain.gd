@@ -15,7 +15,7 @@ const SOUS_LE_SOL_M := 1.5  # avant que le combat final ne le rattrape
 const LOIN_M := 100.0       # au-delà, il est sur une plateforme, pas dans le Néant
 const PART_SOMBRE := 0.55 # le milieu de la dalle n'est à aucun élément
 
-## Ceux qui se battent, et les éléments posés (la liste du combat, tenue à jour).
+## Ceux qui se battent, et les éléments posés, donnés par le Sorcier à chaque image.
 var joueurs: Array = []
 var elements: Array = []
 
