@@ -6,6 +6,7 @@
 	"lieu": [131, 0.5, 58],
 	"comment": "Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.",
 	"reglages": [
+		{"nom": "où est le mur d'essai (m)", "fichier": "murs_cassables.json", "cle": "isoles"},
 		{"nom": "coups pour percer", "fichier": "murs_cassables.json", "cle": "coups"},
 		{"nom": "largeur de la brèche (m)", "fichier": "murs_cassables.json", "cle": "largeur_m"},
 		{"nom": "distance à laquelle l'éléphant charge un mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_m"}

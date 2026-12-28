@@ -950,6 +950,7 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| où est le mur d'essai (m) | [] | [{ "x": 131.0, "y": 0.5, "z": 58.0, "cap_degres": -90.0 }] | `scripts/bdd/data/murs_cassables.json` |
 | coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
