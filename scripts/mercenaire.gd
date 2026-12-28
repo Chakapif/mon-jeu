@@ -12,6 +12,7 @@ signal tombe
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const Calques := preload("res://scripts/calques.gd")
 const Mission := preload("res://scripts/mission.gd")
 const COURSE := "Running_A"
 const MORT := "Death_A"
@@ -45,6 +46,9 @@ func _lire_les_donnees() -> Dictionary:
 
 func _ready() -> void:
 	super()
+	# Personne ne bute sur lui : ni le héros, ni un ennemi en route, ni un camarade.
+	collision_layer = 0
+	collision_mask = Calques.OBSTACLES
 	if modele_racine.get_child_count() > 0:
 		AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "combat",
 			[anim_repos, COURSE, fiche["attaque"], MORT], [anim_repos, COURSE])
@@ -70,7 +74,6 @@ func mourir() -> void:
 	if cible.est_debout():
 		cible.pv = 0
 	velocity = Vector3.ZERO
-	collision_layer = 0
 	_jouer(MORT, true)
 	tombe.emit()
 
