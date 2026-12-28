@@ -314,6 +314,7 @@ F3 (action `capture`) prend l'image tout de suite, puis ouvre la ligne pour un
 commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule. Un autre
 système peut demander la même chose, avec ses propres informations sur la ligne :
 `get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})`.
+Avec un second argument `true`, Échap n'envoie rien, comme pour la longue-vue.
 
 Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
 l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.

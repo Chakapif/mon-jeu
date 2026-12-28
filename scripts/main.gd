@@ -16,6 +16,7 @@ const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
@@ -37,6 +38,7 @@ func _ready() -> void:
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane
 	# Les cases reviennent pour le vol de combat et la descente.
 	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:
 		$Hud.bloquer_sorts(false))
@@ -48,12 +50,16 @@ func _ready() -> void:
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	_raccorder_cartes()
 	_raccorder_boutique()
+	if Catalogue.systeme_actif("une_seule_fenetre"):
+		_une_seule_fenetre()
 	if Catalogue.systeme_actif("coffres"):
 		add_child(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
+	if Catalogue.systeme_actif("boss_final"):
+		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()
@@ -66,6 +72,8 @@ func _ready() -> void:
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("longue_vue"):
+		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
 		var curseur := Curseur.new()
 		curseur.name = "Curseur"
@@ -110,6 +118,30 @@ func _raccorder_boutique() -> void:
 		if $Hud.panneau_ouvert != null:
 			$Boutique.fermer())
 	$Carte.ouverte.connect($Boutique.fermer)
+
+
+## Ouvrir une fenêtre ferme toutes les autres. Le coffre personnel le fait déjà
+## pour lui-même (fenetre_coffre.gd).
+func _une_seule_fenetre() -> void:
+	$Dialogue.conversation_ouverte.connect(_fermer_les_autres.bind($Dialogue))
+	$Dialogue.commerce_demande.connect(_fermer_les_autres.bind($Boutique).unbind(1))
+	$Carte.ouverte.connect(_fermer_les_autres.bind($Carte))
+	$Hud.panneau_ouvert_change.connect(func() -> void:
+		if $Hud.panneau_ouvert != null:
+			_fermer_les_autres($Hud))
+
+
+func _fermer_les_autres(ouverte: Node) -> void:
+	for fenetre in [$Dialogue, $Boutique, $Carte]:
+		if fenetre != ouverte:
+			fenetre.fermer()
+	if ouverte != $Hud:
+		$Hud._fermer_tous_les_panneaux()
+	for fenetre in get_tree().get_nodes_in_group("fenetres_ouvertes"):
+		if fenetre.has_method("fermer"):
+			fenetre.fermer()
+		elif ouverte in [$Dialogue, $Boutique]:  # F1 et F2 : au même endroit de l'écran
+			fenetre.basculer()
 
 
 ## Minimap et grande carte.

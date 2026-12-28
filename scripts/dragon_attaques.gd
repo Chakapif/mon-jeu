@@ -27,6 +27,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const VolMJ := preload("res://scripts/vol_mj.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_attaques.json"
 const CHEMIN_TERRAIN := "res://outils/terrain_modifications.json"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
@@ -275,7 +276,7 @@ func choisir_cible(groupe: StringName, arret_m := 0.0) -> void:
 
 ## Faux : on n'attaque pas, et ce qui est en cours s'arrête.
 func _attaques_permises() -> bool:
-	if not reglages["actives"] or suspendu:
+	if not reglages["actives"] or suspendu or VolMJ.en_vol(_joueur):
 		return false
 	var vol := get_tree().get_first_node_in_group("vol_plane")
 	return vol == null or not vol.has_method("attaques_permises") or not vol.attaques_permises()

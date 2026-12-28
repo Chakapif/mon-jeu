@@ -296,7 +296,10 @@ func _input(evenement: InputEvent) -> void:
 				_commenter(texte)
 	elif touche.keycode == KEY_ESCAPE:
 		fermer()
-		_commenter("")
+		if _commentee.get("annulable", false):
+			_annuler()
+		else:
+			_commenter("")
 	elif touche.keycode == KEY_UP:
 		_ligne.text = _conversations.derniere_saisie()
 		_ligne.caret_column = _ligne.text.length()
@@ -417,13 +420,15 @@ func fermer() -> void:
 
 ## Prend l'image tout de suite, puis ouvre la saisie pour un commentaire
 ## facultatif. [param en_plus] s'ajoute à la ligne envoyée (un point visé, par
-## exemple). Renvoie false si une autre saisie est en cours ou le jeu en pause.
-func capturer_et_commenter(en_plus := {}) -> bool:
+## exemple). [param annulable] : Échap n'envoie rien, au lieu de l'image seule.
+## Renvoie false si une autre saisie est en cours ou le jeu en pause.
+func capturer_et_commenter(en_plus := {}, annulable := false) -> bool:
 	if est_ouvert() or not _commentee.is_empty() or not _en_jeu():
 		return false
 	var ligne := _contexte()
 	ligne.merge(en_plus)
 	_capturer(ligne, true)
+	_commentee["annulable"] = annulable
 	return true
 
 
@@ -518,9 +523,24 @@ func _commenter(texte: String) -> void:
 	_envoyer_capture(capture)
 
 
+# Rien ne part, l'image non plus.
+func _annuler() -> void:
+	var capture := _commentee
+	_commentee = {}
+	_onglets.bloquee = false
+	capture["annulee"] = true
+	_numero -= 1
+	noter("Remarque annulée")
+	_envoyer_capture(capture)
+
+
 # Appelée après l'image et après le commentaire : la dernière des deux écrit.
 func _envoyer_capture(capture: Dictionary) -> void:
 	if not capture["image_finie"] or is_same(capture, _commentee):
+		return
+	if capture.get("annulee", false):
+		if capture["chemin"] != "":
+			DirAccess.remove_absolute(capture["chemin"])
 		return
 	var ligne: Dictionary = capture["ligne"]
 	if not _ecrire(ligne):
@@ -600,6 +620,8 @@ func _contexte() -> Dictionary:
 		var ciblage := scene.find_child("Ciblage", true, false)
 		if ciblage != null and ciblage.cible_actuelle() != null:
 			contexte["cible"] = ciblage.cible_actuelle().personnage.obtenir_nom()
+	for noeud in get_tree().get_nodes_in_group("contexte_terminal"):
+		contexte.merge(noeud.contexte_terminal())  # longue_vue.gd : le point visé
 	return contexte
 
 
