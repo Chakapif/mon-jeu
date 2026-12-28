@@ -28,6 +28,8 @@ const PARADE_S := 0.3       # le bouclier se lève à ce moment avant le coup
 const BONNE_DISTANCE := 12.0
 const VUE_RAD_S := 2.5
 const DEMI_TOUR_RAD_S := 14.0
+const PLONGEE_DEG := -30.0
+const HAUT_DE_L_ECRAN_DEG := 31.0  # la caméra voit à 35° au-dessus de son axe
 const DEMI_COTE := 27       # la carte des trous, en cases d'un mètre
 const MANA_DU_BOUCLIER := 20  # jamais dépensée en sorts : sans elle, plus de parade
 
@@ -46,6 +48,8 @@ var _dos := INF             # cap de la vue pendant le gong, INF sinon
 var _vue_tenue := false
 var _carte := AStarGrid2D.new()
 var _carte_de := []         # le sol que montre _carte
+var _saut_prevu := []       # [case d'où sauter, case où arriver, case voulue]
+var _elan := false          # il court vers le trou pour sauter
 
 
 func _init(joueur: CharacterBody3D, combat_final: CombatFinal) -> void:
@@ -84,6 +88,7 @@ func jouer(delta: float) -> void:
 			_se_battre(delta)
 	if regarde != Vector3.INF and not _vue_tenue:
 		_tourner_la_vue(regarde, delta)
+	_incliner_la_vue(delta)
 
 
 func lacher_tout() -> void:
@@ -93,6 +98,7 @@ func lacher_tout() -> void:
 		_tenir(action, false)
 	_but = Vector3.INF
 	_atterrissage = Vector3.INF
+	_saut_prevu.clear()
 
 
 # --- Contre le Sorcier ------------------------------------------------------------
@@ -332,6 +338,7 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 	if _atterrissage != Vector3.INF:  # en l'air : on ne change pas d'avis
 		if _joueur.is_on_floor() and _saut == 0:
 			_atterrissage = Vector3.INF
+			_saut_prevu.clear()
 		else:
 			_courir(_atterrissage, 0.3)
 			return false
@@ -382,11 +389,64 @@ func _contourner(ici: Vector3, but: Vector3) -> Vector3:
 	_carte.set_point_solid(depart, false)
 	var chemin := _carte.get_id_path(depart, fin)
 	_carte.set_point_solid(depart, solide)
+	if chemin.is_empty():
+		return _vers_un_saut(ici, depart, fin, but)
 	for i in range(chemin.size() - 1, 0, -1):
 		var point := _terrain().global_position + Vector3(chemin[i].x, 0.0, chemin[i].y)
 		if i == 1 or _chemin_libre(ici, point):
 			return point
 	return but
+
+
+# Aucun chemin à pied : il va là où un seul saut passe le trou, puis saute.
+func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) -> Vector3:
+	if _saut_prevu.is_empty() or _saut_prevu[2].distance_to(fin) > 3.0 \
+			or _elan and _plat(_point(_saut_prevu[1]) - ici).length() > 8.5:
+		_elan = false
+		_saut_prevu = _chercher_un_saut(depart, fin)
+		if _saut_prevu.is_empty():
+			return but
+	var bord := _point(_saut_prevu[0])
+	if _elan or _plat(bord - ici).length() < 0.6:
+		_elan = true
+		return _point(_saut_prevu[1])
+	return bord if _chemin_libre(ici, bord) else _contourner(ici, bord)
+
+
+# [case d'où il part, case où il arrive, fin] : le plus court, à pied et en l'air.
+func _chercher_un_saut(depart: Vector2i, fin: Vector2i) -> Array:
+	var ici := _a_pied_depuis(depart)
+	var la_bas := _a_pied_depuis(fin)
+	var meilleur := []
+	var prix := INF
+	for case: Vector2i in ici:  # une fois par trou, pas à chaque image
+		for i in 16:
+			var sens := Vector2.RIGHT.rotated(TAU * i / 16.0)
+			for longueur in range(3, 8):
+				var arrivee := case + Vector2i((sens * longueur).round())
+				var total: float = ici[case] + longueur * 2.0 + (la_bas[arrivee] if la_bas.has(arrivee) else INF)
+				if total < prix:
+					prix = total
+					meilleur = [case, arrivee, fin]
+	return meilleur
+
+
+# case -> pas pour y aller à pied.
+func _a_pied_depuis(depart: Vector2i) -> Dictionary:
+	var vues := {depart: 0}
+	var suite: Array[Vector2i] = [depart]
+	while not suite.is_empty():
+		var case: Vector2i = suite.pop_front()
+		for vers: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var autre := case + vers
+			if not vues.has(autre) and _carte.is_in_boundsv(autre) and not _carte.is_point_solid(autre):
+				vues[autre] = vues[case] + 1
+				suite.append(autre)
+	return vues
+
+
+func _point(case: Vector2i) -> Vector3:
+	return _terrain().global_position + Vector3(case.x, 0.0, case.y)
 
 
 func _dessiner_la_carte() -> void:
@@ -395,6 +455,7 @@ func _dessiner_la_carte() -> void:
 	if sol == _carte_de:
 		return
 	_carte_de = sol
+	_saut_prevu.clear()
 	_carte.region = Rect2i(-DEMI_COTE, -DEMI_COTE, DEMI_COTE * 2 + 1, DEMI_COTE * 2 + 1)
 	_carte.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_carte.update()
@@ -439,6 +500,20 @@ func _plat(vers: Vector3) -> Vector3:
 
 func _personnage() -> Personnage:
 	return _joueur.get_node("/root/Joueur").personnage
+
+
+# D'assez haut pour que le héros ne cache pas le Sorcier, moins haut quand sa tête
+# sortirait de l'écran.
+func _incliner_la_vue(delta: float) -> void:
+	var vue: Node3D = _joueur.camera_rig
+	vue.spring_arm.spring_length = move_toward(vue.spring_arm.spring_length, vue.zoom_max + vue.recul_ajoute, 4.0 * delta)
+	var voulue := deg_to_rad(PLONGEE_DEG)
+	var sorcier: Node3D = _final.sorcier
+	if sorcier != null and _final.etape in [Etape.DUEL, Etape.DERNIER_DUEL]:
+		var camera: Vector3 = vue.spring_arm.get_node("Camera3D").global_position
+		var tete: Vector3 = sorcier.global_position + Vector3.UP * sorcier.taille - camera
+		voulue = clampf(atan2(tete.y, _plat(tete).length()) - deg_to_rad(HAUT_DE_L_ECRAN_DEG), voulue, 0.0)
+	vue.pitch_pivot.rotation.x = move_toward(vue.pitch_pivot.rotation.x, voulue, 0.5 * delta)
 
 
 # Comme une main sur la souris : la vue suit ce qu'il regarde, sans sauter.

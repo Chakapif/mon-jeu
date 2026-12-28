@@ -3,7 +3,8 @@ extends SceneTree
 ## test_boss_final_sorcier_pilote.gd — Le combat final joué en entier par pilote.gd
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_sorcier_pilote.gd
-##   … -- 3 : à partir de la phase 3 seulement ; … -- 3 trace : une ligne par seconde
+##   … -- 3 : à partir de la phase 3 seulement ; … -- 3 trace : une ligne par seconde ;
+##   … -- 1 graine=12 : un autre tirage des attaques
 ##
 ## Dans le vrai jeu (carte d'essai), avec le héros que le combat attend (niveau 60, tout
 ## en épique, à l'arc), par la commande /phase : à 1 point de vie, la phase recommence. Les
@@ -38,6 +39,10 @@ var _suites := {}          # phase -> ce que le Sorcier lui a demandé, dans l'o
 var _avant := ""
 var _reste_avant := 0.0
 var _gagne := false
+var _force := []           # ce qui fait la force du héros au départ
+var _perte := ""           # mort, arme perdue ou coups affaiblis en route : c'est un échec
+var _vie_min := 100
+var _perdus := 0           # éléments détruits par le Sorcier : un passage trop long
 
 
 func _initialize() -> void:
@@ -51,10 +56,14 @@ func _verifier(ok: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
-	seed(7)
 	var arguments := OS.get_cmdline_user_args()
 	var depart := int(arguments[0]) if not arguments.is_empty() else 1
 	_trace = "trace" in arguments
+	var graine := 7
+	for argument in arguments:
+		if argument.begins_with("graine="):
+			graine = int(argument.trim_prefix("graine="))
+	seed(graine)
 	await _ouvrir_la_carte()
 	var temps := await _jouer(depart)
 	_verifier(_gagne, "le pilote bat le Sorcier, de la phase %d à la fin, en %s" % [depart, _minutes(temps)])
@@ -62,6 +71,9 @@ func _lancer() -> void:
 		print("        phase %d : %.0f s contre lui, dont %.0f s sans mana, %d reprise(s), erreurs %s"
 			% [phase, _durees[phase], _a_sec.get(phase, 0.0), _reprises.get(phase, 0), _erreurs.get(phase, [])])
 		print("            %s" % " ".join(_suites.get(phase, [])))
+	_verifier(_perte == "", "en vie, avec son niveau et toutes ses pièces du début à la fin %s" % _perte)
+	print("        vie : %d %% à la fin, %d %% au plus bas" % [_vie(), _vie_min])
+	_verifier(_perdus == 0, "aucun élément perdu (%d)" % _perdus)
 	_verifier(_reprises.is_empty(), "sans jamais tomber à 1 point de vie %s" % _reprises)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -81,7 +93,7 @@ func _ouvrir_la_carte() -> void:
 	_joueur = current_scene.get_node("Player")
 	_personnage = root.get_node("Joueur").personnage
 	_final = get_first_node_in_group("boss_final")
-	_personnage.definir_niveau(NIVEAU)
+	_personnage.gagner_niveaux(NIVEAU - _personnage.obtenir_niveau())  # avec la vie de ces niveaux
 	for id: String in PIECES:
 		var objet := Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER), NIVEAU)
 		root.get_node("Joueur").inventaire.ajouter(objet, 1)
@@ -100,13 +112,25 @@ func _jouer(depart: int) -> float:
 	var ecoutees: Punitions
 	var etape := -1
 	var temps := 0.0
+	_force = _force_du_heros()
 	while _final.en_cours() and temps < LIMITE_S:
+		_vie_min = mini(_vie_min, _vie())
+		if not _personnage.est_vivant():
+			_perte = "mort"
+		elif _final.etape != Etape.FIN and _force_du_heros() != _force:
+			_perte = "affaibli : %s au lieu de %s" % [_force_du_heros(), _force]
+		if _perte != "":
+			_perte += ", phase %d, à %s" % [_phase, _minutes(temps)]
+			break
 		if _final.punitions != ecoutees and is_instance_valid(_final.punitions):
 			ecoutees = _final.punitions
 			ecoutees.commencee.connect(_noter_l_erreur)
 		if _final.etape != etape:
 			etape = _final.etape
+			var avant := _phase
 			_phase = _final.regles.poses.size() + 1
+			if _phase < avant:
+				_perdus += 1
 			print("%s  %s, phase %d, vie %d %%, mana %d %%, Sorcier %.0f %%" % [_minutes(temps), Etape.keys()[etape], _phase,
 				_vie(), _mana(), _vie_du_sorcier()])
 		if etape in [Etape.DUEL, Etape.A_TERRE, Etape.DERNIER_DUEL]:
@@ -120,6 +144,10 @@ func _jouer(depart: int) -> float:
 		temps += PAS_S
 	_pilote.lacher_tout()
 	return temps
+
+
+func _force_du_heros() -> Array:
+	return [_personnage.obtenir_niveau(), _personnage.bonus_de_degats(), _personnage.equipement.objets_actifs()]
 
 
 func _noter_l_erreur(_j: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
