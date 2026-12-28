@@ -406,7 +406,8 @@ func _exit_tree() -> void:
 	for cle in _liens.keys():
 		delier(cle)
 	for sorte in _dedans:
-		_dedans[sorte]["regions"].map(NavigationServer3D.free_rid)
+		for region: RID in _dedans[sorte]["regions"]:
+			NavigationServer3D.free_rid(region)
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 	if _carte.is_valid():
