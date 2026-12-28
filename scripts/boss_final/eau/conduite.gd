@@ -56,7 +56,7 @@ func prendre(corps: CharacterBody3D, courants: Node3D, valeurs: Dictionary) -> v
 	_avant = {
 		"physique": joueur.is_physics_processing(), "pivot": rig.vitesse_pivot_clavier,
 		"retour": rig.vitesse_retour, "douceur": rig.douceur_retour,
-		"champ": _camera().fov,
+		"champ": _camera().fov, "haut": _bras().get_parent().position.y,
 	}
 	joueur.set_physics_process(false)
 	rig.vitesse_pivot_clavier = 0.0  # A et D : c'est ici qu'ils tournent
@@ -80,7 +80,9 @@ func rendre() -> void:
 		rig.vitesse_retour = _avant["retour"]
 		rig.douceur_retour = _avant["douceur"]
 		_camera().fov = _avant["champ"]
+		_bras().get_parent().position.y = _avant["haut"]
 		_bras().spring_length -= _recul
+		rig.recul_ajoute -= _recul
 		joueur.set_physics_process(_avant["physique"])
 		joueur.get_node("Knight").rotation.x = 0.0
 		joueur.get_node("Knight").rotation.z = 0.0
@@ -120,6 +122,14 @@ func direction() -> Vector3:
 	return elan.normalized() if elan.length_squared() > 1.0 else joueur.devant()
 
 
+## Le sens du coup donné à un oursin : du côté où l'on tourne, même si l'on vient
+## juste de commencer à tourner.
+func coup() -> Vector3:
+	if _volant == 0.0 or branche < 0:
+		return direction()
+	return Vector3.BACK.rotated(Vector3.UP, _cap_courant + _volant * deg_to_rad(float(reglages["ecart_max_deg"])))
+
+
 func montrer_bulle(oui: bool) -> void:
 	_bulle.visible = oui
 	_bulles_filantes.emitting = oui
@@ -153,7 +163,7 @@ func avancer(delta: float) -> void:
 	var ici: Vector3 = reseau.to_local(joueur.global_position)
 	var prise := {}
 	if courants_en_marche:
-		prise = reseau.plus_proche(ici, direction(), branche)
+		prise = reseau.plus_proche(ici, direction(), branche, _volant == 0.0 and vertical == 0.0)
 	if prise.is_empty():
 		branche = -1
 		_nager(delta, vertical)
@@ -272,7 +282,8 @@ func _poser_le_heros(delta: float) -> void:
 		lecteur.play(CLIP, 0.15)
 
 
-# La vue s'élargit et recule avec la vitesse.
+# La vue s'élargit et recule avec la vitesse. Courants arrêtés, elle recule tout à
+# fait et passe au-dessus du héros : sa bulle ne cache pas l'adversaire.
 func _process(delta: float) -> void:
 	if _avant.is_empty() or not is_instance_valid(joueur):
 		return
@@ -281,8 +292,13 @@ func _process(delta: float) -> void:
 	var camera := _camera()
 	camera.fov = lerpf(camera.fov, float(_avant["champ"]) + part * float(reglages["champ_en_plus_deg"]),
 		clampf(4.0 * delta, 0.0, 1.0))
-	var recul := move_toward(_recul, minf(part, 1.0) * float(reglages["recul_camera_m"]), 6.0 * delta)
+	var pivot: Node3D = _bras().get_parent()
+	pivot.position.y = lerpf(pivot.position.y, float(_avant["haut"]) + float(reglages["camera_haut_m"]),
+		clampf(4.0 * delta, 0.0, 1.0))
+	var recul := move_toward(_recul, float(reglages["recul_camera_m"])
+		* (minf(part, 1.0) if courants_en_marche else 1.0), 6.0 * delta)
 	_bras().spring_length = maxf(_bras().spring_length + recul - _recul, 2.0)
+	joueur.get_node("CameraPivot").recul_ajoute += recul - _recul  # la molette ne compte pas ce recul
 	_recul = recul
 
 

@@ -1,0 +1,25 @@
+{
+	"id": "objets_a_lancer",
+	"nom": "Objets à lancer",
+	"description": "Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : l'arc et le rond bleu montrent où l'objet va tomber, il part au relâchement. On peut lancer en courant.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Fouiller des squelettes ou ouvrir un coffre (clic droit) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas.",
+	"reglages": [
+		{"nom": "Attente entre deux lancers (s)", "fichier": "scripts/bdd/data/objets_a_lancer.json", "cle": "recharge_s"},
+		{"nom": "Portée (m)", "fichier": "scripts/bdd/data/objets_a_lancer.json", "cle": "portee"},
+		{"nom": "Vitesse du vol (m/s)", "fichier": "scripts/bdd/data/objets_a_lancer.json", "cle": "vitesse"},
+		{"nom": "Durée d'appui avant de viser (s)", "fichier": "scripts/bdd/data/objets_a_lancer.json", "cle": "appui_long_s"},
+		{"nom": "Bombe de feu", "fichier": "scripts/bdd/data/objets.json", "cle": "bombe_feu.lancer"},
+		{"nom": "Bombe de choc", "fichier": "scripts/bdd/data/objets.json", "cle": "bombe_choc.lancer"},
+		{"nom": "Fiole de givre", "fichier": "scripts/bdd/data/objets.json", "cle": "fiole_givre.lancer"},
+		{"nom": "Bombe fumigène", "fichier": "scripts/bdd/data/objets.json", "cle": "bombe_fumigene.lancer"},
+		{"nom": "Aimant", "fichier": "scripts/bdd/data/objets.json", "cle": "aimant.lancer"}
+	],
+	"etat": "jouable",
+	"issue": 285,
+	"passer_au_jeu": "Mettre \"objets_a_lancer\", \"barre_objets\" et \"controles\" à true dans scripts/bdd/data/systemes.json et les enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json, puis reporter la sorte « a_lancer » de essai/butin.json et essai/coffres.json.",
+	"noeud": "",
+	"systeme": "objets_a_lancer",
+	"trace": "\\[combat\\] sort (bombe_|fiole_givre|aimant)"
+}

@@ -8,6 +8,7 @@ extends SceneTree
 
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
+const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Fournisseur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const PV := 10000000
 const TIRAGES := 4000
@@ -120,6 +121,7 @@ func _tester_les_tirages() -> void:
 		"au journal : « %s »" % journal.lignes[0])
 	journal.free()
 	_tester_le_journal_de_combat()
+	_tester_une_bombe()
 	_verifier(range(200).all(func(_i: int) -> bool: return CoupDonne.porter(_cible, 100, false) == 100), "une brûlure n'est jamais critique")
 
 
@@ -143,6 +145,20 @@ func _tester_le_journal_de_combat() -> void:
 		"en clair : « %s »" % (module._en_clair(critiques[0]) if not critiques.is_empty() else ""))
 	module.free()
 	horloge.free()
+
+
+# Ce que la bombe renvoie va au journal : la force du coup, critique compris.
+func _tester_une_bombe() -> void:
+	var bombe: Dictionary = Catalogue.obtenir_objet("bombe_feu")["lancer"]
+	var forces: Array = []
+	var pareils := true
+	for i in 20:
+		_recus.clear()
+		var touches := EffetObjet.appliquer(current_scene, bombe, 100, _cible.global_position + Vector3.UP, _joueur.global_position)
+		pareils = pareils and not touches.is_empty() and touches.map(func(t: Array) -> int: return t[1]) == _recus.map(func(r: Array) -> int: return r[1])
+		forces.append_array(touches.map(func(t: Array) -> int: return t[1]))
+	_verifier(pareils and forces.has(100) and forces.has(200) and forces.count(100) + forces.count(200) == forces.size(),
+		"une bombe peut faire un critique, et son journal le dit : %d sur %d" % [forces.count(200), forces.size()])
 
 
 func _tester_les_durees() -> void:

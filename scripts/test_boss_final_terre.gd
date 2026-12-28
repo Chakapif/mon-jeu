@@ -1,7 +1,7 @@
 extends SceneTree
 ## La plateforme de la terre : le Ver géant, joué par le vrai héros.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_terre.gd
-## Une partie seulement : ajouter « -- sol », « dos », « ventre », « coeur », « fantome »,
+## Une partie seulement : ajouter « -- modele », « sol », « dos », « ventre », « coeur », « fantome »,
 ## « passif », « combat » ou « branchement ». Code de sortie 1 si un test échoue.
 
 const SCENE := "res://scenes/boss_final/terre/plateforme.tscn"
@@ -17,10 +17,12 @@ const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassar
 const IMAGE := 1.0 / 60.0
 const LIEU := Vector3(0.0, 600.0, 0.0)
 const ACQUIS := ["air", "eau", "feu"]
+const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const E := PhaseSol.Etape
 
 var _monde: Node3D
 var _joueur: CharacterBody3D
+var _accroche := 0.0  # celle du héros avant le combat (déplacements fins)
 var _combat: Node
 var _plateforme: Node3D
 var _pilote: RefCounted     # qui sait bien jouer (pilote_ver.gd)
@@ -53,7 +55,7 @@ func _lancer() -> void:
 	seed(_graine())
 	_ecouter_le_journal()
 	var choix := OS.get_cmdline_user_args()
-	var parties := {"sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
+	var parties := {"modele": _tester_le_modele, "sol": _tester_le_sol, "dos": _tester_le_dos, "ventre": _tester_le_ventre, "coeur": _tester_la_salle,
 		"fantome": _tester_le_fantome, "passif": _tester_sans_rien_faire, "combat": _tester_le_combat,
 		"branchement": _tester_le_branchement}
 	var tout := not parties.keys().any(func(nom: String) -> bool: return nom in choix)
@@ -113,6 +115,7 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	root.add_child(_monde)
 	_joueur = load("res://scenes/player.tscn").instantiate()
 	_monde.add_child(_joueur)
+	_accroche = _joueur.floor_snap_length
 	_combat = _joueur.get_node("CombatJoueur")
 	# La vraie fouille du jeu : à chaque image, elle lit tous les ennemis morts.
 	var fouille := ButinJoueur.new()
@@ -254,6 +257,41 @@ func _courir_sans_risque() -> void:
 func _reboucher_tout() -> void:
 	for ancien in _sol().trous.duplicate():
 		_sol()._reboucher(ancien)
+
+
+## Les modèles de « terre.json » prennent la taille des formes simples ; le dos où
+## l'on court reste une forme simple.
+func _tester_le_modele() -> void:
+	await _monter(0, false)
+	var fiche: Dictionary = ReglagesBossFinal.lire("terre")["ver"]
+	for nom in ["modele_tete", "modele_anneau"]:
+		_verifier(ResourceLoader.exists(str(fiche[nom])), "%s : %s" % [nom, fiche[nom]])
+	var anneau := _boite(Formes.anneau(2.0, 3.0))
+	_verifier(absf(anneau.size.z - 3.0) < 0.6 and anneau.size.x > 3.6 and anneau.size.x < 5.2,
+		"un anneau de 2 m de rayon et 3 m de long (%v)" % anneau.size)
+	_verifier(absf(anneau.get_center().z) < 0.3, "centré sur son milieu")
+	var tete := _boite(Formes.tete(2.0))
+	_verifier(tete.size.x > 3.6 and tete.size.x < 6.0, "une tête de 2 m de rayon (%v)" % tete.size)
+	_verifier(tete.end.z > -tete.position.z, "la gueule vers +Z")
+	# Le dos où l'on court et la tête qu'on y voit par l'arrière restent en formes simples.
+	for simple: Node3D in [Formes.anneau(2.0, 3.0, 1.0), Formes.tete(2.0, false)]:
+		var mailles := simple.find_children("*", "MeshInstance3D", true, false)
+		_verifier(not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool: return m.mesh is PrimitiveMesh),
+			"sur son dos, forme simple (%d morceaux)" % mailles.size())
+		simple.free()
+
+
+# L'encombrement de [param piece], qui est libérée.
+func _boite(piece: Node3D) -> AABB:
+	_monde.add_child(piece)
+	var boite := AABB()
+	var premiere := true
+	for maille: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+		var ici := maille.global_transform * maille.get_aabb()
+		boite = ici if premiere else boite.merge(ici)
+		premiere = false
+	piece.free()
+	return boite
 
 
 func _tester_le_sol() -> void:
@@ -420,7 +458,7 @@ func _tester_le_sol() -> void:
 
 	# Tout est rendu en partant.
 	_plateforme.arreter()
-	_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, 0.1) \
+	_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, _accroche) \
 		and _joueur.is_physics_processing(), "arreter() : le héros est rendu comme il est venu")
 
 
@@ -575,6 +613,25 @@ func _tester_la_vague() -> void:
 	_verifier(touches.size() == 1 and is_equal_approx(vie - _vie(), 0.15),
 		"il traîne : la vague le rattrape en %.1f s, %d %% de vie, sans étourdir" % [_temps - debut, roundi((vie - _vie()) * 100.0)])
 	_verifier(_punitions.is_empty() and not _plateforme.occupe(_joueur), "il peut repartir tout de suite")
+	# Devant elle, chaque pointe rouge sort du dos, même sur les côtés : la base dedans,
+	# le bout dehors.
+	var vague: Node3D = dos.vague
+	var bases := []
+	var bouts := []
+	for i in vague._pousses.size():
+		var rangee: MeshInstance3D = vague._pousses[i]
+		var place: float = (floori(vague.front / vague.ECART) + 1 + i) * vague.ECART
+		var au_dos: Transform3D = dos.repere_du_dos(place).affine_inverse() * rangee.transform
+		var points := Array(rangee.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+		for pointe in 15:
+			var x := (pointe - 7) * 0.6
+			var sol: float = Formes.dos_a(x, dos.RAYON_CORPS) - dos._haut()
+			var hauts := points.filter(func(v: Vector3) -> bool: return absf(v.x - x) < 0.29).map(
+				func(v: Vector3) -> float: return (au_dos * v).y - sol)
+			bases.append(hauts.min())
+			bouts.append(hauts.max())
+	_verifier(vague._pousses.all(func(r: Node3D) -> bool: return r.visible) and bases.max() < 0.0 and bouts.min() > 0.2,
+		"des pointes rouges l'annoncent, plantées dans le dos (bases à %.1f m au plus haut, bouts à %.1f m au moins)" % [bases.max(), bouts.min()])
 	await _attendre(func() -> bool: return touches.size() == 2, 8.0)
 	_verifier(touches.size() == 2 and touches[1] - touches[0] >= 2.5, "%.1f s avant qu'elle revienne" % (touches[-1] - touches[0]))
 	# Une erreur : elle est sur ses talons. En courant il la tient, le dash rend l'avance.
@@ -1250,5 +1307,5 @@ func _tester_le_branchement() -> void:
 		_appuyer_sur_f()
 		await _attendre(func() -> bool: return "terre" in boss.regles.poses, 30.0, _soigner)
 		_verifier("terre" in boss.regles.poses, "l'autel touché : la terre est posée dans le Néant (%s)" % [boss.regles.poses])
-		_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, 0.1), "et le héros est rendu intact")
+		_verifier(_joueur.collision_mask == 7 and is_equal_approx(_joueur.floor_snap_length, _accroche), "et le héros est rendu intact")
 	Catalogue.forcer_systeme("boss_final", false)

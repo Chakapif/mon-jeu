@@ -3,6 +3,7 @@ extends SceneTree
 ## test_ambiance.gd — L'ambiance spatiale, et la carte de jeu intacte
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_ambiance.gd
+## Il passe aussi en images fixes (--fixed-fps 60), plus vite que le temps réel.
 ## Il ouvre scenes/main.tscn et scenes/essai.tscn (nœud Essais/Ambiance).
 ## Sans écran, on ne juge pas l'image : on vérifie ce qui est réglé, ce qui
 ## revient comme avant, et que le dôme ne gêne rien.
@@ -137,19 +138,22 @@ func _controler_essai(carte: Node) -> void:
 	var joueur: CharacterBody3D = carte.get_node("Player")
 	var depart: Vector3 = carte.get_node("SpawnPoint").global_position
 	var navigation := Navigation.pour(carte)
-	for i in 1200:
-		if navigation.est_prete():
-			break
+	# Elle se calcule à côté du jeu, en temps réel : on attend qu'elle soit finie, pas
+	# un nombre d'images (--fixed-fps les passe plus vite). La limite évite d'attendre
+	# sans fin si le calcul échoue.
+	var limite := Time.get_ticks_msec() + 180000
+	while not navigation.est_prete() and Time.get_ticks_msec() < limite:
 		await physics_frame
+	_verifier(navigation.est_prete(), "la carte des chemins est calculée (en %d ms)" % navigation.duree_calcul_ms)
 	for nom in COTES:
 		var tour: StaticBody3D = dome.get_node("Tour" + nom)
 		var place := tour.global_position
 		var bas := INF
 		var haut := -INF
 		var gene: Array = []
-		# Le sol tout autour, du pied de la tour à 15 m de ses murs.
+		# Le sol tout autour, du bas de ses marches à 15 m de ses murs.
 		for k in 32:
-			for rayon in [10.0, 15.0, 20.0, 24.0]:
+			for rayon in [12.0, 15.0, 20.0, 24.0]:
 				var ou := place + Vector3(rayon, 0, 0).rotated(Vector3.UP, TAU * k / 32.0)
 				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
 					ou + Vector3.UP * 60.0, ou + Vector3.DOWN * 30.0, Calques.OBSTACLES, [joueur.get_rid()]))

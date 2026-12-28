@@ -2,6 +2,7 @@
 """Vérifie outils/lire_partie.py sur une petite partie inventée : python3 outils/test_lire_partie.py"""
 import contextlib
 import io
+import json
 import pathlib
 import tempfile
 import unittest
@@ -20,6 +21,10 @@ PARTIE = """\
 [PARTIE] [01:05.000] [INFO] [carte] ouverte : jeu
 [PARTIE] [01:06.000] [INFO] [ennemi] coincé : squelette_hache#90 en (12.1, 0.0, 5.2), voulait aller en (15.0, 0.0, 5.0), joueur en (20.0, 0.1, -4.0), contre rien
 """
+FICHES = """\
+{"id":"squelette_hache#7","sorte":"squelette_hache","partie":"p","carte":"essai","origine":"vague 1","apparu":{"temps":2.0,"heure":"12:00:02","ou":[10.0,0.0,5.0]},"vie":75,"arme":"Skeleton_Axe","histoire":[{"temps":3.0,"heure":"12:00:03","ou":[11.0,0.0,5.0],"quoi":"attaque","nom":"coup","joueur":"touché","degats":5},{"temps":4.0,"heure":"12:00:04","ou":[11.0,0.0,5.0],"quoi":"touché","par":"foudre","degats":75,"vie":0,"etourdi":true}],"etapes_coupees":0,"mort":{"temps":4.0,"heure":"12:00:04","ou":[40.0,0.0,5.0],"par":"foudre"},"butin":{"objet":"epee:rare","quantite":1,"pris_par":"joueur"},"fin":"disparu, fouillé"}
+{"id":"squelette_hache#77","sorte":"squelette_hache","partie":"p","carte":"essai","origine":"vague 2","apparu":{"temps":65.0,"heure":"12:01:05","ou":[-20.0,0.0,5.0]},"vie":75,"arme":"Skeleton_Axe","histoire":[],"etapes_coupees":0,"mort":null,"butin":null,"fin":"en vie à la fermeture"}
+{"id":"dragon_boss#9","sorte":"dragon_b"""
 TRAJETS = """\
 temps,id,x,y,z,but_x,but_y,but_z,etat,veut_avancer
 2.00,squelette_hache#7,10.0,0.0,5.0,15.0,0.0,5.0,poursuite,1
@@ -46,6 +51,7 @@ class Lecture(unittest.TestCase):
         self.addCleanup(self.dossier.cleanup)
         self.partie = pathlib.Path(self.dossier.name) / "partie_20260101_120000.log"
         self.partie.write_text(PARTIE, encoding="utf-8")
+        self.partie.with_name("mobs_20260101_120000.jsonl").write_text(FICHES, encoding="utf-8")
         self.partie.with_name("deplacements_20260101_120000.csv").write_text(TRAJETS, encoding="utf-8")
 
     def lancer(self, *arguments):
@@ -71,6 +77,52 @@ class Lecture(unittest.TestCase):
         self.assertIn("apparu : squelette_hache#7", texte)
         self.assertNotIn("#77", texte)
         self.assertEqual(texte, self.lancer("trajet", "squelette_hache#7", self.partie))
+
+    def test_mob(self):
+        texte = self.lancer("mob", "7", self.dossier.name)
+        self.assertIn("squelette_hache#7, vague 1", texte)
+        self.assertIn("12:00:04 0:04.0 (11.0, 0.0, 5.0) touché : par foudre, degats 75, vie 0, etourdi oui", texte)
+        self.assertIn("butin : epee:rare ×1\nfin : disparu, fouillé", texte)
+        self.assertIn("Aucun ennemi n° 9 ", self.lancer("mob", "9", self.dossier.name))
+
+    def test_mobs(self):
+        def vus(*filtres):
+            texte = self.lancer("mobs", self.dossier.name, *filtres)
+            return [n for n in ("#7 ", "#77 ") if n in texte]
+        self.assertEqual(vus(), ["#7 ", "#77 "])
+        self.assertEqual(vus("--vague", 2), ["#77 "])
+        self.assertEqual(vus("--vivants"), ["#77 "])
+        self.assertEqual(vus("--sorte", "dragon_boss"), [])
+        self.assertEqual(vus("--pres", "41,5"), ["#7 "])  # mort là, apparu ailleurs
+        self.assertEqual(vus("--pres=-20,8", "--rayon", 2), [])
+
+    def test_objets(self):
+        def fiche(numero, cle, lieu, *histoire):
+            return {"numero": numero, "cle": cle, "lieu": lieu, "coupees": 0, "histoire": [
+                {"date": "2026-01-01 12:00:0%d" % i, "quoi": q, "lieu": l, "detail": d}
+                for i, (q, l, d) in enumerate(histoire)]}
+        epee = fiche(104, "epee:rare:25", "porté/arme", ("ramassé", "sac", "sur squelette_hache#7"),
+                     ("équipé", "porté/arme", ""))
+        registre = pathlib.Path(self.dossier.name) / "sauvegarde_objets.json"
+        registre.write_text(json.dumps({"dernier": 105, "objets": [epee, fiche(105, "ecu", "sac", ("reçu", "sac", ""))]}),
+                            encoding="utf-8")
+        logs = registre.parent / "logs"
+        logs.mkdir()
+        self.assertIn("0 objet(s).", self.lancer("objets", registre, "--finis"))
+        finis = [fiche(0, "", "", ("registre commencé", "", "")), fiche(104, "epee:rare:25", "", ("perdu", "", "")),
+                 fiche(12, "dague", "", ("reçu", "sac", ""), ("vendu", "", ""))]
+        registre.with_name("sauvegarde_objets_finis.jsonl").write_text(
+            "\n".join(json.dumps(f) for f in finis) + "\n{\"numero\": 9", encoding="utf-8")
+        texte = self.lancer("objets", logs)
+        self.assertIn("epee:rare:25#104  porté/arme ; ramassé le 2026-01-01 12:00:00, sur squelette_hache#7", texte)
+        self.assertIn("2 objet(s).", texte)
+        self.assertNotIn("#105", self.lancer("objets", registre, "--lieu", "porté"))
+        self.assertNotIn("#104", self.lancer("objets", registre, "--sorte", "ecu"))
+        texte = self.lancer("objets", registre, "--finis")
+        self.assertIn("dague#12  vendu le 2026-01-01 12:00:01 ; reçu le 2026-01-01 12:00:00\n1 objet(s).", texte)
+        self.assertIn("2026-01-01 12:00:01 équipé -> porté/arme\n", self.lancer("objet", "104", registre))
+        self.assertIn("le joueur ne l'a plus", self.lancer("objet", "dague#12", self.dossier.name))
+        self.assertIn("Aucun objet n° 3 ", self.lancer("objet", "3", registre))
 
     def test_partie_en_plusieurs_fichiers(self):
         lignes = PARTIE.splitlines(keepends=True)
