@@ -193,7 +193,7 @@ func _tester_la_boutique() -> void:
 	var comptes := {}
 	var sans := 0
 	var tire: Dictionary = {}
-	for i in 150:
+	for i in 1000:  # environ 900 objets : le hasard seul ne s'écarte pas de 4 points
 		var etal := Marchand.new()
 		etal.renouveler_si_besoin(quetes, _rng, 20, "arc:rare:20:agilite")
 		tire = etal.stock.duplicate()
@@ -202,14 +202,14 @@ func _tester_la_boutique() -> void:
 			if objet["emplacement"] in ["", "arme"] or objet["rarete"] == "commun":
 				continue
 			sans += int(_tendance(cle) == "")
-			comptes[_tendance(cle)] = comptes.get(_tendance(cle), 0) + 1
+			comptes[_tendance(cle)] = comptes.get(_tendance(cle), 0) + int(etal.stock[cle])
 		etal.renouveler_si_besoin(quetes, _rng, 21, "epee")
 		if i == 0:
 			_verifier(etal.stock.keys() == tire.keys().map(func(cle: String) -> String: return cle.replace(":20", ":21")),
 				"un niveau de plus, une autre arme : les mêmes articles, à son niveau")
 	var total: int = comptes.values().reduce(func(a: int, b: int) -> int: return a + b)
-	_verifier(sans == 0 and comptes.size() == 6 and absf(float(comptes["agilite"]) / total - 0.79) < 0.06,
-		"arc en main : l'étal penche vers l'agilité, les autres y sont aussi %s" % comptes)
+	_verifier(sans == 0 and comptes.size() == 6 and absf(float(comptes["agilite"]) / total - 0.79) < 0.045,
+		"arc en main : l'étal penche vers l'agilité (%.1f %%), les autres y sont aussi %s" % [100.0 * comptes["agilite"] / total, comptes])
 	_verifier(Marchand.prix_achat("casque:rare:20:hate") == Marchand.prix_achat("casque:rare:20"), "la tendance ne change pas le prix")
 
 
