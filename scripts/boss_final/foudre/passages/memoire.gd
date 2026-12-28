@@ -135,7 +135,7 @@ func _montrer_la_suivante() -> void:
 		return
 	_passe -= float(_r["chaque_s"])
 	_montre += 1
-	# Trois dalles à la fois, pas plus : il faut suivre des yeux.
+	# « trainee » dalles à la fois, pas plus : il faut suivre des yeux.
 	var eteinte := _montre - int(_r["trainee"])
 	if eteinte >= _depuis and eteinte < chemin.size():
 		dalles[chemin[eteinte]].eclairer(0.0)
