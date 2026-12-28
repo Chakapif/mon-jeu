@@ -14,6 +14,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.t
 
 - Utilisé dans le jeu (glb) : `griffon`
 
+### `assets/boss_final/ver`
+
+Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `anneau`, `tete`
+
 ### `assets/creatures/elephant_guerre`
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
@@ -378,6 +386,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
+| `assets/boss_final/ver` | images | 0 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |

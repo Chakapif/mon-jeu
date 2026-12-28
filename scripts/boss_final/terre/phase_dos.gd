@@ -67,7 +67,7 @@ func _ready() -> void:
 	for noeud: Node3D in [vague, petits_vers]:
 		add_child(noeud)
 		noeud.preparer(self)
-	_tete = Formes.tete(RAYON_CORPS * 0.9)
+	_tete = Formes.tete(RAYON_CORPS * 0.9, false)
 	add_child(_tete)
 	_creer_la_tempete()
 	_ranger()
