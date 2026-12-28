@@ -38,6 +38,9 @@ extends Node
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
+##   recul, etourdit_s, interrompt
+##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
+##                  secondes, coup arrêté (controles_ennemi.gd)
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## L'ennemi désigné passe avant la visée automatique. Un sort à distance sur
@@ -76,6 +79,7 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
@@ -520,7 +524,9 @@ func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-	var touches: Array = [[cible, CoupDonne.porter(cible, degats), ecart]] \
+	var donnes := CoupDonne.porter(cible, degats)
+	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
+	var touches: Array = [[cible, donnes, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
@@ -553,6 +559,7 @@ func _tirer() -> void:
 	if is_instance_valid(_cible):
 		projectile.portee += _epaisseur(_cible)
 	projectile.degats = _degats("degats")
+	projectile.fiche = _en_cours
 	projectile.chemin_modele = _en_cours.get("modele", "")
 	projectile.chemin_effet = _en_cours.get("effet_visuel", "")
 	projectile.rayon_explosion = _en_cours.get("rayon_explosion", 0.0)
@@ -596,6 +603,7 @@ func _foudroyer() -> void:
 		var ecart := _joueur.global_position.distance_to(touche.global_position)
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 		touches.append([touche, CoupDonne.porter(touche, degats), ecart])
+		Controles.appliquer(touche, _en_cours, touche.global_position - _joueur.global_position)
 		touches += Projectile.autour(monde, touche, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
@@ -636,9 +644,10 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
-func recevoir_degats(montant: int) -> void:
+## [param imparable] : le bouclier n'y peut rien.
+func recevoir_degats(montant: int, imparable := false) -> void:
 	get_node("/root/Debug").noter_coup_recu(montant)
-	if _en_mort() or montant > 0 and bloque_le_coup():
+	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
 		montant = maxi(roundi(montant * (1.0 - reduction_armure()) * (1.0 - protection)), 1)
