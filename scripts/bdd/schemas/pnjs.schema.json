@@ -61,6 +61,9 @@
    "points_de_vie": {
     "type": "integer"
    },
+   "tient_s": {
+    "type": "number"
+   },
    "degats": {
     "type": "integer"
    },
