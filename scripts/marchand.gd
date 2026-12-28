@@ -9,7 +9,7 @@ extends RefCounted
 ## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
 ## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
 ## "qualites_par_piece" : {"arme": 2} vend chaque arme toujours en vente en deux
-## qualités voisines au lieu d'une.
+## qualités voisines au lieu d'une (système « deux_qualites »).
 ## Système "trois_marchands" : le stock reste un seul, et "rayons" dit quel
 ## personnage vend quoi. Tous achètent tout ; les rachats sont communs.
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
@@ -77,7 +77,7 @@ func _ajouter(tire: Dictionary) -> void:
 func _qualites(tire: Dictionary, parts: Dictionary) -> Array:
 	var emplacement := str(Catalogue.obtenir_objet(tire.get("id", "")).get("emplacement", ""))
 	var voulues := int(Catalogue.reglages_marchand().get("qualites_par_piece", {}).get(emplacement, 1))
-	if voulues < 2:
+	if voulues < 2 or not Catalogue.systeme_actif("deux_qualites"):
 		return [tire]
 	var rangs: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
 	var plafond: int = parts.keys().filter(func(r: String) -> bool: return parts[r] > 0.0) \

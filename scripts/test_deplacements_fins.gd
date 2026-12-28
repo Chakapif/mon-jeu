@@ -268,6 +268,7 @@ func _tester_la_descente() -> void:
 
 func _tester_le_mur() -> void:
 	print("-- Le long d'un mur --")
+	var fige := Catalogue.reglage("fins_mur_bloquant_deg")  # plus face au mur que ça
 	for biais in [30, 60, 80, 87]:  # 90 : droit dans le mur
 		await _poser(deg_to_rad(biais), Vector3(148, 0, -20))
 		_tenir(["avancer"])
@@ -275,7 +276,7 @@ func _tester_le_mur() -> void:
 		var debut := _joueur.global_position
 		await _images(20)
 		var allure := _joueur.global_position.distance_to(debut) * 3.0
-		var attendue := 10.0 * cos(deg_to_rad(biais))
+		var attendue := 10.0 * cos(deg_to_rad(biais)) if 90 - biais > fige else 0.0
 		_verifier(absf(allure - attendue) < 0.3,
 			"à %d° : il glisse à %.1f m/s (%.1f attendu)" % [biais, allure, attendue])
 

@@ -210,6 +210,8 @@ func _ready() -> void:
 func accorder_sa_vie() -> void:
 	if not personnage.est_vivant():
 		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
+	if not is_inside_tree():
+		return  # la carte se ferme : le héros retrouve son niveau après (essai_mj.gd)
 	var vie := float(donnees["points_de_vie"])
 	if _tient() > 0.0:
 		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())

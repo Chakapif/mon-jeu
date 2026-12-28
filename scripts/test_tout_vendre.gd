@@ -346,7 +346,9 @@ func _tester_en_jeu() -> void:
 	_verifier(ecrites.size() == partis.size() + 1
 		and ecrites.slice(0, -1).all(func(l: String) -> bool: return l.begins_with("vendu : "))
 		and ecrites.back() == "tout vendre : %s, chez pnj_marchand" % bilan, "au journal : une ligne par objet, puis « %s »" % ecrites.back())
-	_verifier(lignes.call().has("protégé de la vente : %s (Bâton) ×1, chez pnj_marchand" % baton), "la protection aussi est au journal")
+	var numero := RegEx.create_from_string("#\\d+")  # celui de l'objet, mis de côté
+	_verifier(lignes.call().any(func(l: String) -> bool: return numero.sub(l, "") == "protégé de la vente : %s (Bâton) ×1, chez pnj_marchand" % baton),
+		"la protection aussi est au journal")
 	_verifier(boutique.liste_rachat.get_child_count() == partis.size() + 1,
 		"à côté, tout se rachète (%d lignes, et la hache d'avant)" % partis.size())
 	_verifier(restent.size() == 4 and restent.all(func(c: Control) -> bool: return c.get_parent() == boutique.grille_sac)

@@ -51,11 +51,14 @@ var _seuls := {}             # identifiant d'objet -> vrai s'il ne s'empile pas
 var _a_ecrire := false
 var _sur_disque := false     # faux : la partie ne s'enregistre pas, le registre non plus
 
-@onready var _sauvegarde: Node = get_node("/root/Sauvegarde")
-@onready var _joueur: Node = get_node("/root/Joueur")
+var _sauvegarde: Node
+var _joueur: Node
 
 
-func _ready() -> void:
+# Pas dans _ready : une carte lancée seule, sans l'accueil, appelle ouvrir() avant.
+func _enter_tree() -> void:
+	_sauvegarde = get_node("/root/Sauvegarde")
+	_joueur = get_node("/root/Joueur")
 	_sauvegarde.partie_ecrite.connect(_sur_partie_ecrite)
 	_sauvegarde.partie_perdue.connect(_sur_partie_perdue)
 
