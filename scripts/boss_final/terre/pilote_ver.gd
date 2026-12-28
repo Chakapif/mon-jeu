@@ -132,7 +132,11 @@ func sauter() -> void:
 func _tourner_la_vue(delta: float) -> void:
 	if _heros.en_deplacement or not _heros.is_physics_processing():
 		return
-	var ecart := angle_difference(_heros.camera_rig.rotation.y, _heros.cap + PI)
+	var vers: float = _heros.cap
+	if _p.rang == 0 and _p.phase.etape == E.TRAQUE:  # il regarde la ligne venir
+		var la: Vector3 = _p.phase.sillon.tete - _heros.global_position
+		vers = atan2(la.x, la.z)
+	var ecart := angle_difference(_heros.camera_rig.rotation.y, vers + PI)
 	_heros.camera_rig.rotation.y += clampf(ecart * 3.0, -TOURNE_RAD_S, TOURNE_RAD_S) * delta
 
 
