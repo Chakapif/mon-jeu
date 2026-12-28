@@ -87,6 +87,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `ameliorations/duree_ulti.svg` | [giant](https://game-icons.net/1x1/delapouite/giant.html) | Delapouite |
 | `ameliorations/charge_ulti.svg` | [death-skull](https://game-icons.net/1x1/sbed/death-skull.html) | Sbed |
 | `interface/talents.svg` | [skills](https://game-icons.net/1x1/delapouite/skills.html) | Delapouite |
+| `interface/train.svg` | [steam-locomotive](https://game-icons.net/1x1/delapouite/steam-locomotive.html) | Delapouite |
 | `objets/robe.svg` | [robe](https://game-icons.net/1x1/lorc/robe.html) | Lorc |
 | `talents/bouclier_magique.svg` | [magic-shield](https://game-icons.net/1x1/lorc/magic-shield.html) | Lorc |
 | `talents/cadence.svg` | [fast-arrow](https://game-icons.net/1x1/lorc/fast-arrow.html) | Lorc |
