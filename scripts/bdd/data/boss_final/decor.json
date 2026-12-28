@@ -14,9 +14,10 @@
 		"halo": 0.5
 	},
 	"arches": {
-		"_": "Les arches des esprits, éteintes au début du combat. « allumage_s » : le temps que ses gravures s'embrasent, puis qu'on voie le lieu. « loin_m » : au-delà, le modèle léger. « poussiere » : ce qui s'est posé sur la pierre, et « part_poussiere » sa quantité ; « brule » : la pierre noircie. « couleur » et « bout » : ce que l'esprit y a laissé (plumes, glaçons, braises, sable, éclats).",
+		"_": "Les arches des esprits, éteintes au début du combat. « allumage_s » : le temps que ses gravures s'embrasent, puis qu'on voie le lieu. « loin_m » : au-delà, le modèle léger. « veille » : la lueur froide qu'elles gardent éteintes, pour qu'on les reconnaisse à contre-jour ; noir : aucune. « poussiere » : ce qui s'est posé sur la pierre, et « part_poussiere » sa quantité ; « brule » : la pierre noircie. « couleur » et « bout » : ce que l'esprit y a laissé (plumes, glaçons, braises, sable, éclats).",
 		"allumage_s": 2.2,
 		"loin_m": 16.0,
+		"veille": "#a9b2cc",
 		"air": { "poussiere": "#8d9194", "part_poussiere": 0.25, "brule": 0.0, "mousse": 0.0, "couleur": "#c9c2b2", "bout": "#6d6457" },
 		"eau": { "poussiere": "#b4c8d2", "part_poussiere": 0.5, "brule": 0.0, "mousse": 0.0, "couleur": "#a9c4d1", "bout": "#6f94a6" },
 		"feu": { "poussiere": "#6f4230", "part_poussiere": 0.42, "brule": 0.85, "mousse": 0.0, "couleur": "#1c1817", "bout": "#77706a" },
