@@ -340,5 +340,5 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
 | Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
-| Kraken | en place, provisoire : une pieuvre et des tentacules, `squidle.glb` et `tentacule.glb` dans `assets/quaternius/creatures/` |
+| Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
 | Ver, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
