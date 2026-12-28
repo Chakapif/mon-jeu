@@ -2,13 +2,14 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ## Le tremplin du toit du donjon monte trois fois plus haut (carte d'essai).
 ##   godot --headless --path . -s res://scripts/test_tremplin_donjon.gd
 ## Code de sortie 1 si un test échoue. Les outils sont ceux du test du donjon.
-## Vérifie aussi que la foudre des îles ramène qui s'y pose depuis là-haut.
+## Vérifie aussi que la foudre des îles tue qui s'y pose en volant depuis là-haut.
 
 const HAUTEUR := 36.0
 
 var _vol: Node3D
 var _tremplin: Node3D
 var _iles: Node3D
+var _evenement: Node
 
 
 func _lancer() -> void:
@@ -131,108 +132,136 @@ func _ou_l_on_se_pose() -> void:
 			rad_to_deg(cap), fin.snappedf(0.1), _loin(fin)])
 
 
-## La foudre ferme l'escalier des îles : par les airs non plus, on n'y va pas. Il est
-## ramené près du tremplin, sans dégât, et sait pourquoi. Ouvertes, on s'y pose.
+## La foudre ferme les îles : venir s'y poser en volant tue, sans un mot. Et
+## seulement cela : ni à pied, ni emmené là, ni déjà là-haut, ni une fois ouvertes.
 func _tester_iles_fermees() -> void:
 	print("\n-- Îles fermées par la foudre --")
-	var evenement := current_scene.get_node("Essais/EvenementManche")
-	evenement.process_mode = Node.PROCESS_MODE_INHERIT
-	evenement.set_process(false)
+	_evenement = current_scene.get_node("Essais/EvenementManche")
+	_evenement.process_mode = Node.PROCESS_MODE_INHERIT
+	_evenement.set_process(false)
 	_iles.faire_surgir()
 	while not _iles.presentes:
 		await physics_frame
-	evenement._presenter("iles", true)
-	evenement._fermer_le_chemin()
+	_evenement._presenter("iles", true)
+	_evenement._fermer_le_chemin()
 	await _images(10)
 	_ouvrir_le_journal()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # il meurt plusieurs fois
 	var personnage: Object = root.get_node("Joueur").personnage
-	personnage.restaurer_tout()
-	personnage.invulnerable = false
-	var ramene := [0, 0]  # combien de fois, et sa vie à ce moment-là
-	var perdue := 0
-	_vol.repousse.connect(func() -> void:
-		ramene[0] += 1
-		ramene[1] = personnage.obtenir_pv())
+
+	# Protégé, comme par /immortel : la foudre tombe, il vit.
 	var atteintes: Array[int] = []
-	var restees: Array[int] = []
-	var retours := []
+	var frappees: Array[int] = []
 	for i in _iles.positions.size():
-		var avant: int = ramene[0]
-		personnage.restaurer_tout()
+		var avant := _foudres().size()
 		await _viser(_iles.to_global(_iles.centre(i)))
-		await _images(3)
-		if ramene[0] > avant:
+		await _images(5)
+		if _iles.pose_dessus(_joueur.global_position):
 			atteintes.append(i + 1)
-			retours.append(_donjon.to_local(_joueur.global_position))
-		await _images(300)
-		if ramene[0] > avant:
-			perdue += maxi(ramene[1] - personnage.obtenir_pv(), 0)
-		if _iles.porte(_joueur.global_position) or _vol.actif():
-			restees.append(i + 1)
-	_verifier(not atteintes.is_empty() and restees.is_empty(),
-		"les sept îles visées : posé sur %s, ramené à chaque fois (reste sur %s)" % [atteintes, restees])
-	_verifier(retours.all(func(p: Vector3) -> bool: return absf(p.y - 13.25) < 0.6 and Vector2(p.x, p.z).length() < 7.5
-		and Vector2(p.x - 0.8, p.z - 1.0).length() > 1.5),
-		"ramené sur le toit du donjon, hors de l'anneau %s" % [retours.map(func(p: Vector3) -> Vector3: return p.snappedf(0.1))])
-	_verifier(personnage.est_vivant() and perdue == 0, "la foudre ne lui prend aucune vie")
-	var ecrites := _lignes("vol").filter(func(l: String) -> bool: return l.contains("îles fermées par la foudre : posé en"))
-	_verifier(ecrites.size() == ramene[0] and ramene[0] > 0, "le fichier de partie le note : « %s »" % (ecrites[-1] if not ecrites.is_empty() else ""))
+		if _foudres().size() > avant:
+			frappees.append(i + 1)
+	_verifier(not atteintes.is_empty() and atteintes == frappees, "les sept îles visées depuis le grand tremplin : posé sur %s, foudroyé sur %s" % [atteintes, frappees])
+	_verifier(personnage.est_vivant() and _foudres().all(func(l: String) -> bool: return l.contains("protégé : foudroyé")),
+		"ce qui protège des dégâts protège aussi de cette foudre")
 	if atteintes.is_empty():
 		return
-
-	# Il tient toujours « avancer », face au tremplin : pas de boucle.
 	var ile: Vector3 = _iles.to_global(_iles.centre(atteintes[-1] - 1))
-	await _viser(ile)
-	await _images(3)
-	var etiquette: Label = _joueur.get_node("Ciblage")._cadre.etiquette_message
-	_verifier(etiquette.visible and etiquette.text.contains("La foudre protège les îles"), "le héros sait pourquoi : « %s »" % etiquette.text)
-	var vers: Vector3 = _tremplin.global_position - _joueur.global_position
-	_joueur.cap = atan2(vers.x, vers.z)
-	Input.action_press("avancer")
-	var relance := false
-	for i in 80:
-		await physics_frame
-		relance = relance or _vol.actif()
-	Input.action_release("avancer")
-	_verifier(not relance, "ramené en courant vers l'anneau, il n'est pas relancé aussitôt")
-	await _images(60)
-	_poser(_donjon.to_global(Vector3(-1.5, 13.4, 4.8)))
-	await _images(20)
-	await _sauter(PI, false)
-	_verifier(_vol.actif(), "un peu plus tard, le tremplin marche de nouveau")
 
-	# Posé en vol sur l'escalier : il redescend à pied devant la barrière.
+	personnage.invulnerable = false
+	_vider_le_message()
+	await _viser(ile)
 	await _images(5)
+	_verifier(not personnage.est_vivant() and _retour().en_cours(), "sans protection : il meurt, la scène de la mort commence, comme pour une autre mort")
+	_verifier(_message() == "", "aucun texte ne l'explique (« %s »)" % _message())
+	_verifier(_foudres()[-1].contains("[vol] mort : foudroyé, posé en volant sur les îles fermées"), "le fichier de partie, si : « %s »" % _foudres()[-1])
+	await _images(120)
+	_verifier(_message() == "", "et toujours aucun texte deux secondes plus tard")
+	await _revenir_a_la_vie()
+
+	await _vivant("il vole ailleurs, îles fermées", func() -> void:
+		await _sauter(PI, true)
+		await _planer(func() -> float: return PI))
 	var bas: Vector3 = _iles.to_global(_iles.trajets[0][0])
 	var haut: Vector3 = _iles.to_global(_iles.trajets[0][2])
-	var compte: int = ramene[0]
-	_joueur.global_position = bas.lerp(haut, 0.6) + Vector3.UP * 2.0
-	_vol.arreter()
-	await _images(900)
-	_verifier(ramene[0] == compte + 1 and not _iles.porte(_joueur.global_position) and not evenement._barriere.derriere(_joueur),
-		"posé sur l'escalier : il redescend devant la barrière, et le message le dit (en %s)" % _joueur.global_position.snappedf(0.1))
+	var marche := bas.lerp(haut, 0.6)
+	await _vivant("posé en volant sur l'escalier", func() -> void:
+		await _viser(marche)
+		print("MESURE escalier visé en %s : posé en %s" % [marche.snappedf(0.1), _joueur.global_position.snappedf(0.1)])
+		await _images(900))
+	_verifier(not _iles.porte(_joueur.global_position) and not _evenement._barriere.derriere(_joueur), "l'escalier le fait redescendre devant la barrière (en %s)" % _joueur.global_position.snappedf(0.1))
+	await _vivant("retombé sur l'île sans avoir volé, comme projeté par un ennemi", func() -> void:
+		_poser(ile + Vector3.UP * 6.0)
+		await _toucher_le_sol())
+	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
+	await _vivant("déjà là-haut, il vole et s'y repose", func() -> void:
+		_vol.decoller()
+		while _vol.etat == _vol.Etat.MONTEE:
+			await physics_frame
+		_vol.arreter()
+		await _toucher_le_sol())
+	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
+	await _vivant("emmené là en plein vol, comme par « Y aller »", func() -> void:
+		await _sauter(PI, false)
+		await _images(5)
+		_poser(ile + Vector3.UP * 0.5)
+		await _toucher_le_sol())
+	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
+	_verifier(not _iles.pose_dessus(ile + Vector3.DOWN * 5.0) and _iles.porte(ile + Vector3.DOWN * 5.0), "sous une île, sur une berge, la foudre ne compte pas")
 
-	# Déjà là-haut quand la foudre ferme : il y reste, même s'il vole d'une île à l'autre.
-	compte = ramene[0]
-	_vol.arreter()
-	_poser(_iles.to_global(_iles.centre(0)) + Vector3.UP * 0.3)
-	await _images(20)
-	_vol.decoller()
-	while _vol.etat == _vol.Etat.MONTEE:
-		await physics_frame
-	_vol.arreter()
-	while not _joueur.is_on_floor():
-		await physics_frame
-	await _images(10)
-	_verifier(ramene[0] == compte and _iles.porte(_joueur.global_position), "parti d'une île, il y retombe : la foudre le laisse")
-
-	evenement._ouvrir_le_chemin(true)
-	await _images(5)
-	await _viser(ile)
-	await _images(3)
-	await _images(120)
-	_verifier(ramene[0] == compte and _iles.porte(_joueur.global_position), "Cethiel vaincu, la foudre s'ouvre : il se pose sur l'île")
+	_evenement._ouvrir_le_chemin(true)
+	await _vivant("la foudre se ferme pendant qu'il vole", func() -> void:
+		await _sauter(PI, false)
+		_evenement._fermer_le_chemin()
+		await _continuer_vers(ile))
+	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
+	_evenement._ouvrir_le_chemin(true)
+	await _vivant("Cethiel vaincue, la foudre s'ouvre", func() -> void: await _viser(ile))
+	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
 	personnage.invulnerable = true
+
+
+# Pendant [param quoi], ni mort ni foudre.
+func _vivant(texte: String, quoi: Callable) -> void:
+	var personnage: Object = root.get_node("Joueur").personnage
+	personnage.restaurer_tout()
+	var avant := _foudres().size()
+	await quoi.call()
+	await _images(10)
+	_verifier(personnage.est_vivant() and _foudres().size() == avant, "%s : il vit" % texte)
+	if not personnage.est_vivant():
+		await _revenir_a_la_vie()
+
+
+func _foudres() -> Array:
+	return _lignes("vol").filter(func(ligne: String) -> bool: return ligne.contains("foudroyé"))
+
+
+func _retour() -> Node:
+	return get_first_node_in_group("retour_au_spawn")
+
+
+func _revenir_a_la_vie() -> void:
+	for i in 6000:
+		await physics_frame
+		if root.get_node("Joueur").personnage.est_vivant() and not _retour().en_cours():
+			break
+	_verifier(root.get_node("Joueur").personnage.est_vivant(), "il revient à la vie au départ (en %s)" % _joueur.global_position.snappedf(0.1))
+
+
+func _message() -> String:
+	var etiquette: Label = _joueur.get_node("Ciblage")._cadre.etiquette_message
+	return etiquette.text if etiquette.visible else ""
+
+
+func _vider_le_message() -> void:
+	_joueur.get_node("Ciblage")._cadre.etiquette_message.visible = false
+
+
+func _toucher_le_sol() -> void:
+	for i in 600:
+		await physics_frame
+		if _joueur.is_on_floor() and i > 3:
+			break
 
 
 func _loin(point: Vector3) -> float:
@@ -246,6 +275,11 @@ func _viser(but: Vector3) -> void:
 		return atan2(ecart.x, ecart.z)
 	await _sauter(vers.call(), true)
 	await _planer(vers, but)
+
+
+func _continuer_vers(but: Vector3) -> void:
+	Input.action_press("avancer")
+	await _planer(func() -> float: return atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z), but)
 
 
 func _planer(cap: Callable, but := Vector3.INF) -> void:

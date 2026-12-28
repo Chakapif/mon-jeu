@@ -38,7 +38,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
-- [ ] Carte d'essai : planer du grand tremplin jusqu'aux îles fermées par la foudre : l'éclair, le retour sur le toit et la phrase se comprennent-ils ? (#123)
+- [ ] Carte d'essai : se poser en volant sur les îles fermées par la foudre tue, sans explication : l'éclair se voit-il bien ? (#123)
 - [ ] Carte d'essai : tremplin du sommet éteint tant que Cethiel est en vie : se voit-il éteint, et la phrase se lit-elle à temps ?
 - [ ] Carte d'essai : deux barres de boss l'une sous l'autre, avec une annonce de vague : lisible ?
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?

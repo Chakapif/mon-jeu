@@ -36,9 +36,10 @@ extends Node3D
 ## Tir de canon (tirer()) : le même vol, mais il part dans une direction donnée et
 ## les touches ne comptent qu'après le sommet de la courbe.
 ##
-## Aucun vol ne passe la foudre qui ferme les îles (groupe "barriere_des_iles") :
-## parti d'ailleurs, qui s'y pose est ramené d'où il vient, tremplin ou canon. Qui
-## était déjà là-haut y reste.
+## Aucun vol ne contourne la foudre qui ferme les îles (groupe "barriere_des_iles") :
+## parti d'ailleurs, d'un tremplin ou du canon, qui s'y pose est foudroyé, et il
+## meurt. Sans explication : seul le fichier de partie dit pourquoi. Rien pour qui
+## était déjà là-haut, ou déjà en vol, quand elle s'est fermée.
 ##
 ## Toutes les valeurs sont dans bdd/data/vol.json ; un tremplin peut en changer.
 
@@ -51,8 +52,6 @@ signal vol_combat_termine
 ## Après un vol de combat : le joueur touche le sol à [param position]. Pas émis
 ## s'il meurt en route.
 signal atterrissage(position: Vector3)
-## La foudre qui ferme les îles l'a ramené : celui qui les a fermées dit pourquoi.
-signal repousse
 
 enum Etat { SOL, MONTEE, COMBAT, PLANE, RETOUR }
 
@@ -70,16 +69,10 @@ const DUREE_MAXIMALE_DESCENTE := 90.0
 const LARGEUR_CORPS := 0.6
 ## Devant un obstacle pendant l'aide, secondes passées à monter.
 const DUREE_CONTOURNEMENT := 0.5
-## Ramené par la foudre, il revient à ses derniers pas, assez loin de l'anneau du
-## tremplin pour ne pas y retomber (m), et aucun ne le relance tout de suite (s).
-const RECUL_DE_L_ANNEAU := 2.5
-const MEMOIRE_DES_PAS := 6.0
-const REPOS_APRES_FOUDRE := 1.5
 
 var reglages: Dictionary   # ceux du vol en cours
 var etat := Etat.SOL
-## D'où il est parti, juste avant l'anneau : la sauvegarde garde ce point en vol, et
-## la foudre des îles y ramène.
+## Où le vol a commencé : c'est ce point que la sauvegarde garde en vol.
 var point_de_depart: Vector3
 
 var _communs: Dictionary   # vol.json
@@ -95,8 +88,7 @@ var _restant := 0.0       # secondes de vol de combat
 var _pitch_max := 0.0
 var _compte: Label
 var _tir := Vector3.ZERO  # vitesse à plat d'un tir de canon, pendant la montée
-var _pas: Array[Vector3] = []  # ses derniers pas au sol, tous les 50 cm
-var _repos := 0.0         # secondes sans tremplin, après la foudre des îles
+var _iles_defendues := false  # la foudre fermait déjà les îles au décollage
 var _cap := 0.0        # direction du vol (rotation.y du chevalier)
 var _vitesse := 0.0    # vitesse horizontale en vol plané
 var _allure := 0.0     # celle qu'il doit avoir : elle garde ce que donne un piqué
@@ -192,7 +184,8 @@ func decoller(propres := {}, combat := false) -> void:
 	_tir = Vector3.ZERO
 	_cap = _joueur.cap
 	_derniere_position = _joueur.global_position
-	point_de_depart = _avant_l_anneau()
+	point_de_depart = _joueur.global_position
+	_iles_defendues = _iles_fermees() and not interdit(point_de_depart)
 	_jouer_clip()
 	vol_change.emit(true)
 
@@ -202,7 +195,6 @@ func tirer(vitesse: Vector3) -> void:
 	decoller()
 	if etat != Etat.MONTEE:
 		return
-	point_de_depart = _joueur.global_position
 	_tir = Vector3(vitesse.x, 0.0, vitesse.z)
 	_joueur.cap = atan2(vitesse.x, vitesse.z)
 	_joueur.velocity = vitesse
@@ -244,16 +236,13 @@ func prevoir(depart: Vector3, vitesse: Vector3) -> PackedVector3Array:
 
 ## Vrai si [param point] est sur les îles alors que la foudre ferme leur escalier.
 func interdit(point: Vector3) -> bool:
-	if not get_tree().get_nodes_in_group("barriere_des_iles").any(
-			func(barriere: Node) -> bool: return barriere.fermee):
-		return false
-	return get_tree().get_nodes_in_group("iles_volantes").any(
+	return _iles_fermees() and get_tree().get_nodes_in_group("iles_volantes").any(
 		func(iles: Node) -> bool: return iles.porte(point))
 
 
-## Vrai juste après que la foudre des îles l'a ramené : un tremplin ne le lance pas.
-func vient_d_etre_ramene() -> bool:
-	return _repos > 0.0
+func _iles_fermees() -> bool:
+	return get_tree().get_nodes_in_group("barriere_des_iles").any(
+		func(barriere: Node) -> bool: return barriere.fermee)
 
 
 ## Finit le vol ; le joueur retombe ou reprend pied.
@@ -280,6 +269,7 @@ func arreter() -> void:
 ## Une image de vol. Appelée par player.gd tant que actif() est vrai.
 func avancer(delta: float) -> void:
 	if _joueur.global_position.distance_to(_derniere_position) > SAUT_DE_POSITION:
+		_iles_defendues = false  # emmené là, il n'y a pas volé
 		_joueur.velocity = Vector3.ZERO
 		arreter()
 		return
@@ -618,14 +608,15 @@ func _creer_compte() -> void:
 
 # Après le vol : un joueur resté en l'air sans bouger est décroché.
 func _physics_process(delta: float) -> void:
-	_repos = maxf(_repos - delta, 0.0)
-	_retenir_ses_pas()
 	if not _chute_surveillee:
 		return
+	if _joueur.global_position.distance_to(_derniere_position) > SAUT_DE_POSITION:
+		_iles_defendues = false
+	_derniere_position = _joueur.global_position
 	if _joueur.is_on_floor():
 		_chute_surveillee = false
-		if interdit(_joueur.global_position) and not interdit(point_de_depart):
-			_ramener()
+		if _iles_defendues and _iles_fermees() and _pose_sur_une_ile():
+			_foudroyer()
 		if _atterrissage_attendu:
 			_atterrissage_attendu = false
 			atterrissage.emit(_joueur.global_position)
@@ -637,48 +628,25 @@ func _physics_process(delta: float) -> void:
 		_joueur.velocity = Vector3.ZERO
 
 
-# La foudre ferme les îles : retour au départ, sans dégât. Sur l'escalier, elle le
-# fait redescendre à pied (evenement_manche.gd) : il n'y a qu'à le dire.
-func _ramener() -> void:
+func _pose_sur_une_ile() -> bool:
+	return get_tree().get_nodes_in_group("iles_volantes").any(
+		func(iles: Node) -> bool: return iles.pose_dessus(_joueur.global_position))
+
+
+# Venu en volant sur les îles fermées. Une vraie mort : ni l'armure ni le bouclier
+# n'y peuvent rien, mais ce qui protège de tout (mise en scène, /immortel) protège.
+func _foudroyer() -> void:
 	var ici := _joueur.global_position
-	var monde := _joueur.get_parent()
-	EffetsSorts.eclair(monde, ici + Vector3.UP * 25.0, ici)
-	var glisse := get_tree().get_nodes_in_group("iles_volantes").any(
-		func(iles: Node) -> bool: return iles.sur_l_escalier(ici))
-	if not glisse:
-		_joueur.global_position = point_de_depart
-		_joueur.velocity = Vector3.ZERO
-		_joueur.reset_physics_interpolation()
-		_repos = REPOS_APRES_FOUDRE
-		EffetsSorts.eclair(monde, point_de_depart + Vector3.UP * 25.0, point_de_depart)
+	EffetsSorts.eclair(_joueur.get_parent(), ici + Vector3.UP * 25.0, ici)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
-		sons.jouer("foudre")
+		sons.jouer("foudre", ici)
+	var stats: StatsVitales = _joueur.get_node("StatsVitales")
+	stats.blesser(stats.pv_courants)
 	var debug := get_node_or_null("/root/Debug")
 	if debug != null:
-		debug.noter("vol", "îles fermées par la foudre : posé en %s, %s" % [ici.snappedf(0.1),
-			"l'escalier le fait redescendre" if glisse else "ramené en %s" % point_de_depart.snappedf(0.1)])
-	repousse.emit()
-
-
-func _retenir_ses_pas() -> void:
-	if actif() or not _joueur.is_on_floor():
-		return
-	if _pas.is_empty() or _pas[-1].distance_to(_joueur.global_position) > 0.5:
-		_pas.append(_joueur.global_position)
-		if _pas.size() > int(MEMOIRE_DES_PAS / 0.5):
-			_pas.pop_front()
-
-
-# Le dernier pas assez loin d'ici : il en venait, il y tient donc debout.
-func _avant_l_anneau() -> Vector3:
-	var ici := _joueur.global_position
-	for i in range(_pas.size() - 1, -1, -1):
-		var ecart := _pas[i] - ici
-		var loin := Vector2(ecart.x, ecart.z).length()
-		if loin > RECUL_DE_L_ANNEAU and loin < MEMOIRE_DES_PAS + 1.0 and absf(ecart.y) < 2.0:
-			return _pas[i]
-	return ici
+		debug.noter("vol", "%s : foudroyé, posé en volant sur les îles fermées, en %s" % [
+			"mort" if stats.est_mort() else "protégé", ici.snappedf(0.1)])
 
 
 # La caméra recule en vol, sans toucher au zoom choisi à la molette.
