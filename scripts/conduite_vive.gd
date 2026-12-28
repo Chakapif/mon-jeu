@@ -9,7 +9,7 @@ extends Node
 ##   l'esquive     de temps en temps, il recule d'un pas devant un coup simple
 ## Un tireur fait un pas de côté entre deux tirs.
 ##
-## Tout coup se voit venir : le bond a son cercle, jaune, que le bouclier arrête, et le
+## Tout coup se voit venir : la terre se fend là où il retombe, le bouclier l'arrête, et le
 ## second coup se lève aussi haut que le premier. Un gros coup, lui, ne s'esquive pas.
 ##
 ## Un « geste » d'ennemi.gd, comme coup_annonce.gd, dont il partage le groupe et la
