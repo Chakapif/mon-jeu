@@ -41,6 +41,7 @@ signal objet_recu(cle: String)
 signal argent_recu(montant: int)
 
 const PORTEE := 4.0             # m, à l'horizontale
+const Appui := preload("res://scripts/appui.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
@@ -69,10 +70,10 @@ var _quete := ""
 var _souris := Vector2(-1.0, -1.0)  # dernière position connue
 var _vise: Node3D                   # personnage sous le curseur à l'appui du clic droit
 var _point_appui := Vector2.ZERO    # endroit de cet appui
-var _appui := 0                     # instant de cet appui, en ms
+var _appui := Appui.new()           # durée de cet appui
 var _mouvement := 0.0               # chemin parcouru par la souris depuis
 var _trop_loin := 0.0               # temps d'affichage restant du message
-var _gauche_appui := -1             # instant de l'appui gauche, en ms (-1 : aucun)
+var _gauche_appui := Appui.new()    # la même chose, pour le bouton gauche
 var _gauche_point := Vector2.ZERO
 var _gauche_vise: Node3D
 var _gauche_mouvement := 0.0
@@ -121,6 +122,8 @@ func _signaler_dialogue(ouvert: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_appui.avancer(delta)
+	_gauche_appui.avancer(delta)
 	# Le joueur peut marcher pendant le dialogue : trop loin, il se ferme.
 	if est_ouvert() and not _a_portee(_interlocuteur):
 		fermer()
@@ -161,10 +164,10 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if clic.pressed:
 		_vise = _personnage_sous(clic.position)
 		_point_appui = clic.position
-		_appui = Time.get_ticks_msec()
+		_appui.commencer()
 		_mouvement = 0.0
 		return
-	var bref := Time.get_ticks_msec() - _appui < APPUI_BREF and _mouvement <= Catalogue.reglage(MOUVEMENT_MAX)
+	var bref := _appui.bref(APPUI_BREF) and _mouvement <= Catalogue.reglage(MOUVEMENT_MAX)
 	if bref and is_instance_valid(_vise):
 		personnage_clique.emit(_vise)
 		if _vise.is_in_group("pnj_amicaux"):
@@ -184,16 +187,15 @@ func _suivre_clic_gauche(clic: InputEventMouseButton) -> void:
 	if clic.pressed:
 		_gauche_vise = _personnage_sous(clic.position)
 		_gauche_point = clic.position
-		_gauche_appui = Time.get_ticks_msec()
+		_gauche_appui.commencer()
 		_gauche_mouvement = 0.0
 		return
 	# Les deux boutons ensemble font avancer : ce n'est pas un choix de cible.
-	if _gauche_appui >= 0 and Time.get_ticks_msec() - _gauche_appui < APPUI_BREF \
+	if _gauche_appui.bref(APPUI_BREF) \
 			and _gauche_mouvement <= Catalogue.reglage(MOUVEMENT_MAX) \
 			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		clic_gauche_bref.emit(_gauche_vise if is_instance_valid(_gauche_vise) else null,
 			_gauche_point)
-	_gauche_appui = -1
 	_gauche_vise = null
 
 
