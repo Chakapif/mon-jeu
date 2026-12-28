@@ -232,6 +232,12 @@ func fouiller(corps: Node3D) -> bool:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
+	# L'outil tenu, depuis la barre d'objets : l'arme d'avant revient.
+	if objet.get("type", "") == "outil" and personnage.equipement.obtenir("arme") == cle \
+			and personnage.est_vivant():
+		_donnees.reprendre_l_arme()
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return

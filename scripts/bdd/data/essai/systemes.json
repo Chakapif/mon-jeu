@@ -35,5 +35,6 @@
 	"tours_du_dome": true,
 	"tour_ouverte": true,
 	"une_seule_fenetre": true,
-	"pique": true
+	"pique": true,
+	"longue_vue": true
 }
