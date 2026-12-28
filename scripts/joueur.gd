@@ -74,6 +74,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	if not inventaire.possede(id_objet, 1):
 		return false
 
+	if emplacement == "arme":
+		personnage.arme_rangee = personnage.equipement.obtenir("arme") if _est_un_outil(id_objet) else ""
 	# D'un coup : entre les deux, la vie d'un anneau remplacé serait perdue.
 	var ancien := personnage.equipement.obtenir(emplacement)
 	personnage.equipement.equiper_objet(emplacement, id_objet)
@@ -110,31 +112,58 @@ func desequiper(emplacement: String) -> bool:
 	return true
 
 
+## Range l'outil tenu comme une arme (la longue-vue) et reprend l'arme d'avant. Si
+## elle n'est plus dans le sac : la plus forte ; sans aucune arme, les mains vides.
+func reprendre_l_arme() -> void:
+	var arme := personnage.arme_rangee
+	if arme == "" or not inventaire.possede(arme):
+		arme = ""
+		var degats := -1
+		for cle: String in inventaire.vers_dictionnaire():
+			var objet := Catalogue.obtenir_objet(cle)
+			if objet.get("emplacement", "") == "arme" and not _est_un_outil(cle) and objet["degats"] > degats:
+				arme = cle
+				degats = objet["degats"]
+	if arme == "":
+		desequiper("arme")
+	else:
+		equiper("arme", arme)
+
+
+static func _est_un_outil(cle: String) -> bool:
+	return Catalogue.obtenir_objet(cle).get("type", "") == "outil"
+
+
 ## La force (butin.gd) qu'un objet de cette sorte doit dépasser pour lui servir :
-## celle du meilleur qu'il a, porté ou dans le sac. Avec deux emplacements (les
-## anneaux), celle du deuxième. 0 s'il lui en manque un.
+## celle du meilleur qu'il a, porté, dans le sac ou au coffre personnel. Avec deux
+## emplacements (les anneaux), celle du deuxième. 0 s'il lui en manque un.
 func meilleure_force(sorte: String) -> int:
 	var places := Equipement.emplacements_pour(sorte)
 	var forces: Array = places.map(func(place: String) -> int:
 		return Butin.force(personnage.equipement.obtenir(place)))
-	var sac := inventaire.vers_dictionnaire()
-	for cle: String in sac:
-		if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
-			for i in mini(sac[cle], places.size()):
-				forces.append(Butin.force(cle))
+	var ranges := [inventaire.vers_dictionnaire()]
+	if is_inside_tree() and has_node("/root/Sauvegarde"):
+		ranges.append(get_node("/root/Sauvegarde").coffre.vers_dictionnaire())
+	for contenu: Dictionary in ranges:
+		for cle: String in contenu:
+			if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
+				for i in mini(contenu[cle], places.size()):
+					forces.append(Butin.force(cle))
 	forces.sort()
 	return 0 if places.is_empty() else forces[-places.size()]
 
 
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
-## et repart avec ce qu'a un joueur neuf. Or, consommables et quêtes restent.
+## et repart avec ce qu'a un joueur neuf. Or, consommables, outils et quêtes restent.
 func perdre_l_equipement() -> void:
 	marchand.oublier_l_equipement()
+	if _est_un_outil(personnage.equipement.obtenir("arme")):
+		desequiper("arme")
 	for emplacement in personnage.equipement.vers_dictionnaire():
 		_noter("perdu", personnage.equipement.retirer_objet(emplacement))
 	var sac := inventaire.vers_dictionnaire()
 	for id_objet: String in sac:
-		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+		if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "" and not _est_un_outil(id_objet):
 			inventaire.retirer(id_objet, sac[id_objet])
 			_noter("perdu", id_objet, sac[id_objet])
 	var neuf: Node = (get_script() as GDScript).new()
