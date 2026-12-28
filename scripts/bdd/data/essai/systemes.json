@@ -22,6 +22,7 @@
 	"eclats_os": true,
 	"barre_objets": true,
 	"ranger_sac": true,
+	"traverser_personnages": true,
 	"animations_vivantes": true,
 	"impact": true,
 	"curseur": true,

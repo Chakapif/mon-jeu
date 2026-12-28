@@ -1,6 +1,7 @@
 {
 	"_": "Réglages divers du monde. Ici : la carte de jeu. essai/reglages.json ne liste que ce qui diffère.",
 	"hauteur_abandon": 0.0,
+	"ecart_heros_m": 0.9,
 	"alerte_rayon_m": 0.0,
 	"alerte_hauteur_m": 4.0,
 	"coffre_personnel_cases": 100,
