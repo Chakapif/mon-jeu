@@ -47,6 +47,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Maj maintenue | marcher |
 | Espace | sauter |
 | X | descendre (pendant le vol de combat ; Espace monte) |
+| W (ou les deux boutons de la souris) en regardant vers le bas / vers le haut, en vol plané | piquer et prendre de la vitesse / remonter en la dépensant (carte d'essai) |
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
 | (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, la souris tourne la vue sans rien maintenir ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |

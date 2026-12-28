@@ -45,6 +45,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
@@ -682,6 +683,24 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Piquer et remonter en vol plané
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et on prend de la vitesse. En regardant vers le haut, on dépense cette vitesse pour remonter, moins haut qu'avant. Une jauge sous la barre de mana montre la vitesse en réserve.
+
+- **Où** : En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.
+- **Comment l'essayer** : Sauter dans l'anneau. En vol, tenir le clic droit et avancer, ou les deux boutons de la souris : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Sans avancer, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.
+- **Pour le mettre dans le jeu** : Mettre "pique": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Piqué : angle du regard qui le commence (degrés) | 25 | 25 | `scripts/bdd/data/vol.json` |
+| Piqué : descente la plus rapide (m/s) | 25 | 25 | `scripts/bdd/data/vol.json` |
+| Vitesse la plus grande, jauge pleine (m/s) | 35 | 35 | `scripts/bdd/data/vol.json` |
+| Part de la hauteur regagnée au plus en remontant | 0.7 | 0.7 | `scripts/bdd/data/vol.json` |
+| Vitesse perdue par seconde en planant (m/s) | 3 | 3 | `scripts/bdd/data/vol.json` |
 
 ## Porte du château dégagée
 
