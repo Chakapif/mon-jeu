@@ -87,6 +87,13 @@ func _soigner() -> void:
 
 
 func _punitions() -> void:
+	print("\n-- Étourdi : des étoiles, et des mots seulement hors du combat final --")
+	Etourdissement.appliquer(_joueur, 1.0)
+	var etat := _joueur.get_node("Etourdissement")
+	_verifier(etat._calque.visible and etat._texte.text.begins_with("Étourdi") and etat._etoiles.scale.x == 1.0,
+		"ailleurs, rien ne change : « %s »" % etat._texte.text)
+	await _secondes(1.2)
+
 	print("\n-- Les punitions --")
 	var punitions := Punitions.pour(_monde)
 	_verifier(Punitions.pour(_joueur) == punitions, "une seule instance pour tout le combat")
@@ -113,6 +120,8 @@ func _punitions() -> void:
 		"2,5 s plus tard, une erreur coûte de nouveau ; esprit pas acquis : majeure")
 	_verifier(vie - _personnage.obtenir_pv() == ceili(vie * 0.25) and Etourdissement.est_etourdi(_joueur),
 		"25 % de la vie, et on ne peut plus agir")
+	_verifier(not etat._calque.visible and etat._etoiles.visible and etat._etoiles.scale.x > 1.5,
+		"rien d'écrit : de grandes étoiles autour de la tête")
 	await _secondes(4.8)
 	_verifier(punitions.en_cours(_joueur) and Etourdissement.est_etourdi(_joueur), "encore puni à 4,8 s")
 	await _secondes(0.4)

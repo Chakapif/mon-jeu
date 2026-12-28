@@ -9,6 +9,7 @@ extends CanvasLayer
 signal ouverture_change(ouverte: bool)
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
+const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
@@ -173,6 +174,7 @@ func _construire() -> void:
 	bouton_fermer.text = "Fermer"
 	bouton_fermer.focus_mode = Control.FOCUS_NONE
 	bouton_fermer.pressed.connect(fermer)
+	BoutonCadre.habiller([bouton_fermer])
 	entete.add_child(bouton_fermer)
 
 	var colonnes := HBoxContainer.new()

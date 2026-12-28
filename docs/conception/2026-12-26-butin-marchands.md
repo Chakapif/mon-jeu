@@ -44,7 +44,7 @@ Mourir ne fait rien perdre. (#68 prévoit qu'elle termine la partie : à revoir,
 
 ## Sauvegarde
 Le fichier sépare la partie en cours (`partie`) de ce qui reste d'une partie à l'autre
-(`compte` : le coffre personnel, #244).
+(`compte` : le coffre personnel, #7).
 
 ## Plus tard
 Quatre marchands spécialisés (forgeron, armurier, alchimiste, enchanteur), offre spéciale,

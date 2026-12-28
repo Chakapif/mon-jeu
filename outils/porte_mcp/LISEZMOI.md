@@ -46,6 +46,8 @@ comme sous Windows vu de WSL ; sinon, `--dossier <chemin>` ou la variable `MON_J
 - Avant le premier changement, la partie est écrite puis copiée à côté d'elle-même
   (`sauvegarde.json.avant-assistant-<heure>`, les 10 dernières). Sans copie, rien ne change.
   Pour revenir en arrière : fermer le jeu, puis remettre la copie à la place.
+  Prise en plein combat final, la copie compte comme une mort quand on la relit, comme si on
+  avait quitté le combat.
 - Une capture ne montre pas le chat, et aucune action ne lit ses onglets privés.
 - Chaque action s'affiche dans l'onglet 1 du chat, et au journal de partie avec `--debug`.
 
