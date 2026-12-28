@@ -1,0 +1,27 @@
+{
+	"_note": "PROVISOIRE : a regler par le game designer (issue #281). Systeme outils_qualite.",
+	"outils": {"bois": "hache_bucheron", "pierre": "pioche"},
+	"qualites": [
+		{"id": "pierre", "nom": "Pierre", "vitesse": 1.0, "prix": 1, "couleur": "#8f8a80"},
+		{"id": "cuivre", "nom": "Cuivre", "vitesse": 1.25, "prix": 300, "couleur": "#d4685a"},
+		{"id": "fer", "nom": "Fer", "vitesse": 1.5, "prix": 900, "couleur": "#a9b8c4"},
+		{"id": "or", "nom": "Or", "vitesse": 2.0, "prix": 2500, "couleur": "#ffe34d"},
+		{"id": "cristal", "nom": "Cristal", "vitesse": 3.0, "prix": 6000, "couleur": "#5ff2e6"}
+	],
+	"marchand_par_reputation": [
+		{"pierre": 100},
+		{"pierre": 60, "cuivre": 40},
+		{"pierre": 30, "cuivre": 70},
+		{"cuivre": 80, "fer": 20},
+		{"cuivre": 50, "fer": 50},
+		{"fer": 80, "or": 20},
+		{"fer": 60, "or": 40},
+		{"fer": 30, "or": 70},
+		{"or": 90, "cristal": 10},
+		{"or": 60, "cristal": 40},
+		{"cristal": 100}
+	],
+	"chance_sur_un_corps": 0.04,
+	"chance_dans_un_coffre": 0.15,
+	"trouvailles": {"cuivre": 60, "fer": 25, "or": 12, "cristal": 3}
+}

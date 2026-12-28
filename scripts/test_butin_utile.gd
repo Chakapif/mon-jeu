@@ -93,7 +93,8 @@ func _fouilles(joueur: Node, id: String, rarete := "commun") -> Dictionary:
 
 # Comme butin_joueur.gd.
 func _trouver(joueur: Node, id: String, rarete: String, rng: RandomNumberGenerator) -> String:
-	return Butin.creer_objet(joueur, Butin.piece_pour(joueur, id, rng, rarete), rarete, rng)
+	var trouve := Butin.trouvaille(joueur, {"id": id, "rarete": rarete, "quantite": 1}, rng)
+	return Butin.creer_objet(joueur, trouve["id"], trouve["rarete"], rng)
 
 
 func _ids(recus: Dictionary) -> Array:
@@ -192,7 +193,23 @@ func _tester_le_frein() -> void:
 func _tester_tout_au_maximum() -> void:
 	print("\n-- Tout au maximum --")
 	var joueur := _joueur("legendaire")
-	_verifier(_fouilles(joueur, "brassards", "peu_commun") == {"brassards:peu_commun:60": ESSAIS}, "l'objet tiré, avec sa rareté")
+	var recus := _fouilles(joueur, "brassards", "peu_commun")
+	_verifier(_ids(recus) == ["piece", "potion_mana", "potion_vie"], "de l'or et des potions, plus aucun objet %s" % [recus])
+	_verifier(_ids(_fouilles(joueur, "epee", "legendaire")) == ["piece", "potion_mana", "potion_vie"],
+		"la même chose à la place d'une épée légendaire")
+	var or_seul := range(ESSAIS).map(func(_i): return Butin.trouvaille(joueur,
+		{"id": "brassards", "rarete": "peu_commun", "quantite": 1}, _rng)).filter(func(t): return t["id"] == Butin.MONNAIE)
+	var prevu: Array = Catalogue.reglages_butin()["tout_au_maximum"][0]["quantite"]
+	_verifier(or_seul.all(func(t): return t["quantite"] >= prevu[0] and t["quantite"] <= prevu[1]),
+		"la somme suit butin.json (de %d à %d cuivre)" % [prevu[0], prevu[1]])
+	var potion := {"id": "potion_vie", "rarete": "commun", "quantite": 1}
+	_verifier(Butin.trouvaille(joueur, potion, _rng) == potion, "une potion trouvée reste cette potion")
+	joueur.free()
+	joueur = _joueur("legendaire", {"bottes": "epique"})
+	_verifier(_ids(_fouilles(joueur, "brassards", "peu_commun")) == ["bottes"], "un seul emplacement en épique : encore des objets, pour lui")
+	joueur.free()
+	joueur = _joueur("legendaire", {"brassards": ""})
+	_verifier(_ids(_fouilles(joueur, "epee", "peu_commun")) == ["brassards"], "un seul emplacement vide : encore des objets, pour lui")
 	joueur.free()
 
 
@@ -235,7 +252,17 @@ func _tester_la_fouille() -> void:
 		joueur.inventaire.vider()
 		justes += int(_ameliore(joueur, cle) and annonce == "Sac plein : %s reste sur le corps" % Butin.nom(cle))
 	_verifier(justes == 40, "40 corps à brassards verts : un objet meilleur, le même qu'annoncé sac plein (%d)" % justes)
-	for noeud in [corps, fouille, joueur]:
+	var comble := _joueur("legendaire")
+	comble.inventaire.vider()
+	fouille._donnees = comble
+	var bourse: int = comble.inventaire.pieces
+	for i in 40:
+		corps.butin = {"id": "brassards", "rarete": "peu_commun", "quantite": 1}
+		fouille.fouiller(corps)
+	var sac: Array = comble.inventaire.vers_dictionnaire().keys()
+	_verifier(comble.inventaire.pieces > bourse and not sac.is_empty() and sac.all(func(cle): return cle.begins_with("potion_")),
+		"40 autres, tout au maximum : bourse + %s, au sac %s" % [Butin.texte_monnaie(comble.inventaire.pieces - bourse), sac])
+	for noeud in [corps, fouille, joueur, comble]:
 		noeud.free()
 
 

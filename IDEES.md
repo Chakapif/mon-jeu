@@ -160,7 +160,7 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **Modèles** : `banque/quaternius/donjon-village/cannon_qIAvoaawib.glb` (non animé), copié dans `assets/quaternius/canon/`.
 - **On réutilise** : le vol plané, comme la [fiche 6](#6-planer-ailleurs-monter-et-piquer).
 - **Variante** : un canon qui tire sur les ennemis, dans la [fiche 25](#25-le-décor-comme-arme).
-- **État** : en essai, au sommet de la tour de guet (#274)
+- **État** : en essai, au sommet de la tour de guet (#123)
 
 ## 14. La cave secrète
 
@@ -304,20 +304,14 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 ## 30. Construire une maison
 
-- **En jeu** : avec du bois et de la pierre, le joueur bâtit sa maison.
-- **Trois mécaniques possibles** :
-  - des blocs, à la Minecraft : très libre, mais long à poser, et loin du style de nos décors ;
-  - **des pièces qui s'emboîtent**, à la Fortnite (mur, sol, toit, porte, escalier) : rapide, et le résultat ressemble toujours à une maison. C'est la proposition ;
-  - une maison toute faite, qu'on améliore par étapes : le plus simple, mais on choisit peu.
-- **Variante pour le combat** : poser un mur de bois en pleine bataille, pour se protéger pendant une incantation. Les ennemis peuvent le casser.
-- **Modèles**, non animés, pour les pièces qui s'emboîtent :
-  - des murs, fenêtres et portes de 4 m de large et 4 m de haut, comme `assets/kaykit/dungeon/Assets/gltf/wall.gltf.glb` et `assets/kaykit/restaurant/Assets/gltf/wall_doorway.gltf`
-  - des sols de 4 m sur 4, comme `assets/kaykit/dungeon/Assets/gltf/floor_wood_large.gltf.glb`
-  - des escaliers qui montent d'un étage, comme `assets/kaykit/dungeon/Assets/gltf/stairs_narrow.gltf.glb`
-- **Il manque** dans KayKit : les toits, et un mur plein en bois. Un kit libre (CC0) a les murs, les toits, les portes et les escaliers : Medieval Village MegaKit, de Quaternius. Sa partie gratuite est prête à entrer dans la banque ([#278](https://github.com/Chakapif/mon-jeu/pull/278)). Il faut l'agrandir 1,33 fois pour que le héros passe la porte. Le mur plein en bois n'y est pas.
-- **On réutilise** : le bois des arbres coupés (sur la carte d'essai, voir la [fiche 4](#4-que-faire-du-bois-)), le sac, la sauvegarde, et l'outil de Godot qui range des pièces dans une grille (GridMap).
-- **À construire** : la pierre à récolter (seul le bois se ramasse aujourd'hui), l'aperçu avant de poser, le prix de chaque pièce, la sauvegarde de la maison. Pour la variante : un mur qui a de la vie, et des ennemis qui l'attaquent.
-- **État** : proposée, mécanique en discussion
+- **En jeu** : avec du bois et de la pierre, le joueur bâtit sa maison, pièce par pièce, comme dans Fortnite. Elle reste après la mort.
+- **Déjà à essayer** sur la carte d'essai : sols, murs, portes et toits ([fiche](./CARTE_D_ESSAI.md), [#319](https://github.com/Chakapif/mon-jeu/issues/319)).
+- **Pour la suite** :
+  - des fenêtres, un étage, un escalier : le kit `banque/quaternius/maison-modulaire/` a les pièces, à agrandir 4/3 fois ;
+  - des meubles, et une utilité : dormir pour retrouver sa vie, ranger ses objets, réapparaître là ;
+  - un mur de bois posé en pleine bataille, pour se protéger pendant une incantation, que les ennemis peuvent casser : il faut un mur qui a de la vie, et des ennemis qui l'attaquent.
+- **Il manque** : un mur plein en bois. Il est dans la version payante du kit.
+- **État** : en essai
 
 ## 31. Le boss final : le Sorcier et le Néant
 

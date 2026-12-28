@@ -79,6 +79,9 @@ const DOSSIER_LOGS := "user://logs"
 const CATEGORIES_CONNUES: Array[String] = [
 	"entrees", "arbre", "collisions", "perf", "joueur", "moteur"
 ]
+## Glisser contre un mur le touche une image sur deux : un trou plus court que cela
+## ne termine pas le contact.
+const FIN_DE_CONTACT_S := 0.3
 const NIVEAUX_VERBOSITE := {"minimal": 0, "normal": 1, "tout": 2}
 const BOUTONS_MOLETTE := [
 	MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN,
@@ -136,6 +139,9 @@ var _agregat_souris_dx: float = 0.0
 var _agregat_souris_dy: float = 0.0
 var _agregat_souris_nb: int = 0
 var _derniere_position_souris: Vector2 = Vector2.ZERO
+
+## Ce que le joueur touche : « Sol (dessus) » -> [depuis, vu pour la dernière fois].
+var _contacts := {}
 
 # --- Vie de l'arbre / scène courante ----------------------------------------
 var _scene_actuelle_precedente: Node = null
@@ -223,6 +229,8 @@ func journal(niveau: String, categorie: String, message: String) -> void:
 ## Raccourci pour journal("INFO", ...).
 func info(categorie: String, message: String) -> void:
 	journal("INFO", categorie, message)
+	if not categorie.to_lower() in CATEGORIES_CONNUES:
+		get_node("/root/Debug").ligne_notee.emit("[%s] %s" % [categorie, message])
 
 
 ## Raccourci pour journal("ATTENTION", ...).
@@ -626,23 +634,34 @@ func _journaliser_image_complete(delta: float) -> void:
 	])
 
 
-## À chaque image où le joueur est en contact avec quelque chose
-## (get_slide_collision_count() > 0), journalise chaque contact : avec quoi
-## et la normale. Utile pour comprendre un blocage contre un arbre/mur.
+## Une ligne quand le joueur touche quelque chose (avec quoi, la normale), une
+## quand il ne le touche plus, avec la durée. Rien entre les deux : le sol, noté à
+## chaque image, remplissait à lui seul les fichiers. Utile pour comprendre un
+## blocage contre un arbre ou un mur.
 func _journaliser_collisions() -> void:
-	if _joueur == null or not is_instance_valid(_joueur):
+	if _joueur == null or not is_instance_valid(_joueur) or not _frequent_autorise("collisions"):
 		return
-	var nb := _joueur.get_slide_collision_count()
-	if nb == 0 or not _frequent_autorise("collisions"):
-		return
-	for i in range(nb):
+	for cle: String in _contacts.keys():
+		if _temps_ecoule - float(_contacts[cle][1]) > FIN_DE_CONTACT_S:
+			journal("DEBUG", "COLLISIONS", "fin du contact avec %s après %.1f s" % [
+				cle, float(_contacts[cle][1]) - float(_contacts[cle][0])])
+			_contacts.erase(cle)
+	for i in _joueur.get_slide_collision_count():
 		var contact := _joueur.get_slide_collision(i)
 		var collisionneur: Object = contact.get_collider()
 		var nom_collisionneur: String = str(collisionneur.name) if collisionneur is Node else str(collisionneur)
 		if collisionneur is Node and collisionneur.is_in_group("ennemis"):
 			nom_collisionneur = get_node("/root/Debug").id_de(collisionneur)
+		# Le même objet compte deux fois : on peut marcher dessus et buter contre lui.
+		var pente := contact.get_normal().y
+		var cle := "%s (%s)" % [nom_collisionneur,
+			"dessus" if pente > 0.7 else "dessous" if pente < -0.7 else "côté"]
+		if _contacts.has(cle):
+			_contacts[cle][1] = _temps_ecoule
+			continue
+		_contacts[cle] = [_temps_ecoule, _temps_ecoule]
 		journal("DEBUG", "COLLISIONS", "contact avec %s normale=%s position=%s" % [
-			nom_collisionneur, contact.get_normal(), contact.get_position()
+			cle, contact.get_normal(), contact.get_position()
 		])
 
 
