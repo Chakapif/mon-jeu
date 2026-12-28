@@ -71,7 +71,6 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Donjon ouvert (système `donjon_ouvert`) : tourné de -90°, porte face à l'entrée du château, salle, escalier, trappe, toit avec un tremplin. `donjon_ouvert.gd`, sur la base commune `batiment_ouvert.gd`, perce le modèle au chargement (`decoupe_maillage.gd`) ; murs, marches et collisions sont dans `scenes/donjon_ouvert.tscn`, à déplacer dans Godot. Le coffre personnel (`Essais/CoffrePersonnel` d'`essai.tscn`) est au repère `PlaceCoffrePersonnel`. Les ennemis n'entrent pas : joueur dedans ou sur le toit, ils rentrent chez eux (`porte()`, lu par `ennemi.gd` et `vagues.gd`). L'image de la carte, commune, montre encore le perron au sud.
 - Tour de guet ouverte (système `tour_ouverte`, `tour_ouverte.gd`, `scenes/tour_ouverte.tscn`) : salle ronde, escalier en colimaçon calculé par `escalier_colimacon.gd`, sommet plat. Mêmes règles que le donjon pour les ennemis.
 - Portes qui s'ouvrent (`porte_battante.gd`, `scenes/porte_battante.tscn`) : `F` ouvre et referme, au donjon et à la tour. `F` y suit l'ordre commun de `touche_fouiller.gd`.
-- Sorti de la carte (système `hors_carte`, `hors_carte.gd`) : sous -30 m, le héros revient au départ sans rien perdre, un ennemi à son poste. Seule la hauteur compte : tout nouveau lieu sous le terrain doit rester au-dessus de `hors_carte_y`.
 - Dégâts de chute (système `degats_de_chute`, `degats_de_chute.gd`) : 1 point de vie par mètre au-delà d'un saut, héros seulement. Le vol ne blesse jamais (`VolPlane.actif()`), même s'il s'arrête contre un mur ; une voile fermée par le joueur, si. Tout nouveau moyen de voler passe par `VolPlane`.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill`, `/immortel` (la vie s'arrête à 1) ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
@@ -82,6 +81,8 @@ Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les 
 Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les décors et forêts, `Hud`, `Minimap`, `Carte`, `Dialogue`, `Pnjs` (Maëlle), `Ennemis` (les quatre squelettes de la porte) et `BulleEnnemis`.
 
 `main.gd` relie l'interface au joueur et lance l'écran « Chargement… » (`prechauffage.gd`), qui fait un tour de caméra pour éviter un gel en jeu.
+
+Sorti de la carte (`hors_carte.gd`, système `hors_carte`, allumé sur toutes les cartes) : sous -30 m, le héros revient au départ sans rien perdre, un ennemi à son poste. Seule la hauteur compte : tout nouveau lieu sous le terrain doit rester au-dessus de `hors_carte_y`. Une carte qui préfère le dernier sol touché met `hors_carte_dernier_sol` à 1 dans ses réglages.
 
 ### Joueur
 

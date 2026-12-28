@@ -24,6 +24,7 @@
 	"ciblage_tab_libre_m": 0.0,
 	"immortel_permis": 0.0,
 	"hors_carte_y": -30.0,
+	"hors_carte_dernier_sol": 0.0,
 	"chute_degats_par_m": 1.0,
 	"chute_sans_danger_m": 2.0,
 	"kill_rayon_m": 0.0,

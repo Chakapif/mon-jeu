@@ -4,24 +4,29 @@ extends Node
 ## =============================================================================
 ## Sortir de la carte est un défaut du jeu, pas une défaite. Sous « hors_carte_y »
 ## (data/reglages.json), bien plus bas que tout le terrain :
-##   - le héros revient au point de départ, sans rien perdre ;
+##   - le héros revient sans rien perdre : au point de départ, ou au dernier sol
+##     touché si la carte le demande (« hors_carte_dernier_sol », data/reglages.json).
+##     S'il retombe aussitôt au même endroit, c'est le départ ;
 ##   - un ennemi revient à son poste ; à la troisième chute il meurt : son poste
 ##     est au-dessus d'un trou, et une vague ne finirait jamais. Pas un boss.
 ## Aucun vol n'est surveillé : on ne regarde que la hauteur, pour que ni un vol
 ## plané, ni un tremplin, ni un passage sous les îles ne compte.
 ##
 ## Une ligne par chute dans le journal de partie, pour retrouver le trou :
-##   [chute] hors de la carte : joueur, dernier sol (x, y, z), repris en (x, y, z)
+##   [chute] hors de la carte : joueur, dernier sol (x, y, z), repris en (x, y, z), retour au départ
 ##
 ## Système « hors_carte » (data/systemes.json). Éteint, seul un héros protégé par
 ## /immortel est ramené. Posé par main.gd.
 
 const Ennemi := preload("res://scripts/ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
-const MESSAGE := "Sorti de la carte : retour au départ"
+const MESSAGE := "Sorti de la carte : %s"
 const DUREE_MESSAGE := 4.0
 const RONDE_ENNEMIS := 0.5  # secondes entre deux regards sur les ennemis
 const CHUTES_MAX := 3       # pour un même ennemi
+## « Aussitôt au même endroit », pour le retour au dernier sol touché.
+const AUSSITOT := 10.0      # secondes, le temps de la chute compris
+const MEME_ENDROIT := 5.0   # mètres
 
 var _avant_ronde := 0.0
 
@@ -51,10 +56,28 @@ func _est_sorti(corps: CharacterBody3D) -> bool:
 
 func _ramener_le_heros(joueur: CharacterBody3D) -> void:
 	var vol: Node3D = joueur.get_node("VolPlane")
-	_noter("joueur", joueur, " en vol" if vol.actif() else "")
+	var au_sol := _reprendre_au_dernier_sol(joueur)
+	var retour := "retour au dernier sol touché" if au_sol else "retour au départ"
+	_noter("joueur", joueur, "%s, %s" % [" en vol" if vol.actif() else "", retour])
 	vol.arreter()
-	_poser(joueur, joueur.get_node("RetourAuSpawn")._point_de_depart())
-	joueur.get_node("Ciblage").message(MESSAGE, DUREE_MESSAGE)
+	_poser(joueur, joueur.get_meta("dernier_sol") if au_sol else joueur.get_node("RetourAuSpawn")._point_de_depart())
+	joueur.get_node("Ciblage").message(MESSAGE % retour, DUREE_MESSAGE)
+
+
+# Au dernier sol touché plutôt qu'au départ ? Pas deux fois de suite au même
+# endroit : il y a sans doute un trou.
+func _reprendre_au_dernier_sol(joueur: CharacterBody3D) -> bool:
+	if Catalogue.reglage("hors_carte_dernier_sol") <= 0.0 or not joueur.has_meta("dernier_sol"):
+		return false
+	var sol: Vector3 = joueur.get_meta("dernier_sol")
+	var image := Engine.get_physics_frames()
+	var avant: Dictionary = joueur.get_meta("repris", {})
+	if not avant.is_empty() and sol.distance_to(avant["sol"]) < MEME_ENDROIT \
+			and image - int(avant["image"]) < AUSSITOT * Engine.physics_ticks_per_second:
+		joueur.remove_meta("repris")
+		return false
+	joueur.set_meta("repris", {"sol": sol, "image": image})
+	return true
 
 
 func _ramener_l_ennemi(ennemi: CharacterBody3D) -> void:
