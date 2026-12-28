@@ -59,7 +59,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur Maëlle | lui parler (à moins de 4 m) |
 | Clic droit bref sur un corps (tout près) | le fouiller |
 | Clic droit bref sur Gaspard | commercer |
-| F | fouiller tout ce qui est à portée ; ouvrir ou fermer la porte du donjon et de la tour de guet, entrer dans le canon (carte d'essai) ; ouvrir ton coffre, dans le donjon du château (carte d'essai) |
+| F | fouiller tout ce qui est à portée ; ouvrir ou fermer la porte du donjon, de la tour de guet et des tours du dôme, entrer dans le canon (carte d'essai) ; ouvrir ton coffre, dans le donjon du château (carte d'essai) |
 | Clic droit bref sur ton coffre ou une porte | comme `F` : l'ouvrir ; la porte se referme pareil (carte d'essai) |
 | Clic droit dans le sac | équiper ou boire |
 | Glisser un objet dans le sac | le changer de case, l'échanger ou compléter une pile (carte d'essai) |
