@@ -12,6 +12,8 @@ const LOIN := Vector3(200.0, 0.0, 0.0)
 const PRES := 8.0  # mètres entre un fantôme et ce qu'on voit de lui
 
 var _echecs := 0
+var _monde: Node3D
+var _joueur: CharacterBody3D
 var _fantomes: Fantomes
 
 
@@ -53,9 +55,9 @@ func _verifier(condition: bool, texte: String) -> void:
 
 func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
-	_fantomes = Fantomes.new()
-	root.add_child(_fantomes)
-	_fantomes.set_physics_process(false)
+	root.get_node("Joueur").reinitialiser()
+	_monter()
+	await physics_frame
 
 	print("-- Un corps détaché et caché --")
 	var sans := Detache.new()
@@ -79,6 +81,23 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+func _monter() -> void:
+	_monde = Node3D.new()
+	root.add_child(_monde)
+	current_scene = _monde
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = WorldBoundaryShape3D.new()
+	sol.add_child(forme)
+	_monde.add_child(sol)
+	_joueur = load("res://scenes/player.tscn").instantiate()
+	_monde.add_child(_joueur)
+	_joueur.global_position = Vector3(0.0, 0.5, 0.0)
+	_fantomes = Fantomes.new()
+	_monde.add_child(_fantomes)
+	_fantomes.set_physics_process(false)
+
+
 func _un_fantome(element: String) -> void:
 	var vrai := ResourceLoader.exists(Fantomes.CHEMIN % element)
 	print("-- %s (%s) --" % [element, "vrai fantôme" if vrai else "mannequin"])
@@ -93,6 +112,33 @@ func _un_fantome(element: String) -> void:
 	for i in 3:
 		await physics_frame
 	_verifier(_en_vue(fantome) > 0, "son corps le suit quand il s'envole")
+	_fantomes.retirer(element)
+	await physics_frame
+	for images: int in [-60, 6, 20]:
+		await _couper(element, images)
+
+
+# Le Sorcier meurt pendant que ce fantôme attaque, [param images] images après la fin de
+# l'annonce (avant, si c'est négatif) : ce qui reste de l'attaque n'éloigne pas son corps.
+func _couper(element: String, images: int) -> void:
+	root.get_node("Joueur").personnage.restaurer_tout()
+	_fantomes.ajouter(element, Vector3(10.0, 0.0, 0.0))
+	var fantome := _fantomes.de(element)
+	await physics_frame
+	fantome.attaquer(_joueur)
+	while fantome._attente > maxf(-images / 60.0, 0.0):
+		await physics_frame
+	for i in images:
+		await physics_frame
+	_fantomes.activer(false)
+	fantome.se_montrer()
+	fantome.global_position = Vector3(-60.0, 40.0, 25.0)
+	var toujours := true
+	for i in 60:
+		await physics_frame
+		toujours = toujours and _en_vue(fantome) > 0
+	_verifier(toujours, "coupé %s : son corps part avec lui" % (
+		"pendant l'annonce" if images < 0 else "%d images après l'annonce" % images))
 	_fantomes.retirer(element)
 	await physics_frame
 
