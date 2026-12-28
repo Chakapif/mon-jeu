@@ -356,6 +356,16 @@
 		"animations": {"repos": "CharacterArmature|Idle_Neutral"}
 	},
 	{
+		"id": "pnj_maitre_d_armes",
+		"nom": "Roland, maître d'armes",
+		"attitude": "amical",
+		"maitre_d_armes": true,
+		"icone_carte": "res://assets/icones/interface/talents.svg",
+		"description": "S'entraîne dans la cour du château. Il fait changer de talents, sans rien demander.",
+		"modele": "res://assets/quaternius/maitre_d_armes/maitre_d_armes.glb",
+		"animations": {"repos": "CharacterArmature|Idle_Sword"}
+	},
+	{
 		"id": "dragon_boss",
 		"nom": "Cethiel",
 		"famille": "dragon",
@@ -443,7 +453,7 @@
 		"duree_cadavre": 20.0,
 		"elephant": {
 			"_": "Réglages d'elephant.gd. m : mètres, s : secondes, part : de la vie du héros. foulees_m_s : la vitesse à laquelle le modèle ne patine pas.",
-			"corps": {"rayon_m": 1.35, "avant_m": 1.65, "arriere_m": -1.55, "hauteur_m": 4.6},
+			"corps": {"rayon_m": 1.35, "avant_m": 1.65, "arriere_m": -1.55, "hauteur_m": 4.6, "pointe_m": 3.9},
 			"rotation_degres_s": 55,
 			"foulees_m_s": {"marche": 2.1, "charge": 9.2},
 			"charge": {
@@ -453,6 +463,8 @@
 				"acceleration_s": 0.35,
 				"depassement_m": 8.0,
 				"distance_max_m": 30.0,
+				"siege_m": 18.0,
+				"siege_heros_m": 25.0,
 				"marge_contact_m": 0.4,
 				"degats_part": 0.4,
 				"recul_m": 7.0,

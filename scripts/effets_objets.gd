@@ -7,7 +7,7 @@ extends RefCounted
 ## le processeur : le rendu « compatibilité » les affiche toutes.
 
 const GROUPE := "effets_objets"
-const FUMEE := "res://assets/effets/particules/smoke_04.png"
+const FUMEE := "res://assets/effets/buff_pickup_vfx_lite/textures/t_smokepuff.png"
 const DUREE_ONDE := 0.45
 const AU_SOL := Vector3(0.0, 0.1, 0.0)
 

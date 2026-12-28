@@ -8,11 +8,15 @@ extends RefCounted
 ## une attaque peut donner la sienne ("degats_part").
 ##
 ##   const AutoAttaque := preload("res://scripts/auto_attaque.gd")
-##   var degats := AutoAttaque.frapper(joueur)         # valeur commune
-##   var degats := AutoAttaque.frapper(joueur, 0.05)   # sa propre part
-##   var degats := AutoAttaque.frapper(joueur, -1.0, 1.5)  # commune, moitié plus fort
+##   var degats := AutoAttaque.frapper(joueur, rarete)         # valeur commune
+##   var degats := AutoAttaque.frapper(joueur, rarete, 0.05)   # sa propre part
+##   var degats := AutoAttaque.frapper(joueur, rarete, -1.0, 1.5)  # commune, moitié plus fort
+##
+## « rarete » : l'équipement pour lequel ce monstre est réglé. Un héros qui le porte
+## perd exactement la part écrite (RegleDegats.rarete_de_reference).
 
 const CHEMIN := "res://scripts/bdd/data/auto_attaque.json"
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 
 ## Secondes entre deux coups : la valeur commune, sauf « intervalle_s » dans la
@@ -30,8 +34,9 @@ static func part() -> float:
 
 ## [param joueur] : le corps du joueur (il porte CombatJoueur). Renvoie les
 ## dégâts envoyés, avant armure. [param force] les multiplie (boss de vague).
-static func frapper(joueur: Node, sa_part := -1.0, force := 1.0) -> int:
+static func frapper(joueur: Node, rarete: String, sa_part := -1.0, force := 1.0) -> int:
 	var personnage = joueur.get_node("/root/Joueur").personnage
-	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * (sa_part if sa_part >= 0.0 else part()) * force), 1)
+	var voulue := (sa_part if sa_part >= 0.0 else part()) * force
+	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * RegleDegats.avant_armure(voulue, rarete)), 1)
 	joueur.get_node("CombatJoueur").recevoir_degats(degats)
 	return degats

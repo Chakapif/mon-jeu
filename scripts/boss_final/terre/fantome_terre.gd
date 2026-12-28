@@ -21,6 +21,7 @@ var _gestes: Node
 var _corps: Node3D
 var _rond: MeshInstance3D
 var _onde: MeshInstance3D  # ce qui gronde sous lui, avant l'écoute
+var _sortie: Tween  # il jaillit, puis replonge
 
 
 func _ready() -> void:
@@ -84,16 +85,16 @@ func _jaillir(joueur: Node3D, rang: int) -> void:
 	_corps.visible = true
 	_corps.global_transform = Transform3D(
 		Basis.looking_at(-haut, Vector3.BACK if absf(haut.z) < 0.9 else Vector3.RIGHT), point - haut * 8.0)
-	var sortie := _corps.create_tween()
-	sortie.tween_property(_corps, "global_position", point + haut * 5.0, 0.2)
-	sortie.tween_property(_corps, "global_position", point - haut * 10.0, 0.5)
+	_sortie = _corps.create_tween()
+	_sortie.tween_property(_corps, "global_position", point + haut * 5.0, 0.2)
+	_sortie.tween_property(_corps, "global_position", point - haut * 10.0, 0.5)
 	var vers: Vector3 = joueur.global_position - point
 	var touche: bool = vers.slide(haut).length() <= rayon and absf(vers.dot(haut)) < HAUTEUR_TOUCHEE \
 		and not _gestes.esquive(joueur)
 	if touche:
 		Punitions.pour(self).appliquer(joueur, "terre", "bruit", self)
 	jailli.emit(touche)
-	await sortie.finished
+	await _sortie.finished
 
 
 # Faux si l'attaque [param rang] a été coupée (arreter()), ou s'il est mort.
@@ -106,6 +107,19 @@ func _effacer() -> void:
 	_rond.visible = false
 	_onde.visible = false
 	_gestes.lacher()
+
+
+# Dressé, la gueule en haut, moitié moins long. Le pivot le garde debout quand on le
+# redresse.
+func _silhouette() -> Node3D:
+	if _sortie != null:
+		_sortie.kill()
+	var pivot := Node3D.new()
+	add_child(pivot)
+	_corps.reparent(pivot)
+	_corps.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3.ONE * 0.5), Vector3.UP * 3.0)
+	_corps.visible = true
+	return pivot
 
 
 static func _poser(noeud: Node3D, point: Vector3, haut: Vector3) -> void:

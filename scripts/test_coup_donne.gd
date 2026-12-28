@@ -35,7 +35,7 @@ func _verifier(condition: bool, texte: String) -> void:
 
 
 func _lancer() -> void:
-	root.get_node("Joueur").coup_donne.connect(func(cible: Node3D, sort: String, voulu: int, pris: int, evite: String) -> void:
+	root.get_node("Joueur").coup_donne.connect(func(cible: Node3D, sort: String, voulu: int, pris: int, evite: String, _critique: bool) -> void:
 		_recus.append([cible, sort, voulu, pris, evite]))
 	change_scene_to_file("res://scenes/essai.tscn")
 	for i in 900:

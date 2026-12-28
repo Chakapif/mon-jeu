@@ -25,6 +25,7 @@
 	"cible_libre": true,
 	"deplacer_sorts": true,
 	"arbre_talents": true,
+	"maitre_d_armes": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
 	"barre_objets": true,
@@ -41,6 +42,8 @@
 	"donjon_ouvert": true,
 	"regle_degats": true,
 	"vie_en_secondes": true,
+	"equipement_de_reference": true,
+	"recompenses_des_vagues": true,
 	"ciel_spatial": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
@@ -61,5 +64,6 @@
 	"elephants_guerre": true,
 	"camera_dos_au_mur": true,
 	"potions_en_plus": true,
-	"deux_qualites": true
+	"deux_qualites": true,
+	"murs_cassables": true
 }

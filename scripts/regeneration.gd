@@ -96,9 +96,11 @@ func avancer_temps(duree: float) -> void:
 # Points de mana rendus par seconde, [param quand] : "" ou "_en_combat".
 func _vitesse_mana(quand: String) -> float:
 	var secondes := Catalogue.reglage("mana_barre_pleine%s_s" % quand)
+	# La hâte fait partir plus de sorts : la mana suit.
+	var hate := 1.0 + personnage.hate()
 	if secondes > 0.0:
-		return personnage.obtenir_mana_max() / secondes
-	return Catalogue.reglage("mana_par_seconde" + quand)
+		return personnage.obtenir_mana_max() / secondes * hate
+	return Catalogue.reglage("mana_par_seconde" + quand) * hate
 
 
 func _sur_pv_change(pv: int, _pv_max: int) -> void:

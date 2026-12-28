@@ -343,6 +343,13 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 - Cinq fantômes et un Sorcier de 15 m : il faudra mesurer les images par seconde.
 - La mana doit suffire à esquiver, parer et incanter à ce rythme. À vérifier.
 
+### À regarder en essayant
+
+- [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
+- [ ] Le Kraken (`/plateforme eau`) : voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir
+- [ ] Le Phénix (`/plateforme feu`) : fermer la boucle autour de lui, reconnaître le vrai à son reflet, suivre la lueur de la vie bleue
+- [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
+
 **Les modèles**
 
 | Personnage | Où on en est |
@@ -350,5 +357,6 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
 | Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
-| Ver, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
+| Griffon | en place : `assets/boss_final/griffon/griffon.glb` |
+| Ver | en place : une tête et des anneaux, dans `assets/boss_final/ver/` ; son dos, où l'on court, garde des formes simples |
 | Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |

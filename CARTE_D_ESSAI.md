@@ -48,6 +48,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Éléphant de guerre | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
+| Des ennemis réglés pour un équipement donné | jouable |
 | Gardiens des îles | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -58,6 +59,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sensation d'impact | jouable |
 | Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
+| Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
@@ -65,6 +67,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
+| Murs qui se cassent | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
@@ -79,6 +82,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -123,10 +127,10 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards et la foudre s'apprennent ici. Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort efface l'arbre.
+Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards et la foudre s'apprennent ici. Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
-- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
+- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : l'arbre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Tous les talents sont dans scripts/bdd/data/talents.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -778,6 +782,27 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 | Vie d'un bijou | 40 | 40 | `scripts/bdd/data/objets.json` |
 | Nom de l'emplacement du casque | Casque | Tête | `scripts/bdd/data/emplacements.json` |
 
+## Des ennemis réglés pour un équipement donné
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un ennemi normal est réglé pour un équipement complet peu commun de ton niveau, un boss ou un gardien pour un rare, le Sorcier pour un épique. Mieux équipé, on gagne plus vite et on tient plus longtemps ; moins bien, c'est l'inverse. Dans une vague, où ils frappent à plusieurs, chaque squelette frappe moins fort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Affronter un squelette, puis Cethiel, avec une arme et une armure différentes.
+- **Pour le mettre dans le jeu** : Mettre "equipement_de_reference": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json ; reporter « part_du_coup » de scripts/bdd/data/essai/vagues.json dans scripts/bdd/data/vagues.json. Le système « regle_degats » doit être allumé.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
+| Gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
+| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
+
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -951,6 +976,16 @@ Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et de
 | Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
 | Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
 
+## Maître d'armes et arbres enregistrés
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, à chaque niveau regagné. On garde trois arbres, avec chacun sa barre de sorts. Mettre un nouveau point est libre partout ; reprendre un point, tout reprendre ou passer à un autre arbre se fait chez Roland, gratuitement.
+
+- **Où** : Dans la cour du château, au sud du passage, entre ses deux mannequins de bois.
+- **Comment l'essayer** : Mettre quelques points (N), mourir, puis regagner des niveaux : l'arbre revient. Clic droit sur Roland : la fenêtre s'ouvre à son nom, on peut y reprendre des points et choisir l'arbre 1, 2 ou 3.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : comme l'arbre de talents, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Le nombre d'arbres est dans scripts/bdd/data/talents.json (arbres_enregistres).
+
 ## Mana : remontée rapide
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -1072,6 +1107,24 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+
+## Murs qui se cassent
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
+
+- **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Les murs du château, eux, ne se cassent pas.
+- **Comment l'essayer** : Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « murs_cassables » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et nommer les pans dans scripts/bdd/data/murs_cassables.json, par exemple "murs": ["Mur_Nord_1", "Mur_Sud_2"].
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où est le mur d'essai (m) | [] | [{ "x": 131.0, "y": 0.5, "z": 59.0, "cap_degres": -90.0 }] | `scripts/bdd/data/murs_cassables.json` |
+| coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
+| largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
+| distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
+| héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
 
 ## Un numéro par objet
 
@@ -1333,6 +1386,20 @@ Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
 
+## Les vagues dures rapportent plus
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Plus la vague est dure, plus un squelette donne d'expérience, et plus il a de chances de laisser un second objet : rien de plus à la vague 1, moitié plus dès la vague 20. Les boss de vague ne donnent rien de plus.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /vague 15 ; fouiller les corps.
+- **Pour le mettre dans le jeu** : Mettre "recompenses_des_vagues": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Expérience et butin en plus, au plus (0.5 = +50 %) | 0.5 | 0.5 | `scripts/bdd/data/vagues.json` |
+
 ## Une seule règle pour les dégâts
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
@@ -1405,7 +1472,7 @@ Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : comm
 
 **État** : jouable (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
 
-À portée d'une chose qui s'ouvre, se fouille ou se ramasse, le texte parle du clic droit : ton coffre, les portes, le canon, les corps, les coffres à butin, les objets au sol. La touche F marche toujours, sans viser.
+À portée d'une chose qui s'ouvre, se fouille ou se ramasse, le texte parle du clic droit : ton coffre, les portes, le canon, les corps, les coffres à butin, les objets au sol. Plusieurs corps côte à côte : un seul texte, sur celui que le clic ouvrirait. La touche F marche toujours, sans viser.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : S'approcher d'une porte, du canon ou d'un corps, lire le texte, puis clic droit dessus.
@@ -1592,7 +1659,7 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-La vie des boss et des monstres suit le niveau et l'arme, pour que les combats gardent leur durée.
+La vie des boss et des gardiens suit le niveau du héros, pour que les combats gardent leur durée.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Affronter Cethiel à deux niveaux différents.

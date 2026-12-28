@@ -1,0 +1,21 @@
+{
+	"id": "murs_cassables",
+	"nom": "Murs qui se cassent",
+	"description": "Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.",
+	"ou": "Un mur d'essai, posé à part près de l'éléphant de guerre. Les murs du château, eux, ne se cassent pas.",
+	"lieu": [131, 0.5, 58],
+	"comment": "Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.",
+	"trace": "\\[combat\\] .* : (percé$|fissuré, encore)",
+	"reglages": [
+		{"nom": "où est le mur d'essai (m)", "fichier": "murs_cassables.json", "cle": "isoles"},
+		{"nom": "coups pour percer", "fichier": "murs_cassables.json", "cle": "coups"},
+		{"nom": "largeur de la brèche (m)", "fichier": "murs_cassables.json", "cle": "largeur_m"},
+		{"nom": "distance à laquelle l'éléphant charge un mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_m"},
+		{"nom": "héros plus loin que ça : l'éléphant contourne (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_heros_m"}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « murs_cassables » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et nommer les pans dans scripts/bdd/data/murs_cassables.json, par exemple \"murs\": [\"Mur_Nord_1\", \"Mur_Sud_2\"].",
+	"noeud": "",
+	"systeme": "murs_cassables"
+}

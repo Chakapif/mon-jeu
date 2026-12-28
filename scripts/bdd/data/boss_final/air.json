@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "Plateforme de l'AIR : le Griffon (carte d'essai, système « boss_final »). Distances en mètres, durées en secondes. Une « part » est une part de 1 (0.15 : 15 % de la vie maximale). Ce que coûte une chute est dans commun.json.",
 	"arene": {
-		"_": "« ecart_m » : du centre de l'arène au centre d'un îlot. « chute_m » : plus bas que ça sous les îlots, l'Esprit du vent attrape le joueur. « rotation_deg_s » : après la mi-vie, atteinte en « rotation_elan_s ». « repit_retour_s » : remonté depuis moins longtemps, on n'a pas eu le temps de changer d'îlot, l'attaque épargne.",
+		"_": "« ecart_m » : du centre de l'arène au centre d'un îlot. « chute_m » : plus bas que ça sous les îlots, l'Esprit du vent attrape le joueur. « rotation_deg_s » : après la mi-vie, atteinte en « rotation_elan_s ». « repit_retour_s » : remonté depuis moins longtemps, on n'a pas eu le temps de changer d'îlot, l'attaque épargne. « teinte_ilots » : multiplie les couleurs des trois îlots ; la lumière de la carte d'essai est forte et un peu bleue, en blanc (ffffff) la pierre sort presque blanche.",
 		"ecart_m": 22.0,
 		"chute_m": 12.0,
 		"rotation_deg_s": 5.0,
@@ -9,6 +9,7 @@
 		"repit_retour_s": 4.0,
 		"repose_s": 1.5,
 		"depart": "ruines",
+		"teinte_ilots": "b8b8a8",
 		"ilots": {
 			"roc": { "rayon_m": 10.0, "angle_deg": -90.0 },
 			"ruines": { "rayon_m": 11.0, "angle_deg": 30.0 },

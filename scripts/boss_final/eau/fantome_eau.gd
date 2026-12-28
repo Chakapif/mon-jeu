@@ -14,6 +14,7 @@ var _fiche: Dictionary
 var _bras: Node3D
 var _bande: MeshInstance3D
 var _matiere: StandardMaterial3D
+var _coup: Tween  # la tentacule qui s'abat
 
 
 func _ready() -> void:
@@ -81,8 +82,8 @@ func _physics_process(delta: float) -> void:
 
 func _frapper(_joueur: Node3D) -> void:
 	var duree := float(_fiche["balayage_s"])
-	var tombe := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tombe.tween_property(_bras, "rotation:x", _bras.rotation.x + PI / 2.0, 0.15)
+	_coup = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_coup.tween_property(_bras, "rotation:x", _bras.rotation.x + PI / 2.0, 0.15)
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if sous_la_tentacule(joueur.global_position):
 			Punitions.pour(self).appliquer(joueur, "eau", "fantome_kraken")
@@ -91,6 +92,14 @@ func _frapper(_joueur: Node3D) -> void:
 
 func _effacer() -> void:
 	_montrer(false)
+
+
+# Une tentacule de 5 m, debout.
+func _silhouette() -> Node3D:
+	if _coup != null:
+		_coup.kill()
+	_bras.scale = Vector3.ONE * 5.0 / float(_fiche["hauteur_m"])
+	return _bras
 
 
 func _montrer(oui: bool) -> void:

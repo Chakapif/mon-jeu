@@ -3,11 +3,12 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## rayon_marchand.gd — Ce que vend un marchand, par emplacement, avec les prix
 ## =============================================================================
 ## L'onglet « Acheter » de boutique_onglets.gd. Prix en rouge : la bourse ne suffit
-## pas. Bord vert : l'objet vaut mieux que celui qui est porté (Butin.force).
+## pas. Bord vert : l'objet vaut mieux que celui qui est porté.
 
 ## Clic sur un article.
 signal demande(cle: String)
 
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const TROP_CHER := Color("#ff6659")
 const MIEUX := Color("#6fd66f")
@@ -78,7 +79,7 @@ func _texte(cle: String) -> String:
 
 func _adapter(bouton: Button, cle: String) -> void:
 	bouton.pressed.connect(demande.emit.bind(cle))
-	bouton.tooltip_text = "\n".join([bouton.tooltip_text] + _donnees.effets_de(cle))
+	bouton.tooltip_text = "\n".join([bouton.tooltip_text] + _donnees.effets_de(cle) + [_donnees.comparaison(cle)]).strip_edges()
 	bouton.set_meta("quantite", int(_stock[cle]))
 	if int(_stock[cle]) <= 0:
 		_marquer_epuise(bouton)
@@ -88,8 +89,11 @@ func _adapter(bouton: Button, cle: String) -> void:
 	poser_prix(bouton, Marchand.prix_achat(cle), _bourse)
 
 
-# Deux places pour les anneaux : mieux que le moins bon des deux.
+# Deux places pour les anneaux : mieux que le moins bon des deux. Avec les
+# caractéristiques : quelque chose monte et rien ne baisse.
 func _vaut_mieux(cle: String) -> bool:
+	if Caracteristiques.actif():
+		return Caracteristiques.avis(get_node("/root/Joueur").comparer(cle).get("ecarts", {})) == "mieux"
 	return Equipement.emplacements_pour(Catalogue.obtenir_objet(cle)["emplacement"]).any(func(place: String) -> bool:
 		return Butin.force(cle) > Butin.force(_equipement.get(place, {}).get("cle", "")))
 

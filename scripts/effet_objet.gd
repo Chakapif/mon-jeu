@@ -29,7 +29,7 @@ static func appliquer(monde: Node3D, lancer: Dictionary, coup: int, point: Vecto
 	if lancer["effet"] == "degats":
 		for blesse in Explosion.declencher(monde, point, lancer["rayon"], coup, CAMP, null,
 				lancer.get("effet_visuel", "")):
-			touches.append([blesse[0], coup, blesse[1]])
+			touches.append([blesse[0], blesse[2], blesse[1]])
 		return touches
 	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
 		if _controler(ennemi, lancer, point, depuis):

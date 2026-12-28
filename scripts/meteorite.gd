@@ -96,7 +96,7 @@ func _blesser(cible: Node3D) -> void:
 				roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * part), true)
 	elif "personnage" in cible:
 		debug.annoncer_coup("météorite")
-		Explosion.blesser(cible, roundi(cible.personnage.obtenir_pv_max() * part))
+		Explosion.blesser(cible, roundi(cible.personnage.obtenir_pv_max() * part), false)
 
 
 func _noter(message: String) -> void:

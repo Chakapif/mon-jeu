@@ -83,6 +83,8 @@ func _plateforme() -> void:
 func _poser(id: String, ecart: Vector3) -> Node3D:
 	_joueur.global_position = SOL + Vector3.UP * 0.1
 	_joueur.velocity = Vector3.ZERO
+	# Guéri : sans armure, les coups de tout le test finiraient par le tuer.
+	root.get_node("Joueur").personnage.definir_pv(1000000)
 	var e: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 	e.id_pnj = id
 	e.position = SOL + ecart + Vector3.UP * 0.05
