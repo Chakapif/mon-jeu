@@ -10,6 +10,7 @@ extends SceneTree
 const Regle := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
+const Apparition := preload("res://scripts/apparition.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const DONNEES := "res://scripts/bdd/data/"
@@ -219,6 +220,7 @@ func _en_vrai() -> void:
 		_info_bulle(scene, p, niveau)
 		await _duree_d_un_combat(scene, joueur, p, niveau)
 	await _la_vie_suit(scene, p)
+	await _la_part_ne_bouge_pas(scene, p)
 	await _tableau(joueur, p)
 	scene.free()
 
@@ -319,6 +321,31 @@ func _la_vie_suit(scene: Node, p: Personnage) -> void:
 	ennemi.subir_degats(100000)
 	_verifier(annonces == [0] and p.obtenir_niveau() == niveau + 1, "sa mort s'annonce une fois, et donne un niveau")
 	ennemi.free()
+
+
+# Blessé à 40 %, chaque ennemi de la table garde sa part à chaque niveau du héros (à
+# l'arrondi d'un point de vie près), qu'une vague l'ait renforcé ou non.
+func _la_part_ne_bouge_pas(scene: Node, p: Personnage) -> void:
+	for fiche: Dictionary in Catalogue.filtrer_pnjs(func(f: Dictionary) -> bool: return f.get("tient_s", 0.0) > 0.0):
+		for vague: float in [1.0, 1.5]:
+			p.perdre_les_niveaux()
+			var ennemi := Apparition.creer(fiche["id"])
+			scene.add_child(ennemi)
+			ennemi.set_physics_process(false)
+			ennemi.renforcer(vague, 1.0)
+			await _images(1)
+			var vie: Personnage = ennemi.personnage
+			var au_depart := vie.obtenir_pv_max()
+			vie.definir_pv(roundi(au_depart * 0.4))
+			var ecart := 0.0  # au pire, en points de vie
+			for niveau in Catalogue.niveau_max() - 1:
+				var part := float(vie.obtenir_pv()) / vie.obtenir_pv_max()
+				p.gagner_niveaux(1)
+				ecart = maxf(ecart, absf(vie.obtenir_pv() - part * vie.obtenir_pv_max()))
+			_verifier(vie.obtenir_pv_max() > au_depart and ecart <= 0.51,
+				"%s, vague × %.1f : de %d à %d PV en %d niveaux, sa part passe de 40 à %.1f %%" % [fiche["nom"], vague,
+					au_depart, vie.obtenir_pv_max(), Catalogue.niveau_max() - 1, 100.0 * vie.obtenir_pv() / vie.obtenir_pv_max()])
+			ennemi.free()
 
 
 # L'info-bulle et le profil annoncent ce que le combat inflige.

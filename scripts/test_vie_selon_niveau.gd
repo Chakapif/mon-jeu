@@ -99,6 +99,7 @@ func _tester_auto_comptee() -> void:
 		_verifier(duree >= 110.0 and duree <= 130.0,
 				"niveau %d : combat simulé, Cethiel (%d PV) tombe en %.0f s" % [niveau, pv, duree])
 	_tester_barre_sans_effet(joueur, perso)
+	_tester_boss_blesses(scene, perso)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -118,6 +119,31 @@ func _tester_barre_sans_effet(joueur: Node, perso: Personnage) -> void:
 			VieSelonNiveau.vie_pour(joueur, 120.0), dragon, VieSelonNiveau.vie_dragon(joueur)])
 	for i in barre.size():
 		perso.sorts.placer_dans_barre(i, barre[i])
+
+
+# Boss blessés à 40 % : ils y restent quand le héros gagne des niveaux. La vie du
+# dragon volant suit ; celle de Cethiel est fixée à son arrivée.
+func _tester_boss_blesses(scene: Node, perso: Personnage) -> void:
+	var vol: Node = scene.get_node("Essais/DragonVolant/Combat")
+	var evenement := get_first_node_in_group("evenement_manche")
+	var cethiel: Node3D = evenement._corps_du_boss()
+	perso.perdre_les_niveaux()
+	vol._regler_la_vie()
+	evenement._regler_la_vie(cethiel)
+	for boss: Node3D in [vol.cible, cethiel]:
+		var vie: Personnage = boss.personnage
+		var au_depart := vie.obtenir_pv_max()
+		vie.definir_pv(roundi(au_depart * 0.4))
+		var ecart := 0.0
+		for niveau in Catalogue.niveau_max() - 1:
+			perso.gagner_niveaux(1)
+			vol._regler_la_vie()  # à chaque image, en jeu
+			ecart = maxf(ecart, absf(vie.obtenir_pv() / float(vie.obtenir_pv_max()) - 0.4))
+		_verifier(ecart < 0.01 and (vie.obtenir_pv_max() > au_depart) == (boss == vol.cible),
+				"%s : de %d à %d PV en %d niveaux, il reste à 40 %% (au pire %.1f point d'écart)" % [
+				vie.obtenir_nom(), au_depart, vie.obtenir_pv_max(), Catalogue.niveau_max() - 1, ecart * 100.0])
+		perso.perdre_les_niveaux()
+		vol._regler_la_vie()
 
 
 # Secondes pour retirer « pv », pas à pas : la barre enchaînée (la capacité
