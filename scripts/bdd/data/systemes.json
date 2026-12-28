@@ -32,6 +32,7 @@
 	"donjon_ouvert": false,
 	"regle_degats": false,
 	"vie_en_secondes": false,
+	"caracteristiques": false,
 	"ciel_spatial": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,

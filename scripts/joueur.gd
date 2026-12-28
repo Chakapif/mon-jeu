@@ -20,6 +20,7 @@ extends Node
 ## `preload("res://scripts/joueur.gd").new()`.
 
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 var personnage: Personnage
 var inventaire: Inventaire
@@ -85,6 +86,28 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	inventaire.retirer(id_objet, 1)
 	_noter("équipé", id_objet)
 	return true
+
+
+## Ce qui changerait en équipant [param cle] : {} s'il n'y a rien à comparer, sinon
+## "ecarts" (voir Caracteristiques.ecarts()) et "arme", le nom de celle qu'il aurait
+## alors en main.
+func comparer(cle: String) -> Dictionary:
+	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+	if not Caracteristiques.actif() or not Butin.a_un_niveau(cle) or Equipement.emplacements_pour(sorte).is_empty():
+		return {}
+	var portes := {}
+	for place: String in Equipement.emplacements():
+		portes[place] = personnage.equipement.obtenir(place)
+	portes["arme"] = personnage.arme_de_combat()
+	var place := _emplacement_a_remplir(sorte)
+	if portes[place] == cle:
+		return {}
+	var avant := personnage.bilan()
+	portes[place] = cle
+	return {
+		"ecarts": Caracteristiques.ecarts(avant, personnage.caracteristiques.bilan(personnage, portes.values())),
+		"arme": Catalogue.obtenir_objet(portes["arme"]).get("nom", "mains nues"),
+	}
 
 
 # "" si cette carte n'a pas d'emplacement pour ça.

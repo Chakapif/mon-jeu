@@ -602,7 +602,9 @@ func _foudroyer() -> void:
 
 # Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
-	return get_node("/root/Joueur").personnage.degats_de(int(_en_cours[champ]), bonus_degats)
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	return heros.degats_de(int(_en_cours[champ]), bonus_degats,
+		heros.caracteristique_de(_en_cours))
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
