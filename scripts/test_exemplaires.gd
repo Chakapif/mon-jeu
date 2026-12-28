@@ -525,17 +525,27 @@ func _mesurer() -> void:
 		for fiche: Dictionary in fiches:
 			while fiche["histoire"].size() < 10:
 				fiche["histoire"].append(fiche["histoire"][0].duplicate())
+	_registre._textes.clear()
+	_registre._a_ecrire = true
+	var debut := Time.get_ticks_usec()
+	_registre._sur_partie_ecrite()
+	var tout := (Time.get_ticks_usec() - debut) / 1000.0
 	_sac.ajouter(EPEE)
 	var debug := root.get_node("Debug")
-	var debut := Time.get_ticks_usec()
+	debut = Time.get_ticks_usec()
 	for i in 200:
 		debug.noter_objet("reçu", EPEE)
 	var une := (Time.get_ticks_usec() - debut) / 200.0
-	debut = Time.get_ticks_usec()
-	for i in 20:
-		_registre._a_ecrire = true
+	var ecriture := 0.0
+	for i in 20:  # un objet passe du sac au coffre, puis revient
+		for inventaire: Inventaire in ([_sac, _coffre] if i % 2 == 0 else [_coffre, _sac]):
+			if inventaire.possede(EPEE):
+				inventaire.retirer(EPEE)
+			else:
+				inventaire.ajouter(EPEE)
+		debut = Time.get_ticks_usec()
 		_registre._sur_partie_ecrite()
-	var ecriture := (Time.get_ticks_usec() - debut) / 20000.0
+		ecriture += (Time.get_ticks_usec() - debut) / 20000.0
 	debut = Time.get_ticks_usec()
 	for i in 20:
 		_registre._sur_partie_ecrite()
@@ -544,10 +554,18 @@ func _mesurer() -> void:
 	for i in 10:
 		_auto._sauvegarder_partie()
 	var partie := (Time.get_ticks_usec() - debut) / 10000.0
-	print("        %d objets : un mouvement %.0f µs ; avec la sauvegarde %.2f ms, %.2f ms si rien n'a changé ; la sauvegarde elle-même %.1f ms ; registre %d Ko"
-		% [_registre.numeros().size(), une, ecriture, rien, partie, FileAccess.get_file_as_bytes(REGISTRE).size() / 1024])
+	print("        %d objets : un mouvement %.0f µs ; avec la sauvegarde %.2f ms, %.2f ms si rien n'a changé, %.1f ms la première fois ; la sauvegarde elle-même %.1f ms ; registre %d Ko"
+		% [_registre.numeros().size(), une, ecriture, rien, tout, partie, FileAccess.get_file_as_bytes(REGISTRE).size() / 1024])
 	_verifier(une < 5000.0 and ecriture < 50.0, "invisible")
 	_d_accord("coffre plein")
+	var objets := _objets()
+	var histoires := {}
+	for n: int in _registre.numeros():
+		histoires[n] = [_ou(n), _etapes(n)]
+	await _rouvrir()
+	_verifier(_objets() == objets and _registre.numeros().size() == histoires.size()
+		and histoires.keys().all(func(n: int) -> bool: return [_ou(n), _etapes(n)] == histoires[n]),
+		"rouverte : les mêmes histoires, écrites fiche par fiche")
 
 
 func _tester_la_carte_de_jeu() -> void:

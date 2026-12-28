@@ -45,6 +45,7 @@ var _carte := ""
 var _dernier := 0
 var _fiches := {}            # clé d'objet -> ses fiches, de la plus ancienne à la plus récente
 var _finies: Array = []      # sorties du jeu, à archiver à la prochaine écriture
+var _textes := {}            # numéro -> sa fiche en JSON : seules celles qui changent se réécrivent
 var _annonces := {}          # clé -> ["perdu", suite] : noté juste avant de se faire
 var _seuls := {}             # identifiant d'objet -> vrai s'il ne s'empile pas
 var _a_ecrire := false
@@ -160,6 +161,7 @@ func _vider() -> void:
 	_dernier = 0
 	_fiches = {}
 	_finies = []
+	_textes = {}
 	_a_ecrire = false
 
 
@@ -263,6 +265,7 @@ func _ajouter_etape(une: Dictionary, quoi: String, lieu: String, detail: String)
 	if une["histoire"].size() > ETAPES_MAX:
 		une["histoire"].remove_at(PREMIERES)
 		une["coupees"] += 1
+	_textes.erase(une["numero"])
 
 
 # --- Les fichiers --------------------------------------------------------------------
@@ -331,14 +334,17 @@ func _ecrire() -> void:
 		_finies = []
 		if trop:
 			DirAccess.rename_absolute(archive, archive + ".ancien")
-	var objets: Array = []
+	var objets := PackedStringArray()
 	for fiches: Array in _fiches.values():
-		objets.append_array(fiches)
+		for une: Dictionary in fiches:
+			if not _textes.has(une["numero"]):
+				_textes[une["numero"]] = JSON.stringify(une, "", false)
+			objets.append(_textes[une["numero"]])
 	# D'abord à côté : un arrêt en pleine écriture laisse l'ancien entier.
 	var fichier := _fichier()
 	var sortie := FileAccess.open(fichier + ".tmp", FileAccess.WRITE)
 	if sortie != null:
-		sortie.store_string(JSON.stringify({"version": VERSION, "dernier": _dernier, "objets": objets}, "", false))
+		sortie.store_string("{\"version\":%d,\"dernier\":%d,\"objets\":[%s]}" % [VERSION, _dernier, ",".join(objets)])
 		var erreur := sortie.get_error()
 		sortie.close()
 		if erreur == OK and DirAccess.rename_absolute(fichier + ".tmp", fichier) == OK:
