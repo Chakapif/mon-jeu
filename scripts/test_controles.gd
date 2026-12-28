@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SOL := Vector3(0.0, 300.0, 0.0)
 const DECOR := 1
 const ARBRES := 4
@@ -605,7 +606,9 @@ func _gros_coup() -> void:
 	_verifier(_combat.stats.pv_courants >= pv and _a_plat(hache.global_position, ici) < 0.05, "pendant l'annonce : rien, et il ne bouge pas")
 	await _secondes(0.2)
 	var perdus: int = pv - _combat.stats.pv_courants
-	_verifier(perdus > 150 and perdus <= 240, "resté dedans : un gros coup (%d de vie sur 1000)" % perdus)
+	var sans_armure := 1000.0 * RegleDegats.avant_armure(hache.donnees["geste_annonce"]["degats_part"], hache.rarete_de_reference())
+	_verifier(perdus > sans_armure * 0.62 and perdus <= roundi(sans_armure),
+		"resté dedans : un gros coup (%d de vie sur 1000, %d au plus)" % [perdus, roundi(sans_armure)])
 	_verifier(Etourdissement.est_etourdi(_joueur), "et étourdi")
 	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "le cercle a disparu")
 	await _secondes(0.85)

@@ -19,6 +19,7 @@ const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
 const HAUTEUR_TOUCHEE := 2.0
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var fiche: Dictionary       ## « geste_annonce » de pnjs.json
 var annonce := 0.0          ## secondes avant que le coup s'abatte
@@ -125,7 +126,9 @@ func _abattre() -> void:
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
-		var degats := roundi(maximum * float(fiche["degats_part"]))
+		# La part écrite est celle qu'il perd, son armure comptée (regle_degats.gd).
+		var degats := roundi(maximum * _ennemi.force
+			* RegleDegats.avant_armure(fiche["degats_part"], _ennemi.rarete_de_reference()))
 		suites.append("paré" if fiche["parable"] and combat.bouclier_leve() else "touché")
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
