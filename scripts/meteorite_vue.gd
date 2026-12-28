@@ -103,6 +103,8 @@ func _sur_choc() -> void:
 	var echelle := Vector3.ONE * _rayon / RAYON_DES_SCENES
 	var choc: Node3D = CHOC.instantiate()
 	choc.scale = echelle
+	choc.get_node("Pierres").mesh = _mesh_rocher()
+	choc.get_node("Pierres").material_override = _matiere_roche(0.35)
 	add_child(choc)
 	for gerbe in choc.find_children("*", "CPUParticles3D"):
 		gerbe.emitting = true
