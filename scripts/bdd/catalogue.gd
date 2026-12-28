@@ -55,6 +55,7 @@ const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
+const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
@@ -68,6 +69,7 @@ const CHEMIN_NIVEAUX := "res://scripts/bdd/data/niveaux.json"
 const CHEMIN_QUETES := "res://scripts/bdd/data/quetes.json"
 const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
+const CHEMIN_TALENTS := "res://scripts/bdd/data/talents.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
@@ -91,6 +93,8 @@ static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
 static var _controles: Dictionary = {}
+static var _talents: Dictionary = {}
+static var _meteorites: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _outils: Dictionary = {}
 static var _qualites: Dictionary = {}  # celles des outils, par identifiant
@@ -140,11 +144,13 @@ static func _assurer_chargement() -> void:
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
+	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
 	_qualites = {}
 	for qualite in _outils.get("qualites", []):
 		_qualites[qualite["id"]] = qualite
+	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
@@ -496,6 +502,11 @@ static func reglages_controles() -> Dictionary:
 	return _controles
 
 
+static func reglages_meteorites() -> Dictionary:
+	_assurer_chargement()
+	return _meteorites
+
+
 static func lister_objets() -> Array:
 	_assurer_chargement()
 	return _objets.values()
@@ -698,6 +709,12 @@ static func lister_quetes() -> Array:
 static func paliers_reputation() -> Array:
 	_assurer_chargement()
 	return _reputation
+
+
+## L'arbre de talents (data/talents.json) ; ses règles sont dans talents.gd.
+static func arbre_talents() -> Dictionary:
+	_assurer_chargement()
+	return _talents
 
 
 ## Réglages du marchand (data/marchand.json).

@@ -23,6 +23,8 @@ const Boucle := preload("res://scripts/boss_final/foudre/boucle.gd")
 const Silence := preload("res://scripts/boss_final/foudre/silence.gd")
 const Gardien := preload("res://scripts/boss_final/foudre/gardien.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Nuages := preload("res://scripts/boss_final/foudre/nuages.gd")
+const NUAGE := preload("res://scripts/boss_final/foudre/nuage_du_circuit.gdshader")
 const DU_FIL := Vector3(0, 0.15, 0)  # le fil traîne au sol, derrière les pieds
 const RETRAIT := 2.0
 
@@ -50,6 +52,7 @@ var _r: Dictionary = Formes.reglages()["phase_circuit"]
 var _haut := 0.0  # sa hauteur au-dessus du fil, en mètres
 var _debuts: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _nuages: Array[Node3D] = []
+var _brume: ShaderMaterial  # la matière de ces nuages
 var _tour := 0.0  # sens de la boucle : 1 ou -1, 0 à l'arrêt
 var _anneau: MeshInstance3D  # la borne, au sol
 var _sur_le_morceau: Vector3  # sa place sur le premier morceau, qui bouge
@@ -397,18 +400,27 @@ func _poser_un_nuage(point: Vector3) -> void:
 	forme.radius = rayon
 	forme.height = 0.6
 	var nuage := _corps(forme, point + Vector3.DOWN * 0.3)
-	for bosse: Vector3 in [Vector3.ZERO, Vector3(0.9, -0.1, 0.3), Vector3(-0.8, -0.1, -0.5), Vector3(-0.2, -0.15, 0.9)]:
-		var boule := SphereMesh.new()
-		boule.radius = rayon * (1.0 if bosse == Vector3.ZERO else 0.7)
-		boule.height = boule.radius * 0.7
-		var brume := StandardMaterial3D.new()
-		brume.albedo_color = Color(0.75, 0.8, 0.95)
-		brume.emission_enabled = true
-		brume.emission = Color(0.35, 0.45, 0.7)
-		var maille := Formes.maille(boule, brume)
-		maille.position = bosse * rayon * 0.6 + Vector3.DOWN * (boule.height / 2.0 - 0.3)
-		nuage.add_child(maille)
+	if _brume == null:
+		_brume = ShaderMaterial.new()
+		_brume.shader = NUAGE
+		_brume.set_shader_parameter("bruit", Nuages.creer_bruit())
+	# Un cœur large, et un tour de bosses, grosses et petites en alternance.
+	_poser_une_bosse(nuage, Vector3.ZERO, rayon, 0.3)
+	for i in 7:
+		var grosse := i % 2 == 0
+		var place := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 7.0 + point.x) * rayon * (0.72 if grosse else 0.85)
+		_poser_une_bosse(nuage, place, rayon * (0.55 if grosse else 0.4), 0.32 if grosse else 0.15)
 	_nuages.append(nuage)
+
+
+# [param haut] : le sommet de la bosse, au-dessus du milieu du nuage.
+func _poser_une_bosse(nuage: Node3D, place: Vector3, rayon: float, haut: float) -> void:
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 1.1
+	var maille := Formes.maille(boule, _brume)
+	maille.position = place + Vector3.UP * (haut - boule.height / 2.0)
+	nuage.add_child(maille)
 
 
 # Un pont de foudre : du troisième morceau au quatrième (le long de X), puis du

@@ -117,6 +117,8 @@ func _ready() -> void:
 	get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", false)
 	if not _gabarit.is_empty():
 		_ecarter_l_eau_et_l_escalier()
+	elif Catalogue.systeme_actif("chemins_ennemis"):
+		_ecarter_le_bas_de_l_escalier()
 	duree_lecture_ms = Time.get_ticks_msec() - debut
 	_calculer()
 
@@ -159,6 +161,16 @@ func _ecarter_l_eau_et_l_escalier() -> void:
 		Vector3(bornes.size.x, maxf(bornes.end.y - eau, 1.0), bornes.size.z))
 	for iles: Node3D in _racine.get_tree().get_nodes_in_group("iles_volantes"):
 		for contour in PlaceDeCombat.emprise_escalier(iles):
+			_geometrie.add_projected_obstruction(contour, bornes.position.y, bornes.size.y, false)
+
+
+# L'escalier des îles sort du lac après le calcul. On passe à côté de ses premières
+# marches, et dessous quand elles sont assez hautes.
+func _ecarter_le_bas_de_l_escalier() -> void:
+	var bornes := _geometrie.get_bounds()
+	for iles: Node3D in _racine.get_tree().get_nodes_in_group("iles_volantes"):
+		var contour := PlaceDeCombat.bas_de_l_escalier(iles, _maillage.agent_height + 1.0)
+		if not contour.is_empty():
 			_geometrie.add_projected_obstruction(contour, bornes.position.y, bornes.size.y, false)
 
 

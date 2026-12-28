@@ -177,6 +177,7 @@ Aucun n'est encore placé dans les scènes du jeu. `scripts/test_modeles.gd` les
 | `kaykit/furniture` | 53 modèles : meubles d'intérieur | [KayKit-Furniture-Bits-1.0](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0), commit `96d5930` |
 | `quaternius/creatures` | 14 créatures animées : gobelin, loup, orcs, dragons, démon, yéti, champignon, fantôme, blob, géant, Hywirl (Élémentaire de foudre), Goleling (ses gardiens) | Quaternius, via poly.pizza (pages listées dans son `License.txt`) |
 | `quaternius/maison-modulaire` | 5 pièces pour construire une maison (sol, murs, cadre de porte, poteau) et les matières du toit | Quaternius, « Medieval Village MegaKit » ; copie de la banque, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
+| `quaternius/rodeur` | le héros de la carte d'essai : 30 476 triangles, 4 maillages, os nommés comme ceux de KayKit, sans animation | [tenue](https://quaternius.itch.io/modular-character-outfits-fantasy) et [tête](https://quaternius.itch.io/universal-base-characters) de Quaternius ; changements dans son `License.txt` |
 
 Les créatures ne sont pas du KayKit : KayKit n'a pas d'équivalent gratuit. Elles ont leur
 propre squelette (aucun os commun avec `Rig_Medium`) et leurs propres animations, et ne
