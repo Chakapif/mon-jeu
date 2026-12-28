@@ -15,6 +15,8 @@ const PassageLibre := preload("res://scripts/passage_libre.gd")
 signal arrive(point: Vector3)
 ## Émis quand ce qu'il touche est un ennemi.
 signal touche_ennemi
+## Émis pour chaque ennemi blessé, explosion comprise.
+signal coup_porte(cible: Node3D, degats: int)
 
 ## Tir du joueur : décor, arbres et personnages.
 const MASQUE_JOUEUR := Calques.OBSTACLES | Calques.PERSONNAGES
@@ -143,6 +145,8 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		for blesse in Explosion.declencher(get_parent(), point, rayon_explosion, degats_explosion,
 				groupe_explosion, touche, chemin_effet):
 			touches.append([blesse[0], degats_explosion, blesse[1]])
+	for t: Array in touches:
+		coup_porte.emit(t[0], t[1])
 	journaliser(get_tree(), sort, cible, touches)
 	queue_free()
 

@@ -289,9 +289,13 @@ func est_vivant() -> bool:
 ## Toujours borné entre 0 et le maximum actuel : impossible de sortir de
 ## cette plage par ce chemin.
 func definir_pv(valeur: int) -> void:
-	_points_de_vie = clampi(valeur, 0, obtenir_pv_max())
+	_points_de_vie = clampi(valeur, mini(plancher_pv, obtenir_pv_max()), obtenir_pv_max())
 	pv_change.emit(_points_de_vie, obtenir_pv_max())
 
+
+## Les PV ne descendent pas dessous : à 1, un essai de combat ne tue pas pour de
+## vrai. Jamais sauvegardé.
+var plancher_pv := 0
 
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
 var invulnerable := false

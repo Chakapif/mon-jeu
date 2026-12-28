@@ -40,5 +40,6 @@
 	"une_seule_fenetre": false,
 	"pique": false,
 	"longue_vue": false,
-	"textes_clic_droit": false
+	"textes_clic_droit": false,
+	"boss_final": false
 }
