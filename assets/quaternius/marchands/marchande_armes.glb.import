@@ -1,0 +1,8 @@
+[remap]
+
+importer="scene"
+
+[params]
+
+nodes/apply_root_scale=true
+nodes/root_scale=1.15
