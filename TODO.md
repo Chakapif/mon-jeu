@@ -69,6 +69,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
+- [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
+- [ ] Carte d'essai, à essayer : `/geste lave` (fermer une boucle au clavier, le temps avant que les pierres fondent)
 - [ ] Carte d'essai : vent en vol : à écouter
 - [ ] Carte d'essai : chiffres de dégâts : bonne taille, lisibles de loin et dans une mêlée ? Le coup qui tue écrit la vie qui restait, pas toute sa force (`F1` pour la taille, #316)
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)

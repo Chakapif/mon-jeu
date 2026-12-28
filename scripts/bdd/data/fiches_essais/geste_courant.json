@@ -1,0 +1,50 @@
+{
+	"id": "geste_courant",
+	"nom": "Geste : conduire dans les courants",
+	"description": "Une grande boule d'eau dans le ciel. Les courants portent le joueur dans sa bulle, à 25 m/s, et on passe de l'un à l'autre comme on change de voie en voiture. But : envoyer trois oursins dans l'anneau vert en leur rentrant dedans au dash. On n'y perd rien.",
+	"ou": "Au-dessus de la carte ; on y est transporté, puis ramené.",
+	"lieu": null,
+	"comment": "Entrée, puis /geste courant ; /geste stop pour arrêter. Gauche et droite tournent, Espace et X montent et descendent. Quitter un courant quand une corne rouge se dresse au-dessus : il part hors de la boule.",
+	"reglages": [
+		{
+			"nom": "Vitesse dans un courant (m/s)",
+			"fichier": "scripts/bdd/data/gestes/courant.json",
+			"cle": "conduite.vitesse_courant"
+		},
+		{
+			"nom": "Virage (degrés par seconde)",
+			"fichier": "scripts/bdd/data/gestes/courant.json",
+			"cle": "conduite.virage_deg_s"
+		},
+		{
+			"nom": "Coup d'accélérateur du dash (fois la vitesse)",
+			"fichier": "scripts/bdd/data/gestes/courant.json",
+			"cle": "conduite.dash_facteur"
+		},
+		{
+			"nom": "Vue plus large avec la vitesse (degrés)",
+			"fichier": "scripts/bdd/data/gestes/courant.json",
+			"cle": "conduite.champ_en_plus_deg"
+		},
+		{
+			"nom": "Un courant dévié tous les N carrefours",
+			"fichier": "scripts/bdd/data/gestes/courant.json",
+			"cle": "deviation.un_carrefour_sur"
+		},
+		{
+			"nom": "Annonce avant de dévier (s)",
+			"fichier": "scripts/bdd/data/gestes/courant.json",
+			"cle": "courants.annonce_s"
+		},
+		{
+			"nom": "Vitesse des oursins (m/s)",
+			"fichier": "scripts/bdd/data/gestes/courant.json",
+			"cle": "oursins.vitesse"
+		}
+	],
+	"etat": "jouable",
+	"issue": 317,
+	"passer_au_jeu": "Rien à faire : c'est un essai de sensation. Ce qui plaît servira au boss final.",
+	"noeud": "",
+	"systeme": ""
+}
