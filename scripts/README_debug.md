@@ -319,9 +319,9 @@ dernières parties sont gardées.
 
 - `brut` : le coup avant l'armure. `pris` : la vie vraiment perdue. L'écart est l'armure,
   ou ce qui dépassait la vie qui restait (`"mortel":true`).
-- `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`,
-  `déjà mort`, `intouchable`, `immortel` avec `/immortel` à 1 point de vie, `sans perte` pour le
-  Sorcier du dernier duel, `mannequin` qui ne perd jamais de vie).
+- `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`
+  comme le Sorcier du dernier duel, `déjà mort`, `intouchable`, `immortel` avec `/immortel` à
+  1 point de vie, `mannequin` qui ne perd jamais de vie).
 - Un coup peut en entraîner d'autres, chacun a sa ligne : les voisins de la touche 1 en zone (même
   nom de sort), la brûlure `bonus_feu` et la vie rendue `bonus_eau` des autels, `ombre_neant`.
 - `vie` : tout ce qui n'est pas un coup (potion, repos, niveau, équipement, retour après la

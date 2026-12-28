@@ -6,8 +6,9 @@ extends SceneTree
 
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Explosion := preload("res://scripts/explosion.gd")
-## Les seuls à avoir le droit d'appeler subir_degats() : le coup lui-même, et /kill.
-const PERMIS := ["coup_donne.gd", "commande_kill.gd"]
+## Les seuls à avoir le droit d'appeler subir_degats() : le coup lui-même, et deux
+## morts qui ne viennent pas d'un coup du héros (/kill, et la fin du Sorcier).
+const PERMIS := ["coup_donne.gd", "commande_kill.gd", "combat_final.gd"]
 
 var _echecs := 0
 var _recus: Array = []

@@ -14,7 +14,7 @@ extends RefCounted
 const MANNEQUIN := "mannequin"  # il ne perd jamais de vie
 const DEJA_MORT := "déjà mort"
 const HORS_D_ATTEINTE := "hors d'atteinte"
-const PALIER := "palier"        # sa vie est retenue pour l'instant (dragon volant)
+const PALIER := "palier"        # sa vie est retenue pour l'instant (dragon volant, Sorcier)
 const INTOUCHABLE := "intouchable"
 
 
@@ -39,6 +39,6 @@ static func _pourquoi(cible: Node3D, pv: int) -> String:
 		return MANNEQUIN
 	if cible.get("touchable") == false:
 		return HORS_D_ATTEINTE
-	if cible.get("plancher") != null and cible.plancher >= pv:
+	if cible.get("sans_perte") == true or cible.get("plancher") != null and cible.plancher >= pv:
 		return PALIER
 	return INTOUCHABLE
