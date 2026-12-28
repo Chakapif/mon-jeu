@@ -852,12 +852,14 @@ func recevoir_degats(montant: int, imparable := false, attaque := "") -> void:
 ## Retire [param part] de la vie maximale, sans compter l'armure (la Brute). Bouclier,
 ## parade, bulle et esquive l'arrêtent ; la charge et le Géant l'affaiblissent.
 func recevoir_part_de_vie(part: float, attaque := "") -> void:
+	var vie: int = get_node("/root/Joueur").personnage.obtenir_pv_max()
+	get_node("/root/Debug").noter_coup_recu(roundi(vie * part))
 	if _en_mort() or bloque_le_coup():
 		return
 	derniere_attaque = attaque
 	if pouvoirs != null:
 		part *= pouvoirs.part_du_moment()
-	stats.blesser(roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * part))
+	stats.blesser(roundi(vie * part))
 
 
 ## Part des dégâts arrêtée par ce qui est porté (calcul : personnage.gd).

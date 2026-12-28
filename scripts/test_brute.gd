@@ -17,6 +17,19 @@ var _vagues: Node
 var _heros: Personnage
 
 
+## À la place du journal de combat, ouvert seulement avec --debug.
+class Journal extends Node:
+	var coups := []
+	func noter_coup_recu(brut: int) -> void:
+		coups.append(brut)
+	func noter_parade() -> void:
+		pass
+	func annoncer_attaque(_qui, _nom: String) -> void:
+		pass
+	func annoncer_soin(_personnage: Personnage, _par: String) -> void:
+		pass
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -184,20 +197,26 @@ func _la_zone() -> void:
 
 func _s_en_proteger() -> void:
 	print("\n-- Bouclier, parade, esquive et bulle --")
+	var journal := Journal.new()
+	root.get_node("Debug")._modules["combat"] = journal
 	for cas in [["guerrier", "blocage"], ["guerrier", "parade"], ["elfe", "esquive"], ["mage", "bouclier_magique"]]:
 		await _habiller(cas[0])
+		if cas[1] == "parade":  # celle de la cuirasse sans bouclier
+			_joueur.desequiper("bouclier")
+			await _images(5)
 		await _poser({"brute": 1})
 		await _attendre_la_zone()
 		await _images(75)
 		_heros.definir_pv(_heros.obtenir_pv_max())
 		_combat._recharges.clear()
-		if cas[1] == "parade":
-			_combat.appuyer_garde("blocage") if _combat.has_method("appuyer_garde") else _combat.lancer("blocage")
-		else:
-			_combat.lancer(cas[1])
+		journal.coups.clear()
+		var parti: bool = _combat.lancer(cas[1])
 		var coup := await _attendre_le_coup()
-		_verifier(coup.x > 0.1 and coup.y == 0.0, "%s : %.0f %% de la vie" % [cas[1], coup.y])
+		_verifier(parti and coup.x > 0.1 and coup.y == 0.0, "%s : %.0f %% de la vie" % [cas[1], coup.y])
+		_verifier(journal.coups == [roundi(_heros.obtenir_pv_max() * 0.8)], "le journal de combat garde le coup arrêté %s" % [journal.coups])
 		await _images(90)
+	root.get_node("Debug")._modules.erase("combat")
+	journal.free()
 	await _habiller("")
 
 
