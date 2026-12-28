@@ -1,0 +1,20 @@
+{
+	"id": "chemins_ennemis",
+	"nom": "Ennemis qui trouvent leur chemin",
+	"description": "Ils passent la porte du château sans se coincer, coupent devant toi quand tu cours, et rentrent si tu es perché là où ils ne peuvent pas monter.",
+	"ou": "Partout sur la carte d'essai ; le plus net : la porte ouest du château.",
+	"lieu": [52.0, 0.5, -10.0],
+	"comment": "Attirer des squelettes, entrer dans la cour et se mettre derrière un mur : ils font le tour par la porte. Puis courir en travers devant eux, ou monter sur une tour.",
+	"reglages": [
+		{
+			"nom": "Il vise là où tu seras (s, 0 = là où tu es)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "anticipation_ennemis_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"chemins_ennemis\" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et la valeur du réglage dans scripts/bdd/data/reglages.json.",
+	"noeud": "",
+	"systeme": "chemins_ennemis"
+}

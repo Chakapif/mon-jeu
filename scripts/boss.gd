@@ -289,7 +289,7 @@ func _ou_aller() -> Vector3:
 	var joueur := _joueur.global_position
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
 	var sol := _terrain_sous(joueur)
-	# "porte" compte depuis le niveau de l'eau : sous une île, la berge est plus haute.
+	# Sur les premières marches de l'escalier, il reste à sa portée.
 	_perche = iles != null and joueur.y - sol > HAUTEUR_PIEDS and iles.porte(joueur)
 	if not _perche:
 		_poste_de_tir = null

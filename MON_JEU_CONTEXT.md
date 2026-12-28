@@ -21,7 +21,7 @@ scenes/
   main.tscn          carte de jeu
   essai.tscn         carte d'essai, héritée de main.tscn
   essais/            les essais, un par scène (LISEZMOI.md)
-  player.tscn        chevalier, caméra, combat, cible
+  player.tscn        chevalier (et rôdeur sur la carte d'essai), caméra, combat, cible
   ennemi.tscn, pnj.tscn, pnj_amical.tscn
   hud, minimap, carte, dialogue, cadre_cible, barre_vie_ennemi (.tscn)
   terrain.tscn       et les terrain_*.res
@@ -64,6 +64,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Traverser les personnages (`traverser_personnages`, `passage_libre.gd`) : comme dans WoW, le héros et les PNJ (ennemis, gardiens, marchands, Maëlle) ne se bloquent plus. Coups, tirs et clics touchent toujours. Un ennemi à moins de `ecart_heros_m` du héros recule d'un pas, sans le pousser. Cethiel garde son corps : dans lui, on échapperait à sa charge.
 - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
 - Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé est au niveau du joueur, jamais au-dessus ; sa rareté monte juste assez pour battre ce qu'il a de mieux, le légendaire une fois sur dix seulement. Si rien n'y est meilleur, l'objet est pour l'emplacement le plus en retard (`Butin.piece_pour`, coffre personnel compris). Tout est au maximum : de l'or et des potions à la place (`tout_au_maximum`). Squelettes, coffres et boss donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
+- Le héros est un rôdeur encapuchonné (système `heros_rodeur`, réservé à la carte d'essai par `systemes_reserves.json` ; corps dans `heros.json`). Le chevalier `Knight` reste le pilote : il joue tous les clips sans être dessiné, et `heros_visible.gd` les fait suivre au rôdeur. Ni collision, ni vitesse, ni portée ne changent.
 - Seize emplacements d'équipement (`equipement_16`, `emplacements.json`) : l'armure est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent de la vie ou de la mana au maximum. Clic droit dans le profil (`C`) : enlever.
 - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
 - Mort du héros : il tombe, l'écran devient noir avec « Tu es mort », puis tout repart de zéro : partie neuve et carte rechargée au départ. Seule la partie `compte` de la sauvegarde reste : le coffre personnel. Les squelettes abattus volent en morceaux.
@@ -122,6 +123,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 - 80 au total : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.
+- Sur la carte d'essai (système `chemins_ennemis`, `route_ennemi.gd`) : route refaite seulement si le joueur a bougé, devancée quand il court, et abandonnée quand aucune ne mène à lui (tour, toit, rocher haut). `outils/balayer_chemins.gd` dit où ils se coincent : à relancer après un changement de décor.
 
 ### Sons
 
@@ -139,7 +141,9 @@ Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur
 
 Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
 
-Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
+Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N. Un point par niveau, trois branches réveillées par la tenue portée au torse (cuirasse, cape, robe) et une partie commune. Tout est dans `data/talents.json` ; les règles dans `talents.gd`, l'écran dans `panneau_talents.gd`. Une capacité se lit par `Joueur.capacite(id)`, jamais directement dans le catalogue : sinon les talents sont oubliés. `"pret": false` : montré « Bientôt », sans effet.
+
+Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `talents`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 
 Ces données sont celles de la carte de jeu ; `data/essai/` ne contient que ce qui diffère sur la carte d'essai ([règle des deux cartes](./scenes/essais/LISEZMOI.md)).
 
@@ -224,6 +228,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 1. **Touches** : passer par les actions de la table d'entrées (`Input.is_action_pressed`), définies en codes physiques. Jamais `is_key_pressed`. J, M et 1 à 6 sont lues par leur code physique dans `scripts/hud.gd`.
 2. **KayKit orienté +Z** : `atan2(direction.x, direction.z)` OK. Si marche à reculons → `decalage_orientation = PI`.
 3. **Animations séparées** : pas dans `Knight.glb` ; chargées depuis d'autres `.glb` et redirigées vers son `Skeleton3D`. Depuis les squelettes, retirer les pistes des os absents.
+   Où est une main ou la tête du héros **que l'on voit** : `HerosVisible.pose(squelette, os)`, pas `get_bone_global_pose` ; une arme s'accroche toujours à `handslot.r` du chevalier.
 4. **SpringArm3D** : le joueur doit rester exclu (`add_excluded_object`, déjà fait).
 5. **`Player` ne tourne jamais** : seul `Knight.rotation.y`. W suit `cap` dans `player.gd`, pas la caméra : un test qui tourne `CameraPivot` à la main doit appeler `aligner_le_heros()` avant d'avancer.
 6. **`.gltf.glb`** : extension réelle `.glb`, Godot importe comme scène.
