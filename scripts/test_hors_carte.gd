@@ -138,7 +138,7 @@ func _au_depart() -> bool:
 
 
 func _chutes() -> Array:
-	return _journal.lignes.filter(func(l: String) -> bool: return l.begins_with("[chute]"))
+	return _journal.lignes.filter(func(l: String) -> bool: return l.begins_with("[chute] hors de la carte"))
 
 
 func _poser(ou: Vector3) -> void:
