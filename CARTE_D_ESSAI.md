@@ -168,7 +168,7 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 
 ## Boss final : le Sorcier dans le Néant
 
-**État** : en préparation (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
+**État** : en préparation (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
 
 Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
 
