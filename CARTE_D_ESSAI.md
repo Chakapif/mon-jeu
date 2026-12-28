@@ -281,7 +281,7 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 
 ## Canon de la tour de guet
 
-**État** : jouable (suivi : [#274](https://github.com/Chakapif/mon-jeu/issues/274))
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
 Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
 
@@ -378,7 +378,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 
 ## Coffre personnel
 
-**État** : jouable (suivi : [#244](https://github.com/Chakapif/mon-jeu/issues/244))
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
@@ -917,7 +917,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 
 ## Potions
 
-**État** : jouable (suivi : [#188](https://github.com/Chakapif/mon-jeu/issues/188))
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
 
 La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximum. Après une potion, il faut attendre 10 secondes avant la suivante, quelle qu'elle soit.
 
@@ -937,7 +937,7 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 
 ## Rachat chez les marchands
 
-**État** : jouable (suivi : [#184](https://github.com/Chakapif/mon-jeu/issues/184))
+**État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
 
 La boutique montre les derniers objets vendus, qu'on reprend au prix reçu.
 
@@ -1080,7 +1080,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 ## Tour de guet ouverte, on monte au sommet
 
-**État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
+**État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
 La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
