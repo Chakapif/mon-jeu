@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled;
 // Ce que chaque esprit a laissé sur son arche : plumes, glaçons, braises, sable ou éclats.
-// COLOR.r : un hasard par morceau ; COLOR.g : 0 au pied, 1 au bout. Rien ne brille.
+// COLOR.r : un hasard par morceau ; COLOR.g : 0 au pied, 1 au bout.
 
 uniform int genre = 0;           // 0 plumes, 1 glaçons, 2 braises, 3 sable, 4 éclats
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec3 couleur : source_color = vec3(0.6);
 uniform vec3 bout : source_color = vec3(0.2);
+uniform vec3 veille : source_color = vec3(0.0);      // comme sur la pierre
 uniform float eveil = 0.0;       // l'arche s'allume : les braises reprennent un peu
 
 varying vec3 ici;
@@ -40,7 +41,7 @@ void fragment() {
 		float cendre = smoothstep(0.35, 0.9, COLOR.g) * b.a;
 		c = mix(couleur * (0.5 + b.b), bout, cendre);
 		float fente = smoothstep(0.45, 0.9, b.r) * (1.0 - COLOR.g * 0.7);
-		EMISSION = vec3(0.62, 0.11, 0.02) * fente * (0.75 + 0.30 * sin(TIME * 0.8 + COLOR.r * 30.0)) * (1.0 + 2.5 * eveil);
+		EMISSION = vec3(0.95, 0.19, 0.03) * fente * (0.75 + 0.30 * sin(TIME * 0.8 + COLOR.r * 30.0)) * (1.0 + 2.5 * eveil);
 	} else if (genre == 3) {
 		c *= 0.82 + 0.35 * texture(bruit, ici.xz * vec2(0.9, 0.25)).b + 0.10 * sin(ici.x * 16.0 + ici.z * 7.0 + b.b * 5.0) * COLOR.g;
 	} else {
@@ -49,4 +50,5 @@ void fragment() {
 		SPECULAR = 0.8;
 	}
 	ALBEDO = c;
+	EMISSION += veille * c;
 }
