@@ -287,11 +287,14 @@ func _tester_ennemis_bouscules() -> void:
 		gardes.append(squelette)
 	await _attendre(_phase(_elephant.Charge.ANNONCE), 5.0)
 	_joueur.global_position += Vector3(12, 0, 0)
-	await _attendre(_phase(_elephant.Charge.SONNE), 8.0)
-	await _images(30)
-	var plus_pres := INF
+	# Le plus loin où ils sont allés : remis du choc, ils repartent vers le héros.
+	var ecarts := [0.0, 0.0]
+	await _attendre(func() -> bool:
+		for i in gardes.size():
+			ecarts[i] = maxf(ecarts[i], absf(gardes[i].global_position.x - DALLE.x))
+		return _elephant.charge == _elephant.Charge.SONNE, 8.0)
+	var plus_pres: float = ecarts.min()
 	for squelette in gardes:
-		plus_pres = minf(plus_pres, absf(squelette.global_position.x - DALLE.x))
 		_verifier(squelette.personnage.obtenir_pv() == squelette.pv_max, "un allié bousculé n'est pas blessé")
 	_verifier(plus_pres > 2.5 and _fins[0][0] == "vide", "écartés de son chemin, à %.1f m au moins, sans l'arrêter" % plus_pres)
 	for squelette in gardes:

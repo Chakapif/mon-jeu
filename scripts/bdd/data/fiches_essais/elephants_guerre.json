@@ -5,6 +5,7 @@
 	"ou": "Un seul, derrière le château, au sud-est.",
 	"lieu": [115, 0.5, 55],
 	"comment": "S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.",
+	"trace": "\\[combat\\] elephant_guerre#.* : charge, ",
 	"reglages": [
 		{"nom": "où il est posé (m)", "fichier": "elephants_guerre.json", "cle": "postes"},
 		{"nom": "temps pour sortir du couloir (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.annonce_s"},
