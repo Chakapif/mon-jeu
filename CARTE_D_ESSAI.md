@@ -566,12 +566,11 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 À la place du chevalier, un corps moins cartoon, avec une capuche et de vraies mains. Il fait les mêmes gestes que lui : course, saut, coups, tir, vol, mort. Collision, vitesse et portée ne changent pas. L'arme et le bouclier équipés se voient ; pas le casque ni la cape, sa capuche reste toujours là.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Rien à faire pour le voir. Pour comparer avec le chevalier : F1, « Héros ». La carte se recharge, la partie est gardée.
-- **Pour le mettre dans le jeu** : Mettre "heros": "rodeur" dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.
+- **Comment l'essayer** : Rien à faire pour le voir. Pour comparer avec le chevalier : F1, décocher « Héros rôdeur ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "heros_rodeur" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Héros de la carte (rodeur ou chevalier) | chevalier | rodeur | `scripts/bdd/data/reglages.json` |
 | Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
 | Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
 
