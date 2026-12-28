@@ -6,6 +6,7 @@
 	"auto_attaque_joueur": true,
 	"coffres": true,
 	"rachat_marchand": true,
+	"numeros_d_objets": true,
 	"trois_marchands": true,
 	"suivi_quetes": true,
 	"butin_a_niveau": true,
@@ -54,5 +55,6 @@
 	"construction": true,
 	"heros_rodeur": true,
 	"meteorites": true,
-	"elephants_guerre": true
+	"elephants_guerre": true,
+	"camera_dos_au_mur": true
 }

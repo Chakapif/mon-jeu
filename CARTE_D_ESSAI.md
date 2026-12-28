@@ -19,6 +19,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
 | De vrais boutons dans les fenêtres | jouable |
 | Butin à ton niveau | jouable |
+| Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
@@ -321,6 +322,23 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "cape_elfe", "poids": 2.0 }, { "objet": "robe_magicien", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 
+## Caméra : dos à un mur, elle passe au-dessus
+
+**État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
+
+Quand le héros a un mur dans le dos, la caméra n'entre plus dans sa tête : elle monte au-dessus de lui, peu à peu, et regarde un peu plus bas. Dès qu'il y a de la place, elle revient derrière lui. Sous un plafond bas, elle reste dessous. Elle ne tourne jamais toute seule à gauche ou à droite pour ça.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Coller le dos du héros à un mur du château, puis avancer.
+- **Pour le mettre dans le jeu** : Enlever "camera_dos_au_mur" de scripts/bdd/data/systemes_reserves.json (ou y ajouter le nom de l'autre carte), puis le mettre à true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Elle monte s'il y a moins de place que ça derrière (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
+| De combien elle monte (m) | 2.2 | 2.2 | `scripts/bdd/data/reglages.json` |
+| Elle regarde au moins aussi bas (degrés) | -45 | -45 | `scripts/bdd/data/reglages.json` |
+| Le temps de monter (s) | 0.4 | 0.4 | `scripts/bdd/data/reglages.json` |
+
 ## Canon de la tour de guet
 
 **État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
@@ -541,7 +559,7 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 
 **État** : jouable (suivi : [#347](https://github.com/Chakapif/mon-jeu/issues/347))
 
-Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chute jusqu'au sol, sans armure. Un saut normal ne blesse pas. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas.
+Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chute jusqu'au sol, sans armure. Un saut normal ne blesse pas. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».
@@ -553,6 +571,7 @@ Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chu
 | Part de la vie maximale par mètre (0,08 : 8 %) | 0 | 0 | `scripts/bdd/data/reglages.json` |
 | Hauteur sans danger (m) | 2 | 2 | `scripts/bdd/data/reglages.json` |
 | Compter toute la chute (1) ou ce qui dépasse la hauteur sans danger (0) | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Part de la règle pour les ennemis (0 : rien, 1 : comme le héros) | 0 | 0 | `scripts/bdd/data/reglages.json` |
 
 ## Dégâts reçus, sur la barre de vie
 

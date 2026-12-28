@@ -6,9 +6,17 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ## Modèles 3D
 
+### `assets/boss_final/griffon`
+
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `griffon`
+
 ### `assets/creatures/elephant_guerre`
 
-Licence : voir `assets/creatures/elephant_guerre/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -24,7 +32,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/dragons/na3ee1`
 
-Licence : voir `assets/dragons/na3ee1/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -263,7 +271,7 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/sorcier`
 
-Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utilisés.
+Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
@@ -369,9 +377,10 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
+| `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
-| `assets/creatures/elephant_guerre` | images | 0 | 2 | voir `assets/creatures/elephant_guerre/License.txt` |
+| `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
@@ -409,13 +418,13 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
 | `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
-| `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
+| `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 6 | 94 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 28 | 52 | CC0 |
+| `assets/sons/rpg` | sons | 32 | 48 | CC0 |
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |

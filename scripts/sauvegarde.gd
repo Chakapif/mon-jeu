@@ -102,6 +102,13 @@ var actif := false
 # Le fichier lu est abîmé et sa copie a raté : rien ne l'écrase tant qu'elle manque.
 var _original_a_copier := false
 
+## Émis quand la partie en cours vient d'être écrite (exemplaires.gd s'écrit avec elle).
+signal partie_ecrite
+
+## Émis à la mort qui fait tout perdre, la partie neuve déjà écrite. Le Joueur garde
+## encore ses valeurs.
+signal partie_perdue
+
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
 
@@ -213,6 +220,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		_remplacer_le_secours()
 		actif = false
 		_minuterie.stop()
+	partie_perdue.emit()
 	return true
 
 
@@ -403,7 +411,9 @@ func _sauvegarder_partie() -> bool:
 			var vol := _corps.get_node_or_null(nom)
 			if vol != null and vol.actif():
 				position = vol.point_de_depart
-		return sauvegarder(position, get_node("/root/Joueur"))
+		if sauvegarder(position, get_node("/root/Joueur")):
+			partie_ecrite.emit()
+			return true
 	return false
 
 

@@ -43,6 +43,8 @@ signal butin_pris
 
 ## Émis quand un coup s'abat ou qu'un tir part, qu'il touche ou non.
 signal coup_donne
+## Lu par debug_historique.gd.
+signal etat_change(ancien: Etat, nouveau: Etat)
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
@@ -124,7 +126,12 @@ var _traverse := false          # le héros est dans son corps
 ## La vitesse voulue à cette image, avant les chocs ; nulle s'il s'arrête exprès.
 ## Lue par debug_deplacements.gd.
 var vitesse_voulue := Vector3.ZERO
-var etat: Etat = Etat.REPOS
+var etat: Etat = Etat.REPOS:
+	set(nouveau):
+		var ancien := etat
+		etat = nouveau
+		if nouveau != ancien:
+			etat_change.emit(ancien, nouveau)
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var _patiente := false # à sa place, il attend debout (route_ennemi.gd)
 var _renonce := false  # RETOUR parce que le joueur était inaccessible
