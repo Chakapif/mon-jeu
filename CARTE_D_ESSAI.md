@@ -80,6 +80,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -1354,6 +1355,20 @@ Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant
 | Récompense : phrase, rareté, objets au choix et argent (« argent » multiplie la somme, 0 : pas d'argent) | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements", "argent": 1.0 } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+
+## Les vagues dures rapportent plus
+
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Plus la vague est dure, plus un squelette donne d'expérience, et plus il a de chances de laisser un second objet : rien de plus à la vague 1, moitié plus dès la vague 20. Les boss de vague ne donnent rien de plus.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /vague 15 ; fouiller les corps.
+- **Pour le mettre dans le jeu** : Mettre "recompenses_des_vagues": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Expérience et butin en plus, au plus (0.5 = +50 %) | 0.5 | 0.5 | `scripts/bdd/data/vagues.json` |
 
 ## Une seule règle pour les dégâts
 

@@ -26,6 +26,7 @@
 		"vie_par_vague_ensuite",
 		"degats_par_vague_ensuite",
 		"part_du_coup",
+		"gain_en_plus_max",
 		"maximum_vivants"
 	],
 	"properties": {
@@ -126,6 +127,14 @@
 		"part_du_coup": {
 			"type": "number",
 			"minimum": 0
+		},
+		"_gain_en_plus": {
+			"type": "string"
+		},
+		"gain_en_plus_max": {
+			"type": "number",
+			"minimum": 0,
+			"maximum": 1
 		},
 		"maximum_vivants": {
 			"type": "number",

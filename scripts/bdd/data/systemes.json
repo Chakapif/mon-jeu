@@ -47,7 +47,7 @@
 	"regle_degats": false,
 	"vie_en_secondes": false,
 	"equipement_de_reference": false,
-	"caracteristiques": false,
+	"recompenses_des_vagues": false,
 	"ciel_spatial": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
@@ -69,5 +69,6 @@
 	"elephants_guerre": false,
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,
-	"deux_qualites": false
+	"deux_qualites": false,
+	"caracteristiques": false
 }

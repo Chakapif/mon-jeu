@@ -235,6 +235,8 @@ func fouiller(corps: Node3D) -> bool:
 	_outil_en_plus(corps)
 	get_node("/root/Sons").jouer("butin")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+	if not corps.butin.is_empty():
+		fouiller(corps)  # un second objet : grande vague
 	return true
 
 
