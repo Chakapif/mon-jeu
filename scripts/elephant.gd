@@ -348,10 +348,10 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 	if resultat == "mur":
 		var bords := PackedVector3Array()
 		var loin := PackedVector3Array()
-		for i in 9:
-			var direction := avant().rotated(Vector3.UP, deg_to_rad(-80.0 + i * 20.0))
-			bords.append(avant() * _museau())
-			loin.append(avant() * _museau() + direction * 2.5 + Vector3.UP * 0.5)
+		for i in 9:  # devant le mur, vers les côtés et vers lui
+			var retour := (-avant()).rotated(Vector3.UP, deg_to_rad(-80.0 + i * 20.0))
+			bords.append(avant() * (_museau() - 0.6))
+			loin.append(bords[i] + retour * 2.5 + Vector3.UP * 0.5)
 		Effets.poussiere(self, bords, loin, 1.3)
 	_noter("charge, %s, sonné %.1f s" % [{"heros": "héros touché", "mur": "arrêtée par %s" % (
 		str(contre.name) if contre != null else "un obstacle"), "vide": "héros manqué"}[resultat], _temps])
