@@ -21,6 +21,7 @@ var _joueur: CharacterBody3D
 var _donnees: Node
 var _pilote: Skeleton3D
 var _corps: Skeleton3D
+var _journal: Node
 
 
 func _initialize() -> void:
@@ -30,7 +31,9 @@ func _initialize() -> void:
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	_donnees = root.get_node("Joueur")
+	_ouvrir_un_journal()
 	await _ouvrir("essai")
+	_verifier(_est_note("corps visible : Rôdeur encapuchonné"), "journal : le corps montré est écrit")
 	_tester_le_corps()
 	_tester_ce_qui_ne_change_pas()
 	await _tester_les_clips()
@@ -44,6 +47,10 @@ func _lancer() -> void:
 	await _tester_corps_introuvable()
 	await _ouvrir("jeu")
 	_tester_la_carte_de_jeu()
+	var fichier: String = _journal._chemin_fichier
+	root.get_node("Debug")._modules.erase("log")
+	_journal.free()
+	DirAccess.remove_absolute(fichier)
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
@@ -53,6 +60,19 @@ func _verifier(condition: bool, intitule: String) -> void:
 	if not condition:
 		_echecs += 1
 	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+# Le vrai module du journal, comme dans test_fichier_de_partie.gd.
+func _ouvrir_un_journal() -> void:
+	_journal = load("res://scripts/debug_log.gd").new()
+	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	_journal.verbosite = "minimal"
+	root.add_child(_journal)
+	root.get_node("Debug")._modules["log"] = _journal
+
+
+func _est_note(texte: String) -> bool:
+	return FileAccess.get_file_as_string(_journal._chemin_fichier).contains("[heros] " + texte)
 
 
 func _images(n: int) -> void:
@@ -305,7 +325,7 @@ func _place(os: String) -> Vector3:
 func _tester_la_mort() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	_joueur.get_node("StatsVitales").invincible = false
-	_donnees.personnage.subir_degats(100000)
+	_joueur.get_node("StatsVitales").blesser(100000)
 	await _images(80)
 	var hauteurs := [_hauteur("head"), _hauteur("hips"), _hauteur("foot.l")]
 	_verifier(hauteurs.min() > -0.05 and hauteurs.max() < 0.45, "mort : couché sur le sol %s" % [hauteurs])
@@ -330,6 +350,7 @@ func _tester_f1() -> void:
 				break
 		await _retrouver()
 		_verifier((_corps != null) == (id == "rodeur") and Catalogue.reglage_texte("heros") == id, "F1 montre le %s" % id)
+		_verifier(_est_note("choisi avec F1 : %s" % id), "journal : le choix « %s » est écrit" % id)
 	_verifier(current_scene.get_node("Essais/PanneauF1").find_child("Reglage_heros", true, false) == null,
 		"un seul endroit pour le choisir")
 
@@ -340,6 +361,7 @@ func _tester_corps_introuvable() -> void:
 	root.add_child(chevalier)
 	_verifier(HerosVisible.habiller(chevalier) == null and _dessins(chevalier).all(func(m) -> bool: return m.layers == 1),
 		"corps introuvable : le chevalier reste, visible")
+	_verifier(_est_note("corps « personne » introuvable : le chevalier reste"), "journal : le corps introuvable est écrit")
 	chevalier.free()
 	Catalogue.revenir_aux_differences()
 
@@ -352,15 +374,24 @@ func _tester_la_carte_de_jeu() -> void:
 	root.add_child(neuf)
 	var attendu := _decrire(neuf)
 	var vu := _decrire(_joueur.get_node("Knight"))
+	for ligne in vu + attendu:
+		if not (ligne in vu and ligne in attendu):
+			print("        écart : ", ligne)
 	_verifier(vu == attendu, "ses %d nœuds sont ceux de Knight.glb, sans rien de plus" % attendu.size())
 	neuf.free()
+
+
+static func _est_accroche(noeud: Node) -> bool:
+	while noeud != null and not noeud is BoneAttachment3D:
+		noeud = noeud.get_parent()
+	return noeud != null
 
 
 # Les armes accrochées ne comptent pas : elles étaient déjà là avant.
 func _decrire(modele: Node) -> Array:
 	var liste := []
 	for noeud in modele.find_children("*", "", true, false):
-		if noeud is BoneAttachment3D or noeud.get_parent() is BoneAttachment3D or noeud.find_parent("Equipement_*") != null:
+		if _est_accroche(noeud):
 			continue
 		var ligne := [str(modele.get_path_to(noeud)), noeud.get_class()]
 		if noeud is MeshInstance3D:
