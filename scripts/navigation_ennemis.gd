@@ -254,6 +254,9 @@ func delier(cle: Variant) -> void:
 ## Les bâtiments de même [param sorte] partagent un seul calcul.
 func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector3, dedans: Vector3) -> void:
 	var region := NavigationServer3D.region_create()
+	# Par défaut, Godot met une région en place en tâche de fond, et oublie la carte
+	# qu'on lui donne pendant ce temps : l'intérieur manquait. Celui-ci est petit.
+	NavigationServer3D.region_set_use_async_iterations(region, false)
 	NavigationServer3D.region_set_map(region, _carte)
 	NavigationServer3D.region_set_transform(region, batiment.global_transform)
 	relier(batiment, batiment.to_global(dehors), batiment.to_global(dedans))
@@ -288,6 +291,14 @@ func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector
 ## Vrai quand les cartes de tous les bâtiments ouverts sont calculées.
 func batiments_prets() -> bool:
 	return est_prete() and _dedans.values().all(func(b: Dictionary) -> bool: return b["pret"])
+
+
+## Les cartes des intérieurs, une par bâtiment ouvert.
+func regions_dedans() -> Array[RID]:
+	var regions: Array[RID] = []
+	for sorte in _dedans:
+		regions.append_array(_dedans[sorte]["regions"])
+	return regions
 
 
 func _poser_dedans(sorte: String) -> void:
@@ -418,9 +429,8 @@ func mene_a(depart: Vector3, arrivee: Vector3) -> bool:
 func _exit_tree() -> void:
 	for cle in _liens.keys():
 		delier(cle)
-	for sorte in _dedans:
-		for region: RID in _dedans[sorte]["regions"]:
-			NavigationServer3D.free_rid(region)
+	for region in regions_dedans():
+		NavigationServer3D.free_rid(region)
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 	if _carte.is_valid():

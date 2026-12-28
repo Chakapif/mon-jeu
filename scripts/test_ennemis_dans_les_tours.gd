@@ -105,6 +105,9 @@ func _tester_batiment(nom: String, lieu: Dictionary) -> void:
 	print("\n-- %s --" % nom)
 	var noeud: Node3D = lieu["noeud"]
 	await _mettre_la_porte(noeud, true)
+	var derriere := NavigationServer3D.link_get_end_position(_navigation._liens[noeud])
+	_verifier(NavigationServer3D.map_get_closest_point_owner(_navigation._carte, derriere) in _navigation.regions_dedans(),
+		"derrière la porte, la carte des chemins est celle de l'intérieur")
 	var e := _creer()
 	for but: String in lieu["buts"]:
 		var la: Vector3 = lieu["buts"][but]
@@ -113,6 +116,9 @@ func _tester_batiment(nom: String, lieu: Dictionary) -> void:
 		for i in 20:
 			_navigation.chemin(lieu["depart"], la)
 		print("MESURE %s, %s : la route finit à %.1f m, longue de %d points, trouvée en %.2f ms" % [nom, but, route[-1].distance_to(la) if not route.is_empty() else INF, route.size(), (Time.get_ticks_usec() - debut) / 20000.0])
+		if route.is_empty() or route[-1].distance_to(la) > 1.5:
+			_verifier(false, "%s : une route y mène" % but)
+			continue  # inutile d'attendre un squelette qui ne viendra pas
 		_poser(la)
 		_lancer_vers(e, lieu["depart"])
 		var suivi := Suivi.new(e, _joueur)
