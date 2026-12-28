@@ -11,7 +11,6 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const COTES := 12
 
 static var _matieres := {}
-static var _mailles := {}
 
 
 static func reglages() -> Dictionary:
@@ -192,26 +191,6 @@ static func racines(rayon: float, bras: float) -> Node3D:
 		brin.position = Vector3(cos(angle), 0.0, sin(angle)) * longueur * 0.5 + Vector3.UP * 0.25
 		racine.add_child(brin)
 	return racine
-
-
-## Une rangée d'épines en travers d'un dos de rayon [param rayon], origine en haut du
-## dos. Une seule maille, partagée par toutes les rangées de même hauteur.
-static func epines(hauteur: float, rayon: float) -> MeshInstance3D:
-	var cle := "epines %.2f %.2f" % [hauteur, rayon]
-	if not _mailles.has(cle):
-		var pointe := CylinderMesh.new()
-		pointe.top_radius = 0.0
-		pointe.bottom_radius = 0.28
-		pointe.height = hauteur + 0.2
-		pointe.radial_segments = 6
-		pointe.rings = 0
-		var outil := SurfaceTool.new()
-		for i in 15:
-			var x := (i - 7) * 0.6
-			outil.append_from(pointe, 0, Transform3D(Basis.IDENTITY, Vector3(x,
-				dos_a(x, rayon) - rayon * cos(PI / COTES) + hauteur / 2.0, 0.18 if i % 2 == 0 else -0.18)))
-		_mailles[cle] = outil.commit()
-	return maille(_mailles[cle], matiere(Color("e9dcc0")))
 
 
 ## Un petit ver qui rampe vers +Z : quatre anneaux, la tête d'abord.
