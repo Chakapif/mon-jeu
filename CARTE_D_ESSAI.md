@@ -1077,7 +1077,7 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 
 **État** : jouable (suivi : [#47](https://github.com/Chakapif/mon-jeu/issues/47))
 
-1000 de vie et de mana au niveau 1, +100 à chaque niveau, et des dégâts +10 % par niveau.
+1000 de vie et 1000 de mana au niveau 1, +100 à chaque niveau, et des dégâts +10 % par niveau.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Gagner un niveau et regarder les barres et les dégâts.
@@ -1373,10 +1373,10 @@ Les objets du sac se glissent d'une case à l'autre : sur une case vide, sur un 
 
 **État** : jouable (suivi : [#62](https://github.com/Chakapif/mon-jeu/issues/62))
 
-Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.
+Une fois les 3 squelettes abattus, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.
 
 - **Où** : Partout sur la carte d'essai ; sa place est près du départ.
-- **Comment l'essayer** : Accepter la quête de Maëlle, abattre trois squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
+- **Comment l'essayer** : Accepter la quête de Maëlle, abattre 3 squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».
 - **Pour le mettre dans le jeu** : Copier « objectif », « recompense » et les textes de essai/quetes.json dans scripts/bdd/data/quetes.json, et le bloc « rejoint » de essai/pnjs.json dans scripts/bdd/data/pnjs.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

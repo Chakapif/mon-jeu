@@ -58,6 +58,16 @@ récrire [`CARTE_D_ESSAI.md`](../../CARTE_D_ESSAI.md) :
 `scripts/test_fiches_essais.gd` échoue si une fiche manque, ne correspond à rien
 ou si le document n'est pas à jour.
 
+Le champ `systeme` nomme le système de l'essai (`systemes.json`). `F2` ne montre la fiche
+que si ce système est allumé sur la carte ouverte : le remplir dès que l'essai en a un.
+
+Un nombre réglable ne se recopie pas dans un texte : on écrit où il est,
+`{quetes.json:quete_squelettes.objectif.quantite}`, et chaque carte montre sa valeur.
+
+Une carte où l'essai est différent peut changer la fiche chez elle, dans
+`fiches_essais/<carte>/<id>.json`, avec seulement les champs qui changent :
+`{ "comment": "…" }`, ou `{ "etat": "écarté" }` pour ne pas la montrer du tout.
+
 Le champ `trace` dit la ligne du journal qui prouve qu'on s'en est servi, par exemple
 `"trace": "\\[sorts\\] rangé"` (l'essai la note avec `Debug.noter`). Après une partie,
 `python3 outils/lire_partie.py essais <partie>` dit ce qui a été essayé, et ce qui ne l'a

@@ -1,7 +1,7 @@
 {
 	"id": "mille_pv",
 	"nom": "1000 points de vie et de mana",
-	"description": "1000 de vie et de mana au niveau 1, +100 à chaque niveau, et des dégâts +10 % par niveau.",
+	"description": "{classes.json:mj.points_de_vie} de vie et {classes.json:mj.mana} de mana au niveau 1, +{classes.json:mj.gain_pv_par_niveau} à chaque niveau, et des dégâts +10 % par niveau.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Gagner un niveau et regarder les barres et les dégâts.",

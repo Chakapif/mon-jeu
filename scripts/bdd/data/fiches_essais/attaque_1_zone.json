@@ -1,7 +1,7 @@
 {
 	"id": "attaque_1_zone",
 	"nom": "Attaque 1 en zone (test)",
-	"description": "Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les armes, touche aussi les ennemis à 5 m de sa cible, avec les mêmes dégâts pour chacun. Une boule orange montre la zone. L'arme qui frappe seule ne change pas. Un sort qui a déjà une zone plus grande la garde.",
+	"description": "Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les armes, touche aussi les ennemis à {reglages.json:attaque_1_zone_m} m de sa cible, avec les mêmes dégâts pour chacun. Une boule orange montre la zone. L'arme qui frappe seule ne change pas. Un sort qui a déjà une zone plus grande la garde.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cibler un squelette au milieu d'un groupe, puis 1, à l'arc ou à l'épée : ses voisins perdent autant de vie que lui. Pour l'éteindre : F1, « Attaque 1 en zone (test) ».",

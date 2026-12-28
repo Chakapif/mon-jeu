@@ -666,7 +666,8 @@ def commande_essais(options):
     print("\nPas de trace :")
     for fiche in fiches:
         if fiche["id"] in cherches and fiche["id"] not in vus and fiche["id"] not in cochees:
-            print("  %-26s %s" % (fiche["id"], fiche["comment"][:100]))
+            # « {fichier.json:cle} » : une valeur que seul le jeu va lire.
+            print("  %-26s %s" % (fiche["id"], re.sub(r"\{[^}]*\}", "…", fiche["comment"])[:100]))
     print("\nFiches sans évènement à chercher (« trace ») : %s" % (
         ", ".join(f["id"] for f in fiches if f["id"] not in cherches) or "aucune"))
 
