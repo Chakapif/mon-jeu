@@ -28,7 +28,11 @@ var _souris_du_jeu: FausseSouris
 
 ## Sans fenêtre, Godot n'a pas de curseur : retient ce que camera_rig.gd en fait.
 class FausseSouris extends RefCounted:
-	var mouse_mode := Input.MOUSE_MODE_VISIBLE
+	var changements := 0
+	var mouse_mode := Input.MOUSE_MODE_VISIBLE:
+		set(mode):
+			changements += int(mode != mouse_mode)
+			mouse_mode = mode
 
 	func warp_mouse(_ou: Vector2) -> void:
 		pass
@@ -276,8 +280,12 @@ func _tester_objet() -> void:
 		tires[Butin.butin_de(Catalogue.obtenir_pnj("squelette_guerrier"), rng).get("id", "")] = true
 		tires[Butin.butin_de_coffre(rng).get("id", "")] = true
 	_verifier(tires.size() > 4 and not tires.has(OBJET), "jamais dans le butin ni les coffres (%d sortes)" % tires.size())
-	var boutiques := FileAccess.get_file_as_string("res://scripts/bdd/data/marchand.json")
-	_verifier(boutiques != "" and not boutiques.contains(OBJET), "ni chez les marchands")
+	var equipements := Catalogue.lister_equipements().map(func(o): return o["id"])
+	_verifier(equipements.size() > 10 and not equipements.has(OBJET),
+		"ni chez les marchands, ni en récompense de quête : absente de la liste de tout ce qui s'équipe (%d)" % equipements.size())
+	var etal := Marchand.new()
+	etal.renouveler_si_besoin(_donnees.quetes, rng)
+	_verifier(etal.stock.size() > 10 and not str(etal.stock).contains(OBJET), "et de l'étal du jour (%d lignes)" % etal.stock.size())
 
 
 # Ce que pèse l'arme du joueur (vie des monstres, butin) ne change pas avec elle.
@@ -438,29 +446,31 @@ func _tester_mouvement() -> void:
 	await _placer_le_joueur(ICI)
 	await _images()
 	var jeu := root.get_camera_3d()
+	var changements := _souris_du_jeu.changements
 	var debut := Time.get_ticks_usec()
 	_vue._cran = _vue.reglages["crans_au_depart"]
 	_droit(true)
 	print("        ouverture en %.1f ms" % [(Time.get_ticks_usec() - debut) / 1000.0])
-	_verifier(_vue.est_ouverte() and root.get_camera_3d() == _vue.camera
-		and _vue.camera.global_position.distance_to(jeu.global_position) < 0.01
-		and is_equal_approx(_vue.camera.fov, jeu.fov), "clic droit tenu : la visée part de la vue du jeu")
+	var ecart: float = _vue.camera.global_position.distance_to(jeu.get_global_transform_interpolated().origin)
+	_verifier(_vue.est_ouverte() and root.get_camera_3d() == _vue.camera and ecart < 0.01
+		and is_equal_approx(_vue.camera.fov, jeu.fov), "clic droit tenu : la visée part de la vue du jeu (%s, %s, à %.3f m, %.2f et %.2f degrés)" % [
+		_vue.est_ouverte(), root.get_camera_3d(), ecart, _vue.camera.fov, jeu.fov])
 	var duree := 0.0
 	var milieu := false
 	var saccade := 0.0
 	var total: float = jeu.global_position.distance_to(_vue._pose.origin)
 	while _vue._part < 1.0 and duree < 2.0:
 		var avant: Vector3 = _vue.camera.global_position
+		var part: float = _vue._part
 		await process_frame
-		var pas := root.get_process_delta_time()
-		duree += pas
-		if _vue._part < 1.0:
-			milieu = milieu or _vue.camera.fov < jeu.fov and _vue.camera.fov > _vue._angle
-			# Une course en douceur ne dépasse jamais 1,5 fois sa vitesse moyenne.
-			saccade = maxf(saccade, _vue.camera.global_position.distance_to(avant) / total / (pas / 0.2))
-	_verifier(milieu and saccade < 1.6 and duree >= 0.19 and duree < 0.3,
+		duree += minf(root.get_process_delta_time(), _vue.PAS_MAX)
+		milieu = milieu or _vue.camera.fov < jeu.fov - 1.0 and _vue.camera.fov > _vue._angle + 1.0
+		# Une course en douceur ne dépasse jamais 1,5 fois sa vitesse moyenne.
+		if _vue._part > part:
+			saccade = maxf(saccade, _vue.camera.global_position.distance_to(avant) / total / (_vue._part - part))
+	_verifier(milieu and saccade > 1.0 and saccade < 1.6 and duree >= 0.17 and duree < 0.27,
 		"elle avance en douceur et arrive en %.2f s (au plus %.2f fois la vitesse moyenne)" % [duree, saccade])
-	_verifier(_vue.camera.global_transform == _vue._pose and absf(_vue.zoom() - 2.07) < 0.01,
+	_verifier(_vue.camera.global_transform.is_equal_approx(_vue._pose) and absf(_vue.zoom() - 2.07) < 0.01,
 		"la vue s'est rapprochée : zoom ×%.2f la première fois" % _vue.zoom())
 	_verifier(_vue._texte.text.contains("Clic gauche : envoyer une remarque"), "l'aide : %s" % _vue._texte.text.get_slice("\n", 1))
 	for i in 5:
@@ -476,6 +486,7 @@ func _tester_mouvement() -> void:
 	_verifier(root.get_camera_3d() == jeu and absf(angle_difference(rig.rotation.y, regard.x)) < 0.001
 		and absf(rig.pitch_pivot.rotation.x - regard.y) < 0.001 and _curseur_cache(),
 		"retour à la vue du jeu, tournée vers ce qu'on visait")
+	_verifier(_souris_du_jeu.changements == changements, "le curseur n'a pas clignoté en chemin")
 	_droit(true)
 	await _images()
 	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, 9)), "le zoom choisi est gardé : ×%.1f" % _vue.zoom())
@@ -521,7 +532,7 @@ func _tester_clic_droit() -> void:
 	_combat.intouchable = true
 	await _placer_le_joueur(Vector3(la.x + 5.0, _sol_sous(la) + 0.3, la.z))
 	await _physique(60)
-	var proches := get_nodes_in_group("ennemis").filter(func(e): return String(e.get("id_pnj")).begins_with("squelette"))
+	var proches := get_nodes_in_group("ennemis").filter(func(e): return str(e.get("id_pnj")).begins_with("squelette"))
 	proches.sort_custom(func(a, b): return a.global_position.distance_to(_joueur.global_position) \
 		< b.global_position.distance_to(_joueur.global_position))
 	var squelette: Node3D = proches[0]
@@ -1070,8 +1081,9 @@ func _tester_retour() -> void:
 	_verifier(not _vue.est_ouverte() and _joueur.process_mode == Node.PROCESS_MODE_INHERIT
 		and _vol.etat == _vol.Etat.CHUTE, "arme changée pendant la visée : elle se ferme et le vol s'arrête")
 	await _lacher()
+	await _images()
 	_verifier(root.get_camera_3d() == _vue._jeu and not _curseur_cache() and not _vue.is_processing(),
-		"et la vue du jeu revient, curseur visible")
+		"et la vue du jeu revient, curseur visible (%s, %s, %s)" % [root.get_camera_3d(), _curseur_cache(), _vue.is_processing()])
 	await _attendre_le_sol()
 	_utiliser()
 

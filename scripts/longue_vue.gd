@@ -27,6 +27,7 @@ extends CanvasLayer
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Dome := preload("res://scripts/dome_magique.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const OBJET := "longue_vue"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/longue_vue.json"
@@ -38,6 +39,7 @@ const DISTANCE_CIEL := 1000.0  # point visé quand le regard ne touche rien
 const RECUL_CIEL := 10.0       # et pivot si l'on dézoome alors
 const PORTEE := 3000.0         # plus que la diagonale de la carte
 const TANGAGE_MAX := 89.0
+const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
 ## Groupe lu par bulle_ennemis.gd : les ennemis existent aussi là où l'on regarde.
 const GROUPE_VUES := &"points_de_vue"
 const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
@@ -287,13 +289,14 @@ func _tout_montrer(carte: Node) -> void:
 
 func _process(delta: float) -> void:
 	var rig: Node3D = joueur.camera_rig
-	if not est_ouverte():
+	if est_ouverte():
+		if rig.souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:  # au retour de la saisie
+			rig.souris.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not _fige and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			fermer()
+	else:
 		rig.vue_libre = _souris_a_la_vue()
-	elif not _fige and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		fermer()
-	elif rig.souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:  # au retour de la saisie
-		rig.souris.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_part = move_toward(_part, float(est_ouverte()), delta / float(reglages["duree_visee"]))
+	_part = move_toward(_part, float(est_ouverte()), minf(delta, PAS_MAX) / float(reglages["duree_visee"]))
 	if est_ouverte():
 		_placer()
 	elif camera.current:
@@ -551,10 +554,11 @@ func _relever_le_decor(carte: Node) -> void:
 					paquet.global_transform * Arbres.lire_dans(tampon, instances, i))
 
 
-# Le sol a une collision identique à son dessin ; les personnages ont leur corps.
+# Le sol a une collision identique à son dessin ; les personnages ont leur corps. On
+# regarde à travers le dôme.
 func _a_part(noeud: Node, carte: Node) -> bool:
 	while noeud != null and noeud != carte:
-		if noeud is CharacterBody3D or noeud is Skeleton3D \
+		if noeud is CharacterBody3D or noeud is Skeleton3D or noeud.is_in_group(Dome.PAS_UN_OBSTACLE) \
 				or noeud is CollisionObject3D and noeud.collision_layer & Calques.SOL != 0:
 			return true
 		noeud = noeud.get_parent()
