@@ -1,0 +1,651 @@
+extends CanvasLayer
+## =============================================================================
+## longue_vue.gd — L'outil de MJ : voler, viser un point, zoomer sans fin, l'envoyer
+## =============================================================================
+## Système « longue_vue » (data/systemes.json), réglages data/longue_vue.json. Elle
+## s'équipe à la place de l'arme (type "outil", aucun dégât : ni coup ni sort avec
+## elle). Enfant de la carte, posé par main.gd. Tant qu'elle est en main, vol_mj.gd
+## permet de voler, et la souris suit les habitudes des jeux de tir : elle tourne la
+## vue sans rien maintenir (camera_rig.gd, vue_libre), curseur caché tant qu'aucune
+## fenêtre n'est ouverte.
+##
+## Clic droit maintenu : la visée, jusqu'au relâchement (ou Échap). Le joueur est
+## figé et intouchable, l'interface est cachée. Un point rouge est au centre ; le
+## bandeau dit ce qu'il touche. Clic gauche : capture et saisie du terminal de test,
+## dont chaque message reçoit alors contexte_terminal() ; la vue ne bouge plus
+## jusqu'à l'envoi, même clic droit relâché.
+##
+## Le zoom, gardé d'une visée à l'autre, est un grossissement, multiplié par
+## « pas_zoom » à chaque cran. La vue part de l'œil (_origine), le long du regard :
+##   - au-dessus de 1, l'angle de la caméra se ferme jusqu'à la limite de Godot
+##     (1 degré), puis la caméra avance vers le point visé sans l'atteindre ;
+##   - en dessous de 1, elle recule du point visé (_pivot) et passe au-dessus.
+## Revenir en arrière refait le même chemin. Tourner la souris en vue reculée
+## choisit un autre point : zoomer descend alors vers lui.
+##
+## Le jeu a sa propre caméra : celle-ci est une deuxième, rien n'est à y remettre.
+
+const Arbres := preload("res://scripts/arbres.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Dome := preload("res://scripts/dome_magique.gd")
+const VolMJ := preload("res://scripts/vol_mj.gd")
+const OBJET := "longue_vue"
+const CHEMIN_REGLAGES := "res://scripts/bdd/data/longue_vue.json"
+const VISIBLES := Calques.DECOR | Calques.PERSONNAGES | Calques.ARBRES
+const FOV_MIN := 1.0           # limite de Camera3D
+const DISTANCE_MIN := 0.02     # la vue fait alors un tiers de millimètre
+const DISTANCE_MAX := 1.0e6    # la carte entière fait moins d'un pixel
+const DISTANCE_CIEL := 1000.0  # point visé quand le regard ne touche rien
+const RECUL_CIEL := 10.0       # et pivot si l'on dézoome alors
+const PORTEE := 3000.0         # plus que la diagonale de la carte
+const TANGAGE_MAX := 89.0
+const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
+## Groupe lu par bulle_ennemis.gd : les ennemis existent aussi là où l'on regarde.
+const GROUPE_VUES := &"points_de_vue"
+const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
+const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
+
+var reglages: Dictionary  # longue_vue.json
+var joueur: CharacterBody3D
+var camera: Camera3D
+## Ce que touche le point rouge : {position, distance, nom, chemin}, ou {} (ciel).
+var vise := {}
+
+var _tenue := false         # la longue-vue est en main
+var _fige := false          # du clic gauche à la fin de la saisie
+var _jeu: Camera3D          # la caméra du jeu
+var _part := 0.0            # de la caméra du jeu (0) à la visée (1)
+var _pose: Transform3D      # la caméra de la visée, une fois arrivée
+var _angle := 70.0          # et son angle
+var _regard_ouvert: Vector2 # _lacet et _tangage à l'ouverture
+var _cran := 0.0            # zoom : pas_zoom puissance _cran
+var _origine: Vector3       # d'où part le regard
+var _lacet := 0.0
+var _tangage := 0.0
+var _cran_ancre := 0.0      # en dessous, la vue passe peu à peu au-dessus
+var _pivot: Vector3
+var _recul := 0.0           # de _origine au pivot
+var _fov := 70.0
+var _sensibilite := 0.003
+var _exclus: Array[RID] = []
+var _decor: Array[Dictionary] = []  # ce qui se voit : {noeud, indice, maillage, repere}
+var _centres := PackedVector3Array()
+var _rayons := PackedFloat32Array()
+var _avant := {}            # ce que la visée change, à remettre
+var _repere: Node3D         # au point visé, pour bulle_ennemis.gd
+var _texte: Label
+var _fenetre_active := true
+
+
+## Appelé par main.gd.
+static func poser(carte: Node3D) -> void:
+	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	(carte.get_node("Terrain/Sol") as CollisionObject3D).collision_layer |= Calques.SOL
+	var joueur_de_la_carte: CharacterBody3D = carte.get_node("Player")
+	var vol := VolMJ.new()
+	vol.name = "VolMJ"
+	vol.reglages = fiche
+	joueur_de_la_carte.add_child(vol)
+	var longue_vue := new()
+	longue_vue.name = "LongueVue"
+	longue_vue.reglages = fiche
+	longue_vue._cran = fiche["crans_au_depart"]
+	longue_vue.joueur = joueur_de_la_carte
+	carte.add_child(longue_vue)
+
+
+## Le point rouge, cerné de noir puis de blanc : visible sur tous les fonds.
+class PointRouge extends Control:
+	func _draw() -> void:
+		draw_circle(Vector2.ZERO, 5.0, Color.WHITE, true, -1.0, true)
+		draw_circle(Vector2.ZERO, 4.0, Color.BLACK, true, -1.0, true)
+		draw_circle(Vector2.ZERO, 3.0, Color.RED, true, -1.0, true)
+
+
+func _ready() -> void:
+	layer = 90  # sous le terminal (100)
+	visible = false
+	var point := PointRouge.new()
+	point.name = "PointRouge"
+	point.set_anchors_preset(Control.PRESET_CENTER)
+	point.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(point)
+	var cadre := PanelContainer.new()
+	cadre.name = "Bandeau"
+	cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fond := StyleBoxFlat.new()
+	fond.bg_color = Color(0.0, 0.0, 0.0, 0.6)
+	fond.set_content_margin_all(6)
+	cadre.add_theme_stylebox_override("panel", fond)
+	add_child(cadre)
+	cadre.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 8)
+	cadre.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_texte = Label.new()
+	_texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cadre.add_child(_texte)
+	camera = Camera3D.new()
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(camera)
+	_repere = Node3D.new()
+	add_child(_repere)
+	set_process(false)
+	joueur.get_node("VolMJ").change.connect(_voiler_les_sorts.unbind(1))
+	var donnees := get_node("/root/Joueur")
+	donnees.personnage.equipement.change.connect(_suivre_la_main)
+	donnees.barre_change.connect(_suivre_la_main)  # la touche affichée
+	_suivre_la_main()
+
+
+func _exit_tree() -> void:
+	fermer()
+
+
+# La longue-vue vient d'être prise ou quittée, dans le sac ou par la barre d'objets.
+func _suivre_la_main() -> void:
+	if not is_inside_tree():  # la carte se ferme
+		return
+	_tenue = get_node("/root/Joueur").personnage.equipement.obtenir("arme") == OBJET
+	if _tenue:
+		get_parent().get_node("Boutique").fermer()  # l'arme rangée dans le sac s'y vendrait
+		set_process(true)
+	else:
+		fermer()
+		joueur.camera_rig.vue_libre = false
+	joueur.get_node("CombatJoueur").longue_vue_en_main = _tenue
+	joueur.get_node("VolMJ").tenir(_tenue)
+	set_process_unhandled_input(_tenue)
+	_voiler_les_sorts()
+
+
+# La souris est à la vue : ni pause, ni fenêtre, et le jeu est au premier plan.
+func _souris_a_la_vue() -> bool:
+	return _tenue and _fenetre_active and not get_tree().paused \
+		and not get_parent().get_node("MenuPause").fenetre_ouverte()
+
+
+func _voiler_les_sorts() -> void:
+	var vol := joueur.get_node("VolMJ")
+	get_parent().get_node("Hud").bloquer_sorts(vol.tenue or vol.actif())
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_fenetre_active = true
+	elif quoi == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_fenetre_active = false
+		if not _terminal_ouvert():
+			fermer()
+	elif quoi == NOTIFICATION_PAUSED and est_ouverte():
+		joueur.camera_rig.souris.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif quoi == NOTIFICATION_UNPAUSED:
+		_fige = false
+
+
+func est_ouverte() -> bool:
+	return visible
+
+
+func ouvrir() -> void:
+	# Ni pendant une scène qui retient le joueur (dans le canon, par exemple).
+	if est_ouverte() or joueur.get_node("RetourAuSpawn").en_cours() \
+			or not (joueur.is_physics_processing() or VolMJ.en_vol(joueur)):
+		return
+	if not camera.current:  # sinon, la visée d'avant finit de se fermer
+		_jeu = get_viewport().get_camera_3d()
+	var rig: Node3D = joueur.camera_rig
+	rig.vue_libre = true  # cache le curseur
+	var combat: Node = joueur.get_node("CombatJoueur")
+	combat.interrompre()
+	_avant = {"mode": joueur.process_mode, "corps": joueur.disable_mode,
+		"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
+		"calques": [], "portees": [], "fondus": []}
+	# Figé, mais toujours là pour les autres.
+	joueur.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	joueur.process_mode = Node.PROCESS_MODE_DISABLED
+	combat.intouchable = true
+	var carte := get_parent()
+	carte.move_child(self, -1)  # après le menu : son _input passe avant le sien
+	for calque: CanvasLayer in carte.find_children("*", "CanvasLayer", true, false):
+		if calque != self and calque.visible:
+			calque.visible = false
+			_avant["calques"].append(calque)
+	_tout_montrer(carte)
+	_relever_le_decor(carte)
+	_exclus = [joueur.get_rid()]
+	var murs := carte.get_node_or_null("Terrain/MursInvisibles") as CollisionObject3D
+	if murs != null:
+		_exclus.append(murs.get_rid())
+
+	_sensibilite = rig.sensibilite
+	_fov = _jeu.fov
+	_origine = _oeil()
+	var regard := _jeu.global_basis.get_euler()
+	_lacet = regard.y
+	_tangage = regard.x
+	_regard_ouvert = Vector2(_lacet, _tangage)
+	_repere.add_to_group(GROUPE_VUES)
+	add_to_group("contexte_terminal")
+	visible = true
+	# Le zoom de la dernière visée, refait depuis l'œil.
+	var crans := _cran
+	_cran = 0.0
+	_placer()
+	zoomer(crans)
+	camera.make_current()
+
+
+func _oeil() -> Vector3:
+	return joueur.global_position + Vector3.UP * float(reglages["hauteur_yeux"])
+
+
+func fermer() -> void:
+	if not est_ouverte():
+		return
+	visible = false
+	_fige = false
+	remove_from_group("contexte_terminal")
+	_repere.remove_from_group(GROUPE_VUES)
+	for calque in _avant["calques"]:
+		if is_instance_valid(calque):
+			calque.visible = true
+	for portee: Array in _avant["portees"]:
+		if is_instance_valid(portee[0]):
+			portee[0].visibility_range_end = portee[1]
+	for fondu: Array in _avant["fondus"]:
+		fondu[0].distance_fade_min_distance = fondu[1]
+		fondu[0].distance_fade_max_distance = fondu[2]
+	_decor.clear()
+	_centres.clear()
+	_rayons.clear()
+	if is_instance_valid(joueur):
+		joueur.knight.visible = _avant["chevalier"]
+		joueur.get_node("CombatJoueur").intouchable = _avant["intouchable"]
+		joueur.process_mode = _avant["mode"]
+		joueur.disable_mode = _avant["corps"]
+		# Le jeu regarde maintenant là où l'on visait.
+		joueur.camera_rig.tourner(angle_difference(_regard_ouvert.x, _lacet),
+			_tangage - _regard_ouvert.y, true)
+		joueur.camera_rig.vue_libre = _souris_a_la_vue()
+	_avant = {}
+
+
+# Le décor ne s'efface plus : ni au loin (distance d'affichage, brouillard), ni
+# tout près (les arbres devant la caméra du jeu, fondu_arbres.gd).
+func _tout_montrer(carte: Node) -> void:
+	for dessin: GeometryInstance3D in carte.find_children("*", "GeometryInstance3D", true, false):
+		if dessin.visibility_range_end > 0.0:
+			_avant["portees"].append([dessin, dessin.visibility_range_end])
+			dessin.visibility_range_end = 0.0
+	# Ces matériaux gardent leur mode : en changer recompilerait leur shader.
+	for matiere: BaseMaterial3D in joueur.get_node("FonduArbres").materiaux:
+		_avant["fondus"].append([matiere, matiere.distance_fade_min_distance,
+			matiere.distance_fade_max_distance])
+		matiere.distance_fade_min_distance = 0.0
+		matiere.distance_fade_max_distance = 0.001
+	camera.environment = null
+	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
+		camera.environment = monde.environment.duplicate()
+		camera.environment.fog_enabled = false
+		camera.environment.volumetric_fog_enabled = false
+
+
+func _process(delta: float) -> void:
+	var rig: Node3D = joueur.camera_rig
+	if est_ouverte():
+		if rig.souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:  # au retour de la saisie
+			rig.souris.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not _fige and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			fermer()
+	else:
+		rig.vue_libre = _souris_a_la_vue()
+	_part = move_toward(_part, float(est_ouverte()), minf(delta, PAS_MAX) / float(reglages["duree_visee"]))
+	if est_ouverte():
+		_placer()
+	elif camera.current:
+		if _part > 0.0:
+			_cadrer()
+		else:
+			_jeu.make_current()
+	elif not _tenue:
+		set_process(false)
+
+
+# Le clic droit dans le monde est à elle : ni cible, ni coffre, ni porte. Le gauche
+# ne fait rien sans viser ; avec une fenêtre ouverte, il garde son rôle.
+func _unhandled_input(evenement: InputEvent) -> void:
+	var clic := evenement as InputEventMouseButton
+	if clic == null or not clic.pressed:
+		return
+	if clic.button_index == MOUSE_BUTTON_RIGHT:
+		ouvrir()
+	elif clic.button_index != MOUSE_BUTTON_LEFT or not joueur.camera_rig.vue_libre:
+		return
+	get_viewport().set_input_as_handled()
+
+
+# Pendant la visée. Le terminal passe avant (il reste le dernier enfant de la
+# racine). Rien ne descend plus jusqu'au jeu, sauf ce qui est relâché : l'interface
+# attend la fin d'un clic commencé avant.
+func _input(evenement: InputEvent) -> void:
+	if not est_ouverte() or _terminal_ouvert():
+		return
+	if _fige:
+		pass  # la saisie s'ouvre à l'image suivante
+	elif evenement is InputEventMouseMotion:
+		tourner(evenement.relative)
+	elif evenement.is_pressed() and not evenement.is_echo():
+		var clic := evenement as InputEventMouseButton
+		if clic != null:
+			var crans := clic.factor if clic.factor > 0.0 else 1.0
+			match clic.button_index:
+				MOUSE_BUTTON_WHEEL_UP:
+					zoomer(crans)
+				MOUSE_BUTTON_WHEEL_DOWN:
+					zoomer(-crans)
+				MOUSE_BUTTON_LEFT:
+					_capturer()
+		elif evenement.is_action_pressed("pause"):
+			fermer()
+	if evenement.is_pressed() or evenement is InputEventMouseMotion:
+		get_viewport().set_input_as_handled()
+
+
+func _terminal() -> Node:
+	return get_tree().get_first_node_in_group("terminal")
+
+
+func _terminal_ouvert() -> bool:
+	var terminal := _terminal()
+	return terminal != null and terminal.est_ouvert()
+
+
+func _capturer() -> void:
+	_part = 1.0  # l'image montre la visée, pas le chemin vers elle
+	_placer()
+	var terminal := _terminal()
+	_fige = terminal != null and terminal.capturer_et_commenter({}, true)
+
+
+## Ajouté par le terminal à chaque message envoyé pendant la visée.
+func contexte_terminal() -> Dictionary:
+	var ciel := vise.is_empty()
+	return {
+		"point_vise": null if ciel else _en_liste(vise["position"]),
+		"objet_vise": null if ciel else {"nom": vise["nom"], "chemin": vise["chemin"]},
+		"position_camera": _en_liste(_pose.origin),
+		"zoom": zoom(),
+	}
+
+
+static func _en_liste(p: Vector3) -> Array:
+	return [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)]
+
+
+# --- Zoom et regard -----------------------------------------------------------
+
+## Grossissement : 1 à l'œil nu, 2 pour deux fois plus gros, 0,5 pour deux fois
+## plus loin.
+func zoom() -> float:
+	return pow(reglages["pas_zoom"], _cran)
+
+
+## [param crans] positif : plus près. Les bornes sont celles où il n'y a plus rien à
+## voir ; elles évitent des nombres que Godot ne sait plus représenter.
+func zoomer(crans: float) -> void:
+	if _cran >= 0.0:
+		_ancrer()
+	var pas := log(reglages["pas_zoom"])
+	_cran = clampf(_cran + crans, -log(DISTANCE_MAX / _recul) / pas,
+		log(_zoom_de_l_angle() * maxf(_recul / DISTANCE_MIN, 1.0)) / pas)
+	_placer()
+
+
+# Le grossissement à partir duquel l'angle ne se ferme plus.
+func _zoom_de_l_angle() -> float:
+	return tan(deg_to_rad(_fov) / 2.0) / tan(deg_to_rad(FOV_MIN) / 2.0)
+
+
+# Note, avant de zoomer, le point autour duquel la vue reculera.
+func _ancrer() -> void:
+	_cran_ancre = 0.0
+	_recul = RECUL_CIEL if vise.is_empty() else maxf(vise["distance"], DISTANCE_MIN)
+	_pivot = _origine + _direction(_tangage) * _recul
+
+
+## Déplacement de la souris, en pixels. La vue tourne autant à l'écran quel que
+## soit le zoom.
+func tourner(pixels: Vector2) -> void:
+	var angle := -pixels * _sensibilite / maxf(zoom(), 1.0)
+	if _cran >= 0.0:
+		_lacet = wrapf(_lacet + angle.x, -PI, PI)
+		_tangage = _borner(_tangage + angle.y)
+		_placer()
+		return
+	# En vue reculée, la caméra tourne sur elle-même et choisit un autre pivot.
+	var ici := _pose.origin
+	var distance := ici.distance_to(_pivot)
+	_tangage = _borner(_pose.basis.get_euler().x + angle.y)
+	_lacet = wrapf(_lacet + angle.x, -PI, PI)
+	var regard := _direction(_tangage)
+	var touche := _lancer(ici, regard, distance)
+	if not touche.is_empty():
+		distance = touche["distance"]
+	_pivot = ici + regard * distance
+	_recul = distance * zoom()
+	_origine = _pivot - regard * _recul
+	_cran_ancre = _cran
+	_placer()
+
+
+static func _borner(tangage: float) -> float:
+	return clampf(tangage, deg_to_rad(-TANGAGE_MAX), deg_to_rad(TANGAGE_MAX))
+
+
+func _direction(tangage: float) -> Vector3:
+	return Basis.from_euler(Vector3(tangage, _lacet, 0.0)) * Vector3.FORWARD
+
+
+# Place la visée selon le regard et le zoom, puis relève ce qu'elle touche.
+func _placer() -> void:
+	var grossi := zoom()
+	var tangage := _tangage
+	var distance: float
+	if _cran >= 0.0:
+		vise = _lancer(_origine, _direction(tangage), 0.0)
+		distance = DISTANCE_CIEL if vise.is_empty() else vise["distance"]
+		var cible := _origine + _direction(tangage) * distance
+		var limite := _zoom_de_l_angle()
+		_angle = rad_to_deg(2.0 * atan(tan(deg_to_rad(_fov) / 2.0) / minf(grossi, limite)))
+		if grossi > limite:
+			distance = maxf(distance * limite / grossi, minf(DISTANCE_MIN, distance))
+			_pose.origin = cible - _direction(tangage) * distance
+		else:
+			_pose.origin = _origine
+	else:
+		distance = _recul / grossi
+		tangage = _tangage_recule(distance)
+		_angle = _fov
+		_pose.origin = _pivot - _direction(tangage) * distance
+	_pose.basis = Basis.from_euler(Vector3(tangage, _lacet, 0.0))
+	camera.near = clampf(distance * 0.05, 0.001, 0.05) if _cran >= 0.0 \
+		else clampf(distance * 0.002, 0.05, 50.0)
+	camera.far = distance + PORTEE + DISTANCE_CIEL
+	if _cran < 0.0:
+		vise = _lancer(_pose.origin, _direction(tangage), distance)
+	joueur.knight.visible = _avant["chevalier"] \
+		and _pose.origin.distance_to(joueur.global_position) > 4.0
+	_repere.global_position = vise.get("position", joueur.global_position)
+	_cadrer()
+	_ecrire_le_bandeau()
+
+
+# La caméra, quelque part entre celle du jeu et la visée : elle part et arrive en
+# douceur.
+func _cadrer() -> void:
+	if _part == 1.0:
+		camera.global_transform = _pose
+		camera.fov = _angle
+		return
+	var part := smoothstep(0.0, 1.0, _part)
+	camera.global_transform = _jeu.get_global_transform_interpolated().interpolate_with(_pose, part)
+	camera.fov = _jeu.fov * pow(_angle / _jeu.fov, part)
+
+
+# En reculant, la vue s'élève jusqu'à « plongee_degres » ; plus vite si le terrain
+# passerait devant.
+func _tangage_recule(distance: float) -> float:
+	var part := smoothstep(0.0, 1.0, (_cran_ancre - _cran) / float(reglages["crans_de_plongee"]))
+	var tangage := lerpf(_tangage, minf(_tangage, -deg_to_rad(reglages["plongee_degres"])), part)
+	if part == 0.0:
+		return tangage
+	var espace := joueur.get_world_3d().direct_space_state
+	for essai in 10:
+		var vers := -_direction(tangage)
+		var rayon := PhysicsRayQueryParameters3D.create(_pivot + vers * minf(0.05, distance),
+			_pivot + vers * minf(distance, PORTEE), Calques.SOL)
+		if espace.intersect_ray(rayon).is_empty():
+			break
+		tangage = lerpf(tangage, deg_to_rad(-TANGAGE_MAX), 0.25)
+	return tangage
+
+
+# --- Ce que touche le regard --------------------------------------------------
+
+# Le plus proche d'un corps physique et d'un dessin : feuillages, rochers des
+# collines et eau n'ont pas de corps. [param distance] : où l'on s'attend à toucher
+# (de très haut, le rayon ne part pas de la caméra, trop loin pour être exact).
+func _lancer(depuis: Vector3, regard: Vector3, distance: float) -> Dictionary:
+	var avance := maxf(distance - PORTEE, 0.0)
+	depuis += regard * avance
+	var rayon := PhysicsRayQueryParameters3D.create(depuis, depuis + regard * PORTEE * 2.0,
+		VISIBLES, _exclus)
+	var corps := joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	var touche := {}
+	if not corps.is_empty():
+		touche = {"position": corps.position, "distance": depuis.distance_to(corps.position),
+			"noeud": corps.collider, "indice": -1, "pied": corps.position}
+	var dessin := _dessin_touche(depuis, regard, touche.get("distance", INF))
+	if not dessin.is_empty():
+		touche = dessin
+	if touche.is_empty():
+		return {}
+	touche["distance"] += avance
+	touche.merge(_nommer(touche["noeud"], touche["indice"], touche["pied"]))
+	return touche
+
+
+# Relève une fois tout ce qui se voit, avec une sphère autour de chacun. En fenêtre,
+# RenderingServer.instances_cull_ray ferait ce tri, mais il ne rend rien en
+# --headless (les tests) et ne dit pas quel arbre d'un paquet est touché.
+func _relever_le_decor(carte: Node) -> void:
+	_decor.clear()
+	_centres.clear()
+	_rayons.clear()
+	for noeud: MeshInstance3D in carte.find_children("*", "MeshInstance3D", true, false):
+		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, carte):
+			_relever(noeud, -1, noeud.mesh, noeud.global_transform)
+	for paquet: MultiMeshInstance3D in carte.find_children("*", "MultiMeshInstance3D", true, false):
+		if paquet.multimesh == null or paquet.multimesh.mesh == null:
+			continue
+		# Vide en --headless pour un paquet fabriqué en jeu (les îles).
+		var tampon := paquet.multimesh.buffer
+		var instances := paquet.multimesh.instance_count
+		if not tampon.is_empty():
+			for i in instances:
+				_relever(paquet, i, paquet.multimesh.mesh,
+					paquet.global_transform * Arbres.lire_dans(tampon, instances, i))
+
+
+# Le sol a une collision identique à son dessin ; les personnages ont leur corps. On
+# regarde à travers le dôme.
+func _a_part(noeud: Node, carte: Node) -> bool:
+	while noeud != null and noeud != carte:
+		if noeud is CharacterBody3D or noeud is Skeleton3D or noeud.is_in_group(Dome.PAS_UN_OBSTACLE) \
+				or noeud is CollisionObject3D and noeud.collision_layer & Calques.SOL != 0:
+			return true
+		noeud = noeud.get_parent()
+	return false
+
+
+func _relever(noeud: Node3D, indice: int, maillage: Mesh, repere: Transform3D) -> void:
+	if absf(repere.basis.determinant()) < 1.0e-9:
+		return  # un arbre coupé (arbres.gd)
+	var boite := repere * maillage.get_aabb()
+	_decor.append({"noeud": noeud, "indice": indice, "maillage": maillage, "repere": repere})
+	_centres.append(boite.get_center())
+	_rayons.append(boite.size.length() / 2.0)
+
+
+func _dessin_touche(depuis: Vector3, regard: Vector3, distance_max: float) -> Dictionary:
+	var trouve := {}
+	for i in _centres.size():
+		var vers := _centres[i] - depuis
+		var le_long := vers.dot(regard)
+		var rayon := _rayons[i]
+		if le_long < -rayon or le_long - rayon > distance_max \
+				or vers.length_squared() - le_long * le_long > rayon * rayon:
+			continue
+		var element := _decor[i]
+		if not is_instance_valid(element["noeud"]) or not element["noeud"].is_visible_in_tree():
+			continue
+		var repere: Transform3D = element["repere"]
+		var retour := repere.affine_inverse()
+		var maille: TriangleMesh = element["maillage"].generate_triangle_mesh()
+		if maille == null:
+			continue
+		var choc := maille.intersect_ray(retour * depuis, (retour.basis * regard).normalized())
+		if choc.is_empty():
+			continue
+		var position: Vector3 = repere * (choc["position"] as Vector3)
+		var distance := depuis.distance_to(position)
+		if distance < distance_max:
+			distance_max = distance
+			trouve = {"position": position, "distance": distance,
+				"noeud": element["noeud"], "indice": element["indice"], "pied": repere.origin}
+	return trouve
+
+
+# Le nom lisible et le chemin dans la carte du nœud touché.
+func _nommer(touche: Node, indice: int, pied: Vector3) -> Dictionary:
+	var carte := get_parent()
+	if indice >= 0:
+		# Un arbre d'un paquet : le corps de son tronc, s'il en a un, a un nom à lui.
+		for voisin in touche.get_parent().get_children():
+			if voisin is StaticBody3D and Vector2(voisin.global_position.x - pied.x,
+					voisin.global_position.z - pied.z).length() < 0.05:
+				return _nommer(voisin, -1, pied)
+	# Un maillage d'un modèle importé : le nœud utile est celui posé dans la scène.
+	var noeud := touche
+	var parent := touche
+	while parent != null and parent != carte:
+		if parent.scene_file_path.get_extension() in ["glb", "gltf"]:
+			noeud = parent
+		parent = parent.get_parent()
+	while noeud != null and noeud != carte:
+		if noeud.has_method("est_vivant") and noeud.get("personnage") is Personnage:
+			return {"nom": noeud.personnage.obtenir_nom(), "chemin": _chemin(noeud, -1)}
+		if "id_pnj" in noeud:
+			return {"nom": Catalogue.obtenir_pnj(noeud.id_pnj).get("nom", "personnage"),
+				"chemin": _chemin(noeud, -1)}
+		for motif: Array in reglages["noms"]:
+			if String(noeud.name).contains(motif[0]):
+				return {"nom": motif[1], "chemin": _chemin(noeud, indice if noeud == touche else -1)}
+		noeud = noeud.get_parent()
+	return {"nom": String(touche.name), "chemin": _chemin(touche, indice)}
+
+
+func _chemin(noeud: Node, indice: int) -> String:
+	return String(get_parent().get_path_to(noeud)) + ("[%d]" % indice if indice >= 0 else "")
+
+
+func _ecrire_le_bandeau() -> void:
+	var grossi := zoom()
+	var aide := (AIDE_ENVOI if _terminal() != null else "") + AIDE
+	var fois := "zoom ×%s" % (str(roundi(grossi)) if grossi >= 10.0 else String.num(grossi, 2 if grossi >= 0.1 else 5))
+	if vise.is_empty():
+		_texte.text = "ciel   ·   %s\n%s" % [fois, aide]
+		return
+	var p: Vector3 = vise["position"]
+	_texte.text = "x %.2f   y %.2f   z %.2f   ·   %.1f m   ·   %s (%s)   ·   %s\n%s" % [
+		p.x, p.y, p.z, _oeil().distance_to(p), vise["nom"], String(vise["chemin"]).get_file(), fois, aide]
