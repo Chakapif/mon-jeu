@@ -794,7 +794,9 @@ func _tester_labyrinthe() -> void:
 		courts.append(passage.chemin(passage.entree, Formes.RIEN).size())
 		if not passage._toujours_possible():
 			courts.append(-1)
-	_verifier(courts.min() >= 10, "douze tirages : une sortie, de partout ; chemins de %d à %d cases ; au pire %d ms de calcul" % [courts.min(), courts.max(), plus_long_ms])
+		if absf(passage.ou(passage.milieu(passage.entree)).x) > float(Formes.reglages()["porte"]["demi_ouverture_m"]):
+			courts.append(-1)  # derrière un pilier de l'arche
+	_verifier(courts.min() >= 10, "douze tirages : une entrée en face de l'arche, une sortie, de partout ; chemins de %d à %d cases ; au pire %d ms de calcul" % [courts.min(), courts.max(), plus_long_ms])
 
 
 func _tester_echiquier() -> void:
