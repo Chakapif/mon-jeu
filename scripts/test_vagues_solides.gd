@@ -112,6 +112,14 @@ func _les_tours() -> void:
 		tours.demander(un, un == faux[3])
 	tours.avancer(0.1)
 	_verifier(tours.demander(faux[3], true), "un gros coup annoncé passe avant les coups simples")
+	var espaces: RefCounted = Tours.new([0.5, 0.5], 5.0)
+	var gros: Array[float] = []
+	for image in 60 * 30:
+		espaces.avancer(1.0 / 60.0)
+		for un in faux:
+			if espaces.demander(un, true):
+				gros.append(image / 60.0)
+	_verifier(_ecart_min(gros) >= 4.98 and gros.size() == 6, "tous prêts à un gros coup : un toutes les 5 s %s" % [gros])
 	var seul: Faux = faux.pop_back()
 	seul.free()
 	tours.avancer(10.0)
@@ -121,6 +129,13 @@ func _les_tours() -> void:
 	_verifier(tours.demander(faux[0]), "un ennemi disparu ne bloque pas les autres")
 	for un in faux:
 		un.free()
+
+
+func _ecart_min(instants: Array[float]) -> float:
+	var moindre := INF
+	for i in range(1, instants.size()):
+		moindre = minf(moindre, instants[i] - instants[i - 1])
+	return moindre
 
 
 # --- La composition --------------------------------------------------------------
@@ -205,16 +220,22 @@ func _gros_coups_sous_les_coups() -> void:
 	_vagues.lancer(9)
 	await _images(120)
 	var annonces := {CHEVALIER: 0, GOLEM: 0}
+	var quand: Array[float] = []
+	var temps := [0.0]
 	for id: String in annonces:
-		_solide(id).get_node("CoupAnnonce").commence.connect(func() -> void: annonces[id] += 1)
-	for i in 60 * 20:
+		_solide(id).get_node("CoupAnnonce").commence.connect(func() -> void:
+			annonces[id] += 1
+			quand.append(temps[0]))
+	for i in 60 * 30:
+		temps[0] = i / 60.0
 		_perso.invulnerable = true
 		if i % 30 == 0:
 			for id: String in annonces:
 				_retire(_solide(id), 1)
 		await physics_frame
-	_verifier(annonces[CHEVALIER] >= 2 and annonces[GOLEM] >= 2,
-		"frappés deux fois par seconde pendant 20 s : %d gros coups du chevalier, %d du golem" % [annonces[CHEVALIER], annonces[GOLEM]])
+	_verifier(annonces[CHEVALIER] >= 2 and annonces[GOLEM] >= 2 and quand.size() >= 5,
+		"frappés deux fois par seconde pendant 30 s : %d gros coups du chevalier, %d du golem" % [annonces[CHEVALIER], annonces[GOLEM]])
+	_verifier(_ecart_min(quand) >= 4.9, "jamais deux gros coups à moins de 5 s l'un de l'autre (%.1f s)" % _ecart_min(quand))
 	_vagues.arreter()
 	await _images(5)
 
