@@ -145,19 +145,29 @@ static func _est_un_outil(cle: String) -> bool:
 ## celle du meilleur qu'il a, porté, dans le sac ou au coffre personnel. Avec deux
 ## emplacements (les anneaux), celle du deuxième. 0 s'il lui en manque un.
 func meilleure_force(sorte: String) -> int:
-	var places := Equipement.emplacements_pour(sorte)
-	var forces: Array = places.map(func(place: String) -> int:
-		return Butin.force(personnage.equipement.obtenir(place)))
+	return meilleures_forces().get(sorte, 0)
+
+
+## La même chose pour toutes les sortes, {sorte: force}, en lisant le sac une fois.
+func meilleures_forces() -> Dictionary:
+	var forces := {}  # sorte -> force de chaque objet ; 0 pour un emplacement vide
+	var places := {}
+	for emplacement: Dictionary in Catalogue.lister_emplacements():
+		var sorte: String = emplacement["accepte"]
+		places[sorte] = places.get(sorte, 0) + 1
+		forces.get_or_add(sorte, []).append(Butin.force(personnage.equipement.obtenir(emplacement["id"])))
 	var ranges := [inventaire.vers_dictionnaire()]
 	if is_inside_tree() and has_node("/root/Sauvegarde"):
 		ranges.append(get_node("/root/Sauvegarde").coffre.vers_dictionnaire())
 	for contenu: Dictionary in ranges:
 		for cle: String in contenu:
-			if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
-				for i in mini(contenu[cle], places.size()):
-					forces.append(Butin.force(cle))
-	forces.sort()
-	return 0 if places.is_empty() else forces[-places.size()]
+			var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+			for i in mini(contenu[cle], places.get(sorte, 0)):
+				forces[sorte].append(Butin.force(cle))
+	for sorte: String in forces:
+		forces[sorte].sort()
+		forces[sorte] = forces[sorte][-places[sorte]]
+	return forces
 
 
 ## Perd tout ce qui s'équipe, porté, dans le sac ou à racheter chez le marchand,
