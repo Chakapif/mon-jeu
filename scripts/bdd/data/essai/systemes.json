@@ -35,5 +35,8 @@
 	"tour_ouverte": true,
 	"une_seule_fenetre": true,
 	"boutique_a_onglets": true,
-	"tout_vendre": true
+	"tout_vendre": true,
+	"pique": true,
+	"longue_vue": true,
+	"textes_clic_droit": true
 }
