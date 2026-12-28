@@ -125,9 +125,10 @@ func _tester_donnees() -> void:
 	var pieces := _une_piece_par_place()
 	_verifier(pieces.size() == 16, "au moins un objet pour chacun (%d)" % pieces.size())
 	# Butin.force compare les objets d'un emplacement : ils doivent se mesurer pareil.
+	# Un outil qui se tient (la longue-vue) n'a pas d'effet et ne se compare pas.
 	var melanges := {}
 	for objet in Catalogue.lister_objets():
-		if objet["emplacement"] != "":
+		if objet["emplacement"] != "" and objet["type"] != "outil":
 			var mesure: String = "degats" if objet["degats"] > 0 else "armure" if objet["armure"] > 0 else "pv_ou_mana"
 			melanges.get_or_add(objet["emplacement"], {})[mesure] = true
 	_verifier(melanges.values().all(func(m: Dictionary) -> bool: return m.size() == 1),
