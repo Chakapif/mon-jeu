@@ -5,9 +5,11 @@ extends Node
 ## Système « curseur » (data/systemes.json), créé par main.gd. La souris n'était
 ## pas cachée : la flèche de Windows, petite et blanche, se perd dans le décor.
 ## Épée : un clic prendrait cet ennemi pour cible. Main ouverte : il fouillerait
-## ce corps. Godot garde une image par forme de curseur ; on change de forme, et
-## l'interface garde le gantelet. Images et taille : data/curseurs.json.
+## ce corps, ouvrirait ce coffre ou cette porte. Godot garde une image par forme de
+## curseur ; on change de forme, et l'interface garde le gantelet. Images et
+## taille : data/curseurs.json.
 
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const CHEMIN := "res://scripts/bdd/data/curseurs.json"
 const FORMES := {
 	"normal": Input.CURSOR_ARROW,
@@ -96,4 +98,7 @@ func forme_pour(point: Vector2) -> String:
 	if _ciblage.ennemi_sous(point) != null:
 		return "ennemi"
 	var corps: Node3D = _butin.corps_sous(point)
-	return "fouille" if corps != null and _butin.a_portee(corps) else "normal"
+	if corps != null and _butin.a_portee(corps):
+		return "fouille"
+	var objet := ToucheFouiller.sous(_butin, point)
+	return "fouille" if objet != null and objet.a_portee() else "normal"
