@@ -119,8 +119,9 @@ func _poser_un_mur(devant: float) -> StaticBody3D:
 		voile.position.z = 0.22 * (1.0 if i == 0 else -1.0)
 		mur.add_child(voile)
 	for cote: float in [-1.0, 1.0]:
-		var borne := Formes.boite(Vector3(0.7, haut + 0.4, 0.9), Formes.metal())
-		borne.position.x = (_demi + 0.35) * cote
+		var borne := Formes.modele("Pylone", Formes.pierre(Formes.couleur("case"), 3.0))
+		borne.scale = Vector3.ONE * (haut + 0.4) / 2.93
+		borne.position = Vector3((_demi + 0.35) * cote, -haut / 2.0, 0.0)
 		mur.add_child(borne)
 	add_child(mur)
 	return mur

@@ -72,19 +72,16 @@ func _poser_une_plateforme(repere: Transform3D) -> void:
 	forme.height = EPAISSEUR
 	var corps := Formes.corps(forme)
 	corps.transform = repere.translated_local(Vector3.DOWN * EPAISSEUR / 2.0)
-	corps.add_child(Formes.cylindre(_rayon, _rayon * 0.9, EPAISSEUR, Formes.metal(0.15), 48))
 	add_child(corps)
 	var haut := EPAISSEUR / 2.0
-	var bord := Formes.anneau(_rayon - 0.05, 0.16, Formes.lumineuse(Formes.couleur("case")))
-	bord.position.y = haut
-	corps.add_child(bord)
-	var rond := Formes.anneau(_rayon * 0.62, 0.05, Formes.lumineuse(Color(Formes.couleur("case"), 0.3)))
-	rond.position.y = haut
-	corps.add_child(rond)
-	# La pointe de roche métallique qui pend dessous.
-	var pointe := Formes.cylindre(_rayon * 0.9, 0.4, _rayon * 0.9, Formes.metal(0.08), 9)
-	pointe.position.y = -haut - _rayon * 0.45
-	corps.add_child(pointe)
+	var roche := Formes.modele("Plateforme", Formes.pierre(Formes.couleur("case")))
+	roche.position.y = haut
+	corps.add_child(roche)
+	# Le bord se voit de loin : la foudre court dans un sillon, tout autour.
+	for sillon: Array in [[_rayon - 0.45, 0.11, 1.0], [_rayon * 0.62, 0.07, 0.45]]:
+		var tour := Formes.sillon([Formes.rond(sillon[0])], sillon[1], Formes.couleur("case"), sillon[2])
+		tour.position.y = haut + 0.025
+		corps.add_child(tour)
 	var lampe := OmniLight3D.new()
 	lampe.light_color = Formes.couleur("case")
 	lampe.omni_range = _rayon * 2.0

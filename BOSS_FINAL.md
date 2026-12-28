@@ -228,23 +228,31 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 ### 5. L'Élémentaire de foudre (foudre)
 
-**Le geste : l'aimant.** On porte une charge, bleue ou violette. La couleur contraire **attire** à toute vitesse, la même couleur **repousse**, et **une parade change notre couleur**. Le sol est un damier : une case s'allume, puis se décharge 2,5 s plus tard.
+**Le thème : la logique.** Tout tient en deux signes, qui se reconnaissent à leur forme : une **boule pleine** (positif) et un **anneau vide** (négatif). Rien n'est écrit à l'écran, et rien ne donne la réponse : c'est au joueur de réfléchir.
 
-**La foudre tombe du ciel**, pendant tout le combat. Un cercle rouge se remplit au sol, là où l'on va passer, et l'éclair tombe 2,5 s après. Un nouveau cercle toutes les 2,5 s. Il ne fait que des dégâts (15 % de la vie) : ni étourdissement, ni recul, ni punition. Il épargne celui qui ne peut pas bouger, et il n'en tombe pas pendant les examens, ni quand l'Élémentaire plonge.
+**Les portes.** Sept plateformes rondes entourent le sanctuaire, chacune avec sa porte. Sur sa stèle, un seul signe est gravé : le symbole électronique de la porte (NON, OU, ET, NON-ET, NON-OU, OU exclusif, NON-OU exclusif), dans sa forme américaine classique, avec un petit rond quand la sortie est inversée. On prend une charge en touchant un pylône, le positif ou le négatif, et on la pose en marchant sur une entrée. Les charges posées se voient ; rien d'autre ne réagit avant la dernière. Si la porte en fait sortir un positif, elle ouvre le passage suivant. Sinon, les entrées se vident et une décharge s'annonce : on s'écarte, et on recommence aussitôt. Pendant ce temps l'Élémentaire attaque toutes les 5 s, une fois d'un éclair (rouge, on esquive), une fois d'une boule (jaune : la parer change la charge qu'on porte).
 
-1. **Les pylônes.** Quatre pylônes, deux bleus et deux violets, où il se recharge, intouchable. On se fait tirer jusqu'à un pylône de couleur contraire pour l'éteindre d'un coup. Il envoie des boules de foudre lentes : les parer change notre couleur, les esquiver la garde. On choisit donc où on pourra aller. Les quatre éteints, il plonge : on pare, et l'armure de pierre le vide dans le sol.
-2. **Les deux moitiés.** Il se coupe en deux, une bleue et une violette. L'une fonce sur nous, l'autre tire, et une corde de foudre tendue entre elles balaie l'arène : on la saute. **Le piège** : les amener l'une près de l'autre, puis s'écarter. Elles s'attirent aussi, et se percutent.
-3. **Le circuit.** L'arène éclate en quatre morceaux. On tire un fil de foudre à travers les quatre, avec les gestes déjà appris : sauter de nuage en nuage, conduire sur un rail, tracer une boucle, se figer quand le tonnerre se tait. Il remonte le fil derrière nous, comme le feu sur une mèche. Sur chaque morceau, un **gardien de foudre** barre la route : il se tue en 5 s, et sa mort ouvre le passage suivant. Pendant ce combat-là, l'Élémentaire attend. Sur le rail, on passe à côté des éclairs du ciel.
+1. **Sept portes, sept passages.** La première, à une seule entrée, est la leçon, au calme ; elle ouvre un simple pont. Les six autres passages reprennent chacun le thème d'un combat, tout en électricité :
+   - **réactivité** (Griffon) : des obstacles foncent sur nous. Rouge, on dashe ; jaune, on pare ; au ras du sol, on saute. Leur ordre est au hasard, mais jamais plus vite que nos temps de recharge ;
+   - **observation** (Kraken) : des dalles s'allument l'une après l'autre, puis c'est le noir. On refait le chemin de mémoire ; les autres dalles sont creuses ;
+   - **gestion du boss** (Ver) : des murs barrent le pont. Il plonge sur nous : on l'attend au pied du mur, on part au dernier moment, et c'est lui qui le casse. S'il nous touche, le mur tient ;
+   - **placement** (Phénix) : des murs balaient le pont, on se place dans leur trou, qui glisse ;
+   - **logique** (Foudre) : un labyrinthe dont les portes ne laissent passer qu'une charge. De petits pylônes la changent en route ;
+   - **espace** (le Sorcier) : un échiquier dont les dalles apparaissent une à une, puis tombent au bout de 2,5 s.
+2. **Les quatre morceaux.** Au sanctuaire, il éclate en deux morceaux positifs et deux négatifs, qui attaquent ensemble, et il nous donne une charge. Les contraires nous poursuivent, les semblables s'éloignent et tirent ; une parade échange les rôles. Deux cordes de foudre en croix balaient le sol : on les saute. **Le piège** : amener un positif près d'un négatif. Un arc les relie, on dashe, et ils se percutent. Il tombe : c'est l'examen des dégâts. Deux percussions, deux examens.
+3. **Le grand circuit.** Les sept portes sont assemblées au hasard sur un tableau, avec quatre entrées. Le tableau part vide et suit la même règle que les portes : seuls les fils partis des entrées prennent la couleur des charges posées, et une mauvaise réponse annonce une décharge. Il faut faire sortir un positif au sommet : le sanctuaire s'active, et le courant le termine. Il y a toujours une solution : 3 ou 4 sur les 16 combinaisons.
 
 **Sa mort** : un immense éclair blanc, **sans aucun bruit**. Le noir, le silence. Puis le tonnerre, en retard, comme dans un vrai orage. L'autel est là, dans un ciel dégagé.
 
-- **Punitions mineures** : le vent (repoussé dans les airs), l'eau (touché par lui), le feu (des étincelles nous brûlent), la terre (une case électrique fait craquer l'armure).
-- **Punition majeure, la foudre** : le grand éclair, annoncé 2,5 s avant par une ombre au sol, ou une chute de l'arène.
+- **Punitions mineures** : le vent (un obstacle), l'eau (touché par lui, par sa boule ou par une corde), le feu (un mur qui balaie), la terre (son plongeon, ou une case électrique). Un éclair du ciel coûte 15 % de la vie, sans rien d'autre.
+- **Punition majeure, la foudre** : une chute. On reprend au dernier endroit sûr du passage, pas au début : la dernière bonne dalle du chemin, ou la dernière dalle de l'échiquier, qui revient nous attendre.
 
-**Rythme** : environ 1 min 50, un peu plus de marge que les autres, car c'est le dernier.
+**Rythme** : RYTHME_A_ECRIRE
 
-- 💡 Pas de touche nouvelle : sauter vers un pylône de couleur contraire suffit pour être attiré.
-- 💡 Dernier examen raté : seul le dernier morceau du circuit est à refaire.
+- L'apparence : de la vieille pierre sombre, usée et gravée de runes, et du fer noirci ; la foudre court dans les gravures. Le bleu et le violet sont les deux charges, le blanc l'énergie. Les pierres sont taillées par `outils/foudre/pierres.py`.
+- 💡 Pas de touche nouvelle : on prend et on pose une charge au contact.
+- 💡 Quand un joueur finit un passage, l'Esprit de la foudre tire les autres jusqu'à lui.
+- 💡 Examen raté : la paire se reforme, les coups restent acquis.
 
 ---
 
@@ -329,7 +337,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
 | 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |
 | 7. Le Ver géant | | `chantier-boss-terre` |
-| 8. L'Élémentaire | l'aimant, les pylônes, les deux moitiés, le circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)) |
+| 8. L'Élémentaire | les portes, les six passages, les quatre morceaux, le grand circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)), puis `chantier-foudre-portes` |
 | 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
 
 **Il faut d'abord** : étourdir, repousser et le dash toutes les 2 s (`chantier-ca-cogne`, [#291](https://github.com/Chakapif/mon-jeu/issues/291)), et la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)). Sans elle, l'arme ne compte presque pas dans l'examen des 80 %.
@@ -341,20 +349,12 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 - Cinq fantômes et un Sorcier de 15 m : il faudra mesurer les images par seconde.
 - La mana doit suffire à esquiver, parer et incanter à ce rythme. À vérifier.
 
-### À regarder en essayant
-
-- [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
-- [ ] Le Kraken (`/plateforme eau`) : voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir
-- [ ] Le Phénix (`/plateforme feu`) : fermer la boucle autour de lui, reconnaître le vrai à son reflet, suivre la lueur de la vie bleue
-- [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
-
 **Les modèles**
 
 | Personnage | Où on en est |
 |---|---|
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
-| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
+| Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet |
 | Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
-| Griffon | en place : `assets/boss_final/griffon/griffon.glb` |
-| Ver | en place : une tête et des anneaux, dans `assets/boss_final/ver/` ; son dos, où l'on court, garde des formes simples |
+| Ver, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
 | Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |

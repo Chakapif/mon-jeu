@@ -14,8 +14,8 @@ const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
 const TAILLE := Vector2(1.7, 2.36)
 ## À gauche et à droite du milieu : les traits d'entrée.
 const ENTREE_X := 0.38
-const ROND := 0.15
-const TRAIT := 0.1
+const ROND := 0.19
+const TRAIT := 0.075
 ## Le corps de chaque porte, et si sa sortie est inversée.
 const FIGURES := {
 	Logique.NON: ["triangle", true],

@@ -5,6 +5,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform vec3 teinte : source_color = vec3(0.79, 0.93, 1.0);
 uniform float vitesse = 1.3;
+uniform float force = 1.0;       // 0 : un sillon vide
 
 float hasard(float n) {
 	return fract(sin(n * 127.1) * 43758.5453);
@@ -28,6 +29,6 @@ void fragment() {
 	float coeur = 1.0 - smoothstep(0.10, 0.46, abs(UV.y - tremble));
 	float lueur = 1.0 - smoothstep(0.0, 0.85, large);
 	vec3 foudre = mix(teinte, vec3(1.0), coeur * 0.6);
-	ALBEDO = mix(pierre, foudre, clamp(coeur * courant + lueur * 0.28, 0.0, 1.0));
+	ALBEDO = mix(pierre, foudre, clamp((coeur * courant + lueur * 0.28) * force, 0.0, 1.0));
 	ALPHA = 1.0 - smoothstep(0.92 - net, 0.92 + net, large);
 }

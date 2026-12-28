@@ -542,13 +542,14 @@ func _mettre(circuit: Node3D, prise: int, charge: int) -> void:
 ## Tout ce qu'un circuit montre, sauf les charges posées et le fil qui en part.
 func _apparence(circuit: Node3D) -> Array:
 	var fils := []
-	fils.append_array(circuit._fils if "_fils" in circuit else circuit._colores.map(func(colore: Array) -> Material: return colore[0]))
+	fils.append_array(circuit._fils if "_fils" in circuit else circuit._colores.map(func(colore: Array) -> Node3D: return colore[0]))
 	var vu := []
 	for maille: MeshInstance3D in circuit.find_children("*", "MeshInstance3D", true, false):
 		var matiere := maille.material_override
-		if matiere in fils or circuit.prises.any(func(prise: Node3D) -> bool: return prise.is_ancestor_of(maille)):
+		if maille in fils or circuit.prises.any(func(prise: Node3D) -> bool: return prise.is_ancestor_of(maille)):
 			continue
-		vu.append([maille.is_visible_in_tree(), matiere.albedo_color if matiere is StandardMaterial3D else null])
+		vu.append([maille.is_visible_in_tree(), matiere.albedo_color if matiere is StandardMaterial3D
+			else [matiere.get_shader_parameter("teinte"), matiere.get_shader_parameter("force")]])
 	return vu
 
 

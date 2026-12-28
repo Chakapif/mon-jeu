@@ -16,8 +16,8 @@ var tombee := false
 
 var _cote := 3.0
 var _pas := 3.0
-var _matiere: StandardMaterial3D
-var _bord: StandardMaterial3D
+var _lumiere: StandardMaterial3D
+var _bord: MeshInstance3D
 var _lueur := 0.0
 var _voulue := 0.0
 var _corps: Node3D
@@ -43,18 +43,22 @@ func _ready() -> void:
 	add_child(collision)
 	_corps = Node3D.new()
 	add_child(_corps)
-	_matiere = Formes.metal(0.2)
-	_matiere.emission_enabled = true
-	_matiere.emission = Formes.couleur("case")
-	var dalle := Formes.boite(Vector3(_cote, EPAISSEUR, _cote), _matiere)
-	dalle.position.y = -EPAISSEUR / 2.0
+	var dalle := Formes.modele("Dalle3", Formes.pierre(Formes.couleur("case")))
+	dalle.scale = Vector3(_cote / Formes.DALLE_M, 1.0, _cote / Formes.DALLE_M)
+	dalle.rotation.y = (case.x * 3 + case.y) % 4 * PI / 2.0
 	_corps.add_child(dalle)
-	_bord = Formes.lumineuse(Color(Formes.couleur("case"), 0.35))
-	for i in 4:
-		var bord := Formes.boite(Vector3(_cote, 0.05, 0.08), _bord)
-		bord.position = Vector3(0, 0.01, _cote / 2.0 - 0.04).rotated(Vector3.UP, i * PI / 2.0)
-		bord.rotation.y = i * PI / 2.0
-		_corps.add_child(bord)
+	# La foudre sort du sillon et couvre la pierre.
+	var nappe := PlaneMesh.new()
+	nappe.size = Vector2.ONE * (_cote - 0.2)
+	_lumiere = Formes.lumineuse(Color(Formes.couleur("case"), 0.0))
+	var lumiere := Formes.maille(nappe, _lumiere)
+	lumiere.position.y = 0.02
+	_corps.add_child(lumiere)
+	var demi := _cote / 2.0 - 0.28
+	_bord = Formes.sillon([PackedVector2Array([Vector2(-demi, -demi), Vector2(demi, -demi), Vector2(demi, demi),
+		Vector2(-demi, demi), Vector2(-demi, -demi)])], 0.09, Formes.couleur("case"))
+	_bord.position.y = 0.03
+	_corps.add_child(_bord)
 	_peindre()
 
 
@@ -100,5 +104,5 @@ func _process(delta: float) -> void:
 
 
 func _peindre() -> void:
-	_matiere.emission_energy_multiplier = _lueur * 1.6
-	_bord.albedo_color.a = lerpf(0.35, 1.0, _lueur)
+	_lumiere.albedo_color.a = _lueur * 0.75
+	Formes.charger(_bord, Formes.RIEN, lerpf(0.4, 1.0, _lueur))

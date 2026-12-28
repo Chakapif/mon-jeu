@@ -179,40 +179,35 @@ func _creer_le_sol() -> void:
 	corps.get_node("Forme").position.y = -epaisseur / 2.0
 	add_child(corps)
 
-	var dalle := BoxMesh.new()
-	dalle.size = Vector3(_case * 0.97, epaisseur, _case * 0.97)
-	var pierre := Formes.metal(1.0)
-	pierre.albedo_color = Color.WHITE
-	pierre.vertex_color_use_as_albedo = true
-	dalle.material = pierre
-	var dalles := _poser_en_grille(corps, dalle, -epaisseur / 2.0)
-	for i in dalles.instance_count:
+	var grille := _poser_en_grille(corps, Formes.maillage("Dalle4"), 0.0, Vector3(_case / 4.0, epaisseur / 0.5, _case / 4.0))
+	grille.material_override = Formes.pierre(Formes.couleur("case"))
+	for i in grille.multimesh.instance_count:
 		var sombre := (i % _cote + i / _cote) % 2 == 0
-		dalles.set_instance_color(i, Color(0.13, 0.15, 0.22) if sombre else Color(0.2, 0.23, 0.32))
+		grille.multimesh.set_instance_color(i, Color(0.1 if sombre else 1.0, 0.0, 0.0))
 
 	var lueur := BoxMesh.new()
 	lueur.size = Vector3(_case * 0.92, 0.04, _case * 0.92)
 	var lumiere := Formes.lumineuse(Color(1, 1, 1, 0.99))
 	lumiere.vertex_color_use_as_albedo = true
 	lueur.material = lumiere
-	_lueurs = _poser_en_grille(corps, lueur, 0.03)
+	_lueurs = _poser_en_grille(corps, lueur, 0.03).multimesh
 
 
-func _poser_en_grille(corps: Node3D, forme: Mesh, hauteur: float) -> MultiMesh:
+func _poser_en_grille(corps: Node3D, forme: Mesh, hauteur: float, echelle := Vector3.ONE) -> MultiMeshInstance3D:
 	var grille := MultiMesh.new()
 	grille.transform_format = MultiMesh.TRANSFORM_3D
 	grille.use_colors = true
 	grille.mesh = forme
 	grille.instance_count = _cote * _cote
 	for i in grille.instance_count:
-		grille.set_instance_transform(i, Transform3D(Basis.IDENTITY,
+		grille.set_instance_transform(i, Transform3D(Basis.from_scale(echelle),
 			_place(Vector2i(i % _cote, i / _cote)) + Vector3.UP * hauteur))
 		grille.set_instance_color(i, Color(0, 0, 0, 0))
 	var noeud := MultiMeshInstance3D.new()
 	noeud.multimesh = grille
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corps.add_child(noeud)
-	return grille
+	return noeud
 
 
 # --- Les nuages d'orage autour -----------------------------------------------------

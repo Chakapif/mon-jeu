@@ -81,8 +81,7 @@ func _ajouter(devant: float) -> void:
 	# Le trou se voit d'en haut comme de face : deux poteaux et un trait au sol.
 	var poteaux: Array[MeshInstance3D] = []
 	for i in 2:
-		var poteau := Formes.boite(Vector3(0.18, float(_r["hauteur_m"]) + 0.3, 0.18), Formes.metal(0.3))
-		poteau.position.y = float(_r["hauteur_m"]) / 2.0
+		var poteau := Formes.borne(float(_r["hauteur_m"]) + 0.3, Formes.couleur("case"))
 		noeud.add_child(poteau)
 		poteaux.append(poteau)
 	var mur := {"devant": devant, "trou": clampf(avant + ecart, -limite, limite),
