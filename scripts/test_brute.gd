@@ -70,18 +70,20 @@ func _lancer() -> void:
 	await _s_en_proteger()
 	await _rien_ne_l_arrete()
 	await _deux_brutes()
+	await _en_pleine_foule()
 	await _les_autres()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
 
 # [param ennemis] d'une vague 9, posés à [param distance] m autour du héros, en pleine vie.
-func _poser(ennemis: Dictionary, distance := 2.2) -> Array:
+# [param derniers] : arrivés après eux, dans un second paquet.
+func _poser(ennemis: Dictionary, distance := 2.2, derniers := {}) -> Array:
 	_vagues._retirer_les_ennemis()
 	_joueur.assaut.nouvelle_partie()
 	_joueur.assaut.vie = 1.0
 	_heros.restaurer_tout()
-	Assaut.reglages()["vagues"]["9"] = [{"route": "ouest", "apres_s": 0, "ennemis": ennemis}]
+	Assaut.reglages()["vagues"]["9"] = [{"route": "ouest", "apres_s": 0, "ennemis": ennemis}, {"route": "ouest", "apres_s": 0, "ennemis": derniers}]
 	_vagues.lancer(9)
 	for i in 400:
 		await physics_frame
@@ -259,6 +261,40 @@ func _deux_brutes() -> void:
 	for i in range(1, coups.size()):
 		ecart = minf(ecart, coups[i] - coups[i - 1])
 	_verifier(coups.size() >= 8 and ecart > 1.4 and ensemble == 1, "%d coups en 25 s, jamais à moins de %.1f s, une seule hache levée à la fois %s" % [coups.size(), ecart, coups])
+
+
+func _en_pleine_foule() -> void:
+	print("\n-- En pleine foule, une Brute arrivée après vingt autres --")
+	var foule := await _poser({"squelette_guerrier": 14, "squelette_hache": 6}, 1.5, {"brute": 1})
+	var brute: Node3D = foule.pop_back()
+	_verifier(foule.size() == 20 and brute.coup_leve != null, "elle est la dernière arrivée, sur %d" % (foule.size() + 1))
+	var temps := [0.0]
+	var haches := []
+	var autres := []
+	brute.coup_donne.connect(func() -> void: haches.append(temps[0]))
+	for ennemi in foule:
+		ennemi.coup_donne.connect(func() -> void: autres.append(temps[0]))
+	var a_portee := func(e: Node3D) -> bool:
+		return ((e.global_position - _corps.global_position) * Vector3(1, 0, 1)).length() <= e.portee_attaque
+	var pretes := 0  # images où la Brute l'atteint
+	var pretes_autres := 0
+	var place := _corps.global_position
+	for i in 1800:
+		_corps.global_position = place
+		_corps.velocity = Vector3.ZERO
+		_heros.definir_pv(_heros.obtenir_pv_max())
+		_joueur.assaut.vie = 1.0
+		await physics_frame
+		temps[0] += 1.0 / 60.0
+		pretes += int(a_portee.call(brute))
+		pretes_autres += foule.filter(a_portee).size()
+	_verifier(pretes > 1500, "elle atteint le héros %d %% du temps, avec %.1f autres" % [pretes / 18, pretes_autres / 1800.0])
+	_verifier(haches.size() >= 7, "%d coups de hache en 30 s, %d coups des autres" % [haches.size(), autres.size()])
+	var ecart := INF
+	for hache: float in haches:
+		for autre: float in autres:
+			ecart = minf(ecart, absf(hache - autre))
+	_verifier(haches.is_empty() or ecart > 0.1, "aucun autre coup à moins de %.2f s du sien" % ecart)
 
 
 func _les_autres() -> void:

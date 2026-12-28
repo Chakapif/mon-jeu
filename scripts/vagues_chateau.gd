@@ -474,17 +474,28 @@ func _en_ultime() -> bool:
 
 
 ## Quelques-uns frappent à la fois, les autres attendent leur tour derrière. Et jamais
-## deux au même instant : ensemble, ils prendraient un quart de sa vie d'un coup. Une seule
-## Brute à la fois lève sa hache.
+## deux au même instant : ensemble, ils prendraient un quart de sa vie d'un coup.
+## La Brute n'attend pas son tour, les plus anciens d'une foule le lui prendraient toujours :
+## une seule à la fois lève sa hache, et personne d'autre ne touche quand elle retombe.
 func _prendre_une_place(ennemi: Node3D) -> bool:
-	if ennemi.coup_leve != null and _vivants.any(func(e: Node3D) -> bool: return e.coup_leve != null and e.coup_leve.leve()):
-		return false
+	if ennemi.coup_leve != null:
+		return _hache_retombe_dans() == INF
 	var attaquants := Danger.attaquants(numero)
-	if _avant_le_suivant > 0.0 or not _places.has(ennemi) and _places.size() >= attaquants:
+	var ecart := Danger.CADENCE / attaquants * 0.9
+	if _avant_le_suivant > 0.0 or not _places.has(ennemi) and _places.size() >= attaquants \
+			or absf(_hache_retombe_dans() - ennemi.delai_impact) < ecart:
 		return false
 	_places[ennemi] = ennemi.cadence_attaque
-	_avant_le_suivant = Danger.CADENCE / attaquants * 0.9
+	_avant_le_suivant = ecart
 	return true
+
+
+# Secondes avant le coup de la Brute qui a levé sa hache, INF si aucune.
+func _hache_retombe_dans() -> float:
+	for ennemi in _vivants:
+		if ennemi.coup_leve != null and ennemi.coup_leve.leve():
+			return ennemi.coup_leve.retombe_dans()
+	return INF
 
 
 func _rendre_les_places(delta: float) -> void:
