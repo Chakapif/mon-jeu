@@ -96,26 +96,19 @@ func _lignes_de_caracteristiques(p: Personnage) -> Array:
 	var origines := p.caracteristiques.origines_de(p, p.objets_de_combat())
 	for fiche: Dictionary in Caracteristiques.reglage("liste"):
 		var id: String = fiche["id"]
-		var valeur := _en_texte(fiche, p.caracteristique(id))
+		var valeur := Caracteristiques.en_texte(fiche, p.caracteristique(id))
 		var parts: Array = []
 		for origine: String in origines[id]:
 			if absf(origines[id][origine]) >= 0.0005:
-				parts.append("%s %s" % [_en_texte(fiche, origines[id][origine]),
+				parts.append("%s %s" % [Caracteristiques.en_texte(fiche, origines[id][origine]),
 					"du niveau" if origine == "niveau" else "des " + origine])
 		var detail := "%s %s%s.\n%s" % [fiche["nom"], valeur, "" if parts.is_empty() else " : " + ", ".join(parts), fiche["effet"]]
 		if fiche.has("maximum"):
-			detail += " Au plus %s." % _en_texte(fiche, fiche["maximum"])
+			detail += " Au plus %s." % Caracteristiques.en_texte(fiche, fiche["maximum"])
 		lignes.append({"nom": fiche["nom"], "valeur": valeur, "detail": detail})
 	lignes.append({"nom": "Armure", "valeur": "−%d %%" % roundi(p.reduction_armure() * 100.0),
 		"detail": "%d d'armure : %d %% de dégâts reçus en moins." % [p.armure_portee(), roundi(p.reduction_armure() * 100.0)]})
 	return lignes
-
-# "6900", ou "9,6 %" pour ce qui se compte en part.
-static func _en_texte(fiche: Dictionary, valeur: float) -> String:
-	return _pour_cent(valeur) if fiche.has("maximum") else str(roundi(valeur))
-
-static func _pour_cent(part: float) -> String:
-	return ("%.1f %%" % (part * 100.0)).replace(".", ",")
 
 ## Ce que l'objet changerait, en texte : « épée +1,0 %, sorts +0,7 %, armure +61 ».
 ## "" s'il n'y a rien à comparer.
@@ -130,7 +123,7 @@ func _comparaison_en_texte(compare: Dictionary) -> String:
 		var ecart: float = compare["ecarts"][quoi]
 		var signe := "+" if ecart > 0.0 else "−"
 		morceaux.append("%s %s%s" % [compare["arme"].to_lower() if quoi == "arme" else quoi, signe,
-			str(roundi(absf(ecart))) if quoi == "armure" else _pour_cent(absf(ecart))])
+			str(roundi(absf(ecart))) if quoi == "armure" else Caracteristiques.pour_cent(absf(ecart))])
 	return "Par rapport à ce que tu portes :\n%s" % ("rien ne change" if morceaux.is_empty() else ", ".join(morceaux))
 
 func obtenir_inventaire() -> Array[Dictionary]:
@@ -267,7 +260,7 @@ func _effets(objet: Dictionary) -> Array:
 	for fiche: Dictionary in Caracteristiques.reglage("liste") if not siennes.is_empty() else []:
 		if siennes.has(fiche["id"]):
 			var points: float = siennes[fiche["id"]]
-			lignes.append("%s +%s" % [fiche["nom"], _en_texte(fiche, points if not fiche.has("maximum") \
+			lignes.append("%s +%s" % [fiche["nom"], Caracteristiques.en_texte(fiche, points if not fiche.has("maximum") \
 				else Caracteristiques.en_part(points, _joueur.personnage.obtenir_niveau()))])
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:

@@ -31,6 +31,7 @@ const EQUIPEMENTS := "equipements"
 ## arrondis ne doivent pas toujours désigner le même.
 const ECART_EGAL := 0.03
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const BONNE_TENDANCE := 0.01  # voir cote() : départage deux objets, sans compter autrement
 
 
 static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1, tendance := "") -> String:
@@ -63,6 +64,27 @@ static func avec_tendance(cle_objet: String, tendance: String) -> String:
 	if Catalogue.obtenir_objet(cle_objet)["emplacement"] == "arme":
 		tendance = Caracteristiques.de_l_arme(cle_objet)
 	return cle(objet["id"], objet["rarete"], objet.get("niveau", 1), tendance)
+
+
+## La tendance qui sert le plus à [param joueur] pour cet objet : celle de l'arme qu'il
+## tient, ou la sienne si c'est une arme. "" sans les caractéristiques.
+static func tendance_utile(joueur: Node, cle_objet: String) -> String:
+	if not Caracteristiques.actif():
+		return ""
+	var est_une_arme := str(Catalogue.obtenir_objet(cle_objet).get("emplacement", "")) == "arme"
+	return Caracteristiques.de_l_arme(cle_objet if est_une_arme else joueur.personnage.arme_de_combat())
+
+
+## « Un mélange » : trois fois sur quatre [param utile] ("tendance_selon_l_arme" de
+## caracteristiques.json), sinon une au hasard ; pour une arme, la sienne, le critique
+## ou la hâte. "" reste "".
+static func tirer_tendance(cle_objet: String, utile: String, rng: RandomNumberGenerator = null) -> String:
+	if utile == "" or (randf() if rng == null else rng.randf()) < float(Caracteristiques.reglage("tendance_selon_l_arme")):
+		return utile
+	var possibles: Array = Caracteristiques.reglage("tendances").keys()
+	if str(Catalogue.obtenir_objet(cle_objet).get("emplacement", "")) == "arme":
+		possibles = [utile, Caracteristiques.CRITIQUE, Caracteristiques.HATE]
+	return possibles[(randi() if rng == null else rng.randi()) % possibles.size()]
 
 
 static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
@@ -110,44 +132,74 @@ static func force(cle_objet: String) -> int:
 		else objet["armure"] + roundi((objet["pv_max"] + objet["mana_max"]) * qualite)
 
 
+## La cote pour [param joueur] : la force, et à force égale la tendance qui lui sert
+## passe devant. Sans cela, une pièce légendaire tombée avec la mauvaise bloquerait
+## son emplacement pour toujours.
+static func cote(joueur: Node, cle_objet: String) -> float:
+	return _cote(cle_objet, tendance_utile(joueur, cle_objet))
+
+
+static func _cote(cle_objet: String, utile: String) -> float:
+	var bonne: bool = utile != "" and objet_possede(cle_objet).get("tendance", "") == utile
+	return force(cle_objet) + (BONNE_TENDANCE if bonne else 0.0)
+
+
 ## LA fonction qui crée un équipement trouvé par [param joueur] (l'autoload
 ## Joueur). Renvoie sa clé, à donner à inventaire.ramasser(). Il est au niveau du
 ## joueur ; sa rareté monte juste assez pour battre ce que le joueur a de mieux au
 ## même emplacement. Avant, trouvaille() choisit quel objet lui servira.
+## Sa tendance est tirée au sort (tirer_tendance). S'il lui fallait pour cela une
+## meilleure rareté qu'avec celle qui sert au joueur, il prend cette dernière.
 static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE,
 		rng: RandomNumberGenerator = null) -> String:
-	var promis := au_niveau(joueur, id, rarete)
-	if not a_un_niveau(id) or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
-		return promis
-	var emplacement: String = Catalogue.obtenir_objet(id)["emplacement"]
-	return cle(id, rarete_pour_battre(promis, joueur.meilleure_force(emplacement), rng),
-		joueur.personnage.obtenir_niveau())
-
-
-## Un équipement au niveau de [param joueur], avec la rareté annoncée. Système
-## "butin_a_niveau" éteint, ou objet qui ne s'équipe pas : sans niveau.
-static func au_niveau(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
-	if not a_un_niveau(id) or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+	if not a_un_niveau(id):
 		return cle(id, rarete)
-	return cle(id, rarete, joueur.personnage.obtenir_niveau())
+	var utile := tendance_utile(joueur, id)
+	var tendance := tirer_tendance(id, utile, rng)
+	if not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+		return cle(id, rarete, 1, tendance)
+	var promis := cle(id, rarete, joueur.personnage.obtenir_niveau())
+	var a_battre: float = joueur.meilleure_force(Catalogue.obtenir_objet(id)["emplacement"])
+	if tendance != utile:
+		var suffit := _premiere_qui_bat(promis, a_battre, utile, utile)
+		if suffit != "" and suffit != _premiere_qui_bat(promis, a_battre, tendance, utile):
+			tendance = utile
+	return cle(id, rarete_pour_battre(promis, a_battre, rng, tendance, utile),
+		joueur.personnage.obtenir_niveau(), tendance)
 
 
-## La première rareté, à partir de celle de [param cle_objet], où il dépasse
-## [param force_a_battre] sans changer de niveau. Aucune n'y arrive : la sienne.
+## Un équipement au niveau de [param joueur], avec la rareté annoncée et la tendance
+## qui lui sert. Système "butin_a_niveau" éteint : sans niveau.
+static func au_niveau(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
+	if not a_un_niveau(id):
+		return cle(id, rarete)
+	var niveau: int = joueur.personnage.obtenir_niveau() if Catalogue.systeme_actif(SYSTEME_NIVEAU) else 1
+	return cle(id, rarete, niveau, tendance_utile(joueur, id))
+
+
+## La première rareté, à partir de celle de [param cle_objet], où il dépasse la cote
+## [param a_battre] sans changer de niveau. Aucune n'y arrive : la sienne.
 ## Le légendaire reste exceptionnel : il faut en plus la chance
 ## "chance_de_monter_en_legendaire" (butin.json).
-static func rarete_pour_battre(cle_objet: String, force_a_battre: int, rng: RandomNumberGenerator = null) -> String:
+static func rarete_pour_battre(cle_objet: String, a_battre: float, rng: RandomNumberGenerator = null,
+		tendance := "", utile := "") -> String:
+	var trouvee: String = objet_possede(cle_objet)["rarete"]
+	var voulue := _premiere_qui_bat(cle_objet, a_battre, tendance, utile)
+	if voulue == LEGENDAIRE and trouvee != LEGENDAIRE:
+		var tirage := randf() if rng == null else rng.randf()
+		if tirage >= float(Catalogue.reglages_butin().get("chance_de_monter_en_legendaire", 0.0)):
+			return trouvee
+	return trouvee if voulue == "" else voulue
+
+
+# "" si aucune rareté ne suffit.
+static func _premiere_qui_bat(cle_objet: String, a_battre: float, tendance: String, utile: String) -> String:
 	var objet := objet_possede(cle_objet)
 	var raretes: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
 	for rarete: String in raretes.slice(maxi(raretes.find(objet["rarete"]), 0)):
-		if force(cle(objet["id"], rarete, objet.get("niveau", 1))) <= force_a_battre:
-			continue
-		if rarete == LEGENDAIRE and objet["rarete"] != LEGENDAIRE:
-			var tirage := randf() if rng == null else rng.randf()
-			if tirage >= float(Catalogue.reglages_butin().get("chance_de_monter_en_legendaire", 0.0)):
-				break
-		return rarete
-	return objet["rarete"]
+		if _cote(cle(objet["id"], rarete, objet.get("niveau", 1), tendance), utile) > a_battre:
+			return rarete
+	return ""
 
 
 ## L'objet à donner à la place de [param id], trouvé avec la rareté [param rarete].
@@ -171,11 +223,11 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rar
 	var plafonds: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
 	plafonds.erase(LEGENDAIRE)
 	for plafond: String in [LEGENDAIRE] if rarete == LEGENDAIRE else [plafonds.back(), LEGENDAIRE]:
-		if force(au_niveau(joueur, id, plafond)) > a_battre.get(sorte, 0):
+		if cote(joueur, au_niveau(joueur, id, plafond)) > a_battre.get(sorte, 0):
 			return id
 		# Tout ce qui, avec cette rareté, battrait ce que le joueur a de mieux.
 		var utiles := Catalogue.lister_equipements().filter(func(o: Dictionary) -> bool:
-			return force(au_niveau(joueur, o["id"], plafond)) > a_battre[o["emplacement"]])
+			return cote(joueur, au_niveau(joueur, o["id"], plafond)) > a_battre[o["emplacement"]])
 		if not utiles.is_empty():
 			return _pour_le_plus_en_retard(joueur, utiles, a_battre, rng)
 	return ""

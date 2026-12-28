@@ -231,8 +231,12 @@ func fouiller(corps: Node3D) -> bool:
 	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)
 	var quantite: int = trouve["quantite"]
+	var tendance: String = objet.get("tendance", "")
 	var source: String = ("dans " if corps.is_in_group("coffres") else "sur ") \
 		+ get_node("/root/Debug").id_et_lieu(corps)
+	if tendance != "":
+		source += ", tendance : %s (%s)" % [tendance,
+			"arme en main" if tendance == Butin.tendance_utile(_donnees, cle) else "au hasard"]
 	if trouve["id"] in [Butin.MONNAIE, Butin.LINGOT]:
 		_donnees.inventaire.gagner_pieces(quantite)
 		var quoi := "Lingot d'or : + " if trouve["id"] == Butin.LINGOT else "+ "

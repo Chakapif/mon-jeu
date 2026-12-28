@@ -120,7 +120,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 ## Carte d'essai et mécaniques communes (`@jalcim`)
 
 - [ ] Collisions du château, en place : 0,50 m de vide au maximum devant les murs, à valider par `Chakapif` (#86)
-- [ ] Caractéristiques : leur place dans le butin ; éteintes d'ici là
+- [ ] Caractéristiques : prêtes, à allumer sur la carte d'essai quand l'utilisateur a vu la vidéo
 
 ### Plus tard
 

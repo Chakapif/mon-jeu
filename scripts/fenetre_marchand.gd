@@ -52,7 +52,7 @@ func est_ouvert() -> bool:
 func ouvrir(pnj: Node3D) -> void:
 	_pnj = pnj
 	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng,
-		_joueur().personnage.obtenir_niveau())
+		_joueur().personnage.obtenir_niveau(), _joueur().personnage.arme_de_combat())
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
 	message.text = ""

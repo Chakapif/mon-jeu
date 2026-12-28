@@ -27,6 +27,8 @@ const SYSTEME_REFERENCE := "equipement_de_reference"
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const Butin := preload("res://scripts/butin.gd")
 
 static var _reglages := {}
 
@@ -139,10 +141,38 @@ static func rarete_de_reference(id: String, famille := "") -> String:
 	return table.get(id, table.get(famille, table["defaut"]))
 
 
-## Dégâts de son arme (les six sortes sont à égalité), sans arrondi.
+## Dégâts de son arme (les six sortes sont à égalité), sans arrondi. Avec les
+## caractéristiques, tout son équipement y est compté, comme si l'arme faisait tout :
+## facteur_du_niveau() et ce nombre donnent encore ses dégâts, critiques et hâte compris.
 static func arme_de_reference(rarete: String, niveau: int) -> float:
+	if Caracteristiques.actif():
+		return (bilan_de_reference(rarete, niveau)["arme"] - facteur_du_niveau(niveau)) * reglage("budget_par_seconde")
 	return int(Catalogue.obtenir_objet("epee")["degats"]) * _multiplicateur(rarete) \
 		* Catalogue.facteur_de_niveau(niveau)
+
+
+## Ce qu'il vaut (Caracteristiques.bilan) avec [param arme] et une pièce de cette rareté
+## à chaque emplacement, toutes de la tendance de son arme. Avec les caractéristiques.
+static func bilan_de_reference(rarete: String, niveau: int, arme := "epee") -> Dictionary:
+	var heros := Personnage.depuis_classe("Référence", Personnage.CLASSE_PAR_DEFAUT, niveau)
+	var portes: Array = []
+	for emplacement in Catalogue.lister_emplacements():
+		var id := arme
+		if emplacement["accepte"] != "arme":
+			id = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"])[0]["id"]
+		portes.append(Butin.cle(id, rarete, niveau, Caracteristiques.de_l_arme(arme)))
+	return heros.caracteristiques.bilan(heros, portes)
+
+
+## Un coup de ce héros, de base [param base] : [param attaque] est dans capacites.json,
+## {} pour le coup automatique. [param heros] donne le niveau. Critiques et hâte y sont
+## comptés en moyenne : personne ne rate un examen par malchance.
+static func coup_de_reference(heros: Personnage, base: int, rarete: String, attaque := {}, arme := "epee") -> int:
+	var niveau := heros.obtenir_niveau()
+	if not Caracteristiques.actif():
+		return heros.degats_de(base, roundi(arme_de_reference(rarete, niveau)))
+	var de_l_arme := Caracteristiques.de_l_attaque(attaque, arme) == Caracteristiques.de_l_arme(arme)
+	return roundi(base * bilan_de_reference(rarete, niveau, arme)["arme" if de_l_arme else "sorts"])
 
 
 ## Part des dégâts que son armure arrête : une protection à chaque emplacement.
