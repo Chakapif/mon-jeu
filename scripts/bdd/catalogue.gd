@@ -678,6 +678,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
 		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
+		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)

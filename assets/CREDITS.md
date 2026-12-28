@@ -19,6 +19,8 @@
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 
+L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
+squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
 Les textures de `matieres/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
