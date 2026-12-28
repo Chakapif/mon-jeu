@@ -66,6 +66,14 @@ func activer(oui: bool) -> void:
 			fantome.arreter()
 
 
+## Secondes avant que ce fantôme attaque de nouveau ; INF s'il n'est pas là.
+func avant_son_tour(element: String) -> float:
+	var ordre := elements()
+	if not actifs or not ordre.has(element):
+		return INF
+	return maxf(_attente, 0.0) + posmod(ordre.find(element) - _rang, ordre.size()) * intervalle()
+
+
 ## Secondes entre deux attaques, tous fantômes confondus.
 func intervalle() -> float:
 	return float(ReglagesBossFinal.lire("ossature")["combat"]["fantome_cycle_s"]) / maxi(_presents.size(), 1)

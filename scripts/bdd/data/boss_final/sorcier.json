@@ -9,7 +9,7 @@
 		{ "_": "dernier duel : 10 s, un examen des dégâts, donc ni sceau ni bascule", "magies": { "ombre": 1, "vide": 1 }, "bascule": false, "grands": [] }
 	],
 	"rythme": {
-		"_": "Une attaque part dès que la précédente a touché : jamais plus de 2,5 s sans rien à faire. Un cycle : des rouges, puis une jaune. « rouges_par_cycle » : tirés au sort sans remise, jamais deux fois le même nombre de suite. « grand_apres_s » puis, au hasard entre les deux, « grand_toutes_les_s » : les grands sorts. « entre_deux_jaunes_s » : le bouclier dure 2 s puis met 5 s à revenir.",
+		"_": "Une attaque part dès que la précédente a touché : jamais plus de 2,5 s sans rien à faire. Un cycle : des rouges, puis une jaune. « rouges_par_cycle » : tirés au sort sans remise, jamais deux fois le même nombre de suite. « grand_apres_s » puis, au hasard entre les deux, « grand_toutes_les_s » : les grands sorts. « entre_deux_jaunes_s » : le bouclier dure 2 s puis met 5 s à revenir ; vaut aussi avec les jaunes des fantômes (« fantomes_jaunes »).",
 		"annonce_s": 2.5,
 		"debut_s": 1.0,
 		"rouges_par_cycle": [2, 3, 4],

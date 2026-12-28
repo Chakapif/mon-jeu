@@ -50,6 +50,7 @@ var _sac_des_magies: Array = []
 var _sac_des_rouges: Array = []
 var _rouges := 0             # combien de rouges dans le dernier cycle tiré
 var _depuis_jaune := JAMAIS  # depuis que la dernière jaune a touché
+var _depuis_fantome := JAMAIS  # la même chose, pour celles des fantômes
 var _avant_bascule := 0.0
 var _avant_grand := 0.0
 var _rang_grand := 0
@@ -250,6 +251,8 @@ func _poser_le_recul(joueur: Node3D, recul: float) -> void:
 
 func _attaquer(delta: float) -> void:
 	_depuis_jaune += delta
+	_depuis_fantome = 0.0 if _fantomes_jaunes().any(func(f: Fantome) -> bool: return f.en_attaque()) \
+		else _depuis_fantome + delta
 	_depuis_sol_parti += delta
 	for nom in _scelles.keys():
 		_scelles[nom] -= delta
@@ -382,17 +385,20 @@ func _retenir(nom: String) -> void:
 	_magie_en_cours = nom
 
 
-# Le bouclier dure 2 s et met 5 s à revenir ; les fantômes ont aussi des attaques jaunes.
+# Le bouclier dure 2 s et met 5 s à revenir, et les fantômes ont aussi des attaques
+# jaunes : trop près d'une autre, avant ou après, personne ne pourrait la parer.
 func _jaune_permise() -> bool:
-	var rythme: Dictionary = reglages["rythme"]
-	if _depuis_jaune + float(rythme["annonce_s"]) < float(rythme["entre_deux_jaunes_s"]):
-		return false
+	var ecart: float = reglages["rythme"]["entre_deux_jaunes_s"]
+	return minf(_depuis_jaune, _depuis_fantome) + float(reglages["rythme"]["annonce_s"]) >= ecart \
+		and _fantomes_jaunes().all(func(fantome: Fantome) -> bool:
+			return not fantome.en_attaque() and fantome.get_parent().avant_son_tour(fantome.element) >= ecart)
+
+
+func _fantomes_jaunes() -> Array:
 	var combat := get_tree().get_first_node_in_group("boss_final")
 	if combat == null or combat.get("fantomes") == null:
-		return true
-	return not rythme["fantomes_jaunes"].any(func(element: String) -> bool:
-		var fantome: Fantome = combat.fantomes.de(element)
-		return fantome != null and fantome.en_attaque())
+		return []
+	return reglages["rythme"]["fantomes_jaunes"].map(combat.fantomes.de).filter(func(f: Fantome) -> bool: return f != null)
 
 
 func _disponible(nom: String, sorte: String) -> bool:

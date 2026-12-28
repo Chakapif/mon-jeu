@@ -6,6 +6,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const DalleNeant := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
+const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const HAUT := Vector3(0.0, 900.0, 0.0)
@@ -50,7 +51,7 @@ func _lancer() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
 	for nom: String in ["le_terrain", "l_ombre", "ton_ombre", "le_vide", "la_bascule", "le_neant",
-			"le_sceau", "le_regard", "la_coupure", "la_vue", "le_rythme"]:
+			"le_sceau", "le_regard", "la_coupure", "la_vue", "le_rythme", "les_fantomes"]:
 		if seuls.is_empty() or nom in seuls:
 			await call("_tester_" + nom)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -495,3 +496,45 @@ func _tester_le_rythme() -> void:
 		_verifier(rayons <= 4 and pendant_la_lueur == 0, "au plus un rayon toutes les 20 s, et aucune attaque pendant la lueur")
 		_verifier(plus_long_vide <= 155, "jamais plus de 2,5 s de calme")
 		_verifier(fiche["grands"].size() == 0 or not grands.is_empty(), "un grand sort au moins %s" % [grands.keys()])
+
+
+## Ce que le Sorcier regarde dans combat_final.gd.
+class FauxCombat extends Node3D:
+	var fantomes: Fantomes
+
+
+# Trois fantômes, dont celui du Phénix : son attaque se pare aussi.
+func _tester_les_fantomes() -> void:
+	print("\n-- Avec les fantômes --")
+	seed(7)
+	await _dresser(3, true)
+	var combat := FauxCombat.new()
+	combat.add_to_group("boss_final")
+	combat.fantomes = Fantomes.new()
+	combat.fantomes.mannequins = true
+	combat.fantomes.joueurs = [_joueur]
+	combat.add_child(combat.fantomes)
+	_neant.add_child(combat)
+	for element: String in ["air", "eau", "feu"]:
+		combat.fantomes.ajouter(element, HAUT + Vector3(0.0, 5.0, -20.0))
+	combat.fantomes.activer(true)
+	var phenix: Fantome = combat.fantomes.de("feu")
+	var coups := []  # [seconde où il faut parer, par qui]
+	var avant := ""
+	var attaquait := false
+	for i in 90 * 60:
+		await _images(1)
+		_personnage.restaurer_tout()
+		if _joueur.global_position.y < HAUT.y - 1.0 or not _sorcier.terrain.porte(_joueur.global_position):
+			_poser(_sorcier.terrain.place_sure(HAUT) - HAUT)
+		if _sorcier._sorte == "jaune" and avant != "jaune":
+			coups.append([i / 60.0 + 2.5, "lui"])
+		if phenix.en_attaque() and not attaquait:
+			coups.append([i / 60.0 + 2.5, "fantôme"])
+		avant = _sorcier._sorte
+		attaquait = phenix.en_attaque()
+	print("        à parer : ", coups)
+	var nombre := func(qui: String) -> int: return coups.filter(func(coup: Array) -> bool: return coup[1] == qui).size()
+	_verifier(nombre.call("fantôme") >= 3 and nombre.call("lui") >= 3, "le Sorcier et le fantôme demandent tous deux de parer")
+	_verifier(range(1, coups.size()).all(func(k: int) -> bool: return coups[k][0] - coups[k - 1][0] >= 7.4),
+		"toujours le temps de relever le bouclier entre deux")
