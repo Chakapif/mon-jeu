@@ -235,10 +235,10 @@ func _tester_bus_et_evenements() -> void:
 			continue
 		var lecteur: Node = _sons.jouer(evenement)
 		if lecteur == null or not lecteur.playing or lecteur.stream.resource_name != evenement \
-				or lecteur.bus != &"Bruitages":
+				or lecteur.bus != StringName(_sons.evenements[evenement].get("bus", "Bruitages")):
 			fautes.append(evenement)
 		_entendus()
-	_verifier(fautes.is_empty(), "chaque bruitage joue son son sur Bruitages : %s" % [fautes])
+	_verifier(fautes.is_empty(), "chaque bruitage joue son son sur son bus (Bruitages, sinon celui de sa fiche) : %s" % [fautes])
 	var situe: Node = _sons.jouer("ennemi_mort", Vector3(1, 2, 3))
 	_verifier(situe is AudioStreamPlayer3D and situe.max_distance == 35.0
 		and situe.position == Vector3(1, 2, 3), "son d'ennemi situé, portée limitée")

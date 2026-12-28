@@ -38,7 +38,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 297,
+	"issue": 312,
 	"passer_au_jeu": "Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.",
 	"noeud": "",
 	"systeme": "gestes_boss"
