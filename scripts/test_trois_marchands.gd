@@ -266,19 +266,22 @@ func _tester_cartes() -> void:
 		var vue: Control = cas[1]
 		if vue.size.x < 1.0:
 			vue.size = Vector2(600, 600)
-		var reperes: Array = vue.reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "marchand")
+		# Le maître d'armes, tout près, a son icône aussi.
+		var dessines: Array = vue.reperes().filter(func(r: Dictionary) -> bool: return r.has("icone"))
+		var reperes: Array = dessines.filter(func(r: Dictionary) -> bool: return r["genre"] == "marchand")
 		var icones: Array = reperes.map(func(r: Dictionary) -> String: return r.get("icone", ""))
 		_verifier(reperes.size() == 3 and icones.all(func(i: String) -> bool: return ResourceLoader.exists(i) and icones.count(i) == 1),
 			"%s : trois icônes différentes" % cas[0])
 		var serres := false
-		for i in 3:
+		for i in dessines.size():
 			for j in i:
-				serres = serres or reperes[i]["ecran"].distance_to(reperes[j]["ecran"]) < 2.0 * vue.RAYON_ICONE - 0.1
+				serres = serres or dessines[i]["ecran"].distance_to(dessines[j]["ecran"]) < 2.0 * vue.RAYON_ICONE - 0.1
 		_verifier(not serres, "%s : elles ne se couvrent pas %s" % [cas[0],
-			reperes.map(func(r: Dictionary) -> Vector2: return r["ecran"].round())])
+			dessines.map(func(r: Dictionary) -> Vector2: return r["ecran"].round())])
 		# Une image chargée sans être gardée s'affiche en carré plein.
 		if vue.is_visible_in_tree():
-			_verifier(vue._icones.size() == 3 and vue._icones.values().all(func(i: Texture2D) -> bool: return i != null),
+			_verifier(icones.all(func(i: String) -> bool: return vue._icones.get(i) != null)
+				and vue._icones.values().all(func(i: Texture2D) -> bool: return i != null),
 				"%s : les trois images restent chargées" % cas[0])
 
 
