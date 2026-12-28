@@ -22,6 +22,9 @@ signal visitee(corps: Node3D, en_haut: bool)
 ## Rayon du cristal, au plus large (m).
 @export var rayon_cristal := 2.3
 
+## Les quatre tours sont la même : le modèle et le mur ne sont percés qu'une fois.
+static var _deja_perces := {}
+
 
 # Avant tout le monde : la porte construit son battant dès qu'elle est prête.
 func _enter_tree() -> void:
@@ -41,6 +44,17 @@ func _amenager() -> void:
 	_amincir_le_cristal()
 	$Zones/Entree.body_entered.connect(_noter.bind(false))
 	$Zones/Sommet.body_entered.connect(_noter.bind(true))
+
+
+func _percer(modele: Node3D, volumes: Array[Array], au_batiment := true) -> void:
+	var cle := String(modele.name)
+	var mailles := modele.find_children("*", "MeshInstance3D", true, false)
+	if _deja_perces.has(cle):
+		for i in mailles.size():
+			mailles[i].mesh = _deja_perces[cle][i]
+		return
+	super(modele, volumes, au_batiment)
+	_deja_perces[cle] = mailles.map(func(maille: MeshInstance3D) -> Mesh: return maille.mesh)
 
 
 func _amincir_le_cristal() -> void:

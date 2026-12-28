@@ -97,14 +97,14 @@ mesh = SubResource("Fut")
 [node name="Couloir" type="CSGPolygon3D" parent="Salle/Murs"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.98)
 use_collision = true
-polygon = PackedVector2Array(-1.95, 1, -1.95, 7.9, -1.65, 8.5, 1.65, 8.5, 1.95, 7.9, 1.95, 1, 1.75, 1, 1.75, 8.3, -1.75, 8.3, -1.75, 1)
+polygon = PackedVector2Array(-1.95, 1, -1.95, 8, -1.65, 8.5, 1.65, 8.5, 1.95, 8, 1.95, 1, 1.75, 1, 1.75, 7.9, 1.5, 8.3, -1.5, 8.3, -1.75, 7.9, -1.75, 1)
 depth = 2.55
 material = SubResource("Pierre")
 
 [node name="Cadre" type="CSGPolygon3D" parent="Salle/Murs"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.07)
 use_collision = true
-polygon = PackedVector2Array(-1.95, 1, -1.95, 7.9, -1.65, 8.5, 1.65, 8.5, 1.95, 7.9, 1.95, 1, 1.12, 1, 1.12, 6.912, 0.792, 7.416, 0.429, 7.752, 0, 7.92, -0.429, 7.752, -0.792, 7.416, -1.12, 6.912, -1.12, 1)
+polygon = PackedVector2Array(-1.95, 1, -1.95, 8, -1.65, 8.5, 1.65, 8.5, 1.95, 8, 1.95, 1, 1.12, 1, 1.12, 6.912, 0.792, 7.416, 0.429, 7.752, 0, 7.92, -0.429, 7.752, -0.792, 7.416, -1.12, 6.912, -1.12, 1)
 depth = 0.09
 material = SubResource("Pierre")
 
