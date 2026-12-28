@@ -481,7 +481,8 @@ Pour une carte :
    `"coups"` : 3 par défaut.
 
 L'éléphant charge tout seul un mur cassable qui le sépare du héros, à moins de
-`siege_m`. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
+`siege_m`. Si le héros est à plus de `siege_heros_m` et qu'un chemin mène à lui, il
+contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
 
 ## Boss, créatures neutres, étourdissement
 

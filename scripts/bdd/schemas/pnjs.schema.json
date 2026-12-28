@@ -547,6 +547,9 @@
        },
        "hauteur_m": {
         "type": "number"
+       },
+       "pointe_m": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
@@ -554,7 +557,8 @@
        "rayon_m",
        "avant_m",
        "arriere_m",
-       "hauteur_m"
+       "hauteur_m",
+       "pointe_m"
       ]
      },
      "rotation_degres_s": {
@@ -614,6 +618,9 @@
        },
        "siege_m": {
         "type": "number"
+       },
+       "siege_heros_m": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
@@ -629,7 +636,8 @@
        "recul_m",
        "recul_ennemis_m",
        "etourdit_s",
-       "siege_m"
+       "siege_m",
+       "siege_heros_m"
       ]
      },
      "sonne_s": {

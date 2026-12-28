@@ -38,6 +38,10 @@ const CONTACT := 1.5            # m du héros au bord de son corps : il s'arrêt
 const ALIGNE := deg_to_rad(8.0)  # le héros est assez en face pour charger
 const DENIVELE := 1.2           # m d'un mètre au suivant : une falaise
 const HAUTEUR_REGARD := 2.0
+const HAUTEUR_DEFENSES := 2.4
+const ECART_DEFENSES := 0.5     # m, de chaque côté de sa tête
+const RECUL_ELAN := 2.0         # m entre ses défenses et le mur, avant d'y retourner
+const CHEMIN_MENE := 5.0        # m du héros au bout d'un chemin qui mène à lui
 const ARRETE := 0.4             # part de son allure en dessous de laquelle un mur l'arrête
 
 var reglages: Dictionary   # la clé "elephant" de sa fiche
@@ -153,9 +157,9 @@ func repoussable() -> bool:
 # Il va là où il regarde, et ralentit le temps de se tourner : il ne marche pas en
 # crabe.
 func _avancer(delta: float, cible: Vector3) -> void:
+	var direction := _vers_prochain_point(delta, cible)
 	if etat == Etat.POURSUITE and _assieger(cible):
 		return
-	var direction := _vers_prochain_point(delta, cible)
 	if _detour_restant > 0.0:
 		_detour_restant -= delta
 		direction = _detour
@@ -166,18 +170,30 @@ func _avancer(delta: float, cible: Vector3) -> void:
 
 
 # Un mur cassable, encore debout, le sépare du héros : il s'arrête en face et charge
-# dedans, sans chercher d'autre chemin.
+# dedans, sans chercher d'autre chemin. Entre deux charges, il recule pour reprendre
+# de l'élan : parti faire le tour, il verrait le héros avant d'avoir percé. Le héros
+# passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne. Le mur
+# déjà percé : il passe par la brèche.
 func _assieger(cible: Vector3) -> bool:
-	if _recharge > 0.0:
+	var fiche: Dictionary = reglages["charge"]
+	if Bulle.distance_a_plat(global_position, cible) > float(fiche["siege_heros_m"]) \
+			and (_chemin.is_empty() or Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE):
 		return false
-	var obstacle := MurCassable.en_travers(self, cible, float(reglages["charge"]["siege_m"]), HAUTEUR_REGARD)
-	if obstacle.is_empty():
+	var obstacle := MurCassable.en_travers(self, cible, float(fiche["siege_m"]), HAUTEUR_REGARD)
+	if obstacle.is_empty() or obstacle["mur"].est_perce():
 		return false
 	var vers: Vector3 = obstacle["point"] - global_position
+	var distance := Vector2(vers.x, vers.z).length()
 	_regarder(vers)
+	if _recharge > 0.0 and distance < _museau() + RECUL_ELAN:
+		velocity.x = -avant().x * vitesse * 0.5
+		velocity.z = -avant().z * vitesse * 0.5
+		_jouer(anim_poursuite)
+		lecteur.speed_scale *= -0.5
+		return true
 	_jouer(anim_repos)
-	if absf(angle_difference(_cap, atan2(vers.x, vers.z))) <= ALIGNE:
-		charger(avant(), Vector2(vers.x, vers.z).length())
+	if _recharge <= 0.0 and absf(angle_difference(_cap, atan2(vers.x, vers.z))) <= ALIGNE:
+		charger(avant(), distance)
 	return true
 
 
@@ -238,15 +254,18 @@ func charger(direction: Vector3, distance: float) -> void:
 	_longueur = _course_au_sec(minf(distance - museau + float(fiche["depassement_m"]), float(fiche["distance_max_m"])))
 	charge = Charge.ANNONCE
 	_temps = fiche["annonce_s"]
-	_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(), ROUGE, Effets.RECHERCHE_SOL, museau)
+	_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(), ROUGE, Effets.RECHERCHE_SOL,
+		float(reglages["corps"]["avant_m"]) + rayon_corps)
 	_jouer(anim_attaque, true)
 	var geste := lecteur.current_animation_length
 	if geste > 0.0:
 		lecteur.speed_scale = geste / _temps
 
 
+# Le bout de ses défenses : il touche avec, et un mur l'arrête là. Son corps, plus
+# court, tient le héros à distance.
 func _museau() -> float:
-	return float(reglages["corps"]["avant_m"]) + rayon_corps
+	return float(reglages["corps"]["pointe_m"])
 
 
 func _demi_couloir() -> float:
@@ -298,6 +317,9 @@ func _courir(delta: float) -> void:
 	var allure := vitesse * float(fiche["multiple_vitesse"]) \
 		* clampf(_elan / maxf(float(fiche["acceleration_s"]), 0.001), 0.3, 1.0)
 	allure = minf(allure, maxf(_longueur - _parcouru, 0.0) / delta)
+	var mur := _mur_devant(allure * delta)
+	if not mur.is_empty():
+		allure = mur["reste"] / delta
 	var depart := global_position
 	velocity.x = avant().x * allure
 	velocity.z = avant().z * allure
@@ -308,10 +330,34 @@ func _courir(delta: float) -> void:
 	_balayer(depart, avance)
 	if charge != Charge.COURSE:
 		return  # la mort qu'il vient de donner l'a fait rentrer
-	if _parcouru >= _longueur - 0.05:
+	if not mur.is_empty():
+		_finir_la_course("mur", mur["mur"])
+	elif _parcouru >= _longueur - 0.05:
 		_finir_la_course("heros" if _a_touche_un_heros() else "vide")
 	elif avance < allure * delta * ARRETE:
 		_finir_la_course("mur", _mur_touche())
+
+
+# Le mur que ses défenses toucheraient dans les [param avance] mètres à venir, et ce
+# qu'il lui « reste » avant ; vide si la voie est libre. Une pente n'est pas un mur.
+func _mur_devant(avance: float) -> Dictionary:
+	var devant := avant().slide(_pente).normalized()
+	var cote := avant().cross(Vector3.UP) * ECART_DEFENSES
+	var exclus: Array[RID] = [get_rid()]
+	for heros: CollisionObject3D in get_tree().get_nodes_in_group("joueur"):
+		exclus.append(heros.get_rid())
+	var trouve := {}
+	for decalage: Vector3 in [-cote, Vector3.ZERO, cote]:
+		var depart := global_position + _pente * HAUTEUR_DEFENSES + decalage
+		var touche := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			depart, depart + devant * (_museau() + avance), Calques.DECOR, exclus))
+		if touche.is_empty() or not touche["collider"] is StaticBody3D \
+				or absf(touche["normal"].y) > 0.5 or touche["normal"].dot(avant()) > -0.3:
+			continue
+		var reste := maxf(depart.distance_to(touche["position"]) - _museau(), 0.0)
+		if trouve.is_empty() or reste < trouve["reste"]:
+			trouve = {"reste": reste, "mur": touche["collider"]}
+	return trouve
 
 
 # Ce que son avant vient de balayer, dans le couloir.
@@ -381,7 +427,7 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 			var retour := (-avant()).rotated(Vector3.UP, deg_to_rad(-80.0 + i * 20.0))
 			bords.append(avant() * (_museau() - 0.6))
 			loin.append(bords[i] + retour * 2.5 + Vector3.UP * 0.5)
-		Effets.poussiere(self, bords, loin, 1.3)
+		Effets.poussiere(self, bords, loin, 1.0, Effets.POUSSIERE_CLAIRE)
 	_noter("charge, %s, sonné %.1f s" % [{"heros": "héros touché", "mur": "arrêtée par %s" % (
 		str(contre.name) if contre != null else "un obstacle"), "vide": "héros manqué"}[resultat], _temps])
 	charge_finie.emit(resultat, contre)

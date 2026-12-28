@@ -10,7 +10,8 @@
 		{"nom": "où est le mur d'essai (m)", "fichier": "murs_cassables.json", "cle": "isoles"},
 		{"nom": "coups pour percer", "fichier": "murs_cassables.json", "cle": "coups"},
 		{"nom": "largeur de la brèche (m)", "fichier": "murs_cassables.json", "cle": "largeur_m"},
-		{"nom": "distance à laquelle l'éléphant charge un mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_m"}
+		{"nom": "distance à laquelle l'éléphant charge un mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_m"},
+		{"nom": "héros plus loin que ça : l'éléphant contourne (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_heros_m"}
 	],
 	"etat": "jouable",
 	"issue": 352,

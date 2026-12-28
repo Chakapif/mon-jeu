@@ -11,7 +11,15 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/murs_cassables.json"
 const COTE := 6.3  # m, du contrefort au milieu de la brèche
 
+## Une carte des chemins où tout chemin s'arrête sur place : le héros est enfermé.
+class Impasse extends Node:
+	func chemin(de: Vector3, _a: Vector3) -> PackedVector3Array:
+		return PackedVector3Array([de, de])
+	func est_prete() -> bool:
+		return true
+
 var _mur: Node3D
+var _impasse := Impasse.new()
 
 
 func _tout_tester() -> void:
@@ -35,6 +43,7 @@ func _tout_tester() -> void:
 	await _tester_le_passage()
 	await _tester_reparer()
 	await _tester_la_charge()
+	await _tester_contourner()
 	await _tester_un_pan_du_chateau()
 
 
@@ -161,10 +170,60 @@ func _tester_la_charge() -> void:
 	var pv := _personnage.obtenir_pv()
 	var temps := await _attendre(func() -> bool: return _mur.est_perce(), 60.0)
 	_verifier(temps >= 0.0 and _fins.all(func(f: Array) -> bool: return f == ["mur", _mur.pan]),
-		"héros caché derrière : il frappe le mur, percé en %.0f s et %d charges" % [temps, _fins.size()])
+		"héros caché derrière : il frappe le mur sans s'en éloigner, percé en %.0f s et %d charges : %s" % [
+			temps, _fins.size(), _fins.map(func(f: Array) -> String: return f[0])])
 	_verifier(_personnage.obtenir_pv() == pv, "derrière le mur, le héros n'a rien")
 	var passe := await _attendre(func() -> bool: return _mur.pan.to_local(_elephant.global_position).z < 0.0, 25.0)
 	_verifier(passe >= 0.0, "puis il passe par la brèche")
+	_elephant.free()
+	_mur.reparer()
+	_personnage.restaurer_tout()
+
+
+# Un éléphant en chasse devant le mur, à [param z] mètres, héros à la place voulue.
+func _assiegeant(z: float, place_heros: Vector3) -> void:
+	_mur.reparer()
+	_personnage.restaurer_tout()
+	_joueur.global_position = place_heros
+	_joueur.reset_physics_interpolation()
+	_elephant = Apparition.creer(ID)
+	_elephant.position = _sol(COTE, z)
+	_elephant.set_meta("poste_bulle", true)
+	current_scene.add_child(_elephant)
+	_elephant._changer_etat(_elephant.Etat.POURSUITE)
+	await _images(5)
+
+
+func _ecart_au_heros() -> float:
+	return Vector2(_elephant.global_position.x - _joueur.global_position.x,
+		_elephant.global_position.z - _joueur.global_position.z).length()
+
+
+func _tester_contourner() -> void:
+	print("-- Il ne reste pas planté devant --")
+	await _assiegeant(14.0, _sol(COTE, -7))
+	await _attendre(func() -> bool: return _mur._coups[1] == 1, 15.0)
+	await _attendre(_phase(_elephant.Charge.AUCUNE), 6.0)
+	await _images(100)
+	var defenses: float = _mur.pan.to_local(_elephant.global_position + _elephant.avant() * _elephant._museau()).z
+	_verifier(defenses > 1.0 and _mur._coups[1] == 1, "entre deux charges, il recule : défenses à %.1f m du mur" % defenses)
+	_joueur.global_position = _sol(-COTE - 14.0, 8)
+	var loin := _ecart_au_heros()
+	var temps := await _attendre(func() -> bool: return _ecart_au_heros() < loin - 6.0, 15.0)
+	_verifier(temps >= 0.0 and _mur._coups == {-1: 0, 1: 1},
+		"héros passé d'un autre côté : il laisse le mur et le suit en %.1f s" % temps)
+	_elephant.free()
+
+	await _assiegeant(10.0, _sol(COTE, -26))
+	_verifier(_joueur.global_position.y > PlaceDeCombat.NIVEAU_EAU, "héros au sec, à %.0f m" % _ecart_au_heros())
+	temps = await _attendre(func() -> bool: return _mur.pan.to_local(_elephant.global_position).z < 0.0, 30.0)
+	_verifier(temps >= 0.0 and _mur._coups == {-1: 0, 1: 0}, "héros loin derrière : il contourne le mur en %.1f s" % temps)
+	_elephant.free()
+
+	await _assiegeant(10.0, _sol(COTE, -26))
+	_elephant._navigation = _impasse
+	temps = await _attendre(func() -> bool: return _mur._coups[1] > 0, 15.0)
+	_verifier(temps >= 0.0, "loin aussi, mais aucun chemin n'y mène : il frappe le mur, en %.1f s" % temps)
 	_elephant.free()
 	_mur.reparer()
 	_personnage.restaurer_tout()

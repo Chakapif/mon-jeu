@@ -954,6 +954,7 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 | coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
+| héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
 
 ## Jeter un objet
 

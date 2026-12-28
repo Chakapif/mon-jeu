@@ -10,6 +10,9 @@ extends RefCounted
 
 const HAUTEUR_AU_SOL := 0.15
 const RECHERCHE_SOL := 3.0
+const POUSSIERE := Color(0.52, 0.38, 0.22, 0.85)
+## De la pierre : elle laisse voir ce qui est derrière.
+const POUSSIERE_CLAIRE := Color(0.8, 0.74, 0.64, 0.4)
 
 
 ## Cercle plein au sol, centré sur le nœud.
@@ -129,13 +132,13 @@ static func _maillage(boss: Node3D, lignes: Array[PackedVector3Array], couleur: 
 ## Un anneau de poussière brune qui jaillit et s'étend jusqu'à la limite exacte
 ## de l'étourdissement.
 static func poussiere(boss: Node3D, depuis: PackedVector3Array, jusqu: PackedVector3Array,
-		taille := 1.0) -> Node3D:
+		taille := 1.0, couleur := POUSSIERE) -> Node3D:
 	var nuage := Node3D.new()
 	nuage.name = "Poussiere"
 	nuage.top_level = true
 	boss.add_child(nuage)
 	nuage.global_position = boss.global_position
-	var matiere := _matiere(Color(0.52, 0.38, 0.22, 0.85))
+	var matiere := _matiere(couleur)
 	var bouffee := SphereMesh.new()
 	bouffee.radius = 0.35 * taille
 	bouffee.height = 0.7 * taille

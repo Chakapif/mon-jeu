@@ -329,7 +329,7 @@ func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	for i in 12:
 		debut.append(centre + Vector3.DOWN * randf() * ou.y)
 		fin.append(debut[i] + Vector3(randf_range(-1, 1), randf_range(-0.2, 0.5), randf_range(-1, 1)) * (3.5 if ouvert else 1.8))
-	Effets.poussiere(self, debut, fin, 2.0 if ouvert else 1.2)
+	Effets.poussiere(self, debut, fin, 2.0 if ouvert else 1.2, Effets.POUSSIERE_CLAIRE)
 
 
 # La courtine devient autant de blocs qu'il en reste.
