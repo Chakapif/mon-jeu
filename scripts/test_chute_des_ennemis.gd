@@ -9,6 +9,7 @@ extends SceneTree
 ## et son butin est à portée, même poussé hors de la carte.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const DALLE := Vector3(0.0, 100.0, 0.0)
 const DEHORS := Vector3(3000.0, 0.0, 3000.0)
@@ -77,6 +78,7 @@ func _lancer() -> void:
 	_verifier(await _perte_en_tombant(9.8) == 0, "règle de Jeanzantest, 9,8 m : rien")
 	await _blesse()
 	await _tue()
+	await _pousse_dans_le_vide()
 	await _hors_de_la_carte()
 	await _sans_mal()
 
@@ -101,18 +103,23 @@ func _ouvrir(carte: String) -> void:
 	_corps = _scene.get_node("Player")
 	for dragon in get_nodes_in_group("dragon_attaques"):
 		dragon.reglages["actives"] = false
-	var bloc := StaticBody3D.new()
-	var forme := CollisionShape3D.new()
-	forme.shape = BoxShape3D.new()
-	forme.shape.size = Vector3(120.0, 2.0, 120.0)
-	bloc.add_child(forme)
-	_scene.add_child(bloc)
-	bloc.global_position = DALLE + Vector3.DOWN
+	_bloc(DALLE + Vector3.DOWN, Vector3(120.0, 2.0, 120.0))
 	_poser_le_heros(DALLE + Vector3.UP * 0.05)
 	_perso.invulnerable = true
 	# Toujours un butin, pour savoir s'il est à portée.
 	Catalogue.reglages_butin()["categories"] = [{"categorie": "pieces", "poids": 1}]
 	await _images(60)
+
+
+func _bloc(ou: Vector3, taille: Vector3) -> StaticBody3D:
+	var bloc := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = taille
+	bloc.add_child(forme)
+	_scene.add_child(bloc)
+	bloc.global_position = ou
+	return bloc
 
 
 func _poser_le_heros(ou: Vector3) -> void:
@@ -200,6 +207,23 @@ func _tue() -> void:
 	var ennemi := await _lacher(30.0)
 	await _verifier_la_mort(ennemi, avant, "30 m")
 	ennemi.free()
+
+
+# Repoussé pour de vrai (controles_ennemi.gd), du haut d'une tour de 30 m.
+func _pousse_dans_le_vide() -> void:
+	var tour := _bloc(DALLE + Vector3(8.0, 15.0, 0.0), Vector3(4.0, 30.0, 4.0))
+	await _images(2)
+	var avant := _gagne()
+	var ennemi := _creer(DALLE + Vector3(8.0, 30.05, 0.0))
+	await _images(30)
+	_verifier(ennemi.is_on_floor() and ennemi.global_position.y > DALLE.y + 29.0, "un squelette est debout en haut de la tour")
+	_verifier(Controles.de(ennemi).repousser(Vector3.RIGHT, 5.0), "il est repoussé")
+	await _images(60 * 4)
+	_verifier(ennemi.global_position.y < DALLE.y + 1.0, "il est tombé au pied de la tour, en %s" % ennemi.global_position.snappedf(0.1))
+	await _verifier_la_mort(ennemi, avant, "poussé dans le vide")
+	ennemi.free()
+	tour.free()
+	await _images(2)
 
 
 # Poussé d'un bord, plus rien dessous : il meurt là où il a quitté le sol.
