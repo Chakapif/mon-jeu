@@ -104,8 +104,10 @@ func _monter(rang := 0, avec_plateforme := true) -> void:
 	modele.reinitialiser()
 	modele.personnage.gagner_niveaux(_niveau - 1)
 	for id: String in [_arme] + (PIECES if _niveau == 60 else []):
-		modele.personnage.equipement.equiper_objet(str(Catalogue.obtenir_objet(id)["emplacement"]),
-			Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _niveau))
+		var objet := Butin.cle(id, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), _niveau)
+		modele.inventaire.ajouter(objet, 1)
+		if not modele.equiper(str(Catalogue.obtenir_objet(id)["emplacement"]), objet):
+			_verifier(false, "%s ne se porte pas" % objet)
 	modele.personnage.restaurer_tout()
 	_monde = Node3D.new()
 	root.add_child(_monde)
