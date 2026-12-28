@@ -27,5 +27,6 @@
 	"curseur": true,
 	"donjon_ouvert": true,
 	"tour_ouverte": true,
-	"hors_carte": true
+	"hors_carte": true,
+	"degats_de_chute": true
 }

@@ -30,5 +30,6 @@
 	"curseur": false,
 	"donjon_ouvert": false,
 	"tour_ouverte": false,
-	"hors_carte": false
+	"hors_carte": false,
+	"degats_de_chute": false
 }
