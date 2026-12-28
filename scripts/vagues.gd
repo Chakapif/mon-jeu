@@ -29,7 +29,7 @@ signal serie_arretee(numero: int)
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
-const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
+const Apparition := preload("res://scripts/apparition.gd")
 const HAUT := Vector3.UP
 
 var numero := 0  # 0 : aucune série en cours
@@ -40,6 +40,7 @@ var _rapides: Array[bool] = []  # même ordre que _a_creer
 var _vivants: Array = []
 var _cadavres := {}  # nœud -> secondes avant de le retirer
 var _retenues := {}
+var _chutes: Array = []         # météorites de la série : un ennemi sort de chacune
 var _tours: RefCounted  # partagés par toute la vague ; null : chacun frappe dès qu'il peut
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
@@ -251,14 +252,38 @@ func _physics_process(delta: float) -> void:
 
 
 func _creer_le_suivant() -> void:
+	var arrivee := Renforts.arrivee(numero, _a_creer[0])
+	if arrivee.get("arrivee", "") == "meteorite" and _faire_tomber(_a_creer[0], arrivee.get("ou", [])):
+		_a_creer.pop_front()
+		_rapides.pop_front()
+		return
 	var lieu = _lieu_libre(_echecs < 30)
 	if lieu == null:
 		_echecs += 1
 		return
 	_echecs = 0
-	var ennemi := SCENE_ENNEMI.instantiate()
-	ennemi.id_pnj = _a_creer.pop_front()
-	var rapide: bool = _rapides.pop_front()
+	_placer(_a_creer.pop_front(), lieu, _rapides.pop_front())
+
+
+## Il sortira du cratère d'une météorite ; d'ici là, la vague ne peut pas finir. Faux :
+## pas de météorites sur cette carte, ou aucune place, il viendra à pied.
+func _faire_tomber(id_pnj: String, ou: Array) -> bool:
+	var ciel := get_tree().get_first_node_in_group("meteorites")
+	if ciel == null:
+		return false
+	var point: Variant = ciel.point_pres_de(_joueur) if ou.is_empty() else ciel.point_parmi(ou, _chutes.size())
+	if point == null:
+		return false
+	var cle := StringName("meteorite_%d" % _chutes.size())
+	retenir_fin(cle)
+	_chutes.append(ciel.faire_venir(point, func(cratere: Vector3) -> Node3D:
+		liberer_fin(cle)
+		return _placer(id_pnj, cratere, false)))
+	return true
+
+
+func _placer(id_pnj: String, lieu: Vector3, rapide: bool) -> Node3D:
+	var ennemi := Apparition.creer(id_pnj)
 	ennemi.position = lieu
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
@@ -275,6 +300,7 @@ func _creer_le_suivant() -> void:
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
 	_vivants.append(ennemi)
+	return ennemi
 
 
 ## Un point au sol, sans mur entre lui et le joueur, et hors de la vue de la
@@ -368,6 +394,10 @@ func _retirer_les_ennemis() -> void:
 	for ennemi in _vivants + _cadavres.keys():
 		if is_instance_valid(ennemi):
 			_retirer(ennemi)
+	for chute in _chutes:
+		if is_instance_valid(chute):
+			chute.queue_free()
+	_chutes.clear()
 	_vivants.clear()
 	_cadavres.clear()
 	_a_creer.clear()

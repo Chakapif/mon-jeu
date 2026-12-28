@@ -451,6 +451,29 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## Météorites et infernal (`meteorites.gd`, `infernal.gd`, système `meteorites`)
+
+- Une carte s'en sert quand trois choses sont faites : son nom est à la ligne
+  `meteorites` de `systemes_reserves.json`, le système est allumé dans son
+  `systemes.json`, et `scenes/essais/meteorites.tscn` est posé dans sa scène. Ses
+  réglages : `meteorites.json` dans son dossier de données.
+- **Dans une vague** (`vagues.json`, `renforts_vague`), par exemple contre un château,
+  deux infernaux à la vague 6, puis toutes les trois vagues :
+
+```json
+{ "vague": 6, "toutes_les": 3, "nombre": 2, "ennemi": "infernal",
+  "systeme": "meteorites", "arrivee": "meteorite",
+  "ou": [{ "x": 60, "z": 0, "rayon": 5 }, { "x": 90, "z": 0, "rayon": 3 }] }
+```
+
+  `ou` : les endroits où elles tombent, à tour de rôle (devant les murs, dans la
+  cour) ; sans lui, à quelques pas du joueur. Chaque infernal prend la place de
+  `poids_vague` squelettes, puis marche vers le joueur comme les autres.
+- Tout ennemi de `pnjs.json` peut arriver ainsi. S'il a une fonction `sortir()`, elle
+  est appelée quand il apparaît dans le cratère.
+- L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
+  son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le

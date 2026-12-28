@@ -39,6 +39,15 @@ static func de_la_vague(numero: int) -> Array:
 	return renforts
 
 
+## La règle qui fait arriver [param ennemi] autrement qu'à pied à cette vague
+## (« arrivee », « ou »), {} s'il n'y en a pas.
+static func arrivee(numero: int, ennemi: String) -> Dictionary:
+	for regle: Dictionary in regles(numero):
+		if regle["ennemi"] == ennemi and regle.get("arrivee", "a_pied") != "a_pied":
+			return regle
+	return {}
+
+
 ## Combien de petits il reste, sur les [param prevus] d'une vague ordinaire.
 static func petits(prevus: int, renforts: Array) -> int:
 	var reste := prevus

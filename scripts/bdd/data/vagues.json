@@ -26,7 +26,7 @@
 	"part_du_coup": 1.0,
 	"_gain_en_plus": "Expérience et butin en plus quand la vague est plus dure. La part suit la hausse de vie : 0 à la première vague, gain_en_plus_max à « vague_ralentie » et après (0.5 = +50 %). Expérience : cette part d'un niveau en plus par squelette. Butin : la chance qu'il laisse un second objet. Les boss de vague ne sont pas concernés.",
 	"gain_en_plus_max": 0.0,
-	"_renforts_vague": "Ennemis ajoutés à une vague ; les règles s'additionnent. À partir de « vague », toutes les « toutes_les » vagues (1 = chacune), jusqu'à « jusqu_a » (sans fin si absent) : « nombre » (1) de « ennemi ». Chacun prend la place de « poids_vague » petits squelettes (pnjs.json). « systeme » : la règle ne vaut que s'il est allumé (vagues_solides si absent).",
+	"_renforts_vague": "Ennemis ajoutés à une vague ; les règles s'additionnent. À partir de « vague », toutes les « toutes_les » vagues (1 = chacune), jusqu'à « jusqu_a » (sans fin si absent) : « nombre » (1) de « ennemi ». Chacun prend la place de « poids_vague » petits squelettes (pnjs.json). « systeme » : la règle ne vaut que s'il est allumé (vagues_solides si absent). « arrivee » : « meteorite », il sort du cratère d'une météorite (l'infernal), sinon il vient à pied. « ou » : les endroits où elles tombent, [{x, z, rayon}], à tour de rôle (devant les murs, dans la cour) ; absent, près du joueur.",
 	"renforts_vague": [
 		{ "vague": 5, "ennemi": "squelette_chevalier" },
 		{ "vague": 7, "jusqu_a": 8, "ennemi": "squelette_chevalier" },
