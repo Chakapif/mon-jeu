@@ -159,9 +159,9 @@ func _ou_est_il() -> String:
 	if _plateforme == null or not is_instance_valid(_plateforme) or _plateforme.rang != 1:
 		return ""
 	var dos: Node3D = _plateforme.phase
-	return "à %.1f m de la queue, %.1f du milieu, le dos penche de %.2f, la vague %.1f m derrière" % [
-		dos.distance_de(_joueur.global_position), dos.ecart_de(_joueur.global_position), dos.torsion.penche,
-		dos.distance_de(_joueur.global_position) - dos.vague.front if dos.vague.active else INF]
+	return "à %.1f m de la queue, %.1f du milieu, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe" % [
+		dos.distance_de(_joueur.global_position), dos.ecart_de(_joueur.global_position), dos.rodeo.penche,
+		dos.rodeo.ruade, dos.rodeo.reste()]
 
 
 func _images(n: int) -> void:
@@ -596,20 +596,21 @@ func _tester_le_dos() -> void:
 		_joueur.vitesse = vitesse
 		_journal = true
 		var dos: Node3D = _plateforme.phase
-		var suivi := {"prets": 99, "avance": INF, "vers": 0, "loin": 0.0}
+		dos.rodeo.tirage.seed = roundi(vitesse)
+		var prets := [99]
+		var tombees := []  # [ruade, quand elle tombe, quand elle s'annonçait]
+		var annonces := []
+		dos.rodeo.annoncee.connect(func(_r: String) -> void: annonces.append(_temps))
+		dos.rodeo.tombee.connect(func(r: String) -> void: tombees.append([r, _temps, annonces.back()]))
 		var arrive := await _attendre(func() -> bool: return dos.a_la_tete, 90.0, func() -> void:
 			_pilote.jouer_le_dos()
-			_suivre_la_course(dos, suivi))
+			_compter_les_anneaux(dos, prets))
 		_journal = false
 		_verifier(arrive, "à %d m/s, la tête est atteinte (%.1f s de course)" % [vitesse, dos.horloge])
-		_verifier(_pilote.attente == 0.0 and suivi["prets"] >= 1,
-			"il n'attend jamais un anneau (%.1f s ; toujours au moins %d prêts devant lui)" % [_pilote.attente, suivi["prets"]])
-		_verifier(_punitions.is_empty(), "sans une seule punition (%s)" % [_punitions])
-		_verifier(suivi["avance"] > 2.0 and suivi["avance"] < 14.0 and not "vague d'épines" in _coups,
-			"la vague reste derrière lui (au plus près : %.1f m)" % suivi["avance"])
-		_verifier(suivi["vers"] > 0 and dos.petits_vers.vivants().is_empty() and _coups.size() <= 3,
-			"les petits vers tués en courant (jusqu'à %d à la fois, %d morsures)" % [suivi["vers"], _coups.size()])
-		_verifier(suivi["loin"] < 0.1, "et toujours posés sur son dos (au pire à %.2f m)" % suivi["loin"])
+		_verifier(_pilote.attente == 0.0 and prets[0] >= 1,
+			"il n'attend jamais un anneau (%.1f s ; toujours au moins %d prêts devant lui)" % [_pilote.attente, prets[0]])
+		_verifier(_punitions.is_empty() and _coups.size() <= 3, "sans une seule faute (%s, %d morsures)" % [_punitions, _coups.size()])
+		_lire_le_rythme(dos, tombees)
 		_lacher()
 		# Debout sur le cou pendant 3 s de houle : il ne glisse ni ne traverse.
 		await _images(30)
@@ -620,33 +621,32 @@ func _tester_le_dos() -> void:
 			au_sol += 1 if _joueur.is_on_floor() else 0
 		var apres: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
 		_verifier(avant.distance_to(apres) < 0.15 and au_sol > 170,
-			"immobile sur son dos, il ne glisse pas (%.2f m en 3 s, au sol %d %%)" % [avant.distance_to(apres), au_sol * 100 / 180])
+			"à la tête il s'est calmé : immobile, on ne glisse pas (%.2f m en 3 s, au sol %d %%)" % [avant.distance_to(apres), au_sol * 100 / 180])
+		_verifier(absf(_joueur.knight.rotation.z) < 0.01, "et le héros se tient droit")
 
-	# Ne rien faire : l'anneau s'enfonce, une colonne remonte, et on a le temps de repartir.
+	# Ne rien faire : on glisse, une colonne remonte, et on a le temps de repartir.
 	await _monter(1)
 	var dos: Node3D = _plateforme.phase
 	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0)
-	_verifier(_punitions == ["terre.dos"], "resté sur l'anneau de queue : tombé (%s)" % [_punitions])
+	_verifier(_punitions == ["terre.dos"], "resté sur place : tombé (%s)" % [_punitions])
 	await _attendre(func() -> bool: return not _plateforme.occupe(_joueur), 8.0)
+	_verifier(dos.enfoncement(dos.rang_de(_joueur.global_position)) < 0.05 and _joueur.is_on_floor(), "reposé sur un anneau sorti")
 	var pose := _temps
-	_verifier(dos.enfoncement(dos.rang_de(_joueur.global_position)) < 0.05, "reposé sur un anneau sorti")
 	_soigner()
 	await _attendre(func() -> bool: return _joueur.global_position.y < LIEU.y + 1.0, 12.0)
-	_verifier(_temps - pose >= 2.4, "avec %.1f s devant lui avant qu'il s'enfonce" % (_temps - pose))
+	_verifier(_temps - pose >= 1.0, "avec %.1f s avant de tomber encore, s'il ne fait toujours rien" % (_temps - pose))
 
-	# Les épines et les racines.
-	await _monter(1)
-	dos = _plateforme.phase
-	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0, func() -> void:
-		_pilote.courir_vers(dos.place_a(dos.distance_de(_joueur.global_position) + 4.0)))
-	_verifier(_punitions == ["air.epines"], "sans sauter : les épines (%s)" % [_punitions])
+	# Les racines.
 	await _repartir_propre()
 	await _monter(1)
+	var rue_entre: Array = _plateforme.phase.reglages["rodeo"]["anneaux"]
+	_plateforme.phase.reglages["rodeo"]["anneaux"] = [98, 99]
 	_pilote.frapper = false
 	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0, _pilote.jouer_le_dos)
 	_verifier(_punitions == ["feu.racines"], "sans frapper : les racines agrippent (%s)" % [_punitions])
 	await _images(70)
 	_verifier(_joueur.global_position.y > LIEU.y + 3.0, "et il n'est pas tombé pour autant")
+	_plateforme.phase.reglages["rodeo"]["anneaux"] = rue_entre
 	_lacher()
 
 	# L'examen raté : renvoyé en arrière.
@@ -660,9 +660,12 @@ func _tester_le_dos() -> void:
 	_plateforme.ver.subir_degats(100000)
 	await _attendre(func() -> bool: return _plateforme.rang == 2, 3.0)
 	_verifier(_plateforme.rang == 2, "examen réussi : il nous avale")
-	await _tester_la_torsion()
-	await _tester_la_vague()
+	for ruade: String in ["penche", "cabre", "fouette"]:
+		await _tester_une_ruade(ruade)
+	await _tester_le_retour()
 	await _tester_les_petits_vers()
+	await _tester_cent_ruades()
+	await _tester_un_maladroit()
 
 
 ## Le dos, à partir de cet anneau.
@@ -675,144 +678,271 @@ func _monter_au_dos(rang: int) -> Node3D:
 	return dos
 
 
-func _suivre_la_course(dos: Node3D, suivi: Dictionary) -> void:
+func _compter_les_anneaux(dos: Node3D, prets: Array) -> void:
 	if dos._entree > 0.0 or dos.a_la_tete:
 		return
 	var rang: int = dos.rang_de(_joueur.global_position)
-	var prets := 0
-	while rang + prets + 1 < dos.anneaux.size() and dos.enfoncement(rang + prets + 1) < 0.05:
-		prets += 1
-	if rang + prets + 1 < dos.anneaux.size():
-		suivi["prets"] = mini(suivi["prets"], prets)
-	if dos.vague.active:
-		suivi["avance"] = minf(suivi["avance"], dos.distance_de(_joueur.global_position) - dos.vague.front)
-	var vivants: Array = dos.petits_vers.vivants()
-	suivi["vers"] = maxi(suivi["vers"], vivants.size())
-	for ver in vivants:
-		if dos.enfoncement(dos.rang_a(ver.distance)) < 0.05:
-			suivi["loin"] = maxf(suivi["loin"], absf(dos.hauteur_au_dessus(ver)))
+	var devant := 0
+	while rang + devant + 1 < dos.anneaux.size() and dos.enfoncement(rang + devant + 1) < 0.05:
+		devant += 1
+	if rang + devant + 1 < dos.anneaux.size():
+		prets[0] = mini(prets[0], devant)
 
 
-func _tester_la_torsion() -> void:
-	# Rester au milieu sans rien faire : on voit venir, puis on glisse et on tombe.
-	var dos: Node3D = await _monter_au_dos(11)
-	dos.reglages["pas_s"] = 60.0  # seule la torsion compte ici
-	var debut := [0.0, 0.0]
-	await _attendre(func() -> bool: return not _punitions.is_empty(), 12.0, func() -> void:
-		if debut[0] == 0.0 and absf(dos.torsion.penche) > 0.1:
-			debut[0] = _temps
-		if debut[1] == 0.0 and absf(dos.torsion.glissade(0.0)) > 0.1:
-			debut[1] = _temps)
-	_verifier(_punitions == ["terre.dos"], "il penche et on ne fait rien : tombé (%s)" % [_punitions])
-	_verifier(debut[1] - debut[0] >= 0.4 and _temps - debut[0] >= 1.5,
-		"il penche %.1f s avant qu'on glisse, et %.1f s avant qu'on soit tombé" % [debut[1] - debut[0], _temps - debut[0]])
-	# Du côté haut, on tient, quel que soit le côté.
-	dos = await _monter_au_dos(11)
-	dos.reglages["pas_s"] = 60.0
-	var cotes := {}
-	await _attendre(func() -> bool: return false, 11.0, func() -> void:
-		var haut: float = dos.torsion.cote_haut()
-		if absf(dos.torsion.penche) > 0.9:
-			cotes[haut] = true
-		var ecart: float = dos.ecart_de(_joueur.global_position)
-		if absf(haut * 1.0 - ecart) > 0.25:
-			_pilote.courir_vers(dos.place_a(dos.distance_de(_joueur.global_position), ecart + signf(haut - ecart) * 2.0))
-		else:
-			_lacher())
-	_verifier(_punitions.is_empty() and cotes.size() == 2, "du côté haut, on tient à gauche comme à droite (%s)" % [_punitions])
-	dos.reglages["pas_s"] = 2.5
+# De plus en plus vite, jamais deux fois la même, et toujours un dash prêt.
+func _lire_le_rythme(dos: Node3D, tombees: Array) -> void:
+	var noms := tombees.map(func(t: Array) -> String: return t[0])
+	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= 9, "%d ruades : %s" % [noms.size(), noms])
+	_verifier(range(1, noms.size()).all(func(i: int) -> bool: return noms[i] != noms[i - 1]), "jamais deux fois la même de suite")
+	var prevenu := tombees.map(func(t: Array) -> float: return t[1] - t[2])
+	_verifier(prevenu[0] > 1.8 and prevenu.back() < 1.25 and prevenu.min() >= 1.0,
+		"annoncées %.1f s avant au début, %.1f s à la fin" % [prevenu[0], prevenu.back()])
+	var fouets := tombees.filter(func(t: Array) -> bool: return t[0] == "fouette").map(func(t: Array) -> float: return t[1])
+	var recharge: float = Catalogue.capacite_selon_arme("dash", "epee")["delai_recharge"]
+	var serre := INF
+	for i in range(1, fouets.size()):
+		serre = minf(serre, fouets[i] - fouets[i - 1])
+	_verifier(serre > recharge + 0.4, "%d coups de queue, le dash est toujours revenu (%.1f s entre deux, il en faut %.1f)" % [fouets.size(), serre, recharge])
+	_verifier(dos.rodeo.ruade == "", "à la tête, plus de ruade")
 
 
-func _tester_la_vague() -> void:
-	var dos: Node3D = await _monter_au_dos(20)
-	dos.reglages["torsion"]["anneaux"] = [99, 99]
-	dos.petits_vers.vider()
-	dos.reglages["petits_vers"]["au_plus"] = 0
-	dos.reglages["pas_s"] = 60.0
-	var touches := []
-	_plateforme.blesse.connect(func(_j, nom: String) -> void:
-		if nom == "vague d'épines":
-			touches.append(_temps))
-	var debut := _temps
-	var vie := _vie()
-	await _attendre(func() -> bool: return touches.size() == 1, 8.0)
-	_verifier(touches.size() == 1 and is_equal_approx(vie - _vie(), 0.15),
-		"il traîne : la vague le rattrape en %.1f s, %d %% de vie, sans étourdir" % [_temps - debut, roundi((vie - _vie()) * 100.0)])
-	_verifier(_punitions.is_empty() and not _plateforme.occupe(_joueur), "il peut repartir tout de suite")
-	# Devant elle, chaque pointe rouge sort du dos, même sur les côtés : la base dedans,
-	# le bout dehors.
-	var vague: Node3D = dos.vague
-	var bases := []
-	var bouts := []
-	for i in vague._pousses.size():
-		var rangee: MeshInstance3D = vague._pousses[i]
-		var place: float = (floori(vague.front / vague.ECART) + 1 + i) * vague.ECART
-		var au_dos: Transform3D = dos.repere_du_dos(place).affine_inverse() * rangee.transform
-		var points := Array(rangee.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-		for pointe in 15:
-			var x := (pointe - 7) * 0.6
-			var sol: float = Formes.dos_a(x, dos.RAYON_CORPS) - dos._haut()
-			var hauts := points.filter(func(v: Vector3) -> bool: return absf(v.x - x) < 0.29).map(
-				func(v: Vector3) -> float: return (au_dos * v).y - sol)
-			bases.append(hauts.min())
-			bouts.append(hauts.max())
-	_verifier(vague._pousses.all(func(r: Node3D) -> bool: return r.visible) and bases.max() < 0.0 and bouts.min() > 0.2,
-		"des pointes rouges l'annoncent, plantées dans le dos (bases à %.1f m au plus haut, bouts à %.1f m au moins)" % [bases.max(), bouts.min()])
-	await _attendre(func() -> bool: return touches.size() == 2, 8.0)
-	_verifier(touches.size() == 2 and touches[1] - touches[0] >= 2.5, "%.1f s avant qu'elle revienne" % (touches[-1] - touches[0]))
-	# Une erreur : elle est sur ses talons. En courant il la tient, le dash rend l'avance.
-	dos = await _monter_au_dos(20)
-	dos.reglages["torsion"]["anneaux"] = [99, 99]
-	dos.petits_vers.vider()
-	dos.reglages["petits_vers"]["au_plus"] = 0
-	await _attendre(func() -> bool: return dos.vague.active and dos.distance_de(_joueur.global_position) - dos.vague.front < 3.0, 8.0)
-	var serre: float = dos.distance_de(_joueur.global_position) - dos.vague.front
-	_combat._recharges.clear()
+## Une seule ruade, de chaque côté : le bon geste tient, les autres non.
+func _tester_une_ruade(ruade: String) -> void:
+	for geste: String in ["rien", "penche", "cabre", "fouette"]:
+		for cote: float in [-1.0, 1.0]:
+			var dos: Node3D = await _monter_au_dos(16)
+			dos.reglages["pas_s"] = 60.0  # seule la ruade compte ici
+			dos.reglages["immobile_s"] = 60.0
+			dos.reglages["petits_vers"]["au_moins"] = 0
+			_combat._recharges.clear()
+			var rodeo: Node3D = dos.rodeo
+			rodeo._annoncer(ruade)
+			rodeo.cote = cote
+			var jetes := []
+			dos.ejecte.connect(func(_j: Node3D, r: String) -> void: jetes.append(r))
+			var fait := [false]
+			await _attendre(func() -> bool: return rodeo.ruade == "", 5.0, func() -> void:
+				_pilote.passer(IMAGE)
+				var ici: float = dos.distance_de(_joueur.global_position)
+				_pilote.courir_vers(dos.place_a(ici + 4.0, rodeo.cote * _pilote.COTE_HAUT_M if geste == "penche" and rodeo.depuis() > 0.4 else 0.0))
+				if geste == "cabre" and rodeo.reste() < _pilote.SAUT_AVANT_S:
+					_pilote.sauter()
+				elif geste == "fouette" and not fait[0] and rodeo.reste() < _pilote.DASH_AVANT_S:
+					fait[0] = _combat.lancer("dash"))
+			_lacher()
+			await _images(50)  # tomber prend un moment
+			var tient := geste == ruade
+			_verifier(_punitions.is_empty() == tient and jetes.is_empty() == (tient or ruade == "penche"),
+				"il %s, côté %d, %s : %s" % [ruade, cote, {"rien": "courir tout droit", "penche": "courir du côté haut",
+				"cabre": "sauter", "fouette": "dasher"}[geste], "il tient" if _punitions.is_empty() else "éjecté"])
+			if not tient:
+				_verifier(is_equal_approx(_vie(), 0.75) and _punitions == ["terre.dos"], "un quart de sa vie (%s, %.2f)" % [_punitions, _vie()])
+			dos.reglages["pas_s"] = 2.5
+			dos.reglages["immobile_s"] = 0.8
+			dos.reglages["petits_vers"]["au_moins"] = 2
+
+
+## Éjecté : on revient là où l'on était, les racines arrachées le restent, et la ruade
+## d'après laisse le temps de se reprendre.
+func _tester_le_retour() -> void:
+	var dos: Node3D = await _monter_au_dos(8)
+	dos.rodeo._repit = 60.0
+	var brulees := func() -> int: return dos.anneaux[9]["noeuds"].filter(func(n: Dictionary) -> bool:
+		return is_instance_valid(n["noeud"]) and n["noeud"].est_vivant()).size()
+	await _attendre(func() -> bool: return dos.distance_de(_joueur.global_position) > 9.8 * 12.0, 8.0, func() -> void:
+		_pilote.passer(IMAGE)
+		_pilote.jouer_le_dos())
+	_verifier(brulees.call() == 0 and _punitions.is_empty(), "racines arrachées en passant")
+	_lacher()
+	var la: float = dos.distance_de(_joueur.global_position)
 	var parti := _temps
-	await _attendre(func() -> bool: return _temps - parti > 1.0, 2.0, func() -> void:
-		_pilote.jouer_le_dos()
-		if _temps - parti < 0.1:
-			_combat.lancer("dash"))
-	var rendu: float = dos.distance_de(_joueur.global_position) - dos.vague.front
-	_verifier(rendu > serre + 3.0 and not "vague d'épines" in _coups, "rattrapé à %.1f m, un dash et il a repris %.1f m" % [serre, rendu - serre])
-	dos.reglages["torsion"]["anneaux"] = [11, 27]
-	dos.reglages["petits_vers"]["au_plus"] = 6
-	dos.reglages["pas_s"] = 2.5
+	var plus_haut := [0.0]
+	dos.rodeo._annoncer("fouette")
+	await _attendre(func() -> bool: return not _punitions.is_empty(), 4.0)
+	la = dos.distance_de(_joueur.global_position)
+	parti = _temps
+	await _attendre(func() -> bool: return not _plateforme.occupe(_joueur) and not dos._vols.has(_joueur), 9.0, func() -> void:
+		plus_haut[0] = maxf(plus_haut[0], absf(dos.ecart_de(_joueur.global_position))))
+	var ici: float = dos.distance_de(_joueur.global_position)
+	_verifier(plus_haut[0] > 6.0, "il est jeté par-dessus bord (à %.1f m du milieu)" % plus_haut[0])
+	_verifier(absf(_temps - parti - 5.0) < 0.3, "%.1f s perdues" % (_temps - parti))
+	_verifier(absf(ici - la) < 1.0 and _joueur.is_on_floor(), "remonté là où il était (à %.1f m)" % absf(ici - la))
+	_verifier(brulees.call() == 0, "les racines arrachées le restent")
+	var libre := _temps
+	await _attendre(func() -> bool: return dos.rodeo.ruade != "", 6.0, _pilote.jouer_le_dos)
+	_verifier(_temps - libre >= 1.4, "%.1f s de répit avant qu'il rue encore" % (_temps - libre))
+	await _attendre(func() -> bool: return _punitions.size() > 1 or dos.rodeo.historique.size() > 2, 9.0, _pilote.jouer_le_dos)
+	_verifier(_punitions.size() == 1, "et il a le temps de répondre (%s)" % [_punitions])
 	_lacher()
 
 
+## Seul avec deux petits vers à ses trousses, sans ruade.
+func _avec_des_petits_vers() -> Node3D:
+	var dos: Node3D = await _monter_au_dos(16)
+	dos.reglages["pas_s"] = 60.0
+	dos.reglages["immobile_s"] = 60.0
+	dos.rodeo._repit = 60.0
+	dos.petits_vers.sortir(dos.distance_de(_joueur.global_position) + 6.0)
+	await _images(30)
+	return dos
+
+
 func _tester_les_petits_vers() -> void:
-	# Combien de coups pour en tuer un.
-	var dos: Node3D = await _monter_au_dos(3)
+	# Un coup suffit, et il en ressort.
+	var dos: Node3D = await _avec_des_petits_vers()
 	var ver: Node3D = dos.petits_vers.vivants()[0]
 	var recus := []
 	ver.blesse.connect(func(degats: int) -> void: recus.append(degats))
-	await _attendre(func() -> bool: return not ver.est_vivant(), 6.0, _pilote.approcher_et_attaquer.bind(ver))
-	_verifier(recus.size() in [1, 2], "un petit ver meurt en %d coup(s) (%s)" % [recus.size(), recus])
-	# Qui n'en tue aucun les a tous derrière lui, jusqu'à l'examen. Il gagne quand même.
-	for tuer: bool in [true, false]:
+	await _attendre(func() -> bool: return not ver.est_vivant(), 6.0, func() -> void:
+		_pilote.passer(IMAGE)
+		_pilote.approcher_et_attaquer(ver))
+	_verifier(recus.size() == 1, "un petit ver meurt en un coup (%s)" % [recus])
+	_lacher()
+	# Laissés vivants, ils viennent, se dressent, mordent et étourdissent.
+	dos = await _avec_des_petits_vers()
+	var dresses := []
+	var etourdi := [0.0, 0]  # secondes étourdi, combien de fois
+	var instants := []
+	var l_est := [false]
+	await _attendre(func() -> bool: return _coups.size() >= 4, 12.0, func() -> void:
+		_pilote.passer(IMAGE)
+		var ver_dresse: Node3D = dos.petits_vers.qui_se_dresse()
+		if ver_dresse != null and _coups.is_empty():
+			dresses.append(ver_dresse.depuis)
+		var maintenant: bool = _plateforme.gestes.etourdi(_joueur)
+		etourdi[0] += IMAGE if maintenant else 0.0
+		if maintenant and not l_est[0]:
+			etourdi[1] += 1
+			instants.append(_temps)
+		l_est[0] = maintenant)
+	_verifier(_coups.size() == 4 and _coups[0] == "morsure d'un petit ver" and is_equal_approx(_vie(), 0.8), "laissés là, ils mordent : 5 %% de vie à chaque fois (%s, %.2f)" % [_coups, _vie()])
+	_verifier(not dresses.is_empty() and dresses.max() > 0.6, "il se dresse %.2f s avant de mordre" % (dresses.max() if not dresses.is_empty() else 0.0))
+	_verifier(etourdi[1] >= 2 and absf(etourdi[0] / etourdi[1] - 0.5) < 0.12, "chaque fois, étourdi une demi-seconde (%d fois, %.2f s en tout)" % [etourdi[1], etourdi[0]])
+	var ecarts := range(1, instants.size()).map(func(i: int) -> float: return instants[i] - instants[i - 1])
+	_verifier(ecarts.all(func(e: float) -> bool: return e >= 1.45), "jamais deux fois de suite : une seconde de répit après (%s)" % [ecarts])
+	# Parée, elle ne fait rien.
+	dos = await _avec_des_petits_vers()
+	var parees := [0]
+	await _attendre(func() -> bool: return parees[0] > 0, 8.0, func() -> void:
+		_pilote.passer(IMAGE)
+		var ver_dresse: Node3D = dos.petits_vers.qui_se_dresse()
+		if ver_dresse != null and dos.petits_vers.mord_dans(ver_dresse) < 0.2:
+			_combat.lancer("blocage")
+		parees[0] = _notes.filter(func(l: String) -> bool: return "morsure parée" in l).size())
+	_verifier(parees[0] > 0 and _coups.is_empty() and not _plateforme.gestes.etourdi(_joueur), "bouclier levé : ni blessé, ni étourdi (%s)" % [_coups])
+	# Distancé, il plonge et ressort devant.
+	dos = await _avec_des_petits_vers()
+	ver = dos.petits_vers.vivants()[0]
+	var ici: float = dos.distance_de(_joueur.global_position)
+	ver.distance = ici - 9.0
+	ver.recharge = 60.0
+	await _images(3)
+	_verifier(ver.etat == ver.Etat.PLONGE and not ver.touchable, "loin derrière, il plonge dans la peau")
+	await _attendre(func() -> bool: return ver.etat == ver.Etat.RAMPE, 2.0)
+	_verifier(ver.distance > ici + 4.0 and ver.touchable, "et ressort %.1f m devant" % (ver.distance - ici))
+	# Aucune morsure quand il faut sauter ou dasher, même s'il est déjà dressé.
+	for ruade: String in ["cabre", "fouette"]:
+		dos = await _avec_des_petits_vers()
+		for petit in dos.petits_vers.vivants():
+			petit.recharge = 60.0
+			petit.accroche = true
+		dos.rodeo._annoncer(ruade)
+		await _attendre(func() -> bool: return dos.rodeo.reste() < 0.9, 4.0)
+		ver = dos.petits_vers.vivants()[0]
+		ver.distance = dos.distance_de(_joueur.global_position) + 0.8
+		ver.ecart = dos.ecart_de(_joueur.global_position)
+		ver.passer(ver.Etat.DRESSE)
+		_combat._recharges.clear()
+		await _attendre(func() -> bool: return dos.rodeo.etape == dos.rodeo.Etape.COUP, 1.5, func() -> void:
+			_pilote.passer(IMAGE)
+			if ruade == "cabre" and dos.rodeo.reste() < _pilote.SAUT_AVANT_S:
+				_pilote.sauter()
+			elif ruade == "fouette" and dos.rodeo.reste() < _pilote.DASH_AVANT_S:
+				_combat.lancer("dash"))
+		_verifier(_coups.is_empty() and _punitions.is_empty() and ver.etat == ver.Etat.DRESSE,
+			"%s : dressé contre lui, il attend (%s, %s)" % [ruade, _coups, _punitions])
+	# Une ruade emporte ceux qui ne s'accrochent pas, là où l'on tient bon.
+	for ruade: String in ["penche", "cabre", "fouette"]:
+		for tient: bool in [false, true]:
+			dos = await _avec_des_petits_vers()
+			var fiche: Dictionary = dos.reglages["petits_vers"]
+			fiche["au_moins"] = 0
+			fiche["accroche_part"] = 1.0 if tient else 0.0
+			var petits: Array = dos.petits_vers.vivants()
+			for petit in petits:
+				petit.recharge = 60.0
+			dos.rodeo._annoncer(ruade)
+			await _attendre(func() -> bool: return dos.rodeo.ruade == "", 5.0, func() -> void:
+				for i in petits.size():
+					if is_instance_valid(petits[i]) and petits[i].est_vivant():
+						petits[i].distance = dos.distance_de(_joueur.global_position) + 1.0
+						petits[i].ecart = 1.1 if i == 0 else -1.1
+				_soigner())
+			var restent: int = dos.petits_vers.vivants().size()
+			var voulus := petits.size() if tient else (1 if ruade == "penche" else 0)
+			_verifier(restent == voulus, "%s, %s : il en reste %d sur %d" % [ruade, "accrochés" if tient else "surpris", restent, petits.size()])
+			await _images(90)
+			_verifier(dos.petits_vers.vers.filter(func(v) -> bool: return is_instance_valid(v)).size() == restent, "tombés dans le sable, ils disparaissent")
+			fiche["au_moins"] = 2
+			fiche["accroche_part"] = 0.5
+	dos.reglages["pas_s"] = 2.5
+	dos.reglages["immobile_s"] = 0.8
+	_lacher()
+
+
+## Bien jouer suffit toujours : cent ruades de suite, petits vers et racines compris.
+func _tester_cent_ruades() -> void:
+	var ruades := 0
+	var ratees := []
+	var morsures := 0
+	var ensemble := [0]
+	var attaques := [0, 0]  # celles des petits vers : en tout, pendant une ruade
+	var courses := 0
+	while ruades < 100 and courses < 14:
 		await _monter(1)
-		dos = _plateforme.phase
-		_pilote.tuer = tuer
-		var suivi := {"prets": 99, "avance": INF, "vers": 0, "loin": 0.0}
-		var examens := []
-		_plateforme.examen.fini.connect(func(reussi: bool) -> void: examens.append(reussi))
+		var dos: Node3D = _plateforme.phase
+		dos.rodeo.tirage.seed = 100 + courses
+		dos.ejecte.connect(func(_j: Node3D, r: String) -> void:
+			ratees.append("%s, course %d, %s" % [r, courses, _ou_est_il()]))
 		await _attendre(func() -> bool: return dos.a_la_tete, 90.0, func() -> void:
 			_pilote.jouer_le_dos()
-			_suivre_la_course(dos, suivi))
-		var restants: int = dos.petits_vers.vivants().size()
-		await _attendre(func() -> bool: return not examens.is_empty(), 9.0, func() -> void:
-			_pilote.approcher_et_attaquer(_plateforme.ver))
-		var morsures := _coups.count("morsure d'un petit ver")
-		_verifier(examens == [true] and _vie() > 0.3 and suivi["loin"] < 0.1,
-			"%s : gagné, %d %% de vie, %d morsures, %d encore là à la tête" % ["il les tue" if tuer else "il n'en tue aucun",
-			roundi(_vie() * 100.0), morsures, restants])
-		_verifier(suivi["vers"] <= 6 and (restants == 0 if tuer else restants >= 4),
-			"%s, jamais plus de six à la fois (%d)" % ["aucun ne reste" if tuer else "ils l'ont suivi", suivi["vers"]])
-		await _attendre(func() -> bool: return _plateforme.rang == 2, 4.0)
-		_verifier(dos.petits_vers.vivants().is_empty(), "avalé : les petits vers ne suivent pas")
-	var lignes := ["petit ver tué", "morsure d'un petit ver, 5 % de vie", "la vague d'épines part", "vague d'épines, 15 % de vie"]
-	_verifier(lignes.all(_note), "au journal : %s" % [lignes.filter(_note)])
+			ensemble[0] = maxi(ensemble[0], dos.petits_vers.vivants().size())
+			for petit in dos.petits_vers.vivants():
+				if petit.etat == petit.Etat.MORD and petit.depuis < IMAGE * 1.5:
+					attaques[0] += 1
+					attaques[1] += int(dos.rodeo.ruade != "")
+			_soigner())
+		ruades += dos.rodeo.historique.size()
+		morsures += _coups.size()
+		if not _punitions.is_empty():
+			ratees.append("course %d : %s" % [courses, _punitions])
+		courses += 1
+	_lacher()
+	_verifier(ruades >= 100 and ratees.is_empty(), "%d ruades en %d courses, bien jouées : aucune ne l'a eu (%s)" % [ruades, courses, ratees])
+	_verifier(ensemble[0] in [2, 3], "deux ou trois petits vers à la fois (%d au plus)" % ensemble[0])
+	_verifier(attaques[1] > 0, "les petits vers attaquent %d fois, dont %d pendant une ruade" % attaques)
+	_verifier(morsures <= courses * 3, "%d morsures reçues en tout" % morsures)
+
+
+## Le repère de difficulté : il réagit en 0,4 s et rate un geste sur cinq.
+func _tester_un_maladroit() -> void:
+	var fautes := []
+	for graine in 6:
+		await _monter(1)
+		var dos: Node3D = _plateforme.phase
+		dos.rodeo.tirage.seed = graine
+		_pilote.hasard.seed = graine
+		_pilote.reaction = 0.4
+		_pilote.rate = 0.2
+		await _attendre(func() -> bool: return dos.a_la_tete, 150.0, func() -> void:
+			_pilote.passer(IMAGE)
+			_pilote.jouer_le_dos()
+			_soigner())
+		fautes.append(_punitions.size())
+	_lacher()
+	print("    un maladroit : %s chutes par course" % [fautes])
+	var moyenne: float = fautes.reduce(func(a: int, b: int) -> int: return a + b, 0) / float(fautes.size())
+	_verifier(moyenne >= 1.5, "un geste sur cinq raté coûte %.1f chutes en moyenne, soit %d %% de sa vie, rien que sur le dos" % [moyenne, roundi(moyenne * 25.0)])
 
 
 # --- Dans son ventre -----------------------------------------------------------------------------
