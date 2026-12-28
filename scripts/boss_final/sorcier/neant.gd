@@ -11,7 +11,6 @@ const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
 
 var incantation: Incantation
 
-var _visee: CharacterBody3D
 var _marque: MeshInstance3D
 var _signe: MeshInstance3D
 var _avant_rayon := 0.0
@@ -45,40 +44,8 @@ func _physics_process(delta: float) -> void:
 		incantation.annuler()
 
 
-func prete(sorte: String) -> bool:
-	return sorte == "jaune" or _avant_rayon <= 0.0
-
-
-func annoncer(sorte: String) -> void:
-	_visee = cible()
-	if sorte == "rouge":
-		_annoncer_le_rayon()
-		return
-	var fiche: Dictionary = reglages["sceau"]
-	_marque = rond(fiche["rayon"], Color(couleur("jaune"), 0.45))
-	var anneau := TorusMesh.new()
-	anneau.inner_radius = 0.8
-	anneau.outer_radius = 1.0
-	_signe = dessiner(anneau, couleur("jaune"))
-	suivre("jaune", 0.0, 0.0)
-	sorcier.jouer("Spell1")
-
-
-func suivre(sorte: String, part: float, _delta: float) -> void:
-	if sorte == "jaune" and OutilsJoueur.vivant(_visee):
-		_marque.global_position = sous(_visee)
-		_signe.global_position = _visee.global_position + Vector3.UP * lerpf(5.0, 1.0, part * part)
-		_signe.scale = Vector3.ONE * lerpf(2.0, 1.0, part)
-
-
-func frapper(sorte: String) -> void:
-	effacer_les_dessins()
-	if sorte == "rouge":
-		sorcier.terrain.effacer_le_rayon()
-		sorcier.sol_parti("rayon")
-		sonner("rayon", sorcier.global_position)
-	elif OutilsJoueur.vivant(_visee):
-		_poser_le_sceau()
+func prete(attaque: String) -> bool:
+	return attaque != "rayon" or _avant_rayon <= 0.0
 
 
 func couper() -> void:
@@ -90,7 +57,7 @@ func couper() -> void:
 # --- Rouge : le rayon -----------------------------------------------------------------
 
 # Il part du Sorcier ; si le joueur est plus loin que sa longueur, il finit sur lui.
-func _annoncer_le_rayon() -> void:
+func _annoncer_rayon() -> void:
 	_avant_rayon = reglages["rayon"]["toutes_les_s"]
 	var terrain: Node3D = sorcier.terrain
 	var depart: Vector3 = sorcier.global_position
@@ -101,9 +68,35 @@ func _annoncer_le_rayon() -> void:
 	sorcier.jouer("Staff_Attack")
 
 
+func _frapper_rayon() -> void:
+	sorcier.terrain.effacer_le_rayon()
+	sorcier.sol_parti("rayon")
+	sonner("rayon", sorcier.global_position)
+
+
 # --- Jaune : le sceau --------------------------------------------------------------------
 
-func _poser_le_sceau() -> void:
+func _annoncer_sceau() -> void:
+	_marque = rond(reglages["sceau"]["rayon"], Color(couleur("jaune"), 0.45))
+	var anneau := TorusMesh.new()
+	anneau.inner_radius = 0.8
+	anneau.outer_radius = 1.0
+	_signe = dessiner(anneau, couleur("jaune"))
+	_suivre_sceau(0.0, 0.0)
+	sorcier.jouer("Spell1")
+
+
+func _suivre_sceau(part: float, _delta: float) -> void:
+	if OutilsJoueur.vivant(_visee):
+		_marque.global_position = sous(_visee)
+		_signe.global_position = _visee.global_position + Vector3.UP * lerpf(5.0, 1.0, part * part)
+		_signe.scale = Vector3.ONE * lerpf(2.0, 1.0, part)
+
+
+func _frapper_sceau() -> void:
+	effacer_les_dessins()
+	if not OutilsJoueur.vivant(_visee):
+		return
 	sonner("sceau", _visee.global_position)
 	if pare(_visee):
 		sorcier.sceller(sorcier.magie_d_avant)

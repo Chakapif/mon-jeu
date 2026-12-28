@@ -285,8 +285,9 @@ func _tester_le_neant() -> void:
 	_verifier(perdu > 70.0 and perdu < 80.5, "une bande de 4 m sur 20 m est effacée (%.0f m²)" % perdu)
 	_verifier(not bas.porte(Vector3(0.0, 0.0, 12.0)) and not bas.porte(Vector3(0.0, 0.0, 1.0)), "du Sorcier jusque là où était le joueur")
 	_verifier(_sorcier.cause_de_chute(_joueur) == "sol_efface", "esquivé : une chute, ensuite, viendrait d'un trou")
-	_verifier(not _sorcier.magies["neant"].prete("rouge") and _sorcier.magies["neant"].prete("jaune"), "pas d'autre rayon avant 20 s")
+	_verifier(not _sorcier.magies["neant"].prete("rayon") and _sorcier.magies["neant"].prete("sceau"), "pas d'autre rayon avant 20 s")
 	_poser(Vector3(0.0, 0.0, -14.0))
+	_sorcier.magies["neant"]._avant_rayon = 0.0
 	_sorcier._annoncer("neant", "rouge")
 	await _secondes(2.6)
 	_verifier(_sorcier.cause_de_chute(_joueur) == "rayon", "resté dessous : il tombe à cause du rayon")
@@ -401,6 +402,15 @@ func _tester_la_coupure() -> void:
 func _tester_le_rythme() -> void:
 	print("\n-- Le rythme --")
 	seed(7)
+	await _dresser(0, false)
+	for magie: Node3D in _sorcier.magies.values():
+		for attaque: String in magie.attaques("rouge") + magie.attaques("jaune"):
+			_verifier(magie.has_method("_annoncer_" + attaque) and magie.has_method("_frapper_" + attaque), "%s sait s'annoncer et frapper" % attaque)
+	_sorcier.magies["ombre"].reglages["essai"] = {"couleur": "rouge"}
+	_sorcier._faites.clear()
+	var tirees := range(6).map(func(_i: int) -> String: return _sorcier._prochaine_attaque("ombre", "rouge"))
+	_sorcier.magies["ombre"].reglages.erase("essai")
+	_verifier(tirees.count("essai") == 3 and tirees.count("lances") == 3, "deux formes d'une même attaque sortent autant l'une que l'autre %s" % [tirees])
 	for phase in 6:
 		await _dresser(phase, true)
 		var fiche: Dictionary = _sorcier.reglages["phases"][phase]

@@ -173,18 +173,18 @@ func _dangers() -> Array:
 	var terrain: Terrain = sorcier.terrain
 	var liste := []
 	if sorcier._sorte == "rouge":
-		match sorcier._magie_en_cours:
-			"ombre":
+		match sorcier._attaque:
+			"lances":
 				for zone in sorcier.magies["ombre"]._zones:
 					liste.append([_dans_la_zone.bind(zone, 0.8), sorcier._reste])
-			"vide":
+			"implosion":
 				var fiche: Dictionary = sorcier.reglages["vide"]["implosion"]
 				# Immobile, on se fait aspirer jusqu'au bout de l'annonce.
 				var rayon: float = float(fiche["rayon"]) + 1.0 + float(fiche["aspiration"]) * sorcier._reste
 				liste.append([_dans_le_rond.bind(sorcier.magies["vide"]._centre,
 					minf(rayon, float(fiche["portee_aspiration"]) + 0.5)), sorcier._reste])
 				liste.append([_aspire_dans_un_trou.bind(sorcier.magies["vide"]._centre, fiche), 0.0])
-			"neant":
+			"rayon":
 				liste.append([_dans_la_zone.bind(terrain._zone, 1.4), sorcier._reste])
 	if terrain.eclaire():
 		liste.append([_sans_dalle_au_dessus, sorcier._avant_bascule])

@@ -41,6 +41,8 @@ var magie_d_avant := ""
 
 var _magie_en_cours := ""
 var _sorte := ""             # couleur de l'attaque annoncée, "" sinon
+var _attaque := ""           # son nom, dans sorcier.json
+var _faites := {}            # nom -> combien de fois
 var _reste := 0.0            # avant qu'elle touche
 var _attente := 0.0          # avant la prochaine
 var _cycle: Array = []       # la suite prévue : [[magie, couleur], ...], une jaune à la fin
@@ -249,12 +251,11 @@ func _combattre(delta: float) -> void:
 	if _sorte != "":
 		_reste -= delta
 		var annonce: float = reglages["rythme"]["annonce_s"]
-		magies[_magie_en_cours].suivre(_sorte, clampf(1.0 - _reste / annonce, 0.0, 1.0), delta)
+		magies[_magie_en_cours].suivre(_attaque, clampf(1.0 - _reste / annonce, 0.0, 1.0), delta)
 		if _reste > 0.0:
 			return
-		var sorte := _sorte
 		_sorte = ""
-		magies[_magie_en_cours].frapper(sorte)
+		magies[_magie_en_cours].frapper(_attaque)
 		return  # ce coup a pu tuer le dernier joueur : la suite à l'image d'après
 	_attente -= delta
 	if _attente <= 0.0 and moment == Moment.COMBAT and se_bat:
@@ -329,8 +330,21 @@ func _annoncer(nom: String, sorte: String) -> void:
 	if sorte == "jaune":
 		_depuis_jaune = -annonce
 	sonner(sorte, global_position)
-	noter("%s %s" % [nom, sorte])
-	magies[nom].annoncer(sorte)
+	_attaque = _prochaine_attaque(nom, sorte)
+	noter("%s (%s, %s)" % [_attaque, nom, sorte])
+	magies[nom].annoncer(_attaque)
+
+
+# Celle qui a le moins servi ; au hasard si plusieurs sont à égalité.
+func _prochaine_attaque(nom: String, sorte: String) -> String:
+	var choix: Array = magies[nom].attaques(sorte).filter(magies[nom].prete)
+	choix.shuffle()
+	var choisie: String = choix[0]
+	for attaque: String in choix:
+		if _faites.get(attaque, 0) < _faites.get(choisie, 0):
+			choisie = attaque
+	_faites[choisie] = _faites.get(choisie, 0) + 1
+	return choisie
 
 
 func _retenir(nom: String) -> void:
@@ -352,7 +366,7 @@ func _jaune_permise() -> bool:
 
 
 func _disponible(nom: String, sorte: String) -> bool:
-	return not _scelles.has(nom) and magies[nom].prete(sorte)
+	return not _scelles.has(nom) and magies[nom].attaques(sorte).any(magies[nom].prete)
 
 
 # Une autre que celle prévue ; si possible, pas celle qui vient de servir.

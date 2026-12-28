@@ -2,11 +2,12 @@ extends Node3D
 ## =============================================================================
 ## magie.gd — Ce que partagent les trois magies du Sorcier
 ## =============================================================================
-## Une magie a une attaque rouge (à esquiver), une jaune (à parer) et parfois un
-## grand sort. Le Sorcier (sorcier_neant.gd) décide quand ; la magie sait comment :
-##     annoncer(sorte) → suivre(sorte, part, delta) à chaque image → frapper(sorte)
-## Changer un geste, c'est changer ces trois fonctions dans sa magie, ou ses nombres
-## dans sorcier.json.
+## Une magie a des attaques rouges (à esquiver), des jaunes (à parer) et parfois un
+## grand sort. Le Sorcier (sorcier_neant.gd) décide quand ; la magie sait comment.
+## Ajouter l'attaque « nom » :
+##   1. sa fiche dans sorcier.json, avec sa « couleur » et ses nombres ;
+##   2. dans la magie, _annoncer_nom(), _frapper_nom(), et si elle bouge pendant
+##      l'annonce _suivre_nom(part, delta), avec part de 0 à 1.
 
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
@@ -17,27 +18,37 @@ const AU_SOL := 0.08
 var sorcier: Node3D
 var reglages: Dictionary
 
+var _visee: CharacterBody3D  # celui que l'attaque vise
 var _dessins: Array = []
 
 
-# --- À écrire dans chaque magie ------------------------------------------------
+# --- Les attaques ----------------------------------------------------------------
 
-## Faux : cette attaque n'est pas disponible, le Sorcier en prendra une autre.
-func prete(_sorte: String) -> bool:
+## Celles de cette couleur, disponibles ou non.
+func attaques(sorte: String) -> Array:
+	return reglages.keys().filter(func(nom: String) -> bool:
+		return reglages[nom] is Dictionary and reglages[nom].get("couleur", "") == sorte)
+
+
+func annoncer(attaque: String) -> void:
+	_visee = cible()
+	call("_annoncer_" + attaque)
+
+
+func suivre(attaque: String, part: float, delta: float) -> void:
+	if has_method("_suivre_" + attaque):
+		call("_suivre_" + attaque, part, delta)
+
+
+func frapper(attaque: String) -> void:
+	call("_frapper_" + attaque)
+
+
+# --- À écrire dans une magie qui en a besoin -----------------------------------------
+
+## Faux : pas disponible maintenant, le Sorcier en prendra une autre.
+func prete(_attaque: String) -> bool:
 	return true
-
-
-func annoncer(_sorte: String) -> void:
-	pass
-
-
-## Pendant l'annonce. [param part] : de 0 à 1.
-func suivre(_sorte: String, _part: float, _delta: float) -> void:
-	pass
-
-
-func frapper(_sorte: String) -> void:
-	pass
 
 
 ## Le temps qu'il faut sans bascule pour lancer le grand sort.

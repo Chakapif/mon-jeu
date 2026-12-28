@@ -12,35 +12,8 @@ var ton_ombre: TonOmbre
 var _zones: Array = []     # les lignes de lances
 var _depart: Vector3
 var _sens: Array = []
-var _visee: CharacterBody3D
 var _marque: MeshInstance3D
 var _griffes: Array = []
-
-
-func annoncer(sorte: String) -> void:
-	_visee = cible()
-	if sorte == "rouge":
-		_annoncer_les_lances()
-	else:
-		_annoncer_la_griffe()
-
-
-func suivre(sorte: String, part: float, _delta: float) -> void:
-	if sorte != "jaune" or not OutilsJoueur.vivant(_visee):
-		return
-	_marque.global_position = sous(_visee)
-	for i in _griffes.size():
-		# Elle plane au-dessus de lui, puis tombe d'un coup.
-		var haut := 3.2 if part < 0.9 else lerpf(3.2, 0.8, (part - 0.9) / 0.1)
-		_griffes[i].global_position = _visee.global_position + Vector3((i - 1) * 0.55, haut, 0.0)
-
-
-func frapper(sorte: String) -> void:
-	effacer_les_dessins()
-	if sorte == "rouge":
-		_sortir_les_lances()
-	else:
-		_abattre_la_griffe()
 
 
 func couper() -> void:
@@ -57,7 +30,7 @@ func _retirer_ton_ombre() -> void:
 
 # --- Rouge : les lances ---------------------------------------------------------
 
-func _annoncer_les_lances() -> void:
+func _annoncer_lances() -> void:
 	var fiche: Dictionary = reglages["lances"]
 	var terrain: Node3D = sorcier.terrain
 	var longueur: float = float(fiche["longueur"]) + float(fiche["longueur_par_metre"]) * sorcier.taille
@@ -76,7 +49,8 @@ func _annoncer_les_lances() -> void:
 	sorcier.jouer("Staff_Attack")
 
 
-func _sortir_les_lances() -> void:
+func _frapper_lances() -> void:
+	effacer_les_dessins()
 	var fiche: Dictionary = reglages["lances"]
 	var bas: Dalle = sorcier.terrain.bas
 	sonner("lances", _depart)
@@ -113,7 +87,7 @@ func _sortir_les_lances() -> void:
 
 # --- Jaune : la griffe -----------------------------------------------------------
 
-func _annoncer_la_griffe() -> void:
+func _annoncer_griffe() -> void:
 	_marque = rond(reglages["griffe"]["rayon"], Color(couleur("jaune"), 0.5))
 	_griffes.clear()
 	for i in 3:
@@ -122,11 +96,22 @@ func _annoncer_la_griffe() -> void:
 		ongle.bottom_radius = 0.0
 		ongle.height = 1.6
 		_griffes.append(dessiner(ongle, couleur("jaune")))
-	suivre("jaune", 0.0, 0.0)
+	_suivre_griffe(0.0, 0.0)
 	sorcier.jouer("Spell2")
 
 
-func _abattre_la_griffe() -> void:
+func _suivre_griffe(part: float, _delta: float) -> void:
+	if not OutilsJoueur.vivant(_visee):
+		return
+	_marque.global_position = sous(_visee)
+	for i in _griffes.size():
+		# Elle plane au-dessus de lui, puis tombe d'un coup.
+		var haut := 3.2 if part < 0.9 else lerpf(3.2, 0.8, (part - 0.9) / 0.1)
+		_griffes[i].global_position = _visee.global_position + Vector3((i - 1) * 0.55, haut, 0.0)
+
+
+func _frapper_griffe() -> void:
+	effacer_les_dessins()
 	_griffes.clear()
 	if not OutilsJoueur.vivant(_visee):
 		return

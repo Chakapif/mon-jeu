@@ -139,8 +139,7 @@ func _noter_l_attaque() -> void:
 	elif sorcier.magies["neant"].l_occupe():
 		nom = "REGARD"
 	elif sorcier._sorte != "":
-		nom = {"ombre": {"rouge": "lances", "jaune": "griffe"}, "vide": {"rouge": "implosion", "jaune": "orbe"},
-			"neant": {"rouge": "rayon", "jaune": "sceau"}}[sorcier._magie_en_cours][sorcier._sorte]
+		nom = sorcier._attaque
 		if sorcier._reste > _reste_avant:
 			_avant = ""  # une nouvelle annonce : deux fois la même de suite compte deux fois
 	else:

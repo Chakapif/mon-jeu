@@ -7,49 +7,10 @@ extends "res://scripts/boss_final/sorcier/magie.gd"
 ## BASCULE, revient tout le temps : c'est sorcier_neant.gd qui tient son horloge et
 ## terrain.gd qui retourne les dalles.
 
-var _visee: CharacterBody3D
 var _centre: Vector3
 var _coeur: MeshInstance3D
 var _depart: Vector3
 var _rendu: MeshInstance3D  # l'orbe paré, qui repart sur lui
-
-
-func annoncer(sorte: String) -> void:
-	_visee = cible()
-	var boule := SphereMesh.new()
-	boule.radius = 0.5
-	boule.height = 1.0
-	if sorte == "rouge":
-		_centre = sous(_visee)
-		rond(reglages["implosion"]["rayon"], Color(couleur("rouge"), 0.4)).global_position = _centre
-		_coeur = dessiner(boule, Color.BLACK)
-		_coeur.global_position = _centre + Vector3.UP
-		sorcier.jouer("Spell2")
-		return
-	boule.radius = reglages["orbe"]["rayon"]
-	boule.height = boule.radius * 2.0
-	_depart = sorcier.global_position + Vector3.UP * sorcier.taille * 0.7
-	_coeur = dessiner(boule, couleur("jaune"))
-	_coeur.global_position = _depart
-	sorcier.jouer("Staff_Attack")
-
-
-func suivre(sorte: String, part: float, delta: float) -> void:
-	if sorte == "rouge":
-		_coeur.scale = Vector3.ONE * lerpf(0.5, 3.0, part)
-		_aspirer(delta)
-	elif OutilsJoueur.vivant(_visee):
-		# Il arrive toujours pile à la fin de l'annonce, où que coure le joueur.
-		_coeur.global_position = _depart.lerp(_visee.global_position + Vector3.UP, part * part)
-		_avaler_les_tirs()
-
-
-func frapper(sorte: String) -> void:
-	if sorte == "rouge":
-		effacer_les_dessins()
-		_imploser()
-	else:
-		_livrer_l_orbe()
 
 
 func couper() -> void:
@@ -60,6 +21,19 @@ func couper() -> void:
 
 # --- Rouge : l'implosion -----------------------------------------------------------
 
+func _annoncer_implosion() -> void:
+	_centre = sous(_visee)
+	rond(reglages["implosion"]["rayon"], Color(couleur("rouge"), 0.4)).global_position = _centre
+	_coeur = dessiner(_boule(0.5), Color.BLACK)
+	_coeur.global_position = _centre + Vector3.UP
+	sorcier.jouer("Spell2")
+
+
+func _suivre_implosion(part: float, delta: float) -> void:
+	_coeur.scale = Vector3.ONE * lerpf(0.5, 3.0, part)
+	_aspirer(delta)
+
+
 func _aspirer(delta: float) -> void:
 	var fiche: Dictionary = reglages["implosion"]
 	for joueur in vivants():
@@ -68,7 +42,8 @@ func _aspirer(delta: float) -> void:
 			joueur.move_and_collide(vers.normalized() * float(fiche["aspiration"]) * delta)
 
 
-func _imploser() -> void:
+func _frapper_implosion() -> void:
+	effacer_les_dessins()
 	var fiche: Dictionary = reglages["implosion"]
 	EffetsSorts.explosion(sorcier.get_parent(), _centre, fiche["rayon"])
 	sonner("implosion", _centre)
@@ -79,6 +54,27 @@ func _imploser() -> void:
 
 # --- Jaune : l'orbe ------------------------------------------------------------------
 
+func _annoncer_orbe() -> void:
+	_depart = sorcier.global_position + Vector3.UP * sorcier.taille * 0.7
+	_coeur = dessiner(_boule(reglages["orbe"]["rayon"]), couleur("jaune"))
+	_coeur.global_position = _depart
+	sorcier.jouer("Staff_Attack")
+
+
+func _suivre_orbe(part: float, _delta: float) -> void:
+	if OutilsJoueur.vivant(_visee):
+		# Il arrive toujours pile à la fin de l'annonce, où que coure le joueur.
+		_coeur.global_position = _depart.lerp(_visee.global_position + Vector3.UP, part * part)
+		_avaler_les_tirs()
+
+
+func _boule(rayon: float) -> SphereMesh:
+	var boule := SphereMesh.new()
+	boule.radius = rayon
+	boule.height = rayon * 2.0
+	return boule
+
+
 func _avaler_les_tirs() -> void:
 	for tir: Node3D in get_tree().get_nodes_in_group("projectiles_joueur"):
 		if tir.global_position.distance_to(_coeur.global_position) <= float(reglages["orbe"]["avale_a"]):
@@ -86,7 +82,7 @@ func _avaler_les_tirs() -> void:
 			_coeur.scale *= 1.15
 
 
-func _livrer_l_orbe() -> void:
+func _frapper_orbe() -> void:
 	sonner("orbe", _coeur.global_position)
 	if not OutilsJoueur.vivant(_visee):
 		effacer_les_dessins()
