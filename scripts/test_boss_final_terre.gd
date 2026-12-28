@@ -232,6 +232,12 @@ func _courir_en_evitant(but: Vector3) -> void:
 	_courir_vers(ici + (loin.normalized() if loin.length() > 0.1 else vers) * 3.0)
 
 
+# Une île neuve : les trous des essais d'avant ne comptent pas.
+func _reboucher_tout() -> void:
+	for ancien in _sol().trous.duplicate():
+		_sol()._reboucher(ancien)
+
+
 # Le trou ou le sable à cet endroit, ou {}. Le sable compte un peu avant de tomber.
 func _danger_en(point: Vector3) -> Dictionary:
 	for trou: Dictionary in _sol().trous:
@@ -315,6 +321,7 @@ func _tester_le_sol() -> void:
 	await _repartir_propre()
 	await _jusqu_a(E.GRONDE, "rien")
 	await _jusqu_a(E.ECOUTE)
+	_reboucher_tout()
 	jaillis.clear()
 	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
 		if _sol().etape == E.ECOUTE:
@@ -367,8 +374,7 @@ func _tester_le_sol() -> void:
 	# Tomber dans un trou.
 	await _repartir_propre()
 	await _jusqu_a(E.GRONDE, "rien")
-	for ancien in _sol().trous.duplicate():
-		_sol()._reboucher(ancien)
+	_reboucher_tout()
 	_sol()._creuser(_sol()._au_sol(LIEU + Vector3(0.0, 0.0, -6.0)))
 	var trou: Dictionary = _sol().trous[-1]
 	await _attendre(func() -> bool: return not _punitions.is_empty(), 5.0, func() -> void:
