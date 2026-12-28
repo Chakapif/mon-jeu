@@ -484,6 +484,12 @@ func reprendre() -> void:
 	_suspendue = false
 
 
+## Tout de suite, et dit si c'est fait : avant de quitter la carte pour une autre
+## (voyage.gd).
+func ecrire_maintenant() -> bool:
+	return _sauvegarder_partie()
+
+
 func _sauvegarder_partie() -> bool:
 	_demandee = false
 	if _suspendue:
@@ -496,6 +502,8 @@ func _sauvegarder_partie() -> bool:
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var vol := _vol_en_cours()
 		var position: Vector3 = _corps.global_position if vol == null else vol.point_de_depart
+		# Dans le train, on reprendra au quai (gare.gd).
+		position = _corps.get_meta(&"position_a_ecrire", position)
 		if sauvegarder(position, get_node("/root/Joueur")):
 			partie_ecrite.emit()
 			return true
