@@ -64,6 +64,27 @@
    "tient_s": {
     "type": "number"
    },
+   "resistances": {
+    "type": "object",
+    "properties": {
+     "air": {
+      "type": "number"
+     },
+     "eau": {
+      "type": "number"
+     },
+     "feu": {
+      "type": "number"
+     },
+     "terre": {
+      "type": "number"
+     },
+     "foudre": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false
+   },
    "degats": {
     "type": "integer"
    },

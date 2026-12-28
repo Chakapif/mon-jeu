@@ -92,6 +92,10 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 - **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros.
   Sans `tient_s`, c'est `points_de_vie`. Une vague plus forte change `renfort_vie`
   puis appelle `accorder_sa_vie()`.
+- **Élément et résistance** (`resistances.gd`), facultatifs. Un sort peut avoir un
+  `element` (`air`, `eau`, `feu`, `terre` ou `foudre`, dans `capacites.json`), un
+  ennemi des `resistances` (`{"feu": 0.5}` : la moitié du feu est retirée). Sans l'un
+  ou sans l'autre, rien ne change. Jamais de soin, et 1 de dégât au moins.
 
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue

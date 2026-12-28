@@ -571,6 +571,8 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
 		# regle_degats.gd) ; 0 : sa vie est "points_de_vie".
 		"tient_s": float(p.get("tient_s", 0.0)),
+		# {"feu": 0.5} : la moitié du feu ne passe pas (resistances.gd).
+		"resistances": p.get("resistances", {}),
 		"degats": int(p.get("degats", 0)),
 		"cadence_attaque": float(p.get("cadence_attaque", 1.6)),
 		"delai_impact": float(p.get("delai_impact", 0.6)),
