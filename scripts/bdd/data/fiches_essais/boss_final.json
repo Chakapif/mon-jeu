@@ -5,6 +5,7 @@
 	"ou": "Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin.",
 	"lieu": null,
 	"comment": "L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé.",
+	"trace": "\\[boss final\\] étape",
 	"reglages": [
 		{
 			"nom": "Temps par passage (s)",
