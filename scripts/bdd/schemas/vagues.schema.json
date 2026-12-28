@@ -172,6 +172,37 @@
 					},
 					"systeme": {
 						"type": "string"
+					},
+					"arrivee": {
+						"type": "string",
+						"enum": [
+							"a_pied",
+							"meteorite"
+						]
+					},
+					"ou": {
+						"type": "array",
+						"minItems": 1,
+						"items": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"x",
+								"z"
+							],
+							"properties": {
+								"x": {
+									"type": "number"
+								},
+								"z": {
+									"type": "number"
+								},
+								"rayon": {
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						}
 					}
 				}
 			}

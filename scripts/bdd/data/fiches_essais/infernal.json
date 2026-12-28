@@ -1,0 +1,51 @@
+{
+	"id": "infernal",
+	"nom": "Infernal",
+	"description": "Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt.",
+	"ou": "Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).",
+	"lieu": null,
+	"comment": "Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.",
+	"trace": "\\[infernal\\] (sort de terre|frappe le sol)",
+	"reglages": [
+		{
+			"nom": "Combien de temps il tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "infernal.tient_s"
+		},
+		{
+			"nom": "Vitesse (m/s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "infernal.vitesse"
+		},
+		{
+			"nom": "Temps pour esquiver son coup (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "infernal.delai_impact"
+		},
+		{
+			"nom": "Secondes entre deux coups",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "infernal.cadence_attaque"
+		},
+		{
+			"nom": "Part de la vie perdue par coup",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "infernal.infernal.part_de_vie"
+		},
+		{
+			"nom": "Part de la vie perdue par seconde, collé à lui",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "infernal.infernal.chaleur_part_par_s"
+		},
+		{
+			"nom": "Squelettes qu'il remplace dans une vague",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "infernal.poids_vague"
+		}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Comme les météorites, dont il a besoin.",
+	"noeud": "",
+	"systeme": "meteorites"
+}
