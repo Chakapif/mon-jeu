@@ -55,7 +55,7 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--partie="):
 			seules = Array(argument.get_slice("=", 1).split(","))
-	for partie: Callable in [_modele, _arrivee, _oursins, _rythme, _carrefours, _bascules, _aspiration, _obstacles, _tirages,
+	for partie: Callable in [_modele, _tentacule, _arrivee, _oursins, _rythme, _carrefours, _bascules, _aspiration, _obstacles, _tirages,
 			_erreurs, _coups, _silence, _encre, _tourbillon, _fin, _combats, _rend_tout, _quitter_en_route, _fantome]:
 		if seules.is_empty() or partie.get_method().trim_prefix("_") in seules:
 			await partie.call()
@@ -179,6 +179,30 @@ func _modele() -> void:
 	kraken.ouvrir_gueule(true)
 	await _images(60)
 	_verifier(kraken._bouche.scale.y > 5.0 * fermee.y, "la gueule s'ouvre grand (%.2f → %.2f)" % [fermee.y, kraken._bouche.scale.y])
+
+
+# Le fichier commun, ossature/tentacule.gd : si la gravité se retourne, elle se dresse de
+# l'autre côté, et arrive au même point, au même instant.
+func _tentacule() -> void:
+	print("\n-- Ses tentacules, à l'endroit et à l'envers --")
+	await _ouvrir()
+	_p.set_physics_process(false)
+	var point: Vector3 = _p.reseau.to_global(_p.reseau.noeuds[1]["position"])
+	for haut: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.RIGHT]:
+		_p.kraken.haut = haut
+		_p.kraken.rotation.z = Vector3.UP.angle_to(haut) * (-1.0 if haut == Vector3.RIGHT else 1.0)
+		for forme: String in ["ecraser", "balayer", "enlacer"]:
+			var bras: Node3D = _p.kraken.attaquer(point, 2.0, forme, {"rayon_m": 6.0, "serre_m": 1.8})
+			if bras == null:
+				_verifier(false, "%s, haut %s : aucune tentacule n'atteint le point" % [forme, haut])
+				continue
+			await _images(72)
+			var dresse: float = (bras.bout() - point).dot(haut)
+			var t := 1.2 + await _jusqu_a(func() -> bool: return bras.restant() <= 0.0, 3.0)
+			var ecart: float = bras.distance(point)
+			_verifier(absf(t - 2.0) < 0.05 and ecart < (2.0 if forme == "enlacer" else 0.6) and (dresse > 5.0 or forme == "enlacer"),
+				"%s, haut %s : dressée à %.0f m, sur le point en %.2f s (à %.1f m)" % [forme, haut, dresse, t, ecart])
+			await _jusqu_a(func() -> bool: return bras.libre(), 4.0)
 
 
 func _arrivee() -> void:

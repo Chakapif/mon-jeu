@@ -26,6 +26,7 @@ const Cible := preload("res://scripts/boss_final/eau/cible_oursin.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const SOUS_LE_CENTRE := Vector3(0.0, -1.0, 0.0)  # une cible se vise un mètre au-dessus d'elle
 const GRANDIT_S := 0.5
+const REPRISE_S := 0.3       # après un coup, le temps qu'il repasse devant
 const VOL_M := 3.0           # une flèche ou une boule de feu vole encore un peu avant de toucher
 
 
@@ -167,6 +168,8 @@ func frapper(rang: int, conduite: Node3D, attaque: Dictionary) -> void:
 		e.bond -= 1.0
 	e.etat = Etat.LANCE
 	e.conduite = conduite
+	# Le choc le lance d'un coup : même frappé au dernier moment, il repasse devant.
+	o.vitesse = maxf(o.vitesse, vitesse_courant * reseau.facteur(o.branche) + e.bond)
 	o.heurt = 0.25
 	o.elan_restant = e.duree
 	_eclabousser(o.noeud.position, 40)
@@ -250,7 +253,7 @@ func _est_depasse(rang: int) -> bool:
 		return false
 	var vrai := ecart(rang, e.conduite) if is_instance_valid(e.conduite) else INF
 	if vrai < INF:
-		return vrai < -float(reglages["elan"]["depasse_m"])
+		return e.ecoule > REPRISE_S and vrai < -float(reglages["elan"]["depasse_m"])
 	# Il est parti ailleurs : l'oursin l'attend un moment.
 	return e.ecoule > e.duree + float(reglages["elan"]["patience_s"])
 
