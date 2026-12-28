@@ -1,0 +1,71 @@
+{
+	"id": "vagues_solides",
+	"nom": "Vagues : moins d'ennemis, plus solides",
+	"description": "Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Éteint pour l'instant ; les modèles sont provisoires.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.",
+	"trace": "\\[vagues\\] vague \\d+ solide",
+	"reglages": [
+		{
+			"nom": "Quels ennemis solides, à quelle vague",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "renforts_vague"
+		},
+		{
+			"nom": "Ennemis au plus dans une vague",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "solides.ennemis_max"
+		},
+		{
+			"nom": "Tours d'attaque : un par attaquant, et leur durée (s)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "solides.tours_s"
+		},
+		{
+			"nom": "Ce qui reste d'un petit coup (1 = comme hors des vagues)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "solides.part_du_coup"
+		},
+		{
+			"nom": "Ce qui reste d'un gros coup annoncé",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "solides.part_du_gros_coup"
+		},
+		{
+			"nom": "Chevalier mort : secondes qu'il tient",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_chevalier.tient_s"
+		},
+		{
+			"nom": "Chevalier mort : vitesse (m/s)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_chevalier.vitesse"
+		},
+		{
+			"nom": "Chevalier mort : dégâts de son petit coup",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_chevalier.degats"
+		},
+		{
+			"nom": "Golem d'os : secondes qu'il tient",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_golem.tient_s"
+		},
+		{
+			"nom": "Golem d'os : vitesse (m/s)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_golem.vitesse"
+		},
+		{
+			"nom": "Golem d'os : dégâts de son petit coup",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "squelette_golem.degats"
+		}
+	],
+	"etat": "en préparation",
+	"issue": 169,
+	"passer_au_jeu": "Mettre \"vagues_solides\": true dans scripts/bdd/data/systemes.json, avec « vagues ».",
+	"noeud": "",
+	"systeme": "vagues_solides"
+}
