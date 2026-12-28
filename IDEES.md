@@ -62,7 +62,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 
 ## 4. Que faire du bois ?
 
-- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Par exemple fabriquer une arme, réparer un pont, bâtir une maison ([fiche 30](#30-construire-une-maison)), allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
+- **En jeu** : le bois coupé sert à autre chose qu'à être vendu. Bâtir une maison est en essai ([fiche 30](#30-construire-une-maison)). On peut aussi fabriquer une arme, réparer un pont, allumer un feu ou remplir une quête. On peut aussi imaginer un métier de bûcheron qui progresse.
 - **Pourquoi c'est amusant** : couper un arbre rapproche d'un but qu'on a choisi.
 - **Modèles**, non animés :
   - `banque/quaternius/nature/wood-log_L4E32Wee6C.glb`
@@ -72,7 +72,7 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Sons** : un coup de hache (`assets/sons/kenney_rpg/chop.ogg`).
 - **On réutilise** : la coupe des arbres (sur la carte d'essai, voir [#130](https://github.com/Chakapif/mon-jeu/issues/130)), le sac, le marchand, les quêtes.
 - **À construire** : selon le choix, une façon de fabriquer, des recettes, ou de nouvelles quêtes.
-- **État** : idée, pour la carte d'essai (pas de bois sur la carte de jeu, [#121](https://github.com/Chakapif/mon-jeu/issues/121))
+- **État** : en partie en essai (la maison), sur la carte d'essai (pas de bois sur la carte de jeu, [#121](https://github.com/Chakapif/mon-jeu/issues/121))
 
 ## 5. Que trouver sur les îles volantes ?
 
@@ -110,7 +110,7 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
   - `banque/quaternius/donjon-village/blacksmith_bV52eTG1Aj.glb`
   - `banque/quaternius/objets/doublesided-hammer_UIXvQ73DS1.glb`
 - **On réutilise** : le bois coupé, une réponse à la [fiche 4](#4-que-faire-du-bois-), le sac et les objets.
-- **À construire** : ramasser de la pierre, les prix, la fenêtre de la forge.
+- **À construire** : les prix, la fenêtre de la forge. La pierre se ramasse déjà, sur la carte d'essai.
 - **État** : retenue, en premier
 
 ## 8. L'arène
@@ -235,13 +235,13 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## Fiches 22 à 29 : combats
 
-Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout est proposé, rien n'est encore choisi.
+Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout est proposé, rien n'est encore choisi, sauf la fiche 28, en partie en essai.
 
 ## 22. La parade parfaite
 
 - **En jeu** : lever le bouclier au dernier moment étourdit l'attaquant et renvoie les projectiles.
 - **On réutilise** : le lever de bouclier de la carte d'essai, qui arrête déjà les coups pendant 2 secondes, et les tirs des squelettes.
-- **À construire** : le court instant où la parade est parfaite, et l'étourdissement des ennemis (aujourd'hui, seul le joueur peut être étourdi).
+- **À construire** : le court instant où la parade est parfaite. Les ennemis savent déjà être étourdis, sur la carte d'essai.
 - **État** : proposée, pas encore choisie
 
 ## 23. L'esquive parfaite
@@ -256,7 +256,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 - **En jeu** : un ennemi presque mort et étourdi peut être achevé d'un geste, qui rend de la vie et du mana.
 - **On réutilise** : le geste du coup puissant, et les barres de vie et de mana.
-- **À construire** : l'étourdissement des ennemis (comme la [fiche 22](#22-la-parade-parfaite)), le signe qui dit « maintenant », le geste.
+- **À construire** : le signe qui dit « maintenant », le geste.
 - **État** : proposée, pas encore choisie
 
 ## 25. Le décor comme arme
@@ -288,8 +288,8 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 
 - **En jeu** : un coup annoncé en jaune peut être paré, un coup annoncé en rouge doit être esquivé.
 - **On réutilise** : les zones de danger dessinées au sol avant les attaques des boss et des gardiens des îles.
-- **À construire** : une annonce pour les coups des squelettes, et la règle qui dit quel coup se pare. Prévoir aussi un signe différent, pour qui distingue mal les couleurs.
-- **État** : proposée, pas encore choisie
+- **À construire** : des coups rouges pour les squelettes, et un signe différent pour qui distingue mal les couleurs.
+- **État** : en partie en essai : le gros coup du squelette à la hache est annoncé en jaune ([#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
 ## 29. Le voleur de trésor
 
