@@ -16,7 +16,7 @@
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"mort_animee": false,
-	"hors_carte": false,
+	"hors_carte": true,
 	"gardiens_iles": false,
 	"meteores_boss": false,
 	"vie_selon_niveau": false,

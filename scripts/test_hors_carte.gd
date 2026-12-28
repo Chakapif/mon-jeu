@@ -87,22 +87,26 @@ func _lancer() -> void:
 	await _heros("avec /immortel", func() -> void: Commandes.executer("/immortel"))
 	Commandes.executer("/immortel")
 	await _mort_en_tombant()
+	await _au_dernier_sol()
 
 	print("-- Les ennemis --")
 	await _ennemi_ramene()
 	await _boss_ramene()
 	await _vague()
 
-	print("-- Système éteint, carte de jeu --")
+	print("-- Système éteint --")
 	Catalogue.forcer_systeme("hors_carte", false)
 	await _toujours_sans_fin("système éteint")
 	Commandes.executer("/immortel")
 	await _tomber(DEHORS)
 	_verifier(_au_depart(), "système éteint, /immortel actif : ramené quand même")
 	Commandes.executer("/immortel")
+	print("-- Carte de jeu --")
 	_scene.free()
 	await _ouvrir("jeu")
-	await _toujours_sans_fin("carte de jeu")
+	_seuil_sous_le_terrain()
+	await _heros("carte de jeu", func() -> void: pass)
+	await _ennemi_ramene()
 
 	root.get_node("Debug")._modules.clear()
 	print("=== %d échec(s) ===" % _echecs)
@@ -264,6 +268,47 @@ func _heros(comment: String, avant: Callable) -> void:
 	var lieu: String = root.get_node("Debug").lieu(dernier_sol)
 	_verifier(neuves.size() == 1 and "joueur" in neuves[0] and lieu in neuves[0],
 		"%s : une seule ligne au journal, avec le dernier sol %s : %s" % [comment, lieu, neuves])
+
+
+# Le choix de Jeanzantest : le dernier sol touché, le départ si on retombe aussitôt.
+func _au_dernier_sol() -> void:
+	Catalogue._reglages["hors_carte_dernier_sol"] = 1.0
+	var ici := await _debout(Vector3(20.0, 0.0, 20.0))
+	var la := await _debout(Vector3(-20.0, 0.0, 20.0))
+	_verifier(ici.distance_to(la) > 10.0 and ici.distance_to(_depart()) > 10.0 and la.distance_to(_depart()) > 10.0,
+		"deux endroits loin l'un de l'autre et du départ : %s et %s" % [ici, la])
+	var biens := _biens()
+	var pv := _perso.obtenir_pv()
+	var lignes := _chutes().size()
+	await _tomber(DEHORS)
+	_verifier(_debout_en(la), "dernier sol : repris là où il était (%s)" % _corps.global_position.snappedf(0.1))
+	_verifier(_biens() == biens and _perso.obtenir_pv() >= pv, "dernier sol : rien de perdu")
+	_verifier(_chutes().size() == lignes + 1 and _chutes()[-1].ends_with("retour au dernier sol touché"),
+		"dernier sol : le journal le dit : %s" % [_chutes().slice(lignes)])
+	await _tomber(DEHORS)
+	_verifier(_au_depart(), "retombé aussitôt au même endroit : retour au départ")
+	await _debout(ici)
+	await _tomber(DEHORS)
+	_verifier(_debout_en(ici), "tombé d'ailleurs : au dernier sol")
+	await _debout(la)
+	await _tomber(DEHORS)
+	_verifier(_debout_en(la), "retombé aussitôt, mais d'un autre endroit : au dernier sol")
+	await _images(60 * 11)
+	await _tomber(DEHORS)
+	_verifier(_debout_en(la), "retombé au même endroit, bien plus tard : au dernier sol")
+	Catalogue._reglages["hors_carte_dernier_sol"] = 0.0
+	_poser(_depart())
+	await _images(30)
+
+
+func _debout(ou: Vector3) -> Vector3:
+	_poser(_sol(ou) + Vector3.UP * 0.1)
+	await _images(60)
+	return _corps.global_position
+
+
+func _debout_en(ou: Vector3) -> bool:
+	return _corps.global_position.distance_to(ou) < 1.0 and _corps.is_on_floor()
 
 
 # La scène de la mort s'occupe déjà de lui : elle va jusqu'au bout.
