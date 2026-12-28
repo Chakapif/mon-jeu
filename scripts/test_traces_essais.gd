@@ -259,6 +259,12 @@ func _tester_tours() -> void:
 			and lignes[1].begins_with("[tour] arrivé en haut : %s, " % cas[0]) and lignes[1].ends_with(" s après l'entrée")
 			and lignes[2] == "[tour] sorti : " + cas[0], "%s : %s" % [cas[0], lignes])
 		_prouver(["donjon_ouvert" if cas[0] == "donjon" else "tour_ouverte"])
+	_recues.clear()
+	var entre := _faire_venir("squelette_bretteur", "")
+	entre.global_position = chateau.get_node("Donjon").global_transform * Vector3(0, 1.1, 0)
+	await _images(40)
+	_prouver(["ennemis_dans_les_tours"])
+	entre.free()
 
 
 func _tester_fenetres() -> void:
