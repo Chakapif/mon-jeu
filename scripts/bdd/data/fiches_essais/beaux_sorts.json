@@ -24,7 +24,7 @@
 	],
 	"etat": "jouable",
 	"issue": 213,
-	"passer_au_jeu": "Mettre \"beaux_sorts\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"passer_au_jeu": "Mettre \"beaux_sorts\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.",
 	"noeud": "",
 	"systeme": "beaux_sorts"
 }
