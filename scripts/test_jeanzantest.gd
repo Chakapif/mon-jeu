@@ -275,16 +275,16 @@ func _controler_les_tenues(carte: Node) -> void:
 	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("tir_puissant")), sans_couronne * 1.05), "couronne : +5 % à l'arc")
 
 	await _porter("torse", "robe_magicien")
-	_verifier("boule_de_feu" not in _barre() and "foudre" not in _barre(), "robe sans bâton : aucun sort")
+	_verifier("boule_de_feu" not in _barre() and "baiser_dragon" not in _barre(), "robe sans bâton : aucun sort")
 	await _porter("arme", "baton")
 	_verifier(_barre()[0] == "boule_de_feu", "le bâton donne la boule de feu")
 	_verifier(_joueur.personnage.obtenir_mana_max() == roundi(mana * 1.15), "+15 % de mana")
-	var sans_chapeau := Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("foudre"))
+	var sans_chapeau := Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("baiser_dragon"))
 	await _porter("casque", "chapeau_magicien")
-	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("foudre")), sans_chapeau * 1.05), "chapeau : +5 % de magie")
+	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("baiser_dragon")), sans_chapeau * 1.05), "chapeau : +5 % de magie")
 	_joueur.personnage.definir_niveau(4)
 	await _images(2)
-	_verifier(_barre() == ["boule_de_feu", "foudre", "teleportation", "", "", ""], "téléportation au niveau 4 %s" % [_barre()])
+	_verifier(_barre() == ["boule_de_feu", "baiser_dragon", "teleportation", "", "", ""], "téléportation au niveau 4 %s" % [_barre()])
 	await _porter("arme", "epee")
 	_verifier(_barre()[0] == "coup_simple", "épée en main : plus de sort, même en robe")
 	_joueur.personnage.definir_niveau(1)
@@ -511,7 +511,7 @@ func _controler_les_potions() -> void:
 
 func _controler_les_raretes() -> void:
 	print("\n-- La couleur de la couronne et du chapeau --")
-	for cas in [["cape_elfe", "arc", "couronne_elfe", "tir_puissant"], ["robe_magicien", "baton", "chapeau_magicien", "foudre"]]:
+	for cas in [["cape_elfe", "arc", "couronne_elfe", "tir_puissant"], ["robe_magicien", "baton", "chapeau_magicien", "baiser_dragon"]]:
 		await _porter("torse", cas[0])
 		await _porter("arme", cas[1])
 		await _mettre("casque", "")
@@ -558,7 +558,7 @@ func _infobulle(carte: Node, id: String) -> String:
 func _controler_les_infobulles(carte: Node) -> void:
 	print("\n-- Ce que dit chaque sort au survol --")
 	var pouvoirs: Node = carte.get_node("Player/CombatJoueur").pouvoirs
-	var sorts := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "foudre", "teleportation", "bouclier_magique",
+	var sorts := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "baiser_dragon", "teleportation", "bouclier_magique",
 		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "tir_multiple", "bond", "coup_dague", "esquive", "tourbillon"]
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")

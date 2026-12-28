@@ -44,6 +44,7 @@ var _rang := 0          # place dans l'enchaînement de coups
 var _depuis_coup := 100.0
 var _pv := 0
 var _combat: Node
+var _prepare := false   # son geste est celui d'un sort qu'il prépare en courant
 var _geste_seul := []   # [clip, durée] joué sans capacité (coup automatique)
 var _tenue := {}        # façon de tenir l'arme en main, {} pour l'ordinaire
 var _fin_visee := 0.0   # secondes avant de baisser l'arme
@@ -254,7 +255,7 @@ func _process(delta: float) -> void:
 	var vol := _joueur.get_node_or_null("VolPlane")
 	var retour := _joueur.get_node_or_null("RetourAuSpawn")
 	var efface: bool = (vol != null and vol.actif()) or (retour != null and retour.en_cours()) \
-		or Etourdissement.est_etourdi(_joueur) or _combat.incante() \
+		or Etourdissement.est_etourdi(_joueur) or _combat.incante() and not _combat.prepare_en_bougeant() \
 		or (_combat.has_method("plane") and _combat.plane()) \
 		or _lecteur.current_animation.get_slice("/", 0) in ["bois", "pierre"]
 	if active == efface:
@@ -302,6 +303,9 @@ func _process(delta: float) -> void:
 		_jambes_prises = false
 		_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	_depuis_coup += delta
+	if _prepare and not _combat.incante():  # parti ou coupé : les bras retombent
+		_prepare = false
+		_fin_geste = minf(_fin_geste, delta)
 	if _fin_geste > 0.0:
 		_fin_geste -= delta
 		if _fin_geste <= 0.0:
@@ -508,7 +512,8 @@ func choisir_le_geste(clip: String) -> String:
 # Un geste sans capacité : attendre la fin de l'appel pour le savoir.
 func _sur_geste(clip: String, duree: float) -> void:
 	_signaler_un_tir(clip)
-	if duree > 0.0 and not _combat.incante():
+	_prepare = _combat.prepare_en_bougeant()
+	if duree > 0.0 and (_prepare or not _combat.incante()):
 		_geste_seul = [clip, duree]
 		_montrer_le_geste_seul.call_deferred()
 
@@ -536,6 +541,7 @@ func _montrer_le_geste_seul() -> void:
 
 func _sur_capacite(capacite: Dictionary) -> void:
 	_geste_seul = []
+	_prepare = _prepare and float(capacite.get("incantation_s", 0.0)) > 0.0
 	var clip: String = capacite.get("animation", "")
 	_signaler_un_tir(clip)
 	if capacite.get("effet", "") == "charge":

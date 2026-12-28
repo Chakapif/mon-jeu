@@ -201,6 +201,73 @@ static func flammes(boss: Node3D, gueule: Vector3, devant: Vector3, portee: floa
 	return feu
 
 
+## Le Baiser de dragon du magicien : de longues langues de feu au coeur clair, quand
+## Cethiel crache des boules. La forme exacte s'allume au sol, coupée par les murs, puis
+## s'efface en une demi-seconde. [param largeur] : ce qu'il touche au moins de chaque
+## côté, juste devant lui.
+static func baiser_de_dragon(heros: Node3D, devant: Vector3, portee: float, demi_angle: float, largeur: float, couleur: Color) -> void:
+	var ancre := Node3D.new()
+	ancre.name = "BaiserDeDragon"
+	heros.get_parent().add_child(ancre)
+	ancre.global_position = heros.global_position
+	var clair := couleur.lerp(Color(1.0, 1.0, 0.7), 0.6)
+	var au_sol: Array[Node3D] = [cone(ancre, devant, portee, demi_angle, Color(couleur.lerp(clair, 0.4), 0.45)),
+		couloir(ancre, devant, largeur / tan(deg_to_rad(demi_angle)), largeur, Color(couleur.lerp(clair, 0.4), 0.3))]
+	var fondu := ancre.create_tween().set_parallel()
+	for zone in au_sol:
+		zone.remove_from_group("annonce_sol")  # pas une menace pour le héros
+		fondu.tween_property((zone as MeshInstance3D).material_override, "albedo_color:a", 0.0, 0.5).set_ease(Tween.EASE_IN)
+	fondu.chain().tween_interval(0.3)
+	fondu.chain().tween_callback(ancre.queue_free)
+	var feu := CPUParticles3D.new()
+	feu.name = "Langues"
+	feu.mesh = _langue_de_feu()
+	feu.amount = 110
+	feu.lifetime = 0.35
+	feu.local_coords = false
+	feu.particle_flag_align_y = true  # chaque langue s'étire dans le sens où elle file
+	feu.direction = (devant * portee + Vector3.DOWN * 0.4).normalized()
+	feu.spread = demi_angle
+	feu.flatness = 0.8
+	feu.gravity = Vector3.UP * 3.0
+	feu.initial_velocity_min = portee / feu.lifetime * 0.55
+	feu.initial_velocity_max = portee / feu.lifetime * 0.95
+	var taille := Curve.new()
+	taille.max_value = 2.0
+	taille.add_point(Vector2(0.0, 0.5))
+	taille.add_point(Vector2(1.0, 1.7))
+	feu.scale_amount_curve = taille
+	feu.scale_amount_min = 0.7
+	feu.scale_amount_max = 1.2
+	var teintes := Gradient.new()
+	teintes.offsets = PackedFloat32Array([0.0, 0.35, 0.75, 1.0])
+	teintes.colors = PackedColorArray([Color(clair, 0.9), couleur, Color(couleur.darkened(0.25), 0.8), Color(couleur.darkened(0.6), 0.0)])
+	feu.color_ramp = teintes
+	feu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ancre.add_child(feu)
+	feu.global_position = heros.global_position + Vector3.UP * 1.3 + devant * 0.7
+	ancre.get_tree().create_timer(0.25, false).timeout.connect(func() -> void:
+		if is_instance_valid(feu):
+			feu.emitting = false)
+
+
+# Deux images de flamme croisées, la pointe vers l'avant : on la voit de partout.
+static func _langue_de_feu() -> ArrayMesh:
+	var dessin := SurfaceTool.new()
+	dessin.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for cote: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+		for coin in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
+			dessin.set_uv(Vector2(0.5 + 0.11 * coin[0], 0.75 - 0.54 * coin[1]))
+			dessin.add_vertex(cote * 0.45 * coin[0] + Vector3.UP * (2.6 * coin[1] - 1.3))
+	var matiere := _matiere(Color.WHITE)
+	matiere.albedo_texture = load("res://assets/effets/particules/flame_05.png")
+	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD  # le fond noir de l'image disparaît
+	matiere.vertex_color_use_as_albedo = true
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dessin.set_material(matiere)
+	return dessin.commit()
+
+
 static func _matiere(couleur: Color) -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

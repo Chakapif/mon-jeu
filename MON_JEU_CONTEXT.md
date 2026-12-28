@@ -125,16 +125,18 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 | Niveau | Touche | Chevalier | Elfe | Magicien |
 |---|---|---|---|---|
 | 1 | 1 | Coup simple | Tir puissant (arc), Tir lourd (arbalète, `tir_rapide`) | Boule de feu |
-| 2 | 2 | Coup brutal | Tir multiple | Foudre |
+| 2 | 2 | Coup brutal | Tir multiple | Baiser de dragon |
 | 4 | 3 | Charge | Bond de géant | Téléportation |
 | 6 | 4 | Lancer de hache | Coup de dague | Tourbillon |
 | 8 | 5 | Lever de bouclier | Esquive | Bouclier magique |
 | 10 | 6 | Géant | Pluie de flèches | Pluie de météores |
 
-- Aucun appui perdu (`URGENTS`, `combat_joueur.gd`) : charge, bond, esquive, téléportation, bulle et tourbillon coupent une préparation, passent pendant la fin d'un geste, et attendent qu'un coup déjà payé ait porté. Le bouclier se lève tout de suite, et le coup payé porte quand même.
+- Aucun appui perdu (`URGENTS`, `combat_joueur.gd`) : charge, bond, esquive, téléportation, bulle, tourbillon et Baiser de dragon coupent une préparation, passent pendant la fin d'un geste, et attendent qu'un coup déjà payé ait porté. Le bouclier se lève tout de suite, et le coup payé porte quand même.
 - L'arbalète est lente et lourde : 150 de base toutes les 2 s. L'arc est l'arme rapide.
 - Un sort appris s'annonce une seule fois, sauf le coup de base d'une arme : bandeau de 5 s et case qui brille (`annonce_sort.gd`). Les sorts déjà annoncés sont dans la partie enregistrée (`sorts_vus`).
 - Tir multiple : une flèche sur la cible et sur chaque ennemi à 15 m d'elle, 30 au plus. Bond de géant : 10 m de haut, descente lente, attaques permises. Coup de dague : plus fort avec la meilleure dague portée ou rangée dans le sac. Esquive : 3 s intouchable, à travers la foule.
+- Baiser de dragon (`baiser_dragon`, à l'essai, remplace la foudre ici seulement) : un souffle de feu en éventail (teinte : `couleur` dans `capacites.json`), 17 m, 30° de chaque côté et au moins 1,5 m de chaque côté juste devant lui, là où regarde la caméra. 300 dégâts au niveau 10 à chacun, sonné 2 s, 6 s de recharge, 25 de mana. Il part sans cible, en courant et en l'air. Ni à travers un mur, ni à 4 m de dénivelé. Dragons et gardiens : blessés, jamais sonnés. Tests : `test_magicien.gd`.
+- Boule de feu : ici, bouger ou sauter ne l'annule plus (`annulee_en_bougeant` dans `jeanzantest/capacites.json`) et il ne ralentit pas. Seul un étourdissement l'annule, ou un sort urgent. Le haut du corps prépare, les jambes courent (`prepare_en_bougeant()`). Si sa cible est derrière lui, il regarde où il court et ne se tourne qu'en lançant.
 - Tourbillon (`tourbillon.gd`) : attire et sonne les squelettes à 10 m, reste où il s'est ouvert, sans effet sur les dragons et les gardiens.
 - Flèche dorée : avec la cape et un arc ou une arbalète, une flèche sur cinq fait le double de dégâts (`fleche_doree`). Le tir multiple et la pluie de flèches ne comptent pas.
 - Rythme : deux fois plus de squelettes par niveau qu'avant, 90 pour le niveau 10.

@@ -22,7 +22,7 @@
 			"melee": ["coup_simple", "coup_brutal", "lancer_hache"],
 			"arc": ["tir_puissant", "tir_multiple", "coup_dague"],
 			"arbalete": ["tir_rapide", "tir_multiple", "coup_dague"],
-			"magie": ["boule_de_feu", "foudre", "tourbillon"]
+			"magie": ["boule_de_feu", "baiser_dragon", "tourbillon"]
 		},
 		"tenue": {
 			"niveaux": [4, 8, 10],

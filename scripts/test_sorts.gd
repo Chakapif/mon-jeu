@@ -942,7 +942,7 @@ func _enchainer(premier: String, second: String, apres: float, coupure := Callab
 
 func _aucun_appui_perdu() -> void:
 	print("\n-- Aucun appui perdu : bouger ou se défendre pendant un autre sort --")
-	const URGENTS := ["charge", "blocage", "bond", "esquive", "teleportation", "bouclier_magique", "tourbillon"]
+	const URGENTS := ["charge", "blocage", "bond", "esquive", "teleportation", "bouclier_magique", "tourbillon", "baiser_dragon"]
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")
@@ -977,7 +977,7 @@ func _aucun_appui_perdu() -> void:
 	await _preparer()
 	_pouvoirs._instantanee_dans = 99.0
 	_joueur.get_node("Ciblage").choisir(await _poser(Vector3(0.0, 0.0, 8.0), 90000))
-	_combat.lancer("foudre")
+	_combat.lancer("boule_de_feu")
 	await _temps(0.2)
 	_donnees.personnage.definir_mana(5)
 	_combat.lancer("tourbillon")
@@ -1227,11 +1227,11 @@ func _contre_les_dragons() -> void:
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(10)
 	var fautes := []
-	for cas in [["robe_magicien", "baton", ["boule_de_feu", "foudre", "pluie_meteores"], 1.25],
+	for cas in [["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "pluie_meteores"], 1.25],
 			["cape_elfe", "arc", ["auto", "tir_puissant", "tir_multiple", "coup_dague", "pluie_fleches"], 1.1],
 			["cape_elfe", "arbalete", ["tir_rapide", "tir_multiple"], 1.1],
 			["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"], 1.5],
-			["cuirasse", "arbalete", ["tir_rapide", "tir_multiple"], 1.0], ["", "baton", ["boule_de_feu", "foudre"], 1.0]]:
+			["cuirasse", "arbalete", ["tir_rapide", "tir_multiple"], 1.0], ["", "baton", ["boule_de_feu", "baiser_dragon"], 1.0]]:
 		await _style(cas[0], cas[1])
 		for id: String in cas[2]:
 			var recus := await _montants(id, "dragon")

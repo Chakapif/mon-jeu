@@ -94,7 +94,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
-const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon"]
+const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -143,6 +143,7 @@ var derniere_attaque := ""
 var pouvoirs: Node
 var _derniere_etincelle := -100
 var _regard := Vector3.ZERO      # vers où il frappe, le temps du geste
+var _dos_a_la_cible := false     # il fuit celui qu'il vise
 ## Vers où il reste tourné tant que ce n'est pas nul (pluie de flèches).
 var regard_tenu := Vector3.ZERO
 
@@ -404,7 +405,7 @@ func _viser(capacite: Dictionary, designee: Node3D) -> void:
 			and (_a_distance(capacite) or _a_portee(designee, capacite.get("portee", 0.0),
 				capacite.get("hauteur_max", HAUTEUR_MELEE)))
 		_cible = designee if _cible_designee else _ennemi_le_plus_proche(capacite)
-		if _cible != null:
+		if _cible != null and not _court_dos_a_sa_cible(capacite):
 			_tourner_vers(_cible.global_position - _joueur.global_position)
 	_cible_retenue = _cible != null
 
@@ -482,11 +483,33 @@ func incante() -> bool:
 	return not _incantation.is_empty()
 
 
+## Vrai pendant une préparation que la course n'annule pas (la boule de feu avec les styles).
+func prepare_en_bougeant() -> bool:
+	return _se_prepare_en_bougeant(_incantation)
+
+
+func _se_prepare_en_bougeant(capacite: Dictionary) -> bool:
+	return capacite.get("incantation_s", 0.0) > 0.0 and not capacite.get("annulee_en_bougeant", false)
+
+
+# Il court en préparant et sa cible est derrière lui : il regarde où il va, et ne se
+# retourne qu'en lançant. Sur le côté, il la vise, avec une marge pour ne pas hésiter.
+func _court_dos_a_sa_cible(capacite := _incantation) -> bool:
+	if not _se_prepare_en_bougeant(capacite) or not _joueur.en_deplacement or not is_instance_valid(_cible):
+		_dos_a_la_cible = false
+		return false
+	var vers := _cible.global_position - _joueur.global_position
+	var devant := Vector3(vers.x, 0.0, vers.z).normalized().dot(_devant())
+	_dos_a_la_cible = devant < (0.0 if _dos_a_la_cible else -0.3)
+	return _dos_a_la_cible
+
+
 ## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
 ## regarde, puis player.gd le ramène dans le cap du héros.
 func vise_un_ennemi() -> bool:
 	return regard_tenu != Vector3.ZERO \
-		or (_occupe > 0.0 or incante()) and (is_instance_valid(_cible) or _regard != Vector3.ZERO)
+		or (_occupe > 0.0 or incante()) and (is_instance_valid(_cible) or _regard != Vector3.ZERO) \
+			and not _court_dos_a_sa_cible()
 
 
 ## Le héros regarde [param direction] le temps du geste en cours.

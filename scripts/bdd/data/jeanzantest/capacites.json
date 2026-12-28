@@ -1,6 +1,8 @@
 [
 	{
 		"id": "boule_de_feu",
+		"explication": "Explose et touche aussi les ennemis autour. Se prépare même en fuyant.",
+		"annulee_en_bougeant": false,
 		"degats": 120,
 		"degats_explosion": 120,
 		"delai_recharge": 2.0,

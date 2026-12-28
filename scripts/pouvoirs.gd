@@ -7,7 +7,7 @@ extends Node
 ##   - adapter() plie chaque capacité à l'arme, à la tenue et aux cartes ;
 ##   - appliquer() fait les effets propres aux styles : "eventail" (coup simple et
 ##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle",
-##     "tir_multiple", "bond", "esquive", et les coups ultimes (ultimes.gd) ;
+##     "souffle", "tir_multiple", "bond", "esquive", et les coups ultimes (ultimes.gd) ;
 ##   - la jauge de coup ultime se remplit.
 ## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
 ##
@@ -166,6 +166,8 @@ func appliquer(capacite: Dictionary) -> bool:
 			_bondir(capacite)
 		"esquive":
 			_esquiver(capacite)
+		"souffle":
+			_souffler(capacite)
 		"tourbillon":
 			var tourbillon := Tourbillon.new()
 			tourbillon.capacite = capacite
@@ -400,6 +402,39 @@ func finir_la_charge() -> void:
 	_charge = {}
 	_combat._dash_restant = 0.0
 	_ne_plus_traverser()
+
+
+# --- Baiser de dragon ---------------------------------------------------------
+
+# D'un coup, sans cible : tous ceux de l'éventail, une fois chacun.
+func _souffler(capacite: Dictionary) -> void:
+	var direction := direction_de_coup()
+	_combat.regarder(direction)
+	var force := degats(int(capacite["degats"]), capacite)
+	var touches := ennemis_dans_le_souffle(capacite, direction)
+	for ennemi: Node3D in touches:
+		_toucher(ennemi, capacite, force, direction)
+	EffetsDanger.baiser_de_dragon(_joueur, direction, capacite["portee"], capacite["demi_angle"], capacite["largeur_pres"], Color(capacite["couleur"]))
+	Projectile.journaliser(get_tree(), capacite["id"], null, touches.map(func(e: Node3D) -> Array:
+		return [e, roundi(force * Styles.facteur_contre(_donnees, e)), _combat._distance(e)]))
+
+
+## Ceux que le souffle atteint : dans l'éventail ou juste devant, et en vue.
+func ennemis_dans_le_souffle(capacite: Dictionary, direction: Vector3) -> Array:
+	var portee := float(capacite["portee"])
+	var hauteur := float(capacite["hauteur_max"])
+	var devant := ennemis_devant(direction, portee, capacite["demi_angle"], hauteur)
+	var cote := direction.cross(Vector3.UP)
+	return ennemis_atteignables().filter(func(e: Node3D) -> bool:
+		var vers := e.global_position - _joueur.global_position
+		var tout_pres: bool = vers.dot(direction) > 0.0 and absf(vers.dot(cote)) <= float(capacite["largeur_pres"])
+		return (e in devant or tout_pres and _combat._a_portee(e, portee, hauteur)) and _expose(e))
+
+
+# En vue, au moins par la tête.
+func _expose(ennemi: Node3D) -> bool:
+	return _combat._en_vue(ennemi) or Explosion.voit(_joueur.get_parent(), _joueur.global_position + Explosion.HAUTEUR_TETE,
+		ennemi.global_position + Explosion.HAUTEUR_TETE, ennemi)
 
 
 # --- Téléportation ------------------------------------------------------------

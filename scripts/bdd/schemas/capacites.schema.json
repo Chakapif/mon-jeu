@@ -130,6 +130,8 @@
    "aspiration_m_s": {"type": "number"},
    "etourdit_apres_s": {"type": "number"},
    "demi_angle": {"type": "number"},
+   "largeur_pres": {"type": "number"},
+   "couleur": {"type": "string"},
    "rayon": {"type": "number"},
    "ultime": {"type": "boolean"},
    "systeme": {"type": "string"},
