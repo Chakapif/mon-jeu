@@ -361,6 +361,14 @@ func _tester_en_main() -> void:
 		and not _vol._touches.is_visible_in_tree(), "Alt + 3 : l'arme d'avant revient")
 	_touche(KEY_3, true)
 	_verifier(_arme() == OBJET, "Alt + 3 encore : la longue-vue")
+	# La boutique ouverte : l'arme qui passe dans le sac ne doit pas partir à la vente.
+	_utiliser()
+	var boutique: Node = _carte.get_node("Boutique")
+	boutique.ouvrir(get_nodes_in_group("pnj_amicaux").filter(
+		func(p): return Catalogue.obtenir_pnj(p.id_pnj).get("marchand", false))[0])
+	var ouverte: bool = boutique.est_ouvert()
+	_utiliser()
+	_verifier(ouverte and not boutique.est_ouvert() and _arme() == OBJET, "la prendre en main ferme la boutique")
 	# Au contact d'un mannequin : ni coup automatique ni sort.
 	var cible: Node3D = get_nodes_in_group("ennemis").filter(func(e): return String(e.name).begins_with("Mannequin"))[0]
 	await _placer_le_joueur(cible.global_position + Vector3(0.0, 0.3, 1.6))

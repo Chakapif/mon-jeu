@@ -144,6 +144,7 @@ func _exit_tree() -> void:
 func _suivre_la_main() -> void:
 	_tenue = get_node("/root/Joueur").personnage.equipement.obtenir("arme") == OBJET
 	if _tenue:
+		get_parent().get_node("Boutique").fermer()  # l'arme rangée dans le sac s'y vendrait
 		set_process(true)
 	else:
 		fermer()
