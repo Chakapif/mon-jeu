@@ -15,7 +15,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const SCENE := "res://scenes/boss_final/foudre/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/foudre/fantome.tscn"
-const PARTIES := ["donnees", "cases", "aimant", "boule", "pylones", "plongeon", "moities",
+const PARTIES := ["donnees", "cases", "aimant", "boule", "socle", "grand_eclair", "pylones", "plongeon", "moities",
 	"circuit", "examens", "mort", "fantome", "arret", "combat", "branchement"]
 const TOUS := ["air", "eau", "feu", "terre"]
 const ALLURE := 4
@@ -337,6 +337,34 @@ func _tester_boule() -> void:
 	_p.attaques.lancer("boule", _p.elementaire, _joueur)
 	await _secondes(5.0)
 	_verifier(_punitions == [["eau.boule", false]], "ni parée ni esquivée : %s" % [_punitions])
+
+
+func _tester_socle() -> void:
+	await _preparer()
+	var bleu: Node3D = _p.pylones[0]
+	_poser(bleu.place_d_accroche(LIEU))
+	await _secondes(2.2)
+	_verifier(bleu.porte(_joueur) and _punitions.is_empty(), "sur un socle allumé, 2,2 s de répit")
+	await _secondes(0.6)
+	_verifier(_punitions == [["feu.etincelles", false]], "à y rester, les étincelles brûlent : %s" % [_punitions])
+
+
+func _tester_grand_eclair() -> void:
+	await _preparer()
+	_poser(_en(0, 8))
+	await _secondes(0.2)
+	_p.attaques.lancer("grand_eclair", _p.elementaire, _joueur)
+	await _secondes(2.3)
+	_verifier(_punitions.is_empty(), "l'ombre au sol prévient : rien pendant 2,3 s")
+	await _secondes(0.4)
+	_verifier(_punitions == [["foudre.grand_eclair", true]], "resté dans l'ombre, grosse punition : %s" % [_punitions])
+	_neuf()
+	_poser(_en(0, 8))
+	await _secondes(0.2)
+	_p.attaques.lancer("grand_eclair", _p.elementaire, _joueur)
+	_poser(_en(7, 8))
+	await _secondes(3.0)
+	_verifier(_punitions.is_empty(), "sorti de l'ombre, rien")
 
 
 func _boules() -> Array:
