@@ -120,6 +120,9 @@ func _tester_depart(carte: String) -> void:
 
 
 func _tester_fouille() -> void:
+	# Un outil trouvé en plus ajouterait parfois une ligne : test_outils_qualite.gd le vérifie.
+	for chance in ["chance_sur_un_corps", "chance_dans_un_coffre"]:
+		Catalogue.reglages_outils()[chance] = 0.0
 	var fouille: Node = current_scene.get_node("ButinJoueur")
 	var moi: Node3D = current_scene.get_node("Player")
 	var corps: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:

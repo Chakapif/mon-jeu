@@ -41,6 +41,7 @@ var _f_a_servi := false
 
 
 func _ready() -> void:
+	add_to_group("objets_au_sol")
 	_joueur = get_tree().get_first_node_in_group("joueur")
 	_ciblage = _joueur.get_node_or_null("Ciblage")
 	_donnees = get_node("/root/Joueur")
@@ -124,6 +125,18 @@ func jeter(rang: int, cle: String) -> bool:
 	var debug := get_node("/root/Debug")
 	debug.noter_objet("jeté", cle, fiche["quantite"], "en " + debug.lieu(point))
 	_sauvegarde.demander_sauvegarde()
+	return true
+
+
+## Un objet trouvé tombe de [param depuis] (un corps, un coffre) près du héros, qui
+## n'a plus qu'à le ramasser. Renvoie false s'il n'y a pas d'endroit sûr.
+func laisser(cle: String, depuis: Vector3) -> bool:
+	var point = ou_poser()
+	if point == null:
+		return false
+	var fiche := {"cle": cle, "quantite": 1, "position": [point.x, point.y, point.z]}
+	_sauvegarde.au_sol.append(fiche)
+	_montrer(fiche).lancer(depuis, Catalogue.reglage("jeter_attente_s"))
 	return true
 
 
