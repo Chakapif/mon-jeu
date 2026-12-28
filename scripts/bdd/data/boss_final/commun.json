@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Règles communes aux combats du boss final (carte d'essai, système « boss_final »). Punitions, examen des dégâts et voix des esprits : une seule valeur pour toutes les plateformes et pour le Sorcier. Une « part » est une part de 1 (0.15 : 15 %). Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Règles communes aux combats du boss final (carte d'essai, système « boss_final »). Punitions, examen des dégâts et voix des esprits : une seule valeur pour toutes les plateformes et pour le Sorcier. Une « part » est une part de 1 (0.15 : 15 %). Valeurs de départ, à régler en jouant.",
 	"punitions": {
 		"_": "Esprit déjà acquis : mineure. Pas encore acquis : majeure. « etourdi_s » : secondes sans pouvoir agir. « protection_s » : après une punition, aucune autre ne peut tomber.",
 		"mineure": { "part_vie": 0.15, "duree_s": 2.0, "etourdi_s": 0.0 },
