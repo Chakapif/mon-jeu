@@ -103,8 +103,9 @@ signal manche_commencee(numero: int)
 
 ## La carte ouverte ("jeu" ou "essai"), "" sur l'accueil.
 var carte := ""
-## Numéros de manche, un par carte.
-var chemin_carnet := "user://manches.cfg"
+## Numéros de manche, un par carte. Rien sans fenêtre, sauf si un test le dit : le
+## carnet du joueur n'est ni lu ni écrit (#269).
+var chemin_carnet := "" if DisplayServer.get_name() == "headless" else "user://manches.cfg"
 
 ## Le coffre personnel (scenes/coffre_personnel.tscn) : gardé d'une partie à
 ## l'autre, même quand la mort efface tout le reste.
@@ -117,6 +118,11 @@ var au_sol: Array = []
 var compte: Dictionary = {}
 ## Vrai de _recharger() à la réouverture de la même carte.
 var rechargement := false
+## Vrai pendant le combat final (combat_final.gd) : la partie s'écrit avec une
+## marque. Relue au lancement, même après une coupure, elle compte comme une mort.
+var quitter_tue := false
+## Vrai si la partie relue portait la marque : la mort est payée, il reste à le dire.
+var mort_en_quittant := false
 
 var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
@@ -187,6 +193,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 	if not tout_perdu():
 		return false
 	if actif:
+		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
 		au_sol = []
 		var neuf := Joueur.new()
@@ -196,12 +203,30 @@ func perdre_la_partie(depart: Vector3) -> bool:
 			au_sol = jetes
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
-		# Le secours est encore la partie perdue.
-		if DirAccess.copy_absolute(chemin, chemin + SUFFIXE_SECOURS) != OK:
-			DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
+		_remplacer_le_secours()
 		actif = false
 		_minuterie.stop()
 	return true
+
+
+# Le secours est encore la partie perdue.
+func _remplacer_le_secours() -> void:
+	if DirAccess.copy_absolute(chemin, chemin + SUFFIXE_SECOURS) != OK:
+		DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
+
+
+# La partie relue a été quittée en plein combat final : tout est perdu, comme à toute
+# mort sur la carte d'essai, la seule où ce combat existe. Le jeu coupé entre-temps,
+# le fichier garde sa marque et rien n'y échappe.
+func _payer_la_mort(joueur: Joueur) -> void:
+	mort_en_quittant = true
+	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
+	joueur.noter_tout_perdu()
+	joueur.reinitialiser()
+	au_sol = []
+	_noter_au_carnet("manches", manche() + 1)
+	if _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire()}):
+		_remplacer_le_secours()
 
 
 ## Une nouvelle manche : joueur neuf, carte rechargée.
@@ -217,6 +242,7 @@ func recommencer() -> void:
 ## sans rien faire, si elle n'a pas pu être écrite.
 func recharger_carte() -> bool:
 	var relue := false
+	quitter_tue = false  # ce n'est pas le joueur qui fuit le combat
 	if actif:
 		relue = _sauvegarder_partie()
 		if not relue:
@@ -245,11 +271,14 @@ func _partie_reelle_interdite() -> bool:
 
 func _carnet() -> ConfigFile:
 	var fichier := ConfigFile.new()
-	fichier.load(chemin_carnet)  # absent : vide
+	if chemin_carnet != "":
+		fichier.load(chemin_carnet)  # absent : vide
 	return fichier
 
 
 func _noter_au_carnet(section: String, valeur) -> bool:
+	if chemin_carnet == "":
+		return false
 	var fichier := _carnet()
 	fichier.set_value(section, carte, valeur)
 	if fichier.save(chemin_carnet) != OK:
@@ -276,6 +305,8 @@ func fermer_carte() -> void:
 ## mis de côté (jamais écrasé) et une nouvelle partie commence.
 func demarrer() -> void:
 	actif = true
+	quitter_tue = false
+	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
 	au_sol = []
@@ -283,7 +314,9 @@ func demarrer() -> void:
 	var resultat := charger(joueur)
 	if resultat["reussite"]:
 		# Mort enregistrée : retour au départ.
-		_position_relue = null if resultat["mort"] else resultat["position"]
+		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
+		if resultat["quitter_tue"]:
+			_payer_la_mort(joueur)
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")
@@ -359,9 +392,10 @@ func _sauvegarder_partie() -> bool:
 			return false
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
 		var position := _corps.global_position
-		var vol := _corps.get_node_or_null("VolPlane")
-		if vol != null and vol.actif():
-			position = vol.point_de_depart
+		for nom in ["VolPlane", "VolMJ"]:
+			var vol := _corps.get_node_or_null(nom)
+			if vol != null and vol.actif():
+				position = vol.point_de_depart
 		return sauvegarder(position, get_node("/root/Joueur"))
 	return false
 
@@ -386,6 +420,7 @@ func conclure() -> void:
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours():
 			retour.terminer_maintenant()
+			quitter_tue = false  # déjà mort : il ne paie pas deux fois
 	_sauvegarder_partie()
 
 
@@ -414,6 +449,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		"position": {"x": position.x, "y": position.y, "z": position.z},
 		"joueur": joueur.vers_dictionnaire(),
 	}
+	if quitter_tue:
+		partie["quitter_tue"] = true
 	if joueur.inventaire.se_range():
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
@@ -492,6 +529,7 @@ func _ecrire(donnees: Dictionary) -> bool:
 ##   - "position" : Vector3 du joueur (Vector3.ZERO si pas de réussite,
 ##     Vector3.INF si elle est abîmée)
 ##   - "mort"     : la partie avait été enregistrée à 0 PV
+##   - "quitter_tue" : elle a été quittée en plein combat final
 ## Un fichier refusé est mis de côté. Ne plante JAMAIS, quel que soit son état.
 func charger(joueur: Joueur) -> Dictionary:
 	var resultat := {
@@ -500,6 +538,7 @@ func charger(joueur: Joueur) -> Dictionary:
 		"raison": "",
 		"position": Vector3.ZERO,
 		"mort": false,
+		"quitter_tue": false,
 	}
 
 	if not FileAccess.file_exists(chemin):
@@ -567,6 +606,7 @@ func charger(joueur: Joueur) -> Dictionary:
 		joueur.personnage.restaurer_tout()
 		resultat["mort"] = true
 
+	resultat["quitter_tue"] = partie.get("quitter_tue") is bool and partie["quitter_tue"]
 	resultat["reussite"] = true
 	return resultat
 

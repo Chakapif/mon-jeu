@@ -8,7 +8,13 @@
 		"nuit_rayon": 260.0
 	},
 	"portail": {
-		"_": "Le portail noir, au sommet de l'île la plus haute. « du_tremplin » : distance au tremplin, au moins 7 m ; « degage » : rien à moins de.",
+		"_": "Le portail noir, au sommet de l'île la plus haute. « du_tremplin » : distance au tremplin, au moins 7 m ; « degage » : rien à moins de. Sous « niveau_min », il reste visible mais fermé. Les textes s'affichent à moins de « prevenir_a_m », pendant « message_s ».",
+		"niveau_min": 60,
+		"prevenir_a_m": 12.0,
+		"message_s": 4.0,
+		"texte_ferme": "Portail fermé : il s'ouvre au niveau %d",
+		"texte_risque": "Quitter le jeu pendant ce combat, c'est mourir",
+		"texte_quitte": "Tu as quitté le combat final : tu es mort",
 		"du_tremplin": [8.0, 12.0],
 		"du_bord": 2.5,
 		"degage": 2.2,
@@ -32,14 +38,14 @@
 		"emporte_s": 4.0
 	},
 	"sorcier": {
-		"_": "« morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). 60 pour essayer l'ossature ; la conception vise 120 avec le vrai Sorcier.",
-		"nom": "Le Sorcier",
-		"morceau_s": 60.0,
+		"_": "« nom » : celui que voit le joueur, écrit seulement ici. « morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). La conception vise 120, soit 2 min par morceau.",
+		"nom": "Sauron",
+		"morceau_s": 120.0,
 		"taille": 2.0,
 		"grandit": 1.5,
 		"grandit_en_s": 1.5,
 		"rayon_par_metre": 0.22,
-		"niveaux_donnes": 5
+		"niveaux_donnes": 0
 	},
 	"sorcier_simple": {
 		"_": "Le Sorcier de l'ossature, tant que scenes/boss_final/sorcier/sorcier.tscn n'existe pas : une zone rouge à quitter, une onde jaune à parer, à tour de rôle.",

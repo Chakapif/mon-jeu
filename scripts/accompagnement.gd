@@ -19,6 +19,7 @@ extends Node
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Dialogue := preload("res://scripts/dialogue.gd")
+const PassageLibre := preload("res://scripts/passage_libre.gd")
 
 enum Etat { A_SA_PLACE, REJOINT, RENTRE }
 
@@ -92,7 +93,7 @@ func _changer(nouvel_etat: Etat) -> void:
 	if joueur != null:
 		if en_route:
 			_pnj.add_collision_exception_with(joueur)
-		else:
+		elif not PassageLibre.ouvert():
 			_pnj.remove_collision_exception_with(joueur)
 	set_physics_process(en_route)
 
