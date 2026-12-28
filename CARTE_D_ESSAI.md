@@ -48,6 +48,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
 | Éléphant de guerre | jouable |
+| Squelettes plus vifs | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
@@ -786,6 +787,28 @@ Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, pu
 | sonné après avoir manqué (s) | 2.5 | 2.5 | `scripts/bdd/data/pnjs.json` |
 | sonné contre un mur (s) | 4 | 4 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
+
+## Squelettes plus vifs
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+De loin, un squelette bondit dans un cercle jaune : le bouclier l'arrête, un dash en sort. Au contact, il tourne autour de toi au lieu d'attendre, et enchaîne parfois deux coups avant de souffler. De temps en temps, il recule devant un coup simple. Un tireur fait un pas de côté entre deux tirs. Ni plus d'ennemis, ni plus de coups.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : S'approcher d'un squelette et rester à 5 m : il bondit. Lever le bouclier (2) quand le cercle est presque plein. Au contact, attendre son second coup, puis frapper pendant qu'il souffle.
+- **Pour le mettre dans le jeu** : Mettre "ennemis_agressifs": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "controles", pour le cercle jaune.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Bond : secondes entre le cercle et le choc | 0.9 | 0.9 | `scripts/bdd/data/combats_dynamiques.json` |
+| Bond : largeur du cercle (rayon, m) | 1.3 | 1.3 | `scripts/bdd/data/combats_dynamiques.json` |
+| Bond : attente entre deux (s) | 6 | 6 | `scripts/bdd/data/combats_dynamiques.json` |
+| Tour : vitesse, en part de sa course | 0.35 | 0.35 | `scripts/bdd/data/combats_dynamiques.json` |
+| Second coup : chance (0 à 1) | 0.5 | 0.5 | `scripts/bdd/data/combats_dynamiques.json` |
+| Second coup : repos en plus après (s) | 0.3 | 0.3 | `scripts/bdd/data/combats_dynamiques.json` |
+| Esquive : chance (0 à 1) | 0.25 | 0.25 | `scripts/bdd/data/combats_dynamiques.json` |
+| Esquive : attente entre deux (s) | 7 | 7 | `scripts/bdd/data/combats_dynamiques.json` |
+| Tireur : attente entre deux pas de côté (s) | 4 | 4 | `scripts/bdd/data/combats_dynamiques.json` |
 
 ## Ennemis qui s'entraident
 
