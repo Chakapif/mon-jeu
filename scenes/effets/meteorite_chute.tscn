@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scripts/particule_douce.gdshader" id="douce"]
+[ext_resource type="Texture2D" path="res://assets/effets/particules/fire_01.png" id="fire_01"]
+[ext_resource type="Texture2D" path="res://assets/effets/particules/smoke_07.png" id="smoke_07"]
+
+[sub_resource type="StandardMaterial3D" id="MatFeu"]
+transparency = 1
+blend_mode = 1
+depth_draw_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("fire_01")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="CarreFeu"]
+material = SubResource("MatFeu")
+size = Vector2(4.5, 4.5)
+
+[sub_resource type="Gradient" id="CouleurFeu"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.85, 0.5, 1, 1, 0.45, 0.1, 0.9, 0.5, 0.06, 0, 0)
+
+[sub_resource type="Curve" id="TailleFeu"]
+_data = [Vector2(0, 0.8), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.35), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="ShaderMaterial" id="MatFumee"]
+shader = ExtResource("douce")
+shader_parameter/image = ExtResource("smoke_07")
+
+[sub_resource type="QuadMesh" id="CarreFumee"]
+material = SubResource("MatFumee")
+size = Vector2(4, 4)
+
+[sub_resource type="Gradient" id="CouleurFumee"]
+offsets = PackedFloat32Array(0, 0.12, 1)
+colors = PackedColorArray(0.9, 0.35, 0.08, 0.75, 0.28, 0.2, 0.17, 0.7, 0.12, 0.11, 0.11, 0)
+
+[sub_resource type="Curve" id="TailleFumee"]
+_data = [Vector2(0, 0.45), 0.0, 0.0, 0, 0, Vector2(1, 1.5), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="Chute" type="Node3D"]
+
+[node name="Fumee" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 90
+lifetime = 2.4
+local_coords = false
+emission_shape = 1
+emission_sphere_radius = 0.6
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 1.2
+angle_max = 360.0
+mesh = SubResource("CarreFumee")
+scale_amount_curve = SubResource("TailleFumee")
+color_ramp = SubResource("CouleurFumee")
+
+[node name="Feu" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 70
+lifetime = 0.55
+local_coords = false
+emission_shape = 1
+emission_sphere_radius = 0.8
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.5
+initial_velocity_max = 2.0
+angle_max = 360.0
+mesh = SubResource("CarreFeu")
+scale_amount_curve = SubResource("TailleFeu")
+color_ramp = SubResource("CouleurFeu")
+
+[node name="Lumiere" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.5, 0.18, 1)
+light_energy = 6.0
+omni_range = 26.0

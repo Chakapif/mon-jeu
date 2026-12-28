@@ -304,6 +304,8 @@ Le joueur = un `Personnage` + ce qui lui est propre.
 
 - `personnage : Personnage`, `inventaire : Inventaire`,
   `quetes : GestionnaireQuetes` — accès direct.
+- `talents : Talents` (`talents.gd`) — points, branches et effets de l'arbre ;
+  `capacite(id)` rend ce que lance vraiment un sort, arme et talents compris.
 - `equiper(emplacement: String, id_objet: String) -> bool` — **c'est ici**
   qu'est garantie la règle « équiper sort l'objet de l'inventaire » :
   refuse si l'objet n'est pas dans l'inventaire ; si l'emplacement était
@@ -347,6 +349,12 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
 l'ancienne sauvegarde intacte, soit le `.tmp` à moitié écrit — jamais la
 sauvegarde finale corrompue.
 
+Une valeur abîmée est ignorée, sans coûter le reste. Une quantité absurde (plus de
+`Inventaire.QUANTITE_MAX`, un million) est ramenée à cette borne, dans le sac, au coffre
+et au sol. Dans les deux cas le fichier d'origine est d'abord copié à côté
+(`*.abime-<date>`) et la copie vérifiée : tant qu'elle manque, rien ne l'écrase. Le
+journal de partie le dit : `[sauvegarde] quantité absurde : dague ×… (sac), ramené à 1000000`.
+
 #### Format du fichier
 
 ```json
@@ -370,6 +378,10 @@ bûcheron, pioche) sont donnés une seule fois par partie. `joueur.cadeaux` note
 été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
 donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
 nulle part : sac, équipement, sol ou coffre.
+
+**Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
+éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
+système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est jamais parti.
 
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
@@ -447,6 +459,23 @@ tranchant ou son avant est du bon côté.
 Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
+
+## L'éléphant de guerre (`elephant.gd`)
+
+Un ennemi de `pnjs.json` (`elephant_guerre`) : vie, butin et retour au poste sont
+ceux de tous. Sa charge est sous la clé `"elephant"` de sa fiche : temps
+d'annonce, vitesse, longueur, dégâts en part de la vie du héros, durée de
+l'étourdissement selon la fin de la course (héros touché, manqué, mur).
+
+Pour en poser sur une carte :
+
+1. ajouter le nom de la carte à la ligne `elephants_guerre` de `systemes_reserves.json` ;
+2. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
+3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
+   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+
+`corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
+`bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
 
 ## Boss, créatures neutres, étourdissement
 
