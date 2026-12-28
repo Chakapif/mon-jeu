@@ -366,7 +366,7 @@ func _tester_eteindre_et_rallumer() -> void:
 	var auto: Node = root.get_node("Sauvegarde")
 	auto._automatique = true
 	auto._autre_chemin = CHEMIN
-	var tous := ["arbalete", "arc", "hache_bucheron", "pioche", "longue_vue"]
+	var tous := ["arbalete", "arc", "hache_bucheron", "pioche", "longue_vue", "cuirasse", "cape_elfe", "robe_magicien"]
 	var en_plus := {"hache_bucheron": 3, "hache_bucheron:cuivre": 1, "pioche": 2, "buche": 12}
 	var outils := {"hache_bucheron": 1, "pioche": 1}
 	# le cas, le sac, le coffre, les cadeaux déjà reçus (null : sauvegarde d'avant), combien de fois
