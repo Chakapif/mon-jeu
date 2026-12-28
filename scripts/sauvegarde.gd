@@ -595,17 +595,18 @@ func _borner_les_quantites(partie, lu_compte, abimes: Array) -> void:
 	var sac = joueur.get("inventaire") if joueur is Dictionary else null
 	for cle in sac if sac is Dictionary else {}:
 		_borner(sac, cle, cle, "sac", abimes)
-	for lieu: Array in [[lu_compte, "coffre"], [partie, "au_sol"]]:
+	for lieu: Array in [[lu_compte, "coffre", "coffre"], [partie, "au_sol", "au sol"]]:
 		var piles = lieu[0].get(lieu[1]) if lieu[0] is Dictionary else null
 		for pile in piles if piles is Array else []:
 			if pile is Dictionary:
-				_borner(pile, "quantite", pile.get("cle"), lieu[1], abimes)
+				_borner(pile, "quantite", pile.get("cle"), lieu[2], abimes)
 
 
 func _borner(contenu: Dictionary, champ, cle, lieu: String, abimes: Array) -> void:
 	if not contenu.get(champ) is float or contenu[champ] <= Inventaire.QUANTITE_MAX:
 		return
-	var dit := "%s ×%s (%s), ramené à %d" % [cle, contenu[champ], lieu, Inventaire.QUANTITE_MAX]
+	# minf : au-delà, un nombre peut avoir 300 chiffres.
+	var dit := "%s ×%d (%s), ramené à %d" % [cle, minf(contenu[champ], 1e18), lieu, Inventaire.QUANTITE_MAX]
 	contenu[champ] = float(Inventaire.QUANTITE_MAX)
 	abimes.append(dit)
 	_journal("quantité absurde : " + dit)

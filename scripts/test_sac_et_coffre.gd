@@ -465,7 +465,7 @@ func _tester_quantites_absurdes() -> void:
 		donnees["compte"]["coffre"] = [{"cle": cas[0], "quantite": cas[1]}, {"cle": "casque", "quantite": 1.0}]
 		_ecrire(donnees)
 		var original := FileAccess.get_sha256(CHEMIN)
-		var titre := "%s ×%s" % cas
+		var titre := "%s ×%s" % [cas[0], String.num_scientific(cas[1])]
 		_verifier(_auto.charger(_joueur)["reussite"] and _joueur.inventaire.compter(cas[0]) == borne
 			and _auto.coffre.compter(cas[0]) == borne and _auto.au_sol[0]["quantite"] == borne
 			and _joueur.inventaire.compter("epee:rare") == 1 and _auto.coffre.compter("casque") == 1,
