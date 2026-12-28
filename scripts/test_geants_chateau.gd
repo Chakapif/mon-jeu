@@ -21,7 +21,8 @@ const LIGNES := {
 		{"id": INFERNAL, "niveaux_donnes": 0, "experience_donnee": 200, "points_de_vie": 800},
 	],
 }
-const FORCE := {"vie": 1.0, "vie_par_niveau": 0.1, "degats": 1.0, "degats_par_niveau": 0.0}
+const FORCE := {"vie": 1.0, "vie_par_niveau": 0.1, "vie_au_plus": 1.0, "vie_au_plus_par_niveau": 0.1,
+	"degats": 1.0, "degats_par_niveau": 0.0}
 
 var _geants: Node
 var _copie := "user://test_geants_chateau_%d/" % OS.get_process_id()
