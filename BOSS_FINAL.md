@@ -337,6 +337,11 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 - Cinq fantômes et un Sorcier de 15 m : il faudra mesurer les images par seconde.
 - La mana doit suffire à esquiver, parer et incanter à ce rythme. À vérifier.
 
+### À regarder en essayant
+
+- [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
+- [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
+
 **Les modèles**
 
 | Personnage | Où on en est |
