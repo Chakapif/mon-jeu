@@ -32,6 +32,13 @@ var vague := 0
 ## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
 var attente_potion := 0.0
 
+## Un coup du héros vient d'arriver sur [param cible] (coup_donne.gd, le seul qui
+## l'émet). [param sort] : son nom, "auto_attaque" pour le coup automatique, "?" si
+## personne ne l'a annoncé. [param voulu] : la force du coup. [param pris] : la vie
+## vraiment perdue. [param evite] : pourquoi rien n'a été perdu, "" sinon.
+## À ne pas confondre avec ennemi.coup_donne : là, c'est l'ennemi qui frappe.
+signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String)
+
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
 const CASES_BARRE_OBJETS := 6
@@ -297,6 +304,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	personnage.immortel = false  # jamais d'un personnage à l'autre
 	var donnees_personnage = donnees.get("personnage", {})
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
+		if is_inside_tree():
+			get_node("/root/Debug").annoncer_soin(personnage, "partie chargée")
 		personnage.charger_dictionnaire(donnees_personnage)
 
 	var donnees_inventaire = donnees.get("inventaire", {})

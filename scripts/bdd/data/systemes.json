@@ -28,6 +28,7 @@
 	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
+	"chiffres_degats": false,
 	"curseur": false,
 	"donjon_ouvert": false,
 	"regle_degats": false,

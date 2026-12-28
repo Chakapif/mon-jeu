@@ -259,6 +259,7 @@ func utiliser(cle: String) -> void:
 		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
+		get_node("/root/Debug").annoncer_soin(personnage, cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
 	else:

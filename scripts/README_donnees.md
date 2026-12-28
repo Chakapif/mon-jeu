@@ -347,6 +347,11 @@ Le joueur = un `Personnage` + ce qui lui est propre.
   déjà occupé, l'ancien objet retourne dans l'inventaire avant.
 - `desequiper(emplacement: String) -> bool` — rend l'objet à l'inventaire.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)`.
+- `signal coup_donne(cible, sort, voulu, pris, evite)` — une fois par ennemi touché
+  par le héros. Les chiffres de dégâts l'écoutent ; tout ce qui réagit à ses coups
+  doit faire de même. Pour frapper un ennemi : `CoupDonne.porter(cible, degats)`
+  (`coup_donne.gd`) ou `Explosion.blesser()`, jamais `cible.subir_degats()`
+  directement (`test_coup_donne.gd` le vérifie), après `Debug.annoncer_coup(sort)`.
 
 Pas de `class_name` **volontairement** : ce script est l'autoload "Joueur".
 Si on lui donnait aussi un `class_name Joueur`, Godot aurait deux symboles
