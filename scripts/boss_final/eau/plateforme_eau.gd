@@ -7,7 +7,7 @@ extends PlateformeElement
 ##   0. TENTACULES : elles balaient, attrapent, et dévient les courants ;
 ##   1. ENCRE : 5 s pour tout retenir, puis le noir ; le plancton bleu éclaire ;
 ##   2. TOURBILLON : un entonnoir. Pousser un oursin fait remonter d'un cran.
-## Au troisième oursin tout s'arrête : 8 s de SILENCE pour frapper (l'examen des
+## Au troisième oursin tout s'arrête : 11 s de SILENCE pour frapper (l'examen des
 ## dégâts). Raté : un seul oursin suffit ensuite à rouvrir le silence.
 ##
 ## Tous les nombres : data/boss_final/eau.json ; la conduite, les courants et les
@@ -108,7 +108,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	punitions.regler("air", "tentacule", {"etourdi_s": 2.0})
 	punitions.regler("air", "etreinte", {"etourdi_s": 2.0})
 	var vie: Dictionary = fiche["vie"]
-	var seuil := ExamenDegats.seuil_pour(self, float(fiche["silence"]["duree_s"]))
+	var seuil := ExamenDegats.seuil_pour(self, float(fiche["silence"]["a_frapper_s"]))
 	var points_de_vie := roundi(3.0 * seuil / float(vie["part_du_joueur"]))
 	kraken.reveiller(points_de_vie, get_node("/root/Joueur").personnage.obtenir_niveau())
 	kraken.cible.mort.connect(_sur_mort)
@@ -305,6 +305,7 @@ func _physics_process(delta: float) -> void:
 	coups.avancer(delta)
 	for conduite in _suivis.keys():
 		_mener(conduite, delta)
+	_se_taire_si_pret()
 	if etat == Etat.SILENCE:
 		_se_crisper(delta)
 	encre.avancer(delta, reseau, 1.0 if etat == Etat.CONDUITE else 0.2)
@@ -355,6 +356,7 @@ func _poser_les_courants(plan: Dictionary) -> void:
 	oursins = Oursins.new()
 	add_child(oursins)
 	oursins.preparer(reseau, geste["oursins"])
+	oursins.retours = Labyrinthe.vers_la_gueule(reseau)
 	oursins.au_but.connect(_sur_oursin_arrive)
 	oursins.pousse.connect(_sur_oursin_pousse)
 
@@ -387,16 +389,15 @@ func _poser_les_oursins(reglage: Dictionary) -> void:
 	var places: Array = []
 	for place in reglage["oursins"]:
 		places.append([int(place["branche"]), float(place["distance_m"])])
-	if places.is_empty():  # dans l'encre : au hasard, sur des courants sûrs
-		var libres := range(reseau.branches.size()).filter(func(i: int) -> bool:
-			return reseau.branches[i].sorte == "courant" and not i in pieges \
-				and i != int(fiche["depart"]["branche"]))
-		for n in 3:
-			places.append([libres.pop_at(hasard.randi() % libres.size()), 12.0])
+	if places.is_empty():  # dans l'encre : au hasard, là où l'on peut les pousser
+		var libres := Labyrinthe.vers_la_gueule(reseau).filter(func(i: int) -> bool: return not i in pieges)
+		var premier := hasard.randi() % libres.size()
+		for n in int(reglage["oursins_au_hasard"]):
+			places.append([libres[(premier + n) % libres.size()], 12.0 + 25.0 * (n / libres.size())])
 	for n in places.size():
 		if n >= oursins.liste.size():
 			oursins.ajouter(places[n][0], places[n][1])
-		elif n < voulus or not _reprise:
+		else:
 			oursins.poser(n, places[n][0], places[n][1])
 
 
@@ -525,7 +526,7 @@ func _cran_au_dessus(conduite: Node3D) -> int:
 
 
 func _sur_oursin_arrive(rang: int) -> void:
-	if etat != Etat.CONDUITE:
+	if etat != Etat.CONDUITE or avales >= voulus:
 		return
 	if not kraken.gueule_ouverte:
 		_dire_sans_prix("oursin_manque", "oursin perdu, gueule fermée")
@@ -538,11 +539,16 @@ func _sur_oursin_arrive(rang: int) -> void:
 	_noter("oursin avalé (%d sur %d)" % [avales, voulus])
 	oursin_avale.emit()
 	_regler_la_conduite()
-	if avales >= voulus:
-		_ouvrir_le_silence()
+	_se_taire_si_pret()
 
 
 # --- Le silence ---------------------------------------------------------------
+
+# Il attend que tout le monde soit là : pas de temps perdu à remonter d'une chute.
+func _se_taire_si_pret() -> void:
+	if etat == Etat.CONDUITE and avales >= voulus and _suivis.keys().all(conduit):
+		_ouvrir_le_silence()
+
 
 ## La vie sous laquelle il ne descend pas pendant le silence de cette phase.
 func plancher() -> int:

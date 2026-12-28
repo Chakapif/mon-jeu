@@ -74,7 +74,8 @@ class Branche:
 	var vers: int
 	var sorte := "courant"  # ou "but" : elle finit dans le but, les oursins n'y vont que poussés
 	var poids := 1.0        # part des oursins qui la choisissent
-	var attrait := 0.0      # mètres d'avance auprès d'un joueur qui ne touche à rien
+	var attrait := 0.0      # mètres d'avance auprès d'un joueur qui ne touche à rien ;
+							# négatif : de retard, pour n'y entrer que si on le veut
 	var normale: Curve3D
 	var deviee: Curve3D
 	var est_deviee := false
@@ -181,7 +182,7 @@ func plus_proche(ici: Vector3, direction: Vector3, actuelle := -1, libre := fals
 		var note := ecart + (1.0 - t.dot(direction)) * 2.0
 		if i == actuelle:
 			note -= 0.8
-		if libre:
+		if libre and b.attrait > 0.0 or b.attrait < 0.0 and i != actuelle:
 			note -= b.attrait
 		# Au bout d'une branche, ou avant son début : celle qui continue passe avant.
 		if s < 0.05 or s > longueur(i) - 0.05:

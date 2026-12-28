@@ -141,7 +141,7 @@ func _arrivee() -> void:
 	_verifier(_c().branche == 0 and _c().elan.length() > 20.0, "le joueur part dans un courant")
 	_p.kraken.cible.subir_degats(100)
 	_verifier(_part() == 1.0, "intouchable tant qu'on conduit")
-	_verifier(_p.oursins.presents() == 3, "trois oursins")
+	_verifier(_p.oursins.presents() == 5, "cinq oursins roulent, il en faut trois")
 	await _images(60 * 20)
 	_verifier(_punitions.is_empty() and _c().branche >= 0, "20 s sans rien toucher : porté, jamais puni")
 
@@ -155,7 +155,8 @@ func _oursins() -> void:
 	await _images(60)
 	_verifier(_part() == 1.0 and _p.avales == 0, "gueule fermée : l'oursin explose à côté")
 	await _images(60 * 3)
-	_verifier(_p.oursins.presents() == 3, "et il en revient un")
+	_verifier(_p.oursins.presents() == 5 and _p.reseau.suivantes(_p.oursins.liste[0].branche).any(
+		func(i: int) -> bool: return _p.reseau.branches[i].sorte == "but"), "et il en revient un, là où l'on peut le pousser")
 	_p._gueule = 0.0
 	await _jusqu_a(func() -> bool: return not _p.kraken.yeux_allumes, 1.0)
 	await _jusqu_a(func() -> bool: return _p.kraken.yeux_allumes, 12.0)
@@ -165,8 +166,10 @@ func _oursins() -> void:
 	_p.oursins.pousser(0, _p.reseau.tangente(_but(), 4.0))
 	await _images(60)
 	_verifier(absf(_part() - 0.9) < 0.001 and _p.avales == 1, "gueule ouverte : 10 %% de vie (%.1f %%)" % (_part() * 100.0))
-	_verifier(_p.oursins.presents() == 2, "un oursin avalé ne revient pas")
+	_verifier(_p.oursins.presents() == 4, "un oursin avalé ne revient pas")
 	# Pour de vrai : il fonce tout droit, et tourne vers la gueule juste avant de le heurter.
+	for rang in [2, 3, 4]:
+		_p.oursins.retirer(rang)
 	var but := _but()
 	var avant := -1
 	for i in _p.reseau.branches.size():
@@ -283,15 +286,23 @@ func _silence() -> void:
 	var avant := _pv()
 	_p.kraken.cible.subir_degats(10)
 	_verifier(_pv() == avant - 10, "les coups portent")
-	t = await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.SILENCE, 9.0)
+	t = await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.SILENCE, 12.0)
 	_verifier(_p.phase == 0 and _p.voulus == 1 and _pv() == avant - 10,
 		"raté : même phase, un seul oursin à donner, rien n'est rendu")
 	_donner_un_oursin()
+	await _images(60)  # le temps d'être reposé dans un courant
 	_verifier(_p.etat == _p.Etat.SILENCE and _pv() == avant - 10, "il rouvre le silence sans enlever de vie")
 	_p.kraken.cible.subir_degats(1000000)
 	await _images(2)
 	_verifier(_p.phase == 1 and absf(_part() - 2.0 / 3.0) < 0.001, "réussi : phase suivante, à 67 %")
 	_verifier(not _p.kraken.cible.touchable, "de nouveau intouchable")
+	await _ouvrir()
+	_p._punir_et_sortir(_c(), "avale")
+	for n in 3:
+		_donner_un_oursin()
+	_verifier(_p.etat == _p.Etat.CONDUITE, "il ne se tait pas pendant qu'on tombe")
+	await _jusqu_a(func() -> bool: return _p.etat == _p.Etat.SILENCE, 8.0)
+	_verifier(_p.etat == _p.Etat.SILENCE and _p.conduit(_c()), "mais dès qu'on est revenu")
 
 
 func _encre() -> void:
@@ -301,7 +312,10 @@ func _encre() -> void:
 		if pieges.size() != 4 or not Labyrinthe.tout_mene_au_but(_p.reseau, pieges):
 			_verifier(false, "un labyrinthe sans issue : %s" % [pieges])
 			break
-	_verifier(true, "200 labyrinthes : toujours un chemin sûr jusqu'à la gueule")
+		if pieges.any(func(i: int) -> bool: return Labyrinthe._dans_la_boucle(_p.reseau, i)):
+			_verifier(false, "la boucle du milieu est coupée : %s" % [pieges])
+			break
+	_verifier(true, "200 labyrinthes : toujours un chemin sûr jusqu'à la gueule, et la boucle des oursins entière")
 	await _ouvrir(true, 1)
 	_verifier(_p.pieges.size() == 4 and _p.pieges.all(func(i: int) -> bool: return _p.reseau.branches[i].est_deviee),
 		"quatre courants trahissent, déjà visibles")

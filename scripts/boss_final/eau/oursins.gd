@@ -34,6 +34,8 @@ var reseau: Node3D
 var reglages: Dictionary
 var liste: Array[Oursin] = []
 var hasard := RandomNumberGenerator.new()
+## Les branches où ils reviennent ; vide : n'importe laquelle.
+var retours: Array = []
 
 
 func preparer(courants: Node3D, valeurs: Dictionary) -> void:
@@ -205,7 +207,11 @@ func _au_hasard(choix: Array) -> int:
 func _revenir(rang: int) -> void:
 	var libres := range(reseau.branches.size()).filter(func(i: int) -> bool:
 		var b = reseau.branches[i]
-		return b.sorte != "but" and not b.est_deviee and b.occupee <= 0.0)
+		return b.sorte != "but" and not b.est_deviee and b.occupee <= 0.0 \
+			and (retours.is_empty() or i in retours))
+	if libres.is_empty():
+		liste[rang].retour = 0.5
+		return
 	poser(rang, libres[hasard.randi() % libres.size()], 1.0)
 
 

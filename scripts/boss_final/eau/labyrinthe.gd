@@ -4,14 +4,15 @@ extends RefCounted
 ## =============================================================================
 ## Dans l'encre, quelques courants sont tirés au sort et partent hors de la boule
 ## pour toute la phase : c'est ce qu'il faut retenir pendant les 5 s de lumière.
-## Il reste toujours un chemin sûr de chaque carrefour jusqu'à la gueule.
+## Il reste toujours un chemin sûr de chaque carrefour jusqu'à la gueule, et la
+## boucle du milieu, où roulent les oursins, ne trahit jamais.
 
 
 ## Les branches qui trahissent, tirées au sort : jamais deux au même carrefour.
 static func tirer(reseau: Node3D, nombre: int, hasard: RandomNumberGenerator, sauf: int) -> Array:
 	var pieges: Array = []
 	var permises := range(reseau.branches.size()).filter(func(i: int) -> bool:
-		return i != sauf and reseau.branches[i].sorte == "courant" \
+		return i != sauf and reseau.branches[i].sorte == "courant" and not _dans_la_boucle(reseau, i) \
 			and _voisines(reseau, reseau.branches[i].de).size() > 1)
 	while pieges.size() < nombre and not permises.is_empty():
 		var choisi: int = permises.pop_at(hasard.randi() % permises.size())
@@ -21,6 +22,21 @@ static func tirer(reseau: Node3D, nombre: int, hasard: RandomNumberGenerator, sa
 		if tout_mene_au_but(reseau, pieges + [choisi]):
 			pieges.append(choisi)
 	return pieges
+
+
+## Les courants au bout desquels un oursin poussé peut partir dans la gueule.
+static func vers_la_gueule(reseau: Node3D) -> Array:
+	return range(reseau.branches.size()).filter(func(i: int) -> bool:
+		return reseau.branches[i].sorte != "but" and _touche_la_gueule(reseau, reseau.branches[i].vers))
+
+
+static func _dans_la_boucle(reseau: Node3D, branche: int) -> bool:
+	var b = reseau.branches[branche]
+	return _touche_la_gueule(reseau, b.de) and _touche_la_gueule(reseau, b.vers)
+
+
+static func _touche_la_gueule(reseau: Node3D, carrefour: int) -> bool:
+	return reseau.sorties[carrefour].any(func(i: int) -> bool: return reseau.branches[i].sorte == "but")
 
 
 # Les courants ordinaires qui partent d'un carrefour.
