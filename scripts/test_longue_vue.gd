@@ -7,6 +7,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const OBJET := "longue_vue"
@@ -251,7 +252,7 @@ func _etat_du_jeu() -> Dictionary:
 		"camera": root.get_camera_3d().get_path(), "fov": root.get_camera_3d().fov,
 		"far": root.get_camera_3d().far, "near": root.get_camera_3d().near,
 		"bras": rig.spring_arm.spring_length,
-		"position": _joueur.global_position, "mode": _joueur.process_mode, "corps": _joueur.disable_mode,
+		"position": _joueur.global_position, "pause": paused,
 		"chevalier": _joueur.knight.visible, "intouchable": _combat.intouchable,
 		"environnement": environnement, "brouillard": environnement.fog_enabled,
 		"calques": _carte.find_children("*", "CanvasLayer", true, false).map(func(c): return [c.get_path(), c.visible]),
@@ -487,7 +488,7 @@ func _tester_mouvement() -> void:
 	var regard := Vector2(_vue._lacet, _vue._tangage)
 	_droit(false)
 	await _images(1)
-	_verifier(not _vue.est_ouverte() and _joueur.process_mode == Node.PROCESS_MODE_INHERIT,
+	_verifier(not _vue.est_ouverte() and not paused and _joueur.can_process(),
 		"relâché : on sort tout de suite, le héros répond")
 	await _attendre_la_camera_du_jeu()
 	var rig: Node3D = _joueur.camera_rig
@@ -1021,7 +1022,7 @@ func _tester_noms() -> void:
 	# Un ennemi loin du joueur apparaît quand on le vise.
 	var poste: Dictionary = {}
 	for p in _carte.get_node("BulleEnnemis").obtenir_postes():
-		if not p["charge"] and p["vivant"]:
+		if not p["charge"] and p["vivant"] and Bulle.distance_a_plat(p["position"], ICI) > Bulle.RAYON_SORTIE_ENNEMIS:
 			poste = p
 			break
 	await _viser()
@@ -1030,9 +1031,13 @@ func _tester_noms() -> void:
 		await physics_frame
 		_viser_de_pres(poste["position"] + Vector3.UP * 0.9)
 	_verifier(_vue.vise.get("nom") == Catalogue.obtenir_pnj(poste["id_pnj"])["nom"], "ennemi au loin : %s" % [_vue.vise])
+	_verifier(paused and _vue.vise["noeud"].find_children("*", "GeometryInstance3D", true, false).all(
+		func(g): return g.transparency == 0.0), "le jeu est en pause, on le voit quand même tout de suite")
 	await _lacher()
 	await _physique(5)
-	_verifier(get_nodes_in_group("points_de_vue").is_empty(), "fermée, elle ne garde plus d'ennemis au loin")
+	_verifier(not _carte.get_node("BulleEnnemis").obtenir_postes().any(
+		func(p): return p["charge"] and p["position"].distance_to(poste["position"]) < 1.0),
+		"fermée, elle ne garde plus d'ennemis au loin")
 
 
 # Pose l'œil à quelques mètres, dans une direction dégagée, et vise.
@@ -1086,7 +1091,7 @@ func _tester_retour() -> void:
 	# Désarmé en pleine visée (un autre système) : tout se referme.
 	await _viser()
 	_donnees.reprendre_l_arme()
-	_verifier(not _vue.est_ouverte() and _joueur.process_mode == Node.PROCESS_MODE_INHERIT
+	_verifier(not _vue.est_ouverte() and not paused
 		and _vol.etat == _vol.Etat.CHUTE, "arme changée pendant la visée : elle se ferme et le vol s'arrête")
 	await _lacher()
 	await _images()
@@ -1121,6 +1126,7 @@ func _tester_message() -> void:
 		await process_frame
 		if terminal.est_ouvert():
 			break
+	await _images(1)
 	_verifier(terminal.est_ouvert() and _vue.est_ouverte() and not _curseur_cache(),
 		"clic gauche : la saisie s'ouvre, le curseur revient")
 	_droit(false)
