@@ -46,7 +46,7 @@ func _lancer() -> void:
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["repousser", _repousser], ["repetition", _repetition],
 			["petit", _petit_recul], ["appels", _appels], ["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
-			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["parade", _parades],
+			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["suite", _suite_de_coups], ["parade", _parades],
 			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
@@ -664,6 +664,31 @@ func _gros_coup() -> void:
 func _couleur(zone: Node3D) -> Color:
 	var matiere: Material = zone.material_override
 	return matiere.get_shader_parameter("couleur") if matiere is ShaderMaterial else matiere.albedo_color
+
+
+# Un chef : deux coups qui se parent, un large qui s'évite, puis il souffle.
+func _suite_de_coups() -> void:
+	print("-- Une suite de gros coups --")
+	await _vider()
+	var chef := _poser(Vector3(0.0, 0.0, 2.0), "squelette_hache", true)
+	chef.inebranlable = true
+	chef.donnees = chef.donnees.duplicate(true)
+	chef.donnees["geste_annonce"].merge({"degats_part": 0.001, "etourdi_s": 0.0, "repos_s": 0.0, "recharge_s": 0.0}, true)
+	var coup: Node = chef.get_node("CoupAnnonce")
+	coup._suite = [{"annonce_s": 0.5, "puis_s": 0.2}, {"annonce_s": 0.4, "puis_s": 0.2},
+		{"annonce_s": 0.9, "rayon_m": 4.0, "parable": false, "repos_s": 1.5}]
+	var instants := []
+	coup.commence.connect(func() -> void: instants.append([Engine.get_physics_frames() / 60.0, coup.fiche["parable"], coup.fiche["rayon_m"]]))
+	await _secondes(1.6)
+	_verifier(ControlesEnnemi.de(chef).resiste(), "un chef ne se laisse ni repousser ni étourdir")
+	await _secondes(5.0)
+	_verifier(instants.size() >= 5 and instants.slice(0, 5).map(func(i: Array) -> bool: return i[1]) == [true, true, false, true, true],
+		"deux à parer, un à éviter, et il recommence : %s" % [instants])
+	if instants.size() < 4:
+		return
+	_verifier(instants[2][2] == 4.0 and instants[0][2] == chef.donnees["geste_annonce"]["rayon_m"], "chacun à sa taille")
+	var ecarts := range(3).map(func(i: int) -> float: return instants[i + 1][0] - instants[i][0])
+	_verifier(ecarts[0] < 1.0 and ecarts[1] < 1.0 and ecarts[2] > 2.3, "serrés, puis il souffle : %s s" % [ecarts])
 
 
 func _parades() -> void:
