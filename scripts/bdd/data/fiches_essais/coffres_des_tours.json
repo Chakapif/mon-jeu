@@ -1,0 +1,35 @@
+{
+	"id": "coffres_des_tours",
+	"nom": "Un coffre en haut de chaque tour",
+	"description": "En haut de chacune des quatre tours du dôme, un coffre contre les créneaux, de l'autre côté du cristal. Il contient toujours un équipement, légendaire une fois sur dix, et se remplit à nouveau au bout de 5 minutes.",
+	"ou": "Au sommet des tours du dôme ; « Y aller » mène devant la tour Sud.",
+	"lieu": [
+		0,
+		1.5,
+		154
+	],
+	"comment": "Monter l'escalier, faire le tour du cristal, clic droit sur le coffre. D'en bas, il est hors de portée.",
+	"trace": "\\[butin\\] ramassé .*dans coffre_tour#",
+	"reglages": [
+		{
+			"nom": "Temps de remplissage (s)",
+			"fichier": "scripts/bdd/data/coffres.json",
+			"cle": "sortes.tour.remplissage_s"
+		},
+		{
+			"nom": "Tout ce qui change dans ces coffres (« tour »), contenu compris",
+			"fichier": "scripts/bdd/data/coffres.json",
+			"cle": "sortes"
+		},
+		{
+			"nom": "Place du coffre (nœud PlaceCoffre)",
+			"fichier": "scenes/tour_du_dome.tscn",
+			"cle": ""
+		}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Avec les tours ouvertes (fiche « Tours du dôme ouvertes »), ajouter \"jeu\" à la ligne « coffres_des_tours » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json et recopier « sortes » dans scripts/bdd/data/coffres.json.",
+	"noeud": "",
+	"systeme": "coffres_des_tours"
+}

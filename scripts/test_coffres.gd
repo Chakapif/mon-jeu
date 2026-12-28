@@ -4,6 +4,7 @@ extends SceneTree
 
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 
 var _nb := 0
 var _echecs := 0
@@ -30,6 +31,26 @@ func _ouvrir(carte: String) -> void:
 		await physics_frame
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _de_sorte(sorte: String) -> Array:
+	return get_nodes_in_group("coffres").filter(func(c: Node) -> bool: return c.sorte == sorte)
+
+
+func _verifier_pose(c: Node3D) -> void:
+	var ou: Vector3 = c.global_position
+	var espace: PhysicsDirectSpaceState3D = c.get_world_3d().direct_space_state
+	var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 0.5, ou + Vector3.DOWN * 3.0, 1, [c.get_rid()])
+	var sol := espace.intersect_ray(rayon)
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(1.6, 0.6, 1.2)  # le coffre et un peu d'air autour
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = boite
+	requete.transform = Transform3D(c.global_basis, ou + Vector3.UP * 0.55)
+	requete.exclude = [c.get_rid()]
+	var genes := espace.intersect_shape(requete).map(func(t): return str(t["collider"].get_path()))
+	_verifier(not sol.is_empty() and absf(sol.position.y - ou.y) < 0.15 and genes.is_empty(),
+		"%s en %s : posé, rien dedans %s" % [c.name, ou.snappedf(0.1), genes])
 
 
 func _parts(n: int) -> Dictionary:
@@ -96,6 +117,45 @@ func _tester_jamais_deux(coffres: Array) -> void:
 	_verifier(de_suite == 0 and secs > 0, "5000 coffres ouverts, jamais deux de suite sans équipement (%.0f %% sans)" % (secs / 50.0))
 
 
+## Un coffre au sommet de chaque tour du dôme, qui ne s'ouvre que de là-haut.
+func _tester_coffres_des_tours(touche: InputEventKey) -> void:
+	print("\n-- Un coffre en haut de chaque tour --")
+	var coffres := _de_sorte("tour")
+	var tours := {}
+	for c: Node3D in coffres:
+		var tour := c.get_node("../../..") as Node3D
+		tours[tour.name] = tour.to_local(c.global_position).snappedf(0.01)
+		_verifier_pose(c)
+	_verifier(tours.size() == 4 and tours.values().all(func(ou: Vector3) -> bool: return absf(ou.y - 33.6) < 0.05), "un par tour, sur le toit : %s" % tours)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var trouves := range(5000).map(func(_i: int) -> Dictionary: return Butin.butin_de_coffre(rng, false, "tour"))
+	var legendaires := trouves.filter(func(b: Dictionary) -> bool: return b["rarete"] == "legendaire").size()
+	_verifier(trouves.all(func(b: Dictionary) -> bool: return _sorte(b) != "") and absf(legendaires / 50.0 - 10.0) < 1.5,
+		"toujours un équipement, légendaire dans %.1f %% des coffres (voulu 10)" % (legendaires / 50.0))
+	_verifier(float(Catalogue.reglages_coffres("tour")["remplissage_s"]) == 300.0 and float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0,
+		"plein à nouveau après 300 s ; les coffres ordinaires, toujours 30 s")
+
+	var moi: Node3D = current_scene.get_node("Player")
+	var butin: Node = current_scene.get_node("ButinJoueur")
+	var coffre: Node3D = coffres[0]
+	coffre.butin = {"id": "dague", "rarete": "legendaire", "quantite": 1}
+	for lieu: Array in [["dans la salle, dessous", -32.4, false], ["dans l'escalier, un étage plus bas", -5.0, false], ["sur le toit", 0.0, true]]:
+		moi.global_position = coffre.to_global(Vector3(0, 0.1 + lieu[1], 1.6))
+		butin._unhandled_input(touche)
+		_verifier(coffre.butin.is_empty() == lieu[2],
+			"F %s : %s" % [lieu[0], "il s'ouvre" if lieu[2] else "rien"])
+	_verifier(root.get_node("Debug").id_de(coffre).begins_with("coffre_tour#"), "fichier de partie : « %s »" % root.get_node("Debug").id_de(coffre))
+
+
+func _tester_carte_heritiere() -> void:
+	print("\n-- Une carte qui hérite de la carte d'essai --")
+	CarteHeritiere.preparer()
+	await _ouvrir("essai")
+	_verifier(_de_sorte("").size() == 3 and _de_sorte("tour").is_empty(), "les trois coffres ordinaires, aucun en haut des tours")
+	CarteHeritiere.ranger()
+
+
 func _lancer() -> void:
 	var joueur: Node = root.get_node("Joueur")
 
@@ -122,25 +182,13 @@ func _lancer() -> void:
 
 	print("\n-- Carte d'essai : trois coffres --")
 	await _ouvrir("essai")
-	var coffres := get_nodes_in_group("coffres")
+	var coffres := _de_sorte("")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_verifier(coffres.size() == 3, "3 coffres posés")
 	var hauteurs: Array = coffres.map(func(c): return snappedf(c.global_position.y, 0.01))
 	_verifier(hauteurs.all(func(h): return h > -1.0 and h < 3.0), "au sol : hauteurs %s" % [hauteurs])
-	for c in coffres:
-		var ou: Vector3 = c.global_position
-		var espace: PhysicsDirectSpaceState3D = c.get_world_3d().direct_space_state
-		var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 0.5, ou + Vector3.DOWN * 3.0, 1, [c.get_rid()])
-		var sol := espace.intersect_ray(rayon)
-		var boite := BoxShape3D.new()
-		boite.size = Vector3(1.6, 0.6, 1.2)  # le coffre et un peu d'air autour
-		var requete := PhysicsShapeQueryParameters3D.new()
-		requete.shape = boite
-		requete.transform = Transform3D(c.global_basis, ou + Vector3.UP * 0.55)
-		requete.exclude = [c.get_rid()]
-		var genes := espace.intersect_shape(requete).map(func(t): return str(t["collider"].get_path()))
-		_verifier(not sol.is_empty() and absf(sol.position.y - ou.y) < 0.15 and genes.is_empty(),
-			"%s en %s : posé, rien dedans %s" % [c.name, ou.snappedf(0.1), genes])
+	for c: Node3D in coffres:
+		_verifier_pose(c)
 	comptes = _parts(20000)
 	_verifier(absf(comptes["legendaire"] / 200.0 - 5.0) < 0.6, "arme légendaire : %.2f %% des coffres (voulu 5)" % (comptes["legendaire"] / 200.0))
 	_verifier(["arc", "arbalete", "baton", "cuirasse"].all(func(id): return comptes.has(id)),
@@ -180,6 +228,8 @@ func _lancer() -> void:
 	_verifier(joueur.inventaire.pieces == avant + 400 and coffre.butin.is_empty(), "clic droit : il s'ouvre")
 	_verifier(float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0, "il se remplit à nouveau après 30 s")
 	_verifier(joueur.inventaire.places_prises({"potion_vie": 21}) == 2, "potions par piles de 20")
+	_tester_coffres_des_tours(touche)
+	await _tester_carte_heritiere()
 
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
