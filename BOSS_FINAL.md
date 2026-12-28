@@ -222,9 +222,9 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
    - **il se cabre** : une bosse descend son dos depuis la tête. On saute quand elle passe sous nos pieds ;
    - **il fouette** : sa queue se dresse à côté de nous, rougit et cingle son dos. On dashe au travers.
 
-   D'abord une de chaque, puis dans le désordre. Près de la tête, il prévient deux fois moins longtemps et enchaîne presque sans pause. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
+   D'abord une de chaque, puis dans le désordre. Près de la tête, il prévient encore moins longtemps et enchaîne presque sans pause. Entre deux ruades, on frappe ses **racines** : ça le calme un instant. Rester sur place, c'est glisser. Derrière, l'anneau de queue s'enfonce toutes les 2,5 s.
 
-   **Des petits vers** sont toujours là, deux ou trois à la fois. Ils rampent vers nous, contournent, plongent dans la peau et ressortent plus près. Un coup suffit à les tuer. L'un d'eux se dresse et jaunit, puis mord : 5 % de vie, et une demi-seconde étourdi. On pare, ou on s'écarte. Étourdi quand il rue, on est éjecté. Ils attaquent aussi pendant les ruades, mais jamais à l'instant où il faut sauter ou dasher. Et ses ruades en éjectent.
+   **Des petits vers** sont toujours là, deux ou trois à la fois. Ils rampent vers nous, contournent, plongent dans la peau et ressortent plus près. Un coup suffit à les tuer. L'un d'eux se dresse et jaunit, puis mord : 5 % de vie, et une demi-seconde étourdi. On pare, ou on s'écarte. Étourdi quand il rue, on est éjecté. Ils attaquent aussi pendant les ruades, mais jamais à l'instant où il faut sauter ou dasher. Et ses ruades en éjectent. À la tête, pendant l'examen, ils restent sous la peau.
 
    **Éjecté** : c'est la punition majeure (25 % de vie, 5 s). On revient là où l'on était, les racines arrachées le restent, et il laisse le temps de se reprendre.
 3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur.

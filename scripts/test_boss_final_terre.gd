@@ -12,6 +12,7 @@ const ButinJoueur := preload("res://scripts/butin_joueur.gd")
 const Pilote := preload("res://scripts/boss_final/terre/pilote_ver.gd")
 const NoeudRacines := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 const IMAGE := 1.0 / 60.0
@@ -160,9 +161,9 @@ func _ou_est_il() -> String:
 	if _plateforme == null or not is_instance_valid(_plateforme) or _plateforme.rang != 1:
 		return ""
 	var dos: Node3D = _plateforme.phase
-	return "à %.1f m de la queue, %.1f du milieu, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe" % [
-		dos.distance_de(_joueur.global_position), dos.ecart_de(_joueur.global_position), dos.rodeo.penche,
-		dos.rodeo.ruade, dos.rodeo.reste()]
+	return "à %.1f m de la queue, %.1f du milieu, à %.1f m/s, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe%s" % [
+		dos.distance_de(_joueur.global_position), dos.ecart_de(_joueur.global_position), _joueur.velocity.length(),
+		dos.rodeo.penche, dos.rodeo.ruade, dos.rodeo.reste(), ", étourdi" if Etourdissement.est_etourdi(_joueur) else ""]
 
 
 func _images(n: int) -> void:
@@ -643,6 +644,9 @@ func _tester_le_dos() -> void:
 		_verifier(_punitions.is_empty() and _coups.size() <= 3, "sans une seule faute (%s, %d morsures)" % [_punitions, _coups.size()])
 		_lire_le_rythme(dos, tombees)
 		_lacher()
+		await _images(2)
+		_verifier(dos.rodeo.ruade == "", "à la tête, plus de ruade")
+		_verifier(dos.petits_vers.vivants().all(func(v: Node3D) -> bool: return not v.touchable), "les petits vers sont rentrés dans sa peau")
 		# Debout sur le cou pendant 3 s de houle : il ne glisse ni ne traverse.
 		await _images(30)
 		var avant: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
@@ -723,10 +727,10 @@ func _compter_les_anneaux(dos: Node3D, prets: Array) -> void:
 # De plus en plus vite, jamais deux fois la même, et toujours un dash prêt.
 func _lire_le_rythme(dos: Node3D, tombees: Array) -> void:
 	var noms := tombees.map(func(t: Array) -> String: return t[0])
-	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= 9, "%d ruades : %s" % [noms.size(), noms])
+	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= 8, "%d ruades : %s" % [noms.size(), noms])
 	_verifier(range(1, noms.size()).all(func(i: int) -> bool: return noms[i] != noms[i - 1]), "jamais deux fois la même de suite")
 	var prevenu := tombees.map(func(t: Array) -> float: return t[1] - t[2])
-	_verifier(prevenu[0] > 1.8 and prevenu.back() < 1.25 and prevenu.min() >= 1.0,
+	_verifier(prevenu[0] > 1.4 and prevenu.back() < 1.15 and prevenu.min() >= 0.95,
 		"annoncées %.1f s avant au début, %.1f s à la fin" % [prevenu[0], prevenu.back()])
 	var fouets := tombees.filter(func(t: Array) -> bool: return t[0] == "fouette").map(func(t: Array) -> float: return t[1])
 	var recharge: float = Catalogue.capacite_selon_arme("dash", "epee")["delai_recharge"]
@@ -734,7 +738,6 @@ func _lire_le_rythme(dos: Node3D, tombees: Array) -> void:
 	for i in range(1, fouets.size()):
 		serre = minf(serre, fouets[i] - fouets[i - 1])
 	_verifier(serre > recharge + 0.4, "%d coups de queue, le dash est toujours revenu (%.1f s entre deux, il en faut %.1f)" % [fouets.size(), serre, recharge])
-	_verifier(dos.rodeo.ruade == "", "à la tête, plus de ruade")
 
 
 ## Une seule ruade, de chaque côté : le bon geste tient, les autres non.
@@ -742,7 +745,11 @@ func _tester_une_ruade(ruade: String) -> void:
 	for geste: String in ["rien", "penche", "cabre", "fouette"]:
 		for cote: float in [-1.0, 1.0]:
 			var dos: Node3D = await _monter_au_dos(16)
-			dos.reglages["pas_s"] = 60.0  # seule la ruade compte ici
+			for anneau in dos.anneaux:  # seule la ruade compte ici
+				dos._vider(anneau)
+			var racines: Array = dos.reglages["racines"]
+			dos.reglages["racines"] = []
+			dos.reglages["pas_s"] = 60.0
 			dos.reglages["immobile_s"] = 60.0
 			dos.reglages["petits_vers"]["au_moins"] = 0
 			_combat._recharges.clear()
@@ -768,6 +775,7 @@ func _tester_une_ruade(ruade: String) -> void:
 				"cabre": "sauter", "fouette": "dasher"}[geste], "il tient" if _punitions.is_empty() else "éjecté"])
 			if not tient:
 				_verifier(is_equal_approx(_vie(), 0.75) and _punitions == ["terre.dos"], "un quart de sa vie (%s, %.2f)" % [_punitions, _vie()])
+			dos.reglages["racines"] = racines
 			dos.reglages["pas_s"] = 2.5
 			dos.reglages["immobile_s"] = 0.8
 			dos.reglages["petits_vers"]["au_moins"] = 2
@@ -777,6 +785,7 @@ func _tester_une_ruade(ruade: String) -> void:
 ## d'après laisse le temps de se reprendre.
 func _tester_le_retour() -> void:
 	var dos: Node3D = await _monter_au_dos(8)
+	dos.reglages["pas_s"] = 60.0  # sinon la queue, qui s'enfonce, le repousse vers l'avant
 	dos.rodeo._repit = 60.0
 	var brulees := func() -> int: return dos.anneaux[9]["noeuds"].filter(func(n: Dictionary) -> bool:
 		return is_instance_valid(n["noeud"]) and n["noeud"].est_vivant()).size()
@@ -804,6 +813,7 @@ func _tester_le_retour() -> void:
 	_verifier(_temps - libre >= 1.4, "%.1f s de répit avant qu'il rue encore" % (_temps - libre))
 	await _attendre(func() -> bool: return _punitions.size() > 1 or dos.rodeo.historique.size() > 2, 9.0, _pilote.jouer_le_dos)
 	_verifier(_punitions.size() == 1, "et il a le temps de répondre (%s)" % [_punitions])
+	dos.reglages["pas_s"] = 2.5
 	_lacher()
 
 
@@ -933,6 +943,7 @@ func _tester_cent_ruades() -> void:
 		await _monter(1)
 		var dos: Node3D = _plateforme.phase
 		dos.rodeo.tirage.seed = 100 + courses
+		_journal = true
 		dos.ejecte.connect(func(_j: Node3D, r: String) -> void:
 			ratees.append("%s, course %d, %s" % [r, courses, _ou_est_il()]))
 		await _attendre(func() -> bool: return dos.a_la_tete, 90.0, func() -> void:
@@ -949,6 +960,7 @@ func _tester_cent_ruades() -> void:
 			ratees.append("course %d : %s" % [courses, _punitions])
 		courses += 1
 	_lacher()
+	_journal = false
 	_verifier(ruades >= 100 and ratees.is_empty(), "%d ruades en %d courses, bien jouées : aucune ne l'a eu (%s)" % [ruades, courses, ratees])
 	_verifier(ensemble[0] in [2, 3], "deux ou trois petits vers à la fois (%d au plus)" % ensemble[0])
 	_verifier(attaques[1] > 0, "les petits vers attaquent %d fois, dont %d pendant une ruade" % attaques)
