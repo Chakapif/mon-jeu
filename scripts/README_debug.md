@@ -225,7 +225,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[progression]` | expérience, niveau atteint |
 | `[combat]` | mort du joueur (et le détail des combats) |
 | `[vagues]` | vague finie |
-| `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris |
+| `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient |
 
 ### Un seul identifiant pour suivre un ennemi
 
