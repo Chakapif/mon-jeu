@@ -145,6 +145,7 @@ func _lancer() -> void:
 	await _essayer_les_touches()
 	await _essayer_la_place()
 	await _essayer_les_fiches()
+	await _essayer_les_systemes_eteints()
 	await _essayer_la_carte_de_jeu()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -424,6 +425,48 @@ func _essayer_les_fiches() -> void:
 		"le fichier du coordinateur n'est pas touché")
 	await _touche(KEY_ESCAPE)
 	_verifier(not _panneau.est_ouvert() and not _essai.get_node("MenuPause").est_ouvert(), "Échap la ferme, sans le menu")
+
+
+# Une fiche dont le système est éteint sur la carte ouverte ne se montre pas.
+func _essayer_les_systemes_eteints() -> void:
+	print("\n-- Sans --terminal : les systèmes éteints --")
+	var liste: Node = _panneau.liste
+	var avant := _rangees()
+	_verifier(liste._fiches.values().all(func(f: Dictionary) -> bool:
+		return f["etat"] != "jouable" or f["id"] in avant), "carte d'essai : aucune fiche jouable ne manque")
+	if not liste.est_cochee("tour_ouverte"):
+		liste.cliquer("tour_ouverte")
+
+	# F1, pour comparer : la fiche reste.
+	Catalogue.forcer_systeme("tour_ouverte", false)
+	liste.relire()
+	await _images()
+	_verifier(_rangees() == avant, "un système éteint avec F1 garde sa fiche")
+	Catalogue.forcer_systeme("tour_ouverte", true)
+
+	# Comme sur une carte où ce système est éteint.
+	liste._allumes.erase("tour_ouverte")
+	Catalogue.forcer_systeme("tour_ouverte", false)
+	liste.relire()
+	await _images()
+	_verifier(_rangees() == avant.filter(func(id: String) -> bool: return id != "tour_ouverte"),
+		"éteint sur la carte : sa fiche, et elle seule, disparaît")
+	Catalogue.forcer_systeme("tour_ouverte", true)
+	liste.relire()
+	await _images()
+	_verifier(_rangees() == avant and liste.est_cochee("tour_ouverte"), "allumé avec F1 : elle revient, encore cochée")
+	Catalogue.revenir_aux_differences()
+
+	# Une ligne écrite par le coordinateur se montre toujours.
+	liste._allumes.erase("tour_ouverte")
+	Catalogue.forcer_systeme("tour_ouverte", false)
+	Liste.par_le_fichier = true
+	_ecrire(Liste.FICHIER, TOUR)
+	liste.relire()
+	await _images()
+	_verifier(_rangees() == ["tour_ouverte"], "avec --terminal, une fiche demandée se montre toujours")
+	Liste.par_le_fichier = false
+	Catalogue.revenir_aux_differences()
 
 
 func _essayer_la_carte_de_jeu() -> void:

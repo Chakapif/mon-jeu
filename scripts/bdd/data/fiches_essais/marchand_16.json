@@ -17,5 +17,5 @@
 	"issue": 10,
 	"passer_au_jeu": "Reporter essai/marchand.json dans scripts/bdd/data/marchand.json, avec \"equipement_16\" pour les nouvelles pièces, et \"butin_a_niveau\" pour le niveau : sans eux, ils vendent seulement les anciennes pièces, au niveau 1.",
 	"noeud": "",
-	"systeme": ""
+	"systeme": "equipement_16"
 }
