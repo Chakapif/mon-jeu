@@ -8,6 +8,9 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## Un autre objet vient d'être choisi.
 signal change
 
+const CHOISI := Color("#3d3522")
+const BORD_CHOISI := Color("#e8c987")
+
 var _groupe: ButtonGroup
 var _argent := 0
 
@@ -37,4 +40,12 @@ func _texte(cle: String) -> String:
 func _adapter(bouton: Button, _cle: String) -> void:
 	bouton.toggle_mode = true
 	bouton.button_group = _groupe
+	# Le fond d'un bouton enfoncé est presque noir : il ne se voit pas sur la fenêtre.
+	var style := bouton.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
+	if style != null:
+		style.bg_color = CHOISI
+		style.border_color = BORD_CHOISI
+		style.set_border_width_all(1)
+		for etat in ["pressed", "hover_pressed"]:
+			bouton.add_theme_stylebox_override(etat, style)
 	bouton.toggled.connect(func(_enfonce: bool) -> void: change.emit())

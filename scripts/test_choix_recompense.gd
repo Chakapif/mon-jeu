@@ -123,6 +123,8 @@ func _tester_choix() -> void:
 	var bague: Button = boutons.filter(func(b: Button) -> bool: return b.get_meta("cle").begins_with("anneau_esprit"))[0]
 	await _cliquer(bague)
 	_verifier(_dialogue.choix.choisi() == "anneau_esprit:legendaire:60" and not _dialogue.bouton_prendre.disabled, "clic : l'anneau est choisi")
+	_verifier(bague.get_theme_stylebox("pressed").bg_color.v > _dialogue.panneau.get_theme_stylebox("panel").bg_color.v + 0.1,
+		"ce qui est choisi ressort sur le fond")
 	await _cliquer(_dialogue.bouton_prendre)
 	_verifier(_donnees.inventaire.compter("anneau_esprit:legendaire:60") == 1, "il est dans le sac")
 	var ecrit: Array = Array(FileAccess.get_file_as_string(journal._chemin_fichier).split("\n")).filter(
