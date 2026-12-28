@@ -431,8 +431,8 @@ def trous(evenements):
 
 def en_clair(e):
     if e["quoi"] == "coup":
-        return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s%s" % (
-            e["de"], e["a"], e["avec"], e["brut"], e["pris"],
+        return "[DEGATS] %s -> %s : %s %d%s, pris %d%s, vie %d/%d%s%s" % (
+            e["de"], e["a"], e["avec"], e["brut"], " critique" if "critique" in e else "", e["pris"],
             " (%s)" % e["evite"] if "evite" in e else "", e["vie"], e["max"],
             ", en %d coups" % e["coups"] if "coups" in e else "", ", MORT" if "mortel" in e else "")
     if e["quoi"] == "vie":

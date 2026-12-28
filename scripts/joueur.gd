@@ -40,8 +40,9 @@ var attente_objet := 0.0
 ## l'émet). [param sort] : son nom, "auto_attaque" pour le coup automatique, "?" si
 ## personne ne l'a annoncé. [param voulu] : la force du coup. [param pris] : la vie
 ## vraiment perdue. [param evite] : pourquoi rien n'a été perdu, "" sinon.
+## [param critique] : le coup a été doublé, « voulu » compris.
 ## À ne pas confondre avec ennemi.coup_donne : là, c'est l'ennemi qui frappe.
-signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String)
+signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: String, critique: bool)
 
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.

@@ -221,7 +221,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			emplacements.append({})
 		else:
 			var arme: String = _joueur.personnage.equipement.obtenir("arme")
-			var lancee: Dictionary = _joueur.capacite(id_sort)
+			var lancee: Dictionary = _joueur.personnage.presser(_joueur.capacite(id_sort))
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
 				"id": id_sort,

@@ -36,6 +36,7 @@ class Chiffre:
 	var cible: Node3D
 	var genre := ""      # « auto », « sort » ou « mot » : ne s'additionne qu'au même
 	var fort := false
+	var critique := false
 	var total := 0
 	var texte := ""
 	var taille := 0      # de la police
@@ -90,7 +91,7 @@ func taille() -> float:
 	return taille_choisie if taille_choisie > 0.0 else float(reglages["taille"])
 
 
-func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String) -> void:
+func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String, critique: bool) -> void:
 	var genre := "auto" if sort == COUP_AUTOMATIQUE else "sort"
 	var nombre := pris
 	var mot := ""
@@ -110,6 +111,7 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 		chiffre.cible = cible
 		chiffre.genre = genre
 		chiffre.fort = false
+		chiffre.critique = false
 		chiffre.total = 0
 		chiffre.age = 0.0
 		chiffre.place = Vector2.INF
@@ -121,6 +123,7 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 	chiffre.ajoute_a = chiffre.age
 	chiffre.total += nombre
 	chiffre.fort = chiffre.fort or tue or mot == "" and evite == "" and _est_gros(cible, chiffre.total)
+	chiffre.critique = chiffre.critique or critique and mot == ""
 	_habiller(chiffre, mot)
 	_silence = 0.0
 	if chiffre.total > _bilan["plus_gros"]:
@@ -156,8 +159,8 @@ func _prendre() -> Chiffre:
 
 
 func _habiller(chiffre: Chiffre, mot: String) -> void:
-	var style: Dictionary = reglages["styles"]["fort" if chiffre.fort else chiffre.genre]
-	chiffre.texte = mot if mot != "" else str(chiffre.total)
+	var style: Dictionary = reglages["styles"]["critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)]
+	chiffre.texte = mot if mot != "" else str(chiffre.total) + ("!" if chiffre.critique else "")
 	chiffre.taille = maxi(roundi(float(style["taille"]) * taille()), 1)
 	chiffre.couleur = Color(str(style["couleur"]))
 	chiffre.largeur = _police.get_string_size(

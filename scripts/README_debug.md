@@ -368,7 +368,8 @@ dernières parties sont gardées.
 ```
 
 - `brut` : le coup avant l'armure. `pris` : la vie vraiment perdue. L'écart est l'armure,
-  ou ce qui dépassait la vie qui restait (`"mortel":true`).
+  ou ce qui dépassait la vie qui restait (`"mortel":true`). `"critique":true` : un coup critique
+  du héros, `brut` est déjà doublé.
 - `pris` à 0 : `evite` dit pourquoi (`bouclier`, `invincible`, `hors d'atteinte`, `palier`
   comme le Sorcier du dernier duel, `déjà mort`, `intouchable`, `immortel` avec `/immortel` à
   1 point de vie, `mannequin` qui ne perd jamais de vie).

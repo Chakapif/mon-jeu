@@ -38,6 +38,15 @@
   "critique_multiplie": {
    "type": "number"
   },
+  "incantation_min_s": {
+   "type": "number"
+  },
+  "sans_hate": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
   "points": {
    "type": "object"
   },
@@ -59,6 +68,8 @@
   "liste",
   "pour_cent_points",
   "critique_multiplie",
+  "incantation_min_s",
+  "sans_hate",
   "points",
   "poids",
   "tendances",

@@ -81,8 +81,10 @@ func _physics_process(delta: float) -> void:
 	_cible = _combat._cible_du_clic()
 	var tir := _tir()
 	var geste := "frappe_auto" if tir.is_empty() else "tir_auto"
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge else _talents().valeur(geste + ".intervalle",
-		Catalogue.reglage("auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))
+	var rythme := {"delai_recharge": _talents().valeur(geste + ".intervalle",
+		Catalogue.reglage("auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))}
+	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
+		else get_node("/root/Joueur").personnage.presser(rythme)["delai_recharge"]
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)
@@ -159,7 +161,7 @@ func _porter() -> void:
 		_combat.bonus_degats, heros.caracteristique_de({}))
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
-	CoupDonne.porter(_cible, degats)
+	degats = CoupDonne.porter(_cible, degats)
 	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
