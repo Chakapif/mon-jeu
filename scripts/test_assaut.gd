@@ -7,7 +7,7 @@ extends SceneTree
 ## test_vagues_chateau.gd, la force des coups dans test_danger.gd.
 
 const Assaut := preload("res://scripts/assaut.gd")
-const NOMBRES := [12, 14, 17, 20, 24, 28, 32, 36, 40]
+const NOMBRES := [36, 43, 52, 62, 75, 90, 107, 129, 155]
 const EXPERIENCES := [300, 400, 550, 700, 900, 1100, 1350, 1650, 2000]
 
 var _echecs := 0
@@ -61,22 +61,26 @@ func _les_donnees() -> void:
 		var groupes := Assaut.composition(i + 1, 5)
 		var gain := roundi(50.0 * Assaut.part_de_recompense(i + 1)) * _nombre(groupes)
 		bonnes = bonnes and _nombre(groupes) == NOMBRES[i] and _bien_formee(groupes) \
-				and absf(gain - EXPERIENCES[i]) <= EXPERIENCES[i] * 0.03
-	_verifier(bonnes, "%s ennemis, routes et ennemis connus, expérience inchangée à 3 %% près" % [NOMBRES])
+				and absf(gain - EXPERIENCES[i]) <= EXPERIENCES[i] * 0.05
+	_verifier(bonnes, "%s ennemis, routes et ennemis connus, expérience inchangée à 5 %% près (chacun en donne un nombre entier)" % [NOMBRES])
+	var montee: Array = range(1, 9).map(func(i: int) -> float: return float(_nombre(Assaut.composition(i + 1, 5))) / _nombre(Assaut.composition(i, 5)))
+	_verifier(montee.min() > 1.17 and montee.max() < 1.23, "un cinquième de plus à chaque vague (de %.2f à %.2f fois)" % [montee.min(), montee.max()])
+	var paquets: Array = range(1, 10).reduce(func(tous: Array, i: int) -> Array: return tous + Assaut.composition(i, 5).map(_taille), [])
+	_verifier(paquets.min() >= 15 and paquets.max() <= 36, "de gros paquets, dont deux tiennent ensemble (de %d à %d)" % [paquets.min(), paquets.max()])
 	_verifier(Assaut.composition(10, 5).is_empty(), "vague 10 : aucune foule, c'est Cethiel")
 	var copie := Assaut.composition(1, 5)
 	copie[0]["ennemis"]["squelette_guerrier"] = 99
-	_verifier(_nombre(Assaut.composition(1, 5)) == 12, "changer une vague reçue ne change pas les données")
+	_verifier(_nombre(Assaut.composition(1, 5)) == NOMBRES[0], "changer une vague reçue ne change pas les données")
 
 
 func _la_formule() -> void:
 	print("\n-- Les vagues calculées --")
-	for cas in [[11, 41], [25, 48], [59, 56], [98, 56], [499, 56]]:
+	for cas in [[11, 159], [25, 187], [59, 217], [98, 217], [499, 217]]:
 		var bonne := true
 		for graine in range(1, 51):
 			var groupes := Assaut.composition(cas[0], graine)
 			bonne = bonne and _nombre(groupes) == cas[1] and _bien_formee(groupes) \
-					and groupes.all(func(g: Dictionary) -> bool: return _taille(g) <= 22)
+					and groupes.all(func(g: Dictionary) -> bool: return _taille(g) <= 36)
 		_verifier(bonne, "vague %d : %d ennemis, 50 graines" % cas)
 	_verifier(Assaut.composition(34, 7) == Assaut.composition(34, 7), "même graine, même foule")
 	var foules := {}
@@ -86,7 +90,7 @@ func _la_formule() -> void:
 	var routes := {}
 	for g in Assaut.composition(34, 7):
 		routes[g["route"]] = true
-	_verifier(routes.size() == 3, "ses trois paquets viennent de trois routes")
+	_verifier(routes.size() == 3, "ses paquets viennent de trois routes")
 	_verifier(is_equal_approx(Assaut.vie_de(9), 2.1) and is_equal_approx(Assaut.vie_de(11), 2.4)
 		and is_equal_approx(Assaut.vie_de(40), 6.75) and Assaut.vie_de(41) > 6.75 * 1.03
 		and is_equal_approx(Assaut.vie_de(999), 1000.0), "vie : 2,1 à la 9, 2,4 à la 11, 6,75 à la 40, 1000 au plus")

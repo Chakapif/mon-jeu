@@ -7,7 +7,7 @@
 	"fin": {"rayon_foule_m": 8, "foule_des": 5, "court_s": 300},
 	"butin": {"depart": {"commun": 60, "peu_commun": 28, "rare": 10, "epique": 2, "legendaire": 0}, "arrivee": {"commun": 24, "peu_commun": 28, "rare": 28, "epique": 15, "legendaire": 5}, "a_la_vague": 9},
 	"combat_final": {"cethiel": 74000, "relevee": [0.6, 0.4], "dragon": 7100},
-	"renfort": {"vie": [0.45, 0.47, 0.55, 1.1, 1.35, 1.6, 1.8, 1.95, 2.1], "part_de_recompense": [0.5, 0.57, 0.65, 0.7, 0.75, 0.79, 0.84, 0.92, 1]},
+	"renfort": {"vie": [0.45, 0.47, 0.55, 1.1, 1.35, 1.6, 1.8, 1.95, 2.1], "part_de_recompense": [0.16, 0.18, 0.22, 0.22, 0.24, 0.24, 0.26, 0.26, 0.26]},
 	"danger": {"secondes": [12.53, 11.27, 10, 8.13, 6.87, 5.93, 5, 3.73, 3.13], "force_du_heros": [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8], "attaquants": 8, "un_de_plus_toutes_les": 5, "attaquants_max": 16, "coup_max": 0.12, "coup_max_special": 0.25, "vie_basse": 0.3},
 	"plaisirs": {
 		"coup_de_foule": {"actif": true, "des": 10, "fenetre_s": 0.3, "ralenti": 0.25, "duree_reelle_s": 0.25, "repos_s": 3, "phrase_une_fois_sur": 3},
@@ -31,13 +31,14 @@
 	},
 	"_boss": "Au-delà de la dernière ligne, les deux dernières reviennent à tour de rôle.",
 	"sans_fin": {
-		"nombre": {"depart": 40, "par_vague": 0.5, "maximum": 56}, "groupe_max": 22, "entre_groupes_s": 14,
+		"nombre": {"depart": 155, "par_vague": 2, "maximum": 217}, "groupe_max": 36, "entre_groupes_s": 14,
 		"vie_par_vague": 0.15, "vie_apres_40": 1.04, "vie_max": 1000, "degats_par_vague": 1.06,
 		"part_hache": 0.2, "part_bretteur": 0.2,
 		"briseurs": {"depart": 1, "un_toutes_les": 8, "maximum": 8},
 		"brutes": {"une_toutes_les": 10, "maximum": 4}
 	},
-	"maximum_vivants": 24,
+	"maximum_vivants": 72,
+	"_maximum_vivants": "Le plus de squelettes en même temps ; les autres attendent leur tour, par paquets entiers. 72 : au moins 90 images par seconde, 60 pendant une pluie (mesuré le 2026-12-28). Un paquet doit tenir dedans.",
 	"depart_s": 3,
 	"depart_m": [60, 55, 75, 90, 90, 90, 100, 100, 100],
 	"marche": {"allure": 3.5, "allure_dedans": 4.5, "repere_m": 12, "repere_tetu_m": 2.5, "rancune_s": 6, "lache_m": 25, "largeur": 5, "largeur_porte": 1.6, "ecart_du_groupe_m": 3, "coince_s": 8},
@@ -51,52 +52,52 @@
 	"_vagues": "Un paquet part apres_s secondes après depart_s, sur sa route. Au-delà de la dernière vague écrite : la formule sans_fin.",
 	"vagues": {
 		"1": [
-			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 6}},
-			{"route": "ouest", "apres_s": 12, "ennemis": {"squelette_guerrier": 6}}
+			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 18}},
+			{"route": "ouest", "apres_s": 12, "ennemis": {"squelette_guerrier": 18}}
 		],
 		"2": [
-			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 5, "squelette_bretteur": 2}},
-			{"route": "ouest", "apres_s": 14, "ennemis": {"squelette_guerrier": 4, "squelette_bretteur": 3}}
+			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 16, "squelette_bretteur": 6}},
+			{"route": "ouest", "apres_s": 14, "ennemis": {"squelette_guerrier": 12, "squelette_bretteur": 9}}
 		],
 		"3": [
-			{"route": "nord", "apres_s": 0, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1}},
-			{"route": "nord", "apres_s": 13, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1}},
-			{"route": "nord", "apres_s": 26, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "brute": 1}}
+			{"route": "nord", "apres_s": 0, "ennemis": {"squelette_guerrier": 15, "squelette_hache": 3}},
+			{"route": "nord", "apres_s": 13, "ennemis": {"squelette_guerrier": 14, "squelette_hache": 3}},
+			{"route": "nord", "apres_s": 26, "ennemis": {"squelette_guerrier": 9, "squelette_hache": 7, "brute": 1}}
 		],
 		"4": [
-			{"route": "sud", "apres_s": 0, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 2}},
-			{"route": "sud", "apres_s": 15, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1, "squelette_bretteur": 1}},
-			{"route": "sud", "apres_s": 30, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1}}
+			{"route": "sud", "apres_s": 0, "ennemis": {"squelette_guerrier": 14, "squelette_hache": 7}},
+			{"route": "sud", "apres_s": 15, "ennemis": {"squelette_guerrier": 15, "squelette_hache": 3, "squelette_bretteur": 3}},
+			{"route": "sud", "apres_s": 30, "ennemis": {"squelette_guerrier": 14, "squelette_hache": 3, "squelette_bretteur": 3}}
 		],
 		"5": [
-			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 2}},
-			{"route": "nord", "apres_s": 16, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1, "squelette_bretteur": 3}},
-			{"route": "ouest", "apres_s": 32, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1, "squelette_bretteur": 3}}
+			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 16, "squelette_hache": 3, "squelette_bretteur": 6}},
+			{"route": "nord", "apres_s": 16, "ennemis": {"squelette_guerrier": 12, "squelette_hache": 3, "squelette_bretteur": 10}},
+			{"route": "ouest", "apres_s": 32, "ennemis": {"squelette_guerrier": 13, "squelette_hache": 3, "squelette_bretteur": 9}}
 		],
 		"6": [
-			{"route": "sud", "apres_s": 0, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "ouest", "apres_s": 14, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "sud", "apres_s": 28, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "ouest", "apres_s": 42, "ennemis": {"squelette_guerrier": 4, "squelette_hache": 1, "squelette_hache_bouclier": 2}}
+			{"route": "sud", "apres_s": 0, "ennemis": {"squelette_guerrier": 12, "squelette_hache": 4, "squelette_bretteur": 4, "squelette_hache_bouclier": 3}},
+			{"route": "ouest", "apres_s": 14, "ennemis": {"squelette_guerrier": 14, "squelette_hache": 3, "squelette_bretteur": 3, "squelette_hache_bouclier": 3}},
+			{"route": "sud", "apres_s": 28, "ennemis": {"squelette_guerrier": 13, "squelette_hache": 3, "squelette_bretteur": 3, "squelette_hache_bouclier": 3}},
+			{"route": "ouest", "apres_s": 42, "ennemis": {"squelette_guerrier": 12, "squelette_hache": 3, "squelette_hache_bouclier": 7}}
 		],
 		"7": [
-			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 2, "squelette_bretteur": 1}},
-			{"route": "sud", "apres_s": 15, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 2, "squelette_bretteur": 1}},
-			{"route": "ouest", "apres_s": 30, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "sud", "apres_s": 45, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1, "brute": 1}}
+			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 16, "squelette_hache": 7, "squelette_bretteur": 4}},
+			{"route": "sud", "apres_s": 15, "ennemis": {"squelette_guerrier": 16, "squelette_hache": 7, "squelette_bretteur": 4}},
+			{"route": "ouest", "apres_s": 30, "ennemis": {"squelette_guerrier": 17, "squelette_hache": 4, "squelette_bretteur": 3, "squelette_hache_bouclier": 3}},
+			{"route": "sud", "apres_s": 45, "ennemis": {"squelette_guerrier": 19, "squelette_hache": 3, "squelette_bretteur": 3, "brute": 1}}
 		],
 		"8": [
-			{"route": "nord", "apres_s": 0, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 2, "squelette_bretteur": 1}},
-			{"route": "ouest", "apres_s": 16, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "nord", "apres_s": 32, "ennemis": {"squelette_guerrier": 6, "squelette_hache": 2, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "ouest", "apres_s": 48, "ennemis": {"squelette_guerrier": 6, "squelette_hache": 2, "squelette_bretteur": 1, "brute": 1}}
+			{"route": "nord", "apres_s": 0, "ennemis": {"squelette_guerrier": 21, "squelette_hache": 8, "squelette_bretteur": 4}},
+			{"route": "ouest", "apres_s": 16, "ennemis": {"squelette_guerrier": 20, "squelette_hache": 4, "squelette_bretteur": 4, "squelette_hache_bouclier": 4}},
+			{"route": "nord", "apres_s": 32, "ennemis": {"squelette_guerrier": 18, "squelette_hache": 7, "squelette_bretteur": 4, "squelette_hache_bouclier": 3}},
+			{"route": "ouest", "apres_s": 48, "ennemis": {"squelette_guerrier": 21, "squelette_hache": 7, "squelette_bretteur": 3, "brute": 1}}
 		],
 		"9": [
-			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 2, "brute": 1}},
-			{"route": "nord", "apres_s": 14, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "sud", "apres_s": 28, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "nord", "apres_s": 42, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1, "squelette_hache_bouclier": 1}},
-			{"route": "ouest", "apres_s": 56, "ennemis": {"squelette_guerrier": 5, "squelette_hache": 1, "squelette_bretteur": 1, "brute": 1}}
+			{"route": "ouest", "apres_s": 0, "ennemis": {"squelette_guerrier": 22, "squelette_hache": 8, "brute": 1}},
+			{"route": "nord", "apres_s": 14, "ennemis": {"squelette_guerrier": 19, "squelette_hache": 4, "squelette_bretteur": 4, "squelette_hache_bouclier": 4}},
+			{"route": "sud", "apres_s": 28, "ennemis": {"squelette_guerrier": 19, "squelette_hache": 4, "squelette_bretteur": 4, "squelette_hache_bouclier": 4}},
+			{"route": "nord", "apres_s": 42, "ennemis": {"squelette_guerrier": 19, "squelette_hache": 4, "squelette_bretteur": 4, "squelette_hache_bouclier": 4}},
+			{"route": "ouest", "apres_s": 56, "ennemis": {"squelette_guerrier": 22, "squelette_hache": 4, "squelette_bretteur": 4, "brute": 1}}
 		]
 	}
 }

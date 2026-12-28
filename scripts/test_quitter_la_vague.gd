@@ -189,6 +189,6 @@ func _foule_abimee() -> void:
 	_joueur.assaut.foule = {"vague": 4, "vivants": 12}
 	await _quitter_et_revenir()
 	await _secondes(5.0)
-	_verifier(_vagues.numero == 4 and _vagues._total == 20 and _vagues.ennemis_vivants().size() == 7 and absf(_joueur.assaut.vie - 0.3) < 0.01,
+	_verifier(_vagues.numero == 4 and _vagues._total == 62 and _vagues.ennemis_vivants().size() == 21 and absf(_joueur.assaut.vie - 0.3) < 0.01,
 		"la vague reprend depuis son début, le château garde ses dégâts")
 	_vagues.commande(PackedStringArray(["stop"]))
