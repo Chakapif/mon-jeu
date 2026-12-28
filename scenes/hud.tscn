@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/barre_experience.gd" id="7_xp"]
 [ext_resource type="Texture2D" path="res://assets/icones/interface/carte.svg" id="8_carte"]
 [ext_resource type="Script" path="res://scripts/barre_reputation.gd" id="9_reputation"]
+[ext_resource type="Script" path="res://scripts/barre_vitesse.gd" id="10_vitesse"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pv_fond"]
 bg_color = Color(0.15, 0.1, 0.1, 0.7)
@@ -34,6 +35,13 @@ corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana_remplissage"]
 bg_color = Color(0.18, 0.42, 0.85, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vitesse_remplissage"]
+bg_color = Color(0.45, 0.85, 0.85, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
@@ -145,6 +153,20 @@ theme_override_font_sizes/font_size = 14
 text = "50 / 50"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BarreVitesse" type="ProgressBar" parent="Racine/ZoneVitales"]
+visible = false
+layout_mode = 0
+offset_top = 53.0
+offset_right = 220.0
+offset_bottom = 59.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_mana_fond")
+theme_override_styles/fill = SubResource("StyleBoxFlat_vitesse_remplissage")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+script = ExtResource("10_vitesse")
 
 [node name="BarreActions" type="HBoxContainer" parent="Racine"]
 layout_mode = 0

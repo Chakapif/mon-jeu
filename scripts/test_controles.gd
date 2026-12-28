@@ -45,7 +45,7 @@ func _lancer() -> void:
 	for partie: Array in [["jeu", _carte_de_jeu], ["repousser", _repousser], ["repetition", _repetition],
 			["petit", _petit_recul], ["appels", _appels], ["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
 			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["parade", _parades],
-			["heros", _heros], ["signes", _signes], ["mort", _mort], ["sol", _vrai_sol]]:
+			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
 		var carte := "jeu" if partie[0] == "jeu" else "essai"
@@ -64,6 +64,7 @@ func _ouvrir(carte: String) -> void:
 	while current_scene == null or current_scene.scene_file_path != chemin:
 		await process_frame
 	_scene = current_scene
+	Catalogue.forcer_systeme("attaque_1_zone", false)  # on compte les coups d'un seul ennemi
 	await _images(5)
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis"]:
 		var noeud := _scene.get_node_or_null(nom)
@@ -537,6 +538,21 @@ func _sorts() -> void:
 	_verifier(not ControlesEnnemi.de(e).etourdi(), "libre après 1,5 s")
 	await _equiper("epee")
 
+	Catalogue.forcer_systeme("attaque_1_zone", true)
+	await _vider()
+	e = _poser(Vector3(0.0, 0.0, 2.0))
+	var voisin := _poser(Vector3(3.0, 0.0, 2.0))
+	await _images(5)
+	_choisir(e)
+	depart = e.global_position
+	var a_cote := voisin.global_position
+	await _touche(KEY_1)
+	await _secondes(0.9)
+	_verifier(absf(e.global_position.z - depart.z - 5.0) < 0.3 and _a_plat(a_cote, voisin.global_position) < 0.1
+		and voisin.personnage.obtenir_pv() == e.personnage.obtenir_pv() and e.personnage.obtenir_pv() < 1000000,
+		"touche 1 en zone (test) : le voisin est blessé autant, seule la cible recule")
+	Catalogue.forcer_systeme("attaque_1_zone", false)
+
 
 func _coup_simple() -> void:
 	print("-- Un coup simple n'arrête pas un coup, un coup puissant si --")
@@ -722,6 +738,49 @@ func _signes() -> void:
 	_verifier(givre != null and not givre.visible, "qui disparaît")
 	await _secondes(1.5)
 	_verifier(get_nodes_in_group("textes_de_combat").is_empty(), "aucun texte ne reste")
+
+
+# Ce que la partie garde de ces essais : outils/lire_partie.py les cherche.
+func _traces() -> void:
+	print("-- Le journal de partie --")
+	var journal: Node = load("res://scripts/debug_log.gd").new()
+	journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	journal.verbosite = "minimal"
+	root.add_child(journal)
+	var modules: Dictionary = root.get_node("Debug")._modules
+	modules["log"] = journal
+
+	await _vider()
+	var e := _poser(Vector3(0.0, 0.0, 5.0))
+	_poser(Vector3(0.0, 0.0, 9.0))
+	var seul := _poser(Vector3(8.0, 0.0, 5.0))
+	await _images(5)
+	ControlesEnnemi.de(e).repousser(AVANT, 5.0)
+	await _secondes(0.6)
+	var c := ControlesEnnemi.de(seul)
+	c.repousser(AVANT, 2.0)
+	c.ralentir(0.5, 1.0)
+	for i in 3:
+		c.etourdir(1.0)
+	for suite in ["touché", "paré", "esquivé", "arrêté"]:
+		await _vider()
+		var hache := _poser(Vector3(0.0, 0.0, 3.0), "squelette_hache", true)
+		if await _attendre_l_annonce(hache) == null:
+			break
+		match suite:
+			"paré": _combat.lancer("blocage")
+			"esquivé": _joueur.global_position -= AVANT * 10.0
+			"arrêté": ControlesEnnemi.de(hache).repousser(AVANT, 5.0)
+		await _secondes(1.0)
+
+	var lignes := FileAccess.get_file_as_string(journal._chemin_fichier)
+	for voulue in ["contrôle : squelette_guerrier#\\d+ repoussé de 5.0 m, en ", "projeté contre squelette_guerrier#\\d+",
+			"reculé de 2.0 m", "ralenti 1.0 s", "étourdi 1.0 s", "résiste", "gros coup de squelette_hache#\\d+ : annoncé",
+			" : touché", " : paré", " : esquivé", "arrêté dans son gros coup"]:
+		_verifier(RegEx.create_from_string("\\[combat\\] .*" + voulue).search(lignes) != null, "au journal : « %s »" % voulue)
+	modules.erase("log")
+	DirAccess.remove_absolute(journal._chemin_fichier)
+	journal.free()
 
 
 func _mort() -> void:

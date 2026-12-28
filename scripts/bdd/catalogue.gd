@@ -384,7 +384,8 @@ static func emplacement_connu(id: String) -> bool:
 		or _emplacements.any(func(e: Dictionary) -> bool: return e["id"] == id)
 
 
-## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil.
+## Tout ce qui s'équipe sur cette carte, dans l'ordre des emplacements du profil. Un
+## outil (la longue-vue) ne se gagne ni ne s'achète : il n'y est pas.
 static func lister_equipements() -> Array:
 	var sortes: Array = []
 	for emplacement in lister_emplacements():
@@ -393,7 +394,7 @@ static func lister_equipements() -> Array:
 	var resultat: Array = []
 	for sorte: String in sortes:
 		resultat.append_array(filtrer_objets(func(o: Dictionary) -> bool:
-			return o["emplacement"] == sorte and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
+			return o["emplacement"] == sorte and o["type"] != "outil" and (o["systeme"] == "" or systeme_actif(o["systeme"]))))
 	return resultat
 
 

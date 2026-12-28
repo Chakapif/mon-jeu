@@ -540,5 +540,166 @@
   "pile_max": 10,
   "systeme": "objets_a_lancer",
   "lancer": {"effet": "attirer", "rayon": 9.0, "metres": 8.0, "immobiliser_s": 1.5, "couleur": "#b06bff"}
+  },
+  {
+  "id": "longue_vue",
+  "nom": "Longue-vue",
+  "type": "outil",
+  "emplacement": "arme",
+  "valeur": 1,
+  "poids": 0.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 0,
+  "description": "Outil de MJ, à prendre en main comme une arme : elle permet de voler et de viser un point de la carte. Elle n'attaque pas.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/longue_vue.svg",
+  "modele": "",
+  "systeme": "longue_vue"
+ },
+ {
+  "id": "epee_neant",
+  "nom": "Épée du Néant",
+  "type": "arme",
+  "emplacement": "arme",
+  "valeur": 400,
+  "poids": 3.0,
+  "rarete": "commun",
+  "degats": 10,
+  "armure": 0,
+  "description": "Prise au Sorcier. Une ombre refait chacun de ses coups 2,5 s plus tard.",
+  "tags": [
+   "neant"
+  ],
+  "icone": "res://assets/icones/objets/epee.svg",
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
+  "systeme": "boss_final",
+  "rotation_degres": [
+   0,
+   180,
+   0
+  ]
+ },
+ {
+  "id": "hache_neant",
+  "nom": "Hache du Néant",
+  "type": "arme",
+  "emplacement": "arme",
+  "valeur": 450,
+  "poids": 4.0,
+  "rarete": "commun",
+  "degats": 10,
+  "armure": 0,
+  "description": "Prise au Sorcier. Une ombre refait chacun de ses coups 2,5 s plus tard.",
+  "tags": [
+   "neant"
+  ],
+  "icone": "res://assets/icones/objets/hache.svg",
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+  "systeme": "boss_final",
+  "rotation_degres": [
+   0,
+   150,
+   0
+  ]
+ },
+ {
+  "id": "dague_neant",
+  "nom": "Dague du Néant",
+  "type": "arme",
+  "emplacement": "arme",
+  "valeur": 200,
+  "poids": 1.0,
+  "rarete": "commun",
+  "degats": 10,
+  "armure": 0,
+  "description": "Prise au Sorcier. Une ombre refait chacun de ses coups 2,5 s plus tard.",
+  "tags": [
+   "neant"
+  ],
+  "icone": "res://assets/icones/objets/dague.svg",
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
+  "systeme": "boss_final"
+ },
+ {
+  "id": "baton_neant",
+  "nom": "Bâton du Néant",
+  "type": "arme",
+  "emplacement": "arme",
+  "valeur": 350,
+  "poids": 2.0,
+  "rarete": "commun",
+  "degats": 10,
+  "armure": 0,
+  "description": "Prise au Sorcier. Une ombre refait chacun de ses coups 2,5 s plus tard.",
+  "tags": [
+   "neant"
+  ],
+  "icone": "res://assets/icones/objets/baton.svg",
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf",
+  "systeme": "boss_final"
+ },
+ {
+  "id": "arc_neant",
+  "nom": "Arc du Néant",
+  "type": "arme",
+  "emplacement": "arme",
+  "valeur": 500,
+  "poids": 2.0,
+  "rarete": "commun",
+  "degats": 10,
+  "armure": 0,
+  "description": "Prise au Sorcier. Une ombre refait chacun de ses coups 2,5 s plus tard.",
+  "tags": [
+   "neant"
+  ],
+  "icone": "res://assets/icones/objets/arc.svg",
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
+  "combat": "distance",
+  "main": "handslot.l",
+  "tenue": {
+   "repos": "Ranged_Bow_Idle",
+   "haut": "Ranged_Bow_Idle",
+   "visee": "Ranged_Bow_Aiming_Idle",
+   "tir": "Ranged_Bow_Release",
+   "deux_mains": true
+  },
+  "rotation_degres": [
+   2,
+   -1,
+   172
+  ],
+  "systeme": "boss_final"
+ },
+ {
+  "id": "arbalete_neant",
+  "nom": "Arbalète du Néant",
+  "type": "arme",
+  "emplacement": "arme",
+  "valeur": 550,
+  "poids": 4.0,
+  "rarete": "commun",
+  "degats": 10,
+  "armure": 0,
+  "description": "Prise au Sorcier. Une ombre refait chacun de ses coups 2,5 s plus tard.",
+  "tags": [
+   "neant"
+  ],
+  "icone": "res://assets/icones/objets/arbalete.svg",
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
+  "combat": "distance",
+  "tenue": {
+   "repos": "2H_Melee_Idle",
+   "haut": "2H_Melee_Idle",
+   "visee": "2H_Ranged_Aiming",
+   "tir": "2H_Ranged_Shoot",
+   "deux_mains": true
+  },
+  "systeme": "boss_final",
+  "rotation_degres": [
+   0,
+   90,
+   0
+  ]
  }
 ]
