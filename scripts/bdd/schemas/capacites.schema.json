@@ -17,6 +17,16 @@
    "type": {
     "type": "string"
    },
+   "element": {
+    "type": "string",
+    "enum": [
+     "air",
+     "eau",
+     "feu",
+     "terre",
+     "foudre"
+    ]
+   },
    "cout_mana": {
     "type": "integer"
    },
@@ -107,10 +117,6 @@
    },
    "portee_auto": {
     "type": "number"
-   },
-   "element": {
-    "type": "string",
-    "enum": ["air", "eau", "feu", "terre", "foudre"]
    }
   },
   "additionalProperties": false,
