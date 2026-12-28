@@ -18,6 +18,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : remontée de la mana, trop ou pas assez ? (#7)
 - [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
 - [ ] Carte d'essai : coup de hache de côté et pas de placement du bûcheron, hache de combat le tranchant en bas, squelette arbalétrier qui tient son arme pointée devant lui
+- [ ] Carte d'essai : miner un gros rocher (geste de la pioche, fente, poussière, sons), et s'en servir d'abri contre les arbalétriers : assez de rochers, bien placés ?
+- [ ] Carte d'essai : pioches et haches de bûcheron de cinq qualités (F1 en donne) : couleurs faciles à distinguer, vitesse agréable ?
+- [ ] Carte d'essai : construire une maison (`H`, matériaux dans F1) : aperçu, bandeau, forme du toit, murs aux coins, porte ; la caméra à l'intérieur est-elle gênante ?
 - [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité ; la hausse se sent-elle d'une vague à l'autre, et `/vague 999` ou `/vague 1000` ?
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
@@ -59,12 +62,17 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : les trois marchands : places, étals, personnages, qui vend quoi (#10)
 - [ ] Carte d'essai : marchands : rareté à chaque palier, prix des légendaires (#10)
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
+- [ ] Carte d'essai : coups qui repoussent et étourdissent : force des reculs, étoiles, sons (#291)
+- [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
+- [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#12)
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Quand tout est légendaire, assez d'or et de potions ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
+- [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
+- [ ] Carte d'essai, à essayer : `/geste lave` (fermer une boucle au clavier, le temps avant que les pierres fondent)
 - [ ] Carte d'essai : vent en vol : à écouter
 - [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
 - [ ] Carte d'essai : chiffres de dégâts : bonne taille, lisibles de loin et dans une mêlée ? Le coup qui tue écrit la vie qui restait, pas toute sa force (`F1` pour la taille, #316)
@@ -72,7 +80,10 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
 - [ ] Carte d'essai : longue-vue en main : vol (vitesse, traversée du décor, retombée), touches affichées, vue tournée par la souris seule, clic droit maintenu pour viser, point rouge, zoom gardé, remarque envoyée (#243)
 - [ ] Carte d'essai : `/immortel` : le signe à droite de la barre de vie est-il assez visible, sans gêner ?
+- [ ] Sorti de la carte (toutes les cartes) : si ça arrive, le retour au départ est-il clair ? Noter où (journal : « hors de la carte »)
+- [ ] Carte d'essai : dégâts de chute, 1 point de vie par mètre : se sent-il assez ? Fermer sa voile trop haut doit-il blesser ?
 - [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
+- [ ] Carte d'essai : dégâts reçus en gris sur la barre de vie : assez longtemps, nombre lisible en plein combat ? (#316)
 - [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ? Les trois colonnes sont-elles lisibles ?
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
 - [ ] Carte d'essai : ambiance spatiale : ciel, ombres, sol et dôme : est-ce beau, et voit-on bien les ennemis ? (issue #252)
@@ -81,6 +92,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#123)
 - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
 - [ ] Carte d'essai : boss final, ossature avec des mannequins (système `boss_final`, éteint) : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
+- [ ] Carte d'essai : boss final, l'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
 
 ## Carte de jeu (Chakapif)
 

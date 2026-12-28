@@ -62,21 +62,20 @@ func _vraie_quete() -> void:
 	_verifier(not _suivi.panneau.visible, "sans quête : rien")
 	_quetes.accepter(QUETE)
 	await _images(2)
-	_verifier(_textes() == ["Trop de squelettes", "Squelettes tués 0/10"], "acceptée : %s" % [_textes()])
+	_verifier(_textes() == ["Trop de squelettes", "Squelettes tués 0/3"], "acceptée : %s" % [_textes()])
 	_verifier(_ligne(1).scale == Vector2.ONE, "elle apparaît sans éclat")
-	for i in 4:
+	for i in 2:
 		_quetes.noter_mort("squelette")
-	_verifier(_textes()[1] == "Squelettes tués 4/10", "à jour dans l'instant : %s" % _textes()[1])
+	_verifier(_textes()[1] == "Squelettes tués 2/3", "à jour dans l'instant : %s" % _textes()[1])
 	await _images(3)
 	_verifier(_ligne(1).scale.x > 1.05 and _ligne(1).get_theme_color("font_color") != Color.WHITE,
 		"le compte avance : la ligne grossit, en doré (%.2f)" % _ligne(1).scale.x)
 	await create_timer(SuiviQuetes.DUREE_ECLAT + 0.2).timeout
 	_verifier(_ligne(1).scale.is_equal_approx(Vector2.ONE)
 		and _ligne(1).get_theme_color("font_color").is_equal_approx(Color.WHITE), "puis redevient normale")
-	for i in 6:
-		_quetes.noter_mort("squelette")
+	_quetes.noter_mort("squelette")
 	await create_timer(SuiviQuetes.DUREE_ECLAT + 0.2).timeout
-	_verifier(_textes() == ["Trop de squelettes", "Squelettes tués 10/10", "Maëlle arrive : parle-lui"]
+	_verifier(_textes() == ["Trop de squelettes", "Squelettes tués 3/3", "Maëlle arrive : parle-lui"]
 		and _ligne(1).get_theme_color("font_color").is_equal_approx(SuiviQuetes.COULEUR_ATTEINT)
 		and _ligne(2).get_theme_color("font_color") == SuiviQuetes.COULEUR_ATTEINT, "atteint, en vert : %s" % [_textes()])
 	var joueur: Node = root.get_node("Joueur")
@@ -156,7 +155,7 @@ func _recharger() -> void:
 	var partie: Dictionary = JSON.parse_string(JSON.stringify(joueur.vers_dictionnaire()))
 	joueur.charger_dictionnaire(partie)
 	await _ouvrir("essai")
-	_verifier(_textes().size() == 3 and _textes()[1] == "Squelettes tués 10/10", "partie relue : %s" % [_textes()])
+	_verifier(_textes().size() == 3 and _textes()[1] == "Squelettes tués 3/3", "partie relue : %s" % [_textes()])
 	partie["quetes"] = {}
 	joueur.charger_dictionnaire(partie)
 	_verifier(not _suivi.panneau.visible, "quêtes remises à zéro : rien")
