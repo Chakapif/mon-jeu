@@ -1,6 +1,6 @@
 # Boss final : le Sorcier et le Néant
 
-Ce document raconte le dernier combat du jeu, tel qu'il est prévu pour la **carte d'essai**. Il sert de référence à ceux qui le construisent.
+Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
 Le combat est en construction et reste éteint. Rien ne change sur la carte de jeu.
 
 **Comment lire ce document**
@@ -123,6 +123,7 @@ Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre ch
 
 ### Ils parlent, et c'est le seul guide
 Après chaque erreur, l'esprit explique ce qui n'allait pas, à sa façon, **à voix haute et jamais par écrit**. C'est ainsi qu'on apprend le combat.
+L'utilisateur fournira les voix à la fin du travail. D'ici là, les esprits se taisent.
 
 - 💡 Trois indices par erreur, de plus en plus clairs : une remarque, puis un vrai indice, puis exactement quoi faire. Qui ne se trompe pas n'entend rien.
 - 💡 Une phrase courte, dite pendant la punition, jamais pendant qu'il faut réagir. Environ 60 phrases en tout.
