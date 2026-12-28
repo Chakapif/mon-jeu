@@ -317,6 +317,32 @@ func _process(delta: float) -> void:
 			_immobile = 0.0
 			_demander("repos_varie", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	advance(delta)
+	if _bassin != null:  # après l'arbre, qui vient d'avancer ses fondus
+		var part := _part_de_la_tenue(garde)
+		_bassin.tenue = part * float(get("parameters/tenue/blend_amount"))
+		_bassin.visee = part * _visee
+
+
+# Ce qui reste de la tenue et de la visée sous une garde, un saut, un coup reçu ou un
+# geste : ils ont leur propre pose, le dos n'a alors rien à rattraper.
+func _part_de_la_tenue(garde: bool) -> float:
+	var tir: bool = _geste.animation == StringName(BIBLIOTHEQUE + "/" + str(_tenue.get("tir", "")))
+	var part := 0.0 if garde else 1.0
+	for couche: String in ["saut", "recu", "action"]:
+		if couche != "action" or not tir:
+			part *= 1.0 - _part_du_coup(couche)
+	return part
+
+
+# De 0 à 1, comme AnimationNodeOneShot le calcule lui-même.
+func _part_du_coup(couche: String) -> float:
+	var ici := "parameters/%s/" % couche
+	if not get(ici + "active"):
+		return 0.0
+	var noeud := (tree_root as AnimationNodeBlendTree).get_node(couche) as AnimationNodeOneShot
+	if not get(ici + "internal_active"):
+		return clampf(float(get(ici + "fade_out_remaining")) / maxf(noeud.fadeout_time, 0.001), 0.0, 1.0)
+	return clampf(1.0 - float(get(ici + "fade_in_remaining")) / maxf(noeud.fadein_time, 0.001), 0.0, 1.0)
 
 
 # L'arme ne monte en joue qu'avec un tir, et redescend "duree_visee" secondes
@@ -389,7 +415,6 @@ func _suivre_la_marche(delta: float, garde: bool) -> void:
 	# Il frappe, vise ou se protège : le buste reste tourné vers l'ennemi.
 	var occupe := _fin_geste > 0.0 or _visee > 0.0 or garde
 	_bassin.part_buste = lerpf(_bassin.part_buste, 0.0 if occupe else float(_fins["part_buste"]), suivi)
-	_bassin.visee = _visee
 	_sens_des_pieds = lerpf(_sens_des_pieds, -1.0 if _a_reculons else 1.0, suivi)
 	if not bouge:
 		set("parameters/foulee/scale", 0.0)
@@ -453,14 +478,19 @@ func changer_de_tenue(tenue: Dictionary) -> void:
 	arbre.get_node("repos").animation = BIBLIOTHEQUE + "/" + repos
 	if haut != "":
 		arbre.get_node("clip_tenue").animation = BIBLIOTHEQUE + "/" + haut
+		if _bassin != null:
+			_bassin.bassin_tenue = _bassin_du_clip(haut)
 	if visee != "":
 		arbre.get_node("clip_visee").animation = BIBLIOTHEQUE + "/" + visee
 		arbre.get_node("repos_visee").animation = BIBLIOTHEQUE + "/" + visee
 		if _bassin != null:
-			var pose := _lecteur.get_animation(BIBLIOTHEQUE + "/" + visee)
-			_bassin.bassin_visee = ArmeEnMain.bassin(pose,
-				str(_chevalier.get_path_to(_bassin.get_skeleton())), pose.length)
+			_bassin.bassin_visee = _bassin_du_clip(visee)
 	set("parameters/tenue/blend_amount", 0.0 if haut == "" else 1.0)
+
+
+func _bassin_du_clip(clip: String) -> Quaternion:
+	var pose := _lecteur.get_animation(BIBLIOTHEQUE + "/" + clip)
+	return ArmeEnMain.bassin(pose, str(_chevalier.get_path_to(_bassin.get_skeleton())), pose.length)
 
 
 func _demander(noeud: String, requete: int) -> void:

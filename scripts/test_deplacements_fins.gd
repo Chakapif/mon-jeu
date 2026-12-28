@@ -55,6 +55,7 @@ func _lancer() -> void:
 	await _tester_le_mur()
 	await _tester_un_coup_de_cote()
 	await _tester_l_arbalete()
+	await _tester_chaque_arme()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -311,3 +312,84 @@ func _tester_l_arbalete() -> void:
 		var canon := (_squelette.global_transform * attache.transform * (attache.get_child(0) as Node3D).transform).basis.z
 		var ecart := rad_to_deg(angle_difference(_joueur.cap, atan2(canon.x, canon.z)))
 		_verifier(absf(ecart) < 5.0, "%s : elle pointe devant (écart %.0f°)" % [nom, ecart])
+
+
+# --- Le corps que l'on voit, avec chaque arme ----------------------------------
+# Le rôdeur copie les poses du chevalier (heros_visible.gd) : on mesure donc SES os.
+
+func _os_visible(os: String) -> Transform3D:
+	var corps: Skeleton3D = _squelette.get_node("CopieDesPoses/Corps")
+	var i := corps.find_bone(os)
+	var pose := corps.global_transform * corps.get_bone_global_pose(i)
+	# Ses os n'ont pas les mêmes axes : l'écart avec leur pose de repos, lui, se compare.
+	return Transform3D(pose.basis.orthonormalized() * corps.get_bone_global_rest(i).basis.orthonormalized().inverse(), pose.origin)
+
+
+## Vers où regarde un os du corps visible, par rapport au cap du héros (degrés).
+func _angle_visible(os: String) -> float:
+	var devant := _os_visible(os).basis.z
+	return rad_to_deg(angle_difference(_joueur.cap, atan2(devant.x, devant.z)))
+
+
+## La pointe de l'arme tenue, vue par le héros : x à sa gauche, z devant lui.
+func _pointe() -> Vector3:
+	var attache: BoneAttachment3D = _squelette.get_node("Equipement_arme")
+	return (attache.global_transform * Vector3.UP - _joueur.global_position).rotated(Vector3.UP, -_joueur.cap)
+
+
+func _tester_chaque_arme() -> void:
+	print("-- Le héros que l'on voit, avec chaque arme --")
+	var joueur := root.get_node("Joueur")
+	joueur.inventaire.vider()
+	for objet: Dictionary in Catalogue.lister_objets():
+		if objet.get("emplacement", "") != "arme" or objet.get("modele", "") == "":
+			continue
+		var id: String = objet["id"]
+		joueur.inventaire.ajouter(id)
+		joueur.equiper("arme", id)
+		await _images(5)
+		var tir: String = objet["tenue"]["tir"] if objet.get("combat", "") == "distance" else ""
+		var bassin := 0.0
+		var regard := 0.0
+		var main := 0.0
+		var sol := INF
+		var coups := {}
+		for nom: String in DIRECTIONS:
+			await _poser()
+			_tenir(DIRECTIONS[nom])
+			await _images(40)
+			var recul: bool = "reculer" in DIRECTIONS[nom]
+			var marche := atan2(_joueur.velocity.x, _joueur.velocity.z) + (PI if recul else 0.0)
+			for i in 30:
+				await _images(1)
+				bassin = maxf(bassin, absf(rad_to_deg(angle_difference(marche, _joueur.cap + deg_to_rad(_angle_visible("hips"))))))
+				regard = maxf(regard, absf(_angle_visible("head")))
+				for pied in ["toes.l", "toes.r"]:
+					sol = minf(sol, _os_visible(pied).origin.y - _joueur.global_position.y)
+				var attache: BoneAttachment3D = _squelette.get_node("Equipement_arme")
+				main = maxf(main, attache.global_position.distance_to(_os_visible("hand." + attache.bone_name.right(1)).origin))
+			# Le même geste dans chaque direction : l'arme doit passer au même endroit.
+			_joueur.get_node("CombatJoueur").geste_joue.emit(tir if tir != "" else "1H_Melee_Attack_Chop", 0.6)
+			await _images(24)
+			coups[nom] = _pointe()
+		var ecart: float = coups.values().map(func(p: Vector3) -> float: return p.distance_to(coups["avant"])).max()
+		_verifier(bassin < 5.0 and regard < 20.0, "%s : bassin dans la marche (%.0f°), regard devant (%.0f°)" % [id, bassin, regard])
+		_verifier(main < 0.15 and sol > 0.0 and sol < 0.1, "%s : dans sa main (%.2f m), les pieds au sol (%.2f m)" % [id, main, sol])
+		_verifier(ecart < 0.3, "%s : le coup passe au même endroit dans les huit directions (à %.2f m près)" % [id, ecart])
+		if tir == "":
+			continue
+		# Le saut et le dash ont leur propre pose : le buste ne reste pas de côté.
+		for geste in ["sauter", "dash"]:
+			await _poser()
+			_tenir(["avancer"])
+			_joueur.get_node("CombatJoueur").geste_joue.emit(tir, 0.6)
+			await _images(60)
+			if geste == "dash":
+				_joueur.get_node("CombatJoueur").lancer("dash")
+			else:
+				Input.action_press("sauter")
+			regard = 0.0
+			for i in 24:
+				await _images(1)
+				regard = maxf(regard, absf(_angle_visible("head")))
+			_verifier(regard < 20.0, "%s : %s après un tir, le regard reste devant (%.0f°)" % [id, geste, regard])

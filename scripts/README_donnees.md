@@ -532,7 +532,12 @@ du clavier, accroche au sol en descente, glissade contre un mur. Pour les jambes
 `bassin_course.gd` tourne le bassin vers la marche (`chevalier.deplacements_fins`
 de `animations.json` ; il faut aussi `animations_vivantes`). Aucun fondu ne touche
 la vitesse : seule la pose en a. `test_deplacements_fins.gd` le vérifie, et
-`-- avant` le lance sans le système. Allumé sur la seule carte d'essai.
+`-- avant` le lance sans le système. Allumé sur la carte d'essai, donc aussi sur une
+carte qui reprend ses réglages (Jeanzantest). Pour l'y éteindre : `"deplacements_fins": false`
+dans le `systemes.json` de cette carte.
+
+Tenir un arc ou viser est une pose où le bassin est de côté : `bassin_course.gd` tient
+le dos comme dans cette pose, sauf pendant un saut, un dash ou un coup reçu.
 
 ## Rachat chez les marchands (système `rachat_marchand`)
 

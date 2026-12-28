@@ -14,8 +14,11 @@ extends SkeletonModifier3D
 var angle := 0.0
 ## Part de cet angle que le buste suit : 0, il reste droit devant.
 var part_buste := 0.0
-## 1 quand l'arme est en joue : le dos se tient alors comme dans la pose de tir,
-## dont le bassin est de côté. Sinon l'arme pointerait à côté en courant.
+## Tenir un arc ou viser est une pose où le bassin est de côté. Le dos s'y tient
+## comme dans cette pose : sinon, en courant, l'arme et la tête iraient de côté.
+## De 0 à 1, la part de chaque pose dans le haut du corps ; et leur bassin.
+var tenue := 0.0
+var bassin_tenue := Quaternion.IDENTITY
 var visee := 0.0
 var bassin_visee := Quaternion.IDENTITY
 
@@ -30,7 +33,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	# Les os au-dessus du bassin, dans le repère du squelette.
 	var socle := squelette.get_bone_global_pose(squelette.get_bone_parent(bassin)).basis.get_rotation_quaternion()
 	var hanches := socle * squelette.get_bone_pose_rotation(bassin)
-	var buste := hanches.slerp(bassin_visee, visee) * squelette.get_bone_pose_rotation(dos)
+	var buste := hanches.slerp(bassin_tenue, tenue).slerp(bassin_visee, visee) * squelette.get_bone_pose_rotation(dos)
 	buste = Quaternion(Vector3.UP, angle * part_buste) * buste
 	hanches = Quaternion(Vector3.UP, angle) * hanches
 	squelette.set_bone_pose_rotation(bassin, socle.inverse() * hanches)
