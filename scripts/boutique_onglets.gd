@@ -53,20 +53,41 @@ func _rafraichir() -> void:
 	niveau.text = "équipement de niveau %d" % joueur.personnage.obtenir_niveau() \
 		if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else ""
 	rayon.montrer_stock(_articles(), sac.pieces, joueur.personnage.obtenir_niveau())
-	_vider(liste_rachat)
-	var rang := 0
-	for vente: Dictionary in joueur.marchand.rachats:
-		var bouton := rayon.ligne(vente["cle"], "%s ×%d" % [_nom(vente["cle"]), vente["quantite"]])
-		bouton.custom_minimum_size.x = LARGEUR_COLONNE - 24.0
-		bouton.tooltip_text = "\n".join([bouton.tooltip_text] + _donnees.effets_de(vente["cle"]))
-		liste_rachat.add_child(bouton)
-		RayonMarchand.poser_prix(bouton, vente["prix"], sac.pieces)
-		bouton.pressed.connect(_reprendre.bind(vente["cle"], rang))
-		bouton.gui_input.connect(_noter_double_clic.bind(bouton))
-		rang += 1
+	_montrer_rachats(joueur.marchand.rachats, sac.pieces)
 	grille_sac.afficher(_objets_du_sac(sac.vers_dictionnaire()), cases)
 	var ventes := Marchand.a_vendre(sac)
 	bouton_tout_vendre.text = "Tout vendre" if ventes.is_empty() else "Tout vendre : %s" % _bilan(ventes)
+
+
+# Une ligne par vente, qui reste la même tant que sa vente ne change pas.
+func _montrer_rachats(ventes: Array, pieces: int) -> void:
+	var libres := {}  # ce que dit une ligne -> les lignes qui le disent déjà
+	for ligne in liste_rachat.get_children():
+		libres.get_or_add(ligne.get_meta("vente"), []).append(ligne)
+	for rang in ventes.size():
+		var vente: Dictionary = ventes[rang]
+		var dit := "%s ×%d, %d" % [vente["cle"], vente["quantite"], vente["prix"]]
+		var bouton: Button = libres[dit].pop_front() if libres.get(dit, []) else _ligne_de_rachat(vente, dit)
+		liste_rachat.move_child(bouton, rang)
+		RayonMarchand.selon_la_bourse(bouton, pieces)
+	for reste: Array in libres.values():
+		for ligne: Button in reste:
+			liste_rachat.remove_child(ligne)
+			ligne.queue_free()
+
+
+func _ligne_de_rachat(vente: Dictionary, dit: String) -> Button:
+	var cle: String = vente["cle"]
+	var bouton := rayon.ligne(cle, "%s ×%d" % [_nom(cle), vente["quantite"]])
+	bouton.set_meta("vente", dit)
+	bouton.custom_minimum_size.x = LARGEUR_COLONNE - 24.0
+	bouton.tooltip_text = "\n".join([bouton.tooltip_text] + _donnees.effets_de(cle))
+	liste_rachat.add_child(bouton)
+	RayonMarchand.poser_prix(bouton, vente["prix"], vente["prix"])
+	# Son rang au moment du clic : d'autres ventes ont pu passer devant.
+	bouton.pressed.connect(func() -> void: _reprendre(cle, bouton.get_index()))
+	bouton.gui_input.connect(_noter_double_clic.bind(bouton))
+	return bouton
 
 
 # Ce que vend CE marchand, quand le stock est partagé entre plusieurs.

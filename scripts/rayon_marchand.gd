@@ -20,12 +20,22 @@ var _niveau := ""  # ", niveau 60" : celui du joueur, écrit une seule fois par 
 
 
 ## [param stock] : clé -> quantité restante. [param bourse] : ce qu'a le joueur.
-## Le [param niveau] du joueur n'est pas répété à chaque ligne.
+## Le [param niveau] du joueur n'est pas répété à chaque ligne. Après un achat ou une
+## vente, seules les lignes dont la quantité change sont refaites.
 func montrer_stock(stock: Dictionary, bourse: int, niveau: int) -> void:
+	var suffixe := ", niveau %d" % niveau
+	if suffixe != _niveau:
+		_montres.clear()
 	_stock = stock
 	_bourse = bourse
-	_niveau = ", niveau %d" % niveau
-	montrer(stock.keys())
+	_niveau = suffixe
+	if montrer(stock.keys()):
+		return
+	for rang in boutons.size():
+		if boutons[rang].get_meta("quantite") != int(stock[boutons[rang].get_meta("cle")]):
+			refaire(rang)
+		elif boutons[rang].has_meta("prix"):
+			selon_la_bourse(boutons[rang], bourse)
 
 
 ## Écrit un prix à droite de [param bouton], déjà dans la fenêtre.
@@ -34,12 +44,26 @@ static func poser_prix(bouton: Button, montant: int, bourse: int) -> void:
 	prix.name = "Prix"
 	prix.afficher(montant)
 	_poser_a_droite(bouton, prix)
-	bouton.set_meta("trop_cher", montant > bourse)
-	if montant > bourse:
-		prix.modulate = TROP_CHER
-		bouton.tooltip_text += "\nTrop cher : il manque %s." % Butin.texte_monnaie(montant - bourse)
-		for etat: String in COULEURS_DU_TEXTE:
-			bouton.add_theme_color_override(etat, bouton.get_theme_color(etat).darkened(0.35))
+	bouton.set_meta("prix", montant)
+	bouton.set_meta("trop_cher", false)
+	bouton.set_meta("bulle", bouton.tooltip_text)
+	bouton.set_meta("couleur", bouton.get_theme_color("font_color"))
+	selon_la_bourse(bouton, bourse)
+
+
+## Trop cher ou non, pour une ligne qui a déjà son prix.
+static func selon_la_bourse(bouton: Button, bourse: int) -> void:
+	var manque: int = bouton.get_meta("prix") - bourse
+	var trop_cher := manque > 0
+	bouton.tooltip_text = bouton.get_meta("bulle")
+	if trop_cher:
+		bouton.tooltip_text += "\nTrop cher : il manque %s." % Butin.texte_monnaie(manque)
+	if trop_cher == bouton.get_meta("trop_cher"):
+		return
+	bouton.set_meta("trop_cher", trop_cher)
+	var couleur: Color = bouton.get_meta("couleur")
+	teinter(bouton, couleur.darkened(0.35) if trop_cher else couleur)
+	bouton.get_node("Prix").modulate = TROP_CHER if trop_cher else Color.WHITE
 
 
 func _texte(cle: String) -> String:
@@ -55,12 +79,13 @@ func _texte(cle: String) -> String:
 func _adapter(bouton: Button, cle: String) -> void:
 	bouton.pressed.connect(demande.emit.bind(cle))
 	bouton.tooltip_text = "\n".join([bouton.tooltip_text] + _donnees.effets_de(cle))
+	bouton.set_meta("quantite", int(_stock[cle]))
 	if int(_stock[cle]) <= 0:
 		_marquer_epuise(bouton)
 		return
-	poser_prix(bouton, Marchand.prix_achat(cle), _bourse)
 	if _vaut_mieux(cle):
 		_marquer_mieux(bouton)
+	poser_prix(bouton, Marchand.prix_achat(cle), _bourse)
 
 
 # Deux places pour les anneaux : mieux que le moins bon des deux.
