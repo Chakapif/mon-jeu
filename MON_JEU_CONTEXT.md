@@ -159,7 +159,9 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus quatre système
 - Squelettes plus nombreux : groupes de 3 à 5, 165 au lieu de 80 (`renforts_ennemis.json`, écrit par `outils/renforcer_les_groupes.gd`). Plus durs : vie et dégâts suivent le niveau du héros, jamais son arme, et sont fixés à l'apparition (`ennemis` dans `styles.json`).
 - `ameliorations.gd`, `ecran_choix.gd` : une carte tous les `niveaux_par_choix` niveaux. Une carte d'un autre style dort, elle n'est pas perdue.
 - Une carte de niveau n'interrompt jamais le combat : `compteur_cartes.gd` dit combien attendent, `R` ou un clic en ouvre une, `Échap` la garde pour plus tard avec les mêmes trois propositions. Celle offerte par Luthien (`offrir_choix()`) s'ouvre tout de suite (`test_compteur_cartes.gd`).
-- `tenues.gd`, `recompense_quete.gd` : trouver sa tenue, récompense de Maëlle.
+- `tenues.gd`, `recompense_quete.gd` : trouver sa tenue, récompense de Luthien.
+- Les vagues du château (`assauts`, `vagues_chateau.gd`, chiffres dans `assauts.json`) remplacent ici `vagues.gd` et la quête des dix squelettes. Luthien (Maëlle ailleurs) lance chaque vague quand on l'accepte, jusqu'à la dixième, le combat de Cethiel. La foule marche vers la porte ; dans la cour, elle abîme le château. Château tombé ou héros mort : écran de fin, puis on repart à la vague 1. Quitter en pleine vague la reprend telle quelle. Où en est la partie : `assaut.gd` ; la force des coups : `danger_des_vagues.gd` (`test_vagues_chateau.gd`, `test_assaut.gd`, `test_quitter_la_vague.gd`).
+- `styles`, `ameliorations`, `blancs_en_or`, `assauts` et `touche_5_etourdi` n'existent que sur Jeanzantest (`systemes_reserves.json`) : ailleurs, ni F1 ni `/systeme` ne les montrent.
 - `apparence_heros.gd` : le héros prend l'allure de sa tenue ; le squelette et les animations restent ceux de `Knight.glb`.
 - Seul l'arc tire sans appuyer (`armes_automatiques`). La vie du dragon ne suit plus l'arme : bien s'équiper raccourcit le combat.
 - Potions : un squelette sur quinze (`categories` de `jeanzantest/butin.json`) ; les coffres, 30 %.
