@@ -265,7 +265,6 @@ func noter(evenement: Dictionary) -> void:
 
 
 func _ecrire() -> void:
-	_blesses.clear()
 	if _attente.is_empty() or _fichier == null:
 		_attente.clear()
 		return
