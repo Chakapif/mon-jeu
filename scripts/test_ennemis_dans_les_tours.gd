@@ -38,6 +38,8 @@ func _lancer() -> void:
 	var lieux := _lieux()
 	for nom: String in lieux:
 		await _tester_batiment(nom, lieux[nom])
+	await _tester_sous_les_coups(lieux["TourSud"])
+	_tester_heros_qui_court(lieux["TourSud"])
 	await _tester_en_groupe(lieux["TourSud"])
 	await _tester_tireur(lieux["TourSud"])
 	_tester_les_coups(lieux["TourSud"])
@@ -106,7 +108,10 @@ func _tester_batiment(nom: String, lieu: Dictionary) -> void:
 	for but: String in lieu["buts"]:
 		var la: Vector3 = lieu["buts"][but]
 		var route: PackedVector3Array = _navigation.chemin(lieu["depart"], la)
-		print("MESURE %s, %s : la route finit à %.1f m, longue de %d points" % [nom, but, route[-1].distance_to(la) if not route.is_empty() else INF, route.size()])
+		var debut := Time.get_ticks_usec()
+		for i in 20:
+			_navigation.chemin(lieu["depart"], la)
+		print("MESURE %s, %s : la route finit à %.1f m, longue de %d points, trouvée en %.2f ms" % [nom, but, route[-1].distance_to(la) if not route.is_empty() else INF, route.size(), (Time.get_ticks_usec() - debut) / 20000.0])
 		_poser(la)
 		_lancer_vers(e, lieu["depart"])
 		var suivi := Suivi.new(e, _joueur)
@@ -142,6 +147,46 @@ func _tester_batiment(nom: String, lieu: Dictionary) -> void:
 	var lignes := _lignes("tour").filter(func(l: String) -> bool: return l.contains("ennemi entré"))
 	_verifier(not lignes.is_empty() and _lignes("porte").any(func(l: String) -> bool: return l.contains("forcée par")),
 		"le fichier de partie le note : %s" % [lignes.slice(-1)])
+	e.free()
+
+
+## Le héros au sommet le blesse pendant qu'il monte : il continue, il ne rentre pas.
+func _tester_sous_les_coups(lieu: Dictionary) -> void:
+	print("\n-- Blessé dans l'escalier --")
+	await _mettre_la_porte(lieu["noeud"], true)
+	_poser(lieu["buts"]["le sommet"])
+	var e := _creer()
+	_lancer_vers(e, lieu["buts"]["la salle"])
+	e.poste = lieu["depart"]
+	var images := 0
+	var rentre := 0
+	var trop_haut := 0  # blessé, le héros bien au-dessus : dehors, il renoncerait
+	while e.etat != e.Etat.ATTAQUE and images < 45 * 60:
+		await physics_frame
+		images += 1
+		if images % 60 == 0 and images <= 300:
+			e.subir_degats(1)
+		var ecart := _joueur.global_position - e.global_position
+		trop_haut += int(e.etat == e.Etat.TOUCHE and ecart.y > maxf(e.hauteur_abandon, Vector2(ecart.x, ecart.z).length()))
+		if e.etat == e.Etat.RETOUR:
+			rentre += 1
+	_verifier(rentre == 0 and trop_haut > 0 and e.etat == e.Etat.ATTAQUE, "blessé cinq fois, il arrive quand même en haut en %.1f s (%d images à rentrer chez lui)" % [images / 60.0, rentre])
+	e.free()
+
+
+## Devancer un héros qui court le long du mur mènerait l'ennemi dehors.
+func _tester_heros_qui_court(lieu: Dictionary) -> void:
+	print("\n-- Le héros court dans la salle --")
+	var la: Vector3 = lieu["buts"]["la salle"]
+	_poser(la)
+	var e := _creer()
+	_lancer_vers(e, lieu["depart"])
+	e._trouver_le_joueur()
+	e.route._anticipation = 1.0
+	_joueur.velocity = Vector3(10, 0, 0)
+	e._physics_process(1.0 / 60.0)
+	_joueur.velocity = Vector3.ZERO
+	_verifier(e.route._but_de_la_route.distance_to(la) < 0.5, "l'ennemi vise le héros, pas dix mètres devant lui (%.1f m d'écart)" % e.route._but_de_la_route.distance_to(la))
 	e.free()
 
 
