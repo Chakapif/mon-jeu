@@ -8,6 +8,7 @@ extends "res://scripts/test_elephant.gd"
 const MurCassable := preload("res://scripts/mur_cassable.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const FICHE := "res://scripts/bdd/data/fiches_essais/murs_cassables.json"
 const COTE := 6.3  # m, du contrefort au milieu de la brèche
 
 var _mur: Node3D
@@ -66,6 +67,8 @@ func _tester_les_etats() -> void:
 	var signaux := []
 	_mur.fissure.connect(func(reste: int) -> void: signaux.append(reste))
 	_mur.perce.connect(func() -> void: signaux.append("percé"))
+	var lignes := []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: lignes.append(ligne))
 	var coups: int = _mur.reglages["coups"]
 	_verifier(_plein(COTE, 1.0) and _plein(COTE, 5.0) and not _libre(COTE, 1.5), "entier : plein du sol au sommet")
 	for i in coups - 1:
@@ -81,6 +84,9 @@ func _tester_les_etats() -> void:
 	_verifier(_plein(0.0, 3.0) and not _libre(0.0, 1.0) and _plein(-COTE, 3.0) and not _libre(-COTE, 1.0),
 		"le contrefort et l'autre moitié tiennent")
 	_verifier(signaux == range(coups - 1, 0, -1) + ["percé"], "annoncés un par un : %s" % [signaux])
+	var trace := RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
+	lignes = lignes.filter(func(ligne: String) -> bool: return trace.search(ligne) != null)
+	_verifier(lignes.size() == coups, "la trace de sa fiche les retrouve tous dans le journal : %s" % [lignes])
 	_verifier(not _mur.encaisser(1, _pres(COTE, 2, 1), Vector3.FORWARD), "percé, il n'encaisse plus")
 
 
