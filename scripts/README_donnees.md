@@ -366,7 +366,7 @@ et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fich
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
 **Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
-bûcheron) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
+bûcheron, pioche) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
 été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
 donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
 nulle part : sac, équipement, sol ou coffre.
@@ -568,7 +568,7 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
-  qu'on retrouve une hache de bûcheron perdue.
+  qu'on retrouve une hache de bûcheron ou une pioche perdue.
 
 ## La fenêtre du marchand (système `boutique_a_onglets`)
 
@@ -617,6 +617,23 @@ dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
 bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
+
+## Miner les gros rochers (`mineur.gd`, `pierre.json`, `scenes/essais/rochers.tscn`)
+
+`mineur.gd` hérite de `bucheron.gd` : mêmes clic, refus, coups, sac plein, carte
+des chemins et retour. `data/pierre.json` a les mêmes réglages que `bois.json`,
+plus `debut_du_geste` et `vitesse_geste` (le clip `Pickaxing` de KayKit contient
+deux coups, on en joue un), `fente`, `ouverture_degres` et `gravats`.
+`distance_au_tronc` va du héros à la pierre. Un seul outil sert à la fois (groupe
+`metiers`). Système `pierre`, sur la seule carte d'essai.
+
+Un rocher est un `StaticBody3D` dont le nom commence par « Rocher », avec un
+dessin `Mesh`, une `Collision` convexe et le calque du décor : il arrête les tirs
+des deux camps, la caméra et les ennemis. Pour en ajouter un, en copier un autre
+dans la scène ; `test_pioche.gd` vérifie qu'il ne gêne rien (passage du futur
+train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
+décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
+minés ne sont pas sauvegardés (les pierres, si).
 
 ## Longue-vue de MJ (`longue_vue.gd`, `vol_mj.gd`, `longue_vue.json`, système `longue_vue`)
 

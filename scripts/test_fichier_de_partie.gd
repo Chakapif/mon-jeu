@@ -117,6 +117,7 @@ func _tester_depart(carte: String) -> void:
 		"[butin] reçu : arbalete (Arbalète) ×1, donné au départ",
 		"[butin] reçu : arc (Arc) ×1, donné au départ",
 		"[butin] reçu : hache_bucheron (Hache de bûcheron) ×1, donné au départ",
+		"[butin] reçu : pioche (Pioche) ×1, donné au départ",
 		"[butin] reçu : longue_vue (Longue-vue) ×1, donné au départ",
 	]), "partie neuve, ce qui est donné au départ : %s" % [vues])
 
@@ -406,6 +407,8 @@ func _tester_bois() -> void:
 	var bucheron: Node = current_scene.get_node("Bucheron")
 	bucheron._donner(3)
 	_attendre(["[butin] coupé : buche (Bûche) ×3"], "bois coupé")
+	current_scene.get_node("Mineur")._donner(4)
+	_attendre(["[butin] miné : pierre (Pierre) ×4"], "rocher miné")
 	var place := int(Catalogue.reglages_butin()["cases_sac"])
 	_vider()
 	_sac.ajouter("dague", place)

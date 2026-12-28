@@ -1,5 +1,6 @@
 {
 	"bois": true,
+	"pierre": true,
 	"armes_a_distance": true,
 	"auto_attaque_joueur": true,
 	"coffres": true,

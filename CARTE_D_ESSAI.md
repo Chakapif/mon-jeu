@@ -50,6 +50,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
@@ -774,6 +775,31 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Miner les gros rochers à la pioche
+
+**État** : jouable (suivi : [#281](https://github.com/Chakapif/mon-jeu/issues/281))
+
+Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d'abris près du départ et des squelettes : ils arrêtent les tirs des deux côtés. Les plus hauts se voient de loin. Une pioche permet de les miner : le rocher se fend, s'ouvre en deux, donne des pierres que Gaspard achète, puis revient au bout de 3 minutes. En attendant, il ne protège plus.
+
+- **Où** : Autour du départ, près des groupes de squelettes et dans la plaine.
+- **Comment l'essayer** : La pioche est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Se mettre tout contre un gros rocher, clic droit bref dessus, puis ne pas bouger pendant les coups. Pour s'abriter : garder le rocher entre soi et un squelette arbalétrier.
+- **Pour le mettre dans le jeu** : Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre "pierre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre est sa valeur dans objets.json. Un rocher se déplace dans la scène, avec Godot.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de la pioche (m) | 1.6 | 1.6 | `scripts/bdd/data/pierre.json` |
+| Coups pour casser un rocher | 5 | 5 | `scripts/bdd/data/pierre.json` |
+| Durée d'un coup (s) | 1.333 | 1.333 | `scripts/bdd/data/pierre.json` |
+| Geste (nom du clip) | Pickaxing | Pickaxing | `scripts/bdd/data/pierre.json` |
+| Vitesse du geste | 1.4 | 1.4 | `scripts/bdd/data/pierre.json` |
+| Moment où la pointe touche (s) | 0.6 | 0.6 | `scripts/bdd/data/pierre.json` |
+| Place du mineur, du héros à la pierre (m) | 1.05 | 1.05 | `scripts/bdd/data/pierre.json` |
+| Largeur de la fente avant le dernier coup (m) | 0.3 | 0.3 | `scripts/bdd/data/pierre.json` |
+| Pierres par mètre de hauteur | 1 | 1 | `scripts/bdd/data/pierre.json` |
+| Pierres au minimum | 2 | 2 | `scripts/bdd/data/pierre.json` |
+| Pierres au maximum | 8 | 8 | `scripts/bdd/data/pierre.json` |
+| Retour d'un rocher (s) | 180 | 180 | `scripts/bdd/data/pierre.json` |
 
 ## Piquer et remonter en vol plané
 
