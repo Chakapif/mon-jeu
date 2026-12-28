@@ -571,11 +571,11 @@ func _tester_boss() -> void:
 	_perso.gagner_niveaux(59)
 	_fournir()
 	_joueur.equiper("torse", "robe_magicien")
-	var cethiel := VieSelonNiveau.vie_pour(_corps, 120.0)
-	var dragon := VieSelonNiveau.vie_dragon(_corps)
+	var cethiel := VieSelonNiveau.vie_pour(_corps, 120.0, "rare")
+	var dragon := VieSelonNiveau.vie_dragon(_corps, "rare")
 	_remplir("tous")
 	_remplir("mage")
-	_verifier(VieSelonNiveau.vie_pour(_corps, 120.0) == cethiel and VieSelonNiveau.vie_dragon(_corps) == dragon,
+	_verifier(VieSelonNiveau.vie_pour(_corps, 120.0, "rare") == cethiel and VieSelonNiveau.vie_dragon(_corps, "rare") == dragon,
 		"arbre vide ou plein : Cethiel %d PV, dragon %d PV" % [cethiel, dragon])
 	_joueur.reinitialiser()
 

@@ -89,9 +89,22 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
   `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
   (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
   d'annonce, × 0,667. Tuer d'un coup demande 2 s d'annonce au moins.
-- **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros.
-  Sans `tient_s`, c'est `points_de_vie`. Une vague plus forte change `renfort_vie`
-  puis appelle `accorder_sa_vie()`.
+- **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros ;
+  avec l'équipement de référence, × 2 × ce que valent une seconde et l'arme de
+  référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est `points_de_vie`. Une
+  vague plus forte change `renfort_vie` puis appelle `accorder_sa_vie()`. Dans une
+  vague, un squelette ne garde que `part_du_coup` de son coup (`vagues.json`), car ils
+  frappent à plusieurs.
+- **Équipement de référence** (système `equipement_de_reference`, réservé à la carte
+  d'essai par `systemes_reserves.json` ; ailleurs, vies et coups d'avant) : la rareté
+  de l'équipement complet, au niveau du joueur, pour laquelle un ennemi est réglé. Peu
+  commun pour les ennemis normaux ; rare pour les gardiens, Cethiel, le dragon vert et
+  les miniboss ; épique pour le Sorcier. Cherchée par identifiant, puis par famille,
+  puis `defaut` (`RegleDegats.rarete_de_reference()`). Elle fixe leur vie et leurs
+  coups : un héros équipé ainsi perd exactement la part écrite, armure comptée
+  (`avant_armure()`). Ce que porte le joueur n'y change rien : mieux équipé, il gagne
+  plus vite et tient plus longtemps. Sans armure, un coup d'ennemi ne retire jamais
+  plus de 90 % de la vie (`coup_max_sans_armure`), sauf ceux qui tuent exprès.
 
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue

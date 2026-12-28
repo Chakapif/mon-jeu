@@ -8,6 +8,7 @@ extends "res://scripts/test_retour_au_sol.gd"
 
 const VIE := [0.1, 0.02]     # hausse par vague, puis après la vague 20
 const DEGATS := [0.05, 0.01]
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var _vagues: Node
 
@@ -147,11 +148,17 @@ func _au_niveau_suivant(controle: Callable) -> bool:
 	return bon
 
 
-## Ce que retire un coup, avant armure : avec le système "regle_degats", il suit
-## la vie du héros.
-func _subis(degats: int) -> int:
+## Ce que retire un coup de [param ennemi], avant armure : une part de la vie du
+## héros, comptée pour l'équipement de référence.
+func _subis(ennemi: Node, degats: int) -> int:
 	var perso = root.get_node("Joueur").personnage
-	return perso.degats_subis(degats) if perso.has_method("degats_subis") else degats
+	var vie: int = perso.pv_max_sans_equipement()
+	return roundi(vie * ennemi.part_du_coup
+		* RegleDegats.avant_armure(float(perso.degats_subis(degats)) / vie, ennemi.rarete_de_reference()))
+
+
+func _hors_des_vagues() -> Node:
+	return get_nodes_in_group("ennemis").filter(func(e): return "part_du_coup" in e and e.get_parent() != _vagues)[0]
 
 
 func _guerrier() -> Node:
@@ -172,7 +179,7 @@ func _fleche() -> void:
 	tireur._joueur = _joueur()
 	tireur._tirer()
 	var fleches := get_nodes_in_group("projectiles_ennemis")
-	_verifier(fleches.size() == 1 and fleches[0].degats == _subis(roundi(int(tireur.donnees["degats"]) * _force(11))),
+	_verifier(fleches.size() == 1 and fleches[0].degats == _subis(tireur, roundi(int(tireur.donnees["degats"]) * _force(11))),
 		"vague 11 : la flèche a les dégâts du tireur")
 	for fleche in fleches:
 		fleche.free()
@@ -198,7 +205,9 @@ func _un_vrai_coup() -> void:
 			autre.process_mode = Node.PROCESS_MODE_DISABLED
 	ennemi.global_position = _joueur().global_position + Vector3(1.2, 0.0, 0.0)
 	await _attendre(func(): return retire[0] > 0, 600)
-	var attendus: int = roundi(_subis(ennemi.degats) * (1.0 - _joueur().get_node("CombatJoueur").reduction_armure()))
+	var attendus: int = roundi(_subis(ennemi, ennemi.degats) * (1.0 - _joueur().get_node("CombatJoueur").reduction_armure()))
+	_verifier(ennemi.part_du_coup == 0.35 and _hors_des_vagues().part_du_coup == 1.0,
+		"un squelette de vague frappe à 35 %, les autres à 100 %")
 	_verifier(retire[0] == attendus and ennemi.degats > int(ennemi.donnees["degats"]),
 		"vague 11 : un coup retire %d (attendu %d, sa fiche %d)" % [retire[0], attendus, ennemi.donnees["degats"]])
 	_immortel = true

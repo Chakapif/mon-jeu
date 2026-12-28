@@ -8,7 +8,9 @@ extends Node3D
 ## au début de la même vague (Joueur.vague, dans la sauvegarde de la carte).
 ##
 ## Chaque vague est plus forte que la précédente : renfort(), appliqué à la vie et
-## aux dégâts de l'ennemi quand il apparaît (ennemi.gd, renforcer()).
+## aux dégâts de l'ennemi quand il apparaît (ennemi.gd, renforcer()). Ils frappent à
+## plusieurs : « part_du_coup » dit ce qui reste de chacun de leurs coups (système
+## « equipement_de_reference », regle_degats.gd).
 ##
 ## Accroches pour les autres systèmes (nœud du groupe "vagues") :
 ##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
@@ -23,6 +25,7 @@ signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const Apparition := preload("res://scripts/apparition.gd")
 const HAUT := Vector3.UP
@@ -252,6 +255,8 @@ func _creer_le_suivant() -> void:
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
+	if RegleDegats.reference_active():
+		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
 	ennemi.distance_abandon = 0.0

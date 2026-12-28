@@ -41,6 +41,7 @@
 	"donjon_ouvert": true,
 	"regle_degats": true,
 	"vie_en_secondes": true,
+	"equipement_de_reference": true,
 	"ciel_spatial": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,

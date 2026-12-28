@@ -48,6 +48,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Éléphant de guerre | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
+| Des ennemis réglés pour un équipement donné | jouable |
 | Gardiens des îles | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -777,6 +778,27 @@ Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deu
 | Vie d'un anneau | 30 | 30 | `scripts/bdd/data/objets.json` |
 | Vie d'un bijou | 40 | 40 | `scripts/bdd/data/objets.json` |
 | Nom de l'emplacement du casque | Casque | Tête | `scripts/bdd/data/emplacements.json` |
+
+## Des ennemis réglés pour un équipement donné
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un ennemi normal est réglé pour un équipement complet peu commun de ton niveau, un boss ou un gardien pour un rare, le Sorcier pour un épique. Mieux équipé, on gagne plus vite et on tient plus longtemps ; moins bien, c'est l'inverse. Dans une vague, où ils frappent à plusieurs, chaque squelette frappe moins fort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Affronter un squelette, puis Cethiel, avec une arme et une armure différentes.
+- **Pour le mettre dans le jeu** : Mettre "equipement_de_reference": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json ; reporter « part_du_coup » de scripts/bdd/data/essai/vagues.json dans scripts/bdd/data/vagues.json. Le système « regle_degats » doit être allumé.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
+| Gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
+| Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
 
 ## Gardiens des îles
 
@@ -1592,7 +1614,7 @@ La vie d'un squelette se règle en secondes de combat : elle suit le niveau du h
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-La vie des boss et des monstres suit le niveau et l'arme, pour que les combats gardent leur durée.
+La vie des boss et des gardiens suit le niveau du héros, pour que les combats gardent leur durée.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Affronter Cethiel à deux niveaux différents.

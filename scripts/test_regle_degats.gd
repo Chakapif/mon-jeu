@@ -172,16 +172,15 @@ func _proche(nom: String, part: float, voulue: float) -> void:
 		"%s : %.1f %% (la règle donne %.1f %%)" % [nom, part * 100.0, voulue * 100.0])
 
 
-# Deux budgets, une arme commune à niveau : c'est la vie retirée par seconde.
+# Deux budgets, l'arme de référence à niveau : c'est la vie retirée par seconde.
 func _vie_des_ennemis() -> void:
 	print("\n-- Combien de temps ils tiennent --")
-	var arme := Regle.arme_du_niveau(1)
-	_verifier(Regle.reglage("ennemi_vie_par_seconde") == 2.0 * (Regle.reglage("budget_par_seconde") + arme),
-		"80 de vie par seconde voulue : deux budgets de 30, et l'arme")
+	_verifier(is_equal_approx(Regle.vie(1.0, 1, "peu_commun"), 85.0) and is_equal_approx(Regle.vie(1.0, 1, "rare"), 92.0),
+		"par seconde voulue, au niveau 1 : 85 de vie avec une arme peu commune, 92 avec une rare")
 	for pnj in Catalogue.lister_pnjs():
 		if pnj["famille"] == "squelette" and pnj["attitude"] == "hostile" and not pnj["essai"]:
 			var vies := NIVEAUX.map(func(n) -> String:
-				return str(roundi(Regle.vie(pnj["tient_s"], Regle.facteur_du_niveau(n)))))
+				return str(roundi(Regle.vie(pnj["tient_s"], n, Regle.rarete_de_reference(pnj["id"], pnj["famille"])))))
 			_verifier(pnj["tient_s"] >= 2.0 and pnj["tient_s"] <= 5.0, "%s : %.0f s, soit %s PV aux niveaux 1, 10, 30, 60" % [
 				pnj["nom"], pnj["tient_s"], ", ".join(PackedStringArray(vies))])
 
@@ -242,8 +241,8 @@ func _un_squelette(scene: Node, joueur: CharacterBody3D, p: Personnage, niveau: 
 			for tir in get_nodes_in_group("projectiles_ennemis"):
 				tir._frapper(joueur, joueur.global_position)
 		var part := float(p.obtenir_pv_max() - p.obtenir_pv()) / p.obtenir_pv_max()
-		var voulue: float = Regle.part_reguliere(ennemi.cadence_attaque)
-		_verifier(absf(part - voulue) < 0.002, "niveau %d, %s : un coup retire %.1f %% de la vie (règle %.1f %%)" % [
+		var voulue := Regle.avant_armure(Regle.part_reguliere(ennemi.cadence_attaque), "peu_commun")
+		_verifier(absf(part - voulue) < 0.002, "niveau %d, %s : sans armure, un coup retire %.1f %% de la vie (règle %.1f %%)" % [
 			niveau, ennemi.donnees["nom"], part * 100.0, voulue * 100.0])
 		ennemi.free()
 
@@ -254,7 +253,7 @@ func _duree_d_un_combat(scene: Node, joueur: CharacterBody3D, p: Personnage, niv
 	joueur.global_position = Vector3(30.0, 1.0, -20.0)
 	await _images(60)
 	for arme in ["epee", "arc"]:
-		p.equipement.equiper_objet("arme", Butin.cle(arme, "commun", niveau))
+		p.equipement.equiper_objet("arme", Butin.cle(arme, "peu_commun", niveau))
 		for id in ["squelette_bretteur", "squelette_hache"]:
 			var ennemi: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
 			ennemi.id_pnj = id
@@ -289,16 +288,18 @@ func _la_vie_suit(scene: Node, p: Personnage) -> void:
 	var depart: int = ennemi.pv_max
 	ennemi.subir_degats(roundi(depart / 4.0))
 	p.gagner_niveaux(9)
-	_verifier(depart == 320 and ennemi.pv_max == 608 and ennemi.personnage.obtenir_pv() == 456,
+	# À 1 % près : les niveaux passent un par un, et la vie est arrondie à chacun.
+	var reste: float = float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max
+	_verifier(depart == 340 and ennemi.pv_max == 646 and absf(reste - 0.75) <= 0.01,
 		"niveau 1 puis 10 : %d puis %d PV, il en reste toujours les trois quarts (%d)" % [
 			depart, ennemi.pv_max, ennemi.personnage.obtenir_pv()])
 	ennemi.renfort_vie = 1.5
 	ennemi.accorder_sa_vie()
-	_verifier(ennemi.pv_max == 912, "hausse d'une vague de 50 %% : %d PV" % ennemi.pv_max)
+	_verifier(ennemi.pv_max == 969, "hausse d'une vague de 50 %% : %d PV" % ennemi.pv_max)
 	# Deux interrupteurs, chacun sans effet sur l'autre.
 	Catalogue.forcer_systeme("regle_degats", false)
 	ennemi.accorder_sa_vie()
-	_verifier(ennemi.pv_max == 912 and p.degats_de(50, 7) == p.degats_au_niveau(50) + 7 and p.degats_subis(6) == 6,
+	_verifier(ennemi.pv_max == 969 and p.degats_de(50, 7) == p.degats_au_niveau(50) + 7 and p.degats_subis(6) == 6,
 		"règle des dégâts éteinte seule : les dégâts d'avant, la vie en secondes reste (%d PV)" % ennemi.pv_max)
 	Catalogue.forcer_systeme("regle_degats", true)
 	Catalogue.forcer_systeme("vie_en_secondes", false)
@@ -341,8 +342,8 @@ func _tableau(joueur: CharacterBody3D, p: Personnage) -> void:
 		p.gagner_niveaux(niveau - 1)
 		p.equipement.equiper_objet("arme", Butin.cle("epee", "commun", niveau))
 		await _images(2)
-		var cethiel := VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"))
-		var squelette := roundi(Regle.vie(Catalogue.obtenir_pnj("squelette_guerrier")["tient_s"], p.facteur_de_degats()))
+		var cethiel := VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), "rare")
+		var squelette := roundi(Regle.vie(Catalogue.obtenir_pnj("squelette_guerrier")["tient_s"], niveau, "peu_commun"))
 		var facteur := Regle.facteur(p.facteur_de_degats(), p.bonus_de_degats())
 		print("\nNiveau %d, arme +%d, squelette %d PV, Cethiel %d PV" % [niveau, p.bonus_de_degats(), squelette, cethiel])
 		print("| Attaque | Base | Par lancement | Par s | Par mana | Guerrier | Cethiel | 1, 2, 3 et 5 cibles |\n|---|---|---|---|---|---|---|---|")
