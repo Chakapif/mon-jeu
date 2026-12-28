@@ -46,6 +46,7 @@ Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages 
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)
 viennent de Poly Haven, en CC0.
+De même le train et son chauffeur (`quaternius/train`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
