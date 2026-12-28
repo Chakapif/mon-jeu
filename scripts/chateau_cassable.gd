@@ -25,6 +25,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const SYSTEME := "chateau_cassable"
 const DONNEES := "res://scripts/bdd/data/chateau_cassable.json"
 const SCENE_PORTE := preload("res://scenes/porte_du_chateau.tscn")
+const PORTE := "porte"  # métadonnée d'un pan : les cotes de sa porte, propres à ce modèle
 const MARGE := 0.2  # m : la zone de clic dépasse la pierre
 
 var reglages: Dictionary
@@ -85,12 +86,14 @@ func _poser_une_porte(nom: String, fiche: Dictionary, chateau: Node) -> void:
 	if pan == null or fiche.has("arche_m") and not murs.has(fiche["pan"]):
 		push_warning("chateau_cassable.json : pas de mur « %s » pour %s" % [fiche["pan"], fiche["nom"]])
 		return
+	fiche = fiche.merged(pan.get_meta(PORTE, {}), true)
 	var le_long := float(fiche.get("arche_m", 0.0))
 	var porte: PorteDuChateau = SCENE_PORTE.instantiate()
 	porte.name = nom
 	porte.reglages = fiche
 	if fiche.has("arche_m"):
-		murs[fiche["pan"]].ouvrir_une_arche(le_long, Vector2(fiche["ouverture_m"][0], fiche["ouverture_m"][1]))
+		murs[fiche["pan"]].ouvrir_une_arche(le_long,
+			Vector2(fiche["ouverture_m"][0], fiche["ouverture_m"][1]), fiche.get("arche_faite", false))
 		porte.mur_autour = murs[fiche["pan"]]
 	var repere := pan.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3(le_long, 0.0, 0.0))
 	var dehors := repere.origin - Vector3(reglages["centre"][0], 0.0, reglages["centre"][1])

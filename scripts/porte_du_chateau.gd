@@ -45,6 +45,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	ouverture = Vector2(reglages["ouverture_m"][0], reglages["ouverture_m"][1])
+	portee += _recul()  # comptée du milieu du mur
 	super()
 	_forme.position.z = -_recul()
 	add_to_group(GROUPE_PORTES)
