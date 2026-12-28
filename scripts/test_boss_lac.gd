@@ -149,6 +149,9 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 	var arrive := false
 	var outre := 0
 	var passe := false
+	var perche := 0    # images d'attaque au-dessus du terrain
+	var enfonce := 0.0
+	var murs := {}     # ce qu'il traverse en passant outre, îles exceptées
 	while images < DELAI_MAX_S * 60:
 		_personnage.invulnerable = true
 		await physics_frame
@@ -157,8 +160,13 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 		if (_boss._sans_choc > 0.0) != passe:
 			passe = not passe
 			outre += int(passe)
+		var du_sol: float = _boss.global_position.y - _terrain(_boss.global_position)
+		perche += int(_boss.phase != _boss.Phase.PAUSE and du_sol > 0.5)
+		enfonce = minf(enfonce, du_sol)
+		if passe:
+			murs.merge(_traverse())
 		if images > 60:  # le temps de redescendre, s'il est parti d'en haut
-			haut = maxf(haut, _boss.global_position.y - _terrain(_boss.global_position))
+			haut = maxf(haut, du_sol)
 		if _boss.distance_bord(_joueur.global_position) <= CONTACT:
 			arrive = true
 			break
@@ -173,6 +181,23 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 		"%s, (%.0f, %.0f) depuis (%.0f, %.0f) : %s en %.1f s, pire blocage %.1f s, reste %.1f m, au plus %.1f m du sol, %s, passé outre %d fois" % [
 		nom, cible.x, cible.z, depart.x, depart.z, "au contact" if arrive else "PAS arrivé", images / 60.0, pire,
 		_boss.distance_bord(_joueur.global_position), haut, retenues, outre])
+	_verifier(perche == 0 and enfonce > -0.3 and murs.is_empty(),
+		"%s : %d images d'attaque perché, au plus %.2f m sous le sol, murs traversés %s" % [nom, perche, -enfonce, murs.keys()])
+
+
+# Le décor dans lequel est son corps, ni le terrain ni les îles : {nom: true}.
+func _traverse() -> Dictionary:
+	var corps := PhysicsShapeQueryParameters3D.new()
+	corps.shape = _boss.collision.shape
+	corps.transform = _boss.collision.global_transform
+	corps.collision_mask = _boss.collision_mask
+	corps.exclude = [_boss.get_rid(), _joueur.get_rid()]
+	var noms := {}
+	for touche in _boss.get_world_3d().direct_space_state.intersect_shape(corps):
+		var noeud: Node = touche["collider"]
+		if not PlaceDeCombat._est_une_ile(noeud) and noeud != _scene.get_node("Terrain/Sol"):
+			noms[str(_scene.get_path_to(noeud))] = true
+	return noms
 
 
 # Sur les marches, puis sur la première île, le boss arrivant de chaque côté.
