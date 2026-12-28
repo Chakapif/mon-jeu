@@ -48,6 +48,7 @@ func _lancer() -> void:
 		await physics_frame
 
 	await _par_la_porte()
+	await _devant_le_donjon()
 	await _encercler()
 	await _suivre_un_joueur_qui_court()
 	await _joueur_perche()
@@ -67,6 +68,21 @@ func _par_la_porte() -> void:
 		[Vector3(69.8, 0, -24.8), Vector3(50, 0, -40)], [Vector3(73.9, 0, 7.5), Vector3(50, 0, 0)],
 		[Vector3(45, 0, -30), Vector3(66, 0, 8)], [Vector3(45, 0, 12), Vector3(66, 0, -28)],
 	]
+	await _faire(trajets, "par la porte du château")
+
+
+# Le long du mur du donjon, d'un côté à l'autre de son perron ; puis joueur dessus.
+func _devant_le_donjon() -> void:
+	var trajets := [
+		[Vector3(100, 0, -12.9), Vector3(110, 0, 10)], [Vector3(100, 0, 12.9), Vector3(110, 0, -10)],
+		[Vector3(97, 0, -9), Vector3(97, 0, 9)], [Vector3(97, 0, 9), Vector3(97, 0, -9)],
+		[Vector3(85, 0, 0), Vector3(96.5, 0.55, 0)], [Vector3(97, 0, -9), Vector3(96.5, 0.55, 0)],
+	]
+	await _faire(trajets, "devant la porte du donjon")
+
+
+# Un ennemi à la fois, de [départ] à [place du joueur].
+func _faire(trajets: Array, ou: String) -> void:
 	var arrives := 0
 	var coinces := 0
 	var pire := 0.0
@@ -82,8 +98,8 @@ func _par_la_porte() -> void:
 		coinces += suivi.blocages.size()
 		pire = maxf(pire, suivi.temps)
 		e.free()
-	_verifier(arrives == trajets.size() and coinces == 0, "par la porte du château : %d arrivés sur %d, %d fois coincés, %.1f s au plus" % [
-		arrives, trajets.size(), coinces, pire])
+	_verifier(arrives == trajets.size() and coinces == 0, "%s : %d arrivés sur %d, %d fois coincés, %.1f s au plus" % [
+		ou, arrives, trajets.size(), coinces, pire])
 
 
 # Vingt ennemis d'une vague, tous du même côté ; le joueur ne bouge pas.

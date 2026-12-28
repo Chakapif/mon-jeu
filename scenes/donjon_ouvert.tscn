@@ -466,6 +466,20 @@ shape = SubResource("BoxShape3D_Tonneaux")
 [node name="RampePerron" type="CollisionShape3D" parent="Corps"]
 shape = SubResource("ConvexPolygonShape3D_RampePerron")
 
+[node name="NavRampeGauche" type="NavigationObstacle3D" parent="Corps"]
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(-2.1, 0, 7.5, -1.5, 0, 7.5, -1.5, 0, 9.4, -2.1, 0, 9.4)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+[node name="NavRampeDroite" type="NavigationObstacle3D" parent="Corps"]
+radius = 0.0
+height = 2.0
+vertices = PackedVector3Array(1.5, 0, 7.5, 2.1, 0, 7.5, 2.1, 0, 9.4, 1.5, 0, 9.4)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
 [node name="GardeCorps" type="StaticBody3D" parent="."]
 collision_layer = 4
 collision_mask = 0
