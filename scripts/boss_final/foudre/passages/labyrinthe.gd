@@ -158,7 +158,8 @@ func _toujours_possible() -> bool:
 # Un labyrinthe complet (parcours en profondeur), puis quelques murs en moins.
 func _creuser() -> void:
 	liens.clear()
-	entree = Vector2i(_hasard.randi() % _colonnes, 0)
+	# En face de l'arche : devant les colonnes du bord, ses piliers bouchent le chemin.
+	entree = Vector2i(_hasard.randi_range(1, _colonnes - 2), 0)
 	sortie = Vector2i(_hasard.randi() % _colonnes, _rangees - 1)
 	var vues := {entree: true}
 	var pile: Array[Vector2i] = [entree]
