@@ -13,6 +13,7 @@ signal bloque_par_le_palier(degats: int)
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const TAILLE_SIGNE := 48
 const TAILLE_SIGNE_PROCHE := 72
 
@@ -125,7 +126,7 @@ func laisser(trouve: Dictionary) -> void:
 	add_child(signe)
 	var invite := Label3D.new()
 	invite.name = "Invite"
-	invite.text = "F : fouiller"
+	invite.text = ToucheFouiller.invite("fouiller")
 	invite.font_size = 32
 	invite.outline_size = 8
 	invite.pixel_size = signe.pixel_size

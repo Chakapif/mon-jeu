@@ -1,7 +1,7 @@
 # Les phrases des esprits (boss final)
 
 Cinq esprits expliquent au joueur ses erreurs, **à voix haute, jamais en texte à l'écran**. C'est le seul guide du combat : pas de tutoriel.
-Rien n'est enregistré : l'utilisateur choisit d'abord les voix. Textes provisoires, le game designer tranche.
+Rien n'est enregistré : l'utilisateur choisit d'abord les voix. Textes provisoires. Combat défini de notre côté, pour la carte d'essai.
 
 ## Les règles
 
@@ -190,7 +190,7 @@ De 100 à 80 % de vie : **aucune voix**, sauf celle du Sorcier. Ensuite, chaque 
 
 ## 7. Les rares phrases qui ne suivent pas une erreur
 
-Un joueur parfait n'entend que celles-ci. « Prévu » : déjà dans la conception (`BOSS_FINAL.md`, issue #297). « Proposé » : ajouté ici.
+Un joueur parfait n'entend que celles-ci. « Prévu » : déjà dans la conception (`BOSS_FINAL.md`). « Proposé » : ajouté ici.
 
 | Moment | Vent | Eau | Feu | Terre | Foudre |
 |---|---|---|---|---|---|
@@ -201,7 +201,7 @@ Un joueur parfait n'entend que celles-ci. « Prévu » : déjà dans la concepti
 | Appel de son miniboss, à la fin (prévu) | Griffon ! C'est moi ! Viens, on rentre ! | Kraken, mon vieux. Réveille-toi. | Phénix ! À moi ! Brûle-le ! | Ver. Mon ami. | Toi, toi, c'est moi, reviens, reviens ! |
 | Dernier duel (proposé) | | | | | Tes sorts, tous tes sorts, maintenant, maintenant ! |
 
-## Ce qui reste à trancher
+## Les choix faits ici
 
 1. **La quantité** : la conception comptait environ 60 phrases, il y en a ici environ 220. Commencer par les ★ suffit pour jouer.
 2. **Les « sans prix »** : l'esprit parle quand on perd du temps sans se blesser. Sans cela, qui ne trouve pas le Roc ou la boucle n'apprend jamais.

@@ -155,7 +155,7 @@ func _lancer() -> void:
 	for i in 3:
 		await physics_frame
 		await process_frame
-	_verifier(coffre.get_node("SigneButin/Invite").visible, "à portée : « F : ouvrir »")
+	_verifier(coffre.get_node("SigneButin/Invite").visible, "à portée : « %s »" % coffre.get_node("SigneButin/Invite").text)
 	var touche := InputEventKey.new()
 	touche.physical_keycode = KEY_F
 	touche.pressed = true
