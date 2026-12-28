@@ -21,3 +21,4 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
 | `opengameart/vent` | boucle de vent |
+| `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
