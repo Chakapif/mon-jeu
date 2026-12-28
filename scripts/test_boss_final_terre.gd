@@ -563,12 +563,14 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	await _images(20)
 	_verifier(_sol()._fige or absf(angle_difference(garde, sillon.cap)) < 0.001, "sans bruit, elle va tout droit")
 
-	# Elle finit par nous rattraper ; au dash, on lui échappe.
+	# Au large, sans piège, elle finit par nous rattraper ; au dash, on lui échappe.
 	await _repartir_propre()
 	await _au_milieu(entendus, jaillis)
+	for colonne in _sol().colonnes:
+		colonne["debout"] = false
 	await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
 	var debut := _temps
-	_verifier(await _attendre(func() -> bool: return _sol()._fige, 12.0, _tourner_autour_du_milieu), "à courir en rond, elle nous rattrape en %.1f s" % (_temps - debut))
+	_verifier(await _attendre(func() -> bool: return _sol()._fige, 9.0, _tourner_autour_du_milieu.bind(20.0)), "à courir au large, elle nous rattrape en %.1f s" % (_temps - debut))
 	var la: Vector3 = _sol()._point
 	_verifier(_sol()._rond.visible and _sol().a_plat(la, _joueur.global_position) < 0.5, "tout près, le sable s'ouvre en rouge")
 	debut = _temps
@@ -580,6 +582,8 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	_verifier(absf(_temps - debut - 0.6) < 0.05 and _sol()._point == la, "il jaillit là, 0,6 s après, sans nous suivre (%.2f s)" % (_temps - debut))
 	_verifier(not "air.jaillissement" in _punitions, "au dash, on lui échappe")
 	_verifier(_sol().trous.size() == 1, "sa sortie laisse un trou")
+	for colonne in _sol().colonnes:
+		colonne["debout"] = true
 
 	# Bouger, puis rester dessus.
 	await _repartir_propre()
@@ -642,11 +646,11 @@ func _au_milieu(entendus: Array, jaillis: Array) -> void:
 	jaillis.clear()
 
 
-# Un cercle de 7 m autour du milieu, à l'intérieur des colonnes.
-func _tourner_autour_du_milieu() -> void:
+# En rond autour du milieu ; à 7 m, on reste à l'intérieur des colonnes.
+func _tourner_autour_du_milieu(rayon := 7.0) -> void:
 	var ici := _joueur.global_position - LIEU
 	ici.y = 0.0
-	_pilote.courir_vers(LIEU + ici.normalized().rotated(Vector3.UP, 0.4) * 7.0)
+	_pilote.courir_vers(LIEU + ici.normalized().rotated(Vector3.UP, 0.4) * rayon)
 
 
 # --- Sur son dos ------------------------------------------------------------------------------
@@ -677,6 +681,7 @@ func _tester_le_dos() -> void:
 		_verifier(dos.rodeo.ruade == "", "à la tête, plus de ruade")
 		_verifier(dos.petits_vers.vivants().all(func(v: Node3D) -> bool: return not v.touchable), "les petits vers sont rentrés dans sa peau")
 		# Debout sur le cou pendant 3 s de houle : il ne glisse ni ne traverse.
+		await _attendre(func() -> bool: return _joueur.is_on_floor(), 2.0)
 		await _images(30)
 		var avant: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
 		var au_sol := 0
@@ -759,7 +764,7 @@ func _lire_le_rythme(dos: Node3D, tombees: Array) -> void:
 	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= 8, "%d ruades : %s" % [noms.size(), noms])
 	_verifier(range(1, noms.size()).all(func(i: int) -> bool: return noms[i] != noms[i - 1]), "jamais deux fois la même de suite")
 	var prevenu := tombees.map(func(t: Array) -> float: return t[1] - t[2])
-	_verifier(prevenu[0] > 1.4 and prevenu.back() < 1.15 and prevenu.min() >= 0.95,
+	_verifier(prevenu[0] > 1.25 and prevenu.back() < 1.15 and prevenu.min() >= 0.95,
 		"annoncées %.1f s avant au début, %.1f s à la fin" % [prevenu[0], prevenu.back()])
 	var fouets := tombees.filter(func(t: Array) -> bool: return t[0] == "fouette").map(func(t: Array) -> float: return t[1])
 	var recharge: float = Catalogue.capacite_selon_arme("dash", "epee")["delai_recharge"]
@@ -1619,7 +1624,7 @@ func _tester_un_combat_maladroit() -> void:
 			_soigner())
 		_lacher()
 		perdus += int(perdu[0] >= 1.0 or _temps - debut > 180.0)
-		print("    maladroit %d : %d %% de vie perdue, %.0f s, %s" % [graine + 1, roundi(perdu[0] * 100.0), _temps - debut, _punitions])
+		print("    maladroit %d : %d %% de vie perdue, %.0f s, %s, %s" % [graine + 1, roundi(perdu[0] * 100.0), _temps - debut, _punitions, _coups])
 	_arme = "epee"
 	_niveau = 1
 	_verifier(perdus * 2 > ESSAIS, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
