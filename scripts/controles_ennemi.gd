@@ -30,8 +30,6 @@ signal choc(contre: Node)
 ## Son gros coup annoncé a été arrêté à temps.
 signal interrompu
 signal refuse
-## Un sort à contrôle vient de le blesser.
-signal frappe(degats: int)
 
 const NOM := "Controles"
 const Signes := preload("res://scripts/signes_controles.gd")
@@ -84,13 +82,12 @@ static func de(ennemi: Node) -> Node:
 ## Ce qu'un sort fait subir en plus de ses dégâts : les champs « recul » (m),
 ## « etourdit_s » et « interrompt » de sa fiche (capacites.json). [param direction]
 ## va de la source vers l'ennemi.
-static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3, degats: int) -> void:
+static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3) -> void:
 	if not fiche.has("recul") and not fiche.has("etourdit_s") and not fiche.get("interrompt", false):
 		return
 	var controles := de(ennemi)
 	if controles == null:
 		return
-	controles.frappe.emit(degats)
 	# D'abord : refusé par la répétition, un coup puissant arrête quand même.
 	if fiche.get("interrompt", false):
 		controles.interrompre()

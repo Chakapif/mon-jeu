@@ -144,7 +144,7 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	if id_tireur != "":
 		get_node("/root/Debug").annoncer_attaque(id_tireur, "tir")
 	Explosion.blesser(touche, degats)
-	Controles.appliquer(touche, fiche, direction, degats)
+	Controles.appliquer(touche, fiche, direction)
 	var touches: Array = []
 	if touche.has_method("subir_degats"):
 		touches.append([touche, degats, 0.0])
