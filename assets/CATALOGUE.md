@@ -120,7 +120,7 @@ Licence : CC0. 229 modèles, dont 6 utilisés.
 
 ### `assets/kaykit/medieval-hexagon`
 
-Licence : CC0. 161 modèles, dont 0 utilisés.
+Licence : CC0. 161 modèles, dont 1 utilisés.
 
 #### Armes (7)
 
@@ -128,7 +128,8 @@ Licence : CC0. 161 modèles, dont 0 utilisés.
 
 #### Bâtiments (58)
 
-- En réserve (gltf) : `building_archeryrange_blue`, `building_archeryrange_green`, `building_archeryrange_red`, `building_archeryrange_yellow`, `building_barracks_blue`, `building_barracks_green`, `building_barracks_red`, `building_barracks_yellow`, `building_bridge_A`, `building_bridge_B`, `building_castle_blue`, `building_castle_green`, `building_castle_red`, `building_castle_yellow`, `building_lumbermill_blue`, `building_lumbermill_green`, `building_lumbermill_red`, `building_lumbermill_yellow`, `building_market_blue`, `building_market_green`, `building_market_red`, `building_market_yellow`, `building_mine_blue`, `building_mine_green`, `building_mine_red`, `building_mine_yellow`, `building_tower_A_blue`, `building_tower_A_green`, `building_tower_A_red`, `building_tower_A_yellow`, `building_tower_B_blue`, `building_tower_B_green`, `building_tower_B_red`, `building_tower_B_yellow`, `building_tower_base_blue`, `building_tower_base_green`, `building_tower_base_red`, `building_tower_base_yellow`, `building_well_blue`, `building_well_green`, `building_well_red`, `building_well_yellow`, `building_windmill_blue`, `building_windmill_green`, `building_windmill_red`, `building_windmill_yellow`, `fence_stone_straight`, `fence_stone_straight_gate`, `fence_wood_straight`, `fence_wood_straight_gate`, `resource_lumber`, `wall_corner_A_gate`, `wall_corner_A_inside`, `wall_corner_A_outside`, `wall_corner_B_inside`, `wall_corner_B_outside`, `wall_straight`, `wall_straight_gate`
+- Utilisé dans le jeu (gltf) : `building_tower_base_blue`
+- En réserve (gltf) : `building_archeryrange_blue`, `building_archeryrange_green`, `building_archeryrange_red`, `building_archeryrange_yellow`, `building_barracks_blue`, `building_barracks_green`, `building_barracks_red`, `building_barracks_yellow`, `building_bridge_A`, `building_bridge_B`, `building_castle_blue`, `building_castle_green`, `building_castle_red`, `building_castle_yellow`, `building_lumbermill_blue`, `building_lumbermill_green`, `building_lumbermill_red`, `building_lumbermill_yellow`, `building_market_blue`, `building_market_green`, `building_market_red`, `building_market_yellow`, `building_mine_blue`, `building_mine_green`, `building_mine_red`, `building_mine_yellow`, `building_tower_A_blue`, `building_tower_A_green`, `building_tower_A_red`, `building_tower_A_yellow`, `building_tower_B_blue`, `building_tower_B_green`, `building_tower_B_red`, `building_tower_B_yellow`, `building_tower_base_green`, `building_tower_base_red`, `building_tower_base_yellow`, `building_well_blue`, `building_well_green`, `building_well_red`, `building_well_yellow`, `building_windmill_blue`, `building_windmill_green`, `building_windmill_red`, `building_windmill_yellow`, `fence_stone_straight`, `fence_stone_straight_gate`, `fence_wood_straight`, `fence_wood_straight_gate`, `resource_lumber`, `wall_corner_A_gate`, `wall_corner_A_inside`, `wall_corner_A_outside`, `wall_corner_B_inside`, `wall_corner_B_outside`, `wall_straight`, `wall_straight_gate`
 
 #### Nature (45)
 
@@ -187,6 +188,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/quaternius/canon`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `canon`
+
 ### `assets/quaternius/creatures`
 
 Licence : CC0. 12 modèles, dont 4 utilisés.
@@ -195,6 +204,14 @@ Licence : CC0. 12 modèles, dont 4 utilisés.
 
 - Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `yeti`
 - En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
+
+### `assets/quaternius/cristal`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `cristal`
 
 ### `assets/quaternius/sorcier`
 
@@ -305,6 +322,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
+| `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
@@ -324,11 +342,12 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/kaykit/furniture` | images | 0 | 1 | CC0 |
 | `assets/kaykit/halloween` | images | 0 | 1 | CC0 |
 | `assets/kaykit/medieval` | images | 0 | 14 | CC0 |
-| `assets/kaykit/medieval-hexagon` | images | 0 | 7 | CC0 |
+| `assets/kaykit/medieval-hexagon` | images | 1 | 6 | CC0 |
 | `assets/kaykit/resources` | images | 0 | 1 | CC0 |
 | `assets/kaykit/restaurant` | images | 0 | 1 | CC0 |
 | `assets/kaykit/skeletons` | images | 1 | 5 | CC0 |
 | `assets/kaykit/weapons` | images | 0 | 1 | CC0 |
+| `assets/matieres` | images | 8 | 0 | par fichier, voir `assets/matieres/SOURCES.md` |
 | `assets/musiques/combat` | sons | 1 | 0 | CC0 |
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
@@ -336,6 +355,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
+| `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/gong` | sons | 2 | 0 | CC0 |

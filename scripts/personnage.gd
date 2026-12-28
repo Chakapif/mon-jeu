@@ -45,6 +45,7 @@ signal mana_change(mana: int, mana_max: int)
 
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var equipement: Equipement
 var sorts: CarnetSorts
@@ -316,6 +317,14 @@ func definir_pv_max(valeur: int) -> void:
 	definir_pv(_points_de_vie)
 
 
+## Change le maximum en gardant la part de vie restante. Un seul signal : ce
+## n'est ni un coup ni un soin.
+func etirer_pv_max(valeur: int) -> void:
+	var part := float(_points_de_vie) / obtenir_pv_max()
+	_points_de_vie_max = maxi(valeur, 1)
+	definir_pv(maxi(roundi(obtenir_pv_max() * part), 1) if est_vivant() else 0)
+
+
 # --- Mana ------------------------------------------------------------------
 
 func obtenir_mana() -> int:
@@ -388,6 +397,24 @@ func _gain(niveau: int, sorte: String) -> int:
 ## "gain_degats_par_niveau" de la classe s'ajoute à chaque niveau, sans cumul.
 func degats_au_niveau(base: int) -> int:
 	return roundi(base * facteur_de_degats())
+
+
+## Dégâts réels d'une attaque de base [param base], [param bonus] étant ceux de
+## l'arme (bonus_de_degats()). Avec la règle des dégâts (regle_degats.gd), l'arme
+## compte en proportion de la base ; sans elle, elle s'ajoute telle quelle.
+func degats_de(base: int, bonus: int) -> int:
+	if RegleDegats.active():
+		return roundi(base * RegleDegats.facteur(facteur_de_degats(), bonus))
+	return degats_au_niveau(base) + bonus
+
+
+## Points que retire le coup d'un ennemi, armure non comptée. Avec la règle des
+## dégâts, sa fiche vaut pour la vie du niveau 1 : il prend la même part à tout
+## niveau. Sans compter les bijoux de vie, qui ne protégeraient de rien.
+func degats_subis(degats: int) -> int:
+	if not RegleDegats.active():
+		return degats
+	return roundi(degats * float(pv_max_sans_equipement()) / int(Catalogue.obtenir_classe(_classe)["points_de_vie"]))
 
 
 ## Par combien le niveau multiplie les dégâts des capacités (1 : pas d'effet).
