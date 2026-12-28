@@ -251,7 +251,7 @@ func _tester_quitter() -> void:
 	joueur.free()
 	await _ouvrir_l_essai()
 	_verifier(not _siege.en_cours() and not _sauvegarde.chateau.has("siege"), "au retour, il est perdu, une seule fois")
-	_verifier(_sauvegarde.coffre.compter("pierre") == 0, "et le coffre est vidé")
+	_verifier(_sauvegarde.coffre.compter("pierre") == 7, "mais le coffre personnel garde tout")
 	_verifier(_siege._titre.text.contains("Tu as quitté le siège"), "l'écran le dit : « %s »" % _siege._titre.text.replace("\n", ". "))
 
 

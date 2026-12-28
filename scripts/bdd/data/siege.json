@@ -7,7 +7,7 @@
 	"reste_avant": 2,
 	"vie_du_coffre": 600,
 	"coffre_rayon_m": 1.1,
-	"defaite": {"coffre": true, "mort": false, "quitter": true},
+	"defaite": {"coffre": true, "mort": false, "quitter": false},
 	"_defaite": "Dans quels cas une défaite vide le coffre personnel. mort : le joueur est tombé pendant le siège.",
 	"montee": {"vie": 0.12, "degats": 0.05},
 	"_montee": "Ce que chaque vague ajoute à la vie et aux dégâts, après la première.",
