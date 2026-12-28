@@ -282,6 +282,8 @@ func batiments_prets() -> bool:
 
 
 func _poser_dedans(sorte: String) -> void:
+	if not is_inside_tree():
+		return  # la carte s'est fermée pendant le calcul
 	var maillage: NavigationMesh = _dedans[sorte]["maillage"]
 	_dedans[sorte]["pret"] = true
 	# Toutes les régions d'une carte doivent annoncer les mêmes cases qu'elle.
@@ -378,11 +380,13 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	return route
 
 
-# Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près.
+# Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près :
+# sous un étage ou un escalier, non.
 func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 	var sur := Geometry3D.get_closest_point_to_segment(point, a, b)
 	var ecart := point - sur
-	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size
+	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size \
+		and absf(ecart.y) <= 1.0
 
 
 ## Le point du sol praticable le plus proche ; [param point] lui-même tant que la
