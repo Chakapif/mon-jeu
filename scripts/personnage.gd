@@ -507,6 +507,12 @@ func armure_portee() -> int:
 	return _total_porte("armure")
 
 
+## Part des dégâts de chute (0 à 1) retirée par ce qui est porté : « chute_moins_pct »
+## des objets.
+func reduction_chute() -> float:
+	return minf(_total_porte("chute_moins_pct") / 100.0, 1.0)
+
+
 func _total_porte(champ: String) -> int:
 	var total := 0
 	for cle in equipement.objets_actifs():

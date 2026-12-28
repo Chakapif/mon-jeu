@@ -23,9 +23,10 @@ const FICHIERS_ANIMATIONS := [
 ## Ajoute à [param lecteur] une bibliothèque [param nom_bibliotheque] contenant
 ## les animations [param noms], pour le squelette trouvé sous [param modele].
 ## Les animations listées dans [param en_boucle] tournent sans fin, les autres
-## sont jouées une seule fois. Renvoie false si le modèle n'a pas de squelette.
+## sont jouées une seule fois. [param fichiers] : où les chercher.
+## Renvoie false si le modèle n'a pas de squelette.
 static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: String,
-		noms: Array, en_boucle: Array) -> bool:
+		noms: Array, en_boucle: Array, fichiers := FICHIERS_ANIMATIONS) -> bool:
 	var squelettes := modele.find_children("*", "Skeleton3D", true, false)
 	if squelettes.is_empty():
 		return false
@@ -33,7 +34,7 @@ static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: St
 	var chemin_squelette := str(racine_anim.get_path_to(squelettes[0]))
 
 	var bibliotheque := AnimationLibrary.new()
-	for chemin in FICHIERS_ANIMATIONS:
+	for chemin in fichiers:
 		var temporaire: Node = (load(chemin) as PackedScene).instantiate()
 		var sources := temporaire.find_children("*", "AnimationPlayer", true, false)
 		if not sources.is_empty():
