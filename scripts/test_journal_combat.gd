@@ -7,6 +7,7 @@ extends SceneTree
 ## Voir debug_combat.gd.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 
 var _nb := 0
 var _echecs := 0
@@ -45,6 +46,7 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		await _tester_les_coups_recus()
 		await _tester_les_coups_donnes()
+		await _tester_les_coups_en_plus()
 		await _tester_les_soins()
 	await _tester_les_traces()
 	_tester_le_signal()
@@ -258,6 +260,62 @@ func _tester_les_coups_donnes() -> void:
 	mannequin.free()
 	_combat._en_cours = {}
 	_combat._cible = null
+
+
+# Un coup qui en entraîne d'autres : la touche 1 en zone, les cadeaux des autels du boss
+# final, un niveau gagné au milieu d'une zone. Et /immortel.
+func _tester_les_coups_en_plus() -> void:
+	_heros.restaurer_tout()
+	var cible := _faire_venir("squelette_guerrier", Vector3(0.0, 0.0, 1.5))
+	var voisin := _faire_venir("squelette_guerrier", Vector3(1.5, 0.0, 1.5))
+	await _attendre(0.1)
+	_combat.stats.blesser(20)
+	_nouvelles()
+	_combat._cible = cible
+	_combat._cible_designee = true
+	_combat._en_cours = Catalogue.obtenir_capacite("coup_rapide").merged({"attaque_1_zone": 5.0})
+	var force := float(_combat._degats("degats"))
+	_combat._frapper(cible)
+	var lignes := _nouvelles()
+	var de_la_touche_1 := func(l: Dictionary) -> bool: return l["avec"] == "coup_rapide" and l["brut"] == force and l["pris"] > 0.0
+	_verifier(lignes.size() == 2 and lignes.all(de_la_touche_1) and lignes[0]["a"] == _debug.id_de(cible)
+		and lignes[1]["a"] == _debug.id_de(voisin), "touche 1 en zone, la cible et son voisin : %s" % [lignes])
+
+	var bonus := Bonus.new()
+	current_scene.add_child(bonus)
+	bonus.suivre([_joueur])
+	bonus.donner("feu")
+	bonus.donner("eau")
+	_combat._en_cours = Catalogue.obtenir_capacite("coup_rapide")
+	var pv := _heros.obtenir_pv()
+	_combat._frapper(cible)
+	bonus.free()
+	lignes = _nouvelles()
+	_verifier(lignes.size() == 3 and lignes[0]["avec"] == "coup_rapide" and lignes[0]["brut"] == force
+		and lignes[1]["avec"] == "bonus_feu" and lignes[1]["brut"] == lignes[1]["pris"]
+		and lignes[2].get("par") == "bonus_eau" and lignes[2]["change"] == float(_heros.obtenir_pv() - pv),
+		"le coup, la brûlure et la vie rendue : %s" % [lignes])
+
+	_debug.annoncer_coup("boule_de_feu")
+	_debug.annoncer_soin(voisin.personnage, "niveau du joueur")
+	voisin.personnage.etirer_pv_max(voisin.personnage.obtenir_pv_max() * 2)
+	voisin.subir_degats(1)
+	lignes = _nouvelles()
+	_verifier(lignes.size() == 2 and lignes[0].get("par") == "niveau du joueur" and lignes[1].get("avec") == "boule_de_feu"
+		and lignes[1]["pris"] == 1.0, "sa vie suit le niveau, puis le coup l'atteint : %s" % [lignes])
+	cible.free()
+	voisin.free()
+	_combat._en_cours = {}
+	_combat._cible = null
+
+	_heros.immortel = true
+	_combat.recevoir_degats(1000000)
+	_nouvelles()
+	_combat.recevoir_degats(50)
+	_une_ligne({"brut": 50.0, "pris": 0.0, "evite": "immortel", "vie": 1.0}, "/immortel, déjà à un point de vie")
+	_heros.immortel = false
+	_heros.restaurer_tout()
+	_nouvelles()
 
 
 func _tester_les_soins() -> void:

@@ -4,13 +4,23 @@
 	"description": "Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. F3 : capture d'écran, avec un commentaire si on veut.",
+	"comment": "Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. /immortel : les coups comptent mais la vie s'arrête à 1, pour essayer les boss ; la même commande l'éteint. F3 : capture d'écran, avec un commentaire si on veut.",
 	"trace": "\\[terminal\\]",
 	"reglages": [
 		{
 			"nom": "Portée de /kill sans cible (m)",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "kill_rayon_m"
+		},
+		{
+			"nom": "/immortel permis (1) ou éteint (0)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "immortel_permis"
+		},
+		{
+			"nom": "Hauteur sous laquelle /immortel ramène au départ (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "immortel_chute_y"
 		}
 	],
 	"etat": "jouable",
