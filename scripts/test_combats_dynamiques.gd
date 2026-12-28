@@ -30,7 +30,7 @@ func _lancer() -> void:
 	_ouvrir_le_journal()
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["heritiere", _carte_heritiere], ["touche", _touche_retenue],
-			["dash", _dash], ["hate", _hate], ["coups", _coups_simples], ["gestes", _gestes], ["arret", _arret],
+			["dash", _dash], ["hate", _hate], ["coups", _coups_simples], ["gestes", _gestes], ["ecoute", _ecoute], ["arret", _arret],
 			["reaction", _reaction], ["secousse", _secousse], ["boss", _boss], ["traces", _traces]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
@@ -290,6 +290,24 @@ func _gestes() -> void:
 
 
 # --- L'impact ---------------------------------------------------------------------
+
+# Un argument de plus dans un signal, et ses écouteurs se taisent : Godot écrit une erreur
+# dans le journal, sans rien arrêter.
+func _ecoute() -> void:
+	print("-- Tout ce qui écoute les coups du héros les entend --")
+	var joueur := root.get_node("Joueur")
+	for signaux: Array in [[joueur, "coup_donne"], [_banc.combat, "geste_joue"],
+			[_banc.combat, "capacite_lancee"], [_banc.combat, "capacite_appliquee"]]:
+		var envoyes := -1
+		for s: Dictionary in signaux[0].get_signal_list():
+			if s["name"] == signaux[1]:
+				envoyes = s["args"].size()
+		var liens: Array = signaux[0].get_signal_connection_list(signaux[1])
+		var sourds := liens.filter(func(l: Dictionary) -> bool: return l["callable"].get_argument_count() != envoyes)
+		_verifier(envoyes > 0 and not liens.is_empty() and sourds.is_empty(),
+			"%s : %d écouteurs, tous à %d arguments %s" % [signaux[1], liens.size(), envoyes,
+				sourds.map(func(l: Dictionary) -> String: return str(l["callable"]))])
+
 
 func _arret() -> void:
 	print("-- L'arrêt sur image --")
