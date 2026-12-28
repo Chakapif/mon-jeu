@@ -1,0 +1,51 @@
+{
+	"id": "caracteristiques",
+	"nom": "Six caractéristiques sur les objets",
+	"description": "Force, Agilité, Intelligence, Endurance, Critique et Hâte. Les quatre premières montent avec le niveau, et un objet en ajoute dès la qualité peu commune : plus elle est haute, plus il en a. Force : épée et hache. Agilité : arc, arbalète, dague et poignards. Intelligence : sorts, bâton et mana. Endurance : vie. Critique : une chance de faire double dégât. Hâte : coups et recharges plus rapides, mais pas l'esquive ni le bouclier. Trois objets sur quatre vont avec l'arme portée, le quatrième est au hasard. Une bonne arme seule compte moins qu'avant : c'est tout l'équipement qui fait la force.",
+	"ou": "Partout sur la carte d'essai ; les six nombres sont dans le profil.",
+	"lieu": null,
+	"comment": "C ouvre le profil : passer la souris sur un nombre dit d'où il vient. Dans le sac (B), passer sur un objet montre ce qu'on gagne et ce qu'on perd ; ▲ : tout monte, ≠ : une chose monte, une autre baisse. L'équiper d'un clic droit, puis frapper : un coup critique s'écrit en gros, avec un « ! ».",
+	"trace": "\\[stats\\] force \\d+",
+	"reglages": [
+		{
+			"nom": "Au niveau 1, pour les quatre premières",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "base"
+		},
+		{
+			"nom": "Points d'un objet, par qualité",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "points"
+		},
+		{
+			"nom": "Poids de chaque emplacement",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "poids"
+		},
+		{
+			"nom": "Ce que donne chaque tendance, la première compte le plus",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "tendances"
+		},
+		{
+			"nom": "Part des objets qui vont avec l'arme portée (0,75 : trois sur quatre)",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "tendance_selon_l_arme"
+		},
+		{
+			"nom": "Un coup critique multiplie les dégâts par",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "critique_multiplie"
+		},
+		{
+			"nom": "Les six, avec leur maximum (Critique et Hâte)",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "liste"
+		}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Mettre \"caracteristiques\": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et ajouter « jeu » à sa ligne dans systemes_reserves.json. Il demande aussi « regle_degats » ; « butin_a_niveau » et « equipement_16 » vont avec.",
+	"noeud": "",
+	"systeme": "caracteristiques"
+}
