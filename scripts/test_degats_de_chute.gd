@@ -11,6 +11,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const DALLE := Vector3(0.0, 100.0, 0.0)
 
 
@@ -76,6 +77,7 @@ func _lancer() -> void:
 	await _armure()
 	await _sauts()
 	await _dash_dans_le_vide()
+	await _regle_d_une_autre_carte()
 	await _bruit()
 	await _mort()
 	await _dans_l_eau()
@@ -220,6 +222,47 @@ func _sauts() -> void:
 			await _jusqu_au_sol()
 		Input.action_release("avancer"))
 	_verifier(perdu == 0, "cinq sauts en courant : rien")
+
+
+# La règle voulue pour Jeanzantest (issue 347), écrite seulement dans les données :
+# 8 % de la vie par mètre au-delà de 10 m, la moitié avec la cuirasse.
+func _regle_d_une_autre_carte() -> void:
+	var regle := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
+	var avant := {}
+	for cle: String in regle:
+		avant[cle] = Catalogue.reglage(cle)
+		Catalogue._reglages[cle] = regle[cle]
+	var pv_max := _perso.obtenir_pv_max()
+	_verifier(await _perte(func() -> void: await _lacher(9.8)) == 0, "autre règle, 9,8 m : rien")
+	var perdu := await _perte(func() -> void: await _lacher(15.0))
+	_verifier(absi(perdu - roundi(pv_max * 0.40)) <= pv_max * 0.01, "autre règle, 15 m : %d points de vie sur %d (40 %%)" % [perdu, pv_max])
+
+	_verifier(Catalogue.obtenir_objet("cuirasse")["chute_moins_pct"] == 0, "sur cette carte, la cuirasse n'y change rien")
+	var equipement: Dictionary = _perso.equipement.vers_dictionnaire()
+	Catalogue._objets["cuirasse"]["chute_moins_pct"] = 50
+	_perso.equipement.equiper_objet(Catalogue.obtenir_objet("cuirasse")["emplacement"], "cuirasse")
+	var avec := await _perte(func() -> void: await _lacher(15.0))
+	_verifier(absi(avec - roundi(_perso.obtenir_pv_max() * 0.20)) <= pv_max * 0.01, "avec la cuirasse, 15 m : %d (20 %%)" % avec)
+	Catalogue._objets["cuirasse"]["chute_moins_pct"] = 0
+	_perso.equipement.charger_dictionnaire(equipement)
+
+	# Rattrapé à 9 m du sol, après 20 m de chute.
+	var repris := [false]
+	perdu = await _perte(func() -> void:
+		_poser(DALLE + Vector3.UP * 29.0)
+		for i in 600:
+			await physics_frame
+			if not repris[0] and _corps.global_position.y < DALLE.y + 9.0:
+				repris[0] = true
+				_corps.velocity.y = 0.0
+				call_group("degats_de_chute", "se_rattraper", _corps)
+			if i > 10 and _corps.is_on_floor():
+				break)
+	_verifier(repris[0] and perdu == 0, "rattrapé à 9 m du sol après 20 m de chute : rien")
+	_verifier(DegatsDeChute.degats(22.5, pv_max) == pv_max and DegatsDeChute.degats(22.5, pv_max, 0.5) == roundi(pv_max / 2.0),
+		"22,5 m : toute la vie, la moitié avec la cuirasse")
+	for cle: String in avant:
+		Catalogue._reglages[cle] = avant[cle]
 
 
 # Esquive au bord d'un bloc de 10 m : elle emmène au-delà, la chute compte.

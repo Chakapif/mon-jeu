@@ -13,9 +13,19 @@
 			"cle": "chute_degats_par_m"
 		},
 		{
+			"nom": "Part de la vie maximale par mètre (0,08 : 8 %)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "chute_pv_part_par_m"
+		},
+		{
 			"nom": "Hauteur sans danger (m)",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "chute_sans_danger_m"
+		},
+		{
+			"nom": "Compter toute la chute (1) ou ce qui dépasse la hauteur sans danger (0)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "chute_sans_danger_comptee"
 		}
 	],
 	"etat": "jouable",
