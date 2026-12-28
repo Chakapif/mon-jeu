@@ -67,6 +67,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
+| Murs qui se cassent | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
@@ -1106,6 +1107,24 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+
+## Murs qui se cassent
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
+
+- **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Les murs du château, eux, ne se cassent pas.
+- **Comment l'essayer** : Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « murs_cassables » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et nommer les pans dans scripts/bdd/data/murs_cassables.json, par exemple "murs": ["Mur_Nord_1", "Mur_Sud_2"].
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où est le mur d'essai (m) | [] | [{ "x": 131.0, "y": 0.5, "z": 59.0, "cap_degres": -90.0 }] | `scripts/bdd/data/murs_cassables.json` |
+| coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
+| largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
+| distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
+| héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
 
 ## Un numéro par objet
 

@@ -410,7 +410,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
-| `assets/effets/buff_pickup_vfx_lite` | images | 0 | 3 | MIT |
+| `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
 | `assets/effets/particules` | images | 6 | 74 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
