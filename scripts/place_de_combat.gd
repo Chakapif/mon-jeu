@@ -131,7 +131,8 @@ static func bas_de_l_escalier(iles: Node3D, hauteur: float) -> PackedVector3Arra
 	var escalier: Array = iles._calculer_trajets()[0]
 	var bas: Vector3 = escalier[0]
 	var haut: Vector3 = escalier[2]
-	var pied := bas.lerp(haut, -bas.y / (haut.y - bas.y))
+	# Les rampes sortent du sol avant la première marche : on les contourne aussi (#290).
+	var pied := bas.lerp(haut, (-iles.HAUTEUR_GARDE_CORPS - bas.y) / (haut.y - bas.y))
 	var fin := bas.lerp(haut, minf((hauteur - bas.y) / (haut.y - bas.y), 1.0))
 	var cote: Vector3 = (haut - bas).cross(Vector3.UP).normalized() * (iles.LARGEUR * 0.5 + 0.7)
 	for coin: Vector3 in [pied + cote, fin + cote, fin - cote, pied - cote]:
