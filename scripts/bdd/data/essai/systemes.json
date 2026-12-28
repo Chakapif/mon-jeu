@@ -37,6 +37,7 @@
 	"impact": true,
 	"chemins_ennemis": true,
 	"controles": true,
+	"coup_mortel_entier": true,
 	"curseur": true,
 	"donjon_ouvert": true,
 	"regle_degats": true,
