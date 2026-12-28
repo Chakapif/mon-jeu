@@ -173,8 +173,9 @@ async def essai(dossier, partie):
         verifier(len(copies) == 1 and json.dumps(lire(copies[0])).count(":60") >= 8,
                  "la copie de la partie, prise avant, garde les objets d'origine")
         a_cote = [str(f.relative_to(dossier)) for f in fichiers(dossier)]
-        # partie.json, sa copie, et le secours que le jeu garde toujours.
-        ailleurs = [f for f in a_cote if f != "jeu.txt" and not f.startswith(("donnees/godot/", "partie.json"))]
+        # partie.json, sa copie, le secours que le jeu garde toujours, et les numéros d'objets.
+        ailleurs = [f for f in a_cote if f != "jeu.txt"
+                    and not f.startswith(("donnees/godot/", "partie.json", "partie_objets"))]
         verifier(ailleurs == [] and fichiers(RACINE) == depot,
                  f"rien d'écrit dans le dépôt, ni hors du dossier du jeu et de la sauvegarde {ailleurs or ''}")
         chat = (messages / "porte_reponses.jsonl").read_text(encoding="utf-8")
