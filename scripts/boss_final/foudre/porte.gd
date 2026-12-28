@@ -85,7 +85,8 @@ func _construire_l_arche() -> void:
 	var taille := Vector3(demi * 2.0, haut - 0.5, 0.3)
 	_rideau = Formes.corps_en_boite(taille, Formes.Calques.ARBRES)
 	_rideau.position = Vector3(0.0, taille.y / 2.0, loin)
-	var voile := Formes.rideau(Vector2(taille.x, taille.y), Formes.couleur("case"), 0.35)
+	var voile := Formes.rideau(Vector2(taille.x, taille.y), Formes.couleur("case"), 0.22)
+	(voile.material_override as ShaderMaterial).set_shader_parameter("bord_net", 0.0)
 	voile.name = "Voile"
 	_rideau.add_child(voile)
 	add_child(_rideau)
