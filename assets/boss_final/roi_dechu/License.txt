@@ -1,0 +1,10 @@
+« Deathknight » de nagato9603
+https://sketchfab.com/3d-models/deathknight-50faa745d65741a08761f18b9df320b5
+Licence : CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Fichier pris dans Objaverse (https://huggingface.co/datasets/allenai/objaverse).
+
+Modifications : mis à 2 m et bras écartés, squelette et cape ajoutés, épée refermée dans la main
+droite, morceaux réunis par matière, images réduites, matière changée dans le jeu.
+
+gestes.res : animations de KayKit (Character Animations, CC0), recopiées sur ce squelette par
+outils/gestes_roi_dechu.gd. bruit.png : dessiné par le même outil.
