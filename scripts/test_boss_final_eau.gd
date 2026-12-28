@@ -415,8 +415,10 @@ func _fin() -> void:
 func _combats() -> void:
 	print("\n-- Des combats entiers, au pilote --")
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	personnage.equipement.equiper_objet("arme", Butin.cle("arc",
-		ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), personnage.obtenir_niveau()))
+	personnage.gagner_niveaux(60 - personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
+	var arc := Butin.cle("arc", ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), personnage.obtenir_niveau())
+	personnage.equipement.equiper_objet("arme", arc)
+	var force := personnage.bonus_de_degats()
 	var durees := []
 	for graine in [11, 12, 13]:
 		seed(graine)
@@ -427,12 +429,20 @@ func _combats() -> void:
 		_p.oursins.hasard.seed = graine
 		var silences := [0]
 		_p.silence_ouvert.connect(func() -> void: silences[0] += 1)
+		# La mort relève le héros et peut lui prendre ses affaires : une victoire ne compte que sans elle.
+		var au_plus_bas := [1.0]
+		var suivre := func(pv: int, pv_max: int) -> void: au_plus_bas[0] = minf(au_plus_bas[0], float(pv) / pv_max)
+		personnage.pv_change.connect(suivre)
 		var pilote := Pilote.new(_joueur, _p)
 		var duree := await _jusqu_a(func() -> bool:
 			pilote.jouer(1.0 / 60.0)
 			return not _autels.is_empty() or not _joueur.get_node("CombatJoueur").est_vivant(), 300.0)
 		Pilote.tout_relacher()
+		personnage.pv_change.disconnect(suivre)
 		durees.append(duree)
+		_verifier(au_plus_bas[0] > 0.0 and personnage.equipement.obtenir("arme") == arc
+			and personnage.bonus_de_degats() == force,
+			"combat %d : jamais mort, même arme, mêmes dégâts (vie au plus bas : %d %%)" % [graine, 100 * au_plus_bas[0]])
 		_verifier(_autels == ["eau"], "combat %d : gagné en %.0f s, %d silences, vie %d %%, erreurs %s" % [graine, duree,
 			silences[0], 100 * personnage.obtenir_pv() / personnage.obtenir_pv_max(),
 			_punitions.map(func(e: Array) -> String: return e[1])])
