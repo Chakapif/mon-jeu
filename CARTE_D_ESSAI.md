@@ -423,7 +423,7 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 
 ## Gestes du boss final
 
-**État** : jouable (suivi : [#297](https://github.com/Chakapif/mon-jeu/issues/297))
+**État** : jouable (suivi : [#312](https://github.com/Chakapif/mon-jeu/issues/312))
 
 Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « bascule » : le haut et le bas s'inversent, un rayon efface le sol. « regard » : se retourner au gong. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.
 
