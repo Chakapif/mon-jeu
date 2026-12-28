@@ -236,9 +236,10 @@ func _suivi_compte_les_petits() -> bool:
 	return "Squelettes abattus %d/%d" % [_vagues._abattus, petits] in _suivi()
 
 
+# Les corps de ceux des vagues d'avant ne comptent pas.
 func _aucun_geant() -> bool:
 	return get_nodes_in_group("ennemis").all(func(e: Node) -> bool:
-		return e.is_queued_for_deletion() or e.get("id_pnj") not in [ELEPHANT, INFERNAL])
+		return e.is_queued_for_deletion() or not e.est_vivant() or e.get("id_pnj") not in [ELEPHANT, INFERNAL])
 
 
 func _copier(sous: String) -> void:

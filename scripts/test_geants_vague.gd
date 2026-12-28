@@ -194,9 +194,12 @@ func _un_elephant() -> void:
 		or elephant.occupe(), "il vient au combat")
 	elephant._annuler_la_charge()
 	elephant.global_position = _joueur.global_position + Vector3(0.0, 0.0, 300.0)
-	await _images(30)
+	var images := 0
+	while images < 600 and elephant.global_position.distance_to(_joueur.global_position) > 60.0:
+		await _images(6)  # sa place se cherche au hasard, plusieurs fois par seconde
+		images += 6
 	distance = elephant.global_position.distance_to(_joueur.global_position)
-	_verifier(distance > 18.0 and distance < 36.0, "semé, il revient, pas collé au héros (%.0f m)" % distance)
+	_verifier(distance > 18.0 and distance < 36.0, "semé, il revient en %.1f s, pas collé au héros (%.0f m)" % [images / 60.0, distance])
 	for ennemi in _vagues.ennemis_vivants():
 		if ennemi != elephant:
 			ennemi.subir_degats(10000000)
