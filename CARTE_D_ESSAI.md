@@ -18,12 +18,14 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
+| Ciel spatial | jouable |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
+| Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
@@ -33,7 +35,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
+| Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
@@ -45,6 +49,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Une seule règle pour les dégâts | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -53,6 +58,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tout perdu à la mort | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
+| Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
@@ -82,7 +88,7 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Portée du tir rapide (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
 | Portée du tir puissant (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
 | Dégâts du tir rapide | 25 | 25 | `scripts/bdd/data/capacites.json` |
-| Dégâts du tir puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Dégâts du tir puissant | 50 | 60 | `scripts/bdd/data/capacites.json` |
 | Tirs au but avant le tir puissant (0 = éteint) | 0 | 0 | `scripts/bdd/data/capacites.json` |
 | Recharge du tir puissant (s) | 4 | 2 | `scripts/bdd/data/capacites.json` |
 | Arbalète redressée (rotation en degrés) | — | [0.0, 90.0, 0.0] | `scripts/bdd/data/objets.json` |
@@ -102,7 +108,8 @@ Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Dégâts du coup au niveau 1 | 50 | 50 | `scripts/bdd/data/reglages.json` |
+| Dégâts du coup au niveau 1, au corps à corps | 50 | 33 | `scripts/bdd/data/reglages.json` |
+| Dégâts du tir au niveau 1, à l'arc ou à l'arbalète | 50 | 50 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
 
@@ -260,6 +267,21 @@ La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon ve
 |---|---|---|---|
 | Portée de Tab (m) | 0 | 60 | `scripts/bdd/data/reglages.json` |
 
+## Ciel spatial
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géante à anneaux et deux lunes. Visible aussi vers le bas, au-delà des bords.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lever les yeux ; la géante est derrière le château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "ciel_spatial": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
+| Force de la nébuleuse | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+
 ## Cibler au clic gauche
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
@@ -334,6 +356,25 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
 - **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Dôme magique
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. Elle est en quatre pans, un par tour. Elle n'arrête que le héros en vol, très haut.
+
+- **Où** : Une tour au milieu de chaque côté de la carte ; « Y aller » mène devant celle de l'est, derrière le château.
+- **Comment l'essayer** : Regarder le cristal en haut de la tour et son rayon.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "dome_magique": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place de la tour nord (x, z) | [0.0, -172.0] | [0.0, -172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour est (x, z) | [172.0, 0.0] | [172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour sud (x, z) | [0.0, 172.0] | [0.0, 172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour ouest (x, z) | [-172.0, 0.0] | [-172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Force de la barrière | 1.6 | 1.6 | `scripts/bdd/data/ambiance.json` |
+| Hauteur où elle arrête le héros (m, 0 = jamais) | 90 | 90 | `scripts/bdd/data/ambiance.json` |
 
 ## Donjon ouvert, on monte sur le toit
 
@@ -467,6 +508,22 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
+## Lumière spatiale
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et des couleurs moins vives.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "lumiere_spatiale": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Lumière dans les ombres | 0.95 | 0.95 | `scripts/bdd/data/ambiance.json` |
+| Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
+
 ## Mana : remontée rapide
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -482,6 +539,23 @@ Le mana remonte bien plus vite, même en combat.
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+
+## Matières sobres
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des arbres et une eau plus sombres. Les modèles ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder le sol et les murs du château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "matieres_sobres": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Teinte de l'herbe | [0.34, 0.45, 0.33] | [0.34, 0.45, 0.33] | `scripts/bdd/data/ambiance.json` |
+| Clarté des arbres | 0.8 | 0.8 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des arbres | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+| Teinte de la pierre du château | [1.12, 1.14, 1.2] | [1.12, 1.14, 1.2] | `scripts/bdd/data/ambiance.json` |
 
 ## Météorites de Cethiel
 
@@ -597,7 +671,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Cible obligatoire : coup puissant | — | true | `scripts/bdd/data/capacites.json` |
 | Marge à l'impact (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
 | Hauteur maximale (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
-| Dégâts : coup puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Dégâts : coup puissant | 50 | 80 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : coup puissant | 4 | 2 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : poignards | 12 | 20 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : poignards | — | 20 | `scripts/bdd/data/capacites.json` |
@@ -605,9 +679,9 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Recharge (s) : poignards | 2 | 1 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : boule de feu | 14 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : boule de feu | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : boule de feu | 30 | 50 | `scripts/bdd/data/capacites.json` |
+| Dégâts : boule de feu | 30 | 135 | `scripts/bdd/data/capacites.json` |
 | Rayon d'explosion (m) : boule de feu | 2.5 | 5 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'explosion : boule de feu | 20 | 50 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'explosion : boule de feu | 20 | 135 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : boule de feu | 5 | 3 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : boule de feu | — | 1.5 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : boule de feu | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
@@ -615,7 +689,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Annulée en bougeant : boule de feu | — | true | `scripts/bdd/data/capacites.json` |
 | Portée (m) : foudre | 10 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : foudre | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : foudre | 40 | 150 | `scripts/bdd/data/capacites.json` |
+| Dégâts : foudre | 40 | 225 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : foudre | 6 | 3 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : foudre | — | 2 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : foudre | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
@@ -681,6 +755,35 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 | Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "objets": ["epee", "hache", "dague", "arbalete", "arc", "baton", "bouclier_rond", "ecu", "casque", "cuirasse"] } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+
+## Une seule règle pour les dégâts
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
+- **Pour le mettre dans le jeu** : Mettre "regle_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les valeurs de scripts/bdd/data/essai/ (capacites.json, pnjs.json, reglages.json) dans les fichiers communs.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dégâts par seconde, niveau 1 sans arme | 30 | 30 | `scripts/bdd/data/regle_degats.json` |
+| Au contact (×) | 1.33 | 1.33 | `scripts/bdd/data/regle_degats.json` |
+| Incantation menée au bout (×) | 1.5 | 1.5 | `scripts/bdd/data/regle_degats.json` |
+| Zone, par cible (×) | 0.667 | 0.667 | `scripts/bdd/data/regle_degats.json` |
+| Coup automatique (×) | 0.83 | 0.83 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : part de vie retirée par seconde | 0.01 | 0.01 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : part de vie par seconde d'annonce | 0.4 | 0.4 | `scripts/bdd/data/regle_degats.json` |
+| Mort en un coup : annonce d'au moins (s) | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Dégâts : coup rapide | 25 | 32 | `scripts/bdd/data/capacites.json` |
+| Squelette guerrier : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
+| Squelette à la hache : dégâts pour 1000 de vie | 7 | 18 | `scripts/bdd/data/pnjs.json` |
+| Squelette bretteur : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
+| Squelette briseur : dégâts pour 1000 de vie | 6 | 18 | `scripts/bdd/data/pnjs.json` |
+| Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 
 ## Squelettes et joueur perché
 
@@ -774,7 +877,7 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
+Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
@@ -784,6 +887,9 @@ Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squele
 |---|---|---|---|
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
+| Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |
+| Dégâts en plus à chaque vague (0.05 = +5 %) | 0.05 | 0.05 | `scripts/bdd/data/vagues.json` |
+| Vague où la hausse ralentit | 20 | 20 | `scripts/bdd/data/vagues.json` |
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
@@ -802,6 +908,27 @@ Le bruit du vent accompagne le vol plané.
 |---|---|---|---|
 | Volume (dB) | -6 | -6 | `scripts/bdd/data/sons.json` |
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Des squelettes qui tiennent 2 à 5 secondes
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.
+- **Pour le mettre dans le jeu** : Mettre "vie_en_secondes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les « tient_s » de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemi : vie par seconde voulue | 80 | 80 | `scripts/bdd/data/regle_degats.json` |
+| Squelette guerrier : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
+| Squelette à la hache : tient (s) | — | 5 | `scripts/bdd/data/pnjs.json` |
+| Squelette bretteur : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
+| Squelette briseur : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
+| Squelette arbalétrier : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de feu : tient (s) | — | 3 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de foudre : tient (s) | — | 3 | `scripts/bdd/data/pnjs.json` |
 
 ## Vie des boss selon le niveau
 
