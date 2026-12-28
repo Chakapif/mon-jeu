@@ -221,6 +221,16 @@ func _se_vise() -> Array:
 	return vus
 
 
+# [la minicarte se voit, la grande carte s'ouvre]
+func _cartes_a_l_ecran() -> Array:
+	var monde := _joueur.get_parent()
+	var grande: Node = monde.get_node("Carte")
+	grande.ouvrir()
+	var vues := [monde.get_node("Minimap/ZoneMinimap").is_visible_in_tree(), grande.est_ouverte()]
+	grande.fermer()
+	return vues
+
+
 func _vers_la_barriere() -> void:
 	_personnage.restaurer_tout()
 	_boss.sorcier.subir_degats(9999999)
@@ -244,10 +254,16 @@ func _finir_la_plateforme() -> void:
 
 func _tout_le_combat() -> void:
 	print("\n-- Du portail à la dernière arme --")
+	for scene in ["minimap", "carte"]:
+		_joueur.get_parent().add_child(load("res://scenes/%s.tscn" % scene).instantiate())
+	_verifier(_cartes_a_l_ecran() == [true, true], "avant le combat, la minicarte et la grande carte sont là")
+	_joueur.get_node("../Carte").ouvrir()
 	_boss.entrer()
 	await _secondes(0.3)
 	_verifier(_boss.etape == Etape.DUEL and _joueur.global_position.y > 800.0 and _joueur.is_on_floor(),
 		"on arrive sur la dalle du Néant, debout (hauteur %.1f)" % _joueur.global_position.y)
+	_verifier(not _joueur.get_node("../Carte").est_ouverte(), "la grande carte, restée ouverte, se ferme")
+	_verifier(_cartes_a_l_ecran() == [false, false], "dans le Néant, ni minicarte ni grande carte")
 	_verifier(_presque(_boss.sorcier.taille, 2.0), "le Sorcier fait 2 m")
 	_verifier(_boss.sorcier.donnees["nom"] == ReglagesBossFinal.lire("ossature")["sorcier"]["nom"],
 		"son nom vient des données (%s)" % _boss.sorcier.donnees["nom"])
@@ -275,6 +291,7 @@ func _tout_le_combat() -> void:
 			and _joueur.global_position.distance_to(_boss.plateforme.global_position) < 20.0,
 			"on est sur la plateforme « %s »" % element)
 		_verifier(camera.environment == null, "là-bas, le ciel est celui de la carte")
+		_verifier(_cartes_a_l_ecran() == [false, false], "ni minicarte ni grande carte")
 		_verifier(_boss.plateforme.acquis == TOUS.slice(0, i), "elle sait ce qui est posé")
 		_verifier(_joueur.get_node("Ciblage").cible_actuelle() == null and _se_vise() == [false, false],
 			"le Sorcier n'est plus la cible, et ni Tab ni un sort ne le reprennent")
@@ -345,6 +362,7 @@ func _tout_le_combat() -> void:
 	_verifier(not _boss.en_cours() and _boss.dalle == null and _joueur.global_position.distance_to(Vector3(3, 0, 4)) < 2.0,
 		"retour d'où l'on est venu, le Néant a disparu")
 	_verifier(camera.environment == null, "le ciel est rendu")
+	_verifier(_cartes_a_l_ecran() == [true, true], "la victoire rend la minicarte et la grande carte")
 
 
 func _lever_le_bouclier() -> void:
@@ -648,6 +666,7 @@ func _carte_d_essai() -> void:
 	_verifier(_au_portail() == fiche["texte_risque"], "devant, on est prévenu : « %s »" % _au_portail())
 	OutilsJoueur.poser(_joueur, dedans)
 	_verifier(await _attendre(Etape.DUEL, 2.0), "marcher dedans mène au Néant")
+	_verifier(_cartes_a_l_ecran() == [false, false], "sur la vraie carte non plus, ni minicarte ni grande carte")
 
 	print("\n-- Quitter, c'est mourir : la marque --")
 	await _secondes(0.2)
@@ -671,6 +690,7 @@ func _carte_d_essai() -> void:
 	_boss.arreter()
 	await _secondes(0.3)
 	_verifier(not auto.quitter_tue and not _partie_ecrite().has("quitter_tue"), "combat arrêté : plus de marque")
+	_verifier(_cartes_a_l_ecran() == [true, true], "et les deux cartes reviennent")
 	var retour: Vector3 = iles.to_local(_joueur.global_position)
 	_verifier(iles.porte(_joueur.global_position) and _joueur.global_position.distance_to(_boss.portail.global_position) < 4.0,
 		"arrêté, on revient sur l'île, devant le portail (%s, portail %s)" % [retour, lieu])
@@ -796,6 +816,8 @@ func _carte_d_essai() -> void:
 	await _secondes(1.0)
 	_boss = get_first_node_in_group("boss_final")
 	var neuf: Node3D = current_scene.get_node("Player")
+	_joueur = neuf
+	_verifier(_cartes_a_l_ecran() == [true, true], "après la mort, les deux cartes sont revenues")
 	_verifier(not _boss.en_cours() and _boss.portail == null and neuf.global_position.y < 200.0
 		and root.get_node("Joueur").personnage.est_vivant(), "la carte est neuve : ni Néant ni portail, on est au départ")
 

@@ -81,7 +81,7 @@ Elles valent pour les six combats. Il y en a peu, exprès : trop de variété re
 - **Une couleur, une réponse.** Rouge : on esquive (dash, prêt toutes les 2 s). Jaune : on pare (bouclier, prêt toutes les 5 s).
 - **Le terrain est actif.** On le lit, on choisit le bon endroit au bon moment, et un mauvais choix se paie.
 - **Aucun sort ni aucune arme obligatoire.** Tout se fait en bougeant, en esquivant, en parant et en frappant avec ce qu'on a. Incanter rapporte plus, mais n'est jamais exigé.
-- **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout. Étourdi, le héros a des étoiles qui tournent autour de la tête, sans texte ni compte à rebours.
+- **Rien n'est écrit à l'écran.** Le décor, les sons et les voix disent tout. Étourdi, le héros a des étoiles qui tournent autour de la tête, sans texte ni compte à rebours. Ni minicarte ni grande carte : elles reviennent à la sortie.
 
 ### L'examen des 80 %
 L'adversaire ne s'ouvre que par moments : il est à terre, coincé ou assommé, environ 8 secondes. Pendant ce temps, il faut faire **80 % des dégâts d'un joueur parfait**, équipé de **rare** (bleu) contre un miniboss, d'**épique** (violet) contre le Sorcier, toujours à son niveau.

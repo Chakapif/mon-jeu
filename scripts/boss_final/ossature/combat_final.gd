@@ -707,7 +707,19 @@ func _passer_a(nouvelle: Etape) -> void:
 	Punitions.noter("étape %s, posés : %s%s" % [Etape.keys()[etape], ", ".join(regles.poses),
 		" (essai)" if essai.en_essai else ""])
 	_tenir_la_marque()
+	_cacher_les_cartes(en_cours())
 	etape_changee.emit(etape)
+
+
+# La minicarte (avec ce qui est écrit dessous) et la grande carte montreraient la
+# forêt, et le combat laisse le moins possible à l'écran.
+func _cacher_les_cartes(oui: bool) -> void:
+	var minicarte := get_tree().get_first_node_in_group("zone_minimap")
+	if minicarte != null:
+		minicarte.visible = not oui
+	var grande := get_tree().get_first_node_in_group("joueur").get_parent().get_node_or_null("Carte")
+	if grande != null:
+		grande.interdite = oui
 
 
 # Ce qui dépend des éléments posés, quand leur nombre change.
