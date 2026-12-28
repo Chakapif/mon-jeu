@@ -15,13 +15,14 @@ const REPOS := "Flying_Idle"
 const VOL := "Fast_Flying"
 const COUP := "Headbutt"
 const A_TERRE := "HitReact"
+const SANS_BOUCLE := [COUP, "Punch", "Death"]
 
 ## "" pour le corps entier, sinon la couleur de la moitié.
 var couleur := ""
 var taille := 4.5
 var a_terre := false
 
-var _r: Dictionary = Formes.reglages()["elementaire"]
+var _r: Dictionary
 var _animations: AnimationPlayer
 var _matiere: ShaderMaterial
 var _lampe: OmniLight3D
@@ -30,10 +31,12 @@ var _regard := Vector3.INF
 var _echelle := 1.0
 
 
-func _init(la_couleur := "", pv := 0) -> void:
-	super(Formes.reglages()["elementaire"]["nom"], pv if pv > 0 else int(Formes.reglages()["elementaire"]["pv"]))
+## [param fiche] : ses réglages dans foudre.json (les gardiens ont les leurs).
+func _init(la_couleur := "", pv := 0, fiche := "elementaire") -> void:
+	_r = Formes.reglages()[fiche]
+	super(_r["nom"], pv if pv > 0 else int(_r["pv"]))
 	couleur = la_couleur
-	taille = float(_r["taille_m" if couleur == "" else "taille_moitie_m"])
+	taille = float(_r["taille_m"] if couleur == "" else _r.get("taille_moitie_m", _r["taille_m"]))
 	rayon_corps = float(_r["rayon_corps_m"]) * taille / float(_r["taille_m"])
 	hauteur_visee = taille
 
@@ -57,13 +60,17 @@ func _ready() -> void:
 	add_child(_lampe)
 	coup_dans_le_vide.connect(func() -> void:
 		EffetsSorts.etincelle(self, global_position + Vector3.UP * taille * 0.5))
-	teinter(Formes.couleur(couleur) if couleur != "" else Color(str(_r["couleur"])))
+	if couleur != "":
+		teinter(Formes.couleur(couleur), Formes.couleur(couleur))
+	else:  # entier : les deux charges à la fois
+		teinter(Formes.couleur("bleu"), Formes.couleur("violet"))
 	jouer(REPOS)
 
 
-func teinter(teinte: Color) -> void:
+func teinter(teinte: Color, seconde: Color) -> void:
 	_matiere.set_shader_parameter("teinte", Vector3(teinte.r, teinte.g, teinte.b))
-	_lampe.light_color = teinte
+	_matiere.set_shader_parameter("seconde", Vector3(seconde.r, seconde.g, seconde.b))
+	_lampe.light_color = teinte.lerp(seconde, 0.5)
 
 
 ## Caché : ni vu, ni visé, ni touché.
@@ -123,7 +130,7 @@ func jouer(nom: String) -> void:
 	for complet in _animations.get_animation_list():
 		if complet == nom or complet.ends_with("|" + nom):
 			_animations.get_animation(complet).loop_mode = \
-				Animation.LOOP_NONE if nom == COUP else Animation.LOOP_LINEAR
+				Animation.LOOP_NONE if nom in SANS_BOUCLE else Animation.LOOP_LINEAR
 			_animations.play(complet, 0.2)
 			return
 

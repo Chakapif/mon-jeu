@@ -56,8 +56,7 @@
 		"taille_moitie_m": 3.2,
 		"rayon_corps_m": 1.4,
 		"pv": 1000000,
-		"flotte_m": 0.6,
-		"couleur": "#cfe9ff"
+		"flotte_m": 0.6
 	},
 	"attaques": {
 		"_": "Annoncées annonce_s à l'avance. Ligne : rouge, au dash. Boule : jaune, parer change la charge, esquiver la garde. Grand éclair : l'ombre au sol.",
