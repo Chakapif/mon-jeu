@@ -24,6 +24,7 @@ const HAUTEUR := 6.0
 var etape := 0
 var porte: Node3D
 var passage: Node3D
+var _prochain: Node3D  # le passage de cette porte, pas encore ouvert
 
 var _r: Dictionary = Formes.reglages()["chemin"]
 
@@ -36,10 +37,7 @@ func commencer() -> void:
 
 ## Commence à cette plateforme ; sert aussi à essayer un passage seul.
 func aller_a(nouvelle: int) -> void:
-	for ancien: Node3D in [porte, passage]:
-		if ancien != null:
-			ancien.queue_free()
-	passage = null
+	_tout_retirer()
 	etape = nouvelle
 	porte = Porte.new(p.chemin.etapes[etape][0])
 	porte.transform = p.chemin.reperes[etape]
@@ -48,6 +46,14 @@ func aller_a(nouvelle: int) -> void:
 	porte.reussie.connect(_sur_reussie)
 	porte.ratee.connect(_sur_ratee)
 	p.chemin.add_child(porte)
+	var nom: String = p.chemin.etapes[etape][1]
+	_prochain = PASSAGES[nom].new()
+	_prochain.p = p
+	_prochain.debut = p.chemin.rayon()
+	_prochain.fin = _prochain.debut + p.chemin.longueur(nom)
+	_prochain.arrive = _est_arrive
+	_prochain.transform = porte.transform
+	_prochain.preparer()
 	_attente = float(_r["premiere_attaque_s"])
 	# À droite de la porte, au-dessus du vide : on le voit sans tourner la vue.
 	p.elementaire.bondir(porte.to_global(Vector3(p.chemin.rayon() + 3.0, HAUTEUR, -p.chemin.rayon())))
@@ -73,10 +79,16 @@ func sur_le_sol(point: Vector3, marge: float) -> Vector3:
 
 
 func _exit_tree() -> void:
-	if porte != null:
-		porte.queue_free()
-	if passage != null:
-		passage.queue_free()
+	_tout_retirer()
+
+
+func _tout_retirer() -> void:
+	for ancien: Node3D in [porte, passage, _prochain]:
+		if ancien != null:
+			ancien.queue_free()
+	porte = null
+	passage = null
+	_prochain = null
 
 
 func _physics_process(delta: float) -> void:
@@ -97,11 +109,8 @@ func _sur_reussie() -> void:
 	p.noter("porte « %s » ouverte, passage « %s »" % [porte.nom, nom])
 	if ESPRITS.has(nom):
 		p.punitions.voix.dire(ESPRITS[nom], "circuit", 1)
-	passage = PASSAGES[nom].new()
-	passage.p = p
-	passage.debut = p.chemin.rayon()
-	passage.fin = passage.debut + p.chemin.longueur(nom)
-	passage.transform = porte.transform
+	passage = _prochain
+	_prochain = null
 	passage.prete.connect(porte.lever_le_rideau)
 	passage.traverse.connect(_sur_traverse, CONNECT_DEFERRED)
 	p.chemin.add_child(passage)
@@ -115,6 +124,13 @@ func _sur_reussie() -> void:
 func _sur_ratee(point: Vector3) -> void:
 	p.noter("porte « %s » : mauvais dessin" % porte.nom)
 	p.ciel.annoncer(point, float(Formes.reglages()["porte"]["decharge_m"]))
+
+
+# Les deux pieds sur la plateforme suivante, ou au sanctuaire.
+func _est_arrive(joueur: Node3D) -> bool:
+	if etape == p.chemin.etapes.size() - 1:
+		return p.arene.dedans(joueur.global_position, 0.5)
+	return Formes.a_plat(joueur.global_position, p.chemin.centre(etape + 1)) < p.chemin.rayon() - 0.5
 
 
 func _sur_traverse(joueur: Node3D) -> void:

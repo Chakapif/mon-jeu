@@ -4,7 +4,8 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 ## =============================================================================
 ## Un champ de dalles toutes pareilles. Celles du bon chemin s'allument l'une après
 ## l'autre, puis tout s'éteint, et le rideau de la porte se lève. Une bonne dalle, dans
-## l'ordre, se rallume sous le pied et le reste. Une mauvaise se brise : on tombe.
+## l'ordre, se rallume sous le pied et le reste. Une mauvaise ne porte rien : elle se
+## brise et on tombe, même en courant.
 ## Tombé, on reprend sur la dernière bonne dalle, et la suite se montre une fois.
 ## Réglages : « memoire » dans foudre.json.
 
@@ -23,6 +24,7 @@ var _r: Dictionary = Formes.reglages()["memoire"]
 var _colonnes := int(_r["colonnes"])
 var _rangees := int(_r["rangees"])
 var _pas := float(_r["dalle_m"])
+var _seuil := float(_r["seuil_m"])
 var _montre := 0       # rang de la dalle qui s'allume
 var _depuis := 0       # rang d'où il se montre
 var _passe := 0.0
@@ -41,15 +43,16 @@ func commencer() -> void:
 			dalle.position = Vector3(la.x, 0.0, -la.y)
 			add_child(dalle)
 			dalles[dalle.case] = dalle
+	_poser_les_seuils(_colonnes * _pas / 2.0, _seuil)
 	_tendre_le_noir()
 	_montrer(0)
 
 
-## Un chemin au hasard : d'une case à sa voisine, sans jamais longer un endroit déjà
+## Un chemin au hasard, qui part d'en face de la porte : d'une case à sa voisine, sans jamais longer un endroit déjà
 ## pris. Une dalle du chemin n'en touche donc que deux autres : aucune ambiguïté.
 static func tracer(colonnes: int, rangees: int, court: int, long: int) -> Array[Vector2i]:
 	while true:
-		var trace: Array[Vector2i] = [Vector2i(randi() % colonnes, 0)]
+		var trace: Array[Vector2i] = [Vector2i(randi_range(1, colonnes - 2), 0)]
 		while trace[-1].y < rangees - 1 and trace.size() < long:
 			var suites: Array[Vector2i] = []
 			for sens: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
@@ -75,12 +78,12 @@ static func libre(trace: Array[Vector2i], la: Vector2i, colonnes: int, rangees: 
 
 
 func _milieu(case: Vector2i) -> Vector2:
-	return Vector2((case.x - (_colonnes - 1) / 2.0) * _pas, debut + (case.y + 0.5) * _pas)
+	return Vector2((case.x - (_colonnes - 1) / 2.0) * _pas, debut + _seuil + (case.y + 0.5) * _pas)
 
 
 ## La case sous [param ici], ou (-1, -1).
 func case_sous(ici: Vector2) -> Vector2i:
-	var case := Vector2i(floori(ici.x / _pas + _colonnes / 2.0), floori((ici.y - debut) / _pas))
+	var case := Vector2i(floori(ici.x / _pas + _colonnes / 2.0), floori((ici.y - debut - _seuil) / _pas))
 	return case if dalles.has(case) else Vector2i(-1, -1)
 
 
@@ -117,6 +120,9 @@ func _jouer(delta: float) -> void:
 			if _passe >= float(_r["noir_s"]):
 				temps = Temps.REFAIRE
 				_pret = true
+				for case: Vector2i in dalles:
+					if not case in chemin:
+						dalles[case].creuser()
 				prete.emit()
 	if _pret:
 		for joueur: CharacterBody3D in p.joueurs_debout():
@@ -140,27 +146,33 @@ func _montrer_la_suivante() -> void:
 
 
 func _marcher(joueur: CharacterBody3D) -> void:
-	if not joueur.is_on_floor():
-		return
 	var case := case_sous(ou(joueur.global_position))
 	if case.x < 0 or dalles[case].tombee:
 		return
 	var rang := chemin.find(case)
-	if rang >= 0 and rang <= atteinte:
+	if rang < 0:
+		# Les pieds dans la dalle creuse. Sauter par-dessus ne la brise pas.
+		if to_local(joueur.global_position).y < -0.03:
+			_briser(case, joueur)
+		return
+	if not joueur.is_on_floor() or rang <= atteinte:
 		return
 	# Coupé un angle : celle d'avant compte aussi.
-	if rang >= 0 and rang <= atteinte + 2:
+	if rang <= atteinte + 2:
 		for i in range(atteinte + 1, rang + 1):
 			dalles[chemin[i]].eclairer(0.8)
 		atteinte = rang
 		Formes.son(self, "bonne_dalle", joueur.global_position)
 		return
+	# Sur le chemin, mais trop loin : elle reviendra, sinon il n'y aurait plus de chemin.
+	_briser(case, joueur)
+	get_tree().create_timer(2.0, false, true).timeout.connect(dalles[case].revenir)
+
+
+func _briser(case: Vector2i, joueur: Node3D) -> void:
 	dalles[case].tomber()
 	Formes.EffetsSorts.etincelle(self, joueur.global_position)
 	Formes.son(self, "faux", joueur.global_position)
-	# Sur le chemin, mais trop loin : elle reviendra, sinon il n'y aurait plus de chemin.
-	if rang >= 0:
-		get_tree().create_timer(2.0, false, true).timeout.connect(dalles[case].revenir)
 
 
 # Une grande nuit autour du passage : le reste du monde s'efface, les dalles restent.

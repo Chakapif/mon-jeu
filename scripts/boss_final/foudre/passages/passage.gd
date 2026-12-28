@@ -15,7 +15,6 @@ signal traverse(joueur: Node3D)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
-const ARRIVE_M := 0.8
 const DEBORDE_M := 3.0   # le sol passe sous le bord rond des plateformes
 const RAYON_DU_HEROS := 0.35
 const POUSSEE_MS := 26.0
@@ -25,10 +24,17 @@ var p: Node3D
 ## Où il commence et où il finit, en mètres devant.
 var debut := 0.0
 var fin := 0.0
+## Rend vrai pour un joueur qui a pied de l'autre côté : le passage peut disparaître.
+var arrive := Callable()
 
 var _surs := {}      # joueur -> dernière place solide (côté, devant)
 var _poussees := {}  # joueur -> mètres qu'il lui reste à reculer
-var _acquis := {}    # joueur -> le choc ne le ramène pas plus loin, en mètres devant
+var _croises := {}   # joueur -> où il a croisé les deux derniers obstacles, en mètres
+
+
+## Appelé dès l'arrivée devant sa porte : le long calcul se fait pendant qu'on la lit.
+func preparer() -> void:
+	pass
 
 
 ## À compléter : construire, puis émettre « prete » (tout de suite ou plus tard).
@@ -79,36 +85,44 @@ func avance() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if not p.en_cours:
+		return
 	_jouer(delta)
 	for joueur: CharacterBody3D in p.joueurs_debout():
 		_pousser(joueur, delta)
 		var ici := ou(joueur.global_position)
 		if not joueur.is_on_floor():
 			continue
-		if ici.y > fin + ARRIVE_M:
+		if ici.y > fin and arrive.call(joueur):
 			traverse.emit(joueur)
 			return
 		if ici.y >= debut - 0.6 and ici.y <= fin and _tient(joueur, ici):
 			_surs[joueur] = ici
 
 
-## Il a passé un obstacle : c'est acquis, le prochain choc ne le ramène pas plus loin.
+## Vrai s'il n'y a personne à moins de [param metres] : rien n'apparaît sous le nez.
+func _loin_de_tous(devant: float, metres: float) -> bool:
+	return p.joueurs_debout().all(func(j: Node3D) -> bool: return absf(devant - ou(j.global_position).y) >= metres)
+
+
+## Il a passé un obstacle : le prochain choc ne lui reprendra que celui-là.
 func franchi(joueur: Node3D) -> void:
-	_acquis[joueur] = ou(joueur.global_position).y
+	var avant: Array = _croises.get(joueur, [debut - 1.0, debut - 1.0])
+	_croises[joueur] = [avant[1], ou(joueur.global_position).y]
 
 
-## Touché : il paie, et le choc le repousse de [param recul_m] mètres, même protégé, mais
-## jamais plus loin que là où il a croisé l'obstacle d'avant. Il recule sur le pont, droit
-## derrière lui : le choc ne le jette pas dans le vide.
+## Touché : il paie, et le choc le repousse de [param recul_m] mètres, même protégé. Au
+## plus, il reperd l'obstacle d'avant. Il recule sur le pont, droit derrière lui : le choc
+## ne le jette pas dans le vide.
 func heurter(joueur: CharacterBody3D, esprit: String, erreur: String, recul_m: float) -> void:
 	joueur.get_node("CombatJoueur")._dash_restant = 0.0
 	p.punir(joueur, esprit, erreur)
 	Formes.eclair(self, joueur.global_position + Vector3.UP * 3.0, joueur.global_position + Vector3.UP)
 	Formes.son(self, "decharge", joueur.global_position)
 	var ici := ou(joueur.global_position).y
-	var acquis := maxf(_acquis.get(joueur, 0.0), debut - 1.0)
-	_poussees[joueur] = clampf(ici - acquis, 0.0, recul_m)
-	_acquis[joueur] = ici - _poussees[joueur]
+	var limite: float = _croises.get(joueur, [debut - 1.0])[0]
+	_poussees[joueur] = clampf(ici - limite, 0.0, recul_m)
+	_croises[joueur] = [ici - _poussees[joueur], ici - _poussees[joueur]]
 
 
 func _pousser(joueur: CharacterBody3D, delta: float) -> void:
@@ -119,6 +133,19 @@ func _pousser(joueur: CharacterBody3D, delta: float) -> void:
 	joueur.move_and_collide(global_basis.z * pas)
 	if _poussees[joueur] <= 0.0:
 		_poussees.erase(joueur)
+
+
+## Aux deux bouts d'un passage sans sol : de quoi se placer en face d'une dalle.
+func _poser_les_seuils(demi_largeur: float, long: float) -> void:
+	for bout: float in [debut, fin]:
+		var sens := 1.0 if bout == debut else -1.0
+		var taille := Vector3(demi_largeur * 2.0, 0.8, long + DEBORDE_M)
+		var corps := Formes.corps_en_boite(taille)
+		corps.position = Vector3(0.0, -0.4, -(bout + sens * (long - DEBORDE_M) / 2.0))
+		var planche := Formes.boite(taille, Formes.metal(0.13))
+		planche.position.y = -0.02
+		corps.add_child(planche)
+		add_child(corps)
 
 
 ## Un pont droit, avec un trait de lumière de chaque côté pour voir le vide.

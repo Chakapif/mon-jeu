@@ -21,8 +21,9 @@ const RAPIDES := ["coup_puissant", "lancer_poignards"]
 ## Sous une zone rouge, il en sort quand il lui reste moins que cela.
 const SORT_S := 1.8
 const FIN_D_EXAMEN_S := 0.4  # entre la fin d'une incantation et le coup, avec une marge
-const DASH_M := 7.0
+const DASH_M := 6.4
 const ANTICIPE_S := 1.8
+const GARDE_LE_CAP := 0.5
 const TOURNE_RAD_S := 2.2    # la vue, à l'arrêt : pas plus vite qu'une main
 ## Ce qu'il lui faut pour lire : une porte, le grand circuit, le labyrinthe.
 const LECTURE_PORTE_S := 0.6
@@ -47,6 +48,8 @@ var _tirages := {}        # geste à faire -> il va le rater
 var _cible: Array = []    # le dessin qu'il a choisi de former
 var _cible_de: Object     # pour quelle porte
 var _retenu: Array[Vector2i] = []  # les dalles qu'il a vues s'allumer
+var _sens := Vector3.ZERO  # vers où il court en esquivant : il n'en change pas pour rien
+var _fuyard: Node3D        # le morceau qu'il a choisi d'approcher
 
 
 func _init(joueur: CharacterBody3D, plateforme: Node3D) -> void:
@@ -228,9 +231,11 @@ func _esquiver_vers(but: Vector3, poursuivants: Array = []) -> void:
 			continue
 		if _trop_pres(ici + sens * 3.0, poursuivants):
 			note -= 3.0
+		note += GARDE_LE_CAP * sens.dot(_sens)
 		if note > meilleur:
 			meilleur = note
 			choix = sens
+	_sens = choix
 	if choix == Vector3.ZERO:
 		tenir("avancer", false)
 	else:
@@ -271,33 +276,40 @@ func _sortie_la_plus_courte(ici: Vector3, but: Vector3, directions: Array) -> Ve
 	return choix
 
 
-# Vers son cap plus [param tourner], mais jamais vers le vide.
-func _dasher(tourner := 0.0) -> void:
-	for angle: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
+# Vers son cap plus [param tourner], mais jamais vers le vide. Faux : pas la place.
+func _dasher(tourner := 0.0) -> bool:
+	for angle: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, PI]:
 		var cap: float = _joueur.cap + tourner + angle
 		var sens := Vector3(sin(cap), 0.0, cos(cap))
-		if [2.0, 4.0, 6.0, DASH_M].all(func(loin: float) -> bool: return _du_sol(_joueur.global_position + sens * loin)):
+		if [2.0, 4.0, DASH_M].all(func(loin: float) -> bool: return _du_sol(_joueur.global_position + sens * loin)):
 			_joueur.cap = cap
-			_combat.lancer("dash")
-			return
+			return _combat.lancer("dash")
+	return false
 
 
-# Une boule jaune arrive : le bouclier s'il est prêt, sinon un dash de côté.
-func _repondre_aux_boules() -> void:
+# Une boule jaune arrive : le bouclier s'il est prêt, sinon un dash de côté. Rend vrai s'il
+# lui faut d'abord revenir vers le milieu, pour avoir la place de dasher.
+func _repondre_aux_boules() -> bool:
 	for boule: Node3D in _p.attaques.boules():
 		var ecart: float = boule.global_position.distance_to(_joueur.global_position + Vector3.UP)
-		if ecart > 6.0 or boule._plus_pres < ecart - 0.3 or _combat.bouclier_leve() or not _vu(boule) or _rate(boule):
+		if not _vu(boule) or boule._plus_pres < ecart - 0.3 or _combat.bouclier_leve() or _rate(boule):
 			continue
 		if _combat.recharge_restante("blocage") == 0.0:
-			_combat.lancer("blocage")
-		elif ecart < 4.0:
+			if ecart < 6.0:
+				_combat.lancer("blocage")
+		elif ecart < 4.5:
 			_dasher(PI / 2.0)
+		elif ecart < 14.0 and _combat.recharge_restante("blocage") > (ecart - 4.0) / 12.0:
+			return true
+	return false
 
 
 # --- Les portes et le grand circuit ---------------------------------------------------
 
 func _un_pas_de_porte(circuit: Node3D, lecture_s: float) -> void:
-	_repondre_aux_boules()
+	if _repondre_aux_boules() and _p.rang == 1:
+		_esquiver_vers(_p.chemin.centre(_p.phase.etape))
+		return
 	if circuit.fige or not _vu(circuit, lecture_s):
 		_esquiver_vers(_joueur.global_position)
 		return
@@ -431,6 +443,7 @@ func _passer_les_obstacles(passage: Node3D) -> void:
 	var ici: float = passage.ou(_joueur.global_position).y
 	var suivant := {}
 	for obstacle: Dictionary in passage.obstacles:
+		_vu(obstacle["noeud"])  # il les voit tous venir
 		if obstacle["devant"] > ici - 0.4 and (suivant.is_empty() or obstacle["devant"] < suivant["devant"]):
 			suivant = obstacle
 	if suivant.is_empty() or not _vu(suivant["noeud"]) or _rate(suivant["noeud"]):
@@ -465,9 +478,13 @@ func _regarder_les_dalles() -> void:
 func _refaire_le_chemin(passage: Node3D) -> void:
 	var rang: int = passage.atteinte + 1
 	if rang >= _retenu.size():
-		aller_vers(passage.en(passage.ou(_joueur.global_position).x, passage.fin + 4.0))
+		aller_vers(passage.en(0.0, passage.fin + 4.0))
 		return
 	var case := _retenu[rang]
+	if rang == 0 and passage.ou(_joueur.global_position).y < passage.debut + 0.3:
+		# D'abord en face de la première, sur le bord solide.
+		aller_vers(passage.en(passage.ou(passage.dalles[case].global_position).x, passage.debut + 0.6), 0.2)
+		return
 	# Un trou de mémoire : il part tout droit. Un geste, c'est quatre dalles.
 	if _rate([passage, rang / 4, passage.dalles.values().filter(func(d: Node3D) -> bool: return d.tombee).size()]):
 		case = passage.case_sous(passage.ou(_joueur.global_position)) + Vector2i(0, 1)
@@ -498,6 +515,7 @@ func _viser_les_trous(passage: Node3D) -> void:
 	var ici: Vector2 = passage.ou(_joueur.global_position)
 	var mur := {}
 	for autre: Dictionary in passage.murs:
+		_vu(autre["noeud"])
 		if autre["devant"] > ici.y - 0.3 and (mur.is_empty() or autre["devant"] < mur["devant"]):
 			mur = autre
 	if mur.is_empty() or not _vu(mur["noeud"]) or _rate(mur["noeud"]):
@@ -533,13 +551,16 @@ func _sortir_du_labyrinthe(passage: Node3D, _delta: float) -> void:
 		tenir("avancer", false)
 		return
 	if ici.y > passage.fin - 0.2:
-		aller_vers(passage.en(ici.x, passage.fin + 4.0))
+		aller_vers(passage.en(ici.x if ici.y < passage.fin + 0.6 else 0.0, passage.fin + 4.0))
 		return
 	var case: Vector2i = passage.case_sous(ici)
 	if case.x < 0:
 		aller_vers(passage.milieu(passage.entree), 0.3)
 		return
 	var charge: int = _p.aimants[_joueur].charge
+	if passage.plots.get(case, charge) != charge:  # d'abord la charge du pylône d'ici
+		aller_vers(passage.milieu(case), 0.2)
+		return
 	var chemin: Array = passage.chemin(case, charge)
 	# À chaque changement de charge, il peut hésiter.
 	if _rate([passage, case, charge]) and not _vu([passage, case, charge], reaction + 0.8):
@@ -562,13 +583,15 @@ func _sortir_du_labyrinthe(passage: Node3D, _delta: float) -> void:
 
 
 func _suivre_l_echiquier(passage: Node3D) -> void:
+	for i: int in passage._suivante:  # il les voit toutes paraître
+		_vu([passage, i, passage.porte(i)])
 	var rang: int = passage.atteinte + 1
 	if rang >= passage.dalles.size():
-		aller_vers(passage.en(passage.ou(_joueur.global_position).x, passage.fin + 4.0))
+		aller_vers(passage.en(0.0, passage.fin + 4.0))
 		return
-	var ici: Vector3 = passage.place(rang - 1) if rang > 0 else passage.en(passage.ou(passage.place(0)).x, passage.debut - 0.9)
+	var ici: Vector3 = passage.place(rang - 1) if rang > 0 else passage.en(passage.ou(passage.place(0)).x, passage.debut + 0.6)
 	# La suivante n'est pas encore là, ou il ne l'a pas encore vue : il attend au milieu.
-	if not passage.porte(rang) or not _vu([passage, rang, passage._suivante > rang]):
+	if not passage.porte(rang) or not _vu([passage, rang, true]):
 		if not passage.porte(rang):
 			_vus.erase([passage, rang, true])
 		if _joueur.is_on_floor():
@@ -656,8 +679,12 @@ func _faire_se_percuter(phase: Node3D) -> void:
 	var poursuivants: Array = phase.morceaux.filter(func(m: Node3D) -> bool: return m.charge != charge)
 	if fuyards.is_empty():
 		_esquiver_vers(_p.arene.global_position, poursuivants)
-	else:
-		_esquiver_vers(_le_plus_pres(fuyards).global_position, poursuivants)
+		return
+	var proche := _le_plus_pres(fuyards)
+	if not _fuyard in fuyards or Formes.a_plat(_fuyard.global_position, _joueur.global_position) \
+			> Formes.a_plat(proche.global_position, _joueur.global_position) + 4.0:
+		_fuyard = proche
+	_esquiver_vers(_fuyard.global_position, poursuivants)
 
 
 # --- Frapper ------------------------------------------------------------------------------

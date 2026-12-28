@@ -71,7 +71,7 @@
 	},
 	"pont": { "_": "Après la leçon.", "longueur_m": 12.0, "demi_largeur_m": 2.5 },
 	"obstacles": {
-		"_": "Griffon, réactivité. Rouge : dasher. Jaune : parer. saut : au ras du sol. parts : leurs chances. ecart_s : entre deux, pour un joueur qui court. marge_s : en plus du temps de recharge. saut_m : hauteur des pieds pour passer. recul_m : raté.",
+		"_": "Griffon, réactivité. Rouge : dasher. Jaune : parer. saut : au ras du sol. parts : leurs chances. ecart_s : entre deux, pour un joueur qui court. marge_s : en plus du temps de recharge. saut_m : hauteur des pieds pour passer. recul_m : raté, sans reprendre plus que l'obstacle d'avant.",
 		"longueur_m": 56.0,
 		"demi_largeur_m": 3.0,
 		"vitesse_ms": 20.0,
@@ -85,10 +85,11 @@
 		"recul_m": 12.0
 	},
 	"memoire": {
-		"_": "Kraken, observation. longueur : nombre de dalles du chemin, [au moins, au plus]. chaque_s : une dalle s'allume toutes les… trainee : combien brillent à la fois. avant_s : avant la première. noir : force de la nuit, noir_s : le temps qu'elle tombe.",
+		"_": "Kraken, observation. longueur : nombre de dalles du chemin, [au moins, au plus]. chaque_s : une dalle s'allume toutes les… trainee : combien brillent à la fois. avant_s : avant la première. seuil_m : le bord solide, aux deux bouts. noir : force de la nuit, noir_s : le temps qu'elle tombe.",
 		"colonnes": 6,
 		"rangees": 9,
 		"dalle_m": 2.8,
+		"seuil_m": 1.5,
 		"longueur": [13, 15],
 		"chaque_s": 0.2,
 		"trainee": 2,
@@ -109,17 +110,17 @@
 		"hauteur_m": 12.0
 	},
 	"balayage": {
-		"_": "Phénix, placement. Des murs à vitesse_ms, tous les espacement_m ; le trou (trou_m) glisse à glisse_ms ; d'un mur au suivant il se déplace de decalage_m, [au moins, au plus]. recul_m : raté.",
-		"longueur_m": 30.0,
-		"demi_largeur_m": 6.0,
-		"vitesse_ms": 10.0,
+		"_": "Phénix, placement. Des murs à vitesse_ms, tous les espacement_m ; le trou (trou_m) glisse à glisse_ms ; d'un mur au suivant il se déplace de decalage_m, [au moins, au plus]. recul_m : raté, sans reprendre plus que l'obstacle d'avant.",
+		"longueur_m": 40.0,
+		"demi_largeur_m": 5.5,
+		"vitesse_ms": 12.0,
 		"premier_m": 9.0,
 		"espacement_m": 10.0,
-		"trou_m": 2.6,
-		"glisse_ms": 2.5,
+		"trou_m": 2.4,
+		"glisse_ms": 3.0,
 		"decalage_m": [3.5, 7.5],
 		"hauteur_m": 3.4,
-		"recul_m": 6.5
+		"recul_m": 10.0
 	},
 	"labyrinthe": {
 		"_": "Foudre, logique. Des portes qui ne laissent passer qu'une charge. Le tirage doit demander au moins changements_min changements de charge et portes_min portes ; pas : longueur du plus court chemin, en cases. plots : petits pylônes. murs_en_moins : pour qu'il y ait plusieurs chemins.",
@@ -135,13 +136,15 @@
 		"pas": [12, 17]
 	},
 	"echiquier": {
-		"_": "Sauron, espace. Les dalles du chemin apparaissent toutes les chaque_s et tombent tient_s plus tard. longueur : leur nombre. part_de_sauts : à quelle fréquence il manque une case.",
+		"_": "Sauron, espace. Les dalles du chemin apparaissent toutes les chaque_s et tombent tient_s plus tard. longueur : leur nombre. part_de_sauts : à quelle fréquence il manque une case. marge_s : ce qu'il reste au moins, avant qu'une dalle tombe, à un joueur qui court sans faute.",
 		"colonnes": 5,
 		"rangees": 8,
 		"dalle_m": 3.2,
+		"seuil_m": 1.5,
 		"longueur": [11, 14],
 		"chaque_s": 0.36,
 		"tient_s": 2.5,
+		"marge_s": 0.7,
 		"part_de_sauts": 0.3
 	},
 	"morceaux": {

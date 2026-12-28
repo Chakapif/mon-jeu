@@ -75,6 +75,11 @@ func tomber() -> void:
 	(get_node("Forme") as CollisionShape3D).set_deferred("disabled", true)
 
 
+## Elle a l'air solide, mais ne porte personne : qui marche dessus passe au travers.
+func creuser() -> void:
+	(get_node("Forme") as CollisionShape3D).set_deferred("disabled", true)
+
+
 func revenir() -> void:
 	tombee = false
 	_corps.position.y = 0.0

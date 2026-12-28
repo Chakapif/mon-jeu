@@ -4,7 +4,8 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 ## =============================================================================
 ## Des murs de foudre barrent le pont. L'Élémentaire plonge sur le joueur : un cercle
 ## rouge le suit, puis se fige, puis il s'y écrase. Si le cercle touche un mur, le mur
-## casse. Il faut donc l'attendre au pied du mur, et partir au dernier moment.
+## casse ; mais s'il touche quelqu'un, le choc est pour lui et le mur tient. Il faut donc
+## l'attendre au pied du mur, et partir au dernier moment.
 ## Réglages : « mur » dans foudre.json.
 
 ## Rang dans la liste -> mur encore debout ({"devant", "corps"}).
@@ -81,12 +82,14 @@ func _s_ecraser() -> void:
 	Formes.eclair(self, cercle + Vector3.UP * 20.0, cercle)
 	Formes.EffetsSorts.explosion(p, cercle + Vector3.UP, _rayon)
 	Formes.son(self, "choc", cercle)
+	var amorti := false
 	for joueur: CharacterBody3D in p.joueurs_debout():
 		if Formes.a_plat(joueur.global_position, cercle) <= _rayon and absf(to_local(joueur.global_position).y) < 3.0:
 			p.punir(joueur, "terre", "plongeon")
+			amorti = true
 	var la := ou(cercle).y
 	for mur in murs.duplicate():
-		if absf(mur["devant"] - la) <= _rayon:
+		if not amorti and absf(mur["devant"] - la) <= _rayon:
 			murs.erase(mur)
 			_casser(mur)
 	_remonter()

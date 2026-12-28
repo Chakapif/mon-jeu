@@ -3,8 +3,8 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 ## balayage.gd — Placement (thème du Phénix) : des murs balaient le pont
 ## =============================================================================
 ## Chaque mur a un trou, et le trou glisse : on se place dedans. Ni saut, ni dash, ni
-## bouclier n'y font rien. D'un mur au suivant, le trou n'est jamais trop loin : même
-## sans avancer, on a le temps d'y aller. Raté : on paie et on recule.
+## bouclier n'y font rien. Du trou d'un mur au trou du suivant, on a toujours le temps,
+## quitte à ne pas avancer. Raté : on paie et on recule.
 ## Réglages : « balayage » dans foudre.json.
 
 const CONTACT_M := 0.4
@@ -46,7 +46,7 @@ func _jouer(delta: float) -> void:
 			continue
 		for joueur: CharacterBody3D in p.joueurs_debout():
 			_croiser(mur, joueur)
-	if murs.is_empty() or fin - murs[-1]["devant"] >= float(_r["espacement_m"]):
+	if (murs.is_empty() or fin - murs[-1]["devant"] >= float(_r["espacement_m"])) and _loin_de_tous(fin, float(_r["espacement_m"])):
 		_ajouter(fin)
 
 
