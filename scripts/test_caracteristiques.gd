@@ -123,17 +123,18 @@ func _tester_eteint(carte: String) -> void:
 
 # Le jour où « caracteristiques » sera allumé à l'essai, cette carte en héritera.
 func _tester_une_carte_heritiere() -> void:
-	CarteHeritiere.ouvrir()
-	var chemin: String = Catalogue.dossier + "essai+fille/systemes.json"
+	CarteHeritiere.preparer()
+	var chemin: String = Catalogue.dossier + "essai/systemes.json"
 	var systemes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 	systemes["caracteristiques"] = true
 	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
 	fichier.store_string(JSON.stringify(systemes))
 	fichier.close()
 	Catalogue.recharger()
+	Catalogue.choisir_reglages("essai")
 	_tester_eteint("carte héritière, système écrit allumé")
 	_comparer_a_avant("carte héritière")
-	CarteHeritiere.fermer()
+	CarteHeritiere.ranger()
 
 
 func _comparer_a_avant(carte: String) -> void:
