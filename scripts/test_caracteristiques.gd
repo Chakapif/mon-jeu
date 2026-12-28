@@ -5,8 +5,11 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_caracteristiques.gd
 ## Le système est éteint sur toutes les cartes : le test l'allume lui-même. Éteint,
 ## rien ne doit changer ; allumé, le tableau accepté par l'utilisateur doit sortir.
+## Il est réservé à la carte d'essai : une carte qui en reprend les réglages
+## (Jeanzantest) garde ses nombres, même quand il sera allumé à l'essai.
 
 const Butin := preload("res://scripts/butin.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Fournisseur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Joueur := preload("res://scripts/joueur.gd")
@@ -20,6 +23,17 @@ const NIVEAUX := [1, 25, 60]
 ## Le tableau du plan : dégâts à l'épée (en % de l'épique d'avant), vie en plus (en %).
 const PLAN := {"commun": [77, 19], "peu_commun": [82, 19], "rare": [88, 29], "epique": [99, 32], "legendaire": [115, 35]}
 const CHEMIN := "user://test_caracteristiques.json"
+## Mesuré par _mesurer() sur le jeu d'avant les caractéristiques (main, dd82a4c1). Une
+## ligne par héros : dégâts de l'arme, vie, mana, armure (‰), un coup de 100 reçu, puis
+## coup puissant, boule de feu, foudre et poignards.
+const AVANT := {
+	"carte de jeu": [[9, 100, 1000, 300, 100, 59, 39, 49, 24], [13, 100, 1000, 480, 100, 63, 43, 53, 28], [30, 100, 1000, 700, 100, 80, 60, 70, 45],
+		[31, 100, 1000, 700, 100, 81, 61, 71, 46], [44, 100, 1000, 700, 100, 94, 74, 84, 59], [102, 100, 1000, 700, 100, 152, 132, 142, 117],
+		[62, 100, 1000, 700, 100, 112, 92, 102, 77], [88, 100, 1000, 700, 100, 138, 118, 128, 103], [207, 100, 1000, 700, 100, 257, 237, 247, 222]],
+	"carte héritière": [[10, 1190, 1000, 360, 100, 107, 180, 300, 40], [16, 1304, 1000, 576, 100, 123, 207, 345, 46], [30, 1570, 1000, 700, 100, 160, 270, 450, 60],
+		[34, 4046, 3400, 360, 340, 363, 612, 1020, 136], [54, 4434, 3400, 576, 340, 416, 702, 1170, 156], [102, 5338, 3400, 700, 340, 544, 918, 1530, 204],
+		[69, 8211, 6900, 360, 690, 736, 1242, 2070, 276], [110, 8998, 6900, 576, 690, 845, 1427, 2378, 317], [207, 10833, 6900, 700, 690, 1104, 1863, 3105, 414]],
+}
 
 var _nb := 0
 var _echecs := 0
@@ -41,6 +55,9 @@ func _lancer() -> void:
 	for carte in ["", "essai"]:
 		Catalogue.choisir_reglages(carte)
 		_tester_eteint("carte de jeu" if carte == "" else "essai")
+		if carte == "":
+			_comparer_a_avant("carte de jeu")
+	_tester_une_carte_heritiere()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	var avant := _un_heros("legendaire", 60)
 	var vie_avant: int = avant.personnage.obtenir_pv_max()
@@ -102,6 +119,44 @@ func _tester_eteint(carte: String) -> void:
 		and p.obtenir_pv_max() == p.pv_max_sans_equipement() + p._total_porte("pv_max"),
 		"%s : ni caractéristique, ni comparaison, ni ligne au profil" % carte)
 	joueur.free()
+
+
+# Le jour où « caracteristiques » sera allumé à l'essai, cette carte en héritera.
+func _tester_une_carte_heritiere() -> void:
+	CarteHeritiere.ouvrir()
+	var chemin: String = Catalogue.dossier + "essai+fille/systemes.json"
+	var systemes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+	systemes["caracteristiques"] = true
+	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
+	fichier.store_string(JSON.stringify(systemes))
+	fichier.close()
+	Catalogue.recharger()
+	_tester_eteint("carte héritière, système écrit allumé")
+	_comparer_a_avant("carte héritière")
+	CarteHeritiere.fermer()
+
+
+func _comparer_a_avant(carte: String) -> void:
+	var mesures := _mesurer()
+	var ecarts := range(mesures.size()).filter(func(i: int) -> bool: return mesures[i] != AVANT[carte][i])
+	_verifier(mesures.size() == AVANT[carte].size() and ecarts.is_empty(), "%s : %d héros, les mêmes nombres qu'avant %s" % [
+		carte, mesures.size(), ecarts.map(func(i: int) -> Array: return [mesures[i], AVANT[carte][i]])])
+
+
+## Ce que vaut le héros, en nombres : se compare avec le jeu d'avant (AVANT).
+func _mesurer() -> Array:
+	var lignes := []
+	for niveau: int in NIVEAUX:
+		for porte: Array in [["commun", "arc"], ["rare", "baton"], ["legendaire", "epee"]]:
+			var joueur := _un_heros(porte[0], niveau, "", porte[1])
+			var p := joueur.personnage
+			var ligne := [p.bonus_de_degats(), p.obtenir_pv_max(), p.obtenir_mana_max(), roundi(p.reduction_armure() * 1000), p.degats_subis(100)]
+			for id: String in ["coup_puissant", "boule_de_feu", "foudre", "lancer_poignards"]:
+				var sort := Catalogue.obtenir_capacite(id)
+				ligne.append(p.degats_de(int(sort["degats"]), p.bonus_de_degats(), p.caracteristique_de(sort)))
+			lignes.append(ligne)
+			joueur.free()
+	return lignes
 
 
 func _tester_les_cles() -> void:
