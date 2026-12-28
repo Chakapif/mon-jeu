@@ -263,3 +263,9 @@ func _tester_un_pan_du_chateau() -> void:
 			"%s : percé, sans changer de place" % nom)
 	_verifier(MurCassable.rendre_cassable(current_scene.get_node("Chateau/Corner_NW"), Catalogue.reglages_murs()) == null,
 		"un coin n'est pas un pan droit : refusé")
+	# Le pan qui sert de modèle au mur à part peut se casser lui aussi.
+	Catalogue.reglages_murs()["murs"] = ["Mur_Sud_1"]
+	var murs: Node3D = load("res://scripts/murs_cassables.gd").new()
+	current_scene.add_child(murs)
+	_verifier([murs.get_child(0), current_scene.get_node("Chateau/Mur_Sud_1")].all(func(pan: Node) -> bool:
+		return MurCassable.de(pan) != null and MurCassable.de(pan).pan == pan), "Mur_Sud_1 et sa copie à part : chacun son mur")

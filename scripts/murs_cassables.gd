@@ -19,15 +19,16 @@ func _ready() -> void:
 	add_to_group("systeme_murs_cassables")
 	var chateau := get_parent().get_node_or_null("Chateau")
 	var reglages := Catalogue.reglages_murs()
+	# D'abord les pans à part : leur modèle est copié tant qu'il est encore ordinaire.
+	if chateau != null:
+		for place: Dictionary in reglages["isoles"]:
+			_poser_a_part(chateau.get_node(MODELE_ISOLE), place, reglages)
 	for nom: String in reglages["murs"]:
 		var pan := chateau.get_node_or_null(nom) as StaticBody3D if chateau != null else null
 		if pan == null:
 			push_warning("murs_cassables.json : aucun mur « %s » dans ce château" % nom)
 		else:
 			MurCassable.rendre_cassable(pan, reglages)
-	if chateau != null:
-		for place: Dictionary in reglages["isoles"]:
-			_poser_a_part(chateau.get_node(MODELE_ISOLE), place, reglages)
 	if ResourceLoader.exists(Commandes):
 		(load(Commandes) as GDScript).ajouter("mur", "frappe le mur cassable le plus proche (reparer : les refait)", commande)
 
