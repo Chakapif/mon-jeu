@@ -48,7 +48,7 @@ var _soin := {}     # annoncé : {personnage, par, image}
 var _repos := {}    # ligne ouverte, tant que le joueur se repose
 var _repos_ouvert := 0.0  # secondes de jeu depuis son premier point
 var _repos_muet := 0.0    # et depuis le dernier
-var _blesses := {}  # ennemi -> sa ligne, pour y écrire ce que le sort voulait retirer
+var _blesses := {}  # [ennemi, sort] -> sa ligne, pour y écrire ce que le sort voulait retirer
 
 @onready var _debug: Node = get_node("/root/Debug")
 @onready var _journal: Node = _debug.module("log")
@@ -132,6 +132,8 @@ func _nom(suivi: Suivi) -> String:
 
 ## Voir Debug.annoncer_attaque().
 func annoncer_attaque(qui, nom: String) -> void:
+	if _joueur != null and _soin.get("personnage") == _joueur.personnage:
+		_soin = {}  # le soin annoncé est passé : ce qui suit est un coup
 	_attaque = {"de": qui if qui is String else _debug.id_de(qui), "avec": nom,
 		"image": Engine.get_physics_frames()}
 
@@ -161,8 +163,8 @@ func noter_parade() -> void:
 func noter_touches(sort: String, touches: Array) -> void:
 	for touche: Array in touches:
 		var noeud: Node = touche[0]
-		if _blesses.has(noeud):
-			_blesses[noeud]["brut"] = touche[1]
+		if _blesses.has([noeud, sort]):
+			_blesses[[noeud, sort]]["brut"] = touche[1]
 			continue
 		if noeud.get("personnage") == null:
 			continue
@@ -180,6 +182,8 @@ func _pourquoi(noeud: Node) -> String:
 		return "déjà mort"
 	if noeud.get("touchable") == false:
 		return "hors d'atteinte"
+	if noeud.get("sans_perte") == true:
+		return "sans perte"
 	if noeud.get("plancher") != null and noeud.plancher >= noeud.personnage.obtenir_pv():
 		return "palier"
 	return "intouchable"
@@ -190,7 +194,7 @@ func _pourquoi(noeud: Node) -> String:
 # La vie se relit : un signal peut en cacher un autre, ou se répéter (ennemi.gd).
 func _sur_pv(suivi: Suivi) -> void:
 	var ecart := suivi.personnage.obtenir_pv() - suivi.pv
-	var baisse_du_maximum := suivi.personnage.obtenir_pv_max() < suivi.maximum
+	var maximum_avant := suivi.maximum
 	var monte := suivi.personnage.obtenir_niveau() != suivi.niveau
 	_retenir(suivi)
 	if ecart == 0 or suivi.neuf >= 0 and Engine.get_process_frames() - suivi.neuf <= 1 \
@@ -200,18 +204,21 @@ func _sur_pv(suivi: Suivi) -> void:
 	if _soin.get("personnage") == suivi.personnage and _soin["image"] == Engine.get_physics_frames():
 		par = _soin["par"]
 	var joueur := suivi == _joueur
+	# Sa vie vient de suivre le niveau du héros, et le même coup de zone l'atteint.
+	if ecart < 0 and not joueur and suivi.maximum == maximum_avant and _debug.coup_en_cours() != "?":
+		par = ""
 	if ecart < 0 and joueur and not _coup.is_empty():
 		_coup["pris"] = -ecart
 		_etat(_coup, suivi)
 		_coup = {}
-	elif ecart < 0 and par == "" and not baisse_du_maximum and not suivi.personnage.change_d_equipement:
+	elif ecart < 0 and par == "" and suivi.maximum >= maximum_avant and not suivi.personnage.change_d_equipement:
 		if joueur:
 			_finir_le_repos()
 		var ligne := _ligne_de_coup(suivi, -ecart, -ecart)
 		_etat(ligne, suivi)
 		_attente.append(ligne)
 		if not joueur:
-			_blesses[suivi.noeud] = ligne
+			_blesses[[suivi.noeud, ligne["avec"]]] = ligne
 	else:
 		if par == "":
 			par = "équipement" if suivi.personnage.change_d_equipement else "niveau" if monte else INCONNUE
@@ -283,7 +290,7 @@ func _ecrire() -> void:
 		return
 	for ligne in _attente:
 		if ligne["quoi"] == "coup" and ligne["pris"] == 0 and not ligne.has("evite"):
-			ligne["evite"] = "invincible"
+			ligne["evite"] = "immortel" if _joueur.personnage.immortel else "invincible"
 		for champ: String in ligne:
 			if ligne[champ] is float:
 				ligne[champ] = snappedf(ligne[champ], 0.001)

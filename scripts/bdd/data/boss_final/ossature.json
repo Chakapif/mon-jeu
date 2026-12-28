@@ -1,0 +1,91 @@
+{
+	"_lisez_moi": "Le combat final du début à la fin (scripts/boss_final/ossature/). Durées en secondes, distances en mètres, « part » : part de 1. Valeurs de départ, à régler en jouant.",
+	"lieu": {
+		"_": "Tout est haut au-dessus de la carte. Les plateformes sont en cercle autour du Néant, à « ecart ».",
+		"neant": [0.0, 900.0, 0.0],
+		"plateformes_y": 700.0,
+		"ecart": 600.0,
+		"nuit_rayon": 260.0
+	},
+	"portail": {
+		"_": "Le portail noir, au sommet de l'île la plus haute. « du_tremplin » : distance au tremplin, au moins 7 m ; « degage » : rien à moins de.",
+		"du_tremplin": [8.0, 12.0],
+		"du_bord": 2.5,
+		"degage": 2.2,
+		"largeur": 3.6,
+		"hauteur": 5.0,
+		"colonne_hauteur": 500.0,
+		"colonne_rayon": 1.8
+	},
+	"combat": {
+		"part_par_phase": 0.2,
+		"chrono_s": 180.0,
+		"derniers_s": 15.0,
+		"a_terre_s": 10.0,
+		"retour_s": 1.0,
+		"pose_s": 3.0,
+		"explosion_annonce_s": 1.0,
+		"fantome_cycle_s": 20.0,
+		"duel_s": 10.0,
+		"duel_repit_s": 3.0,
+		"depart_fantome_s": 1.2,
+		"emporte_s": 4.0
+	},
+	"sorcier": {
+		"_": "« morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). 60 pour essayer l'ossature ; la conception vise 120 avec le vrai Sorcier.",
+		"nom": "Le Sorcier",
+		"morceau_s": 60.0,
+		"taille": 2.0,
+		"grandit": 1.5,
+		"grandit_en_s": 1.5,
+		"rayon_par_metre": 0.22,
+		"niveaux_donnes": 5
+	},
+	"sorcier_simple": {
+		"_": "Le Sorcier de l'ossature, tant que scenes/boss_final/sorcier/sorcier.tscn n'existe pas : une zone rouge à quitter, une onde jaune à parer, à tour de rôle.",
+		"entre_deux_s": 1.5,
+		"annonce_s": 2.5,
+		"rouge_rayon": 5.0,
+		"jaune_rayon": 60.0
+	},
+	"dalle": {
+		"diametre": 50.0,
+		"epaisseur": 2.0,
+		"chute": 18.0,
+		"retour_du_bord": 4.0,
+		"vent_s": 1.2,
+		"secteur_rayon": 29.0
+	},
+	"bonus": {
+		"_": "Le cadeau de chaque autel, tant que l'élément est posé dans le Néant. Toujours 20 %.",
+		"air": { "vitesse": 0.2 },
+		"eau": { "vie_rendue": 0.2 },
+		"feu": { "brulure": 0.2 },
+		"terre": { "protection": 0.2 },
+		"foudre": { "incantation": 0.2 }
+	},
+	"couleurs": {
+		"air": "#bfe9ff",
+		"eau": "#2f7dff",
+		"feu": "#ff6a1f",
+		"terre": "#a8733a",
+		"foudre": "#ffe95a"
+	},
+	"autel": { "portee": 5.0, "rayon_clic": 1.8 },
+	"plateforme_simple": {
+		"_": "Remplace une plateforme pas encore faite : un mannequin, puis l'autel.",
+		"diametre": 24.0,
+		"chute": 15.0,
+		"tient_s": 8.0
+	},
+	"fantome_simple": { "rayon": 4.0 },
+	"filet": 200.0,
+	"recompense": {
+		"armes": ["epee_neant", "hache_neant", "dague_neant", "baton_neant", "arc_neant", "arbalete_neant"],
+		"rarete": "legendaire",
+		"rayon": 6.0,
+		"ombre_delai_s": 2.5,
+		"ombre_part": 0.5,
+		"ombre_visible_s": 0.45
+	}
+}

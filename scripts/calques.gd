@@ -11,6 +11,9 @@ const ARBRES := 4         # la caméra les traverse
 const FEU := 16            # feu qui barre le passage : n'arrête que le joueur
 const DOME := 32          # la limite du dôme magique : n'arrête que le joueur
 const CLIC_PNJ := 128     # zones de clic des PNJ amicaux
+## Le terrain seul, en plus de DECOR. Posé par longue_vue.gd (carte d'essai) : le vol
+## de MJ traverse tout le reste.
+const SOL := 1 << 19
 
 ## Ce qui arrête un tir, une vue ou un personnage. La caméra, elle, ne regarde
 ## que DECOR.

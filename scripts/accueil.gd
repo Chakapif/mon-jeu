@@ -13,7 +13,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
 static var _saut_fait := false
 
-var chemin_choix := "user://accueil.cfg"
+## La dernière carte choisie. Rien sans fenêtre, sauf si un test le dit (#269).
+var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://accueil.cfg"
 
 @onready var menu: Control = $Centre
 @onready var chargement: Label = $Chargement
@@ -87,10 +88,11 @@ static func etat_sauvegarde(chemin: String) -> String:
 func choisir(carte: String) -> void:
 	if chargement.visible:
 		return
-	var fichier := ConfigFile.new()
-	fichier.load(chemin_choix)
-	fichier.set_value("accueil", "carte", carte)
-	fichier.save(chemin_choix)
+	if chemin_choix != "":
+		var fichier := ConfigFile.new()
+		fichier.load(chemin_choix)
+		fichier.set_value("accueil", "carte", carte)
+		fichier.save(chemin_choix)
 	menu.visible = false
 	chargement.visible = true
 	# Le texte doit s'afficher avant le long chargement de la carte.
