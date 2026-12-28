@@ -111,8 +111,8 @@ func _tester_rayons() -> void:
 	print("-- Qui vend quoi --")
 	var rayons: Dictionary = Catalogue.reglages_marchand()["rayons"]
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
-	_verifier(rayons.keys().size() == 3 and TOUS.all(func(id: String) -> bool: return rayons.has(id)
-		and Catalogue.obtenir_pnj(id).get("marchand", false)), "trois rayons, chacun à un marchand connu")
+	var connus := TOUS.filter(func(id: String) -> bool: return rayons.has(id) and Catalogue.obtenir_pnj(id).get("marchand", false))
+	_verifier(rayons.size() == 3 and connus.size() == 3, "trois rayons, chacun à un marchand connu")
 	# Tout ce qui se vend, emplacement par emplacement, a un vendeur et un seul.
 	var fautes := []
 	for objet: Dictionary in Catalogue.lister_objets():
@@ -249,8 +249,8 @@ func _tester_places() -> void:
 					voisins.append(nom)
 		var sol := PhysicsRayQueryParameters3D.create(etal.global_position + Vector3(0, 0.4, 2.2),
 			etal.global_position + Vector3(0, -2, 2.2), 1)
-		var touche := espace.intersect_ray(sol)
-		_verifier(not touche.is_empty() and absf(touche["position"].y - etal.global_position.y) < 0.12,
+		var pied := espace.intersect_ray(sol)
+		_verifier(not pied.is_empty() and absf(pied["position"].y - etal.global_position.y) < 0.12,
 			"%s : posé sur le sol" % etal.name)
 	_verifier(voisins.is_empty(), "plus d'un mètre autour des étals %s" % [voisins])
 
