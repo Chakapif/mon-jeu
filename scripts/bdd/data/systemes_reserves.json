@@ -4,5 +4,6 @@
 	"meteorites": ["essai"],
 	"equipement_de_reference": ["essai"],
 	"recompenses_des_vagues": ["essai"],
-	"vagues_solides": ["essai"]
+	"vagues_solides": ["essai"],
+	"controles": ["essai"]
 }

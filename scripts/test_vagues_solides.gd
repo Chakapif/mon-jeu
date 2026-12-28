@@ -214,7 +214,8 @@ func _les_solides() -> void:
 		# Son arme et son casque bougent avec le geste : à 20 cm près.
 		_verifier(absf(haut - un.donnees["taille_m"]) < 0.2 and is_equal_approx(un.collision.shape.height, un.donnees["taille_m"]),
 			"%s : %.2f m de haut, au sol (voulu %.1f)" % [un.donnees["nom"], haut, un.donnees["taille_m"]])
-	# Une zone, puis un coup direct.
+	# Une zone, puis un coup direct. Loin de tout : la vague ne doit pas les ramener.
+	_vagues.set_physics_process(false)
 	for un: CharacterBody3D in [petit, chevalier, golem]:
 		var lieu := _moi.global_position + Vector3(0.0, 0.0, 200.0)
 		un.global_position = lieu
@@ -227,6 +228,7 @@ func _les_solides() -> void:
 		_verifier(touches.size() == 1 and zone == voulu and direct == 100,
 			"%s : 100 en zone lui retirent %d, 100 en direct %d" % [un.donnees["nom"], zone, direct])
 		un.global_position = lieu + Vector3(30.0, 0.0, 0.0)
+	_vagues.set_physics_process(true)
 	var niveau := _perso.obtenir_niveau()
 	chevalier.subir_degats(chevalier.pv_max)
 	var au_chevalier := _perso.obtenir_niveau() - niveau

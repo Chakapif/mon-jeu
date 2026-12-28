@@ -118,6 +118,7 @@ func _un_niveau(niveau: int) -> void:
 		durees.append(ligne)
 		if rarete == "peu_commun":
 			_part_retiree("squelette guerrier", _un_coup(guerrier), Regle.part_reguliere(guerrier.cadence_attaque))
+			_part_retiree("gros coup annoncé du porteur de hache", _un_gros_coup(hache), hache.donnees["geste_annonce"]["degats_part"])
 		if rarete == "rare":
 			_part_retiree("griffe de Cethiel", _une_griffe(), AutoAttaque.part())
 			_verifier(absf(ligne["cethiel"] - 120.0) <= 1.0 and absf(ligne["vert"] - 30.0) <= 0.5,
@@ -208,6 +209,14 @@ func _un_coup(ennemi: CharacterBody3D) -> float:
 	_perso.restaurer_tout()
 	ennemi._impact_dans = 0.0
 	ennemi._attaquer(0.1, Vector3.LEFT, true)
+	return float(_perso.obtenir_pv_max() - _perso.obtenir_pv())
+
+
+func _un_gros_coup(ennemi: CharacterBody3D) -> float:
+	_perso.restaurer_tout()
+	var geste := ennemi.get_node("CoupAnnonce")
+	geste.centre = _joueur.global_position
+	geste._abattre()
 	return float(_perso.obtenir_pv_max() - _perso.obtenir_pv())
 
 

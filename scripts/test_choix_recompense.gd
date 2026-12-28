@@ -6,6 +6,7 @@ extends SceneTree
 ## Carte d'essai, en 1280 x 720.
 
 const Butin := preload("res://scripts/butin.gd")
+const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const QUETE := "quete_squelettes"
 const NIVEAU := 60
 
@@ -252,3 +253,16 @@ func _tester_fenetres() -> void:
 		await process_frame
 		_verifier(_dialogue.est_ouvert() and not panneau.est_ouvert(), "%s ouvert : parler le ferme" % nom)
 		_dialogue.fermer()
+	# De vrais boutons : un fond et un bord, sur cette carte seulement.
+	var boutons: Array = [coffre.bouton_fermer]
+	boutons.append_array(_dialogue.get_node("Panneau/Marge/Contenu/Boutons").get_children())
+	boutons.append_array(_scene.get_node("MenuPause/Fond").find_children("*", "Button", true, false))
+	var sans_bord: Array = boutons.filter(func(b: Button) -> bool:
+		return (b.get_theme_stylebox("normal") as StyleBoxFlat).border_width_top == 0)
+	_verifier(boutons.size() == 9 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons, sans bord : %s" % [boutons.size(), sans_bord])
+	var ordinaire := Button.new()
+	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, false)
+	BoutonCadre.habiller([ordinaire])
+	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, true)
+	_verifier(ordinaire.theme_type_variation == &"", "système éteint, comme sur la carte de jeu : l'aspect ne change pas")
+	ordinaire.free()
