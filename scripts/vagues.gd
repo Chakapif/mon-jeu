@@ -24,7 +24,7 @@ signal serie_arretee(numero: int)
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
-const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
+const Apparition := preload("res://scripts/apparition.gd")
 const HAUT := Vector3.UP
 
 var numero := 0  # 0 : aucune série en cours
@@ -224,8 +224,7 @@ func _creer_le_suivant() -> void:
 		_echecs += 1
 		return
 	_echecs = 0
-	var ennemi := SCENE_ENNEMI.instantiate()
-	ennemi.id_pnj = _a_creer.pop_front()
+	var ennemi := Apparition.creer(_a_creer.pop_front())
 	var rapide: bool = _rapides.pop_front()
 	ennemi.position = lieu
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)

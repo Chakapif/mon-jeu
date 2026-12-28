@@ -1,0 +1,24 @@
+{
+	"id": "elephants_guerre",
+	"nom": "Éléphant de guerre",
+	"description": "Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper.",
+	"ou": "Un seul, derrière le château, au sud-est.",
+	"lieu": [115, 0.5, 55],
+	"comment": "S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.",
+	"reglages": [
+		{"nom": "temps pour sortir du couloir (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.annonce_s"},
+		{"nom": "dégâts, en part de la vie", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.degats_part"},
+		{"nom": "vitesse de marche (m/s)", "fichier": "pnjs.json", "cle": "elephant_guerre.vitesse"},
+		{"nom": "vitesse de la charge, en fois sa marche", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.multiple_vitesse"},
+		{"nom": "vitesse pour tourner (degrés par s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.rotation_degres_s"},
+		{"nom": "héros projeté à (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.recul_m"},
+		{"nom": "sonné après avoir manqué (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sonne_s.vide"},
+		{"nom": "sonné contre un mur (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sonne_s.mur"},
+		{"nom": "secondes de coups pour l'abattre", "fichier": "pnjs.json", "cle": "elephant_guerre.tient_s"}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Mettre \"elephants_guerre\": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.",
+	"noeud": "",
+	"systeme": "elephants_guerre"
+}

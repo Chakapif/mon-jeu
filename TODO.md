@@ -36,6 +36,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 ### Arrivés ensuite
 
+- [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ?
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
 - [ ] Carte d'essai : tremplin du sommet éteint tant que Cethiel est en vie : se voit-il éteint, et la phrase se lit-elle à temps ?

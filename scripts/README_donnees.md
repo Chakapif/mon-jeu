@@ -440,6 +440,22 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## L'éléphant de guerre (`elephant.gd`)
+
+Un ennemi de `pnjs.json` (`elephant_guerre`) : vie, butin et retour au poste sont
+ceux de tous. Sa charge est sous la clé `"elephant"` de sa fiche : temps
+d'annonce, vitesse, longueur, dégâts en part de la vie du héros, durée de
+l'étourdissement selon la fin de la course (héros touché, manqué, mur).
+
+Pour en poser sur une carte :
+
+1. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
+2. écrire `elephants_guerre.json` dans ce même dossier, par exemple
+   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+
+`corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
+`bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le

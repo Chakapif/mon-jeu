@@ -9,7 +9,7 @@ extends CanvasLayer
 ## Les lieux sont dans bdd/data/lieux.json.
 
 const LIEUX := "res://scripts/bdd/data/lieux.json"
-const ENNEMI := "res://scenes/ennemi.tscn"
+const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
@@ -17,7 +17,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
-const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
+const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -72,6 +72,8 @@ func _ready() -> void:
 	for pnj in Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
 			return p["famille"] == "squelette" and not p["essai"]):
 		_bouton(squelettes, "Appeler_" + pnj["id"], pnj["nom"], appeler.bind(pnj["id"]))
+	if Catalogue.systeme_actif("elephants_guerre"):
+		_bouton(squelettes, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
@@ -262,8 +264,7 @@ func sans_attente(actif: bool) -> void:
 
 ## Devant le joueur ; il ne réapparaît pas.
 func appeler(id_pnj: String) -> Node3D:
-	var ennemi: Node3D = (load(ENNEMI) as PackedScene).instantiate()
-	ennemi.id_pnj = id_pnj
+	var ennemi := Apparition.creer(id_pnj)
 	ennemi.set_meta("poste_bulle", true)  # voir ennemi.gd : pas de réapparition
 	ennemi.set_meta("origine", "panneau F1")
 	var corps := _corps()
