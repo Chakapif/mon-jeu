@@ -6,6 +6,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 
 | Essai | État |
 |---|---|
+| Changer la partie sans fermer le jeu | jouable |
 | Animations | jouable |
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
@@ -19,6 +20,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
 | De vrais boutons dans les fenêtres | jouable |
 | Butin à ton niveau | jouable |
+| Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
@@ -35,7 +37,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pointeur de la souris | jouable |
 | Dégâts de chute | jouable |
 | Dégâts reçus, sur la barre de vie | jouable |
+| Déplacements fins | jouable |
 | Ranger sa barre de sorts | jouable |
+| Isaure : chaque arme et chaque bouclier en deux qualités | jouable |
 | Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
@@ -62,6 +66,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
+| Un numéro par objet | jouable |
+| Objets à lancer | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
@@ -70,6 +76,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
+| Six potions de plus chez Gaspard | jouable |
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
@@ -80,6 +87,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les textes parlent du clic droit, plus de F | jouable |
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
+| Tours du dôme ouvertes, on monte au cristal | jouable |
 | Tout perdu à la mort | jouable |
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
@@ -91,6 +99,16 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
+
+## Changer la partie sans fermer le jeu
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Donner, retirer ou changer un objet, régler le niveau, la vie ou les pièces, se déplacer, appeler des ennemis, cocher un réglage : au chat, ou demandé à l'assistant quand le jeu est lancé avec --terminal. Chaque action de l'assistant s'affiche dans l'onglet 1, et la partie est copiée avant la première.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /objets_plafonner 60, /heros niveau=12 ou /objet_donner epee rarete=rare ; /aide donne la liste. Pour l'assistant : outils/porte_mcp/LISEZMOI.md.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai. "actions_essai" reste à false dans scripts/bdd/data/systemes.json.
 
 ## Animations
 
@@ -317,9 +335,26 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 | Dégâts de l'arc | 9 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de l'arbalète | 11 | 10 | `scripts/bdd/data/objets.json` |
 | Armure du bouclier rond | 4 | 38 | `scripts/bdd/data/objets.json` |
-| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
+| Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 16.0, "poids_sans_a_lancer": 20.0 }, { "categorie": "armure", "poids": 24.0, "poids_sans_a_lancer": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 15.0, "poids_sans_a_lancer": 25.0 }, { "categorie": "a_lancer", "poids": 20.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "cape_elfe", "poids": 2.0 }, { "objet": "robe_magicien", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+
+## Caméra : dos à un mur, elle passe au-dessus
+
+**État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
+
+Quand le héros a un mur dans le dos, la caméra n'entre plus dans sa tête : elle monte au-dessus de lui, peu à peu, et regarde un peu plus bas. Dès qu'il y a de la place, elle revient derrière lui. Sous un plafond bas, elle reste dessous. Elle ne tourne jamais toute seule à gauche ou à droite pour ça.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Coller le dos du héros à un mur du château, puis avancer.
+- **Pour le mettre dans le jeu** : Enlever "camera_dos_au_mur" de scripts/bdd/data/systemes_reserves.json (ou y ajouter le nom de l'autre carte), puis le mettre à true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Elle monte s'il y a moins de place que ça derrière (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
+| De combien elle monte (m) | 2.2 | 2.2 | `scripts/bdd/data/reglages.json` |
+| Elle regarde au moins aussi bas (degrés) | -45 | -45 | `scripts/bdd/data/reglages.json` |
+| Le temps de monter (s) | 0.4 | 0.4 | `scripts/bdd/data/reglages.json` |
 
 ## Canon de la tour de guet
 
@@ -450,7 +485,7 @@ Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la 
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Trois coffres (départ, plaine, château) : équipement de rareté tirée au sort (65 %), équipement légendaire (5 %), lingot d'or, pièces ou potion, puis ils se remplissent à nouveau. L'équipement est pour l'un des seize emplacements. Jamais deux coffres de suite sans équipement.
+Trois coffres (départ, plaine, château) : équipement de rareté tirée au sort (65 %), équipement légendaire (5 %), lingot d'or, pièces, potion ou objet à lancer, puis ils se remplissent à nouveau. L'équipement est pour l'un des seize emplacements. Jamais deux coffres de suite sans équipement.
 
 - **Où** : Près du départ, dans la plaine et dans la cour du château.
 - **Comment l'essayer** : S'approcher d'un coffre, puis clic droit dessus.
@@ -459,7 +494,7 @@ Trois coffres (départ, plaine, château) : équipement de rareté tirée au sor
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Temps de remplissage (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
-| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 65.0 }, { "categorie": "lingot", "poids": 15.0 }, { "categorie": "pieces", "poids": 5.0 }, { "categorie": "potion", "poids": 10.0 }] | `scripts/bdd/data/coffres.json` |
+| Contenu (poids de chaque sorte) | [{ "categorie": "legendaire", "poids": 2.0 }, { "categorie": "lingot", "poids": 28.0 }, { "categorie": "pieces", "poids": 40.0 }, { "categorie": "potion", "poids": 30.0 }] | [{ "categorie": "legendaire", "poids": 5.0 }, { "categorie": "equipement", "poids": 65.0 }, { "categorie": "lingot", "poids": 10.0, "poids_sans_a_lancer": 15.0 }, { "categorie": "pieces", "poids": 3.0, "poids_sans_a_lancer": 5.0 }, { "categorie": "potion", "poids": 7.0, "poids_sans_a_lancer": 10.0 }, { "categorie": "a_lancer", "poids": 10.0 }] | `scripts/bdd/data/coffres.json` |
 | Légendaires possibles (« equipements » : tout ce qui s'équipe) |  | equipements | `scripts/bdd/data/coffres.json` |
 | Jamais deux coffres de suite sans équipement | false | true | `scripts/bdd/data/coffres.json` |
 | Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "liste": "equipements", "poids": 1.0 }] | `scripts/bdd/data/coffres.json` |
@@ -541,7 +576,7 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 
 **État** : jouable (suivi : [#347](https://github.com/Chakapif/mon-jeu/issues/347))
 
-Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chute jusqu'au sol, sans armure. Un saut normal ne blesse pas. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas.
+Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chute jusqu'au sol, sans armure. Un saut normal ne blesse pas. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».
@@ -553,6 +588,7 @@ Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chu
 | Part de la vie maximale par mètre (0,08 : 8 %) | 0 | 0 | `scripts/bdd/data/reglages.json` |
 | Hauteur sans danger (m) | 2 | 2 | `scripts/bdd/data/reglages.json` |
 | Compter toute la chute (1) ou ce qui dépasse la hauteur sans danger (0) | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Part de la règle pour les ennemis (0 : rien, 1 : comme le héros) | 0 | 0 | `scripts/bdd/data/reglages.json` |
 
 ## Dégâts reçus, sur la barre de vie
 
@@ -570,6 +606,25 @@ La vie que le héros vient de perdre reste grise un court instant sur sa barre, 
 | Temps qu'elle met à se vider (s) | 0.35 | 0.35 | `scripts/bdd/data/degats_recus.json` |
 | Taille du nombre (pixels) | 15 | 15 | `scripts/bdd/data/degats_recus.json` |
 
+## Déplacements fins
+
+**État** : jouable (suivi : [#283](https://github.com/Chakapif/mon-jeu/issues/283))
+
+Les jambes vont dans le sens de la marche, même en diagonale, de côté et à reculons, et le regard reste devant. Les armes pointent devant en courant. Le héros se tourne plus vite, s'arrête sans que ses pieds continuent et garde les pieds au sol en descente.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Clic droit tenu, courir en diagonale, de côté puis à reculons. Lâcher les touches d'un coup. Descendre une colline en sautant. Tirer à l'arbalète en courant de côté.
+- **Pour le mettre dans le jeu** : Mettre "deplacements_fins": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Pour les jambes, faire de même avec "animations_vivantes".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rotation avec A et D (radians par seconde) | 3.14 | 3.14 | `scripts/bdd/data/reglages.json` |
+| Rapidité du héros à se tourner (plus grand, plus rapide) | 30 | 30 | `scripts/bdd/data/reglages.json` |
+| Accroche au sol en descente (m) | 0.3 | 0.3 | `scripts/bdd/data/reglages.json` |
+| Angle sous lequel un mur fige le héros (degrés ; à 0, il vibre contre le parapet de la tour de guet et n'arrive plus à sauter) | 15 | 15 | `scripts/bdd/data/reglages.json` |
+| Part du virage des jambes que le buste suit (0 à 1) | 0.35 | 0.35 | `scripts/bdd/data/animations.json` |
+| Fondu des jambes à l'arrêt (s) | 0.12 | 0.12 | `scripts/bdd/data/animations.json` |
+
 ## Ranger sa barre de sorts
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
@@ -579,6 +634,20 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
 - **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Isaure : chaque arme et chaque bouclier en deux qualités
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Isaure a chaque arme et chaque bouclier en deux qualités qui se suivent, une plus chère que l'autre, sans dépasser ce que la réputation permet. À 10 / 10 « Héros », les deux sont épique et légendaire.
+
+- **Où** : Chez Isaure, dans la cour du château.
+- **Comment l'essayer** : Clic droit sur Isaure, onglet « Acheter » : chaque arme y est deux fois.
+- **Pour le mettre dans le jeu** : Mettre "deux_qualites": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Reporter "qualites_par_piece" dans scripts/bdd/data/marchand.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Nombre de qualités pour chaque pièce, selon son emplacement (1 si rien n'est écrit) | {  } | { "arme": 2.0, "bouclier": 2.0 } | `scripts/bdd/data/marchand.json` |
 
 ## Dôme magique
 
@@ -845,7 +914,7 @@ Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est r
 Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.
 
 - **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
-- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent.
+- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin du donjon, canon) tue.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -933,10 +1002,10 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Raretés vendues, un palier de réputation par ligne (0 à 10) | [] | [{ "commun": 95.0, "peu_commun": 5.0 }, { "commun": 80.0, "peu_commun": 20.0 }, { "commun": 60.0, "peu_commun": 35.0, "rare": 5.0 }, { "commun": 40.0, "peu_commun": 45.0, "rare": 15.0 }, { "commun": 20.0, "peu_commun": 50.0, "rare": 30.0 }, { "commun": 5.0, "peu_commun": 45.0, "rare": 45.0, "epique": 5.0 }, { "peu_commun": 30.0, "rare": 55.0, "epique": 15.0 }, { "peu_commun": 10.0, "rare": 60.0, "epique": 30.0 }, { "rare": 50.0, "epique": 50.0 }, { "rare": 20.0, "epique": 80.0 }, { "legendaire": 100.0 }] | `scripts/bdd/data/marchand.json` |
-| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
+| Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_vitesse", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_resistance", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_force", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_regeneration", "toujours": true, "quantite": [2.0, 4.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
-| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 2 | `scripts/bdd/data/marchand.json` |
+| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 3 | `scripts/bdd/data/marchand.json` |
 
 ## Matières sobres
 
@@ -1025,6 +1094,38 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+
+## Un numéro par objet
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Chaque arme, armure ou outil a son numéro et sa fiche : d'où il vient, où il est, tout ce qui lui est arrivé. Le numéro ne change pas, qu'on le porte, le range, le jette, le vende ou le rachète. Rien ne se voit à l'écran.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ramasser, équiper, jeter, vendre, puis lire la fiche hors du jeu : python3 outils/lire_partie.py objets (voir scripts/README_debug.md).
+- **Pour le mettre dans le jeu** : Mettre "numeros_d_objets": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.
+
+## Objets à lancer
+
+**État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
+
+Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : l'arc et le rond bleu montrent où l'objet va tomber, il part au relâchement. On peut lancer en courant.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (clic droit) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas.
+- **Pour le mettre dans le jeu** : Mettre "objets_a_lancer", "barre_objets" et "controles" à true dans scripts/bdd/data/systemes.json et les enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json, puis reporter la sorte « a_lancer » de essai/butin.json et essai/coffres.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Attente entre deux lancers (s) | 4 | 4 | `scripts/bdd/data/objets_a_lancer.json` |
+| Portée (m) | 20 | 20 | `scripts/bdd/data/objets_a_lancer.json` |
+| Vitesse du vol (m/s) | 24 | 24 | `scripts/bdd/data/objets_a_lancer.json` |
+| Durée d'appui avant de viser (s) | 0.2 | 0.2 | `scripts/bdd/data/objets_a_lancer.json` |
+| Bombe de feu | { "effet": "degats", "rayon": 5.0, "degats": 80.0, "couleur": "#ff7a1a", "effet_visuel": "res://scenes/effets/feu.tscn" } | { "effet": "degats", "rayon": 5.0, "degats": 80.0, "couleur": "#ff7a1a", "effet_visuel": "res://scenes/effets/feu.tscn" } | `scripts/bdd/data/objets.json` |
+| Bombe de choc | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | { "effet": "repousser", "rayon": 5.0, "metres": 7.0, "couleur": "#ffd84a" } | `scripts/bdd/data/objets.json` |
+| Fiole de givre | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | `scripts/bdd/data/objets.json` |
+| Bombe fumigène | { "effet": "fumee", "rayon": 6.0, "duree_s": 5.0, "couleur": "#c9ced6" } | { "effet": "fumee", "rayon": 6.0, "duree_s": 5.0, "couleur": "#c9ced6" } | `scripts/bdd/data/objets.json` |
+| Aimant | { "effet": "attirer", "rayon": 9.0, "metres": 8.0, "immobiliser_s": 1.5, "couleur": "#b06bff" } | { "effet": "attirer", "rayon": 9.0, "metres": 8.0, "immobiliser_s": 1.5, "couleur": "#b06bff" } | `scripts/bdd/data/objets.json` |
 
 ## Jeter un objet
 
@@ -1194,6 +1295,25 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 | Image de la potion de vie | res://assets/icones/objets/potion.svg | res://assets/icones/objets/potion_vie.svg | `scripts/bdd/data/objets.json` |
 | Image de la potion de mana | res://assets/icones/objets/fiole.svg | res://assets/icones/objets/potion_mana.svg | `scripts/bdd/data/objets.json` |
 
+## Six potions de plus chez Gaspard
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. On peut en avoir plusieurs à la fois, mais la même ne se reboit qu'une fois finie. La mort les arrête.
+
+- **Où** : Chez Gaspard, dans la cour du château, près de la porte.
+- **Comment l'essayer** : Clic droit sur Gaspard, acheter une potion, puis clic droit dessus dans le sac (B). On peut aussi la glisser dans la barre d'objets et la boire avec Alt + 1 à 6.
+- **Pour le mettre dans le jeu** : Mettre "potions_en_plus": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Ajouter les six lignes à "stock" dans scripts/bdd/data/marchand.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Potion de vitesse : durée (s) et vitesse (1,3 : +30 %) | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | `scripts/bdd/data/objets.json` |
+| Potion de résistance : durée (s) et dégâts reçus (0,7 : -30 %) | { "duree_s": 20.0, "nom": "Résistance", "degats_recus": 0.7 } | { "duree_s": 20.0, "nom": "Résistance", "degats_recus": 0.7 } | `scripts/bdd/data/objets.json` |
+| Potion de force : durée (s) et dégâts (1,25 : +25 %) | { "duree_s": 20.0, "nom": "Force", "degats": 1.25 } | { "duree_s": 20.0, "nom": "Force", "degats": 1.25 } | `scripts/bdd/data/objets.json` |
+| Potion de régénération : durée (s) et part de la vie par seconde | { "duree_s": 20.0, "nom": "Régénération", "pv_part_par_s": 0.02 } | { "duree_s": 20.0, "nom": "Régénération", "pv_part_par_s": 0.02 } | `scripts/bdd/data/objets.json` |
+| Part de la vie que rend la grande potion de vie | 0.6 | 0.6 | `scripts/bdd/data/objets.json` |
+| Ce que vend Gaspard, et combien | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_vitesse", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_resistance", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_force", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "potion_regeneration", "toujours": true, "quantite": [2.0, 4.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
+
 ## Rachat chez les marchands
 
 **État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
@@ -1353,6 +1473,21 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 | Ouverture de la porte (degrés) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
 
+## Tours du dôme ouvertes, on monte au cristal
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
+
+- **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis n'entrent pas.
+- **Pour le mettre dans le jeu** : Avec le dôme (fiche « Dôme magique »), mettre aussi "tours_du_dome": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
+| Rayon du cristal, au plus large (m) | voir le fichier | voir le fichier | `scripts/tour_du_dome.gd` |
+
 ## Tout perdu à la mort
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -1386,7 +1521,7 @@ Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maë
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se laisser entourer par une vague (/vague 10), puis sortir du groupe en marchant.
-- **Pour le mettre dans le jeu** : Mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "traverser_personnages" dans scripts/bdd/data/systemes_reserves.json, mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -1517,7 +1652,7 @@ Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plu
 
 **État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
-Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol.
+Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol. Après un vol de combat, qui insiste plus de 5 s pour se poser sur une île ou sur l'eau est ramené au sol.
 
 - **Où** : Près du départ : l'anneau bleu.
 - **Comment l'essayer** : Marcher dans l'anneau ; touches de course ou caméra pour tourner ; Espace pour lâcher.
@@ -1529,3 +1664,5 @@ Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'alti
 | Hauteur du saut des autres tremplins (m) | 12 | 12 | `scripts/bdd/data/vol.json` |
 | Vitesse en vol (m/s) | 20 | 20 | `scripts/bdd/data/vol.json` |
 | Descente (m par seconde) | 4 | 4 | `scripts/bdd/data/vol.json` |
+| Après un vol de combat, secondes sans pouvoir se poser avant le retour au sol (0 : jamais) | 5 | 5 | `scripts/bdd/data/vol.json` |
+| Durée du message « Impossible de se poser ici » (s ; 0 : aucun, comme sur la carte d'essai) | 0 | 0 | `scripts/bdd/data/essai/reglages.json` |

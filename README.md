@@ -61,6 +61,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | W (ou les deux boutons de la souris) en regardant vers le bas / vers le haut, en vol plané | piquer et prendre de la vitesse / remonter en la dépensant (carte d'essai) |
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
+| Alt + 1 à 6 maintenu, sur une bombe ou une fiole | viser à la souris, lancer au relâchement (carte d'essai) |
 | (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, la souris tourne la vue sans rien maintenir ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
 | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
 | Clic gauche maintenu | tourner la caméra autour du héros, sans changer sa route |
@@ -86,7 +87,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | B / C / J / M | sac / profil / journal de quête / carte |
 | N | l'arbre de talents, aussi au bouton « Talents » (carte d'essai) |
 | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
-| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
+| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/heros niveau=12`, `/objets_plafonner 60`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
 | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
 | F9 | couper ou remettre le son |
 | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |

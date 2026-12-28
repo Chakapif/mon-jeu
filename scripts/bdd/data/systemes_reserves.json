@@ -4,8 +4,15 @@
 	"equipement_de_reference": ["essai"],
 	"controles": ["essai"],
 	"heros_rodeur": ["essai"],
+	"traverser_personnages": ["essai"],
 	"arbre_talents": ["essai"],
 	"meteorites": ["essai"],
 	"chemins_ennemis": ["essai"],
-	"elephants_guerre": ["essai"]
+	"elephants_guerre": ["essai"],
+	"camera_dos_au_mur": ["essai"],
+	"actions_essai": ["essai"],
+	"potions_en_plus": ["essai"],
+	"deux_qualites": ["essai"],
+	"objets_a_lancer": ["essai"],
+	"deplacements_fins": ["essai"]
 }

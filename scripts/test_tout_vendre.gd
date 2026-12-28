@@ -281,6 +281,13 @@ func _tester_en_jeu() -> void:
 	_verifier(menu.visible and sac.possede(hache) and textes[0].begins_with("Vendre pour ") and textes[1] == "Protéger de la vente",
 		"clic droit : un menu, rien n'est vendu : %s" % [textes])
 	_verifier(Rect2(menu.position, Vector2(menu.size.x, menu.size.y / 2.0)).has_point(ou), "« Vendre » est sous la souris")
+	var pointeur := float(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/curseurs.json"))["taille"])
+	_verifier(menu.position.x + menu.get_theme_constant("item_start_padding") >= ou.x + pointeur, "le pointeur ne cache pas le mot")
+	var ecran := root.get_visible_rect()
+	_verifier([Vector2.ZERO, ecran.size, Vector2(ecran.size.x, 0.0), Vector2(0.0, ecran.size.y), ou].all(func(souris: Vector2) -> bool:
+		return ecran.encloses(Rect2(boutique._coin_du_menu(souris), menu.size))), "aux quatre coins aussi, le menu reste dans l'écran")
+	for controle: Control in [_case(boutique.grille_sac, hache), boutique.rayon.boutons[0]]:
+		_verifier((controle.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat).bg_color.a == 1.0, "info-bulle : fond opaque")
 	await create_timer(0.6).timeout
 	await _clic(ou, MOUSE_BUTTON_LEFT)
 	_verifier(not menu.visible and not sac.possede(hache) and boutique.message.text.begins_with("Vendu : Hache"),
@@ -339,7 +346,9 @@ func _tester_en_jeu() -> void:
 	_verifier(ecrites.size() == partis.size() + 1
 		and ecrites.slice(0, -1).all(func(l: String) -> bool: return l.begins_with("vendu : "))
 		and ecrites.back() == "tout vendre : %s, chez pnj_marchand" % bilan, "au journal : une ligne par objet, puis « %s »" % ecrites.back())
-	_verifier(lignes.call().has("protégé de la vente : %s (Bâton) ×1, chez pnj_marchand" % baton), "la protection aussi est au journal")
+	var numero := RegEx.create_from_string("#\\d+")  # celui de l'objet, mis de côté
+	_verifier(lignes.call().any(func(l: String) -> bool: return numero.sub(l, "") == "protégé de la vente : %s (Bâton) ×1, chez pnj_marchand" % baton),
+		"la protection aussi est au journal")
 	_verifier(boutique.liste_rachat.get_child_count() == partis.size() + 1,
 		"à côté, tout se rachète (%d lignes, et la hache d'avant)" % partis.size())
 	_verifier(restent.size() == 4 and restent.all(func(c: Control) -> bool: return c.get_parent() == boutique.grille_sac)

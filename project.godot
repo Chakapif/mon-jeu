@@ -20,6 +20,7 @@ Debug="*res://scripts/debug.gd"
 Joueur="*res://scripts/joueur.gd"
 Sauvegarde="*res://scripts/sauvegarde.gd"
 Sons="*res://scripts/sons.gd"
+Exemplaires="*res://scripts/exemplaires.gd"
 
 [display]
 

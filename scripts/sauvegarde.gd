@@ -95,12 +95,21 @@ const FORME_JOUEUR := {
 	}},
 }
 const SUFFIXE_SECOURS := ".precedent"
+const SUFFIXE_COPIE := ".avant-assistant-"  # puis l'heure ; voir copier_la_partie()
+const COPIES_GARDEES := 10
 const SAUVEGARDE_MAX_MS := 100
 
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
 # Le fichier lu est abîmé et sa copie a raté : rien ne l'écrase tant qu'elle manque.
 var _original_a_copier := false
+
+## Émis quand la partie en cours vient d'être écrite (exemplaires.gd s'écrit avec elle).
+signal partie_ecrite
+
+## Émis à la mort qui fait tout perdre, la partie neuve déjà écrite. Le Joueur garde
+## encore ses valeurs.
+signal partie_perdue
 
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
@@ -213,6 +222,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		_remplacer_le_secours()
 		actif = false
 		_minuterie.stop()
+	partie_perdue.emit()
 	return true
 
 
@@ -403,8 +413,27 @@ func _sauvegarder_partie() -> bool:
 			var vol := _corps.get_node_or_null(nom)
 			if vol != null and vol.actif():
 				position = vol.point_de_depart
-		return sauvegarder(position, get_node("/root/Joueur"))
+		if sauvegarder(position, get_node("/root/Joueur")):
+			partie_ecrite.emit()
+			return true
 	return false
+
+
+## Écrit la partie, puis en garde une copie à côté : à appeler avant qu'un outil
+## extérieur la modifie (porte_mcp.gd). Renvoie son chemin, "" si c'est impossible.
+func copier_la_partie() -> String:
+	if not _sauvegarder_partie():
+		return ""
+	var copie := "%s%s%d" % [chemin, SUFFIXE_COPIE, int(Time.get_unix_time_from_system())]
+	if DirAccess.copy_absolute(chemin, copie) != OK:
+		return ""
+	var debut := chemin.get_file() + SUFFIXE_COPIE
+	var copies := Array(DirAccess.get_files_at(chemin.get_base_dir())).filter(
+		func(nom: String) -> bool: return nom.begins_with(debut))
+	copies.sort()
+	for ancienne in copies.slice(0, maxi(copies.size() - COPIES_GARDEES, 0)):
+		DirAccess.remove_absolute(chemin.get_base_dir().path_join(ancienne))
+	return copie
 
 
 func _quitter_partie() -> void:

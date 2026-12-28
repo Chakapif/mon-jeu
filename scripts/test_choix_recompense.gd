@@ -130,7 +130,7 @@ func _tester_choix() -> void:
 	_verifier(_donnees.inventaire.compter("anneau_esprit:legendaire:60") == 1, "il est dans le sac")
 	var ecrit: Array = Array(FileAccess.get_file_as_string(journal._chemin_fichier).split("\n")).filter(
 		func(l: String) -> bool: return l.contains("[butin] reçu : anneau_esprit"))
-	_verifier(ecrit.size() == 1 and ecrit[0].ends_with(
+	_verifier(ecrit.size() == 1 and RegEx.create_from_string("#\\d+").sub(ecrit[0], "").ends_with(  # sans son numéro
 		"[butin] reçu : anneau_esprit:legendaire:60 (Anneau d'esprit) ×1, récompense de pnj_villageoise"),
 		"une ligne au journal : %s" % [ecrit])
 	_verifier(_dialogue.panneau.size.x < 700.0 and not _dialogue.panneau.has_theme_stylebox_override("panel"),

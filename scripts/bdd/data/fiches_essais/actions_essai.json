@@ -1,0 +1,15 @@
+{
+	"id": "actions_essai",
+	"nom": "Changer la partie sans fermer le jeu",
+	"description": "Donner, retirer ou changer un objet, régler le niveau, la vie ou les pièces, se déplacer, appeler des ennemis, cocher un réglage : au chat, ou demandé à l'assistant quand le jeu est lancé avec --terminal. Chaque action de l'assistant s'affiche dans l'onglet 1, et la partie est copiée avant la première.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Entrée, puis /objets_plafonner 60, /heros niveau=12 ou /objet_donner epee rarete=rare ; /aide donne la liste. Pour l'assistant : outils/porte_mcp/LISEZMOI.md.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Jamais : c'est un outil d'essai. \"actions_essai\" reste à false dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "actions_essai",
+	"trace": "\\[porte\\] (objet|heros|teleporter|ennemis).* -> fait|\\[terminal\\] /(objet|heros|teleporter|ennemis)"
+}
