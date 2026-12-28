@@ -29,7 +29,7 @@
 	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
-	"chiffres_degats": false,
+	"chiffres_degats": true,
 	"curseur": false,
 	"donjon_ouvert": false,
 	"regle_degats": false,

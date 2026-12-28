@@ -2,9 +2,9 @@
 	"id": "chiffres_degats",
 	"nom": "Chiffres de dégâts",
 	"description": "Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.",
-	"ou": "Partout sur la carte d'essai.",
+	"ou": "Partout, sur toutes les cartes.",
 	"lieu": null,
-	"comment": "Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].",
+	"comment": "Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].",
 	"reglages": [
 		{
 			"nom": "Taille (multiplie tout)",
@@ -32,9 +32,9 @@
 			"cle": "coup_mortel_entier"
 		}
 	],
-	"etat": "jouable",
+	"etat": "pris dans le jeu",
 	"issue": 316,
-	"passer_au_jeu": "Mettre \"chiffres_degats\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"passer_au_jeu": "C'est fait. Pour les éteindre partout : \"chiffres_degats\": false dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
 	"systeme": "chiffres_degats"
 }

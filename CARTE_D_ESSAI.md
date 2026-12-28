@@ -19,7 +19,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Butin à ton niveau | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
-| Chiffres de dégâts | jouable |
+| Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -305,13 +305,13 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 
 ## Chiffres de dégâts
 
-**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+**État** : pris dans le jeu (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
 
 Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
 
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
-- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Où** : Partout, sur toutes les cartes.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : C'est fait. Pour les éteindre partout : "chiffres_degats": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
