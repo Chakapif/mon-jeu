@@ -7,12 +7,21 @@ extends RefCounted
 ##
 ## Ce qui s'ouvre avec F s'ouvre aussi d'un clic droit bref : entrer dans GROUPE et
 ## avoir a_portee() et clic_droit(), qui renvoie faux si rien ne se passe. Le clic,
-## le curseur et « Trop loin » suivent (butin_joueur.gd, curseur.gd).
+## le curseur et « Trop loin » suivent (butin_joueur.gd, curseur.gd). Le texte affiché
+## à portée vient toujours d'invite().
 
 const Calques := preload("res://scripts/calques.gd")
 
 const GROUPE := &"clic_droit"
 const PORTEE_DU_CLIC := 100.0  # m, comme pour les personnages (dialogue.gd)
+## Système (data/systemes.json) : les textes parlent du clic droit au lieu de F.
+const SYSTEME_TEXTES := "textes_clic_droit"
+
+
+## Ce qui s'affiche à portée : invite("ouvrir la porte") donne « Clic droit : ouvrir
+## la porte », ou « F : ouvrir la porte » si le système est éteint.
+static func invite(action: String) -> String:
+	return ("Clic droit : " if Catalogue.systeme_actif(SYSTEME_TEXTES) else "F : ") + action
 
 
 static func absorber(depuis: Node) -> void:

@@ -7,6 +7,7 @@ extends StaticBody3D
 
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 
 signal butin_pris
@@ -44,7 +45,7 @@ func remplir() -> void:
 	if est_sans_equipement() and _un_de_trop():
 		butin = Butin.butin_de_coffre(tirage, true)
 	if not butin.is_empty():
-		SigneButin.poser(self, butin["rarete"], "F : ouvrir", 1.3)
+		SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("ouvrir"), 1.3)
 
 
 func est_sans_equipement() -> bool:
