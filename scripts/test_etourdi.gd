@@ -98,13 +98,16 @@ func _tester_etourdissement() -> void:
 		"étourdi : il tombe (%s)" % _lecteur.current_animation)
 	_verifier(etat._etoiles.visible and etat._calque.visible, "étoiles et temps affichés")
 	var arbre := _joueur.get_node_or_null("ArbreAnimation") as AnimationTree
-	_verifier(arbre == null or not arbre.active, "l'arbre d'animation ne masque pas la chute")
 	var images := 2
 	var releve_a := -1.0
 	var animations := {}
 	while Etourdissement.est_etourdi(_joueur) and images < 400:
 		await _images(1)
 		images += 1
+		# L'arbre s'efface à l'image affichée, et Godot peut calculer 8 images de
+		# physique entre deux : à la dixième, il y en a eu une.
+		if images == 12:
+			_verifier(arbre == null or not arbre.active, "l'arbre d'animation ne masque pas la chute")
 		if Etourdissement.est_etourdi(_joueur):
 			animations[String(_lecteur.current_animation)] = true
 			if releve_a < 0.0 and _lecteur.current_animation == "etourdi/Lie_StandUp":

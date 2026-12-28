@@ -262,6 +262,9 @@ func _photo(nom: String) -> void:
 
 
 func _cliquer(bouton: Button) -> void:
+	if _boutique.rayon.is_ancestor_of(bouton):
+		_boutique.rayon.ensure_control_visible(bouton)  # le joueur ferait défiler
+		await process_frame
 	await _cliquer_a(bouton.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 
 

@@ -15,6 +15,8 @@ const DELAI_MAX_S := 45.0
 const BLOCAGE_MAX_S := 3.0
 const CONTACT := 2.0      # m entre le bord de son corps et le joueur
 const HAUTEUR_MAX := 1.5  # m au-dessus du terrain
+const LIBRE_IMAGES := 30  # libre moins longtemps (0,5 s) : c'est encore la même retenue
+const JAMAIS := -10000    # « _dernier_releve » d'un boss qui n'a pas été retenu
 const Calques := preload("res://scripts/calques.gd")
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -25,6 +27,36 @@ const AUTOUR_DE_L_ESCALIER := [
 	[Vector2(71, -96), Vector2(68, -115)], [Vector2(69, -114), Vector2(70, -94)],
 	[Vector2(62, -99), Vector2(71, -113)], [Vector2(61, -110), Vector2(70, -95)],
 ]
+
+## Les fois où le boss est retenu au sol, comptées en images de jeu : une nouvelle ne
+## commence que s'il a été libre entre-temps. boss.gd, lui, n'en note aucune pendant 2 s
+## de temps réel après la précédente : s'y fier dépendait de la vitesse de la machine.
+class Retenues:
+	var fois := 0
+	var _suites := PackedStringArray()  # quand, pour le message seulement
+	var _debut := 0
+	var _debut_ms := 0
+	var _derniere := -LIBRE_IMAGES
+	var _image := 0
+
+	func noter(boss: Node3D) -> void:
+		_image += 1
+		# boss.gd y met l'heure quand il le retient. Effacé à chaque image, il dit
+		# seulement si c'est arrivé dans celle-ci.
+		if boss._dernier_releve == JAMAIS:
+			return
+		boss._dernier_releve = JAMAIS
+		if _image - _derniere > LIBRE_IMAGES:
+			fois += 1
+			_debut = _image
+			_debut_ms = Time.get_ticks_msec()
+			_suites.append("")
+		_derniere = _image
+		_suites[-1] = "images %d à %d, en %d ms réelles" % [_debut, _image, Time.get_ticks_msec() - _debut_ms]
+
+	func _to_string() -> String:
+		return "retenu %d fois%s" % [fois, "" if fois == 0 else " (%s)" % " ; ".join(_suites)]
+
 
 var _echecs := 0
 var _scene: Node
@@ -72,6 +104,7 @@ func _lancer() -> void:
 	await _rejoindre("perché sur la rampe", _au_sol(Vector2(66, -92)), Vector3(60.0, 1.5, -105.0), true)
 	await _rejoindre("sous l'escalier", _au_sol(Vector2(45, -80)), Vector3(73.0, -0.5, -105.5), true)
 
+	await _au_contact_dans_la_rampe()
 	await _joueur_perche()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -112,24 +145,29 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 	var immobile := 0.0
 	var pire := 0.0
 	var haut := 0.0
-	var retenu := 0
-	var releve: int = _boss._dernier_releve
+	var retenues := Retenues.new()
 	var repere: Vector3 = _boss.global_position
 	var arrive := false
 	var outre := 0
 	var passe := false
+	var perche := 0    # images d'attaque sur la rampe ou une île
+	var enfonce := 0.0
+	var murs := {}     # ce qu'il traverse en passant outre, îles exceptées
 	while images < DELAI_MAX_S * 60:
 		_personnage.invulnerable = true
 		await physics_frame
 		images += 1
-		if _boss._dernier_releve != releve:
-			releve = _boss._dernier_releve
-			retenu += 1
+		retenues.noter(_boss)
 		if (_boss._sans_choc > 0.0) != passe:
 			passe = not passe
 			outre += int(passe)
+		var du_sol: float = _boss.global_position.y - _terrain(_boss.global_position)
+		perche += int(_boss.phase != _boss.Phase.PAUSE and du_sol > 0.3 and _sur_une_ile())
+		enfonce = minf(enfonce, du_sol)
+		if passe:
+			murs.merge(_traverse())
 		if images > 60:  # le temps de redescendre, s'il est parti d'en haut
-			haut = maxf(haut, _boss.global_position.y - _terrain(_boss.global_position))
+			haut = maxf(haut, du_sol)
 		if _boss.distance_bord(_joueur.global_position) <= CONTACT:
 			arrive = true
 			break
@@ -139,11 +177,52 @@ func _rejoindre(nom: String, cible: Vector3, depart: Vector3, mal_parti := false
 		else:
 			immobile += 1.0 / 60.0
 			pire = maxf(pire, immobile)
-	_verifier(arrive and pire <= BLOCAGE_MAX_S and haut <= HAUTEUR_MAX and retenu <= 1
+	_verifier(arrive and pire <= BLOCAGE_MAX_S and haut <= HAUTEUR_MAX and retenues.fois <= 1
 		and (outre == 0 or mal_parti),
-		"%s, (%.0f, %.0f) depuis (%.0f, %.0f) : %s en %.1f s, pire blocage %.1f s, reste %.1f m, au plus %.1f m du sol, retenu %d fois, passé outre %d fois" % [
+		"%s, (%.0f, %.0f) depuis (%.0f, %.0f) : %s en %.1f s, pire blocage %.1f s, reste %.1f m, au plus %.1f m du sol, %s, passé outre %d fois" % [
 		nom, cible.x, cible.z, depart.x, depart.z, "au contact" if arrive else "PAS arrivé", images / 60.0, pire,
-		_boss.distance_bord(_joueur.global_position), haut, retenu, outre])
+		_boss.distance_bord(_joueur.global_position), haut, retenues, outre])
+	_verifier(perche == 0 and enfonce > -0.3 and murs.is_empty(),
+		"%s : %d images d'attaque perché, au plus %.2f m sous le sol, murs traversés %s" % [nom, perche, -enfonce, murs.keys()])
+
+
+# Une pente le tient aussi au-dessus du terrain, mesuré sous son centre : ce qu'il
+# touche dit s'il est perché.
+func _sur_une_ile() -> bool:
+	for i in _boss.get_slide_collision_count():
+		if PlaceDeCombat._est_une_ile(_boss.get_slide_collision(i).get_collider()):
+			return true
+	return false
+
+
+# Le décor dans lequel est son corps, ni le terrain ni les îles : {nom: true}.
+func _traverse() -> Dictionary:
+	var corps := PhysicsShapeQueryParameters3D.new()
+	corps.shape = _boss.collision.shape
+	corps.transform = _boss.collision.global_transform
+	corps.collision_mask = _boss.collision_mask
+	corps.exclude = [_boss.get_rid(), _joueur.get_rid()]
+	var noms := {}
+	for touche in _boss.get_world_3d().direct_space_state.intersect_shape(corps):
+		var noeud: Node = touche["collider"]
+		if not PlaceDeCombat._est_une_ile(noeud) and noeud != _scene.get_node("Terrain/Sol"):
+			noms[str(_scene.get_path_to(noeud))] = true
+	return noms
+
+
+# Le héros l'attend tout contre la rampe : le boss n'a plus à marcher, il attaque.
+func _au_contact_dans_la_rampe() -> void:
+	var depart := Vector3(60.0, 1.5, -105.0)
+	await _placer(_au_sol(Vector2(depart.x, depart.z - _boss.rayon_corps - 1.0)), depart)
+	var loin := 0.0
+	for image in 480:
+		_personnage.invulnerable = true
+		await physics_frame
+		loin = maxf(loin, _boss.distance_bord(_joueur.global_position))
+		if _boss.phase != _boss.Phase.PAUSE:
+			_verifier(true, "au contact, dans la rampe : il attaque au bout de %.1f s" % (image / 60.0))
+			return
+	_verifier(false, "au contact, dans la rampe : aucune attaque en 8 s (joueur à %.1f m au plus)" % loin)
 
 
 # Sur les marches, puis sur la première île, le boss arrivant de chaque côté.
@@ -158,8 +237,7 @@ func _joueur_perche() -> void:
 	cas.append(["première île", _iles.to_global(_iles.centre(0)), _au_sol(Vector2(45, -104)), false])
 	for c in cas:
 		await _placer(c[1], c[2])
-		var retenu := 0
-		var releve: int = _boss._dernier_releve
+		var retenues := Retenues.new()
 		var haut := 0.0
 		var charges := 0
 		var souffles := 0
@@ -171,9 +249,7 @@ func _joueur_perche() -> void:
 			_joueur.global_position = c[1] + Vector3.UP * 0.1
 			_joueur.velocity = Vector3.ZERO
 			await physics_frame
-			if _boss._dernier_releve != releve:
-				releve = _boss._dernier_releve
-				retenu += 1
+			retenues.noter(_boss)
 			if _boss.phase != avant:
 				avant = _boss.phase
 				charges += int(avant == _boss.Phase.BALANCE)
@@ -184,10 +260,10 @@ func _joueur_perche() -> void:
 			ici = _boss.global_position
 		var loin := Vector2(ici.x - _joueur.global_position.x, ici.z - _joueur.global_position.z).length()
 		var a_portee: bool = loin <= float(_boss.reglages["souffle"]["portee"]) and souffles > 0
-		_verifier(retenu <= 1 and haut <= HAUTEUR_MAX and charges == 0 and trajet_fin <= 3.0
+		_verifier(retenues.fois <= 1 and haut <= HAUTEUR_MAX and charges == 0 and trajet_fin <= 3.0
 			and _iles.distance_escalier(ici) >= 8.0 and (a_portee or not c[3]),
-			"joueur perché, %s, boss venu de (%.0f, %.0f) : à %.0f m de lui, %.0f m de l'escalier, %d souffle(s), %d charge(s), retenu %d fois, au plus %.1f m du sol, %.1f m de va-et-vient" % [
-			c[0], c[2].x, c[2].z, loin, _iles.distance_escalier(ici), souffles, charges, retenu, haut, trajet_fin])
+			"joueur perché, %s, boss venu de (%.0f, %.0f) : à %.0f m de lui, %.0f m de l'escalier, %d souffle(s), %d charge(s), %s, au plus %.1f m du sol, %.1f m de va-et-vient" % [
+			c[0], c[2].x, c[2].z, loin, _iles.distance_escalier(ici), souffles, charges, retenues, haut, trajet_fin])
 
 
 func _placer(cible: Vector3, depart: Vector3) -> void:
@@ -199,7 +275,7 @@ func _placer(cible: Vector3, depart: Vector3) -> void:
 	_boss.reset_physics_interpolation()
 	_boss.poste = _boss.global_position
 	await _images(2)
-	_boss._dernier_releve = -10000
+	_boss._dernier_releve = JAMAIS
 	_boss.traquer()
 
 

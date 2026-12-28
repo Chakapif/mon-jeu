@@ -85,6 +85,8 @@ def licence(nom_pack):
         if chemin in fichiers:
             with open(chemin, encoding="utf-8", errors="replace") as f:
                 texte = f.read().lower()
+            if "cc-by 3.0" in texte:  # à regarder d'abord : un assemblage peut aussi contenir du CC0
+                return f"CC-BY 3.0 (auteurs à citer, voir `{chemin}`)"
             if "cc0" in texte or "creative commons zero" in texte:
                 return "CC0"
             if "mit license" in texte:

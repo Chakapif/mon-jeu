@@ -46,6 +46,13 @@ static func montrer_portee(sur: Node3D, a_portee: bool) -> void:
 	signe.get_node("Invite").visible = a_portee
 
 
+## Le signe reste gros, sans son texte : le clic prendrait un autre corps.
+static func taire(sur: Node3D) -> void:
+	var invite := sur.get_node_or_null("SigneButin/Invite") as Label3D
+	if invite != null:
+		invite.visible = false
+
+
 static func retirer(sur: Node3D) -> void:
 	var signe := sur.get_node_or_null("SigneButin")
 	if signe != null:

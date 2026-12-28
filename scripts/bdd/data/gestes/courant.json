@@ -26,6 +26,7 @@
 		"freinage": 16,
 		"champ_en_plus_deg": 13,
 		"recul_camera_m": 3,
+		"camera_haut_m": 0,
 		"camera_retour": 3.5,
 		"camera_douceur": 4,
 		"inclinaison_deg": 65,
