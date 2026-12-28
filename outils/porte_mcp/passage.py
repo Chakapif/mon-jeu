@@ -8,8 +8,6 @@ import json
 import os
 import pathlib
 import re
-import shutil
-import subprocess
 import time
 import uuid
 
@@ -21,7 +19,17 @@ class Ferme(Exception):
     """Le jeu ne peut pas répondre ; le message dit pourquoi."""
 
 
-def dossiers_possibles():
+def disques_windows(montages="/proc/mounts"):
+    """Où WSL montre les disques de Windows ; aucun ailleurs que sous WSL."""
+    try:
+        lignes = pathlib.Path(montages).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    champs = [ligne.split(" ") for ligne in lignes]
+    return [pathlib.Path(c[1].replace("\\040", " ")) for c in champs if c[2] == "drvfs" or "aname=drvfs" in c[3]]
+
+
+def dossiers_possibles(montages="/proc/mounts"):
     """Où Godot range user://messages : sous Linux, et sous Windows vu de WSL."""
     projet = (RACINE / "project.godot").read_text(encoding="utf-8")
     nom = re.search(r'^config/name="(.*)"$', projet, re.M).group(1)
@@ -29,16 +37,11 @@ def dossiers_possibles():
     bases = [donnees / "godot"]
     if os.environ.get("APPDATA"):
         bases.append(pathlib.Path(os.environ["APPDATA"]) / "Godot")
-    elif shutil.which("cmd.exe") and shutil.which("wslpath"):
+    for disque in disques_windows(montages):
         try:
-            windows = subprocess.run(["cmd.exe", "/c", "echo %APPDATA%"], capture_output=True, timeout=10,
-                                     cwd=os.path.dirname(shutil.which("cmd.exe")),  # un dossier de Windows
-                                     stdin=subprocess.DEVNULL).stdout.decode(errors="replace").strip()
-            linux = subprocess.run(["wslpath", "-u", windows], capture_output=True, text=True, timeout=10,
-                                   stdin=subprocess.DEVNULL).stdout.strip()
-            bases.append(pathlib.Path(linux) / "Godot")
-        except (OSError, subprocess.SubprocessError):
-            pass  # pas de Windows joignable : reste le dossier de Linux
+            bases += [reglages / "Godot" for reglages in disque.glob("Users/*/AppData/Roaming")]
+        except OSError:
+            pass  # disque illisible : restent les autres
     return [base / "app_userdata" / nom / "messages" for base in bases]
 
 

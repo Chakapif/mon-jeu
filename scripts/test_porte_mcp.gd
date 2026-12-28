@@ -13,6 +13,11 @@ const Butin := preload("res://scripts/butin.gd")
 const DOSSIER := "user://test_porte"
 const PARTIE := "user://test_porte/partie.json"
 const TROP_FORT := 203
+## Le code de la porte. Seul le passage écrit des fichiers, dans son dossier.
+const CODE := ["porte_mcp", "actions_essai", "commandes_terminal", "lignes_ajoutees", "passage_fichiers"]
+const JAMAIS := ["OS.execute", "OS.create_", "OS.shell_open", "OS.kill", "Expression", "GDScript", "source_code",
+	"str_to_var", "Server", "Socket", "StreamPeer", "PacketPeer", "HTTP", "ENet", "JavaScript"]
+const ECRIRE := ["FileAccess.WRITE", "READ_WRITE", "DirAccess", "ResourceSaver", "ConfigFile", "save_"]
 const DUREE_MAX := 400.0  # s
 
 
@@ -120,6 +125,11 @@ func _nouvelle_porte() -> Node:
 	return porte
 
 
+func _code_sans_commentaires(chemin: String) -> String:
+	return "\n".join(Array(FileAccess.get_file_as_string(chemin).split("\n")).filter(
+		func(ligne: String) -> bool: return not ligne.strip_edges().begins_with("#")))
+
+
 func _copies() -> Array:
 	return Array(DirAccess.get_files_at(DOSSIER)).filter(func(f: String) -> bool: return ".avant-assistant-" in f)
 
@@ -145,6 +155,10 @@ func _lancer() -> void:
 	debug.regler_terminal(true)
 	await _images(5)
 	_verifier(_portes().is_empty() and not Catalogue.systeme_actif("actions_essai"), "carte de jeu : fermée")
+	for cas in [[true, ["--terminal"], false, true], [true, ["--debug"], false, false],
+			[false, ["--terminal"], false, false], [true, ["--terminal"], true, false]]:
+		_verifier(debug.porte_permise(cas[0], cas[1], cas[2]) == cas[3], "système %s, %s, version publiée %s : %s" % [
+			"allumé" if cas[0] else "éteint", cas[1][0], "oui" if cas[2] else "non", "ouverte" if cas[3] else "fermée"])
 	var refus := Commandes.executer("/objet_donner epee")
 	_verifier("éteintes" in refus and _joueur.inventaire.compter("epee") == 0, "carte de jeu, tapé au chat : « %s »" % refus)
 
@@ -155,6 +169,16 @@ func _lancer() -> void:
 	var terminal := get_first_node_in_group("terminal")
 	terminal.dossier = DOSSIER
 	current_scene.get_node("Essais/PanneauF1").invincible(true)
+
+	print("\n-- Ce que son code ne fait jamais --")
+	for nom: String in CODE:
+		var interdits: Array = JAMAIS + ([] if nom == "passage_fichiers" else ECRIRE)
+		var trouves := interdits.filter(_code_sans_commentaires("res://scripts/%s.gd" % nom).contains)
+		_verifier(trouves.is_empty(), "%s.gd : ni commande du système, ni réseau%s %s" % [
+			nom, "" if nom == "passage_fichiers" else ", ni fichier écrit", trouves])
+	var neuve := PorteMCP.new()
+	_verifier(neuve.passage._dossier == "user://messages", "le passage écrit dans le dossier du jeu")
+	neuve.free()
 
 	print("\n-- L'annonce --")
 	var porte := _nouvelle_porte()

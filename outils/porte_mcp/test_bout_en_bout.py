@@ -47,6 +47,39 @@ def lire(chemin):
     return json.loads(pathlib.Path(chemin).read_text(encoding="utf-8"))
 
 
+def descendants(numero):
+    """Le programme [numero] et tous ceux qu'il a lancés."""
+    trouves = [numero]
+    for enfants in pathlib.Path(f"/proc/{numero}/task").glob("*/children"):
+        for enfant in enfants.read_text().split():
+            trouves += descendants(int(enfant))
+    return trouves
+
+
+def ports_ouverts(numeros):
+    """Les ports sur lesquels un de ces programmes écoute (TCP) ou reçoit (UDP)."""
+    prises = set()
+    for numero in numeros:
+        for lien in pathlib.Path(f"/proc/{numero}/fd").iterdir():
+            try:
+                prises.add(os.readlink(lien))
+            except OSError:
+                pass  # fermé entre-temps
+    trouves = []
+    for sorte in ("tcp", "tcp6", "udp", "udp6"):
+        for ligne in pathlib.Path(f"/proc/net/{sorte}").read_text().splitlines()[1:]:
+            champs = ligne.split()
+            if f"socket:[{champs[9]}]" in prises and (champs[3] == "0A" or sorte.startswith("udp")):
+                trouves.append(f"{sorte} {champs[1]}")
+    return trouves
+
+
+def fichiers(racine):
+    """Les fichiers sous [racine], avec leur date ; sans ce que Godot et git y rangent pour eux."""
+    return {f: f.stat().st_mtime_ns for f in racine.rglob("*")
+            if f.is_file() and not {".godot", ".git", "__pycache__"} & set(f.relative_to(racine).parts)}
+
+
 async def appeler(client, outil, parametres=None):
     debut = time.monotonic()
     reponse = await client.call_tool(outil, parametres or {})
@@ -60,12 +93,13 @@ async def essai(dossier, partie):
     messages = donnees / "godot/app_userdata/Mon Jeu 3D/messages"
     env = {**os.environ, "XDG_DATA_HOME": str(donnees)}
     donnees.mkdir()
+    depot = fichiers(RACINE)
     jeu = subprocess.Popen([GODOT, "--headless", "--path", str(RACINE), "--",
                             "--carte=essai", "--terminal", "--debug", f"--sauvegarde={partie}"],
                            env=env, stdout=open(dossier / "jeu.txt", "w"), stderr=subprocess.STDOUT)
     try:
-        serveur = StdioServerParameters(command=sys.executable, args=[str(ICI / "serveur.py")],
-                                        env={"XDG_DATA_HOME": str(donnees), "PATH": "/usr/bin:/bin"})
+        # Le dossier est imposé : chercher tout seul pourrait trouver la partie ouverte du joueur.
+        serveur = StdioServerParameters(command=sys.executable, args=[str(ICI / "serveur.py"), "--dossier", str(messages)])
         async with Client(serveur, mode="legacy") as client:
             fin = time.monotonic() + OUVERTURE_MAX
             outils = []
@@ -94,6 +128,11 @@ async def essai(dossier, partie):
             await appeler(client, "message", {"texte": "C'est fait."})
             await appeler(client, "heros", {"pieces": 78})
             await anyio.sleep(2)  # la partie s'écrit
+            # GODOT peut être un lanceur : on cherche Godot lui-même.
+            moteurs = [n for n in descendants(jeu.pid) if "godot" in os.readlink(f"/proc/{n}/exe").lower()]
+            verifier(len(moteurs) == 1 and descendants(moteurs[0]) == moteurs, "le jeu n'a aucun autre programme en route")
+            ouverts = ports_ouverts(moteurs)
+            verifier(moteurs and ouverts == [], f"le jeu n'écoute sur aucun port {ouverts or ''}")
         jeu.send_signal(signal.SIGTERM)
         ecrite = lire(partie)
         verifier(":60" not in json.dumps(ecrite) and ecrite["partie"]["joueur"]["pieces"] == 78,
@@ -103,6 +142,10 @@ async def essai(dossier, partie):
         copies = list(dossier.glob("partie.json.avant-assistant-*"))
         verifier(len(copies) == 1 and json.dumps(lire(copies[0])).count(":60") >= 8,
                  "la copie de la partie, prise avant, garde les objets d'origine")
+        a_cote = {f.relative_to(dossier) for f in fichiers(dossier)} - {pathlib.Path("jeu.txt"), pathlib.Path("partie.json")}
+        ailleurs = [str(f) for f in a_cote if not str(f).startswith(("donnees/godot/", "partie.json.avant-assistant-"))]
+        verifier(ailleurs == [] and fichiers(RACINE) == depot,
+                 f"rien d'écrit dans le dépôt, ni hors du dossier du jeu et de la sauvegarde {ailleurs or ''}")
         chat = (messages / "porte_reponses.jsonl").read_text(encoding="utf-8")
         verifier("ramenés au niveau 40" in chat, "les réponses sont dans le fichier du passage")
     finally:

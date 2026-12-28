@@ -40,7 +40,9 @@ comme sous Windows vu de WSL ; sinon, `--dossier <chemin>` ou la variable `MON_J
 - Rien n'écoute sur le réseau. Chaque demande porte un secret tiré à chaque lancement : une
   vieille demande ne peut pas agir sur une autre partie. Il est écrit dans le dossier du
   joueur : il ne protège pas d'un programme qui lit déjà ses fichiers.
-- Une liste d'actions, des paramètres vérifiés, jamais de code à exécuter.
+- Une liste d'actions, des paramètres vérifiés, jamais de code à exécuter. Ni la porte ni le
+  serveur ne lancent de programme ; ils n'écrivent que dans le dossier `messages/` du jeu et à
+  côté de sa sauvegarde. Les trois tests le vérifient.
 - Avant le premier changement, la partie est écrite puis copiée à côté d'elle-même
   (`sauvegarde.json.avant-assistant-<heure>`, les 10 dernières). Sans copie, rien ne change.
   Pour revenir en arrière : fermer le jeu, puis remettre la copie à la place.

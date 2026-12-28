@@ -14,7 +14,7 @@ import anyio
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
 
-from passage import PassageFichiers
+from passage import PassageFichiers, dossiers_possibles
 
 ICI = pathlib.Path(__file__).resolve().parent
 SECRET = "secret-du-test"
@@ -24,6 +24,25 @@ ACTIONS = [
         "niveau": {"type": "entier", "description": "le niveau", "min": 1.0, "max": 60.0},
         "ou": {"type": "texte", "description": "où", "defaut": "sac"}}},
     {"nom": "capture", "description": "image", "lecture": True, "parametres": {}}]
+
+# Le vrai serveur, dont Python note tout ce qu'il lance, ouvre au réseau ou écrit.
+SURVEILLE = """
+import os, runpy, sys
+serveur, journal = sys.argv[1], os.open(sys.argv[2], os.O_CREAT | os.O_WRONLY)
+ecrire = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+def noter(nom, details):
+    if nom == "open" and (not isinstance(details[0], (str, bytes)) or not details[2] & ecrire):
+        return
+    if nom == "open" or nom in ("socket.bind", "socket.connect", "subprocess.Popen", "os.system", "os.exec",
+            "os.posix_spawn", "os.fork", "os.forkpty", "os.remove", "os.rename", "os.mkdir", "os.rmdir"):
+        os.write(journal, f"{nom} {details[0] if details else ''}\\n".encode())
+sys.addaudithook(noter)
+sys.path.insert(0, os.path.dirname(serveur))
+import passage
+passage.dossiers_possibles()
+sys.argv = [serveur] + sys.argv[3:]
+runpy.run_path(serveur, run_name="__main__")
+"""
 
 
 class FauxJeu(threading.Thread):
@@ -68,7 +87,7 @@ class FauxJeu(threading.Thread):
 
 
 class TestServeur(unittest.TestCase):
-    def avec_client(self, essai):
+    def avec_client(self, essai, lancement=(str(ICI / "serveur.py"),)):
         async def tout():
             with tempfile.TemporaryDirectory() as dossier:
                 jeu = FauxJeu(dossier)
@@ -77,7 +96,7 @@ class TestServeur(unittest.TestCase):
 
                 async def noter(message):
                     messages.append(message)
-                serveur = StdioServerParameters(command=sys.executable, args=[str(ICI / "serveur.py"), "--dossier", dossier])
+                serveur = StdioServerParameters(command=sys.executable, args=[*lancement, "--dossier", dossier])
                 async with Client(serveur, message_handler=noter, mode="legacy") as client:
                     await essai(client, jeu, messages)
                 jeu.fini = True
@@ -127,8 +146,30 @@ class TestServeur(unittest.TestCase):
             self.assertIn("plafonner", (await client.call_tool("porte", {})).content[0].text)
         self.avec_client(essai)
 
+    def test_il_ne_lance_rien_n_ecoute_rien_et_n_ecrit_que_ses_demandes(self):
+        async def essai(client, jeu, _messages):
+            await client.list_tools()
+            await client.call_tool("plafonner", {"niveau": 60})
+            await client.call_tool("capture", {})
+            self.dossier = jeu.dossier
+        with tempfile.NamedTemporaryFile() as journal:
+            self.avec_client(essai, ("-B", "-c", SURVEILLE, str(ICI / "serveur.py"), journal.name))
+            self.assertEqual(set(journal.read().decode().splitlines()), {f"open {self.dossier / 'porte_demandes.jsonl'}"})
+
 
 class TestPassage(unittest.TestCase):
+    def test_le_dossier_de_windows_est_trouve_depuis_wsl(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            disque = pathlib.Path(dossier) / "disque c"
+            (disque / "Users/quelqu un/AppData/Roaming").mkdir(parents=True)
+            montages = pathlib.Path(dossier) / "mounts"
+            montages.write_text("/dev/sdd / ext4 rw 0 0\ndrivers /usr/lib/wsl/drivers 9p ro,aname=drivers;fmask=222 0 0\n"
+                                "C:\\134 " + str(disque).replace(" ", "\\040") + " 9p rw,noatime,aname=drvfs;path=C:\\ 0 0\n")
+            trouves = dossiers_possibles(montages)
+            self.assertEqual(len(trouves), 2)
+            self.assertTrue(trouves[1].is_relative_to(disque / "Users/quelqu un/AppData/Roaming/Godot/app_userdata"))
+            self.assertEqual(len(dossiers_possibles(dossier + "/absent")), 1)
+
     def test_sans_reponse_le_message_est_honnete(self):
         with tempfile.TemporaryDirectory() as dossier:
             FauxJeu(dossier)  # annonce, mais ne répond pas

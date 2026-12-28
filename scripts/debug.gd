@@ -110,13 +110,17 @@ func regler_terminal(voulu: bool) -> void:
 ## système "actions_essai" de la carte ; il faut en plus --terminal, et un jeu lancé
 ## depuis ses sources : une version publiée ne l'ouvre jamais.
 func regler_porte(voulu: bool) -> void:
-	voulu = voulu and OS.get_cmdline_user_args().has("--terminal") and not OS.has_feature("template")
+	voulu = porte_permise(voulu, OS.get_cmdline_user_args(), OS.has_feature("template"))
 	if voulu and not is_instance_valid(_porte):
 		_porte = load(CHEMIN_PORTE).new()
 		get_tree().root.add_child.call_deferred(_porte)
 	elif not voulu and is_instance_valid(_porte):
 		_porte.queue_free()
 		_porte = null
+
+
+static func porte_permise(systeme: bool, options: PackedStringArray, publiee: bool) -> bool:
+	return systeme and options.has("--terminal") and not publiee
 
 
 ## Accès aux modules chargés, pour le reste du jeu comme pour les modules
