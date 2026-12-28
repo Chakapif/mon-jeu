@@ -6,7 +6,8 @@ extends Node3D
 ## de bdd/data/ambiance.json : la forme, la place des tours, les couleurs.
 ##
 ## Nœuds : TourNord, TourEst, TourSud, TourOuest (corps solides), et un pan de
-## dôme par tour : PanNord, PanEst, PanSud, PanOuest.
+## dôme par tour : PanNord, PanEst, PanSud, PanOuest. On entre dans les tours et on
+## monte au sommet avec le système « tours_du_dome » (tour_du_dome.gd).
 ##
 ## Pour un combat autour des tours : le groupe « dome_magique » donne ce nœud,
 ##   eteindre_pan("Nord"), rallumer_pan("Nord"), pan_allume("Nord")
@@ -21,6 +22,7 @@ signal pan_change(nom: String, allume: bool)
 const Calques := preload("res://scripts/calques.gd")
 const PAN := preload("res://scripts/dome_magique.gdshader")
 const RAYON := preload("res://scripts/dome_rayon.gdshader")
+const INTERIEUR := "res://scenes/tour_du_dome.tscn"
 const GROUPE := &"dome_magique"
 ## Les dragons ne comptent pas ces nœuds comme un relief à survoler.
 const PAS_UN_OBSTACLE := &"pas_un_obstacle"
@@ -137,7 +139,11 @@ func _construire_tour(i: int, y: float) -> void:
 	modele.scale = taille
 	for s in modele.mesh.get_surface_count():
 		modele.set_surface_override_material(s, _pierre(modele.mesh.surface_get_material(s)))
-	tour.add_child(modele)
+	# Le même rangement que les bâtiments du château : tour_du_dome.gd l'ouvre.
+	var vue := Node3D.new()
+	vue.name = "Mesh"
+	vue.add_child(modele)
+	tour.add_child(vue)
 	# La même enveloppe que ce qu'on voit. Une forme ne se met pas à l'échelle :
 	# ce sont ses points qu'on agrandit.
 	var forme := modele.mesh.create_convex_shape(true, true)
@@ -186,6 +192,10 @@ func _construire_tour(i: int, y: float) -> void:
 	var cote := axe.cross(Vector3.UP).normalized()
 	rayon.global_transform = global_transform * Transform3D(
 			Basis(cote, axe, cote.cross(axe)), (depart + arrivee) / 2.0)
+	if Catalogue.systeme_actif("tours_du_dome"):
+		var interieur := (load(INTERIEUR) as PackedScene).instantiate()
+		interieur.orientation_degres = tour.rotation_degrees.y
+		tour.add_child(interieur)
 
 
 # Le premier maillage d'un modèle, avec ses matières.
