@@ -32,7 +32,7 @@
 		"nom": "Cuirasse de chevalier",
 		"armure": 25,
 		"valeur": 2400,
-		"description": "Chevalier : la moitié des dégâts arrêtés."
+		"description": "Chevalier : la pièce d'armure la plus solide."
 	},
 	{
 		"_": "Les tenues de style : celles de la carte d'essai portent le même nom, avec une armure et l'arbre de talents.",

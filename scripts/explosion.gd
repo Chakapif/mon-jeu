@@ -22,9 +22,9 @@ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 ## de [param centre] et qu'aucun mur n'en sépare. [param epargne] : celui que le
 ## projectile a touché de plein fouet, déjà servi. [param monde] reçoit l'effet
 ## visuel. La distance se compte jusqu'au bord du corps. Renvoie les blessés,
-## chacun sous la forme [nœud, distance, dégâts].
+## chacun sous la forme [nœud, distance, dégâts]. [param contre] : voir force_contre().
 static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int,
-		groupe_cibles: String, epargne: Node = null, chemin_effet := "") -> Array:
+		groupe_cibles: String, epargne: Node = null, chemin_effet := "", contre := {}) -> Array:
 	Effets.explosion(monde, centre, rayon, chemin_effet)
 	var blesses: Array = []
 	for cible in monde.get_tree().get_nodes_in_group(groupe_cibles):
@@ -34,8 +34,16 @@ static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int
 		var pieds: Vector3 = cible.global_position
 		if ecart <= rayon and (voit(monde, centre, pieds + HAUTEUR_CORPS, cible)
 				or voit(monde, centre, pieds + HAUTEUR_TETE, cible)):
-			blesses.append([cible, ecart, blesser(cible, degats)])
+			blesses.append([cible, ecart, blesser(cible, force_contre(cible, degats, contre))])
 	return blesses
+
+
+## [param degats] contre cette cible-là. [param contre] : ce que le lanceur fait de plus
+## à chaque famille d'ennemis, {} pour rien (Styles.contre).
+static func force_contre(cible: Node, degats: int, contre: Dictionary) -> int:
+	if contre.is_empty() or cible.get("donnees") == null:
+		return degats
+	return roundi(degats * float(contre.get(cible.donnees.get("famille", ""), 1.0)))
 
 
 ## Distance d'un point au bord du corps de [param cible]. Sans "distance_bord"

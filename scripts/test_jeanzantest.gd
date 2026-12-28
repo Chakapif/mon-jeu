@@ -251,13 +251,13 @@ func _controler_les_tenues(carte: Node) -> void:
 	await _porter("torse", "cuirasse")
 	await _porter("arme", "epee")
 	_verifier(_barre() == ["coup_simple", "", "", "", "", ""], "au niveau 1, un seul sort ; les autres sont dans test_sorts.gd %s" % [_barre()])
-	_verifier(is_equal_approx(combat.reduction_armure(), 0.5), "la cuirasse arrête la moitié des dégâts")
+	_verifier(is_equal_approx(combat.reduction_armure(), 0.27), "la cuirasse blanche arrête 27 % des coups")
 	_verifier(player.vitesse == vitesse, "le chevalier n'est pas ralenti")
 	await _porter("arme", "hache")
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"armure": 1}})
 	var totaux: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur).obtenir_totaux()
 	_verifier(is_equal_approx(60.0 * totaux["facteur_degats"], combat.pouvoirs.degats(60, Catalogue.obtenir_capacite("coup_simple")))
-		and is_equal_approx(totaux["reduction"], 1.0 - 0.5 * 0.88) and not totaux.has("bonus_degats"),
+		and is_equal_approx(totaux["reduction"], 1.0 - 0.73 * 0.88) and not totaux.has("bonus_degats"),
 		"le profil annonce les vrais dégâts et la vraie protection %s" % [totaux])
 	_joueur.ameliorations.reinitialiser()
 
@@ -602,7 +602,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
 	var cuirasse: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")))
-	_verifier("Armure 25" in cuirasse and "plus de la moitié de ta vie" in cuirasse and "sauf le mur de feu" in cuirasse and "+50 %" in cuirasse, "cuirasse : %s" % cuirasse)
+	_verifier("Arrête 27 % des coups" in cuirasse and "plus de la moitié de ta vie" in cuirasse and "sauf le mur de feu" in cuirasse and "+50 %" in cuirasse, "cuirasse : %s" % cuirasse)
 	for id in ["ecu", "bouclier_rond:rare"]:
 		_verifier("Chevalier, niveau 8 : touche 5" in fournisseur._effets(Catalogue.obtenir_objet(id)), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
 	await _tout_ranger()

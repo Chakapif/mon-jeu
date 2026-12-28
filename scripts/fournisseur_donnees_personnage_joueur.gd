@@ -83,8 +83,7 @@ func obtenir_totaux() -> Dictionary:
 	if Styles.actif():  # l'arme multiplie les dégâts, et des cartes protègent aussi
 		return {
 			"facteur_degats": p.facteur_de_degats() * Styles.force(p.equipement.obtenir("arme")),
-			"armure": p.armure_portee(),
-			"reduction": 1.0 - (1.0 - p.reduction_armure()) * Styles.valeur(_joueur, "armure", 1.0),
+			"reduction": 1.0 - (1.0 - p.reduction_armure()) * Styles.part_des_cartes_d_armure(_joueur),
 		}
 	var regle := RegleDegats.active()
 	var totaux := {
@@ -286,7 +285,9 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Dégâts +%d" % objet["degats"])
 	if objet.get("systeme", "") == Styles.SYSTEME and int(objet.get("degats", 0)) == 0:
 		lignes.append(Styles.description(objet, Styles.style_de(_joueur.personnage.equipement)))
-	if int(objet.get("armure", 0)) > 0:
+	if Styles.actif() and Styles.armure_de(objet["id"]) > 0.0:
+		lignes.append("Arrête %s %% des coups" % Styles.nombre(Styles.armure_de(objet["id"]) * 100.0))
+	elif int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
 	if Styles.precision(objet) != "":
 		lignes.append(Styles.precision(objet))

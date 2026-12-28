@@ -62,13 +62,14 @@ static func set_complet(joueur: Node) -> bool:
 	return style != "" and arme != "" and famille(arme) == famille(reglages()["arme_du_style"][style])
 
 
-## Par combien le set de [param joueur] multiplie ses dégâts contre [param ennemi] :
-## le chevalier est fort contre les dragons et les gardiens.
+## Par combien le set de [param joueur] multiplie ses dégâts, selon la famille de
+## l'ennemi. {} sans set complet. À lire au départ du coup, à compter une seule fois.
+static func contre(joueur: Node) -> Dictionary:
+	return reglages()["contre"].get(style_de(joueur.personnage.equipement), {}) if set_complet(joueur) else {}
+
+
 static func facteur_contre(joueur: Node, ennemi: Node) -> float:
-	if not set_complet(joueur):
-		return 1.0
-	var bonus: Dictionary = reglages()["contre"].get(style_de(joueur.personnage.equipement), {})
-	return float(bonus.get(ennemi.donnees.get("famille", ""), 1.0))
+	return float(contre(joueur).get(ennemi.donnees.get("famille", ""), 1.0))
 
 
 ## Ce que le set encaisse d'une attaque mortelle de dragon : {"part_de_vie",
@@ -77,6 +78,30 @@ static func encaisse(joueur: Node) -> Dictionary:
 	if not set_complet(joueur):
 		return {}
 	return reglages()["encaisse"].get(style_de(joueur.personnage.equipement), {})
+
+
+## Part des coups que cette pièce arrête, selon sa couleur : 0.27 pour une cuirasse
+## blanche. 0 pour ce qui ne protège pas.
+static func armure_de(cle: String) -> float:
+	var fiche: Dictionary = reglages()["armure"]
+	var rarete := str(Catalogue.obtenir_objet(cle).get("rarete", "commun"))
+	return float(fiche["part"].get(sans_rarete(cle), 0.0)) * float(fiche["pour_cent"].get(rarete, 0.0)) / 100.0
+
+
+## Part des coups arrêtée par tout ce qui est porté : la somme des pièces.
+static func armure(equipement: Equipement) -> float:
+	var total := 0.0
+	for cle: String in equipement.objets_actifs():
+		total += armure_de(cle)
+	return total
+
+
+## Ce que les cartes laissent encore passer, équipement déjà compté. Équipement et
+## cartes réunis n'arrêtent jamais plus que « totale_max ».
+static func part_des_cartes_d_armure(joueur: Node) -> float:
+	var passe: float = 1.0 - joueur.personnage.reduction_armure()
+	var plancher := (1.0 - float(reglages()["armure"]["totale_max"])) / passe
+	return clampf(plancher, valeur(joueur, "armure", 1.0), 1.0)
 
 
 ## "melee", "arc" ou "magie" : ce que l'arme sait faire. À mains nues, "melee".
@@ -235,8 +260,9 @@ static func _pour_cent(bonus: Dictionary) -> String:
 static func precision(objet: Dictionary) -> String:
 	if not actif():
 		return ""
-	return str(reglages()["precisions"].get(sans_rarete(str(objet.get("id", ""))), "")).format({
-		"contre": _pour_cent({"dragon": [reglages()["contre"]["guerrier"]["dragon"]]}),
+	var id := str(objet.get("id", ""))
+	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
+		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
 		"niveau": niveau_du_sort("blocage")})
 
 

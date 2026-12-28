@@ -10,6 +10,7 @@ extends "res://scripts/test_pouvoirs.gd"
 const ARMES := ["dague_rouillee", "epee", "hache", "arc", "arbalete", "baton"]
 const TENUES := {"": "", "cuirasse": "guerrier", "cape_elfe": "elfe", "robe_magicien": "mage"}
 const Butin := preload("res://scripts/butin.gd")
+const Explosion := preload("res://scripts/explosion.gd")
 
 
 func _lancer() -> void:
@@ -38,6 +39,8 @@ func _lancer() -> void:
 	await _arbalete_lourde()
 	await _meteores_dans_la_foule()
 	await _bandeau_et_panneaux()
+	await _armure()
+	await _contre_les_dragons()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -1129,3 +1132,130 @@ func _tremplin_du_sommet(iles: Node3D) -> void:
 		_joueur.get_node("VolPlane").arreter()
 		await _temps(0.5)
 	_verifier(emportes == [[true, false], [false, true]], "le tremplin du sommet : éteint tant que Cethiel vit, allumé ensuite %s" % [emportes])
+
+
+func _armure() -> void:
+	print("\n-- L'armure, par pièce et par couleur --")
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+	await _au_niveau(10)
+	await _style("cuirasse", "epee")
+	var recu := func() -> int:
+		_donnees.personnage.restaurer_tout()
+		_combat.recevoir_degats(1000)
+		var perte: int = _donnees.personnage.obtenir_pv_max() - _donnees.personnage.obtenir_pv()
+		_donnees.personnage.restaurer_tout()
+		return perte
+	var completes := []
+	for rarete in ["commun", "peu_commun", "rare", "epique", "legendaire"]:
+		for piece in [["torse", "cuirasse"], ["casque", "casque"], ["bouclier", "ecu"]]:
+			await _porter(piece[0], Butin.cle(piece[1], rarete))
+		completes.append(recu.call())
+	_verifier(completes == [550, 500, 450, 400, 350], "équipement complet, un coup de 1000 enlève %s" % [completes])
+	await _porter("torse", "cuirasse:legendaire")
+	await _porter("casque", "casque")
+	await _porter("bouclier", "ecu:rare")
+	_verifier(recu.call() == 1000 - 390 - 90 - 110, "couleurs mélangées : la somme des parts (%d)" % recu.call())
+	var totaux: Dictionary = current_scene.get_node("Hud").fournisseur_donnees.obtenir_totaux()
+	_verifier(is_equal_approx(totaux["reduction"], 0.59) and "Armure : 59 % des coups arrêtés" in current_scene.get_node("Hud")._texte_totaux(totaux, "  "), "le profil dit la vraie part")
+	await _porter("casque", "")
+	await _porter("bouclier", "")
+	await _porter("torse", "cuirasse")
+	_verifier(recu.call() == 730, "la cuirasse seule : %d" % recu.call())
+	var dits := {}
+	for cle in ["cuirasse", "cuirasse:legendaire", "casque:rare", "ecu"]:
+		dits[cle] = current_scene.get_node("Hud").fournisseur_donnees._effets(Catalogue.obtenir_objet(cle)).filter(func(l: String) -> bool: return l.begins_with("Arrête") or l.begins_with("Armure"))
+	_verifier(dits == {"cuirasse": ["Arrête 27 % des coups"], "cuirasse:legendaire": ["Arrête 39 % des coups"], "casque:rare": ["Arrête 11 % des coups"], "ecu": ["Arrête 9 % des coups"]}, "chaque pièce dit la sienne %s" % [dits])
+	_verifier(not "moitié" in str(Catalogue.obtenir_objet("cuirasse")["description"]), "la cuirasse ne parle plus de moitié : %s" % Catalogue.obtenir_objet("cuirasse")["description"])
+
+	print("  avec les cartes, 75 % au plus")
+	var maximum := int(Catalogue.obtenir_amelioration("armure")["maximum"])
+	for cas in [["cuirasse:legendaire", "casque:legendaire", "ecu:legendaire"], ["", "", ""]]:
+		for i in 3:
+			await _porter(["torse", "casque", "bouclier"][i], cas[i])
+		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2 + maximum * 3, "acquises": {"armure": maximum * 3}})
+		await _temps(0.1)
+		var cartes: float = Styles.valeur(_donnees, "armure", 1.0)
+		var attendu := maxi(roundi(1000.0 * maxf(0.25, (0.35 if cas[0] != "" else 1.0) * cartes)), 1)
+		_verifier(recu.call() == attendu, "%s : %d, cartes %.2f" % ["tout en orange" if cas[0] != "" else "sans armure", recu.call(), cartes])
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+	var sans_part := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool:
+		return int(o.get("armure", 0)) > 0 and o.get("systeme", "") == "" and Styles.armure_de(o["id"]) == 0.0).map(func(o: Dictionary) -> String: return o["id"])
+	_verifier(sans_part.is_empty(), "aucune pièce oubliée %s" % [sans_part])
+	await _porter("torse", "cuirasse")
+	var ailleurs := []
+	for carte in ["", "essai"]:
+		Catalogue.choisir_reglages(carte)
+		ailleurs.append(is_equal_approx(_donnees.personnage.reduction_armure(), minf(_donnees.personnage.armure_portee() / (Catalogue.facteur_de_niveau(10) if Catalogue.systeme_actif("butin_a_niveau") else 1.0) * float(Catalogue.reglages_butin()["reduction_par_point_armure"]), float(Catalogue.reglages_butin()["reduction_armure_max"]))))
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_verifier(ailleurs == [true, true], "les deux autres cartes gardent leur calcul")
+
+
+# Les montants retirés par chaque sort à un squelette et au même, de la famille voulue.
+func _montants(id: String, famille: String) -> Array:
+	await _preparer()
+	_pouvoirs._instantanee_dans = 99.0
+	_combat._charges = 99
+	_combat._occupe = 0.0
+	var loin := 12.0 if id == "pluie_meteores" else 1.9
+	var recus := [{}, {}]
+	for i in 2:
+		var ennemi := await _poser(Vector3(-0.45 + i * 0.9, 0.0, loin), 900000)
+		ennemi.donnees = ennemi.donnees.duplicate()
+		if i == 1:
+			ennemi.donnees["famille"] = famille
+		ennemi.personnage.pv_change.connect(func(pv: int, _max: int) -> void:
+			recus[i][ennemi.get_meta("pv", 900000) - pv] = true
+			ennemi.set_meta("pv", pv))
+	for visee in 2:
+		_pouvoirs._fleches = int(Styles.reglages()["fleche_doree"]["toutes_les"]) - 1
+		_combat._recharges.clear()
+		_combat._occupe = 0.0
+		_pouvoirs._instantanee_dans = 99.0
+		_joueur.get_node("Ciblage").choisir(_ennemis[visee])
+		_pouvoirs.remplir_la_jauge()
+		if id != "auto":
+			_combat.lancer(id)
+		await _temps(6.0 if Catalogue.obtenir_capacite(id).get("ultime", false) else 2.6)
+	return recus.map(func(r: Dictionary) -> Array:
+		var liste := r.keys()
+		liste.sort()
+		return liste)
+
+
+func _contre_les_dragons() -> void:
+	print("\n-- Contre les dragons : elfe et magicien aussi --")
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+	await _au_niveau(10)
+	var fautes := []
+	for cas in [["robe_magicien", "baton", ["boule_de_feu", "foudre", "pluie_meteores"], 1.25],
+			["cape_elfe", "arc", ["auto", "tir_puissant", "tir_multiple", "coup_dague", "pluie_fleches"], 1.1],
+			["cape_elfe", "arbalete", ["tir_rapide", "tir_multiple"], 1.1],
+			["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"], 1.5],
+			["cuirasse", "arbalete", ["tir_rapide", "tir_multiple"], 1.0], ["", "baton", ["boule_de_feu", "foudre"], 1.0]]:
+		await _style(cas[0], cas[1])
+		for id: String in cas[2]:
+			var recus := await _montants(id, "dragon")
+			# Une flèche dorée ne tombe pas toujours sur les deux : le double est admis à l'arc.
+			var bases: Array = recus[0].duplicate()
+			if cas[1] == "arc":
+				bases.append_array(recus[0].map(func(m: int) -> float: return m * float(Styles.reglages()["fleche_doree"]["facteur"])))
+			var attendus: Array = bases.map(func(m: float) -> int: return roundi(m * cas[3]))
+			if recus[0].is_empty() or recus[1].is_empty() or recus[1].any(func(m: int) -> bool: return not attendus.any(func(a: int) -> bool: return absi(a - m) <= 1)):
+				fautes.append("%s %s, %s : %s au lieu de %s" % [cas[0], cas[1], id, recus[1], attendus])
+	_verifier(fautes.is_empty(), "chaque sort une seule fois : magicien × 1,25, elfe × 1,1, chevalier × 1,5, mélange × 1 %s" % [fautes])
+	var evenement := get_first_node_in_group("evenement_manche")
+	await evenement._presenter("boss", true)
+	var vert: Node3D = load("res://scripts/dragon_cible.gd").new(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/dragon_combat.json")))
+	var gardien := {"famille": "gardien"}
+	var facteurs := {}
+	for cas in [["robe_magicien", "baton"], ["cape_elfe", "arc"], ["cuirasse", "epee"], ["cape_elfe", "epee"]]:
+		await _style(cas[0], cas[1])
+		var contre := Styles.contre(_donnees)
+		facteurs[cas[0] + " " + cas[1]] = [Explosion.force_contre(get_first_node_in_group("boss"), 1000, contre), Explosion.force_contre(vert, 1000, contre), roundi(1000 * float(contre.get(gardien["famille"], 1.0)))]
+	vert.free()
+	_verifier(facteurs == {"robe_magicien baton": [1250, 1250, 1000], "cape_elfe arc": [1100, 1100, 1000], "cuirasse epee": [1500, 1500, 1500], "cape_elfe epee": [1000, 1000, 1000]},
+		"Cethiel, le dragon vert, un gardien %s" % [facteurs])
+	var dit := {}
+	for id in ["robe_magicien", "cape_elfe", "cuirasse"]:
+		dit[id] = Styles.precision(Catalogue.obtenir_objet(id))
+	_verifier("+25 % de dégâts contre les dragons" in dit["robe_magicien"] and "+10 % de dégâts contre les dragons" in dit["cape_elfe"] and "+50 % de dégâts contre les dragons" in dit["cuirasse"], "l'info-bulle le dit %s" % [dit])

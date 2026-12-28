@@ -704,6 +704,7 @@ func _tirer() -> void:
 	if projectile.rayon_explosion > 0.0:
 		projectile.degats_explosion = _degats("degats_explosion")
 	projectile.rayon_autour = _en_cours.get(RegleDegats.TOUCHE_1, 0.0)
+	projectile.contre = _contre()
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
 	projectile.coup_porte.connect(coup_porte.emit)
@@ -739,7 +740,7 @@ func _foudroyer() -> void:
 	Effets.eclair(monde, depart, arrivee, _en_cours.get("effet_visuel", ""))
 	var touches: Array = []
 	if touche != null:
-		var degats := _degats("degats")
+		var degats := Explosion.force_contre(touche, _degats("degats"), _contre())
 		var ecart := _joueur.global_position.distance_to(touche.global_position)
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 		touches.append([touche, CoupDonne.porter(touche, degats), ecart])
@@ -748,6 +749,11 @@ func _foudroyer() -> void:
 	for t: Array in touches:
 		coup_porte.emit(t[0], t[1])
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
+
+
+# Ce que son set fait de plus à certains ennemis, en ce moment.
+func _contre() -> Dictionary:
+	return Styles.contre(get_node("/root/Joueur")) if pouvoirs != null else {}
 
 
 # Dégâts de la capacité en cours au niveau du héros, arme comprise.

@@ -185,7 +185,7 @@ func degats(base: int, capacite: Dictionary) -> int:
 
 ## Part des dégâts qui passe encore, armure déjà comptée.
 func part_recue() -> float:
-	var part: float = _valeur("armure", 1.0) * ultimes.facteur_recus()
+	var part: float = Styles.part_des_cartes_d_armure(_donnees) * ultimes.facteur_recus()
 	return part * float(_charge["facteur_recus"]) if en_charge() else part
 
 
@@ -577,6 +577,7 @@ func tirer_une_fleche(capacite: Dictionary, direction: Vector3, cible: Node3D, g
 	fleche.vitesse = capacite["vitesse_projectile"]
 	fleche.portee = capacite["portee"]
 	fleche.degats = degats(int(capacite["degats"]), capacite)
+	fleche.contre = Styles.contre(_donnees)
 	fleche.chemin_modele = capacite["modele"]
 	fleche.son = "arbalete"
 	fleche.sort = capacite["id"]

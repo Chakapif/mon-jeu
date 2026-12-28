@@ -144,7 +144,30 @@
 		"guerrier": {
 			"dragon": 1.5,
 			"gardien": 1.5
+		},
+		"elfe": {
+			"dragon": 1.1
+		},
+		"mage": {
+			"dragon": 1.25
 		}
+	},
+	"_armure": "Part des coups arrêtés. pour_cent : l'équipement complet, selon la couleur. part : ce que chaque pièce en apporte ; couleurs mélangées, les parts s'ajoutent. totale_max : équipement et cartes réunis (Géant, bouclier levé et charge viennent en plus).",
+	"armure": {
+		"pour_cent": {
+			"commun": 45,
+			"peu_commun": 50,
+			"rare": 55,
+			"epique": 60,
+			"legendaire": 65
+		},
+		"part": {
+			"cuirasse": 0.6,
+			"casque": 0.2,
+			"ecu": 0.2,
+			"bouclier_rond": 0.2
+		},
+		"totale_max": 0.75
 	},
 	"encaisse": {
 		"guerrier": {
@@ -152,9 +175,11 @@
 			"repit_s": 1.5
 		}
 	},
-	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus du chevalier contre les dragons, {niveau} : celui du lever de bouclier.",
+	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus contre les dragons du set de cette tenue, {niveau} : celui du lever de bouclier.",
 	"precisions": {
 		"cuirasse": "Avec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)\n+{contre} % de dégâts contre les dragons et les gardiens",
+		"cape_elfe": "Avec un arc ou une arbalète : +{contre} % de dégâts contre les dragons",
+		"robe_magicien": "Avec un bâton : +{contre} % de dégâts contre les dragons",
 		"bouclier_rond": "Chevalier, niveau {niveau} : touche 5",
 		"ecu": "Chevalier, niveau {niveau} : touche 5"
 	},

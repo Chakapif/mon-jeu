@@ -261,6 +261,7 @@ func _lacher(but: Vector3) -> void:
 	monde.add_child(meteore)
 	var rayon := _valeur("rayon_magie", _capacite["rayon_explosion"])
 	var force: int = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
+	var contre := Styles.contre(_donnees)
 	var sort: String = _capacite["id"]
 	var chute := meteore.create_tween()
 	chute.tween_property(meteore, "position", but, DUREE_CHUTE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -270,7 +271,7 @@ func _lacher(but: Vector3) -> void:
 		var sons := meteore.get_node_or_null("/root/Sons")
 		if sons != null:
 			sons.jouer("boule_de_feu_impact", but)
-		Explosion.declencher(monde, but + Vector3.UP * 0.8, rayon, force, "ennemis", null, effet)
+		Explosion.declencher(monde, but + Vector3.UP * 0.8, rayon, force, "ennemis", null, effet, contre)
 		meteore.queue_free())
 
 

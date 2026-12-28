@@ -461,6 +461,8 @@ func _texte_totaux(totaux: Dictionary, ecart: String) -> String:
 	if bonus != 0 or morceaux.is_empty():
 		morceaux.append("+%d" % bonus)
 	var degats := "Dégâts : " + " ".join(morceaux)
+	if not totaux.has("armure"):  # avec les styles, une part et non des points
+		return degats + ecart + "Armure : %d %% des coups arrêtés" % roundi(totaux["reduction"] * 100.0)
 	var armure := "Armure : %d" % totaux["armure"]
 	if totaux["armure"] > 0:
 		armure += " (−%d %% de dégâts reçus)" % roundi(totaux["reduction"] * 100.0)

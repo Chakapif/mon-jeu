@@ -438,7 +438,7 @@ func _contre_les_boss() -> void:
 			await _porter("torse", cas[0])
 		await _porter("arme", cas[1])
 		facteurs[" ".join(cas)] = Styles.facteur_contre(_donnees, boss)
-	_verifier(facteurs.values() == [1.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "contre Cethiel, il faut la cuirasse et une arme de mêlée %s" % [facteurs])
+	_verifier(facteurs.values() == [1.5, 1.0, 1.0, 1.0, 1.1, 1.0, 1.25, 1.0, 1.0], "contre Cethiel, il faut un set complet %s" % [facteurs])
 	_donnees.equiper("torse", "cuirasse")
 	_donnees.desequiper("arme")
 	_verifier(not Styles.set_complet(_donnees), "à mains nues, pas de bonus de set")
