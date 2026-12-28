@@ -187,6 +187,7 @@
 				"petits",
 				"tours_s",
 				"vague_de_tous_les_tours",
+				"entre_gros_coups_s",
 				"part_du_coup",
 				"part_du_gros_coup"
 			],
@@ -215,6 +216,10 @@
 					"minimum": 1
 				},
 				"part_du_coup": {
+					"type": "number",
+					"minimum": 0
+				},
+				"entre_gros_coups_s": {
 					"type": "number",
 					"minimum": 0
 				},

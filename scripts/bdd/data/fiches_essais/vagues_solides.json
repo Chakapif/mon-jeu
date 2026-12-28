@@ -23,6 +23,11 @@
 			"cle": "solides.tours_s"
 		},
 		{
+			"nom": "Au moins ce temps entre deux gros coups annoncés (s)",
+			"fichier": "scripts/bdd/data/vagues.json",
+			"cle": "solides.entre_gros_coups_s"
+		},
+		{
 			"nom": "Ce qui reste d'un petit coup (1 = comme hors des vagues)",
 			"fichier": "scripts/bdd/data/vagues.json",
 			"cle": "solides.part_du_coup"
