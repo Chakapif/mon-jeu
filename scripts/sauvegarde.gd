@@ -151,6 +151,9 @@ var chateau := {}
 ## Où en est chaque lieu vivant (lieux/lieu_vivant.gd) : id -> {"etape", "memoire"}. Dans
 ## la partie, donc perdu avec elle.
 var lieux: Dictionary = {}
+## Les camps pris (points_tenus.gd) : identifiant -> {"retour_s", "coffre", "graine"}.
+## La mort qui fait tout perdre les rend aux ennemis.
+var camps_pris := {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -245,6 +248,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 		var jetes := au_sol
 		var degats := chateau
 		var visites := lieux
+		var pris := camps_pris
 		_vider_la_carte()
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
@@ -261,6 +265,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 			chateau = degats
 			lieux = visites
 			compte = compte_d_avant
+			camps_pris = pris
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -275,6 +280,7 @@ func _vider_la_carte() -> void:
 	au_sol = []
 	chateau = {}
 	lieux = {}
+	camps_pris = {}
 
 
 # Le secours est encore la partie perdue.
@@ -610,6 +616,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["chateau"] = chateau
 	if not lieux.is_empty():
 		partie["lieux"] = lieux
+	if not camps_pris.is_empty():
+		partie["camps_pris"] = camps_pris
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
@@ -774,6 +782,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
 	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
 	lieux = _lire_lieux(partie.get("lieux", {}), abimes)
+	camps_pris = _lire_les_camps(partie.get("camps_pris", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -833,6 +842,17 @@ func _lire_lieux(lus, abimes: Array) -> Dictionary:
 			bons[id] = lus[id]
 	if not lus is Dictionary or bons.size() < lus.size():
 		abimes.append("lieux")
+	return bons
+
+
+func _lire_les_camps(lu, abimes: Array) -> Dictionary:
+	var bons := {}
+	for camp: String in lu if lu is Dictionary else {}:
+		if lu[camp] is Dictionary and typeof(lu[camp].get("retour_s")) in [TYPE_FLOAT, TYPE_INT]:
+			bons[camp] = {"retour_s": float(lu[camp]["retour_s"]), "coffre": lu[camp].get("coffre") == true,
+				"graine": int(lu[camp].get("graine", 0))}
+	if not lu is Dictionary or bons.size() != lu.size():
+		abimes.append("camps_pris")
 	return bons
 
 
