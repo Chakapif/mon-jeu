@@ -22,6 +22,7 @@ signal assomme(noeuds_restants: int)
 enum Etape { ATTEND, ENTREE, GRONDE, ECOUTE, TRAQUE, REPOS, ASSOMME, EXAMEN }
 
 const Corps := preload("res://scripts/boss_final/terre/corps_ver.gd")
+const Fondu := preload("res://scripts/fondu_arbres.gd")
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const ROCHERS := ["res://assets/kaykit/forest/Assets/gltf/Rock_2_E_Color1.gltf",
 	"res://assets/kaykit/forest/Assets/gltf/Rock_2_G_Color1.gltf"]
@@ -71,6 +72,7 @@ func _ready() -> void:
 		colonnes.append(colonne)
 		_dresser(colonne)
 	corps = Corps.new(float(Formes.reglages()["ver"]["rayon"]))
+	Fondu.effacer_aussi(corps, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(corps)
 	_rond = _cache(Formes.rond(Formes.couleur("esquiver", 0.5)))
 	_rond_queue = _cache(Formes.rond(Formes.couleur("parer", 0.5)))
@@ -121,7 +123,7 @@ func montrer_l_ile(visible_ou_non: bool) -> void:
 		mur.collision_layer = Calques.FEU if visible_ou_non else 0
 	for colonne in colonnes:
 		if colonne["noeud"] != null:
-			colonne["noeud"].collision_layer = Calques.DECOR if visible_ou_non else 0
+			colonne["noeud"].collision_layer = Calques.ARBRES if visible_ou_non else 0
 
 
 func _avancer(delta: float) -> void:
@@ -470,6 +472,7 @@ func _dresser(colonne: Dictionary) -> void:
 	collision.shape = forme
 	collision.position.y = hauteur / 2.0
 	var noeud := StaticBody3D.new()
+	noeud.collision_layer = Calques.ARBRES  # la caméra la traverse, sinon elle colle au héros
 	noeud.collision_mask = 0
 	noeud.add_child(collision)
 	var fut := CylinderMesh.new()
@@ -479,6 +482,7 @@ func _dresser(colonne: Dictionary) -> void:
 	fut.radial_segments = 8
 	var pierre := Formes.maille(fut, Formes.matiere(Formes.couleur("pierre")))
 	pierre.position.y = hauteur / 2.0
+	Fondu.effacer_aussi(pierre)
 	noeud.add_child(pierre)
 	add_child(noeud)
 	noeud.position = colonne["place"]
@@ -633,12 +637,14 @@ func _construire_l_ile() -> void:
 		rocher.position = Vector3(sin(angle), 0.0, cos(angle)) * (rayon + 1.6)
 		rocher.rotation.y = i * 2.4
 		rocher.scale = Vector3.ONE * (0.8 + 0.25 * (i % 3))
+		Fondu.effacer_aussi(rocher)
 		add_child(rocher)
 	var dome := SphereMesh.new()
 	dome.radius = 1.8
 	dome.height = 1.6
 	dome.is_hemisphere = true
 	_bosse = _cache(Formes.maille(dome, Formes.matiere(Formes.couleur("sable").darkened(0.12))))
+	Fondu.effacer_aussi(_bosse, float(Formes.reglages()["ver"]["opacite_devant"]))
 	_grains = CPUParticles3D.new()
 	_grains.emitting = false
 	_grains.amount = 160
