@@ -68,10 +68,7 @@ func montrer(cles: Array) -> bool:
 	for cle: String in cles:
 		par_sorte.get_or_add(str(Catalogue.obtenir_objet(cle).get("emplacement", "")), []).append(cle)
 	for cote: String in COLONNES:
-		var colonne := VBoxContainer.new()
-		colonne.custom_minimum_size.x = largeur_colonne
-		colonne.add_theme_constant_override("separation", 2)
-		_colonnes.add_child(colonne)
+		var colonne := _nouvelle_colonne()
 		var faites: Array = []
 		for emplacement in Catalogue.lister_emplacements():
 			var sorte: String = emplacement["accepte"]
@@ -83,6 +80,8 @@ func montrer(cles: Array) -> bool:
 	for colonne in _colonnes.get_children():
 		if colonne.get_child_count() == 0:
 			colonne.free()
+	if _colonnes.get_child_count() == 1 and _colonnes.get_combined_minimum_size().y > hauteur_max:
+		_partager(_colonnes.get_child(0))
 	var besoin := _colonnes.get_combined_minimum_size()
 	custom_minimum_size = Vector2(besoin.x + 12.0, minf(besoin.y, hauteur_max))
 	return true
@@ -98,6 +97,26 @@ func refaire(rang: int) -> void:
 	ancien.queue_free()
 	boutons[rang] = bouton
 	_adapter(bouton, cle)
+
+
+func _nouvelle_colonne() -> VBoxContainer:
+	var colonne := VBoxContainer.new()
+	colonne.custom_minimum_size.x = largeur_colonne
+	colonne.add_theme_constant_override("separation", 2)
+	_colonnes.add_child(colonne)
+	return colonne
+
+
+# Une colonne seule et trop haute (la marchande d'armes) : sa dernière rubrique passe à
+# côté, au lieu de défiler dans une fenêtre à moitié vide.
+func _partager(colonne: Node) -> void:
+	var lignes := colonne.get_children()
+	var debut := lignes.rfind_custom(func(l: Node) -> bool: return l.has_meta("sorte"))
+	if debut <= 0:
+		return
+	var voisine := _nouvelle_colonne()
+	for l: Node in lignes.slice(debut):
+		l.reparent(voisine, false)
 
 
 func _la_moins_remplie() -> Node:
