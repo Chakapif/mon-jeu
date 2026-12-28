@@ -11,6 +11,8 @@ extends Node3D
 ## aux dégâts de l'ennemi quand il apparaît (ennemi.gd, renforcer()). Ils frappent à
 ## plusieurs : « part_du_coup » dit ce qui reste de chacun de leurs coups.
 ## Plus dure, une vague rapporte un peu plus : gain_en_plus().
+## Moins de monde, mais des ennemis plus solides et qui frappent chacun leur tour :
+## renforts_vague.gd, système « vagues_solides ».
 ##
 ## Accroches pour les autres systèmes (nœud du groupe "vagues") :
 ##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
@@ -25,6 +27,7 @@ signal vague_finie(numero: int)
 signal serie_arretee(numero: int)
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const Renforts := preload("res://scripts/renforts_vague.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const HAUT := Vector3.UP
@@ -37,6 +40,7 @@ var _rapides: Array[bool] = []  # même ordre que _a_creer
 var _vivants: Array = []
 var _cadavres := {}  # nœud -> secondes avant de le retirer
 var _retenues := {}
+var _tours: RefCounted  # partagés par toute la vague ; null : chacun frappe dès qu'il peut
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
 var _echecs := 0
@@ -155,8 +159,11 @@ func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 
 func _demarrer_la_vague() -> void:
 	var reglages := Catalogue.reglages_vagues()
-	var nombre: int = int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"])
-	var lents: Array = reglages["ennemis"]
+	var renforts := Renforts.de_la_vague(numero)
+	var nombre := Renforts.petits(
+		int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"]), renforts)
+	var lents: Array = Renforts.reglages().get("petits", reglages["ennemis"])
+	_tours = Renforts.tours(numero)
 	var composition: Array = []
 	var rapides := 0
 	if numero >= int(reglages["vague_des_rapides"]):
@@ -175,6 +182,8 @@ func _demarrer_la_vague() -> void:
 			composition.append(reglages["ennemi_tireur"])
 		else:
 			composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
+	composition.append_array(renforts)
+	marques.resize(composition.size())  # un renfort garde la vitesse de sa fiche
 	var prevue := composition.duplicate()
 	vague_preparee.emit(numero, composition)
 	_rapides.clear()
@@ -188,6 +197,12 @@ func _demarrer_la_vague() -> void:
 	var gain := gain_en_plus(numero)
 	if gain > 0.0:
 		get_node("/root/Debug").noter("vagues", "vague %d : +%d %% d'expérience et de butin" % [numero, roundi(gain * 100.0)])
+	if Renforts.actifs():
+		var noms := {}
+		for id: String in _a_creer:
+			noms[id] = noms.get(id, 0) + 1
+		get_node("/root/Debug").noter("vagues", "vague %d solide : %s" % [numero, ", ".join(
+			noms.keys().map(func(id: String) -> String: return "%d %s" % [noms[id], id]))])
 	vague_commencee.emit(numero)
 
 
@@ -212,6 +227,8 @@ func _physics_process(delta: float) -> void:
 			_demarrer_la_vague()
 		return
 	_vivants = _vivants.filter(func(e): return is_instance_valid(e) and e.est_vivant())
+	if _tours != null:
+		_tours.avancer(delta)
 	var reglages := Catalogue.reglages_vagues()
 	# Un par image : pas d'à-coup. Au-delà du maximum, les suivants attendent.
 	if not _a_creer.is_empty() and _vivants.size() < int(reglages["maximum_vivants"]):
@@ -247,7 +264,8 @@ func _creer_le_suivant() -> void:
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
-	ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
+	ennemi.part_du_coup = float(Renforts.reglages().get("part_du_coup", Catalogue.reglages_vagues()["part_du_coup"]))
+	ennemi.tours = _tours
 	ennemi.gain_en_plus = gain_en_plus(numero)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0

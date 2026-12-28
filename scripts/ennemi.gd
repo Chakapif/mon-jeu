@@ -81,6 +81,9 @@ var degats: int                 # PV retirés au joueur par coup (voir _degats_d
 ## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
 var force := 1.0
 var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plusieurs
+## Chacun son tour (tours_de_frappe.gd), partagé avec d'autres ; null : il frappe
+## dès qu'il peut.
+var tours: RefCounted = null
 var gain_en_plus := 0.0        # part d'expérience et de butin en plus (vagues.gd)
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
@@ -108,7 +111,7 @@ var _recul_a_l_envers := false
 var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
-var second_butin := {}  # trouvé après le premier, dans la même fouille
+var autres_butins: Array = []  # trouvés après le premier, dans la même fouille
 ## Commun à tous les ennemis ; les tests en fixent la graine.
 static var tirage := RandomNumberGenerator.new()
 
@@ -182,9 +185,25 @@ func _ready() -> void:
 		accorder_sa_vie()
 		get_node("/root/Joueur").personnage.niveau_change.connect(accorder_sa_vie.unbind(1))
 	_navigation = Navigation.pour(self)
+	if donnees["taille_m"] > 0.0:
+		_prendre_du_volume(donnees["taille_m"])
 	_choisir_la_course()
 	if _vole_en_eclats():
 		EffetsOs.preparer.call_deferred(self)
+
+
+# Un grand corps : modèle, collision, portées (rayon_corps) et barre de vie suivent.
+func _prendre_du_volume(taille: float) -> void:
+	var forme := CapsuleShape3D.new()
+	forme.radius = 0.7
+	forme.height = taille
+	collision.shape = forme
+	collision.position.y = taille / 2.0
+	rayon_corps = 0.4
+	_mettre_a_la_taille(taille)
+	var barre := get_node_or_null("BarreVie") as Node3D
+	if barre != null:
+		barre.position.y = taille + 0.4
 
 
 ## Sa vie suit le niveau du héros : il tient « tient_s » secondes (pnjs.json) à
@@ -554,7 +573,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 				combat.recevoir_degats(_degats_du_coup())
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
-	elif _recharge <= 0.0:
+	elif _recharge <= 0.0 and _son_tour():
 		_recharge = cadence_attaque
 		_impact_dans = delai_impact
 		_jouer(anim_attaque, true)
@@ -572,7 +591,7 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	elif not a_portee:
 		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.
 		_changer_etat(Etat.POURSUITE)
-	elif _recharge <= 0.0:
+	elif _recharge <= 0.0 and _son_tour():
 		_recharge = cadence_attaque
 		_impact_dans = delai_impact
 		_jouer(anim_attaque, true)
@@ -585,6 +604,10 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		_jouer(anim_recul)
 	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_recul):
 		_jouer(anim_repos)
+
+
+func _son_tour() -> bool:
+	return tours == null or tours.demander(self)
 
 
 func _degats_du_coup() -> int:
@@ -631,6 +654,12 @@ func renforcer(vie: float, force_voulue: float) -> void:
 	pv_max = roundi(pv_max * vie)
 	personnage.definir_pv_max(pv_max)
 	personnage.definir_pv(pv_max)
+
+
+## Ce qu'un coup de [param montant] lui retire vraiment. À demander avant
+## subir_degats(), pour afficher le bon nombre (explosion.gd, blesser()).
+func degats_encaisses(montant: int, en_zone: bool) -> int:
+	return roundi(montant * (1.0 - donnees["resiste_zone"])) if en_zone else montant
 
 
 ## Appelé par l'attaque du joueur.
@@ -769,11 +798,16 @@ func _prevoir_retour() -> void:
 
 # Avant mort.emit() : la durée du corps est lue par ceux qui le retirent.
 func _laisser_butin() -> void:
-	butin = Butin.butin_de(donnees, tirage)
-	if butin.is_empty():
+	var objets: Array = []
+	for i in int(donnees["tirages_butin"]):
+		objets.append(Butin.butin_de(donnees, tirage))
+		if gain_en_plus > 0.0 and not objets[-1].is_empty() and tirage.randf() < gain_en_plus:
+			objets.append(Butin.butin_de(donnees, tirage))
+	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
+	if objets.is_empty():
 		return
-	if gain_en_plus > 0.0 and tirage.randf() < gain_en_plus:
-		second_butin = Butin.butin_de(donnees, tirage)
+	butin = objets.pop_front()
+	autres_butins = objets
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
 	_marquer_butin(0.9)
@@ -794,9 +828,9 @@ func prendre_butin() -> void:
 	if butin.is_empty():
 		return
 	SigneButin.retirer(self)
-	butin = second_butin
-	second_butin = {}
-	if not butin.is_empty():
+	butin = {}
+	if not autres_butins.is_empty():
+		butin = autres_butins.pop_front()
 		_marquer_butin(0.9)
 		return
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])

@@ -1,0 +1,239 @@
+extends SceneTree
+## =============================================================================
+## test_vagues_solides.gd — Moins d'ennemis, plus solides, chacun son tour
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vagues_solides.gd
+## Système « vagues_solides », éteint par défaut. D'abord les calculs, puis la vraie
+## carte d'essai : la vague 9, deux attaquants à la fois, la résistance aux zones,
+## l'expérience et la fouille.
+
+const Vagues := preload("res://scripts/vagues.gd")
+const Renforts := preload("res://scripts/renforts_vague.gd")
+const Tours := preload("res://scripts/tours_de_frappe.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+const SYSTEME := "vagues_solides"
+const CHEVALIER := "squelette_chevalier"
+const GOLEM := "squelette_golem"
+## Petits, bretteurs, arbalétriers, chevaliers, golems.
+const VOULUES := {5: [2, 2, 1, 1, 0], 7: [2, 2, 1, 2, 0], 9: [2, 1, 2, 1, 1],
+	12: [1, 1, 2, 2, 1], 15: [1, 0, 1, 4, 1]}
+
+var _echecs := 0
+var _vagues: Node
+var _moi: CharacterBody3D
+var _perso: Personnage
+
+
+## Un ennemi de papier, pour les tours.
+class Faux extends Node:
+	var frappes: Array[float] = []
+	func est_vivant() -> bool:
+		return true
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await physics_frame
+	await process_frame
+
+
+func _lancer() -> void:
+	for carte in ["", "essai"]:
+		Catalogue.choisir_reglages(carte)
+		_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
+			"%s : éteint par défaut" % ("carte d'essai" if carte != "" else "carte de jeu"))
+	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
+	_les_tours()
+	var scene: Node = load("res://scenes/essai.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("attaque_1_zone", false)
+	await _images(30)
+	_vagues = scene.get_node("Vagues")
+	_moi = scene.get_node("Player")
+	_perso = root.get_node("Joueur").personnage
+	_perso.invulnerable = true
+	await _compositions()
+	await _a_deux()
+	await _les_solides()
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+# --- Les tours, sans carte -----------------------------------------------------
+
+func _les_tours() -> void:
+	print("\n-- Chacun son tour --")
+	var tours: RefCounted = Tours.new([3.5, 5.0])
+	var faux: Array[Faux] = []
+	for i in 5:
+		faux.append(Faux.new())
+	var toutes: Array[float] = []
+	for image in 3600:
+		tours.avancer(1.0 / 60.0)
+		for un in faux:
+			if tours.demander(un):
+				un.frappes.append(image / 60.0)
+				toutes.append(image / 60.0)
+	var par_tete := faux.map(func(un: Faux) -> int: return un.frappes.size())
+	_verifier(absi(toutes.size() - 30) <= 2, "une minute, cinq ennemis toujours prêts : %d coups" % toutes.size())
+	_verifier(par_tete.max() - par_tete.min() <= 1, "chacun frappe autant que les autres %s" % [par_tete])
+	var au_plus := 0
+	for debut in toutes:
+		au_plus = maxi(au_plus, toutes.filter(func(t: float) -> bool: return t >= debut and t < debut + 3.0).size())
+	_verifier(au_plus == 2, "jamais plus de deux coups en trois secondes")
+	var seul: Faux = faux.pop_back()
+	seul.free()
+	tours.avancer(10.0)
+	_verifier(not tours.demander(faux[0]), "demander ne suffit pas : le tour vient à l'image suivante")
+	tours.avancer(0.1)
+	_verifier(tours.demander(faux[0]), "un ennemi disparu ne bloque pas les autres")
+	for un in faux:
+		un.free()
+
+
+# --- La composition --------------------------------------------------------------
+
+func _compter(composition: Array) -> Array:
+	var petits := composition.count("squelette_guerrier") + composition.count("squelette_hache_bouclier") \
+		+ composition.count("squelette_hache")
+	return [petits, composition.count("squelette_bretteur"), composition.count("squelette_arbaletrier"),
+		composition.count(CHEVALIER), composition.count(GOLEM)]
+
+
+func _compositions() -> void:
+	print("\n-- Qui vient, vague par vague --")
+	var vues := {}
+	var noter := func(n: int, composition: Array) -> void: vues[n] = composition.duplicate()
+	_vagues.vague_preparee.connect(noter)
+	for n: int in [5, 9, 15]:
+		_vagues.lancer(n)
+		await _images(75)
+		var c := _compter(vues[n])
+		_verifier(vues[n].size() == n + 2 and c[3] + c[4] == 0, "éteint, vague %d : %d ennemis, comme avant" % [n, vues[n].size()])
+		_verifier(_vagues.ennemis_vivants().all(func(e: Node) -> bool: return e.tours == null), "  chacun frappe dès qu'il peut")
+	Catalogue.forcer_systeme(SYSTEME, true)
+	for n: int in VOULUES:
+		_vagues.lancer(n)
+		await _images(75)
+		_verifier(_compter(vues[n]) == VOULUES[n], "vague %d : petits, bretteurs, arbalétriers, chevaliers, golems = %s" % [
+			n, _compter(vues[n])])
+	var trop := range(1, 100).filter(func(n: int) -> bool:
+		var renforts: Array = Renforts.de_la_vague(n)
+		return renforts.size() + Renforts.petits(n + 2, renforts) > 7)
+	_verifier(trop.is_empty(), "jamais plus de 7 ennemis, jusqu'à la vague 99 %s" % [trop])
+	_vagues.lancer(9)
+	await _images(75)
+	_verifier(not vues[9].has("squelette_hache"), "le gros coup annoncé est réservé aux solides")
+	_vagues.vague_preparee.disconnect(noter)
+	_vagues.arreter()
+	await _images(5)
+
+
+# --- Dans la vraie carte ----------------------------------------------------------
+
+# Coups donnés en vingt secondes par les ennemis de la vague 9, le héros immobile.
+func _coups(actif: bool) -> Array:
+	Catalogue.forcer_systeme(SYSTEME, actif)
+	_vagues.lancer(9)
+	await _images(60 * 6)  # tous sont arrivés
+	var coups: Array[float] = []
+	var temps := [0.0]
+	for ennemi: Node in _vagues.ennemis_vivants():
+		ennemi.coup_donne.connect(func() -> void: coups.append(temps[0]))
+	for i in 60 * 20:
+		temps[0] = i / 60.0
+		await physics_frame
+	var combien: int = _vagues.ennemis_vivants().size()
+	_vagues.arreter()
+	await _images(5)
+	return [combien, coups]
+
+
+func _a_deux() -> void:
+	print("\n-- La vague 9 face à un héros immobile --")
+	var avant: Array = await _coups(false)
+	var apres: Array = await _coups(true)
+	_verifier(avant[0] == 11 and apres[0] == 7, "%d ennemis, puis %d" % [avant[0], apres[0]])
+	_verifier(apres[1].size() >= 7 and apres[1].size() <= 12, "en vingt secondes : %d coups, puis %d" % [
+		avant[1].size(), apres[1].size()])
+	var au_plus := 0
+	for debut: float in apres[1]:
+		au_plus = maxi(au_plus, apres[1].filter(func(t: float) -> bool: return t >= debut and t < debut + 2.5).size())
+	_verifier(au_plus <= 2, "jamais plus de deux coups en deux secondes et demie (%d)" % au_plus)
+
+
+func _solide(id: String) -> CharacterBody3D:
+	return _vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.id_pnj == id)[0]
+
+
+func _les_solides() -> void:
+	print("\n-- Le chevalier mort et le golem d'os --")
+	Catalogue.forcer_systeme(SYSTEME, true)
+	_perso.definir_niveau(20)
+	_vagues.lancer(9)
+	await _images(120)
+	var petit: CharacterBody3D = _solide("squelette_guerrier")
+	var chevalier: CharacterBody3D = _solide(CHEVALIER)
+	var golem: CharacterBody3D = _solide(GOLEM)
+	for ennemi: Node in _vagues.ennemis_vivants():
+		ennemi.set_physics_process(false)
+	_verifier(petit.pv_max < chevalier.pv_max and chevalier.pv_max < golem.pv_max, "vie : %d, %d, %d" % [
+		petit.pv_max, chevalier.pv_max, golem.pv_max])
+	for un: CharacterBody3D in [chevalier, golem]:
+		var haut := _hauteur(un)
+		_verifier(absf(haut - un.donnees["taille_m"]) < 0.1 and un.collision.shape.height == un.donnees["taille_m"],
+			"%s : %.1f m de haut, au sol" % [un.donnees["nom"], haut])
+	# Une zone, puis un coup direct.
+	for un: CharacterBody3D in [petit, chevalier, golem]:
+		var lieu := _moi.global_position + Vector3(0.0, 0.0, 200.0)
+		un.global_position = lieu
+		await _images(2)
+		var avant: int = un.personnage.obtenir_pv()
+		var touches: Array = Explosion.declencher(current_scene, lieu + Vector3.UP, 3.0, 100, "ennemis")
+		var zone: int = avant - un.personnage.obtenir_pv()
+		var direct := Explosion.blesser(un, 100)
+		var voulu := roundi(100 * (1.0 - un.donnees["resiste_zone"]))
+		_verifier(touches.size() == 1 and zone == voulu and touches[0][2] == zone and direct == 100
+			and avant - un.personnage.obtenir_pv() == zone + 100,
+			"%s : 100 en zone lui retirent %d, 100 en direct %d" % [un.donnees["nom"], zone, direct])
+		un.global_position = lieu + Vector3(30.0, 0.0, 0.0)
+	var niveau := _perso.obtenir_niveau()
+	chevalier.subir_degats(chevalier.pv_max)
+	var au_chevalier := _perso.obtenir_niveau() - niveau
+	golem.subir_degats(golem.pv_max)
+	_verifier(au_chevalier == 3 and _perso.obtenir_niveau() - niveau >= 7,
+		"expérience : %d niveaux pour le chevalier, %d avec le golem" % [au_chevalier, _perso.obtenir_niveau() - niveau])
+	var objets := 0
+	var au_plus := 0
+	golem.tirage.seed = 7
+	golem.gain_en_plus = 0.0
+	for i in 300:
+		golem.butin = {}
+		golem.autres_butins = []
+		golem._laisser_butin()
+		var ici: int = golem.autres_butins.size() + int(not golem.butin.is_empty())
+		objets += ici
+		au_plus = maxi(au_plus, ici)
+		if golem.has_node("SigneButin"):
+			golem.get_node("SigneButin").free()
+	_verifier(au_plus <= 4 and objets > 300, "le golem laisse %.1f objets en moyenne, jamais plus de %d" % [objets / 300.0, au_plus])
+	_vagues.arreter()
+
+
+func _hauteur(un: CharacterBody3D) -> float:
+	var haut := 0.0
+	for maille: MeshInstance3D in un.modele_racine.find_children("*", "MeshInstance3D", true, false):
+		haut = maxf(haut, (maille.global_transform * maille.get_aabb()).end.y - un.global_position.y)
+	return haut

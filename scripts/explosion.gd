@@ -21,7 +21,7 @@ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 ## de [param centre] et qu'aucun mur n'en sépare. [param epargne] : celui que le
 ## projectile a touché de plein fouet, déjà servi. [param monde] reçoit l'effet
 ## visuel. La distance se compte jusqu'au bord du corps. Renvoie les blessés,
-## chacun sous la forme [nœud, distance].
+## chacun sous la forme [nœud, distance, dégâts encaissés].
 static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int,
 		groupe_cibles: String, epargne: Node = null, chemin_effet := "") -> Array:
 	Effets.explosion(monde, centre, rayon, chemin_effet)
@@ -33,8 +33,7 @@ static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int
 		var pieds: Vector3 = cible.global_position
 		if ecart <= rayon and (voit(monde, centre, pieds + HAUTEUR_CORPS, cible)
 				or voit(monde, centre, pieds + HAUTEUR_TETE, cible)):
-			blesses.append([cible, ecart])
-			blesser(cible, degats)
+			blesses.append([cible, ecart, blesser(cible, degats, true)])
 	return blesses
 
 
@@ -67,10 +66,15 @@ static func obstacle(monde: Node3D, depuis: Vector3, vers: Vector3, cible: Node 
 	return monde.get_world_3d().direct_space_state.intersect_ray(requete)
 
 
-static func blesser(cible: Node, degats: int) -> void:
+## Renvoie ce que la cible a vraiment encaissé : certains résistent aux zones
+## ([param en_zone]) ou prennent plus à certains moments (ennemi.gd).
+static func blesser(cible: Node, degats: int, en_zone := false) -> int:
+	if cible.has_method("degats_encaisses"):
+		degats = cible.degats_encaisses(degats, en_zone)
 	if cible.has_method("subir_degats"):
 		cible.subir_degats(degats)
 	elif cible.is_in_group("joueur"):
 		var combat := cible.get_node_or_null("CombatJoueur")
 		if combat != null:
 			combat.recevoir_degats(degats)
+	return degats

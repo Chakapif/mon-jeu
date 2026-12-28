@@ -64,6 +64,22 @@
    "tient_s": {
     "type": "number"
    },
+   "taille_m": {
+    "type": "number"
+   },
+   "resiste_zone": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "poids_vague": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "tirages_butin": {
+    "type": "integer",
+    "minimum": 1
+   },
    "degats": {
     "type": "integer"
    },
